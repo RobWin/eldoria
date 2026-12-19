@@ -29,3 +29,17 @@
 - Update the relevant acceptance criteria in GitHub Issues when the backlog is available.
 - Keep external asset IDs and license/source metadata in the asset catalog.
 - Never add credentials, player data, or `.rbxl.lock` files to Git.
+
+## Requirements and delivery
+
+- Read docs/REQUIREMENTS-TRACEABILITY.md, docs/SOLUTION-STRATEGY.md and docs/QUALITY-GOALS.md before implementing an issue.
+- Locate the existing implementation-plan comment; check off only verified tasks, record commit/test evidence and next action there; do not duplicate plans.
+- Run `python scripts/setup-systems42.py` before using Systems42 skills. Follow docs/SYSTEMS42.md.
+
+<!-- sys42:begin (managed by Systems42; do not edit inside) -->
+This repository holds a Systems42 specification wiki in `sys42/`. Before you
+work on it, read `sys42/method/AGENTS.md`, the schema, and follow it. The
+`sys42-` skills in `.agents/skills/` run its loops.
+Never write a file into `sys42/spec/inbox/` before the human has approved its
+text (Recover reports are exempt).
+<!-- sys42:end -->

@@ -24,3 +24,12 @@ Packages/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Reproducibly materialized Systems42 method and tooling
+sys42/method/
+sys42/dashboard.sh
+sys42/.obsidian/
+.agents/skills/sys42-*/
+.claude/skills/sys42-*/
+.systems42-site/
+__pycache__/

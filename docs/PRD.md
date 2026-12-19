@@ -41,7 +41,7 @@ Stable requirement IDs below are provisional until a Systems42 migration decisio
 | QR-006 Accessibility and performance | Complete the vertical slice on desktop and touch, verify gamepad support and multi-client scenarios; establish device/frame/network baselines before setting numeric targets. | #1, #2, #7 |
 | QR-007 Maintainability | A clean checkout restores the managed source; pinned toolchain and CI validate formatting, lint, source inventory and build. Studio-only content is documented; no false claim that a code build is a complete game build. | Engineering foundation |
 | QR-008 Configuration safety | Invalid or unavailable balancing config cannot corrupt existing items or transactions; versioned changes can be rolled back and tested deterministically. | #20 |
-| QR-009 Privacy | Automated tests use isolated data; analytics excludes sensitive player data; private project content is not publicly published. | #7, #16, #19, #21 |
+| QR-009 Privacy | Automated tests use isolated data; analytics excludes sensitive player data; public artifacts contain no secrets, player data or unlicensed material. | #7, #16, #19, #21 |
 
 ## Constraints and non-goals
 
@@ -62,3 +62,6 @@ Stable requirement IDs below are provisional until a Systems42 migration decisio
 6. Pilot Systems42 documentation and traceability in parallel (#21), subject to an accepted ADR.
 
 Each delivery story has measurable acceptance criteria, test requirements and a Definition of Done. Temporary implementation plans and verified checklists live in GitHub issue comments. Do not mark untested functionality complete. Preserve existing source, place snapshots and migration/rollback paths.
+
+
+See [quality scenarios](QUALITY-GOALS.md), [solution strategy](SOLUTION-STRATEGY.md) and [issue traceability](REQUIREMENTS-TRACEABILITY.md).
