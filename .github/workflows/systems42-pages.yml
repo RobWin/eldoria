@@ -1,0 +1,65 @@
+name: Systems42 specification and Pages
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: systems42-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: eldoria
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Materialize official pinned method
+        working-directory: eldoria
+        run: python scripts/setup-systems42.py
+      - uses: actions/checkout@v6
+        with:
+          repository: systems42-org/systems42-dashboard
+          ref: 018ba68a77ca1e8932b60aa34a1b1ce798002839
+          path: dashboard
+          persist-credentials: false
+      - name: Install pinned dashboard dependencies
+        run: python -m pip install -r dashboard/dashboard/requirements.txt
+      - name: Validate method schema and traceability
+        working-directory: eldoria
+        run: |
+          python sys42/method/scripts/metamodel-lint.py
+          python scripts/validate-systems42.py
+      - name: Export official static dashboard
+        working-directory: eldoria
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: python scripts/build-systems42-site.py --dashboard ../dashboard --prefix "/$REPO_NAME" --out ../public
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event.repository.private == false && vars.SYSTEMS42_PUBLISH == 'true'
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event.repository.private == false && vars.SYSTEMS42_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
