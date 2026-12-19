@@ -1,0 +1,26 @@
+# Roblox Studio and Rojo local state
+*.rbxl.lock
+*.rbxlx.lock
+.rojo*
+builds/
+snapshots/
+
+# Tool and editor caches
+.pesde/
+Packages/
+.vscode/settings.json
+.idea/
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# OS noise
+Thumbs.db
+Desktop.ini
+.DS_Store

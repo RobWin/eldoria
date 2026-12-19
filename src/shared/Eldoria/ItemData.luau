@@ -1,0 +1,57 @@
+--[[
+	Eldoria – Item & Recipe Database
+	Shared between server (authority) and client (UI display).
+]]
+
+local ItemData = {}
+
+-- Item type: "Material" | "Tool" | "Consumable"
+ItemData.Items = {
+	-- Materials
+	Wood          = {Name = "Wood", Type = "Material", Color = Color3.fromRGB(140, 95, 55), Description = "Sturdy timber from Greenvale trees."},
+	Stone         = {Name = "Stone", Type = "Material", Color = Color3.fromRGB(130, 130, 128), Description = "Rough stone, good for tools and walls."},
+	IronOre       = {Name = "Iron Ore", Type = "Material", Color = Color3.fromRGB(210, 160, 90), Description = "Glowing ore veins from the crystal cave."},
+	Herb          = {Name = "Glowfern", Type = "Material", Color = Color3.fromRGB(120, 255, 140), Description = "A faintly glowing herb with healing properties."},
+	WolfPelt      = {Name = "Wolf Pelt", Type = "Material", Color = Color3.fromRGB(160, 150, 130), Description = "Thick pelt from a Greenvale wolf."},
+	GoblinTrinket = {Name = "Goblin Trinket", Type = "Material", Color = Color3.fromRGB(180, 60, 60), Description = "Crude but curious goblin crafting."},
+	Elderwood    = {Name = "Elderwood", Type = "Material", Color = Color3.fromRGB(110, 90, 160), Description = "Magically hardened wood from Silverwood elder trees."},
+	Moonpetal    = {Name = "Moonpetal", Type = "Material", Color = Color3.fromRGB(190, 160, 255), Description = "A silver blossom that blooms under starlight."},
+	Glowcap      = {Name = "Glowcap", Type = "Material", Color = Color3.fromRGB(90, 200, 255), Description = "A softly glowing mushroom from the deep forest."},
+	BoarHide     = {Name = "Boar Hide", Type = "Material", Color = Color3.fromRGB(140, 105, 70), Description = "Tough hide stripped from a wild boar."},
+	BanditCoin   = {Name = "Bandit Coin", Type = "Material", Color = Color3.fromRGB(215, 180, 90), Description = "Stolen coin pilfered from a road bandit."},
+	BoneShard    = {Name = "Bone Shard", Type = "Material", Color = Color3.fromRGB(225, 220, 205), Description = "Crumbling bone from an ancient skeleton."},
+	SpiderSilk   = {Name = "Spider Silk", Type = "Material", Color = Color3.fromRGB(220, 215, 230), Description = "Strong silk spun by a cave spider."},
+	RatTail      = {Name = "Rat Tail", Type = "Material", Color = Color3.fromRGB(180, 160, 145), Description = "The trophy of a slain giant rat."},
+	SlimeGel     = {Name = "Slime Gel", Type = "Material", Color = Color3.fromRGB(120, 200, 130), Description = "Wobbly gel from a forest slime."},
+	StoneShard    = {Name = "Stone Shard", Type = "Material", Color = Color3.fromRGB(125, 122, 118), Description = "Animated fragment of a stone creature."},
+	ImpAsh       = {Name = "Imp Ash", Type = "Material", Color = Color3.fromRGB(200, 110, 70), Description = "Warm ash left behind by a fire imp."},
+	WyvernScale  = {Name = "Wyvern Scale", Type = "Material", Color = Color3.fromRGB(110, 140, 120), Description = "A gleaming scale from a young wyvern."},
+
+	-- Tools (Damage used by the combat system; HarvestBonus adds extra resource yield)
+	OldSword    = {Name = "Old Sword", Type = "Tool", Color = Color3.fromRGB(160, 165, 175), Damage = 10, Description = "A worn blade carried by every adventurer."},
+	WoodenSword = {Name = "Wooden Sword", Type = "Tool", Color = Color3.fromRGB(170, 130, 80), Damage = 12, Description = "A simple carved practice sword."},
+	StoneAxe    = {Name = "Stone Axe", Type = "Tool", Color = Color3.fromRGB(140, 140, 138), Damage = 8, HarvestBonus = 1, Description = "Grants +1 resource per harvest."},
+	StonePickaxe = {Name = "Stone Pickaxe", Type = "Tool", Color = Color3.fromRGB(125, 118, 110), Damage = 7, HarvestBonus = 1, Description = "Grants +1 resource per harvest. Ideal for mining stone and ore."},
+	IronSword   = {Name = "Iron Sword", Type = "Tool", Color = Color3.fromRGB(200, 205, 215), Damage = 22, Description = "A keen blade forged from cave iron."},
+	ElderStaff  = {Name = "Elder Staff", Type = "Tool", Color = Color3.fromRGB(110, 90, 160), Damage = 26, HarvestBonus = 1, Description = "A staff of living Elderwood. +1 yield per harvest."},
+
+	-- Consumables
+	HealingSalve = {Name = "Healing Salve", Type = "Consumable", Color = Color3.fromRGB(230, 120, 120), HealAmount = 50, Description = "Restores 50 health. Made from Glowfern."},
+	MoonSalve   = {Name = "Moon Salve", Type = "Consumable", Color = Color3.fromRGB(190, 160, 255), HealAmount = 100, Description = "Restores 100 health. Brewed from Moonpetals."},
+}
+
+-- Recipes: product id -> {ingredients = {itemId = count}}
+ItemData.Recipes = {
+	WoodenSword  = {Ingredients = {Wood = 4}},
+	StoneAxe     = {Ingredients = {Stone = 3, Wood = 2}},
+	IronSword    = {Ingredients = {IronOre = 3, Wood = 1}},
+	HealingSalve = {Ingredients = {Herb = 3}},
+	ElderStaff  = {Ingredients = {Elderwood = 3, Moonpetal = 1}},
+	MoonSalve   = {Ingredients = {Moonpetal = 2, Glowcap = 1}},
+}
+
+function ItemData.Get(id)
+	return ItemData.Items[id]
+end
+
+return ItemData

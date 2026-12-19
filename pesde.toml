@@ -1,0 +1,15 @@
+[package]
+name = "robwin/eldoria"
+version = "0.1.0"
+description = "Open-world fantasy survival RPG built with Roblox and Luau"
+license = "UNLICENSED"
+authors = ["RobWin"]
+repository = "https://github.com/RobWin/eldoria"
+private = true
+
+[engines]
+roblox = ">=0.1.0"
+lune = ">=0.1.0"
+
+[indices]
+default = "https://github.com/pesde-pkg/index"

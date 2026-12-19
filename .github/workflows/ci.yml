@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: Format, lint, and project validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install pinned Roblox toolchain
+        uses: paradoxum-games/setup-rokit@v3
+        with:
+          version: 1.2.0
+          cache: true
+      - name: Check formatting
+        run: stylua --check src
+      - name: Lint Luau
+        run: selene src
+      - name: Prepare build output directory
+        run: mkdir -p builds
+      - name: Validate Rojo build
+        run: rojo build default.project.json --output builds/code-snapshot.rbxl
+      - name: Check source inventory
+        run: lune run scripts/validate-source-inventory.luau

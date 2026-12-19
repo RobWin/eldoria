@@ -1,0 +1,34 @@
+{
+  "name": "Eldoria",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$ignoreUnknownInstances": true,
+      "Eldoria": {
+        "$path": "src/shared/Eldoria",
+        "$ignoreUnknownInstances": true
+      }
+    },
+    "ServerScriptService": {
+      "$path": "src/server",
+      "$ignoreUnknownInstances": true
+    },
+    "ServerStorage": {
+      "$ignoreUnknownInstances": true,
+      "EldoriaArtDirection": {
+        "$path": "src/server_storage/EldoriaArtDirection.luau"
+      },
+      "EldoriaAssets": {
+        "$path": "src/server_storage/EldoriaAssets",
+        "$ignoreUnknownInstances": true
+      }
+    },
+    "StarterPlayer": {
+      "$ignoreUnknownInstances": true,
+      "StarterPlayerScripts": {
+        "$path": "src/client",
+        "$ignoreUnknownInstances": true
+      }
+    }
+  }
+}

@@ -1,0 +1,356 @@
+--[[
+	Eldoria – Client UI
+	Inventory panel, crafting menu, and notifications.
+	Toggle with the on-screen buttons or E (inventory) / C (crafting).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
+local Remotes = ReplicatedStorage.Eldoria.Remotes
+
+local player = Players.LocalPlayer
+local inventory = {} -- local mirror of the server inventory
+
+-- Palette
+local BG = Color3.fromRGB(35, 30, 25)
+local BG_LIGHT = Color3.fromRGB(50, 44, 36)
+local ACCENT = Color3.fromRGB(200, 170, 90)
+local TEXT = Color3.fromRGB(235, 228, 215)
+local TEXT_DIM = Color3.fromRGB(160, 150, 135)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "EldoriaUI"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = player:WaitForChild("PlayerGui")
+
+-- ========================= NOTIFICATIONS =========================
+
+local notifyFrame = Instance.new("Frame")
+notifyFrame.Name = "Notifications"
+notifyFrame.AnchorPoint = Vector2.new(0.5, 0)
+notifyFrame.Position = UDim2.new(0.5, 0, 0, 12)
+notifyFrame.Size = UDim2.new(0, 400, 0, 200)
+notifyFrame.BackgroundTransparency = 1
+notifyFrame.Parent = gui
+local notifyLayout = Instance.new("UIListLayout")
+notifyLayout.SortOrder = Enum.SortOrder.LayoutOrder
+notifyLayout.Padding = UDim.new(0, 6)
+notifyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+notifyLayout.Parent = notifyFrame
+
+local COLOR_MAP = {
+	green = Color3.fromRGB(120, 200, 110),
+	red = Color3.fromRGB(220, 90, 80),
+	yellow = Color3.fromRGB(230, 200, 110),
+}
+
+local function pushNotification(message, colorName)
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(0, 380, 0, 28)
+	label.BackgroundColor3 = BG
+	label.BackgroundTransparency = 0.15
+	label.TextColor3 = COLOR_MAP[colorName] or TEXT
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 15
+	label.Text = message
+	label.Parent = notifyFrame
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 6)
+	corner.Parent = label
+	task.delay(3, function()
+		for i = 1, 10 do
+			label.BackgroundTransparency += 0.085
+			label.TextTransparency += 0.1
+			task.wait(0.05)
+		end
+		label:Destroy()
+	end)
+end
+
+Remotes.Notify.OnClientEvent:Connect(function(message, colorName)
+	pushNotification(message, colorName)
+end)
+
+-- ========================= PANEL HELPERS =========================
+
+local function makePanel(title, anchor, position)
+	local panel = Instance.new("Frame")
+	panel.AnchorPoint = anchor
+	panel.Position = position
+	panel.Size = UDim2.fromOffset(300, 380)
+	panel.BackgroundColor3 = BG
+	panel.BackgroundTransparency = 0.05
+	panel.BorderSizePixel = 0
+	panel.Visible = false
+	panel.Parent = gui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = panel
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = ACCENT
+		stroke.Transparency = 0.5
+	stroke.Thickness = 1.5
+	stroke.Parent = panel
+
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Size = UDim2.new(1, 0, 0, 36)
+	titleLabel.BackgroundColor3 = BG_LIGHT
+	titleLabel.Text = title
+	titleLabel.TextColor3 = ACCENT
+	titleLabel.Font = Enum.Font.GothamBold
+	titleLabel.TextSize = 18
+	titleLabel.Parent = panel
+	local tcorner = Instance.new("UICorner")
+	tcorner.CornerRadius = UDim.new(0, 10)
+	tcorner.Parent = titleLabel
+
+	local close = Instance.new("TextButton")
+	close.Size = UDim2.fromOffset(28, 28)
+	close.Position = UDim2.new(1, -32, 0, 4)
+	close.BackgroundColor3 = Color3.fromRGB(120, 60, 50)
+	close.Text = "X"
+	close.TextColor3 = TEXT
+	close.Font = Enum.Font.GothamBold
+	close.TextSize = 14
+	close.Parent = panel
+	local ccorner = Instance.new("UICorner")
+	ccorner.CornerRadius = UDim.new(0, 6)
+	ccorner.Parent = close
+
+	return panel, close
+end
+
+-- ========================= INVENTORY PANEL =========================
+
+local invPanel, invClose = makePanel("Inventory", Vector2.new(0, 0.5), UDim2.new(0, 16, 0.5, -150))
+
+local invGrid = Instance.new("Frame")
+invGrid.Position = UDim2.new(0, 8, 0, 44)
+invGrid.Size = UDim2.new(1, -16, 1, -100)
+invGrid.BackgroundTransparency = 1
+invGrid.Parent = invPanel
+local gridLayout = Instance.new("UIGridLayout")
+gridLayout.CellSize = UDim2.fromOffset(62, 62)
+gridLayout.CellPadding = UDim2.fromOffset(6, 6)
+gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+gridLayout.Parent = invGrid
+
+local invInfo = Instance.new("TextLabel")
+invInfo.Name = "InfoLabel"
+invInfo.Position = UDim2.new(0, 8, 1, -56)
+invInfo.Size = UDim2.new(1, -16, 0, 48)
+invInfo.BackgroundTransparency = 1
+invInfo.TextColor3 = TEXT_DIM
+invInfo.TextWrapped = true
+invInfo.Font = Enum.Font.Gotham
+invInfo.TextSize = 12
+invInfo.TextXAlignment = Enum.TextXAlignment.Left
+invInfo.Text = "Click an item: tools equip, consumables are used."
+invInfo.Parent = invPanel
+
+local function refreshInventory()
+	for _, child in ipairs(invGrid:GetChildren()) do
+		if child:IsA("TextButton") then child:Destroy() end
+	end
+	local order = {}
+	for itemId in pairs(inventory) do
+		table.insert(order, itemId)
+	end
+	table.sort(order, function(a, b)
+		return (ItemData.Get(a) and ItemData.Get(a).Name or a) < (ItemData.Get(b) and ItemData.Get(b).Name or b)
+	end)
+	for _, itemId in ipairs(order) do
+		local count = inventory[itemId]
+		local data = ItemData.Get(itemId)
+		if data and count > 0 then
+			local slot = Instance.new("TextButton")
+			slot.Size = UDim2.fromOffset(62, 62)
+			slot.BackgroundColor3 = BG_LIGHT
+			slot.Text = ""
+			slot.LayoutOrder = table.find(order, itemId)
+			slot.Parent = invGrid
+			local scorner = Instance.new("UICorner")
+			scorner.CornerRadius = UDim.new(0, 8)
+			scorner.Parent = slot
+
+			local icon = Instance.new("Frame")
+			icon.AnchorPoint = Vector2.new(0.5, 0.5)
+			icon.Position = UDim2.new(0.35, 0, 0.5, 0)
+			icon.Size = UDim2.fromOffset(26, 34)
+			icon.BackgroundColor3 = data.Color
+			icon.Parent = slot
+			local icorner = Instance.new("UICorner")
+			icorner.CornerRadius = UDim.new(0, 5)
+			icorner.Parent = icon
+
+			local countLabel = Instance.new("TextLabel")
+			countLabel.AnchorPoint = Vector2.new(1, 1)
+			countLabel.Position = UDim2.new(1, -4, 1, -4)
+			countLabel.Size = UDim2.fromOffset(30, 16)
+			countLabel.BackgroundTransparency = 1
+			countLabel.Text = tostring(count)
+			countLabel.TextColor3 = TEXT
+			countLabel.Font = Enum.Font.GothamBold
+			countLabel.TextSize = 13
+			countLabel.TextXAlignment = Enum.TextXAlignment.Right
+			countLabel.Parent = slot
+
+			slot.MouseButton1Click:Connect(function()
+				invInfo.Text = data.Name .. ": " .. data.Description
+				Remotes.UseItemRequest:FireServer(itemId)
+			end)
+		end
+	end
+end
+
+Remotes.SyncInventory.OnClientEvent:Connect(function(inv)
+	inventory = inv
+	refreshInventory()
+end)
+
+-- ========================= CRAFTING PANEL =========================
+
+local craftPanel, craftClose = makePanel("Crafting", Vector2.new(1, 0.5), UDim2.new(1, -16, 0.5, -150))
+
+local craftList = Instance.new("ScrollingFrame")
+craftList.Position = UDim2.new(0, 8, 0, 44)
+craftList.Size = UDim2.new(1, -16, 1, -56)
+craftList.BackgroundTransparency = 1
+craftList.BorderSizePixel = 0
+craftList.ScrollBarThickness = 4
+craftList.CanvasSize = UDim2.new(0, 0, 0, 0)
+craftList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+craftList.Parent = craftPanel
+local craftLayout = Instance.new("UIListLayout")
+craftLayout.SortOrder = Enum.SortOrder.LayoutOrder
+craftLayout.Padding = UDim.new(0, 6)
+craftLayout.Parent = craftList
+
+local function ingredientText(ingredients)
+	local parts = {}
+	for itemId, count in pairs(ingredients) do
+		local d = ItemData.Get(itemId)
+		table.insert(parts, count .. "x " .. (d and d.Name or itemId))
+	end
+	table.sort(parts)
+	return table.concat(parts, ", ")
+end
+
+local function refreshCrafting()
+	for _, child in ipairs(craftList:GetChildren()) do
+		if child:IsA("Frame") then child:Destroy() end
+	end
+	local idx = 0
+	for recipeId, recipe in pairs(ItemData.Recipes) do
+		idx += 1
+		local data = ItemData.Get(recipeId)
+		local row = Instance.new("Frame")
+		row.Size = UDim2.new(1, -8, 0, 64)
+		row.BackgroundColor3 = BG_LIGHT
+		row.LayoutOrder = idx
+		row.Parent = craftList
+		local rcorner = Instance.new("UICorner")
+		rcorner.CornerRadius = UDim.new(0, 8)
+		rcorner.Parent = row
+
+		local nameLabel = Instance.new("TextLabel")
+		nameLabel.Position = UDim2.new(0, 10, 0, 6)
+		nameLabel.Size = UDim2.new(1, -20, 0, 20)
+		nameLabel.BackgroundTransparency = 1
+		nameLabel.Text = data.Name
+		nameLabel.TextColor3 = TEXT
+		nameLabel.Font = Enum.Font.GothamBold
+		nameLabel.TextSize = 15
+		nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+		nameLabel.Parent = row
+
+		local ingLabel = Instance.new("TextLabel")
+		ingLabel.Position = UDim2.new(0, 10, 0, 28)
+		ingLabel.Size = UDim2.new(1, -90, 0, 30)
+		ingLabel.BackgroundTransparency = 1
+		ingLabel.Text = ingredientText(recipe.Ingredients)
+		ingLabel.TextColor3 = TEXT_DIM
+		ingLabel.Font = Enum.Font.Gotham
+		ingLabel.TextSize = 12
+		ingLabel.TextWrapped = true
+		ingLabel.TextXAlignment = Enum.TextXAlignment.Left
+		ingLabel.Parent = row
+
+		local canCraft = true
+		for itemId, count in pairs(recipe.Ingredients) do
+			if (inventory[itemId] or 0) < count then canCraft = false end
+		end
+
+		local craftBtn = Instance.new("TextButton")
+		craftBtn.AnchorPoint = Vector2.new(1, 0.5)
+		craftBtn.Position = UDim2.new(1, -8, 0.5, 0)
+		craftBtn.Size = UDim2.fromOffset(64, 30)
+		craftBtn.BackgroundColor3 = canCraft and Color3.fromRGB(90, 130, 80) or Color3.fromRGB(70, 60, 55)
+		craftBtn.Text = "Craft"
+		craftBtn.TextColor3 = TEXT
+		craftBtn.Font = Enum.Font.GothamBold
+		craftBtn.TextSize = 13
+		craftBtn.AutoButtonColor = canCraft
+		craftBtn.Parent = row
+		local bcorner = Instance.new("UICorner")
+		bcorner.CornerRadius = UDim.new(0, 6)
+		bcorner.Parent = craftBtn
+
+		craftBtn.MouseButton1Click:Connect(function()
+			Remotes.CraftRequest:FireServer(recipeId)
+		end)
+	end
+end
+
+Remotes.SyncInventory.OnClientEvent:Connect(function()
+	if craftPanel.Visible then refreshCrafting() end
+end)
+
+-- ========================= TOGGLE BUTTONS & KEYS =========================
+
+local function makeToggleButton(text, posX)
+	local btn = Instance.new("TextButton")
+	btn.AnchorPoint = Vector2.new(0, 1)
+	btn.Position = UDim2.new(0, posX, 1, -14)
+	btn.Size = UDim2.fromOffset(120, 36)
+	btn.BackgroundColor3 = BG
+	btn.BackgroundTransparency = 0.1
+	btn.Text = text
+	btn.TextColor3 = ACCENT
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 15
+	btn.Parent = gui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = btn
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = ACCENT
+	stroke.Transparency = 0.6
+	stroke.Parent = btn
+	return btn
+end
+
+local invButton = makeToggleButton("Inventory [E]", 14)
+local craftButton = makeToggleButton("Crafting [C]", 142)
+
+local function togglePanel(panel)
+	panel.Visible = not panel.Visible
+	if panel == craftPanel and panel.Visible then refreshCrafting() end
+end
+
+invButton.MouseButton1Click:Connect(function() togglePanel(invPanel) end)
+craftButton.MouseButton1Click:Connect(function() togglePanel(craftPanel) end)
+invClose.MouseButton1Click:Connect(function() invPanel.Visible = false end)
+craftClose.MouseButton1Click:Connect(function() craftPanel.Visible = false end)
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then return end
+	if input.KeyCode == Enum.KeyCode.E then togglePanel(invPanel) end
+	if input.KeyCode == Enum.KeyCode.C then togglePanel(craftPanel) end
+end)
+
+pushNotification("Welcome to Eldoria! Harvest resources, craft gear, and explore.", "yellow")

@@ -1,0 +1,12 @@
+* text=auto
+*.luau text eol=lf
+*.lua text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.toml text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.rbxl binary
+*.rbxlx text eol=lf
+*.rbxm binary
+*.rbxmx text eol=lf
