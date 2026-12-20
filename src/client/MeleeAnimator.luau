@@ -6,8 +6,10 @@
 	(SurvivorCore Combat) remains the only damage authority and silently drops swings inside its 0.6 s
 	cooldown, so every send is gated by MeleeCombo.
 
-	hitDelay (MeleeAnimations) is the single authority for WHEN CombatSwing is sent. The 'Hit' / 'End'
-	KeyframeMarkers only toggle the optional weapon Trail (presentation).
+	hitDelay (MeleeAnimations) is the single authority for WHEN CombatSwing is sent. KeyframeMarkers only
+	toggle the optional weapon Trail (presentation, shared/Eldoria/TrailMarkers): 'TrailOn' and 'Hit' switch it
+	on ('Hit' idempotent, fallback for older sequences with only Hit/End), 'TrailOff', 'End' and the track
+	stopping switch it off.
 	With no animation id configured for a weapon type, swing() returns false and EldoriaCombat keeps the
 	original behaviour (default "Slash" toolanim, immediate send). Verified against the real SurvivorCore in a scratch place with placeholder animations; first run 405e866 plus patch, fresh re-run on the committed content 2026-12-20 (unpatched), see docs/MELEE-ANIMATION.md; the WaitForChild fallback branch and the race itself were not exercised.
 ]]
@@ -16,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MeleeAnimations = require(ReplicatedStorage.Eldoria.MeleeAnimations)
 local MeleeCombo = require(ReplicatedStorage.Eldoria.MeleeCombo)
+local TrailMarkers = require(ReplicatedStorage.Eldoria.TrailMarkers)
 
 local MeleeAnimator = {}
 MeleeAnimator.__index = MeleeAnimator
@@ -45,6 +48,13 @@ end
 function MeleeAnimator:_setTrail(enabled)
 	if self.trail then
 		self.trail.Enabled = enabled
+	end
+end
+
+-- Marker / Stopped event -> trail state via the pure TrailMarkers state machine.
+function MeleeAnimator:_trailEvent(event)
+	if self.trail then
+		self:_setTrail(TrailMarkers.next(self.trail.Enabled, event))
 	end
 end
 
@@ -107,22 +117,18 @@ function MeleeAnimator:_track(animationId)
 	track.Priority = Enum.AnimationPriority.Action
 	track.Looped = false
 	self.tracks[animationId] = track
-	table.insert(
-		self.trackConnections,
-		track:GetMarkerReachedSignal("Hit"):Connect(function()
-			self:_setTrail(true)
-		end)
-	)
-	table.insert(
-		self.trackConnections,
-		track:GetMarkerReachedSignal("End"):Connect(function()
-			self:_setTrail(false)
-		end)
-	)
+	for _, markerName in ipairs(TrailMarkers.MARKERS) do
+		table.insert(
+			self.trackConnections,
+			track:GetMarkerReachedSignal(markerName):Connect(function()
+				self:_trailEvent(markerName)
+			end)
+		)
+	end
 	table.insert(
 		self.trackConnections,
 		track.Stopped:Connect(function()
-			self:_setTrail(false)
+			self:_trailEvent("Stopped")
 		end)
 	)
 	return track

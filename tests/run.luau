@@ -55,6 +55,19 @@ for _, case in ipairs(require("./shared/MeleeComboCases")) do
 	table.insert(suites, { case = case, subject = meleeCombo })
 end
 
+-- Melee pose data (validate/sample) against the real MeleeAnimations config, plus the trail markers.
+local function loadPure(path: string, name: string): any
+	return luau.load(fs.readFile(path), { debugName = name, injectGlobals = true })()
+end
+local meleePoseSubject = {
+	poses = loadPure("src/shared/Eldoria/MeleePoseData.luau", "MeleePoseData"),
+	animations = loadPure("src/shared/Eldoria/MeleeAnimations.luau", "MeleeAnimations"),
+	trail = loadPure("src/shared/Eldoria/TrailMarkers.luau", "TrailMarkers"),
+}
+for _, case in ipairs(require("./shared/MeleePoseDataCases")) do
+	table.insert(suites, { case = case, subject = meleePoseSubject })
+end
+
 for _, case in ipairs(require("./shared/InventorySchemaCases")) do
 	table.insert(suites, {
 		case = case,

@@ -36,8 +36,10 @@ shake duration and min/max peak (studs), hitstop duration and minimum gap.
 
 - Presentation is derived from health drops, so damage over time and non-melee damage also trigger it.
   Heals and MaxHealth changes do not.
-- (a) Real R15 keyframe attack animations with a `KeyframeMarker` named `Hit` must be authored in Studio
-  (Animation Editor or Moon Animator) and then hooked; nothing here replaces them.
+- (a) Real R15 attack animations do not exist yet. Pose data for the five sword/axe swings is in
+  `src/shared/Eldoria/MeleePoseData.luau`; the user builds and publishes it in Studio (`docs/MELEE-ANIMATION.md`).
+  The weapon trail is on from `TrailOn` (or `Hit`, fallback) to `TrailOff`/`End`/track stop; `Hit` sits at
+  `hitDelay`. Nothing here replaces the animations; their look is unverified.
 - (b) Hit sounds need licensed asset ids; record them in the asset catalog and fill `SOUND_IDS`.
 - (c) The enemy attack animation cue (FR-032 / QR-016, `docs/PRD.md` lines 48 and 92) stays uncovered:
   enemies are weld-only rigs (`src/shared/Eldoria/CreatureFactory.luau:46`). Seams are

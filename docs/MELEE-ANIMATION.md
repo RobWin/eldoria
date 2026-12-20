@@ -7,11 +7,17 @@ server, then in a scratch place against the real SurvivorCore: first at commit 4
 fresh re-run on the committed content (6e2f5e3 = 31c2326, unpatched) on 2026-12-20 (see Studio verification and
 Integration scenario). The strict buffered-gap assertion was removed after the re-run and that change is not
 re-run. The buffered gap margin (about 32 ms to the 0.6 s cooldown) is an open risk with unknown cause.
+Pose data for all five swings exists (`MeleePoseData.luau`, first-guess numbers, validated by unit tests only):
+it is visually unverified until the Studio screenshot loop, and no id is set until the user has published.
 
 ## Pieces
 
 - `src/shared/Eldoria/MeleeCombo.luau`: pure combo state machine (tested in `tests/shared/MeleeComboCases.luau`).
 - `src/shared/Eldoria/MeleeAnimations.luau`: per `weaponType` and combo step `{animationId, hitDelay, duration}`.
+- `src/shared/Eldoria/MeleePoseData.luau`: the five R15 swings as pose data plus `validate` and a linear
+  `sample` (tested in `tests/shared/MeleePoseDataCases.luau`). Pure, mapped with the other shared modules but
+  not read by game code; the Studio builder reads it.
+- `src/shared/Eldoria/TrailMarkers.luau`: pure trail marker state machine used by `MeleeAnimator`.
 - `src/client/MeleeAnimator.luau`: plays the track, schedules the send, optional blade trail.
 - `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; unchanged behaviour when no id is set.
 - `ItemData.weaponType` (`sword` or `axe`) selects the config; pickaxe, staff and others have none and keep `toolslash`.
@@ -19,9 +25,12 @@ re-run. The buffered gap margin (about 32 ms to the 0.6 s cooldown) is an open r
 ## Authority: hitDelay, not the marker
 
 `hitDelay` in `MeleeAnimations` is the single authority for WHEN `CombatSwing` is sent (swing start plus
-`hitDelay`). The `Hit` KeyframeMarker is only a presentation signal (weapon trail on) and `End` switches the
-trail off. Marker timing never triggers a send. Keep `hitDelay` at or below about 0.15 s and place the `Hit`
-marker at the same time in the animation so look and send agree.
+`hitDelay`). KeyframeMarkers are only presentation signals for the weapon trail (`TrailMarkers.luau`):
+`TrailOn` (start of the strike) switches it on, `Hit` (contact) also switches it on (idempotent; fallback for
+older sequences that only have `Hit`/`End`), `TrailOff` (end of the follow-through), `End` (last keyframe) and
+the track stopping switch it off. Marker timing never triggers a send. Keep `hitDelay` at or below about
+0.15 s; the `Hit` marker sits exactly at `hitDelay` (enforced by `MeleePoseData.validate`) so look and send
+agree.
 
 ## Cooldown rules
 
@@ -35,15 +44,40 @@ outlasts the cooldown (`MeleeCombo.playbackSpeed`; track length is used only onc
 
 ## Authoring
 
-- R15 rig, priority `Action`, not looped. Names: `SwordCombo1..3`, `AxeCombo1..2`.
-- Markers: `Hit` at the strike frame, `End` at the end of the follow-through.
-- Length at most about 0.5 s at speed 1 (server cooldown is 0.6 s).
+- R15 rig, priority `Action`, not looped. Names: `sword_1..3`, `axe_1..2` (builder output).
+- Markers: `TrailOn` at the start of the strike, `Hit` at contact (== `hitDelay`), `TrailOff` at the end of
+  the follow-through, `End` at the last keyframe; each at a keyframe time.
+- Length at most the step `duration` (0.5/0.5/0.55 sword, 0.55/0.55 axe) and below 0.6 s (server cooldown).
+- Poses are authored as data in `src/shared/Eldoria/MeleePoseData.luau` (joint-local Motor6D.Transform
+  relative to rest, Euler order YXZ, degrees and studs; conventions and tuning notes at the top of the file).
+  Each swing: neutral ready pose at 0, wind-up 0.06-0.09 s (`TrailOn`), strike 0.04-0.06 s ending at `Hit`,
+  overshoot hold about 0.05 s, settle (`TrailOff`), recovery to the neutral pose (`End`).
+
+### From data to an uploaded animation (user step)
+
+Runtime `RegisterKeyframeSequence` ids are temporary and Studio-only, so shipped code registers nothing. Ids
+come only from the USER's upload under the game's account; agents upload nothing.
+
+1. Open a disposable place built with `rojo build default.project.json` (or copy `MeleePoseData` and
+   `MeleeAnimations` into `ReplicatedStorage.Eldoria`), add an R15 rig (Avatar > Rig Builder).
+2. Run `tools/studio/melee-pose-builder.luau` (not shipped, not mapped): `build()` validates the data against
+   `MeleeAnimations` and creates `ServerStorage.MeleePoseSequences` (`sword_1..3`, `axe_1..2`) with
+   KeyframeMarker instances; `toAnimSaves(rig)` copies them into the rig's `AnimSaves`. Optional in a playtest:
+   `preview(name, rig)` and `probe(name, rig, times)` (engine `Motor6D.Transform` vs the sampler, C0/C1 identity
+   check). The `AnimSaves` route into the Animation Editor is expected, not yet observed.
+3. In the Animation Editor open each sequence, check the markers, and publish it ("Publish to Roblox" / "Save to
+   Roblox") under the game's owner account.
+4. Verify after publish that `Hit`, `TrailOn`, `TrailOff` and `End` exist and the length matches (Animation
+   Editor or the builder's `checkPublished(id)`).
+5. Set `animationId` in `MeleeAnimations.luau` only after a loaded track reports `Length > 0` for that id in a
+   playtest, ideally also on a second client (an unauthorized id plays nothing and is not detected).
 - Register ids by editing `animationId` of the step in `MeleeAnimations.weapons` (read per swing).
   An empty id means default `toolslash`, `hitDelay` 0 and immediate send. A non-empty id keeps its `hitDelay`. If `LoadAnimation` throws, that swing falls back to the default slash but still uses the configured `hitDelay`. `LoadAnimation` does not throw for a bad or unauthorized id: the track then plays nothing, no slash is shown and the send is still delayed by `hitDelay` (not detected, known limitation).
 - Every `CombatSwing` the client sends (also non-animated tools such as the pickaxe) is recorded in the shared gate, because the server cooldown is per player across all tools.
-- Placeholders for a Studio session: `tools/studio/melee-animation-harness.luau` (not shipped, not mapped).
-- Uploads only to the disposable test place and only with explicit user approval; record id, creator,
-  license and test evidence in [model inventory](MODEL-INVENTORY.md).
+- Placeholders for a Studio session: `tools/studio/melee-animation-harness.luau` (not shipped, not mapped;
+  its sequences have only `Hit`/`End`, which the trail still handles).
+- Melee animation ids come from the user's own publish under the game's account (above), never from an agent
+  upload; record id, creator and test evidence in [model inventory](MODEL-INVENTORY.md).
 
 ## Studio verification (2026-12-20)
 
@@ -67,7 +101,9 @@ cache). The placeholder send (`hitDelay` 0.12) preceded the `Hit` marker (0.2), 
 
 ## Not verified
 
-The visual look of the trail, real authored animations (none exist), imported Blender weapon models, real mouse
+The visual look of the trail, the `MeleePoseData` poses (first guess; the builder, `AnimSaves` import, publish,
+marker survival after publish, `probe` and the C0/C1 identity assumption were never run in Studio), the
+`TrailOn`/`TrailOff` path in a real track, real uploaded animations (none exist), imported Blender weapon models, real mouse
 input, multi-client/PvP, packet loss, more than one latency profile, repeated runs per condition (only 1 + 3 runs in total), the WaitForChild fallback branch and the load-order race
 itself (not exercised in the re-run), and the strict-assertion removal (not re-run). See Integration scenario results.
 
