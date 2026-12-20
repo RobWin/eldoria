@@ -323,17 +323,6 @@ local enemiesFolder = Instance.new("Folder")
 enemiesFolder.Name = "Enemies"
 enemiesFolder.Parent = workspace
 
-local function weldAll(model, root)
-	for _, p in ipairs(model:GetDescendants()) do
-		if p:IsA("BasePart") and p ~= root then
-			local weld = Instance.new("WeldConstraint")
-			weld.Part0 = root
-			weld.Part1 = p
-			weld.Parent = p
-		end
-	end
-end
-
 local CreatureFactory = require(ReplicatedStorage.Eldoria.CreatureFactory)
 
 local function makeEnemy(config, position)
@@ -387,7 +376,7 @@ local function makeEnemy(config, position)
 	-- Floating health bar
 	local bar = Instance.new("BillboardGui")
 	bar.Name = "HealthBar"
-	bar.Size = UDim2.new(0, 90, 0, 12)
+	bar.Size = UDim2.fromOffset(90, 12)
 	bar.StudsOffset = Vector3.new(0, config.RootSize.Y + config.HeadSize.Y + 2, 0)
 	bar.AlwaysOnTop = true
 	bar.MaxDistance = 120
@@ -789,7 +778,7 @@ task.spawn(function()
 	if not raceChanged then
 		return
 	end
-	raceChanged.Event:Connect(function(player, raceId)
+	raceChanged.Event:Connect(function(player, _raceId)
 		if starterKitGranted[player.UserId] then
 			return
 		end
@@ -875,7 +864,7 @@ equipToolEvent.Event:Connect(function(player, itemId)
 	end
 end)
 
-local function onCharacterAdded(player, character)
+local function onCharacterAdded(_player, character)
 	character.ChildAdded:Connect(function(child)
 		if child:IsA("Tool") then
 			child:SetAttribute("NextSwing", 0)

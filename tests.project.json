@@ -6,7 +6,8 @@
       "Eldoria": {
         "ItemData": {
           "$path": "src/shared/Eldoria/ItemData.luau"
-        }
+        },
+        "$className": "Folder"
       }
     },
     "ServerScriptService": {

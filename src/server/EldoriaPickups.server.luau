@@ -76,7 +76,7 @@ local function makePickupPart(def)
 
 	local label = Instance.new("BillboardGui")
 	label.Name = "Label"
-	label.Size = UDim2.new(0, 120, 0, 30)
+	label.Size = UDim2.fromOffset(120, 30)
 	label.StudsOffset = Vector3.new(0, 1.4, 0)
 	label.AlwaysOnTop = true
 	label.MaxDistance = 60
