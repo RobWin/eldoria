@@ -14,22 +14,24 @@ Eldoria is a multiplayer fantasy survival RPG with exploration, races, combat, g
 
 ## Windows setup
 
-Install Rokit from its official GitHub release or the official PowerShell installer, then restart the terminal if PATH changed:
+Install mise once and reopen the terminal:
 
 ```powershell
-Invoke-RestMethod https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.ps1 | Invoke-Expression
-rokit self-install
+winget install --id jdx.mise --exact
 ```
 
-In this repository:
+Review the project configuration, then in this repository:
 
 ```powershell
-rokit install
-rojo plugin install
-stylua --check src
-selene src
-rojo build default.project.json --output builds/code-snapshot.rbxl
-lune run scripts/validate-source-inventory.luau
+mise trust
+mise run setup
+# Use mise exec for tools in non-interactive shells (or activate mise).
+mise exec -- rojo --version
+mise exec -- rojo plugin install
+mise exec -- stylua --check src
+mise exec -- selene src
+mise exec -- rojo build default.project.json --output builds/code-snapshot.rbxl
+mise exec -- lune run scripts/validate-source-inventory.luau
 ```
 
 To restore the current world, open `Eldoria-original.rbxl` in Roblox Studio. Connect Rojo only after reviewing the project mappings and enabling the Studio plugin. Keep Studio changes and repository changes coordinated; never apply an old place snapshot over newer source changes.
@@ -63,12 +65,12 @@ After `rokit install`, run `lune run tests/run.luau` and `luau-lsp analyze --pla
 
 ## Local 3D asset development
 
-Coding agents can start Blender headlessly, generate or edit an asset, export GLB and render review images without leaving Blender open. Install Node.js 22+ and native Blender, then run:
+Coding agents can start Blender headlessly, generate or edit an asset, export GLB and render review images without leaving Blender open. After the mise setup above, run:
 
 ```powershell
-npm run doctor
-npm test
-npm run assets -- build demo-crate
+mise run doctor
+mise run test:assets
+mise run assets build demo-crate
 ```
 
 See [docs/LOCAL-ASSET-STACK.md](docs/LOCAL-ASSET-STACK.md) for Blender and Roblox Studio setup, optional upstream agent skills, and the test-place handoff. This does not change the Rojo code mapping or the baseline Studio world.
