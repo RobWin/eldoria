@@ -1,10 +1,28 @@
-Eldoria — Proprietary Software and Game Content
-Copyright (c) 2026 the respective Eldoria rights holders. All rights reserved.
+Eldoria Source-Available License, Version 1.0
+Copyright (c) 2026 the respective Eldoria rights holders. All rights reserved except as expressly granted below.
 
-Except as expressly authorized in writing by the applicable rights holder, or as permitted by applicable law or binding platform terms, no permission is granted to reproduce, modify, distribute, sublicense, sell, commercially exploit, or create derivative games from Eldoria-owned source code, game content, artwork, models, textures, audio, documentation or other materials in this repository.
+1. Scope
+This license applies to source code, game content, documentation, models, artwork, textures, animations, audio and other materials in this repository only to the extent that the applicable Eldoria rights holder owns or controls the rights necessary to license them ("Eldoria Materials"). Third-party materials remain governed by their own licenses and notices. No previously granted rights are revoked.
 
-Public access to this repository does not constitute a grant of an open-source license. Access and forking rights granted by GitHub's applicable terms are not restricted by this notice.
+2. Limited permission
+Subject to this license, the applicable rights holder grants a nonexclusive, worldwide, royalty-free permission to inspect the Eldoria Materials, make copies for private noncommercial study, and run and modify them privately for noncommercial evaluation, testing and development of contributions to Eldoria. You may submit proposed changes to the official Eldoria repository and share those changes through GitHub as necessary for that purpose. Retain all applicable copyright, attribution and license notices.
 
-Third-party materials remain subject to their own licenses and notices. This notice does not change or revoke previously granted rights, nor does it claim ownership of material not owned by the Eldoria rights holders. Use of such materials must comply with their applicable terms.
+3. Reserved rights
+Except for the limited permission in section 2, applicable law, binding platform terms, or separate written permission from the applicable rights holder, you may not:
+(a) distribute, sell, rent, sublicense, or otherwise make Eldoria Materials or adaptations available to others;
+(b) publish, host, operate, or distribute a game or other product incorporating or derived from Eldoria Materials, whether free or paid, on Roblox or any other platform;
+(c) monetize, commercially exploit, or offer Eldoria Materials or adaptations as part of a paid product or service, including through in-game purchases, advertising, subscriptions, virtual currency or donations linked to such use;
+(d) rebrand or present Eldoria Materials or adaptations as your own work, remove required notices, or imply endorsement or affiliation without permission.
 
-Separate written authorization is required for commercial licensing or redistribution of Eldoria-owned materials. No warranty is provided to the extent permitted by applicable law.
+These restrictions apply to protected expression and other rights held by the applicable rights holder, not to independent creations, unprotected ideas, or rights provided by law. Commercial use or redistribution requires separate written authorization.
+
+4. Public repository and platform rights
+The source is publicly visible for transparency and collaboration. This is not an open-source license. Nothing in this license limits rights granted under applicable GitHub terms, including viewing and forking within GitHub, or other nonwaivable rights. A GitHub fork does not grant additional permission to publish or monetize a derivative game elsewhere.
+
+5. Names and branding
+No trademark, logo or branding license is granted except as necessary for accurate attribution and identification of contributions. No permission is granted to misrepresent the origin or endorsement of a product.
+
+6. Termination and warranty
+Permissions under section 2 terminate upon material violation of this license, without limiting any mandatory legal rights or remedies. Materials are provided as is, without warranties to the extent permitted by applicable law.
+
+For commercial licensing or other permissions, contact the repository owner privately.

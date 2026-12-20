@@ -8,3 +8,7 @@
 6. Open a pull request with a concise summary, verification results, affected Studio services/assets, and screenshots when visual behavior changes.
 
 Do not publish to production, include credentials, or commit local Studio lock files.
+
+## Licensing and contributions
+
+Read [LICENSE](LICENSE) and [docs/SECURITY-AND-LICENSING.md](docs/SECURITY-AND-LICENSING.md). The public repository is source-available, not open source. Submit only material you are authorized to contribute and disclose all third-party sources and terms. External contributions must be reviewed for the rights needed to distribute, modify and commercially license Eldoria before acceptance. A separate written contributor agreement may be required; a pull request alone does not transfer copyright. Do not republish a playable Eldoria derivative or monetize a fork without written authorization.

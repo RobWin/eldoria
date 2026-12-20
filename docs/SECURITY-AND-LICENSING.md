@@ -2,9 +2,9 @@
 
 ## Product boundary
 
-Eldoria is a proprietary commercial game, not an OSI open-source project. The LICENSE notice applies only to materials for which Eldoria rights holders hold the rights. Third-party notices and previously granted licenses remain intact. Before a commercial release, audit ownership, contributor permissions and all Studio/Creator Store/AI-generated content. Obtain legal review of commercial terms and third-party rights.
+Eldoria is a public, source-available proprietary commercial game, not an OSI open-source project. The LICENSE notice applies only to materials for which Eldoria rights holders hold the rights. Third-party notices and previously granted licenses remain intact. Before a commercial release, audit ownership, contributor permissions and all Studio/Creator Store/AI-generated content. Obtain legal review of commercial terms and third-party rights.
 
-Public GitHub repositories allow viewing and forking under GitHub terms. A copyright notice is not copy protection. Recommend switching the game repository to private by an authorized owner; existing copies, public forks and prior grants may remain. Keep public documentation or separately licensed tooling in a different repository if needed. No visibility change is part of this PR.
+The repository must remain public by product-owner decision. The custom Eldoria Source-Available License 1.0 permits private noncommercial study, local evaluation, testing, modification for private use and contributions to the official repository. It reserves commercial use and prohibits unauthorized publication, distribution, rebranding and monetization of derivative games, even when a clone is offered free. GitHub viewing and forking rights and mandatory legal rights remain unaffected. A public repository and a copyright license are not technical copy protection. Prior grants remain valid; independent creations and unprotected ideas are outside the restriction. Keep secrets, live credentials, player data and any non-redistributable third-party content out of the public repository. Consider trademark clearance and registration for Eldoria's name and logo separately; do not imply an existing registration. Obtain qualified legal review of the custom license and ownership chain before final adoption.
 
 ## Robotelos reference
 
@@ -21,10 +21,10 @@ For each game asset record asset ID/key, file hash, source/creator, proof of per
 ## Initial controls in this PR
 
 - GitHub Dependency Review for supported dependency graphs on PRs: high/critical vulnerabilities and non-allowlisted detected licenses fail. Unknown coverage is not a pass.
-- Scheduled OSV scan on main for supported manifests/lockfiles. No assumption of pesde or Roblox package coverage. Check whether scans actually find packages and fail/report as intended; configure private-repo entitlements and SARIF as needed.
+- Scheduled OSV scan on main for supported manifests/lockfiles. No assumption of pesde or Roblox package coverage. Check whether scans actually find packages and fail/report as intended; verify public-repository scanner and SARIF settings as needed.
 - Dependabot for GitHub Actions. Add npm updates once an npm lockfile/dependency exists.
 - Private vulnerability reporting guidance. Enable GitHub private reporting separately.
-- Proprietary root notice. SPDX LicenseRef-Eldoria-Proprietary and REUSE metadata to be added after ownership audit, retaining third-party SPDX identifiers.
+- Source-available proprietary root license. SPDX LicenseRef-Eldoria-Proprietary and REUSE metadata to be added after ownership audit, retaining third-party SPDX identifiers.
 
 ## Follow-up acceptance criteria
 
@@ -34,8 +34,12 @@ For each game asset record asset ID/key, file hash, source/creator, proof of per
 - [ ] Add SPDX/REUSE with a custom LicenseRef for verified first-party files only; retain upstream notices and licenses. Generate software SBOM and third-party notice report; check it against the release dependency graph.
 - [ ] Add game asset provenance catalog and release gate; audit pre-existing .rbxl contents, Creator Store assets and imported models/scripts.
 - [ ] Add Luau-focused security regression tests for remote-event input/authorization, server-authoritative gameplay, persistence and abuse prevention.
-- [ ] Configure branch protection and required checks; prevent bypass. Ensure supported security tooling works after private conversion; do not enable public Scorecard publishing for private project. Evaluate internal Scorecard output and applicability instead of badge chasing.
+- [ ] Configure branch protection and required checks; prevent bypass. Keep repository public; verify supported security tooling and evaluate Scorecard findings against the proprietary product's applicable security controls. Do not present an OpenSSF badge or score as proof of full Baseline compliance.
 - [ ] Validate scheduled scans, license fixtures, SBOM, artifact contents, absence of secrets and local Studio smoke tests. No production publishing from CI.
+
+## Contribution rights
+
+Before accepting external contributions, verify authorship and third-party permissions. Obtain an explicit contributor license agreement or equivalent written commercial-use and sublicensing rights where needed for the planned business model. Do not assume a pull request or DCO transfers copyright. Do not accept material for which the contributor cannot grant the necessary rights.
 
 ## References
 
