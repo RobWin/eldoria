@@ -35,9 +35,9 @@ A "paid item" is an item obtained with Robux or real currency. Gold is a separat
 2. Add the pure module `src/server/PolicyGate.luau`. It evaluates a policy fetch function fail-closed: every capability is false unless the Roblox field is exactly `true`.
 3. Paid random loot is never allowed in v1; custom Robux-for-item exchange is always disabled.
 4. Developer products and passes are gated by an owner-approval flag (`PolicyGate.canSellProduct(decision, productClass, approved)`), because PolicyService has no flag for them. Every sale also needs a successful policy read and `chinaPolicyApplies == false`; subscriptions and commerce products additionally need their eligibility flag. Unknown product classes are refused.
+5. Receipt handling, persistence and state ownership are coordinated with #18/#40 and #12; this ADR adds no overlapping framework or state owner.
 
 Reuse gate (#6/#17): no new dependency is added. Eligibility checks use native PolicyService; `PolicyGate` is a small custom decision layer because no native API combines fail-closed handling with owner approval. See docs/REUSE-STRATEGY.md (FR-010/FR-011 rows); #18, #39 and #40 are not resolved by this ADR.
-5. Receipt handling, persistence and state ownership are coordinated with #18/#40 and #12; this ADR adds no overlapping framework or state owner.
 
 ### Eligibility and restriction matrix
 
