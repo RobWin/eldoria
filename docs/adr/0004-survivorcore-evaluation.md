@@ -30,6 +30,9 @@ Source-confirmed only: server-validated melee, attribute-based slot inventory ke
 ## Consequences
 The existing interim Eldoria hotbar slice (`QuickSelect.luau`, `CooldownGate.luau`, `EldoriaHotbar.*`) and pure modules stay untouched until L1. A new MIT third-party notice applies ([security and licensing](../SECURITY-AND-LICENSING.md)). Reconsider if T02 or the spike contradict the static findings.
 
+## Amendment 2026-12-20: vendor no longer frozen
+The owner decided that the vendored SurvivorCore code does not have to stay as upstream ships it: it may be changed, refactored and improved. The "byte-identical copy" statements above describe the import (Layer 0). Every change since then is recorded in `vendor/SurvivorCore/PATCHES.md` and covered by a guard test. The first change is one line in `systems/Movement.luau` (per-player race speed factor, Layer 6). The MIT `LICENSE` and attribution stay unchanged.
+
 ## Remaining open items
 - **T02**: Studio playtest of the pinned demo in a disposable place.
 - **T04**: adapter spike mapping `ItemData` and race `DamageMult` onto SurvivorCore definitions.

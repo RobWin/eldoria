@@ -27,7 +27,7 @@ For each game asset record asset ID/key, file hash, source/creator, proof of per
 - Source-available proprietary root license. SPDX LicenseRef-Eldoria-Proprietary and REUSE metadata to be added after ownership audit, retaining third-party SPDX identifiers.
 
 ## Third-party notices
-- SurvivorCore (https://github.com/TemujinCalidius/SurvivorCore), pin a0133473e3ce93fc805c9faf872cb750df1e11f5, MIT License, Copyright (c) 2026 Samuel Lison. Vendored unmodified in `vendor/SurvivorCore/`; the upstream `LICENSE` stays in that directory and must be preserved in any distribution. Eldoria-owned adaptations outside `vendor/` remain under the Eldoria license. Not covered by the Eldoria Source-Available License.
+- SurvivorCore (https://github.com/TemujinCalidius/SurvivorCore), pin a0133473e3ce93fc805c9faf872cb750df1e11f5, MIT License, Copyright (c) 2026 Samuel Lison. Vendored in `vendor/SurvivorCore/`; since 2026-12-20 Eldoria may modify it, and every modification is recorded in `vendor/SurvivorCore/PATCHES.md` (currently one line in `systems/Movement.luau`); the upstream `LICENSE` stays in that directory and must be preserved in any distribution. Eldoria-owned adaptations outside `vendor/` remain under the Eldoria license. Not covered by the Eldoria Source-Available License.
 
 ## Follow-up acceptance criteria
 

@@ -83,8 +83,74 @@ local survivorCoreAdapter = luau.load(fs.readFile("src/shared/Eldoria/SurvivorCo
 for _, case in ipairs(require("./shared/SurvivorCoreAdapterCases")) do
 	table.insert(suites, {
 		case = case,
-		subject = { adapter = survivorCoreAdapter, getItem = catalog.Get, items = catalog.Items },
+		subject = {
+			adapter = survivorCoreAdapter,
+			getItem = catalog.Get,
+			items = catalog.Items,
+			recipes = catalog.Recipes,
+		},
 	})
+end
+
+-- Layer 3c: strict achievement validation and the panel view model (pure).
+local achievementDefs = luau.load(fs.readFile("src/shared/Eldoria/AchievementDefs.luau"), {
+	debugName = "AchievementDefs",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/AchievementCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			adapter = survivorCoreAdapter,
+			defs = achievementDefs,
+			items = catalog.Items,
+			recipes = catalog.Recipes,
+		},
+	})
+end
+
+-- Layer 4B: strict quest validation, the reward once-guard and payout, the quest view model (pure).
+local questDefs = luau.load(fs.readFile("src/shared/Eldoria/QuestDefs.luau"), {
+	debugName = "QuestDefs",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/QuestCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			adapter = survivorCoreAdapter,
+			quests = questDefs,
+			items = catalog.Items,
+			recipes = catalog.Recipes,
+		},
+	})
+end
+
+-- Layer 5B: strict food/water validation, restore deltas and the no-effect refusal (pure).
+local survivalDefs = luau.load(fs.readFile("src/shared/Eldoria/SurvivalDefs.luau"), {
+	debugName = "SurvivalDefs",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/SurvivalItemCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			adapter = survivorCoreAdapter,
+			survival = survivalDefs,
+			items = catalog.Items,
+			recipes = catalog.Recipes,
+		},
+	})
+end
+
+-- Layer 6: movement stat/config validation and the race speed-factor clamp (pure), against RaceData.
+local raceData = luau.load(fs.readFile("src/shared/Eldoria/RaceData.luau"), {
+	debugName = "RaceData",
+	environment = { Color3 = roblox.Color3 },
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/MovementCases")) do
+	table.insert(suites, { case = case, subject = { adapter = survivorCoreAdapter, races = raceData } })
 end
 
 -- Vendored SurvivorCore: provenance plus the mapping, single-authority and read-only-persistence guards.
@@ -122,6 +188,9 @@ local vendorIo = {
 	end,
 }
 for _, case in ipairs(require("./shared/VendorSurvivorCoreCases")) do
+	table.insert(suites, { case = case, subject = vendorIo })
+end
+for _, case in ipairs(require("./shared/EnemyPlacementCases")) do
 	table.insert(suites, { case = case, subject = vendorIo })
 end
 

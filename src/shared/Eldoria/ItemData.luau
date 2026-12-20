@@ -184,6 +184,28 @@ ItemData.Items = {
 		HealAmount = 100,
 		Description = "Restores 100 health. Brewed from Moonpetals.",
 	},
+	-- Layer 5B placeholder food/water (Hunger/Thirst amounts live in SurvivalDefs; no recipes).
+	WaterFlask = {
+		Name = "Water Flask",
+		Type = "Consumable",
+		Color = Color3.fromRGB(110, 170, 230),
+		HealAmount = 1,
+		Description = "Restores 35 thirst. Placeholder ration.",
+	},
+	Bread = {
+		Name = "Bread",
+		Type = "Consumable",
+		Color = Color3.fromRGB(205, 160, 95),
+		HealAmount = 1,
+		Description = "Restores 30 hunger. Placeholder ration.",
+	},
+	Wildberries = {
+		Name = "Wildberries",
+		Type = "Consumable",
+		Color = Color3.fromRGB(150, 60, 110),
+		HealAmount = 1,
+		Description = "Restores 10 hunger and 5 thirst. Placeholder ration.",
+	},
 }
 
 -- Recipes: product id -> {ingredients = {itemId = count}}

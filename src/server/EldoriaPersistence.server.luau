@@ -9,7 +9,10 @@
 
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
+
+local RaceData = require(ReplicatedStorage.Eldoria.RaceData)
 
 warn("[Eldoria] Persistence is read-only – saves are off until persistence v2 (#12).")
 
@@ -47,7 +50,27 @@ local function key(player)
 	return "p_" .. player.UserId
 end
 
-local function applyData(player, data)
+-- Fail safe: a saved race counts as applied only if the EldoriaSetRace bridge exists and the race
+-- id is valid in RaceData. Otherwise HasSavedRace stays false (the client offers race selection,
+-- which also grants the starter kit) and a warning names the reason.
+local function savedRaceApplicable(player, data)
+	if type(data) ~= "table" or data.Race == nil then
+		return false
+	end
+	if not setRaceBridge then
+		warn("[Eldoria] Saved race for " .. player.Name .. " not applied: EldoriaSetRace bridge missing.")
+		return false
+	end
+	if not RaceData.Get(data.Race) then
+		warn(
+			"[Eldoria] Saved race for " .. player.Name .. " not applied: invalid race " .. tostring(data.Race)
+		)
+		return false
+	end
+	return true
+end
+
+local function applyData(player, data, raceApplicable)
 	if not data then
 		return
 	end
@@ -57,8 +80,8 @@ local function applyData(player, data)
 		setInventoryBridge:Fire(player, data.Inventory)
 	end
 
-	-- Race
-	if data.Race and setRaceBridge then
+	-- Race (only a valid race through the bridge; see savedRaceApplicable)
+	if raceApplicable then
 		setRaceBridge:Fire(player, data.Race)
 	end
 
@@ -106,9 +129,14 @@ local function onPlayerAdded(player)
 			data = result
 		end
 	end
-	player:SetAttribute("HasSavedRace", data ~= nil and data.Race ~= nil)
+	if data ~= nil and type(data) ~= "table" then
+		warn("[Eldoria] Saved data for " .. player.Name .. " is not a table – ignored.")
+		data = nil
+	end
+	local raceApplicable = savedRaceApplicable(player, data)
+	player:SetAttribute("HasSavedRace", raceApplicable)
 	if data then
-		applyData(player, data)
+		applyData(player, data, raceApplicable)
 	end
 end
 

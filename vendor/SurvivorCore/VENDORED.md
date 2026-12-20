@@ -16,5 +16,5 @@ The repository `default.project.json` maps `src/` as `ReplicatedStorage.Survivor
 `demo/`, `site/`, `plugin/`, `.git`, and upstream tooling/config files (CI, rokit, selene, stylua, wally, sourcemap, demo and plugin project files).
 
 ## Rule
-Upstream files are kept unmodified in this directory. Eldoria adaptations live outside it (adapter layers) or are recorded as patches in [PATCHES.md](PATCHES.md).
-Formatting and lint tools exclude this directory so provenance stays byte-identical.
+Owner decision 2026-12-20: the vendored code is no longer frozen. It may be changed, refactored and improved. Every change to a file here is recorded in [PATCHES.md](PATCHES.md) (file, what, why, date). Eldoria adaptations that need no vendor change still live outside this directory (adapter layers). The "Copied" section above describes the import state at the pin. The MIT `LICENSE` stays unchanged.
+Formatting and lint tools exclude this directory so the diff against the pin stays small and reviewable (`git diff --numstat 2e34bfd -- vendor`).

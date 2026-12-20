@@ -63,14 +63,21 @@ local function regenBlocked(player: Player): boolean
 	return atMax("Hunger") or atMax("Thirst") or atMax("Fatigue")
 end
 
+-- Eldoria patch (PATCHES.md 1): the speed the Humanoid should have = base speed * the per-player
+-- race factor attribute (missing or non-numeric = 1). Every WalkSpeed decision compares against it.
+local function desiredWalkSpeed(humanoid: Humanoid, speed: number): number
+	return speed * (tonumber(humanoid:GetAttribute("EldoriaSpeedMult")) or 1)
+end
+
 local function setWalkSpeed(state: State, speed: number)
 	local humanoid = state.humanoid
 	if not humanoid then
 		return
 	end
-	if state.currentWalkSpeed ~= speed or humanoid.WalkSpeed ~= speed then
-		state.currentWalkSpeed = speed
-		humanoid.WalkSpeed = speed
+	local desired = desiredWalkSpeed(humanoid, speed)
+	if state.currentWalkSpeed ~= desired or humanoid.WalkSpeed ~= desired then
+		state.currentWalkSpeed = desired
+		humanoid.WalkSpeed = desired
 	end
 end
 
@@ -128,13 +135,13 @@ local function setupCharacter(player: Player, character: Model)
 
 	local c = cfg()
 	state.humanoid = humanoid
-	state.currentWalkSpeed = c.Movement.WalkSpeed
+	state.currentWalkSpeed = desiredWalkSpeed(humanoid, c.Movement.WalkSpeed)
 	state.jumpEnabled = true
 	state.lastEnergyUseTime = os.clock()
 	state.lastJumpDrainTime = 0
 
 	humanoid.UseJumpPower = true
-	humanoid.WalkSpeed = c.Movement.WalkSpeed
+	humanoid.WalkSpeed = state.currentWalkSpeed
 	humanoid.JumpPower = c.Movement.JumpPower
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
 

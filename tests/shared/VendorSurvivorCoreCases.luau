@@ -155,15 +155,11 @@ local cases: { Case } = {
 			assert(startAt and combatAt and combatAt > startAt, "startCombat must follow Port.start")
 			assert(string.find(port, "require(root.systems.Mobs)", combatAt, true), "Mobs not booted")
 			assert(string.find(port, "require(root.systems.Combat)", combatAt, true), "Combat not booted")
+			-- Quests is booted only inside Port.startQuests (see the Layer 4B case); Movement only
+			-- inside Port.startMovement (see the Layer 6 case, which replaced the former ban).
 			for _, system in ipairs({
-				"Progression",
 				"LootBags",
-				"Movement",
-				"Harvesting",
 				"SurvivalConsequences",
-				"Achievements",
-				"Quests",
-				"Crafting",
 				"Trade",
 			}) do
 				assert(
@@ -171,9 +167,378 @@ local cases: { Case } = {
 					system .. " must not be booted"
 				)
 			end
+			-- Progression and Achievements are required only inside Port.startProgression.
+			local progAt = string.find(port, "function Port.startProgression(onUnlocked)", 1, true)
+			local progEnd = string.find(port, "\nend\n", progAt or 1, true)
+			assert(progAt and progEnd, "Port.startProgression missing")
+			for _, system in ipairs({ "Progression", "Achievements" }) do
+				local needle = "root.systems." .. system
+				local at = string.find(port, needle, 1, true)
+				assert(at and at > progAt and at < progEnd, system .. " required outside startProgression")
+				local pattern = string.gsub(needle, "%.", "%%.")
+				local _, n = string.gsub(port, pattern, "")
+				assert(n == 1, system .. " must be required exactly once")
+			end
 			assert(not string.find(port, "require(root)", 1, true), "root module must not be required")
-			assert(string.find(port, "mobs.damage = function", 1, true), "damage wrapper missing")
+			-- The wrapper logic is the pure, idempotent Adapter.wrapDamage (double-wrap guard).
+			assert(
+				string.find(
+					port,
+					"mobs.damage = Adapter.wrapDamage(mobs.damage, damageProbe)",
+					combatAt,
+					true
+				),
+				"damage wrapper must go through Adapter.wrapDamage"
+			)
+			local _, assigns = string.gsub(port, "mobs%.damage = ", "")
+			assert(assigns == 1, "Mobs.damage must be assigned exactly once")
+			assert(not string.find(port, "mobs.damage = function", 1, true), "no inline wrapper")
 			assert(string.find(port, "LastDamagerUserId", 1, true), "loot attribution missing")
+			local adapter = io.read("src/shared/Eldoria/SurvivorCoreAdapter.luau")
+			assert(
+				string.find(adapter, "if wrappedDamage[rawDamage] then\n\t\treturn rawDamage", 1, true),
+				"wrapDamage double-wrap guard missing"
+			)
+		end,
+	},
+	{
+		name = "SurvivorCore inventory remotes are destroyed after Inventory.start (no vendor patch)",
+		run = function(io)
+			local vendor = io.read("vendor/SurvivorCore/src/systems/Inventory.luau")
+			local wireAt = string.find(vendor, "local function wireRemotes()", 1, true)
+			local wireEnd = string.find(vendor, "\nend\n", wireAt or 1, true)
+			assert(wireAt and wireEnd, "vendor wireRemotes not found")
+			local body = string.sub(vendor, wireAt, wireEnd)
+			local adapter = io.read("src/shared/Eldoria/SurvivorCoreAdapter.luau")
+			local listAt = string.find(adapter, "Adapter.DISABLED_INVENTORY_REMOTES = {", 1, true)
+			local listEnd = string.find(adapter, "\n}\n", listAt or 1, true)
+			assert(listAt and listEnd, "DISABLED_INVENTORY_REMOTES missing")
+			local list = string.sub(adapter, listAt, listEnd)
+			local wired, listed = 0, 0
+			for name in string.gmatch(body, 'Remotes%.event%("([%w_]+)"%)') do
+				wired += 1
+				assert(string.find(list, '"' .. name .. '"', 1, true), "remote not disabled: " .. name)
+			end
+			for _ in string.gmatch(list, '"([%w_]+)"') do
+				listed += 1
+			end
+			assert(wired == 8 and listed == wired, string.format("wired %d, listed %d", wired, listed))
+			local port = io.read(PORT)
+			local startAt = string.find(port, "inventory.start()", 1, true)
+			local loopAt =
+				string.find(port, "for _, name in ipairs(Adapter.DISABLED_INVENTORY_REMOTES) do", 1, true)
+			local destroyAt = string.find(port, "remote:Destroy()", loopAt or 1, true)
+			local combatAt = string.find(port, "function Port.startCombat()", 1, true)
+			assert(
+				startAt and loopAt and destroyAt and combatAt and startAt < loopAt and destroyAt < combatAt,
+				"remotes must be destroyed inside Port.start after inventory.start()"
+			)
+		end,
+	},
+	{
+		name = "SurvivorCore crafting is booted without the vendor start, remote or recipe value",
+		run = function(io)
+			local port = io.read(PORT)
+			local craftAt = string.find(port, "function Port.startCrafting()", 1, true)
+			local combatAt = string.find(port, "function Port.startCombat()", 1, true)
+			assert(craftAt and combatAt and craftAt > combatAt, "startCrafting must follow startCombat")
+			assert(
+				string.find(port, "require(root.systems.Crafting)", craftAt, true),
+				"Crafting not required in startCrafting"
+			)
+			local firstRequire = string.find(port, "require(root.systems.Crafting)", 1, true)
+			assert(firstRequire and firstRequire > craftAt, "Crafting required outside startCrafting")
+			assert(string.find(port, "Registries.Recipes.register(def)", craftAt, true), "no registration")
+			assert(string.find(port, "return false", craftAt, true), "boot failure must return false")
+			assert(not string.find(port, "Crafting.start(", 1, true), "vendor Crafting.start must not run")
+			assert(not string.find(port, "crafting.start(", 1, true), "vendor Crafting.start must not run")
+			-- The two client-visible vendor objects may only appear inside absence assertions.
+			for line in string.gmatch(port, "[^\n]+") do
+				if string.find(line, "CraftRecipe", 1, true) or string.find(line, "RecipeData", 1, true) then
+					assert(string.find(line, "FindFirstChild", 1, true), "vendor craft object used: " .. line)
+				end
+			end
+			assert(string.find(port, "function Port.craft(player, recipeId)", 1, true), "Port.craft missing")
+			local canAt = string.find(port, "Crafting.canCraft(player, recipeId)", craftAt, true)
+			local craftCall = string.find(port, "Crafting.craft(player, recipeId)", craftAt, true)
+			assert(canAt and craftCall and canAt < craftCall, "canCraft must precede craft")
+
+			local server = io.read(SERVER)
+			local startAt =
+				string.find(server, "if not SurvivorCorePort.startCrafting() then\n\terror(", 1, true)
+			local combatBoot = string.find(server, "if not SurvivorCorePort.startCombat() then", 1, true)
+			assert(startAt and combatBoot and startAt > combatBoot, "server must halt if crafting fails")
+			assert(string.find(server, "SurvivorCorePort.craft(", 1, true), "server must call Port.craft")
+			assert(not string.find(server, "hasIngredients", 1, true), "hasIngredients must be deleted")
+			assert(not string.find(server, "ItemData.Recipes[", 1, true), "no own recipe lookup")
+
+			local vendor = io.read("vendor/SurvivorCore/src/systems/Crafting.luau")
+			for _, field in ipairs({ "recipe.station", "ing.item", "ing.count", "output.item" }) do
+				assert(string.find(vendor, field, 1, true), "vendor Crafting no longer reads " .. field)
+			end
+		end,
+	},
+	{
+		name = "SurvivorCore harvesting is booted inside startHarvesting, prompt only, nodes never destroyed",
+		run = function(io)
+			local port = io.read(PORT)
+			local harvestAt = string.find(port, "function Port.startHarvesting()", 1, true)
+			local craftAt = string.find(port, "function Port.startCrafting()", 1, true)
+			assert(harvestAt and craftAt and harvestAt > craftAt, "startHarvesting must follow startCrafting")
+			local firstRequire = string.find(port, "require(root.systems.Harvesting)", 1, true)
+			assert(firstRequire and firstRequire > harvestAt, "Harvesting required outside startHarvesting")
+			assert(not string.find(port, "root.components", 1, true), "root.components must not be required")
+			assert(not string.find(port, "Gatherable.", 1, true), "Gatherable component must not be used")
+			assert(not string.find(port, "require(root)", 1, true), "root module must not be required")
+			assert(string.find(port, "harvesting.start()", harvestAt, true), "Harvesting.start missing")
+			assert(string.find(port, 'Config.override("Harvesting"', harvestAt, true), "config delta")
+			-- HarvestSwing may only appear in the destroy / absence lines.
+			for line in string.gmatch(port, "[^\n]+") do
+				if string.find(line, "HarvestSwing", 1, true) then
+					assert(
+						string.find(line, "FindFirstChild", 1, true),
+						"HarvestSwing used outside destroy/absence: " .. line
+					)
+				end
+			end
+			assert(string.find(port, "swing:Destroy()", harvestAt, true), "HarvestSwing must be destroyed")
+			assert(string.find(port, '"prompt"', harvestAt, true), "harvest must use the prompt mode")
+			assert(not string.find(port, '"tool"', harvestAt, true), "no tool mode")
+			assert(string.find(port, "return false", harvestAt, true), "boot failure must return false")
+
+			local adapter = io.read("src/shared/Eldoria/SurvivorCoreAdapter.luau")
+			assert(
+				string.find(adapter, "_DestroyOnDeplete = false", 1, true),
+				"_DestroyOnDeplete not stamped"
+			)
+			assert(not string.find(adapter, "toolType =", 1, true), "no tool type mapping")
+
+			local server = io.read(SERVER)
+			assert(
+				string.find(server, "if not SurvivorCorePort.startHarvesting() then\n\terror(", 1, true),
+				"server must halt if harvesting fails"
+			)
+			assert(string.find(server, "SurvivorCorePort.harvest(", 1, true), "server must call Port.harvest")
+			assert(string.find(server, "SurvivorCorePort.adoptNode(", 1, true), "server must adopt nodes")
+			assert(string.find(server, 'node:SetAttribute("_HP", 1)', 1, true), "restore must reset _HP")
+			assert(not string.find(server, "Depleted", 1, true), "Depleted attribute logic must be gone")
+			assert(not string.find(server, "Remotes.HarvestSwing", 1, true), "no swing remote use")
+
+			local vendor = io.read("vendor/SurvivorCore/src/systems/Harvesting.luau")
+			for _, field in ipairs({
+				'"_ItemId"',
+				'"_YieldMin"',
+				'"_YieldMax"',
+				'"_HP"',
+				'"_DestroyOnDeplete"',
+				'GATHERABLE_TAG = "Gatherable"',
+				"tryHarvest(node: Instance, player: Player, mode: string)",
+			}) do
+				assert(string.find(vendor, field, 1, true), "vendor Harvesting no longer reads " .. field)
+			end
+			assert(
+				io.exists("src/client/EldoriaHarvest.client.luau"),
+				"client HarvestResult listener missing"
+			)
+		end,
+	},
+	{
+		name = "SurvivorCore progression boots defs first, both starts, toasts off, Notify destroyed",
+		run = function(io)
+			local port = io.read(PORT)
+			local progAt = string.find(port, "function Port.startProgression(onUnlocked)", 1, true)
+			local harvestAt = string.find(port, "function Port.startHarvesting()", 1, true)
+			local progEnd = string.find(port, "\nend\n", progAt or 1, true)
+			assert(progAt and harvestAt and progEnd, "startProgression missing")
+			local body = string.sub(port, progAt, progEnd)
+			local function at(needle: string): number
+				local pos = string.find(body, needle, 1, true)
+				assert(pos, "startProgression lacks " .. needle)
+				return pos :: number
+			end
+			assert(at("harvestingStarted") < at("pcall("), "startProgression must require the earlier layers")
+			local override = at('Config.override("Achievements", Adapter.ACHIEVEMENTS_CONFIG)')
+			local validate = at("Adapter.toAchievementDefs(AchievementDefs.Defs, vocab)")
+			local rejectFail = at('error("achievements rejected: "')
+			local register = at("Registries.Achievements.register(def)")
+			local hook = at('hooks.on("achievement:unlocked", function(ctx)')
+			local progStart = at("progression.start()")
+			local achStart = at("achievements.start()")
+			local destroy = at("toast:Destroy()")
+			local absent = at('assert(not (remotes and remotes:FindFirstChild("Notify"))')
+			assert(override < register, "Toasts override must precede registration")
+			assert(
+				validate < rejectFail and rejectFail < register,
+				"strict validation must gate registration"
+			)
+			assert(register < progStart and register < achStart, "defs must be registered before start")
+			assert(hook < achStart, "unlock hook must be wired before Achievements.start")
+			assert(progStart < achStart, "Progression.start must run (Achievements only subscribes)")
+			assert(achStart < destroy and destroy < absent, "Notify must be destroyed after start")
+			assert(at("return false") > 0, "boot failure must return false")
+			-- No vendor Notify bridge: Notify only appears in the destroy / absence lines.
+			for line in string.gmatch(port, "[^\n]+") do
+				if string.find(line, '"Notify"', 1, true) then
+					assert(string.find(line, "FindFirstChild", 1, true), "vendor Notify used: " .. line)
+				end
+			end
+			assert(not string.find(port, "FireClient", 1, true), "port must not fire clients")
+			assert(not string.find(port, "AchievementData", 1, true), "no vendor AchievementData use")
+			local adapter = io.read("src/shared/Eldoria/SurvivorCoreAdapter.luau")
+			assert(
+				string.find(adapter, "Adapter.ACHIEVEMENTS_CONFIG = { Toasts = false }", 1, true),
+				"Toasts must be off"
+			)
+
+			local server = io.read(SERVER)
+			local harvestBoot = string.find(server, "if not SurvivorCorePort.startHarvesting() then", 1, true)
+			local notifyAt = string.find(server, "local function notify(player, message, color)", 1, true)
+			local progBoot =
+				string.find(server, "not SurvivorCorePort.startProgression(function(player, def)", 1, true)
+			assert(harvestBoot and notifyAt and progBoot, "progression boot missing")
+			assert(
+				progBoot > harvestBoot and progBoot > notifyAt,
+				"progression boots after harvesting and notify"
+			)
+			local thenAt = string.find(server, "then\n\terror(", progBoot, true)
+			local nextStatement = string.find(server, "\nend\n", progBoot, true)
+			assert(thenAt and nextStatement and thenAt < nextStatement, "server must error() on boot failure")
+			assert(
+				string.find(server, 'notify(player, "Achievement unlocked: "', progBoot, true),
+				"unlock must use Eldoria notify"
+			)
+
+			-- item:use is emitted only after a successful removal, exactly once (Layer 5B: one shared
+			-- call site for healing and survival items, every effect after it inside the branch).
+			assert(
+				string.find(
+					server,
+					"\t\tif removeItem(player, itemId, 1) then\n"
+						.. "\t\t\t-- Progression counts uses only for a consumed item (after the successful removal).\n"
+						.. "\t\t\tSurvivorCorePort.itemUsed(player, itemId)\n",
+					1,
+					true
+				),
+				"item:use must follow a successful removal"
+			)
+			local _, uses = string.gsub(server, "SurvivorCorePort%.itemUsed%(", "")
+			assert(uses == 1, "itemUsed must be called exactly once")
+			local usedAt = string.find(port, "function Port.itemUsed(player, itemId)", 1, true)
+			local usedEnd = string.find(port, "\nend\n", usedAt or 1, true)
+			assert(usedAt and usedEnd, "Port.itemUsed missing")
+			local used = string.sub(port, usedAt, usedEnd)
+			assert(string.find(used, 'Hooks.run("item:use"', 1, true), "item:use hook")
+			assert(
+				string.find(used, 'EventBridge.fire("item:use", player, { itemId = itemId })', 1, true),
+				"bus"
+			)
+			-- Kills, crafts and gathers already come from vendor systems: no Eldoria re-emit.
+			for _, event in ipairs({ "mob:died", "craft:end", "gather:hit" }) do
+				assert(not string.find(server, event, 1, true), "server must not emit " .. event)
+				assert(not string.find(port, '"' .. event .. '"', 1, true), "port must not emit " .. event)
+			end
+			local vendorProg = io.read("vendor/SurvivorCore/src/systems/Progression.luau")
+			for _, mapping in ipairs({
+				'resolvers["gather:hit"]',
+				'resolvers["craft:end"]',
+				'resolvers["mob:died"]',
+				'resolvers["item:use"]',
+				'local ids = { kind .. "s_total" }',
+			}) do
+				assert(string.find(vendorProg, mapping, 1, true), "vendor Progression changed: " .. mapping)
+			end
+			local vendorAch = io.read("vendor/SurvivorCore/src/systems/Achievements.luau")
+			assert(
+				string.find(vendorAch, 'Remotes.event("Notify") -- eager', 1, true),
+				"vendor Achievements remote set changed"
+			)
+			local _, vendorRemotes = string.gsub(vendorAch, "Remotes%.event%(", "")
+			assert(vendorRemotes == 2, "vendor Achievements must create only Notify")
+			assert(
+				string.find(
+					io.read("vendor/SurvivorCore/src/shared/AchievementData.luau"),
+					'AchievementData.STATE_ATTR = "AchievementState"',
+					1,
+					true
+				),
+				"vendor state attribute renamed"
+			)
+			assert(
+				string.find(
+					io.read("src/shared/Eldoria/AchievementDefs.luau"),
+					'AchievementDefs.STATE_ATTR = "AchievementState"',
+					1,
+					true
+				),
+				"Eldoria state attribute name"
+			)
+		end,
+	},
+	{
+		name = "Adapter.ENEMY_TEMPLATES equals the enemy archetype templates in EldoriaServer",
+		run = function(io)
+			local server = io.read(SERVER)
+			local adapter = io.read("src/shared/Eldoria/SurvivorCoreAdapter.luau")
+			local listAt = string.find(adapter, "Adapter.ENEMY_TEMPLATES = {", 1, true)
+			local listEnd = string.find(adapter, "\n}\n", listAt or 1, true)
+			assert(listAt and listEnd, "ENEMY_TEMPLATES missing")
+			local list = string.sub(adapter, listAt, listEnd)
+			local listed: { [string]: boolean } = {}
+			local nListed = 0
+			for name in string.gmatch(list, '"([%w_]+)"') do
+				listed[name] = true
+				nListed += 1
+			end
+			local nServer = 0
+			for name in string.gmatch(server, '\tTemplate = "([%w_]+)"') do
+				nServer += 1
+				assert(listed[name], "template not in ENEMY_TEMPLATES: " .. name)
+			end
+			assert(
+				nServer == 14 and nListed == nServer,
+				string.format("server %d, listed %d", nServer, nListed)
+			)
+		end,
+	},
+	{
+		name = "starter kit is a top-up re-run after every Port.replace; missing templates warn once",
+		run = function(io)
+			local server = io.read(SERVER)
+			assert(
+				string.find(
+					server,
+					"Adapter.starterTopUp(inventories[player], Adapter.STARTER_TOOLS)",
+					1,
+					true
+				),
+				"starter kit must use the pure top-up"
+			)
+			for _, id in ipairs({ "OldSword", "StoneAxe", "StonePickaxe" }) do
+				assert(
+					not string.find(server, 'addItem(player, "' .. id .. '", 1)', 1, true),
+					id .. " must not be added unconditionally"
+				)
+			end
+			local _, replaces = string.gsub(server, "SurvivorCorePort%.replace%(", "")
+			assert(replaces == 1, "Port.replace must only be called from replaceInventory")
+			local helperAt =
+				string.find(server, "local function replaceInventory(player, v1Inventory)", 1, true)
+			local helperEnd = string.find(server, "\nend\n", helperAt or 1, true)
+			assert(helperAt and helperEnd, "replaceInventory missing")
+			local helper = string.sub(server, helperAt, helperEnd)
+			assert(
+				string.find(
+					helper,
+					"if starterKitGranted[player.UserId] then\n\t\ttopUpStarterKit(player)",
+					1,
+					true
+				),
+				"top-up must re-run after Port.replace"
+			)
+			assert(
+				string.find(server, "if not warnedMissingTemplates[templateName] then", 1, true),
+				"missing template warning must be once per name"
+			)
 		end,
 	},
 	{
@@ -237,6 +602,553 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Layer 4A inventory sync: one inventory:changed listener, deferred, replace-suppressed",
+		run = function(io)
+			local port = io.read(PORT)
+			-- The vendor seam exists as read (Hooks-only, Hooks.run task.spawns each listener).
+			local vendorInv = io.read("vendor/SurvivorCore/src/systems/Inventory.luau")
+			assert(
+				string.find(vendorInv, 'Hooks.run("inventory:changed", payload)', 1, true),
+				"vendor inventory:changed seam moved"
+			)
+			assert(
+				string.find(
+					io.read("vendor/SurvivorCore/src/foundation/Hooks.luau"),
+					"task.spawn(cb, ...)",
+					1,
+					true
+				),
+				"vendor Hooks.run no longer task.spawns listeners"
+			)
+			-- Exactly one subscription, inside Port.onInventoryChanged, guarded against re-registration.
+			local _, subs = string.gsub(port, 'on%("inventory:changed"', "")
+			assert(subs == 1, "exactly one inventory:changed subscription, got " .. subs)
+			local fnAt = string.find(port, "function Port.onInventoryChanged(callback)", 1, true)
+			local subAt = string.find(port, 'hooks.on("inventory:changed"', 1, true)
+			local fnEnd = fnAt and string.find(port, "\nend\n", fnAt, true)
+			assert(
+				fnAt and subAt and fnEnd and subAt > fnAt and subAt < fnEnd,
+				"subscription outside onInventoryChanged"
+			)
+			local fn = string.sub(port, fnAt, fnEnd)
+			assert(
+				string.find(
+					fn,
+					'if inventorySync ~= nil or not started or type(callback) ~= "function" then',
+					1,
+					true
+				),
+				"onInventoryChanged must refuse a second registration and run only after Port.start"
+			)
+			assert(string.find(fn, "task.defer(fn)", 1, true), "flush must be deferred")
+			assert(
+				string.find(fn, "Adapter.newInventorySync(", 1, true),
+				"must use the tested sync state machine"
+			)
+			assert(string.find(fn, "sync.changed(player)", 1, true), "listener must only mark dirty")
+			assert(not string.find(fn, "callback(", 1, true), "listener must not push directly")
+			assert(
+				string.find(fn, "if ledgers[player] == nil or player.Parent == nil then", 1, true),
+				"players without an inventory must be skipped"
+			)
+			-- Replace suppression and cleanup.
+			local replaceAt = string.find(port, "function Port.replace(player, v1Inventory)", 1, true)
+			local replaceEnd = replaceAt and string.find(port, "\nend\n", replaceAt, true)
+			assert(replaceAt and replaceEnd, "Port.replace missing")
+			local replace = string.sub(port, replaceAt, replaceEnd)
+			local beginAt = string.find(replace, "inventorySync.beginReplace(player)", 1, true)
+			local bodyAt = string.find(replace, "pcall(replaceBody, player, v1Inventory)", 1, true)
+			local endAt = string.find(replace, "inventorySync.endReplace(player)", 1, true)
+			assert(
+				beginAt and bodyAt and endAt and beginAt < bodyAt and bodyAt < endAt,
+				"replace must be suppressed"
+			)
+			local forgetAt = string.find(port, "function Port.forget(player)", 1, true)
+			local forgetEnd = forgetAt and string.find(port, "\nend\n", forgetAt, true)
+			assert(
+				forgetAt
+					and string.find(
+						string.sub(port, forgetAt, forgetEnd),
+						"inventorySync.forget(player)",
+						1,
+						true
+					),
+				"Port.forget must drop the sync state"
+			)
+
+			-- EldoriaServer wires exactly one callback into its existing syncInventory, halts on failure.
+			local server = io.read(SERVER)
+			local _, regs = string.gsub(server, "SurvivorCorePort%.onInventoryChanged%(", "")
+			assert(regs == 1, "EldoriaServer must register exactly one inventory sync callback")
+			local regAt = string.find(
+				server,
+				"not SurvivorCorePort.onInventoryChanged(function(player, projection)",
+				1,
+				true
+			)
+			local syncAt = string.find(server, "local function syncInventory(player)", 1, true)
+			local startAt = string.find(server, "if not SurvivorCorePort.start() then", 1, true)
+			assert(regAt and syncAt and startAt and startAt < syncAt and syncAt < regAt, "registration order")
+			local regEnd = string.find(server, "\nend\n", regAt, true)
+			local reg = string.sub(server, regAt, regEnd)
+			assert(string.find(reg, "syncInventory(player)", 1, true), "callback must reuse syncInventory")
+			assert(not string.find(reg, "FireClient", 1, true), "no second client sync path")
+			assert(string.find(reg, "error(", 1, true), "failed registration must call error()")
+			local _, fires = string.gsub(server, "Remotes%.SyncInventory:FireClient%(", "")
+			assert(fires == 1, "SyncInventory must be fired from syncInventory only")
+			local syncEnd = string.find(server, "\nend\n", syncAt, true)
+			local syncFn = string.sub(server, syncAt, syncEnd)
+			assert(
+				string.find(syncFn, "SurvivorCorePort.notePushed(player, inv)", 1, true),
+				"syncInventory must record the pushed projection"
+			)
+			local leave =
+				string.find(server, "\tinventories[player] = nil\n\tSurvivorCorePort.forget(player)", 1, true)
+			assert(leave, "PlayerRemoving must forget the player in the port")
+		end,
+	},
+	{
+		name = "Layer 4B quests: booted only in startQuests, defs first, toasts off, remotes destroyed",
+		run = function(io)
+			local port = io.read(PORT)
+			local fnAt = string.find(port, "function Port.startQuests(onRewarded)", 1, true)
+			local fnEnd = fnAt and string.find(port, "\nend\n", fnAt, true)
+			assert(fnAt and fnEnd, "Port.startQuests missing")
+			local body = string.sub(port, fnAt :: number, fnEnd :: number)
+			-- Quests is required exactly once, inside Port.startQuests.
+			local _, questRequires = string.gsub(port, "root%.systems%.Quests", "")
+			assert(questRequires == 1, "Quests must be required exactly once, got " .. questRequires)
+			local reqAt = string.find(port, "require(root.systems.Quests)", 1, true)
+			assert(reqAt and reqAt > fnAt and reqAt < fnEnd, "Quests required outside Port.startQuests")
+			local function at(needle: string): number
+				local pos = string.find(body, needle, 1, true)
+				assert(pos, "startQuests lacks " .. needle)
+				return pos :: number
+			end
+			-- Preconditions: progression started and the 4A inventory sync registered.
+			local pre = at("if not (progressionStarted and inventorySync ~= nil) then\n\t\treturn false")
+			local pcallAt = at("pcall(")
+			assert(pre < pcallAt, "preconditions must be checked before boot")
+			assert(at('if type(onRewarded) ~= "function" then\n\t\treturn false') < pcallAt, "callback check")
+			-- Boot order: section defined, toast off, strict validation, register, hook, start, destroy.
+			local section = at("require(root.shared.QuestsConfig)")
+			local override = at('Config.override("Quests", Adapter.QUESTS_CONFIG)')
+			local validate = at(
+				"Adapter.toQuestDefs(QuestDefs.Defs, ItemData.Items, ItemData.Recipes, Adapter.ENEMY_TEMPLATES)"
+			)
+			local rejectFail = at('error("quests rejected: "')
+			local register = at("Registries.Quests.register(def)")
+			local hook = at('Hooks.on("quest:completed", function(ctx)')
+			local start = at("quests.start()")
+			local loop = at("for _, name in ipairs(Adapter.DISABLED_QUEST_REMOTES) do")
+			local destroy = at("remote:Destroy()")
+			local absent = at("not (remotes and remotes:FindFirstChild(name)),")
+			assert(section < override, "QuestsConfig must define the section before Config.override")
+			assert(override < validate and validate < rejectFail and rejectFail < register, "strict gate")
+			assert(register < hook and hook < start, "defs and reward hook before Quests.start")
+			assert(start < loop and loop < destroy and destroy < absent, "remotes destroyed after start")
+			assert(at("return false") > 0, "boot failure must return false")
+			-- Rewards are paid only on quest:completed, through Port.add, behind the once-guard.
+			local guardAt = at("local guard = Adapter.newQuestRewardGuard()")
+			local payAt = at(
+				"Adapter.payQuestReward(\n\t\t\t\tguard,\n\t\t\t\tplayer.UserId,\n\t\t\t\tquestId,\n\t\t\t\trewards,"
+			)
+			local addAt = at("return Port.add(player, itemId, count)")
+			local reportAt = at("onRewarded(player, questId, payout)")
+			assert(guardAt < hook and hook < payAt and payAt < addAt and addAt < reportAt, "reward flow")
+			local _, adds = string.gsub(port, "Port%.add%(", "")
+			assert(adds == 2, "Port.add: definition plus the quest reward call only, got " .. adds)
+			local _, guards = string.gsub(port, "newQuestRewardGuard", "")
+			assert(guards == 1, "one reward guard, never recreated")
+			-- No components, no QuestGiver, no root module, no quest re-emit, no client fire.
+			assert(not string.find(port, "root.components", 1, true), "root.components must not be required")
+			assert(not string.find(port, "QuestGiver", 1, true), "QuestGiver must not be loaded")
+			assert(not string.find(port, "require(root)", 1, true), "root module must not be required")
+			for _, needle in ipairs({ 'run("quest:', 'fire("quest:', "QuestAccept", "QuestTurnIn" }) do
+				assert(not string.find(port, needle, 1, true), "port must not use " .. needle)
+			end
+			for _, path in ipairs(io.list("src")) do
+				local text = io.read(path)
+				local _, n = string.gsub(text, '"quest:completed"', "")
+				assert(
+					n == (if path == PORT then 1 else 0),
+					path .. ": quest:completed only in the port hook"
+				)
+			end
+
+			-- Adapter: toast off, remotes list, empty vendor rewards, autoStart on, turnIn off.
+			local adapter = io.read("src/shared/Eldoria/SurvivorCoreAdapter.luau")
+			assert(string.find(adapter, "Adapter.QUESTS_CONFIG = { Toasts = false }", 1, true), "Toasts off")
+			for _, needle in ipairs({ "rewards = {},", "autoStart = true,", "turnIn = false," }) do
+				assert(
+					string.find(adapter, "\t\t\t\t" .. needle, 1, true),
+					"vendor def must carry " .. needle
+				)
+			end
+
+			-- Vendor assumptions (read, not patched).
+			local vendor = io.read("vendor/SurvivorCore/src/systems/Quests.luau")
+			local _, remoteCalls = string.gsub(vendor, "Remotes%.event%(", "")
+			assert(remoteCalls == 4, "vendor Quests Remotes.event calls changed: " .. remoteCalls)
+			local listAt = string.find(adapter, "Adapter.DISABLED_QUEST_REMOTES = {", 1, true)
+			local listEnd = listAt and string.find(adapter, "}", listAt, true)
+			assert(listAt and listEnd, "DISABLED_QUEST_REMOTES missing")
+			local list = string.sub(adapter, listAt :: number, listEnd :: number)
+			for name in string.gmatch(vendor, 'Remotes%.event%("([%w_]+)"%)') do
+				assert(
+					string.find(list, '"' .. name .. '"', 1, true),
+					"vendor quest remote not destroyed: " .. name
+				)
+			end
+			for _, needle in ipairs({
+				"if QuestsConfig.get().Toasts == false then",
+				"if not Inventory.add(player, reward.item, reward.count) then",
+				'emit("quest:completed", player, { questId = questId, def = quest })',
+				"if def.autoStart and def.requires == questId then",
+				"for _, raw in Registries.Quests.getAll() do",
+				"function Quests.start(_options: { [string]: any }?)",
+			}) do
+				assert(string.find(vendor, needle, 1, true), "vendor Quests changed: " .. needle)
+			end
+			local questData = io.read("vendor/SurvivorCore/src/shared/QuestData.luau")
+			assert(
+				string.find(questData, 'QuestData.LOG_ATTR = "QuestLog"', 1, true),
+				"vendor LOG_ATTR renamed"
+			)
+			assert(string.find(questData, "turnIn = def.turnIn == true,", 1, true), "vendor turnIn default")
+			assert(
+				string.find(
+					io.read("vendor/SurvivorCore/src/foundation/Config.luau"),
+					"assert(sections[name] ~= nil, `Config section '{name}' not defined`)",
+					1,
+					true
+				),
+				"vendor Config.override assertion changed"
+			)
+			assert(
+				string.find(
+					io.read("vendor/SurvivorCore/src/systems/Progression.luau"),
+					'resolvers["quest:completed"]',
+					1,
+					true
+				),
+				"vendor Progression quest mapping changed"
+			)
+			assert(
+				string.find(
+					io.read("src/shared/Eldoria/QuestDefs.luau"),
+					'QuestDefs.LOG_ATTR = "QuestLog"',
+					1,
+					true
+				),
+				"Eldoria quest log attribute name"
+			)
+
+			-- EldoriaServer boots quests after progression and halts with error() on false.
+			local server = io.read(SERVER)
+			local _, calls = string.gsub(server, "SurvivorCorePort%.startQuests%(", "")
+			assert(calls == 1, "startQuests must be called exactly once")
+			local progBoot =
+				string.find(server, "not SurvivorCorePort.startProgression(function(player, def)", 1, true)
+			local questBoot = string.find(
+				server,
+				"if\n\tnot SurvivorCorePort.startQuests(function(player, questId, payout)",
+				1,
+				true
+			)
+			assert(progBoot and questBoot and questBoot > progBoot, "quests boot after progression")
+			local thenAt = string.find(server, "then\n\terror(", questBoot, true)
+			local nextEnd = string.find(server, "\nend\n", questBoot, true)
+			assert(thenAt and nextEnd and thenAt < nextEnd, "server must error() when startQuests fails")
+			assert(
+				string.find(server, "QuestDefs.rewardMessage(", questBoot, true),
+				"payout via Eldoria notify"
+			)
+
+			-- Client panel: read-only, no remotes, no SurvivorCore access, its own key.
+			local client = io.read("src/client/EldoriaQuests.client.luau")
+			for _, needle in ipairs({ "FireServer", "InvokeServer", "Remotes", "SurvivorCore", "RemoteEvent" }) do
+				assert(not string.find(client, needle, 1, true), "quest panel must not use " .. needle)
+			end
+			assert(string.find(client, "QuestDefs.LOG_ATTR", 1, true), "panel reads the QuestLog attribute")
+			assert(string.find(client, "Enum.KeyCode.L", 1, true), "panel key L")
+			for _, path in ipairs(io.list("src/client")) do
+				if path ~= "src/client/EldoriaQuests.client.luau" then
+					assert(not string.find(io.read(path), "KeyCode.L ", 1, true), path .. " also binds L")
+					assert(not string.find(io.read(path), "KeyCode.L\n", 1, true), path .. " also binds L")
+				end
+			end
+		end,
+	},
+	{
+		name = "Layer 5A survival: only Hunger/Thirst via the vendor stat system, never lethal, no MaxHealth write",
+		run = function(io)
+			local port = io.read(PORT)
+			local fnAt = string.find(port, "function Port.startSurvival()", 1, true)
+			local fnEnd = fnAt and string.find(port, "\nend\n", fnAt, true)
+			assert(fnAt and fnEnd, "Port.startSurvival missing")
+			local body = string.sub(port, fnAt :: number, fnEnd :: number)
+			local function at(needle: string): number
+				local pos = string.find(body, needle, 1, true)
+				assert(pos, "startSurvival lacks " .. needle)
+				return pos :: number
+			end
+			local pre = at("if not questsStarted then\n\t\treturn false")
+			local pcallAt = at("pcall(")
+			assert(pre < pcallAt, "survival must be gated on the earlier layers")
+			local validate = at("Adapter.toSurvivalStatDefs(Adapter.SURVIVAL_STATS)")
+			local rejectFail = at('error("survival stats rejected: "')
+			local empty = at("assert(#Registries.Stats.getAll() == 0")
+			local define = at('Config.defineSection("SurvivalStats", {})')
+			local override = at('Config.override("SurvivalStats", section)')
+			local register = at("Registries.Stats.register(def)")
+			local onlyOurs = at("assert(#registered == #defs")
+			local start = at("stats.start()")
+			local destroy = at("child:Destroy()")
+			local reset = at("stats.resetPlayer(player)")
+			assert(validate < rejectFail and rejectFail < empty and empty < define, "strict gate first")
+			assert(define < override and override < register and register < onlyOurs, "config then register")
+			assert(onlyOurs < start and start < destroy and destroy < reset, "start, remote sweep, reset")
+			assert(at("return false") > 0, "boot failure must return false")
+			-- Exactly one stat registration and one vendor stat-system require, both in startSurvival.
+			local _, regs = string.gsub(port, "Registries%.Stats%.register%(", "")
+			assert(regs == 1, "exactly one Stats registration, got " .. regs)
+			local _, statReq = string.gsub(port, "root%.systems%.SurvivalStats", "")
+			assert(statReq == 1, "SurvivalStats must be required exactly once")
+			local reqAt = string.find(port, "require(root.systems.SurvivalStats)", 1, true)
+			assert(reqAt and reqAt > fnAt and reqAt < fnEnd, "SurvivalStats required outside startSurvival")
+			-- Layer 5B: the vendor instant-change function is used exactly once in src, only inside
+			-- Port.restoreSurvival (case-insensitive: any `x.adjust` counts).
+			local restoreAt =
+				string.find(port, "function Port.restoreSurvival(player, hunger, thirst)", 1, true)
+			local restoreEnd = restoreAt and string.find(port, "\nend\n", restoreAt, true)
+			assert(restoreAt and restoreEnd, "Port.restoreSurvival missing")
+			local adjustTotal = 0
+			for _, path in ipairs(io.list("src")) do
+				local lowered = string.lower(io.read(path))
+				local _, n = string.gsub(lowered, "%.adjust[^%w_]", "")
+				adjustTotal += n
+				if n > 0 then
+					assert(path == PORT, path .. " uses the vendor adjust")
+				end
+			end
+			assert(adjustTotal == 1, "vendor adjust must be used exactly once, got " .. adjustTotal)
+			local adjustAt = string.find(string.lower(port), "%.adjust[^%w_]")
+			assert(
+				adjustAt and adjustAt > (restoreAt :: number) and adjustAt < (restoreEnd :: number),
+				"vendor adjust only inside Port.restoreSurvival"
+			)
+			local restore = string.sub(port, restoreAt :: number, restoreEnd :: number)
+			assert(
+				string.find(
+					restore,
+					"if not survivalStarted or SurvivalStats == nil then\n\t\treturn false",
+					1,
+					true
+				),
+				"restore refuses before survival started"
+			)
+			assert(
+				string.find(restore, "Adapter.survivalDeltas(hunger, thirst)", 1, true),
+				"finite > 0 deltas only"
+			)
+			assert(
+				string.find(restore, "Adapter.SURVIVAL_STAT_NAMES[entry.name]", 1, true),
+				"Hunger/Thirst only"
+			)
+			assert(string.find(restore, "pcall(SurvivalStats.adjust,", 1, true), "adjust inside pcall")
+			-- The module is hoisted (assigned in startSurvival), never required a second time.
+			assert(
+				string.find(body, "SurvivalStats = stats", 1, true),
+				"hoist the stat module in startSurvival"
+			)
+			-- Never booted / loaded anywhere in src: the lethal consequence system, the seven-stat
+			-- roster, its config. (Vendor Movement is allowed since Layer 6, only inside
+			-- Port.startMovement; see the Layer 6 case.)
+			for _, path in ipairs(io.list("src")) do
+				local text = io.read(path)
+				for _, needle in ipairs({
+					"SurvivalConsequences",
+					"ConsequenceConfig",
+					"root.stats.",
+					"stats/StatDefs",
+				}) do
+					assert(not string.find(text, needle, 1, true), path .. " references " .. needle)
+				end
+			end
+			-- The vendor stat system is what ticks and clamps (read, not patched).
+			local vendor = io.read("vendor/SurvivorCore/src/systems/SurvivalStats.luau")
+			for _, needle in ipairs({
+				"local rate = stat.ratePerSecond + sumModifiers(player, stat.name, step)",
+				"local nextValue = math.clamp(current + rate * step, 0, stat.max)",
+				"function SurvivalStats.resetPlayer(player: Player)",
+				"function SurvivalStats.start(_options: { [string]: any }?)",
+				'local templates = root:FindFirstChild("Templates")',
+				-- Layer 5B relies on the one-time delta clamping to 0..max.
+				"function SurvivalStats.adjust(player: Player, name: string, delta: number): number?",
+				"local nextValue = math.clamp(current + delta, 0, stat.max)",
+			}) do
+				assert(string.find(vendor, needle, 1, true), "vendor SurvivalStats changed: " .. needle)
+			end
+			local _, vendorRemotes = string.gsub(vendor, "Remotes", "")
+			assert(vendorRemotes == 0, "vendor SurvivalStats now touches remotes")
+			assert(not string.find(vendor, "Health", 1, true), "vendor SurvivalStats now touches Health")
+			local statConfig = io.read("vendor/SurvivorCore/src/stats/StatConfig.luau")
+			assert(
+				string.find(statConfig, "applyTable(resolved, section[def.name])", 1, true),
+				"vendor StatConfig override layer changed"
+			)
+
+			-- EldoriaServer boots survival after quests and halts with error().
+			local server = io.read(SERVER)
+			local _, calls = string.gsub(server, "SurvivorCorePort%.startSurvival%(", "")
+			assert(calls == 1, "startSurvival must be called exactly once")
+			local questBoot = string.find(server, "not SurvivorCorePort.startQuests(", 1, true)
+			local survivalBoot =
+				string.find(server, "if not SurvivorCorePort.startSurvival() then\n\terror(", 1, true)
+			assert(
+				questBoot and survivalBoot and survivalBoot > questBoot,
+				"survival boots after quests, error()"
+			)
+
+			-- Regen: Eldoria-owned, pure factor, default Health script removed, never writes MaxHealth.
+			local regen = io.read("src/server/EldoriaRegen.server.luau")
+			assert(string.find(regen, "Adapter.regenFactor(", 1, true), "regen must use the pure factor")
+			assert(string.find(regen, "Adapter.regenStep(", 1, true), "regen must use the pure step")
+			assert(
+				string.find(regen, 'child.Name == "Health" and child:IsA("BaseScript")', 1, true),
+				"default regen"
+			)
+			assert(string.find(regen, "child:Destroy()", 1, true), "default Health script must be removed")
+			assert(string.find(regen, "Enum.HumanoidStateType.Dead", 1, true), "dead humanoids skipped")
+			assert(string.find(regen, "Players.PlayerRemoving:Connect(", 1, true), "cleanup on leave")
+			assert(not string.find(regen, "TakeDamage", 1, true), "regen never damages")
+			assert(not string.find(regen, "root.systems", 1, true), "regen must not reach vendor systems")
+			for _, path in ipairs(io.list("src")) do
+				local text = io.read(path)
+				if string.find(text, "%.MaxHealth%s*=[^=]") then
+					assert(
+						path == "src/server/EldoriaRaceSystem.server.luau" or path == SERVER,
+						path .. " writes MaxHealth"
+					)
+				end
+			end
+			assert(not string.find(regen, "MaxHealth =", 1, true), "regen must never write MaxHealth")
+
+			-- HUD: read-only, no remotes, no vendor access.
+			local hud = io.read("src/client/EldoriaSurvival.client.luau")
+			for _, needle in ipairs({
+				"FireServer",
+				"InvokeServer",
+				"Remotes",
+				"RemoteEvent",
+				"ReplicatedStorage.SurvivorCore",
+			}) do
+				assert(not string.find(hud, needle, 1, true), "survival HUD must not use " .. needle)
+			end
+			assert(string.find(hud, "Adapter.survivalFraction(", 1, true), "HUD must use the robust fraction")
+			assert(
+				string.find(hud, "GetAttributeChangedSignal(stat.name)", 1, true),
+				"HUD reads the attributes"
+			)
+		end,
+	},
+	{
+		name = "Layer 5B food/water: refusal before removal, effects only after a successful removal, chest-only source",
+		run = function(io)
+			local server = io.read(SERVER)
+			local useAt = string.find(server, "Remotes.UseItemRequest.OnServerEvent:Connect(", 1, true)
+			local useEnd = useAt and string.find(server, "\nend)\n", useAt, true)
+			assert(useAt and useEnd, "UseItemRequest handler missing")
+			local handler = string.sub(server, useAt :: number, useEnd :: number)
+			local function at(needle: string): number
+				local pos = string.find(handler, needle, 1, true)
+				assert(pos, "UseItemRequest lacks " .. needle)
+				return pos :: number
+			end
+			local living = at("if not (humanoid and humanoid.Health > 0) then\n\t\t\treturn\n\t\tend")
+			local lookup = at("SurvivorCorePort.survivalItem(itemId)")
+			local predicate = at(
+				"if not Adapter.wouldHaveEffect(data, survival, stats, humanoid.Health, humanoid.MaxHealth) then"
+			)
+			local refuseNotify = at('notify(player, "You are not hungry or thirsty.", "yellow")')
+			local remove = at("if removeItem(player, itemId, 1) then")
+			local used = at("SurvivorCorePort.itemUsed(player, itemId)")
+			local heal = at(
+				"humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + (data.HealAmount or 25))"
+			)
+			local restore = at("SurvivorCorePort.restoreSurvival(player, survival.hunger, survival.thirst)")
+			assert(living < lookup and lookup < predicate, "living check before the refusal predicate")
+			assert(predicate < refuseNotify and refuseNotify < remove, "refusal before removal")
+			-- The refusal branch returns and removes nothing.
+			local refusal = string.sub(handler, predicate, remove - 1)
+			assert(string.find(refusal, "\t\t\treturn\n\t\tend", 1, true), "refusal must return")
+			assert(not string.find(refusal, "removeItem", 1, true), "refusal must not remove")
+			assert(not string.find(refusal, "restoreSurvival", 1, true), "refusal must not restore")
+			assert(not string.find(refusal, "itemUsed", 1, true), "refusal must not count a use")
+			-- Removal precedes every effect; effects live inside the successful branch.
+			assert(remove < used and used < heal and heal < restore, "removal, itemUsed, then effects")
+			local branchEnd = string.find(handler, "\n\t\tend\n", remove, true)
+			assert(branchEnd and restore < branchEnd, "effects inside the successful removal branch")
+			local _, heals = string.gsub(handler, "humanoid%.Health = ", "")
+			assert(heals == 1, "exactly one heal")
+			local before = string.sub(handler, 1, remove)
+			assert(not string.find(before, "humanoid.Health = ", 1, true), "no heal before removal")
+			-- restoreSurvival has exactly one caller in src: this handler.
+			for _, path in ipairs(io.list("src")) do
+				local _, n = string.gsub(io.read(path), "%.restoreSurvival%(", "")
+				if path == SERVER then
+					assert(n == 1, "restoreSurvival must be called exactly once")
+				elseif path ~= PORT then
+					assert(n == 0, path .. " calls restoreSurvival")
+				end
+			end
+
+			-- Source: the Eldoria starter chest only (not the starter tools, not the session default).
+			local chestAt = string.find(server, "chestOpened[player.UserId] = true", 1, true)
+			local chestEnd = chestAt and string.find(server, "\nend)\n", chestAt, true)
+			assert(chestAt and chestEnd, "starter chest missing")
+			local chest = string.sub(server, chestAt :: number, chestEnd :: number)
+			local defaultAt = string.find(server, "local function onPlayerAdded(player)", 1, true)
+			local defaultEnd = defaultAt and string.find(server, "\nend\n", defaultAt, true)
+			assert(defaultAt and defaultEnd, "session default missing")
+			local sessionDefault = string.sub(server, defaultAt :: number, defaultEnd :: number)
+			local adapter = io.read("src/shared/Eldoria/SurvivorCoreAdapter.luau")
+			local toolsLine = string.match(adapter, "Adapter%.STARTER_TOOLS = (%b{})")
+			assert(toolsLine, "STARTER_TOOLS missing")
+			for _, itemId in ipairs({ "WaterFlask", "Bread", "Wildberries" }) do
+				assert(
+					string.find(chest, 'addItem(player, "' .. itemId .. '",', 1, true),
+					"chest grants " .. itemId
+				)
+				assert(not string.find(sessionDefault, itemId, 1, true), itemId .. " in the session default")
+				assert(not string.find(toolsLine :: string, itemId, 1, true), itemId .. " in STARTER_TOOLS")
+				local loot = "src/server/EldoriaLootChests.server.luau"
+				if io.exists(loot) then
+					assert(
+						not string.find(io.read(loot), itemId, 1, true),
+						itemId .. " in the foreign loot chests"
+					)
+				end
+			end
+
+			-- SurvivalDefs is validated at the survival boot (any rejection fails it).
+			local port = io.read(PORT)
+			local fnAt = string.find(port, "function Port.startSurvival()", 1, true)
+			local fnEnd = fnAt and string.find(port, "\nend\n", fnAt, true)
+			assert(fnAt and fnEnd, "startSurvival missing")
+			local body = string.sub(port, fnAt :: number, fnEnd :: number)
+			local validate =
+				string.find(body, "Adapter.toSurvivalItemDefs(SurvivalDefs.Defs, ItemData.Items)", 1, true)
+			local fail = string.find(body, 'error("survival items rejected: "', 1, true)
+			local start = string.find(body, "stats.start()", 1, true)
+			assert(
+				validate and fail and start and validate < fail and fail < start,
+				"items validated before start"
+			)
+		end,
+	},
+	{
 		name = "client melee input is always wired to CombatSwing",
 		run = function(io)
 			local client = io.read(CLIENT)
@@ -261,7 +1173,31 @@ local cases: { Case } = {
 			assert(not string.find(text, "savePlayer", 1, true), "no save function")
 			assert(not string.find(text, "PlayerRemoving", 1, true), "no save on leave")
 			assert(string.find(text, "store:GetAsync(key(player))", 1, true), "read path must stay")
-			assert(string.find(text, 'player:SetAttribute("HasSavedRace"', 1, true), "HasSavedRace must stay")
+			assert(
+				string.find(text, 'player:SetAttribute("HasSavedRace", raceApplicable)', 1, true),
+				"HasSavedRace must stay and depend on savedRaceApplicable"
+			)
+			-- Fail safe: a saved race is reported only with the bridge and a valid RaceData id.
+			local fnAt = string.find(text, "local function savedRaceApplicable(player, data)", 1, true)
+			local fnEnd = string.find(text, "\nend\n", fnAt or 1, true)
+			assert(fnAt and fnEnd, "savedRaceApplicable missing")
+			local fn = string.sub(text, fnAt, fnEnd)
+			assert(string.find(fn, "if not setRaceBridge then", 1, true), "bridge must be required")
+			assert(string.find(fn, "if not RaceData.Get(data.Race) then", 1, true), "race must be valid")
+			assert(string.find(fn, "warn(", 1, true), "fail-safe path must warn")
+			assert(
+				string.find(text, "local raceApplicable = savedRaceApplicable(player, data)", 1, true),
+				"onPlayerAdded must evaluate savedRaceApplicable"
+			)
+			assert(
+				string.find(
+					text,
+					"if raceApplicable then\n\t\tsetRaceBridge:Fire(player, data.Race)",
+					1,
+					true
+				),
+				"race bridge must fire only for an applicable race"
+			)
 			assert(string.find(text, '"EldoriaPlayerData_v1"', 1, true), "DataStore key changed")
 			assert(
 				string.find(text, "SAVES ARE OFF until persistence v2 (#12)", 1, true),
@@ -289,6 +1225,241 @@ local cases: { Case } = {
 				not string.find(text, "FindFirstChild(", 1, true),
 				"bridges come from the waits, not lookups"
 			)
+		end,
+	},
+	{
+		-- The vendor is not frozen (owner decision 2026-12-20), but every vendor change must be
+		-- recorded in PATCHES.md. This guards the one Layer 6 change in Movement.luau.
+		name = "Layer 6 vendor change: Movement setWalkSpeed applies the speed factor and is recorded in PATCHES.md",
+		run = function(io)
+			local vendor = io.read("vendor/SurvivorCore/src/systems/Movement.luau")
+			local function section(startNeedle: string, endNeedle: string): string
+				local at = string.find(vendor, startNeedle, 1, true)
+				assert(at, "vendor lacks " .. startNeedle)
+				local stop = string.find(vendor, endNeedle, at :: number, true)
+				assert(stop, "vendor lacks " .. endNeedle)
+				return string.sub(vendor, at :: number, stop :: number)
+			end
+			-- The scaled desired speed is computed in exactly one helper.
+			local helper = section("local function desiredWalkSpeed(", "\nend\n")
+			assert(
+				string.find(
+					helper,
+					'return speed * (tonumber(humanoid:GetAttribute("EldoriaSpeedMult")) or 1)',
+					1,
+					true
+				),
+				"desiredWalkSpeed must scale by the attribute"
+			)
+			local _, attrReads = string.gsub(vendor, 'GetAttribute%("EldoriaSpeedMult"%)', "")
+			assert(attrReads == 1, "the factor attribute must be read in one place only: " .. attrReads)
+			-- The tick guard and the write compare against the scaled value, never the raw speed.
+			local body = section("local function setWalkSpeed(state: State, speed: number)", "\nend\n")
+			for _, line in ipairs({
+				"\tlocal desired = desiredWalkSpeed(humanoid, speed)\n",
+				"\tif state.currentWalkSpeed ~= desired or humanoid.WalkSpeed ~= desired then\n",
+				"\t\tstate.currentWalkSpeed = desired\n",
+				"\t\thumanoid.WalkSpeed = desired\n",
+			}) do
+				assert(string.find(body, line, 1, true), "setWalkSpeed lacks: " .. line)
+			end
+			assert(not string.find(body, "~= speed", 1, true), "setWalkSpeed must not compare the raw speed")
+			-- The spawn write uses the scaled value too, so handler order cannot leave a raw 16.
+			local setup = section("local function setupCharacter(", "\nend\n")
+			assert(
+				string.find(
+					setup,
+					"state.currentWalkSpeed = desiredWalkSpeed(humanoid, c.Movement.WalkSpeed)",
+					1,
+					true
+				),
+				"spawn tracking must use the scaled speed"
+			)
+			assert(
+				string.find(setup, "humanoid.WalkSpeed = state.currentWalkSpeed\n", 1, true),
+				"spawn write must use the scaled speed"
+			)
+			assert(
+				not string.find(vendor, "humanoid.WalkSpeed = c.Movement.WalkSpeed", 1, true),
+				"raw spawn WalkSpeed write still present"
+			)
+			local _, writes = string.gsub(vendor, "humanoid%.WalkSpeed = ", "")
+			-- setWalkSpeed + setupCharacter's spawn write, both scaled.
+			assert(writes == 2, "vendor Movement WalkSpeed writes changed: " .. writes)
+			-- The remote contract the Eldoria client relies on: one boolean-only SprintIntent remote.
+			local _, events = string.gsub(vendor, "Remotes%.event%(", "")
+			assert(events == 1, "vendor Movement must create exactly one remote")
+			assert(string.find(vendor, 'Remotes.event("SprintIntent")', 1, true), "SprintIntent remote")
+			assert(
+				string.find(vendor, 'if typeof(wantsToSprint) ~= "boolean" then', 1, true),
+				"SprintIntent must accept a boolean only"
+			)
+			assert(
+				string.find(vendor, 'return SurvivalStats.getValue(player, "Energy") or 0', 1, true),
+				"vendor Movement reads the Energy stat"
+			)
+			local patches = io.read("vendor/SurvivorCore/PATCHES.md")
+			for _, needle in ipairs({
+				"src/systems/Movement.luau",
+				"desiredWalkSpeed",
+				'speed * (tonumber(humanoid:GetAttribute("EldoriaSpeedMult")) or 1)',
+				PIN,
+			}) do
+				assert(string.find(patches, needle, 1, true), "PATCHES.md lacks " .. needle)
+			end
+			assert(not string.find(patches, "within 0.1 s", 1, true), "PATCHES.md keeps the false claim")
+			local vendored = io.read("vendor/SurvivorCore/VENDORED.md")
+			assert(
+				not string.find(vendored, "provenance stays byte-identical", 1, true),
+				"VENDORED.md still claims byte-identical provenance"
+			)
+			assert(not string.find(patches, "No patches.", 1, true), "PATCHES.md still claims no patches")
+			local adapter = io.read("src/shared/Eldoria/SurvivorCoreAdapter.luau")
+			assert(
+				string.find(adapter, 'Adapter.SPEED_FACTOR_ATTRIBUTE = "EldoriaSpeedMult"', 1, true),
+				"attribute name must match the vendor patch"
+			)
+		end,
+	},
+	{
+		name = "Layer 6 movement: Movement booted once in Port.startMovement after Energy, SprintIntent-only, factor-only Humanoid write",
+		run = function(io)
+			local port = io.read(PORT)
+			-- Energy is registered in startSurvival, under its own allowlist, before stats.start().
+			local survAt = string.find(port, "function Port.startSurvival()", 1, true)
+			local survEnd = survAt and string.find(port, "\nend\n", survAt, true)
+			assert(survAt and survEnd, "Port.startSurvival missing")
+			local surv = string.sub(port, survAt :: number, survEnd :: number)
+			local function within(text: string, needle: string): number
+				local pos = string.find(text, needle, 1, true)
+				assert(pos, "missing: " .. needle)
+				return pos :: number
+			end
+			local movementDefsAt = within(surv, "Adapter.toMovementStatDefs(Adapter.MOVEMENT_STATS)")
+			local movementFail = within(surv, 'error("movement stats rejected: "')
+			local registerAt = within(surv, "Registries.Stats.register(def)")
+			local exact = within(surv, "assert(#registered == #defs + #movementDefs")
+			local disjoint = within(surv, "Adapter.MOVEMENT_STAT_NAMES[def.name] == true")
+			local statsStart = within(surv, "stats.start()")
+			assert(
+				movementDefsAt < movementFail and movementFail < registerAt and registerAt < exact,
+				"validate, then register"
+			)
+			assert(exact < statsStart and disjoint < statsStart, "Energy registered before stats.start()")
+			-- restoreSurvival stays Hunger/Thirst only (food never touches Energy).
+			local restoreAt =
+				string.find(port, "function Port.restoreSurvival(player, hunger, thirst)", 1, true)
+			local restoreEnd = restoreAt and string.find(port, "\nend\n", restoreAt, true)
+			assert(restoreAt and restoreEnd, "restoreSurvival missing")
+			local restore = string.sub(port, restoreAt :: number, restoreEnd :: number)
+			assert(not string.find(restore, "MOVEMENT_STAT_NAMES", 1, true), "restore must not touch Energy")
+			assert(not string.find(restore, "Energy", 1, true), "restore must not touch Energy")
+
+			-- Movement is required exactly once, only inside Port.startMovement.
+			local fnAt = string.find(port, "function Port.startMovement()", 1, true)
+			local fnEnd = fnAt and string.find(port, "\nend\n", fnAt, true)
+			assert(fnAt and fnEnd, "Port.startMovement missing")
+			local body = string.sub(port, fnAt :: number, fnEnd :: number)
+			local _, reqs = string.gsub(port, "root%.systems%.Movement", "")
+			assert(reqs == 1, "vendor Movement must be required exactly once, got " .. reqs)
+			local reqAt = string.find(port, "require(root.systems.Movement)", 1, true)
+			assert(reqAt and reqAt > fnAt and reqAt < fnEnd, "Movement required outside startMovement")
+			for _, path in ipairs(io.list("src")) do
+				if path ~= PORT then
+					assert(
+						not string.find(io.read(path), "systems.Movement", 1, true),
+						path .. " reaches Movement"
+					)
+				end
+			end
+			local gate = within(body, "if not survivalStarted or SurvivalStats == nil then\n\t\treturn false")
+			local validate = within(body, "Adapter.validateMovementConfig(Adapter.MOVEMENT_CONFIG)")
+			local reject = within(body, 'error("movement config rejected: "')
+			local energy = within(body, "SurvivalStats.getDefinition(name)")
+			local define = within(body, "require(root.shared.MovementConfig)")
+			local override = within(body, 'Config.override("Movement", Adapter.MOVEMENT_CONFIG)')
+			local start = within(body, "movement.start()")
+			local destroy = within(body, "child:Destroy()")
+			local allowlist = within(body, "not allowed[child.Name]")
+			local present = within(body, 'remote:IsA("RemoteEvent")')
+			assert(gate < validate and validate < reject and reject < energy, "gate, validate, Energy check")
+			assert(energy < define and define < override and override < start, "Energy before Movement.start")
+			assert(
+				start < allowlist and allowlist < destroy and destroy < present,
+				"remote sweep after start"
+			)
+			within(body, "for _, name in ipairs(Adapter.MOVEMENT_REMOTES) do")
+			within(body, 'GetAttributeChangedSignal("RaceId")')
+			within(body, "player.CharacterAdded:Connect(onCharacter)")
+			local _, starts = string.gsub(port, "\n%s*movement%.start%(%)\n", "")
+			assert(starts == 1, "Movement.start must be called exactly once")
+			-- The port never destroys SprintIntent by name.
+			for line in string.gmatch(port, "[^\n]+") do
+				if string.find(line, "SprintIntent", 1, true) then
+					assert(not string.find(line, "Destroy", 1, true), "SprintIntent must not be destroyed")
+				end
+			end
+
+			-- The port's only Humanoid write is the speed-factor attribute.
+			for _, needle in ipairs({
+				"%.WalkSpeed%s*=[^=]",
+				"%.JumpPower%s*=[^=]",
+				"%.JumpHeight%s*=[^=]",
+				"%.UseJumpPower%s*=[^=]",
+				"%.HipHeight%s*=[^=]",
+				"%.AutoRotate%s*=[^=]",
+				"%.MaxHealth%s*=[^=]",
+				"%.Health%s*=[^=]",
+				"SetStateEnabled",
+			}) do
+				assert(not string.find(port, needle), "port writes a Humanoid property: " .. needle)
+			end
+			local _, humanoidAttrs = string.gsub(port, "humanoid:SetAttribute%(", "")
+			assert(humanoidAttrs == 1, "exactly one Humanoid attribute write")
+			assert(
+				string.find(
+					port,
+					"humanoid:SetAttribute(Adapter.SPEED_FACTOR_ATTRIBUTE, Adapter.raceSpeedFactor(race))",
+					1,
+					true
+				),
+				"the Humanoid write is the sanitized race factor"
+			)
+			assert(not string.find(port, '%.adjust%(player, "Energy"'), "the port never changes Energy")
+
+			-- EldoriaServer boots movement after survival and halts with error().
+			local server = io.read(SERVER)
+			local _, calls = string.gsub(server, "SurvivorCorePort%.startMovement%(", "")
+			assert(calls == 1, "startMovement must be called exactly once")
+			local survivalBoot = string.find(server, "if not SurvivorCorePort.startSurvival() then", 1, true)
+			local movementBoot =
+				string.find(server, "if not SurvivorCorePort.startMovement() then\n\terror(", 1, true)
+			assert(
+				survivalBoot and movementBoot and movementBoot > survivalBoot,
+				"movement boots after survival, error()"
+			)
+
+			-- Client: boolean-only intent on the vendor remote, read-only stamina bar, no vendor code.
+			local client = io.read("src/client/EldoriaSprint.client.luau")
+			assert(
+				string.find(client, 'ReplicatedStorage:WaitForChild("SurvivorCoreRemotes", 30)', 1, true),
+				"vendor remotes folder"
+			)
+			assert(string.find(client, 'remotes:WaitForChild("SprintIntent", 30)', 1, true), "SprintIntent")
+			local _, fires = string.gsub(client, "FireServer%(", "")
+			assert(fires == 1, "exactly one FireServer call")
+			assert(string.find(client, "sprintRemote:FireServer(wants)", 1, true), "fires the boolean only")
+			assert(string.find(client, "local wants = next(held) ~= nil", 1, true), "wants is a boolean")
+			assert(string.find(client, 'GetAttributeChangedSignal("Energy")', 1, true), "reads Energy")
+			for _, needle in ipairs({
+				"InvokeServer",
+				"WalkSpeed",
+				"JumpPower",
+				"SetAttribute",
+				"require(remotes",
+			}) do
+				assert(not string.find(client, needle, 1, true), "sprint client must not use " .. needle)
+			end
 		end,
 	},
 }

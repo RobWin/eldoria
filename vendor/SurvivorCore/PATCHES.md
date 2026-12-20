@@ -1,4 +1,15 @@
 # Patches to vendored SurvivorCore
 
-No patches. Upstream files are unmodified at pin `a0133473e3ce93fc805c9faf872cb750df1e11f5`.
-Record each patch here (file, reason, diff summary, date) before applying it.
+Upstream pin: `a0133473e3ce93fc805c9faf872cb750df1e11f5` (see `VENDORED.md`). License: MIT, the upstream `LICENSE` in this directory stays unchanged.
+
+Owner decision 2026-12-20: the vendored code is NOT frozen. It may be changed, refactored and improved. Every change to a file in this directory must be recorded below (file, what, why, date), and the guard tests in `tests/shared/VendorSurvivorCoreCases.luau` must describe it. All files not listed here are unmodified copies of the pin (`git diff --numstat 2e34bfd -- vendor` shows every change since the import commit).
+
+## 1. `src/systems/Movement.luau`: per-player speed factor (Layer 6, 2026-12-20)
+
+- **What.** A new local helper `desiredWalkSpeed(humanoid, speed)` returns `speed * (tonumber(humanoid:GetAttribute("EldoriaSpeedMult")) or 1)`. Every WalkSpeed decision uses it:
+  - `setWalkSpeed` (line 73 at the pin, was `humanoid.WalkSpeed = speed`) computes `desired = desiredWalkSpeed(humanoid, speed)`, tracks it in `state.currentWalkSpeed` and writes `humanoid.WalkSpeed = desired`. Its guard `state.currentWalkSpeed ~= desired or humanoid.WalkSpeed ~= desired` now compares against the scaled value instead of the raw speed.
+  - `setupCharacter` (spawn, was `state.currentWalkSpeed = c.Movement.WalkSpeed` and `humanoid.WalkSpeed = c.Movement.WalkSpeed`) tracks and writes `desiredWalkSpeed(humanoid, c.Movement.WalkSpeed)`.
+- **Why.** Vendor Movement rewrites `Humanoid.WalkSpeed` to its config speeds (walk, sprint, exhausted) every 0.1 s and has no per-player factor, so it would erase Eldoria's race speed (`EldoriaRaceSystem`: `16 * WalkSpeedMult`, Elf +25 %, Dwarf -10 %). The vendor now multiplies its base speed by the Humanoid attribute `EldoriaSpeedMult`. Only `src/server/EldoriaSurvivorCorePort.luau` writes it: the race `WalkSpeedMult` is clamped to 0.5..1.5 by `Adapter.raceSpeedFactor` (finite, default 1). It is written on every `CharacterAdded` and whenever the character's `RaceId` attribute changes. `tonumber(...) or 1` keeps a missing or non-numeric attribute harmless. Correction of an earlier version of this entry: it left the raw spawn write unpatched and claimed the tick would fix it. That was false, because the guard compared against the unscaled speed (16 == 16 never rewrote), so with the race system's `CharacterAdded` handler running first, Elf and Dwarf kept 16 until their first sprint. Now the spawn write, the tracking and the 10 Hz guard all use the scaled value, so a raw or lower WalkSpeed is rewritten on the next tick regardless of handler order, and a factor attribute that arrives after the spawn write changes `desired` and is applied on the next tick.
+- **Effect.** The sprint and exhausted speeds scale with the race factor too (Elf sprint 30 at the Eldoria `SprintSpeed` 24).
+- **Guard.** The Layer 6 vendor-change case in `VendorSurvivorCoreCases` asserts the helper, the scaled guard and write in `setWalkSpeed`, the scaled spawn write in `setupCharacter`, a single attribute read, and that the raw writes are gone. It also checks that there are exactly two WalkSpeed writes, one boolean-only `SprintIntent` remote, and that this entry exists.
+- **Verification.** Static checks and Lune tests only. Not run in Studio.

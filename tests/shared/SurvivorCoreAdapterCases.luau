@@ -1,6 +1,6 @@
 --!strict
 -- Tests for src/shared/Eldoria/SurvivorCoreAdapter.luau (SurvivorCore Layer 1, pure).
--- Subject: { adapter = SurvivorCoreAdapter, getItem = ItemData.Get, items = ItemData.Items }.
+-- Subject: { adapter = SurvivorCoreAdapter, getItem = ItemData.Get, items = ItemData.Items, recipes = ItemData.Recipes }.
 type Case = { name: string, run: (any) -> () }
 
 -- v1 save shapes as written by EldoriaPersistence.collectData.
@@ -78,6 +78,113 @@ local function sortedNames(): { string }
 end
 
 local cases: { Case } = {
+	{
+		name = "SC adapter turns the six ItemData recipes into strict hand-station recipe defs",
+		run = function(ctx)
+			local A = ctx.adapter
+			local snapshot = {}
+			for id, recipe in pairs(ctx.recipes) do
+				local copy = table.clone(recipe.Ingredients)
+				snapshot[id] = copy
+			end
+			local defs, rejected = A.toRecipeDefs(ctx.recipes, ctx.items)
+			assert(#rejected == 0, "an ItemData recipe was rejected")
+			assert(#defs == 6, "expected six recipe defs, got " .. #defs)
+			local itemDefs = A.toItemDefs(ctx.items)
+			local known: { [string]: boolean } = {}
+			for _, d in ipairs(itemDefs) do
+				known[d.id] = true
+			end
+			local seen: { [string]: boolean } = {}
+			local last = ""
+			for _, def in ipairs(defs) do
+				assert(ctx.recipes[def.id] ~= nil, "def id is not an ItemData.Recipes key: " .. def.id)
+				seen[def.id] = true
+				assert(def.id > last, "defs are not sorted by id")
+				last = def.id
+				assert(def.station == "hand", "station must be hand")
+				assert(def.output.item == def.id and def.output.count == 1, "output must be the product x1")
+				assert(known[def.output.item], "output item not registrable")
+				assert(#def.ingredients > 0, "no ingredients")
+				local lastIng = ""
+				for _, ing in ipairs(def.ingredients) do
+					assert(known[ing.item], "ingredient not registrable: " .. ing.item)
+					assert(ing.item > lastIng, "ingredients not sorted by item")
+					lastIng = ing.item
+					assert(ing.count == ctx.recipes[def.id].Ingredients[ing.item], "count differs")
+				end
+			end
+			for id in pairs(ctx.recipes) do
+				assert(seen[id], "recipe missing from defs: " .. id)
+			end
+			-- Deterministic and non-mutating.
+			local again = A.toRecipeDefs(ctx.recipes, ctx.items)
+			for i, def in ipairs(defs) do
+				assert(
+					again[i].id == def.id and #again[i].ingredients == #def.ingredients,
+					"not deterministic"
+				)
+			end
+			for id, ings in pairs(snapshot) do
+				for ing, n in pairs(ings) do
+					assert(ctx.recipes[id].Ingredients[ing] == n, "input mutated")
+				end
+				for ing in pairs(ctx.recipes[id].Ingredients) do
+					assert(ings[ing] ~= nil, "input mutated (added)")
+				end
+			end
+		end,
+	},
+	{
+		name = "SC adapter rejects every malformed recipe instead of registering a cheaper one",
+		run = function(ctx)
+			local A = ctx.adapter
+			local items = { Wood = { Name = "Wood" }, Plank = { Name = "Plank" } }
+			local bad: { [string]: any } = {
+				NotTable = 5,
+				NoIngredients = {},
+				IngredientsNotTable = { Ingredients = "Wood" },
+				Empty = { Ingredients = {} },
+				UnknownIng = { Ingredients = { Ghost = 1 } },
+				BadIdIng = { Ingredients = { ["bad!"] = 1 } },
+				Fraction = { Ingredients = { Wood = 1.5 } },
+				Zero = { Ingredients = { Wood = 0 } },
+				Negative = { Ingredients = { Wood = -2 } },
+				NaN = { Ingredients = { Wood = 0 / 0 } },
+				Inf = { Ingredients = { Wood = math.huge } },
+				Str = { Ingredients = { Wood = "3" } },
+				Plank = { Ingredients = { Wood = 2 } }, -- valid control
+				UnknownProduct = { Ingredients = { Wood = 1 } },
+				["bad id!"] = { Ingredients = { Wood = 1 } },
+			}
+			items.NotTable = {}
+			items.NoIngredients = {}
+			items.IngredientsNotTable = {}
+			items.Empty = {}
+			items.UnknownIng = {}
+			items.BadIdIng = {}
+			items.Fraction = {}
+			items.Zero = {}
+			items.Negative = {}
+			items.NaN = {}
+			items.Inf = {}
+			items.Str = {}
+			local defs, rejected = A.toRecipeDefs(bad, items)
+			assert(#defs == 1 and defs[1].id == "Plank", "only the valid control may be registered")
+			assert(#rejected == 14, "expected 14 rejections, got " .. #rejected)
+			local reasons: { [string]: string } = {}
+			for _, r in ipairs(rejected) do
+				reasons[r.itemId or ""] = r.reason
+			end
+			assert(reasons.NotTable == "recipe-not-a-table", "non-table recipe")
+			assert(reasons.Empty == "empty-ingredients", "empty ingredients")
+			assert(reasons.UnknownProduct == "unknown-product", "unregistrable product")
+			assert(reasons.UnknownIng == "unknown-ingredient", "unknown ingredient")
+			assert(reasons.Fraction == "invalid-ingredient-count", "non-integer count")
+			assert(reasons.Zero == "invalid-ingredient-count", "zero count")
+			assert(reasons["bad id!"] == "invalid-product-id", "invalid product id")
+		end,
+	},
 	{
 		name = "SC adapter maps every ItemData item to an unbounded weightless def",
 		run = function(ctx)
@@ -321,6 +428,206 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "SC Mobs.damage wrapper scales Player hits and stamps only living targets",
+		run = function(ctx)
+			local A = ctx.adapter
+			local log = {}
+			-- Fakes: a Player is { userId, mult }, a model is { alive }.
+			local probe = {
+				playerUserId = function(source)
+					return if type(source) == "table" then source.userId else nil
+				end,
+				damageMult = function(source)
+					return source.mult
+				end,
+				isAlive = function(model)
+					return model.alive == true
+				end,
+				stamp = function(model, userId)
+					model.stamped = userId
+					table.insert(log, "stamp")
+				end,
+			}
+			local function raw(model, amount, source)
+				table.insert(log, "raw")
+				model.received = amount
+				model.source = source
+				return "ok"
+			end
+			local wrapped = A.wrapDamage(raw, probe)
+			assert(wrapped ~= raw and A.isWrappedDamage(wrapped), "wrapper must be marked")
+			assert(not A.isWrappedDamage(raw), "raw function is not wrapped")
+
+			-- Living target, Player source with an Orc multiplier.
+			local orc = { userId = 101, mult = 1.25 }
+			local living: any = { alive = true }
+			assert(wrapped(living, 10, orc) == "ok", "return value forwarded")
+			assert(living.received == 13 and living.source == orc, "scaled and source forwarded")
+			assert(living.stamped == 101, "living target stamped with the attacker UserId")
+			assert(log[1] == "stamp" and log[2] == "raw", "stamp must happen before the raw damage")
+
+			-- Player without a multiplier: unchanged amount, still stamped.
+			local plain: any = { alive = true }
+			wrapped(plain, 7, { userId = 5 })
+			assert(plain.received == 7 and plain.stamped == 5, "no multiplier")
+
+			-- Dead target: multiplier still applied, no stamp.
+			local dead: any = { alive = false }
+			wrapped(dead, 10, orc)
+			assert(dead.received == 13 and dead.stamped == nil, "dead target must not be stamped")
+
+			-- Non-Player source (e.g. another mob or nil): no multiplier, no stamp.
+			local hitByMob: any = { alive = true }
+			wrapped(hitByMob, 10, "mob")
+			assert(hitByMob.received == 10 and hitByMob.stamped == nil, "non-Player source")
+			local hitByNil: any = { alive = true }
+			wrapped(hitByNil, 4, nil)
+			assert(hitByNil.received == 4 and hitByNil.stamped == nil, "nil source")
+
+			-- resolveHit is the pure decision.
+			local amount, stampId = A.resolveHit({ alive = true }, 22, { userId = 9, mult = 1.25 }, probe)
+			assert(amount == 28 and stampId == 9, "resolveHit living")
+			amount, stampId = A.resolveHit({ alive = true }, 22, 42, probe)
+			assert(amount == 22 and stampId == nil, "resolveHit non-Player")
+		end,
+	},
+	{
+		name = "SC Mobs.damage wrapper has a double-wrap guard",
+		run = function(ctx)
+			local A = ctx.adapter
+			local probe = {
+				playerUserId = function(source)
+					return source.userId
+				end,
+				damageMult = function(source)
+					return source.mult
+				end,
+				isAlive = function()
+					return true
+				end,
+				stamp = function() end,
+			}
+			local received = nil
+			local function raw(_model, amount)
+				received = amount
+			end
+			local once = A.wrapDamage(raw, probe)
+			local twice = A.wrapDamage(once, probe)
+			assert(twice == once, "re-wrapping must return the same wrapper")
+			twice({}, 10, { userId = 1, mult = 1.25 })
+			assert(received == 13, "multiplier must be applied exactly once, got " .. tostring(received))
+		end,
+	},
+	{
+		name = "SC starter-kit top-up grants only the missing amount up to 1",
+		run = function(ctx)
+			local A = ctx.adapter
+			local tools = A.STARTER_TOOLS
+			assert(#tools == 3, "three starter tools")
+			local function qtyOf(entries, itemId)
+				for _, e in ipairs(entries) do
+					if e.itemId == itemId then
+						return e.qty
+					end
+				end
+				return 0
+			end
+			-- Existing quantities 0, 1 and 2 (session default holds OldSword = 1).
+			local held = { OldSword = 1, StoneAxe = 2, Wood = 3 }
+			local entries = A.starterTopUp(held, tools)
+			assert(qtyOf(entries, "OldSword") == 0, "qty 1 -> nothing")
+			assert(qtyOf(entries, "StoneAxe") == 0, "qty 2 -> nothing (no clamp, no duplicate)")
+			assert(qtyOf(entries, "StonePickaxe") == 1, "qty 0 -> 1")
+			assert(#entries == 1, "only the missing tool")
+			assert(held.OldSword == 1 and held.StoneAxe == 2, "input not mutated")
+			-- Applying the result and topping up again is a no-op (repeat after Port.replace).
+			held.StonePickaxe = (held.StonePickaxe or 0) + qtyOf(entries, "StonePickaxe")
+			assert(#A.starterTopUp(held, tools) == 0, "second top-up must grant nothing")
+			-- Empty / missing / invalid inventories grant every tool once, in tool order.
+			assert(#A.starterTopUp(nil, tools) == 3, "nil inventory grants all three")
+			for _, inv in ipairs({ {}, "x" :: any, { OldSword = -1, StoneAxe = 0.5 } }) do
+				local all = A.starterTopUp(inv, tools)
+				assert(#all == 3, "all three tools")
+				for i, e in ipairs(all) do
+					assert(e.itemId == tools[i] and e.qty == 1, "one of each in order")
+				end
+			end
+		end,
+	},
+	{
+		name = "SC gatherAttributes maps a node to the exact vendor attributes and rejects bad input",
+		run = function(ctx)
+			local A = ctx.adapter
+			local get = function(id: string)
+				return ctx.items[id]
+			end
+			local input = { ItemType = "Wood", YieldAmount = 3 }
+			local attrs, reason = A.gatherAttributes(input, get)
+			assert(attrs and reason == nil, "valid node rejected")
+			local expected: { [string]: any } = {
+				_ItemId = "Wood",
+				_Resource = "Wood",
+				_RequireTool = "",
+				_YieldMin = 3,
+				_YieldMax = 3,
+				_HP = 1,
+				_MaxHP = 1,
+				_DestroyOnDeplete = false,
+			}
+			for key, value in pairs(expected) do
+				assert(attrs[key] == value, "attribute " .. key)
+			end
+			for key in pairs(attrs) do
+				assert(expected[key] ~= nil, "unexpected attribute " .. key)
+			end
+			assert(input.ItemType == "Wood" and input.YieldAmount == 3, "input mutated")
+			local default = A.gatherAttributes({ ItemType = "Wood" }, get)
+			assert(default and default._YieldMin == 1 and default._YieldMax == 1, "yield default 1")
+			for _, bad in ipairs({
+				{},
+				{ ItemType = "NoSuchItem" },
+				{ ItemType = "bad/id!" },
+				{ ItemType = 5 :: any },
+				{ ItemType = "" },
+				{ ItemType = "Wood", YieldAmount = 0 },
+				{ ItemType = "Wood", YieldAmount = -2 },
+				{ ItemType = "Wood", YieldAmount = 1.5 },
+				{ ItemType = "Wood", YieldAmount = 0 / 0 },
+				{ ItemType = "Wood", YieldAmount = math.huge },
+				{ ItemType = "Wood", YieldAmount = "3" :: any },
+			}) do
+				local out, why = A.gatherAttributes(bad, get)
+				assert(out == nil and type(why) == "string", "must reject " .. tostring(bad.ItemType))
+			end
+			assert(A.gatherAttributes(nil, get) == nil, "nil attributes")
+			assert(
+				A.HARVESTING_CONFIG.ShowHealthBar == false and A.HARVESTING_CONFIG.SwingCooldown == 0,
+				"harvesting config delta"
+			)
+		end,
+	},
+	{
+		name = "SC harvestYield defaults to 1 and adds tool and race bonuses as an integer >= 1",
+		run = function(ctx)
+			local A = ctx.adapter
+			assert(A.harvestYield(nil, nil, nil) == 1, "default 1")
+			assert(A.harvestYield(nil, nil, 1) == 2, "dwarf +1")
+			assert(A.harvestYield(nil, 1, nil) == 2, "StoneAxe +1")
+			assert(A.harvestYield(nil, 1, 1) == 3, "both +2")
+			assert(A.harvestYield(2, 1, 1) == 4, "base 2")
+			assert(A.harvestYield(nil, 0 / 0, -3) == 1, "NaN and negative ignored")
+			assert(A.harvestYield(nil, "x", math.huge) == 1, "non-number and infinite ignored")
+			assert(A.harvestYield(0, nil, nil) == 1, "base below 1 falls back to 1")
+			assert(A.harvestYield(0 / 0, nil, nil) == 1, "NaN base")
+			assert(A.harvestYield(1.9, 1.9, nil) == 2, "integer result")
+			assert(A.harvestYield(-5, -5, -5) >= 1, "at least 1")
+			local axe = ctx.items.StoneAxe
+			if axe and axe.HarvestBonus then
+				assert(A.harvestYield(nil, axe.HarvestBonus, nil) == 1 + axe.HarvestBonus, "axe data")
+			end
+		end,
+	},
+	{
 		name = "SC mob attributes are hostile, positive and taken from the enemy archetype",
 		run = function(ctx)
 			local A = ctx.adapter
@@ -363,6 +670,285 @@ local cases: { Case } = {
 				A.mobAttributes({ Name = "X", Health = 1, Damage = 1, WalkSpeed = 1 }).AggroRange == 40,
 				"aggro default"
 			)
+		end,
+	},
+	{
+		name = "SC adapter projectionEquals compares itemId -> count maps both ways",
+		run = function(ctx)
+			local A = ctx.adapter
+			assert(A.projectionEquals({}, {}), "empty maps are equal")
+			assert(A.projectionEquals(nil, nil), "nil equals nil")
+			assert(not A.projectionEquals({}, nil), "a map never equals nil")
+			assert(not A.projectionEquals(nil, {}), "nil never equals a map")
+			assert(A.projectionEquals({ Wood = 3, Herb = 1 }, { Herb = 1, Wood = 3 }), "order-independent")
+			assert(not A.projectionEquals({ Wood = 3 }, { Wood = 2 }), "count differs")
+			assert(not A.projectionEquals({ Wood = 3 }, { Wood = 3, Herb = 1 }), "extra item in b")
+			assert(not A.projectionEquals({ Wood = 3, Herb = 1 }, { Wood = 3 }), "extra item in a")
+		end,
+	},
+	{
+		name = "SC adapter inventory sync coalesces a burst into one deferred push per player",
+		run = function(ctx)
+			local A = ctx.adapter
+			local queue: { () -> () } = {}
+			local held: { [string]: { [string]: number } } = { p1 = { Wood = 1 }, p2 = { Herb = 1 } }
+			local pushes: { { player: string, projection: { [string]: number } } } = {}
+			local sync = A.newInventorySync({
+				defer = function(fn)
+					table.insert(queue, fn)
+				end,
+				project = function(player)
+					local inv = held[player]
+					return inv and table.clone(inv)
+				end,
+				push = function(player, projection)
+					table.insert(pushes, { player = player, projection = projection })
+				end,
+			})
+			sync.changed("p1")
+			held.p1.Wood = 2
+			sync.changed("p1")
+			sync.changed("p1")
+			sync.changed("p2")
+			assert(#queue == 2, "one deferred flush per player, got " .. #queue)
+			assert(#pushes == 0, "changed() must not push synchronously")
+			assert(sync.isDirty("p1") and sync.isDirty("p2"), "players marked dirty")
+			for _, fn in ipairs(queue) do
+				fn()
+			end
+			assert(#pushes == 2, "one push per dirty player, got " .. #pushes)
+			assert(
+				pushes[1].player == "p1" and pushes[1].projection.Wood == 2,
+				"flush reads the latest state"
+			)
+			assert(not sync.isDirty("p1"), "flush clears dirty")
+			-- A new change after the flush schedules a new flush.
+			table.clear(queue)
+			held.p1.Wood = 5
+			sync.changed("p1")
+			assert(#queue == 1, "re-armed after flush")
+			queue[1]()
+			assert(#pushes == 3 and pushes[3].projection.Wood == 5, "second burst pushed")
+		end,
+	},
+	{
+		name = "SC adapter inventory sync skips unchanged projections, missing inventories, replaces and forgotten players",
+		run = function(ctx)
+			local A = ctx.adapter
+			local queue: { () -> () } = {}
+			local held: { [string]: { [string]: number }? } = { p = { Wood = 1 } }
+			local pushes = 0
+			local sync = A.newInventorySync({
+				defer = function(fn)
+					table.insert(queue, fn)
+				end,
+				project = function(player)
+					local inv = held[player]
+					return inv and table.clone(inv)
+				end,
+				push = function()
+					pushes += 1
+				end,
+			})
+			local function drain()
+				local pending = queue
+				queue = {}
+				for _, fn in ipairs(pending) do
+					fn()
+				end
+			end
+			-- Explicit Eldoria sync already pushed this projection: the deferred flush is a no-op.
+			sync.changed("p")
+			sync.pushed("p", { Wood = 1 })
+			drain()
+			assert(pushes == 0, "unchanged projection must not be pushed again")
+			-- pushed() stores a copy: mutating the caller's table later does not fake equality.
+			local mine = { Wood = 2 }
+			sync.pushed("p", mine)
+			mine.Wood = 9
+			held.p = { Wood = 2 }
+			sync.changed("p")
+			drain()
+			assert(pushes == 0, "pushed() must clone the projection")
+			-- Changes during a replace are ignored entirely (no mark, no flush).
+			sync.beginReplace("p")
+			held.p = { Wood = 7 }
+			sync.changed("p")
+			assert(#queue == 0 and not sync.isDirty("p"), "changes during replace must be ignored")
+			sync.endReplace("p")
+			-- A flush already pending when a replace begins does not push the half state.
+			held.p = { Wood = 8 }
+			sync.changed("p")
+			sync.beginReplace("p")
+			drain()
+			sync.endReplace("p")
+			assert(pushes == 0, "pending flush during replace must not push")
+			-- No inventory (not loaded / left the game): skipped.
+			held.p = nil
+			sync.changed("p")
+			drain()
+			assert(pushes == 0, "player without inventory must be skipped")
+			-- forget() drops the pending mark and the last pushed projection.
+			held.p = { Wood = 2 }
+			sync.changed("p")
+			sync.forget("p")
+			drain()
+			assert(pushes == 0, "forgotten player must not be flushed")
+			sync.changed("p")
+			drain()
+			assert(pushes == 1, "after forget the last pushed projection is gone, so a real change pushes")
+		end,
+	},
+	{
+		name = "Layer 5A: SURVIVAL_STATS are exactly Hunger then Thirst and validate into draining defs",
+		run = function(ctx)
+			local a = ctx.adapter
+			local names = {}
+			for _, def in ipairs(a.SURVIVAL_STATS) do
+				table.insert(names, def.name)
+			end
+			assert(
+				table.concat(names, ",") == "Hunger,Thirst",
+				"survival stats: " .. table.concat(names, ",")
+			)
+			local before = dump(a.SURVIVAL_STATS)
+			local defs, section, rejected = a.toSurvivalStatDefs(a.SURVIVAL_STATS)
+			assert(#rejected == 0, "shipped survival stats rejected: " .. dump(rejected))
+			assert(dump(a.SURVIVAL_STATS) == before, "input mutated")
+			assert(#defs == 2, "two defs expected")
+			for i, def in ipairs(defs) do
+				local src = a.SURVIVAL_STATS[i]
+				assert(def.name == src.name and def.attribute == src.name, "name/attribute")
+				assert(def.start == 100 and def.max == 100, "start full")
+				assert(def.ratePerSecond < 0, "must drain")
+				local expected = -100 / (src.minutesToEmpty * 60)
+				assert(math.abs(def.ratePerSecond - expected) < 1e-12, "rate")
+				assert(def.dangerHigh == false and def.display == false, "resource semantics, no vendor HUD")
+				local entry = section[def.name]
+				assert(
+					entry and entry.ratePerSecond == def.ratePerSecond and entry.start == 100,
+					"config section"
+				)
+				assert(src.minutesToEmpty >= a.SURVIVAL_MIN_MINUTES, "drain must be slow")
+			end
+		end,
+	},
+	{
+		name = "Layer 5A: toSurvivalStatDefs rejects unknown stats, fields, duplicates, fast drains, gaps",
+		run = function(ctx)
+			local a = ctx.adapter
+			local function rejects(defs: any, reason: string)
+				local out, _, rejected = a.toSurvivalStatDefs(defs)
+				local found = false
+				for _, entry in ipairs(rejected) do
+					if entry.reason == reason then
+						found = true
+					end
+				end
+				assert(found, "expected rejection " .. reason .. ", got " .. dump(rejected))
+				assert(#rejected > 0 and #out < 3, "must reject")
+			end
+			local hunger = { name = "Hunger", minutesToEmpty = 60, warnAt = 25 }
+			local thirst = { name = "Thirst", minutesToEmpty = 45, warnAt = 25 }
+			rejects(nil, "defs-not-a-list")
+			rejects({ a = hunger }, "defs-not-a-list")
+			rejects({ hunger, thirst, { name = "Blood", minutesToEmpty = 60, warnAt = 25 } }, "unknown-stat")
+			rejects({ hunger, thirst, { name = "Health", minutesToEmpty = 60, warnAt = 25 } }, "unknown-stat")
+			rejects(
+				{ hunger, { name = "Thirst", minutesToEmpty = 45, warnAt = 25, kills = true } },
+				"unknown-field:kills"
+			)
+			rejects({ hunger, hunger, thirst }, "duplicate-stat")
+			rejects({ hunger, { name = "Thirst", minutesToEmpty = 1, warnAt = 25 } }, "invalid-minutes")
+			rejects({ hunger, { name = "Thirst", minutesToEmpty = 0 / 0, warnAt = 25 } }, "invalid-minutes")
+			rejects({ hunger, { name = "Thirst", minutesToEmpty = -60, warnAt = 25 } }, "invalid-minutes")
+			rejects({ hunger, { name = "Thirst", minutesToEmpty = 45, warnAt = 101 } }, "invalid-warnAt")
+			rejects({ hunger }, "missing-stat")
+			rejects({ "Hunger" :: any, thirst }, "not-a-table")
+		end,
+	},
+	{
+		name = "Layer 5A: regenFactor is always within [REGEN_MIN_FACTOR, 1] and never 0 or negative",
+		run = function(ctx)
+			local a = ctx.adapter
+			assert(a.REGEN_MIN_FACTOR > 0 and a.REGEN_MIN_FACTOR < 1, "minimum factor must be in (0, 1)")
+			local samples: any = table.pack(
+				nil,
+				0,
+				-50,
+				1,
+				10,
+				24.9,
+				25,
+				49,
+				50,
+				51,
+				99,
+				100,
+				1e9,
+				-1e9,
+				0 / 0,
+				math.huge,
+				-math.huge,
+				"x",
+				true
+			)
+			for i = 1, samples.n do
+				for j = 1, samples.n do
+					local f = a.regenFactor(samples[i], samples[j])
+					assert(type(f) == "number" and f == f, "factor must be a number")
+					assert(f > 0, "factor must stay positive")
+					assert(f >= a.REGEN_MIN_FACTOR - 1e-12 and f <= 1 + 1e-12, "factor out of range: " .. f)
+				end
+			end
+			assert(a.regenFactor(100, 100) == 1, "both fed -> 1")
+			assert(a.regenFactor(a.REGEN_COMFORT, a.REGEN_COMFORT) == 1, "comfort threshold -> 1")
+			assert(math.abs(a.regenFactor(0, 0) - a.REGEN_MIN_FACTOR) < 1e-12, "both empty -> minimum")
+			assert(a.regenFactor(nil, nil) == 1, "missing attributes count as fed")
+			local half = a.regenFactor(0, 100)
+			assert(half > a.REGEN_MIN_FACTOR and half < 1, "one empty need halves the shortfall")
+			assert(a.regenFactor(10, 10) < a.regenFactor(30, 30), "monotonic")
+		end,
+	},
+	{
+		name = "Layer 5A: regenStep heals toward max only, never when dead, never lowers or overshoots",
+		run = function(ctx)
+			local a = ctx.adapter
+			local max = 120
+			local healed = a.regenStep(60, max, 1, 1)
+			assert(math.abs(healed - (60 + max * a.REGEN_BASE_PER_SECOND)) < 1e-9, "1%/s at factor 1")
+			local slow = a.regenStep(60, max, 1, a.regenFactor(0, 0))
+			assert(slow > 60 and slow < healed, "hungry regen is slower but positive")
+			assert(a.regenStep(0, max, 1, 1) == 0, "dead stays dead")
+			assert(a.regenStep(-5, max, 1, 1) == -5, "negative health untouched")
+			assert(a.regenStep(max, max, 1, 1) == max, "full stays full")
+			assert(a.regenStep(150, max, 1, 1) == 150, "above max is never lowered")
+			assert(a.regenStep(119.9, max, 10, 1) == max, "never exceeds max")
+			assert(a.regenStep(60, max, 0, 1) == 60, "zero dt")
+			assert(a.regenStep(60, max, -3, 1) == 60, "negative dt")
+			local capped = a.regenStep(10, 1000, 60, 1)
+			assert(
+				math.abs(capped - (10 + 1000 * a.REGEN_BASE_PER_SECOND * a.REGEN_MAX_STEP)) < 1e-9,
+				"dt capped"
+			)
+			assert(a.regenStep(60, max, 1, 0) > 60, "factor 0 is clamped up to the minimum")
+			assert(a.regenStep(60, max, 1, -1) > 60, "negative factor is clamped up to the minimum")
+			assert(a.regenStep(60, max, 1, 5) == healed, "factor above 1 is clamped")
+			local nan = a.regenStep(0 / 0, max, 1, 1)
+			assert(nan ~= nan, "NaN health returned unchanged")
+			assert(a.regenStep(60, 0, 1, 1) == 60, "zero max untouched")
+			assert(a.regenStep(60, nil, 1, 1) == 60, "missing max untouched")
+		end,
+	},
+	{
+		name = "Layer 5A: survivalFraction clamps to 0..1 and reports missing values as nil",
+		run = function(ctx)
+			local a = ctx.adapter
+			assert(a.survivalFraction(100) == 1 and a.survivalFraction(0) == 0, "ends")
+			assert(a.survivalFraction(50) == 0.5, "middle")
+			assert(a.survivalFraction(-3) == 0 and a.survivalFraction(300) == 1, "clamped")
+			assert(a.survivalFraction(nil) == nil and a.survivalFraction(0 / 0) == nil, "missing")
+			assert(a.survivalFraction("50") == nil, "non-number")
 		end,
 	},
 }
