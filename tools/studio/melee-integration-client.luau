@@ -21,11 +21,10 @@
 	  remotes (SelectRace, CombatSwing) and calls Tool:Activate(); it destroys only the race selection GUI.
 	- Never the persisted 'Eldoria' place; nothing saved, uploaded or published. Valid only for the pinned
 	  source commit the scratch place was built from (git archive + rojo build).
-	Status: ran against commit 405e866 in a scratch place. Run 1 (unmodified game code) 58/49 (require race), run 2
-	(require fix patched in the scratch copy only) 107/0, run 3 (100 ms +/-40 ms latency) 104/3 (the old strict
-	buffered-gap assertion). These scripts and the game fix were edited after those runs, so the committed
-	versions have not been run as committed; re-running from a fresh build of the committed SHA is the first
-	thing to do. See docs/MELEE-ANIMATION.md.
+	Status: first run on commit 405e866 (58/49 require race; 107/0 with the require fix patched in the scratch
+	copy only; 104/3 with 100 ms +/-40 ms latency). Fresh re-run on the committed content (6e2f5e3 = 31c2326) on
+	2026-12-20, game code unpatched: no latency 106/1, latency twice 104/0. The one FAIL was the old strict
+	buffered-gap assertion, since REMOVED (INFO only; that removal is not re-run). See docs/MELEE-ANIMATION.md.
 ]]
 
 local Players = game:GetService("Players")

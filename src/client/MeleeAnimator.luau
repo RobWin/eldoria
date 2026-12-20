@@ -9,7 +9,7 @@
 	hitDelay (MeleeAnimations) is the single authority for WHEN CombatSwing is sent. The 'Hit' / 'End'
 	KeyframeMarkers only toggle the optional weapon Trail (presentation).
 	With no animation id configured for a weapon type, swing() returns false and EldoriaCombat keeps the
-	original behaviour (default "Slash" toolanim, immediate send). Verified once in a scratch place against the real SurvivorCore with placeholder animations (commit 405e866, not as committed); see docs/MELEE-ANIMATION.md.
+	original behaviour (default "Slash" toolanim, immediate send). Verified against the real SurvivorCore in a scratch place with placeholder animations; first run 405e866 plus patch, fresh re-run on the committed content 2026-12-20 (unpatched), see docs/MELEE-ANIMATION.md; the WaitForChild fallback branch and the race itself were not exercised.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
