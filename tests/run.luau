@@ -55,6 +55,22 @@ for _, case in ipairs(require("./shared/MeleeComboCases")) do
 	table.insert(suites, { case = case, subject = meleeCombo })
 end
 
+-- Procedural melee swing: pure pose evaluation, MeleeAnimations data rules and source guards.
+local meleeSwingPose = luau.load(fs.readFile("src/shared/Eldoria/MeleeSwingPose.luau"), {
+	debugName = "MeleeSwingPose",
+	injectGlobals = true,
+})()
+local meleeAnimations = luau.load(fs.readFile("src/shared/Eldoria/MeleeAnimations.luau"), {
+	debugName = "MeleeAnimations",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/MeleeSwingPoseCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { pose = meleeSwingPose, animations = meleeAnimations, read = fs.readFile },
+	})
+end
+
 for _, case in ipairs(require("./shared/InventorySchemaCases")) do
 	table.insert(suites, {
 		case = case,
