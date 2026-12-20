@@ -5,7 +5,7 @@ title: "Remote and bindable contracts"
 status: "draft"
 created: "2026-12-20"
 updated: "2026-12-20"
-sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
+sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]","[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: []
 tags: ["building-block","network","current-architecture"]
 parent: "[[BB-004-shared-definitions-and-procedural-models]]"
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Observed code references CraftRequest, UseItemRequest, SelectRace, SyncInventory, Notify and WeatherChanged. Server bridges include EldoriaLootBridge, EldoriaPickupCollected, EldoriaInventoryChanged and EldoriaRaceChanged. Remotes live in the Studio snapshot; exact live instance types and hierarchy need audit.
+Legacy Eldoria remotes, runtime HotbarRemotes, SurvivorCoreRemotes with selected combat and sprint paths; adopted inventory/harvest/quest input handlers disabled after startup. See guard tests. Explicit server-only boot and centralized authorization remain target.
 
 ## Interfaces
 
@@ -36,3 +36,6 @@ Static dependencies are listed in the native white-box projection.
 ## Quality / Performance
 
 See linked drivers. No new gameplay or art verification is claimed by this documentation change.
+
+
+Current audit: [architecture review](https://github.com/RobWin/eldoria/blob/main/docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md).

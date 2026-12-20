@@ -181,6 +181,11 @@
 - [[DR-012-stream-worlds-and-profile-before-optimizing]]
 - [[DR-013-use-deterministic-gameplay-tests-and-isolated-engine-verification]]
 
+- [[DR-016-roblox-native-monetization-policy-and-safe-defaults]]
+
+- [[DR-014-survivorcore-evaluation]]
+- [[DR-015-survivorcore-adopted-as-eldoria-code]]
+
 ## domain terms
 
 - [[DT-001-spatial-inventory]]
@@ -209,6 +214,8 @@
 - [[SRC-006-repository-architecture-and-model-inventory-baseline]]
 
 - [[SRC-007-game-architecture-patterns-and-eldoria-implementation-guidance]]
+
+- [[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]
 
 ## context
 
@@ -269,3 +276,17 @@
 - [[BB-040-component-simulation-and-npc-state-machines]]
 - [[BB-041-client-state-projection-and-reconciliation]]
 - [[BB-042-validated-content-and-asset-definition-registry]]
+
+- [[BB-043-interim-quick-select-hotbar]]
+- [[BB-044-adopted-survivorcore-inventory-and-server-port]]
+- [[BB-045-adopted-melee-and-mob-simulation]]
+- [[BB-046-combat-hit-feedback]]
+- [[BB-047-session-progression-and-achievements]]
+- [[BB-048-central-inventory-projection-and-synchronization]]
+- [[BB-049-session-quest-evaluation-and-rewards]]
+- [[BB-050-melee-animation-controller]]
+- [[BB-051-survival-stats-and-nonlethal-regeneration]]
+- [[BB-052-food-and-water-consumption]]
+- [[BB-053-sprint-and-stamina-movement]]
+- [[BB-054-race-outfit-and-environment-candidate-asset-sources]]
+- [[BB-055-pure-monetization-policy-gate]]
