@@ -1,107 +1,94 @@
 --[[
-	Eldoria – Persistence System
-	Saves inventory, race, equipped tools, and position with DataStoreService.
-	Players can leave at any time and resume where they left off.
+	Eldoria – Persistence System (READ-ONLY)
+	Loads inventory, race, equipped tools, and position from DataStoreService when a player joins.
+
+	SAVES ARE OFF until persistence v2 (#12). This script only reads existing v1 data; it writes
+	nothing (no save on leave, no autosave, no save on shutdown). The build must NOT be released
+	before persistence v2 lands, otherwise player progress is lost at the end of every session.
 ]]
 
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
+
+local RaceData = require(ReplicatedStorage.Eldoria.RaceData)
+
+warn("[Eldoria] Persistence is read-only – saves are off until persistence v2 (#12).")
 
 local store
 pcall(function()
 	store = DataStoreService:GetDataStore("EldoriaPlayerData_v1")
 end)
 if not store then
-	warn("[Eldoria] DataStore unavailable – persistence disabled (enable Studio API access to test saves).")
+	warn("[Eldoria] DataStore unavailable – persistence disabled (enable Studio API access to test loads).")
 end
 
-local latestInv = {} -- [player] = inventory table (live reference)
-local latestRace = {} -- [player] = raceId
+-- Bounded waits for the bridges applyData fires. They are created by EldoriaServer
+-- (EldoriaSetInventory, EldoriaEquipTool) and EldoriaRaceSystem (EldoriaSetRace) and must exist
+-- before the first player is loaded: if EldoriaSetRace were missed, HasSavedRace would be true
+-- but no race would be applied and the starter kit would never be granted.
+local BRIDGE_TIMEOUT = 10
+local setInventoryBridge = ServerStorage:WaitForChild("EldoriaSetInventory", BRIDGE_TIMEOUT)
+local equipToolBridge = ServerStorage:WaitForChild("EldoriaEquipTool", BRIDGE_TIMEOUT)
+local setRaceBridge = ServerStorage:WaitForChild("EldoriaSetRace", BRIDGE_TIMEOUT)
+for name, bridge in pairs({
+	EldoriaSetInventory = setInventoryBridge,
+	EldoriaEquipTool = equipToolBridge,
+	EldoriaSetRace = setRaceBridge,
+}) do
+	if not bridge then
+		warn(
+			"[Eldoria] Persistence bridge "
+				.. name
+				.. " not found – that part of saved data is not applied."
+		)
+	end
+end
 
 local function key(player)
 	return "p_" .. player.UserId
 end
 
-local function getEquippedTools(player)
-	local ids = {}
-	local function scan(container)
-		if not container then
-			return
-		end
-		for _, item in ipairs(container:GetChildren()) do
-			if item:IsA("Tool") then
-				local id = item:GetAttribute("ItemId")
-				if id then
-					table.insert(ids, id)
-				end
-			end
-		end
+-- Fail safe: a saved race counts as applied only if the EldoriaSetRace bridge exists and the race
+-- id is valid in RaceData. Otherwise HasSavedRace stays false (the client offers race selection,
+-- which also grants the starter kit) and a warning names the reason.
+local function savedRaceApplicable(player, data)
+	if type(data) ~= "table" or data.Race == nil then
+		return false
 	end
-	scan(player:FindFirstChild("Backpack"))
-	scan(player.Character)
-	return ids
+	if not setRaceBridge then
+		warn("[Eldoria] Saved race for " .. player.Name .. " not applied: EldoriaSetRace bridge missing.")
+		return false
+	end
+	if not RaceData.Get(data.Race) then
+		warn(
+			"[Eldoria] Saved race for " .. player.Name .. " not applied: invalid race " .. tostring(data.Race)
+		)
+		return false
+	end
+	return true
 end
 
-local function collectData(player)
-	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	local pos = root and root.Position
-	return {
-		Inventory = latestInv[player],
-		Race = latestRace[player],
-		EquippedTools = getEquippedTools(player),
-		Position = pos and { pos.X, pos.Y, pos.Z } or nil,
-		SavedAt = os.time(),
-	}
-end
-
-local function savePlayer(player)
-	if not store then
-		return
-	end
-	local data = collectData(player)
-	if data.Inventory == nil and data.Race == nil then
-		return
-	end
-	local ok, err = pcall(function()
-		store:SetAsync(key(player), data)
-	end)
-	if not ok then
-		warn("[Eldoria] Save failed for " .. player.Name .. ": " .. tostring(err))
-	end
-end
-
-local function applyData(player, data)
+local function applyData(player, data, raceApplicable)
 	if not data then
 		return
 	end
 
 	-- Inventory
-	if typeof(data.Inventory) == "table" then
-		local setInv = ServerStorage:FindFirstChild("EldoriaSetInventory")
-		if setInv then
-			setInv:Fire(player, data.Inventory)
-			latestInv[player] = data.Inventory
-		end
+	if typeof(data.Inventory) == "table" and setInventoryBridge then
+		setInventoryBridge:Fire(player, data.Inventory)
 	end
 
-	-- Race
-	if data.Race then
-		local setRace = ServerStorage:FindFirstChild("EldoriaSetRace")
-		if setRace then
-			setRace:Fire(player, data.Race)
-			latestRace[player] = data.Race
-		end
+	-- Race (only a valid race through the bridge; see savedRaceApplicable)
+	if raceApplicable then
+		setRaceBridge:Fire(player, data.Race)
 	end
 
 	-- Equipped tools
-	if typeof(data.EquippedTools) == "table" then
-		local equipTool = ServerStorage:FindFirstChild("EldoriaEquipTool")
-		if equipTool then
-			for _, itemId in ipairs(data.EquippedTools) do
-				equipTool:Fire(player, itemId)
-			end
+	if typeof(data.EquippedTools) == "table" and equipToolBridge then
+		for _, itemId in ipairs(data.EquippedTools) do
+			equipToolBridge:Fire(player, itemId)
 		end
 	end
 
@@ -132,21 +119,6 @@ local function applyData(player, data)
 	end
 end
 
--- Track live inventory and race snapshots
-local invChanged = ServerStorage:WaitForChild("EldoriaInventoryChanged", 10)
-if invChanged then
-	invChanged.Event:Connect(function(player, inv)
-		latestInv[player] = inv
-	end)
-end
-
-local raceChanged = ServerStorage:WaitForChild("EldoriaRaceChanged", 10)
-if raceChanged then
-	raceChanged.Event:Connect(function(player, raceId)
-		latestRace[player] = raceId
-	end)
-end
-
 local function onPlayerAdded(player)
 	local data = nil
 	if store then
@@ -157,9 +129,14 @@ local function onPlayerAdded(player)
 			data = result
 		end
 	end
-	player:SetAttribute("HasSavedRace", data ~= nil and data.Race ~= nil)
+	if data ~= nil and type(data) ~= "table" then
+		warn("[Eldoria] Saved data for " .. player.Name .. " is not a table – ignored.")
+		data = nil
+	end
+	local raceApplicable = savedRaceApplicable(player, data)
+	player:SetAttribute("HasSavedRace", raceApplicable)
 	if data then
-		applyData(player, data)
+		applyData(player, data, raceApplicable)
 	end
 end
 
@@ -168,30 +145,4 @@ for _, player in ipairs(Players:GetPlayers()) do
 	onPlayerAdded(player)
 end
 
-Players.PlayerRemoving:Connect(function(player)
-	savePlayer(player)
-	latestInv[player] = nil
-	latestRace[player] = nil
-end)
-
--- Autosave every 60 seconds
-task.spawn(function()
-	while true do
-		task.wait(60)
-		for _, player in ipairs(Players:GetPlayers()) do
-			task.spawn(savePlayer, player)
-		end
-	end
-end)
-
--- Save everyone when the server shuts down
-game:BindToClose(function()
-	if not store then
-		return
-	end
-	for _, player in ipairs(Players:GetPlayers()) do
-		savePlayer(player)
-	end
-end)
-
-print("[Eldoria] Persistence system online.")
+print("[Eldoria] Persistence system online (read-only).")

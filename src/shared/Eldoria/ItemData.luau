@@ -6,6 +6,7 @@
 local ItemData = {}
 
 -- Item type: "Material" | "Tool" | "Consumable"
+-- Optional Tool field weaponType: "sword" | "axe" (client melee animation selection only, see MeleeAnimations)
 ItemData.Items = {
 	-- Materials
 	Wood = {
@@ -121,6 +122,7 @@ ItemData.Items = {
 	OldSword = {
 		Name = "Old Sword",
 		Type = "Tool",
+		weaponType = "sword",
 		Color = Color3.fromRGB(160, 165, 175),
 		Damage = 10,
 		Description = "A worn blade carried by every adventurer.",
@@ -128,6 +130,7 @@ ItemData.Items = {
 	WoodenSword = {
 		Name = "Wooden Sword",
 		Type = "Tool",
+		weaponType = "sword",
 		Color = Color3.fromRGB(170, 130, 80),
 		Damage = 12,
 		Description = "A simple carved practice sword.",
@@ -135,6 +138,7 @@ ItemData.Items = {
 	StoneAxe = {
 		Name = "Stone Axe",
 		Type = "Tool",
+		weaponType = "axe",
 		Color = Color3.fromRGB(140, 140, 138),
 		Damage = 8,
 		HarvestBonus = 1,
@@ -151,6 +155,7 @@ ItemData.Items = {
 	IronSword = {
 		Name = "Iron Sword",
 		Type = "Tool",
+		weaponType = "sword",
 		Color = Color3.fromRGB(200, 205, 215),
 		Damage = 22,
 		Description = "A keen blade forged from cave iron.",
@@ -179,6 +184,28 @@ ItemData.Items = {
 		HealAmount = 100,
 		Description = "Restores 100 health. Brewed from Moonpetals.",
 	},
+	-- Layer 5B placeholder food/water (Hunger/Thirst amounts live in SurvivalDefs; no recipes).
+	WaterFlask = {
+		Name = "Water Flask",
+		Type = "Consumable",
+		Color = Color3.fromRGB(110, 170, 230),
+		HealAmount = 1,
+		Description = "Restores 35 thirst. Placeholder ration.",
+	},
+	Bread = {
+		Name = "Bread",
+		Type = "Consumable",
+		Color = Color3.fromRGB(205, 160, 95),
+		HealAmount = 1,
+		Description = "Restores 30 hunger. Placeholder ration.",
+	},
+	Wildberries = {
+		Name = "Wildberries",
+		Type = "Consumable",
+		Color = Color3.fromRGB(150, 60, 110),
+		HealAmount = 1,
+		Description = "Restores 10 hunger and 5 thirst. Placeholder ration.",
+	},
 }
 
 -- Recipes: product id -> {ingredients = {itemId = count}}
@@ -190,6 +217,42 @@ ItemData.Recipes = {
 	ElderStaff = { Ingredients = { Elderwood = 3, Moonpetal = 1 } },
 	MoonSalve = { Ingredients = { Moonpetal = 2, Glowcap = 1 } },
 }
+
+-- Inventory metadata defaults (issue #8 / #27). Applied in one place so every item,
+-- including future ones, carries the same fields. Explicit values on a definition win.
+-- Tools do not stack (maxStack 1); all other items default to 99.
+ItemData.Defaults = {
+	rarity = "Common",
+	tradeable = true,
+	width = 1,
+	height = 1,
+	canRotate = true,
+	maxStack = 99,
+	toolMaxStack = 1,
+}
+
+for _, def in pairs(ItemData.Items) do
+	if def.rarity == nil then
+		def.rarity = ItemData.Defaults.rarity
+	end
+	if def.tradeable == nil then
+		def.tradeable = ItemData.Defaults.tradeable
+	end
+	if def.width == nil then
+		def.width = ItemData.Defaults.width
+	end
+	if def.height == nil then
+		def.height = ItemData.Defaults.height
+	end
+	if def.canRotate == nil then
+		def.canRotate = ItemData.Defaults.canRotate
+	end
+	if def.maxStack == nil then
+		def.maxStack = if def.Type == "Tool"
+			then ItemData.Defaults.toolMaxStack
+			else ItemData.Defaults.maxStack
+	end
+end
 
 function ItemData.Get(id)
 	return ItemData.Items[id]

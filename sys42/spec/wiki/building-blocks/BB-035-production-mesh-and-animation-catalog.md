@@ -10,7 +10,7 @@ related: []
 tags: ["building-block","assets","target-architecture"]
 parent: "[[BB-006-visual-asset-intake-and-model-library]]"
 drivers: ["[[FR-020-display-modular-equipment-on-every-playable-race]]","[[FR-045-render-equipped-items-on-all-four-races]]","[[QR-011-keep-equipment-visuals-and-actions-consistent]]","[[QR-017-playable-client-frame-rate]]"]
-decisions: []
+decisions: ["[[DR-004-separate-data-driven-content-from-runtime-identity]]","[[DR-010-treat-assets-as-replaceable-prefabs-with-reviewed-provenance]]","[[DR-012-stream-worlds-and-profile-before-optimizing]]"]
 uses: ["[[BB-023-approved-asset-lookup-and-attachment-contract]]","[[BB-026-local-blender-asset-pipeline]]"]
 location: "assets/source/; assets/specs/; reviewed Studio asset folders"
 state: "target"

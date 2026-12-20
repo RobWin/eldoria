@@ -10,3 +10,5 @@
 *.rbxlx text eol=lf
 *.rbxm binary
 *.rbxmx text eol=lf
+*.blend binary
+*.fbx binary

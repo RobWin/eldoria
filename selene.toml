@@ -1,3 +1,4 @@
+exclude = ["src/shared/SurvivorCore/**"]
 std = "roblox"
 
 [lints]

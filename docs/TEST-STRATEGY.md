@@ -14,6 +14,7 @@ The pinned Rokit toolchain drives CI on PRs and main. [CI run 50600016855](https
 | Engine test artifact | `rojo build tests.project.json --output builds/engine-tests.rbxl` | Separate native Roblox TestService suite using the same assertions; build passed, native execution not yet run |
 | Candidate PoC | Separate reuse-poc.yml workflow | Pinned SurvivorCore demo artifact build; runtime evaluation pending #40 |
 | Requirements | Systems42 specification and Pages workflow | Native schema lint, project trace validation, static dashboard export |
+| Melee integration scenario | Manual Studio tools `tools/studio/melee-integration-*.luau` (scratch place at a pinned SHA, PlaceId 0 + nonce guard; not CI, not mapped) | Real SurvivorCore melee cooldown drops, buffered clicks, mob damage, `CombatResult` and hit-feedback reaction for sword and axe with placeholder animations; observed once at commit 405e866 (58/49 require race, 107/0 with the fix patched in the scratch copy, 104/3 under one 100 ms +/-40 ms latency profile); the committed scripts and fix were edited afterwards and not re-run as committed; single player, no real input, no packet loss, see docs/MELEE-ANIMATION.md |
 
 ## Local and engine workflow
 
@@ -33,3 +34,8 @@ For multiplayer/E2E use StudioTestService with an isolated place and synthetic p
 - Keep CI blocking on mandatory checks, no blanket lint suppression or `continue-on-error`. Link actual evidence, commit and remaining gaps in the issue checklist; do not equate unit tests or candidate builds with E2E proof.
 
 See [#39](https://github.com/RobWin/eldoria/issues/39), [#40](https://github.com/RobWin/eldoria/issues/40), [reuse strategy](REUSE-STRATEGY.md) and [quality goals](QUALITY-GOALS.md).
+
+
+## Architecture regression gates (target)
+
+For new/changed behavior, cover QR-022–025: deterministic lifecycle teardown (100 repetitions), invalid/valid content fixtures, bounded scheduler work under large delta and stale cancellation, and owner-scoped state reconciliation. Add tests for command validation, ability activation versus hit resolution, rejected costs, replay and interruption; persist critical confirmations with injected failure/restart tests. Run real pure rules via Lune; run engine/streaming, rig/animation, device and multiplayer scenarios in disposable Studio. Capture actual server/frame profiles before optimization. See [ADR-0015](adr/0015-use-deterministic-gameplay-tests-and-isolated-engine-verification.md) and [game architecture guide](GAME-ARCHITECTURE-PATTERNS.md). These are required applicable coverage goals, not a claim that the current tests implement them.

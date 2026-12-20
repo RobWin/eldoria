@@ -18,6 +18,80 @@ local ACCENT = Color3.fromRGB(200, 170, 90)
 local TEXT = Color3.fromRGB(235, 228, 215)
 local TEXT_DIM = Color3.fromRGB(160, 150, 135)
 
+-- ViewportFrames run no physics, so accessories are positioned manually.
+-- The server publishes one folder per race set (attribute Race) and stamps each
+-- piece with RemoveParts, the procedural part names it replaces.
+local function dressPreview(rig, raceId)
+	local previewRoot = ReplicatedStorage:WaitForChild("EldoriaPreview", 5)
+	if not previewRoot then
+		return
+	end
+	local outfit
+	local deadline = os.clock() + 5
+	repeat
+		for _, folder in previewRoot:GetChildren() do
+			if folder:GetAttribute("Race") == raceId then
+				outfit = folder
+				break
+			end
+		end
+		if not outfit then
+			task.wait(0.1)
+		end
+	until outfit or os.clock() >= deadline
+	if not outfit then
+		return
+	end
+	local remove = {}
+	for _, template in outfit:GetChildren() do
+		local placed = pcall(function()
+			local handle = template:FindFirstChild("Handle")
+			local handleAttachment = handle and handle:FindFirstChildOfClass("Attachment")
+			if not handle or not handle:IsA("BasePart") or not handleAttachment then
+				error("no handle")
+			end
+			-- Body attachment on body parts only (accessory handles share names).
+			local bodyPart, bodyAttachment
+			for _, part in rig:GetChildren() do
+				local candidate = part:IsA("BasePart") and part:FindFirstChild(handleAttachment.Name)
+				if candidate and candidate:IsA("Attachment") then
+					bodyPart, bodyAttachment = part, candidate
+					break
+				end
+			end
+			if not bodyPart then
+				error("no body attachment")
+			end
+			local clone = template:Clone()
+			local cloneHandle = clone.Handle
+			local target = bodyPart.CFrame
+				* bodyAttachment.CFrame
+				* cloneHandle:FindFirstChildOfClass("Attachment").CFrame:Inverse()
+			local delta = target * cloneHandle.CFrame:Inverse()
+			for _, descendant in clone:GetDescendants() do
+				if descendant:IsA("BasePart") then
+					descendant.CFrame = delta * descendant.CFrame
+					descendant.Anchored = true
+				end
+			end
+			cloneHandle.CFrame = target
+			clone.Parent = rig
+		end)
+		local names = template:GetAttribute("RemoveParts")
+		if placed and type(names) == "string" then
+			for name in string.gmatch(names, "[^,]+") do
+				remove[name] = true
+			end
+		end
+	end
+	-- Strip only what placed pieces replace (BaseParts only; accessories may share names).
+	for _, child in rig:GetChildren() do
+		if child:IsA("BasePart") and remove[child.Name] then
+			child:Destroy()
+		end
+	end
+end
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "EldoriaRaceSelect"
 gui.ResetOnSpawn = false
@@ -130,6 +204,7 @@ for i, raceId in ipairs(order) do
 			local desc = Instance.new("HumanoidDescription")
 			local r = Players:CreateHumanoidModelFromDescriptionAsync(desc, Enum.HumanoidRigType.R15)
 			CreatureFactory.ApplyRaceAppearance(r, raceId)
+			pcall(dressPreview, r, raceId)
 			return r
 		end)
 		if ok and rig and preview.Parent then

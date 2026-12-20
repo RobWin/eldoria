@@ -1,5 +1,5 @@
 --!strict
--- Pure, fail-closed monetization policy decision (ADR 0005). No Roblox API calls:
+-- Pure, fail-closed monetization policy decision (ADR 0018). No Roblox API calls:
 -- the caller injects a fetch function (e.g. wrapping PolicyService:GetPolicyInfoForPlayerAsync).
 export type Decision = {
 	ok: boolean,
@@ -57,7 +57,7 @@ export type ProductClass = "developerProduct" | "pass" | "subscription" | "comme
 
 -- A product may be sold only with explicit owner approval, a successful policy read,
 -- no China-policy restriction, and (for subscriptions/commerce) the matching eligibility flag.
--- Developer products and passes have no PolicyService eligibility flag (ADR 0005): approval gates them.
+-- Developer products and passes have no PolicyService eligibility flag (ADR 0018): approval gates them.
 -- Unknown classes are refused. Paid random items are never sellable.
 function PolicyGate.canSellProduct(decision: Decision, productClass: ProductClass, approved: boolean): boolean
 	if approved ~= true or decision.ok ~= true or decision.chinaPolicyApplies ~= false then

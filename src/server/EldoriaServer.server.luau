@@ -1,7 +1,9 @@
 --[[
 	Eldoria – Main Server Script
-	Handles: inventory, harvesting, crafting, item usage, combat,
-	enemy AI (wolves & goblins), loot, and the starter chest.
+	Handles: inventory, harvesting, crafting, item usage, enemy spawning and stats, loot, and the
+	starter chest. SurvivorCore (vendored) is the permanent inventory, melee, enemy-AI,
+	crafting, harvesting, achievement and quest authority; Eldoria keeps loot and pays quest
+	rewards. There is no XP system.
 ]]
 
 local Players = game:GetService("Players")
@@ -10,7 +12,31 @@ local CollectionService = game:GetService("CollectionService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
+local Adapter = require(ReplicatedStorage.Eldoria.SurvivorCoreAdapter)
+local QuestDefs = require(ReplicatedStorage.Eldoria.QuestDefs)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
+
+-- SurvivorCore is the permanent path: inventories[player] is a projection of the SurvivorCore
+-- inventory (Layer 1), and SurvivorCore Mobs + Combat are the only melee and enemy-AI authority
+-- (Layer 2), SurvivorCore Crafting is the crafting authority (Layer 3a) and SurvivorCore
+-- Harvesting is the harvest authority for ResourceNodes (Layer 3b); Progression + Achievements
+-- (Layer 3c, booted below after notify) track counters and unlocks; Eldoria keeps loot. Quests
+-- (Layer 4B), the Hunger/Thirst survival stats (Layer 5A) and sprint movement (Layer 6) boot
+-- after progression.
+-- There is no fallback: if any boot fails the server stops here.
+local SurvivorCorePort = require(script.Parent.EldoriaSurvivorCorePort)
+if not SurvivorCorePort.start() then
+	error("[Eldoria] SurvivorCore inventory failed to start – server halted (no fallback inventory).")
+end
+if not SurvivorCorePort.startCombat() then
+	error("[Eldoria] SurvivorCore combat failed to start – server halted (no fallback melee or enemy AI).")
+end
+if not SurvivorCorePort.startCrafting() then
+	error("[Eldoria] SurvivorCore crafting failed to start – server halted (no fallback crafting).")
+end
+if not SurvivorCorePort.startHarvesting() then
+	error("[Eldoria] SurvivorCore harvesting failed to start – server halted (no fallback harvesting).")
+end
 
 local inventories = {} -- [player] = {itemId = count}
 local chestOpened = {} -- [userId] = true
@@ -20,6 +46,8 @@ local chestOpened = {} -- [userId] = true
 local function syncInventory(player)
 	local inv = inventories[player]
 	if inv then
+		-- Layer 4A: the deferred inventory:changed flush skips this projection now.
+		SurvivorCorePort.notePushed(player, inv)
 		Remotes.SyncInventory:FireClient(player, inv)
 		-- Keep the persistence system's snapshot up to date
 		local bridge = ServerStorage:FindFirstChild("EldoriaInventoryChanged")
@@ -34,7 +62,8 @@ local function addItem(player, itemId, count)
 	if not inv or not ItemData.Get(itemId) then
 		return
 	end
-	inv[itemId] = (inv[itemId] or 0) + count
+	SurvivorCorePort.add(player, itemId, count)
+	inventories[player] = SurvivorCorePort.projection(player)
 	syncInventory(player)
 end
 
@@ -43,33 +72,78 @@ local function removeItem(player, itemId, count)
 	if not inv then
 		return false
 	end
-	local have = inv[itemId] or 0
-	if have < count then
+	if not SurvivorCorePort.remove(player, itemId, count) then
 		return false
 	end
-	inv[itemId] = have - count
-	if inv[itemId] <= 0 then
-		inv[itemId] = nil
-	end
+	inventories[player] = SurvivorCorePort.projection(player)
 	syncInventory(player)
 	return true
 end
 
-local function hasIngredients(player, ingredients)
-	local inv = inventories[player]
-	if not inv then
-		return false
-	end
-	for itemId, count in pairs(ingredients) do
-		if (inv[itemId] or 0) < count then
-			return false
+-- Layer 4A: inventory changes made by SurvivorCore systems themselves (quest rewards next) reach
+-- the client through the same syncInventory path; the port coalesces bursts and skips unchanged
+-- projections and changes during Port.replace.
+if
+	not SurvivorCorePort.onInventoryChanged(function(player, projection)
+		if not inventories[player] then
+			return
 		end
-	end
-	return true
+		inventories[player] = projection
+		syncInventory(player)
+	end)
+then
+	error(
+		"[Eldoria] SurvivorCore inventory sync failed to register – server halted (no client inventory sync)."
+	)
 end
 
 local function notify(player, message, color)
 	Remotes.Notify:FireClient(player, message, color and tostring(color) or nil)
+end
+
+-- Layer 3c: SurvivorCore Progression + Achievements (session-only counters, no XP). Booted here,
+-- after startHarvesting, so unlocks can use Eldoria's own notify (the vendor toast is off).
+if
+	not SurvivorCorePort.startProgression(function(player, def)
+		notify(player, "Achievement unlocked: " .. tostring(def and def.name), "yellow")
+	end)
+then
+	error("[Eldoria] SurvivorCore progression failed to start – server halted (no fallback achievements).")
+end
+
+-- Layer 4B: SurvivorCore Quests (auto-start, session-only). Rewards are paid once per player and
+-- quest by the port (never by the vendor) and reach the client through the Layer 4A sync; this
+-- callback only reports the payout through Eldoria's notify.
+if
+	not SurvivorCorePort.startQuests(function(player, questId, payout)
+		local message, color = QuestDefs.rewardMessage(
+			QuestDefs.get(QuestDefs.Defs, questId),
+			payout,
+			function(itemId)
+				local data = ItemData.Get(itemId)
+				return data and data.Name
+			end
+		)
+		if message then
+			notify(player, message, color)
+		end
+	end)
+then
+	error("[Eldoria] SurvivorCore quests failed to start – server halted (no fallback quests).")
+end
+
+-- Layer 5A: Hunger + Thirst only (slow drain, reset to full on respawn, session-only). They never
+-- kill; EldoriaRegen.server.luau only slows health regeneration from them.
+if not SurvivorCorePort.startSurvival() then
+	error(
+		"[Eldoria] SurvivorCore survival stats failed to start – server halted (no fallback survival stats)."
+	)
+end
+
+-- Layer 6: vendor Movement (sprint + Energy, server-authoritative). Boots after survival, which
+-- registers Energy; the race WalkSpeedMult survives through the port's speed-factor attribute.
+if not SurvivorCorePort.startMovement() then
+	error("[Eldoria] SurvivorCore movement failed to start – server halted (no fallback sprint).")
 end
 
 -- ========================= TOOLS / EQUIP =========================
@@ -95,11 +169,48 @@ local function makeToolInstance(player, itemId)
 	tool:SetAttribute("EldoriaVisualStatus", weaponTemplate and "Approved" or "Prototype")
 	tool.Name = data.Name
 	tool:SetAttribute("ItemId", itemId)
+	-- SurvivorCore Combat resolves the weapon def from _ItemId (vendor Combat.luau:80).
+	tool:SetAttribute("_ItemId", itemId)
 	tool:SetAttribute("Damage", data.Damage or 5)
 	tool:SetAttribute("HarvestBonus", data.HarvestBonus or 0)
 	tool.ToolTip = data.Description
 
-	if not weaponTemplate then
+	if not weaponTemplate and string.find(itemId, "Sword", 1, true) then
+		-- Prototype sword: grip, cross-guard and blade (blade points along -Z, the default tool forward).
+		local function part(name, size, color, material)
+			local p = Instance.new("Part")
+			p.Name = name
+			p.Size = size
+			p.Color = color
+			p.Material = material
+			p.CanCollide = false
+			p.Massless = true
+			p.Parent = tool
+			return p
+		end
+		local handle =
+			part("Handle", Vector3.new(0.4, 0.4, 1.4), Color3.fromRGB(90, 60, 40), Enum.Material.Wood)
+		local pieces = {
+			{ part("Guard", Vector3.new(1.6, 0.25, 0.3), data.Color, Enum.Material.Metal), -0.85 },
+			{
+				part(
+					"Blade",
+					Vector3.new(0.3, 0.12, 3.4),
+					Color3.fromRGB(220, 220, 230),
+					Enum.Material.Metal
+				),
+				-2.7,
+			},
+		}
+		for _, entry in ipairs(pieces) do
+			local piece = entry[1]
+			piece.CFrame = handle.CFrame * CFrame.new(0, 0, entry[2])
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = handle
+			weld.Part1 = piece
+			weld.Parent = piece
+		end
+	elseif not weaponTemplate then
 		local handle = Instance.new("Part")
 		handle.Name = "Handle"
 		handle.Size = Vector3.new(1, 1, 4)
@@ -142,6 +253,11 @@ local function setupNode(node)
 	if not prompt then
 		return
 	end
+	local adopted, reason = SurvivorCorePort.adoptNode(node)
+	if not adopted then
+		warn("[Eldoria] ResourceNode " .. node:GetFullName() .. " skipped: " .. tostring(reason))
+		return
+	end
 
 	local function restore()
 		for _, p in ipairs(node:GetDescendants()) do
@@ -150,34 +266,40 @@ local function setupNode(node)
 				p.CanCollide = true
 			end
 		end
-		node:SetAttribute("Depleted", false)
-		if prompt then
-			prompt.Enabled = true
-		end
+		-- _HP is the depletion authority (vendor Harvesting refuses hits at _HP <= 0).
+		node:SetAttribute("_HP", 1)
+		prompt.Enabled = true
 	end
 
 	prompt.Triggered:Connect(function(player)
-		if node:GetAttribute("Depleted") then
+		if not inventories[player] then
 			return
 		end
 		local itemType = node:GetAttribute("ItemType")
-		local amount = node:GetAttribute("YieldAmount") or 1
 
 		-- Harvest bonus from the equipped tool and the player's race
 		local char = player.Character
 		local equipped = char and char:FindFirstChildOfClass("Tool")
-		if equipped then
-			local bonus = equipped:GetAttribute("HarvestBonus") or 0
-			amount += bonus
-		end
-		if char then
-			amount += char:GetAttribute("HarvestBonus") or 0
-		end
+		local amount = Adapter.harvestYield(
+			node:GetAttribute("YieldAmount"),
+			equipped and equipped:GetAttribute("HarvestBonus"),
+			char and char:GetAttribute("HarvestBonus")
+		)
+		SurvivorCorePort.setYield(node, amount)
 
-		addItem(player, itemType, amount)
-		notify(player, "+" .. amount .. " " .. ItemData.Get(itemType).Name, "green")
+		local hit, granted = SurvivorCorePort.harvest(node, player)
+		if granted ~= 0 then
+			inventories[player] = SurvivorCorePort.projection(player)
+			syncInventory(player)
+		end
+		if not hit then
+			return
+		end
+		notify(player, "+" .. granted .. " " .. ItemData.Get(itemType).Name, "green")
 
-		node:SetAttribute("Depleted", true)
+		if (node:GetAttribute("_HP") or 0) > 0 then
+			return
+		end
 		prompt.Enabled = false
 		for _, p in ipairs(node:GetDescendants()) do
 			if p:IsA("BasePart") then
@@ -197,18 +319,18 @@ CollectionService:GetInstanceAddedSignal("ResourceNode"):Connect(setupNode)
 -- ========================= CRAFTING & ITEM USE =========================
 
 Remotes.CraftRequest.OnServerEvent:Connect(function(player, recipeId)
-	local recipe = ItemData.Recipes[recipeId]
-	if not recipe then
+	if type(recipeId) ~= "string" or not inventories[player] then
 		return
 	end
-	if not hasIngredients(player, recipe.Ingredients) then
-		notify(player, "You lack the materials for that.", "red")
+	local ok, reason = SurvivorCorePort.craft(player, recipeId)
+	if not ok then
+		if reason == "ingredients" then
+			notify(player, "You lack the materials for that.", "red")
+		end
 		return
 	end
-	for itemId, count in pairs(recipe.Ingredients) do
-		removeItem(player, itemId, count)
-	end
-	addItem(player, recipeId, 1)
+	inventories[player] = SurvivorCorePort.projection(player)
+	syncInventory(player)
 	notify(player, "Crafted " .. ItemData.Get(recipeId).Name .. "!", "green")
 end)
 
@@ -225,9 +347,30 @@ Remotes.UseItemRequest.OnServerEvent:Connect(function(player, itemId)
 	if data.Type == "Consumable" then
 		local char = player.Character
 		local humanoid = char and char:FindFirstChildOfClass("Humanoid")
-		if humanoid and humanoid.Health > 0 then
+		-- Living humanoid first: CharacterAdded resets Hunger/Thirst to full, so using an item
+		-- while dead would waste it.
+		if not (humanoid and humanoid.Health > 0) then
+			return
+		end
+		-- Layer 5B no-effect refusal: slot clicks also inspect, so food/water is only consumed when
+		-- a stat it restores misses a whole point (pure healing consumables are unchanged).
+		local survival = SurvivorCorePort.survivalItem(itemId)
+		local stats = {}
+		for _, stat in ipairs(Adapter.SURVIVAL_STATS) do
+			stats[stat.name] = player:GetAttribute(stat.name)
+		end
+		if not Adapter.wouldHaveEffect(data, survival, stats, humanoid.Health, humanoid.MaxHealth) then
+			notify(player, "You are not hungry or thirsty.", "yellow")
+			return
+		end
+		if removeItem(player, itemId, 1) then
+			-- Progression counts uses only for a consumed item (after the successful removal).
+			SurvivorCorePort.itemUsed(player, itemId)
+			-- Every effect follows the successful removal: heal, then restore Hunger/Thirst.
 			humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + (data.HealAmount or 25))
-			removeItem(player, itemId, 1)
+			if survival then
+				SurvivorCorePort.restoreSurvival(player, survival.hunger, survival.thirst)
+			end
 			notify(player, "Used " .. data.Name .. ".", "green")
 		end
 	elseif data.Type == "Tool" then
@@ -266,56 +409,20 @@ task.spawn(function()
 		addItem(player, "Wood", 4)
 		addItem(player, "Stone", 2)
 		addItem(player, "Herb", 2)
+		-- Layer 5B: the only source of the placeholder food/water. The chest exists only in the
+		-- Studio world (this block returns silently without it) and chestOpened is cleared on
+		-- leave, so a rejoin grants it again.
+		addItem(player, "WaterFlask", 2)
+		addItem(player, "Bread", 2)
+		addItem(player, "Wildberries", 3)
 		notify(player, "You found some supplies!", "green")
 	end)
 end)
 
 -- ========================= COMBAT =========================
 
-local function onToolAdded(tool)
-	tool.Activated:Connect(function()
-		local now = os.clock()
-		if (tool:GetAttribute("NextSwing") or 0) > now then
-			return
-		end
-		tool:SetAttribute("NextSwing", now + 0.6)
-
-		local char = tool.Parent
-		if not char or not char:IsA("Model") then
-			return
-		end
-		local hrp = char:FindFirstChild("HumanoidRootPart")
-		if not hrp then
-			return
-		end
-		local damage = tool:GetAttribute("Damage") or 5
-		if char:GetAttribute("DamageMult") then
-			damage = math.floor(damage * char:GetAttribute("DamageMult") + 0.5)
-		end
-
-		local enemies = workspace:FindFirstChild("Enemies")
-		if not enemies then
-			return
-		end
-		for _, enemy in ipairs(enemies:GetChildren()) do
-			local eh = enemy:FindFirstChildOfClass("Humanoid")
-			local eroot = enemy:FindFirstChild("HumanoidRootPart")
-			if eh and eroot and eh.Health > 0 then
-				local offset = eroot.Position - hrp.Position
-				if offset.Magnitude <= 9 then
-					local dot = hrp.CFrame.LookVector:Dot(offset.Unit)
-					if dot > 0.25 then
-						local player = Players:GetPlayerFromCharacter(char)
-						if player then
-							enemy:SetAttribute("LastDamagerUserId", player.UserId)
-						end
-						eh:TakeDamage(damage)
-					end
-				end
-			end
-		end
-	end)
-end
+-- Melee is SurvivorCore Combat only (CombatSwing remote fired by EldoriaCombat.client.luau,
+-- validated in vendor systems/Combat.luau). Eldoria wires no damage handler of its own.
 
 -- ========================= ENEMIES =========================
 
@@ -335,8 +442,33 @@ local function _weldAll(model, root)
 end
 
 local CreatureFactory = require(ReplicatedStorage.Eldoria.CreatureFactory)
+local warnedMissingTemplates = {} -- [templateName] = true
+
+-- Spawn positions are authored at y = 1; the real ground is the Terrain surface below x,z.
+-- Include-only Terrain, so roofs, canopies, enemies and characters are never the ground.
+local GROUND_RAY_TOP = 2000
+local groundRayParams = RaycastParams.new()
+groundRayParams.FilterType = Enum.RaycastFilterType.Include
+groundRayParams.FilterDescendantsInstances = { workspace.Terrain }
+groundRayParams.IgnoreWater = true
+
+local function terrainGroundY(position)
+	local hit = workspace:Raycast(
+		Vector3.new(position.X, GROUND_RAY_TOP, position.Z),
+		Vector3.new(0, -2 * GROUND_RAY_TOP, 0),
+		groundRayParams
+	)
+	return hit and hit.Position.Y
+end
 
 local function makeEnemy(config, position)
+	-- No Terrain under the spawn: skip this round (third result) instead of dropping the enemy
+	-- into the void, where FallenPartsDestroyHeight strips its parts and leaves a Humanoid husk.
+	local groundY = terrainGroundY(position)
+	if not groundY then
+		return nil, false, true
+	end
+	position = Vector3.new(position.X, groundY, position.Z)
 	-- Visuals come from the CreatureFactory (Art Direction compliant);
 	-- stats and behavior stay here, fully separate from appearance.
 	local template = VisualAssets.GetCreature(config.Template, config.Variant)
@@ -359,7 +491,12 @@ local function makeEnemy(config, position)
 		model:SetAttribute("EldoriaVisualStatus", template and "Approved" or "Prototype")
 	end
 	if not model then
-		warn("[Eldoria] Missing creature template: " .. tostring(config.Template))
+		-- The spawner retries every 15 s; warn once per template name.
+		local templateName = tostring(config.Template)
+		if not warnedMissingTemplates[templateName] then
+			warnedMissingTemplates[templateName] = true
+			warn("[Eldoria] Missing creature template: " .. templateName)
+		end
 		return nil
 	end
 	model.Name = config.Name
@@ -435,7 +572,13 @@ local function makeEnemy(config, position)
 		end
 	end)
 
+	local looted = false
 	humanoid.Died:Connect(function()
+		-- Loot stays Eldoria's authority; grant it exactly once.
+		if looted then
+			return
+		end
+		looted = true
 		-- Grant loot to the last damager
 		local killerId = model:GetAttribute("LastDamagerUserId")
 		local killer = killerId and Players:GetPlayerByUserId(killerId)
@@ -455,6 +598,13 @@ local function makeEnemy(config, position)
 
 	model.Parent = enemiesFolder
 	root:SetNetworkOwner(nil) -- must be parented to Workspace first
+	-- SurvivorCore Mobs drives this enemy (adopt after parenting; the port sets the Mobs
+	-- attributes first). An unadopted enemy would be immune to SurvivorCore melee
+	-- (vendor systems/Combat.luau:180), so it is destroyed and reported as a permanent failure.
+	if not SurvivorCorePort.adoptEnemy(model, config) then
+		model:Destroy()
+		return nil, true
+	end
 	return model
 end
 
@@ -709,80 +859,78 @@ for _, pos in ipairs({ { 60, 100 }, { 100, -40 }, { 40, 120 } }) do
 	table.insert(spawnDefs, { SLIME, Vector3.new(pos[1], 1, pos[2]) })
 end
 
--- Spawner keeps the population topped up
+-- Spawner keeps the population topped up. Enemy AI (aggro, chase, attack, wander) is
+-- SurvivorCore Mobs only. A spawn index whose enemy SurvivorCore cannot adopt is disabled and
+-- warned once, so the 15 s retry does not loop on a permanent failure.
 local spawned = {}
+local disabledSpawns = {} -- [index] = true
+local warnedNoGround = {} -- [index] = true; a spawn without Terrain below retries silently
+
+-- Alive = parented, not marked Dead, with a HumanoidRootPart and a Humanoid above 0 health.
+local function isAliveEnemy(model)
+	if not model or not model.Parent or model:GetAttribute("Dead") then
+		return false
+	end
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	return model:FindFirstChild("HumanoidRootPart") ~= nil and humanoid ~= nil and humanoid.Health > 0
+end
+
 task.spawn(function()
 	while true do
 		for i, def in ipairs(spawnDefs) do
 			local existing = spawned[i]
-			if not existing or not existing.Parent or existing:GetAttribute("Dead") then
-				spawned[i] = makeEnemy(def[1], def[2])
+			if not disabledSpawns[i] and not isAliveEnemy(existing) then
+				-- A parented, not-Dead enemy that failed the check is a husk (parts gone, e.g. fallen
+				-- below FallenPartsDestroyHeight). Destroy it so it neither accumulates nor stays in
+				-- vendor Mobs activeMobs (pruned once unparented, Mobs.luau:424-425). Dead enemies keep
+				-- their own delayed cleanup in the Died handler.
+				if existing and existing.Parent and not existing:GetAttribute("Dead") then
+					existing:Destroy()
+				end
+				local model, adoptFailed, noGround = makeEnemy(def[1], def[2])
+				spawned[i] = model
+				if noGround and not warnedNoGround[i] then
+					warnedNoGround[i] = true
+					warn(
+						string.format(
+							"[Eldoria] No Terrain below %s spawn %d at (%.0f, %.0f); retrying every 15 s.",
+							tostring(def[1].Name),
+							i,
+							def[2].X,
+							def[2].Z
+						)
+					)
+				end
+				if adoptFailed then
+					disabledSpawns[i] = true
+					warn(
+						string.format(
+							"[Eldoria] SurvivorCore could not adopt %s (spawn %d) – spawn disabled.",
+							tostring(def[1].Name),
+							i
+						)
+					)
+				end
 			end
 		end
 		task.wait(15)
 	end
 end)
 
--- Simple AI: aggro, chase, attack, wander
-local wanderTargets = {}
-task.spawn(function()
-	while true do
-		for _, enemy in ipairs(enemiesFolder:GetChildren()) do
-			local humanoid = enemy:FindFirstChildOfClass("Humanoid")
-			local root = enemy:FindFirstChild("HumanoidRootPart")
-			if humanoid and root and humanoid.Health > 0 then
-				local spawnPos = enemy:GetAttribute("SpawnPos")
-				local aggro = enemy:GetAttribute("AggroRange") or 40
-
-				-- Find nearest player character
-				local nearest, nearestDist = nil, aggro
-				for _, player in ipairs(Players:GetPlayers()) do
-					local char = player.Character
-					local charRoot = char and char:FindFirstChild("HumanoidRootPart")
-					local charHum = char and char:FindFirstChildOfClass("Humanoid")
-					if charRoot and charHum and charHum.Health > 0 then
-						local dist = (charRoot.Position - root.Position).Magnitude
-						if dist < nearestDist then
-							nearest, nearestDist = charRoot, dist
-						end
-					end
-				end
-
-				if nearest then
-					humanoid:MoveTo(nearest.Position)
-					if nearestDist <= (enemy:GetAttribute("AttackRange") or 5) then
-						local now = os.clock()
-						if (enemy:GetAttribute("NextAttack") or 0) <= now then
-							enemy:SetAttribute("NextAttack", now + 1.2)
-							local victimHum = nearest.Parent
-								and nearest.Parent:FindFirstChildOfClass("Humanoid")
-							if victimHum then
-								victimHum:TakeDamage(enemy:GetAttribute("Damage") or 5)
-							end
-						end
-					end
-				else
-					-- Wander near spawn
-					local target = wanderTargets[enemy]
-					if not target or (root.Position - target).Magnitude < 4 then
-						local angle = math.random() * math.pi * 2
-						local radius = math.random(5, 20)
-						target = spawnPos + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
-						wanderTargets[enemy] = target
-					end
-					humanoid:MoveTo(target)
-				end
-			end
-		end
-		task.wait(0.3)
-	end
-end)
-
 -- ========================= STARTER KIT =========================
 -- Granted once per session when the player commits to a race:
 -- a weapon, an axe for wood, and a pickaxe for stone/ore.
+-- Top-up, not add: each starter tool is raised to quantity 1 only if missing (the session
+-- default already holds an OldSword). replaceInventory re-runs the top-up after every
+-- Port.replace, so the persistence load order cannot duplicate or lose a starter tool.
 
 local starterKitGranted = {}
+
+local function topUpStarterKit(player)
+	for _, entry in ipairs(Adapter.starterTopUp(inventories[player], Adapter.STARTER_TOOLS)) do
+		addItem(player, entry.itemId, entry.qty)
+	end
+end
 
 task.spawn(function()
 	local raceChanged = ServerStorage:WaitForChild("EldoriaRaceChanged", 30)
@@ -795,12 +943,10 @@ task.spawn(function()
 		end
 		starterKitGranted[player.UserId] = true
 
-		addItem(player, "OldSword", 1)
-		addItem(player, "StoneAxe", 1)
-		addItem(player, "StonePickaxe", 1)
-		makeToolInstance(player, "OldSword")
-		makeToolInstance(player, "StoneAxe")
-		makeToolInstance(player, "StonePickaxe")
+		topUpStarterKit(player)
+		for _, itemId in ipairs(Adapter.STARTER_TOOLS) do
+			makeToolInstance(player, itemId)
+		end
 		Remotes.Notify:FireClient(
 			player,
 			"You set out with an Old Sword, a Stone Axe and a Stone Pickaxe.",
@@ -862,10 +1008,20 @@ getInvFunc.OnInvoke = function(player)
 	return inventories[player]
 end
 
+-- Every Port.replace goes through here: if the starter kit was already granted this session,
+-- the top-up runs again so a later load cannot remove (or, via the top-up, duplicate) it.
+local function replaceInventory(player, v1Inventory)
+	inventories[player] = SurvivorCorePort.replace(player, v1Inventory)
+	if starterKitGranted[player.UserId] then
+		topUpStarterKit(player)
+	end
+	syncInventory(player)
+end
+
 setInvEvent.Event:Connect(function(player, inv)
 	if typeof(player) == "Instance" and player:IsA("Player") then
-		inventories[player] = inv or {}
-		syncInventory(player)
+		-- Hydrate SurvivorCore from the loaded v1 blob.
+		replaceInventory(player, inv or {})
 	end
 end)
 
@@ -875,29 +1031,13 @@ equipToolEvent.Event:Connect(function(player, itemId)
 	end
 end)
 
-local function onCharacterAdded(_player, character)
-	character.ChildAdded:Connect(function(child)
-		if child:IsA("Tool") then
-			child:SetAttribute("NextSwing", 0)
-			onToolAdded(child)
-		end
-	end)
-end
-
 local function onPlayerAdded(player)
-	inventories[player] = {
+	replaceInventory(player, {
 		OldSword = 1,
 		Wood = 3,
 		Herb = 1,
 		HealingSalve = 1,
-	}
-	player.CharacterAdded:Connect(function(char)
-		onCharacterAdded(player, char)
-	end)
-	if player.Character then
-		onCharacterAdded(player, player.Character)
-	end
-	syncInventory(player)
+	})
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
@@ -907,6 +1047,7 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	inventories[player] = nil
+	SurvivorCorePort.forget(player)
 	chestOpened[player.UserId] = nil
 end)
 

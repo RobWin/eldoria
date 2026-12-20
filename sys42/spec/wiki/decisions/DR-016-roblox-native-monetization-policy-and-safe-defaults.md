@@ -1,8 +1,21 @@
-# ADR 0005: Roblox-native monetization policy and safe defaults
+---
+id: "DR-016"
+type: "decision-record"
+title: "Roblox-native monetization policy and safe defaults"
+status: "draft"
+created: "2026-12-20"
+updated: "2026-12-20"
+sources: ["[[SRC-002-github-delivery-backlog-baseline]]"]
+related: ["[[FR-011-respect-roblox-purchase-and-trading-policies]]","[[FR-052-disclose-optional-purchase-terms]]","[[FR-053-fulfill-verified-purchase-receipts-once]]","[[QR-003-fulfill-purchases-exactly-once]]","[[QR-019-safe-free-player-progression]]"]
+tags: ["decision-record","monetization","security"]
+aliases: ["ADR-0018"]
+kind: "architecture"
+drivers: ["[[FR-011-respect-roblox-purchase-and-trading-policies]]","[[QR-003-fulfill-purchases-exactly-once]]","[[QR-019-safe-free-player-progression]]"]
+---
+
+# ADR 0018: Roblox-native monetization policy and safe defaults
 
 **Status:** Proposed
-
-Numbered 0005 because an untracked `0004-survivorcore-evaluation.md` exists in the main checkout.
 
 ## Context
 
@@ -30,6 +43,8 @@ Issue #17 (research gate under epic #6) asks which monetization features Eldoria
 A "paid item" is an item obtained with Robux or real currency. Gold is a separate in-game currency and is not a paid item. No paid-item exchange exists unless `IsPaidItemTradingAllowed == true` AND the owner explicitly approves it.
 
 ## Decision
+
+Platform eligibility is not product authorization. The module exposes eligibility facts and a product-class approval gate only; the future server checkout boundary must check concrete product allowlisting, applicable player policy and current durable receipt readiness. No sales or paid-item exchange may be enabled by this PR.
 
 1. Approved scope is nothing enabled. All sales stay disabled until the owner approves each product class.
 2. Add the pure module `src/server/PolicyGate.luau`. It evaluates a policy fetch function fail-closed: every capability is false unless the Roblox field is exactly `true`.
@@ -85,3 +100,5 @@ Roblox documents the fields but not behavior on error, so failing closed is the 
 ## Limitations
 
 Tests run in Lune only (`tests/shared/PolicyGateCases.luau`), not in Studio. The native Studio run and a capability check in an authorized environment were NOT executed.
+
+[Canonical ADR](https://github.com/RobWin/eldoria/blob/main/docs/adr/0018-monetization-policy.md)

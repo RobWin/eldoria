@@ -1,0 +1,1085 @@
+--[[
+	Eldoria – SurvivorCore Layer 1 port (ModuleScript, server only), plus the Layer 2 combat boot
+	(Port.startCombat; see the comment above that function) and the Layer 3a crafting boot
+	(Port.startCrafting / Port.craft) and the Layer 3b harvesting boot (Port.startHarvesting /
+	Port.adoptNode / Port.harvest) and the Layer 3c progression boot (Port.startProgression /
+	Port.itemUsed) and the Layer 4A central inventory sync (Port.onInventoryChanged /
+	Port.notePushed) and the Layer 4B quest boot (Port.startQuests) and the Layer 5A survival-stat
+	boot (Port.startSurvival, with the Layer 5B food/water seam Port.survivalItem /
+	Port.restoreSurvival) and the Layer 6 movement boot (Port.startMovement). SurvivorCore is the
+	permanent inventory, melee, enemy-AI, crafting, harvesting, achievement, quest, survival-stat
+	and sprint path; there are no feature flags.
+
+	Required ONLY by EldoriaServer.server.luau, which halts with error() if Port.start(),
+	Port.startCombat(), Port.startCrafting(), Port.startHarvesting(), Port.onInventoryChanged(),
+	Port.startProgression(), Port.startQuests(), Port.startSurvival() or Port.startMovement()
+	returns false. No separate boot Script exists, so
+	there is no race with EldoriaServer. The root module's start() (vendor init.luau:113) is
+	NEVER called and the root module is never required: start() would boot
+	LootBags (clears inventory on death), Consequences and every system with vendor defaults.
+	Each system is booted from its own entry points; for the Inventory system:
+
+	  require(shared.InventoryConfig)            -- defines the "Inventory" section (InventoryConfig.luau:39)
+	  Config.override("Inventory", delta)        -- foundation/Config.luau:41
+	  Registries.Items.register(def)             -- registries/init.luau:13, foundation/Registry.luau:29
+	  Inventory.start()                          -- systems/Inventory.luau:939
+
+	Vendor modules are required lazily inside Port.start(), never at module load. SurvivorCore
+	creates its own SurvivorCoreRemotes folder and SurvivorCoreItemData value in ReplicatedStorage
+	(shared/Remotes.luau:20, shared/ItemData.luau:26); the Studio-authored Eldoria Remotes folder
+	is not touched. The eight inventory RemoteEvents Inventory.start() wires
+	(Adapter.DISABLED_INVENTORY_REMOTES) are destroyed right after it. Runtime behaviour is
+	UNVERIFIED in Studio.
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+local Adapter = require(Eldoria:WaitForChild("SurvivorCoreAdapter"))
+local ItemData = require(Eldoria:WaitForChild("ItemData"))
+local AchievementDefs = require(Eldoria:WaitForChild("AchievementDefs"))
+local QuestDefs = require(Eldoria:WaitForChild("QuestDefs"))
+local RaceData = require(Eldoria:WaitForChild("RaceData"))
+local SurvivalDefs = require(Eldoria:WaitForChild("SurvivalDefs"))
+
+local Port = {}
+
+local started = false
+local Inventory = nil -- vendor systems/Inventory module table after start()
+local capacity = 1
+local ledgers = {} -- [player] = { overflow = { Overflow }, quarantine = { Quarantined } }
+
+local combatStarted = false
+local Mobs = nil -- vendor systems/Mobs module table after startCombat()
+
+local craftingStarted = false
+local Crafting = nil -- vendor systems/Crafting module table after startCrafting()
+
+local harvestingStarted = false
+local Harvesting = nil -- vendor systems/Harvesting module table after startHarvesting()
+
+local progressionStarted = false
+local Hooks = nil -- vendor foundation/Hooks after startProgression()
+local EventBridge = nil -- vendor foundation/EventBridge after startProgression()
+
+local inventorySync = nil -- Adapter.newInventorySync state after Port.onInventoryChanged()
+
+local questsStarted = false
+
+local survivalStarted = false
+local SurvivalStats = nil -- vendor survival-stat system module table after startSurvival()
+local survivalItems = {} -- Layer 5B: [itemId] = { hunger, thirst } validated by Adapter.toSurvivalItemDefs
+
+local movementStarted = false
+
+-- Boots the vendored Inventory system only. Returns true when ready.
+function Port.start()
+	if started then
+		return true
+	end
+	local root = ReplicatedStorage:WaitForChild("SurvivorCore", 10)
+	if not root then
+		warn("[Eldoria] SurvivorCore not mapped – SurvivorCore inventory not started.")
+		return false
+	end
+	local ok, err = pcall(function()
+		local Config = require(root.foundation.Config)
+		require(root.shared.InventoryConfig)
+		local Registries = require(root.registries)
+
+		-- Layer 2: Tool defs always carry the melee weapon fields.
+		local defs, rejected = Adapter.toItemDefs(ItemData.Items)
+		for _, entry in ipairs(rejected) do
+			warn("[Eldoria] SurvivorCore cannot register item id " .. tostring(entry.itemId))
+		end
+		capacity = Adapter.slotCapacity(ItemData.Items)
+		Config.override("Inventory", Adapter.inventoryConfig(capacity))
+		for _, def in ipairs(defs) do
+			Registries.Items.register(def)
+		end
+
+		local inventory = require(root.systems.Inventory)
+		inventory.start()
+		Inventory = inventory
+
+		-- Neutralise SurvivorCore's client -> server inventory remotes (no vendor patch): Eldoria
+		-- uses only the server API (add/remove/getQty/getSlots/clearAll), which needs no remotes.
+		-- Destroying a RemoteEvent disconnects its OnServerEvent handlers; clients cannot fire it.
+		local remotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
+		for _, name in ipairs(Adapter.DISABLED_INVENTORY_REMOTES) do
+			local remote = remotes and remotes:FindFirstChild(name)
+			if remote then
+				remote:Destroy()
+			end
+			assert(
+				not (remotes and remotes:FindFirstChild(name)),
+				"SurvivorCore inventory remote still present: " .. name
+			)
+		end
+	end)
+	if not ok then
+		warn("[Eldoria] SurvivorCore inventory failed to start: " .. tostring(err))
+		return false
+	end
+	started = true
+	print("[Eldoria] SurvivorCore inventory online (Layer 1; saves are off until persistence v2).")
+	return true
+end
+
+-- Roblox reads/writes behind the pure Mobs.damage wrapper (Adapter.wrapDamage / resolveHit).
+local damageProbe = {
+	playerUserId = function(source)
+		if typeof(source) == "Instance" and source:IsA("Player") then
+			return source.UserId
+		end
+		return nil
+	end,
+	damageMult = function(source)
+		local character = source.Character
+		return character and character:GetAttribute("DamageMult")
+	end,
+	isAlive = function(model)
+		if typeof(model) ~= "Instance" then
+			return false
+		end
+		local hum = model:FindFirstChildOfClass("Humanoid")
+		return hum ~= nil and hum.Health > 0
+	end,
+	stamp = function(model, userId)
+		model:SetAttribute("LastDamagerUserId", userId)
+	end,
+}
+
+--[[
+	Layer 2: boots SurvivorCore Mobs + Combat only (never Progression, LootBags, Movement, bows UI,
+	carcasses or the vendor tool-equip system). Requires Port.start() to have succeeded (Combat requires Inventory,
+	vendor systems/Combat.luau:32, and reads the Items registry filled there).
+
+	  require(shared.MobsConfig / shared.CombatConfig)   -- define the "Mobs" / "Combat" sections
+	  Mobs.damage wrapped (see below)                    -- Combat.luau:139 resolves it per call
+	  Mobs.start()                                       -- systems/Mobs.luau:572 (scheduler)
+	  Combat.start()                                     -- systems/Combat.luau:376 (CombatSwing etc.)
+
+	SurvivorCore has no damage hook (foundation/Hooks.luau:60), so the port replaces Mobs.damage on
+	the shared module table with Adapter.wrapDamage (pure, idempotent; no vendor patch) that
+	  1. applies the attacker's race DamageMult character attribute (Adapter.scaleDamage), and
+	  2. stamps LastDamagerUserId on the enemy BEFORE the Humanoid takes damage, so Eldoria's own
+	     Died handler credits loot to the right player (Eldoria stays loot authority; there is
+	     no XP or level system: Layer 3c Progression only translates events into counters).
+	Runtime behaviour is UNVERIFIED in Studio.
+]]
+function Port.startCombat()
+	if combatStarted then
+		return true
+	end
+	if not started then
+		return false
+	end
+	local root = ReplicatedStorage:FindFirstChild("SurvivorCore")
+	if not root then
+		return false
+	end
+	local ok, err = pcall(function()
+		require(root.shared.MobsConfig)
+		require(root.shared.CombatConfig)
+		local mobs = require(root.systems.Mobs)
+		local combat = require(root.systems.Combat)
+
+		-- Adapter.wrapDamage is idempotent (double-wrap guard): a retried startCombat after a
+		-- partial failure cannot apply DamageMult twice.
+		mobs.damage = Adapter.wrapDamage(mobs.damage, damageProbe)
+
+		mobs.start()
+		combat.start()
+		Mobs = mobs
+	end)
+	if not ok then
+		warn("[Eldoria] SurvivorCore combat failed to start: " .. tostring(err))
+		return false
+	end
+	combatStarted = true
+	print("[Eldoria] SurvivorCore combat online (Layer 2: Mobs + Combat, melee only).")
+	return true
+end
+
+--[[
+	Layer 3a: SurvivorCore Crafting is the crafting authority. Requires Port.start() (Crafting
+	consumes and produces through the Inventory system). Recipes come from ItemData.Recipes via
+	Adapter.toRecipeDefs (strict: any rejected recipe fails the boot) and are registered with
+	Registries.Recipes.register.
+
+	The vendor module's own start entry point is NEVER called: it would create the client-fireable
+	recipe remote (with a channelled craft) and publish a recipe value into ReplicatedStorage.
+	Eldoria keeps its CraftRequest remote; EldoriaServer routes it to Port.craft, which uses the
+	instant vendor craft (server-authoritative consume -> produce with refund on failure).
+	After boot the port asserts that neither of those two client-visible objects exists.
+]]
+function Port.startCrafting()
+	if craftingStarted then
+		return true
+	end
+	if not started then
+		return false
+	end
+	local root = ReplicatedStorage:FindFirstChild("SurvivorCore")
+	if not root then
+		return false
+	end
+	local ok, err = pcall(function()
+		local Registries = require(root.registries)
+		local crafting = require(root.systems.Crafting)
+
+		local defs, rejected = Adapter.toRecipeDefs(ItemData.Recipes, ItemData.Items)
+		if #rejected > 0 then
+			for _, entry in ipairs(rejected) do
+				warn(
+					"[Eldoria] SurvivorCore cannot register recipe "
+						.. tostring(entry.itemId)
+						.. ": "
+						.. entry.reason
+				)
+			end
+			error("recipes rejected: " .. #rejected)
+		end
+		for _, def in ipairs(defs) do
+			Registries.Recipes.register(def)
+		end
+
+		local remotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
+		assert(
+			not (remotes and remotes:FindFirstChild("CraftRecipe")),
+			"SurvivorCore craft remote must not exist"
+		)
+		assert(
+			not ReplicatedStorage:FindFirstChild("SurvivorCoreRecipeData"),
+			"SurvivorCore recipe data must not be published"
+		)
+		Crafting = crafting
+	end)
+	if not ok then
+		warn("[Eldoria] SurvivorCore crafting failed to start: " .. tostring(err))
+		return false
+	end
+	craftingStarted = true
+	print("[Eldoria] SurvivorCore crafting online (Layer 3a: instant hand crafting, no vendor remote).")
+	return true
+end
+
+-- Crafts recipeId for the player. Returns true, or false plus a reason: "unknown", "ingredients",
+-- "station" (from canCraft) or "failed" (craft refused after canCraft passed, e.g. no room).
+function Port.craft(player, recipeId)
+	if not craftingStarted then
+		return false, "unknown"
+	end
+	local can, reason = Crafting.canCraft(player, recipeId)
+	if not can then
+		return false, reason or "unknown"
+	end
+	local before = Inventory.getQty(player, recipeId)
+	if Crafting.craft(player, recipeId) then
+		return true
+	end
+	if Inventory.getQty(player, recipeId) ~= before then
+		warn("[Eldoria] SurvivorCore craft returned false but changed " .. recipeId .. " for " .. player.Name)
+	end
+	return false, "failed"
+end
+
+--[[
+	Layer 3b: SurvivorCore Harvesting is the harvest authority for Eldoria's ResourceNode models.
+	Requires Port.start() (Harvesting grants through the Inventory system). Only
+	root.shared.HarvestingConfig and root.systems.Harvesting are required: never the vendor
+	components folder, the Gatherable component or the root module (those would bind a second
+	ProximityPrompt via the component scan).
+	Harvesting.start() only creates the HarvestResult remote, wires the client-fireable swing
+	remote and clears per-player state; the port destroys that swing remote right after, so only Eldoria's
+	own prompt can trigger a harvest (Port.harvest, mode "prompt"). Runtime behaviour is UNVERIFIED.
+]]
+function Port.startHarvesting()
+	if harvestingStarted then
+		return true
+	end
+	if not started then
+		return false
+	end
+	local root = ReplicatedStorage:FindFirstChild("SurvivorCore")
+	if not root then
+		return false
+	end
+	local ok, err = pcall(function()
+		local Config = require(root.foundation.Config)
+		require(root.shared.HarvestingConfig)
+		Config.override("Harvesting", Adapter.HARVESTING_CONFIG)
+		local harvesting = require(root.systems.Harvesting)
+		harvesting.start()
+
+		local remotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
+		local swing = remotes and remotes:FindFirstChild("HarvestSwing")
+		if swing then
+			swing:Destroy()
+		end
+		assert(
+			not (remotes and remotes:FindFirstChild("HarvestSwing")),
+			"SurvivorCore harvest swing remote still present"
+		)
+		Harvesting = harvesting
+	end)
+	if not ok then
+		warn("[Eldoria] SurvivorCore harvesting failed to start: " .. tostring(err))
+		return false
+	end
+	harvestingStarted = true
+	print("[Eldoria] SurvivorCore harvesting online (Layer 3b: prompt only, no swing remote).")
+	return true
+end
+
+--[[
+	Layer 3c: SurvivorCore Progression + Achievements (counters -> threshold -> unlock once).
+	Requires all earlier layers (kills come from Mobs mob:died, crafts from Crafting craft:end,
+	gathers from Harvesting gather:hit; item:use is emitted by Port.itemUsed). Order matters:
+	  1. Config.override("Achievements", { Toasts = false })  -- no vendor Notify toast
+	  2. Registries.Achievements.register(def)  -- Achievements.start snapshots the registry
+	     (vendor systems/Achievements.luau:140); defs come from AchievementDefs.Defs via the
+	     strict Adapter.toAchievementDefs, any rejected def fails the boot
+	  3. Hooks.on("achievement:unlocked") -> onUnlocked(player, def) (Eldoria's own notify)
+	  4. Progression.start()   -- the EventBridge -> (kind, target, amount) translation
+	  5. Achievements.start()  -- only subscribes to Progression (vendor Achievements.luau:157)
+	Achievements.start eagerly creates SurvivorCoreRemotes.Notify; it is never fired (Toasts off)
+	and is destroyed and asserted absent, so no client-fireable remote is left behind. The
+	achievement-definition StringValue the vendor publishes is read-only. State is the
+	session-only "AchievementState" player attribute (saves are off until #12). There is no XP
+	or level system. Runtime behaviour is UNVERIFIED in Studio.
+]]
+function Port.startProgression(onUnlocked)
+	if progressionStarted then
+		return true
+	end
+	if not (started and combatStarted and craftingStarted and harvestingStarted) then
+		return false
+	end
+	if type(onUnlocked) ~= "function" then
+		return false
+	end
+	local root = ReplicatedStorage:FindFirstChild("SurvivorCore")
+	if not root then
+		return false
+	end
+	local ok, err = pcall(function()
+		local Config = require(root.foundation.Config)
+		require(root.shared.AchievementsConfig)
+		Config.override("Achievements", Adapter.ACHIEVEMENTS_CONFIG)
+
+		local Registries = require(root.registries)
+		local vocab = Adapter.counterVocabulary(ItemData.Items, ItemData.Recipes, Adapter.ENEMY_TEMPLATES)
+		local defs, rejected = Adapter.toAchievementDefs(AchievementDefs.Defs, vocab)
+		if #rejected > 0 then
+			for _, entry in ipairs(rejected) do
+				warn(
+					"[Eldoria] SurvivorCore cannot register achievement "
+						.. tostring(entry.itemId)
+						.. ": "
+						.. entry.reason
+				)
+			end
+			error("achievements rejected: " .. #rejected)
+		end
+		for _, def in ipairs(defs) do
+			Registries.Achievements.register(def)
+		end
+
+		local hooks = require(root.foundation.Hooks)
+		local bridge = require(root.foundation.EventBridge)
+		hooks.on("achievement:unlocked", function(ctx)
+			onUnlocked(ctx.player, ctx.def)
+		end)
+
+		local progression = require(root.systems.Progression)
+		local achievements = require(root.systems.Achievements)
+		progression.start()
+		achievements.start()
+
+		local remotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
+		local toast = remotes and remotes:FindFirstChild("Notify")
+		if toast then
+			toast:Destroy()
+		end
+		assert(not (remotes and remotes:FindFirstChild("Notify")), "SurvivorCore Notify remote still present")
+		Hooks = hooks
+		EventBridge = bridge
+	end)
+	if not ok then
+		warn("[Eldoria] SurvivorCore progression failed to start: " .. tostring(err))
+		return false
+	end
+	progressionStarted = true
+	print("[Eldoria] SurvivorCore progression online (Layer 3c: achievements, session-only, no XP).")
+	return true
+end
+
+-- Emits item:use (Hooks + EventBridge, same shape as vendor systems/Inventory.luau:339-340) so
+-- Progression counts uses_total / uses_<itemId>. Call ONLY after Eldoria removed the item.
+function Port.itemUsed(player, itemId)
+	if not progressionStarted then
+		return
+	end
+	Hooks.run("item:use", { player = player, itemId = itemId })
+	EventBridge.fire("item:use", player, { itemId = itemId })
+end
+
+-- Prepares an Eldoria ResourceNode for vendor Harvesting: stamps the vendor attributes and adds the
+-- "Gatherable" tag (Harvesting.luau:197). Returns true, or false plus a reason (node is skipped).
+function Port.adoptNode(node)
+	if not harvestingStarted then
+		return false, "harvesting not started"
+	end
+	local attrs, reason = Adapter.gatherAttributes({
+		ItemType = node:GetAttribute("ItemType"),
+		YieldAmount = node:GetAttribute("YieldAmount"),
+	}, ItemData.Get)
+	if not attrs then
+		return false, reason
+	end
+	for name, value in pairs(attrs) do
+		node:SetAttribute(name, value)
+	end
+	CollectionService:AddTag(node, "Gatherable")
+	return true
+end
+
+-- Sets the per-interaction yield on an adopted node (read by vendor Harvesting.readNode).
+function Port.setYield(node, amount)
+	node:SetAttribute("_YieldMin", amount)
+	node:SetAttribute("_YieldMax", amount)
+end
+
+-- One prompt-mode harvest through vendor Harvesting.tryHarvest. Returns hit, granted: hit is true
+-- when a hit landed, granted is the measured inventory change of the node's item.
+function Port.harvest(node, player)
+	if not harvestingStarted then
+		return false, 0
+	end
+	local itemId = node:GetAttribute("_ItemId")
+	local before = Inventory.getQty(player, itemId)
+	local hit = Harvesting.tryHarvest(node, player, "prompt")
+	local granted = Inventory.getQty(player, itemId) - before
+	if not hit and granted ~= 0 then
+		warn(
+			"[Eldoria] SurvivorCore harvest returned false but changed "
+				.. tostring(itemId)
+				.. " for "
+				.. player.Name
+		)
+	end
+	return hit, granted
+end
+
+-- Hands an Eldoria enemy to SurvivorCore Mobs. The model must already be parented to Workspace
+-- (spawn position is read from it). Attributes are set first so resolveMob (Mobs.luau:59) sees
+-- them. Returns true when adopted; the caller must then leave the enemy to SurvivorCore's AI.
+function Port.adoptEnemy(model, config)
+	if not combatStarted then
+		return false
+	end
+	for name, value in pairs(Adapter.mobAttributes(config)) do
+		model:SetAttribute(name, value)
+	end
+	local ok, state = pcall(Mobs.adopt, model)
+	if not ok then
+		warn("[Eldoria] SurvivorCore could not adopt " .. model.Name .. ": " .. tostring(state))
+		return false
+	end
+	return state ~= nil
+end
+
+local function ledgerOf(player)
+	local ledger = ledgers[player]
+	if not ledger then
+		ledger = { overflow = {}, quarantine = {} }
+		ledgers[player] = ledger
+	end
+	return ledger
+end
+
+-- Inventory.add can place partially (systems/Inventory.luau:177-225, :351); measure what landed.
+local function grant(player, itemId, qty)
+	local before = Inventory.getQty(player, itemId)
+	Inventory.add(player, itemId, qty)
+	local granted = Inventory.getQty(player, itemId) - before
+	if granted < qty then
+		table.insert(
+			ledgerOf(player).overflow,
+			{ itemId = itemId, qty = qty - granted, reason = "sc-rejected" }
+		)
+		warn(
+			string.format(
+				"[Eldoria] SurvivorCore kept %d of %d %s; remainder in overflow ledger.",
+				granted,
+				qty,
+				itemId
+			)
+		)
+	end
+	return granted
+end
+
+-- Eldoria itemId -> count projection of the live SurvivorCore inventory.
+function Port.projection(player)
+	return Adapter.projectSlots(Inventory.getSlots(player))
+end
+
+--[[
+	Layer 4A: central inventory sync. SurvivorCore systems that mutate an inventory by themselves
+	(quest rewards next, later loot bags / trade) must reach Eldoria's client inventory view.
+	The seam is the vendor Hooks-only event "inventory:changed" ({ player, kind, itemId?, ... },
+	vendor systems/Inventory.luau fireChanged -> Hooks.run, which task.spawns each listener;
+	foundation/Hooks.luau Hooks.on). Exactly one listener is registered here; it only marks the
+	player dirty, and one task.defer flush per player (Adapter.newInventorySync) pushes the
+	projection through callback(player, projection). A flush is skipped when the port holds no
+	inventory for the player (no ledger / left the game) or when the projection equals the last
+	pushed one (Port.notePushed, called by Eldoria's syncInventory). Changes during Port.replace
+	are ignored; Port.replace callers keep their explicit sync. Returns false (the caller halts
+	with error()) when Port.start() has not run, callback is not a function, a listener is already
+	registered, or registration fails. Runtime behaviour is UNVERIFIED in Studio.
+]]
+function Port.onInventoryChanged(callback)
+	if inventorySync ~= nil or not started or type(callback) ~= "function" then
+		return false
+	end
+	local root = ReplicatedStorage:FindFirstChild("SurvivorCore")
+	if not root then
+		return false
+	end
+	local ok, err = pcall(function()
+		local hooks = require(root.foundation.Hooks)
+		local sync = Adapter.newInventorySync({
+			defer = function(fn)
+				task.defer(fn)
+			end,
+			project = function(player)
+				if ledgers[player] == nil or player.Parent == nil then
+					return nil
+				end
+				return Port.projection(player)
+			end,
+			push = callback,
+		})
+		local unsubscribe = hooks.on("inventory:changed", function(ctx)
+			local player = type(ctx) == "table" and ctx.player
+			if typeof(player) == "Instance" and player:IsA("Player") then
+				sync.changed(player)
+			end
+		end)
+		assert(type(unsubscribe) == "function", "Hooks.on returned no unsubscribe function")
+		inventorySync = sync
+	end)
+	if not ok then
+		warn("[Eldoria] SurvivorCore inventory sync failed to register: " .. tostring(err))
+		return false
+	end
+	print("[Eldoria] SurvivorCore inventory sync online (Layer 4A: inventory:changed, deferred).")
+	return true
+end
+
+-- Records the projection Eldoria just pushed to the client, so the deferred flush skips it.
+function Port.notePushed(player, projection)
+	if inventorySync then
+		inventorySync.pushed(player, projection)
+	end
+end
+
+--[[
+	Layer 4B: SurvivorCore Quests (auto-start quests, progress from the Progression stream).
+	Requires Layer 3c (Port.startProgression: Progression is started and Hooks is loaded) and the
+	Layer 4A sync (Port.onInventoryChanged), because the rewards Eldoria grants here reach the
+	client only through that sync. Order matters:
+	  1. require(shared.QuestsConfig) defines the "Quests" section (foundation/Config.luau:42
+	     asserts a section exists before override), then Config.override("Quests",
+	     Adapter.QUESTS_CONFIG) turns the vendor Notify toast off.
+	  2. Strict Adapter.toQuestDefs(QuestDefs.Defs, ...): any rejected def fails the boot; the
+	     vendor defs carry EMPTY rewards, autoStart = true, turnIn = false and no requires, and are
+	     registered with Registries.Quests.register BEFORE start (Quests.start snapshots them).
+	  3. The vendor quest-completed hook: Eldoria pays the validated rewards through Port.add, at
+	     most once per (UserId, quest id) via Adapter.payQuestReward and one reward guard that is
+	     never cleared, then reports through onRewarded(player, questId, payout).
+	     A reward that does not fit stays in the overflow ledger (Port.add) and is not re-granted.
+	  4. Quests.start() (vendor systems/Quests.luau:302). It creates the remotes in
+	     Adapter.DISABLED_QUEST_REMOTES; every one is destroyed and asserted absent right after.
+	The vendor quest-giver component and the components folder are never loaded (there are no
+	quest NPCs). The port re-emits no quest event. Quest state is the session-only "QuestLog"
+	player attribute (saves are off until #12; a rejoin on another server re-pays). The vendor
+	also publishes the read-only SurvivorCoreQuestData StringValue. Runtime behaviour is
+	UNVERIFIED in Studio.
+]]
+function Port.startQuests(onRewarded)
+	if questsStarted then
+		return true
+	end
+	if not (progressionStarted and inventorySync ~= nil) then
+		return false
+	end
+	if type(onRewarded) ~= "function" then
+		return false
+	end
+	local root = ReplicatedStorage:FindFirstChild("SurvivorCore")
+	if not root then
+		return false
+	end
+	local ok, err = pcall(function()
+		local Config = require(root.foundation.Config)
+		require(root.shared.QuestsConfig)
+		Config.override("Quests", Adapter.QUESTS_CONFIG)
+
+		local Registries = require(root.registries)
+		local defs, rejected, rewards =
+			Adapter.toQuestDefs(QuestDefs.Defs, ItemData.Items, ItemData.Recipes, Adapter.ENEMY_TEMPLATES)
+		if #rejected > 0 then
+			for _, entry in ipairs(rejected) do
+				warn(
+					"[Eldoria] SurvivorCore cannot register quest "
+						.. tostring(entry.itemId)
+						.. ": "
+						.. entry.reason
+				)
+			end
+			error("quests rejected: " .. #rejected)
+		end
+		for _, def in ipairs(defs) do
+			Registries.Quests.register(def)
+		end
+
+		local guard = Adapter.newQuestRewardGuard()
+		Hooks.on("quest:completed", function(ctx)
+			local player = type(ctx) == "table" and ctx.player
+			if not (typeof(player) == "Instance" and player:IsA("Player")) then
+				return
+			end
+			local questId = ctx.questId
+			local payout = Adapter.payQuestReward(
+				guard,
+				player.UserId,
+				questId,
+				rewards,
+				function(itemId, count)
+					if ledgers[player] == nil or player.Parent == nil then
+						return 0
+					end
+					return Port.add(player, itemId, count)
+				end
+			)
+			onRewarded(player, questId, payout)
+		end)
+
+		local quests = require(root.systems.Quests)
+		quests.start()
+
+		local remotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
+		for _, name in ipairs(Adapter.DISABLED_QUEST_REMOTES) do
+			local remote = remotes and remotes:FindFirstChild(name)
+			if remote then
+				remote:Destroy()
+			end
+			assert(
+				not (remotes and remotes:FindFirstChild(name)),
+				"SurvivorCore quest remote still present: " .. name
+			)
+		end
+	end)
+	if not ok then
+		warn("[Eldoria] SurvivorCore quests failed to start: " .. tostring(err))
+		return false
+	end
+	questsStarted = true
+	print("[Eldoria] SurvivorCore quests online (Layer 4B: auto-start, Eldoria-paid rewards, session-only).")
+	return true
+end
+
+local function isClientRemote(instance)
+	return instance:IsA("RemoteEvent")
+		or instance:IsA("RemoteFunction")
+		or instance:IsA("UnreliableRemoteEvent")
+end
+
+--[[
+	Layer 5A: survival stats, Hunger and Thirst ONLY (owner decision "start gently": they drop
+	slowly, never kill, and only slow health regeneration in EldoriaRegen.server.luau).
+	Requires every earlier layer (Port.startQuests). The vendor survival-stat system
+	(vendor systems/SurvivalStats.luau, already required and inert since Inventory loads it) ticks each
+	registered stat by its signed ratePerSecond and clamps to 0..max (vendor
+	systems/SurvivalStats.luau start/Heartbeat); it stores each stat as a player attribute named
+	after the stat. Order:
+	  1. Strict Adapter.toSurvivalStatDefs(Adapter.SURVIVAL_STATS): any rejection fails the boot.
+	     Layer 5B: strict Adapter.toSurvivalItemDefs(SurvivalDefs.Defs, ItemData.Items) likewise.
+	  2. Assert the Stats registry is empty and no "SurvivalStats" section exists, i.e. the vendor
+	     seven-stat roster was never loaded. Config.defineSection("SurvivalStats", {}) then
+	     Config.override("SurvivalStats", section) sets the slow drain (StatConfig.resolve layer 2).
+	  3. Register the two Stats registry defs (start = max = 100, negative rate) plus, since Layer 6,
+	     the Energy def from the strict Adapter.toMovementStatDefs (separate allowlist
+	     MOVEMENT_STAT_NAMES, rate 0, never restored by Port.restoreSurvival). It must exist before
+	     stats.start() because the vendor resolves the roster once there.
+	  4. stats.start(). The vendor HUD install is a no-op because no Templates are mapped (asserted).
+	     Any client-fireable remote that appears in SurvivorCoreRemotes during start is destroyed
+	     and asserted absent (the vendor stat system creates none).
+	  5. Every (re)spawn resets all registered stats to full (stats.resetPlayer on CharacterAdded).
+	NOT booted: the vendor consequence system (it kills at Blood <= 0 with no config key) and the
+	vendor stat roster (vendor Movement boots separately in Port.startMovement, Layer 6). Nothing here
+	writes Humanoid health. A Studio-authored SurvivalStatsConfig instance in ReplicatedStorage
+	would still retune rates (vendor owner layer); values stay clamped and nothing can kill.
+	State is session-only (saves are off until #12). Runtime behaviour is UNVERIFIED in Studio.
+]]
+function Port.startSurvival()
+	if survivalStarted then
+		return true
+	end
+	if not questsStarted then
+		return false
+	end
+	local root = ReplicatedStorage:FindFirstChild("SurvivorCore")
+	if not root then
+		return false
+	end
+	local ok, err = pcall(function()
+		local Config = require(root.foundation.Config)
+		local Registries = require(root.registries)
+
+		local defs, section, rejected = Adapter.toSurvivalStatDefs(Adapter.SURVIVAL_STATS)
+		if #rejected > 0 then
+			for _, entry in ipairs(rejected) do
+				warn(
+					"[Eldoria] SurvivorCore cannot register survival stat "
+						.. tostring(entry.itemId)
+						.. ": "
+						.. entry.reason
+				)
+			end
+			error("survival stats rejected: " .. #rejected)
+		end
+		-- Layer 6: Energy (read by vendor Movement every tick) is registered here, before the vendor
+		-- stat system resolves its roster at start, under its own allowlist MOVEMENT_STAT_NAMES.
+		local movementDefs, movementRejected = Adapter.toMovementStatDefs(Adapter.MOVEMENT_STATS)
+		if #movementRejected > 0 then
+			for _, entry in ipairs(movementRejected) do
+				warn(
+					"[Eldoria] SurvivorCore cannot register movement stat "
+						.. tostring(entry.itemId)
+						.. ": "
+						.. entry.reason
+				)
+			end
+			error("movement stats rejected: " .. #movementRejected)
+		end
+		-- Layer 5B: the food/water item table is validated strictly at the same boot.
+		local itemDefs, itemRejected = Adapter.toSurvivalItemDefs(SurvivalDefs.Defs, ItemData.Items)
+		if #itemRejected > 0 then
+			for _, entry in ipairs(itemRejected) do
+				warn(
+					"[Eldoria] SurvivorCore cannot register survival item "
+						.. tostring(entry.itemId)
+						.. ": "
+						.. entry.reason
+				)
+			end
+			error("survival items rejected: " .. #itemRejected)
+		end
+		assert(#Registries.Stats.getAll() == 0, "Stats registry must be empty (vendor stat roster loaded?)")
+		assert(Config.get("SurvivalStats") == nil, "SurvivalStats section already defined")
+		assert(not root:FindFirstChild("Templates"), "vendor Templates must not be mapped")
+		Config.defineSection("SurvivalStats", {})
+		Config.override("SurvivalStats", section)
+		local allDefs = table.clone(defs)
+		for _, def in ipairs(movementDefs) do
+			table.insert(allDefs, def)
+		end
+		for _, def in ipairs(allDefs) do
+			Registries.Stats.register(def)
+		end
+		-- Exactly Hunger + Thirst (SURVIVAL_STAT_NAMES) plus Energy (MOVEMENT_STAT_NAMES), disjoint.
+		local registered = Registries.Stats.getAll()
+		assert(#registered == #defs + #movementDefs, "only Eldoria survival/movement stats allowed")
+		for _, def in ipairs(registered) do
+			local survival = Adapter.SURVIVAL_STAT_NAMES[def.name] == true
+			local movement = Adapter.MOVEMENT_STAT_NAMES[def.name] == true
+			assert(survival ~= movement, "unexpected stat registered: " .. tostring(def.name))
+		end
+
+		local remotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
+		local before = {}
+		if remotes then
+			for _, child in ipairs(remotes:GetChildren()) do
+				before[child] = true
+			end
+		end
+		local stats = require(root.systems.SurvivalStats)
+		stats.start()
+		remotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
+		if remotes then
+			for _, child in ipairs(remotes:GetChildren()) do
+				if not before[child] and isClientRemote(child) then
+					warn(
+						"[Eldoria] SurvivorCore survival stats created remote "
+							.. child.Name
+							.. "; destroyed."
+					)
+					child:Destroy()
+					assert(child.Parent == nil, "SurvivorCore survival remote still present: " .. child.Name)
+				end
+			end
+		end
+
+		-- A fresh body starts fed: reset both stats to full on every spawn.
+		local function watch(player)
+			player.CharacterAdded:Connect(function()
+				stats.resetPlayer(player)
+			end)
+			if player.Character then
+				stats.resetPlayer(player)
+			end
+		end
+		for _, player in ipairs(Players:GetPlayers()) do
+			watch(player)
+		end
+		Players.PlayerAdded:Connect(watch)
+
+		-- Layer 5B: keep the module (no second require) for Port.restoreSurvival.
+		SurvivalStats = stats
+		survivalItems = itemDefs
+	end)
+	if not ok then
+		warn("[Eldoria] SurvivorCore survival stats failed to start: " .. tostring(err))
+		return false
+	end
+	survivalStarted = true
+	print("[Eldoria] SurvivorCore survival stats online (Layer 5A: Hunger + Thirst, slow drain, non-lethal).")
+	return true
+end
+
+-- Layer 5B: the validated Hunger/Thirst amounts of a food/water item (a fresh copy), or nil for
+-- any other item or before Port.startSurvival succeeded.
+function Port.survivalItem(itemId)
+	if not survivalStarted then
+		return nil
+	end
+	local def = survivalItems[itemId]
+	if def == nil then
+		return nil
+	end
+	return { hunger = def.hunger, thirst = def.thirst }
+end
+
+--[[
+	Layer 5B: the ONLY place that changes a survival stat instantly. It calls the vendor stat
+	system's one-time delta function (vendor systems/SurvivalStats.luau, clamps to 0..max, so a
+	stat can never exceed 100) for Hunger and Thirst only, with finite deltas > 0 (zeros skipped,
+	Adapter.survivalDeltas). Returns false when survival is not started or nothing was applied.
+	Call ONLY after Eldoria removed the item (UseItemRequest in EldoriaServer).
+]]
+function Port.restoreSurvival(player, hunger, thirst)
+	if not survivalStarted or SurvivalStats == nil then
+		return false
+	end
+	local applied = false
+	for _, entry in ipairs(Adapter.survivalDeltas(hunger, thirst)) do
+		if Adapter.SURVIVAL_STAT_NAMES[entry.name] then
+			local ok, result = pcall(SurvivalStats.adjust, player, entry.name, entry.delta)
+			if ok and result ~= nil then
+				applied = true
+			else
+				warn(
+					"[Eldoria] SurvivorCore survival restore failed for "
+						.. entry.name
+						.. ": "
+						.. tostring(result)
+				)
+			end
+		end
+	end
+	return applied
+end
+
+-- Layer 6: writes the sanitized race speed factor (Adapter.raceSpeedFactor of the character's
+-- RaceId attribute) to the Humanoid attribute the patched vendor setWalkSpeed reads. This is the
+-- port's ONLY Humanoid write; WalkSpeed itself is written by the vendor tick (10 Hz).
+local function applySpeedFactor(character)
+	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
+	if not (humanoid and humanoid:IsA("Humanoid")) then
+		return
+	end
+	local raceId = character:GetAttribute("RaceId")
+	local race = if type(raceId) == "string" then RaceData.Get(raceId) else nil
+	humanoid:SetAttribute(Adapter.SPEED_FACTOR_ATTRIBUTE, Adapter.raceSpeedFactor(race))
+end
+
+--[[
+	Layer 6: vendor Movement (server-authoritative sprint, Energy drain/regen, jump gate). Requires
+	Port.startSurvival (Energy is registered there, before the stat system resolved its roster).
+	Order:
+	  1. Strict Adapter.validateMovementConfig(Adapter.MOVEMENT_CONFIG): any problem fails the boot.
+	  2. Assert Energy (every MOVEMENT_STAT_NAMES entry) resolves in the vendor stat system with
+	     max = ENERGY_MAX; otherwise vendor Movement would read 0 and force ExhaustedSpeed/JumpPower 0.
+	  3. require(shared.MovementConfig) defines the "Movement" section, then
+	     Config.override("Movement", Adapter.MOVEMENT_CONFIG) (conservative values, see the Adapter).
+	  4. movement.start(). Every client-fireable remote it creates except Adapter.MOVEMENT_REMOTES
+	     (SprintIntent: boolean only, vendor Movement.luau:199-208) is destroyed and asserted absent;
+	     the allowlisted ones are asserted present.
+	  5. Race speed: applySpeedFactor on every CharacterAdded and whenever the character's RaceId
+	     attribute changes (EldoriaRaceSystem applyRace). The vendor tick multiplies its base speed
+	     by that factor (the Layer 6 Movement change, docs/evaluation/SURVIVORCORE-MIGRATION-PLAN.md), so the race
+	     WalkSpeedMult survives. The vendor compares and writes WalkSpeed against base * factor (spawn
+	     write, tracking and tick guard), so a raw or lower value (any handler order, a factor arriving
+	     after the spawn write) is corrected by the next 0.1 s tick.
+	No HipHeight/AutoRotate/MaxHealth/Health/WalkSpeed/JumpPower writes here. Energy is never lethal
+	and is session-only. Runtime behaviour is UNVERIFIED in Studio.
+]]
+function Port.startMovement()
+	if movementStarted then
+		return true
+	end
+	if not survivalStarted or SurvivalStats == nil then
+		return false
+	end
+	local root = ReplicatedStorage:FindFirstChild("SurvivorCore")
+	if not root then
+		return false
+	end
+	local ok, err = pcall(function()
+		local problems = Adapter.validateMovementConfig(Adapter.MOVEMENT_CONFIG)
+		if #problems > 0 then
+			warn("[Eldoria] SurvivorCore movement config invalid: " .. table.concat(problems, ", "))
+			error("movement config rejected: " .. #problems)
+		end
+		for name in pairs(Adapter.MOVEMENT_STAT_NAMES) do
+			local def = SurvivalStats.getDefinition(name)
+			assert(
+				def ~= nil and def.max == Adapter.ENERGY_MAX,
+				"movement stat not registered before Movement.start: " .. name
+			)
+		end
+
+		local Config = require(root.foundation.Config)
+		require(root.shared.MovementConfig)
+		Config.override("Movement", Adapter.MOVEMENT_CONFIG)
+
+		local allowed = {}
+		for _, name in ipairs(Adapter.MOVEMENT_REMOTES) do
+			allowed[name] = true
+		end
+		local remotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
+		local before = {}
+		if remotes then
+			for _, child in ipairs(remotes:GetChildren()) do
+				before[child] = true
+			end
+		end
+		local movement = require(root.systems.Movement)
+		movement.start()
+		remotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
+		assert(remotes, "SurvivorCoreRemotes missing after Movement.start")
+		for _, child in ipairs(remotes:GetChildren()) do
+			if not before[child] and isClientRemote(child) and not allowed[child.Name] then
+				warn("[Eldoria] SurvivorCore movement created remote " .. child.Name .. "; destroyed.")
+				child:Destroy()
+				assert(child.Parent == nil, "SurvivorCore movement remote still present: " .. child.Name)
+			end
+		end
+		for name in pairs(allowed) do
+			local remote = remotes:FindFirstChild(name)
+			assert(remote and remote:IsA("RemoteEvent"), "SurvivorCore movement remote missing: " .. name)
+		end
+
+		local function watch(player)
+			local function onCharacter(character)
+				character:GetAttributeChangedSignal("RaceId"):Connect(function()
+					applySpeedFactor(character)
+				end)
+				applySpeedFactor(character)
+			end
+			player.CharacterAdded:Connect(onCharacter)
+			if player.Character then
+				task.spawn(onCharacter, player.Character)
+			end
+		end
+		for _, player in ipairs(Players:GetPlayers()) do
+			watch(player)
+		end
+		Players.PlayerAdded:Connect(watch)
+	end)
+	if not ok then
+		warn("[Eldoria] SurvivorCore movement failed to start: " .. tostring(err))
+		return false
+	end
+	movementStarted = true
+	print(
+		"[Eldoria] SurvivorCore movement online (Layer 6: sprint + Energy, race speed factor, SprintIntent only)."
+	)
+	return true
+end
+
+local function replaceBody(player, v1Inventory)
+	Inventory.clearAll(player, { equipment = false })
+	local blob = { Inventory = v1Inventory }
+	local snapshot = Adapter.fromV1(blob, ItemData.Get, { capacity = capacity })
+	ledgers[player] = { overflow = snapshot.overflow, quarantine = snapshot.quarantine }
+	for _, slot in ipairs(snapshot.slots) do
+		grant(player, slot.itemId, slot.qty)
+	end
+	local projection = Port.projection(player)
+	-- Diagnostic only: saves stay off until persistence v2 (#12) regardless of the result.
+	local canResume, reasons = Adapter.canResumeV1Writes(blob, { Inventory = projection })
+	if not canResume then
+		warn(
+			"[Eldoria] SurvivorCore round-trip differs from v1 for "
+				.. player.Name
+				.. ": "
+				.. table.concat(reasons, "; ")
+		)
+	end
+	return projection
+end
+
+-- Replaces the player's SurvivorCore inventory with a v1 itemId -> count table (session start
+-- and persistence load). Returns the projection. Layer 4A: inventory:changed hooks fired while
+-- replacing are ignored (no half-state push); the caller syncs explicitly afterwards.
+function Port.replace(player, v1Inventory)
+	if inventorySync then
+		inventorySync.beginReplace(player)
+	end
+	local ok, result = pcall(replaceBody, player, v1Inventory)
+	if inventorySync then
+		inventorySync.endReplace(player)
+	end
+	if not ok then
+		error(result, 0)
+	end
+	return result
+end
+
+-- Returns the amount actually granted; any remainder is kept in the overflow ledger.
+function Port.add(player, itemId, count)
+	local n = math.floor(tonumber(count) or 0)
+	if n <= 0 then
+		return 0
+	end
+	return grant(player, itemId, n)
+end
+
+function Port.remove(player, itemId, count)
+	local n = math.floor(tonumber(count) or 0)
+	if n <= 0 then
+		return true
+	end
+	return Inventory.remove(player, itemId, n)
+end
+
+function Port.ledger(player)
+	return ledgers[player]
+end
+
+function Port.forget(player)
+	ledgers[player] = nil
+	if inventorySync then
+		inventorySync.forget(player)
+	end
+end
+
+return Port

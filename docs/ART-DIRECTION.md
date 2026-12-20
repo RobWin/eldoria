@@ -9,7 +9,7 @@ Eldoria targets a readable, stylized medieval high-fantasy look with soft shapes
 - Keep clear silhouette differences between races and creature archetypes.
 - Avoid relying on color alone to communicate faction, rarity, or interaction state.
 - Track asset source, creator, license, Roblox asset ID, import date, and approval status.
-- Check geometry, rigging, textures, animation, scale, and mobile performance in Studio.
+- Check geometry, rigging, textures, animation, scale, and desktop (PC) performance in Studio. Eldoria is optimised for PC and favours visual detail; see docs/CHARACTER-PIPELINE.md for the triangle budgets.
 
 ## Current limitation
 

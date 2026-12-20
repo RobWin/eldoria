@@ -1,5 +1,10 @@
 {
   "name": "Eldoria",
+  "globIgnorePaths": [
+    "src/shared/SurvivorCore/client",
+    "src/shared/SurvivorCore/client/**",
+    "src/shared/SurvivorCore/systems/ToolEquip.luau"
+  ],
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
@@ -7,6 +12,9 @@
       "Eldoria": {
         "$path": "src/shared/Eldoria",
         "$ignoreUnknownInstances": true
+      },
+      "SurvivorCore": {
+        "$path": "src/shared/SurvivorCore"
       }
     },
     "ServerScriptService": {

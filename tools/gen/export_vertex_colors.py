@@ -1,0 +1,145 @@
+"""Export Eldoria kit meshes to FBX with material base colours as vertex colours.
+
+Roblox's importer ignores material colours, so the colour is carried per corner.
+
+Fix for the earlier scratchpad exporter: it converted the linear base colour to sRGB
+itself and then wrote it into a BYTE_COLOR attribute. Blender encodes BYTE_COLOR to
+sRGB again on export (colors_type='SRGB'), so every colour came out too light
+(linear 0.2 exported as 0.7255 instead of 0.4845). Here the LINEAR base colour is
+written straight into the BYTE_COLOR attribute and Blender does the single encoding.
+
+Usage (headless, never saves the .blend):
+  blender --background --factory-startup --disable-autoexec FILE.blend \
+      --python tools/gen/export_vertex_colors.py -- OUT_DIR [ROOT_NAME ...]
+  blender --background --factory-startup --disable-autoexec \
+      --python tools/gen/export_vertex_colors.py -- --self-test
+
+Verified in Blender only (self-test round trip). How Roblox itself reads FBX vertex
+colours is NOT verified yet; test with a swatch in Studio before re-importing kits.
+"""
+
+import sys
+import tempfile
+from pathlib import Path
+
+import bpy
+
+ATTR = "EldoriaBake"
+DEFAULT = [0.8, 0.8, 0.8, 1.0]
+
+
+def base_colour(mat):
+    """Linear base colour of a material (Principled BSDF, else viewport colour)."""
+    if mat is None:
+        return list(DEFAULT)
+    if mat.use_nodes and mat.node_tree:
+        bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if bsdf:
+            return list(bsdf.inputs["Base Color"].default_value)[:3] + [1.0]
+    return list(mat.diffuse_color)[:3] + [1.0]
+
+
+def bake(obj):
+    """Return a temp mesh copy of obj carrying only the EldoriaBake colour attribute."""
+    name = obj.name
+    obj.name = name + "__src"  # free the name so the copy keeps it exactly
+    tmp = obj.copy()
+    tmp.data = obj.data.copy()
+    tmp.name = name
+    bpy.context.scene.collection.objects.link(tmp)
+    me = tmp.data
+    for attr in list(me.color_attributes):
+        me.color_attributes.remove(attr)
+    ca = me.color_attributes.new(ATTR, "BYTE_COLOR", "CORNER")
+    cols = [base_colour(s.material) for s in tmp.material_slots]
+    data = []
+    for poly in me.polygons:
+        col = cols[poly.material_index] if poly.material_index < len(cols) else DEFAULT
+        for _ in poly.loop_indices:
+            data.extend(col)
+    ca.data.foreach_set("color", data)  # linear in, Blender encodes once on export
+    return tmp
+
+
+def export(objs, path):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temps = []
+    originals = [(o, o.name) for o in objs]
+    try:
+        temps = [bake(o) for o in objs]
+        bpy.ops.object.select_all(action="DESELECT")
+        for t in temps:
+            t.select_set(True)
+        bpy.context.view_layer.objects.active = temps[0]
+        bpy.ops.export_scene.fbx(
+            filepath=str(path), use_selection=True, apply_unit_scale=True, global_scale=1.0,
+            axis_forward="-Z", axis_up="Y", add_leaf_bones=False, object_types={"MESH"},
+            path_mode="STRIP", embed_textures=False, use_mesh_modifiers=True, colors_type="SRGB",
+        )
+    finally:
+        for t in temps:
+            data = t.data
+            bpy.data.objects.remove(t, do_unlink=True)
+            bpy.data.meshes.remove(data)
+        for o, name in originals:
+            o.name = name
+
+
+def export_roots(out_dir, only):
+    out = Path(out_dir)
+    for root in [o for o in bpy.data.objects if o.name.startswith("ROOT | ")]:
+        name = root.name.split(" | ", 1)[1]
+        if only and name not in only:
+            continue
+        meshes = [c for c in root.children if c.type == "MESH"]
+        if not meshes:
+            continue
+        prev = root.location.copy()
+        root.location = (0, 0, 0)
+        bpy.context.view_layer.update()
+        try:
+            export(meshes, out / f"{name}.fbx")
+        finally:
+            root.location = prev
+        print("EXPORTED", name, len(meshes))
+
+
+def self_test():
+    """Linear 0.2 must survive export -> import as 0.2 (single encoding, not 0.7255 twice)."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.mesh.primitive_cube_add()
+    cube = bpy.context.active_object
+    mat = bpy.data.materials.new("t")
+    mat.use_nodes = True
+    mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.2, 0.2, 0.2, 1)
+    cube.data.materials.append(mat)
+    with tempfile.TemporaryDirectory() as d:
+        fbx = Path(d) / "t.fbx"
+        export([cube], fbx)
+        assert cube.name == "Cube", cube.name
+        for o in list(bpy.data.objects):
+            bpy.data.objects.remove(o, do_unlink=True)
+        bpy.ops.import_scene.fbx(filepath=str(fbx), colors_type="SRGB")
+    imported = next(o for o in bpy.data.objects if o.type == "MESH")
+    if imported.name != "Cube":
+        print("SELFTEST FAIL name", imported.name)
+        sys.exit(1)
+    mesh = imported.data
+    vals = [c.color[0] for c in mesh.color_attributes[0].data]
+    worst = max(abs(v - 0.2) for v in vals)
+    print("SELFTEST first", vals[0], "worst deviation from 0.2:", worst)
+    if worst > 0.01:
+        print("SELFTEST FAIL")
+        sys.exit(1)
+    print("SELFTEST OK")
+
+
+if __name__ == "__main__":
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if args[:1] == ["--self-test"]:
+        self_test()
+    elif args:
+        export_roots(args[0], set(args[1:]))
+    else:
+        sys.exit("usage: -- OUT_DIR [ROOT_NAME ...] | --self-test")

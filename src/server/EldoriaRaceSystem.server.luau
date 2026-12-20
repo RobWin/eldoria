@@ -14,6 +14,258 @@ local VisualAssets = require(ServerStorage.EldoriaAssets.AssetLibrary)
 
 local selectedRaces = {} -- [player] = raceId
 
+-- Outfit set per race id (RaceData ids).
+local OUTFIT_BY_RACE = {
+	Human = "Krieger",
+	Elf = "Silberwacht",
+	Dwarf = "Eisenwaechter",
+	Orc = "Aschenkrieger",
+}
+
+-- Procedural parts CreatureFactory welds directly under the character. Only these
+-- may be removed by an outfit piece; body parts are never removable.
+local REMOVABLE_PARTS = {
+	Hair = true,
+	LongHair = true,
+	ElfEar = true,
+	Cloak = true,
+	Circlet = true,
+	Beard = true,
+	BeardBraid = true,
+	Pauldron = true,
+	Belt = true,
+	ShoulderGuard = true,
+	Brow = true,
+	Tusk = true,
+	Braid = true,
+	FurPauldron = true,
+	IronPauldron = true,
+}
+
+-- Per-race token -> procedural names (tokens absent here pass through unchanged).
+-- Tokens that name a part the race does not have (Elf ShoulderGuard/Belt) are
+-- legitimate no-ops: they are in the allowlist, so they neither warn nor remove.
+local TOKEN_ALIASES = {
+	Dwarf = { ShoulderGuard = { "Pauldron" } },
+	Elf = { Hair = { "Hair", "LongHair" } },
+}
+
+-- The single resolver: procedural part names to remove for one outfit piece.
+-- Uses the "Replaces" attribute (comma list) when present, else a name heuristic
+-- (Hair folder -> Hair, Cape -> Cloak, ShoulderPlate* -> ShoulderGuard, Belt,
+-- plus pieces already named like a procedural part). Both go through the race
+-- alias table and the allowlist. Returns (names, unknownTokens).
+-- _L/_R pieces sharing a token remove all same-named procedural parts.
+local function resolveRemovals(raceId, pieceName, folderName, replaces)
+	local tokens = {}
+	if type(replaces) == "string" then
+		for token in string.gmatch(replaces, "[^,]+") do
+			token = string.match(token, "^%s*(.-)%s*$")
+			if token ~= "" then
+				table.insert(tokens, token)
+			end
+		end
+	end
+	if #tokens == 0 then
+		if folderName == "Hair" then
+			table.insert(tokens, "Hair")
+		end
+		if pieceName == "Cape" then
+			table.insert(tokens, "Cloak")
+		elseif string.sub(pieceName, 1, 13) == "ShoulderPlate" then
+			table.insert(tokens, "ShoulderGuard")
+		elseif
+			pieceName == "Hair"
+			or pieceName == "Cloak"
+			or pieceName == "Belt"
+			or pieceName == "ShoulderGuard"
+		then
+			table.insert(tokens, pieceName)
+		end
+	end
+	local aliases = TOKEN_ALIASES[raceId]
+	local names, seen, unknown = {}, {}, {}
+	for _, token in tokens do
+		local mapped = aliases and aliases[token] or { token }
+		for _, name in mapped do
+			if not REMOVABLE_PARTS[name] then
+				table.insert(unknown, token)
+			elseif not seen[name] then
+				seen[name] = true
+				table.insert(names, name)
+			end
+		end
+	end
+	table.sort(names)
+	return names, unknown
+end
+
+-- Replicate the outfit templates of all races so the race-selection preview can
+-- show them. Each set has its own pcall; never stops the script (persistence
+-- bridges are created further down).
+do
+	local previewRoot = ReplicatedStorage:FindFirstChild("EldoriaPreview")
+	if not previewRoot then
+		previewRoot = Instance.new("Folder")
+		previewRoot.Name = "EldoriaPreview"
+		previewRoot.Parent = ReplicatedStorage
+	end
+	for raceId, setName in OUTFIT_BY_RACE do
+		local ok, err = pcall(function()
+			local old = previewRoot:FindFirstChild(setName)
+			if old then
+				old:Destroy()
+			end
+			local folder = Instance.new("Folder")
+			folder.Name = setName
+			folder:SetAttribute("Race", raceId)
+			local warned = {}
+			for _, template in VisualAssets.GetOutfitTemplates(setName) do
+				local clone = template:Clone()
+				local names, unknown = resolveRemovals(
+					raceId,
+					template.Name,
+					template.Parent and template.Parent.Name or "",
+					template:GetAttribute("Replaces")
+				)
+				for _, token in unknown do
+					if not warned[token] then
+						warned[token] = true
+						warn(
+							`[Eldoria] Outfit {setName}: unknown Replaces token "{token}" on {template.Name}`
+						)
+					end
+				end
+				clone:SetAttribute("RemoveParts", table.concat(names, ","))
+				clone.Parent = folder
+			end
+			folder.Parent = previewRoot -- populated before parenting
+		end)
+		if not ok then
+			warn("[Eldoria] Could not build outfit preview " .. setName .. ": " .. tostring(err))
+		end
+	end
+end
+
+local function applyOutfit(character, raceId)
+	local player = Players:GetPlayerFromCharacter(character)
+	if not player then
+		return
+	end
+	-- The appearance step yields; the character or race may have changed meanwhile.
+	if player.Character ~= character or selectedRaces[player] ~= raceId then
+		return
+	end
+	local setName = OUTFIT_BY_RACE[raceId]
+	if not setName then
+		pcall(VisualAssets.ClearOutfit, character)
+		return
+	end
+	local ok, result = pcall(VisualAssets.ApplyOutfit, character, setName)
+	if not ok then
+		warn("[Eldoria] Could not apply outfit: " .. tostring(result))
+		return
+	end
+	-- Remove procedural BaseParts only where an outfit piece replaced them.
+	-- Accessories are never touched (the kit has an Accessory named Belt).
+	local replaced = {}
+	for _, piece in result.applied do
+		local names = resolveRemovals(raceId, piece.Name, piece.Folder, piece.Replaces)
+		for _, name in names do
+			replaced[name] = true
+		end
+	end
+	for _, child in character:GetChildren() do
+		if child:IsA("BasePart") and replaced[child.Name] then
+			child:Destroy()
+		end
+	end
+end
+
+-- Custom full-body meshes per race (Studio folder ServerStorage.EldoriaAssets.BodyMeshes.<Folder>,
+-- not Bodies, which holds the per-race HumanoidDescriptions;
+-- one MeshPart per R15 part name, bounding boxes equal to the R15 sizes). Trial: Orc only.
+local BODY_FOLDER_BY_RACE = {
+	Orc = "Orc",
+}
+
+-- Humanoid scale values per race for custom bodies (Default = the standard R15 proportions).
+local BODY_SCALES = {
+	Default = {
+		BodyHeightScale = 1,
+		BodyWidthScale = 1,
+		BodyDepthScale = 1,
+		HeadScale = 1,
+		BodyTypeScale = 0,
+		BodyProportionScale = 0,
+	},
+	Orc = {
+		BodyHeightScale = 1.1,
+		BodyWidthScale = 1.25,
+		BodyDepthScale = 1.15,
+		HeadScale = 0.92,
+		BodyTypeScale = 0,
+		BodyProportionScale = 0,
+	},
+}
+
+-- Replaces the R15 part meshes in place (MeshPart:ApplyMesh keeps joints, size and hitbox).
+-- Returns true when every R15 part found got its mesh; false leaves the standard body.
+local function applyBodyMeshes(character, raceId)
+	local folderName = BODY_FOLDER_BY_RACE[raceId]
+	if not folderName then
+		return false
+	end
+	local bodies = ServerStorage.EldoriaAssets:FindFirstChild("BodyMeshes")
+	local folder = bodies and bodies:FindFirstChild(folderName)
+	if not folder or folder:GetAttribute("ReviewStatus") ~= "Approved" then
+		return false
+	end
+	-- ApplyMesh keeps the part Size, so the avatar scales are set to the race's fixed values
+	-- (never the player's own avatar scales, which would stretch the meshes). Humanoid scaling
+	-- resizes parts and rig attachments together, so a broader body keeps its joints.
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		local scales = BODY_SCALES[raceId] or BODY_SCALES.Default
+		for scaleName, scaleValue in scales do
+			local value = humanoid:FindFirstChild(scaleName)
+			if value and value:IsA("NumberValue") then
+				value.Value = scaleValue
+			end
+		end
+	end
+	local applied = 0
+	local expected = 0
+	for _, source in folder:GetChildren() do
+		if source:IsA("MeshPart") then
+			expected += 1
+		end
+		local target = character:FindFirstChild(source.Name)
+		if source:IsA("MeshPart") and target and target:IsA("MeshPart") then
+			local ok, err = pcall(target.ApplyMesh, target, source)
+			if ok then
+				target.Color = Color3.new(1, 1, 1) -- vertex colours carry the skin
+				applied += 1
+			else
+				warn(
+					"[Eldoria] Could not apply "
+						.. raceId
+						.. " body mesh "
+						.. source.Name
+						.. ": "
+						.. tostring(err)
+				)
+			end
+		end
+	end
+	local head = character:FindFirstChild("Head")
+	local face = head and head:FindFirstChildOfClass("Decal")
+	if face and applied > 0 then
+		face:Destroy() -- the mesh carries its own face
+	end
+	return expected > 0 and applied == expected
+end
+
 local function applyRace(character, raceId)
 	local race = RaceData.Get(raceId)
 	if not race then
@@ -47,6 +299,10 @@ local function applyRace(character, raceId)
 		CreatureFactory.ApplyRaceAppearance(character, raceId)
 	end
 	character:SetAttribute("EldoriaVisualStatus", approved and "Approved" or "Prototype")
+	if humanoid and humanoid.RigType == Enum.HumanoidRigType.R15 then
+		character:SetAttribute("EldoriaCustomBody", applyBodyMeshes(character, raceId))
+	end
+	applyOutfit(character, raceId)
 
 	-- Floating race title above the head
 	local head = character:FindFirstChild("Head")
