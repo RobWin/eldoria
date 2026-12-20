@@ -1,6 +1,6 @@
 # ADR 0004: SurvivorCore evaluation and migration
 
-**Status:** Accepted (owner decision, 2026-12-20). Supersedes this ADR's earlier decision "reference only, no vendored code" (same date, static review only).
+**Status:** Accepted (owner decision, 2026-12-20); the vendoring part is superseded by [ADR 0005](0005-survivorcore-adopted-as-eldoria-code.md). Supersedes this ADR's earlier decision "reference only, no vendored code" (same date, static review only).
 
 ## Decision
 The owner decided on 2026-12-20 to migrate all SurvivorCore features into Eldoria; copying the code and adapting it is wanted. SurvivorCore is vendored byte-identically under `vendor/SurvivorCore/` (pin `a0133473e3ce93fc805c9faf872cb750df1e11f5`, MIT, v0.10.0 pre-release), unbooted and unmapped (Layer 0). Adaptation happens in adapter layers outside `vendor/`, or as recorded patches in `vendor/SurvivorCore/PATCHES.md`. The staged plan is in [the migration plan](../evaluation/SURVIVORCORE-MIGRATION-PLAN.md).

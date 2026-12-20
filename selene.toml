@@ -1,4 +1,4 @@
-exclude = ["vendor/**", "src/shared/SurvivorCore/**"]
+exclude = ["src/shared/SurvivorCore/**"]
 std = "roblox"
 
 [lints]

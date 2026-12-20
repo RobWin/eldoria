@@ -924,7 +924,7 @@ end
 	     the allowlisted ones are asserted present.
 	  5. Race speed: applySpeedFactor on every CharacterAdded and whenever the character's RaceId
 	     attribute changes (EldoriaRaceSystem applyRace). The vendor tick multiplies its base speed
-	     by that factor (the one recorded vendor patch, vendor/SurvivorCore/PATCHES.md), so the race
+	     by that factor (the Layer 6 Movement change, docs/evaluation/SURVIVORCORE-MIGRATION-PLAN.md), so the race
 	     WalkSpeedMult survives. The vendor compares and writes WalkSpeed against base * factor (spawn
 	     write, tracking and tick guard), so a raw or lower value (any handler order, a factor arriving
 	     after the spawn write) is corrected by the next 0.1 s tick.

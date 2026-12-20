@@ -4,7 +4,7 @@
 	SHARED (server reads movement/energy; client reads audio/feedback). Defines the "Movement"
 	Config section so games retune via `Config.override("Movement", { Energy = { ... } })`.
 
-	Numbers + asset ids ported from The Counter Earth (its GameplayConfig + AssetIds) — proven,
+	Numbers ported from The Counter Earth (its GameplayConfig) — proven; asset ids removed as unverified origin;
 	tuned values. Read the merged section with MovementConfig.get().
 ]]
 
@@ -40,11 +40,11 @@ MovementConfig.DEFAULTS = {
 		HeartbeatMinSpeed = 0.9,
 		HeartbeatMaxSpeed = 1.8,
 	},
-	-- Free default art (the engine ships these; override per game). "" disables a piece.
+	-- No default art ships (upstream asset ids removed as unverified origin). "" disables a piece.
 	Assets = {
-		Vignette = "rbxassetid://117281807378470",
-		Breathing = "rbxassetid://109256307915148",
-		Heartbeat = "rbxassetid://90073835550134",
+		Vignette = "",
+		Breathing = "",
+		Heartbeat = "",
 	},
 }
 

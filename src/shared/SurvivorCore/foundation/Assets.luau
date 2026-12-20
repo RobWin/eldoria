@@ -2,8 +2,8 @@
 	Assets — typed asset-id lookup. The engine NEVER hardcodes asset ids; games
 	register theirs and the engine reads them back, with a safe fallback.
 
-		Assets.register("Sounds", "Harvest", "rbxassetid://123")
-		Assets.get("Sounds", "Harvest")   -- "rbxassetid://123", or "" + warning if missing
+		Assets.register("Sounds", "Harvest", "rbxassetid://<id>")
+		Assets.get("Sounds", "Harvest")   -- "rbxassetid://<id>", or "" + warning if missing
 ]]
 
 local Assets = {}

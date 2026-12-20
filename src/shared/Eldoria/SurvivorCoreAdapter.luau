@@ -1618,7 +1618,7 @@ end
 
 -- ========================= Layer 6: movement (sprint + Energy) =========================
 -- Owner decision (2026-12-20): vendor Movement is booted with one recorded vendor change
--- (vendor/SurvivorCore/PATCHES.md): its desiredWalkSpeed multiplies the vendor base speed by the
+-- (docs/evaluation/SURVIVORCORE-MIGRATION-PLAN.md, Layer 6): its desiredWalkSpeed multiplies the vendor base speed by the
 -- Humanoid attribute SPEED_FACTOR_ATTRIBUTE, which only the port writes (speedFactor of the race
 -- WalkSpeedMult); spawn write, tracking and tick guard all use that scaled value. Vendor Movement reads the stat "Energy" every tick (0 when unregistered forces
 -- ExhaustedSpeed and JumpPower 0), so Energy is registered at Port.startSurvival under its own

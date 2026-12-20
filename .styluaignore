@@ -1,3 +1,2 @@
-# Vendored third-party code is kept byte-identical to upstream.
-vendor/
+# SurvivorCore keeps its adopted formatting until the format pass (slice S3).
 src/shared/SurvivorCore/

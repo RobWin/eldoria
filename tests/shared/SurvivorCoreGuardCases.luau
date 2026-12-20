@@ -1,52 +1,77 @@
 --!strict
--- Guards the vendored SurvivorCore copy (provenance, license, count) and the permanent
+-- Guards the adopted SurvivorCore code (MIT attribution kept) and the permanent
 -- SurvivorCore path: only src/shared/SurvivorCore is mapped, SurvivorCore is the single inventory,
 -- melee and enemy-AI authority (no feature flags), and persistence is read-only until #12.
--- Subject io: read, exists, countFiles, list (Luau files under a directory), decodeJson.
+-- Subject io: read, exists, countFiles, list (Luau files, skips SurvivorCore), listAll (no skip), decodeJson.
 type Case = { name: string, run: (any) -> () }
-
-local PIN = "a0133473e3ce93fc805c9faf872cb750df1e11f5"
-local EXPECTED_SRC_FILES = 68
 
 local SERVER = "src/server/EldoriaServer.server.luau"
 local PORT = "src/server/EldoriaSurvivorCorePort.luau"
 local PERSISTENCE = "src/server/EldoriaPersistence.server.luau"
 local CLIENT = "src/client/EldoriaCombat.client.luau"
 
+-- Pure scanner: unique numeric asset ids in a source text (digit runs only, so engine paths such as
+-- rbxasset:// and placeholders such as <id>, ... or %d+ are not flagged).
+local function scanAssetIds(text: string): { string }
+	local found: { string } = {}
+	local seen: { [string]: boolean } = {}
+	local function add(id: string)
+		if not seen[id] then
+			seen[id] = true
+			table.insert(found, id)
+		end
+	end
+	for id in string.gmatch(text, "rbxassetid://(%d+)") do
+		add(id)
+	end
+	for id in string.gmatch(text, 'rbxthumb://[^"\n]*id=(%d+)') do
+		add(id)
+	end
+	for id in string.gmatch(text, "fromAssetId%(%s*(%d+)") do
+		add(id)
+	end
+	for id in string.gmatch(text, "Id%s*=%s*(%d%d%d%d%d+)") do
+		add(id)
+	end
+	for line in string.gmatch(text, "[^\n]+") do
+		if string.find(string.lower(line), "asset", 1, true) then
+			for id in string.gmatch(line, "[?&]id=(%d+)") do
+				add(id)
+			end
+		end
+	end
+	return found
+end
+
 local cases: { Case } = {
 	{
-		name = "vendor SurvivorCore LICENSE is MIT",
+		name = "SurvivorCore MIT notice is kept in the init.luau header and LICENSES/",
 		run = function(io)
-			local text = io.read("vendor/SurvivorCore/LICENSE")
-			assert(string.find(text, "MIT License", 1, true), "missing MIT License heading")
-			assert(
-				string.find(text, "Permission is hereby granted, free of charge", 1, true),
-				"missing MIT grant"
-			)
-			assert(string.find(text, "Samuel Lison", 1, true), "missing upstream copyright holder")
-		end,
-	},
-	{
-		name = "vendor SurvivorCore VENDORED.md records the pin",
-		run = function(io)
-			assert(string.find(io.read("vendor/SurvivorCore/VENDORED.md"), PIN, 1, true), "pin missing")
-			assert(io.exists("vendor/SurvivorCore/PATCHES.md"), "PATCHES.md missing")
-		end,
-	},
-	{
-		name = "vendor SurvivorCore src file count matches recorded constant",
-		run = function(io)
-			local count = io.countFiles("src/shared/SurvivorCore")
-			assert(
-				count == EXPECTED_SRC_FILES,
-				string.format("src files %d ~= %d", count, EXPECTED_SRC_FILES)
-			)
+			local text = io.read("src/shared/SurvivorCore/init.luau")
+			local header = string.sub(text, 1, 3000)
+			for _, text2 in ipairs({ header, io.read("LICENSES/SurvivorCore-MIT.txt") }) do
+				assert(string.find(text2, "MIT License", 1, true), "missing MIT License heading")
+				assert(
+					string.find(text2, "Permission is hereby granted, free of charge", 1, true),
+					"missing MIT grant"
+				)
+				assert(
+					string.find(
+						text2,
+						"The above copyright notice and this permission notice shall be included in all",
+						1,
+						true
+					),
+					"missing notice-inclusion clause"
+				)
+				assert(string.find(text2, "Samuel Lison", 1, true), "missing upstream copyright holder")
+			end
 		end,
 	},
 	{
 		-- ONLY src/shared/SurvivorCore is mapped (as ReplicatedStorage.SurvivorCore), with the
 		-- client folder and systems/ToolEquip excluded and no upstream Templates models.
-		name = "vendor SurvivorCore is mapped only as src, without client, ToolEquip or Templates",
+		name = "SurvivorCore is mapped only as src, without client, ToolEquip or Templates",
 		run = function(io)
 			local text = io.read("default.project.json")
 			local project = io.decodeJson(text)
@@ -57,12 +82,12 @@ local cases: { Case } = {
 			)
 			local ignores = project.globIgnorePaths or {}
 			local _, vendorRefs = string.gsub(text, "src/shared/SurvivorCore", "")
-			assert(vendorRefs == 1 + #ignores, "unexpected extra vendor path in default.project.json")
+			assert(vendorRefs == 1 + #ignores, "unexpected extra SurvivorCore path in default.project.json")
 			local ignored: { [string]: boolean } = {}
 			for _, pattern in ipairs(ignores) do
 				assert(
 					string.sub(pattern, 1, 23) == "src/shared/SurvivorCore",
-					"ignore outside vendor src: " .. pattern
+					"ignore outside SurvivorCore src: " .. pattern
 				)
 				ignored[pattern] = true
 			end
@@ -120,11 +145,14 @@ local cases: { Case } = {
 				"no table-inventory fallback"
 			)
 			assert(not string.find(server, "combatActive", 1, true), "no combat state switch")
-			-- The port requires vendor modules only inside Port.start(), never at module load.
+			-- The port requires SurvivorCore modules only inside Port.start(), never at module load.
 			local port = io.read(PORT)
 			local startAt = string.find(port, "function Port.start()", 1, true)
 			local firstVendor = string.find(port, "require(root.", 1, true)
-			assert(startAt and firstVendor and firstVendor > startAt, "vendor require outside Port.start")
+			assert(
+				startAt and firstVendor and firstVendor > startAt,
+				"SurvivorCore require outside Port.start"
+			)
 			assert(
 				not string.find(port, "SurvivorCore.start(", 1, true),
 				"SurvivorCore.start() must never be called"
@@ -202,12 +230,12 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "SurvivorCore inventory remotes are destroyed after Inventory.start (no vendor patch)",
+		name = "SurvivorCore inventory remotes are destroyed after Inventory.start (no SurvivorCore patch)",
 		run = function(io)
 			local vendor = io.read("src/shared/SurvivorCore/systems/Inventory.luau")
 			local wireAt = string.find(vendor, "local function wireRemotes()", 1, true)
 			local wireEnd = string.find(vendor, "\nend\n", wireAt or 1, true)
-			assert(wireAt and wireEnd, "vendor wireRemotes not found")
+			assert(wireAt and wireEnd, "SurvivorCore wireRemotes not found")
 			local body = string.sub(vendor, wireAt, wireEnd)
 			local adapter = io.read("src/shared/Eldoria/SurvivorCoreAdapter.luau")
 			local listAt = string.find(adapter, "Adapter.DISABLED_INVENTORY_REMOTES = {", 1, true)
@@ -236,7 +264,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "SurvivorCore crafting is booted without the vendor start, remote or recipe value",
+		name = "SurvivorCore crafting is booted without the SurvivorCore start, remote or recipe value",
 		run = function(io)
 			local port = io.read(PORT)
 			local craftAt = string.find(port, "function Port.startCrafting()", 1, true)
@@ -250,12 +278,21 @@ local cases: { Case } = {
 			assert(firstRequire and firstRequire > craftAt, "Crafting required outside startCrafting")
 			assert(string.find(port, "Registries.Recipes.register(def)", craftAt, true), "no registration")
 			assert(string.find(port, "return false", craftAt, true), "boot failure must return false")
-			assert(not string.find(port, "Crafting.start(", 1, true), "vendor Crafting.start must not run")
-			assert(not string.find(port, "crafting.start(", 1, true), "vendor Crafting.start must not run")
-			-- The two client-visible vendor objects may only appear inside absence assertions.
+			assert(
+				not string.find(port, "Crafting.start(", 1, true),
+				"SurvivorCore Crafting.start must not run"
+			)
+			assert(
+				not string.find(port, "crafting.start(", 1, true),
+				"SurvivorCore Crafting.start must not run"
+			)
+			-- The two client-visible SurvivorCore objects may only appear inside absence assertions.
 			for line in string.gmatch(port, "[^\n]+") do
 				if string.find(line, "CraftRecipe", 1, true) or string.find(line, "RecipeData", 1, true) then
-					assert(string.find(line, "FindFirstChild", 1, true), "vendor craft object used: " .. line)
+					assert(
+						string.find(line, "FindFirstChild", 1, true),
+						"SurvivorCore craft object used: " .. line
+					)
 				end
 			end
 			assert(string.find(port, "function Port.craft(player, recipeId)", 1, true), "Port.craft missing")
@@ -274,7 +311,7 @@ local cases: { Case } = {
 
 			local vendor = io.read("src/shared/SurvivorCore/systems/Crafting.luau")
 			for _, field in ipairs({ "recipe.station", "ing.item", "ing.count", "output.item" }) do
-				assert(string.find(vendor, field, 1, true), "vendor Crafting no longer reads " .. field)
+				assert(string.find(vendor, field, 1, true), "SurvivorCore Crafting no longer reads " .. field)
 			end
 		end,
 	},
@@ -334,7 +371,10 @@ local cases: { Case } = {
 				'GATHERABLE_TAG = "Gatherable"',
 				"tryHarvest(node: Instance, player: Player, mode: string)",
 			}) do
-				assert(string.find(vendor, field, 1, true), "vendor Harvesting no longer reads " .. field)
+				assert(
+					string.find(vendor, field, 1, true),
+					"SurvivorCore Harvesting no longer reads " .. field
+				)
 			end
 			assert(
 				io.exists("src/client/EldoriaHarvest.client.luau"),
@@ -376,14 +416,14 @@ local cases: { Case } = {
 			assert(progStart < achStart, "Progression.start must run (Achievements only subscribes)")
 			assert(achStart < destroy and destroy < absent, "Notify must be destroyed after start")
 			assert(at("return false") > 0, "boot failure must return false")
-			-- No vendor Notify bridge: Notify only appears in the destroy / absence lines.
+			-- No SurvivorCore Notify bridge: Notify only appears in the destroy / absence lines.
 			for line in string.gmatch(port, "[^\n]+") do
 				if string.find(line, '"Notify"', 1, true) then
-					assert(string.find(line, "FindFirstChild", 1, true), "vendor Notify used: " .. line)
+					assert(string.find(line, "FindFirstChild", 1, true), "SurvivorCore Notify used: " .. line)
 				end
 			end
 			assert(not string.find(port, "FireClient", 1, true), "port must not fire clients")
-			assert(not string.find(port, "AchievementData", 1, true), "no vendor AchievementData use")
+			assert(not string.find(port, "AchievementData", 1, true), "no SurvivorCore AchievementData use")
 			local adapter = io.read("src/shared/Eldoria/SurvivorCoreAdapter.luau")
 			assert(
 				string.find(adapter, "Adapter.ACHIEVEMENTS_CONFIG = { Toasts = false }", 1, true),
@@ -432,7 +472,7 @@ local cases: { Case } = {
 				string.find(used, 'EventBridge.fire("item:use", player, { itemId = itemId })', 1, true),
 				"bus"
 			)
-			-- Kills, crafts and gathers already come from vendor systems: no Eldoria re-emit.
+			-- Kills, crafts and gathers already come from SurvivorCore systems: no Eldoria re-emit.
 			for _, event in ipairs({ "mob:died", "craft:end", "gather:hit" }) do
 				assert(not string.find(server, event, 1, true), "server must not emit " .. event)
 				assert(not string.find(port, '"' .. event .. '"', 1, true), "port must not emit " .. event)
@@ -445,15 +485,18 @@ local cases: { Case } = {
 				'resolvers["item:use"]',
 				'local ids = { kind .. "s_total" }',
 			}) do
-				assert(string.find(vendorProg, mapping, 1, true), "vendor Progression changed: " .. mapping)
+				assert(
+					string.find(vendorProg, mapping, 1, true),
+					"SurvivorCore Progression changed: " .. mapping
+				)
 			end
 			local vendorAch = io.read("src/shared/SurvivorCore/systems/Achievements.luau")
 			assert(
 				string.find(vendorAch, 'Remotes.event("Notify") -- eager', 1, true),
-				"vendor Achievements remote set changed"
+				"SurvivorCore Achievements remote set changed"
 			)
 			local _, vendorRemotes = string.gsub(vendorAch, "Remotes%.event%(", "")
-			assert(vendorRemotes == 2, "vendor Achievements must create only Notify")
+			assert(vendorRemotes == 2, "SurvivorCore Achievements must create only Notify")
 			assert(
 				string.find(
 					io.read("src/shared/SurvivorCore/shared/AchievementData.luau"),
@@ -461,7 +504,7 @@ local cases: { Case } = {
 					1,
 					true
 				),
-				"vendor state attribute renamed"
+				"SurvivorCore state attribute renamed"
 			)
 			assert(
 				string.find(
@@ -605,11 +648,11 @@ local cases: { Case } = {
 		name = "Layer 4A inventory sync: one inventory:changed listener, deferred, replace-suppressed",
 		run = function(io)
 			local port = io.read(PORT)
-			-- The vendor seam exists as read (Hooks-only, Hooks.run task.spawns each listener).
+			-- The SurvivorCore seam exists as read (Hooks-only, Hooks.run task.spawns each listener).
 			local vendorInv = io.read("src/shared/SurvivorCore/systems/Inventory.luau")
 			assert(
 				string.find(vendorInv, 'Hooks.run("inventory:changed", payload)', 1, true),
-				"vendor inventory:changed seam moved"
+				"SurvivorCore inventory:changed seam moved"
 			)
 			assert(
 				string.find(
@@ -618,7 +661,7 @@ local cases: { Case } = {
 					1,
 					true
 				),
-				"vendor Hooks.run no longer task.spawns listeners"
+				"SurvivorCore Hooks.run no longer task.spawns listeners"
 			)
 			-- Exactly one subscription, inside Port.onInventoryChanged, guarded against re-registration.
 			local _, subs = string.gsub(port, 'on%("inventory:changed"', "")
@@ -776,20 +819,20 @@ local cases: { Case } = {
 				)
 			end
 
-			-- Adapter: toast off, remotes list, empty vendor rewards, autoStart on, turnIn off.
+			-- Adapter: toast off, remotes list, empty SurvivorCore rewards, autoStart on, turnIn off.
 			local adapter = io.read("src/shared/Eldoria/SurvivorCoreAdapter.luau")
 			assert(string.find(adapter, "Adapter.QUESTS_CONFIG = { Toasts = false }", 1, true), "Toasts off")
 			for _, needle in ipairs({ "rewards = {},", "autoStart = true,", "turnIn = false," }) do
 				assert(
 					string.find(adapter, "\t\t\t\t" .. needle, 1, true),
-					"vendor def must carry " .. needle
+					"SurvivorCore def must carry " .. needle
 				)
 			end
 
 			-- Vendor assumptions (read, not patched).
 			local vendor = io.read("src/shared/SurvivorCore/systems/Quests.luau")
 			local _, remoteCalls = string.gsub(vendor, "Remotes%.event%(", "")
-			assert(remoteCalls == 4, "vendor Quests Remotes.event calls changed: " .. remoteCalls)
+			assert(remoteCalls == 4, "SurvivorCore Quests Remotes.event calls changed: " .. remoteCalls)
 			local listAt = string.find(adapter, "Adapter.DISABLED_QUEST_REMOTES = {", 1, true)
 			local listEnd = listAt and string.find(adapter, "}", listAt, true)
 			assert(listAt and listEnd, "DISABLED_QUEST_REMOTES missing")
@@ -797,7 +840,7 @@ local cases: { Case } = {
 			for name in string.gmatch(vendor, 'Remotes%.event%("([%w_]+)"%)') do
 				assert(
 					string.find(list, '"' .. name .. '"', 1, true),
-					"vendor quest remote not destroyed: " .. name
+					"SurvivorCore quest remote not destroyed: " .. name
 				)
 			end
 			for _, needle in ipairs({
@@ -808,14 +851,17 @@ local cases: { Case } = {
 				"for _, raw in Registries.Quests.getAll() do",
 				"function Quests.start(_options: { [string]: any }?)",
 			}) do
-				assert(string.find(vendor, needle, 1, true), "vendor Quests changed: " .. needle)
+				assert(string.find(vendor, needle, 1, true), "SurvivorCore Quests changed: " .. needle)
 			end
 			local questData = io.read("src/shared/SurvivorCore/shared/QuestData.luau")
 			assert(
 				string.find(questData, 'QuestData.LOG_ATTR = "QuestLog"', 1, true),
-				"vendor LOG_ATTR renamed"
+				"SurvivorCore LOG_ATTR renamed"
 			)
-			assert(string.find(questData, "turnIn = def.turnIn == true,", 1, true), "vendor turnIn default")
+			assert(
+				string.find(questData, "turnIn = def.turnIn == true,", 1, true),
+				"SurvivorCore turnIn default"
+			)
 			assert(
 				string.find(
 					io.read("src/shared/SurvivorCore/foundation/Config.luau"),
@@ -823,7 +869,7 @@ local cases: { Case } = {
 					1,
 					true
 				),
-				"vendor Config.override assertion changed"
+				"SurvivorCore Config.override assertion changed"
 			)
 			assert(
 				string.find(
@@ -832,7 +878,7 @@ local cases: { Case } = {
 					1,
 					true
 				),
-				"vendor Progression quest mapping changed"
+				"SurvivorCore Progression quest mapping changed"
 			)
 			assert(
 				string.find(
@@ -881,7 +927,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Layer 5A survival: only Hunger/Thirst via the vendor stat system, never lethal, no MaxHealth write",
+		name = "Layer 5A survival: only Hunger/Thirst via the SurvivorCore stat system, never lethal, no MaxHealth write",
 		run = function(io)
 			local port = io.read(PORT)
 			local fnAt = string.find(port, "function Port.startSurvival()", 1, true)
@@ -910,14 +956,14 @@ local cases: { Case } = {
 			assert(define < override and override < register and register < onlyOurs, "config then register")
 			assert(onlyOurs < start and start < destroy and destroy < reset, "start, remote sweep, reset")
 			assert(at("return false") > 0, "boot failure must return false")
-			-- Exactly one stat registration and one vendor stat-system require, both in startSurvival.
+			-- Exactly one stat registration and one SurvivorCore stat-system require, both in startSurvival.
 			local _, regs = string.gsub(port, "Registries%.Stats%.register%(", "")
 			assert(regs == 1, "exactly one Stats registration, got " .. regs)
 			local _, statReq = string.gsub(port, "root%.systems%.SurvivalStats", "")
 			assert(statReq == 1, "SurvivalStats must be required exactly once")
 			local reqAt = string.find(port, "require(root.systems.SurvivalStats)", 1, true)
 			assert(reqAt and reqAt > fnAt and reqAt < fnEnd, "SurvivalStats required outside startSurvival")
-			-- Layer 5B: the vendor instant-change function is used exactly once in src, only inside
+			-- Layer 5B: the SurvivorCore instant-change function is used exactly once in src, only inside
 			-- Port.restoreSurvival (case-insensitive: any `x.adjust` counts).
 			local restoreAt =
 				string.find(port, "function Port.restoreSurvival(player, hunger, thirst)", 1, true)
@@ -929,14 +975,14 @@ local cases: { Case } = {
 				local _, n = string.gsub(lowered, "%.adjust[^%w_]", "")
 				adjustTotal += n
 				if n > 0 then
-					assert(path == PORT, path .. " uses the vendor adjust")
+					assert(path == PORT, path .. " uses the SurvivorCore adjust")
 				end
 			end
-			assert(adjustTotal == 1, "vendor adjust must be used exactly once, got " .. adjustTotal)
+			assert(adjustTotal == 1, "SurvivorCore adjust must be used exactly once, got " .. adjustTotal)
 			local adjustAt = string.find(string.lower(port), "%.adjust[^%w_]")
 			assert(
 				adjustAt and adjustAt > (restoreAt :: number) and adjustAt < (restoreEnd :: number),
-				"vendor adjust only inside Port.restoreSurvival"
+				"SurvivorCore adjust only inside Port.restoreSurvival"
 			)
 			local restore = string.sub(port, restoreAt :: number, restoreEnd :: number)
 			assert(
@@ -976,7 +1022,7 @@ local cases: { Case } = {
 					assert(not string.find(text, needle, 1, true), path .. " references " .. needle)
 				end
 			end
-			-- The vendor stat system is what ticks and clamps (read, not patched).
+			-- The SurvivorCore stat system is what ticks and clamps (read, not patched).
 			local vendor = io.read("src/shared/SurvivorCore/systems/SurvivalStats.luau")
 			for _, needle in ipairs({
 				"local rate = stat.ratePerSecond + sumModifiers(player, stat.name, step)",
@@ -988,15 +1034,18 @@ local cases: { Case } = {
 				"function SurvivalStats.adjust(player: Player, name: string, delta: number): number?",
 				"local nextValue = math.clamp(current + delta, 0, stat.max)",
 			}) do
-				assert(string.find(vendor, needle, 1, true), "vendor SurvivalStats changed: " .. needle)
+				assert(string.find(vendor, needle, 1, true), "SurvivorCore SurvivalStats changed: " .. needle)
 			end
 			local _, vendorRemotes = string.gsub(vendor, "Remotes", "")
-			assert(vendorRemotes == 0, "vendor SurvivalStats now touches remotes")
-			assert(not string.find(vendor, "Health", 1, true), "vendor SurvivalStats now touches Health")
+			assert(vendorRemotes == 0, "SurvivorCore SurvivalStats now touches remotes")
+			assert(
+				not string.find(vendor, "Health", 1, true),
+				"SurvivorCore SurvivalStats now touches Health"
+			)
 			local statConfig = io.read("src/shared/SurvivorCore/stats/StatConfig.luau")
 			assert(
 				string.find(statConfig, "applyTable(resolved, section[def.name])", 1, true),
-				"vendor StatConfig override layer changed"
+				"SurvivorCore StatConfig override layer changed"
 			)
 
 			-- EldoriaServer boots survival after quests and halts with error().
@@ -1023,7 +1072,10 @@ local cases: { Case } = {
 			assert(string.find(regen, "Enum.HumanoidStateType.Dead", 1, true), "dead humanoids skipped")
 			assert(string.find(regen, "Players.PlayerRemoving:Connect(", 1, true), "cleanup on leave")
 			assert(not string.find(regen, "TakeDamage", 1, true), "regen never damages")
-			assert(not string.find(regen, "root.systems", 1, true), "regen must not reach vendor systems")
+			assert(
+				not string.find(regen, "root.systems", 1, true),
+				"regen must not reach SurvivorCore systems"
+			)
 			for _, path in ipairs(io.list("src")) do
 				local text = io.read(path)
 				if string.find(text, "%.MaxHealth%s*=[^=]") then
@@ -1035,7 +1087,7 @@ local cases: { Case } = {
 			end
 			assert(not string.find(regen, "MaxHealth =", 1, true), "regen must never write MaxHealth")
 
-			-- HUD: read-only, no remotes, no vendor access.
+			-- HUD: read-only, no remotes, no SurvivorCore access.
 			local hud = io.read("src/client/EldoriaSurvival.client.luau")
 			for _, needle in ipairs({
 				"FireServer",
@@ -1162,7 +1214,7 @@ local cases: { Case } = {
 	{
 		name = "persistence is read-only: no write calls anywhere in src",
 		run = function(io)
-			for _, path in ipairs(io.list("src")) do
+			for _, path in ipairs(io.listAll("src")) do
 				local text = io.read(path)
 				for _, call in ipairs({ "SetAsync", "UpdateAsync", "RemoveAsync" }) do
 					assert(not string.find(text, call, 1, true), path .. " contains " .. call)
@@ -1228,16 +1280,15 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		-- The vendor is not frozen (owner decision 2026-12-20), but every vendor change must be
-		-- recorded in PATCHES.md. This guards the one Layer 6 change in Movement.luau.
-		name = "Layer 6 vendor change: Movement setWalkSpeed applies the speed factor and is recorded in PATCHES.md",
+		-- SurvivorCore is Eldoria code (ADR 0005). This guards the Layer 6 change in Movement.luau.
+		name = "Layer 6 change: Movement setWalkSpeed applies the speed factor",
 		run = function(io)
 			local vendor = io.read("src/shared/SurvivorCore/systems/Movement.luau")
 			local function section(startNeedle: string, endNeedle: string): string
 				local at = string.find(vendor, startNeedle, 1, true)
-				assert(at, "vendor lacks " .. startNeedle)
+				assert(at, "SurvivorCore lacks " .. startNeedle)
 				local stop = string.find(vendor, endNeedle, at :: number, true)
-				assert(stop, "vendor lacks " .. endNeedle)
+				assert(stop, "SurvivorCore lacks " .. endNeedle)
 				return string.sub(vendor, at :: number, stop :: number)
 			end
 			-- The scaled desired speed is computed in exactly one helper.
@@ -1285,10 +1336,10 @@ local cases: { Case } = {
 			)
 			local _, writes = string.gsub(vendor, "humanoid%.WalkSpeed = ", "")
 			-- setWalkSpeed + setupCharacter's spawn write, both scaled.
-			assert(writes == 2, "vendor Movement WalkSpeed writes changed: " .. writes)
+			assert(writes == 2, "SurvivorCore Movement WalkSpeed writes changed: " .. writes)
 			-- The remote contract the Eldoria client relies on: one boolean-only SprintIntent remote.
 			local _, events = string.gsub(vendor, "Remotes%.event%(", "")
-			assert(events == 1, "vendor Movement must create exactly one remote")
+			assert(events == 1, "SurvivorCore Movement must create exactly one remote")
 			assert(string.find(vendor, 'Remotes.event("SprintIntent")', 1, true), "SprintIntent remote")
 			assert(
 				string.find(vendor, 'if typeof(wantsToSprint) ~= "boolean" then', 1, true),
@@ -1296,28 +1347,12 @@ local cases: { Case } = {
 			)
 			assert(
 				string.find(vendor, 'return SurvivalStats.getValue(player, "Energy") or 0', 1, true),
-				"vendor Movement reads the Energy stat"
+				"SurvivorCore Movement reads the Energy stat"
 			)
-			local patches = io.read("vendor/SurvivorCore/PATCHES.md")
-			for _, needle in ipairs({
-				"src/systems/Movement.luau",
-				"desiredWalkSpeed",
-				'speed * (tonumber(humanoid:GetAttribute("EldoriaSpeedMult")) or 1)',
-				PIN,
-			}) do
-				assert(string.find(patches, needle, 1, true), "PATCHES.md lacks " .. needle)
-			end
-			assert(not string.find(patches, "within 0.1 s", 1, true), "PATCHES.md keeps the false claim")
-			local vendored = io.read("vendor/SurvivorCore/VENDORED.md")
-			assert(
-				not string.find(vendored, "provenance stays byte-identical", 1, true),
-				"VENDORED.md still claims byte-identical provenance"
-			)
-			assert(not string.find(patches, "No patches.", 1, true), "PATCHES.md still claims no patches")
 			local adapter = io.read("src/shared/Eldoria/SurvivorCoreAdapter.luau")
 			assert(
 				string.find(adapter, 'Adapter.SPEED_FACTOR_ATTRIBUTE = "EldoriaSpeedMult"', 1, true),
-				"attribute name must match the vendor patch"
+				"attribute name must match the Movement change"
 			)
 		end,
 	},
@@ -1361,7 +1396,7 @@ local cases: { Case } = {
 			assert(fnAt and fnEnd, "Port.startMovement missing")
 			local body = string.sub(port, fnAt :: number, fnEnd :: number)
 			local _, reqs = string.gsub(port, "root%.systems%.Movement", "")
-			assert(reqs == 1, "vendor Movement must be required exactly once, got " .. reqs)
+			assert(reqs == 1, "SurvivorCore Movement must be required exactly once, got " .. reqs)
 			local reqAt = string.find(port, "require(root.systems.Movement)", 1, true)
 			assert(reqAt and reqAt > fnAt and reqAt < fnEnd, "Movement required outside startMovement")
 			for _, path in ipairs(io.list("src")) do
@@ -1439,11 +1474,11 @@ local cases: { Case } = {
 				"movement boots after survival, error()"
 			)
 
-			-- Client: boolean-only intent on the vendor remote, read-only stamina bar, no vendor code.
+			-- Client: boolean-only intent on the SurvivorCore remote, read-only stamina bar, no SurvivorCore code.
 			local client = io.read("src/client/EldoriaSprint.client.luau")
 			assert(
 				string.find(client, 'ReplicatedStorage:WaitForChild("SurvivorCoreRemotes", 30)', 1, true),
-				"vendor remotes folder"
+				"SurvivorCore remotes folder"
 			)
 			assert(string.find(client, 'remotes:WaitForChild("SprintIntent", 30)', 1, true), "SprintIntent")
 			local _, fires = string.gsub(client, "FireServer%(", "")
@@ -1459,6 +1494,55 @@ local cases: { Case } = {
 				"require(remotes",
 			}) do
 				assert(not string.find(client, needle, 1, true), "sprint client must not use " .. needle)
+			end
+		end,
+	},
+	{
+		name = "no numeric asset ids ship in src except the catalogued allowlist",
+		run = function(io)
+			local allowed = { ["243098098"] = true } -- recorded in docs/MODEL-INVENTORY.md
+			local files = io.listAll("src")
+			assert(#files >= 100, "asset walk visited only " .. #files .. " files")
+			local seen = {}
+			for _, path in ipairs(files) do
+				seen[path] = true
+				for _, id in ipairs(scanAssetIds(io.read(path))) do
+					assert(
+						allowed[id],
+						path
+							.. " references uncatalogued asset id "
+							.. id
+							.. "; add it to the asset catalog and THIRD-PARTY-NOTICES.md first (AGENTS.md, docs/SECURITY-AND-LICENSING.md)"
+					)
+				end
+			end
+			assert(seen["src/shared/SurvivorCore/stats/StatDefs.luau"], "walk must include StatDefs")
+			assert(
+				seen["src/shared/SurvivorCore/shared/MovementConfig.luau"],
+				"walk must include MovementConfig"
+			)
+		end,
+	},
+	{
+		name = "asset id scanner flags numeric ids and ignores engine paths and placeholders",
+		run = function()
+			for _, bad in ipairs({
+				'Icon = "rbxassetid://123456"',
+				'x = "rbxthumb://type=Asset&id=987654&w=150&h=150"',
+				'u = "https://assetdelivery.roblox.com/v1/asset/?id=555666"',
+				"InsertService:LoadAsset(1)\nlocal m = fromAssetId( 777888 )",
+				"SoundId = 1234567",
+			}) do
+				assert(#scanAssetIds(bad) == 1, "scanner must flag: " .. bad)
+			end
+			for _, good in ipairs({
+				'p = "rbxasset://sounds/action_jump.mp3"',
+				"-- format rbxassetid://<id> or rbxassetid://…",
+				'pattern = "rbxassetid://(%d+)"',
+				'Icon = ""',
+				"UserId = 12",
+			}) do
+				assert(#scanAssetIds(good) == 0, "scanner must pass: " .. good)
 			end
 		end,
 	},

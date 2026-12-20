@@ -169,6 +169,19 @@ local function listLuau(directory: string, out: { string }?): { string }
 	end
 	return result
 end
+-- Unfiltered walk for guards that must also cover src/shared/SurvivorCore (no skip).
+local function listAll(directory: string, out: { string }?): { string }
+	local result = out or {}
+	for _, name in ipairs(fs.readDir(directory)) do
+		local path = directory .. "/" .. name
+		if fs.isDir(path) then
+			listAll(path, result)
+		elseif string.match(name, "%.luau$") or string.match(name, "%.json$") then
+			table.insert(result, path)
+		end
+	end
+	return result
+end
 local function countFiles(directory: string): number
 	local n = 0
 	for _, name in ipairs(fs.readDir(directory)) do
@@ -181,20 +194,21 @@ local function countFiles(directory: string): number
 	end
 	return n
 end
-local vendorIo = {
+local guardIo = {
 	read = fs.readFile,
 	exists = fs.isFile,
 	countFiles = countFiles,
 	list = listLuau,
+	listAll = listAll,
 	decodeJson = function(text: string): any
 		return serde.decode("json", text)
 	end,
 }
-for _, case in ipairs(require("./shared/VendorSurvivorCoreCases")) do
-	table.insert(suites, { case = case, subject = vendorIo })
+for _, case in ipairs(require("./shared/SurvivorCoreGuardCases")) do
+	table.insert(suites, { case = case, subject = guardIo })
 end
 for _, case in ipairs(require("./shared/EnemyPlacementCases")) do
-	table.insert(suites, { case = case, subject = vendorIo })
+	table.insert(suites, { case = case, subject = guardIo })
 end
 
 local passed, failed = 0, 0

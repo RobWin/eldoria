@@ -63,7 +63,7 @@ local function regenBlocked(player: Player): boolean
 	return atMax("Hunger") or atMax("Thirst") or atMax("Fatigue")
 end
 
--- Eldoria patch (PATCHES.md 1): the speed the Humanoid should have = base speed * the per-player
+-- Eldoria change (migration plan, Layer 6): the speed the Humanoid should have = base speed * the per-player
 -- race factor attribute (missing or non-numeric = 1). Every WalkSpeed decision compares against it.
 local function desiredWalkSpeed(humanoid: Humanoid, speed: number): number
 	return speed * (tonumber(humanoid:GetAttribute("EldoriaSpeedMult")) or 1)

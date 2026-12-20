@@ -59,17 +59,23 @@ if #missing > 0 then
 	process.exit(1)
 end
 
--- Vendored SurvivorCore: pin recorded, license present, mapped only as described below.
-local vendorPin = "a0133473e3ce93fc805c9faf872cb750df1e11f5"
-for _, path in ipairs({ "vendor/SurvivorCore/LICENSE", "vendor/SurvivorCore/VENDORED.md" }) do
+-- Adopted SurvivorCore: MIT notice kept (init.luau header + LICENSES/), mapped only as described below.
+for _, path in ipairs({ "LICENSES/SurvivorCore-MIT.txt", "THIRD-PARTY-NOTICES.md" }) do
 	if not fs.isFile(path) then
-		stdio.ewrite("Missing vendor file: " .. path .. "\n")
+		stdio.ewrite("Missing licence file: " .. path .. "\n")
 		process.exit(1)
 	end
 end
-if not string.find(fs.readFile("vendor/SurvivorCore/VENDORED.md"), vendorPin, 1, true) then
-	stdio.ewrite("VENDORED.md does not record pin " .. vendorPin .. "\n")
-	process.exit(1)
+local initHeader = string.sub(fs.readFile("src/shared/SurvivorCore/init.luau"), 1, 3000)
+for _, needle in ipairs({
+	"MIT License",
+	"Copyright (c) 2026 Samuel Lison",
+	"Permission is hereby granted, free of charge",
+}) do
+	if not string.find(initHeader, needle, 1, true) then
+		stdio.ewrite("SurvivorCore init.luau header lacks the MIT notice: " .. needle .. "\n")
+		process.exit(1)
+	end
 end
 -- Layer 1 (flag off by default): only src/shared/SurvivorCore is mapped, as
 -- ReplicatedStorage.SurvivorCore; client modules and ToolEquip are glob-ignored, no Templates.
@@ -77,14 +83,14 @@ local projectText = fs.readFile("default.project.json")
 local project = serde.decode("json", projectText)
 local mapped = project.tree.ReplicatedStorage.SurvivorCore
 local ignores = project.globIgnorePaths or {}
-local _, vendorRefs = string.gsub(projectText, "src/shared/SurvivorCore", "")
+local _, coreRefs = string.gsub(projectText, "src/shared/SurvivorCore", "")
 local ignored = {}
 for _, pattern in ipairs(ignores) do
 	ignored[pattern] = string.sub(pattern, 1, 23) == "src/shared/SurvivorCore"
 end
 local mappingOk = mapped ~= nil
 	and mapped["$path"] == "src/shared/SurvivorCore"
-	and vendorRefs == 1 + #ignores
+	and coreRefs == 1 + #ignores
 	and ignored["src/shared/SurvivorCore/client/**"] == true
 	and ignored["src/shared/SurvivorCore/systems/ToolEquip.luau"] == true
 	and not string.find(projectText, "Templates", 1, true)

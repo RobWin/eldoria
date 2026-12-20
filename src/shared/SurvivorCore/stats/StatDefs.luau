@@ -25,7 +25,7 @@ export type StatDef = {
 	warnAt: number, -- warn within this percent of the dangerous end (0-100)
 	display: boolean, -- show in the HUD by default
 	attribute: string, -- Player attribute name (defaults to `name`)
-	icon: string?, -- HUD icon asset id; engine ships free default icons (overridable per stat)
+	icon: string?, -- HUD icon asset id; empty by default (upstream icon ids removed as unverified origin)
 	valueFormat: string?, -- HUD numeric readout: "fraction" | "percent" | "value" | "none"
 }
 
@@ -36,7 +36,7 @@ local function perHours(hours: number): number
 	return 100 / (hours * 3600)
 end
 
--- The shipped defaults. Numbers + default icons ported from The Counter Earth.
+-- The shipped defaults. Numbers ported from The Counter Earth; icon asset ids removed (unverified origin).
 -- Hunger/Thirst/Fatigue/Poison start at 0 and rise toward 100 = bad (`dangerHigh = true`,
 -- so their bars fill up as they worsen). Health/Energy/Blood are resources (`dangerHigh =
 -- false`: 0 = bad). Energy is driven by the Movement system (sprint/jump/regen); Health by
@@ -51,7 +51,7 @@ StatDefs.DEFAULTS = {
 		invert = false,
 		warnAt = 25,
 		display = true,
-		icon = "rbxassetid://88514622686548",
+		icon = "",
 	},
 	{
 		name = "Energy",
@@ -62,7 +62,7 @@ StatDefs.DEFAULTS = {
 		invert = false,
 		warnAt = 25,
 		display = true,
-		icon = "rbxassetid://129856164091801",
+		icon = "",
 	},
 	{
 		name = "Hunger",
@@ -73,7 +73,7 @@ StatDefs.DEFAULTS = {
 		invert = false,
 		warnAt = 25,
 		display = true,
-		icon = "rbxassetid://138699077112926",
+		icon = "",
 	},
 	{
 		name = "Thirst",
@@ -84,7 +84,7 @@ StatDefs.DEFAULTS = {
 		invert = false,
 		warnAt = 25,
 		display = true,
-		icon = "rbxassetid://124374881225649",
+		icon = "",
 	},
 	{
 		name = "Fatigue",
@@ -95,7 +95,7 @@ StatDefs.DEFAULTS = {
 		invert = false,
 		warnAt = 25,
 		display = true,
-		icon = "rbxassetid://102789813187589",
+		icon = "",
 	},
 	{
 		name = "Poison",
@@ -106,7 +106,7 @@ StatDefs.DEFAULTS = {
 		invert = false,
 		warnAt = 25,
 		display = true,
-		icon = "rbxassetid://86406240258610",
+		icon = "",
 	},
 	{
 		name = "Blood",
@@ -117,7 +117,7 @@ StatDefs.DEFAULTS = {
 		invert = false,
 		warnAt = 25,
 		display = true,
-		icon = "rbxassetid://139788071928396",
+		icon = "",
 	},
 }
 
@@ -143,7 +143,7 @@ function StatDefs.install()
 			invert = def.invert,
 			warnAt = def.warnAt,
 			display = def.display,
-			icon = def.icon or "", -- engine ships a default icon; owners override via config/Assets
+			icon = def.icon or "", -- no default icon ships; owners register their own
 			valueFormat = def.valueFormat or "fraction",
 		}
 		Registries.Stats.register({
