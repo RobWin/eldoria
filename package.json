@@ -1,0 +1,1 @@
+{"name":"eldoria-asset-stack","version":"0.1.0","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"assets":"node tools/assets.mjs","test":"node --test tests/*.test.mjs","doctor":"node tools/assets.mjs doctor"}}

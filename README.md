@@ -53,3 +53,15 @@ To restore the current world, open `Eldoria-original.rbxl` in Roblox Studio. Con
 | `lune run scripts/validate-source-inventory.luau` | Check required exported files |
 
 See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for workflow limits and [docs/TEST-STRATEGY.md](docs/TEST-STRATEGY.md) for verification scope.
+
+## Local 3D asset development
+
+Coding agents can start Blender headlessly, generate or edit an asset, export GLB and render review images without leaving Blender open. Install Node.js 22+ and native Blender, then run:
+
+```powershell
+npm run doctor
+npm test
+npm run assets -- build demo-crate
+```
+
+See [docs/LOCAL-ASSET-STACK.md](docs/LOCAL-ASSET-STACK.md) for Blender and Roblox Studio setup, optional upstream agent skills, and the test-place handoff. This does not change the Rojo code mapping or the baseline Studio world.

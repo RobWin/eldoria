@@ -369,7 +369,7 @@ local function buildQuadruped(model, root, cfg)
 	root.Color = cfg.FurColor
 	root.Material = Enum.Material.Fabric
 	local headCF = root.CFrame * CFrame.new(0, root.Size.Y * 0.35, -root.Size.Z / 2 - 0.55)
-	part({
+	local _head = part({
 		Name = "Head",
 		Shape = "Ball",
 		Size = Vector3.new(1.3, 1.2, 1.3),
@@ -964,7 +964,7 @@ ENEMY_TEMPLATES.Kobold = {
 	HipHeight = 1.3,
 	Build = function(model, root, variant)
 		local scales = variant == "Green" and Color3.fromRGB(100, 135, 85) or Color3.fromRGB(125, 100, 70)
-		buildSmallHumanoid(model, root, {
+		local _head = buildSmallHumanoid(model, root, {
 			Skin = scales,
 			Cloth = Color3.fromRGB(98, 84, 58),
 			LegLength = 1.3,

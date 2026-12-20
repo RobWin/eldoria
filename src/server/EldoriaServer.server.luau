@@ -323,6 +323,17 @@ local enemiesFolder = Instance.new("Folder")
 enemiesFolder.Name = "Enemies"
 enemiesFolder.Parent = workspace
 
+local function _weldAll(model, root)
+	for _, p in ipairs(model:GetDescendants()) do
+		if p:IsA("BasePart") and p ~= root then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = root
+			weld.Part1 = p
+			weld.Parent = p
+		end
+	end
+end
+
 local CreatureFactory = require(ReplicatedStorage.Eldoria.CreatureFactory)
 
 local function makeEnemy(config, position)

@@ -183,7 +183,7 @@ for i, raceId in ipairs(order) do
 		end
 		chosen = true
 		Remotes.SelectRace:FireServer(raceId)
-		for _ = 1, 8 do
+		for _i2 = 1, 8 do
 			overlay.BackgroundTransparency += 0.1
 			task.wait(0.03)
 		end
