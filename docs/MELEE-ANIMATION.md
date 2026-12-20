@@ -2,13 +2,16 @@
 
 Client presentation for sword and axe swings, PC first (mouse click via `Tool.Activated`; no touch, gamepad
 or Input Action System yet). SurvivorCore Combat stays the single damage authority and no remote is added.
-Status: code exists, no real animation exists. Checked in Studio only with placeholders: first against a fake
-server, then in a scratch place against the real SurvivorCore: first at commit 405e866 (with a patch), then a
-fresh re-run on the committed content (6e2f5e3 = 31c2326, unpatched) on 2026-12-20 (see Studio verification and
-Integration scenario). The strict buffered-gap assertion was removed after the re-run and that change is not
-re-run. The buffered gap margin (about 32 ms to the 0.6 s cooldown) is an open risk with unknown cause.
-Pose data for all five swings exists (`MeleePoseData.luau`, first-guess numbers, validated by unit tests only):
-it is visually unverified until the Studio screenshot loop, and no id is set until the user has published.
+Status: code exists, no authored animation exists; since the procedural default (below) sword and axe steps
+play a code-driven pose instead of the default toolslash. The procedural pose is NOT yet verified in Studio.
+Earlier Studio checks used placeholders only: first against a fake server, then in a scratch place against the
+real SurvivorCore: first at commit 405e866 (with a patch), then a fresh re-run on the committed content
+(6e2f5e3 = 31c2326, unpatched) on 2026-12-20 (see Studio verification and Integration scenario); those runs
+covered the default toolslash path, not the procedural pose. The strict buffered-gap assertion was removed after
+the re-run and that change is not re-run. The buffered gap margin (about 32 ms to the 0.6 s cooldown) is an open
+risk with unknown cause.
+Pose data for all five swings also exists as `MeleePoseData.luau` (first-guess numbers, validated by unit tests only,
+tuned values pending); it is the basis for authored animations (user publishes) and for the procedural driver.
 
 ## Pieces
 
@@ -21,6 +24,29 @@ it is visually unverified until the Studio screenshot loop, and no id is set unt
 - `src/client/MeleeAnimator.luau`: plays the track, schedules the send, optional blade trail.
 - `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; unchanged behaviour when no id is set.
 - `ItemData.weaponType` (`sword` or `axe`) selects the config; pickaxe, staff and others have none and keep `toolslash`.
+- `src/shared/Eldoria/MeleeSwingPose.luau`: pure keyframe evaluation (smoothstep, degrees in, radians out).
+
+## Procedural default swing
+
+Every step in `MeleeAnimations` carries a `pose`: keyframes `{t, pitch, roll, yaw, waist}` in degrees
+(pitch = RightShoulder X, roll = Z, yaw = Y, waist = Waist Y). With all `animationId`s empty the previous
+default `toolslash` is no longer played for sword/axe (it had no windup and the tip moved backwards); instead
+`MeleeAnimator` multiplies the offsets onto `joint.Transform` of `RightShoulder` and `Waist` every
+`RunService.PreSimulation` (after the Animator; never C0/C1; skipped when the Humanoid is dead, has no
+Animator or `Animator.EvaluationThrottled`). An authored `animationId` still wins over the pose for that step.
+`hasAnimation` is true when any step has an id or a pose; a step with neither keeps hitDelay 0 and the toolslash.
+
+Measured in Studio (R15, AnimationConstraint joints): RightShoulder +70 deg pitch raises the sword overhead,
+-70 deg swings it down/forward; roll -60 deg moves the tip right (+3.5 studs), +60 left; Waist +40 deg yaw twists
+left, -40 right. Prototype swords and the axe/other melee prototype use `Tool.Grip = CFrame.Angles(-50 deg, 0, 0)`
+(blade about 45 deg up-forward); template weapons keep their authored grip.
+
+Rules (tested): first and last keyframe all zero, last time == `duration` < 0.6 s, times strictly increasing,
+`hitDelay <= 0.15` and inside the strike phase (windup keyframe time - 0.02 up to the next keyframe time). The
+trail runs over the same strike phase. Sword steps: 0.50/0.50/0.55 s; axe steps 0.55 s.
+
+Limits: client-only, other players do not see the procedural pose (replicate via an attribute later); the exact
+feel and the tuned values are NOT yet verified in Studio.
 
 ## Authority: hitDelay, not the marker
 
@@ -72,7 +98,7 @@ come only from the USER's upload under the game's account; agents upload nothing
 5. Set `animationId` in `MeleeAnimations.luau` only after a loaded track reports `Length > 0` for that id in a
    playtest, ideally also on a second client (an unauthorized id plays nothing and is not detected).
 - Register ids by editing `animationId` of the step in `MeleeAnimations.weapons` (read per swing).
-  An empty id means default `toolslash`, `hitDelay` 0 and immediate send. A non-empty id keeps its `hitDelay`. If `LoadAnimation` throws, that swing falls back to the default slash but still uses the configured `hitDelay`. `LoadAnimation` does not throw for a bad or unauthorized id: the track then plays nothing, no slash is shown and the send is still delayed by `hitDelay` (not detected, known limitation).
+  An empty id with a `pose` plays the procedural swing and keeps `hitDelay`; an empty id without a pose means default `toolslash`, `hitDelay` 0 and immediate send. A non-empty id keeps its `hitDelay`. If `LoadAnimation` throws, that swing falls back to the default slash but still uses the configured `hitDelay`. `LoadAnimation` does not throw for a bad or unauthorized id: the track then plays nothing, no slash is shown and the send is still delayed by `hitDelay` (not detected, known limitation).
 - Every `CombatSwing` the client sends (also non-animated tools such as the pickaxe) is recorded in the shared gate, because the server cooldown is per player across all tools.
 - Placeholders for a Studio session: `tools/studio/melee-animation-harness.luau` (not shipped, not mapped;
   its sequences have only `Hit`/`End`, which the trail still handles).
@@ -189,7 +215,7 @@ procedural fallback tools, PlaceId 0 plus nonce guard. The three SUMMARY lines v
   0.633 s leaves only about 33 ms margin to the 0.6 s cooldown under +/-40 ms jitter, so it is NOT a robustness
   proof.
 
-Finding, not fixed here (out of scope for this change): the `StoneAxe` fallback tool's `Blade` is never welded.
+Finding (now fixed in `EldoriaServer.server.luau`: tip placed before parenting, weld parented; source-guard tested, not re-run in Studio): the `StoneAxe` fallback tool's `Blade` was never welded.
 `src/server/EldoriaServer.server.luau:228-232` creates the `WeldConstraint` but never sets `weld.Parent`, so the
 Blade ends about 209 studs from the Handle and the trail ends up on the Handle. Swords: Blade welded, distance 2.7,
 trail ok.
