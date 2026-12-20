@@ -10,8 +10,11 @@ local RunService = game:GetService("RunService")
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
-local weatherRemote = ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("Remotes"):WaitForChild("WeatherChanged", 10)
-if not weatherRemote then return end
+local weatherRemote =
+	ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("Remotes"):WaitForChild("WeatherChanged", 10)
+if not weatherRemote then
+	return
+end
 
 -- Invisible rain cloud that hovers above the camera
 local rainPart = Instance.new("Part")
@@ -55,7 +58,9 @@ weatherRemote.OnClientEvent:Connect(function(stateId)
 	if rate == 0 then
 		-- Detach once the last drops have fallen out
 		task.delay(2, function()
-			if emitter.Rate == 0 then rainPart.Parent = nil end
+			if emitter.Rate == 0 then
+				rainPart.Parent = nil
+			end
 		end)
 	end
 end)
