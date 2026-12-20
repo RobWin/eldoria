@@ -155,3 +155,4 @@ The typed Systems42 IDs BB-038–042 retain their original target meanings. Curr
 | --- | --- | --- |
 | BB-054 | Race outfit and environment candidate asset sources | assets/source/; assets/specs/; assets/catalog/roblox-asset-ids.md; assets/studio/eldoria-assets.rbxm; tools/gen/ |
 | BB-055 | Pure monetization policy gate | src/server/PolicyGate.luau; tests/shared/PolicyGateCases.luau |
+| BB-056 | Pure receipt decision (unwired, mocked store; blocked by #12 for wiring) | src/server/ReceiptLedger.luau; tests/shared/ReceiptLedgerCases.luau |

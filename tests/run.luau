@@ -223,6 +223,15 @@ for _, case in ipairs(require("./shared/PolicyGateCases")) do
 	table.insert(suites, { case = case, subject = policyGate })
 end
 
+-- Pure receipt decision; unwired, mocked store only (#16 first slice).
+local receiptLedger = luau.load(fs.readFile("src/server/ReceiptLedger.luau"), {
+	debugName = "ReceiptLedger",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/ReceiptLedgerCases")) do
+	table.insert(suites, { case = case, subject = receiptLedger })
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case
