@@ -28,6 +28,16 @@ Stable requirement IDs below are provisional until a Systems42 migration decisio
 | FR-012 | Instrument economic and gameplay outcomes and support validated versioned balancing configuration. | Should | [#7](https://github.com/RobWin/eldoria/issues/7), [#19](https://github.com/RobWin/eldoria/issues/19), [#20](https://github.com/RobWin/eldoria/issues/20) |
 | FR-013 | Support solo and cooperative play, fair personal loot and optional, explicitly scoped PvP. | Must for solo/coop; could for PvP | [#1](https://github.com/RobWin/eldoria/issues/1) |
 | FR-014 | Persist character, equipment, inventory, settlement and expedition state; allow exit at any time and restore a defined safe recovery state. | Must | [#1](https://github.com/RobWin/eldoria/issues/1), [#2](https://github.com/RobWin/eldoria/issues/2), [#3](https://github.com/RobWin/eldoria/issues/3) |
+| FR-015 | Preserve existing ownership while extending item definitions with positive integer width/height, rotation, stack limits, equipment compatibility and optional mass. Migrate count-based inventories and tool representations exactly once; retain overflow in recoverable storage. | Must | [#27](https://github.com/RobWin/eldoria/issues/27) |
+| FR-016 | Place, move, rotate, split, merge and auto-place items in a bounded rectangular grid; reject overlap, invalid stacks and out-of-bounds without mutation. Auto-place deterministically. | Must | [#28](https://github.com/RobWin/eldoria/issues/28) |
+| FR-017 | Carry a base pouch and equip backpacks with distinct grid sizes. Swap bags atomically or reject if contents cannot be safely repacked/transferred. No arbitrary nesting in MVP. | Must | [#29](https://github.com/RobWin/eldoria/issues/29) |
+| FR-018 | Move items between owned containers, loot sources and authorized settlement storage with stable identity, capacity checks and replay-safe claims. Preserve secured status independently of location. | Must | [#30](https://github.com/RobWin/eldoria/issues/30) |
+| FR-019 | Support typed head/chest/legs/hands/feet, main/off hand, back/belt, neck/rings/trinket/quiver slots. Enforce hand occupancy and compatibility; swap atomically and derive stats from actual gear. No race/class locks. | Must | [#31](https://github.com/RobWin/eldoria/issues/31) |
+| FR-020 | Reflect equipped armor, weapons, shields and backpacks on the four race models; update on respawn and unequip without duplicate attachments or significant clipping. | Must | [#32](https://github.com/RobWin/eldoria/issues/32) |
+| FR-021 | Provide configurable hotbar references without extra storage; validate owned gear and selected actions before deployment. Loadout templates refer to existing items, not copies; respect expedition risk and recovery. | Must | [#33](https://github.com/RobWin/eldoria/issues/33), [#35](https://github.com/RobWin/eldoria/issues/35) |
+| FR-022 | Distinguish permanently learned spells from bounded active loadouts, mana, consumable scrolls and rechargeable abilities. Use authoritative accepted-action charge rules. | Should | [#34](https://github.com/RobWin/eldoria/issues/34) |
+| FR-023 | Show grid, character preview, item sizes, stack counts, comparison, durability/charges and secured/trade status. Support drag and non-drag actions, sorting, quick transfers and clear server-rejection feedback on desktop, touch and gamepad. | Must | [#36](https://github.com/RobWin/eldoria/issues/36), [#37](https://github.com/RobWin/eldoria/issues/37) |
+| FR-024 | Evaluate optional total carried/equipped mass, configurable encumbrance and category-specific bags after the core grid experience is verified. Adopt only with evidence of enjoyable choices; no paid-only essential capacity. | Could | [#38](https://github.com/RobWin/eldoria/issues/38) |
 
 ## Quality requirements
 
@@ -42,6 +52,9 @@ Stable requirement IDs below are provisional until a Systems42 migration decisio
 | QR-007 Maintainability | A clean checkout restores the managed source; pinned toolchain and CI validate formatting, lint, source inventory and build. Studio-only content is documented; no false claim that a code build is a complete game build. | Engineering foundation |
 | QR-008 Configuration safety | Invalid or unavailable balancing config cannot corrupt existing items or transactions; versioned changes can be rolled back and tested deterministically. | #20 |
 | QR-009 Privacy | Automated tests use isolated data; analytics excludes sensitive player data; public artifacts contain no secrets, player data or unlicensed material. | #7, #16, #19, #21 |
+| QR-010 Preserve inventory invariants and atomic swaps | Zero overlap, out-of-bounds, duplicate identity, unintended loss or partial swap across deterministic and seeded tests. | #24, #27, #28, #29, #30, #31, #35, #36 |
+| QR-011 Keep equipment visuals and actions consistent | All required armor/weapon/backpack examples match state across four races; zero duplicate visuals and invalid actions; screenshot matrix reviewed. | #25, #31, #32, #33, #34, #37 |
+| QR-012 Make inventory interaction accessible and understandable | All essential scenarios completable without drag/hover; record device performance and task completion baseline; no paid-only capacity requirement. | #26, #36, #37, #38 |
 
 ## Constraints and non-goals
 
@@ -55,7 +68,7 @@ Stable requirement IDs below are provisional until a Systems42 migration decisio
 ## Release and verification strategy
 
 1. Preserve and test the existing Greenvale game; deliver prepare/explore/extract/upgrade loop (#1–#3).
-2. Establish item identity, lifecycle, gold and crafting fundamentals (#4, #8–#11).
+2. Establish item identity (#8/#27), spatial inventory (#24/#28–#30), equipment and accessible UI (#25/#26), then lifecycle, gold and crafting fundamentals (#4, #9–#11). Add spells and optional carrying weight after the core loop is verified.
 3. Prove transaction safety before enabling direct trade or cross-server marketplace (#5, #12–#14).
 4. Evaluate platform capabilities and add approved optional products only after receipt/policy verification (#6, #15–#18).
 5. Instrument and balance through isolated simulations and real playtests (#7, #19–#20).
@@ -65,3 +78,6 @@ Each delivery story has measurable acceptance criteria, test requirements and a 
 
 
 See [quality scenarios](QUALITY-GOALS.md), [solution strategy](SOLUTION-STRATEGY.md) and [issue traceability](REQUIREMENTS-TRACEABILITY.md).
+
+
+See [Inventory and equipment design](INVENTORY-DESIGN.md).

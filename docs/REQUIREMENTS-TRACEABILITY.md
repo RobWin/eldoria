@@ -1,6 +1,6 @@
 # Requirements and delivery traceability
 
-Every open issue has a numbered implementation checklist. FR-101–121 are typed wiki issue pages, not replacement PRD IDs. The SOL labels refer to sections in the consolidated strategy.
+Every open issue has a numbered implementation checklist. FR-101–121 and FR-124–138 are typed wiki issue pages, not replacement PRD IDs. The SOL labels refer to sections in the consolidated strategy.
 
 | Issue | Wiki ID | PRD requirements | Quality goals | Strategy | Plan |
 | --- | --- | --- | --- | --- | --- |
@@ -25,5 +25,20 @@ Every open issue has a numbered implementation checklist. FR-101–121 are typed
 | [#19](https://github.com/RobWin/eldoria/issues/19) | FR-119 | FR-012 | QR-008, QR-009 | [SOL-005](SOLUTION-STRATEGY.md#sol-005) | [Checklist](https://github.com/RobWin/eldoria/issues/19#issuecomment-7876067326) |
 | [#20](https://github.com/RobWin/eldoria/issues/20) | FR-120 | FR-012 | QR-004, QR-008, QR-009 | [SOL-005](SOLUTION-STRATEGY.md#sol-005) | [Checklist](https://github.com/RobWin/eldoria/issues/20#issuecomment-7876067732) |
 | [#21](https://github.com/RobWin/eldoria/issues/21) | FR-121 | Enabler | QR-007, QR-009 | [SOL-006](SOLUTION-STRATEGY.md#sol-006) | [Checklist](https://github.com/RobWin/eldoria/issues/21#issuecomment-7876068056) |
+| [#24](https://github.com/RobWin/eldoria/issues/24) | FR-124 | FR-015, FR-016, FR-017, FR-018 | QR-001, QR-002, QR-005, QR-010 | [SOL-007](SOLUTION-STRATEGY.md#sol-007) | [Checklist](https://github.com/RobWin/eldoria/issues/24#issuecomment-7882794411) |
+| [#25](https://github.com/RobWin/eldoria/issues/25) | FR-125 | FR-019, FR-020, FR-021, FR-022 | QR-001, QR-004, QR-005, QR-011 | [SOL-008](SOLUTION-STRATEGY.md#sol-008) | [Checklist](https://github.com/RobWin/eldoria/issues/25#issuecomment-7882794736) |
+| [#26](https://github.com/RobWin/eldoria/issues/26) | FR-126 | FR-023, FR-024 | QR-006, QR-010, QR-011, QR-012 | [SOL-009](SOLUTION-STRATEGY.md#sol-009) | [Checklist](https://github.com/RobWin/eldoria/issues/26#issuecomment-7882795043) |
+| [#27](https://github.com/RobWin/eldoria/issues/27) | FR-127 | FR-015 | QR-001, QR-007, QR-010 | [SOL-007](SOLUTION-STRATEGY.md#sol-007) | [Checklist](https://github.com/RobWin/eldoria/issues/27#issuecomment-7882795429) |
+| [#28](https://github.com/RobWin/eldoria/issues/28) | FR-128 | FR-016 | QR-001, QR-005, QR-010 | [SOL-007](SOLUTION-STRATEGY.md#sol-007) | [Checklist](https://github.com/RobWin/eldoria/issues/28#issuecomment-7882795768) |
+| [#29](https://github.com/RobWin/eldoria/issues/29) | FR-129 | FR-017 | QR-001, QR-005, QR-010 | [SOL-007](SOLUTION-STRATEGY.md#sol-007) | [Checklist](https://github.com/RobWin/eldoria/issues/29#issuecomment-7882796070) |
+| [#30](https://github.com/RobWin/eldoria/issues/30) | FR-130 | FR-018 | QR-001, QR-002, QR-005, QR-010 | [SOL-007](SOLUTION-STRATEGY.md#sol-007) | [Checklist](https://github.com/RobWin/eldoria/issues/30#issuecomment-7882796384) |
+| [#31](https://github.com/RobWin/eldoria/issues/31) | FR-131 | FR-019 | QR-001, QR-005, QR-011 | [SOL-008](SOLUTION-STRATEGY.md#sol-008) | [Checklist](https://github.com/RobWin/eldoria/issues/31#issuecomment-7882796684) |
+| [#32](https://github.com/RobWin/eldoria/issues/32) | FR-132 | FR-020 | QR-006, QR-011 | [SOL-008](SOLUTION-STRATEGY.md#sol-008) | [Checklist](https://github.com/RobWin/eldoria/issues/32#issuecomment-7882796940) |
+| [#33](https://github.com/RobWin/eldoria/issues/33) | FR-133 | FR-021 | QR-005, QR-006, QR-011 | [SOL-008](SOLUTION-STRATEGY.md#sol-008) | [Checklist](https://github.com/RobWin/eldoria/issues/33#issuecomment-7882797300) |
+| [#34](https://github.com/RobWin/eldoria/issues/34) | FR-134 | FR-022 | QR-001, QR-004, QR-005, QR-011 | [SOL-008](SOLUTION-STRATEGY.md#sol-008) | [Checklist](https://github.com/RobWin/eldoria/issues/34#issuecomment-7882797642) |
+| [#35](https://github.com/RobWin/eldoria/issues/35) | FR-135 | FR-003, FR-014, FR-021 | QR-001, QR-002, QR-005, QR-010 | [SOL-008](SOLUTION-STRATEGY.md#sol-008) | [Checklist](https://github.com/RobWin/eldoria/issues/35#issuecomment-7882797989) |
+| [#36](https://github.com/RobWin/eldoria/issues/36) | FR-136 | FR-023 | QR-006, QR-010, QR-012 | [SOL-009](SOLUTION-STRATEGY.md#sol-009) | [Checklist](https://github.com/RobWin/eldoria/issues/36#issuecomment-7882798348) |
+| [#37](https://github.com/RobWin/eldoria/issues/37) | FR-137 | FR-023 | QR-006, QR-011, QR-012 | [SOL-009](SOLUTION-STRATEGY.md#sol-009) | [Checklist](https://github.com/RobWin/eldoria/issues/37#issuecomment-7882798681) |
+| [#38](https://github.com/RobWin/eldoria/issues/38) | FR-138 | FR-024 | QR-004, QR-008, QR-012 | [SOL-009](SOLUTION-STRATEGY.md#sol-009) | [Checklist](https://github.com/RobWin/eldoria/issues/38#issuecomment-7882799037) |
 
 FR-001 is a coverage gap; no completion is inferred from the existing snapshot. See [PRD](PRD.md), [quality goals](QUALITY-GOALS.md) and [Systems42 index](../sys42/spec/index.md). Update the existing issue comment after each verified implementation slice.

@@ -4,11 +4,11 @@ type: "solution-strategy"
 title: "Eldoria target architecture"
 status: "draft"
 created: "2026-12-19"
-updated: "2026-12-19"
-sources: ["[[SRC-001-eldoria-vision-and-prd-baseline]]"]
+updated: "2026-12-20"
+sources: ["[[SRC-001-eldoria-vision-and-prd-baseline]]","[[SRC-003-inventory-equipment-and-loadout-concept]]"]
 related: []
 tags: ["solution-strategy"]
-drivers: ["[[QR-001-conserve-items-and-gold]]","[[QR-002-recover-interrupted-transactions]]","[[QR-003-fulfill-purchases-exactly-once]]","[[QR-004-preserve-fair-free-player-progression]]","[[QR-005-reject-unauthorized-gameplay-mutations]]","[[QR-006-support-accessible-multiplayer-performance]]","[[QR-007-reproduce-managed-source-and-builds]]","[[QR-008-safely-change-balancing-configuration]]","[[QR-009-protect-data-and-public-documentation]]","[[GOAL-002-enjoy-repeatable-expeditions]]","[[GOAL-003-develop-a-sustainable-item-economy]]","[[GOAL-004-enable-trustworthy-player-exchange]]","[[GOAL-005-earn-voluntary-fair-revenue]]","[[GOAL-006-maintain-reliable-and-extensible-gameplay]]"]
+drivers: ["[[QR-001-conserve-items-and-gold]]","[[QR-002-recover-interrupted-transactions]]","[[QR-003-fulfill-purchases-exactly-once]]","[[QR-004-preserve-fair-free-player-progression]]","[[QR-005-reject-unauthorized-gameplay-mutations]]","[[QR-006-support-accessible-multiplayer-performance]]","[[QR-007-reproduce-managed-source-and-builds]]","[[QR-008-safely-change-balancing-configuration]]","[[QR-009-protect-data-and-public-documentation]]","[[GOAL-002-enjoy-repeatable-expeditions]]","[[GOAL-003-develop-a-sustainable-item-economy]]","[[GOAL-004-enable-trustworthy-player-exchange]]","[[GOAL-005-earn-voluntary-fair-revenue]]","[[GOAL-006-maintain-reliable-and-extensible-gameplay]]","[[QR-010-preserve-inventory-invariants-and-atomic-swaps]]","[[QR-011-keep-equipment-visuals-and-actions-consistent]]","[[QR-012-make-inventory-interaction-accessible-and-understandable]]"]
 decisions: ["[[DR-001-adopt-systems42-in-the-game-repository]]"]
 state: "target"
 superseded-by: 
@@ -50,3 +50,19 @@ Verification: clean checkout, upstream lint, trace checks, static export, public
 
 
 See the [linked strategy document](https://github.com/RobWin/eldoria/blob/docs/systems42-integration/docs/SOLUTION-STRATEGY.md).
+
+
+## SOL-007
+### Spatial inventory and durable container ownership
+Drivers: FR-015–018, QR-001/002/005/010. Extend the existing ItemData and profile schema with typed definitions, stable instance/stack IDs and one canonical location. Pure Luau grid algorithms handle rectangular occupancy, 90-degree rotation, deterministic row-major auto-placement and stack limits. Server operations use validated ownership, expected revision and replay IDs; plan the entire mutation before committing. A rejected operation leaves source and destination unchanged. Migrate count-based saves once, reconcile existing Tool representations and preserve unplaceable legacy items in a recoverable overflow stash. Equipable backpacks derive capacity from server-owned gear; no nested bags. Stash and loot transfers share the same ownership contract; securing loot remains #3's responsibility. Cross-profile transaction recovery stays #12.
+Verification: migration fixtures, seeded grid invariants, full capacity, concurrent claims, replay and reconnect tests (#24, #27–#30).
+
+## SOL-008
+### Equipment, visual representation, quick access and magic
+Drivers: FR-019–022, FR-003/014, QR-001/004/005/011. Equipment maps item IDs to typed slots; two-handed gear reserves both hand slots without duplicating identity. Plan displaced items into valid containers before committing a swap. Derive damage/protection from canonical instances; use #9's existing lifecycle contract. Roblox Tools and Accessories are derived presentation, not inventory authority. Fit assets to race rigs/attachments and reconcile visuals after respawn. Hotbar and loadout templates are references, not extra storage. Store learned spells separately from selected slots, use accepted-action mana/charge/scroll consumption and keep expedition ownership/risk under #1/#3.
+Verification: slot compatibility, four-race screenshot matrix, two-client replication, stale references, finite spell uses and end-to-end expedition playtests (#25, #31–#35).
+
+## SOL-009
+### Accessible UI and optional carrying constraints
+Drivers: FR-023/024, QR-006/010/011/012. Use a responsive desktop grid/equipment/details view and touch tabs with tap-to-act and gamepad focus. Local placement previews are not authoritative; reconcile snapshots/revisions and show rejection reasons. Use native ViewportFrame and input/drag facilities where suitable; compare actual item state, remaining uses and size. Start with grid limits only, then prototype optional weight/specialty bags behind a disabled-by-default flag and adopt only after playtest evidence. Keep balancing in #20, and avoid competing inventory/UI systems.
+Verification: supported device task completion, rejected/out-of-order updates, screenshot review, deterministic weight thresholds and optional-feature decision (#26, #36–#38).

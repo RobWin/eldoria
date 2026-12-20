@@ -35,3 +35,6 @@ These are design objectives; quantitative targets require a baseline and playtes
 | Reliable mobile multiplayer | Test core scenarios on supported input types and multiple clients; set measured performance targets. |
 
 See [PRD](PRD.md) for functional requirements and linked delivery issues.
+
+
+Meaningful preparation is a product principle: players choose visibly equipped gear, spells and supplies, and balance finite spatial carrying capacity against the value of discoveries. Gear choices and intuitive inventory interactions must support all playable races and supported input devices. See [inventory design](INVENTORY-DESIGN.md).

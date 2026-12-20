@@ -47,3 +47,8 @@ Evaluate [Systems42](https://systems42.org/) in [#21](https://github.com/RobWin/
 
 
 See [target solution strategy](SOLUTION-STRATEGY.md), [quality goals](QUALITY-GOALS.md), and [requirements traceability](REQUIREMENTS-TRACEABILITY.md).
+
+
+## Inventory and equipment architecture (target)
+
+Extend existing ItemData, inventory mutations and profile persistence rather than building a parallel inventory. Item definitions and instance/location contracts, pure grid algorithms, atomic server mutation and typed equipment slots are canonical. Tool/Accessory instances and client UI are derived representations. Hotbar and loadout entries reference existing items. See [inventory design](INVENTORY-DESIGN.md) and [SOL-007–009](SOLUTION-STRATEGY.md#sol-007).
