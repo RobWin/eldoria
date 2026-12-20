@@ -38,6 +38,7 @@ Stable requirement IDs below are provisional until a Systems42 migration decisio
 | FR-022 | Distinguish permanently learned spells from bounded active loadouts, mana, consumable scrolls and rechargeable abilities. Use authoritative accepted-action charge rules. | Should | [#34](https://github.com/RobWin/eldoria/issues/34) |
 | FR-023 | Show grid, character preview, item sizes, stack counts, comparison, durability/charges and secured/trade status. Support drag and non-drag actions, sorting, quick transfers and clear server-rejection feedback on desktop, touch and gamepad. | Must | [#36](https://github.com/RobWin/eldoria/issues/36), [#37](https://github.com/RobWin/eldoria/issues/37) |
 | FR-024 | Evaluate optional total carried/equipped mass, configurable encumbrance and category-specific bags after the core grid experience is verified. Adopt only with evidence of enjoyable choices; no paid-only essential capacity. | Could | [#38](https://github.com/RobWin/eldoria/issues/38) |
+| FR-025 | Provide a reproducible developer workflow to assess and adopt reusable Roblox components, execute deterministic regression tests against actual Eldoria source, build isolated engine test places, and trace verified results to requirements and issues. Keep one authoritative implementation per gameplay capability; prototype candidates before production adoption. | Must (engineering enabler) | [#18](https://github.com/RobWin/eldoria/issues/18), [#39](https://github.com/RobWin/eldoria/issues/39), [#40](https://github.com/RobWin/eldoria/issues/40) |
 
 ## Quality requirements
 
@@ -49,17 +50,19 @@ Stable requirement IDs below are provisional until a Systems42 migration decisio
 | QR-004 Fairness | A non-paying player completes the core gameplay loop with earnable equipment; no exclusive paid competitive advantage or mandatory purchase. | #4, #6, #15 |
 | QR-005 Security | Forged item IDs, invalid quantities, unauthorized storage/trade requests and stale confirmations are rejected by the server; no inventory or currency mutation occurs. | #8–#14 |
 | QR-006 Accessibility and performance | Complete the vertical slice on desktop and touch, verify gamepad support and multi-client scenarios; establish device/frame/network baselines before setting numeric targets. | #1, #2, #7 |
-| QR-007 Maintainability | A clean checkout restores the managed source; pinned toolchain and CI validate formatting, lint, source inventory and build. Studio-only content is documented; no false claim that a code build is a complete game build. | Engineering foundation |
+| QR-007 Maintainability | A clean checkout restores the managed source; pinned toolchain and CI validate formatting, lint, source compilation, portable type contracts, real-source unit tests, source inventory and code/test-place builds. Studio-only content is documented; no false claim that a code build is a complete game build. | Engineering foundation |
 | QR-008 Configuration safety | Invalid or unavailable balancing config cannot corrupt existing items or transactions; versioned changes can be rolled back and tested deterministically. | #20 |
 | QR-009 Privacy | Automated tests use isolated data; analytics excludes sensitive player data; public artifacts contain no secrets, player data or unlicensed material. | #7, #16, #19, #21 |
 | QR-010 Preserve inventory invariants and atomic swaps | Zero overlap, out-of-bounds, duplicate identity, unintended loss or partial swap across deterministic and seeded tests. | #24, #27, #28, #29, #30, #31, #35, #36 |
 | QR-011 Keep equipment visuals and actions consistent | All required armor/weapon/backpack examples match state across four races; zero duplicate visuals and invalid actions; screenshot matrix reviewed. | #25, #31, #32, #33, #34, #37 |
 | QR-012 Make inventory interaction accessible and understandable | All essential scenarios completable without drag/hover; record device performance and task completion baseline; no paid-only capacity requirement. | #26, #36, #37, #38 |
+| QR-013 Adopt dependencies with reproducible evidence | maintainable,secure. | #18, #39, #40 |
+| QR-014 Verify gameplay changes with reproducible tests | maintainable,reliable. | #18, #39, #40 |
 
 ## Constraints and non-goals
 
 - Roblox-native hosting, Luau and existing partially managed Rojo workflow; Studio remains authority for non-exported world and assets.
-- Evaluate official Roblox feature packages and services before custom implementations ([#18](https://github.com/RobWin/eldoria/issues/18)).
+- Evaluate native Roblox services, official packages and existing tested libraries before custom implementations; follow the [reuse strategy](REUSE-STRATEGY.md) and avoid overlapping authorities ([#18](https://github.com/RobWin/eldoria/issues/18)).
 - No paid random loot, purchase pressure, offline settlement destruction, Robux-to-gold conversion, or unapproved Robux item exchange.
 - No automatic production publishing or testing against production player data.
 - No unnecessary external databases, payment providers or infrastructure without an evidenced requirement and reviewed decision.
@@ -67,6 +70,7 @@ Stable requirement IDs below are provisional until a Systems42 migration decisio
 
 ## Release and verification strategy
 
+0. Complete the P0 reuse/verification gates (#18/#39/#40); adopt only evidence-backed dependencies, without delaying independent fixes.
 1. Preserve and test the existing Greenvale game; deliver prepare/explore/extract/upgrade loop (#1–#3).
 2. Establish item identity (#8/#27), spatial inventory (#24/#28–#30), equipment and accessible UI (#25/#26), then lifecycle, gold and crafting fundamentals (#4, #9–#11). Add spells and optional carrying weight after the core loop is verified.
 3. Prove transaction safety before enabling direct trade or cross-server marketplace (#5, #12–#14).
@@ -81,3 +85,6 @@ See [quality scenarios](QUALITY-GOALS.md), [solution strategy](SOLUTION-STRATEGY
 
 
 See [Inventory and equipment design](INVENTORY-DESIGN.md).
+
+
+See [reuse strategy](REUSE-STRATEGY.md), [test strategy](TEST-STRATEGY.md) and [SOL-010](SOLUTION-STRATEGY.md#sol-010).

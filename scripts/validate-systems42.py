@@ -48,10 +48,10 @@ for num, pid, plan in rows:
         errors.append(f"#{n}: invalid implementation-plan URL")
     if plan not in body or f"https://github.com/RobWin/eldoria/issues/{n}" not in body:
         errors.append(f"#{n}: page does not link issue and plan")
-missing = (set(range(1, 22)) | set(range(24, 39))) - seen
+missing = (set(range(1, 22)) | set(range(24, 41))) - seen
 if missing:
     errors.append(f"Missing original backlog trace rows: {sorted(missing)}")
-for prefix, count in (("FR", 24), ("QR", 12)):
+for prefix, count in (("FR", 25), ("QR", 14)):
     for n in range(1, count + 1):
         if f"{prefix}-{n:03}" not in pages:
             errors.append(f"Missing original requirement {prefix}-{n:03}")

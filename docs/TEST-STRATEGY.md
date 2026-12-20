@@ -1,21 +1,35 @@
 # Test strategy
 
-## Layers
+## Executable baseline (PR #23)
+The pinned Rokit toolchain drives CI on PRs and main. [CI run 50600016855](https://github.com/RobWin/eldoria/actions/runs/50600016855) passed format, lint, compilation, portable strict type analysis, real-source catalog tests, both Rojo builds and source inventory. The initial Lune suite has three test cases; this is not full gameplay coverage.
 
-1. Static formatting, lint, source inventory, and Rojo build in GitHub Actions.
-2. Engine-independent deterministic tests for pure item, recipe, race, and loot rules.
-3. Roblox TestService integration tests for remotes, server authority, character lifecycle, and persistence adapters.
-4. Studio playtests for end-to-end flows and visual behavior.
-5. Multiplayer and fault tests for concurrent requests, disconnects, duplicate events, failed saves, and reconnects.
+| Layer | Command / facility | Scope and evidence |
+| --- | --- | --- |
+| Format | `stylua --check src tests scripts` | All source, tests and scripts; failure blocks CI |
+| Lint | `selene src tests/shared tests/engine` | Roblox code and shared/engine tests; warnings fixed, not suppressed |
+| Compile | `lune run scripts/compile-source.luau` | All Luau in src/tests compiles without executing gameplay |
+| Type | `luau-lsp analyze --platform=standard tests/shared` | Strict portable test contract now; expand to pure gameplay modules, then full Studio-aware source baseline in #39 |
+| Unit | `lune run tests/run.luau` | Real ItemData loaded with Lune Color3; catalog IDs, item values and recipe references/quantities; nonzero exit on failure/zero tests |
+| Build | `rojo build default.project.json --output builds/code-snapshot.rbxl` | Mapped code only, not a full playable world |
+| Engine test artifact | `rojo build tests.project.json --output builds/engine-tests.rbxl` | Separate native Roblox TestService suite using the same assertions; build passed, native execution not yet run |
+| Candidate PoC | Separate reuse-poc.yml workflow | Pinned SurvivorCore demo artifact build; runtime evaluation pending #40 |
+| Requirements | Systems42 specification and Pages workflow | Native schema lint, project trace validation, static dashboard export |
 
-## Safety and determinism
+## Local and engine workflow
 
-- Use seeded random generators and controlled clocks for rules that involve randomness or time.
-- Use a mock persistence adapter in automated tests; never access production player data.
-- Keep test data isolated from production universes and data stores.
-- Treat client requests as untrusted and verify ownership, range, item counts, and rate limits on the server.
-- Record the Studio build, place snapshot, tool versions, test scenario, and outcome.
+Run `rokit install`, create builds directory, then run the checks above. For engine tests, open **builds/engine-tests.rbxl** in Roblox Studio (not the original game), start a Studio playtest and inspect the TestService result. The test place contains only the catalog and test scripts, with no production persistence or live shop. The native runner asserts passed count and zero failures; do not treat a successful build as native test execution. Extend shared cases whenever possible.
 
-## Status
+For multiplayer/E2E use StudioTestService with an isolated place and synthetic players: prepare, gather, craft, equip, fight, loot, extract, stash, trade, reconnect; add disconnect and competing operations. Record screenshots/device and exact results. Evaluate StudioTestService automation and [Open Cloud Luau Execution](https://create.roblox.com/docs/cloud/reference/features/luau-execution) in #39; actual cloud execution requires a dedicated test universe/version and scoped credentials. No automatic production publication. Jest Roblox is optional if advanced mocking/test features justify it; native TestService and Lune are the initial test framework, not three overlapping test stacks.
 
-The first CI workflow runs formatter/linter/project validation and an inventory script. Dedicated gameplay unit and integration test suites have not yet been added. No end-to-end scenario is considered verified until it is run in a disposable Studio playtest.
+## Rules for every gameplay story
+
+- Write deterministic tests before implementation: seeded PRNG, controlled clock and injected persistence/engine adapters where useful.
+- Grid/equipment: overlap/bounds/rotation/stack conservation, stale IDs/revisions, bag replacement and swap atomicity.
+- Crafting/combat/magic: rejected action leaves inventory unchanged; exact once consumption, cooldowns, recipe conservation and finite charges.
+- Persistence/trade/purchases: migration fixtures, replay and failure after each durable transition, concurrent operations, restart/reconnect and zero duplicate grants.
+- Settlement/extraction: ownership, unauthorized access, secure-state changes, defeat and resume.
+- UI/visuals: supported inputs and four-race screenshot matrix; frame/memory/latency baseline before setting numerical targets.
+- Security: validate server-side every remote; tests must not use production player data or real purchases.
+- Keep CI blocking on mandatory checks, no blanket lint suppression or `continue-on-error`. Link actual evidence, commit and remaining gaps in the issue checklist; do not equate unit tests or candidate builds with E2E proof.
+
+See [#39](https://github.com/RobWin/eldoria/issues/39), [#40](https://github.com/RobWin/eldoria/issues/40), [reuse strategy](REUSE-STRATEGY.md) and [quality goals](QUALITY-GOALS.md).

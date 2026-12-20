@@ -64,6 +64,10 @@
 - [[FR-137-add-character-preview-item-tooltips-and-gear-comparison]]
 - [[FR-138-evaluate-weight-encumbrance-and-specialty-containers]]
 
+- [[FR-025-evaluate-and-verify-reusable-gameplay-capabilities]]
+- [[FR-140-evaluate-pinned-survivorcore-with-an-isolated-vertical-slice]]
+- [[FR-139-establish-reproducible-automated-roblox-verification]]
+
 ## quality requirements
 
 - [[QR-001-conserve-items-and-gold]]
@@ -80,6 +84,9 @@
 - [[QR-011-keep-equipment-visuals-and-actions-consistent]]
 - [[QR-012-make-inventory-interaction-accessible-and-understandable]]
 
+- [[QR-013-adopt-dependencies-with-reproducible-evidence]]
+- [[QR-014-verify-gameplay-changes-with-reproducible-tests]]
+
 ## goals
 
 - [[GOAL-001-eldoria-fantasy-adventures]]
@@ -88,6 +95,8 @@
 - [[GOAL-004-enable-trustworthy-player-exchange]]
 - [[GOAL-005-earn-voluntary-fair-revenue]]
 - [[GOAL-006-maintain-reliable-and-extensible-gameplay]]
+
+- [[GOAL-007-reduce-reimplementation-and-regression-risk]]
 
 ## stakeholders
 
@@ -109,3 +118,5 @@
 - [[SRC-002-github-delivery-backlog-baseline]]
 
 - [[SRC-003-inventory-equipment-and-loadout-concept]]
+
+- [[SRC-004-reuse-research-and-automated-verification-evidence]]

@@ -1,6 +1,6 @@
 # Requirements and delivery traceability
 
-Every open issue has a numbered implementation checklist. FR-101–121 and FR-124–138 are typed wiki issue pages, not replacement PRD IDs. The SOL labels refer to sections in the consolidated strategy.
+Every open issue has a numbered implementation checklist. FR-101–121 and FR-124–140 are typed wiki issue pages, not replacement PRD IDs. The SOL labels refer to sections in the consolidated strategy.
 
 | Issue | Wiki ID | PRD requirements | Quality goals | Strategy | Plan |
 | --- | --- | --- | --- | --- | --- |
@@ -40,5 +40,10 @@ Every open issue has a numbered implementation checklist. FR-101–121 and FR-12
 | [#36](https://github.com/RobWin/eldoria/issues/36) | FR-136 | FR-023 | QR-006, QR-010, QR-012 | [SOL-009](SOLUTION-STRATEGY.md#sol-009) | [Checklist](https://github.com/RobWin/eldoria/issues/36#issuecomment-7882798348) |
 | [#37](https://github.com/RobWin/eldoria/issues/37) | FR-137 | FR-023 | QR-006, QR-011, QR-012 | [SOL-009](SOLUTION-STRATEGY.md#sol-009) | [Checklist](https://github.com/RobWin/eldoria/issues/37#issuecomment-7882798681) |
 | [#38](https://github.com/RobWin/eldoria/issues/38) | FR-138 | FR-024 | QR-004, QR-008, QR-012 | [SOL-009](SOLUTION-STRATEGY.md#sol-009) | [Checklist](https://github.com/RobWin/eldoria/issues/38#issuecomment-7882799037) |
+| [#39](https://github.com/RobWin/eldoria/issues/39) | FR-139 | FR-025 | QR-007, QR-013, QR-014 | [SOL-010](SOLUTION-STRATEGY.md#sol-010) | [Checklist](https://github.com/RobWin/eldoria/issues/39#issuecomment-7883113819) |
+| [#40](https://github.com/RobWin/eldoria/issues/40) | FR-140 | FR-025 | QR-007, QR-013, QR-014 | [SOL-010](SOLUTION-STRATEGY.md#sol-010) | [Checklist](https://github.com/RobWin/eldoria/issues/40#issuecomment-7883114219) |
 
 FR-001 is a coverage gap; no completion is inferred from the existing snapshot. See [PRD](PRD.md), [quality goals](QUALITY-GOALS.md) and [Systems42 index](../sys42/spec/index.md). Update the existing issue comment after each verified implementation slice.
+
+
+Cross-cutting reuse and verification gates apply to all existing delivery issues: [FR-025](PRD.md), QR-013/014 and [SOL-010](SOLUTION-STRATEGY.md#sol-010). Each issue's existing checklist records its specific candidate decision and verification. See [complete FR reuse matrix](REUSE-STRATEGY.md).

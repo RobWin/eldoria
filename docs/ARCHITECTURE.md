@@ -52,3 +52,10 @@ See [target solution strategy](SOLUTION-STRATEGY.md), [quality goals](QUALITY-GO
 ## Inventory and equipment architecture (target)
 
 Extend existing ItemData, inventory mutations and profile persistence rather than building a parallel inventory. Item definitions and instance/location contracts, pure grid algorithms, atomic server mutation and typed equipment slots are canonical. Tool/Accessory instances and client UI are derived representations. Hotbar and loadout entries reference existing items. See [inventory design](INVENTORY-DESIGN.md) and [SOL-007–009](SOLUTION-STRATEGY.md#sol-007).
+
+
+## Reuse-first architecture and quality gates (target)
+
+Prefer native services, then a coherent proven gameplay slice, then focused libraries, then only missing domain logic. The first candidate is SurvivorCore v0.10.0 (isolated pinned demo, not production-mapped). ProfileStore and Lyra are mutually exclusive persistence candidates; evaluate transaction safety before trade. Keep single authority for inventory, profiles, combat outcomes and state replication. Use reviewed adapters around replacement boundaries, not a second framework runtime. See the [complete FR-001–025 reuse matrix](REUSE-STRATEGY.md) and [SOL-010](SOLUTION-STRATEGY.md#sol-010).
+
+CI now runs actual catalog regression tests in Lune and builds a separate native TestService place. Static checking of legacy Studio-dependent code and full native/multiplayer execution remain work under #39; only executed evidence may mark requirements verified. Preserve the existing Studio-owned world. No test scripts or candidate sources map into production.

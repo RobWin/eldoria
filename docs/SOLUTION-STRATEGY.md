@@ -1,6 +1,6 @@
 # Eldoria target solution strategy
 
-Status: proposed, not implemented. See [PRD](PRD.md), [quality goals](QUALITY-GOALS.md) and [traceability](REQUIREMENTS-TRACEABILITY.md).
+Status: target strategies. Engineering baseline in SOL-010 has executed CI evidence; gameplay strategies and candidate adoption are not implemented. See [PRD](PRD.md), [quality goals](QUALITY-GOALS.md) and [traceability](REQUIREMENTS-TRACEABILITY.md).
 
 ## SOL-001
 ### Expedition, settlement and persistence
@@ -47,3 +47,9 @@ Verification: slot compatibility, four-race screenshot matrix, two-client replic
 ### Accessible UI and optional carrying constraints
 Drivers: FR-023/024, QR-006/010/011/012. Use a responsive desktop grid/equipment/details view and touch tabs with tap-to-act and gamepad focus. Local placement previews are not authoritative; reconcile snapshots/revisions and show rejection reasons. Use native ViewportFrame and input/drag facilities where suitable; compare actual item state, remaining uses and size. Start with grid limits only, then prototype optional weight/specialty bags behind a disabled-by-default flag and adopt only after playtest evidence. Keep balancing in #20, and avoid competing inventory/UI systems.
 Verification: supported device task completion, rejected/out-of-order updates, screenshot review, deterministic weight thresholds and optional-feature decision (#26, #36–#38).
+
+
+## SOL-010
+### Reuse-first architecture and automated verification
+Drivers: FR-025, QR-007/013/014 and every gameplay requirement. Prefer Roblox-native services for payments, physics, data, rendering and analytics; then an existing tested implementation, then a focused reusable library, then only missing Eldoria-specific rules. SurvivorCore v0.10.0 (pre-release) is the first broad evaluation, not the approved gameplay authority: pinned commit a0133473e3ce93fc805c9faf872cb750df1e11f5 builds its official demo in a separate CI job and is not mapped into production. Exercise the demo and candidate adapters in a disposable place before deciding full adoption, coherent slice reuse or rejection. Compare ProfileStore and Lyra under the same fault-injection contract before choosing one persistent authority. Evaluate grid/placement, UI, hit detection, pathfinding and replication libraries only for evidenced gaps. Native Tool/Accessory/ViewportFrame are presentation, not ownership. Keep one authoritative item, profile, combat and replication path; protect secure-loot, gold and receipt invariants. Use the existing Rokit pins and pesde manifest for reviewed dependencies; commit a lockfile and appropriate Rojo mapping on adoption, not generated packages. Lune executes deterministic tests against actual source; strict type checking covers portable test contracts initially; Rojo builds code and an isolated TestService test place. Native engine execution, StudioTestService multiplayer and Open Cloud require separate authorized test environments. Never publish or test production data automatically.
+Verification: clean CI, pin/lock review, candidate PoCs, contract/failure tests, native and device playtests where applicable. See [reuse strategy](REUSE-STRATEGY.md), [test strategy](TEST-STRATEGY.md), #18, #39 and #40.

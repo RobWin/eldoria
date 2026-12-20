@@ -33,8 +33,12 @@ These are design objectives; quantitative targets require a baseline and playtes
 | Trust and fairness | Track recovery failures, duplicate grants, trade disputes and free vs paid gameplay opportunities. |
 | Sustainable revenue | Measure voluntary purchase conversion, revenue and purchase-related complaints alongside gameplay satisfaction and retention. |
 | Reliable mobile multiplayer | Test core scenarios on supported input types and multiple clients; set measured performance targets. |
+| Sustainable delivery and reuse | All adopted runtime dependencies have reviewed decisions and pinned versions; mandatory checks pass; track verified coverage and reduce duplicated implementations without weakening gameplay quality. |
 
 See [PRD](PRD.md) for functional requirements and linked delivery issues.
 
 
 Meaningful preparation is a product principle: players choose visibly equipped gear, spells and supplies, and balance finite spatial carrying capacity against the value of discoveries. Gear choices and intuitive inventory interactions must support all playable races and supported input devices. See [inventory design](INVENTORY-DESIGN.md).
+
+
+Prefer native Roblox capabilities and proven reusable gameplay components so development effort is spent on the distinctive world and player experience. See [reuse strategy](REUSE-STRATEGY.md).

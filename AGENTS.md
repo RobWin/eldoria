@@ -12,14 +12,14 @@
 1. Read the relevant source files and documentation.
 2. Identify whether the change belongs in server code, client presentation, or shared definitions.
 3. Keep inventory, damage, loot, persistence, crafting, and progression decisions server-authoritative.
-4. Do not add a package unless it solves a concrete need. Review maintenance, license, security, compatibility, and performance first.
+4. Before implementing, read docs/REUSE-STRATEGY.md and the issue reuse gate. Prefer native capabilities and proven existing components. Coordinate #18/#40 and #12; do not add overlapping framework/state owners. Pin and lock only reviewed dependencies, with test evidence.
 5. Avoid silently editing the same scripts in Studio and the filesystem while Rojo is connected.
 
 ## Verification
 
-- Format with StyLua and lint with Selene.
+- Run `stylua --check src tests scripts`, `selene src tests/shared tests/engine`, `lune run scripts/compile-source.luau`, `luau-lsp analyze --platform=standard tests/shared` and `lune run tests/run.luau`. Extend tests with each behavior change.
 - Run `rojo build default.project.json --output builds/code-snapshot.rbxl` and `lune run scripts/validate-source-inventory.luau`.
-- For engine-dependent behavior, verify in a disposable local Studio place and record any limitations.
+- Build `rojo build tests.project.json --output builds/engine-tests.rbxl` and run the native tests in a disposable Studio place for relevant changes; record limitations. Never claim an artifact build is execution. Read docs/TEST-STRATEGY.md.
 - Never test against production player data and never publish a production place automatically.
 - Do not claim the game is fully tested based only on static checks.
 
