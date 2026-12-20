@@ -42,3 +42,22 @@ Meaningful preparation is a product principle: players choose visibly equipped g
 
 
 Prefer native Roblox capabilities and proven reusable gameplay components so development effort is spent on the distinctive world and player experience. See [reuse strategy](REUSE-STRATEGY.md).
+
+
+## Refined objectives and proposed success criteria
+
+Each objective has a single indicator, target and release horizon; baselines remain unmeasured unless explicitly evidenced. Formative samples are acceptance checks, not population estimates.
+
+| Goal | Indicator | Proposed target | Horizon |
+| --- | --- | --- | --- |
+| GOAL-008 Understand the first adventure | Share of first-time playtesters completing a guided prepare–explore–extract–upgrade loop unaided | At least 8 of 10 first-time participants in a formative test | Greenvale vertical-slice acceptance |
+| GOAL-009 Enjoy responsive skill-based combat | Share of playtesters rating combat controls and feedback at least 4 out of 5 | At least 8 of 10 participants in a formative test | Combat vertical-slice acceptance |
+| GOAL-010 Reward curiosity and exploration | Share of playtesters independently discovering an optional landmark and its reward | At least 7 of 10 participants on the initial Greenvale route | Greenvale content acceptance |
+| GOAL-011 Make carrying choices meaningful | Share of playtesters correctly choosing and packing a loadout for a stated expedition | At least 8 of 10 participants without moderator help | Inventory vertical-slice acceptance |
+| GOAL-012 Enable distinct viable equipment builds | Number of distinct starter combat styles completing the same representative PvE encounter without paid items | At least 3: melee with shield, ranged and magic | Combat and magic feature acceptance |
+| GOAL-013 Reward crafting and settlement progression | Share of playtesters completing their first useful crafted item and settlement upgrade from earned materials | At least 8 of 10 participants in a formative test | First settlement upgrade acceptance |
+| GOAL-014 Let players resume with confidence | Share of defined normal-disconnect and recoverable-failure cases restoring the expected authoritative state | 100% of the approved recovery matrix | Before enabling persistent progression |
+| GOAL-015 Make essential gameplay accessible across inputs | Share of essential inventory and expedition tasks completable on each supported input type without drag-only or hover-only interaction | 100% of the agreed task matrix on keyboard/mouse, touch and gamepad | Before vertical-slice release |
+| GOAL-016 Keep item trading trustworthy | Number of unexplained item or gold conservation failures in the approved trade fault matrix | 0 | Before enabling direct or cross-server trade |
+| GOAL-017 Make product decisions discoverable | Share of representative documentation queries returning the intended page or a relevant result in the first five results | At least 9 of 10 curated queries | Before publishing the refined specification |
+| GOAL-018 Keep essential progression free | Number of essential core-loop or competitive capabilities requiring a Robux purchase | 0 | Before enabling monetization |
