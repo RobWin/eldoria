@@ -1,5 +1,7 @@
 # Eldoria
 
+**Public source, proprietary game.** Eldoria is source-available under the [Eldoria Source-Available License 1.0](LICENSE), not open source. Private noncommercial study, local testing and contributions are permitted. Unauthorized redistribution, derivative game publication and commercial exploitation are not permitted. Third-party rights and GitHub platform terms remain unaffected.
+
 Eldoria is a multiplayer fantasy survival RPG with exploration, races, combat, gathering, crafting, loot, and persistent progression. This repository brings the existing Roblox Studio experience under version control without replacing the current world or gameplay.
 
 ## Current project state
