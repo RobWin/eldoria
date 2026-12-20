@@ -6,7 +6,7 @@
 - Licence: MIT, Copyright (c) 2026 Samuel Lison. Full text in `LICENSES/SurvivorCore-MIT.txt` and in the
   header comment of `src/shared/SurvivorCore/init.luau`.
 - Status: adopted, adapted and maintained as Eldoria code in `src/shared/SurvivorCore`
-  (published as `ReplicatedStorage.SurvivorCore`). See `docs/adr/0005-survivorcore-adopted-as-eldoria-code.md`.
+  (published as `ReplicatedStorage.SurvivorCore`). See `docs/adr/0017-survivorcore-adopted-as-eldoria-code.md`.
 - The MIT notice must stay in every copy or substantial portion of this code, including the shipped place.
 - Asset references: the upstream HUD icon and movement-feedback audio/vignette asset IDs (10 IDs in
   `stats` and `shared/MovementConfig`) were removed as unverified origin; they are empty strings and none ship.

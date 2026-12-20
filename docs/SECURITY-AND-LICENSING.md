@@ -27,7 +27,7 @@ For each game asset record asset ID/key, file hash, source/creator, proof of per
 - Source-available proprietary root license. SPDX LicenseRef-Eldoria-Proprietary and REUSE metadata to be added after ownership audit, retaining third-party SPDX identifiers.
 
 ## Third-party notices
-- SurvivorCore (https://github.com/TemujinCalidius/SurvivorCore), pin a0133473e3ce93fc805c9faf872cb750df1e11f5, MIT License, Copyright (c) 2026 Samuel Lison. Adopted as Eldoria code in `src/shared/SurvivorCore` (ADR 0005); Eldoria may modify it freely. The MIT notice must be kept in every copy and in the published place: it is the header comment of `src/shared/SurvivorCore/init.luau`, also in `LICENSES/SurvivorCore-MIT.txt` and `THIRD-PARTY-NOTICES.md` (checked by `scripts/validate-source-inventory.luau` and the guard tests). Eldoria-owned code outside `src/shared/SurvivorCore` remains under the Eldoria license. Not covered by the Eldoria Source-Available License.
+- SurvivorCore (https://github.com/TemujinCalidius/SurvivorCore), pin a0133473e3ce93fc805c9faf872cb750df1e11f5, MIT License, Copyright (c) 2026 Samuel Lison. Adopted as Eldoria code in `src/shared/SurvivorCore` (ADR 0017); Eldoria may modify it freely. The MIT notice must be kept in every copy and in the published place: it is the header comment of `src/shared/SurvivorCore/init.luau`, also in `LICENSES/SurvivorCore-MIT.txt` and `THIRD-PARTY-NOTICES.md` (checked by `scripts/validate-source-inventory.luau` and the guard tests). Eldoria-owned code outside `src/shared/SurvivorCore` remains under the Eldoria license. Not covered by the Eldoria Source-Available License.
 
 ## Follow-up acceptance criteria
 

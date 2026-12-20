@@ -21,6 +21,19 @@
 4. Before implementing, read docs/REUSE-STRATEGY.md and the issue reuse gate. Prefer native capabilities and proven existing components. Coordinate #18/#40 and #12; do not add overlapping framework/state owners. Pin and lock only reviewed dependencies, with test evidence.
 5. Avoid silently editing the same scripts in Studio and the filesystem while Rojo is connected.
 
+## Game architecture guardrails (mandatory for new or changed code)
+
+Read docs/GAME-ARCHITECTURE-PATTERNS.md and the relevant ADRs (0004–0015) before designing or changing gameplay. Treat the current source as a legacy baseline; migrate in small tested slices, not a wholesale rewrite.
+
+- Use a modular game monolith; explicit server/client composition roots and lifecycle, no import side effects or require cycles. Keep pure gameplay rules independent of Roblox Instances and transport when practical. Prefer capability modules, explicit dependency injection and composition over class hierarchies. Do not create empty packages just to match the target folder tree.
+- Server owns every durable or competitive outcome. Clients send intent only; validate type/bounds/finite values, permissions, ownership, range, cooldown, rate limits and stale revisions as applicable. Never trust client damage, price, quantity, or hit results; validate network-owned physics. Plan critical multi-item mutations before committing; use scoped idempotency and durable recovery for critical operations. No duplicate state or grant on reject.
+- Use data-driven validated content, stable definition IDs and distinct runtime/owned item identities; no visual Instance as durable identity. Keep private rule data server-side. Prefer existing catalogs and reviewed prefabs; separate visual fitting from gameplay.
+- Use engine scheduling, event-driven discrete operations and bounded simulation work. No persistence/network waits in frame callbacks, no unbounded polling, no uncancelled tasks or connections; explicitly clean up on despawn, respawn and disconnect. Use FSMs for simple NPC/run lifecycle; profile before ECS/BT, pooling, parallel Luau or custom prediction.
+- Share ability/effect/cost/cooldown rules across melee, ranged, magic and NPC actions. One accepted activation consumes costs once under documented cancellation policy; invalid/replayed actions cannot mutate value. One canonical inventory, combat and profile authority.
+- Separate active memory state from durable profile and recoverable transactions. Distinguish local acceptance from durable confirmation; no duplicate profile framework. Replicate owner-scoped authoritative snapshots/revisions where needed; predict presentation only and reconcile rejected/stale/gapped updates.
+- Prefer native Roblox functions and proven reused components. SurvivorCore is evaluation only; ProfileStore OR Lyra, React Luau OR Fusion and ECS alternatives require reviewed evidence before adoption. No automatic dependency installation or speculative framework rewrite.
+- Before implementation: map the issue to FR/QR, ADR and building block; record reuse decision and current/target responsibility in the existing implementation-plan comment. Add regression tests before or alongside each slice (fake clock/RNG where appropriate), then update checked tasks with actual CI/Studio evidence and remaining gaps. Never mark target modules current or tests passed without evidence. If an ADR conflict is necessary, propose and review the change rather than bypassing it.
+
 ## Verification
 
 - Run `stylua --check src tests scripts`, `selene src tests/shared tests/engine`, `lune run scripts/compile-source.luau`, `luau-lsp analyze --platform=standard tests/shared` and `lune run tests/run.luau`. Extend tests with each behavior change.

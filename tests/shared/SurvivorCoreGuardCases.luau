@@ -1280,7 +1280,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		-- SurvivorCore is Eldoria code (ADR 0005). This guards the Layer 6 change in Movement.luau.
+		-- SurvivorCore is Eldoria code (ADR 0017). This guards the Layer 6 change in Movement.luau.
 		name = "Layer 6 change: Movement setWalkSpeed applies the speed factor",
 		run = function(io)
 			local vendor = io.read("src/shared/SurvivorCore/systems/Movement.luau")

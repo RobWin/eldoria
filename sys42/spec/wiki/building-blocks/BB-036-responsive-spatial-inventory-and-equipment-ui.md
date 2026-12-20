@@ -10,7 +10,7 @@ related: []
 tags: ["building-block","accessibility","target-architecture"]
 parent: "[[BB-002-roblox-client-presentation]]"
 drivers: ["[[FR-023-manage-inventory-across-supported-devices]]","[[FR-049-manage-inventory-without-drag-only-controls]]","[[QR-006-support-accessible-multiplayer-performance]]","[[QR-012-make-inventory-interaction-accessible-and-understandable]]"]
-decisions: []
+decisions: ["[[DR-009-replicate-authoritative-state-with-bounded-prediction]]"]
 uses: ["[[BB-030-canonical-item-inventory-and-equipment-domain]]","[[BB-019-remote-and-bindable-contracts]]","[[BB-023-approved-asset-lookup-and-attachment-contract]]"]
 location: "Target evolution of EldoriaClient"
 state: "target"

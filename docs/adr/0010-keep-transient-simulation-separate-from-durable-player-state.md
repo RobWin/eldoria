@@ -1,0 +1,27 @@
+# ADR 0010: Keep transient simulation separate from durable player state
+
+**Status:** Proposed target decision for review in this PR. Apply the architecture guardrails to new work; existing code is not claimed compliant. Optional framework adoption requires separate evidence.
+
+## Context
+
+Current direct GetAsync/SetAsync profile path lacks proven session fencing and cross-profile recovery.
+
+## Decision drivers
+
+FR-003, FR-005, FR-008, FR-009, FR-014, FR-033, FR-035, FR-050, FR-051, FR-053; QR-001, QR-002, QR-003, QR-018, QR-021. See linked delivery issues [#3](https://github.com/RobWin/eldoria/issues/3), [#8](https://github.com/RobWin/eldoria/issues/8), [#12](https://github.com/RobWin/eldoria/issues/12), [#14](https://github.com/RobWin/eldoria/issues/14), [#16](https://github.com/RobWin/eldoria/issues/16), [#27](https://github.com/RobWin/eldoria/issues/27), [#30](https://github.com/RobWin/eldoria/issues/30).
+
+## Decision
+
+Maintain active authoritative state in memory and persist versioned serializable profiles with one session ownership/fencing scheme. Evaluate ProfileStore OR Lyra with same fault matrix before choice. Use bounded autosave/checkpoints for noncritical progress; critical acknowledged ownership, trade and receipt transitions must be durably committed or recoverable before confirmation. Explicit transaction states, reservations, idempotency and reconciliation for multi-profile changes. MemoryStore is temporary index/coordination, MessagingService hints only. Never persist Instances or every simulation tick.
+
+## Alternatives considered
+
+Save per frame/action indiscriminately (quota/latency); cache as durable authority (loss); two profile frameworks (split ownership); generic event sourcing for all state (complexity).
+
+## Consequences and verification
+
+Distinguish local acceptance from durable confirmation. Test session conflict, throttling, retry, crash at each transition, schema migration and offline recovery. Preserve legacy saves; never test production data.
+
+## Migration and delivery
+
+Apply in small verified slices within [#3](https://github.com/RobWin/eldoria/issues/3), [#8](https://github.com/RobWin/eldoria/issues/8), [#12](https://github.com/RobWin/eldoria/issues/12), [#14](https://github.com/RobWin/eldoria/issues/14), [#16](https://github.com/RobWin/eldoria/issues/16), [#27](https://github.com/RobWin/eldoria/issues/27), [#30](https://github.com/RobWin/eldoria/issues/30). Preserve the existing Rojo/Studio ownership boundary, public contracts and save compatibility. Record the change, regression evidence and unresolved risks in the existing issue checklist. Do not rewrite the game or adopt a new dependency just to satisfy this document.

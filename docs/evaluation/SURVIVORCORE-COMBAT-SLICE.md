@@ -1,6 +1,6 @@
 # SurvivorCore combat slice evaluation (#40)
 
-Status: static source review plus a pure-Luau prototype. Upstream: [TemujinCalidius/SurvivorCore](https://github.com/TemujinCalidius/SurvivorCore), MIT (`LICENSE`, (c) 2026 Samuel Lison), v0.10.0 pre-release, pin `a0133473e3ce93fc805c9faf872cb750df1e11f5` (verified with `git rev-parse HEAD` in `.evaluation/SurvivorCore`, ignored by Git). Paths below are upstream files at that pin. Focus: melee swing, weapons/equipment, quick action weapon selection (hotbar), inventory, character selection. No decision is made here; see [ADR 0004](../adr/0004-survivorcore-evaluation.md).
+Status: static source review plus a pure-Luau prototype. Upstream: [TemujinCalidius/SurvivorCore](https://github.com/TemujinCalidius/SurvivorCore), MIT (`LICENSE`, (c) 2026 Samuel Lison), v0.10.0 pre-release, pin `a0133473e3ce93fc805c9faf872cb750df1e11f5` (verified with `git rev-parse HEAD` in `.evaluation/SurvivorCore`, ignored by Git). Paths below are upstream files at that pin. Focus: melee swing, weapons/equipment, quick action weapon selection (hotbar), inventory, character selection. No decision is made here; see [ADR 0016](../adr/0016-survivorcore-evaluation.md).
 
 ## Evidence classes
 - **Source-confirmed**: read in the pinned tree. Not executed.

@@ -51,10 +51,23 @@ for num, pid, plan in rows:
 missing = (set(range(1, 22)) | set(range(24, 41))) - seen
 if missing:
     errors.append(f"Missing original backlog trace rows: {sorted(missing)}")
-for prefix, count in (("FR", 55), ("QR", 21), ("GOAL", 18), ("DT", 12), ("BB", 37), ("EIF", 7), ("CTX", 1)):
+for prefix, count in (("FR", 55), ("QR", 25), ("GOAL", 18), ("DT", 12), ("BB", 42), ("EIF", 7), ("CTX", 1), ("DR", 13)):
     for n in range(1, count + 1):
         if f"{prefix}-{n:03}" not in pages:
             errors.append(f"Missing original requirement {prefix}-{n:03}")
+# Ensure canonical ADRs and their typed projections do not silently diverge.
+for n in range(4, 16):
+    pid = f"DR-{n-2:03}"
+    canonical = list((ROOT / "docs/adr").glob(f"{n:04}-*.md"))
+    if len(canonical) != 1 or pid not in pages:
+        errors.append(f"Missing/ambiguous ADR mapping {n:04} -> {pid}")
+        continue
+    text = pages[pid].read_text(encoding="utf-8")
+    body = text.split("---", 2)[2].strip()
+    expected = canonical[0].read_text(encoding="utf-8").strip()
+    if not body.startswith(expected + "\n\n[Canonical ADR]("):
+        errors.append(f"ADR {n:04} and {pid} differ; update both in one change")
+
 if errors:
     print("\n".join(errors), file=sys.stderr)
     sys.exit(1)

@@ -126,6 +126,11 @@
 - [[QR-020-discoverable-published-requirements]]
 - [[QR-021-prevent-unsafe-inventory-and-trade-commands]]
 
+- [[QR-022-release-gameplay-resources-deterministically]]
+- [[QR-023-extend-content-without-duplicating-gameplay-rules]]
+- [[QR-024-bound-simulation-work-under-load]]
+- [[QR-025-reconcile-replicated-views-after-network-disruption]]
+
 ## goals
 
 - [[GOAL-001-eldoria-fantasy-adventures]]
@@ -163,6 +168,19 @@
 
 - [[DR-001-adopt-systems42-in-the-game-repository]]
 
+- [[DR-002-use-a-modular-game-monolith-with-explicit-lifecycle]]
+- [[DR-003-validate-commands-at-the-authoritative-server-boundary]]
+- [[DR-004-separate-data-driven-content-from-runtime-identity]]
+- [[DR-005-prefer-component-composition-before-adopting-ecs]]
+- [[DR-006-use-engine-scheduling-with-bounded-simulation-work]]
+- [[DR-007-use-a-shared-lightweight-ability-and-effect-model]]
+- [[DR-008-keep-transient-simulation-separate-from-durable-player-state]]
+- [[DR-009-replicate-authoritative-state-with-bounded-prediction]]
+- [[DR-010-treat-assets-as-replaceable-prefabs-with-reviewed-provenance]]
+- [[DR-011-use-state-machines-before-complex-npc-planners]]
+- [[DR-012-stream-worlds-and-profile-before-optimizing]]
+- [[DR-013-use-deterministic-gameplay-tests-and-isolated-engine-verification]]
+
 ## domain terms
 
 - [[DT-001-spatial-inventory]]
@@ -189,6 +207,8 @@
 
 - [[SRC-005-refined-eldoria-product-objectives-and-search-vocabulary]]
 - [[SRC-006-repository-architecture-and-model-inventory-baseline]]
+
+- [[SRC-007-game-architecture-patterns-and-eldoria-implementation-guidance]]
 
 ## context
 
@@ -243,3 +263,9 @@
 - [[BB-035-production-mesh-and-animation-catalog]]
 - [[BB-036-responsive-spatial-inventory-and-equipment-ui]]
 - [[BB-037-quest-and-encounter-progression]]
+
+- [[BB-038-runtime-bootstrap-and-lifecycle-composition]]
+- [[BB-039-authoritative-command-boundary]]
+- [[BB-040-component-simulation-and-npc-state-machines]]
+- [[BB-041-client-state-projection-and-reconciliation]]
+- [[BB-042-validated-content-and-asset-definition-registry]]

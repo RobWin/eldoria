@@ -64,3 +64,18 @@ Verification: schema/traceability validation, search-index checks and actual pub
 ## SOL-012
 ### Observable architecture and model/dependency ownership
 Drivers: FR-020/025/045/055, QR-007/011/013/014/020. Record current code, model factories, Studio-owned assets and engineering dependencies as typed building blocks; distinguish target responsibilities from current implementations. Native Systems42 parent/uses relationships generate white-box projections. Track exact dependency pins, isolate candidate PoCs, and preserve a single runtime authority. Catalog procedural model IDs, variants, item definitions and current source locations without counting them as approved meshes; inventory actual Studio asset IDs, provenance and review evidence before claiming completeness. See [model inventory](MODEL-INVENTORY.md) and [dependencies](DEPENDENCIES.md).
+
+
+## SOL-013
+### Modular game architecture and lifecycle
+Drivers: FR-025, QR-007/013/014/022/023. Use explicit server/client composition roots, capability modules, narrow engine adapters and lifecycle cleanup. Use data-driven stable definitions and runtime identities independent of visual assets. Extract existing code incrementally, preserve Studio ownership and use reuse gates before replacement. ADR-0004/0006/0007/0012/0015. Target blocks BB-038 and BB-042.
+
+## SOL-014
+### Authoritative commands, abilities and replication
+Drivers: FR-030/031/038/41/44/48/50, QR-005/010/016/021/025. Validate runtime intent at a bounded server command boundary, plan critical state mutations before commit and use explicit activation/cost/cooldown/effect contracts for combat and spells. Replicate owner-scoped authoritative state with revisions and recovery; predict presentation only. Separate active state from durable acknowledged progress. ADR-0005/0009/0010/0011. Target blocks BB-039, BB-041, BB-030/032/034.
+
+## SOL-015
+### Bounded simulation, NPC behavior and scalable worlds
+Drivers: FR-002/013/032, QR-016/017/022/024. Use native engine phases, event-driven discrete state and bounded scheduled work. Compose reusable entity capabilities and explicit FSMs; use native pathfinding and streaming. Measure representative scenarios before considering ECS, behavior trees, pooling, parallelism or custom networking. ADR-0007/0008/0013/0014. Target block BB-040.
+
+See [implementation guide](GAME-ARCHITECTURE-PATTERNS.md). All strategies are target decisions; no gameplay code or production dependencies are added by the documentation PR.
