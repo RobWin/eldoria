@@ -5,7 +5,7 @@ title: "Local Blender asset pipeline"
 status: "draft"
 created: "2026-12-20"
 updated: "2026-12-20"
-sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
+sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]","[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: []
 tags: ["building-block","assets","current-architecture"]
 parent: "[[BB-007-engineering-and-documentation]]"
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Node.js 22+ CLI orchestrates local Blender 5.x-compatible bundled Python; produces .blend, GLB, four views and report. One tracked asset brief (demo-crate) is a technical fixture. No committed .blend/.glb or verified Blender import in this snapshot. No npm dependencies; basic GLB tests are CI-verified.
+Local Blender and Node CLI plus committed race and environment generators/specs/sources (PR #56). Candidate assets are not necessarily imported or approved.
 
 ## Interfaces
 
@@ -36,3 +36,6 @@ No additional static block dependency is recorded.
 ## Quality / Performance
 
 See linked drivers. No new gameplay or art verification is claimed by this documentation change.
+
+
+Current audit: [architecture review](https://github.com/RobWin/eldoria/blob/main/docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md).

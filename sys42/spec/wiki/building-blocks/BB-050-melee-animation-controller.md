@@ -1,0 +1,32 @@
+---
+id: "BB-050"
+type: "building-block"
+title: "Melee animation controller"
+status: "draft"
+created: "2026-12-20"
+updated: "2026-12-20"
+sources: ["[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
+related: []
+tags: ["building-block","combat","current-architecture"]
+parent: "[[BB-002-roblox-client-presentation]]"
+drivers: ["[[FR-030-resolve-melee-attacks-on-the-server]]","[[FR-032-communicate-hostile-attacks-and-combat-outcomes]]","[[QR-016-responsive-combat-feedback]]"]
+decisions: ["[[DR-015-survivorcore-adopted-as-eldoria-code]]","[[DR-002-use-a-modular-game-monolith-with-explicit-lifecycle]]"]
+uses: ["[[BB-045-adopted-melee-and-mob-simulation]]","[[BB-046-combat-hit-feedback]]"]
+location: "src/client/MeleeAnimator.luau; EldoriaCombat.client.luau; src/shared/Eldoria/MeleeCombo.luau; MeleeAnimations.luau"
+state: "current"
+superseded-by: 
+---
+
+# Melee animation controller
+
+## Purpose / Responsibility
+
+Presentation and input timing; server cooldown remains authority. PR #57 records scratch-place integration reruns with placeholder animations; real animations, fallback branch and ~32ms timing margin still open. No production animation IDs confirmed.
+
+## Evidence and location
+
+Current source responsibility (not fully runtime verified). Location: src/client/MeleeAnimator.luau; EldoriaCombat.client.luau; src/shared/Eldoria/MeleeCombo.luau; MeleeAnimations.luau. Audit: [bc904ef](https://github.com/RobWin/eldoria/commit/bc904ef5c2bc7b0c62da35377e68f4eb5b735157).
+
+## Quality / Performance
+
+See linked requirements and [architecture review](https://github.com/RobWin/eldoria/blob/main/docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md).

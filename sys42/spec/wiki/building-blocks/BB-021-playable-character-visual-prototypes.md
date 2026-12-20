@@ -5,7 +5,7 @@ title: "Playable character visual prototypes"
 status: "draft"
 created: "2026-12-20"
 updated: "2026-12-20"
-sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
+sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]","[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: []
 tags: ["building-block","character","current-architecture"]
 parent: "[[BB-004-shared-definitions-and-procedural-models]]"
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Four race-specific appearance branches (Human, Elf, Dwarf, Orc) recolor avatars and add primitive modular decorative parts. Hair variation is code-defined. Separate male/female authored body meshes, fitted armor sets, rig QA and approved imported body IDs are not evidenced. The design intent is in the race table; current geometry is a prototype.
+Four procedural race appearances and approved asset lookup remain; PR #56 added candidate race kits and Orc body trial sources. Studio approval and fitting remain unverified.
 
 ## Interfaces
 
@@ -36,3 +36,6 @@ Static dependencies are listed in the native white-box projection.
 ## Quality / Performance
 
 See linked drivers. No new gameplay or art verification is claimed by this documentation change.
+
+
+Current audit: [architecture review](https://github.com/RobWin/eldoria/blob/main/docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md).

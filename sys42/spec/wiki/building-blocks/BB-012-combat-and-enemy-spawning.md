@@ -5,13 +5,13 @@ title: "Combat and enemy spawning"
 status: "draft"
 created: "2026-12-20"
 updated: "2026-12-20"
-sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
+sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]","[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: []
 tags: ["building-block","combat","current-architecture"]
 parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[FR-002-explore-connected-fantasy-regions]]","[[FR-030-resolve-melee-attacks-on-the-server]]","[[FR-031-resolve-ranged-attacks-with-ammunition]]","[[FR-032-communicate-hostile-attacks-and-combat-outcomes]]","[[QR-005-reject-unauthorized-gameplay-mutations]]","[[QR-016-responsive-combat-feedback]]"]
 decisions: []
-uses: ["[[BB-013-legacy-inventory-and-equipment]]","[[BB-018-item-and-recipe-model]]","[[BB-021-playable-character-visual-prototypes]]","[[BB-022-creature-model-factory-and-archetypes]]","[[BB-023-approved-asset-lookup-and-attachment-contract]]"]
+uses: ["[[BB-045-adopted-melee-and-mob-simulation]]","[[BB-022-creature-model-factory-and-archetypes]]","[[BB-023-approved-asset-lookup-and-attachment-contract]]"]
 location: "src/server/EldoriaServer.server.luau: onToolAdded, makeEnemy, spawnDefs"
 state: "current"
 superseded-by: 
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Legacy tool-based melee, enemy archetype stats, loot and spawning; prefers approved visual templates, otherwise CreatureFactory. Ranged ammunition, spell validation, sophisticated AI and authoritative item-use lifecycle are not verified implementations.
+Adopted Combat and Mobs own melee and enemy AI via the port; Eldoria spawns 14 archetypes and credits loot. See BB-045; no parallel damage path.
 
 ## Interfaces
 
@@ -36,3 +36,6 @@ Static dependencies are listed in the native white-box projection.
 ## Quality / Performance
 
 See linked drivers. No new gameplay or art verification is claimed by this documentation change.
+
+
+Current audit: [architecture review](https://github.com/RobWin/eldoria/blob/main/docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md).
