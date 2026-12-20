@@ -17,7 +17,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           path: eldoria
           persist-credentials: false
@@ -27,7 +27,7 @@ jobs:
       - name: Materialize official pinned method
         working-directory: eldoria
         run: python scripts/setup-systems42.py
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           repository: systems42-org/systems42-dashboard
           ref: 018ba68a77ca1e8932b60aa34a1b1ce798002839
