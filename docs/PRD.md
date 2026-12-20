@@ -95,10 +95,15 @@ Stable requirement IDs below are provisional until a Systems42 migration decisio
 | QR-019 Safe free-player progression | Zero mandatory Robux gates and zero exclusive paid competitive capabilities in reviewed catalog and tests. | #6, #15, #17 |
 | QR-020 Discoverable published requirements | All expected topic tags and alias groups present; proposed 9 of 10 representative search queries have relevant results among top five. | #21, #39 |
 | QR-021 Prevent unsafe inventory and trade commands | Zero unauthorized changes across all specified negative cases; document rate-limit configuration and test rejection. | #12, #28, #30, #31 |
+| QR-022 Release gameplay resources deterministically | Zero remaining owned registrations or active tasks after each of 100 deterministic lifecycle repetitions; capture engine memory trend separately. | #39, #40 |
+| QR-023 Extend content without duplicating gameplay rules | Representative valid entries require no changes to core rule algorithms; all defined duplicate-ID, invalid-value and missing-reference fixtures fail validation. | #8, #27, #32, #39 |
+| QR-024 Bound simulation work under load | No execution exceeds configured per-step work/catch-up limit in deterministic tests; record server frame time and queue depth under named load before setting numerical release budget. | #1, #39, #40 |
+| QR-025 Reconcile replicated views after network disruption | All defined revision/reconnect cases converge to server state; zero duplicate items or unauthorized private data exposure. | #30, #33, #36, #39 |
 
 ## Constraints and non-goals
 
 - Roblox-native hosting, Luau and existing partially managed Rojo workflow; Studio remains authority for non-exported world and assets.
+- New gameplay follows the [game architecture guardrails](GAME-ARCHITECTURE-PATTERNS.md) and reviewed ADRs. One authoritative mutation owner per capability; no mandatory external gameplay framework, ECS or custom netcode.
 - Evaluate native Roblox services, official packages and existing tested libraries before custom implementations; follow the [reuse strategy](REUSE-STRATEGY.md) and avoid overlapping authorities ([#18](https://github.com/RobWin/eldoria/issues/18)).
 - No paid random loot, purchase pressure, offline settlement destruction, Robux-to-gold conversion, or unapproved Robux item exchange.
 - No automatic production publishing or testing against production player data.

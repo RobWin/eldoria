@@ -72,3 +72,7 @@ for ident in ("BB-001", "BB-020", "BB-022", "BB-024", "BB-030", "BB-035", "EIF-0
 assert "current-architecture" in by_id["BB-022"]["fields"]["tags"]
 assert "target-architecture" in by_id["BB-035"]["fields"]["tags"]
 print("Architecture and dependency search records verified.")
+
+for ident in ("DR-002", "DR-013", "BB-038", "BB-039", "BB-042", "QR-022", "QR-025"):
+    assert ident in by_id, f"Missing game architecture record: {ident}"
+print("Game architecture decision and target block search records verified.")

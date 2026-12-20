@@ -106,3 +106,31 @@ The Systems42 ARC42 view now projects the block hierarchy and dependencies from 
 | BB-037 | Quest and encounter progression | target | Target quest and progression capability |
 
 See [model inventory](MODEL-INVENTORY.md), [external dependency inventory](DEPENDENCIES.md), and [Systems42 index](../sys42/spec/index.md). The binary Studio snapshot and live asset catalog have not been independently enumerated.
+
+
+## Target game architecture and decisions
+
+Use the [game architecture implementation guide](GAME-ARCHITECTURE-PATTERNS.md) as the target design for a modular server-authoritative Roblox game monolith. The authoritative decisions are the canonical ADRs below; Systems42 decision pages mirror them as drafts until review. Existing code remains the baseline and is not represented as compliant. Client presentation, command boundary, gameplay domains, bounded simulation, validated content and Roblox infrastructure adapters have distinct responsibilities. Use explicit lifecycle, composition and stable data IDs rather than deep inheritance or competing state owners. Do not introduce ECS, a universal game loop, microservices, full Unreal GAS or custom netcode by default.
+
+| ADR | Decision | Delivery |
+| --- | --- | --- |
+| [ADR-0004](adr/0004-use-a-modular-game-monolith-with-explicit-lifecycle.md) | Use a modular game monolith with explicit lifecycle | [#39](https://github.com/RobWin/eldoria/issues/39), [#40](https://github.com/RobWin/eldoria/issues/40) |
+| [ADR-0005](adr/0005-validate-commands-at-the-authoritative-server-boundary.md) | Validate commands at the authoritative server boundary | [#9](https://github.com/RobWin/eldoria/issues/9), [#12](https://github.com/RobWin/eldoria/issues/12), [#28](https://github.com/RobWin/eldoria/issues/28), [#30](https://github.com/RobWin/eldoria/issues/30), [#31](https://github.com/RobWin/eldoria/issues/31), [#34](https://github.com/RobWin/eldoria/issues/34) |
+| [ADR-0006](adr/0006-separate-data-driven-content-from-runtime-identity.md) | Separate data driven content from runtime identity | [#8](https://github.com/RobWin/eldoria/issues/8), [#20](https://github.com/RobWin/eldoria/issues/20), [#27](https://github.com/RobWin/eldoria/issues/27), [#32](https://github.com/RobWin/eldoria/issues/32) |
+| [ADR-0007](adr/0007-prefer-component-composition-before-adopting-ecs.md) | Prefer component composition before adopting ECS | [#18](https://github.com/RobWin/eldoria/issues/18), [#39](https://github.com/RobWin/eldoria/issues/39), [#40](https://github.com/RobWin/eldoria/issues/40) |
+| [ADR-0008](adr/0008-use-engine-scheduling-with-bounded-simulation-work.md) | Use engine scheduling with bounded simulation work | [#1](https://github.com/RobWin/eldoria/issues/1), [#39](https://github.com/RobWin/eldoria/issues/39), [#40](https://github.com/RobWin/eldoria/issues/40) |
+| [ADR-0009](adr/0009-use-a-shared-lightweight-ability-and-effect-model.md) | Use a shared lightweight ability and effect model | [#9](https://github.com/RobWin/eldoria/issues/9), [#31](https://github.com/RobWin/eldoria/issues/31), [#33](https://github.com/RobWin/eldoria/issues/33), [#34](https://github.com/RobWin/eldoria/issues/34), [#40](https://github.com/RobWin/eldoria/issues/40) |
+| [ADR-0010](adr/0010-keep-transient-simulation-separate-from-durable-player-state.md) | Keep transient simulation separate from durable player state | [#3](https://github.com/RobWin/eldoria/issues/3), [#8](https://github.com/RobWin/eldoria/issues/8), [#12](https://github.com/RobWin/eldoria/issues/12), [#14](https://github.com/RobWin/eldoria/issues/14), [#16](https://github.com/RobWin/eldoria/issues/16), [#27](https://github.com/RobWin/eldoria/issues/27), [#30](https://github.com/RobWin/eldoria/issues/30) |
+| [ADR-0011](adr/0011-replicate-authoritative-state-with-bounded-prediction.md) | Replicate authoritative state with bounded prediction | [#30](https://github.com/RobWin/eldoria/issues/30), [#31](https://github.com/RobWin/eldoria/issues/31), [#33](https://github.com/RobWin/eldoria/issues/33), [#36](https://github.com/RobWin/eldoria/issues/36), [#39](https://github.com/RobWin/eldoria/issues/39) |
+| [ADR-0012](adr/0012-treat-assets-as-replaceable-prefabs-with-reviewed-provenance.md) | Treat assets as replaceable prefabs with reviewed provenance | [#27](https://github.com/RobWin/eldoria/issues/27), [#32](https://github.com/RobWin/eldoria/issues/32), [#37](https://github.com/RobWin/eldoria/issues/37) |
+| [ADR-0013](adr/0013-use-state-machines-before-complex-npc-planners.md) | Use state machines before complex NPC planners | [#1](https://github.com/RobWin/eldoria/issues/1), [#3](https://github.com/RobWin/eldoria/issues/3), [#40](https://github.com/RobWin/eldoria/issues/40) |
+| [ADR-0014](adr/0014-stream-worlds-and-profile-before-optimizing.md) | Stream worlds and profile before optimizing | [#1](https://github.com/RobWin/eldoria/issues/1), [#7](https://github.com/RobWin/eldoria/issues/7), [#32](https://github.com/RobWin/eldoria/issues/32), [#39](https://github.com/RobWin/eldoria/issues/39) |
+| [ADR-0015](adr/0015-use-deterministic-gameplay-tests-and-isolated-engine-verification.md) | Use deterministic gameplay tests and isolated engine verification | [#18](https://github.com/RobWin/eldoria/issues/18), [#39](https://github.com/RobWin/eldoria/issues/39), [#40](https://github.com/RobWin/eldoria/issues/40) |
+
+| ID | Additional target block | Location / state |
+| --- | --- | --- |
+| BB-038 | Runtime bootstrap and lifecycle composition | Target: server/Bootstrap.server.luau and focused lifecycle modules (target) |
+| BB-039 | Authoritative command boundary | Target: server/infrastructure/networking; shared/contracts (target) |
+| BB-040 | Component simulation and NPC state machines | Target: server/simulation/components, systems and ai (target) |
+| BB-041 | Client state projection and reconciliation | Target: client/controllers and shared/contracts (target) |
+| BB-042 | Validated content and asset definition registry | Target: shared/content and server-only content catalogs (target) |
