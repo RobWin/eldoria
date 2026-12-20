@@ -25,6 +25,23 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 
+# Reproducibly materialized Systems42 method and tooling
+sys42/method/
+sys42/dashboard.sh
+sys42/.obsidian/
+.agents/skills/sys42-*/
+.claude/skills/sys42-*/
+.systems42-site/
+__pycache__/
+
+# Isolated dependency evaluation and generated package folders
+.evaluation/
+roblox_packages/
+roblox_server_packages/
+luau_packages/
+lune_packages/
+sourcemap.json
+
 # Local 3D asset pipeline (editable source and specifications are tracked)
 node_modules/
 .local/

@@ -29,3 +29,8 @@ The intended loop is prepare → explore → fight/discover/gather → extract �
 - Validate balance with deterministic simulations and playtests; usage counts, drop rates and costs are hypotheses, not established balancing values.
 
 See [PRD](PRD.md) and GitHub epics [#4](https://github.com/RobWin/eldoria/issues/4)–[#7](https://github.com/RobWin/eldoria/issues/7).
+
+
+## Planned inventory and equipment
+
+The inventory combines Diablo II-style spatial packing, DayZ-inspired equipment-dependent capacity, Minecraft-style quick access and fantasy extraction preparation. See [Inventory and equipment design](INVENTORY-DESIGN.md) and epics [#24](https://github.com/RobWin/eldoria/issues/24), [#25](https://github.com/RobWin/eldoria/issues/25), [#26](https://github.com/RobWin/eldoria/issues/26).

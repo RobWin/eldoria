@@ -43,4 +43,19 @@ These are target capabilities, not claims about existing code. See [PRD](PRD.md)
 
 ## Requirements and architecture governance (proposal)
 
-Evaluate [Systems42](https://systems42.org/) in [#21](https://github.com/RobWin/eldoria/issues/21), using [Robotelos-Arc](https://github.com/robotelos/robotelos-arc) as a methodological reference. Prefer a small in-repository pilot; compare a separate private wiki in an ADR. Keep Vision, PRD and accepted ADRs authoritative initially, with typed wiki pages as a traceable projection and GitHub issues as delivery authority. If adopting the wiki as the canonical source later, explicitly migrate rather than maintain conflicting documents. Use provenance, stable IDs, quality scenarios, requirement-to-test traceability, and upstream method validation. Respect CC BY-SA method attribution and keep private game content private. Routine asset and gameplay changes should not require unnecessary architecture artifacts.
+Evaluate [Systems42](https://systems42.org/) in [#21](https://github.com/RobWin/eldoria/issues/21), using [Robotelos-Arc](https://github.com/robotelos/robotelos-arc) as a methodological reference. Prefer the in-repository integration in [ADR-0003](adr/0003-systems42.md); compare a separate architecture repo if needed. Keep Vision, PRD and accepted ADRs authoritative initially, with typed wiki pages as a traceable projection and GitHub issues as delivery authority. If adopting the wiki as the canonical source later, explicitly migrate rather than maintain conflicting documents. Use provenance, stable IDs, quality scenarios, requirement-to-test traceability, and upstream method validation. Respect CC BY-SA method attribution and review public documentation and assets before publication. Routine asset and gameplay changes should not require unnecessary architecture artifacts.
+
+
+See [target solution strategy](SOLUTION-STRATEGY.md), [quality goals](QUALITY-GOALS.md), and [requirements traceability](REQUIREMENTS-TRACEABILITY.md).
+
+
+## Inventory and equipment architecture (target)
+
+Extend existing ItemData, inventory mutations and profile persistence rather than building a parallel inventory. Item definitions and instance/location contracts, pure grid algorithms, atomic server mutation and typed equipment slots are canonical. Tool/Accessory instances and client UI are derived representations. Hotbar and loadout entries reference existing items. See [inventory design](INVENTORY-DESIGN.md) and [SOL-007–009](SOLUTION-STRATEGY.md#sol-007).
+
+
+## Reuse-first architecture and quality gates (target)
+
+Prefer native services, then a coherent proven gameplay slice, then focused libraries, then only missing domain logic. The first candidate is SurvivorCore v0.10.0 (isolated pinned demo, not production-mapped). ProfileStore and Lyra are mutually exclusive persistence candidates; evaluate transaction safety before trade. Keep single authority for inventory, profiles, combat outcomes and state replication. Use reviewed adapters around replacement boundaries, not a second framework runtime. See the [complete FR-001–025 reuse matrix](REUSE-STRATEGY.md) and [SOL-010](SOLUTION-STRATEGY.md#sol-010).
+
+CI now runs actual catalog regression tests in Lune and builds a separate native TestService place. Static checking of legacy Studio-dependent code and full native/multiplayer execution remain work under #39; only executed evidence may mark requirements verified. Preserve the existing Studio-owned world. No test scripts or candidate sources map into production.

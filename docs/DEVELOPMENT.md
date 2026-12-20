@@ -26,9 +26,14 @@ Rojo Syncback is available in current versions, but it remains an evolving impor
 - **Selene 0.32.0** lints Luau.
 - **Luau Language Server 1.70.1** provides editor analysis; strict-mode adoption is incremental.
 - **Lune 0.11.2** runs engine-independent automation.
-- **pesde 0.7.4** is selected over Wally for future dependencies because it supports both Roblox and Lune runtimes. No external package is added in the initial migration; adopt it when a justified dependency is approved.
+- **pesde 0.7.4** is selected over Wally for future dependencies because it supports both Roblox and Lune runtimes. The manifest is valid Roblox target metadata, with Wally index support. No unapproved runtime package is installed. CI requires a reviewed lockfile when real dependencies are added; use the documented Rojo sync generator/mappings at adoption.
 - **Roblox TestService and Studio playtests** remain the engine-level verification path. Open Cloud Luau Execution can be evaluated after a separate test place and scopes are in place.
 
 ## Current limitation
 
-The local executable availability and actual Rojo sync connection have not yet been verified. CI and tool configuration are created, but the first clean build must pass before the toolchain can be considered operational.
+The local executable availability and actual Rojo sync connection have not yet been verified. The expanded GitHub CI and isolated SurvivorCore demo build have passed. Local Windows tool execution, Studio sync, native test execution and full multiplayer still require verification.
+
+
+## Automated checks and reusable components
+
+See [test strategy](TEST-STRATEGY.md) for executable commands and isolated native place, and [reuse strategy](REUSE-STRATEGY.md) for candidate pins, evaluation and adoption. No second package manager or game framework should be introduced without a specific reviewed gap.

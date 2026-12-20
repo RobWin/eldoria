@@ -13,3 +13,8 @@ This gives Windows contributors a reproducible installation and avoids depending
 ## Consequences
 
 Tool versions must be updated deliberately with release and compatibility review. CI setup action versions also need routine security updates and should eventually be pinned to full commit SHAs.
+
+
+## 2026-12-20 extension
+
+The pinned Lune runtime is the initial deterministic unit-test runner and native TestService is the isolated engine-test framework. CI now compiles source, checks portable strict types, runs actual catalog tests and builds separate code/engine artifacts. pesde is retained, with valid target metadata, Wally index support and lockfile gate for future approved dependencies. The SurvivorCore pinned demo is built in a separate evaluation job only; do not introduce runtime dependencies until #18/#40 and applicable acceptance tests support the choice. See [reuse strategy](../REUSE-STRATEGY.md) and [test strategy](../TEST-STRATEGY.md).
