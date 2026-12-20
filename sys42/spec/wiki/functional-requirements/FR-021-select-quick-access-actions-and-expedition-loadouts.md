@@ -7,7 +7,7 @@ created: "2026-12-20"
 updated: "2026-12-20"
 sources: ["[[SRC-003-inventory-equipment-and-loadout-concept]]"]
 related: ["[[FR-133-implement-quick-access-hotbar-and-active-weapon-selection]]","[[FR-135-prepare-expedition-loadouts-and-preserve-secured-loot-semantics]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","inventory","extraction"]
 stereotype: "prose"
 level: "feature"
 parent: []

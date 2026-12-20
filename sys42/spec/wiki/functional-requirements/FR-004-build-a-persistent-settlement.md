@@ -4,10 +4,10 @@ type: "functional-requirement"
 title: "Build a persistent settlement"
 status: "draft"
 created: "2026-12-19"
-updated: "2026-12-19"
+updated: "2026-12-20"
 sources: ["[[SRC-001-eldoria-vision-and-prd-baseline]]"]
 related: ["[[FR-102-persistent-settlement-and-progression]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","settlement","crafting"]
 stereotype: "prose"
 level: "feature"
 parent: []

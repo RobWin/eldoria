@@ -4,10 +4,10 @@ type: "functional-requirement"
 title: "Secure expedition loot"
 status: "draft"
 created: "2026-12-19"
-updated: "2026-12-19"
+updated: "2026-12-20"
 sources: ["[[SRC-001-eldoria-vision-and-prd-baseline]]"]
 related: ["[[FR-101-expedition-and-extraction-loop]]","[[FR-103-expedition-loot-state-and-extraction-resolution]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","extraction","persistence"]
 stereotype: "prose"
 level: "feature"
 parent: []

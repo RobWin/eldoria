@@ -45,6 +45,9 @@ jobs:
         env:
           REPO_NAME: ${{ github.event.repository.name }}
         run: python scripts/build-systems42-site.py --dashboard ../dashboard --prefix "/$REPO_NAME" --out ../public
+      - name: Validate exported search metadata
+        working-directory: eldoria
+        run: python scripts/validate-systems42-search.py ../public/search.json ../dashboard/dashboard/tests/search_harness.js
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event.repository.private == false && vars.SYSTEMS42_PUBLISH == 'true'
         with:
@@ -77,7 +80,7 @@ jobs:
           SITE_URL: https://robwin.github.io/eldoria/
         run: |
           set -euo pipefail
-          for route in "" "arc42/" "req42/" "search.json"; do
+          for route in "" "arc42/" "req42/" "search/" "search.json"; do
             file="home.html"
             if [[ -n "$route" ]]; then file="${route//\//_}"; fi
             curl --fail --silent --show-error --location \
@@ -95,7 +98,10 @@ jobs:
           records = index["records"]
           assert isinstance(records, list) and records, "Empty documentation search index"
           serialized = json.dumps(records)
-          for requirement in ("FR-025", "QR-014"):
+          for requirement in ("FR-025", "QR-014", "FR-055", "GOAL-018", "QR-021", "DT-012"):
               assert requirement in serialized, f"Missing expected requirement: {requirement}"
+          tags = {tag for r in records for tag in r.get("fields", {}).get("tags", [])}
+          assert {"inventory", "equipment", "combat", "extraction", "trading", "persistence"} <= tags
+          assert any({"spatial inventory", "inventory tetris"} <= set(g) for g in index["synonyms"])
           print(f"Public Eldoria dashboard and search index verified ({len(records)} records).")
           PY

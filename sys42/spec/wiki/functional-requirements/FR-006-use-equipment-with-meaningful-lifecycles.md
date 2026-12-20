@@ -4,10 +4,10 @@ type: "functional-requirement"
 title: "Use equipment with meaningful lifecycles"
 status: "draft"
 created: "2026-12-19"
-updated: "2026-12-19"
+updated: "2026-12-20"
 sources: ["[[SRC-001-eldoria-vision-and-prd-baseline]]"]
 related: ["[[FR-104-item-lifecycle-crafting-and-sustainable-economy]]","[[FR-109-implement-equipment-durability-limited-use-items-and-magical-charges]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","equipment","magic"]
 stereotype: "prose"
 level: "feature"
 parent: []

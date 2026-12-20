@@ -4,10 +4,10 @@ type: "functional-requirement"
 title: "Measure and balance the economy"
 status: "draft"
 created: "2026-12-19"
-updated: "2026-12-19"
+updated: "2026-12-20"
 sources: ["[[SRC-001-eldoria-vision-and-prd-baseline]]"]
 related: ["[[FR-107-economy-analytics-live-balancing-and-native-feature-reuse]]","[[FR-118-evaluate-official-roblox-feature-packages-and-reusable-economy-components]]","[[FR-119-instrument-economy-and-progression-with-native-roblox-analyticsservice]]","[[FR-120-implement-versioned-economy-configuration-and-deterministic-balancing-simulations]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","economy","analytics"]
 stereotype: "prose"
 level: "feature"
 parent: []

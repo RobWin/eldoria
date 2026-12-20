@@ -7,7 +7,7 @@ created: "2026-12-20"
 updated: "2026-12-20"
 sources: ["[[SRC-003-inventory-equipment-and-loadout-concept]]"]
 related: ["[[FR-130-unify-loot-stash-and-inventory-transfers-with-durable-ownership]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","inventory","extraction"]
 stereotype: "prose"
 level: "feature"
 parent: []

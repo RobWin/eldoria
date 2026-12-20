@@ -7,7 +7,7 @@ created: "2026-12-20"
 updated: "2026-12-20"
 sources: ["[[SRC-003-inventory-equipment-and-loadout-concept]]"]
 related: ["[[FR-136-build-responsive-grid-inventory-and-loot-stash-interaction-ui]]","[[FR-137-add-character-preview-item-tooltips-and-gear-comparison]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","inventory","accessibility"]
 stereotype: "prose"
 level: "feature"
 parent: []

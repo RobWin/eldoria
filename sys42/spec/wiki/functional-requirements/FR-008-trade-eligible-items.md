@@ -4,10 +4,10 @@ type: "functional-requirement"
 title: "Trade eligible items"
 status: "draft"
 created: "2026-12-19"
-updated: "2026-12-19"
+updated: "2026-12-20"
 sources: ["[[SRC-001-eldoria-vision-and-prd-baseline]]"]
 related: ["[[FR-105-player-trading-and-cross-server-marketplace]]","[[FR-112-implement-recoverable-item-and-currency-transactions]]","[[FR-113-implement-secure-direct-player-trading]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","trading","economy"]
 stereotype: "prose"
 level: "feature"
 parent: []

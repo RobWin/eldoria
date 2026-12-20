@@ -7,7 +7,7 @@ created: "2026-12-20"
 updated: "2026-12-20"
 sources: ["[[SRC-003-inventory-equipment-and-loadout-concept]]"]
 related: ["[[FR-127-extend-item-definitions-and-migrate-existing-inventories]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","inventory","persistence"]
 stereotype: "prose"
 level: "feature"
 parent: []

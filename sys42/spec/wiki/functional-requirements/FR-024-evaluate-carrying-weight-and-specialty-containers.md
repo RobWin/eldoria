@@ -7,7 +7,7 @@ created: "2026-12-20"
 updated: "2026-12-20"
 sources: ["[[SRC-003-inventory-equipment-and-loadout-concept]]"]
 related: ["[[FR-138-evaluate-weight-encumbrance-and-specialty-containers]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","inventory","performance"]
 stereotype: "prose"
 level: "feature"
 parent: []

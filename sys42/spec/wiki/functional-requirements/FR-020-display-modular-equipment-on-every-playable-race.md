@@ -7,7 +7,7 @@ created: "2026-12-20"
 updated: "2026-12-20"
 sources: ["[[SRC-003-inventory-equipment-and-loadout-concept]]"]
 related: ["[[FR-132-render-equipped-gear-on-all-playable-races]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","equipment","character"]
 stereotype: "prose"
 level: "feature"
 parent: []

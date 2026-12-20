@@ -4,10 +4,10 @@ type: "functional-requirement"
 title: "Adventure alone or cooperatively"
 status: "draft"
 created: "2026-12-19"
-updated: "2026-12-19"
+updated: "2026-12-20"
 sources: ["[[SRC-001-eldoria-vision-and-prd-baseline]]"]
 related: ["[[FR-101-expedition-and-extraction-loop]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","combat","multiplayer"]
 stereotype: "prose"
 level: "feature"
 parent: []

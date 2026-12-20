@@ -4,10 +4,10 @@ type: "functional-requirement"
 title: "Earn gold and craft equipment"
 status: "draft"
 created: "2026-12-19"
-updated: "2026-12-19"
+updated: "2026-12-20"
 sources: ["[[SRC-001-eldoria-vision-and-prd-baseline]]"]
 related: ["[[FR-104-item-lifecycle-crafting-and-sustainable-economy]]","[[FR-110-establish-earnable-gold-and-resource-sources-and-sinks]]","[[FR-111-expand-crafting-repair-salvage-and-professions]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","crafting","economy"]
 stereotype: "prose"
 level: "feature"
 parent: []

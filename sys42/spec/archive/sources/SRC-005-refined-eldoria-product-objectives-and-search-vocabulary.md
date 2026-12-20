@@ -1,0 +1,18 @@
+---
+id: "SRC-005"
+type: "source"
+title: "Refined Eldoria product objectives and search vocabulary"
+status: "captured"
+created: "2026-12-20"
+updated: "2026-12-20"
+tags: ["source","documentation"]
+source-type: "document"
+origin: "https://github.com/RobWin/eldoria/blob/4311251505a808e37d10bcdad3b8cd6226ac968b/docs/VISION.md"
+captured: "2026-12-20"
+sha256: "n/a"
+captured-pages: ["[[GOAL-008-understand-the-first-adventure]]","[[GOAL-009-enjoy-responsive-skill-based-combat]]","[[GOAL-010-reward-curiosity-and-exploration]]","[[GOAL-011-make-carrying-choices-meaningful]]","[[GOAL-012-enable-distinct-viable-equipment-builds]]","[[GOAL-013-reward-crafting-and-settlement-progression]]","[[GOAL-014-let-players-resume-with-confidence]]","[[GOAL-015-make-essential-gameplay-accessible-across-inputs]]","[[GOAL-016-keep-item-trading-trustworthy]]","[[GOAL-017-make-product-decisions-discoverable]]","[[GOAL-018-keep-essential-progression-free]]","[[FR-026-choose-a-playable-fantasy-race]]","[[FR-027-customize-character-appearance-independently-of-equipment]]","[[FR-028-guide-players-through-their-first-expedition]]","[[FR-029-discover-optional-landmarks-and-rewards]]","[[FR-030-resolve-melee-attacks-on-the-server]]","[[FR-031-resolve-ranged-attacks-with-ammunition]]","[[FR-032-communicate-hostile-attacks-and-combat-outcomes]]","[[FR-033-separate-carried-loot-from-secured-property]]","[[FR-034-resolve-defeat-and-extraction-without-conflicting-outcomes]]","[[FR-035-resume-after-a-normal-disconnection]]","[[FR-036-store-and-retrieve-property-at-a-personal-settlement]]","[[FR-037-place-and-upgrade-owned-settlement-structures]]","[[FR-038-craft-items-with-explicit-recipe-inputs]]","[[FR-039-show-remaining-durability-and-magical-uses]]","[[FR-040-repair-and-recharge-eligible-equipment]]","[[FR-041-place-and-rotate-rectangular-inventory-items]]","[[FR-042-split-and-merge-compatible-stacks]]","[[FR-043-replace-backpacks-without-losing-contents]]","[[FR-044-enforce-equipment-slot-and-hand-compatibility]]","[[FR-045-render-equipped-items-on-all-four-races]]","[[FR-046-reference-owned-items-in-quick-access-slots]]","[[FR-047-select-a-bounded-loadout-of-learned-spells]]","[[FR-048-consume-spell-resources-only-on-accepted-casts]]","[[FR-049-manage-inventory-without-drag-only-controls]]","[[FR-050-confirm-identical-trade-terms]]","[[FR-051-settle-a-marketplace-sale-once]]","[[FR-052-disclose-optional-purchase-terms]]","[[FR-053-fulfill-verified-purchase-receipts-once]]","[[FR-054-record-committed-economy-flows]]","[[FR-055-find-specification-content-by-topic-and-synonym]]","[[QR-015-first-session-comprehension]]","[[QR-016-responsive-combat-feedback]]","[[QR-017-playable-client-frame-rate]]","[[QR-018-durable-recovery-of-confirmed-progress]]","[[QR-019-safe-free-player-progression]]","[[QR-020-discoverable-published-requirements]]","[[QR-021-prevent-unsafe-inventory-and-trade-commands]]","[[DT-001-spatial-inventory]]","[[DT-002-equipment]]","[[DT-003-expedition]]","[[DT-004-secured-loot]]","[[DT-005-personal-stash]]","[[DT-006-item-durability]]","[[DT-007-spell-loadout]]","[[DT-008-marketplace]]","[[DT-009-crafting]]","[[DT-010-player-progression]]","[[DT-011-hotbar]]","[[DT-012-monetization]]"]
+---
+
+# Refined Eldoria product objectives and search vocabulary
+
+Refinement derived from the existing Eldoria Vision, PRD, inventory design and delivery backlog. The owner requested more goals, precise requirements and search criteria on 2026-12-20. Numeric thresholds are proposed acceptance hypotheses, not observed results. Existing issue links indicate scope relationships, not completion.

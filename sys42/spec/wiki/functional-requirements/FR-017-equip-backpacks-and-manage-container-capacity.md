@@ -7,7 +7,7 @@ created: "2026-12-20"
 updated: "2026-12-20"
 sources: ["[[SRC-003-inventory-equipment-and-loadout-concept]]"]
 related: ["[[FR-129-implement-backpack-capacity-and-safe-container-replacement]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","inventory","equipment"]
 stereotype: "prose"
 level: "feature"
 parent: []

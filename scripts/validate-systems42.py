@@ -51,7 +51,7 @@ for num, pid, plan in rows:
 missing = (set(range(1, 22)) | set(range(24, 41))) - seen
 if missing:
     errors.append(f"Missing original backlog trace rows: {sorted(missing)}")
-for prefix, count in (("FR", 25), ("QR", 14)):
+for prefix, count in (("FR", 55), ("QR", 21), ("GOAL", 18), ("DT", 12)):
     for n in range(1, count + 1):
         if f"{prefix}-{n:03}" not in pages:
             errors.append(f"Missing original requirement {prefix}-{n:03}")

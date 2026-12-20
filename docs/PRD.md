@@ -39,6 +39,36 @@ Stable requirement IDs below are provisional until a Systems42 migration decisio
 | FR-023 | Show grid, character preview, item sizes, stack counts, comparison, durability/charges and secured/trade status. Support drag and non-drag actions, sorting, quick transfers and clear server-rejection feedback on desktop, touch and gamepad. | Must | [#36](https://github.com/RobWin/eldoria/issues/36), [#37](https://github.com/RobWin/eldoria/issues/37) |
 | FR-024 | Evaluate optional total carried/equipped mass, configurable encumbrance and category-specific bags after the core grid experience is verified. Adopt only with evidence of enjoyable choices; no paid-only essential capacity. | Could | [#38](https://github.com/RobWin/eldoria/issues/38) |
 | FR-025 | Provide a reproducible developer workflow to assess and adopt reusable Roblox components, execute deterministic regression tests against actual Eldoria source, build isolated engine test places, and trace verified results to requirements and issues. Keep one authoritative implementation per gameplay capability; prototype candidates before production adoption. | Must (engineering enabler) | [#18](https://github.com/RobWin/eldoria/issues/18), [#39](https://github.com/RobWin/eldoria/issues/39), [#40](https://github.com/RobWin/eldoria/issues/40) |
+| FR-026 | When creating a character, the player shall select Human, Elf, Dwarf or Orc and confirm the choice. | Must | Delivery gap |
+| FR-027 | Players shall select supported appearance variants without restricting combat style or profession by race. | Must | [#31](https://github.com/RobWin/eldoria/issues/31), [#32](https://github.com/RobWin/eldoria/issues/32) |
+| FR-028 | A new player shall receive clear, dismissible guidance for preparing, gathering, fighting, extracting and using the first reward. | Must | [#1](https://github.com/RobWin/eldoria/issues/1) |
+| FR-029 | The world shall contain optional discoverable landmarks with distinct earned rewards and clear environmental cues. | Must | [#1](https://github.com/RobWin/eldoria/issues/1) |
+| FR-030 | A melee attack shall apply damage only after authoritative validation of the equipped weapon, timing, target and range. | Must | [#9](https://github.com/RobWin/eldoria/issues/9), [#31](https://github.com/RobWin/eldoria/issues/31), [#40](https://github.com/RobWin/eldoria/issues/40) |
+| FR-031 | The server shall validate ranged weapon use and ammunition before resolving the projectile and damage. | Must | [#9](https://github.com/RobWin/eldoria/issues/9), [#33](https://github.com/RobWin/eldoria/issues/33), [#40](https://github.com/RobWin/eldoria/issues/40) |
+| FR-032 | Supported enemies shall expose readable attack cues and players shall receive understandable hit, block and damage feedback. | Must | [#1](https://github.com/RobWin/eldoria/issues/1), [#40](https://github.com/RobWin/eldoria/issues/40) |
+| FR-033 | Every collected expedition item shall retain its unsecured or secured classification independently of location. | Must | [#3](https://github.com/RobWin/eldoria/issues/3), [#30](https://github.com/RobWin/eldoria/issues/30), [#35](https://github.com/RobWin/eldoria/issues/35) |
+| FR-034 | Each expedition shall have one authoritative terminal outcome with disclosed loss rules. | Must | [#3](https://github.com/RobWin/eldoria/issues/3) |
+| FR-035 | A returning player shall recover the confirmed character and expedition state under published recovery rules. | Must | [#1](https://github.com/RobWin/eldoria/issues/1), [#3](https://github.com/RobWin/eldoria/issues/3) |
+| FR-036 | Players shall deposit and withdraw eligible items in authorized persistent storage. | Must | [#2](https://github.com/RobWin/eldoria/issues/2), [#30](https://github.com/RobWin/eldoria/issues/30) |
+| FR-037 | Players shall use earned materials to build or upgrade supported structures in their protected plot. | Should | [#2](https://github.com/RobWin/eldoria/issues/2) |
+| FR-038 | Players shall view recipe requirements and craft only when required inputs and output capacity are available. | Must | [#11](https://github.com/RobWin/eldoria/issues/11) |
+| FR-039 | Players shall see the current and maximum durability or remaining charges before equipping or using applicable items. | Must | [#9](https://github.com/RobWin/eldoria/issues/9), [#37](https://github.com/RobWin/eldoria/issues/37) |
+| FR-040 | Players shall restore eligible equipment through documented earnable materials and costs. | Must | [#9](https://github.com/RobWin/eldoria/issues/9), [#11](https://github.com/RobWin/eldoria/issues/11) |
+| FR-041 | Players shall place items only within a permitted grid footprint and rotate eligible items in 90-degree increments. | Must | [#28](https://github.com/RobWin/eldoria/issues/28) |
+| FR-042 | Players shall split or merge compatible stackable items within configured stack limits. | Must | [#28](https://github.com/RobWin/eldoria/issues/28) |
+| FR-043 | Players shall replace an equipped backpack only if all items can be repacked or explicitly transferred safely. | Must | [#29](https://github.com/RobWin/eldoria/issues/29), [#31](https://github.com/RobWin/eldoria/issues/31) |
+| FR-044 | Players shall equip compatible armor and weapons with the correct hand occupancy. | Must | [#31](https://github.com/RobWin/eldoria/issues/31) |
+| FR-045 | The visible character shall represent the authoritative equipped items on each supported race. | Must | [#32](https://github.com/RobWin/eldoria/issues/32) |
+| FR-046 | A hotbar selection shall refer to an existing owned item or selected spell without creating additional storage. | Must | [#33](https://github.com/RobWin/eldoria/issues/33) |
+| FR-047 | Players shall select known spells up to a configured active-slot limit independently of consumable scrolls. | Should | [#34](https://github.com/RobWin/eldoria/issues/34) |
+| FR-048 | A spell cast shall consume its configured mana, charge or scroll only after authoritative acceptance. | Should | [#9](https://github.com/RobWin/eldoria/issues/9), [#34](https://github.com/RobWin/eldoria/issues/34) |
+| FR-049 | Players shall be able to select, move, rotate, equip, use and transfer items without requiring dragging or hover. | Must | [#36](https://github.com/RobWin/eldoria/issues/36), [#37](https://github.com/RobWin/eldoria/issues/37) |
+| FR-050 | A direct trade shall settle only when both participants explicitly confirm the same immutable offer revision. | Should | [#12](https://github.com/RobWin/eldoria/issues/12), [#13](https://github.com/RobWin/eldoria/issues/13) |
+| FR-051 | A marketplace listing shall have one authoritative buyer and recoverable settlement even if its seller is offline. | Should | [#12](https://github.com/RobWin/eldoria/issues/12), [#14](https://github.com/RobWin/eldoria/issues/14) |
+| FR-052 | Before consent, a purchase shall display its applicable Robux price, exact benefit, duration and usage limits. | Should | [#15](https://github.com/RobWin/eldoria/issues/15), [#17](https://github.com/RobWin/eldoria/issues/17) |
+| FR-053 | The system shall grant the documented entitlement only after a verified receipt can be durably processed. | Must | [#16](https://github.com/RobWin/eldoria/issues/16) |
+| FR-054 | The system shall distinguish earned currency sources, sinks and transfers in analytics after authoritative commits. | Should | [#19](https://github.com/RobWin/eldoria/issues/19), [#20](https://github.com/RobWin/eldoria/issues/20) |
+| FR-055 | The published specification shall support search by gameplay terms, IDs, synonyms and meaningful topic tags using native Systems42 search. | Must | [#21](https://github.com/RobWin/eldoria/issues/21), [#39](https://github.com/RobWin/eldoria/issues/39) |
 
 ## Quality requirements
 
@@ -58,6 +88,13 @@ Stable requirement IDs below are provisional until a Systems42 migration decisio
 | QR-012 Make inventory interaction accessible and understandable | All essential scenarios completable without drag/hover; record device performance and task completion baseline; no paid-only capacity requirement. | #26, #36, #37, #38 |
 | QR-013 Adopt dependencies with reproducible evidence | 100% of adopted runtime dependencies have a reviewed decision, immutable version/lock and passing applicable integration tests; no competing authority. | #18, #39, #40 |
 | QR-014 Verify gameplay changes with reproducible tests | Zero failed mandatory checks and zero skipped baseline cases; failures cause nonzero exit; no claim of engine or multiplayer success without executed evidence. | #18, #39, #40 |
+| QR-015 First-session comprehension | Proposed: at least 8 of 10 complete; median completion within 20 minutes; record abandonment reasons. | #1 |
+| QR-016 Responsive combat feedback | Proposed: local feedback p95 at most 100 ms and authoritative result p95 at most 300 ms in the defined test; measure before setting release commitments. | #9, #31, #40 |
+| QR-017 Playable client frame rate | Proposed: at least 30 FPS for 95% of sampled one-second intervals; record memory and device model. | #7, #32, #39 |
+| QR-018 Durable recovery of confirmed progress | Zero loss of acknowledged secured items and zero duplicate grants across all defined recovery cases. | #3, #12, #16, #30 |
+| QR-019 Safe free-player progression | Zero mandatory Robux gates and zero exclusive paid competitive capabilities in reviewed catalog and tests. | #6, #15, #17 |
+| QR-020 Discoverable published requirements | All expected topic tags and alias groups present; proposed 9 of 10 representative search queries have relevant results among top five. | #21, #39 |
+| QR-021 Prevent unsafe inventory and trade commands | Zero unauthorized changes across all specified negative cases; document rate-limit configuration and test rejection. | #12, #28, #30, #31 |
 
 ## Constraints and non-goals
 
@@ -88,3 +125,6 @@ See [Inventory and equipment design](INVENTORY-DESIGN.md).
 
 
 See [reuse strategy](REUSE-STRATEGY.md), [test strategy](TEST-STRATEGY.md) and [SOL-010](SOLUTION-STRATEGY.md#sol-010).
+
+
+FR-026–055 refine existing product features into individually verifiable requirements; their acceptance criteria and parent/goal links are in the [Systems42 wiki](../sys42/spec/index.md). Numeric targets are proposed until review and measurement.
