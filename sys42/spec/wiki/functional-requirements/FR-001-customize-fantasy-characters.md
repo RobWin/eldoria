@@ -4,10 +4,10 @@ type: "functional-requirement"
 title: "Customize fantasy characters"
 status: "draft"
 created: "2026-12-19"
-updated: "2026-12-19"
+updated: "2026-12-20"
 sources: ["[[SRC-001-eldoria-vision-and-prd-baseline]]"]
 related: []
-tags: ["functional-requirement"]
+tags: ["functional-requirement","character","equipment"]
 stereotype: "prose"
 level: "feature"
 parent: []

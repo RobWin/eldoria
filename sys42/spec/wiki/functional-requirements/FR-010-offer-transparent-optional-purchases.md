@@ -4,10 +4,10 @@ type: "functional-requirement"
 title: "Offer transparent optional purchases"
 status: "draft"
 created: "2026-12-19"
-updated: "2026-12-19"
+updated: "2026-12-20"
 sources: ["[[SRC-001-eldoria-vision-and-prd-baseline]]"]
 related: ["[[FR-106-roblox-native-monetization-and-fair-purchases]]","[[FR-115-integrate-roblox-native-shop-and-transparent-product-catalog]]","[[FR-116-implement-idempotent-roblox-purchase-receipt-fulfillment]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","monetization"]
 stereotype: "prose"
 level: "feature"
 parent: []

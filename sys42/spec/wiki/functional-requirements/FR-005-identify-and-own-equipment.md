@@ -4,10 +4,10 @@ type: "functional-requirement"
 title: "Identify and own equipment"
 status: "draft"
 created: "2026-12-19"
-updated: "2026-12-19"
+updated: "2026-12-20"
 sources: ["[[SRC-001-eldoria-vision-and-prd-baseline]]"]
 related: ["[[FR-104-item-lifecycle-crafting-and-sustainable-economy]]","[[FR-108-define-item-identity-rarity-and-trade-eligibility]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","inventory","equipment"]
 stereotype: "prose"
 level: "feature"
 parent: []

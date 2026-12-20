@@ -4,10 +4,10 @@ type: "functional-requirement"
 title: "Respect Roblox purchase and trading policies"
 status: "draft"
 created: "2026-12-19"
-updated: "2026-12-19"
+updated: "2026-12-20"
 sources: ["[[SRC-001-eldoria-vision-and-prd-baseline]]"]
 related: ["[[FR-106-roblox-native-monetization-and-fair-purchases]]","[[FR-116-implement-idempotent-roblox-purchase-receipt-fulfillment]]","[[FR-117-evaluate-policyservice-creator-rewards-and-robux-transfer-eligibility]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","monetization","security"]
 stereotype: "prose"
 level: "feature"
 parent: []
