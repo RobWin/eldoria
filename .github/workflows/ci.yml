@@ -67,7 +67,7 @@ jobs:
       - name: Check source inventory
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: lune run scripts/validate-source-inventory.luau
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: success()
         with:
           name: eldoria-code-and-isolated-engine-tests
