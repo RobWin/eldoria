@@ -42,7 +42,7 @@ Keep current entrypoints during migrations. Move responsibility only when tests 
 
 ## Migration sequence
 
-1. #39 and #40: establish test seam, record current behavior, inspect SurvivorCore and official Roblox Plant patterns. Decide approved component reuse before extracting overlapping functionality.
+1. #39 and #40: establish test seam, record current behavior, inspect SurvivorCore and official Roblox Plant patterns. Preserve the accepted SurvivorCore-derived source adoption (ADR-0017), validate its current selected runtime and migrate incrementally before extracting overlapping functionality.
 2. #8/#27 and #28: isolate typed content/identity and pure grid rules; prove migration and invariants.
 3. #30/#31/#33: single server command boundary and equipment mutation owner; replace legacy paths in small slices, test revision and cleanup.
 4. #9/#34: shared ability activation/effect contract; preserve combat and item behavior; test real accepted/rejected commands.
@@ -68,3 +68,6 @@ Keep current entrypoints during migrations. Move responsibility only when tests 
 | [ADR-0015](adr/0015-use-deterministic-gameplay-tests-and-isolated-engine-verification.md) | Use deterministic gameplay tests and isolated engine verification | [#18](https://github.com/RobWin/eldoria/issues/18), [#39](https://github.com/RobWin/eldoria/issues/39), [#40](https://github.com/RobWin/eldoria/issues/40) |
 
 See [architecture](ARCHITECTURE.md), [quality goals](QUALITY-GOALS.md), [reuse strategy](REUSE-STRATEGY.md), [test strategy](TEST-STRATEGY.md), and [traceability](REQUIREMENTS-TRACEABILITY.md).
+
+
+Current code and open deviations: [SurvivorCore architecture review](evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md). No production release while persistence is read-only.

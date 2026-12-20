@@ -5,7 +5,7 @@ title: "SurvivorCore isolated evaluation"
 status: "draft"
 created: "2026-12-20"
 updated: "2026-12-20"
-sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
+sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]","[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: []
 tags: ["building-block","engineering","current-architecture"]
 parent: "[[BB-007-engineering-and-documentation]]"
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-CI fetches pinned v0.10.0 pre-release demo commit a0133473e3ce93fc805c9faf872cb750df1e11f5 and builds it separately. Not mapped by default.project.json and no production package dependency. Runtime fit and adoption pending #40.
+The pinned upstream CI demo still builds independently. The adapted MIT code in src/shared/SurvivorCore is active via the server port under ADR-0017. This engineering block describes the comparison workflow only.
 
 ## Interfaces
 
@@ -36,3 +36,6 @@ Static dependencies are listed in the native white-box projection.
 ## Quality / Performance
 
 See linked drivers. No new gameplay or art verification is claimed by this documentation change.
+
+
+Current audit: [architecture review](https://github.com/RobWin/eldoria/blob/main/docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md).
