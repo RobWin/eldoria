@@ -10,8 +10,8 @@
 
 	Placeholder poses only; real animations are authored in the Animation Editor / Moon Animator and
 	uploaded to the test place with explicit approval (docs/MELEE-ANIMATION.md).
-	UNVERIFIED: registered ids from RegisterKeyframeSequence play on this client only, and
-	AnimationClipProvider:RegisterAnimationClip may supersede the API; neither was checked in Studio.
+	Verified only with placeholder animations against a fake server in a disposable place on 2026-12-20;
+	see docs/MELEE-ANIMATION.md. AnimationClipProvider:RegisterAnimationClip may supersede the API.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

@@ -2,12 +2,23 @@
 -- Tests for src/shared/Eldoria/MeleeCombo.luau (pure client melee combo gating).
 type Case = { name: string, run: (any) -> () }
 
+-- Pins bufferWindow = 0.15 explicitly so older tests keep exercising other behaviour; the default window
+-- is covered by defaultConfig below.
 local function config(steps: { { number } }?): any
 	local list = {}
 	for _, s in ipairs(steps or { { 0.12, 0.5 }, { 0.1, 0.5 }, { 0.15, 0.55 } }) do
 		table.insert(list, { hitDelay = s[1], duration = s[2] })
 	end
 	return { steps = list, resetAfter = 1.2, cooldown = 0.6, jitter = 0.05, bufferWindow = 0.15 }
+end
+
+-- Same shape as MeleeAnimations.getConfig: no cooldown/jitter/bufferWindow, so MeleeCombo defaults apply.
+local function defaultConfig(steps: { { number } }?): any
+	local cfg = config(steps)
+	cfg.cooldown = nil
+	cfg.jitter = nil
+	cfg.bufferWindow = nil
+	return cfg
 end
 
 local function near(a: number, b: number): boolean
@@ -70,6 +81,59 @@ local cases: { Case } = {
 			local s2 = m.newState()
 			m.request(s2, "sword", config(), 10)
 			assert(m.request(s2, "sword", config(), 10.3).kind == "reject", "outside window rejected")
+		end,
+	},
+	{
+		name = "meleecombo default buffer window is 0.40 s (no bufferWindow in the config)",
+		run = function(m)
+			assert(near(m.DEFAULT_BUFFER_WINDOW, 0.40), "default constant is 0.40")
+			-- Step 1 sends at 10.12, ready 10.77; step 2 hitDelay 0.1 -> swing may start at 10.67.
+			-- Window edge is 10.67 - 0.40 = 10.27; never test the exact boundary (float rounding).
+			local inside = m.newState()
+			m.request(inside, "sword", defaultConfig(), 10)
+			local d = m.request(inside, "sword", defaultConfig(), 10.28)
+			assert(d.kind == "buffer" and near(d.swingAt, 10.67), "just inside the window is buffered")
+			local outside = m.newState()
+			m.request(outside, "sword", defaultConfig(), 10)
+			assert(
+				m.request(outside, "sword", defaultConfig(), 10.26).kind == "reject",
+				"just outside rejected"
+			)
+			assert(outside.bufferedAt == nil, "rejected click buffers nothing")
+		end,
+	},
+	{
+		name = "meleecombo default window keeps a single buffer slot",
+		run = function(m)
+			local state = m.newState()
+			m.request(state, "sword", defaultConfig(), 10)
+			assert(m.request(state, "sword", defaultConfig(), 10.3).kind == "buffer", "first click buffered")
+			assert(
+				m.request(state, "sword", defaultConfig(), 10.4).kind == "reject",
+				"second click queues nothing"
+			)
+			assert(near(state.bufferedAt, 10.67), "slot unchanged by the second click")
+		end,
+	},
+	{
+		name = "meleecombo default window: cancel drops the buffer and the send gate is independent of it",
+		run = function(m)
+			local state = m.newState()
+			m.request(state, "sword", defaultConfig(), 10)
+			assert(m.request(state, "sword", defaultConfig(), 10.3).kind == "buffer", "buffered")
+			m.cancel(state)
+			assert(m.flush(state, "sword", defaultConfig(), 11) == nil, "nothing to flush after cancel")
+			-- Shorter next hitDelay (step 2 sends immediately): the send must still be >= lastSend + 0.65.
+			local cfg = defaultConfig({ { 0.3, 0.5 }, { 0, 0.5 } })
+			local s = m.newState()
+			local first = m.request(s, "sword", cfg, 0) -- send at 0.3, ready 0.95
+			local d = m.request(s, "sword", cfg, 0.6)
+			assert(d.kind == "buffer" and near(d.swingAt, 0.95), "buffered until the gate opens")
+			local fired = m.flush(s, "sword", cfg, d.swingAt)
+			assert(
+				fired ~= nil and fired.sendAt - first.sendAt >= 0.65 - 1e-9,
+				"send gate >= lastSend + 0.65"
+			)
 		end,
 	},
 	{

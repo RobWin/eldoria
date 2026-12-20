@@ -32,7 +32,7 @@ local MeleeCombo = {}
 
 MeleeCombo.DEFAULT_COOLDOWN = 0.6
 MeleeCombo.DEFAULT_JITTER = 0.05
-MeleeCombo.DEFAULT_BUFFER_WINDOW = 0.15
+MeleeCombo.DEFAULT_BUFFER_WINDOW = 0.40
 MeleeCombo.DEFAULT_RESET_AFTER = 1.2
 
 local function cooldownOf(config: Config): number
