@@ -52,3 +52,8 @@ node_modules/
 !/assets/export/.gitkeep
 !/assets/previews/.gitkeep
 !/assets/reports/.gitkeep
+
+# Downloaded upstream Blender skills (pinned in mise.toml); keep Eldoria/System42 skills tracked
+/.agents/skills/blender-*
+/.claude/skills/blender-*
+/mise.local.toml

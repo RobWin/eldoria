@@ -1,0 +1,51 @@
+# One project entry point. Rokit remains the only source of Roblox CLI versions.
+min_version = "2026.12.14"
+
+[tools]
+node = "22.24.0"
+blender = "5.2.5"
+python = "3.13"
+"github:rojo-rbx/rokit" = "1.2.0"
+
+[env]
+_.path = ["~/.rokit/bin"]
+
+[settings]
+experimental = true
+
+[settings.skills]
+dirs = [".agents/skills", ".claude/skills"]
+auto_sync = false
+
+# MIT-licensed upstream; immutable revision. Review before executing any skill scripts.
+[skills.blender-upstream]
+source = "github:EL4CTEO/blender-skills"
+path = "skills/*"
+ref = "164b01d081a3a45920402b527c0dddb4b02a3b14"
+
+[tasks.setup]
+description = "Install project tools, Rokit-managed tools and sync Blender skills"
+run = ["mise install", "rokit install", "mise skills sync", "node tools/assets.mjs doctor"]
+interactive = true
+
+[tasks."setup:studio"]
+description = "Explicitly install Roblox Studio on Windows with WinGet (user consent)"
+run = "node tools/setup-studio.mjs"
+interactive = true
+
+[tasks.doctor]
+description = "Check Blender and development tool availability"
+run = "node tools/assets.mjs doctor"
+
+[tasks."test:assets"]
+description = "Run asset CLI unit tests"
+run = "node --test tests/glb.test.mjs"
+
+[tasks.assets]
+description = "Run asset CLI (build, prepare, export, render, open, validate)"
+run = "node tools/assets.mjs"
+raw_args = true
+
+[tasks."test:blender"]
+description = "Generate, export, validate and render a new demo crate in an isolated temporary directory"
+run = "node tools/blender-smoke.mjs"

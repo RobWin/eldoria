@@ -2,18 +2,38 @@
 
 Windows-first; Blender CLI also works on macOS/Linux where Blender is installed. Roblox Studio requires a supported desktop OS. No Docker, database, separate Python installation or persistent Blender service is required. Node.js 22+ orchestrates the native Blender runtime via a small dependency-free CLI; the sample uses Blender's bundled Python API.
 
-## Install locally
+## Install locally with mise (recommended)
 
-1. Install a supported Blender LTS release from https://www.blender.org/download/ (the starter targets the Blender 5.x API; verify the installed release), Node.js 22+ from https://nodejs.org/, and Roblox Studio. Use the existing Rokit/Rojo setup in the root README for Luau. No npm dependencies need installation.
-2. Run `npm run doctor`. Blender is resolved from BLENDER, standard Windows/macOS locations, or PATH. PowerShell override: `$env:BLENDER = 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe'` (replace with actual installed path). Optional uv/Rojo are reported but not required.
-3. Run `npm test`. Then `npm run assets -- build demo-crate` creates a basic medieval crate .blend, .glb, JSON report and four PNG views. If the source already exists, use `npm run assets -- prepare demo-crate`. `npm run assets -- open demo-crate` opens the source in the GUI for inspection. Blender otherwise starts headlessly for each operation and exits afterwards.
-4. Install upstream skills only after reviewing the repositories, licenses, and versions. Run from the project root, choose project scope and select Codex/Claude as applicable, then restart the agent:
+Install mise once (version 2026.12.14 or newer). On Windows:
 
 ```powershell
-npx skills add EL4CTEO/blender-skills
+winget install --id jdx.mise --exact
 ```
 
-The upstream skill set covers modeling, sculpting, retopology/UV, rigging, PBR, animation, QA and exports. Its optional headless runner requires system Python; the base stack does not. Alternatively use its documented marketplace integration where supported. Optional independent QA: `npx skills add kajisho5/blender-skill`. Avoid overlapping skills, review scripts and pin reviewed revisions before team-wide or CI adoption. Third-party skills are not vendored or automatically installed.
+Open a new terminal, navigate to the repository, review mise.toml and the referenced upstream tools/skills, then:
+
+```powershell
+mise trust
+mise run setup
+mise run test:assets
+mise run assets build demo-crate
+```
+
+The setup task installs Node.js (including npm/npx), Blender 5.2.5 LTS, Python 3.13 (for existing Systems42/upstream tools), and Rokit 1.2.0; Rokit installs Rojo, StyLua, Selene, luau-lsp, Lune and pesde from rokit.toml. Approve Rokit's tool trust prompts after reviewing the sources. The pinned upstream Blender skills are fetched by mise and synced to both Claude Code and Codex project skill directories; existing Eldoria-specific skills are preserved. Restart the coding agent. Do not execute third-party scripts without review; the upstream MIT license is recorded, not a complete security audit.
+
+No global Node/npm/Python or separate Blender GUI installer is necessary. A managed Blender executable is preferred via PATH over desktop installations; set BLENDER to an explicit executable only if needed. The first download is large. Windows x64/arm64, Linux x64 and macOS arm64 are supported by the upstream Blender aqua recipe; this PR tests Windows x64 and Linux x64. No macOS Intel guarantee. Studio itself is a separately installed, auto-updating desktop application.
+
+If Studio is not already installed on Windows, explicitly run:
+
+```powershell
+mise run setup:studio
+```
+
+This invokes WinGet; review and accept any installer agreements yourself. Studio sign-in, MCP Quick Connect, experience selection and asset-upload permission remain explicit steps. On macOS use the official Studio installer. Linux can run Blender/CLI but not native Studio.
+
+Use `mise run assets prepare ID` to update an existing scene without overwriting it, and `mise run assets open ID` for the GUI. `mise run test:blender` performs a clean smoke test in an isolated temporary directory. Agents should use `mise run ...` or `mise exec -- COMMAND` even in noninteractive shells. Existing manual npm commands remain compatible inside the mise environment. Never install a second global copy just to fix PATH.
+
+The existing project-specific skills are tracked; upstream skills are downloaded from the exact commit declared in mise.toml. The Python version is a minor-line constraint until a real mise.lock is generated and reviewed; all other base tool versions and the skill source are pinned. Run `mise lock` on a supported machine and review its resolved versions/checksums before committing it. See https://mise.jdx.dev/agents.html and https://mise.jdx.dev/dev-tools/packslip-resources.html for skill support.
 
 ## Roblox integration
 
@@ -53,7 +73,7 @@ Read AGENTS.md and the Eldoria asset workflow skill. Run doctor and build demo-c
 
 ## Verification and limits
 
-The starter ZIP's five GLB validator unit tests ran successfully in the authoring environment. Blender, Roblox Studio and upstream skills were not available there. Real modeling/render/export, Windows execution and Studio import are not yet verified. The demo is a technical fixture, not production art. GLB validation is basic: no full glTF schema, texture dimensions, mesh topology, rig, collision, or Studio-specific validation. Add category-specific requirements before production use. Avoid concurrent writes to the same asset ID.
+The starter ZIP's five GLB validator unit tests ran successfully in the authoring environment. The mise-backed CI smoke job now exercises real Blender generation/export/render on Windows and Linux; check its actual run result before claiming success. Studio import and local agent discovery remain manual acceptance tests. The demo is a technical fixture, not production art. GLB validation is basic: no full glTF schema, texture dimensions, mesh topology, rig, collision, or Studio-specific validation. Add category-specific requirements before production use. Avoid concurrent writes to the same asset ID.
 
 ### Local acceptance checklist
 
