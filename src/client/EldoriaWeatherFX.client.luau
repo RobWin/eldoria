@@ -7,7 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local player = Players.LocalPlayer
+local _player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
 local weatherRemote =

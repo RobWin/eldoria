@@ -57,12 +57,12 @@ local function applyRace(character, raceId)
 		end
 		local billboard = Instance.new("BillboardGui")
 		billboard.Name = "RaceTitle"
-		billboard.Size = UDim2.new(0, 140, 0, 24)
+		billboard.Size = UDim2.fromOffset(140, 24)
 		billboard.StudsOffset = Vector3.new(0, 2.6, 0)
 		billboard.AlwaysOnTop = true
 		billboard.Parent = head
 		local label = Instance.new("TextLabel")
-		label.Size = UDim2.new(1, 0, 1, 0)
+		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundTransparency = 1
 		label.Text = race.Name
 		label.TextColor3 = Color3.fromRGB(230, 220, 190)
