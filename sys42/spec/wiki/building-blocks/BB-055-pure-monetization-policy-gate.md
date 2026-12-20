@@ -6,12 +6,12 @@ status: "draft"
 created: "2026-12-20"
 updated: "2026-12-20"
 sources: ["[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
-related: []
+related: ["[[BB-033-economy-trade-and-optional-commerce]]"]
 tags: ["building-block","monetization","current-architecture"]
 parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[FR-011-respect-roblox-purchase-and-trading-policies]]","[[FR-052-disclose-optional-purchase-terms]]","[[FR-053-fulfill-verified-purchase-receipts-once]]","[[QR-003-fulfill-purchases-exactly-once]]","[[QR-019-safe-free-player-progression]]","[[QR-021-prevent-unsafe-inventory-and-trade-commands]]"]
 decisions: ["[[DR-016-roblox-native-monetization-policy-and-safe-defaults]]"]
-uses: ["[[BB-033-economy-trade-and-optional-commerce]]"]
+uses: []
 location: "src/server/PolicyGate.luau; tests/shared/PolicyGateCases.luau"
 state: "current"
 superseded-by: 
