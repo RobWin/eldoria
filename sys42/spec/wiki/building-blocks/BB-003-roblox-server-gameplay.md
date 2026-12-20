@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Seven scripts implement the legacy gameplay baseline. Inventory, combat, spawning and harvesting are coupled inside EldoriaServer; child blocks represent responsibilities, not already-extracted services.
+Six scripts implement the legacy gameplay baseline. Inventory, combat, spawning and harvesting are coupled inside EldoriaServer; child blocks represent responsibilities, not already-extracted services.
 
 ## Interfaces
 

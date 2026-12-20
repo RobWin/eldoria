@@ -11,7 +11,7 @@ tags: ["building-block","architecture","current-architecture"]
 parent: "[[CTX-001-eldoria-technical-context]]"
 drivers: ["[[FR-001-customize-fantasy-characters]]","[[FR-002-explore-connected-fantasy-regions]]","[[FR-025-evaluate-and-verify-reusable-gameplay-capabilities]]","[[QR-007-reproduce-managed-source-and-builds]]","[[QR-014-verify-gameplay-changes-with-reproducible-tests]]"]
 decisions: []
-uses: ["[[BB-002-roblox-client-presentation]]","[[BB-003-roblox-server-gameplay]]","[[BB-004-shared-definitions-and-procedural-models]]","[[BB-005-studio-owned-world-and-runtime-objects]]","[[BB-006-visual-asset-intake-and-model-library]]","[[BB-007-engineering-and-documentation]]"]
+uses: []
 location: "Repository root; default.project.json; Eldoria-original.rbxl"
 state: "current"
 superseded-by: 

@@ -15,4 +15,4 @@ captured-pages: ["[[BB-001-eldoria-game-and-engineering]]","[[BB-002-roblox-clie
 
 # Repository architecture and model inventory baseline
 
-Inspected repository tree at immutable commit d3fdf90c4118fa7faee6189aa9e214b0d6516c51, Rojo manifest, all 13 tracked Luau source files, ItemData, RaceData, CreatureFactory, asset review contract, local asset CLI configuration, tool manifests and GitHub workflows. Binary Studio snapshot and live assets not enumerated; no approved mesh count asserted.
+Inspected repository tree at immutable commit d3fdf90c4118fa7faee6189aa9e214b0d6516c51, Rojo manifest, all 15 tracked Luau source files, ItemData, RaceData, CreatureFactory, asset review contract, local asset CLI configuration, tool manifests and GitHub workflows. Binary Studio snapshot and live assets not enumerated; no approved mesh count asserted.
