@@ -24,3 +24,14 @@ Packages/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Local 3D asset pipeline (editable source and specifications are tracked)
+node_modules/
+.local/
+/assets/export/*
+/assets/previews/*
+/assets/reports/*
+*.blend1
+!/assets/export/.gitkeep
+!/assets/previews/.gitkeep
+!/assets/reports/.gitkeep
