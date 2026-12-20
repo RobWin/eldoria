@@ -41,7 +41,7 @@ shake duration and min/max peak (studs), hitstop duration and minimum gap.
 - (b) Hit sounds need licensed asset ids; record them in the asset catalog and fill `SOUND_IDS`.
 - (c) The enemy attack animation cue (FR-032 / QR-016, `docs/PRD.md` lines 48 and 92) stays uncovered:
   enemies are weld-only rigs (`src/shared/Eldoria/CreatureFactory.luau:46`). Seams are
-  `vendor/SurvivorCore/src/systems/Mobs.luau:179` and `:217` (vendor is not edited here).
+  `src/shared/SurvivorCore/systems/Mobs.luau:179` and `:217` (vendor is not edited here).
 - (d) No Studio playtest was done. Highlight, vignette gradients, hitstop and camera shake are unverified at
   runtime; only static checks and the pure-module tests have run.
 

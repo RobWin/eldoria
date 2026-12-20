@@ -158,7 +158,10 @@ local function listLuau(directory: string, out: { string }?): { string }
 	local result = out or {}
 	for _, name in ipairs(fs.readDir(directory)) do
 		local path = directory .. "/" .. name
-		if fs.isDir(path) then
+		if path == "src/shared/SurvivorCore" then
+			-- moved SurvivorCore tree is not Eldoria-owned scan scope until slice S3
+			continue
+		elseif fs.isDir(path) then
 			listLuau(path, result)
 		elseif string.match(name, "%.luau$") then
 			table.insert(result, path)

@@ -1,9 +1,9 @@
 {
   "name": "Eldoria",
   "globIgnorePaths": [
-    "vendor/SurvivorCore/src/client",
-    "vendor/SurvivorCore/src/client/**",
-    "vendor/SurvivorCore/src/systems/ToolEquip.luau"
+    "src/shared/SurvivorCore/client",
+    "src/shared/SurvivorCore/client/**",
+    "src/shared/SurvivorCore/systems/ToolEquip.luau"
   ],
   "tree": {
     "$className": "DataModel",
@@ -14,7 +14,7 @@
         "$ignoreUnknownInstances": true
       },
       "SurvivorCore": {
-        "$path": "vendor/SurvivorCore/src"
+        "$path": "src/shared/SurvivorCore"
       }
     },
     "ServerScriptService": {

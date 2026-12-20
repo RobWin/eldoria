@@ -17,7 +17,7 @@ Owner decision (2026-12-20): SurvivorCore inventory is the only inventory author
 4. `Inventory.start()` (`systems/Inventory.luau:939`). The module also requires `systems/SurvivalStats` (`:33`), which is inert until its own `start()` and is not started.
 Not applied: `EngineConfig.apply()` and `SurvivorCoreContent` folders (root `start()` only). SurvivorCore creates its own `ReplicatedStorage.SurvivorCoreRemotes` folder (`shared/Remotes.luau:20`) and `SurvivorCoreItemData` value (`shared/ItemData.luau:26`). The Studio-authored Eldoria Remotes folder is not touched.
 
-**Mapping.** `default.project.json` maps only `vendor/SurvivorCore/src` as `ReplicatedStorage.SurvivorCore` (upstream `script.Parent` require paths keep working). `globIgnorePaths` excludes `src/client` and `systems/ToolEquip.luau`. No Templates or `assets/` are mapped. Only the root `init.luau` references those excluded modules, and the port never requires it. Upstream files were unmodified until Layer 6. Since the owner decision of 2026-12-20 the vendor is no longer frozen, and every change is recorded in `PATCHES.md` (currently one line in `systems/Movement.luau`, see Layer 6). A Lune inspection of the built `builds/code-snapshot.rbxl` confirmed: 46 ModuleScripts plus 4 Folders under SurvivorCore, no `client`, no `ToolEquip`, no `Templates`.
+**Mapping.** `default.project.json` maps only `src/shared/SurvivorCore` as `ReplicatedStorage.SurvivorCore` (upstream `script.Parent` require paths keep working). `globIgnorePaths` excludes `src/client` and `systems/ToolEquip.luau`. No Templates or `assets/` are mapped. Only the root `init.luau` references those excluded modules, and the port never requires it. Upstream files were unmodified until Layer 6. Since the owner decision of 2026-12-20 the vendor is no longer frozen, and every change is recorded in `PATCHES.md` (currently one line in `systems/Movement.luau`, see Layer 6). A Lune inspection of the built `builds/code-snapshot.rbxl` confirmed: 46 ModuleScripts plus 4 Folders under SurvivorCore, no `client`, no `ToolEquip`, no `Templates`.
 
 **Adapter.** `src/shared/Eldoria/SurvivorCoreAdapter.luau` is pure and has no services:
 - ItemData -> SC defs: the name is taken from ItemData, `stack` = 2147483647, `weight` = 0, no category and no onConsume (so no auto-hotbar pin). ItemData stays the item-definition source.
@@ -30,7 +30,7 @@ Not applied: `EngineConfig.apply()` and `SurvivorCoreContent` folders (root `sta
 **Persistence (read-only, saves OFF until #12).** `EldoriaPersistence` has no write path at all: no save on leave, no autosave, no shutdown save. It still reads `EldoriaPlayerData_v1` (key and schema unchanged), sets `HasSavedRace` (used by `EldoriaRaceUI.client.luau`) and applies saved data through the bridges. Before the first player is loaded it waits, bounded to 10 s each, for `EldoriaSetInventory`, `EldoriaEquipTool` and `EldoriaSetRace` (otherwise `HasSavedRace` could be true while no race is applied and the starter kit never fires). The build must not be released before persistence v2 (#12).
 
 **Guards.** `tests/shared/VendorSurvivorCoreCases.luau` and `scripts/validate-source-inventory.luau` assert:
-- only `vendor/SurvivorCore/src` is mapped, with client and ToolEquip ignored and no Templates;
+- only `src/shared/SurvivorCore` is mapped, with client and ToolEquip ignored and no Templates;
 - no flag, `SurvivorCoreConfig` or `combatEnabled` reference remains in `src`, and the config module is gone;
 - the port is required unconditionally, `Port.start()`/`Port.startCombat()` failure leads to `error()`, and vendor requires occur only inside the port's start functions;
 - no other `src` file reaches `SurvivorCore`;
@@ -266,3 +266,7 @@ Mitigation: the persistence write path is deleted entirely (no guard constant). 
 T02 (Studio playtest of the pinned demo) is not executed. T04 (adapter spike) exists only as the pure adapter plus Lune tests and has not run in the engine. The owner playtested and accepted the former flag-ON state; the flag removal itself has not run in Studio.
 
 **Open gates (not yet verified).** (1) Saves are OFF: nothing is saved in any session until persistence v2 (#12); do not release. (2) SurvivorCore's own inventory remotes (vendor `systems/Inventory.luau:906-936`) are destroyed after `Inventory.start()` (package A); that this holds at runtime is not yet verified in Studio. (3) A Studio place must be Rojo-synced: a stale `SurvivorCoreConfig` ModuleScript left in Studio is unused, and a missing `ReplicatedStorage.SurvivorCore` mapping now halts the server via `error()`.
+
+## Adoption S1
+
+Adoption S1: code moved to `src/shared/SurvivorCore` (git mv, history preserved), no behaviour change. The Roblox instance path stays `ReplicatedStorage.SurvivorCore`. The moved folder stays excluded from stylua and selene until slice S3; non-source upstream files remain in `vendor/SurvivorCore` until slice S2.

@@ -71,29 +71,29 @@ if not string.find(fs.readFile("vendor/SurvivorCore/VENDORED.md"), vendorPin, 1,
 	stdio.ewrite("VENDORED.md does not record pin " .. vendorPin .. "\n")
 	process.exit(1)
 end
--- Layer 1 (flag off by default): only vendor/SurvivorCore/src is mapped, as
+-- Layer 1 (flag off by default): only src/shared/SurvivorCore is mapped, as
 -- ReplicatedStorage.SurvivorCore; client modules and ToolEquip are glob-ignored, no Templates.
 local projectText = fs.readFile("default.project.json")
 local project = serde.decode("json", projectText)
 local mapped = project.tree.ReplicatedStorage.SurvivorCore
 local ignores = project.globIgnorePaths or {}
-local _, vendorRefs = string.gsub(projectText, "vendor/", "")
+local _, vendorRefs = string.gsub(projectText, "src/shared/SurvivorCore", "")
 local ignored = {}
 for _, pattern in ipairs(ignores) do
-	ignored[pattern] = string.sub(pattern, 1, 23) == "vendor/SurvivorCore/src"
+	ignored[pattern] = string.sub(pattern, 1, 23) == "src/shared/SurvivorCore"
 end
 local mappingOk = mapped ~= nil
-	and mapped["$path"] == "vendor/SurvivorCore/src"
+	and mapped["$path"] == "src/shared/SurvivorCore"
 	and vendorRefs == 1 + #ignores
-	and ignored["vendor/SurvivorCore/src/client/**"] == true
-	and ignored["vendor/SurvivorCore/src/systems/ToolEquip.luau"] == true
+	and ignored["src/shared/SurvivorCore/client/**"] == true
+	and ignored["src/shared/SurvivorCore/systems/ToolEquip.luau"] == true
 	and not string.find(projectText, "Templates", 1, true)
 for _, isVendorSrc in pairs(ignored) do
 	mappingOk = mappingOk and isVendorSrc
 end
 if not mappingOk then
 	stdio.ewrite(
-		"default.project.json may map only vendor/SurvivorCore/src (client and ToolEquip ignored, no Templates)\n"
+		"default.project.json may map only src/shared/SurvivorCore (client and ToolEquip ignored, no Templates)\n"
 	)
 	process.exit(1)
 end
