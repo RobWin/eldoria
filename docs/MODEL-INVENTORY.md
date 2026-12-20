@@ -79,3 +79,8 @@ Intake fields per [asset pipeline](ASSET-PIPELINE.md). No animation asset exists
 | anim-sword-combo-3 | Animation (R15, Action) | none | none | none | pending, to be authored in Studio | R15, marker `Hit` | n/a | none |
 | anim-axe-combo-1 | Animation (R15, Action) | none | none | none | pending, to be authored in Studio | R15, marker `Hit` | n/a | none |
 | anim-axe-combo-2 | Animation (R15, Action) | none | none | none | pending, to be authored in Studio | R15, marker `Hit` | n/a | none |
+
+
+## Updated tracked asset sources (PR #56)
+
+The original d3fdf90 audit is historical. The repository now includes four race kit .blend sources, an Orc body draft, environment library variants and Greenvale/Silverwood/Ironpeak/Ashlands kits, their JSON specs, generators, and a tracked Studio asset model file. See [character pipeline](CHARACTER-PIPELINE.md), [environment catalog](ENVIRONMENT-SLICE-CATALOG.md) and [asset ID catalog](../assets/catalog/roblox-asset-ids.md). File existence does not establish approval or live import; all body meshes/outfits require actual Studio fit and color checks. Three additional food/water item definitions are logical items, not confirmed unique meshes.

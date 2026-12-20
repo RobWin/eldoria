@@ -55,7 +55,7 @@ Status: recommended evaluation strategy, not an approved runtime dependency set.
 | FR-025 | Rokit/Rojo/pesde/Lune/Luau LSP, native TestService, Systems42 | Reproducible evidence, integration contracts, CI and isolated playtests |
 
 ## Ordered work
-- P0: #39 establishes test foundation; #40 runs the pinned SurvivorCore vertical slice before major gameplay work; #18 owns the wider evaluation.
+- P0: #39 establishes test foundation; #40 verifies the already adopted SurvivorCore-derived runtime and closes its remaining integration and conformance gaps; #18 owns the wider evaluation.
 - #8/#27 establish item identity and migration. #24–#26 integrate the best proven spatial/equipment/UI primitives. #12 evaluates ProfileStore vs Lyra before any new trade authority.
 - #4/#5 deliver only missing gameplay gaps. #6 uses native Roblox monetization. #7/#20 use native analytics/config and measured playtests.
 - Existing PR #23 includes a format/lint/compile/type-check/unit/build pipeline and a separate pinned SurvivorCore build. Do not treat the PoC artifact as a complete playable Eldoria build.
@@ -73,3 +73,6 @@ rojo build .evaluation/survivorcore/demo.project.json --output builds/survivorco
 Create the builds directory first. Alternatively download the CI artifact. Open it only in disposable Studio with production data disabled. Record gather→craft→equip→fight→loot→trade results, runtime failures, extension seams, actual test evidence and decision in #40. Upstream code is not executed during the CI build.
 
 Sources: [Roblox external tools](https://create.roblox.com/docs/projects/external-tools), [pesde manifest](https://docs.pesde.dev/reference/manifest/), [SurvivorCore release](https://github.com/TemujinCalidius/SurvivorCore/releases/tag/v0.10.0), [Lyra Store](https://paradoxum-games.github.io/lyra/api/Store/), [TestService](https://create.roblox.com/docs/reference/engine/classes/TestService), [StudioTestService](https://create.roblox.com/docs/reference/engine/classes/StudioTestService), [Open Cloud](https://create.roblox.com/docs/cloud/reference/features/luau-execution). See [requirements](PRD.md), [solution strategy](SOLUTION-STRATEGY.md#sol-010), [quality goals](QUALITY-GOALS.md), and [issue traceability](REQUIREMENTS-TRACEABILITY.md).
+
+
+Current adoption is governed by ADR-0017 and [architecture review](evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md). Candidate libraries are evaluated against the current single owner, not added alongside it.
