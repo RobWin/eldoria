@@ -13,9 +13,6 @@ translations: {}
 bounded-context: "monetization"
 agreed: false
 stereotype: 
-parent: []
-attributes: []
-relationships: []
 ---
 
 # Monetization

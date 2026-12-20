@@ -13,9 +13,6 @@ translations: {}
 bounded-context: "inventory"
 agreed: false
 stereotype: 
-parent: []
-attributes: []
-relationships: []
 ---
 
 # Hotbar

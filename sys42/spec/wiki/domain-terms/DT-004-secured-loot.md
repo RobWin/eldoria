@@ -13,9 +13,6 @@ translations: {}
 bounded-context: "extraction"
 agreed: false
 stereotype: 
-parent: []
-attributes: []
-relationships: []
 ---
 
 # Secured loot

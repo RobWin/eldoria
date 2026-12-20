@@ -13,9 +13,6 @@ translations: {}
 bounded-context: "trading"
 agreed: false
 stereotype: 
-parent: []
-attributes: []
-relationships: []
 ---
 
 # Marketplace

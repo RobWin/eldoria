@@ -13,9 +13,6 @@ translations: {}
 bounded-context: "persistence"
 agreed: false
 stereotype: 
-parent: []
-attributes: []
-relationships: []
 ---
 
 # Player progression

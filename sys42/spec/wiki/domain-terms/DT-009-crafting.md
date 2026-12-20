@@ -13,9 +13,6 @@ translations: {}
 bounded-context: "crafting"
 agreed: false
 stereotype: 
-parent: []
-attributes: []
-relationships: []
 ---
 
 # Crafting

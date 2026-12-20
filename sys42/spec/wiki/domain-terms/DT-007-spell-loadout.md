@@ -13,9 +13,6 @@ translations: {}
 bounded-context: "magic"
 agreed: false
 stereotype: 
-parent: []
-attributes: []
-relationships: []
 ---
 
 # Spell loadout

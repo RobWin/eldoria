@@ -13,9 +13,6 @@ translations: {}
 bounded-context: "equipment"
 agreed: false
 stereotype: 
-parent: []
-attributes: []
-relationships: []
 ---
 
 # Equipment
