@@ -4,10 +4,10 @@ type: "goal"
 title: "Eldoria fantasy adventures"
 status: "draft"
 created: "2026-12-19"
-updated: "2026-12-19"
+updated: "2026-12-20"
 sources: ["[[SRC-001-eldoria-vision-and-prd-baseline]]"]
 related: []
-tags: ["goal"]
+tags: ["goal","vision","exploration"]
 stereotype: "vision"
 beneficiary: ["[[STK-001-adventurers]]","[[STK-003-developers-and-operators]]"]
 short-title: 
@@ -25,4 +25,4 @@ For solo and cooperative adventurers who want a beautiful fantasy world and mean
 - Served by: projected from FRs.
 
 > [!note] Open points
-> Product vision is pending review in PR #22.
+> Product vision was merged in PR #22; objectives and targets remain proposed until reviewed and verified.
