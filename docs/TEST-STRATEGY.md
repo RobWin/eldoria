@@ -33,3 +33,8 @@ For multiplayer/E2E use StudioTestService with an isolated place and synthetic p
 - Keep CI blocking on mandatory checks, no blanket lint suppression or `continue-on-error`. Link actual evidence, commit and remaining gaps in the issue checklist; do not equate unit tests or candidate builds with E2E proof.
 
 See [#39](https://github.com/RobWin/eldoria/issues/39), [#40](https://github.com/RobWin/eldoria/issues/40), [reuse strategy](REUSE-STRATEGY.md) and [quality goals](QUALITY-GOALS.md).
+
+
+## Architecture regression gates (target)
+
+For new/changed behavior, cover QR-022–025: deterministic lifecycle teardown (100 repetitions), invalid/valid content fixtures, bounded scheduler work under large delta and stale cancellation, and owner-scoped state reconciliation. Add tests for command validation, ability activation versus hit resolution, rejected costs, replay and interruption; persist critical confirmations with injected failure/restart tests. Run real pure rules via Lune; run engine/streaming, rig/animation, device and multiplayer scenarios in disposable Studio. Capture actual server/frame profiles before optimization. See [ADR-0015](adr/0015-use-deterministic-gameplay-tests-and-isolated-engine-verification.md) and [game architecture guide](GAME-ARCHITECTURE-PATTERNS.md). These are required applicable coverage goals, not a claim that the current tests implement them.

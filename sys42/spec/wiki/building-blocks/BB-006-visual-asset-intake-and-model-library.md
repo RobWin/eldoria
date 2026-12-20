@@ -10,7 +10,7 @@ related: []
 tags: ["building-block","assets","current-architecture"]
 parent: "[[BB-001-eldoria-game-and-engineering]]"
 drivers: ["[[FR-020-display-modular-equipment-on-every-playable-race]]","[[FR-045-render-equipped-items-on-all-four-races]]","[[QR-011-keep-equipment-visuals-and-actions-consistent]]","[[QR-007-reproduce-managed-source-and-builds]]"]
-decisions: []
+decisions: ["[[DR-004-separate-data-driven-content-from-runtime-identity]]","[[DR-010-treat-assets-as-replaceable-prefabs-with-reviewed-provenance]]"]
 uses: ["[[BB-004-shared-definitions-and-procedural-models]]","[[EIF-003-roblox-asset-service]]"]
 location: "src/server_storage/EldoriaAssets/; EldoriaArtDirection.luau"
 state: "current"

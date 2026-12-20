@@ -10,7 +10,7 @@ related: []
 tags: ["building-block","exploration","target-architecture"]
 parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[FR-002-explore-connected-fantasy-regions]]","[[FR-028-guide-players-through-their-first-expedition]]","[[FR-029-discover-optional-landmarks-and-rewards]]","[[QR-006-support-accessible-multiplayer-performance]]","[[QR-015-first-session-comprehension]]"]
-decisions: []
+decisions: ["[[DR-005-prefer-component-composition-before-adopting-ecs]]","[[DR-011-use-state-machines-before-complex-npc-planners]]"]
 uses: ["[[BB-012-combat-and-enemy-spawning]]","[[BB-031-expedition-and-settlement-progression]]"]
 location: "Target quest and progression capability"
 state: "target"

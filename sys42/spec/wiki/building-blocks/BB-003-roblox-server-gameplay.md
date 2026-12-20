@@ -10,7 +10,7 @@ related: []
 tags: ["building-block","server","current-architecture"]
 parent: "[[BB-001-eldoria-game-and-engineering]]"
 drivers: ["[[FR-005-identify-and-own-equipment]]","[[FR-007-earn-gold-and-craft-equipment]]","[[FR-013-adventure-alone-or-cooperatively]]","[[FR-014-resume-saved-progression]]","[[QR-001-conserve-items-and-gold]]","[[QR-005-reject-unauthorized-gameplay-mutations]]"]
-decisions: []
+decisions: ["[[DR-002-use-a-modular-game-monolith-with-explicit-lifecycle]]","[[DR-003-validate-commands-at-the-authoritative-server-boundary]]","[[DR-005-prefer-component-composition-before-adopting-ecs]]","[[DR-006-use-engine-scheduling-with-bounded-simulation-work]]","[[DR-008-keep-transient-simulation-separate-from-durable-player-state]]"]
 uses: ["[[BB-004-shared-definitions-and-procedural-models]]","[[BB-005-studio-owned-world-and-runtime-objects]]","[[BB-006-visual-asset-intake-and-model-library]]","[[EIF-001-roblox-game-engine-and-player-platform]]","[[EIF-002-roblox-datastoreservice]]"]
 location: "src/server/"
 state: "current"

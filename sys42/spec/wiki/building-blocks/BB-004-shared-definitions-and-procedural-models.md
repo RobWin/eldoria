@@ -10,7 +10,7 @@ related: []
 tags: ["building-block","models","current-architecture"]
 parent: "[[BB-001-eldoria-game-and-engineering]]"
 drivers: ["[[FR-001-customize-fantasy-characters]]","[[FR-005-identify-and-own-equipment]]","[[FR-015-define-spatial-item-metadata-and-migrate-inventories]]","[[FR-020-display-modular-equipment-on-every-playable-race]]","[[QR-011-keep-equipment-visuals-and-actions-consistent]]"]
-decisions: []
+decisions: ["[[DR-004-separate-data-driven-content-from-runtime-identity]]","[[DR-005-prefer-component-composition-before-adopting-ecs]]","[[DR-010-treat-assets-as-replaceable-prefabs-with-reviewed-provenance]]"]
 uses: ["[[EIF-001-roblox-game-engine-and-player-platform]]"]
 location: "src/shared/Eldoria/"
 state: "current"

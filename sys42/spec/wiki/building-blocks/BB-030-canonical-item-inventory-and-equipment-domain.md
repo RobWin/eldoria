@@ -10,7 +10,7 @@ related: []
 tags: ["building-block","inventory","target-architecture"]
 parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[FR-015-define-spatial-item-metadata-and-migrate-inventories]]","[[FR-016-arrange-items-in-rectangular-inventory-grids]]","[[FR-017-equip-backpacks-and-manage-container-capacity]]","[[FR-018-transfer-loot-and-store-owned-items]]","[[FR-019-equip-weapons-armor-and-accessories]]","[[FR-021-select-quick-access-actions-and-expedition-loadouts]]","[[FR-041-place-and-rotate-rectangular-inventory-items]]","[[FR-042-split-and-merge-compatible-stacks]]","[[FR-043-replace-backpacks-without-losing-contents]]","[[FR-044-enforce-equipment-slot-and-hand-compatibility]]","[[FR-046-reference-owned-items-in-quick-access-slots]]","[[QR-001-conserve-items-and-gold]]","[[QR-010-preserve-inventory-invariants-and-atomic-swaps]]","[[QR-021-prevent-unsafe-inventory-and-trade-commands]]"]
-decisions: []
+decisions: ["[[DR-003-validate-commands-at-the-authoritative-server-boundary]]","[[DR-004-separate-data-driven-content-from-runtime-identity]]","[[DR-008-keep-transient-simulation-separate-from-durable-player-state]]"]
 uses: ["[[BB-018-item-and-recipe-model]]","[[BB-023-approved-asset-lookup-and-attachment-contract]]","[[EIF-001-roblox-game-engine-and-player-platform]]"]
 location: "Target extraction from EldoriaServer; no separate module yet"
 state: "target"
