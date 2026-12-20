@@ -1,0 +1,154 @@
+# Expedition and extraction loop: baseline audit and lifecycle rules (#1, T01/T02)
+
+**Status: Draft for owner review.** Nothing here is accepted, implemented or playtested. It covers [#1](https://github.com/RobWin/eldoria/issues/1) tasks T01 (baseline audit) and T02 (lifecycle rules, ambiguities listed before coding).
+
+All code evidence below refers to commit `2e34bfd` (branch `feat/issue-1-expedition-loop`), read statically. File paths are repo-relative; `vendor/` paths are under `vendor/SurvivorCore/src/`.
+
+Requirements are linked, not copied: [FR-101](../sys42/spec/wiki/functional-requirements/FR-101-expedition-and-extraction-loop.md), [FR-103](../sys42/spec/wiki/functional-requirements/FR-103-expedition-loot-state-and-extraction-resolution.md), [FR-135](../sys42/spec/wiki/functional-requirements/FR-135-prepare-expedition-loadouts-and-preserve-secured-loot-semantics.md), [FR-013](../sys42/spec/wiki/functional-requirements/FR-013-adventure-alone-or-cooperatively.md), [FR-021](../sys42/spec/wiki/functional-requirements/FR-021-select-quick-access-actions-and-expedition-loadouts.md), [FR-033](../sys42/spec/wiki/functional-requirements/FR-033-separate-carried-loot-from-secured-property.md), [FR-034](../sys42/spec/wiki/functional-requirements/FR-034-resolve-defeat-and-extraction-without-conflicting-outcomes.md), [FR-035](../sys42/spec/wiki/functional-requirements/FR-035-resume-after-a-normal-disconnection.md), [DT-003](../sys42/spec/wiki/domain-terms/DT-003-expedition.md), [QR-002](../sys42/spec/wiki/quality-requirements/QR-002-recover-interrupted-transactions.md). Strategy: [SOL-001](SOLUTION-STRATEGY.md#sol-001), [SOL-008](SOLUTION-STRATEGY.md#sol-008). Reuse gate: [REUSE-STRATEGY](REUSE-STRATEGY.md), [ADR 0004](adr/0004-survivorcore-evaluation.md), [combat-slice evaluation](evaluation/SURVIVORCORE-COMBAT-SLICE.md). Traceability row: [REQUIREMENTS-TRACEABILITY](REQUIREMENTS-TRACEABILITY.md).
+
+## 1. Baseline audit (T01, code reading only)
+
+**T01's baseline PLAYTEST was NOT run. T01 stays open.** No Studio session, no engine test and no two-client test was executed for this document. Everything below is source reading.
+
+| # | Finding | Evidence |
+| --- | --- | --- |
+| A1 | No run, expedition, extraction or run-ID concept exists in `src/` (case-insensitive grep for `runId`/`expedition` finds nothing). The only "secured" notion is unwired pure code (A7). | `src/` grep |
+| A2 | The settlement "chest" is a one-shot starter grant, not storage: first `Triggered` per user sets `chestOpened` and adds Wood 4, Stone 2, Herb 2; a second open says "The chest is empty." `chestOpened` is memory only. | `src/server/EldoriaServer.server.luau:286-317` (flag at 28, set at 311) |
+| A3 | The only `Humanoid.Died` handler in `src/server` is the enemy handler. It grants loot once to `LastDamagerUserId` and destroys the model. No handler exists for player death, so a player death currently only respawns; inventory is untouched. | `EldoriaServer.server.luau:443-464` (grep `Died` in `src/server`: one hit) |
+| A4 | Leaving only clears memory (`inventories`, port ledger, chest flag). Nothing is written or saved. | `EldoriaServer.server.luau:873-877`; `src/server/EldoriaPersistence.server.luau:2-7` (read-only, `GetAsync` at 103, no `SetAsync`/`BindToClose`/`PlayerRemoving`) |
+| A5 | Join grants a fixed starter basket (OldSword, Wood 3, Herb 1, HealingSalve 1) via `SurvivorCorePort.replace`; a persistence load replaces it through the `EldoriaSetInventory` bridge. A second starter kit (axe, pickaxe, sword) is granted once per session on race commit. | `EldoriaServer.server.luau:858-866`, `:844-850`, `:764-789` |
+| A6 | Loot arrives from enemy kills (A3), world chests via `EldoriaLootBridge`, and pickups via `EldoriaPickupCollected`. All go straight into the single inventory with no unsecured/secured tag. | `EldoriaServer.server.luau:443-464`, `:798-819` (bridges), `src/server/EldoriaLootChests.server.luau:1-20` |
+| A7 | `secured` exists only in `src/shared/Eldoria/GridInventory.luau` (lines 8, 25, 64, 140, 256-257, 332, 354, 372, 409) and `InventorySchema.luau` (24, 32, 39, 161, 240-241). Both are required only by `tests/` (`tests/run.luau`, `tests/shared/*Cases.luau`), not by any `src/` runtime script. Migration would mark every legacy item `secured = true` (`InventorySchema.luau:32`). | grep of `src` and `tests` |
+| A8 | Inventory authority is vendored SurvivorCore through a port that boots only `systems/Inventory`, plus Mobs and Combat. The port header says the root `start()` is never called, so LootBags, Movement, Consequences stay unbooted; `Port.startCombat` repeats "never Progression, LootBags, Movement". | `src/server/EldoriaSurvivorCorePort.luau:8-11`, `:41` (`Port.start`), `:80-81` |
+| A9 | Persistence is read-only until #12; a v1 blob has no run or secured data. | `EldoriaPersistence.server.luau:2-7`; [ADR 0004](adr/0004-survivorcore-evaluation.md) |
+
+Vendor LootBags (not booted, evidence for the reuse gate, section 5):
+
+| # | Finding | Evidence |
+| --- | --- | --- |
+| V1 | Anyone may loot a bag (header) and the module is session-scoped. | `vendor/.../systems/LootBags.luau:8`, `:16` |
+| V2 | `dropBag` runs `Inventory.clearAll` at 194, before the bag model exists (bag built later, contents as `IntValue` at 229-242). A failure between clear and bag creation would lose the snapshot; the caller only `pcall`s and warns (`:336`). | `LootBags.luau:192-242` |
+| V3 | `player:died` is fired after the clear. | `LootBags.luau:199-200` |
+| V4 | `Inventory.canAccept` is a non-mutating whole-basket fit oracle; `Inventory.clearAll` is snapshot-and-clear incl. equipment. | `vendor/.../systems/Inventory.luau:468`, `:569-575` |
+| V5 | SurvivorCore inventory keys by item type id, no per-instance identity, no persistence. | [combat-slice evaluation](evaluation/SURVIVORCORE-COMBAT-SLICE.md) (source-confirmed table) |
+
+**Not checked:** runtime behaviour of any of the above in Studio; whether Workspace has a `GreenvalePOIs.HomeBase.StashChest` in the place (the chest script silently returns if absent, `EldoriaServer.server.luau:287-294`); Studio-owned scripts or instances not exported to `src/`; remote validation.
+
+## 2. Draft lifecycle rules (T02, for owner review)
+
+Defaults are proposals; items the owner must decide are cross-referenced to section 6. #1 defines lifecycle and rules; it holds **no item ids or counts** in lifecycle state.
+
+### 2.1 Run ID
+- A run ID is created by the server at deploy (Preparing to Deployed), is globally unique and opaque, and is never reused. Proposed form: server-generated GUID plus a per-profile monotonic run sequence number, so a profile can order its runs. (Q1)
+- Lifecycle records are keyed by run ID; all mutating requests (extract, resolve, recover) carry the run ID plus an operation ID so #3 can deduplicate (A "request" without a live run ID is rejected).
+- Lifecycle state, owner player(s), region, timestamps and loadout snapshot reference are the only fields. No item ids, counts or gold.
+
+### 2.2 Loadout snapshot
+- The snapshot is a list of **references** to owned items (instance or stack ids per #8/#27), not copies of inventory ([FR-135](../sys42/spec/wiki/functional-requirements/FR-135-prepare-expedition-loadouts-and-preserve-secured-loot-semantics.md), [FR-021](../sys42/spec/wiki/functional-requirements/FR-021-select-quick-access-actions-and-expedition-loadouts.md)).
+- Creation and validation (gear, backpack, consumables, spell slots, stale or missing references) are owned by #35. #1 only requires that a deploy request carries a valid snapshot reference, and that the snapshot is immutable once the run is Deployed.
+- Today there are no item instance ids (A5/V5, ids are type ids), so a reference-based snapshot cannot be built before #8/#27. This is a sequencing dependency, not something #1 solves. (Q2)
+
+### 2.3 States
+
+| State | Meaning | Terminal |
+| --- | --- | --- |
+| Preparing | In settlement, loadout being validated; no risk yet | no |
+| Deployed | In the expedition region, loot is unsecured | no |
+| Extracting | Extraction channel started at an extraction point, can still fail | no |
+| Extracted | Extraction accepted; secured transfer owned by #3 | yes |
+| Dead | Defeat accepted; loss rule applied by #3 | yes |
+| Suspended | Player disconnected while Deployed/Extracting; non-terminal per [FR-035](../sys42/spec/wiki/functional-requirements/FR-035-resume-after-a-normal-disconnection.md); becomes terminal after a timeout (value and outcome open, Q6) | no, then yes |
+| Abandoned | Player voluntarily left or run discarded before any risk, or after Suspended timeout if the owner picks that outcome (Q6) | yes |
+
+Transitions (proposal): Preparing to Deployed; Deployed to Extracting, Dead, Suspended, Abandoned; Extracting to Extracted, Deployed (cancelled or interrupted), Dead, Suspended; Suspended to Deployed or Extracting (reconnect, per recovery rule), Dead, Abandoned (timeout). Terminal states have no outgoing transitions. Which of two competing terminal transitions wins is #3's contract (section 2.7).
+
+### 2.4 Entry
+- Deploy only from Preparing with a validated snapshot reference from #35 and a loaded profile (no deploy while persistence is not authoritative; saves are OFF today, A4/A9).
+- The player is shown the loss rule before deploying ([FR-101](../sys42/spec/wiki/functional-requirements/FR-101-expedition-and-extraction-loop.md): explain item loss before a run begins). The disclosed text is the single source for the published rule below.
+- One active run per player at a time (Q3).
+
+### 2.5 Exit, extraction and checkpoints
+- Exit is only via a valid extraction point: server checks run is Deployed, player is in range, and no conflicting state. The channel timer, interruption and result display belong to #3 ([FR-103](../sys42/spec/wiki/functional-requirements/FR-103-expedition-loot-state-and-extraction-resolution.md)).
+- Checkpoints are server-recorded lifecycle facts (state, timestamp, last confirmed position/region) written at deploy, at Extracting start and at every terminal transition, so recovery after a crash can resolve each run to one state (QR-002). Whether checkpoints are also written periodically while Deployed is open (Q7). Storage is #12's single persistence authority, not a new store from #1.
+
+### 2.6 Published death, disconnect and loss rules (draft wording)
+1. **Death:** the player loses only the unsecured items collected or carried in the run. Secured settlement property and protected loadout items are not lost. Which loadout items are protected is #35's rule ([FR-103](../sys42/spec/wiki/functional-requirements/FR-103-expedition-loot-state-and-extraction-resolution.md): "preserves protected loadout"). (Q4)
+2. **Disconnect/logout never secures loot** ([FR-035](../sys42/spec/wiki/functional-requirements/FR-035-resume-after-a-normal-disconnection.md)), and also never erases previously secured property or permanent gear.
+3. **Reconnect:** the run moves Suspended to a defined recovery state: restore the last confirmed state, or a documented safe state. Candidate safe states: respawn at the region entry with unsecured loot kept; return to settlement with unsecured loot kept; or treat as Dead after timeout. (Q5/Q6)
+4. **Server crash or shutdown:** on next load every non-terminal run for the profile is found by run ID and resolved to exactly one of the same recovery outcomes, never silently dropped (QR-002: resume to one committed or compensated outcome after a fault at each durable transition). Today no `BindToClose` and no write path exist (A4), so this rule is untestable until #12 provides a durable write; failure injection after each durable transition is required.
+5. **Recovery never duplicates or silently erases items** ([FR-101](../sys42/spec/wiki/functional-requirements/FR-101-expedition-and-extraction-loop.md) acceptance); this is verified by conservation tests in #3/#12, not by #1 alone.
+
+### 2.7 Co-op and contest ([FR-013](../sys42/spec/wiki/functional-requirements/FR-013-adventure-alone-or-cooperatively.md): fair personal loot; [FR-101](../sys42/spec/wiki/functional-requirements/FR-101-expedition-and-extraction-loop.md): two players can contest extraction without duplicating rewards)
+
+Draft rules, all decisions open for the owner:
+- **Run ownership:** proposed default: **a run ID belongs to exactly one player**. A party is a set of linked runs sharing a region instance and a party ID (not one shared run), so each player has an independent terminal outcome, loss rule and recovery. Alternative: one shared run with per-member state. (Q8)
+- **Loot ownership:** proposed default: personal loot, assigned to one player's run at the moment of the kill/open (FR-013 "fair personal loot"). Dropped or shared loot has no multi-claimant owner: a drop is bound to one run ID until a defined timeout, then either expires or becomes claimable. Vendor LootBags' "anyone may loot" (V1) conflicts with this and is not adopted as-is. (Q9)
+- **Two players at one extraction point:** each extracts their own run independently; the point is not exclusive unless a design says so. Contest means interference (PvP, blocking, interrupting a channel), not competing for the same payout. (Q10)
+- **One reward, two claimants:** a reward (objective payout, a shared drop) has one owner run ID; a second claim is rejected (idempotent). Rules for "first to claim" vs "assigned at generation" are open. (Q10)
+- **Single terminal outcome / exactly-once resolution is delivered by #3 ([FR-034](../sys42/spec/wiki/functional-requirements/FR-034-resolve-defeat-and-extraction-without-conflicting-outcomes.md)), not by #1.** #1 defines the states, the transitions that are legal, and the published rules, and consumes #3's resolution contract (one terminal result per run ID; retries never grant a second reward or extra loss). #1 must not implement a competing resolver.
+
+## 3. Scope: #1 versus neighbours
+
+| Issue | Owns | #1's relation |
+| --- | --- | --- |
+| #1 | Run ID, states, entry/exit/checkpoint and published rules, region/objective/extraction-point wiring, loop acceptance tests | This document |
+| #3 | Run loot state, secured transfer, single terminal outcome, idempotent extraction, extraction timer/contest display ([FR-103](../sys42/spec/wiki/functional-requirements/FR-103-expedition-loot-state-and-extraction-resolution.md), [FR-033](../sys42/spec/wiki/functional-requirements/FR-033-separate-carried-loot-from-secured-property.md), [FR-034](../sys42/spec/wiki/functional-requirements/FR-034-resolve-defeat-and-extraction-without-conflicting-outcomes.md)) | #1 consumes #3's contract; #1 holds no loot data |
+| #8 / #27 | Item identity, instance ids, migration | Prerequisite for reference-based snapshots |
+| #12 | Single persistence authority (ProfileStore vs Lyra), session ownership, durable write, recovery | #1 checkpoints and recovery depend on it; saves are OFF until then |
+| #2 | Settlement/persistent progression, storage, return destination | Source of secured property and the Extracted destination |
+| #35 (under #25) | Loadout prepare, validate, snapshot creation ([FR-135](../sys42/spec/wiki/functional-requirements/FR-135-prepare-expedition-loadouts-and-preserve-secured-loot-semantics.md)) | #1 only holds the snapshot reference |
+| #25 | Equipment and loadout epic ([SOL-008](SOLUTION-STRATEGY.md#sol-008)) | #1/#3 keep expedition ownership and risk |
+| #18 / #39 / #40 | Reuse evaluation, test foundation, SurvivorCore slice | Gate for section 4 |
+
+## 4. Reuse-gate note: SurvivorCore loot, survival and combat loop (with #18/#39/#40)
+
+Gate: [REUSE-STRATEGY](REUSE-STRATEGY.md) principles 2, 3 and 6, [ADR 0004](adr/0004-survivorcore-evaluation.md). SurvivorCore is now the permanent inventory, melee and enemy path (A8). Loot bags, survival stats/consequences and its combat loop form one coherent slice (death consequences, drops, hunger/blood drain, respawn flow); they should be judged together, not LootBags alone.
+
+**Why vendor LootBags is not used as-is:**
+- Death clears the inventory (V2, `LootBags.luau:194`) before a bag exists and before any run state; nothing records a run ID, a snapshot or secured vs unsecured. It would destroy secured property and protected loadout, contradicting [FR-033](../sys42/spec/wiki/functional-requirements/FR-033-separate-carried-loot-from-secured-property.md) and the draft rule 2.6.1.
+- Anyone may loot a bag (V1), conflicting with personal loot ([FR-013](../sys42/spec/wiki/functional-requirements/FR-013-adventure-alone-or-cooperatively.md)).
+- Session-scoped (V1): no recovery after crash (QR-002).
+- Bag contents are `IntValue` item-id counts (`:229-242`), no instance identity (V5).
+- The same applies to `SurvivalConsequences` and the root `start()`: booting it would also start Movement, which overwrites race WalkSpeed ([port header, `src/server/EldoriaSurvivorCorePort.luau:8-11`](../src/server/EldoriaSurvivorCorePort.luau)).
+
+**Possibly reusable:**
+- `Inventory.canAccept` (V4, `Inventory.luau:468`) as the capacity pre-flight for secure transfer and recovery.
+- `Inventory.clearAll` (`:569-575`) as snapshot-and-clear for the loss step, only called by an #3-owned resolver after a run-ID-guarded transition, and with a durable snapshot written first (reverse of V2's order).
+- Bag/beacon/countdown presentation ideas, behind the single run-owned loot owner.
+
+**Proposal (pending #40/#18/#39):** keep LootBags unbooted; implement lifecycle (#1) and resolution (#3) as Eldoria code on top of the SurvivorCore Inventory API; revisit a patched LootBags (recorded in `vendor/SurvivorCore/PATCHES.md`) only after #40's decision on the whole survival/combat loop and #39's contract tests exist. No code change is proposed by this document.
+
+## 5. Not decided here
+
+Persistence engine (#12), item identity (#8/#27), loadout validation (#35), resolution (#3). Nothing in this document changes behaviour.
+
+## 6. Open questions for the owner
+
+1. Run ID format and scope: GUID plus per-profile sequence, or other? Does a run ID survive across servers?
+2. #1 needs reference-based snapshots, but item instance ids do not exist yet (#8/#27). Accept a temporary type-id snapshot, or block #1's deploy on #8/#27?
+3. One active run per player, or may a player hold several (for example one per region)?
+4. What exactly is "protected loadout" and the "documented unsecured items" on death: are equipped items at risk, or only carried and loot items? Owner of the rule: #35 or #3?
+5. After reconnect, which recovery state is the default: resume in place, region entry, or settlement?
+6. Suspended timeout: value, and outcome after timeout (Dead with loss, Abandoned with unsecured loot kept, or return to settlement)?
+7. Are checkpoints only at lifecycle transitions, or also periodic while Deployed? What is the acceptable loss window after a server crash?
+8. Co-op: one run per player linked by a party ID (proposed), or one shared run?
+9. Dropped and shared loot: personal-only, or can others claim after a timeout? Is vendor "anyone may loot" ever wanted (for example PvP loot)?
+10. Contest: is an extraction point exclusive or open to all? Who wins a claim on one reward, and is PvP optional per region ([FR-013](../sys42/spec/wiki/functional-requirements/FR-013-adventure-alone-or-cooperatively.md))?
+11. Player death today has no effect (A3). Is that kept until #3 delivers the loss rule, or should death in the region be disabled outside runs?
+12. Does disconnect during Extracting count as extracted, failed, or suspended with the channel cancelled?
+13. How much of the settlement (#2) must exist before #1's loop is testable: only a return point, or storage too?
+14. The T02 SurvivorCore playtest and #40's decision on the whole loot/survival/combat loop: block #1 implementation or proceed with Eldoria-owned lifecycle?
+
+## 7. Proposed update to the implementation-plan comment (issuecomment-7876049582)
+
+DRAFT only, not posted. T01 and T02 stay unchecked.
+
+```
+Evidence/next action (draft, commit 2e34bfd, static code reading only):
+- [ ] T01 baseline audit: code audit written in docs/EXPEDITION-DESIGN.md (section 1). The baseline PLAYTEST was NOT run; T01 stays open until a disposable-place playtest of the current starter chest / enemy loot / death / leave behaviour is recorded.
+- [ ] T02 lifecycle rules: draft run ID, loadout-snapshot reference, states (Preparing, Deployed, Extracting, Extracted, Dead, Suspended, Abandoned), entry/exit/checkpoint and death/disconnect rules, incl. co-op/contest questions, in docs/EXPEDITION-DESIGN.md (sections 2, 6). Not accepted; needs owner answers to the numbered open questions before coding.
+Findings: no run/extraction concept in src; player death has no handler; leave only clears memory; persistence is read-only; `secured` exists only in unwired GridInventory/InventorySchema; vendor LootBags is unbooted and unsuitable as-is (clearAll before bag, anyone may loot, session-scoped).
+Scope: single terminal outcome / exactly-once resolution is #3 (FR-034); #1 consumes it. Snapshot creation/validation is #35; item identity #8/#27; durable recovery #12.
+Next action: owner review of docs/EXPEDITION-DESIGN.md; answers to Q1-Q14; then decide on #40/#18/#39 reuse proposal (section 4).
+Not checked: any Studio playtest, native tests, two-client behaviour, Studio-only instances.
+```
