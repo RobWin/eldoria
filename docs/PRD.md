@@ -56,8 +56,8 @@ Stable requirement IDs below are provisional until a Systems42 migration decisio
 | QR-010 Preserve inventory invariants and atomic swaps | Zero overlap, out-of-bounds, duplicate identity, unintended loss or partial swap across deterministic and seeded tests. | #24, #27, #28, #29, #30, #31, #35, #36 |
 | QR-011 Keep equipment visuals and actions consistent | All required armor/weapon/backpack examples match state across four races; zero duplicate visuals and invalid actions; screenshot matrix reviewed. | #25, #31, #32, #33, #34, #37 |
 | QR-012 Make inventory interaction accessible and understandable | All essential scenarios completable without drag/hover; record device performance and task completion baseline; no paid-only capacity requirement. | #26, #36, #37, #38 |
-| QR-013 Adopt dependencies with reproducible evidence | maintainable,secure. | #18, #39, #40 |
-| QR-014 Verify gameplay changes with reproducible tests | maintainable,reliable. | #18, #39, #40 |
+| QR-013 Adopt dependencies with reproducible evidence | 100% of adopted runtime dependencies have a reviewed decision, immutable version/lock and passing applicable integration tests; no competing authority. | #18, #39, #40 |
+| QR-014 Verify gameplay changes with reproducible tests | Zero failed mandatory checks and zero skipped baseline cases; failures cause nonzero exit; no claim of engine or multiplayer success without executed evidence. | #18, #39, #40 |
 
 ## Constraints and non-goals
 

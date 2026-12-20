@@ -8,7 +8,7 @@ updated: "2026-12-20"
 sources: ["[[SRC-004-reuse-research-and-automated-verification-evidence]]"]
 related: ["[[FR-118-evaluate-official-roblox-feature-packages-and-reusable-economy-components]]","[[FR-139-establish-reproducible-automated-roblox-verification]]","[[FR-140-evaluate-pinned-survivorcore-with-an-isolated-vertical-slice]]"]
 tags: ["quality-requirement"]
-dimensions: undefined
+dimensions: ["maintainable","reliable"]
 priority: "must"
 testable: true
 ---
