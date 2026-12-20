@@ -76,7 +76,7 @@ local raceColors = {
 	Orc = Color3.fromRGB(110, 140, 85),
 }
 
-local order = {"Elf", "Human", "Dwarf", "Orc"}
+local order = { "Elf", "Human", "Dwarf", "Orc" }
 local buttonWidth = 200
 local spacing = 30
 
@@ -121,7 +121,7 @@ for i, raceId in ipairs(order) do
 
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = 40
-	
+
 	cam.Parent = preview
 	preview.CurrentCamera = cam
 
@@ -136,8 +136,11 @@ for i, raceId in ipairs(order) do
 			rig:PivotTo(CFrame.new(0, 0, 0))
 			local bounds, size = rig:GetBoundingBox()
 			local center = bounds.Position
-			local distance = math.max(size.Y, size.X * 1.18) / (2 * math.tan(math.rad(cam.FieldOfView / 2))) * 1.16
-			cam.CFrame = CFrame.lookAt(center + Vector3.new(distance * 0.18, distance * 0.05, -distance), center)
+			local distance = math.max(size.Y, size.X * 1.18)
+				/ (2 * math.tan(math.rad(cam.FieldOfView / 2)))
+				* 1.16
+			cam.CFrame =
+				CFrame.lookAt(center + Vector3.new(distance * 0.18, distance * 0.05, -distance), center)
 			rig.Parent = preview
 		end
 	end)
@@ -175,7 +178,9 @@ for i, raceId in ipairs(order) do
 	pickLabel.Parent = card
 
 	card.MouseButton1Click:Connect(function()
-		if chosen then return end
+		if chosen then
+			return
+		end
 		chosen = true
 		Remotes.SelectRace:FireServer(raceId)
 		for i2 = 1, 8 do

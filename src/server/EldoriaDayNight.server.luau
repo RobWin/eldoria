@@ -32,11 +32,56 @@ local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
 local DAY_LENGTH = 720 -- seconds for a full 24-hour cycle
 
 local weatherStates = {
-	{ Id = "Clear",  Weight = 40, Density = 0.35, Haze = 1.5, Glare = 0.2, Cover = 0.35, CloudDensity = 0.6, Brightness = 2.5 },
-	{ Id = "Cloudy", Weight = 25, Density = 0.45, Haze = 2.5, Glare = 0,   Cover = 0.75, CloudDensity = 0.8, Brightness = 2.0 },
-	{ Id = "Rain",   Weight = 20, Density = 0.50, Haze = 3.5, Glare = 0,   Cover = 0.90, CloudDensity = 1.0, Brightness = 1.6 },
-	{ Id = "Storm",  Weight = 10, Density = 0.62, Haze = 4.5, Glare = 0,   Cover = 1.00, CloudDensity = 1.0, Brightness = 1.2 },
-	{ Id = "Fog",    Weight = 5,  Density = 0.72, Haze = 9.0, Glare = 0,   Cover = 0.60, CloudDensity = 0.7, Brightness = 2.2 },
+	{
+		Id = "Clear",
+		Weight = 40,
+		Density = 0.35,
+		Haze = 1.5,
+		Glare = 0.2,
+		Cover = 0.35,
+		CloudDensity = 0.6,
+		Brightness = 2.5,
+	},
+	{
+		Id = "Cloudy",
+		Weight = 25,
+		Density = 0.45,
+		Haze = 2.5,
+		Glare = 0,
+		Cover = 0.75,
+		CloudDensity = 0.8,
+		Brightness = 2.0,
+	},
+	{
+		Id = "Rain",
+		Weight = 20,
+		Density = 0.50,
+		Haze = 3.5,
+		Glare = 0,
+		Cover = 0.90,
+		CloudDensity = 1.0,
+		Brightness = 1.6,
+	},
+	{
+		Id = "Storm",
+		Weight = 10,
+		Density = 0.62,
+		Haze = 4.5,
+		Glare = 0,
+		Cover = 1.00,
+		CloudDensity = 1.0,
+		Brightness = 1.2,
+	},
+	{
+		Id = "Fog",
+		Weight = 5,
+		Density = 0.72,
+		Haze = 9.0,
+		Glare = 0,
+		Cover = 0.60,
+		CloudDensity = 0.7,
+		Brightness = 2.2,
+	},
 }
 
 local currentWeather = weatherStates[1]
@@ -44,13 +89,17 @@ local currentWeather = weatherStates[1]
 local function pickWeather(exclude)
 	local total = 0
 	for _, state in ipairs(weatherStates) do
-		if state ~= exclude then total += state.Weight end
+		if state ~= exclude then
+			total += state.Weight
+		end
 	end
 	local roll = math.random() * total
 	for _, state in ipairs(weatherStates) do
 		if state ~= exclude then
 			roll -= state.Weight
-			if roll <= 0 then return state end
+			if roll <= 0 then
+				return state
+			end
 		end
 	end
 	return weatherStates[1]

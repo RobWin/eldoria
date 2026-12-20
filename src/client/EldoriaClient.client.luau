@@ -92,7 +92,7 @@ local function makePanel(title, anchor, position)
 	corner.Parent = panel
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = ACCENT
-		stroke.Transparency = 0.5
+	stroke.Transparency = 0.5
 	stroke.Thickness = 1.5
 	stroke.Parent = panel
 
@@ -154,14 +154,17 @@ invInfo.Parent = invPanel
 
 local function refreshInventory()
 	for _, child in ipairs(invGrid:GetChildren()) do
-		if child:IsA("TextButton") then child:Destroy() end
+		if child:IsA("TextButton") then
+			child:Destroy()
+		end
 	end
 	local order = {}
 	for itemId in pairs(inventory) do
 		table.insert(order, itemId)
 	end
 	table.sort(order, function(a, b)
-		return (ItemData.Get(a) and ItemData.Get(a).Name or a) < (ItemData.Get(b) and ItemData.Get(b).Name or b)
+		return (ItemData.Get(a) and ItemData.Get(a).Name or a)
+			< (ItemData.Get(b) and ItemData.Get(b).Name or b)
 	end)
 	for _, itemId in ipairs(order) do
 		local count = inventory[itemId]
@@ -242,7 +245,9 @@ end
 
 local function refreshCrafting()
 	for _, child in ipairs(craftList:GetChildren()) do
-		if child:IsA("Frame") then child:Destroy() end
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
 	end
 	local idx = 0
 	for recipeId, recipe in pairs(ItemData.Recipes) do
@@ -282,7 +287,9 @@ local function refreshCrafting()
 
 		local canCraft = true
 		for itemId, count in pairs(recipe.Ingredients) do
-			if (inventory[itemId] or 0) < count then canCraft = false end
+			if (inventory[itemId] or 0) < count then
+				canCraft = false
+			end
 		end
 
 		local craftBtn = Instance.new("TextButton")
@@ -307,7 +314,9 @@ local function refreshCrafting()
 end
 
 Remotes.SyncInventory.OnClientEvent:Connect(function()
-	if craftPanel.Visible then refreshCrafting() end
+	if craftPanel.Visible then
+		refreshCrafting()
+	end
 end)
 
 -- ========================= TOGGLE BUTTONS & KEYS =========================
@@ -339,18 +348,34 @@ local craftButton = makeToggleButton("Crafting [C]", 142)
 
 local function togglePanel(panel)
 	panel.Visible = not panel.Visible
-	if panel == craftPanel and panel.Visible then refreshCrafting() end
+	if panel == craftPanel and panel.Visible then
+		refreshCrafting()
+	end
 end
 
-invButton.MouseButton1Click:Connect(function() togglePanel(invPanel) end)
-craftButton.MouseButton1Click:Connect(function() togglePanel(craftPanel) end)
-invClose.MouseButton1Click:Connect(function() invPanel.Visible = false end)
-craftClose.MouseButton1Click:Connect(function() craftPanel.Visible = false end)
+invButton.MouseButton1Click:Connect(function()
+	togglePanel(invPanel)
+end)
+craftButton.MouseButton1Click:Connect(function()
+	togglePanel(craftPanel)
+end)
+invClose.MouseButton1Click:Connect(function()
+	invPanel.Visible = false
+end)
+craftClose.MouseButton1Click:Connect(function()
+	craftPanel.Visible = false
+end)
 
 UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then return end
-	if input.KeyCode == Enum.KeyCode.E then togglePanel(invPanel) end
-	if input.KeyCode == Enum.KeyCode.C then togglePanel(craftPanel) end
+	if processed then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.E then
+		togglePanel(invPanel)
+	end
+	if input.KeyCode == Enum.KeyCode.C then
+		togglePanel(craftPanel)
+	end
 end)
 
 pushNotification("Welcome to Eldoria! Harvest resources, craft gear, and explore.", "yellow")

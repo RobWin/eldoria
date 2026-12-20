@@ -16,7 +16,9 @@ local selectedRaces = {} -- [player] = raceId
 
 local function applyRace(character, raceId)
 	local race = RaceData.Get(raceId)
-	if not race then return end
+	if not race then
+		return
+	end
 
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
@@ -37,16 +39,22 @@ local function applyRace(character, raceId)
 	if description and humanoid and humanoid.RigType == Enum.HumanoidRigType.R15 then
 		local ok, err = pcall(humanoid.ApplyDescriptionResetAsync, humanoid, description)
 		approved = ok
-		if not ok then warn("[Eldoria] Could not apply " .. raceId .. " body: " .. tostring(err)) end
+		if not ok then
+			warn("[Eldoria] Could not apply " .. raceId .. " body: " .. tostring(err))
+		end
 	end
-	if not approved then CreatureFactory.ApplyRaceAppearance(character, raceId) end
+	if not approved then
+		CreatureFactory.ApplyRaceAppearance(character, raceId)
+	end
 	character:SetAttribute("EldoriaVisualStatus", approved and "Approved" or "Prototype")
 
 	-- Floating race title above the head
 	local head = character:FindFirstChild("Head")
 	if head then
 		local old = head:FindFirstChild("RaceTitle")
-		if old then old:Destroy() end
+		if old then
+			old:Destroy()
+		end
 		local billboard = Instance.new("BillboardGui")
 		billboard.Name = "RaceTitle"
 		billboard.Size = UDim2.new(0, 140, 0, 24)
@@ -73,14 +81,18 @@ local function onCharacterAdded(player, character)
 end
 
 Remotes.SelectRace.OnServerEvent:Connect(function(player, raceId)
-	if not RaceData.Get(raceId) then return end
+	if not RaceData.Get(raceId) then
+		return
+	end
 	if selectedRaces[player] then
 		Remotes.Notify:FireClient(player, "You have already chosen your path this session.", "yellow")
 		return
 	end
 	selectedRaces[player] = raceId
 	local raceChanged = ServerStorage:FindFirstChild("EldoriaRaceChanged")
-	if raceChanged then raceChanged:Fire(player, raceId) end
+	if raceChanged then
+		raceChanged:Fire(player, raceId)
+	end
 	if player.Character then
 		applyRace(player.Character, raceId)
 	end
@@ -89,7 +101,9 @@ Remotes.SelectRace.OnServerEvent:Connect(function(player, raceId)
 end)
 
 Players.PlayerAdded:Connect(function(player)
-	player.CharacterAdded:Connect(function(char) onCharacterAdded(player, char) end)
+	player.CharacterAdded:Connect(function(char)
+		onCharacterAdded(player, char)
+	end)
 end)
 
 Players.PlayerRemoving:Connect(function(player)
