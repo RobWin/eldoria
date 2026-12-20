@@ -15,3 +15,7 @@ Preserve original source files where available. Review every imported model and 
 ## Storage policy
 
 Use ordinary Git for the current small `.rbxl` snapshot and text/config sources. Add Git LFS only when large, source-owned binaries make normal Git history unwieldy; keep Roblox asset IDs documented either way. Never commit generated Studio lock files, player data, or secrets.
+
+## Local agent-assisted production
+
+See [Local Asset Stack](LOCAL-ASSET-STACK.md) for installation, commands, upstream Blender skills, Roblox Studio MCP integration and the acceptance checklist. Editable sources and asset briefs are tracked separately from generated exports, previews and reports. The headless workflow is an authoring tool, not a replacement for Studio's world or Rojo's code management. Only an authorized test-place import can verify actual engine compatibility.

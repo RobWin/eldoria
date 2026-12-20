@@ -48,7 +48,7 @@ end)
 local title = Instance.new("TextLabel")
 title.AnchorPoint = Vector2.new(0.5, 0)
 title.Position = UDim2.new(0.5, 0, 0, 40)
-title.Size = UDim2.new(0, 600, 0, 50)
+title.Size = UDim2.fromOffset(600, 50)
 title.BackgroundTransparency = 1
 title.Text = "Choose Your Path"
 title.TextColor3 = ACCENT
@@ -59,7 +59,7 @@ title.Parent = overlay
 local subtitle = Instance.new("TextLabel")
 subtitle.AnchorPoint = Vector2.new(0.5, 0)
 subtitle.Position = UDim2.new(0.5, 0, 0, 92)
-subtitle.Size = UDim2.new(0, 600, 0, 24)
+subtitle.Size = UDim2.fromOffset(600, 24)
 subtitle.BackgroundTransparency = 1
 subtitle.Text = "Who walks the realms of Eldoria?"
 subtitle.TextColor3 = TEXT_DIM
@@ -76,7 +76,7 @@ local raceColors = {
 	Orc = Color3.fromRGB(110, 140, 85),
 }
 
-local order = {"Elf", "Human", "Dwarf", "Orc"}
+local order = { "Elf", "Human", "Dwarf", "Orc" }
 local buttonWidth = 200
 local spacing = 30
 
@@ -121,7 +121,7 @@ for i, raceId in ipairs(order) do
 
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = 40
-	
+
 	cam.Parent = preview
 	preview.CurrentCamera = cam
 
@@ -136,14 +136,17 @@ for i, raceId in ipairs(order) do
 			rig:PivotTo(CFrame.new(0, 0, 0))
 			local bounds, size = rig:GetBoundingBox()
 			local center = bounds.Position
-			local distance = math.max(size.Y, size.X * 1.18) / (2 * math.tan(math.rad(cam.FieldOfView / 2))) * 1.16
-			cam.CFrame = CFrame.lookAt(center + Vector3.new(distance * 0.18, distance * 0.05, -distance), center)
+			local distance = math.max(size.Y, size.X * 1.18)
+				/ (2 * math.tan(math.rad(cam.FieldOfView / 2)))
+				* 1.16
+			cam.CFrame =
+				CFrame.lookAt(center + Vector3.new(distance * 0.18, distance * 0.05, -distance), center)
 			rig.Parent = preview
 		end
 	end)
 
 	local nameLabel = Instance.new("TextLabel")
-	nameLabel.Position = UDim2.new(0, 10, 0, 224)
+	nameLabel.Position = UDim2.fromOffset(10, 224)
 	nameLabel.Size = UDim2.new(1, -20, 0, 26)
 	nameLabel.BackgroundTransparency = 1
 	nameLabel.Text = race.Name
@@ -153,7 +156,7 @@ for i, raceId in ipairs(order) do
 	nameLabel.Parent = card
 
 	local descLabel = Instance.new("TextLabel")
-	descLabel.Position = UDim2.new(0, 12, 0, 252)
+	descLabel.Position = UDim2.fromOffset(12, 252)
 	descLabel.Size = UDim2.new(1, -24, 0, 41)
 	descLabel.BackgroundTransparency = 1
 	descLabel.Text = race.Description
@@ -175,10 +178,12 @@ for i, raceId in ipairs(order) do
 	pickLabel.Parent = card
 
 	card.MouseButton1Click:Connect(function()
-		if chosen then return end
+		if chosen then
+			return
+		end
 		chosen = true
 		Remotes.SelectRace:FireServer(raceId)
-		for i2 = 1, 8 do
+		for _i2 = 1, 8 do
 			overlay.BackgroundTransparency += 0.1
 			task.wait(0.03)
 		end
