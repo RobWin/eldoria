@@ -47,7 +47,7 @@ jobs:
         run: python scripts/build-systems42-site.py --dashboard ../dashboard --prefix "/$REPO_NAME" --out ../public
       - name: Validate exported search metadata
         working-directory: eldoria
-        run: python scripts/validate-systems42-search.py ../public/search.json
+        run: python scripts/validate-systems42-search.py ../public/search.json ../dashboard/dashboard/tests/search_harness.js
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event.repository.private == false && vars.SYSTEMS42_PUBLISH == 'true'
         with:

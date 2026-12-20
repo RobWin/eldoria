@@ -32,3 +32,36 @@ for a, b in (("spatial inventory", "inventory tetris"),
              ("hotbar", "quickbar")):
     assert any({a, b} <= group for group in groups), (a, b)
 print(f"Verified {len(records)} search records, topic tags and synonym groups.")
+
+# The upstream dashboard harness uses the exact browser ranking implementation.
+# A domain term is a relevant result, as are the specified related requirements.
+if len(sys.argv) > 2:
+    import subprocess
+
+    queries = [
+        ("FR-041", {"FR-041"}),
+        ("FR-050", {"FR-050"}),
+        ("QR-018", {"QR-018"}),
+        ("GOAL-015", {"GOAL-015"}),
+        ("inventory tetris", {"DT-001", "FR-016", "FR-041", "FR-042"}),
+        ("Ausrüstung", {"DT-002", "FR-019", "FR-044", "FR-045"}),
+        ("auction house", {"DT-008", "FR-009", "FR-051"}),
+        ("Zauberbuch", {"DT-007", "FR-022", "FR-047"}),
+        ("quickbar", {"DT-011", "FR-021", "FR-046"}),
+        ("Lagertruhe", {"DT-005", "FR-004", "FR-036"}),
+    ]
+    passed = 0
+    for query, relevant in queries:
+        result = subprocess.run(
+            ["node", sys.argv[2], query],
+            input=json.dumps(index),
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        top = [hit["id"] for hit in json.loads(result.stdout)[:5]]
+        matched = bool(relevant.intersection(top))
+        passed += int(matched)
+        print(f"{'PASS' if matched else 'FAIL'} {query}: {top}")
+    assert passed >= 9, f"Search relevance: {passed}/10, expected >=9/10"
+    print(f"Native dashboard search relevance: {passed}/10 queries passed.")
