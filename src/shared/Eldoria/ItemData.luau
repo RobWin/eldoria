@@ -6,6 +6,7 @@
 local ItemData = {}
 
 -- Item type: "Material" | "Tool" | "Consumable"
+-- Optional Tool field weaponType: "sword" | "axe" (client melee animation selection only, see MeleeAnimations)
 ItemData.Items = {
 	-- Materials
 	Wood = {
@@ -121,6 +122,7 @@ ItemData.Items = {
 	OldSword = {
 		Name = "Old Sword",
 		Type = "Tool",
+		weaponType = "sword",
 		Color = Color3.fromRGB(160, 165, 175),
 		Damage = 10,
 		Description = "A worn blade carried by every adventurer.",
@@ -128,6 +130,7 @@ ItemData.Items = {
 	WoodenSword = {
 		Name = "Wooden Sword",
 		Type = "Tool",
+		weaponType = "sword",
 		Color = Color3.fromRGB(170, 130, 80),
 		Damage = 12,
 		Description = "A simple carved practice sword.",
@@ -135,6 +138,7 @@ ItemData.Items = {
 	StoneAxe = {
 		Name = "Stone Axe",
 		Type = "Tool",
+		weaponType = "axe",
 		Color = Color3.fromRGB(140, 140, 138),
 		Damage = 8,
 		HarvestBonus = 1,
@@ -151,6 +155,7 @@ ItemData.Items = {
 	IronSword = {
 		Name = "Iron Sword",
 		Type = "Tool",
+		weaponType = "sword",
 		Color = Color3.fromRGB(200, 205, 215),
 		Damage = 22,
 		Description = "A keen blade forged from cave iron.",

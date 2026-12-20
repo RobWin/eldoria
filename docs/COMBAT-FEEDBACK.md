@@ -44,3 +44,12 @@ shake duration and min/max peak (studs), hitstop duration and minimum gap.
   `vendor/SurvivorCore/src/systems/Mobs.luau:179` and `:217` (vendor is not edited here).
 - (d) No Studio playtest was done. Highlight, vignette gradients, hitstop and camera shake are unverified at
   runtime; only static checks and the pure-module tests have run.
+
+## Alignment with melee animations (BB-045)
+
+When a sword or axe swing animation is configured (`docs/MELEE-ANIMATION.md`), `CombatSwing` is sent
+`hitDelay` seconds after the swing starts (at most about 0.15 s windup) instead of on the click. The server
+therefore applies damage, and the health drop that drives the flash, numbers and hitstop here is observed
+slightly after the click, near the animation's strike frame, so feedback lines up with the visible hit.
+Hitstop pauses `Action` tracks, which includes the melee track. With no animation ids configured nothing
+changes (immediate send). This alignment is unverified in Studio.

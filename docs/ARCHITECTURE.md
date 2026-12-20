@@ -110,3 +110,4 @@ The Systems42 ARC42 view now projects the block hierarchy and dependencies from 
 | BB-037 | Quest and encounter progression | target | Target quest and progression capability |
 
 See [model inventory](MODEL-INVENTORY.md), [external dependency inventory](DEPENDENCIES.md), and [Systems42 index](../sys42/spec/index.md). The binary Studio snapshot and live asset catalog have not been independently enumerated.
+| BB-045 | Client melee animation controller (sword/axe combo steps; presentation only, PC mouse via Tool.Activated; SurvivorCore remains the damage authority; hitDelay gates when CombatSwing is sent; no animation ids exist yet so default toolslash is unchanged; unverified in Studio) | current | src/shared/Eldoria/MeleeCombo.luau; src/shared/Eldoria/MeleeAnimations.luau; src/client/MeleeAnimator.luau; src/client/EldoriaCombat.client.luau; tools/studio/melee-animation-harness.luau; docs/MELEE-ANIMATION.md |

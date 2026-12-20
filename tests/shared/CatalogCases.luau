@@ -6,6 +6,7 @@ type Item = {
 	Color: any,
 	Damage: number?,
 	HealAmount: number?,
+	weaponType: string?,
 }
 type Catalog = {
 	Items: { [string]: Item },
@@ -56,6 +57,25 @@ local cases: { Case } = {
 					assert(ingredient ~= id, "Recipe cannot require itself")
 				end
 			end
+		end,
+	},
+	{
+		name = "weaponType is only sword or axe, on tools only, and absent on pickaxe and staff",
+		run = function(catalog)
+			for id, item in pairs(catalog.Items) do
+				if item.weaponType ~= nil then
+					assert(item.Type == "Tool", "weaponType on non-tool: " .. id)
+					assert(
+						item.weaponType == "sword" or item.weaponType == "axe",
+						"Invalid weaponType: " .. id
+					)
+				end
+			end
+			assert(catalog.Items.OldSword.weaponType == "sword", "OldSword is a sword")
+			assert(catalog.Items.IronSword.weaponType == "sword", "IronSword is a sword")
+			assert(catalog.Items.StoneAxe.weaponType == "axe", "StoneAxe is an axe")
+			assert(catalog.Items.StonePickaxe.weaponType == nil, "pickaxe keeps toolslash")
+			assert(catalog.Items.ElderStaff.weaponType == nil, "staff keeps toolslash")
 		end,
 	},
 }

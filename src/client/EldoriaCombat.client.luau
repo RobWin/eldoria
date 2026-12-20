@@ -21,29 +21,82 @@ if not swingRemote or not resultRemote then
 	return
 end
 
+local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
+local MeleeAnimator = require(script.Parent.MeleeAnimator)
+
 local player = Players.LocalPlayer
 local wired = setmetatable({}, { __mode = "k" }) -- [tool] = true
+local animators = setmetatable({}, { __mode = "k" }) -- [character] = MeleeAnimator
+
+-- Swing animation: the default Animate script plays "toolslash" when a toolanim
+-- StringValue appears on the Tool (client-local presentation only).
+local function playDefaultSlash(tool)
+	local anim = Instance.new("StringValue")
+	anim.Name = "toolanim"
+	anim.Value = "Slash"
+	anim.Parent = tool
+end
+
+local function fireSwing()
+	swingRemote:FireServer()
+end
 
 local function wireTool(tool)
 	if wired[tool] or not tool:IsA("Tool") then
 		return
 	end
 	wired[tool] = true
+	-- Unequip drops a buffered click, a pending delayed send and the playing track.
+	tool.Unequipped:Connect(function()
+		local animator = animators[player.Character]
+		if animator then
+			animator:cancel()
+		end
+	end)
+	-- The ONE Activated listener. Weapons with a configured animation (sword/axe, ids set in
+	-- MeleeAnimations) go through MeleeAnimator; everything else keeps the original behaviour.
 	tool.Activated:Connect(function()
-		if tool:GetAttribute("_ItemId") == nil then
+		local itemId = tool:GetAttribute("_ItemId")
+		if itemId == nil then
 			return
 		end
-		-- Swing animation: the default Animate script plays "toolslash" when a toolanim
-		-- StringValue appears on the Tool (client-local presentation only).
-		local anim = Instance.new("StringValue")
-		anim.Name = "toolanim"
-		anim.Value = "Slash"
-		anim.Parent = tool
-		swingRemote:FireServer()
+		local animator = animators[player.Character]
+		local item = ItemData.Get(itemId)
+		if animator and animator:swing(tool, item and item.weaponType) then
+			return
+		end
+		playDefaultSlash(tool)
+		if animator then
+			animator:recordSend() -- server cooldown is per player across all tools
+		end
+		fireSwing()
 	end)
 end
 
 local function onCharacter(character)
+	local previous = animators[character]
+	if previous then
+		previous:destroy()
+	end
+	animators[character] = MeleeAnimator.new(character, fireSwing, playDefaultSlash)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.Died:Connect(function()
+			local animator = animators[character]
+			if animator then
+				animator:cancel()
+			end
+		end)
+	end
+	character.AncestryChanged:Connect(function(_, parent)
+		if parent == nil then
+			local animator = animators[character]
+			animators[character] = nil
+			if animator then
+				animator:destroy()
+			end
+		end
+	end)
 	for _, child in ipairs(character:GetChildren()) do
 		wireTool(child)
 	end

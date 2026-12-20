@@ -47,6 +47,14 @@ for _, case in ipairs(require("./shared/HitFeedbackCases")) do
 	table.insert(suites, { case = case, subject = hitFeedback })
 end
 
+local meleeCombo = luau.load(fs.readFile("src/shared/Eldoria/MeleeCombo.luau"), {
+	debugName = "MeleeCombo",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/MeleeComboCases")) do
+	table.insert(suites, { case = case, subject = meleeCombo })
+end
+
 for _, case in ipairs(require("./shared/InventorySchemaCases")) do
 	table.insert(suites, {
 		case = case,
