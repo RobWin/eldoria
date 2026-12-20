@@ -10,7 +10,7 @@ related: []
 tags: ["building-block","persistence","target-architecture"]
 parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[FR-008-trade-eligible-items]]","[[FR-009-buy-and-sell-items-across-servers]]","[[FR-014-resume-saved-progression]]","[[FR-035-resume-after-a-normal-disconnection]]","[[FR-050-confirm-identical-trade-terms]]","[[FR-051-settle-a-marketplace-sale-once]]","[[QR-001-conserve-items-and-gold]]","[[QR-002-recover-interrupted-transactions]]","[[QR-018-durable-recovery-of-confirmed-progress]]","[[QR-021-prevent-unsafe-inventory-and-trade-commands]]"]
-decisions: []
+decisions: ["[[DR-003-validate-commands-at-the-authoritative-server-boundary]]","[[DR-008-keep-transient-simulation-separate-from-durable-player-state]]"]
 uses: ["[[BB-030-canonical-item-inventory-and-equipment-domain]]","[[EIF-002-roblox-datastoreservice]]"]
 location: "Target replacement boundary for EldoriaPersistence"
 state: "target"

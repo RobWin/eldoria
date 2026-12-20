@@ -10,7 +10,7 @@ related: []
 tags: ["building-block","extraction","target-architecture"]
 parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[FR-003-secure-expedition-loot]]","[[FR-004-build-a-persistent-settlement]]","[[FR-033-separate-carried-loot-from-secured-property]]","[[FR-034-resolve-defeat-and-extraction-without-conflicting-outcomes]]","[[FR-035-resume-after-a-normal-disconnection]]","[[FR-036-store-and-retrieve-property-at-a-personal-settlement]]","[[FR-037-place-and-upgrade-owned-settlement-structures]]","[[QR-002-recover-interrupted-transactions]]","[[QR-018-durable-recovery-of-confirmed-progress]]"]
-decisions: []
+decisions: ["[[DR-003-validate-commands-at-the-authoritative-server-boundary]]","[[DR-008-keep-transient-simulation-separate-from-durable-player-state]]","[[DR-011-use-state-machines-before-complex-npc-planners]]"]
 uses: ["[[BB-030-canonical-item-inventory-and-equipment-domain]]","[[BB-016-player-persistence-baseline]]","[[BB-005-studio-owned-world-and-runtime-objects]]"]
 location: "Target capability; existing world and persistence baseline"
 state: "target"
