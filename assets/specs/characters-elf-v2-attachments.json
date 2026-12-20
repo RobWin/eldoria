@@ -1,0 +1,249 @@
+{
+  "kit": "characters-elf-v2",
+  "units": "studs",
+  "axes": "Roblox (character faces -Z, left = -X); converted from Blender (faces -Y, left = +X)",
+  "assumptions": [
+    "Body attachment positions are from an APPROXIMATE R15 block rig; check against the real rig in Studio.",
+    "handleAttachmentPositionStuds assumes the 3D Importer centres the MeshPart on its bounding box and keeps the Blender front as Roblox front; verify after import."
+  ],
+  "accessories": [
+    {
+      "id": "CHR-ELF-001",
+      "name": "Elf_Hair_Long",
+      "attachment": "HairAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        1.026,
+        -0.0564
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.6,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-ELF-002",
+      "name": "Elf_Ears",
+      "attachment": "FaceFrontAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        -0.1929,
+        -0.8679
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        -0.6
+      ]
+    },
+    {
+      "id": "CHR-ELF-003",
+      "name": "Elf_Circlet",
+      "attachment": "HatAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.21,
+        0.0287
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.6,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-ELF-004",
+      "name": "Elf_Cloak",
+      "attachment": "BodyBackAttachment",
+      "bodyPart": "UpperTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        -0.0016,
+        0.9272,
+        -0.3911
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        0.5
+      ]
+    },
+    {
+      "id": "CHR-ELF-005",
+      "name": "Elf_Mantle",
+      "attachment": "NeckAttachment",
+      "bodyPart": "UpperTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.085,
+        0.3706
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.8,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-ELF-006",
+      "name": "Elf_Tunic",
+      "attachment": "BodyFrontAttachment",
+      "bodyPart": "UpperTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.5542,
+        -0.5
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        -0.5
+      ]
+    },
+    {
+      "id": "CHR-ELF-007",
+      "name": "Elf_Pauldron_L",
+      "attachment": "LeftShoulderAttachment",
+      "bodyPart": "LeftUpperArm",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.286,
+        0.0301,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.45,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-ELF-008",
+      "name": "Elf_Pauldron_R",
+      "attachment": "RightShoulderAttachment",
+      "bodyPart": "RightUpperArm",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        -0.286,
+        0.0301,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.45,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-ELF-009",
+      "name": "Elf_Bracer_L",
+      "attachment": "LeftGripAttachment",
+      "bodyPart": "LeftHand",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0532,
+        -0.7072,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-ELF-010",
+      "name": "Elf_Bracer_R",
+      "attachment": "RightGripAttachment",
+      "bodyPart": "RightHand",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        -0.0532,
+        -0.7072,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-ELF-011",
+      "name": "Elf_Belt",
+      "attachment": "WaistFrontAttachment",
+      "bodyPart": "LowerTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.09,
+        -0.395
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.2,
+        -0.5
+      ]
+    },
+    {
+      "id": "CHR-ELF-012",
+      "name": "Elf_Quiver",
+      "attachment": "BodyBackAttachment",
+      "bodyPart": "UpperTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        -0.0061,
+        -0.1161,
+        0.1681
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        0.5
+      ]
+    },
+    {
+      "id": "CHR-ELF-013",
+      "name": "Elf_Boot_L",
+      "attachment": "LeftFootAttachment",
+      "bodyPart": "LeftFoot",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        -0.0,
+        -0.595,
+        0.13
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-ELF-014",
+      "name": "Elf_Boot_R",
+      "attachment": "RightFootAttachment",
+      "bodyPart": "RightFoot",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        -0.595,
+        0.13
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    }
+  ]
+}

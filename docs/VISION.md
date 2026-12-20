@@ -32,7 +32,7 @@ These are design objectives; quantitative targets require a baseline and playtes
 | Sustainable economy | Measure item creation/consumption, currency sources/sinks, price trends and availability of starter gear. |
 | Trust and fairness | Track recovery failures, duplicate grants, trade disputes and free vs paid gameplay opportunities. |
 | Sustainable revenue | Measure voluntary purchase conversion, revenue and purchase-related complaints alongside gameplay satisfaction and retention. |
-| Reliable mobile multiplayer | Test core scenarios on supported input types and multiple clients; set measured performance targets. |
+| Reliable PC multiplayer | Eldoria is optimised for PC (owner decision 2026-12-20; mobile is not a target). Test core scenarios with keyboard/mouse (and gamepad where cheap) and multiple clients; set measured performance targets on a PC reference machine. |
 | Sustainable delivery and reuse | All adopted runtime dependencies have reviewed decisions and pinned versions; mandatory checks pass; track verified coverage and reduce duplicated implementations without weakening gameplay quality. |
 
 See [PRD](PRD.md) for functional requirements and linked delivery issues.

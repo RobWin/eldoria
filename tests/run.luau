@@ -207,6 +207,9 @@ local guardIo = {
 for _, case in ipairs(require("./shared/SurvivorCoreGuardCases")) do
 	table.insert(suites, { case = case, subject = guardIo })
 end
+for _, case in ipairs(require("./shared/RaceBodyCases")) do
+	table.insert(suites, { case = case, subject = guardIo })
+end
 for _, case in ipairs(require("./shared/EnemyPlacementCases")) do
 	table.insert(suites, { case = case, subject = guardIo })
 end

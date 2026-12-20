@@ -1,0 +1,229 @@
+{
+  "kit": "silverwood-kit",
+  "version": 1,
+  "source": "assets/source/eldoria-silverwood-kit.blend",
+  "generator": "tools/gen/silverwood.py",
+  "validator": "tools/gen/validate_kit.py",
+  "previews": "assets/previews/silverwood-kit/<ID>/{front,side,rear,three-quarter}.png (ignored by Git)",
+  "libraryCollection": "Eldoria | Umweltbibliothek",
+  "rootPrefix": "ROOT | ",
+  "units": "1 Blender unit = 1 m, Z up, front -Y; module 16 studs = 4.48 m",
+  "world": "silverwood",
+  "provenance": "procedural",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted procedural generation (tools/gen/silverwood.py), no external meshes or textures; concept boards used as style reference only, not copied; ownership chain not legally reviewed",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "idRanges": {
+    "ENV-200..": "Silverwood kit"
+  },
+  "budgets": {
+    "module": [
+      100,
+      1500
+    ],
+    "hero": [
+      100,
+      3000
+    ]
+  },
+  "assets": [
+    {
+      "id": "ENV-201",
+      "kind": "ENV",
+      "name": "Silverwood giant trunk module",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "silverwood",
+      "provenance": "procedural",
+      "seed": "asset_rng('ENV-201')",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1350,
+      "materials": 5,
+      "dimensions": [
+        4.468,
+        4.094,
+        8.967
+      ],
+      "notes": "1 module footprint, 2 modules tall, flat top for stacking"
+    },
+    {
+      "id": "ENV-202",
+      "kind": "ENV",
+      "name": "Silverwood treehouse hut",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "silverwood",
+      "provenance": "procedural",
+      "seed": "asset_rng('ENV-202')",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1476,
+      "materials": 6,
+      "dimensions": [
+        4.6,
+        4.96,
+        9.677
+      ],
+      "notes": "deck top at 4.48 m; railing gaps +X/-X for bridges, ladder at -Y"
+    },
+    {
+      "id": "ENV-203",
+      "kind": "ENV",
+      "name": "Silverwood rope bridge segment",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "silverwood",
+      "provenance": "procedural",
+      "seed": "asset_rng('ENV-203')",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1476,
+      "materials": 5,
+      "dimensions": [
+        4.503,
+        1.849,
+        1.59
+      ],
+      "notes": "1 module along X; origin at deck underside centre"
+    },
+    {
+      "id": "ENV-204",
+      "kind": "ENV",
+      "name": "Silverwood spiral trunk stair",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "silverwood",
+      "provenance": "procedural",
+      "seed": "asset_rng('ENV-204')",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1470,
+      "materials": 5,
+      "dimensions": [
+        4.196,
+        3.495,
+        6.148
+      ],
+      "xyTol": 0.8,
+      "notes": "pivot on the trunk axis (grid-cell centre), so the bbox centre is offset toward -Y; 16 steps x 1 stud, half turn to 4.48 m"
+    },
+    {
+      "id": "ENV-205",
+      "kind": "ENV",
+      "name": "Silverwood moon temple arch",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "silverwood",
+      "provenance": "procedural",
+      "seed": "asset_rng('ENV-205')",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1408,
+      "materials": 6,
+      "dimensions": [
+        4.661,
+        1.183,
+        6.35
+      ]
+    },
+    {
+      "id": "ENV-206",
+      "kind": "ENV",
+      "name": "Silverwood glowing mushroom cluster",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "silverwood",
+      "provenance": "procedural",
+      "seed": "asset_rng('ENV-206')",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1450,
+      "materials": 5,
+      "dimensions": [
+        2.036,
+        1.953,
+        1.738
+      ]
+    },
+    {
+      "id": "ENV-207",
+      "kind": "ENV",
+      "name": "Silverwood hanging lantern",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "silverwood",
+      "provenance": "procedural",
+      "seed": "asset_rng('ENV-207')",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 824,
+      "materials": 5,
+      "dimensions": [
+        1.406,
+        0.804,
+        2.994
+      ],
+      "xyTol": 0.45,
+      "notes": "lantern hangs from a living-wood crook post; pivot at the post base"
+    },
+    {
+      "id": "ENV-208",
+      "kind": "ENV",
+      "name": "Silverwood forest floor tile",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "silverwood",
+      "provenance": "procedural",
+      "seed": "asset_rng('ENV-208')",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1206,
+      "materials": 6,
+      "dimensions": [
+        4.48,
+        4.48,
+        0.945
+      ],
+      "notes": "tile edges flat at 0.25 m"
+    },
+    {
+      "id": "ENV-209",
+      "kind": "ENV",
+      "name": "Silverwood elven gate",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "silverwood",
+      "provenance": "procedural",
+      "seed": "asset_rng('ENV-209')",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1468,
+      "materials": 6,
+      "dimensions": [
+        5.796,
+        2.036,
+        6.202
+      ]
+    },
+    {
+      "id": "ENV-210",
+      "kind": "ENV",
+      "name": "Silverwood great glowing tree",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "silverwood",
+      "provenance": "procedural",
+      "seed": "asset_rng('ENV-210')",
+      "origin": "ground",
+      "maxTriangles": 3000,
+      "triangles": 2988,
+      "materials": 6,
+      "dimensions": [
+        13.445,
+        11.773,
+        15.817
+      ],
+      "notes": "hero prop"
+    }
+  ]
+}

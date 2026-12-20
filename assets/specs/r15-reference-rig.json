@@ -1,0 +1,23 @@
+{
+  "source": "Players:CreateHumanoidModelFromDescription(default HumanoidDescription, R15) read in Roblox Studio on 2026-12-20; studs, Roblox axes (character faces -Z, left = -X rotated: LeftX positive). Default scale 1.0.",
+  "hipHeight": 2.1924,
+  "note": "Each body part is a MeshPart whose Size is the part box. meshSize is the engine's reference mesh bounding box (mesh units); a custom mesh must be authored to fit inside part.size centred on the part origin. Rig attachments (*RigAttachment) define the Motor6D joints; keep them in place. Accessory attachments (Hat, Hair, FaceFront, Neck, BodyFront/Back, Waist*, *Shoulder, *Grip, *Foot) must stay valid. Grip attachments are rotated (-90,0,0).",
+  "parts": {
+    "Head": {"size": [1.159, 1.182, 1.161], "attachments": {"HatAttachment": [0, 0.59, 0], "HairAttachment": [0, 0.59, 0], "FaceFrontAttachment": [0, 0, -0.581], "FaceCenterAttachment": [0, -0.092, 0], "NeckRigAttachment": [0, -0.576, 0]}},
+    "UpperTorso": {"size": [1.943, 1.698, 1.004], "attachments": {"NeckRigAttachment": [0, 0.849, 0], "NeckAttachment": [0, 0.849, 0], "LeftShoulderRigAttachment": [-0.972, 0.598, 0], "RightShoulderRigAttachment": [0.972, 0.598, 0], "LeftCollarAttachment": [-0.972, 0.849, 0], "RightCollarAttachment": [0.972, 0.849, 0], "BodyFrontAttachment": [0, -0.212, -0.502], "BodyBackAttachment": [0, -0.212, 0.502], "WaistRigAttachment": [0, -0.849, 0]}},
+    "LowerTorso": {"size": [1.991, 0.401, 1.004], "attachments": {"WaistRigAttachment": [0, 0.2, 0], "RootRigAttachment": [0, -0.2, 0], "WaistCenterAttachment": [0, -0.2, 0], "WaistFrontAttachment": [0, -0.2, -0.502], "WaistBackAttachment": [0, -0.2, 0.502], "LeftHipRigAttachment": [-0.498, -0.2, 0], "RightHipRigAttachment": [0.498, -0.2, 0]}},
+    "LeftUpperArm": {"size": [1.001, 1.242, 1.002], "attachments": {"LeftShoulderRigAttachment": [0.501, 0.419, 0], "LeftShoulderAttachment": [0, 0.621, 0], "LeftElbowRigAttachment": [0, -0.355, 0]}},
+    "RightUpperArm": {"size": [1.001, 1.242, 1.002], "attachments": {"RightShoulderRigAttachment": [-0.501, 0.419, 0], "RightShoulderAttachment": [0, 0.621, 0], "RightElbowRigAttachment": [0, -0.355, 0]}},
+    "LeftLowerArm": {"size": [1.001, 1.118, 1.002], "attachments": {"LeftElbowRigAttachment": [0, 0.275, 0], "LeftWristRigAttachment": [0, -0.532, 0]}},
+    "RightLowerArm": {"size": [1.001, 1.118, 1.002], "attachments": {"RightElbowRigAttachment": [0, 0.275, 0], "RightWristRigAttachment": [0, -0.532, 0]}},
+    "LeftHand": {"size": [0.984, 0.316, 1.028], "attachments": {"LeftWristRigAttachment": [0, 0.132, 0], "LeftGripAttachment": [0, -0.158, 0, -90, 0, 0]}},
+    "RightHand": {"size": [0.984, 0.316, 1.028], "attachments": {"RightWristRigAttachment": [0, 0.132, 0], "RightGripAttachment": [0, -0.158, 0, -90, 0, 0]}},
+    "LeftUpperLeg": {"size": [0.993, 1.363, 0.973], "attachments": {"LeftHipRigAttachment": [0, 0.471, 0], "LeftKneeRigAttachment": [0, -0.449, 0]}},
+    "RightUpperLeg": {"size": [0.993, 1.363, 0.973], "attachments": {"RightHipRigAttachment": [0, 0.471, 0], "RightKneeRigAttachment": [0, -0.449, 0]}},
+    "LeftLowerLeg": {"size": [0.993, 1.301, 0.973], "attachments": {"LeftKneeRigAttachment": [0, 0.413, 0], "LeftAnkleRigAttachment": [0, -0.596, 0]}},
+    "RightLowerLeg": {"size": [0.993, 1.301, 0.973], "attachments": {"RightKneeRigAttachment": [0, 0.413, 0], "RightAnkleRigAttachment": [0, -0.596, 0]}},
+    "LeftFoot": {"size": [1.009, 0.312, 1.001], "attachments": {"LeftAnkleRigAttachment": [0, 0.106, 0], "LeftFootAttachment": [0.018, -0.16, -0.05]}},
+    "RightFoot": {"size": [1.009, 0.312, 1.001], "attachments": {"RightAnkleRigAttachment": [0, 0.106, 0], "RightFootAttachment": [-0.018, -0.16, -0.05]}}
+  },
+  "humanoidRootPart": {"size": [2, 2, 1]}
+}

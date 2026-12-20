@@ -1,0 +1,225 @@
+{
+  "kit": "ironpeak-kit",
+  "version": 1,
+  "source": "assets/source/eldoria-ironpeak-kit.blend",
+  "generator": "tools/gen/ironpeak.py",
+  "validator": "tools/gen/validate_kit.py",
+  "previews": "assets/previews/ironpeak-kit/<ID>/{front,side,rear,three-quarter}.png (ignored by Git, regenerate with --previews)",
+  "libraryCollection": "Eldoria | Umweltbibliothek",
+  "rootPrefix": "ROOT | ",
+  "units": "1 Blender unit = 1 m, Z up, front -Y; module 16 studs = 4.48 m",
+  "provenance": "procedural",
+  "styleReference": "docs/WORLD-DESIGN.md Ironpeak row; owner concept boards in .local/concept used as visual style reference only (viewed, not traced, copied or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "approval": "candidate - not imported, not uploaded, not checked in Studio",
+  "idRanges": {
+    "ENV-300..": "ironpeak"
+  },
+  "budgets": {
+    "module": [
+      100,
+      1500
+    ],
+    "hero": [
+      100,
+      3000
+    ]
+  },
+  "assets": [
+    {
+      "id": "ENV-301",
+      "kind": "ENV",
+      "name": "Ironpeak mountain fortress front",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "ironpeak (tools/gen/ironpeak.py)",
+      "provenance": "procedural",
+      "budget": "hero (3-module landmark set piece)",
+      "grid": "3 modules wide (13.44 m), gate centred on x = 0, not recentred",
+      "origin": "ground",
+      "maxTriangles": 3000,
+      "triangles": 2870,
+      "materials": 6,
+      "dimensions": [
+        13.44,
+        5.75,
+        11.081
+      ]
+    },
+    {
+      "id": "ENV-302",
+      "kind": "ENV",
+      "name": "Ironpeak great hall door",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "ironpeak (tools/gen/ironpeak.py)",
+      "provenance": "procedural",
+      "budget": "module",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1312,
+      "materials": 6,
+      "dimensions": [
+        4.5,
+        1.4,
+        5.75
+      ]
+    },
+    {
+      "id": "ENV-303",
+      "kind": "ENV",
+      "name": "Ironpeak rune brazier",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "ironpeak (tools/gen/ironpeak.py)",
+      "provenance": "procedural",
+      "budget": "module",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1468,
+      "materials": 5,
+      "dimensions": [
+        1.069,
+        1.07,
+        2.57
+      ]
+    },
+    {
+      "id": "ENV-304",
+      "kind": "ENV",
+      "name": "Ironpeak mine rail segment",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "ironpeak (tools/gen/ironpeak.py)",
+      "provenance": "procedural",
+      "budget": "module",
+      "grid": "1 module long along Y (4.48 m), gauge 1.0 m (rail centres x = +-0.5), not recentred",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1140,
+      "materials": 5,
+      "dimensions": [
+        1.929,
+        4.48,
+        0.42
+      ]
+    },
+    {
+      "id": "ENV-305",
+      "kind": "ENV",
+      "name": "Ironpeak mine cart with ore",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "ironpeak (tools/gen/ironpeak.py)",
+      "provenance": "procedural",
+      "budget": "module",
+      "grid": "wheels on the ENV-304 gauge (x = +-0.5)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1360,
+      "materials": 6,
+      "dimensions": [
+        1.22,
+        1.826,
+        1.489
+      ]
+    },
+    {
+      "id": "ENV-306",
+      "kind": "ENV",
+      "name": "Ironpeak forge",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "ironpeak (tools/gen/ironpeak.py)",
+      "provenance": "procedural",
+      "budget": "module",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1400,
+      "materials": 6,
+      "dimensions": [
+        4.292,
+        2.658,
+        4.74
+      ]
+    },
+    {
+      "id": "ENV-307",
+      "kind": "ENV",
+      "name": "Ironpeak carved stone stair",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "ironpeak (tools/gen/ironpeak.py)",
+      "provenance": "procedural",
+      "budget": "module",
+      "grid": "1 x 1 module footprint, rises 8 x 0.28 m = 2.24 m towards +Y, not recentred",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1248,
+      "materials": 5,
+      "dimensions": [
+        4.48,
+        4.481,
+        2.875
+      ]
+    },
+    {
+      "id": "ENV-308",
+      "kind": "ENV",
+      "name": "Ironpeak snowy pine tree",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "ironpeak (tools/gen/ironpeak.py)",
+      "provenance": "procedural",
+      "budget": "module",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1006,
+      "materials": 5,
+      "dimensions": [
+        4.132,
+        4.004,
+        7.01
+      ]
+    },
+    {
+      "id": "ENV-309",
+      "kind": "ENV",
+      "name": "Ironpeak mine timber support frame",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "ironpeak (tools/gen/ironpeak.py)",
+      "provenance": "procedural",
+      "budget": "module",
+      "grid": "clear width about 2.7 m fits the ENV-304 track and ENV-305 cart",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1244,
+      "materials": 5,
+      "dimensions": [
+        3.9,
+        1.415,
+        3.66
+      ]
+    },
+    {
+      "id": "ENV-310",
+      "kind": "ENV",
+      "name": "Ironpeak dwarven king statue pillar",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "ironpeak (tools/gen/ironpeak.py)",
+      "provenance": "procedural",
+      "budget": "hero",
+      "origin": "ground",
+      "maxTriangles": 3000,
+      "triangles": 2624,
+      "materials": 6,
+      "dimensions": [
+        1.9,
+        1.9,
+        4.38
+      ]
+    }
+  ]
+}
