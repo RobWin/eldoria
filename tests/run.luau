@@ -39,6 +39,14 @@ for _, case in ipairs(require("./shared/CooldownGateCases")) do
 	table.insert(suites, { case = case, subject = cooldownGate })
 end
 
+local hitFeedback = luau.load(fs.readFile("src/shared/Eldoria/HitFeedback.luau"), {
+	debugName = "HitFeedback",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/HitFeedbackCases")) do
+	table.insert(suites, { case = case, subject = hitFeedback })
+end
+
 for _, case in ipairs(require("./shared/InventorySchemaCases")) do
 	table.insert(suites, {
 		case = case,

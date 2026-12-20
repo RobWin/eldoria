@@ -20,6 +20,8 @@ local expected = {
 	"src/client/EldoriaWeatherFX.client.luau",
 	"src/client/EldoriaHotbar.client.luau",
 	"src/client/EldoriaCombat.client.luau",
+	"src/client/EldoriaHitFeedback.client.luau",
+	"src/shared/Eldoria/HitFeedback.luau",
 	"src/shared/Eldoria/ItemData.luau",
 	"src/shared/Eldoria/RaceData.luau",
 	"src/shared/Eldoria/CreatureFactory.luau",

@@ -4,7 +4,8 @@
 	The client only REQUESTS a swing: on Tool.Activated of an equipped Eldoria
 	Tool (one that carries the server-set _ItemId attribute) it fires SurvivorCore's CombatSwing
 	remote. The server (vendor systems/Combat.luau) validates the weapon, cooldown, range and line
-	of sight and decides the hit. CombatResult only drives a minimal hit marker.
+	of sight and decides the hit. Hit feedback (flash, numbers, vignette, hitstop) lives in
+EldoriaHitFeedback.client.luau.
 	Vendor client modules (CombatInput, ToolEquip) stay unmapped. Runtime behaviour is UNVERIFIED.
 ]]
 
@@ -53,37 +54,3 @@ player.CharacterAdded:Connect(onCharacter)
 if player.Character then
 	onCharacter(player.Character)
 end
-
--- Minimal feedback: a short "Hit" marker near the screen centre.
-local gui = Instance.new("ScreenGui")
-gui.Name = "EldoriaCombatFeedback"
-gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
-
-local marker = Instance.new("TextLabel")
-marker.AnchorPoint = Vector2.new(0.5, 0.5)
-marker.Position = UDim2.fromScale(0.5, 0.45)
-marker.Size = UDim2.fromOffset(80, 24)
-marker.BackgroundTransparency = 1
-marker.Font = Enum.Font.GothamBold
-marker.TextSize = 18
-marker.TextColor3 = Color3.fromRGB(235, 200, 120)
-marker.TextStrokeTransparency = 0.4
-marker.Text = "Hit"
-marker.Visible = false
-marker.Parent = gui
-
-local shownAt = 0
-resultRemote.OnClientEvent:Connect(function(payload)
-	if type(payload) ~= "table" or payload.source ~= "melee" or payload.hit ~= true then
-		return
-	end
-	local stamp = os.clock()
-	shownAt = stamp
-	marker.Visible = true
-	task.delay(0.3, function()
-		if shownAt == stamp then
-			marker.Visible = false
-		end
-	end)
-end)
