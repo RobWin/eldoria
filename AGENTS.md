@@ -43,3 +43,12 @@ work on it, read `sys42/method/AGENTS.md`, the schema, and follow it. The
 Never write a file into `sys42/spec/inbox/` before the human has approved its
 text (Recover reports are exempt).
 <!-- sys42:end -->
+
+## 3D asset production
+- Load the project skill eldoria-asset-workflow and read docs/ASSET-PIPELINE.md and docs/LOCAL-ASSET-STACK.md. Start with `npm run doctor`. Use Blender headless on demand, not a mandatory persistent GUI or MCP session.
+- Keep editable Blender sources, reference/license metadata, asset specifications and dedicated generators. Use different asset IDs/worktrees for concurrent agents. Never overwrite another agent's scene or the original Studio snapshot.
+- Review actual renders (front, side, rear and three-quarter) against art direction and reference images. Do not claim production quality from primitives or from triangle counts alone.
+- Run `npm test` and `npm run assets -- prepare <id>` after edits. The GLB validator is basic; review UVs, normals, topology, textures, rigging, dimensions, origin and collision independently where applicable.
+- For Roblox, discover official Studio MCP tools and import skill, verify the disposable test place and obtain explicit approval before uploading. Manual 3D Importer is a fallback. Check scale, pivot, materials, anchoring and collisions. Record asset ID, provenance, moderation and test evidence. Never publish the live game or modify its world automatically.
+- Use Blender's bundled Python API; a separate Python environment or Docker is not required by the base workflow. Review and pin optional upstream tools before installation. Do not run untrusted Blender scripts.
+- Report source, exports, previews, validation reports and actual verification limits.

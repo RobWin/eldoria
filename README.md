@@ -58,3 +58,15 @@ See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for workflow limits and [docs/TES
 ## Automated verification and reuse
 
 After `rokit install`, run `lune run tests/run.luau` and `luau-lsp analyze --platform=standard tests/shared`. Build the isolated native test place with `rojo build tests.project.json --output builds/engine-tests.rbxl` (create `builds/` first) and open it in a disposable Studio playtest. CI builds the pinned SurvivorCore demo separately; it is not part of the production game. See [test strategy](docs/TEST-STRATEGY.md), [reuse strategy](docs/REUSE-STRATEGY.md), and [Systems42](docs/SYSTEMS42.md).
+
+## Local 3D asset development
+
+Coding agents can start Blender headlessly, generate or edit an asset, export GLB and render review images without leaving Blender open. Install Node.js 22+ and native Blender, then run:
+
+```powershell
+npm run doctor
+npm test
+npm run assets -- build demo-crate
+```
+
+See [docs/LOCAL-ASSET-STACK.md](docs/LOCAL-ASSET-STACK.md) for Blender and Roblox Studio setup, optional upstream agent skills, and the test-place handoff. This does not change the Rojo code mapping or the baseline Studio world.

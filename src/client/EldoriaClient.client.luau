@@ -62,7 +62,7 @@ local function pushNotification(message, colorName)
 	corner.CornerRadius = UDim.new(0, 6)
 	corner.Parent = label
 	task.delay(3, function()
-		for _ = 1, 10 do
+		for _i = 1, 10 do
 			label.BackgroundTransparency += 0.085
 			label.TextTransparency += 0.1
 			task.wait(0.05)
@@ -225,7 +225,7 @@ craftList.Size = UDim2.new(1, -16, 1, -56)
 craftList.BackgroundTransparency = 1
 craftList.BorderSizePixel = 0
 craftList.ScrollBarThickness = 4
-craftList.CanvasSize = UDim2.fromOffset(0, 0)
+craftList.CanvasSize = UDim2.new(0, 0, 0, 0)
 craftList.AutomaticCanvasSize = Enum.AutomaticSize.Y
 craftList.Parent = craftPanel
 local craftLayout = Instance.new("UIListLayout")

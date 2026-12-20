@@ -3,9 +3,11 @@
 	Shows rain particles that follow the camera during Rain and Storm weather.
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local _player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
 local weatherRemote =
