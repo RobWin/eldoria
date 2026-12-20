@@ -41,9 +41,9 @@ These are target capabilities, not claims about existing code. See [PRD](PRD.md)
 - **Telemetry and configuration:** prefer AnalyticsService and evaluate ConfigService/Experiments; validate config versions and rollback. Telemetry failure must not invalidate committed gameplay.
 - **Reuse:** inspect official feature packages and current code before adoption. Keep one owner of persistence and avoid overlapping systems. No external infrastructure without an evidenced requirement.
 
-## Requirements and architecture governance (proposal)
+## Requirements and architecture governance
 
-Evaluate [Systems42](https://systems42.org/) in [#21](https://github.com/RobWin/eldoria/issues/21), using [Robotelos-Arc](https://github.com/robotelos/robotelos-arc) as a methodological reference. Prefer the in-repository integration in [ADR-0003](adr/0003-systems42.md); compare a separate architecture repo if needed. Keep Vision, PRD and accepted ADRs authoritative initially, with typed wiki pages as a traceable projection and GitHub issues as delivery authority. If adopting the wiki as the canonical source later, explicitly migrate rather than maintain conflicting documents. Use provenance, stable IDs, quality scenarios, requirement-to-test traceability, and upstream method validation. Respect CC BY-SA method attribution and review public documentation and assets before publication. Routine asset and gameplay changes should not require unnecessary architecture artifacts.
+Use [Systems42](https://systems42.org/) as integrated in [#21](https://github.com/RobWin/eldoria/issues/21), using [Robotelos-Arc](https://github.com/robotelos/robotelos-arc) as a methodological reference. Prefer the in-repository integration in [ADR-0003](adr/0003-systems42.md); compare a separate architecture repo if needed. Keep Vision, PRD and accepted ADRs authoritative initially, with typed wiki pages as a traceable projection and GitHub issues as delivery authority. If adopting the wiki as the canonical source later, explicitly migrate rather than maintain conflicting documents. Use provenance, stable IDs, quality scenarios, requirement-to-test traceability, and upstream method validation. Respect CC BY-SA method attribution and review public documentation and assets before publication. Routine asset and gameplay changes should not require unnecessary architecture artifacts.
 
 
 See [target solution strategy](SOLUTION-STRATEGY.md), [quality goals](QUALITY-GOALS.md), and [requirements traceability](REQUIREMENTS-TRACEABILITY.md).
@@ -59,3 +59,50 @@ Extend existing ItemData, inventory mutations and profile persistence rather tha
 Prefer native services, then a coherent proven gameplay slice, then focused libraries, then only missing domain logic. The first candidate is SurvivorCore v0.10.0 (isolated pinned demo, not production-mapped). ProfileStore and Lyra are mutually exclusive persistence candidates; evaluate transaction safety before trade. Keep single authority for inventory, profiles, combat outcomes and state replication. Use reviewed adapters around replacement boundaries, not a second framework runtime. See the [complete FR-001–025 reuse matrix](REUSE-STRATEGY.md) and [SOL-010](SOLUTION-STRATEGY.md#sol-010).
 
 CI now runs actual catalog regression tests in Lune and builds a separate native TestService place. Static checking of legacy Studio-dependent code and full native/multiplayer execution remain work under #39; only executed evidence may mark requirements verified. Preserve the existing Studio-owned world. No test scripts or candidate sources map into production.
+
+
+## Source-backed building block view
+
+The Systems42 ARC42 view now projects the block hierarchy and dependencies from typed pages, not an independently maintained diagram. `current` means source/configuration exists; `target` means proposed capability. Existing responsibilities inside EldoriaServer are logical sub-blocks, not extracted services.
+
+| ID | Building block | State | Location |
+| --- | --- | --- | --- |
+| BB-001 | Eldoria game and engineering | current | Repository root; default.project.json; Eldoria-original.rbxl |
+| BB-002 | Roblox client presentation | current | src/client/ |
+| BB-003 | Roblox server gameplay | current | src/server/ |
+| BB-004 | Shared definitions and procedural models | current | src/shared/Eldoria/ |
+| BB-005 | Studio-owned world and runtime objects | current | Eldoria-original.rbxl; Workspace; unmapped Studio descendants |
+| BB-006 | Visual asset intake and model library | current | src/server_storage/EldoriaAssets/; EldoriaArtDirection.luau |
+| BB-007 | Engineering and documentation | current | rokit.toml; pesde.toml; package.json; .github/workflows; sys42/ |
+| BB-008 | Inventory and crafting UI | current | src/client/EldoriaClient.client.luau |
+| BB-009 | Race selection UI | current | src/client/EldoriaRaceUI.client.luau |
+| BB-010 | Client weather effects | current | src/client/EldoriaWeatherFX.client.luau |
+| BB-011 | Gathering and crafting | current | src/server/EldoriaServer.server.luau: setupNode, CraftRequest, UseItemRequest |
+| BB-012 | Combat and enemy spawning | current | src/server/EldoriaServer.server.luau: onToolAdded, makeEnemy, spawnDefs |
+| BB-013 | Legacy inventory and equipment | current | src/server/EldoriaServer.server.luau: inventories, addItem, removeItem, makeToolInstance |
+| BB-014 | Race application | current | src/server/EldoriaRaceSystem.server.luau |
+| BB-015 | Loot chests and resource pickups | current | src/server/EldoriaLootChests.server.luau; src/server/EldoriaPickups.server.luau |
+| BB-016 | Player persistence baseline | current | src/server/EldoriaPersistence.server.luau |
+| BB-017 | Day night and weather | current | src/server/EldoriaDayNight.server.luau |
+| BB-018 | Item and recipe model | current | src/shared/Eldoria/ItemData.luau |
+| BB-019 | Remote and bindable contracts | current | ReplicatedStorage.Eldoria.Remotes; ServerStorage bindable events |
+| BB-020 | Race data model | current | src/shared/Eldoria/RaceData.luau |
+| BB-021 | Playable character visual prototypes | current | src/shared/Eldoria/CreatureFactory.luau: ApplyRaceAppearance; EldoriaArtDirection.luau |
+| BB-022 | Creature model factory and archetypes | current | src/shared/Eldoria/CreatureFactory.luau: ENEMY_TEMPLATES, BuildEnemy; src/server/EldoriaServer.server.luau |
+| BB-023 | Approved asset lookup and attachment contract | current | src/server_storage/EldoriaAssets/AssetLibrary.luau; ImportGuide.luau |
+| BB-024 | Weapon tool and item visual prototypes | current | src/server/EldoriaServer.server.luau: makeToolInstance; ItemData |
+| BB-025 | World props and pickup visuals | current | src/server/EldoriaLootChests.server.luau; src/server/EldoriaPickups.server.luau |
+| BB-026 | Local Blender asset pipeline | current | tools/assets.mjs; tools/blender_asset.py; tools/glb.mjs; assets/specs/demo-crate.json |
+| BB-027 | Roblox toolchain and automated tests | current | rokit.toml; pesde.toml; tests/; tests.project.json; .github/workflows/ci.yml |
+| BB-028 | Systems42 specification and Pages | current | sys42/; scripts/setup-systems42.py; scripts/build-systems42-site.py; .github/workflows/systems42-pages.yml |
+| BB-029 | SurvivorCore isolated evaluation | current | .github/workflows/reuse-poc.yml |
+| BB-030 | Canonical item inventory and equipment domain | target | Target extraction from EldoriaServer; no separate module yet |
+| BB-031 | Expedition and settlement progression | target | Target capability; existing world and persistence baseline |
+| BB-032 | Persistent profile and transaction boundary | target | Target replacement boundary for EldoriaPersistence |
+| BB-033 | Economy trade and optional commerce | target | Target domain; issues #4–#17 |
+| BB-034 | Ranged combat magic and ability lifecycle | target | Target modules after reuse evaluation |
+| BB-035 | Production mesh and animation catalog | target | assets/source/; assets/specs/; reviewed Studio asset folders |
+| BB-036 | Responsive spatial inventory and equipment UI | target | Target evolution of EldoriaClient |
+| BB-037 | Quest and encounter progression | target | Target quest and progression capability |
+
+See [model inventory](MODEL-INVENTORY.md), [external dependency inventory](DEPENDENCIES.md), and [Systems42 index](../sys42/spec/index.md). The binary Studio snapshot and live asset catalog have not been independently enumerated.

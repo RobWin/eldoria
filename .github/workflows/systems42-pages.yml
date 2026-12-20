@@ -98,7 +98,7 @@ jobs:
           records = index["records"]
           assert isinstance(records, list) and records, "Empty documentation search index"
           serialized = json.dumps(records)
-          for requirement in ("FR-025", "QR-014", "FR-055", "GOAL-018", "QR-021", "DT-012"):
+          for requirement in ("FR-025", "QR-014", "FR-055", "GOAL-018", "QR-021", "DT-012", "BB-022", "BB-035", "EIF-002", "EIF-007"):
               assert requirement in serialized, f"Missing expected requirement: {requirement}"
           tags = {tag for r in records for tag in r.get("fields", {}).get("tags", [])}
           assert {"inventory", "equipment", "combat", "extraction", "trading", "persistence"} <= tags

@@ -1,0 +1,38 @@
+---
+id: "BB-006"
+type: "building-block"
+title: "Visual asset intake and model library"
+status: "draft"
+created: "2026-12-20"
+updated: "2026-12-20"
+sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
+related: []
+tags: ["building-block","assets","current-architecture"]
+parent: "[[BB-001-eldoria-game-and-engineering]]"
+drivers: ["[[FR-020-display-modular-equipment-on-every-playable-race]]","[[FR-045-render-equipped-items-on-all-four-races]]","[[QR-011-keep-equipment-visuals-and-actions-consistent]]","[[QR-007-reproduce-managed-source-and-builds]]"]
+decisions: []
+uses: ["[[BB-004-shared-definitions-and-procedural-models]]","[[EIF-003-roblox-asset-service]]"]
+location: "src/server_storage/EldoriaAssets/; EldoriaArtDirection.luau"
+state: "current"
+superseded-by: 
+---
+
+# Visual asset intake and model library
+
+## Purpose / Responsibility
+
+Source-backed asset selection and review contract. Approved assets may exist in Studio, but none is independently confirmed by the tracked model files. GetBody, GetWeapon, GetCreature and SetAccessory gate on ReviewStatus=Approved and structural checks; fallback remains procedural.
+
+## Interfaces
+
+Static dependencies are listed in the native white-box projection.
+
+## Evidence and location
+
+- Architecture state: **current**. Current means present in tracked source or configured workflow, not fully runtime-tested.
+- Location: src/server_storage/EldoriaAssets/; EldoriaArtDirection.luau.
+- Audit baseline: [commit d3fdf90](https://github.com/RobWin/eldoria/commit/d3fdf90c4118fa7faee6189aa9e214b0d6516c51).
+
+## Quality / Performance
+
+See linked drivers. No new gameplay or art verification is claimed by this documentation change.

@@ -1,0 +1,47 @@
+---
+id: "BB-024"
+type: "building-block"
+title: "Weapon tool and item visual prototypes"
+status: "draft"
+created: "2026-12-20"
+updated: "2026-12-20"
+sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
+related: []
+tags: ["building-block","equipment","current-architecture"]
+parent: "[[BB-006-visual-asset-intake-and-model-library]]"
+drivers: ["[[FR-019-equip-weapons-armor-and-accessories]]","[[FR-039-show-remaining-durability-and-magical-uses]]","[[FR-044-enforce-equipment-slot-and-hand-compatibility]]","[[QR-011-keep-equipment-visuals-and-actions-consistent]]"]
+decisions: []
+uses: ["[[BB-018-item-and-recipe-model]]","[[BB-023-approved-asset-lookup-and-attachment-contract]]"]
+location: "src/server/EldoriaServer.server.luau: makeToolInstance; ItemData"
+state: "current"
+superseded-by: 
+---
+
+# Weapon tool and item visual prototypes
+
+## Purpose / Responsibility
+
+Six item-backed tool definitions; generic primitive Handle/Blade fallback unless a reviewed Tool template is supplied. No distinct authored weapon mesh verified; bow, shield, armor, quiver, backpack and race-specific weapon sets are target content.
+
+| Item ID | Damage | Harvest bonus | Recipe / acquisition |
+| --- | ---: | ---: | --- |
+| OldSword | 10 | 0 | Starter weapon; no recipe |
+| WoodenSword | 12 | 0 | 4 Wood |
+| StoneAxe | 8 | 1 | 3 Stone + 2 Wood |
+| StonePickaxe | 7 | 1 | No recipe in current catalog |
+| IronSword | 22 | 0 | 3 IronOre + 1 Wood |
+| ElderStaff | 26 | 1 | 3 Elderwood + 1 Moonpetal |
+
+## Interfaces
+
+Static dependencies are listed in the native white-box projection.
+
+## Evidence and location
+
+- Architecture state: **current**. Current means present in tracked source or configured workflow, not fully runtime-tested.
+- Location: src/server/EldoriaServer.server.luau: makeToolInstance; ItemData.
+- Audit baseline: [commit d3fdf90](https://github.com/RobWin/eldoria/commit/d3fdf90c4118fa7faee6189aa9e214b0d6516c51).
+
+## Quality / Performance
+
+See linked drivers. No new gameplay or art verification is claimed by this documentation change.

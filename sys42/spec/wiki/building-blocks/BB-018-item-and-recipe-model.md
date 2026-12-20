@@ -1,0 +1,38 @@
+---
+id: "BB-018"
+type: "building-block"
+title: "Item and recipe model"
+status: "draft"
+created: "2026-12-20"
+updated: "2026-12-20"
+sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
+related: []
+tags: ["building-block","inventory","current-architecture"]
+parent: "[[BB-004-shared-definitions-and-procedural-models]]"
+drivers: ["[[FR-005-identify-and-own-equipment]]","[[FR-006-use-equipment-with-meaningful-lifecycles]]","[[FR-007-earn-gold-and-craft-equipment]]","[[FR-015-define-spatial-item-metadata-and-migrate-inventories]]","[[FR-038-craft-items-with-explicit-recipe-inputs]]","[[QR-001-conserve-items-and-gold]]"]
+decisions: []
+uses: []
+location: "src/shared/Eldoria/ItemData.luau"
+state: "current"
+superseded-by: 
+---
+
+# Item and recipe model
+
+## Purpose / Responsibility
+
+26 item definitions: 18 materials, 6 tools, 2 consumables; 6 recipes. Legacy type keys Material/Tool/Consumable, color, descriptions, damage/harvest/healing. No persisted unique item instances, grid metadata, rarity schema or durability/charge fields yet.
+
+## Interfaces
+
+No additional static block dependency is recorded.
+
+## Evidence and location
+
+- Architecture state: **current**. Current means present in tracked source or configured workflow, not fully runtime-tested.
+- Location: src/shared/Eldoria/ItemData.luau.
+- Audit baseline: [commit d3fdf90](https://github.com/RobWin/eldoria/commit/d3fdf90c4118fa7faee6189aa9e214b0d6516c51).
+
+## Quality / Performance
+
+See linked drivers. No new gameplay or art verification is claimed by this documentation change.

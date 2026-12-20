@@ -1,0 +1,38 @@
+---
+id: "BB-014"
+type: "building-block"
+title: "Race application"
+status: "draft"
+created: "2026-12-20"
+updated: "2026-12-20"
+sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
+related: []
+tags: ["building-block","character","current-architecture"]
+parent: "[[BB-003-roblox-server-gameplay]]"
+drivers: ["[[FR-001-customize-fantasy-characters]]","[[FR-026-choose-a-playable-fantasy-race]]","[[FR-027-customize-character-appearance-independently-of-equipment]]","[[FR-045-render-equipped-items-on-all-four-races]]","[[QR-011-keep-equipment-visuals-and-actions-consistent]]"]
+decisions: []
+uses: ["[[BB-020-race-data-model]]","[[BB-021-playable-character-visual-prototypes]]","[[BB-023-approved-asset-lookup-and-attachment-contract]]","[[BB-019-remote-and-bindable-contracts]]"]
+location: "src/server/EldoriaRaceSystem.server.luau"
+state: "current"
+superseded-by: 
+---
+
+# Race application
+
+## Purpose / Responsibility
+
+SelectRace and character respawn handling apply race stats, prefer approved HumanoidDescription on R15, and otherwise apply primitive race appearance. Sets EldoriaVisualStatus; does not establish that any approved template exists.
+
+## Interfaces
+
+Static dependencies are listed in the native white-box projection.
+
+## Evidence and location
+
+- Architecture state: **current**. Current means present in tracked source or configured workflow, not fully runtime-tested.
+- Location: src/server/EldoriaRaceSystem.server.luau.
+- Audit baseline: [commit d3fdf90](https://github.com/RobWin/eldoria/commit/d3fdf90c4118fa7faee6189aa9e214b0d6516c51).
+
+## Quality / Performance
+
+See linked drivers. No new gameplay or art verification is claimed by this documentation change.
