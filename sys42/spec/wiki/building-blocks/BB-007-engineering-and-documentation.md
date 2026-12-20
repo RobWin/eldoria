@@ -10,7 +10,7 @@ related: []
 tags: ["building-block","engineering","current-architecture"]
 parent: "[[BB-001-eldoria-game-and-engineering]]"
 drivers: ["[[FR-025-evaluate-and-verify-reusable-gameplay-capabilities]]","[[FR-055-find-specification-content-by-topic-and-synonym]]","[[QR-007-reproduce-managed-source-and-builds]]","[[QR-013-adopt-dependencies-with-reproducible-evidence]]","[[QR-014-verify-gameplay-changes-with-reproducible-tests]]","[[QR-020-discoverable-published-requirements]]"]
-decisions: ["[[DR-001-adopt-systems42-in-the-game-repository]]"]
+decisions: ["[[DR-001-adopt-systems42-in-the-game-repository]]","[[DR-013-use-deterministic-gameplay-tests-and-isolated-engine-verification]]"]
 uses: ["[[EIF-004-github-repository-and-actions]]","[[EIF-005-development-package-and-tool-sources]]"]
 location: "rokit.toml; pesde.toml; package.json; .github/workflows; sys42/"
 state: "current"

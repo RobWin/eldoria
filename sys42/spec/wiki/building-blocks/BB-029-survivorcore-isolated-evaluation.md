@@ -10,7 +10,7 @@ related: []
 tags: ["building-block","engineering","current-architecture"]
 parent: "[[BB-007-engineering-and-documentation]]"
 drivers: ["[[FR-025-evaluate-and-verify-reusable-gameplay-capabilities]]","[[QR-013-adopt-dependencies-with-reproducible-evidence]]","[[QR-014-verify-gameplay-changes-with-reproducible-tests]]"]
-decisions: []
+decisions: ["[[DR-002-use-a-modular-game-monolith-with-explicit-lifecycle]]","[[DR-005-prefer-component-composition-before-adopting-ecs]]","[[DR-007-use-a-shared-lightweight-ability-and-effect-model]]","[[DR-013-use-deterministic-gameplay-tests-and-isolated-engine-verification]]"]
 uses: ["[[EIF-004-github-repository-and-actions]]"]
 location: ".github/workflows/reuse-poc.yml"
 state: "current"

@@ -11,7 +11,7 @@ tags: ["building-block","content","target-architecture"]
 parent: "[[BB-004-shared-definitions-and-procedural-models]]"
 drivers: ["[[FR-005-identify-and-own-equipment]]","[[FR-015-define-spatial-item-metadata-and-migrate-inventories]]","[[FR-020-display-modular-equipment-on-every-playable-race]]","[[FR-038-craft-items-with-explicit-recipe-inputs]]","[[QR-011-keep-equipment-visuals-and-actions-consistent]]","[[QR-023-extend-content-without-duplicating-gameplay-rules]]"]
 decisions: ["[[DR-004-separate-data-driven-content-from-runtime-identity]]","[[DR-010-treat-assets-as-replaceable-prefabs-with-reviewed-provenance]]"]
-uses: ["[[BB-018-item-and-recipe-model]]","[[BB-020-race-data-model]]","[[BB-023-approved-asset-lookup-and-attachment-contract]]"]
+uses: ["[[BB-018-item-and-recipe-model]]","[[BB-020-race-data-model]]"]
 location: "Target: shared/content and server-only content catalogs"
 state: "target"
 superseded-by: 
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Typed immutable/versioned definitions, stable IDs and reference validation. Public data subset replicates; private reward/rule data stays server-side. Runtime entity and asset are separate identities.
+Typed immutable/versioned definitions, stable IDs and reference validation. Public data subset replicates; private reward/rule data stays server-side. Runtime entity and asset are separate identities; the server asset adapter resolves the key, not the replicated content module.
 
 ## Interfaces
 

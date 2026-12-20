@@ -11,7 +11,7 @@ tags: ["building-block","security","target-architecture"]
 parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[FR-030-resolve-melee-attacks-on-the-server]]","[[FR-038-craft-items-with-explicit-recipe-inputs]]","[[FR-041-place-and-rotate-rectangular-inventory-items]]","[[FR-048-consume-spell-resources-only-on-accepted-casts]]","[[FR-050-confirm-identical-trade-terms]]","[[QR-005-reject-unauthorized-gameplay-mutations]]","[[QR-021-prevent-unsafe-inventory-and-trade-commands]]"]
 decisions: ["[[DR-003-validate-commands-at-the-authoritative-server-boundary]]","[[DR-009-replicate-authoritative-state-with-bounded-prediction]]"]
-uses: ["[[BB-030-canonical-item-inventory-and-equipment-domain]]","[[BB-034-ranged-combat-magic-and-ability-lifecycle]]","[[BB-032-persistent-profile-and-transaction-boundary]]","[[BB-041-client-state-projection-and-reconciliation]]"]
+uses: ["[[BB-030-canonical-item-inventory-and-equipment-domain]]","[[BB-034-ranged-combat-magic-and-ability-lifecycle]]","[[BB-032-persistent-profile-and-transaction-boundary]]"]
 location: "Target: server/infrastructure/networking; shared/contracts"
 state: "target"
 superseded-by: 

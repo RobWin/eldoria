@@ -10,7 +10,7 @@ related: []
 tags: ["building-block","client","current-architecture"]
 parent: "[[BB-001-eldoria-game-and-engineering]]"
 drivers: ["[[FR-023-manage-inventory-across-supported-devices]]","[[FR-026-choose-a-playable-fantasy-race]]","[[FR-049-manage-inventory-without-drag-only-controls]]","[[QR-006-support-accessible-multiplayer-performance]]","[[QR-012-make-inventory-interaction-accessible-and-understandable]]"]
-decisions: []
+decisions: ["[[DR-002-use-a-modular-game-monolith-with-explicit-lifecycle]]","[[DR-009-replicate-authoritative-state-with-bounded-prediction]]"]
 uses: ["[[BB-004-shared-definitions-and-procedural-models]]","[[BB-003-roblox-server-gameplay]]"]
 location: "src/client/"
 state: "current"
