@@ -7,7 +7,7 @@ created: "2026-12-20"
 updated: "2026-12-20"
 sources: ["[[SRC-004-reuse-research-and-automated-verification-evidence]]"]
 related: ["[[FR-118-evaluate-official-roblox-feature-packages-and-reusable-economy-components]]","[[FR-139-establish-reproducible-automated-roblox-verification]]","[[FR-140-evaluate-pinned-survivorcore-with-an-isolated-vertical-slice]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","engineering","testing"]
 stereotype: "prose"
 level: "feature"
 parent: []

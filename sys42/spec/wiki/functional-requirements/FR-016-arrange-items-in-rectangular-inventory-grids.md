@@ -7,7 +7,7 @@ created: "2026-12-20"
 updated: "2026-12-20"
 sources: ["[[SRC-003-inventory-equipment-and-loadout-concept]]"]
 related: ["[[FR-128-implement-deterministic-grid-placement-rotation-and-stack-operations]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","inventory"]
 stereotype: "prose"
 level: "feature"
 parent: []

@@ -7,7 +7,7 @@ created: "2026-12-20"
 updated: "2026-12-20"
 sources: ["[[SRC-003-inventory-equipment-and-loadout-concept]]"]
 related: ["[[FR-134-implement-learned-spellbook-and-bounded-spell-loadouts]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","magic","combat"]
 stereotype: "prose"
 level: "feature"
 parent: []

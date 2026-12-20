@@ -7,7 +7,7 @@ created: "2026-12-20"
 updated: "2026-12-20"
 sources: ["[[SRC-003-inventory-equipment-and-loadout-concept]]"]
 related: ["[[FR-131-implement-equipment-slots-and-atomic-weapon-and-armor-swaps]]"]
-tags: ["functional-requirement"]
+tags: ["functional-requirement","equipment","combat"]
 stereotype: "prose"
 level: "feature"
 parent: []
