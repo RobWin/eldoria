@@ -1,0 +1,22 @@
+{
+  "name": "Eldoria isolated catalog tests",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Eldoria": {
+        "ItemData": {
+          "$path": "src/shared/Eldoria/ItemData.luau"
+        },
+        "$className": "Folder"
+      }
+    },
+    "ServerScriptService": {
+      "CatalogCases": {
+        "$path": "tests/shared/CatalogCases.luau"
+      },
+      "RunCatalogTests": {
+        "$path": "tests/engine/RunCatalogTests.server.luau"
+      }
+    }
+  }
+}

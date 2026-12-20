@@ -16,8 +16,8 @@ if not store then
 	warn("[Eldoria] DataStore unavailable – persistence disabled (enable Studio API access to test saves).")
 end
 
-local latestInv = {}   -- [player] = inventory table (live reference)
-local latestRace = {}  -- [player] = raceId
+local latestInv = {} -- [player] = inventory table (live reference)
+local latestRace = {} -- [player] = raceId
 
 local function key(player)
 	return "p_" .. player.UserId
@@ -26,11 +26,15 @@ end
 local function getEquippedTools(player)
 	local ids = {}
 	local function scan(container)
-		if not container then return end
+		if not container then
+			return
+		end
 		for _, item in ipairs(container:GetChildren()) do
 			if item:IsA("Tool") then
 				local id = item:GetAttribute("ItemId")
-				if id then table.insert(ids, id) end
+				if id then
+					table.insert(ids, id)
+				end
 			end
 		end
 	end
@@ -53,9 +57,13 @@ local function collectData(player)
 end
 
 local function savePlayer(player)
-	if not store then return end
+	if not store then
+		return
+	end
 	local data = collectData(player)
-	if data.Inventory == nil and data.Race == nil then return end
+	if data.Inventory == nil and data.Race == nil then
+		return
+	end
 	local ok, err = pcall(function()
 		store:SetAsync(key(player), data)
 	end)
@@ -65,7 +73,9 @@ local function savePlayer(player)
 end
 
 local function applyData(player, data)
-	if not data then return end
+	if not data then
+		return
+	end
 
 	-- Inventory
 	if typeof(data.Inventory) == "table" then
@@ -107,11 +117,17 @@ local function applyData(player, data)
 			end
 		end
 		local conn = player.CharacterAdded:Connect(function(char)
-			if not applied then task.spawn(tryTeleport, char) end
+			if not applied then
+				task.spawn(tryTeleport, char)
+			end
 		end)
-		if player.Character then task.spawn(tryTeleport, player.Character) end
+		if player.Character then
+			task.spawn(tryTeleport, player.Character)
+		end
 		task.delay(30, function()
-			if conn then conn:Disconnect() end
+			if conn then
+				conn:Disconnect()
+			end
 		end)
 	end
 end
@@ -137,7 +153,9 @@ local function onPlayerAdded(player)
 		local ok, result = pcall(function()
 			return store:GetAsync(key(player))
 		end)
-		if ok then data = result end
+		if ok then
+			data = result
+		end
 	end
 	player:SetAttribute("HasSavedRace", data ~= nil and data.Race ~= nil)
 	if data then
@@ -168,7 +186,9 @@ end)
 
 -- Save everyone when the server shuts down
 game:BindToClose(function()
-	if not store then return end
+	if not store then
+		return
+	end
 	for _, player in ipairs(Players:GetPlayers()) do
 		savePlayer(player)
 	end

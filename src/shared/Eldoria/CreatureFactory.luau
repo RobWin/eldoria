@@ -31,11 +31,13 @@ local function part(props)
 	elseif props.Shape == "Cylinder" then
 		p.Shape = Enum.PartType.Cylinder
 		p.Size = Vector3.new(props.Size.Z, props.Size.X, props.Size.Y) -- cylinders lie on X axis
-	elseif props.Shape == "Wedge" then
-		-- WedgePart: size as given
 	end
-	if props.CFrame then p.CFrame = props.CFrame end
-	if props.Transparency then p.Transparency = props.Transparency end
+	if props.CFrame then
+		p.CFrame = props.CFrame
+	end
+	if props.Transparency then
+		p.Transparency = props.Transparency
+	end
 	p.Parent = props.Parent
 	return p
 end
@@ -50,7 +52,9 @@ end
 -- Attach a decorative part to a character body part (for R15 player dressing)
 local function attach(character, bodyPartName, props)
 	local bodyPart = character:FindFirstChild(bodyPartName)
-	if not bodyPart then return nil end
+	if not bodyPart then
+		return nil
+	end
 	local p = part(props)
 	p.CFrame = bodyPart.CFrame * (props.Offset or CFrame.new())
 	p.Parent = character
@@ -63,16 +67,23 @@ local function addFace(head, cf, eyeColor, opts)
 	opts = opts or {}
 	for _, xoff in ipairs({ -0.35, 0.35 }) do
 		part({
-			Name = "Eye", Shape = "Ball", Size = Vector3.new(0.3, 0.3, 0.3),
-			Color = eyeColor, Material = Enum.Material.SmoothPlastic,
-			CFrame = cf * CFrame.new(xoff, 0.1, -head.Size.Z / 2 - 0.05), Parent = head.Parent,
+			Name = "Eye",
+			Shape = "Ball",
+			Size = Vector3.new(0.3, 0.3, 0.3),
+			Color = eyeColor,
+			Material = Enum.Material.SmoothPlastic,
+			CFrame = cf * CFrame.new(xoff, 0.1, -head.Size.Z / 2 - 0.05),
+			Parent = head.Parent,
 		})
 	end
 	if opts.Mouth then
 		part({
-			Name = "Mouth", Size = Vector3.new(0.5, 0.12, 0.12),
-			Color = Color3.fromRGB(60, 40, 40), Material = Enum.Material.SmoothPlastic,
-			CFrame = cf * CFrame.new(0, -0.35, -head.Size.Z / 2 - 0.05), Parent = head.Parent,
+			Name = "Mouth",
+			Size = Vector3.new(0.5, 0.12, 0.12),
+			Color = Color3.fromRGB(60, 40, 40),
+			Material = Enum.Material.SmoothPlastic,
+			CFrame = cf * CFrame.new(0, -0.35, -head.Size.Z / 2 - 0.05),
+			Parent = head.Parent,
 		})
 	end
 end
@@ -129,13 +140,21 @@ local RACE_LOOKS = {
 
 function CreatureFactory.ApplyRaceAppearance(character, raceId)
 	local look = RACE_LOOKS[raceId]
-	if not look then return end
+	if not look then
+		return
+	end
 
 	local hairColor = HAIR_COLORS[look.Hair[math.random(#look.Hair)]]
 
 	-- Clean off default avatar clothing / accessories, then recolor the body
 	for _, d in ipairs(character:GetDescendants()) do
-		if d:IsA("Accessory") or d:IsA("CharacterMesh") or d:IsA("Shirt") or d:IsA("Pants") or d:IsA("ShirtGraphic") then
+		if
+			d:IsA("Accessory")
+			or d:IsA("CharacterMesh")
+			or d:IsA("Shirt")
+			or d:IsA("Pants")
+			or d:IsA("ShirtGraphic")
+		then
 			d:Destroy()
 		elseif d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
 			d.Color = look.Skin
@@ -146,135 +165,195 @@ function CreatureFactory.ApplyRaceAppearance(character, raceId)
 
 	local head = character:FindFirstChild("Head")
 	local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
-	if not head or not torso then return end
+	if not head or not torso then
+		return
+	end
 
 	-- Tunic: recolor torso to cloth color, legs to leather boots color
 	torso.Color = look.Cloth
-	for _, legName in ipairs({ "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot" }) do
+	for _, legName in ipairs({
+		"LeftUpperLeg",
+		"RightUpperLeg",
+		"LeftLowerLeg",
+		"RightLowerLeg",
+		"LeftFoot",
+		"RightFoot",
+	}) do
 		local leg = character:FindFirstChild(legName)
 		if leg then
 			leg.Color = (legName:find("Foot") and look.Leather) or look.Cloth
 		end
 	end
-	for _, armName in ipairs({ "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand" }) do
+	for _, armName in ipairs({
+		"LeftUpperArm",
+		"RightUpperArm",
+		"LeftLowerArm",
+		"RightLowerArm",
+		"LeftHand",
+		"RightHand",
+	}) do
 		local arm = character:FindFirstChild(armName)
-		if arm then arm.Color = look.Skin end
+		if arm then
+			arm.Color = look.Skin
+		end
 	end
 
 	-- Hair cap
 	attach(character, "Head", {
-		Name = "Hair", Shape = "Ball", Size = Vector3.new(1.15, 0.8, 1.1),
-		Color = hairColor, Material = Enum.Material.Fabric,
+		Name = "Hair",
+		Shape = "Ball",
+		Size = Vector3.new(1.15, 0.8, 1.1),
+		Color = hairColor,
+		Material = Enum.Material.Fabric,
 		Offset = CFrame.new(0, 0.32, 0.08),
 	})
 
 	if raceId == "Elf" then
 		-- Long hair down the back
 		attach(character, "Head", {
-			Name = "LongHair", Size = Vector3.new(0.9, 1.9, 0.5),
-			Color = hairColor, Material = Enum.Material.Fabric,
+			Name = "LongHair",
+			Size = Vector3.new(0.9, 1.9, 0.5),
+			Color = hairColor,
+			Material = Enum.Material.Fabric,
 			Offset = CFrame.new(0, -0.55, 0.42),
 		})
 		-- Pointed ears
 		for _, side in ipairs({ -1, 1 }) do
 			attach(character, "Head", {
-				Name = "ElfEar", Shape = "Wedge", Size = Vector3.new(0.18, 0.55, 0.35),
-				Color = look.Skin, Material = Enum.Material.SmoothPlastic,
-				Offset = CFrame.new(side * 0.62, 0.1, 0.12) * CFrame.Angles(0, side * math.rad(90), math.rad(35)),
+				Name = "ElfEar",
+				Shape = "Wedge",
+				Size = Vector3.new(0.18, 0.55, 0.35),
+				Color = look.Skin,
+				Material = Enum.Material.SmoothPlastic,
+				Offset = CFrame.new(side * 0.62, 0.1, 0.12)
+					* CFrame.Angles(0, side * math.rad(90), math.rad(35)),
 			})
 		end
 		-- Elegant cloak
 		attach(character, "UpperTorso", {
-			Name = "Cloak", Size = Vector3.new(1.6, 2.4, 0.25),
-			Color = Color3.fromRGB(58, 82, 60), Material = Enum.Material.Fabric,
+			Name = "Cloak",
+			Size = Vector3.new(1.6, 2.4, 0.25),
+			Color = Color3.fromRGB(58, 82, 60),
+			Material = Enum.Material.Fabric,
 			Offset = CFrame.new(0, -0.35, 0.65),
 		})
 		-- Golden circlet
 		attach(character, "Head", {
-			Name = "Circlet", Shape = "Cylinder", Size = Vector3.new(0.9, 1.22, 1.22),
-			Color = look.Accent, Material = Enum.Material.Metal,
+			Name = "Circlet",
+			Shape = "Cylinder",
+			Size = Vector3.new(0.9, 1.22, 1.22),
+			Color = look.Accent,
+			Material = Enum.Material.Metal,
 			Offset = CFrame.new(0, 0.42, 0) * CFrame.Angles(0, 0, math.rad(90)),
 		})
-
 	elseif raceId == "Dwarf" then
 		-- Thick braided beard
 		attach(character, "Head", {
-			Name = "Beard", Size = Vector3.new(0.95, 1.15, 0.55),
-			Color = hairColor, Material = Enum.Material.Fabric,
+			Name = "Beard",
+			Size = Vector3.new(0.95, 1.15, 0.55),
+			Color = hairColor,
+			Material = Enum.Material.Fabric,
 			Offset = CFrame.new(0, -0.62, -0.38),
 		})
 		-- Beard braid tip
 		attach(character, "Head", {
-			Name = "BeardBraid", Size = Vector3.new(0.3, 0.6, 0.3),
-			Color = hairColor, Material = Enum.Material.Fabric,
+			Name = "BeardBraid",
+			Size = Vector3.new(0.3, 0.6, 0.3),
+			Color = hairColor,
+			Material = Enum.Material.Fabric,
 			Offset = CFrame.new(0, -1.35, -0.35),
 		})
 		-- Iron shoulder pauldrons
 		for _, side in ipairs({ -1, 1 }) do
 			attach(character, "UpperTorso", {
-				Name = "Pauldron", Shape = "Ball", Size = Vector3.new(1.0, 0.7, 1.0),
-				Color = look.Accent, Material = Enum.Material.Metal,
-			Offset = CFrame.new(side * 0.95, 0.75, 0),
+				Name = "Pauldron",
+				Shape = "Ball",
+				Size = Vector3.new(1.0, 0.7, 1.0),
+				Color = look.Accent,
+				Material = Enum.Material.Metal,
+				Offset = CFrame.new(side * 0.95, 0.75, 0),
 			})
 		end
 		-- Wide belt with bronze buckle
 		attach(character, "UpperTorso", {
-			Name = "Belt", Size = Vector3.new(1.9, 0.35, 1.3),
-			Color = look.Leather, Material = Enum.Material.Leather,
+			Name = "Belt",
+			Size = Vector3.new(1.9, 0.35, 1.3),
+			Color = look.Leather,
+			Material = Enum.Material.Leather,
 			Offset = CFrame.new(0, -1.05, 0),
 		})
-
 	elseif raceId == "Human" then
 		-- Short practical hair + hood-down cloak + belt
 		attach(character, "UpperTorso", {
-			Name = "Cloak", Size = Vector3.new(1.7, 2.5, 0.28),
-			Color = Color3.fromRGB(96, 78, 58), Material = Enum.Material.Fabric,
+			Name = "Cloak",
+			Size = Vector3.new(1.7, 2.5, 0.28),
+			Color = Color3.fromRGB(96, 78, 58),
+			Material = Enum.Material.Fabric,
 			Offset = CFrame.new(0, -0.4, 0.68),
 		})
 		attach(character, "UpperTorso", {
-			Name = "Belt", Size = Vector3.new(1.85, 0.32, 1.25),
-			Color = look.Leather, Material = Enum.Material.Leather,
+			Name = "Belt",
+			Size = Vector3.new(1.85, 0.32, 1.25),
+			Color = look.Leather,
+			Material = Enum.Material.Leather,
 			Offset = CFrame.new(0, -1.02, 0),
 		})
 		-- Steel shoulder guard on one side (asymmetry reads as adventurer)
 		attach(character, "UpperTorso", {
-			Name = "ShoulderGuard", Shape = "Ball", Size = Vector3.new(0.95, 0.6, 0.95),
-			Color = look.Accent, Material = Enum.Material.Metal,
+			Name = "ShoulderGuard",
+			Shape = "Ball",
+			Size = Vector3.new(0.95, 0.6, 0.95),
+			Color = look.Accent,
+			Material = Enum.Material.Metal,
 			Offset = CFrame.new(0.95, 0.72, 0),
 		})
-
 	elseif raceId == "Orc" then
 		-- Pronounced eyebrows
 		for _, side in ipairs({ -1, 1 }) do
 			attach(character, "Head", {
-				Name = "Brow", Size = Vector3.new(0.4, 0.14, 0.14),
-				Color = hairColor, Material = Enum.Material.Fabric,
+				Name = "Brow",
+				Size = Vector3.new(0.4, 0.14, 0.14),
+				Color = hairColor,
+				Material = Enum.Material.Fabric,
 				Offset = CFrame.new(side * 0.3, 0.22, -0.5),
 			})
 			-- Small visible tusks pointing up from the lower jaw
 			attach(character, "Head", {
-				Name = "Tusk", Shape = "Cylinder", Size = Vector3.new(0.16, 0.16, 0.42),
-				Color = Color3.fromRGB(225, 218, 200), Material = Enum.Material.SmoothPlastic,
-				Offset = CFrame.new(side * 0.28, -0.42, -0.48) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(math.rad(25), 0, 0),
+				Name = "Tusk",
+				Shape = "Cylinder",
+				Size = Vector3.new(0.16, 0.16, 0.42),
+				Color = Color3.fromRGB(225, 218, 200),
+				Material = Enum.Material.SmoothPlastic,
+				Offset = CFrame.new(side * 0.28, -0.42, -0.48)
+					* CFrame.Angles(0, math.rad(90), 0)
+					* CFrame.Angles(math.rad(25), 0, 0),
 			})
 		end
 		-- Dark braided hair
 		attach(character, "Head", {
-			Name = "Braid", Size = Vector3.new(0.35, 1.5, 0.35),
-			Color = hairColor, Material = Enum.Material.Fabric,
+			Name = "Braid",
+			Size = Vector3.new(0.35, 1.5, 0.35),
+			Color = hairColor,
+			Material = Enum.Material.Fabric,
 			Offset = CFrame.new(0.35, -0.5, 0.45),
 		})
 		-- Fur-trimmed iron pauldrons
 		for _, side in ipairs({ -1, 1 }) do
 			attach(character, "UpperTorso", {
-				Name = "FurPauldron", Shape = "Ball", Size = Vector3.new(1.15, 0.75, 1.15),
-				Color = Color3.fromRGB(120, 100, 78), Material = Enum.Material.Fabric,
+				Name = "FurPauldron",
+				Shape = "Ball",
+				Size = Vector3.new(1.15, 0.75, 1.15),
+				Color = Color3.fromRGB(120, 100, 78),
+				Material = Enum.Material.Fabric,
 				Offset = CFrame.new(side * 1.0, 0.75, 0),
 			})
 			attach(character, "UpperTorso", {
-				Name = "IronPauldron", Shape = "Ball", Size = Vector3.new(0.95, 0.6, 0.95),
-				Color = look.Accent, Material = Enum.Material.Metal,
-			Offset = CFrame.new(side * 1.0, 0.5, 0),
+				Name = "IronPauldron",
+				Shape = "Ball",
+				Size = Vector3.new(0.95, 0.6, 0.95),
+				Color = look.Accent,
+				Material = Enum.Material.Metal,
+				Offset = CFrame.new(side * 1.0, 0.5, 0),
 			})
 		end
 	end
@@ -290,67 +369,109 @@ local function buildQuadruped(model, root, cfg)
 	root.Color = cfg.FurColor
 	root.Material = Enum.Material.Fabric
 	local headCF = root.CFrame * CFrame.new(0, root.Size.Y * 0.35, -root.Size.Z / 2 - 0.55)
-	local head = part({
-		Name = "Head", Shape = "Ball", Size = Vector3.new(1.3, 1.2, 1.3),
-		Color = cfg.HeadColor, Material = Enum.Material.Fabric, CFrame = headCF, Parent = model,
+	part({
+		Name = "Head",
+		Shape = "Ball",
+		Size = Vector3.new(1.3, 1.2, 1.3),
+		Color = cfg.HeadColor,
+		Material = Enum.Material.Fabric,
+		CFrame = headCF,
+		Parent = model,
 	})
 	-- Snout
 	if cfg.Snout then
 		part({
-			Name = "Snout", Shape = "Cylinder", Size = Vector3.new(0.55, 0.5, 0.5),
-			Color = cfg.BellyColor, Material = Enum.Material.Fabric,
-			CFrame = headCF * CFrame.new(0, -0.15, -0.75) * CFrame.Angles(0, math.rad(90), 0), Parent = model,
+			Name = "Snout",
+			Shape = "Cylinder",
+			Size = Vector3.new(0.55, 0.5, 0.5),
+			Color = cfg.BellyColor,
+			Material = Enum.Material.Fabric,
+			CFrame = headCF * CFrame.new(0, -0.15, -0.75) * CFrame.Angles(0, math.rad(90), 0),
+			Parent = model,
 		})
 		-- Nose
 		part({
-			Name = "Nose", Shape = "Ball", Size = Vector3.new(0.3, 0.3, 0.3),
-			Color = Color3.fromRGB(40, 32, 30), Material = Enum.Material.SmoothPlastic,
-			CFrame = headCF * CFrame.new(0, -0.1, -1.05), Parent = model,
+			Name = "Nose",
+			Shape = "Ball",
+			Size = Vector3.new(0.3, 0.3, 0.3),
+			Color = Color3.fromRGB(40, 32, 30),
+			Material = Enum.Material.SmoothPlastic,
+			CFrame = headCF * CFrame.new(0, -0.1, -1.05),
+			Parent = model,
 		})
 	end
 	-- Ears
 	if cfg.Ears then
 		for _, side in ipairs({ -1, 1 }) do
 			part({
-				Name = "Ear", Shape = "Wedge", Size = Vector3.new(0.2, 0.5, 0.35),
-				Color = cfg.FurColor, Material = Enum.Material.Fabric,
-				CFrame = headCF * CFrame.new(side * 0.45, 0.6, 0) * CFrame.Angles(0, 0, math.rad(-15)), Parent = model,
+				Name = "Ear",
+				Shape = "Wedge",
+				Size = Vector3.new(0.2, 0.5, 0.35),
+				Color = cfg.FurColor,
+				Material = Enum.Material.Fabric,
+				CFrame = headCF * CFrame.new(side * 0.45, 0.6, 0) * CFrame.Angles(0, 0, math.rad(-15)),
+				Parent = model,
 			})
 		end
-		end
+	end
 	-- Eyes
 	for _, xoff in ipairs({ -0.42, 0.42 }) do
 		part({
-			Name = "Eye", Shape = "Ball", Size = Vector3.new(0.28, 0.28, 0.28),
-			Color = cfg.EyeColor or Color3.fromRGB(50, 40, 35), Material = Enum.Material.SmoothPlastic,
-			CFrame = headCF * CFrame.new(xoff, 0.18, -0.58), Parent = model,
+			Name = "Eye",
+			Shape = "Ball",
+			Size = Vector3.new(0.28, 0.28, 0.28),
+			Color = cfg.EyeColor or Color3.fromRGB(50, 40, 35),
+			Material = Enum.Material.SmoothPlastic,
+			CFrame = headCF * CFrame.new(xoff, 0.18, -0.58),
+			Parent = model,
 		})
 	end
 	-- Tusks (boar)
 	if cfg.Tusks then
 		for _, side in ipairs({ -1, 1 }) do
 			part({
-				Name = "Tusk", Shape = "Cylinder", Size = Vector3.new(0.14, 0.14, 0.4),
-				Color = Color3.fromRGB(228, 220, 205), Material = Enum.Material.SmoothPlastic,
-				CFrame = headCF * CFrame.new(side * 0.35, -0.42, -0.6) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(math.rad(35), 0, 0), Parent = model,
+				Name = "Tusk",
+				Shape = "Cylinder",
+				Size = Vector3.new(0.14, 0.14, 0.4),
+				Color = Color3.fromRGB(228, 220, 205),
+				Material = Enum.Material.SmoothPlastic,
+				CFrame = headCF
+					* CFrame.new(side * 0.35, -0.42, -0.6)
+					* CFrame.Angles(0, math.rad(90), 0)
+					* CFrame.Angles(math.rad(35), 0, 0),
+				Parent = model,
 			})
 		end
 	end
 	-- Four legs
 	for _, leg in ipairs({ { -1, -0.7 }, { 1, -0.7 }, { -1, 0.7 }, { 1, 0.7 } }) do
 		part({
-			Name = "Leg", Shape = "Cylinder", Size = Vector3.new(0.55, 0.55, cfg.LegLength),
-			Color = cfg.FurColor, Material = Enum.Material.Fabric,
-			CFrame = root.CFrame * CFrame.new(leg[1] * root.Size.X / 2.6, -root.Size.Y / 2 - cfg.LegLength / 2 + 0.1, leg[2] * root.Size.Z / 2.6)
-				* CFrame.Angles(0, 0, math.rad(90)), Parent = model,
+			Name = "Leg",
+			Shape = "Cylinder",
+			Size = Vector3.new(0.55, 0.55, cfg.LegLength),
+			Color = cfg.FurColor,
+			Material = Enum.Material.Fabric,
+			CFrame = root.CFrame * CFrame.new(
+				leg[1] * root.Size.X / 2.6,
+				-root.Size.Y / 2 - cfg.LegLength / 2 + 0.1,
+				leg[2] * root.Size.Z / 2.6
+			) * CFrame.Angles(0, 0, math.rad(90)),
+			Parent = model,
 		})
 	end
 	-- Tail
 	if cfg.Tail then
 		part({
-			Name = "Tail", Shape = "Cylinder", Size = Vector3.new(0.3, 0.3, 1.3),
-			Color = cfg.FurColor, Material = Enum.Material.Fabric,
-			CFrame = root.CFrame * CFrame.new(0, 0.3, root.Size.Z / 2 + 0.6) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(math.rad(50), 0, 0), Parent = model,
+			Name = "Tail",
+			Shape = "Cylinder",
+			Size = Vector3.new(0.3, 0.3, 1.3),
+			Color = cfg.FurColor,
+			Material = Enum.Material.Fabric,
+			CFrame = root.CFrame
+				* CFrame.new(0, 0.3, root.Size.Z / 2 + 0.6)
+				* CFrame.Angles(0, math.rad(90), 0)
+				* CFrame.Angles(math.rad(50), 0, 0),
+			Parent = model,
 		})
 	end
 end
@@ -361,83 +482,132 @@ local function buildSmallHumanoid(model, root, cfg)
 	root.Material = cfg.ClothMaterial or Enum.Material.Fabric
 	local headCF = root.CFrame * CFrame.new(0, root.Size.Y / 2 + cfg.HeadSize.Y / 2 - 0.15, 0)
 	local head = part({
-		Name = "Head", Shape = "Ball", Size = cfg.HeadSize,
-		Color = cfg.Skin, Material = Enum.Material.SmoothPlastic, CFrame = headCF, Parent = model,
+		Name = "Head",
+		Shape = "Ball",
+		Size = cfg.HeadSize,
+		Color = cfg.Skin,
+		Material = Enum.Material.SmoothPlastic,
+		CFrame = headCF,
+		Parent = model,
 	})
 	addFace(head, headCF, cfg.EyeColor or Color3.fromRGB(45, 40, 38), { Mouth = cfg.Mouth })
 	-- Arms
 	for _, side in ipairs({ -1, 1 }) do
 		part({
-			Name = "Arm", Shape = "Cylinder", Size = Vector3.new(0.45, 0.45, root.Size.Y * 0.8),
-			Color = cfg.Skin, Material = Enum.Material.SmoothPlastic,
-			CFrame = root.CFrame * CFrame.new(side * (root.Size.X / 2 + 0.25), 0, 0) * CFrame.Angles(0, 0, math.rad(90)),
-				Parent = model,
+			Name = "Arm",
+			Shape = "Cylinder",
+			Size = Vector3.new(0.45, 0.45, root.Size.Y * 0.8),
+			Color = cfg.Skin,
+			Material = Enum.Material.SmoothPlastic,
+			CFrame = root.CFrame
+				* CFrame.new(side * (root.Size.X / 2 + 0.25), 0, 0)
+				* CFrame.Angles(0, 0, math.rad(90)),
+			Parent = model,
 		})
 	end
 	-- Legs
 	for _, side in ipairs({ -1, 1 }) do
 		part({
-			Name = "Leg", Shape = "Cylinder", Size = Vector3.new(0.5, 0.5, cfg.LegLength),
-			Color = cfg.Skin, Material = Enum.Material.SmoothPlastic,
-			CFrame = root.CFrame * CFrame.new(side * root.Size.X / 3.2, -root.Size.Y / 2 - cfg.LegLength / 2 + 0.1, 0)
-				* CFrame.Angles(0, 0, math.rad(90)), Parent = model,
+			Name = "Leg",
+			Shape = "Cylinder",
+			Size = Vector3.new(0.5, 0.5, cfg.LegLength),
+			Color = cfg.Skin,
+			Material = Enum.Material.SmoothPlastic,
+			CFrame = root.CFrame
+				* CFrame.new(side * root.Size.X / 3.2, -root.Size.Y / 2 - cfg.LegLength / 2 + 0.1, 0)
+				* CFrame.Angles(0, 0, math.rad(90)),
+			Parent = model,
 		})
 	end
 	if cfg.PointyEars then
 		for _, side in ipairs({ -1, 1 }) do
 			part({
-				Name = "Ear", Shape = "Wedge", Size = Vector3.new(0.15, 0.45, 0.3),
-				Color = cfg.Skin, Material = Enum.Material.SmoothPlastic,
-				CFrame = headCF * CFrame.new(side * cfg.HeadSize.X / 2, 0.1, 0.05) * CFrame.Angles(0, side * math.rad(90), math.rad(30)),
+				Name = "Ear",
+				Shape = "Wedge",
+				Size = Vector3.new(0.15, 0.45, 0.3),
+				Color = cfg.Skin,
+				Material = Enum.Material.SmoothPlastic,
+				CFrame = headCF
+					* CFrame.new(side * cfg.HeadSize.X / 2, 0.1, 0.05)
+					* CFrame.Angles(0, side * math.rad(90), math.rad(30)),
 				Parent = model,
 			})
 		end
 	end
 	if cfg.Hood then
 		part({
-			Name = "Hood", Shape = "Ball", Size = cfg.HeadSize + Vector3.new(0.35, 0.35, 0.35),
-			Color = cfg.HoodColor or Color3.fromRGB(80, 70, 55), Material = Enum.Material.Fabric,
-			CFrame = headCF * CFrame.new(0, 0.15, 0.3), Parent = model,
+			Name = "Hood",
+			Shape = "Ball",
+			Size = cfg.HeadSize + Vector3.new(0.35, 0.35, 0.35),
+			Color = cfg.HoodColor or Color3.fromRGB(80, 70, 55),
+			Material = Enum.Material.Fabric,
+			CFrame = headCF * CFrame.new(0, 0.15, 0.3),
+			Parent = model,
 		})
 	end
 	if cfg.Weapon == "Dagger" then
 		part({
-			Name = "Dagger", Size = Vector3.new(0.12, 0.8, 0.25),
-			Color = Color3.fromRGB(120, 110, 95), Material = Enum.Material.Metal,
-			CFrame = root.CFrame * CFrame.new(root.Size.X / 2 + 0.55, -0.1, -0.5) * CFrame.Angles(math.rad(15), 0, 0),
+			Name = "Dagger",
+			Size = Vector3.new(0.12, 0.8, 0.25),
+			Color = Color3.fromRGB(120, 110, 95),
+			Material = Enum.Material.Metal,
+			CFrame = root.CFrame
+				* CFrame.new(root.Size.X / 2 + 0.55, -0.1, -0.5)
+				* CFrame.Angles(math.rad(15), 0, 0),
 			Parent = model,
 		})
 	elseif cfg.Weapon == "Sword" then
 		part({
-			Name = "SwordBlade", Size = Vector3.new(0.16, 1.4, 0.4),
-			Color = Color3.fromRGB(150, 155, 160), Material = Enum.Material.Metal,
-			CFrame = root.CFrame * CFrame.new(root.Size.X / 2 + 0.6, 0.3, -0.5) * CFrame.Angles(math.rad(20), 0, 0),
+			Name = "SwordBlade",
+			Size = Vector3.new(0.16, 1.4, 0.4),
+			Color = Color3.fromRGB(150, 155, 160),
+			Material = Enum.Material.Metal,
+			CFrame = root.CFrame
+				* CFrame.new(root.Size.X / 2 + 0.6, 0.3, -0.5)
+				* CFrame.Angles(math.rad(20), 0, 0),
 			Parent = model,
 		})
 		part({
-			Name = "SwordHilt", Size = Vector3.new(0.3, 0.35, 0.12),
-			Color = Color3.fromRGB(70, 55, 40), Material = Enum.Material.Wood,
-			CFrame = root.CFrame * CFrame.new(root.Size.X / 2 + 0.6, -0.45, -0.5), Parent = model,
+			Name = "SwordHilt",
+			Size = Vector3.new(0.3, 0.35, 0.12),
+			Color = Color3.fromRGB(70, 55, 40),
+			Material = Enum.Material.Wood,
+			CFrame = root.CFrame * CFrame.new(root.Size.X / 2 + 0.6, -0.45, -0.5),
+			Parent = model,
 		})
 	elseif cfg.Weapon == "Pickaxe" then
 		part({
-			Name = "PickHandle", Shape = "Cylinder", Size = Vector3.new(0.14, 0.14, 1.2),
-			Color = Color3.fromRGB(100, 75, 50), Material = Enum.Material.Wood,
-			CFrame = root.CFrame * CFrame.new(root.Size.X / 2 + 0.55, 0, -0.4) * CFrame.Angles(0, 0, math.rad(35)),
+			Name = "PickHandle",
+			Shape = "Cylinder",
+			Size = Vector3.new(0.14, 0.14, 1.2),
+			Color = Color3.fromRGB(100, 75, 50),
+			Material = Enum.Material.Wood,
+			CFrame = root.CFrame
+				* CFrame.new(root.Size.X / 2 + 0.55, 0, -0.4)
+				* CFrame.Angles(0, 0, math.rad(35)),
 			Parent = model,
 		})
 		part({
-			Name = "PickHead", Size = Vector3.new(0.5, 0.16, 0.16),
-			Color = Color3.fromRGB(120, 118, 115), Material = Enum.Material.Metal,
-			CFrame = root.CFrame * CFrame.new(root.Size.X / 2 + 0.55, 0.6, -0.4) * CFrame.Angles(0, 0, math.rad(35)),
+			Name = "PickHead",
+			Size = Vector3.new(0.5, 0.16, 0.16),
+			Color = Color3.fromRGB(120, 118, 115),
+			Material = Enum.Material.Metal,
+			CFrame = root.CFrame
+				* CFrame.new(root.Size.X / 2 + 0.55, 0.6, -0.4)
+				* CFrame.Angles(0, 0, math.rad(35)),
 			Parent = model,
 		})
 	end
 	if cfg.Shield then
 		part({
-			Name = "Shield", Shape = "Cylinder", Size = Vector3.new(0.18, 1.1, 1.1),
-			Color = cfg.ShieldColor or Color3.fromRGB(105, 80, 52), Material = Enum.Material.Wood,
-			CFrame = root.CFrame * CFrame.new(-root.Size.X / 2 - 0.45, 0, -0.2) * CFrame.Angles(0, math.rad(90), 0),
+			Name = "Shield",
+			Shape = "Cylinder",
+			Size = Vector3.new(0.18, 1.1, 1.1),
+			Color = cfg.ShieldColor or Color3.fromRGB(105, 80, 52),
+			Material = Enum.Material.Wood,
+			CFrame = root.CFrame
+				* CFrame.new(-root.Size.X / 2 - 0.45, 0, -0.2)
+				* CFrame.Angles(0, math.rad(90), 0),
 			Parent = model,
 		})
 	end
@@ -452,91 +622,135 @@ local BROWN_FUR = Color3.fromRGB(122, 92, 62)
 local ENEMY_TEMPLATES = {}
 
 ENEMY_TEMPLATES.Wolf = {
-	RootSize = Vector3.new(2.2, 2.0, 4.6), HipHeight = 1.3,
+	RootSize = Vector3.new(2.2, 2.0, 4.6),
+	HipHeight = 1.3,
 	Build = function(model, root, variant)
 		local fur = variant == "Brown" and BROWN_FUR or GRAY_FUR
 		buildQuadruped(model, root, {
-			FurColor = fur, BellyColor = Color3.fromRGB(160, 150, 138), HeadColor = fur,
-			Snout = true, Ears = true, Tail = true, LegLength = 1.3,
+			FurColor = fur,
+			BellyColor = Color3.fromRGB(160, 150, 138),
+			HeadColor = fur,
+			Snout = true,
+			Ears = true,
+			Tail = true,
+			LegLength = 1.3,
 		})
 	end,
 }
 
 ENEMY_TEMPLATES.WildBoar = {
-	RootSize = Vector3.new(2.4, 1.9, 4.0), HipHeight = 1.0,
+	RootSize = Vector3.new(2.4, 1.9, 4.0),
+	HipHeight = 1.0,
 	Build = function(model, root, variant)
 		local fur = variant == "Dark" and Color3.fromRGB(88, 66, 48) or Color3.fromRGB(122, 92, 62)
 		buildQuadruped(model, root, {
-			FurColor = fur, BellyColor = Color3.fromRGB(150, 130, 105), HeadColor = fur,
-			Snout = true, Ears = true, Tail = true, Tusks = true, LegLength = 1.0,
+			FurColor = fur,
+			BellyColor = Color3.fromRGB(150, 130, 105),
+			HeadColor = fur,
+			Snout = true,
+			Ears = true,
+			Tail = true,
+			Tusks = true,
+			LegLength = 1.0,
 		})
 	end,
 }
 
 ENEMY_TEMPLATES.Goblin = {
-	RootSize = Vector3.new(1.9, 2.0, 1.3), HipHeight = 1.4,
+	RootSize = Vector3.new(1.9, 2.0, 1.3),
+	HipHeight = 1.4,
 	Build = function(model, root, variant)
 		local skin = variant == "Olive" and Color3.fromRGB(110, 125, 75) or Color3.fromRGB(95, 130, 70)
 		buildSmallHumanoid(model, root, {
-			Skin = skin, Cloth = Color3.fromRGB(96, 82, 58), LegLength = 1.4,
-			HeadSize = Vector3.new(1.35, 1.25, 1.3), PointyEars = true,
-			EyeColor = Color3.fromRGB(200, 170, 60), Mouth = true,
-			Weapon = "Dagger", Shield = true,
+			Skin = skin,
+			Cloth = Color3.fromRGB(96, 82, 58),
+			LegLength = 1.4,
+			HeadSize = Vector3.new(1.35, 1.25, 1.3),
+			PointyEars = true,
+			EyeColor = Color3.fromRGB(200, 170, 60),
+			Mouth = true,
+			Weapon = "Dagger",
+			Shield = true,
 		})
 	end,
 }
 
 ENEMY_TEMPLATES.Bandit = {
-	RootSize = Vector3.new(2.1, 2.5, 1.3), HipHeight = 2.0,
+	RootSize = Vector3.new(2.1, 2.5, 1.3),
+	HipHeight = 2.0,
 	Build = function(model, root, variant)
 		local hoodColor = variant == "Gray" and Color3.fromRGB(85, 85, 88) or Color3.fromRGB(92, 74, 52)
 		buildSmallHumanoid(model, root, {
-			Skin = Color3.fromRGB(224, 188, 155), Cloth = Color3.fromRGB(84, 70, 52), LegLength = 2.0,
-			HeadSize = Vector3.new(1.3, 1.3, 1.3), Hood = true, HoodColor = hoodColor,
+			Skin = Color3.fromRGB(224, 188, 155),
+			Cloth = Color3.fromRGB(84, 70, 52),
+			LegLength = 2.0,
+			HeadSize = Vector3.new(1.3, 1.3, 1.3),
+			Hood = true,
+			HoodColor = hoodColor,
 			Weapon = "Sword",
 		})
 	end,
 }
 
 ENEMY_TEMPLATES.Skeleton = {
-	RootSize = Vector3.new(1.6, 2.4, 1.0), HipHeight = 2.0,
+	RootSize = Vector3.new(1.6, 2.4, 1.0),
+	HipHeight = 2.0,
 	Build = function(model, root, variant)
 		local bone = variant == "Bleached" and Color3.fromRGB(228, 224, 210) or Color3.fromRGB(205, 198, 180)
 		root.Color = bone
 		root.Material = Enum.Material.SmoothPlastic
 		buildSmallHumanoid(model, root, {
-			Skin = bone, Cloth = bone, ClothMaterial = Enum.Material.SmoothPlastic, LegLength = 2.0,
-			HeadSize = Vector3.new(1.25, 1.25, 1.25), EyeColor = Color3.fromRGB(70, 66, 60),
-			Weapon = "Sword", Shield = true, ShieldColor = Color3.fromRGB(90, 82, 66),
+			Skin = bone,
+			Cloth = bone,
+			ClothMaterial = Enum.Material.SmoothPlastic,
+			LegLength = 2.0,
+			HeadSize = Vector3.new(1.25, 1.25, 1.25),
+			EyeColor = Color3.fromRGB(70, 66, 60),
+			Weapon = "Sword",
+			Shield = true,
+			ShieldColor = Color3.fromRGB(90, 82, 66),
 		})
 		-- Rib detail on the torso
 		for i = 0, 2 do
 			part({
-				Name = "Rib", Size = Vector3.new(1.7, 0.14, 0.14),
-				Color = Color3.fromRGB(180, 174, 158), Material = Enum.Material.SmoothPlastic,
-				CFrame = root.CFrame * CFrame.new(0, 0.7 - i * 0.5, -root.Size.Z / 2 - 0.05), Parent = model,
+				Name = "Rib",
+				Size = Vector3.new(1.7, 0.14, 0.14),
+				Color = Color3.fromRGB(180, 174, 158),
+				Material = Enum.Material.SmoothPlastic,
+				CFrame = root.CFrame * CFrame.new(0, 0.7 - i * 0.5, -root.Size.Z / 2 - 0.05),
+				Parent = model,
 			})
 		end
 	end,
 }
 
 ENEMY_TEMPLATES.CaveSpider = {
-	RootSize = Vector3.new(2.6, 1.6, 3.4), HipHeight = 1.1,
+	RootSize = Vector3.new(2.6, 1.6, 3.4),
+	HipHeight = 1.1,
 	Build = function(model, root, variant)
 		local shell = variant == "Purple" and Color3.fromRGB(78, 58, 92) or Color3.fromRGB(72, 54, 40)
 		root.Color = shell
 		root.Material = Enum.Material.SmoothPlastic
 		local headCF = root.CFrame * CFrame.new(0, 0.1, -root.Size.Z / 2 - 0.55)
 		part({
-			Name = "Head", Shape = "Ball", Size = Vector3.new(1.1, 0.9, 1.0),
-			Color = shell, Material = Enum.Material.SmoothPlastic, CFrame = headCF, Parent = model,
+			Name = "Head",
+			Shape = "Ball",
+			Size = Vector3.new(1.1, 0.9, 1.0),
+			Color = shell,
+			Material = Enum.Material.SmoothPlastic,
+			CFrame = headCF,
+			Parent = model,
 		})
 		-- Cluster of glowing eyes
 		for _, pos in ipairs({ { -0.35, 0.15 }, { 0.35, 0.15 }, { -0.2, -0.1 }, { 0.2, -0.1 } }) do
 			part({
-				Name = "Eye", Shape = "Ball", Size = Vector3.new(0.18, 0.18, 0.18),
-				Color = Color3.fromRGB(220, 70, 60), Material = Enum.Material.Neon,
-				CFrame = headCF * CFrame.new(pos[1], pos[2], -0.5), Parent = model,
+				Name = "Eye",
+				Shape = "Ball",
+				Size = Vector3.new(0.18, 0.18, 0.18),
+				Color = Color3.fromRGB(220, 70, 60),
+				Material = Enum.Material.Neon,
+				CFrame = headCF * CFrame.new(pos[1], pos[2], -0.5),
+				Parent = model,
 			})
 		end
 		-- Eight legs splayed to the sides
@@ -544,9 +758,14 @@ ENEMY_TEMPLATES.CaveSpider = {
 			local side = (i % 2 == 0) and -1 or 1
 			local z = -1.2 + (i > 3 and 1.6 or math.floor(i / 2) * 0.9)
 			part({
-				Name = "Leg", Shape = "Cylinder", Size = Vector3.new(0.22, 0.22, 2.0),
-				Color = shell, Material = Enum.Material.SmoothPlastic,
-				CFrame = root.CFrame * CFrame.new(side * 1.6, -0.1, z) * CFrame.Angles(0, 0, math.rad(90) + side * math.rad(30)),
+				Name = "Leg",
+				Shape = "Cylinder",
+				Size = Vector3.new(0.22, 0.22, 2.0),
+				Color = shell,
+				Material = Enum.Material.SmoothPlastic,
+				CFrame = root.CFrame
+					* CFrame.new(side * 1.6, -0.1, z)
+					* CFrame.Angles(0, 0, math.rad(90) + side * math.rad(30)),
 				Parent = model,
 			})
 		end
@@ -554,12 +773,19 @@ ENEMY_TEMPLATES.CaveSpider = {
 }
 
 ENEMY_TEMPLATES.GiantRat = {
-	RootSize = Vector3.new(1.8, 1.4, 3.0), HipHeight = 0.8,
+	RootSize = Vector3.new(1.8, 1.4, 3.0),
+	HipHeight = 0.8,
 	Build = function(model, root, variant)
 		local fur = variant == "Brown" and Color3.fromRGB(105, 82, 58) or Color3.fromRGB(98, 95, 92)
 		buildQuadruped(model, root, {
-			FurColor = fur, BellyColor = Color3.fromRGB(150, 138, 120), HeadColor = fur,
-			Snout = true, Ears = true, Tail = true, LegLength = 0.8, EyeColor = Color3.fromRGB(190, 60, 50),
+			FurColor = fur,
+			BellyColor = Color3.fromRGB(150, 138, 120),
+			HeadColor = fur,
+			Snout = true,
+			Ears = true,
+			Tail = true,
+			LegLength = 0.8,
+			EyeColor = Color3.fromRGB(190, 60, 50),
 		})
 		-- Long thin rat tail replaces the default stub
 		local tail = model:FindFirstChild("Tail")
@@ -572,7 +798,8 @@ ENEMY_TEMPLATES.GiantRat = {
 }
 
 ENEMY_TEMPLATES.Slime = {
-	RootSize = Vector3.new(2.0, 1.8, 2.0), HipHeight = 0.4,
+	RootSize = Vector3.new(2.0, 1.8, 2.0),
+	HipHeight = 0.4,
 	Build = function(model, root, variant)
 		local color = variant == "Blue" and Color3.fromRGB(90, 160, 200) or Color3.fromRGB(110, 190, 110)
 		root.Shape = Enum.PartType.Ball
@@ -581,98 +808,151 @@ ENEMY_TEMPLATES.Slime = {
 		root.Transparency = 0.45
 		-- Visible inner core
 		part({
-			Name = "Core", Shape = "Ball", Size = Vector3.new(0.8, 0.8, 0.8),
-			Color = Color3.fromRGB(255, 255, 255), Material = Enum.Material.Neon,
-			Transparency = 0.3, CFrame = root.CFrame * CFrame.new(0, 0, 0), Parent = model,
+			Name = "Core",
+			Shape = "Ball",
+			Size = Vector3.new(0.8, 0.8, 0.8),
+			Color = Color3.fromRGB(255, 255, 255),
+			Material = Enum.Material.Neon,
+			Transparency = 0.3,
+			CFrame = root.CFrame * CFrame.new(0, 0, 0),
+			Parent = model,
 		})
 		-- Simple eyes on the front
 		for _, xoff in ipairs({ -0.35, 0.35 }) do
 			part({
-				Name = "Eye", Shape = "Ball", Size = Vector3.new(0.25, 0.25, 0.25),
-				Color = Color3.fromRGB(35, 40, 35), Material = Enum.Material.SmoothPlastic,
-				CFrame = root.CFrame * CFrame.new(xoff, 0.2, -0.85), Parent = model,
+				Name = "Eye",
+				Shape = "Ball",
+				Size = Vector3.new(0.25, 0.25, 0.25),
+				Color = Color3.fromRGB(35, 40, 35),
+				Material = Enum.Material.SmoothPlastic,
+				CFrame = root.CFrame * CFrame.new(xoff, 0.2, -0.85),
+				Parent = model,
 			})
 		end
 	end,
 }
 
 ENEMY_TEMPLATES.Mushroom = {
-	RootSize = Vector3.new(1.4, 1.6, 1.4), HipHeight = 0.7,
+	RootSize = Vector3.new(1.4, 1.6, 1.4),
+	HipHeight = 0.7,
 	Build = function(model, root, variant)
 		local capColor = variant == "Brown" and Color3.fromRGB(130, 95, 62) or Color3.fromRGB(180, 70, 60)
 		root.Color = Color3.fromRGB(222, 210, 185) -- pale stem
 		root.Material = Enum.Material.SmoothPlastic
 		-- Spotted cap
 		local cap = part({
-			Name = "Cap", Shape = "Ball", Size = Vector3.new(2.0, 1.5, 2.0),
-			Color = capColor, Material = Enum.Material.SmoothPlastic,
-			CFrame = root.CFrame * CFrame.new(0, root.Size.Y / 2 + 0.4, 0), Parent = model,
+			Name = "Cap",
+			Shape = "Ball",
+			Size = Vector3.new(2.0, 1.5, 2.0),
+			Color = capColor,
+			Material = Enum.Material.SmoothPlastic,
+			CFrame = root.CFrame * CFrame.new(0, root.Size.Y / 2 + 0.4, 0),
+			Parent = model,
 		})
-		for _, spot in ipairs({ { -0.5, 0.5, -0.6 }, { 0.55, 0.6, -0.4 }, { 0, 0.75, 0.5 }, { -0.4, 0.4, 0.7 } }) do
+		for _, spot in ipairs({
+			{ -0.5, 0.5, -0.6 },
+			{ 0.55, 0.6, -0.4 },
+			{ 0, 0.75, 0.5 },
+			{ -0.4, 0.4, 0.7 },
+		}) do
 			part({
-				Name = "Spot", Shape = "Ball", Size = Vector3.new(0.28, 0.28, 0.28),
-				Color = Color3.fromRGB(238, 230, 215), Material = Enum.Material.SmoothPlastic,
-				CFrame = cap.CFrame * CFrame.new(spot[1], spot[2], spot[3]), Parent = model,
+				Name = "Spot",
+				Shape = "Ball",
+				Size = Vector3.new(0.28, 0.28, 0.28),
+				Color = Color3.fromRGB(238, 230, 215),
+				Material = Enum.Material.SmoothPlastic,
+				CFrame = cap.CFrame * CFrame.new(spot[1], spot[2], spot[3]),
+				Parent = model,
 			})
 		end
 		-- Expressive face
 		for _, xoff in ipairs({ -0.3, 0.3 }) do
 			part({
-				Name = "Eye", Shape = "Ball", Size = Vector3.new(0.24, 0.24, 0.24),
-				Color = Color3.fromRGB(40, 35, 32), Material = Enum.Material.SmoothPlastic,
-				CFrame = root.CFrame * CFrame.new(xoff, 0.15, -root.Size.Z / 2 - 0.05), Parent = model,
+				Name = "Eye",
+				Shape = "Ball",
+				Size = Vector3.new(0.24, 0.24, 0.24),
+				Color = Color3.fromRGB(40, 35, 32),
+				Material = Enum.Material.SmoothPlastic,
+				CFrame = root.CFrame * CFrame.new(xoff, 0.15, -root.Size.Z / 2 - 0.05),
+				Parent = model,
 			})
 		end
 		-- Little feet
 		for _, side in ipairs({ -1, 1 }) do
 			part({
-				Name = "Foot", Shape = "Ball", Size = Vector3.new(0.4, 0.3, 0.5),
-				Color = Color3.fromRGB(222, 210, 185), Material = Enum.Material.SmoothPlastic,
-				CFrame = root.CFrame * CFrame.new(side * 0.4, -root.Size.Y / 2 - 0.1, -0.1), Parent = model,
+				Name = "Foot",
+				Shape = "Ball",
+				Size = Vector3.new(0.4, 0.3, 0.5),
+				Color = Color3.fromRGB(222, 210, 185),
+				Material = Enum.Material.SmoothPlastic,
+				CFrame = root.CFrame * CFrame.new(side * 0.4, -root.Size.Y / 2 - 0.1, -0.1),
+				Parent = model,
 			})
 		end
 	end,
 }
 
 ENEMY_TEMPLATES.StoneCreature = {
-	RootSize = Vector3.new(1.8, 1.9, 1.5), HipHeight = 0.9,
+	RootSize = Vector3.new(1.8, 1.9, 1.5),
+	HipHeight = 0.9,
 	Build = function(model, root, variant)
 		local rock = variant == "Slate" and Color3.fromRGB(105, 110, 118) or Color3.fromRGB(128, 124, 118)
 		root.Color = rock
 		root.Material = Enum.Material.Slate
 		-- Boulder head with mossy top
 		part({
-			Name = "Head", Shape = "Ball", Size = Vector3.new(1.4, 1.2, 1.3),
-			Color = rock, Material = Enum.Material.Slate,
-			CFrame = root.CFrame * CFrame.new(0, root.Size.Y / 2 + 0.5, 0), Parent = model,
+			Name = "Head",
+			Shape = "Ball",
+			Size = Vector3.new(1.4, 1.2, 1.3),
+			Color = rock,
+			Material = Enum.Material.Slate,
+			CFrame = root.CFrame * CFrame.new(0, root.Size.Y / 2 + 0.5, 0),
+			Parent = model,
 		})
 		part({
-			Name = "Moss", Shape = "Ball", Size = Vector3.new(1.0, 0.5, 1.0),
-			Color = Color3.fromRGB(95, 135, 80), Material = Enum.Material.Grass,
-			CFrame = root.CFrame * CFrame.new(0, root.Size.Y / 2 + 1.0, 0), Parent = model,
+			Name = "Moss",
+			Shape = "Ball",
+			Size = Vector3.new(1.0, 0.5, 1.0),
+			Color = Color3.fromRGB(95, 135, 80),
+			Material = Enum.Material.Grass,
+			CFrame = root.CFrame * CFrame.new(0, root.Size.Y / 2 + 1.0, 0),
+			Parent = model,
 		})
 		-- Subtle glowing eyes
 		for _, xoff in ipairs({ -0.32, 0.32 }) do
 			part({
-				Name = "Eye", Shape = "Ball", Size = Vector3.new(0.22, 0.22, 0.22),
-				Color = Color3.fromRGB(120, 210, 170), Material = Enum.Material.Neon,
-				CFrame = root.CFrame * CFrame.new(xoff, root.Size.Y / 2 + 0.5, -0.68), Parent = model,
+				Name = "Eye",
+				Shape = "Ball",
+				Size = Vector3.new(0.22, 0.22, 0.22),
+				Color = Color3.fromRGB(120, 210, 170),
+				Material = Enum.Material.Neon,
+				CFrame = root.CFrame * CFrame.new(xoff, root.Size.Y / 2 + 0.5, -0.68),
+				Parent = model,
 			})
 		end
 		-- Chunky stone arms
 		for _, side in ipairs({ -1, 1 }) do
 			part({
-				Name = "Arm", Shape = "Ball", Size = Vector3.new(0.7, 0.7, 0.7),
-				Color = rock, Material = Enum.Material.Slate,
-				CFrame = root.CFrame * CFrame.new(side * 1.25, 0.2, 0), Parent = model,
+				Name = "Arm",
+				Shape = "Ball",
+				Size = Vector3.new(0.7, 0.7, 0.7),
+				Color = rock,
+				Material = Enum.Material.Slate,
+				CFrame = root.CFrame * CFrame.new(side * 1.25, 0.2, 0),
+				Parent = model,
 			})
 		end
 		-- Stumpy legs
 		for _, side in ipairs({ -1, 1 }) do
 			part({
-				Name = "Leg", Shape = "Cylinder", Size = Vector3.new(0.6, 0.6, 0.9),
-				Color = rock, Material = Enum.Material.Slate,
-				CFrame = root.CFrame * CFrame.new(side * 0.5, -root.Size.Y / 2 - 0.35, 0) * CFrame.Angles(0, 0, math.rad(90)),
+				Name = "Leg",
+				Shape = "Cylinder",
+				Size = Vector3.new(0.6, 0.6, 0.9),
+				Color = rock,
+				Material = Enum.Material.Slate,
+				CFrame = root.CFrame
+					* CFrame.new(side * 0.5, -root.Size.Y / 2 - 0.35, 0)
+					* CFrame.Angles(0, 0, math.rad(90)),
 				Parent = model,
 			})
 		end
@@ -680,39 +960,61 @@ ENEMY_TEMPLATES.StoneCreature = {
 }
 
 ENEMY_TEMPLATES.Kobold = {
-	RootSize = Vector3.new(1.7, 1.8, 1.2), HipHeight = 1.3,
+	RootSize = Vector3.new(1.7, 1.8, 1.2),
+	HipHeight = 1.3,
 	Build = function(model, root, variant)
 		local scales = variant == "Green" and Color3.fromRGB(100, 135, 85) or Color3.fromRGB(125, 100, 70)
-		local head = buildSmallHumanoid(model, root, {
-			Skin = scales, Cloth = Color3.fromRGB(98, 84, 58), LegLength = 1.3,
-			HeadSize = Vector3.new(1.2, 1.1, 1.3), PointyEars = true,
-			EyeColor = Color3.fromRGB(220, 170, 60), Weapon = "Pickaxe",
+		buildSmallHumanoid(model, root, {
+			Skin = scales,
+			Cloth = Color3.fromRGB(98, 84, 58),
+			LegLength = 1.3,
+			HeadSize = Vector3.new(1.2, 1.1, 1.3),
+			PointyEars = true,
+			EyeColor = Color3.fromRGB(220, 170, 60),
+			Weapon = "Pickaxe",
 		})
 		-- Reptilian tail
 		part({
-			Name = "Tail", Shape = "Cylinder", Size = Vector3.new(0.3, 0.3, 1.6),
-			Color = scales, Material = Enum.Material.SmoothPlastic,
-			CFrame = root.CFrame * CFrame.new(0, -0.2, root.Size.Z / 2 + 0.75) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(math.rad(60), 0, 0),
+			Name = "Tail",
+			Shape = "Cylinder",
+			Size = Vector3.new(0.3, 0.3, 1.6),
+			Color = scales,
+			Material = Enum.Material.SmoothPlastic,
+			CFrame = root.CFrame
+				* CFrame.new(0, -0.2, root.Size.Z / 2 + 0.75)
+				* CFrame.Angles(0, math.rad(90), 0)
+				* CFrame.Angles(math.rad(60), 0, 0),
 			Parent = model,
 		})
 	end,
 }
 
 ENEMY_TEMPLATES.FireImp = {
-	RootSize = Vector3.new(1.5, 1.6, 1.1), HipHeight = 1.1,
+	RootSize = Vector3.new(1.5, 1.6, 1.1),
+	HipHeight = 1.1,
 	Build = function(model, root, variant)
 		local skin = variant == "Ember" and Color3.fromRGB(150, 78, 52) or Color3.fromRGB(105, 62, 55)
 		buildSmallHumanoid(model, root, {
-			Skin = skin, Cloth = Color3.fromRGB(70, 50, 45), LegLength = 1.1,
-			HeadSize = Vector3.new(1.15, 1.1, 1.15), PointyEars = true,
-			EyeColor = Color3.fromRGB(255, 170, 60), Mouth = true,
+			Skin = skin,
+			Cloth = Color3.fromRGB(70, 50, 45),
+			LegLength = 1.1,
+			HeadSize = Vector3.new(1.15, 1.1, 1.15),
+			PointyEars = true,
+			EyeColor = Color3.fromRGB(255, 170, 60),
+			Mouth = true,
 		})
 		-- Horns
 		for _, side in ipairs({ -1, 1 }) do
 			part({
-				Name = "Horn", Shape = "Cylinder", Size = Vector3.new(0.14, 0.14, 0.45),
-				Color = Color3.fromRGB(45, 38, 36), Material = Enum.Material.SmoothPlastic,
-				CFrame = root.CFrame * CFrame.new(side * 0.35, root.Size.Y / 2 + 0.75, 0) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(math.rad(-30), 0, 0),
+				Name = "Horn",
+				Shape = "Cylinder",
+				Size = Vector3.new(0.14, 0.14, 0.45),
+				Color = Color3.fromRGB(45, 38, 36),
+				Material = Enum.Material.SmoothPlastic,
+				CFrame = root.CFrame
+					* CFrame.new(side * 0.35, root.Size.Y / 2 + 0.75, 0)
+					* CFrame.Angles(0, math.rad(90), 0)
+					* CFrame.Angles(math.rad(-30), 0, 0),
 				Parent = model,
 			})
 		end
@@ -725,34 +1027,49 @@ ENEMY_TEMPLATES.FireImp = {
 		emitter.Size = NumberSequence.new(0.25)
 		emitter.Color = ColorSequence.new(Color3.fromRGB(255, 140, 60))
 		emitter.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 1),
+			NumberSequenceKeypoint.new(0, 0.4),
+			NumberSequenceKeypoint.new(1, 1),
 		})
 		emitter.Parent = root
 	end,
 }
 
 ENEMY_TEMPLATES.YoungWyvern = {
-	RootSize = Vector3.new(2.0, 1.8, 4.2), HipHeight = 1.2,
+	RootSize = Vector3.new(2.0, 1.8, 4.2),
+	HipHeight = 1.2,
 	Build = function(model, root, variant)
 		local hide = variant == "Slate" and Color3.fromRGB(95, 110, 125) or Color3.fromRGB(95, 130, 90)
 		buildQuadruped(model, root, {
-			FurColor = hide, BellyColor = Color3.fromRGB(170, 175, 180), HeadColor = hide,
-			Snout = true, Ears = false, Tail = true, LegLength = 1.2,
+			FurColor = hide,
+			BellyColor = Color3.fromRGB(170, 175, 180),
+			HeadColor = hide,
+			Snout = true,
+			Ears = false,
+			Tail = true,
+			LegLength = 1.2,
 			EyeColor = Color3.fromRGB(220, 170, 60),
 		})
 		root.Material = Enum.Material.SmoothPlastic
 		-- Wings: flat beveled panels on the back
 		for _, side in ipairs({ -1, 1 }) do
 			part({
-				Name = "Wing", Size = Vector3.new(2.6, 0.16, 1.8),
-				Color = hide, Material = Enum.Material.SmoothPlastic,
-				CFrame = root.CFrame * CFrame.new(side * 1.6, 0.7, 0.4) * CFrame.Angles(0, 0, side * math.rad(25)),
+				Name = "Wing",
+				Size = Vector3.new(2.6, 0.16, 1.8),
+				Color = hide,
+				Material = Enum.Material.SmoothPlastic,
+				CFrame = root.CFrame
+					* CFrame.new(side * 1.6, 0.7, 0.4)
+					* CFrame.Angles(0, 0, side * math.rad(25)),
 				Parent = model,
 			})
 			part({
-				Name = "WingMembrane", Size = Vector3.new(2.2, 0.12, 1.4),
-				Color = Color3.fromRGB(160, 150, 145), Material = Enum.Material.Fabric,
-				CFrame = root.CFrame * CFrame.new(side * 1.3, 0.45, 0.2) * CFrame.Angles(0, 0, side * math.rad(25)),
+				Name = "WingMembrane",
+				Size = Vector3.new(2.2, 0.12, 1.4),
+				Color = Color3.fromRGB(160, 150, 145),
+				Material = Enum.Material.Fabric,
+				CFrame = root.CFrame
+					* CFrame.new(side * 1.3, 0.45, 0.2)
+					* CFrame.Angles(0, 0, side * math.rad(25)),
 				Parent = model,
 			})
 		end
@@ -761,9 +1078,15 @@ ENEMY_TEMPLATES.YoungWyvern = {
 		if head then
 			for _, side in ipairs({ -1, 1 }) do
 				part({
-					Name = "Horn", Shape = "Cylinder", Size = Vector3.new(0.12, 0.12, 0.5),
-					Color = Color3.fromRGB(225, 218, 200), Material = Enum.Material.SmoothPlastic,
-					CFrame = head.CFrame * CFrame.new(side * 0.35, 0.55, 0.1) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(math.rad(-25), 0, 0),
+					Name = "Horn",
+					Shape = "Cylinder",
+					Size = Vector3.new(0.12, 0.12, 0.5),
+					Color = Color3.fromRGB(225, 218, 200),
+					Material = Enum.Material.SmoothPlastic,
+					CFrame = head.CFrame
+						* CFrame.new(side * 0.35, 0.55, 0.1)
+						* CFrame.Angles(0, math.rad(90), 0)
+						* CFrame.Angles(math.rad(-25), 0, 0),
 					Parent = model,
 				})
 			end
@@ -772,7 +1095,8 @@ ENEMY_TEMPLATES.YoungWyvern = {
 }
 
 ENEMY_TEMPLATES.ForestGuardian = {
-	RootSize = Vector3.new(3.6, 7.2, 2.6), HipHeight = 2.8,
+	RootSize = Vector3.new(3.6, 7.2, 2.6),
+	HipHeight = 2.8,
 	Build = function(model, root, variant)
 		local bark = variant == "Elder" and Color3.fromRGB(70, 52, 40) or Color3.fromRGB(88, 66, 48)
 		root.Color = bark
@@ -780,60 +1104,94 @@ ENEMY_TEMPLATES.ForestGuardian = {
 		-- Wooden head with soft glowing eyes
 		local headCF = root.CFrame * CFrame.new(0, root.Size.Y / 2 + 1.1, 0)
 		part({
-			Name = "Head", Shape = "Ball", Size = Vector3.new(2.0, 2.2, 2.0),
-			Color = bark, Material = Enum.Material.Wood, CFrame = headCF, Parent = model,
+			Name = "Head",
+			Shape = "Ball",
+			Size = Vector3.new(2.0, 2.2, 2.0),
+			Color = bark,
+			Material = Enum.Material.Wood,
+			CFrame = headCF,
+			Parent = model,
 		})
 		for _, xoff in ipairs({ -0.45, 0.45 }) do
 			part({
-				Name = "Eye", Shape = "Ball", Size = Vector3.new(0.4, 0.4, 0.4),
-				Color = Color3.fromRGB(120, 220, 150), Material = Enum.Material.Neon,
-				CFrame = headCF * CFrame.new(xoff, 0.2, -0.95), Parent = model,
+				Name = "Eye",
+				Shape = "Ball",
+				Size = Vector3.new(0.4, 0.4, 0.4),
+				Color = Color3.fromRGB(120, 220, 150),
+				Material = Enum.Material.Neon,
+				CFrame = headCF * CFrame.new(xoff, 0.2, -0.95),
+				Parent = model,
 			})
 		end
 		-- Leafy crown
 		part({
-			Name = "LeafCrown", Shape = "Ball", Size = Vector3.new(2.6, 1.4, 2.6),
-			Color = Color3.fromRGB(70, 120, 60), Material = Enum.Material.Grass,
-			CFrame = headCF * CFrame.new(0, 1.3, 0), Parent = model,
+			Name = "LeafCrown",
+			Shape = "Ball",
+			Size = Vector3.new(2.6, 1.4, 2.6),
+			Color = Color3.fromRGB(70, 120, 60),
+			Material = Enum.Material.Grass,
+			CFrame = headCF * CFrame.new(0, 1.3, 0),
+			Parent = model,
 		})
 		-- Moss shoulders
 		for _, side in ipairs({ -1, 1 }) do
 			part({
-				Name = "MossShoulder", Shape = "Ball", Size = Vector3.new(1.8, 1.2, 1.8),
-				Color = Color3.fromRGB(85, 130, 70), Material = Enum.Material.Grass,
-				CFrame = root.CFrame * CFrame.new(side * 2.2, root.Size.Y / 2 - 0.3, 0), Parent = model,
+				Name = "MossShoulder",
+				Shape = "Ball",
+				Size = Vector3.new(1.8, 1.2, 1.8),
+				Color = Color3.fromRGB(85, 130, 70),
+				Material = Enum.Material.Grass,
+				CFrame = root.CFrame * CFrame.new(side * 2.2, root.Size.Y / 2 - 0.3, 0),
+				Parent = model,
 			})
 			-- Root arms
 			part({
-				Name = "Arm", Shape = "Cylinder", Size = Vector3.new(0.9, 0.9, 4.2),
-				Color = bark, Material = Enum.Material.Wood,
+				Name = "Arm",
+				Shape = "Cylinder",
+				Size = Vector3.new(0.9, 0.9, 4.2),
+				Color = bark,
+				Material = Enum.Material.Wood,
 				CFrame = root.CFrame * CFrame.new(side * 2.4, 0.2, 0) * CFrame.Angles(0, 0, math.rad(90)),
 				Parent = model,
 			})
 			-- Claw hand
 			part({
-				Name = "Claw", Shape = "Ball", Size = Vector3.new(1.0, 1.0, 1.0),
-				Color = bark, Material = Enum.Material.Wood,
-				CFrame = root.CFrame * CFrame.new(side * 2.4, 0.2, -2.3), Parent = model,
-				})
+				Name = "Claw",
+				Shape = "Ball",
+				Size = Vector3.new(1.0, 1.0, 1.0),
+				Color = bark,
+				Material = Enum.Material.Wood,
+				CFrame = root.CFrame * CFrame.new(side * 2.4, 0.2, -2.3),
+				Parent = model,
+			})
 		end
 		-- Thick root legs
 		for _, side in ipairs({ -1, 1 }) do
 			part({
-				Name = "Leg", Shape = "Cylinder", Size = Vector3.new(1.1, 1.1, 2.8),
-				Color = bark, Material = Enum.Material.Wood,
-				CFrame = root.CFrame * CFrame.new(side * 1.1, -root.Size.Y / 2 - 1.3, 0) * CFrame.Angles(0, 0, math.rad(90)),
+				Name = "Leg",
+				Shape = "Cylinder",
+				Size = Vector3.new(1.1, 1.1, 2.8),
+				Color = bark,
+				Material = Enum.Material.Wood,
+				CFrame = root.CFrame
+					* CFrame.new(side * 1.1, -root.Size.Y / 2 - 1.3, 0)
+					* CFrame.Angles(0, 0, math.rad(90)),
 				Parent = model,
 			})
 		end
 		-- Twisting root details on the torso
 		for i = 0, 2 do
 			part({
-				Name = "RootVine", Shape = "Cylinder", Size = Vector3.new(0.35, 0.35, 3.0),
-				Color = Color3.fromRGB(75, 58, 44), Material = Enum.Material.Wood,
-				CFrame = root.CFrame * CFrame.new(-0.8 + i * 0.8, 0.5 - i * 0.7, -root.Size.Z / 2 - 0.1)
-				* CFrame.Angles(math.rad(i * 25 - 25), 0, 0), Parent = model,
-				})
+				Name = "RootVine",
+				Shape = "Cylinder",
+				Size = Vector3.new(0.35, 0.35, 3.0),
+				Color = Color3.fromRGB(75, 58, 44),
+				Material = Enum.Material.Wood,
+				CFrame = root.CFrame
+					* CFrame.new(-0.8 + i * 0.8, 0.5 - i * 0.7, -root.Size.Z / 2 - 0.1)
+					* CFrame.Angles(math.rad(i * 25 - 25), 0, 0),
+				Parent = model,
+			})
 		end
 	end,
 }
@@ -842,17 +1200,32 @@ ENEMY_TEMPLATES.ForestGuardian = {
 
 function CreatureFactory.BuildEnemy(typeId, variant, position)
 	local template = ENEMY_TEMPLATES[typeId]
-	if not template then return nil end
+	if not template then
+		return nil
+	end
 	variant = variant or (math.random() < 0.5 and 1 or 2)
 	local variantName = (type(variant) == "number") and (variant == 1 and "A" or "B") or variant
 	-- map numeric pick to the template's first/second variant name
 	if type(variant) == "number" then
-		local names = ({ Wolf = { "Gray", "Brown" }, WildBoar = { "Brown", "Dark" }, Goblin = { "Green", "Olive" },
-			Bandit = { "Brown", "Gray" }, Skeleton = { "Aged", "Bleached" }, CaveSpider = { "DarkBrown", "Purple" },
-			GiantRat = { "Gray", "Brown" }, Slime = { "Green", "Blue" }, Mushroom = { "Red", "Brown" },
-			StoneCreature = { "Granite", "Slate" }, Kobold = { "Brown", "Green" }, FireImp = { "Basalt", "Ember" },
-			YoungWyvern = { "Green", "Slate" }, ForestGuardian = { "BarkMoss", "Elder" } })[typeId]
-		if names then variantName = names[variant] end
+		local names = ({
+			Wolf = { "Gray", "Brown" },
+			WildBoar = { "Brown", "Dark" },
+			Goblin = { "Green", "Olive" },
+			Bandit = { "Brown", "Gray" },
+			Skeleton = { "Aged", "Bleached" },
+			CaveSpider = { "DarkBrown", "Purple" },
+			GiantRat = { "Gray", "Brown" },
+			Slime = { "Green", "Blue" },
+			Mushroom = { "Red", "Brown" },
+			StoneCreature = { "Granite", "Slate" },
+			Kobold = { "Brown", "Green" },
+			FireImp = { "Basalt", "Ember" },
+			YoungWyvern = { "Green", "Slate" },
+			ForestGuardian = { "BarkMoss", "Elder" },
+		})[typeId]
+		if names then
+			variantName = names[variant]
+		end
 	end
 
 	local model = Instance.new("Model")
@@ -883,7 +1256,9 @@ end
 
 function CreatureFactory.ListTemplates()
 	local list = {}
-	for id in pairs(ENEMY_TEMPLATES) do table.insert(list, id) end
+	for id in pairs(ENEMY_TEMPLATES) do
+		table.insert(list, id)
+	end
 	table.sort(list)
 	return list
 end

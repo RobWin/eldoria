@@ -33,7 +33,7 @@ local notifyFrame = Instance.new("Frame")
 notifyFrame.Name = "Notifications"
 notifyFrame.AnchorPoint = Vector2.new(0.5, 0)
 notifyFrame.Position = UDim2.new(0.5, 0, 0, 12)
-notifyFrame.Size = UDim2.new(0, 400, 0, 200)
+notifyFrame.Size = UDim2.fromOffset(400, 200)
 notifyFrame.BackgroundTransparency = 1
 notifyFrame.Parent = gui
 local notifyLayout = Instance.new("UIListLayout")
@@ -50,7 +50,7 @@ local COLOR_MAP = {
 
 local function pushNotification(message, colorName)
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.new(0, 380, 0, 28)
+	label.Size = UDim2.fromOffset(380, 28)
 	label.BackgroundColor3 = BG
 	label.BackgroundTransparency = 0.15
 	label.TextColor3 = COLOR_MAP[colorName] or TEXT
@@ -62,7 +62,7 @@ local function pushNotification(message, colorName)
 	corner.CornerRadius = UDim.new(0, 6)
 	corner.Parent = label
 	task.delay(3, function()
-		for i = 1, 10 do
+		for _ = 1, 10 do
 			label.BackgroundTransparency += 0.085
 			label.TextTransparency += 0.1
 			task.wait(0.05)
@@ -92,7 +92,7 @@ local function makePanel(title, anchor, position)
 	corner.Parent = panel
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = ACCENT
-		stroke.Transparency = 0.5
+	stroke.Transparency = 0.5
 	stroke.Thickness = 1.5
 	stroke.Parent = panel
 
@@ -129,7 +129,7 @@ end
 local invPanel, invClose = makePanel("Inventory", Vector2.new(0, 0.5), UDim2.new(0, 16, 0.5, -150))
 
 local invGrid = Instance.new("Frame")
-invGrid.Position = UDim2.new(0, 8, 0, 44)
+invGrid.Position = UDim2.fromOffset(8, 44)
 invGrid.Size = UDim2.new(1, -16, 1, -100)
 invGrid.BackgroundTransparency = 1
 invGrid.Parent = invPanel
@@ -154,14 +154,17 @@ invInfo.Parent = invPanel
 
 local function refreshInventory()
 	for _, child in ipairs(invGrid:GetChildren()) do
-		if child:IsA("TextButton") then child:Destroy() end
+		if child:IsA("TextButton") then
+			child:Destroy()
+		end
 	end
 	local order = {}
 	for itemId in pairs(inventory) do
 		table.insert(order, itemId)
 	end
 	table.sort(order, function(a, b)
-		return (ItemData.Get(a) and ItemData.Get(a).Name or a) < (ItemData.Get(b) and ItemData.Get(b).Name or b)
+		return (ItemData.Get(a) and ItemData.Get(a).Name or a)
+			< (ItemData.Get(b) and ItemData.Get(b).Name or b)
 	end)
 	for _, itemId in ipairs(order) do
 		local count = inventory[itemId]
@@ -179,7 +182,7 @@ local function refreshInventory()
 
 			local icon = Instance.new("Frame")
 			icon.AnchorPoint = Vector2.new(0.5, 0.5)
-			icon.Position = UDim2.new(0.35, 0, 0.5, 0)
+			icon.Position = UDim2.fromScale(0.35, 0.5)
 			icon.Size = UDim2.fromOffset(26, 34)
 			icon.BackgroundColor3 = data.Color
 			icon.Parent = slot
@@ -217,12 +220,12 @@ end)
 local craftPanel, craftClose = makePanel("Crafting", Vector2.new(1, 0.5), UDim2.new(1, -16, 0.5, -150))
 
 local craftList = Instance.new("ScrollingFrame")
-craftList.Position = UDim2.new(0, 8, 0, 44)
+craftList.Position = UDim2.fromOffset(8, 44)
 craftList.Size = UDim2.new(1, -16, 1, -56)
 craftList.BackgroundTransparency = 1
 craftList.BorderSizePixel = 0
 craftList.ScrollBarThickness = 4
-craftList.CanvasSize = UDim2.new(0, 0, 0, 0)
+craftList.CanvasSize = UDim2.fromOffset(0, 0)
 craftList.AutomaticCanvasSize = Enum.AutomaticSize.Y
 craftList.Parent = craftPanel
 local craftLayout = Instance.new("UIListLayout")
@@ -242,7 +245,9 @@ end
 
 local function refreshCrafting()
 	for _, child in ipairs(craftList:GetChildren()) do
-		if child:IsA("Frame") then child:Destroy() end
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
 	end
 	local idx = 0
 	for recipeId, recipe in pairs(ItemData.Recipes) do
@@ -258,7 +263,7 @@ local function refreshCrafting()
 		rcorner.Parent = row
 
 		local nameLabel = Instance.new("TextLabel")
-		nameLabel.Position = UDim2.new(0, 10, 0, 6)
+		nameLabel.Position = UDim2.fromOffset(10, 6)
 		nameLabel.Size = UDim2.new(1, -20, 0, 20)
 		nameLabel.BackgroundTransparency = 1
 		nameLabel.Text = data.Name
@@ -269,7 +274,7 @@ local function refreshCrafting()
 		nameLabel.Parent = row
 
 		local ingLabel = Instance.new("TextLabel")
-		ingLabel.Position = UDim2.new(0, 10, 0, 28)
+		ingLabel.Position = UDim2.fromOffset(10, 28)
 		ingLabel.Size = UDim2.new(1, -90, 0, 30)
 		ingLabel.BackgroundTransparency = 1
 		ingLabel.Text = ingredientText(recipe.Ingredients)
@@ -282,7 +287,9 @@ local function refreshCrafting()
 
 		local canCraft = true
 		for itemId, count in pairs(recipe.Ingredients) do
-			if (inventory[itemId] or 0) < count then canCraft = false end
+			if (inventory[itemId] or 0) < count then
+				canCraft = false
+			end
 		end
 
 		local craftBtn = Instance.new("TextButton")
@@ -307,7 +314,9 @@ local function refreshCrafting()
 end
 
 Remotes.SyncInventory.OnClientEvent:Connect(function()
-	if craftPanel.Visible then refreshCrafting() end
+	if craftPanel.Visible then
+		refreshCrafting()
+	end
 end)
 
 -- ========================= TOGGLE BUTTONS & KEYS =========================
@@ -339,18 +348,34 @@ local craftButton = makeToggleButton("Crafting [C]", 142)
 
 local function togglePanel(panel)
 	panel.Visible = not panel.Visible
-	if panel == craftPanel and panel.Visible then refreshCrafting() end
+	if panel == craftPanel and panel.Visible then
+		refreshCrafting()
+	end
 end
 
-invButton.MouseButton1Click:Connect(function() togglePanel(invPanel) end)
-craftButton.MouseButton1Click:Connect(function() togglePanel(craftPanel) end)
-invClose.MouseButton1Click:Connect(function() invPanel.Visible = false end)
-craftClose.MouseButton1Click:Connect(function() craftPanel.Visible = false end)
+invButton.MouseButton1Click:Connect(function()
+	togglePanel(invPanel)
+end)
+craftButton.MouseButton1Click:Connect(function()
+	togglePanel(craftPanel)
+end)
+invClose.MouseButton1Click:Connect(function()
+	invPanel.Visible = false
+end)
+craftClose.MouseButton1Click:Connect(function()
+	craftPanel.Visible = false
+end)
 
 UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then return end
-	if input.KeyCode == Enum.KeyCode.E then togglePanel(invPanel) end
-	if input.KeyCode == Enum.KeyCode.C then togglePanel(craftPanel) end
+	if processed then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.E then
+		togglePanel(invPanel)
+	end
+	if input.KeyCode == Enum.KeyCode.C then
+		togglePanel(craftPanel)
+	end
 end)
 
 pushNotification("Welcome to Eldoria! Harvest resources, craft gear, and explore.", "yellow")

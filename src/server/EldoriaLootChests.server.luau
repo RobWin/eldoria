@@ -22,16 +22,16 @@ local CHEST_COOLDOWN = 180
 
 -- Weighted loot table: {itemId, min, max, weight}
 local LOOT_TABLE = {
-	{"Wood", 2, 5, 30},
-	{"Stone", 2, 4, 25},
-	{"Herb", 1, 3, 20},
-	{"IronOre", 1, 2, 15},
-	{"HealingSalve", 1, 2, 7},
-	{"GoblinTrinket", 1, 1, 3},
-	{"Elderwood", 1, 2, 10},
-	{"Moonpetal", 1, 2, 8},
-	{"Glowcap", 1, 2, 8},
-	{"MoonSalve", 1, 1, 4},
+	{ "Wood", 2, 5, 30 },
+	{ "Stone", 2, 4, 25 },
+	{ "Herb", 1, 3, 20 },
+	{ "IronOre", 1, 2, 15 },
+	{ "HealingSalve", 1, 2, 7 },
+	{ "GoblinTrinket", 1, 1, 3 },
+	{ "Elderwood", 1, 2, 10 },
+	{ "Moonpetal", 1, 2, 8 },
+	{ "Glowcap", 1, 2, 8 },
+	{ "MoonSalve", 1, 1, 4 },
 }
 
 local function rollLoot()
@@ -105,7 +105,7 @@ local function makeChest(position)
 			if body.Parent then
 				open = true
 				lid.CFrame = body.CFrame * CFrame.new(0, 1.8, 0)
-				end
+			end
 		end)
 	end)
 
@@ -114,20 +114,20 @@ end
 
 -- Chest locations across Greenvale: {x, z, yOffset}
 local LOCATIONS = {
-	{350, -245, 8},
-	{300, 205, 3},
-	{335, 218, 3},
-	{415, 335, 2},
-	{-30, 30, 3},
-	{128, 100, 2},
-	{200, 100, 3},
-	{-120, 55, 2},
-	{-300, -300, 3},
-	{150, 350, 2},
-	{-150, -750, 4}, -- Moon Temple altar
-	{60, -560, 6},   -- elven settlement ground
-	{-250, -650, 3}, -- silverwood mound
-	{350, -580, 3},  -- silverwood east
+	{ 350, -245, 8 },
+	{ 300, 205, 3 },
+	{ 335, 218, 3 },
+	{ 415, 335, 2 },
+	{ -30, 30, 3 },
+	{ 128, 100, 2 },
+	{ 200, 100, 3 },
+	{ -120, 55, 2 },
+	{ -300, -300, 3 },
+	{ 150, 350, 2 },
+	{ -150, -750, 4 }, -- Moon Temple altar
+	{ 60, -560, 6 }, -- elven settlement ground
+	{ -250, -650, 3 }, -- silverwood mound
+	{ 350, -580, 3 }, -- silverwood east
 }
 
 local chestFolder = Instance.new("Folder")
