@@ -6,7 +6,7 @@
 	remote. The server (vendor systems/Combat.luau) validates the weapon, cooldown, range and line
 	of sight and decides the hit. Hit feedback (flash, numbers, vignette, hitstop) lives in
 EldoriaHitFeedback.client.luau.
-	Vendor client modules (CombatInput, ToolEquip) stay unmapped. Verified once in a scratch place against the real SurvivorCore with placeholder animations (commit 405e866, not as committed); see docs/MELEE-ANIMATION.md.
+	Vendor client modules (CombatInput, ToolEquip) stay unmapped. Verified against the real SurvivorCore in a scratch place with placeholder animations; first run 405e866 plus patch, fresh re-run on the committed content 2026-12-20 (unpatched), see docs/MELEE-ANIMATION.md; the WaitForChild fallback branch and the race itself were not exercised.
 ]]
 
 local Players = game:GetService("Players")

@@ -1,0 +1,250 @@
+{
+  "kit": "characters-dwarf-v2",
+  "units": "studs",
+  "axes": "Roblox (character faces -Z, left = -X); converted from Blender (faces -Y, left = +X)",
+  "assumptions": [
+    "Body attachment positions are from an APPROXIMATE R15 block rig; check against the real rig in Studio.",
+    "handleAttachmentPositionStuds assumes the 3D Importer centres the MeshPart on its bounding box and keeps the Blender front as Roblox front; verify after import.",
+    "Dwarf_Goggles sit on the Dwarf_Helmet dome; worn without the helmet they float above the head."
+  ],
+  "accessories": [
+    {
+      "id": "CHR-DWF-001",
+      "name": "Dwarf_Helmet",
+      "attachment": "HairAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.21,
+        0.0554
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.6,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-DWF-002",
+      "name": "Dwarf_Beard",
+      "attachment": "FaceFrontAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.795,
+        -0.1008
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        -0.6
+      ]
+    },
+    {
+      "id": "CHR-DWF-003",
+      "name": "Dwarf_BeardBraid_L",
+      "attachment": "FaceFrontAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.3984,
+        1.7427,
+        0.3019
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        -0.6
+      ]
+    },
+    {
+      "id": "CHR-DWF-004",
+      "name": "Dwarf_BeardBraid_R",
+      "attachment": "FaceFrontAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        -0.3984,
+        1.7427,
+        0.3019
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        -0.6
+      ]
+    },
+    {
+      "id": "CHR-DWF-005",
+      "name": "Dwarf_Pauldron_L",
+      "attachment": "LeftShoulderAttachment",
+      "bodyPart": "LeftUpperArm",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.1496,
+        -0.04,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.45,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-DWF-006",
+      "name": "Dwarf_Pauldron_R",
+      "attachment": "RightShoulderAttachment",
+      "bodyPart": "RightUpperArm",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        -0.1496,
+        -0.04,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.45,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-DWF-007",
+      "name": "Dwarf_Chestplate",
+      "attachment": "BodyFrontAttachment",
+      "bodyPart": "UpperTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.4,
+        -0.5
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        -0.5
+      ]
+    },
+    {
+      "id": "CHR-DWF-008",
+      "name": "Dwarf_Apron",
+      "attachment": "WaistFrontAttachment",
+      "bodyPart": "LowerTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.47,
+        0.2975
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.2,
+        -0.5
+      ]
+    },
+    {
+      "id": "CHR-DWF-009",
+      "name": "Dwarf_Belt",
+      "attachment": "WaistFrontAttachment",
+      "bodyPart": "LowerTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        -0.13,
+        -0.3825
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.2,
+        -0.5
+      ]
+    },
+    {
+      "id": "CHR-DWF-010",
+      "name": "Dwarf_Bracer_L",
+      "attachment": "LeftGripAttachment",
+      "bodyPart": "LeftHand",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0425,
+        -0.5,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-DWF-011",
+      "name": "Dwarf_Bracer_R",
+      "attachment": "RightGripAttachment",
+      "bodyPart": "RightHand",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        -0.0425,
+        -0.5,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-DWF-012",
+      "name": "Dwarf_Boot_L",
+      "attachment": "LeftFootAttachment",
+      "bodyPart": "LeftFoot",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        -0.54,
+        0.115
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-DWF-013",
+      "name": "Dwarf_Boot_R",
+      "attachment": "RightFootAttachment",
+      "bodyPart": "RightFoot",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        -0.54,
+        0.115
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-DWF-014",
+      "name": "Dwarf_Goggles",
+      "attachment": "HatAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        -0.05,
+        0.0499
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.6,
+        0.0
+      ]
+    }
+  ]
+}

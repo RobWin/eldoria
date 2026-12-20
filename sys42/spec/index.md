@@ -181,6 +181,8 @@
 - [[DR-012-stream-worlds-and-profile-before-optimizing]]
 - [[DR-013-use-deterministic-gameplay-tests-and-isolated-engine-verification]]
 
+- [[DR-016-roblox-native-monetization-policy-and-safe-defaults]]
+
 ## domain terms
 
 - [[DT-001-spatial-inventory]]

@@ -10,7 +10,10 @@
 	KeyframeMarkers only toggle the optional weapon Trail (presentation).
 	Without an authored track a step with a `pose` runs the procedural swing (joint offsets, PreSimulation)
 	instead of the default toolslash. With neither id nor pose for a weapon type, swing() returns false and
-	EldoriaCombat keeps the original behaviour (default "Slash" toolanim, immediate send). Verified once in a scratch place against the real SurvivorCore with placeholder animations (commit 405e866, not as committed); see docs/MELEE-ANIMATION.md.
+	EldoriaCombat keeps the original behaviour (default "Slash" toolanim, immediate send). The combo/send path
+	was verified against the real SurvivorCore in a scratch place with placeholder animations (first run 405e866
+	plus patch, re-run on the committed content 2026-12-20, unpatched); the procedural pose itself is not yet
+	verified in Studio. See docs/MELEE-ANIMATION.md; the WaitForChild fallback branch and the race were not exercised.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

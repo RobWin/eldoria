@@ -223,8 +223,20 @@ local guardIo = {
 for _, case in ipairs(require("./shared/SurvivorCoreGuardCases")) do
 	table.insert(suites, { case = case, subject = guardIo })
 end
+for _, case in ipairs(require("./shared/RaceBodyCases")) do
+	table.insert(suites, { case = case, subject = guardIo })
+end
 for _, case in ipairs(require("./shared/EnemyPlacementCases")) do
 	table.insert(suites, { case = case, subject = guardIo })
+end
+
+-- Pure monetization policy; no runtime shop is wired here.
+local policyGate = luau.load(fs.readFile("src/server/PolicyGate.luau"), {
+	debugName = "PolicyGate",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/PolicyGateCases")) do
+	table.insert(suites, { case = case, subject = policyGate })
 end
 
 local passed, failed = 0, 0

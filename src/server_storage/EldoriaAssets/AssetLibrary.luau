@@ -9,6 +9,34 @@ local function approved(folder, name, className)
 	return nil
 end
 
+-- Humanoid:AddAccessory creates either a Weld ("AccessoryWeld") or a
+-- RigidConstraint ("AccessoryRigidConstraint"); check by class, not name.
+local function hasAccessoryJoint(handle)
+	for _, child in handle:GetChildren() do
+		if child:IsA("Weld") and child.Part0 and child.Part1 then
+			return true
+		end
+		if child:IsA("RigidConstraint") and child.Attachment0 and child.Attachment1 then
+			return true
+		end
+	end
+	return false
+end
+
+local OUTFIT_FOLDERS = { "Hair", "Faces", "Armor", "Clothing", "Accessories" }
+
+local function hasSetToken(sets, setName)
+	if type(sets) ~= "string" then
+		return false
+	end
+	for token in string.gmatch(sets, "[^,;%s]+") do
+		if token == setName then
+			return true
+		end
+	end
+	return false
+end
+
 function Assets.GetBody(raceId)
 	return approved("Bodies", raceId, "HumanoidDescription")
 end
@@ -85,7 +113,7 @@ function Assets.SetAccessory(character, slot, assetId)
 		part.Massless = true
 		part.Anchored = false
 		local success = pcall(humanoid.AddAccessory, humanoid, nextAccessory)
-		if not success or not part:FindFirstChild("AccessoryWeld") then
+		if not success or not hasAccessoryJoint(part) then
 			nextAccessory:Destroy()
 			return false
 		end
@@ -100,6 +128,98 @@ function Assets.SetAccessory(character, slot, assetId)
 		end
 	end
 	return true
+end
+
+-- Approved Accessory templates whose Sets attribute contains setName as an exact token.
+function Assets.GetOutfitTemplates(setName)
+	local result = {}
+	if type(setName) ~= "string" or setName == "" then
+		return result
+	end
+	for _, folderName in OUTFIT_FOLDERS do
+		local folder = Library:FindFirstChild(folderName)
+		if folder then
+			local found = {}
+			for _, template in folder:GetChildren() do
+				local handle = template:IsA("Accessory") and template:FindFirstChild("Handle")
+				if
+					handle
+					and handle:IsA("MeshPart")
+					and handle.MeshId ~= ""
+					and template:GetAttribute("ReviewStatus") == "Approved"
+					and hasSetToken(template:GetAttribute("Sets"), setName)
+				then
+					table.insert(found, template)
+				end
+			end
+			table.sort(found, function(a, b)
+				return a.Name < b.Name
+			end)
+			for _, template in found do
+				table.insert(result, template)
+			end
+		end
+	end
+	return result
+end
+
+function Assets.ClearOutfit(character)
+	for _, child in character:GetChildren() do
+		if child:IsA("Accessory") and child:GetAttribute("EldoriaOutfit") ~= nil then
+			child:Destroy()
+		end
+	end
+end
+
+-- Replaces any previous outfit pieces. No yielding between removal and adding.
+-- Returns { applied = { {Name, Folder, Replaces} }, skipped = { {Name, Reason} } }.
+function Assets.ApplyOutfit(character, setName)
+	local applied, skipped = {}, {}
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return { applied = applied, skipped = skipped }
+	end
+	local templates = Assets.GetOutfitTemplates(setName)
+	Assets.ClearOutfit(character)
+	for _, template in templates do
+		local handle = template:FindFirstChild("Handle")
+		local anchor = handle and handle:FindFirstChildOfClass("Attachment")
+		local bodyAnchor
+		if anchor then
+			for _, bodyPart in character:GetChildren() do
+				local candidate = bodyPart:IsA("BasePart") and bodyPart:FindFirstChild(anchor.Name)
+				if candidate and candidate:IsA("Attachment") then
+					bodyAnchor = candidate
+					break
+				end
+			end
+		end
+		if not bodyAnchor then
+			table.insert(skipped, { Name = template.Name, Reason = "no body attachment" })
+		else
+			local clone = template:Clone()
+			clone:SetAttribute("EldoriaOutfit", setName)
+			local part = clone.Handle
+			part.CanCollide = false
+			part.CanTouch = false
+			part.CanQuery = false
+			part.Massless = true
+			part.Anchored = false
+			local ok = pcall(humanoid.AddAccessory, humanoid, clone)
+			if ok and hasAccessoryJoint(part) then
+				local replaces = template:GetAttribute("Replaces")
+				table.insert(applied, {
+					Name = template.Name,
+					Folder = template.Parent.Name,
+					Replaces = if type(replaces) == "string" then replaces else nil,
+				})
+			else
+				clone:Destroy()
+				table.insert(skipped, { Name = template.Name, Reason = "attach failed" })
+			end
+		end
+	end
+	return { applied = applied, skipped = skipped }
 end
 
 return Assets

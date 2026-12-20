@@ -54,3 +54,8 @@ Acceptance criteria and automated tests pass; document contracts and limitations
 
 > [!note] Open points
 > Review scope and acceptance evidence; no implementation status inferred from backlog.
+
+
+## Current implementation evidence
+
+Pure server PolicyGate and Lune cases in PR #53; no runtime purchase flow or platform call wired. [[DR-016-roblox-native-monetization-policy-and-safe-defaults]]. All sales remain disabled until product-level review and durable fulfillment (#12/#16).
