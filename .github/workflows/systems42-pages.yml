@@ -63,3 +63,39 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  verify-public:
+    name: Verify published documentation (anonymous HTTPS)
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Fetch public dashboard and requirements
+        env:
+          SITE_URL: https://robwin.github.io/eldoria/
+        run: |
+          set -euo pipefail
+          for route in "" "arc42/" "req42/" "search.json"; do
+            file="home.html"
+            if [[ -n "$route" ]]; then file="${route//\//_}"; fi
+            curl --fail --silent --show-error --location \
+              --proto '=https' --proto-redir '=https' \
+              --retry 5 --retry-all-errors --retry-delay 4 --retry-max-time 90 \
+              --connect-timeout 8 --max-time 20 \
+              --output "$file" --write-out '%{http_code} %{url_effective}\n' "${SITE_URL}${route}"
+            test -s "$file"
+          done
+          grep -qi 'Eldoria' home.html
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          index = json.loads(Path("search.json").read_text())
+          records = index["records"]
+          assert isinstance(records, list) and records, "Empty documentation search index"
+          serialized = json.dumps(records)
+          for requirement in ("FR-025", "QR-014"):
+              assert requirement in serialized, f"Missing expected requirement: {requirement}"
+          print(f"Public Eldoria dashboard and search index verified ({len(records)} records).")
+          PY
