@@ -65,3 +65,10 @@ if len(sys.argv) > 2:
         print(f"{'PASS' if matched else 'FAIL'} {query}: {top}")
     assert passed >= 9, f"Search relevance: {passed}/10, expected >=9/10"
     print(f"Native dashboard search relevance: {passed}/10 queries passed.")
+
+# Verify the published architecture includes both existing and target blocks.
+for ident in ("BB-001", "BB-020", "BB-022", "BB-024", "BB-030", "BB-035", "EIF-002", "EIF-007", "CTX-001"):
+    assert ident in by_id, f"Missing architecture search record {ident}"
+assert "current-architecture" in by_id["BB-022"]["fields"]["tags"]
+assert "target-architecture" in by_id["BB-035"]["fields"]["tags"]
+print("Architecture and dependency search records verified.")

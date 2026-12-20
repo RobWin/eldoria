@@ -19,3 +19,8 @@ Use ordinary Git for the current small `.rbxl` snapshot and text/config sources.
 ## Local agent-assisted production
 
 See [Local Asset Stack](LOCAL-ASSET-STACK.md) for installation, commands, upstream Blender skills, Roblox Studio MCP integration and the acceptance checklist. Editable sources and asset briefs are tracked separately from generated exports, previews and reports. The headless workflow is an authoring tool, not a replacement for Studio's world or Rojo's code management. Only an authorized test-place import can verify actual engine compatibility.
+
+
+## Source-backed inventory
+
+See [MODEL-INVENTORY.md](MODEL-INVENTORY.md) for verified source definitions, model templates, visual maturity and unverified Studio assets. Do not equate procedural variants, item definitions or design entries with approved mesh files.

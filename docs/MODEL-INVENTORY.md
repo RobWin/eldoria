@@ -1,0 +1,65 @@
+# Asset and model inventory
+
+Audit baseline: [d3fdf90](https://github.com/RobWin/eldoria/commit/d3fdf90c4118fa7faee6189aa9e214b0d6516c51), 2026-12-20. Source evidence, not visual inspection. No approved model count is known: the repository has no tracked .blend or .glb model sources/exports at this revision and the binary place/live Studio descendants were not enumerated. Existing model factories create prototypes; approved assets may exist in Studio. The demo-crate is a technical fixture brief, not a confirmed rendered production asset.
+
+## Playable race models (4 definitions and procedural appearance paths)
+
+| Race ID | Health | Speed multiplier | Damage multiplier | Harvest bonus | Art intent |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Human | 100 | 1.0 | 1.0 | 0 | Blue/brown tunic; steel/silver; brown, black or blonde hair |
+| Elf | 80 | 1.25 | 1.0 | 0 | Forest green/brown, pointed ears, long hair, gold; silver/blonde/brown |
+| Dwarf | 150 | 0.9 | 1.0 | 1 | Broad silhouette, braided beard, bronze/iron; brown/red/gray |
+| Orc | 100 | 1.0 | 1.25 | 0 | Olive skin, tusks, dark hair, leather/fur/iron |
+
+Sources: [src/shared/Eldoria/RaceData.luau](https://github.com/RobWin/eldoria/blob/d3fdf90c4118fa7faee6189aa9e214b0d6516c51/src/shared/Eldoria/RaceData.luau), [src/shared/Eldoria/CreatureFactory.luau](https://github.com/RobWin/eldoria/blob/d3fdf90c4118fa7faee6189aa9e214b0d6516c51/src/shared/Eldoria/CreatureFactory.luau), [src/server/EldoriaRaceSystem.server.luau](https://github.com/RobWin/eldoria/blob/d3fdf90c4118fa7faee6189aa9e214b0d6516c51/src/server/EldoriaRaceSystem.server.luau). Race-specific visual variants are not separate rigged mesh files. No separately authored male/female model is evidenced. Art direction is not an implemented asset.
+
+## Creature models (14 templates, 28 variant keys/combinations)
+
+| Template ID | Variant keys | HP | Damage | Loot key | Source-defined spawn area |
+| --- | --- | ---: | ---: | --- | --- |
+| Wolf | Gray / Brown | 30 | 6 | WolfPelt | Greenvale meadows |
+| WildBoar | Brown / Dark | 45 | 9 | BoarHide | Greenvale meadows |
+| Goblin | Green / Olive | 40 | 8 | GoblinTrinket | Goblin Camp |
+| Bandit | Brown / Gray | 60 | 12 | BanditCoin | Old Watchtower |
+| Skeleton | Aged / Bleached | 55 | 11 | BoneShard | Moon Temple |
+| CaveSpider | DarkBrown / Purple | 35 | 7 | SpiderSilk | Moon Temple |
+| GiantRat | Gray / Brown | 20 | 4 | RatTail | Old Watchtower |
+| Slime | Green / Blue | 25 | 5 | SlimeGel | HomeBase vicinity |
+| Mushroom | Red / Brown | 30 | 6 | Glowcap | Deep forest |
+| StoneCreature | Granite / Slate | 90 | 14 | StoneShard | Moon Temple |
+| Kobold | Brown / Green | 30 | 6 | IronOre | Goblin Camp |
+| FireImp | Basalt / Ember | 40 | 10 | ImpAsh | Moon Temple |
+| YoungWyvern | Green / Slate | 120 | 18 | WyvernScale | Moon Temple vicinity |
+| ForestGuardian | BarkMoss / Elder | 140 | 16 | Elderwood | Silverwood depths |
+
+Source: [src/shared/Eldoria/CreatureFactory.luau](https://github.com/RobWin/eldoria/blob/d3fdf90c4118fa7faee6189aa9e214b0d6516c51/src/shared/Eldoria/CreatureFactory.luau) and [src/server/EldoriaServer.server.luau](https://github.com/RobWin/eldoria/blob/d3fdf90c4118fa7faee6189aa9e214b0d6516c51/src/server/EldoriaServer.server.luau). HP/damage are current source data, not approved balance. Spawn area labels are comments/configuration, not inspected world geometry. Factory uses primitive welded models; approved templates require HumanoidRootPart, Humanoid and Animator. No verified animation rig inventory.
+
+## Equipment models (six tool definitions)
+
+| Item ID | Damage | Harvest bonus | Recipe / acquisition |
+| --- | ---: | ---: | --- |
+| OldSword | 10 | 0 | Starter weapon; no recipe |
+| WoodenSword | 12 | 0 | 4 Wood |
+| StoneAxe | 8 | 1 | 3 Stone + 2 Wood |
+| StonePickaxe | 7 | 1 | No recipe in current catalog |
+| IronSword | 22 | 0 | 3 IronOre + 1 Wood |
+| ElderStaff | 26 | 1 | 3 Elderwood + 1 Moonpetal |
+
+Generic fallback creates a primitive Handle and Blade; an approved Tool must provide MeshPart Handle and MeshId. A distinct textured mesh per weapon is not evidenced. ItemData also defines 18 materials (Wood, Stone, IronOre, Herb, WolfPelt, GoblinTrinket, Elderwood, Moonpetal, Glowcap, BoarHide, BanditCoin, BoneShard, SpiderSilk, RatTail, SlimeGel, StoneShard, ImpAsh, WyvernScale) and 2 consumables (HealingSalve 50 HP, MoonSalve 100 HP), six recipes total. These are logical definitions, not 26 independently modeled meshes.
+
+## World and props
+
+Source-defined pickups: Wood, Stone, Herb, IronOre, Moonpetal, Glowcap; procedural loot chests. Studio snapshot preserves world baseline; references HomeBase, Greenvale, Goblin Camp, Old Watchtower, Moon Temple, Silverwood depths. A named POI is not proof of a castle/terrain model. Inspect Studio hierarchy, model parts, asset IDs, textures, animations and rights before counting actual assets.
+
+## Model lifecycle and missing categories
+
+| Category | Evidence now | Next gate |
+| --- | --- | --- |
+| Bodies / hair / faces | Race appearance prototypes and approved body/accessory lookup contract | Inspect Studio Bodies/Hair/Faces; authored rig variants, attachments and review |
+| Armor / clothing / shields / bows / quivers / bags | Art/design and asset intake contract; no source-defined armor/bow/shield item or committed production mesh verified | Item schema, separate meshes, fitting across four races, test |
+| Creature meshes and animations | 14 procedural templates and variants | Audit imported models; author rig and animations; collision and two-client QA |
+| Buildings / terrain / vegetation | Studio-owned snapshot; no separate editable mesh catalog verified | Inventory instance tree, modular kit and source ownership |
+| Props | Procedural chests and pickups; one demo crate JSON specification | Generate and inspect .blend/GLB/4 previews; import with approval |
+| Hosted references | FireImp texture `rbxassetid://243098098` in CreatureFactory | Review rights; enumerate all other asset IDs in live Studio |
+
+Asset catalog intake: stable key, category, source file or Roblox ID, creator, license, review status, rig/material dependencies, triangle budget, preview and test evidence. For an actual model count use approved catalog records, not template names. See [asset pipeline](ASSET-PIPELINE.md) and [local asset stack](LOCAL-ASSET-STACK.md).
