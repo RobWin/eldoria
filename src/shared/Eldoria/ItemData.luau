@@ -46,18 +46,21 @@ ItemData.Items = {
 		Description = "Crude but curious goblin crafting.",
 	},
 	Elderwood = {
+		rarity = "Uncommon",
 		Name = "Elderwood",
 		Type = "Material",
 		Color = Color3.fromRGB(110, 90, 160),
 		Description = "Magically hardened wood from Silverwood elder trees.",
 	},
 	Moonpetal = {
+		rarity = "Uncommon",
 		Name = "Moonpetal",
 		Type = "Material",
 		Color = Color3.fromRGB(190, 160, 255),
 		Description = "A silver blossom that blooms under starlight.",
 	},
 	Glowcap = {
+		rarity = "Uncommon",
 		Name = "Glowcap",
 		Type = "Material",
 		Color = Color3.fromRGB(90, 200, 255),
@@ -106,12 +109,14 @@ ItemData.Items = {
 		Description = "Animated fragment of a stone creature.",
 	},
 	ImpAsh = {
+		rarity = "Uncommon",
 		Name = "Imp Ash",
 		Type = "Material",
 		Color = Color3.fromRGB(200, 110, 70),
 		Description = "Warm ash left behind by a fire imp.",
 	},
 	WyvernScale = {
+		rarity = "Rare",
 		Name = "Wyvern Scale",
 		Type = "Material",
 		Color = Color3.fromRGB(110, 140, 120),
@@ -153,6 +158,7 @@ ItemData.Items = {
 		Description = "Grants +1 resource per harvest. Ideal for mining stone and ore.",
 	},
 	IronSword = {
+		rarity = "Uncommon",
 		Name = "Iron Sword",
 		Type = "Tool",
 		weaponType = "sword",
@@ -161,6 +167,7 @@ ItemData.Items = {
 		Description = "A keen blade forged from cave iron.",
 	},
 	ElderStaff = {
+		rarity = "Rare",
 		Name = "Elder Staff",
 		Type = "Tool",
 		Color = Color3.fromRGB(110, 90, 160),
@@ -171,6 +178,7 @@ ItemData.Items = {
 
 	-- Consumables
 	HealingSalve = {
+		rarity = "Uncommon",
 		Name = "Healing Salve",
 		Type = "Consumable",
 		Color = Color3.fromRGB(230, 120, 120),
@@ -178,6 +186,7 @@ ItemData.Items = {
 		Description = "Restores 50 health. Made from Glowfern.",
 	},
 	MoonSalve = {
+		rarity = "Uncommon",
 		Name = "Moon Salve",
 		Type = "Consumable",
 		Color = Color3.fromRGB(190, 160, 255),

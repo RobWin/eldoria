@@ -230,6 +230,32 @@ for _, case in ipairs(require("./shared/EnemyPlacementCases")) do
 	table.insert(suites, { case = case, subject = guardIo })
 end
 
+-- UI foundation: pure theme/icon/layout data plus source guards for UiKit and the gallery.
+local uiTheme = luau.load(fs.readFile("src/shared/Eldoria/UiTheme.luau"), {
+	debugName = "UiTheme",
+	injectGlobals = true,
+})()
+local itemIcons = luau.load(fs.readFile("src/shared/Eldoria/ItemIcons.luau"), {
+	debugName = "ItemIcons",
+	injectGlobals = true,
+})()
+local uiLayout = luau.load(fs.readFile("src/shared/Eldoria/UiLayout.luau"), {
+	debugName = "UiLayout",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/UiKitCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			icons = itemIcons,
+			theme = uiTheme,
+			layout = uiLayout,
+			items = catalog.Items,
+			read = fs.readFile,
+		},
+	})
+end
+
 -- Pure monetization policy; no runtime shop is wired here.
 local policyGate = luau.load(fs.readFile("src/server/PolicyGate.luau"), {
 	debugName = "PolicyGate",
