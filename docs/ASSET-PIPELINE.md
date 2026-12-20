@@ -10,7 +10,7 @@ For each production asset, record a stable project key, category, Roblox asset I
 
 ## Workflow
 
-Preserve original source files where available. Review every imported model and its descendants for scripts, external references, scale, anchoring, collisions, texture resolution, and mobile cost. Keep reusable templates separate from gameplay stats. Do not upload or republish assets until ownership, license, and required permissions have been verified.
+Preserve original source files where available. Review every imported model and its descendants for scripts, external references, scale, anchoring, collisions, texture resolution, and desktop (PC) rendering cost. Eldoria targets PC players and favours detail over phone budgets (owner decision 2026-12-20). Keep reusable templates separate from gameplay stats. Do not upload or republish assets until ownership, license, and required permissions have been verified.
 
 ## Storage policy
 
@@ -24,3 +24,20 @@ See [Local Asset Stack](LOCAL-ASSET-STACK.md) for installation, commands, upstre
 ## Source-backed inventory
 
 See [MODEL-INVENTORY.md](MODEL-INVENTORY.md) for verified source definitions, model templates, visual maturity and unverified Studio assets. Do not equate procedural variants, item definitions or design entries with approved mesh files.
+
+## Environment slice (candidates)
+
+See [ENVIRONMENT-SLICE-CATALOG.md](ENVIRONMENT-SLICE-CATALOG.md): 46 first-party prototype models (35 environment, 8 weapons, 3 items) with the editable source in `assets/source/eldoria-environment-library.blend`. They are candidates only; Studio import is unverified and nothing is uploaded.
+
+## Generators
+
+`tools/gen/` holds Blender-headless generators that rebuild kit assets from code (Blender's bundled Python only).
+
+- `tools/gen/common.py` is the shared, frozen helper API (palettes per world, `_Neon` materials, bevelled builders, `begin_asset`/`finish_asset`, `check_asset` QA, four-view Workbench previews, FBX export (`export_fbx`) with the settings of `tools/export-roblox-fbx.py`, run in the current scene with a per-file check that the FBX holds at least one Geometry entry per mesh object (it raises otherwise), and `main`, which never overwrites an existing .blend). Its docstring lists the API; extend in your own generator instead of changing it.
+- `tools/gen/upgrade_existing.py` writes `assets/source/eldoria-environment-library-v2.blend`: 25 owned assets rebuilt, the other 21 appended from the v1 file with modifiers and transforms baked (shape unchanged). Inherited v1 defects are explicit QA waivers in `assets/specs/environment-library-v2.json`.
+- Run a generator (delete or rename the old output first; previews go to the ignored `assets/previews/`):
+  `blender --background --factory-startup --disable-autoexec --python tools/gen/upgrade_existing.py -- assets/source --previews assets/previews/environment-library-v2`
+- `npm run assets -- prepare <id>` handles one asset per .blend and cannot process multi-asset kit files. Check a kit with
+  `blender --background --factory-startup --disable-autoexec assets/source/eldoria-environment-library-v2.blend --python tools/gen/validate_kit.py -- assets/specs/environment-library-v2.json` (exit code 1 on failure).
+- Export FBX for Studio with `tools/export-roblox-fbx.py -- <out-dir> [<library-collection>] [<root-prefixes>]`.
+- Passing QA and previews are not production approval: Studio import, collision, pivots and the art review against the concept boards are still manual.

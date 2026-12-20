@@ -1,0 +1,267 @@
+{
+  "kit": "characters-orc-v2",
+  "units": "studs",
+  "axes": "Roblox (character faces -Z, left = -X); converted from Blender (faces -Y, left = +X)",
+  "assumptions": [
+    "Body attachment positions are from an APPROXIMATE R15 block rig; check against the real rig in Studio.",
+    "handleAttachmentPositionStuds assumes the 3D Importer centres the MeshPart on its bounding box and keeps the Blender front as Roblox front; verify after import.",
+    "Pieces are fitted to the unscaled R15 dummy; Orc body scale from the HumanoidDescription is untested."
+  ],
+  "accessories": [
+    {
+      "id": "CHR-ORC-001",
+      "name": "Orc_Topknot",
+      "attachment": "HairAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        -0.0,
+        -0.2172
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.6,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-ORC-002",
+      "name": "Orc_Braid",
+      "attachment": "HairAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        -0.5239,
+        1.333,
+        -0.9067
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.6,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-ORC-003",
+      "name": "Orc_Tusks",
+      "attachment": "FaceFrontAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.2858,
+        0.0635
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        -0.6
+      ]
+    },
+    {
+      "id": "CHR-ORC-004",
+      "name": "Orc_BrowRidge",
+      "attachment": "FaceFrontAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        -0.2517,
+        0.0626
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        -0.6
+      ]
+    },
+    {
+      "id": "CHR-ORC-005",
+      "name": "Orc_FurCollar",
+      "attachment": "NeckAttachment",
+      "bodyPart": "UpperTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0377,
+        0.1808,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.8,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-ORC-006",
+      "name": "Orc_FurPauldron_L",
+      "attachment": "LeftShoulderAttachment",
+      "bodyPart": "LeftUpperArm",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.04,
+        0.0868,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.45,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-ORC-007",
+      "name": "Orc_FurPauldron_R",
+      "attachment": "RightShoulderAttachment",
+      "bodyPart": "RightUpperArm",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        -0.04,
+        0.0868,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.45,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-ORC-008",
+      "name": "Orc_IronPauldron",
+      "attachment": "RightShoulderAttachment",
+      "bodyPart": "RightUpperArm",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        -0.2894,
+        -0.65,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.45,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-ORC-009",
+      "name": "Orc_WarHarness",
+      "attachment": "BodyFrontAttachment",
+      "bodyPart": "UpperTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.0145,
+        -0.3467
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        -0.5
+      ]
+    },
+    {
+      "id": "CHR-ORC-010",
+      "name": "Orc_WarKilt",
+      "attachment": "WaistFrontAttachment",
+      "bodyPart": "LowerTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.4445,
+        -0.5086
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.2,
+        -0.5
+      ]
+    },
+    {
+      "id": "CHR-ORC-011",
+      "name": "Orc_Belt",
+      "attachment": "WaistFrontAttachment",
+      "bodyPart": "LowerTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.05,
+        -0.38
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.2,
+        -0.5
+      ]
+    },
+    {
+      "id": "CHR-ORC-012",
+      "name": "Orc_Bracer_L",
+      "attachment": "LeftGripAttachment",
+      "bodyPart": "LeftHand",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.28,
+        -0.58,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-ORC-013",
+      "name": "Orc_Bracer_R",
+      "attachment": "RightGripAttachment",
+      "bodyPart": "RightHand",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        -0.28,
+        -0.58,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-ORC-014",
+      "name": "Orc_Boot_L",
+      "attachment": "LeftFootAttachment",
+      "bodyPart": "LeftFoot",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.1402,
+        -0.57,
+        0.0211
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-ORC-015",
+      "name": "Orc_Boot_R",
+      "attachment": "RightFootAttachment",
+      "bodyPart": "RightFoot",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        -0.1402,
+        -0.57,
+        0.0211
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,879 @@
+{
+  "kit": "environment-library-v2",
+  "version": 2,
+  "source": "assets/source/eldoria-environment-library-v2.blend",
+  "generator": "tools/gen/upgrade_existing.py",
+  "validator": "tools/gen/validate_kit.py",
+  "libraryCollection": "Eldoria | Umweltbibliothek",
+  "rootPrefix": "ROOT | ",
+  "units": "1 Blender unit = 1 m, Z up, front -Y; module 16 studs = 4.48 m",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "approval": "candidate - not imported, not uploaded",
+  "idRanges": {
+    "ENV-001..035, GEAR-001..008, ITEM-001..003": "upgrade pass (existing assets)",
+    "ENV-100..": "Greenvale kit",
+    "ENV-200..": "Silverwood kit",
+    "ENV-300..": "Ironpeak kit",
+    "ENV-400..": "Ashlands kit",
+    "ENV-500..": "Shadowmarsh kit"
+  },
+  "budgets": {
+    "module": [
+      100,
+      1500
+    ],
+    "hero": [
+      100,
+      3000
+    ],
+    "gear": [
+      0,
+      1500
+    ]
+  },
+  "assets": [
+    {
+      "id": "ENV-001",
+      "kind": "ENV",
+      "name": "Greenvale meadow tile",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 288,
+      "materials": 3,
+      "dimensions": [
+        4.0,
+        4.501,
+        2.0
+      ],
+      "groundEmbed": 0.95
+    },
+    {
+      "id": "ENV-002",
+      "kind": "ENV",
+      "name": "Ironpeak snow and scree tile",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 288,
+      "materials": 3,
+      "dimensions": [
+        4.0,
+        4.501,
+        2.0
+      ],
+      "groundEmbed": 0.95
+    },
+    {
+      "id": "ENV-003",
+      "kind": "ENV",
+      "name": "Shadowmarsh bog tile",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 288,
+      "materials": 3,
+      "dimensions": [
+        4.0,
+        4.501,
+        2.0
+      ],
+      "groundEmbed": 0.95
+    },
+    {
+      "id": "ENV-004",
+      "kind": "ENV",
+      "name": "Ashlands basalt tile",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 288,
+      "materials": 3,
+      "dimensions": [
+        4.0,
+        4.501,
+        2.0
+      ],
+      "groundEmbed": 0.95
+    },
+    {
+      "id": "ENV-005",
+      "kind": "ENV",
+      "name": "Greenvale broadleaf oak",
+      "category": "environment",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1484,
+      "materials": 4,
+      "dimensions": [
+        6.64,
+        5.62,
+        6.435
+      ]
+    },
+    {
+      "id": "ENV-006",
+      "kind": "ENV",
+      "name": "River stone bridge",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1512,
+      "materials": 4,
+      "dimensions": [
+        4.5,
+        1.6,
+        1.925
+      ],
+      "groundEmbed": 0.06,
+      "waive": [
+        "triangles"
+      ],
+      "waivedIssues": [
+        "triangles 1512 > 1500"
+      ]
+    },
+    {
+      "id": "ENV-007",
+      "kind": "ENV",
+      "name": "Fortified oak gatehouse",
+      "category": "environment",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "ground",
+      "maxTriangles": 3000,
+      "triangles": 2880,
+      "materials": 6,
+      "dimensions": [
+        10.02,
+        5.44,
+        8.46
+      ]
+    },
+    {
+      "id": "ENV-008",
+      "kind": "ENV",
+      "name": "Round watchtower",
+      "category": "environment",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "ground",
+      "maxTriangles": 3000,
+      "triangles": 1952,
+      "materials": 6,
+      "dimensions": [
+        4.6,
+        4.77,
+        13.55
+      ]
+    },
+    {
+      "id": "ENV-009",
+      "kind": "ENV",
+      "name": "Castle curtain wall",
+      "category": "environment",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 976,
+      "materials": 4,
+      "dimensions": [
+        4.48,
+        1.519,
+        6.02
+      ]
+    },
+    {
+      "id": "ENV-010",
+      "kind": "ENV",
+      "name": "Greenvale timber cottage",
+      "category": "environment",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "ground",
+      "maxTriangles": 3000,
+      "triangles": 2848,
+      "materials": 6,
+      "dimensions": [
+        7.48,
+        5.48,
+        6.93
+      ]
+    },
+    {
+      "id": "ENV-011",
+      "kind": "ENV",
+      "name": "Overgrown ruin arch",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1316,
+      "materials": 3,
+      "dimensions": [
+        3.564,
+        1.701,
+        2.964
+      ]
+    },
+    {
+      "id": "ENV-012",
+      "kind": "ENV",
+      "name": "Ancient rune shrine",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1052,
+      "materials": 4,
+      "dimensions": [
+        2.6,
+        2.1,
+        2.57
+      ]
+    },
+    {
+      "id": "ENV-013",
+      "kind": "ENV",
+      "name": "Ironpeak mine entrance",
+      "category": "environment",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "ground",
+      "maxTriangles": 3000,
+      "triangles": 2090,
+      "materials": 6,
+      "dimensions": [
+        6.736,
+        5.295,
+        4.864
+      ]
+    },
+    {
+      "id": "ENV-014",
+      "kind": "ENV",
+      "name": "Treasure chest",
+      "category": "environment",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1008,
+      "materials": 4,
+      "dimensions": [
+        1.132,
+        0.71,
+        0.8
+      ]
+    },
+    {
+      "id": "ENV-015",
+      "kind": "ENV",
+      "name": "Ore and crystal vein",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 240,
+      "materials": 3,
+      "dimensions": [
+        2.436,
+        1.883,
+        2.0
+      ],
+      "groundEmbed": 0.3
+    },
+    {
+      "id": "ENV-016",
+      "kind": "ENV",
+      "name": "Moonbloom healing herb",
+      "category": "environment",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 804,
+      "materials": 5,
+      "dimensions": [
+        0.803,
+        0.833,
+        0.855
+      ]
+    },
+    {
+      "id": "ENV-017",
+      "kind": "ENV",
+      "name": "Village stone well",
+      "category": "environment",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1488,
+      "materials": 5,
+      "dimensions": [
+        2.27,
+        1.94,
+        3.265
+      ]
+    },
+    {
+      "id": "ENV-018",
+      "kind": "ENV",
+      "name": "Castle wall corner",
+      "category": "environment",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1492,
+      "materials": 3,
+      "dimensions": [
+        3.54,
+        3.54,
+        6.22
+      ],
+      "xyTol": 0.6
+    },
+    {
+      "id": "ENV-019",
+      "kind": "ENV",
+      "name": "Castle wall end cap",
+      "category": "environment",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1136,
+      "materials": 4,
+      "dimensions": [
+        4.898,
+        2.515,
+        6.8
+      ]
+    },
+    {
+      "id": "ENV-020",
+      "kind": "ENV",
+      "name": "Castle stair flight",
+      "category": "environment",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 980,
+      "materials": 3,
+      "dimensions": [
+        3.28,
+        4.6,
+        2.85
+      ]
+    },
+    {
+      "id": "ENV-021",
+      "kind": "ENV",
+      "name": "Forest path bend",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 524,
+      "materials": 3,
+      "dimensions": [
+        4.944,
+        4.827,
+        2.0
+      ],
+      "groundEmbed": 0.9
+    },
+    {
+      "id": "ENV-022",
+      "kind": "ENV",
+      "name": "Greenvale cliff ledge",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 328,
+      "materials": 4,
+      "dimensions": [
+        3.949,
+        3.301,
+        3.56
+      ],
+      "groundEmbed": 0.3
+    },
+    {
+      "id": "ENV-023",
+      "kind": "ENV",
+      "name": "Village split rail fence",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1218,
+      "materials": 2,
+      "dimensions": [
+        4.0,
+        0.26,
+        1.82
+      ]
+    },
+    {
+      "id": "ENV-024",
+      "kind": "ENV",
+      "name": "Greenvale red barn",
+      "category": "environment",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "ground",
+      "maxTriangles": 3000,
+      "triangles": 1672,
+      "materials": 5,
+      "dimensions": [
+        7.52,
+        10.41,
+        9.4
+      ]
+    },
+    {
+      "id": "ENV-025",
+      "kind": "ENV",
+      "name": "Harvestable wheat patch",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 3236,
+      "materials": 4,
+      "dimensions": [
+        4.0,
+        3.4,
+        4.0
+      ],
+      "groundEmbed": 1.95,
+      "waive": [
+        "triangles"
+      ],
+      "waivedIssues": [
+        "triangles 3236 > 1500"
+      ]
+    },
+    {
+      "id": "ENV-026",
+      "kind": "ENV",
+      "name": "Barrels and trade crate",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 648,
+      "materials": 3,
+      "dimensions": [
+        2.608,
+        2.01,
+        1.252
+      ],
+      "groundEmbed": 0.12
+    },
+    {
+      "id": "ENV-027",
+      "kind": "ENV",
+      "name": "Handcart transport prop",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 2860,
+      "materials": 3,
+      "dimensions": [
+        3.333,
+        1.41,
+        1.83
+      ],
+      "waive": [
+        "triangles",
+        "min Z",
+        "origin"
+      ],
+      "waivedIssues": [
+        "triangles 2860 > 1500",
+        "min Z 0.0200 not on ground",
+        "origin off ground centre (-0.541, 0.000)"
+      ]
+    },
+    {
+      "id": "ENV-028",
+      "kind": "ENV",
+      "name": "Crafting workbench",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1272,
+      "materials": 4,
+      "dimensions": [
+        2.7,
+        1.36,
+        1.78
+      ],
+      "waive": [
+        "min Z"
+      ],
+      "waivedIssues": [
+        "min Z 0.0050 not on ground"
+      ]
+    },
+    {
+      "id": "ENV-029",
+      "kind": "ENV",
+      "name": "Dwarven blacksmith anvil",
+      "category": "environment",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 824,
+      "materials": 5,
+      "dimensions": [
+        1.23,
+        0.882,
+        1.087
+      ]
+    },
+    {
+      "id": "ENV-030",
+      "kind": "ENV",
+      "name": "Village lantern post",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 834,
+      "materials": 5,
+      "dimensions": [
+        0.72,
+        0.5,
+        2.4
+      ],
+      "groundEmbed": 0.12,
+      "waive": [
+        "origin"
+      ],
+      "waivedIssues": [
+        "origin off ground centre (0.135, 0.000)"
+      ]
+    },
+    {
+      "id": "ENV-031",
+      "kind": "ENV",
+      "name": "Campfire cooking station",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 792,
+      "materials": 3,
+      "dimensions": [
+        1.969,
+        1.895,
+        2.0
+      ],
+      "groundEmbed": 0.3
+    },
+    {
+      "id": "ENV-032",
+      "kind": "ENV",
+      "name": "Alchemy cauldron",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 432,
+      "materials": 3,
+      "dimensions": [
+        1.446,
+        1.52,
+        1.907
+      ],
+      "waive": [
+        "min Z"
+      ],
+      "waivedIssues": [
+        "min Z 0.1925 not on ground"
+      ]
+    },
+    {
+      "id": "ENV-033",
+      "kind": "ENV",
+      "name": "Harvested oak stump",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 904,
+      "materials": 2,
+      "dimensions": [
+        1.828,
+        1.643,
+        1.379
+      ],
+      "groundEmbed": 0.02
+    },
+    {
+      "id": "ENV-034",
+      "kind": "ENV",
+      "name": "Forgotten knight statue",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 740,
+      "materials": 4,
+      "dimensions": [
+        1.814,
+        1.871,
+        3.7
+      ],
+      "waive": [
+        "origin"
+      ],
+      "waivedIssues": [
+        "origin off ground centre (0.107, -0.235)"
+      ]
+    },
+    {
+      "id": "ENV-035",
+      "kind": "ENV",
+      "name": "Abandoned broken wagon",
+      "category": "environment",
+      "status": "v1-copy",
+      "owner": "v1 inherited, copied unchanged in shape; rebuild owned by the upgrade pass (not done in Phase A)",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 488,
+      "materials": 3,
+      "dimensions": [
+        3.359,
+        1.726,
+        2.2
+      ],
+      "groundEmbed": 0.56
+    },
+    {
+      "id": "GEAR-001",
+      "kind": "WEAPON",
+      "name": "Human longsword",
+      "category": "weapon",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "grip",
+      "maxTriangles": 1500,
+      "triangles": 634,
+      "materials": 4,
+      "dimensions": [
+        0.408,
+        0.091,
+        1.265
+      ]
+    },
+    {
+      "id": "GEAR-002",
+      "kind": "WEAPON",
+      "name": "Elven yew recurve bow",
+      "category": "weapon",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "grip",
+      "maxTriangles": 1500,
+      "triangles": 684,
+      "materials": 5,
+      "dimensions": [
+        0.19,
+        0.068,
+        1.479
+      ]
+    },
+    {
+      "id": "GEAR-003",
+      "kind": "WEAPON",
+      "name": "Dwarven rune warhammer",
+      "category": "weapon",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "grip",
+      "maxTriangles": 1500,
+      "triangles": 1062,
+      "materials": 6,
+      "dimensions": [
+        0.475,
+        0.2,
+        1.46
+      ]
+    },
+    {
+      "id": "GEAR-004",
+      "kind": "WEAPON",
+      "name": "Orc iron cleaver",
+      "category": "weapon",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "grip",
+      "maxTriangles": 1500,
+      "triangles": 812,
+      "materials": 6,
+      "dimensions": [
+        0.341,
+        0.124,
+        1.25
+      ]
+    },
+    {
+      "id": "GEAR-005",
+      "kind": "WEAPON",
+      "name": "Human heraldic round shield",
+      "category": "weapon",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "grip",
+      "maxTriangles": 1500,
+      "triangles": 1156,
+      "materials": 5,
+      "dimensions": [
+        0.86,
+        0.274,
+        0.86
+      ]
+    },
+    {
+      "id": "GEAR-006",
+      "kind": "WEAPON",
+      "name": "Human hunting crossbow",
+      "category": "weapon",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "grip",
+      "maxTriangles": 1500,
+      "triangles": 540,
+      "materials": 5,
+      "dimensions": [
+        0.686,
+        0.191,
+        1.102
+      ]
+    },
+    {
+      "id": "GEAR-007",
+      "kind": "WEAPON",
+      "name": "Arcane amethyst staff",
+      "category": "weapon",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "grip",
+      "maxTriangles": 1500,
+      "triangles": 804,
+      "materials": 5,
+      "dimensions": [
+        0.179,
+        0.179,
+        1.98
+      ]
+    },
+    {
+      "id": "GEAR-008",
+      "kind": "WEAPON",
+      "name": "Paired elven daggers",
+      "category": "weapon",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "grip",
+      "maxTriangles": 1500,
+      "triangles": 580,
+      "materials": 4,
+      "dimensions": [
+        0.283,
+        0.039,
+        0.499
+      ]
+    },
+    {
+      "id": "ITEM-001",
+      "kind": "ITEM",
+      "name": "Minor healing potion",
+      "category": "item",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "centre",
+      "maxTriangles": 1500,
+      "triangles": 552,
+      "materials": 5,
+      "dimensions": [
+        0.224,
+        0.228,
+        0.342
+      ]
+    },
+    {
+      "id": "ITEM-002",
+      "kind": "ITEM",
+      "name": "Silver moonstone amulet",
+      "category": "item",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "centre",
+      "maxTriangles": 1500,
+      "triangles": 1404,
+      "materials": 3,
+      "dimensions": [
+        0.286,
+        0.044,
+        0.382
+      ]
+    },
+    {
+      "id": "ITEM-003",
+      "kind": "ITEM",
+      "name": "Wilderness ration bundle",
+      "category": "item",
+      "status": "rebuilt-v2",
+      "owner": "tools/gen/upgrade_existing.py (upgrade pass, Phase A)",
+      "origin": "centre",
+      "maxTriangles": 1500,
+      "triangles": 542,
+      "materials": 5,
+      "dimensions": [
+        0.427,
+        0.379,
+        0.315
+      ]
+    }
+  ]
+}

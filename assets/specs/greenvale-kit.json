@@ -1,0 +1,256 @@
+{
+  "kit": "greenvale-kit",
+  "version": 1,
+  "source": "assets/source/eldoria-greenvale-kit.blend",
+  "generator": "tools/gen/greenvale.py",
+  "validator": "tools/gen/validate_kit.py",
+  "libraryCollection": "Eldoria | Umweltbibliothek",
+  "rootPrefix": "ROOT | ",
+  "units": "1 Blender unit = 1 m, Z up, front -Y; module 16 studs = 4.48 m",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural (generated from code by tools/gen/greenvale.py; concept boards used as style reference only, nothing copied or embedded)",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "idRanges": {
+    "ENV-100..": "Greenvale kit (this file: ENV-101..110)"
+  },
+  "idRangeOwner": "greenvale",
+  "budgets": {
+    "module": [
+      100,
+      1500
+    ],
+    "hero": [
+      100,
+      3000
+    ],
+    "gear": [
+      0,
+      1500
+    ]
+  },
+  "assets": [
+    {
+      "id": "ENV-101",
+      "kind": "ENV",
+      "name": "Greenvale hedge segment",
+      "category": "environment",
+      "status": "new-greenvale-kit",
+      "owner": "tools/gen/greenvale.py (Greenvale kit)",
+      "idRangeOwner": "greenvale",
+      "provenance": "procedural",
+      "seed": "common.asset_rng('ENV-101')",
+      "budgetClass": "module",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 980,
+      "materials": 6,
+      "dimensions": [
+        4.48,
+        1.427,
+        1.753
+      ],
+      "notes": "Clipped hedge on a low stone base; 1 module along X, flat ends.",
+      "xyTol": 0.3
+    },
+    {
+      "id": "ENV-102",
+      "kind": "ENV",
+      "name": "Greenvale flowering bush cluster",
+      "category": "environment",
+      "status": "new-greenvale-kit",
+      "owner": "tools/gen/greenvale.py (Greenvale kit)",
+      "idRangeOwner": "greenvale",
+      "provenance": "procedural",
+      "seed": "common.asset_rng('ENV-102')",
+      "budgetClass": "module",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1320,
+      "materials": 6,
+      "dimensions": [
+        2.889,
+        1.9,
+        1.392
+      ],
+      "notes": "Four leaf clumps with pink, white and yellow blossoms."
+    },
+    {
+      "id": "ENV-103",
+      "kind": "ENV",
+      "name": "Greenvale market stall",
+      "category": "environment",
+      "status": "new-greenvale-kit",
+      "owner": "tools/gen/greenvale.py (Greenvale kit)",
+      "idRangeOwner": "greenvale",
+      "provenance": "procedural",
+      "seed": "common.asset_rng('ENV-103')",
+      "budgetClass": "module",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1308,
+      "materials": 6,
+      "dimensions": [
+        4.268,
+        2.221,
+        2.537
+      ],
+      "notes": "Striped blue/cream awning, plank counter, produce, crates and a sack; front -Y."
+    },
+    {
+      "id": "ENV-104",
+      "kind": "ENV",
+      "name": "Greenvale lion banner standard",
+      "category": "environment",
+      "status": "new-greenvale-kit",
+      "owner": "tools/gen/greenvale.py (Greenvale kit)",
+      "idRangeOwner": "greenvale",
+      "provenance": "procedural",
+      "seed": "common.asset_rng('ENV-104')",
+      "budgetClass": "module",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 838,
+      "materials": 5,
+      "dimensions": [
+        1.38,
+        0.84,
+        3.98
+      ],
+      "notes": "Blue banner with brass lion crest on a pole and stone base; crest on the -Y side only."
+    },
+    {
+      "id": "ENV-105",
+      "kind": "ENV",
+      "name": "Greenvale two-storey townhouse",
+      "category": "environment",
+      "status": "new-greenvale-kit",
+      "owner": "tools/gen/greenvale.py (Greenvale kit)",
+      "idRangeOwner": "greenvale",
+      "provenance": "procedural",
+      "seed": "common.asset_rng('ENV-105')",
+      "budgetClass": "hero",
+      "origin": "ground",
+      "maxTriangles": 3000,
+      "triangles": 2956,
+      "materials": 6,
+      "dimensions": [
+        5.8,
+        6.21,
+        9.0
+      ],
+      "notes": "Stone ground floor, jettied timber-frame upper floor, red tile roof, chimney, hanging sign."
+    },
+    {
+      "id": "ENV-106",
+      "kind": "ENV",
+      "name": "Greenvale castle keep tower",
+      "category": "environment",
+      "status": "new-greenvale-kit",
+      "owner": "tools/gen/greenvale.py (Greenvale kit)",
+      "idRangeOwner": "greenvale",
+      "provenance": "procedural",
+      "seed": "common.asset_rng('ENV-106')",
+      "budgetClass": "hero",
+      "origin": "ground",
+      "maxTriangles": 3000,
+      "triangles": 2870,
+      "materials": 6,
+      "dimensions": [
+        4.482,
+        4.859,
+        10.675
+      ],
+      "notes": "Body exactly 4.48 m square; joins ENV-009 on +/-X (walkway 4.48 m, parapet ~6.02 m); gate passage along Y.",
+      "xyTol": 0.3
+    },
+    {
+      "id": "ENV-107",
+      "kind": "ENV",
+      "name": "Greenvale haystack with pitchfork",
+      "category": "environment",
+      "status": "new-greenvale-kit",
+      "owner": "tools/gen/greenvale.py (Greenvale kit)",
+      "idRangeOwner": "greenvale",
+      "provenance": "procedural",
+      "seed": "common.asset_rng('ENV-107')",
+      "budgetClass": "module",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 808,
+      "materials": 6,
+      "dimensions": [
+        3.694,
+        2.955,
+        2.889
+      ],
+      "notes": "Layered haystack with pole, bale, loose hay and a pitchfork stuck in the stack."
+    },
+    {
+      "id": "ENV-108",
+      "kind": "ENV",
+      "name": "Greenvale low fieldstone wall segment",
+      "category": "environment",
+      "status": "new-greenvale-kit",
+      "owner": "tools/gen/greenvale.py (Greenvale kit)",
+      "idRangeOwner": "greenvale",
+      "provenance": "procedural",
+      "seed": "common.asset_rng('ENV-108')",
+      "budgetClass": "module",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 1124,
+      "materials": 4,
+      "dimensions": [
+        4.48,
+        1.049,
+        0.84
+      ],
+      "notes": "Dry fieldstone wall, 1 module along X, ends clamped flat for snapping.",
+      "xyTol": 0.3
+    },
+    {
+      "id": "ENV-109",
+      "kind": "ENV",
+      "name": "Greenvale signpost with three arms",
+      "category": "environment",
+      "status": "new-greenvale-kit",
+      "owner": "tools/gen/greenvale.py (Greenvale kit)",
+      "idRangeOwner": "greenvale",
+      "provenance": "procedural",
+      "seed": "common.asset_rng('ENV-109')",
+      "budgetClass": "module",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 894,
+      "materials": 6,
+      "dimensions": [
+        1.899,
+        1.609,
+        2.822
+      ],
+      "notes": "Oak post with three arrow arms (blue bands, no text), stone cairn."
+    },
+    {
+      "id": "ENV-110",
+      "kind": "ENV",
+      "name": "Greenvale stone mill with water wheel",
+      "category": "environment",
+      "status": "new-greenvale-kit",
+      "owner": "tools/gen/greenvale.py (Greenvale kit)",
+      "idRangeOwner": "greenvale",
+      "provenance": "procedural",
+      "seed": "common.asset_rng('ENV-110')",
+      "budgetClass": "hero",
+      "origin": "ground",
+      "maxTriangles": 3000,
+      "triangles": 2164,
+      "materials": 6,
+      "dimensions": [
+        5.545,
+        5.05,
+        4.821
+      ],
+      "notes": "Small stone mill, red roof, undershot wheel in a mill race fed by a flume on +X."
+    }
+  ]
+}

@@ -64,6 +64,10 @@ Source-defined pickups: Wood, Stone, Herb, IronOre, Moonpetal, Glowcap; procedur
 
 Asset catalog intake: stable key, category, source file or Roblox ID, creator, license, review status, rig/material dependencies, triangle budget, preview and test evidence. For an actual model count use approved catalog records, not template names. See [asset pipeline](ASSET-PIPELINE.md) and [local asset stack](LOCAL-ASSET-STACK.md).
 
+## Imported candidate meshes (2026-12-20)
+
+The repository now tracks `assets/source/eldoria-environment-library.blend` with 46 candidate prototype assets, listed in [ENVIRONMENT-SLICE-CATALOG.md](ENVIRONMENT-SLICE-CATALOG.md). They are not approved, not imported into Studio and not referenced by any Luau code.
+
 ## Pending animation records (melee combo, 2026-12-20)
 
 Intake fields per [asset pipeline](ASSET-PIPELINE.md). No animation asset exists yet; ids stay empty in `src/shared/Eldoria/MeleeAnimations.luau`. Authoring guide: [melee animation](MELEE-ANIMATION.md).

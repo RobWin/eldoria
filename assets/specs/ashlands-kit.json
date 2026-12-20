@@ -1,0 +1,219 @@
+{
+  "kit": "ashlands-kit",
+  "version": 1,
+  "source": "assets/source/eldoria-ashlands-kit.blend",
+  "generator": "tools/gen/ashlands.py",
+  "validator": "tools/gen/validate_kit.py",
+  "libraryCollection": "Eldoria | Umweltbibliothek",
+  "rootPrefix": "ROOT | ",
+  "units": "1 Blender unit = 1 m, Z up, front -Y; module 16 studs = 4.48 m",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "approval": "candidate - not imported, not uploaded",
+  "provenance": "procedural",
+  "styleReference": "docs/WORLD-DESIGN.md Ashlands row; concept boards viewed as style reference only, nothing copied or embedded",
+  "idRanges": {
+    "ENV-400..": "ashlands"
+  },
+  "budgets": {
+    "module": [
+      100,
+      1500
+    ],
+    "hero": [
+      100,
+      3000
+    ]
+  },
+  "assets": [
+    {
+      "id": "ENV-401",
+      "kind": "ENV",
+      "name": "Ashlands lava river tile",
+      "category": "environment",
+      "status": "new-ashlands",
+      "owner": "ashlands kit (tools/gen/ashlands.py)",
+      "provenance": "procedural",
+      "origin": "ground",
+      "budget": "module",
+      "maxTriangles": 1500,
+      "triangles": 1156,
+      "materials": 4,
+      "dimensions": [
+        4.48,
+        4.48,
+        0.91
+      ]
+    },
+    {
+      "id": "ENV-402",
+      "kind": "ENV",
+      "name": "Ashlands volcanic rock spire cluster",
+      "category": "environment",
+      "status": "new-ashlands",
+      "owner": "ashlands kit (tools/gen/ashlands.py)",
+      "provenance": "procedural",
+      "origin": "ground",
+      "budget": "module",
+      "maxTriangles": 1500,
+      "triangles": 1234,
+      "materials": 4,
+      "dimensions": [
+        5.256,
+        4.382,
+        7.261
+      ]
+    },
+    {
+      "id": "ENV-403",
+      "kind": "ENV",
+      "name": "Ashlands orc palisade segment",
+      "category": "environment",
+      "status": "new-ashlands",
+      "owner": "ashlands kit (tools/gen/ashlands.py)",
+      "provenance": "procedural",
+      "origin": "ground",
+      "budget": "module",
+      "maxTriangles": 1500,
+      "triangles": 1466,
+      "materials": 6,
+      "dimensions": [
+        4.531,
+        2.67,
+        3.829
+      ]
+    },
+    {
+      "id": "ENV-404",
+      "kind": "ENV",
+      "name": "Ashlands bone gate",
+      "category": "environment",
+      "status": "new-ashlands",
+      "owner": "ashlands kit (tools/gen/ashlands.py)",
+      "provenance": "procedural",
+      "origin": "ground",
+      "budget": "hero",
+      "maxTriangles": 3000,
+      "triangles": 2378,
+      "materials": 6,
+      "dimensions": [
+        8.9,
+        2.433,
+        8.65
+      ]
+    },
+    {
+      "id": "ENV-405",
+      "kind": "ENV",
+      "name": "Ashlands underground fortress cave mouth",
+      "category": "environment",
+      "status": "new-ashlands",
+      "owner": "ashlands kit (tools/gen/ashlands.py)",
+      "provenance": "procedural",
+      "origin": "ground",
+      "budget": "hero",
+      "maxTriangles": 3000,
+      "triangles": 2380,
+      "materials": 6,
+      "dimensions": [
+        13.425,
+        4.774,
+        8.35
+      ]
+    },
+    {
+      "id": "ENV-406",
+      "kind": "ENV",
+      "name": "Ashlands spiked banner post",
+      "category": "environment",
+      "status": "new-ashlands",
+      "owner": "ashlands kit (tools/gen/ashlands.py)",
+      "provenance": "procedural",
+      "origin": "ground",
+      "budget": "module",
+      "maxTriangles": 1500,
+      "triangles": 1248,
+      "materials": 6,
+      "dimensions": [
+        2.6,
+        1.164,
+        5.3
+      ]
+    },
+    {
+      "id": "ENV-407",
+      "kind": "ENV",
+      "name": "Ashlands war drum on a stand",
+      "category": "environment",
+      "status": "new-ashlands",
+      "owner": "ashlands kit (tools/gen/ashlands.py)",
+      "provenance": "procedural",
+      "origin": "ground",
+      "budget": "module",
+      "maxTriangles": 1500,
+      "triangles": 1258,
+      "materials": 6,
+      "dimensions": [
+        1.456,
+        1.728,
+        1.593
+      ]
+    },
+    {
+      "id": "ENV-408",
+      "kind": "ENV",
+      "name": "Ashlands hide tent orc hut",
+      "category": "environment",
+      "status": "new-ashlands",
+      "owner": "ashlands kit (tools/gen/ashlands.py)",
+      "provenance": "procedural",
+      "origin": "ground",
+      "budget": "module",
+      "maxTriangles": 1500,
+      "triangles": 1210,
+      "materials": 6,
+      "dimensions": [
+        4.845,
+        5.706,
+        4.266
+      ]
+    },
+    {
+      "id": "ENV-409",
+      "kind": "ENV",
+      "name": "Ashlands dragon cave entrance",
+      "category": "environment",
+      "status": "new-ashlands",
+      "owner": "ashlands kit (tools/gen/ashlands.py)",
+      "provenance": "procedural",
+      "origin": "ground",
+      "budget": "hero",
+      "maxTriangles": 3000,
+      "triangles": 2098,
+      "materials": 5,
+      "dimensions": [
+        12.917,
+        11.396,
+        9.0
+      ]
+    },
+    {
+      "id": "ENV-410",
+      "kind": "ENV",
+      "name": "Ashlands charred dead tree",
+      "category": "environment",
+      "status": "new-ashlands",
+      "owner": "ashlands kit (tools/gen/ashlands.py)",
+      "provenance": "procedural",
+      "origin": "ground",
+      "budget": "module",
+      "maxTriangles": 1500,
+      "triangles": 678,
+      "materials": 4,
+      "dimensions": [
+        2.903,
+        2.439,
+        4.7
+      ]
+    }
+  ]
+}
