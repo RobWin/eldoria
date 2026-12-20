@@ -26,6 +26,9 @@ For each game asset record asset ID/key, file hash, source/creator, proof of per
 - Private vulnerability reporting guidance. Enable GitHub private reporting separately.
 - Source-available proprietary root license. SPDX LicenseRef-Eldoria-Proprietary and REUSE metadata to be added after ownership audit, retaining third-party SPDX identifiers.
 
+## Third-party notices
+- SurvivorCore (https://github.com/TemujinCalidius/SurvivorCore), pin a0133473e3ce93fc805c9faf872cb750df1e11f5, MIT License, Copyright (c) 2026 Samuel Lison. Vendored unmodified in `vendor/SurvivorCore/`; the upstream `LICENSE` stays in that directory and must be preserved in any distribution. Eldoria-owned adaptations outside `vendor/` remain under the Eldoria license. Not covered by the Eldoria Source-Available License.
+
 ## Follow-up acceptance criteria
 
 - [ ] Pin every action and reusable workflow to reviewed immutable SHAs; use persist-credentials:false, minimal job token scopes, safe event triggers; audit workflow injection with actionlint/zizmor.

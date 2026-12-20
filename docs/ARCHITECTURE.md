@@ -56,7 +56,7 @@ Extend existing ItemData, inventory mutations and profile persistence rather tha
 
 ## Reuse-first architecture and quality gates (target)
 
-Prefer native services, then a coherent proven gameplay slice, then focused libraries, then only missing domain logic. The first candidate is SurvivorCore v0.10.0 (isolated pinned demo, not production-mapped). ProfileStore and Lyra are mutually exclusive persistence candidates; evaluate transaction safety before trade. Keep single authority for inventory, profiles, combat outcomes and state replication. Use reviewed adapters around replacement boundaries, not a second framework runtime. See the [complete FR-001–025 reuse matrix](REUSE-STRATEGY.md) and [SOL-010](SOLUTION-STRATEGY.md#sol-010).
+Prefer native services, then a coherent proven gameplay slice, then focused libraries, then only missing domain logic. SurvivorCore v0.10.0 is vendored in `vendor/SurvivorCore/` (owner decision 2026-12-20; migration per [plan](evaluation/SURVIVORCORE-MIGRATION-PLAN.md)). Layer 1 maps only `vendor/SurvivorCore/src` as `ReplicatedStorage.SurvivorCore`, excluding `client/` and `ToolEquip`. Its Inventory, Mobs and Combat systems are the permanent inventory, enemy-AI and melee authority (no feature flags; owner decision 2026-12-20), booted by the port `EldoriaSurvivorCorePort` required from `EldoriaServer`; a failed boot halts the server with `error()`, and reverting is only possible via git. Persistence is read-only: saves are OFF and the build must not be released before persistence v2 (#12). The flag removal has not run in Studio. ProfileStore and Lyra are mutually exclusive persistence candidates; evaluate transaction safety before trade. Keep single authority for inventory, profiles, combat outcomes and state replication. Use reviewed adapters around replacement boundaries, not a second framework runtime. See the [complete FR-001–025 reuse matrix](REUSE-STRATEGY.md) and [SOL-010](SOLUTION-STRATEGY.md#sol-010).
 
 CI now runs actual catalog regression tests in Lune and builds a separate native TestService place. Static checking of legacy Studio-dependent code and full native/multiplayer execution remain work under #39; only executed evidence may mark requirements verified. Preserve the existing Studio-owned world. No test scripts or candidate sources map into production.
 
@@ -79,6 +79,7 @@ The Systems42 ARC42 view now projects the block hierarchy and dependencies from 
 | BB-010 | Client weather effects | current | src/client/EldoriaWeatherFX.client.luau |
 | BB-011 | Gathering and crafting | current | src/server/EldoriaServer.server.luau: setupNode, CraftRequest, UseItemRequest |
 | BB-012 | Combat and enemy spawning | current | src/server/EldoriaServer.server.luau: onToolAdded, makeEnemy, spawnDefs |
+| BB-038 | Interim quick-select hotbar (issue #33 slice, session-only, no SurvivorCore code) | current | src/shared/Eldoria/QuickSelect.luau; CooldownGate.luau; src/server/EldoriaHotbar.server.luau; src/client/EldoriaHotbar.client.luau; remotes ReplicatedStorage.Eldoria.HotbarRemotes (runtime) |
 | BB-013 | Legacy inventory and equipment | current | src/server/EldoriaServer.server.luau: inventories, addItem, removeItem, makeToolInstance |
 | BB-014 | Race application | current | src/server/EldoriaRaceSystem.server.luau |
 | BB-015 | Loot chests and resource pickups | current | src/server/EldoriaLootChests.server.luau; src/server/EldoriaPickups.server.luau |
@@ -96,6 +97,8 @@ The Systems42 ARC42 view now projects the block hierarchy and dependencies from 
 | BB-027 | Roblox toolchain and automated tests | current | rokit.toml; pesde.toml; tests/; tests.project.json; .github/workflows/ci.yml |
 | BB-028 | Systems42 specification and Pages | current | sys42/; scripts/setup-systems42.py; scripts/build-systems42-site.py; .github/workflows/systems42-pages.yml |
 | BB-029 | SurvivorCore isolated evaluation | current | .github/workflows/reuse-poc.yml |
+| BB-039 | SurvivorCore Layer 1 inventory port (permanent, no flag; Inventory system only; saves OFF until #12; flag removal not run in Studio) | current | src/shared/Eldoria/SurvivorCoreAdapter.luau; src/server/EldoriaSurvivorCorePort.luau; vendor/SurvivorCore/src (ReplicatedStorage.SurvivorCore) |
+| BB-040 | SurvivorCore Layer 2 melee combat and mobs (permanent, no flag; Mobs + Combat only; all 14 enemy archetypes adopted, failed adoption disables the spawn; Eldoria keeps loot; Eldoria's own melee and enemy AI deleted; flag removal not run in Studio) | current | src/server/EldoriaSurvivorCorePort.luau: startCombat, adoptEnemy; src/shared/Eldoria/SurvivorCoreAdapter.luau; src/client/EldoriaCombat.client.luau; src/server/EldoriaServer.server.luau |
 | BB-030 | Canonical item inventory and equipment domain | target | Target extraction from EldoriaServer; no separate module yet |
 | BB-031 | Expedition and settlement progression | target | Target capability; existing world and persistence baseline |
 | BB-032 | Persistent profile and transaction boundary | target | Target replacement boundary for EldoriaPersistence |

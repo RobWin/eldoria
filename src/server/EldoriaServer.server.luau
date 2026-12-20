@@ -1,7 +1,8 @@
 --[[
 	Eldoria – Main Server Script
-	Handles: inventory, harvesting, crafting, item usage, combat,
-	enemy AI (wolves & goblins), loot, and the starter chest.
+	Handles: inventory, harvesting, crafting, item usage, enemy spawning and stats, loot, and the
+	starter chest. SurvivorCore (vendored) is the permanent inventory, melee and enemy-AI
+	authority; Eldoria keeps loot.
 ]]
 
 local Players = game:GetService("Players")
@@ -11,6 +12,17 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
+
+-- SurvivorCore is the permanent path: inventories[player] is a projection of the SurvivorCore
+-- inventory (Layer 1), and SurvivorCore Mobs + Combat are the only melee and enemy-AI authority
+-- (Layer 2); Eldoria keeps loot. There is no fallback: if either boot fails the server stops here.
+local SurvivorCorePort = require(script.Parent.EldoriaSurvivorCorePort)
+if not SurvivorCorePort.start() then
+	error("[Eldoria] SurvivorCore inventory failed to start – server halted (no fallback inventory).")
+end
+if not SurvivorCorePort.startCombat() then
+	error("[Eldoria] SurvivorCore combat failed to start – server halted (no fallback melee or enemy AI).")
+end
 
 local inventories = {} -- [player] = {itemId = count}
 local chestOpened = {} -- [userId] = true
@@ -34,7 +46,8 @@ local function addItem(player, itemId, count)
 	if not inv or not ItemData.Get(itemId) then
 		return
 	end
-	inv[itemId] = (inv[itemId] or 0) + count
+	SurvivorCorePort.add(player, itemId, count)
+	inventories[player] = SurvivorCorePort.projection(player)
 	syncInventory(player)
 end
 
@@ -43,14 +56,10 @@ local function removeItem(player, itemId, count)
 	if not inv then
 		return false
 	end
-	local have = inv[itemId] or 0
-	if have < count then
+	if not SurvivorCorePort.remove(player, itemId, count) then
 		return false
 	end
-	inv[itemId] = have - count
-	if inv[itemId] <= 0 then
-		inv[itemId] = nil
-	end
+	inventories[player] = SurvivorCorePort.projection(player)
 	syncInventory(player)
 	return true
 end
@@ -95,11 +104,48 @@ local function makeToolInstance(player, itemId)
 	tool:SetAttribute("EldoriaVisualStatus", weaponTemplate and "Approved" or "Prototype")
 	tool.Name = data.Name
 	tool:SetAttribute("ItemId", itemId)
+	-- SurvivorCore Combat resolves the weapon def from _ItemId (vendor Combat.luau:80).
+	tool:SetAttribute("_ItemId", itemId)
 	tool:SetAttribute("Damage", data.Damage or 5)
 	tool:SetAttribute("HarvestBonus", data.HarvestBonus or 0)
 	tool.ToolTip = data.Description
 
-	if not weaponTemplate then
+	if not weaponTemplate and string.find(itemId, "Sword", 1, true) then
+		-- Prototype sword: grip, cross-guard and blade (blade points along -Z, the default tool forward).
+		local function part(name, size, color, material)
+			local p = Instance.new("Part")
+			p.Name = name
+			p.Size = size
+			p.Color = color
+			p.Material = material
+			p.CanCollide = false
+			p.Massless = true
+			p.Parent = tool
+			return p
+		end
+		local handle =
+			part("Handle", Vector3.new(0.4, 0.4, 1.4), Color3.fromRGB(90, 60, 40), Enum.Material.Wood)
+		local pieces = {
+			{ part("Guard", Vector3.new(1.6, 0.25, 0.3), data.Color, Enum.Material.Metal), -0.85 },
+			{
+				part(
+					"Blade",
+					Vector3.new(0.3, 0.12, 3.4),
+					Color3.fromRGB(220, 220, 230),
+					Enum.Material.Metal
+				),
+				-2.7,
+			},
+		}
+		for _, entry in ipairs(pieces) do
+			local piece = entry[1]
+			piece.CFrame = handle.CFrame * CFrame.new(0, 0, entry[2])
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = handle
+			weld.Part1 = piece
+			weld.Parent = piece
+		end
+	elseif not weaponTemplate then
 		local handle = Instance.new("Part")
 		handle.Name = "Handle"
 		handle.Size = Vector3.new(1, 1, 4)
@@ -272,50 +318,8 @@ end)
 
 -- ========================= COMBAT =========================
 
-local function onToolAdded(tool)
-	tool.Activated:Connect(function()
-		local now = os.clock()
-		if (tool:GetAttribute("NextSwing") or 0) > now then
-			return
-		end
-		tool:SetAttribute("NextSwing", now + 0.6)
-
-		local char = tool.Parent
-		if not char or not char:IsA("Model") then
-			return
-		end
-		local hrp = char:FindFirstChild("HumanoidRootPart")
-		if not hrp then
-			return
-		end
-		local damage = tool:GetAttribute("Damage") or 5
-		if char:GetAttribute("DamageMult") then
-			damage = math.floor(damage * char:GetAttribute("DamageMult") + 0.5)
-		end
-
-		local enemies = workspace:FindFirstChild("Enemies")
-		if not enemies then
-			return
-		end
-		for _, enemy in ipairs(enemies:GetChildren()) do
-			local eh = enemy:FindFirstChildOfClass("Humanoid")
-			local eroot = enemy:FindFirstChild("HumanoidRootPart")
-			if eh and eroot and eh.Health > 0 then
-				local offset = eroot.Position - hrp.Position
-				if offset.Magnitude <= 9 then
-					local dot = hrp.CFrame.LookVector:Dot(offset.Unit)
-					if dot > 0.25 then
-						local player = Players:GetPlayerFromCharacter(char)
-						if player then
-							enemy:SetAttribute("LastDamagerUserId", player.UserId)
-						end
-						eh:TakeDamage(damage)
-					end
-				end
-			end
-		end
-	end)
-end
+-- Melee is SurvivorCore Combat only (CombatSwing remote fired by EldoriaCombat.client.luau,
+-- validated in vendor systems/Combat.luau). Eldoria wires no damage handler of its own.
 
 -- ========================= ENEMIES =========================
 
@@ -435,7 +439,13 @@ local function makeEnemy(config, position)
 		end
 	end)
 
+	local looted = false
 	humanoid.Died:Connect(function()
+		-- Loot stays Eldoria's authority; grant it exactly once.
+		if looted then
+			return
+		end
+		looted = true
 		-- Grant loot to the last damager
 		local killerId = model:GetAttribute("LastDamagerUserId")
 		local killer = killerId and Players:GetPlayerByUserId(killerId)
@@ -455,6 +465,13 @@ local function makeEnemy(config, position)
 
 	model.Parent = enemiesFolder
 	root:SetNetworkOwner(nil) -- must be parented to Workspace first
+	-- SurvivorCore Mobs drives this enemy (adopt after parenting; the port sets the Mobs
+	-- attributes first). An unadopted enemy would be immune to SurvivorCore melee
+	-- (vendor systems/Combat.luau:180), so it is destroyed and reported as a permanent failure.
+	if not SurvivorCorePort.adoptEnemy(model, config) then
+		model:Destroy()
+		return nil, true
+	end
 	return model
 end
 
@@ -709,72 +726,34 @@ for _, pos in ipairs({ { 60, 100 }, { 100, -40 }, { 40, 120 } }) do
 	table.insert(spawnDefs, { SLIME, Vector3.new(pos[1], 1, pos[2]) })
 end
 
--- Spawner keeps the population topped up
+-- Spawner keeps the population topped up. Enemy AI (aggro, chase, attack, wander) is
+-- SurvivorCore Mobs only. A spawn index whose enemy SurvivorCore cannot adopt is disabled and
+-- warned once, so the 15 s retry does not loop on a permanent failure.
 local spawned = {}
+local disabledSpawns = {} -- [index] = true
 task.spawn(function()
 	while true do
 		for i, def in ipairs(spawnDefs) do
 			local existing = spawned[i]
-			if not existing or not existing.Parent or existing:GetAttribute("Dead") then
-				spawned[i] = makeEnemy(def[1], def[2])
+			if
+				not disabledSpawns[i]
+				and (not existing or not existing.Parent or existing:GetAttribute("Dead"))
+			then
+				local model, adoptFailed = makeEnemy(def[1], def[2])
+				spawned[i] = model
+				if adoptFailed then
+					disabledSpawns[i] = true
+					warn(
+						string.format(
+							"[Eldoria] SurvivorCore could not adopt %s (spawn %d) – spawn disabled.",
+							tostring(def[1].Name),
+							i
+						)
+					)
+				end
 			end
 		end
 		task.wait(15)
-	end
-end)
-
--- Simple AI: aggro, chase, attack, wander
-local wanderTargets = {}
-task.spawn(function()
-	while true do
-		for _, enemy in ipairs(enemiesFolder:GetChildren()) do
-			local humanoid = enemy:FindFirstChildOfClass("Humanoid")
-			local root = enemy:FindFirstChild("HumanoidRootPart")
-			if humanoid and root and humanoid.Health > 0 then
-				local spawnPos = enemy:GetAttribute("SpawnPos")
-				local aggro = enemy:GetAttribute("AggroRange") or 40
-
-				-- Find nearest player character
-				local nearest, nearestDist = nil, aggro
-				for _, player in ipairs(Players:GetPlayers()) do
-					local char = player.Character
-					local charRoot = char and char:FindFirstChild("HumanoidRootPart")
-					local charHum = char and char:FindFirstChildOfClass("Humanoid")
-					if charRoot and charHum and charHum.Health > 0 then
-						local dist = (charRoot.Position - root.Position).Magnitude
-						if dist < nearestDist then
-							nearest, nearestDist = charRoot, dist
-						end
-					end
-				end
-
-				if nearest then
-					humanoid:MoveTo(nearest.Position)
-					if nearestDist <= (enemy:GetAttribute("AttackRange") or 5) then
-						local now = os.clock()
-						if (enemy:GetAttribute("NextAttack") or 0) <= now then
-							enemy:SetAttribute("NextAttack", now + 1.2)
-							local victimHum = nearest.Parent
-								and nearest.Parent:FindFirstChildOfClass("Humanoid")
-							if victimHum then
-								victimHum:TakeDamage(enemy:GetAttribute("Damage") or 5)
-							end
-						end
-					end
-				else
-					-- Wander near spawn
-					local target = wanderTargets[enemy]
-					if not target or (root.Position - target).Magnitude < 4 then
-						local angle = math.random() * math.pi * 2
-						local radius = math.random(5, 20)
-						target = spawnPos + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
-						wanderTargets[enemy] = target
-					end
-					humanoid:MoveTo(target)
-				end
-			end
-		end
-		task.wait(0.3)
 	end
 end)
 
@@ -864,7 +843,8 @@ end
 
 setInvEvent.Event:Connect(function(player, inv)
 	if typeof(player) == "Instance" and player:IsA("Player") then
-		inventories[player] = inv or {}
+		-- Hydrate SurvivorCore from the loaded v1 blob.
+		inventories[player] = SurvivorCorePort.replace(player, inv or {})
 		syncInventory(player)
 	end
 end)
@@ -875,28 +855,13 @@ equipToolEvent.Event:Connect(function(player, itemId)
 	end
 end)
 
-local function onCharacterAdded(_player, character)
-	character.ChildAdded:Connect(function(child)
-		if child:IsA("Tool") then
-			child:SetAttribute("NextSwing", 0)
-			onToolAdded(child)
-		end
-	end)
-end
-
 local function onPlayerAdded(player)
-	inventories[player] = {
+	inventories[player] = SurvivorCorePort.replace(player, {
 		OldSword = 1,
 		Wood = 3,
 		Herb = 1,
 		HealingSalve = 1,
-	}
-	player.CharacterAdded:Connect(function(char)
-		onCharacterAdded(player, char)
-	end)
-	if player.Character then
-		onCharacterAdded(player, player.Character)
-	end
+	})
 	syncInventory(player)
 end
 
@@ -907,6 +872,7 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	inventories[player] = nil
+	SurvivorCorePort.forget(player)
 	chestOpened[player.UserId] = nil
 end)
 

@@ -17,5 +17,9 @@ end
 
 visit("src")
 visit("tests")
+-- Vendored upstream code is only compiled (parse check), never run or mapped.
+local sourceCount = count
+visit("vendor/SurvivorCore/src")
+print(string.format("Compiled %d vendored SurvivorCore Luau files", count - sourceCount))
 assert(count > 0, "No Luau sources compiled")
 print(string.format("Compiled %d Luau files", count))

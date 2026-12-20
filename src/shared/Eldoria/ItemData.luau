@@ -191,6 +191,42 @@ ItemData.Recipes = {
 	MoonSalve = { Ingredients = { Moonpetal = 2, Glowcap = 1 } },
 }
 
+-- Inventory metadata defaults (issue #8 / #27). Applied in one place so every item,
+-- including future ones, carries the same fields. Explicit values on a definition win.
+-- Tools do not stack (maxStack 1); all other items default to 99.
+ItemData.Defaults = {
+	rarity = "Common",
+	tradeable = true,
+	width = 1,
+	height = 1,
+	canRotate = true,
+	maxStack = 99,
+	toolMaxStack = 1,
+}
+
+for _, def in pairs(ItemData.Items) do
+	if def.rarity == nil then
+		def.rarity = ItemData.Defaults.rarity
+	end
+	if def.tradeable == nil then
+		def.tradeable = ItemData.Defaults.tradeable
+	end
+	if def.width == nil then
+		def.width = ItemData.Defaults.width
+	end
+	if def.height == nil then
+		def.height = ItemData.Defaults.height
+	end
+	if def.canRotate == nil then
+		def.canRotate = ItemData.Defaults.canRotate
+	end
+	if def.maxStack == nil then
+		def.maxStack = if def.Type == "Tool"
+			then ItemData.Defaults.toolMaxStack
+			else ItemData.Defaults.maxStack
+	end
+end
+
 function ItemData.Get(id)
 	return ItemData.Items[id]
 end
