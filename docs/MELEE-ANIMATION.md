@@ -2,7 +2,10 @@
 
 Client presentation for sword and axe swings, PC first (mouse click via `Tool.Activated`; no touch, gamepad
 or Input Action System yet). SurvivorCore Combat stays the single damage authority and no remote is added.
-Status: code exists, no real animation exists; checked in Studio only with placeholders (see Studio verification).
+Status: code exists, no real animation exists. Checked in Studio only with placeholders: first against a fake
+server, then once in a scratch place against the real SurvivorCore at commit 405e866 (see Studio verification and
+Integration scenario). The committed scripts and the require fix were edited after those runs and have NOT been
+run as committed.
 
 ## Pieces
 
@@ -54,7 +57,7 @@ that only logs swings and applies a 0.6 s per-player drop. No latency was simula
 - One respawn mid-swing: no errors and no leftover Trails.
 - Empty ids keep the old `toolslash` and the immediate send.
 
-The `bufferWindow` raise to 0.40 s was re-tested the same day in the same disposable place (placeholder animations, fake logging server, no latency): a second click 0.30 s after the first was buffered and reached the server 0.666 s after the first receipt with no drop; a click 0.10 s after was ignored (outside the window); six clicks at 0.1 s spacing produced exactly two receipts (one buffered swing, gap 0.649 s, about 1 ms under the nominal 0.65 s because of clock and timer jitter); a buffered click did not fire after unequip, tool destruction or death/respawn; empty ids kept the old toolslash path with an immediate send. The margin to the server's 0.6 s drop threshold is about 50 ms. Still not verified: real SurvivorCore, the axe path, damage, network latency and multi-client behaviour.
+The `bufferWindow` raise to 0.40 s was re-tested the same day in the same disposable place (placeholder animations, fake logging server, no latency): a second click 0.30 s after the first was buffered and reached the server 0.666 s after the first receipt with no drop; a click 0.10 s after was ignored (outside the window); six clicks at 0.1 s spacing produced exactly two receipts (one buffered swing, gap 0.649 s, about 1 ms under the nominal 0.65 s because of clock and timer jitter); a buffered click did not fire after unequip, tool destruction or death/respawn; empty ids kept the old toolslash path with an immediate send. The margin to the server's 0.6 s drop threshold is about 50 ms. That run used the fake server only; real SurvivorCore, axe, damage and latency were covered later by the integration scenario below (single scratch-place runs, commit 405e866).
 
 Findings: `RegisterKeyframeSequence` works at runtime and returns bare 32-character hashes that
 `LoadAnimation` accepts. The harness must be a LocalScript (a client `execute_luau` has its own module
@@ -63,5 +66,93 @@ cache). The placeholder send (`hitDelay` 0.12) preceded the `Hit` marker (0.2), 
 
 ## Not verified
 
-Real SurvivorCore, the axe path, damage and hit detection, the visual look of the trail, and multi-client
-view. No real animations exist.
+The visual look of the trail, real authored animations (none exist), imported Blender weapon models, real mouse
+input, multi-client/PvP, packet loss, more than one latency profile, repeated runs per condition, and the
+committed scripts/fix as committed (see Integration scenario results).
+
+## Integration scenario (manual Studio tools)
+
+Three manual tools in `tools/studio/` (not mapped in `default.project.json` or `tests.project.json`, not CI, not
+shipped) run the melee controller against the REAL vendored SurvivorCore for `OldSword`, `IronSword` and
+`StoneAxe`. They run only in a scratch place and only against a pinned commit.
+
+Setup (executor, for example Studio MCP `execute_luau`):
+
+1. `git archive <SHA>` into a fresh directory, `rojo build default.project.json --output <scratch>.rbxl`, open it
+   in Studio. The place must have `PlaceId == 0` and `GameId == 0` (never published). Record the SHA.
+2. EDIT mode, once: run `melee-integration-install.luau` after replacing `NONCE` with a random string. It aborts
+   unless the IDs are 0, writes a nonce marker (`ServerStorage.MeleeIntegrationNonce`; a re-run must match),
+   creates `ReplicatedStorage.Eldoria.Remotes` (Notify, SyncInventory, CraftRequest, UseItemRequest, SelectRace,
+   WeatherChanged), empty `ServerStorage.EldoriaAssets.Bodies/Weapons/Creatures`, Terrain under the three slime
+   spawns and the origin, and an anchored `SpawnLocation` floor.
+3. The installer cannot read repo files, so it does not embed the scenario scripts (least error-prone choice).
+   Create them as real instances by pasting each file's text into `Script.Source` with a long-bracket string such
+   as `[==[ ... ]==]` (none of the files contains `]==]`): Script `MeleeIntegrationServer` in ServerScriptService
+   from `melee-integration-server.luau`; LocalScripts `MeleeIntegrationClient` (from `melee-integration-client.luau`)
+   and `MeleeHarness` (from `melee-animation-harness.luau`) in StarterPlayerScripts. The server and client scripts
+   also error unless `PlaceId`/`GameId` are 0 and the nonce marker exists.
+4. Start a playtest with one player and read the output. Lines carry the prefix `[IT]`, each check prints
+   `PASS`/`FAIL`, the last line is `[IT] SUMMARY pass=N fail=M`. The server sets the attribute `Done` on
+   `ReplicatedStorage.MeleeIntegration` when finished.
+
+What it checks, per weapon, against the real SurvivorCore (observed once, see results below): the game boots (`Server systems
+online.`, no `server halted`); the starter kit comes from the real `SelectRace` path (`IronSword` through the
+game's own `EldoriaPickupCollected` and `EldoriaEquipTool` bridges); raw `CombatSwing` probes at 0.2 s spacing show
+the real silent cooldown drop (accepted swings at least 0.6 s apart, no `CombatResult` and no health change for
+dropped ones); controller clicks through `tool:Activate()` (three clicks 0.8 s apart, two clicks 0.3 s apart with
+the buffered click accepted and never dropped and a gap of about 0.65 s, six clicks 0.1 s apart) are never dropped
+by the server; the mob loses exactly the weapon damage per accepted hit; the client sees `CombatResult` with source
+`melee` and `hit = true`; the minimum server-side gap between accepted swings.
+
+What it cannot prove: imported Blender models (the Weapons folder is empty, so tools are the procedural fallback),
+real authored animations (placeholders only), real mouse input (`Tool:Activate()` is used), multi-client behaviour,
+the look and feel of the trail, packet loss, or more than one latency profile.
+
+The server script has a `LATENCY_MODE` flag (default `false`, the executor sets it `true` when
+`settings().Network` delay is enabled). In that mode the strict `buffered gap >= 0.64` check is only an `INFO` line;
+never-dropped, min server gap >= 0.6 and accepted == `CombatResult` stay assertions. The final line then reads
+`[IT] SUMMARY pass=N fail=M mode=... minServerGap=...` (the `pass=N fail=M` prefix is unchanged).
+
+### Results (observed, commit 405e866, scratch place, one player)
+
+Scratch place built from `git archive 405e866`, real vendored SurvivorCore, placeholder KeyframeSequences,
+procedural fallback tools, PlaceId 0 plus nonce guard. The three SUMMARY lines verbatim (full logs were not kept):
+
+```
+[IT] SUMMARY pass=58 fail=49
+[IT] SUMMARY pass=107 fail=0
+[IT] SUMMARY pass=104 fail=3
+```
+
+- Run 1, unmodified game code, 58/49: every controller check failed. Client console:
+  `MeleeAnimator is not a valid member of PlayerScripts - Script EldoriaCombat, Line 25`. Cause: the non-waiting
+  `require(script.Parent.MeleeAnimator)` ran before the sibling ModuleScript existed (load-order race; seen once,
+  not reproducible on demand). Fix in `src/client/EldoriaCombat.client.luau`: `WaitForChild("MeleeAnimator", 10)`,
+  and if absent a one-time warning and the old path (default slash, immediate send). This fix was edited after the
+  runs and is NOT yet run as committed.
+- Run 1 also showed `P1 axe probes no CombatResult for dropped swings` with clientResults=4 vs accepted=3. Not
+  reproduced in runs 2 and 3. UNEXPLAINED. One plausible but unproven reading: an accepted swing that missed
+  (vendor `Combat.luau:217` sends `hit=false`) while the harness counts accepted swings by health drop.
+- Run 2, require patched with `WaitForChild` in the scratch copy only, 107/0: raw probes (sword and axe, 12 swings
+  at 0.2 s) gave 4 accepted and 8 silently dropped (no `CombatResult`, no health change), min server gap 0.633 s
+  (sword) / 0.616 s (axe). Controller: 3 clicks 0.8 s apart accepted 3 (gaps 0.767-0.799 s); 2 clicks 0.3 s apart
+  (buffered) accepted 2 (gap 0.650-0.666 s); 6 clicks 0.1 s apart accepted 2, none dropped (single buffer slot).
+  Damage 22 (IronSword), 10 (OldSword), 8 (StoneAxe) matched. `CombatResult` source `melee` with `hit=true` equalled
+  accepted swings; damage-number anchors equalled hits; longest hitstop about 0.05 s and no track left at speed 0.
+- Run 3, `settings().Network` 100 ms minimum delay plus 40 ms jitter each way, ping about 255 ms, loss 0, 104/3:
+  min server gap 0.616 s (P1 axe); controller min gap 0.633 s (buffered scenarios 0.633 / 0.634 / 0.634); zero
+  drops, zero stray hits, `CombatResult` == accepted. The 3 FAILs were only the strict `buffered gap >= 0.64`
+  assertion (now `INFO` in latency mode). This is a SINGLE latency profile and one run: a controller min gap of
+  0.633 s leaves only about 33 ms margin to the 0.6 s cooldown under +/-40 ms jitter, so it is NOT a robustness
+  proof.
+
+Finding, not fixed here (out of scope for this change): the `StoneAxe` fallback tool's `Blade` is never welded.
+`src/server/EldoriaServer.server.luau:228-232` creates the `WeldConstraint` but never sets `weld.Parent`, so the
+Blade ends about 209 studs from the Handle and the trail ends up on the Handle. Swords: Blade welded, distance 2.7,
+trail ok.
+
+Not covered: imported Blender models (Weapons folder empty, procedural fallback tools), real animations, real mouse
+input (`tool:Activate()`), multi-client/PvP, packet loss, any second latency profile, repeated runs per condition,
+more than one player. The committed scripts and the game fix were edited AFTER these runs, so the committed
+versions have not been run as committed; re-running from a fresh build of the committed SHA is the first thing to
+do.

@@ -14,6 +14,7 @@ The pinned Rokit toolchain drives CI on PRs and main. [CI run 50600016855](https
 | Engine test artifact | `rojo build tests.project.json --output builds/engine-tests.rbxl` | Separate native Roblox TestService suite using the same assertions; build passed, native execution not yet run |
 | Candidate PoC | Separate reuse-poc.yml workflow | Pinned SurvivorCore demo artifact build; runtime evaluation pending #40 |
 | Requirements | Systems42 specification and Pages workflow | Native schema lint, project trace validation, static dashboard export |
+| Melee integration scenario | Manual Studio tools `tools/studio/melee-integration-*.luau` (scratch place at a pinned SHA, PlaceId 0 + nonce guard; not CI, not mapped) | Real SurvivorCore melee cooldown drops, buffered clicks, mob damage, `CombatResult` and hit-feedback reaction for sword and axe with placeholder animations; observed once at commit 405e866 (58/49 require race, 107/0 with the fix patched in the scratch copy, 104/3 under one 100 ms +/-40 ms latency profile); the committed scripts and fix were edited afterwards and not re-run as committed; single player, no real input, no packet loss, see docs/MELEE-ANIMATION.md |
 
 ## Local and engine workflow
 

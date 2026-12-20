@@ -42,8 +42,9 @@ shake duration and min/max peak (studs), hitstop duration and minimum gap.
 - (c) The enemy attack animation cue (FR-032 / QR-016, `docs/PRD.md` lines 48 and 92) stays uncovered:
   enemies are weld-only rigs (`src/shared/Eldoria/CreatureFactory.luau:46`). Seams are
   `src/shared/SurvivorCore/systems/Mobs.luau:179` and `:217` (vendor is not edited here).
-- (d) No Studio playtest was done. Highlight, vignette gradients, hitstop and camera shake are unverified at
-  runtime; only static checks and the pure-module tests have run.
+- (d) Only the integration scenario ran in Studio (once, scratch place, commit 405e866, placeholder animations; see
+  below). The look of highlight, vignette gradients and camera shake is unverified at runtime; hitstop was only
+  observed through track speeds (longest about 0.05 s, none left at 0). No playtest of the committed scripts.
 
 ## Alignment with melee animations (BB-045)
 
@@ -52,4 +53,22 @@ When a sword or axe swing animation is configured (`docs/MELEE-ANIMATION.md`), `
 therefore applies damage, and the health drop that drives the flash, numbers and hitstop here is observed
 slightly after the click, near the animation's strike frame, so feedback lines up with the visible hit.
 Hitstop pauses `Action` tracks, which includes the melee track. With no animation ids configured nothing
-changes (immediate send). This alignment is unverified in Studio.
+changes (immediate send). Observed once in the integration scenario (commit 405e866, placeholder animations):
+damage-number anchors equalled the accepted hits. The look of the alignment was not judged.
+
+## Integration scenario (manual Studio tools)
+
+`tools/studio/melee-integration-*.luau` (manual, scratch place only, not CI, not shipped; setup in
+[MELEE-ANIMATION.md](MELEE-ANIMATION.md#integration-scenario-manual-studio-tools)) also exercise this feedback
+against the real SurvivorCore. Phase P3 checks, after real accepted hits, that the client `workspace.EldoriaHitFX`
+folder receives a `HitFXAnchor` damage-number part per hit and that no `Action` animation track is left at speed 0
+after the hitstop (the longest zero-speed stretch must stay below 0.3 s; the hitstop itself is 0.06 s).
+
+It cannot prove the look of the flash, numbers, particles, vignette or camera shake, real animations, imported
+Blender models, real mouse input, multi-client behaviour, packet loss or more than one latency profile.
+
+Observed with commit 405e866 (one player, scratch place): run 2 (107/0) and run 3 (100 ms +/-40 ms latency, 104/3,
+the 3 FAILs only the old strict buffered-gap check) both showed damage-number anchors equal to hits, hitstop
+longest about 0.05 s and no track left at speed 0. Details, the unexplained P1 anomaly and the limits are in
+[MELEE-ANIMATION.md](MELEE-ANIMATION.md#results-observed-commit-405e866-scratch-place-one-player). The scripts
+were edited after those runs and have not been run as committed.

@@ -6,7 +6,7 @@
 	remote. The server (vendor systems/Combat.luau) validates the weapon, cooldown, range and line
 	of sight and decides the hit. Hit feedback (flash, numbers, vignette, hitstop) lives in
 EldoriaHitFeedback.client.luau.
-	Vendor client modules (CombatInput, ToolEquip) stay unmapped. Verified only with placeholder animations against a fake server in a disposable place on 2026-12-20; see docs/MELEE-ANIMATION.md.
+	Vendor client modules (CombatInput, ToolEquip) stay unmapped. Verified once in a scratch place against the real SurvivorCore with placeholder animations (commit 405e866, not as committed); see docs/MELEE-ANIMATION.md.
 ]]
 
 local Players = game:GetService("Players")
@@ -22,7 +22,16 @@ if not swingRemote or not resultRemote then
 end
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
-local MeleeAnimator = require(script.Parent.MeleeAnimator)
+-- The sibling ModuleScript may not exist yet when this script starts (load-order race seen in the
+-- integration run: "MeleeAnimator is not a valid member of PlayerScripts"). Wait for it; without
+-- it fall back to the pre-controller path (default slash, immediate send).
+local MeleeAnimator = nil
+local animatorModule = script.Parent:WaitForChild("MeleeAnimator", 10)
+if animatorModule then
+	MeleeAnimator = require(animatorModule)
+else
+	warn("[Eldoria] MeleeAnimator not found; melee animation controller disabled, using default slash")
+end
 
 local player = Players.LocalPlayer
 local wired = setmetatable({}, { __mode = "k" }) -- [tool] = true
@@ -78,7 +87,9 @@ local function onCharacter(character)
 	if previous then
 		previous:destroy()
 	end
-	animators[character] = MeleeAnimator.new(character, fireSwing, playDefaultSlash)
+	if MeleeAnimator then
+		animators[character] = MeleeAnimator.new(character, fireSwing, playDefaultSlash)
+	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		humanoid.Died:Connect(function()
