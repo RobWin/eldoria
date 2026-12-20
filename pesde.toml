@@ -1,4 +1,3 @@
-[package]
 name = "robwin/eldoria"
 version = "0.1.0"
 description = "Open-world fantasy survival RPG built with Roblox and Luau"
@@ -7,9 +6,17 @@ authors = ["RobWin"]
 repository = "https://github.com/RobWin/eldoria"
 private = true
 
-[engines]
-roblox = ">=0.1.0"
-lune = ">=0.1.0"
+[target]
+environment = "roblox"
 
 [indices]
 default = "https://github.com/pesde-pkg/index"
+
+[wally_indices]
+default = "https://github.com/UpliftGames/wally-index"
+
+[scripts]
+test = "tests/run.luau"
+
+[dependencies]
+# Adopt only reviewed runtime dependencies with a committed pesde.lock and Rojo mapping.

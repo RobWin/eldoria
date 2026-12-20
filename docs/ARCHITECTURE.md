@@ -29,3 +29,18 @@ The initial source is a set of existing scripts, not a completed modular rewrite
 2. Inventory all instance trees, asset IDs, and external dependencies.
 3. Decide per world component whether it stays Studio-managed, becomes a versioned package, or moves into Rojo.
 4. Only then consider expanding Rojo to models or terrain. Keep a clean backup and review syncback dry runs; current Rojo Syncback has important binary and terrain limitations.
+
+## Planned economy and platform integration
+
+These are target capabilities, not claims about existing code. See [PRD](PRD.md) and epics [#4](https://github.com/RobWin/eldoria/issues/4)–[#7](https://github.com/RobWin/eldoria/issues/7).
+
+- **Item lifecycle and inventory:** extend current shared definitions and server-owned item operations, with stable instance IDs and explicit rules for durability, use, repair, ownership and secured state.
+- **Economy:** integer gold balances, operation IDs and explicit sources/sinks; deterministic conservation tests.
+- **Trade and marketplace:** per-profile DataStore updates do not form an atomic multi-profile transaction. Evaluate a durable transaction state machine, reservations, idempotent application and reconciliation before enabling trading. MemoryStore may index listings; MessagingService may notify servers; neither is the durable authority.
+- **Purchases:** MarketplaceService and official Roblox catalog/shop flows; durable idempotent receipt fulfillment tied to profile persistence. PolicyService checks where applicable. No unapproved Robux exchange.
+- **Telemetry and configuration:** prefer AnalyticsService and evaluate ConfigService/Experiments; validate config versions and rollback. Telemetry failure must not invalidate committed gameplay.
+- **Reuse:** inspect official feature packages and current code before adoption. Keep one owner of persistence and avoid overlapping systems. No external infrastructure without an evidenced requirement.
+
+## Requirements and architecture governance (proposal)
+
+Evaluate [Systems42](https://systems42.org/) in [#21](https://github.com/RobWin/eldoria/issues/21), using [Robotelos-Arc](https://github.com/robotelos/robotelos-arc) as a methodological reference. Prefer a small in-repository pilot; compare a separate private wiki in an ADR. Keep Vision, PRD and accepted ADRs authoritative initially, with typed wiki pages as a traceable projection and GitHub issues as delivery authority. If adopting the wiki as the canonical source later, explicitly migrate rather than maintain conflicting documents. Use provenance, stable IDs, quality scenarios, requirement-to-test traceability, and upstream method validation. Respect CC BY-SA method attribution and keep private game content private. Routine asset and gameplay changes should not require unnecessary architecture artifacts.

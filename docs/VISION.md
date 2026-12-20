@@ -1,13 +1,37 @@
 # Eldoria vision
 
-Eldoria is a cooperative open-world fantasy survival RPG where players of distinct races explore a changing realm, gather resources, craft equipment, fight creatures, and return safely with lasting progression.
+Eldoria is a cooperative open-world fantasy survival and extraction RPG for Roblox. Players create a human, elf, dwarf or orc adventurer, explore a changing realm of forests, mountains, rivers, ruins and castles, fight creatures, discover rare artifacts, and build a lasting home.
 
-The experience should make each expedition feel consequential while keeping the core loop clear: prepare, explore, face a risk, earn useful rewards, and improve the next journey. The game should support mobile and desktop players, preserve progression across sessions, and make its world and characters recognizable through a coherent high-fantasy art direction.
+Every expedition offers a meaningful choice: prepare a loadout, explore, take risks, collect useful loot, return to safety, and turn discoveries into new capabilities. Players can enjoy a short adventure or a longer journey, leave at any time, and resume under clear and fair recovery rules.
+
+The world supports multiple ways to thrive: explorers, warriors, crafters, builders and merchants. A player-driven economy connects gathering, crafting, equipment maintenance, consumables, professions and trade. Valuable items have different lifecycles: some remain meaningful permanent possessions, some wear down, and powerful limited-use items or magical charges create interesting tactical choices and renewable demand.
+
+Eldoria earns sustainable Roblox revenue by delivering an experience players voluntarily return to and by offering transparent optional purchases. Essential progression and competitive opportunities remain accessible without Robux. Revenue must not depend on frustrating depletion, paid randomness, artificial scarcity or pressure to purchase.
 
 ## Product principles
 
-- The world is the main attraction; gameplay systems should make exploration rewarding.
-- Character identity comes from race, equipment, and player choices, not just color swaps.
-- The server owns gameplay outcomes and persistent progression.
-- A small, polished survival loop is preferable to many shallow systems.
-- Art assets must be performant, licensed, and reproducible enough for the project to maintain.
+- The world and enjoyable moment-to-moment gameplay come first; reward curiosity, skill, creativity and cooperation.
+- Character identity comes from race, appearance, equipment and player choices, with no mandatory race/class lock-in.
+- Risk applies to clearly identified unsecured expedition loot, not arbitrary loss of permanent progression or normal disconnections.
+- Personal settlements are protected, persistent and useful.
+- Equipment variety and meaningful item sources and sinks support a fair, sustainable economy.
+- Earned gold and Robux are separate; use native Roblox monetization and platform policies rather than inventing payment infrastructure.
+- Preserve progress across sessions; support desktop, touch and gamepad controls.
+- The server owns gameplay outcomes, transactions and persistent progression.
+- Prefer a small polished playable loop over many shallow systems, and native Roblox capabilities over unnecessary custom infrastructure.
+- Art assets must be coherent, performant, licensed and maintainable.
+
+## Proposed success objectives
+
+These are design objectives; quantitative targets require a baseline and playtest evidence rather than invented forecasts.
+
+| Objective | Evidence / measure |
+| --- | --- |
+| Enjoyable first adventure | Players can complete a prepare/explore/return/upgrade loop; observe completion, abandonment and satisfaction. |
+| Meaningful long-term progression | Returning players pursue diverse goals, equipment builds, professions and settlement improvements. |
+| Sustainable economy | Measure item creation/consumption, currency sources/sinks, price trends and availability of starter gear. |
+| Trust and fairness | Track recovery failures, duplicate grants, trade disputes and free vs paid gameplay opportunities. |
+| Sustainable revenue | Measure voluntary purchase conversion, revenue and purchase-related complaints alongside gameplay satisfaction and retention. |
+| Reliable mobile multiplayer | Test core scenarios on supported input types and multiple clients; set measured performance targets. |
+
+See [PRD](PRD.md) for functional requirements and linked delivery issues.
