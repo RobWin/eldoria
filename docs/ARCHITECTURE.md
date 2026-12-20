@@ -37,7 +37,7 @@ These are target capabilities, not claims about existing code. See [PRD](PRD.md)
 - **Item lifecycle and inventory:** extend current shared definitions and server-owned item operations, with stable instance IDs and explicit rules for durability, use, repair, ownership and secured state.
 - **Economy:** integer gold balances, operation IDs and explicit sources/sinks; deterministic conservation tests.
 - **Trade and marketplace:** per-profile DataStore updates do not form an atomic multi-profile transaction. Evaluate a durable transaction state machine, reservations, idempotent application and reconciliation before enabling trading. MemoryStore may index listings; MessagingService may notify servers; neither is the durable authority.
-- **Purchases:** MarketplaceService and official Roblox catalog/shop flows; durable idempotent receipt fulfillment tied to profile persistence. PolicyService checks where applicable. No unapproved Robux exchange.
+- **Purchases:** MarketplaceService and official Roblox catalog/shop flows; durable idempotent receipt fulfillment tied to profile persistence. PolicyService checks where applicable. No unapproved Robux exchange; see [ADR 0005](adr/0005-monetization-policy.md).
 - **Telemetry and configuration:** prefer AnalyticsService and evaluate ConfigService/Experiments; validate config versions and rollback. Telemetry failure must not invalidate committed gameplay.
 - **Reuse:** inspect official feature packages and current code before adoption. Keep one owner of persistence and avoid overlapping systems. No external infrastructure without an evidenced requirement.
 
