@@ -92,7 +92,7 @@ The concept boards in `.local/concept/` are visual targets only (see WORLD-DESIG
 
 Roblox's importer ignores material colours, so kit colours travel as vertex colours.
 Use `tools/gen/export_vertex_colors.py` (headless Blender, never saves the .blend;
-`-- --self-test` runs a round-trip check). The first kits (Human, Elf, Dwarf, Orc) were
+`-- --self-test` runs a round-trip check). All 74 kit pieces were re-exported with the fixed tool and re-uploaded on 2026-12-20 (ids in `assets/catalog/roblox-asset-ids.md`, templates marked `ColorFixed`; a playtest of the Human set shows the darker, more saturated colours). The first kits (Human, Elf, Dwarf, Orc) were
 exported with a scratchpad script that encoded the colour twice (linear 0.2 became 0.7255
 instead of 0.4845), so they look too light in-game. The fixed tool writes the linear base
 colour once. Verified in Blender only; how Roblox reads FBX vertex colours is not verified
