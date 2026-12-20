@@ -1,31 +1,75 @@
 name: CI
-
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: eldoria-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   static:
-    name: Format, lint, and project validation
+    name: Format, lint, type-check, unit tests and project validation
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
       - name: Install pinned Roblox toolchain
-        uses: paradoxum-games/setup-rokit@v3
+        id: tools
+        uses: paradoxum-games/setup-rokit@29e6ee09651a3711e3a287a1037671d7b74db6d0
         with:
           version: 1.2.0
-          cache: true
+          cache: false
+      - name: Verify package manifest and install reviewed dependencies
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: |
+          python3 - <<'PY'
+          import pathlib, subprocess, tomllib
+          p = tomllib.loads(pathlib.Path("pesde.toml").read_text())
+          assert p["target"]["environment"] == "roblox" and p["private"] is True
+          subprocess.run(["pesde", "--version"], check=True)
+          has_deps = any(p.get(k) for k in ("dependencies", "dev_dependencies", "peer_dependencies"))
+          if has_deps or pathlib.Path("pesde.lock").exists():
+              if not pathlib.Path("pesde.lock").is_file():
+                  raise SystemExit("Commit a reviewed pesde.lock before adding dependencies")
+              subprocess.run(["pesde", "install", "--locked"], check=True)
+          else:
+              print("No runtime/dev package dependencies yet; candidate PoCs are isolated.")
+          PY
       - name: Check formatting
-        run: stylua --check src
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: stylua --check src tests scripts
       - name: Lint Luau
-        run: selene src
-      - name: Prepare build output directory
-        run: mkdir -p builds
-      - name: Validate Rojo build
-        run: rojo build default.project.json --output builds/code-snapshot.rbxl
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: selene src tests/shared tests/engine
+      - name: Compile all mapped Luau and tests
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: lune run scripts/compile-source.luau
+      - name: Strict type-check portable test contracts
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: luau-lsp analyze --platform=standard tests/shared
+      - name: Run deterministic catalog tests
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: lune run tests/run.luau
+      - name: Build managed code and isolated engine test place
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: |
+          mkdir -p builds
+          rojo build default.project.json --output builds/code-snapshot.rbxl
+          rojo build tests.project.json --output builds/engine-tests.rbxl
       - name: Check source inventory
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: lune run scripts/validate-source-inventory.luau
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: eldoria-code-and-isolated-engine-tests
+          path: builds/*.rbxl
+          if-no-files-found: error

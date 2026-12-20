@@ -107,7 +107,10 @@ ArtDirection.Catalog = {
 			Identity = "Small to medium spider, dark brown or purple",
 			Variants = { "Dark brown", "Purple" },
 		},
-		GiantRat = { Identity = "Slightly enlarged rodent of caves and ruins", Variants = { "Gray", "Brown" } },
+		GiantRat = {
+			Identity = "Slightly enlarged rodent of caves and ruins",
+			Variants = { "Gray", "Brown" },
+		},
 		Slime = {
 			Identity = "Small translucent green or blue blob with a visible core",
 			Variants = { "Green", "Blue" },

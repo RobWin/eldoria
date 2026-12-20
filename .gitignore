@@ -33,3 +33,11 @@ sys42/.obsidian/
 .claude/skills/sys42-*/
 .systems42-site/
 __pycache__/
+
+# Isolated dependency evaluation and generated package folders
+.evaluation/
+roblox_packages/
+roblox_server_packages/
+luau_packages/
+lune_packages/
+sourcemap.json

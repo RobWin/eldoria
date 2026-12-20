@@ -1,0 +1,37 @@
+name: Reuse PoC - SurvivorCore
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  survivorcore:
+    name: Build pinned SurvivorCore demo (isolated)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: paradoxum-games/setup-rokit@29e6ee09651a3711e3a287a1037671d7b74db6d0
+        with:
+          version: 1.2.0
+          cache: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TemujinCalidius/SurvivorCore
+          ref: a0133473e3ce93fc805c9faf872cb750df1e11f5
+          path: .evaluation/survivorcore
+          persist-credentials: false
+      - name: Verify candidate pin and build its demo
+        run: |
+          test "$(git -C .evaluation/survivorcore rev-parse HEAD)" = a0133473e3ce93fc805c9faf872cb750df1e11f5
+          mkdir -p builds
+          rojo build .evaluation/survivorcore/demo.project.json --output builds/survivorcore-demo.rbxl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: survivorcore-v0.10.0-isolated-demo
+          path: builds/survivorcore-demo.rbxl
+          if-no-files-found: error

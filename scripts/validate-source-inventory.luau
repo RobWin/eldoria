@@ -1,5 +1,7 @@
 -- Validates that the expected source files exist and the project remains code-only Rojo.
 local fs = require("@lune/fs")
+local process = require("@lune/process")
+local stdio = require("@lune/stdio")
 
 local expected = {
 	"src/server/EldoriaServer.server.luau",
@@ -28,7 +30,7 @@ end
 
 if #missing > 0 then
 	for _, path in ipairs(missing) do
-		io.stderr:write("Missing expected source file: " .. path .. "\n")
+		stdio.ewrite("Missing expected source file: " .. path .. "\n")
 	end
 	process.exit(1)
 end
