@@ -252,6 +252,21 @@ Mitigation: the persistence write path is deleted entirely (no guard constant). 
   - Jump height matches the previous feel (JumpPower 50 vs the place's StarterPlayer setting).
   - The stamina bar does not overlap the Hunger/Thirst bars or the hotbar.
 
+## Layer 7a: pure death drop and bag position (implemented, Lune tests only; not run in Studio)
+- **Scope.** Only pure logic in `src/shared/Eldoria/SurvivorCoreAdapter.luau`. No Port wiring, no Roblox services, no vendor LootBags edit, no server change. Bags are session-only (no persistence).
+- **`Adapter.deathDrop(projection, starterTools)`** returns `{ drop, keep, totalDropped }` from the live projection (itemId -> count). Everything drops, except `keep = min(held, 1)` of each starter tool (list such as `Adapter.STARTER_TOOLS`, or a set). For every item `drop + keep == held`. Counts are floored, and non-finite, non-number or <= 0 counts are ignored. Nothing is mutated. An empty drop (`totalDropped == 0`) means the caller creates NO bag.
+- **`Adapter.bagPosition(deathPosition, groundHitPosition, spawnPosition, fallenPartsDestroyHeight)`** takes `{x,y,z}` tables and returns `{x,y,z,usedFallback}` or nil. A finite ground hit not below the destroy height gives hit + 0.5 studs up. A miss, nil, NaN, a hit below the destroy height, or a death position that is non-finite or below the destroy height falls back to spawn + 0.5 with `usedFallback = true`. An invalid spawn returns nil. Void deaths never produce a bag under the map.
+- **Tests.** Cases named `Layer 7a: ...` in `tests/shared/SurvivorCoreAdapterCases.luau`, including a seeded 200-case conservation property test.
+- **Open work, plan-check corrections for L7b/L7c.**
+  - (a) `Port.addUpTo` does not exist (EldoriaSurvivorCorePort.luau ~1058-1072): L7c adds it as a wrapper over `Inventory.addUpTo` without overflow ledger.
+  - (b) The Died handler in EldoriaServer.server.luau (~583) handles ENEMIES only, nothing handles player death: the hook lives in the adapted vendor LootBags booted via `Port.startLootBags(callbacks)`.
+  - (c) The starter kit is NOT topped up on respawn (granted once per session ~942-963), so the keep rule must be exactly `min(held, 1)` of each starter tool and the death-drop must leave the player able to fight.
+  - (d) Build `deathDrop` from the live `Port.projection(player)`, remove only through `Port.remove` (not `removeItem`, which syncs once per item), and leave the single push to the 4A deferred flush with a guard.
+  - (e) `LootBags.luau` must lose at source: the `Enabled == false` branch (~330), the template (~47-55), `restoreEquip` (~156), and all `Remotes.*` uses (~303/315/363), with a guard "zero `Remotes.` in LootBags.luau" and the existing ban at tests/shared/SurvivorCoreGuardCases.luau:189 replaced by "required once, inside startLootBags".
+  - (f) Void death bag position is now solved by `Adapter.bagPosition`.
+  - (g) Decide whether to keep `Progression.map('player:died')` (deaths_* is not in the counter vocabulary).
+  - (h) Studio evidence required before L7b reaches main: smoke test of layers 3-6 including respawn. L7 minimum evidence: exact drop counts, 1 starter tool of each kept, exactly one SyncInventory, a second player picks up into a full inventory and the remainder stays in the bag, the bag despawns, no new remotes.
+
 ## Layer 2b: remaining systems
 - Movement: done in Layer 6 (race WalkSpeed preserved through the recorded vendor change).
 - Loot bags, trade, stats and UI (quests: see Layer 4B).

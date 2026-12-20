@@ -951,6 +951,161 @@ local cases: { Case } = {
 			assert(a.survivalFraction("50") == nil, "non-number")
 		end,
 	},
+	{
+		name = "Layer 7a: deathDrop keeps min(held,1) of each starter tool and drops the rest",
+		run = function(ctx)
+			local a = ctx.adapter
+			local starters = a.STARTER_TOOLS
+			local r = a.deathDrop({ OldSword = 1, StoneAxe = 5, Wood = 12, Herb = 1 }, starters)
+			assert(r.drop.OldSword == nil and r.keep.OldSword == 1, "held 1: nothing dropped")
+			assert(r.drop.StoneAxe == 4 and r.keep.StoneAxe == 1, "held 5: 4 dropped, 1 kept")
+			assert(r.drop.Wood == 12 and r.keep.Wood == nil, "non-starter drops fully")
+			assert(r.drop.Herb == 1 and r.totalDropped == 17, "total")
+			local set = a.deathDrop({ OldSword = 3 }, { OldSword = true })
+			assert(set.drop.OldSword == 2 and set.keep.OldSword == 1, "set form of starterTools")
+			local none = a.deathDrop({ OldSword = 3 }, nil)
+			assert(none.drop.OldSword == 3 and next(none.keep) == nil, "no starter list")
+		end,
+	},
+	{
+		name = "Layer 7a: deathDrop sanitizes counts and garbage input",
+		run = function(ctx)
+			local a = ctx.adapter
+			for _, bad in ipairs({ "x", 5, true } :: { any }) do
+				local r = a.deathDrop(bad, a.STARTER_TOOLS)
+				assert(next(r.drop) == nil and next(r.keep) == nil and r.totalDropped == 0, "non-table")
+			end
+			local nilR = a.deathDrop(nil, nil)
+			assert(next(nilR.drop) == nil and nilR.totalDropped == 0, "nil")
+			local empty = a.deathDrop({}, a.STARTER_TOOLS)
+			assert(next(empty.drop) == nil and empty.totalDropped == 0, "empty inventory: no bag")
+			local r = a.deathDrop({
+				One = 1,
+				Zero = 0,
+				Neg = -4,
+				Frac = 2.7,
+				SubOne = 0.9,
+				NaN = 0 / 0,
+				Inf = math.huge,
+				NegInf = -math.huge,
+				Str = "9",
+				Huge = 2147483647,
+				[7] = 3,
+			}, {})
+			assert(r.drop.One == 1 and r.drop.Frac == 2 and r.drop.Huge == 2147483647, "valid counts")
+			for _, id in ipairs({ "Zero", "Neg", "SubOne", "NaN", "Inf", "NegInf", "Str", 7 } :: { any }) do
+				assert(r.drop[id] == nil and r.keep[id] == nil, "ignored " .. tostring(id))
+			end
+			assert(r.totalDropped == 1 + 2 + 2147483647, "total")
+		end,
+	},
+	{
+		name = "Layer 7a: deathDrop does not mutate its inputs",
+		run = function(ctx)
+			local a = ctx.adapter
+			local inv = { OldSword = 4, Wood = 2.5, Bad = -1 }
+			local starters = { "OldSword" }
+			a.deathDrop(inv, starters)
+			assert(inv.OldSword == 4 and inv.Wood == 2.5 and inv.Bad == -1, "projection unchanged")
+			local n = 0
+			for _ in pairs(inv) do
+				n += 1
+			end
+			assert(n == 3 and #starters == 1 and starters[1] == "OldSword", "no keys added")
+		end,
+	},
+	{
+		name = "Layer 7a: deathDrop conservation property (200 seeded cases)",
+		run = function(ctx)
+			local a = ctx.adapter
+			local seed = 12345
+			local function rnd(n: number): number
+				seed = (seed * 1103515245 + 12345) % 2147483648
+				return seed % n
+			end
+			local ids =
+				{ "OldSword", "StoneAxe", "StonePickaxe", "Wood", "Stone", "Herb", "IronOre", "Salve" }
+			for case = 1, 200 do
+				local inv: { [string]: number } = {}
+				for _, id in ipairs(ids) do
+					if rnd(3) ~= 0 then
+						inv[id] = 1 + rnd(40)
+					end
+				end
+				local starters: { string } = {}
+				for _, id in ipairs(ids) do
+					if rnd(3) == 0 then
+						table.insert(starters, id)
+					end
+				end
+				local isStarter: { [string]: boolean } = {}
+				for _, id in ipairs(starters) do
+					isStarter[id] = true
+				end
+				local r = a.deathDrop(inv, starters)
+				local sum = 0
+				for _, id in ipairs(ids) do
+					local held = inv[id] or 0
+					local d, k = r.drop[id] or 0, r.keep[id] or 0
+					assert(d >= 0 and k >= 0, "non-negative case " .. case)
+					assert(d + k == held, "conservation " .. id .. " case " .. case)
+					if isStarter[id] then
+						assert(k == math.min(held, 1), "starter keep case " .. case)
+					else
+						assert(k == 0, "non-starter keep case " .. case)
+					end
+					sum += d
+				end
+				for _, v in pairs(r.drop) do
+					assert(v > 0, "no zero drop entries")
+				end
+				assert(r.totalDropped == sum, "totalDropped case " .. case)
+			end
+		end,
+	},
+	{
+		name = "Layer 7a: bagPosition uses the ground hit, else the spawn, never under the map",
+		run = function(ctx)
+			local a = ctx.adapter
+			local death = { x = 10, y = 5, z = 20 }
+			local hit = { x = 10, y = 1, z = 20 }
+			local spawn = { x = 0, y = 3, z = 0 }
+			local p = a.bagPosition(death, hit, spawn, -500)
+			assert(p and p.x == 10 and p.y == 1.5 and p.z == 20 and p.usedFallback == false, "normal hit")
+			local miss = a.bagPosition(death, nil, spawn, -500)
+			assert(miss and miss.x == 0 and miss.y == 3.5 and miss.usedFallback == true, "miss")
+			-- Roblox Vector3 has the Luau type "vector": it must be accepted like an { x, y, z } table.
+			local vec = (vector :: any).create
+			local vp = a.bagPosition(vec(10, 5, 20), vec(10, 1, 20), vec(0, 3, 0), -500)
+			assert(
+				vp and vp.x == 10 and vp.y == 1.5 and vp.z == 20 and vp.usedFallback == false,
+				"vector hit"
+			)
+			local vs = a.bagPosition(vec(10, 5, 20), nil, vec(0, 3, 0), -500)
+			assert(vs and vs.y == 3.5 and vs.usedFallback == true, "vector spawn fallback")
+			local voidHit = a.bagPosition(death, { x = 1, y = -600, z = 1 }, spawn, -500)
+			assert(voidHit and voidHit.usedFallback == true and voidHit.y == 3.5, "hit below destroy height")
+			local voidDeath = a.bagPosition({ x = 1, y = -900, z = 1 }, hit, spawn, -500)
+			assert(voidDeath and voidDeath.usedFallback == true and voidDeath.x == 0, "void death")
+			local nanDeath = a.bagPosition({ x = 0 / 0, y = 1, z = 1 }, hit, spawn, -500)
+			assert(nanDeath and nanDeath.usedFallback == true, "NaN death")
+			local nanHit = a.bagPosition(death, { x = 1, y = 0 / 0, z = 1 }, spawn, -500)
+			assert(nanHit and nanHit.usedFallback == true, "NaN hit")
+			local infHit = a.bagPosition(death, { x = math.huge, y = 1, z = 1 }, spawn, -500)
+			assert(infHit and infHit.usedFallback == true, "inf hit")
+			local noSpawn = a.bagPosition(death, hit, nil, -500)
+			assert(noSpawn and noSpawn.usedFallback == false, "hit works without spawn")
+			assert(a.bagPosition(death, nil, nil, -500) == nil, "no spawn")
+			assert(a.bagPosition(death, nil, { x = 0, y = 0 / 0, z = 0 }, -500) == nil, "NaN spawn")
+			assert(a.bagPosition(death, nil, { x = 0, y = -600, z = 0 }, -500) == nil, "spawn under the map")
+			assert(a.bagPosition(nil, nil, nil, nil) == nil, "all nil")
+			local edge = a.bagPosition(death, { x = 1, y = -500, z = 1 }, spawn, -500)
+			assert(
+				edge and edge.usedFallback == false and edge.y == -499.5,
+				"exactly at destroy height is allowed"
+			)
+		end,
+	},
 }
 
 return cases
