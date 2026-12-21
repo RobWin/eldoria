@@ -833,6 +833,22 @@ for _, case in ipairs(require("./shared/DefinitionRegistryCases")) do
 	)
 end
 
+-- Weather/zone mood content and pure blend (BB-017 target; FR-002). Modules take the registry by injection.
+local moodBlendSource = fs.readFile("src/shared/Eldoria/MoodBlend.luau")
+local moodSubject = {
+	DR = definitionRegistry,
+	WD = loadPure("src/shared/Eldoria/WeatherDefs.luau", "WeatherDefs"),
+	ZM = loadPure("src/shared/Eldoria/ZoneMoodDefs.luau", "ZoneMoodDefs"),
+	MB = luau.load(moodBlendSource, { debugName = "MoodBlend", injectGlobals = true })(),
+	MBSource = moodBlendSource,
+}
+for _, case in ipairs(require("./shared/WeatherDefsCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
+for _, case in ipairs(require("./shared/MoodBlendCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
+
 -- Pure expedition run state machine; fake grantor only, nothing wired (#3 slice 1).
 local expeditionRun = luau.load(fs.readFile("src/server/ExpeditionRun.luau"), {
 	debugName = "ExpeditionRun",
