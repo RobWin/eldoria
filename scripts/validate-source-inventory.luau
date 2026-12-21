@@ -80,6 +80,9 @@ local expected = {
 	"src/server/ExpeditionRun.luau",
 	"src/server/TelemetryEvents.luau",
 	"src/server/Telemetry.luau",
+	"src/server/TelemetryAdapter.luau",
+	"src/server/TelemetryRoot.luau",
+	"src/server/EldoriaTelemetry.server.luau",
 }
 
 local missing = {}
