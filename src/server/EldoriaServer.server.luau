@@ -291,11 +291,13 @@ local function prototypeGrip(weaponType)
 		* CFrame.Angles(math.rad(grip.gripPitchDeg), 0, 0)
 end
 
--- Prototype axe (weaponType "axe", generic branch): head ("Blade") on the handle axis, 3.8 studs in total (was 6).
--- Head centre = -(handle half length + head half length). Reasoning: docs/MELEE-ANIMATION.md, Held-weapon grip.
-local AXE_HANDLE_SIZE = Vector3.new(0.35, 0.35, 2.8)
+-- Prototype axe (weaponType "axe", generic branch): head ("Blade") on the handle axis, 2.7 studs in total (was 6,
+-- then 3.8). Head centre = -(handle half length + head half length). The handle behind the right hand was cut to
+-- 0.3 studs (with WeaponGrips axe gripPosZ 0.55; hand-to-head-tip reach unchanged at 2.4) because the butt touched
+-- torso/thigh in Studio. Reasoning: docs/MELEE-ANIMATION.md, Held-weapon grip.
+local AXE_HANDLE_SIZE = Vector3.new(0.35, 0.35, 1.7)
 local AXE_HEAD_SIZE = Vector3.new(0.45, 0.45, 1.0)
-local AXE_HEAD_Z = -1.9
+local AXE_HEAD_Z = -1.35
 
 local function makeToolInstance(player, itemId)
 	-- G2b-2b-2: no ledger entry => no Tool (starter kit, persistence EquippedTools, hotbar equip).

@@ -3,8 +3,9 @@
 -- kinematics check that the -70 deg grip plus the compensated MeleePoseData RightHand keys keep the blade
 -- DIRECTION the keys were tuned for with the old -50 deg grip; the sword edge-axis twist (frozen from the
 -- pre-twist keys); and an OFFLINE R15 model (approximate default R15 attachment offsets, torso keys, CFrame
--- slerp, driver easing) calibrated against Studio numbers measured BEFORE the twist/axe change. The model
--- results are not Studio evidence; see docs/MELEE-ANIMATION.md, Held-weapon grip.
+-- slerp, driver easing and fade-in) calibrated against Studio numbers measured before the twist/axe change
+-- (edge angles) and at f6ef170 (ground plane, axe butt clearance, handle roll per frame). The model results are
+-- not Studio evidence; see docs/MELEE-ANIMATION.md, Held-weapon grip.
 -- subject = { grips = WeaponGrips, poses = MeleePoseData, read = fs.readFile }
 type Case = { name: string, run: (any) -> () }
 type Vec = { number }
@@ -89,14 +90,15 @@ local BASELINE: { [string]: { [number]: Vec } } = {
 	},
 	axe_1 = {
 		[2] = { 0.266693, 0.947741, 0.175106 },
-		-- [3] and [4] are EXPLICITLY REPLACED entries (axe_1 retune for the smaller prototype axe: the old ones,
-		-- { 0.003900, 0.088885, -0.996034 } and { 0.005743, 0.277005, -0.960851 }, put the head below the
-		-- ground in the offline model). Frozen from the retuned keys (contact hand rx -42.9; overshoot elbow 30,
-		-- hand rx -36.92) with bladeDirection(poses, -70): the blade is 7 deg (contact) and 13 deg (overshoot,
-		-- partly offset by the 20 deg elbow lift) higher than the tuned one.
-		[3] = { 0.010015, 0.209353, -0.977789 },
-		[4] = { 0.002219, 0.391817, -0.920041 },
-		[5] = { 0.004503, 0.175220, -0.984519 },
+		-- [3], [4] and [5] are EXPLICITLY REPLACED entries. First retune (smaller axe, 4c555f7 -> f6ef170): [3]
+		-- { 0.003900, 0.088885, -0.996034 } -> { 0.010015, 0.209353, -0.977789 } and [4] { 0.005743, 0.277005,
+		-- -0.960851 } -> { 0.002219, 0.391817, -0.920041 }. Second retune (this slice; Studio at f6ef170 measured the
+		-- head 0.17/0.19/0.02 above terrain at contact/overshoot/settle, target 0.3 + model error E): hand rx
+		-- -42.9 -> -27.9, -36.92 -> -21.92 and -38.91 -> -19.91 (old [5] { 0.004503, 0.175220, -0.984519 }), so the
+		-- blade is 15 / 15 / 19 deg higher. Frozen from the retuned keys with bladeDirection(poses, -70).
+		[3] = { 0.024524, 0.454665, -0.890325 },
+		[4] = { 0.015634, 0.616145, -0.787477 },
+		[5] = { 0.019958, 0.485616, -0.873944 },
 	},
 	axe_2 = {
 		[2] = { 0.491668, 0.818301, -0.297735 },
@@ -121,9 +123,10 @@ end
 -- sword_1/sword_2 keys must lie where s * (old Handle X) lay with the PRE-TWIST keys (MeleePoseData at 4c555f7)
 -- and the -70 grip: handleAxis(oldPoses, -70, { s, 0, 0 }), s = -1 for sword_1 and +1 for sword_2 (sign rule:
 -- that edge led the tip velocity at contact, see the model case below). Not computed from the current keys.
--- OPEN: sword_2 is NOT twisted yet. Its twisted wind-up (ry ~89 from the neutral 0 in 0.06 s, CubicV2 Out)
--- trips the existing 60 deg per-frame pop guard in MeleeDriverCases (74.3 deg); its entries stay frozen here
--- for the follow-up and are not checked (TWISTED_STEPS).
+-- OPEN: sword_2 is NOT twisted. Its full twisted wind-up (ry ~89 from the neutral 0 in 0.06 s, CubicV2 Out)
+-- trips the 60 deg per-frame pop guard in MeleeDriverCases (74.3 deg); a partial wind-up roll theta >= ~40 trips
+-- it through rx (> 72), and theta <= ~35 leaves >= 55 deg for the 0.04 s strike segment, so the offline handle
+-- roll exceeds 45 deg/frame (theta 30: 69.1). Its entries stay frozen here, unchecked (TWISTED_STEPS).
 local TWISTED_STEPS = { "sword_1" }
 local EDGE_SIGN = { sword_1 = -1, sword_2 = 1 }
 local EDGE_BASELINE: { [string]: { [number]: Vec } } = {
@@ -255,9 +258,11 @@ local RIG = {
 	leftHip = { T(-0.5, -0.2, 0), T(0, 0.42, 0) },
 }
 local RIGHT_GRIP = cmul(T(0, -0.15, 0), cf(rotX(-90)))
--- Ground plane in the HumanoidRootPart frame, calibrated from two Studio measurements made BEFORE this change
--- (sword_3 tip 0.5 and the old axe_1 head 1.35 below the ground at contact); both give -2.76 in this model.
-local GROUND_Y = -2.76
+-- Ground plane in the HumanoidRootPart frame, the ONLY fitted parameter: mean of the four ground numbers measured
+-- at f6ef170 (MEASURED_GROUND, residuals <= 0.03). The earlier measurements (sword_3 tip 0.5 and the old axe_1
+-- head 1.35 below the ground, 4c555f7) gave -2.76; the same unchanged sword_3 keys measured 0.66 below at f6ef170,
+-- so the terrain spot differed by about 0.16-0.19 studs.
+local GROUND_Y = -2.57
 local IDLE_HIP_FLEX = 22 -- legs are not keyed; the idle stance (hips 18-26 deg) is assumed for the thigh boxes
 local function joint(parent: CF, j: { CF }, transform: CF): CF
 	return cmul(cmul(cmul(parent, j[1]), transform), inv(j[2]))
@@ -302,9 +307,77 @@ local function boxDistance(c: CF, h: Vec, p: Vec): number
 end
 -- Prototype tool geometry, pinned against the server source in the model case.
 local SWORD_TIP_Z = -4.4 -- blade centre -2.7, length 3.4
-local AXE = { handleLength = 2.8, handleWidth = 0.35, headLength = 1.0 }
-local OLD_AXE_TIP_Z, OLD_AXE_GRIP_Z = -4.0, 1.0 -- 1x1x4 handle + 2 stud box, measured with gripPosZ 1.0
-local OLD_AXE_1_CONTACT_HAND = { rx = -49.9, ry = -2.65, rz = 6.73 } -- axe_1[3] before the retune (4c555f7)
+local AXE = { handleLength = 1.7, handleWidth = 0.35, headLength = 1.0 }
+-- State measured in Studio at f6ef170 (before this slice): handle 2.8, gripPosZ 0, axe_1 hand rx per keyframe.
+local F6_AXE = { handleLength = 2.8, gripZ = 0, handRx = { [3] = -42.9, [4] = -36.92, [5] = -38.91 } }
+-- Studio at f6ef170, height above the terrain surface: { weapon, step, keyframe, tip-or-head-end }.
+local MEASURED_GROUND: { { any } } =
+	{ { "axe", 1, 3, 0.17 }, { "axe", 1, 4, 0.19 }, { "axe", 1, 5, 0.02 }, { "sword", 3, 3, -0.66 } }
+-- Studio at f6ef170, axe butt to LowerTorso / UpperTorso / right thigh: { step, keyframe, l, u, t } (false = not
+-- measured). Model metric: butt-end centre (Handle z = +length/2) box distance minus the handle half width.
+local MEASURED_BUTT: { { any } } = {
+	{ 1, 1, 0.94, 0.92, 0.90 }, -- idle
+	{ 1, 3, 0.03, 0.14, 0.07 },
+	{ 1, 4, 0.05, 0.15, 0.04 },
+	{ 1, 5, 0.05, 0.15, 0.08 },
+	{ 2, 3, 0.23, 0.14, 0.41 },
+	{ 2, 4, false, 0, false }, -- inside UpperTorso
+	{ 2, 5, 0.39, 0.14, 0.57 },
+}
+-- Model error E = largest residual of all the numbers above, rounded up (axe_2 contact LowerTorso: model 0.645 vs
+-- 0.23, 0.415; the butt residuals are systematic, the model is optimistic in the swing and pessimistic at idle).
+-- Targets add it as margin: head >= 0.3 + E above the ground, butt >= 0.2 + E from torso and thighs.
+local MODEL_E = 0.42
+local function bodyBoxes(f: { [string]: CF }): { { any } }
+	return {
+		{ f.lower, { 1, 0.2, 0.5 } },
+		{ f.upper, { 1, 0.8, 0.5 } },
+		{ f.rightThigh, { 0.5, 0.61, 0.5 } },
+		{ f.leftThigh, { 0.5, 0.61, 0.5 } },
+	}
+end
+-- axe_1 keyframes with the f6ef170 hand keys (only RightHand.rx differs from the current data).
+local function f6Axe1(data: any): any
+	local keyframes = table.clone(data.keyframes)
+	for k, rx in pairs(F6_AXE.handRx) do
+		local keyframe = table.clone(keyframes[k])
+		keyframe.poses = table.clone(keyframe.poses)
+		local hand = table.clone(keyframe.poses.RightHand)
+		hand.rx = rx
+		keyframe.poses.RightHand = hand
+		keyframes[k] = keyframe
+	end
+	return keyframes
+end
+-- Handle rotation per frame as measured in Studio: frames at t = k/60 from the swing start; the client blends the
+-- procedural pose over the animator pose (the neutral hold) with weight t / FADE_IN for t < FADE_IN
+-- (MeleeAnimator: below:Lerp(target, weight)). Joint C0/C1 rotations are identity, so the Handle rotation is the
+-- product of the part rotations, Rx(-90) and the grip pitch. Roll = twist about the blade axis (Handle Z) of the
+-- handle-local frame-to-frame rotation (swing-twist); total = the whole frame-to-frame rotation angle.
+local FADE_IN = 0.05
+local CHAIN = { "LowerTorso", "UpperTorso", "RightUpperArm", "RightLowerArm", "RightHand" }
+local function handleRotation(neutralPoses: any, keyframes: any, t: number, pitch: number): Mat
+	local w = if t <= 0 then 0 elseif t < FADE_IN then t / FADE_IN else 1
+	local m = IDENTITY
+	for _, part in ipairs(CHAIN) do
+		m = mul(m, slerp(key(neutralPoses[part]), sampleCF(keyframes, part, t).R, w))
+	end
+	return mul(mul(m, rotX(-90)), rotX(-pitch))
+end
+local function rollPerFrame(neutralPoses: any, keyframes: any, pitch: number): (number, number)
+	local maxRoll, maxTotal = 0, 0
+	local previous = handleRotation(neutralPoses, keyframes, -1 / 60, pitch)
+	for k = 0, math.ceil(keyframes[#keyframes].time * 60) do
+		local current = handleRotation(neutralPoses, keyframes, k / 60, pitch)
+		local q = quat(mul(inv(cf(previous)).R, current))
+		local w = math.abs(q[1])
+		local z = if q[1] < 0 then -q[4] else q[4]
+		maxRoll = math.max(maxRoll, math.abs(math.deg(2 * math.atan2(z, w))))
+		maxTotal = math.max(maxTotal, math.deg(2 * math.acos(math.clamp(w, -1, 1))))
+		previous = current
+	end
+	return maxRoll, maxTotal
+end
 
 local cases: { Case } = {
 	{
@@ -315,9 +388,12 @@ local cases: { Case } = {
 			assert(sword.gripPosX == 0 and sword.gripPosY == 0 and sword.gripPosZ == 0, "sword grip centred")
 			local axe = s.grips.get("axe")
 			assert(axe.gripPitchDeg == -70, "axe pitch")
-			-- gripPosZ was 1.0 for the old 1x1x4 axe; re-derived as 0 for the 0.35x0.35x2.8 handle (the butt must
-			-- cover the left hand about 1.06-1.10 studs behind the right hand; see WeaponGrips.byType.axe).
-			assert(axe.gripPosX == 0 and axe.gripPosY == 0 and axe.gripPosZ == 0, "axe handle centred")
+			-- gripPosZ 1.0 (1x1x4 axe) -> 0 (2.8 handle, f6ef170) -> 0.55 (1.7 handle): the butt touched the body in
+			-- Studio, so it now ends 0.3 behind the right hand; see WeaponGrips.byType.axe.
+			assert(
+				axe.gripPosX == 0 and axe.gripPosY == 0 and axe.gripPosZ == 0.55,
+				"axe grip 0.55 toward the butt"
+			)
 		end,
 	},
 	{
@@ -480,27 +556,83 @@ local cases: { Case } = {
 			end
 			local idle = frames(s.poses.get("sword", 1).keyframes, 0, pitch, 0).handle
 			assert(angle(apply(idle.R, { 0, 1, 0 }), { 0.06, 0.33, 0.94 }) <= 5, "idle Handle +Y as measured")
-			-- ground calibration: both measured penetrations give the same plane
-			local sword3 = s.poses.get("sword", 3)
-			local tip3 =
-				point(frames(sword3.keyframes, sword3.markers.Hit, pitch, 0).handle, { 0, 0, SWORD_TIP_Z })
-			assert(math.abs(tip3[2] - GROUND_Y + 0.5) <= 0.1, "sword_3 tip about 0.5 below the ground")
-			local axe1 = s.poses.get("axe", 1)
-			local old = table.clone(axe1.keyframes)
-			local contact = table.clone(old[3])
-			contact.poses = table.clone(contact.poses)
-			contact.poses.RightHand = OLD_AXE_1_CONTACT_HAND
-			old[3] = contact
-			local oldTip =
-				point(frames(old, axe1.markers.Hit, -70, OLD_AXE_GRIP_Z).handle, { 0, 0, OLD_AXE_TIP_Z })
-			assert(math.abs(oldTip[2] - GROUND_Y + 1.35) <= 0.1, "old axe_1 head about 1.35 below the ground")
+		end,
+	},
+	{
+		name = "weapongrips model: ground plane and axe butt reproduce the Studio numbers at f6ef170 within E",
+		run = function(s)
+			local worst = 0
+			for _, m in ipairs(MEASURED_GROUND) do
+				local data = s.poses.get(m[1], m[2])
+				local t = data.keyframes[m[3]].time
+				local height
+				if m[1] == "axe" then
+					local f = frames(f6Axe1(data), t, -70, F6_AXE.gripZ)
+					height = point(f.handle, { 0, 0, -(F6_AXE.handleLength / 2 + AXE.headLength) })[2]
+						- GROUND_Y
+				else
+					height = point(frames(data.keyframes, t, -70, 0).handle, { 0, 0, SWORD_TIP_Z })[2]
+						- GROUND_Y
+				end
+				local residual = math.abs(height - m[4])
+				assert(
+					residual <= 0.05,
+					string.format("%s_%d kf%d %.3f vs %.2f", m[1], m[2], m[3], height, m[4])
+				)
+				worst = math.max(worst, residual)
+			end
+			for _, m in ipairs(MEASURED_BUTT) do
+				local data = s.poses.get("axe", m[1])
+				local keyframes = if m[1] == 1 then f6Axe1(data) else data.keyframes
+				local f = frames(keyframes, keyframes[m[2]].time, -70, F6_AXE.gripZ)
+				local butt = point(f.handle, { 0, 0, F6_AXE.handleLength / 2 })
+				local boxes = bodyBoxes(f)
+				for i = 1, 3 do
+					local measured = m[2 + i]
+					if measured ~= false then
+						local got = boxDistance(boxes[i][1], boxes[i][2], butt) - AXE.handleWidth / 2
+						local residual = math.abs(got - measured)
+						assert(
+							residual <= MODEL_E,
+							string.format("axe_%d kf%d butt %d: %.3f vs %.2f", m[1], m[2], i, got, measured)
+						)
+						worst = math.max(worst, residual)
+					end
+				end
+			end
+			-- E is the largest residual (rounded up), not an arbitrary margin
+			assert(worst > MODEL_E - 0.01, string.format("largest residual %.3f vs E %.2f", worst, MODEL_E))
+		end,
+	},
+	{
+		name = "weapongrips model: handle roll per frame reproduces Studio (sword_1 27.8, sword_2 42.4) and sword_2 <= 45",
+		run = function(s)
+			local driver = s.read("src/shared/Eldoria/MeleePoseDriver.luau")
+			assert(string.find(driver, "MeleePoseDriver.FADE_IN = 0.05", 1, true), "FADE_IN pinned")
+			local pitch = s.grips.get("sword").gripPitchDeg
+			-- Studio values (f6ef170): max Handle roll about the blade axis per 1/60 s frame over the step. The
+			-- sword_1 value was reported for its wind-up; the model maximum lies just after the wind-up key (t 0.10,
+			-- wind-up -> contact). Tolerance 2 deg; the sampling phase alone moves the model 0-7 deg.
+			local calibrated = { 27.8, 42.4 }
+			for index = 1, 2 do
+				local data = s.poses.get("sword", index)
+				local roll, total = rollPerFrame(s.poses.NEUTRAL, data.keyframes, pitch)
+				assert(
+					math.abs(roll - calibrated[index]) <= 2,
+					string.format("%s roll %.1f vs Studio %.1f", data.name, roll, calibrated[index])
+				)
+				assert(total >= roll and total < 90, data.name .. " total rotation bounds the roll")
+				if index == 2 then
+					assert(roll <= 45, string.format("sword_2 roll %.1f deg/frame <= 45", roll))
+				end
+			end
 		end,
 	},
 	{
 		name = "weapongrips model: the forward edge (-Y) leads the tip velocity at contact for sword_1 and sword_3",
 		run = function(s)
 			local pitch = s.grips.get("sword").gripPitchDeg
-			for _, index in ipairs({ 1, 3 }) do -- sword_2 open (untwisted, edge about 72 deg off in the model)
+			for _, index in ipairs({ 1, 3 }) do -- sword_2 OPEN (untwisted, edge 71.7 deg off in the model)
 				local data = s.poses.get("sword", index)
 				local velocity, handle = tipMotion(data.keyframes, data.markers.Hit, SWORD_TIP_Z, pitch, 0)
 				local edge = apply(handle.R, { 0, -1, 0 })
@@ -513,13 +645,15 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapongrips model: prototype axe head stays >= 0.3 above ground at axe_1 contact/overshoot, handle clear",
+		name = "weapongrips model: axe head >= 0.3 + E above ground, butt >= 0.2 + E from the body, wind-up to settle",
 		run = function(s)
 			local server = s.read("src/server/EldoriaServer.server.luau")
+			-- handle 2.8 -> 1.7 and head centre -1.9 -> -1.35 (= -(0.85 + 0.5)) with gripPosZ 0.55: the butt touched
+			-- the body in Studio at f6ef170; the hand-to-head-tip reach stays 2.4.
 			assert(
-				string.find(server, "local AXE_HANDLE_SIZE = Vector3.new(0.35, 0.35, 2.8)", 1, true)
+				string.find(server, "local AXE_HANDLE_SIZE = Vector3.new(0.35, 0.35, 1.7)", 1, true)
 					and string.find(server, "local AXE_HEAD_SIZE = Vector3.new(0.45, 0.45, 1.0)", 1, true)
-					and string.find(server, "local AXE_HEAD_Z = -1.9", 1, true),
+					and string.find(server, "local AXE_HEAD_Z = -1.35", 1, true),
 				"model geometry matches the server prototype axe"
 			)
 			assert(
@@ -528,32 +662,40 @@ local cases: { Case } = {
 				"prototype sword edge on Handle Y (blade 0.12 X x 0.3 Y, guard 1.6 on Y)"
 			)
 			local grip = s.grips.get("axe")
-			local data = s.poses.get("axe", 1)
 			local tipZ = -(AXE.handleLength / 2 + AXE.headLength)
-			local function tipHeight(t: number): number
-				local f = frames(data.keyframes, t, grip.gripPitchDeg, grip.gripPosZ)
-				return point(f.handle, { 0, 0, tipZ })[2] - GROUND_Y
-			end
-			for _, k in ipairs({ 3, 4 }) do
-				local h = tipHeight(data.keyframes[k].time)
-				assert(h >= 0.3, string.format("axe_1 kf%d head %.2f above ground", k, h))
-			end
-			local from, to = data.keyframes[2].time, data.keyframes[4].time
-			for i = 0, 40 do
-				local t = from + (to - from) * i / 40
-				assert(tipHeight(t) >= 0.3, string.format("axe_1 head %.2f at t=%.3f", tipHeight(t), t))
-				local f = frames(data.keyframes, t, grip.gripPitchDeg, grip.gripPosZ)
-				for j = 0, 10 do
-					-- handle from 0.3 behind the grip point to the butt
-					local z = grip.gripPosZ + 0.3 + (AXE.handleLength / 2 - grip.gripPosZ - 0.3) * j / 10
-					local p = point(f.handle, { 0, 0, z })
-					local clear = math.min(
-						boxDistance(f.rightThigh, { 0.5, 0.61, 0.5 }, p),
-						boxDistance(f.leftThigh, { 0.5, 0.61, 0.5 }, p),
-						boxDistance(f.lower, { 1, 0.2, 0.5 }, p),
-						boxDistance(f.upper, { 1, 0.8, 0.5 }, p)
-					) - AXE.handleWidth / 2
-					assert(clear > 0.1, string.format("axe handle %.2f from the body at t=%.3f", clear, t))
+			local buttZ = AXE.handleLength / 2
+			assert(math.abs(grip.gripPosZ - tipZ - 2.4) < 1e-9, "hand-to-head-tip reach stays 2.4")
+			assert(math.abs(buttZ - grip.gripPosZ - 0.3) < 1e-9, "butt ends 0.3 behind the right hand")
+			for step = 1, 2 do
+				local data = s.poses.get("axe", step)
+				local times = {}
+				local from, to = data.keyframes[2].time, data.keyframes[5].time
+				for i = 0, 60 do
+					table.insert(times, from + (to - from) * i / 60)
+				end
+				for k = 3, 5 do -- contact, overshoot, settle exactly
+					table.insert(times, data.keyframes[k].time)
+				end
+				for _, t in ipairs(times) do
+					local f = frames(data.keyframes, t, grip.gripPitchDeg, grip.gripPosZ)
+					local head = point(f.handle, { 0, 0, tipZ })[2] - GROUND_Y
+					assert(head >= 0.3 + MODEL_E, string.format("%s head %.2f at t=%.3f", data.name, head, t))
+					for j = 0, 10 do -- handle from the grip point to the butt end
+						local p = point(f.handle, { 0, 0, grip.gripPosZ + (buttZ - grip.gripPosZ) * j / 10 })
+						for i, box in ipairs(bodyBoxes(f)) do
+							local clear = boxDistance(box[1], box[2], p) - AXE.handleWidth / 2
+							assert(
+								clear >= 0.2 + MODEL_E,
+								string.format(
+									"%s handle %.2f from body box %d at t=%.3f",
+									data.name,
+									clear,
+									i,
+									t
+								)
+							)
+						end
+					end
 				end
 			end
 		end,

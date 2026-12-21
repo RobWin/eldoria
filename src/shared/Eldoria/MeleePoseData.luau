@@ -24,10 +24,13 @@
 -- forward at idle). The four sword_1 hand keys were rewritten as key * Rx(-20) * Rz(-90) * Rx(20) (YXZ,
 -- 2 decimals), so the forward edge (-Y) lies where the old Handle X edge was (it led the tip velocity at
 -- contact, 8.2 deg in Studio) and the blade direction is unchanged. sword_3 is not twisted (its -Y edge already
--- leads). OPEN: sword_2 needs s = +1 but its twisted wind-up trips the 60 deg per-frame pop guard (74.3 deg,
--- neutral -> wind-up in 0.06 s), so it is NOT twisted and strikes with the flat until a follow-up retune.
--- AXE_1 RETUNE (offline FK, NOT re-checked in Studio): contact hand rx -49.9 -> -42.9; overshoot elbow 10 -> 30
--- and hand rx -23.92 -> -36.92, so the smaller prototype axe head stays about 0.4 studs above the ground.
+-- leads). OPEN: sword_2 needs s = +1, but no split passes: a full wind-up twist trips the 60 deg per-frame pop
+-- guard (74.3 deg); a partial one (rx grows past 72 from theta ~40) trips it too, and every split the guard allows
+-- leaves >= 50 deg of roll for the 0.04 s strike segment (offline handle roll > 45 deg/frame). NOT twisted.
+-- AXE_1 RETUNE (offline FK, NOT re-checked in Studio): contact hand rx -49.9 -> -42.9 -> -27.9; overshoot elbow
+-- 10 -> 30 and hand rx -23.92 -> -36.92 -> -21.92; settle hand rx -38.91 -> -19.91 (second retune after the Studio
+-- run at f6ef170: head 0.17/0.19/0.02 above terrain); offline head >= 0.77 above the recalibrated ground.
+-- All axe keys: Studio verification pending.
 -- Details and limits: docs/MELEE-ANIMATION.md, Held-weapon grip.
 --
 -- CONVENTIONS (one fixed set, the builder and the driver rely on them)
@@ -360,7 +363,7 @@ local axe1: Animation = {
 				LeftLowerArm = { rx = 50 },
 			},
 		},
-		{ -- contact: chop forward and down (about 28 deg below horizontal, retuned), full forward fold
+		{ -- contact: chop forward and down (about 13 deg below horizontal, retuned twice), full forward fold
 			time = 0.15,
 			easing = "CubicV2",
 			direction = "Out",
@@ -370,12 +373,12 @@ local axe1: Animation = {
 				Head = { rx = 14 },
 				RightUpperArm = { rx = 65, ry = 3 },
 				RightLowerArm = { rx = 10 },
-				RightHand = { rx = -42.9, ry = -2.65, rz = 6.73 },
+				RightHand = { rx = -27.9, ry = -2.65, rz = 6.73 },
 				LeftUpperArm = { rx = 60, ry = -70, rz = 20 },
 				LeftLowerArm = { rx = 20 },
 			},
 		},
-		{ -- overshoot: body folds further, head stays about 0.4 studs above the ground (retuned, see header)
+		{ -- overshoot: body folds further, head stays above the ground (retuned twice, see header)
 			time = 0.2,
 			easing = "CubicV2",
 			direction = "InOut",
@@ -385,12 +388,12 @@ local axe1: Animation = {
 				Head = { rx = 16 },
 				RightUpperArm = { rx = 50, ry = 3 },
 				RightLowerArm = { rx = 30 },
-				RightHand = { rx = -36.92, ry = -1.87, rz = 5.46 },
+				RightHand = { rx = -21.92, ry = -1.87, rz = 5.46 },
 				LeftUpperArm = { rx = 60, ry = -60, rz = 30 },
 				LeftLowerArm = {},
 			},
 		},
-		{ -- settle
+		{ -- settle (hand retuned: head was 0.02 above terrain in Studio at f6ef170)
 			time = 0.3,
 			easing = "CubicV2",
 			direction = "InOut",
@@ -400,7 +403,7 @@ local axe1: Animation = {
 				Head = { rx = 14 },
 				RightUpperArm = { rx = 55, ry = 3 },
 				RightLowerArm = { rx = 14 },
-				RightHand = { rx = -38.91, ry = -2.2, rz = 6.08 },
+				RightHand = { rx = -19.91, ry = -2.2, rz = 6.08 },
 				LeftUpperArm = { rx = 65, ry = -60, rz = 30 },
 				LeftLowerArm = {},
 			},
