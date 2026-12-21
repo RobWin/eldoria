@@ -93,11 +93,40 @@ for _, case in ipairs(require("./shared/MeleeDriverCases")) do
 		},
 	})
 end
+-- Client joint writer (fake joints) and the melee differential test; client modules get a fake environment.
+local jointWriterSubject = {
+	CFrame = roblox.CFrame,
+	load = function(path: string, environment: any): any
+		return luau.load(
+			fs.readFile(path),
+			{ debugName = path, environment = environment, injectGlobals = true }
+		)()
+	end,
+	driver = meleePoseDriver,
+	animations = meleePoseSubject.animations,
+	trail = meleePoseSubject.trail,
+	combo = meleeCombo,
+}
+for _, case in ipairs(require("./shared/CharacterJointWriterCases")) do
+	table.insert(suites, { case = case, subject = jointWriterSubject })
+end
 
 for _, case in ipairs(require("./shared/InventorySchemaCases")) do
 	table.insert(suites, {
 		case = case,
 		subject = { schema = inventorySchema, getItem = catalog.Get, items = catalog.Items },
+	})
+end
+
+-- Settlement (pure, unwired stash + first upgrade, #2); shape-compat test also needs InventorySchema.
+local settlement = luau.load(fs.readFile("src/shared/Eldoria/Settlement.luau"), {
+	debugName = "Settlement",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/SettlementCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { settlement = settlement, schema = inventorySchema, getItem = catalog.Get },
 	})
 end
 
@@ -192,6 +221,15 @@ for _, case in ipairs(require("./shared/MovementCases")) do
 	table.insert(suites, { case = case, subject = { adapter = survivorCoreAdapter, races = raceData } })
 end
 
+-- Race motion data (pure, presentation tuning only): validate/getProfile against the real RaceData keys.
+local raceMotion = luau.load(fs.readFile("src/shared/Eldoria/RaceMotion.luau"), {
+	debugName = "RaceMotion",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/RaceMotionCases")) do
+	table.insert(suites, { case = case, subject = { motion = raceMotion, races = raceData } })
+end
+
 -- Vendored SurvivorCore: provenance plus the mapping, single-authority and read-only-persistence guards.
 local function listLuau(directory: string, out: { string }?): { string }
 	local result = out or {}
@@ -252,6 +290,43 @@ end
 for _, case in ipairs(require("./shared/EnemyPlacementCases")) do
 	table.insert(suites, { case = case, subject = guardIo })
 end
+local creaturePose = luau.load(fs.readFile("src/shared/Eldoria/CreaturePose.luau"), {
+	debugName = "CreaturePose",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/CreaturePoseCases")) do
+	table.insert(suites, { case = case, subject = { pose = creaturePose, io = guardIo } })
+end
+for _, case in ipairs(require("./shared/CreatureQuadPoseCases")) do
+	table.insert(suites, { case = case, subject = { pose = creaturePose, io = guardIo } })
+end
+local creatureCue = luau.load(fs.readFile("src/shared/Eldoria/CreatureCue.luau"), {
+	debugName = "CreatureCue",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/CreatureCueCases")) do
+	table.insert(suites, { case = case, subject = { cue = creatureCue, io = guardIo } })
+end
+-- Enemy attack wind-up: per-type profiles, the pure land/whiff rule and source-text guards.
+local enemyAttackProfiles = luau.load(fs.readFile("src/shared/Eldoria/EnemyAttackProfiles.luau"), {
+	debugName = "EnemyAttackProfiles",
+	injectGlobals = true,
+})()
+local attackWindup = luau.load(fs.readFile("src/shared/SurvivorCore/systems/AttackWindup.luau"), {
+	debugName = "AttackWindup",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/EnemyAttackCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			profiles = enemyAttackProfiles,
+			windup = attackWindup,
+			adapter = survivorCoreAdapter,
+			io = guardIo,
+		},
+	})
+end
 
 -- Pure monetization policy; no runtime shop is wired here.
 local policyGate = luau.load(fs.readFile("src/server/PolicyGate.luau"), {
@@ -260,6 +335,97 @@ local policyGate = luau.load(fs.readFile("src/server/PolicyGate.luau"), {
 })()
 for _, case in ipairs(require("./shared/PolicyGateCases")) do
 	table.insert(suites, { case = case, subject = policyGate })
+end
+
+-- Unwired, modified ProfileStore (ADR-0019): lifecycle (require has no side effects, Start() does the work) under recording fakes.
+local function loadProfileStore(isStudio: boolean): any
+	local rec = {
+		services = {} :: { [string]: boolean },
+		getDataStore = {} :: { string },
+		setAsync = {} :: { { store: string, key: string } },
+		heartbeatConnects = 0,
+		bindToClose = 0,
+		messagingCalls = 0,
+		module = nil :: any,
+	}
+	local fakeServices: { [string]: any } = {
+		DataStoreService = {
+			GetDataStore = function(_, name: string)
+				table.insert(rec.getDataStore, name)
+				return {
+					SetAsync = function(_, key: string)
+						table.insert(rec.setAsync, { store = name, key = key })
+					end,
+				}
+			end,
+		},
+		MessagingService = {
+			SubscribeAsync = function()
+				rec.messagingCalls += 1
+			end,
+			PublishAsync = function()
+				rec.messagingCalls += 1
+			end,
+		},
+		HttpService = {},
+		RunService = {
+			IsStudio = function()
+				return isStudio
+			end,
+			Heartbeat = {
+				Connect = function()
+					rec.heartbeatConnects += 1
+					return { Disconnect = function() end }
+				end,
+			},
+		},
+	}
+	local fakeGame = {
+		PlaceId = 0,
+		JobId = "test-job",
+		GetService = function(_, name: string)
+			rec.services[name] = true
+			return fakeServices[name]
+		end,
+		BindToClose = function()
+			rec.bindToClose += 1
+		end,
+	}
+	local fakeTask = {
+		spawn = function(fn: any, ...)
+			fn(...)
+		end,
+		wait = function()
+			return 0
+		end,
+	}
+	rec.module = luau.load(fs.readFile("src/server/ProfileStore.luau"), {
+		debugName = "ProfileStore",
+		environment = {
+			game = fakeGame,
+			script = { Name = "ProfileStore" },
+			task = fakeTask,
+			Instance = {
+				new = function()
+					return { SetExperimentalFeatures = function() end }
+				end,
+			},
+		},
+		injectGlobals = true,
+	})()
+	return rec
+end
+for _, case in ipairs(require("./shared/ProfileStoreLoadCases")) do
+	table.insert(suites, { case = case, subject = { load = loadProfileStore } })
+end
+
+-- Pure item rules (rarity, wear/repair, charged enchantments); server-only, not wired anywhere.
+local itemRules = luau.load(fs.readFile("src/server/ItemRules.luau"), {
+	debugName = "ItemRules",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/ItemRulesCases")) do
+	table.insert(suites, { case = case, subject = itemRules })
 end
 
 -- Pure receipt decision; unwired, mocked store only (#16 first slice).
@@ -287,6 +453,19 @@ local expeditionRun = luau.load(fs.readFile("src/server/ExpeditionRun.luau"), {
 })()
 for _, case in ipairs(require("./shared/ExpeditionRunCases")) do
 	table.insert(suites, { case = case, subject = expeditionRun })
+end
+
+-- Pure telemetry core (#19, ADR 0023); fake adapter and clock, not wired, no AnalyticsService.
+local telemetryEvents = luau.load(fs.readFile("src/server/TelemetryEvents.luau"), {
+	debugName = "TelemetryEvents",
+	injectGlobals = true,
+})()
+local telemetry = luau.load(fs.readFile("src/server/Telemetry.luau"), {
+	debugName = "Telemetry",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/TelemetryCases")) do
+	table.insert(suites, { case = case, subject = { Events = telemetryEvents, Telemetry = telemetry } })
 end
 
 local passed, failed = 0, 0

@@ -12,7 +12,7 @@ FR-003, FR-005, FR-008, FR-009, FR-014, FR-033, FR-035, FR-050, FR-051, FR-053; 
 
 ## Decision
 
-Maintain active authoritative state in memory and persist versioned serializable profiles with one session ownership/fencing scheme. Evaluate ProfileStore OR Lyra with same fault matrix before choice. Use bounded autosave/checkpoints for noncritical progress; critical acknowledged ownership, trade and receipt transitions must be durably committed or recoverable before confirmation. Explicit transaction states, reservations, idempotency and reconciliation for multi-profile changes. MemoryStore is temporary index/coordination, MessagingService hints only. Never persist Instances or every simulation tick.
+Maintain active authoritative state in memory and persist versioned serializable profiles with one session ownership/fencing scheme. ProfileStore is selected as the persistence store and its code is adopted unwired ([ADR 0019](0019-profilestore-adopted-as-eldoria-code.md), 2026-12-21); Lyra is not selected as primary store. Wiring it still requires the same fault matrix, which is a #12 gate and not yet met. Use bounded autosave/checkpoints for noncritical progress; critical acknowledged ownership, trade and receipt transitions must be durably committed or recoverable before confirmation. Explicit transaction states, reservations, idempotency and reconciliation for multi-profile changes. MemoryStore is temporary index/coordination, MessagingService hints only. Never persist Instances or every simulation tick.
 
 ## Alternatives considered
 
