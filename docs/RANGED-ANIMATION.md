@@ -3,8 +3,8 @@
 Status: **proposal for owner review. Nothing in this note is implemented.** No
 source file changed with this note. It maps FR-031 (docs/PRD.md:47, owned by
 issue #9), QR-016 and the architecture decisions ADR-0005, ADR-0008, ADR-0009,
-ADR-0011 and ADR-0017 to a bow slice plan. BB-034 is the building block that
-states bow capability is not adopted (BB-045 line 24). Proven facts below were
+ADR-0011 and ADR-0017 to a bow slice plan. BB-034 is the target building block; BB-045 (line 24) is the one that
+states bow capability is not adopted (update it with the first slice). Proven facts below were
 read in the repository at the commit this note was cut from; anything marked
 *unverified* was not run in Studio.
 
@@ -74,7 +74,7 @@ Client sends **intent only**; the server decides everything durable.
 3. **Cancellation policy** (to be fixed by ADR-0009 review): unequip, death,
    respawn, disconnect, swap-away and weapon-swap clear `drawStart`; a release
    after a cancel is rejected with no cost. A release is an accepted
-   activation only when cost and effect both commit.
+   activation once the cost commits at acceptance (ADR-0009); a miss still counts as accepted.
 4. Origin of the arrow is derived on the server from the character (and the
    bow's `ArrowNock`/`Muzzle` attachment position if present), never from a
    client-supplied origin. The client's `targetPoint` is an aim hint that the
@@ -101,7 +101,7 @@ Client sends **intent only**; the server decides everything durable.
   recurve variants are content, not code: one definition per variant.
 - Adapter routing: in `weaponFields` branch on `weaponType == "bow"` (later
   `"crossbow"`) and return `weaponKind = "bow"` plus the bow fields; extend
-  `ScDef` and the copy in `toItemDefs`; add cases to
+  `ScDef` and the copy in `toItemDefs` (which also drops `ammoDamage/ammoSpeed/ammoRange/ammoDrop` today); add cases to
   `tests/shared/SurvivorCoreAdapterCases.luau`.
 - Equip: bow occupies both hands (#31); hotbar and active weapon selection
   (#33) must exist before it is usable.
@@ -183,7 +183,7 @@ as noted. No new issue is needed.
    replicated pose state or a server-driven AnimationTrack) or only the shot?
 5. Draw-time to damage and range curve, minimum draw time, cooldown, friendly
    fire, damage vs mobs vs players.
-6. Ammunition: arrow types (plain, fire, ...), one quiver slot vs ammo as grid
+6. Ammunition (the vendor equip fails closed while the capacity gate is set, `Inventory.luau:185-187`; owned-bow identity: ADR-0006): arrow types (plain, fire, ...), one quiver slot vs ammo as grid
    items, stack size, auto-pick from quiver, break/recover chance (`ammoDrop`).
 7. Bow variants per race (short, long, recurve) and crossbow scope; bow
    occupies both hands (#31).
