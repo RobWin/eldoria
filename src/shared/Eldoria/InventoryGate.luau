@@ -31,6 +31,12 @@
 --   * fitCount(player, itemId, wanted) -> how many of `wanted` units fit right now (0..wanted),
 --     without mutation. fitCount == wanted exactly when an all-or-nothing add of `wanted` would be
 --     planned OK; planning an add of fitCount units always succeeds.
+--   * canAcceptBasket(player, basket, alsoRemoving?) -> boolean: pure whole-basket check
+--     (GridOwner.canAcceptBasket semantics: footprints, merging into existing stacks, alsoRemoving
+--     is taken out first). addOrder(basket) -> ids in the deterministic add order (larger footprint
+--     first, then itemId; the same order as GridOwner.simulate). loadSplit(counts) ->
+--     (fitting, overflow, code): what a rebuild would place and what would overflow, without
+--     touching any player state.
 --   * reset(player) empties the grid (vendor clearAll). forget(player) drops the entry (cleanup).
 --   * rebuild(player, counts) replaces the grid with GridOwner.fromCounts (larger footprint first,
 --     then item id). Returns (overflow, code): overflow lists the counts that did NOT fit (or are
@@ -61,6 +67,13 @@ export type Gate = {
 	plan: (player: any, op: Op) -> (Planned?, string?),
 	commit: (player: any, planned: Planned) -> (boolean, string?),
 	fitCount: (player: any, itemId: string, wanted: number) -> number,
+	canAcceptBasket: (
+		player: any,
+		basket: { [string]: number },
+		alsoRemoving: { [string]: number }?
+	) -> boolean,
+	addOrder: (basket: { [string]: number }) -> { string },
+	loadSplit: (counts: { [string]: number }) -> ({ [string]: number }, { [string]: number }, string?),
 	reset: (player: any) -> (),
 	forget: (player: any) -> (),
 	rebuild: (player: any, counts: { [string]: number }) -> ({ [string]: number }, string?),
@@ -102,13 +115,13 @@ function InventoryGate.new(ctx: Ctx): Gate
 
 	local states: { [any]: any } = {}
 
+	-- READ functions never create per-player state: a player without a layout (never seen, or
+	-- forgotten) is read through ONE shared, immutable empty layout. Only commit, reset, rebuild and
+	-- restore write `states`, so a forgotten player cannot be resurrected (leaked) by a late read.
+	local emptyState = owner.new(width, height, ownerCtx)
+
 	local function stateOf(player: any): any
-		local state = states[player]
-		if state == nil then
-			state = owner.new(width, height, ownerCtx)
-			states[player] = state
-		end
-		return state
+		return states[player] or emptyState
 	end
 
 	local gate = {} :: Gate
@@ -150,6 +163,26 @@ function InventoryGate.new(ctx: Ctx): Gate
 		end
 		local _, added = owner.addUpTo(stateOf(player), itemId, wanted)
 		return added
+	end
+
+	-- Pure, non-mutating (a player without a layout is read as an empty grid; no state is created). Whole
+	-- basket or false; `alsoRemoving` is taken out first (craft/trade pre-flight).
+	function gate.canAcceptBasket(
+		player: any,
+		basket: { [string]: number },
+		alsoRemoving: { [string]: number }?
+	): boolean
+		return owner.canAcceptBasket(stateOf(player), basket, alsoRemoving)
+	end
+
+	function gate.addOrder(basket: { [string]: number }): { string }
+		return owner.addOrder(basket, ownerCtx)
+	end
+
+	function gate.loadSplit(
+		counts: { [string]: number }
+	): ({ [string]: number }, { [string]: number }, string?)
+		return owner.loadSplit(counts, ownerCtx)
 	end
 
 	function gate.reset(player: any)

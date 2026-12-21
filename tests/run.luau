@@ -435,6 +435,7 @@ for _, case in ipairs(require("./shared/InventoryGateCases")) do
 			grid = gridInventoryForOwner,
 			items = catalog.Items,
 			newVendor = newVendor,
+			adapter = survivorCoreAdapter,
 			read = fs.readFile,
 			listAll = listAll,
 		},

@@ -24,6 +24,10 @@
 	  isInventoryEmpty(player)
 	  tryAcquire(player, now) -> boolean (per-player cooldown), forgetCooldown(player)
 	  warn(text) (optional)
+	  fits(player, itemId) -> number (optional): units of itemId that fit right now; only "> 0" is used
+	    by the interim prompt (`trigger`) to skip entries that cannot fit (access checks run first, at
+	    most MAX_FITS_PER_TRIGGER ids are probed, warnings are rate limited). Absent = the prompt takes
+	    the first id in order (current behaviour). The production wiring comes with G2b-2b.
 ]]
 
 local GroundBagService = {}
@@ -31,6 +35,9 @@ GroundBagService.__index = GroundBagService
 
 -- Prompt MaxActivationDistance is 8; the server allows a little slack for latency.
 GroundBagService.PICKUP_RANGE = 10
+-- Bounded work per prompt trigger and a warn rate limit (seconds, from the injected clock).
+GroundBagService.MAX_FITS_PER_TRIGGER = 16
+GroundBagService.WARN_INTERVAL = 10
 
 local KINDS = { death = true, drop = true, spill = true }
 
@@ -85,7 +92,21 @@ function GroundBagService.new(deps: any)
 	self.bags = {} :: { [number]: any }
 	self.nextId = 1
 	self.down = false
+	self.lastWarnAt = nil :: number?
 	return self
+end
+
+-- Rate-limited warning for client-triggerable paths: at most one per WARN_INTERVAL seconds.
+function GroundBagService:_warnLimited(text: string)
+	local okNow, now = pcall(self.deps.now)
+	if okNow and type(now) == "number" then
+		local last = self.lastWarnAt
+		if last ~= nil and now - last < GroundBagService.WARN_INTERVAL then
+			return
+		end
+		self.lastWarnAt = now
+	end
+	self:_warn(text)
 end
 
 function GroundBagService:_warn(text: string)
@@ -358,9 +379,40 @@ function GroundBagService:trigger(player: any, bagId: any)
 		return
 	end
 	local ids = sortedIds(bag.basket)
-	if ids[1] ~= nil then
-		self:pickupOne(player, bagId, ids[1])
+	if ids[1] == nil then
+		return
 	end
+	-- Range, alive and cooldown come BEFORE any fits scan or warning, so a client spamming a bag
+	-- from out of range cannot make the server run the fit oracle or write log lines. This is the
+	-- one cooldown acquisition of the trigger; the chosen pickup does not acquire again.
+	local checked = self:_checkAccess(player, bagId)
+	if checked == nil then
+		return
+	end
+	local fits = self.deps.fits
+	if fits == nil then
+		-- No fit oracle injected (current production wiring until G2b-2b): the first id in order.
+		self:_apply(player, checked, { [ids[1]] = checked.basket[ids[1]] })
+		return
+	end
+	-- Take the FIRST id in sorted order that fits at least one unit, so an entry that cannot fit (for
+	-- example a 2x4 sword in a nearly full grid) does not block every entry behind it. At most
+	-- MAX_FITS_PER_TRIGGER ids are probed per trigger (bounded work); a bag with more distinct ids
+	-- than that may report "Inventory full" although a later id would fit.
+	for i = 1, math.min(#ids, GroundBagService.MAX_FITS_PER_TRIGGER) do
+		local id = ids[i]
+		local okFit, count = pcall(fits, player, id)
+		if not okFit then
+			self:_warnLimited("[GroundBag] fits failed, falling back to the first entry")
+			self:_apply(player, checked, { [ids[1]] = checked.basket[ids[1]] })
+			return
+		end
+		if finite(count) and count > 0 then
+			self:_apply(player, checked, { [id] = checked.basket[id] })
+			return
+		end
+	end
+	pcall(self.deps.notify, player, "Inventory full")
 end
 
 function GroundBagService:forgetPlayer(player: any)

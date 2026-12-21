@@ -181,6 +181,7 @@ end
 --   commit(player, planned) -> (boolean, code?)
 --   fitCount(player, itemId, wanted) -> number
 --   reset(player)
+--   canAcceptBasket(player, basket, alsoRemoving?) -> boolean  -- optional; pure; used by canAccept
 -- With a gate set, addQty/removeQty plan the WHOLE amount first (a refusal changes nothing), write the
 -- slots under pcall and commit on success; any failure restores the slots. equip, unequip and
 -- restoreEquip fail closed while a gate is set (equipment would leave the grid unaccounted).
@@ -651,6 +652,28 @@ function Inventory.canAccept(player: Player, incoming: any, opts: { alsoRemoving
 		end
 		if remaining > 0 then
 			return false
+		end
+	end
+
+	-- With a capacity gate the grid is the capacity authority: it must accept the same basket after
+	-- the same shedding. Without a gate (or a gate that has no canAcceptBasket) nothing changes.
+	local gate = capacityGate
+	if gate ~= nil and type(gate.canAcceptBasket) == "function" then
+		local incomingMap: { [string]: number } = {}
+		for _, it in normalizeBasket(incoming) do
+			incomingMap[it.itemId] = (incomingMap[it.itemId] or 0) + it.qty
+		end
+		local removingMap: { [string]: number } = {}
+		for _, r in normalizeBasket(opts and opts.alsoRemoving) do
+			removingMap[r.itemId] = (removingMap[r.itemId] or 0) + r.qty
+		end
+		local alsoRemoving = if next(removingMap) ~= nil then removingMap else nil
+		if next(incomingMap) ~= nil then
+			-- Fail closed: a gate that errors refuses the basket instead of crashing the caller.
+			local okGate, accepted = pcall(gate.canAcceptBasket, player, incomingMap, alsoRemoving)
+			if not okGate or accepted ~= true then
+				return false
+			end
 		end
 	end
 

@@ -49,6 +49,9 @@ local function world(subject: any, options: any?)
 		core = subject.core,
 		addUpTo = function(p: any, id: string, n: number)
 			local placed = math.min(n, w.capacity - w.total(p))
+			if opts.unfit and opts.unfit[id] then
+				placed = 0
+			end
 			if placed <= 0 then
 				return 0
 			end
@@ -144,6 +147,18 @@ local function world(subject: any, options: any?)
 			table.insert(w.warns, text)
 		end,
 	}
+	if opts.withFits then
+		-- Fake fit oracle with the same rule as the fake addUpTo above.
+		deps.fits = function(p: any, id: string)
+			if w.failFits then
+				error("fits boom")
+			end
+			if opts.unfit and opts.unfit[id] then
+				return 0
+			end
+			return math.max(0, w.capacity - w.total(p))
+		end
+	end
 	w.service = subject.service.new(deps)
 	function w.advance(seconds: number)
 		w.clock += seconds
@@ -388,6 +403,96 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "ground bag service: an entry that does not fit (sword) blocks nothing when fits is injected",
+		run = function(s)
+			local w = world(s, { withFits = true, unfit = { OldSword = true } })
+			local looter = w.addPlayer({ Bread = 1 })
+			-- sorted ids: OldSword (does not fit, first), Wood
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { OldSword = 1, Wood = 2 }, "death", 9)
+			w.visuals[1].handlers.onTrigger(looter)
+			check(looter.inv.Wood == 2 and looter.inv.OldSword == nil, "Wood taken past the unfit sword")
+			check(w.service:contents(1).OldSword == 1 and w.service:contents(1).Wood == nil)
+			check(#w.notes == 0, "no notice while something was taken")
+			-- Only the sword is left: nothing fits -> notice, bag unchanged, no resync.
+			local resyncs = w.resyncs
+			w.visuals[1].handlers.onTrigger(looter)
+			check(w.notes[#w.notes] == "Inventory full" and w.service:contents(1).OldSword == 1)
+			check(w.resyncs == resyncs and looter.inv.OldSword == nil)
+		end,
+	},
+	{
+		name = "ground bag service: all entries unfit => one notice, bag and inventory unchanged",
+		run = function(s)
+			local w = world(s, { withFits = true, unfit = { OldSword = true, Wood = true, Herb = true } })
+			local looter = w.addPlayer({ Bread = 1 })
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { OldSword = 1, Wood = 2, Herb = 1 }, "death", 9)
+			w.visuals[1].handlers.onTrigger(looter)
+			check(#w.notes == 1 and w.notes[1] == "Inventory full")
+			local c = w.service:contents(1)
+			check(c.OldSword == 1 and c.Wood == 2 and c.Herb == 1, "bag unchanged")
+			check(looter.inv.Bread == 1 and w.total(looter) == 1, "inventory unchanged")
+			-- a refused collector (dead) gets no notice
+			looter.alive = false
+			w.visuals[1].handlers.onTrigger(looter)
+			check(#w.notes == 1, "access checks come before the notice")
+		end,
+	},
+	{
+		name = "ground bag service: without fits the prompt keeps the old behaviour (first id only); a throwing fits falls back to it",
+		run = function(s)
+			local w = world(s, { unfit = { Herb = true } })
+			local looter = w.addPlayer({ Bread = 1 })
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Herb = 1, Wood = 2 }, "death", 9)
+			w.visuals[1].handlers.onTrigger(looter)
+			check(
+				looter.inv.Wood == nil and w.notes[1] == "Inventory full",
+				"first id Herb blocks (documented)"
+			)
+			check(w.service.deps.fits == nil, "fits is optional")
+			local w2 = world(s, { withFits = true })
+			w2.failFits = true
+			local looter2 = w2.addPlayer({ Bread = 1 })
+			w2.service:spawnBag({ x = 0, y = 0, z = 0 }, { Herb = 1, Wood = 2 }, "death", 9)
+			w2.visuals[1].handlers.onTrigger(looter2)
+			check(looter2.inv.Herb == 1 and #w2.warns == 1, "fallback to the first entry and a warning")
+		end,
+	},
+	{
+		name = "ground bag service: with fits injected, random pickups conserve every item",
+		run = function(s)
+			local ids = { "Wood", "Herb", "Stone", "Bread", "OldSword" }
+			for seed = 1, 20 do
+				local state = seed * 104729
+				local function rnd(lo: number, hi: number): number
+					state = (state * 1103515245 + 12345) % 2147483648
+					return lo + (state // 65536) % (hi - lo + 1)
+				end
+				local w = world(s, { capacity = 30, withFits = true, unfit = { OldSword = true } })
+				local players = {}
+				for i = 1, 3 do
+					players[i] = w.addPlayer({ OldSword = 1, Wood = 5, Herb = 3, Stone = 4 })
+				end
+				local before = sumWorld(w, ids)
+				for step = 1, 80 do
+					local p = players[rnd(1, 3)]
+					local action = rnd(1, 3)
+					local bagId = rnd(1, math.max(1, w.service.nextId - 1))
+					if action == 1 then
+						w.service:onDeath(p, {}, { x = 0, y = 0, z = 0 })
+					elseif action == 2 then
+						w.service:trigger(p, bagId)
+					else
+						w.service:pickupOne(p, bagId, ids[rnd(1, 5)])
+					end
+					local now = sumWorld(w, ids)
+					for _, id in ipairs(ids) do
+						check(now[id] == before[id], string.format("seed %d step %d %s", seed, step, id))
+					end
+				end
+			end
+		end,
+	},
+	{
 		name = "ground bag service: dead, distant, cooled-down and busy collectors are refused",
 		run = function(s)
 			local w = world(s, { cooldown = 1 })
@@ -554,6 +659,64 @@ local cases: { Case } = {
 			check(string.find(server, "GroundBagService.new", 1, true), "wired in EldoriaServer")
 			check(string.find(server, "Humanoid", 1, true) and string.find(server, "Died:Once", 1, true))
 			check(not string.find(server, "BindToClose", 1, true), "no BindToClose")
+		end,
+	},
+	{
+		name = "ground bag service: trigger checks range/alive/cooldown before fits and warnings; probes are capped; warns are rate limited",
+		run = function(s)
+			local w = world(s, { withFits = true })
+			local calls = 0
+			local inner = w.service.deps.fits
+			w.service.deps.fits = function(p: any, id: string)
+				calls += 1
+				return inner(p, id)
+			end
+			w.failFits = true
+			local far = w.addPlayer({ Bread = 1 }, { x = 500, y = 0, z = 0 })
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Herb = 1, Wood = 2, Stone = 1 }, "death", 9)
+			for _ = 1, 5 do
+				w.visuals[1].handlers.onTrigger(far)
+			end
+			check(calls == 0 and #w.warns == 0, "out of range: no fits scan and no warning")
+			far.pos = { x = 0, y = 0, z = 0 }
+			far.alive = false
+			w.visuals[1].handlers.onTrigger(far)
+			check(calls == 0 and #w.warns == 0, "dead collector: no fits scan and no warning")
+			far.alive = true
+			-- failing fits: warning once per interval only
+			w.visuals[1].handlers.onTrigger(far)
+			w.visuals[1].handlers.onTrigger(far)
+			check(#w.warns == 1, "second failure inside the interval is silent: " .. #w.warns)
+			w.advance(11)
+			w.visuals[1].handlers.onTrigger(far)
+			check(#w.warns == 2, "a new warning after the interval: " .. #w.warns)
+			check(
+				far.inv.Herb == 1 and far.inv.Stone == 1 and far.inv.Wood == 2,
+				"every trigger still took one entry (conservation)"
+			)
+			-- cap: many unfit ids, at most MAX_FITS_PER_TRIGGER probes
+			local w2 = world(s, { withFits = true, unfit = {} })
+			local count2 = 0
+			local basket: any = {}
+			for i = 1, 40 do
+				local id = string.format("Item%02d", i)
+				basket[id] = 1
+				w2.known = w2.known or {}
+				w2.known[id] = true
+				w2.service.deps.itemKnown = function()
+					return true
+				end
+				w2.service.deps.fits = function()
+					count2 += 1
+					return 0
+				end
+			end
+			local looter = w2.addPlayer({ Bread = 1 })
+			local okSpawn = w2.service:spawnBag({ x = 0, y = 0, z = 0 }, basket, "death", 9)
+			check(okSpawn, "spawned")
+			w2.visuals[1].handlers.onTrigger(looter)
+			check(count2 <= s.service.MAX_FITS_PER_TRIGGER and count2 > 0, "bounded probes: " .. count2)
+			check(w2.notes[1] == "Inventory full", "notice")
 		end,
 	},
 }

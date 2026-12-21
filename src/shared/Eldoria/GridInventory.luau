@@ -26,7 +26,7 @@ local GridInventory = {}
 
 -- Error codes: bad-entry, bad-quantity, unknown-item, duplicate-id, out-of-bounds, blocked,
 -- not-rotatable, unknown-instance, overflow, no-id-source, secured-mismatch, item-mismatch,
--- bad-amount, no-space, full-stack, same-instance, bad-position.
+-- bad-amount, no-space, full-stack, same-instance, bad-position, bad-extra, extra-mismatch.
 
 function GridInventory.new(width: number, height: number): Grid
 	assert(
@@ -57,6 +57,137 @@ local function footprint(def: Def, rotated: boolean): (number, number)
 end
 GridInventory.footprint = footprint
 
+-- EXTENSIBLE RECORDS: an entry may carry fields beyond the four core ones (for example a future
+-- `Condition` or gear record). Every operation that rebuilds an entry copies those fields (plain
+-- data, deep copy), serialize stores them under the item's `extra` table and deserialize restores
+-- them. Count ledgers (rebuild/simulate/GridOwner.add) create plain stacks without extras.
+local CORE_KEYS: { [string]: boolean } = { instanceId = true, itemId = true, quantity = true, secured = true }
+local MAX_EXTRA_DEPTH = 4
+local MAX_EXTRA_FIELDS = 32
+local MAX_EXTRA_NODES = 256
+local MAX_EXTRA_STRING = 256
+
+-- Plain data only: strings (length-capped), finite numbers, booleans and tables of those (string or
+-- number keys), bounded depth and a total node budget. No functions, userdata, NaN/infinity. The
+-- depth bound also rejects cycles before any recursion can run away.
+local function isPlain(value: any, depth: number, budget: { n: number }): boolean
+	budget.n += 1
+	if budget.n > MAX_EXTRA_NODES then
+		return false
+	end
+	local kind = type(value)
+	if kind == "string" then
+		return #value <= MAX_EXTRA_STRING
+	elseif kind == "boolean" then
+		return true
+	elseif kind == "number" then
+		return value == value and value ~= math.huge and value ~= -math.huge
+	elseif kind == "table" then
+		if depth > MAX_EXTRA_DEPTH then
+			return false
+		end
+		for k, v in value do
+			if type(k) == "string" then
+				if #k > MAX_EXTRA_STRING then
+					return false
+				end
+			elseif type(k) ~= "number" or k ~= k then
+				return false
+			end
+			if not isPlain(v, depth + 1, budget) then
+				return false
+			end
+		end
+		return true
+	end
+	return false
+end
+
+-- Validates the top-level fields of `source`. skipCore = true ignores the four core keys (an
+-- entry); false rejects them (a serialized `extra` table). Same rules for every entry point.
+local function fieldsValid(source: any, skipCore: boolean): boolean
+	local fields = 0
+	local budget = { n = 0 }
+	for k, v in source do
+		if CORE_KEYS[k] then
+			if not skipCore then
+				return false
+			end
+		else
+			if type(k) ~= "string" or #k > MAX_EXTRA_STRING then
+				return false
+			end
+			fields += 1
+			if fields > MAX_EXTRA_FIELDS or not isPlain(v, 1, budget) then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+-- Safe for validated data only (depth-bounded), so it never recurses on cycles.
+local function copyPlain(value: any, depth: number): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local out: any = {}
+	for k, v in value do
+		out[k] = if depth < MAX_EXTRA_DEPTH then copyPlain(v, depth + 1) else v
+	end
+	return out
+end
+
+local function deepEqual(a: any, b: any): boolean
+	if type(a) ~= "table" or type(b) ~= "table" then
+		return a == b
+	end
+	for k, v in a do
+		if not deepEqual(v, b[k]) then
+			return false
+		end
+	end
+	for k in b do
+		if a[k] == nil then
+			return false
+		end
+	end
+	return true
+end
+
+-- Stack identity: two entries share a stack only when every non-core field is deep-equal in both
+-- directions (nil == nil). Both entries must already be validated (depth/node bounded).
+local function sameExtras(a: any, b: any): boolean
+	for k, v in a do
+		if not CORE_KEYS[k] and not deepEqual(v, b[k]) then
+			return false
+		end
+	end
+	for k, v in b do
+		if not CORE_KEYS[k] and a[k] == nil and v ~= nil then
+			return false
+		end
+	end
+	return true
+end
+
+local function cloneEntry(entry: Entry, quantity: number?): Entry
+	if not fieldsValid(entry, true) then
+		error("bad-extra")
+	end
+	local out: any = {}
+	for k, v in entry :: any do
+		if not CORE_KEYS[k] then
+			out[k] = copyPlain(v, 1)
+		end
+	end
+	out.instanceId = entry.instanceId
+	out.itemId = entry.itemId
+	out.quantity = quantity or entry.quantity
+	out.secured = entry.secured
+	return out :: Entry
+end
+
 -- Checks an entry and returns its definition, or nil plus an error code.
 local function checkEntry(entry: any, ctx: Context): (Def?, string?)
 	if
@@ -67,6 +198,9 @@ local function checkEntry(entry: any, ctx: Context): (Def?, string?)
 		or type(entry.secured) ~= "boolean"
 	then
 		return nil, "bad-entry"
+	end
+	if not fieldsValid(entry, true) then
+		return nil, "bad-extra"
 	end
 	if not isInt(entry.quantity) or entry.quantity < 1 then
 		return nil, "bad-quantity"
@@ -133,15 +267,6 @@ local function findSpot(grid: Grid, def: Def): (number?, number?, boolean?)
 		end
 	end
 	return nil, nil, nil
-end
-
-local function cloneEntry(entry: Entry, quantity: number?): Entry
-	return {
-		instanceId = entry.instanceId,
-		itemId = entry.itemId,
-		quantity = quantity or entry.quantity,
-		secured = entry.secured,
-	}
 end
 
 local function withPlacement(grid: Grid, entry: Entry, x: number, y: number, rotated: boolean, def: Def): Grid
@@ -220,7 +345,8 @@ function GridInventory.move(
 		return grid, false, fitErr
 	end
 	local nextGrid = copy(grid)
-	nextGrid.items[instanceId] = { entry = p.entry, x = x, y = y, rotated = wantRotated, w = w, h = h }
+	nextGrid.items[instanceId] =
+		{ entry = cloneEntry(p.entry), x = x, y = y, rotated = wantRotated, w = w, h = h }
 	return nextGrid, true, nil
 end
 
@@ -258,6 +384,9 @@ function GridInventory.merge(grid: Grid, fromId: string, toId: string, ctx: Cont
 	end
 	if from.entry.secured ~= to.entry.secured then
 		return grid, false, "secured-mismatch"
+	end
+	if not sameExtras(from.entry, to.entry) then
+		return grid, false, "extra-mismatch"
 	end
 	local def = ctx.defs(to.entry.itemId)
 	if def == nil then
@@ -332,7 +461,11 @@ function GridInventory.split(
 	}
 	local w, h = footprint(def, rotated)
 	nextGrid.items[newId] = {
-		entry = { instanceId = newId, itemId = p.entry.itemId, quantity = amount, secured = p.entry.secured },
+		entry = (function(): Entry
+			local part: any = cloneEntry(p.entry, amount)
+			part.instanceId = newId
+			return part
+		end)(),
 		x = x,
 		y = y,
 		rotated = rotated,
@@ -357,6 +490,9 @@ function GridInventory.insert(grid: Grid, entry: Entry, ctx: Context): (Grid, En
 	if type(entry.instanceId) ~= "string" or entry.instanceId == "" or type(entry.secured) ~= "boolean" then
 		return grid, nil, "bad-entry"
 	end
+	if not fieldsValid(entry, true) then
+		return grid, nil, "bad-extra"
+	end
 	if not isInt(entry.quantity) or entry.quantity < 1 then
 		return grid, nil, "bad-quantity"
 	end
@@ -374,6 +510,7 @@ function GridInventory.insert(grid: Grid, entry: Entry, ctx: Context): (Grid, En
 			p.entry.itemId == entry.itemId
 			and p.entry.secured == entry.secured
 			and p.entry.quantity < def.maxStack
+			and sameExtras(p.entry, entry)
 		then
 			local add = math.min(remaining, def.maxStack - p.entry.quantity)
 			local nextGrid = copy(current)
@@ -407,14 +544,9 @@ function GridInventory.insert(grid: Grid, entry: Entry, ctx: Context): (Grid, En
 		end
 		usedOwnId = true
 		local chunk = math.min(remaining, def.maxStack)
-		current = withPlacement(
-			current,
-			{ instanceId = id, itemId = entry.itemId, quantity = chunk, secured = entry.secured },
-			x,
-			y,
-			rotated,
-			def
-		)
+		local chunkEntry: any = cloneEntry(entry, chunk)
+		chunkEntry.instanceId = id
+		current = withPlacement(current, chunkEntry, x, y, rotated, def)
 		remaining -= chunk
 	end
 	if remaining > 0 then
@@ -762,7 +894,20 @@ local ITEM_KEYS = {
 	x = true,
 	y = true,
 	rotation = true,
+	extra = true,
 }
+
+-- Extra fields of an entry (everything except the core keys), or nil when there are none.
+local function extraOf(entry: any): any?
+	local out: any = nil
+	for k, v in entry do
+		if not CORE_KEYS[k] then
+			out = out or {}
+			out[k] = copyPlain(v, 1)
+		end
+	end
+	return out
+end
 
 -- Plain data: { version = 1, width, height, revision, items = array sorted by instanceId of
 -- { instanceId, itemId, quantity, secured, x, y, rotation = 0|1 } }. instanceIds and `secured` are
@@ -772,6 +917,9 @@ function GridInventory.serialize(grid: Grid): any
 	local items = {}
 	for _, id in sortedIds(grid) do
 		local p = grid.items[id]
+		if not fieldsValid(p.entry, true) then
+			error("bad-extra")
+		end
 		table.insert(items, {
 			instanceId = id,
 			itemId = p.entry.itemId,
@@ -780,6 +928,7 @@ function GridInventory.serialize(grid: Grid): any
 			x = p.x,
 			y = p.y,
 			rotation = if p.rotated then 1 else 0,
+			extra = extraOf(p.entry),
 		})
 	end
 	return {
@@ -854,19 +1003,25 @@ function GridInventory.deserialize(data: any, ctx: Context): (Grid?, string?)
 		if grid.items[raw.instanceId] ~= nil then
 			return nil, "duplicate-id"
 		end
+		local extra = raw.extra
+		if extra ~= nil then
+			if type(extra) ~= "table" or next(extra) == nil or not fieldsValid(extra, false) then
+				return nil, "bad-entry"
+			end
+		end
 		local def = ctx.defs(raw.itemId)
 		if def == nil or not isInt(def.width) or not isInt(def.height) or def.width < 1 or def.height < 1 then
 			return nil, "unknown-item"
 		end
 		local rotated = raw.rotation == 1
 		local w, h = footprint(def, rotated)
+		local entry: any = if extra ~= nil then copyPlain(extra, 1) else {}
+		entry.instanceId = raw.instanceId
+		entry.itemId = raw.itemId
+		entry.quantity = raw.quantity
+		entry.secured = raw.secured
 		grid.items[raw.instanceId] = {
-			entry = {
-				instanceId = raw.instanceId,
-				itemId = raw.itemId,
-				quantity = raw.quantity,
-				secured = raw.secured,
-			},
+			entry = entry,
 			x = raw.x,
 			y = raw.y,
 			rotated = rotated,

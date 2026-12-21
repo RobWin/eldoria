@@ -159,6 +159,32 @@ local function placementOrder(ledger: Ledger, ctx: Ctx): { string }
 	return ids
 end
 
+-- Pure: the deterministic ADD ORDER for a basket (larger footprint first, then itemId), the same
+-- order GridInventory.simulate/rebuild and craft use. Adding the entries in this order, one `add`
+-- per item id with its whole count, is exactly what canAcceptBasket predicts.
+function GridOwner.addOrder(basket: Ledger, ctx: Ctx): { string }
+	checkCtx(ctx)
+	return placementOrder(basket, ctx)
+end
+
+-- Pure and non-mutating "load split" (same placement as fromCounts/rebuild): returns
+-- (fitting, overflow, code). `fitting` + `overflow` equals `counts` per item id; nothing is dropped
+-- and no state is created or changed. On a malformed ledger: ({}, {}, code).
+function GridOwner.loadSplit(counts: Ledger, ctx: Ctx): (Ledger, Ledger, string?)
+	local nextState, overflow, code = GridOwner.fromCounts(counts, ctx)
+	if nextState == nil then
+		return {}, {}, code or "bad-ledger"
+	end
+	local fitting: Ledger = {}
+	for itemId, count in counts do
+		local rest = overflow[itemId] or 0
+		if count - rest > 0 then
+			fitting[itemId] = count - rest
+		end
+	end
+	return fitting, overflow, nil
+end
+
 -- Exact check: would the whole `basket` fit if `alsoRemoving` were taken out first? Pure, boolean.
 -- ALL OR NOTHING for the full amounts, never partial. False for secured states, unknown items and
 -- malformed ledgers.

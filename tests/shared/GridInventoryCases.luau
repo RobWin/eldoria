@@ -956,6 +956,119 @@ local cases: { Case } = {
 			)
 		end,
 	},
+	{
+		name = "extras are part of stack identity: merge refused, top-up skips marked stacks, move/split keep extras",
+		run = function(gi)
+			local ctx = makeCtx()
+			local g = gi.new(8, 4)
+			local a: any = entry("a", "potion", 2)
+			a.mark = { tier = 1 }
+			local b: any = entry("b", "potion", 2)
+			b.mark = { tier = 2 }
+			local plain = entry("c", "potion", 2)
+			g = okPlace(gi, g, a, 1, 1, false, ctx)
+			g = okPlace(gi, g, b, 2, 1, false, ctx)
+			g = okPlace(gi, g, plain, 3, 1, false, ctx)
+			local g2, ok, code = gi.merge(g, "a", "b", ctx)
+			assert(not ok and code == "extra-mismatch" and g2 == g, "different extras: " .. tostring(code))
+			local _, ok2, code2 = gi.merge(g, "c", "a", ctx)
+			assert(not ok2 and code2 == "extra-mismatch", "plain into marked refused")
+			local _, ok3, code3 = gi.merge(g, "a", "c", ctx)
+			assert(not ok3 and code3 == "extra-mismatch", "marked into plain refused (both directions)")
+			-- equal extras (deep-equal, distinct tables) merge
+			local twin: any = entry("t", "potion", 1)
+			twin.mark = { tier = 1 }
+			local g3 = okPlace(gi, g, twin, 4, 1, false, ctx)
+			local g4, ok4 = gi.merge(g3, "t", "a", ctx)
+			assert(ok4 and g4.items.a.entry.quantity == 3 and g4.items.t == nil, "equal extras merge")
+			-- top-up skips the marked stacks: only the plain stack grows (2 -> 5), the rest is new
+			local g5, rest = gi.insert(g, entry("n", "potion", 4), ctx)
+			assert(rest == nil, "inserted")
+			assert(g5.items.a.entry.quantity == 2 and g5.items.b.entry.quantity == 2, "marked untouched")
+			assert(g5.items.c.entry.quantity == 5, "plain topped up")
+			assert(gi.totalQuantity(g5, "potion") == 10, "conserved")
+			-- a marked insert tops up only an equal-marked stack
+			local m: any = entry("m", "potion", 2)
+			m.mark = { tier = 2 }
+			local g6 = gi.insert(g, m, ctx)
+			assert(g6.items.b.entry.quantity == 4 and g6.items.a.entry.quantity == 2, "equal-marked top-up")
+			-- move keeps and deep-copies extras; split copies into both halves
+			local g7, okMove = gi.move(g, "a", 1, 3, nil, ctx)
+			assert(okMove and g7.items.a.entry.mark.tier == 1, "move keeps extras")
+			assert(g7.items.a.entry.mark ~= g.items.a.entry.mark, "move deep-copies extras")
+			local g8, okSplit, _, newId = gi.split(g, "a", 1, ctx)
+			assert(
+				okSplit and g8.items.a.entry.mark.tier == 1 and g8.items[newId].entry.mark.tier == 1,
+				"split"
+			)
+			assert(g8.items[newId].entry.mark ~= g8.items.a.entry.mark, "split halves do not share tables")
+		end,
+	},
+	{
+		name = "extras are validated at insert, place, cloneEntry paths and serialize with a clear code",
+		run = function(gi)
+			local ctx = makeCtx()
+			local g = gi.new(8, 4)
+			local function badInsert(mutate: (any) -> ()): string?
+				local e: any = entry("x", "potion", 1)
+				mutate(e)
+				local g2, rest, code = gi.insert(g, e, ctx)
+				assert(g2 == g and rest == nil, "unchanged on error")
+				return code
+			end
+			assert(badInsert(function(e)
+				e.f = function() end
+			end) == "bad-extra", "function")
+			assert(badInsert(function(e)
+				e.n = 0 / 0
+			end) == "bad-extra", "NaN")
+			assert(badInsert(function(e)
+				e.n = math.huge
+			end) == "bad-extra", "infinity")
+			assert(badInsert(function(e)
+				e.s = string.rep("x", 300)
+			end) == "bad-extra", "long string")
+			assert(badInsert(function(e)
+				local cyc: any = {}
+				cyc.self = cyc
+				e.c = cyc
+			end) == "bad-extra", "cycle")
+			assert(badInsert(function(e)
+				e.deep = { { { { { 1 } } } } }
+			end) == "bad-extra", "too deep")
+			assert(badInsert(function(e)
+				local wide: any = {}
+				for i = 1, 300 do
+					wide[i] = i
+				end
+				e.w = wide
+			end) == "bad-extra", "too many nodes")
+			assert(badInsert(function(e)
+				for i = 1, 33 do
+					e["f" .. i] = i
+				end
+			end) == "bad-extra", "too many top-level fields")
+			assert(badInsert(function(e)
+				e[1] = 5
+			end) == "bad-extra", "non-string top-level key")
+			local bad: any = entry("p", "potion", 1)
+			bad.f = function() end
+			local _, okPlace1, codePlace = gi.place(g, bad, 1, 1, false, ctx)
+			assert(not okPlace1 and codePlace == "bad-extra", "place validates too")
+			local _, okAuto, codeAuto = gi.autoPlace(g, bad, ctx)
+			assert(not okAuto and codeAuto == "bad-extra", "autoPlace validates too")
+			-- serialize refuses a grid that was corrupted behind the API
+			local good = okPlace(gi, g, entry("q", "potion", 1), 1, 1, false, ctx)
+			good.items.q.entry.f = function() end
+			local okCall = pcall(gi.serialize, good)
+			assert(not okCall, "serialize refuses invalid extras")
+			-- valid extras pass
+			local fine: any = entry("ok", "potion", 1)
+			fine.Condition = { durability = 3, tags = { "a", "b" } }
+			local _, rest, code = gi.insert(g, fine, ctx)
+			assert(rest == nil and code == nil, "valid extras accepted")
+		end,
+	},
 }
 
 return cases
