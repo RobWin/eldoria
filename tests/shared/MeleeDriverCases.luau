@@ -392,33 +392,53 @@ local cases: { Case } = {
 		name = "meleedriver source guards: animator driver, combat contract, server grip and blade weld",
 		run = function(s)
 			local animator = s.read("src/client/MeleeAnimator.luau")
-			assert(contains(animator, "RunService.PreSimulation"), "animator uses PreSimulation")
-			assert(contains(animator, "EvaluationThrottled"), "animator keeps the EvaluationThrottled guard")
+			local writer = s.read("src/client/CharacterJointWriter.luau")
+			assert(contains(writer, "RunService.PreSimulation"), "the joint writer uses PreSimulation")
+			assert(not contains(animator, "RunService"), "the animator has no frame connection of its own")
+			assert(contains(writer, "EvaluationThrottled"), "the writer keeps the EvaluationThrottled guard")
+			assert(
+				contains(animator, "if not writing then"),
+				"the melee layer writes nothing while throttled"
+			)
 			assert(
 				contains(animator, "require(ReplicatedStorage.Eldoria.MeleePoseDriver)"),
 				"uses the driver"
 			)
 			assert(not contains(animator, "MeleeSwingPose"), "old two-joint module gone")
-			assert(contains(animator, "entry.baseline:Lerp(target, weight)"), "blends baseline -> target")
-			assert(not string.find(animator, "%*%s*[%w_%.]*Transform"), "never multiplies onto Transform")
-			assert(
-				not string.find(animator, "%.C0") and not string.find(animator, "%.C1"),
-				"animator never touches C0/C1"
-			)
+			assert(contains(animator, "below:Lerp(target, weight)"), "melee layer blends below -> target")
+			assert(contains(animator, "MeleePoseDriver.FADE_IN, MeleePoseDriver.FADE_OUT"), "fades unchanged")
+			for label: string, source: string in pairs({ animator = animator, writer = writer }) do
+				assert(
+					not string.find(source, "%*%s*[%w_%.]*Transform"),
+					label .. " never multiplies onto Transform"
+				)
+				assert(
+					not string.find(source, "%.C0") and not string.find(source, "%.C1"),
+					label .. " never touches C0/C1"
+				)
+			end
 			assert(
 				contains(animator, "MoveDirection.Magnitude > 0"),
 				"locomotion joints skipped while walking"
 			)
 			assert(
-				contains(animator, "AnimationConstraint") and contains(animator, "Motor6D"),
+				contains(writer, "AnimationConstraint") and contains(writer, "Motor6D"),
 				"both joint kinds"
+			)
+			assert(contains(writer, "current ~= state.lastWritten"), "writer keeps the foreign-write rule")
+			assert(
+				contains(animator, "return writer:resolve(requests)"),
+				"joints resolved per swing through the writer (no cache)"
 			)
 			assert(contains(animator, "function MeleeAnimator.setClock("), "injectable clock")
 			assert(contains(animator, "local clock = os.clock"), "default clock os.clock")
 			local cancelBody = string.match(animator, "function MeleeAnimator:cancel%(%).-\nend")
 			assert(cancelBody and contains(cancelBody, "_stopProcedural"), "cancel stops and restores")
 			local stopBody = string.match(animator, "function MeleeAnimator:_stopProcedural%(%).-\nend")
-			assert(stopBody and contains(stopBody, "restoreJoints(run)"), "stop restores the baseline")
+			assert(
+				stopBody and contains(stopBody, "removeLayer(run.layer)"),
+				"stop removes the layer (writer restores)"
+			)
 			local swingBody =
 				string.match(animator, "function MeleeAnimator:swing%(tool, weaponType%).-\nend")
 			assert(
@@ -436,6 +456,15 @@ local cases: { Case } = {
 				"fallback path unchanged"
 			)
 			assert(not contains(combat, "MeleePoseDriver"), "combat does not know the driver")
+			assert(
+				contains(combat, 'script.Parent:WaitForChild("CharacterJointWriter", 10)'),
+				"combat waits for the joint writer module"
+			)
+			assert(
+				contains(combat, "MeleeAnimator.new(character, fireSwing, playDefaultSlash, writer)"),
+				"writer injected as the trailing parameter"
+			)
+			assert(contains(combat, "characterWriter:destroy()"), "writer destroyed on character removal")
 
 			local server = s.read("src/server/EldoriaServer.server.luau")
 			local grips =

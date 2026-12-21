@@ -33,6 +33,7 @@ local expected = {
 	"src/shared/Eldoria/TrailMarkers.luau",
 	"src/shared/Eldoria/MeleePoseDriver.luau",
 	"src/client/MeleeAnimator.luau",
+	"src/client/CharacterJointWriter.luau",
 	"src/shared/Eldoria/ItemData.luau",
 	"src/shared/Eldoria/RaceData.luau",
 	"src/shared/Eldoria/CreatureFactory.luau",

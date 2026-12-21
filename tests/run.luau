@@ -93,6 +93,23 @@ for _, case in ipairs(require("./shared/MeleeDriverCases")) do
 		},
 	})
 end
+-- Client joint writer (fake joints) and the melee differential test; client modules get a fake environment.
+local jointWriterSubject = {
+	CFrame = roblox.CFrame,
+	load = function(path: string, environment: any): any
+		return luau.load(
+			fs.readFile(path),
+			{ debugName = path, environment = environment, injectGlobals = true }
+		)()
+	end,
+	driver = meleePoseDriver,
+	animations = meleePoseSubject.animations,
+	trail = meleePoseSubject.trail,
+	combo = meleeCombo,
+}
+for _, case in ipairs(require("./shared/CharacterJointWriterCases")) do
+	table.insert(suites, { case = case, subject = jointWriterSubject })
+end
 
 for _, case in ipairs(require("./shared/InventorySchemaCases")) do
 	table.insert(suites, {
