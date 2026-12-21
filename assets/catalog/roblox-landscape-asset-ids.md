@@ -86,6 +86,75 @@ Earlier test uploads, see `docs/GREENVALE-STUDIO-IMPORT-TEST.md`.
 | fence (flat colours) | `87116552935586` |
 | Willowmill (textured) | `91419017468959` |
 
+## Greenvale exterior trim sheet v2 textures (2026-12-21)
+
+Images (`assetType` Image) uploaded with the owner's approval, source commit 93a37d1 on
+`claude/greenvale-trim-sheet-1fc567` (files `assets/textures/greenvale/greenvale-trim-*.png`,
+1024², procedural, own design). All three are `Approved` (checked via Open Cloud).
+
+| Map | Asset ID |
+|---|---|
+| albedo (ColorMap) | `117501300553317` |
+| normal (NormalMap) | `99032649933366` |
+| roughness (RoughnessMap) | `83150570273483` |
+
+Set on 29 SurfaceAppearances under `Workspace/_Landscape` in "Eldoria" (draft version 60,
+MetalnessMap left empty). Screenshot of the abbey area shows stone, moss and red roofs.
+
+The earlier Greenvale colour image `73125687217204` (v1, import test) did not load in
+"Eldoria" although Open Cloud reported it `Approved`, so the models rendered grey. It is no
+longer used; archive it in the Creator Dashboard if wanted. The v1 normal, roughness and
+metalness images (`93359911737067`, `107685874264101`, `109487647026631`, `85129093695531`)
+are also unused by the Greenvale parts now.
+
+Not yet checked: whether every Greenvale part renders textured (only the abbey area was viewed).
+
+## Walkable house prototype and new trim sheets (2026-12-21)
+
+Uploaded with the owner's approval, all `Approved` (checked via Open Cloud). Sources:
+house commit d7c76ae on `claude/angry-einstein-b8455f` (`tools/gen/greenvale_house.py`);
+sheets commit aded925 (stone) and 93a37d1 (interior) on `claude/greenvale-trim-sheet-1fc567`.
+Procedural, own design. Neither branch is merged yet at the time of writing.
+
+| Asset | Type | Asset ID |
+|---|---|---|
+| env-greenvale-house-walkable (visual, 6 modules) | Model | `91473144723213` |
+| env-greenvale-house-walkable-collision (77 parts) | Model | `73418810091816` |
+| greenvale-interior-trim albedo | Image | `118960047193007` |
+| greenvale-interior-trim normal | Image | `138323164432239` |
+| greenvale-interior-trim roughness | Image | `126515453648647` |
+| greenvale-stone-trim albedo | Image | `115240755785887` |
+| greenvale-stone-trim normal | Image | `128938847288577` |
+| greenvale-stone-trim roughness | Image | `109641077143506` |
+
+Studio notes (draft "Eldoria", version 67, `Workspace/_Landscape/Dressing/HouseTest`):
+- The house is 50 x 38 x 27 studs. The model upload re-uses the old exterior image
+  `73125687217204` for exterior and roof (identical content gets the same ID), which does not
+  load in "Eldoria" (grey). Set the exterior and roof SurfaceAppearances to the v2 images
+  `117501300553317` / `99032649933366` / `83150570273483` after every import of this model.
+- Interior SurfaceAppearances use the interior sheet images above. The model's own imported
+  interior images (`77300789069254` and friends) were replaced.
+- Visual parts are anchored with CanCollide off; the collision model is anchored, invisible and
+  collidable. Not walk-tested with an R15 character (a playtest would start game scripts).
+- The stone sheet is uploaded but not used by any uploaded model yet. Willowmill, Kingsbridge
+  and the abbey need re-uploads to use it.
+
+## Third-party test packs (Creator Store, 2026-12-21)
+
+Free packs inserted only into the test folder `Workspace/_Test_PBRPacks` (no scripts inside,
+MaterialVariants only). Licence terms not reviewed; not used in the game. Not an approved
+dependency.
+
+| Pack | Asset ID | Note |
+|---|---|---|
+| [ST] PBR Material/Texture MEGA Pack | `11143672263` | 168 variants. Grass, Ground, Mud and Gravel looked usable. |
+| Realistic Materials (MaterialVariant) | `11000216412` | 12 variants. `bark` shows an unrelated cartoon image: do not use. |
+
+A global `MaterialService:SetBaseMaterialOverride` for Grass darkens all tree crowns that use
+the Grass material. Use terrain material slots (`Terrain:SetMaterialSlot`) instead. A 160 x 52
+test strip (x -64..96, z 224..276) is painted with slots 23-26; the original slot indices are
+stored in `Workspace/_Test_PBRPacks/TerrainBackup`.
+
 ## After import
 
 Check scale (1 unit = 1 stud, confirmed once), colour (flat palette colours arrive grey),

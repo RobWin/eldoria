@@ -1,0 +1,121 @@
+--!strict
+--[[
+	LoadReadiness (#12 slice 1b): pure decisions of the consumers of the player load gate
+	(src/server/PlayerLoadGate.luau publishes the Player attribute EldoriaLoadState). No Instance or
+	service access, no requires: callers pass the attribute value and inject the signal hook, so every
+	rule runs in Lune.
+
+	Only "Ready" counts as loaded. "Loading", "Failed" and nil are NOT loaded: in production
+	EldoriaServer's PlayerAdded usually runs before EldoriaPersistence publishes "Loading", so nil
+	means "wait", never "loaded". A persistence script that never runs leaves nil, so every mutator
+	stays closed (fail closed). "Failed" is final for the session: nothing is granted, and in Studio
+	(no Kick there) the session stays locked for inventory mutations.
+
+	Actions: "grant" (do it now), "wait" (not yet; re-check on the next state change), "skip" (never
+	in this session: Failed, or already done).
+]]
+
+local LoadReadiness = {}
+
+LoadReadiness.READY = "Ready"
+LoadReadiness.LOADING = "Loading"
+LoadReadiness.FAILED = "Failed"
+LoadReadiness.ATTRIBUTE = "EldoriaLoadState"
+-- The reason code a mutator answers while the player is not loaded. Not "invalid": a loot chest
+-- drops its roll on "invalid" (WorldGrantRules.chestFinish).
+LoadReadiness.refusalCode = "unavailable"
+
+export type Action = "grant" | "wait" | "skip"
+
+function LoadReadiness.isReady(state: any): boolean
+	return state == LoadReadiness.READY
+end
+
+-- Only a final state stops waiting: Ready or Failed. Anything else (nil, "Loading", unknown) waits.
+local function waitOrSkip(state: any): Action?
+	if state == LoadReadiness.FAILED then
+		return "skip"
+	end
+	if state ~= LoadReadiness.READY then
+		return "wait"
+	end
+	return nil
+end
+
+-- Default session inventory on join. initialized = an inventory was already applied for this player
+-- (persistence bridge EldoriaSetInventory or an earlier default); the loaded data then wins.
+function LoadReadiness.joinDefaultAction(state: any, initialized: any): Action
+	local early = waitOrSkip(state)
+	if early then
+		return early
+	end
+	if initialized then
+		return "skip"
+	end
+	return "grant"
+end
+
+-- Starter kit on the first race commit. alreadyGranted = the top-up already ran this session.
+function LoadReadiness.starterKitAction(state: any, alreadyGranted: any): Action
+	local early = waitOrSkip(state)
+	if early then
+		return early
+	end
+	if alreadyGranted then
+		return "skip"
+	end
+	return "grant"
+end
+
+--[[
+	Runs one deferred action once the load state allows it. subscribe(handler) must connect handler to
+	the state-change signal and return a disconnect function; readState() reads the current state;
+	decide(state) -> Action (re-evaluated at every check, so "initialized" is read at execution time);
+	apply() performs the grant. The handler is connected FIRST and then run once with the current state
+	(it may already be Ready or Failed). On "grant" or "skip" the connection is dropped and apply runs
+	at most once. Returns cancel() (idempotent; call it when the player leaves).
+]]
+function LoadReadiness.drive(
+	subscribe: (() -> ()) -> () -> (),
+	readState: () -> any,
+	decide: (any) -> Action,
+	apply: () -> ()
+): () -> ()
+	local done = false
+	local disconnect: (() -> ())? = nil
+	local function cancel()
+		done = true
+		local d = disconnect
+		disconnect = nil
+		if d then
+			d()
+		end
+	end
+	local function check()
+		if done then
+			return
+		end
+		local action = decide(readState())
+		if action == "wait" then
+			return
+		end
+		cancel()
+		if action == "grant" then
+			apply()
+		end
+	end
+	disconnect = subscribe(check)
+	if done then
+		-- check ran synchronously inside subscribe and finished: drop the fresh connection too.
+		local d = disconnect
+		disconnect = nil
+		if d then
+			d()
+		end
+		return cancel
+	end
+	check()
+	return cancel
+end
+
+return LoadReadiness
