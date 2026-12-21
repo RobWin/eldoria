@@ -158,7 +158,8 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   settle -38.91 -> -19.91 (blade 15 / 15 / 19 deg higher; the contact chop is now about 13 deg below horizontal
   instead of 28). Frozen blade vectors axe_1[3], [4], [5] replaced (reasons in `WeaponGripCases`); axe_2[4] not
   needed (the constants alone clear the butt). Model result: axe_1 head 0.77 / 0.79 / 0.78 (min 0.77 on the path),
-  handle >= 0.69 from the body; axe_2 head >= 2.6, handle >= 0.77. All axe keys: Studio verification pending.
+  handle >= 0.69 from the body; axe_2 head >= 2.6, handle >= 0.77. Studio at 625d086: see "Studio verification at
+  625d086" below.
 - OPEN, left hand on the axe: no calibrated left-arm chain in the model (it cannot reproduce the Studio left-hand
   numbers yet), so the left-arm keys are not retuned. With the 0.3 butt the left hand misses the handle both
   laterally (0.5-0.8 in Studio) and along it.
@@ -179,9 +180,36 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   clearance (server geometry and grip pinned). Mutations: the f6ef170 axe_1 hand keys fail (head 0.26, blade
   vectors 15-19 deg), the settle key alone fails (head 0.70), gripPosZ 0 and the old server geometry fail, the old
   2.8 handle with the new keys fails the handle clearance (0.60 from the UpperTorso at the wind-up).
-- Status: NOT verified in Studio. Pending: edge direction at idle and at contact, the new axe constants and axe_1
-  keys (head height, butt clearance), wrist spin at neutral -> first key, handle roll per frame after any change.
-  OPEN: sword_2 edge twist, left hand on the axe, sword_3 ground/thigh contact.
+- Studio verification at 625d086 (scratch place, PlaceId 0, one run; poses from an own animator instance with a
+  frozen clock, not the game's Activate path; scratch-run logs are not committed; the sword numbers are unchanged
+  since f6ef170, the axe numbers are from this run). The terrain under the axe was at y = 4.02 here, so heights are
+  against the terrain under the head. Sword: idle tilt 18.7-19.1 deg from vertical, the -Y edge faces forward (19.0
+  deg off forward, +Y 161.0); edge-vs-tip-velocity at contact (0 = forward edge leads) sword_1 9.1, sword_2 71.0
+  (untwisted, OPEN), sword_3 13.2; contact elevations 5.5 / 6.3 / -34.8 (targets +6 / +6 / -35); handle roll per
+  frame sword_1 27.8, sword_2 42.4. Integration scenario (procedural, strict): `pass=105 fail=0`, minServerGap
+  0.616, with two scratch-only harness edits (a Slime target; the mob root moved by `HumanoidRootPart.CFrame`
+  because `PivotTo` no longer moves the mob root on this base; the repo script
+  `tools/studio/melee-integration-server.luau` still has the old code). Axe (head = lowest head corner above the
+  terrain; handle clearance = grip-to-butt to LowerTorso / UpperTorso / right thigh / left thigh, the butt end was
+  the nearest point everywhere, no penetration): idle head 3.04, clearance 1.44 / 1.25 / 1.66 / 1.86; axe_1 contact
+  head 0.73, clearance 0.87 / 0.93 / 0.61 / 1.17; overshoot 0.78, 0.77 / 0.89 / 0.49 / 1.11; settle 0.74, 0.72 /
+  0.85 / 0.44 / 1.09; axe_2 contact head 2.45, clearance 1.30 / 0.97 / 1.29 / 1.50; overshoot 2.44, 0.98 / 0.96 /
+  1.29 / 1.10; settle 2.57, 1.14 / 0.95 / 1.34 / 1.31. Against the model targets with margin E: axe_1 head met
+  (margin 0.01 at contact), axe_1 handle to the right thigh NOT met (0.61 / 0.49 / 0.44 vs 0.62), axe_2 head NOT
+  met (2.45 / 2.44 / 2.57 vs 2.6). The model error was about 0.04 on head height and up to 0.25 on the axe_1
+  handle-to-thigh distance (optimistic). Even so nothing penetrates the body or the ground, which is the
+  requirement. Left hand: gap to the handle 0.55-0.89, 1.4-1.7 along the handle axis, past the butt (+0.85): it
+  never touches the handle. Stills: the axe reads as an axe or hatchet from the side; from the front the head is a
+  flat slab (no bit or bevel in the prototype); axe_1 contact looks like a chopping swing, the head level with the
+  ground. The frozen axe_1[3]/[4]/[5] baselines come from the retuned keys themselves (only the offline model guards
+  them).
+- Status: verified in Studio (one run, frozen frames and per-phase numbers, not real-time feel): idle and contact edge
+  direction of sword_1 and sword_3, blade elevations, handle roll per frame, axe ground and body clearance (no
+  penetration), integration `105/0`. NOT verified: the game's own Activate path, the latency variant, the wrist spin
+  at neutral -> first key as motion, any sword look beyond stills, imported (Blender) weapon models.
+  OPEN: sword_2 edge twist (strikes 71 deg off the edge), left hand on the axe, sword_3 ground/thigh contact
+  (tip 0.66 below the terrain at contact, overshoot blade clips the right thigh), axe_1 right-thigh and axe_2 head
+  margins below the model targets.
 
 Measured conventions: see the header of `tools/studio/melee-pose-builder.luau`.
 

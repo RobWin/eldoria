@@ -14,23 +14,25 @@
 -- contact +6/+6 sword_1/2, -35 sword_3 and axe_1, 0 axe_2). NOT iterated: sword_2 and axe_2 windups, torso
 -- keys, left-arm placement beyond the axe check. The stills are single instants; swing speed was never
 -- reviewed visually.
--- GRIP -70 COMPENSATION (offline, NOT re-checked in Studio): the prototype grip moved to -70 deg
+-- GRIP -70 COMPENSATION (Studio at f6ef170/625d086: contact elevations within 1 deg of the targets): the prototype grip moved to -70 deg
 -- (WeaponGrips.luau). Every non-neutral RightHand key was rewritten as oldKey * Rx(-20 deg), re-decomposed to
 -- YXZ (2 decimals), so the blade direction of each key equals the tuned -50 deg one (tests/shared/
 -- WeaponGripCases.luau, frozen baseline). Exception axe_1 wind-up: plain composition bent the wrist ~96 deg,
 -- so the elbow went 50 -> 30 and the hand to Rx(20) * oldKey * Rx(-20) (same blade direction, wrist ~76 deg).
 -- Neutral first/last keys stay zero, so the ready hold raises the blade 20 deg.
--- EDGE TWIST (offline, NOT re-checked in Studio): the prototype sword edge is now Handle Y (Handle -Y faces
+-- EDGE TWIST (Studio at f6ef170/625d086: idle -Y edge 19 deg off forward; edge-vs-velocity at contact sword_1 9.1,
+-- sword_3 13.2, sword_2 71 = OPEN): the prototype sword edge is now Handle Y (Handle -Y faces
 -- forward at idle). The four sword_1 hand keys were rewritten as key * Rx(-20) * Rz(-90) * Rx(20) (YXZ,
 -- 2 decimals), so the forward edge (-Y) lies where the old Handle X edge was (it led the tip velocity at
 -- contact, 8.2 deg in Studio) and the blade direction is unchanged. sword_3 is not twisted (its -Y edge already
 -- leads). OPEN: sword_2 needs s = +1, but no split passes: a full wind-up twist trips the 60 deg per-frame pop
 -- guard (74.3 deg); a partial one (rx grows past 72 from theta ~40) trips it too, and every split the guard allows
 -- leaves >= 50 deg of roll for the 0.04 s strike segment (offline handle roll > 45 deg/frame). NOT twisted.
--- AXE_1 RETUNE (offline FK, NOT re-checked in Studio): contact hand rx -49.9 -> -42.9 -> -27.9; overshoot elbow
+-- AXE_1 RETUNE (offline FK, then Studio at 625d086: head 0.73/0.78/0.74 above terrain, no penetration, handle to
+-- right thigh 0.61/0.49/0.44): contact hand rx -49.9 -> -42.9 -> -27.9; overshoot elbow
 -- 10 -> 30 and hand rx -23.92 -> -36.92 -> -21.92; settle hand rx -38.91 -> -19.91 (second retune after the Studio
 -- run at f6ef170: head 0.17/0.19/0.02 above terrain); offline head >= 0.77 above the recalibrated ground.
--- All axe keys: Studio verification pending.
+-- Axe keys: verified once in Studio (frozen frames, 625d086); real-time feel not reviewed.
 -- Details and limits: docs/MELEE-ANIMATION.md, Held-weapon grip.
 --
 -- CONVENTIONS (one fixed set, the builder and the driver rely on them)
