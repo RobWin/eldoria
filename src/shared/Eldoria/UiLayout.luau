@@ -764,4 +764,192 @@ function UiLayout.invBuildDrop(model: InvModel): any?
 	return { op = "drop", id = sel.instanceId, rev = model.rev }
 end
 
+-- ----- loot window (G4b): pure view model; the panel only draws it and sends what it returns -----
+
+local LOOT_STARTER_TOOLS: { [string]: boolean } = { OldSword = true, StoneAxe = true, StonePickaxe = true }
+
+local LOOT_REJECT_TEXT: { [string]: string } = {
+	full = "Inventory full",
+	not_found = "Item is gone",
+	out_of_range = "Too far away",
+	rate_limited = "Slow down",
+	not_allowed = "Not allowed",
+}
+
+-- Toast text for a reject while a loot window is open or closing; nil falls back to rejectText.
+function UiLayout.lootRejectText(code: any): string?
+	if type(code) ~= "string" then
+		return nil
+	end
+	return LOOT_REJECT_TEXT[code]
+end
+
+export type LootModel = {
+	open: boolean,
+	closing: boolean, -- lootClose was sent, the server answer (lootClosed) is pending
+	bagId: number?,
+	rev: number,
+	items: { any },
+}
+
+function UiLayout.lootNewModel(): LootModel
+	return { open = false, closing = false, bagId = nil, rev = 0, items = {} }
+end
+
+local function lootItemOk(it: any): boolean
+	return type(it) == "table"
+		and type(it.itemId) == "string"
+		and it.itemId ~= ""
+		and isCount(it.count)
+		and isCount(it.w)
+		and isCount(it.h)
+end
+
+-- Applies a {t="loot"} message. Malformed messages change nothing and return false. A push for the
+-- bag that is open replaces the contents (and keeps a pending close); a different bag replaces the window.
+function UiLayout.lootApply(model: LootModel, msg: any): boolean
+	if type(msg) ~= "table" or msg.t ~= "loot" or type(msg.items) ~= "table" then
+		return false
+	end
+	if not isCount(msg.bagId) or type(msg.rev) ~= "number" or not finite(msg.rev) then
+		return false
+	end
+	local items = {}
+	for _, it in ipairs(msg.items) do
+		if not lootItemOk(it) then
+			return false
+		end
+		table.insert(items, { itemId = it.itemId, count = it.count, w = it.w, h = it.h })
+	end
+	if #items ~= #msg.items then
+		return false
+	end
+	if model.bagId ~= msg.bagId then
+		model.closing = false
+	end
+	model.open = true
+	model.bagId = msg.bagId
+	model.rev = msg.rev
+	model.items = items
+	return true
+end
+
+-- Applies {t="lootClosed"}; only the open bag closes the window. Returns true when it closed.
+function UiLayout.lootApplyClosed(model: LootModel, msg: any): boolean
+	if type(msg) ~= "table" or msg.t ~= "lootClosed" or not model.open or msg.bagId ~= model.bagId then
+		return false
+	end
+	model.open = false
+	model.closing = false
+	model.bagId = nil
+	model.items = {}
+	return true
+end
+
+-- lootTake for entry number `index` (no n, no rev). nil when closed, closing or out of range.
+function UiLayout.lootTakeCmd(model: LootModel, index: any): any?
+	if not model.open or model.closing or model.bagId == nil then
+		return nil
+	end
+	local it = if type(index) == "number" then model.items[index] else nil
+	if not it then
+		return nil
+	end
+	return { op = "lootTake", bagId = model.bagId, itemId = it.itemId }
+end
+
+-- Only a hint: the server decides. True when the own inventory holds nothing but starter tools.
+function UiLayout.lootTakeAllHint(stacks: any): boolean
+	if type(stacks) ~= "table" then
+		return false
+	end
+	for _, s in ipairs(stacks) do
+		if type(s) ~= "table" or not LOOT_STARTER_TOOLS[s.itemId] then
+			return false
+		end
+	end
+	return true
+end
+
+function UiLayout.lootTakeAllCmd(model: LootModel): any?
+	if not model.open or model.closing or model.bagId == nil or #model.items == 0 then
+		return nil
+	end
+	return { op = "lootTakeAll", bagId = model.bagId }
+end
+
+-- Close (button or Escape). Marks the close as pending: the window stays until lootClosed arrives, and
+-- a second press sends the command again in case the first was dropped.
+function UiLayout.lootCloseCmd(model: LootModel): any?
+	if not model.open or model.bagId == nil then
+		return nil
+	end
+	model.closing = true
+	return { op = "lootClose", bagId = model.bagId }
+end
+
+-- What the panel shows: entry count, button states and the status line.
+function UiLayout.lootView(model: LootModel, ownStacks: any, hasSnapshot: boolean): any
+	local empty = #model.items == 0
+	local interactive = model.open and not model.closing
+	local status = ""
+	if model.closing then
+		status = "Closing..."
+	elseif empty then
+		status = "Empty"
+	end
+	return {
+		open = model.open,
+		entries = #model.items,
+		canTake = interactive and not empty,
+		takeAllEnabled = interactive and not empty and hasSnapshot and UiLayout.lootTakeAllHint(ownStacks),
+		status = status,
+	}
+end
+
+-- First-fit packing of container entries (footprints w x h) into `cols` columns, rows grow as needed.
+-- An entry wider than cols is shown cols wide. Returns { { index, x, y, w, h } }, rows.
+function UiLayout.lootPack(items: any, cols: any): ({ any }, number)
+	local c = if isCount(cols) then math.min(cols :: number, 64) else 1
+	local used: { [number]: boolean } = {}
+	local placed = {}
+	local rows = 0
+	if type(items) ~= "table" then
+		return placed, rows
+	end
+	for i, it in ipairs(items) do
+		if lootItemOk(it) then
+			local w = math.min(it.w, c)
+			local h = math.min(it.h, 64)
+			local done = false
+			local y = 0
+			while not done and y < 4096 do
+				for x = 0, c - w do
+					local free = true
+					for dy = 0, h - 1 do
+						for dx = 0, w - 1 do
+							if used[(y + dy) * c + x + dx] then
+								free = false
+							end
+						end
+					end
+					if free then
+						for dy = 0, h - 1 do
+							for dx = 0, w - 1 do
+								used[(y + dy) * c + x + dx] = true
+							end
+						end
+						table.insert(placed, { index = i, x = x, y = y, w = w, h = h })
+						rows = math.max(rows, y + h)
+						done = true
+						break
+					end
+				end
+				y += 1
+			end
+		end
+	end
+	return placed, rows
+end
+
 return UiLayout
