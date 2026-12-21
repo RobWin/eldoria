@@ -104,7 +104,7 @@ def scene(distant, out, figure_at):
 
 
 def scene_join(out):
-    """rampart-stair + wall-straight + wall-straight in line (stair top landing meets the wall walk)."""
+    """rampart-stair + wall-straight + wall-breach in line (stair top landing meets the wall walk)."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "BLENDER_WORKBENCH"
