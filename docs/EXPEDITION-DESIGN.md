@@ -36,7 +36,7 @@ Vendor LootBags (not booted, evidence for the reuse gate, section 4):
 
 ## 2. Draft lifecycle rules (T02, for owner review)
 
-Defaults are proposals, except the points marked as decided in section 5a (party ID, death mode), which are owner decisions; items the owner must decide are cross-referenced to section 6. #1 defines lifecycle and rules; it holds **no item ids or counts** in lifecycle state.
+Defaults are proposals, except the points marked as decided in section 5a (Q2: items only once instance ids exist, while design, state model and tests may come earlier; Q3/Q8: one run per player, linked by a party ID; Q4 partly: two death modes; Q14: lifecycle is Eldoria-owned, code only after #3; Q16 partly: mode chosen by the party leader; see 5a for the exact scope), which are owner decisions; items the owner must decide are cross-referenced to section 6. #1 defines lifecycle and rules; it holds **no item ids or counts** in lifecycle state.
 
 ### 2.1 Run ID
 
@@ -73,9 +73,9 @@ Transitions (proposal): Preparing to Deployed; Deployed to Extracting, Dead, Sus
 - Checkpoints are server-recorded lifecycle facts (state, timestamp, last confirmed position/region) written at deploy, at Extracting start and at every terminal transition, so recovery after a crash can resolve each run to one state (QR-002). Whether checkpoints are also written periodically while Deployed is open (Q7). Storage is #12's single persistence authority, not a new store from #1.
 
 ### 2.6 Published death, disconnect and loss rules (draft wording)
-> Note: this section still describes the earlier draft with a single death rule. The owner decided two death modes (normal and Hardcore), chosen at deployment (section 5a). The text must be aligned with the owner decisions.
+> Note: this section still describes the earlier draft with a single death rule. The owner decided two death modes (normal and Hardcore), chosen by the party leader before deployment, in the settlement (lobby-like, 5a Q16). The text must be aligned with the owner decisions.
 
-1. **Death:** the player loses only the unsecured items collected or carried in the run. Secured settlement property and protected loadout items are not lost. Which loadout items are protected is #35's rule (owner of the rule still open, Q4/Q16) ([FR-103](../sys42/spec/wiki/functional-requirements/FR-103-expedition-loot-state-and-extraction-resolution.md): "preserves protected loadout"). (Q4)
+1. **Death:** the player loses only the unsecured items collected or carried in the run. Secured settlement property and protected loadout items are not lost. Which loadout items are protected is proposed as #35's rule; the owner of the rule is still open (Q4/Q16) ([FR-103](../sys42/spec/wiki/functional-requirements/FR-103-expedition-loot-state-and-extraction-resolution.md): "preserves protected loadout"). (Q4)
 2. **Disconnect/logout never secures loot** ([FR-035](../sys42/spec/wiki/functional-requirements/FR-035-resume-after-a-normal-disconnection.md)), and also never erases previously secured property or permanent gear.
 3. **Reconnect:** the run moves Suspended to a defined recovery state: restore the last confirmed state, or a documented safe state. Candidate safe states: respawn at the region entry with unsecured loot kept; return to settlement with unsecured loot kept; or treat as Dead after timeout. (Q5/Q6)
 4. **Server crash or shutdown:** on next load every non-terminal run for the profile is found by run ID and resolved to exactly one of the same recovery outcomes, never silently dropped (QR-002: resume to one committed or compensated outcome after a fault at each durable transition). Today no `BindToClose` and no write path exist (A4), so this rule is untestable until #12 provides a durable write; failure injection after each durable transition is required.
