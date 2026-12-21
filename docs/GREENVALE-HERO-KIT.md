@@ -20,7 +20,7 @@ mise run assets prepare env-greenvale-willowmill
 node tools/validate-asset-exports.mjs env-greenvale-willowmill
 ```
 
-**Toolchain deviation:** the `.blend` files and GLBs were produced with the locally installed Blender 5.3.1 (file header BLENDER17-01v0503), not the 5.2.5 pinned in `mise.toml`; 5.2.5 was not installed and mise 2026.12.4 could not run the project tasks. Rebuild with the pinned Blender (or accept 5.3.1) is an owner decision; `mise run test:assets` and `mise run assets prepare` were therefore **not** run under the pinned toolchain (the equivalent node commands were).
+**Toolchain deviation:** the `.blend` files and GLBs were produced with the locally installed Blender 5.3.1 (file header BLENDER17-01v0503), not the 5.2.5 pinned in `mise.toml`; 5.2.5 was not installed and mise 2026.12.4 could not run the project tasks. Owner decision (2026-12-21): the 5.3.1 builds are accepted; a rebuild under 5.2.5 is not required; `mise run test:assets` and `mise run assets prepare` were therefore **not** run under the pinned toolchain (the equivalent node commands were).
 
 (In this session `mise run` refused to start because the installed mise is 2026.12.4 and `mise.toml` requires 2026.12.14, so the identical `node tools/assets.mjs prepare <id>` / `node --test tests/*.test.mjs` were run directly, with Node 20 instead of the pinned 22.)
 
