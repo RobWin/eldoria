@@ -2,7 +2,7 @@
 
 Client presentation for sword, axe and dagger swings, PC first (mouse click via `Tool.Activated`; no touch, gamepad
 or Input Action System yet). SurvivorCore Combat stays the single damage authority and no remote is added.
-Status: code exists, no authored animation exists. Sword and axe steps run ONE procedural driver at runtime
+Status: code exists, no authored animation exists. Sword, axe and dagger steps run ONE procedural driver at runtime
 (no upload needed): `MeleePoseDriver` samples the R15 pose data in `MeleePoseData.luau` and `MeleeAnimator`
 writes the joint Transforms. The procedural driver ran in Studio on 2026-12-20/21 (see Studio round on the merged build below); the look is still only checked in single-instant stills.
 Earlier Studio checks used placeholders only: first against a fake server, then in a scratch place against the
@@ -617,7 +617,7 @@ future item with `weaponType = "dagger"`.
   allowed, so the arm rests in the ready hold between swings (the animation is not the limiting factor).
 - Offline FK (`tests/shared/WeaponGripCases.luau`, assumed 0.9-stud blade, tip at part-local -Z, hand grip at the
   Handle origin): at each Hit marker the blade is 16.6 / 18.5 / 10.6 deg off forward at elevation -14 / +8 / -7 deg;
-  tip 2.0-2.2 studs from every torso/head box (test threshold 0.5); handle roll 4.8 / 23.4 / 4.8 deg per frame
+  nearest torso/head box 2.02 / 2.07 / 2.09 studs at the tip (test threshold 0.5); handle roll 4.8 / 23.4 / 4.8 deg per frame
   (limit 45). The cones in the test are stated from intent (stabs within 25 deg, slash within 45 deg), not read off
   the data.
 
