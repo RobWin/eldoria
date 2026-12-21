@@ -231,23 +231,26 @@ Mitigation: the persistence write path is deleted entirely (no guard constant). 
   2. Assert that Energy resolves with max 100.
   3. `require(shared.MovementConfig)` + `Config.override("Movement", ...)`.
   4. `Movement.start()`.
-  5. Every new client-fireable remote except `Adapter.MOVEMENT_REMOTES = { "SprintIntent" }` is destroyed and asserted absent. `SprintIntent` is asserted present. It accepts a boolean only (vendor Movement.luau:199-208), and the client sends no speed.
+  5. Every new client-fireable remote except `Adapter.MOVEMENT_REMOTES = { "SprintIntent", "StanceIntent" }` is destroyed and asserted absent. Both are asserted present. Each accepts a boolean only, and the client sends no speed.
   6. The race factor watchers.
+  Movement 2a: before `Movement.start()` the port validates `MovementModifiers.DEFAULTS`, registers two Hooks listeners (`mob:attack`, `combat:hit`, damage > 0, live player target) for the hit-slow and installs the `SpeedModifier` provider.
 - **Client.** `src/client/EldoriaSprint.client.luau` handles the sprint input. Holding LeftShift or gamepad ButtonL3 fires `SurvivorCoreRemotes.SprintIntent` with `true` or `false`, only on change. Releasing the key or losing window focus sends `false`. Touch has no sprint button yet.
   - It also draws a read-only 180x12 "Stamina" bar from the `Energy` attribute, 4 px above the Hunger/Thirst bars (bottom left, bottom offset 98). The bar turns red at 20 % or below.
   - The vendor client scripts (`MovementFeedback` etc.) are not used.
+- **Movement 2a (sneak, hit-slow, limp).** Pure rules in `src/shared/Eldoria/MovementModifiers.luau` (sneak 0.5, hit-slow 0.7 for 0.6 s, refreshed by a new hit and never stacked, limp linear from 1 at 30 % HP to 0.75 at 0 HP, composed factor clamped to at least 0.35; sprint refused while sneaking). The require-free vendor slot `systems/SpeedModifier.luau` fails open to (1, true). Each Movement tick multiplies the base speed by the factor (in addition to `EldoriaSpeedMult`) and requires the sprint permission; Movement stays the only WalkSpeed writer. `StanceIntent` carries the absolute stance (true = sneaking); entering sneak is refused while dead or before the profile is loaded (LoadGate), standing up is always accepted, and every spawn resets to standing. The stance is published as the character attribute `EldoriaSneaking`. Client: `src/client/EldoriaStance.client.luau`, hold LeftControl or gamepad ButtonR3. Hit-slow does not use `IncomingDamage`. Runtime behaviour is UNVERIFIED in Studio.
 - **Known semantics.** Vendor `regenBlocked` treats Hunger/Thirst at max as "starving" (vendor semantics are inverted from Eldoria's 100 = fed). Eldoria's drain is always strictly negative (at most 24 h to empty), so a stat sits at max for at most one 0.1 s tick after spawn or eating. Energy regen is blocked only in that tick. Energy regenerates only while the player stands still (vendor rule). LeftShift is also Roblox's Shift Lock key, so it can clash: a player who enables Shift Lock toggles it with the same key while sprinting. Gamepad ButtonL3 is unaffected; a rebind is a later owner decision.
 - **Tests.** `tests/shared/MovementCases.luau` covers the factor clamp, every RaceData `WalkSpeedMult` being reproduced unclamped, the Energy def validation and the config validation. `SurvivorCoreGuardCases` checks:
   - The Movement change is in place (the former PATCHES.md record was removed in S2).
   - Movement is required exactly once, only in `startMovement`.
   - Energy is registered before `stats.start()`, and `restoreSurvival` cannot touch Energy.
   - The order validate < Energy check < override < start < remote sweep.
-  - The SprintIntent-only allowlist, and that SprintIntent is never destroyed.
+  - The SprintIntent + StanceIntent allowlist, and that neither is destroyed; the Movement 2a wiring (provider before start, Hooks listeners, no IncomingDamage, stance on the character).
   - The two factor attributes (speed, jump) are the only Humanoid writes; JumpPower itself is written only by vendor Movement through `desiredJumpPower`.
   - The boot order with `error()`, and the client sends only a boolean.
 - **#12 gate.** Not needed: nothing is persisted.
 - **Studio-only checks.**
-  - The Layer 6 boot line appears, and `SurvivorCoreRemotes` holds `SprintIntent` and no other Movement remote.
+  - The Layer 6 boot line appears, and `SurvivorCoreRemotes` holds `SprintIntent`, `StanceIntent` and no other Movement remote.
+  - Movement 2a: holding LeftControl sneaks at half speed and blocks sprint; a mob hit slows briefly; low HP limps; respawn stands up (all UNVERIFIED).
   - Elf walks at 20 and sprints at 30, Dwarf at 14.4 / 21.6, Human and Orc at 16 / 24.
   - Energy drains while sprinting and moving, regenerates while standing, and resets on respawn.
   - At 0 Energy the player can still walk at full race speed and jump.

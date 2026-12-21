@@ -1744,8 +1744,9 @@ Adapter.JUMP_FACTOR_ATTRIBUTE = "EldoriaJumpMult"
 -- Sane range for the per-player jump factor (base JumpPower 50 * 1.2 = 60 = the JumpPower bound).
 Adapter.JUMP_FACTOR_MIN = 0.5
 Adapter.JUMP_FACTOR_MAX = 1.2
--- The only vendor Movement remote that stays (boolean sprint intent, vendor Movement.luau:199-208).
-Adapter.MOVEMENT_REMOTES = { "SprintIntent" }
+-- The only vendor Movement remotes that stay: boolean sprint intent and the boolean ABSOLUTE sneak
+-- stance (Movement 2a, StanceIntent: true = sneaking). Both are created by vendor Movement.start.
+Adapter.MOVEMENT_REMOTES = { "SprintIntent", "StanceIntent" }
 Adapter.ENERGY_MAX = 100
 -- Energy: full at spawn (vendor resetPlayer), no passive drift (ratePerSecond 0). Sprinting drains
 -- it and the vendor Movement regen refills it; it has no other effect.

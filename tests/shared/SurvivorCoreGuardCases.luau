@@ -1508,14 +1508,80 @@ local cases: { Case } = {
 				not string.find(vendor, "humanoid.JumpPower = c.Movement.JumpPower", 1, true),
 				"raw spawn write"
 			)
-			-- The remote contract the Eldoria client relies on: one boolean-only SprintIntent remote.
+			-- The remote contract the Eldoria clients rely on: boolean-only SprintIntent and StanceIntent.
 			local _, events = string.gsub(vendor, "Remotes%.event%(", "")
-			assert(events == 1, "SurvivorCore Movement must create exactly one remote")
+			assert(events == 2, "SurvivorCore Movement must create exactly two remotes")
 			assert(string.find(vendor, 'Remotes.event("SprintIntent")', 1, true), "SprintIntent remote")
 			assert(
 				string.find(vendor, 'if typeof(wantsToSprint) ~= "boolean" then', 1, true),
 				"SprintIntent must accept a boolean only"
 			)
+			-- Movement 2a: StanceIntent is an absolute boolean; entering sneak is refused while dead or
+			-- before the profile is loaded; the stance is published on the character, not the Humanoid.
+			assert(string.find(vendor, 'Remotes.event("StanceIntent")', 1, true), "StanceIntent remote")
+			assert(
+				string.find(vendor, 'if typeof(wantsToSneak) ~= "boolean" then', 1, true),
+				"StanceIntent must accept a boolean only"
+			)
+			assert(
+				string.find(vendor, "local LoadGate = require(script.Parent.LoadGate)", 1, true),
+				"LoadGate"
+			)
+			assert(string.find(vendor, "if not LoadGate.allows(player) then", 1, true), "stance load gate")
+			assert(
+				string.find(
+					vendor,
+					"humanoid.Parent == nil or humanoid.Health <= 0 then\n\t\t\t\treturn -- dead",
+					1,
+					true
+				),
+				"stance refused while dead"
+			)
+			assert(not string.find(vendor, "not state.sneakRequested", 1, true), "no toggle")
+			assert(
+				string.find(vendor, "character:SetAttribute(SNEAK_ATTRIBUTE, sneaking)", 1, true),
+				"stance published on the character"
+			)
+			assert(
+				not string.find(vendor, "humanoid:SetAttribute(", 1, true),
+				"Movement writes no Humanoid attribute"
+			)
+			local setupSneak = section("local function setupCharacter(", "\nend\n")
+			assert(string.find(setupSneak, "setSneaking(state, false)", 1, true), "spawn resets the stance")
+			-- Every tick asks the SpeedModifier slot; the factor scales the base speed, sprint needs permission.
+			assert(
+				string.find(vendor, "local SpeedModifier = require(script.Parent.SpeedModifier)", 1, true),
+				"SpeedModifier"
+			)
+			assert(
+				string.find(
+					vendor,
+					"local speedMult, sprintAllowed = SpeedModifier.get(player, humanoid, os.clock())",
+					1,
+					true
+				),
+				"tick reads the modifier"
+			)
+			assert(
+				string.find(
+					vendor,
+					"local shouldSprint = state.sprintRequested and sprintAllowed and moving and energy > 0",
+					1,
+					true
+				),
+				"sprint requires permission"
+			)
+			for _, speed in ipairs({ "ExhaustedSpeed", "SprintSpeed", "WalkSpeed" }) do
+				assert(
+					string.find(
+						vendor,
+						"setWalkSpeed(state, c.Movement." .. speed .. " * speedMult)",
+						1,
+						true
+					),
+					speed .. " must be scaled by the modifier"
+				)
+			end
 			assert(
 				string.find(vendor, 'return SurvivalStats.getValue(player, "Energy") or 0', 1, true),
 				"SurvivorCore Movement reads the Energy stat"
@@ -1585,6 +1651,33 @@ local cases: { Case } = {
 			local define = within(body, "require(root.shared.MovementConfig)")
 			local override = within(body, 'Config.override("Movement", Adapter.MOVEMENT_CONFIG)')
 			local start = within(body, "movement.start()")
+			-- Movement 2a: provider installed before start; hit-slow via Hooks listeners, never IncomingDamage.
+			local modValidate = within(body, "MovementModifiers.validate(modifierCfg)")
+			local providerSet =
+				within(body, "require(root.systems.SpeedModifier).set(function(player, hum, now)")
+			local mobHook = within(body, 'hooks.on("mob:attack", function(ctx)')
+			local hitHook = within(body, 'hooks.on("combat:hit", function(ctx)')
+			assert(
+				validate < modValidate and modValidate < energy,
+				"modifier config validated with the movement config"
+			)
+			assert(
+				mobHook < start and hitHook < start and providerSet < start,
+				"SpeedModifier.set before Movement.start"
+			)
+			within(body, "MovementModifiers.compose({")
+			within(body, "sneaking = movement.isSneaking(player),")
+			within(body, "MovementModifiers.onHit(slowState, os.clock(), modifierCfg)")
+			within(body, 'type(ctx.damage) == "number" and ctx.damage > 0')
+			within(body, "hitSlow[player] = nil -- a new life starts without hit-slow")
+			within(body, "Players.PlayerRemoving:Connect(function(player)\n\t\t\thitSlow[player] = nil")
+			assert(not string.find(body, "IncomingDamage", 1, true), "hit-slow must not use IncomingDamage")
+			assert(
+				not string.find(body, "HealthChanged", 1, true),
+				"limp reads Health per tick, no connection"
+			)
+			local _, providers = string.gsub(port, "SpeedModifier%)%.set%(", "")
+			assert(providers == 1, "exactly one SpeedModifier provider")
 			local destroy = within(body, "child:Destroy()")
 			local allowlist = within(body, "not allowed[child.Name]")
 			local present = within(body, 'remote:IsA("RemoteEvent")')
@@ -1599,10 +1692,15 @@ local cases: { Case } = {
 			within(body, "player.CharacterAdded:Connect(onCharacter)")
 			local _, starts = string.gsub(port, "\n%s*movement%.start%(%)\n", "")
 			assert(starts == 1, "Movement.start must be called exactly once")
-			-- The port never destroys SprintIntent by name.
+			-- The port never destroys SprintIntent or StanceIntent by name.
 			for line in string.gmatch(port, "[^\n]+") do
-				if string.find(line, "SprintIntent", 1, true) then
-					assert(not string.find(line, "Destroy", 1, true), "SprintIntent must not be destroyed")
+				for _, remoteName in ipairs({ "SprintIntent", "StanceIntent" }) do
+					if string.find(line, remoteName, 1, true) then
+						assert(
+							not string.find(line, "Destroy", 1, true),
+							remoteName .. " must not be destroyed"
+						)
+					end
 				end
 			end
 
@@ -1675,6 +1773,29 @@ local cases: { Case } = {
 				"require(remotes",
 			}) do
 				assert(not string.find(client, needle, 1, true), "sprint client must not use " .. needle)
+			end
+			-- Movement 2a stance client: hold-to-sneak, absolute boolean only, tolerant of a missing remote.
+			local stance = io.read("src/client/EldoriaStance.client.luau")
+			assert(
+				string.find(stance, 'remotes:WaitForChild("StanceIntent", 30)', 1, true),
+				"StanceIntent wait"
+			)
+			local _, stanceFires = string.gsub(stance, "FireServer%(", "")
+			assert(stanceFires == 1, "exactly one stance FireServer call")
+			assert(string.find(stance, "stanceRemote:FireServer(wants)", 1, true), "fires the boolean only")
+			assert(string.find(stance, "local wants = next(held) ~= nil", 1, true), "wants is a boolean")
+			assert(string.find(stance, "Enum.KeyCode.LeftControl", 1, true), "LeftControl hold")
+			assert(string.find(stance, "if gameProcessed or", 1, true), "gameProcessed ignored")
+			assert(string.find(stance, "GetFocusedTextBox()", 1, true), "typing ignored")
+			for _, needle in ipairs({
+				"InvokeServer",
+				"WalkSpeed",
+				"JumpPower",
+				"SetAttribute",
+				'SurvivorCore"',
+				"require(",
+			}) do
+				assert(not string.find(stance, needle, 1, true), "stance client must not use " .. needle)
 			end
 		end,
 	},

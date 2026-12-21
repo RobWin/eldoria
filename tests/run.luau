@@ -221,6 +221,28 @@ for _, case in ipairs(require("./shared/MovementCases")) do
 	table.insert(suites, { case = case, subject = { adapter = survivorCoreAdapter, races = raceData } })
 end
 
+-- Movement 2a (pure): sneak, hit-slow and limp rules (fake clock).
+local movementModifiers = luau.load(fs.readFile("src/shared/Eldoria/MovementModifiers.luau"), {
+	debugName = "MovementModifiers",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/MovementModifiersCases")) do
+	table.insert(suites, { case = case, subject = { modifiers = movementModifiers, read = fs.readFile } })
+end
+-- Movement 2a vendor SpeedModifier slot (fail open), loaded fresh per case.
+local speedModifierSource = fs.readFile("src/shared/SurvivorCore/systems/SpeedModifier.luau")
+for _, case in ipairs(require("./shared/SpeedModifierCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			load = function()
+				return luau.load(speedModifierSource, { debugName = "SpeedModifier", injectGlobals = true })()
+			end,
+			read = fs.readFile,
+		},
+	})
+end
+
 -- Race motion data (pure, presentation tuning only): validate/getProfile against the real RaceData keys.
 local raceMotion = luau.load(fs.readFile("src/shared/Eldoria/RaceMotion.luau"), {
 	debugName = "RaceMotion",

@@ -52,6 +52,7 @@ local InventoryGrants = require(Eldoria:WaitForChild("InventoryGrants"))
 local InventoryProtocol = require(Eldoria:WaitForChild("InventoryProtocol"))
 local EnemyAttackProfiles = require(Eldoria:WaitForChild("EnemyAttackProfiles"))
 local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
+local MovementModifiers = require(Eldoria:WaitForChild("MovementModifiers"))
 
 local Port = {}
 
@@ -1025,7 +1026,7 @@ end
 	  3. require(shared.MovementConfig) defines the "Movement" section, then
 	     Config.override("Movement", Adapter.MOVEMENT_CONFIG) (conservative values, see the Adapter).
 	  4. movement.start(). Every client-fireable remote it creates except Adapter.MOVEMENT_REMOTES
-	     (SprintIntent: boolean only, vendor Movement.luau:199-208) is destroyed and asserted absent;
+	     (SprintIntent and StanceIntent: boolean only, vendor Movement.start) is destroyed and asserted absent;
 	     the allowlisted ones are asserted present.
 	  5. Race speed: applySpeedFactor on every CharacterAdded and whenever the character's RaceId
 	     attribute changes (EldoriaRaceSystem applyRace). The vendor tick multiplies its base speed
@@ -1033,6 +1034,13 @@ end
 	     WalkSpeedMult survives. The vendor compares and writes WalkSpeed against base * factor (spawn
 	     write, tracking and tick guard), so a raw or lower value (any handler order, a factor arriving
 	     after the spawn write) is corrected by the next 0.1 s tick.
+	  6. Movement 2a (sneak, hit-slow, limp): MovementModifiers.validate(DEFAULTS) is part of step 1;
+	     SpeedModifier.set installs the provider BEFORE movement.start(). The provider composes the
+	     authoritative stance (movement.isSneaking), the per-player hit-slow state and the limp from
+	     Humanoid Health/MaxHealth (read per tick, no HealthChanged connection). Hit-slow is
+	     triggered by Hooks listeners on "mob:attack" (ctx.player) and "combat:hit" (player victim)
+	     with damage > 0 and a live target; IncomingDamage is NOT used (armor owns that slot and it
+	     runs before TakeDamage). The hit-slow state is dropped on respawn and PlayerRemoving.
 	No HipHeight/AutoRotate/MaxHealth/Health/WalkSpeed/JumpPower writes here. Energy is never lethal
 	and is session-only. Runtime behaviour is UNVERIFIED in Studio.
 ]]
@@ -1052,6 +1060,11 @@ function Port.startMovement()
 		if #problems > 0 then
 			warn("[Eldoria] SurvivorCore movement config invalid: " .. table.concat(problems, ", "))
 			error("movement config rejected: " .. #problems)
+		end
+		local modifierCfg = MovementModifiers.DEFAULTS
+		local modifierProblems = MovementModifiers.validate(modifierCfg)
+		if #modifierProblems > 0 then
+			error("movement modifier config rejected: " .. table.concat(modifierProblems, ", "))
 		end
 		for name in pairs(Adapter.MOVEMENT_STAT_NAMES) do
 			local def = SurvivalStats.getDefinition(name)
@@ -1077,6 +1090,50 @@ function Port.startMovement()
 			end
 		end
 		local movement = require(root.systems.Movement)
+
+		-- Movement 2a: hit-slow state per player ([Player] = MovementModifiers state).
+		local hitSlow = {}
+		local function noteHit(player)
+			if not (typeof(player) == "Instance" and player:IsA("Player") and player.Parent ~= nil) then
+				return
+			end
+			local character = player.Character
+			local hum = character and character:FindFirstChildOfClass("Humanoid")
+			if not (hum and hum.Health > 0) then
+				return
+			end
+			local slowState = hitSlow[player] or MovementModifiers.newState()
+			hitSlow[player] = slowState
+			MovementModifiers.onHit(slowState, os.clock(), modifierCfg)
+		end
+		local function dealtDamage(ctx)
+			return type(ctx) == "table" and type(ctx.damage) == "number" and ctx.damage > 0
+		end
+		local hooks = require(root.foundation.Hooks)
+		hooks.on("mob:attack", function(ctx)
+			if dealtDamage(ctx) then
+				noteHit(ctx.player)
+			end
+		end)
+		hooks.on("combat:hit", function(ctx)
+			if dealtDamage(ctx) and typeof(ctx.victim) == "Instance" then
+				noteHit(Players:GetPlayerFromCharacter(ctx.victim))
+			end
+		end)
+		Players.PlayerRemoving:Connect(function(player)
+			hitSlow[player] = nil
+		end)
+
+		require(root.systems.SpeedModifier).set(function(player, hum, now)
+			local maxHealth = hum.MaxHealth
+			local hpFraction = if maxHealth > 0 then hum.Health / maxHealth else 1
+			return MovementModifiers.compose({
+				sneaking = movement.isSneaking(player),
+				hpFraction = hpFraction,
+				now = now,
+				state = hitSlow[player],
+			}, modifierCfg)
+		end)
 		movement.start()
 		remotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
 		assert(remotes, "SurvivorCoreRemotes missing after Movement.start")
@@ -1094,6 +1151,7 @@ function Port.startMovement()
 
 		local function watch(player)
 			local function onCharacter(character)
+				hitSlow[player] = nil -- a new life starts without hit-slow
 				character:GetAttributeChangedSignal("RaceId"):Connect(function()
 					applySpeedFactor(character)
 				end)
@@ -1115,7 +1173,7 @@ function Port.startMovement()
 	end
 	movementStarted = true
 	print(
-		"[Eldoria] SurvivorCore movement online (Layer 6: sprint + Energy, race speed factor, SprintIntent only)."
+		"[Eldoria] SurvivorCore movement online (Layer 6: sprint + Energy, race speed factor; Movement 2a: sneak, hit-slow, limp; SprintIntent + StanceIntent only)."
 	)
 	return true
 end
