@@ -81,6 +81,7 @@ local expected = {
 	"src/shared/Eldoria/EnemyAttackProfiles.luau",
 	"src/shared/SurvivorCore/systems/AttackWindup.luau",
 	"src/shared/SurvivorCore/systems/IncomingDamage.luau",
+	"src/shared/SurvivorCore/systems/LoadGate.luau",
 	"src/shared/Eldoria/CreatureCue.luau",
 	"src/server/ItemRules.luau",
 	"src/server/ProductCatalog.luau",

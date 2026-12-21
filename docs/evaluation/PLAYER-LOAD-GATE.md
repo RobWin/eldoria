@@ -51,3 +51,12 @@ Still open after 1b:
 - Deferred bridges: if the Ready signal handler runs before the deferred `EldoriaSetInventory` handler, the join default is applied first and then replaced by the loaded data (data wins; the default is discarded). Not observed in Studio.
 - A quest that completes before Ready is marked paid and its reward spilled, not retried.
 - One profile authority with session fencing, a durable write path, migration and restart tests (SC-01).
+
+## Vendor bow ammo spend (LoadGate)
+
+PR #91 gates only the Port mutators. The vendor bow release in `src/shared/SurvivorCore/systems/Combat.luau` spent ammo with `Inventory.remove(player, ammo, 1)` outside the Port, so it had no load gate. This path is **latent today, not a live exploit**: `Adapter.weaponFields` makes every Eldoria weapon melee without `weaponAmmo`, so the bow path exits before the ammo spend.
+
+- New require-free vendor module `systems/LoadGate.luau`: `set(fn|nil)` and `allows(player) -> boolean`. `allows` runs the injected function under `pcall` and allows only an exact `true`; no function, an error or any other result refuses (fail closed).
+- `Combat.luau` calls `LoadGate.allows(player)` only when `ammo ~= ""`, before the spend; on refusal it reports `{ ok = false, source = "bow", reason = "unavailable" }` and spends nothing. An ammo-free bow is unchanged. No client reads bow reasons.
+- `Port.startCombat` installs `Port.isLoaded` before `combat.start()`. No new remote, no `Port.add(`, `Port.replace`, `Port.restoreDropped` and `ready()` unchanged.
+- Evidence: Lune only (`tests/shared/LoadGateCases.luau`: predicate behaviour plus source-text guards). No Studio run; no bow weapon exists to exercise it end to end.

@@ -255,6 +255,9 @@ function Port.startCombat()
 		-- partial failure cannot apply DamageMult twice.
 		mobs.damage = Adapter.wrapDamage(mobs.damage, damageProbe)
 
+		-- Bow ammo is spent by vendor Inventory.remove inside Combat; give it the profile load gate.
+		require(root.systems.LoadGate).set(Port.isLoaded)
+
 		mobs.start()
 		combat.start()
 

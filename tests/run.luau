@@ -332,6 +332,19 @@ for _, case in ipairs(require("./shared/IncomingDamageCases")) do
 		},
 	})
 end
+-- Vendor LoadGate (bow ammo spend) and its source-text guards.
+local loadGateSource = fs.readFile("src/shared/SurvivorCore/systems/LoadGate.luau")
+for _, case in ipairs(require("./shared/LoadGateCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			load = function()
+				return luau.load(loadGateSource, { debugName = "LoadGate", injectGlobals = true })()
+			end,
+			read = fs.readFile,
+		},
+	})
+end
 for _, case in ipairs(require("./shared/EnemyAttackCases")) do
 	table.insert(suites, {
 		case = case,
