@@ -5,7 +5,7 @@
   "description": "Reeds up to 2.7 m with strap leaves.",
   "maxTriangles": 1800,
   "maxTrianglesPerMesh": 1800,
-  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3500 tris for trees; instance-friendly for scatter)",
+  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
     12.258,
     8.423,

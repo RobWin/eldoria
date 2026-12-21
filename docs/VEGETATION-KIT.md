@@ -16,8 +16,8 @@ All assets share the single material `Veg | trim sheet`.
 - No alpha cutouts: leaves, petals and blades are real polygons (diamond 2 tris, ovate 4 tris, maple about 10 tris) over a closed dark core blob per foliage cluster.
 - Radial custom vertex normals on crowns for soft shading; vertex colour `Col` (COLOR_0 in the GLB) tints the albedo. Whether Studio applies COLOR_0 is unverified.
 - Scale: authored in metres, multiplied by 1/0.28 on save, so 1 unit = 1 stud. Plants touch the ground (min Z about 0); roots are embedded a little.
-- Trees: LOD0 1.5k-3.8k triangles, `<id>-lod1.glb`, `<id>-lod2.glb`, and trunk-only `<id>-collision.glb`. Foliage never collides.
-- Non-trees: single LOD0 mesh, 80-2800 triangles, no collision.
+- Trees: LOD0 1.2k-3.8k triangles (saplings 0.6k), `<id>-lod1.glb`, `<id>-lod2.glb`, and trunk-only `<id>-collision.glb` (not for the 3 saplings). Foliage never collides.
+- Non-trees: LOD0 80-2800 triangles plus lod1/lod2 GLBs, no collision.
 - Open edges are intended for single-sided leaves; roots carry `eldoria_solid=False`, so the solid-mesh QA permits them.
 
 ## Scatter guide

@@ -5,7 +5,7 @@
   "description": "Ivy wall panel: four climbing vines with leaves, 2.5 m high, facing -Y.",
   "maxTriangles": 1600,
   "maxTrianglesPerMesh": 1600,
-  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3500 tris for trees; instance-friendly for scatter)",
+  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
     7.916,
     0.133,

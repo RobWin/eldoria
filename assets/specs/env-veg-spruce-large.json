@@ -5,7 +5,7 @@
   "description": "Spruce, about 15.5 m, green needles: drooping spiky boughs in closed layers, visible bark trunk.",
   "maxTriangles": 3600,
   "maxTrianglesPerMesh": 3600,
-  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3500 tris for trees; instance-friendly for scatter)",
+  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
     27.312,
     27.997,

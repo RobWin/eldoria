@@ -5,7 +5,7 @@
   "description": "Poppy patch: six red cupped flowers on thin stems, some buds.",
   "maxTriangles": 2600,
   "maxTrianglesPerMesh": 2600,
-  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3500 tris for trees; instance-friendly for scatter)",
+  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
     7.588,
     7.331,

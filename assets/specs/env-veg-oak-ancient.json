@@ -5,7 +5,7 @@
   "description": "Ancient oak landmark, about 60 studs tall: massive fluted trunk, buttress roots, huge limbs, dense crown.",
   "maxTriangles": 4300,
   "maxTrianglesPerMesh": 4300,
-  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3500 tris for trees; instance-friendly for scatter)",
+  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
     59.801,
     51.945,

@@ -44,7 +44,7 @@ def main():
             "heightRangeStuds": [round(dims[2] * s["scale"][0], 1), round(dims[2] * s["scale"][1], 1)],
             "trianglesLod0": spec["modules"][0]["triangles"],
             "trianglesLod1": lods.get("lod1", {}).get("triangles"), "trianglesLod2": lods.get("lod2", {}).get("triangles"),
-            "collision": "trunk-only separate GLB" if M.group_of(id_) == "trees" else "none (foliage never collides)",
+            "collision": "trunk-only separate GLB" if spec.get("collision", {}).get("export") else "none (foliage never collides)",
             "notes": M.META[id_]["notes"],
         }
     out = {

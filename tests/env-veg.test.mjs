@@ -40,7 +40,7 @@ test('specs respect budgets, streaming extent and trees have LODs and collision'
     if (guide.assets[id].group === 'trees') {
       assert.ok(tris <= 3800, `${id} tree LOD0 budget`);
       assert.ok(s.lods && s.lods.lod1 && s.lods.lod2, `${id} lods`);
-      assert.ok(guide.assets[id].collision.startsWith('trunk-only'), id);
+      assert.equal(guide.assets[id].collision.startsWith('trunk-only'), !id.includes('sapling'), id);
     }
   }
 });

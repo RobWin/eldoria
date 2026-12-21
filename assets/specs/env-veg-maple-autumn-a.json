@@ -5,7 +5,7 @@
   "description": "Autumn maple orange: palmate leaf polygons in autumn colours.",
   "maxTriangles": 3800,
   "maxTrianglesPerMesh": 3800,
-  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3500 tris for trees; instance-friendly for scatter)",
+  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
     29.382,
     32.655,

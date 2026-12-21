@@ -5,7 +5,7 @@
   "description": "Blossom tree: pink and white petal polygons over a few green leaves.",
   "maxTriangles": 3800,
   "maxTrianglesPerMesh": 3800,
-  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3500 tris for trees; instance-friendly for scatter)",
+  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
     22.588,
     24.314,

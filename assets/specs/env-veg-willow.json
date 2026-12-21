@@ -5,7 +5,7 @@
   "description": "Weeping willow: leaning trunk, dome crown and hanging leaf curtains.",
   "maxTriangles": 3800,
   "maxTrianglesPerMesh": 3800,
-  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3500 tris for trees; instance-friendly for scatter)",
+  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
     34.18,
     38.06,

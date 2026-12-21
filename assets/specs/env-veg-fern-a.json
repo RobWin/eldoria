@@ -5,7 +5,7 @@
   "description": "Fern A: broad spreading lady fern.",
   "maxTriangles": 2200,
   "maxTrianglesPerMesh": 2200,
-  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3500 tris for trees; instance-friendly for scatter)",
+  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
     5.981,
     7.105,

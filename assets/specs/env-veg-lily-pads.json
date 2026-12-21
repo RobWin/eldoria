@@ -5,7 +5,7 @@
   "description": "Lily pads (6) with two white blossoms; sits at water level (z = 0).",
   "maxTriangles": 1200,
   "maxTrianglesPerMesh": 1200,
-  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3500 tris for trees; instance-friendly for scatter)",
+  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
     11.229,
     12.373,

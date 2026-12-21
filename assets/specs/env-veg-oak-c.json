@@ -5,7 +5,7 @@
   "description": "Broadleaf oak C: twin-leader wind-bent crown, about 10 m tall; layered leaf-polygon crown on dark core blobs, trunk flare and roots; LOD0/1/2 and trunk-only collision.",
   "maxTriangles": 3800,
   "maxTrianglesPerMesh": 3800,
-  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3500 tris for trees; instance-friendly for scatter)",
+  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
     45.338,
     41.761,

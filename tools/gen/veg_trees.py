@@ -1,6 +1,6 @@
 """Vegetation kit, trees: broadleaf (oak x3, ancient oak, birch x2, maple x2, blossom, fruit), conifers (spruce/pine,
-plain and snow-dusted), weeping willow, dead/gnarled trees, saplings. Every tree: LOD0/LOD1/LOD2 and a trunk-only
-collision hull. Foliage never collides.
+plain and snow-dusted), weeping willow, dead/gnarled trees, saplings. Every tree: LOD0/LOD1/LOD2; all but the saplings
+also get a trunk-only collision hull. Foliage never collides.
 
 Foliage technique (no alpha): a dark closed core blob per cluster hides gaps and carries the shadow, real leaf-shaped
 polygons (4 triangles, folded along the midrib) sit on a shell around it, vertex normals blend toward the radial

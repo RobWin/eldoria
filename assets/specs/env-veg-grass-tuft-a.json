@@ -5,7 +5,7 @@
   "description": "Grass tuft A: medium blades, slight curl.",
   "maxTriangles": 900,
   "maxTrianglesPerMesh": 900,
-  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3500 tris for trees; instance-friendly for scatter)",
+  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
     2.684,
     3.532,

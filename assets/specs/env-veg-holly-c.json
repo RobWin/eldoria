@@ -5,7 +5,7 @@
   "description": "Holly C (about 3.2 m): dense dark glossy leaves and red berries.",
   "maxTriangles": 3400,
   "maxTrianglesPerMesh": 3400,
-  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3500 tris for trees; instance-friendly for scatter)",
+  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
     17.779,
     16.513,

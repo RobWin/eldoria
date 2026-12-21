@@ -2282,7 +2282,7 @@
       "trianglesLod0": 647,
       "trianglesLod1": 385,
       "trianglesLod2": 303,
-      "collision": "trunk-only separate GLB",
+      "collision": "none (foliage never collides)",
       "notes": "Scatter near adult trees of the same species."
     },
     "env-veg-sapling-oak": {
@@ -2321,7 +2321,7 @@
       "trianglesLod0": 647,
       "trianglesLod1": 385,
       "trianglesLod2": 303,
-      "collision": "trunk-only separate GLB",
+      "collision": "none (foliage never collides)",
       "notes": "Scatter near adult trees of the same species."
     },
     "env-veg-sapling-spruce": {
@@ -2360,7 +2360,7 @@
       "trianglesLod0": 602,
       "trianglesLod1": 424,
       "trianglesLod2": 268,
-      "collision": "trunk-only separate GLB",
+      "collision": "none (foliage never collides)",
       "notes": "Scatter near adult trees of the same species."
     },
     "env-veg-spruce-large": {

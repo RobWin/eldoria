@@ -553,7 +553,7 @@ def finalize(b, extra, replace=True):
         "description": extra["description"],
         "maxTriangles": extra["max_triangles"],
         "maxTrianglesPerMesh": extra["max_triangles"],
-        "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3500 tris for trees; instance-friendly for scatter)",
+        "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
         "dimensions": studs,
         "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud (answered for the Greenvale GLBs, see docs/GREENVALE-STUDIO-IMPORT-TEST.md).",
         "scale": {"authoredIn": "metres", "scaledByOnSave": round(K, 6), "sceneUnitScale": STUD},

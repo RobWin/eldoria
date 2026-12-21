@@ -5,7 +5,7 @@
   "description": "Bramble A (arching canes to 0.9 m): leaf clusters, white flowers and blackberries.",
   "maxTriangles": 3000,
   "maxTrianglesPerMesh": 3000,
-  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3500 tris for trees; instance-friendly for scatter)",
+  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
     7.425,
     6.719,

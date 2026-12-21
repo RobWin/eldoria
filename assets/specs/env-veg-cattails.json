@@ -5,7 +5,7 @@
   "description": "Cattails: stems with brown heads and long leaves.",
   "maxTriangles": 1500,
   "maxTrianglesPerMesh": 1500,
-  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3500 tris for trees; instance-friendly for scatter)",
+  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
     6.38,
     6.26,
