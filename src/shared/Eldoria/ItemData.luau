@@ -7,6 +7,7 @@ local ItemData = {}
 
 -- Item type: "Material" | "Tool" | "Consumable" | "Armor" (Armor: equipSlot category + armor number)
 -- Optional Tool field weaponType: "sword" | "axe" (client melee animation selection only, see MeleeAnimations)
+-- Optional Tool field twoHanded: true (boolean, Tools only; blocks the offhand slot, see EquipmentCore)
 ItemData.Items = {
 	-- Materials
 	Wood = {
@@ -173,6 +174,7 @@ ItemData.Items = {
 		Color = Color3.fromRGB(110, 90, 160),
 		Damage = 26,
 		HarvestBonus = 1,
+		twoHanded = true,
 		Description = "A staff of living Elderwood. +1 yield per harvest.",
 	},
 

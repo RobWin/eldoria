@@ -443,6 +443,238 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Equipment config: defaults, frozen config and the default instance match create(nil)",
+		run = function(s)
+			local c = s.core
+			local api, issues = c.create(nil)
+			check(#issues == 0)
+			local cfg = api.config
+			check(cfg.armorFormula.maxReduction == 0.8 and cfg.armorFormula.halfPoint == 100)
+			check(cfg.twoHandedBlocksOffhand == true and cfg.ringSlots == 1)
+			check(cfg.deathRules.normal == "keep" and cfg.deathRules.hardcore == "drop")
+			check(deepEqual(api.SLOT_ORDER, c.SLOT_ORDER) and table.find(api.SLOT_ORDER, "ring2") == nil)
+			for _, t in { cfg, cfg.armorFormula, cfg.deathRules, api.SLOT_ORDER, api.CATEGORY_SLOTS } do
+				check(table.isfrozen(t), "config tables are frozen")
+			end
+			check(not pcall(function()
+				cfg.ringSlots = 2
+			end), "frozen config rejects writes")
+			check(api.mitigate(100, 100) == c.mitigate(100, 100))
+			local _, none = c.create({})
+			check(#none == 0)
+			-- changing the legacy constants cannot change mitigation (bound config only)
+			local before = c.mitigate(100, 50)
+			local saved = c.MAX_REDUCTION
+			c.MAX_REDUCTION = 0.1
+			check(c.mitigate(100, 50) == before, "mitigate reads the bound config")
+			c.MAX_REDUCTION = saved
+		end,
+	},
+	{
+		name = "Equipment config: armor formula overrides change mitigate, invalid fields fall back with issues",
+		run = function(s)
+			local c = s.core
+			local api, issues = c.create({ armorFormula = { maxReduction = 0.5, halfPoint = 50 } })
+			check(#issues == 0)
+			check(api.mitigate(100, 50) == 100 * (1 - 0.5 * 0.5))
+			check(c.mitigate(100, 50) ~= api.mitigate(100, 50), "default instance unaffected")
+			local bads: { any } = {
+				{ armorFormula = { maxReduction = 1 } },
+				{ armorFormula = { maxReduction = 0 } },
+				{ armorFormula = { maxReduction = -0.2 } },
+				{ armorFormula = { maxReduction = 0 / 0 } },
+				{ armorFormula = { maxReduction = "0.5" } },
+				{ armorFormula = { halfPoint = 0 } },
+				{ armorFormula = { halfPoint = -5 } },
+				{ armorFormula = { halfPoint = math.huge } },
+				{ armorFormula = { halfPoint = 0 / 0 } },
+				{ armorFormula = "x" },
+				{ twoHandedBlocksOffhand = "yes" },
+				{ ringSlots = 3 },
+				{ ringSlots = 0 },
+				{ ringSlots = "2" },
+				{ deathRules = { normal = "lose" } },
+				{ deathRules = { hardcore = 5 } },
+				{ deathRules = "x" },
+				{ bogus = true },
+				{ deathRules = { arena = "drop" } },
+			}
+			for i, opts in bads do
+				local a, iss = c.create(opts)
+				check(#iss == 1, "one issue for bad option " .. i .. ", got " .. #iss)
+				check(a.config.armorFormula.maxReduction == 0.8 and a.config.armorFormula.halfPoint == 100)
+				check(a.config.twoHandedBlocksOffhand == true and a.config.ringSlots == 1)
+				check(a.config.deathRules.normal == "keep" and a.config.deathRules.hardcore == "drop")
+			end
+			-- one bad field does not discard the good ones
+			local mixed, mixedIssues = c.create({
+				armorFormula = { maxReduction = 2, halfPoint = 40 },
+				ringSlots = 2,
+			})
+			check(#mixedIssues == 1 and mixed.config.armorFormula.halfPoint == 40)
+			check(mixed.config.armorFormula.maxReduction == 0.8 and mixed.config.ringSlots == 2)
+			local _, nonTable = c.create(42 :: any)
+			check(#nonTable == 1)
+			-- a very high maxReduction still never gives zero damage
+			local high = c.create({ armorFormula = { maxReduction = 0.999 } })
+			check(high.mitigate(100, 1e12) > 0)
+		end,
+	},
+	{
+		name = "Equipment two-handed: ElderStaff blocks the offhand, rule off and one-handed do not",
+		run = function(s)
+			local c, defs = s.core, s.catalog.Items
+			check(defs.ElderStaff.twoHanded == true and defs.OldSword.twoHanded == nil)
+			local shield = entry("s1", "WoodenShield")
+			local st = c.new()
+			local ok, code = c.canEquip(st, defs, shield, nil, { heldWeaponId = "ElderStaff" })
+			check(ok == false and code == "two_handed")
+			local plan, pcode = c.planEquip(st, defs, shield, "offhand", { heldWeaponId = "ElderStaff" })
+			check(plan == false and pcode == "two_handed")
+			check(c.canEquip(st, defs, shield, nil, { heldWeaponId = "OldSword" }), "one-handed allows")
+			check(c.canEquip(st, defs, shield, nil, {}), "no weapon allows")
+			check(c.canEquip(st, defs, shield, nil, nil))
+			check(c.canEquip(st, defs, shield, nil, { heldWeaponId = "Nope" }), "unknown weapon allows")
+			-- other slots are not blocked
+			check(c.canEquip(st, defs, entry("h", "IronHelm"), nil, { heldWeaponId = "ElderStaff" }))
+			-- rule off
+			local off = c.create({ twoHandedBlocksOffhand = false })
+			check(off.canEquip(st, defs, shield, nil, { heldWeaponId = "ElderStaff" }))
+			-- weaponConflict
+			local withShield = equipOk(c, st, defs, shield, nil).state
+			local fine, why = c.weaponConflict(withShield, defs, "ElderStaff")
+			check(fine == false and why == "offhand_blocked")
+			check(c.weaponConflict(withShield, defs, "OldSword") == true)
+			check(c.weaponConflict(st, defs, "ElderStaff") == true, "no offhand worn")
+			check(c.weaponConflict(withShield, defs, "Nope") == true)
+			check(off.weaponConflict(withShield, defs, "ElderStaff") == true, "rule off")
+			local before = snapshot(withShield)
+			c.weaponConflict(withShield, defs, "ElderStaff")
+			check(
+				deepEqual(withShield, before) and withShield.slots.offhand ~= nil,
+				"refuse only, no unequip"
+			)
+		end,
+	},
+	{
+		name = "Equipment rings: ring2 exists only with ringSlots 2 and lowering it keeps the ring rejected, not lost",
+		run = function(s)
+			local c, defs = s.core, s.catalog.Items
+			check(table.find(c.SLOT_ORDER, "ring2") == nil)
+			check(c.canEquip(c.new(), defs, entry("r", "CopperRing"), "ring2") == false)
+			local two, issues = c.create({ ringSlots = 2 })
+			check(#issues == 0)
+			check(
+				two.SLOT_ORDER[7] == "ring1" and two.SLOT_ORDER[8] == "ring2" and two.SLOT_ORDER[9] == "neck"
+			)
+			check(#two.CATEGORY_SLOTS.ring == 2)
+			local p1 = two.planEquip(two.new(), defs, entry("r1", "CopperRing"), nil)
+			local p2 = two.planEquip(p1.state, defs, entry("r2", "CopperRing"), nil)
+			check(p2.displaced == nil and p2.state.slots.ring1.instanceId == "r1")
+			check(p2.state.slots.ring2.instanceId == "r2", "auto-pick takes the free second slot")
+			local p3 = two.planEquip(p2.state, defs, entry("r3", "CopperRing"), nil)
+			check(p3.displaced.instanceId == "r1", "both full: first ring displaced")
+			check(two.planEquip(two.new(), defs, entry("r", "CopperRing"), "ring2") ~= false)
+			check(two.planUnequip(p2.state, "ring2") ~= false)
+			check(two.totalArmor(p2.state, defs) == 2 * defs.CopperRing.armor)
+			local ids = two.serialize(p2.state)
+			check(deepEqual(ids, { "r1", "r2" }))
+			local owned = { r1 = { itemId = "CopperRing" }, r2 = { itemId = "CopperRing" } }
+			local resolve = function(id: string)
+				return owned[id]
+			end
+			local back, none = two.deserialize(ids, resolve, defs)
+			check(#none == 0 and back.slots.ring2.instanceId == "r2")
+			-- ringSlots 2 -> 1: the second ring is reported, never dropped silently
+			local one, rejected = c.deserialize(ids, resolve, defs)
+			check(one.slots.ring1.instanceId == "r1" and one.slots.ring2 == nil)
+			check(#rejected == 1 and rejected[1].instanceId == "r2" and rejected[1].reason == "slot_taken")
+		end,
+	},
+	{
+		name = "Equipment death: normal keeps all, hardcore drops all non-starter armor, both modes configurable",
+		run = function(s)
+			local c, defs = s.core, s.catalog.Items
+			local st = c.new()
+			st = equipOk(c, st, defs, entry("h", "IronHelm", { wear = 2 }), nil).state
+			st = equipOk(c, st, defs, entry("c", "LeatherJerkin"), nil).state
+			st = equipOk(c, st, defs, entry("o", "WoodenShield"), nil).state
+			local before = snapshot(st)
+			local normal = c.deathOutcome("normal", st)
+			check(deepEqual(normal.keep, st) and next(normal.drop) == nil and deepEqual(normal.state, st))
+			check(normal.keep ~= st and normal.keep.slots ~= st.slots and normal.state ~= normal.keep)
+			local hard = c.deathOutcome("hardcore", st)
+			check(next(hard.keep.slots) == nil and next(hard.state.slots) == nil)
+			check(
+				count(hard.drop) == 3 and hard.drop.head.instanceId == "h" and hard.drop.head.extras.wear == 2
+			)
+			check(hard.drop.chest.instanceId == "c" and hard.drop.offhand.instanceId == "o")
+			check(hard.drop.head ~= st.slots.head and hard.drop.head.extras ~= st.slots.head.extras)
+			check(deepEqual(st, before), "input never mutated")
+			-- unknown or invalid modes fall back to normal
+			for _, mode in { "arena", "", "HARDCORE", 5, false } :: { any } do
+				local out = c.deathOutcome(mode, st)
+				check(
+					deepEqual(out.keep, st) and next(out.drop) == nil,
+					"unknown mode keeps: " .. tostring(mode)
+				)
+			end
+			check(deepEqual(c.deathOutcome(nil, st).keep, st))
+			local empty = c.deathOutcome("hardcore", { slots = {} })
+			check(next(empty.keep.slots) == nil and next(empty.drop) == nil)
+			local bad = c.deathOutcome("hardcore", nil :: any)
+			check(next(bad.keep.slots) == nil and next(bad.drop) == nil and next(bad.state.slots) == nil)
+			-- configured: normal drops, hardcore keeps
+			local flipped = c.create({ deathRules = { normal = "drop", hardcore = "keep" } })
+			check(count(flipped.deathOutcome("normal", st).drop) == 3)
+			check(count(flipped.deathOutcome("hardcore", st).keep.slots) == 3)
+			check(count(flipped.deathOutcome("arena", st).drop) == 3, "unknown mode uses the normal rule")
+		end,
+	},
+	{
+		name = "Equipment death: starter exclusion, raising isStarter is fail-safe not starter, only ARMOR is held here",
+		run = function(s)
+			local c, defs = s.core, s.catalog.Items
+			local st = c.new()
+			st = equipOk(c, st, defs, entry("h", "LeatherCap", { starter = true }), nil).state
+			st = equipOk(c, st, defs, entry("c", "LeatherJerkin"), nil).state
+			local before = snapshot(st)
+			local isStarter = function(e: any): any
+				return e.extras ~= nil and e.extras.starter == true
+			end
+			local hard = c.deathOutcome("hardcore", st, isStarter)
+			check(hard.keep.slots.head.instanceId == "h" and hard.keep.slots.chest == nil)
+			check(count(hard.drop) == 1 and hard.drop.chest.instanceId == "c")
+			check(deepEqual(hard.state, hard.keep) and hard.state ~= hard.keep)
+			-- the callback gets a copy and cannot mutate the state
+			local meddling = c.deathOutcome("hardcore", st, function(e: any): any
+				e.extras = { starter = true }
+				e.itemId = "Nope"
+				return false
+			end)
+			check(count(meddling.drop) == 2 and deepEqual(st, before))
+			-- raising or non-boolean results: NOT starter, so dropped
+			local raising = c.deathOutcome("hardcore", st, function(): any
+				error("boom")
+			end)
+			check(count(raising.drop) == 2 and next(raising.keep.slots) == nil)
+			local truthy = c.deathOutcome("hardcore", st, function(): any
+				return "yes"
+			end)
+			check(count(truthy.drop) == 2, "only literal true exempts")
+			-- normal mode never calls isStarter
+			local called = false
+			local keepAll = c.deathOutcome("normal", st, function(): any
+				called = true
+				return false
+			end)
+			check(count(keepAll.keep.slots) == 2 and not called)
+			-- scope: a held weapon never enters the armor state, so deathOutcome cannot drop it
+			check(c.canEquip(c.new(), defs, entry("w", "ElderStaff"), nil) == false)
+			check(deepEqual(st, before))
+		end,
+	},
+	{
 		name = "Equipment: module is pure and writes no persistence",
 		run = function(s)
 			local text = s.read("src/shared/Eldoria/EquipmentCore.luau")

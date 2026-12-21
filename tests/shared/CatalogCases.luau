@@ -79,6 +79,20 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "twoHanded is a boolean on tools only and set on the staff alone",
+		run = function(catalog)
+			for id, item in pairs(catalog.Items) do
+				local flag = (item :: any).twoHanded
+				if flag ~= nil then
+					assert(type(flag) == "boolean", "twoHanded must be boolean: " .. id)
+					assert(item.Type == "Tool", "twoHanded on non-tool: " .. id)
+				end
+			end
+			assert((catalog.Items.ElderStaff :: any).twoHanded == true, "staff is two-handed")
+			assert((catalog.Items.OldSword :: any).twoHanded == nil, "sword is one-handed")
+		end,
+	},
+	{
 		name = "catalog footprints and stacks follow the owner table for all items",
 		run = function(catalog)
 			local items: any = catalog.Items
