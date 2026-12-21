@@ -117,9 +117,8 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   -24.4); (-65.86, -2.5, 25.57) -> (-59.77, -65.16, -3.94); (-47.59, -22.37, 32.86) -> (-45.14, -63.26, -23.37);
   (-59.55, -1.73, 15.22) -> (-60.8, -59.87, -19.72)). The twist lands mostly in ry (forearm-axis roll); the wrist
   bend (hand long axis vs forearm) stays 50-63 deg, no Euler flip. sword_3 is not twisted: its -Y edge already leads
-  (model 16.6 deg on the old keys, Studio 13.2 at 625d086; retuned keys: model 9.0 deg, offline only, Studio
-  verification pending).
-- sword_2 twist (s = +1, all four hand keys; offline only, Studio verification pending): (-69.86, -9.97, 9.36) ->
+  (model 16.6 deg on the old keys, Studio 13.2 at 625d086; retuned keys: model 9.0 deg, Studio 3.9 at f0a91c9).
+- sword_2 twist (s = +1, all four hand keys; Studio at f0a91c9: edge 18.3 deg, roll 41.8 deg/frame): (-69.86, -9.97, 9.36) ->
   (-73.21, 89.17, -0.37); (-68, 0, 0) -> (-69.9, 84.52, 5.83); (-71.85, -5.49, 9.92) -> (-72.95, 100.7, -7.18);
   (-63, 0, 0) -> (-68.86, 71.49, 19.75). The first segment (neutral -> wind-up, 0.06 s) changed from CubicV2 Out
   to Linear; times, markers, hitDelay 0.10 and every other part are unchanged. Why it works: the untwisted swing
@@ -132,8 +131,8 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   neutral-end validation), a longer wind-up (wind-up + strike already equal hitDelay 0.10), partial wind-up twists
   with CubicV2 (guard or roll limit fails, theta 30: roll 69.1). Using the +Y back edge (s = -1 with the wind-up
   untouched) also passes the model (roll 43.7, the +Y edge about 18 deg from the tip velocity) but breaks the "-Y leads"
-  contract; kept as fallback only. Studio must show: edge-vs-velocity <= 25 deg, handle roll <= 45 deg/frame over
-  the whole step including recovery, contact elevation still about +6, sword_1 unchanged.
+  contract; kept as fallback only. Studio at f0a91c9 showed: edge-vs-velocity 18.3 (<= 25), handle roll 41.8 (<= 45) deg/frame over
+  the whole step including recovery, contact elevation 6.3, sword_1 unchanged (27.8).
 - Wrist spin: the neutral keys are untwisted, so sword_1 rolls the blade about 90 deg during neutral -> wind-up
   (0.07 s) and back during settle -> neutral (sword_2 now too in the recovery): visible wrist spin likely, Studio
   verification pending.
@@ -198,9 +197,9 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   44.2) over the whole step; pop guard unchanged. Wind-up key and neutral End hold alone meet the targets (the
   nearest point at the hold is the handle, 0.97 from the UpperTorso; the guard ends are farther). The model does
   NOT reproduce the Studio thigh clip of the old keys (old blade >= 1.7 from the right-thigh box at t = 0.21); the
-  old keys fail the extended metric through the ground only. OFFLINE ONLY, Studio verification pending: the
-  Studio round must measure the ground and the right thigh at t = 0.21 (thigh clip OPEN until then), the pommel to
-  the UpperTorso and the off-centre look of the abducted chop.
+  old keys fail the extended metric through the ground only. Studio at f0a91c9 (see below): the
+  new keys have no thigh clip at t = 0.21 (0.69), lowest blade 0.97 above terrain at contact, nearest body 0.62; the
+  off-centre look (blade 11.8 deg right of forward) is only judged from stills.
 - Offline model (`tests/shared/WeaponGripCases.luau`): approximate default R15 block-rig attachment offsets, torso
   keys, CFrame slerp and the driver easing, legs at an assumed 22 deg idle hip flexion. Calibrated against Studio
   numbers measured BEFORE the twist/axe change: edge-vs-tip-velocity at contact 8.2 / 19.0 / 76.8 deg (sword_1/2/3,
@@ -226,8 +225,8 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   since f6ef170, the axe numbers are from this run). The terrain under the axe was at y = 4.02 here, so heights are
   against the terrain under the head. Sword: idle tilt 18.7-19.1 deg from vertical, the -Y edge faces forward (19.0
   deg off forward, +Y 161.0); edge-vs-tip-velocity at contact (0 = forward edge leads) sword_1 9.1, sword_2 71.0
-  (untwisted then; twisted since, offline only), sword_3 13.2 (old kf3-kf5 keys; retuned since, offline only);
-  contact elevations 5.5 / 6.3 / -34.8 (targets +6 / +6 / -35; sword_3 target -15 since, offline only); handle roll per
+  (untwisted then; twisted since, Studio at f0a91c9: 18.3), sword_3 13.2 (old kf3-kf5 keys; retuned since, Studio at f0a91c9: 3.9);
+  contact elevations 5.5 / 6.3 / -34.8 (targets +6 / +6 / -35; sword_3 target -15 since, Studio at f0a91c9: -15.0); handle roll per
   frame sword_1 27.8, sword_2 42.4. Integration scenario (procedural, strict), run on the 625d086 build (sources
   checked in Studio: AXE_HANDLE_SIZE 1.7, AXE_HEAD_Z -1.35, gripPosZ 0.55; it covers the StoneAxe): `pass=105
   fail=0`, minServerGap 0.616 (the f6ef170 build also gave 105/0, gap 0.600), with two scratch-only harness edits (a Slime target; the mob root moved by `HumanoidRootPart.CFrame`
@@ -246,15 +245,32 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   flat slab (no bit or bevel in the prototype); axe_1 contact looks like a chopping swing, the head level with the
   ground. The frozen axe_1[3]/[4]/[5] baselines come from the retuned keys themselves (only the offline model guards
   them).
-- Status: verified in Studio at f6ef170/625d086 (one run, frozen frames and per-phase numbers, not real-time feel):
-  idle and contact edge direction of sword_1 and of the OLD sword_3 keys, blade elevations of sword_1/sword_2 and
-  the OLD sword_3 keys, handle roll per frame, axe ground and body clearance (no penetration), integration `105/0`.
-  NOT verified: the game's own Activate path, the latency variant, the wrist spin at neutral -> first key as motion,
-  any sword look beyond stills, imported (Blender) weapon models.
-  Studio-pending (offline model only): the sword_2 twist and Linear first segment (see "sword_2 twist" above); the
-  sword_3 kf3-kf5 retune (see "sword_3 retune" above; ground, pommel, the right thigh at t = 0.21, elevation -15).
-  Studio-pending: the one-handed axe left arm (vs the axe_2 head path and the torso). OPEN: sword_3 thigh clip (old keys; not reproduced by the model, retune unverified), axe_1
-  right-thigh and axe_2 head margins below the model targets.
+- Studio verification at f0a91c9 (scratch place, PlaceId 0, one run; own animator instance with a frozen clock and
+  the default idle sway frozen, 1/60 s sampling; not the game's Activate path; scratch logs and stills are not
+  committed; terrain under the weapon at y = 4.02, heights are above the terrain under the point): sword idle tilt
+  19.2 deg, the -Y edge faces forward (19.5 deg off forward). Edge-vs-tip-velocity at contact (0 = forward edge
+  leads, -Y): sword_1 9.1, sword_2 18.3 (was 71.0 untwisted; limit 25), sword_3 3.9 (retuned; was 13.2 on the old
+  keys). Contact elevations 5.5 / 6.3 / -15.0 (targets +6 / +6 / -15). Handle roll per frame over the whole step
+  incl. recovery: sword_2 41.8 (limit 45; total 59.9), sword_1 27.8 (unchanged). sword_3 blade turns 11.8 deg to the
+  right of forward in the torso frame at contact (offline model: about 15). sword_3 clearance (no penetration at any
+  phase; the old overshoot clip at t = 0.21 is gone): lowest blade point above the terrain at contact 0.97 (guard
+  1.22, handle 1.86), overshoot 1.68 / 1.12 / 1.73; nearest body distance 0.62 (LowerTorso and UpperTorso at
+  contact), right thigh 0.69 at overshoot; the nearest part is always the handle. One-handed axe: head and handle
+  clearances unchanged from 625d086 (axe_1 head 0.73 / 0.78 / 0.74, handle to the right thigh 0.63 / 0.50 / 0.44;
+  axe_2 head 2.45 / 2.44 / 2.57); the left arm never comes nearer than about 2.4 to the axe head; hand 0.12 from the
+  LowerTorso at its closest, forearm and upper arm overlap the torso boxes at the shoulder and for t = 0.18-0.37
+  (axe_1, box approximation, exaggerates against the real limbs); stills read as a one-handed hatchet with the free
+  arm at the hip. Integration scenario (procedural, strict): `pass=105 fail=0`, minServerGap 0.616 (same two
+  scratch-only harness edits as above).
+- Status: verified in Studio at f6ef170/625d086/f0a91c9 (one run each, frozen frames and per-phase numbers, not
+  real-time feel): idle and contact edge direction of sword_1/2/3, blade elevations, handle roll per frame, sword_3
+  clearance incl. the thigh at t = 0.21, axe ground and body clearance (no penetration), left arm vs axe head,
+  integration `105/0`. NOT verified: the game's own Activate path, the latency variant, real-time motion feel and
+  wrist spin (neutral -> first key) as motion, any sword look beyond stills, the sword_3 end-of-step snap (an
+  unfrozen run showed an 80 deg roll at t = 0.533, 0.017 s before the end; not re-checked frozen, may be a sampling
+  artefact), imported (Blender) weapon models. OPEN: axe_1 right-thigh handle clearance 0.44-0.50 at overshoot and
+  settle and axe_2 head 2.44-2.57 are below the conservative model targets (0.62 / 2.6) without penetration; the left
+  arm overlaps the torso boxes in the balance pose.
 
 Measured conventions: see the header of `tools/studio/melee-pose-builder.luau`.
 

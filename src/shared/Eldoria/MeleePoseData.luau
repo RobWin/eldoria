@@ -15,8 +15,8 @@
 -- iterated: sword_2 and axe_2 windups, torso keys, left-arm placement beyond the axe check. The stills are single
 -- instants; swing speed was never reviewed visually.
 -- GRIP -70 COMPENSATION (Studio at f6ef170/625d086, OLD sword_3 keys: sword contact elevations within 1 deg of the
--- targets; axe elevations were not measured separately; the sword_3 kf3-kf5 retune since is offline only, Studio
--- verification pending): the prototype grip moved to -70 deg
+-- targets; axe elevations were not measured separately; the sword_3 kf3-kf5 retune: Studio at f0a91c9 -15.0 deg
+-- at contact): the prototype grip moved to -70 deg
 -- (WeaponGrips.luau). Every non-neutral RightHand key was rewritten as oldKey * Rx(-20 deg), re-decomposed to
 -- YXZ (2 decimals), so the blade direction of each key equals the tuned -50 deg one (tests/shared/
 -- WeaponGripCases.luau, frozen baseline). Exception axe_1 wind-up: plain composition bent the wrist ~96 deg,
@@ -27,23 +27,23 @@
 -- (Handle -Y faces forward at idle). The four sword_1 hand keys were rewritten as key * Rx(-20) * Rz(-90) * Rx(20) (YXZ,
 -- 2 decimals), so the forward edge (-Y) lies where the old Handle X edge was (it led the tip velocity at
 -- contact, 8.2 deg in Studio) and the blade direction is unchanged. sword_3 is not twisted (its -Y edge already
--- leads; retuned keys: offline model 9.0 deg, Studio verification pending). sword_2: all four hand keys twisted with s = +1 (key * Rx(-20) * Rz(+90) * Rx(20)) AND its first
+-- leads; retuned keys: Studio at f0a91c9 3.9 deg). sword_2: all four hand keys twisted with s = +1 (key * Rx(-20) * Rz(+90) * Rx(20)) AND its first
 -- segment (neutral -> wind-up, 0.06 s) is Linear instead of CubicV2 Out: with CubicV2 the twisted wind-up trips
 -- the 60 deg per-frame pop guard (74.3; Linear 27.5). The twist cancels the untwisted wind-up roll; offline model:
 -- edge-vs-velocity at contact 71.7 -> 20.1, handle roll <= 43.8 deg/frame over the whole step (recovery ~29).
--- OFFLINE ONLY, Studio verification pending (docs/MELEE-ANIMATION.md).
+-- Studio at f0a91c9: edge-vs-velocity at contact 18.3, handle roll 41.8 deg/frame (docs/MELEE-ANIMATION.md).
 -- AXE_1 RETUNE (offline FK, then Studio at 625d086: head 0.73/0.78/0.74 above terrain, no penetration, handle to
 -- right thigh 0.61/0.49/0.44): contact hand rx -49.9 -> -42.9 -> -27.9; overshoot elbow
 -- 10 -> 30 and hand rx -23.92 -> -36.92 -> -21.92; settle hand rx -38.91 -> -19.91 (second retune after the Studio
 -- run at f6ef170: head 0.17/0.19/0.02 above terrain); offline head >= 0.77 above the recalibrated ground.
 -- Axe right-arm keys: verified once in Studio (frozen frames, 625d086); real-time feel not reviewed. The axe
--- left-arm keys changed since (one-handed axe, sword balance keys): offline-unverified, Studio pending.
+-- left-arm keys changed since (one-handed axe, sword balance keys): Studio at f0a91c9: left arm never nearer than 2.4 to the axe head.
 -- SWORD_3 RETUNE (owner decision: contact elevation -35 -> about -15; with the hand 1.83 above the ground and a 4.4
 -- reach, -35 cannot be reached without the blade entering the terrain). Studio at f6ef170, OLD keys: tip 0.66 below
 -- the terrain at contact, overshoot blade clipped the right thigh at t = 0.21. kf3-kf5: RightUpperArm rx 75/55/60 ->
 -- 80/75/75 plus rz 20 (abducted: keeps the pommel off the UpperTorso), RightHand rx -69.86/-34.91/-46.9 ->
--- -57.2/-29.91/-41.9 and rz 9.36/5.89/6.53 -> -15 (turns the chop back toward the centre). OFFLINE model only
--- (tests/shared/WeaponGripCases.luau), Studio verification pending, including the thigh clip at t = 0.21.
+-- -57.2/-29.91/-41.9 and rz 9.36/5.89/6.53 -> -15 (turns the chop back toward the centre). Studio at f0a91c9:
+-- contact -15.0 deg, lowest blade point 0.97 above terrain, no thigh clip at t = 0.21 (0.69 at overshoot).
 -- Details and limits: docs/MELEE-ANIMATION.md, Held-weapon grip.
 --
 -- CONVENTIONS (one fixed set, the builder and the driver rely on them)
@@ -306,7 +306,7 @@ local sword3: Animation = {
 		},
 		{ -- contact: big downward arc, torso folds forward, blade about 15 deg below horizontal (owner decision, was
 			-- -35: unreachable without the blade entering the terrain); arm raised and abducted 20 deg so the pommel
-			-- stays off the UpperTorso (offline model only, Studio verification pending)
+			-- stays off the UpperTorso (Studio at f0a91c9: 0.62)
 			time = 0.15,
 			easing = "CubicV2",
 			direction = "Out",
@@ -360,7 +360,7 @@ local sword3: Animation = {
 -- Step 1, one-handed overhead chop (heavier than the sword finisher). hitDelay 0.15, duration 0.55.
 -- ONE-HANDED AXE (owner decision): the left hand cannot reach the shortened handle, the offline model has no
 -- calibrated left-arm chain and there is no runtime IK, so axe_1 / axe_2 use the sword balance keys (literal
--- copies of sword_3 / sword_1 Left* keys at the time of copy). Left arm offline-unverified, Studio pending.
+-- copies of sword_3 / sword_1 Left* keys at the time of copy). Studio at f0a91c9: left arm never nearer than 2.4 to the axe head.
 local axe1: Animation = {
 	name = "axe_1",
 	description = "overhead chop",
