@@ -155,6 +155,36 @@ the Grass material. Use terrain material slots (`Terrain:SetMaterialSlot`) inste
 test strip (x -64..96, z 224..276) is painted with slots 23-26; the original slot indices are
 stored in `Workspace/_Test_PBRPacks/TerrainBackup`.
 
+## Greenvale v3 models (uploaded 2026-12-21, Approved)
+
+Rebuilt with the trim sheets, uploaded as Models by the owner account (userId 12232298137).
+Placed in the Studio draft under `Workspace/_Landscape` (Greenvale, Dressing/Rocks3D, Scatter3D,
+Fences). Not walk-tested; Studio import not performance-tested.
+
+| Model | Asset ID |
+|---|---|
+| willowmill | `125789794255765` |
+| kingsbridge | `119622715166824` |
+| sunken-abbey | `91422259373103` |
+| rock-d | `103350145870707` |
+| rock-e | `78410780581983` |
+| rock-f | `86772221372155` |
+| rock-g | `80796878784193` |
+| stump | `72443671792126` |
+| log | `76452079567687` |
+| wall-ruin | `126178886567925` |
+| fence-wood | `113484080560627` |
+| fence-rail | `74552763285318` |
+| fence-broken | `80415783360713` |
+| fern | `90593736815942` |
+
+Not uploaded or stale: Ashlands lava-bank and volcano-rim (not uploaded), Crownkeep wall-breach
+`119066397008418` and distant `82262504518154` (older versions, superseded in the repo).
+
+Terrain: the draft now uses terrain slots 23-30 over the whole map (grass variants, ground,
+mud, cobblestone) with the MEGA pack test variants. Licence of that pack is still unreviewed,
+so this stays test content.
+
 ## After import
 
 Check scale (1 unit = 1 stud, confirmed once), colour (flat palette colours arrive grey),
