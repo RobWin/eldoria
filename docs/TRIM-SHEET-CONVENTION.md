@@ -1,6 +1,6 @@
 # Trim-sheet / texture convention (shared by all realm kits)
 
-Status: **v1, Greenvale only, candidate.** Implemented and applied to 8 Greenvale ids on 2026-12-21; nothing is imported, uploaded or checked in Roblox Studio. Crownkeep and Ashlands adopt this by adding their own sheet (see "Adopting it for a new realm").
+Status: **v1, Greenvale only, candidate.** Implemented and applied to 8 Greenvale ids on 2026-12-21. One Studio import test of the textured Willowmill exists (see [GREENVALE-STUDIO-IMPORT-TEST.md](GREENVALE-STUDIO-IMPORT-TEST.md)): sizes are right with the default GLB import and the importer created a SurfaceAppearance with all maps; vertex colour, seams and collision are still unchecked. Crownkeep and Ashlands adopt this by adding their own sheet (see "Adopting it for a new realm").
 
 Why: flat colours cannot reach the owner's production look; Roblox's own reference project builds most architecture from trim sheets, and a meshed `MeshPart` can have only one material, so one shared sheet per realm is also the draw-call-friendly choice.
 
@@ -63,7 +63,7 @@ Tunables are module constants in `gv_trim.py` (`PERIOD_STUDS`, `CUT_FACTOR`, `MI
 
 ## Open items (not verified)
 
-- Studio: whether vertex colour is applied together with SurfaceAppearance, how the importer maps the glTF material (it may create a SurfaceAppearance or a plain TextureID), unit scale, orientation. See [GREENVALE-STUDIO-IMPORT-TEST.md](GREENVALE-STUDIO-IMPORT-TEST.md).
+- Studio, still open after the first import: whether vertex colour is applied together with the SurfaceAppearance, seams, front direction (the model arrived yawed), collision. Answered by the first run: unit scale (1 unit = 1 stud with the default import) and material (the importer creates a SurfaceAppearance with Color, Normal, Roughness and an importer-generated Metalness map; flat palette colours are lost, so a trim sheet is required). See [GREENVALE-STUDIO-IMPORT-TEST.md](GREENVALE-STUDIO-IMPORT-TEST.md).
 - Normal maps need tangents in the mesh: add `export_tangents=True` to the export used for the Studio test (the shared `tools/blender_asset.py` was deliberately not changed). The v1 test should first use ColorMap and RoughnessMap only.
 - Strips (beams, coping, ridge, iron bands) and a second detail sheet are future work; they need generators to tag faces before joining.
 - No close-up quality is claimed: 15 px/stud is soft at 5 studs distance.
