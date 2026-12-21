@@ -39,7 +39,7 @@ node tools/validate-asset-exports.mjs env-greenvale-willowmill
 
 | Id | Modules (measured triangles; extent studs) | Total LOD0 | Assembled extent (studs) |
 | --- | --- | ---: | --- |
-| `env-greenvale-willowmill` | millhouse 2904 (52 x 39 x 32; 2576 before texturing), waterwheel 1084 (9 x 15 x 15), headrace-flume 364 (8 x 26 x 21), tail-race 480 (9 x 32 x 4) | 4848 (was 4504) | 59.4 x 52.2 x 32.1 |
+| `env-greenvale-willowmill` | millhouse 2904 (52 x 39 x 32; 2576 before texturing), waterwheel 1084 (9 x 15 x 15), headrace-flume 364 (8 x 26 x 21), tail-race 496 (9 x 32 x 4) | 4848 (was 4504) | 59.4 x 52.2 x 32.1 |
 | `env-greenvale-kingsbridge` | ramp (x2, mirrored) 888/872 (48 x 18 x 20; 592 before), span-arch (x2) 1396 (32 x 18 x 18), pier 720 (16 x 24 x 24) | 5272 (was 4672) | 176.2 x 24.1 x 24.0 |
 | `env-greenvale-sunken-abbey` | gable-end 1304 (8 x 48 x 41), arcade bays 528-640 (x6), rubble 840 (x2) | 6600 (was 6572) | 56.7 x 48.0 x 41.5 |
 

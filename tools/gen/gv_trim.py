@@ -25,7 +25,7 @@ GUTTER = 8
 CORE = CELL - 2 * GUTTER          # 240 px periodic core
 PERIOD_STUDS = float(__import__('os').environ.get('GV_PERIOD', '16'))
 STUD_M = 0.28
-PERIOD_M = PERIOD_STUDS * STUD_M  # 2.24 m, divides the 16-stud (4.48 m) grid exactly
+PERIOD_M = PERIOD_STUDS * STUD_M  # 4.48 m at the default 16 studs = one module grid cell
 TEX_DIR = Path(__file__).resolve().parents[2] / "assets" / "textures" / "greenvale"
 SHEET_NAME = "greenvale-trim"
 
@@ -508,7 +508,7 @@ def _width(f):
 
 
 def _cut(bm):
-    """Bisect faces that are longer than half a period along an axis at the period planes."""
+    """Bisect faces that are longer than CUT_FACTOR periods (1.5) along an axis at the period planes."""
     import bmesh
     from mathutils import Vector
     half = CUT_FACTOR * PERIOD_M
