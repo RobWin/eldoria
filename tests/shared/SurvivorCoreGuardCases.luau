@@ -1308,7 +1308,7 @@ local cases: { Case } = {
 			local body = section("local function setWalkSpeed(state: State, speed: number)", "\nend\n")
 			for _, line in ipairs({
 				"\tlocal desired = desiredWalkSpeed(humanoid, speed)\n",
-				"\tif state.currentWalkSpeed ~= desired or humanoid.WalkSpeed ~= desired then\n",
+				"\tif state.currentWalkSpeed ~= desired or not (math.abs(humanoid.WalkSpeed - desired) <= 1e-3) then\n",
 				"\t\tstate.currentWalkSpeed = desired\n",
 				"\t\thumanoid.WalkSpeed = desired\n",
 			}) do
@@ -1340,10 +1340,24 @@ local cases: { Case } = {
 			-- Race jump factor: one helper, one attribute read, used by the gate write and the spawn write only.
 			local jumpHelper = section("local function desiredJumpPower(", "\nend\n")
 			assert(
-				string.find(jumpHelper, 'tonumber(humanoid:GetAttribute("EldoriaJumpMult"))', 1, true),
+				string.find(jumpHelper, 'local raw = humanoid:GetAttribute("EldoriaJumpMult")', 1, true),
 				"desiredJumpPower must read the jump attribute"
 			)
-			assert(string.find(jumpHelper, "math.clamp(factor :: number, 0.5, 1.2)", 1, true), "factor clamp")
+			-- Only a real number counts: a string JumpMult falls back to factor 1 (mirrors Adapter.jumpFactor).
+			assert(
+				string.find(jumpHelper, 'local factor = if type(raw) == "number" then raw else 1', 1, true),
+				"string/non-number JumpMult must fall back to factor 1"
+			)
+			assert(not string.find(jumpHelper, "tonumber(", 1, true), "no tonumber coercion of JumpMult")
+			-- The vendor clamp literals must equal the adapter constants.
+			local adapterSrc = io.read("src/shared/Eldoria/SurvivorCoreAdapter.luau")
+			local minC = string.match(adapterSrc, "Adapter%.JUMP_FACTOR_MIN = ([%d%.]+)")
+			local maxC = string.match(adapterSrc, "Adapter%.JUMP_FACTOR_MAX = ([%d%.]+)")
+			assert(minC and maxC, "adapter jump factor constants not found")
+			assert(
+				string.find(jumpHelper, "math.clamp(factor, " .. minC .. ", " .. maxC .. ")", 1, true),
+				"vendor factor clamp must match the adapter JUMP_FACTOR_MIN/MAX"
+			)
 			local _, jumpReads = string.gsub(vendor, 'GetAttribute%("EldoriaJumpMult"%)', "")
 			assert(jumpReads == 1, "the jump attribute must be read in one place only: " .. jumpReads)
 			local gate = section("local function setJumpEnabled(", "\nend\n")
@@ -1355,6 +1369,15 @@ local cases: { Case } = {
 					true
 				),
 				"gate keeps 0 when disabled and uses the helper when enabled"
+			)
+			assert(
+				string.find(
+					gate,
+					"state.jumpEnabled ~= enabled or not (math.abs(humanoid.JumpPower - desired) <= 1e-3) then",
+					1,
+					true
+				),
+				"gate readback must use the NaN-safe tolerance"
 			)
 			assert(
 				string.find(

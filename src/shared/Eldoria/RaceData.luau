@@ -2,7 +2,7 @@
 	Eldoria – Race Database
 	Each race grants unique stats and a distinct look.
 	JumpMult scales the base JumpPower (server writes it via the Humanoid attribute EldoriaJumpMult,
-	see SurvivorCoreAdapter.raceJumpFactor); it is a tuning guess, unverified in Studio.
+	see SurvivorCoreAdapter.raceJumpFactor); standing jump heights matched JumpPower^2 ratios in a scratch Studio place (commit 0ae9524); values remain tuning guesses.
 ]]
 
 local RaceData = {}

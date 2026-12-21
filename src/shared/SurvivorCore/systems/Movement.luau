@@ -74,11 +74,12 @@ end
 -- is clamped to 0.5..1.2 (base 50 * 1.2 = 60 = the validated JumpPower ceiling). Used by BOTH the spawn
 -- write and setJumpEnabled; the jump gate (0 below MinToJump) is applied by the caller.
 local function desiredJumpPower(humanoid: Humanoid, jumpPower: number): number
-	local factor = tonumber(humanoid:GetAttribute("EldoriaJumpMult"))
-	if factor == nil or factor ~= factor or factor <= 0 or factor == math.huge then
+	local raw = humanoid:GetAttribute("EldoriaJumpMult")
+	local factor = if type(raw) == "number" then raw else 1
+	if factor ~= factor or factor <= 0 or factor == math.huge then
 		factor = 1
 	end
-	return jumpPower * math.clamp(factor :: number, 0.5, 1.2)
+	return jumpPower * math.clamp(factor, 0.5, 1.2)
 end
 
 local function setWalkSpeed(state: State, speed: number)
@@ -87,7 +88,7 @@ local function setWalkSpeed(state: State, speed: number)
 		return
 	end
 	local desired = desiredWalkSpeed(humanoid, speed)
-	if state.currentWalkSpeed ~= desired or humanoid.WalkSpeed ~= desired then
+	if state.currentWalkSpeed ~= desired or not (math.abs(humanoid.WalkSpeed - desired) <= 1e-3) then
 		state.currentWalkSpeed = desired
 		humanoid.WalkSpeed = desired
 	end
@@ -99,7 +100,7 @@ local function setJumpEnabled(state: State, enabled: boolean, jumpPower: number)
 		return
 	end
 	local desired = if enabled then desiredJumpPower(humanoid, jumpPower) else 0
-	if state.jumpEnabled ~= enabled or humanoid.JumpPower ~= desired then
+	if state.jumpEnabled ~= enabled or not (math.abs(humanoid.JumpPower - desired) <= 1e-3) then
 		state.jumpEnabled = enabled
 		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, enabled)
 		humanoid.UseJumpPower = true
