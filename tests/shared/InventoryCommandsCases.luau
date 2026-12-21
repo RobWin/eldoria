@@ -643,8 +643,8 @@ local cases: { Case } = {
 			local answer: any = "ok"
 			local calls = {}
 			local w = env(s, {
-				lootTake = function(_p: any, bagId: any, itemId: any)
-					table.insert(calls, { op = "lootTake", bagId = bagId, itemId = itemId })
+				lootTake = function(_p: any, bagId: any, itemId: any, n: any)
+					table.insert(calls, { op = "lootTake", bagId = bagId, itemId = itemId, n = n })
 					if answer == "raise" then
 						error("take boom")
 					end
@@ -662,7 +662,10 @@ local cases: { Case } = {
 			expect(w.inv.add(w.p, "Bread", 1), "add bread")
 			w.send({ op = "lootTake", bagId = 3, itemId = "Wood" })
 			expect(#w.sent == 0 and w.resyncs == 0, "ok: no reject and no extra resync")
-			expect(calls[1].bagId == 3 and calls[1].itemId == "Wood", "args passed through")
+			expect(
+				calls[1].bagId == 3 and calls[1].itemId == "Wood" and calls[1].n == nil,
+				"args passed through"
+			)
 			w.send({ op = "lootTakeAll", bagId = 4 })
 			expect(#w.sent == 0 and calls[2].bagId == 4 and calls[2].extra == nil, "takeAll ok")
 			for _, code in { "not_found", "not_allowed", "out_of_range", "full", "unavailable" } do
@@ -698,6 +701,20 @@ local cases: { Case } = {
 			w.send({ op = "lootTake", bagId = 0, itemId = "Wood" })
 			expectReject(w, "bad_request", "bagId 0")
 			expect(#calls == before, "not forwarded")
+			-- single take: a valid n is passed through, an invalid n is bad_request and not forwarded
+			w.cmds.forget(w.p)
+			answer = "ok"
+			w.send({ op = "lootTake", bagId = 3, itemId = "Wood", n = 1 })
+			expect(#calls == before + 1 and calls[#calls].n == 1, "n = 1 passed through")
+			w.send({ op = "lootTake", bagId = 3, itemId = "Wood", n = 9999 })
+			expect(#calls == before + 2 and calls[#calls].n == 9999, "n = MAX_COUNT passed through")
+			for _, bad in { 0, -1, 0 / 0, 1.5, 10000, math.huge, "1", true, {} } do
+				w.cmds.forget(w.p)
+				local n0 = #calls
+				w.send({ op = "lootTake", bagId = 3, itemId = "Wood", n = bad })
+				expectReject(w, "bad_request", "n " .. tostring(bad))
+				expect(#calls == n0, "invalid n not forwarded: " .. tostring(bad))
+			end
 		end,
 	},
 	{
@@ -806,8 +823,8 @@ local cases: { Case } = {
 		run = function(s)
 			local w
 			w = env(s, {
-				lootTake = function(p: any, bagId: any, itemId: any)
-					return w.service:takeEntry(p, bagId, itemId)
+				lootTake = function(p: any, bagId: any, itemId: any, n: any)
+					return w.service:takeEntry(p, bagId, itemId, n)
 				end,
 				lootTakeAll = function(p: any, bagId: any)
 					return w.service:takeAll(p, bagId)
@@ -854,6 +871,47 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "loot single take end-to-end: n=1 takes one unit per command, n > entry not_found, n = entry removes it",
+		run = function(s)
+			local w
+			w = env(s, {
+				lootTake = function(p: any, bagId: any, itemId: any, n: any)
+					return w.service:takeEntry(p, bagId, itemId, n)
+				end,
+			})
+			local d = w.service.deps
+			d.rootPosition = function()
+				return w.pos
+			end
+			d.send = w.deps.send
+			d.addBasket = w.grants.addBasket
+			d.gridRev = w.gate.revision
+			w.service:spawnBag(w.pos, { Bread = 5, Herb = 1 }, "drop", 99)
+			expect(w.service:openViewer(w.p, 1) == "ok", "window open")
+			w.send({ op = "lootTake", bagId = 1, itemId = "Bread", n = 1 })
+			expect(w.qty("Bread") == 1 and w.service:contents(1).Bread == 4, "1 of 5 taken, 4 left")
+			expect(w.last().t == "loot", "push, no reject")
+			-- a double click is two commands: each takes at most one unit
+			w.send({ op = "lootTake", bagId = 1, itemId = "Bread", n = 1 })
+			w.send({ op = "lootTake", bagId = 1, itemId = "Bread", n = 1 })
+			expect(w.qty("Bread") == 3 and w.service:contents(1).Bread == 2, "one unit per click")
+			w.send({ op = "lootTake", bagId = 1, itemId = "Bread", n = 3 })
+			expectReject(w, "not_found", "more than the entry holds")
+			expect(w.qty("Bread") == 3 and w.service:contents(1).Bread == 2, "unchanged after not_found")
+			w.send({ op = "lootTake", bagId = 1, itemId = "Bread", n = 2 })
+			expect(w.qty("Bread") == 5 and w.service:contents(1).Bread == nil, "n = entry removes the entry")
+			expect(w.service:contents(1).Herb == 1, "other entries stay")
+			-- invalid n never reaches the service
+			w.send({ op = "lootTake", bagId = 1, itemId = "Herb", n = 0 })
+			expectReject(w, "bad_request", "n = 0")
+			expect(w.service:contents(1).Herb == 1 and w.qty("Herb") == 0, "nothing moved")
+			-- whole entry path unchanged: no n takes the rest, the bag empties and closes
+			w.send({ op = "lootTake", bagId = 1, itemId = "Herb" })
+			expect(w.qty("Herb") == 1 and w.service:count() == 0, "whole entry, bag gone")
+			expect(w.last().t == "lootClosed", "window closed by the server")
+		end,
+	},
+	{
 		name = "G3c-2 guards: EldoriaServer wires the loot deps (addBasket cannot raise after the grant)",
 		run = function(s)
 			local server = s.read("src/server/EldoriaServer.server.luau")
@@ -876,7 +934,11 @@ local cases: { Case } = {
 			expect(string.find(bags, "remote:FireClient(player, message)", 1, true), "send wired")
 			expect(string.find(bags, "SurvivorCorePort.revision(player)", 1, true), "gridRev wired")
 			local cmds = slice(server, "local inventoryCommands = InventoryCommands.new(", "\n})\n")
-			expect(string.find(cmds, "groundBags:takeEntry(p, bagId, itemId)", 1, true), "lootTake wired")
+			expect(string.find(cmds, "lootTake = function(p, bagId, itemId, n)", 1, true), "lootTake takes n")
+			expect(
+				string.find(cmds, "groundBags:takeEntry(p, bagId, itemId, n)", 1, true),
+				"lootTake wired with n"
+			)
 			expect(string.find(cmds, "groundBags:takeAll(p, bagId)", 1, true), "lootTakeAll wired")
 			expect(string.find(cmds, "groundBags:closeViewer(p, bagId)", 1, true), "lootClose wired")
 			local removing = slice(

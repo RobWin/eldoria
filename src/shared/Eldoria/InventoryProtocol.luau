@@ -81,7 +81,8 @@ local SPEC: { [string]: { required: { string }, optional: { string } } } = {
 	merge = { required = { "id", "x", "y", "rev" }, optional = {} },
 	split = { required = { "id", "n", "x", "y", "rot", "rev" }, optional = {} },
 	drop = { required = { "id", "rev" }, optional = { "n" } },
-	lootTake = { required = { "bagId", "itemId" }, optional = {} },
+	-- n absent = the whole entry; n present = exactly n units (more than the entry holds: not_found).
+	lootTake = { required = { "bagId", "itemId" }, optional = { "n" } },
 	lootTakeAll = { required = { "bagId" }, optional = {} },
 	lootClose = { required = { "bagId" }, optional = {} },
 }
