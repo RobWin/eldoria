@@ -21,11 +21,15 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-One Eldoria-owned container mechanism for death drops, thrown-out items and spilled rewards (ADR 0021, `docs/adr/0021-eldoria-owned-ground-bags.md`). `GroundBagCore` holds the pure rules (caps, TTL, eviction, take-one and take-all planning); `GroundBagService` is the server service with injected effects, wired in `EldoriaServer.server.luau` (one ProximityPrompt, death hook). Items are taken one by one; take-all only into an empty inventory. No remote and no persistence.
+One Eldoria-owned container mechanism for death drops, thrown-out items and spilled rewards (ADR 0021, `docs/adr/0021-eldoria-owned-ground-bags.md`). `GroundBagCore` holds the pure rules (caps, TTL, eviction, take-one and take-all planning); `GroundBagService` is the server service with injected effects, wired in `EldoriaServer.server.luau` (one ProximityPrompt, death hook). Items are taken one by one; take-all only into an empty inventory. No own remote (since G3c-2 the loot ops arrive through the `InventoryCommand` remote of [[BB-059-grid-inventory-and-capacity-gate]]) and no persistence.
 
 ## Evidence and location
 
 Current source responsibility, covered by Lune tests only. Studio runtime behaviour is unverified. Enemy/NPC containers (after G2b) and the G4 two-inventory UI are later work. Bags are session-only; durable handling depends on #12.
+
+## G3c loot window (Studio UNVERIFIED)
+
+G3c-1 adds a per-bag viewer set to `GroundBagService` (`openViewer`, `closeViewer`, `forgetViewer`, a range sweep while windows are open) and `takeEntry`/`takeAll`, which take one whole entry (or every entry, empty inventory only) through the injected all-or-nothing `addBasket`; a raising `addBasket` removes the entries, warns `UNKNOWN grant` and answers `unavailable` (no duplicate). G3c-2 wires them to the `InventoryCommand` ops `lootTake`, `lootTakeAll` and `lootClose` through `src/server/InventoryCommands.luau` and `EldoriaServer` (addBasket, footprint, send, gridRev; `BAG_OPEN_VIA_PROMPT = false`, so the prompt still takes directly). `lootClose` is always answered with `lootClosed` by `InventoryCommands`. Lune tests (`tests/shared/GroundBagServiceCases.luau`, `tests/shared/InventoryCommandsCases.luau`) and text guards only; nothing ran in Studio.
 
 ## Quality / Performance
 

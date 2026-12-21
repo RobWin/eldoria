@@ -638,20 +638,231 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "G3b-1 loot ops answer not_allowed until G3c",
+		name = "G3c-2 loot takes: ok sends nothing; codes stay in the closed set (busy/unknown/raise -> unavailable)",
 		run = function(s)
-			local w = env(s)
-			for _, raw in
-				{
-					{ op = "lootTake", bagId = 1, itemId = "Bread" },
-					{ op = "lootTakeAll", bagId = 1 },
-					{ op = "lootClose", bagId = 1 },
-				}
-			do
-				w.send(raw)
-				expectReject(w, "not_allowed", raw.op)
+			local answer: any = "ok"
+			local calls = {}
+			local w = env(s, {
+				lootTake = function(_p: any, bagId: any, itemId: any)
+					table.insert(calls, { op = "lootTake", bagId = bagId, itemId = itemId })
+					if answer == "raise" then
+						error("take boom")
+					end
+					return answer
+				end,
+				lootTakeAll = function(_p: any, bagId: any, extra: any)
+					table.insert(calls, { op = "lootTakeAll", bagId = bagId, extra = extra })
+					if answer == "raise" then
+						error("take all boom")
+					end
+					return answer
+				end,
+			})
+			-- no rev on loot ops: an inventory change in between is not stale
+			expect(w.inv.add(w.p, "Bread", 1), "add bread")
+			w.send({ op = "lootTake", bagId = 3, itemId = "Wood" })
+			expect(#w.sent == 0 and w.resyncs == 0, "ok: no reject and no extra resync")
+			expect(calls[1].bagId == 3 and calls[1].itemId == "Wood", "args passed through")
+			w.send({ op = "lootTakeAll", bagId = 4 })
+			expect(#w.sent == 0 and calls[2].bagId == 4 and calls[2].extra == nil, "takeAll ok")
+			for _, code in { "not_found", "not_allowed", "out_of_range", "full", "unavailable" } do
+				answer = code
+				for _, op in { "lootTake", "lootTakeAll" } do
+					w.send({ op = op, bagId = 1, itemId = "Wood" })
+					expectReject(w, code, op .. " " .. code)
+				end
 			end
-			expect(w.resyncs == 0, "loot ops touch nothing")
+			for _, code in { "busy", "stale", "bad_request", "rate_limited", "weird", 5, "raise" } do
+				answer = code
+				for _, op in { "lootTake", "lootTakeAll" } do
+					w.send({ op = op, bagId = 1, itemId = "Wood" })
+					expectReject(w, "unavailable", op .. " " .. tostring(code))
+				end
+			end
+			answer = nil
+			w.send({ op = "lootTake", bagId = 1, itemId = "Wood" })
+			expectReject(w, "unavailable", "nil code")
+			for _, msg in w.sent do
+				expect(msg.code ~= "busy", "busy is never emitted")
+			end
+			local raised = 0
+			for _, t in w.warns do
+				if string.find(t, "raised", 1, true) then
+					raised += 1
+				end
+			end
+			expect(raised == 2, "both raises reported, got " .. raised)
+			expect(w.resyncs == 0, "loot ops never resync from the handler")
+			-- a malformed loot command is bad_request and never reaches the service
+			local before = #calls
+			w.send({ op = "lootTake", bagId = 0, itemId = "Wood" })
+			expectReject(w, "bad_request", "bagId 0")
+			expect(#calls == before, "not forwarded")
+		end,
+	},
+	{
+		name = "G3c-2 loot ops cost a rate token each; missing deps answer unavailable",
+		run = function(s)
+			local taken = 0
+			local w = env(s, {
+				lootTake = function()
+					taken += 1
+					return "ok"
+				end,
+			})
+			for _ = 1, 7 do
+				w.cmds.handle(w.p, { op = "lootTake", bagId = 1, itemId = "Wood" })
+			end
+			expect(taken == 5, "burst of 5 admitted, got " .. taken)
+			expect(#w.sent == 1 and w.sent[1].code == "rate_limited", "one rate_limited reject")
+			local bare = env(s)
+			bare.send({ op = "lootTake", bagId = 1, itemId = "Wood" })
+			expectReject(bare, "unavailable", "no lootTake dep")
+			bare.send({ op = "lootTakeAll", bagId = 1 })
+			expectReject(bare, "unavailable", "no lootTakeAll dep")
+			bare.send({ op = "lootClose", bagId = 6 })
+			local m = bare.last()
+			expect(m.t == "lootClosed" and m.bagId == 6, "lootClose answered without a dep")
+		end,
+	},
+	{
+		name = "G3c-2 lootClose is answered even when the rate bucket is empty",
+		run = function(s)
+			local w = env(s, {
+				lootTake = function()
+					return "ok"
+				end,
+			})
+			for _ = 1, 8 do
+				w.cmds.handle(w.p, { op = "lootTake", bagId = 1, itemId = "Wood" })
+			end
+			local rejects = #w.sent
+			expect(rejects == 1 and w.sent[1].code == "rate_limited", "bucket is empty, one reject")
+			w.cmds.handle(w.p, { op = "lootClose", bagId = 4 })
+			expect(
+				#w.sent == rejects + 1 and w.last().t == "lootClosed" and w.last().bagId == 4,
+				"lootClosed even while limited"
+			)
+			w.cmds.handle(w.p, { op = "lootTake", bagId = 1, itemId = "Wood" })
+			expect(#w.sent == rejects + 1, "other ops stay silent while limited")
+		end,
+	},
+	{
+		name = "G3c-2 lootClose is never rejected and always answers lootClosed (also non-viewer, raising dep)",
+		run = function(s)
+			local mode = "ok"
+			local closes = {}
+			local w = env(s, {
+				lootClose = function(_p: any, bagId: any)
+					table.insert(closes, bagId)
+					if mode == "raise" then
+						error("close boom")
+					end
+					return "not_allowed"
+				end,
+			})
+			w.send({ op = "lootClose", bagId = 9 })
+			expect(#w.sent == 1 and w.last().t == "lootClosed" and w.last().bagId == 9, "answered")
+			expect(closes[1] == 9, "dep called with the bagId")
+			mode = "raise"
+			w.send({ op = "lootClose", bagId = 2 })
+			expect(
+				#w.sent == 2 and w.last().t == "lootClosed" and w.last().bagId == 2,
+				"answered after a raise"
+			)
+			local ok = s.protocol.validateServerMessage(w.last())
+			expect(ok ~= nil, "lootClosed passes the client validator")
+			for _, msg in w.sent do
+				expect(msg.t ~= "reject", "lootClose is never rejected")
+			end
+			expect(w.resyncs == 0, "no resync")
+		end,
+	},
+	{
+		name = "G3c-2 loot ops against the real GroundBagService and grants: take, refusals, close",
+		run = function(s)
+			local w
+			w = env(s, {
+				lootTake = function(p: any, bagId: any, itemId: any)
+					return w.service:takeEntry(p, bagId, itemId)
+				end,
+				lootTakeAll = function(p: any, bagId: any)
+					return w.service:takeAll(p, bagId)
+				end,
+				lootClose = function(p: any, bagId: any)
+					w.service:closeViewer(p, bagId)
+				end,
+			})
+			local d = w.service.deps
+			d.rootPosition = function()
+				return w.pos
+			end
+			d.send = w.deps.send
+			d.addBasket = w.grants.addBasket
+			d.gridRev = w.gate.revision
+			expect(w.inv.add(w.p, "Wood", 1), "inventory not empty")
+			local _, _, bagId = w.service:spawnBag(w.pos, { Bread = 2, Herb = 1 }, "drop", 99)
+			expect(bagId == 1, "bag spawned")
+			w.send({ op = "lootTake", bagId = 1, itemId = "Bread" })
+			expectReject(w, "not_allowed", "not a viewer")
+			expect(w.service:openViewer(w.p, 1) == "ok" and w.last().t == "loot", "window open")
+			local sentBefore = #w.sent
+			w.send({ op = "lootTake", bagId = 1, itemId = "Bread" })
+			expect(w.qty("Bread") == 2 and w.service:contents(1).Bread == nil, "whole entry granted")
+			expect(#w.sent == sentBefore + 1 and w.last().t == "loot", "only the service push, no reject")
+			expect(w.last().rev == w.rev(), "push carries the new grid revision")
+			w.send({ op = "lootTake", bagId = 1, itemId = "Bread" })
+			expectReject(w, "not_found", "already taken")
+			w.send({ op = "lootTakeAll", bagId = 1 })
+			expectReject(w, "not_allowed", "take all needs an empty inventory")
+			-- close a bag the player does not view: still answered, the open window stays
+			w.send({ op = "lootClose", bagId = 7 })
+			expect(w.last().t == "lootClosed" and w.last().bagId == 7, "non-viewer close answered")
+			expect(w.service.viewerOf[w.p] == 1, "open window untouched")
+			local before = #w.sent
+			w.send({ op = "lootClose", bagId = 1 })
+			expect(#w.sent == before + 1, "exactly one message for the close")
+			expect(w.last().t == "lootClosed" and w.last().bagId == 1, "viewer close answered")
+			expect(w.service.viewerOf[w.p] == nil, "viewer detached")
+			w.send({ op = "lootTake", bagId = 1, itemId = "Herb" })
+			expectReject(w, "not_allowed", "closed window")
+			expect(w.qty("Herb") == 0 and w.service:contents(1).Herb == 1, "nothing taken after close")
+			expect(w.resyncs == 0, "no handler resync after loot ops")
+		end,
+	},
+	{
+		name = "G3c-2 guards: EldoriaServer wires the loot deps (addBasket cannot raise after the grant)",
+		run = function(s)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			expect(count(server, "local BAG_OPEN_VIA_PROMPT = false") == 1, "prompt flag OFF")
+			expect(
+				count(server, 'prompt.ActionText = if BAG_OPEN_VIA_PROMPT then "Open" else "Take item"') == 1,
+				"ActionText follows the flag"
+			)
+			local bags = slice(server, "local groundBags = GroundBagService.new(", "\n})\n")
+			expect(string.find(bags, "openViaPrompt = BAG_OPEN_VIA_PROMPT", 1, true), "openViaPrompt wired")
+			local add = slice(bags, "addBasket = function(player, basket)", "\n\tend,")
+			local grantAt = string.find(add, "SurvivorCorePort.addBasket(player, basket)", 1, true)
+			local pcallAt = string.find(add, "pcall(function()", 1, true)
+			local syncAt = string.find(add, "syncInventory(player)", 1, true)
+			expect(
+				grantAt and pcallAt and syncAt and grantAt < pcallAt and pcallAt < syncAt,
+				"sync pcall-wrapped"
+			)
+			expect(string.find(bags, "GridInventory.footprint(def, false)", 1, true), "footprint wired")
+			expect(string.find(bags, "remote:FireClient(player, message)", 1, true), "send wired")
+			expect(string.find(bags, "SurvivorCorePort.revision(player)", 1, true), "gridRev wired")
+			local cmds = slice(server, "local inventoryCommands = InventoryCommands.new(", "\n})\n")
+			expect(string.find(cmds, "groundBags:takeEntry(p, bagId, itemId)", 1, true), "lootTake wired")
+			expect(string.find(cmds, "groundBags:takeAll(p, bagId)", 1, true), "lootTakeAll wired")
+			expect(string.find(cmds, "groundBags:closeViewer(p, bagId)", 1, true), "lootClose wired")
+			local removing = slice(
+				server,
+				"Players.PlayerRemoving:Connect(function(player)\n\tinventories[player] = nil",
+				"\nend)"
+			)
+			expect(string.find(removing, "groundBags:forgetPlayer(player)", 1, true), "forgetPlayer on leave")
+			expect(count(server, 'Instance.new("RemoteEvent")') == 1, "still one RemoteEvent")
 		end,
 	},
 	{

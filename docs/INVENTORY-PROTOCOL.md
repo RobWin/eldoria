@@ -15,9 +15,9 @@ Table `{ op, id, x, y, rot, n, rev, bagId, itemId }`; unknown keys are stripped 
 | merge | id, x, y, rev | | merge into the stack at cell (x, y) |
 | split | id, n, x, y, rot, rev | | split n off the stack into a new stack at (x, y) |
 | drop | id, rev | n | remove the pinned stack (by instance id) and spawn a `drop` ground bag; n absent = whole stack |
-| lootTake | bagId, itemId | | take the whole next entry of itemId from an open bag (GroundBagService `pickupOne`; one by one, never the whole container) |
-| lootTakeAll | bagId | | take every entry, ONLY while the collector's inventory is empty (starter kit ignored; GroundBagService `pickupAll`, ADR 0021); otherwise `not_allowed` |
-| lootClose | bagId | | leave the bag viewer set |
+| lootTake | bagId, itemId | | take the WHOLE entry of itemId from the bag the player has open (GroundBagService `takeEntry`, all-or-nothing through `addBasket`; NOT `pickupOne`: no partial entry, `full` changes nothing; one entry at a time, never the whole container) |
+| lootTakeAll | bagId | | take every entry, all-or-nothing, ONLY while the collector's inventory is empty (starter kit ignored; GroundBagService `takeAll`, ADR 0021); otherwise `not_allowed` |
+| lootClose | bagId | | leave the bag viewer set; never rejected, ALWAYS answered with `{t="lootClosed", bagId}` (also when the player does not view that bag) |
 
 Any missing, wrong-typed, NaN, infinite, negative, non-integer, oversized or boolean/table value gives `bad_request`.
 
@@ -72,6 +72,8 @@ G3b-1 status: `src/server/InventoryCommands.luau` (the handler with injected dep
 
 G3b-2B status: the `InventoryCommand` RemoteEvent now exists. `EldoriaServer` creates it once in ReplicatedStorage (after the ground bags, before `onPlayerAdded`; `OnServerEvent` connected before `Parent`, handler pcall-wrapped) and routes client commands into `InventoryCommands`. The server pushes `snapshot` messages from `syncInventory` (only when `Port.gridSnapshot` returns one; an unchanged `rev` is skipped unless forced; forced on inventory replace/load and on `CharacterAdded`), and `reject` messages from the handler. The remote-creation guard is 4. Lune tests and text guards only; Studio runtime UNVERIFIED.
 
+G3c-2 status (loot ops wired; Studio UNVERIFIED): `InventoryCommands` routes `lootTake`, `lootTakeAll` and `lootClose` to `GroundBagService:takeEntry`, `takeAll` and `closeViewer` (injected deps `lootTake`, `lootTakeAll`, `lootClose`). Each loot op costs one rate token, carries no `rev` (no stale check) and triggers no extra resync from the handler. A take answering `ok` sends nothing more from the handler: the service resyncs the taker (snapshot) and pushes `{t="loot"}` to every viewer, or `lootClosed` when the bag emptied. Any other code is a `reject` with one of `not_found`, `not_allowed`, `out_of_range`, `full`, `unavailable`; an unknown code, a raised error or a missing dep becomes `unavailable`; `busy` is never emitted. `lootClose` is never rejected: the service detaches the player only when it views that bag (`closeViewer` stays silent) and `InventoryCommands` ALWAYS answers `{t="lootClosed", bagId}` (also for a non-viewer or a stale bagId); a client ignores a `lootClosed` whose bagId does not match its open window and otherwise stops waiting on "Closing...". A raising `addBasket` (grant may have happened) removes the entries from the bag, warns `UNKNOWN grant` and answers `unavailable` (no duplicate). EldoriaServer injects `addBasket` (Port.addBasket; the projection/sync step after the grant is pcall-wrapped so it cannot raise after a grant), `footprint` (ItemData + `GridInventory.footprint(def, false)`), `send` (late-bound `InventoryCommand` FireClient under pcall), `gridRev` (Port.revision) and `openViaPrompt = BAG_OPEN_VIA_PROMPT` (false: the prompt still takes directly with ActionText "Take item"; true: it opens the window, ActionText "Open"). `PlayerRemoving` reaches `groundBags:forgetPlayer` (viewer and cooldown). Lune tests and text guards only.
+
 ## G4 client (builds)
 `src/client/EldoriaInventoryGrid.luau`, `src/client/EldoriaLootPanel.luau`, UiLayout `cellFromPoint`, footprint rectangle and preview fit. The E panel keeps the count list as fallback until the first snapshot arrives.
 
@@ -80,6 +82,6 @@ G3: `src/server/*`, `src/shared/Eldoria/InventoryGate.luau`, `GridOwner.luau`, s
 
 ## Known risks
 - Starter-tool top-up farming on `Port.replace`.
-- GroundBagService `_apply` throw-after-grant duplication: UNKNOWN, to be logged and reproduced in G3.
+- GroundBagService `_apply` throw-after-grant duplication (prompt path, `addUpTo`): UNKNOWN, to be logged and reproduced in G3. The loot-window path (`takeEntry`/`takeAll`) removes the entries on a raising `addBasket` and warns `UNKNOWN grant` (possible loss, never a duplicate).
 - `extras` (wear, charges) cannot survive a drop because ground bags store only `{ [itemId] = count }`. Since G3b-1 `InventoryGrants.dropStack` refuses a stack with non-empty extras with `not_allowed` before anything is removed, so nothing is lost; such items cannot be dropped until bags carry extras.
 - No yields between validation and commit; the command handler must stay synchronous.

@@ -30,9 +30,15 @@
 	  spill(player, { [itemId] = count })                    last resort when a restore fails
 	  now() -> seconds                                       injected clock (token bucket)
 	  warn(text)                                             optional diagnostics sink
+	  lootTake(player, bagId, itemId) -> code                optional (G3c-2) GroundBagService:takeEntry
+	  lootTakeAll(player, bagId) -> code                     optional (G3c-2) GroundBagService:takeAll
+	  lootClose(player, bagId)                               optional (G3c-2) GroundBagService:closeViewer
 
 	API: InventoryCommands.new(deps) -> { handle(player, raw), forget(player) }. `handle` never
-	throws for any `raw`. Loot ops answer `not_allowed` until slice G3c. Every command (also a
+	throws for any `raw`. Loot ops (G3c-2) carry no rev and trigger no extra resync: a take answers
+	nothing on 'ok' (the service pushes), otherwise a reject from LOOT_CODES ('unavailable' for an
+	unknown code, a raise or a missing dep); lootClose is never rejected and ALWAYS answers
+	{t='lootClosed', bagId} from this handler. Every command (also a
 	malformed one) costs a rate-limit token; an empty bucket answers ONE rate_limited reject per
 	empty period and drops further commands silently (G3b-2A).
 ]]
@@ -47,6 +53,10 @@ InventoryCommands.MAX_DROP_BAGS_PER_OWNER = 3
 
 local LAYOUT_OPS = { move = true, rotate = true, merge = true, split = true }
 local LOOT_OPS = { lootTake = true, lootTakeAll = true, lootClose = true }
+-- Reject codes a loot take may answer (a subset of the closed protocol set). Anything else,
+-- including 'busy' (reserved, never emitted today) and a raised error, becomes 'unavailable'.
+local LOOT_CODES =
+	{ not_found = true, not_allowed = true, out_of_range = true, full = true, unavailable = true }
 
 local REQUIRED = {
 	"layout",
@@ -404,10 +414,69 @@ function InventoryCommands.new(deps: any)
 		resync(player)
 	end
 
+	-- lootClose is NEVER rejected: the dep detaches only a matching viewer, and this handler ALWAYS
+	-- answers {t='lootClosed', bagId} (also to a non-viewer or for a stale bagId), so a client
+	-- waiting on "Closing..." always gets its answer. GroundBagService:closeViewer stays silent.
+	local function lootClose(player: any, cmd: any)
+		if type(deps.lootClose) == "function" then
+			local ok, err = pcall(deps.lootClose, player, cmd.bagId)
+			if not ok then
+				report("lootClose raised: " .. tostring(err))
+			end
+		end
+		local message = if type(protocol.encodeLootClosed) == "function"
+			then protocol.encodeLootClosed(cmd.bagId)
+			else { t = "lootClosed", bagId = cmd.bagId }
+		local ok, err = pcall(deps.send, player, message)
+		if not ok then
+			report("lootClosed could not be sent: " .. tostring(err))
+		end
+	end
+
+	-- lootTake / lootTakeAll: the service answers a code and sends its own pushes (resync, loot,
+	-- lootClosed). 'ok' sends nothing more; any other code is rejected, mapped into LOOT_CODES.
+	local function lootTake(player: any, cmd: any)
+		local fn = if cmd.op == "lootTake" then deps.lootTake else deps.lootTakeAll
+		if type(fn) ~= "function" then
+			reject(player, "unavailable")
+			return
+		end
+		local okCall: boolean, code: any
+		if cmd.op == "lootTake" then
+			okCall, code = pcall(fn, player, cmd.bagId, cmd.itemId)
+		else
+			okCall, code = pcall(fn, player, cmd.bagId)
+		end
+		if not okCall then
+			report(cmd.op .. " raised: " .. tostring(code))
+			reject(player, "unavailable")
+			return
+		end
+		if code == "ok" then
+			return
+		end
+		reject(player, if type(code) == "string" and LOOT_CODES[code] then code else "unavailable")
+	end
+
+	local function loot(player: any, cmd: any)
+		if cmd.op == "lootClose" then
+			lootClose(player, cmd)
+		else
+			lootTake(player, cmd)
+		end
+	end
+
 	local function dispatch(player: any, raw: any)
 		-- The token is taken BEFORE validation: a malformed-payload flood costs tokens too.
 		local admitted = take(player)
 		if admitted ~= "ok" then
+			-- A well-formed lootClose is answered even with an empty bucket: the client waits on
+			-- lootClosed ("Closing...") and would otherwise hang until the user presses close again.
+			local closeCmd = protocol.validateCommand(raw)
+			if closeCmd ~= nil and closeCmd.op == "lootClose" then
+				lootClose(player, closeCmd)
+				return
+			end
 			if admitted == "limited" then
 				reject(player, "rate_limited")
 			end
@@ -419,8 +488,8 @@ function InventoryCommands.new(deps: any)
 			return
 		end
 		if LOOT_OPS[cmd.op] then
-			-- G3c: the loot viewer is not wired yet.
-			reject(player, "not_allowed")
+			-- Loot ops carry no rev: they are checked against live bag state (no stale check).
+			loot(player, cmd)
 			return
 		end
 		if cmd.rev ~= currentRevision(player) then

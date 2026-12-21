@@ -159,7 +159,72 @@ local function world(subject: any, options: any?)
 			return math.max(0, w.capacity - w.total(p))
 		end
 	end
+	if opts.withLoot then
+		-- G3c-1 loot window fakes: all-or-nothing addBasket, footprint, send log, grid revision.
+		w.sent = {}
+		w.revs = {}
+		w.basketCalls = 0
+		deps.openViaPrompt = opts.openViaPrompt
+		deps.addBasket = function(p: any, basket: any)
+			w.basketCalls += 1
+			if w.basketRaise then
+				error("basket boom")
+			end
+			if w.basketCode then
+				return false, w.basketCode
+			end
+			local need = 0
+			for id, n in basket do
+				if opts.unfit and opts.unfit[id] then
+					return false, "full"
+				end
+				need += n
+			end
+			if w.total(p) + need > w.capacity then
+				return false, "full"
+			end
+			for id, n in basket do
+				p.inv[id] = (p.inv[id] or 0) + n
+			end
+			w.revs[p] = (w.revs[p] or 0) + 1
+			if w.basketRaiseAfterGrant then
+				error("basket boom after grant")
+			end
+			return true
+		end
+		deps.footprint = function(id: string)
+			if id == "OldSword" then
+				return 1, 4
+			end
+			return 1, 1
+		end
+		deps.send = function(p: any, msg: any)
+			table.insert(w.sent, { p = p, msg = msg })
+		end
+		deps.gridRev = function(p: any)
+			return w.revs[p] or 0
+		end
+	end
 	w.service = subject.service.new(deps)
+	-- Messages sent to p (optionally only of type t).
+	function w.msgs(p: any, t: string?): { any }
+		local out = {}
+		for _, e in ipairs(w.sent or {}) do
+			if e.p == p and (t == nil or e.msg.t == t) then
+				table.insert(out, e.msg)
+			end
+		end
+		return out
+	end
+	function w.liveTimers(): number
+		local n = 0
+		for _, timer in ipairs(w.timers) do
+			if timer.live then
+				n += 1
+			end
+		end
+		return n
+	end
 	function w.advance(seconds: number)
 		w.clock += seconds
 		for _, timer in ipairs(w.timers) do
@@ -742,6 +807,359 @@ local cases: { Case } = {
 			w2.visuals[1].handlers.onTrigger(looter)
 			check(count2 <= s.service.MAX_FITS_PER_TRIGGER and count2 > 0, "bounded probes: " .. count2)
 			check(w2.notes[1] == "Inventory full", "notice")
+		end,
+	},
+	{
+		name = "loot window: openViewer sends a sorted loot message with footprints, clamped counts and the grid rev",
+		run = function(s)
+			local w = world(s, { withLoot = true })
+			local p = w.addPlayer({})
+			w.revs[p] = 7
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 20000, OldSword = 1, Herb = 2 }, "death", 9)
+			check(w.service:openViewer(p, 1) == "ok", "opened")
+			local loot = w.msgs(p, "loot")
+			check(#loot == 1, "one loot message")
+			local m = loot[1]
+			check(m.bagId == 1 and m.rev == 7 and #m.items == 3, "header")
+			check(
+				m.items[1].itemId == "Herb"
+					and m.items[2].itemId == "OldSword"
+					and m.items[3].itemId == "Wood"
+			)
+			check(m.items[2].w == 1 and m.items[2].h == 4, "footprint")
+			check(m.items[3].count == s.service.MAX_LOOT_COUNT, "count clamped to the protocol max")
+			check(w.service:contents(1).Wood == 20000, "the bag keeps the real count")
+			for _, it in ipairs(m.items) do
+				local keys = 0
+				for _ in it do
+					keys += 1
+				end
+				check(keys == 4, "whitelisted item fields only")
+			end
+			-- refusals of open: gone, dead, far, down, no send dep
+			check(w.service:openViewer(p, 99) == "not_found")
+			check(w.service:openViewer(p, "1") == "not_found")
+			local dead = w.addPlayer({})
+			dead.alive = false
+			check(w.service:openViewer(dead, 1) == "not_allowed")
+			local far = w.addPlayer({}, { x = 50, y = 0, z = 0 })
+			check(w.service:openViewer(far, 1) == "out_of_range")
+			check(w.service.viewerOf[dead] == nil and w.service.viewerOf[far] == nil)
+			local w2 = world(s)
+			local q = w2.addPlayer({})
+			w2.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 1 }, "drop", 1)
+			check(w2.service:openViewer(q, 1) == "unavailable", "no send dep")
+			w.service:shutdown()
+			check(w.service:openViewer(p, 1) == "unavailable", "down")
+		end,
+	},
+	{
+		name = "loot window: openViaPrompt is OFF by default; ON the prompt opens instead of taking",
+		run = function(s)
+			local off = world(s, { withLoot = true })
+			local a = off.addPlayer({ Bread = 1 })
+			off.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 2, Herb = 1 }, "death", 9)
+			check(off.service.openViaPrompt == false)
+			off.visuals[1].handlers.onTrigger(a)
+			check(a.inv.Herb == 1 and #off.sent == 0, "default: the prompt takes, no loot window")
+			local on = world(s, { withLoot = true, openViaPrompt = true })
+			local b = on.addPlayer({})
+			on.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 2, Herb = 1 }, "death", 9)
+			on.visuals[1].handlers.onTrigger(b)
+			check(next(b.inv) == nil and on.service:contents(1).Wood == 2, "nothing taken")
+			check(#on.msgs(b, "loot") == 1 and on.service.viewerOf[b] == 1, "window opened")
+		end,
+	},
+	{
+		name = "loot window: two viewers take the same entry -> one grant, the other not_found; both see the push",
+		run = function(s)
+			local w = world(s, { withLoot = true })
+			local a = w.addPlayer({})
+			local b = w.addPlayer({})
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 3, Herb = 1 }, "drop", 1)
+			check(w.service:openViewer(a, 1) == "ok" and w.service:openViewer(b, 1) == "ok")
+			check(w.service:takeEntry(a, 1, "Wood") == "ok", "first take")
+			check(w.service:takeEntry(b, 1, "Wood") == "not_found", "second take")
+			check(a.inv.Wood == 3 and b.inv.Wood == nil and w.basketCalls == 1, "one grant")
+			check(w.resyncs == 1, "taker resynced once")
+			local la, lb = w.msgs(a, "loot"), w.msgs(b, "loot")
+			check(#la == 2 and #lb == 2, "every viewer got the push")
+			check(
+				#la[2].items == 1 and la[2].items[1].itemId == "Herb" and la[2].rev == 1,
+				"taker rev after grant"
+			)
+			check(lb[2].rev == 0, "each viewer gets its own rev")
+			-- the last entry empties the bag: removed, lootClosed to all, viewers cleared
+			check(w.service:takeEntry(b, 1, "Herb") == "ok")
+			check(w.service:count() == 0 and w.visuals[1].destroyed)
+			check(#w.msgs(a, "lootClosed") == 1 and #w.msgs(b, "lootClosed") == 1)
+			check(w.service.viewerOf[a] == nil and w.service.viewerOf[b] == nil)
+			check(w.service:takeEntry(a, 1, "Herb") == "not_found", "bag gone")
+			check(w.service:takeEntry(a, 1, "Ghost") == "not_found")
+		end,
+	},
+	{
+		name = "loot window: take after expiry -> not_found, the viewer got lootClosed",
+		run = function(s)
+			local w = world(s, { withLoot = true })
+			local p = w.addPlayer({})
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 1 }, "drop", 1)
+			w.service:openViewer(p, 1)
+			w.advance(121)
+			check(w.service:count() == 0 and #w.msgs(p, "lootClosed") == 1, "expired and closed")
+			check(w.service.viewerOf[p] == nil)
+			check(w.service:takeEntry(p, 1, "Wood") == "not_found" and w.service:takeAll(p, 1) == "not_found")
+			check(p.inv.Wood == nil and w.basketCalls == 0)
+		end,
+	},
+	{
+		name = "loot window: full leaves the entry, grants nothing (no partial entry); other codes map to unavailable",
+		run = function(s)
+			local w = world(s, { withLoot = true, capacity = 4 })
+			local p = w.addPlayer({ Bread = 1 })
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 5, Herb = 1 }, "drop", 1)
+			w.service:openViewer(p, 1)
+			check(w.service:takeEntry(p, 1, "Wood") == "full", "full")
+			check(w.service:contents(1).Wood == 5 and p.inv.Wood == nil and w.total(p) == 1, "entry stays")
+			check(w.resyncs == 0 and #w.msgs(p, "loot") == 1, "no resync and no push on a refusal")
+			w.basketCode = "invalid"
+			check(w.service:takeEntry(p, 1, "Herb") == "unavailable", "invalid -> unavailable")
+			w.basketCode = nil
+			check(w.service.bags[1].busy == false, "busy cleared")
+			check(w.service:takeEntry(p, 1, "Herb") == "ok" and p.inv.Herb == 1)
+			-- no addBasket dependency: unavailable (never falls back to addUpTo)
+			local w2 = world(s, { withLoot = true })
+			w2.service.deps.addBasket = nil
+			local q = w2.addPlayer({})
+			w2.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 1 }, "drop", 1)
+			w2.service:openViewer(q, 1)
+			check(w2.service:takeEntry(q, 1, "Wood") == "unavailable" and q.inv.Wood == nil)
+		end,
+	},
+	{
+		name = "loot window: addBasket that grants then raises never duplicates (entry removed, UNKNOWN grant, pushes)",
+		run = function(s)
+			local w = world(s, { withLoot = true })
+			local a = w.addPlayer({})
+			local b = w.addPlayer({})
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 3, Herb = 1 }, "drop", 1)
+			w.service:openViewer(a, 1)
+			w.service:openViewer(b, 1)
+			w.basketRaiseAfterGrant = true
+			check(w.service:takeEntry(a, 1, "Wood") == "unavailable", "raise -> unavailable")
+			check(a.inv.Wood == 3 and w.service:contents(1).Wood == nil, "granted once, entry left the bag")
+			check(w.service.bags[1].busy == false, "busy cleared")
+			check(#w.warns == 1 and string.find(w.warns[1], "UNKNOWN grant", 1, true) ~= nil, "warned")
+			check(string.find(w.warns[1], "3x Wood", 1, true) ~= nil, "warn names the entry")
+			check(w.resyncs == 1, "taker resynced")
+			local la, lb = w.msgs(a, "loot"), w.msgs(b, "loot")
+			check(#la == 2 and #lb == 2, "both viewers got the push")
+			check(#lb[2].items == 1 and lb[2].items[1].itemId == "Herb", "pushed contents without Wood")
+			-- retries cannot grant the same entry again
+			w.basketRaiseAfterGrant = false
+			check(w.service:takeEntry(a, 1, "Wood") == "not_found", "retry not_found")
+			check(w.service:takeEntry(b, 1, "Wood") == "not_found", "other viewer not_found")
+			check(a.inv.Wood == 3 and b.inv.Wood == nil and w.basketCalls == 1, "no second grant")
+			-- a raise on the last entry empties and removes the bag, closing every window
+			w.basketRaiseAfterGrant = true
+			check(w.service:takeEntry(b, 1, "Herb") == "unavailable")
+			check(b.inv.Herb == 1 and w.service:count() == 0 and w.visuals[1].destroyed, "bag removed")
+			check(#w.msgs(a, "lootClosed") == 1 and #w.msgs(b, "lootClosed") == 1, "lootClosed to all")
+			check(w.service.viewerOf[a] == nil and w.service.viewerOf[b] == nil)
+			-- a raise BEFORE any grant also removes the entry (possible loss, never a duplicate)
+			local w2 = world(s, { withLoot = true })
+			local q = w2.addPlayer({})
+			w2.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 1, Herb = 2 }, "drop", 1)
+			w2.service:openViewer(q, 1)
+			w2.basketRaise = true
+			check(w2.service:takeAll(q, 1) == "unavailable")
+			check(next(q.inv) == nil and w2.service:count() == 0, "removed, nothing granted")
+			check(#w2.warns == 1 and string.find(w2.warns[1], "UNKNOWN grant", 1, true) ~= nil)
+			check(#w2.msgs(q, "lootClosed") == 1)
+		end,
+	},
+	{
+		name = "loot window: takeAll ignores the starter kit and is all-or-nothing",
+		run = function(s)
+			local w = world(s, { withLoot = true, capacity = 6 })
+			local starter = w.addPlayer({ OldSword = 1, StoneAxe = 1 })
+			local busy = w.addPlayer({ Bread = 1 })
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 3, Herb = 2 }, "death", 9)
+			w.service:openViewer(starter, 1)
+			w.service:openViewer(busy, 1)
+			check(w.service:takeAll(busy, 1) == "not_allowed", "non-empty inventory refused")
+			check(busy.inv.Wood == nil and w.basketCalls == 0)
+			-- starter kit (2) + 5 > capacity 6: full, nothing granted
+			check(w.service:takeAll(starter, 1) == "full", "all-or-nothing full")
+			check(starter.inv.Wood == nil and starter.inv.Herb == nil and w.service:contents(1).Wood == 3)
+			w.capacity = 10
+			check(w.service:takeAll(starter, 1) == "ok", "starter kit counts as empty")
+			check(starter.inv.Wood == 3 and starter.inv.Herb == 2 and w.service:count() == 0)
+			check(#w.msgs(busy, "lootClosed") == 1 and #w.msgs(starter, "lootClosed") == 1)
+		end,
+	},
+	{
+		name = "loot window: not a viewer, dead and down are refused with distinct codes",
+		run = function(s)
+			local w = world(s, { withLoot = true })
+			local p = w.addPlayer({})
+			local other = w.addPlayer({})
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 1, Herb = 1 }, "drop", 1)
+			check(w.service:takeEntry(other, 1, "Wood") == "not_allowed", "not a viewer")
+			check(w.service:takeAll(other, 1) == "not_allowed", "not a viewer (all)")
+			w.service:openViewer(p, 1)
+			p.alive = false
+			check(w.service:takeEntry(p, 1, "Wood") == "not_allowed", "dead")
+			p.alive = true
+			check(w.service:closeViewer(p, 2) == "not_allowed" and w.service:closeViewer(p, 1) == "ok")
+			check(w.service:takeEntry(p, 1, "Wood") == "not_allowed", "closed window")
+			check(#w.msgs(p, "lootClosed") == 0, "client close sends nothing")
+			w.service:openViewer(p, 1)
+			w.service:shutdown()
+			check(w.service:takeEntry(p, 1, "Wood") == "unavailable", "down")
+			check(w.basketCalls == 0 and w.total(p) == 0)
+		end,
+	},
+	{
+		name = "loot window: opening a second bag closes the first",
+		run = function(s)
+			local w = world(s, { withLoot = true })
+			local p = w.addPlayer({})
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 1 }, "drop", 1)
+			w.service:spawnBag({ x = 1, y = 0, z = 0 }, { Herb = 1 }, "drop", 1)
+			w.service:openViewer(p, 1)
+			check(w.service:openViewer(p, 1) == "ok" and #w.msgs(p, "lootClosed") == 0, "reopen same bag")
+			check(w.service:openViewer(p, 2) == "ok")
+			local closed = w.msgs(p, "lootClosed")
+			check(#closed == 1 and closed[1].bagId == 1, "first closed")
+			check(w.service.viewerOf[p] == 2 and w.service.bags[1].viewers[p] == nil)
+			check(w.service:takeEntry(p, 1, "Wood") == "not_allowed", "old bag no longer open")
+			check(w.service:takeEntry(p, 2, "Herb") == "ok")
+		end,
+	},
+	{
+		name = "loot window: out_of_range on take removes the viewer and sends lootClosed",
+		run = function(s)
+			local w = world(s, { withLoot = true })
+			local p = w.addPlayer({})
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 1 }, "drop", 1)
+			w.service:openViewer(p, 1)
+			p.pos = { x = 30, y = 0, z = 0 }
+			check(w.service:takeEntry(p, 1, "Wood") == "out_of_range")
+			check(w.service.viewerOf[p] == nil and #w.msgs(p, "lootClosed") == 1)
+			p.pos = { x = 0, y = 0, z = 0 }
+			check(w.service:takeEntry(p, 1, "Wood") == "not_allowed", "must reopen")
+			check(p.inv.Wood == nil and w.service:contents(1).Wood == 1)
+		end,
+	},
+	{
+		name = "loot window: the range sweep runs only while viewers exist, closes far/dead viewers and stops on shutdown",
+		run = function(s)
+			local w = world(s, { withLoot = true })
+			local a = w.addPlayer({})
+			local b = w.addPlayer({})
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 1 }, "death", 1)
+			local base = w.liveTimers()
+			check(base == 1, "only the TTL timer before any viewer")
+			w.service:openViewer(a, 1)
+			w.service:openViewer(b, 1)
+			check(w.liveTimers() == 2, "one sweep timer for all viewers")
+			w.advance(0.5)
+			check(w.liveTimers() == 2 and w.service.viewerOf[a] == 1, "rescheduled, nobody closed")
+			a.pos = { x = 40, y = 0, z = 0 }
+			w.advance(0.5)
+			check(w.service.viewerOf[a] == nil and #w.msgs(a, "lootClosed") == 1, "far viewer closed")
+			check(w.service.viewerOf[b] == 1)
+			b.alive = false
+			w.advance(0.5)
+			check(w.service.viewerOf[b] == nil and #w.msgs(b, "lootClosed") == 1, "dead viewer closed")
+			w.advance(0.5)
+			check(w.liveTimers() == 1, "no viewers: the sweep stops")
+			-- shutdown cancels a running sweep and closes the windows
+			b.alive = true
+			w.service:openViewer(b, 1)
+			check(w.liveTimers() == 2)
+			w.service:shutdown()
+			check(w.liveTimers() == 0 and w.service.sweepHandle == nil, "sweep cancelled")
+			check(#w.msgs(b, "lootClosed") == 2 and next(w.service.viewerOf) == nil)
+			w.advance(5)
+			check(w.liveTimers() == 0, "nothing rescheduled after shutdown")
+		end,
+	},
+	{
+		name = "loot window: eviction and external destruction close viewers; forgetPlayer drops the viewer",
+		run = function(s)
+			local w = world(s, { withLoot = true })
+			local p = w.addPlayer({})
+			local q = w.addPlayer({})
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 1 }, "drop", 1)
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Herb = 1 }, "drop", 1)
+			w.service:openViewer(p, 1)
+			w.visuals[1].handlers.onGone()
+			check(#w.msgs(p, "lootClosed") == 1 and w.service.viewerOf[p] == nil, "onGone closes")
+			w.service:openViewer(q, 2)
+			w.service:forgetPlayer(q)
+			check(w.service.viewerOf[q] == nil and w.service.bags[2].viewers[q] == nil)
+			check(#w.msgs(q, "lootClosed") == 0, "leaving player gets no message")
+			-- eviction of an open bag
+			local w2 = world(s, { withLoot = true })
+			local r = w2.addPlayer({})
+			for i = 1, 40 do
+				w2.clock = i
+				w2.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 1 }, "drop", 1)
+			end
+			w2.service:openViewer(r, 1)
+			w2.clock = 100
+			w2.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 1 }, "drop", 1)
+			check(w2.service:contents(1) == nil and #w2.msgs(r, "lootClosed") == 1, "evicted bag closed")
+		end,
+	},
+	{
+		name = "loot window: seeded random opens and takes conserve every item",
+		run = function(s)
+			local ids = { "Wood", "Herb", "Stone", "OldSword" }
+			for seed = 1, 20 do
+				local state = seed * 31337
+				local function rnd(lo: number, hi: number): number
+					state = (state * 1103515245 + 12345) % 2147483648
+					return lo + (state // 65536) % (hi - lo + 1)
+				end
+				local w = world(s, { withLoot = true, capacity = 20 })
+				local players = {}
+				for i = 1, 3 do
+					players[i] = w.addPlayer({ OldSword = 1, Wood = 5, Herb = 3, Stone = 4 })
+				end
+				local before = sumWorld(w, ids)
+				for step = 1, 80 do
+					local p = players[rnd(1, 3)]
+					local bagId = rnd(1, math.max(1, w.service.nextId - 1))
+					local action = rnd(1, 5)
+					if action == 1 then
+						w.service:onDeath(p, {}, { x = 0, y = 0, z = 0 })
+					elseif action == 2 then
+						w.service:openViewer(p, bagId)
+					elseif action == 3 then
+						w.service:takeEntry(p, bagId, ids[rnd(1, 4)])
+					elseif action == 4 then
+						w.service:takeAll(p, bagId)
+					else
+						w.advance(0.5)
+					end
+					local now = sumWorld(w, ids)
+					for _, id in ipairs(ids) do
+						check(now[id] == before[id], string.format("seed %d step %d %s", seed, step, id))
+					end
+				end
+			end
+		end,
+	},
+	{
+		name = "loot window: GroundBagService source never yields",
+		run = function(s)
+			local text = s.read("src/server/GroundBagService.luau")
+			for _, needle in { "task.", "wait(", ":Wait(", "WaitForChild", "coroutine", "Async", "game:" } do
+				check(not string.find(text, needle, 1, true), "GroundBagService mentions " .. needle)
+			end
 		end,
 	},
 }

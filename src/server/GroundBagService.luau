@@ -28,6 +28,17 @@
 	    by the interim prompt (`trigger`) to skip entries that cannot fit (access checks run first, at
 	    most MAX_FITS_PER_TRIGGER ids are probed, warnings are rate limited). Absent = the prompt takes
 	    the first id in order (current behaviour). The production wiring comes with G2b-2b.
+
+	Loot window (G3c-1, docs/INVENTORY-PROTOCOL.md). Optional deps, unused until wired:
+	  openViaPrompt   true = the prompt trigger opens the viewer instead of taking (default OFF)
+	  addBasket(player, basket) -> (true) | (false, code)  ALL-OR-NOTHING add of { [itemId] = n }
+	                  ('full' | 'invalid' | 'unavailable'); never addUpTo here (no partial entry)
+	  footprint(itemId) -> w, h   grid footprint for the loot message (1x1 when absent or invalid)
+	  send(player, message)       server -> client loot / lootClosed message
+	  gridRev(player) -> integer  the collector's grid revision (0 when unreadable)
+	The range sweep reuses `delay`/`cancel`. One open bag per player; every handler is synchronous
+	(no yields between the access check and the commit). takeEntry/takeAll skip tryAcquire: the
+	command token bucket limits the rate on this path.
 ]]
 
 local GroundBagService = {}
@@ -38,6 +49,12 @@ GroundBagService.PICKUP_RANGE = 10
 -- Bounded work per prompt trigger and a warn rate limit (seconds, from the injected clock).
 GroundBagService.MAX_FITS_PER_TRIGGER = 16
 GroundBagService.WARN_INTERVAL = 10
+-- Loot window: range sweep period (seconds) and the protocol bounds of a loot message
+-- (InventoryProtocol.MAX_LOOT_ITEMS, MAX_COUNT, MAX_FOOTPRINT_SIDE; this module requires nothing).
+GroundBagService.SWEEP_INTERVAL = 0.5
+GroundBagService.MAX_LOOT_ITEMS = 64
+GroundBagService.MAX_LOOT_COUNT = 9999
+GroundBagService.MAX_FOOTPRINT_SIDE = 16
 
 local KINDS = { death = true, drop = true, spill = true }
 
@@ -93,6 +110,10 @@ function GroundBagService.new(deps: any)
 	self.nextId = 1
 	self.down = false
 	self.lastWarnAt = nil :: number?
+	self.openViaPrompt = deps.openViaPrompt == true
+	-- player -> bagId of the one open loot window; each bag keeps its own viewer set.
+	self.viewerOf = {} :: { [any]: number }
+	self.sweepHandle = nil :: any
 	return self
 end
 
@@ -161,6 +182,132 @@ function GroundBagService:_remove(bagId: number, destroyVisual: boolean)
 		pcall(function()
 			bag.visual:Destroy()
 		end)
+	end
+	-- The single place that closes every loot window of a bag (TTL, eviction, onGone, shutdown,
+	-- emptied): clear the viewers first, then tell each of them.
+	local viewers = bag.viewers
+	bag.viewers = {}
+	for viewer in viewers do
+		if self.viewerOf[viewer] == bagId then
+			self.viewerOf[viewer] = nil
+		end
+		self:_sendClosed(viewer, bagId)
+	end
+end
+
+-- Loot window helpers -------------------------------------------------------------------------
+
+function GroundBagService:_send(player: any, message: any)
+	local send = self.deps.send
+	if send == nil then
+		return
+	end
+	local ok, err = pcall(send, player, message)
+	if not ok then
+		self:_warnLimited("[GroundBag] loot message could not be sent: " .. tostring(err))
+	end
+end
+
+function GroundBagService:_sendClosed(player: any, bagId: number)
+	self:_send(player, { t = "lootClosed", bagId = bagId })
+end
+
+local function footprintSide(v: any): number
+	if finite(v) and v >= 1 then
+		return math.min(math.floor(v), GroundBagService.MAX_FOOTPRINT_SIDE)
+	end
+	return 1
+end
+
+-- Same shape as InventoryProtocol.encodeLoot: sorted entries, at most MAX_LOOT_ITEMS, counts
+-- clamped to the protocol MAX_COUNT (the bag keeps the real count), rev = the viewer's grid rev.
+function GroundBagService:_lootMessage(player: any, bag: any): any
+	local deps = self.deps
+	local items = {}
+	for _, id in sortedIds(bag.basket) do
+		if #items >= GroundBagService.MAX_LOOT_ITEMS then
+			break
+		end
+		local w, h = 1, 1
+		if deps.footprint ~= nil then
+			local ok, fw, fh = pcall(deps.footprint, id)
+			if ok then
+				w, h = footprintSide(fw), footprintSide(fh)
+			end
+		end
+		local count = math.clamp(bag.basket[id], 1, GroundBagService.MAX_LOOT_COUNT)
+		table.insert(items, { itemId = id, count = count, w = w, h = h })
+	end
+	local rev = 0
+	if deps.gridRev ~= nil then
+		local ok, value = pcall(deps.gridRev, player)
+		if ok and finite(value) and value >= 0 and value % 1 == 0 then
+			rev = value
+		end
+	end
+	return { t = "loot", bagId = bag.id, items = items, rev = rev }
+end
+
+-- Removes the player's open loot window (if any); sends lootClosed when `notify` is true.
+function GroundBagService:_detach(player: any, notify: boolean)
+	local bagId = self.viewerOf[player]
+	if bagId == nil then
+		return
+	end
+	self.viewerOf[player] = nil
+	local bag = self.bags[bagId]
+	if bag ~= nil then
+		bag.viewers[player] = nil
+	end
+	if notify then
+		self:_sendClosed(player, bagId)
+	end
+end
+
+-- Pushes the current contents to every viewer of the bag, each with its own grid revision.
+function GroundBagService:_pushContents(bag: any)
+	local viewers: { any } = {}
+	for viewer in bag.viewers do
+		table.insert(viewers, viewer)
+	end
+	for _, viewer in viewers do
+		if self.viewerOf[viewer] == bag.id then
+			self:_send(viewer, self:_lootMessage(viewer, bag))
+		end
+	end
+end
+
+-- Range sweep: runs only while loot windows are open; cancelled on shutdown.
+function GroundBagService:_ensureSweep()
+	if self.down or self.sweepHandle ~= nil or next(self.viewerOf) == nil then
+		return
+	end
+	local okTimer, handle = pcall(self.deps.delay, GroundBagService.SWEEP_INTERVAL, function()
+		self.sweepHandle = nil
+		if self.down then
+			return
+		end
+		self:_sweep()
+		self:_ensureSweep()
+	end)
+	if okTimer and handle ~= nil then
+		self.sweepHandle = handle
+	end
+end
+
+function GroundBagService:_sweep()
+	local players: { any } = {}
+	for player in self.viewerOf do
+		table.insert(players, player)
+	end
+	for _, player in players do
+		local bagId = self.viewerOf[player]
+		if bagId ~= nil then
+			local _, reason = self:_access(player, bagId)
+			if reason == "gone" or reason == "dead" or reason == "far" then
+				self:_detach(player, true)
+			end
+		end
 	end
 end
 
@@ -245,6 +392,7 @@ function GroundBagService:spawnBag(
 		busy = false,
 		gone = false,
 		ownerUserId = ownerUserId,
+		viewers = {},
 	}
 	self.bags[bagId] = bag
 	local okTimer, handle = pcall(deps.delay, ttl, function()
@@ -301,27 +449,48 @@ function GroundBagService:_rollback(player: any, entries: { [string]: number })
 	end
 end
 
--- Shared checks for pickups. Returns the bag when the collector may act on it.
-function GroundBagService:_checkAccess(player: any, bagId: any): any
+-- Access check without the cooldown. Returns (bag, nil) or (bag?, reason) with the FIRST failing
+-- reason in this order: "down", "bad_id", "gone", "busy", "dead", "far" (no root counts as far).
+-- A failing isAlive/rootPosition is treated like dead / far (fail closed).
+function GroundBagService:_access(player: any, bagId: any): (any, string?)
 	local deps = self.deps
-	if self.down or type(bagId) ~= "number" then
-		return nil
+	if self.down then
+		return nil, "down"
+	end
+	if type(bagId) ~= "number" then
+		return nil, "bad_id"
 	end
 	local bag = self.bags[bagId]
-	if bag == nil or bag.gone or bag.busy then
-		return nil
+	if bag == nil or bag.gone then
+		return nil, "gone"
 	end
-	if deps.isAlive(player) ~= true then
-		return nil
+	if bag.busy then
+		return bag, "busy"
 	end
-	local root = readPosition(deps.rootPosition(player))
+	local okAlive, alive = pcall(deps.isAlive, player)
+	if not okAlive or alive ~= true then
+		return bag, "dead"
+	end
+	local okRoot, rawRoot = pcall(deps.rootPosition, player)
+	local root = if okRoot then readPosition(rawRoot) else nil
 	if root == nil then
-		return nil
+		return bag, "far"
 	end
 	local dx, dy, dz = root.x - bag.position.x, root.y - bag.position.y, root.z - bag.position.z
 	if math.sqrt(dx * dx + dy * dy + dz * dz) > GroundBagService.PICKUP_RANGE then
+		return bag, "far"
+	end
+	return bag, nil
+end
+
+-- Shared checks for pickups (old behaviour): the bag when the collector may act on it, else nil.
+-- Adds the per-player cooldown on top of _access.
+function GroundBagService:_checkAccess(player: any, bagId: any): any
+	local bag, reason = self:_access(player, bagId)
+	if reason ~= nil then
 		return nil
 	end
+	local deps = self.deps
 	if not deps.tryAcquire(player, deps.now()) then
 		return nil
 	end
@@ -393,6 +562,11 @@ function GroundBagService:trigger(player: any, bagId: any)
 	if type(bagId) ~= "number" then
 		return
 	end
+	if self.openViaPrompt then
+		-- G3c: the prompt opens the loot window; takes go through takeEntry/takeAll.
+		self:openViewer(player, bagId)
+		return
+	end
 	local bag = self.bags[bagId]
 	if bag == nil then
 		return
@@ -439,13 +613,173 @@ function GroundBagService:trigger(player: any, bagId: any)
 	pcall(self.deps.notify, player, "Inventory full")
 end
 
-function GroundBagService:forgetPlayer(player: any)
-	pcall(self.deps.forgetCooldown, player)
+-- Loot window API (G3c-1) ------------------------------------------------------------------------
+-- Every function answers a protocol code: "ok", "not_found", "not_allowed", "out_of_range", "full"
+-- or "unavailable". Nothing here yields.
+
+local ACCESS_CODE = {
+	down = "unavailable",
+	bad_id = "not_found",
+	gone = "not_found",
+	busy = "unavailable",
+	dead = "not_allowed",
+	far = "out_of_range",
+}
+
+-- Opens the loot window of bagId for the player (alive, in range) and sends the contents. An open
+-- window on another bag is closed first ({t='lootClosed'}); reopening the same bag resends.
+function GroundBagService:openViewer(player: any, bagId: any): string
+	if self.deps.send == nil then
+		return "unavailable"
+	end
+	local bag, reason = self:_access(player, bagId)
+	if reason ~= nil then
+		return ACCESS_CODE[reason] or "unavailable"
+	end
+	if self.viewerOf[player] ~= bagId then
+		self:_detach(player, true)
+		self.viewerOf[player] = bagId
+		bag.viewers[player] = true
+	end
+	self:_send(player, self:_lootMessage(player, bag))
+	self:_ensureSweep()
+	return "ok"
 end
 
--- Removes every bag and its timer; further spawns are refused.
+-- Client-initiated close (lootClose): leaves the viewer set without a message. The lootClosed
+-- answer (always, also for a non-viewer) is sent by InventoryCommands, not here.
+function GroundBagService:closeViewer(player: any, bagId: any): string
+	if self.viewerOf[player] == nil or self.viewerOf[player] ~= bagId then
+		return "not_allowed"
+	end
+	self:_detach(player, false)
+	return "ok"
+end
+
+-- Player left: drop the viewer silently.
+function GroundBagService:forgetViewer(player: any)
+	self:_detach(player, false)
+end
+
+-- Shared gate of takeEntry/takeAll. Returns (bag, nil) or (nil, code).
+function GroundBagService:_takeAccess(player: any, bagId: any): (any, string?)
+	local bag, reason = self:_access(player, bagId)
+	if reason == "down" then
+		return nil, "unavailable"
+	end
+	if reason == "bad_id" or reason == "gone" then
+		return nil, "not_found"
+	end
+	if self.viewerOf[player] ~= bagId then
+		return nil, "not_allowed"
+	end
+	if reason == "far" then
+		self:_detach(player, true)
+		return nil, "out_of_range"
+	end
+	if reason ~= nil then
+		return nil, ACCESS_CODE[reason] or "unavailable"
+	end
+	if self.deps.addBasket == nil then
+		return nil, "unavailable"
+	end
+	return bag, nil
+end
+
+-- All-or-nothing grant of `entries` from the bag, then the pushes. No yield between the access
+-- check and the bag update. A RAISING addBasket counts as "maybe granted": the entries are removed
+-- anyway (warn "UNKNOWN grant", pushes as after a take) and the answer is "unavailable".
+function GroundBagService:_takeBasket(player: any, bag: any, entries: { [string]: number }): string
+	local deps = self.deps
+	bag.busy = true
+	local okCall, ok, code = pcall(deps.addBasket, player, entries)
+	bag.busy = false
+	if not okCall then
+		-- The grant may already have happened before the raise. Keeping the entries would allow a
+		-- second grant (duplicate), so they leave the bag: a possible loss is reported, never a
+		-- possible duplicate (the same rule as the drop path's "UNKNOWN loss").
+		local parts: { string } = {}
+		for _, id in sortedIds(entries) do
+			table.insert(parts, tostring(entries[id]) .. "x " .. id)
+		end
+		self:_warn(
+			"[GroundBag] UNKNOWN grant: addBasket raised ("
+				.. tostring(ok)
+				.. "); bag "
+				.. tostring(bag.id)
+				.. " entries removed: "
+				.. table.concat(parts, ", ")
+		)
+		self:_afterTake(player, bag, entries)
+		return "unavailable"
+	end
+	if ok ~= true then
+		return if code == "full" then "full" else "unavailable"
+	end
+	self:_afterTake(player, bag, entries)
+	return "ok"
+end
+
+-- Removes the taken entries from the bag, resyncs the taker (fresh grid snapshot and revision),
+-- then pushes the contents to the viewers, or removes the bag (closing every window) when empty.
+function GroundBagService:_afterTake(player: any, bag: any, entries: { [string]: number })
+	for id in entries do
+		bag.basket[id] = nil
+	end
+	pcall(self.deps.resync, player)
+	if bag.gone then
+		return
+	end
+	if next(bag.basket) == nil then
+		self:_remove(bag.id, true)
+	else
+		self:_pushContents(bag)
+	end
+end
+
+-- Takes ONE whole entry (all units of itemId) or nothing.
+function GroundBagService:takeEntry(player: any, bagId: any, itemId: any): string
+	local bag, code = self:_takeAccess(player, bagId)
+	if bag == nil then
+		return code or "unavailable"
+	end
+	if type(itemId) ~= "string" then
+		return "not_found"
+	end
+	local n = bag.basket[itemId]
+	if n == nil then
+		return "not_found"
+	end
+	return self:_takeBasket(player, bag, { [itemId] = n })
+end
+
+-- Takes every entry or nothing; only while the collector's inventory is empty (isInventoryEmpty,
+-- the same rule as pickupAll: the starter kit is ignored).
+function GroundBagService:takeAll(player: any, bagId: any): string
+	local bag, code = self:_takeAccess(player, bagId)
+	if bag == nil then
+		return code or "unavailable"
+	end
+	local okEmpty, empty = pcall(self.deps.isInventoryEmpty, player)
+	if not okEmpty or empty ~= true then
+		return "not_allowed"
+	end
+	return self:_takeBasket(player, bag, table.clone(bag.basket))
+end
+
+function GroundBagService:forgetPlayer(player: any)
+	pcall(self.deps.forgetCooldown, player)
+	self:forgetViewer(player)
+end
+
+-- Removes every bag and its timer (closing every loot window) and stops the range sweep; further
+-- spawns are refused.
 function GroundBagService:shutdown()
 	self.down = true
+	if self.sweepHandle ~= nil then
+		pcall(self.deps.cancel, self.sweepHandle)
+		self.sweepHandle = nil
+	end
 	local ids: { number } = {}
 	for id in self.bags do
 		table.insert(ids, id)

@@ -25,7 +25,7 @@ Diablo-style 10x6 grid with item footprints as the capacity authority beside the
 
 ## Evidence and location
 
-Current source responsibility, covered by Lune tests only (the test files listed in `location`). Studio runtime behaviour is unverified. The grid UI (G4), the loot viewer (G3c) and a number-key validator before saves are later work; durable handling depends on #12. The ID BB-059 is provisional until merged.
+Current source responsibility, covered by Lune tests only (the test files listed in `location`). Studio runtime behaviour is unverified. The grid UI (G4), Studio verification of the loot viewer (G3c) and a number-key validator before saves are later work; durable handling depends on #12. The ID BB-059 is provisional until merged.
 
 ## G3a server commands (logic only, no remote)
 
@@ -33,11 +33,15 @@ Slice G3a adds, without a remote and without a caller: `GridOwner.removeFrom` (p
 
 ## G3b-1 command handler (logic only, no remote)
 
-Slice G3b-1 adds `src/server/InventoryCommands.luau`: a synchronous command handler with injected dependencies (protocol validation, per-player token bucket 10/s burst 5, stale check against the gate revision, layout dispatch, and drop with a per-owner cap of 3 drop bags, a refusal at the global bag cap, spawn under pcall with whole-basket or cut-only restore and spill as last resort, Tool destruction only after a successful spawn). Loot ops answer `not_allowed` until G3c. It also adds `GroundBagService:countLive(ownerUserId, kind)` and the extras rule: `InventoryGrants.dropStack` refuses a stack with non-empty extras before removing anything, because ground bags store only counts. Covered by `tests/shared/InventoryCommandsCases.luau` (Lune only); no remote, no EldoriaServer wiring (G3b-2) and nothing ran in Studio.
+Slice G3b-1 adds `src/server/InventoryCommands.luau`: a synchronous command handler with injected dependencies (protocol validation, per-player token bucket 10/s burst 5, stale check against the gate revision, layout dispatch, and drop with a per-owner cap of 3 drop bags, a refusal at the global bag cap, spawn under pcall with whole-basket or cut-only restore and spill as last resort, Tool destruction only after a successful spawn). Loot ops answered `not_allowed` until G3c-2 (see below). It also adds `GroundBagService:countLive(ownerUserId, kind)` and the extras rule: `InventoryGrants.dropStack` refuses a stack with non-empty extras before removing anything, because ground bags store only counts. Covered by `tests/shared/InventoryCommandsCases.luau` (Lune only); no remote, no EldoriaServer wiring (G3b-2) and nothing ran in Studio.
 
 ## G3b-2B production wiring (remote; Studio UNVERIFIED)
 
 Slice G3b-2B wires the handler into `src/server/EldoriaServer.server.luau`: ONE `InventoryCommand` RemoteEvent in ReplicatedStorage, created after the ground bags and `spillPosition` and before `onPlayerAdded`, with `OnServerEvent` (pcall-wrapped handler, no yields) connected before `Parent` is set. `syncInventory` also pushes `Port.gridSnapshot` (nothing when nil; unchanged revision skipped unless forced; the revision is recorded only after `FireClient`). Forced pushes happen in `replaceInventory` and on `CharacterAdded`; `PlayerRemoving` calls `forget` and clears the pushed revision. The remote-creation guard is now 4. Covered by text guards in `tests/shared/InventoryCommandsCases.luau` and `tests/shared/WorldGrantRulesCases.luau` (Lune only); nothing ran in Studio.
+
+## G3c-2 loot ops (Studio UNVERIFIED)
+
+Slice G3c-2 replaces the `not_allowed` stub for `lootTake`, `lootTakeAll` and `lootClose` in `InventoryCommands` with optional deps routed to the ground bag viewer ([[BB-058-eldoria-ground-bags]]). Loot ops cost one rate token, carry no rev and trigger no handler resync; a take answering `ok` sends nothing more (the service pushes), any other code is rejected from `not_found`, `not_allowed`, `out_of_range`, `full`, `unavailable` (unknown codes, raises and missing deps become `unavailable`; `busy` is never emitted). `lootClose` is never rejected and is always answered with `lootClosed`. Contract in `docs/INVENTORY-PROTOCOL.md`. Covered by `tests/shared/InventoryCommandsCases.luau` (Lune only, including text guards on the EldoriaServer wiring); nothing ran in Studio and the G4b client is not merged here.
 
 ## Quality / Performance
 

@@ -1254,7 +1254,12 @@ end)
 local GroundBagCore = require(ReplicatedStorage.Eldoria.GroundBagCore)
 local GroundBagService = require(script.Parent.GroundBagService)
 
+local GridInventory = require(ReplicatedStorage.Eldoria.GridInventory)
+
 local BAG_PICKUP_INTERVAL = 0.25
+-- G3c-2: true = the bag prompt opens the loot window (lootTake/lootTakeAll via InventoryCommand);
+-- false (default until the G4b client is merged) = the interim direct take.
+local BAG_OPEN_VIA_PROMPT = false
 local bagReadyAt = {} -- [player] = os.clock() time when the next pickup is allowed
 
 -- "Empty" means nothing beyond the starter kit (at most one of each starter tool): the kit is never
@@ -1289,7 +1294,7 @@ local function makeBagVisual(position, kind, handlers)
 	part.Position = Vector3.new(position.x, position.y, position.z)
 	part:SetAttribute("BagKind", kind) -- display only, never identity
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Take item"
+	prompt.ActionText = if BAG_OPEN_VIA_PROMPT then "Open" else "Take item"
 	prompt.ObjectText = if kind == "death" then "Body" else "Bag"
 	prompt.HoldDuration = 0.5
 	prompt.RequiresLineOfSight = false
@@ -1356,6 +1361,51 @@ local groundBags = GroundBagService.new({
 	end,
 	warn = function(text)
 		warn(text)
+	end,
+	-- G3c-2 loot window (docs/INVENTORY-PROTOCOL.md).
+	openViaPrompt = BAG_OPEN_VIA_PROMPT,
+	-- All-or-nothing grant through the Port. Nothing after the grant may raise: the projection and
+	-- sync step is pcall-wrapped, so a granted basket always answers true (GroundBagService treats
+	-- a raise as "maybe granted" and removes the entry).
+	addBasket = function(player, basket)
+		if not inventories[player] then
+			return false, "unavailable"
+		end
+		local ok, code = SurvivorCorePort.addBasket(player, basket)
+		if not ok then
+			return false, code
+		end
+		local okSync, syncErr = pcall(function()
+			inventories[player] = SurvivorCorePort.projection(player)
+			syncInventory(player)
+		end)
+		if not okSync then
+			warn("[GroundBag] sync after loot grant failed: " .. tostring(syncErr))
+		end
+		return true
+	end,
+	footprint = function(itemId)
+		local def = ItemData.Get(itemId)
+		if not def then
+			return 1, 1
+		end
+		return GridInventory.footprint(def, false)
+	end,
+	-- Late-bound: the InventoryCommand remote is created further down.
+	send = function(player, message)
+		local remote = inventoryCommandRemote
+		if remote == nil then
+			return
+		end
+		local okFire, err = pcall(function()
+			remote:FireClient(player, message)
+		end)
+		if not okFire then
+			warn("[GroundBag] loot message push failed: " .. tostring(err))
+		end
+	end,
+	gridRev = function(player)
+		return SurvivorCorePort.revision(player)
 	end,
 })
 
@@ -1570,6 +1620,17 @@ local inventoryCommands = InventoryCommands.new({
 	now = os.clock,
 	warn = function(text)
 		warn(text)
+	end,
+	-- G3c-2 loot ops: the service answers a code and sends its own pushes; InventoryCommands
+	-- answers every lootClose with lootClosed.
+	lootTake = function(p, bagId, itemId)
+		return groundBags:takeEntry(p, bagId, itemId)
+	end,
+	lootTakeAll = function(p, bagId)
+		return groundBags:takeAll(p, bagId)
+	end,
+	lootClose = function(p, bagId)
+		groundBags:closeViewer(p, bagId)
 	end,
 })
 
