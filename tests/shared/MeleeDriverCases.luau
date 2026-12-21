@@ -305,16 +305,31 @@ local cases: { Case } = {
 			assert(s.animations.hasAnimation("axe"), "axe procedural")
 			assert(not s.animations.hasAnimation("pickaxe"), "unknown type")
 			assert(not s.animations.hasAnimation(nil), "nil type")
-			local count = 0
+			-- Expected steps per weapon type (one line per weapon: parallel weapon branches merge line by line).
+			local expected: { [string]: number } = {
+				sword = 3,
+				axe = 2,
+				hammer = 2,
+			}
+			local counts: { [string]: number } = {}
 			eachStep(s.animations, function(weaponType, index, step)
 				local label = weaponType .. " step " .. index
 				assert(step.animationId == "", label .. " authored ids still empty")
 				assert(step.pose == nil, label .. " no legacy pose keyframes")
 				assert(step.duration < 0.6, label .. " duration below the 0.6 s server cooldown")
 				assert(step.hitDelay > 0 and step.hitDelay <= 0.15, label .. " hitDelay <= 0.15")
-				count += 1
+				counts[weaponType] = (counts[weaponType] or 0) + 1
 			end)
-			assert(count == 5, "3 sword steps and 2 axe steps")
+			for weaponType, n in pairs(expected) do
+				assert(s.animations.hasAnimation(weaponType), weaponType .. " procedural")
+				assert(
+					counts[weaponType] == n,
+					string.format("%s: %d steps, got %s", weaponType, n, tostring(counts[weaponType]))
+				)
+			end
+			for weaponType in pairs(counts) do
+				assert(expected[weaponType] ~= nil, "unexpected weapon type " .. weaponType)
+			end
 		end,
 	},
 	{
