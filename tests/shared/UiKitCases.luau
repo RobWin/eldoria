@@ -224,6 +224,7 @@ local cases: { Case } = {
 				"src/client/EldoriaSprint.client.luau",
 				"src/client/EldoriaClient.client.luau",
 				"src/client/EldoriaCharacterSheet.luau",
+				"src/client/EldoriaAvatarPortrait.luau",
 			}) do
 				local text = s.read(path)
 				for _, pattern in ipairs({ 'make%("(%w+)"', 'Instance%.new%("(%w+)"' }) do

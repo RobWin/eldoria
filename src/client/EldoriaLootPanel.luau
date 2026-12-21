@@ -85,6 +85,7 @@ function Panel.init(opts)
 	local rootFrame, boxScroll, ownFrame, takeAllBtn, statusLabel
 	local builtCols, builtRows = 0, 0
 	local panelW = 0
+	local panelH = 0
 	local drag = nil -- { bagId, itemId, count, sx, sy, active, ghost, conn } while a press is pending/active
 	local dragReleasedAt = -math.huge -- os.clock() of the last active-drag release; suppresses only the click right after it
 	local CLICK_AFTER_DRAG = 0.2 -- seconds
@@ -376,14 +377,12 @@ function Panel.init(opts)
 		local areaH = math.max(boxH, ownH)
 		local buttonsY = bodyY + areaH + PAD
 		panelW = PAD + boxW + MID_GAP + ownW + PAD
+		panelH = buttonsY + BUTTON_H + 2 * INFO_H + PAD
 		rootFrame = kit.panel({
 			parent = gui,
 			name = "LootPanel",
 			title = "Loot",
-			size = UDim2.fromOffset(
-				PAD + boxW + MID_GAP + ownW + PAD,
-				buttonsY + BUTTON_H + 2 * INFO_H + PAD
-			),
+			size = UDim2.fromOffset(panelW, panelH),
 			position = UDim2.fromScale(0, 0.5),
 			anchorPoint = Vector2.new(0, 0.5),
 			visible = model.open,
@@ -539,6 +538,23 @@ function Panel.init(opts)
 	-- The inventory grid was shown, hidden, rebuilt or moved: keep this window clear of it.
 	function controller.onLayoutChanged()
 		applyPosition()
+	end
+
+	-- Read-only screen rect { x, y, w, h } of the open window, nil while closed. Computed from Position,
+	-- AnchorPoint and the fixed size (what applyPosition just set), never from AbsolutePosition, which can
+	-- be stale right after a change. The avatar portrait uses it to keep clear of this window.
+	function controller.rect()
+		if not rootFrame or not model.open then
+			return nil
+		end
+		local pos, anchor = rootFrame.Position, rootFrame.AnchorPoint
+		local view = gui.AbsoluteSize
+		return {
+			x = pos.X.Scale * view.X + pos.X.Offset - anchor.X * panelW,
+			y = pos.Y.Scale * view.Y + pos.Y.Offset - anchor.Y * panelH,
+			w = panelW,
+			h = panelH,
+		}
 	end
 
 	-- True while a loot window is open or closing (reject toasts then use the loot texts).

@@ -1067,4 +1067,141 @@ function UiLayout.lootPack(items: any, cols: any): ({ any }, number)
 	return placed, rows
 end
 
+-- Width of the equipment panel: the doll plus padding on both sides (one owner for place() and build()).
+function UiLayout.equipPanelWidth(dollW: any, pad: any): number
+	local d = if finite(dollW) and (dollW :: number) > 0 then dollW :: number else 0
+	local p = if finite(pad) and (pad :: number) > 0 then pad :: number else 0
+	return d + 2 * p
+end
+
+UiLayout.PORTRAIT_ASPECT = 0.6
+UiLayout.PORTRAIT_PREF_H = 250
+UiLayout.PORTRAIT_MIN_H = 96
+UiLayout.PORTRAIT_MIN_W = 64 -- narrower is a sliver
+UiLayout.PORTRAIT_MARGIN = 8
+UiLayout.PORTRAIT_GAP = 12
+
+local function portraitRectOk(r: any): boolean
+	return type(r) == "table"
+		and finite(r.x)
+		and finite(r.y)
+		and finite(r.w)
+		and finite(r.h)
+		and r.w >= 0
+		and r.h >= 0
+end
+
+-- Placement of the avatar portrait next to the open windows. Rects are { x, y, w, h } in screen pixels;
+-- every non-nil one is an obstacle (grid only when visible, equipment only when visible, loot only when
+-- open). Candidates in order: right of the rightmost obstacle, left of the loot window, the free band
+-- above the obstacles, the free band below. Each lies fully inside the screen with an 8 px margin and a
+-- 12 px gap to EVERY obstacle, is at least minH tall and PORTRAIT_MIN_W wide (no slivers). All fitting
+-- candidates are compared and the one with the largest area wins (ties: the earlier). Returns { x, y, w, h } or nil (portrait hidden:
+-- no obstacle, invalid input, or no room). Never overlaps an obstacle, never leaves the screen.
+function UiLayout.portraitRect(
+	viewW: any,
+	viewH: any,
+	aspect: any,
+	prefH: any,
+	minH: any,
+	gridRect: any?,
+	equipRect: any?,
+	lootRect: any?
+): Rect?
+	if not (finite(viewW) and finite(viewH) and finite(aspect) and finite(prefH) and finite(minH)) then
+		return nil
+	end
+	local vw, vh, asp, pref, minimum =
+		viewW :: number, viewH :: number, aspect :: number, prefH :: number, minH :: number
+	if vw <= 0 or vh <= 0 or asp <= 0 or pref <= 0 or minimum <= 0 then
+		return nil
+	end
+	local margin, gap = UiLayout.PORTRAIT_MARGIN, UiLayout.PORTRAIT_GAP
+	local obstacles: { Rect } = {}
+	local function addObstacle(r: any): boolean
+		if r == nil then
+			return true -- absent obstacle (window hidden)
+		end
+		if not portraitRectOk(r) then
+			return false
+		end
+		table.insert(obstacles, r :: Rect)
+		return true
+	end
+	if not (addObstacle(gridRect) and addObstacle(equipRect) and addObstacle(lootRect)) then
+		return nil
+	end
+	if #obstacles == 0 then
+		return nil
+	end
+	local left, top, right, bottom = math.huge, math.huge, -math.huge, -math.huge
+	for _, o in ipairs(obstacles) do
+		left = math.min(left, o.x)
+		top = math.min(top, o.y)
+		right = math.max(right, o.x + o.w)
+		bottom = math.max(bottom, o.y + o.h)
+	end
+	local maxW, maxH = vw - 2 * margin, vh - 2 * margin
+
+	local function accept(x: number, y: number, w: number, h: number): Rect?
+		if
+			h < minimum
+			or w <= 0
+			or x < margin
+			or y < margin
+			or x + w > vw - margin
+			or y + h > vh - margin
+		then
+			return nil
+		end
+		for _, o in ipairs(obstacles) do
+			local apart = x + w + gap <= o.x
+				or o.x + o.w + gap <= x
+				or y + h + gap <= o.y
+				or o.y + o.h + gap <= y
+			if not apart then
+				return nil
+			end
+		end
+		return { x = x, y = y, w = w, h = h }
+	end
+
+	-- Every candidate that fits is collected; the one with the LARGEST area wins (ties: the earlier).
+	local best: Rect? = nil
+	local bestArea = 0
+	local function consider(found: Rect?)
+		if found then
+			local area = found.w * found.h
+			if best == nil or area > bestArea * (1 + 1e-9) then
+				best, bestArea = found, area
+			end
+		end
+	end
+
+	-- (a) right of the rightmost obstacle, vertically centred
+	do
+		local x = right + gap
+		local h = math.min(pref, maxH, (vw - margin - x) / asp)
+		consider(accept(x, (vh - h) / 2, h * asp, h))
+	end
+	-- (b) left of the loot window
+	if lootRect ~= nil then
+		local edge = (lootRect :: Rect).x - gap
+		local h = math.min(pref, maxH, (edge - margin) / asp)
+		consider(accept(edge - h * asp, (vh - h) / 2, h * asp, h))
+	end
+	-- (c) free band above the union of the obstacles, (d) free band below
+	local centre = (left + right) / 2
+	for _, above in ipairs({ true, false }) do
+		local band = if above then top - gap - margin else vh - margin - (bottom + gap)
+		local h = math.min(pref, band, maxH, maxW / asp)
+		local w = h * asp
+		if h >= minimum then
+			local x = math.max(margin, math.min(centre - w / 2, vw - margin - w))
+			consider(accept(x, if above then top - gap - h else bottom + gap, w, h))
+		end
+	end
+	return best
+end
+
 return UiLayout

@@ -74,6 +74,7 @@ local expected = {
 	"src/client/EldoriaInventoryGrid.luau",
 	"src/client/EldoriaLootPanel.luau",
 	"src/client/EldoriaEquipmentPanel.luau",
+	"src/client/EldoriaAvatarPortrait.luau",
 	"src/server/ProfileStore.luau",
 	"src/shared/Eldoria/CreaturePose.luau",
 	"src/client/EldoriaCreatureAnim.client.luau",

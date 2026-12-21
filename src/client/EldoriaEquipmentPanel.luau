@@ -40,6 +40,7 @@ end
 local EquipmentView = loadShared("EquipmentView")
 local EquipmentCore = loadShared("EquipmentCore")
 local ItemData = loadShared("ItemData")
+local UiLayout = loadShared("UiLayout")
 local UiTheme = loadShared("UiTheme")
 
 local palette = UiTheme.palette
@@ -50,6 +51,8 @@ local TITLE_H = 28
 local ARMOR_H = 22
 local SIDE_GAP = 12 -- space between the grid frame and this panel
 local DOLL_W, DOLL_H = 180, 304 -- 3 x 5 cells of CELL with GAP
+local PANEL_W = UiLayout.equipPanelWidth(DOLL_W, PAD) -- the one width used by build() and place()
+local PANEL_H = TITLE_H + PAD + DOLL_H + ARMOR_H + PAD
 
 local Panel = {}
 
@@ -149,7 +152,7 @@ function Panel.init(opts)
 			parent = gui,
 			name = "EquipmentPanel",
 			title = "Equipment",
-			size = UDim2.fromOffset(DOLL_W + 2 * PAD, TITLE_H + PAD + DOLL_H + ARMOR_H + PAD),
+			size = UDim2.fromOffset(PANEL_W, PANEL_H),
 			position = UDim2.fromOffset(16 + 560, 100),
 			anchorPoint = Vector2.new(0, 0),
 			visible = shown,
@@ -270,12 +273,20 @@ function Panel.init(opts)
 		local pos, size = gridRoot.Position, gridRoot.Size
 		local top = pos.Y.Scale * view.Y + pos.Y.Offset - gridRoot.AnchorPoint.Y * size.Y.Offset
 		local left = pos.X.Scale * view.X + pos.X.Offset - gridRoot.AnchorPoint.X * size.X.Offset
-		local panelW = DOLL_W + 2 * PAD
-		local panelH = TITLE_H + PAD + DOLL_H + ARMOR_H + PAD
 		local x = left + size.X.Offset + SIDE_GAP
-		x = math.max(0, math.min(x, view.X - panelW))
-		local y = math.max(0, math.min(top, view.Y - panelH))
+		x = math.max(0, math.min(x, view.X - PANEL_W))
+		local y = math.max(0, math.min(top, view.Y - PANEL_H))
 		rootFrame.Position = UDim2.fromOffset(x, y)
+	end
+
+	-- Read-only screen rect { x, y, w, h } while shown, else nil. Built from Position (set in pixels by
+	-- place()) and the fixed size, never from AbsolutePosition, which can be stale right after a change.
+	function controller.rect()
+		if not rootFrame or not shown then
+			return nil
+		end
+		local pos = rootFrame.Position
+		return { x = pos.X.Offset, y = pos.Y.Offset, w = PANEL_W, h = PANEL_H }
 	end
 
 	function controller.destroy()

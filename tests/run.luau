@@ -378,6 +378,14 @@ for _, case in ipairs(require("./shared/CharacterSheetCases")) do
 	})
 end
 
+-- Avatar portrait: pure placement (UiLayout.portraitRect) and source guards.
+for _, case in ipairs(require("./shared/AvatarPortraitCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { layout = uiLayout, read = fs.readFile },
+	})
+end
+
 -- G2a: pure per-player layout owner on GridInventory, against the real ItemData footprints.
 local gridInventoryForOwner = luau.load(fs.readFile("src/shared/Eldoria/GridInventory.luau"), {
 	debugName = "GridInventory",

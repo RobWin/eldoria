@@ -199,17 +199,80 @@ function Grid.init(opts)
 		end
 	end
 
+	-- The avatar portrait (client presentation only) is its own small frame; it is optional like the panels.
+	local portrait = nil -- EldoriaAvatarPortrait controller; nil when it failed to load
+	local portraitModule = script.Parent:FindFirstChild("EldoriaAvatarPortrait")
+	if portraitModule then
+		local ok, result = pcall(function()
+			return require(portraitModule).init({ gui = gui, kit = kit })
+		end)
+		if ok then
+			portrait = result
+		else
+			warn("[InventoryGrid] avatar portrait unavailable: " .. tostring(result))
+		end
+	end
+
+	-- Screen rect of the grid frame from Position, AnchorPoint and the gui size (not AbsolutePosition,
+	-- which can be stale right after Position was set); same formula as EldoriaEquipmentPanel.place().
+	local function gridScreenRect()
+		if not (rootFrame and rootFrame.Visible) then
+			return nil
+		end
+		local view = gui.AbsoluteSize
+		local pos, size, anchor = rootFrame.Position, rootFrame.Size, rootFrame.AnchorPoint
+		local w = size.X.Scale * view.X + size.X.Offset
+		local h = size.Y.Scale * view.Y + size.Y.Offset
+		return {
+			x = pos.X.Scale * view.X + pos.X.Offset - anchor.X * w,
+			y = pos.Y.Scale * view.Y + pos.Y.Offset - anchor.Y * h,
+			w = w,
+			h = h,
+		}
+	end
+
+	local function syncPortraitUnsafe()
+		if not portrait then
+			return
+		end
+		local gridRect = gridScreenRect()
+		local lootRect = if lootPanel then lootPanel.rect() else nil
+		local equipRect = if equipPanel then equipPanel.rect() else nil
+		local view = gui.AbsoluteSize
+		portrait.setRect(
+			UiLayout.portraitRect(
+				view.X,
+				view.Y,
+				UiLayout.PORTRAIT_ASPECT,
+				UiLayout.PORTRAIT_PREF_H,
+				UiLayout.PORTRAIT_MIN_H,
+				gridRect,
+				equipRect,
+				lootRect
+			)
+		)
+		portrait.setActive(gridRect ~= nil or lootRect ~= nil)
+	end
+
+	-- The portrait is cosmetic: an error in it must never reach the grid or loot handlers.
+	local function syncPortrait()
+		local ok, err = pcall(syncPortraitUnsafe)
+		if not ok then
+			warn("[InventoryGrid] avatar portrait sync failed: " .. tostring(err))
+		end
+	end
+
 	-- The equipment panel follows the grid frame, but yields to an open loot window.
 	local function syncEquip()
 		if lootPanel then
 			lootPanel.onLayoutChanged() -- the loot window keeps clear of the visible grid
 		end
-		if not equipPanel then
-			return
+		if equipPanel then
+			local gridVisible = rootFrame ~= nil and rootFrame.Visible
+			local lootOpen = lootPanel ~= nil and lootPanel.isOpen()
+			equipPanel.setShown(gridVisible and not lootOpen)
 		end
-		local gridVisible = rootFrame ~= nil and rootFrame.Visible
-		local lootOpen = lootPanel ~= nil and lootPanel.isOpen()
-		equipPanel.setShown(gridVisible and not lootOpen)
+		syncPortrait()
 	end
 
 	-- ----- drawing -----
@@ -611,6 +674,8 @@ function Grid.init(opts)
 		syncEquip()
 	end
 
+	table.insert(connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncEquip))
+
 	table.insert(
 		connections,
 		UserInputService.InputBegan:Connect(function(input, processed)
@@ -639,6 +704,10 @@ function Grid.init(opts)
 		if equipPanel then
 			equipPanel.destroy()
 			equipPanel = nil
+		end
+		if portrait then
+			portrait.destroy()
+			portrait = nil
 		end
 		if rootFrame then
 			rootFrame:Destroy()
