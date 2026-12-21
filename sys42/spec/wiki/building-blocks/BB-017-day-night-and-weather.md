@@ -31,7 +31,7 @@ Static dependencies are listed in the native white-box projection.
 
 - Architecture state: **current**. Current means present in tracked source or configured workflow, not fully runtime-tested.
 - Location: src/server/EldoriaDayNight.server.luau; src/server/WeatherService.luau.
-- Phase 1.1 evidence (2026-12-21): Lune tests, static checks and both rojo builds pass; no Studio run (see BB-067, BB-068).
+- Phase 1.1 evidence (2026-12-21): Lune tests, static checks and both rojo builds pass; partial Studio evidence only (shared draft place "Eldoria", not a disposable copy; Rain forced via WeatherState attributes in the v57 session; late joiner with a second client still open; QR-017 not measured). See docs/ZONE-MOOD-WEATHER.md, BB-067, BB-068.
 - Audit baseline: [commit d3fdf90](https://github.com/RobWin/eldoria/commit/d3fdf90c4118fa7faee6189aa9e214b0d6516c51).
 
 ## Quality / Performance

@@ -29,7 +29,7 @@ Replicated attribute channel above (WeatherPrev is an addition to the design so 
 
 ## Quality / Performance
 
-Lune tests with fake clock, RNG and scheduler: first state, seed log, ClockTime, rotation delay and no repeat, stop cancels every timer, a bounded number of live timers, source-text check that no visual property is written. Not run in Studio.
+Lune tests with fake clock, RNG and scheduler: first state, seed log, ClockTime, rotation delay and no repeat, stop cancels every timer, a bounded number of live timers, source-text check that no visual property is written. Studio evidence is partial only (shared draft place "Eldoria", not a disposable copy; Rain forced via WeatherState attributes in the v57 session; late joiner with a second client still open; QR-017 not measured); see docs/ZONE-MOOD-WEATHER.md.
 
 ## Open issues
 

@@ -29,12 +29,12 @@ Lune tests (`tests/shared/WeatherDefsCases`, `MoodBlendCases`, `WeatherServiceCa
 
 ## Known gaps
 
-- No native Studio test of the applier or of the composition roots (no harness); no manual check in a disposable place, no screenshots or frame times.
+- No native Studio test of the applier or of the composition roots (no harness). The manual check is only partial (see "Studio check result"): it ran in the shared draft place "Eldoria", not in a disposable copy (a deviation from AGENTS.md); step 5 (second client / late joiner) is still open; frame times were taken only in Studio (capped at 60 FPS) and QR-017 is not measured.
 - No zone region data: every client uses the neutral mood; `greenvale` values are [assumed] tuning values.
 - A `WeatherChanged` RemoteEvent already in the Studio place is unused and was not removed.
 - The implementation-plan comment on the GitHub issue was not updated (no push/network in this slice).
 
-## Manual check plan (disposable copy; not done)
+## Manual check plan (disposable copy; partly done, see result below)
 
 Run by the owner or a session with a disposable Studio place, never the published place "Eldoria". Prerequisite: the branch built with `rojo build default.project.json --output builds/code-snapshot.rbxl`, or served into a copy, with an Atmosphere in Lighting.
 
@@ -60,12 +60,14 @@ Reported by another session, not run by the author of this slice: Eldoria draft 
 | 4 rain emitters on during Rain, gone after Clear; RenderStepped disconnect not inspectable | pass (partly) |
 | 5 late joiner | not run (needs two clients) |
 | 6 no `WeatherChanged`, no applier warnings | pass |
-| 7 screenshots and frame time | not done |
+| 7 screenshots and frame time | partial (see below) |
 
 Brightness readings of 0.875 and 2.41 on Clear are consistent with the day/night factor (2.5 x (0.35 + 0.65 x day factor)). Steps 5 and 7 stay open; do not tick them in the issue plan.
 
 ### Step 7 partial evidence (reported by the integration test session)
 
 Draft place saved as version 57 (not published), code = the integration branch containing this weather branch. Single client in Studio, capped at 60 FPS: Clear 59.9 fps (avg 16.6 ms, worst 18.5 ms); Rain 60.0 fps (avg 16.6 ms, worst 18.6 ms). Rain was forced by setting the `WeatherState` attributes on the server (`state=Rain`, `prev=Clear`, `seq+1`, `start=now`), because two random runs (215 s and 280 s) rotated to Cloudy/Clear only. During the forced Rain: one active emitter, Atmosphere Density about 0.50, Haze about 3.5, Brightness 0.56, one screenshot at the village spawn (fog, darker sky).
+
+Deviation: both Studio sessions (draft versions 45 and 57) ran in the shared draft place "Eldoria", not in a disposable copy, and saving those draft versions changed that shared place. AGENTS.md requires a disposable Studio place. The v57 session did not reach Rain by random rotation (215 s and 280 s runs), so Rain was forced via the `WeatherState` attributes at runtime; the earlier v45 session did reach Rain naturally at 152 s. Studio caps at 60 FPS, so headroom is hidden and QR-017 is not measured.
 
 Limits: one client, no natural rotation into Rain, the 60 FPS cap hides headroom, no before/after pair and no reference-PC QR-017 measurement. Step 7 therefore stays open; step 5 (late joiner, two clients) is still not run.
