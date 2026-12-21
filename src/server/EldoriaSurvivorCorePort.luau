@@ -209,13 +209,15 @@ local damageProbe = {
 	vendor systems/Combat.luau:32, and reads the Items registry filled there).
 
 	  require(shared.MobsConfig / shared.CombatConfig)   -- define the "Mobs" / "Combat" sections
-	  Mobs.damage wrapped (see below)                    -- Combat.luau:139 resolves it per call
-	  Mobs.start()                                       -- systems/Mobs.luau:572 (scheduler)
-	  Combat.start()                                     -- systems/Combat.luau:376 (CombatSwing etc.)
+	  Mobs.damage wrapped (see below)                    -- Combat applyDamage resolves it per call
+	  Mobs.start()                                       -- systems/Mobs.luau Mobs.start (scheduler)
+	  Combat.start({ bow = false })                      -- systems/Combat.luau Combat.start: CombatSwing
+	                                                        and CombatResult only; no bow remotes (SC-03)
 
 	SurvivorCore has no damage hook (foundation/Hooks.luau:60), so the port replaces Mobs.damage on
 	the shared module table with Adapter.wrapDamage (pure, idempotent; done in the port, the vendor
-	Mobs/Combat files are unchanged since adoption commit 405e866, though freely modifiable) that
+	Mobs/Combat files are Eldoria code since adoption (ADR-0017) and have been changed since, e.g.
+	the IncomingDamage hook and the SC-03 bow boot option) that
 	  1. applies the attacker's race DamageMult character attribute (Adapter.scaleDamage), and
 	  2. stamps LastDamagerUserId on the enemy BEFORE the Humanoid takes damage, so Eldoria's own
 	     Died handler credits loot to the right player (Eldoria stays loot authority; there is
@@ -244,7 +246,16 @@ function Port.startCombat()
 		mobs.damage = Adapter.wrapDamage(mobs.damage, damageProbe)
 
 		mobs.start()
-		combat.start()
+		-- SC-03 (docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md): the bow remotes stay closed;
+		-- enable with the bow item slice (docs/RANGED-ANIMATION.md section 6).
+		combat.start({ bow = false })
+		local combatRemotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
+		for _, name in ipairs({ "BowDraw", "BowRelease" }) do
+			assert(
+				not (combatRemotes and combatRemotes:FindFirstChild(name)),
+				"SurvivorCore bow remote present while the bow is disabled (SC-03): " .. name
+			)
+		end
 
 		-- RigStyle "Parts" and "Body" creatures animate on the client; tell clients when an attack starts. Every enemy
 		-- has a wind-up (EnemyAttackProfiles), so the stamp is set at wind-up start ('mob:windup') and

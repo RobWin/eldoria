@@ -605,6 +605,173 @@ for _, case in ipairs(require("./shared/InventoryGateCases")) do
 	})
 end
 
+-- SC-03 slice 1: the REAL vendor systems/Combat.luau in a fake server environment (same node/require
+-- scheme as newVendor). Each call returns a fresh module copy plus recorders: Remotes.event creations,
+-- OnServerEvent handlers and FireClient payloads, Inventory.remove calls, and a settable fake os.clock.
+-- Workspace:Raycast always misses; Vector3 is Lune's roblox.Vector3 (typeof == "Vector3").
+local combatSource = fs.readFile("src/shared/SurvivorCore/systems/Combat.luau")
+local function newCombat(defs: { [string]: any })
+	local function node(path)
+		return setmetatable({ _path = path }, {
+			__index = function(_, key)
+				local nextPath = table.clone(path)
+				if key == "Parent" then
+					table.remove(nextPath)
+				else
+					table.insert(nextPath, key)
+				end
+				return node(nextPath)
+			end,
+		})
+	end
+	local noop = function() end
+	local rec = {
+		now = 100,
+		created = {} :: { string },
+		handlers = {} :: { [string]: { (...any) -> () } },
+		fired = {} :: { { player: any, name: string, payload: any } },
+		removed = {} :: { { player: any, itemId: string, qty: number } },
+		removeResult = true,
+		raycasts = 0,
+		module = nil :: any,
+	}
+	local remotes: { [string]: any } = {}
+	local fakes = {
+		registries = {
+			Items = {
+				get = function(id)
+					return defs[id]
+				end,
+			},
+		},
+		["systems/Mobs"] = {
+			getActive = function()
+				return {}
+			end,
+			isMob = function()
+				return false
+			end,
+			damage = noop,
+		},
+		["systems/IncomingDamage"] = {
+			apply = function(_, damage)
+				return damage
+			end,
+		},
+		["systems/Inventory"] = {
+			remove = function(player, itemId, qty)
+				table.insert(rec.removed, { player = player, itemId = itemId, qty = qty })
+				return rec.removeResult
+			end,
+		},
+		["foundation/Hooks"] = { run = noop },
+		["foundation/EventBridge"] = { fire = noop },
+		["shared/Remotes"] = {
+			event = function(name: string)
+				local existing = remotes[name]
+				if existing then
+					return existing
+				end
+				table.insert(rec.created, name)
+				local remote = {
+					OnServerEvent = {
+						Connect = function(_, handler)
+							rec.handlers[name] = rec.handlers[name] or {}
+							table.insert(rec.handlers[name], handler)
+							return { Disconnect = noop }
+						end,
+					},
+					FireClient = function(_, player, payload)
+						table.insert(rec.fired, { player = player, name = name, payload = payload })
+					end,
+				}
+				remotes[name] = remote
+				return remote
+			end,
+		},
+		["shared/CombatConfig"] = {
+			get = function()
+				return {
+					RequireLineOfSight = true,
+					FriendlyFire = false,
+					MeleeCooldown = 0.6,
+					MeleeRange = 8,
+					Bow = {
+						StepSize = 4,
+						Cooldown = 0.35,
+						MinDrawDamageMult = 0.3,
+						Gravity = 80,
+						MaxRange = 300,
+						ProjectileSpeed = 180,
+					},
+				}
+			end,
+		},
+	}
+	local fakeServices = {
+		Players = {
+			GetPlayers = function()
+				return {}
+			end,
+			GetPlayerFromCharacter = function()
+				return nil
+			end,
+			PlayerRemoving = { Connect = noop },
+		},
+		Workspace = {
+			Raycast = function()
+				rec.raycasts += 1
+				return nil
+			end,
+		},
+		RunService = {
+			IsServer = function()
+				return true
+			end,
+		},
+	}
+	local fakeGame = {
+		GetService = function(_, name)
+			local service = fakeServices[name]
+			assert(service ~= nil, "Combat requires an unknown service: " .. tostring(name))
+			return service
+		end,
+	}
+	local function fakeRequire(target)
+		local fake = fakes[table.concat(target._path, "/")]
+		assert(fake ~= nil, "vendor Combat requires an unknown module: " .. table.concat(target._path, "/"))
+		return fake
+	end
+	local fakeOs = table.clone(os)
+	fakeOs.clock = function()
+		return rec.now
+	end
+	rec.module = luau.load(combatSource, {
+		debugName = "VendorCombat",
+		injectGlobals = true,
+		environment = {
+			game = fakeGame,
+			script = node({ "systems", "Combat" }),
+			require = fakeRequire,
+			os = fakeOs,
+			Vector3 = roblox.Vector3,
+			RaycastParams = {
+				new = function()
+					return {}
+				end,
+			},
+			Enum = { RaycastFilterType = { Exclude = "Exclude" } },
+		},
+	})()
+	return rec
+end
+for _, case in ipairs(require("./shared/CombatBowGateCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { newCombat = newCombat, Vector3 = roblox.Vector3, read = fs.readFile },
+	})
+end
+
 -- G2b-2b-1: pure grant logic of the Port (InventoryGrants) on the REAL vendor Inventory + Crafting.
 local inventoryGrants = luau.load(fs.readFile("src/shared/Eldoria/InventoryGrants.luau"), {
 	debugName = "InventoryGrants",

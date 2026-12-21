@@ -1,10 +1,10 @@
 # Ranged weapons: bow (and crossbow) design note
 
-Status: **proposal for owner review. Nothing in this note is implemented.** No
-source file changed with this note. It maps FR-031 (docs/PRD.md:47, owned by
+Status: **proposal for owner review. Only slice 1 (the SC-03 boot-option gate,
+section 6) is implemented; everything else is proposal.** It maps FR-031 (docs/PRD.md:47, owned by
 issue #9), QR-016 and the architecture decisions ADR-0005, ADR-0008, ADR-0009,
-ADR-0011 and ADR-0017 to a bow slice plan. BB-034 is the target building block; BB-045 (line 24) is the one that
-states bow capability is not adopted (update it with the first slice). Proven facts below were
+ADR-0011 and ADR-0017 to a bow slice plan. BB-034 is the target building block; BB-045 (line 24) states that bow
+capability is not adopted and that the bow remotes are closed by boot option (updated with slice 1). Proven facts below were
 read in the repository at the commit this note was cut from; anything marked
 *unverified* was not run in Studio.
 
@@ -16,8 +16,8 @@ bow items, arrows and other ammunition.
 
 | Area | State | Where |
 | --- | --- | --- |
-| Server bow logic | Complete in the vendor code and **live**: `BowDraw` / `BowRelease` are registered unconditionally, `Combat.start` ignores its options. | `src/shared/SurvivorCore/systems/Combat.luau:228-381`, `:383-412` |
-| Start path | `Port.startCombat` calls `combat.start()` with no options. | `src/server/EldoriaSurvivorCorePort.luau:225-274` (call at `:247`) |
+| Server bow logic | Complete in the vendor code but **closed by default** (slice 1): `Combat.start` creates and listens on `BowDraw` / `BowRelease` only when `options.bow == true` (strict boolean); the first start wins, a later start cannot enable it. | `src/shared/SurvivorCore/systems/Combat.luau:228-381`, `:383-418` |
+| Start path | `Port.startCombat` calls `combat.start({ bow = false })` and asserts that neither bow remote exists afterwards. | `src/server/EldoriaSurvivorCorePort.luau:227-285` (call at `:251`) |
 | Client | Vendor `CombatInput` has aim/draw/arrow render but is excluded from the project mapping. No Eldoria client fires the bow remotes, so the handlers are only reachable by hand-fired remotes. | `src/shared/SurvivorCore/client/CombatInput.luau`, `default.project.json:4-6`, `EldoriaCombat.client.luau:9` |
 | Item data | No bow, crossbow, arrow, bolt or quiver item. Tools only carry `weaponType` sword/axe. | `src/shared/Eldoria/ItemData.luau:127-179` |
 | Adapter | `weaponFields` returns `weaponKind = "melee"` for every Tool; `toItemDefs` copies only `weaponKind/Damage/Range/Cooldown`, so bow fields (`weaponDrawTime`, `weaponProjectileSpeed`, `weaponMaxRange`, `weaponAmmo`) never reach the registry and the bow branch is unreachable. | `SurvivorCoreAdapter.luau:115-129`, `:448-454` |
@@ -27,7 +27,7 @@ bow items, arrows and other ammunition.
 | Grip | `WeaponGrips.luau` per `weaponType`; unknown types fall back to LEGACY. | `WeaponGrips.luau:21-29` |
 | Shared ability/cost/cooldown | None. `CooldownGate` is per key and not used by combat. | ADR-0009 describes the target |
 | Assets | GEAR-002 Elven yew recurve bow (684 tris, per-asset status `rebuilt-v2`, v2 `.blend` committed) and GEAR-006 crossbow are in `assets/specs/environment-library-v2.json`; no Roblox asset ID; kit-level status Candidate, rights review pending. Quiver accessories already have IDs (`roblox-asset-ids.md`). **Not wired by this note.** | `environment-library-v2.json:708-790` |
-| Tests | None for bows. | |
+| Tests | Slice 1 boot gate and release rejections only (Lune, real `Combat.luau`, fake environment). | `tests/shared/CombatBowGateCases.luau` |
 
 ## 2. Gaps in the vendor bow path against AGENTS.md
 
@@ -35,8 +35,10 @@ These must be closed by the server slices, in this order of risk:
 
 1. **SC-03 (open, P1)**: unused `BowDraw/BowRelease` must be gated by explicit
    boot options and require canonical owned/equipped identity
-   (docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md:26). Today the handlers
-   are live with no bow item in the game.
+   (docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md:26). The boot-option
+   gate is done (slice 1): the port boots Combat with `{ bow = false }`, so the
+   bow remotes are not created. Canonical owned/equipped identity is still
+   missing, so SC-03 stays open until slice 3.
 2. **Stale draw**: `drawStart` is cleared only on a few paths and survives
    death, respawn and unequip, so a stale draw can yield a full-power shot.
    There is no documented cancellation policy (ADR-0009 requires one).
@@ -149,9 +151,15 @@ It goes through the shared joint writer of #68, not a second writer.
 All slices attach to issue #9 (FR-031); #31, #33, #68 and #12 are dependencies
 as noted. No new issue is needed.
 
-1. **SC-03 gate**: explicit boot option so `BowDraw/BowRelease` are only
-   registered when enabled; tests for unowned/stale bow, unequipped bow,
-   malformed `targetPoint`. No gameplay change while no bow item exists.
+1. **SC-03 gate** (gate done; owned-identity/stale-draw checks deferred to
+   slice 3; SC-03 stays open): explicit boot option so `BowDraw/BowRelease`
+   are only registered when enabled (`Combat.start({ bow = true })`, strict
+   boolean; the port passes `bow = false`). Lune tests on the real
+   `Combat.luau` (`tests/shared/CombatBowGateCases.luau`): closed by default,
+   non-boolean values and a late second start stay closed, no bow held,
+   unequipped before release, malformed `targetPoint` (nil, NaN, inf, 1e7,
+   string, table) spend no ammo and no cooldown, one accepted shot spends one
+   arrow. Not run in Studio. No gameplay change while no bow item exists.
 2. **Data**: bow and arrow definitions (shortbow, arrow first), `Ammo`
    category, adapter routing and validation, catalog tests. One-line
    registrations only in shared tables (dagger/hammer/spear sessions edit the
