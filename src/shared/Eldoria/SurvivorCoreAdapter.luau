@@ -295,9 +295,11 @@ end
 -- Eldoria enemy archetype config -> SurvivorCore Mobs attributes (vendor systems/Mobs.luau:59-95).
 -- Must be set on the model BEFORE Mobs.adopt, otherwise it resolves to neutral / 50 HP / speed 6.
 -- Values are positive: Mobs treats 0 and "" as unset.
-function Adapter.mobAttributes(config: EldoriaDef): { [string]: any }
+-- `profile` (optional, EnemyAttackProfiles.Get(config.Template)) adds the attack wind-up attributes
+-- AttackWindup, AttackReach and AttackArchetype; without a profile no Attack wind-up keys are emitted.
+function Adapter.mobAttributes(config: EldoriaDef, profile: { [string]: any }?): { [string]: any }
 	local aggro = tonumber(config.AggroRange) or 40
-	return {
+	local attrs: { [string]: any } = {
 		MobType = tostring(config.Template or config.Name),
 		Faction = "hostile",
 		Health = config.Health,
@@ -312,6 +314,20 @@ function Adapter.mobAttributes(config: EldoriaDef): { [string]: any }
 		LeashRange = aggro * Adapter.ENEMY_LEASH_FACTOR,
 		WanderRadius = Adapter.ENEMY_WANDER_RADIUS,
 	}
+	if type(profile) == "table" then
+		local windup = tonumber(profile.windup)
+		local reach = tonumber(profile.reach)
+		if windup and windup == windup and windup > 0 then
+			attrs.AttackWindup = windup
+		end
+		if reach and reach == reach and reach > 0 then
+			attrs.AttackReach = reach
+		end
+		if type(profile.archetype) == "string" and profile.archetype ~= "" then
+			attrs.AttackArchetype = profile.archetype
+		end
+	end
+	return attrs
 end
 
 -- (a) Eldoria ItemData.Items -> SurvivorCore Items registry defs, sorted by id.

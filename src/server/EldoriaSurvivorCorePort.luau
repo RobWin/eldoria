@@ -43,6 +43,7 @@ local AchievementDefs = require(Eldoria:WaitForChild("AchievementDefs"))
 local QuestDefs = require(Eldoria:WaitForChild("QuestDefs"))
 local RaceData = require(Eldoria:WaitForChild("RaceData"))
 local SurvivalDefs = require(Eldoria:WaitForChild("SurvivalDefs"))
+local EnemyAttackProfiles = require(Eldoria:WaitForChild("EnemyAttackProfiles"))
 
 local Port = {}
 
@@ -193,6 +194,23 @@ function Port.startCombat()
 
 		mobs.start()
 		combat.start()
+
+		-- RigStyle "Parts" and "Body" creatures animate on the client; tell clients when an attack starts. Every enemy
+		-- has a wind-up (EnemyAttackProfiles), so the stamp is set at wind-up start ('mob:windup') and
+		-- the client swing is not restarted at impact. The module-level Hooks upvalue is still nil
+		-- here (assigned in startProgression), so require it locally.
+		local hooks = require(root.foundation.Hooks)
+		hooks.on("mob:windup", function(ctx)
+			local instance = type(ctx) == "table" and ctx.instance
+			if typeof(instance) == "Instance" and instance:IsA("Model") then
+				if
+					instance:GetAttribute("RigStyle") == "Parts"
+					or instance:GetAttribute("RigStyle") == "Body"
+				then
+					instance:SetAttribute("AttackStamp", workspace:GetServerTimeNow())
+				end
+			end
+		end)
 		Mobs = mobs
 	end)
 	if not ok then
@@ -482,7 +500,8 @@ function Port.adoptEnemy(model, config)
 	if not combatStarted then
 		return false
 	end
-	for name, value in pairs(Adapter.mobAttributes(config)) do
+	local profile = EnemyAttackProfiles.Get(config.Template or config.Name)
+	for name, value in pairs(Adapter.mobAttributes(config, profile)) do
 		model:SetAttribute(name, value)
 	end
 	local ok, state = pcall(Mobs.adopt, model)

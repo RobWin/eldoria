@@ -46,6 +46,12 @@ local expected = {
 	"src/client/EldoriaSurvival.client.luau",
 	"src/shared/Eldoria/SurvivalDefs.luau",
 	"src/client/EldoriaSprint.client.luau",
+	"src/shared/Eldoria/CreaturePose.luau",
+	"src/client/EldoriaCreatureAnim.client.luau",
+	"src/shared/Eldoria/EnemyAttackProfiles.luau",
+	"src/shared/SurvivorCore/systems/AttackWindup.luau",
+	"src/shared/Eldoria/CreatureCue.luau",
+	"src/server/ItemRules.luau",
 	"src/server/ProductCatalog.luau",
 }
 

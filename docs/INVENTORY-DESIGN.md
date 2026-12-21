@@ -21,6 +21,8 @@ Desktop: equipment/3D preview, grid and details; touch: tabs, tap select and Mov
 ## Integration and verification
 Existing ItemData, EldoriaServer, EldoriaClient and EldoriaPersistence are migration starting points; no second persistent inventory. Pure grid logic is independently testable. Use native Roblox Tool/Accessory, ViewportFrame, input and drag APIs where appropriate; review current official docs and candidate libraries before adoption, including maintenance/license. No dependency on an archived inventory library without reviewed justification. DataStore/persistence remains authoritative; operation IDs and revision validation protect against replay, overlap and partial swaps. Legacy overflow goes into recovery storage. See [requirements](PRD.md), [quality goals](QUALITY-GOALS.md), [solution strategy](SOLUTION-STRATEGY.md#sol-007), [traceability](REQUIREMENTS-TRACEABILITY.md).
 
+Rarity, wear, repair and charged enchantments: see [ITEM-SYSTEM.md](ITEM-SYSTEM.md) (pure rules, unwired).
+
 ## Schema v2 and migration (pure, unwired)
 `src/shared/Eldoria/InventorySchema.luau` defines schema version 2 and `migrateV1(blob, newId, getItem)`; tests are in `tests/shared/InventorySchemaCases.luau`.
 - **Item definitions** (`ItemData`) carry `rarity` ("Common"), `tradeable` (true), `width`/`height` (1), `canRotate` (true) and `maxStack` (1 for Tool, 99 otherwise) as defaults applied in one place; explicit values win.
