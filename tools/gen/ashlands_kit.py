@@ -1,0 +1,917 @@
+"""Ashlands (orc realm) blockout kit, first slice: 2 landmarks + 7 scatter pieces. Generator AND driver.
+
+  blender --background --factory-startup --disable-autoexec --python tools/gen/ashlands_kit.py -- \
+      [--only env-ashlands-war-gate,...] [--replace] [--no-previews]
+
+Executed by Blender's bundled Python only. Imports tools/gen/common.py and tools/gen/gv_lib.py READ-ONLY
+(neither is edited). Same conventions as the Greenvale hero slice (docs/GREENVALE-HERO-KIT.md): authored in
+metres on the 16-stud (4.48 m) grid and scaled by 1/0.28 on save so 1 Blender unit = 1 stud; front = -Y,
+long axis +X; every module < 64 studs per axis; at most 6 materials per module (10 per assembled asset);
+pivots at the grid-cell corner for modules (ground at the centre for scatter); hidden collision proxies;
+static only.
+
+Only ids starting with `env-ashlands-` that are registered in BUILDERS are ever written. An existing
+`.blend` is only overwritten with --replace AND only if its spec was written by this generator; a foreign
+id (any other prefix, or an `env-ashlands-` id owned by another generator) is refused.
+
+Palette: flat Ashlands materials defined in this file (no textures, no trim sheet; the trim-sheet
+convention is being defined by a separate session). "ember orange" is a flat, NON-emissive colour here;
+the glow/_Neon material step is a later, recorded open item.
+"""
+from __future__ import annotations
+
+import json
+import math
+import random
+import sys
+
+sys.dont_write_bytecode = True
+from pathlib import Path  # noqa: E402
+
+import bmesh  # noqa: E402
+import bpy  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common as C  # noqa: E402
+import gv_lib  # noqa: E402  (read-only import; sets the shared per-asset material cap to 10)
+from gv_lib import Build, MOD, REPO  # noqa: E402
+
+GENERATOR = "tools/gen/ashlands_kit.py"
+ID_PREFIX = "env-ashlands-"
+
+# --------------------------------------------------------------------------- palette (flat colours)
+PAL = {
+    "basalt": ("#2E2A2B", 0.92, 0.0),
+    "basalt dark": ("#1D1A1B", 0.95, 0.0),
+    "ash grey": ("#7A746E", 0.97, 0.0),
+    "ash light": ("#A8A19A", 1.0, 0.0),
+    "ember orange": ("#E2561B", 0.6, 0.0),      # flat colour only; emissive/_Neon variant is a later step
+    "iron": ("#3F3A38", 0.55, 0.5),
+    "bone": ("#CFC1A0", 0.85, 0.0),
+    "obsidian": ("#141119", 0.28, 0.0),
+    "char wood": ("#2B1F19", 0.95, 0.0),
+    "red cloth": ("#8A2A22", 0.9, 0.0),
+}
+
+
+def AM(key):
+    col, rough, metal = PAL[key]
+    return C.material(f"Ashlands | {key}", col, rough, metal)
+
+
+def B(a, name, size, mat, loc=(0, 0, 0), rot=(0, 0, 0)):
+    """Flat-shaded, un-bevelled box (hard, aggressive edges)."""
+    return C.box(a, name, size, mat, loc, rot, bevel=0.0, smooth=False)
+
+
+def noise(i, z, seed, salt):
+    return C._noise3(Vector((i * 1.7 + salt, z * 0.9, salt * 0.5)), seed)
+
+
+# --------------------------------------------------------------------------- geometry helpers
+def column(a, name, mats, zs, rfun, ofun=None, sides=6, jag=0.12, aj=0.12, seed=0, pole=False, twist=0.0,
+           face_mat=None, cap_mat=0, loc=(0, 0, 0), rot=(0, 0, 0), chisel=0.0):
+    """Faceted jagged prism/needle through the z levels `zs`. Radius rfun(z), axis offset ofun(z) -> (x, y).
+    Vertex jitter is a function of (ring index i, absolute z, seed) so two modules sliced from one needle meet
+    exactly. pole: last level is a single apex vertex. face_mat(k, i) -> material index of side face. chisel
+    slants the top cut. Closed, manifold, flat shaded."""
+    bm = bmesh.new()
+    mats = list(mats) if isinstance(mats, (list, tuple)) else [mats]
+    n = len(zs)
+    rings = []
+    for k, z in enumerate(zs):
+        ox, oy = ofun(z) if ofun else (0.0, 0.0)
+        if pole and k == n - 1:
+            rings.append([bm.verts.new((ox, oy, z))])
+            continue
+        r = rfun(z)
+        ring = []
+        for i in range(sides):
+            ang = 2 * math.pi * i / sides + twist * z + aj * (2 * math.pi / sides) * noise(i, z, seed, 3.1)
+            rr = max(0.02, r * (1 + jag * noise(i, z, seed, 7.7)))
+            zz = z + (chisel * rr * math.cos(ang) if (chisel and k == n - 1) else 0.0)
+            ring.append(bm.verts.new((ox + rr * math.cos(ang), oy + rr * math.sin(ang), zz)))
+        rings.append(ring)
+    for k in range(n - 1):
+        A, Bb = rings[k], rings[k + 1]
+        for i in range(sides):
+            j = (i + 1) % sides
+            if len(Bb) == 1:
+                f = bm.faces.new((A[i], A[j], Bb[0]))
+            else:
+                f = bm.faces.new((A[i], A[j], Bb[j], Bb[i]))
+            if face_mat:
+                f.material_index = face_mat(k, i) or 0
+    bm.faces.new(list(reversed(rings[0]))).material_index = 0
+    if len(rings[-1]) > 2:
+        bm.faces.new(rings[-1]).material_index = cap_mat
+    return C.emit(a, name, bm, mats, C.xform(loc, rot), smooth=False)
+
+
+def shard(a, name, mats, r0, h, sides=5, rings=2, tip=0.0, lean=(0.0, 0.0), bend=(0.0, 0.0), z0=0.0, seed=0,
+          jag=0.14, **kw):
+    """Leaning crooked blade/column. tip = top radius fraction (0 = pointed apex)."""
+    zs = [z0 + h * k / rings for k in range(rings + 1)]
+
+    def rf(z):
+        return r0 * (1 - (1 - tip) * (z - z0) / h)
+
+    def of(z):
+        t = (z - z0) / h
+        return (lean[0] * t + bend[0] * math.sin(math.pi * t), lean[1] * t + bend[1] * math.sin(math.pi * t))
+
+    return column(a, name, mats, zs, rf, of, sides, jag=jag, seed=seed, pole=tip <= 0.01, **kw)
+
+
+def log(a, name, mat, x, y, h, r, lean=(0.0, 0.0), sides=5, z0=-0.05, pts=4):
+    """Sharpened vertical stake / palisade log (tapering to a point)."""
+    if pts == 4:
+        path = [(x, y, z0), (x + lean[0] * 0.5, y + lean[1] * 0.5, h * 0.5), (x + lean[0] * 0.9, y + lean[1] * 0.9, h * 0.9),
+                (x + lean[0], y + lean[1], h)]
+        rad = [r, r * 0.96, r * 0.8, 0]
+    else:
+        path = [(x, y, z0), (x + lean[0] * 0.7, y + lean[1] * 0.7, h * 0.7), (x + lean[0], y + lean[1], h)]
+        rad = [r, r * 0.85, 0]
+    return C.tube(a, name, path, rad, mat, sides=sides, smooth=False)
+
+
+def stake(a, name, mat, p0, p1, r, sides=4):
+    """Straight pointed stake from p0 (base) to p1 (tip)."""
+    mid = tuple((p0[i] + p1[i]) / 2 for i in range(3))
+    return C.tube(a, name, [p0, mid, p1], [r, r * 0.8, 0], mat, sides=sides, smooth=False)
+
+
+def horn(a, name, mat, base, dirx, length, r, sweep=135.0, sides=5, seg=5):
+    """Curved bone horn in the XZ plane, arching outward (dirx = +-1) and tapering to a point."""
+    pts, rad = [], []
+    for k in range(seg + 1):
+        t = k / seg
+        th = math.radians(sweep) * t
+        pts.append((base[0] + dirx * length * (1 - math.cos(th)), base[1], base[2] + length * math.sin(th)))
+        rad.append(r * (1 - t) ** 0.8 if k < seg else 0)
+    return C.tube(a, name, pts, rad, mat, sides=sides, smooth=False)
+
+
+def skull(a, tag, loc, s, bone, dark):
+    """Stylised orc skull facing -Y: cranium, muzzle, eye sockets, two tusks."""
+    x, y, z = loc
+    B(a, f"skull cranium {tag}", (0.9 * s, 0.85 * s, 0.72 * s), bone, (x, y, z), (0, 0, 0))
+    B(a, f"skull muzzle {tag}", (0.62 * s, 0.5 * s, 0.34 * s), bone, (x, y - 0.5 * s, z - 0.22 * s))
+    for sx in (-1, 1):
+        B(a, f"skull eye {tag}{sx}", (0.2 * s, 0.1 * s, 0.2 * s), dark, (x + sx * 0.2 * s, y - 0.44 * s, z + 0.06 * s))
+        stake(a, f"skull tusk {tag}{sx}", bone, (x + sx * 0.2 * s, y - 0.62 * s, z - 0.36 * s),
+              (x + sx * 0.26 * s, y - 0.7 * s, z - 0.86 * s), 0.07 * s, sides=4)
+
+
+def brazier(a, tag, x, y, iron, ember, scale=1.0):
+    """Iron tripod bowl with a flat ember-orange coal pad (flat colour only; glow is a later material step)."""
+    s = scale
+    C.cylinder(a, f"brazier bowl {tag}", 0.24 * s, 0.5 * s, iron, loc=(x, y, 1.15 * s), sides=6, radius_top=0.55 * s, bevel=0)
+    C.cylinder(a, f"brazier coals {tag}", 0.5 * s, 0.1 * s, ember, loc=(x, y, 1.38 * s), sides=6, bevel=0)
+    for k in range(3):
+        t = 2 * math.pi * k / 3 + 0.5
+        stake(a, f"brazier leg {tag}{k}", iron, (x + 0.55 * s * math.cos(t), y + 0.55 * s * math.sin(t), 0.0),
+              (x + 0.12 * s * math.cos(t), y + 0.12 * s * math.sin(t), 1.0 * s), 0.07 * s, sides=4)
+
+
+def rubble(a, rnd, n, cx, cy, spread, mat, size=(0.5, 1.0), seed=0, detail=0):
+    for k in range(n):
+        s = rnd.uniform(*size)
+        C.rock(a, f"rubble {k}", (s * 1.3, s, s * 0.7), mat, loc=(cx + rnd.uniform(-spread, spread), cy + rnd.uniform(-spread * 0.4, spread * 0.4), s * 0.22),
+               rot=(0, 0, rnd.uniform(0, 180)), seed=seed + k, detail=detail, jag=0.3)
+
+
+# --------------------------------------------------------------------------- LOD scaffolding (own copy)
+def merge(b, a, name):
+    parts = [o for o in a.objects if o.type == "MESH"]
+    if len(parts) > 1:
+        return C.join(a, parts, name)
+    parts[0].name = parts[0].data.name = f"{b.a.name} | {name}"
+    return parts[0]
+
+
+def sit(o, embed):
+    z0 = min(v.co.z for v in o.data.vertices)
+    o.data.transform(Matrix.Translation((0, 0, -embed - z0)))
+
+
+def lod_loop(b, make, levels, embed=None):
+    """LOD0 into the asset, other levels into hidden collections (same seeds) exported as <id>-lodN.glb."""
+    make(b.a, 0)
+    obj = merge(b, b.a, "MOD mesh")
+    if embed is not None:
+        sit(obj, embed)
+    b.module("mesh", [obj], (0, 0, 0), (1, 1, 1), "scatter-piece", "single mesh, ground pivot")
+    for n in levels:
+        la = b.lod_asset(n)
+        make(la, n)
+        o = merge(b, la, f"LOD{n}")
+        o.hide_render = True
+        o["eldoria_lod"] = n
+        if embed is not None:
+            sit(o, embed)
+    return obj
+
+
+def ring_pts(cx, cy, r, z, n=6, rot=0.0):
+    return [(cx + r * math.cos(rot + 2 * math.pi * i / n), cy + r * math.sin(rot + 2 * math.pi * i / n), z) for i in range(n)]
+
+
+# =========================================================================== LANDMARK 1: war gate
+WG_GX = 3 * MOD          # gate module x origin = 13.44
+TOWER_L = dict(cx=WG_GX + 2.6, cy=MOD, r=2.4, h=11.0)
+TOWER_R = dict(cx=WG_GX + 3 * MOD - 2.7, cy=MOD, r=2.1, h=9.2)
+
+
+def _tower(a, tag, t, mats, seed, accent=False, iron=None, ember=None):
+    cx, cy, r0, h = t["cx"], t["cy"], t["r"], t["h"]
+    lean = (0.5 if tag == "L" else -0.4, 0.0)
+
+    def rf(z):
+        return r0 * (1 - 0.22 * z / h)
+
+    def of(z):
+        return (cx + lean[0] * (z / h) ** 1.5, cy)
+
+    zs = [0.0, 1.8, 3.6, 5.5, 7.4, h - 0.9, h]
+    fm = (lambda k, i: 1 if (k < 2 and i % 3 == 1) else 0) if accent else None
+    column(a, f"tower {tag}", mats, zs, rf, of, sides=6, jag=0.06, aj=0.08, seed=seed, chisel=0.18 if tag == "L" else 0.42,
+           face_mat=fm)
+    for z in (2.6, 5.4, 8.0):
+        if z < h - 1.0:
+            column(a, f"tower band {tag}{z}", iron, [z, z + 0.4], lambda zz: rf(zz) * 1.12, of, sides=6, jag=0.0, aj=0.0, seed=seed)
+    return rf, of
+
+
+def _crown(a, tag, t, rf, of, mat, rnd, n, lmin, lmax):
+    cx, cy, h = t["cx"], t["cy"], t["h"]
+    for k in range(n):
+        th = 2 * math.pi * (k + rnd.uniform(-0.2, 0.2)) / n
+        ln = rnd.uniform(lmin, lmax)
+        ox, oy = of(h - 0.5)
+        r = rf(h - 0.5) * 0.85
+        p0 = (ox + r * math.cos(th), oy + r * math.sin(th), h - 0.7)
+        out = (math.cos(th), math.sin(th))
+        pts = [p0, (p0[0] + out[0] * ln * 0.3, p0[1] + out[1] * ln * 0.3, p0[2] + ln * 0.4),
+               (p0[0] + out[0] * ln * 0.55, p0[1] + out[1] * ln * 0.55, p0[2] + ln * 0.78),
+               (p0[0] + out[0] * ln * 0.45, p0[1] + out[1] * ln * 0.45, p0[2] + ln)]
+        C.tube(a, f"crown spike {tag}{k}", pts, [0.26, 0.2, 0.12, 0], mat, sides=4, smooth=False)
+
+
+def build_war_gate():
+    b = Build("env-ashlands-war-gate", "Ashlands War Gate", max_tris=9000, xy_tol=100.0,
+              props={"eldoria_world": "ashlands", "eldoria_poi": "Orc War Gate",
+                     "eldoria_ground_embed": 0.4,
+                     "eldoria_origin_note": "ROOT = forward-most lower corner of the module grid footprint (not bbox centre); "
+                                            "eldoria_xy_tol waives the centre rule for this modular landmark"})
+    a = b.a
+    bas, char, iron, bone, cloth, ember = (AM(k) for k in ("basalt", "char wood", "iron", "bone", "red cloth", "ember orange"))
+    rnd = random.Random(4101)
+    GX = WG_GX
+
+    # ------------------------------------------------------------ gate module (3 x 2 cells): two towers + lintel
+    mk = b.new_parts()
+    rfL, ofL = _tower(a, "L", TOWER_L, [bas, ember], 41, accent=True, iron=iron)
+    rfR, ofR = _tower(a, "R", TOWER_R, [bas], 77, accent=False, iron=iron)
+    _crown(a, "L", TOWER_L, rfL, ofL, char, random.Random(11), 8, 2.6, 4.6)
+    _crown(a, "R", TOWER_R, rfR, ofR, char, random.Random(23), 6, 1.8, 3.4)
+    # broken top on the right tower: two splinters and fallen debris
+    shard(a, "right splinter a", [bas], 0.5, 2.4, sides=5, rings=2, lean=(0.6, -0.3), z0=TOWER_R["h"] - 0.6, seed=5, tip=0.0,
+          loc=(TOWER_R["cx"] + 0.7, TOWER_R["cy"] + 0.4, 0))
+    pcx = (TOWER_L["cx"] + TOWER_R["cx"]) / 2     # passage centre x
+    yF = MOD - 1.35                               # front beam line
+    yR = MOD + 1.35
+    LZ = 7.2
+    # lintel: two big beams, cross ties, deck, spiked parapet
+    for y, tag in ((yF, "front"), (yR, "rear")):
+        C.beam(a, f"lintel beam {tag}", (TOWER_L["cx"] + 0.6, y, LZ), (TOWER_R["cx"] - 0.4, y, LZ), 1.05, 1.0, char, bevel=0)
+    for i in range(5):
+        x = TOWER_L["cx"] + 1.2 + i * (TOWER_R["cx"] - TOWER_L["cx"] - 2.4) / 4
+        C.beam(a, f"lintel tie {i}", (x, yF - 0.5, LZ + 0.1), (x, yR + 0.5, LZ + 0.1), 0.5, 0.5, char, bevel=0)
+    B(a, "lintel iron strap", (TOWER_R["cx"] - TOWER_L["cx"] - 1.4, 0.16, 0.34), iron, (pcx, yF - 0.58, LZ + 0.2))
+    B(a, "lintel deck", (TOWER_R["cx"] - TOWER_L["cx"] - 1.2, yR - yF + 0.9, 0.28), char, (pcx, MOD, LZ + 0.7))
+    n = 9
+    for i in range(n):
+        x = TOWER_L["cx"] + 1.2 + i * (TOWER_R["cx"] - TOWER_L["cx"] - 2.4) / (n - 1)
+        h = 1.6 + 1.2 * ((i * 5) % 3) / 2 + (1.2 if i in (0, n - 1) else 0)
+        log(a, f"parapet log {i}", char, x, yF - 0.3, LZ + 0.85 + h, 0.2, (rnd.uniform(-0.12, 0.12), -rnd.uniform(0.0, 0.35)), sides=4, z0=LZ + 0.7, pts=3)
+    # raised portcullis: iron bars hanging from the front beam
+    for i in range(8):
+        x = pcx - 1.6 + i * 3.2 / 7
+        stake(a, f"portcullis bar {i}", iron, (x, yF - 0.62, LZ - 0.3), (x, yF - 0.62, LZ - (1.5 + 0.5 * (i % 3))), 0.11, sides=4)
+    # great skull and horns over the passage
+    skull(a, "gate", (pcx, yF - 0.9, LZ + 2.2 + 0.9), 1.9, bone, bas)
+    horn(a, "great horn L", bone, (pcx - 1.1, yF - 0.8, LZ + 2.9), -1, 2.4, 0.3)
+    horn(a, "great horn R", bone, (pcx + 1.1, yF - 0.8, LZ + 2.9), 1, 2.9, 0.3)
+    # tattered banners on the lintel (red cloth, swallow tails)
+    for x, hgt in ((pcx - 1.3, 3.6), (pcx + 1.45, 2.8)):
+        C.banner(a, f"banner {x:.1f}", 1.3, hgt, cloth, loc=(x, yF - 0.7, LZ - 0.45), tail="swallow")
+    # braziers at the tower feet, one skull pike each side
+    brazier(a, "L", TOWER_L["cx"] + 2.9, yF - 1.0, iron, ember)
+    brazier(a, "R", TOWER_R["cx"] - 2.5, yF - 0.8, iron, ember, 0.9)
+    stake(a, "skull pike L", iron, (GX + 5.0, MOD - 3.7, 0.0), (GX + 5.05, MOD - 3.75, 3.7), 0.09)
+    skull(a, "pikeL", (GX + 5.05, MOD - 3.75, 3.95), 0.7, bone, bas)
+    stake(a, "skull pike R", iron, (GX + 8.7, MOD - 3.5, 0.0), (GX + 8.62, MOD - 3.6, 3.0), 0.09)
+    skull(a, "pikeR", (GX + 8.62, MOD - 3.6, 3.25), 0.6, bone, bas)
+    # rear buttress logs
+    for tx, ox in ((TOWER_L["cx"], -1.0), (TOWER_R["cx"], 1.0)):
+        for k, dx in enumerate((-0.9, 0.9)):
+            stake(a, f"buttress {tx:.0f}{k}", char, (tx + dx * 1.4, MOD + 4.4, 0.0), (tx + dx * 0.9 + ox * 0.0, MOD + 2.1, 6.0 - k * 1.0), 0.28, sides=5)
+    # rubble at the base, front and rear
+    rubble(a, rnd, 6, TOWER_L["cx"], MOD - 2.6, 2.2, bas, (0.5, 1.0), seed=900)
+    rubble(a, rnd, 5, TOWER_R["cx"], MOD + 2.6, 2.0, bas, (0.4, 0.9), seed=950)
+    b.module("gate-span", b.parts_since(mk), (GX, 0, 0), (3, 2, 4), "structure",
+             "two asymmetric battered basalt towers (left tall, right broken), spiked log lintel with raised portcullis, "
+             "skull and horns, red banners, braziers; passage ~3.5 m (12 studs) clear")
+    for t, rf_, of_, tag in ((TOWER_L, rfL, ofL, "L"), (TOWER_R, rfR, ofR, "R")):
+        pts = []
+        for z in (0.0, t["h"] * 0.5, t["h"] - 0.5):
+            ox, oy = of_(z)
+            pts += [(ox + rf_(z) * 0.86 * math.cos(2 * math.pi * i / 6), oy + rf_(z) * 0.86 * math.sin(2 * math.pi * i / 6), z) for i in range(6)]
+        b.col_hull(f"tower {tag}", pts, "gate-span")
+    b.col_box("lintel deck", (TOWER_R["cx"] - TOWER_L["cx"], yR - yF + 1.0, 1.5), (pcx, MOD, LZ + 0.35), "gate-span")
+
+    # ------------------------------------------------------------ wing A (west): tall palisade, stake apron
+    def palisade(x0, x1, step, hmin, hmax, rr, broken, tag):
+        x = x0
+        i = 0
+        while x < x1:
+            for row, dy in ((0, -0.24), (1, 0.3)):
+                xx = x + (0.0 if row == 0 else step * 0.5)
+                if xx > x1:
+                    continue
+                h = rr.uniform(hmin, hmax)
+                if rr.random() < broken:
+                    h = rr.uniform(2.6, 3.8)
+                log(a, f"{tag} log {i}{row}", char, xx, MOD + dy, h, rr.uniform(0.27, 0.34), (rr.uniform(-0.2, 0.2), rr.uniform(-0.18, 0.18)))
+            i += 1
+            x += step
+
+    mk = b.new_parts()
+    rw = random.Random(4102)
+    palisade(0.5, 12.8, 0.66, 5.6, 7.9, rw, 0.12, "wingA")
+    log(a, "wingA end post", char, 13.0, MOD, 8.8, 0.38, (-0.3, 0.0), sides=6)
+    B(a, "wingA rail low", (12.8, 0.16, 0.26), iron, (6.7, MOD - 0.56, 2.2))
+    B(a, "wingA rail high", (12.6, 0.16, 0.26), iron, (6.5, MOD - 0.56, 4.6))
+    for i in range(9):
+        x = 1.0 + i * 1.4 + rw.uniform(-0.15, 0.15)
+        stake(a, f"wingA apron stake {i}", char, (x, MOD - 2.6, 0.0), (x + rw.uniform(-0.2, 0.2), MOD - 4.3, 1.3 + rw.uniform(0, 0.5)), 0.17)
+    for i in range(5):
+        x = 1.8 + i * 2.7
+        stake(a, f"wingA brace {i}", char, (x, MOD + 3.4, 0.0), (x + 0.2, MOD + 0.6, 4.6 - (i % 2) * 0.9), 0.24, sides=5)
+    stake(a, "wingA skull pike", iron, (3.3, MOD - 1.6, 0.0), (3.35, MOD - 1.65, 4.2), 0.09)
+    skull(a, "wingA", (3.35, MOD - 1.65, 4.45), 0.7, bone, bas)
+    C.banner(a, "wingA banner", 1.2, 3.0, cloth, loc=(9.6, MOD - 0.75, 6.1), tail="swallow")
+    rubble(a, rw, 6, 6.5, MOD - 1.3, 5.6, bas, (0.35, 0.85), seed=1200)
+    brazier(a, "wingA", 11.4, MOD - 1.6, iron, ember, 0.85)
+    b.module("wing-west", b.parts_since(mk), (0, 0, 0), (3, 2, 2), "structure",
+             "spiked charred-log palisade in two staggered rows, uneven and partly broken, leaning stake apron, rear braces, "
+             "skull pike, banner, brazier; joins the gate-span at x = 13.44 m")
+    b.col_box("wing west line", (12.8, 1.6, 4.0), (6.9, MOD, 2.0), "wing-west")
+
+    # ------------------------------------------------------------ wing B (east): watch platform and collapsed section
+    mk = b.new_parts()
+    X0 = WG_GX + 3 * MOD     # 26.88
+    rw = random.Random(4103)
+    palisade(X0 + 0.5, X0 + 8.4, 0.66, 5.2, 7.2, rw, 0.2, "wingB")
+    # collapsed section: logs fallen and leaning on each other
+    for i in range(6):
+        x = X0 + 8.8 + i * 0.7
+        h = rw.uniform(3.0, 5.2)
+        stake(a, f"wingB fallen {i}", char, (x, MOD + 0.4, 0.0), (x + 2.4 + rw.uniform(0, 1.2), MOD + 1.2 + rw.uniform(-0.6, 0.6), h), 0.3, sides=5)
+    # watch platform on four stilts
+    px, py, pz = X0 + 11.6, MOD, 6.4
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            log(a, f"wingB stilt {sx}{sy}", char, px + sx * 1.5, py + sy * 1.5, pz + 0.4, 0.34, (-sx * 0.1, -sy * 0.1), sides=5, pts=3)
+    B(a, "wingB deck", (3.9, 3.9, 0.3), char, (px, py, pz + 0.15))
+    for k, (dx, dy) in enumerate(((-1.8, -1.8), (1.8, -1.8), (-1.8, 1.8), (1.8, 1.8))):
+        stake(a, f"wingB corner spike {k}", char, (px + dx, py + dy, pz + 0.3), (px + dx * 1.15, py + dy * 1.15, pz + 3.4 - 0.7 * (k % 2)), 0.2, sides=4)
+    for i in range(7):
+        x = px - 1.7 + i * 0.57
+        log(a, f"wingB rail log {i}", char, x, py - 1.8, pz + 1.5 + (i % 2) * 0.4, 0.14, (0, 0), sides=4, z0=pz + 0.3, pts=3)
+    for sx in (-1, 1):
+        for i in range(3):
+            y = py - 0.9 + i * 0.9
+            log(a, f"wingB side log {sx}{i}", char, px + sx * 1.8, y, pz + 1.3 + (i % 2) * 0.4, 0.14, (0, 0), sides=4, z0=pz + 0.3, pts=3)
+    B(a, "wingB iron band", (3.8, 0.12, 0.2), iron, (px, py - 1.9, pz + 0.9))
+    skull(a, "wingB", (px, py - 1.95, pz + 2.1), 0.8, bone, bas)
+    for k in range(7):
+        B(a, f"wingB ladder rung {k}", (0.9, 0.12, 0.12), char, (px - 1.9, py - 2.9 - 0.2 * k, 0.5 + k * 0.85), (0, 0, 0))
+    for dx in (-0.45, 0.45):
+        stake(a, f"wingB ladder rail {dx}", char, (px - 1.9 + dx, py - 2.9, 0.0), (px - 1.9 + dx, py - 4.1, 6.5), 0.07, sides=4)
+    C.banner(a, "wingB banner", 1.1, 2.6, cloth, loc=(X0 + 4.2, MOD - 0.75, 5.4), tail="swallow")
+    brazier(a, "wingB", X0 + 6.0, MOD - 1.7, iron, ember)
+    rubble(a, rw, 6, X0 + 6.5, MOD + 0.6, 6.0, bas, (0.35, 0.85), seed=1500)
+    b.module("wing-east", b.parts_since(mk), (X0, 0, 0), (3, 2, 2), "structure",
+             "shorter palisade with a collapsed section and a spiked watch platform on four stilts; joins the gate-span at x = 26.88 m")
+    b.col_box("wing east line", (8.0, 1.6, 4.0), (X0 + 4.4, MOD, 2.0), "wing-east")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            b.col_box(f"wing east stilt {sx}{sy}", (0.8, 0.8, pz), (px + sx * 1.5, py + sy * 1.5, pz / 2), "wing-east")
+    b.col_box("wing east deck", (3.9, 3.9, 0.4), (px, py, pz + 0.15), "wing-east")
+
+    return b, {"description": "Ashlands orc war gate: asymmetric battered basalt towers with a spiked log lintel, portcullis, skull and horns, "
+                              "flanked by a west palisade wing and an east wing with a watch platform and collapsed section; three modules "
+                              "on the 16-stud grid (48 studs each along +X).",
+               "max_triangles": 9000, "generator": f"{GENERATOR} (build_war_gate)",
+               "pivot": "ROOT at the footprint corner (min X, min Y, Z = 0); each module's origin is its grid-cell minimum corner; "
+                        "assembled x: west wing 0-13.44 m, gate 13.44-26.88 m, east wing 26.88-40.32 m",
+               "notes": "Static blockout (flat Ashlands colours, no texture). Ember orange is a flat colour; the glow material is open. "
+                        "The passage between the towers has no collision proxy; wing and tower proxies are boxes/hulls."}
+
+
+# =========================================================================== LANDMARK 2: obsidian forge spire
+SP_C = MOD * 1.5          # spire axis centre x = y = 6.72
+SP_H = 31.0
+SP_Z1 = 2 * MOD           # 8.96, shaft module origin
+SP_Z2 = 5 * MOD           # 22.4, crown module origin
+
+
+def sp_r(z):
+    return 2.7 * max(0.05, 1 - z / SP_H) ** 1.35 + 0.12
+
+
+def sp_o(z):
+    t = z / SP_H
+    return (SP_C + 3.4 * t ** 1.7 + 0.35 * math.sin(z * 0.8), SP_C - 1.6 * t ** 1.5 + 0.25 * math.sin(z * 0.55 + 1.0))
+
+
+def build_obsidian_spire():
+    b = Build("env-ashlands-obsidian-spire", "Ashlands Obsidian Forge Spire", max_tris=9000, xy_tol=100.0,
+              props={"eldoria_world": "ashlands", "eldoria_poi": "Obsidian Forge Spire", "eldoria_ground_embed": 0.4,
+                     "eldoria_origin_note": "ROOT = forward-most lower corner of the module grid footprint (not bbox centre); "
+                                            "eldoria_xy_tol waives the centre rule for this modular landmark"})
+    a = b.a
+    bas, obs, ember, ash, iron, bone = (AM(k) for k in ("basalt", "obsidian", "ember orange", "ash grey", "iron", "bone"))
+    rnd = random.Random(4201)
+
+    # ------------------------------------------------------------ crag base module (3 x 3 cells, 2 cells high)
+    mk = b.new_parts()
+    base_o = lambda z: (SP_C - 0.6 * z / 7.0, SP_C + 0.4 * z / 7.0)
+    base_r = lambda z: 4.5 * (1 - 0.7 * z / 7.0)
+    column(a, "crag mass", [bas, ember], [0.0, 1.8, 3.6, 5.4, 7.0], base_r, base_o, sides=8, jag=0.2, aj=0.1, seed=88,
+           face_mat=lambda k, i: 1 if (k < 3 and i % 3 == 1) else 0)
+    zsn = [0.0, 1.5, 3.0, 4.5, 6.0, 7.5, SP_Z1]
+    column(a, "needle base", [obs], zsn, sp_r, sp_o, sides=7, jag=0.1, aj=0.1, seed=7)
+    for k in range(7):
+        th = 2 * math.pi * (k + rnd.uniform(-0.25, 0.25)) / 7
+        rr = rnd.uniform(3.1, 3.7)
+        ox, oy = SP_C + rr * math.cos(th), SP_C + rr * math.sin(th)
+        h = rnd.uniform(3.4, 7.6)
+        out = (math.cos(th), math.sin(th))
+        lean = rnd.uniform(-0.5, 1.2)
+        shard(a, f"crag blade {k}", [obs if k % 2 == 0 else bas], rnd.uniform(0.8, 1.3), h, sides=5, rings=3,
+              lean=(out[0] * lean, out[1] * lean), bend=(rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3)), seed=300 + k,
+              loc=(ox, oy, -0.2))
+    # ash drifts and boulders around the foot
+    for k in range(6):
+        th = 2 * math.pi * k / 6 + 0.4
+        rr = 5.0 + rnd.uniform(-0.2, 0.9)
+        s = rnd.uniform(0.9, 1.5)
+        C.rock(a, f"foot boulder {k}", (s * 1.5, s * 1.2, s * 0.8), ash if k % 2 else bas, loc=(SP_C + rr * math.cos(th), SP_C + rr * math.sin(th), s * 0.12),
+               rot=(0, 0, k * 40), seed=500 + k, detail=1, jag=0.3)
+    # forge hearth at the front: basalt block, iron frame, ember pad
+    hx, hy = SP_C + 0.3, 3.4
+    B(a, "hearth block", (3.4, 2.4, 2.4), bas, (hx, hy, 1.2))
+    for sx in (-1, 1):
+        B(a, f"hearth jamb {sx}", (0.3, 0.3, 1.9), iron, (hx + sx * 0.8, hy - 1.25, 1.0))
+    B(a, "hearth lintel", (1.9, 0.3, 0.3), iron, (hx, hy - 1.25, 2.0))
+    B(a, "hearth ember pad", (1.3, 0.1, 1.5), ember, (hx, hy - 1.2, 0.85))
+    for k, (dx, dz) in enumerate(((-0.5, 2.7), (0.5, 3.2))):
+        stake(a, f"hearth chimney {k}", iron, (hx + dx, hy + 0.5, 2.3), (hx + dx * 1.4, hy + 0.7, dz + 1.6), 0.28, sides=4)
+    # impaled skulls on iron pikes
+    for k, (dx, dy, hh) in enumerate(((-3.6, -3.4, 4.0), (3.9, -3.0, 3.0), (-0.9, -4.5, 2.4))):
+        px_, py_ = SP_C + dx, SP_C + dy
+        stake(a, f"pike {k}", iron, (px_, py_, 0.0), (px_ + 0.05, py_ - 0.05, hh), 0.09)
+        skull(a, f"spire{k}", (px_ + 0.05, py_ - 0.05, hh + 0.28), 0.65, bone, bas)
+    b.module("crag-base", b.parts_since(mk), (0, 0, 0), (3, 3, 2), "structure",
+             "jagged basalt crag with lava-crust fissures (flat ember colour), obsidian blades, forge hearth with iron frame, skull pikes")
+    pts = []
+    for z in (0.0, 3.5, 7.0):
+        ox, oy = base_o(z)
+        pts += [(ox + base_r(z) * 0.85 * math.cos(2 * math.pi * i / 8), oy + base_r(z) * 0.85 * math.sin(2 * math.pi * i / 8), z) for i in range(8)]
+    b.col_hull("crag hull", pts, "crag-base")
+    b.col_box("hearth block", (3.4, 2.4, 2.4), (hx, hy, 1.2), "crag-base")
+
+    # ------------------------------------------------------------ shaft module (needle + leaning ledge blades)
+    mk = b.new_parts()
+    zsn = [SP_Z1 + k * (SP_Z2 - SP_Z1) / 8 for k in range(9)]
+    column(a, "needle shaft", [obs, ember], zsn, sp_r, sp_o, sides=7, jag=0.1, aj=0.1, seed=7,
+           face_mat=lambda k, i: 1 if (k in (1, 4) and i == 3) or (k == 6 and i == 1) else 0)
+    for k, (zb, th, h, lean) in enumerate(((9.4, 0.4, 5.5, 1.9), (12.5, 2.6, 6.8, 2.2), (15.5, 4.4, 5.2, 1.6), (18.0, 5.8, 4.6, 1.3))):
+        ox, oy = sp_o(zb)
+        rr = sp_r(zb) * 0.7
+        out = (math.cos(th), math.sin(th))
+        shard(a, f"ledge blade {k}", [obs if k % 2 == 0 else bas], 0.7 - 0.05 * k, h, sides=5, rings=3, lean=(out[0] * lean, out[1] * lean),
+              bend=(0.25 * out[1], -0.25 * out[0]), z0=zb, seed=700 + k, loc=(ox + out[0] * rr, oy + out[1] * rr, 0))
+    b.module("spire-shaft", b.parts_since(mk), (0, 0, SP_Z1), (3, 3, 3), "structure",
+             "tapering crooked obsidian needle with four leaning ledge blades and a few ember fissure faces")
+    pts = []
+    for z in (SP_Z1, (SP_Z1 + SP_Z2) / 2, SP_Z2):
+        ox, oy = sp_o(z)
+        pts += [(ox + sp_r(z) * 0.82 * math.cos(2 * math.pi * i / 7), oy + sp_r(z) * 0.82 * math.sin(2 * math.pi * i / 7), z) for i in range(7)]
+    b.col_hull("shaft hull", pts, "spire-shaft")
+
+    # ------------------------------------------------------------ crown module: needle tip, forge platform, iron claws
+    mk = b.new_parts()
+    zsn = [SP_Z2, 24.0, 25.6, 27.0, 28.4, 29.7, SP_H]
+    column(a, "needle tip", [obs], zsn, sp_r, sp_o, sides=7, jag=0.1, aj=0.1, seed=7, pole=True)
+    PZ = 24.6
+    pox, poy = sp_o(PZ)
+    column(a, "forge platform", [iron], [PZ - 0.2, PZ + 0.2], lambda z: 3.2, lambda z: (pox, poy), sides=8, jag=0.0, aj=0.0, seed=3)
+    for k in range(8):
+        t = 2 * math.pi * (k + 0.5) / 8
+        stake(a, f"platform tooth {k}", iron, (pox + 3.1 * math.cos(t), poy + 3.1 * math.sin(t), PZ - 0.2),
+              (pox + 3.4 * math.cos(t), poy + 3.4 * math.sin(t), PZ - 1.6 - 0.5 * (k % 2)), 0.22, sides=4)
+        stake(a, f"platform rail spike {k}", iron, (pox + 2.9 * math.cos(t), poy + 2.9 * math.sin(t), PZ + 0.2),
+              (pox + 3.0 * math.cos(t), poy + 3.0 * math.sin(t), PZ + 1.3 + 0.4 * (k % 3)), 0.1, sides=4)
+    for k in range(4):
+        t = 2 * math.pi * k / 4 + 0.4
+        stake(a, f"platform strut {k}", iron, (pox + 2.8 * math.cos(t), poy + 2.8 * math.sin(t), PZ - 0.1),
+              (sp_o(SP_Z2 + 0.4)[0] + 0.3 * math.cos(t), sp_o(SP_Z2 + 0.4)[1] + 0.3 * math.sin(t), SP_Z2 + 0.4), 0.2, sides=4)
+    for k, (dx, dy, hh) in enumerate(((1.4, 0.9, 3.4), (-1.5, 0.4, 2.7), (0.2, 1.7, 2.1))):
+        column(a, f"forge stack {k}", [bas], [PZ + 0.2, PZ + 0.2 + hh * 0.5, PZ + 0.2 + hh], lambda z, hh=hh: 0.55 - 0.1 * (z - PZ) / hh, lambda z, dx=dx, dy=dy: (pox + dx, poy + dy),
+               sides=4, jag=0.05, aj=0.05, seed=20 + k)
+    B(a, "forge mouth", (1.5, 0.3, 1.0), AM("ember orange"), (pox, poy - 2.0, PZ + 0.8))
+    B(a, "forge hood", (2.3, 0.9, 0.35), iron, (pox, poy - 1.9, PZ + 1.5))
+    for k in range(5):
+        t = 2 * math.pi * k / 5 + 0.3
+        pts, rad = [], []
+        for j in range(6):
+            u = j / 5
+            ang_out = math.sin(math.pi * u) * 1.9
+            ox, oy = sp_o(27.0 + 5.6 * u)
+            pts.append((ox + (sp_r(27.0 + 5.6 * u) + 0.1 + ang_out) * math.cos(t), oy + (sp_r(27.0 + 5.6 * u) + 0.1 + ang_out) * math.sin(t), 27.0 + 5.6 * u))
+            rad.append(0.32 * (1 - u) ** 0.7 if j < 5 else 0)
+        C.tube(a, f"iron claw {k}", pts, rad, iron, sides=4, smooth=False)
+    b.module("spire-crown", b.parts_since(mk), (0, 0, SP_Z2), (3, 3, 2), "structure",
+             "needle tip, iron forge platform with teeth, three basalt stacks, ember furnace mouth, five curved iron claws")
+    pts = []
+    for z in (SP_Z2, 26.0, 28.0):
+        ox, oy = sp_o(z)
+        pts += [(ox + sp_r(z) * 0.82 * math.cos(2 * math.pi * i / 7), oy + sp_r(z) * 0.82 * math.sin(2 * math.pi * i / 7), z) for i in range(7)]
+    b.col_hull("crown hull", pts, "spire-crown")
+
+    return b, {"description": "Ashlands obsidian forge spire: a 31 m crooked obsidian needle on a basalt crag with lava-crust fissures, "
+                              "crowned by an orc iron forge platform and claws; three stacked modules (crag, shaft, crown) on the 16-stud grid.",
+               "max_triangles": 9000, "generator": f"{GENERATOR} (build_obsidian_spire)",
+               "pivot": "ROOT at the footprint corner; modules stacked on whole grid cells (z = 0, 8.96 m, 22.4 m)",
+               "notes": "Static blockout, flat colours. Forge glow and lava glow are flat ember orange (glow material is open). "
+                        "No landmark LODs: a far-distance merged proxy would exceed the 64-stud module limit and is a SLIM/Studio decision."}
+
+
+# =========================================================================== SCATTER
+def hull_from(b, name, pts, module="mesh"):
+    return b.col_hull(name, pts, module)
+
+
+# ---- charred dead trees
+TREES = {
+    "a": dict(name="Charred Dead Tree A", seed=611, trunk=[(0, 0, 0), (0.35, 0.1, 2.6), (-0.2, 0.4, 5.2), (0.2, 0.0, 7.6), (0.6, -0.3, 9.2)],
+              rad=[0.62, 0.5, 0.36, 0.24, 0.0], nbr=7, desc="tall forked snag with hooked, kinked limbs, about 9 m"),
+    "b": dict(name="Charred Dead Tree B", seed=641, trunk=[(0, 0, 0), (0.15, 0.1, 1.6), (-0.1, 0.0, 3.2), (0.1, 0.0, 4.6)],
+              rad=[0.95, 0.82, 0.7, 0.6], nbr=3, desc="split, burnt-out stump with two splinters and a smouldering crack, about 7 m"),
+}
+
+
+def make_tree(key):
+    d = TREES[key]
+
+    def make(a, lod):
+        char, ash, ember = AM("char wood"), AM("ash grey"), AM("ember orange")
+        rnd = random.Random(d["seed"])
+        sides = (6, 5, 4)[lod]
+        tr = d["trunk"]
+        rad = d["rad"]
+        if lod == 2:
+            tr = [tr[0], tr[len(tr) // 2], tr[-1]]
+            rad = [rad[0], rad[len(rad) // 2], rad[-1]]
+        C.tube(a, "trunk", tr, rad, char, sides=sides, smooth=False)
+        nroots = (6, 4, 3)[lod]
+        r0 = d["rad"][0]
+        for i in range(nroots):
+            ang = 2 * math.pi * i / nroots + 0.5
+            C.tube(a, f"root {i}", [(r0 * 0.4 * math.cos(ang), r0 * 0.4 * math.sin(ang), 0.7), (r0 * 1.3 * math.cos(ang), r0 * 1.3 * math.sin(ang), 0.15),
+                                    (r0 * 2.2 * math.cos(ang), r0 * 2.2 * math.sin(ang), -0.04)], [0.28, 0.2, 0.05], char, sides=max(3, sides - 2), smooth=False)
+        nbr = (d["nbr"], max(2, d["nbr"] - 2), max(1, d["nbr"] // 3))[lod]
+        full = d["trunk"]
+        for k in range(d["nbr"]):
+            t = 0.35 + 0.6 * k / max(1, d["nbr"] - 1) if key == "a" else 0.55 + 0.3 * k
+            zi = min(len(full) - 2, int(t * (len(full) - 1)))
+            f = min(1.0, max(0.0, t * (len(full) - 1) - zi))
+            p0 = tuple(full[zi][j] * (1 - f) + full[zi + 1][j] * f for j in range(3))
+            th = rnd.uniform(0, 2 * math.pi)
+            ln = (rnd.uniform(2.0, 4.3) if key == "a" else rnd.uniform(1.0, 1.8)) * (1.0 - 0.1 * k / d["nbr"])
+            if k >= nbr:
+                continue
+            o = (math.cos(th), math.sin(th))
+            kink = rnd.uniform(-0.5, 0.5)
+            hook = rnd.choice((-0.35, 0.35, 0.5))
+            p1 = (p0[0] + o[0] * ln * 0.45, p0[1] + o[1] * ln * 0.45, p0[2] + ln * 0.32)
+            p2 = (p1[0] + (o[0] - kink * o[1]) * ln * 0.35, p1[1] + (o[1] + kink * o[0]) * ln * 0.35, p1[2] + ln * 0.1)
+            p3 = (p2[0] + o[0] * ln * 0.2, p2[1] + o[1] * ln * 0.2, p2[2] + ln * hook)
+            br = 0.2 * (1 - 0.35 * t)
+            C.tube(a, f"limb {k}", [p0, p1, p2, p3] if lod < 2 else [p0, p2, p3], [br, br * 0.75, br * 0.5, 0] if lod < 2 else [br, br * 0.5, 0],
+                   char, sides=max(3, sides - 2), smooth=False)
+        if key == "b":
+            top = d["trunk"][-1]
+            for k, (dx, h, lean) in enumerate(((0.3, 2.9, (0.9, 0.2)), (-0.35, 1.9, (-0.7, 0.4)), (0.0, 1.3, (0.1, -0.8)))):
+                if k >= (3, 2, 2)[lod]:
+                    continue
+                shard(a, f"splinter {k}", [char], 0.34 - 0.06 * k, h, sides=max(3, sides - 2), rings=(2, 1, 1)[lod], lean=lean, z0=top[2] - 0.2,
+                      seed=d["seed"] + k, loc=(top[0] + dx, top[1] + 0.2 * k, 0))
+            if lod < 2:
+                B(a, "ember crack a", (0.16, 0.5, 1.6), ember, (top[0], top[1] - 0.58, top[2] - 0.7), (0, 0, 5))
+                B(a, "ember crack b", (0.12, 0.4, 0.9), ember, (top[0] + 0.32, top[1] - 0.55, top[2] - 1.7), (0, 0, -8))
+            if lod == 0:
+                stake(a, "fallen log", char, (1.8, 0.8, 0.28), (4.9, 1.4, 0.3), 0.3, sides=5)
+        if lod < 2:
+            C.rock(a, "ash mound", (3.0, 2.6, 0.5), ash, loc=(0.0, 0.0, 0.1), seed=d["seed"], detail=1 - lod, jag=0.25)
+
+    def build():
+        b = Build(f"env-ashlands-dead-tree-{key}", d["name"], max_tris=2200, xy_tol=3.5,
+                  props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.3,
+                         "eldoria_pivot_note": "ground at the trunk centre; limbs are asymmetric so the bbox-centre rule is waived (tolerance 3.5 m)"})
+        lod_loop(b, make, (1, 2))
+        tp, tr = d["trunk"], d["rad"]
+        ring = []
+        for (px, py, pz), r in list(zip(tp, tr))[:3]:
+            ring += [(px + r * math.cos(2 * math.pi * i / 6), py + r * math.sin(2 * math.pi * i / 6), pz) for i in range(6)]
+        b.col_hull("trunk", ring, "mesh")
+        return b, {"description": f"Ashlands {d['name']}: {d['desc']}; LOD0/1/2 provided.", "max_triangles": 2200, "generator": f"{GENERATOR} (make_tree)",
+                   "pivot": "ground at the trunk base (not bbox centre)",
+                   "notes": "Flat-colour charred snag, no leaves, no texture; trunk collides (hull), limbs do not."}
+    return build
+
+
+# ---- basalt columns
+def make_columns():
+    rnd0 = random.Random(731)
+    cols = [(0.0, 0.0, 0.95, 6.3, (0.5, 0.2), 1)]
+    for k in range(5):
+        th = 2 * math.pi * (k + rnd0.uniform(-0.2, 0.2)) / 5
+        rr = rnd0.uniform(1.8, 2.2)
+        cols.append((rr * math.cos(th), rr * math.sin(th), rnd0.uniform(0.6, 0.85), rnd0.uniform(2.6, 4.9), (math.cos(th) * rnd0.uniform(0.1, 0.6), math.sin(th) * rnd0.uniform(0.1, 0.6)), 1))
+    for k in range(6):
+        th = 2 * math.pi * (k + rnd0.uniform(-0.3, 0.3)) / 6 + 0.3
+        rr = rnd0.uniform(3.2, 3.9)
+        cols.append((rr * math.cos(th), rr * math.sin(th), rnd0.uniform(0.5, 0.7), rnd0.uniform(0.7, 2.3), (0.0, 0.0), 0))
+    hulls = []
+
+    def make(a, lod):
+        bas, bd, ash = AM("basalt"), AM("basalt dark"), AM("ash light")
+        keep = (len(cols), 9, 6)[lod]
+        sides = (6, 6, 4)[lod]
+        rings = (2, 1, 1)[lod]
+        rr = random.Random(732)
+        for k, (x, y, r, h, lean, tall) in enumerate(cols[:keep]):
+            m = [bas, bd, ash] if k % 2 == 0 else [bd, bas, ash]
+            ch = rr.uniform(-0.6, 0.6)
+            o = shard(a, f"column {k}", m, r, h + 0.3, sides=sides, rings=rings, tip=0.92, lean=lean, z0=-0.3, seed=740 + k, jag=0.1 if lod < 2 else 0.0,
+                      cap_mat=2, chisel=ch, loc=(x, y, 0))
+            if lod == 0:
+                pts = [tuple(v.co) for v in o.data.vertices]
+                if tall:
+                    hulls.append((f"column {k}", pts))
+        if lod == 0:
+            shard(a, "fallen column", [bd, bas, ash], 0.6, 3.4, sides=6, rings=2, tip=0.9, seed=790, jag=0.1, cap_mat=2, rot=(0, 90, 24), loc=(-1.6, 3.4, 0.55))
+
+    def build():
+        hulls.clear()
+        b = Build("env-ashlands-basalt-columns", "Ashlands Basalt Columns", max_tris=900, xy_tol=1.8,
+                  props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.45,
+                         "eldoria_pivot_note": "ground at the cluster centre; columns embedded 0.3 m"})
+        lod_loop(b, make, (1, 2))
+        for name, pts in hulls:
+            b.col_hull(name, pts, "mesh")
+        return b, {"description": "Ashlands basalt columns: cluster of 12 hexagonal columns (one tall, rings of lower broken ones) plus a fallen column; LOD0/1/2 provided.",
+                   "max_triangles": 900, "generator": f"{GENERATOR} (make_columns)", "pivot": "ground at the cluster centre; embedded 0.3 m",
+                   "notes": "Flat-colour blockout; hull proxies for the six tall columns only (low stubs and the fallen column do not collide)."}
+    return build
+
+
+# ---- obsidian shards
+def make_shards():
+    rnd0 = random.Random(811)
+    spec = []
+    for k in range(7):
+        th = 2 * math.pi * (k + rnd0.uniform(-0.25, 0.25)) / 7
+        rr = 0.0 if k == 0 else rnd0.uniform(0.9, 1.7)
+        out = (math.cos(th), math.sin(th))
+        h = 5.4 if k == 0 else rnd0.uniform(2.0, 4.2)
+        lean = rnd0.uniform(0.8, 2.1) if k else 0.9
+        spec.append((rr * out[0], rr * out[1], rnd0.uniform(0.5, 0.85) if k else 0.9, h, (out[0] * lean, out[1] * lean),
+                     (rnd0.uniform(-0.4, 0.4), rnd0.uniform(-0.4, 0.4))))
+    hulls = []
+
+    def make(a, lod):
+        obs, bas, ember = AM("obsidian"), AM("basalt"), AM("ember orange")
+        keep = (7, 5, 4)[lod]
+        rings = (3, 2, 1)[lod]
+        sides = (5, 4, 4)[lod]
+        for k, (x, y, r, h, lean, bend) in enumerate(spec[:keep]):
+            o = shard(a, f"shard {k}", [obs, ember], r, h, sides=sides, rings=rings, lean=lean, bend=bend if lod < 2 else (0, 0), seed=820 + k,
+                      jag=0.12 if lod < 2 else 0.0, z0=-0.3, loc=(x, y, 0), face_mat=(lambda kk, i: 1 if (kk == 0 and i == 1 and lod < 2) else 0))
+            if lod == 0 and k < 3:
+                hulls.append((f"shard {k}", [tuple(v.co) for v in o.data.vertices]))
+        n = (5, 3, 2)[lod]
+        rr = random.Random(830)
+        for k in range(n):
+            th = 2 * math.pi * k / n + 0.7
+            s = rr.uniform(0.5, 0.9)
+            C.rock(a, f"rubble {k}", (s * 1.4, s, s * 0.6), bas, loc=(2.4 * math.cos(th), 2.4 * math.sin(th), 0.05), rot=(0, 0, k * 50), seed=840 + k,
+                   detail=(1, 0, 0)[lod], jag=0.3)
+
+    def build():
+        hulls.clear()
+        b = Build("env-ashlands-obsidian-shards", "Ashlands Obsidian Shards", max_tris=900, xy_tol=2.2,
+                  props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.45,
+                         "eldoria_pivot_note": "ground at the cluster centre; shards embedded 0.3 m"})
+        lod_loop(b, make, (1, 2))
+        for name, pts in hulls:
+            b.col_hull(name, pts, "mesh")
+        return b, {"description": "Ashlands obsidian shards: seven crooked glossy-black blades leaning out of a basalt rubble ring; LOD0/1/2 provided.",
+                   "max_triangles": 900, "generator": f"{GENERATOR} (make_shards)", "pivot": "ground at the cluster centre; embedded 0.3 m",
+                   "notes": "Flat obsidian colour (rough 0.28), no reflection map; three hull proxies for the largest blades."}
+    return build
+
+
+# ---- rocks: ash boulder and lava-crust rock
+def cap_faces(obj, idx, thr):
+    for p in obj.data.polygons:
+        if p.normal.z > thr:
+            p.material_index = idx
+
+
+def make_ash_boulder():
+    parts = [((3.2, 2.7, 2.4), (0, 0, 0.95), 10, 0.3), ((1.3, 1.1, 0.8), (2.2, -1.3, 0.25), 55, 0.28), ((0.9, 0.8, 0.6), (-1.8, 1.4, 0.2), 120, 0.26)]
+
+    def make(a, lod):
+        ash, bas, light = AM("ash grey"), AM("basalt"), AM("ash light")
+        for k, (size, loc, rz, jag) in enumerate(parts):
+            if lod == 2 and k == 2:
+                continue
+            det = {0: 2 if k == 0 else 1, 1: 1 if k == 0 else 0, 2: 0}[lod]
+            o = C.rock(a, f"rock {k}", size, [ash if k % 2 == 0 else bas, light], loc=loc, rot=(0, 0, rz), seed=910 + k, detail=det, jag=jag * 1.4)
+            cap_faces(o, 1, 0.45)
+        if lod < 2:
+            o = C.rock(a, "ash drift", (5.2, 4.2, 0.6), light, loc=(0.2, 0.2, 0.0), seed=930, detail=1 - lod, jag=0.2)
+
+    def build():
+        b = Build("env-ashlands-ash-boulder", "Ashlands Ash Boulder", max_tris=1200, xy_tol=1.8,
+                  props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.5, "eldoria_pivot_note": "ground at the pile centre"})
+        o = lod_loop(b, make, (1, 2), embed=0.3)
+        b.col_hull("rock hull", [tuple(v.co) for v in o.data.vertices], "mesh")
+        return b, {"description": "Ashlands ash boulder: a large faceted boulder with two satellites, ash-light on all up-facing faces and a low ash drift around the foot; LOD0/1/2 provided.",
+                   "max_triangles": 1200, "generator": f"{GENERATOR} (make_ash_boulder)", "pivot": "ground at the pile centre; embedded 0.3 m",
+                   "notes": "Ash cover is a flat light-grey material on up-facing faces (no texture)."}
+    return build
+
+
+def make_lava_rock():
+    parts = [((4.6, 3.8, 1.3), (0, 0, 0.5), 8, 0.28, (0, 0)), ((2.3, 1.9, 0.75), (-1.9, -1.1, 0.75), 35, 0.25, (10, -8)),
+             ((2.0, 1.6, 0.7), (2.0, 1.2, 0.8), 150, 0.25, (-9, 12)), ((1.2, 1.0, 0.6), (1.1, -2.0, 0.3), 70, 0.22, (0, 0))]
+    cracks = [[(-2.2, -0.4), (-1.0, 0.3), (-0.2, -0.2), (0.9, 0.5), (2.1, 0.0)], [(-0.2, -0.2), (0.2, -1.4), (0.9, -1.9)],
+              [(0.9, 0.5), (1.1, 1.5), (1.9, 1.8)]]
+
+    def seg_dist(p, a_, b_):
+        ax, ay = a_
+        bx, by = b_
+        dx, dy = bx - ax, by - ay
+        t = max(0.0, min(1.0, ((p[0] - ax) * dx + (p[1] - ay) * dy) / (dx * dx + dy * dy)))
+        return math.hypot(p[0] - ax - t * dx, p[1] - ay - t * dy)
+
+    def make(a, lod):
+        crust, ember, bd = AM("basalt"), AM("ember orange"), AM("basalt dark")
+        w = (0.13, 0.22, 0.4)[lod]
+        for k, (size, loc, rz, jag, tilt) in enumerate(parts):
+            if lod == 2 and k > 1:
+                continue
+            det = {0: 2 if k == 0 else 1, 1: 1 if k == 0 else 0, 2: 0}[lod]
+            o = C.rock(a, f"crust {k}", size, [crust if k % 2 == 0 else bd, ember], loc=loc, rot=(tilt[0], tilt[1], rz), seed=950 + k, detail=det, jag=jag * 1.3)
+            for p in o.data.polygons:
+                c = p.center
+                if p.normal.z > 0.2 and any(seg_dist((c.x, c.y), s0, s1) < w for cr in cracks for s0, s1 in zip(cr, cr[1:])):
+                    p.material_index = 1
+
+    def build():
+        b = Build("env-ashlands-lava-crust-rock", "Ashlands Lava Crust Rock", max_tris=1200, xy_tol=1.8,
+                  props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.5, "eldoria_pivot_note": "ground at the pile centre"})
+        o = lod_loop(b, make, (1, 2), embed=0.25)
+        b.col_hull("rock hull", [tuple(v.co) for v in o.data.vertices], "mesh")
+        return b, {"description": "Ashlands lava-crust rock: broken dark crust plates with glowing-lava cracks (flat ember colour painted on the faces along a crack network); LOD0/1/2 provided.",
+                   "max_triangles": 1200, "generator": f"{GENERATOR} (make_lava_rock)", "pivot": "ground at the pile centre; embedded 0.25 m",
+                   "notes": "Crack faces use flat 'ember orange' (non-emissive). Glow/_Neon is a later material step."}
+    return build
+
+
+# ---- bone and spike fence
+def make_fence(a, lod):
+    char, bone, iron = AM("char wood"), AM("bone"), AM("iron")
+    rnd = random.Random(870)
+    sides = (5, 4, 4)[lod]
+    for x in (0.14, 2.38):
+        log(a, f"post {x}", char, x, 0.0, 2.1 + (0.3 if x < 1 else 0.0), 0.15, (0.05, 0.0), sides=sides, pts=3)
+        if lod == 0:
+            skull(a, f"post{x}", (x, -0.2, 1.55), 0.34, bone, AM("basalt dark"))
+    if lod < 2:
+        for z in (0.55, 1.2):
+            B(a, f"rail {z}", (MOD, 0.1, 0.12), iron if z > 1 else char, (MOD / 2, 0.0, z))
+        n = (11, 6)[lod]
+        for i in range(n):
+            x = 0.3 + (i + 0.5) * (MOD - 0.3) / n
+            h = rnd.uniform(1.1, 1.7)
+            tilt = rnd.uniform(0.25, 0.55)
+            if i % 2 == 0:
+                stake(a, f"stake {i}", char, (x, 0.18, 0.0), (x + rnd.uniform(-0.1, 0.1), -0.12 - tilt, h), 0.07, sides=4)
+            else:
+                stake(a, f"bone stake {i}", bone, (x, -0.1, 0.0), (x + rnd.uniform(-0.12, 0.12), 0.2 + tilt * 0.5, h * 0.9 + 0.2), 0.06, sides=4)
+        if lod == 0:
+            for i in range(2):
+                horn(a, f"bone rib {i}", bone, (0.4 + 2.0 * i, 0.0, 0.3), 1, 0.9, 0.06, sweep=150, sides=4)
+    else:
+        B(a, "panel", (MOD - 0.3, 0.1, 1.3), char, (MOD / 2 + 0.1, 0.0, 0.8))
+
+
+def build_fence():
+    b = Build("env-ashlands-bone-spike-fence", "Ashlands Bone Spike Fence", max_tris=900, xy_tol=100.0,
+              props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.1,
+                     "eldoria_pivot_note": "segment start on the fence line (x = 0), one 16-stud module along +X; posts at x=0.14 and 2.38 m "
+                                           "so segments chain with the same 2.24 m post spacing as the Greenvale fence"})
+    lod_loop(b, make_fence, (1, 2))
+    b.col_box("fence line", (MOD, 0.5, 1.4), (MOD / 2, 0.0, 0.7), "mesh")
+    return b, {"description": "Ashlands bone and spike fence, one 16-stud module: charred posts with skulls, iron-banded rails, outward-leaning stakes and bones, snaps end to end; LOD0/1/2 provided.",
+               "max_triangles": 900, "generator": f"{GENERATOR} (build_fence)", "pivot": "segment start x=0 on the fence line, ground z=0",
+               "notes": "Single thin box collision proxy."}
+
+
+BUILDERS = {
+    "env-ashlands-war-gate": build_war_gate,
+    "env-ashlands-obsidian-spire": build_obsidian_spire,
+    "env-ashlands-dead-tree-a": make_tree("a"),
+    "env-ashlands-dead-tree-b": make_tree("b"),
+    "env-ashlands-basalt-columns": make_columns(),
+    "env-ashlands-obsidian-shards": make_shards(),
+    "env-ashlands-ash-boulder": make_ash_boulder(),
+    "env-ashlands-lava-crust-rock": make_lava_rock(),
+    "env-ashlands-bone-spike-fence": build_fence,
+}
+
+
+# --------------------------------------------------------------------------- driver
+PROVENANCE = ("procedural (generated from code in tools/gen/ashlands_kit.py on tools/gen/common.py and tools/gen/gv_lib.py; "
+              "no third-party meshes, textures or generative services; nothing derived from .local/concept boards or the Eldoria Design Pack)")
+
+
+def _guard(cid, replace):
+    if not cid.startswith(ID_PREFIX) or cid not in BUILDERS:
+        raise SystemExit(f"refusing foreign or unknown id {cid!r}: this generator only writes its own {ID_PREFIX}* ids")
+    blend = REPO / "assets/source" / f"{cid}.blend"
+    spec = REPO / "assets/specs" / f"{cid}.json"
+    if blend.exists():
+        if not replace:
+            raise SystemExit(f"refusing to overwrite {blend} (use --replace for a deliberate rebuild of this id)")
+        owner = ""
+        if spec.exists():
+            try:
+                owner = str(json.loads(spec.read_text(encoding="utf-8")).get("generator", ""))
+            except ValueError:
+                owner = ""
+        if not owner.startswith(GENERATOR):
+            raise SystemExit(f"refusing --replace: {cid} exists but its spec was not written by {GENERATOR}")
+
+
+def _patch_spec(cid, report):
+    sp = REPO / "assets/specs" / f"{cid}.json"
+    spec = json.loads(sp.read_text(encoding="utf-8"))
+    spec["world"] = "ashlands"
+    spec["provenance"] = PROVENANCE
+    spec["reuseDecision"] = ("built on tools/gen/common.py and tools/gen/gv_lib.py (read-only reuse); no external asset, texture or dependency added; "
+                             "flat palette defined in tools/gen/ashlands_kit.py, trim-sheet convention (separate session) not used")
+    spec["glowStatus"] = "open: 'ember orange' is a flat, non-emissive colour; emissive/_Neon material is a later step"
+    sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    only = None
+    if "--only" in argv:
+        only = [s for s in argv[argv.index("--only") + 1].split(",") if s]
+        for cid in only:
+            if cid not in BUILDERS:
+                raise SystemExit(f"refusing foreign or unknown id {cid!r}: this generator only writes its own {ID_PREFIX}* ids")
+    replace = "--replace" in argv
+    previews = "--no-previews" not in argv
+    ids = only or list(BUILDERS)
+    for cid in ids:
+        _guard(cid, replace)
+    for cid in ids:
+        b, extra = BUILDERS[cid]()
+        report = gv_lib.finalize(b, extra, previews=previews, replace=replace)
+        _patch_spec(cid, report)
+
+
+if __name__ == "__main__":
+    main()
