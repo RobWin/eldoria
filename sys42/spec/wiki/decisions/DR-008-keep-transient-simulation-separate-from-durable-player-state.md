@@ -4,7 +4,7 @@ type: "decision-record"
 title: "Keep transient simulation separate from durable player state"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-20"
+updated: "2026-12-21"
 sources: ["[[SRC-007-game-architecture-patterns-and-eldoria-implementation-guidance]]"]
 related: ["[[FR-003-secure-expedition-loot]]","[[FR-005-identify-and-own-equipment]]","[[FR-008-trade-eligible-items]]","[[FR-009-buy-and-sell-items-across-servers]]","[[FR-014-resume-saved-progression]]","[[FR-033-separate-carried-loot-from-secured-property]]","[[FR-035-resume-after-a-normal-disconnection]]","[[FR-050-confirm-identical-trade-terms]]","[[FR-051-settle-a-marketplace-sale-once]]","[[FR-053-fulfill-verified-purchase-receipts-once]]","[[QR-001-conserve-items-and-gold]]","[[QR-002-recover-interrupted-transactions]]","[[QR-003-fulfill-purchases-exactly-once]]","[[QR-018-durable-recovery-of-confirmed-progress]]","[[QR-021-prevent-unsafe-inventory-and-trade-commands]]"]
 tags: ["decision-record","persistence"]
@@ -27,7 +27,7 @@ FR-003, FR-005, FR-008, FR-009, FR-014, FR-033, FR-035, FR-050, FR-051, FR-053; 
 
 ## Decision
 
-Maintain active authoritative state in memory and persist versioned serializable profiles with one session ownership/fencing scheme. Evaluate ProfileStore OR Lyra with same fault matrix before choice. Use bounded autosave/checkpoints for noncritical progress; critical acknowledged ownership, trade and receipt transitions must be durably committed or recoverable before confirmation. Explicit transaction states, reservations, idempotency and reconciliation for multi-profile changes. MemoryStore is temporary index/coordination, MessagingService hints only. Never persist Instances or every simulation tick.
+Maintain active authoritative state in memory and persist versioned serializable profiles with one session ownership/fencing scheme. ProfileStore is selected as the persistence store and its code is adopted unwired ([ADR 0019](0019-profilestore-adopted-as-eldoria-code.md), 2026-12-21); Lyra is not selected as primary store. Wiring it still requires the same fault matrix, which is a #12 gate and not yet met. Use bounded autosave/checkpoints for noncritical progress; critical acknowledged ownership, trade and receipt transitions must be durably committed or recoverable before confirmation. Explicit transaction states, reservations, idempotency and reconciliation for multi-profile changes. MemoryStore is temporary index/coordination, MessagingService hints only. Never persist Instances or every simulation tick.
 
 ## Alternatives considered
 

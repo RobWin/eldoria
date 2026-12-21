@@ -1,0 +1,241 @@
+--[[
+	Eldoria - per-character joint writer (client presentation only, ModuleScript used by EldoriaCombat and
+	MeleeAnimator). The ONE place that writes character joint Transforms, so several presentation layers (today
+	only the procedural melee swing) cannot read each other's writes as foreign changes.
+
+	- Joint resolution by name per call (resolve): no per-character joint cache, because
+	  Humanoid:ApplyDescriptionResetAsync can replace the joints. AnimationConstraint and Motor6D are accepted.
+	  A missing required joint makes resolve return nil (soft fail, the caller skips its layer).
+	- Per held joint: baseline and lastWritten. If joint.Transform ~= lastWritten (or nothing was written yet),
+	  the Animator rewrote the joint and its output becomes the new baseline; otherwise the cached baseline is
+	  reused. Never C0/C1, never multiplied deltas onto the Transform.
+	- Layers run in ascending `order` (equal order: insertion order). Each layer's apply(key, below) receives
+	  the value below it (the baseline for the first layer) and returns a CFrame. A layer whose skip(key) is
+	  true does not contribute this frame; a joint no layer contributes to is handed back once (baseline
+	  written, lastWritten cleared) and then left to the Animator.
+	- ONE RunService.PreSimulation connection per writer, connected lazily with the first layer and
+	  disconnected with the last one. Every frame each layer's step(writing) runs first, also while the
+	  Animator is EvaluationThrottled (writing = false: markers and end checks still tick, nothing is written).
+	  A layer may remove itself inside its step.
+	- removeLayer restores synchronously: every joint no other layer holds gets its baseline written once (when
+	  this writer wrote it) and its state is dropped.
+
+	Client-written Transforms are not replicated. See docs/MELEE-ANIMATION.md (Character joint writer).
+]]
+
+local RunService = game:GetService("RunService")
+
+local CharacterJointWriter = {}
+CharacterJointWriter.__index = CharacterJointWriter
+
+-- preSimulation: optional signal for tests; default RunService.PreSimulation.
+function CharacterJointWriter.new(character, preSimulation)
+	return setmetatable({
+		character = character,
+		signal = preSimulation or RunService.PreSimulation,
+		layers = {}, -- active layers in run order
+		states = {}, -- [joint] = { joint, baseline, lastWritten, holders }
+		jointList = {}, -- held joints in first-added order
+		sequence = 0,
+		connection = nil,
+		destroyed = false,
+	}, CharacterJointWriter)
+end
+
+local function drives(candidate, part)
+	if candidate:IsA("Motor6D") then
+		return candidate.Part1 == part
+	elseif candidate:IsA("AnimationConstraint") then
+		local attachment = candidate.Attachment1
+		return attachment ~= nil and attachment.Parent == part
+	end
+	return false
+end
+
+-- The AnimationConstraint/Motor6D named jointName that drives the character's part, or nil.
+function CharacterJointWriter:jointFor(partName, jointName)
+	local character = self.character
+	local part = character:FindFirstChild(partName)
+	if not part or not part:IsA("BasePart") then
+		return nil
+	end
+	local direct = part:FindFirstChild(jointName)
+	if direct and drives(direct, part) then
+		return direct
+	end
+	for _, descendant in ipairs(character:GetDescendants()) do
+		if descendant.Name == jointName and drives(descendant, part) then
+			return descendant
+		end
+	end
+	return nil
+end
+
+-- requests: { { key = any, part = string, joint = string?, optional = boolean? } }. Returns { [key] = joint },
+-- or nil when a required joint is missing (an optional one is only left out). Resolved per call, not cached.
+function CharacterJointWriter:resolve(requests)
+	if self.destroyed then
+		return nil
+	end
+	local joints = {}
+	for _, request in ipairs(requests) do
+		local joint = request.joint and self:jointFor(request.part, request.joint)
+		if joint then
+			joints[request.key] = joint
+		elseif not request.optional then
+			return nil
+		end
+	end
+	return joints
+end
+
+function CharacterJointWriter:_disconnect()
+	if self.connection then
+		self.connection:Disconnect()
+		self.connection = nil
+	end
+end
+
+-- spec: { order: number, joints: { [key] = joint }, apply: (key, below: CFrame) -> CFrame,
+-- skip: ((key) -> boolean)?, step: ((writing: boolean) -> ())? }. Returns the layer handle, or nil after destroy.
+function CharacterJointWriter:addLayer(spec)
+	if self.destroyed then
+		return nil
+	end
+	self.sequence += 1
+	local layer = {
+		order = spec.order or 0,
+		sequence = self.sequence,
+		apply = spec.apply,
+		skip = spec.skip,
+		step = spec.step,
+		keyOf = {}, -- [joint] = key
+		jointList = {},
+		active = true,
+	}
+	for key, joint in pairs(spec.joints or {}) do
+		if layer.keyOf[joint] == nil then
+			layer.keyOf[joint] = key
+			table.insert(layer.jointList, joint)
+			local state = self.states[joint]
+			if not state then
+				state = { joint = joint, baseline = nil, lastWritten = nil, holders = 0 }
+				self.states[joint] = state
+				table.insert(self.jointList, joint)
+			end
+			state.holders += 1
+		end
+	end
+	local position = #self.layers + 1
+	for index, other in ipairs(self.layers) do
+		if other.order > layer.order then
+			position = index
+			break
+		end
+	end
+	table.insert(self.layers, position, layer)
+	if not self.connection then
+		self.connection = self.signal:Connect(function()
+			self:_frame()
+		end)
+	end
+	return layer
+end
+
+-- Writes the cached baseline once into a joint this writer wrote, then forgets it.
+local function restore(state)
+	if state.lastWritten ~= nil and state.baseline ~= nil then
+		pcall(function()
+			state.joint.Transform = state.baseline
+		end)
+	end
+	state.lastWritten = nil
+end
+
+-- Synchronous: restores every joint no other layer holds; the connection goes with the last layer.
+function CharacterJointWriter:removeLayer(layer)
+	if not layer or not layer.active then
+		return
+	end
+	layer.active = false
+	local index = table.find(self.layers, layer)
+	if index then
+		table.remove(self.layers, index)
+	end
+	for _, joint in ipairs(layer.jointList) do
+		local state = self.states[joint]
+		if state then
+			state.holders -= 1
+			if state.holders <= 0 then
+				restore(state)
+				self.states[joint] = nil
+				local at = table.find(self.jointList, joint)
+				if at then
+					table.remove(self.jointList, at)
+				end
+			end
+		end
+	end
+	if #self.layers == 0 then
+		self:_disconnect()
+	end
+end
+
+function CharacterJointWriter:_canWrite()
+	local humanoid = self.character:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	return animator ~= nil and not animator.EvaluationThrottled
+end
+
+function CharacterJointWriter:_frame()
+	-- The Animator did not evaluate (throttled or missing): layers still tick, nothing is written this frame.
+	local writing = self:_canWrite()
+	for _, layer in ipairs(table.clone(self.layers)) do
+		if layer.active and layer.step then
+			layer.step(writing)
+		end
+	end
+	if #self.layers == 0 then
+		self:_disconnect()
+		return
+	end
+	if not writing then
+		return
+	end
+	for _, joint in ipairs(table.clone(self.jointList)) do
+		local state = self.states[joint]
+		if state then
+			local current = joint.Transform
+			if state.lastWritten == nil or current ~= state.lastWritten then
+				state.baseline = current -- the Animator rewrote the joint this frame
+			end
+			local value = state.baseline
+			local contributed = false
+			for _, layer in ipairs(self.layers) do
+				local key = layer.keyOf[joint]
+				if key ~= nil and layer.active and not (layer.skip and layer.skip(key)) then
+					value = layer.apply(key, value)
+					contributed = true
+				end
+			end
+			if contributed then
+				joint.Transform = value
+				state.lastWritten = value
+			elseif state.lastWritten ~= nil then
+				joint.Transform = state.baseline -- hand the joint back to the Animator once
+				state.lastWritten = nil
+			end
+		end
+	end
+end
+
+-- Character removal: removes every layer (restoring their joints) and disconnects. Later calls soft-fail.
+function CharacterJointWriter:destroy()
+	for _, layer in ipairs(table.clone(self.layers)) do
+		self:removeLayer(layer)
+	end
+	self:_disconnect()
+	self.destroyed = true
+end
+
+return CharacterJointWriter
