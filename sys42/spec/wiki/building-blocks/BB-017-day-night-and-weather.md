@@ -11,7 +11,7 @@ tags: ["building-block","world","current-architecture"]
 parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[FR-002-explore-connected-fantasy-regions]]","[[QR-006-support-accessible-multiplayer-performance]]"]
 decisions: []
-uses: ["[[BB-067-server-weather-service]]","[[BB-066-weather-and-zone-mood-definitions]]","[[BB-019-remote-and-bindable-contracts]]","[[BB-005-studio-owned-world-and-runtime-objects]]"]
+uses: ["[[BB-067-server-weather-service]]","[[BB-066-weather-and-zone-mood-definitions]]","[[BB-019-remote-and-bindable-contracts]]","[[BB-005-studio-owned-world-and-runtime-objects]]","[[BB-068-client-weather-and-mood-applier]]"]
 location: "src/server/EldoriaDayNight.server.luau; src/server/WeatherService.luau"
 state: "current"
 superseded-by: 
