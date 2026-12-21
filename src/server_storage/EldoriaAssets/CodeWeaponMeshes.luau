@@ -10,7 +10,7 @@
 
 	IronSword, Blender longsword v3:
 	  - Model asset 70744798453707 (owner's account upload, Approved), the MeshPart inside it has
-	    MeshId rbxassetid://140629651417842. Source commit cb24504 on the unmerged branch feat/weapon-export
+	    MeshId rbxassetid://140629651417842. Spec commit cb24504 on the unmerged branch feat/weapon-export (the FBX source commit is not recorded)
 	    (provenance only).
 	  - expectedMeshSize: raw MeshSize measured read-only in Studio, 9.5 x 44.781 x 131.5 (28x the studs size).
 	  - size: studs the Handle is scaled to, 0.339 x 1.599 x 4.696. Tip at part-local -Z, flats face X, guard and

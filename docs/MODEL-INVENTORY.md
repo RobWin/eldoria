@@ -93,7 +93,7 @@ The original d3fdf90 audit is historical. The repository now includes four race 
 | Model asset | 70744798453707 (owner's account upload, ReviewStatus Approved in Studio) |
 | MeshPart MeshId | `rbxassetid://140629651417842` |
 | Raw MeshSize | 9.5 x 44.781 x 131.5 (28x the studs size), scaled Size 0.339 x 1.599 x 4.696 |
-| Source | Blender export at commit cb24504 on the unmerged branch feat/weapon-export (provenance only) |
+| Source | Blender longsword v3 spec on the unmerged branch feat/weapon-export (cb24504 holds the spec; the exported FBX source commit is not recorded in the asset catalog) |
 | Code | `src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau` (numbers), `src/server/CodeWeaponVisual.luau` (preload/get) |
 | Status | INTERIM until the item-registry decision (PR 72, Blender session); live permission for the Eldoria experience not verified |
 
