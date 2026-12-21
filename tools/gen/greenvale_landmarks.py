@@ -359,9 +359,48 @@ def ramp(b, x0, flip, label):
         b.col_hull(f"{label} parapet {k}", [(x0 + x, y, z) for x, z in pp for y in (ya, yb)], label)
 
 
+def filler_deck(b, x0, y0):
+    a = b.a
+    st, dk, moss = G("stone"), G("stone_dark"), G("moss")
+    mk = b.new_parts()
+    bx(a, "slab deck", (MOD, MOD, 0.95), st, loc=(MOD / 2, MOD / 2, 4.48 - 0.475), bevel=0.04)
+    for y in (0.5, MOD - 0.5):
+        bx(a, f"soffit beam {y:.2f}", (MOD, 0.5, 0.45), dk, loc=(MOD / 2, y, 3.55 - 0.0), bevel=0.03)
+    for x in (0.35, MOD - 0.35):
+        bx(a, f"end corbel {x:.2f}", (0.7, MOD, 0.5), dk, loc=(x, MOD / 2, 3.3), bevel=0.03)
+    deck_top(a, 0, MOD)
+    C.foliage(a, "moss", 0.4, moss, loc=(2.0, 0.05, 3.4), seed=790, lobes=2, detail=0, squash=0.5, jag=0.14)
+    parts = b.parts_since(mk)
+    shift(parts, (x0, y0, 0))
+    b.module("filler-deck", parts, (x0, y0, 0), (1, 1, 2), "variant-piece",
+             "1-module flat slab deck for gaps that do not fit an arch; needs bearing on both neighbours (not part of the demo assembly)")
+    b.col_hull("filler deck", [(x0 + x, y0 + y, z) for x in (0, MOD) for y in (0, MOD) for z in (3.1, 4.56)], "filler-deck")
+    for k, y in enumerate((0.275, MOD - 0.275)):
+        b.col_box(f"filler parapet {k}", (MOD, 0.55, 1.0), (x0 + MOD / 2, y0 + y, 4.98), "filler-deck")
+
+
+def pier_footing(b, x0, y0):
+    a = b.a
+    st, dk, moss = G("stone"), G("stone_dark"), G("moss")
+    mk = b.new_parts()
+    bx(a, "footing", (MOD + 0.6, MOD + 0.6, 1.8), dk, loc=(MOD / 2, MOD / 2, -0.3), bevel=0.05)
+    bx(a, "footing course", (MOD + 0.2, MOD + 0.2, 0.3), st, loc=(MOD / 2, MOD / 2, 0.75), bevel=0.03)
+    import random
+    r = random.Random(77)
+    for i in range(8):
+        ang = 2 * math.pi * i / 8
+        C.rock(a, f"riprap {i}", (0.8, 0.7, 0.5), st if i % 2 else dk, loc=(MOD / 2 + 3.1 * math.cos(ang), MOD / 2 + 3.1 * math.sin(ang) * 1.0, 0.0),
+               rot=(0, 0, r.uniform(0, 360)), seed=950 + i, detail=0, jag=0.2)
+    parts = b.parts_since(mk)
+    shift(parts, (x0, y0, 0))
+    b.module("pier-footing", parts, (x0, y0, 0), (1, 1, 1), "variant-piece",
+             "buried footing and riprap to seat a pier on uneven river beds; sinks 1.2 m below z = 0 (ground embed)")
+    b.col_box("footing", (MOD + 0.6, MOD + 0.6, 1.5), (x0 + MOD / 2, y0 + MOD / 2, 0.0), "pier-footing")
+
+
 def build_kingsbridge():
     b = Build("env-greenvale-kingsbridge", "Greenvale Kingsbridge", max_tris=12000, xy_tol=100.0,
-              props={"eldoria_poi": "Kingsbridge", "eldoria_ground_embed": 0.0,
+              props={"eldoria_poi": "Kingsbridge", "eldoria_ground_embed": 1.3,
                      "eldoria_origin_note": "ROOT = forward-most lower corner of the grid footprint (min X, min Y of the deck cell)"})
     L = 3 * MOD
     ramp(b, 0, False, "ramp-west")
@@ -369,9 +408,12 @@ def build_kingsbridge():
     pier(b, L + 2 * MOD)
     arch_span(b, L + 3 * MOD, label="span-arch-2")
     ramp(b, L + 5 * MOD, True, "ramp-east")
+    # variant row (not part of the demo assembly): short-gap filler deck and a buried pier footing
+    filler_deck(b, 0, 2 * MOD)
+    pier_footing(b, 2 * MOD, 2 * MOD)
     # cutwaters leave the deck footprint by 1.15 m in Y; ROOT stays on the deck-cell corner
     b.a.root["eldoria_y_overhang_note"] = "pier cutwaters extend 1.15 m beyond the deck cell on both Y sides"
-    return b, {"description": "Kingsbridge: modular stone arch bridge (approach ramps, 2-module segmental arch spans, river pier) assembled as ramp+arch+pier+arch+ramp, 11 modules long.",
+    return b, {"description": "Kingsbridge: modular stone arch bridge (approach ramps, 2-module segmental arch spans, river pier) assembled as ramp+arch+pier+arch+ramp (11 modules long), plus a variant row with a filler deck and a pier footing.",
                "max_triangles": 12000, "generator": "tools/gen/greenvale_hero.py (greenvale_landmarks.build_kingsbridge)",
                "pivot": "ROOT = deck-cell corner; each MOD object pivots on its grid-cell minimum corner; travel axis +X, width 1 module in Y",
                "notes": "Span grammar: a arches need a-1 piers, so a gap is 2a + (a-1) modules wide; ramps add 3 modules at each end. "
@@ -480,6 +522,30 @@ def abbey_gable(b, x0):
     b.col_box("gable window top", (TH, 4.0, 2.5), (x0 + xw, 6.72, 9.2 + 0.4), "gable-end")
 
 
+def abbey_floor(b, x0, y0, label="floor-flagstone"):
+    a = b.a
+    st, dk, moss, leaf = G("stone"), G("stone_dark"), G("moss"), G("leaf")
+    import random
+    r = random.Random(31)
+    mk = b.new_parts()
+    bx(a, "floor slab", (MOD, MOD, 0.12), dk, loc=(MOD / 2, MOD / 2, 0.06), bevel=0.0)
+    n = 4
+    for i in range(n):
+        for j in range(n):
+            if (i * 3 + j * 5) % 7 == 0:
+                continue   # missing flag: bare ground shows through the slab seams
+            w = MOD / n
+            bx(a, f"flag {i}{j}", (w - 0.12, w - 0.12, 0.06 + r.uniform(0, 0.05)), st if (i + j) % 2 else dk,
+               loc=((i + 0.5) * w, (j + 0.5) * w, 0.12 + 0.03), bevel=0.015)
+    for k in range(4):
+        C.foliage(a, f"grass tuft {k}", 0.3, leaf if k % 2 else moss, loc=(r.uniform(0.5, 4.0), r.uniform(0.5, 4.0), 0.14),
+                  seed=980 + k, lobes=2, detail=0, squash=0.45, jag=0.2)
+    parts = b.parts_since(mk)
+    shift(parts, (x0, y0, 0))
+    b.module(label, parts, (x0, y0, 0), (1, 1, 1), "scatter-piece", "cracked flagstone nave floor cell with missing flags and grass tufts")
+    b.col_box(f"{label} slab", (MOD, MOD, 0.2), (x0 + MOD / 2, y0 + MOD / 2, 0.1), label)
+
+
 def abbey_rubble(b, x0, y0, seed, label):
     a = b.a
     st, dk, moss, leaf = G("stone"), G("stone_dark"), G("moss"), G("leaf")
@@ -513,9 +579,10 @@ def build_sunken_abbey():
         abbey_bay(b, (1 + i) * MOD, 0, k, f"arcade-{i}-south")
     for i, k in enumerate(("intact", "broken", "intact")):
         abbey_bay(b, (1 + i) * MOD, 2 * MOD, k, f"arcade-{i}-north")
+    abbey_floor(b, MOD, MOD)
     abbey_rubble(b, 2 * MOD, MOD, 101, "rubble-a")
     abbey_rubble(b, 3 * MOD, MOD, 202, "rubble-b")
-    return b, {"description": "Sunken Abbey: overgrown ruined abbey nave: ruined west gable wall with tracery window, six pointed-arch arcade bays (intact and broken), rubble cells.",
+    return b, {"description": "Sunken Abbey: overgrown ruined abbey nave: ruined west gable wall with tracery window, six pointed-arch arcade bays (intact and broken), rubble cells and a flagstone floor cell.",
                "max_triangles": 12000, "generator": "tools/gen/greenvale_hero.py (greenvale_landmarks.build_sunken_abbey)",
                "pivot": "ROOT = forward-most lower corner; each MOD object pivots on its grid-cell minimum corner; nave runs along +X",
-               "notes": "No floor or roof is modelled; the sunken ground, water and larger vegetation are terrain/scatter work."}
+               "notes": "Only one nave floor cell and no roof are modelled; the sunken ground, water and larger vegetation are terrain/scatter work."}

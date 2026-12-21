@@ -1,14 +1,14 @@
 {
   "id": "env-greenvale-kingsbridge",
   "category": "environment",
-  "description": "Kingsbridge: modular stone arch bridge (approach ramps, 2-module segmental arch spans, river pier) assembled as ramp+arch+pier+arch+ramp, 11 modules long.",
-  "maxTriangles": 15000,
+  "description": "Kingsbridge: modular stone arch bridge (approach ramps, 2-module segmental arch spans, river pier) assembled as ramp+arch+pier+arch+ramp (11 modules long), plus a variant row with a filler deck and a pier footing.",
+  "maxTriangles": 21000,
   "maxTrianglesPerMesh": 3000,
-  "budgetBasis": "hero budget 3000 per module x 5 modules (docs/WORLD-DESIGN.md)",
+  "budgetBasis": "hero budget 3000 per module x 7 modules (docs/WORLD-DESIGN.md)",
   "dimensions": [
     176.178,
-    24.111,
-    24.018
+    56.265,
+    28.304
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
   "scale": {
@@ -156,6 +156,58 @@
         17.95,
         19.69
       ]
+    },
+    {
+      "name": "filler-deck",
+      "role": "variant-piece",
+      "triangles": 544,
+      "cell_origin_m": [
+        0,
+        8.96,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        2
+      ],
+      "materials": [
+        "Greenvale | stone",
+        "Greenvale | stone dark",
+        "Greenvale | road",
+        "Greenvale | moss"
+      ],
+      "note": "1-module flat slab deck for gaps that do not fit an arch; needs bearing on both neighbours (not part of the demo assembly)",
+      "extentStuds": [
+        16.0,
+        16.82,
+        8.86
+      ]
+    },
+    {
+      "name": "pier-footing",
+      "role": "variant-piece",
+      "triangles": 248,
+      "cell_origin_m": [
+        8.96,
+        8.96,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | stone dark",
+        "Greenvale | stone"
+      ],
+      "note": "buried footing and riprap to seat a pier on uneven river beds; sinks 1.2 m below z = 0 (ground embed)",
+      "extentStuds": [
+        24.5,
+        24.43,
+        7.5
+      ]
     }
   ],
   "lods": {},
@@ -262,6 +314,30 @@
         "name": "COL ramp-east parapet 1",
         "module": "ramp-east",
         "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL filler deck",
+        "module": "filler-deck",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL filler parapet 0",
+        "module": "filler-deck",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL filler parapet 1",
+        "module": "filler-deck",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing",
+        "module": "pier-footing",
+        "fidelity": "Box",
         "triangles": 12
       }
     ],

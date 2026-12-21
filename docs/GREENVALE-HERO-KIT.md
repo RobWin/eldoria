@@ -39,10 +39,10 @@ node tools/validate-asset-exports.mjs env-greenvale-willowmill
 | Id | Modules (measured triangles; extent studs) | Total LOD0 | Assembled extent (studs) |
 | --- | --- | ---: | --- |
 | `env-greenvale-willowmill` | millhouse 2576 (52 x 39 x 32), waterwheel 1084 (9 x 15 x 15), headrace-flume 364 (8 x 26 x 21), tail-race 480 (9 x 32 x 4) | 4504 | 59.4 x 52.2 x 32.1 |
-| `env-greenvale-kingsbridge` | ramp (x2, mirrored) 592 (48 x 18 x 20), span-arch (x2) 1384 (32 x 18 x 18), pier 720 (16 x 24 x 24) | 4672 | 176.2 x 24.1 x 24.0 |
-| `env-greenvale-sunken-abbey` | gable-end 1276 (8 x 48 x 41), arcade bays 568-676 (x6), rubble 840 (x2) | 6796 | 57.3 x 48.0 x 41.5 |
+| `env-greenvale-kingsbridge` | ramp (x2, mirrored) 592 (48 x 18 x 20), span-arch (x2) 1384 (32 x 18 x 18), pier 720 (16 x 24 x 24); variant row (not in the demo assembly): filler-deck 544, pier-footing 248 | 5464 | 176.2 x 56.3 x 28.3 (incl. variant row) |
+| `env-greenvale-sunken-abbey` | gable-end 1276 (8 x 48 x 41), arcade bays 568-676 (x6), floor-flagstone 744, rubble 840 (x2) | 7540 | 57.3 x 48.0 x 41.5 |
 
-Kingsbridge grammar (travel along X, 1 module wide): ramp 3 modules at each end, arch span 2 modules (segmental, 8.96 m clear, rise 3.0 m, deck 4.48 m), pier 1 module. A gap of `2a + (a-1)` modules is spanned by `a` arches and `a-1` piers; the demo assembly is ramp + arch + pier + arch + ramp. A 1-module solid filler deck for very short gaps is **not produced yet**. The pier stands on z = 0; there is no per-gap foundation depth mesh.
+Kingsbridge grammar (travel along X, 1 module wide): ramp 3 modules at each end, arch span 2 modules (segmental, 8.96 m clear, rise 3.0 m, deck 4.48 m), pier 1 module. A gap of `2a + (a-1)` modules is spanned by `a` arches and `a-1` piers; the demo assembly is ramp + arch + pier + arch + ramp. A 1-module flat **filler deck** (needs bearing on both neighbours) and a buried **pier footing** (sinks 1.2 m below z = 0, with riprap) are in the variant row at +2 modules in Y; they are not part of the demo assembly and are untested in Studio.
 
 Crownkeep (castle on the ridge, distant SLIM candidate) is **not built**. Planned split, all on the same 16-stud grid and under 64 studs per part: curtain-wall straight (exists as ENV-009 in the Greenvale kit), corner tower, keep (ENV-106 is the base, needs the ridge variant), gatehouse (ENV-007), rampart stair, and a low-poly "distant" merge of the whole castle (few hundred triangles, one material) for the vista. The vista version is the real SLIM candidate; modules above stay for close range.
 
@@ -70,7 +70,7 @@ Verified: all 11 ids pass `assets prepare` (GLB export, basic validation, four p
 This is **blockout-plus, not production art**:
 - *Willowmill* reads clearly (jettied timber frame, red tile roof, blue shutters, wheel and trestled flume) and is the strongest piece. Weak: flat grey ground storey (only a few darker stones), blank east gable, no weathering, no props around the door, the wheel has no water interaction, the flume ends abruptly in a plain stone pillar.
 - *Kingsbridge* works as a modular kit but is visually plain: long, thin silhouette, uniform grey, very small moss accents, coping and ramp courses barely visible at distance, no balustrade variation or lamp posts.
-- *Sunken Abbey* has good pointed-arch silhouettes with intact and broken bays and, since the second pass, per-bay seeded ragged tops, but the ruin still looks tidy (regular piers), the ivy is a handful of flat-shaded leaf blobs, the gable window tracery is minimal, and there is no floor, water or roof; "sunken" is terrain work.
+- *Sunken Abbey* has good pointed-arch silhouettes with intact and broken bays and, since the second pass, per-bay seeded ragged tops, but the ruin still looks tidy (regular piers), the ivy is a handful of flat-shaded leaf blobs, the gable window tracery is minimal, and there is only one floor cell, no water and no roof; "sunken" is terrain work.
 - *Oaks* have a believable stylised silhouette (second pass added root flares and side limbs; a few limb stubs poke out below the crown); the crown is faceted blobs without leaf texture, the trunk lacks bark detail and branching, the two variants differ mainly in proportion.
 - *Rocks* are smooth-ish ellipsoid facets with moss caps; *outcrop* is sharper after the second pass but still reads as stacked pebbles. *Fern* is a recognisable star of ribbons but stiff. *Bush* and *fence* are acceptable placeholders.
 - Not done anywhere: textures/trim sheet, vertex-colour or baked AO, normals, UV unwrapping for a texture (flat materials only), painterly detail passes, comparison against the concept boards beyond palette and silhouette intent, Studio import, scale next to the real R15 avatar, collision verification, performance measurement.
@@ -79,6 +79,6 @@ This is **blockout-plus, not production art**:
 
 1. Import into a disposable Studio test place (owner approval needed for upload): verify unit scale, orientation, pivots, anchoring, CollisionFidelity, MeshPart count, and the SLIM/streaming behaviour per module.
 2. Trim-sheet/palette texture (<= 1024 x 1024) with UVs, then a painterly pass (weathering, moss, edge wear) and a review against the boards.
-3. Missing modules: Kingsbridge filler deck and foundation variants, Crownkeep set, abbey floor/roof/undercroft pieces, a second oak crown pass, more rock variants and leaf cards where double-sided foliage is acceptable.
+3. Missing modules: Crownkeep set (other session), abbey roof/undercroft pieces and further floor variants, a second oak crown pass, more rock variants and leaf cards where double-sided foliage is acceptable.
 4. Decide LOD switch distances and the instance/triangle budget per streamed chunk from Studio measurements.
 5. Record asset IDs, moderation state and the owner account in `assets/catalog/` after an approved upload.

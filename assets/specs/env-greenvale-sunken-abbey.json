@@ -1,10 +1,10 @@
 {
   "id": "env-greenvale-sunken-abbey",
   "category": "environment",
-  "description": "Sunken Abbey: overgrown ruined abbey nave: ruined west gable wall with tracery window, six pointed-arch arcade bays (intact and broken), rubble cells.",
-  "maxTriangles": 27000,
+  "description": "Sunken Abbey: overgrown ruined abbey nave: ruined west gable wall with tracery window, six pointed-arch arcade bays (intact and broken), rubble cells and a flagstone floor cell.",
+  "maxTriangles": 30000,
   "maxTrianglesPerMesh": 3000,
-  "budgetBasis": "hero budget 3000 per module x 9 modules (docs/WORLD-DESIGN.md)",
+  "budgetBasis": "hero budget 3000 per module x 10 modules (docs/WORLD-DESIGN.md)",
   "dimensions": [
     57.301,
     48.0,
@@ -210,6 +210,33 @@
       ]
     },
     {
+      "name": "floor-flagstone",
+      "role": "scatter-piece",
+      "triangles": 744,
+      "cell_origin_m": [
+        4.48,
+        4.48,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | stone dark",
+        "Greenvale | stone",
+        "Greenvale | moss",
+        "Greenvale | leaf"
+      ],
+      "note": "cracked flagstone nave floor cell with missing flags and grass tufts",
+      "extentStuds": [
+        16.0,
+        16.0,
+        0.8
+      ]
+    },
+    {
       "name": "rubble-a",
       "role": "scatter-piece",
       "triangles": 840,
@@ -389,6 +416,12 @@
         "triangles": 12
       },
       {
+        "name": "COL floor-flagstone slab",
+        "module": "floor-flagstone",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
         "name": "COL rubble-a pile",
         "module": "rubble-a",
         "fidelity": "Hull",
@@ -416,5 +449,5 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
   "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "No floor or roof is modelled; the sunken ground, water and larger vegetation are terrain/scatter work."
+  "notes": "Only one nave floor cell and no roof are modelled; the sunken ground, water and larger vegetation are terrain/scatter work."
 }
