@@ -17,6 +17,7 @@ local QuestDefs = require(ReplicatedStorage.Eldoria.QuestDefs)
 local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
 local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
 local SpillRules = require(ReplicatedStorage.Eldoria.SpillRules)
+local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 -- SurvivorCore is the permanent path: inventories[player] is a projection of the SurvivorCore
@@ -1164,9 +1165,37 @@ end)
 -- Port.replace, so the persistence load order cannot duplicate or lose a starter tool.
 -- A refused top-up is NOT spilled (G2b-2b-3a): it is an unmade grant, not owned value, and every
 -- replace re-runs the top-up, so spilling it would farm duplicate kits. It only warns once.
+-- #12 slice 1b: the kit waits until EldoriaLoadState is "Ready" (LoadReadiness.starterKitAction);
+-- never when "Failed". starterKitGranted is set only after the top-up actually ran.
 
 local starterKitGranted = {}
 local starterRefusalWarned = {} -- [userId] = true after the first refused top-up warning
+local starterKitPending = {} -- [player] = cancel of the kit waiting for the load state; cleared on leave
+
+-- #12 slice 1b: runs apply once the player's EldoriaLoadState allows it (LoadReadiness.drive). The
+-- changed signal is connected FIRST, then the current state is read (it may already be "Ready" or
+-- "Failed"); decide is re-evaluated at every check, so it reads the session state at execution time.
+-- The connection is dropped on "grant"/"skip"; the returned cancel disconnects it (called on leave).
+-- Nothing runs for a player who already left.
+local function whenLoadAllows(player, decide, apply)
+	return LoadReadiness.drive(
+		function(handler)
+			local conn = player:GetAttributeChangedSignal("EldoriaLoadState"):Connect(handler)
+			return function()
+				conn:Disconnect()
+			end
+		end,
+		function()
+			return player:GetAttribute("EldoriaLoadState")
+		end,
+		decide,
+		function()
+			if player.Parent ~= nil then
+				apply()
+			end
+		end
+	)
+end
 
 local function topUpStarterKit(player)
 	for _, entry in ipairs(Adapter.starterTopUp(inventories[player], Adapter.STARTER_TOOLS)) do
@@ -1191,13 +1220,9 @@ task.spawn(function()
 	if not raceChanged then
 		return
 	end
-	raceChanged.Event:Connect(function(player, _raceId)
-		if starterKitGranted[player.UserId] then
-			return
-		end
-		starterKitGranted[player.UserId] = true
-
+	local function grantStarterKit(player)
 		topUpStarterKit(player)
+		starterKitGranted[player.UserId] = true
 		-- Name only the starter tools the ledger actually holds (a refused top-up grants no Tool).
 		local names = {}
 		for _, itemId in ipairs(Adapter.STARTER_TOOLS) do
@@ -1213,12 +1238,31 @@ task.spawn(function()
 				"green"
 			)
 		end
+	end
+
+	raceChanged.Event:Connect(function(player, _raceId)
+		if typeof(player) ~= "Instance" or not player:IsA("Player") or player.Parent == nil then
+			return
+		end
+		if starterKitGranted[player.UserId] or starterKitPending[player] then
+			return
+		end
+		starterKitPending[player] = whenLoadAllows(player, function(state)
+			return LoadReadiness.starterKitAction(state, starterKitGranted[player.UserId] == true)
+		end, function()
+			grantStarterKit(player)
+		end)
 	end)
 end)
 
 Players.PlayerRemoving:Connect(function(player)
 	starterKitGranted[player.UserId] = nil
 	starterRefusalWarned[player.UserId] = nil
+	local cancelKit = starterKitPending[player]
+	starterKitPending[player] = nil
+	if cancelKit then
+		cancelKit()
+	end
 end)
 
 -- ========================= PLAYERS =========================
@@ -1266,6 +1310,10 @@ getInvFunc.OnInvoke = function(player)
 	return inventories[player]
 end
 
+-- #12 slice 1b: [player] = true once the persistence bridge EldoriaSetInventory applied an inventory;
+-- the join default (onPlayerAdded) then never overwrites it. Cleared on leave.
+local loadedInventory = {}
+
 -- Every Port.replace goes through here: if the starter kit was already granted this session,
 -- the top-up runs again so a later load cannot remove (or, via the top-up, duplicate) it.
 -- G2b-2b-3a: each Port.replace overwrites the Port's load overflow, so it is taken right here EVERY
@@ -1290,7 +1338,11 @@ end
 
 setInvEvent.Event:Connect(function(player, inv)
 	if typeof(player) == "Instance" and player:IsA("Player") then
-		-- Hydrate SurvivorCore from the loaded v1 blob.
+		-- Hydrate SurvivorCore from the loaded v1 blob. Ungated: this bridge fires while the load
+		-- state is still "Loading" (EldoriaPersistence apply path).
+		if player.Parent ~= nil then
+			loadedInventory[player] = true
+		end
 		replaceInventory(player, inv or {})
 	end
 end)
@@ -1781,16 +1833,29 @@ local function guardWeapons(player, character)
 	end)
 end
 
+-- #12 slice 1b: the session default inventory waits for EldoriaLoadState "Ready" and is applied only
+-- when no inventory was applied yet (LoadReadiness.joinDefaultAction, re-checked at execution time);
+-- never when "Failed" (that session keeps no inventory, every mutator refuses).
+local JOIN_DEFAULT_INVENTORY = {
+	OldSword = 1,
+	Wood = 3,
+	Herb = 1,
+	HealingSalve = 1,
+}
+local joinDefaultPending = {} -- [player] = cancel of the waiting join default; cleared on leave
+
 local function onPlayerAdded(player)
 	player.CharacterRemoving:Connect(function()
 		dropWeaponGuard(player)
 	end)
-	replaceInventory(player, {
-		OldSword = 1,
-		Wood = 3,
-		Herb = 1,
-		HealingSalve = 1,
-	})
+	joinDefaultPending[player] = whenLoadAllows(player, function(state)
+		return LoadReadiness.joinDefaultAction(
+			state,
+			loadedInventory[player] == true or inventories[player] ~= nil
+		)
+	end, function()
+		replaceInventory(player, table.clone(JOIN_DEFAULT_INVENTORY))
+	end)
 	-- L7b-2: death drop hook; also covers a character that already exists.
 	player.CharacterAdded:Connect(function(character)
 		-- G3b-2B: forced grid push for the new character, before hookDeath can yield.
@@ -1820,6 +1885,12 @@ Players.PlayerRemoving:Connect(function(player)
 	fullReadyAt[player] = nil
 	dropWeaponGuard(player)
 	weaponNoticeAt[player] = nil
+	local cancelJoin = joinDefaultPending[player]
+	joinDefaultPending[player] = nil
+	if cancelJoin then
+		cancelJoin()
+	end
+	loadedInventory[player] = nil
 	groundBags:forgetPlayer(player)
 	-- G2b-2b-3a: a queued spill that never found a live character is lost (saves are OFF).
 	local droppedSpill = SpillRules.drop(spillQueue, player)

@@ -342,6 +342,19 @@ for _, case in ipairs(require("./shared/IncomingDamageCases")) do
 		},
 	})
 end
+-- Vendor LoadGate (bow ammo spend) and its source-text guards.
+local loadGateSource = fs.readFile("src/shared/SurvivorCore/systems/LoadGate.luau")
+for _, case in ipairs(require("./shared/LoadGateCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			load = function()
+				return luau.load(loadGateSource, { debugName = "LoadGate", injectGlobals = true })()
+			end,
+			read = fs.readFile,
+		},
+	})
+end
 for _, case in ipairs(require("./shared/EnemyAttackCases")) do
 	table.insert(suites, {
 		case = case,
@@ -872,6 +885,16 @@ local playerLoadGate = luau.load(fs.readFile("src/server/PlayerLoadGate.luau"), 
 })()
 for _, case in ipairs(require("./shared/PlayerLoadGateCases")) do
 	table.insert(suites, { case = case, subject = { gate = playerLoadGate, io = guardIo } })
+end
+
+-- #12 slice 1b: pure load-readiness decisions of the load gate consumers (fake signal) plus source
+-- guards for the Port mutators, the join default, the starter kit and SelectRace.
+local loadReadiness = luau.load(fs.readFile("src/shared/Eldoria/LoadReadiness.luau"), {
+	debugName = "LoadReadiness",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/LoadReadinessCases")) do
+	table.insert(suites, { case = case, subject = { rules = loadReadiness, read = fs.readFile } })
 end
 
 -- #12 T03: pure transaction core (unwired) plus the test-only spec fixture for kinds (c)/(d); the
