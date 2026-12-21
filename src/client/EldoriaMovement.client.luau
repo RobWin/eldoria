@@ -12,14 +12,20 @@
 	Movement itself stays the default Roblox controller; speed and sprint remain server-owned
 	(EldoriaSprint / vendor Movement). Only the facing is set locally, exactly like Roblox's own
 	shift lock. Gamepad and touch keep the default controls.
-	Runtime behaviour is UNVERIFIED in Studio.
+	The lock decision and flat facing are the pure rules in ReplicatedStorage.Eldoria.MouseAim
+	(tested in tests/shared/MouseAimCases.luau). A/D strafe comes from AutoRotate = false plus
+	facing the camera direction, not from a key mapping.
+	Runtime UNVERIFIED in Studio.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
+
+local MouseAim = require(ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("MouseAim"))
 
 local CURSOR_TAG = "EldoriaCursorPanel"
 local BIND_NAME = "EldoriaMouseAim"
@@ -45,12 +51,13 @@ UserInputService.WindowFocusReleased:Connect(function()
 end)
 
 local function panelOpen(): boolean
+	local flags = {}
 	for _, instance in CollectionService:GetTagged(CURSOR_TAG) do
-		if instance:IsA("GuiObject") and instance.Visible then
-			return true
+		if instance:IsA("GuiObject") then
+			table.insert(flags, instance.Visible)
 		end
 	end
-	return false
+	return MouseAim.anyVisible(flags)
 end
 
 local function usesMouseAim(): boolean
@@ -80,7 +87,7 @@ local function step()
 		return
 	end
 
-	if not usesMouseAim() or altHeld or panelOpen() then
+	if not MouseAim.shouldLockCursor(usesMouseAim(), altHeld, panelOpen()) then
 		releaseCursor()
 		humanoid.AutoRotate = true
 		return
@@ -96,11 +103,11 @@ local function step()
 		return
 	end
 	local look = camera.CFrame.LookVector
-	local flat = Vector3.new(look.X, 0, look.Z)
-	if flat.Magnitude < 1e-3 then
+	local flatX, flatZ = MouseAim.flatFacing(look.X, look.Z)
+	if not (flatX and flatZ) then
 		return
 	end
-	root.CFrame = CFrame.lookAt(root.Position, root.Position + flat)
+	root.CFrame = CFrame.lookAt(root.Position, root.Position + Vector3.new(flatX, 0, flatZ))
 end
 
 RunService:BindToRenderStep(BIND_NAME, BIND_PRIORITY, step)

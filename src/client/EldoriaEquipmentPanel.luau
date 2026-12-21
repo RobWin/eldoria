@@ -41,6 +41,7 @@ local EquipmentView = loadShared("EquipmentView")
 local EquipmentCore = loadShared("EquipmentCore")
 local ItemData = loadShared("ItemData")
 local UiTheme = loadShared("UiTheme")
+local CollectionService = game:GetService("CollectionService")
 
 local palette = UiTheme.palette
 local CELL = 56
@@ -154,6 +155,7 @@ function Panel.init(opts)
 			anchorPoint = Vector2.new(0, 0),
 			visible = shown,
 		})
+		CollectionService:AddTag(rootFrame, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
 		-- kit.panel returns the panel and its content frame; only the panel is used, children sit in it.
 		cellLayer = Instance.new("Frame")
 		cellLayer.Name = "Doll"
