@@ -47,7 +47,7 @@ Priority 1 = first slice (built), 2 = next, 3 = later. Ids are final; all start 
 | 1 | `env-ashlands-lava-crust-rock` | crust plates with lava-crack network (baked glowing cracks) | built, LOD0-2 |
 | 1 | `env-ashlands-bone-spike-fence` | 16-stud fence segment, snaps end to end | built, LOD0-2 |
 | 2 | war-gate modules: gate-span variants (closed portcullis, broken), corner tower, palisade corner/end piece, stair/ramp to the wall walk | | not built |
-| 2 | lava-river bank pieces and a volcano rim/cone landmark mesh (phase 3.1 of the landscape plan) | | not built |
+| 2 | `env-ashlands-lava-bank` (16-stud river segment) and `env-ashlands-volcano-rim` (48-stud crater-rim wall segment, a straight chaining piece, **not** a full cone landmark) | built 2026-12-21, LOD0-2, snap length and seams unchecked in Studio, no advisor pass yet | partly built; the full volcano cone landmark and curved/corner rim pieces are still open |
 | 2 | `env-ashlands-war-drum`, `-banner-post`, `-hide-tent`: orc dwelling scatter pieces (old ENV-406..408 exist as the earlier kit) | built 2026-12-21 after the first slice, LOD0-2, not yet through a second Acceptance review | built |
 | 3 | cave mouth / underground fortress entrance, dragon-cave entrance, obsidian bridge, hand-made landmark LODs | | not built |
 
@@ -82,6 +82,8 @@ Collision proxies (boxes and convex hulls, `Box`/`Hull`): gate towers (hulls), l
 | `env-ashlands-war-drum` | 258 / 122 / 74 | 7.6 x 7.8 x 6.0 | hull (44) |
 | `env-ashlands-banner-post` | 264 / 66 / 38 | 15.0 x 6.0 x 19.1 | pole box (12); banner, horns, skull and braces visual only |
 | `env-ashlands-hide-tent` | 242 / 88 / 28 | 14.3 x 14.3 x 12.7 | hull (52), not enterable |
+| `env-ashlands-lava-bank` | 376 / 184 / 132 | 16.2 x 18.0 x 6.6 | two bank boxes (24); the channel has none |
+| `env-ashlands-volcano-rim` | 1296 / 372 / 252 | 50.6 x 31.3 x 17.0 | one coarse box (12) |
 
 The trim sheet did not change the scatter triangle counts (no face exceeded the cut rule). LOD1/LOD2 use the same seeds with fewer parts and sides; the silhouette is kept for the fence and rocks, while the banner post drops horns, skull and braces at LOD1 (15.0 to 7.9 studs wide) and the hide tent drops the top poles and skull. The fence keeps the Greenvale post spacing (posts at x = 0.14 and 2.38 m) so segments chain. Each LOD0 GLB is about 3.4-3.9 MB with the embedded maps (generated, ignored by Git).
 

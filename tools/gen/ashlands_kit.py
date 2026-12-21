@@ -770,7 +770,7 @@ def make_shards():
             th = 2 * math.pi * k / n + 0.7
             s = rr.uniform(0.5, 0.9)
             C.rock(a, f"rubble {k}", (s * 1.4, s, s * 0.6), bas, loc=(2.4 * math.cos(th), 2.4 * math.sin(th), 0.05), rot=(0, 0, k * 50), seed=840 + k,
-                   detail=(1, 0, 0)[lod], jag=0.3)
+                   detail=0, jag=0.3)
 
     def build():
         hulls.clear()
@@ -966,6 +966,78 @@ def make_hide_tent():
     return build
 
 
+# ---- lava bank and volcano rim segments (priority 2, modular, snap end to end along +X)
+def make_lava_bank():
+    """One 16-stud segment of a lava river: sunken crust channel with an ember strip, rocky banks left and right."""
+    def make(a, lod):
+        crust, bd, bas, ember = AM("lava crust"), AM("basalt dark"), AM("basalt"), AM("ember orange")
+        B(a, "channel crust", (MOD, 1.9, 0.12), crust, (MOD / 2, 0.0, 0.06))
+        if lod < 2:
+            B(a, "ember strip", (MOD, 0.7, 0.05), ember, (MOD / 2, 0.0, 0.14))
+        n = (7, 4, 3)[lod]
+        for side in (-1, 1):
+            rr = random.Random(1100 + side)
+            for k in range(n):
+                x = (k + 0.5) * MOD / n
+                w = MOD / n * 1.25
+                h = 0.55 + 0.35 * math.sin(2 * math.pi * 2 * x / MOD + side) + rr.uniform(0.0, 0.25)   # two whole cycles: ends match
+                y = side * (1.55 + 0.25 * math.sin(2 * math.pi * 3 * x / MOD))
+                C.rock(a, f"bank {side} {k}", (w, 1.5, h * 2), [bd if k % 2 == 0 else bas], loc=(x, y, h * 0.5 - 0.05),
+                       rot=(0, 0, rr.uniform(-12, 12)), seed=1120 + k + (50 if side > 0 else 0), detail=0, jag=0.3)
+            if lod == 0:
+                for k in range(3):
+                    x = (k + 0.5) * MOD / 3 + rr.uniform(-0.3, 0.3)
+                    shard(a, f"bank spike {side} {k}", [AM("obsidian")], 0.18, rr.uniform(0.8, 1.4), sides=4, rings=1, tip=0.9, z0=0.2,
+                          seed=1160 + k, lean=(0.0, side * 0.2), loc=(x, side * 2.15, 0))
+
+    def build():
+        b = Build("env-ashlands-lava-bank", "Ashlands Lava Bank", max_tris=1100, xy_tol=100.0,
+                  props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.45,
+                         "eldoria_pivot_note": "segment start x = 0 on the river centre line, one 16-stud module along +X; banks and profile are periodic so segments chain"})
+        lod_loop(b, make, (1, 2))
+        for side in (-1, 1):
+            b.col_box(f"bank {side}", (MOD, 1.3, 1.0), (MOD / 2, side * 1.9, 0.5), "mesh")
+        return b, {"description": "Ashlands lava river segment, one 16-stud module: a 1.9 m crust channel with an ember strip (baked colour, not emissive) between two rocky banks with obsidian spikes; chains end to end; LOD0/1/2 provided.",
+                   "max_triangles": 1100, "generator": f"{GENERATOR} (make_lava_bank)", "pivot": "segment start x=0 on the centre line, ground z=0",
+                   "notes": "Banks are collision boxes; the channel has no collision proxy (it is a visual strip, the glowing lava has no damage logic here). Whole sine cycles keep both ends identical."}
+    return build
+
+
+def make_volcano_rim():
+    """One 48-stud (3 cells) crater-rim wall segment: outer ash slope, jagged crest, inner lava-crust face with an ember foot."""
+    L = 3 * MOD
+
+    def make(a, lod):
+        bas, bd, ash, crust, ember = AM("basalt"), AM("basalt dark"), AM("ash grey"), AM("lava crust"), AM("ember orange")
+        n = (10, 6, 4)[lod]
+        rr = random.Random(1300)
+        for k in range(n):
+            x = (k + 0.5) * L / n
+            ph = 2 * math.pi * x / L
+            h = 3.4 + 0.9 * math.sin(ph * 2) + 0.5 * math.sin(ph * 3 + 1.0) + rr.uniform(-0.2, 0.2)      # whole cycles over L: ends match
+            C.rock(a, f"rim crest {k}", (L / n * 1.5, 3.0, h * 1.05), [bd if k % 2 else bas, ash], loc=(x, 0.0, h * 0.3),
+                   rot=(0, 0, rr.uniform(-8, 8)), seed=1310 + k, detail=(1, 0, 0)[lod], jag=0.32)
+            C.rock(a, f"rim outer {k}", (L / n * 1.5, 4.2, h * 0.8), [ash, bas], loc=(x, 2.6, h * 0.15), seed=1340 + k, detail=0, jag=0.25)
+            C.rock(a, f"rim inner {k}", (L / n * 1.5, 3.4, h * 0.7), [crust, bd], loc=(x, -2.4, h * 0.13), seed=1370 + k, detail=0, jag=0.25)
+        B(a, "ember foot", (L, 0.9, 0.12), ember, (L / 2, -3.1, 0.06))
+        if lod == 0:
+            for k in range(7):
+                x = (k + 0.5) * L / 7 + rr.uniform(-0.3, 0.3)
+                shard(a, f"rim spike {k}", [AM("obsidian")], 0.3, rr.uniform(1.4, 2.4), sides=4, rings=1, tip=0.9, z0=-0.4, seed=1400 + k,
+                      lean=(rr.uniform(-0.3, 0.3), -0.3), loc=(x, 0.0, 1.6 + 0.7 * math.sin(2 * math.pi * 2 * x / L)))
+
+    def build():
+        b = Build("env-ashlands-volcano-rim", "Ashlands Volcano Rim Segment", max_tris=2000, xy_tol=100.0,
+                  props={"eldoria_world": "ashlands", "eldoria_ground_embed": 1.4,
+                         "eldoria_pivot_note": "segment start x = 0 on the crest line, 48 studs (3 cells) along +X; inner lava face towards -Y; crest profile is periodic so segments chain straight"})
+        lod_loop(b, make, (1, 2))
+        b.col_box("rim wall", (L, 6.0, 3.6), (L / 2, 0.2, 1.8), "mesh")
+        return b, {"description": "Ashlands volcano crater-rim wall segment, 48 studs long: ash-grey outer slope, jagged basalt crest with obsidian spikes and a lava-crust inner face with an ember foot strip (baked colour); chains end to end for a crater ring; LOD0/1/2 provided.",
+                   "max_triangles": 2000, "generator": f"{GENERATOR} (make_volcano_rim)", "pivot": "segment start x=0 on the crest line, ground z=0",
+                   "notes": "One coarse box collision proxy; walkable only as a slope in Studio after a collision check. Straight segment: a curved crater ring is built by placing rotated copies (the 48-stud length stays under the 64-stud rule)."}
+    return build
+
+
 BUILDERS = {
     "env-ashlands-war-gate": build_war_gate,
     "env-ashlands-obsidian-spire": build_obsidian_spire,
@@ -979,6 +1051,8 @@ BUILDERS = {
     "env-ashlands-war-drum": make_war_drum(),
     "env-ashlands-banner-post": make_banner_post(),
     "env-ashlands-hide-tent": make_hide_tent(),
+    "env-ashlands-lava-bank": make_lava_bank(),
+    "env-ashlands-volcano-rim": make_volcano_rim(),
 }
 
 
