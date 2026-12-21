@@ -610,7 +610,7 @@ Measured facts (Studio, read only, `InsertService:LoadAsset` of Model 7074479845
 0.339 x 1.599 x 4.696, tip at part-local -Z, flats face X, guard and edge axis Y, grip point (0, 0, +1.491) from the
 centre (PivotOffset z 41.75 raw), no extra rotation, 2945 vertices.
 
-Box-proxy Studio numbers (a box of the same size on the sword grip, one run; a box approximates the mesh): sword_3
+Box-proxy Studio numbers (one run on 2026-12-21 in a PlaceId-0 scratch place, harness recovered from the f0a91c9 round, control reproduced the f0a91c9 numbers; raw logs were kept only in the local scratchpad and are not committed; boxes approximate the mesh): sword_3
 pommel to torso 0.50 studs (prototype 0.62), sword_1 pommel to UpperTorso 0.34, blade 1.04 above terrain, no
 penetration.
 
