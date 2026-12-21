@@ -260,6 +260,15 @@ for _, case in ipairs(require("./shared/PolicyGateCases")) do
 	table.insert(suites, { case = case, subject = policyGate })
 end
 
+-- Pure item rules (rarity, wear/repair, charged enchantments); server-only, not wired anywhere.
+local itemRules = luau.load(fs.readFile("src/server/ItemRules.luau"), {
+	debugName = "ItemRules",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/ItemRulesCases")) do
+	table.insert(suites, { case = case, subject = itemRules })
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case

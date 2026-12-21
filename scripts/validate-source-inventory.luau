@@ -48,6 +48,7 @@ local expected = {
 	"src/shared/Eldoria/EnemyAttackProfiles.luau",
 	"src/shared/SurvivorCore/systems/AttackWindup.luau",
 	"src/shared/Eldoria/CreatureCue.luau",
+	"src/server/ItemRules.luau",
 }
 
 local missing = {}
