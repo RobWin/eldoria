@@ -39,11 +39,11 @@ node tools/validate-asset-exports.mjs env-greenvale-willowmill
 
 | Id | Modules (measured triangles; extent studs) | Total LOD0 | Assembled extent (studs) |
 | --- | --- | ---: | --- |
-| `env-greenvale-willowmill` | millhouse 2904 (52 x 39 x 32), waterwheel 1084 (9 x 15 x 15), headrace-flume 364 (8 x 26 x 21), tail-race 496 (9 x 32 x 4), mill-yard 1124 (16 x 16 x 5; sacks, barrels, crate, millstone, walkway) | 5972 | 82.2 x 52.2 x 32.1 |
+| `env-greenvale-willowmill` | millhouse 2904 (52 x 39 x 32), waterwheel 1084 (9 x 15 x 15), headrace-flume 364 (8 x 26 x 21), tail-race 496 (9 x 32 x 4), mill-yard 1124 (16 x 14 x 3.7; sacks, barrels, crate, millstone, walkway) | 5972 | 82.2 x 52.2 x 32.1 |
 | `env-greenvale-kingsbridge` | ramp (x2, mirrored) 888/872 (48 x 18 x 20), span-arch (x2) 1396 (32 x 18 x 18), pier 720 (16 x 24 x 24); variant row (not in the demo assembly): filler-deck 544, pier-footing 248 | 6064 | 176.2 x 56.3 x 28.3 (incl. variant row) |
 | `env-greenvale-sunken-abbey` | gable-end 1304 (8 x 48 x 41), arcade bays 568-676 (x6), floor-flagstone 744, chancel-steps 272, rubble 840 (x2) | 7840 | 71.5 x 48.0 x 41.5 |
 
-Kingsbridge grammar (travel along X, 1 module wide): ramp 3 modules at each end, arch span 2 modules (segmental, 8.96 m clear, rise 3.0 m, deck 4.48 m), pier 1 module. A gap of `2a + (a-1)` modules is spanned by `a` arches and `a-1` piers; the demo assembly is ramp + arch + pier + arch + ramp. A 1-module flat **filler deck** (needs bearing on both neighbours) and a buried **pier footing** (sinks 1.2 m below z = 0, with riprap) are in the variant row at +2 modules in Y; they are not part of the demo assembly and are untested in Studio.
+Kingsbridge grammar (travel along X, 1 module wide): ramp 3 modules at each end, arch span 2 modules (segmental, 8.96 m clear, rise 3.0 m, deck 4.48 m), pier 1 module. A gap of `2a + (a-1)` modules is spanned by `a` arches and `a-1` piers; the demo assembly is ramp + arch + pier + arch + ramp. A 1-module flat **filler deck** (needs bearing on both neighbours) and a buried **pier footing** (sinks 1.3 m below z = 0 (ground embed), with riprap) are in the variant row at +2 modules in Y; they are not part of the demo assembly and are untested in Studio.
 
 Crownkeep (castle on the ridge, distant SLIM candidate) is **not built**. Planned split, all on the same 16-stud grid and under 64 studs per part: curtain-wall straight (exists as ENV-009 in the Greenvale kit), corner tower, keep (ENV-106 is the base, needs the ridge variant), gatehouse (ENV-007), rampart stair, and a low-poly "distant" merge of the whole castle (few hundred triangles, one material) for the vista. The vista version is the real SLIM candidate; modules above stay for close range.
 
@@ -68,7 +68,7 @@ LOD1/LOD2 are hidden meshes in the same `.blend` (collections `<id> | LODn`) wit
 
 Budgets: landmark `maxTriangles` = 3000 (hero) per module x module count, per-module cap enforced at generation; scatter caps were declared in the generators before measuring (oak 3000, rock 800, bush 1500, fern 1000, fence 800). `validate-asset-exports.mjs` prints per-mesh local bounds (node transforms not applied), not assembled extents.
 
-Verified: all 11 ids pass `assets prepare` (GLB export, basic validation, four previews), `node --test` (5 tests), the extra LOD/collision GLB check, the QA of `common.check_asset` (manifold, winding, no ngons, no leftover modifiers, ROOT parenting) before and after the stud scaling, and the per-module 64-stud and 6-material rules.
+Verified: all 13 ids pass `assets prepare` (GLB export, basic validation, four previews), `node --test` (5 tests), the extra LOD/collision GLB check, the QA of `common.check_asset` (manifold, winding, no ngons, no leftover modifiers, ROOT parenting) before and after the stud scaling, and the per-module 64-stud and 6-material rules.
 
 This is **blockout-plus, not production art**:
 - *Willowmill* reads clearly (jettied timber frame, red tile roof, blue shutters, wheel and trestled flume) and is the strongest piece. Weak: flat grey ground storey (only a few darker stones), blank east gable, no weathering, no props around the door, the wheel has no water interaction, the flume ends abruptly in a plain stone pillar.
@@ -86,13 +86,14 @@ Better than the flat kit, still not production art. The only measured facts are 
 - *Sunken Abbey:* the strongest gain (ashlar plus much moss on tops reads as a ruin). Moss switching is blocky by construction (whole faces switch) and the ivy blobs are unchanged flat shapes.
 - *Oaks:* leaf cells give the crown a clustered-leaf pattern and the trunk a bark streak; the faceted blob silhouette and lack of branching are unchanged. *Rocks:* the natural-rock cell replaced masonry (the first attempt put brick courses on boulders and looked wrong); per-triangle UV frames make small seams on organic shapes.
 - Edge wear and AO from the vertex colour are subtle (darkening only) and cannot be judged until Studio shows whether the colour is applied.
-- Verification run (2026-12-21): `node tools/assets.mjs prepare <id>` for the 8 textured ids (all `ok`), `node --test tests/*.test.mjs` (5 pass), `node tools/validate-asset-exports.mjs` for all `env-greenvale-*` ids (no failing line); Node 20.17.0 and Blender 5.3.1 (blender.exe in Program Files); `mise run` was **not** used (installed mise too old for `mise.toml`) and the pinned Node 22 / Blender 5.2.5 were not available. Luau gates (stylua, selene, lune) are unaffected: no `src/` change, not run.
+- Verification run (2026-12-21): `node tools/assets.mjs prepare <id>` for the 8 textured ids (all `ok`), `node --test tests/*.test.mjs` (5 pass), `node tools/validate-asset-exports.mjs` for all `env-greenvale-*` ids (no failing line); Node 20.17.0 and Blender 5.3.1 (blender.exe in Program Files); `mise run` was **not** used (installed mise too old for `mise.toml`) and the pinned Node 22 / Blender 5.2.5 were not available. Luau gates (stylua, selene, lune) are unaffected: no `src/` change, not run. After merging the trim sheet into the second kit pass, the three landmarks and rock-d/rock-e were rebuilt with it (prepare ok, GLB check 0 problems, 5 tests pass); bush, fern and fence-wood stay flat palette (open).
+
 - Triangle cost of the texture layout: millhouse +13 % (cuts), Kingsbridge ramps +49 %, abbey gable +28 (1276 -> 1304), abbey bays, oaks and rocks unchanged (rock-b stays at its 800 cap); all modules stay under the 3000 cap. After merging the kits second pass (`2876671`) the four changed ids (abbey, oak-a, oak-b, rock-b) were rebuilt with the sheet and re-inspected: abbey bay variation and oak root flares/limbs show up textured; rock-b reads as stacked slabs with natural-rock texture and moss, still pebble-like.
 
 ## Remaining
 
 1. Import into a disposable Studio test place (owner approval needed for upload): verify unit scale, orientation, pivots, anchoring, CollisionFidelity, MeshPart count, and the SLIM/streaming behaviour per module.
-2. Review against the boards, a close-up detail sheet or decals, trim strips for beams/coping, trim-sheet pass for bush, fern and fence (needs a blossom/leaf cell); Studio import test per [GREENVALE-STUDIO-IMPORT-TEST.md](GREENVALE-STUDIO-IMPORT-TEST.md).
+2. Review against the boards, a close-up detail sheet or decals, trim strips for beams/coping, trim-sheet pass for bush, fern and fence-wood (flat palette, arrive grey; needs a blossom/leaf cell); Studio import test per [GREENVALE-STUDIO-IMPORT-TEST.md](GREENVALE-STUDIO-IMPORT-TEST.md).
 3. Missing modules: Crownkeep set (other session), abbey roof/undercroft pieces, a second oak crown pass, stumps, fallen logs, wall remnants, fence variants and leaf cards where double-sided foliage is acceptable.
 4. Decide LOD switch distances and the instance/triangle budget per streamed chunk from Studio measurements.
 5. Record asset IDs, moderation state and the owner account in `assets/catalog/` after an approved upload.
