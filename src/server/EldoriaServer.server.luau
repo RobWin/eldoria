@@ -202,6 +202,7 @@ local function makeToolInstance(player, itemId)
 				-2.7,
 			},
 		}
+		tool.Grip = CFrame.Angles(math.rad(-50), 0, 0) -- blade tilts ~45 degrees up-forward
 		for _, entry in ipairs(pieces) do
 			local piece = entry[1]
 			piece.CFrame = handle.CFrame * CFrame.new(0, 0, entry[2])
@@ -225,11 +226,17 @@ local function makeToolInstance(player, itemId)
 		tip.Color = Color3.fromRGB(220, 220, 230)
 		tip.Material = Enum.Material.Metal
 		tip.CanCollide = false
-		local weld = Instance.new("WeldConstraint")
+		tip.CFrame = handle.CFrame * CFrame.new(0, 0, -3)
 		tip.Parent = tool
+		local weld = Instance.new("WeldConstraint")
 		weld.Part0 = handle
 		weld.Part1 = tip
-		tip.CFrame = handle.CFrame * CFrame.new(0, 0, -3)
+		weld.Parent = tip
+		-- Melee prototypes (ItemData.weaponType set: sword/axe) tilt the blade up-forward like the sword;
+		-- pickaxe and staff have no weaponType and keep the default grip.
+		if data.weaponType ~= nil then
+			tool.Grip = CFrame.Angles(math.rad(-50), 0, 0)
+		end
 	else
 		local handle = tool.Handle
 		handle.Anchored = false
