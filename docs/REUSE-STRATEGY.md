@@ -76,3 +76,9 @@ Sources: [Roblox external tools](https://create.roblox.com/docs/projects/externa
 
 
 Current adoption is governed by ADR-0017 and [architecture review](evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md). Candidate libraries are evaluated against the current single owner, not added alongside it.
+
+## Settlement module (issue #2; pure, unwired, provisional)
+`src/shared/Eldoria/Settlement.luau` (tests: `tests/shared/SettlementCases.luau`) is a reuse-gate decision for the settlement stash and first upgrade: a small pure rule module, no new framework, state owner or dependency. It is not called by any game system and commits to no persisted format until #12 and #24/#30 are decided.
+- Contract: `deposit`, `withdraw`, `upgrade`, `normalize`, `validate`, `migrate`; count-table inventory in, fresh copies out, both authorities updated together or neither; revision check plus a ledger of the last 32 outcomes for idempotent replays (opId scoped per player by the caller).
+- Limits: no session lock or fencing (belongs to #12, ProfileStore or Lyra evaluation pending), no carrying-capacity check on withdraw, an evicted opId can be applied again, save writes stay OFF.
+- Owner decisions: the first upgrade is the workbench level (1 to 2: Wood 20 + Stone 10; 2 to 3: Stone 30 + Herb 10); deposits are blocked by default and only accept items the caller's policy attests as already secured; the stash holds 20 stacks.

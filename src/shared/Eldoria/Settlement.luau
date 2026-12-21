@@ -1,0 +1,505 @@
+--!strict
+--[[
+	Eldoria - Settlement stash and first upgrade (pure, UNWIRED, PROVISIONAL; issue #2).
+
+	No Roblox services, no require of other modules. Nothing in the game calls this module yet,
+	nothing is saved, and no persisted format is committed to until #12 (persistence authority)
+	and #24/#30 are decided. Save writes are OFF repo-wide.
+
+	Contract
+	  * The player inventory passed in is a count table { [itemId] = count }. Every result holds
+	    fresh copies; inputs are never mutated. On failure nothing changes. Both authorities
+	    (inventory and settlement section) are planned first and returned together, or neither.
+	  * Section (provisional, version 1):
+	      { SchemaVersion = 1, revision = int, workbenchLevel = int (1..3, starts at 1),
+	        stash = { capacity = 20 (max stacks), instances = { { instanceId, itemId, quantity, secured } } },
+	        ledger = { compact outcome entries, bounded to the last 32 } }
+	    Unknown fields are kept untouched by normalize and by every operation.
+	  * Results: { ok = true, inventory, section, replayed } or { ok = false, reason }.
+	    Malformed input (wrong types, NaN, infinite, fractional, negative) yields ok = false and
+	    never throws.
+	  * Revision: expectedRevision must equal section.revision ('stale-revision'); each success adds 1.
+	  * Idempotency: the ledger lives in the same profile record as the section. It is checked FIRST
+	    (before the revision check). The same opId with identical parameters returns ok = true,
+	    replayed = true and the caller's CURRENT inventory and section as copies; nothing is applied
+	    again and nothing is rolled back. The same opId with different parameters is 'op-id-reused'
+	    (upgrade compares only kind and expectedRevision). Failed attempts are not recorded.
+	    The ledger keeps only the last 32 outcomes; an evicted opId is no longer recognised and could
+	    be applied again if its revision still matched (documented limit). opIds are strings of 1 to
+	    64 characters; scoping opIds per player is the CALLER's job (there is no player in here).
+	  * Deposit is BLOCKED by default ('deposit-not-enabled'). Only items the caller's policy attests
+	    as already secured ({ securedItems = { [itemId] = true } }) are accepted; the extraction
+	    contract (#1/#3) sets secured, not this module. Settlement-held instances stay secured = true;
+	    a stash containing an instance with secured = false is 'malformed-stash' for deposit.
+	  * Stack limit comes from the catalog definition maxStack (tools: 1). New instance ids are
+	    deterministic: 'stash-' .. opId .. '-' .. n; a clash is 'instance-id-collision' (possible
+	    after ledger eviction).
+	  * Withdraw takes the LAST instance first, from the end of its quantity, and drops emptied
+	    instances. It does not check the player's carrying capacity (owner of that rule: grid/inventory).
+	  * Upgrade: workbench level 1->2 costs Wood 20 + Stone 10, 2->3 costs Stone 30 + Herb 10, paid
+	    from the player inventory (not the stash). Only the level changes.
+
+	Not here: session lock / fencing / durable commit (belongs to #12, ProfileStore or Lyra decision
+	pending), authority over who may call, and any transport.
+]]
+
+export type Instance = { instanceId: string, itemId: string, quantity: number, secured: boolean }
+export type LedgerEntry = {
+	opId: string,
+	kind: string,
+	itemId: string?,
+	quantity: number?,
+	expectedRevision: number,
+	ok: boolean,
+	revisionAfter: number,
+}
+export type Result = {
+	ok: boolean,
+	reason: string?,
+	inventory: { [string]: number }?,
+	section: any?,
+	replayed: boolean?,
+}
+
+local Settlement = {}
+
+Settlement.SCHEMA_VERSION = 1
+Settlement.STASH_CAPACITY = 20
+Settlement.LEDGER_LIMIT = 32
+Settlement.MAX_LEVEL = 3
+Settlement.MAX_OP_ID_LENGTH = 64
+
+-- Upgrade cost by current level (provisional balance values).
+Settlement.UPGRADE_COSTS = {
+	[1] = { Wood = 20, Stone = 10 },
+	[2] = { Stone = 30, Herb = 10 },
+}
+
+local MAX_QUANTITY = 1000000000
+local MAX_CAPACITY = 1000
+
+local function deepCopy(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for k, v in pairs(value) do
+		copy[deepCopy(k)] = deepCopy(v)
+	end
+	return copy
+end
+
+local function isInteger(n: any): boolean
+	return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge and n % 1 == 0
+end
+
+local function isList(t: any): boolean
+	if type(t) ~= "table" then
+		return false
+	end
+	local count = 0
+	for _ in pairs(t) do
+		count += 1
+	end
+	return count == #t
+end
+
+local function fail(reason: string): any
+	return { ok = false, reason = reason }
+end
+
+local function defaultSection(): any
+	return {
+		SchemaVersion = Settlement.SCHEMA_VERSION,
+		revision = 0,
+		workbenchLevel = 1,
+		stash = { capacity = Settlement.STASH_CAPACITY, instances = {} },
+		ledger = {},
+	}
+end
+
+-- Fills missing parts with defaults; unknown fields stay untouched; wrong-typed present values are
+-- NOT repaired (validate reports them). Never mutates the input.
+function Settlement.normalize(section: any): any
+	if type(section) ~= "table" then
+		return defaultSection()
+	end
+	local out = deepCopy(section)
+	local defaults = defaultSection()
+	for _, key in ipairs({ "SchemaVersion", "revision", "workbenchLevel", "ledger" }) do
+		if out[key] == nil then
+			out[key] = defaults[key]
+		end
+	end
+	if out.stash == nil then
+		out.stash = defaults.stash
+	elseif type(out.stash) == "table" then
+		if out.stash.capacity == nil then
+			out.stash.capacity = defaults.stash.capacity
+		end
+		if out.stash.instances == nil then
+			out.stash.instances = defaults.stash.instances
+		end
+	end
+	return out
+end
+
+-- Returns ok, reason (reason is a short diagnostic when not ok).
+function Settlement.validate(section: any): (boolean, string?)
+	if type(section) ~= "table" then
+		return false, "section is not a table"
+	end
+	if section.SchemaVersion ~= Settlement.SCHEMA_VERSION then
+		return false, "SchemaVersion must be 1"
+	end
+	if not isInteger(section.revision) or section.revision < 0 then
+		return false, "revision must be an integer >= 0"
+	end
+	if
+		not isInteger(section.workbenchLevel)
+		or section.workbenchLevel < 1
+		or section.workbenchLevel > Settlement.MAX_LEVEL
+	then
+		return false, "workbenchLevel must be an integer 1..3"
+	end
+	local stash = section.stash
+	if type(stash) ~= "table" then
+		return false, "stash must be a table"
+	end
+	if not isInteger(stash.capacity) or stash.capacity < 1 or stash.capacity > MAX_CAPACITY then
+		return false, "stash.capacity must be an integer 1.." .. MAX_CAPACITY
+	end
+	if not isList(stash.instances) then
+		return false, "stash.instances must be a list"
+	end
+	local seen: { [string]: boolean } = {}
+	for i, inst in ipairs(stash.instances) do
+		if type(inst) ~= "table" then
+			return false, "stash.instances[" .. i .. "] is not a record"
+		end
+		if type(inst.instanceId) ~= "string" or inst.instanceId == "" or seen[inst.instanceId] then
+			return false, "stash.instances[" .. i .. "].instanceId must be a unique non-empty string"
+		end
+		seen[inst.instanceId] = true
+		if type(inst.itemId) ~= "string" or inst.itemId == "" then
+			return false, "stash.instances[" .. i .. "].itemId must be a non-empty string"
+		end
+		if not isInteger(inst.quantity) or inst.quantity < 1 then
+			return false, "stash.instances[" .. i .. "].quantity must be an integer >= 1"
+		end
+		if type(inst.secured) ~= "boolean" then
+			return false, "stash.instances[" .. i .. "].secured must be a boolean"
+		end
+	end
+	if not isList(section.ledger) then
+		return false, "ledger must be a list"
+	end
+	for i, entry in ipairs(section.ledger) do
+		if
+			type(entry) ~= "table"
+			or type(entry.opId) ~= "string"
+			or type(entry.kind) ~= "string"
+			or not isInteger(entry.expectedRevision)
+		then
+			return false, "ledger[" .. i .. "] is malformed"
+		end
+	end
+	return true, nil
+end
+
+-- Adds a default settlement section only when profile.settlement is nil. Never overwrites or
+-- repairs an existing section (a malformed one is reported in issues). Idempotent; pure.
+function Settlement.migrate(profile: any): { profile: any, issues: { string } }
+	local issues: { string } = {}
+	if type(profile) ~= "table" then
+		table.insert(issues, "profile-not-a-table")
+		return { profile = profile, issues = issues }
+	end
+	local out = deepCopy(profile)
+	if out.settlement == nil then
+		out.settlement = defaultSection()
+	else
+		local ok, reason = Settlement.validate(out.settlement)
+		if not ok then
+			table.insert(issues, "malformed-settlement: " .. tostring(reason))
+		end
+	end
+	return { profile = out, issues = issues }
+end
+
+local function validateInventory(inv: any): boolean
+	if type(inv) ~= "table" then
+		return false
+	end
+	for k, v in pairs(inv) do
+		if type(k) ~= "string" or not isInteger(v) or v < 0 then
+			return false
+		end
+	end
+	return true
+end
+
+local function validateRequest(req: any, needsItem: boolean): string?
+	if type(req) ~= "table" then
+		return "invalid-request"
+	end
+	if type(req.opId) ~= "string" or req.opId == "" or #req.opId > Settlement.MAX_OP_ID_LENGTH then
+		return "invalid-op-id"
+	end
+	if not isInteger(req.expectedRevision) or req.expectedRevision < 0 then
+		return "invalid-revision"
+	end
+	if needsItem then
+		if type(req.itemId) ~= "string" or req.itemId == "" then
+			return "invalid-item"
+		end
+		if not isInteger(req.quantity) or req.quantity < 1 or req.quantity > MAX_QUANTITY then
+			return "invalid-quantity"
+		end
+	end
+	return nil
+end
+
+local function sameParams(entry: any, kind: string, req: any): boolean
+	if entry.kind ~= kind or entry.expectedRevision ~= req.expectedRevision then
+		return false
+	end
+	if kind == "upgrade" then
+		return true
+	end
+	return entry.itemId == req.itemId and entry.quantity == req.quantity
+end
+
+-- Shared prologue: request, inventory and section validation, ledger (replay) check, revision check.
+-- Returns a final result (failure or replay) or nil when the operation may proceed.
+local function begin(kind: string, inv: any, section: any, req: any): any?
+	local reqReason = validateRequest(req, kind ~= "upgrade")
+	if reqReason then
+		return fail(reqReason)
+	end
+	if not validateInventory(inv) then
+		return fail("malformed-inventory")
+	end
+	if not Settlement.validate(section) then
+		return fail("malformed-section")
+	end
+	for _, entry in ipairs(section.ledger) do
+		if entry.opId == req.opId then
+			if sameParams(entry, kind, req) then
+				return { ok = true, inventory = deepCopy(inv), section = deepCopy(section), replayed = true }
+			end
+			return fail("op-id-reused")
+		end
+	end
+	if req.expectedRevision ~= section.revision then
+		return fail("stale-revision")
+	end
+	return nil
+end
+
+-- Resolves maxStack for an item: (maxStack, nil) or (nil, reason).
+local function maxStackOf(catalog: any, itemId: string): (number?, string?)
+	if type(catalog) ~= "function" then
+		return nil, "invalid-catalog"
+	end
+	local ok, def = pcall(catalog, itemId)
+	if not ok then
+		return nil, "invalid-catalog"
+	end
+	if type(def) ~= "table" then
+		return nil, "unknown-item"
+	end
+	local maxStack = def.maxStack
+	if not isInteger(maxStack) or (maxStack :: number) < 1 then
+		maxStack = if def.Type == "Tool" then 1 else 99
+	end
+	return maxStack :: number, nil
+end
+
+-- Builds the new section: deep copy, caller mutates through `apply`, then revision and ledger.
+local function commit(section: any, req: any, kind: string, apply: (any) -> ()): any
+	local out = deepCopy(section)
+	apply(out)
+	local entry: any = {
+		opId = req.opId,
+		kind = kind,
+		expectedRevision = req.expectedRevision,
+		ok = true,
+		revisionAfter = section.revision + 1,
+	}
+	if kind ~= "upgrade" then
+		entry.itemId = req.itemId
+		entry.quantity = req.quantity
+	end
+	table.insert(out.ledger, entry)
+	while #out.ledger > Settlement.LEDGER_LIMIT do
+		table.remove(out.ledger, 1)
+	end
+	out.revision = section.revision + 1
+	return out
+end
+
+local function safe(fn: () -> any): any
+	local ok, result = pcall(fn)
+	if ok then
+		return result
+	end
+	return fail("internal-error")
+end
+
+function Settlement.deposit(inv: any, section: any, req: any, catalog: any, policy: any): any
+	return safe(function()
+		local done = begin("deposit", inv, section, req)
+		if done then
+			return done
+		end
+		if policy == nil then
+			return fail("deposit-not-enabled")
+		end
+		if type(policy) ~= "table" or type(policy.securedItems) ~= "table" then
+			return fail("invalid-policy")
+		end
+		if policy.securedItems[req.itemId] ~= true then
+			return fail("deposit-not-enabled")
+		end
+		local maxStack, why = maxStackOf(catalog, req.itemId)
+		if maxStack == nil then
+			return fail(why :: string)
+		end
+		for _, inst in ipairs(section.stash.instances) do
+			if inst.secured ~= true then
+				return fail("malformed-stash")
+			end
+		end
+		if (inv[req.itemId] or 0) < req.quantity then
+			return fail("insufficient-inventory")
+		end
+
+		-- Plan on a copy of the instance list; nothing is committed until the whole quantity fits.
+		local instances: { any } = deepCopy(section.stash.instances)
+		local ids: { [string]: boolean } = {}
+		for _, inst in ipairs(instances) do
+			ids[inst.instanceId] = true
+		end
+		local remaining: number = req.quantity
+		for _, inst in ipairs(instances) do
+			if remaining == 0 then
+				break
+			end
+			if inst.itemId == req.itemId then
+				local space = (maxStack :: number) - inst.quantity
+				if space > 0 then
+					local take = math.min(space, remaining)
+					inst.quantity += take
+					remaining -= take
+				end
+			end
+		end
+		local n = 0
+		while remaining > 0 do
+			if #instances >= section.stash.capacity then
+				return fail("stash-full")
+			end
+			n += 1
+			local instanceId = "stash-" .. req.opId .. "-" .. n
+			if ids[instanceId] then
+				return fail("instance-id-collision")
+			end
+			ids[instanceId] = true
+			local take = math.min(maxStack :: number, remaining)
+			table.insert(
+				instances,
+				{ instanceId = instanceId, itemId = req.itemId, quantity = take, secured = true }
+			)
+			remaining -= take
+		end
+
+		local newInv = deepCopy(inv)
+		newInv[req.itemId] -= req.quantity
+		if newInv[req.itemId] == 0 then
+			newInv[req.itemId] = nil
+		end
+		local newSection = commit(section, req, "deposit", function(out)
+			out.stash.instances = instances
+		end)
+		return { ok = true, inventory = newInv, section = newSection, replayed = false }
+	end)
+end
+
+function Settlement.withdraw(inv: any, section: any, req: any, catalog: any): any
+	return safe(function()
+		local done = begin("withdraw", inv, section, req)
+		if done then
+			return done
+		end
+		local maxStack, why = maxStackOf(catalog, req.itemId)
+		if maxStack == nil then
+			return fail(why :: string)
+		end
+
+		local instances: { any } = deepCopy(section.stash.instances)
+		local held = 0
+		for _, inst in ipairs(instances) do
+			if inst.itemId == req.itemId then
+				held += inst.quantity
+			end
+		end
+		if held < req.quantity then
+			return fail("insufficient-stash")
+		end
+		local remaining: number = req.quantity
+		for i = #instances, 1, -1 do
+			if remaining == 0 then
+				break
+			end
+			local inst = instances[i]
+			if inst.itemId == req.itemId then
+				local take = math.min(inst.quantity, remaining)
+				inst.quantity -= take
+				remaining -= take
+				if inst.quantity == 0 then
+					table.remove(instances, i)
+				end
+			end
+		end
+
+		local newInv = deepCopy(inv)
+		newInv[req.itemId] = (newInv[req.itemId] or 0) + req.quantity
+		local newSection = commit(section, req, "withdraw", function(out)
+			out.stash.instances = instances
+		end)
+		return { ok = true, inventory = newInv, section = newSection, replayed = false }
+	end)
+end
+
+function Settlement.upgrade(inv: any, section: any, req: any): any
+	return safe(function()
+		local done = begin("upgrade", inv, section, req)
+		if done then
+			return done
+		end
+		local level: number = section.workbenchLevel
+		local cost = Settlement.UPGRADE_COSTS[level]
+		if cost == nil then
+			return fail("max-level")
+		end
+		for itemId, amount in pairs(cost) do
+			if (inv[itemId] or 0) < amount then
+				return fail("insufficient-material")
+			end
+		end
+		local newInv = deepCopy(inv)
+		for itemId, amount in pairs(cost) do
+			newInv[itemId] -= amount
+			if newInv[itemId] == 0 then
+				newInv[itemId] = nil
+			end
+		end
+		local newSection = commit(section, req, "upgrade", function(out)
+			out.workbenchLevel = level + 1
+		end)
+		return { ok = true, inventory = newInv, section = newSection, replayed = false }
+	end)
+end
+
+return Settlement

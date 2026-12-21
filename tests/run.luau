@@ -62,6 +62,18 @@ for _, case in ipairs(require("./shared/InventorySchemaCases")) do
 	})
 end
 
+-- Settlement (pure, unwired stash + first upgrade, #2); shape-compat test also needs InventorySchema.
+local settlement = luau.load(fs.readFile("src/shared/Eldoria/Settlement.luau"), {
+	debugName = "Settlement",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/SettlementCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { settlement = settlement, schema = inventorySchema, getItem = catalog.Get },
+	})
+end
+
 -- GridInventory (pure grid core) is owned by a parallel change; wired when the module exists.
 if
 	fs.isFile("src/shared/Eldoria/GridInventory.luau") and fs.isFile("tests/shared/GridInventoryCases.luau")

@@ -37,6 +37,7 @@ local expected = {
 	"src/shared/Eldoria/CooldownGate.luau",
 	"src/shared/Eldoria/InventorySchema.luau",
 	"src/shared/Eldoria/GridInventory.luau",
+	"src/shared/Eldoria/Settlement.luau",
 	"src/shared/Eldoria/SurvivorCoreAdapter.luau",
 	"src/server/EldoriaSurvivorCorePort.luau",
 	"src/server/EldoriaRegen.server.luau",
