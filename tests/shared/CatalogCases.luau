@@ -39,7 +39,7 @@ local cases: { Case } = {
 					local heal = item.HealAmount
 					assert(heal ~= nil and heal > 0 and heal < math.huge, "Invalid healing: " .. id)
 				else
-					assert(item.Type == "Material", "Unknown legacy item type: " .. id)
+					assert(item.Type == "Material" or item.Type == "Armor", "Unknown item type: " .. id)
 				end
 			end
 		end,
@@ -76,6 +76,104 @@ local cases: { Case } = {
 			assert(catalog.Items.StoneAxe.weaponType == "axe", "StoneAxe is an axe")
 			assert(catalog.Items.StonePickaxe.weaponType == nil, "pickaxe keeps toolslash")
 			assert(catalog.Items.ElderStaff.weaponType == nil, "staff keeps toolslash")
+		end,
+	},
+	{
+		name = "twoHanded is a boolean on tools only and set on the staff alone",
+		run = function(catalog)
+			for id, item in pairs(catalog.Items) do
+				local flag = (item :: any).twoHanded
+				if flag ~= nil then
+					assert(type(flag) == "boolean", "twoHanded must be boolean: " .. id)
+					assert(item.Type == "Tool", "twoHanded on non-tool: " .. id)
+				end
+			end
+			assert((catalog.Items.ElderStaff :: any).twoHanded == true, "staff is two-handed")
+			assert((catalog.Items.OldSword :: any).twoHanded == nil, "sword is one-handed")
+		end,
+	},
+	{
+		name = "catalog footprints and stacks follow the owner table for all items",
+		run = function(catalog)
+			local items: any = catalog.Items
+			local count = 0
+			for id, def in pairs(items) do
+				count += 1
+				assert(def.width >= 1 and def.width % 1 == 0, "width " .. id)
+				assert(def.height >= 1 and def.height % 1 == 0, "height " .. id)
+				assert(def.maxStack >= 1 and def.maxStack % 1 == 0, "maxStack " .. id)
+				assert(def.Type ~= "Tool" or def.maxStack == 1, "tool never stacks " .. id)
+			end
+			assert(count == 38, "38 item ids, got " .. count)
+			local expected: { [string]: { number } } = {
+				OldSword = { 2, 4, 1 },
+				WoodenSword = { 2, 4, 1 },
+				IronSword = { 2, 4, 1 },
+				StoneAxe = { 2, 3, 1 },
+				StonePickaxe = { 2, 3, 1 },
+				ElderStaff = { 1, 4, 1 },
+				HealingSalve = { 1, 1, 5 },
+				MoonSalve = { 1, 1, 5 },
+				WaterFlask = { 1, 2, 1 },
+				Bread = { 1, 1, 10 },
+				Wildberries = { 1, 1, 10 },
+				Wood = { 1, 2, 10 },
+				Elderwood = { 1, 2, 10 },
+				WolfPelt = { 2, 2, 5 },
+				BoarHide = { 2, 2, 5 },
+				WyvernScale = { 2, 2, 5 },
+				BanditCoin = { 1, 1, 99 },
+				Stone = { 1, 1, 20 },
+				IronOre = { 1, 1, 20 },
+				Herb = { 1, 1, 20 },
+				GoblinTrinket = { 1, 1, 20 },
+				Moonpetal = { 1, 1, 20 },
+				Glowcap = { 1, 1, 20 },
+				BoneShard = { 1, 1, 20 },
+				SpiderSilk = { 1, 1, 20 },
+				RatTail = { 1, 1, 20 },
+				SlimeGel = { 1, 1, 20 },
+				StoneShard = { 1, 1, 20 },
+				ImpAsh = { 1, 1, 20 },
+			}
+			for id, want in pairs(expected) do
+				local def = items[id]
+				assert(def ~= nil, "missing item " .. id)
+				assert(def.width == want[1] and def.height == want[2], "footprint " .. id)
+				assert(def.maxStack == want[3], "maxStack " .. id)
+			end
+			for _, id in { "OldSword", "WoodenSword", "IronSword" } do
+				assert(items[id].canRotate == true, "swords rotate " .. id)
+			end
+		end,
+	},
+	{
+		name = "catalog FootprintDefaults hold equipment footprints and no item ids",
+		run = function(catalog)
+			local data: any = catalog
+			local defaults = data.FootprintDefaults
+			assert(type(defaults) == "table", "FootprintDefaults exists")
+			local want: { [string]: { number } } = {
+				shield = { 2, 4 },
+				helmet = { 2, 2 },
+				chest = { 2, 3 },
+				legs = { 2, 3 },
+				boots = { 2, 2 },
+				gloves = { 2, 2 },
+				ring = { 1, 1 },
+				amulet = { 1, 1 },
+			}
+			local n = 0
+			for key, fp in pairs(defaults) do
+				n += 1
+				assert(want[key] ~= nil, "unexpected category " .. tostring(key))
+				assert(fp.width == want[key][1] and fp.height == want[key][2], "footprint " .. key)
+				assert(catalog.Items[key] == nil, "category must not be an item id: " .. key)
+			end
+			assert(n == 8, "eight categories")
+			for id in pairs(catalog.Items) do
+				assert(defaults[id] == nil, "item id in FootprintDefaults: " .. id)
+			end
 		end,
 	},
 }

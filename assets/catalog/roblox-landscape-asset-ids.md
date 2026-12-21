@@ -1,0 +1,115 @@
+# Roblox asset catalog (landscape kits, weapon test uploads)
+
+Models uploaded on 2026-12-21 to the owner's own account (userId 12232298137) through the
+Open Cloud Assets API, using the Studio connection for the "Eldoria" experience
+(universe 10791440766). Each upload needed the owner's explicit approval. Uploads are permanent
+on the account. The Assets API only archives assets; it has no real delete (not verified here).
+A file can be replaced by a new revision under the same ID (not tried here).
+
+All entries have the moderation state `Approved`. That is not a quality statement.
+The landscape models are **Blockout** quality with a trim-sheet texture of about 15 px per
+stud, not production art. Nothing has been inserted into a place yet. Only the main
+(LOD0) model was uploaded. LOD and collision files were not uploaded.
+
+The "Source" column is the commit the exported GLB came from. Those commits are on local
+branches that have not been merged into `main` (except the two test assets).
+
+## Greenvale
+
+| Model | Asset ID | Source |
+|---|---|---|
+| sunken-abbey | `71838423532512` | `claude/greenvale-trim-sheet-1fc567` at 77dded4 |
+| crownkeep wall-straight | `86958951206109` | `claude/greenvale-crownkeep-a1c0f1` at 1f230da |
+| crownkeep wall-breach | `119066397008418` | same |
+| crownkeep corner-tower | `125852092821928` | same |
+| crownkeep corner-tower-b | `122846032099132` | same |
+| crownkeep keep | `84371481007917` | same |
+| crownkeep gatehouse | `101375640285928` | same |
+| crownkeep rampart-stair | `116409685471661` | same |
+| crownkeep distant | `82262504518154` | same |
+
+The Crownkeep commit was not re-checked by the advisor after its last two rebuilds. The
+wall-breach has two side tips without collision.
+
+## Ashlands
+
+All from `claude/ashlands-kit-3fd736` at 9eac9eb.
+
+| Model | Asset ID |
+|---|---|
+| ash-boulder | `126641173786148` |
+| banner-post | `80716287951348` |
+| basalt-columns | `74615613472070` |
+| bone-spike-fence | `80862018296224` |
+| dead-tree-a | `134863513797453` |
+| dead-tree-b | `98206554930051` |
+| hide-tent | `123181208002510` |
+| lava-crust-rock | `99665057583736` |
+| obsidian-shards | `79891925068933` |
+| obsidian-spire | `96101913192648` |
+| war-drum | `117056530582947` |
+| war-gate | `134570997991751` |
+
+The glow (emissive) layer is not built.
+
+## Weapon test uploads
+
+FBX files from the weapon export work, uploaded as models. Source commit not recorded for the two FBX models.
+
+| Model | Asset ID |
+|---|---|
+| longsword v3 (untextured) | `124338075600887` |
+| longsword v3 textured | `114076018418256` |
+
+Further longsword uploads by the weapons session on the same day, with the owner's approval.
+I checked the IDs via Open Cloud: all exist and are `Approved`. The weapons session reports the rest.
+
+| Item | Asset ID | Note |
+|---|---|---|
+| longsword v3 vertex-coloured (Model) | `70744798453707` | Duplicate of `124338075600887` (same source FBX). Mesh id `rbxassetid://140629651417842`. |
+| longsword v1 (Model) | `127547414040683` | Superseded, wrong orientation. |
+| longsword v3 colour map (Image) | `125457486561526` | Procedural. Source commit cb24504 on `feat/weapon-export`. |
+| longsword v3 normal map (Image) | `73738136587520` | same |
+| longsword v3 roughness map (Image) | `122277018913106` | same |
+| longsword v3 metalness map (Image) | `81224006258778` | same |
+
+Reported by the weapons session (not checked by me): the v3 import is 28 times too big
+(ScaleTo 1/28), the rendered tip lands on part-local -Z, and a SurfaceAppearance with these four
+maps renders on the textured model `114076018418256`. Provenance: procedural, own design.
+
+## Studio import test (2026-12-21)
+
+Earlier test uploads, see `docs/GREENVALE-STUDIO-IMPORT-TEST.md`.
+
+| Model | Asset ID |
+|---|---|
+| fence (flat colours) | `87116552935586` |
+| Willowmill (textured) | `91419017468959` |
+
+## Greenvale exterior trim sheet v2 textures (2026-12-21)
+
+Images (`assetType` Image) uploaded with the owner's approval, source commit 93a37d1 on
+`claude/greenvale-trim-sheet-1fc567` (files `assets/textures/greenvale/greenvale-trim-*.png`,
+1024², procedural, own design). All three are `Approved` (checked via Open Cloud).
+
+| Map | Asset ID |
+|---|---|
+| albedo (ColorMap) | `117501300553317` |
+| normal (NormalMap) | `99032649933366` |
+| roughness (RoughnessMap) | `83150570273483` |
+
+Set on 29 SurfaceAppearances under `Workspace/_Landscape` in "Eldoria" (draft version 60,
+MetalnessMap left empty). Screenshot of the abbey area shows stone, moss and red roofs.
+
+The earlier Greenvale colour image `73125687217204` (v1, import test) did not load in
+"Eldoria" although Open Cloud reported it `Approved`, so the models rendered grey. It is no
+longer used; archive it in the Creator Dashboard if wanted. The v1 normal, roughness and
+metalness images (`93359911737067`, `107685874264101`, `109487647026631`, `85129093695531`)
+are also unused by the Greenvale parts now.
+
+Not yet checked: whether every Greenvale part renders textured (only the abbey area was viewed).
+
+## After import
+
+Check scale (1 unit = 1 stud, confirmed once), colour (flat palette colours arrive grey),
+anchoring, yaw and collision for each model before use.

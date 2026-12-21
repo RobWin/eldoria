@@ -393,8 +393,9 @@ local cases: { Case } = {
 	{
 		name = "QC vendor assumptions the Eldoria-paid rewards rely on (stack, weight, slots)",
 		run = function(ctx)
-			-- Port.add places a reward fully unless the item stack is full: every def stacks to
-			-- STACK_LIMIT, weighs 0, and there is one pocket slot per registered item.
+			-- Port.add places a reward whole or refuses it ("full": the 10x6 grid has no room); the
+			-- vendor side never limits it: every def stacks to STACK_LIMIT, weighs 0, and there is one
+			-- pocket slot per registered item.
 			local defs = ctx.adapter.toItemDefs(ctx.items)
 			for _, def in ipairs(defs) do
 				assert(
@@ -495,7 +496,8 @@ local cases: { Case } = {
 				missing = { { item = "Wood", count = 2 } },
 			})
 			assert(
-				msg3 == "Quest complete: Goblin Trouble. Received: 1x Wood. Not delivered: 2x Wood.",
+				msg3
+					== "Quest complete: Goblin Trouble. Received: 1x Wood. Not delivered: 2x Wood (dropped in a bag near you, or once you respawn).",
 				tostring(msg3)
 			)
 			assert(color3 == "red", "partial is red")

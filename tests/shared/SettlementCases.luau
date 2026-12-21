@@ -174,13 +174,20 @@ local cases: { Case } = {
 		name = "stack limits come from the catalog, tools hold one per instance",
 		run = function(ctx)
 			local section = fresh(ctx)
-			local wood = deposit(ctx, { Wood = 250 }, section, req("opw", 0, "Wood", 250))
-			assert(wood.ok, "wood deposit")
+			-- Stone has no Placement maxStack, so the catalog default (20) applies; Wood's Placement is 10.
+			local stone = deposit(ctx, { Stone = 50 }, section, req("opw", 0, "Stone", 50))
+			assert(stone.ok, "stone deposit")
 			local q = {}
-			for _, inst in ipairs(wood.section.stash.instances) do
+			for _, inst in ipairs(stone.section.stash.instances) do
 				table.insert(q, inst.quantity)
 			end
-			same(q, { 99, 99, 52 }, "wood stacks of 99")
+			same(q, { 20, 20, 10 }, "stone stacks of 20")
+			local wood = deposit(ctx, { Wood = 25 }, section, req("opw2", 0, "Wood", 25))
+			local wq = {}
+			for _, inst in ipairs(wood.section.stash.instances) do
+				table.insert(wq, inst.quantity)
+			end
+			same(wq, { 10, 10, 5 }, "wood stacks of 10 from the Placement maxStack")
 			local swords = deposit(ctx, { IronSword = 3 }, section, req("ops", 0, "IronSword", 3))
 			assert(swords.ok and #swords.section.stash.instances == 3, "three tool instances")
 			for _, inst in ipairs(swords.section.stash.instances) do
@@ -202,15 +209,15 @@ local cases: { Case } = {
 		name = "deposit merges into existing secured instances of the same item first",
 		run = function(ctx)
 			local section = withInstances(ctx, {
-				{ instanceId = "a", itemId = "Wood", quantity = 90, secured = true },
-				{ instanceId = "b", itemId = "Stone", quantity = 5, secured = true },
+				{ instanceId = "a", itemId = "Stone", quantity = 15, secured = true },
+				{ instanceId = "b", itemId = "Wood", quantity = 5, secured = true },
 			})
-			local r = deposit(ctx, { Wood = 20 }, section, req("op1", 0, "Wood", 20))
+			local r = deposit(ctx, { Stone = 10 }, section, req("op1", 0, "Stone", 10))
 			assert(r.ok, "merge deposit")
 			local inst = r.section.stash.instances
 			assert(#inst == 3, "one new instance for the remainder")
-			assert(inst[1].quantity == 99 and inst[1].instanceId == "a", "topped up")
-			assert(inst[3].quantity == 11 and inst[3].instanceId == "stash-op1-1", "remainder")
+			assert(inst[1].quantity == 20 and inst[1].instanceId == "a", "topped up")
+			assert(inst[3].quantity == 5 and inst[3].instanceId == "stash-op1-1", "remainder")
 		end,
 	},
 	{
