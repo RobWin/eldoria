@@ -847,6 +847,26 @@ for _, case in ipairs(require("./shared/PlayerLoadGateCases")) do
 	table.insert(suites, { case = case, subject = { gate = playerLoadGate, io = guardIo } })
 end
 
+-- #12 T03: pure transaction core (unwired) plus the test-only spec fixture for kinds (c)/(d); the
+-- real ReceiptLedger and ExpeditionRun are exercised with injected stores/grantors only.
+local transactionCore = luau.load(fs.readFile("src/shared/Eldoria/TransactionCore.luau"), {
+	debugName = "TransactionCore",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/TransactionCoreCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			core = transactionCore,
+			makeFixtures = require("./shared/TransactionSpecFixtures"),
+			ledger = receiptLedger,
+			expedition = expeditionRun,
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case

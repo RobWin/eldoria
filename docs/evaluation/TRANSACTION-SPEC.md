@@ -1,6 +1,6 @@
 # Transaction model, identifiers and durable journal (issue #12, task T02)
 
-Date: 2026-12-21. Scope: [issue #12](https://github.com/RobWin/eldoria/issues/12) task T02 ("specify transaction ID, immutable terms, durable journal, reservations, commit/compensation states and per-participant idempotency; define authority and recovery ownership"). **Status: proposal for owner review.** This is a desk specification. No code, test, Studio run, live DataStore call or fault injection was done for it. It does not close SC-01 or SC-07 ([architecture review](SURVIVORCORE-ARCHITECTURE-REVIEW.md)), does not claim that any [ADR 0010](../adr/0010-keep-transient-simulation-separate-from-durable-player-state.md) requirement is met, does not enable saves (all save writes stay OFF) and does not enable trade, marketplace or purchases.
+Date: 2026-12-21. Scope: [issue #12](https://github.com/RobWin/eldoria/issues/12) task T02 ("specify transaction ID, immutable terms, durable journal, reservations, commit/compensation states and per-participant idempotency; define authority and recovery ownership"). **Status: accepted by the owner on 2026-12-21 (T02); open items stay tagged [open].** This is a desk specification. No code, test, Studio run, live DataStore call or fault injection was done for it. It does not close SC-01 or SC-07 ([architecture review](SURVIVORCORE-ARCHITECTURE-REVIEW.md)), does not claim that any [ADR 0010](../adr/0010-keep-transient-simulation-separate-from-durable-player-state.md) requirement is met, does not enable saves (all save writes stay OFF) and does not enable trade, marketplace or purchases. T03 added an unwired pure model and Lune tests; their status, mapping and gaps are in section 7.1.
 
 Inputs: [DATASTORE-FAILURE-MODES.md](DATASTORE-FAILURE-MODES.md) (cited as DFM, with its FM-xx and INV-xx IDs), [PLAYER-LOAD-GATE.md](PLAYER-LOAD-GATE.md), [ADR 0010](../adr/0010-keep-transient-simulation-separate-from-durable-player-state.md), [ADR 0019](../adr/0019-profilestore-adopted-as-eldoria-code.md), [ADR 0021](../adr/0021-eldoria-owned-ground-bags.md), [ADR 0022](../adr/0022-grid-inventory-with-footprints-and-capacity-gate.md), [SOLUTION-STRATEGY SOL-003](../SOLUTION-STRATEGY.md#sol-003), [PRD](../PRD.md) (FR-008, FR-009, FR-034, FR-050, FR-051, QR-001, QR-002, QR-005), [EXPEDITION-DESIGN.md](../EXPEDITION-DESIGN.md), building block [BB-032](../../sys42/spec/wiki/building-blocks/BB-032-persistent-profile-and-transaction-boundary.md) (state `target`).
 
@@ -405,6 +405,59 @@ T06 (fault injection, fresh process after each fault, fake store and fake messag
 | TX-27 | Commit-point record missing after deadline | create-if-absent ABORTED; late commit fails | FM-17 |
 | TX-28 | Non-retryable 103/104/105 on a tx write | no retry storm, alert, tx stays non-terminal | FM-18, INV-07 |
 | TX-38 | (c) session lost after a death or timeout was accepted in memory, before its write landed; and crash after that write landed, before confirmation | first case: run record non-terminal, escrow pending, no op record, death not replayed, the later deadline/timeout abort applies the shared loss function once; second case: run terminal, one op record, no second loss | FM-09, FM-10, FM-11, FM-17, INV-04 |
+
+### 7.1 T03 status and mapping
+
+[code] T03 model, by reading the files named here; the tests were run with Lune only (`lune run tests/run.luau`), no Studio, no DataStore, no fault-injection harness. Nothing is wired: no file under `src/` other than the module itself names `TransactionCore` (guard test). BB-032 stays `target`; nothing here is claimed current, and SC-01/SC-07 stay open.
+
+- [code] Pure core (the section 6.1 "one module in `src/shared/Eldoria`"): `src/shared/Eldoria/TransactionCore.luau`. Contents: txId generate/parse/validate (section 3.4, 31 characters), config with the section 8.3 defaults (all still [open]), canonical terms encoding and one swappable hash function (`config.hash`; default is two 32-bit FNV-1a lanes, 16 hex characters, still [open] per section 8.3), op keys (at most 49 characters), the section 4.2 table as data (`TRANSITIONS`, 7 states x 13 events = 91 cells) with `lookup`/`step`, the `Tx` section lists of section 5.2 (pending never evicts, `applied-full` counts pending entries, receipt list fails closed), the stale/skew rule for NEW ids only, resolution exempt and removing the pending entry in the same returned value, the deadline cap, kind (a) `applyAtomic` and kind (b) `applyReceipt`.
+- [code] Kinds (c) and (d) exist ONLY as a test fixture: `tests/shared/TransactionSpecFixtures.luau` (header "spec conformance fixture, NOT production code, never import from src/"; a guard test checks that no `src/` file names it). It models the run payout/death/timeout/cancelled deploy on top of the core (one txId per run, escrow = pending entry, first terminal wins, payout never aborted, death without run effect before #3 per Q11, loss function a stub marked [open]) and the commit-point transform (separate store keyed by txId, create-if-absent ABORTED, first terminal decision wins, IN_DOUBT resolved only by reading the record).
+- [proposal] Decisions taken in T03 that the sections above leave open, for owner review: a `sink = { authority, amounts }` block next to `mint` so single-profile debits (for example an upgrade cost) satisfy the section 4.4 sum; `kind` stored in PendingEntry (section 5.2 needs it for the AppliedOp); `reserve` (escrow amounts) allowed only for role `escrow`; a state a kind never uses (section 4.1) is refused `state-not-used-by-kind`; a (c) terminal write cell is returned as COMMITTING plus the accepted terminal, E4/E6 then give COMMITTED for the payout and ABORTED otherwise (section 4.2 preamble); reject reasons the table only describes are named `no-decision-issued` (PREPARED E5), `write-in-flight` (COMMITTING E7), `no-new-decision` (IN_DOUBT E3), `needs-read-result` (IN_DOUBT E8 for (d) without an abort-transform result), `cancel-after-start-open` (PREPARED E9 for (c)), `invariant-breach` (COMPENSATING/ABORTED E6); receipts older than the retention window are compacted in the same step that adds a new one. Also: `settlePending` applies `returned` and `credit` amounts supplied by the caller and checks only the terms hash identity, not that the amounts equal the deltas bound by the terms (spec 4.4 step 1). [open] The binding of settle amounts to the terms is left to T04 and to #3; the (c) fixture uses this path for payout lots and loss debits, so T03 does not prove that amounts cannot be inflated.
+
+Mapping (case names in `tests/shared/TransactionCoreCases.luau` start with the TX id):
+
+| TX | Test case (name prefix) | Exercised through | Tag |
+| --- | --- | --- | --- |
+| TX-01 | `TX-01 [spec 4.4] ...` (25 seeds x 160 random steps) | core | [code] |
+| TX-02 | `TX-02 [spec 4.3] ...` | core | [code] |
+| TX-03 | `TX-03 [spec 3.5, 4.4] ...` | core | [code] |
+| TX-04 | `TX-04 [spec 3.6 (c) step 2] ...` | fixture (c) on core | [code] |
+| TX-05 | `TX-05 [spec 4.2] ...` (91 cells, the 8 `invalid-transition` cells, every kind/fact branch, terminal absorption) | core | [code] |
+| TX-06 | `TX-06 [spec 3.4] ...` | core; (d) late commit and (c) race through the fixture | [code] |
+| TX-07 | `TX-07 [spec 3.4, 5.5, 6.3] ...` | core; (d) record through the fixture | [code] |
+| TX-08 | `TX-08 [spec 5.2] ...` | core | [code] |
+| TX-09 | `TX-09 [spec 3.5] ...` | core; (d) commit transform through the fixture | [code] |
+| TX-10 | `TX-10 [spec 4.3, 5.3] ...` | fixture (d) | [code] |
+| TX-11 | `TX-11 [spec 5.3] ...` | fixture (d) transforms and core functions | [code] |
+| TX-12 | `TX-12 [spec 3.6 (c) steps 10-11] ...` | REAL `src/server/ExpeditionRun.luau` with an injected grantor built on the fixture | [code] |
+| TX-13 | `TX-13 [spec 3.6 (b)] ...` | REAL `src/server/ReceiptLedger.luau` with a thin test store over `applyReceipt`, fake save and uncached read | [code] |
+| TX-14 | `TX-14 [spec 4.5] ...` | core | [code] |
+| TX-15 | `TX-15 [spec 3.6 (a) step 4, 6.5] ...` | core | [code] |
+| TX-16 | `TX-16 [spec 3.5] ...` | core | [code] |
+| TX-29 | `TX-29 [spec 5.2] ...` | core | [code] |
+| TX-30 | `TX-30 [spec 3.6 (b) step 3, 5.2] ...` | REAL ReceiptLedger with the thin test store | [code] |
+| TX-31 .. TX-37 | `TX-31` .. `TX-37` | fixture (c) on core; TX-37 also the core `applied-full` rule | [code] |
+| (property) | `TX-property [spec 3.4, 4.2, 4.4, 5.2] ...` (40 seeds x 220 steps): no double apply, never-evict, identical replay, stale NEW id, IN_DOUBT left only by a read, terminal states absorb | core | [code] |
+| (guards) | `TX-guard ...` (txId 31 characters, op key at most 49, config defaults, canonical order-insensitivity and hash determinism/collision sample, no engine globals or yields in the core, fixture not named under `src/`) | core source text | [code] |
+
+[code] Mutation check (manual, not in CI): ten deliberate breaks of the core were each caught by at least one case above and the file was restored: evict instead of `pending-full`, skipped kind (a) replay lookup, pending entry not removed on settle, stale NEW id accepted, a wrong table cell, IN_DOUBT left without a read, `applied-full` ignoring pending entries, receipt limit not enforced, a non-absorbing terminal state, resolution age-checked.
+
+Gaps against the real modules (not duplicated in tests):
+
+- [code] ReceiptLedger has no store; durable confirmation (save plus uncached read) and the dedupe live in the thin test store over `applyReceipt`. ReceiptLedger's contract has no "full" outcome, so `receipt-list-full` reaches it as `unknown` and is answered `NotProcessedYet` by its existing mapping (ReceiptLedger.luau:74-77).
+- [code] ExpeditionRun has no profile, no run txId, no escrow and no persistence (ExpeditionRun.luau:38); TX-12 checks its grantor mapping against the fixture model only. Its `markDead` stays in-memory and is not connected to the fixture's death write.
+- [code] Settlement and ItemRules still use count-evicting ledgers (section 2); TX-07/TX-15 are proven on the core, not on them (section 8.1 adoption not done).
+
+DEFERRED (not implemented by T03):
+
+| Item | Reason | Tag |
+| --- | --- | --- |
+| TX-17 .. TX-28 | T06: fault injection with a fresh process after each fault and a fake store/messaging harness | [proposal] |
+| TX-38 | T06: needs a restart after a death/timeout accepted in memory and after its write landed; the fixture models session loss in-process only | [proposal] |
+| Durable adapter, uncached read, epoch read, `Tx` section in the profile | T04 (blocked by slice 1b, section 8.1) | [proposal] |
+| Reconciler, retry/backoff, stuck-tx reporting | T05 | [proposal] |
+| Kind (c) and (d) in `src/` | after #3 (Q14) and a follow-up spec for (d) (section 3.7) | [proposal] |
+| Hash algorithm, H, S, M, limits, retention | owner decisions (section 8.3); defaults only | [open] |
 
 ## 8. Mapping, gaps and owner decisions
 
