@@ -752,6 +752,22 @@ local cases: { Case } = {
 				#w.sent == rejects + 1,
 				"further closes in the same empty period stay silent (no amplification)"
 			)
+			-- the bucket refills: an admitted command resets the once-per-period answer
+			w.clock += 10
+			w.cmds.handle(w.p, { op = "lootTake", bagId = 1, itemId = "Wood" })
+			for _ = 1, 8 do
+				w.cmds.handle(w.p, { op = "lootTake", bagId = 1, itemId = "Wood" })
+			end
+			local beforeClose = #w.sent
+			w.cmds.handle(w.p, { op = "lootClose", bagId = 5 })
+			expect(
+				#w.sent == beforeClose + 1 and w.last().t == "lootClosed" and w.last().bagId == 5,
+				"a new empty period answers one close again"
+			)
+			-- forget clears the flag together with the bucket
+			w.cmds.forget(w.p)
+			w.cmds.handle(w.p, { op = "lootClose", bagId = 6 })
+			expect(w.last().t == "lootClosed" and w.last().bagId == 6, "answered after forget")
 		end,
 	},
 	{
