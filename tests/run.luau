@@ -680,6 +680,7 @@ for _, case in ipairs(require("./shared/InventoryCommandsCases")) do
 			items = catalog.Items,
 			newVendor = newVendor,
 			read = fs.readFile,
+			listAll = listAll,
 		},
 	})
 end

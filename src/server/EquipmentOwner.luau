@@ -3,8 +3,8 @@
 	Eldoria equipment owner (slice S2b-2a of docs/INVENTORY-DESIGN.md, contract in
 	docs/INVENTORY-PROTOCOL.md "Equipment mapping"). Server side, PURE: no top-level game or service
 	access, no requires, no yields, no world objects, no persistence. Every dependency is injected and
-	asserted; defaults belong to the wiring slice (S2b-2b). NOT wired: no Port, command handler or
-	EldoriaServer code calls it yet.
+	asserted. Wired in S2b-2b: EldoriaSurvivorCorePort builds it (Port.startEquipment) and is its
+	only caller; InventoryCommands reaches it through Port.equip / Port.unequip.
 
 	It holds the per-player equipped state (EquipmentCore state) in memory and moves whole stacks
 	between the grid and the slots through the grants seam (takeEntry / insertEntry). Equipped items do
@@ -26,14 +26,19 @@
 	API (player is opaque; every function is synchronous and bounded):
 	  equip(p, instanceId, slot?) -> true | false, code
 	      loaded, alive, stackOf (not_found, secured -> not_allowed), planEquip with
-	      ctx.heldWeaponId. With a displaced piece: canSwap precheck (else 'full'), takeEntry(target),
-	      insertEntry(displaced); a failed insert re-inserts the target and restores the grid snapshot
-	      ONLY after that re-insert succeeded; if both fail the target is kept in the per-player limbo
-	      list (warn 'UNKNOWN'), never discarded. State write LAST, then touch. The whole operation runs
-	      under pcall; a raise takes the same rollback path and answers 'unavailable'.
+	      ctx.heldWeaponId. With a displaced piece: canSwap precheck (capacity codes -> 'full', any
+	      other refusal such as duplicate-id or bad-entry -> 'unavailable' with a warning),
+	      takeEntry(target), insertEntry(displaced); a failed insert re-inserts the target and
+	      restores the grid snapshot ONLY after that re-insert succeeded (a displaced insert refused
+	      as 'duplicate' placed nothing, so the grid stack with that id is never taken back); if both
+	      fail the target is kept in the per-player limbo list (warn 'UNKNOWN'), never discarded. A
+	      raising take with an unreadable grid also parks the entry in limbo. State write LAST, then
+	      touch. The whole operation runs under pcall; a raise takes the same rollback path and
+	      answers 'unavailable'.
 	  unequip(p, slot) -> true | false, code
 	      planUnequip ('empty' -> 'not_found'), insertEntry first ('full'), then the state write, then
-	      touch. A raise after the insert takes the piece back out of the grid.
+	      touch. A raise after the insert takes the piece back out of the grid; if that fails the
+	      piece leaves the slot, and when the grid was unreadable it is parked in limbo.
 	  deathDrop(p) -> { [itemId] = count }
 	      deathOutcome(mode(), state, isStarter): normal keeps everything (empty basket); hardcore
 	      removes the non-starter pieces from the state and returns them. Idempotent, works while dead.
@@ -82,6 +87,11 @@ local TAKE_CODES: { [string]: string } = {
 	secured = "not_allowed",
 	not_allowed = "not_allowed",
 }
+
+-- gate.canSwap codes that mean "no room" (answered 'full'). Every other refusal (duplicate-id,
+-- bad-entry, unknown-instance, ...) is a server-state fault: 'unavailable' with a warning.
+-- (GridOwner.insertEntry already reports the grid's own no-room code as 'full'.)
+local CAPACITY_CODES: { [string]: boolean } = { full = true, ["no-space"] = true }
 
 local GRID_CORE_KEYS = { instanceId = true, itemId = true, quantity = true, secured = true }
 
@@ -207,7 +217,9 @@ function EquipmentOwner.new(deps: any): Owner
 		end
 		tx.resolved = true
 		local clean = true
-		if tx.displaced ~= nil and tx.displacedTried then
+		-- A displaced insert refused as 'duplicate' never placed anything: the grid stack with that id
+		-- is a DIFFERENT item and must not be taken back out.
+		if tx.displaced ~= nil and tx.displacedTried and tx.displacedCode ~= "duplicate" then
 			local present = if tx.displacedIn then true else inGrid(player, tx.displaced.instanceId)
 			if present ~= false then
 				local okTake, back = pcall(grants.takeEntry, player, tx.displaced.instanceId)
@@ -270,20 +282,28 @@ function EquipmentOwner.new(deps: any): Owner
 		local displaced = plan.displaced
 		if displaced ~= nil then
 			tx.displaced = toGrid(displaced)
-			local fits = gate.canSwap(player, instanceId, tx.displaced)
+			local fits, swapCode = gate.canSwap(player, instanceId, tx.displaced)
 			if fits ~= true then
-				return false, "full"
+				if CAPACITY_CODES[swapCode or ""] then
+					return false, "full"
+				end
+				report("swap precheck refused with " .. tostring(swapCode) .. " (not a capacity code)")
+				return false, "unavailable"
 			end
 		end
 		tx.snap = gate.snapshot(player)
 		local okTake, taken, takeCode = pcall(grants.takeEntry, player, instanceId)
 		if not okTake then
 			-- A raise may come after the removal: if the stack is gone, rebuild the entry from the
-			-- stack read above and put it back through the rollback path.
+			-- stack read above and put it back through the rollback path. If the grid cannot be read
+			-- (inGrid nil) the entry is parked in limbo (UNKNOWN), never silently dropped.
 			report("take raised: " .. tostring(taken))
-			if inGrid(player, instanceId) == false then
+			local present = inGrid(player, instanceId)
+			if present == false then
 				tx.taken = toGrid(candidate)
 				rollback(player, tx)
+			elseif present == nil then
+				park(player, toGrid(candidate), "take raised and the grid is unreadable")
 			end
 			return false, "unavailable"
 		end
@@ -295,6 +315,7 @@ function EquipmentOwner.new(deps: any): Owner
 			tx.displacedTried = true
 			local okIn, inCode = callInsert(player, tx.displaced)
 			if not okIn then
+				tx.displacedCode = inCode
 				rollback(player, tx)
 				return false, if inCode == "full" then "full" else "unavailable"
 			end
@@ -368,6 +389,11 @@ function EquipmentOwner.new(deps: any): Owner
 					if okPlan and type(plan) == "table" then
 						states[player] = plan.state
 						touch(player)
+						if present == nil then
+							-- The grid could not be read (stackOf raised): the piece may be in
+							-- neither place now, so it is kept in limbo instead of being lost.
+							park(player, tx.entry, "unequip raised and the grid is unreadable")
+						end
 					end
 					report(
 						"UNKNOWN: unequip of "

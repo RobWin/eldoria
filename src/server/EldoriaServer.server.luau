@@ -1560,6 +1560,42 @@ local function destroyItemTools(player, itemId)
 	sweep(player:FindFirstChildOfClass("Backpack"))
 end
 
+-- S2b-2b: the equipment owner is built INSIDE the Port (only the Port names the grid gate and
+-- grants); EldoriaServer supplies the world reads. No yields in any of them. A failed start is
+-- warned (not halted): equip/unequip then answer 'unavailable'. Equipment changes touch the gate
+-- revision, so the next syncInventory pushes a fresh snapshot (with `equipment`).
+if
+	not SurvivorCorePort.startEquipment({
+		isAlive = function(p)
+			local character = p.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			return p.Parent == Players
+				and character ~= nil
+				and character.Parent ~= nil
+				and humanoid ~= nil
+				and humanoid.Health > 0
+		end,
+		heldWeaponId = function(p)
+			local character = p.Character
+			local tool = character and character:FindFirstChildOfClass("Tool")
+			local id = tool and tool:GetAttribute("ItemId")
+			return if type(id) == "string" then id else nil
+		end,
+		-- GameMode.CURRENT is "normal" or "hardcore" (GameMode.MODES).
+		mode = function()
+			return GameMode.CURRENT
+		end,
+		isStarter = function(entry)
+			return type(entry) == "table" and table.find(Adapter.STARTER_TOOLS, entry.itemId) ~= nil
+		end,
+		warn = function(text)
+			warn(text)
+		end,
+	})
+then
+	warn("[Eldoria] equipment unavailable: equip and unequip will answer 'unavailable'.")
+end
+
 local inventoryCommands = InventoryCommands.new({
 	protocol = InventoryProtocol,
 	layout = function(p, op)
@@ -1631,6 +1667,13 @@ local inventoryCommands = InventoryCommands.new({
 	end,
 	lootClose = function(p, bagId)
 		groundBags:closeViewer(p, bagId)
+	end,
+	-- S2b-2b equipment ops (Port.equip / Port.unequip; limbo basket spilled by the handler).
+	equip = function(p, id, slot)
+		return SurvivorCorePort.equip(p, id, slot)
+	end,
+	unequip = function(p, slot)
+		return SurvivorCorePort.unequip(p, slot)
 	end,
 })
 
