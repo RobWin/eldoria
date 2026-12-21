@@ -1,4 +1,4 @@
-# Player profile load gate (#12 slice 1a, BB-061)
+# Player profile load gate (#12 slice 1a, BB-062)
 
 Status: slice 1a implemented, Lune tests plus a static wiring scan only. No Studio run. Read-only: saves stay OFF, no ProfileStore wiring (see below), no write path. **This slice does not close SC-01 or SC-07** ([architecture review](SURVIVORCORE-ARCHITECTURE-REVIEW.md)); it only provides the gate that slice 1b consumers must check.
 

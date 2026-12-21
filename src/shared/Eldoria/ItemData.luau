@@ -46,18 +46,21 @@ ItemData.Items = {
 		Description = "Crude but curious goblin crafting.",
 	},
 	Elderwood = {
+		rarity = "Uncommon",
 		Name = "Elderwood",
 		Type = "Material",
 		Color = Color3.fromRGB(110, 90, 160),
 		Description = "Magically hardened wood from Silverwood elder trees.",
 	},
 	Moonpetal = {
+		rarity = "Uncommon",
 		Name = "Moonpetal",
 		Type = "Material",
 		Color = Color3.fromRGB(190, 160, 255),
 		Description = "A silver blossom that blooms under starlight.",
 	},
 	Glowcap = {
+		rarity = "Uncommon",
 		Name = "Glowcap",
 		Type = "Material",
 		Color = Color3.fromRGB(90, 200, 255),
@@ -106,12 +109,14 @@ ItemData.Items = {
 		Description = "Animated fragment of a stone creature.",
 	},
 	ImpAsh = {
+		rarity = "Uncommon",
 		Name = "Imp Ash",
 		Type = "Material",
 		Color = Color3.fromRGB(200, 110, 70),
 		Description = "Warm ash left behind by a fire imp.",
 	},
 	WyvernScale = {
+		rarity = "Rare",
 		Name = "Wyvern Scale",
 		Type = "Material",
 		Color = Color3.fromRGB(110, 140, 120),
@@ -153,6 +158,7 @@ ItemData.Items = {
 		Description = "Grants +1 resource per harvest. Ideal for mining stone and ore.",
 	},
 	IronSword = {
+		rarity = "Uncommon",
 		Name = "Iron Sword",
 		Type = "Tool",
 		weaponType = "sword",
@@ -161,6 +167,7 @@ ItemData.Items = {
 		Description = "A keen blade forged from cave iron.",
 	},
 	ElderStaff = {
+		rarity = "Rare",
 		Name = "Elder Staff",
 		Type = "Tool",
 		Color = Color3.fromRGB(110, 90, 160),
@@ -171,6 +178,7 @@ ItemData.Items = {
 
 	-- Consumables
 	HealingSalve = {
+		rarity = "Uncommon",
 		Name = "Healing Salve",
 		Type = "Consumable",
 		Color = Color3.fromRGB(230, 120, 120),
@@ -178,6 +186,7 @@ ItemData.Items = {
 		Description = "Restores 50 health. Made from Glowfern.",
 	},
 	MoonSalve = {
+		rarity = "Uncommon",
 		Name = "Moon Salve",
 		Type = "Consumable",
 		Color = Color3.fromRGB(190, 160, 255),
@@ -220,18 +229,59 @@ ItemData.Recipes = {
 
 -- Inventory metadata defaults (issue #8 / #27). Applied in one place so every item,
 -- including future ones, carries the same fields. Explicit values on a definition win.
--- Tools do not stack (maxStack 1); all other items default to 99.
+-- Tools do not stack (maxStack 1); other items default to 20 unless overridden in Placement.
 ItemData.Defaults = {
 	rarity = "Common",
 	tradeable = true,
 	width = 1,
 	height = 1,
 	canRotate = true,
-	maxStack = 99,
+	maxStack = 20,
 	toolMaxStack = 1,
 }
 
-for _, def in pairs(ItemData.Items) do
+-- Spatial inventory placement data (G1, docs/INVENTORY-DESIGN.md). Data only: nothing consumes it
+-- at runtime yet. Explicit per-item footprint (w x h cells) and stack limit; unlisted fields fall
+-- back to Defaults. Owner numbers: swords 2x4, axe/pickaxe 2x3, staff 1x4.
+ItemData.Placement = {
+	OldSword = { width = 2, height = 4 },
+	WoodenSword = { width = 2, height = 4 },
+	IronSword = { width = 2, height = 4 },
+	StoneAxe = { width = 2, height = 3 },
+	StonePickaxe = { width = 2, height = 3 },
+	ElderStaff = { width = 1, height = 4 },
+	HealingSalve = { maxStack = 5 },
+	MoonSalve = { maxStack = 5 },
+	WaterFlask = { width = 1, height = 2, maxStack = 1 },
+	Bread = { maxStack = 10 },
+	Wildberries = { maxStack = 10 },
+	Wood = { width = 1, height = 2, maxStack = 10 },
+	Elderwood = { width = 1, height = 2, maxStack = 10 },
+	WolfPelt = { width = 2, height = 2, maxStack = 5 },
+	BoarHide = { width = 2, height = 2, maxStack = 5 },
+	WyvernScale = { width = 2, height = 2, maxStack = 5 },
+	BanditCoin = { maxStack = 99 },
+}
+
+-- Footprints (width, height) for FUTURE equipment categories. Data only: there are no such items
+-- and no equipment system; no key here is an item id.
+ItemData.FootprintDefaults = {
+	shield = { width = 2, height = 4 },
+	helmet = { width = 2, height = 2 },
+	chest = { width = 2, height = 3 },
+	boots = { width = 2, height = 2 },
+	gloves = { width = 2, height = 2 },
+	ring = { width = 1, height = 1 },
+	amulet = { width = 1, height = 1 },
+}
+
+for id, def in pairs(ItemData.Items) do
+	local placement = ItemData.Placement[id]
+	if placement ~= nil then
+		def.width = def.width or placement.width
+		def.height = def.height or placement.height
+		def.maxStack = def.maxStack or placement.maxStack
+	end
 	if def.rarity == nil then
 		def.rarity = ItemData.Defaults.rarity
 	end

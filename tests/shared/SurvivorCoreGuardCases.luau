@@ -44,6 +44,23 @@ local function scanAssetIds(text: string): { string }
 	return found
 end
 
+-- Persistence write calls are forbidden everywhere in src except the adopted, modified, unwired ProfileStore file
+-- (ADR-0019). Exact path compare on purpose: no glob, prefix or suffix is exempt.
+local WRITE_CALLS = { "SetAsync", "UpdateAsync", "RemoveAsync" }
+local WRITE_ALLOWED_PATH = "src/server/ProfileStore.luau"
+local PROFILE_STORE_NAME = "ProfileStore"
+local function findForbiddenWrite(path: string, text: string, allowedPath: string?): string?
+	if path == (allowedPath or WRITE_ALLOWED_PATH) then
+		return nil
+	end
+	for _, call in ipairs(WRITE_CALLS) do
+		if string.find(text, call, 1, true) then
+			return call
+		end
+	end
+	return nil
+end
+
 local cases: { Case } = {
 	{
 		name = "SurvivorCore MIT notice is kept in the init.luau header and LICENSES/",
@@ -228,6 +245,15 @@ local cases: { Case } = {
 				string.find(adapter, "if wrappedDamage[rawDamage] then\n\t\treturn rawDamage", 1, true),
 				"wrapDamage double-wrap guard missing"
 			)
+		end,
+	},
+	{
+		name = "InventoryProtocol stays pure (no require, no Instances, no services)",
+		run = function(io)
+			local text = io.read("src/shared/Eldoria/InventoryProtocol.luau")
+			for _, word in { "require(", "Instance.new", "game:", "GetService", "script.Parent" } do
+				assert(not string.find(text, word, 1, true), "InventoryProtocol must not use " .. word)
+			end
 		end,
 	},
 	{
@@ -730,7 +756,7 @@ local cases: { Case } = {
 				1,
 				true
 			)
-			local syncAt = string.find(server, "local function syncInventory(player)", 1, true)
+			local syncAt = string.find(server, "local function syncInventory(player", 1, true)
 			local startAt = string.find(server, "if not SurvivorCorePort.start() then", 1, true)
 			assert(regAt and syncAt and startAt and startAt < syncAt and syncAt < regAt, "registration order")
 			local regEnd = string.find(server, "\nend\n", regAt, true)
@@ -797,7 +823,9 @@ local cases: { Case } = {
 			local payAt = at(
 				"Adapter.payQuestReward(\n\t\t\t\tguard,\n\t\t\t\tplayer.UserId,\n\t\t\t\tquestId,\n\t\t\t\trewards,"
 			)
-			local addAt = at("return Port.add(player, itemId, count)")
+			-- G2b-2b-1: Port.add is all or nothing (true | false, code); the closure maps it to count or 0.
+			local addAt = at("local placed = Port.add(player, itemId, count)")
+			assert(at("return placed and count or 0") > addAt, "reward closure maps the boolean to a count")
 			local reportAt = at("onRewarded(player, questId, payout)")
 			assert(guardAt < hook and hook < payAt and payAt < addAt and addAt < reportAt, "reward flow")
 			local _, adds = string.gsub(port, "Port%.add%(", "")
@@ -1158,10 +1186,21 @@ local cases: { Case } = {
 			end
 
 			-- Source: the Eldoria starter chest only (not the starter tools, not the session default).
-			local chestAt = string.find(server, "chestOpened[player.UserId] = true", 1, true)
+			-- G2b-2b-2: anchored on the chest prompt; ONE addBasket comes BEFORE chestOpened is set.
+			local chestAt = string.find(server, '"Adventurer\'s Chest"', 1, true)
 			local chestEnd = chestAt and string.find(server, "\nend)\n", chestAt, true)
 			assert(chestAt and chestEnd, "starter chest missing")
 			local chest = string.sub(server, chestAt :: number, chestEnd :: number)
+			local basketAt = string.find(chest, "addBasket(player, basket)", 1, true)
+			local openedAt = string.find(chest, "chestOpened[player.UserId] = true", 1, true)
+			assert(basketAt and openedAt and basketAt < openedAt, "addBasket before chestOpened is set")
+			local _, baskets = string.gsub(chest, "addBasket%(", "")
+			assert(baskets == 1, "exactly one addBasket in the starter chest")
+			assert(not string.find(chest, "addItem(", 1, true), "no per-item addItem in the starter chest")
+			local gateAt = string.find(chest, "if GameMode.rules(GameMode.CURRENT).survival then", 1, true)
+			local gateEnd = gateAt and string.find(chest, "\n\t\tend\n", gateAt, true)
+			assert(gateAt and gateEnd and gateEnd < (basketAt :: number), "survival gate before the basket")
+			local food: { [string]: number } = { WaterFlask = 2, Bread = 2, Wildberries = 3 }
 			local defaultAt = string.find(server, "local function onPlayerAdded(player)", 1, true)
 			local defaultEnd = defaultAt and string.find(server, "\nend\n", defaultAt, true)
 			assert(defaultAt and defaultEnd, "session default missing")
@@ -1170,9 +1209,15 @@ local cases: { Case } = {
 			local toolsLine = string.match(adapter, "Adapter%.STARTER_TOOLS = (%b{})")
 			assert(toolsLine, "STARTER_TOOLS missing")
 			for _, itemId in ipairs({ "WaterFlask", "Bread", "Wildberries" }) do
+				local foodAt = string.find(
+					chest,
+					"basket." .. itemId .. " = " .. tostring(food[itemId]) .. "\n",
+					1,
+					true
+				)
 				assert(
-					string.find(chest, 'addItem(player, "' .. itemId .. '",', 1, true),
-					"chest grants " .. itemId
+					foodAt and foodAt > (gateAt :: number) and foodAt < (gateEnd :: number),
+					"chest grants " .. itemId .. " in basket form inside the survival gate"
 				)
 				assert(not string.find(sessionDefault, itemId, 1, true), itemId .. " in the session default")
 				assert(not string.find(toolsLine :: string, itemId, 1, true), itemId .. " in STARTER_TOOLS")
@@ -1213,13 +1258,56 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "persistence is read-only: no write calls anywhere in src",
+		name = "write-call scanner exempts only the exact ProfileStore path",
+		run = function()
+			local allowed = "src/server/ProfileStore.luau"
+			local text = "store:SetAsync(key, value)"
+			assert(findForbiddenWrite(allowed, text, allowed) == nil, "exact path is exempt")
+			for _, other in ipairs({
+				"src/server/EldoriaPersistence.server.luau",
+				"src/shared/SurvivorCore/init.luau",
+				"src/server/ProfileStore.luau.bak",
+				"src/server/ProfileStore.luau/x.luau",
+				"src/server/ProfileStoreX.luau",
+				"src/server/Other/ProfileStore.luau",
+				"src/shared/ProfileStore.luau",
+				"xsrc/server/ProfileStore.luau",
+				"src/server/profilestore.luau",
+				"",
+			}) do
+				assert(findForbiddenWrite(other, text, allowed) == "SetAsync", other .. " must still fail")
+			end
+			for _, call in ipairs(WRITE_CALLS) do
+				assert(findForbiddenWrite("src/x.luau", "a:" .. call .. "(1)") == call, call .. " detected")
+			end
+			assert(findForbiddenWrite("src/x.luau", "GetAsync only") == nil, "reads are fine")
+			assert(
+				findForbiddenWrite(WRITE_ALLOWED_PATH, text) == nil
+					and findForbiddenWrite("src/server/Foo.luau", text) == "SetAsync",
+				"default allowlist is the ProfileStore path"
+			)
+		end,
+	},
+	{
+		name = "only src/server/ProfileStore.luau names or requires ProfileStore (unwired until #12)",
+		run = function(io)
+			assert(io.exists(WRITE_ALLOWED_PATH), "adopted ProfileStore copy missing")
+			for _, path in ipairs(io.listAll("src")) do
+				if path ~= WRITE_ALLOWED_PATH then
+					assert(
+						not string.find(io.read(path), PROFILE_STORE_NAME, 1, true),
+						path .. " names ProfileStore; wiring needs the #12 evidence and a reviewed change"
+					)
+				end
+			end
+		end,
+	},
+	{
+		name = "persistence is read-only: no write calls anywhere in src except the unwired ProfileStore copy",
 		run = function(io)
 			for _, path in ipairs(io.listAll("src")) do
-				local text = io.read(path)
-				for _, call in ipairs({ "SetAsync", "UpdateAsync", "RemoveAsync" }) do
-					assert(not string.find(text, call, 1, true), path .. " contains " .. call)
-				end
+				local found = findForbiddenWrite(path, io.read(path))
+				assert(not found, path .. " contains " .. tostring(found))
 			end
 			local text = io.read(PERSISTENCE)
 			assert(not string.find(text, "BindToClose", 1, true), "no shutdown save")
