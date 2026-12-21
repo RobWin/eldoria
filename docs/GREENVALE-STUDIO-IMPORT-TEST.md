@@ -60,6 +60,8 @@ The first run read the expected sizes with the default import (no Scale Unit cha
 - One MeshPart per module (`MOD ...`); put them in a Model. Anchored = true, CanCollide as needed, `CollisionFidelity` Box or Hull (never Default on large modules), CanQuery/CastShadow per `docs/GREENVALE-HERO-KIT.md`, RenderFidelity Automatic. Import the `-collision.glb` boxes/hulls only if you test hand-made proxies.
 - Check each module is under 64 studs in every axis (largest 52.4) and note the MeshPart count.
 
+> Stone sheet update: willowmill, kingsbridge and sunken-abbey now also use `greenvale-stone-trim-*`. Each module with both sheets is two objects with the same pivot (`<module> | stone` sibling, one material each), so expect two MeshParts per such module; the importer behaviour is not verified. New images and new asset IDs are needed for upload; the IDs recorded for the first sheet do not cover it.
+
 ## 4. Material and textures
 
 What to see and decide, in order (stop at the first failure and record it):

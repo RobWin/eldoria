@@ -612,6 +612,268 @@ def build_interior_sheet():
                   INTERIOR_RVAR, 5000)
 
 
+# ------------------------------------------------------------------ stone sheet (separate, greenvale-stone-trim)
+# Second exterior sheet, same 1024 / 4x4 / 240+8 layout and the same 16 stud period as the trim sheet. Roblox caps PBR
+# maps at 1024, so more masonry variants need their own sheet (and a second material on the mesh). Cell indices of the
+# first sheet are untouched. Names here are palette-material names ("Greenvale | <name>") used by the generators.
+STONE_NAME = "greenvale-stone-trim"
+STONE_CELLS = ["ashlar large", "rubble small", "mossy stone", "castle dark", "limestone", "plinth", "brick", "ruin cracked",
+               "slate", "cobble", "sandstone", "dressed", "brick dark", "tile aged", "rubble ruin", "stone soot"]
+STONE_CELL_OF = {f"Greenvale | {n}": i for i, n in enumerate(STONE_CELLS)}
+HEX.update({"ashlar large": "#A39E92", "rubble small": "#908B7E", "mossy stone": "#8A9170", "castle dark": "#585A62",
+            "limestone": "#CFC6AE", "plinth": "#7D786C", "brick": "#9A4A33", "ruin cracked": "#8C887C",
+            "slate": "#4F5660", "cobble": "#8E8A80", "sandstone": "#B08A5E", "dressed": "#B7B2A4",
+            "brick dark": "#6A3A2E", "tile aged": "#8E4A34", "rubble ruin": "#7A7A70", "stone soot": "#4A4744"})
+ROUGH.update({"ashlar large": 0.86, "rubble small": 0.9, "mossy stone": 0.92, "castle dark": 0.84, "limestone": 0.8,
+              "plinth": 0.93, "brick": 0.85, "ruin cracked": 0.92, "slate": 0.6, "cobble": 0.82, "sandstone": 0.9,
+              "dressed": 0.7, "brick dark": 0.8, "tile aged": 0.82, "rubble ruin": 0.93, "stone soot": 0.9})
+MOSS_COL = hex_rgb("#5F7F32")
+
+
+def _courses(rng, rows_h, widths, tone, hue, mortar, bevel_w, base, warm, mortar_col):
+    """Running-bond masonry with per-course heights: returns albedo, height, edge distance (px) and the mortar mask."""
+    n = CORE
+    alb = np.zeros((n, n, 3))
+    h = np.zeros((n, n))
+    edgemap = np.zeros((n, n))
+    y0 = 0
+    for rh in rows_h:
+        ws, pos = [], 0
+        while pos < n:
+            w = int(rng.choice(widths))
+            if n - pos - w < min(widths) * 0.6:
+                w = n - pos
+            ws.append(w)
+            pos += w
+        ra = np.zeros((rh, n, 3))
+        rhh = np.zeros((rh, n))
+        re = np.zeros((rh, n))
+        x0 = 0
+        for w in ws:
+            t = rng.uniform(-tone, tone * 0.9)
+            hu = rng.uniform(-1.0, 1.0)
+            xs = np.arange(w)[None, :]
+            ys = np.arange(rh)[:, None]
+            edge = np.minimum(np.minimum(xs, w - 1 - xs), np.minimum(ys, rh - 1 - ys)).astype(float)
+            mort = edge < mortar
+            bev = _clip(edge / bevel_w)
+            lit = 1.0 + 0.14 * _clip(1.0 - ys / (rh * 0.5)) - 0.09 * _clip((ys / rh - 0.6) / 0.4)
+            tint = base[None, None, :] * (1 + t) + hu * warm[None, None, :] * (1 + t)
+            col = tint * (lit * (0.76 + 0.24 * bev))[..., None]
+            col = np.where(mort[..., None], mortar_col[None, None, :], col)
+            ra[:, x0:x0 + w] = np.broadcast_to(col, (rh, w, 3))
+            rhh[:, x0:x0 + w] = np.where(mort, 0.0, bev ** 0.6)
+            re[:, x0:x0 + w] = edge
+            x0 += w
+        sh = int(rng.randint(0, n))
+        alb[y0:y0 + rh] = np.roll(ra, sh, axis=1)
+        h[y0:y0 + rh] = np.roll(rhh, sh, axis=1)
+        edgemap[y0:y0 + rh] = np.roll(re, sh, axis=1)
+        y0 += rh
+    return alb, h, edgemap
+
+
+def _weather(alb, h, edgemap, seed, p):
+    """Shared weathering passes for masonry cells: strata, cracks, chips, pits, lichen, moss, soot, damp streaks."""
+    n = CORE
+    yy = np.arange(n)[:, None].repeat(n, 1) / n
+    coarse, spec = pnoise(seed + 2, 1.3), pnoise(seed + 1, 0.9)
+    k = 1 + p.get("var", 0.09) * coarse + p.get("spec", 0.06) * spec
+    if p.get("strata"):
+        k = k + p["strata"] * pnoise(seed + 3, 1.5, 1.0, 0.12)
+    alb = alb * k[..., None]
+    if p.get("crack"):
+        ridge = np.abs(warp(pnoise(seed + 9, 1.9), seed + 20, 10.0))
+        crack = np.exp(-(ridge / p.get("crack_w", 0.05)) ** 2)
+        alb = alb * (1 - p["crack"] * crack)[..., None]
+        h = h - 0.4 * crack
+    if p.get("chip"):
+        chip = (warp(pnoise(seed + 5, 0.9), seed + 40, 5.0) > p["chip"]) & (edgemap < 7) & (edgemap >= 2)
+        alb = np.where(chip[..., None], alb * 0.7, alb)
+        h = np.where(chip, h - 0.22, h)
+    if p.get("pits"):
+        pit = pnoise(seed + 6, 0.35) > p["pits"]
+        alb = np.where(pit[..., None], alb * 0.7, alb)
+        h = np.where(pit, h - 0.12, h)
+    if p.get("lichen"):
+        li = _clip((warp(pnoise(seed + 4, 1.0), seed + 52, 6.0) - p.get("lichen_thr", 1.1)) / 0.5)
+        alb = alb * (1 - 0.5 * li[..., None]) + hex_rgb(p.get("lichen_col", "#A7B070"))[None, None, :] * (0.5 * li[..., None])
+    if p.get("moss"):
+        grav = 0.5 + 0.5 * np.cos(2 * math.pi * yy)          # periodic: strongest at the period seam
+        mm = _clip((warp(pnoise(seed + 8, 1.0), seed + 60, 8.0) + p.get("moss_bias", 0.0) + 0.8 * grav - p.get("moss_thr", 0.9)) / 0.5)
+        mm = np.maximum(mm, 0.65 * (edgemap < 2.5) * (mm > 0.15))   # moss collects in the joints
+        mcol = MOSS_COL[None, None, :] * (0.85 + 0.25 * pnoise(seed + 10, 0.6))[..., None]
+        alb = alb * (1 - p["moss"] * mm[..., None]) + mcol * (p["moss"] * mm[..., None])
+        h = h + 0.12 * p["moss"] * mm
+    if p.get("soot"):
+        so = _clip(warp(pnoise(seed + 7, 1.6, 0.4, 1.0), seed + 50, 6.0) * 0.6 + 0.3 + 0.35 * np.cos(2 * math.pi * yy))
+        alb = alb * (1 - p["soot"] * so)[..., None]
+    if p.get("streak"):
+        st_ = _clip(warp(pnoise(seed + 12, 1.8, 0.45, 1.0), seed + 54, 6.0) - 0.4)
+        alb = alb * (1 - p["streak"] * st_)[..., None]
+    h = h * 0.8 + 0.03 * spec + 0.2
+    return _clip(alb), _clip(h)
+
+
+# per-cell parameters: course heights (sum 240), block widths, tone/hue spread, joint width, bevel, base shift, mortar, weathering
+MASONRY = {
+    "ashlar large": dict(rows=[48, 36, 48, 36, 36, 36], widths=[60, 80, 100, 120], tone=0.14, mortar=2.0, bevel=7.0, mm=0.48,
+                         var=0.07, chip=1.1, pits=2.0, streak=0.12, lichen=0.4, lichen_thr=1.3),
+    "limestone": dict(rows=[40] * 6, widths=[60, 80, 120], tone=0.06, mortar=1.5, bevel=5.0, mm=0.82, var=0.05, strata=0.05,
+                      pits=2.1, streak=0.1, chip=1.3),
+    "castle dark": dict(rows=[30] * 8, widths=[40, 50, 60, 80], tone=0.20, mortar=2.5, bevel=6.0, mm=0.28, hue=-1.0,
+                        chip=0.95, pits=1.8, streak=0.2, lichen=0.3, lichen_thr=1.35, lichen_col="#7E8F73"),
+    "plinth": dict(rows=[60, 60, 60, 60], widths=[70, 90, 120], tone=0.16, mortar=3.2, bevel=11.0, mm=0.42, var=0.1, spec=0.1,
+                   pits=1.3, chip=0.9, moss=0.5, moss_thr=1.0),
+    "dressed": dict(rows=[24] * 10, widths=[36, 48, 60], tone=0.05, mortar=1.2, bevel=3.0, mm=0.7, var=0.04, spec=0.04,
+                    chip=1.5, streak=0.07),
+    "sandstone": dict(rows=[30] * 8, widths=[40, 60, 80], tone=0.12, mortar=2.0, bevel=5.0, mm=0.6, var=0.07, strata=0.09,
+                      pits=1.2, chip=1.0, streak=0.1),
+    "ruin cracked": dict(rows=[40] * 6, widths=[50, 70, 90], tone=0.2, mortar=3.5, bevel=6.0, mm=0.22, var=0.1, crack=0.55,
+                         crack_w=0.06, chip=0.7, pits=1.2, lichen=0.55, lichen_thr=0.9, lichen_col="#B4AE62", streak=0.15),
+    "mossy stone": dict(rows=[40, 30, 40, 30, 50, 50], widths=[50, 70, 90], tone=0.16, mortar=2.5, bevel=6.0, mm=0.4,
+                        var=0.08, chip=1.0, moss=0.85, moss_thr=0.55, moss_bias=0.25, streak=0.1),
+    "stone soot": dict(rows=[30] * 8, widths=[40, 60, 80], tone=0.1, mortar=2.0, bevel=5.0, mm=0.5, soot=0.55, chip=1.1,
+                       pits=1.9, streak=0.2),
+}
+
+
+def cell_masonry(name, seed):
+    p = MASONRY[name]
+    base = hex_rgb(HEX[name])
+    rng = np.random.RandomState(seed)
+    warm = np.array([0.045, 0.012, -0.04]) * p.get("hue", 1.0)
+    mortar_col = base * p["mm"] + np.array([0.05, 0.04, 0.02])
+    alb, h, edge = _courses(rng, p["rows"], p["widths"], p["tone"], 1.0, p["mortar"], p["bevel"], base, warm, mortar_col)
+    return _weather(alb, h, edge, seed, p)
+
+
+def cell_fieldstone(name, seed):
+    """Irregular fieldstone/cobble in mortar: warped Voronoi stones, per-stone tone/hue and slope, sandy joints."""
+    cfg = {"rubble small": dict(cnt=120, tone=0.2, mort=2.4, rnd=7.0, moss=0.0, mortcol="#7A6F5A", w=3.0),
+           "rubble ruin": dict(cnt=60, tone=0.22, mort=3.0, rnd=9.0, moss=0.7, mortcol="#4E4A3E", w=4.0),
+           "cobble": dict(cnt=75, tone=0.13, mort=2.2, rnd=6.0, moss=0.0, mortcol="#4B4034", w=3.0)}[name]
+    base = hex_rgb(HEX[name])
+    n = CORE
+    id_, d1, d2 = voronoi(seed, cfg["cnt"])
+    rs = np.random.RandomState(seed + 1)
+    tone = rs.uniform(-cfg["tone"], cfg["tone"], cfg["cnt"])[id_]
+    hue = rs.uniform(-1, 1, cfg["cnt"])[id_]
+    slope = rs.uniform(-1, 1, (cfg["cnt"], 2))
+    yy, xx = np.mgrid[0:n, 0:n].astype(float)
+    d = _clip((d2 - d1) / (cfg["rnd"]))
+    d = warp(d, seed + 30, cfg["w"])
+    mort = warp(((d2 - d1) < cfg["mort"]).astype(float), seed + 32, cfg["w"]) > 0.5
+    coarse, spec = pnoise(seed + 2, 1.2), pnoise(seed + 3, 0.7)
+    warm = np.array([0.04, 0.012, -0.03])
+    col = base[None, None, :] * (1 + tone)[..., None] + hue[..., None] * warm[None, None, :]
+    col = col * (0.72 + 0.28 * d ** 0.6)[..., None] * (1 + 0.07 * coarse + 0.06 * spec)[..., None]
+    mcol = hex_rgb(cfg["mortcol"]) * (1 + 0.1 * spec)[..., None]
+    col = np.where(mort[..., None], mcol, col)
+    if cfg["moss"]:
+        grav = 0.5 + 0.5 * np.cos(2 * math.pi * yy / n)
+        mm = _clip((warp(pnoise(seed + 8, 1.0), seed + 60, 8.0) + 0.8 * grav - 0.5) / 0.5)
+        mm = np.maximum(mm, 0.6 * mort)
+        col = col * (1 - cfg["moss"] * mm[..., None]) + MOSS_COL[None, None, :] * (cfg["moss"] * mm[..., None])
+    h = np.where(mort, 0.0, d ** 0.55) * 0.8 + 0.2 + 0.03 * spec
+    pits = pnoise(seed + 6, 0.35) > 1.8
+    col = np.where(pits[..., None], col * 0.75, col)
+    return _clip(col), _clip(h)
+
+
+def cell_brick(name, seed):
+    """Stretcher-bond brick (stylised: 10 px courses = about 19 cm, so the brick is chunky at 15 px/stud):
+    per-brick tone/hue, rare overburnt clinker, light lime mortar, chipped corners, salt streaks."""
+    dark = name == "brick dark"
+    base = hex_rgb(HEX[name])
+    n = CORE
+    rng = np.random.RandomState(seed)
+    rows, per = 24, 10
+    rh, bw = n // rows, n // per
+    yy, xx = np.mgrid[0:n, 0:n]
+    row = yy // rh
+    ly = (yy % rh).astype(float)
+    xs = (xx + (row % 2) * (bw // 2)) % n
+    ci = xs // bw
+    lx = (xs % bw).astype(float)
+    tone = rng.uniform(-0.13, 0.12, (rows, per))[row, ci]
+    hue = rng.uniform(-1, 1, (rows, per))[row, ci]
+    clinker = (rng.uniform(0, 1, (rows, per)) < 0.07)[row, ci]
+    edge = np.minimum(np.minimum(lx, bw - 1 - lx), np.minimum(ly, rh - 1 - ly))
+    mort = edge < 1.5
+    spec = pnoise(seed + 1, 0.8)
+    coarse = pnoise(seed + 2, 1.2)
+    col = base[None, None, :] * (1 + tone + 0.07 * spec + 0.05 * coarse)[..., None] + hue[..., None] * np.array([0.07, 0.0, -0.03])[None, None, :]
+    col = np.where(clinker[..., None], col * np.array([0.55, 0.55, 0.65])[None, None, :], col)
+    col = col * (0.82 + 0.18 * _clip(edge / 3.0))[..., None]
+    chip = (warp(pnoise(seed + 5, 0.9), seed + 40, 3.0) > 1.15) & (edge < 3.5) & ~mort
+    col = np.where(chip[..., None], col * 0.7, col)
+    streak = _clip(warp(pnoise(seed + 7, 1.8, 0.45, 1.0), seed + 50, 6.0) - 0.5)
+    salt = hex_rgb("#C9C2B0")
+    col = col * (1 - 0.28 * streak)[..., None] + salt[None, None, :] * (0.28 * streak * (0.2 if dark else 0.3))[..., None]
+    mcol = hex_rgb("#A39B88" if not dark else "#7C7566") * (1 + 0.1 * spec)[..., None]
+    col = np.where(mort[..., None], mcol, col)
+    h = np.where(mort, 0.0, _clip(edge / 3.0) ** 0.6) * 0.8 + 0.2 + 0.04 * spec - np.where(chip, 0.2, 0.0)
+    return _clip(col), _clip(h)
+
+
+def cell_slate(name, seed):
+    """Slate shingles: straight-cut overlapping courses, blue-grey per-slate tone and sheen streaks, dark gap under
+    each course, pale lichen specks."""
+    base = hex_rgb(HEX[name])
+    n = CORE
+    rng = np.random.RandomState(seed)
+    rows, per = 16, 10
+    rh, sw = n // rows, n // per
+    yy, xx = np.mgrid[0:n, 0:n]
+    row = yy // rh
+    ly = (yy % rh).astype(float)
+    xs = (xx + (row % 2) * (sw // 2)) % n
+    ci = xs // sw
+    lx = (xs % sw).astype(float)
+    tone = rng.uniform(-0.12, 0.10, (rows, per))[row, ci]
+    hue = rng.uniform(-1, 1, (rows, per))[row, ci]
+    sheen = pnoise(seed + 1, 1.2, 0.15, 1.0)
+    fine = pnoise(seed + 2, 0.7)
+    gap = (ly >= rh - 2.0) | (lx < 1.0)
+    body = 0.84 + 0.2 * (ly / rh)
+    col = base[None, None, :] * ((body + tone + 0.05 * sheen + 0.04 * fine))[..., None] + hue[..., None] * np.array([-0.02, 0.0, 0.03])[None, None, :]
+    col = np.where(gap[..., None], col * 0.45, col)
+    li = (pnoise(seed + 3, 0.5) > 1.7)
+    col = np.where(li[..., None], col * 0.6 + hex_rgb("#A9B58A")[None, None, :] * 0.4, col)
+    h = np.where(gap, 0.0, 0.45 + 0.45 * (ly / rh)) + 0.03 * fine
+    return _clip(col), _clip(h)
+
+
+def cell_tile_aged(name, seed):
+    """Weathered clay tile: the roof-tile pattern with a dull, sun-bleached tone and moss gathering in the laps."""
+    alb, h = cell_tiles(name, seed)
+    n = CORE
+    yy = np.arange(n)[:, None].repeat(n, 1) / n
+    mm = _clip((warp(pnoise(seed + 8, 1.0), seed + 60, 8.0) + 0.8 * (0.5 + 0.5 * np.cos(2 * math.pi * yy)) - 0.7) / 0.5)
+    alb = alb * (1 - 0.7 * mm[..., None]) + MOSS_COL[None, None, :] * (0.7 * mm[..., None])
+    bleach = _clip(0.5 + 0.4 * pnoise(seed + 9, 1.4))
+    alb = alb * (1 - 0.18 * bleach[..., None]) + hex_rgb("#B79C86")[None, None, :] * (0.18 * bleach[..., None])
+    return _clip(alb), _clip(h + 0.06 * mm)
+
+
+STONE_BUILDERS = {n: (lambda s, n=n: cell_masonry(n, s)) for n in MASONRY}
+STONE_BUILDERS.update({n: (lambda s, n=n: cell_fieldstone(n, s)) for n in ("rubble small", "rubble ruin", "cobble")})
+STONE_BUILDERS.update({"brick": lambda s: cell_brick("brick", s), "brick dark": lambda s: cell_brick("brick dark", s),
+                       "slate": lambda s: cell_slate("slate", s), "tile aged": lambda s: cell_tile_aged("tile aged", s)})
+STONE_STRENGTH = {"ashlar large": 3.0, "rubble small": 3.0, "mossy stone": 2.8, "castle dark": 3.0, "limestone": 2.4,
+                  "plinth": 3.2, "brick": 2.8, "ruin cracked": 3.2, "slate": 2.4, "cobble": 3.0, "sandstone": 2.8,
+                  "dressed": 2.0, "brick dark": 2.8, "tile aged": 2.8, "rubble ruin": 3.2, "stone soot": 3.0}
+STONE_MICRO = {n: 0.05 for n in STONE_CELLS}
+STONE_RVAR = {n: 0.12 for n in STONE_CELLS}
+STONE_RVAR.update({"slate": 0.14, "dressed": 0.08, "mossy stone": 0.14})
+
+
+def build_stone_sheet():
+    return _build(STONE_CELLS, STONE_BUILDERS, STONE_STRENGTH, STONE_MICRO, STONE_RVAR, 7000)
+
+
+
 def write_png(path, arr):
     """Minimal deterministic PNG writer (8-bit grey or RGB), no external dependency."""
     arr = np.ascontiguousarray(arr)
@@ -631,12 +893,12 @@ def sheet_paths(name=SHEET_NAME):
     return {k: TEX_DIR / f"{name}-{k}.png" for k in ("albedo", "normal", "roughness")}
 
 
-def write_sheet(interior=False):
-    maps = build_interior_sheet() if interior else build_sheet()
+def write_sheet(interior=False, stone=False):
+    maps = build_interior_sheet() if interior else build_stone_sheet() if stone else build_sheet()
     bad = check_gutters(maps)
     if bad:
         raise SystemExit(f"gutter != wrapped core in {bad}")
-    paths = sheet_paths(INTERIOR_NAME if interior else SHEET_NAME)
+    paths = sheet_paths(INTERIOR_NAME if interior else STONE_NAME if stone else SHEET_NAME)
     for k, p in paths.items():
         write_png(p, maps[k])
     return paths
@@ -648,17 +910,21 @@ def _bpy():
     return bpy
 
 
-def trim_material():
-    """One shared material: albedo x vertex-colour AO -> Base Color, roughness map, normal map."""
+STONE_MATERIAL_NAME = "Greenvale | stone sheet"
+
+
+def trim_material(stone=False):
+    """One shared material per sheet: albedo x vertex-colour AO -> Base Color, roughness map, normal map."""
     bpy = _bpy()
-    m = bpy.data.materials.get(MATERIAL_NAME)
+    mname = STONE_MATERIAL_NAME if stone else MATERIAL_NAME
+    m = bpy.data.materials.get(mname)
     if m is not None:
         return m
-    paths = sheet_paths()
+    paths = sheet_paths(STONE_NAME if stone else SHEET_NAME)
     for p in paths.values():
         if not p.exists():
-            raise SystemExit(f"missing {p}; run: blender --background --python tools/gen/gv_trim.py -- --sheet")
-    m = bpy.data.materials.new(MATERIAL_NAME)
+            raise SystemExit(f"missing {p}; run: blender --background --python tools/gen/gv_trim.py -- --sheet | --stone")
+    m = bpy.data.materials.new(mname)
     m.use_nodes = True
     nt = m.node_tree
     nt.nodes.clear()
@@ -689,7 +955,7 @@ def trim_material():
     nm = nt.nodes.new("ShaderNodeNormalMap")
     nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
     nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
-    m["eldoria_trim_sheet"] = SHEET_NAME
+    m["eldoria_trim_sheet"] = STONE_NAME if stone else SHEET_NAME
     return m
 
 
@@ -711,7 +977,8 @@ def process_objects(objs, asset_id, report):
     from mathutils.bvhtree import BVHTree
 
     K = 1.0 / STUD_M
-    mat = trim_material()
+    mat0 = trim_material()
+    mat1 = None
     # 1. world-space bmeshes, cut, classify
     bms = []
     for o in objs:
@@ -719,11 +986,15 @@ def process_objects(objs, asset_id, report):
         bm.from_mesh(o.data)
         names = [s.material.name if s.material else "" for s in o.material_slots]
         cl0 = bm.faces.layers.int.new("cell")
+        sh0 = bm.faces.layers.int.new("sheet")
         for f in bm.faces:
             nm = names[f.material_index] if f.material_index < len(names) else ""
-            if nm not in CELL_OF:
-                raise SystemExit(f"{asset_id}: material {nm!r} has no trim-sheet cell (add it to gv_trim.CELLS)")
-            f[cl0] = CELL_OF[nm]
+            if nm in CELL_OF:
+                f[cl0], f[sh0] = CELL_OF[nm], 0
+            elif nm in STONE_CELL_OF:
+                f[cl0], f[sh0] = STONE_CELL_OF[nm], 1
+            else:
+                raise SystemExit(f"{asset_id}: material {nm!r} has no trim-sheet cell (add it to gv_trim.CELLS or STONE_CELLS)")
         bm.transform(o.matrix_world)
         _cut(bm)
         bms.append((o, bm))
@@ -739,16 +1010,31 @@ def process_objects(objs, asset_id, report):
                 tris.append((vs[0], vs[j], vs[j + 1]))
     bvh = BVHTree.FromPolygons(verts, tris, epsilon=1e-5)
     dirs = _fib_dirs(14)
-    stats = {"faces": 0, "moss_switched": 0}
+    stats = {"faces": 0, "moss_switched": 0, "stone_sheet_faces": 0}
     for o, bm in bms:
         bm.normal_update()
         bm.faces.ensure_lookup_table()
         cl = bm.faces.layers.int["cell"]
+        shl = bm.faces.layers.int["sheet"]
         uv = bm.loops.layers.uv.verify()
         for f in bm.faces:
             cell = f[cl]
             n = f.normal
             c = f.calc_center_median()
+            if f[shl] == 1:
+                stats["stone_sheet_faces"] += 1
+                # masonry on the stone sheet also gets moss on upward faces / damp bases (switches to the first sheet's moss)
+                if STONE_CELLS[cell] in MOSS_SWITCH:
+                    top = n.z > 0.72 and _hash(asset_id, c, 3) % 100 < 30
+                    damp = abs(n.z) < 0.5 and c.z < 0.9 and _hash(asset_id, c, 9) % 100 < 15
+                    if top or damp:
+                        f[cl], f[shl] = CELLS.index("moss"), 0
+                        stats["moss_switched"] += 1
+                        _assign_uv(f, uv, f[cl], n)
+                        continue
+                _assign_uv(f, uv, cell, n)
+                stats["faces"] += 1
+                continue
             if "-rock-" in asset_id and CELLS[cell] in ("stone", "stone dark"):
                 cell = CELLS.index("rock")          # boulders use natural rock, not ashlar masonry
             nm_cell = CELLS[cell]
@@ -764,15 +1050,70 @@ def process_objects(objs, asset_id, report):
             stats["faces"] += 1
         _vertex_colors(o, bm, bvh, dirs)
         bm.transform(o.matrix_world.inverted())
+        has1 = any(f[shl] == 1 for f in bm.faces)
+        has0 = any(f[shl] == 0 for f in bm.faces)
+        if has1 and mat1 is None:
+            mat1 = trim_material(stone=True)
+        sheet_of = [f[shl] for f in bm.faces]
         bm.to_mesh(o.data)
         bm.free()
+        # slot 0 = first sheet, slot 1 = stone sheet (split into a sibling object by split_by_sheet, after QA)
         o.data.materials.clear()
-        o.data.materials.append(mat)
-        for p in o.data.polygons:
-            p.material_index = 0
+        if has0:
+            o.data.materials.append(mat0)
+        if has1:
+            o.data.materials.append(mat1)
+        for p, sh in zip(o.data.polygons, sheet_of):
+            p.material_index = sh if has0 else 0
         o.data.update()
     report.update(stats)
     return stats
+
+
+def split_by_sheet(objs):
+    """One material per mesh (convention rules 5/8, Studio import step 3): objects that carry both sheets get their
+    stone-sheet faces moved into a sibling object with the same pivot, transform, parent, collections and custom
+    properties (name suffix ' | stone'). Runs after QA, because the split boundary is an open edge by construction.
+    Returns the number of split objects."""
+    import bmesh
+    import bpy
+    n = 0
+    for o in list(objs):
+        if len(o.data.materials) < 2 or o.data.materials[1].name != STONE_MATERIAL_NAME:
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bm2 = bm.copy()
+        bmesh.ops.delete(bm2, geom=[f for f in bm2.faces if f.material_index == 0], context="FACES")
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index == 1], context="FACES")
+        me2 = bpy.data.meshes.new(o.data.name + " | stone")
+        bm2.to_mesh(me2)
+        bm2.free()
+        bm.to_mesh(o.data)
+        bm.free()
+        mat0, mat1 = o.data.materials[0], o.data.materials[1]
+        o.data.materials.clear()
+        o.data.materials.append(mat0)
+        for p in o.data.polygons:
+            p.material_index = 0
+        me2.materials.append(mat1)
+        sib = bpy.data.objects.new(o.name + " | stone", me2)
+        sib.parent = o.parent
+        sib.matrix_parent_inverse = o.matrix_parent_inverse.copy()
+        sib.rotation_mode = o.rotation_mode
+        sib.location, sib.rotation_euler, sib.scale = o.location.copy(), o.rotation_euler.copy(), o.scale.copy()
+        for k in o.keys():
+            sib[k] = o[k]
+        for coll in o.users_collection:
+            coll.objects.link(sib)
+        o.data.update()
+        me2.update()
+        n += 1
+    return n
+
+
+MOSS_SWITCH = {"ashlar large", "rubble small", "castle dark", "limestone", "plinth", "sandstone", "dressed",
+               "ruin cracked", "rubble ruin", "stone soot"}
 
 
 def _hash(asset_id, c, salt=0):
@@ -893,9 +1234,9 @@ def _vertex_colors(obj, bm, bvh, dirs):
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for flag, interior in (("--sheet", False), ("--interior", True)):
+    for flag, interior, stone in (("--sheet", False, False), ("--interior", True, False), ("--stone", False, True)):
         if flag in argv:
-            for k, p in write_sheet(interior).items():
+            for k, p in write_sheet(interior, stone).items():
                 print("wrote", p, p.stat().st_size, "bytes")
 
 

@@ -51,12 +51,22 @@ Tunables are module constants in `gv_trim.py` (`PERIOD_STUDS`, `CUT_FACTOR`, `MI
 | Sheet (v2) | 1024 x 1024; albedo 1.70 MB, normal 2.89 MB, roughness 0.90 MB (PNG), 5.5 MB total (v1: 1.48 / 2.22 / 0.37 = 4.1 MB). Roblox PBR maps are capped at 1024, so 2048 was deliberately **not** built: it would be downscaled or rejected and cost about 3.5-4x the file size |
 | Interior sheet | `greenvale-interior-trim-*`: albedo 1.48 MB, normal 2.94 MB, roughness 0.90 MB (5.3 MB), RGB / grey, no alpha |
 | Texel density | 15 px/stud design value (240 px per 16 studs); squeezed pieces (thin strips, uncut faces up to 1.5 periods) are lower |
-| Materials per asset | 1 (was up to 10) |
+| Materials per asset | 1 (was up to 10); 2 for willowmill, kingsbridge and sunken-abbey (one per sheet, one per mesh object after the split, see the stone sheet section) |
 | Millhouse triangles | 2576 flat; 4706 with an 8-stud period (0.5-period cut rule); 4008 (8 studs, cut > 1.5 periods); 3316 (16 studs, cut > 1 period); **2904** with the shipped rule (16 studs, > 1.5 periods, width >= 1 m) |
 | Landmark totals LOD0 | Willowmill 4504 -> 4848; Kingsbridge 4672 -> 5272 (ramps 592 -> 888/872); Sunken Abbey 6796 -> 6824 (after merging the kits second pass; 6572 -> 6600 before it) |
 | Scatter | oaks, rocks: unchanged (no cuts) |
-| Moss-switched faces LOD0 | Willowmill 85, Kingsbridge 131, Sunken Abbey 328 (after the merge) |
+| Moss-switched faces LOD0 | Willowmill 65, Kingsbridge 107, Sunken Abbey 193 (stone-sheet build; the earlier single-sheet build had 85 / 131 / 328) |
 | GLB size (embedded maps) | v1 about 4.1-4.8 MB; v2 (landmark base GLBs about 6.3-6.7 MB) each with textures (generated, ignored by Git) |
+
+## Stone sheet (second exterior sheet, applied to willowmill, kingsbridge, sunken-abbey)
+
+Roblox caps PBR maps at 1024, so more masonry variants cannot be appended to the 4x4 sheet; `greenvale-stone-trim` (same layout: 1024, 4x4 cells of 256 px, 240 px core + 8 px wrapped gutter, 16-stud period, albedo/normal/roughness, seeds from 7000, `check_gutters` asserted) holds 16 cells. The first sheet and its UVs are unchanged (its PNGs are byte-identical). Cells, in order: ashlar large, rubble small, mossy stone, castle dark, limestone, plinth, brick, ruin cracked, slate, cobble, sandstone, dressed, brick dark, tile aged, rubble ruin, stone soot. Brick is stylised (about 19 cm courses, chunky at 15 px/stud). Slate, cobble, brick dark and tile aged are generated but not yet used by a building.
+
+- Palette-material names `Greenvale | <cell name>` (made in the generator with `greenvale_landmarks.S(name)`) map to this sheet (`gv_trim.STONE_CELL_OF`); all other names still map to the first sheet. Moss switching on upward and damp faces (to the first sheet's moss) applies to ashlar large, rubble small, castle dark, limestone, plinth, sandstone, dressed, ruin cracked, rubble ruin and stone soot, at a lower rate than `stone` (30 % / 15 % against 45 % / 22 %); mossy stone and brick never switch.
+- **One material per mesh stays true (rules 5 and 8):** `gv_lib.split_trim_sheet` runs after both QA passes, just before saving, and moves the stone-sheet faces of an object into a sibling object named `<object> | stone` with the same pivot, transform, parent, collections and custom properties. The split boundary is an open edge by construction, which is why it must follow QA. Consequence: a module with both sheets becomes two MeshParts with the same pivot. Not verified in Studio.
+- Assignment: Willowmill storey rubble small, plinth/steps plinth, chimney brick, quoins dressed, race kerb mossy stone; Kingsbridge parapets and barrels ashlar large, piers/cutwaters plinth, ramps rubble small, pilasters limestone, copings dressed; Abbey gable castle dark with ashlar buttresses and plinth bases, arcades ruin cracked or mossy stone, fallen blocks rubble ruin/stone soot, columns sandstone.
+- Size: about 2.15 / 2.79 / 0.90 MB of PNG; base GLBs of the three buildings grow to about 12.5 MB because both sheets are embedded. Roughness is clipped at 255 on about 3 % of the stone sheet's pixels (dark cells), not tuned.
+- Provenance and licence are as for the first sheet (procedural, numpy FFT noise, Voronoi and analytic patterns; no external image, generative service, concept board or Design Pack content).
 
 ## Interior sheet (separate, not applied yet)
 
