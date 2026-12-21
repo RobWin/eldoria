@@ -35,6 +35,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C  # noqa: E402
 import gv_lib  # noqa: E402  (read-only import; sets the shared per-asset material cap to 10)
+import ashlands_trim as AT  # noqa: E402  (Ashlands trim sheet; reuses gv_trim read-only)
 from gv_lib import Build, MOD, REPO  # noqa: E402
 
 GENERATOR = "tools/gen/ashlands_kit.py"
@@ -44,6 +45,8 @@ ID_PREFIX = "env-ashlands-"
 PAL = {
     "basalt": ("#2E2A2B", 0.92, 0.0),
     "basalt dark": ("#1D1A1B", 0.95, 0.0),
+    "basalt blocks": ("#3B3637", 0.93, 0.0),
+    "lava crust": ("#2E2A2B", 0.9, 0.0),
     "ash grey": ("#7A746E", 0.97, 0.0),
     "ash light": ("#A8A19A", 1.0, 0.0),
     "ember orange": ("#E2561B", 0.6, 0.0),      # flat colour only; emissive/_Neon variant is a later step
@@ -220,27 +223,44 @@ def ring_pts(cx, cy, r, z, n=6, rot=0.0):
 
 # =========================================================================== LANDMARK 1: war gate
 WG_GX = 3 * MOD          # gate module x origin = 13.44
-TOWER_L = dict(cx=WG_GX + 2.6, cy=MOD, r=2.4, h=11.0)
-TOWER_R = dict(cx=WG_GX + 3 * MOD - 2.7, cy=MOD, r=2.1, h=9.2)
+TOWER_L = dict(cx=WG_GX + 2.4, cy=MOD, r=2.5, h=11.6)
+TOWER_R = dict(cx=WG_GX + 3 * MOD - 2.5, cy=MOD, r=2.2, h=9.6)
+
+
+TOWER_SPEC = {
+    # stepped, leaning tiers: ledge heights (radius steps down 16 % at each, upper tier sheared sideways), crown flare
+    "L": dict(ledges=(3.6, 7.0), shear=((0.35, -0.25), (-0.3, 0.3)), lean=(1.0, 0.0), flare=True),
+    "R": dict(ledges=(3.2, 5.9), shear=((-0.3, 0.2), (0.4, -0.3)), lean=(-0.8, 0.25), flare=False),
+}
 
 
 def _tower(a, tag, t, mats, seed, accent=False, iron=None, ember=None):
     cx, cy, r0, h = t["cx"], t["cy"], t["r"], t["h"]
-    lean = (0.5 if tag == "L" else -0.4, 0.0)
+    sp = TOWER_SPEC[tag]
+    led = sp["ledges"]
 
     def rf(z):
-        return r0 * (1 - 0.22 * z / h)
+        r = r0 * (1 - 0.08 * z / h) * (0.84 ** sum(1 for L in led if z > L + 0.005))
+        if sp["flare"] and z > h - 1.35:
+            r *= 1.24                              # corbelled fighting top
+        return r
 
     def of(z):
-        return (cx + lean[0] * (z / h) ** 1.5, cy)
+        sx = sum(sp["shear"][i][0] for i, L in enumerate(led) if z > L + 0.005)
+        sy = sum(sp["shear"][i][1] for i, L in enumerate(led) if z > L + 0.005)
+        return (cx + sp["lean"][0] * (z / h) ** 1.4 + sx, cy + sp["lean"][1] * (z / h) ** 1.4 + sy)
 
-    zs = [0.0, 1.8, 3.6, 5.5, 7.4, h - 0.9, h]
-    fm = (lambda k, i: 1 if (k < 2 and i % 3 == 1) else 0) if accent else None
-    column(a, f"tower {tag}", mats, zs, rf, of, sides=6, jag=0.06, aj=0.08, seed=seed, chisel=0.18 if tag == "L" else 0.42,
+    zs = [0.0, 1.8, led[0]]
+    zs += [led[0] + 0.01, (led[0] + led[1]) / 2, led[1], led[1] + 0.01]
+    if sp["flare"]:
+        zs += [(led[1] + h) / 2 - 0.3, h - 1.4, h - 1.39, h]
+    else:
+        zs += [(led[1] + h) / 2, h]
+    fm = (lambda k, i: 1 if (k == 0 and i % 3 == 1) else 0) if accent else None
+    column(a, f"tower {tag}", mats, zs, rf, of, sides=6, jag=0.08, aj=0.1, seed=seed, chisel=0.2 if tag == "L" else 0.7,
            face_mat=fm)
-    for z in (2.6, 5.4, 8.0):
-        if z < h - 1.0:
-            column(a, f"tower band {tag}{z}", iron, [z, z + 0.4], lambda zz: rf(zz) * 1.12, of, sides=6, jag=0.0, aj=0.0, seed=seed)
+    for z in led + ((h - 1.4,) if sp["flare"] else ()):
+        column(a, f"tower band {tag}{z}", iron, [z - 0.5, z - 0.1], lambda zz, z=z: rf(z - 0.2) * 1.1, of, sides=6, jag=0.0, aj=0.0, seed=seed)
     return rf, of
 
 
@@ -272,13 +292,18 @@ def build_war_gate():
 
     # ------------------------------------------------------------ gate module (3 x 2 cells): two towers + lintel
     mk = b.new_parts()
-    rfL, ofL = _tower(a, "L", TOWER_L, [bas, ember], 41, accent=True, iron=iron)
-    rfR, ofR = _tower(a, "R", TOWER_R, [bas], 77, accent=False, iron=iron)
+    rfL, ofL = _tower(a, "L", TOWER_L, [AM("basalt blocks"), AM("lava crust")], 41, accent=True, iron=iron)
+    rfR, ofR = _tower(a, "R", TOWER_R, [AM("basalt blocks")], 77, accent=False, iron=iron)
     _crown(a, "L", TOWER_L, rfL, ofL, char, random.Random(11), 8, 2.6, 4.6)
     _crown(a, "R", TOWER_R, rfR, ofR, char, random.Random(23), 6, 1.8, 3.4)
     # broken top on the right tower: two splinters and fallen debris
     shard(a, "right splinter a", [bas], 0.5, 2.4, sides=5, rings=2, lean=(0.6, -0.3), z0=TOWER_R["h"] - 0.6, seed=5, tip=0.0,
           loc=(TOWER_R["cx"] + 0.7, TOWER_R["cy"] + 0.4, 0))
+    # basalt spurs leaning against the tower feet (asymmetric)
+    for k, (tx, ty, ox, oy, rr_, hh) in enumerate(((TOWER_L["cx"] - 1.9, MOD - 2.6, 0.9, 0.8, 1.1, 5.4), (TOWER_L["cx"] - 2.4, MOD + 2.0, 1.0, -0.6, 0.9, 4.0),
+                                                   (TOWER_L["cx"] + 0.8, MOD + 3.0, 0.2, -1.2, 1.0, 4.6), (TOWER_R["cx"] + 2.0, MOD - 2.4, -1.0, 0.8, 1.0, 3.6),
+                                                   (TOWER_R["cx"] + 1.0, MOD + 2.9, -0.5, -1.2, 0.8, 5.0))):
+        shard(a, f"tower spur {k}", [bas], rr_, hh, sides=5, rings=3, lean=(ox, oy), seed=60 + k, loc=(tx, ty, -0.25))
     pcx = (TOWER_L["cx"] + TOWER_R["cx"]) / 2     # passage centre x
     yF = MOD - 1.35                               # front beam line
     yR = MOD + 1.35
@@ -429,13 +454,39 @@ SP_Z1 = 2 * MOD           # 8.96, shaft module origin
 SP_Z2 = 5 * MOD           # 22.4, crown module origin
 
 
+SP_LEDGES = (5.5, 10.2, 14.6, 18.8, 23.2, 26.6, 29.0)
+SP_SHEAR = ((0.5, -0.3), (-0.45, 0.5), (0.5, 0.25), (-0.4, -0.45), (0.45, 0.3), (-0.3, 0.25), (0.2, -0.2))
+
+
 def sp_r(z):
-    return 2.7 * max(0.05, 1 - z / SP_H) ** 1.35 + 0.12
+    """Needle radius: tapering, with abrupt 10 % steps at the fracture ledges (reads as split rock, not a trunk)."""
+    base = 2.7 * max(0.05, 1 - z / SP_H) ** 1.2 + 0.15
+    return max(0.1, base * (0.9 ** sum(1 for L in SP_LEDGES if z > L + 0.005)))
 
 
 def sp_o(z):
+    """Needle axis: lean towards +x, sheared sideways at each ledge (slab-like offsets)."""
     t = z / SP_H
-    return (SP_C + 3.4 * t ** 1.7 + 0.35 * math.sin(z * 0.8), SP_C - 1.6 * t ** 1.5 + 0.25 * math.sin(z * 0.55 + 1.0))
+    sx = sum(SP_SHEAR[i][0] for i, L in enumerate(SP_LEDGES) if z > L + 0.005)
+    sy = sum(SP_SHEAR[i][1] for i, L in enumerate(SP_LEDGES) if z > L + 0.005)
+    return (SP_C + 3.0 * t ** 1.7 + sx, SP_C - 1.4 * t ** 1.5 + sy)
+
+
+def needle_zs(z0, z1, step=1.6, pole=False):
+    zs = {round(z0, 4), round(z1, 4)}
+    n = max(1, int(round((z1 - z0) / step)))
+    zs |= {round(z0 + (z1 - z0) * k / n, 4) for k in range(n + 1)}
+    for L in SP_LEDGES:
+        if z0 + 0.15 < L < z1 - 0.15:
+            zs |= {round(L, 4), round(L + 0.01, 4)}
+    out = sorted(zs)
+    # drop rings that crowd a ledge pair
+    keep = []
+    for z in out:
+        if any(abs(z - L) < 0.3 and abs(z - L) > 0.02 and abs(z - L - 0.01) > 0.02 for L in SP_LEDGES):
+            continue
+        keep.append(z)
+    return keep
 
 
 def build_obsidian_spire():
@@ -451,10 +502,9 @@ def build_obsidian_spire():
     mk = b.new_parts()
     base_o = lambda z: (SP_C - 0.6 * z / 7.0, SP_C + 0.4 * z / 7.0)
     base_r = lambda z: 4.5 * (1 - 0.7 * z / 7.0)
-    column(a, "crag mass", [bas, ember], [0.0, 1.8, 3.6, 5.4, 7.0], base_r, base_o, sides=8, jag=0.2, aj=0.1, seed=88,
+    column(a, "crag mass", [bas, AM("lava crust")], [0.0, 1.8, 3.6, 5.4, 7.0], base_r, base_o, sides=8, jag=0.2, aj=0.1, seed=88,
            face_mat=lambda k, i: 1 if (k < 3 and i % 3 == 1) else 0)
-    zsn = [0.0, 1.5, 3.0, 4.5, 6.0, 7.5, SP_Z1]
-    column(a, "needle base", [obs], zsn, sp_r, sp_o, sides=7, jag=0.1, aj=0.1, seed=7)
+    column(a, "needle base", [obs], needle_zs(0.0, SP_Z1), sp_r, sp_o, sides=6, jag=0.2, aj=0.15, seed=7)
     for k in range(7):
         th = 2 * math.pi * (k + rnd.uniform(-0.25, 0.25)) / 7
         rr = rnd.uniform(3.1, 3.7)
@@ -474,7 +524,7 @@ def build_obsidian_spire():
                rot=(0, 0, k * 40), seed=500 + k, detail=1, jag=0.3)
     # forge hearth at the front: basalt block, iron frame, ember pad
     hx, hy = SP_C + 0.3, 3.4
-    B(a, "hearth block", (3.4, 2.4, 2.4), bas, (hx, hy, 1.2))
+    B(a, "hearth block", (3.4, 2.4, 2.4), AM("basalt blocks"), (hx, hy, 1.2))
     for sx in (-1, 1):
         B(a, f"hearth jamb {sx}", (0.3, 0.3, 1.9), iron, (hx + sx * 0.8, hy - 1.25, 1.0))
     B(a, "hearth lintel", (1.9, 0.3, 0.3), iron, (hx, hy - 1.25, 2.0))
@@ -497,9 +547,8 @@ def build_obsidian_spire():
 
     # ------------------------------------------------------------ shaft module (needle + leaning ledge blades)
     mk = b.new_parts()
-    zsn = [SP_Z1 + k * (SP_Z2 - SP_Z1) / 8 for k in range(9)]
-    column(a, "needle shaft", [obs, ember], zsn, sp_r, sp_o, sides=7, jag=0.1, aj=0.1, seed=7,
-           face_mat=lambda k, i: 1 if (k in (1, 4) and i == 3) or (k == 6 and i == 1) else 0)
+    column(a, "needle shaft", [obs, AM("lava crust")], needle_zs(SP_Z1, SP_Z2), sp_r, sp_o, sides=6, jag=0.2, aj=0.15, seed=7,
+           face_mat=lambda k, i: 1 if (k in (1, 5) and i == 3) or (k == 8 and i == 1) else 0)
     for k, (zb, th, h, lean) in enumerate(((9.4, 0.4, 5.5, 1.9), (12.5, 2.6, 6.8, 2.2), (15.5, 4.4, 5.2, 1.6), (18.0, 5.8, 4.6, 1.3))):
         ox, oy = sp_o(zb)
         rr = sp_r(zb) * 0.7
@@ -516,8 +565,7 @@ def build_obsidian_spire():
 
     # ------------------------------------------------------------ crown module: needle tip, forge platform, iron claws
     mk = b.new_parts()
-    zsn = [SP_Z2, 24.0, 25.6, 27.0, 28.4, 29.7, SP_H]
-    column(a, "needle tip", [obs], zsn, sp_r, sp_o, sides=7, jag=0.1, aj=0.1, seed=7, pole=True)
+    column(a, "needle tip", [obs], needle_zs(SP_Z2, SP_H, 1.4), sp_r, sp_o, sides=6, jag=0.2, aj=0.15, seed=7, pole=True)
     PZ = 24.6
     pox, poy = sp_o(PZ)
     column(a, "forge platform", [iron], [PZ - 0.2, PZ + 0.2], lambda z: 3.2, lambda z: (pox, poy), sides=8, jag=0.0, aj=0.0, seed=3)
@@ -773,37 +821,23 @@ def make_ash_boulder():
 def make_lava_rock():
     parts = [((4.6, 3.8, 1.3), (0, 0, 0.5), 8, 0.28, (0, 0)), ((2.3, 1.9, 0.75), (-1.9, -1.1, 0.75), 35, 0.25, (10, -8)),
              ((2.0, 1.6, 0.7), (2.0, 1.2, 0.8), 150, 0.25, (-9, 12)), ((1.2, 1.0, 0.6), (1.1, -2.0, 0.3), 70, 0.22, (0, 0))]
-    cracks = [[(-2.2, -0.4), (-1.0, 0.3), (-0.2, -0.2), (0.9, 0.5), (2.1, 0.0)], [(-0.2, -0.2), (0.2, -1.4), (0.9, -1.9)],
-              [(0.9, 0.5), (1.1, 1.5), (1.9, 1.8)]]
-
-    def seg_dist(p, a_, b_):
-        ax, ay = a_
-        bx, by = b_
-        dx, dy = bx - ax, by - ay
-        t = max(0.0, min(1.0, ((p[0] - ax) * dx + (p[1] - ay) * dy) / (dx * dx + dy * dy)))
-        return math.hypot(p[0] - ax - t * dx, p[1] - ay - t * dy)
 
     def make(a, lod):
-        crust, ember, bd = AM("basalt"), AM("ember orange"), AM("basalt dark")
-        w = (0.13, 0.22, 0.4)[lod]
+        crust, bd = AM("lava crust"), AM("basalt dark")
         for k, (size, loc, rz, jag, tilt) in enumerate(parts):
             if lod == 2 and k > 1:
                 continue
             det = {0: 2 if k == 0 else 1, 1: 1 if k == 0 else 0, 2: 0}[lod]
-            o = C.rock(a, f"crust {k}", size, [crust if k % 2 == 0 else bd, ember], loc=loc, rot=(tilt[0], tilt[1], rz), seed=950 + k, detail=det, jag=jag * 1.3)
-            for p in o.data.polygons:
-                c = p.center
-                if p.normal.z > 0.2 and any(seg_dist((c.x, c.y), s0, s1) < w for cr in cracks for s0, s1 in zip(cr, cr[1:])):
-                    p.material_index = 1
+            o = C.rock(a, f"crust {k}", size, [crust if k % 2 == 0 else bd], loc=loc, rot=(tilt[0], tilt[1], rz), seed=950 + k, detail=det, jag=jag * 1.3)
 
     def build():
         b = Build("env-ashlands-lava-crust-rock", "Ashlands Lava Crust Rock", max_tris=1200, xy_tol=1.8,
                   props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.5, "eldoria_pivot_note": "ground at the pile centre"})
         o = lod_loop(b, make, (1, 2), embed=0.25)
         b.col_hull("rock hull", [tuple(v.co) for v in o.data.vertices], "mesh")
-        return b, {"description": "Ashlands lava-crust rock: broken dark crust plates with glowing-lava cracks (flat ember colour painted on the faces along a crack network); LOD0/1/2 provided.",
+        return b, {"description": "Ashlands lava-crust rock: broken dark crust plates; the glowing-lava crack network comes from the trim sheet cell 'lava crust' (baked colour); LOD0/1/2 provided.",
                    "max_triangles": 1200, "generator": f"{GENERATOR} (make_lava_rock)", "pivot": "ground at the pile centre; embedded 0.25 m",
-                   "notes": "Crack faces use flat 'ember orange' (non-emissive). Glow/_Neon is a later material step."}
+                   "notes": "Cracks are baked colour in the trim sheet (non-emissive). Glow/_Neon is a later material step."}
     return build
 
 
@@ -885,15 +919,99 @@ def _guard(cid, replace):
             raise SystemExit(f"refusing --replace: {cid} exists but its spec was not written by {GENERATOR}")
 
 
-def _patch_spec(cid, report):
-    sp = REPO / "assets/specs" / f"{cid}.json"
-    spec = json.loads(sp.read_text(encoding="utf-8"))
-    spec["world"] = "ashlands"
-    spec["provenance"] = PROVENANCE
-    spec["reuseDecision"] = ("built on tools/gen/common.py and tools/gen/gv_lib.py (read-only reuse); no external asset, texture or dependency added; "
-                             "flat palette defined in tools/gen/ashlands_kit.py, trim-sheet convention (separate session) not used")
-    spec["glowStatus"] = "open: 'ember orange' is a flat, non-emissive colour; emissive/_Neon material is a later step"
-    sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+def make_landmark_lods(b, ratios=(0.4, 0.15)):
+    """LOD1/LOD2 for a multi-module landmark: one decimated copy PER MODULE (each stays under 64 studs; owner rule:
+    no merged far proxy above 64 studs). Automatic collapse decimation of the flat-colour module meshes; the trim
+    sheet is applied to them afterwards like to LOD0. Blockout quality, see docs/ASHLANDS-KIT.md."""
+    for level, ratio in enumerate(ratios, start=1):
+        la = b.lod_asset(level)
+        for m in b.modules:
+            o = m["obj"]
+            tmp = bpy.data.objects.new("tmp decimate", o.data.copy())
+            b.a.collection.objects.link(tmp)
+            mod = tmp.modifiers.new("dec", "DECIMATE")
+            mod.ratio = ratio
+            mod.use_collapse_triangulate = True
+            bpy.context.view_layer.update()
+            dg = bpy.context.evaluated_depsgraph_get()
+            me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg), depsgraph=dg)
+            bpy.data.objects.remove(tmp)
+            me.name = f"{b.a.name} | LOD{level} {m['name']}"
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+            bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
+            loose = [e for e in bm.edges if not e.link_faces]
+            if loose:
+                bmesh.ops.delete(bm, geom=loose, context="EDGES")
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_edges], context="VERTS")
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            bm.faces.ensure_lookup_table()
+            bm.faces.index_update()
+            bad = []                      # collapsed thin parts (stakes, rails) become inside-out or open islands: drop them
+            for isl in C._islands(bm):
+                closed = all(len(e.link_faces) == 2 for f in isl for e in f.edges)
+                vol = 0.0
+                for f in isl:
+                    vs = [v.co for v in f.verts]
+                    for i in range(1, len(vs) - 1):
+                        vol += vs[0].dot(vs[i].cross(vs[i + 1])) / 6.0
+                if not closed or vol <= 1e-4:
+                    bad += isl
+            if bad:
+                bmesh.ops.delete(bm, geom=bad, context="FACES")
+                bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+            bm.to_mesh(me)
+            bm.free()
+            me.shade_flat()
+            lo = bpy.data.objects.new(me.name, me)
+            la.collection.objects.link(lo)
+            lo.parent = b.a.root
+            lo.matrix_parent_inverse = Matrix.Identity(4)
+            lo.location = o.location
+            lo.hide_render = True
+            lo["eldoria_lod"] = level
+            lo["eldoria_module"] = m["name"]
+            la.objects.append(lo)
+
+
+class _SpecJson:
+    """Stand-in for the `json` module inside gv_lib while it writes the spec: patches the Greenvale-specific text
+    (provenance, textures, units note) in the dict BEFORE it is serialised, so the spec file is written once, correct."""
+
+    def __init__(self, trim_report):
+        self.trim_report = trim_report
+        self.loads = json.loads
+
+    def dumps(self, obj, **kw):
+        if isinstance(obj, dict) and "maxTriangles" in obj and "provenance" in obj:
+            obj = dict(obj)
+            obj["world"] = "ashlands"
+            obj["provenance"] = PROVENANCE
+            obj["reuseDecision"] = ("built on tools/gen/common.py, tools/gen/gv_lib.py and tools/gen/gv_trim.py (read-only reuse); "
+                                    "no external asset, texture or dependency added; trim sheet generated by tools/gen/ashlands_trim.py")
+            obj["units"] = ("studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). Studio default GLB import reads 1 file unit as "
+                            "1 stud (confirmed on Greenvale fence and millhouse by the owner's import test, 2026-12-21); not yet repeated for Ashlands.")
+            obj["glowStatus"] = ("open: ember look is baked as colour in the trim sheet (cells 'lava crust' and 'ember orange'); "
+                                 "emissive (Neon material / SurfaceAppearance emissive) is a documented later step after checking the Roblox docs")
+            obj["textures"] = {
+                "convention": "docs/TRIM-SHEET-CONVENTION.md",
+                "sheet": "ashlands-trim (1024x1024, 4x4 cells of 256 px, 240 px periodic core + 8 px wrapped gutter; 12 cells used)",
+                "files": [f"assets/textures/ashlands/{SHEET}-{k}.png" for k in ("albedo", "normal", "roughness")],
+                "cells": AT.CELLS,
+                "uvPeriodStuds": AT.T.PERIOD_STUDS, "texelsPerStud": round(AT.CORE / AT.T.PERIOD_STUDS, 1),
+                "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
+                "dustSwitchedFaces": {k: v["dust_switched"] for k, v in self.trim_report.items()},
+                "provenance": "procedural: generated by tools/gen/ashlands_trim.py (reusing tools/gen/gv_trim.py helpers) from fixed seeds "
+                              "(numpy FFT noise, Voronoi, analytic patterns); no photo, scan, external image, generative service, "
+                              "concept board or Eldoria Design Pack content was read or derived",
+                "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+                "studioStatus": "not uploaded; SurfaceAppearance not created; vertex-colour use in Studio unverified; flat-colour materials import as default grey, so the sheet is required",
+            }
+        return json.dumps(obj, **kw)
+
+
+SHEET = AT.SHEET_NAME
 
 
 def main():
@@ -913,8 +1031,15 @@ def main():
         _guard(cid, replace)
     for cid in ids:
         b, extra = BUILDERS[cid]()
-        report = gv_lib.finalize(b, extra, previews=previews, replace=replace)
-        _patch_spec(cid, report)
+        if len(b.modules) > 1 and not b.lods:
+            make_landmark_lods(b)
+        trim_report = AT.apply_trim_sheet(b)          # every Ashlands asset uses the sheet (flat colours import as grey)
+        real_json = gv_lib.json
+        gv_lib.json = _SpecJson(trim_report)
+        try:
+            gv_lib.finalize(b, extra, previews=previews, replace=replace, trim=False)
+        finally:
+            gv_lib.json = real_json
 
 
 if __name__ == "__main__":
