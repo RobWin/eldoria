@@ -44,6 +44,7 @@ local QuestDefs = require(Eldoria:WaitForChild("QuestDefs"))
 local RaceData = require(Eldoria:WaitForChild("RaceData"))
 local SurvivalDefs = require(Eldoria:WaitForChild("SurvivalDefs"))
 local GameMode = require(Eldoria:WaitForChild("GameMode"))
+local GroundBagCore = require(Eldoria:WaitForChild("GroundBagCore"))
 
 local Port = {}
 
@@ -1096,6 +1097,86 @@ function Port.remove(player, itemId, count)
 		return true
 	end
 	return Inventory.remove(player, itemId, n)
+end
+
+-- L7b-1 (ADR 0021): add as many as FIT and return the count actually placed. Unlike the grant path
+-- this never records a remainder anywhere: the caller keeps what was not placed (ground bag).
+-- Ids failing Adapter.isValidId are refused (getQty cuts ids at 40 chars). If the vendor call
+-- errors after some units landed, the real delta of getQty (before/after) is returned, 0..n.
+function Port.addUpTo(player, itemId, n)
+	if not started or Inventory == nil or ledgers[player] == nil then
+		return 0
+	end
+	if not Adapter.isValidId(itemId) or type(n) ~= "number" then
+		return 0
+	end
+	if n ~= n or n < 1 or n ~= math.floor(n) or n == math.huge then
+		return 0
+	end
+	local okBefore, before = pcall(Inventory.getQty, player, itemId)
+	if not okBefore or type(before) ~= "number" then
+		return 0
+	end
+	local ok, placed = pcall(Inventory.addUpTo, player, itemId, n)
+	if ok and type(placed) == "number" and placed == placed then
+		return math.clamp(math.floor(placed), 0, n)
+	end
+	local okAfter, after = pcall(Inventory.getQty, player, itemId)
+	if not okAfter or type(after) ~= "number" then
+		return 0
+	end
+	return math.clamp(math.floor(after - before), 0, n)
+end
+
+local MAX_EQUIPPED_IDS = 32
+
+-- L7b-1 (ADR 0021): removes the death drop from the live inventory and returns the basket of what
+-- was really removed. Only getSlots items are touched; Eldoria does not use the vendor equipment
+-- slots. A Tool materialized into Backpack/Character keeps its ledger entry, so the caller (L7b-2
+-- death hook) passes equippedIds = ItemIds of those Tools: each keeps min(held, 1), like the
+-- starters. starters nil -> Adapter.STARTER_TOOLS (an explicit {} stays empty). equippedIds is
+-- optional; only ids passing Adapter.isValidId count, at most MAX_EQUIPPED_IDS of them.
+function Port.drainForDeath(player, starters, equippedIds)
+	if not started or Inventory == nil or ledgers[player] == nil then
+		return {}
+	end
+	local keepIds = {}
+	local seen = {}
+	local function addKeep(id)
+		if not seen[id] then
+			seen[id] = true
+			table.insert(keepIds, id)
+		end
+	end
+	local base = starters
+	if base == nil then
+		base = Adapter.STARTER_TOOLS
+	end
+	if type(base) == "table" then
+		for k, v in pairs(base) do
+			if type(k) == "number" and type(v) == "string" then
+				addKeep(v)
+			elseif type(k) == "string" and v == true then
+				addKeep(k)
+			end
+		end
+	end
+	if type(equippedIds) == "table" then
+		local taken = 0
+		for _, id in ipairs(equippedIds) do
+			if taken >= MAX_EQUIPPED_IDS then
+				break
+			end
+			if Adapter.isValidId(id) then
+				taken += 1
+				addKeep(id)
+			end
+		end
+	end
+	local plan = Adapter.deathDrop(Port.projection(player), keepIds)
+	return GroundBagCore.drainWithRemove(plan.drop, function(itemId, count)
+		return Port.remove(player, itemId, count) == true
+	end)
 end
 
 function Port.ledger(player)

@@ -968,6 +968,27 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Layer 7b-1: deathDrop with starters plus materialized Tool ids keeps one of each once",
+		run = function(ctx)
+			local a = ctx.adapter
+			-- union list as built by Port.drainForDeath: starter OldSword is also a materialized Tool
+			local union = { "OldSword", "StoneAxe", "StonePickaxe", "OldSword", "Bow" }
+			local r = a.deathDrop({ OldSword = 2, Bow = 1, Wood = 3, StoneAxe = 1 }, union)
+			assert(
+				r.keep.OldSword == 1 and r.drop.OldSword == 1,
+				"starter+materialized keeps min(held,1), not 2"
+			)
+			assert(r.keep.Bow == 1 and r.drop.Bow == nil, "materialized non-starter Tool stays")
+			assert(r.drop.Wood == 3 and r.drop.StoneAxe == nil, "other items drop; held 1 starter stays")
+			local explicitEmpty = a.deathDrop({ OldSword = 2 }, {})
+			assert(explicitEmpty.drop.OldSword == 2, "explicit empty starters keep nothing")
+			assert(
+				a.isValidId("Bow") and not a.isValidId(string.rep("x", 200)) and not a.isValidId(""),
+				"id validity"
+			)
+		end,
+	},
+	{
 		name = "Layer 7a: deathDrop sanitizes counts and garbage input",
 		run = function(ctx)
 			local a = ctx.adapter

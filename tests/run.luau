@@ -289,6 +289,18 @@ for _, case in ipairs(require("./shared/GameModeCases")) do
 	table.insert(suites, { case = case, subject = { mode = gameMode, read = fs.readFile } })
 end
 
+-- L7b-1: pure ground-bag core (ADR 0021) plus source guards.
+local groundBagCore = luau.load(fs.readFile("src/shared/Eldoria/GroundBagCore.luau"), {
+	debugName = "GroundBagCore",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/GroundBagCoreCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { core = groundBagCore, read = fs.readFile, list = listLuau },
+	})
+end
+
 -- Pure monetization policy; no runtime shop is wired here.
 local policyGate = luau.load(fs.readFile("src/server/PolicyGate.luau"), {
 	debugName = "PolicyGate",
