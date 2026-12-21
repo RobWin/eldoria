@@ -186,8 +186,9 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   against the terrain under the head. Sword: idle tilt 18.7-19.1 deg from vertical, the -Y edge faces forward (19.0
   deg off forward, +Y 161.0); edge-vs-tip-velocity at contact (0 = forward edge leads) sword_1 9.1, sword_2 71.0
   (untwisted, OPEN), sword_3 13.2; contact elevations 5.5 / 6.3 / -34.8 (targets +6 / +6 / -35); handle roll per
-  frame sword_1 27.8, sword_2 42.4. Integration scenario (procedural, strict): `pass=105 fail=0`, minServerGap
-  0.616, with two scratch-only harness edits (a Slime target; the mob root moved by `HumanoidRootPart.CFrame`
+  frame sword_1 27.8, sword_2 42.4. Integration scenario (procedural, strict), run on the 625d086 build (sources
+  checked in Studio: AXE_HANDLE_SIZE 1.7, AXE_HEAD_Z -1.35, gripPosZ 0.55; it covers the StoneAxe): `pass=105
+  fail=0`, minServerGap 0.616 (the f6ef170 build also gave 105/0, gap 0.600), with two scratch-only harness edits (a Slime target; the mob root moved by `HumanoidRootPart.CFrame`
   because `PivotTo` no longer moves the mob root on this base; the repo script
   `tools/studio/melee-integration-server.luau` still has the old code). Axe (head = lowest head corner above the
   terrain; handle clearance = grip-to-butt to LowerTorso / UpperTorso / right thigh / left thigh, the butt end was
@@ -518,7 +519,7 @@ Visual results (still images):
   about 0.5 above ground and the left hand ended past the butt. Server code unchanged in that round. Since then:
   the -70 deg `WeaponGrips` grip with `gripPosZ = 1.0` was measured with the head about 1.35 studs below the
   ground at axe_1 contact and the butt clipping the right thigh; replaced by the smaller prototype axe and the axe_1
-  retune (see Held-weapon grip, Axe); Studio verification pending.
+  retune (see Held-weapon grip, Axe); measured once at 625d086 (see "Studio verification at 625d086").
 - Measured on the -70 deg grip BEFORE the edge twist and the axe change: sword edge (Handle X) 86.7 deg from forward
   at idle; edge-vs-tip-velocity at contact 8.2 / 19.0 / 76.8 deg (sword_1/2/3, sword_3 chop strikes flat); sword_3
   tip about 0.5 studs below the ground at contact; axe_1 head about 1.35 below the ground at contact.

@@ -14,7 +14,8 @@
 -- contact +6/+6 sword_1/2, -35 sword_3 and axe_1, 0 axe_2). NOT iterated: sword_2 and axe_2 windups, torso
 -- keys, left-arm placement beyond the axe check. The stills are single instants; swing speed was never
 -- reviewed visually.
--- GRIP -70 COMPENSATION (Studio at f6ef170/625d086: contact elevations within 1 deg of the targets): the prototype grip moved to -70 deg
+-- GRIP -70 COMPENSATION (Studio at f6ef170/625d086: sword contact elevations within 1 deg of the targets; axe
+-- elevations were not measured separately): the prototype grip moved to -70 deg
 -- (WeaponGrips.luau). Every non-neutral RightHand key was rewritten as oldKey * Rx(-20 deg), re-decomposed to
 -- YXZ (2 decimals), so the blade direction of each key equals the tuned -50 deg one (tests/shared/
 -- WeaponGripCases.luau, frozen baseline). Exception axe_1 wind-up: plain composition bent the wrist ~96 deg,
