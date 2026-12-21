@@ -70,6 +70,7 @@ local expected = {
 	-- G4a (client worker block)
 	"src/client/EldoriaInventoryGrid.luau",
 	"src/client/EldoriaLootPanel.luau",
+	"src/client/EldoriaEquipmentPanel.luau",
 	"src/server/ProfileStore.luau",
 	"src/shared/Eldoria/CreaturePose.luau",
 	"src/client/EldoriaCreatureAnim.client.luau",

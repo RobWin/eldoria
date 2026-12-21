@@ -111,20 +111,31 @@ function EquipmentView.slotLayout(core: any): { Cell }
 end
 
 -- Pixel size of the whole doll for a cell size and gap (used for panel bounds checks).
-function EquipmentView.layoutSize(cells: { Cell }, cell: number, gap: number): (number, number)
-	if not finite(cell) or not finite(gap) or cell <= 0 or gap < 0 then
+function EquipmentView.layoutSize(cells: any, cell: any, gap: any): (number, number)
+	if type(cells) ~= "table" or not finite(cell) or not finite(gap) or cell <= 0 or gap < 0 then
 		return 0, 0
 	end
 	local maxCol, maxRow = 0, 0
 	for _, c in cells do
-		maxCol = math.max(maxCol, c.col)
-		maxRow = math.max(maxRow, c.row)
+		if type(c) == "table" and finite(c.col) and finite(c.row) then
+			maxCol = math.max(maxCol, c.col)
+			maxRow = math.max(maxRow, c.row)
+		end
 	end
 	return maxCol * cell + math.max(0, maxCol - 1) * gap, maxRow * cell + math.max(0, maxRow - 1) * gap
 end
 
--- Top-left pixel of a cell inside the doll.
-function EquipmentView.cellOrigin(c: Cell, cell: number, gap: number): (number, number)
+-- Top-left pixel of a cell inside the doll. A nil or malformed cell, or bad sizes, give 0, 0.
+function EquipmentView.cellOrigin(c: any, cell: any, gap: any): (number, number)
+	if
+		type(c) ~= "table"
+		or not finite(c.col)
+		or not finite(c.row)
+		or not finite(cell)
+		or not finite(gap)
+	then
+		return 0, 0
+	end
 	return (c.col - 1) * (cell + gap), (c.row - 1) * (cell + gap)
 end
 
@@ -330,8 +341,39 @@ function EquipmentView.isPending(state: any, now: any): boolean
 	if type(state) ~= "table" or (state.op ~= "equip" and state.op ~= "unequip") or not finite(now) then
 		return false
 	end
+	if not finite(state.at) then
+		return false
+	end
 	local age = now - state.at
-	return finite(state.at) and age >= 0 and age <= PENDING_TTL
+	return age >= 0 and age <= PENDING_TTL
+end
+
+-- ----- double-click detection (pure; the caller owns the state table and the clock) -----
+
+local DOUBLE_CLICK_WINDOW = 0.35 -- seconds
+EquipmentView.DOUBLE_CLICK_WINDOW = DOUBLE_CLICK_WINDOW
+
+-- state: { id: string?, at: number } (a plain table the caller keeps). True when this click on
+-- instanceId follows a click on the SAME instance within the window; the state is then cleared so a
+-- third click starts a new pair. Any other click records itself and returns false. Bad input: false.
+function EquipmentView.isDoubleClick(state: any, instanceId: any, now: any): boolean
+	if type(state) ~= "table" or not idOk(instanceId) or not finite(now) then
+		return false
+	end
+	local prevAt = state.at
+	if
+		state.id == instanceId
+		and finite(prevAt)
+		and now - prevAt >= 0
+		and now - prevAt <= DOUBLE_CLICK_WINDOW
+	then
+		state.id = nil
+		state.at = 0
+		return true
+	end
+	state.id = instanceId
+	state.at = now
+	return false
 end
 
 local EQUIP_TEXT: { [string]: string } = {

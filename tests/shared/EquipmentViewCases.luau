@@ -388,6 +388,146 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "s4b layoutSize/cellOrigin never raise on nil or malformed cells; isPending checks state.at",
+		run = function(s)
+			local V = s.view
+			local w, h = V.layoutSize(nil, 56, 6)
+			expect(w == 0 and h == 0, "nil cells give 0, 0")
+			local mixed: { any } = { false, { col = "x", row = 2 }, {}, { col = 3, row = 5 } }
+			w, h = V.layoutSize(mixed, 56, 6)
+			expect(w == 180 and h == 304, "malformed entries are skipped, the doll is 180 x 304")
+			local x, y = V.cellOrigin(nil, 56, 6)
+			expect(x == 0 and y == 0, "nil cell origin")
+			x, y = V.cellOrigin({ col = "a", row = 1 }, 56, 6)
+			expect(x == 0 and y == 0, "bad col")
+			x, y = V.cellOrigin({ col = 2, row = 3 }, 0 / 0, 6)
+			expect(x == 0 and y == 0, "bad size")
+			x, y = V.cellOrigin({ col = 2, row = 3 }, 56, 6)
+			expect(x == 62 and y == 124, "normal origin")
+			local st: any = { op = "equip", at = "soon" }
+			expect(V.isPending(st, 5) == false, "non-number at is not pending")
+			st.at = nil
+			expect(V.isPending(st, 5) == false, "nil at is not pending")
+			st.at = 0 / 0
+			expect(V.isPending(st, 5) == false, "NaN at is not pending")
+		end,
+	},
+	{
+		name = "s4b isDoubleClick: same instance within 0.35 s, fake clock, state resets",
+		run = function(s)
+			local V = s.view
+			local st: any = { id = nil, at = 0 }
+			expect(V.isDoubleClick(st, "a", 10) == false, "first click")
+			expect(V.isDoubleClick(st, "a", 10.2) == true, "second click inside the window")
+			expect(V.isDoubleClick(st, "a", 10.3) == false, "a third click starts a new pair")
+			expect(V.isDoubleClick(st, "a", 10.6) == true, "inside the window after a reset")
+			expect(V.isDoubleClick(st, "a", 20) == false, "arm")
+			expect(V.isDoubleClick(st, "a", 20.36) == false, "too late")
+			expect(V.isDoubleClick(st, "b", 20.5) == false, "other instance")
+			expect(V.isDoubleClick(st, "a", 20.6) == false, "back to the first instance is no pair")
+			expect(V.isDoubleClick(st, "a", 30) == false, "arm again")
+			expect(V.isDoubleClick(st, "a", 29) == false, "a clock that went back is no pair")
+			expect(V.isDoubleClick(nil, "a", 1) == false, "nil state")
+			expect(V.isDoubleClick(st, nil, 1) == false and V.isDoubleClick(st, "", 1) == false, "bad id")
+			expect(
+				V.isDoubleClick(st, "a", 0 / 0) == false and V.isDoubleClick(st, "a", "x") == false,
+				"bad clock"
+			)
+			expect(V.DOUBLE_CLICK_WINDOW == 0.35, "window constant")
+		end,
+	},
+	{
+		name = "s4b panel source guard: allowlists, no remotes or frame loops, timeouts, theme colours",
+		run = function(s)
+			local panel = s.read("src/client/EldoriaEquipmentPanel.luau")
+			local function has(needle: string): boolean
+				return string.find(panel, needle, 1, true) ~= nil
+			end
+			for _, bad in
+				{
+					"OnClientEvent",
+					"FireServer",
+					"RemoteEvent",
+					"rbxassetid",
+					"RunService",
+					"Heartbeat",
+					"RenderStepped",
+					"SetAsync",
+					"UpdateAsync",
+					"RemoveAsync",
+					"\r",
+				}
+			do
+				expect(not has(bad), "forbidden text in the panel: " .. bad)
+			end
+			expect(has("Disconnect") and has("CharacterRemoving"), "connections dropped on character removal")
+			expect(has("CharacterAdded") and has('FindFirstChildOfClass("Tool")'), "held item hook")
+			expect(
+				has("EquipmentView.slotsView") and has("EquipmentView.slotClick"),
+				"uses slotsView and slotClick"
+			)
+			expect(
+				has("EquipmentView.armorSummary") and has("EquipmentCore.create(nil)"),
+				"armor line and core"
+			)
+			local waits = 0
+			for args in string.gmatch(panel, "WaitForChild%(([^)]*)%)") do
+				waits += 1
+				expect(string.find(args, ",", 1, true) ~= nil, "WaitForChild without a timeout: " .. args)
+			end
+			expect(waits >= 1, "the scan found WaitForChild calls")
+			expect(
+				string.find(panel, "Color3%.fromRGB%(%s*[%d%-%.]") == nil,
+				"colours come from UiTheme.palette, no literal numbers"
+			)
+			expect(has("UiTheme.palette"), "palette")
+			local classes = {
+				Frame = true,
+				TextLabel = true,
+				TextButton = true,
+				UICorner = true,
+				UIStroke = true,
+			}
+			local enums = {
+				Font = true,
+				TextXAlignment = true,
+				TextYAlignment = true,
+				ApplyStrokeMode = true,
+			}
+			local seen = 0
+			for name in string.gmatch(panel, 'Instance%.new%("(%w+)"') do
+				seen += 1
+				expect(classes[name] == true, "class not on the allowlist: " .. name)
+			end
+			for name in string.gmatch(panel, "Enum%.(%w+)%.") do
+				seen += 1
+				expect(enums[name] == true, "enum not on the allowlist: " .. name)
+			end
+			expect(seen >= 10, "the scan found the Instance and enum uses")
+		end,
+	},
+	{
+		name = "s4b grid wiring guard: one consumer, panel load, right-click, reject text, pending mark",
+		run = function(s)
+			local grid = s.read("src/client/EldoriaInventoryGrid.luau")
+			local function has(needle: string): boolean
+				return string.find(grid, needle, 1, true) ~= nil
+			end
+			local _, n = string.gsub(grid, "OnClientEvent:Connect", "")
+			expect(n == 1, "exactly one OnClientEvent consumer")
+			expect(has("EldoriaEquipmentPanel") and has("pcall"), "panel loaded with pcall")
+			expect(has('"MouseButton2"'), "right-click by name")
+			expect(
+				has("EquipmentView.rejectText") and has("pendingMark") and has("pendingClear"),
+				"pending state"
+			)
+			expect(has("EquipmentView.isDoubleClick") and has("EquipmentView.equipCmd"), "double-click equip")
+			expect(has("equipPanel.onOwnModel(model)") and has("equipPanel.place(rootFrame)"), "panel fed")
+			expect(has("lootPanel.isOpen()") and has("syncEquip()"), "panel yields to the loot window")
+			expect(not has("Enum.UserInputType"), "Enum.UserInputType is not on the enum allowlist")
+		end,
+	},
+	{
 		name = "s4a EquipmentView source: pure, no requires, no asset ids or datastore",
 		run = function(s)
 			local src = s.read("src/shared/Eldoria/EquipmentView.luau")
