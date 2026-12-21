@@ -70,10 +70,23 @@
 --     never swapped again), sorted by instanceId. Never an entry, never extras.
 --   * stackOf(player, instanceId) -> { itemId, quantity, extras }?: one stack, extras deep-copied.
 --
+-- S2b-1 (equipment seam; a stack leaves the grid and comes back with the SAME instanceId/extras):
+--   * plan's add op takes an OPTIONAL `entry` (a whole stack, n must be 1 and entry.quantity 1,
+--     entry.itemId must equal itemId, else "item-mismatch"): GridOwner.insertEntry keeps the
+--     instanceId and extras ("duplicate-id" when the id is already held, "full" without space).
+--     Without `entry` nothing changes.
+--   * stackOf also returns `secured`.
+--   * canSwap(player, takeId?, insertEntry?) -> (true) | (false, code): pure. Removes the
+--     whole stack takeId from the immutable state (GridOwner.removeFrom), then inserts the
+--     entry (GridOwner.insertEntry). It works by instance id, never by item id, so two copies of
+--     one item free the right cells. A secured stack refuses with "secured".
+--   * touch(player) -> boolean: bumps the revision only (equipment-only changes). Refused (false)
+--     for a forgotten player so a late call cannot resurrect its counter.
+--
 -- Not covered by design: secured stacks (G2 rule), item weight (items weigh 0), equipment (it never
 -- occupies grid cells).
 
-export type Op = { kind: string, itemId: string, n: number, instanceId: string? }
+export type Op = { kind: string, itemId: string, n: number, instanceId: string?, entry: any? }
 export type LayoutOp = { kind: string, id: string, x: number?, y: number?, rot: number?, n: number? }
 export type StackView = {
 	instanceId: string,
@@ -132,7 +145,9 @@ export type Gate = {
 	stackOf: (
 		player: any,
 		instanceId: string
-	) -> { itemId: string, quantity: number, extras: { [string]: any } }?,
+	) -> { itemId: string, quantity: number, secured: boolean, extras: { [string]: any } }?,
+	canSwap: (player: any, takeId: string?, insertEntry: any?) -> (boolean, string?),
+	touch: (player: any) -> boolean,
 }
 
 local InventoryGate = {}
@@ -246,9 +261,22 @@ function InventoryGate.new(ctx: Ctx): Gate
 		if op.instanceId ~= nil and (op.kind ~= "remove" or type(op.instanceId) ~= "string") then
 			return nil, "bad-op"
 		end
+		if op.entry ~= nil and (op.kind ~= "add" or type(op.entry) ~= "table") then
+			return nil, "bad-op"
+		end
+		if op.entry ~= nil then
+			if op.n ~= 1 or op.entry.quantity ~= 1 then
+				return nil, "bad-amount"
+			end
+			if op.entry.itemId ~= op.itemId then
+				return nil, "item-mismatch"
+			end
+		end
 		local base = stateOf(player)
 		local nextState, _, code
-		if op.kind == "add" then
+		if op.entry ~= nil then
+			nextState, code = owner.insertEntry(base, op.entry)
+		elseif op.kind == "add" then
 			nextState, _, code = owner.add(base, op.itemId, op.n)
 		elseif op.instanceId ~= nil then
 			local pinned = base.grid.items[op.instanceId]
@@ -461,7 +489,7 @@ function InventoryGate.new(ctx: Ctx): Gate
 	function gate.stackOf(
 		player: any,
 		instanceId: string
-	): { itemId: string, quantity: number, extras: { [string]: any } }?
+	): { itemId: string, quantity: number, secured: boolean, extras: { [string]: any } }?
 		if type(instanceId) ~= "string" then
 			return nil
 		end
@@ -475,7 +503,49 @@ function InventoryGate.new(ctx: Ctx): Gate
 				extras[k] = copyPlain(v, 1)
 			end
 		end
-		return { itemId = p.entry.itemId, quantity = p.entry.quantity, extras = extras }
+		return {
+			itemId = p.entry.itemId,
+			quantity = p.entry.quantity,
+			secured = p.entry.secured == true,
+			extras = extras,
+		}
+	end
+
+	-- S2b-1: pure feasibility of "take one whole stack out, put an entry in" (see header).
+	function gate.canSwap(player: any, takeId: string?, insertEntry: any?): (boolean, string?)
+		local state = stateOf(player)
+		if takeId ~= nil then
+			if type(takeId) ~= "string" then
+				return false, "bad-amount"
+			end
+			local p = state.grid.items[takeId]
+			if p == nil then
+				return false, "unknown-instance"
+			end
+			if p.entry.secured == true then
+				return false, "secured"
+			end
+			local without, _, code = owner.removeFrom(state, takeId, p.entry.quantity)
+			if code ~= nil then
+				return false, code
+			end
+			state = without
+		end
+		if insertEntry ~= nil then
+			local _, code = owner.insertEntry(state, insertEntry)
+			if code ~= nil then
+				return false, code
+			end
+		end
+		return true, nil
+	end
+
+	function gate.touch(player: any): boolean
+		if states[player] == nil and forgottenAt[player] ~= nil then
+			return false
+		end
+		bump(player)
+		return true
 	end
 
 	function gate.totals(player: any): { [string]: number }

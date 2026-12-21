@@ -6,7 +6,9 @@ Status: protocol and pure validator (`src/shared/Eldoria/InventoryProtocol.luau`
 ONE new RemoteEvent `InventoryCommand`, used in both directions. It is NOT created in P0. The G3 commit creates it and raises the remote-creation guard in `tests/shared/WorldGrantRulesCases.luau` from 3 to 4 in the same commit. The server owns the truth; the client sends intent and only predicts presentation.
 
 ## Client to server
-Table `{ op, id, x, y, rot, n, rev, bagId, itemId }`; unknown keys are stripped by `validateCommand`. Types: `id` = stack instance id (string from `ctx.newId`, non-empty, length at most 64); `x`, `y` = 0-based integer cells (0..63); `rot` = 0 or 1; `n` = positive integer (1..9999); `rev` = integer 0..2^53-1; `bagId` = finite integer >= 1 (GroundBagService ids are incrementing numbers); `itemId` = non-empty string, length at most 64.
+Table `{ op, id, x, y, rot, n, rev, bagId, itemId }`; unknown keys are stripped by `validateCommand`. Types: `id` = stack instance id (string from `ctx.newId`, non-empty, length at most 64); `x`, `y` = 0-based integer cells (0..63); `rot` = 0 or 1; `n` = positive integer (1..9999); `rev` = integer 0..2^53-1; `bagId` = finite integer >= 1 (GroundBagService ids are incrementing numbers); `itemId` = non-empty string, length at most 64; `slot` = non-empty string, length at most 64 (only the shape is checked here, slot ids are validated on the server; the protocol stays require-free).
+
+Frozen-contract extension (append-only, equipment slice): the ops `equip` and `unequip`, the CHECK `slot`, `MAX_EQUIPMENT = 16` and the optional snapshot field `equipment` are appended; no existing op, field or reject code changed and no reject code was added. Studio runtime UNVERIFIED (Lune tests only).
 
 | op | required | optional | meaning |
 |---|---|---|---|
@@ -18,11 +20,13 @@ Table `{ op, id, x, y, rot, n, rev, bagId, itemId }`; unknown keys are stripped 
 | lootTake | bagId, itemId | | take the WHOLE entry of itemId from the bag the player has open (GroundBagService `takeEntry`, all-or-nothing through `addBasket`; NOT `pickupOne`: no partial entry, `full` changes nothing; one entry at a time, never the whole container) |
 | lootTakeAll | bagId | | take every entry, all-or-nothing, ONLY while the collector's inventory is empty (starter kit ignored; GroundBagService `takeAll`, ADR 0021); otherwise `not_allowed` |
 | lootClose | bagId | | leave the bag viewer set; never rejected, answered (once per empty-bucket period while limited) with `{t="lootClosed", bagId}` (also when the player does not view that bag) |
+| equip | id, rev | slot | equip the pinned stack (instance id); `slot` absent = the server picks the slot from the item definition. Uses the shared gate revision |
+| unequip | slot, rev | | move the item in `slot` back into the grid. Uses the shared gate revision |
 
 Any missing, wrong-typed, NaN, infinite, negative, non-integer, oversized or boolean/table value gives `bad_request`.
 
 ## Server to client
-- `{t="snapshot", rev, w, h, stacks=[{instanceId,itemId,quantity,secured,x,y,rotated,w,h}]}`: built by a whitelist (`encodeSnapshot`). NEVER copy a whole entry: `cloneEntry` keeps `extras`, which is private rule data. At most 360 stacks. Per-stack `w`,`h` are the EFFECTIVE footprint (already swapped when `rotated` is true): the client draws `w x h` cells at (x,y) and never swaps again; for a client-side rotate preview it swaps once itself.
+- `{t="snapshot", rev, w, h, stacks=[{instanceId,itemId,quantity,secured,x,y,rotated,w,h}]}`: built by a whitelist (`encodeSnapshot`). NEVER copy a whole entry: `cloneEntry` keeps `extras`, which is private rule data. At most 360 stacks. Optional `equipment=[{slot,instanceId,itemId}]` (whitelist only, never extras; at most `MAX_EQUIPMENT` = 16; `encodeSnapshot(rev,w,h,stacks,equipment?)` defaults to `{}`). `validateServerMessage` treats an absent `equipment` as `{}` (a snapshot without it stays valid) and rejects a duplicate slot, a duplicate instanceId, non-string values or an oversized list with `bad_request`. Per-stack `w`,`h` are the EFFECTIVE footprint (already swapped when `rotated` is true): the client draws `w x h` cells at (x,y) and never swaps again; for a client-side rotate preview it swaps once itself.
 - `{t="reject", code, rev}`: `code` from the closed set below; an unknown code is encoded as `bad_request`.
 - `{t="loot", bagId, items=[{itemId,count,w,h}], rev}`: at most 64 items.
 - `{t="lootClosed", bagId}`.
@@ -48,6 +52,16 @@ The client checks every message with `validateServerMessage` (shape and bounded 
 | `secured_unsupported` | `unavailable` |
 | (new) rate limit, concurrent command | `rate_limited`, `busy` |
 | (new) bag/viewer range | `out_of_range`, gone bag `not_found` |
+
+### Equipment mapping (equip, unequip; no new codes)
+| situation | protocol code |
+|---|---|
+| `invalid`, `bad_slot` | `bad_request` |
+| `not_armor`, `wrong_slot`, `quantity`, `two_handed`, `secured`, `dead` | `not_allowed` |
+| unknown instance, empty slot | `not_found` |
+| unequip (or a displaced item) does not fit in the grid | `full` |
+| inventory not loaded, server fault | `unavailable` |
+| `rev` mismatch | `stale` (plus a fresh snapshot) |
 
 ## Revision
 One per-player integer counter that only goes up. It is owned by the server gate (G3 adds `gate.revision`), bumped on every layout or count change including pickups, crafting and loot. It is NOT derived from GridOwner. A command whose `rev` differs from the current one gets `reject stale` plus a fresh snapshot.
@@ -78,7 +92,7 @@ G3c-2 status (loot ops wired; Studio smoke test passed for open, single take and
 `src/client/EldoriaInventoryGrid.luau`, `src/client/EldoriaLootPanel.luau`, UiLayout `cellFromPoint`, footprint rectangle and preview fit. The E panel keeps the count list as fallback until the first snapshot arrives.
 
 ## Disjoint file lists
-G3: `src/server/*`, `src/shared/Eldoria/InventoryGate.luau`, `GridOwner.luau`, server tests, `WorldGrantRulesCases.luau`. G4: `src/client/*`, UiLayout, client-side tests. Shared and frozen for both: `InventoryProtocol.luau` (change only by agreement).
+G3: `src/server/*`, `src/shared/Eldoria/InventoryGate.luau`, `GridOwner.luau`, server tests, `WorldGrantRulesCases.luau`. G4: `src/client/*`, UiLayout, client-side tests. Shared and frozen for both: `InventoryProtocol.luau` (change only by agreement; the equipment extension above is append-only).
 
 ## Known risks
 - Starter-tool top-up farming on `Port.replace`.
