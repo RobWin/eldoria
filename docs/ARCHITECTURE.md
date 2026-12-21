@@ -149,11 +149,12 @@ Use the [game architecture implementation guide](GAME-ARCHITECTURE-PATTERNS.md) 
 
 ## Runtime conformance and stable IDs (PR #55 onward)
 
-The typed Systems42 IDs BB-038–042 retain their original target meanings. Current migration slices have unique IDs BB-043–057; previous duplicate Markdown IDs are reconciled. The current writer and projections are documented in [SurvivorCore architecture review](evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md). Persistence is read-only and a release blocker. The adopted source is not an immutable vendor dependency or an extra gameplay framework.
+The typed Systems42 IDs BB-038–042 retain their original target meanings. Current migration slices have unique IDs BB-043–058; previous duplicate Markdown IDs are reconciled. The current writer and projections are documented in [SurvivorCore architecture review](evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md). Persistence is read-only and a release blocker. The adopted source is not an immutable vendor dependency or an extra gameplay framework.
 
 | ID | Added current component | Evidence |
 | --- | --- | --- |
 | BB-054 | Race outfit and environment candidate asset sources | assets/source/; assets/specs/; assets/catalog/roblox-asset-ids.md; assets/studio/eldoria-assets.rbxm; tools/gen/ |
 | BB-055 | Pure monetization policy gate | src/server/PolicyGate.luau; tests/shared/PolicyGateCases.luau |
-| BB-056 | Race locomotion data (PR1: pure per-race motion tuning profiles and server-side per-race jump power; no client animation yet, see [RACE-MOTION](RACE-MOTION.md); the sys42 page is not written) | src/shared/Eldoria/RaceMotion.luau; tests/shared/RaceMotionCases.luau; src/shared/Eldoria/RaceData.luau: JumpMult; docs/RACE-MOTION.md |
+| BB-056 | Pure receipt decision (unwired, mocked store; blocked by #12 for wiring) | src/server/ReceiptLedger.luau; tests/shared/ReceiptLedgerCases.luau |
 | BB-057 | Pure product catalog rules (issue #15 slice; unwired, Lune-only tests, blocked by #12/#16) | src/server/ProductCatalog.luau; tests/shared/ProductCatalogCases.luau |
+| BB-058 | Race locomotion data (PR1: pure per-race motion tuning profiles and server-side per-race jump power; no client animation yet, see [RACE-MOTION](RACE-MOTION.md); the sys42 page is not written) | src/shared/Eldoria/RaceMotion.luau; tests/shared/RaceMotionCases.luau; src/shared/Eldoria/RaceData.luau: JumpMult; docs/RACE-MOTION.md |

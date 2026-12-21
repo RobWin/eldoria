@@ -1,4 +1,4 @@
-# Race locomotion (BB-056)
+# Race locomotion (BB-058)
 
 Per-race movement character for Human, Elf, Dwarf and Orc: idle, walk, run, jump, landing and melee style.
 Status: PR1 only. The data (`RaceMotion.luau`) and a server-side per-race jump power exist. No client animation
@@ -89,7 +89,7 @@ unverified. Uploads go to a disposable test place only; rights and moderation ar
 | Client use of the profiles (any animation, lean, bob) | NOT implemented |
 | Animate swap, uploaded animations, mobs, hit reactions, swing timeScale | NOT implemented |
 | Anything verified in Studio | PARTIAL: Jump readback and standing jump heights were observed at commit 0ae9524 in a scratch place (Human 7.27, Elf 9.59, Dwarf 5.27, Orc 6.56 studs, mean of 3; ratios 1.32 / 0.725 / 0.903 against JumpPower-squared ratios 1.3225 / 0.7225 / 0.9025). Method: ServerStorage.EldoriaSetRace, not the real SelectRace remote; one player re-assigned per race; standing jumps only. Sprint, Energy, the WalkSpeed/JumpPower readback tolerance and everything else are NOT verified; the tolerance change was not re-measured |
-| sys42 BB-056 page and index text | NOT written: needs owner approval of the text (`sys42/method/AGENTS.md` is absent in this checkout) |
+| sys42 BB-058 page and index text | NOT written: needs owner approval of the text (`sys42/method/AGENTS.md` is absent in this checkout) |
 
 ## Traceability
 
@@ -100,6 +100,6 @@ unverified. Uploads go to a disposable test place only; rights and moderation ar
   (engine scheduling), ADR-0011 (presentation prediction only), ADR-0012 (asset provenance), ADR-0015 (tests),
   ADR-0017 (adopted SurvivorCore; one Movement owner).
 - Building blocks: BB-014 (race application), BB-035 (animation catalog, target), BB-050 (client melee animation
-  controller), BB-053 (Layer 6 movement; gains the jump helper), BB-056 (this slice).
+  controller), BB-053 (Layer 6 movement; gains the jump helper), BB-058 (this slice).
 - Migration plan: Layer 6 in [SURVIVORCORE-MIGRATION-PLAN](evaluation/SURVIVORCORE-MIGRATION-PLAN.md).
 - Related: [MELEE-ANIMATION](MELEE-ANIMATION.md), [CHARACTER-DESIGN](CHARACTER-DESIGN.md).
