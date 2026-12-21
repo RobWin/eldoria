@@ -326,7 +326,9 @@ local function addQty(player: Player, itemId: string, amount: number): boolean
 	end)
 end
 
-local function removeQty(player: Player, itemId: string, amount: number): boolean
+-- Eldoria G3a: `instanceId` (optional) pins the grid stack the gate removes from (drop by stack);
+-- the slot writes stay LIFO. Without it the plan op is exactly { kind, itemId, n } as before.
+local function removeQty(player: Player, itemId: string, amount: number, instanceId: string?): boolean
 	amount = math.floor(amount)
 	if amount <= 0 then
 		return false
@@ -337,8 +339,11 @@ local function removeQty(player: Player, itemId: string, amount: number): boolea
 
 	local planned = nil
 	local gate = capacityGate
+	if gate == nil and instanceId ~= nil then
+		return false -- a pinned removal needs the grid
+	end
 	if gate ~= nil then
-		planned = gate.plan(player, { kind = "remove", itemId = itemId, n = amount })
+		planned = gate.plan(player, { kind = "remove", itemId = itemId, n = amount, instanceId = instanceId })
 		if planned == nil then
 			return false
 		end
@@ -461,12 +466,16 @@ function Inventory.add(player: Player, itemId: string, amount: number?): boolean
 end
 
 -- Remove `amount` of an item (LIFO across slots). Returns false if the player has fewer.
-function Inventory.remove(player: Player, itemId: string, amount: number?): boolean
+-- Eldoria G3a: optional `instanceId` = pinned grid stack (see removeQty).
+function Inventory.remove(player: Player, itemId: string, amount: number?, instanceId: string?): boolean
 	local id = sanitizeItemId(itemId)
 	if id == "" then
 		return false
 	end
-	local ok = removeQty(player, id, math.max(1, math.floor(tonumber(amount) or 1)))
+	if instanceId ~= nil and type(instanceId) ~= "string" then
+		return false
+	end
+	local ok = removeQty(player, id, math.max(1, math.floor(tonumber(amount) or 1)), instanceId)
 	if ok then
 		cleanOrphanedHotbarPins(player, id)
 		fireChanged(player, "remove", { itemId = id })

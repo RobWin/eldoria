@@ -26,7 +26,7 @@
 -- or: state, ok = GridOwner.transaction(state, function(s) ... return ok, newState end)
 --
 -- Codes: bad-amount, unknown-item, full, insufficient, secured_unsupported, missing_ingredients,
--- bad-ledger, duplicate-id, bad-grid plus GridInventory's own codes.
+-- bad-ledger, duplicate-id, bad-grid, unknown-instance (removeFrom, G3a) plus GridInventory's own codes.
 
 export type Def = { width: number, height: number, canRotate: boolean, maxStack: number }
 export type Ctx = {
@@ -295,6 +295,45 @@ function GridOwner.remove(state: State, itemId: string, amount: number): (State,
 		return state, 0, code or "insufficient"
 	end
 	return wrap(newGrid, state.ctx), removed, nil
+end
+
+-- G3a: PINNED removal of `amount` units from exactly the stack `instanceId` (drop by instance id).
+-- Other stacks, also of the same item, are never touched; the stack disappears at 0 and otherwise
+-- keeps its id, cell, rotation and extras. All or nothing. Returns (newState, removed, code); on
+-- failure the ORIGINAL state, 0 and a code: "bad-amount" (amount not an integer >= 1 or a non-string
+-- id), "unknown-instance" (no such stack), "insufficient" (amount > the stack's quantity),
+-- "secured_unsupported", or GridInventory's own code.
+function GridOwner.removeFrom(state: State, instanceId: string, amount: number): (State, number, string?)
+	if type(instanceId) ~= "string" or not isInt(amount) or amount < 1 then
+		return state, 0, "bad-amount"
+	end
+	if GridOwner.hasSecured(state) then
+		return state, 0, "secured_unsupported"
+	end
+	local p = state.grid.items[instanceId]
+	if p == nil then
+		return state, 0, "unknown-instance"
+	end
+	local quantity = p.entry.quantity
+	if amount > quantity then
+		return state, 0, "insufficient"
+	end
+	local gi = state.ctx.gridInventory
+	local without, ok, code = gi.remove(state.grid, instanceId)
+	if not ok then
+		return state, 0, code or "unknown-instance"
+	end
+	if amount == quantity then
+		return wrap(without, state.ctx), amount, nil
+	end
+	-- Put the rest back on the same cell with the same rotation (place deep-copies the extras).
+	local rest: any = table.clone(p.entry)
+	rest.quantity = quantity - amount
+	local placed, okPlace, placeCode = gi.place(without, rest, p.x, p.y, p.rotated, gridCtx(state.ctx))
+	if not okPlace then
+		return state, 0, placeCode or "bad-grid"
+	end
+	return wrap(placed, state.ctx), amount, nil
 end
 
 -- Snapshots are the immutable states themselves; restore returns one unchanged.

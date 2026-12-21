@@ -12,7 +12,7 @@ parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[QR-021-prevent-unsafe-inventory-and-trade-commands]]"]
 decisions: []
 uses: []
-location: "src/shared/Eldoria/GridInventory.luau; src/shared/Eldoria/GridOwner.luau; src/shared/Eldoria/InventoryGate.luau; src/shared/Eldoria/InventoryGrants.luau; src/shared/Eldoria/WorldGrantRules.luau; src/shared/Eldoria/SpillRules.luau; tests/shared/GridInventoryCases.luau; tests/shared/GridOwnerCases.luau; tests/shared/InventoryGateCases.luau; tests/shared/InventoryGrantsCases.luau; tests/shared/WorldGrantRulesCases.luau; tests/shared/SpillRulesCases.luau"
+location: "src/shared/Eldoria/GridInventory.luau; src/shared/Eldoria/GridOwner.luau; src/shared/Eldoria/InventoryGate.luau; src/shared/Eldoria/InventoryGrants.luau; src/shared/Eldoria/WorldGrantRules.luau; src/shared/Eldoria/SpillRules.luau; tests/shared/GridInventoryCases.luau; tests/shared/GridOwnerCases.luau; tests/shared/InventoryGateCases.luau; tests/shared/InventoryGrantsCases.luau; tests/shared/WorldGrantRulesCases.luau; tests/shared/SpillRulesCases.luau; tests/shared/InventoryG3aCases.luau"
 state: "current"
 superseded-by: 
 ---
@@ -26,6 +26,10 @@ Diablo-style 10x6 grid with item footprints as the capacity authority beside the
 ## Evidence and location
 
 Current source responsibility, covered by Lune tests only (the test files listed in `location`). Studio runtime behaviour is unverified. The grid UI (G4), a client inventory command remote and a number-key validator before saves are later work; durable handling depends on #12. The ID BB-059 is provisional until merged.
+
+## G3a server commands (logic only, no remote)
+
+Slice G3a adds, without a remote and without a caller: `GridOwner.removeFrom` (pinned removal from one stack by instance id), an optional `instanceId` on the gate's remove plan (the vendor `Inventory.remove` passes it through; unchanged without it), `InventoryGate.revision` (per-player counter, only increases, bumped on commit, reset, rebuild, restore and layout), `InventoryGate.layout` (grid-only move/rotate/merge/split with protocol codes, fails closed when totals would change), `InventoryGate.view`/`stackOf`, `InventoryGrants.dropStack`/`restoreDropped`, and the Port functions `Port.revision`, `Port.gridSnapshot`, `Port.layout`, `Port.dropStack` and `Port.restoreDropped`. Covered by `tests/shared/InventoryG3aCases.luau` (Lune only); nothing ran in Studio and no end-to-end grid exists yet.
 
 ## Quality / Performance
 

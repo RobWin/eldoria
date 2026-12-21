@@ -35,6 +35,17 @@
 	      inventory.canAccept(outputs, { alsoRemoving = ingredients }) BEFORE run() (the vendor craft).
 	  harvestCheck(player, itemId, yield) -> (true) | (false, "full" | "invalid")
 	  checkInvariant(player, ids?) -> boolean (grid total == getQty per id; warns on mismatch)
+  dropStack(player, instanceId, n?) -> (true, nil, basket) | (false, code)       [G3a]
+      The drop CORE without spawning: validates, then removes n (default: the whole stack) from
+      exactly the stack instanceId through the vendor (Inventory.remove with the pinned id, which
+      plans the gate's pinned remove). basket = { itemId, count, extras } of what really left.
+      Codes (protocol): bad_request (malformed id/n), not_found (no such stack, n > stack),
+      not_allowed (deps.isStarter(itemId): starter tools are never droppable, equipped or not),
+      unavailable (vendor refused/raised, count delta wrong). Synchronous, no yields.
+  restoreDropped(player, basket) -> (true) | (false, "full" | "invalid" | "unavailable")   [G3a]
+      Puts a dropped basket back through addBasket (all or nothing). The units come back as a
+      normal add (they may merge into other stacks, the instance id is new); extras are NOT
+      restored (no item rule carries extras yet; docs/INVENTORY-PROTOCOL.md known risk).
 ]]
 
 export type LoadEntry = { itemId: string, qty: number, reason: string }
@@ -43,7 +54,10 @@ export type Deps = {
 	gate: any,
 	itemKnown: (itemId: string) -> boolean,
 	warn: ((text: string) -> ())?,
+	-- G3a: starter tools (Adapter.STARTER_TOOLS) are not droppable. Optional; nil = none.
+	isStarter: ((itemId: string) -> boolean)?,
 }
+export type DropBasket = { itemId: string, count: number, extras: { [string]: any } }
 export type Grants = {
 	add: (player: any, itemId: any, n: any) -> (boolean, string?),
 	addBasket: (player: any, basket: any) -> (boolean, string?),
@@ -52,6 +66,8 @@ export type Grants = {
 	craft: (player: any, recipe: any, run: () -> boolean) -> (boolean, string?),
 	harvestCheck: (player: any, itemId: any, yield: any) -> (boolean, string?),
 	checkInvariant: (player: any, ids: { string }?) -> boolean,
+	dropStack: (player: any, instanceId: any, n: any) -> (boolean, string?, DropBasket?),
+	restoreDropped: (player: any, basket: any) -> (boolean, string?),
 }
 
 local InventoryGrants = {}
@@ -383,6 +399,69 @@ function InventoryGrants.new(deps: Deps): Grants
 			return false, "full"
 		end
 		return true, nil
+	end
+
+	local function isStarter(itemId: string): boolean
+		if deps.isStarter == nil then
+			return false
+		end
+		local ok, result = pcall(deps.isStarter, itemId)
+		-- Fail closed: a raising starter check refuses the drop.
+		return not ok or result == true
+	end
+
+	-- G3a drop core (no spawn, no world objects, no yields between validation and commit).
+	function grants.dropStack(player: any, instanceId: any, n: any): (boolean, string?, DropBasket?)
+		if type(instanceId) ~= "string" or instanceId == "" or #instanceId > 64 then
+			return false, "bad_request", nil
+		end
+		if n ~= nil and not isCount(n) then
+			return false, "bad_request", nil
+		end
+		if type(gate.stackOf) ~= "function" then
+			return false, "unavailable", nil
+		end
+		local okStack, stack = pcall(gate.stackOf, player, instanceId)
+		if not okStack then
+			report("drop stack lookup raised: " .. tostring(stack))
+			return false, "unavailable", nil
+		end
+		if stack == nil then
+			return false, "not_found", nil
+		end
+		local itemId = stack.itemId
+		if isStarter(itemId) then
+			return false, "not_allowed", nil
+		end
+		local amount = if n == nil then stack.quantity else n
+		if amount > stack.quantity then
+			return false, "not_found", nil
+		end
+		local before = qty(player, itemId)
+		local ok, removed = pcall(inventory.remove, player, itemId, amount, instanceId)
+		local delta = before - qty(player, itemId)
+		if not ok or removed ~= true then
+			if not ok then
+				report("drop remove raised for " .. itemId .. ": " .. tostring(removed))
+			end
+			if delta ~= 0 then
+				report(string.format("refused drop of %d %s changed the count by %d", amount, itemId, delta))
+			end
+			grants.checkInvariant(player, { itemId })
+			return false, "unavailable", nil
+		end
+		if delta ~= amount then
+			report(string.format("drop of %d %s changed the count by %d", amount, itemId, delta))
+		end
+		grants.checkInvariant(player, { itemId })
+		return true, nil, { itemId = itemId, count = amount, extras = stack.extras }
+	end
+
+	function grants.restoreDropped(player: any, basket: any): (boolean, string?)
+		if type(basket) ~= "table" or not known(basket.itemId) or not isCount(basket.count) then
+			return false, "invalid"
+		end
+		return grants.addBasket(player, { [basket.itemId] = basket.count })
 	end
 
 	return grants

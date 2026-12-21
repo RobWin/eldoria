@@ -66,6 +66,8 @@ Token bucket, about 10 commands per second, burst 5, with an injected clock (G3)
 ## G3 server (adds)
 `InventoryGate.revision` and layout, `GridOwner.removeFrom`, `Port.layout/dropStack/revision/gridSnapshot`, a GroundBagService viewer set, `src/server/InventoryCommands.luau` with injected dependencies (clock, rng/newId, ground bag spawn, gate), tests, the remote and the guard 3 -> 4.
 
+G3a status: the server-side pieces `InventoryGate.revision`/`layout`, `GridOwner.removeFrom` and `Port.revision/gridSnapshot/layout/dropStack/restoreDropped` exist without a remote and without a caller (Lune tests only, see `docs/INVENTORY-DESIGN.md`). The contract above is unchanged.
+
 ## G4 client (builds)
 `src/client/EldoriaInventoryGrid.luau`, `src/client/EldoriaLootPanel.luau`, UiLayout `cellFromPoint`, footprint rectangle and preview fit. The E panel keeps the count list as fallback until the first snapshot arrives.
 

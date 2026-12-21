@@ -49,6 +49,7 @@ local GridInventory = require(Eldoria:WaitForChild("GridInventory"))
 local GridOwner = require(Eldoria:WaitForChild("GridOwner"))
 local InventoryGate = require(Eldoria:WaitForChild("InventoryGate"))
 local InventoryGrants = require(Eldoria:WaitForChild("InventoryGrants"))
+local InventoryProtocol = require(Eldoria:WaitForChild("InventoryProtocol"))
 
 local Port = {}
 
@@ -143,6 +144,10 @@ function Port.start()
 				return Adapter.isValidId(itemId) and registered[itemId] == true
 			end,
 			warn = warn,
+			-- G3a: starter tools are never droppable (equipped or not; starter wins).
+			isStarter = function(itemId)
+				return table.find(Adapter.STARTER_TOOLS, itemId) ~= nil
+			end,
 		})
 
 		-- Neutralise SurvivorCore's client -> server inventory remotes (done here, not in the vendor
@@ -1261,6 +1266,70 @@ function Port.takeLoadOverflow(player)
 	local pending = ledger.overflow
 	ledger.overflow = {}
 	return pending
+end
+
+--[[
+	G3a (server logic only; no remote, no caller yet; see docs/INVENTORY-PROTOCOL.md). Every function
+	below is synchronous: no yields between validation and commit.
+	  Port.revision(player) -> integer: the gate's per-player revision (0 when not started).
+	  Port.gridSnapshot(player) -> InventoryProtocol snapshot message built from gate.view, a FIELD
+	      WHITELIST (never an entry, never extras); per-stack w,h are the placement's effective
+	      footprint, passed through unchanged. nil when not started or the player has no inventory.
+	  Port.layout(player, op) -> (ok, code): grid-only move/rotate/merge/split (gate.layout);
+	      protocol codes.
+	  Port.dropStack(player, instanceId, n?) -> (ok, code, removedBasket): pinned removal of the
+	      stack (whole stack when n is nil); starter tools -> "not_allowed". It spawns NOTHING and
+	      destroys no Tool: the later caller (G3b) spawns the 'drop' bag with removedBasket
+	      { itemId, count, extras }, puts back what the spawn could not take (its `cut` list) or
+	      everything on a failed spawn with Port.restoreDropped, and only then destroys Tools.
+	  Port.restoreDropped(player, basket) -> (ok, code): all-or-nothing add-back (addBasket);
+	      false, "full" when it does not fit.
+]]
+local function ready(player)
+	return started and gate ~= nil and grants ~= nil and ledgers[player] ~= nil
+end
+
+function Port.revision(player)
+	if gate == nil then
+		return 0
+	end
+	return gate.revision(player)
+end
+
+function Port.gridSnapshot(player)
+	if not ready(player) then
+		return nil
+	end
+	local view = gate.view(player)
+	return InventoryProtocol.encodeSnapshot(gate.revision(player), view.width, view.height, view.stacks)
+end
+
+function Port.layout(player, op)
+	if not ready(player) then
+		return false, "unavailable"
+	end
+	return gate.layout(player, op)
+end
+
+function Port.dropStack(player, instanceId, n)
+	if not ready(player) then
+		return false, "unavailable", nil
+	end
+	return grants.dropStack(player, instanceId, n)
+end
+
+function Port.restoreDropped(player, basket)
+	if not ready(player) then
+		return false, "unavailable"
+	end
+	local ok, code = grants.restoreDropped(player, basket)
+	if ok then
+		return true, nil
+	end
+	if code == "invalid" then
+		return false, "bad_request"
+	end
+	return false, code
 end
 
 function Port.forget(player)

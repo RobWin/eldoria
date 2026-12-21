@@ -534,6 +534,25 @@ for _, case in ipairs(require("./shared/InventoryProtocolCases")) do
 	table.insert(suites, { case = case, subject = inventoryProtocol })
 end
 
+-- G3a (BEGIN, server worker): grid commands without a remote (gate revision/layout/view, pinned
+-- removal, drop core). Integrator: merge with the G4 worker's registrations.
+for _, case in ipairs(require("./shared/InventoryG3aCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			gate = inventoryGate,
+			owner = gridOwner,
+			grid = gridInventoryForOwner,
+			grants = inventoryGrants,
+			protocol = inventoryProtocol,
+			items = catalog.Items,
+			newVendor = newVendor,
+			read = fs.readFile,
+		},
+	})
+end
+-- G3a (END)
+
 -- Pure monetization policy; no runtime shop is wired here.
 local policyGate = luau.load(fs.readFile("src/server/PolicyGate.luau"), {
 	debugName = "PolicyGate",
