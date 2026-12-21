@@ -500,6 +500,222 @@ local axe2: Animation = {
 	},
 }
 
+-- ---------------------------------------------------------------- dagger
+
+-- Short quick steps, low crouching stance (UpperTorso rx -10..-20, LowerTorso y >= -0.10 and z >= -0.40; legs
+-- stay at rest). Right-arm hand keys carry rx only (no ry/rz), so the blade does not roll. Left arm = sword
+-- balance keys (literal copies). Offline-FK only, see docs/MELEE-ANIMATION.md, Dagger.
+
+-- Step 1, forward stab. hitDelay 0.10, duration 0.40.
+local dagger1: Animation = {
+	name = "dagger_1",
+	description = "forward stab",
+	markers = { TrailOn = 0.06, Hit = 0.1, TrailOff = 0.22, End = 0.4 },
+	keyframes = {
+		neutral(0, "CubicV2", "Out"),
+		{ -- wind-up: elbow drawn back, blade cocked slightly above horizontal
+			time = 0.06,
+			easing = "Linear",
+			poses = {
+				LowerTorso = { ry = -6, y = -0.05 },
+				UpperTorso = { rx = -10, ry = -12 },
+				Head = { ry = 10 },
+				RightUpperArm = { rx = 35 },
+				RightLowerArm = { rx = 60 },
+				RightHand = { rx = -70 },
+				LeftUpperArm = { rx = 40, ry = 30 },
+				LeftLowerArm = { rx = 40 },
+			},
+		},
+		{ -- contact: arm thrust forward, blade level in the arm frame, torso folded 14 deg
+			time = 0.1,
+			easing = "CubicV2",
+			direction = "Out",
+			poses = {
+				LowerTorso = { ry = 4, y = -0.08, z = -0.3 },
+				UpperTorso = { rx = -14, ry = 5 },
+				Head = { rx = 8 },
+				RightUpperArm = { rx = 70 },
+				RightLowerArm = { rx = 10 },
+				RightHand = { rx = -60 },
+				LeftUpperArm = { rx = 20, rz = -35 },
+				LeftLowerArm = { rx = 20 },
+			},
+		},
+		{ -- overshoot: full extension
+			time = 0.14,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { ry = 5, y = -0.09, z = -0.38 },
+				UpperTorso = { rx = -16, ry = 6 },
+				Head = { rx = 10 },
+				RightUpperArm = { rx = 78 },
+				RightLowerArm = { rx = 5 },
+				RightHand = { rx = -55 },
+				LeftUpperArm = { rx = 15, rz = -40 },
+				LeftLowerArm = { rx = 25 },
+			},
+		},
+		{ -- settle (end of follow-through)
+			time = 0.22,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { ry = 3, y = -0.06, z = -0.2 },
+				UpperTorso = { rx = -10, ry = 3 },
+				Head = { rx = 6 },
+				RightUpperArm = { rx = 60 },
+				RightLowerArm = { rx = 25 },
+				RightHand = { rx = -45 },
+				LeftUpperArm = { rx = 15, rz = -30 },
+				LeftLowerArm = { rx = 25 },
+			},
+		},
+		neutral(0.4, "Linear", "In"),
+	},
+}
+
+-- Step 2, short diagonal slash right -> left. hitDelay 0.10, duration 0.40.
+local dagger2: Animation = {
+	name = "dagger_2",
+	description = "short diagonal slash",
+	markers = { TrailOn = 0.06, Hit = 0.1, TrailOff = 0.22, End = 0.4 },
+	keyframes = {
+		neutral(0, "CubicV2", "Out"),
+		{ -- wind-up: torso turns right, dagger high on the right
+			time = 0.06,
+			easing = "Linear",
+			poses = {
+				LowerTorso = { ry = -8, y = -0.04 },
+				UpperTorso = { rx = -10, ry = -25 },
+				Head = { ry = 18 },
+				RightUpperArm = { rx = 100, ry = -25 },
+				RightLowerArm = { rx = 60 },
+				RightHand = { rx = -65 },
+				LeftUpperArm = { rx = 10, rz = -10 },
+				LeftLowerArm = { rx = 30 },
+			},
+		},
+		{ -- contact: blade crosses the front about 17 deg left of forward, slightly up
+			time = 0.1,
+			easing = "CubicV2",
+			direction = "Out",
+			poses = {
+				LowerTorso = { ry = 4, y = -0.07, z = -0.2 },
+				UpperTorso = { rx = -12, ry = 8 },
+				Head = { ry = -8 },
+				RightUpperArm = { rx = 80, ry = 5 },
+				RightLowerArm = { rx = 20 },
+				RightHand = { rx = -60 },
+				LeftUpperArm = { rx = 25, rz = -30 },
+				LeftLowerArm = { rx = 20 },
+			},
+		},
+		{ -- overshoot: blade sweeps on to the left
+			time = 0.14,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { ry = 10, y = -0.08, z = -0.25 },
+				UpperTorso = { rx = -14, ry = 14 },
+				Head = { ry = -14 },
+				RightUpperArm = { rx = 72, ry = 20 },
+				RightLowerArm = { rx = 25 },
+				RightHand = { rx = -55 },
+				LeftUpperArm = { rx = 30, rz = -35 },
+				LeftLowerArm = { rx = 25 },
+			},
+		},
+		{ -- settle
+			time = 0.22,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { ry = 6, y = -0.05, z = -0.15 },
+				UpperTorso = { rx = -10, ry = 10 },
+				Head = { ry = -10 },
+				RightUpperArm = { rx = 70, ry = 12 },
+				RightLowerArm = { rx = 25 },
+				RightHand = { rx = -40 },
+				LeftUpperArm = { rx = 25, rz = -25 },
+				LeftLowerArm = { rx = 25 },
+			},
+		},
+		neutral(0.4, "Linear", "In"),
+	},
+}
+
+-- Step 3, lunging stab (deepest crouch, longest reach). hitDelay 0.12, duration 0.45.
+local dagger3: Animation = {
+	name = "dagger_3",
+	description = "lunging stab",
+	markers = { TrailOn = 0.07, Hit = 0.12, TrailOff = 0.26, End = 0.45 },
+	keyframes = {
+		neutral(0, "CubicV2", "Out"),
+		{ -- wind-up: weight back, dagger drawn to the hip
+			time = 0.07,
+			easing = "Linear",
+			poses = {
+				LowerTorso = { ry = -6, y = -0.04, z = 0.05 },
+				UpperTorso = { rx = -10, ry = -12 },
+				Head = { ry = 10 },
+				RightUpperArm = { rx = 30 },
+				RightLowerArm = { rx = 65 },
+				RightHand = { rx = -70 },
+				LeftUpperArm = { rx = 40, ry = 30 },
+				LeftLowerArm = { rx = 40 },
+			},
+		},
+		{ -- contact: full lunge, torso folded 20 deg
+			time = 0.12,
+			easing = "CubicV2",
+			direction = "Out",
+			poses = {
+				LowerTorso = { ry = 4, y = -0.1, z = -0.4 },
+				UpperTorso = { rx = -20, ry = 4 },
+				Head = { rx = 12 },
+				RightUpperArm = { rx = 80 },
+				RightLowerArm = { rx = 8 },
+				RightHand = { rx = -55 },
+				LeftUpperArm = { rx = 20, rz = -35 },
+				LeftLowerArm = { rx = 20 },
+			},
+		},
+		{ -- overshoot
+			time = 0.17,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { ry = 5, y = -0.1, z = -0.4 },
+				UpperTorso = { rx = -20, ry = 5 },
+				Head = { rx = 12 },
+				RightUpperArm = { rx = 86 },
+				RightLowerArm = { rx = 5 },
+				RightHand = { rx = -50 },
+				LeftUpperArm = { rx = 15, rz = -40 },
+				LeftLowerArm = { rx = 25 },
+			},
+		},
+		{ -- settle
+			time = 0.26,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { ry = 3, y = -0.08, z = -0.3 },
+				UpperTorso = { rx = -16, ry = 3 },
+				Head = { rx = 8 },
+				RightUpperArm = { rx = 70 },
+				RightLowerArm = { rx = 20 },
+				RightHand = { rx = -40 },
+				LeftUpperArm = { rx = 15, rz = -30 },
+				LeftLowerArm = { rx = 25 },
+			},
+		},
+		neutral(0.45, "Linear", "In"),
+	},
+}
+
 -- ---------------------------------------------------------------- helpers
 
 local function poseField(pose: Pose?, field: string): number
@@ -555,6 +771,7 @@ end
 MeleePoseData.animations = {
 	sword = { MeleePoseData.expand(sword1), MeleePoseData.expand(sword2), MeleePoseData.expand(sword3) },
 	axe = { MeleePoseData.expand(axe1), MeleePoseData.expand(axe2) },
+	dagger = { MeleePoseData.expand(dagger1), MeleePoseData.expand(dagger2), MeleePoseData.expand(dagger3) },
 } :: { [string]: { Animation } }
 
 function MeleePoseData.get(weaponType: string, stepIndex: number): Animation?

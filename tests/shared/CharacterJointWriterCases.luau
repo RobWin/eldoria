@@ -604,7 +604,7 @@ local function differential(
 end
 
 local function eachStep(s: any, fn: (string, number) -> ())
-	for _, weaponType in ipairs({ "sword", "axe" }) do
+	for _, weaponType in ipairs({ "sword", "axe", "dagger" }) do
 		for index in ipairs(s.animations.weapons[weaponType].steps) do
 			fn(weaponType, index)
 		end
@@ -645,7 +645,7 @@ local cases: { Case } = {
 					end
 				end
 			end)
-			assert(runs == 45, "5 steps x 3 rewrite patterns x 3 scripts, got " .. runs)
+			assert(runs == 72, "8 steps x 3 rewrite patterns x 3 scripts, got " .. runs)
 			assert(writes > 1000, "the scenarios actually wrote joints (" .. writes .. ")")
 		end,
 	},

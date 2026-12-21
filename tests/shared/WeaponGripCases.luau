@@ -960,6 +960,105 @@ local cases: { Case } = {
 			end
 		end,
 	},
+	{
+		name = "weapongrips dagger: exact grip values (-70 deg, centred, gripPosZ 0)",
+		run = function(s)
+			local grip = s.grips.get("dagger")
+			assert(grip.gripPitchDeg == -70, "dagger pitch")
+			assert(
+				grip.gripPosX == 0 and grip.gripPosY == 0 and grip.gripPosZ == 0,
+				"dagger grip centred, posZ 0"
+			)
+			assert(s.grips.byType.dagger ~= s.grips.LEGACY, "dagger has its own entry")
+		end,
+	},
+	{
+		name = "weapongrips dagger model: at every Hit marker the blade points forward, tip clear of torso and head",
+		run = function(s)
+			-- Offline FK only (see the model header). ASSUMED blade: 0.9 studs, tip at part-local -Z from the hand
+			-- grip point (gripPosZ 0); no dagger model exists. Cones are stated from intent, not read off the data:
+			-- stabs (1, 3) thrust forward and level: within 25 deg of forward (-Z), elevation -25..+10 (a crouch stab
+			-- may point slightly down); the short diagonal slash (2) crosses the front: within 45 deg of forward,
+			-- elevation -25..+30. "Not into the body / not behind" = every blade is within 45 deg of forward.
+			local DAGGER_BLADE_Z = -0.9
+			local CONES = { { 25, -25, 10 }, { 45, -25, 30 }, { 25, -25, 10 } }
+			local grip = s.grips.get("dagger")
+			for step = 1, 3 do
+				local data = s.poses.get("dagger", step)
+				local hitKey = data.keyframes[3]
+				assert(math.abs(hitKey.time - data.markers.Hit) < 1e-9, data.name .. " kf3 is the Hit key")
+				local f = frames(data.keyframes, data.markers.Hit, grip.gripPitchDeg, grip.gripPosZ)
+				local blade = apply(f.handle.R, { 0, 0, -1 })
+				local off = angle(blade, { 0, 0, -1 })
+				local elevation = math.deg(math.asin(blade[2]))
+				local cone = CONES[step]
+				assert(
+					off <= cone[1],
+					string.format("%s blade %.1f deg off forward > %d", data.name, off, cone[1])
+				)
+				assert(
+					elevation >= cone[2] and elevation <= cone[3],
+					string.format("%s elevation %.1f outside %d..%d", data.name, elevation, cone[2], cone[3])
+				)
+				assert(off <= 45, data.name .. " never into the body or behind")
+				local tip = point(f.handle, { 0, 0, DAGGER_BLADE_Z })
+				local head = cmul(f.upper, T(0, 1.4, 0)) -- head box centre above the neck, generous 0.6 half size
+				local boxes = bodyBoxes(f)
+				table.insert(boxes, { head :: any, { 0.6, 0.6, 0.6 } :: any })
+				for i, box in ipairs(boxes) do
+					local clear = boxDistance(box[1], box[2], tip)
+					assert(
+						clear >= 0.5,
+						string.format("%s tip %.2f from body box %d at Hit", data.name, clear, i)
+					)
+				end
+			end
+		end,
+	},
+	{
+		name = "weapongrips dagger model: handle roll <= 45 deg/frame over every dagger step incl. recovery",
+		run = function(s)
+			local pitch = s.grips.get("dagger").gripPitchDeg
+			for step = 1, 3 do
+				local data = s.poses.get("dagger", step)
+				local roll, total = rollPerFrame(s.poses.NEUTRAL, data.keyframes, pitch)
+				assert(roll <= 45, string.format("%s roll %.1f deg/frame <= 45", data.name, roll))
+				assert(total < 90, string.format("%s total rotation %.1f < 90", data.name, total))
+			end
+		end,
+	},
+	{
+		name = "weapongrips dagger: stance limits and resting legs",
+		run = function(s)
+			for step = 1, 3 do
+				local data = s.poses.get("dagger", step)
+				for k, keyframe in ipairs(data.keyframes) do
+					for part in pairs(keyframe.poses) do
+						assert(
+							not string.find(part, "Leg") and not string.find(part, "Foot"),
+							data.name .. " keys no leg part"
+						)
+					end
+					if keyframe.neutral then
+						continue
+					end
+					local lower, upper = keyframe.poses.LowerTorso, keyframe.poses.UpperTorso
+					assert(
+						(lower.y or 0) >= -0.10 - 1e-9,
+						string.format("%s kf%d LowerTorso.y", data.name, k)
+					)
+					assert(
+						(lower.z or 0) >= -0.40 - 1e-9,
+						string.format("%s kf%d LowerTorso.z", data.name, k)
+					)
+					assert(
+						(upper.rx or 0) >= -20 and (upper.rx or 0) <= -10,
+						string.format("%s kf%d UpperTorso.rx %s", data.name, k, tostring(upper.rx))
+					)
+				end
+			end
+		end,
+	},
 }
 
 return cases

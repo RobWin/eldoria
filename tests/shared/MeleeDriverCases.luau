@@ -314,7 +314,7 @@ local cases: { Case } = {
 				assert(step.hitDelay > 0 and step.hitDelay <= 0.15, label .. " hitDelay <= 0.15")
 				count += 1
 			end)
-			assert(count == 5, "3 sword steps and 2 axe steps")
+			assert(count == 8, "3 sword, 2 axe and 3 dagger steps")
 		end,
 	},
 	{
