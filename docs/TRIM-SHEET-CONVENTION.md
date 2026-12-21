@@ -50,9 +50,9 @@ Tunables are module constants in `gv_trim.py` (`PERIOD_STUDS`, `CUT_FACTOR`, `MI
 | Texel density | 15 px/stud design value (240 px per 16 studs); squeezed pieces (thin strips, uncut faces up to 1.5 periods) are lower |
 | Materials per asset | 1 (was up to 10) |
 | Millhouse triangles | 2576 flat; 4706 with an 8-stud period (0.5-period cut rule); 4008 (8 studs, cut > 1.5 periods); 3316 (16 studs, cut > 1 period); **2904** with the shipped rule (16 studs, > 1.5 periods, width >= 1 m) |
-| Landmark totals LOD0 | Willowmill 4504 -> 4848; Kingsbridge 4672 -> 5272 (ramps 592 -> 888/872); Sunken Abbey 6572 -> 6600 |
+| Landmark totals LOD0 | Willowmill 4504 -> 4848; Kingsbridge 4672 -> 5272 (ramps 592 -> 888/872); Sunken Abbey 6796 -> 6824 (after merging the kits second pass; 6572 -> 6600 before it) |
 | Scatter | oaks, rocks: unchanged (no cuts) |
-| Moss-switched faces LOD0 | Willowmill 85, Kingsbridge 131, Sunken Abbey 323 |
+| Moss-switched faces LOD0 | Willowmill 85, Kingsbridge 131, Sunken Abbey 328 (after the merge) |
 | GLB size (embedded maps) | about 4.1-4.8 MB each with textures (generated, ignored by Git) |
 
 ## Adopting it for a new realm (Crownkeep, Ashlands)

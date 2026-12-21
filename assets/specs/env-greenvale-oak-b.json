@@ -23,7 +23,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 2670,
+      "triangles": 2872,
       "cell_origin_m": [
         0,
         0,
@@ -47,7 +47,7 @@
   ],
   "lods": {
     "lod1": {
-      "triangles": 616,
+      "triangles": 696,
       "export": "assets/export/env-greenvale-oak-b-lod1.glb"
     },
     "lod2": {

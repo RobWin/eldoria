@@ -32,7 +32,7 @@ node tools/validate-asset-exports.mjs env-greenvale-willowmill
 - **Streaming rule.** Every module is under 64 studs in every axis (checked at generation; largest is 52.4 studs). Assembled landmarks are larger (Kingsbridge 176 studs long), so they must be placed as Models of separate MeshParts, never as one part.
 - **glTF axes.** Blender front -Y becomes glTF +Z; a Studio front-face check is open.
 - **Static only.** No animation, particles, sounds or scripts. The water wheel is a separate static piece.
-- **Collision.** Separate hidden proxies (`COL ...`, hidden from render so `assets prepare` ignores them), exported as `<id>-collision.glb`: boxes and convex hulls, tagged `Box`/`Hull`. Crowns, bushes and ferns get none (CanCollide off); trunks, rocks, fence, walls, wheel, flume and bridge get proxies. Collision proxies match the walkable surface (road top for the bridge, openings left open) but are approximate: the arch spans have a deck hull and parapet boxes only (the opening under the deck is open, haunches are not modelled), abbey bays have pier boxes plus a block above the arch; nothing is tested in Studio. Rock hulls (158-214 triangles) are heavier than a hand-made proxy would be; Studio's own `Hull` fidelity may do as well.
+- **Collision.** Separate hidden proxies (`COL ...`, hidden from render so `assets prepare` ignores them), exported as `<id>-collision.glb`: boxes and convex hulls, tagged `Box`/`Hull`. Crowns, bushes and ferns get none (CanCollide off); trunks, rocks, fence, walls, wheel, flume and bridge get proxies. Collision proxies match the walkable surface (road top for the bridge, openings left open) but are approximate: the arch spans have a deck hull and parapet boxes only (the opening under the deck is open, haunches are not modelled), abbey bays have pier boxes plus a block above the arch; nothing is tested in Studio. Rock hulls (158-196 triangles) are heavier than a hand-made proxy would be; Studio's own `Hull` fidelity may do as well.
 - **Materials.** Textured ids (landmarks, oaks, rocks) use **one** material `Greenvale | trim sheet` per asset: a 1024 x 1024 procedural sheet (16 cells, 15 px/stud, UV period 16 studs) times a vertex-colour AO/wear layer `Col`; see [TRIM-SHEET-CONVENTION.md](TRIM-SHEET-CONVENTION.md) for the layout, UV rules, Roblox limits (UVs inside 0..1, one material per MeshPart) and measured costs. Untextured ids (bush, fern, fence) keep the flat `Greenvale | ...` palette (at most 6 per module, 10 per asset). Whether Studio applies the vertex colour next to a SurfaceAppearance is unverified.
 
 ## Landmarks
@@ -41,7 +41,7 @@ node tools/validate-asset-exports.mjs env-greenvale-willowmill
 | --- | --- | ---: | --- |
 | `env-greenvale-willowmill` | millhouse 2904 (52 x 39 x 32; 2576 before texturing), waterwheel 1084 (9 x 15 x 15), headrace-flume 364 (8 x 26 x 21), tail-race 496 (9 x 32 x 4) | 4848 (was 4504) | 59.4 x 52.2 x 32.1 |
 | `env-greenvale-kingsbridge` | ramp (x2, mirrored) 888/872 (48 x 18 x 20; 592 before), span-arch (x2) 1396 (32 x 18 x 18), pier 720 (16 x 24 x 24) | 5272 (was 4672) | 176.2 x 24.1 x 24.0 |
-| `env-greenvale-sunken-abbey` | gable-end 1304 (8 x 48 x 41), arcade bays 528-640 (x6), rubble 840 (x2) | 6600 (was 6572) | 56.7 x 48.0 x 41.5 |
+| `env-greenvale-sunken-abbey` | gable-end 1304 (8 x 48 x 41), arcade bays 568-676 (x6), rubble 840 (x2) | 6824 (flat kit after the second pass: 6796) | 57.3 x 48.0 x 41.5 |
 
 Kingsbridge grammar (travel along X, 1 module wide): ramp 3 modules at each end, arch span 2 modules (segmental, 8.96 m clear, rise 3.0 m, deck 4.48 m), pier 1 module. A gap of `2a + (a-1)` modules is spanned by `a` arches and `a-1` piers; the demo assembly is ramp + arch + pier + arch + ramp. A 1-module solid filler deck for very short gaps is **not produced yet**. The pier stands on z = 0; there is no per-gap foundation depth mesh.
 
@@ -51,10 +51,10 @@ Crownkeep is built as a separate kit: see [GREENVALE-CROWNKEEP-KIT.md](GREENVALE
 
 | Id | Triangles LOD0 / LOD1 / LOD2 | Extent LOD0 (studs) | Collision proxy |
 | --- | --- | --- | --- |
-| `env-greenvale-oak-a` | 2350 / 556 / 256 | 37.1 x 36.8 x 35.2 | trunk hull (28) |
-| `env-greenvale-oak-b` | 2670 / 616 / 256 | 31.3 x 27.5 x 42.9 | trunk hull (28) |
+| `env-greenvale-oak-a` | 2552 / 636 / 256 | 37.1 x 36.8 x 35.2 | trunk hull (36) |
+| `env-greenvale-oak-b` | 2872 / 696 / 256 | 31.3 x 27.5 x 42.9 | trunk hull (42) |
 | `env-greenvale-rock-a` (boulder) | 480 / 120 / 60 | 14.2 x 10.0 x 5.7 | hull (158) |
-| `env-greenvale-rock-b` (outcrop) | 720 / 180 / 60 | 13.8 x 8.1 x 4.6 | hull (214) |
+| `env-greenvale-rock-b` (outcrop) | 800 / 200 / 80 | 15.8 x 8.6 x 4.8 | hull (170) |
 | `env-greenvale-rock-c` (standing stone) | 720 / 180 / 60 | 8.5 x 7.2 x 11.3 | hull (196) |
 | `env-greenvale-bush` | 1068 / 240 / 80 | 11.4 x 7.8 x 4.4 | none |
 | `env-greenvale-fern` | 810 / 300 / 84 | 8.2 x 9.2 x 2.5 | none |
@@ -71,9 +71,9 @@ Verified: all 11 ids pass `assets prepare` (GLB export, basic validation, four p
 This is **blockout-plus, not production art**:
 - *Willowmill* reads clearly (jettied timber frame, red tile roof, blue shutters, wheel and trestled flume) and is the strongest piece. Weak: flat grey ground storey (only a few darker stones), blank east gable, no weathering, no props around the door, the wheel has no water interaction, the flume ends abruptly in a plain stone pillar.
 - *Kingsbridge* works as a modular kit but is visually plain: long, thin silhouette, uniform grey, very small moss accents, coping and ramp courses barely visible at distance, no balustrade variation or lamp posts.
-- *Sunken Abbey* has good pointed-arch silhouettes with intact and broken bays, but the ruin looks tidy (symmetric piers, regular ragged tops), the ivy is a handful of flat-shaded leaf blobs, the gable window tracery is minimal, and there is no floor, water or roof; "sunken" is terrain work.
-- *Oaks* have a believable stylised silhouette; the crown is faceted blobs without leaf texture, the trunk lacks bark detail and branching, the two variants differ mainly in proportion.
-- *Rocks* are smooth-ish ellipsoid facets with moss caps; *outcrop* in particular is weak. *Fern* is a recognisable star of ribbons but stiff. *Bush* and *fence* are acceptable placeholders.
+- *Sunken Abbey* has good pointed-arch silhouettes with intact and broken bays and, since the second pass, per-bay seeded ragged tops, but the ruin still looks tidy (regular piers), the ivy is a handful of flat-shaded leaf blobs, the gable window tracery is minimal, and there is no floor, water or roof; "sunken" is terrain work.
+- *Oaks* have a believable stylised silhouette (second pass added root flares and side limbs; a few limb stubs poke out below the crown); the crown is faceted blobs without leaf texture, the trunk lacks bark detail and branching, the two variants differ mainly in proportion.
+- *Rocks* are smooth-ish ellipsoid facets with moss caps; *outcrop* is sharper after the second pass but still reads as stacked pebbles. *Fern* is a recognisable star of ribbons but stiff. *Bush* and *fence* are acceptable placeholders.
 - Not done anywhere: comparison against the concept boards beyond palette and silhouette intent, Studio import, scale next to the real R15 avatar, collision verification, performance measurement, trim strips, a close-up detail sheet.
 
 ### Review after the trim-sheet pass (Cycles previews of the 8 textured ids, front/side/rear/three-quarter inspected 2026-12-21)
@@ -85,7 +85,7 @@ Better than the flat kit, still not production art. The only measured facts are 
 - *Oaks:* leaf cells give the crown a clustered-leaf pattern and the trunk a bark streak; the faceted blob silhouette and lack of branching are unchanged. *Rocks:* the natural-rock cell replaced masonry (the first attempt put brick courses on boulders and looked wrong); per-triangle UV frames make small seams on organic shapes.
 - Edge wear and AO from the vertex colour are subtle (darkening only) and cannot be judged until Studio shows whether the colour is applied.
 - Verification run (2026-12-21): `node tools/assets.mjs prepare <id>` for the 8 textured ids (all `ok`), `node --test tests/*.test.mjs` (5 pass), `node tools/validate-asset-exports.mjs` for all `env-greenvale-*` ids (no failing line); Node 20.17.0 and Blender 5.3.1 (blender.exe in Program Files); `mise run` was **not** used (installed mise too old for `mise.toml`) and the pinned Node 22 / Blender 5.2.5 were not available. Luau gates (stylua, selene, lune) are unaffected: no `src/` change, not run.
-- Triangle cost of the texture layout: millhouse +13 % (cuts), Kingsbridge ramps +49 %; all modules stay under the 3000 cap.
+- Triangle cost of the texture layout: millhouse +13 % (cuts), Kingsbridge ramps +49 %, abbey gable +28 (1276 -> 1304), abbey bays, oaks and rocks unchanged (rock-b stays at its 800 cap); all modules stay under the 3000 cap. After merging the kits second pass (`2876671`) the four changed ids (abbey, oak-a, oak-b, rock-b) were rebuilt with the sheet and re-inspected: abbey bay variation and oak root flares/limbs show up textured; rock-b reads as stacked slabs with natural-rock texture and moss, still pebble-like.
 
 ## Remaining
 
