@@ -10,13 +10,24 @@
 -- newEnvironment(clock?, absent?)   fake game/Players/RunService/Workspace/ReplicatedStorage/
 --                                   CollectionService/Enum/os/typeof/task
 -- node(path) / makeRequire(map, label)   `script.Parent.X` path nodes and a require that serves fakes
--- treeNode(path, absent?)           container node with WaitForChild/FindFirstChild (ReplicatedStorage)
+-- treeNode(path, absent?, children?) container node with WaitForChild/FindFirstChild (ReplicatedStorage);
+--                                   `children` maps a joined child path to a concrete fake (e.g. a folder)
+-- newFolder(name)                   concrete container: add/GetChildren/FindFirstChild/WaitForChild/Destroy
+-- isInstance(value)                 true for the fakes above; env.typeof answers "Instance" for them
 --
 -- The vendor Inventory/Crafting fake in tests/run.luau and the joint fakes in
 -- CharacterJointWriterCases.luau predate this module and are intentionally left unchanged (duplication
 -- noted in docs/TEST-STRATEGY.md).
 
 local RobloxFakes = {}
+
+-- Every fake instance (humanoid, character, player, remote, folder) is registered here so the fake
+-- `typeof` answers "Instance" for it, as the engine would (weak keys: no leak between cases).
+local instances: { [any]: boolean } = setmetatable({} :: any, { __mode = "k" })
+
+function RobloxFakes.isInstance(value: any): boolean
+	return type(value) == "table" and instances[value] == true
+end
 
 export type Clock = { now: number, advance: (self: Clock, dt: number) -> (), read: () -> number }
 
@@ -65,7 +76,9 @@ end
 local function withAttributes(inst: any): any
 	local attributes: { [string]: any } = {}
 	local changed: { [string]: any } = {}
+	instances[inst] = true
 	inst.attributeWrites = 0
+	inst.AttributeChanged = RobloxFakes.newSignal() -- fires (key) after every SetAttribute
 	function inst.GetAttribute(_self: any, key: string): any
 		return attributes[key]
 	end
@@ -76,6 +89,7 @@ local function withAttributes(inst: any): any
 		if signal then
 			signal:Fire()
 		end
+		self.AttributeChanged:Fire(key)
 	end
 	function inst.GetAttributeChangedSignal(_self: any, key: string): any
 		local signal = changed[key]
@@ -91,8 +105,33 @@ local function withAttributes(inst: any): any
 	return inst
 end
 
-function RobloxFakes.newRemoteEvent(): any
-	local remote: any = { OnServerEvent = RobloxFakes.newSignal(), sentToClients = {} }
+-- Detaches a fake instance from its fake parent folder (if any) and clears Parent, like Destroy.
+local function destroy(inst: any)
+	local parent = inst.Parent
+	if type(parent) == "table" and type(parent.children) == "table" then
+		local index = table.find(parent.children, inst)
+		if index then
+			table.remove(parent.children, index)
+		end
+	end
+	inst.Parent = nil
+end
+
+function RobloxFakes.newRemoteEvent(name: string?): any
+	local remote: any = {
+		ClassName = "RemoteEvent",
+		Name = name or "RemoteEvent",
+		Parent = nil,
+		OnServerEvent = RobloxFakes.newSignal(),
+		sentToClients = {},
+	}
+	instances[remote] = true
+	function remote.IsA(_self: any, class: string): boolean
+		return class == "RemoteEvent" or class == "Instance"
+	end
+	function remote.Destroy(self: any)
+		destroy(self)
+	end
 	function remote.Fire(self: any, player: any, ...: any)
 		self.OnServerEvent:Fire(player, ...)
 	end
@@ -190,6 +229,10 @@ local nextUserId = 1
 function RobloxFakes.newPlayer(name: string): any
 	local player: any = withAttributes({ ClassName = "Player", Name = name, UserId = nextUserId })
 	nextUserId += 1
+	-- Parent stays nil until players:join (the fake Players service), as for a not-yet-joined player.
+	function player.IsA(_self: any, class: string): boolean
+		return class == "Player" or class == "Instance"
+	end
 	player.Character = nil
 	player.CharacterAdded = RobloxFakes.newSignal()
 	player.CharacterRemoving = RobloxFakes.newSignal()
@@ -215,15 +258,24 @@ end
 -- Container node (e.g. ReplicatedStorage): WaitForChild(name)/FindFirstChild(name) return a child container
 -- node, or nil when the joined child path is listed in `absent` (no yielding: WaitForChild answers like a
 -- timeout). Any other key is a child path node, so `require(node.a.b)` keys as "a/b" in makeRequire.
-function RobloxFakes.treeNode(path: { string }, absent: { [string]: boolean }?): any
+function RobloxFakes.treeNode(
+	path: { string },
+	absent: { [string]: boolean }?,
+	children: { [string]: any }?
+): any
 	local missing: { [string]: boolean } = absent or {}
+	local concrete: { [string]: any } = children or {}
 	local function child(name: string): any
 		local nextPath = table.clone(path)
 		table.insert(nextPath, name)
-		if missing[table.concat(nextPath, "/")] then
+		local key = table.concat(nextPath, "/")
+		if missing[key] then
 			return nil
 		end
-		return RobloxFakes.treeNode(nextPath, missing)
+		if concrete[key] ~= nil then
+			return concrete[key]
+		end
+		return RobloxFakes.treeNode(nextPath, missing, concrete)
 	end
 	local methods: { [string]: any } = {
 		WaitForChild = function(_self: any, name: string, _timeout: number?): any
@@ -244,9 +296,42 @@ function RobloxFakes.treeNode(path: { string }, absent: { [string]: boolean }?):
 			else
 				table.insert(nextPath, key)
 			end
-			return RobloxFakes.treeNode(nextPath, missing)
+			return RobloxFakes.treeNode(nextPath, missing, concrete)
 		end,
 	})
+end
+
+-- Concrete fake container (e.g. SurvivorCoreRemotes): children are real fake instances with Parent links.
+function RobloxFakes.newFolder(name: string): any
+	local folder: any = { ClassName = "Folder", Name = name, Parent = nil, children = {} }
+	instances[folder] = true
+	function folder.IsA(_self: any, class: string): boolean
+		return class == "Folder" or class == "Instance"
+	end
+	function folder.add(self: any, inst: any): any
+		destroy(inst)
+		inst.Parent = self
+		table.insert(self.children, inst)
+		return inst
+	end
+	function folder.GetChildren(self: any): { any }
+		return table.clone(self.children)
+	end
+	function folder.FindFirstChild(self: any, childName: string): any
+		for _, inst in ipairs(self.children) do
+			if inst.Name == childName then
+				return inst
+			end
+		end
+		return nil
+	end
+	function folder.WaitForChild(self: any, childName: string, _timeout: number?): any
+		return self:FindFirstChild(childName)
+	end
+	function folder.Destroy(self: any)
+		destroy(self)
+	end
+	return folder
 end
 
 function RobloxFakes.makeRequire(map: { [string]: any }, label: string): (any) -> any
@@ -261,7 +346,12 @@ end
 -- A fresh fake engine world. `env` is meant to be passed (extended with script/require) as the
 -- luau.load environment; `players`/`runService`/`clock` are the test-side handles.
 -- `absent` (optional): ReplicatedStorage child paths that do not exist (see treeNode).
-function RobloxFakes.newEnvironment(clock: Clock?, absent: { [string]: boolean }?): any
+-- `children` (optional): ReplicatedStorage child paths served as concrete fakes (see treeNode).
+function RobloxFakes.newEnvironment(
+	clock: Clock?,
+	absent: { [string]: boolean }?,
+	children: { [string]: any }?
+): any
 	local theClock: Clock = clock or RobloxFakes.newClock()
 	local playerList: { any } = {}
 	local players: any = {
@@ -272,7 +362,17 @@ function RobloxFakes.newEnvironment(clock: Clock?, absent: { [string]: boolean }
 		return table.clone(playerList)
 	end
 	-- Test helpers: join, spawn a (new) character, leave.
+	-- Engine lookup: the joined player whose Character is exactly this model, else nil.
+	function players.GetPlayerFromCharacter(_self: any, character: any): any
+		for _, player in ipairs(playerList) do
+			if character ~= nil and player.Character == character then
+				return player
+			end
+		end
+		return nil
+	end
 	function players.join(self: any, player: any)
+		player.Parent = self
 		table.insert(playerList, player)
 		self.PlayerAdded:Fire(player)
 	end
@@ -286,6 +386,7 @@ function RobloxFakes.newEnvironment(clock: Clock?, absent: { [string]: boolean }
 		if index then
 			table.remove(playerList, index)
 		end
+		player.Parent = nil -- PlayerRemoving fires while still parented, as in the engine
 	end
 	local runService: any = { Heartbeat = RobloxFakes.newSignal(), server = true }
 	function runService.IsServer(self: any): boolean
@@ -303,7 +404,7 @@ function RobloxFakes.newEnvironment(clock: Clock?, absent: { [string]: boolean }
 	function workspace.GetServerTimeNow(self: any): number
 		return self.serverTimeOffset + theClock.now
 	end
-	local replicatedStorage = RobloxFakes.treeNode({}, absent)
+	local replicatedStorage = RobloxFakes.treeNode({}, absent, children)
 	-- CollectionService stand-in: nothing is tagged; tag signals never fire unless a test fires them.
 	local collectionService: any = {}
 	function collectionService.GetTagged(_self: any, _tag: string): { any }
@@ -347,6 +448,9 @@ function RobloxFakes.newEnvironment(clock: Clock?, absent: { [string]: boolean }
 		Enum = RobloxFakes.Enum,
 		task = task,
 		typeof = function(value: any): string
+			if RobloxFakes.isInstance(value) then
+				return "Instance"
+			end
 			return typeof(value)
 		end,
 		os = { clock = theClock.read, time = os.time, date = os.date },
