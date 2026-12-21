@@ -56,7 +56,7 @@ Tunables are module constants in `gv_trim.py` (`PERIOD_STUDS`, `CUT_FACTOR`, `MI
 | Landmark totals LOD0 | Willowmill 4504 -> 4848; Kingsbridge 4672 -> 5272 (ramps 592 -> 888/872); Sunken Abbey 6796 -> 6824 (after merging the kits second pass; 6572 -> 6600 before it) |
 | Scatter | oaks, rocks: unchanged (no cuts) |
 | Moss-switched faces LOD0 | Willowmill 65, Kingsbridge 107, Sunken Abbey 193 (stone-sheet build; the earlier single-sheet build had 85 / 131 / 328) |
-| GLB size (embedded maps) | v1 about 4.1-4.8 MB; v2 (landmark base GLBs about 6.3-6.7 MB) each with textures (generated, ignored by Git) |
+| GLB size (embedded maps) | v1 about 4.1-4.8 MB; v2 (landmark base GLBs about 6.3-6.7 MB; about 12.5 MB for willowmill, kingsbridge and sunken-abbey once both sheets are embedded, see the stone sheet section) each with textures (generated, ignored by Git) |
 
 ## Stone sheet (second exterior sheet, applied to willowmill, kingsbridge, sunken-abbey)
 
