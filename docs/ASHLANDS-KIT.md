@@ -82,8 +82,8 @@ Collision proxies (boxes and convex hulls, `Box`/`Hull`): gate towers (hulls), l
 | `env-ashlands-war-drum` | 258 / 122 / 74 | 7.6 x 7.8 x 6.0 | hull (44) |
 | `env-ashlands-banner-post` | 264 / 66 / 38 | 15.0 x 6.0 x 19.1 | pole box (12); banner, horns, skull and braces visual only |
 | `env-ashlands-hide-tent` | 242 / 88 / 28 | 14.3 x 14.3 x 12.7 | hull (52), not enterable |
-| `env-ashlands-lava-bank` | 376 / 184 / 132 | 16.2 x 18.0 x 6.6 | two bank boxes (24); the channel has none |
-| `env-ashlands-volcano-rim` | 1296 / 372 / 252 | 50.6 x 31.3 x 17.0 | one coarse box (12) |
+| `env-ashlands-lava-bank` | 376 / 184 / 132 | 16.2 x 18.0 x 6.6 | two bank hulls (56 + 66); the channel has none |
+| `env-ashlands-volcano-rim` | 1296 / 372 / 252 | 50.6 x 31.3 x 17.0 | one convex hull (108) |
 
 The trim sheet did not change the scatter triangle counts (no face exceeded the cut rule). LOD1/LOD2 use the same seeds with fewer parts and sides; the silhouette is kept for the fence and rocks, while the banner post drops horns, skull and braces at LOD1 (15.0 to 7.9 studs wide) and the hide tent drops the top poles and skull. The fence keeps the Greenvale post spacing (posts at x = 0.14 and 2.38 m) so segments chain. Each LOD0 GLB is about 3.4-3.9 MB with the embedded maps (generated, ignored by Git).
 
@@ -110,7 +110,7 @@ Blender 5.3.1 (accepted by the owner), Node v20.17.0; the installed mise cannot 
 
 - Sheet: `blender ... tools/gen/ashlands_trim.py -- --sheet` (albedo 1.0 MB, normal 1.9 MB, roughness 0.3 MB PNG).
 - `blender ... tools/gen/ashlands_kit.py -- --replace` rebuilt **all nine first-slice ids** in one run (the war drum, banner post and hide tent were added afterwards with the same QA; build, prepare, validator and `node --test` were run for them, one preview review each, no Cycles render, no second advisor pass beyond the review that found the points fixed here): QA of `common.check_asset` (manifold, winding, no n-gons, no leftover modifiers, ROOT parenting, ground contact) after the trim step and again after the stud scaling, the 64-stud rule, per-module triangle cap 3000, LOD health checks.
-- `node tools/assets.mjs prepare <id>` for each of the nine first-slice ids and the three later scatter pieces: exit 0.
+- `node tools/assets.mjs prepare <id>` for each of the nine first-slice ids and the later pieces (war drum, banner post, hide tent, lava bank, volcano rim): exit 0. The lava bank and volcano rim were built, prepared, validated and tested the same way; their collision hulls follow the visible rocks (flat boxes were rejected in review because they did not match the mesh). Their heights in the scatter table include the part buried below ground (embed 0.45 m / 0.8 m), so the visible height is lower. Segment seams are not checked in Studio, and in the rim preview the ember foot strip shows only as small tabs between the rocks and the obsidian posts are mostly buried.
 - `node --test tests/*.test.mjs`: 5 of 5.
 - `node tools/validate-asset-exports.mjs <ids>`: every LOD and collision GLB ok (36 files).
 
@@ -144,4 +144,4 @@ Findings from the Roblox creator docs and staff DevForum posts. Official pages a
 1. **Glow material step (owner: later):** the Roblox docs are checked (section above); the build and the Bloom check come after the Studio import test.
 2. **Studio import test for Ashlands** (owner: later, together with Crownkeep, needs a fresh upload approval): checklist prepared in [ASHLANDS-STUDIO-IMPORT-TEST.md](ASHLANDS-STUDIO-IMPORT-TEST.md), not executed.
 3. **Landmark LODs:** the automatic per-module LODs are accepted for now (owner decision 2026-12-21); hand-made LODs only after a Studio check (each part under 64 studs).
-4. Second-priority modules and the volcano/lava-river pieces (table above); an art review of the textured result by the owner before more assets are built.
+4. Remaining second-priority modules: gate-span variants, corner tower, palisade ends, wall stairs, the full volcano cone landmark and curved or corner rim pieces (table above); an art review of the textured result by the owner before more assets are built.

@@ -770,7 +770,7 @@ def make_shards():
             th = 2 * math.pi * k / n + 0.7
             s = rr.uniform(0.5, 0.9)
             C.rock(a, f"rubble {k}", (s * 1.4, s, s * 0.6), bas, loc=(2.4 * math.cos(th), 2.4 * math.sin(th), 0.05), rot=(0, 0, k * 50), seed=840 + k,
-                   detail=0, jag=0.3)
+                   detail=(1, 0, 0)[lod], jag=0.3)
 
     def build():
         hulls.clear()
@@ -993,13 +993,14 @@ def make_lava_bank():
     def build():
         b = Build("env-ashlands-lava-bank", "Ashlands Lava Bank", max_tris=1100, xy_tol=100.0,
                   props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.45,
-                         "eldoria_pivot_note": "segment start x = 0 on the river centre line, one 16-stud module along +X; banks and profile are periodic so segments chain"})
-        lod_loop(b, make, (1, 2))
+                         "eldoria_pivot_note": "segment start x = 0 on the river centre line, one 16-stud module along +X; bank profile is periodic (whole sine cycles), so segments chain approximately"})
+        o = lod_loop(b, make, (1, 2))
         for side in (-1, 1):
-            b.col_box(f"bank {side}", (MOD, 1.3, 1.0), (MOD / 2, side * 1.9, 0.5), "mesh")
-        return b, {"description": "Ashlands lava river segment, one 16-stud module: a 1.9 m crust channel with an ember strip (baked colour, not emissive) between two rocky banks with obsidian spikes; chains end to end; LOD0/1/2 provided.",
+            pts = [tuple(v.co) for v in o.data.vertices if v.co.y * side > 1.0]
+            b.col_hull(f"bank {side}", pts, "mesh")
+        return b, {"description": "Ashlands lava river segment, one 16-stud module: a 1.9 m crust channel with an ember strip (baked colour, not emissive) between two rocky banks with square obsidian posts; chains end to end; LOD0/1/2 provided.",
                    "max_triangles": 1100, "generator": f"{GENERATOR} (make_lava_bank)", "pivot": "segment start x=0 on the centre line, ground z=0",
-                   "notes": "Banks are collision boxes; the channel has no collision proxy (it is a visual strip, the glowing lava has no damage logic here). Whole sine cycles keep both ends identical."}
+                   "notes": "Each bank has a convex hull proxy built from the bank rocks (the hull spans the rock tops, so gaps between rocks are filled); the channel has no collision proxy (it is a visual strip, the glowing lava has no damage logic here). The height and offset profiles are periodic, but per-rock jitter, seeds and rotations differ, so the two ends are similar, not identical; seams are unchecked in Studio."}
     return build
 
 
@@ -1028,13 +1029,13 @@ def make_volcano_rim():
 
     def build():
         b = Build("env-ashlands-volcano-rim", "Ashlands Volcano Rim Segment", max_tris=2000, xy_tol=100.0,
-                  props={"eldoria_world": "ashlands", "eldoria_ground_embed": 1.4,
-                         "eldoria_pivot_note": "segment start x = 0 on the crest line, 48 studs (3 cells) along +X; inner lava face towards -Y; crest profile is periodic so segments chain straight"})
-        lod_loop(b, make, (1, 2))
-        b.col_box("rim wall", (L, 6.0, 3.6), (L / 2, 0.2, 1.8), "mesh")
-        return b, {"description": "Ashlands volcano crater-rim wall segment, 48 studs long: ash-grey outer slope, jagged basalt crest with obsidian spikes and a lava-crust inner face with an ember foot strip (baked colour); chains end to end for a crater ring; LOD0/1/2 provided.",
+                  props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.8,
+                         "eldoria_pivot_note": "segment start x = 0 on the crest line, 48 studs (3 cells) along +X; inner lava face towards -Y; crest height profile is periodic (whole sine cycles), so segments chain approximately straight"})
+        o = lod_loop(b, make, (1, 2))
+        b.col_hull("rim wall", [tuple(v.co) for v in o.data.vertices if v.co.y > -2.9], "mesh")
+        return b, {"description": "Ashlands volcano crater-rim wall segment, 48 studs long: ash-grey outer slope, jagged basalt crest with partly buried square obsidian posts and a lava-crust inner face with an ember foot strip (baked colour); chains end to end for a crater ring; LOD0/1/2 provided.",
                    "max_triangles": 2000, "generator": f"{GENERATOR} (make_volcano_rim)", "pivot": "segment start x=0 on the crest line, ground z=0",
-                   "notes": "One coarse box collision proxy; walkable only as a slope in Studio after a collision check. Straight segment: a curved crater ring is built by placing rotated copies (the 48-stud length stays under the 64-stud rule)."}
+                   "notes": "One convex hull proxy over the wall rocks (fills the gaps between crest rocks; the ember foot strip has none); whether it is walkable is not checked in Studio. Straight segment: a curved crater ring is built by placing rotated copies (the 48-stud length stays under the 64-stud rule)."}
     return build
 
 
