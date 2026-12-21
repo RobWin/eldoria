@@ -45,7 +45,7 @@ node tools/validate-asset-exports.mjs env-greenvale-willowmill
 
 Kingsbridge grammar (travel along X, 1 module wide): ramp 3 modules at each end, arch span 2 modules (segmental, 8.96 m clear, rise 3.0 m, deck 4.48 m), pier 1 module. A gap of `2a + (a-1)` modules is spanned by `a` arches and `a-1` piers; the demo assembly is ramp + arch + pier + arch + ramp. A 1-module flat **filler deck** (needs bearing on both neighbours) and a buried **pier footing** (sinks 1.3 m below z = 0 (ground embed), with riprap) are in the variant row at +2 modules in Y; they are not part of the demo assembly and are untested in Studio.
 
-Crownkeep (castle on the ridge, distant SLIM candidate) is **not built**. Planned split, all on the same 16-stud grid and under 64 studs per part: curtain-wall straight (exists as ENV-009 in the Greenvale kit), corner tower, keep (ENV-106 is the base, needs the ridge variant), gatehouse (ENV-007), rampart stair, and a low-poly "distant" merge of the whole castle (few hundred triangles, one material) for the vista. The vista version is the real SLIM candidate; modules above stay for close range.
+Crownkeep is built as a separate kit: see [GREENVALE-CROWNKEEP-KIT.md](GREENVALE-CROWNKEEP-KIT.md). (Original planned split, all on the same 16-stud grid and under 64 studs per part: curtain-wall straight (exists as ENV-009 in the Greenvale kit), corner tower, keep (ENV-106 is the base, needs the ridge variant), gatehouse (ENV-007), rampart stair, and a low-poly "distant" merge of the whole castle (few hundred triangles, one material) for the vista. The vista version is the real SLIM candidate; modules above stay for close range.)
 
 ## Scatter set
 
