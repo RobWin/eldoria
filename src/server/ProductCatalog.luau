@@ -16,7 +16,7 @@ export type Entry = {
 	key: string,
 	productClass: ProductClass,
 	itemDefId: string?,
-	contents: Contents?,
+	contents: Contents,
 	benefit: string,
 	duration: string,
 	uses: number?,
@@ -93,12 +93,13 @@ function ProductCatalog.validate(entry: any, getItem: GetItem): Validation
 	end
 
 	local contents = e.contents
-	if contents ~= nil then
-		if type(contents) ~= "string" or CONTENTS[contents] ~= true then
-			fail("unknown contents")
-		elseif contents == "random" then
-			fail("paid random contents are forbidden")
-		end
+	-- Required: an untyped grant would skip the itemDefId and non-tradable checks below.
+	if contents == nil then
+		fail("contents is required")
+	elseif type(contents) ~= "string" or CONTENTS[contents] ~= true then
+		fail("unknown contents")
+	elseif contents == "random" then
+		fail("paid random contents are forbidden")
 	end
 
 	if not isText(e.benefit) then

@@ -224,6 +224,18 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "product catalog: contents is required",
+		run = function(catalog)
+			local e = cosmetic()
+			e.contents = nil
+			invalid(catalog, e, "entry without contents")
+			local item = cosmetic()
+			item.itemDefId = nil
+			item.contents = nil
+			invalid(catalog, item, "untyped grant without item")
+		end,
+	},
+	{
 		name = "product catalog: price-like fields are rejected",
 		run = function(catalog)
 			for _, field in ipairs({
