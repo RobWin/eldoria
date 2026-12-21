@@ -79,6 +79,80 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Race jump: RaceData JumpMult is present, finite and bounded for every race",
+		run = function(s)
+			local A = s.adapter
+			local n = 0
+			for raceId, race in pairs(s.races.Races) do
+				n += 1
+				local m = race.JumpMult
+				assert(
+					type(m) == "number" and m == m and m > 0 and m < math.huge,
+					raceId .. " JumpMult not finite"
+				)
+				assert(m >= 0.5 and m <= 1.2, raceId .. " JumpMult outside 0.5..1.2")
+				-- The race jump factor reproduces JumpMult unclamped (the clamp never changes shipped data).
+				assert(A.raceJumpFactor(race) == m, raceId .. " JumpMult outside the jump-factor range")
+			end
+			assert(n == 4, "expected exactly the four races")
+			assert(s.races.Get("Human").JumpMult == 1.0, "Human neutral")
+			assert(A.JUMP_FACTOR_ATTRIBUTE == "EldoriaJumpMult", "attribute name used by the vendor change")
+		end,
+	},
+	{
+		name = "Race jump: JumpPower per race (base 50) is 57.5 / 42.5 / 47.5 / 50 and never above the 60 bound",
+		run = function(s)
+			local A = s.adapter
+			local base = A.MOVEMENT_CONFIG.Movement.JumpPower
+			assert(base == 50, "base JumpPower 50")
+			local expected = { Elf = 57.5, Dwarf = 42.5, Orc = 47.5, Human = 50 }
+			for raceId, want in pairs(expected) do
+				local got = A.desiredJumpPower(base, A.raceJumpFactor(s.races.Get(raceId)))
+				assert(math.abs(got - want) < 1e-9, raceId .. " JumpPower " .. got .. " ~= " .. want)
+				assert(got <= 60, raceId .. " above the JumpPower bound")
+			end
+		end,
+	},
+	{
+		name = "Race jump: missing attribute is factor 1, clamp holds, non-finite or non-positive falls back to 1",
+		run = function(s)
+			local A = s.adapter
+			assert(A.jumpFactor(nil) == 1, "missing attribute -> 1")
+			assert(A.desiredJumpPower(50, nil) == 50, "missing attribute still yields the base")
+			assert(A.raceJumpFactor(nil) == 1, "no race -> 1")
+			assert(A.raceJumpFactor({}) == 1, "race without JumpMult -> 1")
+			assert(A.jumpFactor(0 / 0) == 1, "NaN -> 1")
+			assert(A.jumpFactor(math.huge) == 1, "inf -> 1")
+			assert(A.jumpFactor(-math.huge) == 1, "-inf -> 1")
+			assert(A.jumpFactor("1.1") == 1, "string -> 1")
+			assert(A.jumpFactor(0) == 1, "zero -> 1")
+			assert(A.jumpFactor(-2) == 1, "negative -> 1")
+			assert(A.jumpFactor(5) == A.JUMP_FACTOR_MAX, "clamped high")
+			assert(A.jumpFactor(0.1) == A.JUMP_FACTOR_MIN, "clamped low")
+			assert(A.desiredJumpPower(50, 5) <= 60, "base 50 * clamped factor stays <= 60")
+		end,
+	},
+	{
+		name = "Race jump: the gate still drops JumpPower to 0 below MinToJump (vendor source unchanged in that branch)",
+		run = function(s)
+			local A = s.adapter
+			-- Shipped config: no gating at all.
+			assert(
+				A.MOVEMENT_CONFIG.Energy.MinToJump == 0 and A.MOVEMENT_CONFIG.Energy.JumpCost == 0,
+				"ungated"
+			)
+			-- The vendor gate is "if enabled then helper else 0"; the source guard in SurvivorCoreGuardCases pins the
+			-- exact line, here the arithmetic: a disabled gate is 0 regardless of the factor.
+			local function gated(enabled: boolean, mult: any): number
+				return if enabled then A.desiredJumpPower(50, mult) else 0
+			end
+			for _, race in pairs(s.races.Races) do
+				assert(gated(false, race.JumpMult) == 0, "gate closed -> 0")
+				assert(gated(true, race.JumpMult) > 0, "gate open -> positive")
+			end
+		end,
+	},
+	{
 		name = "Layer 6 toMovementStatDefs accepts exactly Energy (max 100, start 100, rate 0)",
 		run = function(s)
 			local A = s.adapter

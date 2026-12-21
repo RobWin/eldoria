@@ -35,6 +35,7 @@ local expected = {
 	"src/client/MeleeAnimator.luau",
 	"src/shared/Eldoria/ItemData.luau",
 	"src/shared/Eldoria/RaceData.luau",
+	"src/shared/Eldoria/RaceMotion.luau",
 	"src/shared/Eldoria/CreatureFactory.luau",
 	"src/shared/Eldoria/QuickSelect.luau",
 	"src/shared/Eldoria/CooldownGate.luau",

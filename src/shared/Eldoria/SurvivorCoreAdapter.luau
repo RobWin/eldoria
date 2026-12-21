@@ -1647,6 +1647,11 @@ Adapter.BASE_WALK_SPEED = 16
 -- Sane range for the per-player speed factor (every RaceData WalkSpeedMult lies inside).
 Adapter.SPEED_FACTOR_MIN = 0.5
 Adapter.SPEED_FACTOR_MAX = 1.5
+-- Humanoid attribute read by the vendor Movement desiredJumpPower helper (race locomotion PR1).
+Adapter.JUMP_FACTOR_ATTRIBUTE = "EldoriaJumpMult"
+-- Sane range for the per-player jump factor (base JumpPower 50 * 1.2 = 60 = the JumpPower bound).
+Adapter.JUMP_FACTOR_MIN = 0.5
+Adapter.JUMP_FACTOR_MAX = 1.2
 -- The only vendor Movement remote that stays (boolean sprint intent, vendor Movement.luau:199-208).
 Adapter.MOVEMENT_REMOTES = { "SprintIntent" }
 Adapter.ENERGY_MAX = 100
@@ -1707,6 +1712,28 @@ function Adapter.raceSpeedFactor(race: any): number
 		return 1
 	end
 	return Adapter.speedFactor(race.WalkSpeedMult)
+end
+
+-- Per-player jump factor: finite number > 0 clamped to JUMP_FACTOR_MIN..JUMP_FACTOR_MAX, 1 for anything
+-- else (nil, NaN, +-inf, non-numbers, <= 0). Pure; mirrors the vendor desiredJumpPower helper.
+function Adapter.jumpFactor(mult: any): number
+	if not isFiniteNumber(mult) or mult <= 0 then
+		return 1
+	end
+	return math.clamp(mult, Adapter.JUMP_FACTOR_MIN, Adapter.JUMP_FACTOR_MAX)
+end
+
+-- JumpPower the vendor Movement should hold while jumping is enabled: base * jumpFactor(mult). Pure.
+function Adapter.desiredJumpPower(base: number, mult: any): number
+	return base * Adapter.jumpFactor(mult)
+end
+
+-- Jump factor of a RaceData entry (its JumpMult), 1 when there is no race. Pure.
+function Adapter.raceJumpFactor(race: any): number
+	if type(race) ~= "table" then
+		return 1
+	end
+	return Adapter.jumpFactor(race.JumpMult)
 end
 
 local MOVEMENT_STAT_FIELDS = { name = true, max = true, start = true, ratePerSecond = true }

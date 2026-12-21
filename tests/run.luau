@@ -192,6 +192,15 @@ for _, case in ipairs(require("./shared/MovementCases")) do
 	table.insert(suites, { case = case, subject = { adapter = survivorCoreAdapter, races = raceData } })
 end
 
+-- Race motion data (pure, presentation tuning only): validate/getProfile against the real RaceData keys.
+local raceMotion = luau.load(fs.readFile("src/shared/Eldoria/RaceMotion.luau"), {
+	debugName = "RaceMotion",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/RaceMotionCases")) do
+	table.insert(suites, { case = case, subject = { motion = raceMotion, races = raceData } })
+end
+
 -- Vendored SurvivorCore: provenance plus the mapping, single-authority and read-only-persistence guards.
 local function listLuau(directory: string, out: { string }?): { string }
 	local result = out or {}
