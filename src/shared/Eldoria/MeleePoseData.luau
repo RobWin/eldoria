@@ -11,22 +11,23 @@
 -- top/side views) and forward-kinematics blade-direction targets; the driver ran in Studio (2026-12-20/21,
 -- see docs/MELEE-ANIMATION.md). Still placeholder poses on a procedural tool, no real mouse.
 -- GRIP CAVEAT: the hand keys were re-tuned in ONE Studio round WITH the -50 deg Tool.Grip (blade pitch at
--- contact +6/+6 sword_1/2, -35 sword_3 and axe_1, 0 axe_2). NOT iterated: sword_2 and axe_2 windups, torso
--- keys, left-arm placement beyond the axe check. The stills are single instants; swing speed was never
--- reviewed visually.
--- GRIP -70 COMPENSATION (Studio at f6ef170/625d086: sword contact elevations within 1 deg of the targets; axe
--- elevations were not measured separately): the prototype grip moved to -70 deg
+-- contact +6/+6 sword_1/2, -35 sword_3 (lowered to -15 since, see SWORD_3 RETUNE) and axe_1, 0 axe_2). NOT
+-- iterated: sword_2 and axe_2 windups, torso keys, left-arm placement beyond the axe check. The stills are single
+-- instants; swing speed was never reviewed visually.
+-- GRIP -70 COMPENSATION (Studio at f6ef170/625d086, OLD sword_3 keys: sword contact elevations within 1 deg of the
+-- targets; axe elevations were not measured separately; the sword_3 kf3-kf5 retune since is offline only, Studio
+-- verification pending): the prototype grip moved to -70 deg
 -- (WeaponGrips.luau). Every non-neutral RightHand key was rewritten as oldKey * Rx(-20 deg), re-decomposed to
 -- YXZ (2 decimals), so the blade direction of each key equals the tuned -50 deg one (tests/shared/
 -- WeaponGripCases.luau, frozen baseline). Exception axe_1 wind-up: plain composition bent the wrist ~96 deg,
 -- so the elbow went 50 -> 30 and the hand to Rx(20) * oldKey * Rx(-20) (same blade direction, wrist ~76 deg).
 -- Neutral first/last keys stay zero, so the ready hold raises the blade 20 deg.
 -- EDGE TWIST (Studio at f6ef170/625d086: idle -Y edge 19 deg off forward; edge-vs-velocity at contact sword_1 9.1,
--- sword_3 13.2, sword_2 71 before its twist): the prototype sword edge is now Handle Y (Handle -Y faces
--- forward at idle). The four sword_1 hand keys were rewritten as key * Rx(-20) * Rz(-90) * Rx(20) (YXZ,
+-- sword_3 13.2 on its OLD kf3-kf5 keys, sword_2 71 before its twist): the prototype sword edge is now Handle Y
+-- (Handle -Y faces forward at idle). The four sword_1 hand keys were rewritten as key * Rx(-20) * Rz(-90) * Rx(20) (YXZ,
 -- 2 decimals), so the forward edge (-Y) lies where the old Handle X edge was (it led the tip velocity at
 -- contact, 8.2 deg in Studio) and the blade direction is unchanged. sword_3 is not twisted (its -Y edge already
--- leads). sword_2: all four hand keys twisted with s = +1 (key * Rx(-20) * Rz(+90) * Rx(20)) AND its first
+-- leads; retuned keys: offline model 9.0 deg, Studio verification pending). sword_2: all four hand keys twisted with s = +1 (key * Rx(-20) * Rz(+90) * Rx(20)) AND its first
 -- segment (neutral -> wind-up, 0.06 s) is Linear instead of CubicV2 Out: with CubicV2 the twisted wind-up trips
 -- the 60 deg per-frame pop guard (74.3; Linear 27.5). The twist cancels the untwisted wind-up roll; offline model:
 -- edge-vs-velocity at contact 71.7 -> 20.1, handle roll <= 43.8 deg/frame over the whole step (recovery ~29).
@@ -36,6 +37,12 @@
 -- 10 -> 30 and hand rx -23.92 -> -36.92 -> -21.92; settle hand rx -38.91 -> -19.91 (second retune after the Studio
 -- run at f6ef170: head 0.17/0.19/0.02 above terrain); offline head >= 0.77 above the recalibrated ground.
 -- Axe keys: verified once in Studio (frozen frames, 625d086); real-time feel not reviewed.
+-- SWORD_3 RETUNE (owner decision: contact elevation -35 -> about -15; with the hand 1.83 above the ground and a 4.4
+-- reach, -35 cannot be reached without the blade entering the terrain). Studio at f6ef170, OLD keys: tip 0.66 below
+-- the terrain at contact, overshoot blade clipped the right thigh at t = 0.21. kf3-kf5: RightUpperArm rx 75/55/60 ->
+-- 80/75/75 plus rz 20 (abducted: keeps the pommel off the UpperTorso), RightHand rx -69.86/-34.91/-46.9 ->
+-- -57.2/-29.91/-41.9 and rz 9.36/5.89/6.53 -> -15 (turns the chop back toward the centre). OFFLINE model only
+-- (tests/shared/WeaponGripCases.luau), Studio verification pending, including the thigh clip at t = 0.21.
 -- Details and limits: docs/MELEE-ANIMATION.md, Held-weapon grip.
 --
 -- CONVENTIONS (one fixed set, the builder and the driver rely on them)
@@ -296,7 +303,9 @@ local sword3: Animation = {
 				LeftLowerArm = { rx = 40 },
 			},
 		},
-		{ -- contact: big downward arc, torso folds forward, blade angled about 30 deg below horizontal
+		{ -- contact: big downward arc, torso folds forward, blade about 15 deg below horizontal (owner decision, was
+			-- -35: unreachable without the blade entering the terrain); arm raised and abducted 20 deg so the pommel
+			-- stays off the UpperTorso (offline model only, Studio verification pending)
 			time = 0.15,
 			easing = "CubicV2",
 			direction = "Out",
@@ -304,14 +313,14 @@ local sword3: Animation = {
 				LowerTorso = { rx = -8, y = -0.075, z = -0.35 },
 				UpperTorso = { rx = -22, ry = 3 },
 				Head = { rx = 10 },
-				RightUpperArm = { rx = 75 },
+				RightUpperArm = { rx = 80, rz = 20 },
 				RightLowerArm = { rx = 10 },
-				RightHand = { rx = -69.86, ry = -4.97, rz = 9.36 },
+				RightHand = { rx = -57.2, ry = -4.97, rz = -15 },
 				LeftUpperArm = { rx = 60, ry = 20 },
 				LeftLowerArm = { rx = 20 },
 			},
 		},
-		{ -- overshoot: blade sinks to about 33 deg below horizontal (stays above the ground)
+		{ -- overshoot: blade about level (retuned with the contact key; the old key put the tip below the terrain)
 			time = 0.21,
 			easing = "CubicV2",
 			direction = "InOut",
@@ -319,14 +328,14 @@ local sword3: Animation = {
 				LowerTorso = { rx = -10, y = -0.09, z = -0.4 },
 				UpperTorso = { rx = -28, ry = 4 },
 				Head = { rx = 14 },
-				RightUpperArm = { rx = 55 },
+				RightUpperArm = { rx = 75, rz = 20 },
 				RightLowerArm = { rx = 10 },
-				RightHand = { rx = -34.91, ry = -2.08, rz = 5.89 },
+				RightHand = { rx = -29.91, ry = -2.08, rz = -15 },
 				LeftUpperArm = { rx = 45, ry = 20 },
 				LeftLowerArm = { rx = 20 },
 			},
 		},
-		{ -- settle
+		{ -- settle (retuned with the contact key)
 			time = 0.3,
 			easing = "CubicV2",
 			direction = "InOut",
@@ -334,9 +343,9 @@ local sword3: Animation = {
 				LowerTorso = { rx = -8, y = -0.072, z = -0.32 },
 				UpperTorso = { rx = -24, ry = 3 },
 				Head = { rx = 12 },
-				RightUpperArm = { rx = 60 },
+				RightUpperArm = { rx = 75, rz = 20 },
 				RightLowerArm = { rx = 14 },
-				RightHand = { rx = -46.9, ry = 2.5, rz = 6.53 },
+				RightHand = { rx = -41.9, ry = 2.5, rz = -15 },
 				LeftUpperArm = { rx = 45, ry = 15 },
 				LeftLowerArm = { rx = 25 },
 			},

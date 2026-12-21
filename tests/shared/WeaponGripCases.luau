@@ -84,9 +84,16 @@ local BASELINE: { [string]: { [number]: Vec } } = {
 	},
 	sword_3 = {
 		[2] = { 0.009884, 0.809719, 0.586734 },
-		[3] = { 0.056023, -0.085152, -0.994792 },
-		[4] = { 0.056023, 0.175220, -0.982934 },
-		[5] = { 0.021658, 0.126798, -0.991692 },
+		-- [3], [4] and [5] are EXPLICITLY REPLACED entries (owner decision: contact elevation -35 -> about -15). Studio
+		-- at f6ef170 measured the OLD keys' tip 0.66 below the terrain at contact and the overshoot blade clipping the
+		-- right thigh at t = 0.21; -35 cannot be reached with the hand 1.83 above the ground and a 4.4 reach. Old
+		-- vectors (still anchored by OLD_SWORD3 below): [3] { 0.056023, -0.085152, -0.994792 }, [4] { 0.056023,
+		-- 0.175220, -0.982934 }, [5] { 0.021658, 0.126798, -0.991692 }. New keys: RightUpperArm rx 80/75/75 rz 20,
+		-- RightHand rx -57.2/-29.91/-41.9 rz -15 (22.2 / 26.9 / 21.7 deg away from the old vectors). Frozen from the
+		-- retuned keys with bladeDirection(poses, -70); only the offline model cases below guard them.
+		[3] = { 0.248147, 0.243655, -0.937579 },
+		[4] = { 0.154556, 0.588399, -0.793662 },
+		[5] = { 0.147876, 0.460921, -0.875034 },
 	},
 	axe_1 = {
 		[2] = { 0.266693, 0.947741, 0.175106 },
@@ -165,6 +172,33 @@ local function preTwistSword2(data: any): any
 		local keyframe = table.clone(keyframes[k])
 		keyframe.poses = table.clone(keyframe.poses)
 		keyframe.poses.RightHand = hand
+		keyframes[k] = keyframe
+	end
+	return keyframes
+end
+
+-- FROZEN OLD sword_3 (MeleePoseData at 2ecf342): the kf3-kf5 RightUpperArm and RightHand keys Studio measured at
+-- f6ef170/625d086 (tip 0.66 below the terrain at contact, edge-vs-velocity 76.8 on the old Handle X). The ground and
+-- edge calibration cases run on this data, not on the retuned keys.
+local OLD_SWORD3 = {
+	[3] = { RightUpperArm = { rx = 75 }, RightHand = { rx = -69.86, ry = -4.97, rz = 9.36 } },
+	[4] = { RightUpperArm = { rx = 55 }, RightHand = { rx = -34.91, ry = -2.08, rz = 5.89 } },
+	[5] = { RightUpperArm = { rx = 60 }, RightHand = { rx = -46.9, ry = 2.5, rz = 6.53 } },
+} :: { [number]: any }
+local OLD_SWORD3_BASELINE: { [number]: Vec } = {
+	[3] = { 0.056023, -0.085152, -0.994792 },
+	[4] = { 0.056023, 0.175220, -0.982934 },
+	[5] = { 0.021658, 0.126798, -0.991692 },
+}
+-- Current sword_3 keyframes with the old kf3-kf5 arm and hand keys (all other parts unchanged).
+local function oldSword3(data: any): any
+	local keyframes = table.clone(data.keyframes)
+	for k, parts in pairs(OLD_SWORD3) do
+		local keyframe = table.clone(keyframes[k])
+		keyframe.poses = table.clone(keyframe.poses)
+		for part, pose in pairs(parts) do
+			keyframe.poses[part] = pose
+		end
 		keyframes[k] = keyframe
 	end
 	return keyframes
@@ -407,6 +441,101 @@ local function rollPerFrame(neutralPoses: any, keyframes: any, pitch: number, fr
 	return maxRoll, maxTotal
 end
 
+-- Checks every calibrated number (MEASURED_GROUND on the f6ef170 axe_1 and the OLD sword_3 keys, MEASURED_BUTT)
+-- and returns the largest residual.
+local function calibratedResidual(s: any): number
+	local worst = 0
+	for _, m in ipairs(MEASURED_GROUND) do
+		local data = s.poses.get(m[1], m[2])
+		local t = data.keyframes[m[3]].time
+		local height
+		if m[1] == "axe" then
+			local f = frames(f6Axe1(data), t, -70, F6_AXE.gripZ)
+			height = point(f.handle, { 0, 0, -(F6_AXE.handleLength / 2 + AXE.headLength) })[2] - GROUND_Y
+		else
+			height = point(frames(oldSword3(data), t, -70, 0).handle, { 0, 0, SWORD_TIP_Z })[2] - GROUND_Y
+		end
+		local residual = math.abs(height - m[4])
+		assert(residual <= 0.05, string.format("%s_%d kf%d %.3f vs %.2f", m[1], m[2], m[3], height, m[4]))
+		worst = math.max(worst, residual)
+	end
+	for _, m in ipairs(MEASURED_BUTT) do
+		local data = s.poses.get("axe", m[1])
+		local keyframes = if m[1] == 1 then f6Axe1(data) else data.keyframes
+		local f = frames(keyframes, keyframes[m[2]].time, -70, F6_AXE.gripZ)
+		local butt = point(f.handle, { 0, 0, F6_AXE.handleLength / 2 })
+		local boxes = bodyBoxes(f)
+		for i = 1, 3 do
+			local measured = m[2 + i]
+			if measured ~= false then
+				local got = boxDistance(boxes[i][1], boxes[i][2], butt) - AXE.handleWidth / 2
+				local residual = math.abs(got - measured)
+				assert(
+					residual <= MODEL_E,
+					string.format("axe_%d kf%d butt %d: %.3f vs %.2f", m[1], m[2], i, got, measured)
+				)
+				worst = math.max(worst, residual)
+			end
+		end
+	end
+	return worst
+end
+
+-- Prototype sword sample points in the Handle frame { point, radius }: blade edge corners (blade 0.12 X x 0.3 Y,
+-- z -1.0 .. -4.4), the tip, the guard corners (0.25 X x 1.6 Y x 0.3 Z at z -0.85, ends at Y +-0.8) and the handle
+-- centreline from the grip to the pommel (Handle 0.4 x 0.4 x 1.4, pommel end z +0.7, radius = half width 0.2).
+local SWORD_SAMPLES: { { p: Vec, r: number } } = {}
+for i = 0, 34 do
+	local z = -1.0 - 3.4 * i / 34
+	for _, y in ipairs({ 0.15, -0.15 }) do
+		for _, x in ipairs({ 0.06, -0.06 }) do
+			table.insert(SWORD_SAMPLES, { p = { x, y, z }, r = 0 })
+		end
+	end
+end
+table.insert(SWORD_SAMPLES, { p = { 0, 0, SWORD_TIP_Z }, r = 0 })
+for _, y in ipairs({ 0.8, -0.8 }) do
+	for _, x in ipairs({ 0.125, -0.125 }) do
+		for _, z in ipairs({ -0.7, -1.0 }) do
+			table.insert(SWORD_SAMPLES, { p = { x, y, z }, r = 0 })
+		end
+	end
+end
+for j = 0, 7 do
+	table.insert(SWORD_SAMPLES, { p = { 0, 0, 0.7 * j / 7 }, r = 0.2 })
+end
+-- Lowest sample above the ground and smallest sample-to-body distance (LowerTorso, UpperTorso, both thighs).
+local function swordClearance(keyframes: any, t: number, pitch: number): (number, number)
+	local f = frames(keyframes, t, pitch, 0)
+	local boxes = bodyBoxes(f)
+	local lowest, body = math.huge, math.huge
+	for _, sample in ipairs(SWORD_SAMPLES) do
+		local p = point(f.handle, sample.p)
+		lowest = math.min(lowest, p[2] - sample.r - GROUND_Y)
+		for _, box in ipairs(boxes) do
+			body = math.min(body, boxDistance(box[1], box[2], p) - sample.r)
+		end
+	end
+	return lowest, body
+end
+-- Minimum over t = wind-up key .. End (241 samples plus every keyframe time).
+local function swordPathClearance(keyframes: any, pitch: number): (number, number)
+	local times = {}
+	local from, to = keyframes[2].time, keyframes[#keyframes].time
+	for i = 0, 240 do
+		table.insert(times, from + (to - from) * i / 240)
+	end
+	for k = 2, #keyframes do
+		table.insert(times, keyframes[k].time)
+	end
+	local lowest, body = math.huge, math.huge
+	for _, t in ipairs(times) do
+		local l, b = swordClearance(keyframes, t, pitch)
+		lowest, body = math.min(lowest, l), math.min(body, b)
+	end
+	return lowest, body
+end
+
 local cases: { Case } = {
 	{
 		name = "weapongrips known types: sword and axe -70 deg, both centred",
@@ -599,12 +728,15 @@ local cases: { Case } = {
 			-- sword_3 76.8 deg; idle Handle +Y about (0.06, 0.33, 0.94). The twist maps old X to -s * new Y and keeps
 			-- the tip path (slerp(A Q, B Q) = slerp(A, B) Q), so the current sword_1 keys measure the old
 			-- edge on Handle Y. sword_2 runs on the FROZEN pre-twist data (its first segment easing changed too, so
-			-- the current tip path differs); sword_3 is untwisted (Handle X).
+			-- the current tip path differs); sword_3 is untwisted (Handle X) and runs on the FROZEN OLD kf3-kf5 keys.
 			local pitch = s.grips.get("sword").gripPitchDeg
 			local measured = { 8.2, 19.0, 76.8 }
 			for index = 1, 3 do
 				local data = s.poses.get("sword", index)
-				local keyframes = if index == 2 then preTwistSword2(data) else data.keyframes
+				local keyframes = if index == 2
+					then preTwistSword2(data)
+					elseif index == 3 then oldSword3(data)
+					else data.keyframes
 				local velocity, handle = tipMotion(keyframes, data.markers.Hit, SWORD_TIP_Z, pitch, 0)
 				local oldEdge = apply(handle.R, if index == 1 then { 0, 1, 0 } else { 1, 0, 0 })
 				local got = lineAngle(oldEdge, velocity)
@@ -620,45 +752,7 @@ local cases: { Case } = {
 	{
 		name = "weapongrips model: ground plane and axe butt reproduce the Studio numbers at f6ef170 within E",
 		run = function(s)
-			local worst = 0
-			for _, m in ipairs(MEASURED_GROUND) do
-				local data = s.poses.get(m[1], m[2])
-				local t = data.keyframes[m[3]].time
-				local height
-				if m[1] == "axe" then
-					local f = frames(f6Axe1(data), t, -70, F6_AXE.gripZ)
-					height = point(f.handle, { 0, 0, -(F6_AXE.handleLength / 2 + AXE.headLength) })[2]
-						- GROUND_Y
-				else
-					height = point(frames(data.keyframes, t, -70, 0).handle, { 0, 0, SWORD_TIP_Z })[2]
-						- GROUND_Y
-				end
-				local residual = math.abs(height - m[4])
-				assert(
-					residual <= 0.05,
-					string.format("%s_%d kf%d %.3f vs %.2f", m[1], m[2], m[3], height, m[4])
-				)
-				worst = math.max(worst, residual)
-			end
-			for _, m in ipairs(MEASURED_BUTT) do
-				local data = s.poses.get("axe", m[1])
-				local keyframes = if m[1] == 1 then f6Axe1(data) else data.keyframes
-				local f = frames(keyframes, keyframes[m[2]].time, -70, F6_AXE.gripZ)
-				local butt = point(f.handle, { 0, 0, F6_AXE.handleLength / 2 })
-				local boxes = bodyBoxes(f)
-				for i = 1, 3 do
-					local measured = m[2 + i]
-					if measured ~= false then
-						local got = boxDistance(boxes[i][1], boxes[i][2], butt) - AXE.handleWidth / 2
-						local residual = math.abs(got - measured)
-						assert(
-							residual <= MODEL_E,
-							string.format("axe_%d kf%d butt %d: %.3f vs %.2f", m[1], m[2], i, got, measured)
-						)
-						worst = math.max(worst, residual)
-					end
-				end
-			end
+			local worst = calibratedResidual(s)
 			-- E is the largest residual (rounded up), not an arbitrary margin
 			assert(worst > MODEL_E - 0.01, string.format("largest residual %.3f vs E %.2f", worst, MODEL_E))
 		end,
@@ -770,6 +864,76 @@ local cases: { Case } = {
 					end
 				end
 			end
+		end,
+	},
+	{
+		name = "weapongrips sword_3: the frozen old kf3-kf5 keys reproduce the old frozen blade vectors",
+		run = function(s)
+			-- Ties OLD_SWORD3 (used by the calibration cases) to the pre-retune BASELINE vectors.
+			local data = s.poses.get("sword", 3)
+			local pitch = s.grips.get("sword").gripPitchDeg
+			local old = oldSword3(data)
+			for k = 3, 5 do
+				local err = angle(bladeDirection(old[k].poses, pitch), OLD_SWORD3_BASELINE[k])
+				assert(err <= TOLERANCE_DEG, string.format("old sword_3 kf%d off by %.3f deg", k, err))
+				assert(
+					angle(OLD_SWORD3_BASELINE[k], BASELINE.sword_3[k]) > 15,
+					"the current baseline is the retuned one"
+				)
+			end
+		end,
+	},
+	{
+		name = "weapongrips model: sword_3 blade, guard and pommel clear the ground and body, contact elevation -15",
+		run = function(s)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			assert(
+				string.find(server, 'part("Handle", Vector3.new(0.4, 0.4, 1.4)', 1, true) ~= nil
+					and string.find(
+						server,
+						'part("Guard", Vector3.new(0.25, 1.6, 0.3), data.Color, Enum.Material.Metal), -0.85',
+						1,
+						true
+					) ~= nil
+					and string.find(server, "Vector3.new(0.12, 0.3, 3.4)", 1, true) ~= nil
+					and string.find(server, "-2.7,", 1, true) ~= nil,
+				"sample geometry matches the server prototype sword (handle, guard at -0.85, blade at -2.7)"
+			)
+			-- E = max(largest calibrated residual, 0.1): the same calibration as the case above.
+			local e = math.max(calibratedResidual(s), 0.1)
+			local pitch = s.grips.get("sword").gripPitchDeg
+			local data = s.poses.get("sword", 3)
+			-- unchanged wind-up key and neutral End hold alone meet the targets (outside the kf3-kf5 retune)
+			for _, k in ipairs({ 2, #data.keyframes }) do
+				local lowest, body = swordClearance(data.keyframes, data.keyframes[k].time, pitch)
+				assert(
+					lowest >= 0.3 + e and body >= 0.2 + e,
+					string.format("sword_3 kf%d %.2f / %.2f", k, lowest, body)
+				)
+			end
+			local lowest, body = swordPathClearance(data.keyframes, pitch)
+			assert(
+				lowest >= 0.3 + e,
+				string.format("sword_3 lowest sample %.3f above ground < %.3f", lowest, 0.3 + e)
+			)
+			assert(body >= 0.2 + e, string.format("sword_3 sample %.3f from the body < %.3f", body, 0.2 + e))
+			-- the frozen old keys fail the same metric (their tip was 0.66 below the terrain in Studio)
+			local oldLowest = swordPathClearance(oldSword3(data), pitch)
+			assert(
+				oldLowest < 0,
+				string.format("old sword_3 keys lowest %.3f must be below the ground", oldLowest)
+			)
+			-- world contact elevation (owner decision: about -15, was -35)
+			local f = frames(data.keyframes, data.markers.Hit, pitch, 0)
+			local blade = apply(f.handle.R, { 0, 0, -1 })
+			local elevation = math.deg(math.asin(blade[2]))
+			assert(
+				math.abs(elevation - -15) <= 1,
+				string.format("sword_3 contact elevation %.2f vs -15", elevation)
+			)
+			-- handle roll per frame over the whole step (pop guard: MeleeDriverCases; leading edge: case above)
+			local roll, total = rollPerFrame(s.poses.NEUTRAL, data.keyframes, pitch)
+			assert(roll <= 45 and total < 90, string.format("sword_3 roll %.1f total %.1f", roll, total))
 		end,
 	},
 }
