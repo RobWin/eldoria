@@ -1,0 +1,383 @@
+--[[
+	Eldoria – loot window (slice G4b, see docs/INVENTORY-PROTOCOL.md and docs/UI-DESIGN.md).
+
+	ModuleScript, no ScreenGui and no remote of its own. EldoriaInventoryGrid is the only consumer of the
+	InventoryCommand remote: it validates every server message and forwards `loot`, `lootClosed` and the
+	latest own-inventory model to this panel, and it passes `send` (the validated, throttled command path).
+	Presentation only: the container contents and the own grid come from the server; clicks only send
+	intents (lootTake, lootTakeAll, lootClose). Nothing is removed or added locally. The window closes
+	ONLY when the server sends lootClosed; after a close request it shows "Closing..." and blocks takes,
+	and Close or Escape again resends the request. The "Take all" enabled state is a hint (own inventory
+	holds only starter tools); the server decides.
+
+	All decisions come from pure UiLayout functions (lootApply, lootTakeCmd, lootCloseCmd, lootView,
+	lootPack, lootTakeAllHint) that are tested in Lune. Studio rendering and input are UNVERIFIED.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local LOAD_TIMEOUT = 10
+
+local sharedFolder = ReplicatedStorage:WaitForChild("Eldoria", LOAD_TIMEOUT)
+if not sharedFolder then
+	error("[LootPanel] ReplicatedStorage.Eldoria not found.")
+end
+
+local function loadShared(name)
+	local module = sharedFolder:WaitForChild(name, LOAD_TIMEOUT)
+	if not module then
+		error("[LootPanel] shared module " .. name .. " not found within " .. LOAD_TIMEOUT .. "s.")
+	end
+	return require(module)
+end
+
+local UiLayout = loadShared("UiLayout")
+local UiTheme = loadShared("UiTheme")
+
+local palette = UiTheme.palette
+local GAP = 3
+local PAD = 10
+local TITLE_H = 28
+local LABEL_H = 20
+local BUTTON_H = 26
+local INFO_H = 20
+local BOX_CELL = 44 -- container entry cell
+local BOX_COLS = 6
+local BOX_ROWS = 6
+local OWN_CELL = 28
+local OWN_GAP = 2
+local MID_GAP = 16
+
+local Panel = {}
+
+local function rgb(t)
+	return Color3.fromRGB(t[1], t[2], t[3])
+end
+
+-- opts: gui (ScreenGui), kit (UiKit), onToast(message, colorName), send(cmd) -> boolean.
+function Panel.init(opts)
+	local gui = opts.gui
+	local kit = opts.kit
+	local send = opts.send or function()
+		return false
+	end
+
+	local model = UiLayout.lootNewModel()
+	local own = { stacks = {}, cols = 10, rows = 6, hasSnapshot = false }
+	local connections = {}
+	local rootFrame, boxScroll, ownFrame, takeAllBtn, statusLabel
+	local builtCols, builtRows = 0, 0
+
+	local controller = {}
+
+	local function clearChildren(frame)
+		for _, child in ipairs(frame:GetChildren()) do
+			child:Destroy()
+		end
+	end
+
+	local function addIcon(parent, itemId, side)
+		local box = Instance.new("Frame")
+		box.Name = "Icon"
+		box.AnchorPoint = Vector2.new(0.5, 0.5)
+		box.Position = UDim2.fromScale(0.5, 0.5)
+		box.Size = UDim2.fromOffset(side, side)
+		box.BackgroundTransparency = 1
+		box.BorderSizePixel = 0
+		box.Parent = parent
+		if not pcall(kit.drawIcon, box, itemId) then
+			box:Destroy()
+		end
+	end
+
+	local function addCount(parent, n)
+		local text = UiLayout.formatCount(n)
+		if text == "" then
+			return
+		end
+		local count = Instance.new("TextLabel")
+		count.Name = "Count"
+		count.AnchorPoint = Vector2.new(1, 1)
+		count.Position = UDim2.new(1, -3, 1, -1)
+		count.Size = UDim2.fromOffset(40, 14)
+		count.BackgroundTransparency = 1
+		count.Font = Enum.Font.GothamBold
+		count.TextSize = 12
+		count.TextColor3 = rgb(palette.text)
+		count.TextStrokeTransparency = 0.4
+		count.TextXAlignment = Enum.TextXAlignment.Right
+		count.Text = text
+		count.ZIndex = 3
+		count.Parent = parent
+	end
+
+	local function styleBox(f)
+		f.BackgroundColor3 = rgb(palette.panel)
+		f.BorderSizePixel = 0
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 5)
+		corner.Parent = f
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = rgb(palette.border)
+		stroke.Thickness = 1
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Parent = f
+	end
+
+	-- ----- drawing -----
+
+	local function redrawOwn()
+		if not ownFrame then
+			return
+		end
+		clearChildren(ownFrame)
+		for cy = 0, own.rows - 1 do
+			for cx = 0, own.cols - 1 do
+				local cell = Instance.new("Frame")
+				cell.Name = "Cell"
+				cell.BackgroundColor3 = rgb(palette.backgroundDeep)
+				cell.BorderSizePixel = 0
+				local r = UiLayout.footprintRect(cx, cy, 1, 1, OWN_CELL, OWN_GAP)
+				cell.Position = UDim2.fromOffset(r.x, r.y)
+				cell.Size = UDim2.fromOffset(r.w, r.h)
+				cell.Parent = ownFrame
+			end
+		end
+		for _, s in ipairs(own.stacks) do
+			local f = Instance.new("Frame")
+			f.Name = "Stack"
+			f.ZIndex = 2
+			local r = UiLayout.footprintRect(s.x, s.y, s.w, s.h, OWN_CELL, OWN_GAP)
+			f.Position = UDim2.fromOffset(r.x, r.y)
+			f.Size = UDim2.fromOffset(r.w, r.h)
+			styleBox(f)
+			addIcon(f, s.itemId, math.max(8, math.min(r.w, r.h) - 6))
+			addCount(f, s.quantity)
+			f.Parent = ownFrame
+		end
+	end
+
+	local function redrawBox()
+		if not boxScroll then
+			return
+		end
+		clearChildren(boxScroll)
+		local placed, rows = UiLayout.lootPack(model.items, BOX_COLS)
+		local blocked = model.closing
+		for _, p in ipairs(placed) do
+			local it = model.items[p.index]
+			local b = Instance.new("TextButton")
+			b.Name = "Entry"
+			b.Text = ""
+			b.AutoButtonColor = not blocked
+			local r = UiLayout.footprintRect(p.x, p.y, p.w, p.h, BOX_CELL, GAP)
+			b.Position = UDim2.fromOffset(r.x, r.y)
+			b.Size = UDim2.fromOffset(r.w, r.h)
+			styleBox(b)
+			addIcon(b, it.itemId, math.max(8, math.min(r.w, r.h) - 8))
+			addCount(b, it.count)
+			local index = p.index
+			b.MouseButton1Click:Connect(function()
+				local cmd = UiLayout.lootTakeCmd(model, index)
+				if cmd then
+					send(cmd) -- the next loot push shows what really happened
+				end
+			end)
+			b.Parent = boxScroll
+		end
+		local canvasH = if rows > 0 then rows * BOX_CELL + (rows - 1) * GAP else 0
+		boxScroll.CanvasSize = UDim2.fromOffset(0, canvasH)
+	end
+
+	local function refreshControls()
+		local view = UiLayout.lootView(model, own.stacks, own.hasSnapshot)
+		if takeAllBtn then
+			takeAllBtn.TextTransparency = if view.takeAllEnabled then 0 else 0.55
+		end
+		if statusLabel then
+			statusLabel.Text = view.status
+		end
+	end
+
+	local function buildFrame()
+		if rootFrame then
+			rootFrame:Destroy()
+		end
+		local boxW = BOX_COLS * BOX_CELL + (BOX_COLS - 1) * GAP
+		local boxH = BOX_ROWS * BOX_CELL + (BOX_ROWS - 1) * GAP
+		local ownW = own.cols * OWN_CELL + (own.cols - 1) * OWN_GAP
+		local ownH = own.rows * OWN_CELL + (own.rows - 1) * OWN_GAP
+		local bodyY = TITLE_H + PAD + LABEL_H
+		local areaH = math.max(boxH, ownH)
+		local buttonsY = bodyY + areaH + PAD
+		rootFrame = kit.panel({
+			parent = gui,
+			name = "LootPanel",
+			title = "Loot",
+			size = UDim2.fromOffset(PAD + boxW + MID_GAP + ownW + PAD, buttonsY + BUTTON_H + INFO_H + PAD),
+			position = UDim2.fromScale(0.5, 0.5),
+			anchorPoint = Vector2.new(0.5, 0.5),
+			visible = model.open,
+		})
+
+		local function label(text, x, w)
+			local l = Instance.new("TextLabel")
+			l.Name = "Label"
+			l.BackgroundTransparency = 1
+			l.Position = UDim2.fromOffset(x, TITLE_H + PAD)
+			l.Size = UDim2.fromOffset(w, LABEL_H)
+			l.Font = Enum.Font.GothamBold
+			l.TextSize = 13
+			l.TextColor3 = rgb(palette.textDim)
+			l.TextXAlignment = Enum.TextXAlignment.Left
+			l.Text = text
+			l.Parent = rootFrame
+		end
+		label("Container", PAD, boxW)
+		label("Your inventory", PAD + boxW + MID_GAP, ownW)
+
+		boxScroll = Instance.new("ScrollingFrame")
+		boxScroll.Name = "Container"
+		boxScroll.BackgroundTransparency = 1
+		boxScroll.BorderSizePixel = 0
+		boxScroll.Position = UDim2.fromOffset(PAD, bodyY)
+		boxScroll.Size = UDim2.fromOffset(boxW, boxH)
+		boxScroll.ScrollBarThickness = 6
+		boxScroll.CanvasSize = UDim2.fromOffset(0, 0)
+		boxScroll.Parent = rootFrame
+
+		ownFrame = Instance.new("Frame")
+		ownFrame.Name = "OwnGrid"
+		ownFrame.BackgroundTransparency = 1
+		ownFrame.Position = UDim2.fromOffset(PAD + boxW + MID_GAP, bodyY)
+		ownFrame.Size = UDim2.fromOffset(ownW, ownH)
+		ownFrame.Parent = rootFrame
+
+		local function makeButton(text, x, onClick)
+			local b = Instance.new("TextButton")
+			b.Name = text .. "Button"
+			b.Position = UDim2.fromOffset(PAD + x, buttonsY)
+			b.Size = UDim2.fromOffset(110, BUTTON_H)
+			b.BackgroundColor3 = rgb(palette.panelLight)
+			b.BorderSizePixel = 0
+			b.Font = Enum.Font.GothamBold
+			b.TextSize = 13
+			b.TextColor3 = rgb(palette.accent)
+			b.Text = text
+			b.Parent = rootFrame
+			local c = Instance.new("UICorner")
+			c.CornerRadius = UDim.new(0, 5)
+			c.Parent = b
+			b.MouseButton1Click:Connect(onClick)
+			return b
+		end
+		takeAllBtn = makeButton("Take all", 0, function()
+			controller.takeAll()
+		end)
+		makeButton("Close [Esc]", 118, function()
+			controller.close()
+		end)
+
+		statusLabel = Instance.new("TextLabel")
+		statusLabel.Name = "Status"
+		statusLabel.BackgroundTransparency = 1
+		statusLabel.Position = UDim2.fromOffset(PAD, buttonsY + BUTTON_H)
+		statusLabel.Size = UDim2.fromOffset(boxW + MID_GAP + ownW, INFO_H)
+		statusLabel.Font = Enum.Font.Gotham
+		statusLabel.TextSize = 12
+		statusLabel.TextColor3 = rgb(palette.textDim)
+		statusLabel.TextXAlignment = Enum.TextXAlignment.Left
+		statusLabel.Parent = rootFrame
+
+		builtCols, builtRows = own.cols, own.rows
+	end
+
+	local function redraw()
+		if not rootFrame or builtCols ~= own.cols or builtRows ~= own.rows then
+			buildFrame()
+		end
+		rootFrame.Visible = model.open
+		redrawBox()
+		redrawOwn()
+		refreshControls()
+	end
+
+	-- ----- actions -----
+
+	function controller.takeAll()
+		local view = UiLayout.lootView(model, own.stacks, own.hasSnapshot)
+		if not view.takeAllEnabled then
+			return -- the button is only a hint, but a disabled one sends nothing
+		end
+		local cmd = UiLayout.lootTakeAllCmd(model)
+		if cmd then
+			send(cmd)
+		end
+	end
+
+	function controller.close()
+		local cmd = UiLayout.lootCloseCmd(model)
+		if cmd then
+			send(cmd)
+			redraw() -- shows "Closing..." until the server answers with lootClosed
+		end
+	end
+
+	-- ----- fed by EldoriaInventoryGrid (messages are already validated there) -----
+
+	function controller.onLoot(msg)
+		if UiLayout.lootApply(model, msg) then
+			redraw()
+		end
+	end
+
+	function controller.onLootClosed(msg)
+		if UiLayout.lootApplyClosed(model, msg) then
+			redraw()
+		end
+	end
+
+	-- invModel: the grid's view model (stacks, cols, rows, hasSnapshot).
+	function controller.onOwnModel(invModel)
+		own.stacks = invModel.stacks
+		own.cols = invModel.cols
+		own.rows = invModel.rows
+		own.hasSnapshot = invModel.hasSnapshot
+		if model.open then
+			redraw()
+		end
+	end
+
+	-- True while a loot window is open or closing (reject toasts then use the loot texts).
+	function controller.isOpen()
+		return model.open
+	end
+
+	table.insert(
+		connections,
+		UserInputService.InputBegan:Connect(function(input, processed)
+			if processed or not model.open then
+				return
+			end
+			if input.KeyCode == Enum.KeyCode.Escape then
+				controller.close()
+			end
+		end)
+	)
+
+	function controller.destroy()
+		for _, c in ipairs(connections) do
+			c:Disconnect()
+		end
+		connections = {}
+		if rootFrame then
+			rootFrame:Destroy()
+			rootFrame = nil
+		end
+	end
+
+	return controller
+end
+
+return Panel

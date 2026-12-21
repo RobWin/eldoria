@@ -28,7 +28,9 @@
 	    because a count above 1 cannot be told apart from the per-session starter kit inflation.
 	    The removed amount is recorded in `notes` (kind = "tool-clamp"), so it is auditable.
 	  * Other items are split into stacks of at most maxStack (deterministic: sorted itemIds,
-	    full stacks first, remainder last).
+	    full stacks first, remainder last). ItemData maxStack is 20 for most materials, with
+	    per-item overrides (e.g. Wood 10, BanditCoin 99); 99 is only the fallback for a
+	    definition without a valid maxStack.
 	  * Every migrated instance is secured = true (legacy items were never at extraction risk).
 	  * Equipped tools bind to the first unreferenced instance of that itemId. An equipped entry
 	    with no matching instance, a duplicate, or a non-string entry is quarantined.

@@ -1,0 +1,530 @@
+--[[
+	Eldoria – grid inventory panel (slice G4a, see docs/INVENTORY-PROTOCOL.md and INVENTORY-DESIGN.md).
+
+	ModuleScript. EldoriaClient passes its existing "EldoriaUI" gui, the loaded UiKit and an onToast callback;
+	the module creates no ScreenGui. Presentation only: the server owns the layout. The client sends
+	protocol commands (InventoryProtocol.validateCommand is applied to every command before it is sent)
+	through the RemoteEvent `InventoryCommand` and redraws only from server snapshots; nothing is moved
+	optimistically. All decisions about WHAT to ask are pure functions in UiLayout (invPlan, invClick,
+	invApplySnapshot, invBuildDrop) and are tested in Lune.
+
+	The remote does not exist yet (G3 creates it). It is located with FindFirstChild plus DescendantAdded
+	(never an unbounded WaitForChild). Until the first valid snapshot arrives hasSnapshot() is false and
+	EldoriaClient keeps showing the old count list.
+
+	Loot (G4b): `loot` and `lootClosed` messages and the own-inventory model are forwarded to
+EldoriaLootPanel (loaded here, sharing `send`); this module stays the only OnClientEvent consumer.
+
+Controls: Close button or Escape hides the panel. Click a stack to select it, T (or the Rotate button) previews a rotation, click an empty
+	cell to move there (green = fits, red = blocked), click a stack of the same item to merge, click the
+	selected stack again to deselect (with a rotate preview on: rotate in place), Q (or the Drop button)
+	drops the whole selected stack. The key R belongs to the hotbar and is not used.
+
+	Studio rendering and input coordinates are UNVERIFIED.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local LOAD_TIMEOUT = 10
+
+local sharedFolder = ReplicatedStorage:WaitForChild("Eldoria", LOAD_TIMEOUT)
+if not sharedFolder then
+	error("[InventoryGrid] ReplicatedStorage.Eldoria not found.")
+end
+
+local function loadShared(name)
+	local module = sharedFolder:WaitForChild(name, LOAD_TIMEOUT)
+	if not module then
+		error("[InventoryGrid] shared module " .. name .. " not found within " .. LOAD_TIMEOUT .. "s.")
+	end
+	return require(module)
+end
+
+local Protocol = loadShared("InventoryProtocol")
+local UiLayout = loadShared("UiLayout")
+local UiTheme = loadShared("UiTheme")
+
+local palette = UiTheme.palette
+local REMOTE_NAME = "InventoryCommand"
+local GAP = 3
+local CELL_MIN = 32
+local CELL_MAX = 52
+local PAD = 10
+local TITLE_H = 28
+local BUTTON_ROW_H = 30
+local INFO_H = 20
+local THROTTLE_RATE = 8 -- commands per second the client allows itself (the server allows about 10)
+local THROTTLE_BURST = 4
+local HOVER_OK = Color3.fromRGB(110, 190, 100)
+local HOVER_BAD = Color3.fromRGB(200, 70, 60)
+local HOVER_MERGE = Color3.fromRGB(230, 200, 70)
+
+local Grid = {}
+
+local function rgb(t)
+	return Color3.fromRGB(t[1], t[2], t[3])
+end
+
+-- opts: gui (ScreenGui), kit (UiKit), onToast(message, colorName). Returns the controller.
+function Grid.init(opts)
+	local gui = opts.gui
+	local kit = opts.kit
+	local onToast = opts.onToast or function() end
+
+	local model = UiLayout.invNewModel()
+	local bucket = UiLayout.throttleNew(THROTTLE_BURST)
+	local remote = nil
+	local connections = {}
+	local cellSize = CELL_MAX
+	local builtCols, builtRows = 0, 0
+	local hoverCx, hoverCy = nil, nil
+	local rootFrame, content, gridFrame, hitLayer, hoverFrame, stackLayer, infoLabel, rotateBtn, dropBtn
+
+	local controller = {}
+	local lootPanel = nil -- EldoriaLootPanel controller (G4b); nil when it failed to load
+
+	-- ----- remote lookup: FindFirstChild now, DescendantAdded later, never a blocking wait -----
+
+	local function connectRemote(r)
+		if remote or not r:IsA("RemoteEvent") then
+			return
+		end
+		remote = r
+		table.insert(
+			connections,
+			r.OnClientEvent:Connect(function(raw)
+				controller.onServerMessage(raw)
+			end)
+		)
+	end
+
+	local existing = ReplicatedStorage:FindFirstChild(REMOTE_NAME, true)
+	if existing then
+		connectRemote(existing)
+	else
+		local added
+		added = ReplicatedStorage.DescendantAdded:Connect(function(inst)
+			if inst.Name == REMOTE_NAME and inst:IsA("RemoteEvent") then
+				connectRemote(inst)
+				if remote then
+					added:Disconnect()
+				end
+			end
+		end)
+		table.insert(connections, added)
+	end
+
+	-- ----- sending -----
+
+	local function send(cmd)
+		if not remote then
+			return false
+		end
+		local clean = Protocol.validateCommand(cmd) -- only protocol-valid commands leave the client
+		if not clean then
+			return false
+		end
+		if not UiLayout.throttleTake(bucket, os.clock(), THROTTLE_RATE, THROTTLE_BURST) then
+			return false
+		end
+		remote:FireServer(clean)
+		return true
+	end
+
+	-- The loot window shares this module's single OnClientEvent consumer and send path (G4b).
+	local lootModule = script.Parent:FindFirstChild("EldoriaLootPanel")
+	if lootModule then
+		local ok, result = pcall(function()
+			return require(lootModule).init({ gui = gui, kit = kit, onToast = onToast, send = send })
+		end)
+		if ok then
+			lootPanel = result
+		else
+			warn("[InventoryGrid] loot panel unavailable: " .. tostring(result))
+		end
+	end
+
+	-- ----- drawing -----
+
+	local function clearChildren(frame)
+		for _, child in ipairs(frame:GetChildren()) do
+			child:Destroy()
+		end
+	end
+
+	local function setInfo(text)
+		if infoLabel then
+			infoLabel.Text = text
+		end
+	end
+
+	local function infoForSelection()
+		local sel = UiLayout.invSelected(model)
+		if not sel then
+			return "Click an item to select it."
+		end
+		local suffix = if model.pendingRot then " (rotated preview)" else ""
+		return sel.itemId .. " x" .. tostring(sel.quantity) .. suffix
+	end
+
+	local function placeRect(frame, rect)
+		local r = UiLayout.footprintRect(rect.x, rect.y, rect.w, rect.h, cellSize, GAP)
+		frame.Position = UDim2.fromOffset(r.x, r.y)
+		frame.Size = UDim2.fromOffset(r.w, r.h)
+	end
+
+	local function showHover(plan)
+		if not plan or not plan.rect or plan.kind == "none" then
+			hoverFrame.Visible = false
+			return
+		end
+		placeRect(hoverFrame, plan.rect)
+		local c = HOVER_OK
+		if plan.kind == "blocked" then
+			c = HOVER_BAD
+		elseif plan.kind == "merge" then
+			c = HOVER_MERGE
+		end
+		hoverFrame.BackgroundColor3 = c
+		hoverFrame.Visible = true
+	end
+
+	local function redrawStacks()
+		clearChildren(stackLayer)
+		hoverCx, hoverCy = nil, nil -- stacks changed under the cursor; recompute on the next move
+		for _, s in ipairs(model.stacks) do
+			local selected = s.instanceId == model.selectedId
+			local f = Instance.new("Frame")
+			f.Name = "Stack"
+			f.BackgroundColor3 = rgb(palette.panel)
+			f.BorderSizePixel = 0
+			placeRect(f, { x = s.x, y = s.y, w = s.w, h = s.h })
+			f.Parent = stackLayer
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, 5)
+			corner.Parent = f
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = rgb(if selected then palette.accent else palette.border)
+			stroke.Thickness = if selected then 2 else 1
+			stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			stroke.Parent = f
+
+			-- A square icon area centred in the footprint; drawIcon needs a square container.
+			local side = math.min(s.w, s.h) * cellSize + (math.min(s.w, s.h) - 1) * GAP - 8
+			local iconBox = Instance.new("Frame")
+			iconBox.Name = "Icon"
+			iconBox.AnchorPoint = Vector2.new(0.5, 0.5)
+			iconBox.Position = UDim2.fromScale(0.5, 0.5)
+			iconBox.Size = UDim2.fromOffset(side, side)
+			iconBox.BackgroundTransparency = 1
+			iconBox.BorderSizePixel = 0
+			iconBox.Parent = f
+			local ok = pcall(kit.drawIcon, iconBox, s.itemId)
+			if not ok then
+				iconBox:Destroy()
+			end
+
+			local text = UiLayout.formatCount(s.quantity)
+			if text ~= "" then
+				local count = Instance.new("TextLabel")
+				count.Name = "Count"
+				count.AnchorPoint = Vector2.new(1, 1)
+				count.Position = UDim2.new(1, -3, 1, -1)
+				count.Size = UDim2.fromOffset(40, 14)
+				count.BackgroundTransparency = 1
+				count.Font = Enum.Font.GothamBold
+				count.TextSize = 12
+				count.TextColor3 = rgb(palette.text)
+				count.TextStrokeTransparency = 0.4
+				count.TextXAlignment = Enum.TextXAlignment.Right
+				count.Text = text
+				count.ZIndex = 3
+				count.Parent = f
+			end
+		end
+		showHover(nil)
+		setInfo(infoForSelection())
+		if rotateBtn then
+			rotateBtn.TextTransparency = if UiLayout.invSelected(model) then 0 else 0.55
+			dropBtn.TextTransparency = rotateBtn.TextTransparency
+		end
+	end
+
+	-- (Re)builds the panel frame and the empty cells when the grid size from the snapshot changes.
+	local function buildFrame()
+		local visible = rootFrame ~= nil and rootFrame.Visible
+		if rootFrame then
+			rootFrame:Destroy()
+		end
+		local view = gui.AbsoluteSize
+		local availW = math.min(540, view.X - 40)
+		local availH = math.max(0, view.Y - 260)
+		cellSize = UiLayout.cellSizeFor(availW, availH, model.cols, model.rows, GAP, CELL_MIN, CELL_MAX)
+		local gridW = model.cols * cellSize + (model.cols - 1) * GAP
+		local gridH = model.rows * cellSize + (model.rows - 1) * GAP
+
+		rootFrame, content = kit.panel({
+			parent = gui,
+			name = "InventoryGridPanel",
+			title = "Inventory",
+			size = UDim2.fromOffset(
+				gridW + 2 * PAD,
+				TITLE_H + PAD + gridH + PAD + BUTTON_ROW_H + INFO_H + PAD
+			),
+			position = UDim2.new(0, 16, 0.5, 0),
+			anchorPoint = Vector2.new(0, 0.5),
+			visible = visible,
+		})
+
+		gridFrame = Instance.new("Frame")
+		gridFrame.Name = "Grid"
+		gridFrame.BackgroundTransparency = 1
+		gridFrame.Position = UDim2.fromOffset(PAD, PAD)
+		gridFrame.Size = UDim2.fromOffset(gridW, gridH)
+		gridFrame.Parent = content
+
+		for cy = 0, model.rows - 1 do
+			for cx = 0, model.cols - 1 do
+				local cell = Instance.new("Frame")
+				cell.Name = "Cell"
+				cell.BackgroundColor3 = rgb(palette.backgroundDeep)
+				cell.BorderSizePixel = 0
+				placeRect(cell, { x = cx, y = cy, w = 1, h = 1 })
+				cell.Parent = gridFrame
+			end
+		end
+
+		stackLayer = Instance.new("Frame")
+		stackLayer.Name = "Stacks"
+		stackLayer.BackgroundTransparency = 1
+		stackLayer.Size = UDim2.fromScale(1, 1)
+		stackLayer.ZIndex = 2
+		stackLayer.Parent = gridFrame
+
+		hoverFrame = Instance.new("Frame")
+		hoverFrame.Name = "Hover"
+		hoverFrame.BackgroundTransparency = 0.65
+		hoverFrame.BorderSizePixel = 0
+		hoverFrame.Visible = false
+		hoverFrame.ZIndex = 4
+		hoverFrame.Parent = gridFrame
+
+		-- One transparent button on top reads every click; the stack frames below are plain Frames.
+		hitLayer = Instance.new("TextButton")
+		hitLayer.Name = "Hit"
+		hitLayer.BackgroundTransparency = 1
+		hitLayer.Text = ""
+		hitLayer.AutoButtonColor = false
+		hitLayer.Size = UDim2.fromScale(1, 1)
+		hitLayer.ZIndex = 6
+		hitLayer.Parent = gridFrame
+
+		local function cellAt(input)
+			local origin = hitLayer.AbsolutePosition
+			return UiLayout.cellFromPoint(
+				0,
+				0,
+				cellSize,
+				GAP,
+				input.Position.X - origin.X,
+				input.Position.Y - origin.Y,
+				model.cols,
+				model.rows
+			)
+		end
+
+		hitLayer.InputChanged:Connect(function(input)
+			if input.UserInputType.Name ~= "MouseMovement" then
+				return
+			end
+			local cx, cy = cellAt(input)
+			if cx == hoverCx and cy == hoverCy then
+				return
+			end
+			hoverCx, hoverCy = cx, cy
+			if cx == nil then
+				showHover(nil)
+			else
+				showHover(UiLayout.invPlan(model, cx, cy))
+			end
+		end)
+		hitLayer.MouseLeave:Connect(function()
+			hoverCx, hoverCy = nil, nil
+			showHover(nil)
+		end)
+		hitLayer.InputBegan:Connect(function(input)
+			local kind = input.UserInputType.Name
+			if kind ~= "MouseButton1" and kind ~= "Touch" then
+				return
+			end
+			local cx, cy = cellAt(input)
+			if cx == nil then
+				return
+			end
+			local plan = UiLayout.invClick(model, cx, cy)
+			if plan.cmd then
+				send(plan.cmd) -- the snapshot that follows redraws; selection stays meanwhile
+			end
+			redrawStacks()
+		end)
+
+		-- Buttons row.
+		local function makeButton(text, x, onClick)
+			local b = Instance.new("TextButton")
+			b.Name = text .. "Button"
+			b.Position = UDim2.fromOffset(PAD + x, TITLE_H + PAD + gridH + PAD)
+			b.Size = UDim2.fromOffset(110, BUTTON_ROW_H - 4)
+			b.BackgroundColor3 = rgb(palette.panelLight)
+			b.BorderSizePixel = 0
+			b.Font = Enum.Font.GothamBold
+			b.TextSize = 13
+			b.TextColor3 = rgb(palette.accent)
+			b.Text = text
+			b.Parent = rootFrame
+			local c = Instance.new("UICorner")
+			c.CornerRadius = UDim.new(0, 5)
+			c.Parent = b
+			b.MouseButton1Click:Connect(onClick)
+			return b
+		end
+		rotateBtn = makeButton("Rotate [T]", 0, function()
+			controller.rotate()
+		end)
+		dropBtn = makeButton("Drop [Q]", 118, function()
+			controller.drop()
+		end)
+		makeButton("Close [Esc]", 236, function()
+			controller.setVisible(false)
+		end)
+
+		infoLabel = Instance.new("TextLabel")
+		infoLabel.Name = "Info"
+		infoLabel.BackgroundTransparency = 1
+		infoLabel.Position = UDim2.fromOffset(PAD, TITLE_H + PAD + gridH + PAD + BUTTON_ROW_H)
+		infoLabel.Size = UDim2.fromOffset(gridW, INFO_H)
+		infoLabel.Font = Enum.Font.Gotham
+		infoLabel.TextSize = 12
+		infoLabel.TextColor3 = rgb(palette.textDim)
+		infoLabel.TextXAlignment = Enum.TextXAlignment.Left
+		infoLabel.Parent = rootFrame
+
+		builtCols, builtRows = model.cols, model.rows
+	end
+
+	-- ----- actions (the keys and buttons call these) -----
+
+	function controller.rotate()
+		if UiLayout.invToggleRotate(model) then
+			redrawStacks()
+		end
+	end
+
+	function controller.drop()
+		local cmd = UiLayout.invBuildDrop(model)
+		if cmd then
+			send(cmd)
+		end
+	end
+
+	-- ----- server messages: validated, malformed ones ignored -----
+
+	function controller.onServerMessage(raw)
+		local msg = Protocol.validateServerMessage(raw)
+		if not msg then
+			return
+		end
+		if msg.t == "snapshot" then
+			if not UiLayout.invApplySnapshot(model, msg) then
+				return
+			end
+			if builtCols ~= model.cols or builtRows ~= model.rows or not rootFrame then
+				buildFrame()
+			end
+			redrawStacks()
+			if lootPanel then
+				lootPanel.onOwnModel(model)
+			end
+			if controller.onFirstSnapshot then
+				local cb = controller.onFirstSnapshot
+				controller.onFirstSnapshot = nil
+				cb()
+			end
+		elseif msg.t == "reject" then
+			if msg.code == "stale" then
+				return -- a fresh snapshot follows
+			end
+			local text = nil
+			if lootPanel and lootPanel.isOpen() then
+				text = UiLayout.lootRejectText(msg.code)
+			end
+			text = text or UiLayout.rejectText(msg.code)
+			if text then
+				onToast(text, "red")
+			end
+		elseif msg.t == "loot" then
+			if lootPanel then
+				lootPanel.onLoot(msg)
+			end
+		elseif msg.t == "lootClosed" then
+			if lootPanel then
+				lootPanel.onLootClosed(msg)
+			end
+		end
+	end
+
+	function controller.hasSnapshot()
+		return model.hasSnapshot and rootFrame ~= nil
+	end
+
+	function controller.isVisible()
+		return rootFrame ~= nil and rootFrame.Visible
+	end
+
+	function controller.setVisible(v)
+		if rootFrame then
+			rootFrame.Visible = v
+		end
+	end
+
+	function controller.toggle()
+		if rootFrame then
+			rootFrame.Visible = not rootFrame.Visible
+		end
+	end
+
+	table.insert(
+		connections,
+		UserInputService.InputBegan:Connect(function(input, processed)
+			if processed or not controller.isVisible() then
+				return
+			end
+			if input.KeyCode == Enum.KeyCode.T then
+				controller.rotate()
+			elseif input.KeyCode == Enum.KeyCode.Q then
+				controller.drop()
+			elseif input.KeyCode == Enum.KeyCode.Escape then
+				controller.setVisible(false)
+			end
+		end)
+	)
+
+	function controller.destroy()
+		for _, c in ipairs(connections) do
+			c:Disconnect()
+		end
+		connections = {}
+		if lootPanel then
+			lootPanel.destroy()
+			lootPanel = nil
+		end
+		if rootFrame then
+			rootFrame:Destroy()
+			rootFrame = nil
+		end
+	end
+
+	return controller
+end
+
+return Grid

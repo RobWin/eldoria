@@ -195,7 +195,9 @@ end
 	SurvivorCore's own client -> server inventory remotes (vendor systems/Inventory.luau:905-937,
 	wireRemotes). Eldoria drives the SurvivorCore inventory only through the server API, so the
 	port destroys these RemoteEvents right after Inventory.start(); clients cannot fire them.
-	Destroying a RemoteEvent disconnects its OnServerEvent handlers. No vendor patch.
+	Destroying a RemoteEvent disconnects its OnServerEvent handlers. This is done in the port, not
+	in the vendor file: the adopted SurvivorCore is Eldoria's own code and freely modifiable; since
+	adoption commit 405e866 only systems/Inventory.luau and systems/Crafting.luau were changed.
 ]]
 Adapter.DISABLED_INVENTORY_REMOTES = {
 	"InventorySwapSlots",
@@ -227,6 +229,94 @@ function Adapter.starterTopUp(held: any, tools: { string }): { { itemId: string,
 		end
 	end
 	return out
+end
+
+local function finiteNumber(value: any): boolean
+	return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
+end
+
+-- Layer 7a. Starter tool ids from a list ({ "OldSword", ... }, as Adapter.STARTER_TOOLS) or a
+-- set ({ OldSword = true }); anything else yields an empty set.
+local function starterSet(starterTools: any): { [string]: boolean }
+	local set: { [string]: boolean } = {}
+	if type(starterTools) ~= "table" then
+		return set
+	end
+	for k, v in pairs(starterTools) do
+		if type(k) == "number" and type(v) == "string" then
+			set[v] = true
+		elseif type(k) == "string" and v == true then
+			set[k] = true
+		end
+	end
+	return set
+end
+
+-- Layer 7a death drop from the LIVE projection (itemId -> count). Every held item drops fully,
+-- except a starter tool keeps min(held, 1). Counts are sanitized (non-finite, <= 0 and non-number
+-- ignored; fractions floored). drop + keep == sanitized held per item; drop never holds 0 or
+-- negative entries. Nothing is mutated; an empty drop (totalDropped 0) means: create NO bag.
+function Adapter.deathDrop(
+	projection: any,
+	starterTools: any
+): { drop: { [string]: number }, keep: { [string]: number }, totalDropped: number }
+	local drop: { [string]: number } = {}
+	local keep: { [string]: number } = {}
+	local total = 0
+	if type(projection) == "table" then
+		local starters = starterSet(starterTools)
+		for itemId, raw in pairs(projection) do
+			if type(itemId) == "string" and finiteNumber(raw) then
+				local held = math.floor(raw)
+				if held >= 1 then
+					local kept = if starters[itemId] then 1 else 0
+					if kept > 0 then
+						keep[itemId] = kept
+					end
+					local dropped = held - kept
+					if dropped > 0 then
+						drop[itemId] = dropped
+						total += dropped
+					end
+				end
+			end
+		end
+	end
+	return { drop = drop, keep = keep, totalDropped = total }
+end
+
+-- Layer 7a bag position (plain numbers in the result, no Roblox services). Inputs may be { x, y, z }
+-- tables or Roblox Vector3 values (Luau type "vector", read through lowercase x/y/z). The ground hit is used (+0.5 up) when finite and not below
+-- `fallenPartsDestroyHeight`; otherwise the spawn is used (+0.5 up, usedFallback = true).
+-- A death position that is non-finite or below the destroy height (void death) forces the
+-- fallback. An invalid spawn returns nil. An invalid destroy height is treated as no floor.
+function Adapter.bagPosition(
+	deathPosition: any,
+	groundHitPosition: any,
+	spawnPosition: any,
+	fallenPartsDestroyHeight: any
+): { x: number, y: number, z: number, usedFallback: boolean }?
+	local floorY = if finiteNumber(fallenPartsDestroyHeight) then fallenPartsDestroyHeight else -math.huge
+	local function valid(p: any): boolean
+		local kind = type(p)
+		return (kind == "table" or kind == "vector")
+			and finiteNumber(p.x)
+			and finiteNumber(p.y)
+			and finiteNumber(p.z)
+			and p.y >= floorY
+	end
+	if valid(deathPosition) and valid(groundHitPosition) then
+		return {
+			x = groundHitPosition.x,
+			y = groundHitPosition.y + 0.5,
+			z = groundHitPosition.z,
+			usedFallback = false,
+		}
+	end
+	if valid(spawnPosition) then
+		return { x = spawnPosition.x, y = spawnPosition.y + 0.5, z = spawnPosition.z, usedFallback = true }
+	end
+	return nil
 end
 
 --[[
@@ -986,8 +1076,9 @@ end
 	(h) Layer 4B quests. Vendor systems/Quests.luau runs accept -> progress -> complete; progress
 	comes from the same Progression stream as achievements. Eldoria's safety rules:
 	  * REWARDS ARE PAID BY ELDORIA, NOT BY THE VENDOR. Vendor grantRewards (Quests.luau:103-111)
-	    re-parks a reward whole when Inventory.add placed it only partially (Inventory.luau
-	    addQty returns false after a partial placement), so a parked reward could be paid twice.
+	    re-parks a reward whole when Inventory.add returned false (historically after a partial
+	    placement; since G2b-1 addQty is all or nothing, and since G2b-2b-1 the grid gate refuses a
+	    reward that does not fit), so a parked reward could be paid twice.
 	    toQuestDefs therefore registers every vendor def with EMPTY rewards and returns the
 	    validated Eldoria rewards separately; the port pays them on the vendor quest:completed
 	    hook through Port.add, at most once per (player UserId, quest id) (payQuestReward).
@@ -1277,7 +1368,8 @@ export type QuestPayout = {
 
 -- Pays one quest completion. The guard is claimed BEFORE anything is granted, so whatever happens
 -- while granting (partial placement, an error in `add`) the reward is never paid a second time.
--- `add(itemId, count)` returns the amount actually granted (Port.add); a non-number, NaN or
+-- `add(itemId, count)` returns the amount actually granted (the Port maps its all-or-nothing Port.add
+-- to count or 0; a refused entry lands in `missing`, it is kept nowhere); a non-number, NaN or
 -- out-of-range result is clamped to 0..count and an error counts as 0. Nothing is re-granted:
 -- what did not land is reported in `missing`. `rewardsById` is not mutated. Pure.
 function Adapter.payQuestReward(
