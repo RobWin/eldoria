@@ -295,3 +295,4 @@
 - [[BB-059-grid-inventory-and-capacity-gate]]
 - [[BB-061-eldoria-ground-bags]]
 - [[BB-062-player-profile-load-gate]]
+- [[BB-069-mouse-aim-movement-and-cursor-panels]]
