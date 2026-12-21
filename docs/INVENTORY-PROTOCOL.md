@@ -22,7 +22,7 @@ Table `{ op, id, x, y, rot, n, rev, bagId, itemId }`; unknown keys are stripped 
 Any missing, wrong-typed, NaN, infinite, negative, non-integer, oversized or boolean/table value gives `bad_request`.
 
 ## Server to client
-- `{t="snapshot", rev, w, h, stacks=[{instanceId,itemId,quantity,secured,x,y,rotated,w,h}]}`: built by a whitelist (`encodeSnapshot`). NEVER copy a whole entry: `cloneEntry` keeps `extras`, which is private rule data. At most 360 stacks.
+- `{t="snapshot", rev, w, h, stacks=[{instanceId,itemId,quantity,secured,x,y,rotated,w,h}]}`: built by a whitelist (`encodeSnapshot`). NEVER copy a whole entry: `cloneEntry` keeps `extras`, which is private rule data. At most 360 stacks. Per-stack `w`,`h` are the EFFECTIVE footprint (already swapped when `rotated` is true): the client draws `w x h` cells at (x,y) and never swaps again; for a client-side rotate preview it swaps once itself.
 - `{t="reject", code, rev}`: `code` from the closed set below; an unknown code is encoded as `bad_request`.
 - `{t="loot", bagId, items=[{itemId,count,w,h}], rev}`: at most 64 items.
 - `{t="lootClosed", bagId}`.
