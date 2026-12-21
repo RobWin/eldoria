@@ -57,6 +57,8 @@ local expected = {
 	"src/server/ProductCatalog.luau",
 	"src/server/TelemetryEvents.luau",
 	"src/server/Telemetry.luau",
+	"src/server/PlayerLoadGate.luau",
+	"tests/shared/PlayerLoadGateCases.luau",
 }
 
 local missing = {}

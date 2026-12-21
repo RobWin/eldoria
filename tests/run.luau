@@ -365,6 +365,15 @@ for _, case in ipairs(require("./shared/TelemetryCases")) do
 	table.insert(suites, { case = case, subject = { Events = telemetryEvents, Telemetry = telemetry } })
 end
 
+-- Pure per-player profile load gate (#12 slice 1a), fake clock; plus a static scan of its wiring.
+local playerLoadGate = luau.load(fs.readFile("src/server/PlayerLoadGate.luau"), {
+	debugName = "PlayerLoadGate",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/PlayerLoadGateCases")) do
+	table.insert(suites, { case = case, subject = { gate = playerLoadGate, io = guardIo } })
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case
