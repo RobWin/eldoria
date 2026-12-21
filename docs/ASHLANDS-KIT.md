@@ -48,7 +48,7 @@ Priority 1 = first slice (built), 2 = next, 3 = later. Ids are final; all start 
 | 1 | `env-ashlands-bone-spike-fence` | 16-stud fence segment, snaps end to end | built, LOD0-2 |
 | 2 | war-gate modules: gate-span variants (closed portcullis, broken), corner tower, palisade corner/end piece, stair/ramp to the wall walk | | not built |
 | 2 | lava-river bank pieces and a volcano rim/cone landmark mesh (phase 3.1 of the landscape plan) | | not built |
-| 2 | orc dwellings: hide tent hut, war drum, banner post (old ENV-406..408 exist as the earlier kit) | | not built |
+| 2 | `env-ashlands-war-drum`, `-banner-post`, `-hide-tent`: orc dwelling scatter pieces (old ENV-406..408 exist as the earlier kit) | built 2026-12-21 after the first slice, LOD0-2, not yet through a second Acceptance review | built |
 | 3 | cave mouth / underground fortress entrance, dragon-cave entrance, obsidian bridge, hand-made landmark LODs | | not built |
 
 Why these two landmarks: the **war gate** reads from afar as a black, horned, spiked arch with a 148-stud frontage and is the natural fortress entrance on a raid map; the **spire** reads from several hundred studs as a leaning needle with a glowing platform and is the navigation anchor (a vertical contrast to the horizontal gate).
@@ -79,6 +79,9 @@ Collision proxies (boxes and convex hulls, `Box`/`Hull`): gate towers (hulls), l
 | `env-ashlands-ash-boulder` | 560 / 140 / 40 | 19.1 x 16.1 x 8.1 | hull (124) |
 | `env-ashlands-lava-crust-rock` | 560 / 140 / 40 | 21.7 x 16.7 x 4.4 | hull (150) |
 | `env-ashlands-bone-spike-fence` | 442 / 136 / 40 | 16.0 x 3.9 x 8.8 | box (12) |
+| `env-ashlands-war-drum` | 258 / 122 / 74 | 7.6 x 7.8 x 6.0 | hull (44) |
+| `env-ashlands-banner-post` | 264 / 66 / 38 | 15.0 x 6.0 x 19.1 | pole box (12), banner and horns visual only |
+| `env-ashlands-hide-tent` | 242 / 88 / 28 | 14.3 x 14.3 x 12.7 | hull (52), not enterable |
 
 The trim sheet did not change the scatter triangle counts (no face exceeded the cut rule). LOD1/LOD2 use the same seeds and silhouettes with fewer parts and sides. The fence keeps the Greenvale post spacing (posts at x = 0.14 and 2.38 m) so segments chain. Each LOD0 GLB is about 3.4-3.9 MB with the embedded maps (generated, ignored by Git).
 

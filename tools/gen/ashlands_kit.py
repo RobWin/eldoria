@@ -881,6 +881,91 @@ def build_fence():
                "notes": "Single thin box collision proxy."}
 
 
+# ---- orc dwelling pieces (priority 2): war drum, banner post, hide tent
+def make_war_drum():
+    def make(a, lod):
+        char, cloth, iron, bone = AM("char wood"), AM("red cloth"), AM("iron"), AM("bone")
+        sides = (8, 6, 5)[lod]
+        C.cylinder(a, "drum body", 0.75, 0.95, char, loc=(0, 0, 0.95), sides=sides, radius_top=0.85, bevel=0, smooth=False)
+        C.cylinder(a, "drum skin", 0.86, 0.08, cloth, loc=(0, 0, 1.46), sides=sides, bevel=0, smooth=False)
+        if lod < 2:
+            for z in (0.7, 1.25):
+                C.cylinder(a, f"drum band {z}", 0.82 + 0.1 * (z - 0.7), 0.1, iron, loc=(0, 0, z), sides=sides, bevel=0, smooth=False)
+        for k in range(3):
+            t = 2 * math.pi * k / 3 + 0.4
+            stake(a, f"drum leg {k}", char, (1.15 * math.cos(t), 1.15 * math.sin(t), 0.0), (0.5 * math.cos(t), 0.5 * math.sin(t), 1.1), 0.1, sides=4)
+        if lod == 0:
+            for sx in (-1, 1):
+                stake(a, f"drum stick {sx}", bone, (sx * 0.45, -0.75, 1.5), (sx * 0.7, -1.3, 1.62), 0.045, sides=4)
+            skull(a, "drum", (0.0, -0.98, 0.95), 0.3, bone, AM("basalt dark"))
+
+    def build():
+        b = Build("env-ashlands-war-drum", "Ashlands War Drum", max_tris=700, xy_tol=1.0,
+                  props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.1, "eldoria_pivot_note": "ground at the drum centre; skull faces -Y"})
+        o = lod_loop(b, make, (1, 2), embed=0.05)
+        b.col_hull("drum hull", [tuple(v.co) for v in o.data.vertices], "mesh")
+        return b, {"description": "Ashlands orc war drum: a charred wood drum with a red hide skin, iron bands, three pointed legs, a skull on the front and two bone sticks; LOD0/1/2 provided.",
+                   "max_triangles": 700, "generator": f"{GENERATOR} (make_war_drum)", "pivot": "ground at the centre; embedded 0.05 m",
+                   "notes": "Hull collision proxy around the drum and legs."}
+    return build
+
+
+def make_banner_post():
+    def make(a, lod):
+        char, cloth, iron, bone = AM("char wood"), AM("red cloth"), AM("iron"), AM("bone")
+        log(a, "pole", char, 0.0, 0.0, 5.0, 0.16, (0.05, 0.0), sides=(6, 5, 4)[lod], pts=3)
+        B(a, "crossbar", (2.2, 0.12, 0.12), iron, (0.0, 0.0, 4.35))
+        B(a, "banner", (1.5, 0.05, 2.3), cloth, (0.0, -0.03, 3.15))
+        if lod < 2:
+            for sx in (-1, 1):
+                B(a, f"banner tooth {sx}", (0.5, 0.05, 0.5), cloth, (sx * 0.5, -0.03, 1.85), (0, 45, 0))
+        if lod == 0:
+            skull(a, "banner", (0.0, -0.2, 5.15), 0.38, bone, AM("basalt dark"))
+            for sx in (-1, 1):
+                horn(a, f"banner horn {sx}", bone, (sx * 1.05, 0.0, 4.4), sx, 0.7, 0.07, sweep=120, sides=4)
+            for k in range(3):
+                t = 2 * math.pi * k / 3
+                stake(a, f"banner brace {k}", char, (0.9 * math.cos(t), 0.9 * math.sin(t), 0.0), (0.12 * math.cos(t), 0.12 * math.sin(t), 1.5), 0.08, sides=4)
+
+    def build():
+        b = Build("env-ashlands-banner-post", "Ashlands Banner Post", max_tris=700, xy_tol=1.0,
+                  props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.2, "eldoria_pivot_note": "ground at the pole; banner faces -Y"})
+        lod_loop(b, make, (1, 2), embed=0.1)
+        b.col_box("pole", (0.5, 0.5, 5.0), (0.0, 0.0, 2.5), "mesh")
+        return b, {"description": "Ashlands banner post: a tall charred pole with an iron crossbar, a red war banner with a toothed hem, a skull on top and bone horns; LOD0/1/2 provided.",
+                   "max_triangles": 700, "generator": f"{GENERATOR} (make_banner_post)", "pivot": "ground at the pole; embedded 0.1 m",
+                   "notes": "Thin box collision proxy around the pole only (banner and horns are visual)."}
+    return build
+
+
+def make_hide_tent():
+    def make(a, lod):
+        char, cloth, bone, dark = AM("char wood"), AM("red cloth"), AM("bone"), AM("basalt dark")
+        sides = (8, 6, 5)[lod]
+        C.cylinder(a, "tent hide", 2.0, 2.6, cloth, loc=(0, 0, 1.3), sides=sides, radius_top=0.18, bevel=0, smooth=False)
+        B(a, "tent door", (1.0, 0.1, 1.45), dark, (0.0, -1.56, 0.66), (-35, 0, 0))
+        if lod < 2:
+            for k in range(4):
+                t = 2 * math.pi * k / 4 + 0.78
+                stake(a, f"tent peg {k}", char, (2.3 * math.cos(t), 2.3 * math.sin(t), 0.0), (2.0 * math.cos(t), 2.0 * math.sin(t), 0.5), 0.08, sides=4)
+        if lod == 0:
+            for sx in (-1, 1):
+                stake(a, f"tent pole {sx}", char, (sx * 0.75, -1.8, 0.0), (sx * 0.55, -1.0, 1.35), 0.09, sides=4)
+            for k, sx in enumerate((-0.35, 0.0, 0.35)):
+                stake(a, f"tent top pole {k}", char, (sx * 0.3, 0.0, 2.45), (sx * 1.1, 0.0, 3.5), 0.07, sides=4)
+            skull(a, "tent", (0.0, -0.9, 1.85), 0.3, bone, dark)
+
+    def build():
+        b = Build("env-ashlands-hide-tent", "Ashlands Hide Tent", max_tris=900, xy_tol=1.5,
+                  props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.1, "eldoria_pivot_note": "ground at the tent centre; door faces -Y"})
+        o = lod_loop(b, make, (1, 2), embed=0.05)
+        b.col_hull("tent hull", [tuple(v.co) for v in o.data.vertices], "mesh")
+        return b, {"description": "Ashlands orc hide tent: a conical red hide tent (about 4 m across, 2.6 m high), a dark door gap, crossed top poles, pegs and a skull over the entrance; LOD0/1/2 provided. Visual blockout; not enterable.",
+                   "max_triangles": 900, "generator": f"{GENERATOR} (make_hide_tent)", "pivot": "ground at the centre; embedded 0.05 m",
+                   "notes": "Hull collision proxy; the door is a dark recess in the cone, there is no interior."}
+    return build
+
+
 BUILDERS = {
     "env-ashlands-war-gate": build_war_gate,
     "env-ashlands-obsidian-spire": build_obsidian_spire,
@@ -891,6 +976,9 @@ BUILDERS = {
     "env-ashlands-ash-boulder": make_ash_boulder(),
     "env-ashlands-lava-crust-rock": make_lava_rock(),
     "env-ashlands-bone-spike-fence": build_fence,
+    "env-ashlands-war-drum": make_war_drum(),
+    "env-ashlands-banner-post": make_banner_post(),
+    "env-ashlands-hide-tent": make_hide_tent(),
 }
 
 
