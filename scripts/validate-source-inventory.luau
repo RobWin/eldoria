@@ -59,6 +59,7 @@ local expected = {
 	"src/server/GroundBagService.luau",
 	"src/server/InventoryCommands.luau",
 	"src/server/EquipmentOwner.luau",
+	"src/server/EquipmentVisuals.luau",
 	"src/server/EldoriaRegen.server.luau",
 	"src/client/EldoriaSurvival.client.luau",
 	"src/shared/Eldoria/SurvivalDefs.luau",

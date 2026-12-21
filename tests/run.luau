@@ -937,6 +937,31 @@ for _, case in ipairs(require("./shared/EquipmentVisualCases")) do
 	})
 end
 
+-- S5b server armor applier: apply() runs on Lune's Roblox Instances; start() is guarded by source text.
+local equipmentVisuals = luau.load(fs.readFile("src/server/EquipmentVisuals.luau"), {
+	debugName = "EquipmentVisuals",
+	environment = {
+		Instance = roblox.Instance,
+		Vector3 = roblox.Vector3,
+		CFrame = roblox.CFrame,
+		Color3 = roblox.Color3,
+		Enum = roblox.Enum,
+	},
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/EquipmentVisualsCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			visuals = equipmentVisuals,
+			defs = equipmentVisualDefs,
+			resolver = equipmentVisualResolver,
+			roblox = roblox,
+			read = fs.readFile,
+		},
+	})
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case

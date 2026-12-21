@@ -63,6 +63,7 @@ local ledgers = {}
 local gate = nil -- InventoryGate (G2b-2b-1): the grid capacity authority, installed in the vendor Inventory
 local grants = nil -- InventoryGrants on the vendor Inventory + gate (all grid-aware grant logic)
 local equipment = nil -- S2b-2b: EquipmentOwner built by Port.startEquipment (only the Port names gate/grants)
+local equipmentVisuals = nil -- S5b: EquipmentVisuals controller (display only), started after the owner
 
 local combatStarted = false
 local Mobs = nil -- vendor systems/Mobs module table after startCombat()
@@ -1437,6 +1438,12 @@ function Port.startEquipment(worldDeps)
 			mode = worldDeps.mode,
 			isStarter = worldDeps.isStarter,
 			warn = worldDeps.warn,
+			-- S5b display hook: only marks the player dirty (the applier defers the rebuild).
+			onChanged = function(p)
+				if equipmentVisuals ~= nil then
+					equipmentVisuals.markDirty(p)
+				end
+			end,
 		})
 		-- S3: armor reduces only damage a player receives (mob hits, PvP) via the vendor hook.
 		local owned = equipment
@@ -1451,6 +1458,22 @@ function Port.startEquipment(worldDeps)
 		equipment = nil
 		warn("[Eldoria] equipment failed to start: " .. tostring(err))
 		return false
+	end
+	-- S5b visible armor (display only, never authoritative). Separate pcall: if the applier fails to
+	-- start, equipment still works without visuals.
+	local owned = equipment
+	local okVis, visErr = pcall(function()
+		local EquipmentVisuals = require(script.Parent.EquipmentVisuals)
+		equipmentVisuals = EquipmentVisuals.start({
+			view = owned.view,
+			warn = worldDeps.warn,
+		})
+	end)
+	if not okVis then
+		equipmentVisuals = nil
+		warn(
+			"[Eldoria] equipment visuals failed to start (equipment works without them): " .. tostring(visErr)
+		)
 	end
 	return true
 end

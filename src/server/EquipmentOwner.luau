@@ -23,6 +23,11 @@
 	  isStarter(entry) -> boolean   entry = { instanceId, itemId, extras } (death rule exemption)
 	  warn(text)     diagnostics sink
 
+	deps (optional):
+	  onChanged(p)   S5b display hook: called (pcall'd) once after every state write, from touch,
+	                 and once from forget. Never on a reject or a rollback. A raise is warned and
+	                 changes no result. Display only: never authoritative.
+
 	API (player is opaque; every function is synchronous and bounded):
 	  equip(p, instanceId, slot?) -> true | false, code
 	      loaded, alive, stackOf (not_found, secured -> not_allowed), planEquip with
@@ -155,6 +160,8 @@ function EquipmentOwner.new(deps: any): Owner
 	end
 	local isLoaded, isAlive, heldWeaponId = deps.isLoaded, deps.isAlive, deps.heldWeaponId
 	local mode, isStarter, warnSink = deps.mode, deps.isStarter, deps.warn
+	local onChanged = deps.onChanged
+	assert(onChanged == nil or type(onChanged) == "function", "deps.onChanged must be a function or nil")
 
 	local states: { [any]: any } = {}
 	local limbos: { [any]: { any } } = {}
@@ -167,11 +174,23 @@ function EquipmentOwner.new(deps: any): Owner
 		return states[player] or core.new()
 	end
 
+	-- S5b display hook (optional); a raise is warned, never propagated.
+	local function notify(player: any)
+		if onChanged == nil then
+			return
+		end
+		local ok, err = pcall(onChanged, player)
+		if not ok then
+			report("onChanged raised: " .. tostring(err))
+		end
+	end
+
 	local function touch(player: any)
 		local ok, err = pcall(gate.touch, player)
 		if not ok then
 			report("touch raised: " .. tostring(err))
 		end
+		notify(player)
 	end
 
 	local function park(player: any, gridEntry: any, why: string)
@@ -547,6 +566,7 @@ function EquipmentOwner.new(deps: any): Owner
 		end
 		states[player] = nil
 		limbos[player] = nil
+		notify(player)
 	end
 
 	return owner

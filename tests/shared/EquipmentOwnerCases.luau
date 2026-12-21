@@ -61,7 +61,19 @@ local function env(s: any, opts: any?): any
 	local core = s.core.create(o.cfg)
 	local ownerGrants = if o.wrapGrants then o.wrapGrants(grants) else grants
 	local ownerGate = if o.wrapGate then o.wrapGate(gate) else gate
+	-- S5b: onChanged calls are counted in changes (o.noHook omits the hook, o.hookRaises raises).
+	local changes = { n = 0 }
+	local hook = nil
+	if not o.noHook then
+		hook = function(_: any)
+			changes.n += 1
+			if o.hookRaises then
+				error("hook boom")
+			end
+		end
+	end
 	local eq = s.equip.new({
+		onChanged = hook,
 		grants = ownerGrants,
 		gate = ownerGate,
 		defs = s.items,
@@ -94,6 +106,7 @@ local function env(s: any, opts: any?): any
 		world = world,
 		warnings = warnings,
 		eq = eq,
+		changes = changes,
 	}
 	-- Ledger invariant plus "never equipped and in the grid at once".
 	function e.check(label: string)
@@ -505,6 +518,7 @@ local cases: { Case } = {
 				gate.stackOf(p, cap) ~= nil and e.slot("head") == nil,
 				"cap back in the grid, not equipped"
 			)
+			expect(e.changes.n == 0, "S5b: take-raise rollback does not notify")
 			expect(eq.equip(p, cap), "cap on")
 			e.check("cap on")
 			armInsert = true
@@ -513,6 +527,7 @@ local cases: { Case } = {
 			expect(a == false and b == "unavailable", "insert raise -> unavailable, got " .. tostring(b))
 			e.check("unequip raise")
 			expect(e.slot("head") == cap and gate.stackOf(p, cap) == nil, "cap still equipped only")
+			expect(e.changes.n == 1, "S5b: unequip-raise undo does not notify, got " .. e.changes.n)
 		end,
 	},
 	{
@@ -1001,6 +1016,165 @@ local cases: { Case } = {
 				})
 				expect(owner.totalArmor({}) == 0, bad .. " -> 0")
 				expect(warned == 1, bad .. " warned once")
+			end
+		end,
+	},
+	{
+		name = "S5b onChanged: once per state write (equip, unequip, hardcore death, reconcileReplace, forget)",
+		run = function(s)
+			local e = env(s)
+			local p, eq, world = e.p, e.eq, e.world
+			local cap = e.add("LeatherCap")
+			local jerkin = e.add("LeatherJerkin")
+			expect(eq.equip(p, cap), "cap on")
+			expect(e.changes.n == 1, "equip -> 1, got " .. e.changes.n)
+			expect(eq.unequip(p, "head"), "cap off")
+			expect(e.changes.n == 2, "unequip -> 2, got " .. e.changes.n)
+			expect(eq.equip(p, cap) and eq.equip(p, jerkin), "two on")
+			expect(e.changes.n == 4, "two equips -> 4, got " .. e.changes.n)
+			-- Rejects write nothing and do not notify.
+			eq.equip(p, "nope")
+			eq.equip(p, 5)
+			eq.unequip(p, "feet")
+			eq.unequip(p, "tail")
+			world.alive = false
+			eq.equip(p, e.add("TravelBoots"))
+			expect(e.changes.n == 4, "rejects -> unchanged, got " .. e.changes.n)
+			-- Normal death keeps everything: no write, no call.
+			eq.deathDrop(p)
+			expect(e.changes.n == 4, "normal death -> unchanged")
+			world.mode = "hardcore"
+			local basket = eq.deathDrop(p)
+			expect(basket.LeatherCap == 1 and basket.LeatherJerkin == 1, "hardcore drops both")
+			expect(e.changes.n == 5, "hardcore death -> 5, got " .. e.changes.n)
+			eq.deathDrop(p)
+			expect(e.changes.n == 5, "idempotent death -> unchanged")
+			world.alive = true
+			world.mode = "normal"
+			expect(eq.equip(p, e.add("CopperRing")), "ring on")
+			expect(e.changes.n == 6, "equip -> 6")
+			expect(#eq.reconcileReplace(p) == 1, "one piece returned")
+			expect(e.changes.n == 7, "reconcileReplace -> 7, got " .. e.changes.n)
+			expect(#eq.reconcileReplace(p) == 0, "empty reconcile")
+			expect(e.changes.n == 7, "empty reconcile writes nothing -> unchanged")
+			eq.forget(p)
+			expect(e.changes.n == 8, "forget -> 8, got " .. e.changes.n)
+			e.check("end")
+		end,
+	},
+	{
+		name = "S5b onChanged: never on rollbacks; once on the unequip raise path that writes the state",
+		run = function(s)
+			-- Swap rollback (displaced insert fails): state not written, no call.
+			local armed = false
+			local e = env(s, {
+				wrapGrants = function(g: any)
+					return proxy(g, {
+						insertEntry = function(player: any, entry: any)
+							if armed and entry.itemId == "LeatherCap" then
+								return false, "unavailable"
+							end
+							return g.insertEntry(player, entry)
+						end,
+					})
+				end,
+			})
+			local p, eq = e.p, e.eq
+			local cap = e.add("LeatherCap")
+			local helm = e.add("IronHelm")
+			expect(eq.equip(p, cap), "cap on")
+			expect(e.changes.n == 1, "one call")
+			armed = true
+			local a = eq.equip(p, helm)
+			armed = false
+			expect(a == false and e.slot("head") == cap, "swap rolled back")
+			expect(e.changes.n == 1, "rollback -> unchanged, got " .. e.changes.n)
+			e.check("rollback")
+
+			-- Unequip raise with an unreadable grid: the forward write at the raise path notifies once.
+			local armed2 = false
+			local e2 = env(s, {
+				wrapGrants = function(g: any)
+					return proxy(g, {
+						insertEntry = function(player: any, entry: any)
+							if armed2 then
+								error("insert boom")
+							end
+							return g.insertEntry(player, entry)
+						end,
+					})
+				end,
+				wrapGate = function(gate: any)
+					return proxy(gate, {
+						stackOf = function(player: any, id: string)
+							if armed2 then
+								error("grid unreadable")
+							end
+							return gate.stackOf(player, id)
+						end,
+					})
+				end,
+			})
+			local cap2 = e2.add("LeatherCap")
+			expect(e2.eq.equip(e2.p, cap2), "cap on")
+			expect(e2.changes.n == 1, "one call")
+			armed2 = true
+			local b = e2.eq.unequip(e2.p, "head")
+			armed2 = false
+			expect(b == false and e2.slot("head") == nil, "slot cleared on the raise path")
+			expect(e2.changes.n == 2, "raise-path write -> 2, got " .. e2.changes.n)
+			e2.check("raise path")
+		end,
+	},
+	{
+		name = "S5b onChanged: a raising hook is warned and changes no result; absent is fine; non-function asserts",
+		run = function(s)
+			local e = env(s, { hookRaises = true })
+			local p, eq = e.p, e.eq
+			local cap = e.add("LeatherCap")
+			local ok, code = eq.equip(p, cap)
+			expect(ok == true and code == nil, "equip still ok")
+			expect(e.slot("head") == cap and e.changes.n == 1, "state written, hook called")
+			expect(e.warned("onChanged raised"), "warned")
+			local ok2, code2 = eq.unequip(p, "head")
+			expect(ok2 == true and code2 == nil and e.slot("head") == nil, "unequip still ok")
+			eq.forget(p)
+			expect(e.changes.n == 3, "forget called the hook")
+			e.check("raising hook")
+
+			local quiet = env(s, { noHook = true })
+			local cap2 = quiet.add("LeatherCap")
+			expect(quiet.eq.equip(quiet.p, cap2) and quiet.eq.unequip(quiet.p, "head"), "no hook works")
+			quiet.eq.forget(quiet.p)
+			expect(quiet.changes.n == 0 and not quiet.warned("onChanged"), "no calls without a hook")
+
+			local noop = function(): any
+				return nil
+			end
+			local base: any = {
+				grants = { takeEntry = noop, insertEntry = noop },
+				gate = { stackOf = noop, canSwap = noop, touch = noop, snapshot = noop, restore = noop },
+				defs = {},
+				equipmentCore = {
+					new = noop,
+					planEquip = noop,
+					planUnequip = noop,
+					deathOutcome = noop,
+					SLOT_ORDER = {},
+				},
+				isLoaded = noop,
+				isAlive = noop,
+				heldWeaponId = noop,
+				mode = noop,
+				isStarter = noop,
+				warn = noop,
+			}
+			expect(pcall(s.equip.new, base), "absent onChanged accepted")
+			local bads: { any } = { true, "x", 5, {} }
+			for _, bad in bads do
+				local d = table.clone(base)
+				d.onChanged = bad
+				expect(not pcall(s.equip.new, d), "non-function onChanged asserts")
 			end
 		end,
 	},

@@ -124,6 +124,68 @@ function EquipmentVisualDefs.all(): { [string]: Spec }
 	return SPECS
 end
 
+--[[
+	S5b: race-outfit piece name -> hide token (HIDE_TOKENS convention) or nil (never hidden).
+	Names are the kit accessory names of assets/specs/characters-*-v2.json (an optional race prefix
+	Dwarf_/Elf_/Human_/Orc_ is ignored) and the procedural part names of EldoriaRaceSystem
+	REMOVABLE_PARTS. The key is the first word before "_" (e.g. "Hair_Swept" -> "Hair").
+	  hat    : Helmet, Cap, Circlet, Hat, Hood          (head armor)
+	  hair   : Hair, LongHair, Topknot, Braid           (head armor)
+	  shirt  : ChestPlate/Chestplate, Tunic, Jerkin, Robe, Tabard, Apron, WarHarness (torso cover only)
+	  pants  : WarKilt, Tassets                          (upper-leg cover)
+	  shoes  : Boot, BootLeather
+	  gloves : Bracer, BracerLeather
+	  nil    : race features (Ears, ElfEar, Beard, BeardBraid, Brows, Brow, BrowRidge, Tusks, Tusk) and
+	           everything worn over armor (Cape, Cloak, Mantle, Scarf, FurCollar, Pauldron, FurPauldron,
+	           IronPauldron, ShoulderPlate, ShoulderGuard, Belt, ToolBelt, BeltPouch, Quiver, Goggles).
+]]
+local OUTFIT_TOKENS: { [string]: string } = {
+	Helmet = "hat",
+	Cap = "hat",
+	Circlet = "hat",
+	Hat = "hat",
+	Hood = "hat",
+	Hair = "hair",
+	LongHair = "hair",
+	Topknot = "hair",
+	Braid = "hair",
+	ChestPlate = "shirt",
+	Chestplate = "shirt",
+	Tunic = "shirt",
+	Jerkin = "shirt",
+	Robe = "shirt",
+	Tabard = "shirt",
+	Apron = "shirt",
+	WarHarness = "shirt",
+	WarKilt = "pants",
+	Tassets = "pants",
+	Boot = "shoes",
+	BootLeather = "shoes",
+	Bracer = "gloves",
+	BracerLeather = "gloves",
+}
+table.freeze(OUTFIT_TOKENS)
+
+local RACE_PREFIXES = { "Dwarf_", "Elf_", "Human_", "Orc_" }
+
+function EquipmentVisualDefs.outfitToken(name: any): string?
+	if type(name) ~= "string" or name == "" or #name > 64 then
+		return nil
+	end
+	local base = name
+	for _, prefix in RACE_PREFIXES do
+		if string.sub(base, 1, #prefix) == prefix then
+			base = string.sub(base, #prefix + 1)
+			break
+		end
+	end
+	local word = string.match(base, "^([^_]+)")
+	if word == nil then
+		return nil
+	end
+	return OUTFIT_TOKENS[word]
+end
+
 function EquipmentVisualDefs.color(colorKey: any): Color?
 	if type(colorKey) ~= "string" then
 		return nil

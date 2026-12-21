@@ -217,6 +217,138 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "S5b outfitToken: every kit piece name of the v2 specs maps as documented; race features nil",
+		run = function(s)
+			local expected: { [string]: string | false } = {
+				-- Dwarf
+				Dwarf_Helmet = "hat",
+				Dwarf_Beard = false,
+				Dwarf_BeardBraid_L = false,
+				Dwarf_BeardBraid_R = false,
+				Dwarf_Pauldron_L = false,
+				Dwarf_Pauldron_R = false,
+				Dwarf_Chestplate = "shirt",
+				Dwarf_Apron = "shirt",
+				Dwarf_Belt = false,
+				Dwarf_Bracer_L = "gloves",
+				Dwarf_Bracer_R = "gloves",
+				Dwarf_Boot_L = "shoes",
+				Dwarf_Boot_R = "shoes",
+				Dwarf_Goggles = false,
+				-- Elf
+				Elf_Hair_Long = "hair",
+				Elf_Ears = false,
+				Elf_Circlet = "hat",
+				Elf_Cloak = false,
+				Elf_Mantle = false,
+				Elf_Tunic = "shirt",
+				Elf_Pauldron_L = false,
+				Elf_Pauldron_R = false,
+				Elf_Bracer_L = "gloves",
+				Elf_Bracer_R = "gloves",
+				Elf_Belt = false,
+				Elf_Quiver = false,
+				Elf_Boot_L = "shoes",
+				Elf_Boot_R = "shoes",
+				-- Human
+				Hair_Swept = "hair",
+				Hair_Short = "hair",
+				Hair_Braid = "hair",
+				Brows_Stern = false,
+				ShoulderPlate_L = false,
+				ShoulderPlate_R = false,
+				ChestPlate = "shirt",
+				Tabard = "shirt",
+				Cape = false,
+				Scarf = false,
+				Belt = false,
+				Bracer_L = "gloves",
+				Bracer_R = "gloves",
+				Boot_L = "shoes",
+				Boot_R = "shoes",
+				BracerLeather_L = "gloves",
+				BracerLeather_R = "gloves",
+				BootLeather_L = "shoes",
+				BootLeather_R = "shoes",
+				Hood_Ranger = "hat",
+				Mantle_Ranger = false,
+				Jerkin_Leather = "shirt",
+				Quiver = false,
+				Robe_Mage = "shirt",
+				Hat_Mage = "hat",
+				BeltPouch_Mage = false,
+				Apron_Smith = "shirt",
+				Goggles_Smith = false,
+				ToolBelt_Builder = false,
+				Cap_Builder = "hat",
+				Tassets = "pants",
+				-- Orc
+				Orc_Topknot = "hair",
+				Orc_Braid = "hair",
+				Orc_Tusks = false,
+				Orc_BrowRidge = false,
+				Orc_FurCollar = false,
+				Orc_FurPauldron_L = false,
+				Orc_FurPauldron_R = false,
+				Orc_IronPauldron = false,
+				Orc_WarHarness = "shirt",
+				Orc_WarKilt = "pants",
+				Orc_Belt = false,
+				Orc_Bracer_L = "gloves",
+				Orc_Bracer_R = "gloves",
+				Orc_Boot_L = "shoes",
+				Orc_Boot_R = "shoes",
+			}
+			local found = 0
+			for _, race in { "dwarf", "elf", "human", "orc" } do
+				local text = s.read("assets/specs/characters-" .. race .. "-v2.json")
+				for name in string.gmatch(text, '"name"%s*:%s*"([^"]+)"') do
+					found += 1
+					local want = expected[name]
+					expect(want ~= nil, "kit piece without a documented mapping: " .. name)
+					local got = s.defs.outfitToken(name)
+					expect(got == (if want == false then nil else want), name .. " -> " .. tostring(got))
+				end
+			end
+			expect(found >= 70, "read the kit names: " .. found)
+			-- Procedural REMOVABLE_PARTS names (EldoriaRaceSystem).
+			local procedural: { [string]: string | false } = {
+				Hair = "hair",
+				LongHair = "hair",
+				Braid = "hair",
+				Circlet = "hat",
+				ElfEar = false,
+				Beard = false,
+				BeardBraid = false,
+				Brow = false,
+				Tusk = false,
+				Cloak = false,
+				Pauldron = false,
+				Belt = false,
+				ShoulderGuard = false,
+				FurPauldron = false,
+				IronPauldron = false,
+			}
+			local race = s.read("src/server/EldoriaRaceSystem.server.luau")
+			local block = string.match(race, "local REMOVABLE_PARTS = (%b{})")
+			expect(block ~= nil, "REMOVABLE_PARTS block")
+			local n = 0
+			for name in string.gmatch(block :: string, "(%w+) = true") do
+				n += 1
+				local want = procedural[name]
+				expect(want ~= nil, "procedural part without a mapping: " .. name)
+				local got = s.defs.outfitToken(name)
+				expect(got == (if want == false then nil else want), name .. " -> " .. tostring(got))
+			end
+			expect(n == 15, "fifteen procedural names, got " .. n)
+			expect(s.defs.outfitToken(nil) == nil, "nil -> nil")
+			local bads: { any } = { 5, "", "_", string.rep("Hair", 20), {}, "Ears", "Dwarf_" }
+			for _, bad in bads do
+				expect(s.defs.outfitToken(bad) == nil, "bad -> nil: " .. tostring(bad))
+			end
+		end,
+	},
+	{
 		name = "source guards: require-free, no engine access, no asset ids",
 		run = function(s)
 			for _, path in

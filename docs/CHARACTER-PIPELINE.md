@@ -10,6 +10,8 @@ Scope: how Eldoria player and NPC characters get their look. Read with [CHARACTE
 
 ## Strategy: standard R15 + rigid accessories
 
+Worn armor (equipment S5b, docs/INVENTORY-DESIGN.md) is shown by `src/server/EquipmentVisuals.luau` as placeholder parts in a character Folder `EldoriaArmor`; it hides matching outfit pieces only by Transparency (never destroys them) and rebuilds when `applyRace` bumps the character attribute `EldoriaAppearanceRev` as its last statement. Studio UNVERIFIED.
+
 `EldoriaRaceSystem.server.luau` applies a race by calling `Humanoid:ApplyDescriptionResetAsync` with an approved `HumanoidDescription` from `ServerStorage.EldoriaAssets.Bodies` (see `AssetLibrary.GetBody`). Gear and looks are `Accessory` instances attached by the Humanoid (`AssetLibrary.SetAccessory`, slots Hair/Face/Clothing/Armor/Accessory). This keeps the standard R15 rig, animations, emotes and Roblox avatar tooling.
 
 So a race or class look consists of three parts:
