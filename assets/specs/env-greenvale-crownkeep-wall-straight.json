@@ -7,8 +7,8 @@
   "budgetBasis": "per-asset cap 3000 declared in tools/gen/greenvale_crownkeep.py before measuring (per-module hero cap 3000 still enforced at generation)",
   "dimensions": [
     48.0,
-    13.275,
-    31.348
+    13.354,
+    31.705
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). 1 unit = 1 stud confirmed once for default GLB import (one test, one asset family; see docs/GREENVALE-STUDIO-IMPORT-TEST.md); not tested for this kit's own GLBs.",
   "scale": {
@@ -23,7 +23,7 @@
     {
       "name": "wall-straight",
       "role": "structure",
-      "triangles": 868,
+      "triangles": 1000,
       "cell_origin_m": [
         0,
         0,
@@ -40,8 +40,8 @@
       "note": "curtain wall, walk at 7.0 m, outer face -Y, merlons with gaps and stumps, arrow slits, moss/ivy; ends are plain cuts for chaining",
       "extentStuds": [
         48.0,
-        13.27,
-        31.35
+        13.35,
+        31.7
       ]
     }
   ],

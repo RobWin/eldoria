@@ -8,7 +8,9 @@ Measured from `assets/reports/<id>.build.json` and `validate-asset-exports.mjs` 
 
 | Id | Cells | LOD0 tris | Extent (studs) | Materials (after trim) | Collision proxies |
 | --- | --- | ---: | --- | ---: | --- |
-| `env-greenvale-crownkeep-wall-straight` | 3x1 | 868 | 48.0 x 13.3 x 31.3 | 1 | 3 (Box, Box, Hull), 36 tris |
+| `env-greenvale-crownkeep-wall-straight` | 3x1 | 1000 | 48.0 x 13.3 x 31.3 | 1 | 3 (Box, Box, Hull), 36 tris |
+| `env-greenvale-crownkeep-corner-tower-b` | 2x2 | 1794 | 34.5 x 34.5 x 47.2 | 1 | 3 (Hull, Box, Box), 68 tris |
+| `env-greenvale-crownkeep-wall-breach` | 3x1 | 1572 | 48.0 x 16.8 x 31.4 | 1 | 8 Boxes, 96 tris |
 | `env-greenvale-crownkeep-corner-tower` | 2x2 | 1566 | 31.7 x 31.9 x 62.9 | 1 | 3 (Hull, Box, Box), 68 tris |
 | `env-greenvale-crownkeep-keep` | 3x3 | 2370 | 47.2 x 49.1 x 62.9 | 1 | 6 (Hull + Boxes), 72 tris |
 | `env-greenvale-crownkeep-gatehouse` | 3x2 | 1634 | 49.9 x 29.3 x 58.1 | 1 | 3 Box, 36 tris |
@@ -23,12 +25,16 @@ Four corner towers (2x2) at the corners, gatehouse (3x2) at x[2,5) y[0,2), strai
 
 `env-greenvale-crownkeep-distant` is the same castle as nine single-material low-poly MOD parts placed in assembled positions (pivot at the part's cell corner; all nine share the castle ROOT). Nine parts because the assembled 112 studs exceed the 64-stud streaming rule. It is a possible later SLIM candidate; SLIM is unproven and nothing may depend on it.
 
+## Variation and colour pass (second iteration)
+
+Added in response to "too tidy / colours": `corner-tower-b` (roofless, partly collapsed parapet, timber galleries, fallen stones, oak flag pole), `wall-breach` (collapsed centre section, stepped broken courses, rubble on both sides, timber shores), a timber hoarding on `wall-straight`, whitewashed (plaster cell) forebuilding, stair-head and one gate turret, and **red banners** using the roof-tile cell (the sheet has no cloth cell and was not edited). The assembly preview uses tower-b at NE and the breach on the west wall; the distant version was not changed (it still uses one tower shape). Colours are limited to the existing 16 sheet cells plus the vertex-colour AO/wear from the convention; no new cell or texture was made.
+
 ## Decisions
 
 - **Reuse gate / divergence from ENV-009, ENV-106, ENV-007.** The older Greenvale pieces use a wall walk at 4.48 m and a 1.12 m wall (`tools/gen/greenvale.py`). The Crownkeep modules use their own scale: walk at 7.0 m (25 studs), 2.0 m wall, crenellations up to 8.0 m, towers to 17.6 m. They do **not** join ENV-009/106/007 and were built fresh because the heroic ridge castle needs the larger scale. The old pieces remain valid for village-scale walls. Owner decision needed if the old walls should be reconciled.
 - Wall centre line sits at cell-local y = 2.24 m (half a cell) so all wall-bearing pieces (wall, tower stubs, gate front face at y = 1.24 m, stair) share the same alignment.
 - Gate passage 3.0 m clear (about 10.7 studs), 3.9 m to the arch crown; portcullis is geometry only (no proxy).
-- Materials: authored from palette keys `stone`, `stone_dark`, `moss`, `leaf`, `roof_red`, `iron` and `shutter blue` for banners (the sheet has no red-cloth cell and its 16 cells are full, so banners are **blue**, not the earlier `barn_red`); `finalize` replaces them with the single trim-sheet material per module, so every id has 1 material and the distant version is one material that still separates stone and roof-tile cells.
+- Materials: authored from palette keys `stone`, `stone_dark`, `moss`, `leaf`, `roof_red`, `iron` and `oak` / `oak dark` / `plaster` for timber and whitewash accents (banners use the `roof red` cell, see the variation pass); `finalize` replaces them with the single trim-sheet material per module, so every id has 1 material and the distant version is one material that still separates stone and roof-tile cells.
 - **Wall-walk scale (owner decision 1): keep 7.0 m on the 16-stud grid** (decided with the owner, 2026-12-21); no reconciliation with the 4.48 m ENV pieces.
 - **Unit scale (owner decision 4):** 1 unit = 1 stud confirmed once for default GLB import (one test, one asset family), see [GREENVALE-STUDIO-IMPORT-TEST.md](GREENVALE-STUDIO-IMPORT-TEST.md); the Crownkeep GLBs themselves have not been imported. Parts arrive unanchored with an arbitrary yaw (fixed at import). Distant may use the trim-sheet cells instead of flat grey (owner decision 2).
 - Banners are static meshes on poles, no cloth.
@@ -54,7 +60,7 @@ Textured previews: the per-id Cycles renders embed the sheet; the assembled view
 This is **blockout-plus, not production art**; triangle counts say nothing about quality.
 
 - The assembled castle reads clearly as a medieval keep-and-curtain-wall castle from the three-quarter and far views: conical tower roofs, crenellated walls, gatehouse, tall keep with turrets. At the far camera the red roofs and keep carry the silhouette; the grey walls merge into the ground, so the vista wants a colour/value separation (trim sheet or vertex colour).
-- Asymmetry is mild: uneven 11-sided tower drums, a leaning roof apex, merlons with gaps and stumps, turrets of unequal height, an off-centre stair-head and forebuilding. Overall it is still **fairly tidy and regular**: all four tower roofs are the same shape, walls are flat slabs with scattered dark boxes as "mottling", no real breach, no collapsed section, no timber hoardings, no ground-hugging masonry. The abbey's "too tidy" criticism partly applies here too.
+- Asymmetry: uneven 11-sided tower drums, leaning roof apex, merlons with gaps, turrets of unequal height, off-centre stair-head and forebuilding, plus the new variants (ruined tower b, breached wall, hoarding). It is better but only **two** tower shapes and **three** wall shapes exist, instances of the same piece repeat identically, and the assembled castle is still mostly regular; the timber hoardings are plain boxes, the tower-b galleries are thin cantilevers, the breach is stepped slabs rather than real masonry fracture. Distant still uses one tower shape.
 - Tower roofs read as plain cones; no tiles, dormers or finials beyond a pole. Keep face detail is slits, one arched window, mottling and moss blobs; the deck and turret merlons are clustered, and the gatehouse's right turret top looks like a jumble of merlons. Ivy and moss are flat-shaded blobs.
 - The wall's outer face shows slit frames and mottling; the dark line under the coping in the render is a shadow/shading seam at the coping, not a geometry gap.
 - Crenellation, windows and arches are boxes; no real depth (no machicolation openings, no loopholes through the wall, the gate has no door leaves).
@@ -64,4 +70,4 @@ This is **blockout-plus, not production art**; triangle counts say nothing about
 
 ## Owner decisions needed
 
-Decided by the owner on 2026-12-21: wall scale 7.0 m kept, trim sheet adopted, distant may use trim cells, nine-part distant split acceptable (owner default: follow the recommendation). Banners: kept **blue**; a red-cloth cell would mean extending `gv_trim.py` and the shared sheet PNGs (shared files, another session's work), so it stays open as a trim-sheet extension request. Still open: vertex-colour behaviour in Studio, tangents for normal maps (not exported), a Studio import of the Crownkeep GLBs themselves.
+Decided by the owner on 2026-12-21: wall scale 7.0 m kept, trim sheet adopted, distant may use trim cells, nine-part distant split acceptable (owner default: follow the recommendation). Banners are now **red** via the roof-tile cell (tile relief visible on the cloth); a proper cloth cell would still mean extending `gv_trim.py` and the shared sheet PNGs, so that stays an open trim-sheet request. Still open: vertex-colour behaviour in Studio, tangents for normal maps (not exported), a Studio import of the Crownkeep GLBs themselves.

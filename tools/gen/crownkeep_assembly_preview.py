@@ -74,23 +74,11 @@ def scene(distant, out, figure_at):
     if distant:
         load("distant")  # parts are authored in assembled positions
     else:
-        sw = load("corner-tower")
-        for rot, cell in ((0, (0, 0)), (90, (5, 0)), (180, (5, 5)), (270, (0, 5))):
-            objs = [o for o in sw] if rot == 0 else []
-            if rot:
-                dup = []
-                for o in sw:
-                    n = o.copy()
-                    n.data = o.data
-                    bpy.context.scene.collection.objects.link(n)
-                    n.matrix_world = Matrix.Translation(o.location)
-                    dup.append(n)
-                objs = dup
-            put(objs, rot, (32.0, 32.0), cell)
+        for asset, rot, cell in (("corner-tower", 0, (0, 0)), ("corner-tower", 90, (5, 0)), ("corner-tower-b", 180, (5, 5)), ("corner-tower", 270, (0, 5))):
+            put(load(asset), rot, (32.0, 32.0), cell)
         put(load("gatehouse"), 0, (48.0, 32.0), (2, 0))
-        for rot, cell in ((-90, (0, 2)), (90, (6, 2)), (180, (2, 6))):
-            w = load("wall-straight")
-            put(w, rot, (48.0, 16.0), cell)
+        for asset, rot, cell in (("wall-breach", -90, (0, 2)), ("wall-straight", 90, (6, 2)), ("wall-straight", 180, (2, 6))):
+            put(load(asset), rot, (48.0, 16.0), cell)
         put(load("keep"), 0, (48.0, 48.0), (2, 3))
     ground = bpy.data.meshes.new("g")
     ground.from_pydata([(-400, -400, -0.5), (500, -400, -0.5), (500, 500, -0.5), (-400, 500, -0.5)], [], [(0, 1, 2, 3)])

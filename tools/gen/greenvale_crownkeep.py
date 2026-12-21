@@ -35,9 +35,9 @@ DISTANT_MAX_TRIS = 1700   # raised from 1200 after measuring: trim-sheet face cu
 
 # ---------------------------------------------------------------- helpers
 def mats_for(*keys):
-    """Palette materials. `barn_red` (banner) maps to Greenvale `shutter blue`: the trim sheet has no red-cloth
-    cell (its cell list is fixed at 16, see docs/TRIM-SHEET-CONVENTION.md), so banners are blue paint/cloth."""
-    return [gv_lib.X("shutter blue", "#2C4F8C") if k == "barn_red" else G(k) for k in keys]
+    """Palette materials. `barn_red` (banner cloth) uses the `roof red` trim cell (no dedicated red-cloth cell exists
+    and the sheet is shared); the tile relief is ~0.9 m of cloth, so it reads as a red banner."""
+    return [G("roof_red") if k == "barn_red" else G(k) for k in keys]
 
 
 def place(parts, rot_deg=0.0, pivot=(0, 0, 0), target=(0, 0, 0)):
@@ -67,6 +67,19 @@ def crenels(a, p0, p1, z, st, rng, thick=0.5, pitch=2.0, h=0.95, low=0.8, damage
         hh = h if r > damage else rng.uniform(0.2, 0.55)
         w = step * rng.uniform(0.42, 0.55)
         bx(a, f"{tag} merlon {i}", (w, thick, hh), st, loc=(c.x, c.y, z + low + hh / 2), rot=(0, 0, ang + rng.uniform(-1.5, 1.5)))
+
+
+def hoarding(a, x0, x1, y_out, z, oak, oakd, tag="h"):
+    """Timber gallery (hoarding) hung over the outer face (-Y side) of a wall between x0 and x1."""
+    L, xc = x1 - x0, (x0 + x1) / 2
+    bx(a, f"{tag} floor", (L, 1.0, 0.16), oakd, loc=(xc, y_out - 0.5, z))
+    bx(a, f"{tag} boards", (L, 0.12, 1.35), oak, loc=(xc, y_out - 1.0, z + 0.75))
+    n = max(2, int(L / 1.5))
+    for i in range(n + 1):
+        x = x0 + L * i / n
+        bx(a, f"{tag} post {i}", (0.14, 0.14, 1.45), oakd, loc=(x, y_out - 1.0, z + 0.78))
+        C.beam(a, f"{tag} brace {i}", (x, y_out - 0.05, z - 0.9), (x, y_out - 0.95, z - 0.08), 0.13, 0.13, oakd, bevel=0)
+    C.slab(a, f"{tag} roof", [(y_out + 0.15, z + 1.95), (y_out - 1.2, z + 1.4), (y_out - 1.2, z + 1.25), (y_out + 0.15, z + 1.8)], L + 0.3, oakd, loc=(xc, 0, 0), axis="X")
 
 
 def wall_run(a, xa, xb, yc, rng, m, tag="w", damage=0.3):
@@ -127,7 +140,10 @@ def build_wall():
     rng = random.Random(7101)
     m = mats_for("stone", "stone_dark", "moss", "leaf")
     mk = b.new_parts()
+    m = mats_for("stone", "stone_dark", "moss", "leaf")
+    oak, oakd = mats_for("oak", "oak_dark")
     wall_run(a, 0.0, L, MOD / 2, rng, m, damage=0.35)
+    hoarding(a, 4.6, 9.4, MOD / 2 - 1.0, WALK - 0.1, oak, oakd, tag="hoarding")
     # a slumped, mossy breach shoulder: rubble at the foot of the outer face
     for i in range(4):
         s = rng.uniform(0.4, 0.8)
@@ -149,11 +165,13 @@ def ring(cx, cy, r, n, rot, jit):
              cy + r * jit[i] * math.sin(math.radians(rot) + 2 * math.pi * i / n)) for i in range(n)]
 
 
-def build_tower():
-    b = new(PREFIX + "corner-tower", "Greenvale Crownkeep Corner Tower", 3000, "corner-tower")
+def build_tower(variant="a"):
+    sfx = "" if variant == "a" else "-" + variant
+    b = new(PREFIX + "corner-tower" + sfx, "Greenvale Crownkeep Corner Tower" + sfx.replace("-", " "), 3000, "corner-tower" + sfx)
     a = b.a
-    rng = random.Random(7201)
+    rng = random.Random(7201 if variant == "a" else 7251)
     st, dk, moss, leaf, roof, cloth, iron = mats_for("stone", "stone_dark", "moss", "leaf", "roof_red", "barn_red", "iron")
+    oak, oakd = mats_for("oak", "oak_dark")
     cx = cy = MOD
     n = 11
     jit = [1 + rng.uniform(-0.035, 0.035) for _ in range(n)]
@@ -169,15 +187,36 @@ def build_tower():
         r = 3.5 - 0.1 * (z / 9)
         bx(a, f"slit {k}", (0.14, 0.2, 0.95), dk, loc=(cx + r * math.cos(math.radians(t)), cy + r * math.sin(math.radians(t)), z), rot=(0, 0, t))
     bx(a, "door", (0.2, 1.1, 1.9), dk, loc=(cx + 3.38 * math.cos(math.radians(45)), cy + 3.38 * math.sin(math.radians(45)), 1.15), rot=(0, 0, 45))
-    # roof: slightly leaning, flared eaves, stepped courses
-    zs = [(9.3, 4.4), (9.9, 4.1), (11.2, 3.3), (12.6, 2.35), (13.9, 1.4), (14.9, 0.65), (15.4, 0.25)]
-    secs = []
-    for z, r in zs:
-        t = (z - 9.3) / 6.0
-        secs.append((z, ring(cx + 0.22 * t, cy + 0.1 * t, r, n, 8, [1 + (j - 1) * 0.5 for j in jit])))
-    secs.append((15.7, [(cx + 0.26, cy + 0.12)]))
-    C.loft(a, "roof", secs, roof, bevel=0)
-    banner_pole(a, cx + 0.26, cy + 0.12, 15.6, 1.8, cloth, iron)
+    if variant == "a":
+        # roof: slightly leaning, flared eaves, stepped courses
+        zs = [(9.3, 4.4), (9.9, 4.1), (11.2, 3.3), (12.6, 2.35), (13.9, 1.4), (14.9, 0.65), (15.4, 0.25)]
+        secs = []
+        for z, r in zs:
+            t = (z - 9.3) / 6.0
+            secs.append((z, ring(cx + 0.22 * t, cy + 0.1 * t, r, n, 8, [1 + (j - 1) * 0.5 for j in jit])))
+        secs.append((15.7, [(cx + 0.26, cy + 0.12)]))
+        C.loft(a, "roof", secs, roof, bevel=0)
+        banner_pole(a, cx + 0.26, cy + 0.12, 15.6, 1.8, cloth, iron)
+    else:
+        # variant b: roofless, partly collapsed crenellated top with timber hoardings and an oak flag pole
+        for i in range(14):
+            t = 360 * i / 14 + 5
+            if i in (3, 4, 5):
+                continue
+            hh = 0.9 if i not in (6, 2) else rng.uniform(0.25, 0.5)
+            bx(a, f"merlon {i}", (0.85, 0.5, hh), st, loc=(cx + 3.78 * math.cos(math.radians(t)), cy + 3.78 * math.sin(math.radians(t)), 9.4 + hh / 2), rot=(0, 0, t + 90))
+        for k, t in enumerate((200, 280)):
+            px, py = cx + 4.35 * math.cos(math.radians(t)), cy + 4.35 * math.sin(math.radians(t))
+            bx(a, f"gallery floor {k}", (2.2, 0.9, 0.16), oakd, loc=(px, py, 9.25), rot=(0, 0, t + 90))
+            tx_, ty_ = -math.sin(math.radians(t)), math.cos(math.radians(t))
+            for sgn in (-0.8, 0.8):
+                C.beam(a, f"gallery brace {k}{sgn}", (cx + 3.9 * math.cos(math.radians(t)) + sgn * tx_, cy + 3.9 * math.sin(math.radians(t)) + sgn * ty_, 8.5),
+                       (cx + 4.7 * math.cos(math.radians(t)) + sgn * tx_, cy + 4.7 * math.sin(math.radians(t)) + sgn * ty_, 9.2), 0.13, 0.13, oakd, bevel=0)
+            bx(a, f"gallery boards {k}", (2.2, 0.1, 1.3), oak, loc=(cx + 4.8 * math.cos(math.radians(t)), cy + 4.8 * math.sin(math.radians(t)), 10.0), rot=(0, 0, t + 90))
+        for k in range(5):
+            C.rock(a, f"fallen stone {k}", (0.5, 0.45, 0.35), st if k % 2 else dk, loc=(cx + 4.3 * math.cos(math.radians(130 + k * 14)), cy + 4.3 * math.sin(math.radians(130 + k * 14)), 0.2),
+                   rot=(0, 0, rng.uniform(0, 360)), seed=7260 + k, detail=0, jag=0.25)
+        banner_pole(a, cx - 1.0, cy + 0.6, 9.4, 3.6, cloth, oakd)
     # wall stubs (+X: front wall, outer -Y; +Y: west wall, outer -X)
     wm = (st, dk, moss, moss)
     wall_run(a, cx, 2 * MOD, MOD / 2, rng, wm, tag="stubx", damage=0.25)
@@ -188,14 +227,58 @@ def build_tower():
     for k in range(4):
         C.foliage(a, f"moss base {k}", 0.5, moss, loc=(cx + 3.9 * math.cos(math.radians(60 + k * 80)), cy + 3.9 * math.sin(math.radians(60 + k * 80)), 0.22),
                   seed=7210 + k, lobes=2, detail=0, squash=0.45, jag=0.2)
-    finish(b, "corner-tower", b.parts_since(mk), (2, 2, 3),
+    finish(b, "corner-tower" + sfx, b.parts_since(mk), (2, 2, 3),
            "round (11-sided, uneven) corner tower with machicolation corbels, leaning conical roof, banner pole; wall stubs toward +X and +Y")
-    b.col_hull("drum", [(cx + r * math.cos(2 * math.pi * i / 12), cy + r * math.sin(2 * math.pi * i / 12), z) for r, z in ((4.0, 0), (3.5, 2.0), (3.5, 9.4)) for i in range(12)], "corner-tower")
-    b.col_box("stub x", (MOD, 2.0, WALK), (cx + MOD / 2, MOD / 2, WALK / 2), "corner-tower")
-    b.col_box("stub y", (2.0, MOD, WALK), (MOD / 2, cy + MOD / 2, WALK / 2), "corner-tower")
-    return b, extra("Crownkeep corner tower with two wall stubs and a leaning conical roof.", 3000,
+    b.col_hull("drum", [(cx + r * math.cos(2 * math.pi * i / 12), cy + r * math.sin(2 * math.pi * i / 12), z) for r, z in ((4.0, 0), (3.5, 2.0), (3.5, 9.4)) for i in range(12)], "corner-tower" + sfx)
+    b.col_box("stub x", (MOD, 2.0, WALK), (cx + MOD / 2, MOD / 2, WALK / 2), "corner-tower" + sfx)
+    b.col_box("stub y", (2.0, MOD, WALK), (MOD / 2, cy + MOD / 2, WALK / 2), "corner-tower" + sfx)
+    desc = "Crownkeep corner tower with two wall stubs and a leaning conical roof." if variant == "a" else \
+        "Crownkeep corner tower variant b: roofless, partly collapsed crenellated top with timber hoardings, for asymmetric corners."
+    return b, extra(desc, 3000,
                     "ROOT = 2x2 block corner (SW corner of the castle); tower centre at (4.48, 4.48) m; stubs toward +X and +Y; rotate 90 deg steps about Z for the other corners (never mirror)",
-                    "Roof is leaning/uneven on purpose; no interior; door faces the courtyard diagonal.", "build_tower")
+                    "Roof is leaning/uneven on purpose (variant a); variant b has a broken parapet and timber galleries; no interior; door faces the courtyard diagonal.", f"build_tower({variant!r})")
+
+
+# ================================================================== wall with a breach (3 x 1 cells)
+def build_wall_breach():
+    b = new(PREFIX + "wall-breach", "Greenvale Crownkeep Wall Breach", 3000, "wall-breach")
+    a = b.a
+    L, yc = 3 * MOD, MOD / 2
+    rng = random.Random(7151)
+    m = mats_for("stone", "stone_dark", "moss", "leaf")
+    st, dk, moss, leaf = m
+    oak, = mats_for("oak")
+    mk = b.new_parts()
+    wall_run(a, 0.0, 4.0, yc, rng, m, tag="left", damage=0.3)
+    wall_run(a, 9.4, L, yc, rng, m, tag="right", damage=0.3)
+    heights = []
+    x = 4.0
+    k = 0
+    while x < 9.4 - 0.3:
+        w = min(rng.uniform(0.7, 1.2), 9.4 - x)
+        t = abs((x + w / 2) - 6.7) / 2.7
+        h = max(2.2, min(WALK - 0.4, 2.4 + 3.6 * t * t + rng.uniform(-0.5, 0.6)))
+        prof = [(yc - 1.55, 0), (yc + 1.55, 0), (yc + 1.0, 1.4), (yc + 1.0, h), (yc - 1.0, h), (yc - 1.0, 1.4)]
+        C.slab(a, f"breach course {k}", prof, w, st if k % 2 else dk, loc=(x + w / 2, 0, 0), axis="X", bevel=0.03)
+        C.foliage(a, f"breach moss {k}", rng.uniform(0.3, 0.5), moss, loc=(x + w / 2, yc + rng.uniform(-0.5, 0.5), h + 0.05), seed=7160 + k, lobes=2, detail=0, squash=0.4, jag=0.2)
+        heights.append((x, w, h))
+        x += w
+        k += 1
+    for i in range(11):
+        s_ = rng.uniform(0.45, 1.0)
+        side = -1 if i % 3 else 1
+        C.rock(a, f"rubble {i}", (s_ * 1.4, s_, s_ * 0.75), st if i % 2 else dk, loc=(rng.uniform(4.6, 9.0), yc + side * rng.uniform(1.6, 2.2), s_ * 0.28),
+               rot=(0, 0, rng.uniform(0, 360)), seed=7170 + i, detail=0, jag=0.25)
+    C.beam(a, "shore a", (6.2, yc - 2.3, 0.2), (6.0, yc - 1.0, 3.4), 0.2, 0.2, oak, bevel=0)
+    C.beam(a, "shore b", (8.3, yc - 2.2, 0.2), (8.5, yc - 1.0, 2.9), 0.2, 0.2, oak, bevel=0)
+    finish(b, "wall-breach", b.parts_since(mk), (3, 1, 2), "curtain wall with a collapsed central section (stepped broken courses, rubble both sides, timber shores); ends match wall-straight")
+    b.col_box("left wall", (4.0, 2.0, WALK), (2.0, yc, WALK / 2), "wall-breach")
+    b.col_box("right wall", (L - 9.4, 2.0, WALK), ((9.4 + L) / 2, yc, WALK / 2), "wall-breach")
+    for x0, w, h in heights:
+        b.col_box(f"breach {x0:.1f}", (w, 2.0, h), (x0 + w / 2, yc, h / 2), "wall-breach")
+    return b, extra("Crownkeep wall with a collapsed section, 3 grid cells long, ends compatible with wall-straight.", 3000,
+                    "ROOT = grid-cell corner; MOD pivot = cell min corner; wall runs +X, outer face -Y; rotate in 90-degree steps, never mirror",
+                    "Breach is passable on the rubble (collision follows the stepped courses); rubble has no separate proxy.", "build_wall_breach")
 
 
 # ================================================================== keep (3 x 3 cells)
@@ -204,6 +287,7 @@ def build_keep():
     a = b.a
     rng = random.Random(7301)
     st, dk, moss, roof, cloth, iron = mats_for("stone", "stone_dark", "moss", "roof_red", "barn_red", "iron")
+    pl, = mats_for("plaster")      # whitewashed forebuilding and stair-head (colour accent)
     c = 1.5 * MOD
     mk = b.new_parts()
 
@@ -234,13 +318,13 @@ def build_keep():
                 bx(a, f"tmerlon {sx}{sy}{k}", (0.55, 0.45, 0.7), st, loc=(x + 1.2 * math.cos(math.radians(t)) * 1.05, y + 1.2 * math.sin(math.radians(t)) * 1.05, top + 0.35), rot=(0, 0, t))
     banner_pole(a, c - 4.4, c - 4.4, 14.0, 2.8, cloth, iron)
     # stair-head gabled roof, off-centre
-    bx(a, "stairhead", (4.6, 3.6, 2.0), st, loc=(c - 1.2, c + 1.8, 13.2), bevel=0.03)
+    bx(a, "stairhead", (4.6, 3.6, 2.0), pl, loc=(c - 1.2, c + 1.8, 13.2), bevel=0.03)
     C.roof(a, "stairhead roof", 4.6, 3.6, 1.7, roof, loc=(c - 1.2, c + 1.8, 14.2), overhang=0.3, courses=3)
     bx(a, "chimney", (0.8, 0.8, 2.2), st, loc=(c + 1.6, c + 2.6, 14.0))
     # forebuilding on the front (-Y), off-centre, lean-to roof
     fx, fw, fd, fh = c - 1.3, 4.2, 1.6, 5.2
     ya = c - 5.2 - fd / 2 + 0.3
-    bx(a, "forebuilding", (fw, fd, fh), st, loc=(fx, ya, fh / 2), bevel=0.03)
+    bx(a, "forebuilding", (fw, fd, fh), pl, loc=(fx, ya, fh / 2), bevel=0.03)
     C.slab(a, "forebuilding roof", [(ya - fd / 2 - 0.15, fh - 0.1), (ya + fd / 2 + 0.2, fh + 0.9), (ya + fd / 2 + 0.2, fh + 0.7), (ya - fd / 2 - 0.15, fh - 0.3)], fw + 0.5, roof, loc=(fx, 0, 0), axis="X")
     C.arch(a, "door arch", 1.3, 2.3, 0.25, 0.3, dk, loc=(fx, ya - fd / 2 - 0.02, 0.0))
     for s in (-1, 1):
@@ -283,6 +367,7 @@ def build_gate():
     a = b.a
     rng = random.Random(7401)
     st, dk, moss, roof, cloth, iron = mats_for("stone", "stone_dark", "moss", "roof_red", "barn_red", "iron")
+    pl, = mats_for("plaster")
     W, y0, y1, H = 3 * MOD, MOD / 2 - 1.0, 7.9, 12.0
     D = y1 - y0
     xm, pw = W / 2, 1.5      # passage centre and half width
@@ -298,7 +383,7 @@ def build_gate():
         # outer-front pavilion turret with hip roof
         tx = xa + 1.4 if side == "L" else xb - 1.4
         top = 14.0 if side == "L" else 13.4
-        bx(a, f"turret {side}", (2.6, 2.6, top - H), st, loc=(tx, y0 + 1.4, H + (top - H) / 2), bevel=0.03)
+        bx(a, f"turret {side}", (2.6, 2.6, top - H), pl if side == "L" else st, loc=(tx, y0 + 1.4, H + (top - H) / 2), bevel=0.03)
         if side == "L":
             C.roof(a, "turret roof", 3.0, 3.0, 2.3, roof, loc=(tx, y0 + 1.4, top), kind="hip", overhang=0.25)
         else:
@@ -440,7 +525,7 @@ def build_distant():
                     "One trim-sheet material (stone and roof-tile cells) by decision; no collision proxies (set CanCollide off on import); roofs use the roof-tile cell, banners are not separate in the distant version. 9 parts because 112 studs exceeds the 64-stud streaming rule.", "build_distant")
 
 
-BUILDERS = {PREFIX + "wall-straight": build_wall, PREFIX + "corner-tower": build_tower, PREFIX + "keep": build_keep,
+BUILDERS = {PREFIX + "wall-straight": build_wall, PREFIX + "corner-tower": build_tower, PREFIX + "corner-tower-b": lambda: build_tower("b"), PREFIX + "wall-breach": build_wall_breach, PREFIX + "keep": build_keep,
             PREFIX + "gatehouse": build_gate, PREFIX + "rampart-stair": build_stair, PREFIX + "distant": build_distant}
 
 PROVENANCE = ("procedural (generated from code in tools/gen/greenvale_crownkeep.py on tools/gen/common.py and gv_lib.py); "
