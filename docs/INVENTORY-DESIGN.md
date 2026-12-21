@@ -68,4 +68,24 @@ New `GridInventory` functions (all pure; input grids are immutable snapshots, ro
 
 Identity and `secured`: serialize/deserialize keep every instanceId and `secured` flag unchanged (round-trip tested), so loadouts may store instance-id references and rely on stable ids. `rebuild` starts from a plain ledger that has no ids or secured information: it creates NEW ids and unsecured stacks only, so it must not be used where identity or protection must survive. Ids are created by `insert` extra stacks, `split` and `rebuild`/`simulate`; retired by `remove`, an emptied `removeQuantity` stack and a fully absorbed `merge` source; kept by `move`, `rotate`, a partial `removeQuantity` and `merge` (target id kept).
 
-Planned slices: G2 vendor capacity hook with rollback; G3 one Eldoria-owned InventoryCommand remote; G4 grid UI with UiKit; G5 QuickSelect only for grid items. G1 is this model; none of G2-G5 exists.
+Planned slices: G2 vendor capacity hook with rollback; G3 one Eldoria-owned InventoryCommand remote; G4 grid UI with UiKit; G5 QuickSelect only for grid items. G1 is the model, G2a (GridOwner, pure) exists; G2b-G5 do not.
+
+## G2a: GridOwner (pure, NOT wired)
+`src/shared/Eldoria/GridOwner.luau` (tests: `tests/shared/GridOwnerCases.luau`) is the per-player layout owner that G2b will inject as the capacity seam of the vendored SurvivorCore Inventory. It is pure Luau (no Roblox types, services or remotes), written as immutable snapshots on top of `GridInventory`; nothing in the runtime requires it yet. `GridInventory` is injected via `ctx.gridInventory` (plus `ctx.defs`, `ctx.newId`, optional `ctx.width`/`ctx.height`), because shared modules do not require each other under the Lune loader.
+
+API (a state is `{ grid, ctx }`; failure returns the original state reference):
+- `new(width, height, ctx)`, constants `DEFAULT_WIDTH = 10`, `DEFAULT_HEIGHT = 6`; `fromGrid(grid, ctx)` imports a validated grid; `fromCounts(counts, ctx) -> (state, overflow, code)` uses `GridInventory.rebuild`, nothing is dropped (unknown or non-fitting counts go to the overflow ledger).
+- `canAccept(state, itemId, amount, alsoRemoving?)` and `canAcceptBasket(state, basket, alsoRemoving?)`: exact, via `GridInventory.simulate`, whole amount only.
+- `add(state, itemId, amount) -> (state, added, code)`: ALL OR NOTHING; code `full` leaves the state unchanged. `addUpTo(...) -> (state, added, remainder, code)` is the only partial operation (existing stacks first in instanceId order, then first-fit); the caller owns the remainder.
+- `remove(state, itemId, amount) -> (state, removed, code)`: all or nothing (`insufficient`), smallest stack first.
+- `craft(state, ingredients, outputs) -> (state, ok, code)`: checks `canAccept(outputs, alsoRemoving = ingredients)` exactly, removes then adds on a snapshot and restores it on any failure. Codes: `missing_ingredients`, `full`, `bad-ledger`, `unknown-item`, `secured_unsupported`.
+- `snapshot(state)` / `restore(snapshot)` / `transaction(state, fn)`: rollback is "keep the old immutable state". Pattern: `local snap = state; ...; on failure state = snap`, or `state, ok = transaction(state, function(s) return ok, newState end)`.
+- `totals(state)` and `checkInvariant(state, ledgerCounts) -> (ok, differences, gridCode)`: per-item sum over the grid must equal the ledger (later `Inventory.getQty`); differences list `{ itemId, grid, ledger, difference }`.
+
+Secured stacks are NOT supported in G2: a state containing one rejects add/addUpTo/remove/craft with `secured_unsupported` and `canAccept` returns false. Extraction and secured loot come with a later slice.
+
+Real-footprint results on the 10x6 (60 cell) bag, as asserted by the tests: starter kit (OldSword, StoneAxe, StonePickaxe, Wood 3, Herb, HealingSalve) = 24 cells; one maximal chest roll of every loot type = 12 cells; both together = 32 cells (wood, herb and salve stacks merge) and fit. 250 Wood alone = 25 stacks = 50 cells and fits; starter kit plus 250 Wood (72 cells) and 250 Wood beside sword, axe and staff (68 cells) do not fit (40 Wood overflow, for the sword, axe and staff basket); 200 Wood beside those three tools = 58 cells fits.
+
+What G2b will wire: the vendored Inventory `addQty`/`removeQty`/`canAccept` call the owner as a capacity check, with the transaction pattern around each public mutation, and `checkInvariant` against `Inventory.getQty` as a guard. Note the removal order here (smallest stack first) differs from the vendored LIFO slot order; G2b must pick one rule per call site.
+
+Owner decision (bag full): REFUSE with a message. G2b uses `add` (all or nothing, code `full`); the item stays in the world (chest, pickup, harvest node) and the player gets an "inventory full" notification. `addUpTo` (remainder) is NOT used for pickups; it stays available for later features such as loot bag pickup where the remainder remains in the bag. No hidden overflow ledger for pickups.

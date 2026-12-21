@@ -256,6 +256,22 @@ for _, case in ipairs(require("./shared/UiKitCases")) do
 	})
 end
 
+-- G2a: pure per-player layout owner on GridInventory, against the real ItemData footprints.
+local gridInventoryForOwner = luau.load(fs.readFile("src/shared/Eldoria/GridInventory.luau"), {
+	debugName = "GridInventory",
+	injectGlobals = true,
+})()
+local gridOwner = luau.load(fs.readFile("src/shared/Eldoria/GridOwner.luau"), {
+	debugName = "GridOwner",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/GridOwnerCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { owner = gridOwner, grid = gridInventoryForOwner, items = catalog.Items },
+	})
+end
+
 -- Pure monetization policy; no runtime shop is wired here.
 local policyGate = luau.load(fs.readFile("src/server/PolicyGate.luau"), {
 	debugName = "PolicyGate",
