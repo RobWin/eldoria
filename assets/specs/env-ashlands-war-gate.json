@@ -214,5 +214,5 @@
   "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
   "notes": "Static blockout on the Ashlands trim sheet. The ember look is baked colour; the glow material is open. The passage between the towers has no collision proxy; wing and tower proxies are boxes/hulls.",
   "world": "ashlands",
-  "glowStatus": "open: ember look is baked as colour in the trim sheet (cells 'lava crust' and 'ember orange'); emissive (Neon material / SurfaceAppearance emissive) is a documented later step after checking the Roblox docs"
+  "glowStatus": "open: ember look is baked as colour in the trim sheet (cells 'lava crust' and 'ember orange'); emissive (SurfaceAppearance EmissiveMask / Neon) is a later step; Roblox docs researched 2026-12-21, findings in docs/ASHLANDS-KIT.md; build after the Studio import test"
 }

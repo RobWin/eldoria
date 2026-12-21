@@ -6,16 +6,16 @@ Rules (same as Greenvale): use a disposable local copy of a place, never the pub
 
 ## 0. Prepare (local, no upload)
 
-1. `node tools/assets.mjs prepare <id>` for the nine ids (`env-ashlands-war-gate`, `-obsidian-spire`, `-dead-tree-a`, `-dead-tree-b`, `-basalt-columns`, `-obsidian-shards`, `-ash-boulder`, `-lava-crust-rock`, `-bone-spike-fence`). Output: `assets/export/<id>.glb`, `<id>-collision.glb`, `<id>-lod1.glb`, `<id>-lod2.glb` (about 3.4 to 3.9 MB each with the embedded 1024 sheet).
+1. `node tools/assets.mjs prepare <id>` for the nine ids (`env-ashlands-war-gate`, `-obsidian-spire`, `-dead-tree-a`, `-dead-tree-b`, `-basalt-columns`, `-obsidian-shards`, `-ash-boulder`, `-lava-crust-rock`, `-bone-spike-fence`). Output: `assets/export/<id>.glb`, `<id>-collision.glb`, `<id>-lod1.glb`, `<id>-lod2.glb` (LOD0/LOD1/LOD2 GLBs about 3.4 to 3.9 MB each with the embedded 1024 sheet; the collision GLBs are a few KB without materials).
 2. Upload order if approved: **fence first** (smallest, textured; also shows the sheet), then **war-gate** (three modules), then **obsidian-spire**, then one scatter piece with LODs.
-3. Expected numbers to compare (studs, LOD0): see the extent tables in [ASHLANDS-KIT.md](ASHLANDS-KIT.md). Modules: gate-span 52.6 x 31.9 x 54.9, wing-west 47.2 x 28.2 x 31.9, wing-east 52.0 x 24.9 x 35.8, crag-base 38.4 x 44.8 x 33.0, spire-shaft 20.4 x 13.2 x 48.7, spire-crown 22.9 x 22.9 x 36.4.
+3. Expected MeshSize in **Studio order (X, Y = height, Z = depth)**, studs, LOD0. The extent tables in [ASHLANDS-KIT.md](ASHLANDS-KIT.md) and the specs list Blender order (x, depth, height), so height is the third number there and the second number here (the Greenvale millhouse spec [52.36, 38.82, 32.11] read as 52.357 x 32.115 x 38.821 in Studio). Modules: gate-span 52.6 x 54.9 x 31.9, wing-west 47.2 x 31.9 x 28.2, wing-east 52.0 x 35.8 x 24.9, crag-base 38.4 x 33.0 x 44.8, spire-shaft 20.4 x 48.7 x 13.2, spire-crown 22.9 x 36.4 x 22.9.
 
 ## 1. Checklist to fill in
 
 | # | Item | How to check | Result |
 | --- | --- | --- | --- |
 | 1 | Studio version, place used (disposable copy) | record | |
-| 2 | Scale on the new realm | MeshSize of each module against the expected numbers above (tolerance 0.1 stud). Only a difference from the Greenvale result needs a note | |
+| 2 | Scale on the new realm | MeshSize of each module against the Studio-order numbers above (X, Y height, Z depth; tolerance 0.1 stud). Only a difference from the Greenvale result needs a note | |
 | 3 | Axis and front direction | find an asymmetric feature (gate: broad passage faces -Y; spire: forge platform side) and record the yaw Studio applied; compare with the Greenvale 22.29 degree yaw | |
 | 4 | Pivot / module offsets | assemble the gate from its three modules at the recorded pivots (grid-cell corner); gaps or overlaps at the tower feet and the passage | |
 | 5 | Module seams | look at the joints gate-span / wing-west / wing-east and crag-base / shaft / crown at 5, 20 and 80 studs | |

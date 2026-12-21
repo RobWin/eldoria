@@ -178,5 +178,5 @@
   "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
   "notes": "Static blockout on the Ashlands trim sheet. Forge glow and lava glow are baked colour (glow material is open). LOD1/LOD2 are automatic per-module decimations (each module under 64 studs); a merged far proxy above 64 studs is not allowed by the owner.",
   "world": "ashlands",
-  "glowStatus": "open: ember look is baked as colour in the trim sheet (cells 'lava crust' and 'ember orange'); emissive (Neon material / SurfaceAppearance emissive) is a documented later step after checking the Roblox docs"
+  "glowStatus": "open: ember look is baked as colour in the trim sheet (cells 'lava crust' and 'ember orange'); emissive (SurfaceAppearance EmissiveMask / Neon) is a later step; Roblox docs researched 2026-12-21, findings in docs/ASHLANDS-KIT.md; build after the Studio import test"
 }

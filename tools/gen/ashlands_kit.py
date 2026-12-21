@@ -993,7 +993,7 @@ class _SpecJson:
             obj["units"] = ("studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). Studio default GLB import reads 1 file unit as "
                             "1 stud: 1 unit = 1 stud confirmed once for default GLB import, see docs/GREENVALE-STUDIO-IMPORT-TEST.md (one test, one asset family); not yet repeated for Ashlands.")
             obj["glowStatus"] = ("open: ember look is baked as colour in the trim sheet (cells 'lava crust' and 'ember orange'); "
-                                 "emissive (Neon material / SurfaceAppearance emissive) is a documented later step after checking the Roblox docs")
+                                 "emissive (SurfaceAppearance EmissiveMask / Neon) is a later step; Roblox docs researched 2026-12-21, findings in docs/ASHLANDS-KIT.md; build after the Studio import test")
             obj["textures"] = {
                 "convention": "docs/TRIM-SHEET-CONVENTION.md",
                 "sheet": "ashlands-trim (1024x1024, 4x4 cells of 256 px, 240 px periodic core + 8 px wrapped gutter; 12 cells used)",
