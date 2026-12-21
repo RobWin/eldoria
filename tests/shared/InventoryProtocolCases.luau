@@ -189,6 +189,28 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "lootTake optional n: absent = whole entry, 1..MAX_COUNT kept, everything else rejected",
+		run = function(p)
+			local t = copy(VALID.lootTake)
+			check(good(p, t, "lootTake no n").n == nil)
+			t.n = 1
+			check(good(p, t, "lootTake n 1").n == 1)
+			t.n = p.MAX_COUNT
+			check(good(p, t, "lootTake n max").n == p.MAX_COUNT)
+			for _, v in
+				{ 0, -1, 0 / 0, 1.5, p.MAX_COUNT + 1, math.huge, -math.huge, "1", true, {} } :: { any }
+			do
+				local r = copy(VALID.lootTake)
+				r.n = v
+				bad(p, r, "lootTake n " .. tostring(v))
+			end
+			-- lootTakeAll has no n: it is stripped, never forwarded
+			local all = copy(VALID.lootTakeAll)
+			all.n = 1
+			check(good(p, all, "lootTakeAll n stripped").n == nil)
+		end,
+	},
+	{
 		name = "unknown extra keys are stripped",
 		run = function(p)
 			for op, raw in VALID do
