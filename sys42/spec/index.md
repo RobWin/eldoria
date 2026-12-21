@@ -182,6 +182,7 @@
 - [[DR-013-use-deterministic-gameplay-tests-and-isolated-engine-verification]]
 
 - [[DR-016-roblox-native-monetization-policy-and-safe-defaults]]
+- [[DR-019-recoverable-item-and-currency-transactions-draft]]
 
 - [[DR-014-survivorcore-evaluation]]
 - [[DR-015-survivorcore-adopted-as-eldoria-code]]
