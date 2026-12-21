@@ -139,6 +139,15 @@ Findings from the Roblox creator docs and staff DevForum posts. Official pages a
 
 **Plan for the later emissive step (not done):** add a fourth sheet map (`ashlands-trim-emissive.png`, grayscale, mask only on the `lava crust` and `ember orange` cells, free cells remain), export it as a glTF emissive texture, and in the Ashlands Studio import test (see [ASHLANDS-STUDIO-IMPORT-TEST.md](ASHLANDS-STUDIO-IMPORT-TEST.md), items 10 and 15) check whether the importer builds an `EmissiveMaskContent`; if not, set mask, strength and tint by hand on the SurfaceAppearance in the test place. Until then the ember look stays baked as colour.
 
+## Missing for the orc camp (status 2026-12-21)
+
+Built and uploaded: war gate, hide tent, war drum, banner post, bone-spike fence, obsidian spire and shards, basalt columns, ash boulder, lava-crust rock, dead trees. Lava bank and volcano rim are built but not uploaded yet. Still missing for a believable camp:
+
+- **Palisade end and corner pieces**, a **corner tower** and **gate-span variants** (closed portcullis, broken), and a wall **stair/ramp** (already in the priority-2 row above).
+- **Main tent / longhouse with a walkable interior and loot spots**: the hide tent is a visual cone, not enterable (the extraction design wants enterable buildings, see the project notes); this needs a modular interior kit and a separate collision plan.
+- **Forge / smithy** (anvil, bellows, quench trough), **prisoner cage**, **pyre** (scheduled for a later emissive pass), plus smaller dressing: weapon racks, hide racks, crates and barrels, torches and braziers as standalone props, ground-cover (ash and bone patches).
+- The full **volcano cone** landmark and curved/corner rim pieces.
+
 ## Remaining / owner decisions needed
 
 1. **Glow material step (owner: later):** the Roblox docs are checked (section above); the build and the Bloom check come after the Studio import test.
