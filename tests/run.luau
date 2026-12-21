@@ -223,6 +223,15 @@ for _, case in ipairs(require("./shared/PolicyGateCases")) do
 	table.insert(suites, { case = case, subject = policyGate })
 end
 
+-- Pure product catalog rules; injected dependencies only, no shop is wired here.
+local productCatalog = luau.load(fs.readFile("src/server/ProductCatalog.luau"), {
+	debugName = "ProductCatalog",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/ProductCatalogCases")) do
+	table.insert(suites, { case = case, subject = productCatalog })
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case
