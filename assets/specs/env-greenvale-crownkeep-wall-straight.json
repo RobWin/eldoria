@@ -1,0 +1,90 @@
+{
+  "id": "env-greenvale-crownkeep-wall-straight",
+  "category": "environment",
+  "description": "Crownkeep straight curtain wall, 3 grid cells long, walk at 7.0 m with crenellations, weathered.",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "per-asset cap 3000 declared in tools/gen/greenvale_crownkeep.py before measuring (per-module hero cap 3000 still enforced at generation)",
+  "dimensions": [
+    48.179,
+    13.275,
+    31.348
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ROOT = grid-cell corner; MOD pivot = cell min corner; wall runs +X, outer face -Y; rotate 90/180/270 deg about Z in Studio (never mirror)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "wall-straight",
+      "role": "structure",
+      "triangles": 828,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        3,
+        1,
+        2
+      ],
+      "materials": [
+        "Greenvale | stone",
+        "Greenvale | stone dark",
+        "Greenvale | moss",
+        "Greenvale | leaf"
+      ],
+      "note": "curtain wall, walk at 7.0 m, outer face -Y, merlons with gaps and stumps, arrow slits, moss/ivy; ends are plain cuts for chaining",
+      "extentStuds": [
+        48.18,
+        13.27,
+        31.35
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-greenvale-crownkeep-wall-straight-collision.glb",
+    "proxies": [
+      {
+        "name": "COL wall body",
+        "module": "wall-straight",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL outer parapet",
+        "module": "wall-straight",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL batter",
+        "module": "wall-straight",
+        "fidelity": "Hull",
+        "triangles": 12
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Greenvale | stone",
+    "Greenvale | stone dark",
+    "Greenvale | moss",
+    "Greenvale | leaf"
+  ],
+  "source": "assets/source/env-greenvale-crownkeep-wall-straight.blend",
+  "generator": "tools/gen/greenvale_crownkeep.py (build_wall)",
+  "provenance": "procedural (generated from code in tools/gen/greenvale_crownkeep.py on tools/gen/common.py and gv_lib.py); no external assets, textures or dependencies; nothing derived from .local/concept boards or the Eldoria Design Pack",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio; flat palette, no textures (trim-sheet convention pending)",
+  "notes": "Chain along +X (13.44 m = 48 studs per piece). Walk height is NOT compatible with ENV-009 (4.48 m).",
+  "texturePolicy": "flat Greenvale palette materials only; trim sheet/UVs to be adopted once the parallel convention lands"
+}
