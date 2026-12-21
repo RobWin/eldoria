@@ -61,6 +61,13 @@ Crownkeep (castle on the ridge, distant SLIM candidate) is **not built**. Planne
 | `env-greenvale-bush` | 1068 / 240 / 80 | 11.4 x 7.8 x 4.4 | none |
 | `env-greenvale-fern` | 810 / 300 / 84 | 8.2 x 9.2 x 2.5 | none |
 | `env-greenvale-fence-wood` | 444 / 132 / 36 | 16.0 x 1.0 x 4.9 | box (12) |
+| `env-greenvale-fence-rail` (post-and-rail) | 136 / 60 / 36 | 16.0 x 0.8 x 3.9 | box |
+| `env-greenvale-fence-broken` (damaged pickets) | 268 / 120 / 36 | 15.8 x 2.3 x 4.4 | box |
+| `env-greenvale-rock-f` (split boulder) | 720 / 180 / 60 | 10.1 x 7.9 x 5.9 | hull |
+| `env-greenvale-rock-g` (stepping stones) | 560 / 140 / 80 | 16.8 x 5.6 x 0.9 | hull |
+| `env-greenvale-stump` (oak stump) | 232 / 104 / 32 | 6.3 x 6.1 x 3.0 | hull |
+| `env-greenvale-log` (fallen log, long axis +X) | 212 / 88 / 32 | 14.4 x 5.2 x 3.8 | box |
+| `env-greenvale-wall-ruin` (wall remnant, 1 module) | 436 / 148 / 48 | 15.9 x 3.7 x 4.4 | 2 boxes |
 
 LOD1/LOD2 are hidden meshes in the same `.blend` (collections `<id> | LODn`) with the same seeds, exported as `<id>-lodN.glb`. Switch distances are **not decided** (needs the Studio measurement; RenderFidelity/streaming may make explicit LOD meshes unnecessary). The fence pivots at the segment start with posts at x = 0.14 and 2.38 m, so segments chain with constant post spacing.
 
@@ -68,7 +75,7 @@ LOD1/LOD2 are hidden meshes in the same `.blend` (collections `<id> | LODn`) wit
 
 Budgets: landmark `maxTriangles` = 3000 (hero) per module x module count, per-module cap enforced at generation; scatter caps were declared in the generators before measuring (oak 3000, rock 800, bush 1500, fern 1000, fence 800). `validate-asset-exports.mjs` prints per-mesh local bounds (node transforms not applied), not assembled extents.
 
-Verified: all 13 ids pass `assets prepare` (GLB export, basic validation, four previews), `node --test` (5 tests), the extra LOD/collision GLB check, the QA of `common.check_asset` (manifold, winding, no ngons, no leftover modifiers, ROOT parenting) before and after the stud scaling, and the per-module 64-stud and 6-material rules.
+Verified: all 20 ids pass `assets prepare` (GLB export, basic validation, four previews), `node --test` (5 tests), the extra LOD/collision GLB check, the QA of `common.check_asset` (manifold, winding, no ngons, no leftover modifiers, ROOT parenting) before and after the stud scaling, and the per-module 64-stud and 6-material rules.
 
 This is **blockout-plus, not production art**:
 - *Willowmill* reads clearly (jettied timber frame, red tile roof, blue shutters, wheel and trestled flume) and is the strongest piece. Weak: flat grey ground storey (only a few darker stones), blank east gable, no weathering, no props around the door, the wheel has no water interaction, the flume ends abruptly in a plain stone pillar.
@@ -97,7 +104,9 @@ Same layout, UVs and geometry (positions, UVs and normals byte-identical in all 
 ## Remaining
 
 1. Import into a disposable Studio test place (owner approval needed for upload): verify unit scale, orientation, pivots, anchoring, CollisionFidelity, MeshPart count, and the SLIM/streaming behaviour per module.
-2. Review against the boards, a close-up detail sheet or decals, trim strips for beams/coping, trim-sheet pass for bush, fern and fence-wood (flat palette, arrive grey; needs a blossom/leaf cell); Studio import test per [GREENVALE-STUDIO-IMPORT-TEST.md](GREENVALE-STUDIO-IMPORT-TEST.md).
-3. Missing modules: Crownkeep set (other session), abbey roof/undercroft pieces, a second oak crown pass, stumps, fallen logs, wall remnants, fence variants and leaf cards where double-sided foliage is acceptable.
+2. Review against the boards, a close-up detail sheet or decals, trim strips for beams/coping, trim-sheet pass for the bush (flat palette, arrives grey; its blossom colour needs a sheet cell; fern, fence-wood and all later scatter ids are textured); Studio import test per [GREENVALE-STUDIO-IMPORT-TEST.md](GREENVALE-STUDIO-IMPORT-TEST.md).
+3. Missing modules: Crownkeep set (other session), abbey roof/undercroft pieces, a second oak crown pass, a second fallen-log variant, more wall pieces (corner, gate gap) and leaf cards where double-sided foliage is acceptable.
 4. Decide LOD switch distances and the instance/triangle budget per streamed chunk from Studio measurements.
 5. Record asset IDs, moderation state and the owner account in `assets/catalog/` after an approved upload.
+
+- Scatter additions (2026-12-21): stump, log, wall-ruin, fence-rail, fence-broken, rock-f, rock-g, plus the trim sheet on fence-wood and fern. All `prepare` ok, GLB check 0 problems. Renders inspected (three-quarter): wall, log, stump, broken fence, rock-f. Known look issue: on the cylinder-based stump and log the oak-dark cells show as regular dark bands along the facet edges, which reads as stylised but not natural bark; rock-g and rock-f/g were not compared against concept boards.
