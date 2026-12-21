@@ -69,6 +69,18 @@ local function desiredWalkSpeed(humanoid: Humanoid, speed: number): number
 	return speed * (tonumber(humanoid:GetAttribute("EldoriaSpeedMult")) or 1)
 end
 
+-- Eldoria change (race locomotion PR1): the JumpPower the Humanoid should have = base JumpPower * the
+-- per-player race jump factor attribute. Missing, non-numeric, NaN, infinite or non-positive = 1; the factor
+-- is clamped to 0.5..1.2 (base 50 * 1.2 = 60 = the validated JumpPower ceiling). Used by BOTH the spawn
+-- write and setJumpEnabled; the jump gate (0 below MinToJump) is applied by the caller.
+local function desiredJumpPower(humanoid: Humanoid, jumpPower: number): number
+	local factor = tonumber(humanoid:GetAttribute("EldoriaJumpMult"))
+	if factor == nil or factor ~= factor or factor <= 0 or factor == math.huge then
+		factor = 1
+	end
+	return jumpPower * math.clamp(factor :: number, 0.5, 1.2)
+end
+
 local function setWalkSpeed(state: State, speed: number)
 	local humanoid = state.humanoid
 	if not humanoid then
@@ -86,7 +98,7 @@ local function setJumpEnabled(state: State, enabled: boolean, jumpPower: number)
 	if not humanoid then
 		return
 	end
-	local desired = if enabled then jumpPower else 0
+	local desired = if enabled then desiredJumpPower(humanoid, jumpPower) else 0
 	if state.jumpEnabled ~= enabled or humanoid.JumpPower ~= desired then
 		state.jumpEnabled = enabled
 		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, enabled)
@@ -142,7 +154,7 @@ local function setupCharacter(player: Player, character: Model)
 
 	humanoid.UseJumpPower = true
 	humanoid.WalkSpeed = state.currentWalkSpeed
-	humanoid.JumpPower = c.Movement.JumpPower
+	humanoid.JumpPower = desiredJumpPower(humanoid, c.Movement.JumpPower)
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
 
 	table.insert(

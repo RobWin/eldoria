@@ -899,7 +899,8 @@ end
 
 -- Layer 6: writes the sanitized race speed factor (Adapter.raceSpeedFactor of the character's
 -- RaceId attribute) to the Humanoid attribute the patched vendor setWalkSpeed reads. This is the
--- port's ONLY Humanoid write; WalkSpeed itself is written by the vendor tick (10 Hz).
+-- port's Humanoid write together with the jump factor attribute below; WalkSpeed itself is written by
+-- the vendor tick (10 Hz).
 local function applySpeedFactor(character)
 	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
 	if not (humanoid and humanoid:IsA("Humanoid")) then
@@ -908,6 +909,9 @@ local function applySpeedFactor(character)
 	local raceId = character:GetAttribute("RaceId")
 	local race = if type(raceId) == "string" then RaceData.Get(raceId) else nil
 	humanoid:SetAttribute(Adapter.SPEED_FACTOR_ATTRIBUTE, Adapter.raceSpeedFactor(race))
+	-- Race jump factor (RaceData JumpMult): read only by the vendor Movement desiredJumpPower; JumpPower
+	-- itself is still written by vendor Movement alone (spawn write and setJumpEnabled).
+	humanoid:SetAttribute(Adapter.JUMP_FACTOR_ATTRIBUTE, Adapter.raceJumpFactor(race))
 end
 
 --[[

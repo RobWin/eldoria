@@ -1337,6 +1337,41 @@ local cases: { Case } = {
 			local _, writes = string.gsub(vendor, "humanoid%.WalkSpeed = ", "")
 			-- setWalkSpeed + setupCharacter's spawn write, both scaled.
 			assert(writes == 2, "SurvivorCore Movement WalkSpeed writes changed: " .. writes)
+			-- Race jump factor: one helper, one attribute read, used by the gate write and the spawn write only.
+			local jumpHelper = section("local function desiredJumpPower(", "\nend\n")
+			assert(
+				string.find(jumpHelper, 'tonumber(humanoid:GetAttribute("EldoriaJumpMult"))', 1, true),
+				"desiredJumpPower must read the jump attribute"
+			)
+			assert(string.find(jumpHelper, "math.clamp(factor :: number, 0.5, 1.2)", 1, true), "factor clamp")
+			local _, jumpReads = string.gsub(vendor, 'GetAttribute%("EldoriaJumpMult"%)', "")
+			assert(jumpReads == 1, "the jump attribute must be read in one place only: " .. jumpReads)
+			local gate = section("local function setJumpEnabled(", "\nend\n")
+			assert(
+				string.find(
+					gate,
+					"local desired = if enabled then desiredJumpPower(humanoid, jumpPower) else 0",
+					1,
+					true
+				),
+				"gate keeps 0 when disabled and uses the helper when enabled"
+			)
+			assert(
+				string.find(
+					setup,
+					"humanoid.JumpPower = desiredJumpPower(humanoid, c.Movement.JumpPower)",
+					1,
+					true
+				),
+				"spawn JumpPower write must use the helper"
+			)
+			local _, jumpWrites = string.gsub(vendor, "humanoid%.JumpPower = ", "")
+			-- setJumpEnabled + setupCharacter's spawn write, both through desired/helper.
+			assert(jumpWrites == 2, "SurvivorCore Movement JumpPower writes changed: " .. jumpWrites)
+			assert(
+				not string.find(vendor, "humanoid.JumpPower = c.Movement.JumpPower", 1, true),
+				"raw spawn write"
+			)
 			-- The remote contract the Eldoria client relies on: one boolean-only SprintIntent remote.
 			local _, events = string.gsub(vendor, "Remotes%.event%(", "")
 			assert(events == 1, "SurvivorCore Movement must create exactly one remote")
@@ -1435,7 +1470,8 @@ local cases: { Case } = {
 				end
 			end
 
-			-- The port's only Humanoid write is the speed-factor attribute.
+			-- The port's only Humanoid writes are the two race factor attributes (speed, and since race locomotion PR1
+			-- the jump factor). Intent kept: no property write of any kind; JumpPower itself stays vendor-only.
 			for _, needle in ipairs({
 				"%.WalkSpeed%s*=[^=]",
 				"%.JumpPower%s*=[^=]",
@@ -1450,7 +1486,16 @@ local cases: { Case } = {
 				assert(not string.find(port, needle), "port writes a Humanoid property: " .. needle)
 			end
 			local _, humanoidAttrs = string.gsub(port, "humanoid:SetAttribute%(", "")
-			assert(humanoidAttrs == 1, "exactly one Humanoid attribute write")
+			assert(humanoidAttrs == 2, "exactly two Humanoid attribute writes (speed factor, jump factor)")
+			assert(
+				string.find(
+					port,
+					"humanoid:SetAttribute(Adapter.JUMP_FACTOR_ATTRIBUTE, Adapter.raceJumpFactor(race))",
+					1,
+					true
+				),
+				"the jump attribute write is the sanitized race factor"
+			)
 			assert(
 				string.find(
 					port,

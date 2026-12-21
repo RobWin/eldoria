@@ -205,6 +205,7 @@ Mitigation: the persistence write path is deleted entirely (no guard constant). 
 ## Layer 6: sprint movement and Energy (implemented, static checks and Lune tests only; not run in Studio)
 - **Owner decisions (2026-12-20).** Vendor Movement is booted with a small vendor change, so the race WalkSpeed (for example Elf +25 %) survives. Later the same day the owner unfroze the code: it is Eldoria's own and may be changed, refactored and improved (ADR 0017). The 1/1 numstat and hash-manifest requirement was dropped; a behavioural guard on Movement replaces it.
 - **Vendor change (PATCHES.md entry 1).** `systems/Movement.luau` gets a local helper `desiredWalkSpeed(humanoid, speed)` = `speed * (tonumber(humanoid:GetAttribute("EldoriaSpeedMult")) or 1)`. `setWalkSpeed` (tracking, guard and write) and the `setupCharacter` spawn write all use that scaled value. An earlier version patched only the write and left the spawn write raw, which lost the race speed after respawn (acceptance finding): with the race system's handler running first, the unscaled guard (16 == 16) never rewrote. `git diff --numstat 2e34bfd -- vendor` reports the exact size (Movement.luau plus the docs).
+- **Vendor change (race locomotion PR1).** `systems/Movement.luau` gets a second local helper `desiredJumpPower(humanoid, jumpPower)` = `jumpPower * clamp(EldoriaJumpMult, 0.5, 1.2)` (missing, non-numeric, NaN, infinite or non-positive attribute = factor 1). It is used by `setJumpEnabled` (`if enabled then desiredJumpPower(...) else 0`, so the gate below MinToJump still yields 0) and by the `setupCharacter` spawn write. The port writes the attribute from `RaceData.JumpMult` next to the speed attribute. Unverified in Studio.
 - **Energy (critical).** Vendor Movement reads the stat `Energy` every tick. An unregistered stat reads 0, which forces `ExhaustedSpeed` and JumpPower 0.
   - `Port.startSurvival` therefore also registers Energy: max 100, start 100, `ratePerSecond` 0, so it never drains passively. Energy comes from the strict `Adapter.toMovementStatDefs` and its own allowlist `Adapter.MOVEMENT_STAT_NAMES`, disjoint from `SURVIVAL_STAT_NAMES`.
   - Registration happens before `SurvivalStats.start()`, because the vendor resolves the roster only there.
@@ -223,7 +224,7 @@ Mitigation: the persistence write path is deleted entirely (no guard constant). 
   | RegenPerSecond | 14 | 14 | Vendor value |
   | RegenDelaySeconds | 0.75 | 0.75 | Vendor value |
 
-- **Race speed.** `Port.startMovement` sets the Humanoid attribute `EldoriaSpeedMult` to `Adapter.raceSpeedFactor(RaceData.Get(character.RaceId))`. The factor is finite, clamped to 0.5..1.5, and defaults to 1. It is set on every `CharacterAdded` and on every change of the character's `RaceId` attribute. The race system is unchanged. Whatever order the handlers run in, and also if the factor arrives after the vendor spawn write, the vendor tick compares against `base * factor` and rewrites a raw or lower WalkSpeed on its next 0.1 s tick. The race system still writes `16 * WalkSpeedMult` itself, which is the same value. That attribute is the port's only Humanoid write: no WalkSpeed, JumpPower, HipHeight, AutoRotate, MaxHealth or Health writes.
+- **Race speed.** `Port.startMovement` sets the Humanoid attribute `EldoriaSpeedMult` to `Adapter.raceSpeedFactor(RaceData.Get(character.RaceId))`. The factor is finite, clamped to 0.5..1.5, and defaults to 1. It is set on every `CharacterAdded` and on every change of the character's `RaceId` attribute. The race system is unchanged. Whatever order the handlers run in, and also if the factor arrives after the vendor spawn write, the vendor tick compares against `base * factor` and rewrites a raw or lower WalkSpeed on its next 0.1 s tick. The race system still writes `16 * WalkSpeedMult` itself, which is the same value. Since race locomotion PR1 the port also writes the jump attribute `EldoriaJumpMult` (`Adapter.raceJumpFactor`, clamped 0.5..1.2, default 1). These two attributes are the port's only Humanoid writes: no WalkSpeed, JumpPower, HipHeight, AutoRotate, MaxHealth or Health writes.
 - **Boot.** `Port.startMovement()` runs after `startSurvival`, and `EldoriaServer` halts with `error()` on false. Order inside:
   1. Strict config validation.
   2. Assert that Energy resolves with max 100.
@@ -241,7 +242,7 @@ Mitigation: the persistence write path is deleted entirely (no guard constant). 
   - Energy is registered before `stats.start()`, and `restoreSurvival` cannot touch Energy.
   - The order validate < Energy check < override < start < remote sweep.
   - The SprintIntent-only allowlist, and that SprintIntent is never destroyed.
-  - The factor attribute is the only Humanoid write.
+  - The two factor attributes (speed, jump) are the only Humanoid writes; JumpPower itself is written only by vendor Movement through `desiredJumpPower`.
   - The boot order with `error()`, and the client sends only a boolean.
 - **#12 gate.** Not needed: nothing is persisted.
 - **Studio-only checks.**
