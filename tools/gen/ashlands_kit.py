@@ -570,7 +570,7 @@ def hull_from(b, name, pts, module="mesh"):
 # ---- charred dead trees
 TREES = {
     "a": dict(name="Charred Dead Tree A", seed=611, trunk=[(0, 0, 0), (0.35, 0.1, 2.6), (-0.2, 0.4, 5.2), (0.2, 0.0, 7.6), (0.6, -0.3, 9.2)],
-              rad=[0.62, 0.5, 0.36, 0.24, 0.0], nbr=7, desc="tall forked snag with hooked, kinked limbs, about 9 m"),
+              rad=[0.62, 0.5, 0.36, 0.24, 0.0], nbr=7, desc="tall forked snag with hooked, kinked limbs, about 12 m"),
     "b": dict(name="Charred Dead Tree B", seed=641, trunk=[(0, 0, 0), (0.15, 0.1, 1.6), (-0.1, 0.0, 3.2), (0.1, 0.0, 4.6)],
               rad=[0.95, 0.82, 0.7, 0.6], nbr=3, desc="split, burnt-out stump with two splinters and a smouldering crack, about 7 m"),
 }
@@ -870,6 +870,8 @@ def _guard(cid, replace):
         raise SystemExit(f"refusing foreign or unknown id {cid!r}: this generator only writes its own {ID_PREFIX}* ids")
     blend = REPO / "assets/source" / f"{cid}.blend"
     spec = REPO / "assets/specs" / f"{cid}.json"
+    if spec.exists() and not blend.exists():
+        raise SystemExit(f"refusing {cid}: a spec exists without a .blend (not created by this run); resolve manually")
     if blend.exists():
         if not replace:
             raise SystemExit(f"refusing to overwrite {blend} (use --replace for a deliberate rebuild of this id)")
@@ -899,6 +901,8 @@ def main():
     only = None
     if "--only" in argv:
         only = [s for s in argv[argv.index("--only") + 1].split(",") if s]
+        if not only:
+            raise SystemExit("--only needs at least one id")
         for cid in only:
             if cid not in BUILDERS:
                 raise SystemExit(f"refusing foreign or unknown id {cid!r}: this generator only writes its own {ID_PREFIX}* ids")

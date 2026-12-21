@@ -1,7 +1,7 @@
 {
   "id": "env-ashlands-dead-tree-a",
   "category": "environment",
-  "description": "Ashlands Charred Dead Tree A: tall forked snag with hooked, kinked limbs, about 9 m; LOD0/1/2 provided.",
+  "description": "Ashlands Charred Dead Tree A: tall forked snag with hooked, kinked limbs, about 12 m; LOD0/1/2 provided.",
   "maxTriangles": 2200,
   "maxTrianglesPerMesh": 2200,
   "budgetBasis": "per-asset cap declared in the generator before measuring",

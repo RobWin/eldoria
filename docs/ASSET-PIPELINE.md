@@ -42,6 +42,10 @@ See [ENVIRONMENT-SLICE-CATALOG.md](ENVIRONMENT-SLICE-CATALOG.md): 46 first-party
 - Export FBX for Studio with `tools/export-roblox-fbx.py -- <out-dir> [<library-collection>] [<root-prefixes>]`.
 - Passing QA and previews are not production approval: Studio import, collision, pivots and the art review against the concept boards are still manual.
 
+## Ashlands kit (candidate)
+
+See [ASHLANDS-KIT.md](ASHLANDS-KIT.md): two landmarks (war gate, obsidian forge spire) and seven scatter assets, same conventions as the Greenvale slice, generator `tools/gen/ashlands_kit.py`.
+
 ## Greenvale hero slice (candidates)
 
 See [GREENVALE-HERO-KIT.md](GREENVALE-HERO-KIT.md): three landmarks (Willowmill, Kingsbridge, Sunken Abbey) and eight scatter assets, each one `.blend` per id at stud scale (1 unit = 1 stud) with modules and collision proxies (LODs for the scatter assets). Candidates only; not imported or uploaded.
