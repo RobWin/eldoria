@@ -899,7 +899,7 @@ local cases: { Case } = {
 					and string.find(server, "-2.7,", 1, true) ~= nil,
 				"sample geometry matches the server prototype sword (handle, guard at -0.85, blade at -2.7)"
 			)
-			-- E = max(largest calibrated residual, 0.1): the same calibration as the case above.
+			-- E = MODEL_E (0.42 >= max(largest calibrated residual, 0.1)): the same E as the axe case.
 			local e = MODEL_E -- 0.42 >= max(calibratedResidual, 0.1), same E as the axe case (no threshold lowering)
 			local pitch = s.grips.get("sword").gripPitchDeg
 			local data = s.poses.get("sword", 3)

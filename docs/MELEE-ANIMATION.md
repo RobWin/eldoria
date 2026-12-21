@@ -178,8 +178,8 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   30) / rest, (65, -60, 30) / rest -> (80, 15, 0) / 40, (60, 20, 0) / 20, (45, 20, 0) / 20, (45, 15, 0) / 25;
   axe_2 (95, -90, 30) / 10, (50, -80, 10) / 60, (35, -80, 10) / 90, (55, -70, 20) / 60 -> (40, 30, 0) / 40, (20,
   0, -35) / 20, (15, 0, -40) / 25, (15, 0, -30) / 25 (rx, ry, rz). Test: no axe key has LeftUpperArm.ry <= -30
-  (the old keys fail it) and both steps still key LeftUpperArm on every non-neutral keyframe. The left arm is
-  OFFLINE-UNVERIFIED: the Studio round must measure the left arm against the `axe_2` head path and the torso.
+  (the old keys fail it) and both steps still key LeftUpperArm on every non-neutral keyframe. The left arm:
+  Studio at f0a91c9: the left arm never comes nearer than about 2.4 to the `axe_2` or `axe_1` head, its hand stays 0.12 from the LowerTorso at the closest; the forearm and upper arm overlap the torso boxes (box approximation).
 - sword_3 retune (owner decision: contact elevation target -35 -> about -15). Cause: with the hand 1.83 above the
   ground at contact and a 4.4 reach, -35 cannot be reached without the blade entering the terrain. Studio facts of
   the OLD keys (measured at f6ef170): tip 0.66 below the terrain at contact, overshoot blade clipping the right thigh
@@ -263,7 +263,7 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   arm at the hip. Integration scenario (procedural, strict): `pass=105 fail=0`, minServerGap 0.616 (same two
   scratch-only harness edits as above).
 - Status: verified in Studio at f6ef170/625d086/f0a91c9 (one run each, frozen frames and per-phase numbers, not
-  real-time feel): idle and contact edge direction of sword_1/2/3, blade elevations, handle roll per frame, sword_3
+  real-time feel): idle and contact edge direction of sword_1/2/3, blade elevations, handle roll per frame of sword_1/sword_2 (sword_3 roll only in an unfrozen run), sword_3
   clearance incl. the thigh at t = 0.21, axe ground and body clearance (no penetration), left arm vs axe head,
   integration `105/0`. NOT verified: the game's own Activate path, the latency variant, real-time motion feel and
   wrist spin (neutral -> first key) as motion, any sword look beyond stills, the sword_3 end-of-step snap (an
