@@ -256,7 +256,7 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   phase; the old overshoot clip at t = 0.21 is gone): lowest blade point above the terrain at contact 0.97 (guard
   1.22, handle 1.86), overshoot 1.68 / 1.12 / 1.73; nearest body distance 0.62 (LowerTorso and UpperTorso at
   contact), right thigh 0.69 at overshoot; the nearest part is always the handle. One-handed axe: head and handle
-  clearances unchanged from 625d086 (axe_1 head 0.73 / 0.78 / 0.74, handle to the right thigh 0.63 / 0.50 / 0.44;
+  clearances as at 625d086 (axe_1 head 0.73 / 0.78 / 0.74; handle to the right thigh 0.63 / 0.50 / 0.44, was 0.61 / 0.49 / 0.44;
   axe_2 head 2.45 / 2.44 / 2.57); the left arm never comes nearer than about 2.4 to the axe head; hand 0.12 from the
   LowerTorso at its closest, forearm and upper arm overlap the torso boxes at the shoulder and for t = 0.18-0.37
   (axe_1, box approximation, exaggerates against the real limbs); stills read as a one-handed hatchet with the free
@@ -315,7 +315,7 @@ open).
 The earlier procedural integration SUMMARY lines (`pass=101`-`103` in the Studio round below) are NOT a
 baseline for a re-run of this extraction: they were produced with other tool settings (`POSE_JOINTS` including
 Neck/LeftShoulder/LeftElbow, restore threshold 8 deg, see the notes at the `PROCEDURAL` flag and after the
-SUMMARY block); the committed combination (4 asserted joints, 25 deg) was never run.
+SUMMARY block); the committed combination (4 asserted joints, 25 deg) was first run in Studio during the held-weapon work (f6ef170, 625d086, f0a91c9; scratch place, PROCEDURAL = true, the committed 4 joints + 25 deg, two scratch-only harness edits): pass=105 fail=0.
 
 ## Authority: hitDelay, not the marker
 
@@ -455,7 +455,7 @@ injection, the server asserts 0 ids). The client snapshots the keyed joint Trans
 server asserts a deviation of at least 10 deg during the swings and at most 8 deg after the settle time.
 Send/cooldown, `CombatResult`, damage and never-dropped assertions are unchanged; the Action-track assertions
 (placeholder tracks, P3 hitstop restored) run only in animated mode. The SUMMARY adds `anim=procedural|animated`.
-Procedural mode ran in Studio (see Studio round on the merged build); the restore threshold was raised from 8 to 25 deg from measured idle-animation sway, and that committed combination (4 asserted joints + 25 deg) has NOT been run yet.
+Procedural mode ran in Studio (see Studio round on the merged build); the restore threshold was raised from 8 to 25 deg from measured idle-animation sway, and that committed combination (4 asserted joints + 25 deg) was first run in Studio during the held-weapon work (f6ef170, 625d086, f0a91c9; scratch place, PROCEDURAL = true, the committed 4 joints + 25 deg, two scratch-only harness edits): pass=105 fail=0.
 
 ### Results (observed, commit 405e866, scratch place, one player)
 
@@ -566,7 +566,7 @@ dropped (accepted=1, the known buffered-gap margin of about 32 ms); this is not 
 the other 3 runs had no drops. Measured basis for the new threshold: idle noise 3-4 deg, idle2 moves Neck up to
 59 deg, LeftShoulder 22 deg, Waist up to 11 deg; right-arm joints returned to exactly 0.0 deg in the standalone
 driver tests. The committed tool combination (asserted joints `RightShoulder`, `RightElbow`, `RightWrist`, `Waist`,
-restore threshold 25 deg, the 10 deg 'moved' check unchanged) was NEVER run. Restore of Neck/LeftShoulder/LeftElbow
+restore threshold 25 deg, the 10 deg 'moved' check unchanged) was first run in Studio during the held-weapon work (f6ef170, 625d086, f0a91c9; scratch place, PROCEDURAL = true, the committed 4 joints + 25 deg, two scratch-only harness edits): pass=105 fail=0. Restore of Neck/LeftShoulder/LeftElbow
 is no longer asserted (coverage loss); their deviation is only logged as INFO lines.
 
 Visual results (still images):

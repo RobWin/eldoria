@@ -59,7 +59,7 @@
 	saw 18 deg Waist after settle, cause unproven); right-arm joints returned to exactly 0.0 deg in the standalone
 	driver tests. The client therefore asserts only RightShoulder/RightElbow/RightWrist/Waist (restore of
 	Neck/LeftShoulder/LeftElbow is only logged, a coverage loss). The 10 deg 'moved' check stays (swings deviated
-	62-171 deg). The committed combination (4 joints + 25 deg) has NOT been run yet.
+	62-171 deg). The committed combination (4 joints + 25 deg) was run in the held-weapon Studio rounds (pass=105 fail=0; see docs/MELEE-ANIMATION.md).
 ]]
 
 -- Set to true when a network delay/jitter is emulated (settings().Network). Default false = strict.
