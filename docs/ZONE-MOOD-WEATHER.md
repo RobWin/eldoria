@@ -63,3 +63,9 @@ Reported by another session, not run by the author of this slice: Eldoria draft 
 | 7 screenshots and frame time | not done |
 
 Brightness readings of 0.875 and 2.41 on Clear are consistent with the day/night factor (2.5 x (0.35 + 0.65 x day factor)). Steps 5 and 7 stay open; do not tick them in the issue plan.
+
+### Step 7 partial evidence (reported by the integration test session)
+
+Draft place saved as version 57 (not published), code = the integration branch containing this weather branch. Single client in Studio, capped at 60 FPS: Clear 59.9 fps (avg 16.6 ms, worst 18.5 ms); Rain 60.0 fps (avg 16.6 ms, worst 18.6 ms). Rain was forced by setting the `WeatherState` attributes on the server (`state=Rain`, `prev=Clear`, `seq+1`, `start=now`), because two random runs (215 s and 280 s) rotated to Cloudy/Clear only. During the forced Rain: one active emitter, Atmosphere Density about 0.50, Haze about 3.5, Brightness 0.56, one screenshot at the village spawn (fog, darker sky).
+
+Limits: one client, no natural rotation into Rain, the 60 FPS cap hides headroom, no before/after pair and no reference-PC QR-017 measurement. Step 7 therefore stays open; step 5 (late joiner, two clients) is still not run.
