@@ -8,15 +8,18 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
+local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
--- Bindable bridge to the inventory system in EldoriaServer
-local lootBridge = ServerStorage:FindFirstChild("EldoriaLootBridge")
-if not lootBridge then
-	lootBridge = Instance.new("BindableEvent")
-	lootBridge.Name = "EldoriaLootBridge"
-	lootBridge.Parent = ServerStorage
-end
+-- G2b-2b-2: the world grant bridge (BindableFunction created by EldoriaServer). Until it is found a
+-- chest cannot be opened (fail closed: the loot stays in the chest).
+local grantBridge = nil
+task.spawn(function()
+	grantBridge = ServerStorage:WaitForChild("EldoriaGrantItem", 30)
+	if not grantBridge then
+		warn("[Eldoria] EldoriaGrantItem missing: loot chests stay closed")
+	end
+end)
 
 local CHEST_COOLDOWN = 180
 
@@ -89,21 +92,40 @@ local function makeChest(position)
 	prompt.MaxActivationDistance = 8
 	prompt.Parent = body
 
-	local open = true
+	-- Closure-local state (NOT an attribute: attributes replicate). pendingRoll keeps the rolled loot
+	-- while no player can take it: a full inventory keeps the chest open and the roll; an invalid
+	-- roll is dropped; success closes the chest until refill.
+	local state = WorldGrantRules.newChest()
 	prompt.Triggered:Connect(function(player)
-		if not open then
+		if not state.open then
 			Remotes.Notify:FireClient(player, "The chest is empty. It may refill later...", "yellow")
 			return
 		end
-		open = false
+		if not grantBridge then
+			return
+		end
+		local roll = WorldGrantRules.chestBegin(state, rollLoot)
+		if not roll then
+			return
+		end
+		local ok, code =
+			WorldGrantRules.normalize(pcall(grantBridge.Invoke, grantBridge, player, roll.itemId, roll.count))
+		local outcome = WorldGrantRules.chestFinish(state, ok, code)
+		if outcome == "dropped" then
+			warn(
+				"[Eldoria] loot chest roll dropped: " .. tostring(roll.itemId) .. " x" .. tostring(roll.count)
+			)
+			return
+		elseif outcome ~= "granted" then
+			-- "full" (the bridge sent the notice) or "unavailable": chest and roll stay.
+			return
+		end
 		lid.CFrame = body.CFrame * CFrame.new(0, 2.4, -1.2) * CFrame.Angles(math.rad(-70), 0, 0)
-		local itemId, count = rollLoot()
-		local data = ItemData.Get(itemId)
-		Remotes.Notify:FireClient(player, "Found " .. count .. "x " .. data.Name .. "!", "green")
-		lootBridge:Fire(player, itemId, count)
+		local data = ItemData.Get(roll.itemId)
+		Remotes.Notify:FireClient(player, "Found " .. roll.count .. "x " .. data.Name .. "!", "green")
 		task.delay(CHEST_COOLDOWN, function()
 			if body.Parent then
-				open = true
+				WorldGrantRules.chestRefill(state)
 				lid.CFrame = body.CFrame * CFrame.new(0, 1.8, 0)
 			end
 		end)
