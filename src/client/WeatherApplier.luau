@@ -31,19 +31,22 @@ function WeatherApplier.start(deps: any): Applier
 	local elapsed = 0
 	local sinceUpdate = WeatherApplier.INTERVAL -- first frame updates immediately
 	local warned: { [string]: boolean } = {}
-	local lastLookup: { [string]: number } = {}
+	-- elapsed time of the last failed lookup per class; only a class that was missing is throttled
+	local missingSince: { [string]: number } = {}
 
 	-- Instances are looked up every update until FIND_TIMEOUT, then only every FIND_RETRY seconds (one warning),
 	-- so an Atmosphere or Clouds that appears late still receives the weather values.
 	local function resolve(class: string): any?
-		if elapsed >= WeatherApplier.FIND_TIMEOUT then
-			local last = lastLookup[class]
-			if last ~= nil and elapsed - last < WeatherApplier.FIND_RETRY then
-				return nil
-			end
+		local last = missingSince[class]
+		if
+			last ~= nil
+			and elapsed >= WeatherApplier.FIND_TIMEOUT
+			and elapsed - last < WeatherApplier.FIND_RETRY
+		then
+			return nil
 		end
-		lastLookup[class] = elapsed
 		local found = deps.find(class)
+		missingSince[class] = if found == nil then elapsed else nil
 		if found == nil and elapsed >= WeatherApplier.FIND_TIMEOUT and not warned[class] then
 			warned[class] = true
 			warnFn("[Eldoria] WeatherApplier is still waiting for " .. class)

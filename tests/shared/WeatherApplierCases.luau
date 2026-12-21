@@ -234,6 +234,30 @@ add("warns once after the timeout and still picks up a late Clouds", function(s)
 	applier:stop()
 end)
 
+add(
+	"after the lookup timeout found instances still update at 10 Hz and self-heal within one interval",
+	function(s)
+		local rig = newRig(s)
+		rig.present.Clouds = false -- one class stays missing and throttled
+		local applier = s.WA.start(rig.deps)
+		for _ = 1, 400 do
+			rig.step(0.1)
+		end
+		local before = rig.lighting.writes
+		rig.clock = 14
+		rig.step(0.1)
+		expect(rig.lighting.writes == before + 1, "Brightness follows ClockTime on the next 0.1 s update")
+		local atmosphereBefore = rig.atmosphere.writes
+		rig.atmosphere.proxy.Density = 0.9
+		rig.step(0.1)
+		expect(
+			rig.atmosphere.data.Density == 0.35 and rig.atmosphere.writes == atmosphereBefore + 2,
+			"restored within 0.1 s"
+		)
+		applier:stop()
+	end
+)
+
 add("an outside write to an owned property is corrected at the next update", function(s)
 	local rig = newRig(s)
 	local applier = s.WA.start(rig.deps)
