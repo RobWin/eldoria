@@ -136,6 +136,13 @@ ROCKS = {
     "b": dict(name="Greenvale Outcrop", seed=317, parts=[((3.4, 1.7, 0.9), (0, 0, 0.35), 8, 0.24), ((2.0, 1.3, 0.8), (-0.4, 0.2, 0.95), -12, 0.26),
                                                        ((1.3, 1.1, 1.5), (1.6, 0.7, 0.62), 30, 0.3), ((0.9, 0.7, 0.6), (-1.8, -0.6, 0.2), 60, 0.25)],
               desc="flat layered outcrop: slab, capstone and a leaning block"),
+    "d": dict(name="Greenvale Fieldstones", seed=347, bigs={0},
+              parts=[((0.9, 0.8, 0.5), (0, 0, 0.18), 10, 0.2), ((0.6, 0.5, 0.35), (0.9, 0.3, 0.12), 80, 0.2), ((0.5, 0.45, 0.3), (-0.7, 0.5, 0.1), 140, 0.2),
+                     ((0.45, 0.4, 0.28), (0.3, -0.8, 0.09), 20, 0.2), ((0.35, 0.3, 0.2), (-0.9, -0.6, 0.06), 200, 0.2), ((0.3, 0.28, 0.18), (1.4, -0.5, 0.05), 300, 0.2)],
+              desc="cluster of six small fieldstones for path edges and meadows"),
+    "e": dict(name="Greenvale Cliff Slab", seed=359, bigs={0, 1},
+              parts=[((5.0, 2.4, 2.6), (0, 0, 1.15), 5, 0.22), ((2.2, 1.6, 1.2), (2.6, 1.3, 0.5), 40, 0.22)],
+              desc="large tilted cliff slab with a rubble block, for ridge and river-bank dressing"),
     "c": dict(name="Greenvale Standing Stone", seed=331, parts=[((1.3, 1.0, 3.6), (0, 0, 1.65), 12, 0.14), ((1.0, 0.8, 0.5), (0.9, 0.5, 0.15), 70, 0.16),
                                                               ((0.8, 0.7, 0.4), (-0.7, -0.7, 0.1), 20, 0.15)],
               desc="tall weathered standing stone with rubble at its foot"),
@@ -148,7 +155,7 @@ def make_rock(key):
     def make(a, lod):
         stone, dk, moss = G("stone"), G("stone_dark"), G("moss")
         for k, (size, loc, rz, jag) in enumerate(d["parts"]):
-            big = k == 0 or (key != "a" and k < 2)
+            big = (k in d["bigs"]) if "bigs" in d else (k == 0 or (key != "a" and k < 2))
             det = {0: 2 if big else 1, 1: 1 if big else 0, 2: 0}[lod]
             o = C.rock(a, f"rock {k}", size, stone if k % 2 == 0 else dk, loc=loc, rot=(0, 0, rz), seed=d["seed"] + k, detail=det, jag=jag * 1.35)
             if k == 0 or key == "b":
@@ -265,6 +272,8 @@ BUILDERS = {
     "env-greenvale-rock-a": make_rock("a"),
     "env-greenvale-rock-b": make_rock("b"),
     "env-greenvale-rock-c": make_rock("c"),
+    "env-greenvale-rock-d": make_rock("d"),
+    "env-greenvale-rock-e": make_rock("e"),
     "env-greenvale-bush": build_bush,
     "env-greenvale-fern": build_fern,
     "env-greenvale-fence-wood": build_fence,

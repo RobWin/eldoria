@@ -222,10 +222,34 @@ def build_willowmill(replace=False):
     for yy in (7.0, 9.8, 12.5):
         b.col_box(f"flume trestle {yy}", (1.5, 0.3, zb), (fx, yy, zb / 2), "headrace-flume")
     b.col_box("race kerb", (0.8, D, 1.1), (wx1 + 0.3, D / 2, 0.55), "tail-race")
+    mill_yard(b, W + MOD, 0)
     return b, {"description": "Willowmill: timber-frame water mill (millhouse, static overshot wheel, headrace flume, tail race) on the 16-stud grid.",
                "max_triangles": 9000, "generator": "tools/gen/greenvale_hero.py (greenvale_landmarks.build_willowmill)",
                "pivot": "ROOT = forward-most lower corner of the grid footprint; each MOD object pivots on its grid-cell minimum corner",
                "notes": "Water wheel is a separate static piece; no animation, particles or sounds."}
+
+
+def mill_yard(b, x0, y0):
+    a = b.a
+    tim, oak, dk, st = G("oak_dark"), G("oak"), G("stone_dark"), G("stone")
+    sack = X("sack", "#C9B48A", 0.95)
+    import random
+    r = random.Random(63)
+    mk = b.new_parts()
+    for i, (x, y) in enumerate(((1.0, 1.0), (1.55, 1.2), (1.2, 1.7), (1.35, 1.35))):
+        C.rock(a, f"sack {i}", (0.55, 0.4, 0.7), sack, loc=(x, y, 0.3 + (0.45 if i == 3 else 0.0)), rot=(0, 0, r.uniform(0, 90)), seed=1100 + i, detail=1, jag=0.1, flat_bottom=True)
+    for i, (x, y) in enumerate(((3.2, 0.9), (3.9, 1.5), (3.1, 2.0))):
+        C.cylinder(a, f"barrel {i}", 0.38, 0.9, oak, loc=(x, y, 0.45), sides=10, radius_top=0.33, bevel=0.01)
+        for z in (0.2, 0.7):
+            C.cylinder(a, f"hoop {i}{z}", 0.395 if z < 0.5 else 0.37, 0.06, dk, loc=(x, y, z), sides=10, bevel=0)
+    bx(a, "crate", (0.9, 0.9, 0.7), tim, loc=(2.2, 3.4, 0.35), bevel=0.02)
+    bx(a, "crate lid", (0.96, 0.96, 0.08), oak, loc=(2.2, 3.4, 0.74), bevel=0.01)
+    C.cylinder(a, "millstone round", 0.75, 0.28, dk, loc=(3.5, 3.4, 0.14), sides=14, bevel=0.03)
+    bx(a, "plank walkway", (MOD, 0.9, 0.12), oak, loc=(MOD / 2, MOD - 0.45, 0.06), bevel=0.01)
+    parts = b.parts_since(mk)
+    shift(parts, (x0, y0, 0))
+    b.module("mill-yard", parts, (x0, y0, 0), (1, 1, 1), "scatter-piece", "sacks, barrels, crate, millstone and a plank walkway for the area beside the tail race")
+    b.col_box("yard clutter", (MOD - 0.5, MOD - 1.2, 0.8), (x0 + MOD / 2, y0 + 2.1, 0.4), "mill-yard")
 
 
 # ====================================================================== Kingsbridge
@@ -546,6 +570,25 @@ def abbey_floor(b, x0, y0, label="floor-flagstone"):
     b.col_box(f"{label} slab", (MOD, MOD, 0.2), (x0 + MOD / 2, y0 + MOD / 2, 0.1), label)
 
 
+def abbey_chancel(b, x0, y0, label="chancel-steps"):
+    a = b.a
+    st, dk, moss, leaf = G("stone"), G("stone_dark"), G("moss"), G("leaf")
+    mk = b.new_parts()
+    tops = (0.3, 0.6, 0.92)
+    for i in range(3):
+        ys = 0.5 + i * 1.3
+        bx(a, f"step {i}", (MOD - 0.4, MOD - ys, tops[i]), st if i % 2 == 0 else dk, loc=(MOD / 2, (ys + MOD) / 2, tops[i] / 2), bevel=0.03)
+    for k, (x, y, z, r) in enumerate(((0.5, 3.2, 0.5, 0.35), (3.9, 2.8, 0.45, 0.3), (2.2, 0.3, 1.0, 0.4))):
+        C.foliage(a, f"moss {k}", r, moss if k % 2 else leaf, loc=(x, y, z), seed=1010 + k, lobes=2, detail=0, squash=0.5, jag=0.18)
+    C.rock(a, "broken corner", (0.9, 0.7, 0.5), dk, loc=(0.6, 1.0, 1.1), seed=1021, detail=0, jag=0.15)
+    parts = b.parts_since(mk)
+    shift(parts, (x0, y0, 0))
+    b.module(label, parts, (x0, y0, 0), (1, 1, 1), "scatter-piece", "three worn steps up to a raised chancel platform (0.92 m), weathered and mossy")
+    for i in range(3):
+        ys = 0.5 + i * 1.3
+        b.col_box(f"{label} step {i}", (MOD - 0.4, MOD - ys, tops[i]), (x0 + MOD / 2, y0 + (ys + MOD) / 2, tops[i] / 2), label)
+
+
 def abbey_rubble(b, x0, y0, seed, label):
     a = b.a
     st, dk, moss, leaf = G("stone"), G("stone_dark"), G("moss"), G("leaf")
@@ -580,6 +623,7 @@ def build_sunken_abbey():
     for i, k in enumerate(("intact", "broken", "intact")):
         abbey_bay(b, (1 + i) * MOD, 2 * MOD, k, f"arcade-{i}-north")
     abbey_floor(b, MOD, MOD)
+    abbey_chancel(b, 4 * MOD, MOD)
     abbey_rubble(b, 2 * MOD, MOD, 101, "rubble-a")
     abbey_rubble(b, 3 * MOD, MOD, 202, "rubble-b")
     return b, {"description": "Sunken Abbey: overgrown ruined abbey nave: ruined west gable wall with tracery window, six pointed-arch arcade bays (intact and broken), rubble cells and a flagstone floor cell.",

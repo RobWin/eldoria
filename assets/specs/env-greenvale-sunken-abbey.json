@@ -2,11 +2,11 @@
   "id": "env-greenvale-sunken-abbey",
   "category": "environment",
   "description": "Sunken Abbey: overgrown ruined abbey nave: ruined west gable wall with tracery window, six pointed-arch arcade bays (intact and broken), rubble cells and a flagstone floor cell.",
-  "maxTriangles": 30000,
+  "maxTriangles": 33000,
   "maxTrianglesPerMesh": 3000,
-  "budgetBasis": "hero budget 3000 per module x 10 modules (docs/WORLD-DESIGN.md)",
+  "budgetBasis": "hero budget 3000 per module x 11 modules (docs/WORLD-DESIGN.md)",
   "dimensions": [
-    57.301,
+    71.5,
     48.0,
     41.488
   ],
@@ -237,6 +237,33 @@
       ]
     },
     {
+      "name": "chancel-steps",
+      "role": "scatter-piece",
+      "triangles": 272,
+      "cell_origin_m": [
+        17.92,
+        4.48,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | stone",
+        "Greenvale | stone dark",
+        "Greenvale | leaf",
+        "Greenvale | moss"
+      ],
+      "note": "three worn steps up to a raised chancel platform (0.92 m), weathered and mossy",
+      "extentStuds": [
+        14.69,
+        16.06,
+        4.61
+      ]
+    },
+    {
       "name": "rubble-a",
       "role": "scatter-piece",
       "triangles": 840,
@@ -418,6 +445,24 @@
       {
         "name": "COL floor-flagstone slab",
         "module": "floor-flagstone",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL chancel-steps step 0",
+        "module": "chancel-steps",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL chancel-steps step 1",
+        "module": "chancel-steps",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL chancel-steps step 2",
+        "module": "chancel-steps",
         "fidelity": "Box",
         "triangles": 12
       },

@@ -38,9 +38,9 @@ node tools/validate-asset-exports.mjs env-greenvale-willowmill
 
 | Id | Modules (measured triangles; extent studs) | Total LOD0 | Assembled extent (studs) |
 | --- | --- | ---: | --- |
-| `env-greenvale-willowmill` | millhouse 2576 (52 x 39 x 32), waterwheel 1084 (9 x 15 x 15), headrace-flume 364 (8 x 26 x 21), tail-race 480 (9 x 32 x 4) | 4504 | 59.4 x 52.2 x 32.1 |
+| `env-greenvale-willowmill` | millhouse 2576 (52 x 39 x 32), waterwheel 1084 (9 x 15 x 15), headrace-flume 364 (8 x 26 x 21), tail-race 480 (9 x 32 x 4), mill-yard 1124 (16 x 16 x 5; sacks, barrels, crate, millstone, walkway) | 5628 | 82.2 x 52.2 x 32.1 |
 | `env-greenvale-kingsbridge` | ramp (x2, mirrored) 592 (48 x 18 x 20), span-arch (x2) 1384 (32 x 18 x 18), pier 720 (16 x 24 x 24); variant row (not in the demo assembly): filler-deck 544, pier-footing 248 | 5464 | 176.2 x 56.3 x 28.3 (incl. variant row) |
-| `env-greenvale-sunken-abbey` | gable-end 1276 (8 x 48 x 41), arcade bays 568-676 (x6), floor-flagstone 744, rubble 840 (x2) | 7540 | 57.3 x 48.0 x 41.5 |
+| `env-greenvale-sunken-abbey` | gable-end 1276 (8 x 48 x 41), arcade bays 568-676 (x6), floor-flagstone 744, chancel-steps 272, rubble 840 (x2) | 7812 | 71.5 x 48.0 x 41.5 |
 
 Kingsbridge grammar (travel along X, 1 module wide): ramp 3 modules at each end, arch span 2 modules (segmental, 8.96 m clear, rise 3.0 m, deck 4.48 m), pier 1 module. A gap of `2a + (a-1)` modules is spanned by `a` arches and `a-1` piers; the demo assembly is ramp + arch + pier + arch + ramp. A 1-module flat **filler deck** (needs bearing on both neighbours) and a buried **pier footing** (sinks 1.2 m below z = 0, with riprap) are in the variant row at +2 modules in Y; they are not part of the demo assembly and are untested in Studio.
 
@@ -55,6 +55,8 @@ Crownkeep (castle on the ridge, distant SLIM candidate) is **not built**. Planne
 | `env-greenvale-rock-a` (boulder) | 480 / 120 / 60 | 14.2 x 10.0 x 5.7 | hull (158) |
 | `env-greenvale-rock-b` (outcrop) | 800 / 200 / 80 | 15.8 x 8.6 x 4.8 | hull (170) |
 | `env-greenvale-rock-c` (standing stone) | 720 / 180 / 60 | 8.5 x 7.2 x 11.3 | hull (196) |
+| `env-greenvale-rock-d` (fieldstone cluster, 6 stones) | 720 / 180 / 120 | 9.3 x 6.3 x 1.5 | hull (168) |
+| `env-greenvale-rock-e` (cliff slab) | 640 / 160 / 40 | 22.1 x 13.2 x 8.0 | hull (210) |
 | `env-greenvale-bush` | 1068 / 240 / 80 | 11.4 x 7.8 x 4.4 | none |
 | `env-greenvale-fern` | 810 / 300 / 84 | 8.2 x 9.2 x 2.5 | none |
 | `env-greenvale-fence-wood` | 444 / 132 / 36 | 16.0 x 1.0 x 4.9 | box (12) |
@@ -79,6 +81,6 @@ This is **blockout-plus, not production art**:
 
 1. Import into a disposable Studio test place (owner approval needed for upload): verify unit scale, orientation, pivots, anchoring, CollisionFidelity, MeshPart count, and the SLIM/streaming behaviour per module.
 2. Trim-sheet/palette texture (<= 1024 x 1024) with UVs, then a painterly pass (weathering, moss, edge wear) and a review against the boards.
-3. Missing modules: Crownkeep set (other session), abbey roof/undercroft pieces and further floor variants, a second oak crown pass, more rock variants and leaf cards where double-sided foliage is acceptable.
+3. Missing modules: Crownkeep set (other session), abbey roof/undercroft pieces, a second oak crown pass and leaf cards where double-sided foliage is acceptable.
 4. Decide LOD switch distances and the instance/triangle budget per streamed chunk from Studio measurements.
 5. Record asset IDs, moderation state and the owner account in `assets/catalog/` after an approved upload.
