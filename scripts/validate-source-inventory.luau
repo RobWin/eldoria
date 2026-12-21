@@ -75,6 +75,7 @@ local expected = {
 	"src/shared/Eldoria/CreatureCue.luau",
 	"src/server/ItemRules.luau",
 	"src/server/ProductCatalog.luau",
+	"src/shared/Eldoria/DefinitionRegistry.luau",
 	"src/server/ExpeditionRun.luau",
 	"src/server/TelemetryEvents.luau",
 	"src/server/Telemetry.luau",

@@ -803,6 +803,19 @@ for _, case in ipairs(require("./shared/ProductCatalogCases")) do
 	table.insert(suites, { case = case, subject = productCatalog })
 end
 
+-- Generic definition registry core (pure, unwired); the MotionProfile registry is a test fixture only.
+local definitionRegistrySource = fs.readFile("src/shared/Eldoria/DefinitionRegistry.luau")
+local definitionRegistry = luau.load(definitionRegistrySource, {
+	debugName = "DefinitionRegistry",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/DefinitionRegistryCases")) do
+	table.insert(
+		suites,
+		{ case = case, subject = { DR = definitionRegistry, source = definitionRegistrySource } }
+	)
+end
+
 -- Pure expedition run state machine; fake grantor only, nothing wired (#3 slice 1).
 local expeditionRun = luau.load(fs.readFile("src/server/ExpeditionRun.luau"), {
 	debugName = "ExpeditionRun",
