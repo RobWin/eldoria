@@ -33,3 +33,17 @@ Lune tests (`tests/shared/WeatherDefsCases`, `MoodBlendCases`, `WeatherServiceCa
 - No zone region data: every client uses the neutral mood; `greenvale` values are [assumed] tuning values.
 - A `WeatherChanged` RemoteEvent already in the Studio place is unused and was not removed.
 - The implementation-plan comment on the GitHub issue was not updated (no push/network in this slice).
+
+## Manual check plan (disposable copy; not done)
+
+Run by the owner or a session with a disposable Studio place, never the published place "Eldoria". Prerequisite: the branch built with `rojo build default.project.json --output builds/code-snapshot.rbxl`, or served into a copy, with an Atmosphere in Lighting.
+
+1. Play (Client and Server views). Output shows `[Eldoria] Weather seed N` and, on start, `Weather changing to Clear`.
+2. `ReplicatedStorage.Eldoria.WeatherState` exists; attributes `WeatherState`, `WeatherPrev`, `WeatherSeq`, `WeatherStart`, `WeatherDuration` are set; `WeatherSeq` rises on each change (150..300 s; shorten temporarily only in the copy).
+3. Client view: Atmosphere Density/Haze/Glare, Clouds Cover/Density and Lighting.Brightness change on a weather change (about 10 s Quad Out, Brightness steps at once). Server view: none of them change after the start.
+4. Rain and Storm: rain particles follow the camera; after a dry state the particles stop and RenderStepped is no longer connected.
+5. Late joiner: a second client joining mid-transition starts at the right point; joining later shows the final values.
+6. No `WeatherChanged` remote is created; no warnings from `WeatherApplier` about Atmosphere/Clouds.
+7. Capture before/after screenshots and frame time on the reference PC (QR-017 is measured separately).
+
+Record the result in the issue plan comment; tick nothing without this evidence.
