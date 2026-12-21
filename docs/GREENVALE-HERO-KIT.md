@@ -87,6 +87,10 @@ Better than the flat kit, still not production art. The only measured facts are 
 - Verification run (2026-12-21): `node tools/assets.mjs prepare <id>` for the 8 textured ids (all `ok`), `node --test tests/*.test.mjs` (5 pass), `node tools/validate-asset-exports.mjs` for all `env-greenvale-*` ids (no failing line); Node 20.17.0 and Blender 5.3.1 (blender.exe in Program Files); `mise run` was **not** used (installed mise too old for `mise.toml`) and the pinned Node 22 / Blender 5.2.5 were not available. Luau gates (stylua, selene, lune) are unaffected: no `src/` change, not run.
 - Triangle cost of the texture layout: millhouse +13 % (cuts), Kingsbridge ramps +49 %, abbey gable +28 (1276 -> 1304), abbey bays, oaks and rocks unchanged (rock-b stays at its 800 cap); all modules stay under the 3000 cap. After merging the kits second pass (`2876671`) the four changed ids (abbey, oak-a, oak-b, rock-b) were rebuilt with the sheet and re-inspected: abbey bay variation and oak root flares/limbs show up textured; rock-b reads as stacked slabs with natural-rock texture and moss, still pebble-like.
 
+### Review after the v2 texture-content pass (Cycles previews of the 8 ids re-inspected 2026-12-21: willowmill front/rear/three-quarter, abbey three-quarter, the rest via contact view)
+
+Same layout, UVs and geometry (positions, UVs and normals byte-identical in all 36 GLBs after the rebuild; vertex-colour AO differs by at most 0.003 on one willowmill module). Stone shows per-block tone and hue, chipped edges and pitting; roof tiles vary per tile with soot; plaster has flaking and stains; moss and leaves tile less obviously. Still: 15 px/stud, regular courses, blocky moss switching, rocks with per-triangle seams. The textures have not been looked at in Studio. All eight ids were rebuilt with `greenvale_hero.py --replace` (this refreshes the LOD GLBs; `prepare` only re-exports the base GLB) and `prepare` was re-run.
+
 ## Remaining
 
 1. Import into a disposable Studio test place (owner approval needed for upload): verify unit scale, orientation, pivots, anchoring, CollisionFidelity, MeshPart count, and the SLIM/streaming behaviour per module.

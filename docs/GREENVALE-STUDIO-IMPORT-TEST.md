@@ -4,7 +4,7 @@ Status: **partly executed once (2026-12-21, by the main "Landschaft" session; re
 
 ## Result of the first run (2026-12-21)
 
-Run by the main session in a local disposable copy of a place (nothing in the published place), measured through Studio (Edit DataModel). Uploaded with Open Cloud to the owner's user account, both moderation **Approved**: the flat fence `env-greenvale-fence-wood.glb` = asset `87116552935586`; the textured `env-greenvale-willowmill.glb` (trim-sheet build, 4.76 MB) = asset `91419017468959`. Only the meshes were uploaded through the importer; the PNGs were not uploaded separately.
+Run by the main session in a local disposable copy of a place (nothing in the published place), measured through Studio (Edit DataModel). Uploaded with Open Cloud to the owner's user account, both moderation **Approved**: the flat fence `env-greenvale-fence-wood.glb` = asset `87116552935586`; the textured `env-greenvale-willowmill.glb` (trim-sheet build, 4.76 MB) = asset `91419017468959`. Only the meshes were uploaded through the importer; the PNGs were not uploaded separately. Both uploaded assets carry the **v1** trim-sheet textures; the v2 content pass (2026-12-21) changes the PNG content only, so a v2 import needs a new upload (new asset ids), not a re-point of UVs.
 
 | Item | Result |
 | --- | --- |
