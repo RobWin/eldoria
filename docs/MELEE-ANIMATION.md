@@ -79,37 +79,77 @@ so it is a no-op for procedural swings (left as is).
 
 ## Held-weapon grip (prototype tools)
 
-Grip rule (measured in a Studio scratch place, R15): `Handle = RightHand * Rx(-90) * Grip^-1`, so the blade tilt from
-the hand's vertical is `Grip pitch + 90 deg`. The former -50 deg grip tilted the blade about 39-40 deg forward, which
-the owner's playtest called unnatural, and the StoneAxe butt clipped belly/thigh.
+Grip rule: `Handle = RightHand * Rx(-90) * Grip^-1`, so the blade tilt from the hand's vertical is `Grip pitch + 90
+deg`. How it was measured: the R15 hand and grip parts were reproduced in a scratch Studio place and the rule was
+read off there, then checked in one full-path verification run on the real tool path; the scratch-run records are
+not committed. The former -50 deg grip tilted the blade about 39-40 deg forward, which the owner's playtest called
+unnatural, and the StoneAxe butt clipped belly/thigh.
 
 - Data: `src/shared/Eldoria/WeaponGrips.luau` (pure, numbers only, no CFrame): per `ItemData.weaponType`
-  `gripPitchDeg`, `gripPosX/Y/Z`. `sword` = -70 deg, no offset; `axe` = -70 deg with `gripPosZ = 1.0` (blade about
-  19-20 deg forward of vertical, handle moved forward in the hand). `get()` returns a copy; any other value (nil,
-  unknown, non-string) returns `LEGACY` = -50 deg, no offset, i.e. exactly the old grip, without error.
+  `gripPitchDeg`, `gripPosX/Y/Z`. `sword` and `axe` = -70 deg, no offset (blade about 19-20 deg forward of
+  vertical; the axe's former `gripPosZ = 1.0` was re-derived to 0, see Axe below). `get()` returns a copy; any other
+  value (nil, unknown, non-string) returns `LEGACY` = -50 deg, no offset, i.e. exactly the old grip, without error.
 - Use: `makeToolInstance` in `src/server/EldoriaServer.server.luau` composes
   `CFrame.new(gripPosX, gripPosY, gripPosZ) * CFrame.Angles(rad(gripPitchDeg), 0, 0)` in the two prototype branches
   only: the prototype sword branch, and the generic prototype branch gated by `weaponType ~= nil` (pickaxe and
-  staff still get no Grip). `MeleePoseDriver` does not require it (enforced by the test loader).
+  staff still get no Grip). The Grip stays pitch-only (no roll). `MeleePoseDriver` does not require it.
 - Hold contract of the Approved-template branch (`VisualAssets.GetWeapon`, unchanged): the template's own
   `Tool.Grip` is kept as authored and `WeaponGrips` is NOT applied. An imported weapon must therefore bring a Grip
   that puts its blade along the Handle's -Z with the same tilt rule (pitch + 90 from the hand's vertical) and the
   butt clear of the body, otherwise the compensated swing keys below point it elsewhere.
+- Edge axis contract: the edge axis is the Handle axis perpendicular to both the blade axis (-Z) and the flat
+  normal. Prototype sword: Handle Y (blade 0.12 X x 0.3 Y x 3.4 Z, guard 0.25 X x 1.6 Y x 0.3 Z; before this change
+  the edge was Handle X). Handle -Y is the edge that faces forward at idle. Blender imports (blade along -Z, flats
+  facing +-X) put the edge on +-Y after the pitch-only grip: UNVERIFIED in Studio.
 - Pose compensation (offline, exact): going -50 -> -70 rotates the held blade by Rx(-20) inside the hand frame, so
   every non-neutral `RightHand` key in `MeleePoseData` was rewritten as `newKey = oldKey * Rx(-20 deg)` (joint-local
   Pose.CFrame, Euler YXZ, right-multiplied so `newKey * Rx(-90) * Rx(70) = oldKey * Rx(-90) * Rx(50)`) and stored
   re-decomposed to YXZ numbers (2 decimals, < 0.005 deg error). No runtime transform, no new pose fields. One manual
   retune: the `axe_1` wind-up would have bent the wrist about 96 deg, so its elbow went 50 -> 30 deg and the hand to
   `Rx(20) * oldKey * Rx(-20)` (same blade direction, wrist about 76 deg as before). The neutral first/last keys stay
-  zero, so the ready hold now carries the blade 20 deg more upright. Evidence: `tests/shared/WeaponGripCases.luau`
-  (pure FK, double precision): for all 20 non-neutral keys the blade direction with the new keys and the
-  `WeaponGrips` pitch equals a FROZEN baseline computed from the old keys with -50 deg (tolerance 0.05 deg); the
-  test was shown to fail with the wrong sign (40 deg off) and with an rx-only shift (1.5-7.5 deg off on keys with
-  rz != 0). Hand position and arm silhouette changes (axe_1 wind-up elbow, axe handle offset, left-hand placement on
-  the moved axe handle) are NOT covered by it.
-- Status: NOT verified in Studio. The OPEN axe-butt finding below is expected resolved by `gripPosZ = 1.0` with the
-  steeper pitch; Studio verification pending (tip height above ground at the axe_1 overshoot, left hand on the
-  handle and butt clearance were not re-measured).
+  zero, so the ready hold now carries the blade 20 deg more upright.
+- Edge twist rule: `newKey = key * Rx(-20) * Rz(s * 90) * Rx(+20)` on the non-neutral hand keys of a step. The
+  Handle frame is `key * Rx(-20)`, so the twist is a pure roll about the blade axis: blade direction and tip path are
+  unchanged (`slerp(A Q, B Q) = slerp(A, B) Q` between twisted keys) and the new forward edge -Y lies on `s *` the old
+  Handle X. Sign rule: s makes that edge lead the tip velocity at contact, computed in the offline model below as
+  `sign(dot(old Handle X, tip velocity))` (central difference +-1/240 s around Hit): sword_1 -0.96 -> s = -1,
+  sword_2 +0.89 -> s = +1. Applied to sword_1 only (keys kf2-kf5: (-54.06, -8.67, 21.17) -> (-54.92, -57.86,
+  -24.4); (-65.86, -2.5, 25.57) -> (-59.77, -65.16, -3.94); (-47.59, -22.37, 32.86) -> (-45.14, -63.26, -23.37);
+  (-59.55, -1.73, 15.22) -> (-60.8, -59.87, -19.72)). The twist lands mostly in ry (forearm-axis roll); the wrist
+  bend (hand long axis vs forearm) stays 50-63 deg, no Euler flip. sword_3 is not twisted: its -Y edge already leads
+  (model 16.6 deg). OPEN: sword_2 (s = +1, ry would be 71-101) trips the 60 deg per-frame pop guard in
+  `MeleeDriverCases` (74.3 deg; neutral -> wind-up in 0.06 s with CubicV2 Out), so sword_2 is NOT twisted and, with
+  the swapped blade, strikes about 72 deg off the edge in the model until a follow-up retune. The neutral keys are
+  untwisted, so sword_1 rolls the blade about 90 deg during neutral -> wind-up (0.07 s) and back during settle ->
+  neutral: visible wrist spin likely, Studio verification pending.
+- Axe (prototype, `weaponType == "axe"` only; pickaxe and staff keep the 1x1x4 + 0.6x0.6x2 build): handle 1x1x4 ->
+  0.35 x 0.35 x 2.8, head ("Blade") 0.6 x 0.6 x 2 -> 0.45 x 0.45 x 1.0 at z -1.9 (3.8 studs in total instead of 6).
+  `gripPosZ` 1.0 -> 0: the butt (1.4 - gripPosZ behind the right hand) must cover the left hand, which sits 1.06-1.10
+  studs behind the right hand along the handle at contact/overshoot, plus about 0.3 for the fist; with the thin
+  handle the body clearance no longer needs the forward shift. Ground: the old +1.0 offset added only 0.57 studs
+  (1.0 x sin 35 deg) of the 1.35 studs penetration; the rest came from the 4-stud reach at gripPosZ 0 with the
+  blade 35 deg below horizontal and the 40 deg torso fold. Retune of `axe_1` (frozen blade vectors axe_1[3] and [4]
+  explicitly replaced): contact hand rx -49.9 -> -42.9 (blade -34.9 -> -27.9 deg); overshoot elbow 10 -> 30 and hand
+  rx -23.92 -> -36.92 (-29.9 -> -22.9 deg). Model head height above ground: contact +0.38, overshoot +0.37, >= 0.36
+  between wind-up and overshoot; settle (unchanged) +0.22; handle >= 0.23 from torso/thigh boxes (old geometry:
+  -0.06 to -0.08, i.e. clipping). Left hand (keys unchanged: contact LeftUpperArm (60, -70, 20), LeftLowerArm 20;
+  overshoot (60, -60, 30), LeftLowerArm 0): along the handle it stays within the butt, but in the model its grip
+  point is 0.85-0.94 studs off the handle axis, so it probably does not land on the thin handle. Studio
+  verification pending.
+- sword_3 (document only, keys unchanged): measured tip about 0.5 studs below the ground at contact (see below);
+  the model agrees (tip -0.50).
+- Offline model (`tests/shared/WeaponGripCases.luau`): approximate default R15 block-rig attachment offsets, torso
+  keys, CFrame slerp and the driver easing, legs at an assumed 22 deg idle hip flexion. Calibrated against Studio
+  numbers measured BEFORE this change: edge-vs-tip-velocity at contact 8.2 / 19.0 / 76.8 deg (sword_1/2/3, 0 = edge
+  leads; model 12.4 / 19.8 / 76.9), idle Handle +Y about (0.06, 0.33, 0.94) (model (0, 0.31, 0.95), old edge X 86.7
+  deg from forward), sword_3 tip 0.5 and old axe_1 head 1.35 below the ground at contact (both give the same ground
+  plane, -2.76 studs from the HumanoidRootPart centre). It is not Studio evidence.
+- Evidence (pure tests): the 20 frozen blade-direction vectors stay identical except the replaced axe_1[3]/[4];
+  the sword_1 edge-axis baseline is frozen from the PRE-twist keys (s * old Handle X) and failed when the twist was
+  omitted (90 deg) and with the sign flipped (180 deg); model cases check the calibration, the leading edge
+  (sword_1, sword_3) and the axe clearance (server geometry constants pinned).
+- Status: NOT verified in Studio. Pending: edge direction at idle and at contact, axe ground clearance and butt
+  clearance, wrist spin at neutral -> first key, left hand on the axe.
 
 Measured conventions: see the header of `tools/studio/melee-pose-builder.luau`.
 
@@ -416,8 +456,12 @@ Visual results (still images):
 - OPEN finding: the axe butt overlaps belly/thigh at contact (grip at tool centre, handle 1x1x4). An experiment with
   `Grip = CFrame.new(0, 0, 1.3) * CFrame.Angles(-50 deg, 0, 0)` moved the butt about 1.1 studs forward, but the tip was then only
   about 0.5 above ground and the left hand ended past the butt. Server code unchanged in that round. Since then:
-  expected resolved by the `WeaponGrips` axe grip (-70 deg, `gripPosZ = 1.0`, see Held-weapon grip); Studio
-  verification pending.
+  the -70 deg `WeaponGrips` grip with `gripPosZ = 1.0` was measured with the head about 1.35 studs below the
+  ground at axe_1 contact and the butt clipping the right thigh; replaced by the smaller prototype axe and the axe_1
+  retune (see Held-weapon grip, Axe); Studio verification pending.
+- Measured on the -70 deg grip BEFORE the edge twist and the axe change: sword edge (Handle X) 86.7 deg from forward
+  at idle; edge-vs-tip-velocity at contact 8.2 / 19.0 / 76.8 deg (sword_1/2/3, sword_3 chop strikes flat); sword_3
+  tip about 0.5 studs below the ground at contact; axe_1 head about 1.35 below the ground at contact.
 - `Humanoid.MoveDirection` is 0 under `Humanoid:MoveTo` (click-to-move): measured (the character moved 16 studs/s
   while it read 0); keyboard/thumbstick movement read 1. Known limit: `LowerTorso` would be written while
   MoveTo-moving. No velocity/RootPart skip was added (untested, cosmetic; pinned in `tests/shared/MeleeDriverCases.luau`).

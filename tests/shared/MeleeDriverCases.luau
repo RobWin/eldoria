@@ -495,7 +495,11 @@ local cases: { Case } = {
 			local driverSource = s.read("src/shared/Eldoria/MeleePoseDriver.luau")
 			assert(not contains(driverSource, "WeaponGrips"), "the driver does not depend on the grip data")
 			assert(
-				contains(server, "tip.CFrame = handle.CFrame * CFrame.new(0, 0, -3)\n\t\ttip.Parent = tool"),
+				-- the prototype axe (weaponType "axe") has its own head offset; pickaxe/staff keep -3
+				contains(
+					server,
+					"tip.CFrame = handle.CFrame * CFrame.new(0, 0, if isAxe then AXE_HEAD_Z else -3)\n\t\ttip.Parent = tool"
+				),
 				"tip placed before parenting"
 			)
 			assert(contains(server, "weld.Parent = tip"), "weld is parented")

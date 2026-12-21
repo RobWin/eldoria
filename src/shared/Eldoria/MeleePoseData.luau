@@ -20,6 +20,15 @@
 -- WeaponGripCases.luau, frozen baseline). Exception axe_1 wind-up: plain composition bent the wrist ~96 deg,
 -- so the elbow went 50 -> 30 and the hand to Rx(20) * oldKey * Rx(-20) (same blade direction, wrist ~76 deg).
 -- Neutral first/last keys stay zero, so the ready hold raises the blade 20 deg.
+-- EDGE TWIST (offline, NOT re-checked in Studio): the prototype sword edge is now Handle Y (Handle -Y faces
+-- forward at idle). The four sword_1 hand keys were rewritten as key * Rx(-20) * Rz(-90) * Rx(20) (YXZ,
+-- 2 decimals), so the forward edge (-Y) lies where the old Handle X edge was (it led the tip velocity at
+-- contact, 8.2 deg in Studio) and the blade direction is unchanged. sword_3 is not twisted (its -Y edge already
+-- leads). OPEN: sword_2 needs s = +1 but its twisted wind-up trips the 60 deg per-frame pop guard (74.3 deg,
+-- neutral -> wind-up in 0.06 s), so it is NOT twisted and strikes with the flat until a follow-up retune.
+-- AXE_1 RETUNE (offline FK, NOT re-checked in Studio): contact hand rx -49.9 -> -42.9; overshoot elbow 10 -> 30
+-- and hand rx -23.92 -> -36.92, so the smaller prototype axe head stays about 0.4 studs above the ground.
+-- Details and limits: docs/MELEE-ANIMATION.md, Held-weapon grip.
 --
 -- CONVENTIONS (one fixed set, the builder and the driver rely on them)
 -- - Keys are R15 PART names (see PARENT). A pose is the joint-local Transform of the joint that drives that
@@ -134,7 +143,7 @@ local sword1: Animation = {
 				Head = { ry = 30 },
 				RightUpperArm = { rx = 95, ry = -60 },
 				RightLowerArm = { rx = 60 },
-				RightHand = { rx = -54.06, ry = -8.67, rz = 21.17 },
+				RightHand = { rx = -54.92, ry = -57.86, rz = -24.4 },
 				LeftUpperArm = { rx = 40, ry = 30 },
 				LeftLowerArm = { rx = 40 },
 			},
@@ -149,7 +158,7 @@ local sword1: Animation = {
 				Head = { ry = -14 },
 				RightUpperArm = { rx = 88 },
 				RightLowerArm = { rx = 10 },
-				RightHand = { rx = -65.86, ry = -2.5, rz = 25.57 },
+				RightHand = { rx = -59.77, ry = -65.16, rz = -3.94 },
 				LeftUpperArm = { rx = 20, rz = -35 },
 				LeftLowerArm = { rx = 20 },
 			},
@@ -164,7 +173,7 @@ local sword1: Animation = {
 				Head = { ry = -26 },
 				RightUpperArm = { rx = 82, ry = 30 },
 				RightLowerArm = { rx = 15 },
-				RightHand = { rx = -47.59, ry = -22.37, rz = 32.86 },
+				RightHand = { rx = -45.14, ry = -63.26, rz = -23.37 },
 				LeftUpperArm = { rx = 15, rz = -40 },
 				LeftLowerArm = { rx = 25 },
 			},
@@ -179,7 +188,7 @@ local sword1: Animation = {
 				Head = { ry = -22 },
 				RightUpperArm = { rx = 78, ry = 25 },
 				RightLowerArm = { rx = 20 },
-				RightHand = { rx = -59.55, ry = -1.73, rz = 15.22 },
+				RightHand = { rx = -60.8, ry = -59.87, rz = -19.72 },
 				LeftUpperArm = { rx = 15, rz = -30 },
 				LeftLowerArm = { rx = 25 },
 			},
@@ -351,7 +360,7 @@ local axe1: Animation = {
 				LeftLowerArm = { rx = 50 },
 			},
 		},
-		{ -- contact: chop forward and down (about 35 deg below horizontal), full forward fold
+		{ -- contact: chop forward and down (about 28 deg below horizontal, retuned), full forward fold
 			time = 0.15,
 			easing = "CubicV2",
 			direction = "Out",
@@ -361,12 +370,12 @@ local axe1: Animation = {
 				Head = { rx = 14 },
 				RightUpperArm = { rx = 65, ry = 3 },
 				RightLowerArm = { rx = 10 },
-				RightHand = { rx = -49.9, ry = -2.65, rz = 6.73 },
+				RightHand = { rx = -42.9, ry = -2.65, rz = 6.73 },
 				LeftUpperArm = { rx = 60, ry = -70, rz = 20 },
 				LeftLowerArm = { rx = 20 },
 			},
 		},
-		{ -- overshoot: head sinks further (about 40 deg below horizontal)
+		{ -- overshoot: body folds further, head stays about 0.4 studs above the ground (retuned, see header)
 			time = 0.2,
 			easing = "CubicV2",
 			direction = "InOut",
@@ -375,8 +384,8 @@ local axe1: Animation = {
 				UpperTorso = { rx = -34, ry = 3 },
 				Head = { rx = 16 },
 				RightUpperArm = { rx = 50, ry = 3 },
-				RightLowerArm = { rx = 10 },
-				RightHand = { rx = -23.92, ry = -1.87, rz = 5.46 },
+				RightLowerArm = { rx = 30 },
+				RightHand = { rx = -36.92, ry = -1.87, rz = 5.46 },
 				LeftUpperArm = { rx = 60, ry = -60, rz = 30 },
 				LeftLowerArm = {},
 			},
