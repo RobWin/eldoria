@@ -154,7 +154,11 @@ end
 
 -- Returns ok, cutEntries (entries cut by the 64-entry cap: the caller keeps them), bagId.
 -- An empty basket spawns nothing (ok = true, no bagId). On ok = false nothing was spawned and the
--- caller still owns the whole basket.
+-- caller still owns the whole basket. ownerUserId is metadata only: _checkAccess never reads it, so
+-- anyone in range may loot any bag (death, drop or spill). When the 40-bag cap is reached the core
+-- evicts spill bags first, then drop bags, then death bodies; a spill or drop bag never evicts a
+-- death body (G2b-2b-3b): when only death bodies could make room the spawn is REFUSED (ok = false,
+-- the visual is destroyed, nothing is evicted) and the caller keeps the basket (spill re-queues).
 function GroundBagService:spawnBag(
 	position: any,
 	basket: any,
@@ -171,6 +175,9 @@ function GroundBagService:spawnBag(
 		return true, cut, nil
 	end
 	local bagId = self.nextId
+	-- The id is consumed before the visual exists: a refused or failed spawn must never share its id with a later bag,
+	-- because the discarded visual's Destroying handler may still fire later and would otherwise remove that bag.
+	self.nextId += 1
 	local createdAt = deps.now()
 	-- Visual first: when it fails nothing was changed.
 	local handlers = {
@@ -193,17 +200,22 @@ function GroundBagService:spawnBag(
 	-- destroyed and the caller rolls its drain back.
 	local live: { any } = {}
 	for id, bag in self.bags do
-		table.insert(live, { id = id, createdAt = bag.createdAt })
+		table.insert(live, { id = id, createdAt = bag.createdAt, kind = bag.kind })
 	end
-	local okPlan, evictIds = pcall(deps.core.planEviction, live, { id = bagId, createdAt = createdAt })
+	local okPlan, evictIds, refusal =
+		pcall(deps.core.planEviction, live, { id = bagId, createdAt = createdAt, kind = kind })
 	local okTtl, ttl = pcall(deps.core.ttlFor, kind)
 	if not okPlan or not okTtl or type(evictIds) ~= "table" then
 		pcall(function()
 			visual:Destroy()
 		end)
+		if okPlan and refusal == "refused" then
+			self:_warnLimited(
+				"[GroundBag] bag cap reached; " .. kind .. " bag refused (death bodies are kept)"
+			)
+		end
 		return false, {}, nil
 	end
-	self.nextId += 1
 	for _, evictId in evictIds do
 		local old = self.bags[evictId]
 		if old ~= nil then

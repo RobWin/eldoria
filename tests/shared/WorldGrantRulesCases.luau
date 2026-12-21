@@ -269,11 +269,16 @@ local cases: { Case } = {
 			)
 
 			local server = s.read(SERVER)
-			local loot = slice(server, "local granted, code = addItem(killer, lootId, count)", "\n\t\tend\n")
-			local okAt = string.find(loot, "if granted then", 1, true)
-			local looted = string.find(loot, '"Looted "', 1, true)
+			-- G2b-2b-3a: enemy loot places what fits and announces only the placed amount.
+			local loot = slice(server, "placed = SurvivorCorePort.addUpTo(killer, lootId, count)", "lootErr")
+			local okAt = string.find(loot, "if placed > 0 then", 1, true)
+			local looted = string.find(loot, '"Looted " .. placed', 1, true)
 			local full = string.find(loot, "notifyFull(killer)", 1, true)
-			check(okAt and looted and full and okAt < looted and looted < full, "Looted only on success")
+			check(
+				okAt and looted and full and okAt < looted and looted < full,
+				"Looted only for what was placed"
+			)
+			check(not string.find(server, "addItem(killer", 1, true), "enemy loot no longer uses addItem")
 
 			local tool = slice(server, "local function makeToolInstance(player, itemId)", "\nend\n")
 			local ledger =

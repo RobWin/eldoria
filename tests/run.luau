@@ -513,6 +513,18 @@ for _, case in ipairs(require("./shared/WorldGrantRulesCases")) do
 	})
 end
 
+-- G2b-2b-3a: pure spill rules (fake RNG, fake spawn) plus source guards for the spill wiring.
+local spillRules = luau.load(fs.readFile("src/shared/Eldoria/SpillRules.luau"), {
+	debugName = "SpillRules",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/SpillRulesCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { rules = spillRules, core = groundBagCore, read = fs.readFile, listAll = listAll },
+	})
+end
+
 -- Pure monetization policy; no runtime shop is wired here.
 local policyGate = luau.load(fs.readFile("src/server/PolicyGate.luau"), {
 	debugName = "PolicyGate",

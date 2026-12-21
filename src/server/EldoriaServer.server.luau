@@ -16,6 +16,7 @@ local Adapter = require(ReplicatedStorage.Eldoria.SurvivorCoreAdapter)
 local QuestDefs = require(ReplicatedStorage.Eldoria.QuestDefs)
 local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
 local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
+local SpillRules = require(ReplicatedStorage.Eldoria.SpillRules)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 -- SurvivorCore is the permanent path: inventories[player] is a projection of the SurvivorCore
@@ -42,6 +43,57 @@ end
 
 local inventories = {} -- [player] = {itemId = count}
 local chestOpened = {} -- [userId] = true
+
+-- G2b-2b-3a: value that did not fit (enemy loot remainder, quest payout.missing, the load path of
+-- replaceInventory) becomes 'spill' ground bags. The ground-bag service is created further down
+-- (GROUND BAGS), after the callers below are defined, so the spill function is forward-declared here and
+-- assigned there; while it is nil a loss waits in the per-player queue. A queued loss spawns at the
+-- player's root once a live character exists; on PlayerRemoving it is dropped with a warning
+-- (bags and queues are session-only, saves are OFF). Anyone may loot a spill bag.
+local spillQueue = SpillRules.newQueue() -- [player] = basket waiting for a live character
+local spillLoss -- function(player, basket, origin: Vector3?, ignore: Instance?); nil until GROUND BAGS
+
+-- Queues a loss for a player still in the game; a player who left loses it (reported).
+local function queueLoss(player, basket)
+	if SpillRules.total(basket) <= 0 then
+		return
+	end
+	if player.Parent ~= Players then
+		warn(
+			"[Eldoria] spill for "
+				.. player.Name
+				.. " lost: player left ("
+				.. SpillRules.total(basket)
+				.. " unit(s), saves are off)"
+		)
+		return
+	end
+	-- G2b-2b-3b: the queue is bounded (SpillRules.MAX_QUEUE_ENTRIES ids); what does not fit is lost.
+	local reportedLost = SpillRules.enqueue(spillQueue, player, basket)
+	if SpillRules.total(reportedLost) > 0 then
+		warn(
+			"[Eldoria] spill queue for "
+				.. player.Name
+				.. " is full: "
+				.. SpillRules.total(reportedLost)
+				.. " unit(s) lost (saves are off)"
+		)
+	end
+end
+
+-- Spills now when the ground-bag service exists, otherwise queues. Never throws.
+local function queueOrSpill(player, basket, origin, ignore)
+	local ok, err = pcall(function()
+		if spillLoss ~= nil then
+			spillLoss(player, basket, origin, ignore)
+		else
+			queueLoss(player, basket)
+		end
+	end)
+	if not ok then
+		warn("[Eldoria] spill failed: " .. tostring(err))
+	end
+end
 
 -- ========================= INVENTORY =========================
 
@@ -145,9 +197,20 @@ end
 
 -- Layer 4B: SurvivorCore Quests (auto-start, session-only). Rewards are paid once per player and
 -- quest by the port (never by the vendor) and reach the client through the Layer 4A sync; this
--- callback only reports the payout through Eldoria's notify.
+-- callback reports the payout through Eldoria's notify and (G2b-2b-3a) spills payout.missing into
+-- a 'spill' ground bag at the player's root, queued until a live character exists; a player who
+-- already left loses it (reported).
 if
 	not SurvivorCorePort.startQuests(function(player, questId, payout)
+		local okSpill, spillErr = pcall(function()
+			local missing = SpillRules.fromMissing(type(payout) == "table" and payout.missing or nil)
+			if SpillRules.total(missing) > 0 then
+				queueOrSpill(player, missing, nil, nil)
+			end
+		end)
+		if not okSpill then
+			warn("[Eldoria] quest reward spill failed: " .. tostring(spillErr))
+		end
 		local message, color = QuestDefs.rewardMessage(
 			QuestDefs.get(QuestDefs.Defs, questId),
 			payout,
@@ -638,17 +701,42 @@ local function makeEnemy(config, position)
 		local killerId = model:GetAttribute("LastDamagerUserId")
 		local killer = killerId and Players:GetPlayerByUserId(killerId)
 		if killer then
-			local lootId = model:GetAttribute("Loot")
-			local min = model:GetAttribute("LootMin") or 1
-			local max = model:GetAttribute("LootMax") or 1
-			local count = math.random(min, max)
-			-- G2b-2b-2: "Looted" only when the add succeeded. A refused loot is LOST for now
-			-- (G2b-2b-3 spills it into a ground bag); the player sees the throttled "Inventory full".
-			local granted, code = addItem(killer, lootId, count)
-			if granted then
-				notify(killer, "Looted " .. count .. "x " .. ItemData.Get(lootId).Name, "green")
-			elseif code == "full" then
-				notifyFull(killer)
+			-- G2b-2b-3a: place what fits (addUpTo), announce only that, and spill the rest as a
+			-- 'spill' ground bag at the enemy's ground position (owner = killer, metadata only),
+			-- before the body is destroyed. A spill failure never breaks the death flow.
+			local okLoot, lootErr = pcall(function()
+				local lootId = model:GetAttribute("Loot")
+				local min = model:GetAttribute("LootMin") or 1
+				local max = model:GetAttribute("LootMax") or 1
+				local count = math.random(min, max)
+				local origin = root.Position
+				local placed = 0
+				if type(lootId) == "string" then
+					placed = SurvivorCorePort.addUpTo(killer, lootId, count)
+				end
+				local rest = SpillRules.remainder(count, placed)
+				placed = count - rest
+				-- G2b-2b-3b ordering: spill the remainder FIRST (queueOrSpill never throws), then
+				-- sync and notify, so a throw in the projection, sync or notify cannot lose it.
+				if rest > 0 and type(lootId) == "string" then
+					queueOrSpill(killer, { [lootId] = rest }, origin, model)
+				elseif rest > 0 then
+					warn("[Eldoria] enemy loot id is not a string: " .. tostring(lootId))
+				end
+				if placed > 0 then
+					if inventories[killer] then
+						inventories[killer] = SurvivorCorePort.projection(killer)
+						syncInventory(killer)
+					end
+					local data = ItemData.Get(lootId)
+					notify(killer, "Looted " .. placed .. "x " .. (data and data.Name or lootId), "green")
+				end
+				if rest > 0 and type(lootId) == "string" then
+					notifyFull(killer)
+				end
+			end)
+			if not okLoot then
+				warn("[Eldoria] enemy loot failed: " .. tostring(lootErr))
 			end
 		end
 		model:SetAttribute("Dead", true)
@@ -984,6 +1072,8 @@ end)
 -- Top-up, not add: each starter tool is raised to quantity 1 only if missing (the session
 -- default already holds an OldSword). replaceInventory re-runs the top-up after every
 -- Port.replace, so the persistence load order cannot duplicate or lose a starter tool.
+-- A refused top-up is NOT spilled (G2b-2b-3a): it is an unmade grant, not owned value, and every
+-- replace re-runs the top-up, so spilling it would farm duplicate kits. It only warns once.
 
 local starterKitGranted = {}
 local starterRefusalWarned = {} -- [userId] = true after the first refused top-up warning
@@ -1088,8 +1178,19 @@ end
 
 -- Every Port.replace goes through here: if the starter kit was already granted this session,
 -- the top-up runs again so a later load cannot remove (or, via the top-up, duplicate) it.
+-- G2b-2b-3a: each Port.replace overwrites the Port's load overflow, so it is taken right here EVERY
+-- time (never later) and spilled at the player's root when a live character exists, otherwise
+-- queued until CharacterAdded (hookDeath). Unknown ids in it are reported lost.
 local function replaceInventory(player, v1Inventory)
 	inventories[player] = SurvivorCorePort.replace(player, v1Inventory)
+	local okTake, loadOverflow = pcall(SurvivorCorePort.takeLoadOverflow, player)
+	-- G2b-2b-3b ordering: the overflow just taken is spilled/queued BEFORE topUpStarterKit and
+	-- syncInventory run (queueOrSpill never throws), so a throw there cannot lose it.
+	if not okTake then
+		warn("[Eldoria] takeLoadOverflow failed: " .. tostring(loadOverflow))
+	elseif type(loadOverflow) == "table" and #loadOverflow > 0 then
+		queueOrSpill(player, SpillRules.fromOverflow(loadOverflow), nil, nil)
+	end
 	if starterKitGranted[player.UserId] then
 		topUpStarterKit(player)
 	end
@@ -1225,6 +1326,67 @@ script.Destroying:Connect(function()
 	groundBags:shutdown()
 end)
 
+-- G2b-2b-3a spill bags. Position: `origin` (enemy loot) or the player's live root, grounded by a
+-- 60-stud raycast that ignores `ignore` (the enemy model or the character) and the bag folder, then
+-- Adapter.bagPosition (spawn fallback). Without a position the loss is queued.
+local function spillPosition(player, origin, ignore)
+	if origin == nil then
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not (root and humanoid and humanoid.Health > 0) then
+			return nil
+		end
+		origin = root.Position
+		ignore = character
+	end
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = if ignore then { ignore, bagFolder } else { bagFolder }
+	local hit = workspace:Raycast(origin, Vector3.new(0, -60, 0), params)
+	local spawnPart = workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+	return Adapter.bagPosition(
+		origin,
+		if hit then hit.Position else origin,
+		spawnPart and spawnPart.Position,
+		workspace.FallenPartsDestroyHeight
+	)
+end
+
+local function isKnownItem(itemId)
+	return ItemData.Get(itemId) ~= nil
+end
+
+-- At the player's root (origin nil) the queued basket is merged in, so one call flushes the queue.
+-- One spawnBag per 64-entry chunk; failed chunks and cut entries are re-queued, unknown ids are
+-- reported lost (GroundBagCore.normalize would drop them silently).
+spillLoss = function(player, basket, origin, ignore)
+	local pending = basket
+	if origin == nil then
+		pending = SpillRules.merge(SpillRules.take(spillQueue, player), basket)
+	end
+	if SpillRules.total(pending) <= 0 then
+		return
+	end
+	local okPos, position = pcall(spillPosition, player, origin, ignore)
+	if not okPos then
+		warn("[Eldoria] spill position failed: " .. tostring(position))
+	end
+	if not okPos or position == nil then
+		queueLoss(player, pending)
+		return
+	end
+	local result = SpillRules.flush(pending, isKnownItem, function(chunk)
+		return groundBags:spawnBag(position, chunk, "spill", player.UserId)
+	end)
+	for itemId, n in pairs(result.unknown) do
+		warn("[Eldoria] spill lost " .. n .. "x unknown item id " .. tostring(itemId))
+	end
+	if SpillRules.total(result.requeue) > 0 then
+		warn("[Eldoria] spill bag spawn failed or cut for " .. player.Name .. "; items queued")
+		queueLoss(player, result.requeue)
+	end
+end
+
 local function hookDeath(player, character)
 	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
 	if not humanoid then
@@ -1275,6 +1437,12 @@ local function hookDeath(player, character)
 			warn("[GroundBag] death hook: " .. tostring(hookErr))
 		end
 	end)
+	-- G2b-2b-3a: a new live character flushes the player's queued spill at its root.
+	local root = character:FindFirstChild("HumanoidRootPart")
+		or character:WaitForChild("HumanoidRootPart", 10)
+	if root then
+		queueOrSpill(player, {}, nil, nil)
+	end
 end
 
 local function onPlayerAdded(player)
@@ -1304,6 +1472,17 @@ Players.PlayerRemoving:Connect(function(player)
 	chestOpened[player.UserId] = nil
 	fullReadyAt[player] = nil
 	groundBags:forgetPlayer(player)
+	-- G2b-2b-3a: a queued spill that never found a live character is lost (saves are OFF).
+	local droppedSpill = SpillRules.drop(spillQueue, player)
+	if SpillRules.total(droppedSpill) > 0 then
+		warn(
+			"[Eldoria] spill queue for "
+				.. player.Name
+				.. " dropped on leave: "
+				.. SpillRules.total(droppedSpill)
+				.. " unit(s) lost (saves are off)"
+		)
+	end
 end)
 
 print("[Eldoria] Server systems online.")

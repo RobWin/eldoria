@@ -130,10 +130,23 @@ Owner rule: a full inventory REFUSES with an "Inventory full" message and the it
 - **Pickups:** bridge resolved via `task.spawn` + `WaitForChild(..., 30)`; while missing a touch does nothing. Per touch: skip if `Taken` or the per-(player, part) retry window (1.5 s) is open; set `Taken`; `pcall(Invoke)` normalized by `WorldGrantRules.normalize` (error/nil/non-boolean fail closed). Success hides the part, notifies "+1" and schedules the respawn; failure clears `Taken` and opens the retry window (cleaned on PlayerRemoving).
 - **Loot chests:** closure-local state (`WorldGrantRules.newChest`, no attributes): roll only when no roll is pending; success closes the chest (lid, "Found", refill timer, roll cleared); `full`/`unavailable` keep the chest open and the roll (the next player gets the same roll); `invalid` warns and drops the roll. A `busy` flag blocks re-entry during a grant.
 - **Starter chest (StashChest):** ONE `addBasket` (food only inside the GameMode survival gate); `chestOpened`, the notice and the sync only after success; on `full` the chest stays unopened for that player plus the throttled notice.
-- **Enemy loot:** "Looted Nx" only when the add succeeded, otherwise the throttled "Inventory full". The loot itself is LOST when full (G2b-2b-3 spills it).
+- **Enemy loot:** "Looted Nx" only when the add succeeded, otherwise the throttled "Inventory full". Since G2b-2b-3a the killer gets what fits (`Port.addUpTo`) and the remainder becomes a `spill` ground bag at the enemy; since G2b-2b-3b it is spilled BEFORE the sync and the notices.
 - **Tools:** `makeToolInstance` first checks the ledger (`(Port.projection(player)[itemId] or 0) >= 1`); no ledger entry, no Tool (starter kit, persistence EquippedTools, hotbar equip). `topUpStarterKit` warns once per player on a refused add; the starter notice names only tools the ledger holds.
 - **Ground bags:** `fits = function(p, id) return SurvivorCorePort.fitCount(p, id) end` is wired.
-- **Honest consequences of 2b-2 alone:** enemy loot is lost when the inventory is full; quest `payout.missing` is only reported, not spilled; the load overflow (`Port.takeLoadOverflow`) stays pending in memory. Do NOT merge to main before G2b-2b-3. Studio evidence missing.
+- **Honest consequences of 2b-2 alone (superseded by G2b-2b-3):** enemy loot was lost when the inventory was full; quest `payout.missing` was only reported; the load overflow stayed pending in memory. Studio evidence missing.
+
+## G2b-2b-3: spill bags (implemented, Lune tests and text guards only; NOT run in Studio)
+- **What spills:** the enemy loot remainder (at the enemy), quest `payout.missing` and the load overflow of `Port.replace` (`Port.takeLoadOverflow`, taken on EVERY replace) become `spill` ground bags (pure rules in `src/shared/Eldoria/SpillRules.luau`, one bag per 64-entry chunk). Without a live character the loss waits in a per-player queue, flushed on CharacterAdded and dropped with a warning on PlayerRemoving (saves are OFF). Unknown ids are reported lost. A refused starter top-up is never spilled. Anyone may loot a spill bag.
+- **Ordering (G2b-2b-3b):** enemy loot and `replaceInventory` spill/queue the remainder BEFORE `syncInventory`, `topUpStarterKit` and the notices, so a throw there cannot lose value already taken (text guards in `tests/shared/SpillRulesCases.luau`).
+- **Eviction (G2b-2b-3b):** spill first, then drop, then death; a spill or drop bag never evicts a death body. A refused spill chunk is re-queued; the queue is capped at `SpillRules.MAX_QUEUE_ENTRIES = 256` ids per player, the rest is warned about and reported lost.
+- **Studio playtest checklist (open, none run yet):**
+  - [ ] Kill an enemy with a full grid: no "Looted" for the remainder, one spill bag at the enemy, items recoverable.
+  - [ ] Complete a quest with a full grid: the missing reward lands in a spill bag at the player.
+  - [ ] Load overflow before the character spawns (queued, spilled on spawn) and after spawn (spilled at once).
+  - [ ] A player leaving with a queued spill: warning logged, nothing duplicated.
+  - [ ] 40+ bags: eviction order spill, then drop, then death; a spill never evicts a death body and is re-queued.
+  - [ ] Another player loots a spill bag owned by someone else.
+  - [ ] Exactly one "Inventory full" toast per burst (2 s throttle).
 
 **G2b-2b (original plan, now split as above):** install the gate in the Port (and change the not-installed guard together with this document); `Port.add` contract `(ok, "full" | "invalid" | "unavailable")` with all-or-nothing adds and `addBasket`; a bridge so world pickups, harvest and chest rolls use it (chest roll kept, a roll that does not fit is refused or spilled into a spill bag); inject `fits` into GroundBagService; rebuild the grid on `Port.replace` (overflow goes to the existing ledgers); "inventory full" at the call sites. `MaxInvSlots` is NOT needed: the vendor capacity is one slot per definition and `STACK_LIMIT` is 2^31-1, so only the grid limits. Tools in Backpack/Character take grid cells (the starter kit alone is 20 of the 60 cells), so a materialized Tool is part of the count ledger and the grid.
 

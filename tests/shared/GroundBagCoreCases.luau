@@ -209,6 +209,162 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "GroundBag: eviction order spill, then drop, then death (G2b-2b-3a)",
+		run = function(s)
+			local c = s.core
+			-- 40 live bags: 20 OLD death bodies, 10 drop bags, 10 newest spill bags.
+			local bags = {}
+			for i = 1, 20 do
+				table.insert(bags, { id = i, createdAt = i, kind = "death" })
+			end
+			for i = 21, 30 do
+				table.insert(bags, { id = i, createdAt = 100 + i, kind = "drop" })
+			end
+			for i = 31, 40 do
+				table.insert(bags, { id = i, createdAt = 200 + i, kind = "spill" })
+			end
+			local ev = c.planEviction(bags, { id = 99, createdAt = 999, kind = "spill" })
+			check(#ev == 1 and ev[1] == 31, "oldest spill bag goes first, not the older death body")
+			-- a burst of 15 new spill bags: 10 spill, then 5 drop, never a death body
+			local live = table.clone(bags)
+			local evicted = {}
+			for n = 1, 15 do
+				local new = { id = 100 + n, createdAt = 1000 + n, kind = "spill" }
+				for _, id in c.planEviction(live, new) do
+					table.insert(evicted, id)
+					for i, b in live do
+						if b.id == id then
+							table.remove(live, i)
+							break
+						end
+					end
+				end
+				table.insert(live, new)
+			end
+			check(#evicted == 15, "one eviction per new bag")
+			-- the new spill bags are younger than the old ones; within spill the oldest go first
+			for i = 1, 10 do
+				check(evicted[i] == 30 + i, "old spill bags first, oldest first: " .. tostring(evicted[i]))
+			end
+			-- then the earlier bags of the burst (101..105): spill keeps going while spill bags exist
+			for i = 11, 15 do
+				check(evicted[i] == 100 + (i - 10), "then the new spill bags, oldest first")
+			end
+			for _, id in evicted do
+				check(id > 20, "a death body is never evicted while spill bags remain")
+			end
+			-- only drop and death left: drop goes before an older death body
+			local noSpill = {}
+			for i = 1, 30 do
+				table.insert(noSpill, bags[i])
+			end
+			for i = 31, 40 do
+				table.insert(noSpill, { id = i, createdAt = 300 + i, kind = "death" })
+			end
+			local ev2 = c.planEviction(noSpill, { id = 99, createdAt = 999, kind = "death" })
+			check(#ev2 == 1 and ev2[1] == 21, "oldest drop bag before older death bodies")
+			-- only death bodies: oldest first, ties by id
+			local deaths = {}
+			for i = 1, 40 do
+				table.insert(deaths, { id = 41 - i, createdAt = 5, kind = "death" })
+			end
+			-- G2b-2b-3b: a spill bag never evicts a death body; with only death bodies it is REFUSED
+			local ev3, why3 = c.planEviction(deaths, { id = 99, createdAt = 6, kind = "spill" })
+			check(ev3 == nil and why3 == "refused", "death only + spill: refused")
+			-- a new death body still evicts death bodies: oldest, then smallest id
+			local ev4, why4 = c.planEviction(deaths, { id = 99, createdAt = 6, kind = "death" })
+			check(ev4 ~= nil and why4 == nil and #ev4 == 1 and ev4[1] == 1, "death only + death: oldest")
+			-- unknown or missing kind ranks like drop
+			local mixed: { any } = {}
+			for i = 1, 39 do
+				table.insert(mixed, { id = i, createdAt = i, kind = "death" })
+			end
+			table.insert(mixed, { id = 40, createdAt = 500 })
+			check(c.planEviction(mixed, { id = 99, createdAt = 999 })[1] == 40, "missing kind before death")
+		end,
+	},
+	{
+		name = "GroundBag: eviction per kind combination; non-death never evicts death (G2b-2b-3b)",
+		run = function(s)
+			local c = s.core
+			-- 40 bags of `fill` kinds (cycled, oldest first) plus one new bag of `kind`
+			local function world(fill: { string }): { any }
+				local bags = {}
+				for i = 1, c.MAX_BAGS do
+					table.insert(bags, { id = i, createdAt = i, kind = fill[(i - 1) % #fill + 1] })
+				end
+				return bags
+			end
+			local function kindOf(bags: { any }, id: any): any
+				for _, b in bags do
+					if b.id == id then
+						return b.kind
+					end
+				end
+				return "?"
+			end
+			-- expected victim kind (or "refused") for new kind x existing fill
+			type Combo = { kind: string, fill: { string }, want: string }
+			local combos: { Combo } = {
+				{ kind = "spill", fill = { "spill" }, want = "spill" },
+				{ kind = "spill", fill = { "drop" }, want = "refused" },
+				{ kind = "spill", fill = { "death" }, want = "refused" },
+				{ kind = "spill", fill = { "drop", "death" }, want = "refused" },
+				{ kind = "spill", fill = { "death", "spill" }, want = "spill" },
+				{ kind = "drop", fill = { "spill" }, want = "spill" },
+				{ kind = "drop", fill = { "drop" }, want = "drop" },
+				{ kind = "drop", fill = { "death" }, want = "refused" },
+				{ kind = "drop", fill = { "death", "drop" }, want = "drop" },
+				{ kind = "drop", fill = { "death", "drop", "spill" }, want = "spill" },
+				{ kind = "death", fill = { "spill" }, want = "spill" },
+				{ kind = "death", fill = { "drop" }, want = "drop" },
+				{ kind = "death", fill = { "death" }, want = "death" },
+				{ kind = "death", fill = { "death", "drop" }, want = "drop" },
+				{ kind = "death", fill = { "death", "drop", "spill" }, want = "spill" },
+			}
+			for _, case in combos do
+				local kind, fill, want = case.kind, case.fill, case.want
+				local bags = world(fill)
+				local label = kind .. " into " .. table.concat(fill, "+")
+				local ev, why = c.planEviction(bags, { id = 99, createdAt = 999, kind = kind })
+				if want == "refused" then
+					check(ev == nil and why == "refused", label .. ": refused")
+				else
+					check(
+						ev ~= nil and #ev == 1 and kindOf(bags, ev[1]) == want,
+						label .. ": evicts " .. want
+					)
+					-- oldest of that kind
+					for _, b in bags do
+						if b.kind == want then
+							check(ev[1] == b.id, label .. ": oldest first")
+							break
+						end
+					end
+				end
+				-- deterministic: the same input gives the same answer
+				local again, why2 = c.planEviction(bags, { id = 99, createdAt = 999, kind = kind })
+				check(why2 == why and (again == nil) == (ev == nil), label .. ": deterministic")
+				if again ~= nil and ev ~= nil then
+					check(again[1] == ev[1], label .. ": same victim")
+				end
+			end
+			-- missing kind counts as drop: cannot evict death, may evict drop/spill
+			local nk, whyNk = c.planEviction(world({ "death" }), { id = 99, createdAt = 999 })
+			check(nk == nil and whyNk == "refused", "missing kind into death: refused")
+			-- two over the cap with only one evictable spill bag: refused as a whole, nothing partial
+			local over = world({ "death" })
+			over[40].kind = "spill"
+			table.insert(over, { id = 41, createdAt = 41, kind = "death" })
+			local evo, whyo = c.planEviction(over, { id = 99, createdAt = 999, kind = "spill" })
+			check(evo == nil and whyo == "refused", "partial room is refused, nothing evicted")
+			-- under the cap nothing is refused, whatever the kinds
+			local small = { { id = 1, createdAt = 1, kind = "death" } }
+			local evs, whys = c.planEviction(small, { id = 99, createdAt = 2, kind = "spill" })
+			check(evs ~= nil and #evs == 0 and whys == nil, "under the cap: no eviction, no refusal")
+		end,
+	},
+	{
 		name = "GroundBag: expiry per kind",
 		run = function(s)
 			local c = s.core

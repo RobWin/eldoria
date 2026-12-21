@@ -145,7 +145,9 @@ function Port.start()
 			warn = warn,
 		})
 
-		-- Neutralise SurvivorCore's client -> server inventory remotes (no vendor patch): Eldoria
+		-- Neutralise SurvivorCore's client -> server inventory remotes (done here, not in the vendor
+		-- code; the adopted SurvivorCore is Eldoria's own and freely modifiable, and since adoption
+		-- commit 405e866 only systems/Inventory.luau and systems/Crafting.luau were changed): Eldoria
 		-- uses only the server API (add/remove/getQty/getSlots/clearAll), which needs no remotes.
 		-- Destroying a RemoteEvent disconnects its OnServerEvent handlers; clients cannot fire it.
 		local remotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
@@ -204,7 +206,8 @@ local damageProbe = {
 	  Combat.start()                                     -- systems/Combat.luau:376 (CombatSwing etc.)
 
 	SurvivorCore has no damage hook (foundation/Hooks.luau:60), so the port replaces Mobs.damage on
-	the shared module table with Adapter.wrapDamage (pure, idempotent; no vendor patch) that
+	the shared module table with Adapter.wrapDamage (pure, idempotent; done in the port, the vendor
+	Mobs/Combat files are unchanged since adoption commit 405e866, though freely modifiable) that
 	  1. applies the attacker's race DamageMult character attribute (Adapter.scaleDamage), and
 	  2. stamps LastDamagerUserId on the enemy BEFORE the Humanoid takes damage, so Eldoria's own
 	     Died handler credits loot to the right player (Eldoria stays loot authority; there is
@@ -627,8 +630,8 @@ end
 	     most once per (UserId, quest id) via Adapter.payQuestReward and one reward guard that is
 	     never cleared, then reports through onRewarded(player, questId, payout).
 	     Port.add is all or nothing (G2b-2b-1): a reward entry that does not fit the grid is refused
-	     whole, reported in payout.missing and never re-granted; nothing is kept by the port. Spilling
-	     payout.missing into a ground bag is slice G2b-2b-3.
+	     whole, reported in payout.missing and never re-granted; nothing is kept by the port.
+	     EldoriaServer spills payout.missing into a 'spill' ground bag (G2b-2b-3, implemented).
 	  4. Quests.start() (vendor systems/Quests.luau:302). It creates the remotes in
 	     Adapter.DISABLED_QUEST_REMOTES; every one is destroyed and asserted absent right after.
 	The vendor quest-giver component and the components folder are never loaded (there are no
@@ -1072,7 +1075,7 @@ end
 -- overflow; never gate.rebuild here (rebuild plus gated adds would count every item twice); then
 -- gate.checkInvariant (warns on a mismatch). The load overflow = the Adapter.fromV1 capacity
 -- overflow plus what the grid could not hold; Port.takeLoadOverflow hands it on (EldoriaServer
--- spills it into a ground bag in G2b-2b-3). Quarantine is kept exactly as before.
+-- spills it into 'spill' ground bags, G2b-2b-3, implemented). Quarantine is kept as before.
 local function replaceBody(player, v1Inventory)
 	local blob = { Inventory = v1Inventory }
 	local snapshot = Adapter.fromV1(blob, ItemData.Get, { capacity = capacity })

@@ -144,10 +144,32 @@ local function idBefore(a: any, b: any): boolean
 	return tostring(a) < tostring(b)
 end
 
--- bags = list of { id, createdAt }. Returns the ids to evict so that adding newBag keeps the count
--- at or below MAX_BAGS: oldest first (createdAt, then id as a deterministic tie-break). A bag with
--- the same id as newBag is not counted (it is replaced, not added).
-function GroundBagCore.planEviction(bags: any, newBag: any): { any }
+-- Eviction rank per kind (G2b-2b-3a): spill bags go first, then drop bags, then death bodies, so a
+-- burst of spill bags cannot evict another player's death body. Since G2b-2b-3b a spill or drop bag
+-- never evicts a death body at all (mayEvict below). A missing or unknown kind ranks like "drop"
+-- (ttlFor treats it the same way).
+local EVICT_RANK = { spill = 1, drop = 2, death = 3 }
+
+local function evictRank(kind: any): number
+	return EVICT_RANK[kind] or 2
+end
+
+-- Which kinds a new bag may evict (G2b-2b-3b): a non-death bag NEVER evicts a death body. A new
+-- spill bag evicts only spill bags; a new drop bag (or a missing/unknown kind) evicts spill, then
+-- drop bags; a new death body may evict spill, then drop, then death bodies.
+local function mayEvict(newKind: any, victimKind: any): boolean
+	local newRank = evictRank(newKind)
+	return evictRank(victimKind) <= newRank
+end
+
+-- bags = list of { id, createdAt, kind? }. Returns the ids to evict so that adding newBag keeps the
+-- count at or below MAX_BAGS: by kind (spill, then drop, then death), within a kind oldest first
+-- (createdAt, then id as a deterministic tie-break). A bag with the same id as newBag is not counted
+-- (it is replaced, not added). The new bag itself is never evicted.
+-- Refusal (G2b-2b-3b): when the bags the new kind may evict (see mayEvict) are too few to make room,
+-- nothing is evicted and the result is (nil, "refused"); the caller must not spawn the new bag and
+-- keeps its basket (a spill re-queues it, a drop rolls back). On success the second result is nil.
+function GroundBagCore.planEviction(bags: any, newBag: any): ({ any }?, string?)
 	local live: { any } = {}
 	local newId = if type(newBag) == "table" then newBag.id else nil
 	if type(bags) == "table" then
@@ -158,6 +180,10 @@ function GroundBagCore.planEviction(bags: any, newBag: any): { any }
 		end
 	end
 	table.sort(live, function(a, b)
+		local ra, rb = evictRank(a.kind), evictRank(b.kind)
+		if ra ~= rb then
+			return ra < rb
+		end
 		local ca = if finite(a.createdAt) then a.createdAt else -math.huge
 		local cb = if finite(b.createdAt) then b.createdAt else -math.huge
 		if ca ~= cb then
@@ -167,10 +193,19 @@ function GroundBagCore.planEviction(bags: any, newBag: any): { any }
 	end)
 	local evict: { any } = {}
 	local excess = #live + 1 - GroundBagCore.MAX_BAGS
-	for i = 1, math.max(0, excess) do
-		table.insert(evict, live[i].id)
+	if excess <= 0 then
+		return evict, nil
 	end
-	return evict
+	local newKind = if type(newBag) == "table" then newBag.kind else nil
+	-- live is sorted by rank, so the evictable bags form a prefix of it.
+	for i = 1, excess do
+		local victim = live[i]
+		if victim == nil or not mayEvict(newKind, victim.kind) then
+			return nil, "refused"
+		end
+		table.insert(evict, victim.id)
+	end
+	return evict, nil
 end
 
 -- The basket of what was really removed: only positive integer counts, capped at MAX_ENTRIES. The

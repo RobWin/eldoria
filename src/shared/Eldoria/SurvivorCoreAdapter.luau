@@ -195,7 +195,9 @@ end
 	SurvivorCore's own client -> server inventory remotes (vendor systems/Inventory.luau:905-937,
 	wireRemotes). Eldoria drives the SurvivorCore inventory only through the server API, so the
 	port destroys these RemoteEvents right after Inventory.start(); clients cannot fire them.
-	Destroying a RemoteEvent disconnects its OnServerEvent handlers. No vendor patch.
+	Destroying a RemoteEvent disconnects its OnServerEvent handlers. This is done in the port, not
+	in the vendor file: the adopted SurvivorCore is Eldoria's own code and freely modifiable; since
+	adoption commit 405e866 only systems/Inventory.luau and systems/Crafting.luau were changed.
 ]]
 Adapter.DISABLED_INVENTORY_REMOTES = {
 	"InventorySwapSlots",

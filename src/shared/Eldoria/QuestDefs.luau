@@ -160,7 +160,8 @@ end
 
 -- Eldoria notify text and colour for a reward payout (SurvivorCoreAdapter.payQuestReward shape).
 -- "duplicate" means already rewarded on this server; "partial" names what did not land (the grid
--- was full; payout.missing is never re-granted, spilling it into a ground bag is G2b-2b-3).
+-- was full; payout.missing is never re-granted; EldoriaServer spills it into a 'spill' ground bag
+-- at the player, G2b-2b-3).
 -- Returns nil for "unknown-quest".
 function QuestDefs.rewardMessage(quest: any, payout: any, nameOf: ((string) -> any)?): (string?, string?)
 	if type(payout) ~= "table" or type(quest) ~= "table" then
@@ -179,7 +180,14 @@ function QuestDefs.rewardMessage(quest: any, payout: any, nameOf: ((string) -> a
 		local missing = QuestDefs.rewardText(payout.missing, nameOf)
 		local granted = QuestDefs.rewardText(payout.granted, nameOf)
 		local got = if granted == "" then "" else " Received: " .. granted .. "."
-		return "Quest complete: " .. name .. "." .. got .. " Not delivered: " .. missing .. ".", "red"
+		return "Quest complete: "
+			.. name
+			.. "."
+			.. got
+			.. " Not delivered: "
+			.. missing
+			.. " (dropped in a bag near you, or once you respawn).",
+			"red"
 	end
 	return nil, nil
 end

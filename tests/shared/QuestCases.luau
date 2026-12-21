@@ -496,7 +496,8 @@ local cases: { Case } = {
 				missing = { { item = "Wood", count = 2 } },
 			})
 			assert(
-				msg3 == "Quest complete: Goblin Trouble. Received: 1x Wood. Not delivered: 2x Wood.",
+				msg3
+					== "Quest complete: Goblin Trouble. Received: 1x Wood. Not delivered: 2x Wood (dropped in a bag near you, or once you respawn).",
 				tostring(msg3)
 			)
 			assert(color3 == "red", "partial is red")

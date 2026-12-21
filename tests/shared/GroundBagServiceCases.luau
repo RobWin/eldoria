@@ -551,6 +551,31 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "ground bag service: at the cap with only death bodies a spill/drop spawn is refused (G2b-2b-3b)",
+		run = function(s)
+			local w = world(s)
+			for i = 1, 40 do
+				w.clock = i
+				check((w.service:spawnBag({ x = i, y = 0, z = 0 }, { Wood = 1 }, "death", 1)))
+			end
+			w.clock = 100
+			for _, kind in { "spill", "drop" } do
+				local ok, cut, id = w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 2 }, kind, 1)
+				check(ok == false and next(cut) == nil and id == nil, kind .. ": refused")
+				check(
+					w.service:count() == 40 and w.service:contents(1) ~= nil,
+					kind .. ": no death body evicted"
+				)
+				check(w.visuals[#w.visuals].destroyed, kind .. ": no visual left behind")
+			end
+			check(liveVisuals(w) == 40 and w.cancelled == 0, "only the 40 bodies remain")
+			check(#w.warns == 1, "refusal warned once (rate limited)")
+			-- a new death body still evicts the oldest death body
+			check((w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 1 }, "death", 2)))
+			check(w.service:count() == 40 and w.service:contents(1) == nil, "death evicts death")
+		end,
+	},
+	{
 		name = "ground bag service: expiry removes the bag; kinds use their own TTL",
 		run = function(s)
 			local w = world(s)

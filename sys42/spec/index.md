@@ -291,3 +291,4 @@
 - [[BB-054-race-outfit-and-environment-candidate-asset-sources]]
 - [[BB-055-pure-monetization-policy-gate]]
 - [[BB-058-eldoria-ground-bags]]
+- [[BB-059-grid-inventory-and-capacity-gate]]

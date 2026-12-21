@@ -1,0 +1,32 @@
+---
+id: "BB-059"
+type: "building-block"
+title: "Grid inventory and capacity gate"
+status: "draft"
+created: "2026-12-21"
+updated: "2026-12-21"
+sources: ["[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
+related: ["[[BB-003-roblox-server-gameplay]]", "[[BB-058-eldoria-ground-bags]]"]
+tags: ["building-block","inventory","loot","current-architecture"]
+parent: "[[BB-003-roblox-server-gameplay]]"
+drivers: ["[[QR-021-prevent-unsafe-inventory-and-trade-commands]]"]
+decisions: []
+uses: []
+location: "src/shared/Eldoria/GridInventory.luau; src/shared/Eldoria/GridOwner.luau; src/shared/Eldoria/InventoryGate.luau; src/shared/Eldoria/InventoryGrants.luau; src/shared/Eldoria/WorldGrantRules.luau; src/shared/Eldoria/SpillRules.luau; tests/shared/GridInventoryCases.luau; tests/shared/GridOwnerCases.luau; tests/shared/InventoryGateCases.luau; tests/shared/InventoryGrantsCases.luau; tests/shared/WorldGrantRulesCases.luau; tests/shared/SpillRulesCases.luau"
+state: "current"
+superseded-by: 
+---
+
+# Grid inventory and capacity gate
+
+## Purpose / Responsibility
+
+Diablo-style 10x6 grid with item footprints as the capacity authority beside the vendor `Inventory` count ledger (ADR 0022, `docs/adr/0022-grid-inventory-with-footprints-and-capacity-gate.md`; number provisional). `GridInventory` and `GridOwner` hold the pure grid rules; `InventoryGate` is the injected all-or-nothing, plan-before-write capacity gate installed by `EldoriaSurvivorCorePort.luau` before `Inventory.start()`; `InventoryGrants` holds the Port's add/addBasket/fitCount/replace logic; `WorldGrantRules` covers world pickups and chests that refuse when full; `SpillRules` turns value that did not fit into spill ground bags ([[BB-058-eldoria-ground-bags]]). A full inventory refuses; there is no hidden overflow ledger.
+
+## Evidence and location
+
+Current source responsibility, covered by Lune tests only (the test files listed in `location`). Studio runtime behaviour is unverified. The grid UI (G4), a client inventory command remote and a number-key validator before saves are later work; durable handling depends on #12. The ID BB-059 is provisional until merged.
+
+## Quality / Performance
+
+See [[QR-021-prevent-unsafe-inventory-and-trade-commands]] and the [architecture review](https://github.com/RobWin/eldoria/blob/main/docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md).
