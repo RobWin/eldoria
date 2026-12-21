@@ -1032,10 +1032,10 @@ def make_volcano_rim():
                   props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.8,
                          "eldoria_pivot_note": "segment start x = 0 on the crest line, 48 studs (3 cells) along +X; inner lava face towards -Y; crest height profile is periodic (whole sine cycles), so segments chain approximately straight"})
         o = lod_loop(b, make, (1, 2))
-        b.col_hull("rim wall", [tuple(v.co) for v in o.data.vertices if v.co.y > -2.9], "mesh")
+        b.col_hull("rim wall", [tuple(v.co) for v in o.data.vertices], "mesh")
         return b, {"description": "Ashlands volcano crater-rim wall segment, 48 studs long: ash-grey outer slope, jagged basalt crest with partly buried square obsidian posts and a lava-crust inner face with an ember foot strip (baked colour); chains end to end for a crater ring; LOD0/1/2 provided.",
                    "max_triangles": 2000, "generator": f"{GENERATOR} (make_volcano_rim)", "pivot": "segment start x=0 on the crest line, ground z=0",
-                   "notes": "One convex hull proxy over the wall rocks (fills the gaps between crest rocks; the ember foot strip has none); whether it is walkable is not checked in Studio. Straight segment: a curved crater ring is built by placing rotated copies (the 48-stud length stays under the 64-stud rule)."}
+                   "notes": "One convex hull proxy over the wall rocks (over the whole mesh, so it fills the gaps between crest rocks and the space under the crest); whether it is walkable is not checked in Studio. Straight segment: a curved crater ring is built by placing rotated copies (the 48-stud length stays under the 64-stud rule)."}
     return build
 
 
