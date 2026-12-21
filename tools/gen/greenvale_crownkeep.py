@@ -140,7 +140,6 @@ def build_wall():
     rng = random.Random(7101)
     m = mats_for("stone", "stone_dark", "moss", "leaf")
     mk = b.new_parts()
-    m = mats_for("stone", "stone_dark", "moss", "leaf")
     oak, oakd = mats_for("oak", "oak_dark")
     wall_run(a, 0.0, L, MOD / 2, rng, m, damage=0.35)
     hoarding(a, 4.6, 9.4, MOD / 2 - 1.0, WALK - 0.1, oak, oakd, tag="hoarding")
@@ -149,7 +148,7 @@ def build_wall():
         s = rng.uniform(0.4, 0.8)
         C.rock(a, f"rubble {i}", (s * 1.3, s, s * 0.7), m[i % 2], loc=(rng.uniform(7.5, 10.5), 0.35 + rng.uniform(0, 0.3), s * 0.25),
                rot=(0, 0, rng.uniform(0, 360)), seed=7110 + i, detail=0, jag=0.25)
-    finish(b, "wall-straight", b.parts_since(mk), (3, 1, 2), "curtain wall, walk at 7.0 m, outer face -Y, merlons with gaps and stumps, arrow slits, moss/ivy; ends are plain cuts for chaining")
+    finish(b, "wall-straight", b.parts_since(mk), (3, 1, 2), "curtain wall, walk at 7.0 m, outer face -Y, merlons with gaps and stumps, timber hoarding over the outer face, arrow slits, moss/ivy; ends are plain cuts for chaining")
     y = MOD / 2
     b.col_box("wall body", (L, 2.0, WALK), (L / 2, y, WALK / 2), "wall-straight")
     b.col_box("outer parapet", (L, 0.5, 1.0), (L / 2, y - 0.75, WALK + 0.5), "wall-straight")
@@ -228,7 +227,8 @@ def build_tower(variant="a"):
         C.foliage(a, f"moss base {k}", 0.5, moss, loc=(cx + 3.9 * math.cos(math.radians(60 + k * 80)), cy + 3.9 * math.sin(math.radians(60 + k * 80)), 0.22),
                   seed=7210 + k, lobes=2, detail=0, squash=0.45, jag=0.2)
     finish(b, "corner-tower" + sfx, b.parts_since(mk), (2, 2, 3),
-           "round (11-sided, uneven) corner tower with machicolation corbels, leaning conical roof, banner pole; wall stubs toward +X and +Y")
+           ("round (11-sided, uneven) corner tower with machicolation corbels, leaning conical roof, banner pole; wall stubs toward +X and +Y" if variant == "a" else
+            "round corner tower, roofless with a partly collapsed parapet, timber galleries, fallen stones and an oak flag pole; wall stubs toward +X and +Y"))
     b.col_hull("drum", [(cx + r * math.cos(2 * math.pi * i / 12), cy + r * math.sin(2 * math.pi * i / 12), z) for r, z in ((4.0, 0), (3.5, 2.0), (3.5, 9.4)) for i in range(12)], "corner-tower" + sfx)
     b.col_box("stub x", (MOD, 2.0, WALK), (cx + MOD / 2, MOD / 2, WALK / 2), "corner-tower" + sfx)
     b.col_box("stub y", (2.0, MOD, WALK), (MOD / 2, cy + MOD / 2, WALK / 2), "corner-tower" + sfx)
@@ -257,7 +257,7 @@ def build_wall_breach():
     while x < 9.4 - 0.3:
         w = min(rng.uniform(0.7, 1.2), 9.4 - x)
         t = abs((x + w / 2) - 6.7) / 2.7
-        h = max(2.2, min(WALK - 0.4, 2.4 + 3.6 * t * t + rng.uniform(-0.5, 0.6)))
+        h = max(1.0, min(WALK - 0.4, 1.1 + 4.9 * t * t + rng.uniform(-0.3, 0.4)))
         prof = [(yc - 1.55, 0), (yc + 1.55, 0), (yc + 1.0, 1.4), (yc + 1.0, h), (yc - 1.0, h), (yc - 1.0, 1.4)]
         C.slab(a, f"breach course {k}", prof, w, st if k % 2 else dk, loc=(x + w / 2, 0, 0), axis="X", bevel=0.03)
         C.foliage(a, f"breach moss {k}", rng.uniform(0.3, 0.5), moss, loc=(x + w / 2, yc + rng.uniform(-0.5, 0.5), h + 0.05), seed=7160 + k, lobes=2, detail=0, squash=0.4, jag=0.2)
@@ -278,7 +278,7 @@ def build_wall_breach():
         b.col_box(f"breach {x0:.1f}", (w, 2.0, h), (x0 + w / 2, yc, h / 2), "wall-breach")
     return b, extra("Crownkeep wall with a collapsed section, 3 grid cells long, ends compatible with wall-straight.", 3000,
                     "ROOT = grid-cell corner; MOD pivot = cell min corner; wall runs +X, outer face -Y; rotate in 90-degree steps, never mirror",
-                    "Breach is passable on the rubble (collision follows the stepped courses); rubble has no separate proxy.", "build_wall_breach")
+                    "Collision follows the stepped broken courses (lowest about 1.0-1.5 m, 3.6-5.4 studs, so a climbable gap is intended); rubble has no separate proxy; passability is untested in Studio.", "build_wall_breach")
 
 
 # ================================================================== keep (3 x 3 cells)

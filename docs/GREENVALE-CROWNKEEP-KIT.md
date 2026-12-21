@@ -8,16 +8,16 @@ Measured from `assets/reports/<id>.build.json` and `validate-asset-exports.mjs` 
 
 | Id | Cells | LOD0 tris | Extent (studs) | Materials (after trim) | Collision proxies |
 | --- | --- | ---: | --- | ---: | --- |
-| `env-greenvale-crownkeep-wall-straight` | 3x1 | 1000 | 48.0 x 13.3 x 31.3 | 1 | 3 (Box, Box, Hull), 36 tris |
-| `env-greenvale-crownkeep-corner-tower-b` | 2x2 | 1794 | 34.5 x 34.5 x 47.2 | 1 | 3 (Hull, Box, Box), 68 tris |
-| `env-greenvale-crownkeep-wall-breach` | 3x1 | 1572 | 48.0 x 16.8 x 31.4 | 1 | 8 Boxes, 96 tris |
-| `env-greenvale-crownkeep-corner-tower` | 2x2 | 1566 | 31.7 x 31.9 x 62.9 | 1 | 3 (Hull, Box, Box), 68 tris |
-| `env-greenvale-crownkeep-keep` | 3x3 | 2370 | 47.2 x 49.1 x 62.9 | 1 | 6 (Hull + Boxes), 72 tris |
-| `env-greenvale-crownkeep-gatehouse` | 3x2 | 1634 | 49.9 x 29.3 x 58.1 | 1 | 3 Box, 36 tris |
-| `env-greenvale-crownkeep-rampart-stair` | 3x1 | 548 | 47.6 x 10.7 x 31.1 | 1 | 1 ramp Hull, 12 tris |
+| `env-greenvale-crownkeep-wall-straight` | 3x1 | 1000 | 48.0 x 13.4 x 31.7 | 1 | 3 (2 Box, 1 Hull), 36 tris |
+| `env-greenvale-crownkeep-corner-tower` | 2x2 | 1566 | 31.7 x 31.9 x 62.9 | 1 | 3 (1 Hull, 2 Box), 68 tris |
+| `env-greenvale-crownkeep-corner-tower-b` | 2x2 | 1770 | 33.6 x 33.7 x 47.2 | 1 | 3 (1 Hull, 2 Box), 68 tris |
+| `env-greenvale-crownkeep-wall-breach` | 3x1 | 1580 | 48.0 x 16.8 x 31.4 | 1 | 8 (8 Box), 96 tris |
+| `env-greenvale-crownkeep-keep` | 3x3 | 2370 | 47.2 x 49.1 x 62.9 | 1 | 6 (1 Hull, 5 Box), 72 tris |
+| `env-greenvale-crownkeep-gatehouse` | 3x2 | 1634 | 49.9 x 29.3 x 58.1 | 1 | 3 (3 Box), 36 tris |
+| `env-greenvale-crownkeep-rampart-stair` | 3x1 | 548 | 47.6 x 10.7 x 31.1 | 1 | 1 (1 Hull), 12 tris |
 | `env-greenvale-crownkeep-distant` | 9 parts | 1604 | 110.7 x 110.7 x 61.4 (assembled) | 1 | none (vista, CanCollide off) |
 
-Every module is below 64 studs in every axis (tallest 62.9); module triangle cap 3000 (hero budget), distant total cap was declared as 1200 and **raised to 1700 after measuring**: flat it was 924 triangles, the trim-sheet face cutting added about 680 (1604). Triangle numbers above are with the trim sheet applied (flat: 828, 1566, 2242, 1506, 456, 924). Moss-switched faces: 26, 44, 43, 34, 24 and 51.
+Every module (eight ids) is below 64 studs in every axis (tallest 62.9); module triangle cap 3000 (hero budget), distant total cap was declared as 1200 and **raised to 1700 after measuring**: flat it was 924 triangles, the trim-sheet face cutting added about 680 (1604). Triangle numbers above are with the trim sheet applied (flat counts were measured only for the first six ids: 828, 1566, 2242, 1506, 456, 924; not for tower-b and wall-breach). Moss-switched faces (order of the table): 26, 44, 63, 87, 42, 33, 24, 51.
 
 ## Assembly (cells of 16 studs, 7 x 7 = 112 x 112 studs)
 
@@ -45,7 +45,7 @@ Blender 5.3.1 (accepted by the owner), Node v20.17.0; installed mise is too old 
 
 ```powershell
 blender --background --factory-startup --disable-autoexec --python tools/gen/greenvale_crownkeep.py -- --replace
-node tools/assets.mjs prepare env-greenvale-crownkeep-<id>      # all six ok
+node tools/assets.mjs prepare env-greenvale-crownkeep-<id>      # all eight ok
 node --test tests/*.test.mjs                                     # 5 pass
 node tools/validate-asset-exports.mjs env-greenvale-crownkeep-<id> ...   # LOD0 and collision GLBs ok
 blender --background --factory-startup --disable-autoexec --python tools/gen/crownkeep_assembly_preview.py
