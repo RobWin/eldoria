@@ -130,11 +130,9 @@ function Panel.init(opts)
 				local corner = Instance.new("UICorner")
 				corner.CornerRadius = UDim.new(0, 5)
 				corner.Parent = b
-				local stroke = Instance.new("UIStroke")
-				stroke.Color = rgb(if v.empty then palette.borderDark else palette.border)
-				stroke.Thickness = 1
-				stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-				stroke.Parent = b
+				-- Empty cells use 'normal' (white, plain); only the blocked offhand is 'locked' (faint, thin).
+				local rarity = if v.empty or v.itemId == nil then "Common" else kit.rarityOf(v.itemId)
+				kit.styleCell(b, rarity, if dim then "locked" else "normal", { corner = 5 })
 				local slot = v.slot
 				b.MouseButton1Click:Connect(function()
 					controller.clickSlot(slot)

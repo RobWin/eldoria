@@ -320,11 +320,46 @@ function Grid.init(opts)
 		hoverFrame.Visible = true
 	end
 
+	-- Rarity look per stack: instanceId -> { frame, rarity }. Rebuilt on every redraw (frames are destroyed).
+	local stackFrames = {}
+	local hoveredStackId = nil
+
+	local function stackState(id)
+		if id == model.selectedId then
+			return "selected"
+		elseif id == hoveredStackId then
+			return "hover"
+		end
+		return "normal"
+	end
+
+	local function styleStack(id)
+		local entry = stackFrames[id]
+		if entry then
+			kit.styleCell(entry.frame, entry.rarity, stackState(id), { corner = 5 })
+		end
+	end
+
+	local function setHoveredStack(id)
+		if id == hoveredStackId then
+			return
+		end
+		local old = hoveredStackId
+		hoveredStackId = id
+		if old then
+			styleStack(old)
+		end
+		if id then
+			styleStack(id)
+		end
+	end
+
 	local function redrawStacks()
 		clearChildren(stackLayer)
+		stackFrames = {}
+		hoveredStackId = nil
 		hoverCx, hoverCy = nil, nil -- stacks changed under the cursor; recompute on the next move
 		for _, s in ipairs(model.stacks) do
-			local selected = s.instanceId == model.selectedId
 			local f = Instance.new("Frame")
 			f.Name = "Stack"
 			f.BackgroundColor3 = rgb(palette.panel)
@@ -334,11 +369,8 @@ function Grid.init(opts)
 			local corner = Instance.new("UICorner")
 			corner.CornerRadius = UDim.new(0, 5)
 			corner.Parent = f
-			local stroke = Instance.new("UIStroke")
-			stroke.Color = rgb(if selected then palette.accent else palette.border)
-			stroke.Thickness = if selected then 2 else 1
-			stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			stroke.Parent = f
+			stackFrames[s.instanceId] = { frame = f, rarity = kit.rarityOf(s.itemId) }
+			styleStack(s.instanceId)
 
 			-- A square icon area centred in the footprint; drawIcon needs a square container.
 			local side = math.min(s.w, s.h) * cellSize + (math.min(s.w, s.h) - 1) * GAP - 8
@@ -384,6 +416,8 @@ function Grid.init(opts)
 	-- (Re)builds the panel frame and the empty cells when the grid size from the snapshot changes.
 	local function buildFrame()
 		local visible = rootFrame ~= nil and rootFrame.Visible
+		stackFrames = {}
+		hoveredStackId = nil
 		if rootFrame then
 			rootFrame:Destroy()
 		end
@@ -474,13 +508,17 @@ function Grid.init(opts)
 			end
 			hoverCx, hoverCy = cx, cy
 			if cx == nil then
+				setHoveredStack(nil)
 				showHover(nil)
 			else
+				local under = UiLayout.stackAt(model.stacks, cx, cy)
+				setHoveredStack(if under then under.instanceId else nil)
 				showHover(UiLayout.invPlan(model, cx, cy))
 			end
 		end)
 		hitLayer.MouseLeave:Connect(function()
 			hoverCx, hoverCy = nil, nil
+			setHoveredStack(nil)
 			showHover(nil)
 		end)
 		hitLayer.InputBegan:Connect(function(input)

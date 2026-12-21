@@ -133,17 +133,14 @@ function Panel.init(opts)
 		count.Parent = parent
 	end
 
-	local function styleBox(f)
+	local function styleBox(f, itemId)
 		f.BackgroundColor3 = rgb(palette.panel)
 		f.BorderSizePixel = 0
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0, 5)
 		corner.Parent = f
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = rgb(palette.border)
-		stroke.Thickness = 1
-		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		stroke.Parent = f
+		-- Rarity border, glow and pips drawn inside the box (size is already set by the caller).
+		kit.styleCell(f, kit.rarityOf(itemId), "normal", { corner = 5 })
 	end
 
 	-- ----- positioning -----
@@ -271,7 +268,7 @@ function Panel.init(opts)
 			local r = UiLayout.footprintRect(s.x, s.y, s.w, s.h, OWN_CELL, OWN_GAP)
 			f.Position = UDim2.fromOffset(r.x, r.y)
 			f.Size = UDim2.fromOffset(r.w, r.h)
-			styleBox(f)
+			styleBox(f, s.itemId)
 			addIcon(f, s.itemId, math.max(8, math.min(r.w, r.h) - 6))
 			addCount(f, s.quantity)
 			f.Parent = ownFrame
@@ -294,7 +291,7 @@ function Panel.init(opts)
 			local r = UiLayout.footprintRect(p.x, p.y, p.w, p.h, BOX_CELL, GAP)
 			b.Position = UDim2.fromOffset(r.x, r.y)
 			b.Size = UDim2.fromOffset(r.w, r.h)
-			styleBox(b)
+			styleBox(b, it.itemId)
 			addIcon(b, it.itemId, math.max(8, math.min(r.w, r.h) - 8))
 			addCount(b, it.count)
 			local index = p.index

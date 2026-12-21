@@ -22,7 +22,23 @@ Status: U1 (foundation) and U2 (live HUD restyle: hotbar, Hunger/Thirst bars, st
 
 ## Rarity is display-only
 
-`rarity` on `ItemData` (Common, Uncommon, Rare, Epic) only drives the slot border and tooltip name colour. It has no gameplay effect and no server logic reads it. Current assignments: Uncommon = IronSword, MoonSalve, HealingSalve, Elderwood, Moonpetal, Glowcap, ImpAsh; Rare = ElderStaff, WyvernScale; everything else Common (the existing default). Epic is defined for later use.
+`rarity` on `ItemData` only drives the cell border, glow, pips and the tooltip name colour. It has no gameplay effect and no server logic reads it. The client names (Common, Uncommon, Rare, Epic, Legendary) match `ItemRules.Rarities` on the server; a test checks the parity. Current assignments: Uncommon = IronSword, MoonSalve, HealingSalve, Elderwood, Moonpetal, Glowcap, ImpAsh; Rare = ElderStaff, WyvernScale; everything else Common (the existing default). Epic and Legendary exist client-side (colours, pips) but no item uses them yet. Unknown rarities draw as Common.
+
+| Rarity | Border and glow | Text token (names) | Pips |
+| --- | --- | --- | --- |
+| Common | `#ffffff` | 255, 255, 255 | 0 |
+| Uncommon | `#1eff00` | 80, 255, 60 | 1 |
+| Rare | `#0070dd` | 95, 170, 255 | 2 |
+| Epic | `#a335ee` | 200, 130, 255 | 3 |
+| Legendary | `#ff8000` | 255, 150, 40 | 4 |
+
+Border and glow use the exact WoW colours; text uses lightened tokens that a test holds at 4.5:1 or better on `backgroundDeep` and `panelLight`. Pips are a 2x2 block of small squares in the top-right corner (size `max(3, floor(side / 10))`, gap 1, margin 4), so rarity is readable without colour.
+
+Cell states change thickness, glow and an inner cue only (rarity changes colour and pips only): `normal` 2 px border, glow transparency 0.88; `hover` 2 px, 0.65; `selected` 3 px, 0.55 and a 1 px inner ring in the accent colour; `locked` 1 px, no glow, border transparency 0.6. All 20 rarity x state combinations differ in at least one non-colour cue (tested).
+
+Owners: `UiTheme.cellStyle`, `UiTheme.cellRings` and `UiTheme.pipLayout` (pure data) define the look; `UiKit.styleCell(frame, rarity, state, opts)` is the single applier (idempotent, reuses the children `RarityBorder`, `RarityGlow`, `RaritySelected`, `Pip1`..`Pip4`; Frames, UICorner and UIStroke only, no tweens or connections; ZIndex 3-6, above the opaque slot `Inner` and below the hotbar `Hit` layer). `UiKit.rarityOf(itemId)` gives the rarity for the loot panel. Hotbar slots, grid stacks, loot entries and equipment cells all go through it; grid stacks add a per-stack hover from the existing hit-layer `InputChanged` handler.
+
+Border-inside-footprint rule: a UIStroke is drawn outside its frame, so each ring is a frame inset by its thickness. The rings therefore stay inside the cell and never reach the neighbouring cell (`UiTheme.strokeOverflow(state)` is derived from the rings and is 0; it must stay below the grid gap of 2 to 3 px). Empty hotbar slots use `locked`; empty equipment cells use `normal`, and only the blocked offhand uses `locked`. Rendering of all this in Studio is unverified.
 
 ## Intentionally not shown
 
@@ -77,7 +93,7 @@ Rendered icons would need explicit owner approval and asset-catalog entries (ids
 
 ## Gallery
 
-`tools/studio/ui-icon-gallery.luau` is a Studio-only paste-in script (not in the Rojo tree). In a Play session of a disposable test place with the Rojo code synced, run it in the client datamodel (for example through the Studio MCP `execute_luau` tool targeting the client). It builds a `UiIconGallery` ScreenGui with all 29 icons at 64px, size studies at 32/48/96, the rarity borders, selected and cooldown states, a sample tooltip and sample bars. Review the result visually before U2 builds on it.
+`tools/studio/ui-icon-gallery.luau` is a Studio-only paste-in script (not in the Rojo tree). In a Play session of a disposable test place with the Rojo code synced, run it in the client datamodel (for example through the Studio MCP `execute_luau` tool targeting the client). It builds a `UiIconGallery` ScreenGui with all 29 icons at 64px, size studies at 32/48/96, the five rarity borders with pips, selected and cooldown states, the four cell states, a 3x3 block of adjacent cells with mixed rarities, a sample tooltip and sample bars. Review the result visually before U2 builds on it.
 
 ## Tests
 

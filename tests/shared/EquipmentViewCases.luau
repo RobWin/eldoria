@@ -486,13 +486,11 @@ local cases: { Case } = {
 				TextLabel = true,
 				TextButton = true,
 				UICorner = true,
-				UIStroke = true,
 			}
 			local enums = {
 				Font = true,
 				TextXAlignment = true,
 				TextYAlignment = true,
-				ApplyStrokeMode = true,
 			}
 			local seen = 0
 			for name in string.gmatch(panel, 'Instance%.new%("(%w+)"') do
@@ -503,7 +501,7 @@ local cases: { Case } = {
 				seen += 1
 				expect(enums[name] == true, "enum not on the allowlist: " .. name)
 			end
-			expect(seen >= 10, "the scan found the Instance and enum uses")
+			expect(seen >= 8, "the scan found the Instance and enum uses")
 		end,
 	},
 	{

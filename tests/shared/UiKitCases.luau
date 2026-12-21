@@ -70,6 +70,10 @@ local cases: { Case } = {
 			assert(s.items.IronSword.rarity == "Uncommon", "IronSword Uncommon")
 			assert(s.items.ElderStaff.rarity == "Rare", "ElderStaff Rare")
 			assert(s.items.Wood.rarity == "Common", "Wood Common")
+			assert(
+				known.Legendary and s.theme.rarityColors.Legendary ~= nil,
+				"Legendary is known client-side"
+			)
 		end,
 	},
 	{
@@ -87,12 +91,273 @@ local cases: { Case } = {
 			for name, c in pairs(s.theme.rarityColors) do
 				check(name, c)
 			end
+			for name, c in pairs(s.theme.rarityTextColors) do
+				check("text " .. name, c)
+			end
 			local p = s.theme.palette
 			assert(s.theme.contrastRatio(p.text, p.background) >= 4.5, "text on background")
 			assert(s.theme.contrastRatio(p.text, p.panel) >= 4.5, "text on panel")
 			assert(s.theme.contrastRatio(p.accent, p.background) >= 3, "accent on background")
 			assert(s.theme.contrastRatio({ 0, 0, 0 }, { 255, 255, 255 }) > 20.9, "black on white is 21")
 			assert(math.abs(s.theme.contrastRatio(p.text, p.text) - 1) < 1e-9, "same colour is 1")
+		end,
+	},
+	{
+		name = "uikit rarity colours are the exact WoW border colours; text tokens are lightened",
+		run = function(s)
+			local exact = {
+				Common = { 255, 255, 255 },
+				Uncommon = { 30, 255, 0 },
+				Rare = { 0, 112, 221 },
+				Epic = { 163, 53, 238 },
+				Legendary = { 255, 128, 0 },
+			}
+			local text = {
+				Common = { 255, 255, 255 },
+				Uncommon = { 80, 255, 60 },
+				Rare = { 95, 170, 255 },
+				Epic = { 200, 130, 255 },
+				Legendary = { 255, 150, 40 },
+			}
+			for name, want in pairs(exact) do
+				local got = s.theme.rarityColors[name]
+				assert(
+					got[1] == want[1] and got[2] == want[2] and got[3] == want[3],
+					"border colour " .. name
+				)
+				local tc = s.theme.rarityTextColors[name]
+				assert(
+					tc[1] == text[name][1] and tc[2] == text[name][2] and tc[3] == text[name][3],
+					"text " .. name
+				)
+				assert(s.theme.rarityTextColor(name) == tc, "rarityTextColor returns it")
+			end
+			assert(
+				s.theme.rarityTextColor("Mythic") == s.theme.rarityTextColors.Common,
+				"unknown text -> Common"
+			)
+			assert(s.theme.rarityTextColor(nil) == s.theme.rarityTextColors.Common, "nil text -> Common")
+			assert(#s.theme.rarities == 5, "five rarities")
+		end,
+	},
+	{
+		name = "uikit rarity text tokens pass 4.5:1 on backgroundDeep and panelLight",
+		run = function(s)
+			local p = s.theme.palette
+			for _, r in ipairs(s.theme.rarities) do
+				local tc = s.theme.rarityTextColors[r]
+				assert(tc ~= nil, "text token for " .. r)
+				assert(s.theme.contrastRatio(tc, p.backgroundDeep) >= 4.5, r .. " text on backgroundDeep")
+				assert(s.theme.contrastRatio(tc, p.panelLight) >= 4.5, r .. " text on panelLight")
+			end
+			for _, name in ipairs({ "bronze", "bronzeDark", "bronzeLight" }) do
+				local c = p[name]
+				assert(c ~= nil and #c == 3, name .. " bronze token")
+			end
+		end,
+	},
+	{
+		name = "uikit client rarity names match the server ItemRules rarity names",
+		run = function(s)
+			local text = s.read("src/server/ItemRules.luau")
+			local block = string.match(text, "ItemRules%.Rarities = (%b{})")
+			assert(block ~= nil, "found the Rarities table")
+			local server = {}
+			for name in string.gmatch(block, 'name = "(%w+)"') do
+				table.insert(server, name)
+			end
+			assert(#server == #s.theme.rarities, "same number of rarities")
+			for i, name in ipairs(server) do
+				assert(s.theme.rarities[i] == name, "rarity " .. i .. " is " .. name)
+				assert(s.theme.rarityColors[name] ~= nil, "client colour for " .. name)
+				assert(s.theme.rarityPips[name] == i - 1, "pips follow the rarity order for " .. name)
+			end
+		end,
+	},
+	{
+		name = "uikit cellStyle is complete for every rarity and state; unknown input is Common/normal",
+		run = function(s)
+			local t = s.theme
+			for _, r in ipairs(t.rarities) do
+				for _, state in ipairs(t.cellStates) do
+					local c = t.cellStyle(r, state)
+					assert(c.rarity == r and c.state == state, "names")
+					assert(c.borderColor == t.rarityColors[r] and c.glowColor == t.rarityColors[r], "colours")
+					assert(c.textColor == t.rarityTextColors[r], "text colour")
+					assert(type(c.thickness) == "number" and c.thickness >= 1, "thickness")
+					assert(c.borderTransparency >= 0 and c.borderTransparency <= 1, "border transparency")
+					assert(c.glowTransparency >= 0 and c.glowTransparency <= 1, "glow transparency")
+					assert(c.pips >= 0 and c.pips <= 4 and c.pips == t.rarityPips[r], "pips")
+					assert(type(c.innerRing) == "boolean", "inner ring flag")
+				end
+			end
+			local function shape(state: string)
+				local c = t.cellStyle("Rare", state)
+				return c.thickness, c.glowTransparency, c.innerRing, c.borderTransparency
+			end
+			local a: number, b: number, c2: boolean, d: number = shape("normal")
+			assert(a == 2 and b == 0.88 and not c2 and d == 0, "normal 2 / 0.88 / none")
+			a, b, c2, d = shape("hover")
+			assert(a == 2 and b == 0.65 and not c2 and d == 0, "hover 2 / 0.65 / none")
+			a, b, c2, d = shape("selected")
+			assert(a == 3 and b == 0.55 and c2 and d == 0, "selected 3 / 0.55 / inner ring")
+			a, b, c2, d = shape("locked")
+			assert(a == 1 and b == 1 and not c2 and d == 0.6, "locked 1 / 1 / none, border 0.6")
+			-- State never changes colour or pips; rarity never changes thickness or glow.
+			for _, state in ipairs(t.cellStates) do
+				assert(t.cellStyle("Legendary", state).pips == 4, "pips depend on rarity only")
+			end
+			assert(t.cellStyle("Mythic", "normal").rarity == "Common", "unknown rarity -> Common")
+			assert(t.cellStyle(nil, "normal").pips == 0, "nil rarity -> Common, no pips")
+			assert(t.cellStyle(42, "normal").rarity == "Common", "non-string rarity -> Common")
+			assert(t.cellStyle("Rare", "bogus").state == "normal", "unknown state -> normal")
+			assert(t.cellStyle("Rare", nil).state == "normal", "nil state -> normal")
+		end,
+	},
+	{
+		name = "uikit all 20 rarity x state combinations are decodable without colour",
+		run = function(s)
+			local t = s.theme
+			local seen: { [string]: string } = {}
+			local n = 0
+			for _, r in ipairs(t.rarities) do
+				for _, state in ipairs(t.cellStates) do
+					local c = t.cellStyle(r, state)
+					-- Only non-colour cues: pip count, border width, glow strength, inner ring, border fade.
+					local key = table.concat({
+						tostring(c.pips),
+						tostring(c.thickness),
+						tostring(c.glowTransparency),
+						tostring(c.innerRing),
+						tostring(c.borderTransparency),
+					}, "|")
+					assert(
+						seen[key] == nil,
+						r .. "/" .. state .. " is indistinguishable from " .. tostring(seen[key])
+					)
+					seen[key] = r .. "/" .. state
+					n += 1
+				end
+			end
+			assert(n == 20, "20 combinations")
+		end,
+	},
+	{
+		name = "uikit cell rings lie inside the cell footprint and derive strokeOverflow",
+		run = function(s)
+			local t = s.theme
+			for _, state in ipairs(t.cellStates) do
+				local rings = t.cellRings(state)
+				assert(#rings == (if state == "selected" then 3 else 2), "ring count for " .. state)
+				local overflow = 0
+				local style = t.cellStyle("Rare", state)
+				for _, ring in ipairs(rings) do
+					-- The stroke is drawn outside its frame, so the ring spans [inset - thickness, inset].
+					assert(
+						ring.inset - ring.thickness >= 0,
+						state .. " " .. ring.name .. " stays inside the cell"
+					)
+					overflow = math.max(overflow, ring.thickness - ring.inset)
+				end
+				assert(t.strokeOverflow(state) == overflow, "strokeOverflow is derived from the rings")
+				assert(rings[1].thickness == style.thickness, "border ring has the style thickness")
+				assert(rings[1].inset == style.thickness, "border inset equals its thickness")
+				for _, gap in ipairs({ 2, 3 }) do
+					assert(t.strokeOverflow(state) < gap, "overflow is smaller than the grid gap " .. gap)
+					-- Adjacent cells: each outer ring edge sits at >= 0 inside its own cell, so the gap stays empty.
+					assert(rings[1].inset - rings[1].thickness + gap > 0, "neighbouring borders do not touch")
+				end
+			end
+			assert(t.strokeOverflow("bogus") == 0, "unknown state falls back to normal")
+		end,
+	},
+	{
+		name = "uikit pipLayout keeps pips inside the cell and clear of the key label and count",
+		run = function(s)
+			local t = s.theme
+			for _, side in ipairs({ 28, 32, 56, 84 }) do
+				local size = math.max(3, math.floor(side / 10))
+				local pips = t.pipLayout(side, 4)
+				assert(#pips == 4, "four pips at " .. side)
+				local minX, maxX, minY, maxY = math.huge, -math.huge, math.huge, -math.huge
+				for _, p in ipairs(pips) do
+					assert(p.size == size, "size at " .. side)
+					assert(
+						p.x >= 0 and p.y >= 0 and p.x + p.size <= side and p.y + p.size <= side,
+						"inside at " .. side
+					)
+					minX, maxX = math.min(minX, p.x), math.max(maxX, p.x + p.size)
+					minY, maxY = math.min(minY, p.y), math.max(maxY, p.y + p.size)
+				end
+				assert(maxX - minX <= 0.4 * side and maxY - minY <= 0.4 * side, "block <= 40% of " .. side)
+				assert(side - maxX >= 4 and minY >= 4, "4 px margin to the top-right corner at " .. side)
+				-- 2x2 block, no overlap (gap 1).
+				for i = 1, #pips do
+					for j = i + 1, #pips do
+						local a, b = pips[i], pips[j]
+						local apart = a.x + a.size <= b.x
+							or b.x + b.size <= a.x
+							or a.y + a.size <= b.y
+							or b.y + b.size <= a.y
+						assert(apart, "pips do not overlap at " .. side)
+					end
+				end
+				-- Hotbar slots are 32 px or larger: key label box (x 6-18, y 4-18 in the slot) and the count
+				-- text (bottom 13 px of the inner area) stay clear of the pips.
+				if side >= 32 then
+					assert(minX >= 18, "clear of the key label at " .. side)
+					assert(maxY < side - 3 - 2 - 13, "clear of the stack count at " .. side)
+				end
+			end
+			assert(#t.pipLayout(56, 0) == 0 and #t.pipLayout(56, 1) == 1, "pip count follows rarity")
+			assert(#t.pipLayout(56, 9) == 4, "at most four pips")
+			assert(t.pipLayout(56, 2)[1].y == t.pipLayout(56, 2)[2].y, "first row fills first")
+			-- A wide footprint puts the block at its right edge.
+			assert(t.pipLayout(56, 1, 120)[1].x > t.pipLayout(56, 1)[1].x, "width places the block")
+		end,
+	},
+	{
+		name = "uikit styleCell source guard: one applier, named children, z layers, no tweens or connections",
+		run = function(s)
+			local kit = s.read("src/client/UiKit.luau")
+			local body = string.match(kit, "function UiKit%.styleCell%(.-\nend\n") or ""
+			assert(body ~= "", "found styleCell")
+			for _, name in ipairs({ "RarityBorder", "RarityGlow", "RaritySelected", '"Pip"' }) do
+				assert(has(kit, name), "named child " .. name)
+			end
+			assert(has(kit, "function UiKit.rarityOf("), "rarityOf for the loot panel")
+			assert(
+				has(kit, "local Z_BORDER, Z_GLOW, Z_SELECTED, Z_PIP = 3, 4, 5, 6"),
+				"z layers 3-8 (above Inner 2, below Hit 9)"
+			)
+			assert(not has(kit, "TweenService") and not has(kit, ":Connect("), "no tweens, no connections")
+			assert(
+				not has(body, "ImageLabel") and not has(kit, "UIScale") and not has(kit, "ImageLabel"),
+				"no images, no UIScale"
+			)
+			for _, path in ipairs({
+				"src/client/EldoriaInventoryGrid.luau",
+				"src/client/EldoriaLootPanel.luau",
+				"src/client/EldoriaEquipmentPanel.luau",
+			}) do
+				local text = s.read(path)
+				assert(has(text, "kit.styleCell("), path .. " styles cells with kit.styleCell")
+				assert(
+					not has(text, "UIStroke"),
+					path .. " draws no stroke of its own (rings stay inside the cell)"
+				)
+			end
+			local grid = s.read("src/client/EldoriaInventoryGrid.luau")
+			local _, moves = string.gsub(grid, "hitLayer%.InputChanged:Connect", "")
+			assert(moves == 1, "stack hover reuses the one InputChanged handler")
+			assert(
+				has(grid, "stackFrames = {}") and has(grid, "setHoveredStack(nil)"),
+				"hover state is cleared"
+			)
+			local loot = s.read("src/client/EldoriaLootPanel.luau")
+			local _, steps = string.gsub(loot, "RenderStepped:Connect", "")
+			assert(steps == 1, "the loot panel keeps exactly one RenderStepped connection")
+			assert(has(loot, "kit.rarityOf("), "loot panel reads rarity through the kit")
 		end,
 	},
 	{

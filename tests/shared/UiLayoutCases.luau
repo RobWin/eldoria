@@ -468,10 +468,8 @@ local cases: { Case } = {
 				TextLabel = true,
 				TextButton = true,
 				UICorner = true,
-				UIStroke = true,
 			}
 			local enums = {
-				ApplyStrokeMode = true,
 				Font = true,
 				KeyCode = true,
 				TextXAlignment = true,
@@ -872,11 +870,9 @@ local cases: { Case } = {
 				TextButton = true,
 				ScrollingFrame = true,
 				UICorner = true,
-				UIStroke = true,
 			}
 			-- UserInputType: the drag starts and ends on MouseButton1 only (touch stays tap-only)
 			local enums = {
-				ApplyStrokeMode = true,
 				Font = true,
 				KeyCode = true,
 				TextXAlignment = true,
