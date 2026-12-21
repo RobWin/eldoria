@@ -848,6 +848,12 @@ end
 for _, case in ipairs(require("./shared/MoodBlendCases")) do
 	table.insert(suites, { case = case, subject = moodSubject })
 end
+local weatherServiceSource = fs.readFile("src/server/WeatherService.luau")
+moodSubject.WSSource = weatherServiceSource
+moodSubject.WS = luau.load(weatherServiceSource, { debugName = "WeatherService", injectGlobals = true })()
+for _, case in ipairs(require("./shared/WeatherServiceCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
 
 -- Pure expedition run state machine; fake grantor only, nothing wired (#3 slice 1).
 local expeditionRun = luau.load(fs.readFile("src/server/ExpeditionRun.luau"), {
