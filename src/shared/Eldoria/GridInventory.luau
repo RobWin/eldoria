@@ -385,6 +385,11 @@ function GridInventory.merge(grid: Grid, fromId: string, toId: string, ctx: Cont
 	if from.entry.secured ~= to.entry.secured then
 		return grid, false, "secured-mismatch"
 	end
+	-- Validate BOTH entries (depth/node bounded) before the recursive sameExtras/deepEqual: an entry
+	-- corrupted behind the API (for example a cyclic extra) returns an error instead of recursing.
+	if not fieldsValid(from.entry, true) or not fieldsValid(to.entry, true) then
+		return grid, false, "bad-extra"
+	end
 	if not sameExtras(from.entry, to.entry) then
 		return grid, false, "extra-mismatch"
 	end

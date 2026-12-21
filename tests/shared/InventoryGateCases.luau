@@ -823,24 +823,81 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "guards: nothing in src installs the gate yet (G2b-2 changes this guard deliberately)",
+		name = "guards: only the Port installs the gate; InventoryGate only in Port/InventoryGrants; overflow only on the load path",
 		run = function(s)
-			-- G2b-1 is the SEAM only. G2b-2 wires the Port and must update this guard together with
-			-- the design document; until then setCapacityGate( may appear only in the vendor module.
+			-- G2b-2b-1 changed this guard deliberately (it was "nothing in src installs the gate yet").
+			local PORT = "src/server/EldoriaSurvivorCorePort.luau"
+			local VENDOR = "src/shared/SurvivorCore/systems/Inventory.luau"
+			local GATE = "src/shared/Eldoria/InventoryGate.luau"
+			local GRANTS = "src/shared/Eldoria/InventoryGrants.luau"
 			for _, path in ipairs(s.listAll("src")) do
 				local text = s.read(path)
 				local _, n = string.gsub(text, "setCapacityGate%(", "")
-				if path == "src/shared/SurvivorCore/systems/Inventory.luau" then
-					expect(n == 1, "the vendor defines setCapacityGate once, got " .. n)
+				if path == VENDOR or path == PORT then
+					expect(n == 1, path .. ": setCapacityGate( exactly once, got " .. n)
 				else
-					expect(n == 0, path .. " installs the capacity gate (G2b-2 not started)")
+					expect(n == 0, path .. " installs the capacity gate")
 				end
 				expect(
-					path == "src/shared/Eldoria/InventoryGate.luau"
+					path == GATE
+						or path == PORT
+						or path == GRANTS
 						or not string.find(text, "InventoryGate", 1, true),
-					path .. " references InventoryGate (not wired yet)"
+					path .. " references InventoryGate"
 				)
+				if string.find(path, "^src/server/") and path ~= PORT then
+					expect(
+						not string.find(text, "InventoryGrants", 1, true),
+						path .. " requires InventoryGrants"
+					)
+				end
 			end
+			local port = s.read(PORT)
+			expect(
+				string.find(port, "inventory.setCapacityGate(newGate)\n\t\tinventory.start()", 1, true),
+				"gate before start"
+			)
+			expect(string.find(port, "gate.forget(player)", 1, true), "Port.forget forgets the grid")
+			-- "overflow" may appear in the Port only on the load path (replaceBody, takeLoadOverflow).
+			local regions = {}
+			for _, anchors in ipairs({
+				{ "-- The load path (G2b-2b-1)", "local function replaceBody(" },
+				{
+					"-- Returns the load overflow of the last Port.replace",
+					"function Port.takeLoadOverflow(",
+				},
+			}) do
+				local from = string.find(port, anchors[1], 1, true)
+				local fnAt = string.find(port, anchors[2], 1, true)
+				local to = fnAt and string.find(port, "\nend\n", fnAt, true)
+				expect(from and fnAt and to and from < fnAt, "load path anchor missing: " .. anchors[2])
+				table.insert(regions, { from :: number, to :: number })
+			end
+			local at = 1
+			while true do
+				local hit = string.find(string.lower(port), "overflow", at, true)
+				if hit == nil then
+					break
+				end
+				local inside = false
+				for _, r in regions do
+					if hit >= r[1] and hit <= r[2] then
+						inside = true
+					end
+				end
+				expect(inside, "Port mentions overflow outside the load path at byte " .. hit)
+				at = hit + 1
+			end
+			for _, banned in ipairs({
+				"local function grant(",
+				"ledgerOf",
+				"root.systems.Trade",
+				"root.systems.LootBags",
+			}) do
+				expect(not string.find(port, banned, 1, true), "Port contains " .. banned)
+			end
+			local _, adds = string.gsub(port, "Port%.add%(", "")
+			expect(adds == 2, "Port.add( definition plus the quest call, got " .. adds)
 		end,
 	},
 	{

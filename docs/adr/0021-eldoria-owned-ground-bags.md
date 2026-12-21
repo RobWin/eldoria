@@ -32,6 +32,6 @@ SurvivorCore Layer 7a planned to adapt the vendored `LootBags` system for the de
 
 ## Consequences
 - L7b-1 added only the pure core. L7b-2 adds the service, the prompt and the death hook (no UI, no remote). Planned order: G2b, spill wiring, enemy/NPC containers, G3 drop operation, G4 two-inventory UI.
-- Known interim breach: enemy loot, chests and pickups still reach the hidden overflow ledger through `Port.add` until G2b replaces that path with refuse-and-spill.
+- Known interim breach: enemy loot, chests and pickups still reach the hidden overflow ledger through `Port.add` until G2b replaces that path with refuse-and-spill. Update (G2b-2b-1): the hidden ledger is gone; `Port.add` is all or nothing and returns `false, "full"`. Until G2b-2b-2/2b-3 adapt the call sites, a refused pickup/chest grant is lost instead of staying in the world (accepted only because nothing is played or published between these slices).
 - The cap eviction and the entry cap can discard items; callers of `normalize`/`merge` receive the cut entries as a second result and must route them (for example into a second bag).
 - Runtime behaviour is not verified in Studio.

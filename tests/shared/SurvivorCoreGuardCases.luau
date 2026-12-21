@@ -796,7 +796,9 @@ local cases: { Case } = {
 			local payAt = at(
 				"Adapter.payQuestReward(\n\t\t\t\tguard,\n\t\t\t\tplayer.UserId,\n\t\t\t\tquestId,\n\t\t\t\trewards,"
 			)
-			local addAt = at("return Port.add(player, itemId, count)")
+			-- G2b-2b-1: Port.add is all or nothing (true | false, code); the closure maps it to count or 0.
+			local addAt = at("local placed = Port.add(player, itemId, count)")
+			assert(at("return placed and count or 0") > addAt, "reward closure maps the boolean to a count")
 			local reportAt = at("onRewarded(player, questId, payout)")
 			assert(guardAt < hook and hook < payAt and payAt < addAt and addAt < reportAt, "reward flow")
 			local _, adds = string.gsub(port, "Port%.add%(", "")

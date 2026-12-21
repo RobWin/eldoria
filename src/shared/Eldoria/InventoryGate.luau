@@ -1,8 +1,8 @@
 --!strict
 -- Pure capacity gate for the vendored SurvivorCore Inventory (slice G2b-1 of docs/INVENTORY-DESIGN.md).
 -- No Roblox types, no services, no remotes, no yields (no task/wait): it only holds one GridOwner
--- state per player key. NOT WIRED: nothing in src installs it yet (the Port wiring and the call
--- sites are G2b-2), so the game still behaves exactly as before.
+-- state per player key. WIRED since G2b-2b-1: the SurvivorCore Port creates one gate in Port.start and
+-- installs it with Inventory.setCapacityGate; InventoryGrants (pure) runs the Port's grant logic on it.
 --
 -- Roles
 --   * The vendor Inventory stays the single COUNT ledger (Inventory.getQty).
@@ -26,7 +26,8 @@
 --     fit as a WHOLE), "insufficient" (a remove asks for more than the grid holds), "bad-op",
 --     "bad-amount", "unknown-item", "secured_unsupported".
 --   * commit(player, planned) applies a planned op. Returns (true, nil) or (false, "stale") when the
---     player's state changed since the plan (revision check by state identity): the caller must
+--     player's state changed since the plan (revision check by state identity), when the plan was
+--     made for ANOTHER player key, or when the player was forgotten after the plan: the caller must
 --     treat that as a refusal and undo whatever it already wrote. A refused plan has no commit.
 --   * fitCount(player, itemId, wanted) -> how many of `wanted` units fit right now (0..wanted),
 --     without mutation. fitCount == wanted exactly when an all-or-nothing add of `wanted` would be
@@ -53,7 +54,15 @@
 -- occupies grid cells).
 
 export type Op = { kind: string, itemId: string, n: number }
-export type Planned = { kind: string, itemId: string, n: number, base: any, next: any }
+export type Planned = {
+	kind: string,
+	itemId: string,
+	n: number,
+	base: any,
+	next: any,
+	player: any,
+	generation: number,
+}
 export type Ctx = {
 	gridOwner: any,
 	gridInventory: any,
@@ -118,7 +127,19 @@ function InventoryGate.new(ctx: Ctx): Gate
 	-- READ functions never create per-player state: a player without a layout (never seen, or
 	-- forgotten) is read through ONE shared, immutable empty layout. Only commit, reset, rebuild and
 	-- restore write `states`, so a forgotten player cannot be resurrected (leaked) by a late read.
+	-- The shared layout is FROZEN (state, grid, items): a caller holding it through snapshot() cannot
+	-- mutate what every unknown player reads (GridInventory/GridOwner never mutate an input state).
 	local emptyState = owner.new(width, height, ownerCtx)
+	table.freeze(emptyState.grid.items)
+	table.freeze(emptyState.grid)
+	table.freeze(emptyState)
+
+	-- Forget detection without keeping players alive: `generation` grows on every forget and
+	-- `forgottenAt` (weak keys) remembers the generation of a player's last forget. A plan records the
+	-- generation it was made in; a commit after a later forget of the same player is "stale" even
+	-- when the base was the shared empty layout (identity alone cannot tell).
+	local generation = 0
+	local forgottenAt: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 	local function stateOf(player: any): any
 		return states[player] or emptyState
@@ -143,12 +164,30 @@ function InventoryGate.new(ctx: Ctx): Gate
 		if code ~= nil then
 			return nil, code
 		end
-		return { kind = op.kind, itemId = op.itemId, n = op.n, base = base, next = nextState }, nil
+		return {
+			kind = op.kind,
+			itemId = op.itemId,
+			n = op.n,
+			base = base,
+			next = nextState,
+			player = player,
+			generation = generation,
+		},
+			nil
 	end
 
 	function gate.commit(player: any, planned: Planned): (boolean, string?)
 		if type(planned) ~= "table" or planned.base == nil or planned.next == nil then
 			return false, "bad-op"
+		end
+		-- A plan is bound to the player it was made for: two fresh players share the empty layout, so
+		-- state identity alone would let a plan for A commit for B.
+		if planned.player ~= player then
+			return false, "stale"
+		end
+		local forgotten = forgottenAt[player]
+		if forgotten ~= nil and forgotten > planned.generation then
+			return false, "stale"
 		end
 		if stateOf(player) ~= planned.base then
 			return false, "stale"
@@ -191,6 +230,8 @@ function InventoryGate.new(ctx: Ctx): Gate
 
 	function gate.forget(player: any)
 		states[player] = nil
+		generation += 1
+		forgottenAt[player] = generation
 	end
 
 	function gate.rebuild(player: any, counts: { [string]: number }): ({ [string]: number }, string?)

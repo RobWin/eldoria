@@ -1058,8 +1058,9 @@ end
 	(h) Layer 4B quests. Vendor systems/Quests.luau runs accept -> progress -> complete; progress
 	comes from the same Progression stream as achievements. Eldoria's safety rules:
 	  * REWARDS ARE PAID BY ELDORIA, NOT BY THE VENDOR. Vendor grantRewards (Quests.luau:103-111)
-	    re-parks a reward whole when Inventory.add placed it only partially (Inventory.luau
-	    addQty returns false after a partial placement), so a parked reward could be paid twice.
+	    re-parks a reward whole when Inventory.add returned false (historically after a partial
+	    placement; since G2b-1 addQty is all or nothing, and since G2b-2b-1 the grid gate refuses a
+	    reward that does not fit), so a parked reward could be paid twice.
 	    toQuestDefs therefore registers every vendor def with EMPTY rewards and returns the
 	    validated Eldoria rewards separately; the port pays them on the vendor quest:completed
 	    hook through Port.add, at most once per (player UserId, quest id) (payQuestReward).
@@ -1349,7 +1350,8 @@ export type QuestPayout = {
 
 -- Pays one quest completion. The guard is claimed BEFORE anything is granted, so whatever happens
 -- while granting (partial placement, an error in `add`) the reward is never paid a second time.
--- `add(itemId, count)` returns the amount actually granted (Port.add); a non-number, NaN or
+-- `add(itemId, count)` returns the amount actually granted (the Port maps its all-or-nothing Port.add
+-- to count or 0; a refused entry lands in `missing`, it is kept nowhere); a non-number, NaN or
 -- out-of-range result is clamped to 0..count and an error counts as 0. Nothing is re-granted:
 -- what did not land is reported in `missing`. `rewardsById` is not mutated. Pure.
 function Adapter.payQuestReward(

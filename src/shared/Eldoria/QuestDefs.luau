@@ -159,8 +159,9 @@ function QuestDefs.get(defs: { any }, id: any): any
 end
 
 -- Eldoria notify text and colour for a reward payout (SurvivorCoreAdapter.payQuestReward shape).
--- "duplicate" means already rewarded on this server; "partial" names what did not land (the
--- port's overflow ledger keeps it; it is never re-granted). Returns nil for "unknown-quest".
+-- "duplicate" means already rewarded on this server; "partial" names what did not land (the grid
+-- was full; payout.missing is never re-granted, spilling it into a ground bag is G2b-2b-3).
+-- Returns nil for "unknown-quest".
 function QuestDefs.rewardMessage(quest: any, payout: any, nameOf: ((string) -> any)?): (string?, string?)
 	if type(payout) ~= "table" or type(quest) ~= "table" then
 		return nil, nil

@@ -407,6 +407,45 @@ local function newVendor(extraDefs)
 		environment = { game = fakeGame, script = node({ "systems", "Inventory" }), require = fakeRequire },
 	})()
 	inventory.start()
+	-- G2b-2b-1: the REAL vendor systems/Crafting.luau bound to this inventory copy (fake Recipes).
+	local function loadCrafting(recipes)
+		local cfakes = table.clone(fakes)
+		cfakes["systems/Inventory"] = inventory
+		cfakes.registries = {
+			Items = fakes.registries.Items,
+			Recipes = {
+				get = function(id)
+					return recipes[id]
+				end,
+				getAll = function()
+					return recipes
+				end,
+			},
+		}
+		cfakes["shared/RecipeData"] = { publish = noop }
+		cfakes["shared/CraftingConfig"] = {
+			get = function()
+				return {}
+			end,
+		}
+		local function craftingRequire(target)
+			local fake = cfakes[table.concat(target._path, "/")]
+			assert(
+				fake ~= nil,
+				"vendor Crafting requires an unknown module: " .. table.concat(target._path, "/")
+			)
+			return fake
+		end
+		return luau.load(fs.readFile("src/shared/SurvivorCore/systems/Crafting.luau"), {
+			debugName = "VendorCrafting",
+			injectGlobals = true,
+			environment = {
+				game = fakeGame,
+				script = node({ "systems", "Crafting" }),
+				require = craftingRequire,
+			},
+		})()
+	end
 	local function newPlayer(maxSlots)
 		local attrs = {}
 		local player = {}
@@ -424,7 +463,7 @@ local function newVendor(extraDefs)
 		attrs.CarryWeight = 0
 		return player
 	end
-	return inventory, newPlayer
+	return inventory, newPlayer, loadCrafting
 end
 for _, case in ipairs(require("./shared/InventoryGateCases")) do
 	table.insert(suites, {
@@ -438,6 +477,26 @@ for _, case in ipairs(require("./shared/InventoryGateCases")) do
 			adapter = survivorCoreAdapter,
 			read = fs.readFile,
 			listAll = listAll,
+		},
+	})
+end
+
+-- G2b-2b-1: pure grant logic of the Port (InventoryGrants) on the REAL vendor Inventory + Crafting.
+local inventoryGrants = luau.load(fs.readFile("src/shared/Eldoria/InventoryGrants.luau"), {
+	debugName = "InventoryGrants",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/InventoryGrantsCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			grants = inventoryGrants,
+			gate = inventoryGate,
+			owner = gridOwner,
+			grid = gridInventoryForOwner,
+			items = catalog.Items,
+			newVendor = newVendor,
+			read = fs.readFile,
 		},
 	})
 end
