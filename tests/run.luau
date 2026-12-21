@@ -854,6 +854,20 @@ moodSubject.WS = luau.load(weatherServiceSource, { debugName = "WeatherService",
 for _, case in ipairs(require("./shared/WeatherServiceCases")) do
 	table.insert(suites, { case = case, subject = moodSubject })
 end
+local weatherApplierSource = fs.readFile("src/client/WeatherApplier.luau")
+moodSubject.WASource = weatherApplierSource
+moodSubject.WA = luau.load(weatherApplierSource, { debugName = "WeatherApplier", injectGlobals = true })()
+moodSubject.DayNightSource = fs.readFile("src/server/EldoriaDayNight.server.luau")
+moodSubject.WeatherFXSource = fs.readFile("src/client/EldoriaWeatherFX.client.luau")
+moodSubject.WeatherClientSources = {
+	WeatherFX = moodSubject.WeatherFXSource,
+	WeatherApplierRoot = fs.readFile("src/client/EldoriaWeatherApplier.client.luau"),
+	DayNight = moodSubject.DayNightSource,
+	WeatherService = weatherServiceSource,
+}
+for _, case in ipairs(require("./shared/WeatherApplierCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
 
 -- Pure expedition run state machine; fake grantor only, nothing wired (#3 slice 1).
 local expeditionRun = luau.load(fs.readFile("src/server/ExpeditionRun.luau"), {

@@ -57,6 +57,18 @@ function ZoneMoodDefs.content(): any
 				cloudDensityOffset = 0,
 				brightnessMult = 1,
 			},
+			-- Greenvale: clear air, thinner clouds. [assumed] starting values for tuning (LANDSCAPE design 3.3);
+			-- no zone region data exists yet, so no client is weighted into this mood at runtime.
+			{
+				id = "greenvale",
+				displayName = "Greenvale",
+				densityOffset = -0.08,
+				hazeOffset = -0.6,
+				glareOffset = 0.05,
+				coverOffset = 0,
+				cloudDensityOffset = -0.15,
+				brightnessMult = 1,
+			},
 		},
 	}
 end

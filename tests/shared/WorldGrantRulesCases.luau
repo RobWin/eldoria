@@ -213,8 +213,9 @@ local cases: { Case } = {
 				)
 				check(not string.find(text, "EldoriaLootBridge", 1, true), path .. " names EldoriaLootBridge")
 			end
-			-- G3b-2B: the fourth remote is the ONE InventoryCommand RemoteEvent in EldoriaServer.
-			check(remotes == 4, "remote creation count is 4 (3 + InventoryCommand), got " .. remotes)
+			-- G3b-2B: one of the remaining remotes is the ONE InventoryCommand RemoteEvent in EldoriaServer. The former
+			-- fourth remote, WeatherChanged, was removed with the weather state attributes (zone mood slice).
+			check(remotes == 3, "remote creation count is 3 (2 + InventoryCommand), got " .. remotes)
 			for _, path in ipairs({ PICKUPS, CHESTS }) do
 				local text = s.read(path)
 				check(

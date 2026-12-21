@@ -88,6 +88,8 @@ local expected = {
 	"src/shared/Eldoria/ZoneMoodDefs.luau",
 	"src/shared/Eldoria/MoodBlend.luau",
 	"src/server/WeatherService.luau",
+	"src/client/WeatherApplier.luau",
+	"src/client/EldoriaWeatherApplier.client.luau",
 	"src/server/ExpeditionRun.luau",
 	"src/server/TelemetryEvents.luau",
 	"src/server/Telemetry.luau",

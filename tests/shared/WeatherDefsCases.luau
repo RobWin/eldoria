@@ -259,6 +259,26 @@ addZone("shipped content validates and has a neutral default", function(s)
 	)
 end)
 
+addZone("greenvale is defined, distinct from neutral and keeps every composed value in range", function(s)
+	local zones = s.ZM.build(s.DR)
+	local weather = s.WD.build(s.DR)
+	expect(zones.byId.greenvale ~= nil and zones.byId.greenvale.densityOffset ~= 0, "greenvale present")
+	local offsets = s.MB.blendOffsets(zones.byId, { greenvale = 1 }, "default")
+	for _, state in ipairs(weather.states) do
+		local t = s.MB.compose(state, offsets)
+		expect(
+			t.density >= 0 and t.density <= 1 and t.haze >= 0 and t.haze <= 10,
+			state.id .. " atmosphere in range"
+		)
+		expect(t.cover >= 0 and t.cloudDensity <= 1 and t.cloudDensity >= 0, state.id .. " clouds in range")
+	end
+	local neutral = s.MB.blendOffsets(zones.byId, { default = 1 }, "default")
+	expect(
+		s.MB.compose(weather.byId.Clear, neutral).density == 0.35,
+		"neutral zone still equals the old Clear value"
+	)
+end)
+
 addZone("rejects out-of-range offsets, duplicates and a missing default", function(s)
 	local env = s.ZM.content()
 	env.definitions[1].densityOffset = 2
