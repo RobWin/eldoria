@@ -214,14 +214,20 @@ Status: data and pure rules only. No server, protocol, gate, GridOwner, vendor, 
 - `InventoryGrants.takeEntry` fix: when the count check fails, the grid snapshot is restored only if the put-back succeeded; otherwise an `UNKNOWN` warning (same guard as `insertEntry`).
 - **Release blockers / known gaps:**
   - (a) NO persistence of equipped items. The save projection reads the ledger only, so equipped pieces would be LOST when saves are switched on. Fix before the #12 saves go live: add `equipped` to the projection and re-mint instance ids at load.
-  - (b) The reverse two-handed rule (wielding a two-handed Tool while a shield is worn) is not enforced; scheduled as S2b-2c (Tool `ChildAdded` guard plus `UnequipTools`).
+  - (b) The reverse two-handed rule is done in S2b-2c (below).
   - (c) Studio UNVERIFIED (also after S2b-2b below).
 
 ## Equipment S2b-2b: wiring (implemented, Lune tests and text guards only; Studio UNVERIFIED)
 - **Owner fixes**: a displaced insert refused as `duplicate` skips the take-back (the grid stack with that id is another item); a raising take or unequip with an unreadable grid (`stackOf` raises) parks the piece in limbo with an `UNKNOWN` warning; the swap precheck maps only capacity codes to `full`, `duplicate-id`/`bad-entry` and other refusals to `unavailable` with a warning.
 - **Port** (`Port.startEquipment(worldDeps)`, after `Port.start()`): builds the owner on its own grants and gate (only the Port names them), default `EquipmentCore.create()` config, `ItemData.Items` as defs, `isLoaded = ready(p)` and attribute `EldoriaLoadState` nil or `Ready` (single seam for PR #76). `Port.equip` / `Port.unequip` are guarded by `ready()` and return `(ok, code, limboBasket)`. `Port.gridSnapshot` adds the owner's view. `replaceBody` spills every worn piece (reason `equipped`, extras stripped with a warning) through the load list. `drainForDeath` merges `deathDrop` into the death basket; if the body bag cannot be spawned, GroundBagService's `_rollback` puts that armor into the GRID (not back into its slot). `Port.forget` forgets the equipment first.
 - **InventoryCommands / EldoriaServer**: see `docs/INVENTORY-PROTOCOL.md` (S2b-2b status). A failed `startEquipment` is warned, not halted; equip/unequip then answer `unavailable`. Equipment changes bump the gate revision, so the next `syncInventory` pushes.
-- **Release blockers unchanged**: (a) no persistence of equipped items; (b) S2b-2c reverse two-handed guard not done.
+- **Release blockers unchanged**: (a) no persistence of equipped items; (b) reverse two-handed guard: done in S2b-2c (below).
+
+## Equipment S2b-2c: reverse two-handed rule (implemented, Lune tests and text guards only; Studio UNVERIFIED)
+- `owner.weaponAllowed(p, itemId)` wraps `EquipmentCore.weaponConflict`: `true`, or `false, 'offhand_blocked'` while an offhand piece is worn. An error or a non-string id allows (with a warning). `Port.weaponAllowed` allows when the Port is not `ready()` or the owner is absent (allow-by-default; it changes no durable value).
+- `EldoriaHotbar` checks it in `applyEquip` BEFORE `equipTool:Fire` and `humanoid:EquipTool`; a refusal notifies ("Two-handed weapon: take off your shield first") and returns false, so the previous selection stays.
+- `EldoriaServer` backstop (clients can equip Backpack Tools themselves): `Character.ChildAdded` for a Tool with an `ItemId` the rule forbids -> `task.defer`, re-check parent and rule, `humanoid:UnequipTools()`, notice at most once per second per player. Disconnected on `CharacterRemoving` and `PlayerRemoving`. No new remotes, still two BindableFunctions.
+- Remaining blocker: no persistence of equipped items (a). Studio UNVERIFIED.
 
 ## Settlement stash and first upgrade (issue #2; pure, unwired, provisional)
 `src/shared/Eldoria/Settlement.luau` (tests in `tests/shared/SettlementCases.luau`) holds a settlement section `{ SchemaVersion = 1, revision, workbenchLevel (1..3), stash = { capacity = 20 stacks, instances }, ledger (last 32) }` and the pure operations `deposit`, `withdraw`, `upgrade`, `normalize`, `validate` and `migrate`. Nothing calls it and no format is persisted; the shape is provisional until #12 and #24/#30.

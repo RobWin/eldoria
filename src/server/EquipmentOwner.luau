@@ -61,6 +61,7 @@ EquipmentOwner.MAX_ID_LENGTH = 64
 export type Owner = {
 	equip: (player: any, instanceId: any, slot: any) -> (boolean, string?),
 	unequip: (player: any, slot: any) -> (boolean, string?),
+	weaponAllowed: (player: any, itemId: any) -> (boolean, string?),
 	deathDrop: (player: any) -> { [string]: number },
 	view: (player: any) -> { { slot: string, instanceId: string, itemId: string } },
 	reconcileReplace: (player: any) -> { any },
@@ -404,6 +405,25 @@ function EquipmentOwner.new(deps: any): Owner
 			end
 		end
 		return false, "unavailable"
+	end
+
+	-- S2b-2c reverse two-handed rule: a held Tool whose def is two-handed is refused while an offhand
+	-- item is worn. Read-only, synchronous; an error or a non-string id allows (with a warning) so a
+	-- fault here never blocks play and changes no durable value.
+	function owner.weaponAllowed(player: any, itemId: any): (boolean, string?)
+		if type(itemId) ~= "string" then
+			report("weaponAllowed got a non-string item id; allowed")
+			return true, nil
+		end
+		local ok, allowed, code = pcall(core.weaponConflict, stateOf(player), defs, itemId)
+		if not ok then
+			report("weaponAllowed raised (allowed): " .. tostring(allowed))
+			return true, nil
+		end
+		if allowed == false then
+			return false, if type(code) == "string" then code else "offhand_blocked"
+		end
+		return true, nil
 	end
 
 	local function deathBody(player: any): { [string]: number }

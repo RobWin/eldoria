@@ -1486,6 +1486,23 @@ function Port.unequip(player, slot)
 	return ok, code, takeLimboBasket(player)
 end
 
+-- S2b-2c: true when the held-Tool item may be equipped given the worn offhand piece. Allows when
+-- the Port is not ready or the owner is absent (no durable value changes either way).
+function Port.weaponAllowed(player, itemId)
+	if not ready(player) or equipment == nil then
+		return true
+	end
+	local ok, allowed, code = pcall(equipment.weaponAllowed, player, itemId)
+	if not ok then
+		warn("[Eldoria] weaponAllowed raised (allowed): " .. tostring(allowed))
+		return true
+	end
+	if allowed == false then
+		return false, code
+	end
+	return true
+end
+
 function Port.forget(player)
 	if equipment ~= nil then
 		pcall(equipment.forget, player)

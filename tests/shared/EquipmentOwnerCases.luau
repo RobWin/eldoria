@@ -816,6 +816,117 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "S2b-2c weaponAllowed: staff refused with a worn shield, sword and non-offhand states allowed",
+		run = function(s)
+			local e = env(s)
+			local p, eq = e.p, e.eq
+			expect(eq.weaponAllowed(p, "ElderStaff") == true, "nothing worn: staff allowed")
+			local shield = e.add("WoodenShield")
+			expect(eq.equip(p, shield), "shield on")
+			local ok, code = eq.weaponAllowed(p, "ElderStaff")
+			expect(ok == false and code == "offhand_blocked", "staff refused, got " .. tostring(code))
+			expect(eq.weaponAllowed(p, "OldSword") == true, "one-handed sword allowed")
+			expect(eq.unequip(p, "offhand"), "shield off")
+			expect(eq.weaponAllowed(p, "ElderStaff") == true, "shield off: staff allowed")
+			e.check("weaponAllowed")
+			local e2 = env(s, { cfg = { twoHandedBlocksOffhand = false } })
+			expect(e2.eq.equip(e2.p, e2.add("WoodenShield")), "shield on (rule off)")
+			expect(e2.eq.weaponAllowed(e2.p, "ElderStaff") == true, "rule off: staff allowed")
+		end,
+	},
+	{
+		name = "S2b-2c weaponAllowed: a non-string id or a raising core allows with a warning",
+		run = function(s)
+			local e = env(s)
+			expect(e.eq.weaponAllowed(e.p, 5) == true, "non-string id allowed")
+			expect(e.warned("non-string"), "non-string warned")
+			local function noop(): any
+				return nil
+			end
+			local warned = 0
+			local raising = s.equip.new({
+				grants = { takeEntry = noop, insertEntry = noop },
+				gate = { stackOf = noop, canSwap = noop, touch = noop, snapshot = noop, restore = noop },
+				defs = {},
+				equipmentCore = {
+					new = function(): any
+						return { slots = {} }
+					end,
+					planEquip = noop,
+					planUnequip = noop,
+					deathOutcome = noop,
+					SLOT_ORDER = {},
+					weaponConflict = function(): any
+						error("boom")
+					end,
+				},
+				isLoaded = noop,
+				isAlive = noop,
+				heldWeaponId = noop,
+				mode = function()
+					return "normal"
+				end,
+				isStarter = noop,
+				warn = function(_: string)
+					warned += 1
+				end,
+			})
+			expect(raising.weaponAllowed({}, "ElderStaff") == true, "raising core allows")
+			expect(warned == 1, "raising core warned once")
+		end,
+	},
+	{
+		name = "S2b-2c guards: Hotbar checks before Fire/EquipTool; Server backstop is deferred, disconnected, counts unchanged",
+		run = function(s)
+			local hotbar = s.read("src/server/EldoriaHotbar.server.luau")
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			local port = s.read("src/server/EldoriaSurvivorCorePort.luau")
+			local function at(text: string, needle: string): number
+				local i = string.find(text, needle, 1, true)
+				expect(i ~= nil, "missing: " .. needle)
+				return i :: number
+			end
+			local check = at(hotbar, "Port.weaponAllowed(player, itemId)")
+			expect(check < at(hotbar, "equipTool:Fire("), "check before equipTool:Fire")
+			expect(check < at(hotbar, "humanoid:EquipTool("), "check before humanoid:EquipTool")
+			expect(string.find(hotbar, "return false", check, true) ~= nil, "refusal returns false")
+			expect(string.find(hotbar, "Two-handed weapon", 1, true), "refusal notifies")
+			local guard = at(server, "character.ChildAdded:Connect(")
+			local deferAt = at(server, "task.defer(function()")
+			expect(
+				guard < deferAt and deferAt < at(server, "humanoid:UnequipTools()"),
+				"defer before unequip"
+			)
+			expect(string.find(server, "child.Parent ~= character", 1, true), "re-check parent")
+			expect(
+				string.find(server, "player.CharacterRemoving:Connect(", 1, true),
+				"CharacterRemoving disconnect"
+			)
+			expect(
+				string.find(server, "dropWeaponGuard(player)\n\tweaponNoticeAt[player] = nil", 1, true),
+				"PlayerRemoving cleanup"
+			)
+			expect(
+				string.find(server, "allowNotify(weaponNoticeAt, player, os.clock(), 1)", 1, true),
+				"1 s throttle"
+			)
+			for _, needle in { "InventoryGate", "InventoryGrants", "EquipmentOwner" } do
+				expect(not string.find(server, needle, 1, true), "server names " .. needle)
+			end
+			local _, binds = string.gsub(server, 'Instance.new%("BindableFunction"%)', "")
+			expect(binds == 2, "two BindableFunctions")
+			expect(
+				string.find(port, "function Port.weaponAllowed(player, itemId)", 1, true),
+				"Port.weaponAllowed"
+			)
+			for _, text in { hotbar, server, port } do
+				for _, banned in { "SetAsync", "UpdateAsync", "RemoveAsync" } do
+					expect(not string.find(text, banned, 1, true), "save write " .. banned)
+				end
+			end
+		end,
+	},
+	{
 		name = "S2b-2a EquipmentOwner source is pure: no services, yields, world objects, attributes or saves",
 		run = function(s)
 			local text = s.read("src/server/EquipmentOwner.luau")
