@@ -293,6 +293,42 @@ for _, case in ipairs(require("./shared/DefinitionRegistryCases")) do
 	)
 end
 
+-- Item registry (pure, unwired) over the public content files; legacy ItemData ids are reserved and model spec
+-- ids are checked against assets/specs through guardIo. Content is re-loaded per call so fixtures can mutate it.
+local itemRegistrySource = fs.readFile("src/shared/Eldoria/ItemRegistry.luau")
+local itemRegistry = luau.load(itemRegistrySource, { debugName = "ItemRegistry", injectGlobals = true })()
+local ITEM_CONTENT = {
+	"src/shared/Eldoria/content/ItemsWeapons.luau",
+	"src/shared/Eldoria/content/ItemsArmor.luau",
+	"src/shared/Eldoria/content/ItemsGems.luau",
+	"src/shared/Eldoria/content/ItemsPotions.luau",
+}
+local itemContentSources = {}
+for _, path in ipairs(ITEM_CONTENT) do
+	itemContentSources[path] = fs.readFile(path)
+end
+local function itemLists(): { any }
+	local lists = {}
+	for _, path in ipairs(ITEM_CONTENT) do
+		table.insert(lists, luau.load(itemContentSources[path], { debugName = path, injectGlobals = true })())
+	end
+	return lists
+end
+for _, case in ipairs(require("./shared/ItemRegistryCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			DR = definitionRegistry,
+			IR = itemRegistry,
+			source = itemRegistrySource,
+			lists = itemLists,
+			contentSources = itemContentSources,
+			items = catalog.Items,
+			io = guardIo,
+		},
+	})
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case

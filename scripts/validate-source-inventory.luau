@@ -48,6 +48,11 @@ local expected = {
 	"src/client/EldoriaSprint.client.luau",
 	"src/server/ProductCatalog.luau",
 	"src/shared/Eldoria/DefinitionRegistry.luau",
+	"src/shared/Eldoria/ItemRegistry.luau",
+	"src/shared/Eldoria/content/ItemsWeapons.luau",
+	"src/shared/Eldoria/content/ItemsArmor.luau",
+	"src/shared/Eldoria/content/ItemsGems.luau",
+	"src/shared/Eldoria/content/ItemsPotions.luau",
 }
 
 local missing = {}
