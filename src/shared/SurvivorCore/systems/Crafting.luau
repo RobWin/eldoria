@@ -84,6 +84,21 @@ end
 
 -- Consume ingredients → produce output, refunding on any mid-way failure. No hooks (callers fire).
 local function consumeProduce(player: Player, recipe: any): (boolean, string?)
+	-- Eldoria G2b-2b-1: exact pre-flight BEFORE anything is consumed. With the grid capacity gate a
+	-- refund after the ingredients were removed may NOT fit back (the freed cells can be re-filled in a
+	-- different, fragmented layout), so "no room for the output" must be decided up front.
+	-- Inventory.canAccept is exact (it mirrors the removal and fill order and consults the gate).
+	local output0 = recipe.output
+	if output0 and typeof(output0.item) == "string" then
+		local removing: { [string]: number } = {}
+		for _, ing in ingredientsOf(recipe) do
+			removing[ing.item] = (removing[ing.item] or 0) + ing.count
+		end
+		local outCount = math.max(1, math.floor(tonumber(output0.count) or 1))
+		if not Inventory.canAccept(player, { [output0.item] = outCount }, { alsoRemoving = removing }) then
+			return false, "full"
+		end
+	end
 	local consumed: { { item: string, count: number } } = {}
 	local function refund()
 		for _, c in consumed do
@@ -102,7 +117,9 @@ local function consumeProduce(player: Player, recipe: any): (boolean, string?)
 	if output and typeof(output.item) == "string" then
 		local count = math.max(1, math.floor(tonumber(output.count) or 1))
 		if not Inventory.add(player, output.item, count) then
-			refund() -- no room for the output: put the ingredients back, nothing lost
+			-- Only reachable after the exact pre-flight passed (an error or an inconsistent ledger).
+			-- Residual risk with the grid gate: a refund add can be refused in a fragmented grid.
+			refund() -- no room for the output: put the ingredients back
 			return false, "full"
 		end
 	end

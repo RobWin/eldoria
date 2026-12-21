@@ -44,6 +44,8 @@ local stateRemote = remote("HotbarState")
 local getInventory = ServerStorage:WaitForChild("EldoriaGetInventory")
 local inventoryChanged = ServerStorage:WaitForChild("EldoriaInventoryChanged")
 local equipTool = ServerStorage:WaitForChild("EldoriaEquipTool")
+local Port = require(script.Parent.EldoriaSurvivorCorePort) -- S2b-2c: read-only weaponAllowed check
+local notifyRemote = Eldoria:WaitForChild("Remotes"):WaitForChild("Notify")
 
 local states = {} -- [player] = QuickSelect.State
 local busy = {} -- [player] = true while an equip is in flight
@@ -119,6 +121,12 @@ local function applyEquip(player, itemId)
 	if itemId == nil then
 		humanoid:UnequipTools()
 		return true
+	end
+	-- S2b-2c reverse two-handed rule: refuse BEFORE any Tool is created or equipped; the caller keeps
+	-- the previous selection on false. Allows when the Port is not ready (no durable change).
+	if not Port.weaponAllowed(player, itemId) then
+		notifyRemote:FireClient(player, "Two-handed weapon: take off your shield first", "yellow")
+		return false
 	end
 	local tool = findTool(player, itemId)
 	if not tool then

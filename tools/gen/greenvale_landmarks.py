@@ -232,7 +232,7 @@ def build_willowmill(replace=False):
 def mill_yard(b, x0, y0):
     a = b.a
     tim, oak, dk, st = G("oak_dark"), G("oak"), G("stone_dark"), G("stone")
-    sack = X("sack", "#C9B48A", 0.95)
+    sack = G("thatch")
     import random
     r = random.Random(63)
     mk = b.new_parts()

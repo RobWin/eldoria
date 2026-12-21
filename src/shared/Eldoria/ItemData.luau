@@ -5,8 +5,9 @@
 
 local ItemData = {}
 
--- Item type: "Material" | "Tool" | "Consumable"
+-- Item type: "Material" | "Tool" | "Consumable" | "Armor" (Armor: equipSlot category + armor number)
 -- Optional Tool field weaponType: "sword" | "axe" (client melee animation selection only, see MeleeAnimations)
+-- Optional Tool field twoHanded: true (boolean, Tools only; blocks the offhand slot, see EquipmentCore)
 ItemData.Items = {
 	-- Materials
 	Wood = {
@@ -46,18 +47,21 @@ ItemData.Items = {
 		Description = "Crude but curious goblin crafting.",
 	},
 	Elderwood = {
+		rarity = "Uncommon",
 		Name = "Elderwood",
 		Type = "Material",
 		Color = Color3.fromRGB(110, 90, 160),
 		Description = "Magically hardened wood from Silverwood elder trees.",
 	},
 	Moonpetal = {
+		rarity = "Uncommon",
 		Name = "Moonpetal",
 		Type = "Material",
 		Color = Color3.fromRGB(190, 160, 255),
 		Description = "A silver blossom that blooms under starlight.",
 	},
 	Glowcap = {
+		rarity = "Uncommon",
 		Name = "Glowcap",
 		Type = "Material",
 		Color = Color3.fromRGB(90, 200, 255),
@@ -106,12 +110,14 @@ ItemData.Items = {
 		Description = "Animated fragment of a stone creature.",
 	},
 	ImpAsh = {
+		rarity = "Uncommon",
 		Name = "Imp Ash",
 		Type = "Material",
 		Color = Color3.fromRGB(200, 110, 70),
 		Description = "Warm ash left behind by a fire imp.",
 	},
 	WyvernScale = {
+		rarity = "Rare",
 		Name = "Wyvern Scale",
 		Type = "Material",
 		Color = Color3.fromRGB(110, 140, 120),
@@ -153,6 +159,7 @@ ItemData.Items = {
 		Description = "Grants +1 resource per harvest. Ideal for mining stone and ore.",
 	},
 	IronSword = {
+		rarity = "Uncommon",
 		Name = "Iron Sword",
 		Type = "Tool",
 		weaponType = "sword",
@@ -161,16 +168,19 @@ ItemData.Items = {
 		Description = "A keen blade forged from cave iron.",
 	},
 	ElderStaff = {
+		rarity = "Rare",
 		Name = "Elder Staff",
 		Type = "Tool",
 		Color = Color3.fromRGB(110, 90, 160),
 		Damage = 26,
 		HarvestBonus = 1,
+		twoHanded = true,
 		Description = "A staff of living Elderwood. +1 yield per harvest.",
 	},
 
 	-- Consumables
 	HealingSalve = {
+		rarity = "Uncommon",
 		Name = "Healing Salve",
 		Type = "Consumable",
 		Color = Color3.fromRGB(230, 120, 120),
@@ -178,6 +188,7 @@ ItemData.Items = {
 		Description = "Restores 50 health. Made from Glowfern.",
 	},
 	MoonSalve = {
+		rarity = "Uncommon",
 		Name = "Moon Salve",
 		Type = "Consumable",
 		Color = Color3.fromRGB(190, 160, 255),
@@ -206,6 +217,85 @@ ItemData.Items = {
 		HealAmount = 1,
 		Description = "Restores 10 hunger and 5 thirst. Placeholder ration.",
 	},
+
+	-- Armor (S1 data only: equipSlot is a category, see EquipmentCore.CATEGORY_SLOTS; armor feeds
+	-- EquipmentCore.mitigate). Not Tools: the hotbar and Tool materialisation ignore them. Footprints
+	-- come from FootprintDefaults via EquipFootprint below; they never stack.
+	LeatherCap = {
+		Name = "Leather Cap",
+		Type = "Armor",
+		equipSlot = "head",
+		armor = 3,
+		Color = Color3.fromRGB(139, 94, 60),
+		Description = "A boiled-leather cap.",
+	},
+	IronHelm = {
+		rarity = "Uncommon",
+		Name = "Iron Helm",
+		Type = "Armor",
+		equipSlot = "head",
+		armor = 8,
+		Color = Color3.fromRGB(170, 175, 185),
+		Description = "A plain iron helm.",
+	},
+	LeatherJerkin = {
+		Name = "Leather Jerkin",
+		Type = "Armor",
+		equipSlot = "chest",
+		armor = 10,
+		Color = Color3.fromRGB(125, 85, 55),
+		Description = "A sturdy leather jerkin.",
+	},
+	PaddedTrousers = {
+		Name = "Padded Trousers",
+		Type = "Armor",
+		equipSlot = "legs",
+		armor = 6,
+		Color = Color3.fromRGB(110, 100, 85),
+		Description = "Quilted trousers with leather knees.",
+	},
+	TravelBoots = {
+		Name = "Travel Boots",
+		Type = "Armor",
+		equipSlot = "feet",
+		armor = 4,
+		Color = Color3.fromRGB(100, 75, 50),
+		Description = "Worn but dependable boots.",
+	},
+	LeatherGloves = {
+		Name = "Leather Gloves",
+		Type = "Armor",
+		equipSlot = "hands",
+		armor = 3,
+		Color = Color3.fromRGB(135, 100, 70),
+		Description = "Supple leather gloves.",
+	},
+	CopperRing = {
+		rarity = "Uncommon",
+		Name = "Copper Ring",
+		Type = "Armor",
+		equipSlot = "ring",
+		armor = 1,
+		Color = Color3.fromRGB(200, 125, 80),
+		Description = "A ring with a faint protective ward.",
+	},
+	WardAmulet = {
+		rarity = "Rare",
+		Name = "Ward Amulet",
+		Type = "Armor",
+		equipSlot = "neck",
+		armor = 2,
+		Color = Color3.fromRGB(120, 200, 230),
+		Description = "A silver amulet humming with old magic.",
+	},
+	WoodenShield = {
+		Name = "Wooden Shield",
+		Type = "Armor",
+		equipSlot = "offhand",
+		armor = 8,
+		Color = Color3.fromRGB(150, 110, 65),
+		Description = "A round shield of braced planks.",
+	},
 }
 
 -- Recipes: product id -> {ingredients = {itemId = count}}
@@ -220,18 +310,80 @@ ItemData.Recipes = {
 
 -- Inventory metadata defaults (issue #8 / #27). Applied in one place so every item,
 -- including future ones, carries the same fields. Explicit values on a definition win.
--- Tools do not stack (maxStack 1); all other items default to 99.
+-- Tools do not stack (maxStack 1); other items default to 20 unless overridden in Placement.
 ItemData.Defaults = {
 	rarity = "Common",
 	tradeable = true,
 	width = 1,
 	height = 1,
 	canRotate = true,
-	maxStack = 99,
+	maxStack = 20,
 	toolMaxStack = 1,
 }
 
-for _, def in pairs(ItemData.Items) do
+-- Spatial inventory placement data (G1, docs/INVENTORY-DESIGN.md). Data only: nothing consumes it
+-- at runtime yet. Explicit per-item footprint (w x h cells) and stack limit; unlisted fields fall
+-- back to Defaults. Owner numbers: swords 2x4, axe/pickaxe 2x3, staff 1x4.
+ItemData.Placement = {
+	OldSword = { width = 2, height = 4 },
+	WoodenSword = { width = 2, height = 4 },
+	IronSword = { width = 2, height = 4 },
+	StoneAxe = { width = 2, height = 3 },
+	StonePickaxe = { width = 2, height = 3 },
+	ElderStaff = { width = 1, height = 4 },
+	HealingSalve = { maxStack = 5 },
+	MoonSalve = { maxStack = 5 },
+	WaterFlask = { width = 1, height = 2, maxStack = 1 },
+	Bread = { maxStack = 10 },
+	Wildberries = { maxStack = 10 },
+	Wood = { width = 1, height = 2, maxStack = 10 },
+	Elderwood = { width = 1, height = 2, maxStack = 10 },
+	WolfPelt = { width = 2, height = 2, maxStack = 5 },
+	BoarHide = { width = 2, height = 2, maxStack = 5 },
+	WyvernScale = { width = 2, height = 2, maxStack = 5 },
+	BanditCoin = { maxStack = 99 },
+}
+
+-- Footprints (width, height) per equipment category. Applied to Armor items through EquipFootprint;
+-- no key here is an item id.
+ItemData.FootprintDefaults = {
+	shield = { width = 2, height = 4 },
+	helmet = { width = 2, height = 2 },
+	chest = { width = 2, height = 3 },
+	legs = { width = 2, height = 3 },
+	boots = { width = 2, height = 2 },
+	gloves = { width = 2, height = 2 },
+	ring = { width = 1, height = 1 },
+	amulet = { width = 1, height = 1 },
+}
+
+-- Armor equipSlot category -> FootprintDefaults key. Armor items never stack.
+ItemData.EquipFootprint = {
+	head = "helmet",
+	chest = "chest",
+	legs = "legs",
+	feet = "boots",
+	hands = "gloves",
+	ring = "ring",
+	neck = "amulet",
+	offhand = "shield",
+}
+
+for id, def in pairs(ItemData.Items) do
+	local placement = ItemData.Placement[id]
+	if placement ~= nil then
+		def.width = def.width or placement.width
+		def.height = def.height or placement.height
+		def.maxStack = def.maxStack or placement.maxStack
+	end
+	if def.Type == "Armor" then
+		local footprint = ItemData.FootprintDefaults[ItemData.EquipFootprint[def.equipSlot]]
+		if footprint ~= nil then
+			def.width = def.width or footprint.width
+			def.height = def.height or footprint.height
+		end
+		def.maxStack = def.maxStack or 1
+	end
 	if def.rarity == nil then
 		def.rarity = ItemData.Defaults.rarity
 	end

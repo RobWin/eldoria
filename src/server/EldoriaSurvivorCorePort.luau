@@ -43,6 +43,13 @@ local AchievementDefs = require(Eldoria:WaitForChild("AchievementDefs"))
 local QuestDefs = require(Eldoria:WaitForChild("QuestDefs"))
 local RaceData = require(Eldoria:WaitForChild("RaceData"))
 local SurvivalDefs = require(Eldoria:WaitForChild("SurvivalDefs"))
+local GameMode = require(Eldoria:WaitForChild("GameMode"))
+local GroundBagCore = require(Eldoria:WaitForChild("GroundBagCore"))
+local GridInventory = require(Eldoria:WaitForChild("GridInventory"))
+local GridOwner = require(Eldoria:WaitForChild("GridOwner"))
+local InventoryGate = require(Eldoria:WaitForChild("InventoryGate"))
+local InventoryGrants = require(Eldoria:WaitForChild("InventoryGrants"))
+local InventoryProtocol = require(Eldoria:WaitForChild("InventoryProtocol"))
 local EnemyAttackProfiles = require(Eldoria:WaitForChild("EnemyAttackProfiles"))
 
 local Port = {}
@@ -50,13 +57,20 @@ local Port = {}
 local started = false
 local Inventory = nil -- vendor systems/Inventory module table after start()
 local capacity = 1
-local ledgers = {} -- [player] = { overflow = { Overflow }, quarantine = { Quarantined } }
+-- [player] = per-player ledgers written ONLY by the load path (replaceBody): the load list of counts
+-- that did not fit and the quarantine. A ledger also marks "this player has an inventory".
+local ledgers = {}
+local gate = nil -- InventoryGate (G2b-2b-1): the grid capacity authority, installed in the vendor Inventory
+local grants = nil -- InventoryGrants on the vendor Inventory + gate (all grid-aware grant logic)
+local equipment = nil -- S2b-2b: EquipmentOwner built by Port.startEquipment (only the Port names gate/grants)
+local equipmentVisuals = nil -- S5b: EquipmentVisuals controller (display only), started after the owner
 
 local combatStarted = false
 local Mobs = nil -- vendor systems/Mobs module table after startCombat()
 
 local craftingStarted = false
 local Crafting = nil -- vendor systems/Crafting module table after startCrafting()
+local Recipes = nil -- vendor Recipes registry after startCrafting() (read for the craft pre-flight)
 
 local harvestingStarted = false
 local Harvesting = nil -- vendor systems/Harvesting module table after startHarvesting()
@@ -70,6 +84,7 @@ local inventorySync = nil -- Adapter.newInventorySync state after Port.onInvento
 local questsStarted = false
 
 local survivalStarted = false
+local survivalEnabled = false -- GameMode.rules(CURRENT).survival: Hunger/Thirst registered (hardcore only)
 local SurvivalStats = nil -- vendor survival-stat system module table after startSurvival()
 local survivalItems = {} -- Layer 5B: [itemId] = { hunger, thirst } validated by Adapter.toSurvivalItemDefs
 
@@ -101,11 +116,46 @@ function Port.start()
 			Registries.Items.register(def)
 		end
 
+		-- G2b-2b-1: the grid gate is created and installed BEFORE inventory.start(), so no vendor
+		-- mutation ever runs without it. 10x6 cells, footprints from ItemData.Get, counter ids.
+		local idCounter = 0
+		local newGate = InventoryGate.new({
+			gridOwner = GridOwner,
+			gridInventory = GridInventory,
+			defs = ItemData.Get,
+			newId = function()
+				idCounter += 1
+				return "g" .. idCounter
+			end,
+			width = InventoryGate.DEFAULT_WIDTH,
+			height = InventoryGate.DEFAULT_HEIGHT,
+		})
+		local registered = {}
+		for _, def in ipairs(defs) do
+			registered[def.id] = true
+		end
 		local inventory = require(root.systems.Inventory)
+		inventory.setCapacityGate(newGate)
 		inventory.start()
+		assert(inventory.hasCapacityGate(), "SurvivorCore inventory runs without the grid gate")
 		Inventory = inventory
+		gate = newGate
+		grants = InventoryGrants.new({
+			inventory = inventory,
+			gate = newGate,
+			itemKnown = function(itemId)
+				return Adapter.isValidId(itemId) and registered[itemId] == true
+			end,
+			warn = warn,
+			-- G3a: starter tools are never droppable (equipped or not; starter wins).
+			isStarter = function(itemId)
+				return table.find(Adapter.STARTER_TOOLS, itemId) ~= nil
+			end,
+		})
 
-		-- Neutralise SurvivorCore's client -> server inventory remotes (no vendor patch): Eldoria
+		-- Neutralise SurvivorCore's client -> server inventory remotes (done here, not in the vendor
+		-- code; the adopted SurvivorCore is Eldoria's own and freely modifiable, and since adoption
+		-- commit 405e866 only systems/Inventory.luau and systems/Crafting.luau were changed): Eldoria
 		-- uses only the server API (add/remove/getQty/getSlots/clearAll), which needs no remotes.
 		-- Destroying a RemoteEvent disconnects its OnServerEvent handlers; clients cannot fire it.
 		local remotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
@@ -164,7 +214,8 @@ local damageProbe = {
 	  Combat.start()                                     -- systems/Combat.luau:376 (CombatSwing etc.)
 
 	SurvivorCore has no damage hook (foundation/Hooks.luau:60), so the port replaces Mobs.damage on
-	the shared module table with Adapter.wrapDamage (pure, idempotent; no vendor patch) that
+	the shared module table with Adapter.wrapDamage (pure, idempotent; done in the port, the vendor
+	Mobs/Combat files are unchanged since adoption commit 405e866, though freely modifiable) that
 	  1. applies the attacker's race DamageMult character attribute (Adapter.scaleDamage), and
 	  2. stamps LastDamagerUserId on the enemy BEFORE the Humanoid takes damage, so Eldoria's own
 	     Died handler credits loot to the right player (Eldoria stays loot authority; there is
@@ -275,6 +326,7 @@ function Port.startCrafting()
 			"SurvivorCore recipe data must not be published"
 		)
 		Crafting = crafting
+		Recipes = Registries.Recipes
 	end)
 	if not ok then
 		warn("[Eldoria] SurvivorCore crafting failed to start: " .. tostring(err))
@@ -286,7 +338,10 @@ function Port.startCrafting()
 end
 
 -- Crafts recipeId for the player. Returns true, or false plus a reason: "unknown", "ingredients",
--- "station" (from canCraft) or "failed" (craft refused after canCraft passed, e.g. no room).
+-- "station" (from canCraft), "full" (G2b-2b-1: the output would not fit the grid even after the
+-- ingredients are taken out; checked BEFORE the vendor craft, so nothing is consumed) or "failed"
+-- (craft refused after both checks passed). InventoryGrants.craft runs the pre-flight
+-- (Inventory.canAccept with alsoRemoving) and the grid invariant check around the vendor call.
 function Port.craft(player, recipeId)
 	if not craftingStarted then
 		return false, "unknown"
@@ -295,12 +350,14 @@ function Port.craft(player, recipeId)
 	if not can then
 		return false, reason or "unknown"
 	end
-	local before = Inventory.getQty(player, recipeId)
-	if Crafting.craft(player, recipeId) then
+	local ok, code = grants.craft(player, Recipes.get(recipeId), function()
+		return Crafting.craft(player, recipeId)
+	end)
+	if ok then
 		return true
 	end
-	if Inventory.getQty(player, recipeId) ~= before then
-		warn("[Eldoria] SurvivorCore craft returned false but changed " .. recipeId .. " for " .. player.Name)
+	if code == "full" then
+		return false, "full"
 	end
 	return false, "failed"
 end
@@ -473,12 +530,19 @@ function Port.setYield(node, amount)
 end
 
 -- One prompt-mode harvest through vendor Harvesting.tryHarvest. Returns hit, granted: hit is true
--- when a hit landed, granted is the measured inventory change of the node's item.
+-- when a hit landed, granted is the measured inventory change of the node's item. G2b-2b-1: when the
+-- node's yield (_YieldMax, the worst case) does not fit the grid, returns false, 0, "full" WITHOUT
+-- calling the vendor (no hit, no cooldown, the node keeps its HP; the vendor itself would also refuse
+-- the hit on a failed Inventory.add, Harvesting.tryHarvest).
 function Port.harvest(node, player)
 	if not harvestingStarted then
 		return false, 0
 	end
 	local itemId = node:GetAttribute("_ItemId")
+	local fits, code = grants.harvestCheck(player, itemId, node:GetAttribute("_YieldMax"))
+	if not fits then
+		return false, 0, code
+	end
 	local before = Inventory.getQty(player, itemId)
 	local hit = Harvesting.tryHarvest(node, player, "prompt")
 	local granted = Inventory.getQty(player, itemId) - before
@@ -510,37 +574,6 @@ function Port.adoptEnemy(model, config)
 		return false
 	end
 	return state ~= nil
-end
-
-local function ledgerOf(player)
-	local ledger = ledgers[player]
-	if not ledger then
-		ledger = { overflow = {}, quarantine = {} }
-		ledgers[player] = ledger
-	end
-	return ledger
-end
-
--- Inventory.add can place partially (systems/Inventory.luau:177-225, :351); measure what landed.
-local function grant(player, itemId, qty)
-	local before = Inventory.getQty(player, itemId)
-	Inventory.add(player, itemId, qty)
-	local granted = Inventory.getQty(player, itemId) - before
-	if granted < qty then
-		table.insert(
-			ledgerOf(player).overflow,
-			{ itemId = itemId, qty = qty - granted, reason = "sc-rejected" }
-		)
-		warn(
-			string.format(
-				"[Eldoria] SurvivorCore kept %d of %d %s; remainder in overflow ledger.",
-				granted,
-				qty,
-				itemId
-			)
-		)
-	end
-	return granted
 end
 
 -- Eldoria itemId -> count projection of the live SurvivorCore inventory.
@@ -622,7 +655,9 @@ end
 	  3. The vendor quest-completed hook: Eldoria pays the validated rewards through Port.add, at
 	     most once per (UserId, quest id) via Adapter.payQuestReward and one reward guard that is
 	     never cleared, then reports through onRewarded(player, questId, payout).
-	     A reward that does not fit stays in the overflow ledger (Port.add) and is not re-granted.
+	     Port.add is all or nothing (G2b-2b-1): a reward entry that does not fit the grid is refused
+	     whole, reported in payout.missing and never re-granted; nothing is kept by the port.
+	     EldoriaServer spills payout.missing into a 'spill' ground bag (G2b-2b-3, implemented).
 	  4. Quests.start() (vendor systems/Quests.luau:302). It creates the remotes in
 	     Adapter.DISABLED_QUEST_REMOTES; every one is destroyed and asserted absent right after.
 	The vendor quest-giver component and the components folder are never loaded (there are no
@@ -684,7 +719,8 @@ function Port.startQuests(onRewarded)
 					if ledgers[player] == nil or player.Parent == nil then
 						return 0
 					end
-					return Port.add(player, itemId, count)
+					local placed = Port.add(player, itemId, count)
+					return placed and count or 0
 				end
 			)
 			onRewarded(player, questId, payout)
@@ -721,6 +757,9 @@ local function isClientRemote(instance)
 end
 
 --[[
+	MODE GATE (ADR 0020): Hunger/Thirst are registered only when GameMode.rules(GameMode.CURRENT).survival
+	is true (hardcore mode). In normal mode they are validated but not registered; Energy is always
+	registered (Port.startMovement needs it), and survivalItem/restoreSurvival return nil/false.
 	Layer 5A: survival stats, Hunger and Thirst ONLY (owner decision "start gently": they drop
 	slowly, never kill, and only slow health regeneration in EldoriaRegen.server.luau).
 	Requires every earlier layer (Port.startQuests). The vendor survival-stat system
@@ -804,6 +843,14 @@ function Port.startSurvival()
 		assert(#Registries.Stats.getAll() == 0, "Stats registry must be empty (vendor stat roster loaded?)")
 		assert(Config.get("SurvivalStats") == nil, "SurvivalStats section already defined")
 		assert(not root:FindFirstChild("Templates"), "vendor Templates must not be mapped")
+		-- Normal mode: Hunger/Thirst were validated above but are NOT registered (hardcore mode only, ADR
+		-- 0020): defs and section become empty. Energy is still registered below, otherwise startMovement
+		-- fails and the server halts.
+		local enabled = GameMode.rules(GameMode.CURRENT).survival
+		if not enabled then
+			defs = {}
+			section = {}
+		end
 		Config.defineSection("SurvivalStats", {})
 		Config.override("SurvivalStats", section)
 		local allDefs = table.clone(defs)
@@ -813,11 +860,13 @@ function Port.startSurvival()
 		for _, def in ipairs(allDefs) do
 			Registries.Stats.register(def)
 		end
-		-- Exactly Hunger + Thirst (SURVIVAL_STAT_NAMES) plus Energy (MOVEMENT_STAT_NAMES), disjoint.
+		-- Hardcore: exactly Hunger + Thirst (SURVIVAL_STAT_NAMES) plus Energy (MOVEMENT_STAT_NAMES), disjoint.
+		-- Normal: Energy only (no survival defs registered).
 		local registered = Registries.Stats.getAll()
 		assert(#registered == #defs + #movementDefs, "only Eldoria survival/movement stats allowed")
 		for _, def in ipairs(registered) do
 			local survival = Adapter.SURVIVAL_STAT_NAMES[def.name] == true
+			assert(enabled or not survival, "Hunger/Thirst registered outside hardcore mode")
 			local movement = Adapter.MOVEMENT_STAT_NAMES[def.name] == true
 			assert(survival ~= movement, "unexpected stat registered: " .. tostring(def.name))
 		end
@@ -862,21 +911,30 @@ function Port.startSurvival()
 
 		-- Layer 5B: keep the module (no second require) for Port.restoreSurvival.
 		SurvivalStats = stats
-		survivalItems = itemDefs
+		survivalEnabled = enabled
+		survivalItems = if enabled then itemDefs else {}
 	end)
 	if not ok then
 		warn("[Eldoria] SurvivorCore survival stats failed to start: " .. tostring(err))
 		return false
 	end
 	survivalStarted = true
-	print("[Eldoria] SurvivorCore survival stats online (Layer 5A: Hunger + Thirst, slow drain, non-lethal).")
+	if survivalEnabled then
+		print(
+			"[Eldoria] SurvivorCore survival stats online (Layer 5A: Hunger + Thirst, slow drain, non-lethal)."
+		)
+	else
+		print(
+			"[Eldoria] SurvivorCore survival stats online (Energy only; Hunger/Thirst are hardcore-mode only)."
+		)
+	end
 	return true
 end
 
 -- Layer 5B: the validated Hunger/Thirst amounts of a food/water item (a fresh copy), or nil for
 -- any other item or before Port.startSurvival succeeded.
 function Port.survivalItem(itemId)
-	if not survivalStarted then
+	if not survivalStarted or not survivalEnabled then
 		return nil
 	end
 	local def = survivalItems[itemId]
@@ -896,6 +954,9 @@ end
 function Port.restoreSurvival(player, hunger, thirst)
 	if not survivalStarted or SurvivalStats == nil then
 		return false
+	end
+	if not survivalEnabled then
+		return false -- normal mode: Hunger/Thirst are not registered
 	end
 	local applied = false
 	for _, entry in ipairs(Adapter.survivalDeltas(hunger, thirst)) do
@@ -1038,13 +1099,49 @@ function Port.startMovement()
 	return true
 end
 
+-- The load path (G2b-2b-1) and the ONLY writer of the load overflow ledger. InventoryGrants.replace:
+-- gate.loadSplit(counts) -> (fitting, rest); Inventory.clearAll (resets the gate); one gated
+-- Inventory.add per id in gate.addOrder(fitting); an add that fails moves that id to the load
+-- overflow; never gate.rebuild here (rebuild plus gated adds would count every item twice); then
+-- gate.checkInvariant (warns on a mismatch). The load overflow = the Adapter.fromV1 capacity
+-- overflow plus what the grid could not hold; Port.takeLoadOverflow hands it on (EldoriaServer
+-- spills it into 'spill' ground bags, G2b-2b-3, implemented). Quarantine is kept as before.
 local function replaceBody(player, v1Inventory)
-	Inventory.clearAll(player, { equipment = false })
 	local blob = { Inventory = v1Inventory }
 	local snapshot = Adapter.fromV1(blob, ItemData.Get, { capacity = capacity })
-	ledgers[player] = { overflow = snapshot.overflow, quarantine = snapshot.quarantine }
+	local counts = {}
 	for _, slot in ipairs(snapshot.slots) do
-		grant(player, slot.itemId, slot.qty)
+		counts[slot.itemId] = (counts[slot.itemId] or 0) + slot.qty
+	end
+	local loadOverflow = table.clone(snapshot.overflow)
+	for _, entry in ipairs(grants.replace(player, counts)) do
+		table.insert(loadOverflow, entry)
+	end
+	-- S2b-2b: pieces equipped before this replace are not part of the loaded counts; they leave the
+	-- slots and are spilled like the rest of the load list (reason 'equipped'), never silently lost.
+	-- Spill bags hold counts only, so extras are stripped (warned).
+	if equipment ~= nil then
+		local okEq, pieces = pcall(equipment.reconcileReplace, player)
+		if not okEq then
+			warn("[Eldoria] equipment reconcile on replace raised: " .. tostring(pieces))
+		elseif type(pieces) == "table" then
+			for _, piece in ipairs(pieces) do
+				table.insert(loadOverflow, { itemId = piece.itemId, qty = 1, reason = "equipped" })
+				if type(piece.extras) == "table" and next(piece.extras) ~= nil then
+					warn("[Eldoria] equipped " .. tostring(piece.itemId) .. " spilled without its extras")
+				end
+			end
+		end
+	end
+	ledgers[player] = { overflow = loadOverflow, quarantine = snapshot.quarantine }
+	if #loadOverflow > 0 then
+		warn(
+			string.format(
+				"[Eldoria] SurvivorCore load for %s: %d item id(s) did not fit the grid (load overflow).",
+				player.Name,
+				#loadOverflow
+			)
+		)
 	end
 	local projection = Port.projection(player)
 	-- Diagnostic only: saves stay off until persistence v2 (#12) regardless of the result.
@@ -1077,13 +1174,34 @@ function Port.replace(player, v1Inventory)
 	return result
 end
 
--- Returns the amount actually granted; any remainder is kept in the overflow ledger.
+-- G2b-2b-1 contract: ALL OR NOTHING. Returns true when all `count` units were placed, otherwise
+-- false plus "full" (the grid has no room for the whole amount: nothing changed, nothing is
+-- recorded anywhere, the caller keeps the item), "invalid" (unknown/invalid id, count not an
+-- integer >= 1) or "unavailable" (inventory not started, player has no inventory, vendor error).
 function Port.add(player, itemId, count)
-	local n = math.floor(tonumber(count) or 0)
-	if n <= 0 then
+	if not started or grants == nil or ledgers[player] == nil then
+		return false, "unavailable"
+	end
+	return grants.add(player, itemId, count)
+end
+
+-- Whole basket { [itemId] = count } or nothing: gate.canAcceptBasket first, then one add per id in
+-- gate.addOrder; any failure removes what was added and restores the grid snapshot. Returns true,
+-- or false plus "full" | "invalid" | "unavailable". An empty basket returns true.
+function Port.addBasket(player, basket)
+	if not started or grants == nil or ledgers[player] == nil then
+		return false, "unavailable"
+	end
+	return grants.addBasket(player, basket)
+end
+
+-- Units of itemId that fit the player's grid right now (0 when unknown, not started or no
+-- inventory). Mutates nothing. For GroundBagService deps.fits (wired in G2b-2b-2).
+function Port.fitCount(player, itemId)
+	if not started or grants == nil or ledgers[player] == nil then
 		return 0
 	end
-	return grant(player, itemId, n)
+	return grants.fitCount(player, itemId)
 end
 
 function Port.remove(player, itemId, count)
@@ -1094,12 +1212,336 @@ function Port.remove(player, itemId, count)
 	return Inventory.remove(player, itemId, n)
 end
 
+-- L7b-1 (ADR 0021): add as many as FIT and return the count actually placed (the vendor asks the
+-- grid gate once, fitCount, then adds that amount all or nothing). It never records a remainder
+-- anywhere: the caller keeps what was not placed (ground bag).
+-- Ids failing Adapter.isValidId are refused (getQty cuts ids at 40 chars). If the vendor call
+-- errors after some units landed, the real delta of getQty (before/after) is returned, 0..n.
+function Port.addUpTo(player, itemId, n)
+	if not started or Inventory == nil or ledgers[player] == nil then
+		return 0
+	end
+	if not Adapter.isValidId(itemId) or type(n) ~= "number" then
+		return 0
+	end
+	if n ~= n or n < 1 or n ~= math.floor(n) or n == math.huge then
+		return 0
+	end
+	local okBefore, before = pcall(Inventory.getQty, player, itemId)
+	if not okBefore or type(before) ~= "number" then
+		return 0
+	end
+	local ok, placed = pcall(Inventory.addUpTo, player, itemId, n)
+	if ok and type(placed) == "number" and placed == placed then
+		return math.clamp(math.floor(placed), 0, n)
+	end
+	local okAfter, after = pcall(Inventory.getQty, player, itemId)
+	if not okAfter or type(after) ~= "number" then
+		return 0
+	end
+	return math.clamp(math.floor(after - before), 0, n)
+end
+
+local MAX_EQUIPPED_IDS = 32
+
+-- L7b-1 (ADR 0021): removes the death drop from the live inventory and returns the basket of what
+-- was really removed. Only getSlots items are touched; Eldoria does not use the vendor equipment
+-- slots. A Tool materialized into Backpack/Character keeps its ledger entry, so the caller (L7b-2
+-- death hook) passes equippedIds = ItemIds of those Tools: each keeps min(held, 1), like the
+-- starters. starters nil -> Adapter.STARTER_TOOLS (an explicit {} stays empty). equippedIds is
+-- optional; only ids passing Adapter.isValidId count, at most MAX_EQUIPPED_IDS of them.
+function Port.drainForDeath(player, starters, equippedIds)
+	if not started or Inventory == nil or ledgers[player] == nil then
+		return {}
+	end
+	local keepIds = {}
+	local seen = {}
+	local function addKeep(id)
+		if not seen[id] then
+			seen[id] = true
+			table.insert(keepIds, id)
+		end
+	end
+	local base = starters
+	if base == nil then
+		base = Adapter.STARTER_TOOLS
+	end
+	if type(base) == "table" then
+		for k, v in pairs(base) do
+			if type(k) == "number" and type(v) == "string" then
+				addKeep(v)
+			elseif type(k) == "string" and v == true then
+				addKeep(k)
+			end
+		end
+	end
+	if type(equippedIds) == "table" then
+		local taken = 0
+		for _, id in ipairs(equippedIds) do
+			if taken >= MAX_EQUIPPED_IDS then
+				break
+			end
+			if Adapter.isValidId(id) then
+				taken += 1
+				addKeep(id)
+			end
+		end
+	end
+	local plan = Adapter.deathDrop(Port.projection(player), keepIds)
+	local drained = GroundBagCore.drainWithRemove(plan.drop, function(itemId, count)
+		return Port.remove(player, itemId, count) == true
+	end)
+	-- S2b-2b: worn armor per GameMode (normal keeps it, hardcore drops the non-starter pieces) joins
+	-- the death basket. If the body bag cannot be spawned (or cuts entries), GroundBagService's
+	-- _rollback adds the basket back with addUpTo, so dropped armor lands in the GRID, not in its
+	-- slot; what does not fit is reported there.
+	if equipment ~= nil then
+		local okEq, worn = pcall(equipment.deathDrop, player)
+		if not okEq then
+			warn("[Eldoria] equipment death drop raised: " .. tostring(worn))
+		elseif type(worn) == "table" then
+			for itemId, n in pairs(worn) do
+				drained[itemId] = (drained[itemId] or 0) + n
+			end
+		end
+	end
+	return drained
+end
+
 function Port.ledger(player)
 	return ledgers[player]
 end
 
+-- Returns the load overflow of the last Port.replace (list of { itemId, qty, reason }) and clears it,
+-- so it is handed on exactly once. Empty list when nothing is pending or the player is unknown.
+function Port.takeLoadOverflow(player)
+	local ledger = ledgers[player]
+	if ledger == nil or ledger.overflow == nil then
+		return {}
+	end
+	local pending = ledger.overflow
+	ledger.overflow = {}
+	return pending
+end
+
+--[[
+	G3a (server logic only; no remote, no caller yet; see docs/INVENTORY-PROTOCOL.md). Every function
+	below is synchronous: no yields between validation and commit.
+	  Port.revision(player) -> integer: the gate's per-player revision (0 when not started).
+	  Port.gridSnapshot(player) -> InventoryProtocol snapshot message built from gate.view, a FIELD
+	      WHITELIST (never an entry, never extras); per-stack w,h are the placement's effective
+	      footprint, passed through unchanged. nil when not started or the player has no inventory.
+	  Port.layout(player, op) -> (ok, code): grid-only move/rotate/merge/split (gate.layout);
+	      protocol codes.
+	  Port.dropStack(player, instanceId, n?) -> (ok, code, removedBasket): pinned removal of the
+	      stack (whole stack when n is nil); starter tools -> "not_allowed". It spawns NOTHING and
+	      destroys no Tool: the later caller (G3b) spawns the 'drop' bag with removedBasket
+	      { itemId, count, extras }, puts back what the spawn could not take (its `cut` list) or
+	      everything on a failed spawn with Port.restoreDropped, and only then destroys Tools.
+	  Port.restoreDropped(player, basket) -> (ok, code): all-or-nothing add-back (addBasket);
+	      false, "full" when it does not fit.
+]]
+local function ready(player)
+	return started and gate ~= nil and grants ~= nil and ledgers[player] ~= nil
+end
+
+function Port.revision(player)
+	if gate == nil then
+		return 0
+	end
+	return gate.revision(player)
+end
+
+function Port.gridSnapshot(player)
+	if not ready(player) then
+		return nil
+	end
+	local view = gate.view(player)
+	-- S2b-2b: the worn pieces (slot, instanceId, itemId whitelist); a raising view sends none.
+	local worn = nil
+	if equipment ~= nil then
+		local okView, list = pcall(equipment.view, player)
+		if okView and type(list) == "table" then
+			worn = list
+		else
+			warn("[Eldoria] equipment view failed: " .. tostring(list))
+		end
+	end
+	return InventoryProtocol.encodeSnapshot(gate.revision(player), view.width, view.height, view.stacks, worn)
+end
+
+function Port.layout(player, op)
+	if not ready(player) then
+		return false, "unavailable"
+	end
+	return gate.layout(player, op)
+end
+
+function Port.dropStack(player, instanceId, n)
+	if not ready(player) then
+		return false, "unavailable", nil
+	end
+	return grants.dropStack(player, instanceId, n)
+end
+
+function Port.restoreDropped(player, basket)
+	if not ready(player) then
+		return false, "unavailable"
+	end
+	local ok, code = grants.restoreDropped(player, basket)
+	if ok then
+		return true, nil
+	end
+	if code == "invalid" then
+		return false, "bad_request"
+	end
+	return false, code
+end
+
+--[[
+	S2b-2b equipment wiring. Port.startEquipment(worldDeps) runs after Port.start(): it builds the
+	EquipmentOwner (src/server/EquipmentOwner.luau) on this Port's grants and gate with the default
+	EquipmentCore config and ItemData.Items as defs. worldDeps = { isAlive, heldWeaponId, mode,
+	isStarter, warn } (EldoriaServer). isLoaded is the single load seam (PR #76): ready(player) and the
+	player attribute EldoriaLoadState nil or "Ready". Returns true when ready.
+	Port.equip(player, id, slot?) / Port.unequip(player, slot) -> (ok, code, limboBasket): limbo
+	entries are drained (takeLimbo) into { [itemId] = count } for the caller to spill.
+	Equipped pieces are NOT persisted (release blocker until #12).
+]]
+function Port.startEquipment(worldDeps)
+	if equipment ~= nil then
+		return true
+	end
+	if not started or gate == nil or grants == nil then
+		warn("[Eldoria] equipment cannot start before the SurvivorCore inventory.")
+		return false
+	end
+	local ok, err = pcall(function()
+		assert(type(worldDeps) == "table", "worldDeps required")
+		local EquipmentOwner = require(script.Parent.EquipmentOwner)
+		local EquipmentCore = require(Eldoria:WaitForChild("EquipmentCore"))
+		local core = EquipmentCore.create(nil)
+		equipment = EquipmentOwner.new({
+			grants = grants,
+			gate = gate,
+			defs = ItemData.Items,
+			equipmentCore = core,
+			isLoaded = function(player)
+				if not ready(player) then
+					return false
+				end
+				local state = player:GetAttribute("EldoriaLoadState")
+				return state == nil or state == "Ready"
+			end,
+			isAlive = worldDeps.isAlive,
+			heldWeaponId = worldDeps.heldWeaponId,
+			mode = worldDeps.mode,
+			isStarter = worldDeps.isStarter,
+			warn = worldDeps.warn,
+			-- S5b display hook: only marks the player dirty (the applier defers the rebuild).
+			onChanged = function(p)
+				if equipmentVisuals ~= nil then
+					equipmentVisuals.markDirty(p)
+				end
+			end,
+		})
+		-- S3: armor reduces only damage a player receives (mob hits, PvP) via the vendor hook.
+		local owned = equipment
+		require(ReplicatedStorage.SurvivorCore.systems.IncomingDamage).set(function(p, raw)
+			if not ready(p) or owned == nil then
+				return raw
+			end
+			return core.mitigate(raw, owned.totalArmor(p))
+		end)
+	end)
+	if not ok then
+		equipment = nil
+		warn("[Eldoria] equipment failed to start: " .. tostring(err))
+		return false
+	end
+	-- S5b visible armor (display only, never authoritative). Separate pcall: if the applier fails to
+	-- start, equipment still works without visuals.
+	local owned = equipment
+	local okVis, visErr = pcall(function()
+		local EquipmentVisuals = require(script.Parent.EquipmentVisuals)
+		equipmentVisuals = EquipmentVisuals.start({
+			view = owned.view,
+			warn = worldDeps.warn,
+		})
+	end)
+	if not okVis then
+		equipmentVisuals = nil
+		warn(
+			"[Eldoria] equipment visuals failed to start (equipment works without them): " .. tostring(visErr)
+		)
+	end
+	return true
+end
+
+-- Limbo entries -> { [itemId] = count } (extras are stripped with a warning: bags hold counts only).
+local function takeLimboBasket(player)
+	local basket = {}
+	local okTake, list = pcall(equipment.takeLimbo, player)
+	if not okTake or type(list) ~= "table" then
+		return basket
+	end
+	for _, entry in ipairs(list) do
+		if type(entry) == "table" and type(entry.itemId) == "string" then
+			basket[entry.itemId] = (basket[entry.itemId] or 0) + 1
+			for key in pairs(entry) do
+				if key ~= "instanceId" and key ~= "itemId" and key ~= "quantity" and key ~= "secured" then
+					warn("[Eldoria] limbo " .. entry.itemId .. " spilled without its extras")
+					break
+				end
+			end
+		else
+			warn("[Eldoria] malformed limbo entry dropped: " .. tostring(entry))
+		end
+	end
+	return basket
+end
+
+function Port.equip(player, instanceId, slot)
+	if not ready(player) or equipment == nil then
+		return false, "unavailable", {}
+	end
+	local ok, code = equipment.equip(player, instanceId, slot)
+	return ok, code, takeLimboBasket(player)
+end
+
+function Port.unequip(player, slot)
+	if not ready(player) or equipment == nil then
+		return false, "unavailable", {}
+	end
+	local ok, code = equipment.unequip(player, slot)
+	return ok, code, takeLimboBasket(player)
+end
+
+-- S2b-2c: true when the held-Tool item may be equipped given the worn offhand piece. Allows when
+-- the Port is not ready or the owner is absent (no durable value changes either way).
+function Port.weaponAllowed(player, itemId)
+	if not ready(player) or equipment == nil then
+		return true
+	end
+	local ok, allowed, code = pcall(equipment.weaponAllowed, player, itemId)
+	if not ok then
+		warn("[Eldoria] weaponAllowed raised (allowed): " .. tostring(allowed))
+		return true
+	end
+	if allowed == false then
+		return false, code
+	end
+	return true
+end
+
 function Port.forget(player)
+	if equipment ~= nil then
+		pcall(equipment.forget, player)
+	end
 	ledgers[player] = nil
+	if gate then
+		gate.forget(player)
+	end
 	if inventorySync then
 		inventorySync.forget(player)
 	end

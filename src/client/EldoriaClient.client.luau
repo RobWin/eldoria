@@ -1,7 +1,8 @@
 --[[
 	Eldoria – Client UI
 	Inventory panel, crafting menu, and notifications.
-	Toggle with the on-screen buttons or E (inventory) / C (crafting).
+	Toggle with the on-screen buttons or E (inventory) / C (crafting); K opens the character sheet
+	(EldoriaCharacterSheet, which also provides the restyled crafting panel, see UI-DESIGN.md U3).
 ]]
 
 local Players = game:GetService("Players")
@@ -13,6 +14,8 @@ local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 local player = Players.LocalPlayer
 local inventory = {} -- local mirror of the server inventory
+local charSheet = nil -- EldoriaCharacterSheet controller once UiKit has loaded (U3)
+local kitFailed = false -- true: keep the old crafting panel, no character sheet
 
 -- Palette
 local BG = Color3.fromRGB(35, 30, 25)
@@ -313,9 +316,14 @@ local function refreshCrafting()
 	end
 end
 
-Remotes.SyncInventory.OnClientEvent:Connect(function()
+Remotes.SyncInventory.OnClientEvent:Connect(function(inv)
+	-- Listener order is not guaranteed: take the payload from the event, never from the other listener's variable.
+	inventory = inv
 	if craftPanel.Visible then
 		refreshCrafting()
+	end
+	if charSheet then
+		charSheet.setInventory(inv)
 	end
 end)
 
@@ -346,7 +354,18 @@ end
 local invButton = makeToggleButton("Inventory [E]", 14)
 local craftButton = makeToggleButton("Crafting [C]", 142)
 
+local invGridCtl = nil -- EldoriaInventoryGrid controller (G4a); nil until loaded
+
 local function togglePanel(panel)
+	if panel == invPanel and invGridCtl and invGridCtl.hasSnapshot() then
+		invPanel.Visible = false
+		invGridCtl.toggle() -- grid panel once a server snapshot exists; the count list stays the fallback
+		return
+	end
+	if panel == craftPanel and charSheet and not kitFailed then
+		charSheet.toggleCraft() -- restyled crafting panel (U3); the old one is the kitFailed fallback
+		return
+	end
 	panel.Visible = not panel.Visible
 	if panel == craftPanel and panel.Visible then
 		refreshCrafting()
@@ -375,6 +394,55 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 	if input.KeyCode == Enum.KeyCode.C then
 		togglePanel(craftPanel)
+	end
+end)
+
+-- U3: the character sheet (K) and the restyled crafting panel live in EldoriaCharacterSheet. Everything
+-- above is already live and synchronous; this loads afterwards. If UiKit or the module cannot load
+-- (kitFailed) the old crafting panel above simply stays in use and K does nothing.
+task.spawn(function()
+	local ok, result = pcall(function()
+		local UiKit = require(script.Parent:WaitForChild("UiKit", 10))
+		local Sheet = require(script.Parent:WaitForChild("EldoriaCharacterSheet", 10))
+		return Sheet.init({
+			gui = gui,
+			kit = UiKit,
+			onCraft = function(recipeId)
+				Remotes.CraftRequest:FireServer(recipeId)
+			end,
+		})
+	end)
+	if ok and result then
+		charSheet = result
+		charSheet.setInventory(inventory)
+		if craftPanel.Visible then
+			craftPanel.Visible = false
+			charSheet.toggleCraft()
+		end
+	else
+		kitFailed = true
+		warn("[Eldoria] Character sheet and new crafting panel unavailable: " .. tostring(result))
+	end
+end)
+
+-- G4a: the grid inventory panel. It listens for the InventoryCommand remote (not created yet) and
+-- reports hasSnapshot() = false until the first valid snapshot, so E keeps the count list until then.
+task.spawn(function()
+	local ok, result = pcall(function()
+		local UiKit = require(script.Parent:WaitForChild("UiKit", 10))
+		local Grid = require(script.Parent:WaitForChild("EldoriaInventoryGrid", 10))
+		return Grid.init({ gui = gui, kit = UiKit, onToast = pushNotification })
+	end)
+	if ok and result then
+		invGridCtl = result
+		result.onFirstSnapshot = function()
+			if invPanel.Visible then
+				invPanel.Visible = false
+				result.setVisible(true)
+			end
+		end
+	else
+		warn("[Eldoria] Grid inventory unavailable, keeping the count list: " .. tostring(result))
 	end
 end)
 
