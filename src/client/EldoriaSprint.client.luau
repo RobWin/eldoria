@@ -5,7 +5,7 @@
 	created by the server's vendor Movement); the server decides speed, Energy drain and regen.
 	No speed value ever leaves the client. The vendor client scripts are not used.
 	The stamina bar (a UiKit bar, UI slice U2) reads the replicated "Energy" player attribute
-	(0..Adapter.ENERGY_MAX) and sits directly above the Hunger/Thirst bars; both HUD scripts take their
+	(0..Adapter.ENERGY_MAX) and sits above the Hunger/Thirst bars (hardcore mode) or at their place (normal mode); both HUD scripts take their
 	offsets from the shared UiLayout module. Touch has no sprint button yet.
 	Runtime behaviour and layout are UNVERIFIED in Studio.
 ]]
@@ -85,8 +85,10 @@ local function buildStaminaBar()
 	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets -- same setting as the Hotbar and Survival HUD
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Directly above the Hunger/Thirst block; the offsets come from UiLayout.
-	local hud = UiLayout.hud(1280, 1, false)
+	-- Directly above the Hunger/Thirst block (hardcore mode) or at NEEDS_BOTTOM (normal mode); the
+	-- offsets come from UiLayout.
+	local GameMode = require(Eldoria:WaitForChild("GameMode", 10))
+	local hud = UiLayout.hud(1280, 1, false, GameMode.rules(GameMode.CURRENT).survival)
 	local bar = UiKit.bar({
 		parent = gui,
 		name = "Energy",

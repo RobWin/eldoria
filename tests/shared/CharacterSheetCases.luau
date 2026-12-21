@@ -19,7 +19,7 @@ local cases: { Case } = {
 	{
 		name = "charsheet statLines: ordered honest rows, '--' for missing values",
 		run = function(s)
-			local lines = s.layout.statLines({
+			local fields = {
 				health = 80,
 				maxHealth = 100,
 				race = "Elf of Silverwood",
@@ -29,7 +29,7 @@ local cases: { Case } = {
 				hunger = 75,
 				thirst = 50.4,
 				energy = 100,
-			})
+			}
 			local expected = {
 				{ "Health", "80 / 100" },
 				{ "Race", "Elf of Silverwood" },
@@ -40,42 +40,60 @@ local cases: { Case } = {
 				{ "Thirst", "50%" },
 				{ "Energy", "100%" },
 			}
-			assert(#lines == #expected, "row count")
-			for i, e in ipairs(expected) do
-				assert(lines[i].label == e[1], "label " .. i .. ": " .. lines[i].label)
-				assert(lines[i].value == e[2], e[1] .. " value: " .. lines[i].value)
+			-- Hardcore: all 8 rows. Normal: Hunger and Thirst rows are left out (6 rows, Energy last).
+			local normalExpected = {}
+			for _, e in ipairs(expected) do
+				if e[1] ~= "Hunger" and e[1] ~= "Thirst" then
+					table.insert(normalExpected, e)
+				end
+			end
+			assert(#normalExpected == 6, "normal mode has 6 rows")
+			for mode, want in
+				pairs({ hardcore = expected, normal = normalExpected } :: { [string]: { { string } } })
+			do
+				local lines = s.layout.statLines(fields, mode == "hardcore")
+				assert(#lines == #want, mode .. " row count")
+				for i, e in ipairs(want) do
+					assert(lines[i].label == e[1], mode .. " label " .. i .. ": " .. lines[i].label)
+					assert(lines[i].value == e[2], mode .. " " .. e[1] .. " value: " .. lines[i].value)
+				end
 			end
 		end,
 	},
 	{
 		name = "charsheet statLines: nil, NaN, inf and wrong types never invent a value",
 		run = function(s)
-			local function allMissing(lines: any)
-				assert(#lines == 8, "still 8 rows")
+			local function allMissing(lines: any, survival: boolean)
+				assert(#lines == (if survival then 8 else 6), "all rows kept")
 				for _, line in ipairs(lines) do
 					assert(line.value == "--", line.label .. " should be '--', got " .. line.value)
 				end
 			end
-			allMissing(s.layout.statLines(nil))
-			allMissing(s.layout.statLines({}))
-			allMissing(s.layout.statLines("x"))
 			local nan = 0 / 0
-			allMissing(s.layout.statLines({
-				health = nan,
-				maxHealth = nan,
-				race = 5,
-				walkSpeed = math.huge,
-				damageMult = nan,
-				harvestBonus = -math.huge,
-				hunger = "50",
-				thirst = nan,
-				energy = {},
-			}))
-			local halfHealth = s.layout.statLines({ health = 50 })
+			for _, survival in ipairs({ true, false }) do
+				allMissing(s.layout.statLines(nil, survival), survival)
+				allMissing(s.layout.statLines({}, survival), survival)
+				allMissing(s.layout.statLines("x", survival), survival)
+				allMissing(
+					s.layout.statLines({
+						health = nan,
+						maxHealth = nan,
+						race = 5,
+						walkSpeed = math.huge,
+						damageMult = nan,
+						harvestBonus = -math.huge,
+						hunger = "50",
+						thirst = nan,
+						energy = {},
+					}, survival),
+					survival
+				)
+			end
+			local halfHealth = s.layout.statLines({ health = 50 }, true)
 			assert(halfHealth[1].value == "--", "health needs both values")
-			local zeroMax = s.layout.statLines({ health = 5, maxHealth = 0 })
+			local zeroMax = s.layout.statLines({ health = 5, maxHealth = 0 }, true)
 			assert(zeroMax[1].value == "--", "max health 0 is not shown")
-			local blank = s.layout.statLines({ race = "" })
+			local blank = s.layout.statLines({ race = "" }, true)
 			assert(blank[2].value == "--", "empty race name")
 		end,
 	},
@@ -86,37 +104,51 @@ local cases: { Case } = {
 			local function overlap(a: any, b: any): boolean
 				return a.left < b.right and b.left < a.right and a.bottom < b.top and b.bottom < a.top
 			end
-			for _, view in ipairs({ { 1280, 720 }, { 1920, 1080 }, { 1280, 800 }, { 1600, 900 } }) do
-				local vw, vh = view[1], view[2]
-				local r = l.sheetRect(vw, vh)
-				assert(r.w > 0 and r.h > 0, "sheet has a size at " .. vw)
-				assert(r.x >= 0 and r.y >= 0 and r.x + r.w <= vw and r.y + r.h <= vh, "inside view at " .. vw)
-				assert(math.abs(r.x + r.w / 2 - vw / 2) < 1e-9, "horizontally centred at " .. vw)
-				local sheet = { left = r.x, right = r.x + r.w, bottom = vh - r.y - r.h, top = vh - r.y }
-				for _, touch in ipairs({ false, true }) do
-					for _, n in ipairs({ 1, 6, 9 }) do
-						for name, block in pairs(l.hud(vw, n, touch).blocks) do
-							assert(
-								not overlap(sheet, block),
-								"sheet overlaps " .. name .. " at " .. vw .. "x" .. vh
-							)
+			for _, survival in ipairs({ true, false }) do
+				for _, view in ipairs({ { 1280, 720 }, { 1920, 1080 }, { 1280, 800 }, { 1600, 900 } }) do
+					local vw, vh = view[1], view[2]
+					local r = l.sheetRect(vw, vh, survival)
+					assert(r.w > 0 and r.h > 0, "sheet has a size at " .. vw)
+					assert(
+						r.x >= 0 and r.y >= 0 and r.x + r.w <= vw and r.y + r.h <= vh,
+						"inside view at " .. vw
+					)
+					assert(math.abs(r.x + r.w / 2 - vw / 2) < 1e-9, "horizontally centred at " .. vw)
+					local sheet = { left = r.x, right = r.x + r.w, bottom = vh - r.y - r.h, top = vh - r.y }
+					for _, touch in ipairs({ false, true }) do
+						for _, n in ipairs({ 1, 6, 9 }) do
+							for name, block in pairs(l.hud(vw, n, touch, survival).blocks) do
+								assert(
+									not overlap(sheet, block),
+									"sheet overlaps " .. name .. " at " .. vw .. "x" .. vh
+								)
+							end
 						end
 					end
 				end
 			end
-			local full = l.sheetRect(1920, 1080)
+			local full = l.sheetRect(1920, 1080, true)
 			assert(full.w == l.SHEET_WIDTH and full.h == l.SHEET_HEIGHT, "full size on a large view")
+			local fullNormal = l.sheetRect(1920, 1080, false)
+			assert(
+				fullNormal.y + fullNormal.h <= 1080 - l.hud(1920, 6, false, false).blocks.stamina.top,
+				"normal sheet clears stamina"
+			)
 		end,
 	},
 	{
 		name = "charsheet sheetRect: small, zero and non-finite views stay finite and non-negative",
 		run = function(s)
 			local l = s.layout
-			local small = l.sheetRect(320, 240)
+			local small = l.sheetRect(320, 240, false)
 			assert(small.w <= 320 - 2 * l.SHEET_MARGIN and small.h >= 0, "small view clamps")
 			assert(small.y >= 0 and small.y + small.h <= 240, "small view stays inside")
 			for _, bad in ipairs({ 0, -10, 0 / 0, math.huge, -math.huge }) do
-				for _, r in ipairs({ l.sheetRect(bad, 720), l.sheetRect(1280, bad), l.sheetRect(bad, bad) }) do
+				for _, r in ipairs({
+					l.sheetRect(bad, 720, true),
+					l.sheetRect(1280, bad, false),
+					l.sheetRect(bad, bad, true),
+				}) do
 					assert(
 						finiteNumber(r.x) and finiteNumber(r.y) and finiteNumber(r.w) and finiteNumber(r.h),
 						"finite rect for " .. tostring(bad)
@@ -127,7 +159,7 @@ local cases: { Case } = {
 					)
 				end
 			end
-			assert(l.sheetRect("x" :: any, nil :: any).w == 0, "wrong types give an empty rect")
+			assert(l.sheetRect("x" :: any, nil :: any, false).w == 0, "wrong types give an empty rect")
 		end,
 	},
 	{

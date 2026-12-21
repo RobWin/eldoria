@@ -14,6 +14,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local Adapter = require(ReplicatedStorage.Eldoria.SurvivorCoreAdapter)
 local QuestDefs = require(ReplicatedStorage.Eldoria.QuestDefs)
+local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 -- SurvivorCore is the permanent path: inventories[player] is a projection of the SurvivorCore
@@ -132,8 +133,10 @@ then
 	error("[Eldoria] SurvivorCore quests failed to start – server halted (no fallback quests).")
 end
 
--- Layer 5A: Hunger + Thirst only (slow drain, reset to full on respawn, session-only). They never
--- kill; EldoriaRegen.server.luau only slows health regeneration from them.
+-- Layer 5A: boots the survival-stat system. It always registers Energy (sprint needs it, so this boot
+-- is never skipped). Hunger + Thirst (slow drain, reset to full on respawn, session-only, never lethal)
+-- are registered only in hardcore mode (GameMode.rules(CURRENT).survival, ADR 0020); EldoriaRegen
+-- treats missing attributes as fed, so normal-mode regeneration is unaffected.
 if not SurvivorCorePort.startSurvival() then
 	error(
 		"[Eldoria] SurvivorCore survival stats failed to start – server halted (no fallback survival stats)."
@@ -419,9 +422,12 @@ task.spawn(function()
 		-- Layer 5B: the only source of the placeholder food/water. The chest exists only in the
 		-- Studio world (this block returns silently without it) and chestOpened is cleared on
 		-- leave, so a rejoin grants it again.
-		addItem(player, "WaterFlask", 2)
-		addItem(player, "Bread", 2)
-		addItem(player, "Wildberries", 3)
+		if GameMode.rules(GameMode.CURRENT).survival then
+			-- Food heals only through survival items; without survival it would be eaten at full HP.
+			addItem(player, "WaterFlask", 2)
+			addItem(player, "Bread", 2)
+			addItem(player, "Wildberries", 3)
+		end
 		notify(player, "You found some supplies!", "green")
 	end)
 end)

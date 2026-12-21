@@ -127,7 +127,8 @@ end
 function UiLayout.hud(
 	viewW: number,
 	count: number,
-	touch: boolean
+	touch: boolean,
+	survival: boolean
 ): {
 	slotSize: number,
 	hotbarBottom: number,
@@ -143,8 +144,9 @@ function UiLayout.hud(
 	local slot = UiLayout.hotbarSlotSize(w, n, touch)
 	local hotbarW = n * slot + (n - 1) * UiLayout.HOTBAR_GAP
 	local nameBottom = UiLayout.HOTBAR_BOTTOM + slot + UiLayout.NAME_LABEL_GAP
-	local needsHeight = 2 * UiLayout.NEEDS_BAR_HEIGHT + UiLayout.NEEDS_GAP
-	local staminaBottom = UiLayout.NEEDS_BOTTOM + needsHeight + UiLayout.STAMINA_GAP
+	-- Hunger/Thirst block: absent (height 0, stamina sits at NEEDS_BOTTOM) unless survival is on.
+	local needsHeight = if survival then 2 * UiLayout.NEEDS_BAR_HEIGHT + UiLayout.NEEDS_GAP else 0
+	local staminaBottom = UiLayout.NEEDS_BOTTOM + (if survival then needsHeight + UiLayout.STAMINA_GAP else 0)
 	local centre = w / 2
 	local blocks: { [string]: Block } = {
 		buttons = {
@@ -241,8 +243,9 @@ export type StatLine = { label: string, value: string }
 
 -- Ordered label/value rows for the character sheet. A nil, NaN, infinite or wrongly typed field shows
 -- '--', never an invented number. Fields: health, maxHealth, race (string), walkSpeed, damageMult,
--- harvestBonus, hunger, thirst, energy (the last three are percentages 0-100).
-function UiLayout.statLines(fields: any): { StatLine }
+-- harvestBonus, hunger, thirst, energy (the last three are percentages 0-100). Hunger and Thirst rows
+-- exist only when `survival` is true (hardcore mode); Energy is always shown.
+function UiLayout.statLines(fields: any, survival: boolean): { StatLine }
 	local f: { [string]: any } = if type(fields) == "table" then fields else {}
 	local function percent(x: any): string
 		local t = numberText(if finite(x) then math.floor((x :: number) + 0.5) else nil)
@@ -258,26 +261,29 @@ function UiLayout.statLines(fields: any): { StatLine }
 	local speed = numberText(f.walkSpeed)
 	local damage = numberText(f.damageMult)
 	local harvest = numberText(f.harvestBonus)
-	return {
+	local lines: { StatLine } = {
 		{ label = "Health", value = health },
 		{ label = "Race", value = race },
 		{ label = "Walk speed (base)", value = speed or MISSING_TEXT },
 		{ label = "Damage", value = if damage then "x" .. damage else MISSING_TEXT },
 		{ label = "Harvest bonus", value = if harvest then "+" .. harvest else MISSING_TEXT },
-		{ label = "Hunger", value = percent(f.hunger) },
-		{ label = "Thirst", value = percent(f.thirst) },
-		{ label = "Energy", value = percent(f.energy) },
 	}
+	if survival then
+		table.insert(lines, { label = "Hunger", value = percent(f.hunger) })
+		table.insert(lines, { label = "Thirst", value = percent(f.thirst) })
+	end
+	table.insert(lines, { label = "Energy", value = percent(f.energy) })
+	return lines
 end
 
 export type Rect = { x: number, y: number, w: number, h: number }
 
 -- Centred character-sheet rectangle (top-left pixels) that keeps clear of every HUD block: its bottom
 -- stays above the highest block of UiLayout.hud (+ gap). Clamped on small views, never negative.
-function UiLayout.sheetRect(viewW: any, viewH: any): Rect
+function UiLayout.sheetRect(viewW: any, viewH: any, survival: boolean): Rect
 	local w = if finite(viewW) then math.max(0, viewW :: number) else 0
 	local h = if finite(viewH) then math.max(0, viewH :: number) else 0
-	local blocks = UiLayout.hud(w, 6, false).blocks
+	local blocks = UiLayout.hud(w, 6, false, survival).blocks
 	local highest = 0
 	for _, block in pairs(blocks) do
 		highest = math.max(highest, block.top)

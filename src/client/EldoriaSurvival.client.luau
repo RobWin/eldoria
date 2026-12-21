@@ -17,8 +17,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local Adapter = require(Eldoria:WaitForChild("SurvivorCoreAdapter"))
+local GameMode = require(Eldoria:WaitForChild("GameMode"))
 
 local player = Players.LocalPlayer
+
+-- Normal mode has no Hunger/Thirst (hardcore mode only, ADR 0020): no ScreenGui at all.
+if not GameMode.rules(GameMode.CURRENT).survival then
+	return
+end
 
 local function build()
 	local UiKit = require(script.Parent:WaitForChild("UiKit", 10))

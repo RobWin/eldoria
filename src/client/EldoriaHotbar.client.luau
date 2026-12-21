@@ -26,6 +26,8 @@ local Workspace = game:GetService("Workspace")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local UiLayout = require(ReplicatedStorage.Eldoria.UiLayout)
+local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
+local SURVIVAL = GameMode.rules(GameMode.CURRENT).survival
 local remotes = ReplicatedStorage.Eldoria:WaitForChild("HotbarRemotes")
 local selectRemote = remotes:WaitForChild("SelectSlot")
 local cycleRemote = remotes:WaitForChild("CycleSlot")
@@ -94,7 +96,8 @@ local function viewportSize()
 end
 
 local function layoutBar()
-	local hud = UiLayout.hud(viewportSize().X, math.max(current.size, 1), UserInputService.TouchEnabled)
+	local hud =
+		UiLayout.hud(viewportSize().X, math.max(current.size, 1), UserInputService.TouchEnabled, SURVIVAL)
 	bar.Size = UDim2.fromOffset(hud.hotbarWidth, hud.slotSize)
 	bar.Position = UDim2.new(0.5, 0, 1, -hud.hotbarBottom)
 	nameLabel.Size = UDim2.fromOffset(UiLayout.NAME_LABEL_WIDTH, UiLayout.NAME_LABEL_HEIGHT)

@@ -280,6 +280,15 @@ for _, case in ipairs(require("./shared/GridOwnerCases")) do
 	})
 end
 
+-- Game mode rules (normal mode has no Hunger/Thirst; hardcore mode does) and its source gates.
+local gameMode = luau.load(fs.readFile("src/shared/Eldoria/GameMode.luau"), {
+	debugName = "GameMode",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/GameModeCases")) do
+	table.insert(suites, { case = case, subject = { mode = gameMode, read = fs.readFile } })
+end
+
 -- Pure monetization policy; no runtime shop is wired here.
 local policyGate = luau.load(fs.readFile("src/server/PolicyGate.luau"), {
 	debugName = "PolicyGate",

@@ -43,6 +43,7 @@ local AchievementDefs = require(Eldoria:WaitForChild("AchievementDefs"))
 local QuestDefs = require(Eldoria:WaitForChild("QuestDefs"))
 local RaceData = require(Eldoria:WaitForChild("RaceData"))
 local SurvivalDefs = require(Eldoria:WaitForChild("SurvivalDefs"))
+local GameMode = require(Eldoria:WaitForChild("GameMode"))
 
 local Port = {}
 
@@ -69,6 +70,7 @@ local inventorySync = nil -- Adapter.newInventorySync state after Port.onInvento
 local questsStarted = false
 
 local survivalStarted = false
+local survivalEnabled = false -- GameMode.rules(CURRENT).survival: Hunger/Thirst registered (hardcore only)
 local SurvivalStats = nil -- vendor survival-stat system module table after startSurvival()
 local survivalItems = {} -- Layer 5B: [itemId] = { hunger, thirst } validated by Adapter.toSurvivalItemDefs
 
@@ -702,6 +704,9 @@ local function isClientRemote(instance)
 end
 
 --[[
+	MODE GATE (ADR 0020): Hunger/Thirst are registered only when GameMode.rules(GameMode.CURRENT).survival
+	is true (hardcore mode). In normal mode they are validated but not registered; Energy is always
+	registered (Port.startMovement needs it), and survivalItem/restoreSurvival return nil/false.
 	Layer 5A: survival stats, Hunger and Thirst ONLY (owner decision "start gently": they drop
 	slowly, never kill, and only slow health regeneration in EldoriaRegen.server.luau).
 	Requires every earlier layer (Port.startQuests). The vendor survival-stat system
@@ -785,6 +790,14 @@ function Port.startSurvival()
 		assert(#Registries.Stats.getAll() == 0, "Stats registry must be empty (vendor stat roster loaded?)")
 		assert(Config.get("SurvivalStats") == nil, "SurvivalStats section already defined")
 		assert(not root:FindFirstChild("Templates"), "vendor Templates must not be mapped")
+		-- Normal mode: Hunger/Thirst were validated above but are NOT registered (hardcore mode only, ADR
+		-- 0020): defs and section become empty. Energy is still registered below, otherwise startMovement
+		-- fails and the server halts.
+		local enabled = GameMode.rules(GameMode.CURRENT).survival
+		if not enabled then
+			defs = {}
+			section = {}
+		end
 		Config.defineSection("SurvivalStats", {})
 		Config.override("SurvivalStats", section)
 		local allDefs = table.clone(defs)
@@ -794,11 +807,13 @@ function Port.startSurvival()
 		for _, def in ipairs(allDefs) do
 			Registries.Stats.register(def)
 		end
-		-- Exactly Hunger + Thirst (SURVIVAL_STAT_NAMES) plus Energy (MOVEMENT_STAT_NAMES), disjoint.
+		-- Hardcore: exactly Hunger + Thirst (SURVIVAL_STAT_NAMES) plus Energy (MOVEMENT_STAT_NAMES), disjoint.
+		-- Normal: Energy only (no survival defs registered).
 		local registered = Registries.Stats.getAll()
 		assert(#registered == #defs + #movementDefs, "only Eldoria survival/movement stats allowed")
 		for _, def in ipairs(registered) do
 			local survival = Adapter.SURVIVAL_STAT_NAMES[def.name] == true
+			assert(enabled or not survival, "Hunger/Thirst registered outside hardcore mode")
 			local movement = Adapter.MOVEMENT_STAT_NAMES[def.name] == true
 			assert(survival ~= movement, "unexpected stat registered: " .. tostring(def.name))
 		end
@@ -843,21 +858,30 @@ function Port.startSurvival()
 
 		-- Layer 5B: keep the module (no second require) for Port.restoreSurvival.
 		SurvivalStats = stats
-		survivalItems = itemDefs
+		survivalEnabled = enabled
+		survivalItems = if enabled then itemDefs else {}
 	end)
 	if not ok then
 		warn("[Eldoria] SurvivorCore survival stats failed to start: " .. tostring(err))
 		return false
 	end
 	survivalStarted = true
-	print("[Eldoria] SurvivorCore survival stats online (Layer 5A: Hunger + Thirst, slow drain, non-lethal).")
+	if survivalEnabled then
+		print(
+			"[Eldoria] SurvivorCore survival stats online (Layer 5A: Hunger + Thirst, slow drain, non-lethal)."
+		)
+	else
+		print(
+			"[Eldoria] SurvivorCore survival stats online (Energy only; Hunger/Thirst are hardcore-mode only)."
+		)
+	end
 	return true
 end
 
 -- Layer 5B: the validated Hunger/Thirst amounts of a food/water item (a fresh copy), or nil for
 -- any other item or before Port.startSurvival succeeded.
 function Port.survivalItem(itemId)
-	if not survivalStarted then
+	if not survivalStarted or not survivalEnabled then
 		return nil
 	end
 	local def = survivalItems[itemId]
@@ -877,6 +901,9 @@ end
 function Port.restoreSurvival(player, hunger, thirst)
 	if not survivalStarted or SurvivalStats == nil then
 		return false
+	end
+	if not survivalEnabled then
+		return false -- normal mode: Hunger/Thirst are not registered
 	end
 	local applied = false
 	for _, entry in ipairs(Adapter.survivalDeltas(hunger, thirst)) do

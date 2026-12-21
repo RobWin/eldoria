@@ -14,7 +14,7 @@
 	  EldoriaVisualStatus. All connections are dropped on close and on CharacterRemoving. No per-frame work.
 	- Honest stats only: live Health/MaxHealth, race name, base walk speed (16 x RaceData.WalkSpeedMult;
 	  the multiplier is not replicated, so the shared RaceData is read), DamageMult and HarvestBonus
-	  (character attributes), Hunger/Thirst/Energy (player attributes, '--' when missing).
+	  (character attributes), Hunger/Thirst (hardcore mode only) and Energy (player attributes, '--' when missing).
 	- One "Main hand" slot with the Tool currently held. No equipment or progression rows: those systems do not exist.
 
 	Crafting panel (key C is bound by EldoriaClient): recipe rows with ingredient slots (owned/needed),
@@ -49,7 +49,9 @@ local RaceData = loadShared("RaceData")
 local UiLayout = loadShared("UiLayout")
 local UiTheme = loadShared("UiTheme")
 local Adapter = loadShared("SurvivorCoreAdapter")
+local GameMode = loadShared("GameMode")
 
+local SURVIVAL = GameMode.rules(GameMode.CURRENT).survival -- Hunger/Thirst exist in hardcore mode only
 local palette = UiTheme.palette
 local REBUILD_DELAY = 0.3
 local BASE_WALK_SPEED = 16 -- RaceData.WalkSpeedMult scales this (see EldoriaRaceSystem applyRace)
@@ -259,14 +261,16 @@ function CharacterSheet.init(options)
 			harvestBonus = character and character:GetAttribute("HarvestBonus") or nil,
 			energy = percent(player:GetAttribute("Energy")),
 		}
-		for _, stat in ipairs(Adapter.SURVIVAL_STATS) do
-			fields[string.lower(stat.name)] = percent(player:GetAttribute(stat.name))
+		if SURVIVAL then
+			for _, stat in ipairs(Adapter.SURVIVAL_STATS) do
+				fields[string.lower(stat.name)] = percent(player:GetAttribute(stat.name))
+			end
 		end
 		return fields
 	end
 
 	local function renderStats()
-		local lines = UiLayout.statLines(gatherFields())
+		local lines = UiLayout.statLines(gatherFields(), SURVIVAL)
 		for index, line in ipairs(lines) do
 			local row = statRows[index]
 			if not row then
@@ -392,7 +396,7 @@ function CharacterSheet.init(options)
 			local camera = Workspace.CurrentCamera
 			size = camera and camera.ViewportSize or Vector2.new(1280, 720)
 		end
-		local rect = UiLayout.sheetRect(size.X, size.Y)
+		local rect = UiLayout.sheetRect(size.X, size.Y, SURVIVAL)
 		sheet.Position = UDim2.fromOffset(rect.x, rect.y)
 		sheet.Size = UDim2.fromOffset(rect.w, rect.h)
 		sheet.Visible = true
@@ -402,8 +406,10 @@ function CharacterSheet.init(options)
 
 		connect(player.CharacterAppearanceLoaded, scheduleRebuild)
 		connect(player.CharacterRemoving, closeSheet)
-		for _, stat in ipairs(Adapter.SURVIVAL_STATS) do
-			connect(player:GetAttributeChangedSignal(stat.name), renderStats)
+		if SURVIVAL then
+			for _, stat in ipairs(Adapter.SURVIVAL_STATS) do
+				connect(player:GetAttributeChangedSignal(stat.name), renderStats)
+			end
 		end
 		connect(player:GetAttributeChangedSignal("Energy"), renderStats)
 		local character = player.Character

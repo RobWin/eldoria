@@ -252,13 +252,25 @@ local cases: { Case } = {
 			assert(l.hotbarSlotSize(1280, 0, false) == 54, "zero count treated as 1")
 			local mid = l.hotbarSlotSize(420, 6, false)
 			assert(mid >= 32 and mid <= 54, "shrinks in between")
-			local hud = l.hud(1280, 6, false)
+			local hud = l.hud(1280, 6, false, true)
 			assert(hud.slotSize == 54 and hud.hotbarWidth == 6 * 54 + 5 * 6, "hotbar width")
 			assert(
 				hud.hotbarBottom == 12 and hud.nameBottom == 12 + 54 + 6,
 				"name label sits above the hotbar"
 			)
-			assert(hud.needsBottom == 58 and hud.staminaBottom == 58 + 36 + 4, "survival and stamina offsets")
+			assert(
+				hud.needsBottom == 58 and hud.staminaBottom == 58 + 36 + 4,
+				"hardcore: survival and stamina offsets"
+			)
+			assert(hud.needsHeight == 36, "hardcore: needs block is two bars")
+			local normal = l.hud(1280, 6, false, false)
+			assert(normal.needsHeight == 0, "normal: no needs block")
+			assert(normal.staminaBottom == 58, "normal: stamina sits at NEEDS_BOTTOM")
+			assert(normal.blocks.needs.top == normal.blocks.needs.bottom, "normal: needs block is empty")
+			assert(
+				normal.hotbarWidth == hud.hotbarWidth and normal.nameBottom == hud.nameBottom,
+				"hotbar is mode independent"
+			)
 		end,
 	},
 	{
@@ -268,22 +280,27 @@ local cases: { Case } = {
 			local function overlap(a: any, b: any): boolean
 				return a.left < b.right and b.left < a.right and a.bottom < b.top and b.bottom < a.top
 			end
-			local b = l.hud(1280, 6, false).blocks
+			local b = l.hud(1280, 6, false, true).blocks
+			local bNormal = l.hud(1280, 6, false, false).blocks
 			assert(b.buttons.left == 14 and b.buttons.right == 262, "button row x 14-262 (EldoriaClient)")
 			assert(b.buttons.bottom == 14 and b.buttons.top == 50, "button row 14-50 px (EldoriaClient)")
-			for _, viewW in ipairs({ 1280, 1920 }) do
-				for _, touch in ipairs({ false, true }) do
-					for _, n in ipairs({ 1, 6 }) do
-						local blocks = l.hud(viewW, n, touch).blocks
-						local names = { "buttons", "needs", "stamina", "hotbar", "nameLabel" }
-						for i = 1, #names do
-							for j = i + 1, #names do
-								local x, y = blocks[names[i]], blocks[names[j]]
-								if viewW == 1280 or not (names[i] == "buttons" or names[j] == "buttons") then
-									assert(
-										not overlap(x, y),
-										names[i] .. " overlaps " .. names[j] .. " at " .. viewW
-									)
+			for _, survival in ipairs({ true, false }) do
+				for _, viewW in ipairs({ 1280, 1920 }) do
+					for _, touch in ipairs({ false, true }) do
+						for _, n in ipairs({ 1, 6 }) do
+							local blocks = l.hud(viewW, n, touch, survival).blocks
+							local names = { "buttons", "needs", "stamina", "hotbar", "nameLabel" }
+							for i = 1, #names do
+								for j = i + 1, #names do
+									local x, y = blocks[names[i]], blocks[names[j]]
+									if
+										viewW == 1280 or not (names[i] == "buttons" or names[j] == "buttons")
+									then
+										assert(
+											not overlap(x, y),
+											names[i] .. " overlaps " .. names[j] .. " at " .. viewW
+										)
+									end
 								end
 							end
 						end
@@ -293,6 +310,11 @@ local cases: { Case } = {
 			-- Survival block sits directly above the button row, stamina directly above survival.
 			assert(b.needs.bottom >= b.buttons.top, "needs above the button row")
 			assert(b.stamina.bottom >= b.needs.top, "stamina above the needs block")
+			assert(bNormal.stamina.bottom >= bNormal.buttons.top, "normal: stamina above the button row")
+			assert(
+				bNormal.stamina.bottom == 58 and bNormal.stamina.bottom < b.stamina.bottom,
+				"normal: stamina is lower"
+			)
 		end,
 	},
 	{

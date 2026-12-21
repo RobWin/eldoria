@@ -50,6 +50,7 @@ local expected = {
 	"src/shared/Eldoria/UiTheme.luau",
 	"src/shared/Eldoria/ItemIcons.luau",
 	"src/shared/Eldoria/UiLayout.luau",
+	"src/shared/Eldoria/GameMode.luau",
 }
 
 local missing = {}
