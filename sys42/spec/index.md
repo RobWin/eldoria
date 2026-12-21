@@ -292,3 +292,5 @@
 - [[BB-055-pure-monetization-policy-gate]]
 - [[BB-056-pure-receipt-decision-ledger]]
 - [[BB-057-pure-product-catalog-rules]]
+- [[BB-059-grid-inventory-and-capacity-gate]]
+- [[BB-061-eldoria-ground-bags]]

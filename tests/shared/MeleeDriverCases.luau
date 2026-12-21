@@ -404,7 +404,7 @@ local cases: { Case } = {
 				contains(animator, "require(ReplicatedStorage.Eldoria.MeleePoseDriver)"),
 				"uses the driver"
 			)
-			assert(not contains(animator, "MeleeSwingPose"), "old two-joint module gone")
+			assert(not contains(animator, "MeleeSwing" .. "Pose"), "old two-joint module gone")
 			assert(contains(animator, "below:Lerp(target, weight)"), "melee layer blends below -> target")
 			assert(contains(animator, "MeleePoseDriver.FADE_IN, MeleePoseDriver.FADE_OUT"), "fades unchanged")
 			for label: string, source: string in pairs({ animator = animator, writer = writer }) do

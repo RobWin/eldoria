@@ -14,6 +14,9 @@ local ServerStorage = game:GetService("ServerStorage")
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local Adapter = require(ReplicatedStorage.Eldoria.SurvivorCoreAdapter)
 local QuestDefs = require(ReplicatedStorage.Eldoria.QuestDefs)
+local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
+local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
+local SpillRules = require(ReplicatedStorage.Eldoria.SpillRules)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 -- SurvivorCore is the permanent path: inventories[player] is a projection of the SurvivorCore
@@ -41,9 +44,95 @@ end
 local inventories = {} -- [player] = {itemId = count}
 local chestOpened = {} -- [userId] = true
 
+-- G2b-2b-3a: value that did not fit (enemy loot remainder, quest payout.missing, the load path of
+-- replaceInventory) becomes 'spill' ground bags. The ground-bag service is created further down
+-- (GROUND BAGS), after the callers below are defined, so the spill function is forward-declared here and
+-- assigned there; while it is nil a loss waits in the per-player queue. A queued loss spawns at the
+-- player's root once a live character exists; on PlayerRemoving it is dropped with a warning
+-- (bags and queues are session-only, saves are OFF). Anyone may loot a spill bag.
+local spillQueue = SpillRules.newQueue() -- [player] = basket waiting for a live character
+local spillLoss -- function(player, basket, origin: Vector3?, ignore: Instance?); nil until GROUND BAGS
+
+-- Queues a loss for a player still in the game; a player who left loses it (reported).
+local function queueLoss(player, basket)
+	if SpillRules.total(basket) <= 0 then
+		return
+	end
+	if player.Parent ~= Players then
+		warn(
+			"[Eldoria] spill for "
+				.. player.Name
+				.. " lost: player left ("
+				.. SpillRules.total(basket)
+				.. " unit(s), saves are off)"
+		)
+		return
+	end
+	-- G2b-2b-3b: the queue is bounded (SpillRules.MAX_QUEUE_ENTRIES ids); what does not fit is lost.
+	local reportedLost = SpillRules.enqueue(spillQueue, player, basket)
+	if SpillRules.total(reportedLost) > 0 then
+		warn(
+			"[Eldoria] spill queue for "
+				.. player.Name
+				.. " is full: "
+				.. SpillRules.total(reportedLost)
+				.. " unit(s) lost (saves are off)"
+		)
+	end
+end
+
+-- Spills now when the ground-bag service exists, otherwise queues. Never throws.
+local function queueOrSpill(player, basket, origin, ignore)
+	local ok, err = pcall(function()
+		if spillLoss ~= nil then
+			spillLoss(player, basket, origin, ignore)
+		else
+			queueLoss(player, basket)
+		end
+	end)
+	if not ok then
+		warn("[Eldoria] spill failed: " .. tostring(err))
+	end
+end
+
 -- ========================= INVENTORY =========================
 
-local function syncInventory(player)
+-- G3b-2B: the ONE InventoryCommand RemoteEvent (docs/INVENTORY-PROTOCOL.md). Created further down
+-- (INVENTORY COMMANDS), after the ground bags and spillPosition exist; nil until then, and every
+-- push below is a no-op while it is nil.
+local inventoryCommandRemote = nil
+local lastPushedRev = {} -- [player] = revision of the last grid snapshot that reached FireClient
+
+-- Pushes the grid snapshot (Port.gridSnapshot already returns the encoded message). nil (port not
+-- ready) sends and records nothing; an unchanged revision is skipped unless forced. The revision is
+-- recorded ONLY after FireClient succeeded. Never throws, never yields.
+local function pushGridSnapshot(player, force)
+	local remote = inventoryCommandRemote
+	if remote == nil then
+		return
+	end
+	local okMsg, msg = pcall(SurvivorCorePort.gridSnapshot, player)
+	if not okMsg then
+		warn("[Eldoria] grid snapshot failed: " .. tostring(msg))
+		return
+	end
+	if msg == nil then
+		return
+	end
+	if not force and msg.rev == lastPushedRev[player] then
+		return
+	end
+	local okFire, err = pcall(function()
+		remote:FireClient(player, msg)
+	end)
+	if not okFire then
+		warn("[Eldoria] grid snapshot push failed: " .. tostring(err))
+		return
+	end
+	lastPushedRev[player] = msg.rev
+end
+
+local function syncInventory(player, force)
 	local inv = inventories[player]
 	if inv then
 		-- Layer 4A: the deferred inventory:changed flush skips this projection now.
@@ -54,17 +143,40 @@ local function syncInventory(player)
 		if bridge then
 			bridge:Fire(player, inv)
 		end
+		pushGridSnapshot(player, force)
 	end
 end
 
+-- G2b-2b-2: all or nothing. Returns Port.add's (ok, code); a refused add ("full") changes nothing,
+-- so the caller keeps the item in the world. Syncs only on success.
 local function addItem(player, itemId, count)
-	local inv = inventories[player]
-	if not inv or not ItemData.Get(itemId) then
-		return
+	if not inventories[player] then
+		return false, "unavailable"
 	end
-	SurvivorCorePort.add(player, itemId, count)
+	if not ItemData.Get(itemId) then
+		return false, "invalid"
+	end
+	local ok, code = SurvivorCorePort.add(player, itemId, count)
+	if not ok then
+		return false, code
+	end
 	inventories[player] = SurvivorCorePort.projection(player)
 	syncInventory(player)
+	return true
+end
+
+-- One all-or-nothing basket ({ [itemId] = count }); syncs only on success.
+local function addBasket(player, basket)
+	if not inventories[player] then
+		return false, "unavailable"
+	end
+	local ok, code = SurvivorCorePort.addBasket(player, basket)
+	if not ok then
+		return false, code
+	end
+	inventories[player] = SurvivorCorePort.projection(player)
+	syncInventory(player)
+	return true
 end
 
 local function removeItem(player, itemId, count)
@@ -101,6 +213,14 @@ local function notify(player, message, color)
 	Remotes.Notify:FireClient(player, message, color and tostring(color) or nil)
 end
 
+-- "Inventory full" through the existing Notify remote, at most once per player per 2 s.
+local fullReadyAt = {} -- [player] = os.clock() time of the next allowed notice; cleared on leave
+local function notifyFull(player)
+	if WorldGrantRules.allowNotify(fullReadyAt, player, os.clock(), WorldGrantRules.FULL_NOTIFY_SECONDS) then
+		notify(player, "Inventory full", "yellow")
+	end
+end
+
 -- Layer 3c: SurvivorCore Progression + Achievements (session-only counters, no XP). Booted here,
 -- after startHarvesting, so unlocks can use Eldoria's own notify (the vendor toast is off).
 if
@@ -113,9 +233,20 @@ end
 
 -- Layer 4B: SurvivorCore Quests (auto-start, session-only). Rewards are paid once per player and
 -- quest by the port (never by the vendor) and reach the client through the Layer 4A sync; this
--- callback only reports the payout through Eldoria's notify.
+-- callback reports the payout through Eldoria's notify and (G2b-2b-3a) spills payout.missing into
+-- a 'spill' ground bag at the player's root, queued until a live character exists; a player who
+-- already left loses it (reported).
 if
 	not SurvivorCorePort.startQuests(function(player, questId, payout)
+		local okSpill, spillErr = pcall(function()
+			local missing = SpillRules.fromMissing(type(payout) == "table" and payout.missing or nil)
+			if SpillRules.total(missing) > 0 then
+				queueOrSpill(player, missing, nil, nil)
+			end
+		end)
+		if not okSpill then
+			warn("[Eldoria] quest reward spill failed: " .. tostring(spillErr))
+		end
 		local message, color = QuestDefs.rewardMessage(
 			QuestDefs.get(QuestDefs.Defs, questId),
 			payout,
@@ -132,8 +263,10 @@ then
 	error("[Eldoria] SurvivorCore quests failed to start – server halted (no fallback quests).")
 end
 
--- Layer 5A: Hunger + Thirst only (slow drain, reset to full on respawn, session-only). They never
--- kill; EldoriaRegen.server.luau only slows health regeneration from them.
+-- Layer 5A: boots the survival-stat system. It always registers Energy (sprint needs it, so this boot
+-- is never skipped). Hunger + Thirst (slow drain, reset to full on respawn, session-only, never lethal)
+-- are registered only in hardcore mode (GameMode.rules(CURRENT).survival, ADR 0020); EldoriaRegen
+-- treats missing attributes as fed, so normal-mode regeneration is unaffected.
 if not SurvivorCorePort.startSurvival() then
 	error(
 		"[Eldoria] SurvivorCore survival stats failed to start – server halted (no fallback survival stats)."
@@ -159,6 +292,10 @@ local function prototypeGrip(weaponType)
 end
 
 local function makeToolInstance(player, itemId)
+	-- G2b-2b-2: no ledger entry => no Tool (starter kit, persistence EquippedTools, hotbar equip).
+	if not ((SurvivorCorePort.projection(player)[itemId] or 0) >= 1) then
+		return
+	end
 	local data = ItemData.Get(itemId)
 	if not data or data.Type ~= "Tool" then
 		return
@@ -420,16 +557,26 @@ task.spawn(function()
 			notify(player, "The chest is empty.", "yellow")
 			return
 		end
-		chestOpened[player.UserId] = true
-		addItem(player, "Wood", 4)
-		addItem(player, "Stone", 2)
-		addItem(player, "Herb", 2)
+		-- G2b-2b-2: ONE all-or-nothing basket. On refusal ("full") the chest stays unopened for this
+		-- player; chestOpened, the notice and the sync happen only after success.
+		local basket = { Wood = 4, Stone = 2, Herb = 2 }
 		-- Layer 5B: the only source of the placeholder food/water. The chest exists only in the
 		-- Studio world (this block returns silently without it) and chestOpened is cleared on
 		-- leave, so a rejoin grants it again.
-		addItem(player, "WaterFlask", 2)
-		addItem(player, "Bread", 2)
-		addItem(player, "Wildberries", 3)
+		if GameMode.rules(GameMode.CURRENT).survival then
+			-- Food heals only through survival items; without survival it would be eaten at full HP.
+			basket.WaterFlask = 2
+			basket.Bread = 2
+			basket.Wildberries = 3
+		end
+		local ok, code = addBasket(player, basket)
+		if not ok then
+			if code == "full" then
+				notifyFull(player)
+			end
+			return
+		end
+		chestOpened[player.UserId] = true
 		notify(player, "You found some supplies!", "green")
 	end)
 end)
@@ -598,12 +745,43 @@ local function makeEnemy(config, position)
 		local killerId = model:GetAttribute("LastDamagerUserId")
 		local killer = killerId and Players:GetPlayerByUserId(killerId)
 		if killer then
-			local lootId = model:GetAttribute("Loot")
-			local min = model:GetAttribute("LootMin") or 1
-			local max = model:GetAttribute("LootMax") or 1
-			local count = math.random(min, max)
-			addItem(killer, lootId, count)
-			notify(killer, "Looted " .. count .. "x " .. ItemData.Get(lootId).Name, "green")
+			-- G2b-2b-3a: place what fits (addUpTo), announce only that, and spill the rest as a
+			-- 'spill' ground bag at the enemy's ground position (owner = killer, metadata only),
+			-- before the body is destroyed. A spill failure never breaks the death flow.
+			local okLoot, lootErr = pcall(function()
+				local lootId = model:GetAttribute("Loot")
+				local min = model:GetAttribute("LootMin") or 1
+				local max = model:GetAttribute("LootMax") or 1
+				local count = math.random(min, max)
+				local origin = root.Position
+				local placed = 0
+				if type(lootId) == "string" then
+					placed = SurvivorCorePort.addUpTo(killer, lootId, count)
+				end
+				local rest = SpillRules.remainder(count, placed)
+				placed = count - rest
+				-- G2b-2b-3b ordering: spill the remainder FIRST (queueOrSpill never throws), then
+				-- sync and notify, so a throw in the projection, sync or notify cannot lose it.
+				if rest > 0 and type(lootId) == "string" then
+					queueOrSpill(killer, { [lootId] = rest }, origin, model)
+				elseif rest > 0 then
+					warn("[Eldoria] enemy loot id is not a string: " .. tostring(lootId))
+				end
+				if placed > 0 then
+					if inventories[killer] then
+						inventories[killer] = SurvivorCorePort.projection(killer)
+						syncInventory(killer)
+					end
+					local data = ItemData.Get(lootId)
+					notify(killer, "Looted " .. placed .. "x " .. (data and data.Name or lootId), "green")
+				end
+				if rest > 0 and type(lootId) == "string" then
+					notifyFull(killer)
+				end
+			end)
+			if not okLoot then
+				warn("[Eldoria] enemy loot failed: " .. tostring(lootErr))
+			end
 		end
 		model:SetAttribute("Dead", true)
 		task.delay(3, function()
@@ -938,12 +1116,27 @@ end)
 -- Top-up, not add: each starter tool is raised to quantity 1 only if missing (the session
 -- default already holds an OldSword). replaceInventory re-runs the top-up after every
 -- Port.replace, so the persistence load order cannot duplicate or lose a starter tool.
+-- A refused top-up is NOT spilled (G2b-2b-3a): it is an unmade grant, not owned value, and every
+-- replace re-runs the top-up, so spilling it would farm duplicate kits. It only warns once.
 
 local starterKitGranted = {}
+local starterRefusalWarned = {} -- [userId] = true after the first refused top-up warning
 
 local function topUpStarterKit(player)
 	for _, entry in ipairs(Adapter.starterTopUp(inventories[player], Adapter.STARTER_TOOLS)) do
-		addItem(player, entry.itemId, entry.qty)
+		local ok, code = addItem(player, entry.itemId, entry.qty)
+		if not ok and not starterRefusalWarned[player.UserId] then
+			starterRefusalWarned[player.UserId] = true
+			warn(
+				"[Eldoria] starter kit top-up refused for "
+					.. player.Name
+					.. ": "
+					.. tostring(entry.itemId)
+					.. " ("
+					.. tostring(code)
+					.. ")"
+			)
+		end
 	end
 end
 
@@ -959,46 +1152,50 @@ task.spawn(function()
 		starterKitGranted[player.UserId] = true
 
 		topUpStarterKit(player)
+		-- Name only the starter tools the ledger actually holds (a refused top-up grants no Tool).
+		local names = {}
 		for _, itemId in ipairs(Adapter.STARTER_TOOLS) do
 			makeToolInstance(player, itemId)
+			if (SurvivorCorePort.projection(player)[itemId] or 0) >= 1 then
+				table.insert(names, ItemData.Get(itemId).Name)
+			end
 		end
-		Remotes.Notify:FireClient(
-			player,
-			"You set out with an Old Sword, a Stone Axe and a Stone Pickaxe.",
-			"green"
-		)
+		if #names > 0 then
+			Remotes.Notify:FireClient(
+				player,
+				"You set out with: " .. table.concat(names, ", ") .. ".",
+				"green"
+			)
+		end
 	end)
 end)
 
 Players.PlayerRemoving:Connect(function(player)
 	starterKitGranted[player.UserId] = nil
+	starterRefusalWarned[player.UserId] = nil
 end)
 
 -- ========================= PLAYERS =========================
 
--- Loot chests hand their rewards through this bridge
-local lootBridge = ServerStorage:FindFirstChild("EldoriaLootBridge")
-if lootBridge then
-	lootBridge.Event:Connect(function(player, itemId, count)
-		if inventories[player] then
-			addItem(player, itemId, count)
-			syncInventory(player)
-		end
-	end)
-end
-
--- World pickups hand their items through this bridge
-task.spawn(function()
-	local pickupBridge = ServerStorage:WaitForChild("EldoriaPickupCollected", 30)
-	if not pickupBridge then
-		return
+-- G2b-2b-2: the ONE world grant bridge (pickups, loot chests, Studio harness). All or nothing:
+-- returns (ok, code); a refused item stays in the world. The handler never yields; OnInvoke is set
+-- before the bridge is parented, so an Invoke can never wait on a missing handler.
+local grantItemFunc = Instance.new("BindableFunction")
+grantItemFunc.Name = "EldoriaGrantItem"
+grantItemFunc.OnInvoke = function(player, itemId, count)
+	if typeof(player) ~= "Instance" or not player:IsA("Player") then
+		return false, "invalid"
 	end
-	pickupBridge.Event:Connect(function(player, itemId, count)
-		if inventories[player] then
-			addItem(player, itemId, count)
-		end
-	end)
-end)
+	if type(itemId) ~= "string" or not WorldGrantRules.validCount(count) then
+		return false, "invalid"
+	end
+	local ok, code = addItem(player, itemId, count)
+	if not ok and code == "full" then
+		notifyFull(player)
+	end
+	return ok, code
+end
+grantItemFunc.Parent = ServerStorage
 
 -- ========================= PERSISTENCE BRIDGES =========================
 -- Used by EldoriaPersistence to load and save player data.
@@ -1025,12 +1222,24 @@ end
 
 -- Every Port.replace goes through here: if the starter kit was already granted this session,
 -- the top-up runs again so a later load cannot remove (or, via the top-up, duplicate) it.
+-- G2b-2b-3a: each Port.replace overwrites the Port's load overflow, so it is taken right here EVERY
+-- time (never later) and spilled at the player's root when a live character exists, otherwise
+-- queued until CharacterAdded (hookDeath). Unknown ids in it are reported lost.
 local function replaceInventory(player, v1Inventory)
 	inventories[player] = SurvivorCorePort.replace(player, v1Inventory)
+	local okTake, loadOverflow = pcall(SurvivorCorePort.takeLoadOverflow, player)
+	-- G2b-2b-3b ordering: the overflow just taken is spilled/queued BEFORE topUpStarterKit and
+	-- syncInventory run (queueOrSpill never throws), so a throw there cannot lose it.
+	if not okTake then
+		warn("[Eldoria] takeLoadOverflow failed: " .. tostring(loadOverflow))
+	elseif type(loadOverflow) == "table" and #loadOverflow > 0 then
+		queueOrSpill(player, SpillRules.fromOverflow(loadOverflow), nil, nil)
+	end
 	if starterKitGranted[player.UserId] then
 		topUpStarterKit(player)
 	end
-	syncInventory(player)
+	-- G3b-2B: forced, so the client always gets the grid of the inventory just replaced.
+	syncInventory(player, true)
 end
 
 setInvEvent.Event:Connect(function(player, inv)
@@ -1046,6 +1255,406 @@ equipToolEvent.Event:Connect(function(player, itemId)
 	end
 end)
 
+-- ========================= GROUND BAGS (L7b-2, ADR 0021) =========================
+-- A dead body or bag is ONE container; items are taken one by one, "take all" only into an empty
+-- inventory. Logic lives in GroundBagService (injected effects); this is the production wiring.
+
+local GroundBagCore = require(ReplicatedStorage.Eldoria.GroundBagCore)
+local GroundBagService = require(script.Parent.GroundBagService)
+
+local GridInventory = require(ReplicatedStorage.Eldoria.GridInventory)
+
+local BAG_PICKUP_INTERVAL = 0.25
+-- G3c-2: true = the bag prompt opens the loot window (lootTake/lootTakeAll via InventoryCommand);
+-- false = the interim direct take. Now true: the G4b client is merged and smoke-tested in Studio.
+local BAG_OPEN_VIA_PROMPT = true
+local bagReadyAt = {} -- [player] = os.clock() time when the next pickup is allowed
+
+-- "Empty" means nothing beyond the starter kit (at most one of each starter tool): the kit is never
+-- dropped, so a respawned player would otherwise never qualify for take-all.
+local function isInventoryEmpty(player)
+	local starters = {}
+	for _, id in ipairs(Adapter.STARTER_TOOLS) do
+		starters[id] = true
+	end
+	for id, count in pairs(SurvivorCorePort.projection(player)) do
+		if not (starters[id] and count <= 1) then
+			return false
+		end
+	end
+	return true
+end
+
+-- All bag visuals live under one Folder so the death raycast can ignore them.
+local bagFolder = Instance.new("Folder")
+bagFolder.Name = "EldoriaGroundBags"
+bagFolder.Parent = workspace
+
+-- Roblox section: the only ProximityPrompt this module's bags create.
+local function makeBagVisual(position, kind, handlers)
+	local part = Instance.new("Part")
+	part.Name = if kind == "death" then "Body" else "Bag"
+	part.Anchored = true
+	part.CanCollide = false
+	part.Size = Vector3.new(1.6, 0.8, 1.2)
+	part.Color = Color3.fromRGB(139, 105, 60)
+	part.Material = Enum.Material.Fabric
+	part.Position = Vector3.new(position.x, position.y, position.z)
+	part:SetAttribute("BagKind", kind) -- display only, never identity
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = if BAG_OPEN_VIA_PROMPT then "Open" else "Take item"
+	prompt.ObjectText = if kind == "death" then "Body" else "Bag"
+	prompt.HoldDuration = 0.5
+	prompt.RequiresLineOfSight = false
+	prompt.MaxActivationDistance = 8
+	prompt.Parent = part
+	prompt.Triggered:Connect(handlers.onTrigger)
+	part.Destroying:Connect(handlers.onGone)
+	part.Parent = bagFolder
+	return part
+end
+
+local groundBags = GroundBagService.new({
+	core = GroundBagCore,
+	addUpTo = function(player, itemId, n)
+		return SurvivorCorePort.addUpTo(player, itemId, n)
+	end,
+	drainForDeath = function(player, starters, equippedIds)
+		return SurvivorCorePort.drainForDeath(player, starters, equippedIds)
+	end,
+	-- G2b-2b-2: the fit oracle, so an entry that does not fit no longer blocks the others.
+	fits = function(p, id)
+		return SurvivorCorePort.fitCount(p, id)
+	end,
+	notify = function(player, text)
+		notify(player, text, "yellow")
+	end,
+	resync = function(player)
+		if inventories[player] then
+			inventories[player] = SurvivorCorePort.projection(player)
+			syncInventory(player)
+		end
+	end,
+	now = os.clock,
+	delay = function(seconds, fn)
+		return task.delay(seconds, fn)
+	end,
+	cancel = function(handle)
+		task.cancel(handle)
+	end,
+	makeVisual = makeBagVisual,
+	isAlive = function(player)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		return humanoid ~= nil and humanoid.Health > 0
+	end,
+	rootPosition = function(player)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		return root and root.Position
+	end,
+	itemKnown = function(itemId)
+		return ItemData.Get(itemId) ~= nil
+	end,
+	isInventoryEmpty = isInventoryEmpty,
+	tryAcquire = function(player, now)
+		local ready = bagReadyAt[player]
+		if ready ~= nil and ready > now then
+			return false
+		end
+		bagReadyAt[player] = now + BAG_PICKUP_INTERVAL
+		return true
+	end,
+	forgetCooldown = function(player)
+		bagReadyAt[player] = nil
+	end,
+	warn = function(text)
+		warn(text)
+	end,
+	-- G3c-2 loot window (docs/INVENTORY-PROTOCOL.md).
+	openViaPrompt = BAG_OPEN_VIA_PROMPT,
+	-- All-or-nothing grant through the Port. Nothing after the grant may raise: the projection and
+	-- sync step is pcall-wrapped, so a granted basket always answers true (GroundBagService treats
+	-- a raise as "maybe granted" and removes the entry).
+	addBasket = function(player, basket)
+		if not inventories[player] then
+			return false, "unavailable"
+		end
+		local ok, code = SurvivorCorePort.addBasket(player, basket)
+		if not ok then
+			return false, code
+		end
+		local okSync, syncErr = pcall(function()
+			inventories[player] = SurvivorCorePort.projection(player)
+			syncInventory(player)
+		end)
+		if not okSync then
+			warn("[GroundBag] sync after loot grant failed: " .. tostring(syncErr))
+		end
+		return true
+	end,
+	footprint = function(itemId)
+		local def = ItemData.Get(itemId)
+		if not def then
+			return 1, 1
+		end
+		return GridInventory.footprint(def, false)
+	end,
+	-- Late-bound: the InventoryCommand remote is created further down.
+	send = function(player, message)
+		local remote = inventoryCommandRemote
+		if remote == nil then
+			return
+		end
+		local okFire, err = pcall(function()
+			remote:FireClient(player, message)
+		end)
+		if not okFire then
+			warn("[GroundBag] loot message push failed: " .. tostring(err))
+		end
+	end,
+	gridRev = function(player)
+		return SurvivorCorePort.revision(player)
+	end,
+})
+
+script.Destroying:Connect(function()
+	groundBags:shutdown()
+end)
+
+-- G2b-2b-3a spill bags. Position: `origin` (enemy loot) or the player's live root, grounded by a
+-- 60-stud raycast that ignores `ignore` (the enemy model or the character) and the bag folder, then
+-- Adapter.bagPosition (spawn fallback). Without a position the loss is queued.
+local function spillPosition(player, origin, ignore)
+	if origin == nil then
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not (root and humanoid and humanoid.Health > 0) then
+			return nil
+		end
+		origin = root.Position
+		ignore = character
+	end
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = if ignore then { ignore, bagFolder } else { bagFolder }
+	local hit = workspace:Raycast(origin, Vector3.new(0, -60, 0), params)
+	local spawnPart = workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+	return Adapter.bagPosition(
+		origin,
+		if hit then hit.Position else origin,
+		spawnPart and spawnPart.Position,
+		workspace.FallenPartsDestroyHeight
+	)
+end
+
+local function isKnownItem(itemId)
+	return ItemData.Get(itemId) ~= nil
+end
+
+-- At the player's root (origin nil) the queued basket is merged in, so one call flushes the queue.
+-- One spawnBag per 64-entry chunk; failed chunks and cut entries are re-queued, unknown ids are
+-- reported lost (GroundBagCore.normalize would drop them silently).
+spillLoss = function(player, basket, origin, ignore)
+	local pending = basket
+	if origin == nil then
+		pending = SpillRules.merge(SpillRules.take(spillQueue, player), basket)
+	end
+	if SpillRules.total(pending) <= 0 then
+		return
+	end
+	local okPos, position = pcall(spillPosition, player, origin, ignore)
+	if not okPos then
+		warn("[Eldoria] spill position failed: " .. tostring(position))
+	end
+	if not okPos or position == nil then
+		queueLoss(player, pending)
+		return
+	end
+	local result = SpillRules.flush(pending, isKnownItem, function(chunk)
+		return groundBags:spawnBag(position, chunk, "spill", player.UserId)
+	end)
+	for itemId, n in pairs(result.unknown) do
+		warn("[Eldoria] spill lost " .. n .. "x unknown item id " .. tostring(itemId))
+	end
+	if SpillRules.total(result.requeue) > 0 then
+		warn("[Eldoria] spill bag spawn failed or cut for " .. player.Name .. "; items queued")
+		queueLoss(player, result.requeue)
+	end
+end
+
+local function hookDeath(player, character)
+	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
+	if not humanoid then
+		return
+	end
+	humanoid.Died:Once(function()
+		local okHook, hookErr = pcall(function()
+			-- Collected synchronously: Tools may be destroyed with the character right after.
+			local equippedIds = {}
+			local function collect(container)
+				if not container then
+					return
+				end
+				for _, child in ipairs(container:GetChildren()) do
+					local id = child:IsA("Tool") and child:GetAttribute("ItemId")
+					if type(id) == "string" then
+						table.insert(equippedIds, id)
+					end
+				end
+			end
+			collect(character)
+			collect(player:FindFirstChildOfClass("Backpack"))
+			local root = character:FindFirstChild("HumanoidRootPart")
+			local death = root and root.Position
+			local ground = nil
+			if death then
+				local params = RaycastParams.new()
+				local ignore = { character, bagFolder }
+				for _, other in ipairs(Players:GetPlayers()) do
+					if other.Character and other.Character ~= character then
+						table.insert(ignore, other.Character)
+					end
+				end
+				params.FilterDescendantsInstances = ignore
+				local hit = workspace:Raycast(death, Vector3.new(0, -60, 0), params)
+				ground = if hit then hit.Position else death
+			end
+			local spawnPart = workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+			local pos = Adapter.bagPosition(
+				death,
+				ground,
+				spawnPart and spawnPart.Position,
+				workspace.FallenPartsDestroyHeight
+			)
+			groundBags:onDeath(player, equippedIds, pos)
+		end)
+		if not okHook then
+			warn("[GroundBag] death hook: " .. tostring(hookErr))
+		end
+	end)
+	-- G2b-2b-3a: a new live character flushes the player's queued spill at its root.
+	local root = character:FindFirstChild("HumanoidRootPart")
+		or character:WaitForChild("HumanoidRootPart", 10)
+	if root then
+		queueOrSpill(player, {}, nil, nil)
+	end
+end
+
+-- ========================= INVENTORY COMMANDS (G3b-2B, ADR 0022) =========================
+-- The handler (src/server/InventoryCommands.luau) is pure and fully synchronous; this is the
+-- production wiring. Created after the ground bags and spillPosition, before onPlayerAdded.
+
+local InventoryCommands = require(script.Parent.InventoryCommands)
+local InventoryProtocol = require(ReplicatedStorage.Eldoria.InventoryProtocol)
+
+-- Server-side root position only (the same grounded position a spill uses).
+local function dropPosition(player)
+	return spillPosition(player, nil, nil)
+end
+
+-- Destroys every materialized Tool of itemId in Character and Backpack (Hotbar findTool pattern).
+local function destroyItemTools(player, itemId)
+	local function sweep(container)
+		if not container then
+			return
+		end
+		for _, child in ipairs(container:GetChildren()) do
+			if child:IsA("Tool") and child:GetAttribute("ItemId") == itemId then
+				child:Destroy()
+			end
+		end
+	end
+	sweep(player.Character)
+	sweep(player:FindFirstChildOfClass("Backpack"))
+end
+
+local inventoryCommands = InventoryCommands.new({
+	protocol = InventoryProtocol,
+	layout = function(p, op)
+		return SurvivorCorePort.layout(p, op)
+	end,
+	dropStack = function(p, id, n)
+		return SurvivorCorePort.dropStack(p, id, n)
+	end,
+	restoreDropped = function(p, basket)
+		return SurvivorCorePort.restoreDropped(p, basket)
+	end,
+	revision = function(p)
+		return SurvivorCorePort.revision(p)
+	end,
+	gridSnapshot = function(p)
+		return SurvivorCorePort.gridSnapshot(p)
+	end,
+	spawnDrop = InventoryCommands.makeSpawnDrop(groundBags, dropPosition),
+	countDropBags = function(userId)
+		return groundBags:countLive(userId, "drop")
+	end,
+	bagCount = function()
+		return groundBags:count()
+	end,
+	maxBags = GroundBagCore.MAX_BAGS,
+	isAlive = function(p)
+		local character = p.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		return p.Parent == Players
+			and character ~= nil
+			and character.Parent ~= nil
+			and humanoid ~= nil
+			and humanoid.Health > 0
+	end,
+	position = dropPosition,
+	destroyTools = destroyItemTools,
+	ledgerCount = function(p, id)
+		return SurvivorCorePort.projection(p)[id] or 0
+	end,
+	known = isKnownItem,
+	send = function(p, msg)
+		local remote = inventoryCommandRemote
+		if remote ~= nil then
+			remote:FireClient(p, msg)
+		end
+	end,
+	-- Only while the player still has an inventory: a command after PlayerRemoving must not
+	-- recreate an entry.
+	resync = function(p)
+		if inventories[p] then
+			inventories[p] = SurvivorCorePort.projection(p)
+			syncInventory(p, true)
+		end
+	end,
+	spill = function(p, basket)
+		queueOrSpill(p, basket, nil, nil)
+	end,
+	now = os.clock,
+	warn = function(text)
+		warn(text)
+	end,
+	-- G3c-2 loot ops: the service answers a code and sends its own pushes; InventoryCommands
+	-- answers every lootClose with lootClosed.
+	lootTake = function(p, bagId, itemId)
+		return groundBags:takeEntry(p, bagId, itemId)
+	end,
+	lootTakeAll = function(p, bagId)
+		return groundBags:takeAll(p, bagId)
+	end,
+	lootClose = function(p, bagId)
+		groundBags:closeViewer(p, bagId)
+	end,
+})
+
+-- OnServerEvent is connected BEFORE the remote is parented, so no command can arrive unhandled.
+-- The handler never yields; a throw is caught and reported.
+local commandRemote = Instance.new("RemoteEvent")
+commandRemote.Name = "InventoryCommand"
+commandRemote.OnServerEvent:Connect(function(player, raw)
+	local ok, err = pcall(inventoryCommands.handle, player, raw)
+	if not ok then
+		warn("[Eldoria] inventory command failed: " .. tostring(err))
+	end
+end)
+commandRemote.Parent = ReplicatedStorage
+inventoryCommandRemote = commandRemote
+
 local function onPlayerAdded(player)
 	replaceInventory(player, {
 		OldSword = 1,
@@ -1053,6 +1662,17 @@ local function onPlayerAdded(player)
 		Herb = 1,
 		HealingSalve = 1,
 	})
+	-- L7b-2: death drop hook; also covers a character that already exists.
+	player.CharacterAdded:Connect(function(character)
+		-- G3b-2B: forced grid push for the new character, before hookDeath can yield.
+		if inventories[player] then
+			pushGridSnapshot(player, true)
+		end
+		hookDeath(player, character)
+	end)
+	if player.Character then
+		task.spawn(hookDeath, player, player.Character)
+	end
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
@@ -1063,7 +1683,22 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	inventories[player] = nil
 	SurvivorCorePort.forget(player)
+	inventoryCommands.forget(player)
+	lastPushedRev[player] = nil
 	chestOpened[player.UserId] = nil
+	fullReadyAt[player] = nil
+	groundBags:forgetPlayer(player)
+	-- G2b-2b-3a: a queued spill that never found a live character is lost (saves are OFF).
+	local droppedSpill = SpillRules.drop(spillQueue, player)
+	if SpillRules.total(droppedSpill) > 0 then
+		warn(
+			"[Eldoria] spill queue for "
+				.. player.Name
+				.. " dropped on leave: "
+				.. SpillRules.total(droppedSpill)
+				.. " unit(s) lost (saves are off)"
+		)
+	end
 end)
 
 print("[Eldoria] Server systems online.")

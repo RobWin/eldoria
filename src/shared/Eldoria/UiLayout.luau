@@ -1,0 +1,955 @@
+--!strict
+-- Pure UI layout maths (no Roblox types): grid cells, bar fractions, tooltip placement, labels.
+
+local UiLayout = {}
+
+local function finite(x: any): boolean
+	return type(x) == "number" and x == x and x ~= math.huge and x ~= -math.huge
+end
+
+-- 0..1, NaN/inf/non-number safe (NaN, -inf and negatives -> 0; +inf -> 1).
+function UiLayout.clampFraction(x: any): number
+	if type(x) ~= "number" or x ~= x then
+		return 0
+	end
+	if x >= 1 then
+		return 1
+	end
+	if x <= 0 then
+		return 0
+	end
+	return x
+end
+
+function UiLayout.barFraction(value: any, max: any): number
+	if not finite(value) or not finite(max) or (max :: number) <= 0 then
+		return 0
+	end
+	return UiLayout.clampFraction((value :: number) / (max :: number))
+end
+
+-- index is 1-based; row-major. Columns below 1 are treated as 1.
+function UiLayout.gridCell(
+	index: number,
+	columns: number,
+	cellSize: number,
+	gap: number
+): { col: number, row: number, x: number, y: number }
+	local cols = math.max(1, math.floor(if finite(columns) then columns else 1))
+	local i = math.max(1, math.floor(if finite(index) then index else 1)) - 1
+	local col = i % cols
+	local row = i // cols
+	local step = cellSize + gap
+	return { col = col, row = row, x = col * step, y = row * step }
+end
+
+function UiLayout.gridRows(count: number, columns: number): number
+	local cols = math.max(1, math.floor(if finite(columns) then columns else 1))
+	local n = math.max(0, math.floor(if finite(count) then count else 0))
+	return (n + cols - 1) // cols
+end
+
+-- Top-left position that keeps the tooltip fully inside the viewport. The tooltip sits right/below the
+-- cursor and flips left/up near the right/bottom edges; the result is finally clamped inside the view.
+function UiLayout.tooltipPosition(
+	mouseX: number,
+	mouseY: number,
+	tipW: number,
+	tipH: number,
+	viewW: number,
+	viewH: number,
+	margin: number
+): { x: number, y: number }
+	local m = if finite(margin) then math.max(0, margin) else 0
+	local mx = if finite(mouseX) then mouseX else 0
+	local my = if finite(mouseY) then mouseY else 0
+	-- Non-finite sizes are treated as empty so the result is always a finite position.
+	local tw = if finite(tipW) then math.max(0, tipW) else 0
+	local th = if finite(tipH) then math.max(0, tipH) else 0
+	local vw = if finite(viewW) then math.max(0, viewW) else 0
+	local vh = if finite(viewH) then math.max(0, viewH) else 0
+	local x = mx + m
+	local y = my + m
+	if x + tw > vw then
+		x = mx - m - tw
+	end
+	if y + th > vh then
+		y = my - m - th
+	end
+	x = math.max(0, math.min(x, vw - tw))
+	y = math.max(0, math.min(y, vh - th))
+	return { x = x, y = y }
+end
+
+---------------------------------------------------------------------------------------------------
+-- HUD layout (pixels from the bottom edge). One source for the hotbar, the Hunger/Thirst bars and the
+-- stamina bar so the three HUD scripts cannot drift into each other.
+---------------------------------------------------------------------------------------------------
+
+-- The Inventory/Crafting toggle buttons are OWNED by EldoriaClient (two 120x36 buttons at x = 14 and
+-- x = 142, 14 px above the bottom, default screen insets). These numbers only mirror them so the HUD
+-- can keep clear; if EldoriaClient moves the buttons, update them here and the overlap test follows.
+UiLayout.HUD_LEFT = 14
+UiLayout.BUTTON_ROW_BOTTOM = 14
+UiLayout.BUTTON_ROW_HEIGHT = 36
+UiLayout.BUTTON_ROW_LEFT = 14
+UiLayout.BUTTON_ROW_RIGHT = 262 -- 14 + 120 + 8 + 120
+
+UiLayout.HOTBAR_BOTTOM = 12
+UiLayout.HOTBAR_GAP = 6
+UiLayout.HOTBAR_BASE = 54
+UiLayout.HOTBAR_BASE_TOUCH = 64
+UiLayout.HOTBAR_MIN = 32
+UiLayout.NAME_LABEL_WIDTH = 300
+UiLayout.NAME_LABEL_HEIGHT = 20
+UiLayout.NAME_LABEL_GAP = 6 -- between the hotbar top and the label bottom
+
+UiLayout.NEEDS_BOTTOM = 58
+UiLayout.NEEDS_BAR_WIDTH = 180
+UiLayout.NEEDS_BAR_HEIGHT = 16
+UiLayout.NEEDS_GAP = 4
+UiLayout.STAMINA_GAP = 4 -- between the Hunger/Thirst block and the stamina bar
+UiLayout.STAMINA_BAR_HEIGHT = 12
+
+export type Block = { left: number, right: number, bottom: number, top: number }
+
+-- Hotbar slot size: 54 (64 on touch), shrunk so the row fits 94% of the width, never below 32.
+function UiLayout.hotbarSlotSize(viewW: number, count: number, touch: boolean): number
+	local base = if touch then UiLayout.HOTBAR_BASE_TOUCH else UiLayout.HOTBAR_BASE
+	local n = math.max(1, math.floor(if finite(count) then count else 1))
+	local w = if finite(viewW) then math.max(0, viewW) else 0
+	local fit = math.floor((w * 0.94 - UiLayout.HOTBAR_GAP * (n - 1)) / n)
+	return math.max(UiLayout.HOTBAR_MIN, math.min(base, fit))
+end
+
+-- Bottom offsets and sizes for every HUD block at the given viewport width. `blocks` holds each
+-- block's rectangle in pixels from the left/bottom edge (hotbar and name label are centred).
+function UiLayout.hud(
+	viewW: number,
+	count: number,
+	touch: boolean,
+	survival: boolean
+): {
+	slotSize: number,
+	hotbarBottom: number,
+	hotbarWidth: number,
+	nameBottom: number,
+	needsBottom: number,
+	needsHeight: number,
+	staminaBottom: number,
+	blocks: { [string]: Block },
+}
+	local n = math.max(1, math.floor(if finite(count) then count else 1))
+	local w = if finite(viewW) then math.max(0, viewW) else 0
+	local slot = UiLayout.hotbarSlotSize(w, n, touch)
+	local hotbarW = n * slot + (n - 1) * UiLayout.HOTBAR_GAP
+	local nameBottom = UiLayout.HOTBAR_BOTTOM + slot + UiLayout.NAME_LABEL_GAP
+	-- Hunger/Thirst block: absent (height 0, stamina sits at NEEDS_BOTTOM) unless survival is on.
+	local needsHeight = if survival then 2 * UiLayout.NEEDS_BAR_HEIGHT + UiLayout.NEEDS_GAP else 0
+	local staminaBottom = UiLayout.NEEDS_BOTTOM + (if survival then needsHeight + UiLayout.STAMINA_GAP else 0)
+	local centre = w / 2
+	local blocks: { [string]: Block } = {
+		buttons = {
+			left = UiLayout.BUTTON_ROW_LEFT,
+			right = UiLayout.BUTTON_ROW_RIGHT,
+			bottom = UiLayout.BUTTON_ROW_BOTTOM,
+			top = UiLayout.BUTTON_ROW_BOTTOM + UiLayout.BUTTON_ROW_HEIGHT,
+		},
+		needs = {
+			left = UiLayout.HUD_LEFT,
+			right = UiLayout.HUD_LEFT + UiLayout.NEEDS_BAR_WIDTH,
+			bottom = UiLayout.NEEDS_BOTTOM,
+			top = UiLayout.NEEDS_BOTTOM + needsHeight,
+		},
+		stamina = {
+			left = UiLayout.HUD_LEFT,
+			right = UiLayout.HUD_LEFT + UiLayout.NEEDS_BAR_WIDTH,
+			bottom = staminaBottom,
+			top = staminaBottom + UiLayout.STAMINA_BAR_HEIGHT,
+		},
+		hotbar = {
+			left = centre - hotbarW / 2,
+			right = centre + hotbarW / 2,
+			bottom = UiLayout.HOTBAR_BOTTOM,
+			top = UiLayout.HOTBAR_BOTTOM + slot,
+		},
+		nameLabel = {
+			left = centre - UiLayout.NAME_LABEL_WIDTH / 2,
+			right = centre + UiLayout.NAME_LABEL_WIDTH / 2,
+			bottom = nameBottom,
+			top = nameBottom + UiLayout.NAME_LABEL_HEIGHT,
+		},
+	}
+	return {
+		slotSize = slot,
+		hotbarBottom = UiLayout.HOTBAR_BOTTOM,
+		hotbarWidth = hotbarW,
+		nameBottom = nameBottom,
+		needsBottom = UiLayout.NEEDS_BOTTOM,
+		needsHeight = needsHeight,
+		staminaBottom = staminaBottom,
+		blocks = blocks,
+	}
+end
+
+-- '' for 1 (or less), '2'..'999', then '1k' style (floor to one decimal below 10k, e.g. 1500 -> '1.5k').
+function UiLayout.formatCount(n: any): string
+	if not finite(n) then
+		return ""
+	end
+	local v = math.floor(n :: number)
+	if v <= 1 then
+		return ""
+	end
+	if v <= 999 then
+		return tostring(v)
+	end
+	if v < 10000 then
+		local tenths = v // 100 -- 10..99
+		if tenths % 10 == 0 then
+			return string.format("%dk", tenths // 10)
+		end
+		return string.format("%d.%dk", tenths // 10, tenths % 10)
+	end
+	if v < 1000000 then
+		return string.format("%dk", v // 1000)
+	end
+	return string.format("%dm", v // 1000000)
+end
+
+---------------------------------------------------------------------------------------------------
+-- Character sheet and crafting (U3). Pure: no Roblox types.
+---------------------------------------------------------------------------------------------------
+
+UiLayout.SHEET_WIDTH = 480
+UiLayout.SHEET_HEIGHT = 380
+UiLayout.SHEET_MARGIN = 16
+UiLayout.SHEET_HUD_GAP = 8 -- clear space between the sheet bottom and the highest HUD block
+
+local MISSING_TEXT = "--"
+
+-- Trimmed decimal text (at most 2 decimals) for a finite number, nil otherwise.
+local function numberText(x: any): string?
+	if not finite(x) then
+		return nil
+	end
+	local text = string.format("%.2f", x :: number)
+	text = string.gsub(text, "0+$", "")
+	text = string.gsub(text, "%.$", "")
+	return text
+end
+
+export type StatLine = { label: string, value: string }
+
+-- Ordered label/value rows for the character sheet. A nil, NaN, infinite or wrongly typed field shows
+-- '--', never an invented number. Fields: health, maxHealth, race (string), walkSpeed, damageMult,
+-- harvestBonus, hunger, thirst, energy (the last three are percentages 0-100). Hunger and Thirst rows
+-- exist only when `survival` is true (hardcore mode); Energy is always shown.
+function UiLayout.statLines(fields: any, survival: boolean): { StatLine }
+	local f: { [string]: any } = if type(fields) == "table" then fields else {}
+	local function percent(x: any): string
+		local t = numberText(if finite(x) then math.floor((x :: number) + 0.5) else nil)
+		return if t then t .. "%" else MISSING_TEXT
+	end
+	local health = MISSING_TEXT
+	if finite(f.health) and finite(f.maxHealth) and (f.maxHealth :: number) > 0 then
+		health = (numberText(math.floor((f.health :: number) + 0.5)) :: string)
+			.. " / "
+			.. numberText(math.floor((f.maxHealth :: number) + 0.5)) :: string
+	end
+	local race = if type(f.race) == "string" and f.race ~= "" then f.race else MISSING_TEXT
+	local speed = numberText(f.walkSpeed)
+	local damage = numberText(f.damageMult)
+	local harvest = numberText(f.harvestBonus)
+	local lines: { StatLine } = {
+		{ label = "Health", value = health },
+		{ label = "Race", value = race },
+		{ label = "Walk speed (base)", value = speed or MISSING_TEXT },
+		{ label = "Damage", value = if damage then "x" .. damage else MISSING_TEXT },
+		{ label = "Harvest bonus", value = if harvest then "+" .. harvest else MISSING_TEXT },
+	}
+	if survival then
+		table.insert(lines, { label = "Hunger", value = percent(f.hunger) })
+		table.insert(lines, { label = "Thirst", value = percent(f.thirst) })
+	end
+	table.insert(lines, { label = "Energy", value = percent(f.energy) })
+	return lines
+end
+
+export type Rect = { x: number, y: number, w: number, h: number }
+
+-- Centred character-sheet rectangle (top-left pixels) that keeps clear of every HUD block: its bottom
+-- stays above the highest block of UiLayout.hud (+ gap). Clamped on small views, never negative.
+function UiLayout.sheetRect(viewW: any, viewH: any, survival: boolean): Rect
+	local w = if finite(viewW) then math.max(0, viewW :: number) else 0
+	local h = if finite(viewH) then math.max(0, viewH :: number) else 0
+	local blocks = UiLayout.hud(w, 6, false, survival).blocks
+	local highest = 0
+	for _, block in pairs(blocks) do
+		highest = math.max(highest, block.top)
+	end
+	local margin = UiLayout.SHEET_MARGIN
+	local availH = math.max(0, h - highest - UiLayout.SHEET_HUD_GAP - margin)
+	local sheetH = math.min(UiLayout.SHEET_HEIGHT, availH)
+	local sheetW = math.max(0, math.min(UiLayout.SHEET_WIDTH, w - 2 * margin))
+	return {
+		x = (w - sheetW) / 2,
+		y = margin + (availH - sheetH) / 2,
+		w = sheetW,
+		h = sheetH,
+	}
+end
+
+-- Camera distance (studs) that frames a box of sizeX x sizeY at the field of view (degrees). Always
+-- finite and positive: bad sizes fall back to a person-sized box, bad fov to 35 degrees.
+function UiLayout.viewportCameraDistance(sizeX: any, sizeY: any, fov: any): number
+	local sx = if finite(sizeX) and (sizeX :: number) > 0 then sizeX :: number else 4
+	local sy = if finite(sizeY) and (sizeY :: number) > 0 then sizeY :: number else 6
+	local degrees = if finite(fov) then math.clamp(fov :: number, 10, 120) else 35
+	local half = math.max(sx, sy) / 2
+	return half / math.tan(math.rad(degrees) / 2) * 1.2 + 1
+end
+
+-- Recipe ids ordered by display name (ties by id). nameOf may return nil; the id is used then.
+function UiLayout.recipeOrder(recipes: any, nameOf: any): { string }
+	local order: { string } = {}
+	if type(recipes) ~= "table" then
+		return order
+	end
+	local names: { [string]: string } = {}
+	for id in pairs(recipes :: { [any]: any }) do
+		if type(id) == "string" then
+			local name: any = nil
+			if type(nameOf) == "function" then
+				local ok, result = pcall(nameOf :: (string) -> any, id)
+				if ok then
+					name = result
+				end
+			end
+			names[id] = if type(name) == "string" then name else id
+			table.insert(order, id)
+		end
+	end
+	table.sort(order, function(a: string, b: string): boolean
+		if names[a] ~= names[b] then
+			return names[a] < names[b]
+		end
+		return a < b
+	end)
+	return order
+end
+
+-- True only when the recipe has at least one valid ingredient and counts[id] covers each need.
+-- Missing, NaN or non-number owned counts count as 0; a NaN/non-positive need makes it uncraftable.
+function UiLayout.canCraft(recipe: any, counts: any): boolean
+	if type(recipe) ~= "table" then
+		return false
+	end
+	local ingredients = (recipe :: { [string]: any }).Ingredients
+	if type(ingredients) ~= "table" then
+		return false
+	end
+	local have: { [any]: any } = if type(counts) == "table" then counts else {}
+	local any_ = false
+	for id, need in pairs(ingredients :: { [any]: any }) do
+		if not finite(need) or (need :: number) <= 0 then
+			return false
+		end
+		local owned = have[id]
+		if not finite(owned) or (owned :: number) < (need :: number) then
+			return false
+		end
+		any_ = true
+	end
+	return any_
+end
+
+-- 1..9 -> '1'..'9', 10 -> '0', anything else ''.
+function UiLayout.slotKeyLabel(index: number): string
+	if not finite(index) then
+		return ""
+	end
+	local i = math.floor(index)
+	if i >= 1 and i <= 9 then
+		return tostring(i)
+	end
+	if i == 10 then
+		return "0"
+	end
+	return ""
+end
+
+--[[
+	G4a: grid inventory layout maths and view model (pure, see docs/INVENTORY-PROTOCOL.md).
+	Cells are 0-based (like the protocol). A stack is { instanceId, itemId, quantity, secured, x, y,
+	rotated, w, h } where w, h are the EFFECTIVE footprint: the snapshot already swapped them when the
+	stack is rotated, so nothing here swaps a drawn stack again. Only a rotate PREVIEW swaps once.
+	Nothing here decides an outcome: the plan functions only say what the client would ASK the server.
+]]
+
+local function isCount(v: any): boolean
+	return finite(v) and (v :: number) >= 1 and (v :: number) % 1 == 0
+end
+
+-- Cell under a point (px, py in the same space as originX/originY). Gaps and points outside give nil.
+function UiLayout.cellFromPoint(
+	originX: any,
+	originY: any,
+	cellSize: any,
+	gap: any,
+	px: any,
+	py: any,
+	cols: any,
+	rows: any
+): (number?, number?)
+	if
+		not (
+			finite(originX)
+			and finite(originY)
+			and finite(cellSize)
+			and finite(gap)
+			and finite(px)
+			and finite(py)
+		)
+		or not isCount(cols)
+		or not isCount(rows)
+		or (cellSize :: number) <= 0
+		or (gap :: number) < 0
+	then
+		return nil, nil
+	end
+	local pitch = (cellSize :: number) + (gap :: number)
+	local rx = (px :: number) - (originX :: number)
+	local ry = (py :: number) - (originY :: number)
+	if rx < 0 or ry < 0 then
+		return nil, nil
+	end
+	local cx = math.floor(rx / pitch)
+	local cy = math.floor(ry / pitch)
+	if cx >= (cols :: number) or cy >= (rows :: number) then
+		return nil, nil
+	end
+	if rx - cx * pitch >= (cellSize :: number) or ry - cy * pitch >= (cellSize :: number) then
+		return nil, nil -- inside the gap between two cells
+	end
+	return cx, cy
+end
+
+-- Pixel rectangle (relative to the grid origin) of a fw x fh footprint whose top-left cell is (cx, cy).
+function UiLayout.footprintRect(
+	cx: number,
+	cy: number,
+	fw: number,
+	fh: number,
+	cellSize: number,
+	gap: number
+): { x: number, y: number, w: number, h: number }
+	local pitch = cellSize + gap
+	return {
+		x = cx * pitch,
+		y = cy * pitch,
+		w = fw * cellSize + math.max(0, fw - 1) * gap,
+		h = fh * cellSize + math.max(0, fh - 1) * gap,
+	}
+end
+
+-- Would a fw x fh footprint at (x, y) lie inside the grid and clear of every other stack?
+-- ignoreId is the stack being moved (it does not block itself). A preview only: the server decides.
+function UiLayout.fitsPreview(
+	stacks: any,
+	cols: any,
+	rows: any,
+	x: any,
+	y: any,
+	fw: any,
+	fh: any,
+	ignoreId: any?
+): boolean
+	if
+		not (isCount(cols) and isCount(rows) and isCount(fw) and isCount(fh))
+		or not (finite(x) and finite(y) and (x :: number) % 1 == 0 and (y :: number) % 1 == 0)
+		or type(stacks) ~= "table"
+	then
+		return false
+	end
+	local px, py = x :: number, y :: number
+	if
+		px < 0
+		or py < 0
+		or px + (fw :: number) > (cols :: number)
+		or py + (fh :: number) > (rows :: number)
+	then
+		return false
+	end
+	for _, s in ipairs(stacks) do
+		if s.instanceId ~= ignoreId then
+			if
+				px < s.x + s.w
+				and px + (fw :: number) > s.x
+				and py < s.y + s.h
+				and py + (fh :: number) > s.y
+			then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+-- Swapped footprint for a client-side rotate preview.
+function UiLayout.rotateFootprint(fw: number, fh: number): (number, number)
+	return fh, fw
+end
+
+-- Largest whole cell size that fits cols x rows into the available area, clamped to [minSize, maxSize].
+function UiLayout.cellSizeFor(
+	availW: any,
+	availH: any,
+	cols: any,
+	rows: any,
+	gap: any,
+	minSize: number,
+	maxSize: number
+): number
+	if not (finite(availW) and finite(availH) and finite(gap) and isCount(cols) and isCount(rows)) then
+		return minSize
+	end
+	local g = math.max(0, gap :: number)
+	local byW = ((availW :: number) - ((cols :: number) - 1) * g) / (cols :: number)
+	local byH = ((availH :: number) - ((rows :: number) - 1) * g) / (rows :: number)
+	return math.clamp(math.floor(math.min(byW, byH)), minSize, maxSize)
+end
+
+-- The stack covering cell (cx, cy), or nil.
+function UiLayout.stackAt(stacks: any, cx: any, cy: any): any?
+	if type(stacks) ~= "table" or not finite(cx) or not finite(cy) then
+		return nil
+	end
+	for _, s in ipairs(stacks) do
+		if
+			(cx :: number) >= s.x
+			and (cx :: number) < s.x + s.w
+			and (cy :: number) >= s.y
+			and (cy :: number) < s.y + s.h
+		then
+			return s
+		end
+	end
+	return nil
+end
+
+-- Token bucket for the client command throttle. state = { tokens, last } (create with throttleNew).
+function UiLayout.throttleNew(burst: number): { tokens: number, last: number? }
+	return { tokens = burst, last = nil }
+end
+
+function UiLayout.throttleTake(state: any, now: any, ratePerSecond: number, burst: number): boolean
+	if not finite(now) then
+		return false
+	end
+	if state.last ~= nil then
+		local dt = math.max(0, (now :: number) - state.last)
+		state.tokens = math.min(burst, state.tokens + dt * ratePerSecond)
+	end
+	state.last = now
+	if state.tokens >= 1 then
+		state.tokens -= 1
+		return true
+	end
+	return false
+end
+
+-- Short toast text for a server reject code; nil when nothing should be shown ('stale' only waits
+-- for the fresh snapshot that follows it).
+local REJECT_TEXT: { [string]: string } = {
+	full = "Inventory full",
+	no_room = "No room there",
+	not_allowed = "Not allowed",
+	rate_limited = "Too fast, slow down",
+	out_of_range = "Too far away",
+	unavailable = "Unavailable right now",
+	not_found = "Item no longer there",
+	busy = "Busy, try again",
+	bad_request = "Action rejected",
+}
+
+function UiLayout.rejectText(code: any): string?
+	if type(code) ~= "string" then
+		return nil
+	end
+	return REJECT_TEXT[code]
+end
+
+-- ----- view model (no Instances): snapshot state, selection, rotate preview, command planning -----
+
+export type InvModel = {
+	hasSnapshot: boolean,
+	rev: number,
+	cols: number,
+	rows: number,
+	stacks: { any },
+	selectedId: string?,
+	pendingRot: boolean, -- rotate preview is on for the selected stack
+}
+
+function UiLayout.invNewModel(): InvModel
+	return {
+		hasSnapshot = false,
+		rev = 0,
+		cols = 10,
+		rows = 6,
+		stacks = {},
+		selectedId = nil,
+		pendingRot = false,
+	}
+end
+
+-- Applies a snapshot that already passed InventoryProtocol.validateServerMessage. An older revision
+-- than the current one is ignored. Selection survives only while the stack still exists; the rotate
+-- preview is always cleared (the server layout is the truth). Returns true when applied.
+function UiLayout.invApplySnapshot(model: InvModel, snap: any): boolean
+	if type(snap) ~= "table" or snap.t ~= "snapshot" or type(snap.stacks) ~= "table" then
+		return false
+	end
+	if model.hasSnapshot and snap.rev < model.rev then
+		return false
+	end
+	model.hasSnapshot = true
+	model.rev = snap.rev
+	model.cols = snap.w
+	model.rows = snap.h
+	model.stacks = snap.stacks
+	model.pendingRot = false
+	if model.selectedId ~= nil then
+		local keep = false
+		for _, s in ipairs(model.stacks) do
+			if s.instanceId == model.selectedId then
+				keep = true
+				break
+			end
+		end
+		if not keep then
+			model.selectedId = nil
+		end
+	end
+	return true
+end
+
+function UiLayout.invSelected(model: InvModel): any?
+	if model.selectedId == nil then
+		return nil
+	end
+	for _, s in ipairs(model.stacks) do
+		if s.instanceId == model.selectedId then
+			return s
+		end
+	end
+	return nil
+end
+
+-- The footprint the selected stack would have after the pending rotate preview.
+function UiLayout.invPreviewSize(model: InvModel): (number?, number?)
+	local s = UiLayout.invSelected(model)
+	if not s then
+		return nil, nil
+	end
+	if model.pendingRot then
+		return UiLayout.rotateFootprint(s.w, s.h)
+	end
+	return s.w, s.h
+end
+
+-- Toggles the rotate preview of the selected stack. Returns false when nothing is selected or the
+-- stack is square (a square stack looks the same rotated).
+function UiLayout.invToggleRotate(model: InvModel): boolean
+	local s = UiLayout.invSelected(model)
+	if not s or s.w == s.h then
+		return false
+	end
+	model.pendingRot = not model.pendingRot
+	return true
+end
+
+function UiLayout.invDeselect(model: InvModel)
+	model.selectedId = nil
+	model.pendingRot = false
+end
+
+-- What a click on cell (cx, cy) would do. Never mutates the model. kind is one of:
+--   select (stack = the stack to select), deselect, move, rotate, merge (cmd = the protocol command),
+--   blocked (the selected stack cannot go there; rect = the previewed footprint), none.
+-- rect = { x, y, w, h } in cells, for the green/red highlight.
+function UiLayout.invPlan(model: InvModel, cx: any, cy: any): any
+	if not model.hasSnapshot or not finite(cx) or not finite(cy) then
+		return { kind = "none" }
+	end
+	local sel = UiLayout.invSelected(model)
+	local hit = UiLayout.stackAt(model.stacks, cx, cy)
+	if not sel then
+		if hit then
+			return { kind = "select", stack = hit, rect = { x = hit.x, y = hit.y, w = hit.w, h = hit.h } }
+		end
+		return { kind = "none" }
+	end
+	if hit and hit.instanceId ~= sel.instanceId then
+		if hit.itemId == sel.itemId and hit.secured == sel.secured then
+			return {
+				kind = "merge",
+				stack = hit,
+				rect = { x = hit.x, y = hit.y, w = hit.w, h = hit.h },
+				cmd = { op = "merge", id = sel.instanceId, x = hit.x, y = hit.y, rev = model.rev },
+			}
+		end
+		return { kind = "select", stack = hit, rect = { x = hit.x, y = hit.y, w = hit.w, h = hit.h } }
+	end
+	local fw, fh = UiLayout.invPreviewSize(model)
+	if hit then -- the selected stack itself
+		if not model.pendingRot then
+			return { kind = "deselect", rect = { x = sel.x, y = sel.y, w = sel.w, h = sel.h } }
+		end
+		local rect = { x = sel.x, y = sel.y, w = fw :: number, h = fh :: number }
+		if
+			UiLayout.fitsPreview(model.stacks, model.cols, model.rows, sel.x, sel.y, fw, fh, sel.instanceId)
+		then
+			return {
+				kind = "rotate",
+				rect = rect,
+				cmd = { op = "rotate", id = sel.instanceId, rev = model.rev },
+			}
+		end
+		return { kind = "blocked", rect = rect }
+	end
+	local rect = { x = cx, y = cy, w = fw :: number, h = fh :: number }
+	if UiLayout.fitsPreview(model.stacks, model.cols, model.rows, cx, cy, fw, fh, sel.instanceId) then
+		local rotated = sel.rotated
+		if model.pendingRot then
+			rotated = not rotated
+		end
+		return {
+			kind = "move",
+			rect = rect,
+			cmd = {
+				op = "move",
+				id = sel.instanceId,
+				x = cx,
+				y = cy,
+				rot = if rotated then 1 else 0,
+				rev = model.rev,
+			},
+		}
+	end
+	return { kind = "blocked", rect = rect }
+end
+
+-- Applies the selection part of a plan (select, deselect) and returns the plan; a command (if any)
+-- is left for the caller to send. Moving, merging and rotating keep the selection until the server
+-- snapshot says what happened.
+function UiLayout.invClick(model: InvModel, cx: any, cy: any): any
+	local plan = UiLayout.invPlan(model, cx, cy)
+	if plan.kind == "select" then
+		model.selectedId = plan.stack.instanceId
+		model.pendingRot = false
+	elseif plan.kind == "deselect" then
+		UiLayout.invDeselect(model)
+	end
+	return plan
+end
+
+-- Drop command for the whole selected stack (n absent = whole stack), or nil without a selection.
+function UiLayout.invBuildDrop(model: InvModel): any?
+	local sel = UiLayout.invSelected(model)
+	if not sel or not model.hasSnapshot then
+		return nil
+	end
+	return { op = "drop", id = sel.instanceId, rev = model.rev }
+end
+
+-- ----- loot window (G4b): pure view model; the panel only draws it and sends what it returns -----
+
+local LOOT_STARTER_TOOLS: { [string]: boolean } = { OldSword = true, StoneAxe = true, StonePickaxe = true }
+
+local LOOT_REJECT_TEXT: { [string]: string } = {
+	full = "Inventory full",
+	not_found = "Item is gone",
+	out_of_range = "Too far away",
+	rate_limited = "Slow down",
+	not_allowed = "Not allowed",
+}
+
+-- Toast text for a reject while a loot window is open or closing; nil falls back to rejectText.
+function UiLayout.lootRejectText(code: any): string?
+	if type(code) ~= "string" then
+		return nil
+	end
+	return LOOT_REJECT_TEXT[code]
+end
+
+export type LootModel = {
+	open: boolean,
+	closing: boolean, -- lootClose was sent, the server answer (lootClosed) is pending
+	bagId: number?,
+	rev: number,
+	items: { any },
+}
+
+function UiLayout.lootNewModel(): LootModel
+	return { open = false, closing = false, bagId = nil, rev = 0, items = {} }
+end
+
+local function lootItemOk(it: any): boolean
+	return type(it) == "table"
+		and type(it.itemId) == "string"
+		and it.itemId ~= ""
+		and isCount(it.count)
+		and isCount(it.w)
+		and isCount(it.h)
+end
+
+-- Applies a {t="loot"} message. Malformed messages change nothing and return false. A push for the
+-- bag that is open replaces the contents (and keeps a pending close); a different bag replaces the window.
+function UiLayout.lootApply(model: LootModel, msg: any): boolean
+	if type(msg) ~= "table" or msg.t ~= "loot" or type(msg.items) ~= "table" then
+		return false
+	end
+	if not isCount(msg.bagId) or type(msg.rev) ~= "number" or not finite(msg.rev) then
+		return false
+	end
+	local items = {}
+	for _, it in ipairs(msg.items) do
+		if not lootItemOk(it) then
+			return false
+		end
+		table.insert(items, { itemId = it.itemId, count = it.count, w = it.w, h = it.h })
+	end
+	if #items ~= #msg.items then
+		return false
+	end
+	if model.bagId ~= msg.bagId then
+		model.closing = false
+	end
+	model.open = true
+	model.bagId = msg.bagId
+	model.rev = msg.rev
+	model.items = items
+	return true
+end
+
+-- Applies {t="lootClosed"}; only the open bag closes the window. Returns true when it closed.
+function UiLayout.lootApplyClosed(model: LootModel, msg: any): boolean
+	if type(msg) ~= "table" or msg.t ~= "lootClosed" or not model.open or msg.bagId ~= model.bagId then
+		return false
+	end
+	model.open = false
+	model.closing = false
+	model.bagId = nil
+	model.items = {}
+	return true
+end
+
+-- lootTake for entry number `index` (no n, no rev). nil when closed, closing or out of range.
+function UiLayout.lootTakeCmd(model: LootModel, index: any): any?
+	if not model.open or model.closing or model.bagId == nil then
+		return nil
+	end
+	local it = if type(index) == "number" then model.items[index] else nil
+	if not it then
+		return nil
+	end
+	return { op = "lootTake", bagId = model.bagId, itemId = it.itemId }
+end
+
+-- Only a hint: the server decides. True when the own inventory holds nothing but starter tools.
+function UiLayout.lootTakeAllHint(stacks: any): boolean
+	if type(stacks) ~= "table" then
+		return false
+	end
+	for _, s in ipairs(stacks) do
+		if type(s) ~= "table" or not LOOT_STARTER_TOOLS[s.itemId] then
+			return false
+		end
+	end
+	return true
+end
+
+function UiLayout.lootTakeAllCmd(model: LootModel): any?
+	if not model.open or model.closing or model.bagId == nil or #model.items == 0 then
+		return nil
+	end
+	return { op = "lootTakeAll", bagId = model.bagId }
+end
+
+-- Close (button or Escape). Marks the close as pending: the window stays until lootClosed arrives, and
+-- a second press sends the command again in case the first was dropped.
+function UiLayout.lootCloseCmd(model: LootModel): any?
+	if not model.open or model.bagId == nil then
+		return nil
+	end
+	model.closing = true
+	return { op = "lootClose", bagId = model.bagId }
+end
+
+-- What the panel shows: entry count, button states and the status line.
+function UiLayout.lootView(model: LootModel, ownStacks: any, hasSnapshot: boolean): any
+	local empty = #model.items == 0
+	local interactive = model.open and not model.closing
+	local status = ""
+	if model.closing then
+		status = "Closing..."
+	elseif empty then
+		status = "Empty"
+	end
+	return {
+		open = model.open,
+		entries = #model.items,
+		canTake = interactive and not empty,
+		takeAllEnabled = interactive and not empty and hasSnapshot and UiLayout.lootTakeAllHint(ownStacks),
+		status = status,
+	}
+end
+
+-- First-fit packing of container entries (footprints w x h) into `cols` columns, rows grow as needed.
+-- An entry wider than cols is shown cols wide. Returns { { index, x, y, w, h } }, rows.
+function UiLayout.lootPack(items: any, cols: any): ({ any }, number)
+	local c = if isCount(cols) then math.min(cols :: number, 64) else 1
+	local used: { [number]: boolean } = {}
+	local placed = {}
+	local rows = 0
+	if type(items) ~= "table" then
+		return placed, rows
+	end
+	for i, it in ipairs(items) do
+		if lootItemOk(it) then
+			local w = math.min(it.w, c)
+			local h = math.min(it.h, 64)
+			local done = false
+			local y = 0
+			while not done and y < 4096 do
+				for x = 0, c - w do
+					local free = true
+					for dy = 0, h - 1 do
+						for dx = 0, w - 1 do
+							if used[(y + dy) * c + x + dx] then
+								free = false
+							end
+						end
+					end
+					if free then
+						for dy = 0, h - 1 do
+							for dx = 0, w - 1 do
+								used[(y + dy) * c + x + dx] = true
+							end
+						end
+						table.insert(placed, { index = i, x = x, y = y, w = w, h = h })
+						rows = math.max(rows, y + h)
+						done = true
+						break
+					end
+				end
+				y += 1
+			end
+		end
+	end
+	return placed, rows
+end
+
+return UiLayout
