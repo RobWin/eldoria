@@ -12,7 +12,10 @@
 	(never an unbounded WaitForChild). Until the first valid snapshot arrives hasSnapshot() is false and
 	EldoriaClient keeps showing the old count list.
 
-	Controls: click a stack to select it, T (or the Rotate button) previews a rotation, click an empty
+	Loot (G4b): `loot` and `lootClosed` messages and the own-inventory model are forwarded to
+EldoriaLootPanel (loaded here, sharing `send`); this module stays the only OnClientEvent consumer.
+
+Controls: Close button or Escape hides the panel. Click a stack to select it, T (or the Rotate button) previews a rotation, click an empty
 	cell to move there (green = fits, red = blocked), click a stack of the same item to merge, click the
 	selected stack again to deselect (with a rotate preview on: rotate in place), Q (or the Drop button)
 	drops the whole selected stack. The key R belongs to the hotbar and is not used.
@@ -79,6 +82,7 @@ function Grid.init(opts)
 	local rootFrame, content, gridFrame, hitLayer, hoverFrame, stackLayer, infoLabel, rotateBtn, dropBtn
 
 	local controller = {}
+	local lootPanel = nil -- EldoriaLootPanel controller (G4b); nil when it failed to load
 
 	-- ----- remote lookup: FindFirstChild now, DescendantAdded later, never a blocking wait -----
 
@@ -128,6 +132,19 @@ function Grid.init(opts)
 		return true
 	end
 
+	-- The loot window shares this module's single OnClientEvent consumer and send path (G4b).
+	local lootModule = script.Parent:FindFirstChild("EldoriaLootPanel")
+	if lootModule then
+		local ok, result = pcall(function()
+			return require(lootModule).init({ gui = gui, kit = kit, onToast = onToast, send = send })
+		end)
+		if ok then
+			lootPanel = result
+		else
+			warn("[InventoryGrid] loot panel unavailable: " .. tostring(result))
+		end
+	end
+
 	-- ----- drawing -----
 
 	local function clearChildren(frame)
@@ -175,6 +192,7 @@ function Grid.init(opts)
 
 	local function redrawStacks()
 		clearChildren(stackLayer)
+		hoverCx, hoverCy = nil, nil -- stacks changed under the cursor; recompute on the next move
 		for _, s in ipairs(model.stacks) do
 			local selected = s.instanceId == model.selectedId
 			local f = Instance.new("Frame")
@@ -376,6 +394,9 @@ function Grid.init(opts)
 		dropBtn = makeButton("Drop [Q]", 118, function()
 			controller.drop()
 		end)
+		makeButton("Close [Esc]", 236, function()
+			controller.setVisible(false)
+		end)
 
 		infoLabel = Instance.new("TextLabel")
 		infoLabel.Name = "Info"
@@ -421,6 +442,9 @@ function Grid.init(opts)
 				buildFrame()
 			end
 			redrawStacks()
+			if lootPanel then
+				lootPanel.onOwnModel(model)
+			end
 			if controller.onFirstSnapshot then
 				local cb = controller.onFirstSnapshot
 				controller.onFirstSnapshot = nil
@@ -430,16 +454,27 @@ function Grid.init(opts)
 			if msg.code == "stale" then
 				return -- a fresh snapshot follows
 			end
-			local text = UiLayout.rejectText(msg.code)
+			local text = nil
+			if lootPanel and lootPanel.isOpen() then
+				text = UiLayout.lootRejectText(msg.code)
+			end
+			text = text or UiLayout.rejectText(msg.code)
 			if text then
 				onToast(text, "red")
 			end
+		elseif msg.t == "loot" then
+			if lootPanel then
+				lootPanel.onLoot(msg)
+			end
+		elseif msg.t == "lootClosed" then
+			if lootPanel then
+				lootPanel.onLootClosed(msg)
+			end
 		end
-		-- loot / lootClosed belong to the loot panel (G4b)
 	end
 
 	function controller.hasSnapshot()
-		return model.hasSnapshot
+		return model.hasSnapshot and rootFrame ~= nil
 	end
 
 	function controller.isVisible()
@@ -468,6 +503,8 @@ function Grid.init(opts)
 				controller.rotate()
 			elseif input.KeyCode == Enum.KeyCode.Q then
 				controller.drop()
+			elseif input.KeyCode == Enum.KeyCode.Escape then
+				controller.setVisible(false)
 			end
 		end)
 	)
@@ -477,6 +514,10 @@ function Grid.init(opts)
 			c:Disconnect()
 		end
 		connections = {}
+		if lootPanel then
+			lootPanel.destroy()
+			lootPanel = nil
+		end
 		if rootFrame then
 			rootFrame:Destroy()
 			rootFrame = nil

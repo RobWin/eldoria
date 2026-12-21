@@ -85,4 +85,15 @@ Rendered icons would need explicit owner approval and asset-catalog entries (ids
 
 ## G4a grid inventory (note)
 
-`src/client/EldoriaInventoryGrid.luau` is the E-key grid panel (10 x 6 cells from the server snapshot, UiKit panel and code-drawn icons, cell size from `UiLayout.cellSizeFor`, about 52 px and a 520 x 420 panel at 1280 x 720). Layout maths and the view model live in `UiLayout`; see the G4a block in [INVENTORY-DESIGN](INVENTORY-DESIGN.md). The old count list stays the E panel until a valid snapshot arrives. Studio rendering is unverified.
+`src/client/EldoriaInventoryGrid.luau` is the E-key grid panel (10 x 6 cells from the server snapshot, UiKit panel and code-drawn icons, cell size from `UiLayout.cellSizeFor`, 51 px and a 557 x 429 panel at 1280 x 720). Layout maths and the view model live in `UiLayout`; see the G4a block in [INVENTORY-DESIGN](INVENTORY-DESIGN.md). The old count list stays the E panel until a valid snapshot arrives. Studio rendering is unverified.
+
+The grid panel has a `Close [Esc]` button and closes on Escape (like the Rotate/Drop keys, Escape is ignored when the engine already processed it). `hasSnapshot()` is true only while the panel frame exists, so the E key never toggles a missing panel. The hover highlight is reset whenever the stacks are redrawn.
+
+## G4b loot window (note)
+
+`src/client/EldoriaLootPanel.luau` is a two-inventory window: the container entries (`{itemId, count, w, h}` from `{t="loot"}`, packed by their footprints with `UiLayout.lootPack`, 6 columns, scrollable) on the left and the own grid (read-only, from the latest snapshot) on the right. `EldoriaInventoryGrid` stays the only `OnClientEvent` consumer: it validates every message and forwards `loot`, `lootClosed` and its view model to the panel, which sends through the grid's validated, throttled `send`.
+
+- A click on an entry sends `{op="lootTake", bagId, itemId}` (no `n`, no `rev`); the next `loot` push shows the result. `Take all` sends `{op="lootTakeAll", bagId}`; it looks enabled only when the own inventory holds nothing but the starter tools (OldSword, StoneAxe, StonePickaxe), which is a hint only, the server decides and answers `not_allowed` otherwise.
+- Close button and Escape send `{op="lootClose", bagId}` and put the window in a pending state ("Closing...", takes blocked). The window closes only on `{t="lootClosed", bagId}`; pressing Close or Escape again resends the request. Malformed `loot` messages are ignored.
+- While the window is open, reject codes use the loot texts: full "Inventory full", not_found "Item is gone", out_of_range "Too far away", rate_limited "Slow down", not_allowed "Not allowed" (other codes keep the normal texts, `stale` stays silent).
+- All decisions are pure `UiLayout` functions (`lootApply`, `lootApplyClosed`, `lootTakeCmd`, `lootTakeAllCmd`, `lootCloseCmd`, `lootView`, `lootTakeAllHint`, `lootPack`, `lootRejectText`) covered by Lune tests. Studio rendering, Escape handling next to the Roblox menu and server pushes are UNVERIFIED.

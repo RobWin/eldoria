@@ -494,6 +494,203 @@ local cases: { Case } = {
 			)
 		end,
 	},
+	{
+		name = "g4b loot model: apply, malformed ignored, close only on lootClosed",
+		run = function(s)
+			local L = s.layout
+			local m = L.lootNewModel()
+			local msg = {
+				t = "loot",
+				bagId = 3,
+				rev = 9,
+				items = {
+					{ itemId = "Wood", count = 4, w = 1, h = 1 },
+					{ itemId = "IronSword", count = 1, w = 2, h = 4 },
+				},
+			}
+			check(L.lootApply(m, msg) and m.open and m.bagId == 3 and #m.items == 2)
+			local bad: { any } = {
+				{ t = "loot", bagId = 0, rev = 1, items = {} },
+				{ t = "loot", bagId = 1.5, rev = 1, items = {} },
+				{ t = "loot", bagId = 3, rev = 1 },
+				{ t = "loot", bagId = 3, rev = 1, items = { { itemId = "", count = 1, w = 1, h = 1 } } },
+				{ t = "loot", bagId = 3, rev = 1, items = { { itemId = "A", count = 0, w = 1, h = 1 } } },
+				{ t = "loot", bagId = 3, rev = 1, items = { { itemId = "A", count = 1, w = 1 } } },
+				{ t = "snapshot", bagId = 3, rev = 1, items = {} },
+				"loot",
+			}
+			for _, b in ipairs(bad) do
+				check(not L.lootApply(m, b), "malformed loot ignored")
+			end
+			check(#m.items == 2 and m.bagId == 3, "state unchanged by malformed messages")
+			check(not L.lootApplyClosed(m, { t = "lootClosed", bagId = 4 }), "other bag does not close")
+			check(not L.lootApplyClosed(m, { t = "lootClosed" }) and m.open)
+			local close = L.lootCloseCmd(m)
+			validCommand(s.protocol, close, "lootClose")
+			check(close.bagId == 3 and m.open and m.closing, "close is pending, window stays")
+			check(L.lootTakeCmd(m, 1) == nil and L.lootTakeAllCmd(m) == nil, "no takes while closing")
+			check(L.lootView(m, {}, true).status == "Closing...", "pending status shown")
+			check(L.lootCloseCmd(m) ~= nil, "a second close resends")
+			check(L.lootApply(m, msg) and m.closing, "a push for the same bag keeps the pending close")
+			check(L.lootApplyClosed(m, { t = "lootClosed", bagId = 3 }) and not m.open and not m.closing)
+			check(L.lootCloseCmd(m) == nil, "nothing to close")
+		end,
+	},
+	{
+		name = "g4b loot commands: lootTake has no n or rev, take all, protocol-valid",
+		run = function(s)
+			local L = s.layout
+			local m = L.lootNewModel()
+			check(L.lootTakeCmd(m, 1) == nil and L.lootTakeAllCmd(m) == nil, "closed sends nothing")
+			L.lootApply(m, {
+				t = "loot",
+				bagId = 12,
+				rev = 1,
+				items = {
+					{ itemId = "Wood", count = 4, w = 1, h = 1 },
+					{ itemId = "Stone", count = 2, w = 1, h = 1 },
+				},
+			})
+			local take = L.lootTakeCmd(m, 2)
+			validCommand(s.protocol, take, "lootTake")
+			check(take.bagId == 12 and take.itemId == "Stone" and take.n == nil and take.rev == nil)
+			check(L.lootTakeCmd(m, 3) == nil and L.lootTakeCmd(m, 0) == nil and L.lootTakeCmd(m, "1") == nil)
+			local all = L.lootTakeAllCmd(m)
+			validCommand(s.protocol, all, "lootTakeAll")
+			check(all.bagId == 12 and all.n == nil and all.rev == nil)
+			L.lootApply(m, { t = "loot", bagId = 12, rev = 2, items = {} })
+			check(L.lootTakeAllCmd(m) == nil, "empty container: nothing to take")
+			check(L.lootView(m, {}, true).status == "Empty")
+		end,
+	},
+	{
+		name = "g4b take-all hint: starter tools count as empty, view states",
+		run = function(s)
+			local L = s.layout
+			check(L.lootTakeAllHint({}), "empty inventory")
+			check(
+				L.lootTakeAllHint({
+					stack("a", "OldSword", 0, 0, 2, 4),
+					stack("b", "StoneAxe", 2, 0, 2, 3),
+					stack("c", "StonePickaxe", 4, 0, 2, 3),
+				}),
+				"starter kit only"
+			)
+			check(
+				not L.lootTakeAllHint({ stack("a", "OldSword", 0, 0, 2, 4), stack("d", "Wood", 2, 0, 1, 1) })
+			)
+			check(not L.lootTakeAllHint(nil) and not L.lootTakeAllHint({ 5 }), "bad input is not a hint")
+			local m = L.lootNewModel()
+			check(not L.lootView(m, {}, true).open)
+			L.lootApply(
+				m,
+				{ t = "loot", bagId = 1, rev = 1, items = { { itemId = "Wood", count = 1, w = 1, h = 1 } } }
+			)
+			local v = L.lootView(m, {}, true)
+			check(v.open and v.canTake and v.takeAllEnabled and v.entries == 1 and v.status == "")
+			check(not L.lootView(m, {}, false).takeAllEnabled, "no snapshot: no hint")
+			check(not L.lootView(m, { stack("d", "Wood", 0, 0, 1, 1) }, true).takeAllEnabled)
+			check(
+				L.lootView(m, { stack("d", "Wood", 0, 0, 1, 1) }, true).canTake,
+				"single takes stay possible"
+			)
+		end,
+	},
+	{
+		name = "g4b lootPack: entries by footprint, no overlap, clamped",
+		run = function(s)
+			local L = s.layout
+			local items = {
+				{ itemId = "A", count = 1, w = 2, h = 4 },
+				{ itemId = "B", count = 1, w = 1, h = 1 },
+				{ itemId = "C", count = 1, w = 3, h = 2 },
+				{ itemId = "D", count = 1, w = 9, h = 1 },
+			}
+			local placed, rows = L.lootPack(items, 4)
+			check(#placed == 4 and rows >= 4)
+			local taken: { [string]: boolean } = {}
+			for _, p in ipairs(placed) do
+				check(p.x >= 0 and p.x + p.w <= 4, "inside the columns")
+				for dy = 0, p.h - 1 do
+					for dx = 0, p.w - 1 do
+						local key = (p.x + dx) .. "," .. (p.y + dy)
+						check(not taken[key], "cells do not overlap")
+						taken[key] = true
+					end
+				end
+			end
+			check(
+				placed[1].x == 0 and placed[1].y == 0 and placed[2].x == 2 and placed[2].y == 0,
+				"first fit"
+			)
+			check(placed[4].w == 4, "too wide entry is clamped to the columns")
+			local none, r0 = L.lootPack({}, 6)
+			check(#none == 0 and r0 == 0)
+			local junk, r1 = L.lootPack("x", 6)
+			check(#junk == 0 and r1 == 0)
+			local one = L.lootPack({ { itemId = "A", count = 1, w = 1, h = 1 } }, 0 / 0)
+			check(#one == 1, "bad column count falls back to 1")
+		end,
+	},
+	{
+		name = "g4b lootRejectText: texts, other codes fall back",
+		run = function(s)
+			local L = s.layout
+			check(L.lootRejectText("full") == "Inventory full")
+			check(L.lootRejectText("not_found") == "Item is gone")
+			check(L.lootRejectText("out_of_range") == "Too far away")
+			check(L.lootRejectText("rate_limited") == "Slow down")
+			check(L.lootRejectText("not_allowed") == "Not allowed")
+			check(
+				L.lootRejectText("stale") == nil
+					and L.lootRejectText("busy") == nil
+					and L.lootRejectText(7) == nil
+			)
+		end,
+	},
+	{
+		name = "g4b source guards: one consumer, loot panel wiring, close paths",
+		run = function(s)
+			local grid = s.read("src/client/EldoriaInventoryGrid.luau")
+			local panel = s.read("src/client/EldoriaLootPanel.luau")
+			assert(not has(panel, "OnClientEvent"), "the loot panel has no second listener")
+			local _, n = string.gsub(grid, "OnClientEvent:Connect", "")
+			assert(n == 1, "exactly one OnClientEvent consumer in the grid module")
+			assert(not has(panel, "FireServer") and not has(panel, 'Instance.new("RemoteEvent")'), "guard")
+			assert(has(grid, "lootPanel.onLoot(msg)") and has(grid, "lootPanel.onLootClosed(msg)"), "guard")
+			assert(has(grid, "lootPanel.onOwnModel(model)") and has(grid, "validateServerMessage"), "guard")
+			assert(has(grid, "model.hasSnapshot and rootFrame ~= nil"), "hasSnapshot guard")
+			assert(has(grid, "Enum.KeyCode.Escape") and has(grid, "Close [Esc]"), "grid Close and Escape")
+			assert(has(panel, "Enum.KeyCode.Escape") and has(panel, "UiLayout.lootCloseCmd"), "guard")
+			assert(has(panel, "UiLayout.lootTakeCmd") and has(panel, "UiLayout.lootTakeAllCmd"), "guard")
+			assert(
+				has(panel, "onLootClosed") and not has(panel, "rootFrame.Visible = false"),
+				"closes via server"
+			)
+			assert(not has(panel, "rbxassetid") and not has(panel, "SetAsync"), "no asset ids or datastore")
+			local classes = {
+				Frame = true,
+				TextLabel = true,
+				TextButton = true,
+				ScrollingFrame = true,
+				UICorner = true,
+				UIStroke = true,
+			}
+			local enums = { ApplyStrokeMode = true, Font = true, KeyCode = true, TextXAlignment = true }
+			local seen = 0
+			for name in string.gmatch(panel, 'Instance%.new%("(%w+)"') do
+				seen += 1
+				assert(classes[name], "class not on the allowlist: " .. name)
+			end
+			for name in string.gmatch(panel, "Enum%.(%w+)%.") do
+				seen += 1
+				assert(enums[name], "enum not on the allowlist: " .. name)
+			end
+			assert(seen >= 10, "the scan found the Instance and enum uses")
+			local doc = s.read("docs/UI-DESIGN.md")
+			assert(has(doc, "557 x 429") and has(doc, "51 px"), "UI-DESIGN numbers corrected")
+		end,
+	},
 }
 
 return cases
