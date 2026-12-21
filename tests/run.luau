@@ -213,6 +213,33 @@ end
 for _, case in ipairs(require("./shared/EnemyPlacementCases")) do
 	table.insert(suites, { case = case, subject = guardIo })
 end
+local creaturePose = luau.load(fs.readFile("src/shared/Eldoria/CreaturePose.luau"), {
+	debugName = "CreaturePose",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/CreaturePoseCases")) do
+	table.insert(suites, { case = case, subject = { pose = creaturePose, io = guardIo } })
+end
+-- Enemy attack wind-up: per-type profiles, the pure land/whiff rule and source-text guards.
+local enemyAttackProfiles = luau.load(fs.readFile("src/shared/Eldoria/EnemyAttackProfiles.luau"), {
+	debugName = "EnemyAttackProfiles",
+	injectGlobals = true,
+})()
+local attackWindup = luau.load(fs.readFile("src/shared/SurvivorCore/systems/AttackWindup.luau"), {
+	debugName = "AttackWindup",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/EnemyAttackCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			profiles = enemyAttackProfiles,
+			windup = attackWindup,
+			adapter = survivorCoreAdapter,
+			io = guardIo,
+		},
+	})
+end
 
 -- Pure monetization policy; no runtime shop is wired here.
 local policyGate = luau.load(fs.readFile("src/server/PolicyGate.luau"), {
