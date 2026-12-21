@@ -262,6 +262,15 @@ for _, case in ipairs(require("./shared/PolicyGateCases")) do
 	table.insert(suites, { case = case, subject = policyGate })
 end
 
+-- Pure receipt decision; unwired, mocked store only (#16 first slice).
+local receiptLedger = luau.load(fs.readFile("src/server/ReceiptLedger.luau"), {
+	debugName = "ReceiptLedger",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/ReceiptLedgerCases")) do
+	table.insert(suites, { case = case, subject = receiptLedger })
+end
+
 -- Pure product catalog rules; injected dependencies only, no shop is wired here.
 local productCatalog = luau.load(fs.readFile("src/server/ProductCatalog.luau"), {
 	debugName = "ProductCatalog",

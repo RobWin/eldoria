@@ -77,6 +77,6 @@ for ident in ("DR-002", "DR-013", "BB-038", "BB-039", "BB-042", "QR-022", "QR-02
     assert ident in by_id, f"Missing game architecture record: {ident}"
 print("Game architecture decision and target block search records verified.")
 
-for ident in ("BB-044", "BB-045", "BB-049", "BB-055", "BB-057", "DR-014", "DR-015", "DR-016"):
+for ident in ("BB-044", "BB-045", "BB-049", "BB-055", "BB-056", "BB-057", "DR-014", "DR-015", "DR-016"):
     assert ident in by_id, f"Missing current adoption record: {ident}"
 print("Current SurvivorCore architecture records verified.")
