@@ -453,8 +453,8 @@ def patch_spec(cid, cap):
     spec["provenance"] = PROVENANCE
     spec["maxTriangles"] = cap
     spec["budgetBasis"] = f"per-asset cap {cap} declared in tools/gen/greenvale_crownkeep.py before measuring (per-module hero cap 3000 still enforced at generation)"
-    spec["approval"] = "candidate - not imported, not uploaded, not checked in Roblox Studio; flat palette, no textures (trim-sheet convention pending)"
-    spec["texturePolicy"] = "flat Greenvale palette materials only; trim sheet/UVs to be adopted once the parallel convention lands"
+    spec["approval"] = "candidate - textured with the Greenvale trim sheet; not uploaded, not checked in Roblox Studio as a kit"
+    spec.pop("texturePolicy", None)
     sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

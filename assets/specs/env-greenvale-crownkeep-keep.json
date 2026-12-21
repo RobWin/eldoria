@@ -114,7 +114,6 @@
   "provenance": "procedural (generated from code in tools/gen/greenvale_crownkeep.py on tools/gen/common.py and gv_lib.py); no external assets, textures or dependencies; nothing derived from .local/concept boards or the Eldoria Design Pack",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
-  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio; flat palette, no textures (trim-sheet convention pending)",
-  "notes": "Tallest point (turret finial / banner) stays below 64 studs; no interior.",
-  "texturePolicy": "flat Greenvale palette materials only; trim sheet/UVs to be adopted once the parallel convention lands"
+  "approval": "candidate - textured with the Greenvale trim sheet; not uploaded, not checked in Roblox Studio as a kit",
+  "notes": "Tallest point (turret finial / banner) stays below 64 studs; no interior."
 }
