@@ -446,6 +446,15 @@ for _, case in ipairs(require("./shared/ProductCatalogCases")) do
 	table.insert(suites, { case = case, subject = productCatalog })
 end
 
+-- Pure expedition run state machine; fake grantor only, nothing wired (#3 slice 1).
+local expeditionRun = luau.load(fs.readFile("src/server/ExpeditionRun.luau"), {
+	debugName = "ExpeditionRun",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/ExpeditionRunCases")) do
+	table.insert(suites, { case = case, subject = expeditionRun })
+end
+
 -- Pure telemetry core (#19, ADR 0023); fake adapter and clock, not wired, no AnalyticsService.
 local telemetryEvents = luau.load(fs.readFile("src/server/TelemetryEvents.luau"), {
 	debugName = "TelemetryEvents",
