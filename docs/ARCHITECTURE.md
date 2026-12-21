@@ -149,7 +149,7 @@ Use the [game architecture implementation guide](GAME-ARCHITECTURE-PATTERNS.md) 
 
 ## Runtime conformance and stable IDs (PR #55 onward)
 
-The typed Systems42 IDs BB-038–042 retain their original target meanings. Current migration slices have unique IDs BB-043–055; previous duplicate Markdown IDs are reconciled. The current writer and projections are documented in [SurvivorCore architecture review](evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md). Persistence is read-only and a release blocker. The adopted source is not an immutable vendor dependency or an extra gameplay framework.
+The typed Systems42 IDs BB-038–042 retain their original target meanings. Current migration slices have unique IDs BB-043–056; previous duplicate Markdown IDs are reconciled. The current writer and projections are documented in [SurvivorCore architecture review](evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md). Persistence is read-only and a release blocker. The adopted source is not an immutable vendor dependency or an extra gameplay framework.
 
 | ID | Added current component | Evidence |
 | --- | --- | --- |
