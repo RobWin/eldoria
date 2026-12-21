@@ -1,7 +1,7 @@
 --!strict
 -- Client weather/zone mood applier (BB-017, FR-002, ADR-0008, ADR-0011). The ONLY writer of Atmosphere
 -- Density/Haze/Glare, Clouds Cover/Density and Lighting.Brightness. Reads the replicated weather state, composes
--- weather x zone with MoodBlend, and writes only properties whose planned value changed, at a fixed 10 Hz.
+-- weather x zone with MoodBlend, and writes only properties whose value differs from the planned one (read back from the instance), at a fixed 10 Hz.
 -- Local writes stay on this client (spike S6); the server never writes these properties.
 --
 -- No requires and no engine globals; everything is injected so Lune can test it with fakes:
@@ -20,7 +20,8 @@ export type Applier = { stop: (self: Applier) -> (), update: (self: Applier) -> 
 local WeatherApplier = {}
 
 WeatherApplier.INTERVAL = 0.1 -- seconds between planned updates (10 Hz)
-WeatherApplier.FIND_TIMEOUT = 30 -- seconds to wait for Atmosphere/Clouds before giving up on that class
+WeatherApplier.FIND_TIMEOUT = 30 -- seconds of per-update lookups for Atmosphere/Clouds, then a warning
+WeatherApplier.FIND_RETRY = 5 -- seconds between lookups after the timeout
 WeatherApplier.EASING = "quadOut" -- TweenInfo.new(10) default easing
 
 function WeatherApplier.start(deps: any): Applier
@@ -29,19 +30,23 @@ function WeatherApplier.start(deps: any): Applier
 	local running = true
 	local elapsed = 0
 	local sinceUpdate = WeatherApplier.INTERVAL -- first frame updates immediately
-	local objects: { [string]: any } = {}
-	local written: { [string]: { [string]: number } } = {}
-	local gaveUp: { [string]: boolean } = {}
+	local warned: { [string]: boolean } = {}
+	local lastLookup: { [string]: number } = {}
 
+	-- Instances are looked up every update until FIND_TIMEOUT, then only every FIND_RETRY seconds (one warning),
+	-- so an Atmosphere or Clouds that appears late still receives the weather values.
 	local function resolve(class: string): any?
-		local found = deps.find(class)
-		if found ~= objects[class] then
-			objects[class] = found
-			written[class] = {} -- new instance: nothing is known about its values
+		if elapsed >= WeatherApplier.FIND_TIMEOUT then
+			local last = lastLookup[class]
+			if last ~= nil and elapsed - last < WeatherApplier.FIND_RETRY then
+				return nil
+			end
 		end
-		if found == nil and not gaveUp[class] and elapsed >= WeatherApplier.FIND_TIMEOUT then
-			gaveUp[class] = true
-			warnFn("[Eldoria] WeatherApplier gave up waiting for " .. class)
+		lastLookup[class] = elapsed
+		local found = deps.find(class)
+		if found == nil and elapsed >= WeatherApplier.FIND_TIMEOUT and not warned[class] then
+			warned[class] = true
+			warnFn("[Eldoria] WeatherApplier is still waiting for " .. class)
 		end
 		return found
 	end
@@ -57,18 +62,27 @@ function WeatherApplier.start(deps: any): Applier
 		local alpha = MB.ease(WeatherApplier.EASING, MB.progress(state.start, now, state.duration))
 		local desired = MB.desired(MB.transition(from, to, alpha), deps.clockTime())
 
+		-- Plan against the values the instances hold now: outside writes and replaced instances self-heal.
 		local available: { [string]: any } = {}
+		local current: { [string]: { [string]: number } } = {}
 		for _, class in ipairs({ "Atmosphere", "Clouds", "Lighting" }) do
-			if not gaveUp[class] then
-				available[class] = resolve(class)
+			local object = resolve(class)
+			if object ~= nil then
+				available[class] = object
+				local values: { [string]: number } = {}
+				for _, property in ipairs(MB.PROPERTIES) do
+					if property.class == class then
+						values[property.property] = object[property.property]
+					end
+				end
+				current[class] = values
 			end
 		end
 		local count = 0
-		for _, write in ipairs(MB.plan(written, desired)) do
+		for _, write in ipairs(MB.plan(current, desired)) do
 			local object = available[write.class]
 			if object ~= nil then
 				object[write.property] = write.value
-				written[write.class][write.property] = write.value
 				count += 1
 			end
 		end

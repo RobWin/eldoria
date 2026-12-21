@@ -217,7 +217,7 @@ add("waits for a missing Atmosphere, writes it once it exists, never touches abs
 	applier:stop()
 end)
 
-add("gives up with one warning after the timeout", function(s)
+add("warns once after the timeout and still picks up a late Clouds", function(s)
 	local rig = newRig(s)
 	rig.present.Clouds = false
 	local applier = s.WA.start(rig.deps)
@@ -225,7 +225,26 @@ add("gives up with one warning after the timeout", function(s)
 		rig.step(0.1)
 	end
 	expect(#rig.warns == 1, "exactly one warning, got " .. #rig.warns)
-	expect(rig.clouds.writes == 0, "no clouds writes")
+	expect(rig.clouds.writes == 0, "no clouds writes while missing")
+	rig.present.Clouds = true
+	for _ = 1, 60 do
+		rig.step(0.1)
+	end
+	expect(rig.clouds.writes == 2 and #rig.warns == 1, "late Clouds written, no second warning")
+	applier:stop()
+end)
+
+add("an outside write to an owned property is corrected at the next update", function(s)
+	local rig = newRig(s)
+	local applier = s.WA.start(rig.deps)
+	rig.step(0.1)
+	local before = rig.atmosphere.writes
+	rig.atmosphere.proxy.Density = 0.9
+	rig.step(0.1)
+	expect(
+		rig.atmosphere.data.Density == 0.35 and rig.atmosphere.writes == before + 2,
+		"restored to the planned value"
+	)
 	applier:stop()
 end)
 

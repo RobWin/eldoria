@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-The only writer of Atmosphere Density/Haze/Glare, Clouds Cover/Density and Lighting.Brightness. Reads the replicated weather state, composes weather x zone offsets with MoodBlend, tweens with Quad Out over the transition length (Brightness steps instantly, as before) and writes only properties whose planned value changed, at a fixed 10 Hz Heartbeat hook that is disconnected on stop. It waits for Atmosphere/Clouds for 30 s and then warns once and stops waiting for that class. Client-local writes do not replicate (spike S6).
+The only writer of Atmosphere Density/Haze/Glare, Clouds Cover/Density and Lighting.Brightness. Reads the replicated weather state, composes weather x zone offsets with MoodBlend, tweens with Quad Out over the transition length (Brightness steps instantly, as before) and writes only properties whose current value differs from the planned one (read back from the instance, so outside writes self-heal), at a fixed 10 Hz Heartbeat hook that is disconnected on stop. It looks for Atmosphere/Clouds on every update for 30 s, then warns once and retries every 5 s, so a late instance still gets values. Client-local writes do not replicate (spike S6).
 
 ## Interfaces
 
@@ -29,7 +29,7 @@ Dependency-injected module (no requires); EldoriaWeatherApplier.client.luau is t
 
 ## Quality / Performance
 
-Lune tests with fakes: parity values, no writes when unchanged, fixed rate, Quad Out mid and end values, late joiner, malformed state, zone layering, missing instances, replaced instance, stop. No native Studio test and no manual check in a disposable place yet: both are documented gaps.
+Lune tests with fakes: parity values, no writes when unchanged, fixed rate, Quad Out mid and end values, late joiner, malformed state, zone layering, missing instances, replaced instance, outside write, late Clouds, stop. No native Studio test and no manual check in a disposable place yet: both are documented gaps.
 
 ## Open issues
 
