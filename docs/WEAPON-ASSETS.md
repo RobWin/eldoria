@@ -363,16 +363,54 @@ PYTHONDONTWRITEBYTECODE=1 blender --background --factory-startup --disable-autoe
 - **Honest limits** - Cycles, not Roblox rendering: UiKit/ViewportFrame draws will look
   different (lighting, no AgX, no real normal/metalness response, see Unknowns). One pose
   (spin/tilt) per weapon, chosen for the longsword; other weapons need their own pose review.
-  The downsample runs in display-encoded (sRGB) values, not linear. No glow/emissive. Only the longsword v3 has been rendered. The
+  The downsample runs in display-encoded (sRGB) values, not linear. No glow/emissive. Rendered so far: the longsword v3 and the Orc iron cleaver v3 (see below). The
   mise-pinned Blender 5.2.5 was not run; results are only known for 5.3.1. Icons have not
   been compared in a real inventory slot (UiKit draws code icons at 64 px, grid cells are
   about 51 px).
+
+## Orc iron cleaver v3
+
+Asset id `eldoria-weapon-cleaver-v3`; status `candidate - not uploaded, not imported in Studio`.
+Generator `tools/gen/build_cleaver_v3.py`, shared module `tools/gen/weapon_bake_lib.py` (per-material
+table, generic material builder, `check_maps`, `fbx_asserts`, `frames`; imports the generic parts of
+`bake_weapon_textures.py` unedited; the longsword v3 files are untouched and no equivalence with a
+longsword re-bake is claimed). Run like the longsword generator (`--force`, `--single-bake`).
+Spec: `assets/specs/eldoria-weapon-cleaver-v3.json` (generator output); source
+`assets/source/eldoria-weapon-cleaver-v3.blend`.
+
+- **Geometry** - rebuilt from scratch (own design); the library collection `WEAPON | Orc iron
+  cleaver` (library SHA unchanged) is a proportion/orientation reference only. 1916 triangles, cap
+  3000 (owner decision for accessories, `docs/ASSET-PIPELINE.md:13`; the owner should confirm the weapon
+  budget). Five materials: iron, steel (cutting bevel, 0.03 m wide), bone haft/rivet/spine tooth, hide
+  wrap, fur tuft; no rust material (rust exists only in the baked colour/roughness maps, so the
+  vertex-colour FBX has no rust). Squared toe and a hooked spine corner; no through-hole (the loft cannot).
+  Size 0.546 x 1.211 x 4.471 studs (0.153 x 0.339 x 1.252 m), one `Handle`, one UV layer (151 islands,
+  0 overlaps, all in 0..1). No emission (none in the library). Mesh SHA-256 `163350e3ba6a77e6...`.
+- **Orientation (PREDICTED, provisional: only sword/axe holds exist in game)** - library head +Z, edge
+  +X, thickness Y; build frame = library (y, z, x): head +Y, edge +Z. FBX raw: head on +Z, cutting edge
+  on +Y (both asserted from the read-back). Predicted rendered: head -Z, edge +Y, flats +/-X. Predicted
+  grip offset (-0.001, -0.173, +1.479) studs from the bbox centre. Which flank carries the edge in a hold
+  is unverified.
+- **Maps** - iron/steel metalness 1, others 0 (map only 0/255). Iron albedo `#454342` (FIX run: was
+  `#5F5A56`; painted key/gradient light cut because the baked iron came out pale) instead of the
+  library's 0.04 (black at metalness 1). Measured at the iron triangle centroids: baked iron median
+  64/58/56 (was about 93/85/82 to 120/110/100), roughness median 0.43 (was 0.61); steel 136/138/141.
+  UNVERIFIED: an albedo <= ~75 at metalness 1 may render very dark in Roblox; nothing is verified in
+  Studio. Rust is noise/cavity-masked in colour + roughness only and stays metal 1 (simplification).
+  Checks: OpenGL sign test 556/577 (Y), 680/751 (X); flat steel texels pass; metalness binary. Two
+  bakes give identical PNG hashes. `mise run test:assets` could not run (mise 2026.12.4 is older than
+  required); `node --test tests/glb.test.mjs` passed 5/5 on Node 20.17; `assets prepare` skipped.
+- **Honest gaps** - still a heavy saw-backed slab rather than a hero cleaver: faces are flat and plain,
+  the head is a squared slab with one step, rust is blotchy noise, hammer marks are weak, the fur is a
+  spiky ring, no hang hole, no glow. Icon: `assets/previews/icons/eldoria-weapon-cleaver-v3/` with spin
+  90 / tilt 38 (spin 60 / tilt 30 renders pale grey, spin 90 / tilt 20 is more upright but narrower).
+  Local only, not uploaded.
 
 ## Not done
 
 - This slice adds no `Tool.Grip` data (the melee session owns it; its interim code-mesh
   `IronSword` grip is on `main`, see "Pivot and Grip"), no attachments, no Luau or
-  registry changes, no Studio item template, no other weapons, no icons uploaded or wired.
+  registry changes, no Studio item template, no weapons beyond longsword v3 and cleaver v3, no icons uploaded or wired.
   The frozen v1 spec still reads "not imported, not uploaded" because it is not edited,
   and the v3 spec JSON is stale (see "v3 hero").
 - Studio-measured: v1 import scale (28x), the X/Z flip, bbox centring and vertex colours
