@@ -70,6 +70,8 @@ local PAD = 10
 local TITLE_H = 28
 local BUTTON_ROW_H = 30
 local INFO_H = 20
+local CAP_BAR_W = 130
+local CAP_BAR_H = 16
 local THROTTLE_RATE = 8 -- commands per second the client allows itself (the server allows about 10)
 local THROTTLE_BURST = 4
 local HOVER_OK = Color3.fromRGB(110, 190, 100)
@@ -95,7 +97,7 @@ function Grid.init(opts)
 	local cellSize = CELL_MAX
 	local builtCols, builtRows = 0, 0
 	local hoverCx, hoverCy = nil, nil
-	local rootFrame, content, gridFrame, hitLayer, hoverFrame, stackLayer, infoLabel, rotateBtn, dropBtn
+	local rootFrame, content, gridFrame, hitLayer, hoverFrame, stackLayer, infoLabel, capBar, rotateBtn, dropBtn
 
 	local controller = {}
 	local lootPanel = nil -- EldoriaLootPanel controller (G4b); nil when it failed to load
@@ -407,6 +409,11 @@ function Grid.init(opts)
 		end
 		showHover(nil)
 		setInfo(infoForSelection())
+		if capBar then
+			local cap = UiLayout.capacitySummary(model.stacks, model.cols, model.rows)
+			capBar.setColor(UiTheme.capacityColor(cap.level))
+			capBar.setFraction(cap.fraction, cap.text)
+		end
 		if rotateBtn then
 			rotateBtn.TextTransparency = if UiLayout.invSelected(model) then 0 else 0.55
 			dropBtn.TextTransparency = rotateBtn.TextTransparency
@@ -599,12 +606,27 @@ function Grid.init(opts)
 		infoLabel.Name = "Info"
 		infoLabel.BackgroundTransparency = 1
 		infoLabel.Position = UDim2.fromOffset(PAD, TITLE_H + PAD + gridH + PAD + BUTTON_ROW_H)
-		infoLabel.Size = UDim2.fromOffset(gridW, INFO_H)
+		infoLabel.Size = UDim2.fromOffset(gridW - CAP_BAR_W - 8, INFO_H) -- hint left, capacity bar right
 		infoLabel.Font = Enum.Font.Gotham
 		infoLabel.TextSize = 12
 		infoLabel.TextColor3 = rgb(palette.textDim)
 		infoLabel.TextXAlignment = Enum.TextXAlignment.Left
 		infoLabel.Parent = rootFrame
+
+		-- Capacity bar (used / total cells) in the same info row, right-aligned; redrawStacks updates it.
+		capBar = kit.bar({
+			parent = rootFrame,
+			name = "CapacityBar",
+			size = UDim2.fromOffset(CAP_BAR_W, CAP_BAR_H),
+			position = UDim2.fromOffset(
+				PAD + gridW,
+				TITLE_H + PAD + gridH + PAD + BUTTON_ROW_H + (INFO_H - CAP_BAR_H) // 2
+			),
+			anchorPoint = Vector2.new(1, 0),
+			color = UiTheme.capacityColor("normal"),
+			textSize = 11,
+			valueScale = 1,
+		})
 
 		builtCols, builtRows = model.cols, model.rows
 	end

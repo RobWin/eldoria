@@ -935,6 +935,79 @@ local cases: { Case } = {
 			)
 		end,
 	},
+	{
+		name = "slice2 capacitySummary: empty, partial, multi-cell, rotated, warning, full, bad input",
+		run = function(s)
+			local L = s.layout
+			local e = L.capacitySummary({}, 10, 6)
+			check(e.used == 0 and e.total == 60 and e.fraction == 0 and e.level == "normal", "empty")
+			check(e.text == "0 / 60", "empty text")
+			local part = L.capacitySummary(
+				{ stack("a", "Wood", 0, 0, 1, 1), stack("b", "IronSword", 1, 0, 1, 3) },
+				10,
+				6
+			)
+			check(
+				part.used == 4 and part.total == 60 and part.level == "normal",
+				"multi-cell counts all cells"
+			)
+			check(part.text == "4 / 60", "partial text")
+			local rot = L.capacitySummary({ stack("a", "IronSword", 0, 0, 3, 1, true) }, 10, 6)
+			check(rot.used == 3, "rotated stack uses its effective footprint, not swapped again")
+			local warn = L.capacitySummary({ stack("a", "Big", 0, 0, 4, 2) }, 5, 2)
+			check(warn.used == 8 and warn.fraction == 0.8 and warn.level == "warning", "80% is warning")
+			check(
+				L.capacitySummary({ stack("a", "Big", 0, 0, 3, 2) }, 5, 2).level == "normal",
+				"60% is normal"
+			)
+			local full = L.capacitySummary({ stack("a", "Big", 0, 0, 5, 2) }, 5, 2)
+			check(full.used == 10 and full.fraction == 1 and full.level == "full", "100% is full")
+			check(full.text == "FULL 10 / 10", "full text readable without colour")
+			check(
+				L.capacitySummary({ stack("a", "Big", 0, 0, 9, 9) }, 5, 2).used == 10,
+				"used capped at total"
+			)
+			local bad = L.capacitySummary(
+				{ { w = 0 / 0, h = 2 }, { w = math.huge, h = 1 }, "x", { w = 2.5, h = 1 } } :: { any },
+				5,
+				2
+			)
+			check(bad.used == 0 and bad.level == "normal", "non-finite or fractional sizes count 0")
+			for _, junk in ipairs({ 0 / 0, math.huge, -3, 0, 2.5 }) do
+				local r = L.capacitySummary({ stack("a", "Wood", 0, 0, 1, 1) }, junk, 6)
+				check(r.total == 0 and r.used == 0 and r.fraction == 0 and r.level == "normal", "bad cols")
+			end
+			check(L.capacitySummary(nil, 10, 6).used == 0, "nil stacks")
+			check(L.capacitySummary("x", "y", nil).total == 0, "non-number grid")
+		end,
+	},
+	{
+		name = "slice2 capacity level tokens and source guard (kit.bar, no new connection)",
+		run = function(s)
+			local T = s.theme
+			check(T ~= nil, "subject has theme")
+			for _, level in ipairs({ "normal", "warning", "full" }) do
+				local c = T.capacityColors[level]
+				check(c ~= nil and #c == 3, "colour for " .. level)
+				for _, ch in ipairs(c) do
+					check(ch >= 0 and ch <= 255 and ch % 1 == 0, "valid channel")
+				end
+				check(T.capacityColor(level) == c, "capacityColor returns it")
+			end
+			check(T.capacityColor("bogus") == T.capacityColors.normal, "unknown -> normal")
+			check(T.capacityColor(nil) == T.capacityColors.normal, "nil -> normal")
+			check(T.capacityColors.warning ~= T.capacityColors.full, "levels differ")
+			local grid = s.read(CLIENT)
+			check(has(grid, "kit.bar("), "capacity bar uses kit.bar")
+			check(has(grid, "UiLayout.capacitySummary("), "summary comes from the pure function")
+			local _, conns = string.gsub(grid, ":Connect%(", "")
+			check(conns == 8, "no new connection in the grid panel, found " .. conns)
+			check(not has(grid, "RunService") and not has(grid, "TweenService"), "no frame loop or tween")
+			check(not has(grid, "ImageLabel") and not has(grid, "UIScale"), "no images, no UIScale")
+			local doc = s.read("docs/UI-DESIGN.md")
+			check(has(doc, "557 x 429") and has(doc, "51 px"), "UI-DESIGN numbers intact")
+		end,
+	},
 }
 
 return cases

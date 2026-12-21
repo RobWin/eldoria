@@ -1095,13 +1095,15 @@ end
 -- Grey used for a bar whose value is missing (matches the old HUD's missing-value grey).
 local MISSING_RGB = { 110, 104, 96 }
 
--- props: parent, name, size, position, anchorPoint, label, color (rgb table), textSize.
+-- props: parent, name, size, position, anchorPoint, label, color (rgb table), textSize, valueScale
+-- (width share of the value text, 0.4 by default; 1 gives it the whole bar and hides the label).
 -- Returns { frame, setFraction(f, text), setColor(rgb), setMissing(isMissing), destroy }.
 -- The fill's UIGradient multiplies BackgroundColor3, so the gradient is neutral (white to light grey):
 -- the fill colour stays the colour the caller asked for.
 function UiKit.bar(props)
 	props = props or {}
 	local fillRgb = props.color or palette.health
+	local valueScale = UiLayout.clampFraction(props.valueScale or 0.4)
 	local frame = make("Frame", {
 		Name = props.name or "Bar",
 		Size = props.size or UDim2.fromOffset(180, sizes.barHeight + 4),
@@ -1129,19 +1131,20 @@ function UiKit.bar(props)
 		text = props.label or "",
 		font = UiTheme.fonts.bold,
 		textSize = props.textSize or 11,
-		size = UDim2.new(0.6, -6, 1, 0),
+		size = UDim2.new(1 - valueScale, -6, 1, 0),
 		position = UDim2.fromOffset(6, 0),
 		zIndex = 3,
 	})
 	name.TextStrokeTransparency = 0.5
+	name.Visible = valueScale < 1
 	local value = label(frame, {
 		name = "Value",
 		text = "",
 		font = UiTheme.fonts.medium,
 		textSize = props.textSize or 11,
 		xAlign = Enum.TextXAlignment.Right,
-		size = UDim2.new(0.4, -6, 1, 0),
-		position = UDim2.fromScale(0.6, 0),
+		size = UDim2.new(valueScale, -6, 1, 0),
+		position = UDim2.fromScale(1 - valueScale, 0),
 		zIndex = 3,
 	})
 	value.TextStrokeTransparency = 0.5

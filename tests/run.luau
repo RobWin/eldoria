@@ -702,7 +702,7 @@ end
 for _, case in ipairs(require("./shared/UiLayoutCases")) do
 	table.insert(suites, {
 		case = case,
-		subject = { layout = uiLayout, protocol = inventoryProtocol, read = fs.readFile },
+		subject = { layout = uiLayout, theme = uiTheme, protocol = inventoryProtocol, read = fs.readFile },
 	})
 end
 

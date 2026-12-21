@@ -60,6 +60,22 @@ UiTheme.rarityPips = {
 	Legendary = 4,
 } :: { [string]: number }
 
+-- Capacity bar fill per level (UiLayout.capacitySummary): normal, warning from 80%, full at 100%.
+-- The bar text carries the level too ("FULL"), so colour is never the only signal.
+UiTheme.capacityColors = {
+	normal = { 110, 190, 100 },
+	warning = { 230, 170, 60 },
+	full = { 200, 70, 60 },
+} :: { [string]: Rgb }
+
+-- Unknown levels count as normal.
+function UiTheme.capacityColor(level: any): Rgb
+	if type(level) == "string" and UiTheme.capacityColors[level] ~= nil then
+		return UiTheme.capacityColors[level]
+	end
+	return UiTheme.capacityColors.normal
+end
+
 UiTheme.sizes = {
 	slot = 56,
 	slotGap = 6,

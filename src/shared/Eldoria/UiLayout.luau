@@ -656,6 +656,45 @@ function UiLayout.invApplySnapshot(model: InvModel, snap: any): boolean
 	return true
 end
 
+export type CapacitySummary = {
+	used: number,
+	total: number,
+	fraction: number,
+	level: string, -- "normal" | "warning" (>= 80%) | "full" (100%)
+	text: string, -- "12 / 60", or "FULL 60 / 60" at 100%: readable without colour
+}
+
+-- Cells covered by stacks (each stack's effective w x h, so multi-cell and rotated footprints count all
+-- their cells) against cols x rows. Bad input never throws: invalid grid size -> 0 / 0, invalid stack
+-- sizes count as 0 cells, used is capped at total. Display only; the server owns placement.
+function UiLayout.capacitySummary(stacks: any, cols: any, rows: any): CapacitySummary
+	local total = 0
+	if isCount(cols) and isCount(rows) then
+		total = (cols :: number) * (rows :: number)
+	end
+	local used = 0
+	if type(stacks) == "table" then
+		for _, s in ipairs(stacks) do
+			if type(s) == "table" and isCount(s.w) and isCount(s.h) then
+				used += (s.w :: number) * (s.h :: number)
+			end
+		end
+	end
+	used = math.min(used, total)
+	local fraction = if total > 0 then used / total else 0
+	local level = "normal"
+	if total > 0 and used >= total then
+		level = "full"
+	elseif fraction >= 0.8 then
+		level = "warning"
+	end
+	local text = tostring(used) .. " / " .. tostring(total)
+	if level == "full" then
+		text = "FULL " .. text
+	end
+	return { used = used, total = total, fraction = fraction, level = level, text = text }
+end
+
 function UiLayout.invSelected(model: InvModel): any?
 	if model.selectedId == nil then
 		return nil

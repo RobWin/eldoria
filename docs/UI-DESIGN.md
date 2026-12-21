@@ -103,6 +103,8 @@ Rendered icons would need explicit owner approval and asset-catalog entries (ids
 
 `src/client/EldoriaInventoryGrid.luau` is the E-key grid panel (10 x 6 cells from the server snapshot, UiKit panel and code-drawn icons, cell size from `UiLayout.cellSizeFor`, 51 px and a 557 x 429 panel at 1280 x 720). Layout maths and the view model live in `UiLayout`; see the G4a block in [INVENTORY-DESIGN](INVENTORY-DESIGN.md). The old count list stays the E panel until a valid snapshot arrives. Studio rendering is unverified.
 
+Capacity bar (slice 2, in code, not run in Studio): the info row under the buttons shares its fixed height (no panel growth) between the selection hint on the left and a 130 x 16 `UiKit.bar` on the right. `UiLayout.capacitySummary(stacks, cols, rows)` counts the cells covered by the stacks' effective footprints (multi-cell and rotated stacks count all their cells) against cols x rows and returns used, total, fraction and a level: normal, warning from 80%, full at 100%. `UiTheme.capacityColors` gives the fill (green, amber, red). The text reads `12 / 60`, and `FULL 60 / 60` at 100%, so the level never depends on colour alone. It is redrawn only with the inventory redraw (no loop, no tween, no new connection). Deliberately not shown: currency, weight or gold (the game has no such data), and no server value (it is derived from the snapshot already drawn). Studio rendering is unverified.
+
 The grid panel has a `Close [Esc]` button and closes on Escape (like the Rotate/Drop keys, Escape is ignored when the engine already processed it). `hasSnapshot()` is true only while the panel frame exists, so the E key never toggles a missing panel. The hover highlight is reset whenever the stacks are redrawn.
 
 ## G4b loot window (note)
