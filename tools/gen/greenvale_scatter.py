@@ -63,11 +63,13 @@ OAKS = {
               crown=[(0.0, 0.0, 7.4, 3.5), (2.9, 0.4, 6.4, 2.5), (-2.6, 1.3, 6.9, 2.5), (0.7, -2.7, 6.5, 2.4),
                      (-0.9, 2.7, 8.4, 2.3), (1.8, 1.6, 8.7, 2.1)],
               limbs=[((0.2, 0.0, 4.0), (2.2, 0.3, 6.0)), ((0.2, 0.0, 4.2), (-2.0, 1.0, 6.2)), ((0.2, 0.0, 4.6), (0.3, -1.8, 6.1))],
+              extra=[((0.2, 0.0, 3.0), (1.6, -0.6, 4.2)), ((0.2, 0.1, 3.4), (-1.5, -0.4, 4.6)), ((0.4, 0.1, 4.9), (0.8, 1.4, 6.6))],
               desc="broad spreading crown, about 10 m tall"),
     "b": dict(name="Greenvale Oak B", h=6.6, tr=(0.5, 0.4, 0.33, 0.26, 0.17), lean=(-1.0, 0.5), seed=29,
               crown=[(-0.6, 0.2, 9.4, 3.0), (1.9, -0.5, 8.4, 2.3), (-2.4, 0.9, 8.1, 2.2), (0.3, 2.0, 10.9, 2.1),
                      (-0.2, -2.1, 9.2, 2.0), (2.2, 1.7, 10.3, 1.7), (-1.9, -1.3, 10.6, 1.6)],
               limbs=[((-0.5, 0.3, 5.4), (1.4, -0.4, 8.0)), ((-0.5, 0.3, 5.6), (-2.0, 0.8, 7.7)), ((-0.5, 0.3, 6.0), (0.1, 1.6, 9.6))],
+              extra=[((-0.5, 0.3, 4.0), (0.9, -0.3, 5.6)), ((-0.5, 0.3, 4.4), (-1.6, 0.2, 6.0)), ((-0.5, 0.3, 6.4), (-1.0, -1.0, 8.4))],
               desc="taller, narrower crown with a leaning trunk and a higher fork, about 12 m tall"),
 }
 
@@ -84,7 +86,7 @@ def make_oak(key):
         pts = trunk_pts(rnd, d["h"], d["lean"])
         pts = [(x - 0.0, y, z) for x, y, z in pts]
         C.tube(a, "trunk", pts, [r * 1.3 for r in d["tr"]], oak, sides=sides, smooth=(lod == 0))
-        nroots = (5, 4, 3)[lod]
+        nroots = (7, 5, 3)[lod]
         for i in range(nroots):
             ang = 2 * math.pi * i / nroots + 0.4
             r0 = d["tr"][0]
@@ -92,7 +94,7 @@ def make_oak(key):
                                     (r0 * 1.25 * math.cos(ang), r0 * 1.25 * math.sin(ang), 0.12),
                                     (r0 * 2.0 * math.cos(ang), r0 * 2.0 * math.sin(ang), -0.04)], [0.22, 0.17, 0.05], oak, sides=max(4, sides - 2), smooth=False)
         if lod < 2:
-            for k, (p0, p1) in enumerate(d["limbs"]):
+            for k, (p0, p1) in enumerate(d["limbs"] + d["extra"]):
                 mid = ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2 - 0.2)
                 C.tube(a, f"limb {k}", [p0, mid, p1], [0.2, 0.16, 0.1], oak, sides=max(4, sides - 3), smooth=False)
         crown = d["crown"] if lod < 2 else d["crown"][:4]
@@ -131,8 +133,8 @@ ROCKS = {
     "a": dict(name="Greenvale Boulder", seed=301, parts=[((2.5, 2.1, 1.8), (0, 0, 0.78), 0, 0.2), ((0.9, 0.8, 0.55), (1.7, -0.9, 0.2), 40, 0.18),
                                                        ((0.7, 0.6, 0.45), (-1.5, 1.1, 0.15), 100, 0.16)],
               desc="rounded mossy boulder with two small satellites"),
-    "b": dict(name="Greenvale Outcrop", seed=317, parts=[((3.4, 1.7, 0.9), (0, 0, 0.35), 8, 0.14), ((2.0, 1.3, 0.8), (-0.4, 0.2, 0.95), -12, 0.16),
-                                                       ((1.3, 1.1, 1.5), (1.6, 0.7, 0.62), 30, 0.2)],
+    "b": dict(name="Greenvale Outcrop", seed=317, parts=[((3.4, 1.7, 0.9), (0, 0, 0.35), 8, 0.24), ((2.0, 1.3, 0.8), (-0.4, 0.2, 0.95), -12, 0.26),
+                                                       ((1.3, 1.1, 1.5), (1.6, 0.7, 0.62), 30, 0.3), ((0.9, 0.7, 0.6), (-1.8, -0.6, 0.2), 60, 0.25)],
               desc="flat layered outcrop: slab, capstone and a leaning block"),
     "c": dict(name="Greenvale Standing Stone", seed=331, parts=[((1.3, 1.0, 3.6), (0, 0, 1.65), 12, 0.14), ((1.0, 0.8, 0.5), (0.9, 0.5, 0.15), 70, 0.16),
                                                               ((0.8, 0.7, 0.4), (-0.7, -0.7, 0.1), 20, 0.15)],
