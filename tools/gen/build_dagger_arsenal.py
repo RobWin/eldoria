@@ -14,6 +14,14 @@ are added later by PARAMS entries only; every geometry feature below is an OPTIO
 
   blade.bend     ((y_local, z_offset), ...)  Catmull-Rom z-offset of the blade centre line (curved / bent blades)
   blade.teeth    dict(side=-1|0|1, table=((y_local, dz), ...))  edge notches/teeth added to the half width
+  blade.edge_teeth / blade.spine_teeth  [(y_start, y_end, pitch, depth, shape[, side]), ...]  shape saw|wave|chip,
+                 y in blade-local metres; edge = build +Z side (default side +1), spine = build -Z side (default -1);
+                 optional 6th item side -1|0|1 overrides; depth is subtracted from that half width
+  blade.chips    [(y, width, depth[, side]), ...]  smooth single notches (default side +1)
+  blade.clip     (y_start, drop)  concave clip-point: the spine side (-Z) is cut toward the tip, total `drop` metres
+  blade.section  "flat" (default) | "lens" | "round"  oval / lens profile on the same ring point count
+                 (fuller / rib are ignored for lens and round)
+  arsenalTargetM per variant literal metres of the arsenal list length (None = no target)
   blade.fuller   dict(y1, width, depth, ramp)  real groove geometry (human)
   blade.rib      dict(width, flat)  real raised mid-rib (elf)
   guard.ycurve   ((abs_z, dy), ...)  sweeps the bar ends along build Y (toward blade +, toward pommel -)
@@ -128,6 +136,12 @@ NEW_MATERIALS = {
     "Elf | pale wood": dict(metalness=0.0, bevel=0.0012, flat=False, recipe=_derive(
         _wood, base="#B8A47C", shade="#7C6A44", edgeColour="#DCCCA0", cavityColour="#30241A", keyColour="#F0E0B8",
         coolColour="#34384A", rough=0.62, streak=0.45, streakColour="#6C5A3A", grain=True, bumpStrength=0.25)),
+    # >>> WORKER-A entries below
+    # <<< WORKER-A end
+    # >>> WORKER-B entries below
+    # <<< WORKER-B end
+    # >>> WORKER-C entries below
+    # <<< WORKER-C end
 }
 WL.MATERIALS.update(NEW_MATERIALS)
 
@@ -137,7 +151,8 @@ WL.MATERIALS.update(NEW_MATERIALS)
 # Blade tables use y_local = distance from blade.y0 (hidden inside the guard).
 PARAMS = {
     "eldoria-weapon-dagger-human-v1": dict(
-        name="Human baselard dagger", arsenalId="none (new human dagger, not H05/H06)", total=0.616, symmetric=True,
+        name="Human baselard dagger", arsenalId="none (new human dagger, not H05/H06)", arsenalTargetM=None,
+        total=0.616, symmetric=True,
         mats=("Human | blade steel", "Human | bronze", "Human | dark leather"),
         pommel=dict(kind="lathe", mat=1, sides=16, xscale=1.0, smooth=True, profile=(
             (0.0, 0.0), (0.0040, 0.0005), (0.0060, 0.0030), (0.0058, 0.0060), (0.0040, 0.0085), (0.0036, 0.0095),
@@ -160,7 +175,7 @@ PARAMS = {
         icon=dict(spin=90.0, tilt=38.0),
     ),
     "eldoria-weapon-dagger-elf-v1": dict(
-        name="Elf leaf dagger", arsenalId="E05", total=0.580, symmetric=False,
+        name="Elf leaf dagger", arsenalId="E05", arsenalTargetM=0.504, total=0.580, symmetric=False,
         mats=("Elf | blade steel", "Elf | silver-gilt", "Elf | pale wood"),
         pommel=dict(kind="lathe", mat=1, sides=12, xscale=0.55, smooth=True, profile=(
             (0.0, 0.0), (0.0042, 0.0035), (0.0085, 0.0110), (0.0105, 0.0200), (0.0092, 0.0300), (0.0058, 0.0385),
@@ -183,6 +198,12 @@ PARAMS = {
                    rib=dict(width=0.30, flat=0.55)),
         icon=dict(spin=90.0, tilt=38.0),
     ),
+    # >>> WORKER-A entries below
+    # <<< WORKER-A end
+    # >>> WORKER-B entries below
+    # <<< WORKER-B end
+    # >>> WORKER-C entries below
+    # <<< WORKER-C end
 }
 
 
@@ -210,6 +231,83 @@ def catmull(table, y):
     return table[-1][1]
 
 
+TOOTH_SHAPES = ("saw", "wave", "chip")
+SECTIONS = ("flat", "lens", "round")
+_TOOTH_FRACS = {"saw": (0.0, 0.85), "wave": (0.0, 0.25, 0.5, 0.75), "chip": (0.0, 0.3, 0.5, 0.7)}
+CLIP_NODES = 6
+
+
+def tooth_phase(shape, u):
+    """Tooth profile 0..1 over one pitch (u in [0, 1)); 0 at both ends so the pattern is continuous."""
+    if shape == "saw":
+        return u / 0.85 if u < 0.85 else (1.0 - u) / 0.15
+    if shape == "wave":
+        return 0.5 - 0.5 * math.cos(2.0 * math.pi * u)
+    if shape == "chip":
+        return 0.5 - 0.5 * math.cos(2.0 * math.pi * (u - 0.3) / 0.4) if 0.3 <= u <= 0.7 else 0.0
+    raise ValueError(f"unknown tooth shape {shape!r}; use one of {TOOTH_SHAPES}")
+
+
+def _tooth_entries(bp, key, default_side):
+    for e in bp.get(key, ()):
+        ys, ye, pitch, depth, shape = e[:5]
+        if shape not in TOOTH_SHAPES:
+            raise ValueError(f"{key}: unknown tooth shape {shape!r}; use one of {TOOTH_SHAPES}")
+        if pitch <= 0 or ye <= ys:
+            raise ValueError(f"{key}: need pitch > 0 and y_end > y_start, got {e!r}")
+        yield ys, ye, pitch, depth, shape, (e[5] if len(e) > 5 else default_side)
+
+
+def _chip_entries(bp):
+    for e in bp.get("chips", ()):
+        yield e[0], e[1], e[2], (e[3] if len(e) > 3 else 1)
+
+
+def blade_extra_nodes(bp, ylast):
+    """Extra ring stations for the optional tooth / chip / clip keys (empty set when none is present)."""
+    nodes = set()
+    for key, side in (("edge_teeth", 1), ("spine_teeth", -1)):
+        for ys, ye, pitch, _d, shape, _s in _tooth_entries(bp, key, side):
+            nodes.add(round(ys, 6))
+            nodes.add(round(ye, 6))
+            for k in range(int(math.ceil((ye - ys) / pitch)) + 1):
+                for f in _TOOTH_FRACS[shape]:
+                    nodes.add(round(ys + (k + f) * pitch, 6))
+    for yc, w, _d, _s in _chip_entries(bp):
+        nodes |= {round(yc + f * w, 6) for f in (-0.5, -0.25, 0.0, 0.25, 0.5)}
+    if "clip" in bp:
+        ys = bp["clip"][0]
+        nodes |= {round(ys + (ylast - ys) * i / CLIP_NODES, 6) for i in range(CLIP_NODES + 1)}
+    return {y for y in nodes if 0.0 <= y <= ylast}
+
+
+def tooth_cut(bp, yl):
+    """(cut_left, cut_right) metres removed from the -Z / +Z half widths at yl by teeth, chips and clip."""
+    cl = cr = 0.0
+    for key, side in (("edge_teeth", 1), ("spine_teeth", -1)):
+        for ys, ye, pitch, depth, shape, sd in _tooth_entries(bp, key, side):
+            if ys <= yl <= ye:
+                d = depth * tooth_phase(shape, ((yl - ys) / pitch) % 1.0)
+                if sd in (-1, 0):
+                    cl += d
+                if sd in (0, 1):
+                    cr += d
+    for yc, w, depth, sd in _chip_entries(bp):
+        if abs(yl - yc) < w / 2:
+            d = depth * 0.5 * (1.0 + math.cos(math.pi * (yl - yc) / (w / 2)))
+            if sd in (-1, 0):
+                cl += d
+            if sd in (0, 1):
+                cr += d
+    if "clip" in bp:
+        ys, drop = bp["clip"]
+        ylast = bp["half"][-1][0]
+        if yl > ys:
+            u = min(1.0, (yl - ys) / (ylast - ys))
+            cl += drop * (1.0 - (1.0 - u) ** 2)  # concave: fast drop first, then flattens toward the tip
+    return cl, cr
+
+
 def blade_ys(bp):
     ylast = bp["half"][-1][0]
     nodes = {round(y, 6) for tb_ in ("half", "thick") for y, _ in bp[tb_]}
@@ -217,6 +315,7 @@ def blade_ys(bp):
         nodes |= {round(y, 6) for y, _ in bp["bend"] if y <= ylast}
     if "teeth" in bp:
         nodes |= {round(y, 6) for y, _ in bp["teeth"]["table"] if y <= ylast}
+    nodes |= blade_extra_nodes(bp, ylast)
     n = int(ylast / bp["step"])
     nodes |= {round(i * bp["step"], 6) for i in range(n + 1)}
     return sorted(y for y in nodes if y <= ylast + 1e-9)
@@ -233,6 +332,21 @@ def blade_section(bp, yl):
             wl += dz
         if bp["teeth"].get("side", 0) in (0, 1):
             wr += dz
+    if any(k in bp for k in ("edge_teeth", "spine_teeth", "chips", "clip")):
+        cl, cr = tooth_cut(bp, yl)
+        floor = 0.0006 if "clip" in bp else 0.3 * w  # teeth keep >= 30 % width; a clip may cut deeper, never to zero
+        wl, wr = max(wl - cl, floor), max(wr - cr, floor)
+    sect = bp.get("section", "flat")
+    if sect not in SECTIONS:
+        raise ValueError(f"unknown blade section {sect!r}; use one of {SECTIONS}")
+    if sect != "flat":
+        # same 5 half-ring points as the plain flat blade (8-point ring); fuller / rib ignored
+        zc, a = 0.5 * (wr - wl), 0.5 * (wl + wr)
+        if sect == "round":
+            ss = [(-math.cos(math.pi * k / 4), t * math.sin(math.pi * k / 4)) for k in range(5)]
+        else:
+            ss = [(s, t * (1.0 - s * s)) for s in (-1.0, -0.55, 0.0, 0.55, 1.0)]
+        return [(0.0 if k in (0, 4) else x, zc + a * s) for k, (s, x) in enumerate(ss)]
     wmin = min(wl, wr)
     bwl, bwr = min(bp["bevelW"], 0.45 * wl), min(bp["bevelW"], 0.45 * wr)
     tb = min(bp["tb"], t * 0.6)
@@ -673,6 +787,7 @@ def write_spec(aid, path, rep):
     fr = rep["fbx"]["frames"]
     mats = P["mats"]
     sym = P["symmetric"]
+    tgt = P.get("arsenalTargetM")
     tex = []
     for role, _suffix, cs, channels, slot in BW.MAPS:
         t = rep["textures"][role]
@@ -683,8 +798,12 @@ def write_spec(aid, path, rep):
     icon = P["icon"]
     spec = {
         "id": aid, "kind": "WEAPON", "name": f"{P['name']} v1", "category": "weapon",
-        "arsenalId": P["arsenalId"], "arsenalLengthStuds": round(P["total"] / STUD, 2),
-        "totalLengthStuds": b["measure"]["lengthStuds"],
+        "arsenalId": P["arsenalId"], "arsenalTargetM": tgt,
+        "arsenalLengthStuds": round(tgt / STUD, 2) if tgt is not None else "none",
+        "totalLengthM": b["measure"]["lengthM"], "totalLengthStuds": b["measure"]["lengthStuds"],
+        "arsenalLengthDeltaM": EW.r(b["measure"]["lengthM"] - tgt) if tgt is not None else "none",
+        "arsenalLengthDeltaStuds": EW.r((b["measure"]["lengthM"] - tgt) / STUD, 3) if tgt is not None else "none",
+        "arsenalNote": "arsenalLengthStuds comes from the per-variant arsenalTargetM; totalLength* is the built mesh",
         "status": "wip - model built locally, not uploaded, not imported in Studio",
         "approval": "candidate - not uploaded",
         "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
