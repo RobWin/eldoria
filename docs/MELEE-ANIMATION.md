@@ -29,6 +29,8 @@ grip/weld source guards moved to `tests/shared/MeleeDriverCases.luau`.
   `weight(elapsed, duration, fadeIn, fadeOut)`, `stepDuration`, `markers`, `ease` (tested in
   `tests/shared/MeleeDriverCases.luau`).
 - `src/shared/Eldoria/TrailMarkers.luau`: pure trail marker state machine used by `MeleeAnimator`.
+- `src/shared/Eldoria/WeaponGrips.luau`: prototype held-weapon grip numbers per `weaponType`, read by the server's
+  `makeToolInstance` (tested in `tests/shared/WeaponGripCases.luau`; see Held-weapon grip below).
 - `src/client/MeleeAnimator.luau`: plays the authored track or the procedural swing, schedules the send, blade trail.
 - `src/client/CharacterJointWriter.luau`: the one per-character joint writer; the procedural swing is a layer on it
   (see Character joint writer below; tested in `tests/shared/CharacterJointWriterCases.luau`).
@@ -75,10 +77,41 @@ Replication (fact): joint Transforms written by the client are not replicated. O
 procedural swing; only published animations replicate. Hitstop (`EldoriaHitFeedback`) pauses `Action` tracks only,
 so it is a no-op for procedural swings (left as is).
 
-Prototype swords and the axe/other melee prototype use `Tool.Grip = CFrame.Angles(-50 deg, 0, 0)` (blade about
-45 deg up-forward); template weapons keep their authored grip. The `RightHand` keys in the data were measured
-without that grip and were re-tuned once WITH it (see Studio round on the merged build). Measured conventions: see the header of
-`tools/studio/melee-pose-builder.luau`.
+## Held-weapon grip (prototype tools)
+
+Grip rule (measured in a Studio scratch place, R15): `Handle = RightHand * Rx(-90) * Grip^-1`, so the blade tilt from
+the hand's vertical is `Grip pitch + 90 deg`. The former -50 deg grip tilted the blade about 39-40 deg forward, which
+the owner's playtest called unnatural, and the StoneAxe butt clipped belly/thigh.
+
+- Data: `src/shared/Eldoria/WeaponGrips.luau` (pure, numbers only, no CFrame): per `ItemData.weaponType`
+  `gripPitchDeg`, `gripPosX/Y/Z`. `sword` = -70 deg, no offset; `axe` = -70 deg with `gripPosZ = 1.0` (blade about
+  19-20 deg forward of vertical, handle moved forward in the hand). `get()` returns a copy; any other value (nil,
+  unknown, non-string) returns `LEGACY` = -50 deg, no offset, i.e. exactly the old grip, without error.
+- Use: `makeToolInstance` in `src/server/EldoriaServer.server.luau` composes
+  `CFrame.new(gripPosX, gripPosY, gripPosZ) * CFrame.Angles(rad(gripPitchDeg), 0, 0)` in the two prototype branches
+  only: the prototype sword branch, and the generic prototype branch gated by `weaponType ~= nil` (pickaxe and
+  staff still get no Grip). `MeleePoseDriver` does not require it (enforced by the test loader).
+- Hold contract of the Approved-template branch (`VisualAssets.GetWeapon`, unchanged): the template's own
+  `Tool.Grip` is kept as authored and `WeaponGrips` is NOT applied. An imported weapon must therefore bring a Grip
+  that puts its blade along the Handle's -Z with the same tilt rule (pitch + 90 from the hand's vertical) and the
+  butt clear of the body, otherwise the compensated swing keys below point it elsewhere.
+- Pose compensation (offline, exact): going -50 -> -70 rotates the held blade by Rx(-20) inside the hand frame, so
+  every non-neutral `RightHand` key in `MeleePoseData` was rewritten as `newKey = oldKey * Rx(-20 deg)` (joint-local
+  Pose.CFrame, Euler YXZ, right-multiplied so `newKey * Rx(-90) * Rx(70) = oldKey * Rx(-90) * Rx(50)`) and stored
+  re-decomposed to YXZ numbers (2 decimals, < 0.005 deg error). No runtime transform, no new pose fields. One manual
+  retune: the `axe_1` wind-up would have bent the wrist about 96 deg, so its elbow went 50 -> 30 deg and the hand to
+  `Rx(20) * oldKey * Rx(-20)` (same blade direction, wrist about 76 deg as before). The neutral first/last keys stay
+  zero, so the ready hold now carries the blade 20 deg more upright. Evidence: `tests/shared/WeaponGripCases.luau`
+  (pure FK, double precision): for all 20 non-neutral keys the blade direction with the new keys and the
+  `WeaponGrips` pitch equals a FROZEN baseline computed from the old keys with -50 deg (tolerance 0.05 deg); the
+  test was shown to fail with the wrong sign (40 deg off) and with an rx-only shift (1.5-7.5 deg off on keys with
+  rz != 0). Hand position and arm silhouette changes (axe_1 wind-up elbow, axe handle offset, left-hand placement on
+  the moved axe handle) are NOT covered by it.
+- Status: NOT verified in Studio. The OPEN axe-butt finding below is expected resolved by `gripPosZ = 1.0` with the
+  steeper pitch; Studio verification pending (tip height above ground at the axe_1 overshoot, left hand on the
+  handle and butt clearance were not re-measured).
+
+Measured conventions: see the header of `tools/studio/melee-pose-builder.luau`.
 
 ## Character joint writer (#68 PR2a, behaviour-preserving extraction)
 
@@ -382,7 +415,9 @@ Visual results (still images):
 - sword_3: lowest tip 1.4 studs above ground. The axe's left hand stays on the handle axis.
 - OPEN finding: the axe butt overlaps belly/thigh at contact (grip at tool centre, handle 1x1x4). An experiment with
   `Grip = CFrame.new(0, 0, 1.3) * CFrame.Angles(-50 deg, 0, 0)` moved the butt about 1.1 studs forward, but the tip was then only
-  about 0.5 above ground and the left hand ended past the butt. Server code unchanged.
+  about 0.5 above ground and the left hand ended past the butt. Server code unchanged in that round. Since then:
+  expected resolved by the `WeaponGrips` axe grip (-70 deg, `gripPosZ = 1.0`, see Held-weapon grip); Studio
+  verification pending.
 - `Humanoid.MoveDirection` is 0 under `Humanoid:MoveTo` (click-to-move): measured (the character moved 16 studs/s
   while it read 0); keyboard/thumbstick movement read 1. Known limit: `LowerTorso` would be written while
   MoveTo-moving. No velocity/RootPart skip was added (untested, cosmetic; pinned in `tests/shared/MeleeDriverCases.luau`).

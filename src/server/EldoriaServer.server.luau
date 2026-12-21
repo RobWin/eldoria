@@ -149,6 +149,14 @@ end
 -- ========================= TOOLS / EQUIP =========================
 
 local VisualAssets = require(game:GetService("ServerStorage").EldoriaAssets.AssetLibrary)
+local WeaponGrips = require(ReplicatedStorage.Eldoria.WeaponGrips)
+
+-- Prototype tools only (approved templates keep their authored Grip); data in WeaponGrips.luau.
+local function prototypeGrip(weaponType)
+	local grip = WeaponGrips.get(weaponType)
+	return CFrame.new(grip.gripPosX, grip.gripPosY, grip.gripPosZ)
+		* CFrame.Angles(math.rad(grip.gripPitchDeg), 0, 0)
+end
 
 local function makeToolInstance(player, itemId)
 	local data = ItemData.Get(itemId)
@@ -202,7 +210,7 @@ local function makeToolInstance(player, itemId)
 				-2.7,
 			},
 		}
-		tool.Grip = CFrame.Angles(math.rad(-50), 0, 0) -- blade tilts ~45 degrees up-forward
+		tool.Grip = prototypeGrip(data.weaponType) -- blade tilt from vertical = pitch + 90
 		for _, entry in ipairs(pieces) do
 			local piece = entry[1]
 			piece.CFrame = handle.CFrame * CFrame.new(0, 0, entry[2])
@@ -235,7 +243,7 @@ local function makeToolInstance(player, itemId)
 		-- Melee prototypes (ItemData.weaponType set: sword/axe) tilt the blade up-forward like the sword;
 		-- pickaxe and staff have no weaponType and keep the default grip.
 		if data.weaponType ~= nil then
-			tool.Grip = CFrame.Angles(math.rad(-50), 0, 0)
+			tool.Grip = prototypeGrip(data.weaponType)
 		end
 	else
 		local handle = tool.Handle

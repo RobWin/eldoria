@@ -467,13 +467,33 @@ local cases: { Case } = {
 			assert(contains(combat, "characterWriter:destroy()"), "writer destroyed on character removal")
 
 			local server = s.read("src/server/EldoriaServer.server.luau")
-			local grips =
-				select(2, string.gsub(server, "tool%.Grip = CFrame%.Angles%(math%.rad%(%-50%), 0, 0%)", ""))
+			local grips = select(2, string.gsub(server, "tool%.Grip = prototypeGrip%(data%.weaponType%)", ""))
 			assert(grips == 2, "exactly the sword prototype and the gated melee prototype set the grip")
 			assert(
-				contains(server, "if data.weaponType ~= nil then\n\t\t\ttool.Grip"),
+				select(2, string.gsub(server, "tool%.Grip =", "")) == 2,
+				"no other Grip write (approved templates keep their authored grip)"
+			)
+			assert(not contains(server, "math.rad(-50)"), "no hard-coded grip pitch left in the server")
+			assert(
+				contains(server, "local WeaponGrips = require(ReplicatedStorage.Eldoria.WeaponGrips)"),
+				"grip data comes from WeaponGrips"
+			)
+			assert(
+				contains(
+					server,
+					"local grip = WeaponGrips.get(weaponType)\n\treturn CFrame.new(grip.gripPosX"
+				),
+				"prototypeGrip composes the WeaponGrips numbers"
+			)
+			assert(
+				contains(
+					server,
+					"if data.weaponType ~= nil then\n\t\t\ttool.Grip = prototypeGrip(data.weaponType)"
+				),
 				"generic branch grip gated by weaponType"
 			)
+			local driverSource = s.read("src/shared/Eldoria/MeleePoseDriver.luau")
+			assert(not contains(driverSource, "WeaponGrips"), "the driver does not depend on the grip data")
 			assert(
 				contains(server, "tip.CFrame = handle.CFrame * CFrame.new(0, 0, -3)\n\t\ttip.Parent = tool"),
 				"tip placed before parenting"
