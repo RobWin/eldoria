@@ -592,3 +592,32 @@ Limits: stills are single instants and the swing speed was never reviewed visual
 between shots; Studio loopback latency of about 0.15 s each way (unknown cause) distorts hit timing; procedural tools,
 `tool:Activate()`, one player. The sword_2 and axe_2 windups, torso keys and left-arm placement beyond the axe check
 were not iterated.
+
+## v3 longsword, code mesh path
+
+INTERIM. `makeToolInstance` builds the IronSword visual from the uploaded Blender longsword v3 when the server has
+preloaded it. Precedence: Approved Studio template (`VisualAssets.GetWeapon`) > code mesh > prototype. The ledger gate
+and the duplicate check run first; `CodeWeapons.get` is non-yielding and returns a fresh clone or nil. The preload is
+called once from the composition root, returns immediately (work in `task.spawn`), makes one attempt with a 15 s timeout
+and discards a result that arrives after the timeout. A MeshSize outside 2 % of the raw size per axis counts as failure.
+Tools created before the preload finishes or after a failure use the prototype parts. The code-mesh tool has attribute
+`EldoriaVisualStatus = "CodeMesh"`, Handle = the mesh (Massless, no collision, no Blade/Guard children; the client
+animator falls back to the Handle), and `Grip = CFrame.new(0, 0, gripPosZ) * Rx(WeaponGrips sword pitch)`, the pitch
+always read from `WeaponGrips`.
+
+Measured facts (Studio, read only, `InsertService:LoadAsset` of Model 70744798453707, MeshPart MeshId
+`rbxassetid://140629651417842`): raw MeshSize 9.5 x 44.781 x 131.5 (28x too big for studs), scaled Size
+0.339 x 1.599 x 4.696, tip at part-local -Z, flats face X, guard and edge axis Y, grip point (0, 0, +1.491) from the
+centre (PivotOffset z 41.75 raw), no extra rotation, 2945 vertices.
+
+Box-proxy Studio numbers (a box of the same size on the sword grip, one run; a box approximates the mesh): sword_3
+pommel to torso 0.50 studs (prototype 0.62), sword_1 pommel to UpperTorso 0.34, blade 1.04 above terrain, no
+penetration.
+
+PR 79's Studio evidence covers the PROTOTYPE geometry only, not this mesh.
+
+NOT verified: live permission of the asset for the Eldoria experience (the owner's account upload was only loaded in
+test places); replication to clients and the mesh colour/texture; the `Activate` path with this Handle; motion feel;
+exact clearances (box proxy only); that `CreateMeshPartAsync` succeeds in a live server. Runs in a place with PlaceId 0
+prove none of live permission or replication. Tests: `tests/shared/CodeWeaponVisualCases.luau` (fakes and source pins
+only, no engine).

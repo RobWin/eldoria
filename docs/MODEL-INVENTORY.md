@@ -45,7 +45,7 @@ Source: [src/shared/Eldoria/CreatureFactory.luau](https://github.com/RobWin/eldo
 | IronSword | 22 | 0 | 3 IronOre + 1 Wood |
 | ElderStaff | 26 | 1 | 3 Elderwood + 1 Moonpetal |
 
-Generic fallback creates a primitive Handle and Blade; an approved Tool must provide MeshPart Handle and MeshId. A distinct textured mesh per weapon is not evidenced. ItemData also defines 18 materials (Wood, Stone, IronOre, Herb, WolfPelt, GoblinTrinket, Elderwood, Moonpetal, Glowcap, BoarHide, BanditCoin, BoneShard, SpiderSilk, RatTail, SlimeGel, StoneShard, ImpAsh, WyvernScale) and 2 consumables (HealingSalve 50 HP, MoonSalve 100 HP), six recipes total. These are logical definitions, not 26 independently modeled meshes.
+Generic fallback creates a primitive Handle and Blade; an approved Tool must provide MeshPart Handle and MeshId. A distinct textured mesh per weapon is not evidenced. Exception (INTERIM): IronSword can show the Blender longsword v3 built at runtime, see [Longsword v3](#longsword-v3-interim-code-mesh) below. ItemData also defines 18 materials (Wood, Stone, IronOre, Herb, WolfPelt, GoblinTrinket, Elderwood, Moonpetal, Glowcap, BoarHide, BanditCoin, BoneShard, SpiderSilk, RatTail, SlimeGel, StoneShard, ImpAsh, WyvernScale) and 2 consumables (HealingSalve 50 HP, MoonSalve 100 HP), six recipes total. These are logical definitions, not 26 independently modeled meshes.
 
 ## World and props
 
@@ -84,3 +84,17 @@ Intake fields per [asset pipeline](ASSET-PIPELINE.md). No animation asset exists
 ## Updated tracked asset sources (PR #56)
 
 The original d3fdf90 audit is historical. The repository now includes four race kit .blend sources, an Orc body draft, environment library variants and Greenvale/Silverwood/Ironpeak/Ashlands kits, their JSON specs, generators, and a tracked Studio asset model file. See [character pipeline](CHARACTER-PIPELINE.md), [environment catalog](ENVIRONMENT-SLICE-CATALOG.md) and [asset ID catalog](../assets/catalog/roblox-asset-ids.md). File existence does not establish approval or live import; all body meshes/outfits require actual Studio fit and color checks. Three additional food/water item definitions are logical items, not confirmed unique meshes.
+
+## Longsword v3 (INTERIM code mesh)
+
+| Field | Value |
+| --- | --- |
+| Item | IronSword only (no new ItemData id) |
+| Model asset | 70744798453707 (owner's account upload, ReviewStatus Approved in Studio) |
+| MeshPart MeshId | `rbxassetid://140629651417842` |
+| Raw MeshSize | 9.5 x 44.781 x 131.5 (28x the studs size), scaled Size 0.339 x 1.599 x 4.696 |
+| Source | Blender export at commit cb24504 on the unmerged branch feat/weapon-export (provenance only) |
+| Code | `src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau` (numbers), `src/server/CodeWeaponVisual.luau` (preload/get) |
+| Status | INTERIM until the item-registry decision (PR 72, Blender session); live permission for the Eldoria experience not verified |
+
+The server loads the mesh once with `AssetService:CreateMeshPartAsync` (one attempt, 15 s timeout, MeshSize checked against the raw size within 2 %); any failure keeps the prototype. Details: [v3 longsword, code mesh path](MELEE-ANIMATION.md#v3-longsword-code-mesh-path).
