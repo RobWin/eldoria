@@ -70,6 +70,17 @@ ItemIcons.specs = {
 	WaterFlask = spec("flask", { 100, 170, 235 }, { 150, 110, 70 }),
 	Bread = spec("bread", { 210, 160, 92 }, { 245, 205, 130 }),
 	Wildberries = spec("berries", { 150, 55, 115 }, { 90, 170, 80 }),
+
+	-- Armor (S1: generic gem until dedicated armor icons exist)
+	LeatherCap = spec("generic", { 139, 94, 60 }, { 200, 160, 110 }),
+	IronHelm = spec("generic", { 170, 175, 185 }, { 225, 230, 240 }),
+	LeatherJerkin = spec("generic", { 125, 85, 55 }, { 190, 150, 105 }),
+	PaddedTrousers = spec("generic", { 110, 100, 85 }, { 170, 160, 140 }),
+	TravelBoots = spec("generic", { 100, 75, 50 }, { 160, 125, 90 }),
+	LeatherGloves = spec("generic", { 135, 100, 70 }, { 195, 160, 120 }),
+	CopperRing = spec("generic", { 200, 125, 80 }, { 240, 190, 140 }),
+	WardAmulet = spec("generic", { 120, 200, 230 }, { 200, 240, 255 }),
+	WoodenShield = spec("generic", { 150, 110, 65 }, { 210, 170, 110 }),
 } :: { [string]: Spec }
 
 local GENERIC: Spec = spec("generic", { 150, 150, 160 }, { 220, 220, 235 })

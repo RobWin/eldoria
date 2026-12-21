@@ -825,6 +825,25 @@ for _, case in ipairs(require("./shared/TelemetryCases")) do
 	table.insert(suites, { case = case, subject = { Events = telemetryEvents, Telemetry = telemetry } })
 end
 
+-- S1 equipment: pure rules plus Armor items in the real catalog; unwired. The Armor/Tool-consumer
+-- checks use the real adapter and read the hotbar/Tool source as text.
+local equipmentCore = luau.load(fs.readFile("src/shared/Eldoria/EquipmentCore.luau"), {
+	debugName = "EquipmentCore",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/EquipmentCoreCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			core = equipmentCore,
+			catalog = catalog,
+			adapter = survivorCoreAdapter,
+			schema = inventorySchema,
+			read = fs.readFile,
+		},
+	})
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case

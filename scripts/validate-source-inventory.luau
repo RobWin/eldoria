@@ -46,6 +46,7 @@ local expected = {
 	"src/shared/Eldoria/InventoryGate.luau",
 	"src/shared/Eldoria/InventoryGrants.luau",
 	"src/shared/Eldoria/GroundBagCore.luau",
+	"src/shared/Eldoria/EquipmentCore.luau",
 	"src/shared/Eldoria/InventoryProtocol.luau",
 	"src/shared/Eldoria/WorldGrantRules.luau",
 	"src/shared/Eldoria/SpillRules.luau",

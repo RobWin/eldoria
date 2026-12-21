@@ -39,7 +39,7 @@ local cases: { Case } = {
 					local heal = item.HealAmount
 					assert(heal ~= nil and heal > 0 and heal < math.huge, "Invalid healing: " .. id)
 				else
-					assert(item.Type == "Material", "Unknown legacy item type: " .. id)
+					assert(item.Type == "Material" or item.Type == "Armor", "Unknown item type: " .. id)
 				end
 			end
 		end,
@@ -90,7 +90,7 @@ local cases: { Case } = {
 				assert(def.maxStack >= 1 and def.maxStack % 1 == 0, "maxStack " .. id)
 				assert(def.Type ~= "Tool" or def.maxStack == 1, "tool never stacks " .. id)
 			end
-			assert(count == 29, "29 item ids, got " .. count)
+			assert(count == 38, "38 item ids, got " .. count)
 			local expected: { [string]: { number } } = {
 				OldSword = { 2, 4, 1 },
 				WoodenSword = { 2, 4, 1 },
@@ -143,6 +143,7 @@ local cases: { Case } = {
 				shield = { 2, 4 },
 				helmet = { 2, 2 },
 				chest = { 2, 3 },
+				legs = { 2, 3 },
 				boots = { 2, 2 },
 				gloves = { 2, 2 },
 				ring = { 1, 1 },
@@ -155,7 +156,7 @@ local cases: { Case } = {
 				assert(fp.width == want[key][1] and fp.height == want[key][2], "footprint " .. key)
 				assert(catalog.Items[key] == nil, "category must not be an item id: " .. key)
 			end
-			assert(n == 7, "seven categories")
+			assert(n == 8, "eight categories")
 			for id in pairs(catalog.Items) do
 				assert(defaults[id] == nil, "item id in FootprintDefaults: " .. id)
 			end
