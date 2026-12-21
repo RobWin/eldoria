@@ -1,17 +1,24 @@
 --!strict
 -- R15 melee swing animations as pure pose DATA (no Roblox services). Client presentation only.
 --
--- WHY DATA: animation ids registered at runtime (KeyframeSequenceProvider) work only in Studio, so the
--- shipped game needs uploaded animations. The Studio-only builder tools/studio/melee-pose-builder.luau
--- turns this data into KeyframeSequence instances; the USER saves/publishes them under the game's account
--- in the Animation Editor and pastes the ids into MeleeAnimations.luau (docs/MELEE-ANIMATION.md).
--- MeleeAnimations.luau stays the single authority for hitDelay/duration; validate() checks this data
--- against it. STATUS: first-guess numbers, visually unverified until the Studio screenshot loop.
+-- TWO CONSUMERS: (1) at runtime the client samples this data through MeleePoseDriver.luau and writes the
+-- joint Transforms itself (procedural swing, no upload needed; MeleeAnimations marks those steps
+-- `procedural = true`). (2) The Studio-only builder tools/studio/melee-pose-builder.luau turns the same data
+-- into KeyframeSequence instances; the USER may save/publish them under the game's account in the Animation
+-- Editor and paste the ids into MeleeAnimations.luau (an authored id wins over the procedural swing; see
+-- docs/MELEE-ANIMATION.md). MeleeAnimations.luau stays the single authority for hitDelay/duration;
+-- validate() checks this data against it. STATUS: tuned in scratch places with screenshots (contact sheets,
+-- top/side views) and forward-kinematics blade-direction targets; the driver ran in Studio (2026-12-20/21,
+-- see docs/MELEE-ANIMATION.md). Still placeholder poses on a procedural tool, no real mouse.
+-- GRIP CAVEAT: the hand keys were re-tuned in ONE Studio round WITH the -50 deg Tool.Grip (blade pitch at
+-- contact +6/+6 sword_1/2, -35 sword_3 and axe_1, 0 axe_2). NOT iterated: sword_2 and axe_2 windups, torso
+-- keys, left-arm placement beyond the axe check. The stills are single instants; swing speed was never
+-- reviewed visually.
 --
--- CONVENTIONS (one fixed set, the builder relies on them)
--- - Keys are R15 PART names (see PARENT). A pose is the joint-local Motor6D.Transform of the joint that
---   drives that part (Part1 == part), relative to the REST pose (all zero = rest; NOT relative to the
---   toolnone hold). Builder: Pose.CFrame = CFrame.new(x, y, z) * CFrame.fromEulerAnglesYXZ(rad(rx),
+-- CONVENTIONS (one fixed set, the builder and the driver rely on them)
+-- - Keys are R15 PART names (see PARENT). A pose is the joint-local Transform of the joint that drives that
+--   part (AnimationConstraint on current R15 players, Motor6D on older rigs; Part1/Attachment1 == part),
+--   relative to the REST pose (all zero = rest; NOT relative to the toolnone hold). Builder: Pose.CFrame = CFrame.new(x, y, z) * CFrame.fromEulerAnglesYXZ(rad(rx),
 --   rad(ry), rad(rz)). So rotation order is YXZ: rz is applied first, then rx, then ry (ry = azimuth
 --   about the vertical axis, rx = elevation, rz = side tilt). Angles in DEGREES, offsets in STUDS.
 -- - Character frame: -Z forward, +X right, +Y up. Assumes the default R15 joint C0/C1 rotations are
@@ -20,15 +27,20 @@
 --              ry > 0 turns a raised arm toward the character's LEFT, ry < 0 toward the RIGHT
 --              rz > 0 moves the RIGHT arm outward (abduct) and the LEFT arm inward
 --   lower arm  rx > 0 bends the elbow; lower leg rx < 0 bends the knee
---   hand       rx < 0 tips the blade from "along the forearm-down" toward pointing along the arm
+--   hand       the blade lies along the forearm in the toolnone hold; rx > 0 raises the tip (arm horizontal),
+--              rx < 0 drops it (verified in Studio: the first data had the opposite sign and pointed the blade
+--              at the ground at contact); rz swings the tip sideways; ry only rolls the blade
 --   torso/head ry > 0 twists to the LEFT, rx < 0 leans FORWARD; LowerTorso z < 0 lunges forward, y < 0 dips
 -- - Keyframe `easing`/`direction` are Enum.PoseEasingStyle / Enum.PoseEasingDirection names and describe
---   the motion LEAVING that keyframe toward the next one (Roblox semantics). Quad etc. do not exist for
---   poses. A keyframe without a part keeps that part interpolating between its neighbours (engine rule).
+--   the motion LEAVING that keyframe toward the next one (Roblox semantics). Only Linear and CubicV2 are
+--   allowed (validate() rejects the rest): the procedural driver implements exactly these two; Elastic,
+--   Bounce, Constant and the legacy Cubic are unsupported. A keyframe without a part keeps that part
+--   interpolating between its neighbours (engine rule).
 -- - `neutral = true` keyframes are expanded at load time to NEUTRAL for every part the animation uses.
 --   First and last keyframe are neutral so combo steps and the toolnone hold blend without pops.
 -- - markers: TrailOn (start of the strike), Hit (contact, == hitDelay), TrailOff (end of the
---   follow-through), End (last keyframe). Each marker time must also be a keyframe time.
+--   follow-through, strictly after Hit), End (== the last keyframe time). Each marker time must also be a
+--   keyframe time; the first keyframe is at time 0.
 --
 -- HOW TO TUNE
 -- 1. Change numbers below (degrees/studs; omitted fields are 0). Keep the Hit keyframe time equal to the
@@ -36,7 +48,7 @@
 -- 2. `lune run tests/run.luau` (validate() runs against the real MeleeAnimations config).
 -- 3. In Studio: run the builder, preview on an R15 rig, compare screenshots; repeat. Then the user
 --    re-publishes and updates the ids. sample() below is LINEAR and only for tests/diagnostics: what
---    plays in the engine uses the keyframe easing.
+--    plays (engine track or MeleePoseDriver) uses the keyframe easing.
 
 export type Pose = { rx: number?, ry: number?, rz: number?, x: number?, y: number?, z: number? }
 export type Keyframe = {
@@ -59,7 +71,8 @@ local MeleePoseData = {}
 MeleePoseData.EULER_ORDER = "YXZ" -- CFrame.fromEulerAnglesYXZ(rx, ry, rz)
 MeleePoseData.MAX_LENGTH = 0.6 -- server weapon cooldown; a track must end before it
 MeleePoseData.MARKER_ORDER = { "TrailOn", "Hit", "TrailOff", "End" }
-MeleePoseData.EASING_STYLES = { "Linear", "Constant", "Cubic", "CubicV2", "Elastic", "Bounce" }
+-- Supported Enum.PoseEasingStyle names (MeleePoseDriver implements exactly these).
+MeleePoseData.EASING_STYLES = { "Linear", "CubicV2" }
 MeleePoseData.EASING_DIRECTIONS = { "In", "Out", "InOut" }
 MeleePoseData.POSE_FIELDS = { "rx", "ry", "rz", "x", "y", "z" }
 
@@ -83,10 +96,13 @@ MeleePoseData.PARENT = {
 	LeftFoot = "LeftLowerLeg",
 } :: { [string]: string }
 
--- Ready pose shared by the first and last keyframe of every swing: right arm held forward like the
--- default toolnone hold (first guess, tune in Studio). Parts not listed are rest (all zero).
+-- Ready pose shared by the first and last keyframe of every swing: the toolnone hold as measured on the real
+-- character in Studio (RightUpperArm rx 79.2, RightLowerArm rx 12.8, constant). Parts not listed are rest.
+-- LEGS ARE NOT KEYED on purpose: the idle stance (knees bent, hips 18-26 deg) and the run cycle keep playing,
+-- so swings neither pop the legs at the start nor freeze them while walking (checked with a run clip).
 MeleePoseData.NEUTRAL = {
-	RightUpperArm = { rx = 90 },
+	RightUpperArm = { rx = 79 },
+	RightLowerArm = { rx = 13 },
 } :: { [string]: Pose }
 
 local function neutral(time: number, easing: string, direction: string): Keyframe
@@ -94,6 +110,7 @@ local function neutral(time: number, easing: string, direction: string): Keyfram
 end
 
 -- ---------------------------------------------------------------- sword
+
 -- Step 1, horizontal slash right -> left. hitDelay 0.12, duration 0.5.
 local sword1: Animation = {
 	name = "sword_1",
@@ -101,71 +118,63 @@ local sword1: Animation = {
 	markers = { TrailOn = 0.07, Hit = 0.12, TrailOff = 0.25, End = 0.44 },
 	keyframes = {
 		neutral(0, "CubicV2", "Out"),
-		{ -- wind-up: torso turns right, sword arm pulled out right and back, elbow cocked
+		{ -- wind-up: torso turns right, sword arm out to the right and back, blade cocked up and behind
 			time = 0.07,
 			easing = "Linear",
 			poses = {
-				LowerTorso = { ry = -10, y = -0.05 },
+				LowerTorso = { ry = -10, y = -0.015 },
 				UpperTorso = { rx = 5, ry = -35 },
 				Head = { ry = 30 },
-				RightUpperArm = { rx = 100, ry = -70 },
-				RightLowerArm = { rx = 50 },
-				RightHand = { rx = -40 },
+				RightUpperArm = { rx = 95, ry = -60 },
+				RightLowerArm = { rx = 60 },
+				RightHand = { rx = -35, rz = 15 },
 				LeftUpperArm = { rx = 40, ry = 30 },
 				LeftLowerArm = { rx = 40 },
-				RightUpperLeg = {},
-				LeftUpperLeg = {},
 			},
 		},
-		{ -- contact: fast arc across the front, torso twists left, lunge
+		{ -- contact: blade crosses the front (about 15 deg left of forward), torso unwinds left, lunge
 			time = 0.12,
 			easing = "CubicV2",
 			direction = "Out",
 			poses = {
-				LowerTorso = { ry = 15, y = -0.12, z = -0.25 },
-				UpperTorso = { rx = -8, ry = 30 },
-				Head = { ry = -20 },
-				RightUpperArm = { rx = 88, ry = 10 },
-				RightLowerArm = { rx = 5 },
-				RightHand = { rx = -70 },
+				LowerTorso = { ry = 10, y = -0.036, z = -0.25 },
+				UpperTorso = { rx = -8, ry = 22 },
+				Head = { ry = -14 },
+				RightUpperArm = { rx = 88 },
+				RightLowerArm = { rx = 10 },
+				RightHand = { rx = -47, ry = 10, rz = 15 },
 				LeftUpperArm = { rx = 20, rz = -35 },
 				LeftLowerArm = { rx = 20 },
-				RightUpperLeg = { rx = -8 },
-				LeftUpperLeg = { rx = 12 },
 			},
 		},
-		{ -- overshoot / hold
+		{ -- overshoot: blade sweeps on to the left
 			time = 0.17,
 			easing = "CubicV2",
 			direction = "InOut",
 			poses = {
-				LowerTorso = { ry = 20, y = -0.14, z = -0.3 },
-				UpperTorso = { rx = -10, ry = 45 },
-				Head = { ry = -30 },
-				RightUpperArm = { rx = 80, ry = 55 },
+				LowerTorso = { ry = 18, y = -0.042, z = -0.3 },
+				UpperTorso = { rx = -10, ry = 40 },
+				Head = { ry = -26 },
+				RightUpperArm = { rx = 82, ry = 30 },
 				RightLowerArm = { rx = 15 },
-				RightHand = { rx = -60 },
+				RightHand = { rx = -30, ry = -10, rz = 25 },
 				LeftUpperArm = { rx = 15, rz = -40 },
 				LeftLowerArm = { rx = 25 },
-				RightUpperLeg = { rx = -9 },
-				LeftUpperLeg = { rx = 14 },
 			},
 		},
-		{ -- settle (end of follow-through)
+		{ -- settle (end of follow-through): blade held out to the left
 			time = 0.25,
 			easing = "CubicV2",
 			direction = "InOut",
 			poses = {
-				LowerTorso = { ry = 16, y = -0.1, z = -0.22 },
-				UpperTorso = { rx = -6, ry = 38 },
-				Head = { ry = -24 },
-				RightUpperArm = { rx = 75, ry = 45 },
+				LowerTorso = { ry = 14, y = -0.03, z = -0.22 },
+				UpperTorso = { rx = -6, ry = 34 },
+				Head = { ry = -22 },
+				RightUpperArm = { rx = 78, ry = 25 },
 				RightLowerArm = { rx = 20 },
-				RightHand = { rx = -50 },
+				RightHand = { rx = -40, ry = 5, rz = 10 },
 				LeftUpperArm = { rx = 15, rz = -30 },
 				LeftLowerArm = { rx = 25 },
-				RightUpperLeg = { rx = -6 },
-				LeftUpperLeg = { rx = 10 },
 			},
 		},
 		neutral(0.44, "Linear", "In"),
@@ -176,57 +185,51 @@ local sword1: Animation = {
 local sword2: Animation = {
 	name = "sword_2",
 	description = "backhand slash left to right",
-	markers = { TrailOn = 0.06, Hit = 0.10, TrailOff = 0.23, End = 0.42 },
+	markers = { TrailOn = 0.06, Hit = 0.1, TrailOff = 0.23, End = 0.42 },
 	keyframes = {
 		neutral(0, "CubicV2", "Out"),
-		{ -- wind-up: torso turns left, sword hand folded across to the left shoulder
+		{ -- wind-up: torso turns left, sword hand across to the left, blade cocked up and behind on the left
 			time = 0.06,
 			easing = "Linear",
 			poses = {
 				LowerTorso = { ry = 12 },
 				UpperTorso = { rx = 4, ry = 40 },
 				Head = { ry = -30 },
-				RightUpperArm = { rx = 95, ry = 70 },
+				RightUpperArm = { rx = 95, ry = 60 },
 				RightLowerArm = { rx = 70 },
-				RightHand = { rx = -30 },
+				RightHand = { rx = -50, ry = -5, rz = 5 },
 				LeftUpperArm = { rx = 10, rz = -10 },
 				LeftLowerArm = { rx = 30 },
-				RightUpperLeg = {},
-				LeftUpperLeg = {},
 			},
 		},
-		{ -- contact: backhand arc to the right, torso unwinds, small lunge
-			time = 0.10,
+		{ -- contact: backhand arc, blade about 15 deg right of forward, torso unwinds
+			time = 0.1,
 			easing = "CubicV2",
 			direction = "Out",
 			poses = {
-				LowerTorso = { ry = -12, y = -0.1, z = -0.2 },
-				UpperTorso = { rx = -6, ry = -30 },
-				Head = { ry = 20 },
-				RightUpperArm = { rx = 90, ry = -35, rz = 10 },
-				RightLowerArm = { rx = 5 },
-				RightHand = { rx = -75 },
+				LowerTorso = { ry = -10, y = -0.03, z = -0.2 },
+				UpperTorso = { rx = -6, ry = -26 },
+				Head = { ry = 18 },
+				RightUpperArm = { rx = 90, ry = 19 },
+				RightLowerArm = { rx = 10 },
+				RightHand = { rx = -48 },
 				LeftUpperArm = { rx = 25, rz = -30 },
 				LeftLowerArm = { rx = 20 },
-				RightUpperLeg = { rx = 10 },
-				LeftUpperLeg = { rx = -8 },
 			},
 		},
-		{ -- overshoot / hold
+		{ -- overshoot: blade sweeps on to the right
 			time = 0.15,
 			easing = "CubicV2",
 			direction = "InOut",
 			poses = {
-				LowerTorso = { ry = -16, y = -0.12, z = -0.25 },
-				UpperTorso = { rx = -8, ry = -42 },
+				LowerTorso = { ry = -16, y = -0.036, z = -0.25 },
+				UpperTorso = { rx = -8, ry = -40 },
 				Head = { ry = 28 },
-				RightUpperArm = { rx = 85, ry = -70, rz = 10 },
-				RightLowerArm = { rx = 10 },
-				RightHand = { rx = -65 },
+				RightUpperArm = { rx = 85 },
+				RightLowerArm = { rx = 15 },
+				RightHand = { rx = -52, rz = 5 },
 				LeftUpperArm = { rx = 30, rz = -35 },
 				LeftLowerArm = { rx = 25 },
-				RightUpperLeg = { rx = 12 },
-				LeftUpperLeg = { rx = -9 },
 			},
 		},
 		{ -- settle
@@ -234,16 +237,14 @@ local sword2: Animation = {
 			easing = "CubicV2",
 			direction = "InOut",
 			poses = {
-				LowerTorso = { ry = -12, y = -0.08, z = -0.18 },
-				UpperTorso = { rx = -5, ry = -35 },
+				LowerTorso = { ry = -12, y = -0.024, z = -0.18 },
+				UpperTorso = { rx = -5, ry = -34 },
 				Head = { ry = 22 },
-				RightUpperArm = { rx = 80, ry = -60, rz = 5 },
-				RightLowerArm = { rx = 15 },
-				RightHand = { rx = -55 },
+				RightUpperArm = { rx = 80, ry = -16 },
+				RightLowerArm = { rx = 18 },
+				RightHand = { rx = -43 },
 				LeftUpperArm = { rx = 25, rz = -25 },
 				LeftLowerArm = { rx = 25 },
-				RightUpperLeg = { rx = 8 },
-				LeftUpperLeg = { rx = -6 },
 			},
 		},
 		neutral(0.42, "Linear", "In"),
@@ -254,82 +255,66 @@ local sword2: Animation = {
 local sword3: Animation = {
 	name = "sword_3",
 	description = "overhead finisher",
-	markers = { TrailOn = 0.09, Hit = 0.15, TrailOff = 0.30, End = 0.52 },
+	markers = { TrailOn = 0.09, Hit = 0.15, TrailOff = 0.3, End = 0.52 },
 	keyframes = {
 		neutral(0, "CubicV2", "Out"),
 		{ -- wind-up: sword raised over and behind the head, body leans back, rises slightly
 			time = 0.09,
 			easing = "Linear",
 			poses = {
-				LowerTorso = { rx = 4, y = 0.05 },
-				UpperTorso = { rx = 12, ry = -15 },
+				LowerTorso = { rx = 4, y = 0.015 },
+				UpperTorso = { rx = 12, ry = -10 },
 				Head = { rx = -8 },
-				RightUpperArm = { rx = 170, ry = -10 },
-				RightLowerArm = { rx = 60 },
-				RightHand = { rx = -20 },
-				LeftUpperArm = { rx = 150, ry = 15 },
-				LeftLowerArm = { rx = 50 },
-				RightUpperLeg = {},
-				RightLowerLeg = {},
-				LeftUpperLeg = {},
-				LeftLowerLeg = {},
+				RightUpperArm = { rx = 165, ry = -10 },
+				RightLowerArm = { rx = 45 },
+				RightHand = { rx = -45, rz = 10 },
+				LeftUpperArm = { rx = 80, ry = 15 },
+				LeftLowerArm = { rx = 40 },
 			},
 		},
-		{ -- contact: big downward arc, torso folds forward, deep lunge
+		{ -- contact: big downward arc, torso folds forward, blade angled about 30 deg below horizontal
 			time = 0.15,
 			easing = "CubicV2",
 			direction = "Out",
 			poses = {
-				LowerTorso = { rx = -8, y = -0.25, z = -0.35 },
-				UpperTorso = { rx = -22, ry = 5 },
+				LowerTorso = { rx = -8, y = -0.075, z = -0.35 },
+				UpperTorso = { rx = -22, ry = 3 },
 				Head = { rx = 10 },
-				RightUpperArm = { rx = 70 },
-				RightLowerArm = { rx = 5 },
-				RightHand = { rx = -50 },
+				RightUpperArm = { rx = 75 },
+				RightLowerArm = { rx = 10 },
+				RightHand = { rx = -50, rz = 5 },
 				LeftUpperArm = { rx = 60, ry = 20 },
 				LeftLowerArm = { rx = 20 },
-				RightUpperLeg = { rx = 25 },
-				RightLowerLeg = { rx = -25 },
-				LeftUpperLeg = { rx = -15 },
-				LeftLowerLeg = { rx = -10 },
 			},
 		},
-		{ -- overshoot / hold
+		{ -- overshoot: blade sinks to about 33 deg below horizontal (stays above the ground)
 			time = 0.21,
 			easing = "CubicV2",
 			direction = "InOut",
 			poses = {
-				LowerTorso = { rx = -10, y = -0.3, z = -0.4 },
-				UpperTorso = { rx = -28, ry = 6 },
+				LowerTorso = { rx = -10, y = -0.09, z = -0.4 },
+				UpperTorso = { rx = -28, ry = 4 },
 				Head = { rx = 14 },
-				RightUpperArm = { rx = 50 },
-				RightLowerArm = { rx = 8 },
-				RightHand = { rx = -45 },
+				RightUpperArm = { rx = 55 },
+				RightLowerArm = { rx = 10 },
+				RightHand = { rx = -15, rz = 5 },
 				LeftUpperArm = { rx = 45, ry = 20 },
 				LeftLowerArm = { rx = 20 },
-				RightUpperLeg = { rx = 28 },
-				RightLowerLeg = { rx = -30 },
-				LeftUpperLeg = { rx = -16 },
-				LeftLowerLeg = { rx = -12 },
 			},
 		},
 		{ -- settle
-			time = 0.30,
+			time = 0.3,
 			easing = "CubicV2",
 			direction = "InOut",
 			poses = {
-				LowerTorso = { rx = -8, y = -0.24, z = -0.32 },
-				UpperTorso = { rx = -24, ry = 4 },
+				LowerTorso = { rx = -8, y = -0.072, z = -0.32 },
+				UpperTorso = { rx = -24, ry = 3 },
 				Head = { rx = 12 },
-				RightUpperArm = { rx = 55 },
-				RightLowerArm = { rx = 12 },
-				RightHand = { rx = -40 },
+				RightUpperArm = { rx = 60 },
+				RightLowerArm = { rx = 14 },
+				RightHand = { rx = -27, ry = 5, rz = 5 },
 				LeftUpperArm = { rx = 45, ry = 15 },
 				LeftLowerArm = { rx = 25 },
-				RightUpperLeg = { rx = 22 },
-				RightLowerLeg = { rx = -24 },
-				LeftUpperLeg = { rx = -12 },
-				LeftLowerLeg = { rx = -10 },
 			},
 		},
 		neutral(0.52, "Linear", "In"),
@@ -337,86 +322,71 @@ local sword3: Animation = {
 }
 
 -- ---------------------------------------------------------------- axe
+
 -- Step 1, two-handed overhead chop (heavier than the sword finisher). hitDelay 0.15, duration 0.55.
 local axe1: Animation = {
 	name = "axe_1",
 	description = "overhead chop",
-	markers = { TrailOn = 0.09, Hit = 0.15, TrailOff = 0.30, End = 0.52 },
+	markers = { TrailOn = 0.09, Hit = 0.15, TrailOff = 0.3, End = 0.52 },
 	keyframes = {
 		neutral(0, "CubicV2", "Out"),
-		{ -- wind-up: both arms high behind the head, torso arched back and turned right
+		{ -- wind-up: both arms high behind the head, axe up and back, torso arched back
 			time = 0.09,
 			easing = "Linear",
 			poses = {
-				LowerTorso = { ry = -8, y = 0.05 },
-				UpperTorso = { rx = 15, ry = -20 },
-				Head = { rx = -10, ry = 15 },
-				RightUpperArm = { rx = 165, ry = -20, rz = 10 },
-				RightLowerArm = { rx = 80 },
-				RightHand = { rx = -30 },
-				LeftUpperArm = { rx = 150, ry = 25 },
-				LeftLowerArm = { rx = 70 },
-				RightUpperLeg = {},
-				RightLowerLeg = {},
-				LeftUpperLeg = {},
-				LeftLowerLeg = {},
+				LowerTorso = { ry = -8, y = 0.015 },
+				UpperTorso = { rx = 15, ry = -15 },
+				Head = { rx = -10, ry = 10 },
+				RightUpperArm = { rx = 160, ry = -15, rz = 10 },
+				RightLowerArm = { rx = 50 },
+				RightHand = { rx = -75, ry = -10, rz = 20 },
+				LeftUpperArm = { rx = 65, ry = -90, rz = 30 },
+				LeftLowerArm = { rx = 50 },
 			},
 		},
-		{ -- contact: chop straight down, full forward fold, deep knee dip
+		{ -- contact: chop forward and down (about 35 deg below horizontal), full forward fold
 			time = 0.15,
 			easing = "CubicV2",
 			direction = "Out",
 			poses = {
-				LowerTorso = { rx = -10, y = -0.3, z = -0.35 },
-				UpperTorso = { rx = -30, ry = 5 },
+				LowerTorso = { rx = -10, y = -0.09, z = -0.35 },
+				UpperTorso = { rx = -30, ry = 3 },
 				Head = { rx = 14 },
-				RightUpperArm = { rx = 60, ry = 5 },
+				RightUpperArm = { rx = 65, ry = 3 },
 				RightLowerArm = { rx = 10 },
-				RightHand = { rx = -40 },
-				LeftUpperArm = { rx = 55, ry = 25 },
-				LeftLowerArm = { rx = 25 },
-				RightUpperLeg = { rx = 28 },
-				RightLowerLeg = { rx = -30 },
-				LeftUpperLeg = { rx = -12 },
-				LeftLowerLeg = { rx = -15 },
+				RightHand = { rx = -30, rz = 5 },
+				LeftUpperArm = { rx = 60, ry = -70, rz = 20 },
+				LeftLowerArm = { rx = 20 },
 			},
 		},
-		{ -- overshoot / hold (axe head sinks further)
-			time = 0.20,
+		{ -- overshoot: head sinks further (about 40 deg below horizontal)
+			time = 0.2,
 			easing = "CubicV2",
 			direction = "InOut",
 			poses = {
-				LowerTorso = { rx = -12, y = -0.34, z = -0.38 },
-				UpperTorso = { rx = -34, ry = 5 },
+				LowerTorso = { rx = -12, y = -0.102, z = -0.38 },
+				UpperTorso = { rx = -34, ry = 3 },
 				Head = { rx = 16 },
-				RightUpperArm = { rx = 45, ry = 5 },
+				RightUpperArm = { rx = 50, ry = 3 },
 				RightLowerArm = { rx = 10 },
-				RightHand = { rx = -35 },
-				LeftUpperArm = { rx = 42, ry = 25 },
-				LeftLowerArm = { rx = 25 },
-				RightUpperLeg = { rx = 30 },
-				RightLowerLeg = { rx = -34 },
-				LeftUpperLeg = { rx = -13 },
-				LeftLowerLeg = { rx = -16 },
+				RightHand = { rx = -4, rz = 5 },
+				LeftUpperArm = { rx = 60, ry = -60, rz = 30 },
+				LeftLowerArm = {},
 			},
 		},
 		{ -- settle
-			time = 0.30,
+			time = 0.3,
 			easing = "CubicV2",
 			direction = "InOut",
 			poses = {
-				LowerTorso = { rx = -10, y = -0.28, z = -0.32 },
-				UpperTorso = { rx = -30, ry = 4 },
+				LowerTorso = { rx = -10, y = -0.084, z = -0.32 },
+				UpperTorso = { rx = -30, ry = 3 },
 				Head = { rx = 14 },
-				RightUpperArm = { rx = 50, ry = 5 },
-				RightLowerArm = { rx = 15 },
-				RightHand = { rx = -35 },
-				LeftUpperArm = { rx = 45, ry = 20 },
-				LeftLowerArm = { rx = 30 },
-				RightUpperLeg = { rx = 25 },
-				RightLowerLeg = { rx = -28 },
-				LeftUpperLeg = { rx = -10 },
-				LeftLowerLeg = { rx = -12 },
+				RightUpperArm = { rx = 55, ry = 3 },
+				RightLowerArm = { rx = 14 },
+				RightHand = { rx = -19, rz = 5 },
+				LeftUpperArm = { rx = 65, ry = -60, rz = 30 },
+				LeftLowerArm = {},
 			},
 		},
 		neutral(0.52, "Linear", "In"),
@@ -427,74 +397,66 @@ local axe1: Animation = {
 local axe2: Animation = {
 	name = "axe_2",
 	description = "side chop right to left",
-	markers = { TrailOn = 0.09, Hit = 0.15, TrailOff = 0.30, End = 0.52 },
+	markers = { TrailOn = 0.09, Hit = 0.15, TrailOff = 0.3, End = 0.52 },
 	keyframes = {
 		neutral(0, "CubicV2", "Out"),
-		{ -- wind-up: torso wound far right, both hands pulled back at hip/shoulder height
+		{ -- wind-up: torso wound far right, axe pulled out right and back at shoulder height
 			time = 0.09,
 			easing = "Linear",
 			poses = {
-				LowerTorso = { ry = -15, y = -0.05 },
+				LowerTorso = { ry = -15, y = -0.015 },
 				UpperTorso = { rx = 5, ry = -50 },
 				Head = { ry = 40 },
-				RightUpperArm = { rx = 80, ry = -75 },
+				RightUpperArm = { rx = 80, ry = -70 },
 				RightLowerArm = { rx = 60 },
-				RightHand = { rx = -50 },
-				LeftUpperArm = { rx = 75, ry = -50 },
-				LeftLowerArm = { rx = 60 },
-				RightUpperLeg = {},
-				LeftUpperLeg = {},
+				RightHand = { rx = -45, rz = -10 },
+				LeftUpperArm = { rx = 95, ry = -90, rz = 30 },
+				LeftLowerArm = { rx = 10 },
 			},
 		},
-		{ -- contact: flat arc across the front, hips and torso unwind, lunge
+		{ -- contact: flat arc across the front, hips and torso unwind
 			time = 0.15,
 			easing = "CubicV2",
 			direction = "Out",
 			poses = {
-				LowerTorso = { ry = 15, y = -0.2, z = -0.3 },
-				UpperTorso = { rx = -10, ry = 25 },
-				Head = { ry = -20 },
-				RightUpperArm = { rx = 80, ry = 5 },
+				LowerTorso = { ry = 12, y = -0.06, z = -0.3 },
+				UpperTorso = { rx = -10, ry = 22 },
+				Head = { ry = -14 },
+				RightUpperArm = { rx = 80 },
 				RightLowerArm = { rx = 10 },
-				RightHand = { rx = -70 },
-				LeftUpperArm = { rx = 70, ry = 15 },
-				LeftLowerArm = { rx = 30 },
-				RightUpperLeg = { rx = -10 },
-				LeftUpperLeg = { rx = 18 },
+				RightHand = { rx = -42, ry = 10, rz = 15 },
+				LeftUpperArm = { rx = 50, ry = -80, rz = 10 },
+				LeftLowerArm = { rx = 60 },
 			},
 		},
-		{ -- overshoot / hold
-			time = 0.20,
+		{ -- overshoot
+			time = 0.2,
 			easing = "CubicV2",
 			direction = "InOut",
 			poses = {
-				LowerTorso = { ry = 20, y = -0.22, z = -0.34 },
+				LowerTorso = { ry = 20, y = -0.066, z = -0.34 },
 				UpperTorso = { rx = -12, ry = 42 },
 				Head = { ry = -30 },
-				RightUpperArm = { rx = 78, ry = 40 },
+				RightUpperArm = { rx = 78, ry = 20 },
 				RightLowerArm = { rx = 15 },
-				RightHand = { rx = -65 },
-				LeftUpperArm = { rx = 68, ry = 40 },
-				LeftLowerArm = { rx = 35 },
-				RightUpperLeg = { rx = -11 },
-				LeftUpperLeg = { rx = 20 },
+				RightHand = { rx = -41, rz = 20 },
+				LeftUpperArm = { rx = 35, ry = -80, rz = 10 },
+				LeftLowerArm = { rx = 90 },
 			},
 		},
 		{ -- settle
-			time = 0.30,
+			time = 0.3,
 			easing = "CubicV2",
 			direction = "InOut",
 			poses = {
-				LowerTorso = { ry = 16, y = -0.16, z = -0.26 },
+				LowerTorso = { ry = 16, y = -0.048, z = -0.26 },
 				UpperTorso = { rx = -8, ry = 35 },
 				Head = { ry = -24 },
-				RightUpperArm = { rx = 75, ry = 32 },
+				RightUpperArm = { rx = 75, ry = 15 },
 				RightLowerArm = { rx = 20 },
-				RightHand = { rx = -55 },
-				LeftUpperArm = { rx = 65, ry = 30 },
-				LeftLowerArm = { rx = 35 },
-				RightUpperLeg = { rx = -8 },
-				LeftUpperLeg = { rx = 15 },
+				RightHand = { rx = -37, ry = 10, rz = 5 },
+				LeftUpperArm = { rx = 55, ry = -70, rz = 20 },
+				LeftLowerArm = { rx = 60 },
 			},
 		},
 		neutral(0.52, "Linear", "In"),
@@ -630,7 +592,7 @@ function MeleePoseData.validate(
 		if keyframe.easing ~= nil and not contains(MeleePoseData.EASING_STYLES, keyframe.easing) then
 			fail(
 				string.format(
-					"keyframe %d easing %s is not a PoseEasingStyle",
+					"keyframe %d easing %s is not supported (Linear or CubicV2 only)",
 					index,
 					tostring(keyframe.easing)
 				)
@@ -683,6 +645,11 @@ function MeleePoseData.validate(
 		end
 	end
 
+	local firstTime = keyframes[1].time
+	if isFinite(firstTime) and math.abs(firstTime) > 1e-6 then
+		fail(string.format("first keyframe time %.3f must be 0", firstTime))
+	end
+
 	local markers = data.markers
 	local lastTime = keyframes[#keyframes].time
 	local order = {}
@@ -709,8 +676,11 @@ function MeleePoseData.validate(
 				break
 			end
 		end
-		if isFinite(lastTime) and order[#order] > lastTime + 1e-6 then
-			fail(string.format("End %.3f is after the last keyframe %.3f", order[#order], lastTime))
+		if isFinite(lastTime) and math.abs(order[#order] - lastTime) > 1e-6 then
+			fail(string.format("End %.3f must equal the last keyframe time %.3f", order[#order], lastTime))
+		end
+		if order[3] - order[2] <= 1e-6 then
+			fail("Hit must be strictly before TrailOff")
 		end
 	end
 	if isFinite(markers.Hit) and math.abs(markers.Hit - hitDelay) > 1e-6 then

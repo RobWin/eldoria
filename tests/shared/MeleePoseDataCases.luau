@@ -145,9 +145,19 @@ local cases: { Case } = {
 			local nan = sword1(s)
 			nan.keyframes[2].poses.UpperTorso.ry = 0 / 0
 			assert(hasError(validateSword1(s, nan), "UpperTorso.ry is not a finite number"), "NaN flagged")
-			local easing = sword1(s)
-			easing.keyframes[2].easing = "Quad"
-			assert(hasError(validateSword1(s, easing), "not a PoseEasingStyle"), "Quad is not a pose easing")
+			for _, style in ipairs({ "Quad", "Elastic", "Bounce", "Constant", "Cubic" }) do
+				local easing = sword1(s)
+				easing.keyframes[2].easing = style
+				assert(
+					hasError(validateSword1(s, easing), "easing " .. style .. " is not supported"),
+					style .. " rejected"
+				)
+			end
+			for _, style in ipairs({ "Linear", "CubicV2" }) do
+				local easing = sword1(s)
+				easing.keyframes[2].easing = style
+				assert(#validateSword1(s, easing) == 0, style .. " accepted")
+			end
 			local ends = sword1(s)
 			ends.keyframes[#ends.keyframes].poses.UpperTorso = { ry = 5 }
 			assert(
@@ -159,6 +169,29 @@ local cases: { Case } = {
 			assert(
 				hasError(validateSword1(s, missing), "keyframe 1 must key Head"),
 				"first keyframe incomplete"
+			)
+		end,
+	},
+	{
+		name = "meleeposes rejects End before the last keyframe, a non-zero first keyframe and Hit == TrailOff",
+		run = function(s)
+			local early = sword1(s)
+			early.markers.End = early.markers.TrailOff -- a keyframe exists there, but it is not the last one
+			assert(
+				hasError(validateSword1(s, early), "must equal the last keyframe time"),
+				"End before the last keyframe flagged"
+			)
+			local late = sword1(s)
+			late.keyframes[1].time = 0.01
+			assert(
+				hasError(validateSword1(s, late), "first keyframe time 0.010 must be 0"),
+				"first time flagged"
+			)
+			local same = sword1(s)
+			same.markers.TrailOff = same.markers.Hit
+			assert(
+				hasError(validateSword1(s, same), "Hit must be strictly before TrailOff"),
+				"Hit == TrailOff flagged"
 			)
 		end,
 	},
@@ -192,7 +225,11 @@ local cases: { Case } = {
 			assert(parent.LeftFoot == "LeftLowerLeg" and parent.LeftUpperLeg == "LowerTorso", "leg chain")
 			local data = s.poses.get("axe", 2)
 			local first = data.keyframes[1]
-			assert(first.poses.RightUpperArm.rx == 90, "neutral expanded from NEUTRAL")
+			assert(
+				first.poses.RightUpperArm.rx == 79,
+				"neutral expanded from NEUTRAL (measured toolnone hold)"
+			)
+			assert(first.poses.RightLowerArm.rx == 13, "neutral elbow from NEUTRAL")
 			assert(
 				first.poses.UpperTorso ~= nil and first.poses.UpperTorso.ry == nil,
 				"rest parts keyed at zero"

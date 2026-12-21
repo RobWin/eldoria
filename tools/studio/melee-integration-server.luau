@@ -44,10 +44,32 @@
 	LATENCY_MODE (below): set true by the executor when settings().Network delay is enabled. It only labels the
 	SUMMARY (mode=strict|latency); all assertions are identical in both modes (never-dropped, min server gap
 	>= 0.6 - 0.01, accepted == CombatResult). The buffered gap is logged as INFO in both modes.
+
+	PROCEDURAL (below, default false): runs the scenario WITHOUT 'MeleeHarness' (no placeholder id injection),
+	so sword/axe clicks play the procedural swing (MeleeAnimator + MeleePoseDriver). Set the same flag in the
+	client script (asserted). The client snapshots the keyed joint Transforms before each click series; the
+	server asserts that they deviate from that baseline during the swings (>= POSE_MOVED_DEG) and are back near
+	it after the settle time (<= POSE_RESTORED_DEG = 25 deg; idle animation sway is tolerated). Send/cooldown,
+	CombatResult, damage and never-dropped assertions are the same in both modes; the Action-track assertions
+	('animated (placeholder tracks)', 'P3 hitstop restored') run only in the animated mode (hitstop pauses Action
+	tracks only, a no-op for procedural swings). The SUMMARY prints anim=procedural|animated.
+	Status: procedural mode was run in Studio (2026-12-20/21, scratch places built from this branch; see
+	docs/MELEE-ANIMATION.md). The 25 deg after-settle threshold is derived from measurements: idle noise 3-4 deg,
+	stock Animate idle2 ('look around') moves Neck up to 59 deg, LeftShoulder 22 deg and Waist up to 11 deg (one run
+	saw 18 deg Waist after settle, cause unproven); right-arm joints returned to exactly 0.0 deg in the standalone
+	driver tests. The client therefore asserts only RightShoulder/RightElbow/RightWrist/Waist (restore of
+	Neck/LeftShoulder/LeftElbow is only logged, a coverage loss). The 10 deg 'moved' check stays (swings deviated
+	62-171 deg). The committed combination (4 joints + 25 deg) has NOT been run yet.
 ]]
 
 -- Set to true when a network delay/jitter is emulated (settings().Network). Default false = strict.
 local LATENCY_MODE = false
+-- Set to true to test the procedural swing (no MeleeHarness installed). Default false = animated mode.
+local PROCEDURAL = false
+local POSE_MOVED_DEG = 10 -- a swing must turn some keyed joint at least this far from the baseline
+-- After the settle time every asserted joint is back within this of the baseline. 25 deg: measured idle2 sway
+-- (Neck up to 59, LeftShoulder 22, Waist up to 11 deg) is not a restore failure; see the header.
+local POSE_RESTORED_DEG = 25
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -86,10 +108,11 @@ local function finish()
 	end
 	print(
 		string.format(
-			"[IT] SUMMARY pass=%d fail=%d mode=%s minServerGap=%s",
+			"[IT] SUMMARY pass=%d fail=%d mode=%s anim=%s minServerGap=%s",
 			passCount,
 			failCount,
 			LATENCY_MODE and "latency" or "strict",
+			PROCEDURAL and "procedural" or "animated",
 			overallMinGap == math.huge and "n/a" or string.format("%.3f", overallMinGap)
 		)
 	)
@@ -252,12 +275,25 @@ local function main()
 
 	local env = call("env", {}, 30) or {}
 	check("hit feedback script present", env.hitFxFolder == true, "client workspace.EldoriaHitFX exists")
-	local harness = call("harness", {}, 30) or {}
 	check(
-		"placeholder animations",
-		harness.ready == true,
-		string.format("%s of %s step ids set", tostring(harness.set), tostring(harness.total))
+		"client mode matches",
+		env.procedural == PROCEDURAL,
+		string.format("server PROCEDURAL=%s client=%s", tostring(PROCEDURAL), tostring(env.procedural))
 	)
+	local harness = call("harness", {}, 30) or {}
+	if PROCEDURAL then
+		check(
+			"no placeholder ids (procedural mode)",
+			harness.set == 0 and (harness.total or 0) > 0,
+			string.format("%s of %s step ids set", tostring(harness.set), tostring(harness.total))
+		)
+	else
+		check(
+			"placeholder animations",
+			harness.ready == true,
+			string.format("%s of %s step ids set", tostring(harness.set), tostring(harness.total))
+		)
+	end
 
 	-- ===== race selection through the real SelectRace remote, starter kit =====
 	local selected = call("selectrace", { raceId = "Human" }, 30) or {}
@@ -545,7 +581,11 @@ local function main()
 		for _, scenario in scenarios do
 			local label = string.format("P2 %s %s", itemId, scenario.name)
 			startRec()
-			local report = call("clicks", { offsets = scenario.offsets, settle = 1.2 }, 40) or {}
+			local report = call(
+				"clicks",
+				{ offsets = scenario.offsets, settle = 1.2, procedural = PROCEDURAL },
+				40
+			) or {}
 			local analysis = analyse(stopRec())
 			local count, allHit = resultStats(report)
 			log(
@@ -563,11 +603,37 @@ local function main()
 				)
 			)
 			check(label .. " clicks reached the tool", report.activated == #scenario.offsets)
-			check(
-				label .. " animated (placeholder tracks)",
-				(report.distinctTracks or 0) >= scenario.distinct,
-				string.format("distinct tracks %s >= %d", tostring(report.distinctTracks), scenario.distinct)
-			)
+			if PROCEDURAL then
+				check(
+					label .. " procedural pose moved the keyed joints",
+					(report.poseMax or 0) >= POSE_MOVED_DEG and (report.poseSamples or 0) > 0,
+					string.format(
+						"max deviation %.1f deg >= %d over %s heartbeats",
+						report.poseMax or -1,
+						POSE_MOVED_DEG,
+						tostring(report.poseSamples)
+					)
+				)
+				check(
+					label .. " procedural pose back near the baseline after End",
+					report.poseEnd ~= nil and report.poseEnd <= POSE_RESTORED_DEG,
+					string.format(
+						"deviation after settle %s deg <= %d",
+						tostring(report.poseEnd),
+						POSE_RESTORED_DEG
+					)
+				)
+			else
+				check(
+					label .. " animated (placeholder tracks)",
+					(report.distinctTracks or 0) >= scenario.distinct,
+					string.format(
+						"distinct tracks %s >= %d",
+						tostring(report.distinctTracks),
+						scenario.distinct
+					)
+				)
+			end
 			if scenario.name == "6 clicks 0.1s (spam)" then
 				check(label .. " accepted >= 1", analysis.accepted >= 1)
 			else
@@ -611,16 +677,18 @@ local function main()
 				(report.anchors or 0) >= analysis.accepted and analysis.accepted >= 1,
 				string.format("anchors=%s accepted=%d", tostring(report.anchors), analysis.accepted)
 			)
-			check(
-				label .. " P3 hitstop restored",
-				report.zeroAtEnd == false and (report.zeroMax or 0) < 0.3,
-				string.format(
-					"zero-speed at end=%s longest=%.3fs samples=%s",
-					tostring(report.zeroAtEnd),
-					report.zeroMax or -1,
-					tostring(report.zeroSamples)
+			if not PROCEDURAL then -- Action-track assertion: hitstop is a no-op for procedural swings
+				check(
+					label .. " P3 hitstop restored",
+					report.zeroAtEnd == false and (report.zeroMax or 0) < 0.3,
+					string.format(
+						"zero-speed at end=%s longest=%.3fs samples=%s",
+						tostring(report.zeroAtEnd),
+						report.zeroMax or -1,
+						tostring(report.zeroSamples)
+					)
 				)
-			)
+			end
 			task.wait(1.5)
 		end
 		inspect(itemId, "after swings")

@@ -68,19 +68,29 @@ for _, case in ipairs(require("./shared/MeleePoseDataCases")) do
 	table.insert(suites, { case = case, subject = meleePoseSubject })
 end
 
--- Procedural melee swing: pure pose evaluation, MeleeAnimations data rules and source guards.
-local meleeSwingPose = luau.load(fs.readFile("src/shared/Eldoria/MeleeSwingPose.luau"), {
-	debugName = "MeleeSwingPose",
+-- Procedural melee driver: MeleePoseDriver samples the real MeleePoseData (its require of
+-- script.Parent.MeleePoseData is served from the environment), plus MeleeAnimations rules and source guards.
+local poseDataMarker = {}
+local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDriver.luau"), {
+	debugName = "MeleePoseDriver",
+	environment = {
+		script = { Parent = { MeleePoseData = poseDataMarker } },
+		require = function(target: any): any
+			assert(target == poseDataMarker, "MeleePoseDriver may only require MeleePoseData")
+			return meleePoseSubject.poses
+		end,
+	},
 	injectGlobals = true,
 })()
-local meleeAnimations = luau.load(fs.readFile("src/shared/Eldoria/MeleeAnimations.luau"), {
-	debugName = "MeleeAnimations",
-	injectGlobals = true,
-})()
-for _, case in ipairs(require("./shared/MeleeSwingPoseCases")) do
+for _, case in ipairs(require("./shared/MeleeDriverCases")) do
 	table.insert(suites, {
 		case = case,
-		subject = { pose = meleeSwingPose, animations = meleeAnimations, read = fs.readFile },
+		subject = {
+			driver = meleePoseDriver,
+			poses = meleePoseSubject.poses,
+			animations = meleePoseSubject.animations,
+			read = fs.readFile,
+		},
 	})
 end
 

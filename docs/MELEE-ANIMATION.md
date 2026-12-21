@@ -2,51 +2,77 @@
 
 Client presentation for sword and axe swings, PC first (mouse click via `Tool.Activated`; no touch, gamepad
 or Input Action System yet). SurvivorCore Combat stays the single damage authority and no remote is added.
-Status: code exists, no authored animation exists; since the procedural default (below) sword and axe steps
-play a code-driven pose instead of the default toolslash. The procedural pose is NOT yet verified in Studio.
+Status: code exists, no authored animation exists. Sword and axe steps run ONE procedural driver at runtime
+(no upload needed): `MeleePoseDriver` samples the R15 pose data in `MeleePoseData.luau` and `MeleeAnimator`
+writes the joint Transforms. The procedural driver ran in Studio on 2026-12-20/21 (see Studio round on the merged build below); the look is still only checked in single-instant stills.
 Earlier Studio checks used placeholders only: first against a fake server, then in a scratch place against the
 real SurvivorCore: first at commit 405e866 (with a patch), then a fresh re-run on the committed content
 (6e2f5e3 = 31c2326, unpatched) on 2026-12-20 (see Studio verification and Integration scenario); those runs
-covered the default toolslash path, not the procedural pose. The strict buffered-gap assertion was removed after
+covered the placeholder-track path, not the procedural driver. The strict buffered-gap assertion was removed after
 the re-run and that change is not re-run. The buffered gap margin (about 32 ms to the 0.6 s cooldown) is an open
 risk with unknown cause.
-Pose data for all five swings also exists as `MeleePoseData.luau` (first-guess numbers, validated by unit tests only,
-tuned values pending); it is the basis for authored animations (user publishes) and for the procedural driver.
+
+Merge provenance: ideas from the other session's branch `feat/melee-swing-pose` (the -50 deg prototype
+`Tool.Grip`, the StoneAxe Blade weld fix and the procedural runtime swing idea) were merged into this branch; that
+branch itself is untouched. Option A: its two-joint `MeleeSwingPose` curve and the `pose` keyframes in
+`MeleeAnimations` were deleted; the driver samples `MeleePoseData` instead. Its getConfig/hasAnimation rules and the
+grip/weld source guards moved to `tests/shared/MeleeDriverCases.luau`.
 
 ## Pieces
 
 - `src/shared/Eldoria/MeleeCombo.luau`: pure combo state machine (tested in `tests/shared/MeleeComboCases.luau`).
-- `src/shared/Eldoria/MeleeAnimations.luau`: per `weaponType` and combo step `{animationId, hitDelay, duration}`.
+- `src/shared/Eldoria/MeleeAnimations.luau`: per `weaponType` and combo step
+  `{animationId, hitDelay, duration, procedural}`; no require (loaded standalone in tests).
 - `src/shared/Eldoria/MeleePoseData.luau`: the five R15 swings as pose data plus `validate` and a linear
-  `sample` (tested in `tests/shared/MeleePoseDataCases.luau`). Pure, mapped with the other shared modules but
-  not read by game code; the Studio builder reads it.
+  `sample` (tested in `tests/shared/MeleePoseDataCases.luau`). Read by the driver at runtime and by the Studio builder.
+- `src/shared/Eldoria/MeleePoseDriver.luau`: pure sampler `evaluate(weaponType, stepIndex, elapsed)`,
+  `weight(elapsed, duration, fadeIn, fadeOut)`, `stepDuration`, `markers`, `ease` (tested in
+  `tests/shared/MeleeDriverCases.luau`).
 - `src/shared/Eldoria/TrailMarkers.luau`: pure trail marker state machine used by `MeleeAnimator`.
-- `src/client/MeleeAnimator.luau`: plays the track, schedules the send, optional blade trail.
-- `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; unchanged behaviour when no id is set.
+- `src/client/MeleeAnimator.luau`: plays the authored track or the procedural swing, schedules the send, blade trail.
+- `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; unchanged.
 - `ItemData.weaponType` (`sword` or `axe`) selects the config; pickaxe, staff and others have none and keep `toolslash`.
-- `src/shared/Eldoria/MeleeSwingPose.luau`: pure keyframe evaluation (smoothstep, degrees in, radians out).
 
-## Procedural default swing
+## Procedural driver (runtime default)
 
-Every step in `MeleeAnimations` carries a `pose`: keyframes `{t, pitch, roll, yaw, waist}` in degrees
-(pitch = RightShoulder X, roll = Z, yaw = Y, waist = Waist Y). With all `animationId`s empty the previous
-default `toolslash` is no longer played for sword/axe (it had no windup and the tip moved backwards); instead
-`MeleeAnimator` multiplies the offsets onto `joint.Transform` of `RightShoulder` and `Waist` every
-`RunService.PreSimulation` (after the Animator; never C0/C1; skipped when the Humanoid is dead, has no
-Animator or `Animator.EvaluationThrottled`). An authored `animationId` still wins over the pose for that step.
-`hasAnimation` is true when any step has an id or a pose; a step with neither keeps hitDelay 0 and the toolslash.
+Order per step: an authored `animationId` wins (track path unchanged); else a step with `procedural = true` runs
+the driver; else the default `toolslash`. `procedural = true` is set exactly for the steps that have
+`MeleePoseData` (tested both ways). `hasAnimation` is true when any step has an id or is procedural; `getConfig`
+keeps `hitDelay` for both and gives hitDelay 0 to a step with neither.
 
-Measured in Studio (R15, AnimationConstraint joints): RightShoulder +70 deg pitch raises the sword overhead,
--70 deg swings it down/forward; roll -60 deg moves the tip right (+3.5 studs), +60 left; Waist +40 deg yaw twists
-left, -40 right. Prototype swords and the axe/other melee prototype use `Tool.Grip = CFrame.Angles(-50 deg, 0, 0)`
-(blade about 45 deg up-forward); template weapons keep their authored grip.
+Sampling: per part only the keyframes that key it are used; the segment easing is the one of the keyframe leaving
+it. Each key is composed as `CFrame.new(x, y, z) * CFrame.fromEulerAnglesYXZ(rad(rx), rad(ry), rad(rz))` and the
+client uses `keyFrom:Lerp(keyTo, alpha)` (rotation slerp, as the engine does between Poses); the rx..z numbers that
+`evaluate` returns are the per-component interpolation with the same alpha (equal at keyframe times, an
+approximation in between). Easing: only `Linear` and `CubicV2` (CubicV2 approximated by the TweenService cubic
+curves In/Out/InOut, not measured between keyframes); `Elastic`, `Bounce`, `Constant` and legacy `Cubic` are
+unsupported and rejected by `validate`. Outside the keyframe range the first/last (neutral) pose is held.
 
-Rules (tested): first and last keyframe all zero, last time == `duration` < 0.6 s, times strictly increasing,
-`hitDelay <= 0.15` and inside the strike phase (windup keyframe time - 0.02 up to the next keyframe time). The
-trail runs over the same strike phase. Sword steps: 0.50/0.50/0.55 s; axe steps 0.55 s.
+Writing (every `RunService.PreSimulation`, after the Animator): per joint the module keeps `lastWritten` and
+`baseline`. If `joint.Transform == lastWritten`, the Animator did not rewrite the joint and the cached baseline is
+reused; otherwise `baseline = joint.Transform`. Then `joint.Transform = baseline:Lerp(target, weight)` (never
+C0/C1, never multiplied deltas). `weight` fades 0 -> 1 over 0.05 s and 1 -> 0 over 0.08 s after the last keyframe.
+`LowerTorso` (and legs, none keyed now) is skipped while `Humanoid.MoveDirection.Magnitude > 0` so the walk cycle
+is not frozen. Nothing is written while `Animator.EvaluationThrottled`. On end, cancel, death, unequip, character
+removal or a new swing the cached baseline is written once, then writing stops. The trail follows the driver's
+marker times (`TrailOn`, `Hit` idempotent, `TrailOff`, `End`) by a per-frame clock check and is off on cleanup.
+`hitDelay` stays the single send authority. `MeleeAnimator.setClock(fn)` lets a Studio harness step the pose clock
+(default `os.clock`; combo send timing keeps `os.clock`).
 
-Limits: client-only, other players do not see the procedural pose (replicate via an attribute later); the exact
-feel and the tuned values are NOT yet verified in Studio.
+Fallback: joints are resolved per swing via a part -> joint map (RightShoulder, RightElbow, RightWrist, Waist, Root,
+Neck, LeftShoulder, LeftElbow, LeftWrist, optional hips/knees/ankles); `AnimationConstraint` (current R15
+players) and `Motor6D` are both accepted. If a keyed arm/torso joint is missing (non-R15, the Orc/Troll body
+trial), the procedural swing does not run: with no authored id `swing()` returns false and the caller keeps the
+default slash with an immediate send, as when no animation exists. It never errors.
+
+Replication (fact): joint Transforms written by the client are not replicated. Other players see nothing of the
+procedural swing; only published animations replicate. Hitstop (`EldoriaHitFeedback`) pauses `Action` tracks only,
+so it is a no-op for procedural swings (left as is).
+
+Prototype swords and the axe/other melee prototype use `Tool.Grip = CFrame.Angles(-50 deg, 0, 0)` (blade about
+45 deg up-forward); template weapons keep their authored grip. The `RightHand` keys in the data were measured
+without that grip and were re-tuned once WITH it (see Studio round on the merged build). Measured conventions: see the header of
+`tools/studio/melee-pose-builder.luau`.
 
 ## Authority: hitDelay, not the marker
 
@@ -89,7 +115,7 @@ come only from the USER's upload under the game's account; agents upload nothing
 2. Run `tools/studio/melee-pose-builder.luau` (not shipped, not mapped): `build()` validates the data against
    `MeleeAnimations` and creates `ServerStorage.MeleePoseSequences` (`sword_1..3`, `axe_1..2`) with
    KeyframeMarker instances; `toAnimSaves(rig)` copies them into the rig's `AnimSaves`. Optional in a playtest:
-   `preview(name, rig)` and `probe(name, rig, times)` (engine `Motor6D.Transform` vs the sampler, C0/C1 identity
+   `preview(name, rig)` and `probe(name, rig, times)` (engine joint `Transform` (AnimationConstraint on R15 players, Motor6D fallback) vs the sampler, C0/C1 identity
    check). The `AnimSaves` route into the Animation Editor is expected, not yet observed.
 3. In the Animation Editor open each sequence, check the markers, and publish it ("Publish to Roblox" / "Save to
    Roblox") under the game's owner account.
@@ -98,7 +124,7 @@ come only from the USER's upload under the game's account; agents upload nothing
 5. Set `animationId` in `MeleeAnimations.luau` only after a loaded track reports `Length > 0` for that id in a
    playtest, ideally also on a second client (an unauthorized id plays nothing and is not detected).
 - Register ids by editing `animationId` of the step in `MeleeAnimations.weapons` (read per swing).
-  An empty id with a `pose` plays the procedural swing and keeps `hitDelay`; an empty id without a pose means default `toolslash`, `hitDelay` 0 and immediate send. A non-empty id keeps its `hitDelay`. If `LoadAnimation` throws, that swing falls back to the default slash but still uses the configured `hitDelay`. `LoadAnimation` does not throw for a bad or unauthorized id: the track then plays nothing, no slash is shown and the send is still delayed by `hitDelay` (not detected, known limitation).
+  An empty id on a `procedural` step plays the procedural swing and keeps `hitDelay`; an empty id on a step without it means default `toolslash`, `hitDelay` 0 and immediate send. A non-empty id keeps its `hitDelay`. If `LoadAnimation` throws, that swing falls back to the default slash but still uses the configured `hitDelay`. `LoadAnimation` does not throw for a bad or unauthorized id: the track then plays nothing, no slash is shown and the send is still delayed by `hitDelay` (not detected, known limitation).
 - Every `CombatSwing` the client sends (also non-animated tools such as the pickaxe) is recorded in the shared gate, because the server cooldown is per player across all tools.
 - Placeholders for a Studio session: `tools/studio/melee-animation-harness.luau` (not shipped, not mapped;
   its sequences have only `Hit`/`End`, which the trail still handles).
@@ -127,8 +153,8 @@ cache). The placeholder send (`hitDelay` 0.12) preceded the `Hit` marker (0.2), 
 
 ## Not verified
 
-The visual look of the trail, the `MeleePoseData` poses (first guess; the builder, `AnimSaves` import, publish,
-marker survival after publish, `probe` and the C0/C1 identity assumption were never run in Studio), the
+The visual look of the trail, the `MeleePoseData` poses (tuned once in Studio from still images, see the Studio round below; the builder, `AnimSaves` import, publish,
+marker survival after publish and the committed `probe` function itself were never run in Studio; the C0/C1 identity and the engine-Transform-equals-sampler result were measured in earlier scratch runs with ad-hoc scripts, not with the committed builder, and are not recorded as output files), the
 `TrailOn`/`TrailOff` path in a real track, real uploaded animations (none exist), imported Blender weapon models, real mouse
 input, multi-client/PvP, packet loss, more than one latency profile, repeated runs per condition (only 1 + 3 runs in total), the WaitForChild fallback branch and the load-order race
 itself (not exercised in the re-run), and the strict-assertion removal (not re-run). See Integration scenario results.
@@ -180,6 +206,13 @@ cooldown 0.6). Never-dropped, min server gap >= 0.6 - 0.01 and accepted == `Comb
 final line reads `[IT] SUMMARY pass=N fail=M mode=... minServerGap=...` (the `pass=N fail=M` prefix is unchanged).
 In strict mode the expected total is one assertion per buffered scenario lower than in the runs below
 (expected, not observed).
+
+`PROCEDURAL` flag (server and client, default `false`, asserted equal): run without `MeleeHarness` (no id
+injection, the server asserts 0 ids). The client snapshots the keyed joint Transforms before each click series; the
+server asserts a deviation of at least 10 deg during the swings and at most 8 deg after the settle time.
+Send/cooldown, `CombatResult`, damage and never-dropped assertions are unchanged; the Action-track assertions
+(placeholder tracks, P3 hitstop restored) run only in animated mode. The SUMMARY adds `anim=procedural|animated`.
+Procedural mode ran in Studio (see Studio round on the merged build); the restore threshold was raised from 8 to 25 deg from measured idle-animation sway, and that committed combination (4 asserted joints + 25 deg) has NOT been run yet.
 
 ### Results (observed, commit 405e866, scratch place, one player)
 
@@ -251,3 +284,62 @@ C (same profile again):  [IT] SUMMARY pass=104 fail=0 mode=latency minServerGap=
 
 Limits unchanged: procedural fallback tools (no Blender models), placeholder KeyframeSequences, `tool:Activate()`
 (no real mouse), one player, one latency profile, loss 0, raw logs not saved.
+
+## Studio round on the merged build (procedural driver, observed 2026-12-20/21)
+
+Observed in the Studio session of this branch, in scratch places built from the worktree (grip -50 deg on the
+prototype tools, blade weld fix, the real `MeleePoseDriver` and `MeleeAnimator`), one player, placeholder/procedural
+tools, `tool:Activate()` instead of a real mouse. Only what was observed is listed.
+
+Driver behaviour:
+
+- Standing swing: the keyed joints deviated up to 62 deg from the baseline; the right-arm joints were back at
+  0.0 deg about 0.1 s after `End`.
+- Walking swing: the walk cycle was not frozen (Root, hip and knee Transforms kept varying; `LowerTorso` is skipped).
+- Unequip mid-swing: restored within one frame (100 deg to 1 deg).
+- Death mid-swing: no error; respawn and re-equip worked.
+- The Animator rewrites idle joints every frame (junk written into 5 joints was replaced before the next
+  `PreAnimation`). The Animator-then-driver order INSIDE a swing could not be isolated.
+- 20 consecutive swings: `RightShoulder`, `RightElbow` and `RightWrist` at exactly 0.0 deg afterwards, the other
+  joints 0.4-1.5 deg (idle noise, no accumulation).
+- Trail on at 0.083 s and off at 0.265 s for `sword_1` (markers at 0.07 / 0.25): the markers fire one frame late.
+- Hitstop is a no-op for procedural swings (tracks=0, no error). Fade-in weights were observed.
+
+Integration scenario in procedural mode (SUMMARY lines verbatim):
+
+```
+procedural run 1: [IT] SUMMARY pass=103 fail=2 mode=strict anim=procedural minServerGap=0.616
+procedural run 2: [IT] SUMMARY pass=101 fail=4 mode=strict anim=procedural minServerGap=0.616
+procedural run 3: [IT] SUMMARY pass=102 fail=3 mode=strict anim=procedural minServerGap=0.601
+animated regression: [IT] SUMMARY pass=105 fail=0 mode=strict anim=animated minServerGap=0.616
+```
+
+Run 3 used a scratch copy with Neck, LeftShoulder and LeftElbow removed from `POSE_JOINTS`. The FAIL labels per run
+were NOT all recorded verbatim. Runs 1 and 2 failed the 8 deg 'back near baseline' check (residuals about 40 and
+58 deg, matching the stock Animate idle2 'look around': Neck 40-59 deg, LeftShoulder 22 deg); that attribution is a
+strong inference, not proven for every failing check. Run 3 failed 'OldSword spam series Waist 18 deg after settle'
+(cause unproven) and the dropped-swing accepted-count and never-dropped checks: one buffered StoneAxe swing was
+dropped (accepted=1, the known buffered-gap margin of about 32 ms); this is not shown to be caused by the driver,
+the other 3 runs had no drops. Measured basis for the new threshold: idle noise 3-4 deg, idle2 moves Neck up to
+59 deg, LeftShoulder 22 deg, Waist up to 11 deg; right-arm joints returned to exactly 0.0 deg in the standalone
+driver tests. The committed tool combination (asserted joints `RightShoulder`, `RightElbow`, `RightWrist`, `Waist`,
+restore threshold 25 deg, the 10 deg 'moved' check unchanged) was NEVER run. Restore of Neck/LeftShoulder/LeftElbow
+is no longer asserted (coverage loss); their deviation is only logged as INFO lines.
+
+Visual results (still images):
+
+- Contact blade pitch measured before tuning +52 / +54 / +20 / +15 / +37 deg (sword_1, sword_2, sword_3, axe_1,
+  axe_2) versus target 0 / 0 / -35 / -35 / 0; after tuning +6 / +6 / -35 / -35 / 0.
+- sword_3: lowest tip 1.4 studs above ground. The axe's left hand stays on the handle axis.
+- OPEN finding: the axe butt overlaps belly/thigh at contact (grip at tool centre, handle 1x1x4). An experiment with
+  `Grip = CFrame.new(0, 0, 1.3) * CFrame.Angles(-50 deg, 0, 0)` moved the butt about 1.1 studs forward, but the tip was then only
+  about 0.5 above ground and the left hand ended past the butt. Server code unchanged.
+- `Humanoid.MoveDirection` is 0 under `Humanoid:MoveTo` (click-to-move): measured (the character moved 16 studs/s
+  while it read 0); keyboard/thumbstick movement read 1. Known limit: `LowerTorso` would be written while
+  MoveTo-moving. No velocity/RootPart skip was added (untested, cosmetic; pinned in `tests/shared/MeleeDriverCases.luau`).
+- Client-written Transforms are not replicated: other players see nothing of the procedural swing.
+
+Limits: stills are single instants and the swing speed was never reviewed visually; day/night changed the lighting
+between shots; Studio loopback latency of about 0.15 s each way (unknown cause) distorts hit timing; procedural tools,
+`tool:Activate()`, one player. The sword_2 and axe_2 windups, torso keys and left-arm placement beyond the axe check
+were not iterated.

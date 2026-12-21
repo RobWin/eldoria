@@ -22,12 +22,24 @@
 	  B.build()                       -- EDIT mode: validate all, create sword_1..3, axe_1..2
 	  B.toAnimSaves(rig)              -- copy them into rig.AnimSaves so the Animation Editor can open them
 	  B.preview("sword_1", rig)       -- PLAYTEST only: register temporarily and play on an R15 rig
-	  B.probe("sword_1", rig, {0, 0.12, 0.2})  -- PLAYTEST only: engine Motor6D.Transform vs sampler
+	  B.probe("sword_1", rig, {0, 0.12, 0.2})  -- PLAYTEST only: engine joint Transform vs sampler
 	  B.checkPublished("rbxassetid://...")      -- after the USER published: markers and length
 	Run preview/probe in the context that owns the rig (server view for a workspace dummy).
 
-	FINDINGS: none recorded yet (not run in Studio). probe() prints whether each joint's C0/C1 rotation is
-	identity; MeleePoseData assumes it is (default R15 rig). Record the outcome in docs/MELEE-ANIMATION.md.
+	FINDINGS (measured in earlier Studio scratch runs with ad-hoc scripts, NOT with this file's probe(); no output
+	files kept; not re-run after these edits)
+	- R15 players use AnimationConstraint joints (jointFor/probe handle them; Motor6D is the fallback).
+	- C0/C1 (attachment frames for AnimationConstraint) are identity for the 12 joints the data uses.
+	- Engine Transform == MeleePoseData.sample at keyframe times (0.00 deg) with fade 0 after >= 6 heartbeats.
+	- Euler order YXZ (CFrame.fromEulerAnglesYXZ(rx, ry, rz); ToEulerAnglesYXZ returns rx, ry, rz).
+	- Signs: RightUpperArm rx 90 forward / 180 up, ry +45 raised arm to the left, ry -45 to the right, rz +45
+	  abducts; RightLowerArm rx > 0 bends the elbow up; UpperTorso ry > 0 twists left, rx < 0 leans forward;
+	  LowerTorso z < 0 forward, y < 0 down; RightHand rx < 0 points the blade to the ground.
+	- The RightHand keys above were first measured WITHOUT the -50 deg Tool.Grip; they were re-tuned once WITH
+	  that grip (see the GRIP CAVEAT in MeleePoseData.luau for what was and was not iterated).
+	The AnimationConstraint branch of jointFor/probe and the 6-heartbeat wait in probe() were added after that
+	run and are not yet executed in Studio. The runtime procedural swing (MeleeAnimator + MeleePoseDriver) uses
+	the same data and composition (CFrame.new(x, y, z) * CFrame.fromEulerAnglesYXZ).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -237,17 +249,34 @@ function Builder.preview(name, rig, speed)
 	return track
 end
 
+-- The joint that drives the part: AnimationConstraint (current R15 players; Attachment1 on the part) first,
+-- Motor6D (Part1 == part) as fallback. Both expose .Transform.
 local function jointFor(rig, partName)
 	local part = rig:FindFirstChild(partName)
 	if not part then
 		return nil
 	end
-	for _, child in ipairs(part:GetChildren()) do
-		if child:IsA("Motor6D") and child.Part1 == part then
-			return child
+	local motor = nil
+	for _, descendant in ipairs(rig:GetDescendants()) do
+		if descendant:IsA("AnimationConstraint") then
+			local attachment = descendant.Attachment1
+			if attachment and attachment.Parent == part then
+				return descendant
+			end
+		elseif descendant:IsA("Motor6D") and descendant.Part1 == part then
+			motor = motor or descendant
 		end
 	end
-	return nil
+	return motor
+end
+
+-- Joint-local frames that play the role of C0/C1: Motor6D C0/C1, AnimationConstraint attachment CFrames.
+local function jointFrames(joint)
+	if joint:IsA("AnimationConstraint") then
+		local a0, a1 = joint.Attachment0, joint.Attachment1
+		return (a0 and a0.CFrame) or CFrame.identity, (a1 and a1.CFrame) or CFrame.identity
+	end
+	return joint.C0, joint.C1
 end
 
 local function rotationAngle(cframe)
@@ -255,8 +284,8 @@ local function rotationAngle(cframe)
 	return math.deg(math.abs(angle))
 end
 
--- PLAYTEST: holds the track at each time (speed 0) and prints, per keyed part, the engine's
--- Motor6D.Transform next to the LINEAR sampler (equal at keyframe times; between keyframes the engine
+-- PLAYTEST: holds the track at each time (speed 0) and prints, per keyed part, the engine's joint
+-- Transform next to the LINEAR sampler (equal at keyframe times; between keyframes the engine
 -- easing differs). Also reports whether each joint's C0/C1 rotation is identity (assumed by the data).
 function Builder.probe(name, rig, times)
 	requirePlaytest("probe")
@@ -266,9 +295,10 @@ function Builder.probe(name, rig, times)
 	for _, partName in ipairs(parts) do
 		local joint = jointFor(rig, partName)
 		if not joint then
-			warn("[pose builder] no Motor6D drives " .. partName)
+			warn("[pose builder] no AnimationConstraint/Motor6D drives " .. partName)
 		else
-			local c0, c1 = rotationAngle(joint.C0), rotationAngle(joint.C1)
+			local frame0, frame1 = jointFrames(joint)
+			local c0, c1 = rotationAngle(frame0), rotationAngle(frame1)
 			if c0 > 0.5 or c1 > 0.5 then
 				nonIdentity += 1
 				warn(
@@ -286,8 +316,10 @@ function Builder.probe(name, rig, times)
 	track:Play(0, 1, 0)
 	for _, t in ipairs(times or { 0, entry.data.markers.TrailOn, entry.data.markers.Hit }) do
 		track.TimePosition = t
-		RunService.Stepped:Wait()
-		RunService.Heartbeat:Wait()
+		-- Measured: the engine Transform equals the sampler only after >= 6 heartbeats (fade 0).
+		for _ = 1, 6 do
+			RunService.Heartbeat:Wait()
+		end
 		local expected = MeleePoseData.sample(entry.data.keyframes, t)
 		for _, partName in ipairs(parts) do
 			local joint = jointFor(rig, partName)
@@ -296,7 +328,7 @@ function Builder.probe(name, rig, times)
 				local got = joint.Transform
 				local angleDiff = rotationAngle(want:Inverse() * got)
 				local posDiff = (want.Position - got.Position).Magnitude
-				local ry, rx, rz = got:ToEulerAnglesYXZ()
+				local rx, ry, rz = got:ToEulerAnglesYXZ() -- returns (rx, ry, rz) despite the YXZ name
 				print(
 					string.format(
 						"[pose builder] %s t=%.3f %-14s engine rx=%.1f ry=%.1f rz=%.1f | diff %.2f deg %.3f studs",
