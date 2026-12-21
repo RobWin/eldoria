@@ -39,6 +39,14 @@ MeleeAnimations.weapons = {
 			{ animationId = "", hitDelay = 0.15, duration = 0.55, procedural = true },
 		},
 	},
+	spear = {
+		resetAfter = 1.2,
+		steps = {
+			{ animationId = "", hitDelay = 0.13, duration = 0.5, procedural = true },
+			{ animationId = "", hitDelay = 0.1, duration = 0.42, procedural = true },
+			{ animationId = "", hitDelay = 0.15, duration = 0.55, procedural = true },
+		},
+	},
 } :: { [string]: Weapon }
 
 local function animated(step: Step): boolean

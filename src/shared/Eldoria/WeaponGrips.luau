@@ -26,6 +26,12 @@ WeaponGrips.byType = {
 	-- Consequence: the left hand (about 1.1 behind the right hand in Studio at f6ef170/625d086) is off the handle;
 	-- owner decision: the axe is one-handed (sword balance keys for the left arm, no IK), see docs/MELEE-ANIMATION.md. Studio at 625d086 (one run, frozen frames): no penetration, head 0.73-0.78 above terrain at axe_1 contact/overshoot/settle, handle 0.44 minimum from the right thigh.
 	axe = { gripPitchDeg = -70, gripPosX = 0, gripPosY = 0, gripPosZ = 0.55 },
+	-- SPEAR (presentation data only; no spear item/model exists yet, nothing selects this type). ASSUMED visual
+	-- geometry: shaft + head 4.8 studs along Handle Z (half length 2.4, tip at -Z). gripPosZ 2.0 (the module bound
+	-- is 2) leaves the butt 0.4 behind the fist (2.4 - 2.0) and the fist-to-tip reach 4.4 (= sword). Pitch -20:
+	-- shaft 22 deg above horizontal in the neutral hold (elevation = 2 - pitch there, tilt from vertical = 70).
+	-- Offline FK only, see docs/MELEE-ANIMATION.md, Spear.
+	spear = { gripPitchDeg = -20, gripPosX = 0, gripPosY = 0, gripPosZ = 2 },
 } :: { [string]: Grip }
 
 -- Copy of the grip for weaponType; any other value (nil, unknown, non-string) returns a copy of LEGACY.

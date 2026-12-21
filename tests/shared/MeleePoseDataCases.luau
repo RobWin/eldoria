@@ -40,7 +40,7 @@ end
 
 local cases: { Case } = {
 	{
-		name = "meleeposes all five animations validate against the real MeleeAnimations config",
+		name = "meleeposes all eight animations validate against the real MeleeAnimations config",
 		run = function(s)
 			local count = 0
 			for weaponType, weapon in pairs(s.animations.weapons) do
@@ -53,7 +53,7 @@ local cases: { Case } = {
 					count += 1
 				end
 			end
-			assert(count == 5, "sword 3 + axe 2 steps, got " .. count)
+			assert(count == 8, "sword 3 + axe 2 + spear 3 steps, got " .. count)
 			assert(s.poses.get("sword", 4) == nil and s.poses.get("pickaxe", 1) == nil, "no extra data")
 		end,
 	},

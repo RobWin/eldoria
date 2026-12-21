@@ -303,6 +303,7 @@ local cases: { Case } = {
 		run = function(s)
 			assert(s.animations.hasAnimation("sword"), "sword procedural")
 			assert(s.animations.hasAnimation("axe"), "axe procedural")
+			assert(s.animations.hasAnimation("spear"), "spear procedural")
 			assert(not s.animations.hasAnimation("pickaxe"), "unknown type")
 			assert(not s.animations.hasAnimation(nil), "nil type")
 			local count = 0
@@ -314,7 +315,7 @@ local cases: { Case } = {
 				assert(step.hitDelay > 0 and step.hitDelay <= 0.15, label .. " hitDelay <= 0.15")
 				count += 1
 			end)
-			assert(count == 5, "3 sword steps and 2 axe steps")
+			assert(count == 8, "3 sword, 2 axe and 3 spear steps")
 		end,
 	},
 	{

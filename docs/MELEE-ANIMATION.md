@@ -274,6 +274,45 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
 
 Measured conventions: see the header of `tools/studio/melee-pose-builder.luau`.
 
+## Spear (presentation data only, offline FK evidence)
+
+weaponType `"spear"` exists as client presentation data only: `WeaponGrips.byType.spear`, three procedural steps in
+`MeleePoseData` / `MeleeAnimations.weapons.spear` (`resetAfter` 1.2). There is NO spear item, model or icon, so
+nothing selects it yet: `EldoriaCombat.client.luau` (about :83-84) passes `item.weaponType` to the animator and no
+catalog item has `weaponType = "spear"`. Server reach, damage and cooldown are unchanged
+(`Adapter.MELEE_RANGE = 9`, pinned in `tests/shared/WeaponGripCases.luau`). The `ItemData.luau:9` comment
+(`"sword" | "axe"`) is stale (it never listed the spear) and was left untouched on purpose.
+
+- **Assumed visual geometry** (no asset exists): shaft plus head 4.8 studs along Handle Z, tip at part-local -Z,
+  half length 2.4. The module bound `|gripPosZ| <= 2` stays; a 5.6 stud spear would need gripPosZ above it.
+- **Grip**: pitch -20, gripPosX/Y 0, gripPosZ 2.0. The butt trails 0.4 behind the fist (2.4 - 2.0); hand-to-tip reach
+  is 2.4 + 2.0 = 4.4, the same as the sword (4.4), not longer. Neutral hold: shaft 22.0 deg above horizontal, straight
+  ahead (FK, not the formula `2 - pitch`; the formula only picked the starting value).
+- **Steps** (hitDelay / duration / markers TrailOn, Hit, TrailOff, End): spear_1 straight thrust at chest height
+  0.13 / 0.5 / 0.08, 0.13, 0.28, 0.46; spear_2 quicker jab with a shorter draw 0.10 / 0.42 / 0.06, 0.10, 0.23, 0.36;
+  spear_3 horizontal sweep right to left 0.15 / 0.55 / 0.09, 0.15, 0.32, 0.52. The step forward is `LowerTorso z`
+  (-0.3 .. -0.45); there are no leg keys (see MeleePoseData NEUTRAL). Left arm: balance keys, off the shaft (one-handed).
+  Shaft elevation at contact 6.0 / 10.0 / 6.0 deg; fist travel draw -> contact 1.16 / 0.76 studs (tip 1.37 / 1.07) for the two thrusts.
+- **Handle roll** about the shaft per 1/60 s frame (model, recovery included): 1.0 / 0.7 / 5.9 deg (limit 45); total
+  rotation 4.8 / 6.0 / 15.7 deg per frame (limit 90). The generic gates (per-frame bound < 60, marker windows) apply.
+- **Clearance** (`tests/shared/WeaponGripCases.luau`, SPEAR BLOCK; samples every 1/60 s plus every keyframe, shaft
+  radius 0.1, head 0.15): lowest shaft point above the modelled ground 2.91 / 2.98 / 2.85 (target 0.3 + E);
+  distance to LowerTorso/UpperTorso 0.65 / 0.79 / 0.89 (target 0.2 + E = 0.62; spear_1 draw at t = 0.08 is the
+  tightest); thighs 1.24 / 1.42 / 1.51. MODEL_E = 0.42 is added as margin to the ground, torso and thigh targets only.
+  Arm boxes (RightUpperArm, RightLowerArm, LeftLowerArm; RightHand is the only excluded part) are NOT calibrated, so
+  E is not applied to them; the frozen result is a real penetration: shaft (radius included) vs forearm -0.28 / -0.27 /
+  -0.27 studs (butt end about 0.18 inside the forearm box, tolerance 0.02), limit -0.3. Overhang 0.4 was chosen over
+  0.25 (penetration about -0.10) to reach the sword's 4.4. A mutation case shows that pitch -70, pitch 0 and
+  gripPosZ 0.5 / 1.4 violate the assertions.
+- **Evidence level**: offline FK model only (calibrated against Studio numbers of the sword and axe, not the spear).
+  The numbers were never measured in Studio.
+
+NOT verified: any Studio run or screenshot; visual look, real spear model, mesh, icon or item (an item would need the
+`CatalogCases` weaponType whitelist (:63-70) and item count 38, the `UiKitCases` icon count, `ItemIcons` and a
+`makeToolInstance` branch); arm box sizes (default R15 widths assumed, unmeasured); lower legs and feet are not
+modelled; the left hand never holds the shaft; the head tip against the ground only through the model ground plane;
+whether pitch -20 looks right with a real model; swing speed and feel.
+
 ## Character joint writer (#68 PR2a, behaviour-preserving extraction)
 
 `src/client/CharacterJointWriter.luau` is the only module that writes character joint `Transform`s, so a later
