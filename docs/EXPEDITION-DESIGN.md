@@ -39,6 +39,8 @@ Vendor LootBags (not booted, evidence for the reuse gate, section 4):
 Defaults are proposals; items the owner must decide are cross-referenced to section 6. #1 defines lifecycle and rules; it holds **no item ids or counts** in lifecycle state.
 
 ### 2.1 Run ID
+> Note: this section still describes the earlier draft. By the owner decisions (section 5a) the party ID is in effect mandatory (solo = party of one). The text must be aligned with the owner decisions.
+
 - A run ID is created by the server at deploy (Preparing to Deployed), is globally unique and opaque, and is never reused. Proposed form: server-generated GUID plus a per-profile monotonic run sequence number, so a profile can order its runs. (Q1)
 - Lifecycle records are keyed by run ID; all mutating requests (extract, resolve, recover) carry the run ID plus an operation ID so #3 can deduplicate (A "request" without a live run ID is rejected).
 - A lifecycle record holds only these fields: run ID, per-profile sequence number, lifecycle state, one owner player, region, timestamps, loadout snapshot reference, last confirmed position/region (section 2.5), operation ID of the last accepted mutation, and an optional party ID (section 2.7). No item ids, counts or gold.
@@ -72,6 +74,8 @@ Transitions (proposal): Preparing to Deployed; Deployed to Extracting, Dead, Sus
 - Checkpoints are server-recorded lifecycle facts (state, timestamp, last confirmed position/region) written at deploy, at Extracting start and at every terminal transition, so recovery after a crash can resolve each run to one state (QR-002). Whether checkpoints are also written periodically while Deployed is open (Q7). Storage is #12's single persistence authority, not a new store from #1.
 
 ### 2.6 Published death, disconnect and loss rules (draft wording)
+> Note: this section still describes the earlier draft with a single death rule. The owner decided two death modes (normal and Hardcore), chosen at deployment (section 5a). The text must be aligned with the owner decisions.
+
 1. **Death:** the player loses only the unsecured items collected or carried in the run. Secured settlement property and protected loadout items are not lost. Which loadout items are protected is #35's rule ([FR-103](../sys42/spec/wiki/functional-requirements/FR-103-expedition-loot-state-and-extraction-resolution.md): "preserves protected loadout"). (Q4)
 2. **Disconnect/logout never secures loot** ([FR-035](../sys42/spec/wiki/functional-requirements/FR-035-resume-after-a-normal-disconnection.md)), and also never erases previously secured property or permanent gear.
 3. **Reconnect:** the run moves Suspended to a defined recovery state: restore the last confirmed state, or a documented safe state. Candidate safe states: respawn at the region entry with unsecured loot kept; return to settlement with unsecured loot kept; or treat as Dead after timeout. (Q5/Q6)
@@ -79,6 +83,8 @@ Transitions (proposal): Preparing to Deployed; Deployed to Extracting, Dead, Sus
 5. **Recovery never duplicates or silently erases items** ([FR-101](../sys42/spec/wiki/functional-requirements/FR-101-expedition-and-extraction-loop.md) acceptance); this is verified by conservation tests in #3/#12, not by #1 alone.
 
 ### 2.7 Co-op and contest ([FR-013](../sys42/spec/wiki/functional-requirements/FR-013-adventure-alone-or-cooperatively.md): fair personal loot; [FR-101](../sys42/spec/wiki/functional-requirements/FR-101-expedition-and-extraction-loop.md): two players can contest extraction without duplicating rewards)
+
+> Note: this section still describes the earlier draft. Q8 is decided (section 5a: one run per player, linked by a party ID); Q9 and Q10 are still open. The text must be aligned with the owner decisions.
 
 Draft rules, all decisions open for the owner:
 - **Run ownership:** proposed default: **a run ID belongs to exactly one player**. A party is a set of linked runs sharing a region instance and a party ID (not one shared run), so each player has an independent terminal outcome, loss rule and recovery. Alternative: one shared run with per-member state. (Q8)
@@ -117,33 +123,48 @@ Gate: [REUSE-STRATEGY](REUSE-STRATEGY.md) principles 2, 3 and 6, [ADR 0004](adr/
 - `Inventory.clearAll` (`:569-575`) as snapshot-and-clear for the loss step, only called by an #3-owned resolver after a run-ID-guarded transition, and with a durable snapshot written first (reverse of V2's order).
 - Bag/beacon/countdown presentation ideas, behind the single run-owned loot owner.
 
-**Proposal (pending #40/#18/#39):** keep LootBags unbooted; implement lifecycle (#1) and resolution (#3) as Eldoria code on top of the SurvivorCore Inventory API; revisit a patched LootBags (recorded in `vendor/SurvivorCore/PATCHES.md`) only after #40's decision on the whole survival/combat loop and #39's contract tests exist. No code change is proposed by this document.
+**Proposal:** keep LootBags unbooted; implement lifecycle (#1) and resolution (#3) as Eldoria code on top of the SurvivorCore Inventory API. The lifecycle being Eldoria-owned, with code only after #3, is decided (Q14, section 5a). Still pending #40 (and #18/#39): revisit a patched LootBags (recorded in `vendor/SurvivorCore/PATCHES.md`) only after #40's decision on the whole survival/combat loop and #39's contract tests exist. No code change is proposed by this document.
 
 ## 5. Not decided here
 
-Persistence engine (#12), item identity (#8/#27), loadout validation (#35), resolution (#3). Nothing in this document changes behaviour.
+Persistence engine (#12), item identity (#8/#27), loadout validation (#35), resolution (#3); see also section 5a for what the owner has decided. Nothing in this document changes behaviour.
+
+## 5a. Owner decisions (2026-12-21)
+
+Decided in chat by the owner, not yet reflected in sections 2.x. Each decision is recorded in its own scope and is not to be read as wider than written.
+
+- **Q14:** the expedition lifecycle is Eldoria-owned; implementation code starts only after #3.
+- **Q2:** taking items into a run (the loadout snapshot) only once instance ids (#8/#27) exist; no temporary type-id snapshot. Design, state model and tests may come earlier than #8/#27, subject to Q14 (no implementation code before #3).
+- **Q3/Q8:** one run per player; a party ID links the runs of a group; the runs of a party are created together at the same moment on the same server; party formation and ready-up happen in the settlement before deploy (Roblox Party API to be evaluated later, not assumed); solo = party of one. Shared loot between teammates is not part of the base rule and stays Q9. Q9 and Q10 stay open.
+- **Q4 (partly answered):** two death modes, named "normal" and "Hardcore" by the owner. Normal: only loot collected in the run is lost, nothing carried. Hardcore: loot and carried items are lost, equipped items are kept. The remaining definition is open in Q16.
+- **Q16 (partly answered):** the mode is chosen up front when the team starts, like a lobby: the group forms in the settlement, members join, then the mode is selected, then the deployment starts. All members of a party play the same mode (no mixing); a solo player chooses the same way. The mode belongs to the deployment, not to the profile or the region, and does not change during a run.
+- **Q16, who selects the mode:** the player who creates the group is the leader and decides the mode.
 
 ## 6. Open questions for the owner
 
 1. Run ID format and scope: GUID plus per-profile sequence, or other? Does a run ID survive across servers?
-2. #1 needs reference-based snapshots, but item instance ids do not exist yet (#8/#27). Accept a temporary type-id snapshot, or block #1's deploy on #8/#27?
-3. One active run per player, or may a player hold several (for example one per region)?
-4. What exactly is "protected loadout" and the "documented unsecured items" on death: are equipped items at risk, or only carried and loot items? Owner of the rule: #35 or #3?
+2. ANSWERED (section 5a): no temporary type-id snapshot; snapshot only once instance ids exist. Original question: #1 needs reference-based snapshots, but item instance ids do not exist yet (#8/#27). Accept a temporary type-id snapshot, or block #1's deploy on #8/#27?
+3. ANSWERED (section 5a): one run per player. Original question: one active run per player, or may a player hold several (for example one per region)?
+4. PARTLY ANSWERED (section 5a, two death modes; open remainder in Q16): what exactly is "protected loadout" and the "documented unsecured items" on death: are equipped items at risk, or only carried and loot items? Owner of the rule: #35 or #3?
 5. After reconnect, which recovery state is the default: resume in place, region entry, or settlement?
 6. Suspended timeout: value, and outcome after timeout (Dead with loss, Abandoned with unsecured loot kept, or return to settlement)?
 7. Are checkpoints only at lifecycle transitions, or also periodic while Deployed? What is the acceptable loss window after a server crash?
-8. Co-op: one run per player linked by a party ID (proposed), or one shared run?
+8. ANSWERED (section 5a): one run per player linked by a party ID. Original question: co-op: one run per player linked by a party ID (proposed), or one shared run?
 9. Dropped and shared loot: personal-only, or can others claim after a timeout? Is vendor "anyone may loot" ever wanted (for example PvP loot)?
 10. Contest: is an extraction point exclusive or open to all? Who wins a claim on one reward, and is PvP optional per region ([FR-013](../sys42/spec/wiki/functional-requirements/FR-013-adventure-alone-or-cooperatively.md))?
 11. Player death today has no loss or run effect: no player `Humanoid.Died` handler, no inventory loss, only respawn side effects (hotbar selection cleared, race re-applied; A3). Is that kept until #3 delivers the loss rule, or should death in the region be disabled outside runs?
 12. Does disconnect during Extracting count as extracted, failed, or suspended with the channel cancelled?
 13. How much of the settlement (#2) must exist before #1's loop is testable: only a return point, or storage too?
-14. The T02 SurvivorCore playtest and #40's decision on the whole loot/survival/combat loop: block #1 implementation or proceed with Eldoria-owned lifecycle?
+14. ANSWERED (section 5a): lifecycle is Eldoria-owned, code only after #3. Original question: the T02 SurvivorCore playtest and #40's decision on the whole loot/survival/combat loop: block #1 implementation or proceed with Eldoria-owned lifecycle?
 15. Run timeout and the meaning of "fails to extract" (undecided; sections 2.3 and 2.6 are NOT changed by this question):
     - (a) Run timeout: should a run have a maximum duration, ending in a possible terminal state "Expired" (also reachable from Suspended)? This is distinct from the Suspended reconnect timeout in Q6.
     - (b) [FR-101](../sys42/spec/wiki/functional-requirements/FR-101-expedition-and-extraction-loop.md) line 46 ("fails to extract") and [FR-103](../sys42/spec/wiki/functional-requirements/FR-103-expedition-loot-state-and-extraction-resolution.md) line 41 ("Failed extraction") need a definition. Proposed reading: the run ended without extracting (Dead or Expired). An interrupted extraction channel returning to Deployed is not a failure. Q12 uses "failed" for a disconnect during Extracting and must be aligned with this reading.
     - (c) The Abandoned-after-Deployed outcome and the "unsecured loot kept" options in Q6 and section 2.6.3 conflict with FR-101 line 46 and [FR-035](../sys42/spec/wiki/functional-requirements/FR-035-resume-after-a-normal-disconnection.md) unless they are placed under the loss rule.
     - (d) Once decided, revisit: section 2.3 "can still fail" (Extracting), section 2.5 "Exit is only via a valid extraction point", and the published rules in sections 2.4 and 2.6.
+
+16. Death modes (partly answered, see section 5a; Q4 and Q16). Still open:
+    - (a) The exact definition of "carried" (backpack) versus "equipped", including whether hotbar/quick-select items count as carried or equipped.
+    - (b) The disclosed loss text in section 2.4 (the single source for the published rule) now depends on the mode and must be written per mode once (a) is decided.
 
 ## 7. Proposed update to the implementation-plan comment (issuecomment-7876049582)
 
@@ -155,6 +176,7 @@ Evidence/next action (draft, commit 2e34bfd, static code reading only):
 - [ ] T02 lifecycle rules: draft run ID, loadout-snapshot reference, states (Preparing, Deployed, Extracting, Extracted, Dead, Suspended, Abandoned), entry/exit/checkpoint and death/disconnect rules, incl. co-op/contest questions, in docs/EXPEDITION-DESIGN.md (sections 2, 6). Not accepted; needs owner answers to the numbered open questions before coding.
 Findings: no run/extraction concept in src; no player-death handler or loss (respawn only clears hotbar selection and re-applies race; no inventory loss); leave only clears memory; persistence is read-only; `secured` exists only in unwired GridInventory/InventorySchema; vendor LootBags is unbooted and unsuitable as-is (clearAll before bag, anyone may loot, session-scoped).
 Scope: single terminal outcome / exactly-once resolution is #3 (FR-034); #1 consumes it. Snapshot creation/validation is #35; item identity #8/#27; durable recovery #12.
-Next action: owner review of docs/EXPEDITION-DESIGN.md; answers to Q1-Q15; then decide on #40/#18/#39 reuse proposal (section 4).
+Owner decisions (chat, 2026-12-21; recorded in docs/EXPEDITION-DESIGN.md section 5a, not yet reflected in sections 2.x): Q14 lifecycle Eldoria-owned, code only after #3; Q2 loadout snapshot only once instance ids (#8/#27) exist, design/state model/tests may come earlier subject to Q14; Q3/Q8 one run per player, party ID links runs created together, formation and ready-up in the settlement; Q4 partly answered (normal and Hardcore death modes); Q16 partly answered (mode chosen up front at team start, leader decides). Q9, Q10 stay open.
+Next action: owner review of docs/EXPEDITION-DESIGN.md; answers to the remaining open questions of Q1-Q16; LootBags revisit still waits on #40 (and #18/#39 contract tests) (section 4).
 Not checked: any Studio playtest, native tests, two-client behaviour, Studio-only instances.
 ```
