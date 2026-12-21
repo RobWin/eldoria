@@ -29,7 +29,8 @@
 	Energy). On accept the Energy cost is spent EXACTLY ONCE through SurvivalStats.adjust (same path as
 	the sprint drain and jump cost), lastEnergyUseTime is reset (regen waits as after any exertion),
 	the i-frames/cooldown start, and the CHARACTER attributes EldoriaDodgeSeq (+1 per accepted dodge)
-	and EldoriaDodgeUntil (server time + dashDuration) are published. Dodge state is cleared on every
+	EldoriaDodgeUntil (server time + dashDuration) and EldoriaDodgeDuration (dashDuration, so the client
+	dash length does not depend on replication latency) are published. Dodge state is cleared on every
 	spawn and on PlayerRemoving. Movement.isDodging(player) reports active i-frames. The dash itself is
 	client-owned physics and is NOT verified here. Runtime behaviour is UNVERIFIED in Studio.
 ]]
@@ -54,6 +55,7 @@ local MOVING_MAGNITUDE = 0.05
 local SNEAK_ATTRIBUTE = "EldoriaSneaking" -- character attribute: the authoritative stance
 local DODGE_SEQ_ATTRIBUTE = "EldoriaDodgeSeq" -- character attribute: +1 per accepted dodge
 local DODGE_UNTIL_ATTRIBUTE = "EldoriaDodgeUntil" -- character attribute: server time the dash ends
+local DODGE_DURATION_ATTRIBUTE = "EldoriaDodgeDuration" -- character attribute: configured dash length (s)
 
 local started = false
 
@@ -306,6 +308,8 @@ local function onDodgeIntent(player: Player)
 	SurvivalStats.adjust(player, "Energy", -dodgeCfg.energyCost)
 	state.lastEnergyUseTime = now
 	state.dodgeSeq += 1
+	-- Duration and Until are set before Seq (same frame) so the client sees them at confirmation time.
+	character:SetAttribute(DODGE_DURATION_ATTRIBUTE, dodgeCfg.dashDuration)
 	character:SetAttribute(DODGE_UNTIL_ATTRIBUTE, workspace:GetServerTimeNow() + dodgeCfg.dashDuration)
 	character:SetAttribute(DODGE_SEQ_ATTRIBUTE, state.dodgeSeq)
 end

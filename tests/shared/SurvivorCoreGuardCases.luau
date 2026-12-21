@@ -1885,6 +1885,67 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Movement 2b dodge client: V/ButtonB, payload-free intent, server-confirmed finite plane dash, cleanup",
+		run = function(io)
+			local dodge = io.read("src/client/EldoriaDodge.client.luau")
+			local function has(needle: string, message: string)
+				assert(string.find(dodge, needle, 1, true), message)
+			end
+			has("Enum.KeyCode.V", "V key")
+			has("Enum.KeyCode.ButtonB", "gamepad ButtonB")
+			has('remotes:WaitForChild("DodgeIntent", 30)', "DodgeIntent wait")
+			local _, fires = string.gsub(dodge, "FireServer%(", "")
+			assert(fires == 1, "exactly one FireServer call")
+			has("dodgeRemote:FireServer()", "intent carries no argument")
+			has("if gameProcessed or", "gameProcessed ignored")
+			has("GetFocusedTextBox()", "typing ignored")
+			has('"EldoriaDodgeSeq"', "listens to the server sequence")
+			has("GetAttributeChangedSignal(SEQ_ATTRIBUTE)", "dash starts on server confirmation")
+			has('Instance.new("LinearVelocity")', "LinearVelocity dash")
+			has("Enum.VelocityConstraintMode.Plane", "plane mode keeps Y free")
+			has("velocity.MaxForce = ", "finite MaxForce")
+			has("ForceLimitsEnabled = true", "force limits on")
+			has('"EldoriaDodgeDuration"', "reads the published dash duration")
+			has("character:GetAttribute(DURATION_ATTRIBUTE)", "duration read at confirmation time")
+			has("DodgeDash.DEFAULTS.staleWindow", "stale confirmation window")
+			has("humanoid.Died:Connect(function()", "cleanup on Died")
+			has("stopDash(session)", "dash state is per character session")
+			has("player.CharacterAdded:Connect(onCharacter)", "per-character setup")
+			has("player.Character ~= character", "abort when the character changed during the waits")
+			has("current.character == character", "double onCharacter call deduped")
+			has("cleanup(current)", "cleanup on character change")
+			has("task.cancel(session.dashTask)", "dash task cancelled")
+			assert(not string.find(dodge, "local dashTask", 1, true), "no module-level dash task")
+			assert(not string.find(dodge, "local dashVelocity", 1, true), "no module-level dash velocity")
+			local movement = io.read("src/shared/SurvivorCore/systems/Movement.luau")
+			assert(
+				string.find(movement, 'DODGE_DURATION_ATTRIBUTE = "EldoriaDodgeDuration"', 1, true),
+				"server defines EldoriaDodgeDuration"
+			)
+			assert(
+				string.find(
+					movement,
+					"SetAttribute(DODGE_DURATION_ATTRIBUTE, dodgeCfg.dashDuration)",
+					1,
+					true
+				),
+				"server publishes the configured dash duration"
+			)
+			for _, needle in ipairs({
+				"InvokeServer",
+				"WalkSpeed",
+				"JumpPower",
+				"SetAttribute(",
+				'Instance.new("RemoteEvent")',
+				'Instance.new("RemoteFunction")',
+				"math.huge",
+			}) do
+				assert(not string.find(dodge, needle, 1, true), "dodge client must not use " .. needle)
+			end
+			assert(not string.find(dodge, "humanoid%.%a+%s*=[^=]"), "no Humanoid property writes")
+		end,
+	},
+	{
 		name = "no numeric asset ids ship in src except the catalogued allowlist",
 		run = function(io)
 			local allowed = { ["243098098"] = true } -- recorded in docs/MODEL-INVENTORY.md

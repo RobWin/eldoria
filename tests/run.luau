@@ -247,6 +247,14 @@ for _, case in ipairs(require("./shared/DodgeRulesCases")) do
 		},
 	})
 end
+-- Movement 2b client slice (pure): dash direction and duration.
+local dodgeDash = luau.load(fs.readFile("src/shared/Eldoria/DodgeDash.luau"), {
+	debugName = "DodgeDash",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/DodgeDashCases")) do
+	table.insert(suites, { case = case, subject = { dash = dodgeDash, read = fs.readFile } })
+end
 -- Movement 2a vendor SpeedModifier slot (fail open), loaded fresh per case.
 local speedModifierSource = fs.readFile("src/shared/SurvivorCore/systems/SpeedModifier.luau")
 for _, case in ipairs(require("./shared/SpeedModifierCases")) do
