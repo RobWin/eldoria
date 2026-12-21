@@ -30,7 +30,7 @@ from gv_lib import Build, G, MOD, REPO, bx  # noqa: E402
 
 PREFIX = "env-greenvale-crownkeep-"
 WALK = 7.0            # wall-walk height (m); deliberately NOT ENV-009's 4.48 m, see the kit doc
-DISTANT_MAX_TRIS = 1700   # raised from 1200 after measuring: trim-sheet face cutting added ~680 tris (924 flat -> 1604)
+DISTANT_MAX_TRIS = 1700   # raised from 1200 after measuring: trim-sheet face cutting added ~680 tris (first distant version: 924 flat -> 1604 trimmed; later variant with tower b and breach: 1630 trimmed, flat not re-measured)
 
 
 # ---------------------------------------------------------------- helpers
