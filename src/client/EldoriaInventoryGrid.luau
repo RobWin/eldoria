@@ -15,6 +15,10 @@
 	Loot (G4b): `loot` and `lootClosed` messages and the own-inventory model are forwarded to
 EldoriaLootPanel (loaded here, sharing `send`); this module stays the only OnClientEvent consumer.
 
+Equipment (S4b): the own-inventory model goes to EldoriaEquipmentPanel (its own frame next to this one,
+shown with the grid unless the loot window is open). Right-click or double-click an equippable stack to
+equip it; the pending equip/unequip mark only picks the reject text (EquipmentView.rejectText).
+
 Controls: Close button or Escape hides the panel. Click a stack to select it, T (or the Rotate button) previews a rotation, click an empty
 	cell to move there (green = fits, red = blocked), click a stack of the same item to merge, click the
 	selected stack again to deselect (with a rotate preview on: rotate in place), Q (or the Drop button)
@@ -44,6 +48,18 @@ end
 local Protocol = loadShared("InventoryProtocol")
 local UiLayout = loadShared("UiLayout")
 local UiTheme = loadShared("UiTheme")
+
+-- Equipment helpers (S4b) are optional: if they fail to load the grid works as before.
+local EquipmentView, ItemDefs = nil, nil
+do
+	local ok, view = pcall(loadShared, "EquipmentView")
+	local okData, data = pcall(loadShared, "ItemData")
+	if ok and okData then
+		EquipmentView, ItemDefs = view, data.Items
+	else
+		warn("[InventoryGrid] equipment helpers unavailable: " .. tostring(view) .. " / " .. tostring(data))
+	end
+end
 
 local palette = UiTheme.palette
 local REMOTE_NAME = "InventoryCommand"
@@ -83,6 +99,9 @@ function Grid.init(opts)
 
 	local controller = {}
 	local lootPanel = nil -- EldoriaLootPanel controller (G4b); nil when it failed to load
+	local equipPanel = nil -- EldoriaEquipmentPanel controller (S4b); nil when it failed to load
+	local pending = if EquipmentView then EquipmentView.newPending() else nil -- last sent op, for reject texts
+	local clickState = { id = nil, at = 0 } -- double-click tracker (EquipmentView.isDoubleClick)
 
 	-- ----- remote lookup: FindFirstChild now, DescendantAdded later, never a blocking wait -----
 
@@ -129,6 +148,9 @@ function Grid.init(opts)
 			return false
 		end
 		remote:FireServer(clean)
+		if EquipmentView then
+			EquipmentView.pendingMark(pending, clean.op, os.clock()) -- every op: a loot op clears an older mark
+		end
 		return true
 	end
 
@@ -143,6 +165,29 @@ function Grid.init(opts)
 		else
 			warn("[InventoryGrid] loot panel unavailable: " .. tostring(result))
 		end
+	end
+
+	-- The equipment panel is its own frame next to the grid; it shares `send` (S4b).
+	local equipModule = script.Parent:FindFirstChild("EldoriaEquipmentPanel")
+	if equipModule then
+		local ok, result = pcall(function()
+			return require(equipModule).init({ gui = gui, kit = kit, onToast = onToast, send = send })
+		end)
+		if ok then
+			equipPanel = result
+		else
+			warn("[InventoryGrid] equipment panel unavailable: " .. tostring(result))
+		end
+	end
+
+	-- The equipment panel follows the grid frame, but yields to an open loot window.
+	local function syncEquip()
+		if not equipPanel then
+			return
+		end
+		local gridVisible = rootFrame ~= nil and rootFrame.Visible
+		local lootOpen = lootPanel ~= nil and lootPanel.isOpen()
+		equipPanel.setShown(gridVisible and not lootOpen)
 	end
 
 	-- ----- drawing -----
@@ -355,12 +400,41 @@ function Grid.init(opts)
 		end)
 		hitLayer.InputBegan:Connect(function(input)
 			local kind = input.UserInputType.Name
+			if kind == "MouseButton2" then
+				-- Right-click an equippable stack: equip it (the server picks the slot).
+				local cx, cy = cellAt(input)
+				if cx ~= nil and EquipmentView then
+					local stack = UiLayout.stackAt(model.stacks, cx, cy)
+					if stack and EquipmentView.isEquippable(stack, ItemDefs) then
+						local cmd = EquipmentView.equipCmd(model, stack, nil)
+						if cmd then
+							send(cmd)
+						end
+					end
+				end
+				return
+			end
 			if kind ~= "MouseButton1" and kind ~= "Touch" then
 				return
 			end
 			local cx, cy = cellAt(input)
 			if cx == nil then
 				return
+			end
+			if EquipmentView then
+				-- Double-click an equippable stack: equip it and skip the select/deselect click.
+				local stack = UiLayout.stackAt(model.stacks, cx, cy)
+				if
+					stack
+					and EquipmentView.isDoubleClick(clickState, stack.instanceId, os.clock())
+					and EquipmentView.isEquippable(stack, ItemDefs)
+				then
+					local cmd = EquipmentView.equipCmd(model, stack, nil)
+					if cmd then
+						send(cmd)
+					end
+					return
+				end
 			end
 			local plan = UiLayout.invClick(model, cx, cy)
 			if plan.cmd then
@@ -438,13 +512,23 @@ function Grid.init(opts)
 			if not UiLayout.invApplySnapshot(model, msg) then
 				return
 			end
+			if EquipmentView then
+				EquipmentView.pendingClear(pending) -- an answer arrived; the snapshot is the truth
+			end
 			if builtCols ~= model.cols or builtRows ~= model.rows or not rootFrame then
 				buildFrame()
+				if equipPanel then
+					equipPanel.place(rootFrame)
+				end
 			end
 			redrawStacks()
 			if lootPanel then
 				lootPanel.onOwnModel(model)
 			end
+			if equipPanel then
+				equipPanel.onOwnModel(model)
+			end
+			syncEquip()
 			if controller.onFirstSnapshot then
 				local cb = controller.onFirstSnapshot
 				controller.onFirstSnapshot = nil
@@ -455,10 +539,18 @@ function Grid.init(opts)
 				return -- a fresh snapshot follows
 			end
 			local text = nil
-			if lootPanel and lootPanel.isOpen() then
-				text = UiLayout.lootRejectText(msg.code)
+			if EquipmentView then
+				text = EquipmentView.rejectText(msg.code, pending, os.clock(), {
+					lootOpen = lootPanel ~= nil and lootPanel.isOpen(),
+					lootText = UiLayout.lootRejectText,
+					genericText = UiLayout.rejectText,
+				})
+			else
+				if lootPanel and lootPanel.isOpen() then
+					text = UiLayout.lootRejectText(msg.code)
+				end
+				text = text or UiLayout.rejectText(msg.code)
 			end
-			text = text or UiLayout.rejectText(msg.code)
 			if text then
 				onToast(text, "red")
 			end
@@ -466,10 +558,12 @@ function Grid.init(opts)
 			if lootPanel then
 				lootPanel.onLoot(msg)
 			end
+			syncEquip()
 		elseif msg.t == "lootClosed" then
 			if lootPanel then
 				lootPanel.onLootClosed(msg)
 			end
+			syncEquip()
 		end
 	end
 
@@ -485,12 +579,14 @@ function Grid.init(opts)
 		if rootFrame then
 			rootFrame.Visible = v
 		end
+		syncEquip()
 	end
 
 	function controller.toggle()
 		if rootFrame then
 			rootFrame.Visible = not rootFrame.Visible
 		end
+		syncEquip()
 	end
 
 	table.insert(
@@ -517,6 +613,10 @@ function Grid.init(opts)
 		if lootPanel then
 			lootPanel.destroy()
 			lootPanel = nil
+		end
+		if equipPanel then
+			equipPanel.destroy()
+			equipPanel = nil
 		end
 		if rootFrame then
 			rootFrame:Destroy()

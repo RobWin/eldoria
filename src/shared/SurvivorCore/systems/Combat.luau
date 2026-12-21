@@ -29,6 +29,7 @@ assert(RunService:IsServer(), "SurvivorCore.Combat is server-only — require it
 
 local Registries = require(script.Parent.Parent.registries)
 local Mobs = require(script.Parent.Mobs)
+local IncomingDamage = require(script.Parent.IncomingDamage)
 local Inventory = require(script.Parent.Inventory)
 local Hooks = require(script.Parent.Parent.foundation.Hooks)
 local EventBridge = require(script.Parent.Parent.foundation.EventBridge)
@@ -105,7 +106,8 @@ local function fireHit(
 	weapon: string,
 	source: string,
 	damage: number,
-	hum: Humanoid
+	hum: Humanoid,
+	rawDamage: number
 )
 	local hpLeft = math.max(0, hum.Health)
 	local ctx = {
@@ -114,10 +116,11 @@ local function fireHit(
 		weapon = weapon,
 		source = source,
 		damage = damage,
+		rawDamage = rawDamage,
 		victimHpLeft = hpLeft,
 	}
 	Hooks.run("combat:hit", ctx)
-	EventBridge.fire("combat:hit", attacker, { victim = victim, weapon = weapon, source = source, damage = damage })
+	EventBridge.fire("combat:hit", attacker, { victim = victim, weapon = weapon, source = source, damage = damage, rawDamage = rawDamage })
 	if hum.Health <= 0 then
 		local kctx = { attacker = attacker, victim = victim, weapon = weapon, source = source }
 		Hooks.run("combat:kill", kctx)
@@ -135,12 +138,16 @@ local function applyDamage(
 	weapon: string,
 	source: string
 )
+	local dealt = damage
 	if Mobs.isMob(model) then
 		Mobs.damage(model, damage, attacker)
 	else
-		hum:TakeDamage(damage)
+		-- Incoming-damage hook (armor) applies only to a player victim, once.
+		local victim = Players:GetPlayerFromCharacter(model)
+		dealt = if victim then IncomingDamage.apply(victim, damage, source) else damage
+		hum:TakeDamage(dealt)
 	end
-	fireHit(attacker, model, weapon, source, damage, hum)
+	fireHit(attacker, model, weapon, source, dealt, hum, damage)
 end
 
 local function fireResult(player: Player, payload: { [string]: any })

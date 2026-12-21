@@ -62,6 +62,8 @@ local capacity = 1
 local ledgers = {}
 local gate = nil -- InventoryGate (G2b-2b-1): the grid capacity authority, installed in the vendor Inventory
 local grants = nil -- InventoryGrants on the vendor Inventory + gate (all grid-aware grant logic)
+local equipment = nil -- S2b-2b: EquipmentOwner built by Port.startEquipment (only the Port names gate/grants)
+local equipmentVisuals = nil -- S5b: EquipmentVisuals controller (display only), started after the owner
 
 local combatStarted = false
 local Mobs = nil -- vendor systems/Mobs module table after startCombat()
@@ -1115,6 +1117,22 @@ local function replaceBody(player, v1Inventory)
 	for _, entry in ipairs(grants.replace(player, counts)) do
 		table.insert(loadOverflow, entry)
 	end
+	-- S2b-2b: pieces equipped before this replace are not part of the loaded counts; they leave the
+	-- slots and are spilled like the rest of the load list (reason 'equipped'), never silently lost.
+	-- Spill bags hold counts only, so extras are stripped (warned).
+	if equipment ~= nil then
+		local okEq, pieces = pcall(equipment.reconcileReplace, player)
+		if not okEq then
+			warn("[Eldoria] equipment reconcile on replace raised: " .. tostring(pieces))
+		elseif type(pieces) == "table" then
+			for _, piece in ipairs(pieces) do
+				table.insert(loadOverflow, { itemId = piece.itemId, qty = 1, reason = "equipped" })
+				if type(piece.extras) == "table" and next(piece.extras) ~= nil then
+					warn("[Eldoria] equipped " .. tostring(piece.itemId) .. " spilled without its extras")
+				end
+			end
+		end
+	end
 	ledgers[player] = { overflow = loadOverflow, quarantine = snapshot.quarantine }
 	if #loadOverflow > 0 then
 		warn(
@@ -1270,9 +1288,24 @@ function Port.drainForDeath(player, starters, equippedIds)
 		end
 	end
 	local plan = Adapter.deathDrop(Port.projection(player), keepIds)
-	return GroundBagCore.drainWithRemove(plan.drop, function(itemId, count)
+	local drained = GroundBagCore.drainWithRemove(plan.drop, function(itemId, count)
 		return Port.remove(player, itemId, count) == true
 	end)
+	-- S2b-2b: worn armor per GameMode (normal keeps it, hardcore drops the non-starter pieces) joins
+	-- the death basket. If the body bag cannot be spawned (or cuts entries), GroundBagService's
+	-- _rollback adds the basket back with addUpTo, so dropped armor lands in the GRID, not in its
+	-- slot; what does not fit is reported there.
+	if equipment ~= nil then
+		local okEq, worn = pcall(equipment.deathDrop, player)
+		if not okEq then
+			warn("[Eldoria] equipment death drop raised: " .. tostring(worn))
+		elseif type(worn) == "table" then
+			for itemId, n in pairs(worn) do
+				drained[itemId] = (drained[itemId] or 0) + n
+			end
+		end
+	end
+	return drained
 end
 
 function Port.ledger(player)
@@ -1324,7 +1357,17 @@ function Port.gridSnapshot(player)
 		return nil
 	end
 	local view = gate.view(player)
-	return InventoryProtocol.encodeSnapshot(gate.revision(player), view.width, view.height, view.stacks)
+	-- S2b-2b: the worn pieces (slot, instanceId, itemId whitelist); a raising view sends none.
+	local worn = nil
+	if equipment ~= nil then
+		local okView, list = pcall(equipment.view, player)
+		if okView and type(list) == "table" then
+			worn = list
+		else
+			warn("[Eldoria] equipment view failed: " .. tostring(list))
+		end
+	end
+	return InventoryProtocol.encodeSnapshot(gate.revision(player), view.width, view.height, view.stacks, worn)
 end
 
 function Port.layout(player, op)
@@ -1355,7 +1398,146 @@ function Port.restoreDropped(player, basket)
 	return false, code
 end
 
+--[[
+	S2b-2b equipment wiring. Port.startEquipment(worldDeps) runs after Port.start(): it builds the
+	EquipmentOwner (src/server/EquipmentOwner.luau) on this Port's grants and gate with the default
+	EquipmentCore config and ItemData.Items as defs. worldDeps = { isAlive, heldWeaponId, mode,
+	isStarter, warn } (EldoriaServer). isLoaded is the single load seam (PR #76): ready(player) and the
+	player attribute EldoriaLoadState nil or "Ready". Returns true when ready.
+	Port.equip(player, id, slot?) / Port.unequip(player, slot) -> (ok, code, limboBasket): limbo
+	entries are drained (takeLimbo) into { [itemId] = count } for the caller to spill.
+	Equipped pieces are NOT persisted (release blocker until #12).
+]]
+function Port.startEquipment(worldDeps)
+	if equipment ~= nil then
+		return true
+	end
+	if not started or gate == nil or grants == nil then
+		warn("[Eldoria] equipment cannot start before the SurvivorCore inventory.")
+		return false
+	end
+	local ok, err = pcall(function()
+		assert(type(worldDeps) == "table", "worldDeps required")
+		local EquipmentOwner = require(script.Parent.EquipmentOwner)
+		local EquipmentCore = require(Eldoria:WaitForChild("EquipmentCore"))
+		local core = EquipmentCore.create(nil)
+		equipment = EquipmentOwner.new({
+			grants = grants,
+			gate = gate,
+			defs = ItemData.Items,
+			equipmentCore = core,
+			isLoaded = function(player)
+				if not ready(player) then
+					return false
+				end
+				local state = player:GetAttribute("EldoriaLoadState")
+				return state == nil or state == "Ready"
+			end,
+			isAlive = worldDeps.isAlive,
+			heldWeaponId = worldDeps.heldWeaponId,
+			mode = worldDeps.mode,
+			isStarter = worldDeps.isStarter,
+			warn = worldDeps.warn,
+			-- S5b display hook: only marks the player dirty (the applier defers the rebuild).
+			onChanged = function(p)
+				if equipmentVisuals ~= nil then
+					equipmentVisuals.markDirty(p)
+				end
+			end,
+		})
+		-- S3: armor reduces only damage a player receives (mob hits, PvP) via the vendor hook.
+		local owned = equipment
+		require(ReplicatedStorage.SurvivorCore.systems.IncomingDamage).set(function(p, raw)
+			if not ready(p) or owned == nil then
+				return raw
+			end
+			return core.mitigate(raw, owned.totalArmor(p))
+		end)
+	end)
+	if not ok then
+		equipment = nil
+		warn("[Eldoria] equipment failed to start: " .. tostring(err))
+		return false
+	end
+	-- S5b visible armor (display only, never authoritative). Separate pcall: if the applier fails to
+	-- start, equipment still works without visuals.
+	local owned = equipment
+	local okVis, visErr = pcall(function()
+		local EquipmentVisuals = require(script.Parent.EquipmentVisuals)
+		equipmentVisuals = EquipmentVisuals.start({
+			view = owned.view,
+			warn = worldDeps.warn,
+		})
+	end)
+	if not okVis then
+		equipmentVisuals = nil
+		warn(
+			"[Eldoria] equipment visuals failed to start (equipment works without them): " .. tostring(visErr)
+		)
+	end
+	return true
+end
+
+-- Limbo entries -> { [itemId] = count } (extras are stripped with a warning: bags hold counts only).
+local function takeLimboBasket(player)
+	local basket = {}
+	local okTake, list = pcall(equipment.takeLimbo, player)
+	if not okTake or type(list) ~= "table" then
+		return basket
+	end
+	for _, entry in ipairs(list) do
+		if type(entry) == "table" and type(entry.itemId) == "string" then
+			basket[entry.itemId] = (basket[entry.itemId] or 0) + 1
+			for key in pairs(entry) do
+				if key ~= "instanceId" and key ~= "itemId" and key ~= "quantity" and key ~= "secured" then
+					warn("[Eldoria] limbo " .. entry.itemId .. " spilled without its extras")
+					break
+				end
+			end
+		else
+			warn("[Eldoria] malformed limbo entry dropped: " .. tostring(entry))
+		end
+	end
+	return basket
+end
+
+function Port.equip(player, instanceId, slot)
+	if not ready(player) or equipment == nil then
+		return false, "unavailable", {}
+	end
+	local ok, code = equipment.equip(player, instanceId, slot)
+	return ok, code, takeLimboBasket(player)
+end
+
+function Port.unequip(player, slot)
+	if not ready(player) or equipment == nil then
+		return false, "unavailable", {}
+	end
+	local ok, code = equipment.unequip(player, slot)
+	return ok, code, takeLimboBasket(player)
+end
+
+-- S2b-2c: true when the held-Tool item may be equipped given the worn offhand piece. Allows when
+-- the Port is not ready or the owner is absent (no durable value changes either way).
+function Port.weaponAllowed(player, itemId)
+	if not ready(player) or equipment == nil then
+		return true
+	end
+	local ok, allowed, code = pcall(equipment.weaponAllowed, player, itemId)
+	if not ok then
+		warn("[Eldoria] weaponAllowed raised (allowed): " .. tostring(allowed))
+		return true
+	end
+	if allowed == false then
+		return false, code
+	end
+	return true
+end
+
 function Port.forget(player)
+	if equipment ~= nil then
+		pcall(equipment.forget, player)
+	end
 	ledgers[player] = nil
 	if gate then
 		gate.forget(player)

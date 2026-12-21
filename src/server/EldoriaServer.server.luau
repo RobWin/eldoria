@@ -1560,6 +1560,42 @@ local function destroyItemTools(player, itemId)
 	sweep(player:FindFirstChildOfClass("Backpack"))
 end
 
+-- S2b-2b: the equipment owner is built INSIDE the Port (only the Port names the grid gate and
+-- grants); EldoriaServer supplies the world reads. No yields in any of them. A failed start is
+-- warned (not halted): equip/unequip then answer 'unavailable'. Equipment changes touch the gate
+-- revision, so the next syncInventory pushes a fresh snapshot (with `equipment`).
+if
+	not SurvivorCorePort.startEquipment({
+		isAlive = function(p)
+			local character = p.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			return p.Parent == Players
+				and character ~= nil
+				and character.Parent ~= nil
+				and humanoid ~= nil
+				and humanoid.Health > 0
+		end,
+		heldWeaponId = function(p)
+			local character = p.Character
+			local tool = character and character:FindFirstChildOfClass("Tool")
+			local id = tool and tool:GetAttribute("ItemId")
+			return if type(id) == "string" then id else nil
+		end,
+		-- GameMode.CURRENT is "normal" or "hardcore" (GameMode.MODES).
+		mode = function()
+			return GameMode.CURRENT
+		end,
+		isStarter = function(entry)
+			return type(entry) == "table" and table.find(Adapter.STARTER_TOOLS, entry.itemId) ~= nil
+		end,
+		warn = function(text)
+			warn(text)
+		end,
+	})
+then
+	warn("[Eldoria] equipment unavailable: equip and unequip will answer 'unavailable'.")
+end
+
 local inventoryCommands = InventoryCommands.new({
 	protocol = InventoryProtocol,
 	layout = function(p, op)
@@ -1632,6 +1668,13 @@ local inventoryCommands = InventoryCommands.new({
 	lootClose = function(p, bagId)
 		groundBags:closeViewer(p, bagId)
 	end,
+	-- S2b-2b equipment ops (Port.equip / Port.unequip; limbo basket spilled by the handler).
+	equip = function(p, id, slot)
+		return SurvivorCorePort.equip(p, id, slot)
+	end,
+	unequip = function(p, slot)
+		return SurvivorCorePort.unequip(p, slot)
+	end,
 })
 
 -- OnServerEvent is connected BEFORE the remote is parented, so no command can arrive unhandled.
@@ -1647,7 +1690,47 @@ end)
 commandRemote.Parent = ReplicatedStorage
 inventoryCommandRemote = commandRemote
 
+-- S2b-2c backstop for the reverse two-handed rule: a client can equip a Backpack Tool itself, so a
+-- Tool with an ItemId that enters the character while the rule forbids it is unequipped again.
+-- Event-driven (ChildAdded), no polling; the reparent is deferred (never inside ChildAdded).
+local weaponGuards = {} -- [player] = RBXScriptConnection on the current character
+local weaponNoticeAt = {} -- [player] = next allowed notice time (1 s throttle)
+local function dropWeaponGuard(player)
+	local conn = weaponGuards[player]
+	if conn then
+		conn:Disconnect()
+		weaponGuards[player] = nil
+	end
+end
+local function guardWeapons(player, character)
+	dropWeaponGuard(player)
+	weaponGuards[player] = character.ChildAdded:Connect(function(child)
+		if not child:IsA("Tool") then
+			return
+		end
+		local itemId = child:GetAttribute("ItemId")
+		if type(itemId) ~= "string" or SurvivorCorePort.weaponAllowed(player, itemId) then
+			return
+		end
+		task.defer(function()
+			if child.Parent ~= character or SurvivorCorePort.weaponAllowed(player, itemId) then
+				return
+			end
+			local humanoid = character:FindFirstChildOfClass("Humanoid")
+			if humanoid then
+				humanoid:UnequipTools()
+			end
+			if WorldGrantRules.allowNotify(weaponNoticeAt, player, os.clock(), 1) then
+				notify(player, "Two-handed weapon: take off your shield first", "yellow")
+			end
+		end)
+	end)
+end
+
 local function onPlayerAdded(player)
+	player.CharacterRemoving:Connect(function()
+		dropWeaponGuard(player)
+	end)
 	replaceInventory(player, {
 		OldSword = 1,
 		Wood = 3,
@@ -1660,9 +1743,11 @@ local function onPlayerAdded(player)
 		if inventories[player] then
 			pushGridSnapshot(player, true)
 		end
+		guardWeapons(player, character)
 		hookDeath(player, character)
 	end)
 	if player.Character then
+		guardWeapons(player, player.Character)
 		task.spawn(hookDeath, player, player.Character)
 	end
 end
@@ -1679,6 +1764,8 @@ Players.PlayerRemoving:Connect(function(player)
 	lastPushedRev[player] = nil
 	chestOpened[player.UserId] = nil
 	fullReadyAt[player] = nil
+	dropWeaponGuard(player)
+	weaponNoticeAt[player] = nil
 	groundBags:forgetPlayer(player)
 	-- G2b-2b-3a: a queued spill that never found a live character is lost (saves are OFF).
 	local droppedSpill = SpillRules.drop(spillQueue, player)
