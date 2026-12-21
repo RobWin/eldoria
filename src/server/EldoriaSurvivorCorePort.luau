@@ -51,6 +51,7 @@ local InventoryGate = require(Eldoria:WaitForChild("InventoryGate"))
 local InventoryGrants = require(Eldoria:WaitForChild("InventoryGrants"))
 local InventoryProtocol = require(Eldoria:WaitForChild("InventoryProtocol"))
 local EnemyAttackProfiles = require(Eldoria:WaitForChild("EnemyAttackProfiles"))
+local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
 
 local Port = {}
 
@@ -89,6 +90,17 @@ local SurvivalStats = nil -- vendor survival-stat system module table after star
 local survivalItems = {} -- Layer 5B: [itemId] = { hunger, thirst } validated by Adapter.toSurvivalItemDefs
 
 local movementStarted = false
+
+-- #12 slice 1b: true only when the player's EldoriaLoadState attribute is exactly "Ready" (nil,
+-- "Loading" and "Failed" are not loaded; LoadReadiness.isReady). Checked by every inventory MUTATOR
+-- below (add, addBasket, addUpTo, remove, drainForDeath, craft, harvest, layout, dropStack; equip and
+-- unequip through the EquipmentOwner isLoaded seam); refusals answer LoadReadiness.refusalCode
+-- ("unavailable"). NOT checked by ready(player) (read paths: gridSnapshot, weaponAllowed, armor), by
+-- Port.replace (the persistence apply path, runs while "Loading") or by Port.restoreDropped (puts
+-- back what a loaded player's own drop removed).
+function Port.isLoaded(player)
+	return LoadReadiness.isReady(player:GetAttribute("EldoriaLoadState"))
+end
 
 -- Boots the vendored Inventory system only. Returns true when ready.
 function Port.start()
@@ -346,6 +358,9 @@ function Port.craft(player, recipeId)
 	if not craftingStarted then
 		return false, "unknown"
 	end
+	if not Port.isLoaded(player) then
+		return false, LoadReadiness.refusalCode
+	end
 	local can, reason = Crafting.canCraft(player, recipeId)
 	if not can then
 		return false, reason or "unknown"
@@ -537,6 +552,9 @@ end
 function Port.harvest(node, player)
 	if not harvestingStarted then
 		return false, 0
+	end
+	if not Port.isLoaded(player) then
+		return false, 0, LoadReadiness.refusalCode
 	end
 	local itemId = node:GetAttribute("_ItemId")
 	local fits, code = grants.harvestCheck(player, itemId, node:GetAttribute("_YieldMax"))
@@ -1182,6 +1200,9 @@ function Port.add(player, itemId, count)
 	if not started or grants == nil or ledgers[player] == nil then
 		return false, "unavailable"
 	end
+	if not Port.isLoaded(player) then
+		return false, LoadReadiness.refusalCode
+	end
 	return grants.add(player, itemId, count)
 end
 
@@ -1191,6 +1212,9 @@ end
 function Port.addBasket(player, basket)
 	if not started or grants == nil or ledgers[player] == nil then
 		return false, "unavailable"
+	end
+	if not Port.isLoaded(player) then
+		return false, LoadReadiness.refusalCode
 	end
 	return grants.addBasket(player, basket)
 end
@@ -1209,6 +1233,9 @@ function Port.remove(player, itemId, count)
 	if n <= 0 then
 		return true
 	end
+	if not Port.isLoaded(player) then
+		return false
+	end
 	return Inventory.remove(player, itemId, n)
 end
 
@@ -1219,6 +1246,9 @@ end
 -- errors after some units landed, the real delta of getQty (before/after) is returned, 0..n.
 function Port.addUpTo(player, itemId, n)
 	if not started or Inventory == nil or ledgers[player] == nil then
+		return 0
+	end
+	if not Port.isLoaded(player) then
 		return 0
 	end
 	if not Adapter.isValidId(itemId) or type(n) ~= "number" then
@@ -1252,6 +1282,9 @@ local MAX_EQUIPPED_IDS = 32
 -- optional; only ids passing Adapter.isValidId count, at most MAX_EQUIPPED_IDS of them.
 function Port.drainForDeath(player, starters, equippedIds)
 	if not started or Inventory == nil or ledgers[player] == nil then
+		return {}
+	end
+	if not Port.isLoaded(player) then
 		return {}
 	end
 	local keepIds = {}
@@ -1374,12 +1407,18 @@ function Port.layout(player, op)
 	if not ready(player) then
 		return false, "unavailable"
 	end
+	if not Port.isLoaded(player) then
+		return false, LoadReadiness.refusalCode
+	end
 	return gate.layout(player, op)
 end
 
 function Port.dropStack(player, instanceId, n)
 	if not ready(player) then
 		return false, "unavailable", nil
+	end
+	if not Port.isLoaded(player) then
+		return false, LoadReadiness.refusalCode, nil
 	end
 	return grants.dropStack(player, instanceId, n)
 end
@@ -1403,7 +1442,8 @@ end
 	EquipmentOwner (src/server/EquipmentOwner.luau) on this Port's grants and gate with the default
 	EquipmentCore config and ItemData.Items as defs. worldDeps = { isAlive, heldWeaponId, mode,
 	isStarter, warn } (EldoriaServer). isLoaded is the single load seam (PR #76): ready(player) and the
-	player attribute EldoriaLoadState nil or "Ready". Returns true when ready.
+	player attribute EldoriaLoadState exactly "Ready" (#12 slice 1b: nil now waits; same rule as
+	Port.isLoaded, LoadReadiness.isReady). Returns true when ready.
 	Port.equip(player, id, slot?) / Port.unequip(player, slot) -> (ok, code, limboBasket): limbo
 	entries are drained (takeLimbo) into { [itemId] = count } for the caller to spill.
 	Equipped pieces are NOT persisted (release blocker until #12).
@@ -1430,8 +1470,7 @@ function Port.startEquipment(worldDeps)
 				if not ready(player) then
 					return false
 				end
-				local state = player:GetAttribute("EldoriaLoadState")
-				return state == nil or state == "Ready"
+				return LoadReadiness.isReady(player:GetAttribute("EldoriaLoadState"))
 			end,
 			isAlive = worldDeps.isAlive,
 			heldWeaponId = worldDeps.heldWeaponId,

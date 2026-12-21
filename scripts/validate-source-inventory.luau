@@ -53,6 +53,7 @@ local expected = {
 	"src/shared/Eldoria/InventoryProtocol.luau",
 	"src/shared/Eldoria/WorldGrantRules.luau",
 	"src/shared/Eldoria/SpillRules.luau",
+	"src/shared/Eldoria/LoadReadiness.luau",
 	"src/shared/Eldoria/Settlement.luau",
 	"src/shared/Eldoria/SurvivorCoreAdapter.luau",
 	"src/server/EldoriaSurvivorCorePort.luau",

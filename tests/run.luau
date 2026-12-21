@@ -864,6 +864,16 @@ for _, case in ipairs(require("./shared/PlayerLoadGateCases")) do
 	table.insert(suites, { case = case, subject = { gate = playerLoadGate, io = guardIo } })
 end
 
+-- #12 slice 1b: pure load-readiness decisions of the load gate consumers (fake signal) plus source
+-- guards for the Port mutators, the join default, the starter kit and SelectRace.
+local loadReadiness = luau.load(fs.readFile("src/shared/Eldoria/LoadReadiness.luau"), {
+	debugName = "LoadReadiness",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/LoadReadinessCases")) do
+	table.insert(suites, { case = case, subject = { rules = loadReadiness, read = fs.readFile } })
+end
+
 -- #12 T03: pure transaction core (unwired) plus the test-only spec fixture for kinds (c)/(d); the
 -- real ReceiptLedger and ExpeditionRun are exercised with injected stores/grantors only.
 local transactionCore = luau.load(fs.readFile("src/shared/Eldoria/TransactionCore.luau"), {
