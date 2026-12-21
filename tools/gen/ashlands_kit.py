@@ -934,7 +934,7 @@ def make_banner_post():
         b.col_box("pole", (0.5, 0.5, 5.0), (0.0, 0.0, 2.5), "mesh")
         return b, {"description": "Ashlands banner post: a tall charred pole with an iron crossbar, a red war banner with a toothed hem, a skull on top and bone horns; LOD0/1/2 provided.",
                    "max_triangles": 700, "generator": f"{GENERATOR} (make_banner_post)", "pivot": "ground at the pole; embedded 0.1 m",
-                   "notes": "Thin box collision proxy around the pole only (banner and horns are visual)."}
+                   "notes": "Thin box collision proxy around the pole only (banner, horns, skull and the three ground braces are visual)."}
     return build
 
 
@@ -960,9 +960,9 @@ def make_hide_tent():
                   props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.1, "eldoria_pivot_note": "ground at the tent centre; door faces -Y"})
         o = lod_loop(b, make, (1, 2), embed=0.05)
         b.col_hull("tent hull", [tuple(v.co) for v in o.data.vertices], "mesh")
-        return b, {"description": "Ashlands orc hide tent: a conical red hide tent (about 4 m across, 2.6 m high), a dark door gap, crossed top poles, pegs and a skull over the entrance; LOD0/1/2 provided. Visual blockout; not enterable.",
+        return b, {"description": "Ashlands orc hide tent: a conical red hide tent (about 4 m across, 2.6 m high), a dark door slab leaning against the cone, crossed top poles, pegs and a skull over the entrance; LOD0/1/2 provided. Visual blockout; not enterable.",
                    "max_triangles": 900, "generator": f"{GENERATOR} (make_hide_tent)", "pivot": "ground at the centre; embedded 0.05 m",
-                   "notes": "Hull collision proxy; the door is a dark recess in the cone, there is no interior."}
+                   "notes": "Hull collision proxy; the door is a raised dark slab leaning on the cone, there is no interior."}
     return build
 
 

@@ -80,10 +80,10 @@ Collision proxies (boxes and convex hulls, `Box`/`Hull`): gate towers (hulls), l
 | `env-ashlands-lava-crust-rock` | 560 / 140 / 40 | 21.7 x 16.7 x 4.4 | hull (150) |
 | `env-ashlands-bone-spike-fence` | 442 / 136 / 40 | 16.0 x 3.9 x 8.8 | box (12) |
 | `env-ashlands-war-drum` | 258 / 122 / 74 | 7.6 x 7.8 x 6.0 | hull (44) |
-| `env-ashlands-banner-post` | 264 / 66 / 38 | 15.0 x 6.0 x 19.1 | pole box (12), banner and horns visual only |
+| `env-ashlands-banner-post` | 264 / 66 / 38 | 15.0 x 6.0 x 19.1 | pole box (12); banner, horns, skull and braces visual only |
 | `env-ashlands-hide-tent` | 242 / 88 / 28 | 14.3 x 14.3 x 12.7 | hull (52), not enterable |
 
-The trim sheet did not change the scatter triangle counts (no face exceeded the cut rule). LOD1/LOD2 use the same seeds and silhouettes with fewer parts and sides. The fence keeps the Greenvale post spacing (posts at x = 0.14 and 2.38 m) so segments chain. Each LOD0 GLB is about 3.4-3.9 MB with the embedded maps (generated, ignored by Git).
+The trim sheet did not change the scatter triangle counts (no face exceeded the cut rule). LOD1/LOD2 use the same seeds with fewer parts and sides; the silhouette is kept for the fence and rocks, while the banner post drops horns, skull and braces at LOD1 (15.0 to 7.9 studs wide) and the hide tent drops the top poles and skull. The fence keeps the Greenvale post spacing (posts at x = 0.14 and 2.38 m) so segments chain. Each LOD0 GLB is about 3.4-3.9 MB with the embedded maps (generated, ignored by Git).
 
 ## Files
 
@@ -107,8 +107,8 @@ Guards: only ids registered in the generator are ever written (foreign ids, incl
 Blender 5.3.1 (accepted by the owner), Node v20.17.0; the installed mise cannot run `mise.toml`, so the equivalent node commands were used and `mise run assets prepare` / `mise run test:assets` were **not** run under the pinned toolchain.
 
 - Sheet: `blender ... tools/gen/ashlands_trim.py -- --sheet` (albedo 1.0 MB, normal 1.9 MB, roughness 0.3 MB PNG).
-- `blender ... tools/gen/ashlands_kit.py -- --replace` rebuilt **all nine ids** in one run: QA of `common.check_asset` (manifold, winding, no n-gons, no leftover modifiers, ROOT parenting, ground contact) after the trim step and again after the stud scaling, the 64-stud rule, per-module triangle cap 3000, LOD health checks.
-- `node tools/assets.mjs prepare <id>` for each of the nine ids: exit 0.
+- `blender ... tools/gen/ashlands_kit.py -- --replace` rebuilt **all nine first-slice ids** in one run (the war drum, banner post and hide tent were added afterwards with the same QA; build, prepare, validator and `node --test` were run for them, one preview review each, no Cycles render, no second advisor pass beyond the review that found the points fixed here): QA of `common.check_asset` (manifold, winding, no n-gons, no leftover modifiers, ROOT parenting, ground contact) after the trim step and again after the stud scaling, the 64-stud rule, per-module triangle cap 3000, LOD health checks.
+- `node tools/assets.mjs prepare <id>` for each of the nine first-slice ids and the three later scatter pieces: exit 0.
 - `node --test tests/*.test.mjs`: 5 of 5.
 - `node tools/validate-asset-exports.mjs <ids>`: every LOD and collision GLB ok (36 files).
 
