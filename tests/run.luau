@@ -844,6 +844,28 @@ for _, case in ipairs(require("./shared/EquipmentCoreCases")) do
 	})
 end
 
+-- S2b-2a equipment owner (pure server module, NOT wired) on the real vendor Inventory, gate and grants.
+local equipmentOwner = luau.load(fs.readFile("src/server/EquipmentOwner.luau"), {
+	debugName = "EquipmentOwner",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/EquipmentOwnerCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			equip = equipmentOwner,
+			core = equipmentCore,
+			gate = inventoryGate,
+			owner = gridOwner,
+			grid = gridInventoryForOwner,
+			grants = inventoryGrants,
+			items = catalog.Items,
+			newVendor = newVendor,
+			read = fs.readFile,
+		},
+	})
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case

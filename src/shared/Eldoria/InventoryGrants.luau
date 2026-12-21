@@ -496,12 +496,14 @@ function InventoryGrants.new(deps: Deps): Grants
 		return out
 	end
 
-	-- Puts a taken entry back after a failed take (no extras lost; same id).
-	local function putBack(player: any, entry: any)
+	-- Puts a taken entry back after a failed take (no extras lost; same id). true when it went back.
+	local function putBack(player: any, entry: any): boolean
 		local ok, placed = pcall(inventory.add, player, entry.itemId, 1, entry)
 		if not ok or placed ~= true then
 			report("take rollback could not put back " .. tostring(entry.instanceId))
+			return false
 		end
+		return true
 	end
 
 	function grants.takeEntry(player: any, instanceId: any): (any, string?)
@@ -546,8 +548,13 @@ function InventoryGrants.new(deps: Deps): Grants
 		end
 		if before - qty(player, itemId) ~= 1 or not grants.checkInvariant(player, { itemId }) then
 			report("take of " .. itemId .. " left the count inconsistent; putting it back")
-			putBack(player, entry)
-			pcall(gate.restore, player, snapshot)
+			-- Restore the grid snapshot only when the entry really went back (same guard as
+			-- insertEntry); otherwise the grid keeps what the vendor really holds.
+			if putBack(player, entry) then
+				pcall(gate.restore, player, snapshot)
+			else
+				report("UNKNOWN: take of " .. tostring(instanceId) .. " could not be undone")
+			end
 			grants.checkInvariant(player, { itemId })
 			return false, "unavailable"
 		end
