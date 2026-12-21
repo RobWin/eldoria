@@ -552,7 +552,7 @@ def patch_spec(cid, cap):
     spec = json.loads(sp.read_text(encoding="utf-8"))
     spec["provenance"] = PROVENANCE
     spec["maxTriangles"] = cap
-    spec["budgetBasis"] = (f"per-asset cap {cap}; for the distant id raised from 1200 to 1700 after measuring (trim-sheet face cutting: 924 flat -> 1604), "
+    spec["budgetBasis"] = (f"per-asset cap {cap}; for the distant id raised from 1200 to 1700 after measuring (first distant version 924 flat -> 1604 trimmed; current variant with tower b and breach 1630 trimmed, flat not re-measured), "
                            "other ids use the 3000 hero cap declared before measuring (per-module cap 3000 enforced at generation)") if cid.endswith("distant") else \
         f"per-asset cap {cap} declared in tools/gen/greenvale_crownkeep.py before measuring (per-module hero cap 3000 still enforced at generation)"
     spec["units"] = ("studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). 1 unit = 1 stud confirmed once for default GLB import "

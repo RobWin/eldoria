@@ -4,7 +4,7 @@
   "description": "Crownkeep distant vista version: whole 7x7-cell castle as 9 low-poly single-material parts (possible later SLIM candidate; nothing depends on SLIM).",
   "maxTriangles": 1700,
   "maxTrianglesPerMesh": 3000,
-  "budgetBasis": "per-asset cap 1700; for the distant id raised from 1200 to 1700 after measuring (trim-sheet face cutting: 924 flat -> 1604), other ids use the 3000 hero cap declared before measuring (per-module cap 3000 enforced at generation)",
+  "budgetBasis": "per-asset cap 1700; for the distant id raised from 1200 to 1700 after measuring (first distant version 924 flat -> 1604 trimmed; current variant with tower b and breach 1630 trimmed, flat not re-measured), other ids use the 3000 hero cap declared before measuring (per-module cap 3000 enforced at generation)",
   "dimensions": [
     110.714,
     110.714,
