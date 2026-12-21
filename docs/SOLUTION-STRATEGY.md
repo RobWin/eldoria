@@ -78,7 +78,7 @@ Drivers: FR-030/031/038/41/44/48/50, QR-005/010/016/021/025. Validate runtime in
 ### Bounded simulation, NPC behavior and scalable worlds
 Drivers: FR-002/013/032, QR-016/017/022/024. Use native engine phases, event-driven discrete state and bounded scheduled work. Compose reusable entity capabilities and explicit FSMs; use native pathfinding and streaming. Measure representative scenarios before considering ECS, behavior trees, pooling, parallelism or custom networking. ADR-0007/0008/0013/0014. Target block BB-040.
 
-See [implementation guide](GAME-ARCHITECTURE-PATTERNS.md). All strategies are target decisions; no gameplay code or production dependencies are added by the documentation PR.
+See [implementation guide](GAME-ARCHITECTURE-PATTERNS.md). All strategies are target decisions; no gameplay code or production dependencies are added by the documentation PR. See also the draft [content and motion framework](CONTENT-AND-MOTION-FRAMEWORK.md) (proposal, not an accepted decision).
 
 
 ## SOL-016
