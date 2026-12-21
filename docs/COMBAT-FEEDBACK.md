@@ -36,8 +36,11 @@ shake duration and min/max peak (studs), hitstop duration and minimum gap.
 
 - Presentation is derived from health drops, so damage over time and non-melee damage also trigger it.
   Heals and MaxHealth changes do not.
-- (a) Real R15 keyframe attack animations with a `KeyframeMarker` named `Hit` must be authored in Studio
-  (Animation Editor or Moon Animator) and then hooked; nothing here replaces them.
+- (a) Real R15 attack animations do not exist yet. Pose data for the five sword/axe swings is in
+  `src/shared/Eldoria/MeleePoseData.luau`; at runtime the client plays it procedurally through
+  `MeleePoseDriver` (ran in Studio, see `docs/MELEE-ANIMATION.md`), and the user may build and publish it in Studio (`docs/MELEE-ANIMATION.md`).
+  The weapon trail is on from `TrailOn` (or `Hit`, fallback) to `TrailOff`/`End`/track stop; `Hit` sits at
+  `hitDelay`. Nothing here replaces the animations; their look is unverified.
 - (b) Hit sounds need licensed asset ids; record them in the asset catalog and fill `SOUND_IDS`.
 - (c) The enemy attack animation cue (FR-032 / QR-016, `docs/PRD.md` lines 48 and 92) is now partly covered
   (not yet verified in a Studio playtest): attacks have a server wind-up (`mob:windup`, `mob:whiff`), factory
@@ -56,8 +59,10 @@ When a sword or axe swing animation is configured (`docs/MELEE-ANIMATION.md`), `
 `hitDelay` seconds after the swing starts (at most about 0.15 s windup) instead of on the click. The server
 therefore applies damage, and the health drop that drives the flash, numbers and hitstop here is observed
 slightly after the click, near the animation's strike frame, so feedback lines up with the visible hit.
-Hitstop pauses `Action` tracks, which includes the melee track. With no animation ids configured nothing
-changes (immediate send). Observed in the integration scenario at commit 405e866 (placeholder animations; the re-run on the committed content did not fail these checks, but its P3 lines were not logged separately):
+Hitstop pauses `Action` tracks, which includes an authored melee track. With no animation ids configured, sword
+and axe steps run the procedural driver (client-written joint Transforms, `docs/MELEE-ANIMATION.md`): the send is
+still delayed by `hitDelay`, but hitstop is a no-op for that swing (no Action track; left as is), and other
+players do not see the procedural swing (not replicated). Weapons without any configuration keep the immediate send. Observed in the integration scenario at commit 405e866 (placeholder animations; the re-run on the committed content did not fail these checks, but its P3 lines were not logged separately):
 damage-number anchors equalled the accepted hits. The look of the alignment was not judged.
 
 ## Integration scenario (manual Studio tools)
