@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const specDir = path.join(root, 'assets', 'specs');
+const ids = fs.readdirSync(specDir).filter(f => /^env-veg-.*\.json$/.test(f) && f !== 'env-veg-scatter-guide.json').map(f => f.slice(0, -5)).sort();
+const guide = JSON.parse(fs.readFileSync(path.join(specDir, 'env-veg-scatter-guide.json'), 'utf8'));
+const spec = id => JSON.parse(fs.readFileSync(path.join(specDir, id + '.json'), 'utf8'));
+
+test('vegetation kit has the expected breadth', () => {
+  assert.ok(ids.length >= 60, `only ${ids.length} specs`);
+  for (const g of ['trees', 'shrubs', 'flowers', 'ground']) assert.ok(Object.values(guide.assets).some(a => a.group === g), g);
+});
+
+test('guide lists exactly the spec ids', () => {
+  assert.deepEqual(Object.keys(guide.assets).sort(), ids);
+});
+
+test('guide entries are complete and cluster partners resolve', () => {
+  for (const [id, a] of Object.entries(guide.assets)) {
+    assert.ok(a.realms.length > 0 && a.biome && a.ground, id);
+    assert.equal(a.densityPer100x100.length, 2, id);
+    assert.ok(a.densityPer100x100[0] <= a.densityPer100x100[1], id);
+    assert.ok(a.scaleRange[0] <= a.scaleRange[1], id);
+    assert.ok(a.maxSlopeDeg >= 0 && a.maxSlopeDeg <= 90, id);
+    assert.ok(a.minSpacingStuds > 0, id);
+    for (const c of a.clusterWith) assert.ok(fs.existsSync(path.join(specDir, c + '.json')), `${id} -> ${c}`);
+  }
+});
+
+test('specs respect budgets, streaming extent and trees have LODs and collision', () => {
+  for (const id of ids) {
+    const s = spec(id);
+    const tris = s.modules[0].triangles;
+    assert.ok(tris > 0 && tris <= s.maxTriangles, `${id} ${tris}/${s.maxTriangles}`);
+    assert.ok(Math.max(...s.dimensions.slice(0, 2)) < 64, `${id} extent`);
+    if (guide.assets[id].group === 'trees') {
+      assert.ok(tris <= 3800, `${id} tree LOD0 budget`);
+      assert.ok(s.lods && s.lods.lod1 && s.lods.lod2, `${id} lods`);
+      assert.ok(guide.assets[id].collision.startsWith('trunk-only'), id);
+    }
+  }
+});
+
+test('trim sheet is 1024x1024 RGB without alpha', () => {
+  for (const k of ['albedo', 'normal', 'roughness']) {
+    const b = fs.readFileSync(path.join(root, 'assets', 'textures', 'envveg', `env-veg-trim-${k}.png`));
+    assert.equal(b.toString('latin1', 1, 4), 'PNG');
+    assert.equal(b.readUInt32BE(16), 1024);
+    assert.equal(b.readUInt32BE(20), 1024);
+    assert.equal(b[24], 8);
+    assert.equal(b[25], k === "roughness" ? 0 : 2, `${k}: albedo/normal RGB (2), roughness greyscale (0); never alpha`);
+  }
+});

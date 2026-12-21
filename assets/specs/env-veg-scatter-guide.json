@@ -1,0 +1,2735 @@
+{
+  "version": 1,
+  "units": "studs (1 Blender unit = 1 stud)",
+  "usage": "Density is instances per 100x100 studs of suitable ground at 'normal' richness; scale by realm richness. Use random yaw, scale jitter within scaleRange, and cluster partners at the stated min spacing. Unresolved partners were dropped.",
+  "realms": {
+    "human": "Greenvale",
+    "orc": "Ashlands",
+    "elf": "Silverwood",
+    "dwarf": "Ironpeak snow/mountain"
+  },
+  "assets": {
+    "env-veg-berry-bush-a": {
+      "group": "shrubs",
+      "role": "shrub",
+      "realms": [
+        "human"
+      ],
+      "biome": "greenvale hedgerows, forest edge, gardens",
+      "densityPer100x100": [
+        3,
+        14
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "grass, loam, forest floor",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-veg-berry-bush-a",
+        "env-veg-berry-bush-b",
+        "env-veg-berry-bush-c",
+        "env-veg-bramble-a",
+        "env-veg-grass-tuft-a",
+        "env-greenvale-fence-wood",
+        "env-veg-daisy"
+      ],
+      "baseDimensionsStuds": [
+        6.95,
+        8.905,
+        5.268
+      ],
+      "baseHeightStuds": 5.268,
+      "heightRangeStuds": [
+        4.2,
+        6.8
+      ],
+      "trianglesLod0": 1792,
+      "trianglesLod1": 260,
+      "trianglesLod2": 120,
+      "collision": "none (foliage never collides)",
+      "notes": "Hedge rows: line 3-5 mixed variants 5-6 studs apart."
+    },
+    "env-veg-berry-bush-b": {
+      "group": "shrubs",
+      "role": "shrub",
+      "realms": [
+        "human"
+      ],
+      "biome": "greenvale hedgerows, forest edge, gardens",
+      "densityPer100x100": [
+        3,
+        14
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "grass, loam, forest floor",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-veg-berry-bush-a",
+        "env-veg-berry-bush-b",
+        "env-veg-berry-bush-c",
+        "env-veg-bramble-a",
+        "env-veg-grass-tuft-a",
+        "env-greenvale-fence-wood",
+        "env-veg-daisy"
+      ],
+      "baseDimensionsStuds": [
+        9.804,
+        9.823,
+        6.807
+      ],
+      "baseHeightStuds": 6.807,
+      "heightRangeStuds": [
+        5.4,
+        8.8
+      ],
+      "trianglesLod0": 1838,
+      "trianglesLod1": 260,
+      "trianglesLod2": 120,
+      "collision": "none (foliage never collides)",
+      "notes": "Hedge rows: line 3-5 mixed variants 5-6 studs apart."
+    },
+    "env-veg-berry-bush-c": {
+      "group": "shrubs",
+      "role": "shrub",
+      "realms": [
+        "human"
+      ],
+      "biome": "greenvale hedgerows, forest edge, gardens",
+      "densityPer100x100": [
+        3,
+        14
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "grass, loam, forest floor",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-veg-berry-bush-a",
+        "env-veg-berry-bush-b",
+        "env-veg-berry-bush-c",
+        "env-veg-bramble-a",
+        "env-veg-grass-tuft-a",
+        "env-greenvale-fence-wood",
+        "env-veg-daisy"
+      ],
+      "baseDimensionsStuds": [
+        13.657,
+        12.889,
+        8.926
+      ],
+      "baseHeightStuds": 8.926,
+      "heightRangeStuds": [
+        7.1,
+        11.6
+      ],
+      "trianglesLod0": 2404,
+      "trianglesLod1": 356,
+      "trianglesLod2": 160,
+      "collision": "none (foliage never collides)",
+      "notes": "Hedge rows: line 3-5 mixed variants 5-6 studs apart."
+    },
+    "env-veg-birch-a": {
+      "group": "trees",
+      "role": "canopy",
+      "realms": [
+        "human"
+      ],
+      "biome": "greenvale forest edge, clearings, light woods",
+      "densityPer100x100": [
+        2,
+        9
+      ],
+      "scaleRange": [
+        0.8,
+        1.2
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "grass, loam, sandy soil",
+      "minSpacingStuds": 14,
+      "clusterWith": [
+        "env-veg-birch-a",
+        "env-veg-birch-b",
+        "env-veg-fern-b",
+        "env-veg-bluebell",
+        "env-veg-grass-tuft-a",
+        "env-veg-mushroom-brown"
+      ],
+      "baseDimensionsStuds": [
+        21.21,
+        22.993,
+        34.189
+      ],
+      "baseHeightStuds": 34.189,
+      "heightRangeStuds": [
+        27.4,
+        41.0
+      ],
+      "trianglesLod0": 1838,
+      "trianglesLod1": 682,
+      "trianglesLod2": 487,
+      "collision": "trunk-only separate GLB",
+      "notes": "Plant in loose groups of 3-6."
+    },
+    "env-veg-birch-b": {
+      "group": "trees",
+      "role": "canopy",
+      "realms": [
+        "human"
+      ],
+      "biome": "greenvale forest edge, clearings, light woods",
+      "densityPer100x100": [
+        2,
+        9
+      ],
+      "scaleRange": [
+        0.8,
+        1.2
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "grass, loam, sandy soil",
+      "minSpacingStuds": 14,
+      "clusterWith": [
+        "env-veg-birch-a",
+        "env-veg-birch-b",
+        "env-veg-fern-b",
+        "env-veg-bluebell",
+        "env-veg-grass-tuft-a",
+        "env-veg-mushroom-brown"
+      ],
+      "baseDimensionsStuds": [
+        30.469,
+        31.47,
+        28.843
+      ],
+      "baseHeightStuds": 28.843,
+      "heightRangeStuds": [
+        23.1,
+        34.6
+      ],
+      "trianglesLod0": 2087,
+      "trianglesLod1": 797,
+      "trianglesLod2": 579,
+      "collision": "trunk-only separate GLB",
+      "notes": "Plant in loose groups of 3-6."
+    },
+    "env-veg-blossom-tree": {
+      "group": "trees",
+      "role": "accent",
+      "realms": [
+        "elf"
+      ],
+      "biome": "silverwood glades, greenvale orchards, river banks",
+      "densityPer100x100": [
+        1,
+        4
+      ],
+      "scaleRange": [
+        0.85,
+        1.2
+      ],
+      "maxSlopeDeg": 22,
+      "ground": "grass, moss",
+      "minSpacingStuds": 20,
+      "clusterWith": [
+        "env-veg-blossom-tree",
+        "env-veg-daisy",
+        "env-veg-wildmix-a",
+        "env-veg-grass-tuft-b",
+        "env-veg-mushroom-glow"
+      ],
+      "baseDimensionsStuds": [
+        22.588,
+        24.314,
+        18.939
+      ],
+      "baseHeightStuds": 18.939,
+      "heightRangeStuds": [
+        16.1,
+        22.7
+      ],
+      "trianglesLod0": 3780,
+      "trianglesLod1": 1104,
+      "trianglesLod2": 713,
+      "collision": "trunk-only separate GLB",
+      "notes": "Accent tree; falls well with petal-coloured ground flowers."
+    },
+    "env-veg-bluebell": {
+      "group": "flowers",
+      "role": "forest-floor",
+      "realms": [
+        "human",
+        "elf"
+      ],
+      "biome": "greenvale and silverwood forest floor, shade",
+      "densityPer100x100": [
+        6,
+        22
+      ],
+      "scaleRange": [
+        0.8,
+        1.4
+      ],
+      "maxSlopeDeg": 25,
+      "ground": "forest floor, moss, shady grass",
+      "minSpacingStuds": 5,
+      "clusterWith": [
+        "env-veg-oak-a",
+        "env-veg-oak-b",
+        "env-veg-birch-a",
+        "env-veg-fern-a",
+        "env-veg-moss-patch",
+        "env-veg-hazel-a"
+      ],
+      "baseDimensionsStuds": [
+        7.755,
+        6.886,
+        2.115
+      ],
+      "baseHeightStuds": 2.115,
+      "heightRangeStuds": [
+        1.7,
+        3.0
+      ],
+      "trianglesLod0": 1644,
+      "trianglesLod1": 570,
+      "trianglesLod2": 420,
+      "collision": "none (foliage never collides)",
+      "notes": "Carpet under trees in drifts."
+    },
+    "env-veg-bramble-a": {
+      "group": "shrubs",
+      "role": "barrier",
+      "realms": [
+        "human",
+        "orc"
+      ],
+      "biome": "greenvale ditches, ruins, forest edge, ashlands margins",
+      "densityPer100x100": [
+        2,
+        9
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 35,
+      "ground": "grass, loam, rubble, ruins",
+      "minSpacingStuds": 8,
+      "clusterWith": [
+        "env-veg-bramble-a",
+        "env-veg-bramble-b",
+        "env-veg-bramble-c",
+        "env-greenvale-fence-broken",
+        "env-greenvale-wall-ruin",
+        "env-greenvale-rock-a",
+        "env-veg-grass-tuft-c"
+      ],
+      "baseDimensionsStuds": [
+        7.425,
+        6.719,
+        4.054
+      ],
+      "baseHeightStuds": 4.054,
+      "heightRangeStuds": [
+        3.2,
+        5.3
+      ],
+      "trianglesLod0": 1755,
+      "trianglesLod1": 420,
+      "trianglesLod2": 200,
+      "collision": "none (foliage never collides)",
+      "notes": "Dense patches block sight lines; use as natural barriers; dead-tree companion in orc lands."
+    },
+    "env-veg-bramble-b": {
+      "group": "shrubs",
+      "role": "barrier",
+      "realms": [
+        "human",
+        "orc"
+      ],
+      "biome": "greenvale ditches, ruins, forest edge, ashlands margins",
+      "densityPer100x100": [
+        2,
+        9
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 35,
+      "ground": "grass, loam, rubble, ruins",
+      "minSpacingStuds": 8,
+      "clusterWith": [
+        "env-veg-bramble-a",
+        "env-veg-bramble-b",
+        "env-veg-bramble-c",
+        "env-greenvale-fence-broken",
+        "env-greenvale-wall-ruin",
+        "env-greenvale-rock-a",
+        "env-veg-grass-tuft-c"
+      ],
+      "baseDimensionsStuds": [
+        11.624,
+        10.867,
+        5.484
+      ],
+      "baseHeightStuds": 5.484,
+      "heightRangeStuds": [
+        4.4,
+        7.1
+      ],
+      "trianglesLod0": 2242,
+      "trianglesLod1": 504,
+      "trianglesLod2": 240,
+      "collision": "none (foliage never collides)",
+      "notes": "Dense patches block sight lines; use as natural barriers; dead-tree companion in orc lands."
+    },
+    "env-veg-bramble-c": {
+      "group": "shrubs",
+      "role": "barrier",
+      "realms": [
+        "human",
+        "orc"
+      ],
+      "biome": "greenvale ditches, ruins, forest edge, ashlands margins",
+      "densityPer100x100": [
+        2,
+        9
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 35,
+      "ground": "grass, loam, rubble, ruins",
+      "minSpacingStuds": 8,
+      "clusterWith": [
+        "env-veg-bramble-a",
+        "env-veg-bramble-b",
+        "env-veg-bramble-c",
+        "env-greenvale-fence-broken",
+        "env-greenvale-wall-ruin",
+        "env-greenvale-rock-a",
+        "env-veg-grass-tuft-c"
+      ],
+      "baseDimensionsStuds": [
+        13.468,
+        12.152,
+        6.655
+      ],
+      "baseHeightStuds": 6.655,
+      "heightRangeStuds": [
+        5.3,
+        8.7
+      ],
+      "trianglesLod0": 2569,
+      "trianglesLod1": 588,
+      "trianglesLod2": 280,
+      "collision": "none (foliage never collides)",
+      "notes": "Dense patches block sight lines; use as natural barriers; dead-tree companion in orc lands."
+    },
+    "env-veg-buttercup": {
+      "group": "flowers",
+      "role": "meadow",
+      "realms": [
+        "human"
+      ],
+      "biome": "greenvale damp meadows, pasture, stream banks",
+      "densityPer100x100": [
+        8,
+        30
+      ],
+      "scaleRange": [
+        0.8,
+        1.4
+      ],
+      "maxSlopeDeg": 20,
+      "ground": "wet grass, meadow",
+      "minSpacingStuds": 4,
+      "clusterWith": [
+        "env-veg-daisy",
+        "env-veg-clover-patch",
+        "env-veg-grass-tuft-a",
+        "env-veg-reeds"
+      ],
+      "baseDimensionsStuds": [
+        7.517,
+        7.584,
+        1.812
+      ],
+      "baseHeightStuds": 1.812,
+      "heightRangeStuds": [
+        1.4,
+        2.5
+      ],
+      "trianglesLod0": 936,
+      "trianglesLod1": 500,
+      "trianglesLod2": 300,
+      "collision": "none (foliage never collides)",
+      "notes": "Dense near streams, thin out away from water."
+    },
+    "env-veg-cattails": {
+      "group": "ground",
+      "role": "shoreline",
+      "realms": [
+        "human",
+        "elf"
+      ],
+      "biome": "ponds, marsh, slow water",
+      "densityPer100x100": [
+        2,
+        8
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 10,
+      "ground": "wet mud, shallow water",
+      "minSpacingStuds": 5,
+      "clusterWith": [
+        "env-veg-reeds",
+        "env-veg-lily-pads",
+        "env-veg-willow"
+      ],
+      "baseDimensionsStuds": [
+        6.38,
+        6.26,
+        7.734
+      ],
+      "baseHeightStuds": 7.734,
+      "heightRangeStuds": [
+        6.2,
+        10.1
+      ],
+      "trianglesLod0": 800,
+      "trianglesLod1": 320,
+      "trianglesLod2": 320,
+      "collision": "none (foliage never collides)",
+      "notes": "Mix with reeds."
+    },
+    "env-veg-clover-patch": {
+      "group": "ground",
+      "role": "groundcover",
+      "realms": [
+        "human",
+        "elf"
+      ],
+      "biome": "greenvale lawns, meadows, orchard floors",
+      "densityPer100x100": [
+        8,
+        30
+      ],
+      "scaleRange": [
+        0.8,
+        1.4
+      ],
+      "maxSlopeDeg": 20,
+      "ground": "short grass, lawn",
+      "minSpacingStuds": 5,
+      "clusterWith": [
+        "env-veg-daisy",
+        "env-veg-grass-tuft-b",
+        "env-veg-fruit-tree"
+      ],
+      "baseDimensionsStuds": [
+        7.442,
+        7.111,
+        1.045
+      ],
+      "baseHeightStuds": 1.045,
+      "heightRangeStuds": [
+        0.8,
+        1.5
+      ],
+      "trianglesLod0": 432,
+      "trianglesLod1": 194,
+      "trianglesLod2": 20,
+      "collision": "none (foliage never collides)",
+      "notes": "Ground base layer under flowers."
+    },
+    "env-veg-daisy": {
+      "group": "flowers",
+      "role": "meadow",
+      "realms": [
+        "human",
+        "elf"
+      ],
+      "biome": "greenvale meadows, lawns, road verges",
+      "densityPer100x100": [
+        8,
+        30
+      ],
+      "scaleRange": [
+        0.8,
+        1.4
+      ],
+      "maxSlopeDeg": 25,
+      "ground": "grass, meadow",
+      "minSpacingStuds": 4,
+      "clusterWith": [
+        "env-veg-grass-tuft-a",
+        "env-veg-clover-patch",
+        "env-veg-buttercup",
+        "env-veg-wildmix-a"
+      ],
+      "baseDimensionsStuds": [
+        6.187,
+        6.66,
+        2.546
+      ],
+      "baseHeightStuds": 2.546,
+      "heightRangeStuds": [
+        2.0,
+        3.6
+      ],
+      "trianglesLod0": 968,
+      "trianglesLod1": 440,
+      "trianglesLod2": 340,
+      "collision": "none (foliage never collides)",
+      "notes": "Scatter loosely in grass; 3-8 per drift."
+    },
+    "env-veg-dead-tree-a": {
+      "group": "trees",
+      "role": "accent",
+      "realms": [
+        "orc"
+      ],
+      "biome": "ashlands, burnt ground, blighted marsh, graveyards",
+      "densityPer100x100": [
+        1,
+        6
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 35,
+      "ground": "ash, dirt, cracked earth, dry grass",
+      "minSpacingStuds": 20,
+      "clusterWith": [
+        "env-veg-dead-tree-a",
+        "env-veg-dead-tree-b",
+        "env-veg-root-patch",
+        "env-veg-leaf-litter-a"
+      ],
+      "baseDimensionsStuds": [
+        17.921,
+        21.993,
+        28.77
+      ],
+      "baseHeightStuds": 28.77,
+      "heightRangeStuds": [
+        23.0,
+        37.4
+      ],
+      "trianglesLod0": 2220,
+      "trianglesLod1": 796,
+      "trianglesLod2": 163,
+      "collision": "trunk-only separate GLB",
+      "notes": "Sparse and uneven; ideal near ashlands rocks; no flowers."
+    },
+    "env-veg-dead-tree-b": {
+      "group": "trees",
+      "role": "accent",
+      "realms": [
+        "orc"
+      ],
+      "biome": "ashlands, burnt ground, blighted marsh, graveyards",
+      "densityPer100x100": [
+        1,
+        6
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 35,
+      "ground": "ash, dirt, cracked earth, dry grass",
+      "minSpacingStuds": 20,
+      "clusterWith": [
+        "env-veg-dead-tree-a",
+        "env-veg-dead-tree-b",
+        "env-veg-root-patch",
+        "env-veg-leaf-litter-a"
+      ],
+      "baseDimensionsStuds": [
+        21.323,
+        21.615,
+        23.076
+      ],
+      "baseHeightStuds": 23.076,
+      "heightRangeStuds": [
+        18.5,
+        30.0
+      ],
+      "trianglesLod0": 1680,
+      "trianglesLod1": 630,
+      "trianglesLod2": 161,
+      "collision": "trunk-only separate GLB",
+      "notes": "Sparse and uneven; ideal near ashlands rocks; no flowers."
+    },
+    "env-veg-fern-a": {
+      "group": "ground",
+      "role": "understory",
+      "realms": [
+        "human",
+        "elf"
+      ],
+      "biome": "forest understory, shaded banks, ruins",
+      "densityPer100x100": [
+        4,
+        20
+      ],
+      "scaleRange": [
+        0.8,
+        1.4
+      ],
+      "maxSlopeDeg": 35,
+      "ground": "forest floor, shaded loam, moss",
+      "minSpacingStuds": 5,
+      "clusterWith": [
+        "env-veg-oak-a",
+        "env-veg-oak-b",
+        "env-veg-bluebell",
+        "env-veg-moss-patch",
+        "env-veg-mushroom-red",
+        "env-veg-foxglove"
+      ],
+      "baseDimensionsStuds": [
+        5.981,
+        7.105,
+        1.628
+      ],
+      "baseHeightStuds": 1.628,
+      "heightRangeStuds": [
+        1.3,
+        2.3
+      ],
+      "trianglesLod0": 594,
+      "trianglesLod1": 297,
+      "trianglesLod2": 81,
+      "collision": "none (foliage never collides)",
+      "notes": "Drifts of 3-6 under trees; fern-c also works on rocky ground."
+    },
+    "env-veg-fern-b": {
+      "group": "ground",
+      "role": "understory",
+      "realms": [
+        "human",
+        "elf",
+        "dwarf"
+      ],
+      "biome": "forest understory, shaded banks, ruins",
+      "densityPer100x100": [
+        4,
+        20
+      ],
+      "scaleRange": [
+        0.8,
+        1.4
+      ],
+      "maxSlopeDeg": 35,
+      "ground": "forest floor, shaded loam, moss",
+      "minSpacingStuds": 5,
+      "clusterWith": [
+        "env-veg-oak-a",
+        "env-veg-oak-b",
+        "env-veg-bluebell",
+        "env-veg-moss-patch",
+        "env-veg-mushroom-red",
+        "env-veg-foxglove"
+      ],
+      "baseDimensionsStuds": [
+        8.2,
+        7.673,
+        3.283
+      ],
+      "baseHeightStuds": 3.283,
+      "heightRangeStuds": [
+        2.6,
+        4.6
+      ],
+      "trianglesLod0": 888,
+      "trianglesLod1": 444,
+      "trianglesLod2": 108,
+      "collision": "none (foliage never collides)",
+      "notes": "Drifts of 3-6 under trees; fern-c also works on rocky ground."
+    },
+    "env-veg-fern-c": {
+      "group": "ground",
+      "role": "understory",
+      "realms": [
+        "human",
+        "elf",
+        "dwarf"
+      ],
+      "biome": "forest understory, shaded banks, ruins",
+      "densityPer100x100": [
+        4,
+        20
+      ],
+      "scaleRange": [
+        0.8,
+        1.4
+      ],
+      "maxSlopeDeg": 35,
+      "ground": "forest floor, shaded loam, moss",
+      "minSpacingStuds": 5,
+      "clusterWith": [
+        "env-veg-oak-a",
+        "env-veg-oak-b",
+        "env-veg-bluebell",
+        "env-veg-moss-patch",
+        "env-veg-mushroom-red",
+        "env-veg-foxglove"
+      ],
+      "baseDimensionsStuds": [
+        5.626,
+        5.111,
+        0.745
+      ],
+      "baseHeightStuds": 0.745,
+      "heightRangeStuds": [
+        0.6,
+        1.0
+      ],
+      "trianglesLod0": 378,
+      "trianglesLod1": 175,
+      "trianglesLod2": 63,
+      "collision": "none (foliage never collides)",
+      "notes": "Drifts of 3-6 under trees; fern-c also works on rocky ground."
+    },
+    "env-veg-foxglove": {
+      "group": "flowers",
+      "role": "accent",
+      "realms": [
+        "human",
+        "elf"
+      ],
+      "biome": "greenvale and silverwood woodland edges, clearings, ruins",
+      "densityPer100x100": [
+        2,
+        8
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 25,
+      "ground": "forest floor, clearings, rubble",
+      "minSpacingStuds": 8,
+      "clusterWith": [
+        "env-veg-fern-a",
+        "env-veg-oak-b",
+        "env-veg-bramble-a",
+        "env-greenvale-wall-ruin",
+        "env-veg-sapling-oak"
+      ],
+      "baseDimensionsStuds": [
+        4.762,
+        5.482,
+        6.571
+      ],
+      "baseHeightStuds": 6.571,
+      "heightRangeStuds": [
+        5.3,
+        8.5
+      ],
+      "trianglesLod0": 1740,
+      "trianglesLod1": 948,
+      "trianglesLod2": 632,
+      "collision": "none (foliage never collides)",
+      "notes": "Singly or in threes."
+    },
+    "env-veg-fruit-tree": {
+      "group": "trees",
+      "role": "orchard",
+      "realms": [
+        "human"
+      ],
+      "biome": "greenvale farmland, orchard rows, village edges",
+      "densityPer100x100": [
+        1,
+        5
+      ],
+      "scaleRange": [
+        0.85,
+        1.15
+      ],
+      "maxSlopeDeg": 15,
+      "ground": "grass, meadow; flat ground",
+      "minSpacingStuds": 16,
+      "clusterWith": [
+        "env-veg-fruit-tree",
+        "env-veg-grass-tuft-a",
+        "env-veg-clover-patch",
+        "env-veg-buttercup",
+        "env-greenvale-fence-wood"
+      ],
+      "baseDimensionsStuds": [
+        25.374,
+        26.169,
+        17.367
+      ],
+      "baseHeightStuds": 17.367,
+      "heightRangeStuds": [
+        14.8,
+        20.0
+      ],
+      "trianglesLod0": 3707,
+      "trianglesLod1": 967,
+      "trianglesLod2": 619,
+      "collision": "trunk-only separate GLB",
+      "notes": "Rows 18-22 studs apart for orchards."
+    },
+    "env-veg-grass-tuft-a": {
+      "group": "ground",
+      "role": "groundcover",
+      "realms": [
+        "human",
+        "elf",
+        "dwarf"
+      ],
+      "biome": "all temperate grass: greenvale, silverwood, lowland dwarf valleys",
+      "densityPer100x100": [
+        40,
+        220
+      ],
+      "scaleRange": [
+        0.7,
+        1.5
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "grass, loam, meadow edge",
+      "minSpacingStuds": 2.5,
+      "clusterWith": [
+        "env-veg-grass-tuft-a",
+        "env-veg-grass-tuft-b",
+        "env-veg-grass-tuft-c",
+        "env-veg-clover-patch",
+        "env-veg-daisy",
+        "env-veg-tall-grass"
+      ],
+      "baseDimensionsStuds": [
+        2.684,
+        3.532,
+        2.231
+      ],
+      "baseHeightStuds": 2.231,
+      "heightRangeStuds": [
+        1.6,
+        3.3
+      ],
+      "trianglesLod0": 260,
+      "trianglesLod1": 78,
+      "trianglesLod2": 54,
+      "collision": "none (foliage never collides)",
+      "notes": "Vary yaw and scale; thin out on slopes > 30 degrees and near paths."
+    },
+    "env-veg-grass-tuft-b": {
+      "group": "ground",
+      "role": "groundcover",
+      "realms": [
+        "human",
+        "elf",
+        "dwarf"
+      ],
+      "biome": "all temperate grass: greenvale, silverwood, lowland dwarf valleys",
+      "densityPer100x100": [
+        40,
+        220
+      ],
+      "scaleRange": [
+        0.7,
+        1.5
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "grass, loam, meadow edge",
+      "minSpacingStuds": 2.5,
+      "clusterWith": [
+        "env-veg-grass-tuft-a",
+        "env-veg-grass-tuft-b",
+        "env-veg-grass-tuft-c",
+        "env-veg-clover-patch",
+        "env-veg-daisy",
+        "env-veg-tall-grass"
+      ],
+      "baseDimensionsStuds": [
+        2.903,
+        2.863,
+        2.433
+      ],
+      "baseHeightStuds": 2.433,
+      "heightRangeStuds": [
+        1.7,
+        3.6
+      ],
+      "trianglesLod0": 444,
+      "trianglesLod1": 234,
+      "trianglesLod2": 60,
+      "collision": "none (foliage never collides)",
+      "notes": "Vary yaw and scale; thin out on slopes > 30 degrees and near paths."
+    },
+    "env-veg-grass-tuft-c": {
+      "group": "ground",
+      "role": "groundcover",
+      "realms": [
+        "human",
+        "elf",
+        "dwarf"
+      ],
+      "biome": "all temperate grass: greenvale, silverwood, lowland dwarf valleys",
+      "densityPer100x100": [
+        40,
+        220
+      ],
+      "scaleRange": [
+        0.7,
+        1.5
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "grass, loam, meadow edge",
+      "minSpacingStuds": 2.5,
+      "clusterWith": [
+        "env-veg-grass-tuft-a",
+        "env-veg-grass-tuft-b",
+        "env-veg-grass-tuft-c",
+        "env-veg-clover-patch",
+        "env-veg-daisy",
+        "env-veg-tall-grass"
+      ],
+      "baseDimensionsStuds": [
+        4.403,
+        4.976,
+        2.426
+      ],
+      "baseHeightStuds": 2.426,
+      "heightRangeStuds": [
+        1.7,
+        3.6
+      ],
+      "trianglesLod0": 200,
+      "trianglesLod1": 60,
+      "trianglesLod2": 42,
+      "collision": "none (foliage never collides)",
+      "notes": "Vary yaw and scale; thin out on slopes > 30 degrees and near paths."
+    },
+    "env-veg-hazel-a": {
+      "group": "shrubs",
+      "role": "understory",
+      "realms": [
+        "human",
+        "elf"
+      ],
+      "biome": "greenvale woodland edge, hedgerows, silverwood understory",
+      "densityPer100x100": [
+        2,
+        10
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "grass, forest floor, loam",
+      "minSpacingStuds": 9,
+      "clusterWith": [
+        "env-veg-oak-a",
+        "env-veg-oak-b",
+        "env-veg-birch-a",
+        "env-veg-fern-a",
+        "env-veg-bluebell",
+        "env-veg-moss-patch"
+      ],
+      "baseDimensionsStuds": [
+        12.503,
+        11.784,
+        10.492
+      ],
+      "baseHeightStuds": 10.492,
+      "heightRangeStuds": [
+        8.4,
+        13.6
+      ],
+      "trianglesLod0": 964,
+      "trianglesLod1": 308,
+      "trianglesLod2": 140,
+      "collision": "none (foliage never collides)",
+      "notes": "Group 2-3 at tree edges."
+    },
+    "env-veg-hazel-b": {
+      "group": "shrubs",
+      "role": "understory",
+      "realms": [
+        "human",
+        "elf"
+      ],
+      "biome": "greenvale woodland edge, hedgerows, silverwood understory",
+      "densityPer100x100": [
+        2,
+        10
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "grass, forest floor, loam",
+      "minSpacingStuds": 9,
+      "clusterWith": [
+        "env-veg-oak-a",
+        "env-veg-oak-b",
+        "env-veg-birch-a",
+        "env-veg-fern-a",
+        "env-veg-bluebell",
+        "env-veg-moss-patch"
+      ],
+      "baseDimensionsStuds": [
+        14.302,
+        17.13,
+        13.407
+      ],
+      "baseHeightStuds": 13.407,
+      "heightRangeStuds": [
+        10.7,
+        17.4
+      ],
+      "trianglesLod0": 1048,
+      "trianglesLod1": 356,
+      "trianglesLod2": 160,
+      "collision": "none (foliage never collides)",
+      "notes": "Group 2-3 at tree edges."
+    },
+    "env-veg-hazel-c": {
+      "group": "shrubs",
+      "role": "understory",
+      "realms": [
+        "human",
+        "elf"
+      ],
+      "biome": "greenvale woodland edge, hedgerows, silverwood understory",
+      "densityPer100x100": [
+        2,
+        10
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "grass, forest floor, loam",
+      "minSpacingStuds": 9,
+      "clusterWith": [
+        "env-veg-oak-a",
+        "env-veg-oak-b",
+        "env-veg-birch-a",
+        "env-veg-fern-a",
+        "env-veg-bluebell",
+        "env-veg-moss-patch"
+      ],
+      "baseDimensionsStuds": [
+        19.524,
+        20.661,
+        17.098
+      ],
+      "baseHeightStuds": 17.098,
+      "heightRangeStuds": [
+        13.7,
+        22.2
+      ],
+      "trianglesLod0": 1024,
+      "trianglesLod1": 356,
+      "trianglesLod2": 160,
+      "collision": "none (foliage never collides)",
+      "notes": "Group 2-3 at tree edges."
+    },
+    "env-veg-heather-a": {
+      "group": "shrubs",
+      "role": "groundcover",
+      "realms": [
+        "dwarf",
+        "human"
+      ],
+      "biome": "ironpeak moors and foothills, highland heath, ashlands margins",
+      "densityPer100x100": [
+        6,
+        24
+      ],
+      "scaleRange": [
+        0.8,
+        1.4
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "peat, gravel, thin soil, grass",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-veg-heather-a",
+        "env-veg-heather-b",
+        "env-veg-heather-c",
+        "env-greenvale-rock-b",
+        "env-greenvale-rock-d",
+        "env-veg-grass-tuft-b",
+        "env-veg-moss-patch"
+      ],
+      "baseDimensionsStuds": [
+        5.15,
+        5.416,
+        1.659
+      ],
+      "baseHeightStuds": 1.659,
+      "heightRangeStuds": [
+        1.3,
+        2.3
+      ],
+      "trianglesLod0": 1800,
+      "trianglesLod1": 612,
+      "trianglesLod2": 40,
+      "collision": "none (foliage never collides)",
+      "notes": "Cover wide moorland areas in drifts; mix colours 50/30/20."
+    },
+    "env-veg-heather-b": {
+      "group": "shrubs",
+      "role": "groundcover",
+      "realms": [
+        "dwarf",
+        "human"
+      ],
+      "biome": "ironpeak moors and foothills, highland heath, ashlands margins",
+      "densityPer100x100": [
+        6,
+        24
+      ],
+      "scaleRange": [
+        0.8,
+        1.4
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "peat, gravel, thin soil, grass",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-veg-heather-a",
+        "env-veg-heather-b",
+        "env-veg-heather-c",
+        "env-greenvale-rock-b",
+        "env-greenvale-rock-d",
+        "env-veg-grass-tuft-b",
+        "env-veg-moss-patch"
+      ],
+      "baseDimensionsStuds": [
+        6.374,
+        7.51,
+        1.886
+      ],
+      "baseHeightStuds": 1.886,
+      "heightRangeStuds": [
+        1.5,
+        2.6
+      ],
+      "trianglesLod0": 2040,
+      "trianglesLod1": 720,
+      "trianglesLod2": 60,
+      "collision": "none (foliage never collides)",
+      "notes": "Cover wide moorland areas in drifts; mix colours 50/30/20."
+    },
+    "env-veg-heather-c": {
+      "group": "shrubs",
+      "role": "groundcover",
+      "realms": [
+        "dwarf",
+        "human"
+      ],
+      "biome": "ironpeak moors and foothills, highland heath, ashlands margins",
+      "densityPer100x100": [
+        6,
+        24
+      ],
+      "scaleRange": [
+        0.8,
+        1.4
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "peat, gravel, thin soil, grass",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-veg-heather-a",
+        "env-veg-heather-b",
+        "env-veg-heather-c",
+        "env-greenvale-rock-b",
+        "env-greenvale-rock-d",
+        "env-veg-grass-tuft-b",
+        "env-veg-moss-patch"
+      ],
+      "baseDimensionsStuds": [
+        4.508,
+        4.545,
+        1.358
+      ],
+      "baseHeightStuds": 1.358,
+      "heightRangeStuds": [
+        1.1,
+        1.9
+      ],
+      "trianglesLod0": 1536,
+      "trianglesLod1": 524,
+      "trianglesLod2": 40,
+      "collision": "none (foliage never collides)",
+      "notes": "Cover wide moorland areas in drifts; mix colours 50/30/20."
+    },
+    "env-veg-holly-a": {
+      "group": "shrubs",
+      "role": "shrub",
+      "realms": [
+        "human",
+        "dwarf"
+      ],
+      "biome": "greenvale evergreen hedges, dwarf foothills, winter woods",
+      "densityPer100x100": [
+        2,
+        8
+      ],
+      "scaleRange": [
+        0.8,
+        1.25
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "grass, forest floor, rocky soil",
+      "minSpacingStuds": 8,
+      "clusterWith": [
+        "env-veg-spruce-small",
+        "env-veg-spruce-large",
+        "env-veg-sapling-spruce",
+        "env-veg-moss-patch",
+        "env-veg-fern-c"
+      ],
+      "baseDimensionsStuds": [
+        8.992,
+        8.522,
+        7.778
+      ],
+      "baseHeightStuds": 7.778,
+      "heightRangeStuds": [
+        6.2,
+        9.7
+      ],
+      "trianglesLod0": 2312,
+      "trianglesLod1": 260,
+      "trianglesLod2": 120,
+      "collision": "none (foliage never collides)",
+      "notes": "Good evergreen understory under spruce."
+    },
+    "env-veg-holly-b": {
+      "group": "shrubs",
+      "role": "shrub",
+      "realms": [
+        "human",
+        "dwarf"
+      ],
+      "biome": "greenvale evergreen hedges, dwarf foothills, winter woods",
+      "densityPer100x100": [
+        2,
+        8
+      ],
+      "scaleRange": [
+        0.8,
+        1.25
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "grass, forest floor, rocky soil",
+      "minSpacingStuds": 8,
+      "clusterWith": [
+        "env-veg-spruce-small",
+        "env-veg-spruce-large",
+        "env-veg-sapling-spruce",
+        "env-veg-moss-patch",
+        "env-veg-fern-c"
+      ],
+      "baseDimensionsStuds": [
+        12.755,
+        11.939,
+        11.113
+      ],
+      "baseHeightStuds": 11.113,
+      "heightRangeStuds": [
+        8.9,
+        13.9
+      ],
+      "trianglesLod0": 2704,
+      "trianglesLod1": 308,
+      "trianglesLod2": 140,
+      "collision": "none (foliage never collides)",
+      "notes": "Good evergreen understory under spruce."
+    },
+    "env-veg-holly-c": {
+      "group": "shrubs",
+      "role": "shrub",
+      "realms": [
+        "human",
+        "dwarf"
+      ],
+      "biome": "greenvale evergreen hedges, dwarf foothills, winter woods",
+      "densityPer100x100": [
+        2,
+        8
+      ],
+      "scaleRange": [
+        0.8,
+        1.25
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "grass, forest floor, rocky soil",
+      "minSpacingStuds": 8,
+      "clusterWith": [
+        "env-veg-spruce-small",
+        "env-veg-spruce-large",
+        "env-veg-sapling-spruce",
+        "env-veg-moss-patch",
+        "env-veg-fern-c"
+      ],
+      "baseDimensionsStuds": [
+        17.779,
+        16.513,
+        16.348
+      ],
+      "baseHeightStuds": 16.348,
+      "heightRangeStuds": [
+        13.1,
+        20.4
+      ],
+      "trianglesLod0": 2714,
+      "trianglesLod1": 308,
+      "trianglesLod2": 140,
+      "collision": "none (foliage never collides)",
+      "notes": "Good evergreen understory under spruce."
+    },
+    "env-veg-ivy-a": {
+      "group": "ground",
+      "role": "wall-dressing",
+      "realms": [
+        "human",
+        "elf"
+      ],
+      "biome": "walls, ruins, tree trunks",
+      "densityPer100x100": [
+        0,
+        4
+      ],
+      "scaleRange": [
+        0.8,
+        1.4
+      ],
+      "maxSlopeDeg": 90,
+      "ground": "vertical surfaces (walls, ruins, cliffs); orient by yaw",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-greenvale-wall-ruin",
+        "env-veg-oak-ancient"
+      ],
+      "baseDimensionsStuds": [
+        7.916,
+        0.133,
+        9.881
+      ],
+      "baseHeightStuds": 9.881,
+      "heightRangeStuds": [
+        7.9,
+        13.8
+      ],
+      "trianglesLod0": 400,
+      "trianglesLod1": 256,
+      "trianglesLod2": 64,
+      "collision": "none (foliage never collides)",
+      "notes": "Place against a wall, front (-Y) toward the viewer side; not freestanding."
+    },
+    "env-veg-ivy-b": {
+      "group": "ground",
+      "role": "wall-dressing",
+      "realms": [
+        "human",
+        "elf"
+      ],
+      "biome": "wall tops, bridges, ledges, ruins",
+      "densityPer100x100": [
+        0,
+        4
+      ],
+      "scaleRange": [
+        0.8,
+        1.4
+      ],
+      "maxSlopeDeg": 90,
+      "ground": "ledges, wall tops, arches",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-greenvale-wall-ruin",
+        "env-veg-willow"
+      ],
+      "baseDimensionsStuds": [
+        9.256,
+        0.316,
+        7.757
+      ],
+      "baseHeightStuds": 7.757,
+      "heightRangeStuds": [
+        6.2,
+        10.9
+      ],
+      "trianglesLod0": 500,
+      "trianglesLod1": 320,
+      "trianglesLod2": 80,
+      "collision": "none (foliage never collides)",
+      "notes": "Pivot is at the ground; raise to the ledge height."
+    },
+    "env-veg-lavender": {
+      "group": "flowers",
+      "role": "garden",
+      "realms": [
+        "human",
+        "elf"
+      ],
+      "biome": "greenvale gardens, hill meadows, village edges",
+      "densityPer100x100": [
+        3,
+        14
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 25,
+      "ground": "dry grass, gravel, garden beds",
+      "minSpacingStuds": 5,
+      "clusterWith": [
+        "env-veg-wildmix-a",
+        "env-veg-grass-tuft-b",
+        "env-greenvale-fence-wood",
+        "env-veg-berry-bush-a"
+      ],
+      "baseDimensionsStuds": [
+        4.718,
+        2.173,
+        3.81
+      ],
+      "baseHeightStuds": 3.81,
+      "heightRangeStuds": [
+        3.0,
+        5.0
+      ],
+      "trianglesLod0": 1568,
+      "trianglesLod1": 824,
+      "trianglesLod2": 412,
+      "collision": "none (foliage never collides)",
+      "notes": "Rows along paths or garden borders."
+    },
+    "env-veg-leaf-litter-a": {
+      "group": "ground",
+      "role": "groundcover",
+      "realms": [
+        "human",
+        "elf"
+      ],
+      "biome": "greenvale forest floor under oaks and birches",
+      "densityPer100x100": [
+        4,
+        18
+      ],
+      "scaleRange": [
+        0.8,
+        1.5
+      ],
+      "maxSlopeDeg": 35,
+      "ground": "forest floor, grass margins",
+      "minSpacingStuds": 4,
+      "clusterWith": [
+        "env-veg-oak-a",
+        "env-veg-oak-b",
+        "env-veg-birch-a",
+        "env-veg-mushroom-brown",
+        "env-veg-fern-a"
+      ],
+      "baseDimensionsStuds": [
+        9.132,
+        8.806,
+        0.21
+      ],
+      "baseHeightStuds": 0.21,
+      "heightRangeStuds": [
+        0.2,
+        0.3
+      ],
+      "trianglesLod0": 112,
+      "trianglesLod1": 60,
+      "trianglesLod2": 20,
+      "collision": "none (foliage never collides)",
+      "notes": "Under broadleaf crowns."
+    },
+    "env-veg-leaf-litter-b": {
+      "group": "ground",
+      "role": "groundcover",
+      "realms": [
+        "human"
+      ],
+      "biome": "greenvale autumn glades, under maples",
+      "densityPer100x100": [
+        4,
+        18
+      ],
+      "scaleRange": [
+        0.8,
+        1.5
+      ],
+      "maxSlopeDeg": 35,
+      "ground": "forest floor, grass margins",
+      "minSpacingStuds": 4,
+      "clusterWith": [
+        "env-veg-maple-autumn-a",
+        "env-veg-maple-autumn-b",
+        "env-veg-mushroom-brown"
+      ],
+      "baseDimensionsStuds": [
+        8.779,
+        9.537,
+        0.41
+      ],
+      "baseHeightStuds": 0.41,
+      "heightRangeStuds": [
+        0.3,
+        0.6
+      ],
+      "trianglesLod0": 526,
+      "trianglesLod1": 240,
+      "trianglesLod2": 20,
+      "collision": "none (foliage never collides)",
+      "notes": "Under autumn maples."
+    },
+    "env-veg-lily-pads": {
+      "group": "ground",
+      "role": "water-surface",
+      "realms": [
+        "human",
+        "elf"
+      ],
+      "biome": "ponds, calm river backwaters",
+      "densityPer100x100": [
+        1,
+        4
+      ],
+      "scaleRange": [
+        0.8,
+        1.5
+      ],
+      "maxSlopeDeg": 0,
+      "ground": "water surface (flat, still)",
+      "minSpacingStuds": 8,
+      "clusterWith": [
+        "env-veg-reeds",
+        "env-veg-cattails"
+      ],
+      "baseDimensionsStuds": [
+        11.229,
+        12.373,
+        0.629
+      ],
+      "baseHeightStuds": 0.629,
+      "heightRangeStuds": [
+        0.5,
+        0.9
+      ],
+      "trianglesLod0": 278,
+      "trianglesLod1": 144,
+      "trianglesLod2": 40,
+      "collision": "none (foliage never collides)",
+      "notes": "Place on a water plane; pivot is at the water line; never on terrain."
+    },
+    "env-veg-maple-autumn-a": {
+      "group": "trees",
+      "role": "canopy",
+      "realms": [
+        "human"
+      ],
+      "biome": "greenvale autumn glades, road avenues",
+      "densityPer100x100": [
+        1,
+        5
+      ],
+      "scaleRange": [
+        0.85,
+        1.2
+      ],
+      "maxSlopeDeg": 25,
+      "ground": "grass, forest floor",
+      "minSpacingStuds": 24,
+      "clusterWith": [
+        "env-veg-maple-autumn-a",
+        "env-veg-maple-autumn-b",
+        "env-veg-leaf-litter-b",
+        "env-veg-mushroom-brown",
+        "env-veg-fern-c"
+      ],
+      "baseDimensionsStuds": [
+        29.382,
+        32.655,
+        27.708
+      ],
+      "baseHeightStuds": 27.708,
+      "heightRangeStuds": [
+        23.6,
+        33.2
+      ],
+      "trianglesLod0": 3401,
+      "trianglesLod1": 991,
+      "trianglesLod2": 637,
+      "collision": "trunk-only separate GLB",
+      "notes": "Use as a small themed grove; pair with leaf-litter-b underneath."
+    },
+    "env-veg-maple-autumn-b": {
+      "group": "trees",
+      "role": "canopy",
+      "realms": [
+        "human"
+      ],
+      "biome": "greenvale autumn glades, road avenues",
+      "densityPer100x100": [
+        1,
+        5
+      ],
+      "scaleRange": [
+        0.85,
+        1.2
+      ],
+      "maxSlopeDeg": 25,
+      "ground": "grass, forest floor",
+      "minSpacingStuds": 24,
+      "clusterWith": [
+        "env-veg-maple-autumn-a",
+        "env-veg-maple-autumn-b",
+        "env-veg-leaf-litter-b",
+        "env-veg-mushroom-brown",
+        "env-veg-fern-c"
+      ],
+      "baseDimensionsStuds": [
+        28.969,
+        31.638,
+        28.847
+      ],
+      "baseHeightStuds": 28.847,
+      "heightRangeStuds": [
+        24.5,
+        34.6
+      ],
+      "trianglesLod0": 3387,
+      "trianglesLod1": 981,
+      "trianglesLod2": 629,
+      "collision": "trunk-only separate GLB",
+      "notes": "Use as a small themed grove; pair with leaf-litter-b underneath."
+    },
+    "env-veg-moss-patch": {
+      "group": "ground",
+      "role": "groundcover",
+      "realms": [
+        "human",
+        "elf",
+        "dwarf"
+      ],
+      "biome": "shaded rocks, tree bases, ruins, damp forest floor",
+      "densityPer100x100": [
+        3,
+        14
+      ],
+      "scaleRange": [
+        0.7,
+        1.6
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "forest floor, rock, soil",
+      "minSpacingStuds": 4,
+      "clusterWith": [
+        "env-veg-oak-a",
+        "env-greenvale-rock-a",
+        "env-veg-root-patch",
+        "env-veg-mushroom-cluster",
+        "env-veg-fern-a"
+      ],
+      "baseDimensionsStuds": [
+        10.931,
+        10.292,
+        0.623
+      ],
+      "baseHeightStuds": 0.623,
+      "heightRangeStuds": [
+        0.4,
+        1.0
+      ],
+      "trianglesLod0": 80,
+      "trianglesLod1": 80,
+      "trianglesLod2": 80,
+      "collision": "none (foliage never collides)",
+      "notes": "Around trunks, boulders and ruin bases."
+    },
+    "env-veg-mushroom-brown": {
+      "group": "ground",
+      "role": "accent",
+      "realms": [
+        "human",
+        "elf",
+        "dwarf"
+      ],
+      "biome": "greenvale and ironpeak forest floors, rotting logs",
+      "densityPer100x100": [
+        1,
+        7
+      ],
+      "scaleRange": [
+        0.8,
+        1.5
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "forest floor, moss, wood",
+      "minSpacingStuds": 7,
+      "clusterWith": [
+        "env-veg-oak-a",
+        "env-veg-spruce-small",
+        "env-veg-root-patch",
+        "env-veg-moss-patch",
+        "env-veg-leaf-litter-a"
+      ],
+      "baseDimensionsStuds": [
+        4.651,
+        4.332,
+        1.829
+      ],
+      "baseHeightStuds": 1.829,
+      "heightRangeStuds": [
+        1.5,
+        2.7
+      ],
+      "trianglesLod0": 456,
+      "trianglesLod1": 326,
+      "trianglesLod2": 204,
+      "collision": "none (foliage never collides)",
+      "notes": "Near trunks and logs."
+    },
+    "env-veg-mushroom-cluster": {
+      "group": "ground",
+      "role": "accent",
+      "realms": [
+        "human",
+        "elf",
+        "dwarf"
+      ],
+      "biome": "forest floors, caves, damp ruins",
+      "densityPer100x100": [
+        1,
+        5
+      ],
+      "scaleRange": [
+        0.8,
+        1.5
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "forest floor, moss",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-veg-moss-patch",
+        "env-veg-root-patch",
+        "env-veg-oak-ancient"
+      ],
+      "baseDimensionsStuds": [
+        4.297,
+        5.644,
+        1.091
+      ],
+      "baseHeightStuds": 1.091,
+      "heightRangeStuds": [
+        0.9,
+        1.6
+      ],
+      "trianglesLod0": 1248,
+      "trianglesLod1": 938,
+      "trianglesLod2": 204,
+      "collision": "none (foliage never collides)",
+      "notes": "Group near ancient trees and roots."
+    },
+    "env-veg-mushroom-glow": {
+      "group": "ground",
+      "role": "accent",
+      "realms": [
+        "elf"
+      ],
+      "biome": "silverwood glades, elven groves, shrines",
+      "densityPer100x100": [
+        1,
+        6
+      ],
+      "scaleRange": [
+        0.8,
+        1.5
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "moss, forest floor, roots",
+      "minSpacingStuds": 9,
+      "clusterWith": [
+        "env-veg-blossom-tree",
+        "env-veg-moss-patch",
+        "env-veg-fern-b",
+        "env-veg-root-patch"
+      ],
+      "baseDimensionsStuds": [
+        4.969,
+        4.857,
+        1.83
+      ],
+      "baseHeightStuds": 1.83,
+      "heightRangeStuds": [
+        1.5,
+        2.7
+      ],
+      "trianglesLod0": 720,
+      "trianglesLod1": 530,
+      "trianglesLod2": 204,
+      "collision": "none (foliage never collides)",
+      "notes": "Emissive: set SurfaceAppearance.EmissiveMask from assets/textures/envveg/env-veg-trim-emissive.png or add a faint PointLight; unverified in Studio."
+    },
+    "env-veg-mushroom-red": {
+      "group": "ground",
+      "role": "accent",
+      "realms": [
+        "human",
+        "elf"
+      ],
+      "biome": "greenvale forest floor, shaded glades",
+      "densityPer100x100": [
+        1,
+        6
+      ],
+      "scaleRange": [
+        0.8,
+        1.5
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "forest floor, moss, leaf litter",
+      "minSpacingStuds": 8,
+      "clusterWith": [
+        "env-veg-oak-a",
+        "env-veg-birch-a",
+        "env-veg-moss-patch",
+        "env-veg-leaf-litter-a",
+        "env-veg-fern-a"
+      ],
+      "baseDimensionsStuds": [
+        5.431,
+        3.891,
+        2.221
+      ],
+      "baseHeightStuds": 2.221,
+      "heightRangeStuds": [
+        1.8,
+        3.3
+      ],
+      "trianglesLod0": 456,
+      "trianglesLod1": 326,
+      "trianglesLod2": 204,
+      "collision": "none (foliage never collides)",
+      "notes": "Near trees; sparse."
+    },
+    "env-veg-oak-a": {
+      "group": "trees",
+      "role": "canopy",
+      "realms": [
+        "human"
+      ],
+      "biome": "greenvale forest, meadow edge, road verge",
+      "densityPer100x100": [
+        1,
+        6
+      ],
+      "scaleRange": [
+        0.8,
+        1.25
+      ],
+      "maxSlopeDeg": 25,
+      "ground": "grass, forest floor, loam; not on rock, sand or water",
+      "minSpacingStuds": 28,
+      "clusterWith": [
+        "env-veg-oak-a",
+        "env-veg-oak-b",
+        "env-veg-oak-c",
+        "env-veg-birch-a",
+        "env-veg-hazel-a",
+        "env-veg-fern-a",
+        "env-veg-bluebell",
+        "env-veg-moss-patch",
+        "env-veg-leaf-litter-a",
+        "env-veg-mushroom-brown"
+      ],
+      "baseDimensionsStuds": [
+        35.285,
+        33.344,
+        34.297
+      ],
+      "baseHeightStuds": 34.297,
+      "heightRangeStuds": [
+        27.4,
+        42.9
+      ],
+      "trianglesLod0": 3311,
+      "trianglesLod1": 985,
+      "trianglesLod2": 631,
+      "collision": "trunk-only separate GLB",
+      "notes": "Mix the three oaks 40/35/25 %; random yaw; scale jitter 0.8-1.25."
+    },
+    "env-veg-oak-ancient": {
+      "group": "trees",
+      "role": "landmark",
+      "realms": [
+        "human"
+      ],
+      "biome": "greenvale landmark groves, abbey grounds, hill crown",
+      "densityPer100x100": [
+        0,
+        1
+      ],
+      "scaleRange": [
+        0.9,
+        1.1
+      ],
+      "maxSlopeDeg": 15,
+      "ground": "grass or loam on flat ground",
+      "minSpacingStuds": 90,
+      "clusterWith": [
+        "env-veg-moss-patch",
+        "env-veg-root-patch",
+        "env-veg-mushroom-cluster",
+        "env-veg-fern-a",
+        "env-veg-bluebell",
+        "env-veg-leaf-litter-a"
+      ],
+      "baseDimensionsStuds": [
+        59.801,
+        51.945,
+        58.587
+      ],
+      "baseHeightStuds": 58.587,
+      "heightRangeStuds": [
+        52.7,
+        64.4
+      ],
+      "trianglesLod0": 3628,
+      "trianglesLod1": 1492,
+      "trianglesLod2": 967,
+      "collision": "trunk-only separate GLB",
+      "notes": "Place by hand or at most one per 150 studs radius; keep other canopy trees 40+ studs away."
+    },
+    "env-veg-oak-b": {
+      "group": "trees",
+      "role": "canopy",
+      "realms": [
+        "human"
+      ],
+      "biome": "greenvale forest, meadow edge, road verge",
+      "densityPer100x100": [
+        1,
+        6
+      ],
+      "scaleRange": [
+        0.8,
+        1.25
+      ],
+      "maxSlopeDeg": 25,
+      "ground": "grass, forest floor, loam; not on rock, sand or water",
+      "minSpacingStuds": 22,
+      "clusterWith": [
+        "env-veg-oak-a",
+        "env-veg-oak-b",
+        "env-veg-oak-c",
+        "env-veg-birch-a",
+        "env-veg-hazel-a",
+        "env-veg-fern-a",
+        "env-veg-bluebell",
+        "env-veg-moss-patch",
+        "env-veg-leaf-litter-a",
+        "env-veg-mushroom-brown"
+      ],
+      "baseDimensionsStuds": [
+        30.068,
+        30.992,
+        41.211
+      ],
+      "baseHeightStuds": 41.211,
+      "heightRangeStuds": [
+        33.0,
+        51.5
+      ],
+      "trianglesLod0": 3398,
+      "trianglesLod1": 1152,
+      "trianglesLod2": 749,
+      "collision": "trunk-only separate GLB",
+      "notes": "Mix the three oaks 40/35/25 %; random yaw; scale jitter 0.8-1.25."
+    },
+    "env-veg-oak-c": {
+      "group": "trees",
+      "role": "canopy",
+      "realms": [
+        "human"
+      ],
+      "biome": "greenvale forest, meadow edge, road verge",
+      "densityPer100x100": [
+        1,
+        6
+      ],
+      "scaleRange": [
+        0.8,
+        1.25
+      ],
+      "maxSlopeDeg": 25,
+      "ground": "grass, forest floor, loam; not on rock, sand or water",
+      "minSpacingStuds": 26,
+      "clusterWith": [
+        "env-veg-oak-a",
+        "env-veg-oak-b",
+        "env-veg-oak-c",
+        "env-veg-birch-a",
+        "env-veg-hazel-a",
+        "env-veg-fern-a",
+        "env-veg-bluebell",
+        "env-veg-moss-patch",
+        "env-veg-leaf-litter-a",
+        "env-veg-mushroom-brown"
+      ],
+      "baseDimensionsStuds": [
+        45.338,
+        41.761,
+        34.205
+      ],
+      "baseHeightStuds": 34.205,
+      "heightRangeStuds": [
+        27.4,
+        42.8
+      ],
+      "trianglesLod0": 3488,
+      "trianglesLod1": 1086,
+      "trianglesLod2": 729,
+      "collision": "trunk-only separate GLB",
+      "notes": "Mix the three oaks 40/35/25 %; random yaw; scale jitter 0.8-1.25."
+    },
+    "env-veg-poppy": {
+      "group": "flowers",
+      "role": "meadow",
+      "realms": [
+        "human"
+      ],
+      "biome": "greenvale fields, field edges, ruins",
+      "densityPer100x100": [
+        4,
+        18
+      ],
+      "scaleRange": [
+        0.8,
+        1.4
+      ],
+      "maxSlopeDeg": 20,
+      "ground": "grass, tilled soil, rubble",
+      "minSpacingStuds": 5,
+      "clusterWith": [
+        "env-veg-grass-tuft-b",
+        "env-veg-wildmix-b",
+        "env-veg-daisy",
+        "env-veg-buttercup"
+      ],
+      "baseDimensionsStuds": [
+        7.588,
+        7.331,
+        3.832
+      ],
+      "baseHeightStuds": 3.832,
+      "heightRangeStuds": [
+        3.1,
+        5.4
+      ],
+      "trianglesLod0": 720,
+      "trianglesLod1": 300,
+      "trianglesLod2": 200,
+      "collision": "none (foliage never collides)",
+      "notes": "Use in loose clusters near fields or ruins."
+    },
+    "env-veg-reeds": {
+      "group": "ground",
+      "role": "shoreline",
+      "realms": [
+        "human",
+        "elf"
+      ],
+      "biome": "river banks, pond and marsh edges",
+      "densityPer100x100": [
+        3,
+        12
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 10,
+      "ground": "wet mud, shallow water edge, shoreline",
+      "minSpacingStuds": 4,
+      "clusterWith": [
+        "env-veg-cattails",
+        "env-veg-lily-pads",
+        "env-veg-willow",
+        "env-veg-tall-grass"
+      ],
+      "baseDimensionsStuds": [
+        12.258,
+        8.423,
+        7.639
+      ],
+      "baseHeightStuds": 7.639,
+      "heightRangeStuds": [
+        6.1,
+        9.9
+      ],
+      "trianglesLod0": 340,
+      "trianglesLod1": 144,
+      "trianglesLod2": 54,
+      "collision": "none (foliage never collides)",
+      "notes": "Hug the waterline; place within 8 studs of the water."
+    },
+    "env-veg-root-patch": {
+      "group": "ground",
+      "role": "accent",
+      "realms": [
+        "human",
+        "elf",
+        "orc"
+      ],
+      "biome": "tree bases, forest floor, ashlands dead trees",
+      "densityPer100x100": [
+        1,
+        5
+      ],
+      "scaleRange": [
+        0.8,
+        1.5
+      ],
+      "maxSlopeDeg": 35,
+      "ground": "forest floor, soil",
+      "minSpacingStuds": 8,
+      "clusterWith": [
+        "env-veg-oak-ancient",
+        "env-veg-dead-tree-a",
+        "env-veg-dead-tree-b",
+        "env-veg-moss-patch",
+        "env-veg-mushroom-brown"
+      ],
+      "baseDimensionsStuds": [
+        10.894,
+        12.316,
+        1.514
+      ],
+      "baseHeightStuds": 1.514,
+      "heightRangeStuds": [
+        1.2,
+        2.3
+      ],
+      "trianglesLod0": 557,
+      "trianglesLod1": 350,
+      "trianglesLod2": 152,
+      "collision": "none (foliage never collides)",
+      "notes": "At the foot of big or dead trees."
+    },
+    "env-veg-sapling-birch": {
+      "group": "trees",
+      "role": "understory",
+      "realms": [
+        "human"
+      ],
+      "biome": "forest understory, clearings, regrowth",
+      "densityPer100x100": [
+        3,
+        14
+      ],
+      "scaleRange": [
+        0.7,
+        1.4
+      ],
+      "maxSlopeDeg": 35,
+      "ground": "grass, forest floor",
+      "minSpacingStuds": 8,
+      "clusterWith": [
+        "env-veg-birch-a",
+        "env-veg-fern-a",
+        "env-veg-grass-tuft-a"
+      ],
+      "baseDimensionsStuds": [
+        9.0,
+        9.777,
+        12.556
+      ],
+      "baseHeightStuds": 12.556,
+      "heightRangeStuds": [
+        8.8,
+        17.6
+      ],
+      "trianglesLod0": 647,
+      "trianglesLod1": 385,
+      "trianglesLod2": 303,
+      "collision": "trunk-only separate GLB",
+      "notes": "Scatter near adult trees of the same species."
+    },
+    "env-veg-sapling-oak": {
+      "group": "trees",
+      "role": "understory",
+      "realms": [
+        "human"
+      ],
+      "biome": "forest understory, clearings, regrowth",
+      "densityPer100x100": [
+        3,
+        14
+      ],
+      "scaleRange": [
+        0.7,
+        1.4
+      ],
+      "maxSlopeDeg": 35,
+      "ground": "grass, forest floor",
+      "minSpacingStuds": 8,
+      "clusterWith": [
+        "env-veg-oak-a",
+        "env-veg-fern-a",
+        "env-veg-grass-tuft-a"
+      ],
+      "baseDimensionsStuds": [
+        7.514,
+        8.888,
+        11.329
+      ],
+      "baseHeightStuds": 11.329,
+      "heightRangeStuds": [
+        7.9,
+        15.9
+      ],
+      "trianglesLod0": 647,
+      "trianglesLod1": 385,
+      "trianglesLod2": 303,
+      "collision": "trunk-only separate GLB",
+      "notes": "Scatter near adult trees of the same species."
+    },
+    "env-veg-sapling-spruce": {
+      "group": "trees",
+      "role": "understory",
+      "realms": [
+        "dwarf"
+      ],
+      "biome": "forest understory, clearings, regrowth",
+      "densityPer100x100": [
+        3,
+        14
+      ],
+      "scaleRange": [
+        0.7,
+        1.4
+      ],
+      "maxSlopeDeg": 35,
+      "ground": "grass, forest floor",
+      "minSpacingStuds": 8,
+      "clusterWith": [
+        "env-veg-spruce-small",
+        "env-veg-fern-a",
+        "env-veg-grass-tuft-a"
+      ],
+      "baseDimensionsStuds": [
+        8.258,
+        7.996,
+        11.272
+      ],
+      "baseHeightStuds": 11.272,
+      "heightRangeStuds": [
+        7.9,
+        15.8
+      ],
+      "trianglesLod0": 602,
+      "trianglesLod1": 424,
+      "trianglesLod2": 268,
+      "collision": "trunk-only separate GLB",
+      "notes": "Scatter near adult trees of the same species."
+    },
+    "env-veg-spruce-large": {
+      "group": "trees",
+      "role": "canopy",
+      "realms": [
+        "dwarf"
+      ],
+      "biome": "ironpeak foothills, highland forest, cold greenvale hills",
+      "densityPer100x100": [
+        3,
+        12
+      ],
+      "scaleRange": [
+        0.8,
+        1.25
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "rock soil, gravel, snow, forest floor",
+      "minSpacingStuds": 18,
+      "clusterWith": [
+        "env-veg-spruce-small",
+        "env-veg-sapling-spruce",
+        "env-veg-fern-c",
+        "env-veg-moss-patch",
+        "env-veg-mushroom-brown"
+      ],
+      "baseDimensionsStuds": [
+        27.312,
+        27.997,
+        60.176
+      ],
+      "baseHeightStuds": 60.176,
+      "heightRangeStuds": [
+        48.1,
+        75.2
+      ],
+      "trianglesLod0": 2162,
+      "trianglesLod1": 1304,
+      "trianglesLod2": 428,
+      "collision": "trunk-only separate GLB",
+      "notes": "Combine large spruces on top with small ones and saplings below for stepped forests."
+    },
+    "env-veg-spruce-large-snow": {
+      "group": "trees",
+      "role": "canopy",
+      "realms": [
+        "dwarf"
+      ],
+      "biome": "ironpeak slopes, snow line, mountain passes",
+      "densityPer100x100": [
+        3,
+        12
+      ],
+      "scaleRange": [
+        0.8,
+        1.25
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "rock soil, gravel, snow, forest floor",
+      "minSpacingStuds": 18,
+      "clusterWith": [
+        "env-veg-spruce-small-snow",
+        "env-veg-spruce-small-snow",
+        "env-veg-fern-c",
+        "env-veg-moss-patch",
+        "env-veg-mushroom-brown"
+      ],
+      "baseDimensionsStuds": [
+        27.312,
+        27.997,
+        60.176
+      ],
+      "baseHeightStuds": 60.176,
+      "heightRangeStuds": [
+        48.1,
+        75.2
+      ],
+      "trianglesLod0": 2162,
+      "trianglesLod1": 1304,
+      "trianglesLod2": 428,
+      "collision": "trunk-only separate GLB",
+      "notes": "Combine large spruces on top with small ones and saplings below for stepped forests."
+    },
+    "env-veg-spruce-small": {
+      "group": "trees",
+      "role": "canopy",
+      "realms": [
+        "dwarf"
+      ],
+      "biome": "ironpeak foothills, highland forest, cold greenvale hills",
+      "densityPer100x100": [
+        4,
+        18
+      ],
+      "scaleRange": [
+        0.8,
+        1.25
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "rock soil, gravel, snow, forest floor",
+      "minSpacingStuds": 12,
+      "clusterWith": [
+        "env-veg-spruce-large",
+        "env-veg-sapling-spruce",
+        "env-veg-fern-c",
+        "env-veg-moss-patch",
+        "env-veg-mushroom-brown"
+      ],
+      "baseDimensionsStuds": [
+        17.738,
+        18.831,
+        33.793
+      ],
+      "baseHeightStuds": 33.793,
+      "heightRangeStuds": [
+        27.0,
+        42.2
+      ],
+      "trianglesLod0": 1198,
+      "trianglesLod1": 608,
+      "trianglesLod2": 284,
+      "collision": "trunk-only separate GLB",
+      "notes": "Combine large spruces on top with small ones and saplings below for stepped forests."
+    },
+    "env-veg-spruce-small-snow": {
+      "group": "trees",
+      "role": "canopy",
+      "realms": [
+        "dwarf"
+      ],
+      "biome": "ironpeak slopes, snow line, mountain passes",
+      "densityPer100x100": [
+        4,
+        18
+      ],
+      "scaleRange": [
+        0.8,
+        1.25
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "rock soil, gravel, snow, forest floor",
+      "minSpacingStuds": 12,
+      "clusterWith": [
+        "env-veg-spruce-large-snow",
+        "env-veg-spruce-small-snow",
+        "env-veg-fern-c",
+        "env-veg-moss-patch",
+        "env-veg-mushroom-brown"
+      ],
+      "baseDimensionsStuds": [
+        17.738,
+        18.831,
+        33.793
+      ],
+      "baseHeightStuds": 33.793,
+      "heightRangeStuds": [
+        27.0,
+        42.2
+      ],
+      "trianglesLod0": 1198,
+      "trianglesLod1": 608,
+      "trianglesLod2": 284,
+      "collision": "trunk-only separate GLB",
+      "notes": "Combine large spruces on top with small ones and saplings below for stepped forests."
+    },
+    "env-veg-sunflower": {
+      "group": "flowers",
+      "role": "accent",
+      "realms": [
+        "human"
+      ],
+      "biome": "greenvale farmland, village gardens",
+      "densityPer100x100": [
+        1,
+        6
+      ],
+      "scaleRange": [
+        0.8,
+        1.25
+      ],
+      "maxSlopeDeg": 15,
+      "ground": "flat grass, tilled soil",
+      "minSpacingStuds": 12,
+      "clusterWith": [
+        "env-veg-fruit-tree",
+        "env-veg-grass-tuft-c",
+        "env-veg-clover-patch",
+        "env-greenvale-fence-wood"
+      ],
+      "baseDimensionsStuds": [
+        3.197,
+        4.215,
+        6.472
+      ],
+      "baseHeightStuds": 6.472,
+      "heightRangeStuds": [
+        5.2,
+        8.1
+      ],
+      "trianglesLod0": 840,
+      "trianglesLod1": 504,
+      "trianglesLod2": 336,
+      "collision": "none (foliage never collides)",
+      "notes": "Use sparsely as a field accent; facing varies with random yaw."
+    },
+    "env-veg-tall-grass": {
+      "group": "ground",
+      "role": "groundcover",
+      "realms": [
+        "human",
+        "elf"
+      ],
+      "biome": "meadow margins, field edges, shore banks, forest clearings",
+      "densityPer100x100": [
+        8,
+        40
+      ],
+      "scaleRange": [
+        0.8,
+        1.4
+      ],
+      "maxSlopeDeg": 35,
+      "ground": "grass, meadow, bank",
+      "minSpacingStuds": 4,
+      "clusterWith": [
+        "env-veg-wildmix-b",
+        "env-veg-reeds",
+        "env-veg-buttercup",
+        "env-veg-willow"
+      ],
+      "baseDimensionsStuds": [
+        6.055,
+        6.303,
+        7.022
+      ],
+      "baseHeightStuds": 7.022,
+      "heightRangeStuds": [
+        5.6,
+        9.8
+      ],
+      "trianglesLod0": 516,
+      "trianglesLod1": 306,
+      "trianglesLod2": 60,
+      "collision": "none (foliage never collides)",
+      "notes": "Use at edges between mown and wild areas."
+    },
+    "env-veg-wildmix-a": {
+      "group": "flowers",
+      "role": "meadow",
+      "realms": [
+        "human",
+        "elf"
+      ],
+      "biome": "greenvale meadows, silverwood glades",
+      "densityPer100x100": [
+        4,
+        14
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 25,
+      "ground": "grass, meadow",
+      "minSpacingStuds": 8,
+      "clusterWith": [
+        "env-veg-grass-tuft-a",
+        "env-veg-grass-tuft-b",
+        "env-veg-clover-patch",
+        "env-veg-daisy",
+        "env-veg-blossom-tree"
+      ],
+      "baseDimensionsStuds": [
+        11.701,
+        13.56,
+        2.731
+      ],
+      "baseHeightStuds": 2.731,
+      "heightRangeStuds": [
+        2.2,
+        3.6
+      ],
+      "trianglesLod0": 2256,
+      "trianglesLod1": 1228,
+      "trianglesLod2": 460,
+      "collision": "none (foliage never collides)",
+      "notes": "Base layer for flowering meadows."
+    },
+    "env-veg-wildmix-b": {
+      "group": "flowers",
+      "role": "meadow",
+      "realms": [
+        "human"
+      ],
+      "biome": "greenvale fields, road verges, ruins",
+      "densityPer100x100": [
+        4,
+        14
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 25,
+      "ground": "grass, meadow",
+      "minSpacingStuds": 8,
+      "clusterWith": [
+        "env-veg-grass-tuft-a",
+        "env-veg-grass-tuft-c",
+        "env-veg-poppy",
+        "env-veg-tall-grass"
+      ],
+      "baseDimensionsStuds": [
+        11.666,
+        11.7,
+        2.728
+      ],
+      "baseHeightStuds": 2.728,
+      "heightRangeStuds": [
+        2.2,
+        3.5
+      ],
+      "trianglesLod0": 1716,
+      "trianglesLod1": 760,
+      "trianglesLod2": 460,
+      "collision": "none (foliage never collides)",
+      "notes": "Alternate with wildmix-a for variety."
+    },
+    "env-veg-willow": {
+      "group": "trees",
+      "role": "shoreline",
+      "realms": [
+        "human"
+      ],
+      "biome": "river banks, ponds, marsh edges",
+      "densityPer100x100": [
+        0,
+        2
+      ],
+      "scaleRange": [
+        0.85,
+        1.2
+      ],
+      "maxSlopeDeg": 12,
+      "ground": "wet grass, mud within 40 studs of water",
+      "minSpacingStuds": 40,
+      "clusterWith": [
+        "env-veg-reeds",
+        "env-veg-cattails",
+        "env-veg-lily-pads",
+        "env-veg-grass-tuft-c",
+        "env-veg-root-patch"
+      ],
+      "baseDimensionsStuds": [
+        34.18,
+        38.06,
+        27.216
+      ],
+      "baseHeightStuds": 27.216,
+      "heightRangeStuds": [
+        23.1,
+        32.7
+      ],
+      "trianglesLod0": 3651,
+      "trianglesLod1": 1079,
+      "trianglesLod2": 717,
+      "collision": "trunk-only separate GLB",
+      "notes": "Place at the waterline with the curtain reaching the water; keep 12+ studs of clearance."
+    }
+  }
+}
