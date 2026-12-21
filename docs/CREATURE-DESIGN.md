@@ -51,3 +51,14 @@ Every enemy attack has a short wind-up before damage resolves; damage, health an
 | giant | StoneCreature, ForestGuardian | 0.60 | 0.5 | 3.0 |
 
 Values are starting points and tunable. Status: unit and source-text tests only; not verified in a Studio playtest.
+
+## RigKind and joint lists
+
+Templates with `RigStyle = "Parts"` may set the string attribute `RigKind`; the client reads it once per model. A missing or unknown value means `"Biped"`, so the existing Goblin template keeps working. The joint lists live in `src/shared/Eldoria/CreaturePose.luau` (`Rigs`, `JointsFor(kind)`); poses come from `SampleKind(kind, ...)` and the swing length from `AttackDuration(kind, windup)`. All angles are degrees (Motor6D.Transform, +X swings a hanging limb forward); front is Roblox -Z, `_L`/`L` is -X. Missing joints are skipped at runtime; joint-name lookups retry with a 1 s to 8 s backoff.
+
+| RigKind | Joints (Root first, this order) | Swing duration |
+|---|---|---|
+| Biped (default, Goblin) | Root, Neck, Shoulder_L, Shoulder_R, Hip_L, Hip_R, Waist, Elbow_L, Elbow_R, Knee_L, Knee_R, Wrist_R, Forearm_L | max(0.45, windup + 0.42) |
+| Quad | Root, Neck, Tail1, Tail2, Shoulder_FL, Shoulder_FR, Hip_BL, Hip_BR, Knee_FL, Knee_FR, Knee_BL, Knee_BR | max(0.5, windup + 0.35) |
+
+Quad gait (`SampleQuad`): diagonal pairs (FL with BR, FR with BL) half a cycle apart, shoulders/hips swing about X (at most 34 degrees), knees flex only on the forward swing, the root bobs at twice the walk frequency, the neck counter-nods, Tail1/Tail2 sway about Y with Tail2 lagging, and the attack lunge (peak at phase 0.5) pushes the neck forward/down and reaches with the front shoulders. All four inputs are sanitised. Status: unit tests only; not verified in a Studio playtest.

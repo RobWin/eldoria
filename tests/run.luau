@@ -220,6 +220,9 @@ local creaturePose = luau.load(fs.readFile("src/shared/Eldoria/CreaturePose.luau
 for _, case in ipairs(require("./shared/CreaturePoseCases")) do
 	table.insert(suites, { case = case, subject = { pose = creaturePose, io = guardIo } })
 end
+for _, case in ipairs(require("./shared/CreatureQuadPoseCases")) do
+	table.insert(suites, { case = case, subject = { pose = creaturePose, io = guardIo } })
+end
 local creatureCue = luau.load(fs.readFile("src/shared/Eldoria/CreatureCue.luau"), {
 	debugName = "CreatureCue",
 	injectGlobals = true,

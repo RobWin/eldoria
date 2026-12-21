@@ -1,8 +1,10 @@
 --!strict
 --[[
 	Eldoria – client creature animation for enemies with a RigStyle attribute.
-	  "Parts": part-rigged creatures (Goblin); 13 Motor6Ds named as in CreaturePose.Joints, driven from
-	           walk speed (root position delta), the server-set AttackStamp attribute and Humanoid health.
+	  "Parts": part-rigged creatures; Motor6Ds named as in the CreaturePose joint list of the model's
+	           RigKind attribute ("Biped" = Goblin 13 joints, default; "Quad" = 12 joints; unknown -> Biped),
+	           driven from walk speed (root position delta), the server-set AttackStamp attribute and
+	           Humanoid health. Missing joints are skipped.
 	  "Body":  CreatureFactory enemies; one Motor6D "Root" (HumanoidRootPart -> Body) driven by the
 	           universal attack cue CreatureCue from AttackStamp, AttackWindup and AttackArchetype.
 	Motor6D.Transform does not replicate, so every client drives it locally from the replicated state.
@@ -18,10 +20,8 @@ local CreatureCue = require(ReplicatedStorage.Eldoria.CreatureCue)
 
 local RIG_PARTS = "Parts"
 local RIG_BODY = "Body"
--- Goblin swing length: max(ATTACK_MIN_DURATION, AttackWindup + ATTACK_AFTER_WINDUP), so the swing
--- does not end before the hit lands; without an AttackWindup attribute the minimum is used.
-local ATTACK_MIN_DURATION = 0.45
-local ATTACK_AFTER_WINDUP = 0.42
+-- Swing length per RigKind comes from CreaturePose.AttackDuration(kind, AttackWindup), so the swing
+-- does not end before the hit lands; without an AttackWindup attribute the kind minimum is used.
 local WALK_RAD_PER_STUD = 2.0
 local SPEED_DEADBAND = 0.5
 local SPEED_MAX = 40
@@ -29,14 +29,16 @@ local SPEED_FULL_BLEND = 6
 local BLEND_RATE = 8
 local CULL_DISTANCE = 150
 local RESOLVE_RETRY = 1
+local JOINT_BACKOFF_MAX = 8 -- seconds; joint-name lookups back off 1, 2, 4, 8 s and then hold at 8 s
 local BODY_JOINT = "Root"
-
-local JOINTS = CreaturePose.Joints
-local JOINT_COUNT = #JOINTS
 
 type State = {
 	model: Model,
 	style: string,
+	kind: string,
+	joints: { string },
+	jointBackoff: number,
+	jointSkip: number,
 	root: BasePart?,
 	humanoid: Humanoid?,
 	motors: { Motor6D? },
@@ -86,16 +88,36 @@ local function resolve(state: State)
 	if state.style == RIG_BODY then
 		stillMissing = not resolveBodyMotor(state)
 	else
-		for i = 1, JOINT_COUNT do
-			local motor = state.motors[i]
-			if motor == nil or motor.Parent == nil then
-				local found = model:FindFirstChild(JOINTS[i], true)
-				if found and found:IsA("Motor6D") then
-					state.motors[i] = found
-				else
-					state.motors[i] = nil
-					stillMissing = true
+		local joints = state.joints
+		-- Back off only the joint-name lookups, and only once root and humanoid exist (late
+		-- streaming); never a permanent stop.
+		local ready = state.root ~= nil and state.humanoid ~= nil
+		if ready and state.jointSkip > 0 then
+			state.jointSkip -= 1
+			stillMissing = true
+		else
+			local failed = false
+			for i = 1, #joints do
+				local motor = state.motors[i]
+				if motor == nil or motor.Parent == nil then
+					local found = model:FindFirstChild(joints[i], true)
+					if found and found:IsA("Motor6D") then
+						state.motors[i] = found
+					else
+						state.motors[i] = nil
+						failed = true
+					end
 				end
+			end
+			if failed then
+				stillMissing = true
+				if ready then
+					state.jointSkip = math.floor(state.jointBackoff / RESOLVE_RETRY) - 1
+					state.jointBackoff = math.min(JOINT_BACKOFF_MAX, state.jointBackoff * 2)
+				end
+			else
+				state.jointBackoff = RESOLVE_RETRY
+				state.jointSkip = 0
 			end
 		end
 	end
@@ -112,7 +134,7 @@ local function resetTransforms(state: State)
 		state.posed = false
 		return
 	end
-	for i = 1, JOINT_COUNT do
+	for i = 1, #state.joints do
 		local motor = state.motors[i]
 		if motor and motor.Parent then
 			motor.Transform = CFrame.identity
@@ -141,9 +163,16 @@ local function track(child: Instance)
 	if not isTrackedStyle(style) then
 		return
 	end
+	-- RigKind is read once per model; missing or unknown means Biped.
+	local rigKind = child:GetAttribute("RigKind")
+	local kind = if rigKind == "Quad" then "Quad" else "Biped"
 	local state: State = {
 		model = child,
 		style = style :: string,
+		kind = kind,
+		joints = CreaturePose.JointsFor(kind),
+		jointBackoff = RESOLVE_RETRY,
+		jointSkip = 0,
 		root = nil,
 		humanoid = nil,
 		motors = {},
@@ -246,23 +275,26 @@ local function stepParts(state: State, root: BasePart, cameraPos: Vector3?, now:
 	local attackPhase = 0
 	local stamp = model:GetAttribute("AttackStamp")
 	if type(stamp) == "number" then
-		local windup = model:GetAttribute("AttackWindup")
-		local duration = ATTACK_MIN_DURATION
-		if type(windup) == "number" and windup == windup then
-			duration = math.max(ATTACK_MIN_DURATION, windup + ATTACK_AFTER_WINDUP)
-		end
+		local duration = CreaturePose.AttackDuration(state.kind, model:GetAttribute("AttackWindup"))
 		local phase = (now - stamp) / duration
 		if phase >= 0 and phase < 1 then
 			attackPhase = phase
 		end
 	end
 
-	local offsetY =
-		CreaturePose.Sample(state.walkPhase, state.moveBlend, attackPhase, state.idleTime, state.pose)
-	for i = 1, JOINT_COUNT do
+	local offsetY = CreaturePose.SampleKind(
+		state.kind,
+		state.walkPhase,
+		state.moveBlend,
+		attackPhase,
+		state.idleTime,
+		state.pose
+	)
+	local joints = state.joints
+	for i = 1, #joints do
 		local motor = state.motors[i]
-		if motor and motor.Parent then
-			local angles = state.pose[JOINTS[i]]
+		local angles = state.pose[joints[i]]
+		if motor and motor.Parent and angles then
 			local rotation = CFrame.Angles(math.rad(angles.x), math.rad(angles.y), math.rad(angles.z))
 			if i == 1 then
 				motor.Transform = CFrame.new(0, offsetY, 0) * rotation
