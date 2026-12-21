@@ -25,7 +25,7 @@
 	The server drives, the client script executes commands and reports back through the RemoteEvent
 	ReplicatedStorage.MeleeIntegration.Link (client changes never replicate to the server, so no attributes).
 	IronSword is not part of the starter kit: it is added through the game's own bridges (ServerStorage
-	'EldoriaPickupCollected' adds it to the inventory, 'EldoriaEquipTool' creates the Tool via makeToolInstance).
+	'EldoriaGrantItem' adds it to the inventory, 'EldoriaEquipTool' creates the Tool via makeToolInstance).
 
 	SAFETY
 	- Scratch place only: the script errors unless game.PlaceId == 0, game.GameId == 0 and the nonce marker
@@ -291,13 +291,13 @@ local function main()
 	check("starter kit OldSword", waitTool("OldSword", 15) ~= nil, "from the real SelectRace path")
 	check("starter kit StoneAxe", waitTool("StoneAxe", 15) ~= nil, "from the real SelectRace path")
 
-	local pickupBridge = ServerStorage:WaitForChild("EldoriaPickupCollected", 15)
+	local grantBridge = ServerStorage:WaitForChild("EldoriaGrantItem", 15)
 	local equipBridge = ServerStorage:WaitForChild("EldoriaEquipTool", 15)
-	if pickupBridge and equipBridge then
-		pickupBridge:Fire(player, "IronSword", 1) -- game bridge: addItem to the SurvivorCore inventory
+	if grantBridge and equipBridge then
+		grantBridge:Invoke(player, "IronSword", 1) -- game bridge: all-or-nothing addItem to the SurvivorCore inventory
 		equipBridge:Fire(player, "IronSword") -- game bridge: makeToolInstance (the real Tool)
 	end
-	check("IronSword tool", waitTool("IronSword", 15) ~= nil, "via EldoriaPickupCollected + EldoriaEquipTool")
+	check("IronSword tool", waitTool("IronSword", 15) ~= nil, "via EldoriaGrantItem + EldoriaEquipTool")
 
 	character = player.Character
 	addForceField(character)

@@ -15,6 +15,7 @@ local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local Adapter = require(ReplicatedStorage.Eldoria.SurvivorCoreAdapter)
 local QuestDefs = require(ReplicatedStorage.Eldoria.QuestDefs)
 local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
+local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 -- SurvivorCore is the permanent path: inventories[player] is a projection of the SurvivorCore
@@ -58,14 +59,36 @@ local function syncInventory(player)
 	end
 end
 
+-- G2b-2b-2: all or nothing. Returns Port.add's (ok, code); a refused add ("full") changes nothing,
+-- so the caller keeps the item in the world. Syncs only on success.
 local function addItem(player, itemId, count)
-	local inv = inventories[player]
-	if not inv or not ItemData.Get(itemId) then
-		return
+	if not inventories[player] then
+		return false, "unavailable"
 	end
-	SurvivorCorePort.add(player, itemId, count)
+	if not ItemData.Get(itemId) then
+		return false, "invalid"
+	end
+	local ok, code = SurvivorCorePort.add(player, itemId, count)
+	if not ok then
+		return false, code
+	end
 	inventories[player] = SurvivorCorePort.projection(player)
 	syncInventory(player)
+	return true
+end
+
+-- One all-or-nothing basket ({ [itemId] = count }); syncs only on success.
+local function addBasket(player, basket)
+	if not inventories[player] then
+		return false, "unavailable"
+	end
+	local ok, code = SurvivorCorePort.addBasket(player, basket)
+	if not ok then
+		return false, code
+	end
+	inventories[player] = SurvivorCorePort.projection(player)
+	syncInventory(player)
+	return true
 end
 
 local function removeItem(player, itemId, count)
@@ -100,6 +123,14 @@ end
 
 local function notify(player, message, color)
 	Remotes.Notify:FireClient(player, message, color and tostring(color) or nil)
+end
+
+-- "Inventory full" through the existing Notify remote, at most once per player per 2 s.
+local fullReadyAt = {} -- [player] = os.clock() time of the next allowed notice; cleared on leave
+local function notifyFull(player)
+	if WorldGrantRules.allowNotify(fullReadyAt, player, os.clock(), WorldGrantRules.FULL_NOTIFY_SECONDS) then
+		notify(player, "Inventory full", "yellow")
+	end
 end
 
 -- Layer 3c: SurvivorCore Progression + Achievements (session-only counters, no XP). Booted here,
@@ -154,6 +185,10 @@ end
 local VisualAssets = require(game:GetService("ServerStorage").EldoriaAssets.AssetLibrary)
 
 local function makeToolInstance(player, itemId)
+	-- G2b-2b-2: no ledger entry => no Tool (starter kit, persistence EquippedTools, hotbar equip).
+	if not ((SurvivorCorePort.projection(player)[itemId] or 0) >= 1) then
+		return
+	end
 	local data = ItemData.Get(itemId)
 	if not data or data.Type ~= "Tool" then
 		return
@@ -415,19 +450,26 @@ task.spawn(function()
 			notify(player, "The chest is empty.", "yellow")
 			return
 		end
-		chestOpened[player.UserId] = true
-		addItem(player, "Wood", 4)
-		addItem(player, "Stone", 2)
-		addItem(player, "Herb", 2)
+		-- G2b-2b-2: ONE all-or-nothing basket. On refusal ("full") the chest stays unopened for this
+		-- player; chestOpened, the notice and the sync happen only after success.
+		local basket = { Wood = 4, Stone = 2, Herb = 2 }
 		-- Layer 5B: the only source of the placeholder food/water. The chest exists only in the
 		-- Studio world (this block returns silently without it) and chestOpened is cleared on
 		-- leave, so a rejoin grants it again.
 		if GameMode.rules(GameMode.CURRENT).survival then
 			-- Food heals only through survival items; without survival it would be eaten at full HP.
-			addItem(player, "WaterFlask", 2)
-			addItem(player, "Bread", 2)
-			addItem(player, "Wildberries", 3)
+			basket.WaterFlask = 2
+			basket.Bread = 2
+			basket.Wildberries = 3
 		end
+		local ok, code = addBasket(player, basket)
+		if not ok then
+			if code == "full" then
+				notifyFull(player)
+			end
+			return
+		end
+		chestOpened[player.UserId] = true
 		notify(player, "You found some supplies!", "green")
 	end)
 end)
@@ -600,8 +642,14 @@ local function makeEnemy(config, position)
 			local min = model:GetAttribute("LootMin") or 1
 			local max = model:GetAttribute("LootMax") or 1
 			local count = math.random(min, max)
-			addItem(killer, lootId, count)
-			notify(killer, "Looted " .. count .. "x " .. ItemData.Get(lootId).Name, "green")
+			-- G2b-2b-2: "Looted" only when the add succeeded. A refused loot is LOST for now
+			-- (G2b-2b-3 spills it into a ground bag); the player sees the throttled "Inventory full".
+			local granted, code = addItem(killer, lootId, count)
+			if granted then
+				notify(killer, "Looted " .. count .. "x " .. ItemData.Get(lootId).Name, "green")
+			elseif code == "full" then
+				notifyFull(killer)
+			end
 		end
 		model:SetAttribute("Dead", true)
 		task.delay(3, function()
@@ -938,10 +986,23 @@ end)
 -- Port.replace, so the persistence load order cannot duplicate or lose a starter tool.
 
 local starterKitGranted = {}
+local starterRefusalWarned = {} -- [userId] = true after the first refused top-up warning
 
 local function topUpStarterKit(player)
 	for _, entry in ipairs(Adapter.starterTopUp(inventories[player], Adapter.STARTER_TOOLS)) do
-		addItem(player, entry.itemId, entry.qty)
+		local ok, code = addItem(player, entry.itemId, entry.qty)
+		if not ok and not starterRefusalWarned[player.UserId] then
+			starterRefusalWarned[player.UserId] = true
+			warn(
+				"[Eldoria] starter kit top-up refused for "
+					.. player.Name
+					.. ": "
+					.. tostring(entry.itemId)
+					.. " ("
+					.. tostring(code)
+					.. ")"
+			)
+		end
 	end
 end
 
@@ -957,46 +1018,50 @@ task.spawn(function()
 		starterKitGranted[player.UserId] = true
 
 		topUpStarterKit(player)
+		-- Name only the starter tools the ledger actually holds (a refused top-up grants no Tool).
+		local names = {}
 		for _, itemId in ipairs(Adapter.STARTER_TOOLS) do
 			makeToolInstance(player, itemId)
+			if (SurvivorCorePort.projection(player)[itemId] or 0) >= 1 then
+				table.insert(names, ItemData.Get(itemId).Name)
+			end
 		end
-		Remotes.Notify:FireClient(
-			player,
-			"You set out with an Old Sword, a Stone Axe and a Stone Pickaxe.",
-			"green"
-		)
+		if #names > 0 then
+			Remotes.Notify:FireClient(
+				player,
+				"You set out with: " .. table.concat(names, ", ") .. ".",
+				"green"
+			)
+		end
 	end)
 end)
 
 Players.PlayerRemoving:Connect(function(player)
 	starterKitGranted[player.UserId] = nil
+	starterRefusalWarned[player.UserId] = nil
 end)
 
 -- ========================= PLAYERS =========================
 
--- Loot chests hand their rewards through this bridge
-local lootBridge = ServerStorage:FindFirstChild("EldoriaLootBridge")
-if lootBridge then
-	lootBridge.Event:Connect(function(player, itemId, count)
-		if inventories[player] then
-			addItem(player, itemId, count)
-			syncInventory(player)
-		end
-	end)
-end
-
--- World pickups hand their items through this bridge
-task.spawn(function()
-	local pickupBridge = ServerStorage:WaitForChild("EldoriaPickupCollected", 30)
-	if not pickupBridge then
-		return
+-- G2b-2b-2: the ONE world grant bridge (pickups, loot chests, Studio harness). All or nothing:
+-- returns (ok, code); a refused item stays in the world. The handler never yields; OnInvoke is set
+-- before the bridge is parented, so an Invoke can never wait on a missing handler.
+local grantItemFunc = Instance.new("BindableFunction")
+grantItemFunc.Name = "EldoriaGrantItem"
+grantItemFunc.OnInvoke = function(player, itemId, count)
+	if typeof(player) ~= "Instance" or not player:IsA("Player") then
+		return false, "invalid"
 	end
-	pickupBridge.Event:Connect(function(player, itemId, count)
-		if inventories[player] then
-			addItem(player, itemId, count)
-		end
-	end)
-end)
+	if type(itemId) ~= "string" or not WorldGrantRules.validCount(count) then
+		return false, "invalid"
+	end
+	local ok, code = addItem(player, itemId, count)
+	if not ok and code == "full" then
+		notifyFull(player)
+	end
+	return ok, code
+end
+grantItemFunc.Parent = ServerStorage
 
 -- ========================= PERSISTENCE BRIDGES =========================
 -- Used by EldoriaPersistence to load and save player data.
@@ -1105,6 +1170,10 @@ local groundBags = GroundBagService.new({
 	end,
 	drainForDeath = function(player, starters, equippedIds)
 		return SurvivorCorePort.drainForDeath(player, starters, equippedIds)
+	end,
+	-- G2b-2b-2: the fit oracle, so an entry that does not fit no longer blocks the others.
+	fits = function(p, id)
+		return SurvivorCorePort.fitCount(p, id)
 	end,
 	notify = function(player, text)
 		notify(player, text, "yellow")
@@ -1233,6 +1302,7 @@ Players.PlayerRemoving:Connect(function(player)
 	inventories[player] = nil
 	SurvivorCorePort.forget(player)
 	chestOpened[player.UserId] = nil
+	fullReadyAt[player] = nil
 	groundBags:forgetPlayer(player)
 end)
 

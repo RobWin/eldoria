@@ -501,6 +501,18 @@ for _, case in ipairs(require("./shared/InventoryGrantsCases")) do
 	})
 end
 
+-- G2b-2b-2: pure world grant rules (fake clock) plus source guards for the world grant call sites.
+local worldGrantRules = luau.load(fs.readFile("src/shared/Eldoria/WorldGrantRules.luau"), {
+	debugName = "WorldGrantRules",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/WorldGrantRulesCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { rules = worldGrantRules, read = fs.readFile, listAll = listAll },
+	})
+end
+
 -- Pure monetization policy; no runtime shop is wired here.
 local policyGate = luau.load(fs.readFile("src/server/PolicyGate.luau"), {
 	debugName = "PolicyGate",

@@ -7,8 +7,10 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
+local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 local folder = Instance.new("Folder")
@@ -96,10 +98,25 @@ end
 
 -- ========================= COLLECTION =========================
 
+-- G2b-2b-2: the world grant bridge (BindableFunction created by EldoriaServer). Until it is found a
+-- touch does nothing (fail closed: the part stays in the world).
+local grantBridge = nil
+task.spawn(function()
+	grantBridge = ServerStorage:WaitForChild("EldoriaGrantItem", 30)
+	if not grantBridge then
+		warn("[Eldoria] EldoriaGrantItem missing: world pickups stay disabled")
+	end
+end)
+
+local retryAt = {} -- [player] = { [part] = os.clock() time of the next allowed try after a refusal }
+Players.PlayerRemoving:Connect(function(player)
+	retryAt[player] = nil
+end)
+
 local function wirePickup(part, def)
 	local label = part:FindFirstChild("Label")
 	part.Touched:Connect(function(other)
-		if part:GetAttribute("Taken") then
+		if part:GetAttribute("Taken") or not grantBridge then
 			return
 		end
 
@@ -112,19 +129,29 @@ local function wirePickup(part, def)
 		if not player then
 			return
 		end
+		if not WorldGrantRules.canTry(retryAt, player, part, os.clock()) then
+			return
+		end
 
+		-- All or nothing: the item leaves the world only when the inventory accepted it.
 		part:SetAttribute("Taken", true)
+		local ok, code =
+			WorldGrantRules.normalize(pcall(grantBridge.Invoke, grantBridge, player, def.Item, 1))
+		if not ok then
+			-- Refused ("full", ...): the part stays; this player may retry after the window.
+			part:SetAttribute("Taken", nil)
+			WorldGrantRules.markRefused(retryAt, player, part, os.clock(), WorldGrantRules.RETRY_SECONDS)
+			if code ~= "full" then
+				warn("[Eldoria] pickup " .. def.Item .. " refused: " .. tostring(code))
+			end
+			return
+		end
+		WorldGrantRules.clearRetry(retryAt, player, part)
 		part.Transparency = 1
 		if label then
 			label.Enabled = false
 		end
-
-		-- Hand the item to the inventory through the shared remote bridge
 		Remotes.Notify:FireClient(player, "+1 " .. ItemData.Get(def.Item).Name, "green")
-		local pickupBridge = game:GetService("ServerStorage"):FindFirstChild("EldoriaPickupCollected")
-		if pickupBridge then
-			pickupBridge:Fire(player, def.Item, 1)
-		end
 
 		task.delay(RESPAWN_SECONDS, function()
 			if part.Parent then
@@ -139,11 +166,6 @@ local function wirePickup(part, def)
 end
 
 -- ========================= SPAWNING & ANIMATION =========================
-
--- Bridge so the main server script can add collected items to the inventory
-local pickupBridge = Instance.new("BindableEvent")
-pickupBridge.Name = "EldoriaPickupCollected"
-pickupBridge.Parent = game:GetService("ServerStorage")
 
 for _, def in ipairs(PICKUP_DEFS) do
 	local part = makePickupPart(def)

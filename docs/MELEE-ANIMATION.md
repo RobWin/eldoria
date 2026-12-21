@@ -124,7 +124,7 @@ Setup (executor, for example Studio MCP `execute_luau`):
 
 What it checks, per weapon, against the real SurvivorCore (observed in a few scratch-place runs, see results below): the game boots (`Server systems
 online.`, no `server halted`); the starter kit comes from the real `SelectRace` path (`IronSword` through the
-game's own `EldoriaPickupCollected` and `EldoriaEquipTool` bridges); raw `CombatSwing` probes at 0.2 s spacing show
+game's own `EldoriaGrantItem` (BindableFunction, all or nothing since G2b-2b-2) and `EldoriaEquipTool` bridges); raw `CombatSwing` probes at 0.2 s spacing show
 the real silent cooldown drop (accepted swings at least 0.6 s apart, no `CombatResult` and no health change for
 dropped ones); controller clicks through `tool:Activate()` (three clicks 0.8 s apart, two clicks 0.3 s apart with
 the buffered click accepted and never dropped and a logged gap of about 0.65 s (INFO only, not asserted), six clicks 0.1 s apart) are never dropped

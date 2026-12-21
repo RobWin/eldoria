@@ -1159,10 +1159,21 @@ local cases: { Case } = {
 			end
 
 			-- Source: the Eldoria starter chest only (not the starter tools, not the session default).
-			local chestAt = string.find(server, "chestOpened[player.UserId] = true", 1, true)
+			-- G2b-2b-2: anchored on the chest prompt; ONE addBasket comes BEFORE chestOpened is set.
+			local chestAt = string.find(server, '"Adventurer\'s Chest"', 1, true)
 			local chestEnd = chestAt and string.find(server, "\nend)\n", chestAt, true)
 			assert(chestAt and chestEnd, "starter chest missing")
 			local chest = string.sub(server, chestAt :: number, chestEnd :: number)
+			local basketAt = string.find(chest, "addBasket(player, basket)", 1, true)
+			local openedAt = string.find(chest, "chestOpened[player.UserId] = true", 1, true)
+			assert(basketAt and openedAt and basketAt < openedAt, "addBasket before chestOpened is set")
+			local _, baskets = string.gsub(chest, "addBasket%(", "")
+			assert(baskets == 1, "exactly one addBasket in the starter chest")
+			assert(not string.find(chest, "addItem(", 1, true), "no per-item addItem in the starter chest")
+			local gateAt = string.find(chest, "if GameMode.rules(GameMode.CURRENT).survival then", 1, true)
+			local gateEnd = gateAt and string.find(chest, "\n\t\tend\n", gateAt, true)
+			assert(gateAt and gateEnd and gateEnd < (basketAt :: number), "survival gate before the basket")
+			local food: { [string]: number } = { WaterFlask = 2, Bread = 2, Wildberries = 3 }
 			local defaultAt = string.find(server, "local function onPlayerAdded(player)", 1, true)
 			local defaultEnd = defaultAt and string.find(server, "\nend\n", defaultAt, true)
 			assert(defaultAt and defaultEnd, "session default missing")
@@ -1171,9 +1182,15 @@ local cases: { Case } = {
 			local toolsLine = string.match(adapter, "Adapter%.STARTER_TOOLS = (%b{})")
 			assert(toolsLine, "STARTER_TOOLS missing")
 			for _, itemId in ipairs({ "WaterFlask", "Bread", "Wildberries" }) do
+				local foodAt = string.find(
+					chest,
+					"basket." .. itemId .. " = " .. tostring(food[itemId]) .. "\n",
+					1,
+					true
+				)
 				assert(
-					string.find(chest, 'addItem(player, "' .. itemId .. '",', 1, true),
-					"chest grants " .. itemId
+					foodAt and foodAt > (gateAt :: number) and foodAt < (gateEnd :: number),
+					"chest grants " .. itemId .. " in basket form inside the survival gate"
 				)
 				assert(not string.find(sessionDefault, itemId, 1, true), itemId .. " in the session default")
 				assert(not string.find(toolsLine :: string, itemId, 1, true), itemId .. " in STARTER_TOOLS")
