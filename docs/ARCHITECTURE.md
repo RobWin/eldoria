@@ -157,3 +157,4 @@ The typed Systems42 IDs BB-038–042 retain their original target meanings. Curr
 | BB-055 | Pure monetization policy gate | src/server/PolicyGate.luau; tests/shared/PolicyGateCases.luau |
 | BB-056 | Pure receipt decision (unwired, mocked store; blocked by #12 for wiring) | src/server/ReceiptLedger.luau; tests/shared/ReceiptLedgerCases.luau |
 | BB-057 | Pure product catalog rules (issue #15 slice; unwired, Lune-only tests, blocked by #12/#16; BB-056 is reserved) | src/server/ProductCatalog.luau; tests/shared/ProductCatalogCases.luau |
+| BB-060 | Pure telemetry core (issue #19 slice; unwired, Lune-only tests, no AnalyticsService call, adapter and composition root missing) | src/server/TelemetryEvents.luau; src/server/Telemetry.luau; tests/shared/TelemetryCases.luau |
