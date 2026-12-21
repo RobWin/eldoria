@@ -326,6 +326,22 @@ local attackWindup = luau.load(fs.readFile("src/shared/SurvivorCore/systems/Atta
 	debugName = "AttackWindup",
 	injectGlobals = true,
 })()
+-- S3 incoming damage hook (armor): the pure module, loaded fresh per case, plus source-text guards.
+local incomingDamageSource = fs.readFile("src/shared/SurvivorCore/systems/IncomingDamage.luau")
+for _, case in ipairs(require("./shared/IncomingDamageCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			load = function()
+				return luau.load(incomingDamageSource, {
+					debugName = "IncomingDamage",
+					injectGlobals = true,
+				})()
+			end,
+			read = fs.readFile,
+		},
+	})
+end
 for _, case in ipairs(require("./shared/EnemyAttackCases")) do
 	table.insert(suites, {
 		case = case,
@@ -690,6 +706,7 @@ for _, case in ipairs(require("./shared/InventoryCommandsCases")) do
 			items = catalog.Items,
 			newVendor = newVendor,
 			read = fs.readFile,
+			listAll = listAll,
 		},
 	})
 end
@@ -848,6 +865,35 @@ for _, case in ipairs(require("./shared/TelemetryCases")) do
 	table.insert(suites, { case = case, subject = { Events = telemetryEvents, Telemetry = telemetry } })
 end
 
+-- Pure per-player profile load gate (#12 slice 1a), fake clock; plus a static scan of its wiring.
+local playerLoadGate = luau.load(fs.readFile("src/server/PlayerLoadGate.luau"), {
+	debugName = "PlayerLoadGate",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/PlayerLoadGateCases")) do
+	table.insert(suites, { case = case, subject = { gate = playerLoadGate, io = guardIo } })
+end
+
+-- #12 T03: pure transaction core (unwired) plus the test-only spec fixture for kinds (c)/(d); the
+-- real ReceiptLedger and ExpeditionRun are exercised with injected stores/grantors only.
+local transactionCore = luau.load(fs.readFile("src/shared/Eldoria/TransactionCore.luau"), {
+	debugName = "TransactionCore",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/TransactionCoreCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			core = transactionCore,
+			makeFixtures = require("./shared/TransactionSpecFixtures"),
+			ledger = receiptLedger,
+			expedition = expeditionRun,
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
+
 -- Telemetry adapter (fake AnalyticsService and Enum) and lifecycle root (fake telemetry/players/scheduler).
 local telemetryAdapter = luau.load(fs.readFile("src/server/TelemetryAdapter.luau"), {
 	debugName = "TelemetryAdapter",
@@ -862,6 +908,113 @@ local telemetryRoot = luau.load(fs.readFile("src/server/TelemetryRoot.luau"), {
 })()
 for _, case in ipairs(require("./shared/TelemetryRootCases")) do
 	table.insert(suites, { case = case, subject = telemetryRoot })
+end
+
+-- S1 equipment: pure rules plus Armor items in the real catalog; unwired. The Armor/Tool-consumer
+-- checks use the real adapter and read the hotbar/Tool source as text.
+local equipmentCore = luau.load(fs.readFile("src/shared/Eldoria/EquipmentCore.luau"), {
+	debugName = "EquipmentCore",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/EquipmentCoreCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			core = equipmentCore,
+			catalog = catalog,
+			adapter = survivorCoreAdapter,
+			schema = inventorySchema,
+			read = fs.readFile,
+		},
+	})
+end
+
+-- S2b-2a equipment owner (pure server module, NOT wired) on the real vendor Inventory, gate and grants.
+local equipmentOwner = luau.load(fs.readFile("src/server/EquipmentOwner.luau"), {
+	debugName = "EquipmentOwner",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/EquipmentOwnerCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			equip = equipmentOwner,
+			core = equipmentCore,
+			gate = inventoryGate,
+			owner = gridOwner,
+			grid = gridInventoryForOwner,
+			grants = inventoryGrants,
+			items = catalog.Items,
+			newVendor = newVendor,
+			read = fs.readFile,
+		},
+	})
+end
+
+-- S4a equipment panel view model (pure, NOT wired): injected core, real ItemData defs, UiLayout model.
+local equipmentView = luau.load(fs.readFile("src/shared/Eldoria/EquipmentView.luau"), {
+	debugName = "EquipmentView",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/EquipmentViewCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			view = equipmentView,
+			core = equipmentCore,
+			create = equipmentCore.create,
+			defs = catalog.Items,
+			layout = uiLayout,
+			protocol = inventoryProtocol,
+			read = fs.readFile,
+		},
+	})
+end
+
+-- S5a equipment visuals (pure data and resolver, NOT wired): both modules are require-free.
+local equipmentVisualDefs = luau.load(fs.readFile("src/shared/Eldoria/EquipmentVisualDefs.luau"), {
+	debugName = "EquipmentVisualDefs",
+	injectGlobals = true,
+})()
+local equipmentVisualResolver = luau.load(fs.readFile("src/shared/Eldoria/EquipmentVisualResolver.luau"), {
+	debugName = "EquipmentVisualResolver",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/EquipmentVisualCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			defs = equipmentVisualDefs,
+			resolver = equipmentVisualResolver,
+			items = catalog.Items,
+			read = fs.readFile,
+		},
+	})
+end
+
+-- S5b server armor applier: apply() runs on Lune's Roblox Instances; start() is guarded by source text.
+local equipmentVisuals = luau.load(fs.readFile("src/server/EquipmentVisuals.luau"), {
+	debugName = "EquipmentVisuals",
+	environment = {
+		Instance = roblox.Instance,
+		Vector3 = roblox.Vector3,
+		CFrame = roblox.CFrame,
+		Color3 = roblox.Color3,
+		Enum = roblox.Enum,
+	},
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/EquipmentVisualsCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			visuals = equipmentVisuals,
+			defs = equipmentVisualDefs,
+			resolver = equipmentVisualResolver,
+			roblox = roblox,
+			read = fs.readFile,
+		},
+	})
 end
 
 local passed, failed = 0, 0

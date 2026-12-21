@@ -336,6 +336,30 @@ function GridOwner.removeFrom(state: State, instanceId: string, amount: number):
 	return wrap(placed, state.ctx), amount, nil
 end
 
+-- S2b-1: places ONE existing entry (an item coming back from equipment) at the first free spot,
+-- keeping its instanceId and extras (autoPlace deep-copies them; it never merges into another
+-- stack). All or nothing. Returns (newState, code): on failure the ORIGINAL state and a code:
+-- "bad-entry" (not a table / bad id), "duplicate-id" (the id is already in the grid), "full" (no
+-- free spot), "unknown-item", "secured_unsupported" (secured state or secured entry) or
+-- GridInventory's own codes (bad-extra, bad-quantity).
+function GridOwner.insertEntry(state: State, entry: any): (State, string?)
+	if type(entry) ~= "table" or type(entry.itemId) ~= "string" then
+		return state, "bad-entry"
+	end
+	if state.ctx.defs(entry.itemId) == nil then
+		return state, "unknown-item"
+	end
+	if GridOwner.hasSecured(state) or entry.secured == true then
+		return state, "secured_unsupported"
+	end
+	local ctx = state.ctx
+	local newGrid, ok, code = ctx.gridInventory.autoPlace(state.grid, entry, gridCtx(ctx))
+	if not ok then
+		return state, if code == "overflow" then "full" else (code or "bad-entry")
+	end
+	return wrap(newGrid, ctx), nil
+end
+
 -- Snapshots are the immutable states themselves; restore returns one unchanged.
 function GridOwner.snapshot(state: State): State
 	return state

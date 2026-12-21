@@ -5,8 +5,9 @@
 
 local ItemData = {}
 
--- Item type: "Material" | "Tool" | "Consumable"
+-- Item type: "Material" | "Tool" | "Consumable" | "Armor" (Armor: equipSlot category + armor number)
 -- Optional Tool field weaponType: "sword" | "axe" (client melee animation selection only, see MeleeAnimations)
+-- Optional Tool field twoHanded: true (boolean, Tools only; blocks the offhand slot, see EquipmentCore)
 ItemData.Items = {
 	-- Materials
 	Wood = {
@@ -173,6 +174,7 @@ ItemData.Items = {
 		Color = Color3.fromRGB(110, 90, 160),
 		Damage = 26,
 		HarvestBonus = 1,
+		twoHanded = true,
 		Description = "A staff of living Elderwood. +1 yield per harvest.",
 	},
 
@@ -214,6 +216,85 @@ ItemData.Items = {
 		Color = Color3.fromRGB(150, 60, 110),
 		HealAmount = 1,
 		Description = "Restores 10 hunger and 5 thirst. Placeholder ration.",
+	},
+
+	-- Armor (S1 data only: equipSlot is a category, see EquipmentCore.CATEGORY_SLOTS; armor feeds
+	-- EquipmentCore.mitigate). Not Tools: the hotbar and Tool materialisation ignore them. Footprints
+	-- come from FootprintDefaults via EquipFootprint below; they never stack.
+	LeatherCap = {
+		Name = "Leather Cap",
+		Type = "Armor",
+		equipSlot = "head",
+		armor = 3,
+		Color = Color3.fromRGB(139, 94, 60),
+		Description = "A boiled-leather cap.",
+	},
+	IronHelm = {
+		rarity = "Uncommon",
+		Name = "Iron Helm",
+		Type = "Armor",
+		equipSlot = "head",
+		armor = 8,
+		Color = Color3.fromRGB(170, 175, 185),
+		Description = "A plain iron helm.",
+	},
+	LeatherJerkin = {
+		Name = "Leather Jerkin",
+		Type = "Armor",
+		equipSlot = "chest",
+		armor = 10,
+		Color = Color3.fromRGB(125, 85, 55),
+		Description = "A sturdy leather jerkin.",
+	},
+	PaddedTrousers = {
+		Name = "Padded Trousers",
+		Type = "Armor",
+		equipSlot = "legs",
+		armor = 6,
+		Color = Color3.fromRGB(110, 100, 85),
+		Description = "Quilted trousers with leather knees.",
+	},
+	TravelBoots = {
+		Name = "Travel Boots",
+		Type = "Armor",
+		equipSlot = "feet",
+		armor = 4,
+		Color = Color3.fromRGB(100, 75, 50),
+		Description = "Worn but dependable boots.",
+	},
+	LeatherGloves = {
+		Name = "Leather Gloves",
+		Type = "Armor",
+		equipSlot = "hands",
+		armor = 3,
+		Color = Color3.fromRGB(135, 100, 70),
+		Description = "Supple leather gloves.",
+	},
+	CopperRing = {
+		rarity = "Uncommon",
+		Name = "Copper Ring",
+		Type = "Armor",
+		equipSlot = "ring",
+		armor = 1,
+		Color = Color3.fromRGB(200, 125, 80),
+		Description = "A ring with a faint protective ward.",
+	},
+	WardAmulet = {
+		rarity = "Rare",
+		Name = "Ward Amulet",
+		Type = "Armor",
+		equipSlot = "neck",
+		armor = 2,
+		Color = Color3.fromRGB(120, 200, 230),
+		Description = "A silver amulet humming with old magic.",
+	},
+	WoodenShield = {
+		Name = "Wooden Shield",
+		Type = "Armor",
+		equipSlot = "offhand",
+		armor = 8,
+		Color = Color3.fromRGB(150, 110, 65),
+		Description = "A round shield of braced planks.",
 	},
 }
 
@@ -263,16 +344,29 @@ ItemData.Placement = {
 	BanditCoin = { maxStack = 99 },
 }
 
--- Footprints (width, height) for FUTURE equipment categories. Data only: there are no such items
--- and no equipment system; no key here is an item id.
+-- Footprints (width, height) per equipment category. Applied to Armor items through EquipFootprint;
+-- no key here is an item id.
 ItemData.FootprintDefaults = {
 	shield = { width = 2, height = 4 },
 	helmet = { width = 2, height = 2 },
 	chest = { width = 2, height = 3 },
+	legs = { width = 2, height = 3 },
 	boots = { width = 2, height = 2 },
 	gloves = { width = 2, height = 2 },
 	ring = { width = 1, height = 1 },
 	amulet = { width = 1, height = 1 },
+}
+
+-- Armor equipSlot category -> FootprintDefaults key. Armor items never stack.
+ItemData.EquipFootprint = {
+	head = "helmet",
+	chest = "chest",
+	legs = "legs",
+	feet = "boots",
+	hands = "gloves",
+	ring = "ring",
+	neck = "amulet",
+	offhand = "shield",
 }
 
 for id, def in pairs(ItemData.Items) do
@@ -281,6 +375,14 @@ for id, def in pairs(ItemData.Items) do
 		def.width = def.width or placement.width
 		def.height = def.height or placement.height
 		def.maxStack = def.maxStack or placement.maxStack
+	end
+	if def.Type == "Armor" then
+		local footprint = ItemData.FootprintDefaults[ItemData.EquipFootprint[def.equipSlot]]
+		if footprint ~= nil then
+			def.width = def.width or footprint.width
+			def.height = def.height or footprint.height
+		end
+		def.maxStack = def.maxStack or 1
 	end
 	if def.rarity == nil then
 		def.rarity = ItemData.Defaults.rarity

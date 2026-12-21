@@ -537,7 +537,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "g4b loot commands: lootTake has no n or rev, take all, protocol-valid",
+		name = "g4b loot commands: whole-entry lootTake has no n or rev, take all, protocol-valid",
 		run = function(s)
 			local L = s.layout
 			local m = L.lootNewModel()
@@ -561,6 +561,56 @@ local cases: { Case } = {
 			L.lootApply(m, { t = "loot", bagId = 12, rev = 2, items = {} })
 			check(L.lootTakeAllCmd(m) == nil, "empty container: nothing to take")
 			check(L.lootView(m, {}, true).status == "Empty")
+		end,
+	},
+	{
+		name = "loot single take: plain click sends no n, Shift-click / right-click / [1] send n=1, valid",
+		run = function(s)
+			local L = s.layout
+			local m = L.lootNewModel()
+			check(L.lootClickCmd(m, 1, true) == nil and L.lootTakeCmd(m, 1, 1) == nil, "closed sends nothing")
+			L.lootApply(m, {
+				t = "loot",
+				bagId = 12,
+				rev = 1,
+				items = {
+					{ itemId = "Wood", count = 5, w = 1, h = 1 },
+					{ itemId = "IronSword", count = 1, w = 2, h = 4 },
+				},
+			})
+			local plain = L.lootClickCmd(m, 1, false)
+			validCommand(s.protocol, plain, "lootTake")
+			check(plain.itemId == "Wood" and plain.n == nil and plain.rev == nil, "plain click: whole entry")
+			local shift = L.lootClickCmd(m, 1, true)
+			validCommand(s.protocol, shift, "lootTake")
+			check(shift.itemId == "Wood" and shift.n == 1 and shift.rev == nil, "Shift-click: exactly one")
+			local one = L.lootTakeCmd(m, 1, 1) -- right-click and the [1] button
+			validCommand(s.protocol, one, "lootTake")
+			check(one.n == 1 and one.bagId == 12, "[1]: exactly one")
+			local okCmd = s.protocol.validateCommand(one)
+			check(okCmd.n == 1, "n survives validation")
+			-- only n = 1 is built by the UI; anything else sends nothing
+			for _, bad in { 0, 2, -1, 1.5, 0 / 0, "1", true } :: { any } do
+				check(L.lootTakeCmd(m, 1, bad) == nil, "UI builds only n = 1: " .. tostring(bad))
+			end
+			check(L.lootTakeCmd(m, 3, 1) == nil and L.lootClickCmd(m, 0, true) == nil, "bad index")
+			-- a single unit entry: the take-one button is hidden, Shift-click still takes the one unit
+			check(
+				L.lootShowTakeOne(m.items[1]) and not L.lootShowTakeOne(m.items[2]),
+				"[1] only for count > 1"
+			)
+			check(not L.lootShowTakeOne(nil) and not L.lootShowTakeOne({ count = 0 / 0 }), "bad item")
+			check(L.lootClickCmd(m, 2, true).n == 1, "Shift-click on a single unit")
+			-- closing blocks every take path
+			L.lootCloseCmd(m)
+			check(
+				L.lootClickCmd(m, 1, false) == nil and L.lootClickCmd(m, 1, true) == nil,
+				"closing: no take"
+			)
+			check(L.lootTakeCmd(m, 1, 1) == nil, "closing: no take one")
+			check(
+				type(L.LOOT_TAKE_HINT) == "string" and string.find(L.LOOT_TAKE_HINT, "Shift", 1, true) ~= nil
+			)
 		end,
 	},
 	{
@@ -663,6 +713,19 @@ local cases: { Case } = {
 			assert(has(grid, "Enum.KeyCode.Escape") and has(grid, "Close [Esc]"), "grid Close and Escape")
 			assert(has(panel, "Enum.KeyCode.Escape") and has(panel, "UiLayout.lootCloseCmd"), "guard")
 			assert(has(panel, "UiLayout.lootTakeCmd") and has(panel, "UiLayout.lootTakeAllCmd"), "guard")
+			-- single take: Shift via IsKeyDown only, right-click, the [1] button above the entry
+			assert(has(panel, "UiLayout.lootClickCmd(model, index, shift)"), "click uses lootClickCmd")
+			assert(
+				has(panel, "IsKeyDown(Enum.KeyCode.LeftShift)")
+					and has(panel, "IsKeyDown(Enum.KeyCode.RightShift)"),
+				"Shift detection"
+			)
+			assert(
+				has(panel, "MouseButton2Click") and has(panel, "UiLayout.lootTakeCmd(model, index, 1)"),
+				"guard"
+			)
+			assert(has(panel, "UiLayout.lootShowTakeOne(it)") and has(panel, "one.ZIndex = 5"), "[1] above")
+			assert(has(panel, "UiLayout.LOOT_TAKE_HINT"), "hint shown")
 			assert(
 				has(panel, "onLootClosed") and not has(panel, "rootFrame.Visible = false"),
 				"closes via server"
@@ -689,6 +752,49 @@ local cases: { Case } = {
 			assert(seen >= 10, "the scan found the Instance and enum uses")
 			local doc = s.read("docs/UI-DESIGN.md")
 			assert(has(doc, "557 x 429") and has(doc, "51 px"), "UI-DESIGN numbers corrected")
+		end,
+	},
+	{
+		name = "s4a invApplySnapshot keeps a whitelisted equipment copy; absent is {}",
+		run = function(s)
+			local L = s.layout
+			local m = L.invNewModel()
+			check(type(m.equipment) == "table" and #m.equipment == 0, "new model has no equipment")
+			check(L.invApplySnapshot(m, snap(1, {})))
+			check(type(m.equipment) == "table" and #m.equipment == 0, "absent equipment = {}")
+			local raw: { any } = {
+				{ slot = "head", instanceId = "i1", itemId = "LeatherCap", extras = { secret = 1 } },
+				{ slot = "chest", instanceId = "i2", itemId = "LeatherJerkin" },
+			}
+			local withEq: any = snap(2, {})
+			withEq.equipment = raw
+			check(L.invApplySnapshot(m, withEq))
+			check(
+				#m.equipment == 2
+					and m.equipment[1].slot == "head"
+					and m.equipment[2].itemId == "LeatherJerkin"
+			)
+			check(m.equipment[1].extras == nil, "unknown fields are not copied")
+			check(m.equipment[1] ~= raw[1], "deep copy, not the same table")
+			local bad: any = snap(3, {})
+			local badList: { any } = {
+				{ slot = "head", instanceId = "i1", itemId = "LeatherCap" },
+				{ slot = 5, instanceId = "i2", itemId = "x" },
+				{ slot = "legs", instanceId = "i3" },
+				"junk",
+				{ slot = "feet", instanceId = "i4", itemId = "TravelBoots" },
+			}
+			bad.equipment = badList
+			check(L.invApplySnapshot(m, bad))
+			check(#m.equipment == 2 and m.equipment[2].slot == "feet", "bad entries dropped")
+			local dropped: any = snap(4, {})
+			dropped.equipment = "nope"
+			check(L.invApplySnapshot(m, dropped))
+			check(#m.equipment == 0, "non-table equipment = {}")
+			check(
+				L.invApplySnapshot(m, snap(5, {})) and #m.equipment == 0,
+				"later snapshot without it clears"
+			)
 		end,
 	},
 }

@@ -8,6 +8,7 @@ type Case = { name: string, run: (any) -> () }
 local SERVER = "src/server/EldoriaServer.server.luau"
 local PORT = "src/server/EldoriaSurvivorCorePort.luau"
 local PERSISTENCE = "src/server/EldoriaPersistence.server.luau"
+local LOAD_GATE = "src/server/PlayerLoadGate.luau"
 local CLIENT = "src/client/EldoriaCombat.client.luau"
 
 -- Pure scanner: unique numeric asset ids in a source text (digit runs only, so engine paths such as
@@ -1313,30 +1314,54 @@ local cases: { Case } = {
 			assert(not string.find(text, "savePlayer", 1, true), "no save function")
 			assert(not string.find(text, "PlayerRemoving", 1, true), "no save on leave")
 			assert(string.find(text, "store:GetAsync(key(player))", 1, true), "read path must stay")
+			-- Applying saved data is delegated to the pure PlayerLoadGate.applyLoadedProfile (behaviour
+			-- tests in PlayerLoadGateCases); the wiring only supplies the real dependencies.
 			assert(
-				string.find(text, 'player:SetAttribute("HasSavedRace", raceApplicable)', 1, true),
-				"HasSavedRace must stay and depend on savedRaceApplicable"
-			)
-			-- Fail safe: a saved race is reported only with the bridge and a valid RaceData id.
-			local fnAt = string.find(text, "local function savedRaceApplicable(player, data)", 1, true)
-			local fnEnd = string.find(text, "\nend\n", fnAt or 1, true)
-			assert(fnAt and fnEnd, "savedRaceApplicable missing")
-			local fn = string.sub(text, fnAt, fnEnd)
-			assert(string.find(fn, "if not setRaceBridge then", 1, true), "bridge must be required")
-			assert(string.find(fn, "if not RaceData.Get(data.Race) then", 1, true), "race must be valid")
-			assert(string.find(fn, "warn(", 1, true), "fail-safe path must warn")
-			assert(
-				string.find(text, "local raceApplicable = savedRaceApplicable(player, data)", 1, true),
-				"onPlayerAdded must evaluate savedRaceApplicable"
+				string.find(text, 'player:SetAttribute("HasSavedRace", sent)', 1, true),
+				"HasSavedRace must stay and report whether the saved race was sent"
 			)
 			assert(
 				string.find(
 					text,
-					"if raceApplicable then\n\t\tsetRaceBridge:Fire(player, data.Race)",
+					"return PlayerLoadGate.applyLoadedProfile(data, applyDeps(player))",
 					1,
 					true
 				),
-				"race bridge must fire only for an applicable race"
+				"onPlayerAdded must apply through applyLoadedProfile"
+			)
+			for _, direct in ipairs({
+				"setRaceBridge:Fire",
+				"setInventoryBridge:Fire",
+				"equipToolBridge:Fire",
+			}) do
+				assert(
+					not string.find(text, direct, 1, true),
+					"no direct bridge fire in persistence: " .. direct
+				)
+			end
+			-- Fail safe: a saved race is sent only with the bridge and a valid RaceData id.
+			assert(string.find(text, "fireRace = sender(setRaceBridge, player),", 1, true), "race sender")
+			assert(
+				string.find(text, "return RaceData.Get(race) ~= nil", 1, true),
+				"race must be valid in RaceData"
+			)
+			local gate = io.read(LOAD_GATE)
+			local fnAt = string.find(gate, "function PlayerLoadGate.applyLoadedProfile(", 1, true)
+			local fnEnd = string.find(gate, "\nend\n", fnAt or 1, true)
+			assert(fnAt and fnEnd, "applyLoadedProfile missing")
+			local fn = string.sub(gate, fnAt, fnEnd)
+			assert(string.find(fn, "if deps.fireRace == nil then", 1, true), "bridge must be required")
+			assert(
+				string.find(fn, "elseif not deps.isValidRace(data.Race) then", 1, true),
+				"race must be valid"
+			)
+			assert(string.find(fn, "deps.warn(", 1, true), "fail-safe path must warn")
+			local raceSend =
+				string.find(fn, "if plan.race ~= nil then\n\t\tlocal ok, err = pcall(deps.fireRace", 1, true)
+			local raceFlag = string.find(fn, "setHasSavedRace(ok)", 1, true)
+			assert(
+				raceSend and raceFlag and raceSend < raceFlag,
+				"race must be sent only when applicable; HasSavedRace set after the send returned"
 			)
 			assert(string.find(text, '"EldoriaPlayerData_v1"', 1, true), "DataStore key changed")
 			assert(
