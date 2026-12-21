@@ -296,7 +296,11 @@ local function applyRace(character, raceId)
 		end
 	end
 	if not approved then
-		CreatureFactory.ApplyRaceAppearance(character, raceId)
+		-- pcall: a failure here must not skip the final appearance revision bump below.
+		local okAppearance, appearanceErr = pcall(CreatureFactory.ApplyRaceAppearance, character, raceId)
+		if not okAppearance then
+			warn("[Eldoria] Could not apply " .. raceId .. " appearance: " .. tostring(appearanceErr))
+		end
 	end
 	character:SetAttribute("EldoriaVisualStatus", approved and "Approved" or "Prototype")
 	if humanoid and humanoid.RigType == Enum.HumanoidRigType.R15 then
@@ -327,6 +331,11 @@ local function applyRace(character, raceId)
 		label.TextStrokeTransparency = 0.4
 		label.Parent = billboard
 	end
+
+	-- S5b: appearance revision, bumped LAST (after the outfit and every yield above) so the
+	-- equipment visuals applier rebuilds the worn armor on the final body and outfit.
+	local rev = character:GetAttribute("EldoriaAppearanceRev")
+	character:SetAttribute("EldoriaAppearanceRev", (if type(rev) == "number" then rev else 0) + 1)
 end
 
 local function onCharacterAdded(player, character)

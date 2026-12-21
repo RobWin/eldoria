@@ -102,10 +102,10 @@ local cases: { Case } = {
 			for _, inst in ipairs(out.overflow) do
 				if inst.itemId == "Wood" then
 					stacks += 1
-					assert(inst.quantity <= 99, "stack within maxStack")
+					assert(inst.quantity <= 10, "stack within maxStack")
 				end
 			end
-			assert(stacks == 3, "250 wood = 99+99+52")
+			assert(stacks == 25, "250 wood = 25 stacks of 10")
 		end,
 	},
 	{
@@ -281,7 +281,12 @@ local cases: { Case } = {
 				assert(def.height >= 1 and def.height % 1 == 0, "height " .. id)
 				assert(type(def.canRotate) == "boolean", "canRotate " .. id)
 				assert(def.maxStack >= 1 and def.maxStack % 1 == 0, "maxStack " .. id)
-				assert(def.maxStack == (def.Type == "Tool" and 1 or 99), "default maxStack " .. id)
+				assert(def.Type ~= "Tool" or def.maxStack == 1, "tools never stack " .. id)
+				assert(def.maxStack <= 99, "maxStack ceiling " .. id)
+				assert(
+					ctx.items.Wood.maxStack == 10 and ctx.items.BanditCoin.maxStack == 99,
+					"explicit placement stacks"
+				)
 			end
 		end,
 	},

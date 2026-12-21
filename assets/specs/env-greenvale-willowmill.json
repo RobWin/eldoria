@@ -1,0 +1,209 @@
+{
+  "id": "env-greenvale-willowmill",
+  "category": "environment",
+  "description": "Willowmill: timber-frame water mill (millhouse, static overshot wheel, headrace flume, tail race) on the 16-stud grid.",
+  "maxTriangles": 12000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 4 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    59.42,
+    52.196,
+    32.115
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ROOT = forward-most lower corner of the grid footprint; each MOD object pivots on its grid-cell minimum corner",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "millhouse",
+      "role": "structure",
+      "triangles": 2904,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        3,
+        2,
+        2
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "stone ground storey, jettied timber-frame upper storey, red-tile gable roof, hoist dormer, chimney",
+      "extentStuds": [
+        52.36,
+        38.82,
+        32.11
+      ]
+    },
+    {
+      "name": "waterwheel",
+      "role": "static-piece",
+      "triangles": 1084,
+      "cell_origin_m": [
+        13.44,
+        4.48,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "overshot wheel as a separate STATIC piece (no animation); axle axis along X",
+      "extentStuds": [
+        8.61,
+        14.91,
+        14.91
+      ]
+    },
+    {
+      "name": "headrace-flume",
+      "role": "static-piece",
+      "triangles": 364,
+      "cell_origin_m": [
+        13.44,
+        4.48,
+        0
+      ],
+      "cell_modules": [
+        1,
+        2,
+        2
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "raised wooden launder on three trestles, ends over the wheel top; stone sluice pier at the rear",
+      "extentStuds": [
+        7.5,
+        26.12,
+        21.0
+      ]
+    },
+    {
+      "name": "tail-race",
+      "role": "static-piece",
+      "triangles": 496,
+      "cell_origin_m": [
+        13.44,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        2,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "stone-lined channel under the wheel with a water-coloured surface slab",
+      "extentStuds": [
+        8.89,
+        32.0,
+        3.89
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-greenvale-willowmill-collision.glb",
+    "proxies": [
+      {
+        "name": "COL millhouse walls",
+        "module": "millhouse",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL millhouse roof",
+        "module": "millhouse",
+        "fidelity": "Hull",
+        "triangles": 8
+      },
+      {
+        "name": "COL waterwheel",
+        "module": "waterwheel",
+        "fidelity": "Hull",
+        "triangles": 60
+      },
+      {
+        "name": "COL flume trough",
+        "module": "headrace-flume",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flume sluice",
+        "module": "headrace-flume",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flume trestle 7.0",
+        "module": "headrace-flume",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flume trestle 9.8",
+        "module": "headrace-flume",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flume trestle 12.5",
+        "module": "headrace-flume",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL race kerb",
+        "module": "tail-race",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Greenvale | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "greenvale-trim (1024x1024, 4x4 cells of 256 px, 240 px periodic core + 8 px wrapped gutter)",
+    "files": [
+      "assets/textures/greenvale/greenvale-trim-albedo.png",
+      "assets/textures/greenvale/greenvale-trim-normal.png",
+      "assets/textures/greenvale/greenvale-trim-roughness.png"
+    ],
+    "uvPeriodStuds": 16.0,
+    "texelsPerStud": 15.0,
+    "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
+    "mossSwitchedFaces": {
+      "lod0": 85
+    },
+    "provenance": "procedural: generated by tools/gen/gv_trim.py from fixed seeds (numpy FFT noise, Voronoi, analytic patterns); no photo, scan, external image, generative service, concept board or Eldoria Design Pack content was read or derived",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; SurfaceAppearance not created; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-greenvale-willowmill.blend",
+  "generator": "tools/gen/greenvale_hero.py (greenvale_landmarks.build_willowmill)",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Water wheel is a separate static piece; no animation, particles or sounds."
+}

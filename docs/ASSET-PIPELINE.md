@@ -41,3 +41,9 @@ See [ENVIRONMENT-SLICE-CATALOG.md](ENVIRONMENT-SLICE-CATALOG.md): 46 first-party
   `blender --background --factory-startup --disable-autoexec assets/source/eldoria-environment-library-v2.blend --python tools/gen/validate_kit.py -- assets/specs/environment-library-v2.json` (exit code 1 on failure).
 - Export FBX for Studio with `tools/export-roblox-fbx.py -- <out-dir> [<library-collection>] [<root-prefixes>]`.
 - Passing QA and previews are not production approval: Studio import, collision, pivots and the art review against the concept boards are still manual.
+
+## Greenvale hero slice (candidates)
+
+See [GREENVALE-HERO-KIT.md](GREENVALE-HERO-KIT.md): three landmarks (Willowmill, Kingsbridge, Sunken Abbey) and eight scatter assets, each one `.blend` per id at stud scale (1 unit = 1 stud) with modules and collision proxies (LODs for the scatter assets). Candidates only; not imported or uploaded.
+
+Texturing: one shared trim-sheet set per realm, convention and measured costs in [TRIM-SHEET-CONVENTION.md](TRIM-SHEET-CONVENTION.md); Studio import test procedure in [GREENVALE-STUDIO-IMPORT-TEST.md](GREENVALE-STUDIO-IMPORT-TEST.md) (not yet executed).
