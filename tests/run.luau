@@ -1001,6 +1001,37 @@ for _, case in ipairs(require("./shared/TransactionCoreCases")) do
 	})
 end
 
+-- #12 T05 preparation: TransactionCore hardening (H1-H3) and checkSection, plus the pure, unwired
+-- reconciler planner executed against the core and the test-only spec fixture.
+for _, case in ipairs(require("./shared/TransactionCoreHardeningCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			core = transactionCore,
+			makeFixtures = require("./shared/TransactionSpecFixtures"),
+			encodeJson = function(value: any): string
+				return serde.encode("json", value)
+			end,
+		},
+	})
+end
+local transactionReconciler = luau.load(fs.readFile("src/shared/Eldoria/TransactionReconciler.luau"), {
+	debugName = "TransactionReconciler",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/TransactionReconcilerCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			core = transactionCore,
+			reconciler = transactionReconciler,
+			makeFixtures = require("./shared/TransactionSpecFixtures"),
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
+
 -- Telemetry adapter (fake AnalyticsService and Enum) and lifecycle root (fake telemetry/players/scheduler).
 local telemetryAdapter = luau.load(fs.readFile("src/server/TelemetryAdapter.luau"), {
 	debugName = "TelemetryAdapter",
