@@ -229,6 +229,24 @@ local movementModifiers = luau.load(fs.readFile("src/shared/Eldoria/MovementModi
 for _, case in ipairs(require("./shared/MovementModifiersCases")) do
 	table.insert(suites, { case = case, subject = { modifiers = movementModifiers, read = fs.readFile } })
 end
+-- Movement 2b (pure): dodge cost, cooldown and i-frames (fake clock) plus the vendor DodgeProvider slot.
+local dodgeRules = luau.load(fs.readFile("src/shared/Eldoria/DodgeRules.luau"), {
+	debugName = "DodgeRules",
+	injectGlobals = true,
+})()
+local dodgeProviderSource = fs.readFile("src/shared/SurvivorCore/systems/DodgeProvider.luau")
+for _, case in ipairs(require("./shared/DodgeRulesCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			rules = dodgeRules,
+			loadProvider = function()
+				return luau.load(dodgeProviderSource, { debugName = "DodgeProvider", injectGlobals = true })()
+			end,
+			read = fs.readFile,
+		},
+	})
+end
 -- Movement 2a vendor SpeedModifier slot (fail open), loaded fresh per case.
 local speedModifierSource = fs.readFile("src/shared/SurvivorCore/systems/SpeedModifier.luau")
 for _, case in ipairs(require("./shared/SpeedModifierCases")) do

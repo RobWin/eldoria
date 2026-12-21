@@ -1510,7 +1510,7 @@ local cases: { Case } = {
 			)
 			-- The remote contract the Eldoria clients rely on: boolean-only SprintIntent and StanceIntent.
 			local _, events = string.gsub(vendor, "Remotes%.event%(", "")
-			assert(events == 2, "SurvivorCore Movement must create exactly two remotes")
+			assert(events == 3, "SurvivorCore Movement must create exactly three remotes")
 			assert(string.find(vendor, 'Remotes.event("SprintIntent")', 1, true), "SprintIntent remote")
 			assert(
 				string.find(vendor, 'if typeof(wantsToSprint) ~= "boolean" then', 1, true),
@@ -1528,6 +1528,69 @@ local cases: { Case } = {
 				"LoadGate"
 			)
 			assert(string.find(vendor, "if not LoadGate.allows(player) then", 1, true), "stance load gate")
+			-- Movement 2b: DodgeIntent is payload-free; refused when dead/unspawned, before load, on
+			-- cooldown or without Energy; Energy spent exactly once through SurvivalStats.adjust and the
+			-- regen delay restarts; the dodge state is cleared on spawn and on PlayerRemoving.
+			assert(string.find(vendor, 'Remotes.event("DodgeIntent")', 1, true), "DodgeIntent remote")
+			assert(
+				string.find(
+					vendor,
+					"dodgeRemote.OnServerEvent:Connect(function(player)\n\t\tonDodgeIntent(player)\n\tend)",
+					1,
+					true
+				),
+				"DodgeIntent must not read a payload"
+			)
+			assert(
+				string.find(vendor, "local DodgeProvider = require(script.Parent.DodgeProvider)", 1, true),
+				"DodgeProvider"
+			)
+			local dodgeAt = string.find(vendor, "local function onDodgeIntent(player: Player)", 1, true)
+			local dodgeEnd = dodgeAt and string.find(vendor, "\nend\n", dodgeAt, true)
+			assert(dodgeAt and dodgeEnd, "onDodgeIntent missing")
+			local dodge = string.sub(vendor, dodgeAt :: number, dodgeEnd :: number)
+			local function dpos(needle: string): number
+				local pos = string.find(dodge, needle, 1, true)
+				assert(pos, "onDodgeIntent missing: " .. needle)
+				return pos :: number
+			end
+			local dead = dpos(
+				"humanoid.Parent == nil or humanoid.Health <= 0 or not character then\n\t\treturn -- dead"
+			)
+			local loadGate = dpos("if not LoadGate.allows(player) then\n\t\treturn -- profile not loaded")
+			local noRules = dpos("if rules == nil then\n\t\treturn -- no rules installed: fail closed")
+			local can = dpos("if not rules.canDodge(dodge, now, energyOf(player), dodgeCfg) then\n\t\treturn")
+			local begin = dpos("rules.start(dodge, now, dodgeCfg)")
+			local spend = dpos('SurvivalStats.adjust(player, "Energy", -dodgeCfg.energyCost)')
+			local reset = dpos("state.lastEnergyUseTime = now")
+			local seq = dpos("character:SetAttribute(DODGE_SEQ_ATTRIBUTE, state.dodgeSeq)")
+			dpos(
+				"character:SetAttribute(DODGE_UNTIL_ATTRIBUTE, workspace:GetServerTimeNow() + dodgeCfg.dashDuration)"
+			)
+			assert(
+				dead < loadGate and loadGate < noRules and noRules < can and can < begin and begin < spend,
+				"all refusals before any mutation"
+			)
+			assert(spend < reset and reset < seq, "spend, then regen delay, then publish")
+			local _, spends = string.gsub(dodge, "SurvivalStats%.adjust%(", "")
+			assert(spends == 1, "dodge spends Energy exactly once")
+			assert(not string.find(dodge, 'Energy", %+', 1, false), "dodge never refunds Energy")
+			local _, adjusts = string.gsub(vendor, "SurvivalStats%.adjust%(", "")
+			assert(adjusts == 4, "Energy writes: jump, sprint drain, regen, dodge; got " .. adjusts)
+			local setupDodge = section("local function setupCharacter(", "\nend\n")
+			assert(
+				string.find(setupDodge, "state.dodge = nil -- every spawn starts without dodge", 1, true),
+				"spawn clears the dodge state"
+			)
+			local removeDodge = section("local function removePlayer(", "\nend\n")
+			assert(
+				string.find(removeDodge, "state.dodge = nil", 1, true),
+				"PlayerRemoving clears the dodge state"
+			)
+			assert(
+				string.find(vendor, "return rules.isInvulnerable(state.dodge, os.clock()) == true", 1, true),
+				"isDodging reads the i-frames"
+			)
 			assert(
 				string.find(
 					vendor,
@@ -1671,7 +1734,29 @@ local cases: { Case } = {
 			within(body, 'type(ctx.damage) == "number" and ctx.damage > 0')
 			within(body, "hitSlow[player] = nil -- a new life starts without hit-slow")
 			within(body, "Players.PlayerRemoving:Connect(function(player)\n\t\t\thitSlow[player] = nil")
-			assert(not string.find(body, "IncomingDamage", 1, true), "hit-slow must not use IncomingDamage")
+			-- Movement 2b: the only IncomingDamage use in startMovement is the single i-frame/armor hook;
+			-- hit-slow stays on Hooks listeners (noteHit is never called from the hook).
+			local _, idUses = string.gsub(body, "IncomingDamage%)%.set%(", "")
+			assert(idUses == 1, "exactly one IncomingDamage.set in startMovement")
+			local _, idNames = string.gsub(body, "root%.systems%.IncomingDamage", "")
+			assert(idNames == 1, "startMovement names the IncomingDamage module once")
+			local hookAt = within(body, "require(root.systems.IncomingDamage).set(function(player, raw)")
+			local hookEnd = string.find(body, "\n\t\tend)\n", hookAt, true)
+			assert(hookEnd, "hook end")
+			local hookText = string.sub(body, hookAt, hookEnd :: number)
+			assert(not string.find(hookText, "noteHit", 1, true), "hit-slow must not use IncomingDamage")
+			assert(not string.find(hookText, "hitSlow", 1, true), "hit-slow must not use IncomingDamage")
+			-- Movement 2b: dodge rules validated with the other configs and installed before start.
+			local dodgeValidate = within(body, "DodgeRules.validate(dodgeCfg)")
+			within(body, 'error("dodge config rejected: "')
+			local dodgeSet = within(body, "require(root.systems.DodgeProvider).set(DodgeRules, dodgeCfg)")
+			assert(modValidate < dodgeValidate and dodgeValidate < energy, "dodge config validated early")
+			assert(
+				dodgeSet < start and hookAt < start,
+				"DodgeProvider.set and the hook before Movement.start"
+			)
+			local _, dodgeProviders = string.gsub(port, "DodgeProvider%)%.set%(", "")
+			assert(dodgeProviders == 1, "exactly one DodgeProvider install")
 			assert(
 				not string.find(body, "HealthChanged", 1, true),
 				"limp reads Health per tick, no connection"
@@ -1694,7 +1779,7 @@ local cases: { Case } = {
 			assert(starts == 1, "Movement.start must be called exactly once")
 			-- The port never destroys SprintIntent or StanceIntent by name.
 			for line in string.gmatch(port, "[^\n]+") do
-				for _, remoteName in ipairs({ "SprintIntent", "StanceIntent" }) do
+				for _, remoteName in ipairs({ "SprintIntent", "StanceIntent", "DodgeIntent" }) do
 					if string.find(line, remoteName, 1, true) then
 						assert(
 							not string.find(line, "Destroy", 1, true),
