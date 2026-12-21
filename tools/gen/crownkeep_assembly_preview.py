@@ -72,10 +72,7 @@ def scene(distant, out, figure_at):
     w.color = (0.55, 0.65, 0.78)
     sc.world = w
     if distant:
-        parts = {"tower-sw": (0, 0, 0, (32, 32), (0, 0)), "tower-se": (1, 90, 0, (32, 32), (5, 0)), "tower-ne": (2, 180, 0, (32, 32), (5, 5)), "tower-nw": (3, 270, 0, (32, 32), (0, 5)),
-                 "gatehouse": (4, 0, 0, None, None), "wall-west": (5, 0, 0, None, None)}
-        for o in load("distant"):
-            pass  # distant parts are already authored in place
+        load("distant")  # parts are authored in assembled positions
     else:
         sw = load("corner-tower")
         for rot, cell in ((0, (0, 0)), (90, (5, 0)), (180, (5, 5)), (270, (0, 5))):

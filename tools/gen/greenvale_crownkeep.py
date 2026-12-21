@@ -73,8 +73,8 @@ def wall_run(a, xa, xb, yc, rng, m, tag="w", damage=0.3):
     L, xc = xb - xa, (xa + xb) / 2
     prof = [(yc - 1.55, 0), (yc + 1.55, 0), (yc + 1.0, 1.4), (yc + 1.0, WALK), (yc - 1.0, WALK), (yc - 1.0, 1.4)]
     C.slab(a, f"{tag} body", prof, L, st, loc=(xc, 0, 0), axis="X", bevel=0.03)
-    bx(a, f"{tag} plinth course", (L + 0.05, 0.2, 0.2), dk, loc=(xc, yc - 1.42, 1.4))
-    bx(a, f"{tag} coping", (L + 0.05, 0.7, 0.2), dk, loc=(xc, yc - 0.65, WALK + 0.0))
+    bx(a, f"{tag} plinth course", (L, 0.2, 0.2), dk, loc=(xc, yc - 1.05, 1.4))
+    bx(a, f"{tag} coping", (L, 0.7, 0.2), dk, loc=(xc, yc - 0.65, WALK))
     crenels(a, (xa, yc - 0.75, WALK), (xb, yc - 0.75, WALK), WALK, st, rng, damage=damage, tag=tag)
     bx(a, f"{tag} inner curb", (L, 0.3, 0.45), st, loc=(xc, yc + 0.85, WALK + 0.22))
     for k, xs in enumerate([xa + 1.5 + i * 3.1 for i in range(int((L - 2.0) / 3.1) + 1)]):
@@ -172,7 +172,7 @@ def build_tower():
     secs = []
     for z, r in zs:
         t = (z - 9.3) / 6.0
-        secs.append((z, ring(cx + 0.22 * t, cy + 0.1 * t, r, n, 8 + 0 * 1, [1 + (j - 1) * 0.5 for j in jit])))
+        secs.append((z, ring(cx + 0.22 * t, cy + 0.1 * t, r, n, 8, [1 + (j - 1) * 0.5 for j in jit])))
     secs.append((15.7, [(cx + 0.26, cy + 0.12)]))
     C.loft(a, "roof", secs, roof, bevel=0)
     banner_pole(a, cx + 0.26, cy + 0.12, 15.6, 1.8, cloth, iron)
@@ -182,7 +182,7 @@ def build_tower():
     sm = b.new_parts()
     wall_run(a, 0.0, cx, MOD / 2, rng, wm, tag="stuby", damage=0.25)
     sp = [o for o in b.parts_since(sm) if o.name.startswith(a.name) and "stuby" in o.name]
-    place(sp, -90.0, (0, 0, 0), (MOD / 2, 2 * MOD, 0))
+    place(sp, -90.0, (0, 0, 0), (0, 2 * MOD, 0))
     for k in range(4):
         C.foliage(a, f"moss base {k}", 0.5, moss, loc=(cx + 3.9 * math.cos(math.radians(60 + k * 80)), cy + 3.9 * math.sin(math.radians(60 + k * 80)), 0.22),
                   seed=7210 + k, lobes=2, detail=0, squash=0.45, jag=0.2)
@@ -208,9 +208,7 @@ def build_keep():
     def sq(h, ox=0.0, oy=0.0):
         js = [(rng.uniform(-0.06, 0.06), rng.uniform(-0.06, 0.06)) for _ in range(4)]
         return [(c + ox + sx * h + jx, c + oy + sy * h + jy) for (sx, sy), (jx, jy) in zip(((-1, -1), (1, -1), (1, 1), (-1, 1)), js)]
-    secs = [(0.0, sq(6.6)), (2.0, sq(5.5)), (11.0, sq(5.2)), (11.0, sq(5.2)), (11.5, sq(5.65)), (12.2, sq(5.65))]
-    # drop duplicate section (zero-height) for a clean loft
-    secs = [secs[0], secs[1], secs[2], secs[4], secs[5]]
+    secs = [(0.0, sq(6.6)), (2.0, sq(5.5)), (11.0, sq(5.2)), (11.5, sq(5.65)), (12.2, sq(5.65))]
     C.loft(a, "shaft", secs, st, bevel=0.03)
     # deck parapet ring
     h = 5.4
@@ -292,8 +290,6 @@ def build_gate():
         xc = (xa + xb) / 2
         C.slab(a, f"tower {side}", [(y0 - 0.5, 0), (y1 + 0.3, 0), (y1, 1.6), (y1, H), (y0, H), (y0, 1.6)], w, st, loc=(xc, 0, 0), axis="X", bevel=0.03)
         bx(a, f"tower collar {side}", (w + 0.5, D + 0.5, 0.35), dk, loc=(xc, (y0 + y1) / 2, H - 0.1))
-        for k, (px, py) in enumerate(((xa + 0.3, y0 + 0.3), (xb - 0.3, y0 + 0.3), (xa + 0.3, y1 - 0.3), (xb - 0.3, y1 - 0.3))):
-            pass
         x0, x1 = xa - 0.2, xb + 0.2
         for i, (p, q) in enumerate((((x0, y0 - 0.2), (x1, y0 - 0.2)), ((x1, y0 - 0.2), (x1, y1 + 0.2)), ((x1, y1 + 0.2), (x0, y1 + 0.2)), ((x0, y1 + 0.2), (x0, y0 - 0.2)))):
             crenels(a, (*p, H), (*q, H), H, st, rng, thick=0.5, pitch=2.0, h=0.95, low=0.7, damage=0.3, tag=f"{side}{i}")
@@ -438,7 +434,7 @@ def build_distant():
         raise SystemExit(f"distant triangles {total} > cap {DISTANT_MAX_TRIS}")
     return b, extra("Crownkeep distant vista version: whole 7x7-cell castle as 9 low-poly single-material parts (possible later SLIM candidate; nothing depends on SLIM).", DISTANT_MAX_TRIS,
                     "ROOT = castle SW corner; each MOD pivots on its grid-cell min corner in the assembled castle layout (place all 9 at ROOT)",
-                    "One material (flat stone) by decision; roofs/banners are not colour-separated. 9 parts because 112 studs exceeds the 64-stud streaming rule.", "build_distant")
+                    "One material (flat stone) by decision; no collision proxies (set CanCollide off on import); roofs/banners are not colour-separated. 9 parts because 112 studs exceeds the 64-stud streaming rule.", "build_distant")
 
 
 BUILDERS = {PREFIX + "wall-straight": build_wall, PREFIX + "corner-tower": build_tower, PREFIX + "keep": build_keep,

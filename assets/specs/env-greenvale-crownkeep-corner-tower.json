@@ -6,8 +6,8 @@
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "per-asset cap 3000 declared in tools/gen/greenvale_crownkeep.py before measuring (per-module hero cap 3000 still enforced at generation)",
   "dimensions": [
-    31.832,
-    32.036,
+    31.743,
+    31.947,
     62.893
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
@@ -44,8 +44,8 @@
       ],
       "note": "round (11-sided, uneven) corner tower with machicolation corbels, leaning conical roof, banner pole; wall stubs toward +X and +Y",
       "extentStuds": [
-        31.83,
-        32.04,
+        31.74,
+        31.95,
         62.89
       ]
     }

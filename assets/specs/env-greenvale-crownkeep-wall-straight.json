@@ -6,7 +6,7 @@
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "per-asset cap 3000 declared in tools/gen/greenvale_crownkeep.py before measuring (per-module hero cap 3000 still enforced at generation)",
   "dimensions": [
-    48.179,
+    48.0,
     13.275,
     31.348
   ],
@@ -42,7 +42,7 @@
       ],
       "note": "curtain wall, walk at 7.0 m, outer face -Y, merlons with gaps and stumps, arrow slits, moss/ivy; ends are plain cuts for chaining",
       "extentStuds": [
-        48.18,
+        48.0,
         13.27,
         31.35
       ]

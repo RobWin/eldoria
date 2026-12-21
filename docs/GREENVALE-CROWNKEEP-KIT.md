@@ -8,18 +8,18 @@ Measured from `assets/reports/<id>.build.json` and `validate-asset-exports.mjs` 
 
 | Id | Cells | LOD0 tris | Extent (studs) | Materials | Collision proxies |
 | --- | --- | ---: | --- | ---: | --- |
-| `env-greenvale-crownkeep-wall-straight` | 3x1 | 828 | 48.2 x 13.3 x 31.3 | 4 | 3 (Box, Box, Hull), 36 tris |
-| `env-greenvale-crownkeep-corner-tower` | 2x2 | 1566 | 31.8 x 32.0 x 62.9 | 6 | 4 (Hull, Box, Box), 68 tris |
-| `env-greenvale-crownkeep-keep` | 3x3 | 2266 | 47.2 x 49.1 x 62.9 | 6 | 6 (Hull + Boxes), 72 tris |
+| `env-greenvale-crownkeep-wall-straight` | 3x1 | 828 | 48.0 x 13.3 x 31.3 | 4 | 3 (Box, Box, Hull), 36 tris |
+| `env-greenvale-crownkeep-corner-tower` | 2x2 | 1566 | 31.7 x 31.9 x 62.9 | 6 | 3 (Hull, Box, Box), 68 tris |
+| `env-greenvale-crownkeep-keep` | 3x3 | 2242 | 47.2 x 49.1 x 62.9 | 6 | 6 (Hull + Boxes), 72 tris |
 | `env-greenvale-crownkeep-gatehouse` | 3x2 | 1506 | 49.9 x 29.3 x 58.1 | 6 | 3 Box, 36 tris |
 | `env-greenvale-crownkeep-rampart-stair` | 3x1 | 456 | 47.6 x 10.7 x 31.1 | 3 | 1 ramp Hull, 12 tris |
 | `env-greenvale-crownkeep-distant` | 9 parts | 924 | 110.7 x 110.7 x 61.4 (assembled) | 1 | none (vista, CanCollide off) |
 
-Every module is below 64 studs in every axis (tallest 62.9, wall 48.2 is slightly over its 48-stud cell because of merlon jitter); module triangle cap 3000 (hero budget), distant total cap 1200 declared before measuring and patched into its spec.
+Every module is below 64 studs in every axis (tallest 62.9); module triangle cap 3000 (hero budget), distant total cap 1200 declared before measuring and patched into its spec.
 
 ## Assembly (cells of 16 studs, 7 x 7 = 112 x 112 studs)
 
-Four corner towers (2x2) at the corners, gatehouse (3x2) at x[2,5) y[0,2), straight walls (3x1) west x[0,1) y[2,5), east x[6,7) y[2,5) and back x[2,5) y[6,7), keep (3x3) at x[2,5) y[3,6) with a one-cell courtyard row y[2,3) between gate and keep. Rotate modules in 90-degree steps about Z only, never mirror: the tower is symmetric about its diagonal (stubs toward +X and +Y), so SW = 0, SE = 90, NE = 180, NW = 270 degrees about the 2x2 block centre; walls are authored along +X with the outer face at -Y (west wall -90, east 90, back 180). `tools/gen/crownkeep_assembly_preview.py` does exactly this for the preview renders (it is the only assembly check so far; nothing is assembled in Studio). The rampart stair (3x1, climbs +X to the 7.0 m wall walk) is **not placed** in the preview assembly: its attachment points to the walls are not worked out yet.
+Four corner towers (2x2) at the corners, gatehouse (3x2) at x[2,5) y[0,2), straight walls (3x1) west x[0,1) y[2,5), east x[6,7) y[2,5) and back x[2,5) y[6,7), keep (3x3) at x[2,5) y[3,6) with a one-cell courtyard row y[2,3) between gate and keep. Rotate modules in 90-degree steps about Z only, never mirror: the tower stubs (+X and +Y) are meant to be mirror images about its diagonal; verify the joins in Studio, so SW = 0, SE = 90, NE = 180, NW = 270 degrees about the 2x2 block centre; walls are authored along +X with the outer face at -Y (west wall -90, east 90, back 180). `tools/gen/crownkeep_assembly_preview.py` does exactly this for the preview renders (it is the only assembly check so far; nothing is assembled in Studio). The rampart stair (3x1, climbs +X to the 7.0 m wall walk) is **not placed** in the preview assembly: its attachment points to the walls are not worked out yet.
 
 `env-greenvale-crownkeep-distant` is the same castle as nine single-material low-poly MOD parts placed in assembled positions (pivot at the part's cell corner; all nine share the castle ROOT). Nine parts because the assembled 112 studs exceed the 64-stud streaming rule. It is a possible later SLIM candidate; SLIM is unproven and nothing may depend on it.
 
@@ -54,7 +54,7 @@ This is **blockout-plus, not production art**; triangle counts say nothing about
 - The assembled castle reads clearly as a medieval keep-and-curtain-wall castle from the three-quarter and far views: conical tower roofs, crenellated walls, gatehouse, tall keep with turrets. At the far camera the red roofs and keep carry the silhouette; the grey walls merge into the ground, so the vista wants a colour/value separation (trim sheet or vertex colour).
 - Asymmetry is mild: uneven 11-sided tower drums, a leaning roof apex, merlons with gaps and stumps, turrets of unequal height, an off-centre stair-head and forebuilding. Overall it is still **fairly tidy and regular**: all four tower roofs are the same shape, walls are flat slabs with scattered dark boxes as "mottling", no real breach, no collapsed section, no timber hoardings, no ground-hugging masonry. The abbey's "too tidy" criticism partly applies here too.
 - Tower roofs read as plain cones; no tiles, dormers or finials beyond a pole. Keep face detail is slits, one arched window, mottling and moss blobs; the deck and turret merlons are clustered, and the gatehouse's right turret top looks like a jumble of merlons. Ivy and moss are flat-shaded blobs.
-- The wall's outer face shows slit frames and mottling; the dark line under the coping in the render is a gap between coping and parapet to be fixed.
+- The wall's outer face shows slit frames and mottling; the dark line under the coping in the render is a shadow/shading seam at the coping, not a geometry gap.
 - Crenellation, windows and arches are boxes; no real depth (no machicolation openings, no loopholes through the wall, the gate has no door leaves).
 - **Distant version:** 924 triangles (about a thousand, more than "a few hundred"): it keeps the silhouette (roofs, turrets, notched walls) but is one grey colour, so it is faceted and reads like a clay model. 6-sided tower drums are visibly faceted at close range. It has no collision and no LODs; whether SLIM could replace it is untested.
 - Not done: textures/UVs, Studio import and scale next to the real R15 avatar, collision verification, stair/wall joint, per-piece LODs, ridge-conforming foundations (towers and walls stand on z = 0; the ridge slope needs foundation skirts or terrain work), interior, performance measurement.
