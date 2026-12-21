@@ -14,9 +14,9 @@ Only ids starting with `env-ashlands-` that are registered in BUILDERS are ever 
 `.blend` is only overwritten with --replace AND only if its spec was written by this generator; a foreign
 id (any other prefix, or an `env-ashlands-` id owned by another generator) is refused.
 
-Palette: flat Ashlands materials defined in this file (no textures, no trim sheet; the trim-sheet
-convention is being defined by a separate session). "ember orange" is a flat, NON-emissive colour here;
-the glow/_Neon material step is a later, recorded open item.
+Palette and texture: the flat Ashlands materials defined in this file are only the authoring palette; before QA every
+asset is mapped onto the Ashlands trim sheet by tools/gen/ashlands_trim.py (convention: docs/TRIM-SHEET-CONVENTION.md).
+"ember orange" and the "lava crust" cracks are baked colour, NOT emissive; the glow/_Neon material is a recorded later step.
 """
 from __future__ import annotations
 
@@ -168,7 +168,7 @@ def skull(a, tag, loc, s, bone, dark):
 
 
 def brazier(a, tag, x, y, iron, ember, scale=1.0):
-    """Iron tripod bowl with a flat ember-orange coal pad (flat colour only; glow is a later material step)."""
+    """Iron tripod bowl with an ember-orange coal pad (baked colour, not emissive; glow is a later material step)."""
     s = scale
     C.cylinder(a, f"brazier bowl {tag}", 0.24 * s, 0.5 * s, iron, loc=(x, y, 1.15 * s), sides=6, radius_top=0.55 * s, bevel=0)
     C.cylinder(a, f"brazier coals {tag}", 0.5 * s, 0.1 * s, ember, loc=(x, y, 1.38 * s), sides=6, bevel=0)
@@ -348,7 +348,7 @@ def build_war_gate():
     rubble(a, rnd, 5, TOWER_R["cx"], MOD + 2.6, 2.0, bas, (0.4, 0.9), seed=950)
     b.module("gate-span", b.parts_since(mk), (GX, 0, 0), (3, 2, 4), "structure",
              "two asymmetric battered basalt towers (left tall, right broken), spiked log lintel with raised portcullis, "
-             "skull and horns, red banners, braziers; passage ~3.5 m (12 studs) clear")
+             "skull and horns, red banners, braziers; passage roughly 3 m (about 11 studs) clear at ground level (estimated from the generator parameters)")
     for t, rf_, of_, tag in ((TOWER_L, rfL, ofL, "L"), (TOWER_R, rfR, ofR, "R")):
         pts = []
         for z in (0.0, t["h"] * 0.5, t["h"] - 0.5):
@@ -443,7 +443,7 @@ def build_war_gate():
                "max_triangles": 9000, "generator": f"{GENERATOR} (build_war_gate)",
                "pivot": "ROOT at the footprint corner (min X, min Y, Z = 0); each module's origin is its grid-cell minimum corner; "
                         "assembled x: west wing 0-13.44 m, gate 13.44-26.88 m, east wing 26.88-40.32 m",
-               "notes": "Static blockout (flat Ashlands colours, no texture). Ember orange is a flat colour; the glow material is open. "
+               "notes": "Static blockout on the Ashlands trim sheet. The ember look is baked colour; the glow material is open. "
                         "The passage between the towers has no collision proxy; wing and tower proxies are boxes/hulls."}
 
 
@@ -537,7 +537,7 @@ def build_obsidian_spire():
         stake(a, f"pike {k}", iron, (px_, py_, 0.0), (px_ + 0.05, py_ - 0.05, hh), 0.09)
         skull(a, f"spire{k}", (px_ + 0.05, py_ - 0.05, hh + 0.28), 0.65, bone, bas)
     b.module("crag-base", b.parts_since(mk), (0, 0, 0), (3, 3, 2), "structure",
-             "jagged basalt crag with lava-crust fissures (flat ember colour), obsidian blades, forge hearth with iron frame, skull pikes")
+             "jagged basalt crag with lava-crust fissures (baked lava-crust colour), obsidian blades, forge hearth with iron frame, skull pikes")
     pts = []
     for z in (0.0, 3.5, 7.0):
         ox, oy = base_o(z)
@@ -606,8 +606,8 @@ def build_obsidian_spire():
                               "crowned by an orc iron forge platform and claws; three stacked modules (crag, shaft, crown) on the 16-stud grid.",
                "max_triangles": 9000, "generator": f"{GENERATOR} (build_obsidian_spire)",
                "pivot": "ROOT at the footprint corner; modules stacked on whole grid cells (z = 0, 8.96 m, 22.4 m)",
-               "notes": "Static blockout, flat colours. Forge glow and lava glow are flat ember orange (glow material is open). "
-                        "No landmark LODs: a far-distance merged proxy would exceed the 64-stud module limit and is a SLIM/Studio decision."}
+               "notes": "Static blockout on the Ashlands trim sheet. Forge glow and lava glow are baked colour (glow material is open). "
+                        "LOD1/LOD2 are automatic per-module decimations (each module under 64 studs); a merged far proxy above 64 studs is not allowed by the owner."}
 
 
 # =========================================================================== SCATTER
@@ -690,7 +690,7 @@ def make_tree(key):
         b.col_hull("trunk", ring, "mesh")
         return b, {"description": f"Ashlands {d['name']}: {d['desc']}; LOD0/1/2 provided.", "max_triangles": 2200, "generator": f"{GENERATOR} (make_tree)",
                    "pivot": "ground at the trunk base (not bbox centre)",
-                   "notes": "Flat-colour charred snag, no leaves, no texture; trunk collides (hull), limbs do not."}
+                   "notes": "Charred snag on the trim sheet, no leaves; trunk collides (hull), limbs do not."}
     return build
 
 
@@ -736,7 +736,7 @@ def make_columns():
             b.col_hull(name, pts, "mesh")
         return b, {"description": "Ashlands basalt columns: cluster of 12 hexagonal columns (one tall, rings of lower broken ones) plus a fallen column; LOD0/1/2 provided.",
                    "max_triangles": 900, "generator": f"{GENERATOR} (make_columns)", "pivot": "ground at the cluster centre; embedded 0.3 m",
-                   "notes": "Flat-colour blockout; hull proxies for the six tall columns only (low stubs and the fallen column do not collide)."}
+                   "notes": "Blockout on the trim sheet; hull proxies for the six tall columns only (low stubs and the fallen column do not collide)."}
     return build
 
 
@@ -782,7 +782,7 @@ def make_shards():
             b.col_hull(name, pts, "mesh")
         return b, {"description": "Ashlands obsidian shards: seven crooked glossy-black blades leaning out of a basalt rubble ring; LOD0/1/2 provided.",
                    "max_triangles": 900, "generator": f"{GENERATOR} (make_shards)", "pivot": "ground at the cluster centre; embedded 0.3 m",
-                   "notes": "Flat obsidian colour (rough 0.28), no reflection map; three hull proxies for the largest blades."}
+                   "notes": "Obsidian cell (roughness 0.22), no reflection map; three hull proxies for the largest blades."}
     return build
 
 
@@ -814,7 +814,7 @@ def make_ash_boulder():
         b.col_hull("rock hull", [tuple(v.co) for v in o.data.vertices], "mesh")
         return b, {"description": "Ashlands ash boulder: a large faceted boulder with two satellites, ash-light on all up-facing faces and a low ash drift around the foot; LOD0/1/2 provided.",
                    "max_triangles": 1200, "generator": f"{GENERATOR} (make_ash_boulder)", "pivot": "ground at the pile centre; embedded 0.3 m",
-                   "notes": "Ash cover is a flat light-grey material on up-facing faces (no texture)."}
+                   "notes": "Ash cover is the light-ash cell on up-facing faces."}
     return build
 
 
@@ -991,7 +991,7 @@ class _SpecJson:
             obj["reuseDecision"] = ("built on tools/gen/common.py, tools/gen/gv_lib.py and tools/gen/gv_trim.py (read-only reuse); "
                                     "no external asset, texture or dependency added; trim sheet generated by tools/gen/ashlands_trim.py")
             obj["units"] = ("studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). Studio default GLB import reads 1 file unit as "
-                            "1 stud (confirmed on Greenvale fence and millhouse by the owner's import test, 2026-12-21); not yet repeated for Ashlands.")
+                            "1 stud (reported by the coordinating session for the owner's Greenvale fence and millhouse import test, 2026-12-21; no committed record: docs/GREENVALE-STUDIO-IMPORT-TEST.md still says not executed); not yet repeated for Ashlands.")
             obj["glowStatus"] = ("open: ember look is baked as colour in the trim sheet (cells 'lava crust' and 'ember orange'); "
                                  "emissive (Neon material / SurfaceAppearance emissive) is a documented later step after checking the Roblox docs")
             obj["textures"] = {
