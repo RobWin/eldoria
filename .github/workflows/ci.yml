@@ -21,6 +21,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      # setup-rokit passes its token only to the Rokit download, not to `rokit install`, so unauthenticated API calls hit shared-IP rate limits (intermittent 403).
+      - name: Authenticate Rokit against the GitHub API
+        env:
+          ROKIT_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -eu; umask 077; mkdir -p "$HOME/.rokit"; printf 'github = "%s"\n' "$ROKIT_GITHUB_TOKEN" > "$HOME/.rokit/auth.toml"
       - name: Install pinned Roblox toolchain
         id: tools
         uses: paradoxum-games/setup-rokit@29e6ee09651a3711e3a287a1037671d7b74db6d0
