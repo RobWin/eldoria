@@ -553,6 +553,14 @@ for _, case in ipairs(require("./shared/InventoryG3aCases")) do
 end
 -- G3a (END)
 
+-- G4a (client worker block): grid inventory layout maths, view model and source guards.
+for _, case in ipairs(require("./shared/UiLayoutCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { layout = uiLayout, protocol = inventoryProtocol, read = fs.readFile },
+	})
+end
+
 -- Pure monetization policy; no runtime shop is wired here.
 local policyGate = luau.load(fs.readFile("src/server/PolicyGate.luau"), {
 	debugName = "PolicyGate",

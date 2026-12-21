@@ -1,0 +1,499 @@
+--!strict
+-- Tests for slice G4a: grid inventory layout maths and view model in UiLayout, plus source guards for
+-- EldoriaInventoryGrid.luau and its EldoriaClient hook. Subject: { layout, protocol, read = fs.readFile }.
+type Case = { name: string, run: (any) -> () }
+
+local function has(text: string, needle: string): boolean
+	return string.find(text, needle, 1, true) ~= nil
+end
+
+local function stack(
+	id: string,
+	itemId: string,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	rotated: boolean?,
+	qty: number?
+)
+	return {
+		instanceId = id,
+		itemId = itemId,
+		quantity = qty or 1,
+		secured = false,
+		x = x,
+		y = y,
+		rotated = rotated == true,
+		w = w,
+		h = h,
+	}
+end
+
+local function snap(rev: number, stacks: { any }, w: number?, h: number?)
+	return { t = "snapshot", rev = rev, w = w or 10, h = h or 6, stacks = stacks }
+end
+
+local function model(layout: any, stacks: { any }, rev: number?): any
+	local m = layout.invNewModel()
+	assert(layout.invApplySnapshot(m, snap(rev or 7, stacks)), "snapshot applies")
+	return m
+end
+
+-- Every command the planner builds must be accepted by the real protocol validator.
+local function validCommand(protocol: any, cmd: any, op: string)
+	assert(cmd ~= nil and cmd.op == op, "command " .. op .. " expected")
+	local clean, err = protocol.validateCommand(cmd)
+	assert(clean ~= nil, "validateCommand rejected " .. op .. ": " .. tostring(err))
+	for k, v in pairs(cmd) do
+		assert(clean[k] == v, "validator changed field " .. k)
+	end
+end
+
+local function check(cond: any, msg: string?)
+	assert(cond, msg or "check failed")
+end
+
+local CLIENT = "src/client/EldoriaInventoryGrid.luau"
+
+local cases: { Case } = {
+	{
+		name = "g4 cellFromPoint: inside, bounds, gaps and bad input",
+		run = function(s)
+			local L = s.layout
+			local cx, cy = L.cellFromPoint(10, 20, 40, 4, 10, 20, 10, 6)
+			assert(cx == 0 and cy == 0, "top-left pixel is cell 0,0")
+			cx, cy = L.cellFromPoint(10, 20, 40, 4, 10 + 44 * 3 + 39, 20 + 44 * 5 + 39, 10, 6)
+			assert(cx == 3 and cy == 5, "last pixel of cell 3,5")
+			cx = L.cellFromPoint(10, 20, 40, 4, 10 + 40, 25, 10, 6)
+			assert(cx == nil, "gap between cell 0 and 1")
+			cx = L.cellFromPoint(10, 20, 40, 4, 9, 25, 10, 6)
+			assert(cx == nil, "left of the grid")
+			cx = L.cellFromPoint(10, 20, 40, 4, 10 + 44 * 10, 25, 10, 6)
+			assert(cx == nil, "right of the last column")
+			cx = L.cellFromPoint(10, 20, 40, 4, 12, 20 + 44 * 6, 10, 6)
+			assert(cx == nil, "below the last row")
+			cx = L.cellFromPoint(0, 0, 40, 0, 79.9, 0, 10, 6)
+			assert(cx == 1, "no gap: cells touch")
+			assert(L.cellFromPoint(0, 0, 40, 4, 0 / 0, 1, 10, 6) == nil, "NaN point")
+			assert(L.cellFromPoint(0, 0, 0, 4, 1, 1, 10, 6) == nil, "zero cell size")
+			assert(L.cellFromPoint(0, 0, 40, -1, 1, 1, 10, 6) == nil, "negative gap")
+			assert(L.cellFromPoint(0, 0, 40, 4, 1, 1, 0, 6) == nil, "zero columns")
+			assert(L.cellFromPoint(0, 0, 40, 4, math.huge, 1, 10, 6) == nil, "infinite point")
+		end,
+	},
+	{
+		name = "g4 footprintRect: pixel rectangle with gaps",
+		run = function(s)
+			local r = s.layout.footprintRect(2, 1, 1, 1, 40, 4)
+			assert(r.x == 88 and r.y == 44 and r.w == 40 and r.h == 40, "1x1")
+			r = s.layout.footprintRect(0, 0, 2, 3, 40, 4)
+			assert(r.x == 0 and r.y == 0 and r.w == 84 and r.h == 128, "2x3 spans the inner gaps")
+			r = s.layout.footprintRect(3, 2, 2, 2, 30, 0)
+			assert(r.x == 90 and r.y == 60 and r.w == 60 and r.h == 60, "no gap")
+		end,
+	},
+	{
+		name = "g4 rotateFootprint swaps once and is an involution",
+		run = function(s)
+			local a, b = s.layout.rotateFootprint(2, 3)
+			check(a == 3 and b == 2)
+			local c, d = s.layout.rotateFootprint(a, b)
+			check(c == 2 and d == 3)
+		end,
+	},
+	{
+		name = "g4 fitsPreview: bounds, overlap, ignoreId, edges and bad input",
+		run = function(s)
+			local L = s.layout
+			local st = { stack("a", "wood", 2, 1, 2, 2), stack("b", "stone", 0, 0, 1, 1) }
+			assert(L.fitsPreview(st, 10, 6, 4, 1, 2, 2) == true, "free area next to a")
+			assert(L.fitsPreview(st, 10, 6, 3, 2, 1, 1) == false, "overlaps a")
+			assert(L.fitsPreview(st, 10, 6, 1, 0, 1, 1) == true, "touching edges is not overlap")
+			assert(L.fitsPreview(st, 10, 6, 2, 1, 2, 2, "a") == true, "a does not block itself")
+			assert(L.fitsPreview(st, 10, 6, 2, 1, 2, 2, "b") == false, "ignoring b does not free a")
+			assert(L.fitsPreview(st, 10, 6, 8, 4, 2, 2) == true, "exactly the bottom-right corner")
+			assert(L.fitsPreview(st, 10, 6, 9, 4, 2, 2) == false, "one column too far")
+			assert(L.fitsPreview(st, 10, 6, 8, 5, 2, 2) == false, "one row too far")
+			assert(L.fitsPreview(st, 10, 6, -1, 0, 1, 1) == false, "negative x")
+			assert(L.fitsPreview(st, 10, 6, 0, -1, 1, 1) == false, "negative y")
+			assert(L.fitsPreview({}, 10, 6, 0, 0, 10, 6) == true, "full grid footprint in an empty grid")
+			assert(L.fitsPreview({}, 10, 6, 0, 0, 11, 1) == false, "wider than the grid")
+			assert(L.fitsPreview({}, 10, 6, 0.5, 0, 1, 1) == false, "fractional x")
+			assert(L.fitsPreview({}, 10, 6, 0 / 0, 0, 1, 1) == false, "NaN x")
+			assert(L.fitsPreview({}, 10, 6, 0, 0, 0, 1) == false, "zero width")
+			assert(L.fitsPreview({}, 0, 6, 0, 0, 1, 1) == false, "zero columns")
+			assert(L.fitsPreview(nil, 10, 6, 0, 0, 1, 1) == false, "no stacks table")
+		end,
+	},
+	{
+		name = "g4 cellSizeFor: limits by the tighter axis, clamps, bad input",
+		run = function(s)
+			local L = s.layout
+			assert(L.cellSizeFor(1000, 1000, 10, 6, 3, 32, 52) == 52, "max clamp")
+			assert(
+				L.cellSizeFor(300, 1000, 10, 6, 3, 32, 52) == 27
+					or L.cellSizeFor(300, 1000, 10, 6, 3, 32, 52) == 32,
+				"min clamp"
+			)
+			assert(L.cellSizeFor(523, 1000, 10, 6, 3, 32, 60) == 49, "by width: (523-27)/10 = 49.6")
+			assert(L.cellSizeFor(1000, 200, 10, 6, 3, 20, 60) == 30, "by height: (200-15)/6 = 30.8")
+			assert(L.cellSizeFor(0 / 0, 100, 10, 6, 3, 32, 52) == 32, "NaN falls back to the minimum")
+			assert(L.cellSizeFor(500, 500, 0, 6, 3, 32, 52) == 32, "zero columns")
+			assert(L.cellSizeFor(500, 500, 10, 6, -5, 32, 52) == 50, "negative gap treated as 0")
+		end,
+	},
+	{
+		name = "g4 grid fits 1280x720: default panel is smaller than the view",
+		run = function(s)
+			local L = s.layout
+			local size = L.cellSizeFor(math.min(540, 1280 - 40), math.max(0, 720 - 260), 10, 6, 3, 32, 52)
+			local w = 10 * size + 9 * 3
+			local h = 6 * size + 5 * 3
+			assert(w + 20 + 16 <= 1280 and 28 + h + 20 + 54 + 10 <= 720, "panel fits")
+		end,
+	},
+	{
+		name = "g4 throttle: burst, refill, non-finite time",
+		run = function(s)
+			local L = s.layout
+			local t = L.throttleNew(4)
+			for _ = 1, 4 do
+				assert(L.throttleTake(t, 100, 8, 4) == true, "burst allows 4")
+			end
+			assert(L.throttleTake(t, 100, 8, 4) == false, "fifth at the same instant is refused")
+			assert(L.throttleTake(t, 100.125, 8, 4) == true, "0.125 s refills one token at 8/s")
+			assert(L.throttleTake(t, 100.125, 8, 4) == false, "and only one")
+			assert(L.throttleTake(t, 200, 8, 4) == true, "long wait refills")
+			assert(t.tokens <= 4, "never above the burst")
+			assert(L.throttleTake(t, 0 / 0, 8, 4) == false, "NaN time refused")
+			assert(L.throttleTake(t, 150, 8, 4) == true, "time going backwards does not crash or gain tokens")
+		end,
+	},
+	{
+		name = "g4 rejectText: toast texts, stale is silent",
+		run = function(s)
+			local L = s.layout
+			for _, code in ipairs({
+				"full",
+				"no_room",
+				"not_allowed",
+				"rate_limited",
+				"out_of_range",
+				"unavailable",
+			}) do
+				local text = L.rejectText(code)
+				assert(type(text) == "string" and #text > 0 and #text <= 30, code .. " has a short text")
+			end
+			assert(L.rejectText("stale") == nil, "stale waits for the snapshot")
+			check(L.rejectText("nonsense") == nil and L.rejectText(5) == nil and L.rejectText(nil) == nil)
+		end,
+	},
+	{
+		name = "g4 apply snapshot: replaces state, keeps selection only while the stack exists",
+		run = function(s)
+			local L = s.layout
+			local m: any = L.invNewModel()
+			check(m.hasSnapshot == false and m.cols == 10 and m.rows == 6)
+			check(L.invApplySnapshot(m, nil) == false and L.invApplySnapshot(m, { t = "loot" }) == false)
+			assert(
+				L.invApplySnapshot(
+					m,
+					snap(5, { stack("a", "wood", 0, 0, 1, 1), stack("b", "stone", 3, 0, 2, 1) }, 8, 5)
+				)
+			)
+			check(m.hasSnapshot and m.rev == 5 and m.cols == 8 and m.rows == 5 and #m.stacks == 2)
+			L.invClick(m, 3, 0)
+			check(m.selectedId == "b")
+			check(L.invToggleRotate(m) and m.pendingRot == true)
+			check(L.invApplySnapshot(m, snap(6, { stack("b", "stone", 3, 0, 1, 2, true) })))
+			assert(m.selectedId == "b" and m.pendingRot == false, "selection kept, rotate preview cleared")
+			check(L.invApplySnapshot(m, snap(7, { stack("a", "wood", 0, 0, 1, 1) })))
+			assert(m.selectedId == nil, "selection dropped when the stack is gone")
+			assert(L.invApplySnapshot(m, snap(3, {})) == false and m.rev == 7, "older revision ignored")
+			assert(L.invApplySnapshot(m, snap(7, {})) == true, "same revision applies")
+		end,
+	},
+	{
+		name = "g4 click flow: select, deselect, none",
+		run = function(s)
+			local L = s.layout
+			local m = model(L, { stack("a", "wood", 1, 1, 2, 1), stack("b", "stone", 5, 5, 1, 1) })
+			assert(L.invClick(m, 0, 0).kind == "none" and m.selectedId == nil, "empty cell without selection")
+			assert(
+				L.invClick(m, 2, 1).kind == "select" and m.selectedId == "a",
+				"any cell of the footprint selects"
+			)
+			assert(L.invClick(m, 1, 1).kind == "deselect" and m.selectedId == nil, "click own stack again")
+			assert(L.invClick(m, 0 / 0, 1).kind == "none", "NaN cell")
+			local empty = L.invNewModel()
+			assert(L.invClick(empty, 1, 1).kind == "none", "no snapshot yet: nothing to plan")
+			check(L.invBuildDrop(empty) == nil)
+		end,
+	},
+	{
+		name = "g4 move command: free target, blocked target, rotated flag, rev",
+		run = function(s)
+			local L, P = s.layout, s.protocol
+			local m = model(L, {
+				stack("a", "wood", 0, 0, 1, 2),
+				stack("b", "stone", 4, 0, 2, 2),
+				stack("z", "plank", 2, 4, 1, 1),
+			}, 41)
+			L.invClick(m, 0, 1)
+			local plan = L.invClick(m, 7, 3)
+			check(plan.kind == "move" and plan.rect.x == 7 and plan.rect.w == 1 and plan.rect.h == 2)
+			validCommand(P, plan.cmd, "move")
+			check(
+				plan.cmd.id == "a"
+					and plan.cmd.x == 7
+					and plan.cmd.y == 3
+					and plan.cmd.rot == 0
+					and plan.cmd.rev == 41
+			)
+			assert(m.selectedId == "a", "selection stays until the server answers")
+			local occupied = L.invPlan(m, 5, 1)
+			assert(
+				occupied.kind == "select" and occupied.cmd == nil,
+				"occupied target of another item never plans a move"
+			)
+			local edge = L.invPlan(m, 9, 5)
+			assert(edge.kind == "blocked" and edge.cmd == nil, "1x2 at the bottom row runs out of the grid")
+			local overlap = L.invPlan(m, 2, 3)
+			assert(
+				overlap.kind == "blocked" and overlap.cmd == nil,
+				"free anchor cell but the 1x2 footprint overlaps z"
+			)
+		end,
+	},
+	{
+		name = "g4 rotate: preview swaps once, move carries the absolute rot, in-place uses the rotate op",
+		run = function(s)
+			local L, P = s.layout, s.protocol
+			-- an unrotated 2x1 and a rotated 1x2 (the snapshot w,h are already effective)
+			local m =
+				model(L, { stack("a", "plank", 0, 0, 2, 1, false), stack("r", "rail", 5, 0, 1, 2, true) }, 3)
+			L.invClick(m, 0, 0)
+			check(L.invToggleRotate(m) and m.pendingRot)
+			local w, h = L.invPreviewSize(m)
+			assert(w == 1 and h == 2, "preview swaps once")
+			local plan = L.invClick(m, 8, 2)
+			check(plan.kind == "move" and plan.rect.w == 1 and plan.rect.h == 2)
+			validCommand(P, plan.cmd, "move")
+			assert(plan.cmd.rot == 1, "unrotated stack previewed rotated asks for rot=1")
+			-- toggling twice returns to the original footprint
+			check(L.invToggleRotate(m) and m.pendingRot == false)
+			w, h = L.invPreviewSize(m)
+			check(w == 2 and h == 1)
+			-- a rotated stack previewed rotated goes back to rot=0 with its w,h NOT swapped again
+			L.invClick(m, 5, 1) -- selects r (own cell of another stack, merge not possible: different item)
+			check(m.selectedId == "r")
+			w, h = L.invPreviewSize(m)
+			assert(w == 1 and h == 2, "drawn footprint taken as is")
+			check(L.invToggleRotate(m))
+			w, h = L.invPreviewSize(m)
+			check(w == 2 and h == 1)
+			local back = L.invClick(m, 3, 3)
+			check(back.kind == "move" and back.cmd.rot == 0 and back.rect.w == 2 and back.rect.h == 1)
+			validCommand(P, back.cmd, "move")
+			-- in place: click the selected stack with the preview on
+			local inPlace = L.invClick(m, 5, 0)
+			check(inPlace.kind == "rotate" or inPlace.kind == "blocked")
+			local m2 = model(L, { stack("a", "plank", 0, 0, 2, 1) }, 9)
+			L.invClick(m2, 0, 0)
+			L.invToggleRotate(m2)
+			local rp = L.invClick(m2, 1, 0)
+			check(rp.kind == "rotate" and rp.cmd.op == "rotate" and rp.cmd.rev == 9)
+			validCommand(P, rp.cmd, "rotate")
+			check(rp.rect.w == 1 and rp.rect.h == 2)
+			-- in place but blocked by a neighbour
+			local m3 = model(L, { stack("a", "plank", 0, 0, 2, 1), stack("n", "stone", 0, 1, 1, 1) })
+			L.invClick(m3, 0, 0)
+			L.invToggleRotate(m3)
+			local bp = L.invClick(m3, 0, 0)
+			check(bp.kind == "blocked" and bp.cmd == nil)
+			-- square stacks cannot rotate; nothing selected cannot rotate
+			local m4 = model(L, { stack("q", "stone", 0, 0, 2, 2) })
+			check(L.invToggleRotate(m4) == false)
+			L.invClick(m4, 0, 0)
+			check(L.invToggleRotate(m4) == false and m4.pendingRot == false)
+		end,
+	},
+	{
+		name = "g4 merge: same item merges into the target stack, other item selects it",
+		run = function(s)
+			local L, P = s.layout, s.protocol
+			local m = model(L, {
+				stack("a", "wood", 0, 0, 1, 1, false, 10),
+				stack("b", "wood", 4, 2, 2, 1, false, 20),
+				stack("c", "stone", 8, 5, 1, 1),
+			}, 12)
+			L.invClick(m, 0, 0)
+			local plan = L.invClick(m, 5, 2) -- second cell of b
+			assert(plan.kind == "merge", "same item")
+			validCommand(P, plan.cmd, "merge")
+			assert(
+				plan.cmd.id == "a" and plan.cmd.x == 4 and plan.cmd.y == 2 and plan.cmd.rev == 12,
+				"merge targets the stack top-left"
+			)
+			check(m.selectedId == "a")
+			local other = L.invClick(m, 8, 5)
+			assert(
+				other.kind == "select" and other.cmd == nil and m.selectedId == "c",
+				"different item just selects"
+			)
+			local sec = model(L, { stack("a", "wood", 0, 0, 1, 1), stack("b", "wood", 1, 0, 1, 1) })
+			sec.stacks[2].secured = true
+			L.invClick(sec, 0, 0)
+			assert(L.invPlan(sec, 1, 0).kind == "select", "secured mismatch never plans a merge")
+		end,
+	},
+	{
+		name = "g4 drop: whole stack, protocol-valid, none without selection",
+		run = function(s)
+			local L, P = s.layout, s.protocol
+			local m = model(L, { stack("a", "wood", 0, 0, 1, 1, false, 30) }, 99)
+			assert(L.invBuildDrop(m) == nil, "nothing selected")
+			L.invClick(m, 0, 0)
+			local cmd = L.invBuildDrop(m)
+			validCommand(P, cmd, "drop")
+			assert(cmd.id == "a" and cmd.rev == 99 and cmd.n == nil, "whole stack: no n")
+		end,
+	},
+	{
+		name = "g4 every planned command passes InventoryProtocol.validateCommand (sweep)",
+		run = function(s)
+			local L, P = s.layout, s.protocol
+			local stacks = {
+				stack("s1", "wood", 0, 0, 1, 1, false, 5),
+				stack("s2", "wood", 2, 0, 2, 1, false, 5),
+				stack("s3", "plank", 0, 2, 1, 3, true, 5),
+				stack("s4", "stone", 6, 4, 2, 2, false, 5),
+			}
+			local planned = 0
+			for _, sel in ipairs(stacks) do
+				for _, rot in ipairs({ false, true }) do
+					for cy = 0, 5 do
+						for cx = 0, 9 do
+							local m = model(L, stacks, 2 ^ 40)
+							m.selectedId = sel.instanceId
+							m.pendingRot = false
+							if rot then
+								L.invToggleRotate(m)
+							end
+							local plan = L.invPlan(m, cx, cy)
+							if plan.cmd then
+								planned += 1
+								local clean = P.validateCommand(plan.cmd)
+								assert(
+									clean ~= nil,
+									"invalid command " .. tostring(plan.cmd.op) .. " at " .. cx .. "," .. cy
+								)
+								assert(plan.kind == plan.cmd.op, "plan kind equals op")
+							end
+						end
+					end
+				end
+			end
+			assert(planned > 100, "the sweep produced commands")
+		end,
+	},
+	{
+		name = "g4 view model never plans outside the grid or onto other stacks",
+		run = function(s)
+			local L = s.layout
+			local stacks = {
+				stack("a", "wood", 0, 0, 3, 2),
+				stack("b", "stone", 5, 3, 2, 2),
+				stack("c", "plank", 9, 5, 1, 1),
+			}
+			for _, sel in ipairs(stacks) do
+				for cy = 0, 5 do
+					for cx = 0, 9 do
+						local m = model(L, stacks)
+						m.selectedId = sel.instanceId
+						local plan = L.invPlan(m, cx, cy)
+						if plan.kind == "move" then
+							assert(
+								L.fitsPreview(
+									stacks,
+									10,
+									6,
+									plan.rect.x,
+									plan.rect.y,
+									plan.rect.w,
+									plan.rect.h,
+									sel.instanceId
+								),
+								"a planned move fits"
+							)
+						end
+					end
+				end
+			end
+		end,
+	},
+	{
+		name = "g4 source guards: client module and hook",
+		run = function(s)
+			local text = s.read(CLIENT)
+			assert(has(text, "ReplicatedStorage:FindFirstChild(REMOTE_NAME, true)"), "FindFirstChild lookup")
+			assert(has(text, "DescendantAdded"), "waits through DescendantAdded")
+			assert(
+				not has(text, "WaitForChild(REMOTE_NAME") and not has(text, 'WaitForChild("InventoryCommand"'),
+				"no wait for the remote"
+			)
+			assert(has(text, "Protocol.validateServerMessage(raw)"), "every server message is validated")
+			assert(has(text, "Protocol.validateCommand(cmd)"), "every command is validated before sending")
+			assert(has(text, "UiLayout.throttleTake"), "client throttle")
+			assert(has(text, "Enum.KeyCode.T") and has(text, "Enum.KeyCode.Q"), "rotate T, drop Q")
+			assert(not has(text, "KeyCode.R"), "R belongs to the hotbar")
+			assert(not has(text, "UIDragDetector"), "no UIDragDetector")
+			assert(
+				not has(text, "RunService") and not has(text, "Heartbeat") and not has(text, "RenderStepped"),
+				"no per-frame work"
+			)
+			assert(
+				not has(text, "SetAsync") and not has(text, "UpdateAsync") and not has(text, "RemoveAsync"),
+				"no datastore"
+			)
+			assert(not has(text, 'Instance.new("RemoteEvent")'), "the client creates no remote")
+			assert(
+				has(text, "UiLayout.invClick") and has(text, "UiLayout.invApplySnapshot"),
+				"logic comes from UiLayout"
+			)
+			-- Valid classes and enums only (nothing renders in Lune; a typo would only fail in Studio).
+			local classes = {
+				Frame = true,
+				TextLabel = true,
+				TextButton = true,
+				UICorner = true,
+				UIStroke = true,
+			}
+			local enums = {
+				ApplyStrokeMode = true,
+				Font = true,
+				KeyCode = true,
+				TextXAlignment = true,
+			}
+			local seen = 0
+			for name in string.gmatch(text, 'Instance%.new%("(%w+)"') do
+				seen += 1
+				assert(classes[name], "class not on the allowlist: " .. name)
+			end
+			for name in string.gmatch(text, "Enum%.(%w+)%.") do
+				seen += 1
+				assert(enums[name], "enum not on the allowlist: " .. name)
+			end
+			assert(seen >= 15, "the scan found the Instance and enum uses")
+			local client = s.read("src/client/EldoriaClient.client.luau")
+			assert(has(client, 'WaitForChild("EldoriaInventoryGrid", 10)'), "hook loads with a timeout")
+			assert(
+				has(client, "invGridCtl.hasSnapshot()"),
+				"count list stays the fallback until a snapshot exists"
+			)
+		end,
+	},
+}
+
+return cases

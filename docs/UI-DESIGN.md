@@ -82,3 +82,7 @@ Rendered icons would need explicit owner approval and asset-catalog entries (ids
 ## Tests
 
 `tests/shared/UiKitCases.luau` covers icon/ItemData id parity, spec validation, rarity colours, palette ranges and contrast, UiLayout edge cases (NaN, infinity, zero columns, tooltip at all four edges, count formatting) and source guards for UiKit and the gallery, the HUD layout (hotbar sizes, no block overlap) and source guards for the three HUD scripts (UiKit load with timeout and pcall, no new remotes, TextButton overlay, kitFailed fallback, async hotbar load). UiKit itself is not loadable in Lune, so it is covered by source-text guards only.
+
+## G4a grid inventory (note)
+
+`src/client/EldoriaInventoryGrid.luau` is the E-key grid panel (10 x 6 cells from the server snapshot, UiKit panel and code-drawn icons, cell size from `UiLayout.cellSizeFor`, about 52 px and a 520 x 420 panel at 1280 x 720). Layout maths and the view model live in `UiLayout`; see the G4a block in [INVENTORY-DESIGN](INVENTORY-DESIGN.md). The old count list stays the E panel until a valid snapshot arrives. Studio rendering is unverified.

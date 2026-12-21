@@ -354,7 +354,14 @@ end
 local invButton = makeToggleButton("Inventory [E]", 14)
 local craftButton = makeToggleButton("Crafting [C]", 142)
 
+local invGridCtl = nil -- EldoriaInventoryGrid controller (G4a); nil until loaded
+
 local function togglePanel(panel)
+	if panel == invPanel and invGridCtl and invGridCtl.hasSnapshot() then
+		invPanel.Visible = false
+		invGridCtl.toggle() -- grid panel once a server snapshot exists; the count list stays the fallback
+		return
+	end
 	if panel == craftPanel and charSheet and not kitFailed then
 		charSheet.toggleCraft() -- restyled crafting panel (U3); the old one is the kitFailed fallback
 		return
@@ -415,6 +422,27 @@ task.spawn(function()
 	else
 		kitFailed = true
 		warn("[Eldoria] Character sheet and new crafting panel unavailable: " .. tostring(result))
+	end
+end)
+
+-- G4a: the grid inventory panel. It listens for the InventoryCommand remote (not created yet) and
+-- reports hasSnapshot() = false until the first valid snapshot, so E keeps the count list until then.
+task.spawn(function()
+	local ok, result = pcall(function()
+		local UiKit = require(script.Parent:WaitForChild("UiKit", 10))
+		local Grid = require(script.Parent:WaitForChild("EldoriaInventoryGrid", 10))
+		return Grid.init({ gui = gui, kit = UiKit, onToast = pushNotification })
+	end)
+	if ok and result then
+		invGridCtl = result
+		result.onFirstSnapshot = function()
+			if invPanel.Visible then
+				invPanel.Visible = false
+				result.setVisible(true)
+			end
+		end
+	else
+		warn("[Eldoria] Grid inventory unavailable, keeping the count list: " .. tostring(result))
 	end
 end)
 
