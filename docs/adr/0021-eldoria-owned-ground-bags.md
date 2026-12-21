@@ -1,6 +1,6 @@
 # ADR 0021: Eldoria-owned ground bags replace adapting vendor LootBags
 
-**Status:** Accepted (owner decision, 2026-12-21). L7b-1 implements the pure core only.
+**Status:** Accepted (owner decision, 2026-12-21). L7b-1 implemented the pure core; L7b-2 adds the server service and the player death hook (Lune tests only, not run in Studio).
 
 ## Context
 SurvivorCore Layer 7a planned to adapt the vendored `LootBags` system for the death drop. Reading it again, little of it survives Eldoria's rules: `clearAll`/equipment handling, `restoreEquip`, all `Remotes.*` uses, the bag template, the `Progression.map('player:died')` mapping and the `Enabled == false` branch would each have to be cut or rewritten. The owner also wants thrown-out items and rewards that do not fit to land on the ground, so one mechanism must serve three sources.
@@ -16,8 +16,22 @@ SurvivorCore Layer 7a planned to adapt the vendored `LootBags` system for the de
 - The Port gets `Port.addUpTo(player, itemId, n)` (count actually granted, 0 unless started and a ledger exists, never writes the overflow ledger) and `Port.drainForDeath(player, starters, equippedIds)` (all-or-nothing `Port.remove` per entry, returns the basket really removed).
 - Inventory, damage, loot and bag decisions stay server-authoritative.
 
+## Body-container pattern (L7b-2, owner decision)
+- A dead body or a bag is ONE container that holds several items. It is never taken as a whole by default: items are taken ONE BY ONE into the collector's inventory (`GroundBagService:pickupOne(player, bagId, itemId)`: all units of that entry that fit, the rest of that entry stays in the bag, notice "Inventory full" when anything stays).
+- A "take all" (`pickupAll`) exists ONLY while the collector's own inventory is empty, checked on the server through the injected `isInventoryEmpty(player)`; otherwise it is refused with "Inventory must be empty to take all". Decision: the starter kit (at most one of each `Adapter.STARTER_TOOLS`) does NOT count as content, because the death drop always keeps it and a respawned player would otherwise never qualify.
+- These two operations are the API the later two-inventory UI (G4: own inventory beside the body or bag inventory) will call from ONE Eldoria-owned remote. No remote is added now. Interim without UI: the ProximityPrompt (one new ProximityPrompt site: src has 3 Eldoria-owned sites: EldoriaLootChests, StashChest and the new bag; vendor SurvivorCore has 3 more, unused; the one bag prompt, ActionText "Take item", HoldDuration 0.5, MaxActivationDistance 8) takes the NEXT single entry in deterministic id order, or all when the collector's inventory is empty.
+- The same rule applies to future enemy/NPC/monster loot containers. They are NOT wired now: they come after G2b (grid wiring) and may be empty (no loot). Bag kinds are `death`, `drop` and `spill` (TTL via `ttlFor`); enemy containers will reuse `spawnBag`.
+- `src/server/GroundBagService.luau` has no top-level game access and does not require the Port; every effect is injected (grant, drain, notify, resync, clock, timers, visual factory, player queries, cooldown). Server checks per pickup: collector alive, root within PICKUP_RANGE (10 = prompt distance 8 + slack), per-player cooldown (0.25 s), per-bag busy flag, no yield between reading and writing the basket. Bag Instance attributes are display only; identity is the server table id. One TTL timer per bag, cancelled on pickup, eviction and destruction; shutdown clears all bags. No BindToClose, no saving.
+- Death hook (EldoriaServer `hookDeath`): per character, `Humanoid.Died:Once`; synchronously collects the `ItemId` of Tools in Character and Backpack, computes the position (raycast down to the ground, `Adapter.bagPosition`, void deaths and a missing spawn handled there), then `onDeath` drains (`drainForDeath(player, nil, equippedIds)`), spawns the body container and resyncs once. The whole hook runs in pcall so a failure never blocks respawn (the error is logged with `warn`). The downward raycast ignores the dead character, all other characters and the `EldoriaGroundBags` folder that holds every bag visual. If anything throws after the visual was created, the service destroys the visual, returns false and the caller rolls the drain back. A failed spawn or cut entries are rolled back with `addUpTo`; any remainder that does not fit is warned about (no claim of loss-free).
+
+## Known gaps
+- Death bags become a duplication/loss risk once saves are on (#12): bags are session-only, so a server shutdown or crash loses their items while the owner's profile already shows the drain. Needs a durable-transaction decision before saves are enabled.
+- Interim breach unchanged: enemy loot, chests and pickups still reach the hidden overflow ledger through the grant path until G2b.
+- Load race: EldoriaPersistence loads asynchronously and later calls `replaceInventory` through `EldoriaSetInventory`; a death before that load finishes could be overwritten by the loaded inventory (duplication). There is no simple reliable "load finished" flag today, so the drain is NOT delayed; saves are OFF so the risk is low. Needs a per-player load-finished state before saves are enabled (#12).
+- A bag Instance destroyed by the engine (or evicted at 40 bags) loses its items; this is logged.
+
 ## Consequences
-- L7b-1 spawns nothing, has no death hook, no prompt and no UI. Planned order: L7b-2 server module and death hook, G2b, spill wiring, G3 drop operation, G4 UI.
+- L7b-1 added only the pure core. L7b-2 adds the service, the prompt and the death hook (no UI, no remote). Planned order: G2b, spill wiring, enemy/NPC containers, G3 drop operation, G4 two-inventory UI.
 - Known interim breach: enemy loot, chests and pickups still reach the hidden overflow ledger through `Port.add` until G2b replaces that path with refuse-and-spill.
 - The cap eviction and the entry cap can discard items; callers of `normalize`/`merge` receive the cut entries as a second result and must route them (for example into a second bag).
 - Runtime behaviour is not verified in Studio.

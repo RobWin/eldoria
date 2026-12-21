@@ -1044,6 +1044,170 @@ equipToolEvent.Event:Connect(function(player, itemId)
 	end
 end)
 
+-- ========================= GROUND BAGS (L7b-2, ADR 0021) =========================
+-- A dead body or bag is ONE container; items are taken one by one, "take all" only into an empty
+-- inventory. Logic lives in GroundBagService (injected effects); this is the production wiring.
+
+local GroundBagCore = require(ReplicatedStorage.Eldoria.GroundBagCore)
+local GroundBagService = require(script.Parent.GroundBagService)
+
+local BAG_PICKUP_INTERVAL = 0.25
+local bagReadyAt = {} -- [player] = os.clock() time when the next pickup is allowed
+
+-- "Empty" means nothing beyond the starter kit (at most one of each starter tool): the kit is never
+-- dropped, so a respawned player would otherwise never qualify for take-all.
+local function isInventoryEmpty(player)
+	local starters = {}
+	for _, id in ipairs(Adapter.STARTER_TOOLS) do
+		starters[id] = true
+	end
+	for id, count in pairs(SurvivorCorePort.projection(player)) do
+		if not (starters[id] and count <= 1) then
+			return false
+		end
+	end
+	return true
+end
+
+-- All bag visuals live under one Folder so the death raycast can ignore them.
+local bagFolder = Instance.new("Folder")
+bagFolder.Name = "EldoriaGroundBags"
+bagFolder.Parent = workspace
+
+-- Roblox section: the only ProximityPrompt this module's bags create.
+local function makeBagVisual(position, kind, handlers)
+	local part = Instance.new("Part")
+	part.Name = if kind == "death" then "Body" else "Bag"
+	part.Anchored = true
+	part.CanCollide = false
+	part.Size = Vector3.new(1.6, 0.8, 1.2)
+	part.Color = Color3.fromRGB(139, 105, 60)
+	part.Material = Enum.Material.Fabric
+	part.Position = Vector3.new(position.x, position.y, position.z)
+	part:SetAttribute("BagKind", kind) -- display only, never identity
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Take item"
+	prompt.ObjectText = if kind == "death" then "Body" else "Bag"
+	prompt.HoldDuration = 0.5
+	prompt.RequiresLineOfSight = false
+	prompt.MaxActivationDistance = 8
+	prompt.Parent = part
+	prompt.Triggered:Connect(handlers.onTrigger)
+	part.Destroying:Connect(handlers.onGone)
+	part.Parent = bagFolder
+	return part
+end
+
+local groundBags = GroundBagService.new({
+	core = GroundBagCore,
+	addUpTo = function(player, itemId, n)
+		return SurvivorCorePort.addUpTo(player, itemId, n)
+	end,
+	drainForDeath = function(player, starters, equippedIds)
+		return SurvivorCorePort.drainForDeath(player, starters, equippedIds)
+	end,
+	notify = function(player, text)
+		notify(player, text, "yellow")
+	end,
+	resync = function(player)
+		if inventories[player] then
+			inventories[player] = SurvivorCorePort.projection(player)
+			syncInventory(player)
+		end
+	end,
+	now = os.clock,
+	delay = function(seconds, fn)
+		return task.delay(seconds, fn)
+	end,
+	cancel = function(handle)
+		task.cancel(handle)
+	end,
+	makeVisual = makeBagVisual,
+	isAlive = function(player)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		return humanoid ~= nil and humanoid.Health > 0
+	end,
+	rootPosition = function(player)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		return root and root.Position
+	end,
+	itemKnown = function(itemId)
+		return ItemData.Get(itemId) ~= nil
+	end,
+	isInventoryEmpty = isInventoryEmpty,
+	tryAcquire = function(player, now)
+		local ready = bagReadyAt[player]
+		if ready ~= nil and ready > now then
+			return false
+		end
+		bagReadyAt[player] = now + BAG_PICKUP_INTERVAL
+		return true
+	end,
+	forgetCooldown = function(player)
+		bagReadyAt[player] = nil
+	end,
+	warn = function(text)
+		warn(text)
+	end,
+})
+
+script.Destroying:Connect(function()
+	groundBags:shutdown()
+end)
+
+local function hookDeath(player, character)
+	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
+	if not humanoid then
+		return
+	end
+	humanoid.Died:Once(function()
+		local okHook, hookErr = pcall(function()
+			-- Collected synchronously: Tools may be destroyed with the character right after.
+			local equippedIds = {}
+			local function collect(container)
+				if not container then
+					return
+				end
+				for _, child in ipairs(container:GetChildren()) do
+					local id = child:IsA("Tool") and child:GetAttribute("ItemId")
+					if type(id) == "string" then
+						table.insert(equippedIds, id)
+					end
+				end
+			end
+			collect(character)
+			collect(player:FindFirstChildOfClass("Backpack"))
+			local root = character:FindFirstChild("HumanoidRootPart")
+			local death = root and root.Position
+			local ground = nil
+			if death then
+				local params = RaycastParams.new()
+				local ignore = { character, bagFolder }
+				for _, other in ipairs(Players:GetPlayers()) do
+					if other.Character and other.Character ~= character then
+						table.insert(ignore, other.Character)
+					end
+				end
+				params.FilterDescendantsInstances = ignore
+				local hit = workspace:Raycast(death, Vector3.new(0, -60, 0), params)
+				ground = if hit then hit.Position else death
+			end
+			local spawnPart = workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+			local pos = Adapter.bagPosition(
+				death,
+				ground,
+				spawnPart and spawnPart.Position,
+				workspace.FallenPartsDestroyHeight
+			)
+			groundBags:onDeath(player, equippedIds, pos)
+		end)
+		if not okHook then
+			warn("[GroundBag] death hook: " .. tostring(hookErr))
+		end
+	end)
+end
+
 local function onPlayerAdded(player)
 	replaceInventory(player, {
 		OldSword = 1,
@@ -1051,6 +1215,13 @@ local function onPlayerAdded(player)
 		Herb = 1,
 		HealingSalve = 1,
 	})
+	-- L7b-2: death drop hook; also covers a character that already exists.
+	player.CharacterAdded:Connect(function(character)
+		hookDeath(player, character)
+	end)
+	if player.Character then
+		task.spawn(hookDeath, player, player.Character)
+	end
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
@@ -1062,6 +1233,7 @@ Players.PlayerRemoving:Connect(function(player)
 	inventories[player] = nil
 	SurvivorCorePort.forget(player)
 	chestOpened[player.UserId] = nil
+	groundBags:forgetPlayer(player)
 end)
 
 print("[Eldoria] Server systems online.")

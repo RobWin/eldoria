@@ -301,6 +301,18 @@ for _, case in ipairs(require("./shared/GroundBagCoreCases")) do
 	})
 end
 
+-- L7b-2: ground-bag service (injected fakes; the module requires nothing).
+local groundBagService = luau.load(fs.readFile("src/server/GroundBagService.luau"), {
+	debugName = "GroundBagService",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/GroundBagServiceCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { service = groundBagService, core = groundBagCore, read = fs.readFile, list = listLuau },
+	})
+end
+
 -- Pure monetization policy; no runtime shop is wired here.
 local policyGate = luau.load(fs.readFile("src/server/PolicyGate.luau"), {
 	debugName = "PolicyGate",

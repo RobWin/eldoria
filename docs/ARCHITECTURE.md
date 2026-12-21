@@ -155,3 +155,6 @@ The typed Systems42 IDs BB-038–042 retain their original target meanings. Curr
 | --- | --- | --- |
 | BB-054 | Race outfit and environment candidate asset sources | assets/source/; assets/specs/; assets/catalog/roblox-asset-ids.md; assets/studio/eldoria-assets.rbxm; tools/gen/ |
 | BB-055 | Pure monetization policy gate | src/server/PolicyGate.luau; tests/shared/PolicyGateCases.luau |
+| BB-058 | Eldoria-owned ground bags (ADR 0021) | src/shared/Eldoria/GroundBagCore.luau; src/server/GroundBagService.luau; tests/shared/GroundBagCoreCases.luau; tests/shared/GroundBagServiceCases.luau |
+
+Ground bags (ADR 0021) are two code components: `src/shared/Eldoria/GroundBagCore.luau` (pure rules) and `src/server/GroundBagService.luau` (server service with injected effects, wired in `EldoriaServer.server.luau`; tests `tests/shared/GroundBagCoreCases.luau`, `GroundBagServiceCases.luau`). Typed ID: BB-058.
