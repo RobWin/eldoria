@@ -8,6 +8,8 @@ local SERVER = "src/server/EldoriaServer.server.luau"
 local PICKUPS = "src/server/EldoriaPickups.server.luau"
 local CHESTS = "src/server/EldoriaLootChests.server.luau"
 local PORT = "src/server/EldoriaSurvivorCorePort.luau"
+-- Retired remote name, split so this guard file does not itself match a repo-wide grep.
+local OLD_PICKUP_REMOTE = "EldoriaPickup" .. "Collected"
 
 local function check(condition: any, message: string)
 	if not condition then
@@ -195,8 +197,8 @@ local cases: { Case } = {
 			for _, path in ipairs(s.listAll("src")) do
 				local text = s.read(path)
 				check(
-					not string.find(text, "EldoriaPickupCollected", 1, true),
-					path .. " names EldoriaPickupCollected"
+					not string.find(text, OLD_PICKUP_REMOTE, 1, true),
+					path .. " names " .. OLD_PICKUP_REMOTE
 				)
 				check(not string.find(text, "EldoriaLootBridge", 1, true), path .. " names EldoriaLootBridge")
 				remotes += count(text, 'Instance.new("RemoteEvent")')
@@ -206,8 +208,8 @@ local cases: { Case } = {
 			for _, path in ipairs(s.listAll("tools")) do
 				local text = s.read(path)
 				check(
-					not string.find(text, "EldoriaPickupCollected", 1, true),
-					path .. " names EldoriaPickupCollected"
+					not string.find(text, OLD_PICKUP_REMOTE, 1, true),
+					path .. " names " .. OLD_PICKUP_REMOTE
 				)
 				check(not string.find(text, "EldoriaLootBridge", 1, true), path .. " names EldoriaLootBridge")
 			end

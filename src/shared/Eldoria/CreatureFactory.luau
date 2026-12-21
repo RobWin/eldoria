@@ -88,10 +88,12 @@ local function addFace(head, cf, eyeColor, opts)
 	end
 end
 
-local function weldAll(model, root)
+-- Welds every visual part to the animatable Body (flat star of WeldConstraints); the invisible root
+-- and the Body itself are skipped (Body is joined to the root by the "Root" Motor6D).
+local function weldAll(model, root, body)
 	for _, p in ipairs(model:GetDescendants()) do
-		if p:IsA("BasePart") and p ~= root then
-			weldTo(root, p)
+		if p:IsA("BasePart") and p ~= root and p ~= body then
+			weldTo(body, p)
 		end
 	end
 end
@@ -1239,12 +1241,43 @@ function CreatureFactory.BuildEnemy(typeId, variant, position)
 	root.Parent = model
 
 	template.Build(model, root, variantName)
-	weldAll(model, root)
+
+	-- Animatable body: the visible torso becomes "Body", a clone of the built root (shape, colour,
+	-- material, transparency and children such as the FireImp ember emitter move with it). The
+	-- HumanoidRootPart stays as the invisible physics root; a single Motor6D "Root" joins them and
+	-- the client drives its Transform (CreatureCue). C0 = C1 put the pivot at ground level (root
+	-- bottom minus HipHeight), so the rest pose is unchanged and rotations pivot at the feet.
+	local body = root:Clone()
+	body.Name = "Body"
+	body.CFrame = root.CFrame
+	body.CanCollide = false
+	body.CanTouch = false
+	body.CanQuery = true
+	body.Massless = true
+	body.Parent = model
+	for _, child in ipairs(root:GetChildren()) do
+		child:Destroy()
+	end
+	root.Transparency = 1
+
+	local pivot = CFrame.new(0, -(template.RootSize.Y / 2 + template.HipHeight), 0)
+	local motor = Instance.new("Motor6D")
+	motor.Name = "Root"
+	motor.Part0 = root
+	motor.Part1 = body
+	motor.C0 = pivot
+	motor.C1 = pivot
+	motor.Parent = body
+
+	weldAll(model, root, body)
 
 	local humanoid = Instance.new("Humanoid")
 	humanoid.HipHeight = template.HipHeight
+	-- Keep the Root Motor6D alive until the server destroys the model (3 s after death).
+	humanoid.BreakJointsOnDeath = false
 	humanoid.Parent = model
 
+	model:SetAttribute("RigStyle", "Body")
 	model:SetAttribute("EnemyType", typeId)
 	model:SetAttribute("Variant", variantName)
 	return model

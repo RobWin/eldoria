@@ -1,0 +1,77 @@
+# ADR 0023: Observability, alerting and live-ops with native Roblox services
+
+**Status:** Accepted (owner, 2026-12-21)
+
+## Context
+
+Eldoria has no telemetry, crash visibility, alerting or kill switch in `src/` (only ad hoc `warn`/`print`). ARCHITECTURE.md:41 and SOLUTION-STRATEGY.md:27 already prefer `AnalyticsService` with post-commit events, and FR-119/FR-120 name economy instrumentation and ConfigService, but no ADR, FR or QR covers error reporting, crash handling, alerting, incident response or product metrics. The expedition loop and a server-side player death handler do not exist yet (docs/EXPEDITION-DESIGN.md, A1), so run metrics have no hook points today. Research and the full metric plan are in [OBSERVABILITY-AND-MONETIZATION.md](../OBSERVABILITY-AND-MONETIZATION.md).
+
+### Sourced facts (create.roblox.com/docs, fetched 2026-12-21 through a summarizing tool; re-check before coding)
+
+| Fact | Source |
+| --- | --- |
+| Error Report shows server and client Luau errors/warnings with stack traces; up to 100 ignore/group rules; 500 unique errors and 500 warnings; counts reset every 6 hours. | /production/analytics/error-report |
+| Crashes page covers server crashes only, split into out-of-memory and platform crashes, with memory snapshots for out-of-memory. | /production/analytics/crashes |
+| Alerts: threshold or percent-change on performance and data store metrics only; max 20; needs 100+ DAU; delivery by webhook (Slack, Discord, PagerDuty named); payload schema undocumented. No alerts on custom events or revenue. | /production/analytics/alerts |
+| `AnalyticsService` events (economy, funnel, onboarding funnel, custom) work only from the server in published experiences. Global limit `120 + 20 * CCU` requests per minute; 100 custom event names; 10 funnels; 3 custom fields with string values; currency cap stated as 5 and 10 on different pages. | /reference/engine/classes/AnalyticsService, /production/analytics/event-types, economy-events, custom-fields |
+| `ConfigService` is server-only; publish propagates within seconds up to 5 minutes (or 15-minute gradual rollout); 100 keys per repository; experiments run 14-60 days with up to 2 variants plus control. | /production/configs and the Roblox configs skill |
+| Built-in dashboards already provide DAU, retention, session time, revenue, ARPPU/ARPDAU, payer conversion and benchmarks. | /production/analytics/analytics-dashboard |
+
+## Decision
+
+1. **Native services first.** Use Roblox Error Report, Crashes, Performance dashboards, Alerts, Analytics Dashboard/Explore and ConfigService. No third-party telemetry, error-tracking or feature-flag service and no new dependency (REUSE-STRATEGY). A custom HTTP alert path is allowed only later, behind its own reuse decision and ADR amendment.
+2. **One telemetry module owns `AnalyticsService`.** (See the AMENDMENT 2026-12-21 below for the current location.) Target location `src/server/infrastructure/telemetry/` (GAME-ARCHITECTURE-PATTERNS.md:25). It is infrastructure: it owns no domain state, has explicit `start`/`shutdown` (no work on `require`, no unmanaged loops), and exposes only typed intents (`economy`, `funnel`, `custom`).
+3. **Telemetry is non-authoritative and never gates outcomes.** Events are emitted after the durable or committed outcome, inside `pcall`, and failure is swallowed and counted. No telemetry call in frame callbacks. A rejected or replayed action must not emit a success event. Clients never call `AnalyticsService`; funnel step numbers come from server state only.
+4. **Taxonomy is governed.** Event names, currencies (plan for 5), funnels and custom fields live in one validated definitions table with stable names. Pure event builders validate names, enums, string-only fields, positive amounts and caps. Prefer one event name plus custom fields, value buckets instead of raw numbers, and batching with a bounded flush for high-frequency counters. No personal data or player-controlled text in fields.
+5. **Economy events come from the single inventory/currency authority**, after commit, with `endingBalance` read after the write. Purchase-related events remain blocked until purchases are approved (ADR-0018).
+6. **Live-ops through ConfigService.** Risky features (extraction entry, shop, trading, loot tables) get a config kill switch with a safe in-code default, `pcall` on first load, and refresh between runs rather than mid-run. Config values are tunables only, never per-player state or secrets. Publishing and rollback of configs, and starting any experiment, need explicit owner approval.
+7. **Alerting.** Configure Creator Hub alerts via webhook to a team channel once the experience is published with 100+ DAU: client crash rate, out-of-memory exits, server memory/CPU/FPS, CCU and session-time drops, data store usage. Thresholds are set after 7-14 days of data. Verify the webhook payload with a test alert. Alerts on business or exploit signals are out of scope until the custom path in decision 1 is approved.
+8. **Release hygiene.** Publish to a non-production place first, watch "new since version" in Error Report and the alerts for a soak period, then promote. Production publishing is never automatic (AGENTS.md). Maintain a short incident runbook (who flips which config, how to roll back).
+9. **Privacy.** Error messages avoid IDs and coordinates (grouping and privacy). Analytics payloads follow the same rule.
+10. **Scope of this ADR.** It authorizes the pure telemetry core (`TelemetryEvents`, `Telemetry`) with Lune tests, not wired into gameplay. It enables no purchase, adds no real `AnalyticsService` adapter or composition-root wiring, and changes no persistence behavior. All save writes stay OFF. Wiring needs the expedition loop, a server death handler and the currency/inventory authority, and is a later slice.
+
+### AMENDMENT 2026-12-21 to decision 2 (location)
+
+The pure core lives flat at `src/server/TelemetryEvents.luau` and `src/server/Telemetry.luau`, not under `src/server/infrastructure/telemetry/`. Reasons: the existing pure slices are flat; `tests/run.luau` loads modules with `luau.load`, so relative requires do not work; and AGENTS.md says not to create empty packages just to match the target tree. `src/server/infrastructure/telemetry/` remains the later target for the real adapter and composition root.
+
+## Implementation status
+
+- `TelemetryEvents` and `Telemetry` exist ([BB-060](../../sys42/spec/wiki/building-blocks/BB-060-pure-telemetry-core.md)) with Lune tests only (`tests/shared/TelemetryCases.luau`).
+- NOT wired into any gameplay script, NOT run in Studio, no `AnalyticsService` call anywhere.
+- The real adapter and the composition root are missing.
+
+## Alternatives considered
+
+| Option | Why not now |
+| --- | --- |
+| External error/metrics service via `HttpService` | New runtime service without demonstrated need, rate limits unverified, privacy surface; revisit only if native alerts prove insufficient. |
+| Per-call `AnalyticsService` use scattered across gameplay modules | Violates single owner and import-side-effect rules, duplicates naming, hard to test and to cap. |
+| Custom in-game debug logger as the primary error channel | Error Report already captures errors with stack traces and version filters. |
+| Wait for the expedition loop before deciding | Hooks, naming and caps are cheaper to fix before gameplay modules grow ad hoc calls. |
+
+## Consequences
+
+- A new FR for metric instrumentation of the run/onboarding/shop funnels and a QR for observability and alerting are needed; IDs are assigned through Systems42 (no ID is reserved here). FR-119 and FR-120 remain the economy and config owners.
+- Run, death and extraction metrics are blocked until the expedition loop and a server-side death handler exist. Economy metrics are blocked on the currency/inventory authority and #12 for durability claims.
+- Batches are keyed per player and bounded; the future composition root must call `flushPlayer` on PlayerRemoving so nothing outlives a disconnect.
+- Studio playtests record no analytics. Verification of real events needs a published test experience and the "View Events" stream; Lune tests cover event builders and validation only.
+- Alerts require 100+ DAU, so before launch the manual Error Report review is the only coverage.
+- Telemetry caps (rate limit, 100 names, 10 funnels) become a budget the team must manage in the definitions table.
+
+## Test and evidence plan
+
+- Lune tests (fake clock, fake `AnalyticsService` adapter): name/enum/field validation, positive amounts, string-only fields, cap enforcement, batching and flush, no emission on rejected or replayed actions, `pcall` isolation (adapter throws, gameplay result unchanged), `start`/`shutdown` idempotence.
+- Engine test place: adapter calls are no-ops in Studio; verify once in a published disposable experience via "View Events" and Error Report, and record the evidence in the implementation-plan issue comment.
+- Config: tests for default fallback when `GetConfigAsync` fails and for safe handling of nil/wrong-type values.
+
+## Unverified / open questions
+
+- Webhook payload schema and secret signing.
+- Currency cap (5 vs. 10), name and value length limits for events and fields.
+- Whether custom `LogService` output feeds Error Report; official `BindToClose` time limit.
+- Retention of Error Report and Crashes data.
+- Whether `LogOnboardingFunnelStepEvent` and funnels count players on re-join consistently with our run model.
+
+## Limitations
+
+Status of the code: the pure core exists (`src/server/TelemetryEvents.luau`, `src/server/Telemetry.luau`) with Lune tests only. It is not wired, not run in Studio, calls no real `AnalyticsService`, and no alert or webhook was configured. The PRD stays authoritative per ADR-0003; the sys42 pages (BB-060, DR-018) are draft projections.

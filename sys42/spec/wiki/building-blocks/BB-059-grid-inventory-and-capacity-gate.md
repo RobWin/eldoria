@@ -6,7 +6,7 @@ status: "draft"
 created: "2026-12-21"
 updated: "2026-12-21"
 sources: ["[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
-related: ["[[BB-003-roblox-server-gameplay]]", "[[BB-058-eldoria-ground-bags]]"]
+related: ["[[BB-003-roblox-server-gameplay]]", "[[BB-061-eldoria-ground-bags]]"]
 tags: ["building-block","inventory","loot","current-architecture"]
 parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[QR-021-prevent-unsafe-inventory-and-trade-commands]]"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Diablo-style 10x6 grid with item footprints as the capacity authority beside the vendor `Inventory` count ledger (ADR 0022, `docs/adr/0022-grid-inventory-with-footprints-and-capacity-gate.md`; number provisional). `GridInventory` and `GridOwner` hold the pure grid rules; `InventoryGate` is the injected all-or-nothing, plan-before-write capacity gate installed by `EldoriaSurvivorCorePort.luau` before `Inventory.start()`; `InventoryGrants` holds the Port's add/addBasket/fitCount/replace logic; `WorldGrantRules` covers world pickups and chests that refuse when full; `SpillRules` turns value that did not fit into spill ground bags ([[BB-058-eldoria-ground-bags]]). A full inventory refuses; there is no hidden overflow ledger.
+Diablo-style 10x6 grid with item footprints as the capacity authority beside the vendor `Inventory` count ledger (ADR 0022, `docs/adr/0022-grid-inventory-with-footprints-and-capacity-gate.md`; number provisional). `GridInventory` and `GridOwner` hold the pure grid rules; `InventoryGate` is the injected all-or-nothing, plan-before-write capacity gate installed by `EldoriaSurvivorCorePort.luau` before `Inventory.start()`; `InventoryGrants` holds the Port's add/addBasket/fitCount/replace logic; `WorldGrantRules` covers world pickups and chests that refuse when full; `SpillRules` turns value that did not fit into spill ground bags ([[BB-061-eldoria-ground-bags]]). A full inventory refuses; there is no hidden overflow ledger.
 
 ## Evidence and location
 
@@ -41,7 +41,7 @@ Slice G3b-2B wires the handler into `src/server/EldoriaServer.server.luau`: ONE 
 
 ## G3c-2 loot ops (Studio smoke test passed; Escape and take-all unverified)
 
-Slice G3c-2 replaces the `not_allowed` stub for `lootTake`, `lootTakeAll` and `lootClose` in `InventoryCommands` with optional deps routed to the ground bag viewer ([[BB-058-eldoria-ground-bags]]). Loot ops cost one rate token, carry no rev and trigger no handler resync; a take answering `ok` sends nothing more (the service pushes), any other code is rejected from `not_found`, `not_allowed`, `out_of_range`, `full`, `unavailable` (unknown codes, raises and missing deps become `unavailable`; `busy` is never emitted). `lootClose` is never rejected and is answered with `lootClosed` (once per empty-bucket period while the rate bucket is empty). Contract in `docs/INVENTORY-PROTOCOL.md`. Covered by `tests/shared/InventoryCommandsCases.luau` (Lune only, including text guards on the EldoriaServer wiring); a Studio smoke test on the disposable copy passed for open, single take and close; Escape and take-all remain UNVERIFIED.
+Slice G3c-2 replaces the `not_allowed` stub for `lootTake`, `lootTakeAll` and `lootClose` in `InventoryCommands` with optional deps routed to the ground bag viewer ([[BB-061-eldoria-ground-bags]]). Loot ops cost one rate token, carry no rev and trigger no handler resync; a take answering `ok` sends nothing more (the service pushes), any other code is rejected from `not_found`, `not_allowed`, `out_of_range`, `full`, `unavailable` (unknown codes, raises and missing deps become `unavailable`; `busy` is never emitted). `lootClose` is never rejected and is answered with `lootClosed` (once per empty-bucket period while the rate bucket is empty). Contract in `docs/INVENTORY-PROTOCOL.md`. Covered by `tests/shared/InventoryCommandsCases.luau` (Lune only, including text guards on the EldoriaServer wiring); a Studio smoke test on the disposable copy passed for open, single take and close; Escape and take-all remain UNVERIFIED.
 
 ## Quality / Performance
 

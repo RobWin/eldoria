@@ -385,9 +385,11 @@ end
 -- Eldoria enemy archetype config -> SurvivorCore Mobs attributes (vendor systems/Mobs.luau:59-95).
 -- Must be set on the model BEFORE Mobs.adopt, otherwise it resolves to neutral / 50 HP / speed 6.
 -- Values are positive: Mobs treats 0 and "" as unset.
-function Adapter.mobAttributes(config: EldoriaDef): { [string]: any }
+-- `profile` (optional, EnemyAttackProfiles.Get(config.Template)) adds the attack wind-up attributes
+-- AttackWindup, AttackReach and AttackArchetype; without a profile no Attack wind-up keys are emitted.
+function Adapter.mobAttributes(config: EldoriaDef, profile: { [string]: any }?): { [string]: any }
 	local aggro = tonumber(config.AggroRange) or 40
-	return {
+	local attrs: { [string]: any } = {
 		MobType = tostring(config.Template or config.Name),
 		Faction = "hostile",
 		Health = config.Health,
@@ -402,6 +404,20 @@ function Adapter.mobAttributes(config: EldoriaDef): { [string]: any }
 		LeashRange = aggro * Adapter.ENEMY_LEASH_FACTOR,
 		WanderRadius = Adapter.ENEMY_WANDER_RADIUS,
 	}
+	if type(profile) == "table" then
+		local windup = tonumber(profile.windup)
+		local reach = tonumber(profile.reach)
+		if windup and windup == windup and windup > 0 then
+			attrs.AttackWindup = windup
+		end
+		if reach and reach == reach and reach > 0 then
+			attrs.AttackReach = reach
+		end
+		if type(profile.archetype) == "string" and profile.archetype ~= "" then
+			attrs.AttackArchetype = profile.archetype
+		end
+	end
+	return attrs
 end
 
 -- (a) Eldoria ItemData.Items -> SurvivorCore Items registry defs, sorted by id.
@@ -1723,6 +1739,11 @@ Adapter.BASE_WALK_SPEED = 16
 -- Sane range for the per-player speed factor (every RaceData WalkSpeedMult lies inside).
 Adapter.SPEED_FACTOR_MIN = 0.5
 Adapter.SPEED_FACTOR_MAX = 1.5
+-- Humanoid attribute read by the vendor Movement desiredJumpPower helper (race locomotion PR1).
+Adapter.JUMP_FACTOR_ATTRIBUTE = "EldoriaJumpMult"
+-- Sane range for the per-player jump factor (base JumpPower 50 * 1.2 = 60 = the JumpPower bound).
+Adapter.JUMP_FACTOR_MIN = 0.5
+Adapter.JUMP_FACTOR_MAX = 1.2
 -- The only vendor Movement remote that stays (boolean sprint intent, vendor Movement.luau:199-208).
 Adapter.MOVEMENT_REMOTES = { "SprintIntent" }
 Adapter.ENERGY_MAX = 100
@@ -1783,6 +1804,28 @@ function Adapter.raceSpeedFactor(race: any): number
 		return 1
 	end
 	return Adapter.speedFactor(race.WalkSpeedMult)
+end
+
+-- Per-player jump factor: finite number > 0 clamped to JUMP_FACTOR_MIN..JUMP_FACTOR_MAX, 1 for anything
+-- else (nil, NaN, +-inf, non-numbers, <= 0). Pure; mirrors the vendor desiredJumpPower helper.
+function Adapter.jumpFactor(mult: any): number
+	if not isFiniteNumber(mult) or mult <= 0 then
+		return 1
+	end
+	return math.clamp(mult, Adapter.JUMP_FACTOR_MIN, Adapter.JUMP_FACTOR_MAX)
+end
+
+-- JumpPower the vendor Movement should hold while jumping is enabled: base * jumpFactor(mult). Pure.
+function Adapter.desiredJumpPower(base: number, mult: any): number
+	return base * Adapter.jumpFactor(mult)
+end
+
+-- Jump factor of a RaceData entry (its JumpMult), 1 when there is no race. Pure.
+function Adapter.raceJumpFactor(race: any): number
+	if type(race) ~= "table" then
+		return 1
+	end
+	return Adapter.jumpFactor(race.JumpMult)
 end
 
 local MOVEMENT_STAT_FIELDS = { name = true, max = true, start = true, ratePerSecond = true }

@@ -1,44 +1,116 @@
 --[[
 	Eldoria - client melee swing animator (presentation only, ModuleScript used by EldoriaCombat).
 	EldoriaCombat stays the ONE owner of Tool.Activated; it calls Animator:swing(tool, weaponType).
-	This module asks MeleeCombo whether a click is accepted/buffered/rejected, plays the configured
-	R15 animation track (Action priority) and fires CombatSwing at the computed send time. The server
-	(SurvivorCore Combat) remains the only damage authority and silently drops swings inside its 0.6 s
-	cooldown, so every send is gated by MeleeCombo.
+	This module asks MeleeCombo whether a click is accepted/buffered/rejected, plays the swing and fires
+	CombatSwing at the computed send time. The server (SurvivorCore Combat) remains the only damage authority
+	and silently drops swings inside its 0.6 s cooldown, so every send is gated by MeleeCombo.
 
-	hitDelay (MeleeAnimations) is the single authority for WHEN CombatSwing is sent. The 'Hit' / 'End'
-	KeyframeMarkers only toggle the optional weapon Trail (presentation).
-	Without an authored track a step with a `pose` runs the procedural swing (joint offsets, PreSimulation)
-	instead of the default toolslash. With neither id nor pose for a weapon type, swing() returns false and
-	EldoriaCombat keeps the original behaviour (default "Slash" toolanim, immediate send). The combo/send path
-	was verified against the real SurvivorCore in a scratch place with placeholder animations (first run 405e866
-	plus patch, re-run on the committed content 2026-12-20, unpatched); the procedural pose itself is not yet
-	verified in Studio. See docs/MELEE-ANIMATION.md; the WaitForChild fallback branch and the race were not exercised.
+	hitDelay (MeleeAnimations) is the single authority for WHEN CombatSwing is sent. Markers only toggle the
+	optional weapon Trail (presentation, shared/Eldoria/TrailMarkers): 'TrailOn' and 'Hit' switch it on ('Hit'
+	idempotent, fallback for older sequences with only Hit/End), 'TrailOff', 'End' and the swing stopping switch
+	it off.
+
+	Per step, in this order:
+	1. Authored animationId -> R15 track (Action priority), KeyframeMarkers drive the trail (unchanged path).
+	2. `procedural` step -> ONE procedural driver: MeleePoseDriver samples MeleePoseData; the swing is ONE layer
+	   on the injected per-character CharacterJointWriter, which owns the joint writes (baseline, lastWritten,
+	   the single PreSimulation connection, restore). Every frame the layer returns
+	   below:Lerp(target, weight), where below is the value under the layer (the Animator baseline today) and
+	   target = keyFrom:Lerp(keyTo, alpha). Never C0/C1, never multiplied deltas. Marker times from the driver
+	   drive the trail by a per-frame clock check. Requires R15 joints (AnimationConstraint or Motor6D) for every
+	   keyed arm/torso part and a writer; otherwise the procedural swing is not run (soft fail, see swing()).
+	3. Neither -> default "Slash" toolanim (playDefault).
+	With nothing usable for a weapon type, swing() returns false and EldoriaCombat keeps the original behaviour
+	(default "Slash" toolanim, immediate send).
+
+	Client-written joint Transforms are NOT replicated: other players see nothing of the procedural swing
+	(only published animations replicate). EldoriaHitFeedback's hitstop pauses Action tracks only, so it is a
+	no-op for procedural swings. The combo/send path was verified against the real SurvivorCore in a scratch
+	place with placeholder animations (see docs/MELEE-ANIMATION.md); the procedural driver was run in Studio
+	scratch places on 2026-12-20/21 (observed: swing, unequip/death mid-swing, 20 consecutive swings; the
+	Animator-then-driver order inside a swing could not be isolated).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local MeleeAnimations = require(ReplicatedStorage.Eldoria.MeleeAnimations)
 local MeleeCombo = require(ReplicatedStorage.Eldoria.MeleeCombo)
-local MeleeSwingPose = require(ReplicatedStorage.Eldoria.MeleeSwingPose)
+local TrailMarkers = require(ReplicatedStorage.Eldoria.TrailMarkers)
+local MeleePoseDriver = require(ReplicatedStorage.Eldoria.MeleePoseDriver)
 
 local MeleeAnimator = {}
 MeleeAnimator.__index = MeleeAnimator
 
+-- R15 part keyed by MeleePoseData -> name of the joint that drives it (Part1 / Attachment1 == part).
+local PART_JOINT = {
+	RightUpperArm = "RightShoulder",
+	RightLowerArm = "RightElbow",
+	RightHand = "RightWrist",
+	UpperTorso = "Waist",
+	LowerTorso = "Root",
+	Head = "Neck",
+	LeftUpperArm = "LeftShoulder",
+	LeftLowerArm = "LeftElbow",
+	LeftHand = "LeftWrist",
+	RightUpperLeg = "RightHip",
+	RightLowerLeg = "RightKnee",
+	RightFoot = "RightAnkle",
+	LeftUpperLeg = "LeftHip",
+	LeftLowerLeg = "LeftKnee",
+	LeftFoot = "LeftAnkle",
+}
+-- Missing joints for these parts only drop that part; any other keyed part missing disables the swing.
+local OPTIONAL_PARTS = {
+	Head = true,
+	RightUpperLeg = true,
+	RightLowerLeg = true,
+	RightFoot = true,
+	LeftUpperLeg = true,
+	LeftLowerLeg = true,
+	LeftFoot = true,
+}
+-- Not written while the character walks, so the walk cycle keeps playing.
+local LOCOMOTION_PARTS = {
+	LowerTorso = true,
+	RightUpperLeg = true,
+	RightLowerLeg = true,
+	RightFoot = true,
+	LeftUpperLeg = true,
+	LeftLowerLeg = true,
+	LeftFoot = true,
+}
+-- Layer order on the CharacterJointWriter: lower runs first (closer to the Animator baseline).
+local MELEE_LAYER_ORDER = 100
+
+-- Clock for the procedural swing (pose sampling and trail marker times). A Studio harness may replace it
+-- with MeleeAnimator.setClock(fn) to step frames deterministically; MeleeCombo send timing keeps os.clock.
+local clock = os.clock
+
+function MeleeAnimator.setClock(fn)
+	clock = fn or os.clock
+end
+
+-- Same composition as the builder's Pose.CFrame: translation, then Euler YXZ from degrees.
+local function poseCFrame(pose)
+	return CFrame.new(pose.x, pose.y, pose.z)
+		* CFrame.fromEulerAnglesYXZ(math.rad(pose.rx), math.rad(pose.ry), math.rad(pose.rz))
+end
+
 -- fireSwing: sends CombatSwing; playDefault(tool): adds the default "Slash" toolanim for that swing.
-function MeleeAnimator.new(character, fireSwing, playDefault)
+-- jointWriter: the character's CharacterJointWriter (owned by the caller); nil disables the procedural swing.
+function MeleeAnimator.new(character, fireSwing, playDefault, jointWriter)
 	return setmetatable({
 		character = character,
 		fireSwing = fireSwing,
 		playDefault = playDefault,
+		jointWriter = jointWriter,
 		state = MeleeCombo.newState(),
 		generation = 0, -- bumped by cancel(); stale delayed closures compare against it
 		tracks = {}, -- [animationId] = AnimationTrack (one Animator per character)
 		failed = {}, -- [animationId] = true when loading failed
 		trackConnections = {},
 		currentTrack = nil,
-		proceduralConnection = nil, -- PreSimulation connection of the running procedural swing (max one)
+		procedural = nil, -- running procedural swing (max one): writer layer, joints, markers
 		trail = nil,
 		destroyed = false,
 	}, MeleeAnimator)
@@ -52,6 +124,13 @@ end
 function MeleeAnimator:_setTrail(enabled)
 	if self.trail then
 		self.trail.Enabled = enabled
+	end
+end
+
+-- Marker / Stopped event -> trail state via the pure TrailMarkers state machine.
+function MeleeAnimator:_trailEvent(event)
+	if self.trail then
+		self:_setTrail(TrailMarkers.next(self.trail.Enabled, event))
 	end
 end
 
@@ -114,83 +193,165 @@ function MeleeAnimator:_track(animationId)
 	track.Priority = Enum.AnimationPriority.Action
 	track.Looped = false
 	self.tracks[animationId] = track
-	table.insert(
-		self.trackConnections,
-		track:GetMarkerReachedSignal("Hit"):Connect(function()
-			self:_setTrail(true)
-		end)
-	)
-	table.insert(
-		self.trackConnections,
-		track:GetMarkerReachedSignal("End"):Connect(function()
-			self:_setTrail(false)
-		end)
-	)
+	for _, markerName in ipairs(TrailMarkers.MARKERS) do
+		table.insert(
+			self.trackConnections,
+			track:GetMarkerReachedSignal(markerName):Connect(function()
+				self:_trailEvent(markerName)
+			end)
+		)
+	end
 	table.insert(
 		self.trackConnections,
 		track.Stopped:Connect(function()
-			self:_setTrail(false)
+			self:_trailEvent("Stopped")
 		end)
 	)
 	return track
 end
 
-local function findJoint(character, name)
-	local joint = character:FindFirstChild(name, true)
-	if joint and (joint:IsA("AnimationConstraint") or joint:IsA("Motor6D")) then
-		return joint
+-- ===== procedural swing =====
+
+-- Resolves the joints of every part the step keys through the character's joint writer (per swing, no
+-- cache: ApplyDescriptionResetAsync can replace joints). Returns { [part] = joint } or nil when a required
+-- (arm/torso) joint is missing or there is no writer: non-R15 bodies such as the Orc/Troll trial then skip
+-- the procedural swing.
+function MeleeAnimator:_resolveJoints(weaponType, stepIndex)
+	local writer = self.jointWriter
+	if not writer then
+		return nil
 	end
-	return nil
+	local samples = MeleePoseDriver.evaluate(weaponType, stepIndex, 0)
+	if #samples == 0 then
+		return nil
+	end
+	local requests = {}
+	for _, sample in ipairs(samples) do
+		table.insert(requests, {
+			key = sample.part,
+			part = sample.part,
+			joint = PART_JOINT[sample.part],
+			optional = OPTIONAL_PARTS[sample.part] == true,
+		})
+	end
+	return writer:resolve(requests)
 end
 
+-- True when at least one procedural step of this config can run on the current character.
+function MeleeAnimator:_canRunProcedural(weaponType, config)
+	for index, step in ipairs(config.steps) do
+		if step.procedural and self:_resolveJoints(weaponType, index) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Removes the swing's layer: the writer restores the baseline of every joint it wrote synchronously and
+-- drops its PreSimulation connection with the last layer.
 function MeleeAnimator:_stopProcedural()
-	if self.proceduralConnection then
-		self.proceduralConnection:Disconnect()
-		self.proceduralConnection = nil
+	local run = self.procedural
+	self.procedural = nil
+	if run and run.layer and self.jointWriter then
+		self.jointWriter:removeLayer(run.layer)
 	end
 	self:_setTrail(false)
 end
 
--- Procedural swing: RunService.PreSimulation runs after the Animator, so the offsets are composed onto
--- joint.Transform (never C0/C1). One connection per animator; a new swing replaces the old one.
-function MeleeAnimator:_startProcedural(pose)
-	self:_stopProcedural()
-	local startedAt = os.clock()
-	local length = MeleeSwingPose.length(pose)
-	local trailFrom, trailTo = MeleeSwingPose.strikeWindow(pose)
-	self.proceduralConnection = RunService.PreSimulation:Connect(function()
-		local elapsed = os.clock() - startedAt
-		if elapsed >= length or self.destroyed then
-			self:_stopProcedural()
-			return
+-- Layer step, every PreSimulation (also while the Animator is EvaluationThrottled, then writing = false):
+-- stop checks, trail markers, end; when writing, this frame's weight and per-part targets for apply.
+function MeleeAnimator:_proceduralFrame(run, writing)
+	if self.procedural ~= run then
+		return
+	end
+	local character = self.character
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if self.destroyed or not character.Parent or not humanoid or humanoid.Health <= 0 then
+		self:_stopProcedural()
+		return
+	end
+	local elapsed = clock() - run.startedAt
+	-- Trail by marker time (TrailOn, Hit, TrailOff, End in order, each once).
+	for _, name in ipairs(TrailMarkers.MARKERS) do
+		local at = run.markers[name]
+		if at and not run.fired[name] and elapsed >= at then
+			run.fired[name] = true
+			self:_trailEvent(name)
 		end
-		local humanoid = self.character:FindFirstChildOfClass("Humanoid")
-		local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
-		if not humanoid or humanoid.Health <= 0 or not animator or animator.EvaluationThrottled then
-			return -- do not write (and so do not accumulate) transforms
+	end
+	if elapsed >= run.duration + MeleePoseDriver.FADE_OUT then
+		self:_stopProcedural()
+		return
+	end
+	if not writing then
+		return -- the Animator did not evaluate: the writer writes nothing this frame
+	end
+	run.weight =
+		MeleePoseDriver.weight(elapsed, run.duration, MeleePoseDriver.FADE_IN, MeleePoseDriver.FADE_OUT)
+	run.moving = humanoid.MoveDirection.Magnitude > 0
+	local targets = {}
+	for _, sample in ipairs(MeleePoseDriver.evaluate(run.weaponType, run.stepIndex, elapsed)) do
+		if run.joints[sample.part] then
+			targets[sample.part] = poseCFrame(sample.from):Lerp(poseCFrame(sample.to), sample.alpha)
 		end
-		self:_setTrail(trailFrom ~= nil and trailTo ~= nil and elapsed >= trailFrom and elapsed <= trailTo)
-		local angles = MeleeSwingPose.evaluate(pose, elapsed)
-		local shoulder = findJoint(self.character, "RightShoulder")
-		if shoulder then
-			shoulder.Transform = CFrame.Angles(angles.pitch, angles.yaw, angles.roll) * shoulder.Transform
-		end
-		local waist = findJoint(self.character, "Waist")
-		if waist then
-			waist.Transform = CFrame.Angles(0, angles.waist, 0) * waist.Transform
-		end
-	end)
+	end
+	run.targets = targets
 end
 
-function MeleeAnimator:_start(tool, config, decision)
+-- Starts the procedural swing for one step as one writer layer. Returns false (nothing started) when the
+-- step has no pose data, the character lacks a required joint or there is no writer.
+function MeleeAnimator:_startProcedural(weaponType, stepIndex)
+	local joints = self:_resolveJoints(weaponType, stepIndex)
+	local markers = MeleePoseDriver.markers(weaponType, stepIndex)
+	if not joints or not markers then
+		return false
+	end
+	local run = {
+		weaponType = weaponType,
+		stepIndex = stepIndex,
+		startedAt = clock(),
+		duration = MeleePoseDriver.stepDuration(weaponType, stepIndex),
+		markers = markers,
+		fired = {},
+		joints = joints,
+		layer = nil,
+		weight = 0,
+		moving = false,
+		targets = {},
+	}
+	self.procedural = run
+	run.layer = self.jointWriter:addLayer({
+		order = MELEE_LAYER_ORDER,
+		joints = joints,
+		step = function(writing)
+			self:_proceduralFrame(run, writing)
+		end,
+		-- Locomotion joints are left to the walk cycle while the character walks (handed back once).
+		skip = function(part)
+			return run.targets[part] == nil or (run.moving and LOCOMOTION_PARTS[part] == true)
+		end,
+		apply = function(part, below)
+			local target = run.targets[part]
+			local weight = run.weight
+			return below:Lerp(target, weight)
+		end,
+	})
+	if not run.layer then
+		self.procedural = nil
+		return false
+	end
+	return true
+end
+
+-- ===== swing =====
+
+function MeleeAnimator:_start(tool, weaponType, config, decision)
 	local step = config.steps[decision.step]
 	local track = self:_track(config.animationIds[decision.step])
 	if self.currentTrack and self.currentTrack ~= track then
 		self.currentTrack:Stop(0.05)
 	end
-	if track then
-		self:_stopProcedural() -- an authored track wins over a still running procedural swing
-	end
+	self:_stopProcedural() -- a new swing replaces a still running procedural swing (baseline restored)
 	self:_prepareTrail(tool)
 	if track then
 		local length = track.Length > 0 and track.Length or step.duration -- Length is 0 until loaded
@@ -198,11 +359,9 @@ function MeleeAnimator:_start(tool, config, decision)
 		track:Play(0.05, 1, MeleeCombo.playbackSpeed(length, step, config))
 	else
 		self.currentTrack = nil
-		if step.pose then
-			self:_startProcedural(step.pose) -- procedural default pose INSTEAD of the toolslash
-		else
-			self:_stopProcedural()
-			self.playDefault(tool) -- default toolslash only when neither track nor pose exists
+		local started = step.procedural and self:_startProcedural(weaponType, decision.step)
+		if not started then
+			self.playDefault(tool) -- default toolslash when neither a track nor a runnable procedural swing exists
 		end
 	end
 	local delaySeconds = decision.sendAt - os.clock()
@@ -218,19 +377,36 @@ function MeleeAnimator:_start(tool, config, decision)
 	end)
 end
 
+-- True when the config has an authored id or a procedural step this character can play.
+function MeleeAnimator:_playable(weaponType, config)
+	if not config then
+		return false
+	end
+	for _, id in ipairs(config.animationIds) do
+		if id ~= "" then
+			return true
+		end
+	end
+	return self:_canRunProcedural(weaponType, config)
+end
+
 -- Returns true when this module handled the click (accepted, buffered or rejected it); false when the
--- weapon has no configured animation and the caller should use the original immediate behaviour.
+-- weapon has no configured animation (or only procedural steps this body cannot play) and the caller
+-- should use the original immediate behaviour.
 function MeleeAnimator:swing(tool, weaponType)
 	if self.destroyed or not MeleeAnimations.hasAnimation(weaponType) then
 		return false
 	end
 	local config = MeleeAnimations.getConfig(weaponType) -- ids resolved per swing
+	if not self:_playable(weaponType, config) then
+		return false
+	end
 	local now = os.clock()
 	local decision = MeleeCombo.request(self.state, weaponType, config, now)
 	if decision.kind == "unhandled" then
 		return false
 	elseif decision.kind == "accept" then
-		self:_start(tool, config, decision)
+		self:_start(tool, weaponType, config, decision)
 	elseif decision.kind == "buffer" then
 		local generation = self.generation
 		local function attempt()
@@ -242,7 +418,7 @@ function MeleeAnimator:swing(tool, weaponType)
 			if remaining then
 				task.delay(remaining, attempt) -- fired early: keep the buffer and wait the rest
 			elseif flushed and current then
-				self:_start(tool, current, flushed)
+				self:_start(tool, weaponType, current, flushed)
 			end
 		end
 		task.delay(math.max(0, decision.swingAt - now), attempt)
@@ -255,7 +431,7 @@ function MeleeAnimator:recordSend()
 	MeleeCombo.recordSend(self.state, os.clock())
 end
 
--- Unequip / death: drop the buffered click, the pending send and the playing track.
+-- Unequip / death: drop the buffered click, the pending send, the playing track and the procedural swing.
 function MeleeAnimator:cancel()
 	self.generation += 1
 	MeleeCombo.cancel(self.state)

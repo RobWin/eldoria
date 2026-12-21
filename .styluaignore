@@ -1,2 +1,4 @@
 # SurvivorCore keeps its adopted formatting until the format pass (slice S3).
 src/shared/SurvivorCore/
+# Adopted ProfileStore (ADR-0019), derived from upstream with a modification notice; keeps upstream formatting.
+src/server/ProfileStore.luau

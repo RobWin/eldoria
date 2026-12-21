@@ -50,6 +50,7 @@ local GridOwner = require(Eldoria:WaitForChild("GridOwner"))
 local InventoryGate = require(Eldoria:WaitForChild("InventoryGate"))
 local InventoryGrants = require(Eldoria:WaitForChild("InventoryGrants"))
 local InventoryProtocol = require(Eldoria:WaitForChild("InventoryProtocol"))
+local EnemyAttackProfiles = require(Eldoria:WaitForChild("EnemyAttackProfiles"))
 
 local Port = {}
 
@@ -242,6 +243,23 @@ function Port.startCombat()
 
 		mobs.start()
 		combat.start()
+
+		-- RigStyle "Parts" and "Body" creatures animate on the client; tell clients when an attack starts. Every enemy
+		-- has a wind-up (EnemyAttackProfiles), so the stamp is set at wind-up start ('mob:windup') and
+		-- the client swing is not restarted at impact. The module-level Hooks upvalue is still nil
+		-- here (assigned in startProgression), so require it locally.
+		local hooks = require(root.foundation.Hooks)
+		hooks.on("mob:windup", function(ctx)
+			local instance = type(ctx) == "table" and ctx.instance
+			if typeof(instance) == "Instance" and instance:IsA("Model") then
+				if
+					instance:GetAttribute("RigStyle") == "Parts"
+					or instance:GetAttribute("RigStyle") == "Body"
+				then
+					instance:SetAttribute("AttackStamp", workspace:GetServerTimeNow())
+				end
+			end
+		end)
 		Mobs = mobs
 	end)
 	if not ok then
@@ -544,7 +562,8 @@ function Port.adoptEnemy(model, config)
 	if not combatStarted then
 		return false
 	end
-	for name, value in pairs(Adapter.mobAttributes(config)) do
+	local profile = EnemyAttackProfiles.Get(config.Template or config.Name)
+	for name, value in pairs(Adapter.mobAttributes(config, profile)) do
 		model:SetAttribute(name, value)
 	end
 	local ok, state = pcall(Mobs.adopt, model)
@@ -958,7 +977,8 @@ end
 
 -- Layer 6: writes the sanitized race speed factor (Adapter.raceSpeedFactor of the character's
 -- RaceId attribute) to the Humanoid attribute the patched vendor setWalkSpeed reads. This is the
--- port's ONLY Humanoid write; WalkSpeed itself is written by the vendor tick (10 Hz).
+-- port's Humanoid write together with the jump factor attribute below; WalkSpeed itself is written by
+-- the vendor tick (10 Hz).
 local function applySpeedFactor(character)
 	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
 	if not (humanoid and humanoid:IsA("Humanoid")) then
@@ -967,6 +987,9 @@ local function applySpeedFactor(character)
 	local raceId = character:GetAttribute("RaceId")
 	local race = if type(raceId) == "string" then RaceData.Get(raceId) else nil
 	humanoid:SetAttribute(Adapter.SPEED_FACTOR_ATTRIBUTE, Adapter.raceSpeedFactor(race))
+	-- Race jump factor (RaceData JumpMult): read only by the vendor Movement desiredJumpPower; JumpPower
+	-- itself is still written by vendor Movement alone (spawn write and setJumpEnabled).
+	humanoid:SetAttribute(Adapter.JUMP_FACTOR_ATTRIBUTE, Adapter.raceJumpFactor(race))
 end
 
 --[[

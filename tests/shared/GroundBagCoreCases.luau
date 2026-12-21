@@ -523,8 +523,12 @@ local cases: { Case } = {
 				if string.sub(name, 1, 9) == "GroundBag" then
 					check(not string.find(text, "Port.add(", 1, true), name .. " calls Port.add")
 				end
-				for _, banned in ipairs({ "SetAsync", "UpdateAsync", "RemoveAsync" }) do
-					check(not string.find(text, banned, 1, true), name .. " mentions " .. banned)
+				-- ProfileStore.luau is the vendored, unwired library (ADR-0019); its own write calls are
+				-- exempt, but nothing else in src may name them.
+				if name ~= "ProfileStore.luau" then
+					for _, banned in ipairs({ "SetAsync", "UpdateAsync", "RemoveAsync" }) do
+						check(not string.find(text, banned, 1, true), name .. " mentions " .. banned)
+					end
 				end
 			end
 			check(not string.find(port, "root.systems.LootBags", 1, true), "LootBags never booted")
