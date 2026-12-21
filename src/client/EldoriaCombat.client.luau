@@ -32,10 +32,20 @@ if animatorModule then
 else
 	warn("[Eldoria] MeleeAnimator not found; melee animation controller disabled, using default slash")
 end
+-- The per-character joint writer (sibling ModuleScript, same race). Without it MeleeAnimator gets nil and
+-- skips the procedural swing (soft fail: authored tracks or the default slash still work).
+local CharacterJointWriter = nil
+local writerModule = script.Parent:WaitForChild("CharacterJointWriter", 10)
+if writerModule then
+	CharacterJointWriter = require(writerModule)
+else
+	warn("[Eldoria] CharacterJointWriter not found; procedural melee swing disabled")
+end
 
 local player = Players.LocalPlayer
 local wired = setmetatable({}, { __mode = "k" }) -- [tool] = true
 local animators = setmetatable({}, { __mode = "k" }) -- [character] = MeleeAnimator
+local writers = setmetatable({}, { __mode = "k" }) -- [character] = CharacterJointWriter
 
 -- Swing animation: the default Animate script plays "toolslash" when a toolanim
 -- StringValue appears on the Tool (client-local presentation only).
@@ -87,8 +97,14 @@ local function onCharacter(character)
 	if previous then
 		previous:destroy()
 	end
+	local previousWriter = writers[character]
+	if previousWriter then
+		previousWriter:destroy()
+	end
+	local writer = CharacterJointWriter and CharacterJointWriter.new(character)
+	writers[character] = writer
 	if MeleeAnimator then
-		animators[character] = MeleeAnimator.new(character, fireSwing, playDefaultSlash)
+		animators[character] = MeleeAnimator.new(character, fireSwing, playDefaultSlash, writer)
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
@@ -105,6 +121,11 @@ local function onCharacter(character)
 			animators[character] = nil
 			if animator then
 				animator:destroy()
+			end
+			local characterWriter = writers[character]
+			writers[character] = nil
+			if characterWriter then
+				characterWriter:destroy() -- restores and disconnects whatever layer is left
 			end
 		end
 	end)

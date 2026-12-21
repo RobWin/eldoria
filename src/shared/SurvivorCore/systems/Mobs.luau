@@ -34,6 +34,7 @@ local Hooks = require(script.Parent.Parent.foundation.Hooks)
 local EventBridge = require(script.Parent.Parent.foundation.EventBridge)
 local Assets = require(script.Parent.Parent.foundation.Assets)
 local MobsConfig = require(script.Parent.Parent.shared.MobsConfig)
+local AttackWindup = require(script.Parent.AttackWindup)
 
 local Mobs = {}
 
@@ -81,16 +82,27 @@ local function resolveMob(model: Model)
 		attackRange = num("AttackRange", "attackRange", "DefaultAttackRange"),
 		attackDamage = num("AttackDamage", "attackDamage", "DefaultAttackDamage"),
 		attackCooldown = num("AttackCooldown", "attackCooldown", "DefaultAttackCooldown"),
+		-- Attack wind-up (seconds) and the extra reach (studs) a target may gain during it; 0 = instant.
+		attackWindup = math.max(
+			0,
+			tonumber(attrOr(model, "AttackWindup")) or tonumber(def.attackWindup) or 0
+		),
+		attackReach = math.max(0, tonumber(attrOr(model, "AttackReach")) or tonumber(def.attackReach) or 0),
 		wanderRadius = num("WanderRadius", "wanderRadius", "DefaultWanderRadius"),
 		-- Carcass (hunting/butchering): blank carcassItem = no carcass on death.
 		carcassItem = tostring(attrOr(model, "CarcassItem") or def.carcassItem or ""),
 		carcassHp = math.floor(tonumber(attrOr(model, "CarcassHp")) or tonumber(def.carcassHp) or 3),
 		carcassTool = tostring(attrOr(model, "CarcassTool") or def.carcassTool or ""),
-		carcassYieldMin = math.floor(tonumber(attrOr(model, "CarcassYieldMin")) or tonumber(def.carcassYieldMin) or 1),
-		carcassYieldMax = math.floor(tonumber(attrOr(model, "CarcassYieldMax")) or tonumber(def.carcassYieldMax) or 1),
-		carcassSeconds = tonumber(attrOr(model, "CarcassSeconds")) or tonumber(def.carcassSeconds) or tonumber(
-			cfg.DefaultCarcassSeconds
-		) or 120,
+		carcassYieldMin = math.floor(
+			tonumber(attrOr(model, "CarcassYieldMin")) or tonumber(def.carcassYieldMin) or 1
+		),
+		carcassYieldMax = math.floor(
+			tonumber(attrOr(model, "CarcassYieldMax")) or tonumber(def.carcassYieldMax) or 1
+		),
+		carcassSeconds = tonumber(attrOr(model, "CarcassSeconds"))
+			or tonumber(def.carcassSeconds)
+			or tonumber(cfg.DefaultCarcassSeconds)
+			or 120,
 	}
 end
 
@@ -194,15 +206,8 @@ local function playMobAnim(s: any, state: string)
 	end
 end
 
--- A hostile mob lands a hit on a player: damage the player's Humanoid (lethal — it syncs to the
--- survival Health HUD), respecting the per-mob attack cooldown. Fires `mob:attack`.
-local function tryAttack(s: any, target: Player, targetRoot: BasePart)
-	local now = os.clock()
-	if now - (s.lastAttack or 0) < s.attackCooldown then
-		return
-	end
-	s.lastAttack = now
-	playMobAnim(s, "attack")
+-- Damage the target and fire the `mob:attack` lifecycle (Hooks + Reactions + EventBridge).
+local function landHit(s: any, target: Player, position: Vector3)
 	local hum = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
 	if hum and hum.Health > 0 then
 		hum:TakeDamage(s.attackDamage)
@@ -212,11 +217,93 @@ local function tryAttack(s: any, target: Player, targetRoot: BasePart)
 		mobType = s.mobType,
 		player = target,
 		damage = s.attackDamage,
-		position = targetRoot.Position,
+		position = position,
 	}
 	Hooks.run("mob:attack", ctx)
 	Reactions.run(s.mobType, "attack", ctx)
 	EventBridge.fire("mob:attack", target, { mob = s.model, mobType = s.mobType, damage = s.attackDamage })
+end
+
+-- Cancel a pending wind-up (death/removal): the delayed resolution sees a stale token and returns.
+local function cancelWindup(s: any)
+	s.winding = false
+	s.windToken = (s.windToken or 0) + 1
+end
+
+-- Resolve a wind-up when its delay ends: land (target alive and within attackRange + attackReach)
+-- or whiff. Ignored when the token is stale or the mob is dead or removed.
+local function resolveWindup(s: any, token: number, target: Player)
+	if s.windToken ~= token then
+		return
+	end
+	s.winding = false
+	local model = s.model
+	local mobHum = s.humanoid
+	local root = mobRoot(model)
+	if s.dead or not model.Parent or not mobHum or mobHum.Health <= 0 or not root then
+		return
+	end
+	local char = target.Character
+	local targetHum = char and char:FindFirstChildOfClass("Humanoid")
+	local targetRoot = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local targetAlive = targetHum ~= nil and targetHum.Health > 0 and targetRoot ~= nil
+	local distance = if targetRoot then (targetRoot.Position - root.Position).Magnitude else math.huge
+	local decision = AttackWindup.Decide({
+		mobAlive = true,
+		targetAlive = targetAlive,
+		distance = distance,
+		attackRange = s.attackRange,
+		reach = s.attackReach,
+	})
+	if decision == "land" and targetRoot then
+		landHit(s, target, targetRoot.Position)
+	else
+		Hooks.run("mob:whiff", {
+			instance = model,
+			mobType = s.mobType,
+			player = target,
+			position = root.Position,
+		})
+	end
+end
+
+-- A hostile mob attacks a player, respecting the per-mob attack cooldown. With an attack wind-up
+-- (s.attackWindup > 0) it faces the target, fires `mob:windup` and resolves after the wind-up via
+-- task.delay (land -> `mob:attack`, else `mob:whiff`); without one the hit lands instantly.
+local function tryAttack(s: any, target: Player, targetRoot: BasePart)
+	local now = os.clock()
+	if now - (s.lastAttack or 0) < s.attackCooldown then
+		return
+	end
+	s.lastAttack = now
+	local windup = s.attackWindup
+	if type(windup) ~= "number" or windup <= 0 then
+		playMobAnim(s, "attack")
+		landHit(s, target, targetRoot.Position)
+		return
+	end
+
+	s.winding = true
+	local token = (s.windToken or 0) + 1
+	s.windToken = token
+	local root = mobRoot(s.model)
+	if root then
+		-- Face the target horizontally; skip when the horizontal delta is tiny (NaN guard).
+		local tx, tz = targetRoot.Position.X, targetRoot.Position.Z
+		local flat = Vector3.new(tx - root.Position.X, 0, tz - root.Position.Z)
+		if flat.Magnitude >= 0.1 then
+			root.CFrame = CFrame.lookAt(root.Position, Vector3.new(tx, root.Position.Y, tz))
+		end
+	end
+	playMobAnim(s, "attack")
+	Hooks.run("mob:windup", {
+		instance = s.model,
+		mobType = s.mobType,
+		player = target,
+		windup = windup,
+		position = if root then root.Position else targetRoot.Position,
+	})
+	task.delay(windup, resolveWindup, s, token, target)
 end
 
 -- One FSM tick for one mob. Behavior profile is chosen by faction (data), not by subclassing.
@@ -229,6 +316,10 @@ local function step(s: any)
 	local player, dist, targetRoot = nearestPlayer(pos, math.max(s.aggroRange, 1))
 
 	if s.faction == "hostile" then
+		-- Mid wind-up: hold position, no movement and no second attack until it resolves.
+		if s.winding then
+			return
+		end
 		local seesPlayer = player ~= nil
 			and (not s.requireLoS or hasLineOfSight(root, s.model, targetRoot))
 			and (pos - s.spawnPos).Magnitude <= s.leashRange
@@ -367,6 +458,7 @@ local function onDied(s: any)
 	end
 	s.dead = true
 	s.current = "dead"
+	cancelWindup(s)
 	activeMobs[s.model] = nil
 
 	local root = mobRoot(s.model)
@@ -422,6 +514,7 @@ local function ensureScheduler()
 						warn(`[SurvivorCore.Mobs] '{s.mobType}' AI error: {tostring(err)}`)
 					end
 				elseif not model.Parent then
+					cancelWindup(s)
 					activeMobs[model] = nil
 				end
 			end
@@ -463,6 +556,10 @@ function Mobs.adopt(model: Model): any?
 		attackRange = r.attackRange,
 		attackDamage = r.attackDamage,
 		attackCooldown = r.attackCooldown,
+		attackWindup = r.attackWindup,
+		attackReach = r.attackReach,
+		winding = false,
+		windToken = 0,
 		wanderRadius = r.wanderRadius,
 		carcassItem = r.carcassItem,
 		carcassHp = r.carcassHp,

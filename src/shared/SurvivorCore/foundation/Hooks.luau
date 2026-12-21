@@ -15,7 +15,9 @@
 	  craft:start / craft:end / craft:blocked        { station?, recipe, player, reason? }
 	  item:use                                       { player, itemId, … }
 	  mob:spawned / mob:hit / mob:died               { instance, mobType, player?, killer?, position? }
-	  mob:attack                                     { instance, mobType, player, damage, position }
+	  mob:windup                                     { instance, mobType, player, windup, position }   -- attack wind-up start
+	  mob:attack                                     { instance, mobType, player, damage, position }   -- hit landed
+	  mob:whiff                                      { instance, mobType, player, position }   -- wind-up ended, target gone/out of reach
 	  combat:hit                                     { attacker, victim, weapon, source, damage, victimHpLeft }
 	  combat:kill                                    { attacker, victim, weapon, source }   -- source "melee"|"bow"
 	  quest:started / quest:progress / quest:completed / quest:blocked

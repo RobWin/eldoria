@@ -30,7 +30,10 @@ grip/weld source guards moved to `tests/shared/MeleeDriverCases.luau`.
   `tests/shared/MeleeDriverCases.luau`).
 - `src/shared/Eldoria/TrailMarkers.luau`: pure trail marker state machine used by `MeleeAnimator`.
 - `src/client/MeleeAnimator.luau`: plays the authored track or the procedural swing, schedules the send, blade trail.
-- `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; unchanged.
+- `src/client/CharacterJointWriter.luau`: the one per-character joint writer; the procedural swing is a layer on it
+  (see Character joint writer below; tested in `tests/shared/CharacterJointWriterCases.luau`).
+- `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; creates one writer per character and
+  injects it into `MeleeAnimator.new` (otherwise unchanged).
 - `ItemData.weaponType` (`sword` or `axe`) selects the config; pickaxe, staff and others have none and keep `toolslash`.
 
 ## Procedural driver (runtime default)
@@ -59,6 +62,9 @@ marker times (`TrailOn`, `Hit` idempotent, `TrailOff`, `End`) by a per-frame clo
 `hitDelay` stays the single send authority. `MeleeAnimator.setClock(fn)` lets a Studio harness step the pose clock
 (default `os.clock`; combo send timing keeps `os.clock`).
 
+Since PR2a of #68 the writing above is done by `CharacterJointWriter` (see Character joint writer below); the values written are
+unchanged (differential test).
+
 Fallback: joints are resolved per swing via a part -> joint map (RightShoulder, RightElbow, RightWrist, Waist, Root,
 Neck, LeftShoulder, LeftElbow, LeftWrist, optional hips/knees/ankles); `AnimationConstraint` (current R15
 players) and `Motor6D` are both accepted. If a keyed arm/torso joint is missing (non-R15, the Orc/Troll body
@@ -73,6 +79,49 @@ Prototype swords and the axe/other melee prototype use `Tool.Grip = CFrame.Angle
 45 deg up-forward); template weapons keep their authored grip. The `RightHand` keys in the data were measured
 without that grip and were re-tuned once WITH it (see Studio round on the merged build). Measured conventions: see the header of
 `tools/studio/melee-pose-builder.luau`.
+
+## Character joint writer (#68 PR2a, behaviour-preserving extraction)
+
+`src/client/CharacterJointWriter.luau` is the only module that writes character joint `Transform`s, so a later
+layer (the planned race posture layer of #68 PR2b, not part of this change) cannot be read as a foreign write by
+the melee swing. `EldoriaCombat` waits for the sibling module (`WaitForChild`, 10 s), creates one writer per
+character, passes it as the trailing parameter `MeleeAnimator.new(character, fireSwing, playDefault, writer)` and
+destroys it on character removal. Without the module the writer is nil and the procedural swing does not run
+(no error; authored tracks and the default slash are unaffected).
+
+- Resolution: `resolve(requests)` looks joints up by name per call (`drives()`: `Motor6D.Part1` or
+  `AnimationConstraint.Attachment1.Parent` is the part); a missing required joint returns nil (soft fail), a
+  missing optional one is left out. There is NO per-character joint cache: `MeleeAnimator` still resolves per
+  swing, because `ApplyDescriptionResetAsync` can replace the joints.
+- Per held joint the writer keeps `baseline` and `lastWritten` (the foreign-write rule above, unchanged).
+- Layers run in ascending `order` (equal order: insertion order). `apply(key, below)` receives the value below
+  it (the baseline for the lowest layer) and returns a CFrame; the melee layer (order 100) returns
+  `below:Lerp(target, weight)` with the unchanged fades (0.05 s in, 0.08 s out). `skip(key)` true means no
+  contribution this frame; a joint no layer contributes to is handed back once (the `LowerTorso`-while-walking
+  rule). A lower-order additive layer can therefore sit underneath the melee pose later.
+- ONE `RunService.PreSimulation` connection per writer, connected with the first layer and disconnected with the
+  last. Every frame each layer's `step(writing)` runs first, also while `Animator.EvaluationThrottled` (then
+  `writing = false`: trail markers and the end check still tick, nothing is written). A layer may remove itself
+  inside its step.
+- `removeLayer` restores synchronously: each joint no other layer still holds gets its cached baseline written
+  once (if the writer wrote it) and its state is dropped. `destroy` removes all layers and disconnects; later
+  calls return nil.
+
+Evidence: `tests/shared/CharacterJointWriterCases.luau` (Lune, fake joints, fake clock, fake PreSimulation). A
+frozen copy of the pre-refactor procedural code (origin/main d479e2a) runs side by side with the refactored
+`MeleeAnimator` + writer for every sword/axe step, three Animator rewrite patterns (every frame, never,
+alternating) and three event scripts (natural end, re-swing/cancel, death/removal/destroy) with
+`MoveDirection` toggling and `EvaluationThrottled` windows, plus an AnimationConstraint rig and missing
+optional/required joints; per frame the Transform of every joint, its write count, the trail state, the
+connection count and the send/default-slash counts must be identical. Writer unit cases cover baseline capture,
+foreign-write detection, layer order, synchronous restore, hand-back, throttled ticks, in-frame self-removal,
+missing joints, no joint cache and disconnect on cleanup. Not run in Studio for this change (issue #68 T04 is
+open).
+
+The earlier procedural integration SUMMARY lines (`pass=101`-`103` in the Studio round below) are NOT a
+baseline for a re-run of this extraction: they were produced with other tool settings (`POSE_JOINTS` including
+Neck/LeftShoulder/LeftElbow, restore threshold 8 deg, see the notes at the `PROCEDURAL` flag and after the
+SUMMARY block); the committed combination (4 asserted joints, 25 deg) was never run.
 
 ## Authority: hitDelay, not the marker
 
