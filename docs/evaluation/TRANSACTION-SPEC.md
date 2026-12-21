@@ -226,9 +226,9 @@ Events: **E1** all reservations confirmed; **E2** refused (validation, capacity 
 | Field | Type | Bounds | Tag |
 | --- | --- | --- | --- |
 | `SchemaVersion` | integer | 1 | [proposal] |
-| `applied` | list of AppliedOp | at most APPLIED_LIMIT entries (default 512) | [proposal] |
-| `pending` | list of PendingEntry | at most PENDING_LIMIT entries (default 8) | [proposal] |
-| `receipts` | list of ReceiptRecord | at most RECEIPT_LIMIT entries (default 128) | [proposal] |
+| `applied` | list of AppliedOp | at most APPLIED_LIMIT entries (default 512; hard ceiling STRUCT_MAX_APPLIED = 1024, section 7.2 H3) | [proposal]; ceiling [code] |
+| `pending` | list of PendingEntry | at most PENDING_LIMIT entries (default 8; ceiling STRUCT_MAX_PENDING = 16) | [proposal]; ceiling [code] |
+| `receipts` | list of ReceiptRecord | at most RECEIPT_LIMIT entries (default 128; ceiling STRUCT_MAX_RECEIPTS = 256) | [proposal]; ceiling [code] |
 
 AppliedOp:
 
@@ -245,19 +245,22 @@ PendingEntry (PREPARE entry, written to each participant's profile BEFORE the co
 | Field | Type | Bounds | Tag |
 | --- | --- | --- | --- |
 | `txId` | string | 31 characters, section 3.4 | [proposal] |
-| `termsHash` | string | at most 64 characters | [proposal] |
-| `role` | string enum | `debit`, `credit`, `both`, `escrow` | [proposal] |
+| `kind` | string enum | `c`, `d` (`reserve` refuses `a` and `b`; needed for the AppliedOp `kind`) | [code] TransactionCore `reserve` |
+| `termsHash` | string | 1..64 characters | [proposal]; bound [code] |
+| `role` | string enum | `debit`, `credit`, `both`, `mint-target`, `escrow` (the terms roles, copied by `reserve`) | [code] |
 | `reserved` | map definition id or currency to integer | at most 16 lines, integers 1..1e9 | [proposal] |
 | `deadline` | integer | absolute server time in seconds, at most creation time + H - M (section 3.4); for (c) derived from the run lifecycle within that cap (section 3.6, value [open]) | [proposal] |
 | `epoch` | integer | session epoch that wrote it | [proposal] |
-| `state` | string enum | `PREPARED`, `IN_DOUBT` (local mirror only; the decision is elsewhere) | [proposal] |
+| `state` | string enum | `PREPARED` is the only value the core writes; `IN_DOUBT` is NOT persisted: the reconciler keeps it in memory per session (section 7.2) | [code]; [proposal] |
 
-ReceiptRecord: `purchaseKey` (string, the platform id, length bound [open]), `at` (integer), `epoch` (integer). [proposal]
+ReceiptRecord: `purchaseKey` (string, the platform id, 1..`maxPurchaseKeyLength`, default 64, hard ceiling 128; the bound itself stays [open]), `at` (integer), `epoch` (integer). [proposal]; bounds [code]
+
+[code] Every record has exactly these fields and no others; `at`, `epoch` and `deadline` are exact integers (|x| <= 2^52, `deadline` >= 0). `checkSection` enforces this shape (section 7.2).
 
 - [proposal] The pending list has a FIXED limit and rejects a new tx with `pending-full` when full. It NEVER evicts: an entry is removed only in the same atomic write that applies it (adding the op record) or releases it after an abort; for (c) that is the single terminal write of the run (payout, death, deadline/timeout abort or cancelled-deploy abort, section 3.6), whose landing is itself the decision. This differs deliberately from the ProfileStore message queue, which drops its oldest entries silently (PS:1702-1704 [code]).
 - [proposal] The applied list also never evicts entries younger than H + 2S. A new tx is refused (`applied-full`, no state change) when the applied entries younger than H + 2S plus the pending entries would exceed APPLIED_LIMIT; every recorded pending entry thereby keeps a reserved slot for the op record its resolution adds, so resolution is never blocked by a full list. Older entries are compacted (section 5.5). A (c) run has one txId and therefore uses exactly 1 pending slot while active (which also reserves 1 applied slot) and exactly 1 applied slot after its terminal write (section 3.6 step 3).
 - [proposal] The receipt list never evicts entries inside the receipt retention window; when full of such entries a new receipt is answered `NotProcessedYet` (section 3.6 (b)).
-- [proposal] Size: an AppliedOp is about 200 characters serialized and a PendingEntry at most about 1,024; 512 + 8 + 128 entries stay below roughly 120,000 characters, about 3% of the 4,194,304-character value limit (DFM section 2). The section counts against that limit and is size-checked before every save (DFM FM-18).
+- [proposal] Size (corrected in T05 preparation, section 7.2 H3): worst case with every string escaped (6 characters per character) and 24 characters per number, an AppliedOp is at most 535 characters serialized, a PendingEntry at most 7,167 (16 reserved lines with 64-character ids) and a ReceiptRecord at most 850. At the structural ceilings (1,024 / 16 / 256) the section stays at most 880,240 characters, within a quarter (1,048,576) of the 4,194,304-character value limit (DFM section 2). The section counts against that limit and is size-checked before every save (DFM FM-18).
 
 ### 5.3 More than one durable participant: commit-point record (NOT enabled)
 
@@ -278,7 +281,7 @@ ReceiptRecord: `purchaseKey` (string, the platform id, length bound [open]), `at
 
 ### 5.5 Retention, compaction, schema version and migration
 
-- [proposal] Op records and terminal commit-point records are kept at least H + 2S, measured by the compacting server, and then compacted to nothing (no tombstone needed: section 3.4 rejects NEW requests with their txIds by age, and the pending entry each op record resolved was removed in the same write that added it, so nothing is left that could be resolved again). A commit-point record is compacted only after every listed participant has acked; until then it is kept regardless of age. Cleanup for participants who never return is [open].
+- [proposal] Op records and terminal commit-point records are kept at least H + 2S, measured by the compacting server, and then compacted to nothing (by `compact`, and since T05 preparation also by every admission, `applyAtomic` and `reserve`, before it counts `applied-full`; section 7.2 H1) (no tombstone needed: section 3.4 rejects NEW requests with their txIds by age, and the pending entry each op record resolved was removed in the same write that added it, so nothing is left that could be resolved again). A commit-point record is compacted only after every listed participant has acked; until then it is kept regardless of age. Cleanup for participants who never return is [open].
 - [proposal] Receipt records are kept for their own retention window; how long the platform may redeliver an unresolved receipt is [open], so RECEIPT retention must be decided by the owner (section 8.3).
 - [proposal] `SchemaVersion` in the `Tx` section and in every record; migrations are pure functions with a backup before any destructive step; an older server refuses a newer version (DFM FM-13, FM-15).
 - [proposal] Settlement section and profile v1: the Settlement section keeps its own ledger for now; on adoption its `opId` becomes the op key of section 3.4 and its ledger moves from count eviction to age-based retention (section 8.1). The legacy v1 record gets no `Tx` section; the import into ProfileStore (DFM FM-16) creates it empty. No wiring is done by this document.
@@ -412,7 +415,7 @@ T06 (fault injection, fresh process after each fault, fake store and fake messag
 
 - [code] Pure core (the section 6.1 "one module in `src/shared/Eldoria`"): `src/shared/Eldoria/TransactionCore.luau`. Contents: txId generate/parse/validate (section 3.4, 31 characters), config with the section 8.3 defaults (all still [open]), canonical terms encoding and one swappable hash function (`config.hash`; default is two 32-bit FNV-1a lanes, 16 hex characters, still [open] per section 8.3), op keys (at most 49 characters), the section 4.2 table as data (`TRANSITIONS`, 7 states x 13 events = 91 cells) with `lookup`/`step`, the `Tx` section lists of section 5.2 (pending never evicts, `applied-full` counts pending entries, receipt list fails closed), the stale/skew rule for NEW ids only, resolution exempt and removing the pending entry in the same returned value, the deadline cap, kind (a) `applyAtomic` and kind (b) `applyReceipt`.
 - [code] Kinds (c) and (d) exist ONLY as a test fixture: `tests/shared/TransactionSpecFixtures.luau` (header "spec conformance fixture, NOT production code, never import from src/"; a guard test checks that no `src/` file names it). It models the run payout/death/timeout/cancelled deploy on top of the core (one txId per run, escrow = pending entry, first terminal wins, payout never aborted, death without run effect before #3 per Q11, loss function a stub marked [open]) and the commit-point transform (separate store keyed by txId, create-if-absent ABORTED, first terminal decision wins, IN_DOUBT resolved only by reading the record).
-- [proposal] Decisions taken in T03 that the sections above leave open, for owner review: a `sink = { authority, amounts }` block next to `mint` so single-profile debits (for example an upgrade cost) satisfy the section 4.4 sum; `kind` stored in PendingEntry (section 5.2 needs it for the AppliedOp); `reserve` (escrow amounts) allowed only for role `escrow`; a state a kind never uses (section 4.1) is refused `state-not-used-by-kind`; a (c) terminal write cell is returned as COMMITTING plus the accepted terminal, E4/E6 then give COMMITTED for the payout and ABORTED otherwise (section 4.2 preamble); reject reasons the table only describes are named `no-decision-issued` (PREPARED E5), `write-in-flight` (COMMITTING E7), `no-new-decision` (IN_DOUBT E3), `needs-read-result` (IN_DOUBT E8 for (d) without an abort-transform result), `cancel-after-start-open` (PREPARED E9 for (c)), `invariant-breach` (COMPENSATING/ABORTED E6); receipts older than the retention window are compacted in the same step that adds a new one. Also: `settlePending` applies `returned` and `credit` amounts supplied by the caller and checks only the terms hash identity, not that the amounts equal the deltas bound by the terms (spec 4.4 step 1). [open] The binding of settle amounts to the terms is left to T04 and to #3; the (c) fixture uses this path for payout lots and loss debits, so T03 does not prove that amounts cannot be inflated.
+- [proposal] Decisions taken in T03 that the sections above leave open, for owner review: a `sink = { authority, amounts }` block next to `mint` so single-profile debits (for example an upgrade cost) satisfy the section 4.4 sum; `kind` stored in PendingEntry (section 5.2 needs it for the AppliedOp); `reserve` (escrow amounts) allowed only for role `escrow`; a state a kind never uses (section 4.1) is refused `state-not-used-by-kind`; a (c) terminal write cell is returned as COMMITTING plus the accepted terminal, E4/E6 then give COMMITTED for the payout and ABORTED otherwise (section 4.2 preamble); reject reasons the table only describes are named `no-decision-issued` (PREPARED E5), `write-in-flight` (COMMITTING E7), `no-new-decision` (IN_DOUBT E3), `needs-read-result` (IN_DOUBT E8 for (d) without an abort-transform result), `cancel-after-start-open` (PREPARED E9 for (c)), `invariant-breach` (COMPENSATING/ABORTED E6); receipts older than the retention window are compacted in the same step that adds a new one. Also: `settlePending` applies `returned` and `credit` amounts supplied by the caller and checks only the terms hash identity, not that the amounts equal the deltas bound by the terms (spec 4.4 step 1). [open] Owner decision 2026-12-21: the binding of settle amounts to the terms stays open until #3 decides the loss and lot model (no change to the terms schema before that; settlePending remains for the test-only kind (c) fixture, and the kind-neutral paths a, b, d derive amounts from the terms in resolvePending); the (c) fixture uses this path for payout lots and loss debits, so T03 does not prove that amounts cannot be inflated.
 
 Mapping (case names in `tests/shared/TransactionCoreCases.luau` start with the TX id):
 
@@ -455,9 +458,53 @@ DEFERRED (not implemented by T03):
 | TX-17 .. TX-28 | T06: fault injection with a fresh process after each fault and a fake store/messaging harness | [proposal] |
 | TX-38 | T06: needs a restart after a death/timeout accepted in memory and after its write landed; the fixture models session loss in-process only | [proposal] |
 | Durable adapter, uncached read, epoch read, `Tx` section in the profile | T04 (blocked by slice 1b, section 8.1) | [proposal] |
-| Reconciler, retry/backoff, stuck-tx reporting | T05 | [proposal] |
+| Reconciler, retry/backoff, stuck-tx reporting | T05; pure planner prepared, wiring and executor still open (section 7.2) | [proposal] |
 | Kind (c) and (d) in `src/` | after #3 (Q14) and a follow-up spec for (d) (section 3.7) | [proposal] |
 | Hash algorithm, H, S, M, limits, retention | owner decisions (section 8.3); defaults only | [open] |
+
+### 7.2 T05 preparation status
+
+[code] Date 2026-12-21, branch `feat/12-reconciler-prep`. Pure and unwired, Lune only: no Studio, no DataStore, no ProfileStore, no fault injection with a fresh process. BB-032 stays `target`; SC-01/SC-07 stay open; saves stay OFF. Every item below is a finding for owner review.
+
+**Hardening of the core** (the only behaviour changes; all [proposal]):
+
+- H1 [proposal] `applyAtomic` and `reserve` (admission) drop applied records older than H + 2S (same rule as `compact` and as the receipt pruning of `applyReceipt`) before they count `applied-full`, in the same returned value. Without it the applied list grew without bound whenever nobody called `compact`. Invariant now: `#applied + #pending <= appliedLimit` after every write. A pruned op key: a NEW request with its txId is `stale-tx` on `applyAtomic`/`reserve` (they call `checkFresh` first); `settlePending`/`resolvePending` never age-check and answer `no-pending-entry` once the entry and the record are gone, applying nothing. The reconciler takes no ack and no outcome from `no-pending-entry`; its decisions come only from the commit-point record and the profile read (section 6.3).
+- H2 [proposal] `makeConfig` refuses values above hard ceilings: `maxDeltaLines` <= 16, `maxTermsChars` <= 2,048, `maxDepth` <= 4, `maxPurchaseKeyLength` <= 128, `pendingLimit` <= 16, `appliedLimit` <= 1,024, `receiptLimit` <= 256 (`invalid-config`, named `key`). Only `nil` (defaults) or a config made by `makeConfig` (weak registry) is accepted; any other table is `invalid-config` everywhere, and `retentionSeconds`/`deadlineCap`/`youngAppliedCount` return nil for it. The terms hash must be a string of 1..64 characters (`invalid-hash`); a throwing hash is caught (`hash-failed`). New export `isConfig`.
+- H3 [code] Config-independent ceilings `STRUCT_MAX_APPLIED` 1,024, `STRUCT_MAX_PENDING` 16, `STRUCT_MAX_RECEIPTS` 256, derived from the value limit and the worst-case record sizes of section 5.2 (arithmetic in the module header and section 5.2; the JSON encoding of worst-case records was measured with Lune's encoder, Roblox's encoder was not run).
+
+**checkSection** [code] `checkSection(section, nowSeconds?, config?)`: one deep validator of a persisted `Tx` section that never throws (defensive `pcall`, reason `internal-error`, never reached in 3,000 fuzzed inputs). Shapes from the core's own writers: exact field sets, dense lists 1..n under the STRUCT_MAX ceilings, enums (AppliedOp kind `a`/`c`/`d`; PendingEntry kind `c`/`d`, the five roles, state `PREPARED`), exact integers, txId/opKey format, termsHash 1..64, reserved map <= 16 lines of 1..1e9, unique txIds/opKeys/purchaseKeys, `#applied + #pending` <= 1,024, no pending txId with an applied `<txId>:` record; with a clock, nothing newer than now + S. Tables with a metatable are refused.
+
+**Reconciler** [code] `src/shared/Eldoria/TransactionReconciler.luau`: a pure PLAN generator (`plan(core, input, state)`), the core injected, nothing in `src/` requires it. Rules as in its header: checkSection first on every section; invalid, failed, non-fresh or ambiguous reads give UNKNOWN or mark-stuck, never not-recorded, release, abort or apply; actions `apply-entry` (resolvePending), `release-entry` (settlePending full release), `abort-entry` (commit-point abort transform, after the deadline only), `re-save-and-read`, `schedule-read-retry`, `mark-stuck`, `stop-retrying`; no drop-as-terminal; kind (c) after the deadline is mark-stuck ([open] #3) unless the deploy was cancelled before the run started (full release); an accepted (c) terminal is never aborted. Retry: exponential backoff with jitter from the injected rng, monotonic and capped; attempt budget per key, work budget per pass, bounded reports with an overflow count; failure classes `retryable`/`outage`/`budget-exhausted` retry (the last two reported every pass), `non-retryable`/`shutdown` stop (INV-06/07/08, FM-02/04/07/18; mapping details and all defaults [open]); stuck by entry age from the txId creation time; retry state in memory, reset each session.
+
+Mapping (tests in `tests/shared/TransactionReconcilerCases.luau` and `TransactionCoreHardeningCases.luau`; all PLAN-LEVEL):
+
+| TX | Status | Tag |
+| --- | --- | --- |
+| TX-18 | plan-level: IN_DOUBT resolved only by a fresh read, landed/lost write, one effect (kinds a, b) | [code] |
+| TX-19 | plan-level: throttle on profile and commit-point reads, bounded monotonic capped backoff, then stuck | [code] |
+| TX-20 | plan-level: budget exhausted reported every pass, retried | [code] |
+| TX-21 | plan-level: shutdown stops retrying; next session resolves from a fresh read | [code] |
+| TX-23 | plan-level: a non-fresh read never decides; uncached-read proof deferred to T04 | [code]; gap [proposal] |
+| TX-26 | plan-level: commit-point read fails, entry IN_DOUBT, reserved frozen, nothing applied | [code] |
+| TX-27 | plan-level with the fixture transform: create-if-absent ABORTED, late commit fails, release | [code] |
+| TX-28 | plan-level: non-retryable stops once, alert once, tx non-terminal | [code] |
+| TX-17 | DEFERRED (fresh process, T06); an in-process model property (`TX-17-model`, 30 seeds: crash/restart as re-plan from the persisted value, faults, stale/corrupt reads) converges to one terminal result per tx with conservation | [proposal] |
+| TX-22 | DEFERRED (session fencing in ProfileStore, T04); plan-level part: a stale epoch plans no write | [proposal] |
+| TX-24, TX-25 | DEFERRED (`MessageAsync`, real ProfileStore, T04/T06) | [proposal] |
+| TX-38 | DEFERRED (restart, T06) | [proposal] |
+
+Existing tests changed by H1/H2: none (731 baseline cases pass unchanged). [code] Mutation check (manual, not in CI): eleven breaks were each caught and the sources restored byte-identical (sha256): no H1 prune, no hash length check, sparse lists accepted, pending-with-applied accepted, duplicate opKey accepted, planner trusting a section that failed checkSection, planner trusting a non-fresh read, apply on a non-COMMITTED read, drop-as-terminal (settle without op record), abort/cancel before the deadline, (c) release without a cancelled deploy.
+
+Findings and divergences (not resolved here, owner review):
+
+- [proposal] PendingEntry has no `participantKey`, so a participant cannot form its own op key from the entry alone; the planner takes it from the commit-point read (fixture level) or the (c) session descriptor. Proposal: store `participantKey` in the entry (schema change, needs a migration).
+- [proposal] `reserve` refuses a txId only when `<txId>:<participantKey>:` is already applied; `checkSection` refuses any pending txId with any applied `<txId>:` record. A profile that reserves the same txId under a second participant key produces a section that `checkSection` refuses (fail closed, test `checkSection ... finding`). Proposal: align `reserve` to the txId prefix. Similarly `applyAtomic` does not look at pending entries; txIds are random, so this needs a txId reuse across kinds.
+- [proposal] Section 5.2 allowed a persisted `IN_DOUBT` pending state; no writer produces it and `checkSection` refuses it. The reconciler keeps IN_DOUBT in memory.
+- [open] A (d) commit-point record created before any prepare landed has no pending entry anywhere, so no participant reconciler aborts it; it stays `PREPARED` (nothing is reserved). Owner of that cleanup: coordinator or live-ops.
+- [proposal] Commit-point lookups are not required to be fresh: COMMITTED and ABORTED are terminal and the abort transform refuses a committed record, so a cached terminal state cannot mislead.
+- [code] `deadlineCap` now returns nil for a non-integer creation time (part of the H2 config hardening).
+
+Remaining gaps: the `fresh` flag of a read is self-reported by the injected read; the T04 adapter must prove an uncached read (FM-20). No executor, no wiring, no T04 adapter, no real store, no ProfileStore session fencing, no restart with a fresh process.
 
 ## 8. Mapping, gaps and owner decisions
 
