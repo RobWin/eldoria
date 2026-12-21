@@ -342,38 +342,70 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "G3b-1 token bucket: burst 5, 10/s refill with the fake clock; forget clears it",
+		name = "G3b-2A token bucket: burst 5, 10/s refill, ONE rate_limited per empty period; forget clears it",
 		run = function(s)
 			local w = env(s)
 			local cmd = { op = "rotate", id = "nope", rev = 0 }
 			for i = 1, 5 do
 				w.cmds.handle(w.p, cmd)
-				expect(w.last().code ~= "rate_limited", "burst command " .. i .. " allowed")
+				expect(#w.sent == i and w.last().code ~= "rate_limited", "burst command " .. i .. " allowed")
 			end
 			w.cmds.handle(w.p, cmd)
 			expectReject(w, "rate_limited", "sixth at the same instant")
+			expect(#w.sent == 6, "one rate_limited reject")
+			w.cmds.handle(w.p, cmd)
 			w.clock += 0.05
 			w.cmds.handle(w.p, cmd)
-			expectReject(w, "rate_limited", "half a token after 50 ms")
+			expect(#w.sent == 6, "further refusals in the same empty period are silent")
 			w.clock += 0.05
 			w.cmds.handle(w.p, cmd)
-			expect(w.last().code ~= "rate_limited", "one token after 100 ms")
+			expect(#w.sent == 7 and w.last().code ~= "rate_limited", "one token after 100 ms")
 			w.cmds.handle(w.p, cmd)
-			expectReject(w, "rate_limited", "empty again")
+			expectReject(w, "rate_limited", "new empty period answers again")
+			w.cmds.handle(w.p, cmd)
+			expect(#w.sent == 8, "and is silent again afterwards")
 			w.clock += 100
 			for i = 1, 5 do
-				w.cmds.handle(w.p, cmd)
-				expect(w.last().code ~= "rate_limited", "refill capped at the burst " .. i)
+				w.cmds.handle(w.p, "garbage")
+				expectReject(w, "bad_request", "malformed payload " .. i .. " admitted")
 			end
 			w.cmds.handle(w.p, cmd)
-			expectReject(w, "rate_limited", "burst cap")
+			expectReject(w, "rate_limited", "malformed payloads cost tokens (refill capped at the burst)")
+			local before = #w.sent
 			w.cmds.forget(w.p)
 			w.cmds.handle(w.p, cmd)
-			expect(w.last().code ~= "rate_limited", "forget resets the bucket")
+			expect(#w.sent == before + 1 and w.last().code ~= "rate_limited", "forget resets the bucket")
+			for _ = 1, 4 do
+				w.cmds.handle(w.p, cmd)
+			end
+			w.cmds.handle(w.p, cmd)
+			expectReject(w, "rate_limited", "forget also reset the rate_limited flag")
 		end,
 	},
 	{
-		name = "G3b-1 fuzzed payloads never throw and malformed ones answer bad_request",
+		name = "G3b-2A malformed flood at one instant: one rate_limited reject, never throws",
+		run = function(s)
+			local w = env(s)
+			for i = 1, 200 do
+				local ok, err = pcall(w.cmds.handle, w.p, { op = i })
+				expect(ok, "flood " .. i .. " threw: " .. tostring(err))
+			end
+			local limited, bad = 0, 0
+			for _, msg in w.sent do
+				if msg.code == "rate_limited" then
+					limited += 1
+				elseif msg.code == "bad_request" then
+					bad += 1
+				end
+			end
+			expect(
+				bad == 5 and limited == 1 and #w.sent == 6,
+				"5 bad_request + 1 rate_limited, got " .. #w.sent
+			)
+		end,
+	},
+	{
+		name = "G3b-2A fuzzed payloads never throw; malformed ones answer bad_request or rate_limited",
 		run = function(s)
 			local w = env(s)
 			local nested: any = { op = "move" }
@@ -608,6 +640,114 @@ local cases: { Case } = {
 				expectReject(w, "not_allowed", raw.op)
 			end
 			expect(w.resyncs == 0, "loot ops touch nothing")
+		end,
+	},
+	{
+		name = "G3b-2A dropStack ok with a malformed basket warns UNKNOWN loss and never throws",
+		run = function(s)
+			local evil = setmetatable({}, {
+				__index = function()
+					error("evil basket")
+				end,
+			})
+			for index, basket in { { itemId = 5, count = "x" }, "junk", evil } do
+				local w
+				w = env(s, {
+					dropStack = function(player: any, id: string, n: any)
+						w.grants.dropStack(player, id, n)
+						return true, nil, basket
+					end,
+				})
+				expect(w.inv.add(w.p, "Bread", 2), "add bread")
+				local id = w.stackId("Bread")
+				local ok, err = pcall(w.cmds.handle, w.p, { op = "drop", id = id, rev = w.rev() })
+				expect(ok, "variant " .. index .. " threw: " .. tostring(err))
+				expectReject(w, "unavailable", "variant " .. index)
+				local found = nil
+				for _, t in w.warns do
+					if string.find(t, "UNKNOWN loss", 1, true) then
+						found = t
+					end
+				end
+				expect(found ~= nil, "variant " .. index .. ": UNKNOWN loss warned")
+				expect(
+					string.find(found, "(7)", 1, true) and string.find(found, id :: string, 1, true),
+					"variant " .. index .. ": warn names userId and instanceId: " .. tostring(found)
+				)
+				if index == 1 then
+					expect(string.find(found, "count = x", 1, true), "raw basket fields: " .. found)
+				end
+				expect(w.service:count() == 0 and #w.spills == 0, "variant " .. index .. ": no bag, no spill")
+				expect(w.qty("Bread") == 0, "variant " .. index .. ": nothing restored")
+			end
+		end,
+	},
+	{
+		name = "G3b-2A spawn raising AFTER creating a bag: UNKNOWN loss, no restore, unavailable",
+		run = function(s)
+			local w
+			w = env(s, {
+				spawnDrop = function(player: any, basket: any)
+					w.service:spawnBag(w.pos, { [basket.itemId] = basket.count }, "drop", player.UserId)
+					error("raised after the bag")
+				end,
+			})
+			expect(w.inv.add(w.p, "Bread", 3), "add bread")
+			w.send(dropCmd(w, "Bread"))
+			expectReject(w, "unavailable", "raise after bag")
+			expect(w.service:count() == 1, "the bag exists")
+			expect(w.qty("Bread") == 0 and #w.spills == 0, "not restored, not spilled (no duplication)")
+			local found = false
+			for _, t in w.warns do
+				found = found or string.find(t, "UNKNOWN loss", 1, true) ~= nil
+			end
+			expect(found, "UNKNOWN loss warned")
+			expect(#w.destroyed == 0 and w.resyncs == 1, "no Tool destroyed, resynced")
+			-- Unreadable recount after a raise: also no restore.
+			local calls = 0
+			local w2 = env(s, {
+				spawnDrop = function()
+					error("boom")
+				end,
+				countDropBags = function()
+					calls += 1
+					if calls > 1 then
+						error("count boom")
+					end
+					return 0
+				end,
+			})
+			expect(w2.inv.add(w2.p, "Bread", 2), "add bread")
+			w2.send(dropCmd(w2, "Bread"))
+			expectReject(w2, "unavailable", "unreadable recount")
+			expect(w2.qty("Bread") == 0 and #w2.spills == 0, "unreadable recount restores nothing")
+		end,
+	},
+	{
+		name = "G3b-2A ledgerCount nil or raising after a successful spawn warns and keeps the Tools",
+		run = function(s)
+			for index, ledger in
+				{
+					function()
+						return nil
+					end,
+					function()
+						error("ledger boom")
+					end,
+				}
+			do
+				local w = env(s, { ledgerCount = ledger })
+				expect(w.inv.add(w.p, "Bread", 2), "add bread")
+				w.send(dropCmd(w, "Bread"))
+				expect(#w.sent == 0 and w.service:count() == 1, "variant " .. index .. ": dropped")
+				expect(#w.destroyed == 0, "variant " .. index .. ": no Tool destroyed")
+				local found = false
+				for _, t in w.warns do
+					found = found or string.find(t, "ledgerCount unavailable after drop", 1, true) ~= nil
+				end
+				expect(found, "variant " .. index .. ": warned")
+				expect(w.resyncs == 1, "variant " .. index .. ": resynced")
+			end
 		end,
 	},
 	{

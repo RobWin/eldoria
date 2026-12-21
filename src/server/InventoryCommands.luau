@@ -16,7 +16,8 @@
 	  revision(player) -> integer                            Port.revision
 	  gridSnapshot(player) -> snapshot message?              Port.gridSnapshot
 	  spawnDrop(player, basket) -> (ok, cut, bagId)          see InventoryCommands.makeSpawnDrop
-	  countDropBags(userId) -> number                        live drop bags of that owner
+	  countDropBags(userId) -> number                        live drop bags of that owner (cap check,
+	                                                         and recount after a raising spawn)
 	  bagCount() -> number                                   all live ground bags
 	  maxBags                                                GroundBagCore.MAX_BAGS
 	  isAlive(player) -> boolean
@@ -31,7 +32,9 @@
 	  warn(text)                                             optional diagnostics sink
 
 	API: InventoryCommands.new(deps) -> { handle(player, raw), forget(player) }. `handle` never
-	throws for any `raw`. Loot ops answer `not_allowed` until slice G3c.
+	throws for any `raw`. Loot ops answer `not_allowed` until slice G3c. Every command (also a
+	malformed one) costs a rate-limit token; an empty bucket answers ONE rate_limited reject per
+	empty period and drops further commands silently (G3b-2A).
 ]]
 
 local InventoryCommands = {}
@@ -87,6 +90,12 @@ end
 
 -- Production adapter for deps.spawnDrop: converts the drop basket and spawns a 'drop' bag at the
 -- player's server-side position. Returns (ok, cut, bagId) exactly like GroundBagService:spawnBag.
+--
+-- CONTRACT (G3b-2A): GroundBagService:spawnBag raises only BEFORE it mutates any state. A raise
+-- therefore means "no bag exists" and the handler restores the WHOLE dropped basket. The handler
+-- does not trust this blindly: it compares deps.countDropBags(userId) before and after the spawn;
+-- when the spawn raised but the owner's drop-bag count grew (or the count is unreadable), a bag
+-- may exist, so it warns "UNKNOWN loss", restores NOTHING (no duplication) and rejects unavailable.
 function InventoryCommands.makeSpawnDrop(bagService: any, positionOf: (any) -> any)
 	return function(player: any, basket: any): (boolean, { [string]: number }, number?)
 		local bagBasket = InventoryCommands.toBagBasket(basket)
@@ -115,7 +124,7 @@ function InventoryCommands.new(deps: any)
 		"InventoryCommands dependency missing: maxBags"
 	)
 
-	local buckets: { [any]: { tokens: number, at: number } } = {}
+	local buckets: { [any]: { tokens: number, at: number, limited: boolean } } = {}
 
 	local function report(text: string)
 		if type(deps.warn) == "function" then
@@ -149,12 +158,18 @@ function InventoryCommands.new(deps: any)
 		end
 	end
 
-	-- Token bucket with the injected clock. A broken clock never refills (fail closed).
-	local function take(player: any): boolean
+	-- Token bucket with the injected clock. A broken clock never refills (fail closed). Answers
+	-- "ok" when a token was taken, "limited" for the FIRST refusal of an empty-bucket period (one
+	-- rate_limited reject) and "silent" for every further refusal until a token is available again.
+	local function take(player: any): string
 		local okNow, now = pcall(deps.now)
 		local bucket = buckets[player]
 		if bucket == nil then
-			bucket = { tokens = InventoryCommands.BURST, at = if okNow and finite(now) then now else 0 }
+			bucket = {
+				tokens = InventoryCommands.BURST,
+				at = if okNow and finite(now) then now else 0,
+				limited = false,
+			}
 			buckets[player] = bucket
 		elseif okNow and finite(now) and now > bucket.at then
 			bucket.tokens =
@@ -163,9 +178,44 @@ function InventoryCommands.new(deps: any)
 		end
 		if bucket.tokens >= 1 then
 			bucket.tokens -= 1
-			return true
+			-- Refilled: a later empty period answers one rate_limited reject again.
+			bucket.limited = false
+			return "ok"
 		end
-		return false
+		if bucket.limited then
+			return "silent"
+		end
+		bucket.limited = true
+		return "limited"
+	end
+
+	-- Safe text of any value: tostring may raise through a metatable.
+	local function text(v: any): string
+		local ok, s = pcall(tostring, v)
+		return if ok and type(s) == "string" then s else "?"
+	end
+
+	local function field(t: any, key: string): string
+		local ok, v = pcall(function()
+			return t[key]
+		end)
+		return if ok then text(v) else "?"
+	end
+
+	local function who(player: any): string
+		return field(player, "Name") .. " (" .. field(player, "UserId") .. ")"
+	end
+
+	local function rawBasket(basket: any): string
+		if type(basket) ~= "table" then
+			return text(basket)
+		end
+		return string.format(
+			"{ itemId = %s, count = %s, extras = %s }",
+			field(basket, "itemId"),
+			field(basket, "count"),
+			field(basket, "extras")
+		)
 	end
 
 	-- Calls a dependency that answers a boolean; a raise counts as false (fail closed).
@@ -273,9 +323,17 @@ function InventoryCommands.new(deps: any)
 			resync(player)
 			return
 		end
-		local bagBasket = InventoryCommands.toBagBasket(basket)
-		if bagBasket == nil then
-			report("dropStack returned a malformed basket")
+		local okBasket, bagBasket = pcall(InventoryCommands.toBagBasket, basket)
+		if not okBasket or bagBasket == nil then
+			-- Items were removed but nothing can be restored from this basket: never throw, say so.
+			report(
+				string.format(
+					"UNKNOWN loss: dropStack ok with a malformed basket; player %s, instanceId %s, basket %s",
+					who(player),
+					text(cmd.id),
+					rawBasket(basket)
+				)
+			)
 			reject(player, "unavailable")
 			resync(player)
 			return
@@ -284,9 +342,12 @@ function InventoryCommands.new(deps: any)
 		local okSpawn, spawned, cut, bagId = pcall(deps.spawnDrop, player, basket)
 		local cutEmpty = type(cut) == "table" and next(cut) == nil
 		if okSpawn and spawned == true and bagId ~= nil and cutEmpty then
-			-- Tools are destroyed only after the bag exists, and only when no unit is left.
+			-- Tools are destroyed only after the bag exists, and only when no unit is left. An
+			-- unreadable ledger keeps the Tools (no destroy).
 			local left = numberOf(deps.ledgerCount, player, basket.itemId)
-			if left == 0 then
+			if left == nil then
+				report("ledgerCount unavailable after drop: " .. who(player) .. ", " .. text(basket.itemId))
+			elseif left == 0 then
 				local okTools, err = pcall(deps.destroyTools, player, basket.itemId)
 				if not okTools then
 					report("drop could not destroy tools: " .. tostring(err))
@@ -294,6 +355,28 @@ function InventoryCommands.new(deps: any)
 			end
 			resync(player)
 			return
+		end
+
+		-- Defensive check of the makeSpawnDrop contract: a raising spawn must not have left a bag.
+		if not okSpawn then
+			local after = numberOf(deps.countDropBags, if okUser then userId else nil)
+			if after == nil or after > own then
+				report(
+					string.format(
+						"UNKNOWN loss: drop spawn raised (%s) but a bag may exist (drop bags %s -> %s); "
+							.. "player %s, instanceId %s, basket %s; not restored",
+						text(spawned),
+						text(own),
+						text(after),
+						who(player),
+						text(cmd.id),
+						rawBasket(basket)
+					)
+				)
+				reject(player, "unavailable")
+				resync(player)
+				return
+			end
 		end
 
 		-- Restore rule: when NO bag exists (failure, raise, refused, or ok without a bag id), the
@@ -322,13 +405,17 @@ function InventoryCommands.new(deps: any)
 	end
 
 	local function dispatch(player: any, raw: any)
+		-- The token is taken BEFORE validation: a malformed-payload flood costs tokens too.
+		local admitted = take(player)
+		if admitted ~= "ok" then
+			if admitted == "limited" then
+				reject(player, "rate_limited")
+			end
+			return
+		end
 		local cmd, code = protocol.validateCommand(raw)
 		if cmd == nil then
 			reject(player, code or "bad_request")
-			return
-		end
-		if not take(player) then
-			reject(player, "rate_limited")
 			return
 		end
 		if LOOT_OPS[cmd.op] then
@@ -370,6 +457,7 @@ function InventoryCommands.new(deps: any)
 		end
 	end
 
+	-- Drops the player's bucket, including its rate_limited flag.
 	function commands.forget(player: any)
 		buckets[player] = nil
 	end

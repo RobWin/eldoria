@@ -53,7 +53,7 @@ The client checks every message with `validateServerMessage` (shape and bounded 
 One per-player integer counter that only goes up. It is owned by the server gate (G3 adds `gate.revision`), bumped on every layout or count change including pickups, crafting and loot. It is NOT derived from GridOwner. A command whose `rev` differs from the current one gets `reject stale` plus a fresh snapshot.
 
 ## Rate limit
-Token bucket, about 10 commands per second, burst 5, with an injected clock (G3); over the limit gives `rate_limited`.
+Token bucket, about 10 commands per second, burst 5, with an injected clock (G3); over the limit gives `rate_limited`. Every command costs a token before validation (also malformed ones); the first refusal of an empty-bucket period answers one `rate_limited` reject, further refusals until a token is available again are dropped silently (G3b-2A).
 
 ## Rules
 - drop: pinned-stack removal by instance id (needs `GridOwner.removeFrom` in G3), then spawn a `drop` bag, with rollback if the spawn fails. Starter tools are not droppable by default; an equipped tool may be dropped (unequip, then destroy).
