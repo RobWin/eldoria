@@ -611,6 +611,8 @@ function Grid.init(opts)
 		infoLabel.TextSize = 12
 		infoLabel.TextColor3 = rgb(palette.textDim)
 		infoLabel.TextXAlignment = Enum.TextXAlignment.Left
+		infoLabel.TextWrapped = false -- one line; a long hint ends in "..." before the capacity bar
+		infoLabel.TextTruncate = Enum.TextTruncate.AtEnd
 		infoLabel.Parent = rootFrame
 
 		-- Capacity bar (used / total cells) in the same info row, right-aligned; redrawStacks updates it.

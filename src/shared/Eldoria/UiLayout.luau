@@ -664,19 +664,39 @@ export type CapacitySummary = {
 	text: string, -- "12 / 60", or "FULL 60 / 60" at 100%: readable without colour
 }
 
--- Cells covered by stacks (each stack's effective w x h, so multi-cell and rotated footprints count all
--- their cells) against cols x rows. Bad input never throws: invalid grid size -> 0 / 0, invalid stack
--- sizes count as 0 cells, used is capped at total. Display only; the server owns placement.
+-- Distinct cells covered by stacks inside cols x rows: each stack's effective w x h from its x, y (so
+-- multi-cell and rotated footprints count all their cells) is clipped to the grid and every cell is counted
+-- once, so overlapping or out-of-bounds stacks cannot over-count. Bad input never throws: invalid grid size
+-- -> 0 / 0, a stack with an invalid size or position covers 0 cells. Display only; the server owns placement.
 function UiLayout.capacitySummary(stacks: any, cols: any, rows: any): CapacitySummary
 	local total = 0
-	if isCount(cols) and isCount(rows) then
-		total = (cols :: number) * (rows :: number)
-	end
 	local used = 0
-	if type(stacks) == "table" then
-		for _, s in ipairs(stacks) do
-			if type(s) == "table" and isCount(s.w) and isCount(s.h) then
-				used += (s.w :: number) * (s.h :: number)
+	if isCount(cols) and isCount(rows) then
+		local gridW, gridH = cols :: number, rows :: number
+		total = gridW * gridH
+		if type(stacks) == "table" then
+			local covered: { [string]: boolean } = {}
+			for _, s in ipairs(stacks) do
+				if
+					type(s) == "table"
+					and isCount(s.w)
+					and isCount(s.h)
+					and finite(s.x)
+					and finite(s.y)
+					and (s.x :: number) % 1 == 0
+					and (s.y :: number) % 1 == 0
+				then
+					local x0, y0 = s.x :: number, s.y :: number
+					for cy = math.max(y0, 0), math.min(y0 + (s.h :: number), gridH) - 1 do
+						for cx = math.max(x0, 0), math.min(x0 + (s.w :: number), gridW) - 1 do
+							local key = tostring(cx) .. "," .. tostring(cy)
+							if not covered[key] then
+								covered[key] = true
+								used += 1
+							end
+						end
+					end
+				end
 			end
 		end
 	end
@@ -1106,11 +1126,141 @@ function UiLayout.lootPack(items: any, cols: any): ({ any }, number)
 	return placed, rows
 end
 
--- Width of the equipment panel: the doll plus padding on both sides (one owner for place() and build()).
+-- Width of the equipment panel: the inner width (columns and figure, see characterWindowLayout) plus
+-- padding on both sides. The only owner of that formula.
 function UiLayout.equipPanelWidth(dollW: any, pad: any): number
 	local d = if finite(dollW) and (dollW :: number) > 0 then dollW :: number else 0
 	local p = if finite(pad) and (pad :: number) > 0 then pad :: number else 0
 	return d + 2 * p
+end
+
+export type CharacterCellRect = {
+	slot: string,
+	col: number,
+	row: number,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+}
+export type CharacterWindow = {
+	w: number,
+	h: number,
+	figure: Rect, -- empty backdrop between the two columns (the portrait is not inside it yet)
+	footer: Rect, -- the armor line under the columns
+	columnH: number, -- height of the taller column (0 without cells)
+	cells: { CharacterCellRect },
+}
+
+-- Character window: turns the cells EquipmentView decided (slot, col, row; col 1 = left column, any
+-- other col = right column; row 1-based) into pixel rects around a central figure area. It knows no slot
+-- name: EquipmentView stays the single owner of which slot sits where. All numbers are relative to the
+-- panel's top-left. Width = pad + cell + figureGap + figureW + figureGap + cell + pad (columns symmetric
+-- around the figure); height = headerH + pad + max(figureH, taller column) + footerH + pad, so a column of
+-- five cells never leaves the panel. The shorter of figure and columns is not stretched: columns are
+-- top-aligned, the figure is centred in the body. Never throws: a malformed cell (not a table, bad slot,
+-- non-integer col or row, row < 1) or a repeated slot is dropped, two cells on the same (column, row)
+-- slide down to the next free row so nothing overlaps; bad sizes give an empty 0 x 0 layout.
+-- extra (optional): headerH (title bar, default 0), footerH (armor line, default 0), figureGap (default gap).
+function UiLayout.characterWindowLayout(
+	cells: any,
+	figureW: any,
+	figureH: any,
+	cell: any,
+	gap: any,
+	pad: any,
+	extra: any
+): CharacterWindow
+	local empty: CharacterWindow = {
+		w = 0,
+		h = 0,
+		figure = { x = 0, y = 0, w = 0, h = 0 },
+		footer = { x = 0, y = 0, w = 0, h = 0 },
+		columnH = 0,
+		cells = {},
+	}
+	local function nonNeg(v: any, default: number): number
+		if finite(v) and (v :: number) >= 0 then
+			return v :: number
+		end
+		return default
+	end
+	if not (finite(figureW) and finite(figureH) and finite(cell) and finite(gap) and finite(pad)) then
+		return empty
+	end
+	local fw, fh, c, g, p = figureW :: number, figureH :: number, cell :: number, gap :: number, pad :: number
+	if fw < 0 or fh < 0 or c <= 0 or g < 0 or p < 0 then
+		return empty
+	end
+	local opts: any = if type(extra) == "table" then extra else {}
+	local headerH = nonNeg(opts.headerH, 0)
+	local footerH = nonNeg(opts.footerH, 0)
+	local figureGap = nonNeg(opts.figureGap, g)
+
+	local accepted: { CharacterCellRect } = {}
+	local seenSlot: { [string]: boolean } = {}
+	local taken: { [string]: boolean } = {}
+	local maxRow = { 0, 0 }
+	if type(cells) == "table" then
+		for _, raw in ipairs(cells) do
+			if
+				type(raw) == "table"
+				and type(raw.slot) == "string"
+				and raw.slot ~= ""
+				and not seenSlot[raw.slot]
+				and finite(raw.col)
+				and finite(raw.row)
+				and (raw.col :: number) % 1 == 0
+				and (raw.row :: number) % 1 == 0
+				and (raw.row :: number) >= 1
+				and (raw.row :: number) <= 64
+			then
+				seenSlot[raw.slot] = true
+				local side = if (raw.col :: number) <= 1 then 1 else 2
+				local row = raw.row :: number
+				while taken[side .. ":" .. row] do
+					row += 1
+				end
+				taken[side .. ":" .. row] = true
+				maxRow[side] = math.max(maxRow[side], row)
+				table.insert(accepted, {
+					slot = raw.slot,
+					col = side,
+					row = row,
+					x = 0,
+					y = 0,
+					w = c,
+					h = c,
+				})
+			end
+		end
+	end
+	local function columnHeight(rows: number): number
+		if rows <= 0 then
+			return 0
+		end
+		return rows * c + (rows - 1) * g
+	end
+	local columnH = math.max(columnHeight(maxRow[1]), columnHeight(maxRow[2]))
+	local body = math.max(fh, columnH)
+	local top = headerH + p
+	local leftX = p
+	local figureX = p + c + figureGap
+	local rightX = figureX + fw + figureGap
+	local w = UiLayout.equipPanelWidth(2 * c + 2 * figureGap + fw, p)
+	local h = top + body + footerH + p
+	for _, r in ipairs(accepted) do
+		r.x = if r.col == 1 then leftX else rightX
+		r.y = top + (r.row - 1) * (c + g)
+	end
+	return {
+		w = w,
+		h = h,
+		figure = { x = figureX, y = top + (body - fh) / 2, w = fw, h = fh },
+		footer = { x = p, y = top + body, w = w - 2 * p, h = footerH },
+		columnH = columnH,
+		cells = accepted,
+	}
 end
 
 UiLayout.PORTRAIT_ASPECT = 0.6

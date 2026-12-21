@@ -18,10 +18,24 @@ end
 
 -- Real window rects, derived from the modules' own constants and formulas (kept in sync by hand):
 -- grid = EldoriaInventoryGrid.buildFrame (cell from UiLayout.cellSizeFor), equipment = EldoriaEquipmentPanel
--- (UiLayout.equipPanelWidth, height 28 + 10 + 304 + 22 + 10), loot = EldoriaLootPanel.buildFrame.
+-- (size DERIVED from UiLayout.characterWindowLayout over the real EquipmentView cells, the panel's numbers
+-- below), loot = EldoriaLootPanel.buildFrame.
+local EQUIP_EXTRA = { headerH = 28, footerH = 22, figureGap = 8 } -- TITLE_H, ARMOR_H, FIGURE_GAP of the panel
+local function equipWindow(s: any, ringTwo: boolean?): any
+	local core = if ringTwo then s.create({ ringSlots = 2 }) else s.core
+	return s.layout.characterWindowLayout(s.view.slotLayout(core), 190, 300, 56, 6, 10, EQUIP_EXTRA)
+end
 local LOOT_W = 10 + (6 * 44 + 5 * 3) + 16 + (10 * 28 + 9 * 2) + 10 -- 613
 local LOOT_H = (28 + 10 + 20 + math.max(6 * 44 + 5 * 3, 6 * 28 + 5 * 2) + 10) + 26 + 2 * 20 + 10 -- 423
-local function windows(L: any, vw: number, vh: number, gridVisible: boolean, lootOpen: boolean)
+local function windows(
+	s: any,
+	vw: number,
+	vh: number,
+	gridVisible: boolean,
+	lootOpen: boolean,
+	ringTwo: boolean?
+): (any, any, any)
+	local L = s.layout
 	local cell = L.cellSizeFor(math.min(540, vw - 40), math.max(0, vh - 260), 10, 6, 3, 32, 52)
 	local gridW, gridH = 10 * cell + 9 * 3, 6 * cell + 5 * 3
 	local panelW, panelH = gridW + 20, 28 + 10 + gridH + 10 + 30 + 20 + 10
@@ -29,7 +43,8 @@ local function windows(L: any, vw: number, vh: number, gridVisible: boolean, loo
 	local grid = if gridVisible then { x = 16, y = gridY, w = panelW, h = panelH } else nil
 	local equip = nil
 	if gridVisible and not lootOpen then
-		local eW, eH = L.equipPanelWidth(180, 10), 28 + 10 + 304 + 22 + 10
+		local win = equipWindow(s, ringTwo)
+		local eW, eH = win.w, win.h
 		equip = {
 			x = math.max(0, math.min(16 + panelW + 12, vw - eW)),
 			y = math.max(0, math.min(gridY, vh - eH)),
@@ -59,6 +74,10 @@ local cases: { Case } = {
 		run = function(s)
 			local L = s.layout
 			assert(L.equipPanelWidth(180, 10) == 200, "180 + 2 * 10")
+			assert(
+				L.equipPanelWidth(318, 10) == 338,
+				"the character window: 2 cells + 2 gaps + figure, plus pads"
+			)
 			assert(L.equipPanelWidth(0 / 0, 10) == 20, "NaN doll width counts as 0")
 			assert(L.equipPanelWidth("x", nil) == 0, "wrong types are 0")
 			assert(L.equipPanelWidth(180, -5) == 180, "negative padding counts as 0")
@@ -73,7 +92,7 @@ local cases: { Case } = {
 				local vw, vh = size[1], size[2]
 				for _, lootOpen in ipairs({ false, true }) do
 					for _, gridVisible in ipairs({ false, true }) do
-						local grid, equip, loot = windows(L, vw, vh, gridVisible, lootOpen)
+						local grid, equip, loot = windows(s, vw, vh, gridVisible, lootOpen)
 						local label = vw
 							.. "x"
 							.. vh
@@ -112,18 +131,62 @@ local cases: { Case } = {
 		name = "portrait placement: grid and equipment open puts it right of them, vertically centred",
 		run = function(s)
 			local L = s.layout
-			local grid, equip, loot = windows(L, 1920, 1080, true, false)
+			local grid, equip, loot = windows(s, 1920, 1080, true, false)
 			local r = L.portraitRect(1920, 1080, 0.6, 250, 96, grid, equip, loot)
 			assert(r ~= nil, "fits")
-			assert(r.x == 585 + 200 + GAP and r.h == 250 and r.w == 150, "candidate (a), preferred size")
+			local eW = (equip :: any).w
+			assert(eW == equipWindow(s).w and eW == 338, "equipment window width is derived: " .. eW)
+			assert(r.x == 585 + eW + GAP and r.h == 250 and r.w == 150, "candidate (a), preferred size")
 			assert(math.abs(r.y - (1080 - 250) / 2) < 1e-9, "vertically centred")
+		end,
+	},
+	{
+		name = "portrait placement: beside grid + character window (loot closed), both cores, small screens degrade",
+		run = function(s)
+			local L = s.layout
+			for _, ringTwo in ipairs({ false, true }) do
+				for _, size in ipairs({ { 1280, 720 }, { 1366, 768 }, { 1920, 1080 } }) do
+					local vw, vh = size[1], size[2]
+					local label = vw .. "x" .. vh .. " ring2=" .. tostring(ringTwo)
+					local grid, equip = windows(s, vw, vh, true, false, ringTwo)
+					assert(grid ~= nil and equip ~= nil, label .. ": windows exist")
+					assert(
+						equip.x + equip.w <= vw and equip.y + equip.h <= vh,
+						label .. ": the window is inside the screen"
+					)
+					local r = L.portraitRect(vw, vh, 0.6, 250, 96, grid, equip, nil)
+					assert(r ~= nil, label .. ": the portrait still fits beside grid and window")
+					assert(r.w >= L.PORTRAIT_MIN_W and r.h >= L.PORTRAIT_MIN_H, label .. ": no sliver")
+					assert(apart(r, grid) and apart(r, equip), label .. ": clear of both windows")
+					assert(
+						r.x >= MARGIN
+							and r.y >= MARGIN
+							and r.x + r.w <= vw - MARGIN
+							and r.y + r.h <= vh - MARGIN,
+						label .. ": inside the screen"
+					)
+				end
+			end
+			-- Graceful degradation: on a screen too narrow for grid + window + portrait the portrait shrinks,
+			-- moves to a band or is hidden (nil), but never overlaps a window or leaves the screen.
+			for _, vw in ipairs({ 1000, 900, 800, 700 }) do
+				local vh = 720
+				local grid, equip = windows(s, vw, vh, true, false, true)
+				local r = L.portraitRect(vw, vh, 0.6, 250, 96, grid, equip, nil)
+				if r ~= nil then
+					assert(apart(r, grid) and apart(r, equip), vw .. ": no overlap when it fits")
+					assert(r.x >= MARGIN and r.x + r.w <= vw - MARGIN, vw .. ": inside horizontally")
+					assert(r.y >= MARGIN and r.y + r.h <= vh - MARGIN, vw .. ": inside vertically")
+					assert(r.w >= L.PORTRAIT_MIN_W and r.h >= L.PORTRAIT_MIN_H, vw .. ": no sliver")
+				end
+			end
 		end,
 	},
 	{
 		name = "portrait placement: loot open at 1920 stays right of the loot window or left of it",
 		run = function(s)
 			local L = s.layout
-			local grid, equip, loot = windows(L, 1920, 1080, true, true)
+			local grid, equip, loot = windows(s, 1920, 1080, true, true)
 			local r = L.portraitRect(1920, 1080, 0.6, 250, 96, grid, equip, loot)
 			assert(r ~= nil and loot ~= nil, "fits")
 			assert(r.x >= loot.x + loot.w + GAP or r.x + r.w + GAP <= loot.x, "beside the loot window")
@@ -136,7 +199,7 @@ local cases: { Case } = {
 			-- 1280x720, grid + REAL loot window (613 x 423): the right side leaves 58 px (a sliver, rejected by
 			-- the minimum width), the left side is blocked by the grid. The larger of the two equal bands
 			-- (above and below, 125.5 px tall) wins, the earlier one: the band ABOVE the windows.
-			local grid, equip, loot = windows(L, 1280, 720, true, true)
+			local grid, equip, loot = windows(s, 1280, 720, true, true)
 			assert(loot ~= nil and loot.w == 613 and loot.h == 423, "real loot size")
 			local r = L.portraitRect(1280, 720, 0.6, 250, 96, grid, equip, loot)
 			assert(r ~= nil, "fits in the band")
@@ -145,7 +208,7 @@ local cases: { Case } = {
 			assert(r.y + r.h + GAP <= (grid :: any).y and r.y + r.h + GAP <= loot.y, "above both windows")
 			assert(r.w >= L.PORTRAIT_MIN_W, "no sliver")
 			-- 1366x768 with the loot window open has room right of it.
-			local g2, e2, l2 = windows(L, 1366, 768, true, true)
+			local g2, e2, l2 = windows(s, 1366, 768, true, true)
 			local r2 = L.portraitRect(1366, 768, 0.6, 250, 96, g2, e2, l2)
 			assert(
 				r2 ~= nil and r2.x >= (l2 :: any).x + (l2 :: any).w + GAP and r2.w >= 64,
@@ -349,11 +412,19 @@ local cases: { Case } = {
 				assert(not has(body, "AbsolutePosition"), path .. ": rect never reads AbsolutePosition")
 			end
 			local equip = s.read(EQUIP)
-			assert(has(equip, "UiLayout.equipPanelWidth(DOLL_W, PAD)"), "one width helper")
-			assert(not has(equip, "DOLL_W + 2 * PAD"), "no second width formula")
+			assert(has(equip, "UiLayout.characterWindowLayout("), "one layout helper for size and cells")
 			assert(
-				has(equip, "PANEL_W") and not has(equip, "local panelW"),
-				"build and place share the width"
+				not has(equip, "DOLL_W") and not has(equip, "PANEL_W") and not has(equip, "PANEL_H"),
+				"no second width or height formula"
+			)
+			assert(not has(equip, "+ 2 * PAD"), "no hand-made padding sum")
+			assert(
+				has(equip, "layout.w") and has(equip, "layout.h") and not has(equip, "local panelW"),
+				"build, place and rect share the layout size"
+			)
+			assert(
+				not has(equip, "ViewportFrame") and not has(equip, "EldoriaAvatarPortrait"),
+				"the portrait is not inside the window yet (slice 3b)"
 			)
 		end,
 	},

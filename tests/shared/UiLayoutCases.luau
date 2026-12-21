@@ -473,6 +473,7 @@ local cases: { Case } = {
 				Font = true,
 				KeyCode = true,
 				TextXAlignment = true,
+				TextTruncate = true, -- the info hint ends in "..." before the capacity bar
 			}
 			local seen = 0
 			for name in string.gmatch(text, 'Instance%.new%("(%w+)"') do
@@ -967,6 +968,38 @@ local cases: { Case } = {
 				L.capacitySummary({ stack("a", "Big", 0, 0, 9, 9) }, 5, 2).used == 10,
 				"used capped at total"
 			)
+			-- Distinct covered cells: overlap counts once, out-of-bounds parts are clipped.
+			local overlap =
+				L.capacitySummary({ stack("a", "Big", 0, 0, 3, 2), stack("b", "Big", 1, 0, 3, 2) }, 10, 6)
+			check(overlap.used == 8, "two overlapping 3x2 stacks cover 8 distinct cells, not 12")
+			check(
+				L.capacitySummary({ stack("a", "Wood", 0, 0, 1, 1), stack("b", "Wood", 0, 0, 1, 1) }, 10, 6).used
+					== 1,
+				"stacks on the same cell count once"
+			)
+			check(
+				L.capacitySummary({ stack("a", "Big", 4, 0, 3, 2) }, 5, 2).used == 2,
+				"right edge: only the 1x2 inside the grid counts"
+			)
+			check(
+				L.capacitySummary({ stack("a", "Big", -2, -1, 3, 3) }, 5, 3).used == 2,
+				"negative origin: only the 1x2 inside counts"
+			)
+			check(
+				L.capacitySummary({ stack("a", "Big", 7, 0, 2, 2), stack("b", "Big", 0, 9, 2, 2) }, 5, 2).used
+					== 0,
+				"fully outside the grid counts 0"
+			)
+			check(
+				L.capacitySummary({ stack("a", "Big", 0, 0, 2, 2), stack("b", "Big", 1, 1, 9, 9) }, 3, 3).used
+					== 7,
+				"overlap plus clipping together (4 + 4 - 1 shared)"
+			)
+			check(
+				L.capacitySummary({ { w = 2, h = 2 }, { x = 0.5, y = 0, w = 1, h = 1 } } :: { any }, 5, 2).used
+					== 0,
+				"missing or fractional position covers 0"
+			)
 			local bad = L.capacitySummary(
 				{ { w = 0 / 0, h = 2 }, { w = math.huge, h = 1 }, "x", { w = 2.5, h = 1 } } :: { any },
 				5,
@@ -979,6 +1012,113 @@ local cases: { Case } = {
 			end
 			check(L.capacitySummary(nil, 10, 6).used == 0, "nil stacks")
 			check(L.capacitySummary("x", "y", nil).total == 0, "non-number grid")
+		end,
+	},
+	{
+		name = "slice3a characterWindowLayout: pure geometry, unknown slots, duplicates, bad input",
+		run = function(s)
+			local L = s.layout
+			local extra = { headerH = 28, footerH = 22, figureGap = 8 }
+			local function cellOf(slot: any, col: any, row: any): any
+				return { slot = slot, col = col, row = row, label = "x" }
+			end
+			-- Made-up slot names: the function knows no slot, only columns and rows.
+			local win = L.characterWindowLayout({
+				cellOf("a", 1, 1),
+				cellOf("b", 1, 2),
+				cellOf("c", 2, 1),
+				cellOf("d", 2, 2),
+				cellOf("e", 2, 3),
+			}, 190, 300, 56, 6, 10, extra)
+			check(#win.cells == 5 and win.w == 338, "five cells, width 338")
+			check(
+				win.columnH == 3 * 56 + 2 * 6 and win.h == 28 + 10 + 300 + 22 + 10,
+				"figure taller than 3 cells"
+			)
+			check(
+				win.figure.x == 74 and win.figure.w == 190 and win.figure.y == 38,
+				"figure between the columns"
+			)
+			local byslot: { [string]: any } = {}
+			for _, c in ipairs(win.cells) do
+				byslot[c.slot] = c
+			end
+			check(
+				byslot.a.x == 10 and byslot.a.y == 38 and byslot.b.y == 38 + 62,
+				"left column x and row step"
+			)
+			check(byslot.c.x == 338 - 10 - 56 and byslot.e.y == 38 + 2 * 62, "right column mirrors it")
+			-- A tall column (5 cells = 304) beats a shorter figure (300) and the figure is centred in the body.
+			local tall = L.characterWindowLayout(
+				{ cellOf("a", 1, 1), cellOf("b", 2, 1), cellOf("c", 2, 5) },
+				190,
+				300,
+				56,
+				6,
+				10,
+				extra
+			)
+			check(
+				tall.columnH == 304 and tall.h == 28 + 10 + 304 + 22 + 10,
+				"height covers the 5-cell column"
+			)
+			check(
+				tall.figure.y == 38 + 2 and tall.footer.y == 38 + 304,
+				"figure centred, footer under the body"
+			)
+			check(tall.footer.h == 22 and tall.footer.w == tall.w - 20 and tall.footer.x == 10, "footer rect")
+			-- No cells: still a valid window around the figure.
+			local none = L.characterWindowLayout({}, 190, 300, 56, 6, 10, extra)
+			check(none.w == 338 and none.h == 28 + 10 + 300 + 22 + 10 and #none.cells == 0, "no cells")
+			-- Unknown / malformed / repeated cells never throw and never overlap.
+			local messy = L.characterWindowLayout(
+				{
+					cellOf("a", 1, 1),
+					cellOf("a", 2, 1), -- repeated slot: first wins
+					cellOf("b", 1, 1), -- same cell as a: slides to the next free row
+					cellOf("c", 7, 2), -- col above 2: right column
+					cellOf("", 1, 3),
+					cellOf(5, 1, 3),
+					cellOf("d", 1.5, 1),
+					cellOf("e", 1, 0),
+					cellOf("f", 1, 2.5),
+					cellOf("g", 0 / 0, 1),
+					cellOf("h", 1, math.huge),
+					cellOf("i", 1, 65),
+					"junk",
+					false,
+				} :: { any },
+				190,
+				300,
+				56,
+				6,
+				10,
+				extra
+			)
+			local slots: { [string]: any } = {}
+			for _, c in ipairs(messy.cells) do
+				check(slots[c.slot] == nil, "slot once: " .. c.slot)
+				slots[c.slot] = c
+			end
+			check(#messy.cells == 3, "only a, b and c survive, found " .. #messy.cells)
+			check(slots.a.row == 1 and slots.a.col == 1, "first a wins")
+			check(slots.b.col == 1 and slots.b.row == 2, "b slides down")
+			check(slots.c.col == 2 and slots.c.x == 338 - 10 - 56, "col 7 is the right column")
+			-- Bad sizes and bad extra: an empty 0 x 0 layout, never an error.
+			for _, bad in ipairs({ 0 / 0, math.huge, -1, "x" :: any }) do
+				local r = L.characterWindowLayout({ cellOf("a", 1, 1) }, bad, 300, 56, 6, 10, extra)
+				check(r.w == 0 and r.h == 0 and #r.cells == 0, "bad figure width " .. tostring(bad))
+			end
+			check(L.characterWindowLayout({}, 190, 300, 0, 6, 10, nil).w == 0, "zero cell size")
+			check(L.characterWindowLayout({}, 190, 300, 56, -1, 10, nil).w == 0, "negative gap")
+			check(L.characterWindowLayout({}, 190, 300, 56, 6, -2, nil).w == 0, "negative pad")
+			check(#L.characterWindowLayout(nil, 190, 300, 56, 6, 10, nil).cells == 0, "nil cells")
+			local plain = L.characterWindowLayout({ cellOf("a", 1, 1) }, 100, 100, 50, 4, 5, "nope")
+			check(
+				plain.w == 5 + 50 + 4 + 100 + 4 + 50 + 5 and plain.h == 5 + 100 + 5,
+				"bad extra counts as defaults"
+			)
+			check(plain.figure.x == 5 + 50 + 4, "figure gap defaults to the cell gap")
 		end,
 	},
 	{
@@ -1004,6 +1144,11 @@ local cases: { Case } = {
 			check(conns == 8, "no new connection in the grid panel, found " .. conns)
 			check(not has(grid, "RunService") and not has(grid, "TweenService"), "no frame loop or tween")
 			check(not has(grid, "ImageLabel") and not has(grid, "UIScale"), "no images, no UIScale")
+			check(
+				has(grid, "infoLabel.TextTruncate = Enum.TextTruncate.AtEnd")
+					and has(grid, "infoLabel.TextWrapped = false"),
+				"the hint is one truncated line (cannot run into the capacity bar)"
+			)
 			local doc = s.read("docs/UI-DESIGN.md")
 			check(has(doc, "557 x 429") and has(doc, "51 px"), "UI-DESIGN numbers intact")
 		end,

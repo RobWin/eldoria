@@ -65,13 +65,19 @@ local cases: { Case } = {
 				expect(slots[name] ~= nil, "default slot " .. name)
 			end
 			expect(slots.ring2 == nil and #cells == 8, "no ring2 by default")
-			expect(slots.head.col == 2 and slots.head.row == 1, "head top centre")
-			expect(slots.chest.col == 2 and slots.hands.col < slots.chest.col, "hands left of chest")
+			expect(slots.head.col == 1 and slots.head.row == 1, "head top of the left column")
 			expect(
-				slots.offhand.col > slots.chest.col and slots.offhand.row == slots.chest.row,
-				"offhand right"
+				slots.chest.col == 1 and slots.hands.col == 1 and slots.hands.row > slots.chest.row,
+				"hands below chest in the left column"
 			)
-			expect(slots.legs.row > slots.chest.row and slots.feet.row > slots.legs.row, "legs then feet")
+			expect(slots.neck.col == 1 and slots.neck.row == 2, "neck under head")
+			expect(slots.legs.col == 2 and slots.feet.col == 2, "legs and feet in the right column")
+			expect(
+				slots.offhand.col == 2 and slots.offhand.row > slots.ring1.row,
+				"offhand right, below the ring"
+			)
+			expect(slots.legs.row == 1 and slots.feet.row > slots.legs.row, "legs then feet")
+			expect(slots.ring1.col == 2, "ring right")
 			expect(slots.head.label == "Head" and slots.ring1.label == "Ring", "labels")
 			local two = s.create({ ringSlots = 2 })
 			local c2 = V.slotLayout(two)
@@ -89,9 +95,124 @@ local cases: { Case } = {
 				expect(not seen[key], "no overlap")
 				seen[key] = true
 			end
+			local trinket = byslot(f1, "trinket")
 			expect(
-				byslot(f1, "trinket").row >= 6 and byslot(f1, "trinket").label == "Trinket",
-				"fallback below doll"
+				trinket.col == 1 and trinket.row == 2 and trinket.label == "Trinket",
+				"unknown slots go after the known ones, alternating columns (left first)"
+			)
+			expect(byslot(f1, "charm").col == 2 and byslot(f1, "charm").row == 1, "second unknown: right")
+			for _, c in f1 do
+				expect(c.col >= 1 and c.col <= V.COLS and c.row >= 1 and c.row <= 3, "dense rows")
+			end
+		end,
+	},
+	{
+		name = "slice3a characterWindowLayout: both cores, every slot once, no overlap, inside, symmetric",
+		run = function(s)
+			local V, L = s.view, s.layout
+			local CELL, GAP, PAD, HEADER, FOOTER, FIG_GAP = 56, 6, 10, 28, 22, 8
+			local FIG_W, FIG_H = 190, 300
+			local cores = {
+				{ core = s.core, slots = 8, left = 4, right = 4 },
+				{ core = s.create({ ringSlots = 2 }), slots = 9, left = 4, right = 5 },
+			}
+			local extra = { headerH = HEADER, footerH = FOOTER, figureGap = FIG_GAP }
+			for _, entry in cores do
+				local cells = V.slotLayout(entry.core)
+				local win = L.characterWindowLayout(cells, FIG_W, FIG_H, CELL, GAP, PAD, extra)
+				local name = entry.slots .. " slots"
+				expect(#cells == entry.slots and #win.cells == entry.slots, name .. ": count")
+				local seen: { [string]: boolean } = {}
+				local perCol = { 0, 0 }
+				for _, c in win.cells do
+					expect(not seen[c.slot], name .. ": slot twice " .. c.slot)
+					seen[c.slot] = true
+					perCol[c.col] += 1
+				end
+				for _, c in cells do
+					expect(seen[c.slot] == true, name .. ": slot missing " .. c.slot)
+				end
+				expect(
+					perCol[1] == entry.left and perCol[2] == entry.right,
+					name .. ": columns " .. perCol[1] .. " + " .. perCol[2]
+				)
+				-- No overlap among cells, figure and armor line; everything inside the panel below the header.
+				local rects: { any } = {
+					{
+						name = "figure",
+						x = win.figure.x,
+						y = win.figure.y,
+						w = win.figure.w,
+						h = win.figure.h,
+					},
+					{
+						name = "footer",
+						x = win.footer.x,
+						y = win.footer.y,
+						w = win.footer.w,
+						h = win.footer.h,
+					},
+				}
+				for _, c in win.cells do
+					table.insert(rects, { name = c.slot, x = c.x, y = c.y, w = c.w, h = c.h })
+				end
+				for i, a in rects do
+					expect(a.x >= PAD and a.x + a.w <= win.w - PAD, name .. ": " .. a.name .. " inside (x)")
+					expect(
+						a.y >= HEADER + PAD and a.y + a.h <= win.h - PAD,
+						name .. ": " .. a.name .. " inside (y)"
+					)
+					for j = i + 1, #rects do
+						local b = rects[j]
+						local apart = a.x + a.w <= b.x
+							or b.x + b.w <= a.x
+							or a.y + a.h <= b.y
+							or b.y + b.h <= a.y
+						expect(apart, name .. ": overlap " .. a.name .. " / " .. b.name)
+					end
+				end
+				-- Columns symmetric around the figure, and a minimum gap to it.
+				local leftX, rightX = math.huge, -math.huge
+				for _, c in win.cells do
+					leftX = math.min(leftX, c.x)
+					rightX = math.max(rightX, c.x)
+				end
+				expect(leftX == PAD, name .. ": left column at the pad")
+				expect(win.w - (rightX + CELL) == leftX, name .. ": right column mirrors the left one")
+				expect(
+					win.figure.x - (leftX + CELL) == rightX - (win.figure.x + win.figure.w),
+					name .. ": figure gap equal on both sides"
+				)
+				expect(win.figure.x - (leftX + CELL) >= FIG_GAP, name .. ": figure gap at least the minimum")
+				expect(
+					math.abs(win.figure.x + win.figure.w / 2 - win.w / 2) < 1e-9,
+					name .. ": figure centred"
+				)
+				-- Height covers the taller column (5 x 56 + 4 x 6 = 304 > the 300 figure).
+				local rows = math.max(entry.left, entry.right)
+				local tallest = rows * CELL + (rows - 1) * GAP
+				expect(win.columnH == tallest, name .. ": column height " .. win.columnH)
+				expect(
+					win.h == HEADER + PAD + math.max(FIG_H, tallest) + FOOTER + PAD,
+					name .. ": panel height " .. win.h
+				)
+				for _, c in win.cells do
+					expect(c.y + c.h <= win.footer.y, name .. ": " .. c.slot .. " ends above the armor line")
+				end
+				expect(
+					win.w == L.equipPanelWidth(2 * CELL + 2 * FIG_GAP + FIG_W, PAD),
+					name .. ": width through equipPanelWidth"
+				)
+			end
+			-- The 5-cell column (the ring2 core) is the taller one: 304 > 300 pushes the height.
+			local five =
+				L.characterWindowLayout(V.slotLayout(cores[2].core), FIG_W, FIG_H, CELL, GAP, PAD, extra)
+			expect(five.w == 338 and five.h == 374 and five.columnH == 304, "338 x 374, columns 304")
+			local four =
+				L.characterWindowLayout(V.slotLayout(cores[1].core), FIG_W, FIG_H, CELL, GAP, PAD, extra)
+			expect(
+				four.columnH == 4 * CELL + 3 * GAP and four.h == 28 + 10 + 300 + 22 + 10,
+				"8 slots: figure is taller"
 			)
 		end,
 	},
@@ -486,12 +607,32 @@ local cases: { Case } = {
 				TextLabel = true,
 				TextButton = true,
 				UICorner = true,
+				UIGradient = true, -- slice 3a: figure backdrop fill and vignette edges (no enum needed: Rotation is a number)
 			}
 			local enums = {
 				Font = true,
 				TextXAlignment = true,
 				TextYAlignment = true,
 			}
+			expect(
+				not has("UIStroke"),
+				"no stroke anywhere in the panel (cell rings come from kit.styleCell)"
+			)
+			expect(
+				not has("ImageLabel") and not has("UIScale") and not has("ViewportFrame"),
+				"no image, no UIScale, no portrait inside the window (slice 3b)"
+			)
+			expect(
+				has("UiLayout.characterWindowLayout(") and has("layout.w") and has("layout.h"),
+				"one pure layout for the size and the cells"
+			)
+			expect(
+				not has("EquipmentView.cellOrigin") and not has("DOLL_W") and not has("PANEL_W"),
+				"no second pixel formula in the panel"
+			)
+			local _, gradients = string.gsub(panel, 'Instance%.new%("UIGradient"%)', "")
+			expect(gradients == 2, "one fill gradient and one gradient for the four vignette edges")
+			expect(has("VignetteTop") and has("VignetteRight"), "vignette edges")
 			local seen = 0
 			for name in string.gmatch(panel, 'Instance%.new%("(%w+)"') do
 				seen += 1

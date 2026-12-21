@@ -402,10 +402,25 @@ for _, case in ipairs(require("./shared/CharacterSheetCases")) do
 end
 
 -- Avatar portrait: pure placement (UiLayout.portraitRect) and source guards.
+-- The window size is DERIVED from the real equipment cells (EquipmentView + EquipmentCore), both cores.
+local portraitEquipmentCore = luau.load(fs.readFile("src/shared/Eldoria/EquipmentCore.luau"), {
+	debugName = "EquipmentCore",
+	injectGlobals = true,
+})()
+local portraitEquipmentView = luau.load(fs.readFile("src/shared/Eldoria/EquipmentView.luau"), {
+	debugName = "EquipmentView",
+	injectGlobals = true,
+})()
 for _, case in ipairs(require("./shared/AvatarPortraitCases")) do
 	table.insert(suites, {
 		case = case,
-		subject = { layout = uiLayout, read = fs.readFile },
+		subject = {
+			layout = uiLayout,
+			view = portraitEquipmentView,
+			core = portraitEquipmentCore,
+			create = portraitEquipmentCore.create,
+			read = fs.readFile,
+		},
 	})
 end
 
