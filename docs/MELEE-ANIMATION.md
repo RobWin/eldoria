@@ -1,5 +1,7 @@
 # Melee animation (BB-045)
 
+> Ranged weapons (bow, crossbow) are not covered here: see [RANGED-ANIMATION.md](RANGED-ANIMATION.md) (design proposal, nothing implemented).
+
 Client presentation for sword and axe swings, PC first (mouse click via `Tool.Activated`; no touch, gamepad
 or Input Action System yet). SurvivorCore Combat stays the single damage authority and no remote is added.
 Status: code exists, no authored animation exists. Sword and axe steps run ONE procedural driver at runtime

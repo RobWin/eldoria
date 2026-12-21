@@ -1,0 +1,202 @@
+# Ranged weapons: bow (and crossbow) design note
+
+Status: **proposal for owner review. Nothing in this note is implemented.** No
+source file changed with this note. It maps FR-031 (docs/PRD.md:47, owned by
+issue #9), QR-016 and the architecture decisions ADR-0005, ADR-0008, ADR-0009,
+ADR-0011 and ADR-0017 to a bow slice plan. BB-034 is the building block that
+states bow capability is not adopted (BB-045 line 24). Proven facts below were
+read in the repository at the commit this note was cut from; anything marked
+*unverified* was not run in Studio.
+
+Owner decision (2026-12-21, relayed): the vendored SurvivorCore bow logic
+(draw time, ammo, trajectory, cooldown, damage) is to be adopted, together with
+bow items, arrows and other ammunition.
+
+## 1. What exists today
+
+| Area | State | Where |
+| --- | --- | --- |
+| Server bow logic | Complete in the vendor code and **live**: `BowDraw` / `BowRelease` are registered unconditionally, `Combat.start` ignores its options. | `src/shared/SurvivorCore/systems/Combat.luau:228-381`, `:383-412` |
+| Start path | `Port.startCombat` calls `combat.start()` with no options. | `src/server/EldoriaSurvivorCorePort.luau:225-274` (call at `:247`) |
+| Client | Vendor `CombatInput` has aim/draw/arrow render but is excluded from the project mapping. No Eldoria client fires the bow remotes, so the handlers are only reachable by hand-fired remotes. | `src/shared/SurvivorCore/client/CombatInput.luau`, `default.project.json:4-6`, `EldoriaCombat.client.luau:9` |
+| Item data | No bow, crossbow, arrow, bolt or quiver item. Tools only carry `weaponType` sword/axe. | `src/shared/Eldoria/ItemData.luau:127-179` |
+| Adapter | `weaponFields` returns `weaponKind = "melee"` for every Tool; `toItemDefs` copies only `weaponKind/Damage/Range/Cooldown`, so bow fields (`weaponDrawTime`, `weaponProjectileSpeed`, `weaponMaxRange`, `weaponAmmo`) never reach the registry and the bow branch is unreachable. | `SurvivorCoreAdapter.luau:115-129`, `:448-454` |
+| Ammo ledger | Vendor `Inventory` is the single count ledger; capacity is a separate gate (`InventoryGate`) installed by the port. `Inventory.remove` is used by the bow. There is no separate Eldoria count ledger. *Gate runtime path unverified in Studio.* | `Inventory.luau:461-530`, `InventoryGate.luau:8-11`, `EldoriaSurvivorCorePort.luau:121-138` |
+| Client send path | `EldoriaCombat.client.luau` fires `CombatSwing` for any Tool with `_ItemId`; a bow would trigger the default slash. | `EldoriaCombat.client.luau:77-91` |
+| Pose driver | Melee-shaped: keyframes `{time, easing, poses}` in joint-local Euler YXZ, markers `TrailOn/Hit/TrailOff/End`, `validate` forces `Hit == hitDelay` and last key `< 0.6 s`; `evaluate` clamps outside the keys and the driver fades out after a fixed duration. No hold phase. | `MeleePoseData.luau`, `MeleePoseDriver.luau:110-187`, `docs/MELEE-ANIMATION.md` |
+| Grip | `WeaponGrips.luau` per `weaponType`; unknown types fall back to LEGACY. | `WeaponGrips.luau:21-29` |
+| Shared ability/cost/cooldown | None. `CooldownGate` is per key and not used by combat. | ADR-0009 describes the target |
+| Assets | GEAR-002 Elven yew recurve bow (684 tris, per-asset status `rebuilt-v2`, v2 `.blend` committed) and GEAR-006 crossbow are in `assets/specs/environment-library-v2.json`; no Roblox asset ID; kit-level status Candidate, rights review pending. Quiver accessories already have IDs (`roblox-asset-ids.md`). **Not wired by this note.** | `environment-library-v2.json:708-790` |
+| Tests | None for bows. | |
+
+## 2. Gaps in the vendor bow path against AGENTS.md
+
+These must be closed by the server slices, in this order of risk:
+
+1. **SC-03 (open, P1)**: unused `BowDraw/BowRelease` must be gated by explicit
+   boot options and require canonical owned/equipped identity
+   (docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md:26). Today the handlers
+   are live with no bow item in the game.
+2. **Stale draw**: `drawStart` is cleared only on a few paths and survives
+   death, respawn and unequip, so a stale draw can yield a full-power shot.
+   There is no documented cancellation policy (ADR-0009 requires one).
+3. **No replay protection**: no request id; replay is blocked only because
+   `drawStart` is cleared when a shot is accepted.
+4. **`BowDraw` is unlimited**: no rate bound.
+5. **Cooldown consumed on refusal**: `lastShot` is set before the ammo check.
+6. **Unvalidated values**: `ammoDamage/ammoSpeed/weaponMaxRange` etc. are not
+   validated by the strict adapter rules; `maxRange` is not clamped.
+7. **No ack**: `BowDraw` gets no acknowledgement and rejects are silent except
+   for missing ammo, so a client cannot reconcile with accept/reject today.
+8. Unverified: whether the mob damage multiplier wrapper also scales bow
+   damage (`SurvivorCoreAdapter.luau:170-176`).
+
+What is already right and should be kept: the draw time is measured on the
+server and the client `alpha` is ignored; `targetPoint` is validated finite and
+bounded; one ammo unit is removed per accepted release; the arc simulation is
+bounded by `maxRange` and floors its step size.
+
+## 3. Proposed server-authoritative flow
+
+Client sends **intent only**; the server decides everything durable.
+
+1. `BowDraw` (intent: start drawing the equipped bow). Server checks alive,
+   the held Tool is an owned bow by canonical identity, rate bound, not already
+   drawing. It records `drawStart` with a server clock and replies with an ack
+   (accept/reject + reason). New: the ack.
+2. `BowRelease(targetPoint, requestId)`. Server checks alive, bow still
+   equipped and owned, finite/bounded `targetPoint`, scoped `requestId`
+   not seen, cooldown, minimum draw time, ammo present. It computes draw
+   fraction from its own clock, plans the ammo spend, **commits it once**, sets
+   the cooldown, then simulates the arrow (bounded, no yields, or one raycast
+   per step; ADR-0008) and applies damage via the shared effect path.
+   Invalid or replayed requests consume nothing and do not change cooldown.
+3. **Cancellation policy** (to be fixed by ADR-0009 review): unequip, death,
+   respawn, disconnect, swap-away and weapon-swap clear `drawStart`; a release
+   after a cancel is rejected with no cost. A release is an accepted
+   activation only when cost and effect both commit.
+4. Origin of the arrow is derived on the server from the character (and the
+   bow's `ArrowNock`/`Muzzle` attachment position if present), never from a
+   client-supplied origin. The client's `targetPoint` is an aim hint that the
+   server clamps to range and angle limits.
+5. Hit detection stays server-side. The vendor arc simulation is the starting
+   point; FastCast2 is an evaluation candidate only (docs/REUSE-STRATEGY.md:20)
+   and is not adopted by this note.
+6. Cooldown, cost and effect rules must go through the shared ability model
+   (ADR-0009) so that melee, ranged, magic and NPC actions do not each grow
+   their own copy. Until that module exists, the bow slice keeps the vendor
+   rules but must not add a second ad-hoc copy elsewhere.
+
+## 4. Items and ammunition
+
+- New `Type = "Ammo"` category (the adapter's `counterVocabulary` only knows
+  Material and Consumable; `SurvivorCoreAdapter.luau:971-978`). Stackable, stack
+  size in `Placement` (e.g. 99 like `BanditCoin`), icon spec in `ItemIcons`.
+- Ammo item fields (data-driven, validated, stable definition ids; names are
+  proposals): `ammoDamage`, `ammoSpeed`, `ammoRange`, `ammoDrop` as already
+  read by `Combat.luau:233-241`. Validation bounds are added to the adapter.
+- Bow item fields: `weaponType = "bow"`, `weaponDrawTime`,
+  `weaponProjectileSpeed`, `weaponMaxRange`, `weaponCooldown`, `weaponAmmo`
+  (list of accepted ammo ids), `weaponDamage`. Per race shortbow / longbow /
+  recurve variants are content, not code: one definition per variant.
+- Adapter routing: in `weaponFields` branch on `weaponType == "bow"` (later
+  `"crossbow"`) and return `weaponKind = "bow"` plus the bow fields; extend
+  `ScDef` and the copy in `toItemDefs`; add cases to
+  `tests/shared/SurvivorCoreAdapterCases.luau`.
+- Equip: bow occupies both hands (#31); hotbar and active weapon selection
+  (#33) must exist before it is usable.
+- Persistence: save writes are OFF. Ammo counts are session-only until #12;
+  no trading, selling or loot of ammo for production before #12.
+- Loot: the loot table is inline in `EldoriaLootChests.server.luau:27-38`;
+  ammo drops are a separate later slice.
+
+## 5. Presentation
+
+Principle: presentation is predicted locally and never decides an outcome.
+It goes through the shared joint writer of #68, not a second writer.
+
+- Left arm holds the bow, right hand pulls the string to the cheek. Keyframes
+  stay joint-local Euler YXZ like `MeleePoseData`; the pop guard (60 deg per
+  frame per field at 60 fps) applies unchanged.
+- Sequence is **draw -> hold -> release**, separate from the melee combo
+  (which is gated by a 0.6 s send window and `hitDelay`).
+- Minimal driver extension (proposal): a `ranged` sequence type with
+  - `draw` keys (ease in), a **hold** phase where evaluation time freezes at
+    the hold key until release or cancel (the validator exempts the open-ended
+    hold from the `< 0.6 s` rule; the draw keys themselves keep it),
+  - a `Release` marker (instead of `Hit`; it only triggers recoil and the arrow
+    visual, never damage) and short recoil keys, then fade-out,
+  - `Cancel` = fade out from the current pose within a bounded time.
+  Melee data and tests are unchanged.
+- Arrow visual: a local arrow on the string during draw, hidden on release; the
+  server arrow is a separate server simulation and its visual is a replicated
+  presentation of server state.
+- Grip: `WeaponGrips.byType.bow` with the bow limb orientation; offline FK
+  clearance of bow vs arm like the melee grips, frozen baselines in tests.
+- **Replication**: client-side `Transform` writes do not replicate
+  (docs/MELEE-ANIMATION.md:76), so other players would not see the draw or
+  hold. See owner decision 4.
+- Client send gate: a bow Tool must not fire `CombatSwing` or the default slash
+  (`EldoriaCombat.client.luau:77-91` needs a weaponType guard); draw is sent on
+  press, release on release (via `Activated`/`Deactivated` or
+  `UserInputService`; the vendor client uses `UserInputService`, so
+  `Deactivated` is optional).
+- The Muzzle/`ArrowNock` attachment lives on the bow model (Blender session);
+  models are not wired by this note.
+
+## 6. Slice plan (each its own PR, tests alongside, rebase on main first)
+
+All slices attach to issue #9 (FR-031); #31, #33, #68 and #12 are dependencies
+as noted. No new issue is needed.
+
+1. **SC-03 gate**: explicit boot option so `BowDraw/BowRelease` are only
+   registered when enabled; tests for unowned/stale bow, unequipped bow,
+   malformed `targetPoint`. No gameplay change while no bow item exists.
+2. **Data**: bow and arrow definitions (shortbow, arrow first), `Ammo`
+   category, adapter routing and validation, catalog tests. One-line
+   registrations only in shared tables (dagger/hammer/spear sessions edit the
+   same tables: `ItemData` tool table and `Placement`, `WeaponGrips.byType`,
+   `MeleeAnimations`, `ItemIcons`, `SurvivorCoreAdapter.weaponFields`).
+3. **Server authority hardening**: cancellation policy, request ids and
+   replay tests, `BowDraw` rate bound and ack, cooldown only on accepted
+   shots, value clamps; fake clock/RNG tests; ammo spent once through the
+   canonical inventory path (confirm the gate runs: Studio test in a
+   disposable place).
+4. **Presentation data and driver extension**: `ranged` sequence, hold and
+   Release marker, bow grip, tests with frozen baselines and FK clearance.
+   Pure data/driver; no server change. May start before the server slices.
+5. **Eldoria-owned bow client**: input, local arrow visual, send gate, via the
+   #68 writer; replicated presentation per owner decision 4.
+6. **Crossbow**: reuse the same path; hold has no draw cost, reload phase and
+   bolts as ammo.
+7. **Loot/crafting for ammo** and quiver accessory visual.
+
+## 7. Decisions for the owner
+
+1. Approve the slice order, in particular that SC-03 comes before any bow item.
+2. Keep the vendor bow rules (draw time scaling, arc simulation) or
+   re-express them under the shared ability model first (ADR-0009)? Proposal:
+   keep, then migrate.
+3. Aim style: third-person crosshair/cursor aim vs first-person; hold-to-draw
+   vs click-to-draw and release; auto-cancel on sprint?
+4. Should other players see the draw and hold (needs an authoritative
+   replicated pose state or a server-driven AnimationTrack) or only the shot?
+5. Draw-time to damage and range curve, minimum draw time, cooldown, friendly
+   fire, damage vs mobs vs players.
+6. Ammunition: arrow types (plain, fire, ...), one quiver slot vs ammo as grid
+   items, stack size, auto-pick from quiver, break/recover chance (`ammoDrop`).
+7. Bow variants per race (short, long, recurve) and crossbow scope; bow
+   occupies both hands (#31).
+8. Asset rights: the bow and crossbow models are per-asset `rebuilt-v2` but the
+   kit is Candidate with legal review pending; no Roblox IDs yet. Approve
+   upload to the test place only after review.
+9. Where the Muzzle/`ArrowNock` attachment sits and whether the server derives
+   the arrow origin from it or from the character root.
+10. Whether FastCast2 is evaluated for projectiles (REUSE-STRATEGY) or the
+    bounded vendor simulation is kept.
+
+## 8. Blockers and limits
+
+- Production publish is blocked by #12 (AGENTS.md release gate; SC-01).
+  Dev/Studio slices are not blocked.
+- This note was written from source reading only; nothing was run in Studio.
