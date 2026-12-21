@@ -1,0 +1,319 @@
+--!strict
+-- Code-mesh weapon visual (INTERIM): pure data, injected preload/get with fakes (spawn, delay, createMeshPart),
+-- and source pins for the makeToolInstance wiring. Subject: { visual, data, read }.
+type Case = { name: string, run: (any) -> () }
+
+local SERVER = "src/server/EldoriaServer.server.luau"
+
+local function check(condition: any, message: string)
+	if not condition then
+		error(message, 2)
+	end
+end
+
+local function slice(text: string, startNeedle: string, endNeedle: string): string
+	local a = string.find(text, startNeedle, 1, true)
+	check(a, "missing: " .. startNeedle)
+	local b = string.find(text, endNeedle, a :: number, true)
+	check(b, "missing end after: " .. startNeedle)
+	return string.sub(text, a :: number, b :: number)
+end
+
+-- Code without comments (block and line), so pins match code and not explanations.
+local function code(text: string): string
+	text = string.gsub(text, "%-%-%[%[.-%]%]", "")
+	text = string.gsub(text, "%-%-[^\n]*", "")
+	return text
+end
+
+local function count(text: string, needle: string): number
+	local n, at = 0, 1
+	while true do
+		local found = string.find(text, needle, at, true)
+		if not found then
+			return n
+		end
+		n += 1
+		at = found + #needle
+	end
+end
+
+type FakePart = { MeshSize: { X: number, Y: number, Z: number }, destroyed: boolean, clones: number }
+
+local function fakePart(x: number, y: number, z: number): any
+	local part: any = { MeshSize = { X = x, Y = y, Z = z }, destroyed = false, clones = 0 }
+	function part:Destroy()
+		self.destroyed = true
+	end
+	function part:Clone()
+		self.clones += 1
+		return { cloneOf = self, id = self.clones }
+	end
+	return part
+end
+
+-- Harness: spawn runs the function as a coroutine (so a fake createMeshPart may yield), delay queues.
+local function harness(subject: any, createMeshPart: (string, any) -> any, data: any?)
+	local h: any = { delays = {}, warnings = {}, parked = nil }
+	h.visual = subject.visual.new({
+		data = data or subject.data,
+		createMeshPart = function(meshId: string)
+			return createMeshPart(meshId, h)
+		end,
+		spawn = function(fn: () -> ())
+			local co = coroutine.create(fn)
+			h.co = co
+			assert(coroutine.resume(co))
+		end,
+		delay = function(seconds: number, fn: () -> ())
+			table.insert(h.delays, { seconds = seconds, fn = fn })
+		end,
+		timeoutSeconds = 15,
+		warn = function(message: string)
+			table.insert(h.warnings, message)
+		end,
+	})
+	return h
+end
+
+local function rawPart(subject: any)
+	local e = subject.data.IronSword.expectedMeshSize
+	return fakePart(e.x, e.y, e.z)
+end
+
+local cases: { Case } = {
+	{
+		name = "CodeWeaponMeshes: IronSword data is numbers-only and valid",
+		run = function(s)
+			local entry = s.data.IronSword
+			check(s.visual.validateEntry(entry) == nil, tostring(s.visual.validateEntry(entry)))
+			check(entry.meshId == "rbxassetid://140629651417842", "mesh id")
+			check(entry.expectedMeshSize.x == 9.5 and entry.expectedMeshSize.y == 44.781, "raw size x/y")
+			check(entry.expectedMeshSize.z == 131.5, "raw size z")
+			check(entry.gripPosZ == 1.491 and entry.weaponType == "sword", "grip and type")
+			-- 28x raw to studs, within rounding of the measured scaled size.
+			check(
+				math.abs(entry.size.z - entry.expectedMeshSize.z / 28) < 0.01,
+				"size consistent with raw/28"
+			)
+			local raw = s.read("src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau")
+			local text = code(raw)
+			for _, needle in ipairs({ "Vector3", "CFrame", "Color3", "Enum.", "game:", "require(" }) do
+				check(not string.find(text, needle, 1, true), "data module must not contain " .. needle)
+			end
+			check(string.find(raw, "cb24504", 1, true) and string.find(raw, "INTERIM", 1, true), "provenance")
+		end,
+	},
+	{
+		name = "validateEntry rejects malformed data",
+		run = function(s)
+			local function mutate(f: (any) -> ())
+				local copy = {
+					meshId = "rbxassetid://1",
+					size = { x = 1, y = 1, z = 1 },
+					expectedMeshSize = { x = 1, y = 1, z = 1 },
+					ratioTolerance = 0.02,
+					gripPosZ = 0,
+					weaponType = "sword",
+				}
+				f(copy)
+				return s.visual.validateEntry(copy)
+			end
+			check(mutate(function() end) == nil, "baseline valid")
+			check(mutate(function(e)
+				e.meshId = "http://x"
+			end) ~= nil, "bad mesh id")
+			check(mutate(function(e)
+				e.size.x = 0
+			end) ~= nil, "zero size")
+			check(mutate(function(e)
+				e.size.y = 0 / 0
+			end) ~= nil, "nan size")
+			check(mutate(function(e)
+				e.expectedMeshSize.z = -1
+			end) ~= nil, "negative raw size")
+			check(mutate(function(e)
+				e.ratioTolerance = 1
+			end) ~= nil, "tolerance 1")
+			check(mutate(function(e)
+				e.gripPosZ = math.huge
+			end) ~= nil, "inf grip")
+			check(mutate(function(e)
+				e.weaponType = ""
+			end) ~= nil, "empty weapon type")
+			check(s.visual.validateEntry(nil) ~= nil, "nil entry")
+		end,
+	},
+	{
+		name = "preload returns immediately even when the mesh load never finishes",
+		run = function(s)
+			local h = harness(s, function()
+				coroutine.yield() -- never resumed
+				return nil
+			end)
+			h.visual.preload()
+			check(h.visual.status("IronSword") == "pending", "pending, not blocked")
+			check(h.visual.get("IronSword") == nil, "no clone while pending")
+			check(#h.delays == 1 and h.delays[1].seconds == 15, "one bounded timeout of 15 s")
+		end,
+	},
+	{
+		name = "preload success caches the template and get returns independent clones",
+		run = function(s)
+			local part = rawPart(s)
+			local h = harness(s, function(meshId)
+				check(meshId == "rbxassetid://140629651417842", "requested mesh id")
+				return part
+			end)
+			h.visual.preload()
+			check(h.visual.status("IronSword") == "ready", "ready")
+			local a, entryA = h.visual.get("IronSword")
+			local b = h.visual.get("IronSword")
+			check(a ~= nil and b ~= nil and a ~= b, "two distinct clones")
+			check(a.cloneOf == part and b.cloneOf == part, "clones come from the cached template")
+			check(entryA == s.data.IronSword, "entry returned")
+			check(h.visual.get("OldSword") == nil, "unknown item has no code mesh")
+			-- timeout firing after success changes nothing
+			h.delays[1].fn()
+			check(h.visual.status("IronSword") == "ready" and h.visual.get("IronSword") ~= nil, "still ready")
+			-- second preload is a no-op
+			h.visual.preload()
+			check(#h.delays == 1, "no second attempt")
+		end,
+	},
+	{
+		name = "createMeshPart error falls back (no clone, warning, no throw)",
+		run = function(s)
+			local h = harness(s, function()
+				error("CreateMeshPartAsync failed")
+			end)
+			h.visual.preload()
+			check(h.visual.status("IronSword") == "failed", "failed")
+			check(h.visual.get("IronSword") == nil, "no clone")
+			check(#h.warnings >= 1, "warned")
+		end,
+	},
+	{
+		name = "timeout marks failed and a late result is discarded",
+		run = function(s)
+			local late = rawPart(s)
+			local h = harness(s, function()
+				coroutine.yield()
+				return late
+			end)
+			h.visual.preload()
+			h.delays[1].fn() -- timeout fires first
+			check(h.visual.status("IronSword") == "failed", "failed after timeout")
+			assert(coroutine.resume(h.co)) -- the late result arrives now
+			check(late.destroyed, "late part destroyed")
+			check(h.visual.status("IronSword") == "failed", "stays failed")
+			check(h.visual.get("IronSword") == nil, "prototype stays: no clone")
+		end,
+	},
+	{
+		name = "MeshSize mismatch falls back and destroys the part",
+		run = function(s)
+			local wrong = fakePart(9.5 / 28, 44.781 / 28, 131.5 / 28) -- already in studs: 28x off
+			local h = harness(s, function()
+				return wrong
+			end)
+			h.visual.preload()
+			check(h.visual.status("IronSword") == "failed" and h.visual.get("IronSword") == nil, "failed")
+			check(wrong.destroyed, "destroyed")
+			local e = s.data.IronSword
+			check(
+				s.visual.meshSizeMatches(fakePart(e.expectedMeshSize.x * 1.01, 44.781, 131.5).MeshSize, e),
+				"1% ok"
+			)
+			check(
+				not s.visual.meshSizeMatches(fakePart(e.expectedMeshSize.x * 1.05, 44.781, 131.5).MeshSize, e),
+				"5% rejected"
+			)
+			check(not s.visual.meshSizeMatches(nil, e), "nil rejected")
+			check(not s.visual.meshSizeMatches({ X = 0 / 0, Y = 1, Z = 1 }, e), "nan rejected")
+		end,
+	},
+	{
+		name = "invalid data entry is skipped without spawning a load",
+		run = function(s)
+			local called = false
+			local h = harness(s, function()
+				called = true
+				return nil
+			end, { Bad = { meshId = 5 } })
+			h.visual.preload()
+			check(not called and h.visual.status("Bad") == "failed", "skipped")
+		end,
+	},
+	{
+		name = "makeToolInstance: precedence, ledger first, no yielding call, exclusive grip (source pins)",
+		run = function(s)
+			local server = s.read(SERVER)
+			local tool = slice(server, "local function makeToolInstance(player, itemId)", "\nend\n")
+			local ledger =
+				string.find(tool, "(SurvivorCorePort.projection(player)[itemId] or 0) >= 1", 1, true)
+			local dup = string.find(tool, "local existing = player.Character", 1, true)
+			local template = string.find(tool, "VisualAssets.GetWeapon(itemId)", 1, true)
+			local codeAt = string.find(tool, "CodeWeapons.get(itemId)", 1, true)
+			check(ledger and dup and template and codeAt, "all gates present")
+			check(
+				ledger < dup and dup < template and template < codeAt,
+				"ledger, duplicate, template, then code mesh"
+			)
+			check(
+				string.find(
+					tool,
+					"if not weaponTemplate then\n\t\tcodeMesh, codeEntry = CodeWeapons.get(itemId)",
+					1,
+					true
+				),
+				"code mesh only asked when no Approved template"
+			)
+			for _, needle in ipairs({ "task.wait", ":Wait(", "WaitForChild", "Async(", "Async\n" }) do
+				check(not string.find(tool, needle, 1, true), "makeToolInstance must not yield: " .. needle)
+			end
+			check(string.find(tool, '"CodeMesh"', 1, true), "status CodeMesh")
+			-- exclusive branch first; prototype branches unchanged below it
+			local branch = code(
+				slice(tool, "if codeMesh and codeEntry then", "elseif not weaponTemplate and string.find")
+			)
+			check(count(branch, "tool.Grip =") == 1, "exactly one Grip write in the code-mesh branch")
+			check(
+				string.find(branch, "WeaponGrips.get(codeEntry.weaponType).gripPitchDeg", 1, true),
+				"pitch read from WeaponGrips"
+			)
+			check(not string.find(branch, "math.rad(-", 1, true), "no hard-coded pitch")
+			check(
+				not string.find(branch, "Blade", 1, true) and not string.find(branch, "Guard", 1, true),
+				"no Blade/Guard"
+			)
+			check(string.find(branch, 'codeMesh.Name = "Handle"', 1, true), "Handle name")
+			check(string.find(branch, "codeMesh.Massless = true", 1, true), "massless")
+			check(string.find(branch, "codeMesh.CanCollide = false", 1, true), "no collision")
+			check(string.find(server, "timeoutSeconds = 15", 1, true), "bounded attempt")
+			check(
+				string.find(server, "CodeWeapons.preload()", 1, true),
+				"explicit preload in the composition root"
+			)
+			local preloadAt = string.find(server, "CodeWeapons.preload()", 1, true) :: number
+			local addedAt =
+				string.find(server, "Players.PlayerAdded:Connect(onPlayerAdded)", 1, true) :: number
+			check(preloadAt < addedAt, "preload runs before player wiring (and returns immediately)")
+		end,
+	},
+	{
+		name = "CodeWeaponVisual module: no yielding call in get, no import side effects",
+		run = function(s)
+			local text = code(s.read("src/server/CodeWeaponVisual.luau"))
+			local get = slice(text, "function self.get(", "\n\tend\n")
+			for _, needle in ipairs({ "task.wait", ":Wait(", "WaitForChild", "Async" }) do
+				check(not string.find(get, needle, 1, true), "get must not yield: " .. needle)
+			end
+			for _, needle in ipairs({ "game:", "game.", "task.", "Instance.new", "require(" }) do
+				check(not string.find(text, needle, 1, true), "module must stay engine-free: " .. needle)
+			end
+		end,
+	},
+}
+
+return cases

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local RaceData = require(ReplicatedStorage.Eldoria.RaceData)
+local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
 local CreatureFactory = require(ReplicatedStorage.Eldoria.CreatureFactory)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 local VisualAssets = require(ServerStorage.EldoriaAssets.AssetLibrary)
@@ -296,7 +297,11 @@ local function applyRace(character, raceId)
 		end
 	end
 	if not approved then
-		CreatureFactory.ApplyRaceAppearance(character, raceId)
+		-- pcall: a failure here must not skip the final appearance revision bump below.
+		local okAppearance, appearanceErr = pcall(CreatureFactory.ApplyRaceAppearance, character, raceId)
+		if not okAppearance then
+			warn("[Eldoria] Could not apply " .. raceId .. " appearance: " .. tostring(appearanceErr))
+		end
 	end
 	character:SetAttribute("EldoriaVisualStatus", approved and "Approved" or "Prototype")
 	if humanoid and humanoid.RigType == Enum.HumanoidRigType.R15 then
@@ -327,6 +332,11 @@ local function applyRace(character, raceId)
 		label.TextStrokeTransparency = 0.4
 		label.Parent = billboard
 	end
+
+	-- S5b: appearance revision, bumped LAST (after the outfit and every yield above) so the
+	-- equipment visuals applier rebuilds the worn armor on the final body and outfit.
+	local rev = character:GetAttribute("EldoriaAppearanceRev")
+	character:SetAttribute("EldoriaAppearanceRev", (if type(rev) == "number" then rev else 0) + 1)
 end
 
 local function onCharacterAdded(player, character)
@@ -338,6 +348,17 @@ end
 
 Remotes.SelectRace.OnServerEvent:Connect(function(player, raceId)
 	if not RaceData.Get(raceId) then
+		return
+	end
+	-- #12 slice 1b: no race change (and no EldoriaRaceChanged) until the profile load state is exactly
+	-- "Ready"; nil, "Loading" and "Failed" refuse. The EldoriaSetRace bridge below stays ungated (it is
+	-- the persistence apply path and fires while "Loading").
+	if not LoadReadiness.isReady(player:GetAttribute("EldoriaLoadState")) then
+		Remotes.Notify:FireClient(
+			player,
+			"Your profile is not loaded yet; you cannot choose a path now.",
+			"yellow"
+		)
 		return
 	end
 	if selectedRaces[player] then

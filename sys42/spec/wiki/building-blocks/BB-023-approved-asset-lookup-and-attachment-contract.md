@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Bodies: race-keyed HumanoidDescription. Weapons: item-keyed Tool with MeshPart Handle and non-empty MeshId. Creatures: Type_Variant or Type_Default Model with root, Humanoid and Animator. Hair, Faces, Clothing, Armor and Accessories use fitted Accessory handles/attachments. ReviewStatus=Approved is necessary; runtime code does not prove asset approval or license. Folder presence and real asset IDs in Studio must be enumerated separately.
+Bodies: race-keyed HumanoidDescription. Weapons: item-keyed Tool with MeshPart Handle and non-empty MeshId. Creatures: Type_Variant or Type_Default Model with root, Humanoid and Animator. Hair, Faces, Clothing, Armor and Accessories use fitted Accessory handles/attachments. ReviewStatus=Approved is necessary; runtime code does not prove asset approval or license. Folder presence and real asset IDs in Studio must be enumerated separately. The code-mesh path (CodeWeaponVisual) is a separate, INTERIM lookup that never reads AssetLibrary: precedence in makeToolInstance is Approved template, then code mesh, then prototype.
 
 ## Interfaces
 

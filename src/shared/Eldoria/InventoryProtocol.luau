@@ -17,6 +17,8 @@ InventoryProtocol.OPS = {
 	lootTake = true,
 	lootTakeAll = true,
 	lootClose = true,
+	equip = true,
+	unequip = true,
 }
 
 InventoryProtocol.REJECT_CODES = {
@@ -38,6 +40,7 @@ InventoryProtocol.MAX_COUNT = 9999
 InventoryProtocol.MAX_REV = 9007199254740991
 InventoryProtocol.MAX_BAG_ID = 2147483647
 InventoryProtocol.MAX_STACKS = 360
+InventoryProtocol.MAX_EQUIPMENT = 16
 InventoryProtocol.MAX_LOOT_ITEMS = 64
 InventoryProtocol.MAX_GRID_SIDE = 64
 InventoryProtocol.MAX_FOOTPRINT_SIDE = 16
@@ -54,6 +57,7 @@ end
 local CHECK: { [string]: (any) -> boolean } = {
 	id = isStr,
 	itemId = isStr,
+	slot = isStr,
 	x = function(v)
 		return isInt(v, 0, InventoryProtocol.MAX_CELL)
 	end,
@@ -85,6 +89,8 @@ local SPEC: { [string]: { required: { string }, optional: { string } } } = {
 	lootTake = { required = { "bagId", "itemId" }, optional = { "n" } },
 	lootTakeAll = { required = { "bagId" }, optional = {} },
 	lootClose = { required = { "bagId" }, optional = {} },
+	equip = { required = { "id", "rev" }, optional = { "slot" } },
+	unequip = { required = { "slot", "rev" }, optional = {} },
 }
 
 -- Returns (command, nil) with only the whitelisted fields, or (nil, "bad_request").
@@ -117,7 +123,13 @@ function InventoryProtocol.validateCommand(raw: any): (any?, string?)
 	return cmd, nil
 end
 
-function InventoryProtocol.encodeSnapshot(rev: number, w: number, h: number, stacks: { any }): any
+function InventoryProtocol.encodeSnapshot(
+	rev: number,
+	w: number,
+	h: number,
+	stacks: { any },
+	equipment: { any }?
+): any
 	local out = {}
 	for i, s in ipairs(stacks) do
 		if i > InventoryProtocol.MAX_STACKS then
@@ -135,7 +147,16 @@ function InventoryProtocol.encodeSnapshot(rev: number, w: number, h: number, sta
 			h = s.h,
 		})
 	end
-	return { t = "snapshot", rev = rev, w = w, h = h, stacks = out }
+	local eq = {}
+	if equipment ~= nil then
+		for i, e in ipairs(equipment) do
+			if i > InventoryProtocol.MAX_EQUIPMENT then
+				break
+			end
+			table.insert(eq, { slot = e.slot, instanceId = e.instanceId, itemId = e.itemId })
+		end
+	end
+	return { t = "snapshot", rev = rev, w = w, h = h, stacks = out, equipment = eq }
 end
 
 function InventoryProtocol.encodeReject(code: string, rev: number): any
@@ -209,7 +230,42 @@ function InventoryProtocol.validateServerMessage(raw: any): (any?, string?)
 		if #stacks ~= #raw.stacks then
 			return nil, "bad_request"
 		end
-		return { t = "snapshot", rev = raw.rev, w = raw.w, h = raw.h, stacks = stacks }, nil
+		local equipment = {}
+		if raw.equipment ~= nil then
+			if type(raw.equipment) ~= "table" or #raw.equipment > P.MAX_EQUIPMENT then
+				return nil, "bad_request"
+			end
+			local slots: { [string]: boolean } = {}
+			local instances: { [string]: boolean } = {}
+			for _, e in ipairs(raw.equipment) do
+				if
+					type(e) ~= "table"
+					or not isStr(e.slot)
+					or not isStr(e.instanceId)
+					or not isStr(e.itemId)
+				then
+					return nil, "bad_request"
+				end
+				if slots[e.slot] or instances[e.instanceId] then
+					return nil, "bad_request"
+				end
+				slots[e.slot] = true
+				instances[e.instanceId] = true
+				table.insert(equipment, { slot = e.slot, instanceId = e.instanceId, itemId = e.itemId })
+			end
+			if #equipment ~= #raw.equipment then
+				return nil, "bad_request"
+			end
+		end
+		return {
+			t = "snapshot",
+			rev = raw.rev,
+			w = raw.w,
+			h = raw.h,
+			stacks = stacks,
+			equipment = equipment,
+		},
+			nil
 	elseif t == "reject" then
 		if
 			type(raw.code) ~= "string"

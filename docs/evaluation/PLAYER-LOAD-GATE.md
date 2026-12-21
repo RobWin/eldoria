@@ -1,6 +1,6 @@
 # Player profile load gate (#12 slice 1a, BB-062)
 
-Status: slice 1a implemented, Lune tests plus a static wiring scan only. No Studio run. Read-only: saves stay OFF, no ProfileStore wiring (see below), no write path. **This slice does not close SC-01 or SC-07** ([architecture review](SURVIVORCORE-ARCHITECTURE-REVIEW.md)); it only provides the gate that slice 1b consumers must check.
+Status: slice 1a implemented, Lune tests plus a static wiring scan only. No Studio run. Read-only: saves stay OFF, no ProfileStore wiring (see below), no write path. **This slice does not close SC-01 or SC-07** ([architecture review](SURVIVORCORE-ARCHITECTURE-REVIEW.md)); it only provides the gate that slice 1b consumers check (see Slice 1b below).
 
 ## Design
 
@@ -32,14 +32,31 @@ ProfileStore is adopted on `main` but not wired (ADR-0019, DR-017). This gate do
 - Closed in 1a: an exception inside `apply` (for example a corrupt saved `Position`) no longer leaves the gate Ready with `EldoriaLoadState = "Loading"`; the shape check rejects such records before apply, and any remaining apply error fails closed.
 - The client race UI waits up to 8 s for `HasSavedRace`; with a 6 s deadline it is set in time, but this was not observed in Studio.
 
-## Handoff: slice 1b consumers (not done)
+## Slice 1b: consumers (implemented, Studio UNVERIFIED)
 
-Each must refuse or defer mutations until `EldoriaLoadState == "Ready"` and must not overwrite loaded data:
+Status: implemented on `feat/12-load-gate-consumers`; Lune tests (pure decisions with a fake signal) and static source guards only. **Studio behaviour is UNVERIFIED** (no Studio run yet). Saves stay OFF; no DataStore write, no new remote, `PlayerLoadGate.luau` and the persistence apply logic are unchanged. 1b does not close SC-01; it narrows SC-07 (pre-load mutations) but does not close it without Studio evidence.
 
-1. Default inventory on join: `EldoriaServer.server.luau` `onPlayerAdded` -> `replaceInventory(...)` (~1041-1048) runs before the load and races the `EldoriaSetInventory` bridge.
-2. Starter kit on `EldoriaRaceChanged` (~942-962).
-3. Race selection: `EldoriaRaceSystem.server.luau` `SelectRace` (~339-357) and the `EldoriaSetRace` bridge handler (~388-391) that fires `EldoriaRaceChanged`.
-4. Pickups and chest loot bridges (`EldoriaServer` ~974-990) grant items during `Loading`.
-5. `Port.replace` via `replaceInventory` overwrites the session inventory, including pre-load mutations (SC-07).
+- Rule: only `EldoriaLoadState == "Ready"` counts as loaded. `nil`, `"Loading"` and `"Failed"` are NOT loaded. `nil` means "wait", because `EldoriaServer`'s `PlayerAdded` usually runs before `EldoriaPersistence` publishes `"Loading"`. If the persistence script crashes or never runs, the attribute stays `nil` and every mutator stays closed (fail closed). `"Failed"` is final: in Studio (no Kick) the session stays locked for inventory mutations and race selection.
+- `src/shared/Eldoria/LoadReadiness.luau` (pure): `isReady(state)`, `joinDefaultAction(state, initialized)` and `starterKitAction(state, alreadyGranted)` -> `grant` | `wait` | `skip` (grant only when Ready and not done; wait for nil/Loading; skip for Failed or done), `refusalCode = "unavailable"`, and `drive(subscribe, readState, decide, apply)`: connects the changed signal first, then reads the current state (it may already be Ready or Failed), re-decides at every check, applies at most once and disconnects on grant/skip; returns `cancel` for the leave path.
+- Port (`EldoriaSurvivorCorePort.luau`): `Port.isLoaded(player)`. Mutators refuse with `"unavailable"` (or 0 / false / `{}` per their contract) until loaded: `add`, `addBasket`, `addUpTo`, `remove`, `drainForDeath`, `craft`, `harvest`, `layout`, `dropStack`; `equip`/`unequip` through the EquipmentOwner `isLoaded` seam, now Ready-only (nil no longer counts). Ungated on purpose: `ready(p)` (read paths: `gridSnapshot`, `weaponAllowed`, armor), `Port.replace` (persistence apply via `EldoriaSetInventory`) and `Port.restoreDropped`.
+- Callers of a refused grant keep the world object or reward: pickups and loot chests keep the part/roll (`"unavailable"` is not `"invalid"`), harvest returns no hit (node keeps its HP), craft consumes nothing, item use removes nothing, ground-bag takes keep the entries, enemy loot that cannot be placed is spilled as a `spill` bag (as for a full inventory), a quest reward that is refused lands in `payout.missing` and is spilled (the quest is marked paid).
+- Join default (`EldoriaServer` `onPlayerAdded`): no longer replaces at once; `whenLoadAllows` + `joinDefaultAction` applies the default only on Ready and only if no inventory was applied yet (`EldoriaSetInventory` marked `loadedInventory[player]`, or `inventories[player] ~= nil`, re-read at execution time). Failed grants nothing. Cancelled on leave.
+- Starter kit (`EldoriaRaceChanged`): deferred with `starterKitAction` until Ready, never on Failed; `starterKitGranted` is set only after the top-up ran. A saved race (`EldoriaSetRace`, fired while Loading) therefore gets its kit on Ready.
+- `SelectRace` (`EldoriaRaceSystem`): refuses unless Ready (no race change, no `EldoriaRaceChanged`) and sends a `Notify` toast. The bridges `EldoriaSetInventory`, `EldoriaSetRace` and `EldoriaEquipTool` stay ungated (only `EldoriaPersistence` fires them, while Loading).
 
-Also open for #12 after 1b: one profile authority with session fencing, a durable write path, migration and restart tests (SC-01).
+Still open after 1b:
+
+- Studio evidence for all of the above (join with and without saved data, Failed in Studio, Ready before the deferred `EldoriaSetInventory` handler ran).
+- The client race UI (`EldoriaRaceUI.client.luau`) destroys itself after a click; a refused `SelectRace` leaves the player without a race and without the picker until rejoin. Expected only for Failed or a very slow load (the UI waits for `HasSavedRace`, which is set just before Ready). Client unchanged in 1b.
+- Deferred bridges: if the Ready signal handler runs before the deferred `EldoriaSetInventory` handler, the join default is applied first and then replaced by the loaded data (data wins; the default is discarded). Not observed in Studio.
+- A quest that completes before Ready is marked paid and its reward spilled, not retried.
+- One profile authority with session fencing, a durable write path, migration and restart tests (SC-01).
+
+## Vendor bow ammo spend (LoadGate)
+
+PR #91 gates only the Port mutators. The vendor bow release in `src/shared/SurvivorCore/systems/Combat.luau` spent ammo with `Inventory.remove(player, ammo, 1)` outside the Port, so it had no load gate. This path is **latent today, not a live exploit**: `Adapter.weaponFields` makes every Eldoria weapon melee without `weaponAmmo`, so the bow path exits before the ammo spend.
+
+- New require-free vendor module `systems/LoadGate.luau`: `set(fn|nil)` and `allows(player) -> boolean`. `allows` runs the injected function under `pcall` and allows only an exact `true`; no function, an error or any other result refuses (fail closed).
+- `Combat.luau` calls `LoadGate.allows(player)` only when `ammo ~= ""`, before the spend; on refusal it reports `{ ok = false, source = "bow", reason = "unavailable" }` and spends nothing. An ammo-free bow is unchanged. No client reads bow reasons.
+- `Port.startCombat` installs `Port.isLoaded` before `combat.start()`. No new remote, no `Port.add(`, `Port.replace`, `Port.restoreDropped` and `ready()` unchanged.
+- Evidence: Lune only (`tests/shared/LoadGateCases.luau`: predicate behaviour plus source-text guards). No Studio run; no bow weapon exists to exercise it end to end.
