@@ -54,12 +54,28 @@ The glow (emissive) layer is not built.
 
 ## Weapon test uploads
 
-FBX files from the weapon export work, uploaded as models. Source commit not recorded.
+FBX files from the weapon export work, uploaded as models. Source commit not recorded for the two FBX models.
 
 | Model | Asset ID |
 |---|---|
 | longsword v3 (untextured) | `124338075600887` |
 | longsword v3 textured | `114076018418256` |
+
+Further longsword uploads by the weapons session on the same day, with the owner's approval.
+I checked the IDs via Open Cloud: all exist and are `Approved`. The weapons session reports the rest.
+
+| Item | Asset ID | Note |
+|---|---|---|
+| longsword v3 vertex-coloured (Model) | `70744798453707` | Duplicate of `124338075600887` (same source FBX). Mesh id `rbxassetid://140629651417842`. |
+| longsword v1 (Model) | `127547414040683` | Superseded, wrong orientation. |
+| longsword v3 colour map (Image) | `125457486561526` | Procedural. Source commit cb24504 on `feat/weapon-export`. |
+| longsword v3 normal map (Image) | `73738136587520` | same |
+| longsword v3 roughness map (Image) | `122277018913106` | same |
+| longsword v3 metalness map (Image) | `81224006258778` | same |
+
+Reported by the weapons session (not checked by me): the v3 import is 28 times too big
+(ScaleTo 1/28), the rendered tip lands on part-local -Z, and a SurfaceAppearance with these four
+maps renders on the textured model `114076018418256`. Provenance: procedural, own design.
 
 ## Studio import test (2026-12-21)
 
