@@ -230,6 +230,15 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "InventoryProtocol stays pure (no require, no Instances, no services)",
+		run = function(io)
+			local text = io.read("src/shared/Eldoria/InventoryProtocol.luau")
+			for _, word in { "require(", "Instance.new", "game:", "GetService", "script.Parent" } do
+				assert(not string.find(text, word, 1, true), "InventoryProtocol must not use " .. word)
+			end
+		end,
+	},
+	{
 		name = "SurvivorCore inventory remotes are destroyed after Inventory.start (no SurvivorCore patch)",
 		run = function(io)
 			local vendor = io.read("src/shared/SurvivorCore/systems/Inventory.luau")

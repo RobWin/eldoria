@@ -1,0 +1,79 @@
+# Inventory command protocol (slice P0 of G3/G4)
+
+Status: protocol and pure validator only (`src/shared/Eldoria/InventoryProtocol.luau`, tests in `tests/shared/InventoryProtocolCases.luau`). No remote exists yet. It lets a server worker (G3) and a client worker (G4) work in parallel on disjoint files. References: ADR 0021 (ground bags), ADR 0022 (grid inventory and capacity gate), `docs/INVENTORY-DESIGN.md`.
+
+## Transport
+ONE new RemoteEvent `InventoryCommand`, used in both directions. It is NOT created in P0. The G3 commit creates it and raises the remote-creation guard in `tests/shared/WorldGrantRulesCases.luau` from 3 to 4 in the same commit. The server owns the truth; the client sends intent and only predicts presentation.
+
+## Client to server
+Table `{ op, id, x, y, rot, n, rev, bagId, itemId }`; unknown keys are stripped by `validateCommand`. Types: `id` = stack instance id (string from `ctx.newId`, non-empty, length at most 64); `x`, `y` = 0-based integer cells (0..63); `rot` = 0 or 1; `n` = positive integer (1..9999); `rev` = integer 0..2^53-1; `bagId` = finite integer >= 1 (GroundBagService ids are incrementing numbers); `itemId` = non-empty string, length at most 64.
+
+| op | required | optional | meaning |
+|---|---|---|---|
+| move | id, x, y, rot, rev | | move the stack to top-left cell (x, y) with rotation rot. Onto an occupied cell: merge only, no swap |
+| rotate | id, rev | | rotate in place keeping the top-left cell |
+| merge | id, x, y, rev | | merge into the stack at cell (x, y) |
+| split | id, n, x, y, rot, rev | | split n off the stack into a new stack at (x, y) |
+| drop | id, rev | n | remove the pinned stack (by instance id) and spawn a `drop` ground bag; n absent = whole stack |
+| lootTake | bagId, itemId | | take the whole next entry of itemId from an open bag (GroundBagService `pickupOne`; one by one, never the whole container) |
+| lootTakeAll | bagId | | take every entry, ONLY while the collector's inventory is empty (starter kit ignored; GroundBagService `pickupAll`, ADR 0021); otherwise `not_allowed` |
+| lootClose | bagId | | leave the bag viewer set |
+
+Any missing, wrong-typed, NaN, infinite, negative, non-integer, oversized or boolean/table value gives `bad_request`.
+
+## Server to client
+- `{t="snapshot", rev, w, h, stacks=[{instanceId,itemId,quantity,secured,x,y,rotated,w,h}]}`: built by a whitelist (`encodeSnapshot`). NEVER copy a whole entry: `cloneEntry` keeps `extras`, which is private rule data. At most 360 stacks.
+- `{t="reject", code, rev}`: `code` from the closed set below; an unknown code is encoded as `bad_request`.
+- `{t="loot", bagId, items=[{itemId,count,w,h}], rev}`: at most 64 items.
+- `{t="lootClosed", bagId}`.
+The client checks every message with `validateServerMessage` (shape and bounded sizes).
+
+## Reject codes (closed set)
+`bad_request, stale, rate_limited, not_found, no_room, not_allowed, full, busy, out_of_range, unavailable`.
+- `full`: grid/inventory capacity exhausted for an add or take.
+- `no_room`: target cell or footprint occupied or out of bounds for a move, rotate or split.
+
+### Mapping from existing codes
+| existing code (source) | protocol code |
+|---|---|
+| `full` (InventoryGate/GridOwner add, craft outputs) | `full` |
+| `no-space` (GridInventory insert/place) | `full` for add/take, `no_room` for move/split |
+| `blocked`, `out-of-bounds`, `not-rotatable`, `bad-position` (GridInventory place/rotate) | `no_room` (`not-rotatable`: `not_allowed`) |
+| `overflow` (GridInventory) | `full` |
+| `insufficient`, `missing_ingredients` | `not_found` for loot/drop of an absent amount, `not_allowed` for crafting |
+| `unknown-instance`, `unknown-item` | `not_found` |
+| `stale` (InventoryGate.commit) | `stale` (plus a fresh snapshot) |
+| `bad-op`, `bad-amount`, `bad-ledger`, `bad-entry`, `bad-shape`, `bad-size`, `bad-data`, `bad-version`, `bad-extra`, `bad-quantity`, `bad-grid`, `duplicate-id`, `no-id-source` | `bad_request` for client-caused, `unavailable` for server-state faults (`bad-ledger`, `bad-grid`, `duplicate-id`, `no-id-source`) |
+| `full-stack`, `same-instance`, `item-mismatch`, `secured-mismatch`, `extra-mismatch` (merge/split) | `not_allowed` |
+| `secured_unsupported` | `unavailable` |
+| (new) rate limit, concurrent command | `rate_limited`, `busy` |
+| (new) bag/viewer range | `out_of_range`, gone bag `not_found` |
+
+## Revision
+One per-player integer counter that only goes up. It is owned by the server gate (G3 adds `gate.revision`), bumped on every layout or count change including pickups, crafting and loot. It is NOT derived from GridOwner. A command whose `rev` differs from the current one gets `reject stale` plus a fresh snapshot.
+
+## Rate limit
+Token bucket, about 10 commands per second, burst 5, with an injected clock (G3); over the limit gives `rate_limited`.
+
+## Rules
+- drop: pinned-stack removal by instance id (needs `GridOwner.removeFrom` in G3), then spawn a `drop` bag, with rollback if the spawn fails. Starter tools are not droppable by default; an equipped tool may be dropped (unequip, then destroy).
+- Moving onto an occupied cell is merge only (no swap). Rotate keeps the top-left cell.
+- Loot ops carry NO `rev`: they are validated against live server state each time, never against the client's view. `lootTake` of an entry that another viewer already took (or that no longer exists) gives `not_found` and the next `{t="loot"}` push shows the real contents; a take that does not fit gives `full` and changes nothing (all-or-nothing, no partial take). `{t="loot"}.rev` is the collector's grid revision at send time (so the client can tell its grid snapshot is current); there is no separate bag revision. Handlers are synchronous, so `busy` is reserved for a future async path and must not be emitted today.
+- An equipped starter tool is NOT droppable (starter wins over equipped); any other equipped tool may be dropped (unequip, then destroy).
+- Additional G4 file: `src/shared/Eldoria/UiLayout.luau` (+ `tests/shared/UiLayoutCases.luau`) belongs to G4 only.
+- Loot: the ProximityPrompt fires server-side, so the server sends `{t="loot"}`. No per-opener lock: a viewer set per bag with a range re-check on every take; contents are pushed to all viewers; `lootClosed` when the bag is gone or the viewer is out of range. The trigger direct-take stays until G4b merges.
+
+## G3 server (adds)
+`InventoryGate.revision` and layout, `GridOwner.removeFrom`, `Port.layout/dropStack/revision/gridSnapshot`, a GroundBagService viewer set, `src/server/InventoryCommands.luau` with injected dependencies (clock, rng/newId, ground bag spawn, gate), tests, the remote and the guard 3 -> 4.
+
+## G4 client (builds)
+`src/client/EldoriaInventoryGrid.luau`, `src/client/EldoriaLootPanel.luau`, UiLayout `cellFromPoint`, footprint rectangle and preview fit. The E panel keeps the count list as fallback until the first snapshot arrives.
+
+## Disjoint file lists
+G3: `src/server/*`, `src/shared/Eldoria/InventoryGate.luau`, `GridOwner.luau`, server tests, `WorldGrantRulesCases.luau`. G4: `src/client/*`, UiLayout, client-side tests. Shared and frozen for both: `InventoryProtocol.luau` (change only by agreement).
+
+## Known risks
+- Starter-tool top-up farming on `Port.replace`.
+- GroundBagService `_apply` throw-after-grant duplication: UNKNOWN, to be logged and reproduced in G3.
+- `extras` are lost when dropping (wear) once item rules land.
+- No yields between validation and commit; the command handler must stay synchronous.

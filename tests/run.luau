@@ -525,6 +525,15 @@ for _, case in ipairs(require("./shared/SpillRulesCases")) do
 	})
 end
 
+-- P0: grid-inventory command protocol (pure).
+local inventoryProtocol = luau.load(fs.readFile("src/shared/Eldoria/InventoryProtocol.luau"), {
+	debugName = "InventoryProtocol",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/InventoryProtocolCases")) do
+	table.insert(suites, { case = case, subject = inventoryProtocol })
+end
+
 -- Pure monetization policy; no runtime shop is wired here.
 local policyGate = luau.load(fs.readFile("src/server/PolicyGate.luau"), {
 	debugName = "PolicyGate",
