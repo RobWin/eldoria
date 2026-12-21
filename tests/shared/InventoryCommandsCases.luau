@@ -834,7 +834,7 @@ local cases: { Case } = {
 		name = "G3c-2 guards: EldoriaServer wires the loot deps (addBasket cannot raise after the grant)",
 		run = function(s)
 			local server = s.read("src/server/EldoriaServer.server.luau")
-			expect(count(server, "local BAG_OPEN_VIA_PROMPT = false") == 1, "prompt flag OFF")
+			expect(count(server, "local BAG_OPEN_VIA_PROMPT = true") == 1, "prompt flag ON")
 			expect(
 				count(server, 'prompt.ActionText = if BAG_OPEN_VIA_PROMPT then "Open" else "Take item"') == 1,
 				"ActionText follows the flag"

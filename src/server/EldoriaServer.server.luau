@@ -1259,7 +1259,7 @@ local GridInventory = require(ReplicatedStorage.Eldoria.GridInventory)
 local BAG_PICKUP_INTERVAL = 0.25
 -- G3c-2: true = the bag prompt opens the loot window (lootTake/lootTakeAll via InventoryCommand);
 -- false (default until the G4b client is merged) = the interim direct take.
-local BAG_OPEN_VIA_PROMPT = false
+local BAG_OPEN_VIA_PROMPT = true
 local bagReadyAt = {} -- [player] = os.clock() time when the next pickup is allowed
 
 -- "Empty" means nothing beyond the starter kit (at most one of each starter tool): the kit is never
