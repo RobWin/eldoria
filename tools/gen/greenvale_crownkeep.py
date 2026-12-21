@@ -437,14 +437,14 @@ def build_distant():
         raise SystemExit(f"distant triangles {total} > cap {DISTANT_MAX_TRIS}")
     return b, extra("Crownkeep distant vista version: whole 7x7-cell castle as 9 low-poly single-material parts (possible later SLIM candidate; nothing depends on SLIM).", DISTANT_MAX_TRIS,
                     "ROOT = castle SW corner; each MOD pivots on its grid-cell min corner in the assembled castle layout (place all 9 at ROOT)",
-                    "One trim-sheet material (stone and roof-tile cells) by decision; no collision proxies (set CanCollide off on import); roofs/banners are not colour-separated. 9 parts because 112 studs exceeds the 64-stud streaming rule.", "build_distant")
+                    "One trim-sheet material (stone and roof-tile cells) by decision; no collision proxies (set CanCollide off on import); roofs use the roof-tile cell, banners are not separate in the distant version. 9 parts because 112 studs exceeds the 64-stud streaming rule.", "build_distant")
 
 
 BUILDERS = {PREFIX + "wall-straight": build_wall, PREFIX + "corner-tower": build_tower, PREFIX + "keep": build_keep,
             PREFIX + "gatehouse": build_gate, PREFIX + "rampart-stair": build_stair, PREFIX + "distant": build_distant}
 
 PROVENANCE = ("procedural (generated from code in tools/gen/greenvale_crownkeep.py on tools/gen/common.py and gv_lib.py); "
-              "no external assets, textures or dependencies; nothing derived from .local/concept boards or the Eldoria Design Pack")
+              "no external assets, images or dependencies (textures only from the generated Greenvale trim sheet, tools/gen/gv_trim.py); nothing derived from .local/concept boards or the Eldoria Design Pack")
 
 
 def patch_spec(cid, cap):
@@ -452,7 +452,9 @@ def patch_spec(cid, cap):
     spec = json.loads(sp.read_text(encoding="utf-8"))
     spec["provenance"] = PROVENANCE
     spec["maxTriangles"] = cap
-    spec["budgetBasis"] = f"per-asset cap {cap} declared in tools/gen/greenvale_crownkeep.py before measuring (per-module hero cap 3000 still enforced at generation)"
+    spec["budgetBasis"] = (f"per-asset cap {cap}; for the distant id raised from 1200 to 1700 after measuring (trim-sheet face cutting: 924 flat -> 1604), "
+                           "other ids use the 3000 hero cap declared before measuring (per-module cap 3000 enforced at generation)") if cid.endswith("distant") else \
+        f"per-asset cap {cap} declared in tools/gen/greenvale_crownkeep.py before measuring (per-module hero cap 3000 still enforced at generation)"
     spec["approval"] = "candidate - textured with the Greenvale trim sheet; not uploaded, not checked in Roblox Studio as a kit"
     spec.pop("texturePolicy", None)
     sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

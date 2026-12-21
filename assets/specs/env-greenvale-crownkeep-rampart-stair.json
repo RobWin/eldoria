@@ -81,7 +81,7 @@
   },
   "source": "assets/source/env-greenvale-crownkeep-rampart-stair.blend",
   "generator": "tools/gen/greenvale_crownkeep.py (build_stair)",
-  "provenance": "procedural (generated from code in tools/gen/greenvale_crownkeep.py on tools/gen/common.py and gv_lib.py); no external assets, textures or dependencies; nothing derived from .local/concept boards or the Eldoria Design Pack",
+  "provenance": "procedural (generated from code in tools/gen/greenvale_crownkeep.py on tools/gen/common.py and gv_lib.py); no external assets, images or dependencies (textures only from the generated Greenvale trim sheet, tools/gen/gv_trim.py); nothing derived from .local/concept boards or the Eldoria Design Pack",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
   "approval": "candidate - textured with the Greenvale trim sheet; not uploaded, not checked in Roblox Studio as a kit",
