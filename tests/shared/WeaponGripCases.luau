@@ -123,11 +123,9 @@ end
 -- sword_1/sword_2 keys must lie where s * (old Handle X) lay with the PRE-TWIST keys (MeleePoseData at 4c555f7)
 -- and the -70 grip: handleAxis(oldPoses, -70, { s, 0, 0 }), s = -1 for sword_1 and +1 for sword_2 (sign rule:
 -- that edge led the tip velocity at contact, see the model case below). Not computed from the current keys.
--- OPEN: sword_2 is NOT twisted. Its full twisted wind-up (ry ~89 from the neutral 0 in 0.06 s, CubicV2 Out)
--- trips the 60 deg per-frame pop guard in MeleeDriverCases (74.3 deg); a partial wind-up roll theta >= ~40 trips
--- it through rx (> 72), and theta <= ~35 leaves >= 55 deg for the 0.04 s strike segment, so the offline handle
--- roll exceeds 45 deg/frame (theta 30: 69.1). Its entries stay frozen here, unchecked (TWISTED_STEPS).
-local TWISTED_STEPS = { "sword_1" }
+-- sword_2 is twisted on all four hand keys (s = +1) with a Linear first segment: with CubicV2 Out the twisted
+-- wind-up (ry ~89 from the neutral 0 in 0.06 s) trips the 60 deg per-frame pop guard in MeleeDriverCases (74.3).
+local TWISTED_STEPS = { "sword_1", "sword_2" }
 local EDGE_SIGN = { sword_1 = -1, sword_2 = 1 }
 local EDGE_BASELINE: { [string]: { [number]: Vec } } = {
 	sword_1 = {
@@ -143,6 +141,34 @@ local EDGE_BASELINE: { [string]: { [number]: Vec } } = {
 		[5] = { 0.961262, 0.000000, 0.275637 },
 	},
 }
+-- FROZEN PRE-TWIST sword_2 (MeleePoseData at 5960e3f): the untwisted hand keys and the CubicV2 Out first segment
+-- that Studio measured at f6ef170/625d086 (handle roll 42.4 deg/frame, old Handle X edge 19.0 deg from the tip
+-- velocity before the blade swap). The calibration cases run on this data, not on the current keys.
+local PRE_TWIST_SWORD2 = {
+	firstEasing = "CubicV2",
+	firstDirection = "Out",
+	hand = {
+		[2] = { rx = -69.86, ry = -9.97, rz = 9.36 },
+		[3] = { rx = -68 },
+		[4] = { rx = -71.85, ry = -5.49, rz = 9.92 },
+		[5] = { rx = -63 },
+	} :: { [number]: any },
+}
+-- Current sword_2 keyframes with the pre-twist hand keys and first-segment easing (all other parts unchanged).
+local function preTwistSword2(data: any): any
+	local keyframes = table.clone(data.keyframes)
+	local first = table.clone(keyframes[1])
+	first.easing = PRE_TWIST_SWORD2.firstEasing
+	first.direction = PRE_TWIST_SWORD2.firstDirection
+	keyframes[1] = first
+	for k, hand in pairs(PRE_TWIST_SWORD2.hand) do
+		local keyframe = table.clone(keyframes[k])
+		keyframe.poses = table.clone(keyframe.poses)
+		keyframe.poses.RightHand = hand
+		keyframes[k] = keyframe
+	end
+	return keyframes
+end
 
 -- ---------------------------------------------------------------- offline R15 model (not Studio evidence)
 -- Rigid transforms { R, p }; joint: Part1 = Part0 * C0 * Transform * C1^-1 (attachment rotations identity).
@@ -364,10 +390,12 @@ local function handleRotation(neutralPoses: any, keyframes: any, t: number, pitc
 	end
 	return mul(mul(m, rotX(-90)), rotX(-pitch))
 end
-local function rollPerFrame(neutralPoses: any, keyframes: any, pitch: number): (number, number)
+-- Frames k/60 from `from` (default the swing start) to the last keyframe (recovery included).
+local function rollPerFrame(neutralPoses: any, keyframes: any, pitch: number, from: number?): (number, number)
 	local maxRoll, maxTotal = 0, 0
-	local previous = handleRotation(neutralPoses, keyframes, -1 / 60, pitch)
-	for k = 0, math.ceil(keyframes[#keyframes].time * 60) do
+	local first = math.ceil((from or 0) * 60)
+	local previous = handleRotation(neutralPoses, keyframes, (first - 1) / 60, pitch)
+	for k = first, math.ceil(keyframes[#keyframes].time * 60) do
 		local current = handleRotation(neutralPoses, keyframes, k / 60, pitch)
 		local q = quat(mul(inv(cf(previous)).R, current))
 		local w = math.abs(q[1])
@@ -500,7 +528,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapongrips edge twist: sword_1 forward edge (-Y) matches the frozen pre-twist s * Handle X",
+		name = "weapongrips edge twist: sword_1/sword_2 forward edge (-Y) matches the frozen pre-twist s * Handle X",
 		run = function(s)
 			local checked = 0
 			local failures = {}
@@ -532,7 +560,36 @@ local cases: { Case } = {
 				end
 			end
 			assert(#failures == 0, table.concat(failures, "; "))
-			assert(checked == 4 * #TWISTED_STEPS, "4 twisted keys per step checked, got " .. checked)
+			assert(
+				checked == 8 and #TWISTED_STEPS == 2,
+				"8 twisted keys (sword_1, sword_2) checked, got " .. checked
+			)
+		end,
+	},
+	{
+		name = "weapongrips edge twist: the frozen pre-twist sword_2 keys reproduce both frozen baselines",
+		run = function(s)
+			-- Ties PRE_TWIST_SWORD2 (used by the calibration cases) to the frozen blade and edge vectors.
+			local data = s.poses.get("sword", 2)
+			local pitch = s.grips.get("sword").gripPitchDeg
+			local old = preTwistSword2(data)
+			for k = 2, 5 do
+				local poses = old[k].poses
+				local edge = handleAxis(poses, pitch, { EDGE_SIGN.sword_2, 0, 0 })
+				assert(
+					angle(edge, EDGE_BASELINE.sword_2[k]) <= TOLERANCE_DEG,
+					"pre-twist sword_2 edge kf" .. k
+				)
+				assert(
+					angle(bladeDirection(poses, pitch), BASELINE.sword_2[k]) <= TOLERANCE_DEG,
+					"pre-twist sword_2 blade kf" .. k
+				)
+			end
+			assert(
+				old[1].easing == "CubicV2" and old[1].direction == "Out",
+				"pre-twist first segment CubicV2 Out"
+			)
+			assert(data.keyframes[1].easing == "Linear", "current sword_2 first segment Linear")
 		end,
 	},
 	{
@@ -541,12 +598,14 @@ local cases: { Case } = {
 			-- Measured BEFORE the change: edge (old Handle X) vs tip velocity at contact sword_1 8.2, sword_2 19.0,
 			-- sword_3 76.8 deg; idle Handle +Y about (0.06, 0.33, 0.94). The twist maps old X to -s * new Y and keeps
 			-- the tip path (slerp(A Q, B Q) = slerp(A, B) Q), so the current sword_1 keys measure the old
-			-- edge on Handle Y; sword_2 (open) and sword_3 are untwisted (Handle X).
+			-- edge on Handle Y. sword_2 runs on the FROZEN pre-twist data (its first segment easing changed too, so
+			-- the current tip path differs); sword_3 is untwisted (Handle X).
 			local pitch = s.grips.get("sword").gripPitchDeg
 			local measured = { 8.2, 19.0, 76.8 }
 			for index = 1, 3 do
 				local data = s.poses.get("sword", index)
-				local velocity, handle = tipMotion(data.keyframes, data.markers.Hit, SWORD_TIP_Z, pitch, 0)
+				local keyframes = if index == 2 then preTwistSword2(data) else data.keyframes
+				local velocity, handle = tipMotion(keyframes, data.markers.Hit, SWORD_TIP_Z, pitch, 0)
 				local oldEdge = apply(handle.R, if index == 1 then { 0, 1, 0 } else { 1, 0, 0 })
 				local got = lineAngle(oldEdge, velocity)
 				assert(
@@ -605,34 +664,47 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapongrips model: handle roll per frame reproduces Studio (sword_1 27.8, sword_2 42.4) and sword_2 <= 45",
+		name = "weapongrips model: handle roll per frame reproduces Studio (sword_1 27.8, pre-twist sword_2 42.4)",
 		run = function(s)
 			local driver = s.read("src/shared/Eldoria/MeleePoseDriver.luau")
 			assert(string.find(driver, "MeleePoseDriver.FADE_IN = 0.05", 1, true), "FADE_IN pinned")
 			local pitch = s.grips.get("sword").gripPitchDeg
 			-- Studio values (f6ef170): max Handle roll about the blade axis per 1/60 s frame over the step. The
 			-- sword_1 value was reported for its wind-up; the model maximum lies just after the wind-up key (t 0.10,
-			-- wind-up -> contact). Tolerance 2 deg; the sampling phase alone moves the model 0-7 deg.
+			-- wind-up -> contact). sword_2 was measured on the untwisted keys: frozen pre-twist data. Tolerance 2
+			-- deg; the sampling phase alone moves the model 0-7 deg.
 			local calibrated = { 27.8, 42.4 }
 			for index = 1, 2 do
 				local data = s.poses.get("sword", index)
-				local roll, total = rollPerFrame(s.poses.NEUTRAL, data.keyframes, pitch)
+				local keyframes = if index == 2 then preTwistSword2(data) else data.keyframes
+				local roll, total = rollPerFrame(s.poses.NEUTRAL, keyframes, pitch)
 				assert(
 					math.abs(roll - calibrated[index]) <= 2,
 					string.format("%s roll %.1f vs Studio %.1f", data.name, roll, calibrated[index])
 				)
 				assert(total >= roll and total < 90, data.name .. " total rotation bounds the roll")
-				if index == 2 then
-					assert(roll <= 45, string.format("sword_2 roll %.1f deg/frame <= 45", roll))
-				end
 			end
 		end,
 	},
 	{
-		name = "weapongrips model: the forward edge (-Y) leads the tip velocity at contact for sword_1 and sword_3",
+		name = "weapongrips model: twisted sword_2 handle roll <= 45 deg/frame over the whole step incl. recovery",
 		run = function(s)
 			local pitch = s.grips.get("sword").gripPitchDeg
-			for _, index in ipairs({ 1, 3 }) do -- sword_2 OPEN (untwisted, edge 71.7 deg off in the model)
+			local data = s.poses.get("sword", 2)
+			assert(data.keyframes[#data.keyframes].time == data.markers.End, "frames run to the End marker")
+			local roll, total = rollPerFrame(s.poses.NEUTRAL, data.keyframes, pitch)
+			assert(roll <= 45, string.format("sword_2 roll %.1f deg/frame <= 45", roll))
+			assert(total >= roll and total < 90, "total rotation bounds the roll")
+			-- recovery: settle key -> neutral (the twisted settle key rolls back to the untwisted neutral hold)
+			local recovery = rollPerFrame(s.poses.NEUTRAL, data.keyframes, pitch, data.markers.TrailOff)
+			assert(recovery > 10 and recovery <= 45, string.format("sword_2 recovery roll %.1f", recovery))
+		end,
+	},
+	{
+		name = "weapongrips model: the forward edge (-Y) leads the tip velocity at contact for sword_1, sword_2, sword_3",
+		run = function(s)
+			local pitch = s.grips.get("sword").gripPitchDeg
+			for _, index in ipairs({ 1, 2, 3 }) do -- signed angle: the back edge (+Y) leading fails (~160 deg)
 				local data = s.poses.get("sword", index)
 				local velocity, handle = tipMotion(data.keyframes, data.markers.Hit, SWORD_TIP_Z, pitch, 0)
 				local edge = apply(handle.R, { 0, -1, 0 })

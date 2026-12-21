@@ -113,28 +113,37 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   unchanged (`slerp(A Q, B Q) = slerp(A, B) Q` between twisted keys) and the new forward edge -Y lies on `s *` the old
   Handle X. Sign rule: s makes that edge lead the tip velocity at contact, computed in the offline model below as
   `sign(dot(old Handle X, tip velocity))` (central difference +-1/240 s around Hit): sword_1 -0.96 -> s = -1,
-  sword_2 +0.89 -> s = +1. Applied to sword_1 only (keys kf2-kf5: (-54.06, -8.67, 21.17) -> (-54.92, -57.86,
+  sword_2 +0.89 -> s = +1. sword_1 (s = -1, keys kf2-kf5: (-54.06, -8.67, 21.17) -> (-54.92, -57.86,
   -24.4); (-65.86, -2.5, 25.57) -> (-59.77, -65.16, -3.94); (-47.59, -22.37, 32.86) -> (-45.14, -63.26, -23.37);
   (-59.55, -1.73, 15.22) -> (-60.8, -59.87, -19.72)). The twist lands mostly in ry (forearm-axis roll); the wrist
   bend (hand long axis vs forearm) stays 50-63 deg, no Euler flip. sword_3 is not twisted: its -Y edge already leads
-  (model 16.6 deg). OPEN (sword_2, s = +1): no twist split passes, so sword_2 is NOT twisted and, with the swapped
-  blade, strikes 71.7 deg off the edge in the model. Split search (`key * Rx(-20) * Rz(theta) * Rx(+20)` at the
-  wind-up, full +90 at contact/overshoot/settle; easing, times and guard untouched): the full wind-up twist (ry
-  89.17) trips the 60 deg per-frame pop guard in `MeleeDriverCases` (74.3); a partial roll raises the wind-up
-  `rx` from -69.86 past -72 (the guard limit for the 0.06 s CubicV2 Out segment) from theta about 40 (theta 40: 60.0,
-  55: 60.5, 60: 60.6), and every theta the guard allows (<= 35) leaves at least 55 deg of roll for the 0.04 s
-  Linear strike segment: offline handle roll 69.1 deg/frame at theta 30 (limit 45), 81.7 at 0. The contact edge
-  angle would be fine for every theta (19.7-20.1 deg). A fix needs a longer wind-up segment, a twisted neutral or
-  an owner-approved guard change. The neutral keys are untwisted, so sword_1 rolls the blade about 90 deg during
-  neutral -> wind-up (0.07 s) and back during settle -> neutral: visible wrist spin likely, Studio verification
-  pending.
+  (model 16.6 deg).
+- sword_2 twist (s = +1, all four hand keys; offline only, Studio verification pending): (-69.86, -9.97, 9.36) ->
+  (-73.21, 89.17, -0.37); (-68, 0, 0) -> (-69.9, 84.52, 5.83); (-71.85, -5.49, 9.92) -> (-72.95, 100.7, -7.18);
+  (-63, 0, 0) -> (-68.86, 71.49, 19.75). The first segment (neutral -> wind-up, 0.06 s) changed from CubicV2 Out
+  to Linear; times, markers, hitDelay 0.10 and every other part are unchanged. Why it works: the untwisted swing
+  already rolled the handle about -109 deg in the wind-up and +88 deg in the strike; the +90 twist cancels the
+  wind-up roll (3-6 deg/frame) and leaves the strike roll as before. Offline model: per-Euler-field pop guard
+  (`MeleeDriverCases`) 58.2 -> 27.5 (limit 60; with CubicV2 Out kept: 74.3); handle roll per frame 43.8 over the
+  whole step (limit 45; recovery settle -> neutral 29.4); total 59.9; forward edge (-Y) vs tip velocity at contact
+  71.7 -> 20.1 deg (limit 25). The new keys match the frozen pre-twist edge baseline within 0.005 deg and the blade
+  direction drifts <= 0.005 deg (no baseline regenerated). Rejected: twisting the neutral keys (breaks the
+  neutral-end validation), a longer wind-up (wind-up + strike already equal hitDelay 0.10), partial wind-up twists
+  with CubicV2 (guard or roll limit fails, theta 30: roll 69.1). Using the +Y back edge (s = -1 with the wind-up
+  untouched) also passes the model (roll 43.7, the +Y edge about 18 deg from the tip velocity) but breaks the "-Y leads"
+  contract; kept as fallback only. Studio must show: edge-vs-velocity <= 25 deg, handle roll <= 45 deg/frame over
+  the whole step including recovery, contact elevation still about +6, sword_1 unchanged.
+- Wrist spin: the neutral keys are untwisted, so sword_1 rolls the blade about 90 deg during neutral -> wind-up
+  (0.07 s) and back during settle -> neutral (sword_2 now too in the recovery): visible wrist spin likely, Studio
+  verification pending.
 - Handle roll per frame (offline, `WeaponGripCases`): frames at k/60 s from the swing start, the procedural pose
   blended over the neutral hold with the driver fade-in (`below:Lerp(target, t / 0.05)`), roll = twist about the
   blade axis (Handle Z) of the frame-to-frame Handle rotation, total = the whole frame-to-frame angle. Calibrated
   against Studio at f6ef170: sword_1 model 28.4 (Studio 27.8, reported for its wind-up; the model peak is at t 0.10,
-  just after the wind-up key), sword_2 model 43.8 (Studio 42.4), tolerance 2 deg; totals 51.2 / 59.9 deg. The
-  sampling phase alone moves the model by up to 7 deg (sword_1 28.4-35.1, sword_2 43.8-47.5). Limit checked:
-  sword_2 <= 45 deg/frame.
+  just after the wind-up key), sword_2 model 43.8 (Studio 42.4, measured on the untwisted keys: the test runs on
+  frozen pre-twist sword_2 data), tolerance 2 deg; totals 51.2 / 59.9 deg. The sampling phase alone moves the
+  model by up to 7 deg (sword_1 28.4-35.1, sword_2 43.8-47.5). Limit checked on the current twisted sword_2:
+  <= 45 deg/frame over the whole step and separately over the recovery (29.4).
 - Axe (prototype, `weaponType == "axe"` only; pickaxe and staff keep the 1x1x4 + 0.6x0.6x2 build): handle 1x1x4 ->
   0.35 x 0.35 x 2.8 (4c555f7 -> f6ef170) -> 0.35 x 0.35 x 1.7 (this slice), head ("Blade") 0.45 x 0.45 x 1.0 at
   z -1.9 -> -1.35, `gripPosZ` 1.0 -> 0 -> 0.55. The right hand still has the head tip 2.4 studs in front of it, but
@@ -169,15 +178,18 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
 - Offline model (`tests/shared/WeaponGripCases.luau`): approximate default R15 block-rig attachment offsets, torso
   keys, CFrame slerp and the driver easing, legs at an assumed 22 deg idle hip flexion. Calibrated against Studio
   numbers measured BEFORE the twist/axe change: edge-vs-tip-velocity at contact 8.2 / 19.0 / 76.8 deg (sword_1/2/3,
-  0 = edge leads; model 12.4 / 19.8 / 76.9), idle Handle +Y about (0.06, 0.33, 0.94) (model (0, 0.31, 0.95), old
+  0 = edge leads; model 12.4 / 19.8 / 76.9; sword_2 on the frozen pre-twist data), idle Handle +Y about (0.06, 0.33, 0.94) (model (0, 0.31, 0.95), old
   edge X 86.7 deg from forward); and against the f6ef170 numbers above (ground, butt, handle roll). The earlier
   ground calibration (sword_3 tip 0.5 and old axe_1 head 1.35 below, plane -2.76) is superseded: the same sword_3
   keys measured 0.66 below at f6ef170, so the terrain spot differed. It is not Studio evidence.
 - Evidence (pure tests): the 20 frozen blade-direction vectors stay identical except the replaced axe_1[3]/[4]/[5];
-  the sword_1 edge-axis baseline is frozen from the PRE-twist keys (s * old Handle X) and failed when the twist was
-  omitted (90 deg) and with the sign flipped (180 deg); model cases check the calibration (edge angles, ground and
-  butt within E, handle roll), the leading edge (sword_1, sword_3), the sword_2 roll limit and the axe head/handle
-  clearance (server geometry and grip pinned). Mutations: the f6ef170 axe_1 hand keys fail (head 0.26, blade
+  the sword_1 and sword_2 edge-axis baselines are frozen from the PRE-twist keys (s * old Handle X) and failed when
+  the twist was omitted (90 deg) and with the sign flipped (180 deg); model cases check the calibration (edge angles,
+  ground and butt within E, handle roll; sword_2 on frozen pre-twist data), the leading edge (sword_1/2/3), the
+  sword_2 roll limit (whole step and recovery) and the axe head/handle clearance (server geometry and grip pinned).
+  sword_2 mutations: first segment back to CubicV2 Out fails the pop guard (74.3); Linear without the twist fails
+  roll (50.6) and edge (71.7); flipped sign fails the edge baseline (180 deg), roll (93.7) and edge (160.5);
+  untwisted wind-up with twisted later keys fails roll (81.7). Mutations: the f6ef170 axe_1 hand keys fail (head 0.26, blade
   vectors 15-19 deg), the settle key alone fails (head 0.70), gripPosZ 0 and the old server geometry fail, the old
   2.8 handle with the new keys fails the handle clearance (0.60 from the UpperTorso at the wind-up).
 - Studio verification at 625d086 (scratch place, PlaceId 0, one run; poses from an own animator instance with a
@@ -185,7 +197,7 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   since f6ef170, the axe numbers are from this run). The terrain under the axe was at y = 4.02 here, so heights are
   against the terrain under the head. Sword: idle tilt 18.7-19.1 deg from vertical, the -Y edge faces forward (19.0
   deg off forward, +Y 161.0); edge-vs-tip-velocity at contact (0 = forward edge leads) sword_1 9.1, sword_2 71.0
-  (untwisted, OPEN), sword_3 13.2; contact elevations 5.5 / 6.3 / -34.8 (targets +6 / +6 / -35); handle roll per
+  (untwisted then; twisted since, offline only), sword_3 13.2; contact elevations 5.5 / 6.3 / -34.8 (targets +6 / +6 / -35); handle roll per
   frame sword_1 27.8, sword_2 42.4. Integration scenario (procedural, strict), run on the 625d086 build (sources
   checked in Studio: AXE_HANDLE_SIZE 1.7, AXE_HEAD_Z -1.35, gripPosZ 0.55; it covers the StoneAxe): `pass=105
   fail=0`, minServerGap 0.616 (the f6ef170 build also gave 105/0, gap 0.600), with two scratch-only harness edits (a Slime target; the mob root moved by `HumanoidRootPart.CFrame`
@@ -208,7 +220,8 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   direction of sword_1 and sword_3, blade elevations, handle roll per frame, axe ground and body clearance (no
   penetration), integration `105/0`. NOT verified: the game's own Activate path, the latency variant, the wrist spin
   at neutral -> first key as motion, any sword look beyond stills, imported (Blender) weapon models.
-  OPEN: sword_2 edge twist (strikes 71 deg off the edge), left hand on the axe, sword_3 ground/thigh contact
+  Studio-pending: the sword_2 twist and Linear first segment (offline model only; see "sword_2 twist" above).
+  OPEN: left hand on the axe, sword_3 ground/thigh contact
   (tip 0.66 below the terrain at contact, overshoot blade clips the right thigh), axe_1 right-thigh and axe_2 head
   margins below the model targets.
 

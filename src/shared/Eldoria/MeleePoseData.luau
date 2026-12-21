@@ -22,13 +22,15 @@
 -- so the elbow went 50 -> 30 and the hand to Rx(20) * oldKey * Rx(-20) (same blade direction, wrist ~76 deg).
 -- Neutral first/last keys stay zero, so the ready hold raises the blade 20 deg.
 -- EDGE TWIST (Studio at f6ef170/625d086: idle -Y edge 19 deg off forward; edge-vs-velocity at contact sword_1 9.1,
--- sword_3 13.2, sword_2 71 = OPEN): the prototype sword edge is now Handle Y (Handle -Y faces
+-- sword_3 13.2, sword_2 71 before its twist): the prototype sword edge is now Handle Y (Handle -Y faces
 -- forward at idle). The four sword_1 hand keys were rewritten as key * Rx(-20) * Rz(-90) * Rx(20) (YXZ,
 -- 2 decimals), so the forward edge (-Y) lies where the old Handle X edge was (it led the tip velocity at
 -- contact, 8.2 deg in Studio) and the blade direction is unchanged. sword_3 is not twisted (its -Y edge already
--- leads). OPEN: sword_2 needs s = +1, but no split passes: a full wind-up twist trips the 60 deg per-frame pop
--- guard (74.3 deg); a partial one (rx grows past 72 from theta ~40) trips it too, and every split the guard allows
--- leaves >= 50 deg of roll for the 0.04 s strike segment (offline handle roll > 45 deg/frame). NOT twisted.
+-- leads). sword_2: all four hand keys twisted with s = +1 (key * Rx(-20) * Rz(+90) * Rx(20)) AND its first
+-- segment (neutral -> wind-up, 0.06 s) is Linear instead of CubicV2 Out: with CubicV2 the twisted wind-up trips
+-- the 60 deg per-frame pop guard (74.3; Linear 27.5). The twist cancels the untwisted wind-up roll; offline model:
+-- edge-vs-velocity at contact 71.7 -> 20.1, handle roll <= 43.8 deg/frame over the whole step (recovery ~29).
+-- OFFLINE ONLY, Studio verification pending (docs/MELEE-ANIMATION.md).
 -- AXE_1 RETUNE (offline FK, then Studio at 625d086: head 0.73/0.78/0.74 above terrain, no penetration, handle to
 -- right thigh 0.61/0.49/0.44): contact hand rx -49.9 -> -42.9 -> -27.9; overshoot elbow
 -- 10 -> 30 and hand rx -23.92 -> -36.92 -> -21.92; settle hand rx -38.91 -> -19.91 (second retune after the Studio
@@ -209,7 +211,7 @@ local sword2: Animation = {
 	description = "backhand slash left to right",
 	markers = { TrailOn = 0.06, Hit = 0.1, TrailOff = 0.23, End = 0.42 },
 	keyframes = {
-		neutral(0, "CubicV2", "Out"),
+		neutral(0, "Linear", "In"), -- Linear into the twisted wind-up: CubicV2 Out trips the pop guard (74.3)
 		{ -- wind-up: torso turns left, sword hand across to the left, blade cocked up and behind on the left
 			time = 0.06,
 			easing = "Linear",
@@ -219,7 +221,7 @@ local sword2: Animation = {
 				Head = { ry = -30 },
 				RightUpperArm = { rx = 95, ry = 60 },
 				RightLowerArm = { rx = 70 },
-				RightHand = { rx = -69.86, ry = -9.97, rz = 9.36 },
+				RightHand = { rx = -73.21, ry = 89.17, rz = -0.37 },
 				LeftUpperArm = { rx = 10, rz = -10 },
 				LeftLowerArm = { rx = 30 },
 			},
@@ -234,7 +236,7 @@ local sword2: Animation = {
 				Head = { ry = 18 },
 				RightUpperArm = { rx = 90, ry = 19 },
 				RightLowerArm = { rx = 10 },
-				RightHand = { rx = -68 },
+				RightHand = { rx = -69.9, ry = 84.52, rz = 5.83 },
 				LeftUpperArm = { rx = 25, rz = -30 },
 				LeftLowerArm = { rx = 20 },
 			},
@@ -249,7 +251,7 @@ local sword2: Animation = {
 				Head = { ry = 28 },
 				RightUpperArm = { rx = 85 },
 				RightLowerArm = { rx = 15 },
-				RightHand = { rx = -71.85, ry = -5.49, rz = 9.92 },
+				RightHand = { rx = -72.95, ry = 100.7, rz = -7.18 },
 				LeftUpperArm = { rx = 30, rz = -35 },
 				LeftLowerArm = { rx = 25 },
 			},
@@ -264,7 +266,7 @@ local sword2: Animation = {
 				Head = { ry = 22 },
 				RightUpperArm = { rx = 80, ry = -16 },
 				RightLowerArm = { rx = 18 },
-				RightHand = { rx = -63 },
+				RightHand = { rx = -68.86, ry = 71.49, rz = 19.75 },
 				LeftUpperArm = { rx = 25, rz = -25 },
 				LeftLowerArm = { rx = 25 },
 			},
