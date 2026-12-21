@@ -30,7 +30,8 @@
 	  spill(player, { [itemId] = count })                    last resort when a restore fails
 	  now() -> seconds                                       injected clock (token bucket)
 	  warn(text)                                             optional diagnostics sink
-	  lootTake(player, bagId, itemId) -> code                optional (G3c-2) GroundBagService:takeEntry
+	  lootTake(player, bagId, itemId, n?) -> code            optional (G3c-2) GroundBagService:takeEntry
+	                                                         (n nil = whole entry, else exactly n units)
 	  lootTakeAll(player, bagId) -> code                     optional (G3c-2) GroundBagService:takeAll
 	  lootClose(player, bagId)                               optional (G3c-2) GroundBagService:closeViewer
 	  equip(player, id, slot?) -> (ok, code, limboBasket)    optional (S2b-2b) Port.equip
@@ -494,7 +495,8 @@ function InventoryCommands.new(deps: any)
 		end
 		local okCall: boolean, code: any
 		if cmd.op == "lootTake" then
-			okCall, code = pcall(fn, player, cmd.bagId, cmd.itemId)
+			-- cmd.n is nil (whole entry) or a validated integer 1..MAX_COUNT (exactly n units).
+			okCall, code = pcall(fn, player, cmd.bagId, cmd.itemId, cmd.n)
 		else
 			okCall, code = pcall(fn, player, cmd.bagId)
 		end

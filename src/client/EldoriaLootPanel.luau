@@ -5,13 +5,16 @@
 	InventoryCommand remote: it validates every server message and forwards `loot`, `lootClosed` and the
 	latest own-inventory model to this panel, and it passes `send` (the validated, throttled command path).
 	Presentation only: the container contents and the own grid come from the server; clicks only send
-	intents (lootTake, lootTakeAll, lootClose). Nothing is removed or added locally. The window closes
-	ONLY when the server sends lootClosed; after a close request it shows "Closing..." and blocks takes,
+	intents (lootTake, lootTakeAll, lootClose). Nothing is removed or added locally. A plain click takes
+	the whole entry; Shift+click, right-click or the [1] button takes one unit (lootTake with n = 1).
+	The window closes ONLY when the server sends lootClosed; after a close request it shows "Closing..."
+	and blocks takes (no take command of any kind is built while closing),
 	and Close or Escape again resends the request. The "Take all" enabled state is a hint (own inventory
 	holds only starter tools); the server decides.
 
-	All decisions come from pure UiLayout functions (lootApply, lootTakeCmd, lootCloseCmd, lootView,
-	lootPack, lootTakeAllHint) that are tested in Lune. Studio rendering and input are UNVERIFIED.
+	All decisions come from pure UiLayout functions (lootApply, lootTakeCmd, lootClickCmd, lootShowTakeOne,
+	lootCloseCmd, lootView, lootPack, lootTakeAllHint) that are tested in Lune. Studio rendering and
+	input (Shift detection, right-click, the [1] button overlap) are UNVERIFIED.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -178,13 +181,49 @@ function Panel.init(opts)
 			addIcon(b, it.itemId, math.max(8, math.min(r.w, r.h) - 8))
 			addCount(b, it.count)
 			local index = p.index
+			-- Plain click = whole entry; Shift+click or right-click = one unit. Each click sends at
+			-- most one command; the throttled send path drops commands beyond its burst silently.
 			b.MouseButton1Click:Connect(function()
-				local cmd = UiLayout.lootTakeCmd(model, index)
+				local shift = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
+					or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
+				local cmd = UiLayout.lootClickCmd(model, index, shift)
 				if cmd then
 					send(cmd) -- the next loot push shows what really happened
 				end
 			end)
+			b.MouseButton2Click:Connect(function()
+				local cmd = UiLayout.lootTakeCmd(model, index, 1)
+				if cmd then
+					send(cmd)
+				end
+			end)
 			b.Parent = boxScroll
+			if UiLayout.lootShowTakeOne(it) then
+				-- A separate button ABOVE the entry (higher ZIndex, sibling, not a child): its click is
+				-- consumed by this button and never also fires the whole-entry take.
+				local one = Instance.new("TextButton")
+				one.Name = "TakeOne"
+				one.Text = "1"
+				one.Font = Enum.Font.GothamBold
+				one.TextSize = 11
+				one.TextColor3 = rgb(palette.accent)
+				one.BackgroundColor3 = rgb(palette.panelLight)
+				one.BorderSizePixel = 0
+				one.AutoButtonColor = not blocked
+				one.Position = UDim2.fromOffset(r.x + 2, r.y + 2)
+				one.Size = UDim2.fromOffset(16, 16)
+				one.ZIndex = 5
+				local oc = Instance.new("UICorner")
+				oc.CornerRadius = UDim.new(0, 3)
+				oc.Parent = one
+				one.MouseButton1Click:Connect(function()
+					local cmd = UiLayout.lootTakeCmd(model, index, 1)
+					if cmd then
+						send(cmd)
+					end
+				end)
+				one.Parent = boxScroll
+			end
 		end
 		local canvasH = if rows > 0 then rows * BOX_CELL + (rows - 1) * GAP else 0
 		boxScroll.CanvasSize = UDim2.fromOffset(0, canvasH)
@@ -215,7 +254,10 @@ function Panel.init(opts)
 			parent = gui,
 			name = "LootPanel",
 			title = "Loot",
-			size = UDim2.fromOffset(PAD + boxW + MID_GAP + ownW + PAD, buttonsY + BUTTON_H + INFO_H + PAD),
+			size = UDim2.fromOffset(
+				PAD + boxW + MID_GAP + ownW + PAD,
+				buttonsY + BUTTON_H + 2 * INFO_H + PAD
+			),
 			position = UDim2.fromScale(0.5, 0.5),
 			anchorPoint = Vector2.new(0.5, 0.5),
 			visible = model.open,
@@ -289,6 +331,18 @@ function Panel.init(opts)
 		statusLabel.TextColor3 = rgb(palette.textDim)
 		statusLabel.TextXAlignment = Enum.TextXAlignment.Left
 		statusLabel.Parent = rootFrame
+
+		local hint = Instance.new("TextLabel")
+		hint.Name = "Hint"
+		hint.BackgroundTransparency = 1
+		hint.Position = UDim2.fromOffset(PAD, buttonsY + BUTTON_H + INFO_H)
+		hint.Size = UDim2.fromOffset(boxW + MID_GAP + ownW, INFO_H)
+		hint.Font = Enum.Font.Gotham
+		hint.TextSize = 12
+		hint.TextColor3 = rgb(palette.textDim)
+		hint.TextXAlignment = Enum.TextXAlignment.Left
+		hint.Text = UiLayout.LOOT_TAKE_HINT
+		hint.Parent = rootFrame
 
 		builtCols, builtRows = own.cols, own.rows
 	end

@@ -979,6 +979,92 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "loot single take: n units decrement the entry; n = count removes it; n > count not_found; whole entry unchanged",
+		run = function(s)
+			local w = world(s, { withLoot = true })
+			local p = w.addPlayer({})
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 5, Herb = 2 }, "drop", 1)
+			w.service:openViewer(p, 1)
+			check(w.service:takeEntry(p, 1, "Wood", 1) == "ok", "take one")
+			check(p.inv.Wood == 1 and w.service:contents(1).Wood == 4, "1 of 5 leaves 4")
+			check(w.resyncs == 1 and #w.msgs(p, "loot") == 2, "resync and push after a single take")
+			local pushed = w.msgs(p, "loot")[2]
+			check(pushed.items[2].itemId == "Wood" and pushed.items[2].count == 4, "push shows 4")
+			-- more than the entry holds: not_found, nothing moves, no grant call
+			local calls = w.basketCalls
+			check(w.service:takeEntry(p, 1, "Wood", 5) == "not_found", "n > count")
+			check(p.inv.Wood == 1 and w.service:contents(1).Wood == 4 and w.basketCalls == calls, "unchanged")
+			-- invalid counts are refused by the service too (defence in depth behind the protocol)
+			for _, bad in { 0, -1, 0 / 0, 1.5, math.huge, -math.huge, "1", true, {} } do
+				check(w.service:takeEntry(p, 1, "Wood", bad) == "not_found", "bad n " .. tostring(bad))
+			end
+			check(w.service:contents(1).Wood == 4 and w.basketCalls == calls, "nothing moved on bad n")
+			-- n = count removes the entry, the bag stays for the other entries
+			check(w.service:takeEntry(p, 1, "Wood", 4) == "ok", "take the rest")
+			check(p.inv.Wood == 5 and w.service:contents(1).Wood == nil and w.service:count() == 1)
+			check(w.service:takeEntry(p, 1, "Wood", 1) == "not_found", "entry gone")
+			-- whole entry (no n) is unchanged: all units, the empty bag closes every window
+			check(w.service:takeEntry(p, 1, "Herb") == "ok" and p.inv.Herb == 2)
+			check(w.service:count() == 0 and #w.msgs(p, "lootClosed") == 1, "bag removed and closed")
+		end,
+	},
+	{
+		name = "loot single take: full refuses with nothing moved; out_of_range unchanged",
+		run = function(s)
+			local w = world(s, { withLoot = true, capacity = 1 })
+			local p = w.addPlayer({ Bread = 1 })
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 5 }, "drop", 1)
+			w.service:openViewer(p, 1)
+			check(w.service:takeEntry(p, 1, "Wood", 1) == "full", "full")
+			check(p.inv.Wood == nil and w.service:contents(1).Wood == 5 and w.resyncs == 0, "nothing moved")
+			check(w.service.bags[1].busy == false, "busy cleared")
+			w.capacity = 10
+			p.pos = { x = 50, y = 0, z = 0 }
+			check(w.service:takeEntry(p, 1, "Wood", 1) == "out_of_range", "out of range")
+			check(p.inv.Wood == nil and w.service:contents(1).Wood == 5, "unchanged out of range")
+			check(w.service.viewerOf[p] == nil and #w.msgs(p, "lootClosed") == 1, "window closed")
+		end,
+	},
+	{
+		name = "loot single take: last-unit race between two viewers grants exactly once",
+		run = function(s)
+			local w = world(s, { withLoot = true })
+			local a = w.addPlayer({})
+			local b = w.addPlayer({})
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 2 }, "drop", 1)
+			w.service:openViewer(a, 1)
+			w.service:openViewer(b, 1)
+			check(w.service:takeEntry(a, 1, "Wood", 1) == "ok" and w.service:contents(1).Wood == 1)
+			local ra = w.service:takeEntry(b, 1, "Wood", 1)
+			local rb = w.service:takeEntry(a, 1, "Wood", 1)
+			check(ra == "ok" and rb == "not_found", "exactly one gets the last unit: " .. ra .. "/" .. rb)
+			check((a.inv.Wood or 0) + (b.inv.Wood or 0) == 2, "no duplicate: 2 units in total")
+			check(a.inv.Wood == 1 and b.inv.Wood == 1 and w.basketCalls == 2, "one grant per accepted take")
+			check(w.service:count() == 0, "the last unit empties and removes the bag")
+		end,
+	},
+	{
+		name = "loot single take: a raising grant (UNKNOWN) decrements by exactly n, never a duplicate",
+		run = function(s)
+			local w = world(s, { withLoot = true })
+			local a = w.addPlayer({})
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 5 }, "drop", 1)
+			w.service:openViewer(a, 1)
+			w.basketRaiseAfterGrant = true
+			check(w.service:takeEntry(a, 1, "Wood", 1) == "unavailable", "raise -> unavailable")
+			check(a.inv.Wood == 1 and w.service:contents(1).Wood == 4, "decremented by exactly 1")
+			check(#w.warns == 1 and string.find(w.warns[1], "1x Wood", 1, true) ~= nil, "warn names 1x Wood")
+			-- a raise BEFORE the grant also decrements (possible loss of n, never a duplicate)
+			w.basketRaiseAfterGrant = false
+			w.basketRaise = true
+			check(w.service:takeEntry(a, 1, "Wood", 2) == "unavailable")
+			check(a.inv.Wood == 1 and w.service:contents(1).Wood == 2, "decremented by exactly 2")
+			w.basketRaise = false
+			check(w.service:takeEntry(a, 1, "Wood") == "ok" and a.inv.Wood == 3, "rest still takeable")
+			check(w.service:count() == 0)
+		end,
+	},
+	{
 		name = "loot window: takeAll ignores the starter kit and is all-or-nothing",
 		run = function(s)
 			local w = world(s, { withLoot = true, capacity = 6 })

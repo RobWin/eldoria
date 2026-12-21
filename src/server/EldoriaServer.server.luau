@@ -1659,8 +1659,8 @@ local inventoryCommands = InventoryCommands.new({
 	end,
 	-- G3c-2 loot ops: the service answers a code and sends its own pushes; InventoryCommands
 	-- answers every lootClose with lootClosed.
-	lootTake = function(p, bagId, itemId)
-		return groundBags:takeEntry(p, bagId, itemId)
+	lootTake = function(p, bagId, itemId, n)
+		return groundBags:takeEntry(p, bagId, itemId, n)
 	end,
 	lootTakeAll = function(p, bagId)
 		return groundBags:takeAll(p, bagId)

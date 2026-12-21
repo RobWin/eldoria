@@ -855,6 +855,51 @@ for _, case in ipairs(require("./shared/TelemetryCases")) do
 	table.insert(suites, { case = case, subject = { Events = telemetryEvents, Telemetry = telemetry } })
 end
 
+-- Pure per-player profile load gate (#12 slice 1a), fake clock; plus a static scan of its wiring.
+local playerLoadGate = luau.load(fs.readFile("src/server/PlayerLoadGate.luau"), {
+	debugName = "PlayerLoadGate",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/PlayerLoadGateCases")) do
+	table.insert(suites, { case = case, subject = { gate = playerLoadGate, io = guardIo } })
+end
+
+-- #12 T03: pure transaction core (unwired) plus the test-only spec fixture for kinds (c)/(d); the
+-- real ReceiptLedger and ExpeditionRun are exercised with injected stores/grantors only.
+local transactionCore = luau.load(fs.readFile("src/shared/Eldoria/TransactionCore.luau"), {
+	debugName = "TransactionCore",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/TransactionCoreCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			core = transactionCore,
+			makeFixtures = require("./shared/TransactionSpecFixtures"),
+			ledger = receiptLedger,
+			expedition = expeditionRun,
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
+
+-- Telemetry adapter (fake AnalyticsService and Enum) and lifecycle root (fake telemetry/players/scheduler).
+local telemetryAdapter = luau.load(fs.readFile("src/server/TelemetryAdapter.luau"), {
+	debugName = "TelemetryAdapter",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/TelemetryAdapterCases")) do
+	table.insert(suites, { case = case, subject = telemetryAdapter })
+end
+local telemetryRoot = luau.load(fs.readFile("src/server/TelemetryRoot.luau"), {
+	debugName = "TelemetryRoot",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/TelemetryRootCases")) do
+	table.insert(suites, { case = case, subject = telemetryRoot })
+end
+
 -- S1 equipment: pure rules plus Armor items in the real catalog; unwired. The Armor/Tool-consumer
 -- checks use the real adapter and read the hotbar/Tool source as text.
 local equipmentCore = luau.load(fs.readFile("src/shared/Eldoria/EquipmentCore.luau"), {

@@ -1,0 +1,82 @@
+{
+  "id": "env-greenvale-fence-wood",
+  "category": "environment",
+  "description": "Greenvale wooden picket fence, one 16-stud module, snaps end to end; LOD0/1/2 provided.",
+  "maxTriangles": 800,
+  "maxTrianglesPerMesh": 800,
+  "budgetBasis": "per-asset cap declared in the generator before measuring",
+  "dimensions": [
+    16.0,
+    1.008,
+    4.929
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "segment start x=0 on the fence line, ground z=0",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "scatter-piece",
+      "triangles": 444,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | oak dark",
+        "Greenvale | oak"
+      ],
+      "note": "single mesh, ground pivot",
+      "extentStuds": [
+        16.0,
+        1.01,
+        4.93
+      ]
+    }
+  ],
+  "lods": {
+    "lod1": {
+      "triangles": 132,
+      "export": "assets/export/env-greenvale-fence-wood-lod1.glb"
+    },
+    "lod2": {
+      "triangles": 36,
+      "export": "assets/export/env-greenvale-fence-wood-lod2.glb"
+    }
+  },
+  "collision": {
+    "export": "assets/export/env-greenvale-fence-wood-collision.glb",
+    "proxies": [
+      {
+        "name": "COL fence line",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Greenvale | oak dark",
+    "Greenvale | oak"
+  ],
+  "source": "assets/source/env-greenvale-fence-wood.blend",
+  "generator": "tools/gen/greenvale_hero.py (greenvale_scatter.build_fence)",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Single thin box collision proxy."
+}

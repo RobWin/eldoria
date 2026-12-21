@@ -87,6 +87,14 @@ local expected = {
 	"src/server/ExpeditionRun.luau",
 	"src/server/TelemetryEvents.luau",
 	"src/server/Telemetry.luau",
+	"src/server/PlayerLoadGate.luau",
+	"tests/shared/PlayerLoadGateCases.luau",
+	"src/shared/Eldoria/TransactionCore.luau",
+	"tests/shared/TransactionCoreCases.luau",
+	"tests/shared/TransactionSpecFixtures.luau",
+	"src/server/TelemetryAdapter.luau",
+	"src/server/TelemetryRoot.luau",
+	"src/server/EldoriaTelemetry.server.luau",
 }
 
 local missing = {}

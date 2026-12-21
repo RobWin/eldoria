@@ -9,7 +9,8 @@
 	`deps` (inventory grant/drain, notify, clock, timers, visual factory, player queries). The
 	module does not require the Port or any Roblox module; the production wiring is in
 	EldoriaServer.server.luau. Bags are session-only and lost when the server ends. Server
-	authoritative: clients never name a bag, an item or a count.
+	authoritative: the prompt path names nothing; the loot window sends intent only (bag, item and an
+	optional unit count), validated here before anything moves.
 
 	deps:
 	  core            Eldoria.GroundBagCore (normalize, planEviction, ttlFor, applyPickup)
@@ -36,6 +37,8 @@
 	  footprint(itemId) -> w, h   grid footprint for the loot message (1x1 when absent or invalid)
 	  send(player, message)       server -> client loot / lootClosed message
 	  gridRev(player) -> integer  the collector's grid revision (0 when unreadable)
+	takeEntry(player, bagId, itemId, n?) takes the whole entry (n nil) or exactly n units; the bag keeps
+	{ [itemId] = count } and an entry leaves it only when its count reaches 0.
 	The range sweep reuses `delay`/`cancel`. One open bag per player; every handler is synchronous
 	(no yields between the access check and the commit). takeEntry/takeAll skip tryAcquire: the
 	command token bucket limits the rate on this path.
@@ -720,11 +723,17 @@ function GroundBagService:_takeBasket(player: any, bag: any, entries: { [string]
 	return "ok"
 end
 
--- Removes the taken entries from the bag, resyncs the taker (fresh grid snapshot and revision),
--- then pushes the contents to the viewers, or removes the bag (closing every window) when empty.
+-- Decrements each entry by exactly the taken units (an entry leaves the bag only at 0), resyncs the
+-- taker (fresh grid snapshot and revision), then pushes the contents to the viewers, or removes the
+-- bag (closing every window) when empty.
 function GroundBagService:_afterTake(player: any, bag: any, entries: { [string]: number })
-	for id in entries do
-		bag.basket[id] = nil
+	for id, n in entries do
+		local left = (bag.basket[id] or 0) - n
+		if left > 0 then
+			bag.basket[id] = left
+		else
+			bag.basket[id] = nil
+		end
 	end
 	pcall(self.deps.resync, player)
 	if bag.gone then
@@ -737,8 +746,11 @@ function GroundBagService:_afterTake(player: any, bag: any, entries: { [string]:
 	end
 end
 
--- Takes ONE whole entry (all units of itemId) or nothing.
-function GroundBagService:takeEntry(player: any, bagId: any, itemId: any): string
+-- Takes ONE whole entry (all units of itemId, `count` nil) or exactly `count` units of it, or
+-- nothing. `count` must be an integer >= 1 (validated by InventoryProtocol); more than the entry
+-- holds answers not_found and changes nothing. A partial take is NOT idempotent by design: every
+-- accepted command takes its units once (the command token bucket bounds the rate).
+function GroundBagService:takeEntry(player: any, bagId: any, itemId: any, count: any): string
 	local bag, code = self:_takeAccess(player, bagId)
 	if bag == nil then
 		return code or "unavailable"
@@ -746,9 +758,19 @@ function GroundBagService:takeEntry(player: any, bagId: any, itemId: any): strin
 	if type(itemId) ~= "string" then
 		return "not_found"
 	end
-	local n = bag.basket[itemId]
-	if n == nil then
+	local have = bag.basket[itemId]
+	if have == nil then
 		return "not_found"
+	end
+	local n = have
+	if count ~= nil then
+		if not finite(count) or count < 1 or count % 1 ~= 0 then
+			return "not_found"
+		end
+		if count > have then
+			return "not_found"
+		end
+		n = count
 	end
 	return self:_takeBasket(player, bag, { [itemId] = n })
 end

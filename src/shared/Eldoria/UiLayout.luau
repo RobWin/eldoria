@@ -867,8 +867,10 @@ function UiLayout.lootApplyClosed(model: LootModel, msg: any): boolean
 	return true
 end
 
--- lootTake for entry number `index` (no n, no rev). nil when closed, closing or out of range.
-function UiLayout.lootTakeCmd(model: LootModel, index: any): any?
+-- lootTake for entry number `index` (no rev). `n` nil = the whole entry (no n field is sent); n = 1
+-- takes exactly one unit (Shift-click, right-click or the [1] button). Any other n, or n larger than the
+-- shown count, sends nothing. nil when closed, closing or out of range.
+function UiLayout.lootTakeCmd(model: LootModel, index: any, n: any?): any?
 	if not model.open or model.closing or model.bagId == nil then
 		return nil
 	end
@@ -876,8 +878,27 @@ function UiLayout.lootTakeCmd(model: LootModel, index: any): any?
 	if not it then
 		return nil
 	end
-	return { op = "lootTake", bagId = model.bagId, itemId = it.itemId }
+	if n == nil then
+		return { op = "lootTake", bagId = model.bagId, itemId = it.itemId }
+	end
+	if n ~= 1 or it.count < 1 then
+		return nil
+	end
+	return { op = "lootTake", bagId = model.bagId, itemId = it.itemId, n = 1 }
 end
+
+-- Left click on an entry: plain = whole entry, with Shift held = one unit.
+function UiLayout.lootClickCmd(model: LootModel, index: any, shiftDown: boolean): any?
+	return UiLayout.lootTakeCmd(model, index, if shiftDown == true then 1 else nil)
+end
+
+-- True when the entry shows the separate [1] take-one button (only for a stack of more than one).
+function UiLayout.lootShowTakeOne(item: any): boolean
+	return type(item) == "table" and isCount(item.count) and item.count > 1
+end
+
+-- Hint line of the loot window.
+UiLayout.LOOT_TAKE_HINT = "Click: take all of a stack, Shift/right-click or [1]: take one"
 
 -- Only a hint: the server decides. True when the own inventory holds nothing but starter tools.
 function UiLayout.lootTakeAllHint(stacks: any): boolean
