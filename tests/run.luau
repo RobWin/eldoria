@@ -316,6 +316,22 @@ local attackWindup = luau.load(fs.readFile("src/shared/SurvivorCore/systems/Atta
 	debugName = "AttackWindup",
 	injectGlobals = true,
 })()
+-- S3 incoming damage hook (armor): the pure module, loaded fresh per case, plus source-text guards.
+local incomingDamageSource = fs.readFile("src/shared/SurvivorCore/systems/IncomingDamage.luau")
+for _, case in ipairs(require("./shared/IncomingDamageCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			load = function()
+				return luau.load(incomingDamageSource, {
+					debugName = "IncomingDamage",
+					injectGlobals = true,
+				})()
+			end,
+			read = fs.readFile,
+		},
+	})
+end
 for _, case in ipairs(require("./shared/EnemyAttackCases")) do
 	table.insert(suites, {
 		case = case,

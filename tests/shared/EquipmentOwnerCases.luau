@@ -927,6 +927,84 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "S3 totalArmor: empty 0, shield 8, full set sums the defs, state change follows, per call",
+		run = function(s)
+			local e = env(s)
+			expect(e.eq.totalArmor(e.p) == 0, "empty is 0")
+			local shield = e.add("WoodenShield")
+			expect(e.eq.equip(e.p, shield) == true, "equip shield")
+			expect(e.eq.totalArmor(e.p) == s.items.WoodenShield.armor, "shield armor")
+			local expected = s.items.WoodenShield.armor
+			for _, id in
+				{
+					"LeatherCap",
+					"LeatherJerkin",
+					"PaddedTrousers",
+					"TravelBoots",
+					"LeatherGloves",
+					"CopperRing",
+					"WardAmulet",
+				}
+			do
+				local inst = e.add(id)
+				local ok, code = e.eq.equip(e.p, inst)
+				expect(ok == true, "equip " .. id .. ": " .. tostring(code))
+				expected += s.items[id].armor
+			end
+			expect(e.eq.totalArmor(e.p) == expected and expected > 0, "full set total")
+			expect(e.eq.unequip(e.p, "offhand") == true, "unequip shield")
+			expect(e.eq.totalArmor(e.p) == expected - s.items.WoodenShield.armor, "recomputed per call")
+			expect(#e.warnings == 0, "no warnings on valid totals")
+		end,
+	},
+	{
+		name = "S3 totalArmor: a raising or invalid core answers 0 with a warning",
+		run = function(s)
+			local function noop(): any
+				return nil
+			end
+			for _, bad in { "raise", "nan", "negative", "string" } do
+				local warned = 0
+				local owner = s.equip.new({
+					grants = { takeEntry = noop, insertEntry = noop },
+					gate = { stackOf = noop, canSwap = noop, touch = noop, snapshot = noop, restore = noop },
+					defs = {},
+					equipmentCore = {
+						new = function(): any
+							return { slots = {} }
+						end,
+						planEquip = noop,
+						planUnequip = noop,
+						deathOutcome = noop,
+						SLOT_ORDER = {},
+						totalArmor = function(): any
+							if bad == "raise" then
+								error("boom")
+							elseif bad == "nan" then
+								return 0 / 0
+							elseif bad == "negative" then
+								return -4
+							end
+							return "x"
+						end,
+					},
+					isLoaded = noop,
+					isAlive = noop,
+					heldWeaponId = noop,
+					mode = function()
+						return "normal"
+					end,
+					isStarter = noop,
+					warn = function(_: string)
+						warned += 1
+					end,
+				})
+				expect(owner.totalArmor({}) == 0, bad .. " -> 0")
+				expect(warned == 1, bad .. " warned once")
+			end
+		end,
+	},
+	{
 		name = "S2b-2a EquipmentOwner source is pure: no services, yields, world objects, attributes or saves",
 		run = function(s)
 			local text = s.read("src/server/EquipmentOwner.luau")

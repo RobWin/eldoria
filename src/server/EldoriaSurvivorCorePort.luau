@@ -1438,6 +1438,14 @@ function Port.startEquipment(worldDeps)
 			isStarter = worldDeps.isStarter,
 			warn = worldDeps.warn,
 		})
+		-- S3: armor reduces only damage a player receives (mob hits, PvP) via the vendor hook.
+		local owned = equipment
+		require(ReplicatedStorage.SurvivorCore.systems.IncomingDamage).set(function(p, raw)
+			if not ready(p) or owned == nil then
+				return raw
+			end
+			return core.mitigate(raw, owned.totalArmor(p))
+		end)
 	end)
 	if not ok then
 		equipment = nil

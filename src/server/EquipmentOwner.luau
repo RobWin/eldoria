@@ -67,6 +67,7 @@ export type Owner = {
 	reconcileReplace: (player: any) -> { any },
 	limbo: (player: any) -> { any },
 	takeLimbo: (player: any) -> { any },
+	totalArmor: (player: any) -> number,
 	forget: (player: any) -> (),
 }
 
@@ -424,6 +425,17 @@ function EquipmentOwner.new(deps: any): Owner
 			return false, if type(code) == "string" then code else "offhand_blocked"
 		end
 		return true, nil
+	end
+
+	-- S3: total armor of the worn pieces, computed per call (no cache, no rarity/wear multiplier yet).
+	-- An error or a non-finite or negative result warns and answers 0.
+	function owner.totalArmor(player: any): number
+		local ok, total = pcall(core.totalArmor, stateOf(player), defs)
+		if not ok or type(total) ~= "number" or total ~= total or total < 0 or total == math.huge then
+			report("totalArmor failed or invalid (0): " .. tostring(total))
+			return 0
+		end
+		return total
 	end
 
 	local function deathBody(player: any): { [string]: number }
