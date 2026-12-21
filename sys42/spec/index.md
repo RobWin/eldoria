@@ -290,3 +290,4 @@
 - [[BB-053-sprint-and-stamina-movement]]
 - [[BB-054-race-outfit-and-environment-candidate-asset-sources]]
 - [[BB-055-pure-monetization-policy-gate]]
+- [[BB-057-pure-product-catalog-rules]]
