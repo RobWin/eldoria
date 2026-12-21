@@ -270,6 +270,9 @@ function Grid.init(opts)
 			lootPanel.onLayoutChanged() -- the loot window keeps clear of the visible grid
 		end
 		if equipPanel then
+			if rootFrame then
+				equipPanel.place(rootFrame) -- re-clamp into the (possibly resized) view; place() is pure maths
+			end
 			local gridVisible = rootFrame ~= nil and rootFrame.Visible
 			local lootOpen = lootPanel ~= nil and lootPanel.isOpen()
 			equipPanel.setShown(gridVisible and not lootOpen)
