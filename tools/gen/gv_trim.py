@@ -378,7 +378,7 @@ RVAR = {"stone": 0.12, "stone dark": 0.12, "rock": 0.12, "plaster": 0.09, "iron"
         "roof red": 0.10, "moss": 0.07, "road": 0.09, "shutter blue": 0.06}
 
 
-def _build(cells, builders, strength, micro, rvar, seed0):
+def _build(cells, builders, strength, micro, rvar, seed0, rough_off=0.14):
     alb = np.zeros((SHEET, SHEET, 3))
     rough = np.zeros((SHEET, SHEET))
     nrm = np.zeros((SHEET, SHEET, 3))
@@ -388,7 +388,7 @@ def _build(cells, builders, strength, micro, rvar, seed0):
         h = _clip(h + micro.get(name, 0.02) * pnoise(sd + 500, 0.7))
         rn = pnoise(sd + 501, 0.9)
         lum = a.mean(-1)
-        r = _clip(ROUGH[name] - 0.14 + 0.22 * (0.5 - h) + rvar.get(name, 0.06) * rn + 0.16 * (0.5 - lum))
+        r = _clip(ROUGH[name] - rough_off + 0.22 * (0.5 - h) + rvar.get(name, 0.06) * rn + 0.16 * (0.5 - lum))
         a, h, r = _pad(a), _pad(h), _pad(r)
         gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 0.5
         gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 0.5     # d/d(row); v points up = -row
@@ -870,7 +870,8 @@ STONE_RVAR.update({"slate": 0.14, "dressed": 0.08, "mossy stone": 0.14})
 
 
 def build_stone_sheet():
-    return _build(STONE_CELLS, STONE_BUILDERS, STONE_STRENGTH, STONE_MICRO, STONE_RVAR, 7000)
+    # rough_off 0.22 (first sheet and interior keep 0.14, their uploaded images must not change): fewer pixels clipped at 255
+    return _build(STONE_CELLS, STONE_BUILDERS, STONE_STRENGTH, STONE_MICRO, STONE_RVAR, 7000, rough_off=0.22)
 
 
 

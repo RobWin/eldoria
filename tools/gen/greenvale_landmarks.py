@@ -238,7 +238,7 @@ def build_willowmill(replace=False):
 def deck_top(a, x0, length, zd=4.48, sloped=None, mats=None):
     """Roadway, kerbs, parapets and caps for a flat deck segment [x0, x0+length]."""
     st, dk = G("stone"), G("stone_dark")
-    road = X("road", "#B89A62", 0.9)
+    road = S("cobble")
     bx(a, "roadway", (length, 3.38, 0.08), road, loc=(x0 + length / 2, MOD / 2, zd + 0.04))
     for y in (0.62, MOD - 0.62):
         bx(a, f"kerb {y}", (length, 0.16, 0.12), dk, loc=(x0 + length / 2, y, zd + 0.06))
@@ -329,7 +329,7 @@ def ramp(b, x0, flip, label):
     slope = (ZD - Z0) / L
     ang = math.degrees(math.atan(slope))
     zs = lambda x: Z0 + slope * x
-    road = X("road", "#B89A62", 0.9)
+    road = S("cobble")
     mk = b.new_parts()
     C.slab(a, "embankment", [(0, 0), (L, 0), (L, ZD), (0, Z0)], MOD - 0.2, S("rubble small"), loc=(0, MOD / 2, 0), axis="Y", bevel=0.03)
     for k, off in enumerate((0.55, 1.45, 2.35)):

@@ -271,7 +271,7 @@
       "assets/textures/greenvale/greenvale-stone-trim-roughness.png"
     ],
     "stoneSheetFaces": {
-      "lod0": 1920
+      "lod0": 2002
     },
     "splitObjects": {
       "lod0": 5
