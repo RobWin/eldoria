@@ -1,6 +1,6 @@
 # Expedition and extraction loop: baseline audit and lifecycle rules (#1, T01/T02)
 
-**Status: Draft for owner review.** Nothing here is accepted, implemented or playtested. It covers [#1](https://github.com/RobWin/eldoria/issues/1) tasks T01 (baseline audit) and T02 (lifecycle rules, ambiguities listed before coding).
+**Status: Draft for owner review.** Only the decisions recorded in section 5a are owner-decided; everything else is draft, and nothing here is implemented or playtested. It covers [#1](https://github.com/RobWin/eldoria/issues/1) tasks T01 (baseline audit) and T02 (lifecycle rules, ambiguities listed before coding).
 
 All code evidence below refers to commit `2e34bfd` (branch `feat/issue-1-expedition-loop`), read statically. File paths are repo-relative; `vendor/` paths are under `vendor/SurvivorCore/src/`.
 
@@ -14,7 +14,7 @@ Requirements are linked, not copied: [FR-101](../sys42/spec/wiki/functional-requ
 | --- | --- | --- |
 | A1 | No run, expedition, extraction or run-ID concept exists in `src/` (case-insensitive grep for `runId`/`expedition` finds nothing). The only "secured" notion is unwired pure code (A7). | `src/` grep |
 | A2 | The settlement "chest" is a one-shot starter grant, not storage: first `Triggered` per user sets `chestOpened` and adds Wood 4, Stone 2, Herb 2; a second open says "The chest is empty." `chestOpened` is memory only. | `src/server/EldoriaServer.server.luau:286-317` (flag at 28, set at 311) |
-| A3 | The only `Humanoid.Died` handler in `src/server` is the enemy handler. It grants loot once to `LastDamagerUserId` and destroys the model. No loss or run handler exists for player death: inventory is untouched. Respawn is not effect-free, though: the hotbar clears the quick-select selection and re-pushes state on `CharacterAdded` (`EldoriaHotbar.server.luau:207-216`), and the race system re-applies the chosen race on respawn (`EldoriaRaceSystem.server.luau:76-81`, `:104-106`). The persistence position teleport runs only until the first successful teleport (`applied`, inside a 30 s window), not on every respawn (`EldoriaPersistence.server.luau:75-96`, `:83`). Vendor `Mobs.luau:489` covers mobs only. | `EldoriaServer.server.luau:443-464` (grep `\.Died` in `src`: one hit, the enemy handler at 443); files above |
+| A3 | The only `Humanoid.Died` handler in `src/server` is the enemy handler. It grants loot once to `LastDamagerUserId` and destroys the model. No loss or run handler exists for player death: inventory is untouched. Respawn is not effect-free, though: the hotbar clears the quick-select selection and re-pushes state on `CharacterAdded` (`EldoriaHotbar.server.luau:207-216`), and the race system re-applies the chosen race on respawn (`EldoriaRaceSystem.server.luau:76-81`, `:104-106`). The persistence position teleport runs only until the first successful teleport (`applied`, inside a 30 s window), not on every respawn (`EldoriaPersistence.server.luau:75-96`; the `applied` check is at `:78-79, 84`, line 83 is the `CharacterAdded` hook). Vendor `Mobs.luau:489` covers mobs only. | `EldoriaServer.server.luau:443-464` (grep `\.Died` in `src`: one hit, the enemy handler at 443); files above |
 | A4 | Leaving only clears memory (`inventories`, port ledger, chest flag). Nothing is written or saved. | `EldoriaServer.server.luau:873-877`; `src/server/EldoriaPersistence.server.luau:2-7` (read-only, `GetAsync` at 103, no `SetAsync`/`BindToClose`/`PlayerRemoving`) |
 | A5 | Join grants a fixed starter basket (OldSword, Wood 3, Herb 1, HealingSalve 1) via `SurvivorCorePort.replace`; a persistence load replaces it through the `EldoriaSetInventory` bridge. A second starter kit (axe, pickaxe, sword) is granted once per session on race commit. | `EldoriaServer.server.luau:858-866`, `:844-850`, `:764-789` |
 | A6 | Loot arrives from enemy kills (A3), world chests via `EldoriaLootBridge`, and pickups via `EldoriaPickupCollected`. All go straight into the single inventory with no unsecured/secured tag. | `EldoriaServer.server.luau:443-464`, `:798-819` (bridges), `src/server/EldoriaLootChests.server.luau:1-20` |
@@ -36,14 +36,13 @@ Vendor LootBags (not booted, evidence for the reuse gate, section 4):
 
 ## 2. Draft lifecycle rules (T02, for owner review)
 
-Defaults are proposals; items the owner must decide are cross-referenced to section 6. #1 defines lifecycle and rules; it holds **no item ids or counts** in lifecycle state.
+Defaults are proposals, except the points marked as decided in section 5a (party ID, death mode), which are owner decisions; items the owner must decide are cross-referenced to section 6. #1 defines lifecycle and rules; it holds **no item ids or counts** in lifecycle state.
 
 ### 2.1 Run ID
-> Note: this section still describes the earlier draft. By the owner decisions (section 5a) the party ID is in effect mandatory (solo = party of one). The text must be aligned with the owner decisions.
 
 - A run ID is created by the server at deploy (Preparing to Deployed), is globally unique and opaque, and is never reused. Proposed form: server-generated GUID plus a per-profile monotonic run sequence number, so a profile can order its runs. (Q1)
 - Lifecycle records are keyed by run ID; all mutating requests (extract, resolve, recover) carry the run ID plus an operation ID so #3 can deduplicate (A "request" without a live run ID is rejected).
-- A lifecycle record holds only these fields: run ID, per-profile sequence number, lifecycle state, one owner player, region, timestamps, loadout snapshot reference, last confirmed position/region (section 2.5), operation ID of the last accepted mutation, and an optional party ID (section 2.7). No item ids, counts or gold.
+- A lifecycle record holds only these fields: run ID, per-profile sequence number, lifecycle state, one owner player, region, timestamps, loadout snapshot reference, last confirmed position/region (section 2.5), operation ID of the last accepted mutation, death mode (normal/Hardcore; chosen by the party leader before deploy, same for all party members, fixed for the run; 5a Q16), and a party ID (always present, solo = party of one; Q8; section 2.7). No item ids, counts or gold.
 
 ### 2.2 Loadout snapshot
 - The snapshot is a list of **references** to owned items (instance or stack ids per #8/#27), not copies of inventory ([FR-135](../sys42/spec/wiki/functional-requirements/FR-135-prepare-expedition-loadouts-and-preserve-secured-loot-semantics.md), [FR-021](../sys42/spec/wiki/functional-requirements/FR-021-select-quick-access-actions-and-expedition-loadouts.md)).
@@ -76,7 +75,7 @@ Transitions (proposal): Preparing to Deployed; Deployed to Extracting, Dead, Sus
 ### 2.6 Published death, disconnect and loss rules (draft wording)
 > Note: this section still describes the earlier draft with a single death rule. The owner decided two death modes (normal and Hardcore), chosen at deployment (section 5a). The text must be aligned with the owner decisions.
 
-1. **Death:** the player loses only the unsecured items collected or carried in the run. Secured settlement property and protected loadout items are not lost. Which loadout items are protected is #35's rule ([FR-103](../sys42/spec/wiki/functional-requirements/FR-103-expedition-loot-state-and-extraction-resolution.md): "preserves protected loadout"). (Q4)
+1. **Death:** the player loses only the unsecured items collected or carried in the run. Secured settlement property and protected loadout items are not lost. Which loadout items are protected is #35's rule (owner of the rule still open, Q4/Q16) ([FR-103](../sys42/spec/wiki/functional-requirements/FR-103-expedition-loot-state-and-extraction-resolution.md): "preserves protected loadout"). (Q4)
 2. **Disconnect/logout never secures loot** ([FR-035](../sys42/spec/wiki/functional-requirements/FR-035-resume-after-a-normal-disconnection.md)), and also never erases previously secured property or permanent gear.
 3. **Reconnect:** the run moves Suspended to a defined recovery state: restore the last confirmed state, or a documented safe state. Candidate safe states: respawn at the region entry with unsecured loot kept; return to settlement with unsecured loot kept; or treat as Dead after timeout. (Q5/Q6)
 4. **Server crash or shutdown:** on next load every non-terminal run for the profile is found by run ID and resolved to exactly one of the same recovery outcomes, never silently dropped (QR-002: resume to one committed or compensated outcome after a fault at each durable transition). Today no `BindToClose` and no write path exist (A4), so this rule is untestable until #12 provides a durable write; failure injection after each durable transition is required.
@@ -84,10 +83,10 @@ Transitions (proposal): Preparing to Deployed; Deployed to Extracting, Dead, Sus
 
 ### 2.7 Co-op and contest ([FR-013](../sys42/spec/wiki/functional-requirements/FR-013-adventure-alone-or-cooperatively.md): fair personal loot; [FR-101](../sys42/spec/wiki/functional-requirements/FR-101-expedition-and-extraction-loop.md): two players can contest extraction without duplicating rewards)
 
-> Note: this section still describes the earlier draft. Q8 is decided (section 5a: one run per player, linked by a party ID); Q9 and Q10 are still open. The text must be aligned with the owner decisions.
+> Note: the run-ownership bullet below is aligned with section 5a; the loot-ownership and contest bullets (Q9, Q10) are still open drafts.
 
-Draft rules, all decisions open for the owner:
-- **Run ownership:** proposed default: **a run ID belongs to exactly one player**. A party is a set of linked runs sharing a region instance and a party ID (not one shared run), so each player has an independent terminal outcome, loss rule and recovery. Alternative: one shared run with per-member state. (Q8)
+Draft rules; only the points marked as decided in section 5a are owner decisions:
+- **Run ownership:** decided (5a Q3/Q8): **one run per player**, linked by a party ID, created together on the same server. Still DRAFT in this bullet: sharing a region instance, an independent terminal outcome, independent recovery, and per-player loss application (the death mode is shared per party, Q16). Alternative, not chosen by the owner (Q8): one shared run with per-member state.
 - **Loot ownership:** proposed default: personal loot, assigned to one player's run at the moment of the kill/open (FR-013 "fair personal loot"). Dropped or shared loot has no multi-claimant owner: a drop is bound to one run ID until a defined timeout, then either expires or becomes claimable. Vendor LootBags' "anyone may loot" (V1) conflicts with this and is not adopted as-is. (Q9)
 - **Two players at one extraction point:** each extracts their own run independently; the point is not exclusive unless a design says so. Contest means interference (PvP, blocking, interrupting a channel), not competing for the same payout. (Q10)
 - **One reward, two claimants:** a reward (objective payout, a shared drop) has one owner run ID; a second claim is rejected (idempotent). Rules for "first to claim" vs "assigned at generation" are open. (Q10)
@@ -131,7 +130,7 @@ Persistence engine (#12), item identity (#8/#27), loadout validation (#35), reso
 
 ## 5a. Owner decisions (2026-12-21)
 
-Decided in chat by the owner, not yet reflected in sections 2.x. Each decision is recorded in its own scope and is not to be read as wider than written.
+Decided in chat by the owner, partly reflected (2.1, 2.7); other parts of 2.x may still describe the earlier draft. Each decision is recorded in its own scope and is not to be read as wider than written.
 
 - **Q14:** the expedition lifecycle is Eldoria-owned; implementation code starts only after #3.
 - **Q2:** taking items into a run (the loadout snapshot) only once instance ids (#8/#27) exist; no temporary type-id snapshot. Design, state model and tests may come earlier than #8/#27, subject to Q14 (no implementation code before #3).
@@ -163,6 +162,7 @@ Decided in chat by the owner, not yet reflected in sections 2.x. Each decision i
     - (d) Once decided, revisit: section 2.3 "can still fail" (Extracting), section 2.5 "Exit is only via a valid extraction point", and the published rules in sections 2.4 and 2.6.
 
 16. Death modes (partly answered, see section 5a; Q4 and Q16). Still open:
+    - Owner of the rule: #35 or #3? (also kept in Q4)
     - (a) The exact definition of "carried" (backpack) versus "equipped", including whether hotbar/quick-select items count as carried or equipped.
     - (b) The disclosed loss text in section 2.4 (the single source for the published rule) now depends on the mode and must be written per mode once (a) is decided.
 
@@ -176,7 +176,7 @@ Evidence/next action (draft, commit 2e34bfd, static code reading only):
 - [ ] T02 lifecycle rules: draft run ID, loadout-snapshot reference, states (Preparing, Deployed, Extracting, Extracted, Dead, Suspended, Abandoned), entry/exit/checkpoint and death/disconnect rules, incl. co-op/contest questions, in docs/EXPEDITION-DESIGN.md (sections 2, 6). Not accepted; needs owner answers to the numbered open questions before coding.
 Findings: no run/extraction concept in src; no player-death handler or loss (respawn only clears hotbar selection and re-applies race; no inventory loss); leave only clears memory; persistence is read-only; `secured` exists only in unwired GridInventory/InventorySchema; vendor LootBags is unbooted and unsuitable as-is (clearAll before bag, anyone may loot, session-scoped).
 Scope: single terminal outcome / exactly-once resolution is #3 (FR-034); #1 consumes it. Snapshot creation/validation is #35; item identity #8/#27; durable recovery #12.
-Owner decisions (chat, 2026-12-21; recorded in docs/EXPEDITION-DESIGN.md section 5a, not yet reflected in sections 2.x): Q14 lifecycle Eldoria-owned, code only after #3; Q2 loadout snapshot only once instance ids (#8/#27) exist, design/state model/tests may come earlier subject to Q14; Q3/Q8 one run per player, party ID links runs created together, formation and ready-up in the settlement; Q4 partly answered (normal and Hardcore death modes); Q16 partly answered (mode chosen up front at team start, leader decides). Q9, Q10 stay open.
+Owner decisions (chat, 2026-12-21; recorded in docs/EXPEDITION-DESIGN.md section 5a, partly reflected (2.1, 2.7); other parts of 2.x may still describe the earlier draft): Q14 lifecycle Eldoria-owned, code only after #3; Q2 loadout snapshot only once instance ids (#8/#27) exist, design/state model/tests may come earlier subject to Q14; Q3/Q8 one run per player, party ID links runs created together, formation and ready-up in the settlement; Q4 partly answered (normal and Hardcore death modes); Q16 partly answered (mode chosen up front at team start, leader decides). Q9, Q10 stay open.
 Next action: owner review of docs/EXPEDITION-DESIGN.md; answers to the remaining open questions of Q1-Q16; LootBags revisit still waits on #40 (and #18/#39 contract tests) (section 4).
 Not checked: any Studio playtest, native tests, two-client behaviour, Studio-only instances.
 ```
