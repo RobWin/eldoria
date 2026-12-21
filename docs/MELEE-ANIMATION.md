@@ -18,6 +18,8 @@ branch itself is untouched. Option A: its two-joint `MeleeSwingPose` curve and t
 `MeleeAnimations` were deleted; the driver samples `MeleePoseData` instead. Its getConfig/hasAnimation rules and the
 grip/weld source guards moved to `tests/shared/MeleeDriverCases.luau`.
 
+Magic staff (cast gesture, held stance): scope and open decisions in [CASTING-ANIMATION.md](CASTING-ANIMATION.md); no staff data exists yet.
+
 ## Pieces
 
 - `src/shared/Eldoria/MeleeCombo.luau`: pure combo state machine (tested in `tests/shared/MeleeComboCases.luau`).
