@@ -278,6 +278,24 @@ for _, case in ipairs(require("./shared/SpeedModifierCases")) do
 		},
 	})
 end
+-- Movement 2a/2b BEHAVIOUR: the REAL vendor Movement.luau loaded against tests/shared/RobloxFakes (fake game,
+-- Heartbeat, remotes, clock) with the real LoadGate/SpeedModifier/DodgeProvider/DodgeRules, fresh per case.
+local robloxFakes = require("./shared/RobloxFakes")
+for _, case in ipairs(require("./shared/MovementBehaviourCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			fakes = robloxFakes,
+			load = function(path: string, environment: any?): any
+				return luau.load(fs.readFile(path), {
+					debugName = path,
+					environment = environment or {},
+					injectGlobals = true,
+				})()
+			end,
+		},
+	})
+end
 
 -- Race motion data (pure, presentation tuning only): validate/getProfile against the real RaceData keys.
 local raceMotion = luau.load(fs.readFile("src/shared/Eldoria/RaceMotion.luau"), {
