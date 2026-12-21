@@ -1,0 +1,36 @@
+---
+id: "BB-068"
+type: "building-block"
+title: "Client weather and mood applier"
+status: "draft"
+created: "2026-12-21"
+updated: "2026-12-21"
+sources: ["[[SRC-007-game-architecture-patterns-and-eldoria-implementation-guidance]]"]
+related: ["[[BB-017-day-night-and-weather]]"]
+tags: ["building-block","world","current-architecture"]
+parent: "[[BB-002-roblox-client-presentation]]"
+drivers: ["[[FR-002-explore-connected-fantasy-regions]]","[[QR-006-support-accessible-multiplayer-performance]]"]
+decisions: ["[[DR-004-separate-data-driven-content-from-runtime-identity]]","[[DR-006-use-engine-scheduling-with-bounded-simulation-work]]"]
+uses: ["[[BB-066-weather-and-zone-mood-definitions]]","[[BB-067-server-weather-service]]"]
+location: "src/client/WeatherApplier.luau; src/client/EldoriaWeatherApplier.client.luau; tests/shared/WeatherApplierCases.luau"
+state: "current"
+superseded-by: 
+---
+
+# Client weather and mood applier
+
+## Purpose / Responsibility
+
+The only writer of Atmosphere Density/Haze/Glare, Clouds Cover/Density and Lighting.Brightness. Reads the replicated weather state, composes weather x zone offsets with MoodBlend, tweens with Quad Out over the transition length (Brightness steps instantly, as before) and writes only properties whose planned value changed, at a fixed 10 Hz Heartbeat hook that is disconnected on stop. It waits for Atmosphere/Clouds for 30 s and then warns once and stops waiting for that class. Client-local writes do not replicate (spike S6).
+
+## Interfaces
+
+Dependency-injected module (no requires); EldoriaWeatherApplier.client.luau is the composition root. Zone weights come from an injected function, currently always the neutral mood.
+
+## Quality / Performance
+
+Lune tests with fakes: parity values, no writes when unchanged, fixed rate, Quad Out mid and end values, late joiner, malformed state, zone layering, missing instances, replaced instance, stop. No native Studio test and no manual check in a disposable place yet: both are documented gaps.
+
+## Open issues
+
+Native Studio test of the applier and screenshot/frame-time evidence are open. Initial state snaps to Clear instead of tweening from the Studio-authored values over 10 s (deliberate parity difference).

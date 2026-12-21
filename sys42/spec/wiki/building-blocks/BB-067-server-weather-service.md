@@ -1,0 +1,36 @@
+---
+id: "BB-067"
+type: "building-block"
+title: "Server weather service"
+status: "draft"
+created: "2026-12-21"
+updated: "2026-12-21"
+sources: ["[[SRC-007-game-architecture-patterns-and-eldoria-implementation-guidance]]"]
+related: ["[[BB-017-day-night-and-weather]]"]
+tags: ["building-block","world","current-architecture"]
+parent: "[[BB-003-roblox-server-gameplay]]"
+drivers: ["[[FR-002-explore-connected-fantasy-regions]]","[[QR-006-support-accessible-multiplayer-performance]]"]
+decisions: ["[[DR-004-separate-data-driven-content-from-runtime-identity]]","[[DR-006-use-engine-scheduling-with-bounded-simulation-work]]"]
+uses: ["[[BB-066-weather-and-zone-mood-definitions]]"]
+location: "src/server/WeatherService.luau; src/server/EldoriaDayNight.server.luau; tests/shared/WeatherServiceCases.luau"
+state: "current"
+superseded-by: 
+---
+
+# Server weather service
+
+## Purpose / Responsibility
+
+Server owner of Lighting.ClockTime (720 s day) and of the weather state. start(deps) returns a handle whose stop() cancels every scheduled task; clock, RNG and scheduler are injected. The state is published as attributes (WeatherState, WeatherPrev, WeatherSeq, WeatherStart from GetServerTimeNow, WeatherDuration) on one replicated Folder named WeatherState under ReplicatedStorage.Eldoria. The per-server seed is logged. The server writes no Atmosphere, Clouds or Brightness values and only creates the Clouds instance; EldoriaDayNight.server.luau is the composition root.
+
+## Interfaces
+
+Replicated attribute channel above (WeatherPrev is an addition to the design so a late joiner can reproduce the transition). The WeatherChanged remote was removed.
+
+## Quality / Performance
+
+Lune tests with fake clock, RNG and scheduler: first state, seed log, ClockTime, rotation delay and no repeat, stop cancels every timer, a bounded number of live timers, source-text check that no visual property is written. Not run in Studio.
+
+## Open issues
+
+Raid seed arrives with the expedition work. A WeatherChanged RemoteEvent that already exists in the Studio place is unused and was not deleted (Studio is authoritative for non-exported instances).
