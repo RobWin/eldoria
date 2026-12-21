@@ -39,9 +39,12 @@ shake duration and min/max peak (studs), hitstop duration and minimum gap.
 - (a) Real R15 keyframe attack animations with a `KeyframeMarker` named `Hit` must be authored in Studio
   (Animation Editor or Moon Animator) and then hooked; nothing here replaces them.
 - (b) Hit sounds need licensed asset ids; record them in the asset catalog and fill `SOUND_IDS`.
-- (c) The enemy attack animation cue (FR-032 / QR-016, `docs/PRD.md` lines 48 and 92) stays uncovered:
-  enemies are weld-only rigs (`src/shared/Eldoria/CreatureFactory.luau:46`). Seams are
-  `src/shared/SurvivorCore/systems/Mobs.luau:179` and `:217` (vendor is not edited here).
+- (c) The enemy attack animation cue (FR-032 / QR-016, `docs/PRD.md` lines 48 and 92) is now partly covered
+  (not yet verified in a Studio playtest): attacks have a server wind-up (`mob:windup`, `mob:whiff`), factory
+  enemies get a `Body` part on a `Root` Motor6D with a client-side body cue, and the Goblin has a client-side
+  part rig. Per-limb poses for the other enemies are still open. See `docs/CREATURE-DESIGN.md`. Factory
+  enemies no longer fall apart on death (`BreakJointsOnDeath = false`): they stay rigid until the server
+  destroys them after about 3 s.
 - (d) Only the integration scenario ran in Studio (scratch place, commit 405e866 plus a re-run on the committed
   content 2026-12-20, placeholder animations; see below). The look of highlight, vignette gradients and camera
   shake is unverified at runtime; hitstop was only observed through track speeds (longest about 0.05 s, none left

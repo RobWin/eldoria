@@ -196,6 +196,7 @@ local cases: { Case } = {
 			assert(find(body, '"AttackStamp"', 1), "AttackStamp missing")
 			assert(find(body, "GetServerTimeNow", 1), "GetServerTimeNow missing")
 			assert(find(body, '"RigStyle") == "Parts"', 1), "RigStyle gate missing")
+			assert(find(body, '"RigStyle") == "Body"', 1), "RigStyle Body alternative missing")
 		end,
 	},
 }

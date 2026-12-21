@@ -9,11 +9,31 @@ Each production creature needs a documented role, silhouette, biome, behavior, h
 Part-rigged creatures (model attribute `RigStyle = "Parts"`, e.g. the Goblin) are animated on each client by `src/client/EldoriaCreatureAnim.client.luau` using the pure sampler `src/shared/Eldoria/CreaturePose.luau`. The script writes `Motor6D.Transform` locally, because Transform does not replicate; the server only replicates positions, health and attributes.
 
 - Walk and idle derive from the root position delta (XZ), not from AssemblyLinearVelocity.
-- AttackStamp contract: the server sets the model attribute `AttackStamp` to `workspace:GetServerTimeNow()` on each `mob:windup` hook, i.e. when the attack wind-up starts, not at impact (`Port.startCombat` in `EldoriaSurvivorCorePort.luau`, gated on `RigStyle = "Parts"`). Clients play a 0.45 s swing from that stamp. It is presentation only; damage stays server-authoritative.
+- AttackStamp contract: the server sets the model attribute `AttackStamp` to `workspace:GetServerTimeNow()` on each `mob:windup` hook, i.e. when the attack wind-up starts, not at impact (`Port.startCombat` in `EldoriaSurvivorCorePort.luau`, gated on `RigStyle = "Parts"` or `RigStyle = "Body"`). For `Parts` models clients play a swing of `max(0.45, AttackWindup + 0.42)` seconds from that stamp (0.45 s without an `AttackWindup` attribute), so the swing does not end before the hit lands. It is presentation only; damage stays server-authoritative.
 - Joint-name contract: the model must contain Motor6Ds named as in `CreaturePose.Joints` (Root, Neck, Shoulder_L/R, Hip_L/R, Waist, Elbow_L/R, Knee_L/R, Wrist_R, Forearm_L). Missing joints are skipped silently.
 - Creatures farther than 150 studs from the camera are not animated; dead creatures are reset to the rest pose.
 
 Status: unit and source-text tests only; not verified in a Studio playtest.
+
+## Body joint and universal attack cue
+
+Enemies built by `CreatureFactory.BuildEnemy` (all factory templates; approved Studio templates from `VisualAssets` are not changed) get one animatable joint so the attack is visible on every enemy. Per-limb poses are a later slice.
+
+- Body part: after `template.Build`, the visible torso is cloned into a part named `Body` (same CFrame, shape, colour, material, transparency and children; `CanCollide = false`, `CanTouch = false`, `CanQuery = true`, `Massless = true`), parented directly to the model. The `HumanoidRootPart` keeps its size, collision and name but becomes invisible (`Transparency = 1`); its children are destroyed because the clone carries them (the FireImp ember emitter therefore lives on `Body` and follows the cue).
+- Root Motor6D: a single `Motor6D` named `Root` under `Body` with `Part0 = HumanoidRootPart`, `Part1 = Body` and `C0 = C1 = CFrame.new(0, -(RootSize.Y / 2 + HipHeight), 0)`: the pivot is at ground level (root bottom minus HipHeight), so rotations pivot at the feet and the rest pose (Transform = identity) is unchanged. Every other part is welded to `Body` with a `WeldConstraint` (flat star, all parts stay direct model children).
+- `Humanoid.BreakJointsOnDeath = false`, so the joint survives until the server destroys the model 3 s after death.
+- `RigStyle` attribute values: `"Parts"` (part-rigged creatures with the `CreaturePose.Joints` Motor6Ds, e.g. the Goblin) and `"Body"` (factory creatures with the single `Root` joint).
+- Cue: `src/shared/Eldoria/CreatureCue.luau` (pure) returns `{ x, y, z, rx, ry, rz }` (studs, degrees) for the `Root` Transform from `elapsed = GetServerTimeNow() - AttackStamp`, `AttackWindup` (default 0.35) and `AttackArchetype`. Axes: front = -Z, +rx pitches the nose up. Phases: wind-up `0 .. windup` (smoothstep) to the anticipation pose, strike `windup .. windup + 0.12` (ease-out snap, so the pitch is already forward at the strike midpoint) to the lunge pose, recover over 0.30 s (smoothstep) back to zero; zero before, after and for unknown archetypes. The client script writes it in the same PreSimulation loop as the Parts rig, resets to identity when outside the cue, culled (> 150 studs) or dead.
+
+| Archetype | Wind-up pose (y, z studs; rx deg) | Strike pose (z studs; rx deg) |
+| --- | --- | --- |
+| biped | dip -0.15; pitch +10 | lunge -0.8; -12 |
+| quad | dip -0.35, back +0.3; pitch +8 | lunge -1.6; -12 |
+| crawler | dip -0.25; pitch +12 | lunge -1.0; -12 |
+| blob | dip -0.4 (squash cue); 0 | lunge -1.2; -12 |
+| giant | rise +0.4; lean back +18 | lunge -0.9; -20 |
+
+Not verified in a Studio playtest. Open points to check there: whether the Humanoid keeps a part (e.g. a part named `Head`) collidable and whether the lunge of the massless `Body` shoves players or other enemies; whether the Highlight hit flash and the health bar (still parented to the invisible root) look right; whether the Humanoid treats the Motor6D rig correctly (no ragdoll, no root drift).
 
 ## Attack wind-up
 

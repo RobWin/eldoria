@@ -195,7 +195,7 @@ function Port.startCombat()
 		mobs.start()
 		combat.start()
 
-		-- Part-rigged creatures animate on the client; tell clients when an attack starts. Every enemy
+		-- RigStyle "Parts" and "Body" creatures animate on the client; tell clients when an attack starts. Every enemy
 		-- has a wind-up (EnemyAttackProfiles), so the stamp is set at wind-up start ('mob:windup') and
 		-- the client swing is not restarted at impact. The module-level Hooks upvalue is still nil
 		-- here (assigned in startProgression), so require it locally.
@@ -203,7 +203,10 @@ function Port.startCombat()
 		hooks.on("mob:windup", function(ctx)
 			local instance = type(ctx) == "table" and ctx.instance
 			if typeof(instance) == "Instance" and instance:IsA("Model") then
-				if instance:GetAttribute("RigStyle") == "Parts" then
+				if
+					instance:GetAttribute("RigStyle") == "Parts"
+					or instance:GetAttribute("RigStyle") == "Body"
+				then
 					instance:SetAttribute("AttackStamp", workspace:GetServerTimeNow())
 				end
 			end
