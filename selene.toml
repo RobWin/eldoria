@@ -1,4 +1,4 @@
-exclude = ["src/shared/SurvivorCore/**"]
+exclude = ["src/shared/SurvivorCore/**", "src/server/ProfileStore.luau"]
 std = "roblox"
 
 [lints]

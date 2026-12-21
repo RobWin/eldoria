@@ -118,6 +118,18 @@ for _, case in ipairs(require("./shared/InventorySchemaCases")) do
 	})
 end
 
+-- Settlement (pure, unwired stash + first upgrade, #2); shape-compat test also needs InventorySchema.
+local settlement = luau.load(fs.readFile("src/shared/Eldoria/Settlement.luau"), {
+	debugName = "Settlement",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/SettlementCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { settlement = settlement, schema = inventorySchema, getItem = catalog.Get },
+	})
+end
+
 -- GridInventory (pure grid core) is owned by a parallel change; wired when the module exists.
 if
 	fs.isFile("src/shared/Eldoria/GridInventory.luau") and fs.isFile("tests/shared/GridInventoryCases.luau")
@@ -323,6 +335,88 @@ local policyGate = luau.load(fs.readFile("src/server/PolicyGate.luau"), {
 })()
 for _, case in ipairs(require("./shared/PolicyGateCases")) do
 	table.insert(suites, { case = case, subject = policyGate })
+end
+
+-- Unwired, modified ProfileStore (ADR-0019): lifecycle (require has no side effects, Start() does the work) under recording fakes.
+local function loadProfileStore(isStudio: boolean): any
+	local rec = {
+		services = {} :: { [string]: boolean },
+		getDataStore = {} :: { string },
+		setAsync = {} :: { { store: string, key: string } },
+		heartbeatConnects = 0,
+		bindToClose = 0,
+		messagingCalls = 0,
+		module = nil :: any,
+	}
+	local fakeServices: { [string]: any } = {
+		DataStoreService = {
+			GetDataStore = function(_, name: string)
+				table.insert(rec.getDataStore, name)
+				return {
+					SetAsync = function(_, key: string)
+						table.insert(rec.setAsync, { store = name, key = key })
+					end,
+				}
+			end,
+		},
+		MessagingService = {
+			SubscribeAsync = function()
+				rec.messagingCalls += 1
+			end,
+			PublishAsync = function()
+				rec.messagingCalls += 1
+			end,
+		},
+		HttpService = {},
+		RunService = {
+			IsStudio = function()
+				return isStudio
+			end,
+			Heartbeat = {
+				Connect = function()
+					rec.heartbeatConnects += 1
+					return { Disconnect = function() end }
+				end,
+			},
+		},
+	}
+	local fakeGame = {
+		PlaceId = 0,
+		JobId = "test-job",
+		GetService = function(_, name: string)
+			rec.services[name] = true
+			return fakeServices[name]
+		end,
+		BindToClose = function()
+			rec.bindToClose += 1
+		end,
+	}
+	local fakeTask = {
+		spawn = function(fn: any, ...)
+			fn(...)
+		end,
+		wait = function()
+			return 0
+		end,
+	}
+	rec.module = luau.load(fs.readFile("src/server/ProfileStore.luau"), {
+		debugName = "ProfileStore",
+		environment = {
+			game = fakeGame,
+			script = { Name = "ProfileStore" },
+			task = fakeTask,
+			Instance = {
+				new = function()
+					return { SetExperimentalFeatures = function() end }
+				end,
+			},
+		},
+		injectGlobals = true,
+	})()
+	return rec
+end
+for _, case in ipairs(require("./shared/ProfileStoreLoadCases")) do
+	table.insert(suites, { case = case, subject = { load = loadProfileStore } })
 end
 
 -- Pure item rules (rarity, wear/repair, charged enchantments); server-only, not wired anywhere.

@@ -43,6 +43,23 @@ local function scanAssetIds(text: string): { string }
 	return found
 end
 
+-- Persistence write calls are forbidden everywhere in src except the adopted, modified, unwired ProfileStore file
+-- (ADR-0019). Exact path compare on purpose: no glob, prefix or suffix is exempt.
+local WRITE_CALLS = { "SetAsync", "UpdateAsync", "RemoveAsync" }
+local WRITE_ALLOWED_PATH = "src/server/ProfileStore.luau"
+local PROFILE_STORE_NAME = "ProfileStore"
+local function findForbiddenWrite(path: string, text: string, allowedPath: string?): string?
+	if path == (allowedPath or WRITE_ALLOWED_PATH) then
+		return nil
+	end
+	for _, call in ipairs(WRITE_CALLS) do
+		if string.find(text, call, 1, true) then
+			return call
+		end
+	end
+	return nil
+end
+
 local cases: { Case } = {
 	{
 		name = "SurvivorCore MIT notice is kept in the init.luau header and LICENSES/",
@@ -1212,13 +1229,56 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "persistence is read-only: no write calls anywhere in src",
+		name = "write-call scanner exempts only the exact ProfileStore path",
+		run = function()
+			local allowed = "src/server/ProfileStore.luau"
+			local text = "store:SetAsync(key, value)"
+			assert(findForbiddenWrite(allowed, text, allowed) == nil, "exact path is exempt")
+			for _, other in ipairs({
+				"src/server/EldoriaPersistence.server.luau",
+				"src/shared/SurvivorCore/init.luau",
+				"src/server/ProfileStore.luau.bak",
+				"src/server/ProfileStore.luau/x.luau",
+				"src/server/ProfileStoreX.luau",
+				"src/server/Other/ProfileStore.luau",
+				"src/shared/ProfileStore.luau",
+				"xsrc/server/ProfileStore.luau",
+				"src/server/profilestore.luau",
+				"",
+			}) do
+				assert(findForbiddenWrite(other, text, allowed) == "SetAsync", other .. " must still fail")
+			end
+			for _, call in ipairs(WRITE_CALLS) do
+				assert(findForbiddenWrite("src/x.luau", "a:" .. call .. "(1)") == call, call .. " detected")
+			end
+			assert(findForbiddenWrite("src/x.luau", "GetAsync only") == nil, "reads are fine")
+			assert(
+				findForbiddenWrite(WRITE_ALLOWED_PATH, text) == nil
+					and findForbiddenWrite("src/server/Foo.luau", text) == "SetAsync",
+				"default allowlist is the ProfileStore path"
+			)
+		end,
+	},
+	{
+		name = "only src/server/ProfileStore.luau names or requires ProfileStore (unwired until #12)",
+		run = function(io)
+			assert(io.exists(WRITE_ALLOWED_PATH), "adopted ProfileStore copy missing")
+			for _, path in ipairs(io.listAll("src")) do
+				if path ~= WRITE_ALLOWED_PATH then
+					assert(
+						not string.find(io.read(path), PROFILE_STORE_NAME, 1, true),
+						path .. " names ProfileStore; wiring needs the #12 evidence and a reviewed change"
+					)
+				end
+			end
+		end,
+	},
+	{
+		name = "persistence is read-only: no write calls anywhere in src except the unwired ProfileStore copy",
 		run = function(io)
 			for _, path in ipairs(io.listAll("src")) do
-				local text = io.read(path)
-				for _, call in ipairs({ "SetAsync", "UpdateAsync", "RemoveAsync" }) do
-					assert(not string.find(text, call, 1, true), path .. " contains " .. call)
-				end
+				local found = findForbiddenWrite(path, io.read(path))
+				assert(not found, path .. " contains " .. tostring(found))
 			end
 			local text = io.read(PERSISTENCE)
 			assert(not string.find(text, "BindToClose", 1, true), "no shutdown save")
