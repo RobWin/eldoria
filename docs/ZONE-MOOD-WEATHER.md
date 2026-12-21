@@ -47,3 +47,19 @@ Run by the owner or a session with a disposable Studio place, never the publishe
 7. Capture before/after screenshots and frame time on the reference PC (QR-017 is measured separately).
 
 Record the result in the issue plan comment; tick nothing without this evidence.
+
+## Studio check result (reported by the integration test session, 2026-12-21)
+
+Reported by another session, not run by the author of this slice: Eldoria draft place (version 45, unpublished), integration build 6ebe468 synced via Rojo, one player, Studio play. That build predates the last applier commit (instance read-back and late-instance retry), which is therefore not covered.
+
+| Step | Result |
+| --- | --- |
+| 1 seed and first weather log | pass |
+| 2 `WeatherState` attributes, `WeatherSeq` 1 to 3 (Clear to Rain after 152 s, back after 140 s) | pass |
+| 3 server never changes Atmosphere/Clouds/Brightness; client eases to the Rain targets in about 10 s and back | pass |
+| 4 rain emitters on during Rain, gone after Clear; RenderStepped disconnect not inspectable | pass (partly) |
+| 5 late joiner | not run (needs two clients) |
+| 6 no `WeatherChanged`, no applier warnings | pass |
+| 7 screenshots and frame time | not done |
+
+Brightness readings of 0.875 and 2.41 on Clear are consistent with the day/night factor (2.5 x (0.35 + 0.65 x day factor)). Steps 5 and 7 stay open; do not tick them in the issue plan.
