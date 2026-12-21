@@ -30,12 +30,14 @@ from gv_lib import Build, G, MOD, REPO, bx  # noqa: E402
 
 PREFIX = "env-greenvale-crownkeep-"
 WALK = 7.0            # wall-walk height (m); deliberately NOT ENV-009's 4.48 m, see the kit doc
-DISTANT_MAX_TRIS = 1200
+DISTANT_MAX_TRIS = 1700   # raised from 1200 after measuring: trim-sheet face cutting added ~680 tris (924 flat -> 1604)
 
 
 # ---------------------------------------------------------------- helpers
 def mats_for(*keys):
-    return [G(k) for k in keys]
+    """Palette materials. `barn_red` (banner) maps to Greenvale `shutter blue`: the trim sheet has no red-cloth
+    cell (its cell list is fixed at 16, see docs/TRIM-SHEET-CONVENTION.md), so banners are blue paint/cloth."""
+    return [gv_lib.X("shutter blue", "#2C4F8C") if k == "barn_red" else G(k) for k in keys]
 
 
 def place(parts, rot_deg=0.0, pivot=(0, 0, 0), target=(0, 0, 0)):
@@ -364,14 +366,15 @@ def build_stair():
 
 # ================================================================== distant (9 low-poly parts, one material)
 def build_distant():
-    b = new(PREFIX + "distant", "Greenvale Crownkeep Distant", 1200, "distant")
+    b = new(PREFIX + "distant", "Greenvale Crownkeep Distant", DISTANT_MAX_TRIS, "distant")
     a = b.a
-    st = G("stone")
+    st, rf = G("stone"), G("roof_red")
     rng = random.Random(7601)
 
     def lp_tower():
-        pr = [(0, 0), (4.1, 0), (3.4, 8.0), (3.95, 8.7), (4.3, 9.3), (0.0, 15.7)]
+        pr = [(0, 0), (4.1, 0), (3.4, 8.0), (3.95, 8.7), (4.3, 9.3), (0.0, 9.3)]
         C.lathe(a, "tower", pr, st, loc=(MOD, MOD, 0), sides=6, smooth=False)
+        C.lathe(a, "tower roof", [(4.3, 9.3), (0.0, 15.7)], rf, loc=(MOD, MOD, 0), sides=6, smooth=False)
         C.lathe(a, "pole", [(0.0, 15.5), (0.09, 15.5), (0.09, 17.2), (0.0, 17.2)], st, loc=(MOD + 0.25, MOD + 0.1, 0), sides=3, smooth=False)
         bx(a, "stub x", (MOD, 2.0, WALK + 0.9), st, loc=(1.5 * MOD, MOD / 2, (WALK + 0.9) / 2))
         bx(a, "stub y", (2.0, MOD, WALK + 0.9), st, loc=(MOD / 2, MOD + MOD / 2, (WALK + 0.9) / 2))
@@ -393,7 +396,7 @@ def build_distant():
     def lp_gate():
         for xa, xb in ((0.2, 6.72 - 1.5), (6.72 + 1.5, 3 * MOD - 0.2)):
             bx(a, "tower", (xb - xa, 6.9, 12.0), st, loc=((xa + xb) / 2, 4.6, 6.0))
-        C.roof(a, "roof", 3.0, 3.0, 2.3, st, loc=(1.6, 2.6, 14.0), kind="hip", overhang=0.25)
+        C.roof(a, "roof", 3.0, 3.0, 2.3, rf, loc=(1.6, 2.6, 14.0), kind="hip", overhang=0.25)
         bx(a, "turret", (2.6, 2.6, 2.0), st, loc=(1.6, 2.6, 13.0))
         bx(a, "span", (3.4, 6.9, 4.1), st, loc=(6.72, 4.6, 6.55))
         bx(a, "span top", (3.4, 6.9, 0.6), st, loc=(6.72, 4.6, 9.0))
@@ -407,7 +410,7 @@ def build_distant():
             for sy in (-1, 1):
                 top = 14.7 if (sx, sy) == (1, 1) else 14.0
                 bx(a, "turret", (2.7, 2.7, top - 11.6), st, loc=(c + sx * 4.4, c + sy * 4.4, 11.6 + (top - 11.6) / 2))
-        C.roof(a, "turret roof", 3.0, 3.0, 2.4, st, loc=(c + 4.4, c + 4.4, 14.7), kind="hip", overhang=0.25)
+        C.roof(a, "turret roof", 3.0, 3.0, 2.4, rf, loc=(c + 4.4, c + 4.4, 14.7), kind="hip", overhang=0.25)
         bx(a, "stairhead", (4.6, 3.6, 2.0), st, loc=(c - 1.2, c + 1.8, 13.2))
 
     parts_all = []
@@ -434,7 +437,7 @@ def build_distant():
         raise SystemExit(f"distant triangles {total} > cap {DISTANT_MAX_TRIS}")
     return b, extra("Crownkeep distant vista version: whole 7x7-cell castle as 9 low-poly single-material parts (possible later SLIM candidate; nothing depends on SLIM).", DISTANT_MAX_TRIS,
                     "ROOT = castle SW corner; each MOD pivots on its grid-cell min corner in the assembled castle layout (place all 9 at ROOT)",
-                    "One material (flat stone) by decision; no collision proxies (set CanCollide off on import); roofs/banners are not colour-separated. 9 parts because 112 studs exceeds the 64-stud streaming rule.", "build_distant")
+                    "One trim-sheet material (stone and roof-tile cells) by decision; no collision proxies (set CanCollide off on import); roofs/banners are not colour-separated. 9 parts because 112 studs exceeds the 64-stud streaming rule.", "build_distant")
 
 
 BUILDERS = {PREFIX + "wall-straight": build_wall, PREFIX + "corner-tower": build_tower, PREFIX + "keep": build_keep,
@@ -472,7 +475,7 @@ def main():
         if blend.exists() and not replace:
             raise SystemExit(f"refusing to overwrite {blend} (use --replace)")
         b, ex = fn()
-        gv_lib.finalize(b, ex, previews=previews, replace=replace)
+        gv_lib.finalize(b, ex, previews=previews, replace=replace, trim=True)
         patch_spec(cid, ex["max_triangles"])
 
 

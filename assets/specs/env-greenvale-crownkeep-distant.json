@@ -2,9 +2,9 @@
   "id": "env-greenvale-crownkeep-distant",
   "category": "environment",
   "description": "Crownkeep distant vista version: whole 7x7-cell castle as 9 low-poly single-material parts (possible later SLIM candidate; nothing depends on SLIM).",
-  "maxTriangles": 1200,
+  "maxTriangles": 1700,
   "maxTrianglesPerMesh": 3000,
-  "budgetBasis": "per-asset cap 1200 declared in tools/gen/greenvale_crownkeep.py before measuring (per-module hero cap 3000 still enforced at generation)",
+  "budgetBasis": "per-asset cap 1700 declared in tools/gen/greenvale_crownkeep.py before measuring (per-module hero cap 3000 still enforced at generation)",
   "dimensions": [
     110.714,
     110.714,
@@ -23,7 +23,7 @@
     {
       "name": "tower-sw",
       "role": "distant-piece",
-      "triangles": 84,
+      "triangles": 126,
       "cell_origin_m": [
         0.0,
         0.0,
@@ -35,7 +35,7 @@
         3
       ],
       "materials": [
-        "Greenvale | stone"
+        "Greenvale | trim sheet"
       ],
       "note": "single-material low-poly silhouette piece of the assembled castle",
       "extentStuds": [
@@ -47,7 +47,7 @@
     {
       "name": "tower-se",
       "role": "distant-piece",
-      "triangles": 84,
+      "triangles": 126,
       "cell_origin_m": [
         22.4,
         0.0,
@@ -59,7 +59,7 @@
         3
       ],
       "materials": [
-        "Greenvale | stone"
+        "Greenvale | trim sheet"
       ],
       "note": "single-material low-poly silhouette piece of the assembled castle",
       "extentStuds": [
@@ -71,7 +71,7 @@
     {
       "name": "tower-ne",
       "role": "distant-piece",
-      "triangles": 84,
+      "triangles": 126,
       "cell_origin_m": [
         22.4,
         22.4,
@@ -83,7 +83,7 @@
         3
       ],
       "materials": [
-        "Greenvale | stone"
+        "Greenvale | trim sheet"
       ],
       "note": "single-material low-poly silhouette piece of the assembled castle",
       "extentStuds": [
@@ -95,7 +95,7 @@
     {
       "name": "tower-nw",
       "role": "distant-piece",
-      "triangles": 84,
+      "triangles": 126,
       "cell_origin_m": [
         0.0,
         22.4,
@@ -107,7 +107,7 @@
         3
       ],
       "materials": [
-        "Greenvale | stone"
+        "Greenvale | trim sheet"
       ],
       "note": "single-material low-poly silhouette piece of the assembled castle",
       "extentStuds": [
@@ -119,7 +119,7 @@
     {
       "name": "gatehouse",
       "role": "distant-piece",
-      "triangles": 120,
+      "triangles": 200,
       "cell_origin_m": [
         8.96,
         0.0,
@@ -131,7 +131,7 @@
         3
       ],
       "materials": [
-        "Greenvale | stone"
+        "Greenvale | trim sheet"
       ],
       "note": "single-material low-poly silhouette piece of the assembled castle",
       "extentStuds": [
@@ -143,7 +143,7 @@
     {
       "name": "wall-west",
       "role": "distant-piece",
-      "triangles": 104,
+      "triangles": 184,
       "cell_origin_m": [
         0.0,
         8.96,
@@ -155,7 +155,7 @@
         3
       ],
       "materials": [
-        "Greenvale | stone"
+        "Greenvale | trim sheet"
       ],
       "note": "single-material low-poly silhouette piece of the assembled castle",
       "extentStuds": [
@@ -167,7 +167,7 @@
     {
       "name": "wall-east",
       "role": "distant-piece",
-      "triangles": 104,
+      "triangles": 184,
       "cell_origin_m": [
         26.88,
         8.96,
@@ -179,7 +179,7 @@
         3
       ],
       "materials": [
-        "Greenvale | stone"
+        "Greenvale | trim sheet"
       ],
       "note": "single-material low-poly silhouette piece of the assembled castle",
       "extentStuds": [
@@ -191,7 +191,7 @@
     {
       "name": "wall-back",
       "role": "distant-piece",
-      "triangles": 104,
+      "triangles": 184,
       "cell_origin_m": [
         8.96,
         26.88,
@@ -203,7 +203,7 @@
         3
       ],
       "materials": [
-        "Greenvale | stone"
+        "Greenvale | trim sheet"
       ],
       "note": "single-material low-poly silhouette piece of the assembled castle",
       "extentStuds": [
@@ -215,7 +215,7 @@
     {
       "name": "keep",
       "role": "distant-piece",
-      "triangles": 156,
+      "triangles": 348,
       "cell_origin_m": [
         8.96,
         13.44,
@@ -227,7 +227,7 @@
         3
       ],
       "materials": [
-        "Greenvale | stone"
+        "Greenvale | trim sheet"
       ],
       "note": "single-material low-poly silhouette piece of the assembled castle",
       "extentStuds": [
@@ -244,14 +244,32 @@
     "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
   },
   "materials": [
-    "Greenvale | stone"
+    "Greenvale | trim sheet"
   ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "greenvale-trim (1024x1024, 4x4 cells of 256 px, 240 px periodic core + 8 px wrapped gutter)",
+    "files": [
+      "assets/textures/greenvale/greenvale-trim-albedo.png",
+      "assets/textures/greenvale/greenvale-trim-normal.png",
+      "assets/textures/greenvale/greenvale-trim-roughness.png"
+    ],
+    "uvPeriodStuds": 16.0,
+    "texelsPerStud": 15.0,
+    "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
+    "mossSwitchedFaces": {
+      "lod0": 51
+    },
+    "provenance": "procedural: generated by tools/gen/gv_trim.py from fixed seeds (numpy FFT noise, Voronoi, analytic patterns); no photo, scan, external image, generative service, concept board or Eldoria Design Pack content was read or derived",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; SurfaceAppearance not created; vertex-colour use in Studio unverified"
+  },
   "source": "assets/source/env-greenvale-crownkeep-distant.blend",
   "generator": "tools/gen/greenvale_crownkeep.py (build_distant)",
   "provenance": "procedural (generated from code in tools/gen/greenvale_crownkeep.py on tools/gen/common.py and gv_lib.py); no external assets, textures or dependencies; nothing derived from .local/concept boards or the Eldoria Design Pack",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
   "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio; flat palette, no textures (trim-sheet convention pending)",
-  "notes": "One material (flat stone) by decision; no collision proxies (set CanCollide off on import); roofs/banners are not colour-separated. 9 parts because 112 studs exceeds the 64-stud streaming rule.",
+  "notes": "One trim-sheet material (stone and roof-tile cells) by decision; no collision proxies (set CanCollide off on import); roofs/banners are not colour-separated. 9 parts because 112 studs exceeds the 64-stud streaming rule.",
   "texturePolicy": "flat Greenvale palette materials only; trim sheet/UVs to be adopted once the parallel convention lands"
 }

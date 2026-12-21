@@ -67,7 +67,7 @@ def scene(distant, out, figure_at):
     sc.render.image_settings.file_format = "PNG"
     sc.view_settings.view_transform = "Standard"
     sh = sc.display.shading
-    sh.light, sh.color_type, sh.show_cavity, sh.show_shadows = "STUDIO", "MATERIAL", True, True
+    sh.light, sh.color_type, sh.show_cavity, sh.show_shadows = "STUDIO", "TEXTURE", True, True
     w = bpy.data.worlds.new("w")
     w.color = (0.55, 0.65, 0.78)
     sc.world = w
@@ -96,6 +96,7 @@ def scene(distant, out, figure_at):
     ground.from_pydata([(-400, -400, -0.5), (500, -400, -0.5), (500, 500, -0.5), (-400, 500, -0.5)], [], [(0, 1, 2, 3)])
     go = bpy.data.objects.new("ground", ground)
     ground.materials.append(mat("grass", (0.25, 0.4, 0.15)))
+    ground.update()
     sc.collection.objects.link(go)
     fig = bpy.data.meshes.new("fig")
     fig.from_pydata([(-0.9, -0.5, 0), (0.9, -0.5, 0), (0.9, 0.5, 0), (-0.9, 0.5, 0), (-0.9, -0.5, 5.2), (0.9, -0.5, 5.2), (0.9, 0.5, 5.2), (-0.9, 0.5, 5.2)],
