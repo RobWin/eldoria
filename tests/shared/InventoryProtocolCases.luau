@@ -34,6 +34,8 @@ local VALID: { [string]: any } = {
 	lootTake = { op = "lootTake", bagId = 5, itemId = "wood" },
 	lootTakeAll = { op = "lootTakeAll", bagId = 5 },
 	lootClose = { op = "lootClose", bagId = 5 },
+	equip = { op = "equip", id = "s1", rev = 7 },
+	unequip = { op = "unequip", slot = "head", rev = 7 },
 }
 
 local function copy(t: any): any
@@ -63,7 +65,7 @@ local cases: { Case } = {
 				check(cmd.op == op)
 				check(p.OPS[op] == true)
 			end
-			check(count(p.OPS) == 8)
+			check(count(p.OPS) == 10)
 		end,
 	},
 	{
@@ -186,6 +188,28 @@ local cases: { Case } = {
 			bad(p, t, "empty itemId")
 			t.itemId = 3
 			bad(p, t, "numeric itemId")
+		end,
+	},
+	{
+		name = "lootTake optional n: absent = whole entry, 1..MAX_COUNT kept, everything else rejected",
+		run = function(p)
+			local t = copy(VALID.lootTake)
+			check(good(p, t, "lootTake no n").n == nil)
+			t.n = 1
+			check(good(p, t, "lootTake n 1").n == 1)
+			t.n = p.MAX_COUNT
+			check(good(p, t, "lootTake n max").n == p.MAX_COUNT)
+			for _, v in
+				{ 0, -1, 0 / 0, 1.5, p.MAX_COUNT + 1, math.huge, -math.huge, "1", true, {} } :: { any }
+			do
+				local r = copy(VALID.lootTake)
+				r.n = v
+				bad(p, r, "lootTake n " .. tostring(v))
+			end
+			-- lootTakeAll has no n: it is stripped, never forwarded
+			local all = copy(VALID.lootTakeAll)
+			all.n = 1
+			check(good(p, all, "lootTakeAll n stripped").n == nil)
 		end,
 	},
 	{
@@ -365,6 +389,112 @@ local cases: { Case } = {
 			snap.hack = true
 			local m = p.validateServerMessage(snap)
 			check(m ~= nil and m.hack == nil and m.stacks[1].extra == nil)
+		end,
+	},
+	{
+		name = "equip and unequip: optional slot, slot validated, extras stripped",
+		run = function(p)
+			local e = copy(VALID.equip)
+			check(good(p, e, "equip no slot").slot == nil)
+			e.slot = "mainHand"
+			check(good(p, e, "equip slot").slot == "mainHand")
+			for _, v in { "", 5, true, {}, string.rep("a", p.MAX_ID_LENGTH + 1) } :: { any } do
+				e.slot = v
+				bad(p, e, "equip slot " .. tostring(v))
+			end
+			e.slot = string.rep("a", p.MAX_ID_LENGTH)
+			good(p, e, "equip slot at cap")
+			local u = copy(VALID.unequip)
+			for _, v in { "", 5, true, {}, string.rep("a", p.MAX_ID_LENGTH + 1) } :: { any } do
+				u.slot = v
+				bad(p, u, "unequip slot " .. tostring(v))
+			end
+			u = copy(VALID.unequip)
+			u.id = "s1"
+			u.extra = 1
+			local cmd = good(p, u, "unequip extras")
+			check(cmd.id == nil and cmd.extra == nil and count(cmd) == 3)
+			e = copy(VALID.equip)
+			e.rev = -1
+			bad(p, e, "equip bad rev")
+			e.rev = nil
+			bad(p, e, "equip no rev")
+			u = copy(VALID.unequip)
+			u.rev = 1.5
+			bad(p, u, "unequip bad rev")
+		end,
+	},
+	{
+		name = "snapshot equipment: whitelist, default empty, cap",
+		run = function(p)
+			check(#p.encodeSnapshot(1, 6, 5, {}).equipment == 0)
+			local eq: { any } =
+				{ { slot = "head", instanceId = "e1", itemId = "helm", extra = { x = 1 }, price = 3 } }
+			local snap = p.encodeSnapshot(1, 6, 5, {}, eq)
+			check(
+				count(snap.equipment[1]) == 3
+					and snap.equipment[1].extra == nil
+					and snap.equipment[1] ~= eq[1]
+			)
+			local many = {}
+			for i = 1, p.MAX_EQUIPMENT + 5 do
+				table.insert(many, { slot = "s" .. i, instanceId = "e" .. i, itemId = "helm" })
+			end
+			check(#p.encodeSnapshot(1, 6, 5, {}, many).equipment == p.MAX_EQUIPMENT)
+			local msg = p.validateServerMessage(p.encodeSnapshot(1, 6, 5, {}, eq))
+			check(msg ~= nil and #msg.equipment == 1 and msg.equipment[1].slot == "head")
+			check(msg.equipment[1].extra == nil and count(msg.equipment[1]) == 3)
+		end,
+	},
+	{
+		name = "snapshot without equipment stays valid; bad equipment is rejected",
+		run = function(p)
+			local old = { t = "snapshot", rev = 1, w = 6, h = 5, stacks = { stack(1) } }
+			local m, e = p.validateServerMessage(old)
+			check(m ~= nil and e == nil and #m.equipment == 0 and #m.stacks == 1)
+			local function badEq(eq: any, label: string)
+				local r, err = p.validateServerMessage({
+					t = "snapshot",
+					rev = 1,
+					w = 6,
+					h = 5,
+					stacks = {},
+					equipment = eq,
+				})
+				check(r == nil and err == "bad_request", label)
+			end
+			badEq("x", "string equipment")
+			badEq({ 5 }, "entry not table")
+			badEq({ { slot = "a", instanceId = "i" } }, "missing itemId")
+			badEq({ { slot = 1, instanceId = "i", itemId = "h" } }, "numeric slot")
+			badEq({ { slot = "", instanceId = "i", itemId = "h" } }, "empty slot")
+			badEq({ { slot = "a", instanceId = {}, itemId = "h" } }, "table instanceId")
+			badEq({
+				{ slot = "a", instanceId = "i1", itemId = "h" },
+				{ slot = "a", instanceId = "i2", itemId = "h" },
+			}, "duplicate slot")
+			badEq({
+				{ slot = "a", instanceId = "i1", itemId = "h" },
+				{ slot = "b", instanceId = "i1", itemId = "h" },
+			}, "duplicate instanceId")
+			local many = {}
+			for i = 1, p.MAX_EQUIPMENT + 1 do
+				table.insert(many, { slot = "s" .. i, instanceId = "e" .. i, itemId = "h" })
+			end
+			badEq(many, "too many")
+			local ok = {}
+			for i = 1, p.MAX_EQUIPMENT do
+				table.insert(ok, { slot = "s" .. i, instanceId = "e" .. i, itemId = "h" })
+			end
+			local r = p.validateServerMessage({
+				t = "snapshot",
+				rev = 1,
+				w = 6,
+				h = 5,
+				stacks = {},
+				equipment = ok,
+			})
+			check(r ~= nil and #r.equipment == p.MAX_EQUIPMENT)
 		end,
 	},
 	{

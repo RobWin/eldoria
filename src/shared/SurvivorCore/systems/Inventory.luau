@@ -298,7 +298,12 @@ local function transact(player: Player, planned: any, write: () -> boolean): boo
 	return false
 end
 
-local function addQty(player: Player, itemId: string, amount: number): boolean
+-- Eldoria S2b-1: `entry` (optional) re-inserts ONE existing grid stack (same instanceId/extras,
+-- from equipment); amount must be 1 and a gate must be set. Without it the plan op is unchanged.
+local function addQty(player: Player, itemId: string, amount: number, entry: any?): boolean
+	if entry ~= nil and (capacityGate == nil or amount ~= 1) then
+		return false
+	end
 	local def = readDef(itemId)
 	if not def then
 		return false
@@ -316,7 +321,7 @@ local function addQty(player: Player, itemId: string, amount: number): boolean
 	local planned = nil
 	local gate = capacityGate
 	if gate ~= nil then
-		planned = gate.plan(player, { kind = "add", itemId = itemId, n = amount })
+		planned = gate.plan(player, { kind = "add", itemId = itemId, n = amount, entry = entry })
 		if planned == nil then
 			return false -- the grid refuses: nothing was written
 		end
@@ -452,12 +457,16 @@ end
 
 -- Add `amount` of an item; weight-checked. Returns true only if ALL were placed. Auto-pins
 -- hotbar-eligible items. This is the pickup path (gather grants, demo pickups, etc.).
-function Inventory.add(player: Player, itemId: string, amount: number?): boolean
+-- Eldoria S2b-1: optional `entry` = an existing stack to put back unchanged (see addQty).
+function Inventory.add(player: Player, itemId: string, amount: number?, entry: any?): boolean
 	local id = sanitizeItemId(itemId)
 	if id == "" then
 		return false
 	end
-	local ok = addQty(player, id, math.max(1, math.floor(tonumber(amount) or 1)))
+	if entry ~= nil and type(entry) ~= "table" then
+		return false
+	end
+	local ok = addQty(player, id, math.max(1, math.floor(tonumber(amount) or 1)), entry)
 	if getTotalQty(player, id) > 0 then
 		tryAutoHotbar(player, id)
 	end

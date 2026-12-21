@@ -36,7 +36,8 @@
 	  abducts; RightLowerArm rx > 0 bends the elbow up; UpperTorso ry > 0 twists left, rx < 0 leans forward;
 	  LowerTorso z < 0 forward, y < 0 down; RightHand rx < 0 points the blade to the ground.
 	- The RightHand keys above were first measured WITHOUT the -50 deg Tool.Grip; they were re-tuned once WITH
-	  that grip (see the GRIP CAVEAT in MeleePoseData.luau for what was and was not iterated).
+	  that grip (see the GRIP CAVEAT in MeleePoseData.luau for what was and was not iterated). The prototype grip
+	  is now -70 deg (WeaponGrips.luau) and the keys were compensated offline (oldKey * Rx(-20)); not run here.
 	The AnimationConstraint branch of jointFor/probe and the 6-heartbeat wait in probe() were added after that
 	run and are not yet executed in Studio. The runtime procedural swing (MeleeAnimator + MeleePoseDriver) uses
 	the same data and composition (CFrame.new(x, y, z) * CFrame.fromEulerAnglesYXZ).

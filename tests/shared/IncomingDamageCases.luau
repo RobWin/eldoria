@@ -1,0 +1,163 @@
+--!strict
+-- Incoming-damage hook (SurvivorCore systems/IncomingDamage) plus source-text guards for its callers.
+-- Armor reduces only damage a player receives. Runtime behaviour is not verified in a Studio playtest.
+-- Subject: { hook = fresh-loadable module, load = () -> module, read = readFile }.
+type Case = { name: string, run: (any) -> () }
+
+local function expect(condition: any, message: string)
+	if not condition then
+		error(message, 2)
+	end
+end
+
+local function count(text: string, needle: string): number
+	local n, from = 0, 1
+	while true do
+		local i = string.find(text, needle, from, true)
+		if i == nil then
+			return n
+		end
+		n += 1
+		from = i + #needle
+	end
+end
+
+local MOBS = "src/shared/SurvivorCore/systems/Mobs.luau"
+local COMBAT = "src/shared/SurvivorCore/systems/Combat.luau"
+local MODULE = "src/shared/SurvivorCore/systems/IncomingDamage.luau"
+local PORT = "src/server/EldoriaSurvivorCorePort.luau"
+
+local cases: { Case } = {
+	{
+		name = "IncomingDamage: no hook is identity; set(nil) resets",
+		run = function(s)
+			local m = s.load()
+			expect(m.apply({}, 10, "mob") == 10, "identity")
+			m.set(function()
+				return 1
+			end)
+			expect(m.apply({}, 10, "mob") == 1, "hook active")
+			m.set(nil)
+			expect(m.apply({}, 10, "mob") == 10, "reset to identity")
+		end,
+	},
+	{
+		name = "IncomingDamage: result is clamped to [0, raw]",
+		run = function(s)
+			local m = s.load()
+			m.set(function()
+				return -5
+			end)
+			expect(m.apply({}, 10, "x") == 0, "below zero -> 0")
+			m.set(function()
+				return 99
+			end)
+			expect(m.apply({}, 10, "x") == 10, "above raw -> raw")
+			m.set(function(_: any, raw: number)
+				return raw * 0.5
+			end)
+			expect(m.apply({}, 10, "x") == 5, "in range kept")
+		end,
+	},
+	{
+		name = "IncomingDamage: NaN, inf, non-number and raising hooks return raw",
+		run = function(s)
+			local m = s.load()
+			for _, bad in { 0 / 0, math.huge, -math.huge, "7", true } :: { any } do
+				m.set(function(): any
+					return bad
+				end)
+				expect(m.apply({}, 10, "x") == 10, "bad result " .. tostring(bad))
+			end
+			m.set(function(): any
+				error("boom")
+			end)
+			expect(m.apply({}, 10, "x") == 10, "raising hook")
+		end,
+	},
+	{
+		name = "IncomingDamage: invalid raw and nil player skip the hook",
+		run = function(s)
+			local m = s.load()
+			local calls = 0
+			m.set(function()
+				calls += 1
+				return 1
+			end)
+			expect(m.apply({}, 0, "x") == 0, "zero raw")
+			expect(m.apply({}, -3, "x") == -3, "negative raw")
+			expect(m.apply({}, math.huge, "x") == math.huge, "inf raw")
+			local nan = m.apply({}, 0 / 0, "x")
+			expect(nan ~= nan, "nan raw returned")
+			expect(m.apply({}, "9", "x") == "9", "non-number raw")
+			expect(m.apply(nil, 10, "x") == 10, "nil player")
+			expect(calls == 0, "hook never called for invalid input")
+		end,
+	},
+	{
+		name = "IncomingDamage: set rejects anything but a function or nil",
+		run = function(s)
+			local m = s.load()
+			for _, bad in { 5, "f", {}, true } :: { any } do
+				expect(not pcall(m.set, bad), "set(" .. tostring(bad) .. ") must raise")
+			end
+		end,
+	},
+	{
+		name = "S3 guards: one apply in landHit before TakeDamage, one in Combat player branch, none in Mobs.damage",
+		run = function(s)
+			local mobs = s.read(MOBS)
+			local landStart = string.find(mobs, "local function landHit", 1, true)
+			local landEnd = string.find(mobs, "local function cancelWindup", 1, true)
+			expect(landStart ~= nil and landEnd ~= nil, "landHit located")
+			local land = string.sub(mobs, landStart :: number, (landEnd :: number) - 1)
+			expect(count(land, "IncomingDamage.apply(") == 1, "exactly one apply in landHit")
+			expect(
+				(string.find(land, "IncomingDamage.apply(", 1, true) :: number)
+					< string.find(land, "hum:TakeDamage(", 1, true) :: number,
+				"apply before TakeDamage"
+			)
+			expect(count(land, "hum:TakeDamage(dealt)") == 1, "TakeDamage uses dealt")
+			expect(count(mobs, "IncomingDamage.apply(") == 1, "one apply in Mobs")
+			local dmgStart = string.find(mobs, "function Mobs.damage", 1, true)
+			expect(dmgStart ~= nil, "Mobs.damage located")
+			local nextFn = string.find(mobs, "\nfunction Mobs.", (dmgStart :: number) + 1, true) or #mobs
+			expect(
+				not string.find(string.sub(mobs, dmgStart :: number, nextFn), "IncomingDamage", 1, true),
+				"Mobs.damage has no apply"
+			)
+			local combat = s.read(COMBAT)
+			expect(count(combat, "IncomingDamage.apply(") == 1, "exactly one apply in Combat")
+			expect(count(combat, "IncomingDamage.apply(victim,") == 1, "player branch only")
+			expect(count(combat, "Mobs.damage(model, damage, attacker)") == 1, "mob branch unchanged")
+			expect(not string.find(combat, "wrapDamage", 1, true), "Combat names no wrapDamage")
+		end,
+	},
+	{
+		name = "S3 guards: module is require-free, Port sets the hook once inside startEquipment, no save writes",
+		run = function(s)
+			local mod = s.read(MODULE)
+			expect(string.sub(mod, 1, 9) == "--!strict", "--!strict")
+			for _, needle in { "require(", "game:", "game.", "script.", "script,", "task.", "wait(", "\r" } do
+				expect(not string.find(mod, needle, 1, true), "IncomingDamage contains " .. needle)
+			end
+			local port = s.read(PORT)
+			expect(count(port, "IncomingDamage).set(") == 1, "one set in the Port")
+			expect(count(port, ".set(") >= 1, "Port sets")
+			local a = string.find(port, "function Port.startEquipment", 1, true)
+			local b = string.find(port, "\nfunction Port.", (a :: number) + 1, true) or #port
+			local body = string.sub(port, a :: number, b)
+			expect(count(body, "IncomingDamage).set(") == 1, "set inside startEquipment")
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			local _, binds = string.gsub(server, 'Instance.new%("BindableFunction"%)', "")
+			expect(binds == 2, "two BindableFunctions")
+			for _, text in { mod, s.read(MOBS), s.read(COMBAT), port } do
+				for _, banned in { "SetAsync", "UpdateAsync", "RemoveAsync" } do
+					expect(not string.find(text, banned, 1, true), "save write " .. banned)
+				end
+			end
+		end,
+	},
+}
+
+return cases

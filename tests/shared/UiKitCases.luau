@@ -29,7 +29,7 @@ local cases: { Case } = {
 			for id in pairs(s.icons.specs) do
 				assert(s.items[id] ~= nil, "icon for unknown item " .. id)
 			end
-			assert(count(s.icons.specs) == 29, "expected 29 icon specs, got " .. count(s.icons.specs))
+			assert(count(s.icons.specs) == 38, "expected 38 icon specs, got " .. count(s.icons.specs))
 		end,
 	},
 	{

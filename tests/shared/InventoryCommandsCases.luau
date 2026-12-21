@@ -643,8 +643,8 @@ local cases: { Case } = {
 			local answer: any = "ok"
 			local calls = {}
 			local w = env(s, {
-				lootTake = function(_p: any, bagId: any, itemId: any)
-					table.insert(calls, { op = "lootTake", bagId = bagId, itemId = itemId })
+				lootTake = function(_p: any, bagId: any, itemId: any, n: any)
+					table.insert(calls, { op = "lootTake", bagId = bagId, itemId = itemId, n = n })
 					if answer == "raise" then
 						error("take boom")
 					end
@@ -662,7 +662,10 @@ local cases: { Case } = {
 			expect(w.inv.add(w.p, "Bread", 1), "add bread")
 			w.send({ op = "lootTake", bagId = 3, itemId = "Wood" })
 			expect(#w.sent == 0 and w.resyncs == 0, "ok: no reject and no extra resync")
-			expect(calls[1].bagId == 3 and calls[1].itemId == "Wood", "args passed through")
+			expect(
+				calls[1].bagId == 3 and calls[1].itemId == "Wood" and calls[1].n == nil,
+				"args passed through"
+			)
 			w.send({ op = "lootTakeAll", bagId = 4 })
 			expect(#w.sent == 0 and calls[2].bagId == 4 and calls[2].extra == nil, "takeAll ok")
 			for _, code in { "not_found", "not_allowed", "out_of_range", "full", "unavailable" } do
@@ -698,6 +701,20 @@ local cases: { Case } = {
 			w.send({ op = "lootTake", bagId = 0, itemId = "Wood" })
 			expectReject(w, "bad_request", "bagId 0")
 			expect(#calls == before, "not forwarded")
+			-- single take: a valid n is passed through, an invalid n is bad_request and not forwarded
+			w.cmds.forget(w.p)
+			answer = "ok"
+			w.send({ op = "lootTake", bagId = 3, itemId = "Wood", n = 1 })
+			expect(#calls == before + 1 and calls[#calls].n == 1, "n = 1 passed through")
+			w.send({ op = "lootTake", bagId = 3, itemId = "Wood", n = 9999 })
+			expect(#calls == before + 2 and calls[#calls].n == 9999, "n = MAX_COUNT passed through")
+			for _, bad in { 0, -1, 0 / 0, 1.5, 10000, math.huge, "1", true, {} } do
+				w.cmds.forget(w.p)
+				local n0 = #calls
+				w.send({ op = "lootTake", bagId = 3, itemId = "Wood", n = bad })
+				expectReject(w, "bad_request", "n " .. tostring(bad))
+				expect(#calls == n0, "invalid n not forwarded: " .. tostring(bad))
+			end
 		end,
 	},
 	{
@@ -806,8 +823,8 @@ local cases: { Case } = {
 		run = function(s)
 			local w
 			w = env(s, {
-				lootTake = function(p: any, bagId: any, itemId: any)
-					return w.service:takeEntry(p, bagId, itemId)
+				lootTake = function(p: any, bagId: any, itemId: any, n: any)
+					return w.service:takeEntry(p, bagId, itemId, n)
 				end,
 				lootTakeAll = function(p: any, bagId: any)
 					return w.service:takeAll(p, bagId)
@@ -854,6 +871,47 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "loot single take end-to-end: n=1 takes one unit per command, n > entry not_found, n = entry removes it",
+		run = function(s)
+			local w
+			w = env(s, {
+				lootTake = function(p: any, bagId: any, itemId: any, n: any)
+					return w.service:takeEntry(p, bagId, itemId, n)
+				end,
+			})
+			local d = w.service.deps
+			d.rootPosition = function()
+				return w.pos
+			end
+			d.send = w.deps.send
+			d.addBasket = w.grants.addBasket
+			d.gridRev = w.gate.revision
+			w.service:spawnBag(w.pos, { Bread = 5, Herb = 1 }, "drop", 99)
+			expect(w.service:openViewer(w.p, 1) == "ok", "window open")
+			w.send({ op = "lootTake", bagId = 1, itemId = "Bread", n = 1 })
+			expect(w.qty("Bread") == 1 and w.service:contents(1).Bread == 4, "1 of 5 taken, 4 left")
+			expect(w.last().t == "loot", "push, no reject")
+			-- a double click is two commands: each takes at most one unit
+			w.send({ op = "lootTake", bagId = 1, itemId = "Bread", n = 1 })
+			w.send({ op = "lootTake", bagId = 1, itemId = "Bread", n = 1 })
+			expect(w.qty("Bread") == 3 and w.service:contents(1).Bread == 2, "one unit per click")
+			w.send({ op = "lootTake", bagId = 1, itemId = "Bread", n = 3 })
+			expectReject(w, "not_found", "more than the entry holds")
+			expect(w.qty("Bread") == 3 and w.service:contents(1).Bread == 2, "unchanged after not_found")
+			w.send({ op = "lootTake", bagId = 1, itemId = "Bread", n = 2 })
+			expect(w.qty("Bread") == 5 and w.service:contents(1).Bread == nil, "n = entry removes the entry")
+			expect(w.service:contents(1).Herb == 1, "other entries stay")
+			-- invalid n never reaches the service
+			w.send({ op = "lootTake", bagId = 1, itemId = "Herb", n = 0 })
+			expectReject(w, "bad_request", "n = 0")
+			expect(w.service:contents(1).Herb == 1 and w.qty("Herb") == 0, "nothing moved")
+			-- whole entry path unchanged: no n takes the rest, the bag empties and closes
+			w.send({ op = "lootTake", bagId = 1, itemId = "Herb" })
+			expect(w.qty("Herb") == 1 and w.service:count() == 0, "whole entry, bag gone")
+			expect(w.last().t == "lootClosed", "window closed by the server")
+		end,
+	},
+	{
 		name = "G3c-2 guards: EldoriaServer wires the loot deps (addBasket cannot raise after the grant)",
 		run = function(s)
 			local server = s.read("src/server/EldoriaServer.server.luau")
@@ -876,7 +934,11 @@ local cases: { Case } = {
 			expect(string.find(bags, "remote:FireClient(player, message)", 1, true), "send wired")
 			expect(string.find(bags, "SurvivorCorePort.revision(player)", 1, true), "gridRev wired")
 			local cmds = slice(server, "local inventoryCommands = InventoryCommands.new(", "\n})\n")
-			expect(string.find(cmds, "groundBags:takeEntry(p, bagId, itemId)", 1, true), "lootTake wired")
+			expect(string.find(cmds, "lootTake = function(p, bagId, itemId, n)", 1, true), "lootTake takes n")
+			expect(
+				string.find(cmds, "groundBags:takeEntry(p, bagId, itemId, n)", 1, true),
+				"lootTake wired with n"
+			)
 			expect(string.find(cmds, "groundBags:takeAll(p, bagId)", 1, true), "lootTakeAll wired")
 			expect(string.find(cmds, "groundBags:closeViewer(p, bagId)", 1, true), "lootClose wired")
 			local removing = slice(
@@ -1096,6 +1158,161 @@ local cases: { Case } = {
 				string.find(removing, "lastPushedRev[player] = nil", 1, true),
 				"revision cleared on PlayerRemoving"
 			)
+		end,
+	},
+	{
+		name = "S2b-2b equip/unequip routing: args, ok answers nothing, resync always, token cost",
+		run = function(s)
+			local calls = {}
+			local w = env(s, {
+				equip = function(_p: any, id: any, slot: any)
+					table.insert(calls, { "equip", id, slot })
+					return true, nil, {}
+				end,
+				unequip = function(_p: any, slot: any)
+					table.insert(calls, { "unequip", slot })
+					return true, nil, {}
+				end,
+			})
+			w.send({ op = "equip", id = "c1", slot = "head", rev = w.rev() })
+			w.send({ op = "unequip", slot = "head", rev = w.rev() })
+			w.send({ op = "equip", id = "c2", rev = w.rev() })
+			expect(#calls == 3, "three calls")
+			expect(calls[1][2] == "c1" and calls[1][3] == "head", "equip args")
+			expect(calls[2][1] == "unequip" and calls[2][2] == "head", "unequip args")
+			expect(calls[3][3] == nil, "slot optional")
+			expect(#w.sent == 0 and w.resyncs == 3, "no reject, one resync each")
+			-- stale: dep not called
+			w.send({ op = "equip", id = "c1", rev = w.rev() + 1 })
+			expectReject(w, "stale", "stale equip")
+			expect(#calls == 3, "stale equip never reaches the dep")
+			-- token cost: a burst without clock advance is limited
+			local w2 = env(s, {
+				equip = function()
+					return true, nil, {}
+				end,
+			})
+			for _ = 1, 6 do
+				w2.cmds.handle(w2.p, { op = "equip", id = "c1", rev = w2.rev() })
+			end
+			expectReject(w2, "rate_limited", "equip costs a token")
+			expect(w2.resyncs == 5, "five admitted")
+		end,
+	},
+	{
+		name = "S2b-2b equip code mapping, raise, missing deps and limbo spill",
+		run = function(s)
+			for code, want in
+				{
+					not_found = "not_found",
+					full = "full",
+					not_allowed = "not_allowed",
+					bad_request = "bad_request",
+					weird = "unavailable",
+					[""] = "unavailable",
+				}
+			do
+				local w = env(s, {
+					unequip = function()
+						return false, if code == "" then 5 else code, {}
+					end,
+				})
+				w.send({ op = "unequip", slot = "head", rev = w.rev() })
+				expectReject(w, want, "code " .. code)
+				expect(w.resyncs == 1, "resync after a reject")
+			end
+			local w = env(s, {
+				equip = function()
+					error("boom")
+				end,
+			})
+			w.send({ op = "equip", id = "c1", rev = w.rev() })
+			expectReject(w, "unavailable", "raise")
+			expect(w.resyncs == 1 and #w.warns > 0, "raise resyncs and warns")
+			local w3 = env(s)
+			w3.send({ op = "equip", id = "c1", rev = w3.rev() })
+			expectReject(w3, "unavailable", "missing equip")
+			w3.send({ op = "unequip", slot = "head", rev = w3.rev() })
+			expectReject(w3, "unavailable", "missing unequip")
+			expect(w3.resyncs == 2, "missing deps still resync")
+			local w4 = env(s, {
+				equip = function()
+					return false, "unavailable", { IronHelm = 1, [5] = 2 }
+				end,
+			})
+			w4.send({ op = "equip", id = "c1", rev = w4.rev() })
+			expectReject(w4, "unavailable", "limbo")
+			expect(#w4.spills == 1 and w4.spills[1].IronHelm == 1, "limbo spilled")
+			expect(w4.spills[1][5] == nil, "malformed limbo entry not spilled")
+			local w5 = env(s, {
+				equip = function()
+					return true, nil, {}
+				end,
+			})
+			w5.send({ op = "equip", id = "c1", rev = w5.rev() })
+			expect(#w5.spills == 0, "empty limbo not spilled")
+		end,
+	},
+	{
+		name = "S2b-2b guards: Port owns the equipment owner; remotes, Port.add, hooks and saves unchanged",
+		run = function(s)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			local port = s.read("src/server/EldoriaSurvivorCorePort.luau")
+			local cmdsText = s.read("src/server/InventoryCommands.luau")
+			for _, needle in { "InventoryGate", "InventoryGrants", "EquipmentOwner", "CooldownGate" } do
+				expect(not string.find(server, needle, 1, true), "EldoriaServer names " .. needle)
+			end
+			expect(count(port, "require(script.Parent.EquipmentOwner)") == 1, "Port requires the owner once")
+			local remotes = 0
+			for _, path in ipairs(s.listAll("src")) do
+				local text = s.read(path)
+				remotes += count(text, 'Instance.new("RemoteEvent")')
+				remotes += count(text, 'Instance.new("RemoteFunction")')
+				remotes += count(text, 'Instance.new("UnreliableRemoteEvent")')
+				if
+					path ~= "src/server/EldoriaSurvivorCorePort.luau"
+					and path ~= "src/server/EquipmentOwner.luau"
+					and string.find(path, "^src/server/")
+				then
+					expect(not string.find(text, "EquipmentOwner.new(", 1, true), path .. " builds the owner")
+				end
+			end
+			expect(remotes == 4, "remote count stays 4, got " .. remotes)
+			expect(count(port, "Port.add(") == 2, "Port.add( exactly twice")
+			local _, subs = string.gsub(port, 'on%("inventory:changed"', "")
+			expect(subs == 1, "one inventory:changed subscription")
+			for _, text in { server, port, cmdsText, s.read("src/server/EquipmentOwner.luau") } do
+				for _, banned in { "SetAsync", "UpdateAsync", "RemoveAsync" } do
+					expect(not string.find(text, banned, 1, true), "save write " .. banned)
+				end
+			end
+			-- Wiring order and seams.
+			local startAt = string.find(server, "SurvivorCorePort.startEquipment(", 1, true)
+			local newAt = string.find(server, "InventoryCommands.new(", 1, true)
+			expect(startAt and newAt and startAt < newAt, "startEquipment before InventoryCommands.new")
+			local cmds = slice(server, "local inventoryCommands = InventoryCommands.new(", "\n})\n")
+			expect(string.find(cmds, "SurvivorCorePort.equip(p, id, slot)", 1, true), "equip wired")
+			expect(string.find(cmds, "SurvivorCorePort.unequip(p, slot)", 1, true), "unequip wired")
+			local forget = slice(port, "function Port.forget(player)", "\nend\n")
+			local eqAt = string.find(forget, "equipment.forget", 1, true)
+			local ledAt = string.find(forget, "ledgers[player] = nil", 1, true)
+			expect(eqAt and ledAt and eqAt < ledAt, "Port.forget forgets equipment first")
+			local snap = slice(port, "function Port.gridSnapshot(", "\nend\n")
+			expect(string.find(snap, "pcall(equipment.view, player)", 1, true), "snapshot view under pcall")
+			local body = slice(port, "local function replaceBody(", "\nend\n")
+			local recAt = string.find(body, "equipment.reconcileReplace", 1, true)
+			local setAt = string.find(body, "ledgers[player] =", 1, true)
+			expect(recAt and setAt and recAt < setAt, "reconcile before the ledger is set")
+			expect(string.find(body, 'reason = "equipped"', 1, true), "reason equipped")
+			local death = slice(port, "function Port.drainForDeath(", "\nend\n")
+			expect(string.find(death, "pcall(equipment.deathDrop, player)", 1, true), "death drop merged")
+			local loaded = slice(port, "function Port.startEquipment(", "\nend\n")
+			expect(string.find(loaded, 'GetAttribute("EldoriaLoadState")', 1, true), "load-state seam")
+			local dispatch = slice(cmdsText, "local function dispatch(", "\n\tend\n")
+			local staleAt = string.find(dispatch, "cmd.rev ~= currentRevision(player)", 1, true)
+			local eqOpAt = string.find(dispatch, "equipOp(player, cmd)", 1, true)
+			local dropAt = string.find(dispatch, "drop(player, cmd)", 1, true)
+			expect(staleAt and eqOpAt and dropAt and staleAt < eqOpAt and eqOpAt < dropAt, "dispatch order")
 		end,
 	},
 }
