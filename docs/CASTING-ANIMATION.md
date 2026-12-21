@@ -9,7 +9,7 @@ numbers below are targets or constraints read from the current source, not measu
 - `ElderStaff` (`src/shared/Eldoria/ItemData.luau`): Tool, Damage 26, `twoHanded = true`, NO `weaponType`. It is
   a melee item today and plays the default toolslash with an immediate send (`MeleeAnimations.hasAnimation(nil)`
   is false). `makeToolInstance` (`EldoriaServer.server.luau`) builds it through the generic branch (1x1x4 handle,
-  0.6x0.6x2 blade) with the legacy -50 deg grip, because the grip is only set when `weaponType ~= nil`.
+  0.6x0.6x2 blade) with Roblox's default `Tool.Grip` (no pitch): the server writes a grip only when `weaponType ~= nil` (`EldoriaServer.server.luau:428-430`). The -50 deg value is only what `WeaponGrips.get("staff")` returns, and the server never calls it for the staff.
 - `weaponType` is only `sword` or `axe`. The allowlist is spread over `MeleeAnimations.weapons`,
   `MeleePoseData.animations`, `WeaponGrips.byType` and the tests (`CatalogCases` allows only sword/axe and pins
   `ElderStaff.weaponType == nil`).
@@ -29,7 +29,7 @@ numbers below are targets or constraints read from the current source, not measu
    consumes costs once, a replayed or invalid intent mutates nothing. Presentation never decides cost or effect.
 3. **Timing constraints already enforced by tests** (a staff must fit them, or the tests change deliberately):
    `hitDelay <= 0.15` (`MeleeDriverCases`), TrailOn 0.06-0.09 and strike (Hit - TrailOn) 0.04-0.06
-   (`MeleePoseDataCases`), last key < 0.6 and <= duration, neutral first/last key, pop guard 60 deg/frame/field.
+   (`MeleePoseDataCases`), last key < 0.6 and <= duration, neutral first/last key; the pop guard (60 deg/frame/field) is in `MeleeDriverCases`.
    With `hitDelay = 0.15` the raise plus hold therefore ends by about 0.09 s: a "channel" longer than that does
    not fit this driver.
 4. **Grip rule.** `Handle = Hand * Rx(-90) * Grip^-1` with `Grip = CFrame.new(x, y, z) * Rx(gripPitchDeg)`. The
@@ -43,7 +43,7 @@ numbers below are targets or constraints read from the current source, not measu
 
 ## Why no data was added in this change
 
-Plan check (Opus/Fable advisor) found that adding the staff data is not small and safe yet:
+Plan check (advisor) found that adding the staff data is not small and safe yet:
 
 - It touches pins in four test files that sibling weapon branches (dagger, hammer, spear, bow) also edit:
   `MeleePoseDataCases` count 5, `MeleeDriverCases` count 5 and grip-write counts, `WeaponGripCases` (`staff` is
@@ -68,7 +68,7 @@ If clearance of the prototype shaft fails, stop; do not change server code to fi
    ability exists?
 5. One-handed or two-handed presentation (`twoHanded = true` in the item).
 6. Optional melee bash as a second step.
-7. Spell effects, VFX, projectiles: out of scope; the Toolbox asset Arcane_amethyst_staff is not wired.
+7. Spell effects, VFX, projectiles: out of scope; the first-party candidate Arcane_amethyst_staff (GEAR-007, `ENVIRONMENT-SLICE-CATALOG.md`) is not wired.
 
 ## Next slice (once the decisions are made)
 
