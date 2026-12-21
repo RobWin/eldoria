@@ -1,13 +1,33 @@
 # Greenvale trim-sheet kit: Studio import test (procedure, not executed)
 
-Status: **written, not run.** No Studio import, no upload happened. This is a script-free manual procedure for a disposable test place. It needs explicit owner approval (via the main session) for **any upload** of the three PNGs or any mesh. Never use the published place named "Eldoria" (placeId 139294693100935); use a fresh unsaved or local-file place (for example a copy of `eldoria-landscape-test.rbxl`). Do not run `execute_luau` or any plugin on the Eldoria place.
+Status: **partly executed once (2026-12-21, by the main "Landschaft" session; results below, reported to this session, not re-measured here).** The procedure below is script-free and manual. Any upload needs explicit owner approval via the main session.
+
+## Result of the first run (2026-12-21)
+
+Run by the main session in a local disposable copy of a place (nothing in the published place), measured through Studio (Edit DataModel). Uploaded with Open Cloud to the owner's user account, both moderation **Approved**: the flat fence `env-greenvale-fence-wood.glb` = asset `87116552935586`; the textured `env-greenvale-willowmill.glb` (trim-sheet build, 4.76 MB) = asset `91419017468959`. Only the meshes were uploaded through the importer; the PNGs were not uploaded separately.
+
+| Item | Result |
+| --- | --- |
+| Importer setting | default GLB import, **no scale setting changed: 1 file unit = 1 stud**. Confirmed for GLB default import (this one test, one asset family). |
+| Fence segment | MeshSize 16.0 x 4.93 x 1.01, two MeshParts |
+| millhouse | 52.357 x 32.115 x 38.821 (expected 52.4 x 32.1 x 38.8) |
+| waterwheel / headrace-flume / tail-race | 8.607 x 14.908 x 14.908 / 7.5 x 21 x 26.125 / 8.885 x 3.893 x 32 |
+| Assembled Willowmill bounding box | 59.42 x 32.11 x 52.20 (Roblox X, Y up, Z depth) |
+| Material | all four Willowmill MeshParts got a **SurfaceAppearance** with ColorMap, NormalMap, RoughnessMap and MetalnessMap non-empty; `MeshPart.TextureID` empty. The MetalnessMap was **not authored by us** (importer-generated, content not checked). |
+| Flat-colour fence | no SurfaceAppearance, Color default grey (0.639, 0.635, 0.647): **flat palette colours do not survive import**, which is why textured ids need the trim sheet. |
+| Parts on arrival | Anchored = false; the model arrived with an arbitrary yaw (millhouse 22.29 degrees about Y, LookVector -0.379, 0, -0.925); models arrive as packages (`isPackage` true). Repairs exist only in the local copy. |
+| Look | one screenshot in Studio lighting: timber frame, plaster, stone, tile and blue shutters read well. Still blockout-plus, not production art. |
+
+**Not checked (still open):** front direction against a recorded asymmetric feature (the yaw above is unexplained), collision fidelity with the `-collision.glb` proxies, pivot semantics, seams and cell bleed, vertex-colour behaviour (applied or not), tangents for normal maps, performance, a second realm. Anchoring and yaw must be set on import by hand until a post-import step exists.
+
+The sections below are the original procedure; where the result above answers them, the result wins. Never use the published place named "Eldoria" (placeId 139294693100935); use a fresh unsaved or local-file place (for example a copy of `eldoria-landscape-test.rbxl`). Do not run `execute_luau` or any plugin on the Eldoria place.
 
 ## 0. Prepare (local only)
 
 1. `node tools/assets.mjs prepare env-greenvale-willowmill` (also `-kingsbridge`, `-sunken-abbey`, `-rock-b`): produces `assets/export/<id>.glb` with embedded albedo, normal and roughness (about 4.5 MB). Collision GLBs are `<id>-collision.glb` (no materials).
 2. Optional, for the normal-map step only: re-export with tangents. In the generated `.blend` run Blender's glTF exporter with "Tangents" enabled, or temporarily add `export_tangents=True` to a **copy** of the export call; do not edit `tools/blender_asset.py`.
 
-## 1. Unit scale (the open question)
+## 1. Unit scale (confirmed for default GLB import by the first run; this one test)
 
 Facts: the GLB holds stud numbers (1 file unit = 1 stud = 0.28 m; the fence segment is 16.0 wide, Kingsbridge collision 176.0). glTF itself is defined in metres. The 3D Importer (docs, 2026-12) has **General > File geometry > Scale Unit, default "Studs"**. The older ENV kit uses metre FBX with Scale Unit = Meter.
 
@@ -28,7 +48,7 @@ What to measure and expected values (Roblox Y is up; Blender y becomes Roblox Z)
 
 Also measure with a 16-stud Part next to it (`Part.Size = 16,16,16`) and the R15 avatar (about 5.2 studs tall) as a human reference: the millhouse front door should be about 2 x 4.4 studs.
 
-Record the setting that produced the expected sizes in `docs/GREENVALE-HERO-KIT.md` ("Scale"), then update both conventions (stud GLB vs metre FBX). Until then, two scale conventions coexist.
+The first run read the expected sizes with the default import (no Scale Unit change), so stud GLBs import 1:1. The metre-FBX route of the older ENV kit is a different pipeline and was not tested; two conventions still coexist for those assets.
 
 ## 2. Orientation and pivots
 
@@ -70,4 +90,4 @@ Uploads: textures must be uploaded as images to be used in a SurfaceAppearance. 
 
 ## 6. Limits
 
-Nothing here was executed. glTF-to-Studio behaviour for materials and vertex colour is documented only generally; treat every expected value above as a hypothesis until measured.
+Only the first run above was executed, once, by the main session, on one textured asset and one flat asset. Everything marked "not checked" remains a hypothesis; the Crownkeep and Ashlands kits may cite the unit-scale and SurfaceAppearance results, not the rest.
