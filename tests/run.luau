@@ -235,6 +235,79 @@ for _, case in ipairs(require("./shared/PolicyGateCases")) do
 	table.insert(suites, { case = case, subject = policyGate })
 end
 
+-- Unwired ProfileStore copy (ADR-0019): baseline of its import-time side effects under recording fakes.
+local function loadProfileStore(isStudio: boolean): any
+	local rec = {
+		services = {} :: { [string]: boolean },
+		getDataStore = {} :: { string },
+		setAsync = {} :: { { store: string, key: string } },
+		heartbeatConnects = 0,
+		bindToClose = 0,
+		messagingCalls = 0,
+		module = nil :: any,
+	}
+	local fakeServices: { [string]: any } = {
+		DataStoreService = {
+			GetDataStore = function(_, name: string)
+				table.insert(rec.getDataStore, name)
+				return {
+					SetAsync = function(_, key: string)
+						table.insert(rec.setAsync, { store = name, key = key })
+					end,
+				}
+			end,
+		},
+		MessagingService = {
+			SubscribeAsync = function()
+				rec.messagingCalls += 1
+			end,
+			PublishAsync = function()
+				rec.messagingCalls += 1
+			end,
+		},
+		HttpService = {},
+		RunService = {
+			IsStudio = function()
+				return isStudio
+			end,
+			Heartbeat = {
+				Connect = function()
+					rec.heartbeatConnects += 1
+					return { Disconnect = function() end }
+				end,
+			},
+		},
+	}
+	local fakeGame = {
+		PlaceId = 0,
+		JobId = "test-job",
+		GetService = function(_, name: string)
+			rec.services[name] = true
+			return fakeServices[name]
+		end,
+		BindToClose = function()
+			rec.bindToClose += 1
+		end,
+	}
+	local fakeTask = {
+		spawn = function(fn: any, ...)
+			fn(...)
+		end,
+		wait = function()
+			return 0
+		end,
+	}
+	rec.module = luau.load(fs.readFile("src/server/ProfileStore.luau"), {
+		debugName = "ProfileStore",
+		environment = { game = fakeGame, script = { Name = "ProfileStore" }, task = fakeTask },
+		injectGlobals = true,
+	})()
+	return rec
+end
+for _, case in ipairs(require("./shared/ProfileStoreLoadCases")) do
+	table.insert(suites, { case = case, subject = { load = loadProfileStore } })
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case

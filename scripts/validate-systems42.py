@@ -65,7 +65,7 @@ for num, pid, plan in rows:
 missing = (set(range(1, 22)) | set(range(24, 41))) - seen
 if missing:
     errors.append(f"Missing original backlog trace rows: {sorted(missing)}")
-for prefix, count in (("FR", 55), ("QR", 25), ("GOAL", 18), ("DT", 12), ("BB", 55), ("EIF", 7), ("CTX", 1), ("DR", 16)):
+for prefix, count in (("FR", 55), ("QR", 25), ("GOAL", 18), ("DT", 12), ("BB", 55), ("EIF", 7), ("CTX", 1), ("DR", 17)):
     for n in range(1, count + 1):
         if f"{prefix}-{n:03}" not in pages:
             errors.append(f"Missing original requirement {prefix}-{n:03}")
@@ -78,7 +78,7 @@ for adr_file in (ROOT / "docs/adr").glob("*.md"):
             errors.append(f"Duplicate canonical ADR number: {number.group(1)}")
         adr_ids.add(number.group(1))
 # Ensure canonical ADRs and their typed projections do not silently diverge.
-for n in range(4, 19):
+for n in range(4, 20):
     pid = f"DR-{n-2:03}"
     canonical = list((ROOT / "docs/adr").glob(f"{n:04}-*.md"))
     if len(canonical) != 1 or pid not in pages:

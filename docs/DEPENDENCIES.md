@@ -41,11 +41,13 @@ The pinned dashboard requirements file declares Flask 3.1.3, PyYAML 6.0.3, Markd
 
 SurvivorCore v0.10.0-derived MIT code is maintained as Eldoria source under ADR-0017 in src/shared/SurvivorCore. Provenance commit a0133473e3ce93fc805c9faf872cb750df1e11f5; retain full MIT notice and copyright (LICENSES/SurvivorCore-MIT.txt, init header, THIRD-PARTY-NOTICES.md). This is copied source, not a pesde runtime package. Selected Inventory, Mobs, Combat, Crafting, Harvesting, Progression, Achievements, Quests, SurvivalStats and Movement are used through EldoriaSurvivorCorePort. Upstream root boot, client UI, ToolEquip and lethal consequences are excluded/not started. The tree is compile-checked but excluded from full format/lint until migration S3; address in #39/#40. The separate pinned upstream CI demo remains a comparison artifact. Persistence writes OFF; no production readiness. See [review](evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md).
 
+ProfileStore v1.0.3 (MadStudioRoblox/ProfileStore commit 45c9847cbcf1fc260369c50eb335aba7c35aecdd, Apache-2.0, no NOTICE file, reviewed 2026-12-21) is copied verbatim to src/server/ProfileStore.luau under ADR-0019 and is not wired: nothing requires it, because upstream does work at `require` (Studio write to a `____PS` DataStore, Heartbeat connection, BindToClose). It is excluded from stylua/selene until adapted; guards allow only that exact path to contain write calls. Licence: LICENSES/ProfileStore-Apache-2.0.txt, THIRD-PARTY-NOTICES.md. It is not a pesde package.
+
 ## Target candidates (not installed)
 
 | Capability | Candidate(s) | Gate |
 | --- | --- | --- |
-| Profile persistence | ProfileStore OR Lyra | #12 compare failure/recovery and choose one |
+| Profile persistence | ProfileStore (selected, copied verbatim to src/server/ProfileStore.luau, unwired, ADR-0019); Lyra not selected | #12 fault-matrix evidence before wiring |
 | Grid inventory / hotbar | GridPack reference, InventoryMaker, Stoway, SurvivorCore | #24, #28, #40; one authority |
 | UI | React Luau OR Fusion | #26, #36; choose one |
 | Melee / projectiles | ShapecastHitbox, FastCast2 | #9, #34, #40; fill verified gaps only |

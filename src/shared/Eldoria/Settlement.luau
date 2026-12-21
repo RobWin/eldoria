@@ -39,7 +39,7 @@
 	  * Upgrade: workbench level 1->2 costs Wood 20 + Stone 10, 2->3 costs Stone 30 + Herb 10, paid
 	    from the player inventory (not the stash). Only the level changes.
 
-	Not here: session lock / fencing / durable commit (belongs to #12, ProfileStore or Lyra decision
+	Not here: session lock / fencing / durable commit (belongs to #12, persistence store decision
 	pending), authority over who may call, and any transport.
 ]]
 
