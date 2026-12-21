@@ -284,6 +284,22 @@ end
 local VisualAssets = require(game:GetService("ServerStorage").EldoriaAssets.AssetLibrary)
 local WeaponGrips = require(ReplicatedStorage.Eldoria.WeaponGrips)
 
+-- INTERIM (PR 72 item-registry decision): IronSword visual built from an uploaded mesh. Explicit preload from
+-- this composition root; it returns immediately and never delays onPlayerAdded. Tools made before it finishes
+-- (or after a failure) use the prototype parts. See docs/MELEE-ANIMATION.md, "v3 longsword, code mesh path".
+local CodeWeaponVisual = require(script.Parent.CodeWeaponVisual)
+local CodeWeapons = CodeWeaponVisual.new({
+	data = require(ServerStorage.EldoriaAssets.CodeWeaponMeshes),
+	createMeshPart = function(meshId)
+		return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(meshId))
+	end,
+	spawn = task.spawn,
+	delay = task.delay,
+	timeoutSeconds = 15,
+	warn = warn,
+})
+CodeWeapons.preload()
+
 -- Prototype tools only (approved templates keep their authored Grip); data in WeaponGrips.luau.
 local function prototypeGrip(weaponType)
 	local grip = WeaponGrips.get(weaponType)
@@ -319,7 +335,15 @@ local function makeToolInstance(player, itemId)
 
 	local weaponTemplate = VisualAssets.GetWeapon(itemId)
 	local tool = weaponTemplate and weaponTemplate:Clone() or Instance.new("Tool")
-	tool:SetAttribute("EldoriaVisualStatus", weaponTemplate and "Approved" or "Prototype")
+	-- Precedence: Approved Studio template > code mesh (non-yielding get, after the ledger/duplicate gates) > prototype.
+	local codeMesh, codeEntry
+	if not weaponTemplate then
+		codeMesh, codeEntry = CodeWeapons.get(itemId)
+	end
+	tool:SetAttribute(
+		"EldoriaVisualStatus",
+		if weaponTemplate then "Approved" elseif codeMesh then "CodeMesh" else "Prototype"
+	)
 	tool.Name = data.Name
 	tool:SetAttribute("ItemId", itemId)
 	-- SurvivorCore Combat resolves the weapon def from _ItemId (vendor Combat.luau:80).
@@ -328,7 +352,19 @@ local function makeToolInstance(player, itemId)
 	tool:SetAttribute("HarvestBonus", data.HarvestBonus or 0)
 	tool.ToolTip = data.Description
 
-	if not weaponTemplate and string.find(itemId, "Sword", 1, true) then
+	if codeMesh and codeEntry then
+		-- Code mesh (exclusive branch): the mesh is the Handle, no Blade/Guard children. Pitch from WeaponGrips.
+		codeMesh.Name = "Handle"
+		codeMesh.Size = Vector3.new(codeEntry.size.x, codeEntry.size.y, codeEntry.size.z)
+		codeMesh.Anchored = false
+		codeMesh.Massless = true
+		codeMesh.CanCollide = false
+		codeMesh.CanTouch = false
+		codeMesh.CanQuery = false
+		codeMesh.Parent = tool
+		tool.Grip = CFrame.new(0, 0, codeEntry.gripPosZ)
+			* CFrame.Angles(math.rad(WeaponGrips.get(codeEntry.weaponType).gripPitchDeg), 0, 0)
+	elseif not weaponTemplate and string.find(itemId, "Sword", 1, true) then
 		-- Prototype sword: grip, cross-guard and blade (blade points along -Z, the default tool forward).
 		local function part(name, size, color, material)
 			local p = Instance.new("Part")

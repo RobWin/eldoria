@@ -469,9 +469,15 @@ local cases: { Case } = {
 			local server = s.read("src/server/EldoriaServer.server.luau")
 			local grips = select(2, string.gsub(server, "tool%.Grip = prototypeGrip%(data%.weaponType%)", ""))
 			assert(grips == 2, "exactly the sword prototype and the gated melee prototype set the grip")
+			-- Deliberate: a third write is the INTERIM code-mesh branch (CodeWeaponVisual, IronSword v3). It reads the
+			-- pitch from WeaponGrips and is pinned in CodeWeaponVisualCases; approved templates still keep their grip.
 			assert(
-				select(2, string.gsub(server, "tool%.Grip =", "")) == 2,
-				"no other Grip write (approved templates keep their authored grip)"
+				select(2, string.gsub(server, "tool%.Grip =", "")) == 3,
+				"no other Grip write (approved templates keep their authored grip; code-mesh branch is the third)"
+			)
+			assert(
+				contains(server, "WeaponGrips.get(codeEntry.weaponType).gripPitchDeg"),
+				"the code-mesh grip pitch comes from WeaponGrips"
 			)
 			assert(not contains(server, "math.rad(-50)"), "no hard-coded grip pitch left in the server")
 			assert(

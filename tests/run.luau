@@ -1017,6 +1017,22 @@ for _, case in ipairs(require("./shared/EquipmentVisualsCases")) do
 	})
 end
 
+-- Code-mesh weapon visual (INTERIM): pure data + injected preload/get, fakes for spawn/delay/createMeshPart.
+local codeWeaponMeshes = luau.load(fs.readFile("src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau"), {
+	debugName = "CodeWeaponMeshes",
+	injectGlobals = true,
+})()
+local codeWeaponVisual = luau.load(fs.readFile("src/server/CodeWeaponVisual.luau"), {
+	debugName = "CodeWeaponVisual",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/CodeWeaponVisualCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { visual = codeWeaponVisual, data = codeWeaponMeshes, read = fs.readFile },
+	})
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case
