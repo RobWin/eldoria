@@ -1,0 +1,1146 @@
+{
+  "id": "eldoria-weapon-hammer-human-warhammer-v1",
+  "kind": "WEAPON",
+  "name": "Human warhammer v1",
+  "category": "weapon",
+  "arsenalId": "H12",
+  "arsenalLengthStuds": 3.5,
+  "arsenalLengthNote": "WEAPON-ARSENAL.md target length; the build length is lengthStuds below (owner brief asked 2.5-3.4 studs per variant, human ~3.1)",
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": null,
+  "gearIdNote": "no GEAR id assigned (none invented)",
+  "source": "assets/source/eldoria-weapon-hammer-human-warhammer-v1.blend",
+  "sourceSha256": "d086a3300ebfd715759106e8426cc87bf67fbdce4d37b291a1c80c25621d66ce",
+  "generator": "tools/gen/build_hammer_set.py",
+  "generatorParams": "PARAMS['eldoria-weapon-hammer-human-warhammer-v1'] in the generator",
+  "sharedModule": "tools/gen/weapon_bake_lib.py (frozen; hammer materials are registered by the generator, recipes derived from the library steel/bone/hide recipes and scaled)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels (concept boards not read, rule LS-5)",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build convention: middle of the hand grip at the Blender origin)",
+  "triangles": 1822,
+  "vertexCount": 1087,
+  "maxTriangles": 3000,
+  "triangleCapNote": "3000: weapon budget per AMENDMENTS 5 (owner to confirm)",
+  "meshSha256": "97a4f17fe437edf65261e9e215a9e8369340c3055006096b1597b2a83c4c4039",
+  "geometryDeterministic": true,
+  "lengthM": 0.868,
+  "lengthStuds": 3.1,
+  "expectedMeshSizeStuds": {
+    "exportedAxes": [
+      0.333,
+      0.947,
+      3.1
+    ],
+    "axisOrder": "FBX raw (x, y, z) = (thickness, head axis, length)",
+    "predictedRenderedAxes": [
+      0.333,
+      0.947,
+      3.1
+    ],
+    "note": "bbox of the exported mesh in studs. The exported FBX is in cm (unitScaleFactor 1.0, 1 stud = 28 cm = 0.28 m): an UNSCALED import is 28x too large",
+    "unscaledImportWouldBeStuds": [
+      9.32,
+      26.52,
+      86.8
+    ]
+  },
+  "fbxUnitNote": "FBX units are cm; Studio imports 1 FBX unit = 1 stud unless scaled: expect MeshSize in studs (expectedMeshSizeStuds); a MeshSize 28x larger means the 1/28 scale was not applied",
+  "head": {
+    "family": "warhammer",
+    "symmetricAboutHeadAxis": false,
+    "headAxisPlusZM": 0.1352,
+    "headAxisMinusZM": -0.13,
+    "note": "build +Z maps to raw FBX +Y; see headAxisPlusZM / headAxisMinusZM"
+  },
+  "haft": {
+    "lengthM": 0.868,
+    "buttToGripCentreM": 0.154
+  },
+  "grip": {
+    "gripFromButtStuds": 0.55,
+    "gripFromButtM": 0.154,
+    "buttBehindHandStuds": 0.55,
+    "gripRelativeToBboxCentrePredictedRendered": {
+      "m": [
+        0.0,
+        -0.0026,
+        0.28
+      ],
+      "studs": [
+        0.0,
+        -0.009,
+        1.0
+      ]
+    },
+    "impliedGripPosZEquivalentStuds": 1.0,
+    "impliedGripPosZNote": "distance of the grip centre from the bbox centre toward the butt (rendered +Z), in studs; WeaponGrips.luau gripPosZ is an offset from the part centre",
+    "buttRelativeToBboxCentrePredictedRendered": {
+      "m": [
+        0.0,
+        -0.0026,
+        0.434
+      ],
+      "studs": [
+        0.0,
+        -0.009,
+        1.55
+      ]
+    },
+    "interpretation": "INTERPRETATION of the owner's wording: the hand-grip centre is 0.55 studs from the BUTT end along the haft (the butt sits 0.55 studs behind the hand). The alternative reading (PR #99 hammer gripPosZ 0.55 = grip 0.55 studs from the PART CENTRE toward the butt) is NOT what was built; PR #99 grip data (gripPitchDeg -70, gripPosZ 0.55) is not changed here and is UNVERIFIED against this model"
+  },
+  "materialNames": [
+    "Hammer | steel",
+    "Hammer | dark steel",
+    "Hammer | wood",
+    "Hammer | leather"
+  ],
+  "metalness": {
+    "Hammer | steel": 1.0,
+    "Hammer | dark steel": 1.0,
+    "Hammer | wood": 0.0,
+    "Hammer | leather": 0.0
+  },
+  "metalnessNote": "steel / dark steel 1, wood / leather 0 (binary map)",
+  "albedoMedians": {
+    "Hammer | steel": {
+      "medianRGB": [
+        106,
+        109,
+        117
+      ],
+      "medianGray": 111,
+      "samples": 3128
+    },
+    "Hammer | leather": {
+      "medianRGB": [
+        67,
+        45,
+        35
+      ],
+      "medianGray": 49,
+      "samples": 816
+    },
+    "Hammer | dark steel": {
+      "medianRGB": [
+        70,
+        72,
+        78
+      ],
+      "medianGray": 73,
+      "samples": 3024
+    },
+    "Hammer | wood": {
+      "medianRGB": [
+        60,
+        42,
+        31
+      ],
+      "medianGray": 44,
+      "samples": 320
+    }
+  },
+  "albedoNote": "sampled median of the baked colour map per material (centroid + 3 interior points per triangle); steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
+  "roughness": {
+    "Hammer | steel": 0.4,
+    "Hammer | dark steel": 0.46,
+    "Hammer | wood": 0.72,
+    "Hammer | leather": 0.78
+  },
+  "scaling": {
+    "nodeBevelRadiusM": {
+      "Hammer | steel": 0.0022,
+      "Hammer | dark steel": 0.0018,
+      "Hammer | wood": 0.002,
+      "Hammer | leather": 0.0018
+    },
+    "nodeBevelRule": "per-material bevel registered in WL.MATERIALS",
+    "recipeScaleK": 0.7,
+    "recipeScaleNote": "metre-absolute recipe radii (soft bevel, AO distances, bump distance) x k; noise/hammer/grain frequencies / k, applied to the cleaver-sized library recipes; gradient/wrap keys overridden for a ~0.9 m object"
+  },
+  "measure": {
+    "bboxMin": [
+      -0.0466,
+      -0.154,
+      -0.13
+    ],
+    "bboxMax": [
+      0.0466,
+      0.714,
+      0.1352
+    ],
+    "lengthM": 0.868,
+    "lengthStuds": 3.1,
+    "headAxisSpanM": 0.2652,
+    "thicknessM": 0.0932,
+    "headAxisPlusZM": 0.1352,
+    "headAxisMinusZM": -0.13,
+    "trianglesPerMaterial": {
+      "Hammer | steel": 782,
+      "Hammer | leather": 204,
+      "Hammer | dark steel": 756,
+      "Hammer | wood": 80
+    }
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 1822,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 188,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.4417,
+    "surfaceAreaM2": 0.27105,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 1307.2,
+      "islandMin": 1048.8,
+      "islandMedian": 1297.7,
+      "islandMax": 1372.5,
+      "perMaterial": {
+        "Hammer | steel": 1321.8,
+        "Hammer | leather": 1280.8,
+        "Hammer | dark steel": 1329.0,
+        "Hammer | wood": 1270.3
+      }
+    },
+    "seamEdges": 636,
+    "seamLengthM": 11.8682,
+    "openEdges": 290
+  },
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 624,
+    "agreeX": 606,
+    "samplesY": 307,
+    "agreeYOpenGL": 307,
+    "agreeYDirectX": 0,
+    "pass": true,
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Hammer | steel",
+        "Hammer | dark steel"
+      ],
+      "samples": [
+        {
+          "material": "Hammer | steel",
+          "smooth": false,
+          "area": 0.0020184009335935116,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0232
+        },
+        {
+          "material": "Hammer | steel",
+          "smooth": false,
+          "area": 0.001958400011062622,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0088
+        },
+        {
+          "material": "Hammer | steel",
+          "smooth": false,
+          "area": 0.001958400011062622,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0088
+        },
+        {
+          "material": "Hammer | steel",
+          "smooth": false,
+          "area": 0.0018501993035897613,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0213
+        },
+        {
+          "material": "Hammer | steel",
+          "smooth": false,
+          "area": 0.0018068421632051468,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.008
+        },
+        {
+          "material": "Hammer | steel",
+          "smooth": false,
+          "area": 0.0018068421632051468,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.007
+        },
+        {
+          "material": "Hammer | steel",
+          "smooth": false,
+          "area": 0.0017652524402365088,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.006
+        },
+        {
+          "material": "Hammer | steel",
+          "smooth": false,
+          "area": 0.001756025361828506,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0084
+        }
+      ],
+      "worstDeviation": 0,
+      "pass": true
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 612343,
+    "texels255": 436233,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "perMaterialTriangleCentroidMatchesTable": {
+      "Hammer | steel": {
+        "match": 782,
+        "of": 782
+      },
+      "Hammer | leather": {
+        "match": 204,
+        "of": 204
+      },
+      "Hammer | dark steel": {
+        "match": 756,
+        "of": 756
+      },
+      "Hammer | wood": {
+        "match": 80,
+        "of": 80
+      }
+    },
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "weapon_bake_lib.build_material with the hammer recipes (scratches/edge wear/AO; no emission)",
+    "noGlow": "no emissive/neon: baked colour only"
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "02842cfa74af6726a0bcfb4ee8c3acfa6392632cfcc8bc3dfaf6b222a87dbbe3",
+      "normal": "48be482af5f29c81d3ed69ae7560249bc0e7dc3582822ea92eb14b777ecd5983",
+      "roughness": "4a8d3b0c1ad9b6f5160485d1dc9d2088801303234260efbec75139444dfb2695",
+      "metalness": "1f110dbc39f2d4bd9f2ab0180786572d0d8282c2782baad11e48d492beed08c7"
+    },
+    "bakeB": {
+      "colour": "02842cfa74af6726a0bcfb4ee8c3acfa6392632cfcc8bc3dfaf6b222a87dbbe3",
+      "normal": "48be482af5f29c81d3ed69ae7560249bc0e7dc3582822ea92eb14b777ecd5983",
+      "roughness": "4a8d3b0c1ad9b6f5160485d1dc9d2088801303234260efbec75139444dfb2695",
+      "metalness": "1f110dbc39f2d4bd9f2ab0180786572d0d8282c2782baad11e48d492beed08c7"
+    },
+    "identical": true,
+    "note": "two independent bakes, PNG SHA-256 identical"
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-hammer-human-warhammer-v1/eldoria-weapon-hammer-human-warhammer-v1_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "02842cfa74af6726a0bcfb4ee8c3acfa6392632cfcc8bc3dfaf6b222a87dbbe3",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-hammer-human-warhammer-v1/eldoria-weapon-hammer-human-warhammer-v1_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "48be482af5f29c81d3ed69ae7560249bc0e7dc3582822ea92eb14b777ecd5983",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-hammer-human-warhammer-v1/eldoria-weapon-hammer-human-warhammer-v1_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "4a8d3b0c1ad9b6f5160485d1dc9d2088801303234260efbec75139444dfb2695",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-hammer-human-warhammer-v1/eldoria-weapon-hammer-human-warhammer-v1_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "1f110dbc39f2d4bd9f2ab0180786572d0d8282c2782baad11e48d492beed08c7",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "PREDICTED, provisional: nothing is Studio-verified for this asset",
+    "buildFrame": "length build Y (head +Y, butt -Y), head axis build Z (strike face +Z), flats build X, grip centre at the origin",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z')",
+    "exportedAxes": "build (x, y, z) -> exported FBX (-x, z, y): head on raw +Z (asserted), raw Y = build Z",
+    "predictedRenderedAxes": "build (x, y, z) -> rendered part-local (x, z, -y): striking head toward -Z, flats +/-X, head axis +/-Y, butt toward +Z, identity rotation",
+    "headAxisExported": "+Z",
+    "headAxisPredictedRendered": "-Z",
+    "relaxedAsserts": "none: asymmetric head, stock fbx_asserts unchanged",
+    "relaxedChecksActuallyDropped": {
+      "vertexColour": [],
+      "textured": []
+    },
+    "gripOffsetPredictedRenderedStuds": [
+      0.0,
+      -0.009,
+      1.0
+    ],
+    "gripNote": "PREDICTED from frames() (importer centres the part on its bbox), no gate"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0466,
+        -0.13,
+        -0.154
+      ],
+      "studs": [
+        -0.166,
+        -0.464,
+        -0.55
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0466,
+        0.1352,
+        0.714
+      ],
+      "studs": [
+        0.166,
+        0.483,
+        2.55
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0026,
+        0.28
+      ],
+      "studs": [
+        0.0,
+        0.009,
+        1.0
+      ]
+    },
+    "sizeStuds": [
+      0.333,
+      0.947,
+      3.1
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "buttEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.154
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.55
+        ]
+      },
+      "topEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.714
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.55
+        ]
+      },
+      "headCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.596
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.129
+        ]
+      },
+      "headPlusZ": {
+        "m": [
+          0.0,
+          0.1352,
+          0.596
+        ],
+        "studs": [
+          0.0,
+          0.483,
+          2.129
+        ]
+      },
+      "headMinusZ": {
+        "m": [
+          0.0,
+          -0.13,
+          0.596
+        ],
+        "studs": [
+          0.0,
+          -0.464,
+          2.129
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.1035
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.37
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.1035
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.37
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          -0.0026,
+          -0.28
+        ],
+        "studs": [
+          0.0,
+          -0.009,
+          -1.0
+        ]
+      },
+      "buttEnd": {
+        "m": [
+          0.0,
+          -0.0026,
+          -0.434
+        ],
+        "studs": [
+          0.0,
+          -0.009,
+          -1.55
+        ]
+      },
+      "topEnd": {
+        "m": [
+          0.0,
+          -0.0026,
+          0.434
+        ],
+        "studs": [
+          0.0,
+          -0.009,
+          1.55
+        ]
+      },
+      "headCentre": {
+        "m": [
+          0.0,
+          -0.0026,
+          0.316
+        ],
+        "studs": [
+          0.0,
+          -0.009,
+          1.129
+        ]
+      },
+      "headPlusZ": {
+        "m": [
+          0.0,
+          0.1326,
+          0.316
+        ],
+        "studs": [
+          0.0,
+          0.474,
+          1.129
+        ]
+      },
+      "headMinusZ": {
+        "m": [
+          0.0,
+          -0.1326,
+          0.316
+        ],
+        "studs": [
+          0.0,
+          -0.474,
+          1.129
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          -0.0026,
+          -0.3835
+        ],
+        "studs": [
+          0.0,
+          -0.009,
+          -1.37
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          -0.0026,
+          -0.1765
+        ],
+        "studs": [
+          0.0,
+          -0.009,
+          -0.63
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0466,
+        -0.13,
+        -0.714
+      ],
+      "studs": [
+        -0.166,
+        -0.464,
+        -2.55
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0466,
+        0.1352,
+        0.154
+      ],
+      "studs": [
+        0.166,
+        0.483,
+        0.55
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0026,
+        -0.28
+      ],
+      "studs": [
+        0.0,
+        0.009,
+        -1.0
+      ]
+    },
+    "sizeStuds": [
+      0.333,
+      0.947,
+      3.1
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "buttEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.154
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.55
+        ]
+      },
+      "topEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.714
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.55
+        ]
+      },
+      "headCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.596
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.129
+        ]
+      },
+      "headPlusZ": {
+        "m": [
+          0.0,
+          0.1352,
+          -0.596
+        ],
+        "studs": [
+          0.0,
+          0.483,
+          -2.129
+        ]
+      },
+      "headMinusZ": {
+        "m": [
+          0.0,
+          -0.13,
+          -0.596
+        ],
+        "studs": [
+          0.0,
+          -0.464,
+          -2.129
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.1035
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.37
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.1035
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.37
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          -0.0026,
+          0.28
+        ],
+        "studs": [
+          0.0,
+          -0.009,
+          1.0
+        ]
+      },
+      "buttEnd": {
+        "m": [
+          0.0,
+          -0.0026,
+          0.434
+        ],
+        "studs": [
+          0.0,
+          -0.009,
+          1.55
+        ]
+      },
+      "topEnd": {
+        "m": [
+          0.0,
+          -0.0026,
+          -0.434
+        ],
+        "studs": [
+          0.0,
+          -0.009,
+          -1.55
+        ]
+      },
+      "headCentre": {
+        "m": [
+          0.0,
+          -0.0026,
+          -0.316
+        ],
+        "studs": [
+          0.0,
+          -0.009,
+          -1.129
+        ]
+      },
+      "headPlusZ": {
+        "m": [
+          0.0,
+          0.1326,
+          -0.316
+        ],
+        "studs": [
+          0.0,
+          0.474,
+          -1.129
+        ]
+      },
+      "headMinusZ": {
+        "m": [
+          0.0,
+          -0.1326,
+          -0.316
+        ],
+        "studs": [
+          0.0,
+          -0.474,
+          -1.129
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          -0.0026,
+          0.3835
+        ],
+        "studs": [
+          0.0,
+          -0.009,
+          1.37
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          -0.0026,
+          0.1765
+        ],
+        "studs": [
+          0.0,
+          -0.009,
+          0.63
+        ]
+      }
+    },
+    "note": "prediction only"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-hammer-human-warhammer-v1/eldoria-weapon-hammer-human-warhammer-v1.fbx",
+      "sha256": "dcc369886786a62925628088a8378adb963b0de2563d4a3c66ee4f0284c047b7",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Hammer | steel",
+          "Hammer | dark steel",
+          "Hammer | wood",
+          "Hammer | leather"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 4,
+        "rawBboxMinCm": [
+          -4.66,
+          -13.0,
+          -15.4
+        ],
+        "rawBboxMaxCm": [
+          4.66,
+          13.52,
+          71.4
+        ],
+        "rawMaxZ": 71.4,
+        "rawMaxY": 13.52,
+        "expectedHeadRawZ": 71.4,
+        "expectedEdgeRawY": 13.52,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "b133d1874e9eff08a64607ca9767321976a0e44fbd36e805d39fd33c0d661301",
+        "errors": [],
+        "pass": true,
+        "relaxedChecks": []
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-hammer-human-warhammer-v1/eldoria-weapon-hammer-human-warhammer-v1-textured.fbx",
+      "sha256": "579b2e1fd6517230de76212028a36a8792e8ff6c8b5aa491545fece18e15417e",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Hammer | steel"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -4.66,
+          -13.0,
+          -15.4
+        ],
+        "rawBboxMaxCm": [
+          4.66,
+          13.52,
+          71.4
+        ],
+        "rawMaxZ": 71.4,
+        "rawMaxY": 13.52,
+        "expectedHeadRawZ": 71.4,
+        "expectedEdgeRawY": 13.52,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "b133d1874e9eff08a64607ca9767321976a0e44fbd36e805d39fd33c0d661301",
+        "errors": [],
+        "pass": true,
+        "relaxedChecks": []
+      }
+    },
+    "baseColoursLinear": {
+      "Hammer | steel": [
+        0.1812,
+        0.1946,
+        0.2195,
+        1.0
+      ],
+      "Hammer | dark steel": [
+        0.0685,
+        0.0762,
+        0.0931,
+        1.0
+      ],
+      "Hammer | wood": [
+        0.1022,
+        0.0423,
+        0.013,
+        1.0
+      ],
+      "Hammer | leather": [
+        0.1022,
+        0.0423,
+        0.0176,
+        1.0
+      ]
+    },
+    "buildPoints": {
+      "grip": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "buttEnd": [
+        0.0,
+        -0.154,
+        0.0
+      ],
+      "topEnd": [
+        0.0,
+        0.714,
+        0.0
+      ],
+      "headCentre": [
+        0.0,
+        0.596,
+        0.0
+      ],
+      "headPlusZ": [
+        0.0,
+        0.596,
+        0.1352
+      ],
+      "headMinusZ": [
+        0.0,
+        0.596,
+        -0.13
+      ],
+      "gripLowEnd": [
+        0.0,
+        -0.1035,
+        0.0
+      ],
+      "gripHighEnd": [
+        0.0,
+        0.1035,
+        0.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot, no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-hammer-human-warhammer-v1/front.png",
+      "assets/previews/eldoria-weapon-hammer-human-warhammer-v1/side.png",
+      "assets/previews/eldoria-weapon-hammer-human-warhammer-v1/rear.png",
+      "assets/previews/eldoria-weapon-hammer-human-warhammer-v1/three-quarter.png",
+      "assets/previews/eldoria-weapon-hammer-human-warhammer-v1/icon-256.png",
+      "assets/previews/eldoria-weapon-hammer-human-warhammer-v1/icon-512.png",
+      "assets/previews/eldoria-weapon-hammer-human-warhammer-v1/flat-minus-x.png",
+      "assets/previews/eldoria-weapon-hammer-human-warhammer-v1/three-quarter-minus-x.png",
+      "assets/previews/eldoria-weapon-hammer-human-warhammer-v1/hammer-face.png",
+      "assets/previews/eldoria-weapon-hammer-human-warhammer-v1/spike-side.png",
+      "assets/previews/eldoria-weapon-hammer-human-warhammer-v1/three-quarter-spike.png",
+      "assets/previews/eldoria-weapon-hammer-human-warhammer-v1/contact-sheet.png"
+    ],
+    "contactSheet": "assets/previews/eldoria-weapon-hammer-human-warhammer-v1/contact-sheet.png",
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "tracked": false
+  },
+  "icon": {
+    "pose": {
+      "spin": 90.0,
+      "tilt": 38.0
+    },
+    "script": "tools/gen/render_weapon_icon.py",
+    "outputDir": "assets/previews/icons/eldoria-weapon-hammer-human-warhammer-v1",
+    "tracked": false,
+    "uploaded": false
+  },
+  "testStatus": {
+    "mise run test:assets": "not runnable here (installed mise 2026.12.4 is older than the 2026.12.14 mise.toml requires)",
+    "node --test tests/glb.test.mjs": "passed 5/5 on Node 20.17.0 (run in the hammer pilot session)",
+    "node tools/assets.mjs doctor": "ran in the hammer pilot session: node v20.17.0, Blender 5.3.1, rojo 7.8.1 found",
+    "assets prepare": "skipped (it would overwrite the textured previews; GLB path not used for this asset)"
+  },
+  "notVerified": [
+    "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "melee grip fit"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "item template"
+  ],
+  "droppedOrNotModelled": [
+    "emission / glow",
+    "engraving",
+    "individual wire wrap or stitch geometry",
+    "collision/hit geometry"
+  ]
+}
