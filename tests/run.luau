@@ -55,6 +55,45 @@ for _, case in ipairs(require("./shared/MeleeComboCases")) do
 	table.insert(suites, { case = case, subject = meleeCombo })
 end
 
+-- Melee pose data (validate/sample) against the real MeleeAnimations config, plus the trail markers.
+local function loadPure(path: string, name: string): any
+	return luau.load(fs.readFile(path), { debugName = name, injectGlobals = true })()
+end
+local meleePoseSubject = {
+	poses = loadPure("src/shared/Eldoria/MeleePoseData.luau", "MeleePoseData"),
+	animations = loadPure("src/shared/Eldoria/MeleeAnimations.luau", "MeleeAnimations"),
+	trail = loadPure("src/shared/Eldoria/TrailMarkers.luau", "TrailMarkers"),
+}
+for _, case in ipairs(require("./shared/MeleePoseDataCases")) do
+	table.insert(suites, { case = case, subject = meleePoseSubject })
+end
+
+-- Procedural melee driver: MeleePoseDriver samples the real MeleePoseData (its require of
+-- script.Parent.MeleePoseData is served from the environment), plus MeleeAnimations rules and source guards.
+local poseDataMarker = {}
+local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDriver.luau"), {
+	debugName = "MeleePoseDriver",
+	environment = {
+		script = { Parent = { MeleePoseData = poseDataMarker } },
+		require = function(target: any): any
+			assert(target == poseDataMarker, "MeleePoseDriver may only require MeleePoseData")
+			return meleePoseSubject.poses
+		end,
+	},
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/MeleeDriverCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			driver = meleePoseDriver,
+			poses = meleePoseSubject.poses,
+			animations = meleePoseSubject.animations,
+			read = fs.readFile,
+		},
+	})
+end
+
 for _, case in ipairs(require("./shared/InventorySchemaCases")) do
 	table.insert(suites, {
 		case = case,
@@ -315,6 +354,24 @@ local function loadProfileStore(isStudio: boolean): any
 end
 for _, case in ipairs(require("./shared/ProfileStoreLoadCases")) do
 	table.insert(suites, { case = case, subject = { load = loadProfileStore } })
+end
+
+-- Pure receipt decision; unwired, mocked store only (#16 first slice).
+local receiptLedger = luau.load(fs.readFile("src/server/ReceiptLedger.luau"), {
+	debugName = "ReceiptLedger",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/ReceiptLedgerCases")) do
+	table.insert(suites, { case = case, subject = receiptLedger })
+end
+
+-- Pure product catalog rules; injected dependencies only, no shop is wired here.
+local productCatalog = luau.load(fs.readFile("src/server/ProductCatalog.luau"), {
+	debugName = "ProductCatalog",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/ProductCatalogCases")) do
+	table.insert(suites, { case = case, subject = productCatalog })
 end
 
 local passed, failed = 0, 0

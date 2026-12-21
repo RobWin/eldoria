@@ -62,8 +62,8 @@ local function wireTool(tool)
 			animator:cancel()
 		end
 	end)
-	-- The ONE Activated listener. Weapons with a configured animation (sword/axe, ids set in
-	-- MeleeAnimations) go through MeleeAnimator; everything else keeps the original behaviour.
+	-- The ONE Activated listener. Weapons with a configured animation id or procedural pose (sword/axe in
+	-- MeleeAnimations) go through MeleeAnimator (no default slash); everything else keeps the original behaviour.
 	tool.Activated:Connect(function()
 		local itemId = tool:GetAttribute("_ItemId")
 		if itemId == nil then
