@@ -12,13 +12,13 @@
 
 	Per step, in this order:
 	1. Authored animationId -> R15 track (Action priority), KeyframeMarkers drive the trail (unchanged path).
-	2. `procedural` step -> ONE procedural driver: MeleePoseDriver samples MeleePoseData; every
-	   RunService.PreSimulation (after the Animator) each keyed joint gets
-	   joint.Transform = baseline:Lerp(target, weight), where baseline is the Animator's own output of this frame
-	   (or the cached one when the Animator did not rewrite the joint) and target = keyFrom:Lerp(keyTo, alpha).
-	   Never C0/C1, never multiplied deltas. Marker times from the driver drive the trail by a per-frame clock
-	   check. Requires R15 joints (AnimationConstraint or Motor6D) for every keyed arm/torso part; otherwise the
-	   procedural swing is not run (soft fail, see swing()).
+	2. `procedural` step -> ONE procedural driver: MeleePoseDriver samples MeleePoseData; the swing is ONE layer
+	   on the injected per-character CharacterJointWriter, which owns the joint writes (baseline, lastWritten,
+	   the single PreSimulation connection, restore). Every frame the layer returns
+	   below:Lerp(target, weight), where below is the value under the layer (the Animator baseline today) and
+	   target = keyFrom:Lerp(keyTo, alpha). Never C0/C1, never multiplied deltas. Marker times from the driver
+	   drive the trail by a per-frame clock check. Requires R15 joints (AnimationConstraint or Motor6D) for every
+	   keyed arm/torso part and a writer; otherwise the procedural swing is not run (soft fail, see swing()).
 	3. Neither -> default "Slash" toolanim (playDefault).
 	With nothing usable for a weapon type, swing() returns false and EldoriaCombat keeps the original behaviour
 	(default "Slash" toolanim, immediate send).
@@ -32,7 +32,6 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local MeleeAnimations = require(ReplicatedStorage.Eldoria.MeleeAnimations)
 local MeleeCombo = require(ReplicatedStorage.Eldoria.MeleeCombo)
@@ -80,6 +79,8 @@ local LOCOMOTION_PARTS = {
 	LeftLowerLeg = true,
 	LeftFoot = true,
 }
+-- Layer order on the CharacterJointWriter: lower runs first (closer to the Animator baseline).
+local MELEE_LAYER_ORDER = 100
 
 -- Clock for the procedural swing (pose sampling and trail marker times). A Studio harness may replace it
 -- with MeleeAnimator.setClock(fn) to step frames deterministically; MeleeCombo send timing keeps os.clock.
@@ -96,18 +97,20 @@ local function poseCFrame(pose)
 end
 
 -- fireSwing: sends CombatSwing; playDefault(tool): adds the default "Slash" toolanim for that swing.
-function MeleeAnimator.new(character, fireSwing, playDefault)
+-- jointWriter: the character's CharacterJointWriter (owned by the caller); nil disables the procedural swing.
+function MeleeAnimator.new(character, fireSwing, playDefault, jointWriter)
 	return setmetatable({
 		character = character,
 		fireSwing = fireSwing,
 		playDefault = playDefault,
+		jointWriter = jointWriter,
 		state = MeleeCombo.newState(),
 		generation = 0, -- bumped by cancel(); stale delayed closures compare against it
 		tracks = {}, -- [animationId] = AnimationTrack (one Animator per character)
 		failed = {}, -- [animationId] = true when loading failed
 		trackConnections = {},
 		currentTrack = nil,
-		procedural = nil, -- running procedural swing (max one): connection, joints, markers
+		procedural = nil, -- running procedural swing (max one): writer layer, joints, markers
 		trail = nil,
 		destroyed = false,
 	}, MeleeAnimator)
@@ -209,57 +212,29 @@ end
 
 -- ===== procedural swing =====
 
-local function drives(candidate, part)
-	if candidate:IsA("Motor6D") then
-		return candidate.Part1 == part
-	elseif candidate:IsA("AnimationConstraint") then
-		local attachment = candidate.Attachment1
-		return attachment ~= nil and attachment.Parent == part
-	end
-	return false
-end
-
--- The AnimationConstraint/Motor6D named jointName that drives the character's part, or nil.
-local function jointFor(character, partName, jointName)
-	local part = character:FindFirstChild(partName)
-	if not part or not part:IsA("BasePart") then
+-- Resolves the joints of every part the step keys through the character's joint writer (per swing, no
+-- cache: ApplyDescriptionResetAsync can replace joints). Returns { [part] = joint } or nil when a required
+-- (arm/torso) joint is missing or there is no writer: non-R15 bodies such as the Orc/Troll trial then skip
+-- the procedural swing.
+function MeleeAnimator:_resolveJoints(weaponType, stepIndex)
+	local writer = self.jointWriter
+	if not writer then
 		return nil
 	end
-	local direct = part:FindFirstChild(jointName)
-	if direct and drives(direct, part) then
-		return direct
-	end
-	for _, descendant in ipairs(character:GetDescendants()) do
-		if descendant.Name == jointName and drives(descendant, part) then
-			return descendant
-		end
-	end
-	return nil
-end
-
--- Resolves the joints of every part the step keys. Returns { [part] = entry } or nil when a required
--- (arm/torso) joint is missing: non-R15 bodies such as the Orc/Troll trial then skip the procedural swing.
-function MeleeAnimator:_resolveJoints(weaponType, stepIndex)
 	local samples = MeleePoseDriver.evaluate(weaponType, stepIndex, 0)
 	if #samples == 0 then
 		return nil
 	end
-	local joints = {}
+	local requests = {}
 	for _, sample in ipairs(samples) do
-		local jointName = PART_JOINT[sample.part]
-		local joint = jointName and jointFor(self.character, sample.part, jointName)
-		if joint then
-			joints[sample.part] = {
-				joint = joint,
-				baseline = nil, -- Animator output (cached when the Animator did not rewrite the joint)
-				lastWritten = nil, -- the CFrame this module wrote last
-				locomotion = LOCOMOTION_PARTS[sample.part] == true,
-			}
-		elseif not OPTIONAL_PARTS[sample.part] then
-			return nil
-		end
+		table.insert(requests, {
+			key = sample.part,
+			part = sample.part,
+			joint = PART_JOINT[sample.part],
+			optional = OPTIONAL_PARTS[sample.part] == true,
+		})
 	end
-	return joints
+	return writer:resolve(requests)
 end
 
 -- True when at least one procedural step of this config can run on the current character.
@@ -272,31 +247,20 @@ function MeleeAnimator:_canRunProcedural(weaponType, config)
 	return false
 end
 
--- Writes the cached baseline once into every joint this swing wrote, then forgets the joints.
-local function restoreJoints(run)
-	for _, entry in pairs(run.joints) do
-		if entry.lastWritten ~= nil and entry.baseline ~= nil then
-			pcall(function()
-				entry.joint.Transform = entry.baseline
-			end)
-		end
-		entry.lastWritten = nil
-	end
-end
-
+-- Removes the swing's layer: the writer restores the baseline of every joint it wrote synchronously and
+-- drops its PreSimulation connection with the last layer.
 function MeleeAnimator:_stopProcedural()
 	local run = self.procedural
 	self.procedural = nil
-	if run then
-		if run.connection then
-			run.connection:Disconnect()
-		end
-		restoreJoints(run)
+	if run and run.layer and self.jointWriter then
+		self.jointWriter:removeLayer(run.layer)
 	end
 	self:_setTrail(false)
 end
 
-function MeleeAnimator:_proceduralFrame(run)
+-- Layer step, every PreSimulation (also while the Animator is EvaluationThrottled, then writing = false):
+-- stop checks, trail markers, end; when writing, this frame's weight and per-part targets for apply.
+function MeleeAnimator:_proceduralFrame(run, writing)
 	if self.procedural ~= run then
 		return
 	end
@@ -319,38 +283,23 @@ function MeleeAnimator:_proceduralFrame(run)
 		self:_stopProcedural()
 		return
 	end
-	local animator = humanoid:FindFirstChildOfClass("Animator")
-	if not animator or animator.EvaluationThrottled then
-		return -- the Animator did not evaluate: write nothing this frame
+	if not writing then
+		return -- the Animator did not evaluate: the writer writes nothing this frame
 	end
-	local weight =
+	run.weight =
 		MeleePoseDriver.weight(elapsed, run.duration, MeleePoseDriver.FADE_IN, MeleePoseDriver.FADE_OUT)
-	local moving = humanoid.MoveDirection.Magnitude > 0
+	run.moving = humanoid.MoveDirection.Magnitude > 0
+	local targets = {}
 	for _, sample in ipairs(MeleePoseDriver.evaluate(run.weaponType, run.stepIndex, elapsed)) do
-		local entry = run.joints[sample.part]
-		if entry then
-			local joint = entry.joint
-			local current = joint.Transform
-			if entry.lastWritten == nil or current ~= entry.lastWritten then
-				entry.baseline = current -- the Animator rewrote the joint this frame
-			end
-			if moving and entry.locomotion then
-				if entry.lastWritten ~= nil then
-					joint.Transform = entry.baseline -- hand the joint back to the walk cycle once
-					entry.lastWritten = nil
-				end
-			else
-				local target = poseCFrame(sample.from):Lerp(poseCFrame(sample.to), sample.alpha)
-				local value = entry.baseline:Lerp(target, weight)
-				joint.Transform = value
-				entry.lastWritten = value
-			end
+		if run.joints[sample.part] then
+			targets[sample.part] = poseCFrame(sample.from):Lerp(poseCFrame(sample.to), sample.alpha)
 		end
 	end
+	run.targets = targets
 end
 
--- Starts the procedural swing for one step. Returns false (nothing started) when the step has no pose data
--- or the character lacks a required joint.
+-- Starts the procedural swing for one step as one writer layer. Returns false (nothing started) when the
+-- step has no pose data, the character lacks a required joint or there is no writer.
 function MeleeAnimator:_startProcedural(weaponType, stepIndex)
 	local joints = self:_resolveJoints(weaponType, stepIndex)
 	local markers = MeleePoseDriver.markers(weaponType, stepIndex)
@@ -365,12 +314,32 @@ function MeleeAnimator:_startProcedural(weaponType, stepIndex)
 		markers = markers,
 		fired = {},
 		joints = joints,
-		connection = nil,
+		layer = nil,
+		weight = 0,
+		moving = false,
+		targets = {},
 	}
 	self.procedural = run
-	run.connection = RunService.PreSimulation:Connect(function()
-		self:_proceduralFrame(run)
-	end)
+	run.layer = self.jointWriter:addLayer({
+		order = MELEE_LAYER_ORDER,
+		joints = joints,
+		step = function(writing)
+			self:_proceduralFrame(run, writing)
+		end,
+		-- Locomotion joints are left to the walk cycle while the character walks (handed back once).
+		skip = function(part)
+			return run.targets[part] == nil or (run.moving and LOCOMOTION_PARTS[part] == true)
+		end,
+		apply = function(part, below)
+			local target = run.targets[part]
+			local weight = run.weight
+			return below:Lerp(target, weight)
+		end,
+	})
+	if not run.layer then
+		self.procedural = nil
+		return false
+	end
 	return true
 end
 
