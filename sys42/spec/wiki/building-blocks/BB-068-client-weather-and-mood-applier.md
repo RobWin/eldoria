@@ -29,8 +29,8 @@ Dependency-injected module (no requires); EldoriaWeatherApplier.client.luau is t
 
 ## Quality / Performance
 
-Lune tests with fakes: parity values, no writes when unchanged, fixed rate, Quad Out mid and end values, late joiner, malformed state, zone layering, missing instances, replaced instance, outside write, late Clouds, stop. No native Studio test and no manual check in a disposable place yet: both are documented gaps.
+Lune tests with fakes: parity values, no writes when unchanged, fixed rate, Quad Out mid and end values, late joiner, malformed state, zone layering, missing instances, replaced instance, outside write, late Clouds, stop. No native Studio test and no manual check in a disposable place yet: both are documented gaps. Studio evidence is partial only (shared draft place "Eldoria", not a disposable copy; Rain forced via WeatherState attributes in the v57 session; late joiner with a second client still open; QR-017 not measured); see docs/ZONE-MOOD-WEATHER.md.
 
 ## Open issues
 
-Native Studio test of the applier and screenshot/frame-time evidence are open. Initial state snaps to Clear instead of tweening from the Studio-authored values over 10 s (deliberate parity difference).
+Native Studio test of the applier is open. Frame times were taken only in Studio (capped at 60 FPS), so the real gap is that QR-017 is not measured on a reference PC. Initial state snaps to Clear instead of tweening from the Studio-authored values over 10 s (deliberate parity difference).

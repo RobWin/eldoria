@@ -70,4 +70,4 @@ Draft place saved as version 57 (not published), code = the integration branch c
 
 Deviation: both Studio sessions (draft versions 45 and 57) ran in the shared draft place "Eldoria", not in a disposable copy, and saving those draft versions changed that shared place. AGENTS.md requires a disposable Studio place. The v57 session did not reach Rain by random rotation (215 s and 280 s runs), so Rain was forced via the `WeatherState` attributes at runtime; the earlier v45 session did reach Rain naturally at 152 s. Studio caps at 60 FPS, so headroom is hidden and QR-017 is not measured.
 
-Limits: one client, no natural rotation into Rain, the 60 FPS cap hides headroom, no before/after pair and no reference-PC QR-017 measurement. Step 7 therefore stays open; step 5 (late joiner, two clients) is still not run.
+Limits: one client, no natural rotation into Rain in the v57 session (215 s and 280 s runs; v45 reached Rain naturally at 152 s), the 60 FPS cap hides headroom, no before/after pair and no reference-PC QR-017 measurement. Step 7 therefore stays open; step 5 (late joiner, two clients) is still not run.
