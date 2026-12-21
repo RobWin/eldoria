@@ -125,6 +125,18 @@ function GroundBagService:count(): number
 	return n
 end
 
+-- G3b-1: live bags of one owner and kind (kind nil = every kind). Used by the drop command for the
+-- per-owner drop-bag cap; ownerUserId stays metadata for access (anyone in range may loot).
+function GroundBagService:countLive(ownerUserId: any, kind: any): number
+	local n = 0
+	for _, bag in self.bags do
+		if bag.ownerUserId == ownerUserId and (kind == nil or bag.kind == kind) and not bag.gone then
+			n += 1
+		end
+	end
+	return n
+end
+
 -- Copy of a bag's basket, or nil when the bag does not exist.
 function GroundBagService:contents(bagId: number): { [string]: number }?
 	local bag = self.bags[bagId]

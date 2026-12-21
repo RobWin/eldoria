@@ -12,7 +12,7 @@ parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[QR-021-prevent-unsafe-inventory-and-trade-commands]]"]
 decisions: []
 uses: []
-location: "src/shared/Eldoria/GridInventory.luau; src/shared/Eldoria/GridOwner.luau; src/shared/Eldoria/InventoryGate.luau; src/shared/Eldoria/InventoryGrants.luau; src/shared/Eldoria/WorldGrantRules.luau; src/shared/Eldoria/SpillRules.luau; tests/shared/GridInventoryCases.luau; tests/shared/GridOwnerCases.luau; tests/shared/InventoryGateCases.luau; tests/shared/InventoryGrantsCases.luau; tests/shared/WorldGrantRulesCases.luau; tests/shared/SpillRulesCases.luau; tests/shared/InventoryG3aCases.luau"
+location: "src/shared/Eldoria/GridInventory.luau; src/shared/Eldoria/GridOwner.luau; src/shared/Eldoria/InventoryGate.luau; src/shared/Eldoria/InventoryGrants.luau; src/shared/Eldoria/WorldGrantRules.luau; src/shared/Eldoria/SpillRules.luau; tests/shared/GridInventoryCases.luau; tests/shared/GridOwnerCases.luau; tests/shared/InventoryGateCases.luau; tests/shared/InventoryGrantsCases.luau; tests/shared/WorldGrantRulesCases.luau; tests/shared/SpillRulesCases.luau; tests/shared/InventoryG3aCases.luau; src/server/InventoryCommands.luau; tests/shared/InventoryCommandsCases.luau"
 state: "current"
 superseded-by: 
 ---
@@ -30,6 +30,10 @@ Current source responsibility, covered by Lune tests only (the test files listed
 ## G3a server commands (logic only, no remote)
 
 Slice G3a adds, without a remote and without a caller: `GridOwner.removeFrom` (pinned removal from one stack by instance id), an optional `instanceId` on the gate's remove plan (the vendor `Inventory.remove` passes it through; unchanged without it), `InventoryGate.revision` (per-player counter, only increases, bumped on commit, reset, rebuild, restore and layout), `InventoryGate.layout` (grid-only move/rotate/merge/split with protocol codes, fails closed when totals would change), `InventoryGate.view`/`stackOf`, `InventoryGrants.dropStack`/`restoreDropped`, and the Port functions `Port.revision`, `Port.gridSnapshot`, `Port.layout`, `Port.dropStack` and `Port.restoreDropped`. Covered by `tests/shared/InventoryG3aCases.luau` (Lune only); nothing ran in Studio and no end-to-end grid exists yet.
+
+## G3b-1 command handler (logic only, no remote)
+
+Slice G3b-1 adds `src/server/InventoryCommands.luau`: a synchronous command handler with injected dependencies (protocol validation, per-player token bucket 10/s burst 5, stale check against the gate revision, layout dispatch, and drop with a per-owner cap of 3 drop bags, a refusal at the global bag cap, spawn under pcall with whole-basket or cut-only restore and spill as last resort, Tool destruction only after a successful spawn). Loot ops answer `not_allowed` until G3c. It also adds `GroundBagService:countLive(ownerUserId, kind)` and the extras rule: `InventoryGrants.dropStack` refuses a stack with non-empty extras before removing anything, because ground bags store only counts. Covered by `tests/shared/InventoryCommandsCases.luau` (Lune only); no remote, no EldoriaServer wiring (G3b-2) and nothing ran in Studio.
 
 ## Quality / Performance
 

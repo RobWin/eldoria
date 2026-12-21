@@ -40,12 +40,13 @@
       exactly the stack instanceId through the vendor (Inventory.remove with the pinned id, which
       plans the gate's pinned remove). basket = { itemId, count, extras } of what really left.
       Codes (protocol): bad_request (malformed id/n), not_found (no such stack, n > stack),
-      not_allowed (deps.isStarter(itemId): starter tools are never droppable, equipped or not),
-      unavailable (vendor refused/raised, count delta wrong). Synchronous, no yields.
+      not_allowed (deps.isStarter(itemId): starter tools are never droppable, equipped or not;
+      G3b-1: a stack with non-empty extras, refused before any removal because a ground bag
+      stores only { [itemId] = count }), unavailable (vendor refused/raised, count delta wrong). Synchronous, no yields.
   restoreDropped(player, basket) -> (true) | (false, "full" | "invalid" | "unavailable")   [G3a]
       Puts a dropped basket back through addBasket (all or nothing). The units come back as a
       normal add (they may merge into other stacks, the instance id is new); extras are NOT
-      restored (no item rule carries extras yet; docs/INVENTORY-PROTOCOL.md known risk).
+      restored, which is safe because dropStack refuses extras-bearing stacks (G3b-1).
 ]]
 
 export type LoadEntry = { itemId: string, qty: number, reason: string }
@@ -431,6 +432,11 @@ function InventoryGrants.new(deps: Deps): Grants
 		end
 		local itemId = stack.itemId
 		if isStarter(itemId) then
+			return false, "not_allowed", nil
+		end
+		-- G3b-1: ground bags hold only { [itemId] = count }, so extras (wear, charges) could not
+		-- survive a drop. A stack with non-empty extras is refused BEFORE anything is removed.
+		if type(stack.extras) == "table" and next(stack.extras) ~= nil then
 			return false, "not_allowed", nil
 		end
 		local amount = if n == nil then stack.quantity else n

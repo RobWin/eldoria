@@ -561,6 +561,32 @@ for _, case in ipairs(require("./shared/UiLayoutCases")) do
 	})
 end
 
+-- G3b-1 (BEGIN, server worker): InventoryCommands handler without a remote (real vendor, gate,
+-- grants and ground-bag service with fakes; fake clock). Wiring into EldoriaServer is G3b-2.
+local inventoryCommands = luau.load(fs.readFile("src/server/InventoryCommands.luau"), {
+	debugName = "InventoryCommands",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/InventoryCommandsCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			commands = inventoryCommands,
+			service = groundBagService,
+			core = groundBagCore,
+			gate = inventoryGate,
+			owner = gridOwner,
+			grid = gridInventoryForOwner,
+			grants = inventoryGrants,
+			protocol = inventoryProtocol,
+			items = catalog.Items,
+			newVendor = newVendor,
+			read = fs.readFile,
+		},
+	})
+end
+-- G3b-1 (END)
+
 -- Pure monetization policy; no runtime shop is wired here.
 local policyGate = luau.load(fs.readFile("src/server/PolicyGate.luau"), {
 	debugName = "PolicyGate",

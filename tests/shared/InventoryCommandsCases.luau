@@ -1,0 +1,630 @@
+--!nonstrict
+-- Tests for slice G3b-1: src/server/InventoryCommands.luau (no remote, no EldoriaServer wiring),
+-- the extras refusal in InventoryGrants.dropStack and GroundBagService:countLive. The handler runs
+-- against the REAL vendor Inventory, InventoryGate, InventoryGrants and GroundBagService (fake
+-- Roblox environment, fake clock). Subject: { commands, service, core, gate, owner, grid, grants,
+-- protocol, items, newVendor, read }.
+type Case = { name: string, run: (any) -> () }
+
+local function expect(condition: any, message: string)
+	if not condition then
+		error(message, 2)
+	end
+end
+
+local STARTERS = { OldSword = true, StoneAxe = true, StonePickaxe = true }
+
+local function ctxFor(s: any): any
+	local counter = 0
+	return {
+		gridOwner = s.owner,
+		gridInventory = s.grid,
+		defs = function(itemId: string)
+			return s.items[itemId]
+		end,
+		newId = function(): string
+			counter += 1
+			return "g" .. counter
+		end,
+	}
+end
+
+-- A world: real vendor + gate + grants (the Port's logic), a real GroundBagService with fakes and
+-- an InventoryCommands handler wired the way G3b-2 will wire it.
+local function env(s: any, overrides: any?): any
+	local inv, newPlayer = s.newVendor()
+	local gate = s.gate.new(ctxFor(s))
+	inv.setCapacityGate(gate)
+	local grants = s.grants.new({
+		inventory = inv,
+		gate = gate,
+		itemKnown = function(itemId: string): boolean
+			return s.items[itemId] ~= nil
+		end,
+		isStarter = function(itemId: string): boolean
+			return STARTERS[itemId] == true
+		end,
+	})
+	local w: any = {
+		clock = 0,
+		sent = {},
+		resyncs = 0,
+		spills = {},
+		warns = {},
+		destroyed = {},
+		alive = true,
+		pos = { x = 0, y = 0, z = 0 },
+		inv = inv,
+		gate = gate,
+		grants = grants,
+	}
+	local service = s.service.new({
+		core = s.core,
+		addUpTo = function()
+			return 0
+		end,
+		drainForDeath = function()
+			return {}
+		end,
+		notify = function() end,
+		resync = function() end,
+		now = function()
+			return w.clock
+		end,
+		delay = function()
+			return {}
+		end,
+		cancel = function() end,
+		makeVisual = function()
+			return { Destroy = function() end }
+		end,
+		isAlive = function()
+			return true
+		end,
+		rootPosition = function()
+			return nil
+		end,
+		itemKnown = function(id: string)
+			return s.items[id] ~= nil
+		end,
+		isInventoryEmpty = function()
+			return false
+		end,
+		tryAcquire = function()
+			return true
+		end,
+		forgetCooldown = function() end,
+		warn = function(t: string)
+			table.insert(w.warns, t)
+		end,
+	})
+	w.service = service
+	local p = newPlayer(64)
+	p.UserId = 7
+	w.p = p
+	local positionOf = function(_player: any)
+		return w.pos
+	end
+	local deps: any = {
+		protocol = s.protocol,
+		layout = gate.layout,
+		dropStack = grants.dropStack,
+		restoreDropped = grants.restoreDropped,
+		revision = gate.revision,
+		gridSnapshot = function(player: any)
+			local view = gate.view(player)
+			return s.protocol.encodeSnapshot(gate.revision(player), view.width, view.height, view.stacks)
+		end,
+		spawnDrop = s.commands.makeSpawnDrop(service, positionOf),
+		countDropBags = function(userId: any)
+			return service:countLive(userId, "drop")
+		end,
+		bagCount = function()
+			return service:count()
+		end,
+		maxBags = s.core.MAX_BAGS,
+		isAlive = function()
+			return w.alive
+		end,
+		position = positionOf,
+		destroyTools = function(_player: any, itemId: string)
+			table.insert(w.destroyed, itemId)
+		end,
+		ledgerCount = function(player: any, itemId: string)
+			return inv.getQty(player, itemId)
+		end,
+		known = function(itemId: string)
+			return s.items[itemId] ~= nil
+		end,
+		send = function(_player: any, msg: any)
+			table.insert(w.sent, msg)
+		end,
+		resync = function(_player: any)
+			w.resyncs += 1
+		end,
+		spill = function(_player: any, basket: any)
+			table.insert(w.spills, basket)
+		end,
+		now = function()
+			return w.clock
+		end,
+		warn = function(t: string)
+			table.insert(w.warns, t)
+		end,
+	}
+	for k, v in overrides or {} do
+		deps[k] = v
+	end
+	w.deps = deps
+	w.cmds = s.commands.new(deps)
+	function w.last(): any
+		return w.sent[#w.sent]
+	end
+	function w.rev(): number
+		return gate.revision(p)
+	end
+	function w.stackId(itemId: string): string?
+		for _, st in gate.view(p).stacks do
+			if st.itemId == itemId then
+				return st.instanceId
+			end
+		end
+		return nil
+	end
+	function w.qty(itemId: string): number
+		return inv.getQty(p, itemId)
+	end
+	-- Advances the fake clock so the token bucket never limits a scripted sequence.
+	function w.send(raw: any)
+		w.clock += 1
+		w.cmds.handle(p, raw)
+	end
+	return w
+end
+
+local function dropCmd(w: any, itemId: string, n: number?): any
+	return { op = "drop", id = w.stackId(itemId), rev = w.rev(), n = n }
+end
+
+local function expectReject(w: any, code: string, label: string)
+	local msg = w.last()
+	expect(
+		msg ~= nil and msg.t == "reject" and msg.code == code,
+		label .. ": expected reject " .. code .. ", got " .. tostring(msg and msg.code)
+	)
+end
+
+local function slice(text: string, startNeedle: string, endNeedle: string): string
+	local at = string.find(text, startNeedle, 1, true)
+	assert(at ~= nil, "missing " .. startNeedle)
+	local stop = string.find(text, endNeedle, at :: number, true)
+	assert(stop ~= nil, "missing end of " .. startNeedle)
+	return string.sub(text, at :: number, stop :: number)
+end
+
+local cases: { Case } = {
+	{
+		name = "G3b-1 drop: success spawns one bag, resyncs, replay is stale with exactly one bag",
+		run = function(s)
+			local w = env(s)
+			expect(w.inv.add(w.p, "Bread", 4), "add bread")
+			local cmd = dropCmd(w, "Bread")
+			w.send(cmd)
+			expect(#w.sent == 0, "success sends no reject")
+			expect(w.service:count() == 1 and w.qty("Bread") == 0, "one bag, bread left the inventory")
+			expect(w.resyncs == 1, "resync after a successful drop")
+			w.send(cmd)
+			expectReject(w, "stale", "replayed drop")
+			expect(w.service:count() == 1, "still exactly ONE bag after the replay")
+			expect(w.resyncs == 2, "stale resyncs")
+		end,
+	},
+	{
+		name = "G3b-1 drop with the pre-pickup revision is stale and changes nothing",
+		run = function(s)
+			local w = env(s)
+			expect(w.inv.add(w.p, "Bread", 2), "add bread")
+			local cmd = dropCmd(w, "Bread")
+			expect(w.inv.add(w.p, "Wood", 1), "pickup bumps the revision")
+			w.send(cmd)
+			expectReject(w, "stale", "old rev")
+			expect(w.service:count() == 0 and w.qty("Bread") == 2, "nothing dropped")
+		end,
+	},
+	{
+		name = "G3b-1 failed spawn variants restore the totals and destroy no Tool",
+		run = function(s)
+			local variants = {
+				function()
+					return false, {}, nil
+				end,
+				function()
+					error("spawn boom")
+				end,
+				function(_p: any, basket: any)
+					return true, { [basket.itemId] = basket.count }, nil
+				end,
+				function()
+					return true, {}, nil
+				end,
+			}
+			for index, spawn in variants do
+				local w = env(s, { spawnDrop = spawn })
+				expect(w.inv.add(w.p, "Bread", 3), "add bread")
+				w.send(dropCmd(w, "Bread"))
+				expectReject(w, "unavailable", "variant " .. index)
+				expect(
+					w.qty("Bread") == 3,
+					"variant " .. index .. ": totals restored, got " .. w.qty("Bread")
+				)
+				expect(#w.destroyed == 0, "variant " .. index .. ": no Tool destroyed")
+				expect(#w.spills == 0, "variant " .. index .. ": restore succeeded, no spill")
+				expect(w.resyncs == 1, "variant " .. index .. ": resync after the failed drop")
+			end
+		end,
+	},
+	{
+		name = "G3b-1 bag with a non-empty cut restores only the cut; failed restore spills",
+		run = function(s)
+			local w = env(s, {
+				spawnDrop = function(_p: any, basket: any)
+					return true, { [basket.itemId] = 1 }, 99
+				end,
+			})
+			expect(w.inv.add(w.p, "Bread", 3), "add bread")
+			w.send(dropCmd(w, "Bread"))
+			expectReject(w, "unavailable", "cut")
+			expect(w.qty("Bread") == 1, "only the cut (1) came back, got " .. w.qty("Bread"))
+			local w2 = env(s, {
+				spawnDrop = function()
+					return false, {}, nil
+				end,
+				restoreDropped = function()
+					return false, "full"
+				end,
+			})
+			expect(w2.inv.add(w2.p, "Bread", 2), "add bread")
+			w2.send(dropCmd(w2, "Bread"))
+			expectReject(w2, "unavailable", "restore failed")
+			expect(#w2.spills == 1 and w2.spills[1].Bread == 2, "whole basket spilled")
+			expect(#w2.warns > 0, "warned")
+		end,
+	},
+	{
+		name = "G3b-1 extras-bearing stack: dropStack refuses not_allowed and removes nothing",
+		run = function(s)
+			local w = env(s)
+			expect(w.inv.add(w.p, "Wood", 3), "add wood")
+			local realStackOf = w.gate.stackOf
+			w.gate.stackOf = function(player: any, id: string)
+				local st = realStackOf(player, id)
+				if st ~= nil then
+					st.extras = { wear = 3 }
+				end
+				return st
+			end
+			local revBefore = w.rev()
+			local ok, code = w.grants.dropStack(w.p, w.stackId("Wood"))
+			expect(not ok and code == "not_allowed", "refused, got " .. tostring(code))
+			expect(w.qty("Wood") == 3 and w.rev() == revBefore, "nothing removed")
+			w.send(dropCmd(w, "Wood"))
+			expectReject(w, "not_allowed", "handler")
+			expect(w.service:count() == 0 and w.qty("Wood") == 3, "no bag, nothing removed")
+		end,
+	},
+	{
+		name = "G3b-1 unknown item (known false or raising) is refused up front",
+		run = function(s)
+			for _, known in
+				{
+					function()
+						return false
+					end,
+					function()
+						error("catalog boom")
+					end,
+				}
+			do
+				local removed = 0
+				local w
+				w = env(s, {
+					known = known,
+					dropStack = function(...)
+						removed += 1
+						return w.grants.dropStack(...)
+					end,
+				})
+				expect(w.inv.add(w.p, "Bread", 1), "add")
+				w.send(dropCmd(w, "Bread"))
+				expectReject(w, "not_allowed", "unknown")
+				expect(removed == 0 and w.qty("Bread") == 1, "dropStack never called")
+			end
+		end,
+	},
+	{
+		name = "G3b-1 token bucket: burst 5, 10/s refill with the fake clock; forget clears it",
+		run = function(s)
+			local w = env(s)
+			local cmd = { op = "rotate", id = "nope", rev = 0 }
+			for i = 1, 5 do
+				w.cmds.handle(w.p, cmd)
+				expect(w.last().code ~= "rate_limited", "burst command " .. i .. " allowed")
+			end
+			w.cmds.handle(w.p, cmd)
+			expectReject(w, "rate_limited", "sixth at the same instant")
+			w.clock += 0.05
+			w.cmds.handle(w.p, cmd)
+			expectReject(w, "rate_limited", "half a token after 50 ms")
+			w.clock += 0.05
+			w.cmds.handle(w.p, cmd)
+			expect(w.last().code ~= "rate_limited", "one token after 100 ms")
+			w.cmds.handle(w.p, cmd)
+			expectReject(w, "rate_limited", "empty again")
+			w.clock += 100
+			for i = 1, 5 do
+				w.cmds.handle(w.p, cmd)
+				expect(w.last().code ~= "rate_limited", "refill capped at the burst " .. i)
+			end
+			w.cmds.handle(w.p, cmd)
+			expectReject(w, "rate_limited", "burst cap")
+			w.cmds.forget(w.p)
+			w.cmds.handle(w.p, cmd)
+			expect(w.last().code ~= "rate_limited", "forget resets the bucket")
+		end,
+	},
+	{
+		name = "G3b-1 fuzzed payloads never throw and malformed ones answer bad_request",
+		run = function(s)
+			local w = env(s)
+			local nested: any = { op = "move" }
+			nested.id = nested
+			local evil = setmetatable({}, {
+				__index = function()
+					error("evil index")
+				end,
+			})
+			local payloads: { any } = {
+				nil,
+				true,
+				42,
+				"drop",
+				{},
+				{ op = "nope" },
+				{ op = "drop", id = 0 / 0, rev = 0 },
+				{ op = "drop", id = "x", rev = 0 / 0 },
+				{ op = "drop", id = "x", rev = math.huge },
+				{ op = "drop", id = "x", rev = 1e300 },
+				{ op = "drop", id = "x", rev = -1 },
+				{ op = "drop", id = string.rep("a", 65), rev = 0 },
+				{ op = "drop", id = "x", rev = 0, n = 0.5 },
+				{ op = "split", id = "x", n = 1e9, x = 0, y = 0, rot = 0, rev = 0 },
+				{ op = "move", id = { "x" }, x = 0, y = 0, rot = 0, rev = 0 },
+				nested,
+				evil,
+			}
+			local seed = 1
+			local function rnd(n: number): number
+				seed = (seed * 1103515245 + 12345) % 2147483648
+				return seed % n + 1
+			end
+			local pool: { any } = { 0, -1, 0 / 0, math.huge, 1e300, "x", "", true, {}, 0.5, 63, 64 }
+			local ops =
+				{ "move", "rotate", "merge", "split", "drop", "lootTake", "lootTakeAll", "lootClose", 5 }
+			for _ = 1, 300 do
+				local t: any = { op = ops[rnd(#ops)] }
+				for _, key in { "id", "x", "y", "rot", "n", "rev", "bagId", "itemId", "extra" } do
+					if rnd(3) > 1 then
+						t[key] = pool[rnd(#pool)]
+					end
+				end
+				table.insert(payloads, t)
+			end
+			for i = 1, #payloads + 1 do
+				w.clock += 1
+				local ok, err = pcall(w.cmds.handle, w.p, payloads[i])
+				expect(ok, "payload " .. i .. " threw: " .. tostring(err))
+			end
+			w.cmds.handle(w.p, "drop")
+			expectReject(w, "bad_request", "string payload")
+			w.clock += 1
+			w.cmds.handle(w.p, evil)
+			expect(w.last().t == "reject", "raising payload answers a reject")
+			expect(w.service:count() == 0, "no bag from fuzzing")
+		end,
+	},
+	{
+		name = "G3b-1 InventoryCommands source never yields and never writes saves",
+		run = function(s)
+			local text = s.read("src/server/InventoryCommands.luau")
+			for _, needle in
+				{
+					"task.",
+					"wait(",
+					":Wait(",
+					"WaitForChild",
+					"coroutine",
+					"delay(",
+					"spawn(",
+					"Async",
+					"game:",
+					"require(",
+				}
+			do
+				expect(
+					not string.find(text, needle, 1, true),
+					"forbidden text in InventoryCommands: " .. needle
+				)
+			end
+		end,
+	},
+	{
+		name = "G3b-1 Tools destroyed only after a successful spawn and only when no unit is left",
+		run = function(s)
+			local w = env(s)
+			expect(w.inv.add(w.p, "Bread", 3), "add bread")
+			w.send(dropCmd(w, "Bread", 1))
+			expect(w.service:count() == 1 and #w.destroyed == 0, "units left: no Tool destroyed")
+			w.send(dropCmd(w, "Bread"))
+			expect(
+				w.service:count() == 2 and #w.destroyed == 1 and w.destroyed[1] == "Bread",
+				"last unit: destroyed"
+			)
+		end,
+	},
+	{
+		name = "G3b-1 starter tool drop refused; dead player and missing position refused",
+		run = function(s)
+			local w = env(s)
+			expect(w.inv.add(w.p, "OldSword", 1), "add starter")
+			w.send(dropCmd(w, "OldSword"))
+			expectReject(w, "not_allowed", "starter")
+			expect(w.qty("OldSword") == 1 and #w.destroyed == 0 and w.service:count() == 0, "kept")
+			expect(w.inv.add(w.p, "Bread", 1), "add bread")
+			w.alive = false
+			w.send(dropCmd(w, "Bread"))
+			expectReject(w, "not_allowed", "dead")
+			w.alive = true
+			w.pos = nil
+			w.send(dropCmd(w, "Bread"))
+			expectReject(w, "unavailable", "no position")
+			expect(w.qty("Bread") == 1 and w.service:count() == 0, "nothing dropped")
+		end,
+	},
+	{
+		name = "G3b-1 per-owner cap: 3 live drop bags, the fourth drop is not_allowed",
+		run = function(s)
+			local w = env(s)
+			expect(w.inv.add(w.p, "Bread", 5), "add bread")
+			for _ = 1, 3 do
+				w.send(dropCmd(w, "Bread", 1))
+			end
+			expect(w.service:countLive(7, "drop") == 3, "three drop bags")
+			w.send(dropCmd(w, "Bread", 1))
+			expectReject(w, "not_allowed", "fourth")
+			expect(w.qty("Bread") == 2 and w.service:count() == 3, "nothing removed")
+			expect(
+				w.service:countLive(7, "death") == 0 and w.service:countLive(8, "drop") == 0,
+				"by owner and kind"
+			)
+			expect(w.service:countLive(7, nil) == 3, "nil kind counts every kind")
+		end,
+	},
+	{
+		name = "G3b-1 global cap: 40 foreign bags refuse the drop and evict nothing",
+		run = function(s)
+			local w = env(s)
+			local ids = {}
+			for i = 1, s.core.MAX_BAGS do
+				local ok, _, bagId = w.service:spawnBag(
+					{ x = i, y = 0, z = 0 },
+					{ Wood = 1 },
+					"drop",
+					1000 + i
+				)
+				expect(ok and bagId, "foreign bag " .. i)
+				table.insert(ids, bagId)
+			end
+			expect(w.inv.add(w.p, "Bread", 1), "add bread")
+			w.send(dropCmd(w, "Bread"))
+			expectReject(w, "not_allowed", "global cap")
+			expect(w.qty("Bread") == 1, "nothing removed")
+			expect(w.service:count() == s.core.MAX_BAGS, "still 40 bags")
+			for _, id in ids do
+				expect(w.service:contents(id) ~= nil, "foreign bag " .. id .. " kept")
+			end
+		end,
+	},
+	{
+		name = "G3b-1 layout ops resync on success and on refusal; reject carries the protocol code",
+		run = function(s)
+			local w = env(s)
+			expect(w.inv.add(w.p, "Bread", 1), "add bread")
+			local id = w.stackId("Bread")
+			w.send({ op = "move", id = id, x = 3, y = 2, rot = 0, rev = w.rev() })
+			expect(#w.sent == 0 and w.resyncs == 1, "move ok, resynced")
+			local st = w.gate.view(w.p).stacks[1]
+			expect(st.x == 3 and st.y == 2, "moved")
+			w.send({ op = "move", id = id, x = 63, y = 63, rot = 0, rev = w.rev() })
+			expectReject(w, "no_room", "out of bounds")
+			expect(w.resyncs == 2, "resync after the refused layout op")
+			expect(w.last().rev == w.rev(), "reject carries the current revision")
+		end,
+	},
+	{
+		name = "G3b-1 spawnDrop adapter converts {itemId,count} into {[itemId]=count} as a drop bag",
+		run = function(s)
+			local C = s.commands
+			local b = C.toBagBasket({ itemId = "Bread", count = 2, extras = {} })
+			expect(b ~= nil and b.Bread == 2, "converted")
+			local keys = 0
+			for _ in b :: any do
+				keys += 1
+			end
+			expect(keys == 1, "exactly one entry")
+			expect(C.toBagBasket({ itemId = "", count = 1 }) == nil, "empty id")
+			expect(C.toBagBasket({ itemId = "Bread", count = 0 }) == nil, "zero")
+			expect(C.toBagBasket({ itemId = "Bread", count = 0 / 0 }) == nil, "NaN")
+			expect(C.toBagBasket("x") == nil, "not a table")
+			local calls = {}
+			local fake = {
+				spawnBag = function(_self: any, pos: any, basket: any, kind: any, owner: any)
+					table.insert(calls, { pos = pos, basket = basket, kind = kind, owner = owner })
+					return true, {}, 5
+				end,
+			}
+			local spawn = C.makeSpawnDrop(fake, function()
+				return { x = 1, y = 2, z = 3 }
+			end)
+			local ok, cut, bagId = spawn({ UserId = 42 }, { itemId = "Wood", count = 3, extras = {} })
+			expect(ok and next(cut) == nil and bagId == 5, "passes the result through")
+			local c = calls[1]
+			expect(
+				c.kind == "drop" and c.owner == 42 and c.basket.Wood == 3 and c.pos.y == 2,
+				"drop bag args"
+			)
+			local okBad = spawn({ UserId = 42 }, { itemId = "Wood" })
+			expect(okBad == false and #calls == 1, "malformed basket never spawns")
+			local noPos = C.makeSpawnDrop(fake, function()
+				return nil
+			end)
+			expect(
+				noPos({ UserId = 1 }, { itemId = "Wood", count = 1 }) == false and #calls == 1,
+				"no position"
+			)
+		end,
+	},
+	{
+		name = "G3b-1 loot ops answer not_allowed until G3c",
+		run = function(s)
+			local w = env(s)
+			for _, raw in
+				{
+					{ op = "lootTake", bagId = 1, itemId = "Bread" },
+					{ op = "lootTakeAll", bagId = 1 },
+					{ op = "lootClose", bagId = 1 },
+				}
+			do
+				w.send(raw)
+				expectReject(w, "not_allowed", raw.op)
+			end
+			expect(w.resyncs == 0, "loot ops touch nothing")
+		end,
+	},
+	{
+		name = "G3b-1 guards: EldoriaServer has no InventoryCommands wiring; drop checks precede dropStack",
+		run = function(s)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			expect(not string.find(server, "InventoryCommands", 1, true), "no G3b-2 wiring yet")
+			local text = s.read("src/server/InventoryCommands.luau")
+			local body = slice(text, "local function drop(", "local function dispatch(")
+			local capAt = string.find(body, "all >= deps.maxBags", 1, true)
+			local dropAt = string.find(body, "deps.dropStack", 1, true)
+			local toolsAt = string.find(body, "deps.destroyTools", 1, true)
+			local spawnAt = string.find(body, "deps.spawnDrop", 1, true)
+			expect(capAt and dropAt and capAt < dropAt, "global cap refused before dropStack")
+			expect(spawnAt and toolsAt and spawnAt < toolsAt, "tools destroyed after the spawn")
+		end,
+	},
+}
+
+return cases
