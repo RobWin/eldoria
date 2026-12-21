@@ -30,7 +30,7 @@ Four corner towers (2x2) at the corners, gatehouse (3x2) at x[2,5) y[0,2), strai
 - Gate passage 3.0 m clear (about 10.7 studs), 3.9 m to the arch crown; portcullis is geometry only (no proxy).
 - Materials: authored from palette keys `stone`, `stone_dark`, `moss`, `leaf`, `roof_red`, `iron` and `shutter blue` for banners (the sheet has no red-cloth cell and its 16 cells are full, so banners are **blue**, not the earlier `barn_red`); `finalize` replaces them with the single trim-sheet material per module, so every id has 1 material and the distant version is one material that still separates stone and roof-tile cells.
 - **Wall-walk scale (owner decision 1): keep 7.0 m on the 16-stud grid** (decided with the owner, 2026-12-21); no reconciliation with the 4.48 m ENV pieces.
-- **Unit scale (owner decision 4):** reported as confirmed by the owner/coordination session after a Studio import test (1 file unit = 1 stud; parts arrive unanchored with an arbitrary yaw, fixed at import). **No run is recorded in this repository** (`docs/GREENVALE-STUDIO-IMPORT-TEST.md` still says "procedure, not executed"), so treat it as an unverified statement until the result is written there. Distant may use the trim-sheet cells instead of flat grey (owner decision 2).
+- **Unit scale (owner decision 4):** 1 unit = 1 stud confirmed once for default GLB import (one test, one asset family), see [GREENVALE-STUDIO-IMPORT-TEST.md](GREENVALE-STUDIO-IMPORT-TEST.md); the Crownkeep GLBs themselves have not been imported. Parts arrive unanchored with an arbitrary yaw (fixed at import). Distant may use the trim-sheet cells instead of flat grey (owner decision 2).
 - Banners are static meshes on poles, no cloth.
 
 ## Verification run
@@ -64,4 +64,4 @@ This is **blockout-plus, not production art**; triangle counts say nothing about
 
 ## Owner decisions needed
 
-Decided by the owner on 2026-12-21: wall scale 7.0 m kept, trim sheet adopted, distant may use trim cells, 1 unit = 1 stud confirmed. Still open: a red-cloth cell for banners (sheet extension is a convention change), whether the 9-part distant split is acceptable, vertex-colour behaviour in Studio, and tangents for normal maps (not exported).
+Decided by the owner on 2026-12-21: wall scale 7.0 m kept, trim sheet adopted, distant may use trim cells, nine-part distant split acceptable (owner default: follow the recommendation). Banners: kept **blue**; a red-cloth cell would mean extending `gv_trim.py` and the shared sheet PNGs (shared files, another session's work), so it stays open as a trim-sheet extension request. Still open: vertex-colour behaviour in Studio, tangents for normal maps (not exported), a Studio import of the Crownkeep GLBs themselves.

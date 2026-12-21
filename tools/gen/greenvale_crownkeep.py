@@ -455,6 +455,8 @@ def patch_spec(cid, cap):
     spec["budgetBasis"] = (f"per-asset cap {cap}; for the distant id raised from 1200 to 1700 after measuring (trim-sheet face cutting: 924 flat -> 1604), "
                            "other ids use the 3000 hero cap declared before measuring (per-module cap 3000 enforced at generation)") if cid.endswith("distant") else \
         f"per-asset cap {cap} declared in tools/gen/greenvale_crownkeep.py before measuring (per-module hero cap 3000 still enforced at generation)"
+    spec["units"] = ("studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). 1 unit = 1 stud confirmed once for default GLB import "
+                     "(one test, one asset family; see docs/GREENVALE-STUDIO-IMPORT-TEST.md); not tested for this kit's own GLBs.")
     spec["approval"] = "candidate - textured with the Greenvale trim sheet; not uploaded, not checked in Roblox Studio as a kit"
     spec.pop("texturePolicy", None)
     sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
