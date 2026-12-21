@@ -174,21 +174,51 @@ end
 
 -- ── Add / Remove (weight-checked; partial-then-empty fill; LIFO removal) ────
 
-local function addQty(player: Player, itemId: string, amount: number): boolean
-	local def = readDef(itemId)
-	if not def then
-		return false
-	end
-	amount = math.floor(amount)
-	if amount <= 0 then
-		return false
-	end
+-- ── Capacity gate (Eldoria G2b seam; nil = the original behaviour) ──────────
 
-	local maxWeight = tonumber(player:GetAttribute(InventoryTypes.MAX_CARRY_WEIGHT_ATTR)) or BASE_POCKET_WEIGHT
-	if computeWeight(player) + weightOf(def) * amount > maxWeight + 0.001 then
-		return false
-	end
+-- A gate is a plain table of functions (so this vendor module requires no Eldoria module):
+--   plan(player, { kind = "add" | "remove", itemId, n }) -> (planned?, code?)  -- never mutates
+--   commit(player, planned) -> (boolean, code?)
+--   fitCount(player, itemId, wanted) -> number
+--   reset(player)
+-- With a gate set, addQty/removeQty plan the WHOLE amount first (a refusal changes nothing), write the
+-- slots under pcall and commit on success; any failure restores the slots. equip, unequip and
+-- restoreEquip fail closed while a gate is set (equipment would leave the grid unaccounted).
+local capacityGate: { [string]: any }? = nil
 
+function Inventory.setCapacityGate(gate: { [string]: any }?)
+	if gate ~= nil then
+		assert(type(gate) == "table", "capacity gate must be a table of functions")
+		for _, name in { "plan", "commit", "fitCount", "reset" } do
+			assert(type(gate[name]) == "function", "capacity gate lacks " .. name)
+		end
+	end
+	capacityGate = gate
+end
+
+function Inventory.hasCapacityGate(): boolean
+	return capacityGate ~= nil
+end
+
+-- All slot attributes below maxSlots, so a failed multi-slot write can be undone exactly.
+local function snapshotSlots(player: Player): { { itemId: string, qty: number } }
+	local snap = {}
+	for n = 1, getMaxSlots(player) do
+		snap[n] = { itemId = getSlotItemId(player, n), qty = getSlotQty(player, n) }
+	end
+	return snap
+end
+
+local function restoreSlots(player: Player, snap: { { itemId: string, qty: number } })
+	for n, slot in snap do
+		setSlot(player, n, slot.itemId, slot.qty)
+	end
+	refreshWeight(player)
+end
+
+-- Raw slot writes of an add: partial stacks first, then empty slots. Returns true only if ALL were
+-- placed; on false the caller must restore the slots (it may have written some of them).
+local function writeAdd(player: Player, itemId: string, def: any, amount: number): boolean
 	local maxSlots = getMaxSlots(player)
 	local cap = stackMax(def)
 	local remaining = amount
@@ -220,19 +250,11 @@ local function addQty(player: Player, itemId: string, amount: number): boolean
 		end
 	end
 
-	refreshWeight(player)
 	return remaining == 0
 end
 
-local function removeQty(player: Player, itemId: string, amount: number): boolean
-	amount = math.floor(amount)
-	if amount <= 0 then
-		return false
-	end
-	if getTotalQty(player, itemId) < amount then
-		return false
-	end
-
+-- Raw slot writes of a remove (LIFO). The caller has checked the total.
+local function writeRemove(player: Player, itemId: string, amount: number)
 	local remaining = amount
 	for n = getMaxSlots(player), 1, -1 do
 		if remaining <= 0 then
@@ -245,9 +267,85 @@ local function removeQty(player: Player, itemId: string, amount: number): boolea
 			remaining -= take
 		end
 	end
+end
 
-	refreshWeight(player)
-	return true
+-- Runs `write` (slot writes, then the gate commit) under pcall on a slot snapshot. All or nothing:
+-- a false result or an error restores every slot; the error is re-raised after the restore.
+local function transact(player: Player, planned: any, write: () -> boolean): boolean
+	local gate = capacityGate
+	local snap = snapshotSlots(player)
+	local ok, result = pcall(function(): boolean
+		if not write() then
+			return false
+		end
+		if gate ~= nil and planned ~= nil then
+			local committed = gate.commit(player, planned)
+			if committed == false then
+				return false
+			end
+		end
+		return true
+	end)
+	if ok and result == true then
+		refreshWeight(player)
+		return true
+	end
+	restoreSlots(player, snap)
+	if not ok then
+		error(result, 0)
+	end
+	return false
+end
+
+local function addQty(player: Player, itemId: string, amount: number): boolean
+	local def = readDef(itemId)
+	if not def then
+		return false
+	end
+	amount = math.floor(amount)
+	if amount <= 0 then
+		return false
+	end
+
+	local maxWeight = tonumber(player:GetAttribute(InventoryTypes.MAX_CARRY_WEIGHT_ATTR)) or BASE_POCKET_WEIGHT
+	if computeWeight(player) + weightOf(def) * amount > maxWeight + 0.001 then
+		return false
+	end
+
+	local planned = nil
+	local gate = capacityGate
+	if gate ~= nil then
+		planned = gate.plan(player, { kind = "add", itemId = itemId, n = amount })
+		if planned == nil then
+			return false -- the grid refuses: nothing was written
+		end
+	end
+	return transact(player, planned, function()
+		return writeAdd(player, itemId, def, amount)
+	end)
+end
+
+local function removeQty(player: Player, itemId: string, amount: number): boolean
+	amount = math.floor(amount)
+	if amount <= 0 then
+		return false
+	end
+	if getTotalQty(player, itemId) < amount then
+		return false
+	end
+
+	local planned = nil
+	local gate = capacityGate
+	if gate ~= nil then
+		planned = gate.plan(player, { kind = "remove", itemId = itemId, n = amount })
+		if planned == nil then
+			return false
+		end
+	end
+	return transact(player, planned, function()
+		writeRemove(player, itemId, amount)
+		return true
+	end)
 end
 
 -- ── Hotbar helpers ───────────────────────────────────────────────────────────
@@ -415,12 +513,32 @@ function Inventory.addUpTo(player: Player, itemId: string, amount: number): numb
 	if id == "" then
 		return 0
 	end
+	local want = math.max(0, math.floor(tonumber(amount) or 0))
 	local granted = 0
-	for _ = 1, math.max(0, math.floor(tonumber(amount) or 0)) do
-		if not addQty(player, id, 1) then
-			break
+	local gate = capacityGate
+	if gate ~= nil then
+		-- One question to the grid instead of one addQty(1) per unit; the carry weight (zero today)
+		-- still caps the count, then the whole fitting amount is added all-or-nothing.
+		local def = readDef(id)
+		if def and want > 0 then
+			local w = weightOf(def)
+			if w > 0 then
+				local maxWeight = tonumber(player:GetAttribute(InventoryTypes.MAX_CARRY_WEIGHT_ATTR))
+					or BASE_POCKET_WEIGHT
+				want = math.min(want, math.max(0, math.floor((maxWeight + 0.001 - computeWeight(player)) / w)))
+			end
+			local fit = if want > 0 then math.min(want, gate.fitCount(player, id, want)) else 0
+			if fit > 0 and addQty(player, id, fit) then
+				granted = fit
+			end
 		end
-		granted += 1
+	else
+		for _ = 1, want do
+			if not addQty(player, id, 1) then
+				break
+			end
+			granted += 1
+		end
 	end
 	if granted > 0 then
 		tryAutoHotbar(player, id)
@@ -543,6 +661,9 @@ end
 -- dropped satchel FIRST re-grows slots/weight before ordinary stacks restore). Validates the def
 -- actually belongs in that slot.
 function Inventory.restoreEquip(player: Player, slotName: string, itemId: string): boolean
+	if capacityGate ~= nil then
+		return false -- fail closed: equipment is not accounted by the capacity gate
+	end
 	if not table.find(InventoryTypes.EQUIP_SLOTS, slotName) then
 		return false
 	end
@@ -618,6 +739,9 @@ function Inventory.clearAll(
 	-- 7. Recalc capacity/weight once, and let every UI seam re-render.
 	recalcBackpackCapacity(player)
 	refreshWeight(player)
+	if capacityGate ~= nil then
+		capacityGate.reset(player) -- every slot was cleared: the grid is empty too
+	end
 	fireChanged(player, "clear")
 
 	return { slots = slots, equipment = equipment }
@@ -693,6 +817,9 @@ end
 -- slot (via def.equipment.slot, or `back` for a def with a backpack table); an explicit
 -- equipSlotName must match. `back` recomputes capacity.
 function Inventory.equip(player: Player, invSlot: number, equipSlotName: string?): boolean
+	if capacityGate ~= nil then
+		return false -- fail closed: the slot write would leave the grid out of sync
+	end
 	local maxSlots = getMaxSlots(player)
 	local s = toSlot(invSlot)
 	if s < 1 or s > maxSlots then
@@ -745,6 +872,10 @@ end
 -- Return an equipped item to inventory. `back` enforces the unequip rules. Returns
 -- (false, reason) on rejection so the caller can surface a message.
 function Inventory.unequip(player: Player, equipSlotName: string): (boolean, string?)
+	if capacityGate ~= nil then
+		-- Fail closed before anything is touched (the equip attribute is never cleared here).
+		return false, "Equipment is unavailable while the grid gate is active"
+	end
 	if type(equipSlotName) ~= "string" or not InventoryTypes.isEquipSlot(equipSlotName) then
 		return false, "Unknown equipment slot"
 	end

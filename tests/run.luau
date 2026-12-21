@@ -313,6 +313,134 @@ for _, case in ipairs(require("./shared/GroundBagServiceCases")) do
 	})
 end
 
+-- G2b-1: pure capacity gate plus the vendor Inventory seam. The REAL vendor systems/Inventory.luau is
+-- loaded in Lune with a fake Roblox environment (fake Player attributes and registries); each call
+-- returns a fresh module copy so the module-level state (started, capacity gate) is isolated.
+local inventoryTypesForVendor = luau.load(fs.readFile("src/shared/SurvivorCore/shared/InventoryTypes.luau"), {
+	debugName = "InventoryTypes",
+	injectGlobals = true,
+})()
+local inventoryGate = luau.load(fs.readFile("src/shared/Eldoria/InventoryGate.luau"), {
+	debugName = "InventoryGate",
+	injectGlobals = true,
+})()
+local function newVendor(extraDefs)
+	local function node(path)
+		return setmetatable({ _path = path }, {
+			__index = function(_, key)
+				local nextPath = table.clone(path)
+				if key == "Parent" then
+					table.remove(nextPath)
+				else
+					table.insert(nextPath, key)
+				end
+				return node(nextPath)
+			end,
+		})
+	end
+	local defs = {}
+	for id in pairs(catalog.Items) do
+		defs[id] = { id = id, stack = 2147483647 }
+	end
+	for id, def in pairs(extraDefs or {}) do
+		defs[id] = def
+	end
+	local noop = function() end
+	local fakes = {
+		registries = {
+			Items = {
+				get = function(id)
+					return defs[id]
+				end,
+				getAll = function()
+					return defs
+				end,
+			},
+		},
+		["systems/SurvivalStats"] = {},
+		["shared/InventoryConfig"] = {
+			get = function()
+				return {
+					BasePocketSlots = 64,
+					BasePocketWeight = 1000,
+					HotbarSize = 9,
+					UseCooldownSeconds = 0,
+				}
+			end,
+		},
+		["shared/InventoryTypes"] = inventoryTypesForVendor,
+		["shared/ItemData"] = { publish = noop },
+		["shared/Remotes"] = {
+			event = function()
+				return { OnServerEvent = { Connect = noop } }
+			end,
+		},
+		["foundation/Hooks"] = { run = noop },
+		["foundation/EventBridge"] = { fire = noop },
+	}
+	local fakeGame = {
+		GetService = function(_, name)
+			if name == "Players" then
+				return {
+					GetPlayers = function()
+						return {}
+					end,
+					PlayerAdded = { Connect = noop },
+					PlayerRemoving = { Connect = noop },
+				}
+			end
+			return {
+				IsServer = function()
+					return true
+				end,
+			}
+		end,
+	}
+	local function fakeRequire(target)
+		local fake = fakes[table.concat(target._path, "/")]
+		assert(fake ~= nil, "vendor requires an unknown module: " .. table.concat(target._path, "/"))
+		return fake
+	end
+	local inventory = luau.load(fs.readFile("src/shared/SurvivorCore/systems/Inventory.luau"), {
+		debugName = "VendorInventory",
+		injectGlobals = true,
+		environment = { game = fakeGame, script = node({ "systems", "Inventory" }), require = fakeRequire },
+	})()
+	inventory.start()
+	local function newPlayer(maxSlots)
+		local attrs = {}
+		local player = {}
+		function player.GetAttribute(_, key)
+			return attrs[key]
+		end
+		function player.SetAttribute(_, key, value)
+			attrs[key] = value
+		end
+		function player.GetAttributes()
+			return table.clone(attrs)
+		end
+		attrs.MaxInvSlots = maxSlots
+		attrs.MaxCarryWeight = 1000
+		attrs.CarryWeight = 0
+		return player
+	end
+	return inventory, newPlayer
+end
+for _, case in ipairs(require("./shared/InventoryGateCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			gate = inventoryGate,
+			owner = gridOwner,
+			grid = gridInventoryForOwner,
+			items = catalog.Items,
+			newVendor = newVendor,
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
+
 -- Pure monetization policy; no runtime shop is wired here.
 local policyGate = luau.load(fs.readFile("src/server/PolicyGate.luau"), {
 	debugName = "PolicyGate",
