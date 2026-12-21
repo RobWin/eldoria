@@ -352,6 +352,19 @@ for _, case in ipairs(require("./shared/ProductCatalogCases")) do
 	table.insert(suites, { case = case, subject = productCatalog })
 end
 
+-- Pure telemetry core (#19, ADR 0023); fake adapter and clock, not wired, no AnalyticsService.
+local telemetryEvents = luau.load(fs.readFile("src/server/TelemetryEvents.luau"), {
+	debugName = "TelemetryEvents",
+	injectGlobals = true,
+})()
+local telemetry = luau.load(fs.readFile("src/server/Telemetry.luau"), {
+	debugName = "Telemetry",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/TelemetryCases")) do
+	table.insert(suites, { case = case, subject = { Events = telemetryEvents, Telemetry = telemetry } })
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case
