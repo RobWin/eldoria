@@ -900,7 +900,7 @@ local cases: { Case } = {
 				"sample geometry matches the server prototype sword (handle, guard at -0.85, blade at -2.7)"
 			)
 			-- E = max(largest calibrated residual, 0.1): the same calibration as the case above.
-			local e = math.max(calibratedResidual(s), 0.1)
+			local e = MODEL_E -- 0.42 >= max(calibratedResidual, 0.1), same E as the axe case (no threshold lowering)
 			local pitch = s.grips.get("sword").gripPitchDeg
 			local data = s.poses.get("sword", 3)
 			-- unchanged wind-up key and neutral End hold alone meet the targets (outside the kf3-kf5 retune)

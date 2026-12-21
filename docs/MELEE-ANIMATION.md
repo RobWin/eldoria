@@ -186,14 +186,14 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   the OLD keys (measured at f6ef170): tip 0.66 below the terrain at contact, overshoot blade clipping the right thigh
   at t = 0.21. kf3 / kf4 / kf5 (contact / overshoot / settle): RightUpperArm rx 75 / 55 / 60 -> 80 / 75 / 75 plus
   rz 0 -> 20 (abducted), RightHand rx -69.86 / -34.91 / -46.9 -> -57.2 / -29.91 / -41.9 and rz 9.36 / 5.89 / 6.53
-  -> -15 (ry unchanged). The abduction is needed for the pommel: arm and hand rx alone leave the pommel at most
+  -> -15 (ry unchanged). Offline scratch runs of the worker (not a committed test) found the abduction needed for the pommel: arm and hand rx alone leave the pommel at most
   0.48 from the UpperTorso in the model (target 0.2 + E); the hand rz turns the chop back toward the centre
   (UpperTorso-frame blade azimuth at contact 3 deg right old, 23 deg right with the abduction alone, 15 deg right
   now). Offline model (extended clearance metric: blade edge corners, tip, guard corners and the handle from the
   grip to the pommel against the ground, LowerTorso, UpperTorso and both thighs, wind-up key to End): lowest sample
-  0.80 above the ground (old keys -0.94; target 0.3 + E = 0.715), nearest sample 0.63 from the body (pommel to the
-  UpperTorso, between wind-up and contact; old keys 0.35; target 0.2 + E = 0.615), E = max(largest calibrated
-  residual 0.415, 0.1). World contact elevation -15.0 (pinned within 1 deg; old -34.8), overshoot -1.5, settle
+  0.80 above the ground (old keys -0.94; target 0.3 + E = 0.72), nearest sample 0.63 from the body (pommel to the
+  UpperTorso, between wind-up and contact; old keys 0.35; target 0.2 + E = 0.62), E = MODEL_E 0.42 (>= max(largest calibrated
+  residual 0.415, 0.1)). World contact elevation -15.0 (pinned within 1 deg; old -34.8), overshoot -1.5, settle
   -4.2; forward edge (-Y) 9.0 deg from the tip velocity at contact (limit 25); handle roll 10.1 deg/frame (total
   44.2) over the whole step; pop guard unchanged. Wind-up key and neutral End hold alone meet the targets (the
   nearest point at the hold is the handle, 0.97 from the UpperTorso; the guard ends are farther). The model does
