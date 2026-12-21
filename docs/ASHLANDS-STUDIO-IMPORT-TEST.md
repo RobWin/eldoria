@@ -1,0 +1,40 @@
+# Ashlands kit: Studio import test (checklist, NOT executed)
+
+Status: **prepared only.** Nothing from this kit has been uploaded or imported. The test runs later, together with Crownkeep, and needs a **fresh owner upload approval** relayed by the main session. This checklist builds on the recorded first run in [GREENVALE-STUDIO-IMPORT-TEST.md](GREENVALE-STUDIO-IMPORT-TEST.md) (1 unit = 1 stud confirmed once for default GLB import; SurfaceAppearance on textured meshes; flat colours arrive grey; parts arrive unanchored with arbitrary yaw). Do not repeat what that run already answered unless a result differs.
+
+Rules (same as Greenvale): use a disposable local copy of a place, never the published Eldoria place (placeId 139294693100935) and never `Eldoria-original.rbxl`; no `execute_luau` or plugin on the published place; record asset IDs and moderation state in `assets/catalog/`; no credentials in the repo.
+
+## 0. Prepare (local, no upload)
+
+1. `node tools/assets.mjs prepare <id>` for the nine ids (`env-ashlands-war-gate`, `-obsidian-spire`, `-dead-tree-a`, `-dead-tree-b`, `-basalt-columns`, `-obsidian-shards`, `-ash-boulder`, `-lava-crust-rock`, `-bone-spike-fence`). Output: `assets/export/<id>.glb`, `<id>-collision.glb`, `<id>-lod1.glb`, `<id>-lod2.glb` (about 3.4 to 3.9 MB each with the embedded 1024 sheet).
+2. Upload order if approved: **fence first** (smallest, textured; also shows the sheet), then **war-gate** (three modules), then **obsidian-spire**, then one scatter piece with LODs.
+3. Expected numbers to compare (studs, LOD0): see the extent tables in [ASHLANDS-KIT.md](ASHLANDS-KIT.md). Modules: gate-span 52.6 x 31.9 x 54.9, wing-west 47.2 x 28.2 x 31.9, wing-east 52.0 x 24.9 x 35.8, crag-base 38.4 x 44.8 x 33.0, spire-shaft 20.4 x 13.2 x 48.7, spire-crown 22.9 x 22.9 x 36.4.
+
+## 1. Checklist to fill in
+
+| # | Item | How to check | Result |
+| --- | --- | --- | --- |
+| 1 | Studio version, place used (disposable copy) | record | |
+| 2 | Scale on the new realm | MeshSize of each module against the expected numbers above (tolerance 0.1 stud). Only a difference from the Greenvale result needs a note | |
+| 3 | Axis and front direction | find an asymmetric feature (gate: broad passage faces -Y; spire: forge platform side) and record the yaw Studio applied; compare with the Greenvale 22.29 degree yaw | |
+| 4 | Pivot / module offsets | assemble the gate from its three modules at the recorded pivots (grid-cell corner); gaps or overlaps at the tower feet and the passage | |
+| 5 | Module seams | look at the joints gate-span / wing-west / wing-east and crag-base / shaft / crown at 5, 20 and 80 studs | |
+| 6 | Anchoring | set Anchored = true by hand; note that it arrives false | |
+| 7 | CollisionFidelity | per module Box or Hull (never Default on large modules); import the `-collision.glb` proxies only if testing them | |
+| 8 | Gate passage | walk the R15 avatar through the war-gate passage (3 m, about 11 studs wide): no snag on the proxy, no gap | |
+| 9 | Spire climb surfaces | note whether the ledges are walkable or only visual (collision proxies are coarse hulls) | |
+| 10 | Importer material result | SurfaceAppearance present (ColorMap, NormalMap, RoughnessMap, MetalnessMap)? `TextureID` empty? The MetalnessMap is importer-generated: compare look with and without it | |
+| 11 | Vertex colour `Col` | import with "Ignore Vertex Colors" on and off; does the AO and wear darkening appear? Record | |
+| 12 | Sheet look: cells and tiling | basalt, basalt dark, basalt blocks, ash grey, lava crust, ember orange, iron, bone, obsidian, char wood, red cloth read as intended? repetition on the long gate walls (16-stud period) | |
+| 13 | Cell bleed | colour bleed from neighbouring cells at distance (mips) at 5, 20 and 80 studs; 8 px gutter sufficient? | |
+| 14 | NormalMap | needs tangents (the shared exporter does not write them): only after steps 10 to 13 use a copy export with tangents; check green channel orientation | |
+| 15 | Ember look in Studio lighting | does the baked lava crust / ember orange read warm enough at dusk lighting without emissive? Screenshot with and without Bloom | |
+| 16 | LOD behaviour | import `-lod1` and `-lod2`, swap by hand or via RenderFidelity; judge the automatic landmark LODs (accepted for now, hand-made LODs only after this check) | |
+| 17 | Performance | MeshPart count, triangle count, texture memory (one 1024 sheet shared), MicroProfiler draw calls for one gate plus one spire | |
+| 18 | Screenshots saved at | front, side, rear, three-quarter, close view next to the R15 avatar | |
+
+## 2. Out of scope for this test
+
+- Any emissive or Neon variant (documented separately in ASHLANDS-KIT.md, built later).
+- Placement in the real world; no change to Eldoria terrain or the original place.
+- Publishing. The result is recorded in this file and in `GREENVALE-STUDIO-IMPORT-TEST.md`'s style, then reported by the main session.

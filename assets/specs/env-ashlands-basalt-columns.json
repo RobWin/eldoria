@@ -10,7 +10,7 @@
     32.194,
     24.201
   ],
-  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). Studio default GLB import reads 1 file unit as 1 stud (reported by the coordinating session for the owner's Greenvale fence and millhouse import test, 2026-12-21; no committed record: docs/GREENVALE-STUDIO-IMPORT-TEST.md still says not executed); not yet repeated for Ashlands.",
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). Studio default GLB import reads 1 file unit as 1 stud: 1 unit = 1 stud confirmed once for default GLB import, see docs/GREENVALE-STUDIO-IMPORT-TEST.md (one test, one asset family); not yet repeated for Ashlands.",
   "scale": {
     "authoredIn": "metres",
     "scaledByOnSave": 3.571429,
