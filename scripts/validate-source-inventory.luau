@@ -47,6 +47,7 @@ local expected = {
 	"src/shared/Eldoria/SurvivalDefs.luau",
 	"src/client/EldoriaSprint.client.luau",
 	"src/server/ProductCatalog.luau",
+	"src/server/ExpeditionRun.luau",
 }
 
 local missing = {}

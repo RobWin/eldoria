@@ -280,6 +280,15 @@ for _, case in ipairs(require("./shared/ProductCatalogCases")) do
 	table.insert(suites, { case = case, subject = productCatalog })
 end
 
+-- Pure expedition run state machine; fake grantor only, nothing wired (#3 slice 1).
+local expeditionRun = luau.load(fs.readFile("src/server/ExpeditionRun.luau"), {
+	debugName = "ExpeditionRun",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/ExpeditionRunCases")) do
+	table.insert(suites, { case = case, subject = expeditionRun })
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case
