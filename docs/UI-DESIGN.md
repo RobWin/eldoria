@@ -1,6 +1,6 @@
 # UI design (WoW-inspired, not copied)
 
-Status: U1 (foundation) and U2 (live HUD restyle: hotbar, Hunger/Thirst bars, stamina bar) are implemented in code. Studio rendering has NOT been verified for either slice; U3 (character sheet, crafting) is open.
+Status: U1 (foundation) and U2 (live HUD restyle: hotbar, Hunger/Thirst bars, stamina bar) are implemented in code. U3 (character sheet on K, restyled crafting panel) is implemented in code as well. Studio rendering has NOT been verified for any of these slices.
 
 ## Goals
 
@@ -33,8 +33,8 @@ Status: U1 (foundation) and U2 (live HUD restyle: hotbar, Hunger/Thirst bars, st
 ## Planned slices
 
 - U2 (done in code): hotbar on UiKit slots; Hunger/Thirst and stamina on UiKit bars. See the HUD section.
-- U3: character sheet on E with a ViewportFrame showing a sanitised clone of the character (Archivable set, scripts and tools destroyed, anchored, rebuilt only on CharacterAdded or outfit change); crafting (C) restyle.
-- EldoriaClient (inventory/crafting panels and its toggle buttons), EldoriaQuests and EldoriaAchievements are not restyled yet (U3).
+- U3 (done in code): character sheet on K and the crafting (C) restyle. See the U3 section. The sheet is on K, not E: E stays the inventory until G4 replaces that panel.
+- The E inventory panel (still the old one), the EldoriaClient toggle buttons, EldoriaQuests and EldoriaAchievements are not restyled yet.
 
 ## Live HUD (U2)
 
@@ -53,6 +53,21 @@ Behaviour kept: the hotbar sends the same select/cycle intents (each slot has a 
 Load order and fallback (hotbar): inputs, the state handler and the Backpack tail run synchronously; UiKit is loaded afterwards in a `task.spawn` (`WaitForChild("UiKit", 10)` + `pcall(require)`). The latest payload is stored and drawn when UiKit is ready. If loading fails (`kitFailed`) the CoreGui Backpack is re-enabled, the state handler no longer hides it, and the 1-9 keys are not bound by the hotbar so the Backpack's own keys are not doubled (R/F cycling stays). Survival and Sprint wrap their UI build in `pcall` and only `warn` on failure; a UI failure never removes sprinting.
 
 Not shown, and why: no Health bar (EldoriaClient has no health HUD and U2 does not add one), no item counts on hotbar slots (the hotbar payload carries only item ids, tools are not stacked), no cooldown sweep (the client has no cooldown source), no hotbar slots 7-9 (the server size is 6). Narrow viewports below 1280 px and touch layouts are not covered by the overlap test: with 64 px touch slots on an 800 px screen the hotbar overlaps the Hunger/Thirst bars and the Inventory/Crafting buttons (x 193-262, y 12-76). The game is PC-first, so this is a known limit, not a fix.
+
+## Character sheet and crafting (U3)
+
+Status: implemented in `src/client/EldoriaCharacterSheet.luau`, wired from `EldoriaClient.client.luau`. Studio rendering is NOT verified (no ViewportFrame, layout or click check has run; only Lune tests and source guards).
+
+- Keys: **K** toggles the character sheet (ignored while chat or a text box has focus: the handler honours `gameProcessed`; the quest panel owns the L key, which is not used here); the X button closes it; **C** and the Crafting button open the restyled crafting panel; **E** is unchanged. There is no third toggle button: a `Character [K]` button at x 270-390 would overlap the hotbar at 1280 px (`UiLayout.hud` puts the hotbar left edge near x 463 with six 54 px slots at 1280 px; the button would reach x 390 and crowd the stamina/needs bars and the left edge of the notification area, so it was left out), so only the key opens the sheet.
+- The module is a ModuleScript that creates no ScreenGui: `EldoriaClient` passes its existing `EldoriaUI` gui, the loaded `UiKit` and an `onCraft` callback. The module has no `FireServer`, no `Remotes` and no `RunService`; the craft intent still goes through the existing craft remote, fired by `EldoriaClient`. The sheet is placed by the pure `UiLayout.sheetRect` (centred, clear of every HUD block at 1280 and 1920 px, clamped on small views) using the gui's `AbsoluteSize`.
+- Preview: a `ViewportFrame` with a sanitised clone of the character (Archivable switched on and restored inside `pcall`; every `LuaSourceContainer`, Tool, Animator, ForceField and BillboardGui destroyed before parenting; all parts anchored; a "Preview unavailable" placeholder if cloning fails). It is built once when the panel opens and rebuilt only while open, debounced by 0.3 s, on `CharacterAppearanceLoaded` and changes of `RaceId`, `EldoriaCustomBody` and `EldoriaVisualStatus`. All connections are dropped when the panel closes or the character is removed. No per-frame work. The camera distance comes from `UiLayout.viewportCameraDistance`.
+- Stats are honest: live `Health / MaxHealth`, race name (`RaceId` character attribute through `RaceData`), walk speed labelled "base" (`16 x RaceData.WalkSpeedMult`; the multiplier is not a replicated attribute, so the shared `RaceData` is read, and sprinting or other effects are not included), `DamageMult` and `HarvestBonus` (character attributes), Hunger, Thirst (names from `Adapter.SURVIVAL_STATS`) and Energy (player attributes, shown as a percentage of the registered 100 maximum). A missing or invalid value shows `--`; `UiLayout.statLines` never invents a number.
+- One "Main hand" slot shows the Tool the character is holding (the server sets the `ItemId` attribute on every tool; a unique name match is the fallback), with icon and rarity border.
+- Not shown, and why: no armour or other equipment slots, no level or XP (those systems do not exist; see "Intentionally not shown").
+- Crafting panel: a `UiKit.panel` on the right with one row per recipe (sorted by name through `UiLayout.recipeOrder`): ingredient slots with `owned/needed` counts (green when enough, red when not), a result slot and a Craft button. `UiLayout.canCraft` decides whether the button is active, and a click is ignored otherwise. Recipe data (`ItemData.Recipes`), the craft remote and the inventory payload (`SyncInventory`, `{[itemId] = count}`) are the same as before. The server still validates every craft.
+- Fallback: `EldoriaClient` registers all listeners, buttons and the E/C handlers synchronously as before, then loads `UiKit` and the module in a `task.spawn` (`WaitForChild(name, 10)` + `pcall(require)`). On failure it warns, sets `kitFailed` and the old crafting panel stays in use; K then does nothing. The E inventory panel is the old one and is not touched (G4 replaces it).
+- Vendor `src/shared/SurvivorCore/client/CharacterSheet.luau` is deliberately not reused (reuse gate, [REUSE-STRATEGY](REUSE-STRATEGY.md)): it is dormant (never booted by Eldoria), depends on the vendor panel manager, which Eldoria does not run, and displays stats Eldoria does not have. UiKit is used instead, so there is one panel style and no second UI framework.
+- Tests: `tests/shared/CharacterSheetCases.luau` covers `statLines`, `sheetRect` (no overlap with any HUD block at 1280 and 1920 px, small and non-finite views), `viewportCameraDistance`, `recipeOrder` and `canCraft` edge cases, plus source guards (no RunService/per-frame events, no remote calls in the module, K and not the L key, sanitising strings, sync-before-async order in EldoriaClient). The class/enum allowlist scan in `UiKitCases` now also covers `EldoriaClient` and the new module (ViewportFrame, Camera, ScrollingFrame and UIGridLayout were added deliberately).
 
 ## Future Blender-rendered icons
 

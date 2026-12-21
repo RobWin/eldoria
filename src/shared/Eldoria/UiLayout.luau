@@ -215,6 +215,149 @@ function UiLayout.formatCount(n: any): string
 	return string.format("%dm", v // 1000000)
 end
 
+---------------------------------------------------------------------------------------------------
+-- Character sheet and crafting (U3). Pure: no Roblox types.
+---------------------------------------------------------------------------------------------------
+
+UiLayout.SHEET_WIDTH = 480
+UiLayout.SHEET_HEIGHT = 380
+UiLayout.SHEET_MARGIN = 16
+UiLayout.SHEET_HUD_GAP = 8 -- clear space between the sheet bottom and the highest HUD block
+
+local MISSING_TEXT = "--"
+
+-- Trimmed decimal text (at most 2 decimals) for a finite number, nil otherwise.
+local function numberText(x: any): string?
+	if not finite(x) then
+		return nil
+	end
+	local text = string.format("%.2f", x :: number)
+	text = string.gsub(text, "0+$", "")
+	text = string.gsub(text, "%.$", "")
+	return text
+end
+
+export type StatLine = { label: string, value: string }
+
+-- Ordered label/value rows for the character sheet. A nil, NaN, infinite or wrongly typed field shows
+-- '--', never an invented number. Fields: health, maxHealth, race (string), walkSpeed, damageMult,
+-- harvestBonus, hunger, thirst, energy (the last three are percentages 0-100).
+function UiLayout.statLines(fields: any): { StatLine }
+	local f: { [string]: any } = if type(fields) == "table" then fields else {}
+	local function percent(x: any): string
+		local t = numberText(if finite(x) then math.floor((x :: number) + 0.5) else nil)
+		return if t then t .. "%" else MISSING_TEXT
+	end
+	local health = MISSING_TEXT
+	if finite(f.health) and finite(f.maxHealth) and (f.maxHealth :: number) > 0 then
+		health = (numberText(math.floor((f.health :: number) + 0.5)) :: string)
+			.. " / "
+			.. numberText(math.floor((f.maxHealth :: number) + 0.5)) :: string
+	end
+	local race = if type(f.race) == "string" and f.race ~= "" then f.race else MISSING_TEXT
+	local speed = numberText(f.walkSpeed)
+	local damage = numberText(f.damageMult)
+	local harvest = numberText(f.harvestBonus)
+	return {
+		{ label = "Health", value = health },
+		{ label = "Race", value = race },
+		{ label = "Walk speed (base)", value = speed or MISSING_TEXT },
+		{ label = "Damage", value = if damage then "x" .. damage else MISSING_TEXT },
+		{ label = "Harvest bonus", value = if harvest then "+" .. harvest else MISSING_TEXT },
+		{ label = "Hunger", value = percent(f.hunger) },
+		{ label = "Thirst", value = percent(f.thirst) },
+		{ label = "Energy", value = percent(f.energy) },
+	}
+end
+
+export type Rect = { x: number, y: number, w: number, h: number }
+
+-- Centred character-sheet rectangle (top-left pixels) that keeps clear of every HUD block: its bottom
+-- stays above the highest block of UiLayout.hud (+ gap). Clamped on small views, never negative.
+function UiLayout.sheetRect(viewW: any, viewH: any): Rect
+	local w = if finite(viewW) then math.max(0, viewW :: number) else 0
+	local h = if finite(viewH) then math.max(0, viewH :: number) else 0
+	local blocks = UiLayout.hud(w, 6, false).blocks
+	local highest = 0
+	for _, block in pairs(blocks) do
+		highest = math.max(highest, block.top)
+	end
+	local margin = UiLayout.SHEET_MARGIN
+	local availH = math.max(0, h - highest - UiLayout.SHEET_HUD_GAP - margin)
+	local sheetH = math.min(UiLayout.SHEET_HEIGHT, availH)
+	local sheetW = math.max(0, math.min(UiLayout.SHEET_WIDTH, w - 2 * margin))
+	return {
+		x = (w - sheetW) / 2,
+		y = margin + (availH - sheetH) / 2,
+		w = sheetW,
+		h = sheetH,
+	}
+end
+
+-- Camera distance (studs) that frames a box of sizeX x sizeY at the field of view (degrees). Always
+-- finite and positive: bad sizes fall back to a person-sized box, bad fov to 35 degrees.
+function UiLayout.viewportCameraDistance(sizeX: any, sizeY: any, fov: any): number
+	local sx = if finite(sizeX) and (sizeX :: number) > 0 then sizeX :: number else 4
+	local sy = if finite(sizeY) and (sizeY :: number) > 0 then sizeY :: number else 6
+	local degrees = if finite(fov) then math.clamp(fov :: number, 10, 120) else 35
+	local half = math.max(sx, sy) / 2
+	return half / math.tan(math.rad(degrees) / 2) * 1.2 + 1
+end
+
+-- Recipe ids ordered by display name (ties by id). nameOf may return nil; the id is used then.
+function UiLayout.recipeOrder(recipes: any, nameOf: any): { string }
+	local order: { string } = {}
+	if type(recipes) ~= "table" then
+		return order
+	end
+	local names: { [string]: string } = {}
+	for id in pairs(recipes :: { [any]: any }) do
+		if type(id) == "string" then
+			local name: any = nil
+			if type(nameOf) == "function" then
+				local ok, result = pcall(nameOf :: (string) -> any, id)
+				if ok then
+					name = result
+				end
+			end
+			names[id] = if type(name) == "string" then name else id
+			table.insert(order, id)
+		end
+	end
+	table.sort(order, function(a: string, b: string): boolean
+		if names[a] ~= names[b] then
+			return names[a] < names[b]
+		end
+		return a < b
+	end)
+	return order
+end
+
+-- True only when the recipe has at least one valid ingredient and counts[id] covers each need.
+-- Missing, NaN or non-number owned counts count as 0; a NaN/non-positive need makes it uncraftable.
+function UiLayout.canCraft(recipe: any, counts: any): boolean
+	if type(recipe) ~= "table" then
+		return false
+	end
+	local ingredients = (recipe :: { [string]: any }).Ingredients
+	if type(ingredients) ~= "table" then
+		return false
+	end
+	local have: { [any]: any } = if type(counts) == "table" then counts else {}
+	local any_ = false
+	for id, need in pairs(ingredients :: { [any]: any }) do
+		if not finite(need) or (need :: number) <= 0 then
+			return false
+		end
+		local owned = have[id]
+		if not finite(owned) or (owned :: number) < (need :: number) then
+			return false
+		end
+		any_ = true
+	end
+	return any_
+end
+
 -- 1..9 -> '1'..'9', 10 -> '0', anything else ''.
 function UiLayout.slotKeyLabel(index: number): string
 	if not finite(index) then

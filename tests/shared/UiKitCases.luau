@@ -194,6 +194,11 @@ local cases: { Case } = {
 				UIPadding = true,
 				UIListLayout = true,
 				UIAspectRatioConstraint = true,
+				-- U3 (character sheet, crafting, and the old EldoriaClient panels)
+				ViewportFrame = true,
+				Camera = true,
+				ScrollingFrame = true,
+				UIGridLayout = true,
 			}
 			local enums = {
 				ApplyStrokeMode = true,
@@ -217,6 +222,8 @@ local cases: { Case } = {
 				"src/client/EldoriaHotbar.client.luau",
 				"src/client/EldoriaSurvival.client.luau",
 				"src/client/EldoriaSprint.client.luau",
+				"src/client/EldoriaClient.client.luau",
+				"src/client/EldoriaCharacterSheet.luau",
 			}) do
 				local text = s.read(path)
 				for _, pattern in ipairs({ 'make%("(%w+)"', 'Instance%.new%("(%w+)"' }) do

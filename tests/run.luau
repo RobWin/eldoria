@@ -256,6 +256,14 @@ for _, case in ipairs(require("./shared/UiKitCases")) do
 	})
 end
 
+-- U3: character sheet and crafting helpers (UiLayout) plus source guards for the new module.
+for _, case in ipairs(require("./shared/CharacterSheetCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { layout = uiLayout, read = fs.readFile },
+	})
+end
+
 -- G2a: pure per-player layout owner on GridInventory, against the real ItemData footprints.
 local gridInventoryForOwner = luau.load(fs.readFile("src/shared/Eldoria/GridInventory.luau"), {
 	debugName = "GridInventory",
