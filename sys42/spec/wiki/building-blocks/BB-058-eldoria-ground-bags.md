@@ -27,7 +27,7 @@ One Eldoria-owned container mechanism for death drops, thrown-out items and spil
 
 Current source responsibility, covered by Lune tests only. Studio runtime behaviour is unverified. Enemy/NPC containers (after G2b) and the G4 two-inventory UI are later work. Bags are session-only; durable handling depends on #12.
 
-## G3c loot window (Studio UNVERIFIED)
+## G3c loot window (Studio smoke test passed; Escape and take-all unverified)
 
 G3c-1 adds a per-bag viewer set to `GroundBagService` (`openViewer`, `closeViewer`, `forgetViewer`, a range sweep while windows are open) and `takeEntry`/`takeAll`, which take one whole entry (or every entry, empty inventory only) through the injected all-or-nothing `addBasket`; a raising `addBasket` removes the entries, warns `UNKNOWN grant` and answers `unavailable` (no duplicate). G3c-2 wires them to the `InventoryCommand` ops `lootTake`, `lootTakeAll` and `lootClose` through `src/server/InventoryCommands.luau` and `EldoriaServer` (addBasket, footprint, send, gridRev; `BAG_OPEN_VIA_PROMPT = true` since 2d044a2: the prompt opens the loot window; Studio smoke test on the disposable copy: open, take one entry, emptied bag closes the window, Close answers lootClosed; Escape and take-all are NOT verified). `lootClose` is answered with `lootClosed` by `InventoryCommands` (once per empty-bucket period while the rate bucket is empty). Lune tests (`tests/shared/GroundBagServiceCases.luau`, `tests/shared/InventoryCommandsCases.luau`) and text guards, plus the Studio smoke test noted above.
 
