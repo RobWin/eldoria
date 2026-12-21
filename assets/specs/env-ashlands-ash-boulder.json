@@ -1,0 +1,86 @@
+{
+  "id": "env-ashlands-ash-boulder",
+  "category": "environment",
+  "description": "Ashlands ash boulder: a large faceted boulder with two satellites, ash-light on all up-facing faces and a low ash drift around the foot; LOD0/1/2 provided.",
+  "maxTriangles": 1200,
+  "maxTrianglesPerMesh": 1200,
+  "budgetBasis": "per-asset cap declared in the generator before measuring",
+  "dimensions": [
+    19.09,
+    16.092,
+    8.11
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ground at the pile centre; embedded 0.3 m",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "scatter-piece",
+      "triangles": 560,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Ashlands | ash grey",
+        "Ashlands | ash light",
+        "Ashlands | basalt"
+      ],
+      "note": "single mesh, ground pivot",
+      "extentStuds": [
+        19.09,
+        16.09,
+        8.11
+      ]
+    }
+  ],
+  "lods": {
+    "lod1": {
+      "triangles": 140,
+      "export": "assets/export/env-ashlands-ash-boulder-lod1.glb"
+    },
+    "lod2": {
+      "triangles": 40,
+      "export": "assets/export/env-ashlands-ash-boulder-lod2.glb"
+    }
+  },
+  "collision": {
+    "export": "assets/export/env-ashlands-ash-boulder-collision.glb",
+    "proxies": [
+      {
+        "name": "COL rock hull",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "triangles": 124
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Ashlands | ash grey",
+    "Ashlands | ash light",
+    "Ashlands | basalt"
+  ],
+  "source": "assets/source/env-ashlands-ash-boulder.blend",
+  "generator": "tools/gen/ashlands_kit.py (make_ash_boulder)",
+  "provenance": "procedural (generated from code in tools/gen/ashlands_kit.py on tools/gen/common.py and tools/gen/gv_lib.py; no third-party meshes, textures or generative services; nothing derived from .local/concept boards or the Eldoria Design Pack)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py and tools/gen/gv_lib.py (read-only reuse); no external asset, texture or dependency added; flat palette defined in tools/gen/ashlands_kit.py, trim-sheet convention (separate session) not used",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Ash cover is a flat light-grey material on up-facing faces (no texture).",
+  "world": "ashlands",
+  "glowStatus": "open: 'ember orange' is a flat, non-emissive colour; emissive/_Neon material is a later step"
+}

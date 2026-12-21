@@ -1,0 +1,84 @@
+{
+  "id": "env-ashlands-dead-tree-a",
+  "category": "environment",
+  "description": "Ashlands Charred Dead Tree A: tall forked snag with hooked, kinked limbs, about 9 m; LOD0/1/2 provided.",
+  "maxTriangles": 2200,
+  "maxTrianglesPerMesh": 2200,
+  "budgetBasis": "per-asset cap declared in the generator before measuring",
+  "dimensions": [
+    27.28,
+    14.49,
+    43.162
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ground at the trunk base (not bbox centre)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "scatter-piece",
+      "triangles": 400,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Ashlands | char wood",
+        "Ashlands | ash grey"
+      ],
+      "note": "single mesh, ground pivot",
+      "extentStuds": [
+        27.28,
+        14.49,
+        43.16
+      ]
+    }
+  ],
+  "lods": {
+    "lod1": {
+      "triangles": 194,
+      "export": "assets/export/env-ashlands-dead-tree-a-lod1.glb"
+    },
+    "lod2": {
+      "triangles": 76,
+      "export": "assets/export/env-ashlands-dead-tree-a-lod2.glb"
+    }
+  },
+  "collision": {
+    "export": "assets/export/env-ashlands-dead-tree-a-collision.glb",
+    "proxies": [
+      {
+        "name": "COL trunk",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "triangles": 28
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Ashlands | char wood",
+    "Ashlands | ash grey"
+  ],
+  "source": "assets/source/env-ashlands-dead-tree-a.blend",
+  "generator": "tools/gen/ashlands_kit.py (make_tree)",
+  "provenance": "procedural (generated from code in tools/gen/ashlands_kit.py on tools/gen/common.py and tools/gen/gv_lib.py; no third-party meshes, textures or generative services; nothing derived from .local/concept boards or the Eldoria Design Pack)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py and tools/gen/gv_lib.py (read-only reuse); no external asset, texture or dependency added; flat palette defined in tools/gen/ashlands_kit.py, trim-sheet convention (separate session) not used",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour charred snag, no leaves, no texture; trunk collides (hull), limbs do not.",
+  "world": "ashlands",
+  "glowStatus": "open: 'ember orange' is a flat, non-emissive colour; emissive/_Neon material is a later step"
+}

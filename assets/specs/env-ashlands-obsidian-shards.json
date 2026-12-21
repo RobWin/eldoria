@@ -1,0 +1,98 @@
+{
+  "id": "env-ashlands-obsidian-shards",
+  "category": "environment",
+  "description": "Ashlands obsidian shards: seven crooked glossy-black blades leaning out of a basalt rubble ring; LOD0/1/2 provided.",
+  "maxTriangles": 900,
+  "maxTrianglesPerMesh": 900,
+  "budgetBasis": "per-asset cap declared in the generator before measuring",
+  "dimensions": [
+    18.344,
+    20.882,
+    19.286
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ground at the cluster centre; embedded 0.3 m",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "scatter-piece",
+      "triangles": 596,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Ashlands | obsidian",
+        "Ashlands | ember orange",
+        "Ashlands | basalt"
+      ],
+      "note": "single mesh, ground pivot",
+      "extentStuds": [
+        18.34,
+        20.88,
+        19.29
+      ]
+    }
+  ],
+  "lods": {
+    "lod1": {
+      "triangles": 130,
+      "export": "assets/export/env-ashlands-obsidian-shards-lod1.glb"
+    },
+    "lod2": {
+      "triangles": 64,
+      "export": "assets/export/env-ashlands-obsidian-shards-lod2.glb"
+    }
+  },
+  "collision": {
+    "export": "assets/export/env-ashlands-obsidian-shards-collision.glb",
+    "proxies": [
+      {
+        "name": "COL shard 0",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "triangles": 20
+      },
+      {
+        "name": "COL shard 1",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "triangles": 20
+      },
+      {
+        "name": "COL shard 2",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "triangles": 20
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Ashlands | obsidian",
+    "Ashlands | ember orange",
+    "Ashlands | basalt"
+  ],
+  "source": "assets/source/env-ashlands-obsidian-shards.blend",
+  "generator": "tools/gen/ashlands_kit.py (make_shards)",
+  "provenance": "procedural (generated from code in tools/gen/ashlands_kit.py on tools/gen/common.py and tools/gen/gv_lib.py; no third-party meshes, textures or generative services; nothing derived from .local/concept boards or the Eldoria Design Pack)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py and tools/gen/gv_lib.py (read-only reuse); no external asset, texture or dependency added; flat palette defined in tools/gen/ashlands_kit.py, trim-sheet convention (separate session) not used",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat obsidian colour (rough 0.28), no reflection map; three hull proxies for the largest blades.",
+  "world": "ashlands",
+  "glowStatus": "open: 'ember orange' is a flat, non-emissive colour; emissive/_Neon material is a later step"
+}

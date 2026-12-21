@@ -1,0 +1,116 @@
+{
+  "id": "env-ashlands-basalt-columns",
+  "category": "environment",
+  "description": "Ashlands basalt columns: cluster of 12 hexagonal columns (one tall, rings of lower broken ones) plus a fallen column; LOD0/1/2 provided.",
+  "maxTriangles": 900,
+  "maxTrianglesPerMesh": 900,
+  "budgetBasis": "per-asset cap declared in the generator before measuring",
+  "dimensions": [
+    29.4,
+    32.194,
+    24.201
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ground at the cluster centre; embedded 0.3 m",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "scatter-piece",
+      "triangles": 416,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Ashlands | basalt",
+        "Ashlands | basalt dark",
+        "Ashlands | ash light"
+      ],
+      "note": "single mesh, ground pivot",
+      "extentStuds": [
+        29.4,
+        32.19,
+        24.2
+      ]
+    }
+  ],
+  "lods": {
+    "lod1": {
+      "triangles": 180,
+      "export": "assets/export/env-ashlands-basalt-columns-lod1.glb"
+    },
+    "lod2": {
+      "triangles": 72,
+      "export": "assets/export/env-ashlands-basalt-columns-lod2.glb"
+    }
+  },
+  "collision": {
+    "export": "assets/export/env-ashlands-basalt-columns-collision.glb",
+    "proxies": [
+      {
+        "name": "COL column 0",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "triangles": 30
+      },
+      {
+        "name": "COL column 1",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "triangles": 28
+      },
+      {
+        "name": "COL column 2",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "triangles": 32
+      },
+      {
+        "name": "COL column 3",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "triangles": 28
+      },
+      {
+        "name": "COL column 4",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "triangles": 28
+      },
+      {
+        "name": "COL column 5",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "triangles": 28
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Ashlands | basalt",
+    "Ashlands | basalt dark",
+    "Ashlands | ash light"
+  ],
+  "source": "assets/source/env-ashlands-basalt-columns.blend",
+  "generator": "tools/gen/ashlands_kit.py (make_columns)",
+  "provenance": "procedural (generated from code in tools/gen/ashlands_kit.py on tools/gen/common.py and tools/gen/gv_lib.py; no third-party meshes, textures or generative services; nothing derived from .local/concept boards or the Eldoria Design Pack)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py and tools/gen/gv_lib.py (read-only reuse); no external asset, texture or dependency added; flat palette defined in tools/gen/ashlands_kit.py, trim-sheet convention (separate session) not used",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour blockout; hull proxies for the six tall columns only (low stubs and the fallen column do not collide).",
+  "world": "ashlands",
+  "glowStatus": "open: 'ember orange' is a flat, non-emissive colour; emissive/_Neon material is a later step"
+}

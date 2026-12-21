@@ -1,0 +1,195 @@
+{
+  "id": "env-ashlands-war-gate",
+  "category": "environment",
+  "description": "Ashlands orc war gate: asymmetric battered basalt towers with a spiked log lintel, portcullis, skull and horns, flanked by a west palisade wing and an east wing with a watch platform and collapsed section; three modules on the 16-stud grid (48 studs each along +X).",
+  "maxTriangles": 9000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 3 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    148.327,
+    32.005,
+    52.613
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ROOT at the footprint corner (min X, min Y, Z = 0); each module's origin is its grid-cell minimum corner; assembled x: west wing 0-13.44 m, gate 13.44-26.88 m, east wing 26.88-40.32 m",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "gate-span",
+      "role": "structure",
+      "triangles": 1864,
+      "cell_origin_m": [
+        13.44,
+        0,
+        0
+      ],
+      "cell_modules": [
+        3,
+        2,
+        4
+      ],
+      "materials": [
+        "Ashlands | basalt",
+        "Ashlands | ember orange",
+        "Ashlands | iron",
+        "Ashlands | char wood",
+        "Ashlands | bone",
+        "Ashlands | red cloth"
+      ],
+      "note": "two asymmetric battered basalt towers (left tall, right broken), spiked log lintel with raised portcullis, skull and horns, red banners, braziers; passage ~3.5 m (12 studs) clear",
+      "extentStuds": [
+        52.27,
+        31.91,
+        52.24
+      ]
+    },
+    {
+      "name": "wing-west",
+      "role": "structure",
+      "triangles": 1682,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        3,
+        2,
+        2
+      ],
+      "materials": [
+        "Ashlands | char wood",
+        "Ashlands | iron",
+        "Ashlands | bone",
+        "Ashlands | basalt",
+        "Ashlands | red cloth",
+        "Ashlands | ember orange"
+      ],
+      "note": "spiked charred-log palisade in two staggered rows, uneven and partly broken, leaning stake apron, rear braces, skull pike, banner, brazier; joins the gate-span at x = 13.44 m",
+      "extentStuds": [
+        47.17,
+        28.17,
+        31.92
+      ]
+    },
+    {
+      "name": "wing-east",
+      "role": "structure",
+      "triangles": 1556,
+      "cell_origin_m": [
+        26.88,
+        0,
+        0
+      ],
+      "cell_modules": [
+        3,
+        2,
+        2
+      ],
+      "materials": [
+        "Ashlands | char wood",
+        "Ashlands | iron",
+        "Ashlands | bone",
+        "Ashlands | basalt",
+        "Ashlands | red cloth",
+        "Ashlands | ember orange"
+      ],
+      "note": "shorter palisade with a collapsed section and a spiked watch platform on four stilts; joins the gate-span at x = 26.88 m",
+      "extentStuds": [
+        52.03,
+        24.9,
+        35.76
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-ashlands-war-gate-collision.glb",
+    "proxies": [
+      {
+        "name": "COL tower L",
+        "module": "gate-span",
+        "fidelity": "Hull",
+        "triangles": 30
+      },
+      {
+        "name": "COL tower R",
+        "module": "gate-span",
+        "fidelity": "Hull",
+        "triangles": 26
+      },
+      {
+        "name": "COL lintel deck",
+        "module": "gate-span",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wing west line",
+        "module": "wing-west",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wing east line",
+        "module": "wing-east",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wing east stilt -1-1",
+        "module": "wing-east",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wing east stilt -11",
+        "module": "wing-east",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wing east stilt 1-1",
+        "module": "wing-east",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wing east stilt 11",
+        "module": "wing-east",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wing east deck",
+        "module": "wing-east",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Ashlands | basalt",
+    "Ashlands | ember orange",
+    "Ashlands | iron",
+    "Ashlands | char wood",
+    "Ashlands | bone",
+    "Ashlands | red cloth"
+  ],
+  "source": "assets/source/env-ashlands-war-gate.blend",
+  "generator": "tools/gen/ashlands_kit.py (build_war_gate)",
+  "provenance": "procedural (generated from code in tools/gen/ashlands_kit.py on tools/gen/common.py and tools/gen/gv_lib.py; no third-party meshes, textures or generative services; nothing derived from .local/concept boards or the Eldoria Design Pack)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py and tools/gen/gv_lib.py (read-only reuse); no external asset, texture or dependency added; flat palette defined in tools/gen/ashlands_kit.py, trim-sheet convention (separate session) not used",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Static blockout (flat Ashlands colours, no texture). Ember orange is a flat colour; the glow material is open. The passage between the towers has no collision proxy; wing and tower proxies are boxes/hulls.",
+  "world": "ashlands",
+  "glowStatus": "open: 'ember orange' is a flat, non-emissive colour; emissive/_Neon material is a later step"
+}

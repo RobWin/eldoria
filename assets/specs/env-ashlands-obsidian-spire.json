@@ -1,0 +1,154 @@
+{
+  "id": "env-ashlands-obsidian-spire",
+  "category": "environment",
+  "description": "Ashlands obsidian forge spire: a 31 m crooked obsidian needle on a basalt crag with lava-crust fissures, crowned by an orc iron forge platform and claws; three stacked modules (crag, shaft, crown) on the 16-stud grid.",
+  "maxTriangles": 9000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 3 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    39.916,
+    44.844,
+    117.452
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ROOT at the footprint corner; modules stacked on whole grid cells (z = 0, 8.96 m, 22.4 m)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "crag-base",
+      "role": "structure",
+      "triangles": 1204,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        3,
+        3,
+        2
+      ],
+      "materials": [
+        "Ashlands | basalt",
+        "Ashlands | ember orange",
+        "Ashlands | obsidian",
+        "Ashlands | ash grey",
+        "Ashlands | iron",
+        "Ashlands | bone"
+      ],
+      "note": "jagged basalt crag with lava-crust fissures (flat ember colour), obsidian blades, forge hearth with iron frame, skull pikes",
+      "extentStuds": [
+        38.44,
+        44.84,
+        33.02
+      ]
+    },
+    {
+      "name": "spire-shaft",
+      "role": "structure",
+      "triangles": 234,
+      "cell_origin_m": [
+        0,
+        0,
+        8.96
+      ],
+      "cell_modules": [
+        3,
+        3,
+        3
+      ],
+      "materials": [
+        "Ashlands | obsidian",
+        "Ashlands | ember orange",
+        "Ashlands | basalt"
+      ],
+      "note": "tapering crooked obsidian needle with four leaning ledge blades and a few ember fissure faces",
+      "extentStuds": [
+        21.08,
+        15.83,
+        48.71
+      ]
+    },
+    {
+      "name": "spire-crown",
+      "role": "structure",
+      "triangles": 664,
+      "cell_origin_m": [
+        0,
+        0,
+        22.4
+      ],
+      "cell_modules": [
+        3,
+        3,
+        2
+      ],
+      "materials": [
+        "Ashlands | obsidian",
+        "Ashlands | iron",
+        "Ashlands | basalt",
+        "Ashlands | ember orange"
+      ],
+      "note": "needle tip, iron forge platform with teeth, three basalt stacks, ember furnace mouth, five curved iron claws",
+      "extentStuds": [
+        22.86,
+        22.86,
+        36.43
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-ashlands-obsidian-spire-collision.glb",
+    "proxies": [
+      {
+        "name": "COL crag hull",
+        "module": "crag-base",
+        "fidelity": "Hull",
+        "triangles": 40
+      },
+      {
+        "name": "COL hearth block",
+        "module": "crag-base",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shaft hull",
+        "module": "spire-shaft",
+        "fidelity": "Hull",
+        "triangles": 30
+      },
+      {
+        "name": "COL crown hull",
+        "module": "spire-crown",
+        "fidelity": "Hull",
+        "triangles": 32
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Ashlands | basalt",
+    "Ashlands | ember orange",
+    "Ashlands | obsidian",
+    "Ashlands | ash grey",
+    "Ashlands | iron",
+    "Ashlands | bone"
+  ],
+  "source": "assets/source/env-ashlands-obsidian-spire.blend",
+  "generator": "tools/gen/ashlands_kit.py (build_obsidian_spire)",
+  "provenance": "procedural (generated from code in tools/gen/ashlands_kit.py on tools/gen/common.py and tools/gen/gv_lib.py; no third-party meshes, textures or generative services; nothing derived from .local/concept boards or the Eldoria Design Pack)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py and tools/gen/gv_lib.py (read-only reuse); no external asset, texture or dependency added; flat palette defined in tools/gen/ashlands_kit.py, trim-sheet convention (separate session) not used",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Static blockout, flat colours. Forge glow and lava glow are flat ember orange (glow material is open). No landmark LODs: a far-distance merged proxy would exceed the 64-stud module limit and is a SLIM/Studio decision.",
+  "world": "ashlands",
+  "glowStatus": "open: 'ember orange' is a flat, non-emissive colour; emissive/_Neon material is a later step"
+}
