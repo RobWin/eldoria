@@ -8,6 +8,7 @@ type Case = { name: string, run: (any) -> () }
 local SERVER = "src/server/EldoriaServer.server.luau"
 local PORT = "src/server/EldoriaSurvivorCorePort.luau"
 local PERSISTENCE = "src/server/EldoriaPersistence.server.luau"
+local LOAD_GATE = "src/server/PlayerLoadGate.luau"
 local CLIENT = "src/client/EldoriaCombat.client.luau"
 
 -- Pure scanner: unique numeric asset ids in a source text (digit runs only, so engine paths such as
@@ -244,6 +245,15 @@ local cases: { Case } = {
 				string.find(adapter, "if wrappedDamage[rawDamage] then\n\t\treturn rawDamage", 1, true),
 				"wrapDamage double-wrap guard missing"
 			)
+		end,
+	},
+	{
+		name = "InventoryProtocol stays pure (no require, no Instances, no services)",
+		run = function(io)
+			local text = io.read("src/shared/Eldoria/InventoryProtocol.luau")
+			for _, word in { "require(", "Instance.new", "game:", "GetService", "script.Parent" } do
+				assert(not string.find(text, word, 1, true), "InventoryProtocol must not use " .. word)
+			end
 		end,
 	},
 	{
@@ -746,7 +756,7 @@ local cases: { Case } = {
 				1,
 				true
 			)
-			local syncAt = string.find(server, "local function syncInventory(player)", 1, true)
+			local syncAt = string.find(server, "local function syncInventory(player", 1, true)
 			local startAt = string.find(server, "if not SurvivorCorePort.start() then", 1, true)
 			assert(regAt and syncAt and startAt and startAt < syncAt and syncAt < regAt, "registration order")
 			local regEnd = string.find(server, "\nend\n", regAt, true)
@@ -813,7 +823,9 @@ local cases: { Case } = {
 			local payAt = at(
 				"Adapter.payQuestReward(\n\t\t\t\tguard,\n\t\t\t\tplayer.UserId,\n\t\t\t\tquestId,\n\t\t\t\trewards,"
 			)
-			local addAt = at("return Port.add(player, itemId, count)")
+			-- G2b-2b-1: Port.add is all or nothing (true | false, code); the closure maps it to count or 0.
+			local addAt = at("local placed = Port.add(player, itemId, count)")
+			assert(at("return placed and count or 0") > addAt, "reward closure maps the boolean to a count")
 			local reportAt = at("onRewarded(player, questId, payout)")
 			assert(guardAt < hook and hook < payAt and payAt < addAt and addAt < reportAt, "reward flow")
 			local _, adds = string.gsub(port, "Port%.add%(", "")
@@ -1174,10 +1186,21 @@ local cases: { Case } = {
 			end
 
 			-- Source: the Eldoria starter chest only (not the starter tools, not the session default).
-			local chestAt = string.find(server, "chestOpened[player.UserId] = true", 1, true)
+			-- G2b-2b-2: anchored on the chest prompt; ONE addBasket comes BEFORE chestOpened is set.
+			local chestAt = string.find(server, '"Adventurer\'s Chest"', 1, true)
 			local chestEnd = chestAt and string.find(server, "\nend)\n", chestAt, true)
 			assert(chestAt and chestEnd, "starter chest missing")
 			local chest = string.sub(server, chestAt :: number, chestEnd :: number)
+			local basketAt = string.find(chest, "addBasket(player, basket)", 1, true)
+			local openedAt = string.find(chest, "chestOpened[player.UserId] = true", 1, true)
+			assert(basketAt and openedAt and basketAt < openedAt, "addBasket before chestOpened is set")
+			local _, baskets = string.gsub(chest, "addBasket%(", "")
+			assert(baskets == 1, "exactly one addBasket in the starter chest")
+			assert(not string.find(chest, "addItem(", 1, true), "no per-item addItem in the starter chest")
+			local gateAt = string.find(chest, "if GameMode.rules(GameMode.CURRENT).survival then", 1, true)
+			local gateEnd = gateAt and string.find(chest, "\n\t\tend\n", gateAt, true)
+			assert(gateAt and gateEnd and gateEnd < (basketAt :: number), "survival gate before the basket")
+			local food: { [string]: number } = { WaterFlask = 2, Bread = 2, Wildberries = 3 }
 			local defaultAt = string.find(server, "local function onPlayerAdded(player)", 1, true)
 			local defaultEnd = defaultAt and string.find(server, "\nend\n", defaultAt, true)
 			assert(defaultAt and defaultEnd, "session default missing")
@@ -1186,9 +1209,15 @@ local cases: { Case } = {
 			local toolsLine = string.match(adapter, "Adapter%.STARTER_TOOLS = (%b{})")
 			assert(toolsLine, "STARTER_TOOLS missing")
 			for _, itemId in ipairs({ "WaterFlask", "Bread", "Wildberries" }) do
+				local foodAt = string.find(
+					chest,
+					"basket." .. itemId .. " = " .. tostring(food[itemId]) .. "\n",
+					1,
+					true
+				)
 				assert(
-					string.find(chest, 'addItem(player, "' .. itemId .. '",', 1, true),
-					"chest grants " .. itemId
+					foodAt and foodAt > (gateAt :: number) and foodAt < (gateEnd :: number),
+					"chest grants " .. itemId .. " in basket form inside the survival gate"
 				)
 				assert(not string.find(sessionDefault, itemId, 1, true), itemId .. " in the session default")
 				assert(not string.find(toolsLine :: string, itemId, 1, true), itemId .. " in STARTER_TOOLS")
@@ -1285,30 +1314,54 @@ local cases: { Case } = {
 			assert(not string.find(text, "savePlayer", 1, true), "no save function")
 			assert(not string.find(text, "PlayerRemoving", 1, true), "no save on leave")
 			assert(string.find(text, "store:GetAsync(key(player))", 1, true), "read path must stay")
+			-- Applying saved data is delegated to the pure PlayerLoadGate.applyLoadedProfile (behaviour
+			-- tests in PlayerLoadGateCases); the wiring only supplies the real dependencies.
 			assert(
-				string.find(text, 'player:SetAttribute("HasSavedRace", raceApplicable)', 1, true),
-				"HasSavedRace must stay and depend on savedRaceApplicable"
-			)
-			-- Fail safe: a saved race is reported only with the bridge and a valid RaceData id.
-			local fnAt = string.find(text, "local function savedRaceApplicable(player, data)", 1, true)
-			local fnEnd = string.find(text, "\nend\n", fnAt or 1, true)
-			assert(fnAt and fnEnd, "savedRaceApplicable missing")
-			local fn = string.sub(text, fnAt, fnEnd)
-			assert(string.find(fn, "if not setRaceBridge then", 1, true), "bridge must be required")
-			assert(string.find(fn, "if not RaceData.Get(data.Race) then", 1, true), "race must be valid")
-			assert(string.find(fn, "warn(", 1, true), "fail-safe path must warn")
-			assert(
-				string.find(text, "local raceApplicable = savedRaceApplicable(player, data)", 1, true),
-				"onPlayerAdded must evaluate savedRaceApplicable"
+				string.find(text, 'player:SetAttribute("HasSavedRace", sent)', 1, true),
+				"HasSavedRace must stay and report whether the saved race was sent"
 			)
 			assert(
 				string.find(
 					text,
-					"if raceApplicable then\n\t\tsetRaceBridge:Fire(player, data.Race)",
+					"return PlayerLoadGate.applyLoadedProfile(data, applyDeps(player))",
 					1,
 					true
 				),
-				"race bridge must fire only for an applicable race"
+				"onPlayerAdded must apply through applyLoadedProfile"
+			)
+			for _, direct in ipairs({
+				"setRaceBridge:Fire",
+				"setInventoryBridge:Fire",
+				"equipToolBridge:Fire",
+			}) do
+				assert(
+					not string.find(text, direct, 1, true),
+					"no direct bridge fire in persistence: " .. direct
+				)
+			end
+			-- Fail safe: a saved race is sent only with the bridge and a valid RaceData id.
+			assert(string.find(text, "fireRace = sender(setRaceBridge, player),", 1, true), "race sender")
+			assert(
+				string.find(text, "return RaceData.Get(race) ~= nil", 1, true),
+				"race must be valid in RaceData"
+			)
+			local gate = io.read(LOAD_GATE)
+			local fnAt = string.find(gate, "function PlayerLoadGate.applyLoadedProfile(", 1, true)
+			local fnEnd = string.find(gate, "\nend\n", fnAt or 1, true)
+			assert(fnAt and fnEnd, "applyLoadedProfile missing")
+			local fn = string.sub(gate, fnAt, fnEnd)
+			assert(string.find(fn, "if deps.fireRace == nil then", 1, true), "bridge must be required")
+			assert(
+				string.find(fn, "elseif not deps.isValidRace(data.Race) then", 1, true),
+				"race must be valid"
+			)
+			assert(string.find(fn, "deps.warn(", 1, true), "fail-safe path must warn")
+			local raceSend =
+				string.find(fn, "if plan.race ~= nil then\n\t\tlocal ok, err = pcall(deps.fireRace", 1, true)
+			local raceFlag = string.find(fn, "setHasSavedRace(ok)", 1, true)
+			assert(
+				raceSend and raceFlag and raceSend < raceFlag,
+				"race must be sent only when applicable; HasSavedRace set after the send returned"
 			)
 			assert(string.find(text, '"EldoriaPlayerData_v1"', 1, true), "DataStore key changed")
 			assert(
@@ -1628,7 +1681,12 @@ local cases: { Case } = {
 	{
 		name = "no numeric asset ids ship in src except the catalogued allowlist",
 		run = function(io)
-			local allowed = { ["243098098"] = true } -- recorded in docs/MODEL-INVENTORY.md
+			local allowed = {
+				["243098098"] = true, -- recorded in docs/MODEL-INVENTORY.md
+				-- Blender longsword v3 (owner's upload): Model 70744798453707 holds the MeshPart with MeshId
+				-- 140629651417842. Only src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau references it.
+				["140629651417842"] = true, -- recorded in docs/MODEL-INVENTORY.md
+			}
 			local files = io.listAll("src")
 			assert(#files >= 100, "asset walk visited only " .. #files .. " files")
 			local seen = {}

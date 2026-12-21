@@ -1,0 +1,132 @@
+--!strict
+--[[
+	Item icon specs: pure data (no Roblox types). Each item id maps to a code-drawn archetype plus two
+	colours; the client UiKit.drawIcon builds the picture from Frames. Every ItemData id needs an entry
+	(tests enforce it); unknown ids fall back to a generic gem.
+]]
+
+export type Rgb = { number }
+export type Spec = { archetype: string, tint: Rgb, accent: Rgb }
+
+local ItemIcons = {}
+
+ItemIcons.archetypes = {
+	"blade",
+	"axe",
+	"pickaxe",
+	"staff",
+	"flask",
+	"bread",
+	"berries",
+	"salve",
+	"hide",
+	"ore",
+	"wood",
+	"herb",
+	"shard",
+	"coin",
+	"dust",
+	"gel",
+	"scale",
+	"generic",
+}
+
+local function spec(archetype: string, tint: Rgb, accent: Rgb): Spec
+	return { archetype = archetype, tint = tint, accent = accent }
+end
+
+ItemIcons.specs = {
+	-- Materials
+	Wood = spec("wood", { 150, 100, 58 }, { 105, 70, 40 }),
+	Stone = spec("ore", { 135, 135, 132 }, { 95, 95, 94 }),
+	IronOre = spec("ore", { 120, 100, 90 }, { 225, 150, 70 }),
+	Herb = spec("herb", { 90, 200, 110 }, { 170, 255, 180 }),
+	WolfPelt = spec("hide", { 150, 142, 125 }, { 100, 94, 84 }),
+	GoblinTrinket = spec("shard", { 190, 70, 70 }, { 240, 190, 90 }),
+	Elderwood = spec("wood", { 110, 90, 160 }, { 175, 150, 230 }),
+	Moonpetal = spec("herb", { 190, 160, 255 }, { 245, 240, 255 }),
+	Glowcap = spec("herb", { 80, 190, 245 }, { 190, 235, 255 }),
+	BoarHide = spec("hide", { 145, 105, 68 }, { 95, 66, 42 }),
+	BanditCoin = spec("coin", { 218, 182, 88 }, { 150, 115, 45 }),
+	BoneShard = spec("shard", { 228, 222, 205 }, { 170, 162, 145 }),
+	SpiderSilk = spec("dust", { 225, 220, 235 }, { 170, 165, 190 }),
+	RatTail = spec("hide", { 185, 160, 145 }, { 215, 150, 150 }),
+	SlimeGel = spec("gel", { 110, 205, 125 }, { 190, 250, 200 }),
+	StoneShard = spec("shard", { 128, 125, 120 }, { 90, 88, 85 }),
+	ImpAsh = spec("dust", { 90, 80, 78 }, { 230, 110, 60 }),
+	WyvernScale = spec("scale", { 105, 150, 125 }, { 190, 230, 205 }),
+
+	-- Tools
+	OldSword = spec("blade", { 160, 165, 175 }, { 120, 85, 55 }),
+	WoodenSword = spec("blade", { 178, 135, 82 }, { 110, 75, 45 }),
+	StoneAxe = spec("axe", { 140, 140, 138 }, { 120, 82, 50 }),
+	StonePickaxe = spec("pickaxe", { 130, 124, 116 }, { 120, 82, 50 }),
+	IronSword = spec("blade", { 205, 212, 225 }, { 205, 170, 85 }),
+	ElderStaff = spec("staff", { 115, 90, 165 }, { 190, 150, 255 }),
+
+	-- Consumables
+	HealingSalve = spec("salve", { 225, 100, 100 }, { 120, 90, 60 }),
+	MoonSalve = spec("salve", { 185, 155, 255 }, { 120, 100, 170 }),
+	WaterFlask = spec("flask", { 100, 170, 235 }, { 150, 110, 70 }),
+	Bread = spec("bread", { 210, 160, 92 }, { 245, 205, 130 }),
+	Wildberries = spec("berries", { 150, 55, 115 }, { 90, 170, 80 }),
+
+	-- Armor (S1: generic gem until dedicated armor icons exist)
+	LeatherCap = spec("generic", { 139, 94, 60 }, { 200, 160, 110 }),
+	IronHelm = spec("generic", { 170, 175, 185 }, { 225, 230, 240 }),
+	LeatherJerkin = spec("generic", { 125, 85, 55 }, { 190, 150, 105 }),
+	PaddedTrousers = spec("generic", { 110, 100, 85 }, { 170, 160, 140 }),
+	TravelBoots = spec("generic", { 100, 75, 50 }, { 160, 125, 90 }),
+	LeatherGloves = spec("generic", { 135, 100, 70 }, { 195, 160, 120 }),
+	CopperRing = spec("generic", { 200, 125, 80 }, { 240, 190, 140 }),
+	WardAmulet = spec("generic", { 120, 200, 230 }, { 200, 240, 255 }),
+	WoodenShield = spec("generic", { 150, 110, 65 }, { 210, 170, 110 }),
+} :: { [string]: Spec }
+
+local GENERIC: Spec = spec("generic", { 150, 150, 160 }, { 220, 220, 235 })
+
+function ItemIcons.get(itemId: any): Spec
+	if type(itemId) == "string" then
+		local found = ItemIcons.specs[itemId]
+		if found then
+			return found
+		end
+	end
+	return GENERIC
+end
+
+local function checkColor(problems: { string }, label: string, color: any)
+	if type(color) ~= "table" or #color ~= 3 then
+		table.insert(problems, label .. ": colour must be {r,g,b}")
+		return
+	end
+	for _, channel in ipairs(color) do
+		if type(channel) ~= "number" or channel ~= channel or channel < 0 or channel > 255 then
+			table.insert(problems, label .. ": channel out of range 0-255")
+			return
+		end
+	end
+end
+
+-- Returns a list of problems (empty when every spec is well-formed).
+function ItemIcons.validate(): { string }
+	local problems: { string } = {}
+	local known: { [string]: boolean } = {}
+	for _, name in ipairs(ItemIcons.archetypes) do
+		known[name] = true
+	end
+	for id, s in pairs(ItemIcons.specs) do
+		if type(s) ~= "table" then
+			table.insert(problems, id .. ": spec is not a table")
+			continue
+		end
+		if type(s.archetype) ~= "string" or not known[s.archetype] then
+			table.insert(problems, id .. ": unknown archetype")
+		end
+		checkColor(problems, id .. ".tint", s.tint)
+		checkColor(problems, id .. ".accent", s.accent)
+	end
+	return problems
+end
+
+return ItemIcons

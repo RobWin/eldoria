@@ -5,15 +5,29 @@
 	The server owns the state; this script only sends intents and renders what the server syncs.
 	The default CoreGui Backpack is disabled because this hotbar replaces it and the server
 	auto-assigns every owned Tool; it is re-enabled if the server reports more tools than slots.
+
+	Restyle (UI slice U2): slots are UiKit slots (code-drawn icon, rarity border, key label, selected
+	highlight) with a transparent TextButton on top for clicks and a hover tooltip. The payload has
+	no counts and the client has no cooldown source, so neither is shown.
+
+	Load order: inputs, the state handler and the Backpack tail run synchronously as before. UiKit is
+	loaded afterwards in a task.spawn; the latest payload is stored and drawn once UiKit is ready.
+	Fallback: if UiKit cannot load (kitFailed) the CoreGui Backpack is re-enabled, the state handler and
+	the tail never hide it again, and the 1-9 keys are not bound here, so the Backpack keeps its own
+	keys and they are not doubled. R/F cycling still works.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
+local UiLayout = require(ReplicatedStorage.Eldoria.UiLayout)
+local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
+local SURVIVAL = GameMode.rules(GameMode.CURRENT).survival
 local remotes = ReplicatedStorage.Eldoria:WaitForChild("HotbarRemotes")
 local selectRemote = remotes:WaitForChild("SelectSlot")
 local cycleRemote = remotes:WaitForChild("CycleSlot")
@@ -22,11 +36,7 @@ local stateRemote = remotes:WaitForChild("HotbarState")
 
 local player = Players.LocalPlayer
 
-local BG = Color3.fromRGB(35, 30, 25)
-local BG_LIGHT = Color3.fromRGB(50, 44, 36)
 local ACCENT = Color3.fromRGB(200, 170, 90)
-local TEXT = Color3.fromRGB(235, 228, 215)
-local TEXT_DIM = Color3.fromRGB(160, 150, 135)
 
 local KEY_CODES = {
 	Enum.KeyCode.One,
@@ -44,7 +54,7 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "EldoriaHotbar"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets -- same setting as the Survival and Sprint HUD
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local bar = Instance.new("Frame")
@@ -54,7 +64,7 @@ bar.BackgroundTransparency = 1
 bar.Parent = gui
 local layout = Instance.new("UIListLayout")
 layout.FillDirection = Enum.FillDirection.Horizontal
-layout.Padding = UDim.new(0, 6)
+layout.Padding = UDim.new(0, UiLayout.HOTBAR_GAP)
 layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Parent = bar
@@ -64,112 +74,144 @@ nameLabel.Name = "SelectedName"
 nameLabel.AnchorPoint = Vector2.new(0.5, 1)
 nameLabel.BackgroundTransparency = 1
 nameLabel.TextColor3 = ACCENT
+nameLabel.TextStrokeTransparency = 0.5
 nameLabel.Font = Enum.Font.GothamBold
 nameLabel.Text = ""
 nameLabel.Parent = gui
 
-local slotButtons = {}
+-- UiKit state. Nothing below may index UiKit unless kitReady is true.
+local UiKit = nil
+local kitReady = false
+local kitFailed = false
+local tooltip = nil
+
+local slots = {} -- UiKit slot objects, [index] = slot
+local shownItem = {} -- [index] = item id currently drawn in that slot (nil = empty)
 local current = { size = 0, slots = {}, selected = 0, overflow = false }
+local hovered = 0 -- slot index under the mouse, 0 = none
+
+local function viewportSize()
+	local camera = Workspace.CurrentCamera
+	return camera and camera.ViewportSize or Vector2.new(1280, 720)
+end
 
 local function layoutBar()
-	local viewport = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize
-		or Vector2.new(1280, 720)
-	local base = UserInputService.TouchEnabled and 64 or 54
-	local gap = 6
-	local count = math.max(current.size, 1)
-	-- Shrink so the whole bar fits within 94% of the screen width (small phones).
-	local fit = math.floor((viewport.X * 0.94 - gap * (count - 1)) / count)
-	local slotSize = math.max(32, math.min(base, fit))
-	bar.Size = UDim2.fromOffset(count * slotSize + (count - 1) * gap, slotSize)
-	bar.Position = UDim2.new(0.5, 0, 1, -12)
-	nameLabel.Size = UDim2.fromOffset(300, 20)
+	local hud =
+		UiLayout.hud(viewportSize().X, math.max(current.size, 1), UserInputService.TouchEnabled, SURVIVAL)
+	bar.Size = UDim2.fromOffset(hud.hotbarWidth, hud.slotSize)
+	bar.Position = UDim2.new(0.5, 0, 1, -hud.hotbarBottom)
+	nameLabel.Size = UDim2.fromOffset(UiLayout.NAME_LABEL_WIDTH, UiLayout.NAME_LABEL_HEIGHT)
 	nameLabel.TextSize = UserInputService.TouchEnabled and 18 or 15
-	nameLabel.Position = UDim2.new(0.5, 0, 1, -(slotSize + 18))
-	for _, button in ipairs(slotButtons) do
-		button.Size = UDim2.fromOffset(slotSize, slotSize)
+	nameLabel.Position = UDim2.new(0.5, 0, 1, -hud.nameBottom)
+	for _, slot in ipairs(slots) do
+		slot.frame.Size = UDim2.fromOffset(hud.slotSize, hud.slotSize)
+	end
+end
+
+-- Item id for a payload slot value, or nil for an empty ("") / unknown entry.
+local function itemAt(index)
+	local itemId = current.slots[index]
+	if type(itemId) == "string" and itemId ~= "" and ItemData.Get(itemId) then
+		return itemId
+	end
+	return nil
+end
+
+local function updateTooltip()
+	if not tooltip then
+		return
+	end
+	local itemId = hovered > 0 and itemAt(hovered) or nil
+	if itemId then
+		tooltip.setItem(itemId)
+		tooltip.show()
+	else
+		tooltip.hide()
 	end
 end
 
 local function render()
-	for i, button in ipairs(slotButtons) do
-		local itemId = current.slots[i]
-		local selected = current.selected == i
-		local stroke = button:FindFirstChildOfClass("UIStroke") :: UIStroke
-		stroke.Color = selected and ACCENT or TEXT_DIM
-		stroke.Thickness = selected and 3 or 1
-		button.BackgroundColor3 = selected and BG_LIGHT or BG
-		local data = itemId and itemId ~= "" and ItemData.Get(itemId) or nil
-		local icon = button:FindFirstChild("Icon") :: Frame
-		local label = button:FindFirstChild("Label") :: TextLabel
-		icon.Visible = data ~= nil
-		label.Visible = data ~= nil
-		if data then
-			icon.BackgroundColor3 = data.Color
-			label.Text = data.Name
-		end
+	if not kitReady then
+		return
 	end
-	local selectedId = current.slots[current.selected]
-	local selectedData = selectedId and selectedId ~= "" and ItemData.Get(selectedId) or nil
+	for i, slot in ipairs(slots) do
+		local itemId = itemAt(i)
+		if shownItem[i] ~= itemId then
+			shownItem[i] = itemId
+			slot.setItem(itemId)
+		end
+		slot.setSelected(current.selected == i)
+	end
+	local selectedId = itemAt(current.selected)
+	local selectedData = selectedId and ItemData.Get(selectedId) or nil
 	nameLabel.Text = selectedData and selectedData.Name or ""
+	updateTooltip()
+end
+
+local function moveTooltip()
+	if not tooltip then
+		return
+	end
+	local origin = gui.AbsolutePosition
+	local view = gui.AbsoluteSize
+	if view.X <= 0 or view.Y <= 0 then
+		view = viewportSize()
+	end
+	-- GetMouseLocation is in full-screen pixels; the GUI origin sits below the top bar (DeviceSafeInsets
+	-- makes AbsolutePosition negative by the inset), so remove the inset before subtracting the origin.
+	local mouse = UserInputService:GetMouseLocation() - GuiService:GetGuiInset()
+	tooltip.moveTo(mouse.X - origin.X, mouse.Y - origin.Y, view.X, view.Y)
 end
 
 local function rebuild()
-	for _, button in ipairs(slotButtons) do
-		button:Destroy()
+	for _, slot in ipairs(slots) do
+		slot.destroy()
 	end
-	table.clear(slotButtons)
+	table.clear(slots)
+	table.clear(shownItem)
+	hovered = 0
 	for i = 1, current.size do
+		local slot = UiKit.slot({
+			parent = bar,
+			name = "Slot" .. i,
+			layoutOrder = i,
+			keyLabel = UiLayout.slotKeyLabel(i),
+		})
+		-- Transparent click/hover surface above the slot's own children (their ZIndex is at most 8).
 		local button = Instance.new("TextButton")
-		button.Name = "Slot" .. i
-		button.LayoutOrder = i
+		button.Name = "Hit"
+		button.Size = UDim2.fromScale(1, 1)
+		button.BackgroundTransparency = 1
+		button.BorderSizePixel = 0
 		button.AutoButtonColor = false
-		button.BackgroundColor3 = BG
-		button.BackgroundTransparency = 0.15
 		button.Text = ""
-		button.Parent = bar
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 6)
-		corner.Parent = button
-		local stroke = Instance.new("UIStroke")
-		stroke.Parent = button
-
-		local number = Instance.new("TextLabel")
-		number.Name = "Number"
-		number.BackgroundTransparency = 1
-		number.Position = UDim2.fromOffset(4, 1)
-		number.Size = UDim2.fromOffset(16, 14)
-		number.Font = Enum.Font.GothamBold
-		number.TextSize = 12
-		number.TextColor3 = TEXT_DIM
-		number.Text = tostring(i)
-		number.TextXAlignment = Enum.TextXAlignment.Left
-		number.Parent = button
-
-		local icon = Instance.new("Frame")
-		icon.Name = "Icon"
-		icon.AnchorPoint = Vector2.new(0.5, 0.5)
-		icon.Position = UDim2.fromScale(0.5, 0.45)
-		icon.Size = UDim2.fromScale(0.4, 0.4)
-		icon.BorderSizePixel = 0
-		icon.Parent = button
-
-		local label = Instance.new("TextLabel")
-		label.Name = "Label"
-		label.BackgroundTransparency = 1
-		label.AnchorPoint = Vector2.new(0.5, 1)
-		label.Position = UDim2.new(0.5, 0, 1, -2)
-		label.Size = UDim2.new(1, -4, 0, 12)
-		label.Font = Enum.Font.Gotham
-		label.TextSize = 10
-		label.TextScaled = false
-		label.TextTruncate = Enum.TextTruncate.AtEnd
-		label.TextColor3 = TEXT
-		label.Parent = button
-
+		button.ZIndex = 9
+		button.Parent = slot.frame
 		button.Activated:Connect(function()
 			selectRemote:FireServer(i)
+			-- Touch has no MouseLeave: drop the tooltip on tap so it cannot stay up.
+			if UserInputService.TouchEnabled then
+				hovered = 0
+				updateTooltip()
+			end
 		end)
-		slotButtons[i] = button
+		button.MouseEnter:Connect(function()
+			hovered = i
+			updateTooltip()
+			moveTooltip()
+		end)
+		button.MouseMoved:Connect(function()
+			if hovered == i then
+				moveTooltip()
+			end
+		end)
+		button.MouseLeave:Connect(function()
+			if hovered == i then
+				hovered = 0
+				updateTooltip()
+			end
+		end)
+		slots[i] = slot
 	end
 	layoutBar()
 end
@@ -180,11 +222,16 @@ stateRemote.OnClientEvent:Connect(function(newState)
 	end
 	local resized = newState.size ~= current.size
 	current = newState
-	if resized then
-		rebuild()
+	if resized and kitReady then
+		local ok, err = pcall(rebuild)
+		if not ok then
+			warn("[EldoriaHotbar] rebuild failed: " .. tostring(err))
+		end
 	end
-	-- Hide the default Backpack only while every tool fits on the hotbar.
-	pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.Backpack, newState.overflow == true)
+	-- Hide the default Backpack only while every tool fits on the hotbar (never in fallback mode).
+	if not kitFailed then
+		pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.Backpack, newState.overflow == true)
+	end
 	render()
 end)
 
@@ -192,10 +239,13 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
 	end
-	for slot, keyCode in ipairs(KEY_CODES) do
-		if input.KeyCode == keyCode and slot <= current.size then
-			selectRemote:FireServer(slot)
-			return
+	-- In fallback mode the re-enabled Backpack owns the 1-9 keys; do not double them.
+	if not kitFailed then
+		for slot, keyCode in ipairs(KEY_CODES) do
+			if input.KeyCode == keyCode and slot <= current.size then
+				selectRemote:FireServer(slot)
+				return
+			end
 		end
 	end
 	-- R/F on keyboard, shoulder buttons on gamepad (replaces the CoreGui Backpack gamepad switching).
@@ -219,5 +269,38 @@ Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
 end)
 
 -- The default Backpack stays hidden until the server confirms there is no overflow.
-pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.Backpack, false)
+if not kitFailed then
+	pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.Backpack, false)
+end
 requestRemote:FireServer()
+
+-- UiKit loads last and asynchronously, so a slow or failed UI module can never delay input or the
+-- state handler. On any failure the hotbar falls back to the default Backpack.
+task.spawn(function()
+	local ok, err = pcall(function()
+		local module = script.Parent:WaitForChild("UiKit", 10)
+		if not module then
+			error("UiKit not found within 10s")
+		end
+		UiKit = require(module)
+		tooltip = UiKit.tooltip({ parent = gui })
+		rebuild()
+		kitReady = true
+		render()
+	end)
+	if not ok then
+		kitFailed = true
+		kitReady = false
+		for _, slot in ipairs(slots) do
+			slot.destroy()
+		end
+		table.clear(slots)
+		if tooltip then
+			tooltip.destroy()
+			tooltip = nil
+		end
+		nameLabel.Text = ""
+		warn("[Eldoria] Hotbar UI kit unavailable, using the default Backpack: " .. tostring(err))
+		pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.Backpack, true)
+	end
+end)

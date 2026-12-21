@@ -7,6 +7,9 @@
 	remote. The fill divides by Adapter.SURVIVAL_MAX (via survivalFraction) because the vendor stat
 	system publishes only the value attribute, no max attribute (Layer 5B check); the server
 	registers max = SURVIVAL_MAX. Runtime behaviour and layout are UNVERIFIED in Studio.
+
+	Restyle (UI slice U2): the bars are UiKit bars placed with the shared UiLayout offsets. The whole
+	UI build runs in a pcall; if UiKit cannot load the HUD is simply absent (warn), nothing else breaks.
 ]]
 
 local Players = game:GetService("Players")
@@ -14,94 +17,83 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local Adapter = require(Eldoria:WaitForChild("SurvivorCoreAdapter"))
+local GameMode = require(Eldoria:WaitForChild("GameMode"))
 
 local player = Players.LocalPlayer
 
-local BG = Color3.fromRGB(35, 30, 25)
-local TEXT = Color3.fromRGB(235, 228, 215)
-local MISSING = Color3.fromRGB(110, 104, 96)
-local WARN = Color3.fromRGB(220, 90, 80)
-local FILL = {
-	Hunger = Color3.fromRGB(214, 150, 70),
-	Thirst = Color3.fromRGB(90, 160, 220),
-}
-
-local BAR_WIDTH = 180
-local BAR_HEIGHT = 16
-local GAP = 4
-
-local gui = Instance.new("ScreenGui")
-gui.Name = "EldoriaSurvival"
-gui.ResetOnSpawn = false
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Parent = player:WaitForChild("PlayerGui")
-
--- Bottom left, above the Inventory/Crafting toggle buttons (EldoriaClient: 36 px high, 14 px from
--- the bottom), clear of the centred hotbar and the top-centre notifications.
-local holder = Instance.new("Frame")
-holder.Name = "Needs"
-holder.AnchorPoint = Vector2.new(0, 1)
-holder.Position = UDim2.new(0, 14, 1, -58)
-holder.Size = UDim2.fromOffset(BAR_WIDTH, #Adapter.SURVIVAL_STATS * (BAR_HEIGHT + GAP) - GAP)
-holder.BackgroundTransparency = 1
-holder.Parent = gui
-local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0, GAP)
-layout.SortOrder = Enum.SortOrder.LayoutOrder
-layout.Parent = holder
-
-local function makeBar(stat, order)
-	local back = Instance.new("Frame")
-	back.Name = stat.name
-	back.LayoutOrder = order
-	back.Size = UDim2.fromOffset(BAR_WIDTH, BAR_HEIGHT)
-	back.BackgroundColor3 = BG
-	back.BackgroundTransparency = 0.2
-	back.BorderSizePixel = 0
-	back.Parent = holder
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 4)
-	corner.Parent = back
-
-	local fill = Instance.new("Frame")
-	fill.Name = "Fill"
-	fill.Size = UDim2.fromScale(0, 1)
-	fill.BorderSizePixel = 0
-	fill.Parent = back
-	local fillCorner = Instance.new("UICorner")
-	fillCorner.CornerRadius = UDim.new(0, 4)
-	fillCorner.Parent = fill
-
-	local label = Instance.new("TextLabel")
-	label.Name = "Label"
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.TextColor3 = TEXT
-	label.TextStrokeTransparency = 0.5
-	label.Font = Enum.Font.GothamBold
-	label.TextSize = 12
-	label.ZIndex = 2
-	label.Parent = back
-
-	local function render()
-		local fraction = Adapter.survivalFraction(player:GetAttribute(stat.name))
-		if fraction == nil then
-			fill.Size = UDim2.fromScale(0, 1)
-			label.Text = stat.name .. "  --"
-			back.BackgroundColor3 = MISSING
-			return
-		end
-		back.BackgroundColor3 = BG
-		fill.Size = UDim2.fromScale(fraction, 1)
-		local percent = math.floor(fraction * 100 + 0.5)
-		fill.BackgroundColor3 = if percent <= stat.warnAt then WARN else FILL[stat.name] or TEXT
-		label.Text = stat.name .. "  " .. percent .. "%"
-	end
-
-	player:GetAttributeChangedSignal(stat.name):Connect(render)
-	render()
+-- Normal mode has no Hunger/Thirst (hardcore mode only, ADR 0020): no ScreenGui at all.
+if not GameMode.rules(GameMode.CURRENT).survival then
+	return
 end
 
-for order, stat in ipairs(Adapter.SURVIVAL_STATS) do
-	makeBar(stat, order)
+local function build()
+	local UiKit = require(script.Parent:WaitForChild("UiKit", 10))
+	local UiTheme = require(Eldoria:WaitForChild("UiTheme", 10))
+	local UiLayout = require(Eldoria:WaitForChild("UiLayout", 10))
+	local palette = UiTheme.palette
+
+	local FILL = {
+		Hunger = palette.hunger,
+		Thirst = palette.thirst,
+	}
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "EldoriaSurvival"
+	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets -- same setting as the Hotbar and Sprint HUD
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	-- Bottom left, above the Inventory/Crafting toggle buttons (owned by EldoriaClient, see UiLayout),
+	-- clear of the centred hotbar and the top-centre notifications.
+	local holder = Instance.new("Frame")
+	holder.Name = "Needs"
+	holder.AnchorPoint = Vector2.new(0, 1)
+	holder.Position = UDim2.new(0, UiLayout.HUD_LEFT, 1, -UiLayout.NEEDS_BOTTOM)
+	holder.Size = UDim2.fromOffset(
+		UiLayout.NEEDS_BAR_WIDTH,
+		#Adapter.SURVIVAL_STATS * (UiLayout.NEEDS_BAR_HEIGHT + UiLayout.NEEDS_GAP) - UiLayout.NEEDS_GAP
+	)
+	holder.BackgroundTransparency = 1
+	holder.Parent = gui
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, UiLayout.NEEDS_GAP)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = holder
+
+	local function makeBar(stat, order)
+		local bar = UiKit.bar({
+			parent = holder,
+			name = stat.name,
+			size = UDim2.fromOffset(UiLayout.NEEDS_BAR_WIDTH, UiLayout.NEEDS_BAR_HEIGHT),
+			label = stat.name,
+			color = FILL[stat.name] or palette.text,
+		})
+		bar.frame.LayoutOrder = order
+
+		local function render()
+			local fraction = Adapter.survivalFraction(player:GetAttribute(stat.name))
+			if fraction == nil then
+				bar.setMissing(true)
+				bar.setFraction(0, "--")
+				return
+			end
+			bar.setMissing(false)
+			local percent = math.floor(fraction * 100 + 0.5)
+			bar.setColor(if percent <= stat.warnAt then palette.danger else FILL[stat.name] or palette.text)
+			bar.setFraction(fraction, percent .. "%")
+		end
+
+		player:GetAttributeChangedSignal(stat.name):Connect(render)
+		render()
+	end
+
+	for order, stat in ipairs(Adapter.SURVIVAL_STATS) do
+		makeBar(stat, order)
+	end
+end
+
+local ok, err = pcall(build)
+if not ok then
+	warn("[Eldoria] Survival HUD unavailable: " .. tostring(err))
 end

@@ -4,9 +4,9 @@
 	only thing sent is a boolean on the vendor SprintIntent remote (SurvivorCoreRemotes folder,
 	created by the server's vendor Movement); the server decides speed, Energy drain and regen.
 	No speed value ever leaves the client. The vendor client scripts are not used.
-	The stamina bar reads the replicated "Energy" player attribute (0..Adapter.ENERGY_MAX) and sits
-	directly above the Hunger/Thirst bars (EldoriaSurvival: bottom left, 14 px in, ending 58 px
-	above the bottom edge, two 16 px bars with a 4 px gap). Touch has no sprint button yet.
+	The stamina bar (a UiKit bar, UI slice U2) reads the replicated "Energy" player attribute
+	(0..Adapter.ENERGY_MAX) and sits above the Hunger/Thirst bars (hardcore mode) or at their place (normal mode); both HUD scripts take their
+	offsets from the shared UiLayout module. Touch has no sprint button yet.
 	Runtime behaviour and layout are UNVERIFIED in Studio.
 ]]
 
@@ -67,72 +67,58 @@ UserInputService.WindowFocusReleased:Connect(function()
 end)
 
 -- ========================= Stamina bar =========================
+-- Everything below is presentation. It is built in a pcall AFTER the intent and input section, so a UI
+-- failure (missing UiKit, a typo) can never remove sprinting.
 
-local BG = Color3.fromRGB(35, 30, 25)
-local TEXT = Color3.fromRGB(235, 228, 215)
-local MISSING = Color3.fromRGB(110, 104, 96)
-local FILL = Color3.fromRGB(120, 200, 110)
-local LOW = Color3.fromRGB(220, 90, 80)
-local BAR_WIDTH = 180
-local BAR_HEIGHT = 12
--- Hunger/Thirst block ends at 58 + 2 * 16 + 4 = 94 px above the bottom; keep a 4 px gap.
-local BOTTOM_OFFSET = 98
 local LOW_PERCENT = 20
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "EldoriaSprint"
-gui.ResetOnSpawn = false
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Parent = player:WaitForChild("PlayerGui")
+local function buildStaminaBar()
+	local UiKit = require(script.Parent:WaitForChild("UiKit", 10))
+	local UiTheme = require(Eldoria:WaitForChild("UiTheme", 10))
+	local UiLayout = require(Eldoria:WaitForChild("UiLayout", 10))
+	local palette = UiTheme.palette
 
-local back = Instance.new("Frame")
-back.Name = "Energy"
-back.AnchorPoint = Vector2.new(0, 1)
-back.Position = UDim2.new(0, 14, 1, -BOTTOM_OFFSET)
-back.Size = UDim2.fromOffset(BAR_WIDTH, BAR_HEIGHT)
-back.BackgroundColor3 = BG
-back.BackgroundTransparency = 0.2
-back.BorderSizePixel = 0
-back.Parent = gui
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 4)
-corner.Parent = back
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "EldoriaSprint"
+	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets -- same setting as the Hotbar and Survival HUD
+	gui.Parent = player:WaitForChild("PlayerGui")
 
-local fill = Instance.new("Frame")
-fill.Name = "Fill"
-fill.Size = UDim2.fromScale(0, 1)
-fill.BorderSizePixel = 0
-fill.Parent = back
-local fillCorner = Instance.new("UICorner")
-fillCorner.CornerRadius = UDim.new(0, 4)
-fillCorner.Parent = fill
+	-- Directly above the Hunger/Thirst block (hardcore mode) or at NEEDS_BOTTOM (normal mode); the
+	-- offsets come from UiLayout.
+	local GameMode = require(Eldoria:WaitForChild("GameMode", 10))
+	local hud = UiLayout.hud(1280, 1, false, GameMode.rules(GameMode.CURRENT).survival)
+	local bar = UiKit.bar({
+		parent = gui,
+		name = "Energy",
+		anchorPoint = Vector2.new(0, 1),
+		position = UDim2.new(0, UiLayout.HUD_LEFT, 1, -hud.staminaBottom),
+		size = UDim2.fromOffset(UiLayout.NEEDS_BAR_WIDTH, UiLayout.STAMINA_BAR_HEIGHT),
+		label = "Stamina",
+		color = palette.energy,
+		textSize = 10,
+	})
 
-local label = Instance.new("TextLabel")
-label.Name = "Label"
-label.Size = UDim2.fromScale(1, 1)
-label.BackgroundTransparency = 1
-label.TextColor3 = TEXT
-label.TextStrokeTransparency = 0.5
-label.Font = Enum.Font.GothamBold
-label.TextSize = 10
-label.ZIndex = 2
-label.Parent = back
-
-local function render()
-	local value = player:GetAttribute("Energy")
-	if type(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
-		fill.Size = UDim2.fromScale(0, 1)
-		back.BackgroundColor3 = MISSING
-		label.Text = "Stamina  --"
-		return
+	local function render()
+		local value = player:GetAttribute("Energy")
+		if type(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
+			bar.setMissing(true)
+			bar.setFraction(0, "--")
+			return
+		end
+		local fraction = math.clamp(value / Adapter.ENERGY_MAX, 0, 1)
+		local percent = math.floor(fraction * 100 + 0.5)
+		bar.setMissing(false)
+		bar.setColor(if percent <= LOW_PERCENT then palette.danger else palette.energy)
+		bar.setFraction(fraction, percent .. "%")
 	end
-	local fraction = math.clamp(value / Adapter.ENERGY_MAX, 0, 1)
-	local percent = math.floor(fraction * 100 + 0.5)
-	back.BackgroundColor3 = BG
-	fill.Size = UDim2.fromScale(fraction, 1)
-	fill.BackgroundColor3 = if percent <= LOW_PERCENT then LOW else FILL
-	label.Text = "Stamina  " .. percent .. "%"
+
+	player:GetAttributeChangedSignal("Energy"):Connect(render)
+	render()
 end
 
-player:GetAttributeChangedSignal("Energy"):Connect(render)
-render()
+local built, buildError = pcall(buildStaminaBar)
+if not built then
+	warn("[Eldoria] Stamina bar unavailable (sprinting still works): " .. tostring(buildError))
+end

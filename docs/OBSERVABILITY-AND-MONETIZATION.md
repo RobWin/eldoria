@@ -139,7 +139,7 @@ Rules and guardrails:
 
 1. ADR + FR/QR for observability (docs only).
 2. Telemetry module skeleton behind explicit init, with fake-clock/fake-service tests in `tests/shared` (Lune). Pure event builders (validate names, enums, string fields, caps) separate from the thin `AnalyticsService` adapter.
-   Status: pure core exists in `src/server/TelemetryEvents.luau` and `src/server/Telemetry.luau` (BB-060), Lune tests only, not wired, not run in Studio, no `AnalyticsService` call; real adapter and composition root missing (ADR 0023 amendment 2026-12-21).
+   Status: pure core in `src/server/TelemetryEvents.luau` and `src/server/Telemetry.luau` (BB-060); adapter `src/server/TelemetryAdapter.luau`, lifecycle `src/server/TelemetryRoot.luau` and composition-root script `src/server/EldoriaTelemetry.server.luau` (BB-065, ADR 0023 amendment 2). Adapter and root are tested with fakes in Lune only; the root script was not executed in Lune or Studio, no real `AnalyticsService` call was verified, no gameplay hooks exist.
 3. Run lifecycle (expedition loop) emits Run funnel and `RunEnded`/`PlayerDeath`. Blocked until the loop and a server death handler exist.
 4. Economy events at the single inventory/currency authority, after commit.
 5. ConfigService kill switches for risky features; document the incident runbook (who flips what, how to roll back a config).
