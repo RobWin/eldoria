@@ -229,18 +229,59 @@ ItemData.Recipes = {
 
 -- Inventory metadata defaults (issue #8 / #27). Applied in one place so every item,
 -- including future ones, carries the same fields. Explicit values on a definition win.
--- Tools do not stack (maxStack 1); all other items default to 99.
+-- Tools do not stack (maxStack 1); other items default to 20 unless overridden in Placement.
 ItemData.Defaults = {
 	rarity = "Common",
 	tradeable = true,
 	width = 1,
 	height = 1,
 	canRotate = true,
-	maxStack = 99,
+	maxStack = 20,
 	toolMaxStack = 1,
 }
 
-for _, def in pairs(ItemData.Items) do
+-- Spatial inventory placement data (G1, docs/INVENTORY-DESIGN.md). Data only: nothing consumes it
+-- at runtime yet. Explicit per-item footprint (w x h cells) and stack limit; unlisted fields fall
+-- back to Defaults. Owner numbers: swords 2x4, axe/pickaxe 2x3, staff 1x4.
+ItemData.Placement = {
+	OldSword = { width = 2, height = 4 },
+	WoodenSword = { width = 2, height = 4 },
+	IronSword = { width = 2, height = 4 },
+	StoneAxe = { width = 2, height = 3 },
+	StonePickaxe = { width = 2, height = 3 },
+	ElderStaff = { width = 1, height = 4 },
+	HealingSalve = { maxStack = 5 },
+	MoonSalve = { maxStack = 5 },
+	WaterFlask = { width = 1, height = 2, maxStack = 1 },
+	Bread = { maxStack = 10 },
+	Wildberries = { maxStack = 10 },
+	Wood = { width = 1, height = 2, maxStack = 10 },
+	Elderwood = { width = 1, height = 2, maxStack = 10 },
+	WolfPelt = { width = 2, height = 2, maxStack = 5 },
+	BoarHide = { width = 2, height = 2, maxStack = 5 },
+	WyvernScale = { width = 2, height = 2, maxStack = 5 },
+	BanditCoin = { maxStack = 99 },
+}
+
+-- Footprints (width, height) for FUTURE equipment categories. Data only: there are no such items
+-- and no equipment system; no key here is an item id.
+ItemData.FootprintDefaults = {
+	shield = { width = 2, height = 4 },
+	helmet = { width = 2, height = 2 },
+	chest = { width = 2, height = 3 },
+	boots = { width = 2, height = 2 },
+	gloves = { width = 2, height = 2 },
+	ring = { width = 1, height = 1 },
+	amulet = { width = 1, height = 1 },
+}
+
+for id, def in pairs(ItemData.Items) do
+	local placement = ItemData.Placement[id]
+	if placement ~= nil then
+		def.width = def.width or placement.width
+		def.height = def.height or placement.height
+		def.maxStack = def.maxStack or placement.maxStack
+	end
 	if def.rarity == nil then
 		def.rarity = ItemData.Defaults.rarity
 	end

@@ -6,7 +6,7 @@ Status: proposed target. Implemented so far as pure, unwired modules with tests:
 Prepare in the protected settlement → equip and pack → explore and collect → choose what fits → extract eligible loot → transfer to stash → craft, repair, trade and prepare again. Only the extraction contract changes secured status. Disconnects follow #1/#3 recovery rules.
 
 ## Spatial inventory
-A container has width/height; each definition has positive integer width/height, rotatable flag, stack limit and category. Examples (balancing hypotheses): potion 1×1 stack 5; arrows 1×1 stack 30; iron ore 1×1 stack 20; wood 1×2 stack 10; dagger 1×2; helm/shield 2×2; chest armor 2×3; longsword 1×4; longbow/two-hander 2×4; dragon egg 3×3. Equipment normally cannot stack. Items occupy a rectangular grid footprint; rotation exchanges width and height. Deterministic auto-place uses a documented scan order and only allowed orientations. A full grid does not destroy loot.
+A container has width/height; each definition has positive integer width/height, rotatable flag, stack limit and category. Footprints (owner numbers, width×height; all rotatable, see the G1 table below): swords and shields 2×4; helmets 2×2; chest 2×3; boots and gloves 2×2; rings and amulets 1×1; axe/pickaxe 2×3; staff 1×4; wood 1×2 stack 10; materials 1×1 stack 20; potion-like salves 1×1 stack 5. Further balancing hypotheses: arrows 1×1 stack 30; dagger 1×2; longbow/two-hander 2×4; dragon egg 3×3. Equipment normally cannot stack. Items occupy a rectangular grid footprint; rotation exchanges width and height. Deterministic auto-place uses a documented scan order and only allowed orientations. A full grid does not destroy loot.
 
 Base pouch and bags: small 4×3, explorer 6×5, merchant 8×7, enchanted 7×6; all illustrative. Smaller bag swaps must be planned and either fit or fail with no mutation; explicit transfer to authorized stash allowed. No arbitrary nested bags. Personal stash and storage chests expand through play; special resource storage, racks and cabinets are later extensions.
 
@@ -23,7 +23,7 @@ Existing ItemData, EldoriaServer, EldoriaClient and EldoriaPersistence are migra
 
 ## Schema v2 and migration (pure, unwired)
 `src/shared/Eldoria/InventorySchema.luau` defines schema version 2 and `migrateV1(blob, newId, getItem)`; tests are in `tests/shared/InventorySchemaCases.luau`.
-- **Item definitions** (`ItemData`) carry `rarity` ("Common"), `tradeable` (true), `width`/`height` (1), `canRotate` (true) and `maxStack` (1 for Tool, 99 otherwise) as defaults applied in one place; explicit values win.
+- **Item definitions** (`ItemData`) carry `rarity` ("Common"), `tradeable` (true), `width`/`height` (1), `canRotate` (true) and `maxStack` (1 for Tool, 20 otherwise) as defaults applied in one place; explicit values win, and `ItemData.Placement` holds the per-item footprint/stack overrides (G1 table below). 99 remains only `InventorySchema`'s fallback for a definition without a valid maxStack.
 - **Instance record**: `{ instanceId, itemId, quantity, secured }`. Split IDs come from an injected `newId` factory, so migration is deterministic.
 - **Blob v2**: `SchemaVersion = 2`, `overflow` (unbounded container; nothing is placed on a grid), `equipped` (references to overflow instance IDs, not extra items), `quarantine` and `notes`. `Race`, `Position` and `SavedAt` are copied through.
 - **Legacy v1**: `Inventory = {itemId = count}` plus `EquippedTools = {itemId}`. The starter kit is re-granted every session, so stored Tool counts are inflated. Rule: only the starter-kit tools (`OldSword`, `StoneAxe`, `StonePickaxe`) are clamped to quantity 1; the surplus is recorded in `notes` (kind `tool-clamp`) and preserved in `quarantine` (reason `starter-kit-surplus`) so no quantity is deleted. Every other tool keeps all copies as separate instances (crafting can legitimately produce duplicates). Other items are split into stacks of at most maxStack. All migrated items are `secured = true`.
@@ -41,3 +41,31 @@ The vendored SurvivorCore Inventory system is the permanent inventory authority 
 - The client panel, the interim hotbar and Tool creation consume the projection unchanged. `QuickSelect`, `GridInventory` and `InventorySchema` stay as they are for now.
 - Layer 2 (permanent): Tool defs always carry melee weapon fields (`weaponKind = "melee"`, damage from ItemData, range 9, cooldown 0.6) and `makeToolInstance` always stamps `_ItemId` on the Tool. Inventory quantities are unaffected.
 See [the migration plan](evaluation/SURVIVORCORE-MIGRATION-PLAN.md). The former flag-ON state was playtested and accepted; the flag removal has not been run in Studio.
+
+## G1 spatial footprints (pure model, NOT wired)
+Pure data and pure functions only: no server code, remote, UI or equipment system consumes them yet. The runtime still uses SurvivorCore slots and `STACK_LIMIT`.
+
+| Item(s) | w×h | maxStack |
+|---|---|---|
+| OldSword, WoodenSword, IronSword | 2×4 (rotatable) | 1 |
+| StoneAxe, StonePickaxe | 2×3 (rotatable) | 1 |
+| ElderStaff | 1×4 (rotatable) | 1 |
+| HealingSalve, MoonSalve | 1×1 | 5 |
+| WaterFlask | 1×2 | 1 |
+| Bread, Wildberries | 1×1 | 10 |
+| Wood, Elderwood | 1×2 | 10 |
+| WolfPelt, BoarHide, WyvernScale | 2×2 | 5 |
+| BanditCoin | 1×1 | 99 |
+| all other materials | 1×1 | 20 |
+
+`ItemData.FootprintDefaults` (data for future items, no item and no equipment system exists): shield 2×4, helmet 2×2, chest 2×3, boots 2×2, gloves 2×2, ring 1×1, amulet 1×1.
+
+New `GridInventory` functions (all pure; input grids are immutable snapshots, rollback = keep the old grid):
+- **removeQuantity(grid, itemId, n) -> (grid, removed, code)**: removal order is smallest stack first, ties the lexicographically highest instanceId (string order, so "i9" is removed before "i10"). The `grid` in a `simulate` report is a preview only (its new stacks carry temporary "~sim" ids) and must never be committed; known minor limits: no upper bound check on amounts above 2^31-1, and `rebuild` does not apply the 64-cell size cap that `deserialize` enforces. `secured` stacks are never removable; if fewer than `n` are removable the removable part is taken and the code is `insufficient` (nothing removable returns the same grid).
+- **simulate(grid, basket, alsoRemoving, ctx) -> (fits, report)**: applies `alsoRemoving` with removeQuantity's own order, then inserts the `{itemId = count}` basket (larger footprint first, then itemId; first-fit; stacks topped up; always unsecured). Report: `fits`, `overflow`, `notRemoved`, `error`, resulting `grid`. This order differs from the vendored `Inventory.canAccept`, which frees the last slot first; G2 must pick one rule.
+- **serialize(grid) / deserialize(data, ctx)**: plain data, `version = 1`, `items` array sorted by instanceId with `{instanceId, itemId, quantity, secured, x, y, rotation 0|1}`. Deserialize checks the structure first (table, version, whitelisted keys, array of tables, string ids, integer in-range sizes up to 64 and coordinates, rotation, boolean secured), only then definitions and `validate`; it returns `nil, code` on bad input and never mutates it.
+- **rebuild(counts, ctx) -> (grid?, overflow, code)**: grid of `ctx.width × ctx.height` from a `{[itemId] = count}` ledger, ids from `ctx.newId`, larger footprints first then itemId. What does not fit (or is unknown) is returned in the overflow ledger, never dropped.
+
+Identity and `secured`: serialize/deserialize keep every instanceId and `secured` flag unchanged (round-trip tested), so loadouts may store instance-id references and rely on stable ids. `rebuild` starts from a plain ledger that has no ids or secured information: it creates NEW ids and unsecured stacks only, so it must not be used where identity or protection must survive. Ids are created by `insert` extra stacks, `split` and `rebuild`/`simulate`; retired by `remove`, an emptied `removeQuantity` stack and a fully absorbed `merge` source; kept by `move`, `rotate`, a partial `removeQuantity` and `merge` (target id kept).
+
+Planned slices: G2 vendor capacity hook with rollback; G3 one Eldoria-owned InventoryCommand remote; G4 grid UI with UiKit; G5 QuickSelect only for grid items. G1 is this model; none of G2-G5 exists.

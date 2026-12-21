@@ -68,6 +68,45 @@ end
 
 local itemIds = { "sword", "potion", "tower", "gem" }
 
+local function deepCopy(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local out = {}
+	for k, v in value do
+		out[k] = deepCopy(v)
+	end
+	return out
+end
+
+local function deepEq(a: any, b: any): boolean
+	if type(a) ~= type(b) then
+		return false
+	end
+	if type(a) ~= "table" then
+		return a == b or (a ~= a and b ~= b)
+	end
+	for k, v in a do
+		if not deepEq(v, b[k]) then
+			return false
+		end
+	end
+	for k in b do
+		if a[k] == nil then
+			return false
+		end
+	end
+	return true
+end
+
+local function countsOf(gi: any, grid: any): { [string]: number }
+	local out = {}
+	for _, itemId in itemIds do
+		out[itemId] = gi.totalQuantity(grid, itemId)
+	end
+	return out
+end
+
 local cases: { Case } = {
 	{
 		name = "grid place checks bounds, overlap and duplicates",
@@ -448,6 +487,473 @@ local cases: { Case } = {
 				end
 			end
 			assert(sequences == 200, "ran 200 sequences")
+		end,
+	},
+	{
+		name = "grid removeQuantity order: smallest stack first, ties highest id, secured kept",
+		run = function(gi)
+			local ctx = makeCtx()
+			local g = gi.new(5, 5)
+			g = okPlace(gi, g, entry("p1", "potion", 3), 1, 1, false, ctx)
+			g = okPlace(gi, g, entry("p2", "potion", 1), 2, 1, false, ctx)
+			g = okPlace(gi, g, entry("p3", "potion", 1), 3, 1, false, ctx)
+			g = okPlace(gi, g, entry("p4", "potion", 5), 4, 1, false, ctx)
+			g = okPlace(gi, g, entry("p5", "potion", 2, true), 5, 1, false, ctx)
+			local before = deepCopy(g)
+			local a, removedA, codeA = gi.removeQuantity(g, "potion", 1)
+			assert(removedA == 1 and codeA == nil, "removed 1")
+			assert(a.items.p3 == nil and a.items.p2 ~= nil, "tie: highest id p3 goes first")
+			local b, removedB = gi.removeQuantity(g, "potion", 2)
+			assert(removedB == 2 and b.items.p3 == nil and b.items.p2 == nil, "both singles gone")
+			assert(b.items.p1.entry.quantity == 3, "p1 untouched")
+			local c, removedC = gi.removeQuantity(g, "potion", 3)
+			assert(removedC == 3 and c.items.p1.entry.quantity == 2, "then the next smallest p1 is reduced")
+			assert(c.items.p1.entry.instanceId == "p1", "partially reduced stack keeps its id")
+			local d, removedD, codeD = gi.removeQuantity(g, "potion", 100)
+			assert(removedD == 10 and codeD == "insufficient", "all unsecured removed, shortfall reported")
+			assert(d.items.p5 ~= nil and d.items.p5.entry.quantity == 2, "secured stack is never removed")
+			assert(gi.totalQuantity(d, "potion") == 2, "only secured left")
+			local e, removedE, codeE = gi.removeQuantity(d, "potion", 1)
+			assert(
+				removedE == 0 and codeE == "insufficient" and e == d,
+				"nothing removable returns same grid"
+			)
+			local _, zero, codeZ = gi.removeQuantity(g, "potion", 0)
+			assert(zero == 0 and codeZ == "bad-amount", "bad amount")
+			local _, frac, codeF = gi.removeQuantity(g, "potion", 1.5)
+			assert(frac == 0 and codeF == "bad-amount", "fractional amount")
+			assert(deepEq(g, before), "source grid never mutated")
+			local again = gi.removeQuantity(g, "potion", 3)
+			assert(deepEq(gi.serialize(again), gi.serialize(c)), "deterministic")
+			assertValid(gi, d, ctx)
+		end,
+	},
+	{
+		name = "grid random ops conserve per-item counts, stay immutable and round-trip serialize",
+		run = function(gi)
+			local steps = 0
+			for seed = 1, 30 do
+				local rng = newRng(seed * 7919)
+				local ctx = makeCtx()
+				local g = gi.new(rng(5) + 2, rng(5) + 2)
+				local nextId = 0
+				for _ = 1, 30 do
+					local ids = {}
+					for id in g.items do
+						table.insert(ids, id)
+					end
+					table.sort(ids)
+					local pick = if #ids > 0 then ids[rng(#ids)] else "none"
+					local other = if #ids > 0 then ids[rng(#ids)] else "none"
+					local op = rng(7)
+					local snapshot = deepCopy(g)
+					local counts = countsOf(gi, g)
+					local g2 = g
+					local allowedDelta: { [string]: number } = {}
+					if op == 1 then
+						nextId += 1
+						local itemId = itemIds[rng(#itemIds)]
+						local q = rng(9)
+						local rest
+						g2, rest = gi.insert(g, entry("n" .. nextId, itemId, q, rng(3) == 1), ctx)
+						allowedDelta[itemId] = q - (if rest then rest.quantity else 0)
+					elseif op == 2 then
+						g2 = gi.move(g, pick, rng(g.width), rng(g.height), nil, ctx)
+					elseif op == 3 then
+						g2 = gi.rotate(g, pick, ctx)
+					elseif op == 4 then
+						g2 = gi.merge(g, pick, other, ctx)
+					elseif op == 5 then
+						local p = g.items[pick]
+						if p ~= nil then
+							g2 = gi.split(g, pick, rng(p.entry.quantity), ctx)
+						end
+					elseif op == 6 then
+						local itemId = itemIds[rng(#itemIds)]
+						local want = rng(6)
+						local removed
+						g2, removed = gi.removeQuantity(g, itemId, want)
+						allowedDelta[itemId] = -removed
+					else
+						g2 = gi.remove(g, pick)
+						local p = g.items[pick]
+						if p ~= nil and g2 ~= g then
+							allowedDelta[p.entry.itemId] = -p.entry.quantity
+						end
+					end
+					assert(deepEq(g, snapshot), "operation mutated its input grid (op " .. op .. ")")
+					local after = countsOf(gi, g2)
+					for _, itemId in itemIds do
+						local expected = (counts[itemId] or 0) + (allowedDelta[itemId] or 0)
+						assert(
+							(after[itemId] or 0) == expected,
+							"count of " .. itemId .. " off after op " .. op .. " seed " .. seed
+						)
+					end
+					assertValid(gi, g2, ctx)
+					local data = gi.serialize(g2)
+					local dataCopy = deepCopy(data)
+					local back, code = gi.deserialize(data, ctx)
+					assert(back ~= nil, "round trip failed: " .. tostring(code))
+					assert(deepEq(data, dataCopy), "deserialize mutated its input")
+					assert(deepEq(gi.serialize(back), data), "round trip differs")
+					for id, p in g2.items do
+						local q = back.items[id]
+						assert(q ~= nil and q.entry.instanceId == id, "instance id preserved")
+						assert(q.entry.secured == p.entry.secured, "secured preserved")
+						assert(q.x == p.x and q.y == p.y and q.rotated == p.rotated, "placement preserved")
+					end
+					g = g2
+					steps += 1
+				end
+			end
+			assert(steps == 900, "ran 900 steps")
+		end,
+	},
+	{
+		name = "grid simulate agrees with actually applying removal then insertion",
+		run = function(gi)
+			local fitsCount, noFitCount = 0, 0
+			for seed = 1, 60 do
+				local rng = newRng(seed * 104729)
+				local ctx = makeCtx()
+				local g = gi.new(rng(4) + 5, rng(4) + 5)
+				for i = 1, 8 do
+					local itemId = itemIds[rng(#itemIds)]
+					g = gi.insert(g, entry("e" .. i, itemId, rng(7), rng(4) == 1), ctx)
+				end
+				local basket, removing = {}, {}
+				for _, itemId in itemIds do
+					if rng(2) == 1 then
+						basket[itemId] = rng(3)
+					end
+					if rng(3) == 1 then
+						removing[itemId] = rng(8)
+					end
+				end
+				if next(basket) == nil then
+					basket.potion = 1
+				end
+				local frozen = deepCopy(g)
+				local fits, report = gi.simulate(g, basket, removing, ctx)
+				assert(deepEq(g, frozen), "simulate must not mutate the grid")
+				local manual = g
+				local short = false
+				local removeIds = {}
+				for itemId in removing do
+					table.insert(removeIds, itemId)
+				end
+				table.sort(removeIds)
+				for _, itemId in removeIds do
+					local m, removed = gi.removeQuantity(manual, itemId, removing[itemId])
+					manual = m
+					short = short or removed < removing[itemId]
+				end
+				local order = {}
+				for itemId in basket do
+					table.insert(order, itemId)
+				end
+				table.sort(order, function(a, b)
+					local da, db = defs[a], defs[b]
+					local aa, ab = da.width * da.height, db.width * db.height
+					if aa ~= ab then
+						return aa > ab
+					end
+					return a < b
+				end)
+				local leftover = 0
+				for _, itemId in order do
+					local rest
+					manual, rest =
+						gi.insert(manual, entry("m_" .. itemId, itemId, basket[itemId], false), ctx)
+					leftover += if rest then rest.quantity else 0
+				end
+				assert(fits == (leftover == 0 and not short), "simulate verdict differs from application")
+				assert(report.fits == fits, "report agrees with verdict")
+				for _, itemId in itemIds do
+					assert(
+						gi.totalQuantity(manual, itemId) == gi.totalQuantity(report.grid, itemId),
+						"simulated totals differ for " .. itemId
+					)
+				end
+				local function placements(grid: any): { string }
+					local list = {}
+					for _, p in grid.items do
+						table.insert(
+							list,
+							p.entry.itemId
+								.. "@"
+								.. p.x
+								.. ","
+								.. p.y
+								.. (if p.rotated then "r" else "")
+								.. "x"
+								.. p.entry.quantity
+						)
+					end
+					table.sort(list)
+					return list
+				end
+				assert(deepEq(placements(manual), placements(report.grid)), "placements differ")
+				if fits then
+					fitsCount += 1
+				else
+					noFitCount += 1
+				end
+			end
+			assert(
+				fitsCount > 5 and noFitCount > 5,
+				"seeds cover both fit and no-fit: " .. fitsCount .. "/" .. noFitCount
+			)
+		end,
+	},
+	{
+		name = "grid simulate removal can make room and reports overflow",
+		run = function(gi)
+			local ctx = makeCtx()
+			local small = gi.new(2, 3)
+			small = okPlace(gi, small, entry("t", "tower", 1), 1, 1, false, ctx)
+			local fitsNow, rNow = gi.simulate(small, { tower = 1 }, nil, ctx)
+			assert(not fitsNow and rNow.overflow.tower == 1, "full grid reports overflow")
+			local fitsAfter = gi.simulate(small, { tower = 1 }, { tower = 1 }, ctx)
+			assert(fitsAfter, "removing the tower makes room")
+			local fitsShort, rShort = gi.simulate(small, { potion = 1 }, { gem = 1 }, ctx)
+			assert(not fitsShort and rShort.notRemoved.gem == 1, "unsatisfied removal is reported")
+			local okBad, rBad = gi.simulate(small, { potion = -1 }, nil, ctx)
+			assert(not okBad and rBad.error == "bad-quantity", "bad ledger")
+			assert(gi.totalQuantity(small) == 1 and small.items.t ~= nil, "inputs untouched")
+		end,
+	},
+	{
+		name = "grid serialize round trip keeps ids, secured, rotation and revision",
+		run = function(gi)
+			local ctx = makeCtx()
+			local g = gi.new(5, 5)
+			g = okPlace(gi, g, entry("zeta", "sword", 1), 1, 1, true, ctx)
+			g = okPlace(gi, g, entry("alpha", "potion", 4, true), 4, 1, false, ctx)
+			g = okPlace(gi, g, entry("mid", "gem", 7, false), 5, 3, false, ctx)
+			local data = gi.serialize(g)
+			assert(data.version == 1 and #data.items == 3, "versioned array")
+			assert(data.items[1].instanceId == "alpha" and data.items[3].instanceId == "zeta", "sorted ids")
+			local back, code = gi.deserialize(data, ctx)
+			assert(back ~= nil, tostring(code))
+			assert(back.revision == g.revision and back.width == 5 and back.height == 5, "header")
+			assert(back.items.alpha.entry.secured == true, "secured stays true")
+			assert(back.items.mid.entry.secured == false, "unsecured stays false")
+			assert(back.items.zeta.rotated and back.items.zeta.w == 3 and back.items.zeta.h == 1, "rotation")
+			assert(back.items.alpha ~= g.items.alpha, "deserialize builds new tables")
+			assert(deepEq(gi.serialize(back), data), "second serialize identical")
+		end,
+	},
+	{
+		name = "grid deserialize rejects bad input without crashing or mutating",
+		run = function(gi)
+			local ctx = makeCtx()
+			local g = gi.new(4, 4)
+			g = okPlace(gi, g, entry("a", "sword", 1), 1, 1, false, ctx)
+			g = okPlace(gi, g, entry("b", "potion", 3), 3, 1, false, ctx)
+			local good = gi.serialize(g)
+			local function reject(label: string, mutate: (any) -> any)
+				local data = mutate(deepCopy(good))
+				local frozen = deepCopy(data)
+				local result, code = gi.deserialize(data, ctx)
+				assert(result == nil and type(code) == "string", "must reject: " .. label)
+				assert(deepEq(data, frozen), "mutated input: " .. label)
+			end
+			local junk: { any } = { false, 5, "grid", true }
+			for _, value in junk do
+				local result, code = gi.deserialize(value, ctx)
+				assert(result == nil and code == "bad-data", "non-table " .. tostring(value))
+			end
+			local nilResult, nilCode = gi.deserialize(nil, ctx)
+			assert(nilResult == nil and nilCode == "bad-data", "nil input")
+			reject("wrong version", function(d)
+				d.version = 2
+				return d
+			end)
+			reject("missing version", function(d)
+				d.version = nil
+				return d
+			end)
+			reject("items not array", function(d)
+				d.items = { first = d.items[1] }
+				return d
+			end)
+			reject("items is a string", function(d)
+				d.items = "x"
+				return d
+			end)
+			reject("item not a table", function(d)
+				d.items[1] = 5
+				return d
+			end)
+			reject("string key mixed into items", function(d)
+				d.items.extra = d.items[1]
+				return d
+			end)
+			reject("hole in items", function(d)
+				d.items[4] = d.items[1]
+				return d
+			end)
+			reject("negative x", function(d)
+				d.items[1].x = -1
+				return d
+			end)
+			reject("zero y", function(d)
+				d.items[1].y = 0
+				return d
+			end)
+			reject("float x", function(d)
+				d.items[1].x = 1.5
+				return d
+			end)
+			reject("huge x", function(d)
+				d.items[1].x = 1e9
+				return d
+			end)
+			reject("infinite y", function(d)
+				d.items[1].y = math.huge
+				return d
+			end)
+			reject("nan x", function(d)
+				d.items[1].x = 0 / 0
+				return d
+			end)
+			reject("unknown top-level key", function(d)
+				d.extra = true
+				return d
+			end)
+			reject("unknown item key", function(d)
+				d.items[1].w = 1
+				return d
+			end)
+			reject("overlap", function(d)
+				d.items[2].x = 1
+				return d
+			end)
+			reject("out of bounds", function(d)
+				d.items[1].y = 3
+				return d
+			end)
+			reject("unknown item", function(d)
+				d.items[1].itemId = "mystery"
+				return d
+			end)
+			reject("non-string itemId", function(d)
+				d.items[1].itemId = 7
+				return d
+			end)
+			reject("duplicate id", function(d)
+				d.items[2].instanceId = d.items[1].instanceId
+				return d
+			end)
+			reject("quantity over stack", function(d)
+				d.items[2].quantity = 99
+				return d
+			end)
+			reject("fractional quantity", function(d)
+				d.items[2].quantity = 1.5
+				return d
+			end)
+			reject("secured not boolean", function(d)
+				d.items[2].secured = "yes"
+				return d
+			end)
+			reject("bad rotation value", function(d)
+				d.items[1].rotation = 2
+				return d
+			end)
+			reject("rotating a fixed item", function(d)
+				d.items[2].rotation = 1
+				return d
+			end)
+			reject("zero width", function(d)
+				d.width = 0
+				return d
+			end)
+			reject("huge width", function(d)
+				d.width = 1e9
+				return d
+			end)
+			reject("float height", function(d)
+				d.height = 2.5
+				return d
+			end)
+			reject("negative revision", function(d)
+				d.revision = -1
+				return d
+			end)
+			local back = gi.deserialize(good, ctx)
+			assert(back ~= nil, "unmodified data still loads")
+		end,
+	},
+	{
+		name = "grid rebuild is deterministic, places large footprints first and reports overflow",
+		run = function(gi)
+			local ctx = makeCtx()
+			ctx.width, ctx.height = 4, 4
+			local ledger: { [string]: number } = { potion = 7, tower = 2, sword = 1, gem = 3 }
+			local frozen = deepCopy(ledger)
+			local g, overflow, code = gi.rebuild(ledger, ctx)
+			assert(g ~= nil and code == nil, "rebuilt " .. tostring(code))
+			assert(deepEq(ledger, frozen), "ledger untouched")
+			assertValid(gi, g, ctx)
+			local t1, t2 = g.items.split1, g.items.split2
+			assert(t1.entry.itemId == "tower" and t1.x == 1 and t1.y == 1, "tower 1 first")
+			assert(t2.entry.itemId == "tower" and t2.x == 3 and t2.y == 1, "tower 2 second")
+			local sword = g.items.split3
+			assert(sword.entry.itemId == "sword" and sword.rotated and sword.x == 1 and sword.y == 4, "sword")
+			for itemId, count in ledger do
+				assert(
+					gi.totalQuantity(g, itemId) + (overflow[itemId] or 0) == count,
+					"placed + overflow = ledger for " .. itemId
+				)
+			end
+			assert(overflow.gem == 3 and overflow.tower == nil and overflow.sword == nil, "gems do not fit")
+			for _, p in g.items do
+				assert(p.entry.secured == false, "ledger rebuild creates unsecured stacks only")
+			end
+			local ctx2 = makeCtx()
+			ctx2.width, ctx2.height = 4, 4
+			local g2 = gi.rebuild(ledger, ctx2)
+			assert(g2 ~= nil and deepEq(gi.serialize(g2), gi.serialize(g)), "same input, same grid")
+			local ctx3 = makeCtx()
+			ctx3.width, ctx3.height = 1, 1
+			local g3, over3 = gi.rebuild({ tower = 1, mystery = 4 }, ctx3)
+			assert(g3 ~= nil and next(g3.items) == nil, "nothing fits a 1x1 grid")
+			assert(over3.tower == 1 and over3.mystery == 4, "unknown and unplaceable go to overflow")
+			local noId = gi.rebuild({ potion = 1 }, { defs = ctx.defs, width = 2, height = 2 })
+			assert(noId == nil, "newId is required")
+			local _, _, badCode = gi.rebuild({ potion = -1 }, ctx3)
+			assert(badCode == "bad-quantity", "bad count")
+			local _, _, sizeCode = gi.rebuild({ potion = 1 }, makeCtx())
+			assert(sizeCode == "bad-size", "size required")
+		end,
+	},
+	{
+		name = "grid identity: which operations keep, create or retire instance ids",
+		run = function(gi)
+			local ctx = makeCtx()
+			local g = gi.new(4, 4)
+			g = okPlace(gi, g, entry("a", "potion", 4), 1, 1, false, ctx)
+			g = okPlace(gi, g, entry("b", "potion", 3), 2, 1, false, ctx)
+			local moved = gi.move(g, "a", 1, 3, nil, ctx)
+			assert(moved.items.a ~= nil and moved.items.b ~= nil, "move keeps ids")
+			local merged = gi.merge(g, "b", "a", ctx)
+			assert(
+				merged.items.a ~= nil and merged.items.b ~= nil,
+				"merge keeps both ids while a remainder exists"
+			)
+			local split, _, _, newId = gi.split(g, "a", 1, ctx)
+			assert(
+				newId == "split1" and split.items.a ~= nil and split.items.split1 ~= nil,
+				"split creates one id"
+			)
+			local removedGrid = gi.removeQuantity(g, "potion", 3)
+			assert(
+				removedGrid.items.b == nil and removedGrid.items.a ~= nil,
+				"emptied stack retires its id only"
+			)
 		end,
 	},
 }

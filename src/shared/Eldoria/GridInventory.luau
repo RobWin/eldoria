@@ -17,6 +17,9 @@ export type Grid = {
 export type Context = {
 	defs: (itemId: string) -> Def?,
 	newId: (() -> string)?,
+	-- Optional, used by rebuild only.
+	width: number?,
+	height: number?,
 }
 
 local GridInventory = {}
@@ -493,6 +496,389 @@ function GridInventory.validate(grid: Grid, ctx: Context): (boolean, string?)
 		end
 	end
 	return true, nil
+end
+
+-- Ledger helpers (removeQuantity / simulate / rebuild) -------------------------------------------
+
+-- Removes up to `amount` of `itemId` and returns (grid, removed, code).
+-- REMOVAL ORDER (deterministic): smallest stack first; ties go to the highest instanceId (string
+-- order, i.e. the last-added stack under a monotonically increasing id source). Emptied stacks
+-- disappear (their ids are retired); the last touched stack keeps the rest and keeps its id.
+-- `secured` stacks are NEVER removable (protected loot): they are skipped, so `removed` can be lower
+-- than `amount`. When `removed < amount` the removable part is still taken and the code is
+-- "insufficient"; when nothing was removed the ORIGINAL grid is returned. Bad input returns the
+-- original grid, 0 and "bad-amount"/"bad-entry".
+function GridInventory.removeQuantity(grid: Grid, itemId: string, amount: number): (Grid, number, string?)
+	if type(itemId) ~= "string" then
+		return grid, 0, "bad-entry"
+	end
+	if not isInt(amount) or amount < 1 then
+		return grid, 0, "bad-amount"
+	end
+	local candidates: { string } = {}
+	for id, p in grid.items do
+		if p.entry.itemId == itemId and not p.entry.secured then
+			table.insert(candidates, id)
+		end
+	end
+	table.sort(candidates, function(a: string, b: string): boolean
+		local qa, qb = grid.items[a].entry.quantity, grid.items[b].entry.quantity
+		if qa ~= qb then
+			return qa < qb
+		end
+		return a > b
+	end)
+	local nextGrid = copy(grid)
+	local remaining = amount
+	for _, id in candidates do
+		if remaining == 0 then
+			break
+		end
+		local p = nextGrid.items[id]
+		local take = math.min(remaining, p.entry.quantity)
+		if take == p.entry.quantity then
+			nextGrid.items[id] = nil
+		else
+			nextGrid.items[id] = {
+				entry = cloneEntry(p.entry, p.entry.quantity - take),
+				x = p.x,
+				y = p.y,
+				rotated = p.rotated,
+				w = p.w,
+				h = p.h,
+			}
+		end
+		remaining -= take
+	end
+	local removed = amount - remaining
+	if removed == 0 then
+		return grid, 0, "insufficient"
+	end
+	return nextGrid, removed, if remaining > 0 then "insufficient" else nil
+end
+
+-- Item ids of a {[itemId] = count} ledger: larger footprint (area) first, then itemId. Unknown items
+-- sort last. Shared by simulate and rebuild so both place in the same order.
+local function orderedLedger(counts: { [string]: number }, ctx: Context): { string }
+	local ids: { string } = {}
+	for itemId in counts do
+		table.insert(ids, itemId)
+	end
+	local function area(itemId: string): number
+		local def = ctx.defs(itemId)
+		if def == nil or not isInt(def.width) or not isInt(def.height) then
+			return 0
+		end
+		return def.width * def.height
+	end
+	table.sort(ids, function(a: string, b: string): boolean
+		local aa, ab = area(a), area(b)
+		if aa ~= ab then
+			return aa > ab
+		end
+		return a < b
+	end)
+	return ids
+end
+
+local function ledgerError(counts: any): string?
+	if type(counts) ~= "table" then
+		return "bad-entry"
+	end
+	for itemId, count in counts do
+		if type(itemId) ~= "string" then
+			return "bad-entry"
+		end
+		if not isInt(count) or count < 1 then
+			return "bad-quantity"
+		end
+	end
+	return nil
+end
+
+-- Inserts a ledger (always UNSECURED stacks: a plain ledger carries no secured information) in
+-- orderedLedger order. Returns (grid, overflow ledger, code).
+local function insertLedger(
+	grid: Grid,
+	counts: { [string]: number },
+	ctx: Context,
+	newId: () -> string
+): (Grid, { [string]: number }, string?)
+	local current = grid
+	local overflow: { [string]: number } = {}
+	local innerCtx: Context = { defs = ctx.defs, newId = newId }
+	for _, itemId in orderedLedger(counts, ctx) do
+		local count = counts[itemId]
+		if ctx.defs(itemId) == nil then
+			overflow[itemId] = count
+		else
+			local nextGrid, rest, code = GridInventory.insert(
+				current,
+				{ instanceId = newId(), itemId = itemId, quantity = count, secured = false },
+				innerCtx
+			)
+			if code ~= nil then
+				return grid, {}, code
+			end
+			current = nextGrid
+			if rest ~= nil then
+				overflow[itemId] = rest.quantity
+			end
+		end
+	end
+	return current, overflow, nil
+end
+
+export type SimReport = {
+	fits: boolean,
+	error: string?,
+	overflow: { [string]: number },
+	notRemoved: { [string]: number },
+	grid: Grid,
+}
+
+-- Would `basket` ({[itemId] = count}) fit if `alsoRemoving` ({[itemId] = count}, optional) were taken
+-- out first? Pure; `grid` is untouched and the resulting grid is in report.grid. Steps, in order:
+-- (1) alsoRemoving is applied per item in itemId order with removeQuantity (smallest stack first,
+-- then highest instanceId; secured stacks stay), (2) the basket is inserted in rebuild order (larger
+-- footprint first, then itemId) with first-fit placement and stack top-up, as unsecured stacks.
+-- NOTE: this removal order differs from the vendored Inventory.canAccept, which frees the LAST SLOT
+-- first, so the two answers can differ on fragmented grids; a G2 capacity hook must pick one rule.
+-- `fits` is false when anything overflows, an item is unknown, or a removal could not be satisfied.
+function GridInventory.simulate(
+	grid: Grid,
+	basket: { [string]: number },
+	alsoRemoving: { [string]: number }?,
+	ctx: Context
+): (boolean, SimReport)
+	local report: SimReport = { fits = false, error = nil, overflow = {}, notRemoved = {}, grid = grid }
+	local err = ledgerError(basket) or (if alsoRemoving ~= nil then ledgerError(alsoRemoving) else nil)
+	if err ~= nil then
+		report.error = err
+		return false, report
+	end
+	local current = grid
+	if alsoRemoving ~= nil then
+		local removeIds: { string } = {}
+		for itemId in alsoRemoving do
+			table.insert(removeIds, itemId)
+		end
+		table.sort(removeIds)
+		for _, itemId in removeIds do
+			local want = alsoRemoving[itemId]
+			local nextGrid, removed = GridInventory.removeQuantity(current, itemId, want)
+			current = nextGrid
+			if removed < want then
+				report.notRemoved[itemId] = want - removed
+			end
+		end
+	end
+	local counter = 0
+	local function newId(): string
+		repeat
+			counter += 1
+		until current.items["~sim" .. counter] == nil
+		return "~sim" .. counter
+	end
+	local placed, overflow, code = insertLedger(current, basket, ctx, newId)
+	if code ~= nil then
+		report.error = code
+		return false, report
+	end
+	report.grid = placed
+	report.overflow = overflow
+	report.fits = next(overflow) == nil and next(report.notRemoved) == nil
+	return report.fits, report
+end
+
+-- Builds a new grid of ctx.width x ctx.height from a {[itemId] = count} ledger. Requires ctx.newId
+-- (ids) and ctx.width/ctx.height. Fixed order: larger footprint (area) first, then itemId; stacks
+-- are first-fit. Whatever does not fit (or has an unknown itemId) is returned in the overflow ledger
+-- {itemId = count}, never dropped. A plain ledger has no secured or identity information, so every
+-- stack is UNSECURED and gets a fresh id from ctx.newId. Returns (grid?, overflow, code); on error
+-- grid is nil.
+function GridInventory.rebuild(
+	counts: { [string]: number },
+	ctx: Context
+): (Grid?, { [string]: number }, string?)
+	if ctx.newId == nil then
+		return nil, {}, "no-id-source"
+	end
+	local w, h = ctx.width, ctx.height
+	if not isInt(w) or not isInt(h) or (w :: number) < 1 or (h :: number) < 1 then
+		return nil, {}, "bad-size"
+	end
+	local err = ledgerError(counts)
+	if err ~= nil then
+		return nil, {}, err
+	end
+	local base = GridInventory.new(w :: number, h :: number)
+	local nextGrid, overflow, code = insertLedger(base, counts, ctx, ctx.newId)
+	if code ~= nil then
+		return nil, {}, code
+	end
+	return nextGrid, overflow, nil
+end
+
+-- Serialization -----------------------------------------------------------------------------------
+
+GridInventory.SERIAL_VERSION = 1
+local MAX_DIM = 64
+
+local function isArray(value: any): boolean
+	if type(value) ~= "table" then
+		return false
+	end
+	local n = 0
+	for key in value do
+		if type(key) ~= "number" then
+			return false
+		end
+		n += 1
+	end
+	for i = 1, n do
+		if value[i] == nil then
+			return false
+		end
+	end
+	return true
+end
+
+local function hasOnlyKeys(value: any, allowed: { [string]: boolean }): boolean
+	for key in value do
+		if type(key) ~= "string" or not allowed[key] then
+			return false
+		end
+	end
+	return true
+end
+
+local TOP_KEYS = { version = true, width = true, height = true, revision = true, items = true }
+local ITEM_KEYS = {
+	instanceId = true,
+	itemId = true,
+	quantity = true,
+	secured = true,
+	x = true,
+	y = true,
+	rotation = true,
+}
+
+-- Plain data: { version = 1, width, height, revision, items = array sorted by instanceId of
+-- { instanceId, itemId, quantity, secured, x, y, rotation = 0|1 } }. instanceIds and `secured` are
+-- stored verbatim, so a round trip keeps identity and protection. Footprints are not stored; they
+-- come from the definitions on load. The grid is not mutated.
+function GridInventory.serialize(grid: Grid): any
+	local items = {}
+	for _, id in sortedIds(grid) do
+		local p = grid.items[id]
+		table.insert(items, {
+			instanceId = id,
+			itemId = p.entry.itemId,
+			quantity = p.entry.quantity,
+			secured = p.entry.secured,
+			x = p.x,
+			y = p.y,
+			rotation = if p.rotated then 1 else 0,
+		})
+	end
+	return {
+		version = GridInventory.SERIAL_VERSION,
+		width = grid.width,
+		height = grid.height,
+		revision = grid.revision,
+		items = items,
+	}
+end
+
+-- Rebuilds a grid from serialize() output. The STRUCTURE is checked first (table, version, whitelisted
+-- keys, items is an array of tables, string ids, integer in-range sizes/coordinates, rotation 0|1,
+-- boolean secured, integer quantity); only then are definitions applied and validate() run, so
+-- validate never sees malformed data. Returns (grid, nil) or (nil, code); `data` is never mutated.
+-- Codes: bad-data, bad-version, bad-shape, bad-entry, bad-quantity, out-of-bounds, duplicate-id,
+-- unknown-item, plus validate's codes (blocked, not-rotatable, ...).
+function GridInventory.deserialize(data: any, ctx: Context): (Grid?, string?)
+	if type(data) ~= "table" then
+		return nil, "bad-data"
+	end
+	if data.version ~= GridInventory.SERIAL_VERSION then
+		return nil, "bad-version"
+	end
+	if not hasOnlyKeys(data, TOP_KEYS) then
+		return nil, "bad-shape"
+	end
+	local width, height, revision = data.width, data.height, data.revision
+	if
+		not isInt(width)
+		or not isInt(height)
+		or width < 1
+		or height < 1
+		or width > MAX_DIM
+		or height > MAX_DIM
+		or not isInt(revision)
+		or revision < 0
+	then
+		return nil, "bad-shape"
+	end
+	local list = data.items
+	if not isArray(list) or #list > width * height then
+		return nil, "bad-shape"
+	end
+	local grid: Grid = { width = width, height = height, items = {}, revision = revision }
+	for _, raw in list do
+		if type(raw) ~= "table" or not hasOnlyKeys(raw, ITEM_KEYS) then
+			return nil, "bad-shape"
+		end
+		if type(raw.instanceId) ~= "string" or raw.instanceId == "" or type(raw.itemId) ~= "string" then
+			return nil, "bad-entry"
+		end
+		if type(raw.secured) ~= "boolean" then
+			return nil, "bad-entry"
+		end
+		if not isInt(raw.quantity) or raw.quantity < 1 then
+			return nil, "bad-quantity"
+		end
+		if raw.rotation ~= 0 and raw.rotation ~= 1 then
+			return nil, "bad-shape"
+		end
+		if
+			not isInt(raw.x)
+			or not isInt(raw.y)
+			or raw.x < 1
+			or raw.y < 1
+			or raw.x > width
+			or raw.y > height
+		then
+			return nil, "out-of-bounds"
+		end
+		if grid.items[raw.instanceId] ~= nil then
+			return nil, "duplicate-id"
+		end
+		local def = ctx.defs(raw.itemId)
+		if def == nil or not isInt(def.width) or not isInt(def.height) or def.width < 1 or def.height < 1 then
+			return nil, "unknown-item"
+		end
+		local rotated = raw.rotation == 1
+		local w, h = footprint(def, rotated)
+		grid.items[raw.instanceId] = {
+			entry = {
+				instanceId = raw.instanceId,
+				itemId = raw.itemId,
+				quantity = raw.quantity,
+				secured = raw.secured,
+			},
+			x = raw.x,
+			y = raw.y,
+			rotated = rotated,
+			w = w,
+			h = h,
+		}
+	end
+	local valid, code = GridInventory.validate(grid, ctx)
+	if not valid then
+		return nil, code
+	end
+	return grid, nil
 end
 
 return GridInventory
