@@ -27,6 +27,7 @@ Controls: Close button or Escape hides the panel. Click a stack to select it, T 
 	Studio rendering and input coordinates are UNVERIFIED.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -321,6 +322,7 @@ function Grid.init(opts)
 			anchorPoint = Vector2.new(0, 0.5),
 			visible = visible,
 		})
+		CollectionService:AddTag(rootFrame, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
 
 		gridFrame = Instance.new("Frame")
 		gridFrame.Name = "Grid"
