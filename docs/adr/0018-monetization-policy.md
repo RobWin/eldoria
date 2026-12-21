@@ -73,6 +73,7 @@ Roblox documents the fields but not behavior on error, so failing closed is the 
 
 - Nothing can be sold yet; enabling a product needs an owner decision and a later ADR or amendment.
 - Callers must use the `Decision` table, not raw PolicyService results.
+- Issue #15 status: only the pure catalog rules `src/server/ProductCatalog.luau` (BB-057) exist. They validate entries (disclosure fields, non-tradable paid items, no random contents, no stored price) and compute availability from injected `canSell` and price providers. They are not wired to PolicyGate, MarketplaceService, a prompt or a grant, and are tested in Lune only (no Studio run). Purchases stay disabled until #12/#16.
 - #16 status: `src/server/ReceiptLedger.luau` is a pure decision module with the store contract `store.commit(receipt, grant) -> "committed" | "duplicate" | "unknown"` (receipt marker and grant durable together, "committed" only after durable confirmation). The per-product map is the allowlist. It is NOT wired to MarketplaceService, no real store exists, and wiring is blocked by #12. Tests are Lune only (`tests/shared/ReceiptLedgerCases.luau`). Sales stay disabled.
 - The sys42 wiki page for FR-011 is not updated here; the PRD stays authoritative per ADR-0003 (follow-up).
 
