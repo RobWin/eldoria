@@ -86,6 +86,29 @@ Earlier test uploads, see `docs/GREENVALE-STUDIO-IMPORT-TEST.md`.
 | fence (flat colours) | `87116552935586` |
 | Willowmill (textured) | `91419017468959` |
 
+## Greenvale exterior trim sheet v2 textures (2026-12-21)
+
+Images (`assetType` Image) uploaded with the owner's approval, source commit 93a37d1 on
+`claude/greenvale-trim-sheet-1fc567` (files `assets/textures/greenvale/greenvale-trim-*.png`,
+1024², procedural, own design). All three are `Approved` (checked via Open Cloud).
+
+| Map | Asset ID |
+|---|---|
+| albedo (ColorMap) | `117501300553317` |
+| normal (NormalMap) | `99032649933366` |
+| roughness (RoughnessMap) | `83150570273483` |
+
+Set on 29 SurfaceAppearances under `Workspace/_Landscape` in "Eldoria" (draft version 60,
+MetalnessMap left empty). Screenshot of the abbey area shows stone, moss and red roofs.
+
+The earlier Greenvale colour image `73125687217204` (v1, import test) did not load in
+"Eldoria" although Open Cloud reported it `Approved`, so the models rendered grey. It is no
+longer used; archive it in the Creator Dashboard if wanted. The v1 normal, roughness and
+metalness images (`93359911737067`, `107685874264101`, `109487647026631`, `85129093695531`)
+are also unused by the Greenvale parts now.
+
+Not yet checked: whether every Greenvale part renders textured (only the abbey area was viewed).
+
 ## After import
 
 Check scale (1 unit = 1 stud, confirmed once), colour (flat palette colours arrive grey),

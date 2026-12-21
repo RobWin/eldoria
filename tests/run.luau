@@ -93,6 +93,16 @@ for _, case in ipairs(require("./shared/MeleeDriverCases")) do
 		},
 	})
 end
+-- Prototype held-weapon grip data (pure, numbers only) and the FK blade-direction, edge-axis and offline R15
+-- model checks against MeleePoseData. MeleePoseDriver must not require it (see the require guard above).
+-- `read` pins the prototype tool geometry constants in the server source.
+local weaponGrips = loadPure("src/shared/Eldoria/WeaponGrips.luau", "WeaponGrips")
+for _, case in ipairs(require("./shared/WeaponGripCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { grips = weaponGrips, poses = meleePoseSubject.poses, read = fs.readFile },
+	})
+end
 -- Client joint writer (fake joints) and the melee differential test; client modules get a fake environment.
 local jointWriterSubject = {
 	CFrame = roblox.CFrame,
@@ -1075,6 +1085,22 @@ for _, case in ipairs(require("./shared/EquipmentVisualsCases")) do
 			roblox = roblox,
 			read = fs.readFile,
 		},
+	})
+end
+
+-- Code-mesh weapon visual (INTERIM): pure data + injected preload/get, fakes for spawn/delay/createMeshPart.
+local codeWeaponMeshes = luau.load(fs.readFile("src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau"), {
+	debugName = "CodeWeaponMeshes",
+	injectGlobals = true,
+})()
+local codeWeaponVisual = luau.load(fs.readFile("src/server/CodeWeaponVisual.luau"), {
+	debugName = "CodeWeaponVisual",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/CodeWeaponVisualCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { visual = codeWeaponVisual, data = codeWeaponMeshes, read = fs.readFile },
 	})
 end
 

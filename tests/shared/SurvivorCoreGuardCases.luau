@@ -1948,7 +1948,12 @@ local cases: { Case } = {
 	{
 		name = "no numeric asset ids ship in src except the catalogued allowlist",
 		run = function(io)
-			local allowed = { ["243098098"] = true } -- recorded in docs/MODEL-INVENTORY.md
+			local allowed = {
+				["243098098"] = true, -- recorded in docs/MODEL-INVENTORY.md
+				-- Blender longsword v3 (owner's upload): Model 70744798453707 holds the MeshPart with MeshId
+				-- 140629651417842. Only src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau references it.
+				["140629651417842"] = true, -- recorded in docs/MODEL-INVENTORY.md
+			}
 			local files = io.listAll("src")
 			assert(#files >= 100, "asset walk visited only " .. #files .. " files")
 			local seen = {}
