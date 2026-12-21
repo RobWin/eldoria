@@ -1,0 +1,84 @@
+{
+  "id": "env-greenvale-rock-b",
+  "category": "environment",
+  "description": "Greenvale Greenvale Outcrop: flat layered outcrop: slab, capstone and a leaning block; LOD0/1/2 provided.",
+  "maxTriangles": 800,
+  "maxTrianglesPerMesh": 800,
+  "budgetBasis": "per-asset cap declared in the generator before measuring",
+  "dimensions": [
+    13.835,
+    8.062,
+    4.6
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ground at the pile centre; bottoms are embedded up to 0.35 m so the rock sits into terrain",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "scatter-piece",
+      "triangles": 720,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | stone",
+        "Greenvale | moss",
+        "Greenvale | stone dark"
+      ],
+      "note": "single mesh, ground pivot",
+      "extentStuds": [
+        13.84,
+        8.06,
+        4.6
+      ]
+    }
+  ],
+  "lods": {
+    "lod1": {
+      "triangles": 180,
+      "export": "assets/export/env-greenvale-rock-b-lod1.glb"
+    },
+    "lod2": {
+      "triangles": 60,
+      "export": "assets/export/env-greenvale-rock-b-lod2.glb"
+    }
+  },
+  "collision": {
+    "export": "assets/export/env-greenvale-rock-b-collision.glb",
+    "proxies": [
+      {
+        "name": "COL rock hull",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "triangles": 214
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Greenvale | stone",
+    "Greenvale | moss",
+    "Greenvale | stone dark"
+  ],
+  "source": "assets/source/env-greenvale-rock-b.blend",
+  "generator": "tools/gen/greenvale_hero.py (greenvale_scatter.make_rock)",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-shaded faceted rocks, moss on up-facing faces via a second material slot."
+}
