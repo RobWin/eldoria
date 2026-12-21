@@ -6,7 +6,7 @@
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "hero budget 3000 per module x 9 modules (docs/WORLD-DESIGN.md)",
   "dimensions": [
-    56.713,
+    57.301,
     48.0,
     41.488
   ],
@@ -50,7 +50,7 @@
     {
       "name": "arcade-0-south",
       "role": "structure",
-      "triangles": 640,
+      "triangles": 676,
       "cell_origin_m": [
         4.48,
         0,
@@ -69,15 +69,15 @@
       ],
       "note": "pointed-arch arcade bay, ragged but whole arch, tall wall remnant; half-piers meet the next bay on the module boundary",
       "extentStuds": [
-        16.67,
-        6.71,
-        32.13
+        16.8,
+        7.06,
+        31.72
       ]
     },
     {
       "name": "arcade-1-south",
       "role": "structure",
-      "triangles": 640,
+      "triangles": 676,
       "cell_origin_m": [
         8.96,
         0,
@@ -96,15 +96,15 @@
       ],
       "note": "pointed-arch arcade bay, ragged but whole arch, tall wall remnant; half-piers meet the next bay on the module boundary",
       "extentStuds": [
-        16.67,
-        6.71,
-        32.13
+        17.41,
+        7.39,
+        32.76
       ]
     },
     {
       "name": "arcade-2-south",
       "role": "structure",
-      "triangles": 528,
+      "triangles": 568,
       "cell_origin_m": [
         13.44,
         0,
@@ -123,15 +123,15 @@
       ],
       "note": "pointed-arch arcade bay, arch broken on the right, pier stub, fallen blocks; half-piers meet the next bay on the module boundary",
       "extentStuds": [
-        16.53,
-        9.21,
-        26.31
+        16.45,
+        9.19,
+        26.27
       ]
     },
     {
       "name": "arcade-0-north",
       "role": "structure",
-      "triangles": 640,
+      "triangles": 676,
       "cell_origin_m": [
         4.48,
         8.96,
@@ -150,15 +150,15 @@
       ],
       "note": "pointed-arch arcade bay, ragged but whole arch, tall wall remnant; half-piers meet the next bay on the module boundary",
       "extentStuds": [
-        16.67,
-        6.71,
-        32.13
+        17.73,
+        7.51,
+        32.44
       ]
     },
     {
       "name": "arcade-1-north",
       "role": "structure",
-      "triangles": 528,
+      "triangles": 568,
       "cell_origin_m": [
         8.96,
         8.96,
@@ -177,15 +177,15 @@
       ],
       "note": "pointed-arch arcade bay, arch broken on the right, pier stub, fallen blocks; half-piers meet the next bay on the module boundary",
       "extentStuds": [
-        16.53,
-        9.21,
-        26.31
+        17.31,
+        9.6,
+        26.27
       ]
     },
     {
       "name": "arcade-2-north",
       "role": "structure",
-      "triangles": 640,
+      "triangles": 676,
       "cell_origin_m": [
         13.44,
         8.96,
@@ -204,9 +204,9 @@
       ],
       "note": "pointed-arch arcade bay, ragged but whole arch, tall wall remnant; half-piers meet the next bay on the module boundary",
       "extentStuds": [
-        16.67,
-        6.71,
-        32.13
+        17.94,
+        8.05,
+        33.1
       ]
     },
     {

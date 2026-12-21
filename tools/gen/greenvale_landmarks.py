@@ -380,6 +380,7 @@ def build_kingsbridge():
 
 # ====================================================================== Sunken Abbey
 def abbey_bay(b, x0, y0, kind, label):
+    import random
     a = b.a
     st, dk, moss, leaf = G("stone"), G("stone_dark"), G("moss"), G("leaf")
     leafl = G("leaf_light")
@@ -397,7 +398,10 @@ def abbey_bay(b, x0, y0, kind, label):
     intr_right = arc(cL, w, 60, 0, 8)               # apex -> (3.98,4.2)
     bx(a, "plinth", (MOD, TH + 0.5, 0.3), dk, loc=(MOD / 2, yc, 0.15), bevel=0.03)
     if kind == "intact":
-        top = [(0, 7.7), (0.8, 8.7), (1.6, 8.3), (2.24, 9.0), (3.0, 8.9), (3.6, 8.0), (MOD, 8.5)]
+        import random
+        rr = random.Random(sum(map(ord, label)))
+        base = [(0, 7.7, 6.4), (0.8, 8.7, 7.9), (1.6, 8.3, 7.9), (2.24, 9.0, 7.9), (3.0, 8.9, 7.9), (3.6, 8.0, 7.9), (MOD, 8.5, 6.4)]
+        top = [(x, max(lo_, z + rr.uniform(-0.9, 0.5))) for x, z, lo_ in base]
         outline = top + [(MOD, 0), (MOD - P, 0)] + list(reversed(intr_right)) + list(reversed(intr_left))[1:] + [(P, 0), (0, 0)]
         C.slab(a, "arcade wall", outline, TH, st, loc=(0, yc, 0), axis="Y", bevel=0.03)
     else:
@@ -415,7 +419,9 @@ def abbey_bay(b, x0, y0, kind, label):
         for k, xb in enumerate((P / 2, MOD - P / 2)):
             bx(a, f"band {z}{k}", (P + 0.02, TH + 0.06, 0.08), dk, loc=(xb, yc, z))
     # overgrowth
-    spots = [(0.3, yc - 0.55, 0.5, 0.5), (MOD - 0.3, yc + 0.55, 0.4, 0.45), (1.2, yc + 0.55, 0.35, 0.4)]
+    rs = random.Random(sum(map(ord, label)) + 5) if kind != "intact" else rr
+    spots = [(0.3, yc - 0.55, 0.5, rs.uniform(0.4, 0.8)), (MOD - 0.3, yc + 0.55, 0.4, rs.uniform(0.35, 0.7)), (1.2, yc + 0.55, 0.35, rs.uniform(0.3, 0.6)),
+             (rs.uniform(0.6, 3.8), yc - 0.55, rs.uniform(0.3, 1.4), rs.uniform(0.35, 0.65))]
     if kind == "intact":
         spots += [(2.2, yc - 0.5, 8.7, 0.45), (0.7, yc + 0.5, 8.0, 0.35), (3.1, yc + 0.45, 8.5, 0.4), (P + 0.05, yc - 0.52, 3.0, 0.3)]
     else:

@@ -6,9 +6,9 @@
   "maxTrianglesPerMesh": 800,
   "budgetBasis": "per-asset cap declared in the generator before measuring",
   "dimensions": [
-    13.835,
-    8.062,
-    4.6
+    15.763,
+    8.56,
+    4.766
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
   "scale": {
@@ -23,7 +23,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 720,
+      "triangles": 800,
       "cell_origin_m": [
         0,
         0,
@@ -41,19 +41,19 @@
       ],
       "note": "single mesh, ground pivot",
       "extentStuds": [
-        13.84,
-        8.06,
-        4.6
+        15.76,
+        8.56,
+        4.76
       ]
     }
   ],
   "lods": {
     "lod1": {
-      "triangles": 180,
+      "triangles": 200,
       "export": "assets/export/env-greenvale-rock-b-lod1.glb"
     },
     "lod2": {
-      "triangles": 60,
+      "triangles": 80,
       "export": "assets/export/env-greenvale-rock-b-lod2.glb"
     }
   },
@@ -64,7 +64,7 @@
         "name": "COL rock hull",
         "module": "mesh",
         "fidelity": "Hull",
-        "triangles": 214
+        "triangles": 170
       }
     ],
     "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
