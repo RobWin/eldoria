@@ -34,11 +34,16 @@ Eldoria has no telemetry, crash visibility, alerting or kill switch in `src/` (o
 
 The pure core lives flat at `src/server/TelemetryEvents.luau` and `src/server/Telemetry.luau`, not under `src/server/infrastructure/telemetry/`. Reasons: the existing pure slices are flat; `tests/run.luau` loads modules with `luau.load`, so relative requires do not work; and AGENTS.md says not to create empty packages just to match the target tree. `src/server/infrastructure/telemetry/` remains the later target for the real adapter and composition root.
 
+### AMENDMENT 2026-12-21 (2) to decision 10 (scope: adapter and composition root)
+
+The owner chose, in this session, to build the real `AnalyticsService` adapter next (answer "AnalyticsService-Adapter bauen"). Decision 10 is therefore widened by exactly this: a thin adapter (`TelemetryAdapter`, service and enums injected, Lune-tested with fakes), an injectable lifecycle module (`TelemetryRoot`: PlayerRemoving flush, cancellable periodic flush, BindToClose shutdown, Lune-tested with fakes) and a few-line `.server.luau` composition root that only wires them. Location stays flat in `src/server/` for the same reasons as the first amendment. Still out of scope: any gameplay event hook, the ConfigService kill switch (own slice, needs fallback/wrong-type tests and owner approval for config publishing), a `TelemetryHub` holder (no consumer yet), purchases, and persistence. The composition-root script is not executed in Lune or Studio in this slice; that stays an explicit limitation.
+
 ## Implementation status
 
-- `TelemetryEvents` and `Telemetry` exist ([BB-060](../../sys42/spec/wiki/building-blocks/BB-060-pure-telemetry-core.md)) with Lune tests only (`tests/shared/TelemetryCases.luau`).
-- NOT wired into any gameplay script, NOT run in Studio, no `AnalyticsService` call anywhere.
-- The real adapter and the composition root are missing.
+- `TelemetryEvents` and `Telemetry` exist ([BB-060](../../sys42/spec/wiki/building-blocks/BB-060-pure-telemetry-core.md)) with Lune tests (`tests/shared/TelemetryCases.luau`).
+- `TelemetryAdapter`, `TelemetryRoot` and the composition-root script `EldoriaTelemetry.server.luau` exist ([BB-065](../../sys42/spec/wiki/building-blocks/BB-065-telemetry-analyticsservice-adapter-and-lifecycle-root.md)). The adapter and the root are Lune-tested with fakes only (`tests/shared/TelemetryAdapterCases.luau`, `tests/shared/TelemetryRootCases.luau`).
+- `EldoriaTelemetry.server.luau` has NOT been executed in Lune or Studio, and no real `AnalyticsService` call has been verified anywhere.
+- Still no gameplay event hook, no ConfigService kill switch, no `TelemetryHub`.
 
 ## Alternatives considered
 
@@ -53,7 +58,7 @@ The pure core lives flat at `src/server/TelemetryEvents.luau` and `src/server/Te
 
 - A new FR for metric instrumentation of the run/onboarding/shop funnels and a QR for observability and alerting are needed; IDs are assigned through Systems42 (no ID is reserved here). FR-119 and FR-120 remain the economy and config owners.
 - Run, death and extraction metrics are blocked until the expedition loop and a server-side death handler exist. Economy metrics are blocked on the currency/inventory authority and #12 for durability claims.
-- Batches are keyed per player and bounded; the future composition root must call `flushPlayer` on PlayerRemoving so nothing outlives a disconnect.
+- Batches are keyed per player and bounded; the composition root (BB-065) calls `flushPlayer` on PlayerRemoving so nothing outlives a disconnect.
 - Studio playtests record no analytics. Verification of real events needs a published test experience and the "View Events" stream; Lune tests cover event builders and validation only.
 - Alerts require 100+ DAU, so before launch the manual Error Report review is the only coverage.
 - Telemetry caps (rate limit, 100 names, 10 funnels) become a budget the team must manage in the definitions table.
@@ -74,4 +79,4 @@ The pure core lives flat at `src/server/TelemetryEvents.luau` and `src/server/Te
 
 ## Limitations
 
-Status of the code: the pure core exists (`src/server/TelemetryEvents.luau`, `src/server/Telemetry.luau`) with Lune tests only. It is not wired, not run in Studio, calls no real `AnalyticsService`, and no alert or webhook was configured. The PRD stays authoritative per ADR-0003; the sys42 pages (BB-060, DR-018) are draft projections.
+Status of the code: the pure core (`src/server/TelemetryEvents.luau`, `src/server/Telemetry.luau`), the adapter (`src/server/TelemetryAdapter.luau`) and the lifecycle root (`src/server/TelemetryRoot.luau`) exist with Lune tests using fakes only. The composition-root script `src/server/EldoriaTelemetry.server.luau` is not executed in Lune or Studio, no real `AnalyticsService` call was verified, nothing emits events, and no alert or webhook was configured. The PRD stays authoritative per ADR-0003; the sys42 pages (BB-060, BB-065, DR-018) are draft projections.

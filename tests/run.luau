@@ -838,6 +838,22 @@ for _, case in ipairs(require("./shared/TelemetryCases")) do
 	table.insert(suites, { case = case, subject = { Events = telemetryEvents, Telemetry = telemetry } })
 end
 
+-- Telemetry adapter (fake AnalyticsService and Enum) and lifecycle root (fake telemetry/players/scheduler).
+local telemetryAdapter = luau.load(fs.readFile("src/server/TelemetryAdapter.luau"), {
+	debugName = "TelemetryAdapter",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/TelemetryAdapterCases")) do
+	table.insert(suites, { case = case, subject = telemetryAdapter })
+end
+local telemetryRoot = luau.load(fs.readFile("src/server/TelemetryRoot.luau"), {
+	debugName = "TelemetryRoot",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/TelemetryRootCases")) do
+	table.insert(suites, { case = case, subject = telemetryRoot })
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case
