@@ -916,6 +916,27 @@ for _, case in ipairs(require("./shared/EquipmentViewCases")) do
 	})
 end
 
+-- S5a equipment visuals (pure data and resolver, NOT wired): both modules are require-free.
+local equipmentVisualDefs = luau.load(fs.readFile("src/shared/Eldoria/EquipmentVisualDefs.luau"), {
+	debugName = "EquipmentVisualDefs",
+	injectGlobals = true,
+})()
+local equipmentVisualResolver = luau.load(fs.readFile("src/shared/Eldoria/EquipmentVisualResolver.luau"), {
+	debugName = "EquipmentVisualResolver",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/EquipmentVisualCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			defs = equipmentVisualDefs,
+			resolver = equipmentVisualResolver,
+			items = catalog.Items,
+			read = fs.readFile,
+		},
+	})
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case
