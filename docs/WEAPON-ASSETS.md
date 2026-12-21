@@ -1,0 +1,421 @@
+# Weapon assets
+
+How a weapon of the environment library becomes a single Roblox weapon asset.
+Status (labels used below: MEASURED = observed in this session, in Studio or by script;
+REPORTED = stated by another session or the catalog, not checked by this session; UNKNOWN =
+not tested):
+
+- v1 Human longsword: imported in a disposable Studio place and uploaded to the owner's
+  account (asset 127547414040683, **superseded**, wrong orientation). REPORTED (owner's Studio
+  session, catalog `assets/catalog/roblox-landscape-asset-ids.md`).
+- v2 (textures pilot): local candidate only, **not imported, not uploaded**.
+- v3 (hero, see "v3 hero"): uploaded on 2026-12-21 to the owner's account, with the owner's
+  approval, and imported in a disposable code-only Studio place; the measurements are in
+  "v3 hero" ("Studio import and upload record"). Not in the Eldoria place; no item template yet.
+- Inventory icons (local files only, not uploaded): see "Inventory icons".
+
+## Pipeline
+
+1. **Library** - `assets/source/eldoria-environment-library-v2.blend` (generator
+   `tools/gen/upgrade_existing.py`) holds GEAR-001..008 as collections `WEAPON | <name>`.
+   The library is only read; it is never saved by the weapon export.
+2. **Single asset** - `tools/gen/export_weapon.py` (Blender's bundled Python, headless)
+   appends one collection into an empty scene, joins it into one mesh object `Handle`,
+   applies the blade-axis pre-rotation and writes a new `.blend` under `assets/source/`
+   (it refuses to overwrite) plus a spec under `assets/specs/`. It checks that the
+   library's SHA-256 is unchanged.
+3. **FBX** - the `Handle` mesh alone is exported through
+   `tools/gen/export_vertex_colors.py` `export(..., bake_space_transform=True)`, so colours
+   travel as vertex colours (Roblox ignores FBX material colours, see
+   `docs/CHARACTER-PIPELINE.md`) and the FBX node carries no rotation. The script reads the
+   written FBX back with Blender's `io_scene_fbx.parse_fbx` and asserts one Model `Handle`,
+   no Lcl Rotation, a colour layer and (for blade axis -Z) the blade tip at negative z.
+   FBX and previews go to the git-ignored `assets/export/handoff/<asset-id>/` and
+   `assets/previews/<asset-id>/`.
+4. **Local Studio import test** - in a disposable test place only (see below). Done for v1
+   by the owner (see "Conventions", Studio-measured items) and for the v3 vertex-coloured and
+   textured models (see "v3 hero", "Studio import and upload record"); not done for v2.
+5. **Upload** - only with the owner's explicit approval, each time. Uploads are permanent
+   and moderated. Record asset ID, provenance and moderation in the asset catalog.
+
+```sh
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python tools/gen/export_weapon.py -- \
+  --asset-id eldoria-weapon-longsword-v1 \
+  --out-blend assets/source/eldoria-weapon-longsword-v1.blend \
+  --spec-out assets/specs/eldoria-weapon-longsword-v1.json
+# throwaway read-back (raw FBX parse + Blender re-import):
+blender ... --python tools/gen/export_weapon.py -- --verify-fbx \
+  assets/export/handoff/eldoria-weapon-longsword-v1/eldoria-weapon-longsword-v1.fbx
+```
+
+Run with `PYTHONDONTWRITEBYTECODE=1`. The candidates and the icons were generated with
+Blender 5.3.1 (`C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`, not on PATH);
+`mise.toml` pins Blender 5.2.5 (discrepancy not resolved here; the pinned version was not
+run, so the mesh hashes and icon pixels are only known for 5.3.1).
+
+## Conventions
+
+- 1 Blender unit = 1 m; 1 stud = 0.28 m. Raw FBX vertices are centimetres
+  (`UnitScaleFactor` 1.0 = cm), e.g. the v1 blade tip is raw z = -105.0. **Studio-measured
+  (v1):** the FBX arrives 28x too big (cm read as studs); `ScaleTo(1/28)` gives the spec
+  size. Stud values in the specs are the intended size after that correction.
+- **Studio-measured importer flip (v1):** the RENDERED blade tip lands on part-local +Z
+  although the FBX blade is on exported -Z, i.e. the importer effectively rotates 180
+  degrees about Y (X and Z mirrored; the guard gem exported on -X appears on +X).
+  EditableMesh vertex data does not show this; only rendering does. Vertex colours render;
+  MeshParts are centred on the bbox.
+- The FBX export uses `axis_forward=-Z, axis_up=Y`: Blender (x, y, z) becomes exported
+  (x, z, -y).
+- **Grip** - in the source and in Blender the hand grip is at the origin (ROOT empty at
+  the origin; the library ROOT sits at (0, 76, 0) and is zeroed in the new file).
+- **Blade axis** (`--blade-axis`, default `-Z`): the blade lies along Blender +Y, the blade
+  width along Blender Z and the thickness along Blender X, so the export has the blade
+  along **-Z**, the width along **Y** and the flat faces facing **+/-X**.
+  `--roll 0` maps the library's (x, y, z) to (y, z, x) and puts the guard gem on exported
+  **-X**; `--roll 180` is turned 180 degrees about the blade (gem on +X). The candidate uses
+  roll 0. `--blade-axis +Y` keeps the library orientation (the plain standard conversion,
+  blade along Roblox +Y, flat faces +/-Z); it is implemented but not verified.
+- **Characters differ** - `tools/gen/characters/chars_common.py` (`blender_to_roblox`)
+  assumes Roblox = (-x, z, y) for characters, 180 degrees from the weapon convention above.
+  Characters and weapons must not share an orientation helper.
+
+## Pivot and Grip (open item, owner: melee session)
+
+The weapon-in-hand convention is **preliminary, confirmation pending**; the melee session
+owns it and will verify any imported Handle in Studio. Its preliminary target: blade along
+Handle-local -Z, flat faces +/-X, Handle origin at the hand grip, `Tool.Grip` authored by the
+melee session. Merged on `main` (PR 79, PR 90): `src/shared/Eldoria/WeaponGrips.luau`
+sets the sword pitch to Rx(-70) (Rx(-50) remains only for the LEGACY prototype path), and
+`src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau` holds an interim code-mesh
+longsword v3 (mesh 140629651417842, `gripPosZ = 1.491`) for `IronSword`, built into a
+`Tool.Grip` by `src/server/EldoriaServer.server.luau`. This slice does not author
+`Tool.Grip` and does not change those files.
+
+The Roblox importer centres a MeshPart on its bounding box (measured in Studio for v1 by
+the owner; the same convention is used in
+`assets/specs/characters-human-v2-attachments.json`). The mesh alone therefore cannot put
+the Handle pivot at the hand: **the pivot is the bbox centre**. The Grip owner must use the
+offsets relative to the bbox centre recorded in the spec (`exportedCoordinates.relativeToBboxCentre`).
+For the longsword v1 (exported axes; bbox centring and the X/Z flip were later measured in Studio, see above):
+
+| Point | Exported (m) | Relative to bbox centre (m) | Relative (studs) |
+| --- | --- | --- | --- |
+| bbox centre | (-0.0055, 0, -0.4175) | 0 | 0 |
+| grip | (0, 0, 0) | (0.0055, 0, 0.4175) | (0.02, 0, 1.491) |
+| bladeBase | (0, 0, -0.17) | (0.0055, 0, 0.2475) | (0.02, 0, 0.884) |
+| bladeTip | (0, 0, -1.05) | (0.0055, 0, -0.6325) | (0.02, 0, -2.259) |
+
+bladeBase/bladeTip are the min/max along the blade axis of the vertices with the material
+named exactly `Neutral | steel` (matches the builder's loft from 0.17 to 1.05 m).
+
+### Studio import steps (recipe; done for v1 and v3 in a disposable place, disposable test place only)
+
+1. 3D Importer; correct the measured 28x scale (`ScaleTo(1/28)`), then check size (about
+   0.33 x 1.46 x 4.52 studs for v1). v1 renders with the blade on part-local +Z (importer
+   flip, see Conventions); v3 is exported pre-flipped (see "v3 hero").
+2. Name the MeshPart `Handle`; it is vertex-coloured, not textured. There is no emissive
+   material on this asset (the gems are plain `Greenvale | steel blue`), so no Neon step.
+3. Add an Attachment `Blade` at the bladeTip offset (or between base and tip as the melee
+   trail needs) and optionally `GripPoint` at the grip offset. FBX cannot carry attachments
+   and no dummy geometry is added.
+4. Put it in a Tool named after the ItemData key; the melee session authors `Tool.Grip`.
+
+## Item mapping (PROPOSED)
+
+The registry items below exist only on the unmerged branch `origin/feat/item-registry`;
+`main` has `IronSword` and `OldSword`. No `ItemData`/registry change is made here.
+
+| Item id | Library asset | Note |
+| --- | --- | --- |
+| HuntersLongsword | GEAR-001 Human longsword | verified fit; exported as `eldoria-weapon-longsword-v1` |
+| ThornwoodDagger | GEAR-008 | the asset is a pair; needs a single-dagger split |
+| IronboundMace | GEAR-003 Dwarven rune warhammer | mismatch: mace vs hammer |
+| AshgroveShortbow | GEAR-002 Elven yew recurve bow | mismatch: long recurve, not short |
+| StormcallerStaff | GEAR-007 arcane staff | - |
+| (none) | shield, crossbow, cleaver | no registry items |
+
+Visual review notes from the earlier contact sheet (not re-reviewed here): the longsword is
+the best weapon; the dagger asset is a pair; the cleaver is weak.
+
+## Textures (pilot)
+
+Slice T1 of the texture pilot: the longsword gets one UV set and baked PBR maps, previewed
+locally. **No FBX export, no Studio import, no upload and no `src/` edits in this slice.**
+Asset id `eldoria-weapon-longsword-v2-textured`, status `candidate - not uploaded`.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 blender --background --factory-startup --disable-autoexec \
+  --python-exit-code 1 --python tools/gen/bake_weapon_textures.py --
+# second-process determinism check (bakes the saved v2 file into any directory):
+blender ... --python tools/gen/bake_weapon_textures.py -- --bake-only <dir>
+```
+
+- **Source** - reads `assets/source/eldoria-weapon-longsword-v1.blend` (unchanged, SHA-256
+  checked before/after; the library is checked too) and writes the new
+  `assets/source/eldoria-weapon-longsword-v2-textured.blend` (refuses to overwrite) and
+  `assets/specs/eldoria-weapon-longsword-v2-textured.json`. The v2 file is saved with
+  `common.save_blend` before any image node exists and is never re-saved; it holds the
+  procedural bake materials (no image nodes, no absolute paths).
+- **Mesh / UV** - triangulated (BEAUTY) before unwrap: still 634 triangles. One UV layer
+  `UVMap` (smart project 66 deg, then `pack_islands`), all UVs in 0..1, 0 overlapping
+  triangle pairs, 56 islands, 266 seam edges (11.0 m), coverage 0.47, texel density
+  about 1232 px/m at 1024 (islands 994..1297).
+- **Materials** - the four slot names and their order are kept (`export_weapon.py` keys on
+  them). Colour: painted mottling, honed light cutting edges and darker fuller on the
+  blade (from the measured blade cross-section), helical leather wrap, Bevel-node edge
+  wear with a warm tint and local-AO cavity darkening. Normal: Bevel node (+ bump on
+  leather wrap and a faint hammered bump on gold). **Metalness deviates from v1:**
+  v1 uses Metallic 0.5 for steel/gold/gem; v2 bakes steel 1, gold 1, leather 0, gem 0 so
+  the MetalnessMap is binary.
+- **Maps** - `assets/export/textures/<id>/<id>_{color,normal,roughness,metalness}.png`
+  (git-ignored), 1024x1024, 8-bit, no alpha; colour RGB sRGB, normal RGB Non-Color,
+  roughness/metalness 1-channel grey Non-Color. Cycles CPU, 64 samples, seed 0, no
+  adaptive sampling, no denoise; colour/roughness/metalness via EMIT passes. Every run
+  bakes twice into separate temp dirs and compares SHA-256 (identical).
+- **Assertions** - normal map OpenGL (+X right, +Y up = +V, +Z out): bake axes
+  POS_X/POS_Y/POS_Z, and a sign test at bevelled convex edges of flat-shaded faces
+  (green channel agrees with +V in 123 of 128 samples, the DirectX reading in 5); flat
+  blade texels far from creases are exactly (128,128,255); the metalness map has only
+  0 and 255.
+- **Previews** - `assets/previews/<id>/` (git-ignored): Eevee front/side/rear/three-quarter
+  with the baked maps (grey studio world, warm key + warm rim + cool fill) and a
+  ViewportFrame-like icon (uniform ambient + one directional light approximating the
+  ViewportFrame default Ambient/LightColor, transparent, `icon-256.png`, `icon-512.png`).
+  Eevee is not Roblox rendering.
+- **Provenance** - procedural, generated by `tools/gen/bake_weapon_textures.py`; no
+  concept-board pixels used. Licence string = `export_weapon.LICENSE`. The concept boards
+  are local style references for judging only; they are not in the repository.
+- **Deviation from AGENTS.md** - `mise run assets prepare` / `tools/blender_asset.py` is
+  not run for the v2 id: it would overwrite the previews with untextured renders. `mise
+  exec` fails (installed mise older than `min_version`); the run used Blender 5.3.1
+  directly while `mise.toml` pins 5.2.5.
+
+### Unknowns after the v3 Studio test (not claimed)
+
+The v3 test (see "v3 hero", "Studio import and upload record") answered: the textured
+import carries no SurfaceAppearance (it must be added), a SurfaceAppearance with the four
+maps renders, and a re-exported textured mesh keeps the same size and 28x scale. Still
+UNKNOWN:
+
+- Effect of the normal and metalness maps inside a ViewportFrame (reportedly only albedo +
+  normal are reliable there); the one ViewportFrame test was a lossy screenshot with one
+  light setting. A metalness-1 blade may read differently than in the Cycles icon.
+- Behaviour under the real game lighting (Future / Soft / Realistic) and frame time.
+- SurfaceAppearance combined with vertex colours: not applicable to the textured FBX (it has
+  no colour layer); not tested for the vertex-coloured one.
+- The grip in the real game with an item template (not built in this batch).
+- SurfaceAppearance cannot be changed by scripts at runtime; it has to be set on the
+  MeshPart in Studio/importer.
+
+### Plan for the Studio test (Slice T2, historical)
+
+T2 was planned for the v2 mesh. It was carried out for v3 instead (see "v3 hero"): FBX
+import into a **disposable** test place, SurfaceAppearance with the four maps added by hand.
+Not yet done: LightingStyle and frame time checks. Record asset IDs, licence and moderation
+in the asset catalog (the Landschaft session owns
+`assets/catalog/roblox-landscape-asset-ids.md`; this document only mirrors it). Lighting
+writers stay the two existing owners (EldoriaDayNight / EldoriaWeatherFX).
+
+## v3 hero
+
+Asset id `eldoria-weapon-longsword-v3`, status `uploaded to the owner's account and imported
+into a disposable Studio place (2026-12-21); no item template, not in the Eldoria place`.
+Owner decision 2026-12-21: improve the sword first, then export once with the corrected
+orientation; no second upload of v1. Note: `assets/specs/eldoria-weapon-longsword-v3.json` is
+generator output and is **stale** against this section (it predates the upload and Studio
+measurements, e.g. it still says not uploaded and predicted orientation); it is not
+hand-edited, a regeneration would refresh it. Generator `tools/gen/build_longsword_v3.py` (imports
+`bake_weapon_textures.py`, `export_weapon.py` and `export_vertex_colors.py` unedited).
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 blender --background --factory-startup --disable-autoexec \
+  --python-exit-code 1 --python tools/gen/build_longsword_v3.py -- [--force] [--single-bake]
+```
+
+- **Geometry** - built from scratch (procedural tables, own design), not from the library
+  or v1/v2. 1096 triangles (cap 1500), four material slots in the v1 order. Blade 0.132 m
+  wide (v1 0.096, +37.5%) with a clipped-diamond section, honed edge bevels and a geometric
+  fuller that runs out before the point; crossguard 0.448 m (v1 0.408, +9.8%) with flared,
+  scrolled ends and a raised emblem plate with a cabochon on BOTH faces (identical, so the
+  importer flip does not move it); faceted octagonal pommel with cabochons on both faces;
+  oval smooth leather grip between two gold ferrules. Length 1.315 m (v1 1.265, +4%).
+  Two builds give the same mesh hash before UV/bake.
+- **Dropped to stay well inside 1500 triangles** - grip ridge/wrap geometry and engraving
+  geometry (both in the maps instead), rivets/pins, separate finial knobs on the guard
+  ends, a second gem pair on the guard arms.
+- **Surface** - own v3 bake materials, v2 bake recipe otherwise (one UV layer, Cycles CPU
+  seed 0, 64 samples, no denoise, no adaptive sampling, OpenGL normal, 1024 PNG, two bakes
+  hashed identical). Gold: procedural arc/scroll engraving and sunburst rays around the
+  emblem cabochon in colour, roughness and normal (gold only); edge wear as a soft
+  10 mm Bevel-node gradient. Steel: scratches in colour and roughness only (flat steel
+  normal texels stay exactly (128,128,255)), lighter honed edges and rim gradient, darker
+  fuller. All materials: painted warm key / cool shadow tint and a wide-AO gradient in the
+  colour map. Checks: UVs 0..1, 0 overlaps, 99 islands; OpenGL sign test 624/655 (Y) and
+  640/668 (X); metalness only 0/255.
+- **Orientation** - the .blend keeps the v1/v2 axes (blade Blender +Y). The export copy is
+  turned 180 degrees about Blender Z, so the FBX has the blade on exported **+Z** (raw tip
+  z = +107.5 cm, asserted against the steel tip and the full predicted bbox). With the
+  Studio-measured X/Z flip this predicted the rendered blade tip on part-local **-Z**,
+  flat faces +/-X, width along Y. Predicted rendered offsets from the bbox centre (pivot):
+  grip (0, 0, +1.491) studs, bladeBase (0, 0, +0.902), bladeTip (0, 0, -2.348). The tip on
+  -Z is now MEASURED for v3 (marker test, see the record below). The bladeBase offset is
+  predicted, the tip -2.348 is half the measured length (DERIVED), and the grip offset
+  (0, 0, +1.491) is reported by the weapon-pose session as Studio-measured (see REPORTED).
+- **Exports** (git-ignored) - `assets/export/handoff/<id>/<id>.fbx` (vertex colours via
+  `export_vertex_colors.export(bake_space_transform=True)`, 4 materials, 4 distinct colours)
+  and `<id>-textured.fbx` (own export call, `colors_type="NONE"`, one material slot, one UV
+  layer, no colour layer). Both: one Model `Handle`, no Lcl properties, cm units. Maps in
+  `assets/export/textures/<id>/`, previews in `assets/previews/<id>/`.
+- **Concept comparison (words only, rule LS-5)** - shape: v3 closes most of the blade gap
+  (broad, fullered blade) and adds flared/scrolled guard ends, an emblem plate and a more
+  ornate pommel, but the guard arms are still slimmer and less chunky than the concept and
+  the scrolls read as thin hooks; the pommel is faceted rather than sculpted. Surface: the
+  painted gradients and engraving help, but the engraving reads as generic procedural
+  circles, not designed ornament, the blade rim-light is still weaker than the concept's
+  painted highlight, and the blade value range is grey rather than bright silver.
+### Studio import and upload record (2026-12-21)
+
+All uploads are on the owner's account, moderation `Approved`, each with the owner's
+approval. The catalog rows live in `assets/catalog/roblox-landscape-asset-ids.md` (the
+Landschaft session owns them; the catalog notes the source commit is not recorded for the
+two FBX models). The status `Approved` of the two Landschaft uploads (`124338075600887`,
+`114076018418256`) was read by the weapons session through an Open Cloud metadata GET on
+2026-12-21 (owner account, state Active); no artifact stored. The catalog's own Open Cloud
+note (lines ~64-65) covers the weapons session's uploads.
+
+| Item | Asset ID | Note |
+| --- | --- | --- |
+| v1 Model | `127547414040683` | Superseded (wrong orientation). |
+| v3 vertex-coloured Model | `70744798453707` | Uploaded by the weapons session. Mesh `rbxassetid://140629651417842`. |
+| v3 vertex-coloured Model (duplicate) | `124338075600887` | Uploaded by the Landschaft session, duplicate of the above. |
+| v3 textured Model | `114076018418256` | Landschaft session upload; the source FBX is not recorded in the catalog. MeshPart.MeshId `rbxassetid://117587647627923`. |
+| v3 colour map (Image) | `125457486561526` | Procedural, own design. |
+| v3 normal map (Image) | `73738136587520` | The first check showed moderation "Reviewing", then Approved minutes later. |
+| v3 roughness map (Image) | `122277018913106` | |
+| v3 metalness map (Image) | `81224006258778` | |
+
+- **MEASURED** (this session, Studio, disposable code-only place, 2026-12-21; I imported and
+  inspected `114076018418256` and `70744798453707` myself; **no artifact stored**: no
+  screenshot or log is committed):
+  - v3 vertex-coloured Model `70744798453707`: the FBX imports 28x too big; `ScaleTo(1/28)`
+    gives 0.339 x 1.599 x 4.696 studs, which equals the spec. The rendered tip lies on
+    part-local -Z (marker test). Vertex colours render.
+  - v3 textured Model `114076018418256`: the import brings **no SurfaceAppearance** and an
+    empty TextureID; same size and the same 28x scale. MeshPart.MeshId read via a Studio
+    script: `rbxassetid://117587647627923`.
+  - A SurfaceAppearance with the four Image assets on that MeshPart renders (silver blade,
+    fuller, gold guard, leather grip, blue gems) in the 3D view and inside a ViewportFrame
+    (lossy screenshot test, one light setting).
+- **DERIVED**: tip -2.348 and pommel +2.348 studs are 4.696 / 2 (half the measured length),
+  not separately read from Studio.
+- **REPORTED** (weapon-pose session; `docs/MELEE-ANIMATION.md` lines ~608-615 record it as
+  Studio-measured, read only, `LoadAsset` of `70744798453707`; this session did not
+  re-measure it): scaled size 0.339 x 1.599 x 4.696, tip on part-local -Z, flats X, guard
+  and edge axis Y, grip point (0, 0, +1.491) from the centre, no extra rotation, 2945
+  vertices. Pose clearance with a pitch-only Rx(-70) grip comes from a box-proxy
+  approximation (pommel to torso 0.34-0.50 studs, blade 1.04 above terrain, no
+  penetration), not from the real mesh. So the grip offset (0, 0, +1.491) is REPORTED as
+  Studio-measured by that session; the bladeBase offset stays predicted.
+- **REPORTED** (catalog and this session): the two Landschaft uploads were checked only by
+  Open Cloud metadata (Approved, owner account); their import was checked only as listed
+  under MEASURED above.
+- **UNKNOWN**: see "Unknowns after the v3 Studio test".
+
+## Inventory icons
+
+`tools/gen/render_weapon_icon.py` renders inventory icons from a textured FBX plus its four
+baked maps (Blender bundled Python, headless, Cycles CPU). Local files only: **not uploaded,
+not in the catalog, not wired to UiKit**; an upload needs the owner's explicit approval per
+upload and a catalog entry (`docs/UI-DESIGN.md`).
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 blender --background --factory-startup --disable-autoexec \
+  --python-exit-code 1 --python tools/gen/render_weapon_icon.py -- \
+  --fbx assets/export/handoff/<id>/<id>-textured.fbx \
+  --textures assets/export/textures/<id> --asset-id <id> [--spin 90] [--tilt 38]
+```
+
+- **Outputs** - only `assets/previews/icons/<id>/` (git-ignored; the script refuses paths
+  outside it and never uses the `assets/previews/<id>/` directory that the generators wipe
+  with `--force`): `icon-<id>-1024.png` (RGBA, transparent), `icon-<id>-256.png`, `-128.png`,
+  `-64.png`, and the required `preview-dark-1024.png` (opaque, dark backdrop).
+- **Look (pinned)** - fixed rig: three area lights (key (-3,-4,4) 450 W warm, fill (4,-4,1)
+  120 W cool, rim (3,3,3) 300 W warm), world colour (0.5, 0.55, 0.65) strength 1.3, spin 90,
+  tilt 38 (the former prototype environment defaults, now explicit argparse defaults), camera
+  lens fitted to the tilted bounding box. Cycles CPU, seed 7, 96 samples, adaptive sampling
+  on (threshold 0.01), no denoise, AgX view transform, look None, exposure 0, gamma 1,
+  dither 1.0.
+- **Transparency** - the dark preview is rendered first; the backdrop plane is then hidden
+  from camera rays only (it still bounces light) and the sword is rendered ONCE at 1024 with a
+  transparent film. The 256/128/64 icons are a premultiplied box downsample of that render
+  (un-premultiplied afterwards).
+- **Longsword v3 check results (Blender 5.3.1)** - the dark preview matches the owner-approved
+  `icon-render-1024.png` exactly over the sword mask (62970 px, mean 0, max 0 of 255; and
+  also over the full frame). Two complete runs give pixel-equal outputs (all five files, max
+  difference 0; file hashes are not compared because PNG metadata varies). At 64 px there are
+  197 partially transparent pixels; premultiplied downsampling keeps their mean luminance
+  at 148.8 against 97.9 for a plain straight-alpha average, i.e. no dark fringe from the
+  filter (the darkest partial pixel with alpha > 0.1 has RGB about 57/48/51 at alpha 0.17;
+  the 1024 render itself has opaque pixels as dark as luminance 22-33, so dark edges are
+  plausibly real shading, not checked pixel by pixel). No visual check on light and dark
+  slot backgrounds beyond the composite numbers was made.
+- **Honest limits** - Cycles, not Roblox rendering: UiKit/ViewportFrame draws will look
+  different (lighting, no AgX, no real normal/metalness response, see Unknowns). One pose
+  (spin/tilt) per weapon, chosen for the longsword; other weapons need their own pose review.
+  The downsample runs in display-encoded (sRGB) values, not linear. No glow/emissive. Rendered so far: the longsword v3 and the Orc iron cleaver v3 (see below). The
+  mise-pinned Blender 5.2.5 was not run; results are only known for 5.3.1. Icons have not
+  been compared in a real inventory slot (UiKit draws code icons at 64 px, grid cells are
+  about 51 px).
+
+## Orc iron cleaver v3
+
+Asset id `eldoria-weapon-cleaver-v3`; status `candidate - not uploaded, not imported in Studio`.
+Generator `tools/gen/build_cleaver_v3.py`, shared module `tools/gen/weapon_bake_lib.py` (per-material
+table, generic material builder, `check_maps`, `fbx_asserts`, `frames`; imports the generic parts of
+`bake_weapon_textures.py` unedited; the longsword v3 files are untouched and no equivalence with a
+longsword re-bake is claimed). Run like the longsword generator (`--force`, `--single-bake`).
+Spec: `assets/specs/eldoria-weapon-cleaver-v3.json` (generator output); source
+`assets/source/eldoria-weapon-cleaver-v3.blend`.
+
+- **Geometry** - rebuilt from scratch (own design); the library collection `WEAPON | Orc iron
+  cleaver` (library SHA unchanged) is a proportion/orientation reference only. 1916 triangles, cap
+  3000 (owner decision for accessories, `docs/ASSET-PIPELINE.md:13`; the owner should confirm the weapon
+  budget). Five materials: iron, steel (cutting bevel, 0.03 m wide), bone haft/rivet/spine tooth, hide
+  wrap, fur tuft; no rust material (rust exists only in the baked colour/roughness maps, so the
+  vertex-colour FBX has no rust). Squared toe and a hooked spine corner; no through-hole (the loft cannot).
+  Size 0.546 x 1.211 x 4.471 studs (0.153 x 0.339 x 1.252 m), one `Handle`, one UV layer (151 islands,
+  0 overlaps, all in 0..1). No emission (none in the library). Mesh SHA-256 `163350e3ba6a77e6...`.
+- **Orientation (PREDICTED, provisional: only sword/axe holds exist in game)** - library head +Z, edge
+  +X, thickness Y; build frame = library (y, z, x): head +Y, edge +Z. FBX raw: head on +Z, cutting edge
+  on +Y (both asserted from the read-back). Predicted rendered: head -Z, edge +Y, flats +/-X. Predicted
+  grip offset (-0.001, -0.173, +1.479) studs from the bbox centre. Which flank carries the edge in a hold
+  is unverified.
+- **Maps** - iron/steel metalness 1, others 0 (map only 0/255). Iron albedo `#454342` (FIX run: was
+  `#5F5A56`; painted key/gradient light cut because the baked iron came out pale) instead of the
+  library's 0.04 (black at metalness 1). Measured at the iron triangle centroids: baked iron median
+  64/58/56 (was about 93/85/82 to 120/110/100), roughness median 0.43 (was 0.61); steel 136/138/141.
+  UNVERIFIED: an albedo <= ~75 at metalness 1 may render very dark in Roblox; nothing is verified in
+  Studio. Rust is noise/cavity-masked in colour + roughness only and stays metal 1 (simplification).
+  Checks: OpenGL sign test 556/577 (Y), 680/751 (X); flat steel texels pass; metalness binary. Two
+  bakes give identical PNG hashes. `mise run test:assets` could not run (mise 2026.12.4 is older than
+  required); `node --test tests/glb.test.mjs` passed 5/5 on Node 20.17; `assets prepare` skipped.
+- **Honest gaps** - still a heavy saw-backed slab rather than a hero cleaver: faces are flat and plain,
+  the head is a squared slab with one step, rust is blotchy noise, hammer marks are weak, the fur is a
+  spiky ring, no hang hole, no glow. Icon: `assets/previews/icons/eldoria-weapon-cleaver-v3/` with spin
+  90 / tilt 38 (spin 60 / tilt 30 renders pale grey, spin 90 / tilt 20 is more upright but narrower).
+  Local only, not uploaded.
+
+## Not done
+
+- This slice adds no `Tool.Grip` data (the melee session owns it; its interim code-mesh
+  `IronSword` grip is on `main`, see "Pivot and Grip"), no attachments, no Luau or
+  registry changes, no Studio item template, no weapons beyond longsword v3 and cleaver v3, no icons uploaded or wired.
+  The frozen v1 spec still reads "not imported, not uploaded" because it is not edited,
+  and the v3 spec JSON is stale (see "v3 hero").
+- Studio-measured: v1 import scale (28x), the X/Z flip, bbox centring and vertex colours
+  (owner); v3 scale, size, tip on -Z, vertex colours and a SurfaceAppearance render (this
+  session, no stored artifact). v2 and the v3 grip/pivot offsets are verified in
+  Blender/FBX space only, or REPORTED as above.
+- `--blade-axis +Y` is not verified. `--roll 180` was run once headless (guard gem on
+  exported +X, blade still -Z); no output of it is kept.
