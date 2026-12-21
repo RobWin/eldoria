@@ -81,6 +81,12 @@
       "assets/textures/greenvale/greenvale-trim-normal.png",
       "assets/textures/greenvale/greenvale-trim-roughness.png"
     ],
+    "stoneSheetFaces": {
+      "lod0": 0
+    },
+    "splitObjects": {
+      "lod0": 0
+    },
     "uvPeriodStuds": 16.0,
     "texelsPerStud": 15.0,
     "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
