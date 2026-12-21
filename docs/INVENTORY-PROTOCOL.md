@@ -1,6 +1,6 @@
 # Inventory command protocol (slice P0 of G3/G4)
 
-Status: protocol and pure validator only (`src/shared/Eldoria/InventoryProtocol.luau`, tests in `tests/shared/InventoryProtocolCases.luau`). No remote exists yet. It lets a server worker (G3) and a client worker (G4) work in parallel on disjoint files. References: ADR 0021 (ground bags), ADR 0022 (grid inventory and capacity gate), `docs/INVENTORY-DESIGN.md`.
+Status: protocol and pure validator (`src/shared/Eldoria/InventoryProtocol.luau`, tests in `tests/shared/InventoryProtocolCases.luau`). Since G3b-2B the `InventoryCommand` remote exists and the server pushes snapshots (see the G3b-2B status below; Studio UNVERIFIED). It lets a server worker (G3) and a client worker (G4) work in parallel on disjoint files. References: ADR 0021 (ground bags), ADR 0022 (grid inventory and capacity gate), `docs/INVENTORY-DESIGN.md`.
 
 ## Transport
 ONE new RemoteEvent `InventoryCommand`, used in both directions. It is NOT created in P0. The G3 commit creates it and raises the remote-creation guard in `tests/shared/WorldGrantRulesCases.luau` from 3 to 4 in the same commit. The server owns the truth; the client sends intent and only predicts presentation.
@@ -69,6 +69,8 @@ Token bucket, about 10 commands per second, burst 5, with an injected clock (G3)
 G3a status: the server-side pieces `InventoryGate.revision`/`layout`, `GridOwner.removeFrom` and `Port.revision/gridSnapshot/layout/dropStack/restoreDropped` exist without a remote and without a caller (Lune tests only, see `docs/INVENTORY-DESIGN.md`). The contract above is unchanged.
 
 G3b-1 status: `src/server/InventoryCommands.luau` (the handler with injected dependencies, token bucket, stale check, layout dispatch and drop with spawn and restore) exists without a remote and is not wired into `EldoriaServer` (G3b-2). Loot ops answer `not_allowed` until G3c. Lune tests only.
+
+G3b-2B status: the `InventoryCommand` RemoteEvent now exists. `EldoriaServer` creates it once in ReplicatedStorage (after the ground bags, before `onPlayerAdded`; `OnServerEvent` connected before `Parent`, handler pcall-wrapped) and routes client commands into `InventoryCommands`. The server pushes `snapshot` messages from `syncInventory` (only when `Port.gridSnapshot` returns one; an unchanged `rev` is skipped unless forced; forced on inventory replace/load and on `CharacterAdded`), and `reject` messages from the handler. The remote-creation guard is 4. Lune tests and text guards only; Studio runtime UNVERIFIED.
 
 ## G4 client (builds)
 `src/client/EldoriaInventoryGrid.luau`, `src/client/EldoriaLootPanel.luau`, UiLayout `cellFromPoint`, footprint rectangle and preview fit. The E panel keeps the count list as fallback until the first snapshot arrives.

@@ -189,7 +189,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "world grant guard: old bridges gone, no new remotes, pickups and chests use the bridge",
+		name = "world grant guard: old bridges gone, only InventoryCommand added, pickups and chests use the bridge",
 		run = function(s)
 			local remotes = 0
 			for _, path in ipairs(s.listAll("src")) do
@@ -211,7 +211,8 @@ local cases: { Case } = {
 				)
 				check(not string.find(text, "EldoriaLootBridge", 1, true), path .. " names EldoriaLootBridge")
 			end
-			check(remotes == 3, "remote creation count unchanged (3), got " .. remotes)
+			-- G3b-2B: the fourth remote is the ONE InventoryCommand RemoteEvent in EldoriaServer.
+			check(remotes == 4, "remote creation count is 4 (3 + InventoryCommand), got " .. remotes)
 			for _, path in ipairs({ PICKUPS, CHESTS }) do
 				local text = s.read(path)
 				check(

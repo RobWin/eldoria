@@ -97,7 +97,42 @@ end
 
 -- ========================= INVENTORY =========================
 
-local function syncInventory(player)
+-- G3b-2B: the ONE InventoryCommand RemoteEvent (docs/INVENTORY-PROTOCOL.md). Created further down
+-- (INVENTORY COMMANDS), after the ground bags and spillPosition exist; nil until then, and every
+-- push below is a no-op while it is nil.
+local inventoryCommandRemote = nil
+local lastPushedRev = {} -- [player] = revision of the last grid snapshot that reached FireClient
+
+-- Pushes the grid snapshot (Port.gridSnapshot already returns the encoded message). nil (port not
+-- ready) sends and records nothing; an unchanged revision is skipped unless forced. The revision is
+-- recorded ONLY after FireClient succeeded. Never throws, never yields.
+local function pushGridSnapshot(player, force)
+	local remote = inventoryCommandRemote
+	if remote == nil then
+		return
+	end
+	local okMsg, msg = pcall(SurvivorCorePort.gridSnapshot, player)
+	if not okMsg then
+		warn("[Eldoria] grid snapshot failed: " .. tostring(msg))
+		return
+	end
+	if msg == nil then
+		return
+	end
+	if not force and msg.rev == lastPushedRev[player] then
+		return
+	end
+	local okFire, err = pcall(function()
+		remote:FireClient(player, msg)
+	end)
+	if not okFire then
+		warn("[Eldoria] grid snapshot push failed: " .. tostring(err))
+		return
+	end
+	lastPushedRev[player] = msg.rev
+end
+
+local function syncInventory(player, force)
 	local inv = inventories[player]
 	if inv then
 		-- Layer 4A: the deferred inventory:changed flush skips this projection now.
@@ -108,6 +143,7 @@ local function syncInventory(player)
 		if bridge then
 			bridge:Fire(player, inv)
 		end
+		pushGridSnapshot(player, force)
 	end
 end
 
@@ -1194,7 +1230,8 @@ local function replaceInventory(player, v1Inventory)
 	if starterKitGranted[player.UserId] then
 		topUpStarterKit(player)
 	end
-	syncInventory(player)
+	-- G3b-2B: forced, so the client always gets the grid of the inventory just replaced.
+	syncInventory(player, true)
 end
 
 setInvEvent.Event:Connect(function(player, inv)
@@ -1445,6 +1482,110 @@ local function hookDeath(player, character)
 	end
 end
 
+-- ========================= INVENTORY COMMANDS (G3b-2B, ADR 0022) =========================
+-- The handler (src/server/InventoryCommands.luau) is pure and fully synchronous; this is the
+-- production wiring. Created after the ground bags and spillPosition, before onPlayerAdded.
+
+local InventoryCommands = require(script.Parent.InventoryCommands)
+local InventoryProtocol = require(ReplicatedStorage.Eldoria.InventoryProtocol)
+
+-- Server-side root position only (the same grounded position a spill uses).
+local function dropPosition(player)
+	return spillPosition(player, nil, nil)
+end
+
+-- Destroys every materialized Tool of itemId in Character and Backpack (Hotbar findTool pattern).
+local function destroyItemTools(player, itemId)
+	local function sweep(container)
+		if not container then
+			return
+		end
+		for _, child in ipairs(container:GetChildren()) do
+			if child:IsA("Tool") and child:GetAttribute("ItemId") == itemId then
+				child:Destroy()
+			end
+		end
+	end
+	sweep(player.Character)
+	sweep(player:FindFirstChildOfClass("Backpack"))
+end
+
+local inventoryCommands = InventoryCommands.new({
+	protocol = InventoryProtocol,
+	layout = function(p, op)
+		return SurvivorCorePort.layout(p, op)
+	end,
+	dropStack = function(p, id, n)
+		return SurvivorCorePort.dropStack(p, id, n)
+	end,
+	restoreDropped = function(p, basket)
+		return SurvivorCorePort.restoreDropped(p, basket)
+	end,
+	revision = function(p)
+		return SurvivorCorePort.revision(p)
+	end,
+	gridSnapshot = function(p)
+		return SurvivorCorePort.gridSnapshot(p)
+	end,
+	spawnDrop = InventoryCommands.makeSpawnDrop(groundBags, dropPosition),
+	countDropBags = function(userId)
+		return groundBags:countLive(userId, "drop")
+	end,
+	bagCount = function()
+		return groundBags:count()
+	end,
+	maxBags = GroundBagCore.MAX_BAGS,
+	isAlive = function(p)
+		local character = p.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		return p.Parent == Players
+			and character ~= nil
+			and character.Parent ~= nil
+			and humanoid ~= nil
+			and humanoid.Health > 0
+	end,
+	position = dropPosition,
+	destroyTools = destroyItemTools,
+	ledgerCount = function(p, id)
+		return SurvivorCorePort.projection(p)[id] or 0
+	end,
+	known = isKnownItem,
+	send = function(p, msg)
+		local remote = inventoryCommandRemote
+		if remote ~= nil then
+			remote:FireClient(p, msg)
+		end
+	end,
+	-- Only while the player still has an inventory: a command after PlayerRemoving must not
+	-- recreate an entry.
+	resync = function(p)
+		if inventories[p] then
+			inventories[p] = SurvivorCorePort.projection(p)
+			syncInventory(p, true)
+		end
+	end,
+	spill = function(p, basket)
+		queueOrSpill(p, basket, nil, nil)
+	end,
+	now = os.clock,
+	warn = function(text)
+		warn(text)
+	end,
+})
+
+-- OnServerEvent is connected BEFORE the remote is parented, so no command can arrive unhandled.
+-- The handler never yields; a throw is caught and reported.
+local commandRemote = Instance.new("RemoteEvent")
+commandRemote.Name = "InventoryCommand"
+commandRemote.OnServerEvent:Connect(function(player, raw)
+	local ok, err = pcall(inventoryCommands.handle, player, raw)
+	if not ok then
+		warn("[Eldoria] inventory command failed: " .. tostring(err))
+	end
+end)
+commandRemote.Parent = ReplicatedStorage
+inventoryCommandRemote = commandRemote
+
 local function onPlayerAdded(player)
 	replaceInventory(player, {
 		OldSword = 1,
@@ -1454,6 +1595,10 @@ local function onPlayerAdded(player)
 	})
 	-- L7b-2: death drop hook; also covers a character that already exists.
 	player.CharacterAdded:Connect(function(character)
+		-- G3b-2B: forced grid push for the new character, before hookDeath can yield.
+		if inventories[player] then
+			pushGridSnapshot(player, true)
+		end
 		hookDeath(player, character)
 	end)
 	if player.Character then
@@ -1469,6 +1614,8 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	inventories[player] = nil
 	SurvivorCorePort.forget(player)
+	inventoryCommands.forget(player)
+	lastPushedRev[player] = nil
 	chestOpened[player.UserId] = nil
 	fullReadyAt[player] = nil
 	groundBags:forgetPlayer(player)

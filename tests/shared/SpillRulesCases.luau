@@ -494,7 +494,7 @@ local cases: { Case } = {
 			-- G2b-2b-3b ordering: take, then spill/queue, then top-up and sync
 			local spillAt = find(replace, "queueOrSpill(player, SpillRules.fromOverflow(")
 			local topUpAt = find(replace, "topUpStarterKit(player)")
-			local syncAt2 = find(replace, "syncInventory(player)")
+			local syncAt2 = find(replace, "syncInventory(player, true)")
 			check(spillAt and topUpAt and syncAt2, "replace steps present")
 			check(
 				(takeAt :: number) < (spillAt :: number)

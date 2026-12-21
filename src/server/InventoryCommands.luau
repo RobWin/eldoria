@@ -3,7 +3,7 @@
 	Eldoria inventory command handler (slice G3b-1 of docs/INVENTORY-DESIGN.md, contract in
 	docs/INVENTORY-PROTOCOL.md). Server side, PURE: no top-level game/service access, no requires, no
 	remote and no import side effects. Every effect is injected through `deps`; the production
-	wiring (the InventoryCommand remote, EldoriaServer) is slice G3b-2 and does not exist yet.
+	wiring (the InventoryCommand remote) lives in EldoriaServer (slice G3b-2B).
 
 	The handler is FULLY SYNCHRONOUS: nothing between validation and commit can yield, so no other
 	command or grant can interleave. A text guard in the tests forbids yielding calls in this file.

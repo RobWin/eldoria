@@ -20,7 +20,7 @@ The adopted SurvivorCore inventory (ADR 0017) counts items per definition and ha
 - A validator for number-keyed/serialized grid data is needed before saves are enabled.
 - The grid UI is G4; the E panel still shows counts, not the grid.
 - Tools materialized in Backpack/Character keep their ledger entry and therefore take grid cells (the starter kit alone uses 20 of the 60 cells).
-- A client `InventoryCommand` remote (move/split/rotate through the gate) comes later; no new remote now.
+- G3 addendum (G3b-2B): the client `InventoryCommand` RemoteEvent now exists (created by `EldoriaServer` in ReplicatedStorage, handled by `src/server/InventoryCommands.luau`); the server pushes grid snapshots. Lune tests and text guards only; Studio runtime UNVERIFIED. Loot ops stay `not_allowed` until G3c.
 
 ## Consequences
 - Capacity is decided only by the grid; `MaxInvSlots`/`getMaxSlots` carry no capacity meaning while the gate is on.

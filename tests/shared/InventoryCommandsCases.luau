@@ -202,6 +202,18 @@ local function slice(text: string, startNeedle: string, endNeedle: string): stri
 	return string.sub(text, at :: number, stop :: number)
 end
 
+local function count(text: string, needle: string): number
+	local n, from = 0, 1
+	while true do
+		local at = string.find(text, needle, from, true)
+		if at == nil then
+			return n
+		end
+		n += 1
+		from = (at :: number) + #needle
+	end
+end
+
 local cases: { Case } = {
 	{
 		name = "G3b-1 drop: success spawns one bag, resyncs, replay is stale with exactly one bag",
@@ -751,10 +763,14 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "G3b-1 guards: EldoriaServer has no InventoryCommands wiring; drop checks precede dropStack",
+		name = "G3b guards: EldoriaServer requires and constructs InventoryCommands once; drop checks precede dropStack",
 		run = function(s)
 			local server = s.read("src/server/EldoriaServer.server.luau")
-			expect(not string.find(server, "InventoryCommands", 1, true), "no G3b-2 wiring yet")
+			expect(
+				count(server, "require(script.Parent.InventoryCommands)") == 1,
+				"EldoriaServer requires InventoryCommands exactly once"
+			)
+			expect(count(server, "InventoryCommands.new(") == 1, "InventoryCommands constructed exactly once")
 			local text = s.read("src/server/InventoryCommands.luau")
 			local body = slice(text, "local function drop(", "local function dispatch(")
 			local capAt = string.find(body, "all >= deps.maxBags", 1, true)
@@ -763,6 +779,89 @@ local cases: { Case } = {
 			local spawnAt = string.find(body, "deps.spawnDrop", 1, true)
 			expect(capAt and dropAt and capAt < dropAt, "global cap refused before dropStack")
 			expect(spawnAt and toolsAt and spawnAt < toolsAt, "tools destroyed after the spawn")
+		end,
+	},
+	{
+		name = "G3b-2B guards: InventoryCommand remote wiring in EldoriaServer",
+		run = function(s)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			local function at(needle: string): number
+				local pos = string.find(server, needle, 1, true)
+				assert(pos ~= nil, "missing " .. needle)
+				return pos :: number
+			end
+			-- Exactly one InventoryCommand RemoteEvent, in this file.
+			expect(count(server, 'Instance.new("RemoteEvent")') == 1, "one RemoteEvent created")
+			expect(count(server, '.Name = "InventoryCommand"') == 1, "one InventoryCommand remote")
+			-- Order: groundBags and spillPosition exist, then the remote, then onPlayerAdded and its loop.
+			local created = at('Instance.new("RemoteEvent")')
+			expect(at("local groundBags = GroundBagService.new(") < created, "remote after groundBags")
+			expect(at("local function spillPosition(") < created, "remote after spillPosition")
+			expect(created < at("local function onPlayerAdded("), "remote before onPlayerAdded")
+			expect(
+				created < at("Players.PlayerAdded:Connect(onPlayerAdded)"),
+				"remote before the player loop"
+			)
+			-- OnServerEvent connected before Parent; handler pcall-wrapped, no yield in that path.
+			local wiring =
+				slice(server, 'Instance.new("RemoteEvent")', "inventoryCommandRemote = commandRemote")
+			local connectAt = string.find(wiring, "commandRemote.OnServerEvent:Connect(", 1, true)
+			local parentAt = string.find(wiring, "commandRemote.Parent = ReplicatedStorage", 1, true)
+			expect(connectAt and parentAt and connectAt < parentAt, "OnServerEvent before Parent")
+			expect(
+				string.find(wiring, "pcall(inventoryCommands.handle, player, raw)", 1, true),
+				"handler pcall"
+			)
+			for _, needle in { "task.wait", "wait(", "WaitForChild", "task.delay", "task.spawn", "yield" } do
+				expect(not string.find(wiring, needle, 1, true), "OnServerEvent path uses " .. needle)
+			end
+			-- syncInventory push: nil message sends nothing; revision recorded only after FireClient.
+			local push = slice(server, "local function pushGridSnapshot(", "\nend\n")
+			local fireAt = string.find(push, "remote:FireClient(player, msg)", 1, true)
+			local recordAt = string.find(push, "lastPushedRev[player] = msg.rev", 1, true)
+			expect(fireAt and recordAt and fireAt < recordAt, "revision recorded after FireClient")
+			expect(string.find(push, "if msg == nil then\n\t\treturn", 1, true), "nil snapshot sends nothing")
+			expect(not string.find(server, "encodeSnapshot", 1, true), "no second encodeSnapshot")
+			expect(
+				string.find(
+					slice(server, "local function syncInventory(", "\nend\n"),
+					"pushGridSnapshot(",
+					1,
+					true
+				),
+				"syncInventory pushes the grid snapshot"
+			)
+			-- resync only while the inventory entry exists (no leak after PlayerRemoving).
+			local resync = slice(server, "\tresync = function(p)", "\tend,")
+			expect(string.find(resync, "if inventories[p] then", 1, true), "resync guarded by inventories[")
+			-- Forced pushes: replaceInventory and the CharacterAdded connect (before hookDeath).
+			expect(
+				string.find(
+					slice(server, "local function replaceInventory(", "\nend\n"),
+					"syncInventory(player, true)",
+					1,
+					true
+				),
+				"replaceInventory force-pushes"
+			)
+			local charAdded = slice(server, "player.CharacterAdded:Connect(function(character)", "end)")
+			local forceAt = string.find(charAdded, "pushGridSnapshot(player, true)", 1, true)
+			local hookAt = string.find(charAdded, "hookDeath(player, character)", 1, true)
+			expect(forceAt and hookAt and forceAt < hookAt, "CharacterAdded force push before hookDeath")
+			-- PlayerRemoving forgets the handler state and the pushed revision.
+			local removing = slice(
+				server,
+				"Players.PlayerRemoving:Connect(function(player)\n\tinventories[player] = nil",
+				"end)"
+			)
+			expect(
+				string.find(removing, "inventoryCommands.forget(player)", 1, true),
+				"forget on PlayerRemoving"
+			)
+			expect(
+				string.find(removing, "lastPushedRev[player] = nil", 1, true),
+				"revision cleared on PlayerRemoving"
+			)
 		end,
 	},
 }

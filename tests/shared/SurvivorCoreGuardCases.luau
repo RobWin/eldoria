@@ -738,7 +738,7 @@ local cases: { Case } = {
 				1,
 				true
 			)
-			local syncAt = string.find(server, "local function syncInventory(player)", 1, true)
+			local syncAt = string.find(server, "local function syncInventory(player", 1, true)
 			local startAt = string.find(server, "if not SurvivorCorePort.start() then", 1, true)
 			assert(regAt and syncAt and startAt and startAt < syncAt and syncAt < regAt, "registration order")
 			local regEnd = string.find(server, "\nend\n", regAt, true)
