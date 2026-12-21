@@ -286,7 +286,8 @@ def lod_strip_preview(b, outdir):
 
 TRIM_IDS = {"env-greenvale-willowmill", "env-greenvale-kingsbridge", "env-greenvale-sunken-abbey",
             "env-greenvale-oak-a", "env-greenvale-oak-b", "env-greenvale-rock-a", "env-greenvale-rock-b",
-            "env-greenvale-rock-c", "env-greenvale-rock-d", "env-greenvale-rock-e"}
+            "env-greenvale-rock-c", "env-greenvale-rock-d", "env-greenvale-rock-e",
+            "env-greenvale-fence-wood", "env-greenvale-fern"}
 
 
 def apply_trim_sheet(b):
