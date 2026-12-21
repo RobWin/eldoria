@@ -158,7 +158,26 @@ function Grid.init(opts)
 	local lootModule = script.Parent:FindFirstChild("EldoriaLootPanel")
 	if lootModule then
 		local ok, result = pcall(function()
-			return require(lootModule).init({ gui = gui, kit = kit, onToast = onToast, send = send })
+			return require(lootModule).init({
+				gui = gui,
+				kit = kit,
+				onToast = onToast,
+				send = send,
+				-- closures: rootFrame does not exist yet and is rebuilt when the grid size changes
+				isOverOwnInventory = function(x, y)
+					if not (rootFrame and rootFrame.Visible) then
+						return false
+					end
+					local pos, size = rootFrame.AbsolutePosition, rootFrame.AbsoluteSize
+					return UiLayout.pointInRect(x, y, { x = pos.X, y = pos.Y, w = size.X, h = size.Y })
+				end,
+				gridRightEdge = function()
+					if not (rootFrame and rootFrame.Visible) then
+						return nil
+					end
+					return rootFrame.AbsolutePosition.X + rootFrame.AbsoluteSize.X
+				end,
+			})
 		end)
 		if ok then
 			lootPanel = result
@@ -182,6 +201,9 @@ function Grid.init(opts)
 
 	-- The equipment panel follows the grid frame, but yields to an open loot window.
 	local function syncEquip()
+		if lootPanel then
+			lootPanel.onLayoutChanged() -- the loot window keeps clear of the visible grid
+		end
 		if not equipPanel then
 			return
 		end

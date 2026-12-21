@@ -898,7 +898,80 @@ function UiLayout.lootShowTakeOne(item: any): boolean
 end
 
 -- Hint line of the loot window.
-UiLayout.LOOT_TAKE_HINT = "Click: take all of a stack, Shift/right-click or [1]: take one"
+UiLayout.LOOT_TAKE_HINT = "Click or drag to inventory: take stack. Shift, right-click or [1]: take one"
+
+local function isNum(v: any): boolean
+	return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge
+end
+
+-- True once the pointer moved at least `thresholdPx` away from the press point (a click is not a drag).
+function UiLayout.dragStarted(sx: any, sy: any, x: any, y: any, thresholdPx: any): boolean
+	if not (isNum(sx) and isNum(sy) and isNum(x) and isNum(y) and isNum(thresholdPx)) or thresholdPx < 0 then
+		return false
+	end
+	local dx, dy = x - sx, y - sy
+	return dx * dx + dy * dy >= thresholdPx * thresholdPx
+end
+
+-- Point inside rect {x, y, w, h} (left/top edge inclusive, right/bottom edge exclusive).
+function UiLayout.pointInRect(x: any, y: any, rect: any): boolean
+	if not (isNum(x) and isNum(y)) or type(rect) ~= "table" then
+		return false
+	end
+	if not (isNum(rect.x) and isNum(rect.y) and isNum(rect.w) and isNum(rect.h)) then
+		return false
+	end
+	return x >= rect.x and y >= rect.y and x < rect.x + rect.w and y < rect.y + rect.h
+end
+
+-- lootTake for a loot entry that was dragged and released. `bagId`, `itemId` and `capturedCount` were
+-- recorded at the press; the entry index is never used because the list can be re-sent while dragging.
+-- nil unless released on the own inventory, the same bag is still open (not closing) and the entry still
+-- exists. Plain drop = whole entry (no n: the SERVER's current count is taken, not capturedCount); Shift
+-- at release = n = 1 (capturedCount must be a positive count). Delegates to lootTakeCmd.
+function UiLayout.lootDropCmd(
+	model: LootModel,
+	bagId: any,
+	itemId: any,
+	capturedCount: any,
+	droppedOnOwnInventory: any,
+	shift: any
+): any?
+	if droppedOnOwnInventory ~= true or bagId == nil or model.bagId ~= bagId or type(itemId) ~= "string" then
+		return nil
+	end
+	local index = nil
+	for i, it in ipairs(model.items) do
+		if it.itemId == itemId then
+			index = i
+			break
+		end
+	end
+	if index == nil or model.items[index].count < 1 then
+		return nil
+	end
+	if shift == true then
+		if not isCount(capturedCount) then
+			return nil
+		end
+		return UiLayout.lootTakeCmd(model, index, 1)
+	end
+	return UiLayout.lootTakeCmd(model, index, nil)
+end
+
+-- Left edge of the loot window: centred, unless the visible inventory grid (right edge `gridRight`)
+-- would overlap it; then it sits 16 px right of the grid. Always inside [0, viewW - panelW].
+function UiLayout.lootPanelX(viewW: any, panelW: any, gridRight: any, gridVisible: any): number
+	if not (isNum(viewW) and isNum(panelW)) then
+		return 0
+	end
+	local x = (viewW - panelW) / 2
+	if gridVisible == true and isNum(gridRight) and x < gridRight + 16 then
+		x = gridRight + 16
+	end
+	x = math.min(x, viewW - panelW)
+	return math.max(x, 0)
+end
 
 -- Only a hint: the server decides. True when the own inventory holds nothing but starter tools.
 function UiLayout.lootTakeAllHint(stacks: any): boolean

@@ -647,6 +647,109 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "loot drag: dragStarted threshold, pointInRect edges, bad input",
+		run = function(s)
+			local L = s.layout
+			check(
+				not L.dragStarted(10, 10, 10, 10, 6) and not L.dragStarted(10, 10, 13, 13, 6),
+				"below threshold"
+			)
+			check(
+				L.dragStarted(10, 10, 16, 10, 6) and L.dragStarted(10, 10, 10, 4, 6),
+				"exactly at threshold"
+			)
+			check(L.dragStarted(0, 0, 30, 40, 6), "far away")
+			check(not L.dragStarted(0 / 0, 0, 9, 9, 6) and not L.dragStarted(0, 0, 9, 9, "6"), "bad input")
+			check(not L.dragStarted(0, 0, 9, 9, -1) and not L.dragStarted(nil, 0, 9, 9, 6), "bad threshold")
+			local r = { x = 10, y = 20, w = 100, h = 50 }
+			check(L.pointInRect(10, 20, r) and L.pointInRect(109, 69, r), "inside, left/top inclusive")
+			check(not L.pointInRect(110, 30, r) and not L.pointInRect(50, 70, r), "right/bottom exclusive")
+			check(not L.pointInRect(9, 30, r) and not L.pointInRect(50, 19, r), "outside")
+			check(not L.pointInRect(50, 30, nil) and not L.pointInRect(50, 30, { x = 0 }), "bad rect")
+			check(not L.pointInRect(0 / 0, 30, r) and not L.pointInRect("5", 30, r), "bad point")
+		end,
+	},
+	{
+		name = "loot drag: lootDropCmd uses captured ids, current index and server count, valid",
+		run = function(s)
+			local L = s.layout
+			local m = L.lootNewModel()
+			check(L.lootDropCmd(m, 12, "Wood", 5, true, false) == nil, "closed sends nothing")
+			L.lootApply(m, {
+				t = "loot",
+				bagId = 12,
+				rev = 1,
+				items = {
+					{ itemId = "Wood", count = 5, w = 1, h = 1 },
+					{ itemId = "IronSword", count = 1, w = 2, h = 4 },
+				},
+			})
+			local plain = L.lootDropCmd(m, 12, "Wood", 5, true, false)
+			validCommand(s.protocol, plain, "lootTake")
+			check(plain.itemId == "Wood" and plain.n == nil and plain.bagId == 12, "plain drop: whole entry")
+			local shift = L.lootDropCmd(m, 12, "Wood", 5, true, true)
+			validCommand(s.protocol, shift, "lootTake")
+			check(shift.itemId == "Wood" and shift.n == 1, "Shift drop: exactly one")
+			check(L.lootDropCmd(m, 12, "Wood", 5, false, false) == nil, "not on the own inventory")
+			check(L.lootDropCmd(m, 12, "Wood", 5, nil, false) == nil, "unknown target")
+			check(L.lootDropCmd(m, 13, "Wood", 5, true, false) == nil, "other bag")
+			check(L.lootDropCmd(m, nil, "Wood", 5, true, false) == nil, "no bag")
+			check(L.lootDropCmd(m, 12, "Stone", 1, true, false) == nil, "entry gone")
+			check(L.lootDropCmd(m, 12, 7, 1, true, false) == nil, "bad item id")
+			check(L.lootDropCmd(m, 12, "Wood", 0, true, true) == nil, "Shift needs a positive captured count")
+			check(L.lootDropCmd(m, 12, "Wood", nil, true, true) == nil, "Shift without captured count")
+			-- the list was re-sent while dragging: the entry moved to another index, the id still finds it
+			L.lootApply(m, {
+				t = "loot",
+				bagId = 12,
+				rev = 2,
+				items = {
+					{ itemId = "IronSword", count = 1, w = 2, h = 4 },
+					{ itemId = "Wood", count = 2, w = 1, h = 1 },
+				},
+			})
+			local moved = L.lootDropCmd(m, 12, "Wood", 5, true, false)
+			check(moved ~= nil and moved.itemId == "Wood" and moved.n == nil, "current index by itemId")
+			check(L.lootDropCmd(m, 12, "Wood", 5, true, true).n == 1, "Shift after a re-send")
+			-- a different bag replaced the window: the captured bag no longer matches
+			L.lootApply(
+				m,
+				{ t = "loot", bagId = 14, rev = 1, items = { { itemId = "Wood", count = 1, w = 1, h = 1 } } }
+			)
+			check(L.lootDropCmd(m, 12, "Wood", 5, true, false) == nil, "bag changed")
+			check(L.lootDropCmd(m, 14, "Wood", 1, true, false) ~= nil, "new bag works")
+			-- closing blocks the drop
+			L.lootCloseCmd(m)
+			check(
+				L.lootDropCmd(m, 14, "Wood", 1, true, false) == nil
+					and L.lootDropCmd(m, 14, "Wood", 1, true, true) == nil,
+				"closing: no drop"
+			)
+		end,
+	},
+	{
+		name = "loot window position: centred, clears the grid, clamped (1366x768, 1280x720)",
+		run = function(s)
+			local L = s.layout
+			check(L.lootPanelX(1920, 557, 0, false) == (1920 - 557) / 2, "centred without the grid")
+			check(
+				L.lootPanelX(1920, 557, 576, true) == (1920 - 557) / 2,
+				"wide screen: no overlap, stays centred"
+			)
+			for _, w in { 1366, 1280 } :: { number } do
+				local x = L.lootPanelX(w, 613, 573, true)
+				check(x >= 573 + 16, "clears the grid by the margin at " .. w)
+				check(x + 613 <= w, "inside the screen at " .. w)
+			end
+			check(L.lootPanelX(1366, 557, 576, true) == 592, "right of the grid at 1366")
+			check(L.lootPanelX(1280, 557, 576, true) == 592, "right of the grid at 1280")
+			check(L.lootPanelX(1000, 557, 576, true) == 443, "clamped to the right edge")
+			check(L.lootPanelX(400, 557, 100, true) == 0, "too narrow: clamped to 0")
+			check(L.lootPanelX(1366, 557, 576, false) == (1366 - 557) / 2, "hidden grid: centred")
+			check(L.lootPanelX(0 / 0, 557, 576, true) == 0, "bad input")
+		end,
+	},
+	{
 		name = "g4b lootPack: entries by footprint, no overlap, clamped",
 		run = function(s)
 			local L = s.layout
@@ -726,6 +829,38 @@ local cases: { Case } = {
 			)
 			assert(has(panel, "UiLayout.lootShowTakeOne(it)") and has(panel, "one.ZIndex = 5"), "[1] above")
 			assert(has(panel, "UiLayout.LOOT_TAKE_HINT"), "hint shown")
+			-- drag and drop: pure decisions, no UIDragDetector, polling only inside the drag, always cleaned up
+			assert(not has(panel, "UIDragDetector"), "no UIDragDetector")
+			assert(
+				has(panel, "UiLayout.lootDropCmd(") and has(panel, "UiLayout.dragStarted("),
+				"drag decisions"
+			)
+			assert(has(panel, "UiLayout.pointInRect(") and has(panel, "UserInputService.InputEnded"), "guard")
+			assert(has(panel, "GetMouseLocation()") and has(panel, "GetGuiInset()"), "pointer minus inset")
+			local _, rs = string.gsub(panel, "RenderStepped:Connect", "")
+			assert(rs == 1 and not has(panel, "Heartbeat"), "one per-frame connection, scoped to the drag")
+			local cancel = string.match(panel, "local function cancelDrag%(%).-\n\tend\n")
+			assert(
+				cancel and has(cancel, "d.conn:Disconnect()") and has(cancel, "d.ghost:Destroy()"),
+				"cleanup"
+			)
+			local function body(name: string): string
+				return string.match(panel, "function controller%." .. name .. "%(.-\n\tend\n") or ""
+			end
+			assert(has(body("close"), "cancelDrag()"), "close/Escape cancels the drag")
+			assert(has(body("onLootClosed"), "cancelDrag()"), "lootClosed cancels the drag")
+			assert(has(body("onLoot"), "cancelDrag()"), "bag change cancels the drag")
+			assert(has(body("destroy"), "cancelDrag()"), "destroy cancels the drag")
+			assert(
+				has(panel, "UserInputService.InputEnded:Connect(function(input)"),
+				"release not gated on processed"
+			)
+			assert(
+				has(panel, "dragReleasedAt = os.clock()")
+					and has(panel, "os.clock() - dragReleasedAt < CLICK_AFTER_DRAG")
+					and not has(panel, "dragged = true"),
+				"click after a drag is ignored"
+			)
 			assert(
 				has(panel, "onLootClosed") and not has(panel, "rootFrame.Visible = false"),
 				"closes via server"
@@ -739,7 +874,14 @@ local cases: { Case } = {
 				UICorner = true,
 				UIStroke = true,
 			}
-			local enums = { ApplyStrokeMode = true, Font = true, KeyCode = true, TextXAlignment = true }
+			-- UserInputType: the drag starts and ends on MouseButton1 only (touch stays tap-only)
+			local enums = {
+				ApplyStrokeMode = true,
+				Font = true,
+				KeyCode = true,
+				TextXAlignment = true,
+				UserInputType = true,
+			}
 			local seen = 0
 			for name in string.gmatch(panel, 'Instance%.new%("(%w+)"') do
 				seen += 1
