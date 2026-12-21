@@ -235,7 +235,7 @@ for _, case in ipairs(require("./shared/PolicyGateCases")) do
 	table.insert(suites, { case = case, subject = policyGate })
 end
 
--- Unwired ProfileStore copy (ADR-0019): baseline of its import-time side effects under recording fakes.
+-- Unwired, modified ProfileStore (ADR-0019): lifecycle (require has no side effects, Start() does the work) under recording fakes.
 local function loadProfileStore(isStudio: boolean): any
 	local rec = {
 		services = {} :: { [string]: boolean },
@@ -299,7 +299,16 @@ local function loadProfileStore(isStudio: boolean): any
 	}
 	rec.module = luau.load(fs.readFile("src/server/ProfileStore.luau"), {
 		debugName = "ProfileStore",
-		environment = { game = fakeGame, script = { Name = "ProfileStore" }, task = fakeTask },
+		environment = {
+			game = fakeGame,
+			script = { Name = "ProfileStore" },
+			task = fakeTask,
+			Instance = {
+				new = function()
+					return { SetExperimentalFeatures = function() end }
+				end,
+			},
+		},
 		injectGlobals = true,
 	})()
 	return rec

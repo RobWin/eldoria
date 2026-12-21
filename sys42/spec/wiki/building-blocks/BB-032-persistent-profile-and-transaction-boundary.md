@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-ProfileStore is selected (ADR-0019, 2026-12-21) and its code is present verbatim and unwired in `src/server/ProfileStore.luau`; Lyra is not selected. Wiring it needs migration and fault-injection proof (#12). Durable ownership, trade and receipt recovery remain Eldoria rules. No wiring or multi-record atomicity inferred; this block stays target.
+ProfileStore is selected (ADR-0019, 2026-12-21) and its code is present, modified with an explicit `Start()` lifecycle, and unwired in `src/server/ProfileStore.luau`; Lyra is not selected. Wiring it needs migration and fault-injection proof (#12). Durable ownership, trade and receipt recovery remain Eldoria rules. No wiring or multi-record atomicity inferred; this block stays target.
 
 ## Interfaces
 

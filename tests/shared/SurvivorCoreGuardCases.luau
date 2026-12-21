@@ -43,7 +43,7 @@ local function scanAssetIds(text: string): { string }
 	return found
 end
 
--- Persistence write calls are forbidden everywhere in src except the verbatim, unwired ProfileStore copy
+-- Persistence write calls are forbidden everywhere in src except the adopted, modified, unwired ProfileStore file
 -- (ADR-0019). Exact path compare on purpose: no glob, prefix or suffix is exempt.
 local WRITE_CALLS = { "SetAsync", "UpdateAsync", "RemoveAsync" }
 local WRITE_ALLOWED_PATH = "src/server/ProfileStore.luau"

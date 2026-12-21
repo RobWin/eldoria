@@ -1,4 +1,11 @@
 --[[
+MODIFICATION NOTICE (Apache-2.0 section 4(b)): This file is derived from MadStudioRoblox ProfileStore
+v1.0.3 (upstream commit 45c9847cbcf1fc260369c50eb335aba7c35aecdd) and was modified by Eldoria
+(explicit Start lifecycle: the import-time bootstrap moved into ProfileStore.Start(), and
+ProfileStore.New requires Start). License: LICENSES/ProfileStore-Apache-2.0.txt.
+]]
+
+--[[
 MAD STUDIO (by loleris)
 
 -[ProfileStore]---------------------------------------
@@ -38,7 +45,12 @@ MAD STUDIO (by loleris)
 			as "NotReady" and will eventually change to one of the other 3 possible values.
 	
 	Functions:
-	
+
+		ProfileStore.Start()
+			-- Eldoria: explicit lifecycle. Performs the DataStore API access check, the auto-save
+			Heartbeat loop and the BindToClose release hook. Idempotent. Must be called once before
+			ProfileStore.New; requiring the module alone does nothing.
+
 		ProfileStore.New(store_name, template?) --> [ProfileStore]
 			store_name   [string] -- DataStore name
 			template     [table] or nil -- Profiles will default to given table (hard-copy) when no data was saved previously
@@ -333,6 +345,8 @@ local CriticalStateStart = 0 -- os.clock()
 
 local IsStudio = RunService:IsStudio()
 local DataStoreState: "NotReady" | "NoInternet" | "NoAccess" | "Access" = "NotReady"
+
+local started = false -- Eldoria: set by ProfileStore.Start() before any task or connection is created
 
 local MockStore = {}
 local UserMockStore = {}
@@ -1024,6 +1038,7 @@ export type ProfileStoreModule = {
 	OnCriticalToggle: {Connect: (self: any, listener: (is_critical: boolean) -> ()) -> ({Disconnect: (self: any) -> ()})},
 	DataStoreState: "NotReady" | "NoInternet" | "NoAccess" | "Access",
 	New: <T>(store_name: string, template: (T & JSONAcceptable)?) -> (ProfileStore<T>),
+	Start: () -> (),
 	SetConstant: (name: ConstantName, value: number) -> ()
 }
 
@@ -1247,6 +1262,10 @@ function ProfileStore.Test()
 end
 
 function ProfileStore.New(store_name, template)
+
+	if started ~= true then
+		error("ProfileStore.Start() must be called before ProfileStore.New")
+	end
 
 	template = template or {}
 
@@ -2067,177 +2086,186 @@ function ProfileStore:VersionQuery(profile_key, sort_direction, min_date, max_da
 
 end
 
--- DataStore API access check:
+function ProfileStore.Start()
 
-if IsStudio == true then
+	if started == true then
+		return
+	end
+	started = true
+
+	-- DataStore API access check:
+
+	if IsStudio == true then
+
+		task.spawn(function()
+
+			local new_state = "NoAccess"
+
+			local status, message = pcall(function()
+				-- This will error if current instance has no Studio API access:
+				DataStoreService:GetDataStore("____PS"):SetAsync("____PS", os.time())
+			end)
+
+			local no_internet_access = status == false and string.find(message, "ConnectFail", 1, true) ~= nil
+
+			if no_internet_access == true then
+				warn(`[{script.Name}]: No internet access - check your network connection`)
+			end
+
+			if status == false and
+				(string.find(message, "403", 1, true) ~= nil or -- Cannot write to DataStore from studio if API access is not enabled
+					string.find(message, "must publish", 1, true) ~= nil or -- Game must be published to access live keys
+					no_internet_access == true) then -- No internet access
+
+				new_state = if no_internet_access == true then "NoInternet" else "NoAccess"
+				print(`[{script.Name}]: Roblox API services unavailable - data will not be saved`)
+			else
+				new_state = "Access"
+				print(`[{script.Name}]: Roblox API services available - data will be saved`)
+			end
+
+			DataStoreState = new_state
+			ProfileStore.DataStoreState = new_state
+
+		end)
+
+	else
+	
+		DataStoreState = "Access"
+		ProfileStore.DataStoreState = "Access"
+	
+	end
+
+	-- Update loop:
+
+	RunService.Heartbeat:Connect(function()
+
+		-- Auto saving:
+
+		local auto_save_list_length = #AutoSaveList
+		if auto_save_list_length > 0 then
+			local auto_save_index_speed = AUTO_SAVE_PERIOD / auto_save_list_length
+			local os_clock = os.clock()
+			while os_clock - LastAutoSave > auto_save_index_speed do
+				LastAutoSave = LastAutoSave + auto_save_index_speed
+				local profile = AutoSaveList[AutoSaveIndex]
+				if os_clock - profile.load_timestamp < AUTO_SAVE_PERIOD / 2 then
+					-- This profile is freshly loaded - auto saving immediately is not necessary:
+					profile = nil
+					for _ = 1, auto_save_list_length - 1 do
+						-- Move auto save index to the right:
+						AutoSaveIndex = AutoSaveIndex + 1
+						if AutoSaveIndex > auto_save_list_length then
+							AutoSaveIndex = 1
+						end
+						profile = AutoSaveList[AutoSaveIndex]
+						if os_clock - profile.load_timestamp >= AUTO_SAVE_PERIOD / 2 then
+							break
+						else
+							profile = nil
+						end
+					end
+				end
+				-- Move auto save index to the right:
+				AutoSaveIndex = AutoSaveIndex + 1
+				if AutoSaveIndex > auto_save_list_length then
+					AutoSaveIndex = 1
+				end
+				-- Perform save call:
+				if profile ~= nil then
+					task.spawn(SaveProfileAsync, profile) -- Auto save profile in new thread
+				end
+			end
+		end
+
+		-- Critical state handling:
+
+		if ProfileStore.IsCriticalState == false then
+			if #IssueQueue >= CRITICAL_STATE_ERROR_COUNT then
+				ProfileStore.IsCriticalState = true
+				ProfileStore.OnCriticalToggle:Fire(true)
+				CriticalStateStart = os.clock()
+				warn(`[{script.Name}]: Entered critical state`)
+			end
+		else
+			if #IssueQueue >= CRITICAL_STATE_ERROR_COUNT then
+				CriticalStateStart = os.clock()
+			elseif os.clock() - CriticalStateStart > CRITICAL_STATE_EXPIRE then
+				ProfileStore.IsCriticalState = false
+				ProfileStore.OnCriticalToggle:Fire(false)
+				warn(`[{script.Name}]: Critical state ended`)
+			end
+		end
+
+		-- Issue queue:
+
+		while true do
+			local issue_time = IssueQueue[1]
+			if issue_time == nil then
+				break
+			elseif os.clock() - issue_time > CRITICAL_STATE_ERROR_EXPIRE then
+				table.remove(IssueQueue, 1)
+			else
+				break
+			end
+		end
+
+	end)
+
+	-- Release all loaded profiles when the server is shutting down:
 
 	task.spawn(function()
 
-		local new_state = "NoAccess"
-
-		local status, message = pcall(function()
-			-- This will error if current instance has no Studio API access:
-			DataStoreService:GetDataStore("____PS"):SetAsync("____PS", os.time())
-		end)
-
-		local no_internet_access = status == false and string.find(message, "ConnectFail", 1, true) ~= nil
-
-		if no_internet_access == true then
-			warn(`[{script.Name}]: No internet access - check your network connection`)
-		end
-
-		if status == false and
-			(string.find(message, "403", 1, true) ~= nil or -- Cannot write to DataStore from studio if API access is not enabled
-				string.find(message, "must publish", 1, true) ~= nil or -- Game must be published to access live keys
-				no_internet_access == true) then -- No internet access
-
-			new_state = if no_internet_access == true then "NoInternet" else "NoAccess"
-			print(`[{script.Name}]: Roblox API services unavailable - data will not be saved`)
-		else
-			new_state = "Access"
-			print(`[{script.Name}]: Roblox API services available - data will be saved`)
-		end
-
-		DataStoreState = new_state
-		ProfileStore.DataStoreState = new_state
-
-	end)
-
-else
-	
-	DataStoreState = "Access"
-	ProfileStore.DataStoreState = "Access"
-	
-end
-
--- Update loop:
-
-RunService.Heartbeat:Connect(function()
-
-	-- Auto saving:
-
-	local auto_save_list_length = #AutoSaveList
-	if auto_save_list_length > 0 then
-		local auto_save_index_speed = AUTO_SAVE_PERIOD / auto_save_list_length
-		local os_clock = os.clock()
-		while os_clock - LastAutoSave > auto_save_index_speed do
-			LastAutoSave = LastAutoSave + auto_save_index_speed
-			local profile = AutoSaveList[AutoSaveIndex]
-			if os_clock - profile.load_timestamp < AUTO_SAVE_PERIOD / 2 then
-				-- This profile is freshly loaded - auto saving immediately is not necessary:
-				profile = nil
-				for _ = 1, auto_save_list_length - 1 do
-					-- Move auto save index to the right:
-					AutoSaveIndex = AutoSaveIndex + 1
-					if AutoSaveIndex > auto_save_list_length then
-						AutoSaveIndex = 1
-					end
-					profile = AutoSaveList[AutoSaveIndex]
-					if os_clock - profile.load_timestamp >= AUTO_SAVE_PERIOD / 2 then
-						break
-					else
-						profile = nil
-					end
-				end
-			end
-			-- Move auto save index to the right:
-			AutoSaveIndex = AutoSaveIndex + 1
-			if AutoSaveIndex > auto_save_list_length then
-				AutoSaveIndex = 1
-			end
-			-- Perform save call:
-			if profile ~= nil then
-				task.spawn(SaveProfileAsync, profile) -- Auto save profile in new thread
-			end
-		end
-	end
-
-	-- Critical state handling:
-
-	if ProfileStore.IsCriticalState == false then
-		if #IssueQueue >= CRITICAL_STATE_ERROR_COUNT then
-			ProfileStore.IsCriticalState = true
-			ProfileStore.OnCriticalToggle:Fire(true)
-			CriticalStateStart = os.clock()
-			warn(`[{script.Name}]: Entered critical state`)
-		end
-	else
-		if #IssueQueue >= CRITICAL_STATE_ERROR_COUNT then
-			CriticalStateStart = os.clock()
-		elseif os.clock() - CriticalStateStart > CRITICAL_STATE_EXPIRE then
-			ProfileStore.IsCriticalState = false
-			ProfileStore.OnCriticalToggle:Fire(false)
-			warn(`[{script.Name}]: Critical state ended`)
-		end
-	end
-
-	-- Issue queue:
-
-	while true do
-		local issue_time = IssueQueue[1]
-		if issue_time == nil then
-			break
-		elseif os.clock() - issue_time > CRITICAL_STATE_ERROR_EXPIRE then
-			table.remove(IssueQueue, 1)
-		else
-			break
-		end
-	end
-
-end)
-
--- Release all loaded profiles when the server is shutting down:
-
-task.spawn(function()
-
-	while DataStoreState == "NotReady" do
-		task.wait()
-	end
-
-	if DataStoreState ~= "Access" then
-
-		game:BindToClose(function()
-			ProfileStore.IsClosing = true
-			task.wait() -- Mock shutdown delay
-		end)
-
-		return -- Don't wait for profiles to properly save in mock mode so studio could end the simulation faster
-
-	end
-
-	game:BindToClose(function()
-
-		ProfileStore.IsClosing = true
-
-		-- Release all active profiles:
-		-- (Clone AutoSaveList to a new table because AutoSaveList changes when profiles are released)
-
-		local on_close_save_job_count = 0
-		local active_profiles = {}
-		for index, profile in ipairs(AutoSaveList) do
-			active_profiles[index] = profile
-		end
-
-		-- Release the profiles; Releasing profiles can trigger listeners that release other profiles, so check active state:
-		for _, profile in ipairs(active_profiles) do
-			if profile:IsActive() == true then
-				on_close_save_job_count = on_close_save_job_count + 1
-				task.spawn(function() -- Save profile on new thread
-					SaveProfileAsync(profile, true, nil, "Shutdown")
-					on_close_save_job_count = on_close_save_job_count - 1
-				end)
-			end
-		end
-
-		-- Yield until all active profile jobs are finished:
-		while on_close_save_job_count > 0 or ActiveProfileLoadJobs > 0 or ActiveProfileSaveJobs > 0 do
+		while DataStoreState == "NotReady" do
 			task.wait()
 		end
 
-		return -- We're done!
+		if DataStoreState ~= "Access" then
+
+			game:BindToClose(function()
+				ProfileStore.IsClosing = true
+				task.wait() -- Mock shutdown delay
+			end)
+
+			return -- Don't wait for profiles to properly save in mock mode so studio could end the simulation faster
+
+		end
+
+		game:BindToClose(function()
+
+			ProfileStore.IsClosing = true
+
+			-- Release all active profiles:
+			-- (Clone AutoSaveList to a new table because AutoSaveList changes when profiles are released)
+
+			local on_close_save_job_count = 0
+			local active_profiles = {}
+			for index, profile in ipairs(AutoSaveList) do
+				active_profiles[index] = profile
+			end
+
+			-- Release the profiles; Releasing profiles can trigger listeners that release other profiles, so check active state:
+			for _, profile in ipairs(active_profiles) do
+				if profile:IsActive() == true then
+					on_close_save_job_count = on_close_save_job_count + 1
+					task.spawn(function() -- Save profile on new thread
+						SaveProfileAsync(profile, true, nil, "Shutdown")
+						on_close_save_job_count = on_close_save_job_count - 1
+					end)
+				end
+			end
+
+			-- Yield until all active profile jobs are finished:
+			while on_close_save_job_count > 0 or ActiveProfileLoadJobs > 0 or ActiveProfileSaveJobs > 0 do
+				task.wait()
+			end
+
+			return -- We're done!
+
+		end)
 
 	end)
 
-end)
+end
 
 return ProfileStore
