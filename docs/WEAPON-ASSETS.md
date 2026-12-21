@@ -1,8 +1,10 @@
 # Weapon assets
 
 How a weapon of the environment library becomes a single Roblox weapon asset.
-Status: one candidate (the Human longsword), exported headless only. **Nothing here is
-imported into Studio or uploaded.**
+Status: the v1 Human longsword FBX was imported in a disposable Studio place and uploaded
+by the owner to their own account (asset 127547414040683, moderation Approved; recorded
+from the owner's Studio session, not re-checked here). v2 (textures) and v3 (hero
+candidate, see "v3 hero") are local candidates only: **not imported, not uploaded**.
 
 ## Pipeline
 
@@ -22,7 +24,8 @@ imported into Studio or uploaded.**
    no Lcl Rotation, a colour layer and (for blade axis -Z) the blade tip at negative z.
    FBX and previews go to the git-ignored `assets/export/handoff/<asset-id>/` and
    `assets/previews/<asset-id>/`.
-4. **Local Studio import test** - in a disposable test place only (see below). Not done.
+4. **Local Studio import test** - in a disposable test place only (see below). Done once
+   for v1 by the owner (see "Studio-measured importer behaviour"); not done for v2/v3.
 5. **Upload** - only with the owner's explicit approval, each time. Uploads are permanent
    and moderated. Record asset ID, provenance and moderation in the asset catalog.
 
@@ -42,9 +45,15 @@ Run with `PYTHONDONTWRITEBYTECODE=1`. The candidate was generated with Blender 5
 
 ## Conventions
 
-- 1 Blender unit = 1 m; 1 stud = 0.28 m. Stud values assume the 3D Importer's
-  **Mesh Scale Unit = Meter** (unverified). Raw FBX vertices are centimetres
-  (`UnitScaleFactor` 1.0 = cm), e.g. the blade tip is raw z = -105.0.
+- 1 Blender unit = 1 m; 1 stud = 0.28 m. Raw FBX vertices are centimetres
+  (`UnitScaleFactor` 1.0 = cm), e.g. the v1 blade tip is raw z = -105.0. **Studio-measured
+  (v1):** the FBX arrives 28x too big (cm read as studs); `ScaleTo(1/28)` gives the spec
+  size. Stud values in the specs are the intended size after that correction.
+- **Studio-measured importer flip (v1):** the RENDERED blade tip lands on part-local +Z
+  although the FBX blade is on exported -Z, i.e. the importer effectively rotates 180
+  degrees about Y (X and Z mirrored; the guard gem exported on -X appears on +X).
+  EditableMesh vertex data does not show this; only rendering does. Vertex colours render;
+  MeshParts are centred on the bbox.
 - The FBX export uses `axis_forward=-Z, axis_up=Y`: Blender (x, y, z) becomes exported
   (x, z, -y).
 - **Grip** - in the source and in Blender the hand grip is at the origin (ROOT empty at
@@ -72,7 +81,7 @@ The Roblox importer centres a MeshPart on its bounding box (assumption also used
 `assets/specs/characters-human-v2-attachments.json`). The mesh alone therefore cannot put
 the Handle pivot at the hand: **the pivot is the bbox centre**. The Grip owner must use the
 offsets relative to the bbox centre recorded in the spec (`exportedCoordinates.relativeToBboxCentre`).
-For the longsword (exported axes, Studio-unverified):
+For the longsword v1 (exported axes; bbox centring and the X/Z flip were later measured in Studio, see below):
 
 | Point | Exported (m) | Relative to bbox centre (m) | Relative (studs) |
 | --- | --- | --- | --- |
@@ -86,8 +95,9 @@ named exactly `Neutral | steel` (matches the builder's loft from 0.17 to 1.05 m)
 
 ### Studio import steps (to do, disposable test place only)
 
-1. 3D Importer, Mesh Scale Unit = Meter; check size (about 0.33 x 1.46 x 4.52 studs) and
-   that the blade points along -Z.
+1. 3D Importer; correct the measured 28x scale (`ScaleTo(1/28)`), then check size (about
+   0.33 x 1.46 x 4.52 studs for v1). v1 renders with the blade on part-local +Z (importer
+   flip, see Conventions); v3 is exported pre-flipped (see "v3 hero").
 2. Name the MeshPart `Handle`; it is vertex-coloured, not textured. There is no emissive
    material on this asset (the gems are plain `Greenvale | steel blue`), so no Neon step.
 3. Add an Attachment `Blade` at the bladeTip offset (or between base and tip as the melee
@@ -183,11 +193,70 @@ check vertex colours vs. SurfaceAppearance, ViewportFrame icon look, LightingSty
 frame time. Record asset IDs, licence and moderation in the asset catalog. Lighting
 writers stay the two existing owners (EldoriaDayNight / EldoriaWeatherFX).
 
+## v3 hero
+
+Asset id `eldoria-weapon-longsword-v3`, status `candidate - not uploaded`. Owner decision
+2026-12-21: improve the sword first, then export once with the corrected orientation; no
+second upload of v1. Generator `tools/gen/build_longsword_v3.py` (imports
+`bake_weapon_textures.py`, `export_weapon.py` and `export_vertex_colors.py` unedited).
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 blender --background --factory-startup --disable-autoexec \
+  --python-exit-code 1 --python tools/gen/build_longsword_v3.py -- [--force] [--single-bake]
+```
+
+- **Geometry** - built from scratch (procedural tables, own design), not from the library
+  or v1/v2. 1096 triangles (cap 1500), four material slots in the v1 order. Blade 0.132 m
+  wide (v1 0.096, +37.5%) with a clipped-diamond section, honed edge bevels and a geometric
+  fuller that runs out before the point; crossguard 0.448 m (v1 0.408, +9.8%) with flared,
+  scrolled ends and a raised emblem plate with a cabochon on BOTH faces (identical, so the
+  importer flip does not move it); faceted octagonal pommel with cabochons on both faces;
+  oval smooth leather grip between two gold ferrules. Length 1.315 m (v1 1.265, +4%).
+  Two builds give the same mesh hash before UV/bake.
+- **Dropped to stay well inside 1500 triangles** - grip ridge/wrap geometry and engraving
+  geometry (both in the maps instead), rivets/pins, separate finial knobs on the guard
+  ends, a second gem pair on the guard arms.
+- **Surface** - own v3 bake materials, v2 bake recipe otherwise (one UV layer, Cycles CPU
+  seed 0, 64 samples, no denoise, no adaptive sampling, OpenGL normal, 1024 PNG, two bakes
+  hashed identical). Gold: procedural arc/scroll engraving and sunburst rays around the
+  emblem cabochon in colour, roughness and normal (gold only); edge wear as a soft
+  10 mm Bevel-node gradient. Steel: scratches in colour and roughness only (flat steel
+  normal texels stay exactly (128,128,255)), lighter honed edges and rim gradient, darker
+  fuller. All materials: painted warm key / cool shadow tint and a wide-AO gradient in the
+  colour map. Checks: UVs 0..1, 0 overlaps, 99 islands; OpenGL sign test 624/655 (Y) and
+  640/668 (X); metalness only 0/255.
+- **Orientation** - the .blend keeps the v1/v2 axes (blade Blender +Y). The export copy is
+  turned 180 degrees about Blender Z, so the FBX has the blade on exported **+Z** (raw tip
+  z = +107.5 cm, asserted against the steel tip and the full predicted bbox). With the
+  Studio-measured X/Z flip this **predicts** the rendered blade tip on part-local **-Z**,
+  flat faces +/-X, width along Y. Predicted rendered offsets from the bbox centre (pivot):
+  grip (0, 0, +1.491) studs, bladeBase (0, 0, +0.902), bladeTip (0, 0, -2.348). **Predicted
+  from the v1 Studio measurement, not yet verified for v3.**
+- **Exports** (git-ignored) - `assets/export/handoff/<id>/<id>.fbx` (vertex colours via
+  `export_vertex_colors.export(bake_space_transform=True)`, 4 materials, 4 distinct colours)
+  and `<id>-textured.fbx` (own export call, `colors_type="NONE"`, one material slot, one UV
+  layer, no colour layer). Both: one Model `Handle`, no Lcl properties, cm units. Maps in
+  `assets/export/textures/<id>/`, previews in `assets/previews/<id>/`.
+- **Concept comparison (words only, rule LS-5)** - shape: v3 closes most of the blade gap
+  (broad, fullered blade) and adds flared/scrolled guard ends, an emblem plate and a more
+  ornate pommel, but the guard arms are still slimmer and less chunky than the concept and
+  the scrolls read as thin hooks; the pommel is faceted rather than sculpted. Surface: the
+  painted gradients and engraving help, but the engraving reads as generic procedural
+  circles, not designed ornament, the blade rim-light is still weaker than the concept's
+  painted highlight, and the blade value range is grey rather than bright silver.
+- **Not verified** - Studio import and rendering of either v3 FBX (orientation, 28x scale,
+  pivot), SurfaceAppearance look, ViewportFrame icon look, vertex colours vs.
+  SurfaceAppearance. No upload, no SurfaceAppearance setup, no `src/` or Grip data.
+
 ## Not done
 
-- No Studio import, no upload, no `Tool`/`Tool.Grip`, no attachments, no Luau or registry
-  changes, no other weapons.
-- Orientation, pivot centring, import scale and vertex-colour appearance are verified in
-  Blender/FBX space only, not in Studio.
+- This slice (v3) did no Studio import and no upload; v1 (asset 127547414040683) was
+  uploaded by the owner to their own account and imported only into a disposable place
+  (not the Eldoria place). No `Tool.Grip` data in the repo (the melee session owns it), no
+  attachments, no Luau or registry changes, no other weapons. The frozen v1 spec still
+  reads "not imported, not uploaded" because it is not edited.
+- v1 only: import scale (28x), the X/Z flip, bbox centring and vertex colours were
+  measured in Studio by the owner. v2/v3 orientation, pivot and appearance are verified in
+  Blender/FBX space only (v3: predicted from the v1 measurement).
 - `--blade-axis +Y` is not verified. `--roll 180` was run once headless (guard gem on
   exported +X, blade still -Z); no output of it is kept.
