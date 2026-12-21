@@ -282,6 +282,22 @@ end
 -- ========================= TOOLS / EQUIP =========================
 
 local VisualAssets = require(game:GetService("ServerStorage").EldoriaAssets.AssetLibrary)
+local WeaponGrips = require(ReplicatedStorage.Eldoria.WeaponGrips)
+
+-- Prototype tools only (approved templates keep their authored Grip); data in WeaponGrips.luau.
+local function prototypeGrip(weaponType)
+	local grip = WeaponGrips.get(weaponType)
+	return CFrame.new(grip.gripPosX, grip.gripPosY, grip.gripPosZ)
+		* CFrame.Angles(math.rad(grip.gripPitchDeg), 0, 0)
+end
+
+-- Prototype axe (weaponType "axe", generic branch): head ("Blade") on the handle axis, 2.7 studs in total (was 6,
+-- then 3.8). Head centre = -(handle half length + head half length). The handle behind the right hand was cut to
+-- 0.3 studs (with WeaponGrips axe gripPosZ 0.55; hand-to-head-tip reach unchanged at 2.4) because the butt touched
+-- torso/thigh in Studio. Reasoning: docs/MELEE-ANIMATION.md, Held-weapon grip.
+local AXE_HANDLE_SIZE = Vector3.new(0.35, 0.35, 1.7)
+local AXE_HEAD_SIZE = Vector3.new(0.45, 0.45, 1.0)
+local AXE_HEAD_Z = -1.35
 
 local function makeToolInstance(player, itemId)
 	-- G2b-2b-2: no ledger entry => no Tool (starter kit, persistence EquippedTools, hotbar equip).
@@ -328,18 +344,19 @@ local function makeToolInstance(player, itemId)
 		local handle =
 			part("Handle", Vector3.new(0.4, 0.4, 1.4), Color3.fromRGB(90, 60, 40), Enum.Material.Wood)
 		local pieces = {
-			{ part("Guard", Vector3.new(1.6, 0.25, 0.3), data.Color, Enum.Material.Metal), -0.85 },
+			-- Edge axis = Handle Y (Handle -Y faces forward at idle); flats face +-X. See docs/MELEE-ANIMATION.md.
+			{ part("Guard", Vector3.new(0.25, 1.6, 0.3), data.Color, Enum.Material.Metal), -0.85 },
 			{
 				part(
 					"Blade",
-					Vector3.new(0.3, 0.12, 3.4),
+					Vector3.new(0.12, 0.3, 3.4),
 					Color3.fromRGB(220, 220, 230),
 					Enum.Material.Metal
 				),
 				-2.7,
 			},
 		}
-		tool.Grip = CFrame.Angles(math.rad(-50), 0, 0) -- blade tilts ~45 degrees up-forward
+		tool.Grip = prototypeGrip(data.weaponType) -- blade tilt from vertical = pitch + 90
 		for _, entry in ipairs(pieces) do
 			local piece = entry[1]
 			piece.CFrame = handle.CFrame * CFrame.new(0, 0, entry[2])
@@ -349,9 +366,10 @@ local function makeToolInstance(player, itemId)
 			weld.Parent = piece
 		end
 	elseif not weaponTemplate then
+		local isAxe = data.weaponType == "axe" -- pickaxe and staff keep the 1x1x4 + 0.6x0.6x2 build
 		local handle = Instance.new("Part")
 		handle.Name = "Handle"
-		handle.Size = Vector3.new(1, 1, 4)
+		handle.Size = if isAxe then AXE_HANDLE_SIZE else Vector3.new(1, 1, 4)
 		handle.Color = data.Color
 		handle.Material = Enum.Material.Metal
 		handle.Parent = tool
@@ -359,11 +377,11 @@ local function makeToolInstance(player, itemId)
 		-- Blade tip so the weapon is visible in hand
 		local tip = Instance.new("Part")
 		tip.Name = "Blade"
-		tip.Size = Vector3.new(0.6, 0.6, 2)
+		tip.Size = if isAxe then AXE_HEAD_SIZE else Vector3.new(0.6, 0.6, 2)
 		tip.Color = Color3.fromRGB(220, 220, 230)
 		tip.Material = Enum.Material.Metal
 		tip.CanCollide = false
-		tip.CFrame = handle.CFrame * CFrame.new(0, 0, -3)
+		tip.CFrame = handle.CFrame * CFrame.new(0, 0, if isAxe then AXE_HEAD_Z else -3)
 		tip.Parent = tool
 		local weld = Instance.new("WeldConstraint")
 		weld.Part0 = handle
@@ -372,7 +390,7 @@ local function makeToolInstance(player, itemId)
 		-- Melee prototypes (ItemData.weaponType set: sword/axe) tilt the blade up-forward like the sword;
 		-- pickaxe and staff have no weaponType and keep the default grip.
 		if data.weaponType ~= nil then
-			tool.Grip = CFrame.Angles(math.rad(-50), 0, 0)
+			tool.Grip = prototypeGrip(data.weaponType)
 		end
 	else
 		local handle = tool.Handle

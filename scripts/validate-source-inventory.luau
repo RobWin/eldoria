@@ -30,6 +30,7 @@ local expected = {
 	"src/shared/Eldoria/MeleeCombo.luau",
 	"src/shared/Eldoria/MeleeAnimations.luau",
 	"src/shared/Eldoria/MeleePoseData.luau",
+	"src/shared/Eldoria/WeaponGrips.luau",
 	"src/shared/Eldoria/TrailMarkers.luau",
 	"src/shared/Eldoria/MeleePoseDriver.luau",
 	"src/client/MeleeAnimator.luau",
