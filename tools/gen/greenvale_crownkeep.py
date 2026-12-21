@@ -258,7 +258,8 @@ def build_wall_breach():
         w = min(rng.uniform(0.7, 1.2), 9.4 - x)
         t = abs((x + w / 2) - 6.7) / 2.7
         h = max(1.0, min(WALK - 0.4, 1.1 + 4.9 * t * t + rng.uniform(-0.3, 0.4)))
-        prof = [(yc - 1.55, 0), (yc + 1.55, 0), (yc + 1.0, 1.4), (yc + 1.0, h), (yc - 1.0, h), (yc - 1.0, 1.4)]
+        z1 = min(1.4, h * 0.7)     # batter break stays below the broken top (h can be < 1.4 m)
+        prof = [(yc - 1.55, 0), (yc + 1.55, 0), (yc + 1.0, z1), (yc + 1.0, h), (yc - 1.0, h), (yc - 1.0, z1)]
         C.slab(a, f"breach course {k}", prof, w, st if k % 2 else dk, loc=(x + w / 2, 0, 0), axis="X", bevel=0.03)
         C.foliage(a, f"breach moss {k}", rng.uniform(0.3, 0.5), moss, loc=(x + w / 2, yc + rng.uniform(-0.5, 0.5), h + 0.05), seed=7160 + k, lobes=2, detail=0, squash=0.4, jag=0.2)
         heights.append((x, w, h))
@@ -456,27 +457,41 @@ def build_distant():
     st, rf = G("stone"), G("roof_red")
     rng = random.Random(7601)
 
-    def lp_tower():
+    def lp_tower(flat=False):
         pr = [(0, 0), (4.1, 0), (3.4, 8.0), (3.95, 8.7), (4.3, 9.3), (0.0, 9.3)]
         C.lathe(a, "tower", pr, st, loc=(MOD, MOD, 0), sides=6, smooth=False)
-        C.lathe(a, "tower roof", [(4.3, 9.3), (0.0, 15.7)], rf, loc=(MOD, MOD, 0), sides=6, smooth=False)
-        C.lathe(a, "pole", [(0.0, 15.5), (0.09, 15.5), (0.09, 17.2), (0.0, 17.2)], st, loc=(MOD + 0.25, MOD + 0.1, 0), sides=3, smooth=False)
+        if not flat:
+            C.lathe(a, "tower roof", [(4.3, 9.3), (0.0, 15.7)], rf, loc=(MOD, MOD, 0), sides=6, smooth=False)
+            C.lathe(a, "pole", [(0.0, 15.5), (0.09, 15.5), (0.09, 17.2), (0.0, 17.2)], st, loc=(MOD + 0.25, MOD + 0.1, 0), sides=3, smooth=False)
+        else:   # variant b: roofless, a few stub merlons, short pole
+            for k, t in enumerate((10, 60, 150, 200, 250, 310)):
+                bx(a, f"stump {k}", (0.9, 0.5, 0.9 if k % 2 else 0.4), st, loc=(MOD + 3.8 * math.cos(math.radians(t)), MOD + 3.8 * math.sin(math.radians(t)), 9.75), rot=(0, 0, t + 90))
+            C.lathe(a, "pole", [(0.0, 9.3), (0.09, 9.3), (0.09, 12.9), (0.0, 12.9)], st, loc=(MOD - 1.0, MOD + 0.6, 0), sides=3, smooth=False)
         bx(a, "stub x", (MOD, 2.0, WALK + 0.9), st, loc=(1.5 * MOD, MOD / 2, (WALK + 0.9) / 2))
         bx(a, "stub y", (2.0, MOD, WALK + 0.9), st, loc=(MOD / 2, MOD + MOD / 2, (WALK + 0.9) / 2))
 
-    def notched(length, z, h, depth, yc, merlons):
-        """Crenellated wall silhouette as one extruded outline (x, z), centred on yc."""
+    def notched(length, z, h, depth, yc, merlons, x0=0.0):
+        """Crenellated wall silhouette as one extruded outline (x, z), centred on yc, starting at x0."""
         w = length / (merlons * 2)
-        pts = [(0, 0), (length, 0)]
-        xcur = length
+        pts = [(x0, 0), (x0 + length, 0)]
+        xcur = x0 + length
         for i in range(merlons):
             pts += [(xcur, z), (xcur, z + h), (xcur - w, z + h), (xcur - w, z)]
             xcur -= 2 * w
-        pts += [(0, z)]
+        pts += [(x0, z)]
         C.slab(a, "wall", pts, depth, st, loc=(0, yc, 0), axis="Y")
 
     def lp_wall():
         notched(3 * MOD, WALK, 0.9, 2.4, MOD / 2, 6)
+
+    def lp_wall_breach():
+        notched(4.0, WALK, 0.9, 2.4, MOD / 2, 2)
+        notched(3 * MOD - 9.4, WALK, 0.9, 2.4, MOD / 2, 2, x0=9.4)
+        bx(a, "breach low", (5.4, 2.4, 1.4), st, loc=(6.7, MOD / 2, 0.7))
+        bx(a, "breach step", (1.8, 2.4, 3.0), st, loc=(4.9, MOD / 2, 1.5))
+
+    def lp_tower_b():
+        lp_tower(flat=True)
 
     def lp_gate():
         for xa, xb in ((0.2, 6.72 - 1.5), (6.72 + 1.5, 3 * MOD - 0.2)):
@@ -502,10 +517,10 @@ def build_distant():
     # (name, builder, cell origin (cells), cell size, rot deg about block centre, canonical block size (m))
     specs = [("tower-sw", lp_tower, (0, 0), (2, 2), 0, (2 * MOD, 2 * MOD)),
              ("tower-se", lp_tower, (5, 0), (2, 2), 90, (2 * MOD, 2 * MOD)),
-             ("tower-ne", lp_tower, (5, 5), (2, 2), 180, (2 * MOD, 2 * MOD)),
+             ("tower-ne", lp_tower_b, (5, 5), (2, 2), 180, (2 * MOD, 2 * MOD)),
              ("tower-nw", lp_tower, (0, 5), (2, 2), 270, (2 * MOD, 2 * MOD)),
              ("gatehouse", lp_gate, (2, 0), (3, 2), 0, (3 * MOD, 2 * MOD)),
-             ("wall-west", lp_wall, (0, 2), (1, 3), -90, (3 * MOD, MOD)),
+             ("wall-west", lp_wall_breach, (0, 2), (1, 3), -90, (3 * MOD, MOD)),
              ("wall-east", lp_wall, (6, 2), (1, 3), 90, (3 * MOD, MOD)),
              ("wall-back", lp_wall, (2, 6), (3, 1), 180, (3 * MOD, MOD)),
              ("keep", lp_keep, (2, 3), (3, 3), 0, (3 * MOD, 3 * MOD))]

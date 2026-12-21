@@ -103,6 +103,34 @@ def scene(distant, out, figure_at):
     render(out / f"{tag}-far.png", (-700, -900, 160), (56, 56, 25), 50)
 
 
+def scene_join(out):
+    """rampart-stair + wall-straight + wall-straight in line (stair top landing meets the wall walk)."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.render.engine = "BLENDER_WORKBENCH"
+    sc.render.image_settings.file_format = "PNG"
+    sc.view_settings.view_transform = "Standard"
+    sh = sc.display.shading
+    sh.light, sh.color_type, sh.show_cavity, sh.show_shadows = "STUDIO", "TEXTURE", True, True
+    w = bpy.data.worlds.new("w")
+    w.color = (0.55, 0.65, 0.78)
+    sc.world = w
+    put(load("rampart-stair"), 0, (48.0, 16.0), (0, 0))
+    put(load("wall-straight"), 0, (48.0, 16.0), (3, 0))
+    put(load("wall-breach"), 0, (48.0, 16.0), (6, 0))
+    fig = bpy.data.meshes.new("fig")
+    fig.from_pydata([(-0.9, -0.5, 0), (0.9, -0.5, 0), (0.9, 0.5, 0), (-0.9, 0.5, 0), (-0.9, -0.5, 5.2), (0.9, -0.5, 5.2), (0.9, 0.5, 5.2), (-0.9, 0.5, 5.2)],
+                    [], [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    fo = bpy.data.objects.new("scale figure 5.2 studs", fig)
+    fig.materials.append(mat("fig", (0.9, 0.2, 0.9)))
+    fo.location = (6.0, 12.0, 0.0)
+    sc.collection.objects.link(fo)
+    render(out / "join-front.png", (72, -140, 30), (72, 8, 14), 40)
+    render(out / "join-three-quarter.png", (-60, -100, 70), (72, 8, 12), 40)
+    render(out / "join-rear.png", (72, 150, 30), (72, 8, 14), 40)
+
+
 out = REPO / "assets/previews/crownkeep-assembly"
 scene(False, out, (56.0, -6.0, 0.0))
 scene(True, out, (56.0, -6.0, 0.0))
+scene_join(out)
