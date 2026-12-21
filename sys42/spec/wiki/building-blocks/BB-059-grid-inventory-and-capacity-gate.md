@@ -43,6 +43,10 @@ Slice G3b-2B wires the handler into `src/server/EldoriaServer.server.luau`: ONE 
 
 Slice G3c-2 replaces the `not_allowed` stub for `lootTake`, `lootTakeAll` and `lootClose` in `InventoryCommands` with optional deps routed to the ground bag viewer ([[BB-061-eldoria-ground-bags]]). Loot ops cost one rate token, carry no rev and trigger no handler resync; a take answering `ok` sends nothing more (the service pushes), any other code is rejected from `not_found`, `not_allowed`, `out_of_range`, `full`, `unavailable` (unknown codes, raises and missing deps become `unavailable`; `busy` is never emitted). `lootClose` is never rejected and is answered with `lootClosed` (once per empty-bucket period while the rate bucket is empty). Contract in `docs/INVENTORY-PROTOCOL.md`. Covered by `tests/shared/InventoryCommandsCases.luau` (Lune only, including text guards on the EldoriaServer wiring); a Studio smoke test on the disposable copy passed for open, single take and close; Escape and take-all remain UNVERIFIED.
 
+## S2b-2b equipment wiring addendum (Studio UNVERIFIED)
+
+The Port builds the server equipment owner (`src/server/EquipmentOwner.luau`) on its own gate and grants (`Port.startEquipment`), exposes `Port.equip`/`Port.unequip`, adds the worn pieces to `Port.gridSnapshot`, merges the hardcore equipment death drop into `drainForDeath` and spills worn pieces on `Port.replace`. `InventoryCommands` routes `equip`/`unequip` after the stale check. Covered by Lune tests and text guards only. Release blockers: equipped items are not persisted (#12) and the reverse two-handed guard (S2b-2c) is open.
+
 ## Quality / Performance
 
 See [[QR-021-prevent-unsafe-inventory-and-trade-commands]] and the [architecture review](https://github.com/RobWin/eldoria/blob/main/docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md).
