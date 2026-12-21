@@ -8,16 +8,29 @@
 
 	Contract
 	  * The player inventory passed in is a count table { [itemId] = count }. Every result holds
-	    fresh copies; inputs are never mutated. On failure nothing changes. Both authorities
-	    (inventory and settlement section) are planned first and returned together, or neither.
+	    fresh copies (exception: migrate, below); inputs are never mutated. On failure nothing
+	    changes. Both authorities (inventory and settlement section) are planned first and returned
+	    together, or neither.
 	  * Section (provisional, version 1):
 	      { SchemaVersion = 1, revision = int, workbenchLevel = int (1..3, starts at 1),
 	        stash = { capacity = 20 (max stacks), instances = { { instanceId, itemId, quantity, secured } } },
 	        ledger = { compact outcome entries, bounded to the last 32 } }
 	    Unknown fields are kept untouched by normalize and by every operation.
 	  * Results: { ok = true, inventory, section, replayed } or { ok = false, reason }.
-	    Malformed input (wrong types, NaN, infinite, fractional, negative) yields ok = false and
-	    never throws.
+	    Malformed input (wrong types, NaN, infinite, fractional, negative, counts above 1e9) yields
+	    ok = false and never throws. Extra reasons: 'quantity-overflow' (withdraw would push an
+	    inventory count above 1e9), 'invalid-catalog' (also for a catalog maxStack above 1e9).
+	    The only function that may throw is normalize, and only for a section the bounded walk
+	    rejects (see Bounded walk); it raises a clear error and does not mutate its input.
+	  * Bounded walk: every section is walked before it is read or copied (validate, therefore every
+	    operation and migrate; normalize before copying). Depth cap MAX_WALK_DEPTH = 12 (tables), visit
+	    budget MAX_WALK_VISITS = 16384 (every table AND every scalar value counts one visit), no
+	    visited set (the depth cap catches cycles, the budget catches shared-reference fan-out), table
+	    keys are rejected outright (only string/number/boolean keys). Measured legal maximum (1000
+	    instances, 32 ledger entries with 7 fields): table depth 4, 5264 visits, so the caps leave
+	    about 3x headroom. Unknown fields count against the budget; the budget is the effective size
+	    limit for them. A failed walk is 'malformed-section' for operations and validate reason
+	    'section exceeds depth/visit bound'. Tables with metatables or throwing __index are out of scope.
 	  * Revision: expectedRevision must equal section.revision ('stale-revision'); each success adds 1.
 	  * Idempotency: the ledger lives in the same profile record as the section. It is checked FIRST
 	    (before the revision check). The same opId with identical parameters returns ok = true,
@@ -30,7 +43,8 @@
 	  * Deposit is BLOCKED by default ('deposit-not-enabled'). Only items the caller's policy attests
 	    as already secured ({ securedItems = { [itemId] = true } }) are accepted; the extraction
 	    contract (#1/#3) sets secured, not this module. Settlement-held instances stay secured = true;
-	    a stash containing an instance with secured = false is 'malformed-stash' for deposit.
+	    a stash containing an instance with secured = false is 'malformed-stash' for deposit and
+	    withdraw (withdraw checks it after the replay check, so replays still work).
 	  * Stack limit comes from the catalog definition maxStack (tools: 1). New instance ids are
 	    deterministic: 'stash-' .. opId .. '-' .. n; a clash is 'instance-id-collision' (possible
 	    after ledger eviction).
@@ -38,6 +52,10 @@
 	    instances. It does not check the player's carrying capacity (owner of that rule: grid/inventory).
 	  * Upgrade: workbench level 1->2 costs Wood 20 + Stone 10, 2->3 costs Stone 30 + Herb 10, paid
 	    from the player inventory (not the stash). Only the level changes.
+
+	  * migrate returns a SHALLOW copy of the profile when it adds the default section (nested tables
+	    of other systems are shared by reference, not copied), the SAME profile reference when the
+	    existing section is valid, and the original profile plus an issue when it is malformed.
 
 	Not here: session lock / fencing / durable commit (belongs to #12, persistence store decision
 	pending), authority over who may call, and any transport.
@@ -77,16 +95,58 @@ Settlement.UPGRADE_COSTS = {
 
 local MAX_QUANTITY = 1000000000
 local MAX_CAPACITY = 1000
+Settlement.MAX_WALK_DEPTH = 12
+Settlement.MAX_WALK_VISITS = 16384
 
+local WALK_REASON = "section exceeds depth/visit bound"
+local WALK_KEY_REASON = "section has a non-scalar table key"
+
+-- Copies values only (never table keys). Callers must have walked the data first.
 local function deepCopy(value: any): any
 	if type(value) ~= "table" then
 		return value
 	end
 	local copy = {}
 	for k, v in pairs(value) do
-		copy[deepCopy(k)] = deepCopy(v)
+		copy[k] = deepCopy(v)
 	end
 	return copy
+end
+
+-- Bounded walk over a settlement section: (ok, reason). No visited set on purpose.
+local function boundedWalk(root: any): (boolean, string?)
+	local visits = 0
+	local maxDepth, maxVisits = Settlement.MAX_WALK_DEPTH, Settlement.MAX_WALK_VISITS
+	local reason: string? = nil
+	local function visit(value: any, depth: number): boolean
+		visits += 1
+		if visits > maxVisits then
+			reason = WALK_REASON
+			return false
+		end
+		if type(value) ~= "table" then
+			return true
+		end
+		if depth > maxDepth then
+			reason = WALK_REASON
+			return false
+		end
+		for k, v in pairs(value) do
+			local kt = type(k)
+			if kt ~= "string" and kt ~= "number" and kt ~= "boolean" then
+				reason = WALK_KEY_REASON
+				return false
+			end
+			if not visit(v, depth + 1) then
+				return false
+			end
+		end
+		return true
+	end
+	if visit(root, 1) then
+		return true, nil
+	end
+	return false, reason
 end
 
 local function isInteger(n: any): boolean
@@ -119,10 +179,15 @@ local function defaultSection(): any
 end
 
 -- Fills missing parts with defaults; unknown fields stay untouched; wrong-typed present values are
--- NOT repaired (validate reports them). Never mutates the input.
+-- NOT repaired (validate reports them). Never mutates the input. Raises an error (without touching
+-- the input) only when the bounded walk rejects the section.
 function Settlement.normalize(section: any): any
 	if type(section) ~= "table" then
 		return defaultSection()
+	end
+	local walked, walkReason = boundedWalk(section)
+	if not walked then
+		error("Settlement.normalize: " .. tostring(walkReason), 2)
 	end
 	local out = deepCopy(section)
 	local defaults = defaultSection()
@@ -149,6 +214,10 @@ function Settlement.validate(section: any): (boolean, string?)
 	if type(section) ~= "table" then
 		return false, "section is not a table"
 	end
+	local walked, walkReason = boundedWalk(section)
+	if not walked then
+		return false, walkReason
+	end
 	if section.SchemaVersion ~= Settlement.SCHEMA_VERSION then
 		return false, "SchemaVersion must be 1"
 	end
@@ -172,6 +241,9 @@ function Settlement.validate(section: any): (boolean, string?)
 	if not isList(stash.instances) then
 		return false, "stash.instances must be a list"
 	end
+	if #stash.instances > stash.capacity then
+		return false, "stash.instances exceeds stash.capacity"
+	end
 	local seen: { [string]: boolean } = {}
 	for i, inst in ipairs(stash.instances) do
 		if type(inst) ~= "table" then
@@ -184,8 +256,8 @@ function Settlement.validate(section: any): (boolean, string?)
 		if type(inst.itemId) ~= "string" or inst.itemId == "" then
 			return false, "stash.instances[" .. i .. "].itemId must be a non-empty string"
 		end
-		if not isInteger(inst.quantity) or inst.quantity < 1 then
-			return false, "stash.instances[" .. i .. "].quantity must be an integer >= 1"
+		if not isInteger(inst.quantity) or inst.quantity < 1 or inst.quantity > MAX_QUANTITY then
+			return false, "stash.instances[" .. i .. "].quantity must be an integer 1.." .. MAX_QUANTITY
 		end
 		if type(inst.secured) ~= "boolean" then
 			return false, "stash.instances[" .. i .. "].secured must be a boolean"
@@ -193,6 +265,9 @@ function Settlement.validate(section: any): (boolean, string?)
 	end
 	if not isList(section.ledger) then
 		return false, "ledger must be a list"
+	end
+	if #section.ledger > Settlement.LEDGER_LIMIT then
+		return false, "ledger exceeds " .. Settlement.LEDGER_LIMIT .. " entries"
 	end
 	for i, entry in ipairs(section.ledger) do
 		if
@@ -207,24 +282,26 @@ function Settlement.validate(section: any): (boolean, string?)
 	return true, nil
 end
 
--- Adds a default settlement section only when profile.settlement is nil. Never overwrites or
--- repairs an existing section (a malformed one is reported in issues). Idempotent; pure.
+-- Adds a default settlement section only when profile.settlement is nil (shallow copy of the profile;
+-- nested tables of other systems are shared). Never overwrites or repairs an existing section: a valid
+-- one returns the SAME profile reference, a malformed one returns it unchanged plus an issue.
+-- Idempotent; pure.
 function Settlement.migrate(profile: any): { profile: any, issues: { string } }
 	local issues: { string } = {}
 	if type(profile) ~= "table" then
 		table.insert(issues, "profile-not-a-table")
 		return { profile = profile, issues = issues }
 	end
-	local out = deepCopy(profile)
-	if out.settlement == nil then
+	if profile.settlement == nil then
+		local out = table.clone(profile)
 		out.settlement = defaultSection()
-	else
-		local ok, reason = Settlement.validate(out.settlement)
-		if not ok then
-			table.insert(issues, "malformed-settlement: " .. tostring(reason))
-		end
+		return { profile = out, issues = issues }
 	end
-	return { profile = out, issues = issues }
+	local ok, reason = Settlement.validate(profile.settlement)
+	if not ok then
+		table.insert(issues, "malformed-settlement: " .. tostring(reason))
+	end
+	return { profile = profile, issues = issues }
 end
 
 local function validateInventory(inv: any): boolean
@@ -232,7 +309,7 @@ local function validateInventory(inv: any): boolean
 		return false
 	end
 	for k, v in pairs(inv) do
-		if type(k) ~= "string" or not isInteger(v) or v < 0 then
+		if type(k) ~= "string" or not isInteger(v) or v < 0 or v > MAX_QUANTITY then
 			return false
 		end
 	end
@@ -310,6 +387,9 @@ local function maxStackOf(catalog: any, itemId: string): (number?, string?)
 		return nil, "unknown-item"
 	end
 	local maxStack = def.maxStack
+	if type(maxStack) == "number" and (maxStack :: number) > MAX_QUANTITY then
+		return nil, "invalid-catalog"
+	end
 	if not isInteger(maxStack) or (maxStack :: number) < 1 then
 		maxStack = if def.Type == "Tool" then 1 else 99
 	end
@@ -436,6 +516,11 @@ function Settlement.withdraw(inv: any, section: any, req: any, catalog: any): an
 		if maxStack == nil then
 			return fail(why :: string)
 		end
+		for _, inst in ipairs(section.stash.instances) do
+			if inst.secured ~= true then
+				return fail("malformed-stash")
+			end
+		end
 
 		local instances: { any } = deepCopy(section.stash.instances)
 		local held = 0
@@ -446,6 +531,9 @@ function Settlement.withdraw(inv: any, section: any, req: any, catalog: any): an
 		end
 		if held < req.quantity then
 			return fail("insufficient-stash")
+		end
+		if (inv[req.itemId] or 0) + req.quantity > MAX_QUANTITY then
+			return fail("quantity-overflow")
 		end
 		local remaining: number = req.quantity
 		for i = #instances, 1, -1 do

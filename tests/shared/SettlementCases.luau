@@ -622,11 +622,221 @@ local cases: { Case } = {
 				end, ALL),
 				"invalid-catalog"
 			)
-			-- cyclic unknown field must not throw
+			-- cyclic unknown field must be rejected, not walked forever
 			local cyclic = fresh(ctx)
 			cyclic.loop = cyclic
-			local result = deposit(ctx, { Wood = 5 }, cyclic, r)
-			assert(result.ok == false or result.ok == true, "must return a result table")
+			expectFail(deposit(ctx, { Wood = 5 }, cyclic, r), "malformed-section")
+			expectFail(s.withdraw({ Wood = 5 }, cyclic, r, ctx.getItem), "malformed-section")
+			expectFail(s.upgrade({ Wood = 5 }, cyclic, req("o", 0)), "malformed-section")
+		end,
+	},
+	{
+		name = "the bounded walk rejects hostile sections for normalize, migrate and deposit",
+		run = function(ctx)
+			local s = ctx.settlement
+			local function chain(depth: number, fanOut: number): any
+				-- shared-reference tree: fanOut keys per level all point at the same lower table
+				local node: any = { leaf = 1 }
+				for _ = 1, depth do
+					local up: any = {}
+					for i = 1, fanOut do
+						up["k" .. i] = node
+					end
+					node = up
+				end
+				return node
+			end
+			local function tableKeyed(fanOut: number): any
+				local shared: any = {}
+				local holder: any = {}
+				for i = 1, fanOut do
+					holder[{ i }] = shared
+				end
+				return holder
+			end
+			local hostile: { { any } } = {
+				{
+					"cyclic value",
+					function(section: any)
+						section.extra = section
+					end,
+				},
+				{
+					"shared tree fan-out 4 depth 14",
+					function(section: any)
+						section.extra = chain(14, 4)
+					end,
+				},
+				{
+					"shared tree fan-out 8 depth 6 (visit budget)",
+					function(section: any)
+						section.extra = chain(6, 8)
+					end,
+				},
+				{
+					"cyclic table key",
+					function(section: any)
+						local t: any = {}
+						t[t] = 1
+						section.extra = t
+					end,
+				},
+				{
+					"table key fan-out 4",
+					function(section: any)
+						section.extra = tableKeyed(4)
+					end,
+				},
+			}
+			for _, case in ipairs(hostile) do
+				local name = case[1] :: string
+				local section = fresh(ctx);
+				(case[2] :: any)(section)
+				local extraBefore = section.extra
+				local ok, err = pcall(s.normalize, section)
+				assert(not ok, name .. ": normalize must raise")
+				assert(
+					string.find(tostring(err), "Settlement.normalize:", 1, true) ~= nil,
+					name .. ": clear error text, got " .. tostring(err)
+				)
+				assert(section.extra == extraBefore, name .. ": input changed")
+				assert(section.revision == 0 and section.stash.capacity == 20, name .. ": input changed")
+				local valid, reason = s.validate(section)
+				assert(valid == false and reason ~= nil, name .. ": validate must fail")
+				local profile = { Race = "Elf", settlement = section }
+				local result = s.migrate(profile)
+				assert(
+					result.profile == profile and profile.settlement == section,
+					name .. ": migrate original"
+				)
+				assert(
+					#result.issues == 1
+						and string.find(result.issues[1], "malformed-settlement: ", 1, true) == 1,
+					name .. ": migrate issue"
+				)
+				expectFail(deposit(ctx, { Wood = 5 }, section, req("o", 0, "Wood", 1)), "malformed-section")
+			end
+		end,
+	},
+	{
+		name = "a legal maximum section passes validate, normalize and migrate within the walk caps",
+		run = function(ctx)
+			local s = ctx.settlement
+			local section = fresh(ctx)
+			section.stash.capacity = 1000
+			for i = 1, 1000 do
+				table.insert(
+					section.stash.instances,
+					{ instanceId = "i" .. i, itemId = "Wood", quantity = 99, secured = true }
+				)
+			end
+			for i = 1, 32 do
+				table.insert(section.ledger, {
+					opId = "op" .. i,
+					kind = "deposit",
+					itemId = "Wood",
+					quantity = 1,
+					expectedRevision = i - 1,
+					ok = true,
+					revisionAfter = i,
+				})
+			end
+			local visits, maxDepth = 0, 0
+			local function measure(v: any, depth: number)
+				visits += 1
+				if type(v) == "table" then
+					maxDepth = math.max(maxDepth, depth)
+					for _, child in pairs(v) do
+						measure(child, depth + 1)
+					end
+				end
+			end
+			measure(section, 1)
+			assert(visits == 5264 and maxDepth == 4, "measured " .. visits .. " visits, depth " .. maxDepth)
+			assert(s.MAX_WALK_VISITS >= 2 * visits and s.MAX_WALK_DEPTH >= 2 * maxDepth, "headroom >= 2x")
+			assert(s.validate(section), "validate")
+			local out = s.normalize(section)
+			same(out, section, "normalize keeps a legal section")
+			local profile = { settlement = section }
+			local result = s.migrate(profile)
+			assert(result.profile == profile and #result.issues == 0, "migrate keeps it")
+		end,
+	},
+	{
+		name = "quantities are rejected, never clamped",
+		run = function(ctx)
+			local s = ctx.settlement
+			local section, r = fresh(ctx), req("o", 0, "Wood", 1)
+			expectFail(deposit(ctx, { Wood = 2 ^ 53 }, section, r), "malformed-inventory")
+			expectFail(s.withdraw({ Wood = 2 ^ 53 }, section, r, ctx.getItem), "malformed-inventory")
+			expectFail(s.upgrade({ Wood = 2 ^ 53 }, section, req("o", 0)), "malformed-inventory")
+			local big = withInstances(
+				ctx,
+				{ { instanceId = "a", itemId = "Wood", quantity = 2 ^ 53, secured = true } }
+			)
+			assert(not s.validate(big), "oversized instance quantity is invalid")
+			expectFail(s.withdraw({}, big, r, ctx.getItem), "malformed-section")
+			expectFail(
+				s.deposit({ Gem = 1 }, section, req("o", 0, "Gem", 1), function()
+					return { maxStack = 2 ^ 53 }
+				end, { securedItems = { Gem = true } }),
+				"invalid-catalog"
+			)
+			local held =
+				withInstances(ctx, { { instanceId = "a", itemId = "Wood", quantity = 5, secured = true } })
+			expectFail(
+				s.withdraw({ Wood = 1000000000 }, held, req("o", 0, "Wood", 1), ctx.getItem),
+				"quantity-overflow"
+			)
+			local edge = s.withdraw({ Wood = 999999999 }, held, req("o", 0, "Wood", 1), ctx.getItem)
+			assert(edge.ok and edge.inventory.Wood == 1000000000, "exactly the cap is allowed")
+		end,
+	},
+	{
+		name = "withdraw rejects an unsecured stash instance but still replays",
+		run = function(ctx)
+			local s = ctx.settlement
+			local section =
+				withInstances(ctx, { { instanceId = "a", itemId = "Wood", quantity = 5, secured = false } })
+			expectFail(s.withdraw({}, section, req("o", 0, "Wood", 1), ctx.getItem), "malformed-stash")
+			local good =
+				withInstances(ctx, { { instanceId = "a", itemId = "Wood", quantity = 5, secured = true } })
+			local first = s.withdraw({}, good, req("o", 0, "Wood", 1), ctx.getItem)
+			assert(first.ok, "first")
+			first.section.stash.instances[1].secured = false
+			local replay = s.withdraw({}, first.section, req("o", 0, "Wood", 1), ctx.getItem)
+			assert(replay.ok and replay.replayed, "replay precedes the stash scan")
+		end,
+	},
+	{
+		name = "validate bounds the instance count by capacity and the ledger by its limit",
+		run = function(ctx)
+			local s = ctx.settlement
+			local section = withInstances(ctx, {
+				{ instanceId = "a", itemId = "Wood", quantity = 1, secured = true },
+				{ instanceId = "b", itemId = "Wood", quantity = 1, secured = true },
+			})
+			section.stash.capacity = 1
+			assert(not s.validate(section), "more instances than capacity")
+			local long = fresh(ctx)
+			for i = 1, 33 do
+				table.insert(long.ledger, { opId = "o" .. i, kind = "upgrade", expectedRevision = i - 1 })
+			end
+			assert(not s.validate(long), "ledger above the limit")
+		end,
+	},
+	{
+		name = "migrate shares foreign nested tables, adds a default section and keeps a valid section",
+		run = function(ctx)
+			local s = ctx.settlement
+			local nested = { 1, 2, 3 }
+			local profile: any = { Position = nested }
+			local result = s.migrate(profile)
+			assert(result.profile ~= profile and profile.settlement == nil, "shallow copy, input untouched")
+			assert(result.profile.Position == nested, "nested table shared by reference")
+			same(result.profile.settlement, s.normalize(nil), "default section")
+			local withSection = { settlement = s.normalize(nil) }
+			assert(s.migrate(withSection).profile == withSection, "valid section returns the same profile")
 		end,
 	},
 	{
