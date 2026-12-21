@@ -241,6 +241,7 @@ local cases: { Case } = {
 				'"Animator"',
 				'"ForceField"',
 				'"BillboardGui"',
+				'"Sound"',
 				"Anchored = true",
 			}) do
 				assert(has(text, word), "sanitising covers " .. word)
