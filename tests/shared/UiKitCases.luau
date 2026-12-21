@@ -186,6 +186,7 @@ local cases: { Case } = {
 			local classes = {
 				Frame = true,
 				TextLabel = true,
+				TextButton = true,
 				ScreenGui = true,
 				UICorner = true,
 				UIStroke = true,
@@ -197,7 +198,12 @@ local cases: { Case } = {
 			local enums = {
 				ApplyStrokeMode = true,
 				AutomaticSize = true,
+				CoreGuiType = true,
+				FillDirection = true,
 				Font = true,
+				HorizontalAlignment = true,
+				KeyCode = true,
+				ScreenInsets = true,
 				SortOrder = true,
 				TextXAlignment = true,
 				TextYAlignment = true,
@@ -205,7 +211,13 @@ local cases: { Case } = {
 			}
 			local seenClasses = 0
 			local seenEnums = 0
-			for _, path in ipairs({ "src/client/UiKit.luau", "tools/studio/ui-icon-gallery.luau" }) do
+			for _, path in ipairs({
+				"src/client/UiKit.luau",
+				"tools/studio/ui-icon-gallery.luau",
+				"src/client/EldoriaHotbar.client.luau",
+				"src/client/EldoriaSurvival.client.luau",
+				"src/client/EldoriaSprint.client.luau",
+			}) do
 				local text = s.read(path)
 				for _, pattern in ipairs({ 'make%("(%w+)"', 'Instance%.new%("(%w+)"' }) do
 					for name in string.gmatch(text, pattern) do
@@ -218,8 +230,107 @@ local cases: { Case } = {
 					assert(enums[name], path .. ": enum not on the allowlist (typo?): " .. name)
 				end
 			end
-			assert(seenClasses >= 10, "the scan found the Instance creations")
-			assert(seenEnums >= 5, "the scan found the enum uses")
+			assert(seenClasses >= 15, "the scan found the Instance creations")
+			assert(seenEnums >= 15, "the scan found the enum uses")
+		end,
+	},
+	{
+		name = "uikit hud layout: hotbar slot size follows 54/64 and shrinks to 32",
+		run = function(s)
+			local l = s.layout
+			assert(l.hotbarSlotSize(1280, 6, false) == 54, "PC slot 54")
+			assert(l.hotbarSlotSize(1280, 6, true) == 64, "touch slot 64")
+			assert(l.hotbarSlotSize(150, 6, false) == 32, "never below 32")
+			assert(l.hotbarSlotSize(0 / 0, 6, false) == 32, "NaN width is safe")
+			assert(l.hotbarSlotSize(1280, 0, false) == 54, "zero count treated as 1")
+			local mid = l.hotbarSlotSize(420, 6, false)
+			assert(mid >= 32 and mid <= 54, "shrinks in between")
+			local hud = l.hud(1280, 6, false)
+			assert(hud.slotSize == 54 and hud.hotbarWidth == 6 * 54 + 5 * 6, "hotbar width")
+			assert(
+				hud.hotbarBottom == 12 and hud.nameBottom == 12 + 54 + 6,
+				"name label sits above the hotbar"
+			)
+			assert(hud.needsBottom == 58 and hud.staminaBottom == 58 + 36 + 4, "survival and stamina offsets")
+		end,
+	},
+	{
+		name = "uikit hud layout: no HUD block overlaps another at 1280 px (PC and touch heights)",
+		run = function(s)
+			local l = s.layout
+			local function overlap(a: any, b: any): boolean
+				return a.left < b.right and b.left < a.right and a.bottom < b.top and b.bottom < a.top
+			end
+			local b = l.hud(1280, 6, false).blocks
+			assert(b.buttons.left == 14 and b.buttons.right == 262, "button row x 14-262 (EldoriaClient)")
+			assert(b.buttons.bottom == 14 and b.buttons.top == 50, "button row 14-50 px (EldoriaClient)")
+			for _, viewW in ipairs({ 1280, 1920 }) do
+				for _, touch in ipairs({ false, true }) do
+					for _, n in ipairs({ 1, 6 }) do
+						local blocks = l.hud(viewW, n, touch).blocks
+						local names = { "buttons", "needs", "stamina", "hotbar", "nameLabel" }
+						for i = 1, #names do
+							for j = i + 1, #names do
+								local x, y = blocks[names[i]], blocks[names[j]]
+								if viewW == 1280 or not (names[i] == "buttons" or names[j] == "buttons") then
+									assert(
+										not overlap(x, y),
+										names[i] .. " overlaps " .. names[j] .. " at " .. viewW
+									)
+								end
+							end
+						end
+					end
+				end
+			end
+			-- Survival block sits directly above the button row, stamina directly above survival.
+			assert(b.needs.bottom >= b.buttons.top, "needs above the button row")
+			assert(b.stamina.bottom >= b.needs.top, "stamina above the needs block")
+		end,
+	},
+	{
+		name = "uikit hud source guards: HUD files load UiKit safely and add no remotes",
+		run = function(s)
+			local hotbar = s.read("src/client/EldoriaHotbar.client.luau")
+			local survival = s.read("src/client/EldoriaSurvival.client.luau")
+			local sprint = s.read("src/client/EldoriaSprint.client.luau")
+			for name: string, text: string in pairs({ hotbar = hotbar, survival = survival, sprint = sprint }) do
+				assert(
+					has(text, 'WaitForChild("UiKit", 10)'),
+					name .. ": UiKit via WaitForChild with timeout"
+				)
+				assert(has(text, "pcall("), name .. ": UI load is wrapped in pcall")
+				assert(
+					has(text, "ScreenInsets.DeviceSafeInsets"),
+					name .. ": one shared ScreenInsets setting"
+				)
+				assert(has(text, "ZIndexBehavior.Sibling"), name .. ": Sibling z-order")
+				assert(not has(text, "rbxassetid"), name .. ": no asset ids")
+				local _, guis = string.gsub(text, 'Instance%.new%("ScreenGui"%)', "")
+				assert(guis == 1, name .. ": exactly one ScreenGui")
+			end
+			assert(has(hotbar, "task.spawn("), "hotbar loads UiKit asynchronously")
+			assert(has(hotbar, 'Instance.new("TextButton")'), "hotbar slot has a TextButton overlay")
+			assert(has(hotbar, "selectRemote:FireServer(i)"), "overlay keeps the select intent")
+			assert(has(hotbar, "kitFailed"), "hotbar has a fallback flag")
+			assert(has(hotbar, "Enum.CoreGuiType.Backpack, true"), "fallback re-enables the Backpack")
+			assert(has(hotbar, "if not kitFailed then"), "Backpack hiding and 1-9 keys honour kitFailed")
+			assert(has(hotbar, "UiKit.tooltip("), "hotbar tooltip")
+			assert(has(hotbar, "UiKit.slot("), "hotbar uses UiKit slots")
+			-- The synchronous tail (Backpack hide + state request) comes before the async kit load.
+			local tail = string.find(hotbar, "requestRemote:FireServer()", 1, true)
+			local spawn = string.find(hotbar, "task.spawn(", 1, true)
+			assert(tail and spawn and tail < spawn, "state request runs before the async UiKit load")
+			local kitLoad = string.find(hotbar, 'WaitForChild("UiKit", 10)', 1, true)
+			assert(kitLoad and tail < kitLoad, "UiKit is not required before the tail")
+			assert(has(survival, "UiKit.bar(") and has(sprint, "UiKit.bar("), "bars use UiKit")
+			local inputEnd = string.find(sprint, "-- ========================= Stamina bar", 1, true)
+			local kitAt = string.find(sprint, 'WaitForChild("UiKit", 10)', 1, true)
+			assert(inputEnd and kitAt and kitAt > inputEnd, "sprint loads UiKit after the input section")
+			for name: string, text: string in pairs({ hotbar = hotbar, survival = survival, sprint = sprint }) do
+				local _, remotesMade = string.gsub(text, 'Instance%.new%("RemoteEvent"%)', "")
+				assert(remotesMade == 0, name .. ": creates no remotes")
+			end
 		end,
 	},
 	{

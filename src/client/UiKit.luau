@@ -948,7 +948,13 @@ end
 -- Bar
 ---------------------------------------------------------------------------------------------------
 
--- props: parent, name, size, position, label, color (rgb table). Returns { frame, setFraction(f, text), destroy }.
+-- Grey used for a bar whose value is missing (matches the old HUD's missing-value grey).
+local MISSING_RGB = { 110, 104, 96 }
+
+-- props: parent, name, size, position, anchorPoint, label, color (rgb table), textSize.
+-- Returns { frame, setFraction(f, text), setColor(rgb), setMissing(isMissing), destroy }.
+-- The fill's UIGradient multiplies BackgroundColor3, so the gradient is neutral (white to light grey):
+-- the fill colour stays the colour the caller asked for.
 function UiKit.bar(props)
 	props = props or {}
 	local fillRgb = props.color or palette.health
@@ -956,6 +962,7 @@ function UiKit.bar(props)
 		Name = props.name or "Bar",
 		Size = props.size or UDim2.fromOffset(180, sizes.barHeight + 4),
 		Position = props.position or UDim2.fromScale(0, 0),
+		AnchorPoint = props.anchorPoint or Vector2.new(0, 0),
 		BackgroundColor3 = color(palette.backgroundDeep),
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
@@ -970,14 +977,14 @@ function UiKit.bar(props)
 		BorderSizePixel = 0,
 		ZIndex = 2,
 	}, frame)
-	addGradient(fill, lighten(fillRgb, 0.25), darken(fillRgb, 0.3), 90)
+	addGradient(fill, WHITE, { 190, 190, 190 }, 90)
 	addCorner(fill, 0, sizes.cornerBar)
 
 	local name = label(frame, {
 		name = "Label",
 		text = props.label or "",
 		font = UiTheme.fonts.bold,
-		textSize = 11,
+		textSize = props.textSize or 11,
 		size = UDim2.new(0.6, -6, 1, 0),
 		position = UDim2.fromOffset(6, 0),
 		zIndex = 3,
@@ -987,7 +994,7 @@ function UiKit.bar(props)
 		name = "Value",
 		text = "",
 		font = UiTheme.fonts.medium,
-		textSize = 11,
+		textSize = props.textSize or 11,
 		xAlign = Enum.TextXAlignment.Right,
 		size = UDim2.new(0.4, -6, 1, 0),
 		position = UDim2.fromScale(0.6, 0),
@@ -1000,6 +1007,20 @@ function UiKit.bar(props)
 	function bar.setFraction(fraction, text)
 		fill.Size = UDim2.fromScale(UiLayout.clampFraction(fraction), 1)
 		value.Text = text or ""
+	end
+
+	function bar.setColor(rgb)
+		fill.BackgroundColor3 = color(rgb)
+	end
+
+	-- A missing value greys the whole bar and empties the fill (the caller sets the "--" text).
+	function bar.setMissing(isMissing)
+		if isMissing == true then
+			frame.BackgroundColor3 = color(MISSING_RGB)
+			fill.Size = UDim2.fromScale(0, 1)
+		else
+			frame.BackgroundColor3 = color(palette.backgroundDeep)
+		end
 	end
 
 	function bar.destroy()

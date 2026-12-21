@@ -1,6 +1,6 @@
 # UI design (WoW-inspired, not copied)
 
-Status: slice U1 (foundation) only. Nothing here is wired into the existing client UI scripts yet; Studio rendering of the new pieces has not been verified.
+Status: U1 (foundation) and U2 (live HUD restyle: hotbar, Hunger/Thirst bars, stamina bar) are implemented in code. Studio rendering has NOT been verified for either slice; U3 (character sheet, crafting) is open.
 
 ## Goals
 
@@ -32,9 +32,27 @@ Status: slice U1 (foundation) only. Nothing here is wired into the existing clie
 
 ## Planned slices
 
-- U2: action bar restyle on UiKit slots plus Health/Hunger/Thirst/Energy (stamina) bars.
+- U2 (done in code): hotbar on UiKit slots; Hunger/Thirst and stamina on UiKit bars. See the HUD section.
 - U3: character sheet on E with a ViewportFrame showing a sanitised clone of the character (Archivable set, scripts and tools destroyed, anchored, rebuilt only on CharacterAdded or outfit change); crafting (C) restyle.
-- Existing client UI scripts (EldoriaClient, EldoriaHotbar, EldoriaSurvival, EldoriaSprint, EldoriaQuests, EldoriaAchievements) are restyled in U2/U3, not in U1.
+- EldoriaClient (inventory/crafting panels and its toggle buttons), EldoriaQuests and EldoriaAchievements are not restyled yet (U3).
+
+## Live HUD (U2)
+
+`EldoriaHotbar`, `EldoriaSurvival` and `EldoriaSprint` use UiKit. All three use one ScreenGui each with `ZIndexBehavior.Sibling` and the same `ScreenInsets` (`DeviceSafeInsets`, the bottom edge equals the default on PC). Offsets come from one pure function, `UiLayout.hud(viewW, count, touch)`, plus constants in `UiLayout.luau`; a Lune test checks that no block overlaps another at 1280 px and 1920 px.
+
+| Block (px from the bottom) | Offsets | Owner |
+| --- | --- | --- |
+| Inventory/Crafting buttons | 14-50, x 14-262 (two 120x36 buttons) | EldoriaClient (mirrored as constants, comment says so) |
+| Hunger/Thirst bars | 58-94, x 14-194 (2 bars of 16 px, 4 px gap) | EldoriaSurvival |
+| Stamina bar | 98-110, x 14-194 | EldoriaSprint |
+| Hotbar | 12 to 12+slot, centred (slot 54 PC, 64 touch, shrinks to 32) | EldoriaHotbar |
+| Selected-item name | slot+18 to slot+38 (6 px above the hotbar), 300x20 | EldoriaHotbar |
+
+Behaviour kept: the hotbar sends the same select/cycle intents (each slot has a transparent `TextButton` overlay for click and hover; keys 1-N and R/F unchanged), Survival stays read-only with no remote, Sprint keeps its single boolean intent and its input code runs before any UI work. Colours: warn colour at `warnAt` (danger red), grey bar with "--" when a value is missing, stamina turns red at 20%.
+
+Load order and fallback (hotbar): inputs, the state handler and the Backpack tail run synchronously; UiKit is loaded afterwards in a `task.spawn` (`WaitForChild("UiKit", 10)` + `pcall(require)`). The latest payload is stored and drawn when UiKit is ready. If loading fails (`kitFailed`) the CoreGui Backpack is re-enabled, the state handler no longer hides it, and the 1-9 keys are not bound by the hotbar so the Backpack's own keys are not doubled (R/F cycling stays). Survival and Sprint wrap their UI build in `pcall` and only `warn` on failure; a UI failure never removes sprinting.
+
+Not shown, and why: no Health bar (EldoriaClient has no health HUD and U2 does not add one), no item counts on hotbar slots (the hotbar payload carries only item ids, tools are not stacked), no cooldown sweep (the client has no cooldown source), no hotbar slots 7-9 (the server size is 6). Narrow viewports below 1280 px and touch layouts are not covered by the overlap test: with 64 px touch slots on an 800 px screen the hotbar overlaps the Hunger/Thirst bars and the Inventory/Crafting buttons (x 193-262, y 12-76). The game is PC-first, so this is a known limit, not a fix.
 
 ## Future Blender-rendered icons
 
@@ -46,4 +64,4 @@ Rendered icons would need explicit owner approval and asset-catalog entries (ids
 
 ## Tests
 
-`tests/shared/UiKitCases.luau` covers icon/ItemData id parity, spec validation, rarity colours, palette ranges and contrast, UiLayout edge cases (NaN, infinity, zero columns, tooltip at all four edges, count formatting) and source guards for UiKit and the gallery. UiKit itself is not loadable in Lune, so it is covered by source-text guards only.
+`tests/shared/UiKitCases.luau` covers icon/ItemData id parity, spec validation, rarity colours, palette ranges and contrast, UiLayout edge cases (NaN, infinity, zero columns, tooltip at all four edges, count formatting) and source guards for UiKit and the gallery, the HUD layout (hotbar sizes, no block overlap) and source guards for the three HUD scripts (UiKit load with timeout and pcall, no new remotes, TextButton overlay, kitFailed fallback, async hotbar load). UiKit itself is not loadable in Lune, so it is covered by source-text guards only.

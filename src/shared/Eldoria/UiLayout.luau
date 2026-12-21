@@ -81,6 +81,115 @@ function UiLayout.tooltipPosition(
 	return { x = x, y = y }
 end
 
+---------------------------------------------------------------------------------------------------
+-- HUD layout (pixels from the bottom edge). One source for the hotbar, the Hunger/Thirst bars and the
+-- stamina bar so the three HUD scripts cannot drift into each other.
+---------------------------------------------------------------------------------------------------
+
+-- The Inventory/Crafting toggle buttons are OWNED by EldoriaClient (two 120x36 buttons at x = 14 and
+-- x = 142, 14 px above the bottom, default screen insets). These numbers only mirror them so the HUD
+-- can keep clear; if EldoriaClient moves the buttons, update them here and the overlap test follows.
+UiLayout.HUD_LEFT = 14
+UiLayout.BUTTON_ROW_BOTTOM = 14
+UiLayout.BUTTON_ROW_HEIGHT = 36
+UiLayout.BUTTON_ROW_LEFT = 14
+UiLayout.BUTTON_ROW_RIGHT = 262 -- 14 + 120 + 8 + 120
+
+UiLayout.HOTBAR_BOTTOM = 12
+UiLayout.HOTBAR_GAP = 6
+UiLayout.HOTBAR_BASE = 54
+UiLayout.HOTBAR_BASE_TOUCH = 64
+UiLayout.HOTBAR_MIN = 32
+UiLayout.NAME_LABEL_WIDTH = 300
+UiLayout.NAME_LABEL_HEIGHT = 20
+UiLayout.NAME_LABEL_GAP = 6 -- between the hotbar top and the label bottom
+
+UiLayout.NEEDS_BOTTOM = 58
+UiLayout.NEEDS_BAR_WIDTH = 180
+UiLayout.NEEDS_BAR_HEIGHT = 16
+UiLayout.NEEDS_GAP = 4
+UiLayout.STAMINA_GAP = 4 -- between the Hunger/Thirst block and the stamina bar
+UiLayout.STAMINA_BAR_HEIGHT = 12
+
+export type Block = { left: number, right: number, bottom: number, top: number }
+
+-- Hotbar slot size: 54 (64 on touch), shrunk so the row fits 94% of the width, never below 32.
+function UiLayout.hotbarSlotSize(viewW: number, count: number, touch: boolean): number
+	local base = if touch then UiLayout.HOTBAR_BASE_TOUCH else UiLayout.HOTBAR_BASE
+	local n = math.max(1, math.floor(if finite(count) then count else 1))
+	local w = if finite(viewW) then math.max(0, viewW) else 0
+	local fit = math.floor((w * 0.94 - UiLayout.HOTBAR_GAP * (n - 1)) / n)
+	return math.max(UiLayout.HOTBAR_MIN, math.min(base, fit))
+end
+
+-- Bottom offsets and sizes for every HUD block at the given viewport width. `blocks` holds each
+-- block's rectangle in pixels from the left/bottom edge (hotbar and name label are centred).
+function UiLayout.hud(
+	viewW: number,
+	count: number,
+	touch: boolean
+): {
+	slotSize: number,
+	hotbarBottom: number,
+	hotbarWidth: number,
+	nameBottom: number,
+	needsBottom: number,
+	needsHeight: number,
+	staminaBottom: number,
+	blocks: { [string]: Block },
+}
+	local n = math.max(1, math.floor(if finite(count) then count else 1))
+	local w = if finite(viewW) then math.max(0, viewW) else 0
+	local slot = UiLayout.hotbarSlotSize(w, n, touch)
+	local hotbarW = n * slot + (n - 1) * UiLayout.HOTBAR_GAP
+	local nameBottom = UiLayout.HOTBAR_BOTTOM + slot + UiLayout.NAME_LABEL_GAP
+	local needsHeight = 2 * UiLayout.NEEDS_BAR_HEIGHT + UiLayout.NEEDS_GAP
+	local staminaBottom = UiLayout.NEEDS_BOTTOM + needsHeight + UiLayout.STAMINA_GAP
+	local centre = w / 2
+	local blocks: { [string]: Block } = {
+		buttons = {
+			left = UiLayout.BUTTON_ROW_LEFT,
+			right = UiLayout.BUTTON_ROW_RIGHT,
+			bottom = UiLayout.BUTTON_ROW_BOTTOM,
+			top = UiLayout.BUTTON_ROW_BOTTOM + UiLayout.BUTTON_ROW_HEIGHT,
+		},
+		needs = {
+			left = UiLayout.HUD_LEFT,
+			right = UiLayout.HUD_LEFT + UiLayout.NEEDS_BAR_WIDTH,
+			bottom = UiLayout.NEEDS_BOTTOM,
+			top = UiLayout.NEEDS_BOTTOM + needsHeight,
+		},
+		stamina = {
+			left = UiLayout.HUD_LEFT,
+			right = UiLayout.HUD_LEFT + UiLayout.NEEDS_BAR_WIDTH,
+			bottom = staminaBottom,
+			top = staminaBottom + UiLayout.STAMINA_BAR_HEIGHT,
+		},
+		hotbar = {
+			left = centre - hotbarW / 2,
+			right = centre + hotbarW / 2,
+			bottom = UiLayout.HOTBAR_BOTTOM,
+			top = UiLayout.HOTBAR_BOTTOM + slot,
+		},
+		nameLabel = {
+			left = centre - UiLayout.NAME_LABEL_WIDTH / 2,
+			right = centre + UiLayout.NAME_LABEL_WIDTH / 2,
+			bottom = nameBottom,
+			top = nameBottom + UiLayout.NAME_LABEL_HEIGHT,
+		},
+	}
+	return {
+		slotSize = slot,
+		hotbarBottom = UiLayout.HOTBAR_BOTTOM,
+		hotbarWidth = hotbarW,
+		nameBottom = nameBottom,
+		needsBottom = UiLayout.NEEDS_BOTTOM,
+		needsHeight = needsHeight,
+		staminaBottom = staminaBottom,
+		blocks = blocks,
+	}
+end
+
 -- '' for 1 (or less), '2'..'999', then '1k' style (floor to one decimal below 10k, e.g. 1500 -> '1.5k').
 function UiLayout.formatCount(n: any): string
 	if not finite(n) then
