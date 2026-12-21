@@ -379,4 +379,389 @@ function UiLayout.slotKeyLabel(index: number): string
 	return ""
 end
 
+--[[
+	G4a: grid inventory layout maths and view model (pure, see docs/INVENTORY-PROTOCOL.md).
+	Cells are 0-based (like the protocol). A stack is { instanceId, itemId, quantity, secured, x, y,
+	rotated, w, h } where w, h are the EFFECTIVE footprint: the snapshot already swapped them when the
+	stack is rotated, so nothing here swaps a drawn stack again. Only a rotate PREVIEW swaps once.
+	Nothing here decides an outcome: the plan functions only say what the client would ASK the server.
+]]
+
+local function isCount(v: any): boolean
+	return finite(v) and (v :: number) >= 1 and (v :: number) % 1 == 0
+end
+
+-- Cell under a point (px, py in the same space as originX/originY). Gaps and points outside give nil.
+function UiLayout.cellFromPoint(
+	originX: any,
+	originY: any,
+	cellSize: any,
+	gap: any,
+	px: any,
+	py: any,
+	cols: any,
+	rows: any
+): (number?, number?)
+	if
+		not (
+			finite(originX)
+			and finite(originY)
+			and finite(cellSize)
+			and finite(gap)
+			and finite(px)
+			and finite(py)
+		)
+		or not isCount(cols)
+		or not isCount(rows)
+		or (cellSize :: number) <= 0
+		or (gap :: number) < 0
+	then
+		return nil, nil
+	end
+	local pitch = (cellSize :: number) + (gap :: number)
+	local rx = (px :: number) - (originX :: number)
+	local ry = (py :: number) - (originY :: number)
+	if rx < 0 or ry < 0 then
+		return nil, nil
+	end
+	local cx = math.floor(rx / pitch)
+	local cy = math.floor(ry / pitch)
+	if cx >= (cols :: number) or cy >= (rows :: number) then
+		return nil, nil
+	end
+	if rx - cx * pitch >= (cellSize :: number) or ry - cy * pitch >= (cellSize :: number) then
+		return nil, nil -- inside the gap between two cells
+	end
+	return cx, cy
+end
+
+-- Pixel rectangle (relative to the grid origin) of a fw x fh footprint whose top-left cell is (cx, cy).
+function UiLayout.footprintRect(
+	cx: number,
+	cy: number,
+	fw: number,
+	fh: number,
+	cellSize: number,
+	gap: number
+): { x: number, y: number, w: number, h: number }
+	local pitch = cellSize + gap
+	return {
+		x = cx * pitch,
+		y = cy * pitch,
+		w = fw * cellSize + math.max(0, fw - 1) * gap,
+		h = fh * cellSize + math.max(0, fh - 1) * gap,
+	}
+end
+
+-- Would a fw x fh footprint at (x, y) lie inside the grid and clear of every other stack?
+-- ignoreId is the stack being moved (it does not block itself). A preview only: the server decides.
+function UiLayout.fitsPreview(
+	stacks: any,
+	cols: any,
+	rows: any,
+	x: any,
+	y: any,
+	fw: any,
+	fh: any,
+	ignoreId: any?
+): boolean
+	if
+		not (isCount(cols) and isCount(rows) and isCount(fw) and isCount(fh))
+		or not (finite(x) and finite(y) and (x :: number) % 1 == 0 and (y :: number) % 1 == 0)
+		or type(stacks) ~= "table"
+	then
+		return false
+	end
+	local px, py = x :: number, y :: number
+	if
+		px < 0
+		or py < 0
+		or px + (fw :: number) > (cols :: number)
+		or py + (fh :: number) > (rows :: number)
+	then
+		return false
+	end
+	for _, s in ipairs(stacks) do
+		if s.instanceId ~= ignoreId then
+			if
+				px < s.x + s.w
+				and px + (fw :: number) > s.x
+				and py < s.y + s.h
+				and py + (fh :: number) > s.y
+			then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+-- Swapped footprint for a client-side rotate preview.
+function UiLayout.rotateFootprint(fw: number, fh: number): (number, number)
+	return fh, fw
+end
+
+-- Largest whole cell size that fits cols x rows into the available area, clamped to [minSize, maxSize].
+function UiLayout.cellSizeFor(
+	availW: any,
+	availH: any,
+	cols: any,
+	rows: any,
+	gap: any,
+	minSize: number,
+	maxSize: number
+): number
+	if not (finite(availW) and finite(availH) and finite(gap) and isCount(cols) and isCount(rows)) then
+		return minSize
+	end
+	local g = math.max(0, gap :: number)
+	local byW = ((availW :: number) - ((cols :: number) - 1) * g) / (cols :: number)
+	local byH = ((availH :: number) - ((rows :: number) - 1) * g) / (rows :: number)
+	return math.clamp(math.floor(math.min(byW, byH)), minSize, maxSize)
+end
+
+-- The stack covering cell (cx, cy), or nil.
+function UiLayout.stackAt(stacks: any, cx: any, cy: any): any?
+	if type(stacks) ~= "table" or not finite(cx) or not finite(cy) then
+		return nil
+	end
+	for _, s in ipairs(stacks) do
+		if
+			(cx :: number) >= s.x
+			and (cx :: number) < s.x + s.w
+			and (cy :: number) >= s.y
+			and (cy :: number) < s.y + s.h
+		then
+			return s
+		end
+	end
+	return nil
+end
+
+-- Token bucket for the client command throttle. state = { tokens, last } (create with throttleNew).
+function UiLayout.throttleNew(burst: number): { tokens: number, last: number? }
+	return { tokens = burst, last = nil }
+end
+
+function UiLayout.throttleTake(state: any, now: any, ratePerSecond: number, burst: number): boolean
+	if not finite(now) then
+		return false
+	end
+	if state.last ~= nil then
+		local dt = math.max(0, (now :: number) - state.last)
+		state.tokens = math.min(burst, state.tokens + dt * ratePerSecond)
+	end
+	state.last = now
+	if state.tokens >= 1 then
+		state.tokens -= 1
+		return true
+	end
+	return false
+end
+
+-- Short toast text for a server reject code; nil when nothing should be shown ('stale' only waits
+-- for the fresh snapshot that follows it).
+local REJECT_TEXT: { [string]: string } = {
+	full = "Inventory full",
+	no_room = "No room there",
+	not_allowed = "Not allowed",
+	rate_limited = "Too fast, slow down",
+	out_of_range = "Too far away",
+	unavailable = "Unavailable right now",
+	not_found = "Item no longer there",
+	busy = "Busy, try again",
+	bad_request = "Action rejected",
+}
+
+function UiLayout.rejectText(code: any): string?
+	if type(code) ~= "string" then
+		return nil
+	end
+	return REJECT_TEXT[code]
+end
+
+-- ----- view model (no Instances): snapshot state, selection, rotate preview, command planning -----
+
+export type InvModel = {
+	hasSnapshot: boolean,
+	rev: number,
+	cols: number,
+	rows: number,
+	stacks: { any },
+	selectedId: string?,
+	pendingRot: boolean, -- rotate preview is on for the selected stack
+}
+
+function UiLayout.invNewModel(): InvModel
+	return {
+		hasSnapshot = false,
+		rev = 0,
+		cols = 10,
+		rows = 6,
+		stacks = {},
+		selectedId = nil,
+		pendingRot = false,
+	}
+end
+
+-- Applies a snapshot that already passed InventoryProtocol.validateServerMessage. An older revision
+-- than the current one is ignored. Selection survives only while the stack still exists; the rotate
+-- preview is always cleared (the server layout is the truth). Returns true when applied.
+function UiLayout.invApplySnapshot(model: InvModel, snap: any): boolean
+	if type(snap) ~= "table" or snap.t ~= "snapshot" or type(snap.stacks) ~= "table" then
+		return false
+	end
+	if model.hasSnapshot and snap.rev < model.rev then
+		return false
+	end
+	model.hasSnapshot = true
+	model.rev = snap.rev
+	model.cols = snap.w
+	model.rows = snap.h
+	model.stacks = snap.stacks
+	model.pendingRot = false
+	if model.selectedId ~= nil then
+		local keep = false
+		for _, s in ipairs(model.stacks) do
+			if s.instanceId == model.selectedId then
+				keep = true
+				break
+			end
+		end
+		if not keep then
+			model.selectedId = nil
+		end
+	end
+	return true
+end
+
+function UiLayout.invSelected(model: InvModel): any?
+	if model.selectedId == nil then
+		return nil
+	end
+	for _, s in ipairs(model.stacks) do
+		if s.instanceId == model.selectedId then
+			return s
+		end
+	end
+	return nil
+end
+
+-- The footprint the selected stack would have after the pending rotate preview.
+function UiLayout.invPreviewSize(model: InvModel): (number?, number?)
+	local s = UiLayout.invSelected(model)
+	if not s then
+		return nil, nil
+	end
+	if model.pendingRot then
+		return UiLayout.rotateFootprint(s.w, s.h)
+	end
+	return s.w, s.h
+end
+
+-- Toggles the rotate preview of the selected stack. Returns false when nothing is selected or the
+-- stack is square (a square stack looks the same rotated).
+function UiLayout.invToggleRotate(model: InvModel): boolean
+	local s = UiLayout.invSelected(model)
+	if not s or s.w == s.h then
+		return false
+	end
+	model.pendingRot = not model.pendingRot
+	return true
+end
+
+function UiLayout.invDeselect(model: InvModel)
+	model.selectedId = nil
+	model.pendingRot = false
+end
+
+-- What a click on cell (cx, cy) would do. Never mutates the model. kind is one of:
+--   select (stack = the stack to select), deselect, move, rotate, merge (cmd = the protocol command),
+--   blocked (the selected stack cannot go there; rect = the previewed footprint), none.
+-- rect = { x, y, w, h } in cells, for the green/red highlight.
+function UiLayout.invPlan(model: InvModel, cx: any, cy: any): any
+	if not model.hasSnapshot or not finite(cx) or not finite(cy) then
+		return { kind = "none" }
+	end
+	local sel = UiLayout.invSelected(model)
+	local hit = UiLayout.stackAt(model.stacks, cx, cy)
+	if not sel then
+		if hit then
+			return { kind = "select", stack = hit, rect = { x = hit.x, y = hit.y, w = hit.w, h = hit.h } }
+		end
+		return { kind = "none" }
+	end
+	if hit and hit.instanceId ~= sel.instanceId then
+		if hit.itemId == sel.itemId and hit.secured == sel.secured then
+			return {
+				kind = "merge",
+				stack = hit,
+				rect = { x = hit.x, y = hit.y, w = hit.w, h = hit.h },
+				cmd = { op = "merge", id = sel.instanceId, x = hit.x, y = hit.y, rev = model.rev },
+			}
+		end
+		return { kind = "select", stack = hit, rect = { x = hit.x, y = hit.y, w = hit.w, h = hit.h } }
+	end
+	local fw, fh = UiLayout.invPreviewSize(model)
+	if hit then -- the selected stack itself
+		if not model.pendingRot then
+			return { kind = "deselect", rect = { x = sel.x, y = sel.y, w = sel.w, h = sel.h } }
+		end
+		local rect = { x = sel.x, y = sel.y, w = fw :: number, h = fh :: number }
+		if
+			UiLayout.fitsPreview(model.stacks, model.cols, model.rows, sel.x, sel.y, fw, fh, sel.instanceId)
+		then
+			return {
+				kind = "rotate",
+				rect = rect,
+				cmd = { op = "rotate", id = sel.instanceId, rev = model.rev },
+			}
+		end
+		return { kind = "blocked", rect = rect }
+	end
+	local rect = { x = cx, y = cy, w = fw :: number, h = fh :: number }
+	if UiLayout.fitsPreview(model.stacks, model.cols, model.rows, cx, cy, fw, fh, sel.instanceId) then
+		local rotated = sel.rotated
+		if model.pendingRot then
+			rotated = not rotated
+		end
+		return {
+			kind = "move",
+			rect = rect,
+			cmd = {
+				op = "move",
+				id = sel.instanceId,
+				x = cx,
+				y = cy,
+				rot = if rotated then 1 else 0,
+				rev = model.rev,
+			},
+		}
+	end
+	return { kind = "blocked", rect = rect }
+end
+
+-- Applies the selection part of a plan (select, deselect) and returns the plan; a command (if any)
+-- is left for the caller to send. Moving, merging and rotating keep the selection until the server
+-- snapshot says what happened.
+function UiLayout.invClick(model: InvModel, cx: any, cy: any): any
+	local plan = UiLayout.invPlan(model, cx, cy)
+	if plan.kind == "select" then
+		model.selectedId = plan.stack.instanceId
+		model.pendingRot = false
+	elseif plan.kind == "deselect" then
+		UiLayout.invDeselect(model)
+	end
+	return plan
+end
+
+-- Drop command for the whole selected stack (n absent = whole stack), or nil without a selection.
+function UiLayout.invBuildDrop(model: InvModel): any?
+	local sel = UiLayout.invSelected(model)
+	if not sel or not model.hasSnapshot then
+		return nil
+	end
+	return { op = "drop", id = sel.instanceId, rev = model.rev }
+end
+
 return UiLayout

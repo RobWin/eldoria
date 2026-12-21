@@ -58,6 +58,8 @@ local expected = {
 	"src/shared/Eldoria/ItemIcons.luau",
 	"src/shared/Eldoria/UiLayout.luau",
 	"src/shared/Eldoria/GameMode.luau",
+	-- G4a (client worker block)
+	"src/client/EldoriaInventoryGrid.luau",
 }
 
 local missing = {}
