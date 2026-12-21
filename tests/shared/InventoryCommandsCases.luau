@@ -745,6 +745,13 @@ local cases: { Case } = {
 			)
 			w.cmds.handle(w.p, { op = "lootTake", bagId = 1, itemId = "Wood" })
 			expect(#w.sent == rejects + 1, "other ops stay silent while limited")
+			for _ = 1, 20 do
+				w.cmds.handle(w.p, { op = "lootClose", bagId = 4 })
+			end
+			expect(
+				#w.sent == rejects + 1,
+				"further closes in the same empty period stay silent (no amplification)"
+			)
 		end,
 	},
 	{

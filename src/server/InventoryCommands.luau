@@ -135,6 +135,7 @@ function InventoryCommands.new(deps: any)
 	)
 
 	local buckets: { [any]: { tokens: number, at: number, limited: boolean } } = {}
+	local closeAnswered: { [any]: boolean } = {} -- one lootClosed answer per empty-bucket period
 
 	local function report(text: string)
 		if type(deps.warn) == "function" then
@@ -469,13 +470,19 @@ function InventoryCommands.new(deps: any)
 	local function dispatch(player: any, raw: any)
 		-- The token is taken BEFORE validation: a malformed-payload flood costs tokens too.
 		local admitted = take(player)
-		if admitted ~= "ok" then
-			-- A well-formed lootClose is answered even with an empty bucket: the client waits on
+		if admitted == "ok" then
+			closeAnswered[player] = nil
+		else
+			-- A well-formed lootClose is answered ONCE per empty-bucket period: the client waits on
 			-- lootClosed ("Closing...") and would otherwise hang until the user presses close again.
-			local closeCmd = protocol.validateCommand(raw)
-			if closeCmd ~= nil and closeCmd.op == "lootClose" then
-				lootClose(player, closeCmd)
-				return
+			-- Further closes in the same period stay silent, so this cannot amplify a flood.
+			if not closeAnswered[player] then
+				local closeCmd = protocol.validateCommand(raw)
+				if closeCmd ~= nil and closeCmd.op == "lootClose" then
+					closeAnswered[player] = true
+					lootClose(player, closeCmd)
+					return
+				end
 			end
 			if admitted == "limited" then
 				reject(player, "rate_limited")
@@ -529,6 +536,7 @@ function InventoryCommands.new(deps: any)
 	-- Drops the player's bucket, including its rate_limited flag.
 	function commands.forget(player: any)
 		buckets[player] = nil
+		closeAnswered[player] = nil
 	end
 
 	return commands

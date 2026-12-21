@@ -1258,7 +1258,7 @@ local GridInventory = require(ReplicatedStorage.Eldoria.GridInventory)
 
 local BAG_PICKUP_INTERVAL = 0.25
 -- G3c-2: true = the bag prompt opens the loot window (lootTake/lootTakeAll via InventoryCommand);
--- false (default until the G4b client is merged) = the interim direct take.
+-- false = the interim direct take. Now true: the G4b client is merged and smoke-tested in Studio.
 local BAG_OPEN_VIA_PROMPT = true
 local bagReadyAt = {} -- [player] = os.clock() time when the next pickup is allowed
 
