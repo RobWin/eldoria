@@ -296,6 +296,24 @@ for _, case in ipairs(require("./shared/MovementBehaviourCases")) do
 		},
 	})
 end
+-- Port BEHAVIOUR slice 1: the REAL EldoriaSurvivorCorePort with its real Eldoria modules, the real vendor
+-- Inventory/Crafting and the real EquipmentOwner against RobloxFakes (one shared Registries fake), fresh per case.
+for _, case in ipairs(require("./shared/PortBehaviourCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			fakes = robloxFakes,
+			Color3 = roblox.Color3,
+			load = function(path: string, environment: any?): any
+				return luau.load(fs.readFile(path), {
+					debugName = path,
+					environment = environment or {},
+					injectGlobals = true,
+				})()
+			end,
+		},
+	})
+end
 
 -- Race motion data (pure, presentation tuning only): validate/getProfile against the real RaceData keys.
 local raceMotion = luau.load(fs.readFile("src/shared/Eldoria/RaceMotion.luau"), {

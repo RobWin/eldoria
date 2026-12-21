@@ -112,6 +112,7 @@ local expected = {
 	"src/server/EldoriaTelemetry.server.luau",
 	"tests/shared/RobloxFakes.luau",
 	"tests/shared/MovementBehaviourCases.luau",
+	"tests/shared/PortBehaviourCases.luau",
 }
 
 local missing = {}

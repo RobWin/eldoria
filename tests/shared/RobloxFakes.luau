@@ -7,8 +7,10 @@
 -- newClock(start?)                  controllable clock: now, advance(dt), read() (use as os.clock)
 -- newRemoteEvent()                  OnServerEvent signal; :Fire(player, ...) simulates a client send
 -- newHumanoid() / newCharacter(h?) / newPlayer(name)   fake instances with attributes and signals
--- newEnvironment(clock?)            fake game/Players/RunService/workspace/Enum/os/typeof/task
+-- newEnvironment(clock?, absent?)   fake game/Players/RunService/Workspace/ReplicatedStorage/
+--                                   CollectionService/Enum/os/typeof/task
 -- node(path) / makeRequire(map, label)   `script.Parent.X` path nodes and a require that serves fakes
+-- treeNode(path, absent?)           container node with WaitForChild/FindFirstChild (ReplicatedStorage)
 --
 -- The vendor Inventory/Crafting fake in tests/run.luau and the joint fakes in
 -- CharacterJointWriterCases.luau predate this module and are intentionally left unchanged (duplication
@@ -210,6 +212,43 @@ function RobloxFakes.node(path: { string }): any
 	})
 end
 
+-- Container node (e.g. ReplicatedStorage): WaitForChild(name)/FindFirstChild(name) return a child container
+-- node, or nil when the joined child path is listed in `absent` (no yielding: WaitForChild answers like a
+-- timeout). Any other key is a child path node, so `require(node.a.b)` keys as "a/b" in makeRequire.
+function RobloxFakes.treeNode(path: { string }, absent: { [string]: boolean }?): any
+	local missing: { [string]: boolean } = absent or {}
+	local function child(name: string): any
+		local nextPath = table.clone(path)
+		table.insert(nextPath, name)
+		if missing[table.concat(nextPath, "/")] then
+			return nil
+		end
+		return RobloxFakes.treeNode(nextPath, missing)
+	end
+	local methods: { [string]: any } = {
+		WaitForChild = function(_self: any, name: string, _timeout: number?): any
+			return child(name)
+		end,
+		FindFirstChild = function(_self: any, name: string): any
+			return child(name)
+		end,
+	}
+	return setmetatable({ _path = path }, {
+		__index = function(_: any, key: string): any
+			if methods[key] then
+				return methods[key]
+			end
+			local nextPath = table.clone(path)
+			if key == "Parent" then
+				table.remove(nextPath)
+			else
+				table.insert(nextPath, key)
+			end
+			return RobloxFakes.treeNode(nextPath, missing)
+		end,
+	})
+end
+
 function RobloxFakes.makeRequire(map: { [string]: any }, label: string): (any) -> any
 	return function(target: any): any
 		local key = table.concat(target._path, "/")
@@ -221,7 +260,8 @@ end
 
 -- A fresh fake engine world. `env` is meant to be passed (extended with script/require) as the
 -- luau.load environment; `players`/`runService`/`clock` are the test-side handles.
-function RobloxFakes.newEnvironment(clock: Clock?): any
+-- `absent` (optional): ReplicatedStorage child paths that do not exist (see treeNode).
+function RobloxFakes.newEnvironment(clock: Clock?, absent: { [string]: boolean }?): any
 	local theClock: Clock = clock or RobloxFakes.newClock()
 	local playerList: { any } = {}
 	local players: any = {
@@ -263,7 +303,25 @@ function RobloxFakes.newEnvironment(clock: Clock?): any
 	function workspace.GetServerTimeNow(self: any): number
 		return self.serverTimeOffset + theClock.now
 	end
-	local services: { [string]: any } = { Players = players, RunService = runService, Workspace = workspace }
+	local replicatedStorage = RobloxFakes.treeNode({}, absent)
+	-- CollectionService stand-in: nothing is tagged; tag signals never fire unless a test fires them.
+	local collectionService: any = {}
+	function collectionService.GetTagged(_self: any, _tag: string): { any }
+		return {}
+	end
+	function collectionService.HasTag(_self: any, _inst: any, _tag: string): boolean
+		return false
+	end
+	function collectionService.GetInstanceAddedSignal(_self: any, _tag: string): any
+		return RobloxFakes.newSignal()
+	end
+	local services: { [string]: any } = {
+		Players = players,
+		RunService = runService,
+		Workspace = workspace,
+		ReplicatedStorage = replicatedStorage,
+		CollectionService = collectionService,
+	}
 	local game: any = {}
 	function game.GetService(_self: any, name: string): any
 		local service = services[name]
