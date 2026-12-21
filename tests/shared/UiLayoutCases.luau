@@ -691,6 +691,49 @@ local cases: { Case } = {
 			assert(has(doc, "557 x 429") and has(doc, "51 px"), "UI-DESIGN numbers corrected")
 		end,
 	},
+	{
+		name = "s4a invApplySnapshot keeps a whitelisted equipment copy; absent is {}",
+		run = function(s)
+			local L = s.layout
+			local m = L.invNewModel()
+			check(type(m.equipment) == "table" and #m.equipment == 0, "new model has no equipment")
+			check(L.invApplySnapshot(m, snap(1, {})))
+			check(type(m.equipment) == "table" and #m.equipment == 0, "absent equipment = {}")
+			local raw: { any } = {
+				{ slot = "head", instanceId = "i1", itemId = "LeatherCap", extras = { secret = 1 } },
+				{ slot = "chest", instanceId = "i2", itemId = "LeatherJerkin" },
+			}
+			local withEq: any = snap(2, {})
+			withEq.equipment = raw
+			check(L.invApplySnapshot(m, withEq))
+			check(
+				#m.equipment == 2
+					and m.equipment[1].slot == "head"
+					and m.equipment[2].itemId == "LeatherJerkin"
+			)
+			check(m.equipment[1].extras == nil, "unknown fields are not copied")
+			check(m.equipment[1] ~= raw[1], "deep copy, not the same table")
+			local bad: any = snap(3, {})
+			local badList: { any } = {
+				{ slot = "head", instanceId = "i1", itemId = "LeatherCap" },
+				{ slot = 5, instanceId = "i2", itemId = "x" },
+				{ slot = "legs", instanceId = "i3" },
+				"junk",
+				{ slot = "feet", instanceId = "i4", itemId = "TravelBoots" },
+			}
+			bad.equipment = badList
+			check(L.invApplySnapshot(m, bad))
+			check(#m.equipment == 2 and m.equipment[2].slot == "feet", "bad entries dropped")
+			local dropped: any = snap(4, {})
+			dropped.equipment = "nope"
+			check(L.invApplySnapshot(m, dropped))
+			check(#m.equipment == 0, "non-table equipment = {}")
+			check(
+				L.invApplySnapshot(m, snap(5, {})) and #m.equipment == 0,
+				"later snapshot without it clears"
+			)
+		end,
+	},
 }
 
 return cases

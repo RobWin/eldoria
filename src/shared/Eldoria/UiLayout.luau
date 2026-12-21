@@ -590,6 +590,7 @@ export type InvModel = {
 	stacks: { any },
 	selectedId: string?,
 	pendingRot: boolean, -- rotate preview is on for the selected stack
+	equipment: { any }, -- worn items { slot, instanceId, itemId } from the last snapshot
 }
 
 function UiLayout.invNewModel(): InvModel
@@ -601,7 +602,26 @@ function UiLayout.invNewModel(): InvModel
 		stacks = {},
 		selectedId = nil,
 		pendingRot = false,
+		equipment = {},
 	}
+end
+
+-- Whitelisted deep copy of the snapshot equipment list; entries without three string fields are dropped.
+local function copyEquipment(list: any): { any }
+	local out = {}
+	if type(list) == "table" then
+		for _, e in ipairs(list) do
+			if
+				type(e) == "table"
+				and type(e.slot) == "string"
+				and type(e.instanceId) == "string"
+				and type(e.itemId) == "string"
+			then
+				table.insert(out, { slot = e.slot, instanceId = e.instanceId, itemId = e.itemId })
+			end
+		end
+	end
+	return out
 end
 
 -- Applies a snapshot that already passed InventoryProtocol.validateServerMessage. An older revision
@@ -619,6 +639,7 @@ function UiLayout.invApplySnapshot(model: InvModel, snap: any): boolean
 	model.cols = snap.w
 	model.rows = snap.h
 	model.stacks = snap.stacks
+	model.equipment = copyEquipment(snap.equipment)
 	model.pendingRot = false
 	if model.selectedId ~= nil then
 		local keep = false

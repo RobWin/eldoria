@@ -896,6 +896,26 @@ for _, case in ipairs(require("./shared/EquipmentOwnerCases")) do
 	})
 end
 
+-- S4a equipment panel view model (pure, NOT wired): injected core, real ItemData defs, UiLayout model.
+local equipmentView = luau.load(fs.readFile("src/shared/Eldoria/EquipmentView.luau"), {
+	debugName = "EquipmentView",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/EquipmentViewCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			view = equipmentView,
+			core = equipmentCore,
+			create = equipmentCore.create,
+			defs = catalog.Items,
+			layout = uiLayout,
+			protocol = inventoryProtocol,
+			read = fs.readFile,
+		},
+	})
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case
