@@ -936,6 +936,30 @@ local cases: { Case } = {
 			assert(roll <= 45 and total < 90, string.format("sword_3 roll %.1f total %.1f", roll, total))
 		end,
 	},
+	{
+		name = "weapongrips one-handed axe: the left arm keeps its balance keys and no longer reaches across",
+		run = function(s)
+			-- Owner decision: the left hand cannot reach the shortened handle and there is no IK, so the axe steps use
+			-- the sword balance keys. The old two-handed keys turned the left arm across (ry -60 .. -90).
+			for step = 1, 2 do
+				local data = s.poses.get("axe", step)
+				local keyed = 0
+				for k, keyframe in ipairs(data.keyframes) do
+					local left = keyframe.poses.LeftUpperArm
+					if left ~= nil then
+						assert(
+							(left.ry or 0) > -30,
+							string.format("%s kf%d LeftUpperArm.ry %s", data.name, k, tostring(left.ry))
+						)
+						if not keyframe.neutral then
+							keyed += 1
+						end
+					end
+				end
+				assert(keyed == 4, data.name .. " keys LeftUpperArm on every non-neutral keyframe")
+			end
+		end,
+	},
 }
 
 return cases

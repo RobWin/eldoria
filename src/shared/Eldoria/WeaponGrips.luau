@@ -23,8 +23,8 @@ WeaponGrips.byType = {
 	-- gripPosZ: 1.0 (old 1x1x4 axe) -> 0 (0.35x0.35x2.8 handle) -> 0.55 with the 1.7 handle (EldoriaServer
 	-- AXE_HANDLE_SIZE). Studio at f6ef170 measured the butt 0.00-0.23 studs from torso/thigh during the swings; the
 	-- butt (handle half length 0.85 - gripPosZ) now ends 0.3 behind the right hand, the head tip stays 2.4 in front.
-	-- Consequence: the left hand (about 1.1 behind the right hand in Studio) is off the handle; OPEN, see
-	-- docs/MELEE-ANIMATION.md. Studio at 625d086 (one run, frozen frames): no penetration, head 0.73-0.78 above terrain at axe_1 contact/overshoot/settle, handle 0.44 minimum from the right thigh.
+	-- Consequence: the left hand (about 1.1 behind the right hand in Studio at f6ef170/625d086) is off the handle;
+	-- owner decision: the axe is one-handed (sword balance keys for the left arm, no IK), see docs/MELEE-ANIMATION.md. Studio at 625d086 (one run, frozen frames): no penetration, head 0.73-0.78 above terrain at axe_1 contact/overshoot/settle, handle 0.44 minimum from the right thigh.
 	axe = { gripPitchDeg = -70, gripPosX = 0, gripPosY = 0, gripPosZ = 0.55 },
 } :: { [string]: Grip }
 

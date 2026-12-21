@@ -149,7 +149,8 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   0.35 x 0.35 x 2.8 (4c555f7 -> f6ef170) -> 0.35 x 0.35 x 1.7 (this slice), head ("Blade") 0.45 x 0.45 x 1.0 at
   z -1.9 -> -1.35, `gripPosZ` 1.0 -> 0 -> 0.55. The right hand still has the head tip 2.4 studs in front of it, but
   the handle now ends 0.3 behind it (was 1.4), because Studio measured the butt touching the body. Consequence: the
-  left hand, about 1.1 behind the right hand along the axis in Studio, is now beyond the butt (see OPEN below).
+  left hand, about 1.1 behind the right hand along the axis in Studio, is now beyond the butt (see "One-handed
+  axe" below).
 - Studio findings measured at f6ef170, before this slice (one run): axe_1 head tip above the terrain surface at
   contact / overshoot / settle 0.17 / 0.19 / 0.02 (target >= 0.3); butt to LowerTorso / UpperTorso / right thigh:
   axe_1 contact 0.03 / 0.14 / 0.07, overshoot 0.05 / 0.15 / 0.04, settle 0.05 / 0.15 / 0.08; axe_2 contact 0.23 /
@@ -170,9 +171,16 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   needed (the constants alone clear the butt). Model result: axe_1 head 0.77 / 0.79 / 0.78 (min 0.77 on the path),
   handle >= 0.69 from the body; axe_2 head >= 2.6, handle >= 0.77. Studio at 625d086: see "Studio verification at
   625d086" below.
-- OPEN, left hand on the axe: no calibrated left-arm chain in the model (it cannot reproduce the Studio left-hand
-  numbers yet), so the left-arm keys are not retuned. With the 0.3 butt the left hand misses the handle both
-  laterally (0.5-0.8 in Studio) and along it.
+- One-handed axe (owner decision): the left hand cannot reach the shortened handle (Studio at f6ef170/625d086:
+  0.5-0.89 off the handle axis, past the butt), the offline model has no calibrated left-arm chain and there is no
+  runtime IK. So `axe_1` and `axe_2` replace their Left* keys with the sword balance keys, copied as literals
+  (`axe_1` <- `sword_3`, `axe_2` <- `sword_1`, values at the time of copy). Before -> after, LeftUpperArm /
+  LeftLowerArm per wind-up, contact, overshoot, settle: axe_1 (65, -90, 30) / 50, (60, -70, 20) / 20, (60, -60,
+  30) / rest, (65, -60, 30) / rest -> (80, 15, 0) / 40, (60, 20, 0) / 20, (45, 20, 0) / 20, (45, 15, 0) / 25;
+  axe_2 (95, -90, 30) / 10, (50, -80, 10) / 60, (35, -80, 10) / 90, (55, -70, 20) / 60 -> (40, 30, 0) / 40, (20,
+  0, -35) / 20, (15, 0, -40) / 25, (15, 0, -30) / 25 (rx, ry, rz). Test: no axe key has LeftUpperArm.ry <= -30
+  (the old keys fail it) and both steps still key LeftUpperArm on every non-neutral keyframe. The left arm is
+  OFFLINE-UNVERIFIED: the Studio round must measure the left arm against the `axe_2` head path and the torso.
 - sword_3 retune (owner decision: contact elevation target -35 -> about -15). Cause: with the hand 1.83 above the
   ground at contact and a 4.4 reach, -35 cannot be reached without the blade entering the terrain. Studio facts of
   the OLD keys (measured at f6ef170): tip 0.66 below the terrain at contact, overshoot blade clipping the right thigh
@@ -245,7 +253,7 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   any sword look beyond stills, imported (Blender) weapon models.
   Studio-pending (offline model only): the sword_2 twist and Linear first segment (see "sword_2 twist" above); the
   sword_3 kf3-kf5 retune (see "sword_3 retune" above; ground, pommel, the right thigh at t = 0.21, elevation -15).
-  OPEN: left hand on the axe, sword_3 thigh clip (old keys; not reproduced by the model, retune unverified), axe_1
+  Studio-pending: the one-handed axe left arm (vs the axe_2 head path and the torso). OPEN: sword_3 thigh clip (old keys; not reproduced by the model, retune unverified), axe_1
   right-thigh and axe_2 head margins below the model targets.
 
 Measured conventions: see the header of `tools/studio/melee-pose-builder.luau`.

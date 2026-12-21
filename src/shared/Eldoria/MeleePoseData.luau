@@ -36,7 +36,8 @@
 -- right thigh 0.61/0.49/0.44): contact hand rx -49.9 -> -42.9 -> -27.9; overshoot elbow
 -- 10 -> 30 and hand rx -23.92 -> -36.92 -> -21.92; settle hand rx -38.91 -> -19.91 (second retune after the Studio
 -- run at f6ef170: head 0.17/0.19/0.02 above terrain); offline head >= 0.77 above the recalibrated ground.
--- Axe keys: verified once in Studio (frozen frames, 625d086); real-time feel not reviewed.
+-- Axe right-arm keys: verified once in Studio (frozen frames, 625d086); real-time feel not reviewed. The axe
+-- left-arm keys changed since (one-handed axe, sword balance keys): offline-unverified, Studio pending.
 -- SWORD_3 RETUNE (owner decision: contact elevation -35 -> about -15; with the hand 1.83 above the ground and a 4.4
 -- reach, -35 cannot be reached without the blade entering the terrain). Studio at f6ef170, OLD keys: tip 0.66 below
 -- the terrain at contact, overshoot blade clipped the right thigh at t = 0.21. kf3-kf5: RightUpperArm rx 75/55/60 ->
@@ -356,14 +357,17 @@ local sword3: Animation = {
 
 -- ---------------------------------------------------------------- axe
 
--- Step 1, two-handed overhead chop (heavier than the sword finisher). hitDelay 0.15, duration 0.55.
+-- Step 1, one-handed overhead chop (heavier than the sword finisher). hitDelay 0.15, duration 0.55.
+-- ONE-HANDED AXE (owner decision): the left hand cannot reach the shortened handle, the offline model has no
+-- calibrated left-arm chain and there is no runtime IK, so axe_1 / axe_2 use the sword balance keys (literal
+-- copies of sword_3 / sword_1 Left* keys at the time of copy). Left arm offline-unverified, Studio pending.
 local axe1: Animation = {
 	name = "axe_1",
 	description = "overhead chop",
 	markers = { TrailOn = 0.09, Hit = 0.15, TrailOff = 0.3, End = 0.52 },
 	keyframes = {
 		neutral(0, "CubicV2", "Out"),
-		{ -- wind-up: both arms high behind the head, axe up and back, torso arched back
+		{ -- wind-up: axe arm high behind the head, axe up and back, torso arched back, left arm for balance
 			time = 0.09,
 			easing = "Linear",
 			poses = {
@@ -373,8 +377,8 @@ local axe1: Animation = {
 				RightUpperArm = { rx = 160, ry = -15, rz = 10 },
 				RightLowerArm = { rx = 30 },
 				RightHand = { rx = -73.88, ry = -21.9, rz = 29.96 },
-				LeftUpperArm = { rx = 65, ry = -90, rz = 30 },
-				LeftLowerArm = { rx = 50 },
+				LeftUpperArm = { rx = 80, ry = 15 },
+				LeftLowerArm = { rx = 40 },
 			},
 		},
 		{ -- contact: chop forward and down (about 13 deg below horizontal, retuned twice), full forward fold
@@ -388,7 +392,7 @@ local axe1: Animation = {
 				RightUpperArm = { rx = 65, ry = 3 },
 				RightLowerArm = { rx = 10 },
 				RightHand = { rx = -27.9, ry = -2.65, rz = 6.73 },
-				LeftUpperArm = { rx = 60, ry = -70, rz = 20 },
+				LeftUpperArm = { rx = 60, ry = 20 },
 				LeftLowerArm = { rx = 20 },
 			},
 		},
@@ -403,8 +407,8 @@ local axe1: Animation = {
 				RightUpperArm = { rx = 50, ry = 3 },
 				RightLowerArm = { rx = 30 },
 				RightHand = { rx = -21.92, ry = -1.87, rz = 5.46 },
-				LeftUpperArm = { rx = 60, ry = -60, rz = 30 },
-				LeftLowerArm = {},
+				LeftUpperArm = { rx = 45, ry = 20 },
+				LeftLowerArm = { rx = 20 },
 			},
 		},
 		{ -- settle (hand retuned: head was 0.02 above terrain in Studio at f6ef170)
@@ -418,8 +422,8 @@ local axe1: Animation = {
 				RightUpperArm = { rx = 55, ry = 3 },
 				RightLowerArm = { rx = 14 },
 				RightHand = { rx = -19.91, ry = -2.2, rz = 6.08 },
-				LeftUpperArm = { rx = 65, ry = -60, rz = 30 },
-				LeftLowerArm = {},
+				LeftUpperArm = { rx = 45, ry = 15 },
+				LeftLowerArm = { rx = 25 },
 			},
 		},
 		neutral(0.52, "Linear", "In"),
@@ -443,8 +447,8 @@ local axe2: Animation = {
 				RightUpperArm = { rx = 80, ry = -70 },
 				RightLowerArm = { rx = 60 },
 				RightHand = { rx = -64.51, ry = 7.93, rz = -16.58 },
-				LeftUpperArm = { rx = 95, ry = -90, rz = 30 },
-				LeftLowerArm = { rx = 10 },
+				LeftUpperArm = { rx = 40, ry = 30 },
+				LeftLowerArm = { rx = 40 },
 			},
 		},
 		{ -- contact: flat arc across the front, hips and torso unwind
@@ -458,8 +462,8 @@ local axe2: Animation = {
 				RightUpperArm = { rx = 80 },
 				RightLowerArm = { rx = 10 },
 				RightHand = { rx = -60.96, ry = -0.51, rz = 23.34 },
-				LeftUpperArm = { rx = 50, ry = -80, rz = 10 },
-				LeftLowerArm = { rx = 60 },
+				LeftUpperArm = { rx = 20, rz = -35 },
+				LeftLowerArm = { rx = 20 },
 			},
 		},
 		{ -- overshoot
@@ -473,8 +477,8 @@ local axe2: Animation = {
 				RightUpperArm = { rx = 78, ry = 20 },
 				RightLowerArm = { rx = 15 },
 				RightHand = { rx = -59.21, ry = -13.21, rz = 30.28 },
-				LeftUpperArm = { rx = 35, ry = -80, rz = 10 },
-				LeftLowerArm = { rx = 90 },
+				LeftUpperArm = { rx = 15, rz = -40 },
+				LeftLowerArm = { rx = 25 },
 			},
 		},
 		{ -- settle
@@ -488,8 +492,8 @@ local axe2: Animation = {
 				RightUpperArm = { rx = 75, ry = 15 },
 				RightLowerArm = { rx = 20 },
 				RightHand = { rx = -56.89, ry = 6.87, rz = 7.32 },
-				LeftUpperArm = { rx = 55, ry = -70, rz = 20 },
-				LeftLowerArm = { rx = 60 },
+				LeftUpperArm = { rx = 15, rz = -30 },
+				LeftLowerArm = { rx = 25 },
 			},
 		},
 		neutral(0.52, "Linear", "In"),
