@@ -4,7 +4,7 @@ type: "building-block"
 title: "Player profile load gate"
 status: "draft"
 created: "2026-12-21"
-updated: "2026-12-21"
+updated: "2026-12-22"
 sources: ["[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: ["[[BB-032-persistent-profile-and-transaction-boundary]]"]
 tags: ["building-block","persistence","current-architecture"]
@@ -39,4 +39,4 @@ Current source responsibility. Lune tests with a fake clock and scheduler only; 
 
 Slice 1b consumers are implemented (Lune tests and static guards only, Studio UNVERIFIED): Port inventory mutators refuse with `unavailable` until Ready, the join default inventory and the starter kit wait for Ready and never run on Failed, `SelectRace` refuses until Ready; `Port.replace` and the three apply bridges stay ungated (they are the apply path). A missing persistence run leaves the state nil, so mutators stay closed (fail closed); Failed locks the session in Studio. The deferred bridge handlers are unchecked: an error inside a handler is not seen by the gate. The client race picker closes after a refused selection. The apply-failure risk (gate Ready while the load state stayed Loading) is closed in 1a.
 
-The vendor bow release in `Combat.luau` spent ammo with `Inventory.remove`, outside the Port mutators. It is gated now by the require-free vendor `systems/LoadGate` (fail closed without a predicate; `Port.startCombat` installs `Port.isLoaded`). This path is latent today: `Adapter.weaponFields` makes every Eldoria weapon melee without `weaponAmmo`, so the bow branch exits earlier. Lune only (`tests/shared/LoadGateCases.luau`); no Studio run.
+The vendor bow release in `Combat.luau` spent ammo with `Inventory.remove`, outside the Port mutators. It is gated now by the require-free vendor `systems/LoadGate` (fail closed without a predicate; `Port.startCombat` installs `Port.isLoaded`). This path is latent today: `Port.startCombat` boots Combat with `{ bow = false }`, so the bow remotes do not exist, and nothing grants the data-only Shortbow. Lune only (`tests/shared/LoadGateCases.luau`); no Studio run.

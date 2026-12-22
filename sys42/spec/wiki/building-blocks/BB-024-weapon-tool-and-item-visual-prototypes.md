@@ -4,7 +4,7 @@ type: "building-block"
 title: "Weapon tool and item visual prototypes"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-20"
+updated: "2026-12-22"
 sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
 related: []
 tags: ["building-block","equipment","current-architecture"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Six item-backed tool definitions; generic primitive Handle/Blade fallback unless a reviewed Tool template is supplied. INTERIM: IronSword alone may instead get a code-built Handle from the uploaded Blender longsword v3 mesh (EldoriaVisualStatus=CodeMesh) once the server preloaded it; before that, or after a failed or timed-out load, the prototype is used. Studio evidence for the prototype geometry does not cover this mesh. No distinct authored weapon mesh verified; bow, shield, armor, quiver, backpack and race-specific weapon sets are target content.
+Forty-three item-backed tool definitions: seven hand-made (the Shortbow is data only: unreachable, placeholder values, no authored model) and 36 generated hammer/spear/dagger placeholders from WeaponDefs with prototype builds; generic primitive Handle/Blade fallback unless a reviewed Tool template is supplied. INTERIM: IronSword alone may instead get a code-built Handle from the uploaded Blender longsword v3 mesh (EldoriaVisualStatus=CodeMesh) once the server preloaded it; before that, or after a failed or timed-out load, the prototype is used. Studio evidence for the prototype geometry does not cover this mesh. No distinct authored weapon mesh verified; bow, shield, armor, quiver, backpack and race-specific weapon sets are target content.
 
 | Item ID | Damage | Harvest bonus | Recipe / acquisition |
 | --- | ---: | ---: | --- |
@@ -31,6 +31,7 @@ Six item-backed tool definitions; generic primitive Handle/Blade fallback unless
 | StonePickaxe | 7 | 1 | No recipe in current catalog |
 | IronSword | 22 | 0 | 3 IronOre + 1 Wood |
 | ElderStaff | 26 | 1 | 3 Elderwood + 1 Moonpetal |
+| Shortbow | 10 (placeholder) | 0 | None (unreachable) |
 
 ## Interfaces
 

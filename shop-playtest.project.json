@@ -18,7 +18,8 @@
         "UiTheme": { "$path": "src/shared/Eldoria/UiTheme.luau" },
         "ItemIcons": { "$path": "src/shared/Eldoria/ItemIcons.luau" },
         "UiLayout": { "$path": "src/shared/Eldoria/UiLayout.luau" },
-        "ItemData": { "$path": "src/shared/Eldoria/ItemData.luau" }
+        "ItemData": { "$path": "src/shared/Eldoria/ItemData.luau" },
+        "WeaponDefs": { "$path": "src/shared/Eldoria/WeaponDefs.luau" }
       }
     },
     "ServerScriptService": {

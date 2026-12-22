@@ -36,6 +36,7 @@ local expected = {
 	"src/client/MeleeAnimator.luau",
 	"src/client/CharacterJointWriter.luau",
 	"src/shared/Eldoria/ItemData.luau",
+	"src/shared/Eldoria/WeaponDefs.luau",
 	"src/shared/Eldoria/RaceData.luau",
 	"src/shared/Eldoria/RaceMotion.luau",
 	"src/shared/Eldoria/CreatureFactory.luau",
@@ -60,6 +61,8 @@ local expected = {
 	"src/server/EldoriaSurvivorCorePort.luau",
 	"src/server/GroundBagService.luau",
 	"src/server/CodeWeaponVisual.luau",
+	"src/server/WeaponLoot.luau",
+	"tests/shared/WeaponLootCases.luau",
 	"src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau",
 	"src/server/InventoryCommands.luau",
 	"src/server/EquipmentOwner.luau",
@@ -106,6 +109,11 @@ local expected = {
 	"src/server/TelemetryAdapter.luau",
 	"src/server/TelemetryRoot.luau",
 	"src/server/EldoriaTelemetry.server.luau",
+	"src/server/TelemetryGameplay.luau",
+	"src/server/TelemetryHub.luau",
+	"src/server/TelemetryStudioLog.luau",
+	"tests/shared/TelemetryGameplayCases.luau",
+	"tests/engine/TelemetryEnumTests.luau",
 }
 
 local missing = {}

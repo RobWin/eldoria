@@ -39,7 +39,15 @@ MeleeAnimations.weapons = {
 			{ animationId = "", hitDelay = 0.15, duration = 0.55, procedural = true },
 		},
 	},
-	-- Warhammer/mace (presentation only, no item yet). hitDelay stays 0.15 like the axe; the heavier feel comes
+	spear = {
+		resetAfter = 1.2,
+		steps = {
+			{ animationId = "", hitDelay = 0.13, duration = 0.5, procedural = true },
+			{ animationId = "", hitDelay = 0.1, duration = 0.42, procedural = true },
+			{ animationId = "", hitDelay = 0.15, duration = 0.55, procedural = true },
+		},
+	},
+	-- Warhammer/mace. hitDelay stays 0.15 like the axe; the heavier feel comes
 	-- from the pose data (deeper wind-up, held impact, slow recovery), not from a later send.
 	hammer = {
 		resetAfter = 1.3,
@@ -48,7 +56,31 @@ MeleeAnimations.weapons = {
 			{ animationId = "", hitDelay = 0.15, duration = 0.58, procedural = true },
 		},
 	},
+	-- Short quick steps (stab, short diagonal slash, lunging stab); cadence is still gated by the 0.6 s cooldown.
+	dagger = {
+		resetAfter = 1.2,
+		steps = {
+			{ animationId = "", hitDelay = 0.1, duration = 0.4, procedural = true },
+			{ animationId = "", hitDelay = 0.1, duration = 0.4, procedural = true },
+			{ animationId = "", hitDelay = 0.12, duration = 0.45, procedural = true },
+		},
+	},
 } :: { [string]: Weapon }
+
+-- Per-item animation alias keyed by item id: plays another weaponType's steps (presentation only; server damage,
+-- range and cooldown never read it). Empty today.
+MeleeAnimations.itemAnimationType = {} :: { [string]: string }
+
+-- The weaponType whose steps an item plays: its alias when that names a known weapon, else weaponType unchanged.
+-- `overrides` replaces itemAnimationType (tests).
+function MeleeAnimations.typeFor(weaponType: string?, itemId: any, overrides: { [string]: any }?): string?
+	local source: { [string]: any } = overrides or MeleeAnimations.itemAnimationType
+	local alias = if type(itemId) == "string" then source[itemId] else nil
+	if type(alias) == "string" and MeleeAnimations.weapons[alias] ~= nil then
+		return alias
+	end
+	return weaponType
+end
 
 local function animated(step: Step): boolean
 	return step.animationId ~= "" or step.procedural == true
