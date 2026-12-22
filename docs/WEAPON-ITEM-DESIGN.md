@@ -1,6 +1,6 @@
 # Weapon and item design: stats, rarity, condition, tooltips, visual states
 
-Status: **Design proposal, nothing implemented, nothing tested in Studio; all numbers are placeholders until playtests.**
+Status: **Design proposal; slice 1 (data part only) is implemented, see docs/WEAPON-ITEMS.md. Nothing tested in Studio; all numbers are placeholders until playtests.** Deviation from 9.1: chests and four enemy types now drop plain definition weapons (no instances, no rolled rarity) because 4.4 item 6 allows plain definitions; per-weapon reach, cooldown, minRange, guard and bonusArmor are stored as data only and NOT applied (slice 1b/1c).
 Date of the fact base: 2026-12-22. Design document only: no code, tests or assets were changed.
 
 ## 0. Status and how to read
