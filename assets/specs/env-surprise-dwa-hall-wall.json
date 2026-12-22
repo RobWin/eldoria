@@ -52,7 +52,37 @@
     "export": "assets/export/env-surprise-dwa-hall-wall-collision.glb",
     "proxies": [
       {
-        "name": "COL wall",
+        "name": "COL base",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL pier 0",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL pier 1",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL pier 2",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL pier 3",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL arch band",
         "module": "mesh",
         "fidelity": "Box",
         "triangles": 12
@@ -110,5 +140,148 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
   "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Surprise-site piece for docs/maps/SURPRISES-CONCEPT.md; static, anchored; not uploaded."
+  "notes": "Surprise-site piece for docs/maps/SURPRISES-CONCEPT.md; static, anchored; not uploaded.",
+  "collisionSpec": {
+    "rule": "Proxies are separate low-poly Box/Hull meshes in <id>-collision.glb (names 'COL ...'); set MeshPart.CollisionFidelity Box/Hull and CanCollide true on them, CanCollide false on the visual mesh. Visual and glow meshes never collide.",
+    "proxies": [
+      {
+        "name": "COL base",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          0.0,
+          2.14
+        ],
+        "sizeStuds": [
+          42.86,
+          4.29,
+          4.29
+        ]
+      },
+      {
+        "name": "COL pier 0",
+        "fidelity": "Box",
+        "centerStuds": [
+          -18.93,
+          0.0,
+          16.07
+        ],
+        "sizeStuds": [
+          5.0,
+          4.29,
+          32.14
+        ]
+      },
+      {
+        "name": "COL pier 1",
+        "fidelity": "Box",
+        "centerStuds": [
+          -6.31,
+          0.0,
+          16.07
+        ],
+        "sizeStuds": [
+          5.0,
+          4.29,
+          32.14
+        ]
+      },
+      {
+        "name": "COL pier 2",
+        "fidelity": "Box",
+        "centerStuds": [
+          6.31,
+          0.0,
+          16.07
+        ],
+        "sizeStuds": [
+          5.0,
+          4.29,
+          32.14
+        ]
+      },
+      {
+        "name": "COL pier 3",
+        "fidelity": "Box",
+        "centerStuds": [
+          18.93,
+          0.0,
+          16.07
+        ],
+        "sizeStuds": [
+          5.0,
+          4.29,
+          32.14
+        ]
+      },
+      {
+        "name": "COL arch band",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          0.0,
+          27.86
+        ],
+        "sizeStuds": [
+          42.86,
+          4.29,
+          8.57
+        ]
+      }
+    ],
+    "passable": [
+      {
+        "name": "bay 0",
+        "centerStuds": [
+          -12.61,
+          0.0,
+          12.86
+        ],
+        "sizeStuds": [
+          6.43,
+          3.57,
+          15.71
+        ],
+        "blockedBy": []
+      },
+      {
+        "name": "bay 1",
+        "centerStuds": [
+          0.0,
+          0.0,
+          12.86
+        ],
+        "sizeStuds": [
+          6.43,
+          3.57,
+          15.71
+        ],
+        "blockedBy": []
+      },
+      {
+        "name": "bay 2",
+        "centerStuds": [
+          12.61,
+          0.0,
+          12.86
+        ],
+        "sizeStuds": [
+          6.43,
+          3.57,
+          15.71
+        ],
+        "blockedBy": []
+      }
+    ],
+    "nonCollidable": [
+      "banners, cloth, drapes",
+      "flames and glow meshes (sibling '| glow' objects)",
+      "spike tips, ropes, chains, hanging decor",
+      "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)",
+      "arch rings and infill (above the clear height)"
+    ],
+    "autoProxies": 0,
+    "surfaceCoverage": 0.911,
+    "coverageNote": "share of visible solid surface area within 0.35 m of a proxy box (area-weighted samples); low values mean decoration or thin parts, not gaps in walkable space"
+  }
 }

@@ -200,7 +200,9 @@ PIECES = [
     make_piece("spirit-totem", "Elves spirit stag totem", "Stag statue on an octagonal plinth with ring stones and glow stone (ELF-07).", "elf", spirit_totem,
                col=[("plinth", (3.2, 3.2, 1.0), (0, 0, 0.5))]),
     make_piece("root-portal", "Elves root portal", "Two roots forming an arch with a glowing portal disc (ELF-07).", "elf", root_portal,
-               col=[("arch base", (5.0, 1.4, 2.0), (0, 0, 1.0))]),
+               col=[("root L", (1.2, 1.4, 4.0), (-2.0, 0, 2.0)), ("root R", (1.2, 1.4, 4.0), (2.0, 0, 2.0))],
+               passable=[("portal lane", (2.2, 1.4, 3.0), (0, 0, 1.7))], nocol=["glowing portal disc (non-solid)"]),
     make_piece("ruined-moon-arch", "Elves ruined moon arch", "Broken moon arch with fallen blocks and two mirror plinths with gems (ELF-08).", "elf", ruined_moon_arch,
-               col=[("pillar L", (0.9, 0.9, 6.0), (-2.2, 0, 3.0)), ("pillar R", (0.9, 0.9, 3.4), (2.2, 0, 1.7))]),
+               col=[("pillar L", (0.9, 0.9, 6.0), (-2.2, 0, 3.0)), ("pillar R", (0.9, 0.9, 3.4), (2.2, 0, 1.7))],
+               passable=[("arch lane", (3.0, 2.0, 5.0), (0, 0, 2.6))], nocol=["vines", "mirror gems"]),
 ]

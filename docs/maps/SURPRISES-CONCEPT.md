@@ -284,3 +284,15 @@ The Silverwood, Ironpeak, Blacktusk and Crownguard sheets come from the unmerged
 Loot-container variants in the catalogue now: chest (hum ornate, elf carved, orc hide-bound, dwa rune), barrel (hum, dwa, orc), crate (hum, dwa ore crates), rack (elf leaf shelf, orc armoury, dwa weapon rack), locker (dwa tool locker). Tier and default table in each spec are suggestions; the server owns the actual loot.
 
 Still open: more interior kit pieces (human chapel and manor furniture, elf talan walls, orc longhouse walls), emissive masks, UV/texel-density review in Studio, an orc tower/gate sculpt pass.
+
+
+## 14. Collision spec (2026-12-22)
+
+Every `env-surprise-*` spec now carries a `collisionSpec` and every piece has `assets/export/<id>-collision.glb` (separate low-poly Box/Hull meshes named `COL ...`). Realm sessions: put the proxies on a hidden anchored model next to the visual MeshPart, `CanCollide = true`, `CollisionFidelity = Box` (Hull for the ramps), and set `CanCollide = false` on the visual mesh and on the sibling `| glow` meshes.
+
+- `proxies`: name, fidelity, `centerStuds`, `sizeStuds` (same frame and pivot as the visual mesh).
+- `passable`: clearance volumes that must stay open (gate portal passage, gate recess funnel lane, iron-gate lane, hall-wall bays, root portal, moon arch, chapel door and aisle). The build fails if a proxy intersects one.
+- `nonCollidable`: banners and cloth, flames and glow, spike tips, ropes and chains, small clutter under about 0.5 m, plus piece-specific entries (ajar door leaves, iron bars of the gate lane, rune dashes).
+- Stairs are Hull ramps (rock stair, both switchback flights); steps are 0.17-0.22 m, bridges and landings are walkable boxes.
+- `surfaceCoverage`: share of visible solid surface within 0.35 m of a proxy. Where it was under 0.7, missing solid was voxelised (0.5 m cells, at least 0.2 m2 of surface, never inside a clearance) and added as up to 12 `auto` boxes (`autoProxies`). Median coverage 0.91. Lowest: orc obsidian ring 0.29 (thin obsidian spikes, deliberately not solid beyond the base) and giant ribcage 0.58 (ribs passable on purpose).
+- Checked by `mise run assets prepare <id>` / `validate <id>` (`tools/collision-spec.mjs`) and `mise run test:assets` (`tests/surprise-collision.test.mjs`, 98 tests). Not yet verified in Studio; the proxies are axis-aligned boxes, so leaning parts (orc tower and gate) are approximated.

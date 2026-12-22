@@ -335,11 +335,132 @@ def split_glow(objs):
     return n
 
 
+def _aabb(o):
+    from mathutils import Vector
+    pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+    return [min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)]
+
+
+def collision_analysis(b):
+    """Metres, before the stud scaling: proxy boxes, clearance volumes that must stay free, and how much of the visible
+    solid surface lies within MARGIN of a proxy (area-weighted samples of non-glow faces)."""
+    import random
+    from mathutils import Vector
+    margin = 0.35
+    boxes = [(c["name"], c["fidelity"], *_aabb(c["obj"])) for c in b.collision]
+    reg = surprises_lib.PASSABLE.get(b.id, {"passable": [], "nocol": []})
+    free = []
+    for name, size, loc in reg["passable"]:
+        lo = [loc[i] - size[i] / 2 for i in range(3)]
+        hi = [loc[i] + size[i] / 2 for i in range(3)]
+        hit = [bn for bn, _f, blo, bhi in boxes if all(blo[i] < hi[i] - 1e-4 and bhi[i] > lo[i] + 1e-4 for i in range(3))]
+        free.append({"name": name, "lo": lo, "hi": hi, "blockedBy": hit})
+    rng = random.Random(b.id)
+    tot = near = 0.0
+    for o in b.a.collection.objects:
+        if o.type != "MESH":
+            continue
+        neon = {i for i, sl in enumerate(o.material_slots) if sl.material is not None and is_neon(sl.material)}
+        me = o.data
+        me.calc_loop_triangles()
+        for t in me.loop_triangles:
+            if t.material_index in neon:
+                continue
+            v = [o.matrix_world @ me.vertices[i].co for i in t.vertices]
+            area = ((v[1] - v[0]).cross(v[2] - v[0])).length / 2
+            if area < 1e-6:
+                continue
+            n = max(1, round(area / 0.05))
+            for _ in range(n):
+                r1, r2 = rng.random(), rng.random()
+                if r1 + r2 > 1:
+                    r1, r2 = 1 - r1, 1 - r2
+                p = v[0] + (v[1] - v[0]) * r1 + (v[2] - v[0]) * r2
+                w = area / n
+                tot += w
+                if any(all(blo[i] - margin <= p[i] <= bhi[i] + margin for i in range(3)) for _n, _f, blo, bhi in boxes):
+                    near += w
+    return {"boxes": boxes, "free": free, "coverage": (near / tot) if tot else 1.0, "nocol": reg["nocol"]}
+
+
+def auto_fill(b, col, vox=0.5, min_area=0.2, max_boxes=12):
+    """Add Box proxies for visible solid surface that no proxy covers: voxelise the uncovered samples (0.5 m cells with at least
+    min_area of surface, so thin spikes and small decor stay non-collidable), drop cells that touch a declared passable volume,
+    merge greedily into boxes and keep the biggest max_boxes."""
+    import random
+    boxes = col["boxes"]
+    margin = 0.35
+    cells = {}
+    rng = random.Random(b.id + "fill")
+    for o in b.a.collection.objects:
+        if o.type != "MESH":
+            continue
+        neon = {i for i, sl in enumerate(o.material_slots) if sl.material is not None and is_neon(sl.material)}
+        me = o.data
+        me.calc_loop_triangles()
+        for t in me.loop_triangles:
+            if t.material_index in neon:
+                continue
+            v = [o.matrix_world @ me.vertices[i].co for i in t.vertices]
+            area = ((v[1] - v[0]).cross(v[2] - v[0])).length / 2
+            if area < 1e-6:
+                continue
+            n = max(1, round(area / 0.05))
+            for _ in range(n):
+                r1, r2 = rng.random(), rng.random()
+                if r1 + r2 > 1:
+                    r1, r2 = 1 - r1, 1 - r2
+                p = v[0] + (v[1] - v[0]) * r1 + (v[2] - v[0]) * r2
+                if any(all(blo[i] - margin <= p[i] <= bhi[i] + margin for i in range(3)) for _n, _f, blo, bhi in boxes):
+                    continue
+                key = tuple(math.floor(p[i] / vox) for i in range(3))
+                cells[key] = cells.get(key, 0.0) + area / n
+    keep = set()
+    for key, ar in cells.items():
+        if ar < min_area:
+            continue
+        lo = [key[i] * vox for i in range(3)]
+        hi = [lo[i] + vox for i in range(3)]
+        if any(all(lo[i] < x["hi"][i] and hi[i] > x["lo"][i] for i in range(3)) for x in col["free"]):
+            continue
+        keep.add(key)
+    used, out = set(), []
+    for key in sorted(keep):
+        if key in used:
+            continue
+        ext = [1, 1, 1]
+        for ax in range(3):
+            while True:
+                ok = True
+                for a0 in range(ext[(ax + 1) % 3]):
+                    for a1 in range(ext[(ax + 2) % 3]):
+                        c = list(key)
+                        c[ax] += ext[ax]
+                        c[(ax + 1) % 3] += a0
+                        c[(ax + 2) % 3] += a1
+                        if tuple(c) not in keep or tuple(c) in used:
+                            ok = False
+                if not ok:
+                    break
+                ext[ax] += 1
+        for i in range(ext[0]):
+            for j in range(ext[1]):
+                for k in range(ext[2]):
+                    used.add((key[0] + i, key[1] + j, key[2] + k))
+        out.append((ext[0] * ext[1] * ext[2], key, ext))
+    out.sort(reverse=True)
+    for n, (vol, key, ext) in enumerate(out[:max_boxes]):
+        size = [ext[i] * vox for i in range(3)]
+        loc = [key[i] * vox + size[i] / 2 for i in range(3)]
+        b.col_box(f"auto {n}", size, loc, "mesh")
+    return min(len(out), max_boxes)
+
+
 class _SpecJson:
     """Replaces the Greenvale-specific textures block of the spec (written once, correct)."""
 
-    def __init__(self, sheet, trim_report, split_report):
-        self.sheet, self.rep, self.split = sheet, trim_report, split_report
+    def __init__(self, sheet, trim_report, split_report, col=None):
+        self.sheet, self.rep, self.split, self.col = sheet, trim_report, split_report, col
         self.loads = json.loads
 
     def dumps(self, obj, **kw):
@@ -363,6 +484,23 @@ class _SpecJson:
                 "studioStatus": "not uploaded; SurfaceAppearance not created; vertex-colour use in Studio unverified; "
                                 "glow (_Neon) faces stay flat in a sibling mesh, emissive mask is a later step",
             }
+        if isinstance(obj, dict) and self.col is not None and "maxTriangles" in obj:
+            obj = dict(obj)
+            k = 1.0 / STUD_M
+            f = lambda v: [round(x * k, 2) for x in v]
+            obj["collisionSpec"] = {
+                "rule": "Proxies are separate low-poly Box/Hull meshes in <id>-collision.glb (names 'COL ...'); set MeshPart.CollisionFidelity Box/Hull "
+                        "and CanCollide true on them, CanCollide false on the visual mesh. Visual and glow meshes never collide.",
+                "proxies": [{"name": n, "fidelity": fd, "centerStuds": f([(lo[i] + hi[i]) / 2 for i in range(3)]),
+                             "sizeStuds": f([hi[i] - lo[i] for i in range(3)])} for n, fd, lo, hi in self.col["boxes"]],
+                "passable": [{"name": x["name"], "centerStuds": f([(x["lo"][i] + x["hi"][i]) / 2 for i in range(3)]),
+                              "sizeStuds": f([x["hi"][i] - x["lo"][i] for i in range(3)]), "blockedBy": x["blockedBy"]} for x in self.col["free"]],
+                "nonCollidable": ["banners, cloth, drapes", "flames and glow meshes (sibling '| glow' objects)", "spike tips, ropes, chains, hanging decor",
+                                  "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)"] + self.col["nocol"],
+                "autoProxies": self.col.get("autoAdded", 0),
+                "surfaceCoverage": round(self.col["coverage"], 3),
+                "coverageNote": "share of visible solid surface area within 0.35 m of a proxy box (area-weighted samples); low values mean decoration or thin parts, not gaps in walkable space",
+            }
         if isinstance(obj, dict) and obj.get("id") in surprises_lib.SNAPS:
             obj = dict(obj)
             sn = surprises_lib.SNAPS[obj["id"]]
@@ -376,6 +514,15 @@ def finalize(b, extra, previews=True, replace=False):
     """Drop-in for gv_lib.finalize that puts the piece on its realm trim sheet."""
     sheet = sheet_for(b.id)
     state = {}
+    col = collision_analysis(b)
+    if col["coverage"] < 0.7:
+        added = auto_fill(b, col)
+        col = collision_analysis(b)
+        col["autoAdded"] = added
+    blocked = [x for x in col["free"] if x["blockedBy"]]
+    if blocked:
+        raise SystemExit(f"{b.id}: passable clearance blocked by collision proxies: {[(x['name'], x['blockedBy']) for x in blocked]}")
+    print(f"COLLISION {b.id}: {len(col['boxes'])} proxies, {len(col['free'])} openings, coverage {col['coverage']:.2f}")
 
     def _apply(bb):
         state["rep"] = apply_trim_sheet(bb, sheet)
@@ -383,7 +530,7 @@ def finalize(b, extra, previews=True, replace=False):
 
     def _split(bb):
         state["split"] = {k: split_glow(v) for k, v in _groups(bb).items()}
-        gv_lib.json = _SpecJson(sheet, state["rep"], state["split"])
+        gv_lib.json = _SpecJson(sheet, state["rep"], state["split"], col)
         return state["split"]
     real = (gv_lib.apply_trim_sheet, gv_lib.split_trim_sheet, gv_lib.json)
     gv_lib.apply_trim_sheet, gv_lib.split_trim_sheet = _apply, _split

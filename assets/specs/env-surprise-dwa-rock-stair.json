@@ -51,15 +51,27 @@
     "export": "assets/export/env-surprise-dwa-rock-stair-collision.glb",
     "proxies": [
       {
-        "name": "COL stair ramp",
+        "name": "COL landing",
         "module": "mesh",
         "fidelity": "Box",
         "triangles": 12
       },
       {
-        "name": "COL landing",
+        "name": "COL side wall L",
         "module": "mesh",
         "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL side wall R",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL stair ramp",
+        "module": "mesh",
+        "fidelity": "Hull",
         "triangles": 12
       }
     ],
@@ -110,5 +122,77 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
   "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Surprise-site piece for docs/maps/SURPRISES-CONCEPT.md; static, anchored; not uploaded."
+  "notes": "Surprise-site piece for docs/maps/SURPRISES-CONCEPT.md; static, anchored; not uploaded.",
+  "collisionSpec": {
+    "rule": "Proxies are separate low-poly Box/Hull meshes in <id>-collision.glb (names 'COL ...'); set MeshPart.CollisionFidelity Box/Hull and CanCollide true on them, CanCollide false on the visual mesh. Visual and glow meshes never collide.",
+    "proxies": [
+      {
+        "name": "COL landing",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          32.5,
+          5.5
+        ],
+        "sizeStuds": [
+          15.0,
+          7.14,
+          11.0
+        ]
+      },
+      {
+        "name": "COL side wall L",
+        "fidelity": "Box",
+        "centerStuds": [
+          -7.68,
+          14.29,
+          6.43
+        ],
+        "sizeStuds": [
+          2.5,
+          30.0,
+          12.86
+        ]
+      },
+      {
+        "name": "COL side wall R",
+        "fidelity": "Box",
+        "centerStuds": [
+          7.68,
+          14.29,
+          6.43
+        ],
+        "sizeStuds": [
+          2.5,
+          30.0,
+          12.86
+        ]
+      },
+      {
+        "name": "COL stair ramp",
+        "fidelity": "Hull",
+        "centerStuds": [
+          0.0,
+          13.93,
+          5.5
+        ],
+        "sizeStuds": [
+          12.86,
+          30.0,
+          11.0
+        ]
+      }
+    ],
+    "passable": [],
+    "nonCollidable": [
+      "banners, cloth, drapes",
+      "flames and glow meshes (sibling '| glow' objects)",
+      "spike tips, ropes, chains, hanging decor",
+      "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)",
+      "rune risers (decor)"
+    ],
+    "autoProxies": 0,
+    "surfaceCoverage": 1.0,
+    "coverageNote": "share of visible solid surface area within 0.35 m of a proxy box (area-weighted samples); low values mean decoration or thin parts, not gaps in walkable space"
+  }
 }

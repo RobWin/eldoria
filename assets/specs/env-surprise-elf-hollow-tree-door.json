@@ -55,6 +55,78 @@
         "module": "mesh",
         "fidelity": "Box",
         "triangles": 12
+      },
+      {
+        "name": "COL auto 0",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 1",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 2",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 3",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 4",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 5",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 6",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 7",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 8",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 9",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 10",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 11",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
       }
     ],
     "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
@@ -108,5 +180,202 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
   "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Surprise-site piece for docs/maps/SURPRISES-CONCEPT.md; static, anchored; not uploaded."
+  "notes": "Surprise-site piece for docs/maps/SURPRISES-CONCEPT.md; static, anchored; not uploaded.",
+  "collisionSpec": {
+    "rule": "Proxies are separate low-poly Box/Hull meshes in <id>-collision.glb (names 'COL ...'); set MeshPart.CollisionFidelity Box/Hull and CanCollide true on them, CanCollide false on the visual mesh. Visual and glow meshes never collide.",
+    "proxies": [
+      {
+        "name": "COL trunk",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          0.0,
+          16.07
+        ],
+        "sizeStuds": [
+          17.14,
+          17.14,
+          32.14
+        ]
+      },
+      {
+        "name": "COL auto 0",
+        "fidelity": "Box",
+        "centerStuds": [
+          -0.89,
+          -3.57,
+          40.18
+        ],
+        "sizeStuds": [
+          5.36,
+          7.14,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 1",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          -6.25,
+          35.71
+        ],
+        "sizeStuds": [
+          10.71,
+          1.79,
+          3.57
+        ]
+      },
+      {
+        "name": "COL auto 2",
+        "fidelity": "Box",
+        "centerStuds": [
+          -4.46,
+          5.36,
+          35.71
+        ],
+        "sizeStuds": [
+          5.36,
+          3.57,
+          3.57
+        ]
+      },
+      {
+        "name": "COL auto 3",
+        "fidelity": "Box",
+        "centerStuds": [
+          -2.68,
+          1.79,
+          40.18
+        ],
+        "sizeStuds": [
+          8.93,
+          3.57,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 4",
+        "fidelity": "Box",
+        "centerStuds": [
+          -4.46,
+          -2.68,
+          38.39
+        ],
+        "sizeStuds": [
+          1.79,
+          5.36,
+          5.36
+        ]
+      },
+      {
+        "name": "COL auto 5",
+        "fidelity": "Box",
+        "centerStuds": [
+          1.79,
+          -0.89,
+          34.82
+        ],
+        "sizeStuds": [
+          14.29,
+          1.79,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 6",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          2.68,
+          34.82
+        ],
+        "sizeStuds": [
+          14.29,
+          1.79,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 7",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          -4.46,
+          34.82
+        ],
+        "sizeStuds": [
+          14.29,
+          1.79,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 8",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.89,
+          4.46,
+          40.18
+        ],
+        "sizeStuds": [
+          12.5,
+          1.79,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 9",
+        "fidelity": "Box",
+        "centerStuds": [
+          4.46,
+          -4.46,
+          39.29
+        ],
+        "sizeStuds": [
+          5.36,
+          1.79,
+          3.57
+        ]
+      },
+      {
+        "name": "COL auto 10",
+        "fidelity": "Box",
+        "centerStuds": [
+          3.57,
+          -2.68,
+          34.82
+        ],
+        "sizeStuds": [
+          10.71,
+          1.79,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 11",
+        "fidelity": "Box",
+        "centerStuds": [
+          3.57,
+          -4.46,
+          36.61
+        ],
+        "sizeStuds": [
+          10.71,
+          1.79,
+          1.79
+        ]
+      }
+    ],
+    "passable": [],
+    "nonCollidable": [
+      "banners, cloth, drapes",
+      "flames and glow meshes (sibling '| glow' objects)",
+      "spike tips, ropes, chains, hanging decor",
+      "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)"
+    ],
+    "autoProxies": 12,
+    "surfaceCoverage": 0.864,
+    "coverageNote": "share of visible solid surface area within 0.35 m of a proxy box (area-weighted samples); low values mean decoration or thin parts, not gaps in walkable space"
+  }
 }

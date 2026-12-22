@@ -72,10 +72,11 @@ def rune_glow():
     return C.material("Ironpeak | rune glow", "#5FD4E8", 0.4, 0.0, neon=True)
 
 
+PASSABLE = {}  # asset id -> {"passable": [(name, size, loc)], "nocol": [text]}; clearance volumes in metres
 SNAPS = {}     # asset id -> {"snapPoints": [...], "loot": {...}}; written into the asset spec by surprises_trim
 
 
-def make_piece(pid, title, desc, realm3, fn, max_tris=3000, col=None, solid=True, pivot_note="ground z=0, centred on x/y, front -Y", lod1=None, snaps=None, loot=None):
+def make_piece(pid, title, desc, realm3, fn, max_tris=3000, col=None, solid=True, pivot_note="ground z=0, centred on x/y, front -Y", lod1=None, snaps=None, loot=None, passable=None, nocol=None, hulls=None):
     """Registers a builder. fn(a, rng, world) draws the piece; col = list of (name, size, loc) collision boxes."""
     def build():
         asset_id = f"env-surprise-{realm3}-{pid}"
@@ -84,6 +85,7 @@ def make_piece(pid, title, desc, realm3, fn, max_tris=3000, col=None, solid=True
                   props={"eldoria_world": world, "eldoria_surprise_realm": REALM_OF[realm3],
                          "eldoria_pivot_note": pivot_note})
         b.a.root["eldoria_solid"] = solid
+        PASSABLE[asset_id] = {"passable": list(passable or []), "nocol": list(nocol or [])}
         if snaps or loot:
             k = 1.0 / 0.28                       # metres -> studs (the spec and the GLB are in studs)
             pts = [{"name": n, "kind": kd, "posStuds": [round(x * k, 2), round(y * k, 2), round(z * k, 2)], "yawDeg": yaw}
@@ -103,6 +105,8 @@ def make_piece(pid, title, desc, realm3, fn, max_tris=3000, col=None, solid=True
             sit(o, 0.0)
         for name, size, loc in (col or []):
             b.col_box(name, size, loc, "mesh")
+        for name, pts in (hulls or []):
+            b.col_hull(name, pts, "mesh")
         return b, {"description": desc, "max_triangles": max_tris,
                    "generator": "tools/gen/surprises.py (tools/gen/surprises_%s.py)" % realm3,
                    "pivot": pivot_note,

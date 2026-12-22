@@ -129,5 +129,79 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
   "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Surprise-site piece for docs/maps/SURPRISES-CONCEPT.md; static, anchored; not uploaded."
+  "notes": "Surprise-site piece for docs/maps/SURPRISES-CONCEPT.md; static, anchored; not uploaded.",
+  "collisionSpec": {
+    "rule": "Proxies are separate low-poly Box/Hull meshes in <id>-collision.glb (names 'COL ...'); set MeshPart.CollisionFidelity Box/Hull and CanCollide true on them, CanCollide false on the visual mesh. Visual and glow meshes never collide.",
+    "proxies": [
+      {
+        "name": "COL pylon L",
+        "fidelity": "Box",
+        "centerStuds": [
+          -12.32,
+          0.0,
+          25.89
+        ],
+        "sizeStuds": [
+          7.14,
+          12.14,
+          51.79
+        ]
+      },
+      {
+        "name": "COL pylon R",
+        "fidelity": "Box",
+        "centerStuds": [
+          12.32,
+          0.0,
+          25.89
+        ],
+        "sizeStuds": [
+          7.14,
+          12.14,
+          51.79
+        ]
+      },
+      {
+        "name": "COL lintel",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          0.0,
+          42.86
+        ],
+        "sizeStuds": [
+          33.57,
+          10.71,
+          14.29
+        ]
+      }
+    ],
+    "passable": [
+      {
+        "name": "gate passage",
+        "centerStuds": [
+          0.0,
+          0.0,
+          16.43
+        ],
+        "sizeStuds": [
+          12.86,
+          10.71,
+          30.36
+        ],
+        "blockedBy": []
+      }
+    ],
+    "nonCollidable": [
+      "banners, cloth, drapes",
+      "flames and glow meshes (sibling '| glow' objects)",
+      "spike tips, ropes, chains, hanging decor",
+      "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)",
+      "ajar stone door leaves (left open, passage stays clear)",
+      "brazier flames"
+    ],
+    "autoProxies": 0,
+    "surfaceCoverage": 0.826,
+    "coverageNote": "share of visible solid surface area within 0.35 m of a proxy box (area-weighted samples); low values mean decoration or thin parts, not gaps in walkable space"
+  }
 }

@@ -277,7 +277,8 @@ def bandit_watch(a, rng, w):
 PIECES = [
     make_piece("ruin-chapel", "Humans ruin chapel shell", "Ruined chapel shell with bell gable, round-headed door arch, broken nave walls, altar and crypt hatch (HUM-01).", "hum", chapel,
                col=[("nave floor", (6.6, 10.6, 0.5), (0, 0, 0.25)), ("wall W", (0.5, 9.6, 3.0), (-3, 0, 1.75)), ("wall E", (0.5, 9.6, 2.5), (3, 0, 1.5)),
-                    ("rear wall", (6.0, 0.5, 4.0), (0, 4.8, 2.25)), ("front stub L", (1.9, 0.5, 4.0), (-2.05, -4.8, 2.25)), ("front stub R", (1.9, 0.5, 2.6), (2.05, -4.8, 1.55))]),
+                    ("rear wall", (6.0, 0.5, 4.0), (0, 4.8, 2.25)), ("front stub L", (1.9, 0.5, 4.0), (-2.05, -4.8, 2.25)), ("front stub R", (1.9, 0.5, 2.6), (2.05, -4.8, 1.55))],
+               passable=[("door arch", (1.8, 1.2, 2.2), (0, -4.8, 1.7)), ("nave aisle", (2.0, 7.0, 2.2), (0, -0.5, 1.8))], nocol=["bell gable (decor)", "crypt hatch cover"]),
     make_piece("wayshrine", "Humans wayshrine", "Small roadside votive shrine with niche, candle bowl and tiled roof (HUM-01/02).", "hum", wayshrine,
                col=[("shrine", (1.8, 1.8, 2.4), (0, 0, 1.2))]),
     make_piece("crypt-entrance", "Humans barrow crypt entrance", "Grass barrow mound with stone facade, sealed wooden door, lintel and flank stones (HUM-03).", "hum", crypt,
