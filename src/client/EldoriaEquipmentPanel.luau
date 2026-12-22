@@ -7,8 +7,9 @@
 	or hides this panel together with the grid. The panel is its OWN frame under the gui (the grid frame is
 	destroyed and rebuilt on a size change, so nothing may live inside it) and is placed next to the grid.
 
-	Character window (slice 3a): an empty figure backdrop in the middle (gradient plus vignette frames; the
-	avatar portrait is still its own panel and is NOT inside it) with the equipment cells in a left and a
+	Character window (slice 3a): an empty figure backdrop in the middle (gradient plus vignette frames) with a
+	transparent host frame on top of them for the avatar preview (slice 3b; the grid docks the preview into
+	figureHost() while this panel is shown) with the equipment cells in a left and a
 	right column. EquipmentView owns which slot sits in which column and row; UiLayout.characterWindowLayout
 	turns that into pixels and the panel size (one layout for build, redraw, place and rect).
 
@@ -49,6 +50,7 @@ local UiLayout = loadShared("UiLayout")
 local UiTheme = loadShared("UiTheme")
 
 local palette = UiTheme.palette
+local HOST_Z = 2 -- above the gradient and the vignette edges, below the cells (a later sibling)
 local CELL = 56
 local GAP = 6
 local PAD = 10
@@ -96,7 +98,7 @@ function Panel.init(opts)
 	local ownModel = nil -- the grid's view model (a live table; read at click time)
 	local heldItemId = nil
 	local shown = false
-	local rootFrame, cellLayer, armorLabel
+	local rootFrame, cellLayer, armorLabel, figureHostFrame
 
 	local controller = {}
 
@@ -160,7 +162,7 @@ function Panel.init(opts)
 		armorLabel.Text = string.format("Armor %d (-%d%% est.)", math.floor(summary.total + 0.5), pct)
 	end
 
-	-- Empty figure backdrop (slice 3a; the portrait is NOT inside it): a top-to-bottom gradient and a vignette
+	-- Figure backdrop (slice 3a) plus the transparent preview host (slice 3b): a top-to-bottom gradient and a vignette
 	-- of four edge frames that fade from dark to transparent. Frames only, no stroke, no image, no per-frame work.
 	local function buildFigure(parent)
 		local fig = layout.figure
@@ -199,6 +201,17 @@ function Panel.init(opts)
 			fade.Parent = edge
 			edge.Parent = backdrop
 		end
+		-- Transparent host for the avatar preview: drawn above the gradient and the vignette, never takes input.
+		local host = Instance.new("Frame")
+		host.Name = "FigureHost"
+		host.BackgroundTransparency = 1
+		host.BorderSizePixel = 0
+		host.Active = false
+		host.Position = UDim2.fromOffset(0, 0)
+		host.Size = UDim2.fromScale(1, 1)
+		host.ZIndex = HOST_Z
+		host.Parent = backdrop
+		figureHostFrame = host
 		backdrop.Parent = parent
 	end
 
@@ -345,6 +358,15 @@ function Panel.init(opts)
 		return { x = pos.X.Offset, y = pos.Y.Offset, w = layout.w, h = layout.h }
 	end
 
+	-- Read-only: the preview host Frame inside the figure area and the figure size (layout pixels), or nil
+	-- once destroyed. The caller must undock before destroy().
+	function controller.figureHost()
+		if not (rootFrame and figureHostFrame) then
+			return nil
+		end
+		return figureHostFrame, layout.figure.w, layout.figure.h
+	end
+
 	function controller.destroy()
 		for _, c in ipairs(connections) do
 			c:Disconnect()
@@ -354,6 +376,7 @@ function Panel.init(opts)
 		if rootFrame then
 			rootFrame:Destroy()
 			rootFrame = nil
+			figureHostFrame = nil
 		end
 	end
 

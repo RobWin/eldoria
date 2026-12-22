@@ -387,7 +387,7 @@ local cases: { Case } = {
 			assert(has(grid, "EldoriaAvatarPortrait") and has(grid, "pcall"), "guarded require")
 			assert(
 				has(grid, "UiLayout.portraitRect(")
-					and has(grid, "portrait.setRect(")
+					and has(grid, "portrait.setTarget(")
 					and has(grid, "portrait.setActive("),
 				"placement"
 			)
@@ -424,8 +424,39 @@ local cases: { Case } = {
 			)
 			assert(
 				not has(equip, "ViewportFrame") and not has(equip, "EldoriaAvatarPortrait"),
-				"the portrait is not inside the window yet (slice 3b)"
+				"the panel only offers a host frame, it knows nothing of the portrait"
 			)
+			assert(
+				has(equip, "function controller.figureHost()") and has(equip, "FigureHost"),
+				"host accessor"
+			)
+			-- slice 3b: one setter, dock iff the panel is shown, undock before the panel is destroyed
+			local portrait = s.read(PORTRAIT)
+			assert(
+				has(portrait, "function controller.setTarget(") and not has(portrait, "controller.setRect"),
+				"one setter"
+			)
+			local refreshFrom = string.find(portrait, "local function refreshUnsafe", 1, true) :: number
+			local early = string.find(portrait, "if nowWanted == wanted then", refreshFrom, true) :: number
+			local reparent = string.find(portrait, "viewport.Parent = dockHost", refreshFrom, true) :: number
+			local visible = string.find(portrait, "viewport.Visible = nowWanted", refreshFrom, true) :: number
+			assert(reparent < early and visible < early, "reparent and visibility before the early return")
+			assert(
+				has(portrait, "viewport:Destroy()") and has(portrait, "placeholder:Destroy()"),
+				"explicit destroy"
+			)
+			assert(
+				has(grid, "equipPanel.figureHost()") and has(grid, "if equipPanel and equipRect then"),
+				"dock iff shown"
+			)
+			local dp = string.find(grid, "portrait.destroy()", 1, true) :: number
+			local de = string.find(grid, "equipPanel.destroy()", 1, true) :: number
+			assert(dp < de, "portrait destroyed before the equipment panel")
+			local se = string.find(grid, "local function syncEquip", 1, true) :: number
+			local body = string.sub(grid, se, string.find(grid, "\n\tend\n", se, true) :: number)
+			local pl = string.find(body, "equipPanel.place(rootFrame)", 1, true)
+			local sp = string.find(body, "syncPortrait()", 1, true)
+			assert(pl ~= nil and sp ~= nil and pl < sp, "syncEquip places the panel before syncPortrait()")
 		end,
 	},
 }

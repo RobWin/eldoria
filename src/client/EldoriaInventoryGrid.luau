@@ -241,18 +241,28 @@ function Grid.init(opts)
 		local lootRect = if lootPanel then lootPanel.rect() else nil
 		local equipRect = if equipPanel then equipPanel.rect() else nil
 		local view = gui.AbsoluteSize
-		portrait.setRect(
-			UiLayout.portraitRect(
-				view.X,
-				view.Y,
-				UiLayout.PORTRAIT_ASPECT,
-				UiLayout.PORTRAIT_PREF_H,
-				UiLayout.PORTRAIT_MIN_H,
-				gridRect,
-				equipRect,
-				lootRect
-			)
-		)
+		-- Docked iff the character window exists AND is shown (grid visible, loot closed); never into a hidden
+		-- panel. Otherwise standalone beside the windows (equipRect is nil while the panel is hidden).
+		local host, figureW, figureH = nil, 0, 0
+		if equipPanel and equipRect then
+			host, figureW, figureH = equipPanel.figureHost()
+		end
+		if host then
+			portrait.setTarget({ host = host, w = figureW, h = figureH })
+		else
+			portrait.setTarget({
+				rect = UiLayout.portraitRect(
+					view.X,
+					view.Y,
+					UiLayout.PORTRAIT_ASPECT,
+					UiLayout.PORTRAIT_PREF_H,
+					UiLayout.PORTRAIT_MIN_H,
+					gridRect,
+					equipRect,
+					lootRect
+				),
+			})
+		end
 		portrait.setActive(gridRect ~= nil or lootRect ~= nil)
 	end
 
@@ -766,13 +776,14 @@ function Grid.init(opts)
 			lootPanel.destroy()
 			lootPanel = nil
 		end
-		if equipPanel then
-			equipPanel.destroy()
-			equipPanel = nil
-		end
+		-- The portrait first: it may be docked inside the equipment panel's figure host.
 		if portrait then
 			portrait.destroy()
 			portrait = nil
+		end
+		if equipPanel then
+			equipPanel.destroy()
+			equipPanel = nil
 		end
 		if rootFrame then
 			rootFrame:Destroy()

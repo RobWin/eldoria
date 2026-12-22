@@ -3,12 +3,15 @@
 	grid and the loot window, so the owner sees their avatar (and its worn armor) while looting.
 
 	ModuleScript. It creates NO ScreenGui: EldoriaInventoryGrid passes its existing "EldoriaUI" gui and the
-	loaded UiKit, then calls setRect (where to draw, from the pure UiLayout.portraitRect, or nil to hide)
-	and setActive (grid or loot window visible). No remote, no server contact, no protocol: presentation
+	loaded UiKit, then calls setTarget (ONE atomic setter: docked into a host frame of the character window, or standalone at
+	a rect from the pure UiLayout.portraitRect, or nil to hide) and setActive (grid or loot window visible).
+	Switching between docked and standalone only reparents the existing ViewportFrame and placeholder (the
+	camera stays with the viewport); the clone is not rebuilt. Docked, the viewport is transparent so the figure
+	backdrop shows and the standalone panel frame stays hidden. No remote, no server contact, no protocol: presentation
 	only, players stay R15, no assets and no 3D models are used.
 
 	The picture is a sanitised CLONE of the character in one ViewportFrame (the clone is parented directly to it). The clone
-	exists only while the portrait is active AND has a rect; hiding or destroying removes it. It is rebuilt,
+	exists only while the portrait is active AND placed (docked or a rect); hiding or destroying removes it. It is rebuilt,
 	debounced (task.delay plus a cancel token), when CharacterAppearanceLoaded fires, a character attribute
 	RaceId / EldoriaCustomBody / EldoriaVisualStatus / EldoriaAppearanceRev changes, the server replaces
 	the "EldoriaArmor" folder in the character (removed, then added) or a new character spawns. There is no
@@ -96,7 +99,7 @@ local function sanitisedClone(character)
 end
 
 -- options: gui (the existing ScreenGui), kit (UiKit).
--- Returns { setRect(rect | nil), setActive(boolean), destroy() }; rect = { x, y, w, h } in gui pixels.
+-- Returns { setTarget(target | nil), setActive(boolean), destroy() }; see setTarget.
 function Portrait.init(options)
 	local gui = options.gui
 	local kit = options.kit
@@ -104,6 +107,8 @@ function Portrait.init(options)
 
 	local active = false
 	local rect = nil
+	local dockHost = nil -- docked: the host Frame inside the character window's figure area
+	local dockW, dockH = 0, 0 -- docked: figure size from the layout (not AbsoluteSize)
 	local wanted = false
 	local destroyed = false
 	local rebuildToken = 0
@@ -173,7 +178,11 @@ function Portrait.init(options)
 			return
 		end
 		local aspect = 0.6
-		if rect and rect.h > 0 and rect.w > 0 then
+		if dockHost then
+			if dockW > 0 and dockH > 0 then
+				aspect = dockW / dockH
+			end
+		elseif rect and rect.h > 0 and rect.w > 0 then
 			aspect = rect.w / rect.h
 		end
 		local distance = UiLayout.viewportCameraDistance(boxSize.X / aspect, boxSize.Y, camera.FieldOfView)
@@ -290,11 +299,33 @@ function Portrait.init(options)
 		if destroyed then
 			return
 		end
-		local nowWanted = active and rect ~= nil
-		if nowWanted then
-			frame.Position = UDim2.fromOffset(rect.x, rect.y)
-			frame.Size = UDim2.fromOffset(rect.w, rect.h)
+		local nowWanted = active and (dockHost ~= nil or rect ~= nil)
+		-- Placement first, BEFORE the unchanged-state return: a switch between docked and standalone while
+		-- wanted stays true (loot opening over a docked portrait) must still reparent.
+		if dockHost then
+			if viewport.Parent ~= dockHost then
+				viewport.Parent = dockHost
+				placeholder.Parent = dockHost
+			end
+			viewport.Position = UDim2.fromOffset(0, 0)
+			viewport.Size = UDim2.fromScale(1, 1)
+			viewport.BackgroundTransparency = 1
+			frame.Visible = false
+		else
+			if viewport.Parent ~= frame then
+				viewport.Parent = frame
+				placeholder.Parent = frame
+			end
+			viewport.Position = UDim2.fromOffset(INSET, INSET)
+			viewport.Size = UDim2.new(1, -2 * INSET, 1, -2 * INSET)
+			viewport.BackgroundTransparency = 0
+			if rect then
+				frame.Position = UDim2.fromOffset(rect.x, rect.y)
+				frame.Size = UDim2.fromOffset(rect.w, rect.h)
+			end
+			frame.Visible = nowWanted
 		end
+		viewport.Visible = nowWanted
 		if nowWanted == wanted then
 			if nowWanted then
 				frameCamera()
@@ -302,7 +333,6 @@ function Portrait.init(options)
 			return
 		end
 		wanted = nowWanted
-		frame.Visible = wanted
 		if wanted then
 			local character = player and player.Character
 			if character then
@@ -320,7 +350,7 @@ function Portrait.init(options)
 	local function refresh()
 		if not pcall(refreshUnsafe) then
 			placeholder.Text = UNAVAILABLE_TEXT
-			placeholder.Visible = frame.Visible
+			placeholder.Visible = active and (dockHost ~= nil or rect ~= nil) -- docked: frame is hidden
 		end
 	end
 
@@ -355,20 +385,38 @@ function Portrait.init(options)
 
 	local controller = {}
 
-	-- rect = { x, y, w, h } in gui pixels, or nil to hide the portrait.
-	function controller.setRect(newRect)
-		local ok = type(newRect) == "table"
-			and type(newRect.x) == "number"
-			and newRect.x == newRect.x
-			and type(newRect.y) == "number"
-			and newRect.y == newRect.y
-			and type(newRect.w) == "number"
-			and type(newRect.h) == "number"
-			and newRect.w > 0
-			and newRect.h > 0
-			and newRect.w < math.huge
-			and newRect.h < math.huge
-		rect = if ok then { x = newRect.x, y = newRect.y, w = newRect.w, h = newRect.h } else nil
+	-- The ONE placement setter. target = { host = Frame, w = number, h = number } docks into the host (figure
+	-- size from the layout), target = { rect = { x, y, w, h } } is standalone in gui pixels, anything else hides.
+	function controller.setTarget(target)
+		local function positive(v)
+			return type(v) == "number" and v == v and v > 0 and v < math.huge
+		end
+		local newHost, newRect = nil, nil
+		if type(target) == "table" then
+			local host = target.host
+			local r = target.rect
+			if
+				typeof(host) == "Instance"
+				and host:IsA("GuiObject")
+				and positive(target.w)
+				and positive(target.h)
+			then
+				newHost = host
+				dockW, dockH = target.w, target.h
+			elseif
+				type(r) == "table"
+				and type(r.x) == "number"
+				and r.x == r.x
+				and type(r.y) == "number"
+				and r.y == r.y
+				and positive(r.w)
+				and positive(r.h)
+			then
+				newRect = { x = r.x, y = r.y, w = r.w, h = r.h }
+			end
+		end
+		dockHost = newHost
+		rect = newRect
 		refresh()
 	end
 
@@ -390,6 +438,9 @@ function Portrait.init(options)
 		connections = {}
 		unhookCharacter()
 		clearClone()
+		-- wherever they are parented (a docked host may already be gone), destroy them explicitly
+		viewport:Destroy()
+		placeholder:Destroy()
 		frame:Destroy()
 	end
 

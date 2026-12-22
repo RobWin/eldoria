@@ -620,7 +620,7 @@ local cases: { Case } = {
 			)
 			expect(
 				not has("ImageLabel") and not has("UIScale") and not has("ViewportFrame"),
-				"no image, no UIScale, no portrait inside the window (slice 3b)"
+				"no image, no UIScale, no portrait code inside the panel"
 			)
 			expect(
 				has("UiLayout.characterWindowLayout(") and has("layout.w") and has("layout.h"),
