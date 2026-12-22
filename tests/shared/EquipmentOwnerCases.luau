@@ -929,7 +929,7 @@ local cases: { Case } = {
 				expect(not string.find(server, needle, 1, true), "server names " .. needle)
 			end
 			local _, binds = string.gsub(server, 'Instance.new%("BindableFunction"%)', "")
-			expect(binds == 2, "two BindableFunctions")
+			expect(binds == 3, "three BindableFunctions")
 			expect(
 				string.find(port, "function Port.weaponAllowed(player, itemId)", 1, true),
 				"Port.weaponAllowed"

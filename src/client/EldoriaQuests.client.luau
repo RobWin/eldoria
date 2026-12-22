@@ -33,6 +33,7 @@ panel.BackgroundTransparency = 0.05
 panel.BorderSizePixel = 0
 panel.Visible = false
 panel.Parent = gui
+game:GetService("CollectionService"):AddTag(panel, "EldoriaCursorPanel") -- frees the cursor (EldoriaMovement)
 local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 10)
 corner.Parent = panel

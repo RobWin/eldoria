@@ -31,6 +31,14 @@
 	    (`applyReceipt`): effect and record in one returned value.
 	  Kinds (c) run payout and (d) commit-point record are NOT here (spec 3.6 step 1, 3.7); a
 	  conformance model of them lives in tests only.
+	  * T05 preparation (spec 7.2, every item [proposal] for owner review):
+	    H1 admission (applyAtomic, reserve) prunes applied records older than H + 2S before it
+	       counts `applied-full`, so the applied list stays bounded without a separate compact;
+	    H2 makeConfig hard-caps every size-driving value and only configs made by makeConfig (or
+	       nil = defaults) are accepted (`invalid-config` otherwise); the terms hash must be a
+	       string of 1..64 chars and a throwing hash is caught (`invalid-hash`, `hash-failed`);
+	    H3 config-independent structural ceilings STRUCT_MAX_* derived from the value limit;
+	    checkSection: one deep, never-throwing validator of a persisted Tx section.
 
 	Participant value: `{ revision = int, counts = { [id] = int 0..1e9 } }`, a count ledger used to
 	plan and to check conservation; domain modules keep their own richer state.
@@ -51,6 +59,42 @@ TransactionCore.MAX_KEY_PART = 8
 TransactionCore.MAX_OP_KEY_LENGTH = 31 + 1 + 8 + 1 + 8 -- 49
 TransactionCore.MAX_COUNT = 1000000000
 TransactionCore.MAX_ID_LENGTH = 64
+
+-- H2 hard ceilings (config-independent; makeConfig refuses anything above them).
+TransactionCore.MAX_TERMS_HASH_LENGTH = 64 -- spec 5.2 termsHash bound
+TransactionCore.MAX_DELTA_LINES_CEILING = 16 -- spec 3.5 / 5.2 (16 lines)
+TransactionCore.MAX_PURCHASE_KEY_CEILING = 128 -- [open] spec 5.2 receipt key bound
+TransactionCore.MAX_TERMS_CHARS_CEILING = 2048 -- spec 3.5
+TransactionCore.MAX_DEPTH_CEILING = 4 -- spec 3.5
+
+--[[ H3 structural ceilings (spec 7.2). Derived from the persisted value limit of 4,194,304
+	characters (DFM section 2) and the worst-case JSON size of one record built from the H2
+	ceilings. Worst case per character of a free-form string (termsHash, item id, purchaseKey):
+	6 characters (`\u00XX` escape); every number: 24 characters (sign, 17 significant digits,
+	exponent). STR(n) = 6n + 2 (quotes).
+	  AppliedOp   keys `"opKey":` 8, `"kind":` 7, `"termsHash":` 12, `"at":` 5, `"epoch":` 8 = 40;
+	              values opKey 51 (validated [a-z0-9.:], no escapes), kind 3, termsHash STR(64) =
+	              386, at 24, epoch 24 = 488; 4 commas + 2 braces = 6; total 534, +1 separator = 535.
+	  PendingEntry keys txId 7, kind 7, termsHash 12, role 7, reserved 11, deadline 11, epoch 8,
+	              state 8 = 71; values txId 33, kind 3, termsHash 386, role `"mint-target"` 13,
+	              reserved 16 x (STR(64) 386 + `:` 1 + 24) + 15 commas + 2 braces = 6593,
+	              deadline 24, epoch 24, state `"PREPARED"` 10 = 7086; 7 commas + 2 braces = 9;
+	              total 7166, +1 separator = 7167.
+	  ReceiptRecord keys purchaseKey 14, at 5, epoch 8 = 27; values STR(128) 770, 24, 24 = 818;
+	              2 commas + 2 braces = 4; total 849, +1 separator = 850.
+	Safety share: the Tx section may use at most one quarter of the value (1,048,576 chars); the
+	other three quarters stay for the rest of the profile.
+	  1024 x 535 = 547,840 + 16 x 7167 = 114,672 + 256 x 850 = 217,600 + 128 frame = 880,240
+	  <= 1,048,576 (about 21% of the value limit).]]
+TransactionCore.VALUE_LIMIT_CHARS = 4194304
+TransactionCore.SECTION_SHARE_CHARS = 1048576
+TransactionCore.APPLIED_RECORD_MAX_CHARS = 535
+TransactionCore.PENDING_ENTRY_MAX_CHARS = 7167
+TransactionCore.RECEIPT_RECORD_MAX_CHARS = 850
+TransactionCore.SECTION_FRAME_MAX_CHARS = 128
+TransactionCore.STRUCT_MAX_APPLIED = 1024
+TransactionCore.STRUCT_MAX_PENDING = 16
+TransactionCore.STRUCT_MAX_RECEIPTS = 256
 
 local BASE36 = "0123456789abcdefghijklmnopqrstuvwxyz"
 local BASE32 = "0123456789abcdefghijklmnopqrstuv"
@@ -137,8 +181,24 @@ local POSITIVE_INT_KEYS = {
 	"maxPurchaseKeyLength",
 }
 
--- Returns { ok, config } with DEFAULTS overlaid by `overrides`; unknown keys and violated
--- relations (M >= 2S, H > M) are refused with `invalid-config`.
+-- H2: upper bounds of the size-driving values (inclusive). The list limits are the H3
+-- structural ceilings, so no admission limit can let a list outgrow its persisted budget.
+local CEILINGS: { [string]: number } = {
+	pendingLimit = TransactionCore.STRUCT_MAX_PENDING,
+	appliedLimit = TransactionCore.STRUCT_MAX_APPLIED,
+	receiptLimit = TransactionCore.STRUCT_MAX_RECEIPTS,
+	maxDeltaLines = TransactionCore.MAX_DELTA_LINES_CEILING,
+	maxTermsChars = TransactionCore.MAX_TERMS_CHARS_CEILING,
+	maxDepth = TransactionCore.MAX_DEPTH_CEILING,
+	maxPurchaseKeyLength = TransactionCore.MAX_PURCHASE_KEY_CEILING,
+}
+
+-- H2: configs made by makeConfig, as a weak set. Every function that takes a config accepts
+-- nil (DEFAULTS) or a registered config and refuses anything else with `invalid-config`.
+local REGISTERED: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Returns { ok, config } with DEFAULTS overlaid by `overrides`; unknown keys, values above the
+-- H2 ceilings and violated relations (M >= 2S, H > M) are refused with `invalid-config`.
 function TransactionCore.makeConfig(overrides: any): any
 	if overrides ~= nil and type(overrides) ~= "table" then
 		return fail("invalid-config")
@@ -155,6 +215,10 @@ function TransactionCore.makeConfig(overrides: any): any
 		if not isInt(v) or v < 1 then
 			return fail("invalid-config", { key = key })
 		end
+		local ceiling = CEILINGS[key]
+		if ceiling ~= nil and v > ceiling then
+			return fail("invalid-config", { key = key, ceiling = ceiling })
+		end
 	end
 	if type(config.hash) ~= "function" then
 		return fail("invalid-config", { key = "hash" })
@@ -162,28 +226,66 @@ function TransactionCore.makeConfig(overrides: any): any
 	if config.marginSeconds < 2 * config.skewSeconds or config.horizonSeconds <= config.marginSeconds then
 		return fail("invalid-config", { key = "marginSeconds" })
 	end
-	return { ok = true, config = table.freeze(config) }
+	local frozen = table.freeze(config)
+	REGISTERED[frozen] = true
+	return { ok = true, config = frozen }
 end
 
 local DEFAULT_CONFIG = TransactionCore.makeConfig(nil).config
 
+-- nil -> DEFAULTS; a config made by makeConfig -> itself; anything else -> nil (refused).
 local function configOf(config: any): any
 	if config == nil then
 		return DEFAULT_CONFIG
 	end
-	return config
+	if type(config) == "table" and REGISTERED[config] == true then
+		return config
+	end
+	return nil
 end
 
--- Retention of op records: H + 2S (spec 5.2, 5.5).
-function TransactionCore.retentionSeconds(config: any): number
-	local c = configOf(config)
+function TransactionCore.isConfig(config: any): boolean
+	return configOf(config) ~= nil
+end
+
+local function retentionOf(c: any): number
 	return c.horizonSeconds + 2 * c.skewSeconds
 end
 
--- Latest allowed reservation deadline for a tx created at `createdAt` (spec 3.4).
-function TransactionCore.deadlineCap(createdAt: number, config: any): number
+-- Retention of op records: H + 2S (spec 5.2, 5.5). nil for a config not made by makeConfig.
+function TransactionCore.retentionSeconds(config: any): number?
 	local c = configOf(config)
+	if c == nil then
+		return nil
+	end
+	return retentionOf(c)
+end
+
+local function capOf(createdAt: number, c: any): number
 	return createdAt + c.horizonSeconds - c.marginSeconds
+end
+
+-- Latest allowed reservation deadline for a tx created at `createdAt` (spec 3.4). nil for a
+-- config not made by makeConfig or a non-integer creation time.
+function TransactionCore.deadlineCap(createdAt: any, config: any): number?
+	local c = configOf(config)
+	if c == nil or not isInt(createdAt) then
+		return nil
+	end
+	return capOf(createdAt, c)
+end
+
+-- H2: the configured hash, guarded. Returns (hash?, reason?): `hash-failed` when it throws,
+-- `invalid-hash` when the result is not a string of 1..MAX_TERMS_HASH_LENGTH characters.
+local function hashText(c: any, text: string): (string?, string?)
+	local ok, result = pcall(c.hash, text)
+	if not ok then
+		return nil, "hash-failed"
+	end
+	if type(result) ~= "string" or #result < 1 or #result > TransactionCore.MAX_TERMS_HASH_LENGTH then
+		return nil, "invalid-hash"
+	end
+	return result, nil
 end
 
 -- txId ---------------------------------------------------------------------------------------
@@ -251,6 +353,9 @@ function TransactionCore.checkFresh(txId: any, now: any, config: any): any
 		return fail("invalid-clock")
 	end
 	local c = configOf(config)
+	if c == nil then
+		return fail("invalid-config")
+	end
 	if parsed.createdAt < now - c.horizonSeconds or parsed.createdAt > now + c.skewSeconds then
 		return fail("stale-tx")
 	end
@@ -358,7 +463,11 @@ local function canonical(value: any, config: any): (string?, string?)
 end
 
 function TransactionCore.canonicalize(value: any, config: any): any
-	local text, reason = canonical(value, configOf(config))
+	local c = configOf(config)
+	if c == nil then
+		return fail("invalid-config")
+	end
+	local text, reason = canonical(value, c)
 	if text == nil then
 		return fail(reason :: string)
 	end
@@ -427,6 +536,9 @@ end
 -- Conservation (spec 4.4): for every id, sum of deltas == mint - sink.
 function TransactionCore.validateTerms(terms: any, config: any): any
 	local c = configOf(config)
+	if c == nil then
+		return fail("invalid-config")
+	end
 	if type(terms) ~= "table" then
 		return fail("terms-invalid")
 	end
@@ -445,7 +557,7 @@ function TransactionCore.validateTerms(terms: any, config: any): any
 		if not isInt(terms.deadline) or terms.deadline < terms.createdAt then
 			return fail("terms-invalid")
 		end
-		if terms.deadline > TransactionCore.deadlineCap(terms.createdAt, c) then
+		if terms.deadline > capOf(terms.createdAt, c) then
 			return fail("deadline-beyond-cap")
 		end
 	end
@@ -532,17 +644,28 @@ function TransactionCore.validateTerms(terms: any, config: any): any
 	if text == nil then
 		return fail(reason :: string)
 	end
-	return { ok = true, canonical = text, termsHash = c.hash(text) }
+	local hash, hashReason = hashText(c, text)
+	if hash == nil then
+		return fail(hashReason :: string)
+	end
+	return { ok = true, canonical = text, termsHash = hash }
 end
 
 -- Hash of already canonical-encodable terms (no shape validation).
 function TransactionCore.termsHash(terms: any, config: any): any
 	local c = configOf(config)
+	if c == nil then
+		return fail("invalid-config")
+	end
 	local text, reason = canonical(terms, c)
 	if text == nil then
 		return fail(reason :: string)
 	end
-	return { ok = true, termsHash = c.hash(text), canonical = text }
+	local hash, hashReason = hashText(c, text)
+	if hash == nil then
+		return fail(hashReason :: string)
+	end
+	return { ok = true, termsHash = hash, canonical = text }
 end
 
 -- State machine (spec 4.1 - 4.3) -------------------------------------------------------------
@@ -1024,9 +1147,8 @@ function TransactionCore.hasReceipt(section: any, purchaseKey: any): boolean
 	return false
 end
 
--- Applied entries still inside the retention window H + 2S (never evicted).
-function TransactionCore.youngAppliedCount(section: any, now: number, config: any): number
-	local cutoff = now - TransactionCore.retentionSeconds(config)
+local function youngCount(section: any, now: number, c: any): number
+	local cutoff = now - retentionOf(c)
 	local n = 0
 	for _, op in ipairs(section.applied) do
 		if op.at >= cutoff then
@@ -1036,10 +1158,34 @@ function TransactionCore.youngAppliedCount(section: any, now: number, config: an
 	return n
 end
 
+-- Applied entries still inside the retention window H + 2S (never evicted). nil for a
+-- malformed section, a non-integer clock or a config not made by makeConfig.
+function TransactionCore.youngAppliedCount(section: any, now: any, config: any): number?
+	local c = configOf(config)
+	if c == nil or not validSection(section) or not isInt(now) then
+		return nil
+	end
+	return youngCount(section, now, c)
+end
+
+-- H1: the applied records an admission keeps (at >= now - (H + 2S)), as a fresh list. The
+-- same rule as compact and as applyReceipt's receipt pruning; records younger than H + 2S are
+-- never dropped, so a NEW request with a pruned op key's txId is already `stale-tx` (spec 3.4).
+local function prunedApplied(section: any, now: number, c: any): { any }
+	local cutoff = now - retentionOf(c)
+	local kept = {}
+	for _, op in ipairs(section.applied) do
+		if op.at >= cutoff then
+			table.insert(kept, op)
+		end
+	end
+	return kept
+end
+
 -- A new tx needs one future applied slot; every recorded pending entry already holds one.
-local function appliedFull(section: any, now: number, config: any): boolean
-	return TransactionCore.youngAppliedCount(section, now, config) + #section.pending + 1
-		> config.appliedLimit
+-- `applied` is the pruned list (H1), so its length is the young count.
+local function appliedFull(applied: { any }, section: any, c: any): boolean
+	return #applied + #section.pending + 1 > c.appliedLimit
 end
 
 -- Compaction (spec 5.5): drops applied records older than H + 2S and receipts older than the
@@ -1052,8 +1198,11 @@ function TransactionCore.compact(section: any, now: any, config: any): any
 		return fail("invalid-clock")
 	end
 	local c = configOf(config)
+	if c == nil then
+		return fail("invalid-config")
+	end
 	local copy = copySection(section)
-	local appliedCutoff = now - TransactionCore.retentionSeconds(c)
+	local appliedCutoff = now - retentionOf(c)
 	local receiptCutoff = now - c.receiptRetentionSeconds
 	copy.applied = {}
 	for _, op in ipairs(section.applied) do
@@ -1101,6 +1250,9 @@ function TransactionCore.applyAtomic(section: any, value: any, args: any): any
 		return fail(problem)
 	end
 	local c = configOf(args.config)
+	if c == nil then
+		return fail("invalid-config")
+	end
 	local fresh = TransactionCore.checkFresh(args.txId, args.now, c)
 	if not fresh.ok then
 		return fresh
@@ -1142,7 +1294,8 @@ function TransactionCore.applyAtomic(section: any, value: any, args: any): any
 	if args.expectedRevision ~= value.revision then
 		return fail("stale-revision")
 	end
-	if appliedFull(section, args.now, c) then
+	local kept = prunedApplied(section, args.now, c)
+	if appliedFull(kept, section, c) then
 		return fail("applied-full")
 	end
 	local nextValue = copyValue(value)
@@ -1158,6 +1311,7 @@ function TransactionCore.applyAtomic(section: any, value: any, args: any): any
 	end
 	nextValue.revision += 1
 	local nextSection = copySection(section)
+	nextSection.applied = kept
 	table.insert(nextSection.applied, {
 		opKey = key.opKey,
 		kind = "a",
@@ -1184,6 +1338,9 @@ function TransactionCore.reserve(section: any, value: any, args: any): any
 		return fail(problem)
 	end
 	local c = configOf(args.config)
+	if c == nil then
+		return fail("invalid-config")
+	end
 	local fresh = TransactionCore.checkFresh(args.txId, args.now, c)
 	if not fresh.ok then
 		return fresh
@@ -1228,7 +1385,8 @@ function TransactionCore.reserve(section: any, value: any, args: any): any
 	if #section.pending >= c.pendingLimit then
 		return fail("pending-full")
 	end
-	if appliedFull(section, args.now, c) then
+	local kept = prunedApplied(section, args.now, c)
+	if appliedFull(kept, section, c) then
 		return fail("applied-full")
 	end
 	local reserved: { [string]: number } = {}
@@ -1253,6 +1411,7 @@ function TransactionCore.reserve(section: any, value: any, args: any): any
 	end
 	nextValue.revision += 1
 	local nextSection = copySection(section)
+	nextSection.applied = kept
 	table.insert(nextSection.pending, {
 		txId = args.txId,
 		kind = terms.kind,
@@ -1374,7 +1533,7 @@ function TransactionCore.resolvePending(section: any, value: any, args: any): an
 	if type(args) ~= "table" or (args.decision ~= "apply" and args.decision ~= "release") then
 		return fail("invalid-decision")
 	end
-	local checked = TransactionCore.validateTerms(args.terms, configOf(args.config))
+	local checked = TransactionCore.validateTerms(args.terms, args.config)
 	if not checked.ok then
 		return checked
 	end
@@ -1423,6 +1582,9 @@ function TransactionCore.applyReceipt(section: any, value: any, args: any): any
 		return fail(problem, { answer = "NotProcessedYet" })
 	end
 	local c = configOf(args.config)
+	if c == nil then
+		return fail("invalid-config", { answer = "NotProcessedYet" })
+	end
 	local purchaseKey = args.purchaseKey
 	if type(purchaseKey) ~= "string" or #purchaseKey < 1 or #purchaseKey > c.maxPurchaseKeyLength then
 		return fail("invalid-purchase-key", { answer = "NotProcessedYet" })
@@ -1463,6 +1625,302 @@ function TransactionCore.applyReceipt(section: any, value: any, args: any): any
 	table.insert(kept, { purchaseKey = purchaseKey, at = args.now, epoch = args.epoch })
 	nextSection.receipts = kept
 	return { ok = true, result = "accepted", section = nextSection, value = nextValue }
+end
+
+-- checkSection (T05 preparation, spec 7.2) ---------------------------------------------------
+--
+-- The single deep validator of a persisted `Tx` section (a read result). Field sets, enums and
+-- caps are the ones this module's own writers produce:
+--   section      exactly { SchemaVersion = SCHEMA_VERSION, applied, pending, receipts }
+--   AppliedOp    exactly { opKey, kind, termsHash, at, epoch }; kind "a" (applyAtomic) or the
+--                pending kind copied by settlePending ("c", "d")
+--   PendingEntry exactly { txId, kind, termsHash, role, reserved, deadline, epoch, state };
+--                kind "c" or "d" (reserve refuses "a"/"b"), role one of ROLES (incl.
+--                "mint-target" and "escrow"), state "PREPARED" (the only state reserve writes),
+--                reserved a count map of <= MAX_DELTA_LINES_CEILING lines, values 1..1e9
+--   ReceiptRecord exactly { purchaseKey, at, epoch }
+-- Lists are dense arrays with keys exactly 1..n and n <= STRUCT_MAX_* (never the admission
+-- config). Numbers are exact integers (|x| <= 2^52; no NaN, no infinity); deadline >= 0. Unique
+-- txIds, opKeys and purchaseKeys; #applied + #pending <= STRUCT_MAX_APPLIED (every pending
+-- entry holds an applied slot); no pending txId has an applied record `<txId>:...` (spec 3.4: it
+-- would be resolved twice). With `nowSeconds`, no record or pending txId may be newer than
+-- now + S (S from `config`, default config when nil).
+-- Bounded: no recursion, every loop stops at its cap; plain tables only (a metatable is refused).
+-- Never throws: { ok = true } or { ok = false, reason, list?, index?, field? }.
+
+local SECTION_FIELDS = { SchemaVersion = true, applied = true, pending = true, receipts = true }
+local APPLIED_FIELDS = { opKey = true, kind = true, termsHash = true, at = true, epoch = true }
+local PENDING_FIELDS = {
+	txId = true,
+	kind = true,
+	termsHash = true,
+	role = true,
+	reserved = true,
+	deadline = true,
+	epoch = true,
+	state = true,
+}
+local RECEIPT_FIELDS = { purchaseKey = true, at = true, epoch = true }
+local APPLIED_KINDS = { a = true, c = true, d = true }
+local PENDING_KINDS = { c = true, d = true }
+local PENDING_STATES = { PREPARED = true }
+
+local function plainTable(value: any): boolean
+	return type(value) == "table" and getmetatable(value) == nil
+end
+
+-- Exactly the fields of `fields` (n of them), no others.
+local function exactFields(record: any, fields: { [string]: boolean }, n: number): boolean
+	local seen = 0
+	for k in pairs(record) do
+		if type(k) ~= "string" or fields[k] == nil then
+			return false
+		end
+		seen += 1
+		if seen > n then
+			return false
+		end
+	end
+	return seen == n
+end
+
+-- Dense list check: keys exactly 1..n with n <= cap. Returns (n?, reason?).
+local function denseLength(list: any, cap: number): (number?, string?)
+	if not plainTable(list) then
+		return nil, "malformed-list"
+	end
+	local n, maxKey = 0, 0
+	for k in pairs(list) do
+		if type(k) ~= "number" or not isInt(k) or k < 1 then
+			return nil, "non-integer-key"
+		end
+		n += 1
+		if n > cap then
+			return nil, "over-structural-cap"
+		end
+		if k > maxKey then
+			maxKey = k
+		end
+	end
+	if maxKey ~= n then
+		return nil, "sparse-list"
+	end
+	return n, nil
+end
+
+local function validHash(value: any): boolean
+	return type(value) == "string" and #value >= 1 and #value <= TransactionCore.MAX_TERMS_HASH_LENGTH
+end
+
+-- `<txId>:<participantKey>:<step>` as written by opKey(); returns the txId or nil.
+local function opKeyTxId(value: any): string?
+	if type(value) ~= "string" or #value > TransactionCore.MAX_OP_KEY_LENGTH then
+		return nil
+	end
+	local idLength = TransactionCore.TX_ID_LENGTH
+	local txId = string.sub(value, 1, idLength)
+	if not TransactionCore.isValidTxId(txId) or string.sub(value, idLength + 1, idLength + 1) ~= ":" then
+		return nil
+	end
+	local participantKey, stepName = string.match(string.sub(value, idLength + 2), "^([^:]+):([^:]+)$")
+	if not isKeyPart(participantKey) or not isKeyPart(stepName) then
+		return nil
+	end
+	return txId
+end
+
+local function validReserved(map: any): boolean
+	if not plainTable(map) then
+		return false
+	end
+	local lines = 0
+	for id, n in pairs(map) do
+		lines += 1
+		if lines > TransactionCore.MAX_DELTA_LINES_CEILING then
+			return false
+		end
+		if not isId(id) or not isInt(n) or n < 1 or n > MAX_COUNT then
+			return false
+		end
+	end
+	return true
+end
+
+local function sectionCheck(section: any, nowSeconds: any, config: any): any
+	if section == nil then
+		return fail("missing-section")
+	end
+	if not plainTable(section) then
+		return fail("malformed-section")
+	end
+	local future: number = math.huge
+	if nowSeconds ~= nil then
+		if not isInt(nowSeconds) then
+			return fail("invalid-clock")
+		end
+		local c = configOf(config)
+		if c == nil then
+			return fail("invalid-config")
+		end
+		future = nowSeconds + c.skewSeconds
+	elseif config ~= nil and configOf(config) == nil then
+		return fail("invalid-config")
+	end
+	for k in pairs(section) do
+		if type(k) ~= "string" or SECTION_FIELDS[k] == nil then
+			return fail("unknown-field", { list = "section" })
+		end
+	end
+	if rawget(section, "SchemaVersion") ~= TransactionCore.SCHEMA_VERSION then
+		return fail("schema-version")
+	end
+	local applied = rawget(section, "applied")
+	local pending = rawget(section, "pending")
+	local receipts = rawget(section, "receipts")
+	local nApplied, appliedReason = denseLength(applied, TransactionCore.STRUCT_MAX_APPLIED)
+	if nApplied == nil then
+		return fail(appliedReason :: string, { list = "applied" })
+	end
+	local nPending, pendingReason = denseLength(pending, TransactionCore.STRUCT_MAX_PENDING)
+	if nPending == nil then
+		return fail(pendingReason :: string, { list = "pending" })
+	end
+	local nReceipts, receiptReason = denseLength(receipts, TransactionCore.STRUCT_MAX_RECEIPTS)
+	if nReceipts == nil then
+		return fail(receiptReason :: string, { list = "receipts" })
+	end
+	if nApplied + nPending > TransactionCore.STRUCT_MAX_APPLIED then
+		return fail("over-structural-cap", { list = "applied" })
+	end
+	local function tooNew(t: number): boolean
+		return t > future
+	end
+
+	local appliedTxIds: { [string]: boolean } = {}
+	local opKeys: { [string]: boolean } = {}
+	for i = 1, nApplied do
+		local op = rawget(applied, i)
+		local function bad(field: string): any
+			return fail("malformed-record", { list = "applied", index = i, field = field })
+		end
+		if not plainTable(op) or not exactFields(op, APPLIED_FIELDS, 5) then
+			return bad("fields")
+		end
+		local key = rawget(op, "opKey")
+		local txId = opKeyTxId(key)
+		if txId == nil then
+			return bad("opKey")
+		end
+		if not APPLIED_KINDS[rawget(op, "kind")] then
+			return bad("kind")
+		end
+		if not validHash(rawget(op, "termsHash")) then
+			return bad("termsHash")
+		end
+		local at = rawget(op, "at")
+		if not isInt(at) then
+			return bad("at")
+		end
+		if not isInt(rawget(op, "epoch")) then
+			return bad("epoch")
+		end
+		if tooNew(at) then
+			return fail("record-from-future", { list = "applied", index = i })
+		end
+		if opKeys[key] then
+			return fail("duplicate-key", { list = "applied", index = i })
+		end
+		opKeys[key] = true
+		appliedTxIds[txId :: string] = true
+	end
+
+	local txIds: { [string]: boolean } = {}
+	for i = 1, nPending do
+		local entry = rawget(pending, i)
+		local function bad(field: string): any
+			return fail("malformed-record", { list = "pending", index = i, field = field })
+		end
+		if not plainTable(entry) or not exactFields(entry, PENDING_FIELDS, 8) then
+			return bad("fields")
+		end
+		local txId = rawget(entry, "txId")
+		local parsed = TransactionCore.parseTxId(txId)
+		if not parsed.ok then
+			return bad("txId")
+		end
+		if not PENDING_KINDS[rawget(entry, "kind")] then
+			return bad("kind")
+		end
+		if not validHash(rawget(entry, "termsHash")) then
+			return bad("termsHash")
+		end
+		if not ROLES[rawget(entry, "role")] then
+			return bad("role")
+		end
+		if not validReserved(rawget(entry, "reserved")) then
+			return bad("reserved")
+		end
+		local deadline = rawget(entry, "deadline")
+		if not isInt(deadline) or deadline < 0 then
+			return bad("deadline")
+		end
+		if not isInt(rawget(entry, "epoch")) then
+			return bad("epoch")
+		end
+		if not PENDING_STATES[rawget(entry, "state")] then
+			return bad("state")
+		end
+		if tooNew(parsed.createdAt) then
+			return fail("record-from-future", { list = "pending", index = i })
+		end
+		if txIds[txId] then
+			return fail("duplicate-key", { list = "pending", index = i })
+		end
+		txIds[txId] = true
+		if appliedTxIds[txId] then
+			return fail("pending-already-applied", { list = "pending", index = i })
+		end
+	end
+
+	local purchaseKeys: { [string]: boolean } = {}
+	for i = 1, nReceipts do
+		local record = rawget(receipts, i)
+		local function bad(field: string): any
+			return fail("malformed-record", { list = "receipts", index = i, field = field })
+		end
+		if not plainTable(record) or not exactFields(record, RECEIPT_FIELDS, 3) then
+			return bad("fields")
+		end
+		local key = rawget(record, "purchaseKey")
+		if type(key) ~= "string" or #key < 1 or #key > TransactionCore.MAX_PURCHASE_KEY_CEILING then
+			return bad("purchaseKey")
+		end
+		local at = rawget(record, "at")
+		if not isInt(at) then
+			return bad("at")
+		end
+		if not isInt(rawget(record, "epoch")) then
+			return bad("epoch")
+		end
+		if tooNew(at) then
+			return fail("record-from-future", { list = "receipts", index = i })
+		end
+		if purchaseKeys[key] then
+			return fail("duplicate-key", { list = "receipts", index = i })
+		end
+		purchaseKeys[key] = true
+	end
+	return { ok = true }
+end
+
+function TransactionCore.checkSection(section: any, nowSeconds: any, config: any): any
+	local ok, result = pcall(sectionCheck, section, nowSeconds, config)
+	if not ok or type(result) ~= "table" then
+		-- Defence in depth only; the checks above are written not to raise. Tests assert this
+		-- reason never appears for fuzzed input.
+		return fail("internal-error")
+	end
+	return result
 end
 
 return TransactionCore
