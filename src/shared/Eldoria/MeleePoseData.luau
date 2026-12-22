@@ -647,6 +647,225 @@ local hammer2: Animation = {
 	},
 }
 
+-- ---------------------------------------------------------------- spear (SPEAR BLOCK: presentation data only)
+-- Assumed visual geometry (NO spear item/model exists yet; see WeaponGrips.byType.spear and docs/MELEE-ANIMATION.md,
+-- Spear): shaft + head 4.8 studs long along the Handle Z axis (half length 2.4, tip at part-local -Z), grip
+-- gripPosZ 2.0, so the butt trails 0.4 behind the right fist and the fist-to-tip reach is 4.4 (sword 4.4). Grip
+-- pitch -20: with the neutral hold (arm 79 + forearm 13) the shaft points 22 deg above horizontal; the thrust keys
+-- level it to 3-10 deg at contact. Legs are not keyed (the step forward is LowerTorso z), the left hand is off the
+-- shaft (balance keys, like the one-handed axe). Numbers tuned ONLY with the offline FK model of
+-- tests/shared/WeaponGripCases.luau (spear block): no Studio measurement exists.
+-- Step 1, straight thrust at chest height with a step forward. hitDelay 0.13, duration 0.5.
+local spear1: Animation = {
+	name = "spear_1",
+	description = "straight thrust at chest height",
+	markers = { TrailOn = 0.08, Hit = 0.13, TrailOff = 0.28, End = 0.46 },
+	keyframes = {
+		neutral(0, "CubicV2", "Out"),
+		{ -- wind-up: elbow folded, fist drawn back beside the ribs, shaft cocked up
+			time = 0.08,
+			easing = "Linear",
+			poses = {
+				LowerTorso = { ry = -4, y = -0.015, z = 0.04 },
+				UpperTorso = { rx = 3, ry = -10 },
+				Head = { ry = 8 },
+				RightUpperArm = { rx = 48, ry = 14 },
+				RightLowerArm = { rx = 68 },
+				RightHand = { rx = -30 },
+				LeftUpperArm = { rx = 40, ry = 30 },
+				LeftLowerArm = { rx = 40 },
+			},
+		},
+		{ -- contact: arm fully extended, shaft about 6 deg above horizontal, lunge forward
+			time = 0.13,
+			easing = "CubicV2",
+			direction = "Out",
+			poses = {
+				LowerTorso = { y = -0.03, z = -0.4 },
+				UpperTorso = { rx = -6 },
+				Head = { ry = -1 },
+				RightUpperArm = { rx = 88, ry = 3 },
+				RightLowerArm = { rx = 4 },
+				RightHand = { rx = -10 },
+				LeftUpperArm = { rx = 20, rz = -35 },
+				LeftLowerArm = { rx = 20 },
+			},
+		},
+		{ -- overshoot: full reach
+			time = 0.18,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { ry = 1, y = -0.035, z = -0.45 },
+				UpperTorso = { rx = -8, ry = 2 },
+				Head = { ry = -2 },
+				RightUpperArm = { rx = 90, ry = 3 },
+				RightLowerArm = { rx = 3 },
+				RightHand = { rx = -12 },
+				LeftUpperArm = { rx = 15, rz = -38 },
+				LeftLowerArm = { rx = 25 },
+			},
+		},
+		{ -- settle: pull back
+			time = 0.28,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { ry = 1, y = -0.02, z = -0.2 },
+				UpperTorso = { rx = -3, ry = 1 },
+				Head = { ry = -1 },
+				RightUpperArm = { rx = 84, ry = 2 },
+				RightLowerArm = { rx = 9 },
+				RightHand = { rx = -5 },
+				LeftUpperArm = { rx = 25, rz = -25 },
+				LeftLowerArm = { rx = 25 },
+			},
+		},
+		neutral(0.46, "Linear", "In"),
+	},
+}
+
+-- Step 2, quicker jab with a shorter draw. hitDelay 0.10, duration 0.42.
+local spear2: Animation = {
+	name = "spear_2",
+	description = "quick short jab",
+	markers = { TrailOn = 0.06, Hit = 0.10, TrailOff = 0.23, End = 0.36 },
+	keyframes = {
+		neutral(0, "CubicV2", "Out"),
+		{ -- short draw
+			time = 0.06,
+			easing = "Linear",
+			poses = {
+				LowerTorso = { ry = -2, y = -0.01, z = 0.02 },
+				UpperTorso = { rx = 2, ry = -6 },
+				Head = { ry = 5 },
+				RightUpperArm = { rx = 62, ry = 8 },
+				RightLowerArm = { rx = 50 },
+				RightHand = { rx = -20 },
+				LeftUpperArm = { rx = 35, ry = 25 },
+				LeftLowerArm = { rx = 35 },
+			},
+		},
+		{ -- contact
+			time = 0.10,
+			easing = "CubicV2",
+			direction = "Out",
+			poses = {
+				LowerTorso = { y = -0.025, z = -0.3 },
+				UpperTorso = { rx = -4 },
+				Head = { ry = -1 },
+				RightUpperArm = { rx = 90, ry = 3 },
+				RightLowerArm = { rx = 3 },
+				RightHand = { rx = -9 },
+				LeftUpperArm = { rx = 20, rz = -30 },
+				LeftLowerArm = { rx = 20 },
+			},
+		},
+		{ -- overshoot
+			time = 0.15,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { ry = 1, y = -0.03, z = -0.34 },
+				UpperTorso = { rx = -5, ry = 1 },
+				Head = { ry = -1 },
+				RightUpperArm = { rx = 92, ry = 3 },
+				RightLowerArm = { rx = 2 },
+				RightHand = { rx = -10 },
+				LeftUpperArm = { rx = 18, rz = -32 },
+				LeftLowerArm = { rx = 22 },
+			},
+		},
+		{ -- settle
+			time = 0.23,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { ry = 1, y = -0.015, z = -0.15 },
+				UpperTorso = { rx = -2, ry = 1 },
+				Head = { ry = -1 },
+				RightUpperArm = { rx = 84, ry = 2 },
+				RightLowerArm = { rx = 9 },
+				RightHand = { rx = -4 },
+				LeftUpperArm = { rx = 25, rz = -20 },
+				LeftLowerArm = { rx = 25 },
+			},
+		},
+		neutral(0.36, "Linear", "In"),
+	},
+}
+
+-- Step 3, horizontal sweep right -> left at chest height (the shaft turns about the vertical axis, so it hardly
+-- rolls about its own axis). hitDelay 0.15, duration 0.55.
+local spear3: Animation = {
+	name = "spear_3",
+	description = "horizontal sweep right to left",
+	markers = { TrailOn = 0.09, Hit = 0.15, TrailOff = 0.32, End = 0.52 },
+	keyframes = {
+		neutral(0, "CubicV2", "Out"),
+		{ -- wind-up: torso turned right, shaft out to the right
+			time = 0.09,
+			easing = "Linear",
+			poses = {
+				LowerTorso = { ry = -8, y = -0.015 },
+				UpperTorso = { rx = 3, ry = -16 },
+				Head = { ry = 20 },
+				RightUpperArm = { rx = 84, ry = -14 },
+				RightLowerArm = { rx = 30 },
+				RightHand = { rx = -22 },
+				LeftUpperArm = { rx = 40, ry = 30 },
+				LeftLowerArm = { rx = 40 },
+			},
+		},
+		{ -- contact: the shaft crosses the front about 12 deg left of forward
+			time = 0.15,
+			easing = "CubicV2",
+			direction = "Out",
+			poses = {
+				LowerTorso = { ry = 4, y = -0.04, z = -0.3 },
+				UpperTorso = { rx = -6, ry = 6 },
+				Head = { ry = -10 },
+				RightUpperArm = { rx = 86, ry = 2 },
+				RightLowerArm = { rx = 6 },
+				RightHand = { rx = -10 },
+				LeftUpperArm = { rx = 20, rz = -35 },
+				LeftLowerArm = { rx = 20 },
+			},
+		},
+		{ -- overshoot: shaft sweeps on to the left
+			time = 0.21,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { ry = 8, y = -0.045, z = -0.34 },
+				UpperTorso = { rx = -8, ry = 16 },
+				Head = { ry = -20 },
+				RightUpperArm = { rx = 84, ry = 12 },
+				RightLowerArm = { rx = 12 },
+				RightHand = { rx = -12 },
+				LeftUpperArm = { rx = 15, rz = -40 },
+				LeftLowerArm = { rx = 25 },
+			},
+		},
+		{ -- settle
+			time = 0.32,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { ry = 10, y = -0.03, z = -0.2 },
+				UpperTorso = { rx = -4, ry = 12 },
+				Head = { ry = -14 },
+				RightUpperArm = { rx = 82, ry = 8 },
+				RightLowerArm = { rx = 14 },
+				RightHand = { rx = -8 },
+				LeftUpperArm = { rx = 22, rz = -30 },
+				LeftLowerArm = { rx = 25 },
+			},
+		},
+		neutral(0.52, "Linear", "In"),
+	},
+}
+
 -- ---------------------------------------------------------------- helpers
 
 local function poseField(pose: Pose?, field: string): number
@@ -702,6 +921,7 @@ end
 MeleePoseData.animations = {
 	sword = { MeleePoseData.expand(sword1), MeleePoseData.expand(sword2), MeleePoseData.expand(sword3) },
 	axe = { MeleePoseData.expand(axe1), MeleePoseData.expand(axe2) },
+	spear = { MeleePoseData.expand(spear1), MeleePoseData.expand(spear2), MeleePoseData.expand(spear3) },
 	hammer = { MeleePoseData.expand(hammer1), MeleePoseData.expand(hammer2) },
 } :: { [string]: { Animation } }
 
