@@ -25,6 +25,7 @@ local Remotes = ReplicatedStorage.Eldoria.Remotes
 local TelemetryHub = require(script.Parent.TelemetryHub)
 local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
 local WeaponLoot = require(script.Parent.WeaponLoot)
+local EnemyWeapons = require(script.Parent.EnemyWeapons)
 local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
 local ItemRules = require(script.Parent.ItemRules)
 local WeaponInstances = require(script.Parent.WeaponInstances)
@@ -480,6 +481,39 @@ local function buildPrototypeParts(tool, parts, peopleColor)
 	end
 end
 
+-- Prototype sword: grip, cross-guard and blade (blade points along -Z, the default tool forward).
+-- Shared by the player Tool and the enemy weapon (`tool` is the container of the parts).
+local function buildPrototypeSword(tool, data)
+	local function part(name, size, color, material)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.Color = color
+		p.Material = material
+		p.CanCollide = false
+		p.Massless = true
+		p.Parent = tool
+		return p
+	end
+	local handle = part("Handle", Vector3.new(0.4, 0.4, 1.4), Color3.fromRGB(90, 60, 40), Enum.Material.Wood)
+	local pieces = {
+		-- Edge axis = Handle Y (Handle -Y faces forward at idle); flats face +-X. See docs/MELEE-ANIMATION.md.
+		{ part("Guard", Vector3.new(0.25, 1.6, 0.3), data.Color, Enum.Material.Metal), -0.85 },
+		{
+			part("Blade", Vector3.new(0.12, 0.3, 3.4), Color3.fromRGB(220, 220, 230), Enum.Material.Metal),
+			-2.7,
+		},
+	}
+	for _, entry in ipairs(pieces) do
+		local piece = entry[1]
+		piece.CFrame = handle.CFrame * CFrame.new(0, 0, entry[2])
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = handle
+		weld.Part1 = piece
+		weld.Parent = piece
+	end
+end
+
 -- spareRequest (set only around the synchronous call below): the Tool is materialised only so the Backpack UI
 -- can equip it (more tools than hotbar slots). It is silent and does not count as equipped for the death rules
 -- until the player has actually equipped it once.
@@ -544,42 +578,8 @@ local function makeToolInstance(player, itemId)
 		tool.Grip = CFrame.new(0, codeEntry.gripPosY or 0, codeEntry.gripPosZ)
 			* gripRotation(WeaponGrips.getForItem(codeEntry.weaponType, itemId))
 	elseif not weaponTemplate and string.find(itemId, "Sword", 1, true) then
-		-- Prototype sword: grip, cross-guard and blade (blade points along -Z, the default tool forward).
-		local function part(name, size, color, material)
-			local p = Instance.new("Part")
-			p.Name = name
-			p.Size = size
-			p.Color = color
-			p.Material = material
-			p.CanCollide = false
-			p.Massless = true
-			p.Parent = tool
-			return p
-		end
-		local handle =
-			part("Handle", Vector3.new(0.4, 0.4, 1.4), Color3.fromRGB(90, 60, 40), Enum.Material.Wood)
-		local pieces = {
-			-- Edge axis = Handle Y (Handle -Y faces forward at idle); flats face +-X. See docs/MELEE-ANIMATION.md.
-			{ part("Guard", Vector3.new(0.25, 1.6, 0.3), data.Color, Enum.Material.Metal), -0.85 },
-			{
-				part(
-					"Blade",
-					Vector3.new(0.12, 0.3, 3.4),
-					Color3.fromRGB(220, 220, 230),
-					Enum.Material.Metal
-				),
-				-2.7,
-			},
-		}
+		buildPrototypeSword(tool, data)
 		tool.Grip = prototypeGrip(data.weaponType, itemId) -- blade tilt from vertical = pitch + 90
-		for _, entry in ipairs(pieces) do
-			local piece = entry[1]
-			piece.CFrame = handle.CFrame * CFrame.new(0, 0, entry[2])
-			local weld = Instance.new("WeldConstraint")
-			weld.Part0 = handle
-			weld.Part1 = piece
-			weld.Parent = piece
-		end
 	elseif not weaponTemplate and prototypeParts then
 		buildPrototypeParts(tool, prototypeParts, data.Color)
 		tool.Grip = prototypeGrip(data.weaponType, itemId)
@@ -865,6 +865,118 @@ local function terrainGroundY(position)
 	return hit and hit.Position.Y
 end
 
+-- Parts of a weapon item for an enemy, built into `holder` with the player precedence: approved template, code mesh,
+-- prototype. Returns the Handle and the grip, or nil when the item has no visual.
+local function buildEnemyWeapon(holder, itemId)
+	local template = VisualAssets.GetWeapon(itemId)
+	if template then
+		local source = template:Clone()
+		local handle, grip = source.Handle, source.Grip
+		for _, item in ipairs(source:GetDescendants()) do
+			if item:IsA("LuaSourceContainer") then
+				item:Destroy() -- written for a Tool
+			elseif item:IsA("BasePart") then
+				item.Parent = holder
+			end
+		end
+		source:Destroy()
+		for _, part in ipairs(holder:GetChildren()) do
+			if part ~= handle then
+				-- Joints parented to the Tool itself went with it.
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = handle
+				weld.Part1 = part
+				weld.Parent = part
+			end
+		end
+		return handle, grip
+	end
+	local mesh, codeEntry = CodeWeapons.get(itemId)
+	if mesh and codeEntry then
+		mesh.Name = "Handle"
+		mesh.Size = Vector3.new(codeEntry.size.x, codeEntry.size.y, codeEntry.size.z)
+		mesh.Parent = holder
+		return mesh,
+			CFrame.new(0, codeEntry.gripPosY or 0, codeEntry.gripPosZ) * gripRotation(
+				WeaponGrips.getForItem(codeEntry.weaponType, itemId)
+			)
+	end
+	local row, data = WeaponDefs.byId[itemId], ItemData.Get(itemId)
+	local parts = WeaponDefs.prototypeParts(row)
+	if row.weaponType == "sword" then
+		buildPrototypeSword(holder, data)
+	elseif parts then
+		buildPrototypeParts(holder, parts, data.Color)
+	else
+		return nil
+	end
+	return holder:FindFirstChild("Handle"), prototypeGrip(row.weaponType, itemId)
+end
+
+-- Puts a weapon item into the right fist of a factory-built enemy (docs/WEAPON-ITEMS.md, Enemy weapons). Look only:
+-- no Tool, no item attribute, not pickable. On any failure the enemy keeps its built-in part weapon.
+local function attachEnemyWeapon(model, root, config, position)
+	local body = model:FindFirstChild("Body")
+	local itemId, twoHanded = EnemyWeapons.pick(
+		WeaponDefs.byId,
+		config.Template,
+		if config.Boss then config.Name else nil,
+		position.X,
+		position.Z
+	)
+	if not body or not itemId then
+		return
+	end
+	local holder = Instance.new("Folder")
+	holder.Name = "HeldWeapon"
+	local ok, err = pcall(function()
+		local handle, grip = buildEnemyWeapon(holder, itemId)
+		assert(handle, "no visual")
+		-- Body.CFrame equals the root CFrame at rest. The arms of the factory body hang straight down.
+		local fist = body.CFrame * CFrame.new(root.Size.X / 2 + 0.25, -0.4 * root.Size.Y, 0)
+		local target = fist * grip:Inverse()
+		local oldHandle = handle.CFrame -- before the loop: the Handle is one of the moved parts
+		-- Old frames are read first and each part gets its final frame, so the result is the same whether or not
+		-- the inner welds carry a moved part along.
+		local moved = {}
+		for _, part in ipairs(holder:GetDescendants()) do
+			if part:IsA("BasePart") then
+				table.insert(moved, { part = part, frame = part.CFrame })
+			end
+		end
+		for _, entry in ipairs(moved) do
+			local part = entry.part
+			do
+				part.CFrame = target * oldHandle:Inverse() * entry.frame
+				part.Massless = true
+				part.Anchored = false
+				part.CanCollide = false
+				part.CanQuery = false
+				part.CanTouch = false
+			end
+		end
+		-- To the animated Body, not to the invisible HumanoidRootPart.
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = body
+		weld.Part1 = handle
+		weld.Parent = handle
+	end)
+	if not ok then
+		holder:Destroy()
+		warn("[Eldoria] enemy weapon " .. itemId .. " not attached: " .. tostring(err))
+		return
+	end
+	holder.Parent = model
+	for _, part in ipairs(model:GetChildren()) do
+		if
+			table.find(EnemyWeapons.BUILT_IN_PARTS, part.Name)
+			or (twoHanded and part.Name == EnemyWeapons.SHIELD_PART)
+		then
+			part:Destroy()
+		end
+	end
+end
+
 local function makeEnemy(config, position)
 	-- No Terrain under the spawn: skip this round (third result) instead of dropping the enemy
 	-- into the void, where FallenPartsDestroyHeight strips its parts and leaves a Humanoid husk.
@@ -911,6 +1023,10 @@ local function makeEnemy(config, position)
 		warn("[Eldoria] Malformed creature template: " .. tostring(config.Template))
 		model:Destroy()
 		return nil
+	end
+
+	if not template then
+		attachEnemyWeapon(model, root, config, position)
 	end
 
 	humanoid.MaxHealth = config.Health

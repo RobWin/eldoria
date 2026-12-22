@@ -91,7 +91,7 @@ The Systems42 ARC42 view now projects the block hierarchy and dependencies from 
 | BB-021 | Playable character visual prototypes | current | src/shared/Eldoria/CreatureFactory.luau: ApplyRaceAppearance; EldoriaArtDirection.luau |
 | BB-022 | Creature model factory and archetypes | current | src/shared/Eldoria/CreatureFactory.luau: ENEMY_TEMPLATES, BuildEnemy; src/server/EldoriaServer.server.luau |
 | BB-023 | Approved asset lookup and attachment contract | current | src/server_storage/EldoriaAssets/AssetLibrary.luau; ImportGuide.luau |
-| BB-024 | Weapon tool and item visual prototypes | current | src/server/EldoriaServer.server.luau: makeToolInstance; ItemData |
+| BB-024 | Weapon tool and item visual prototypes | current | src/server/EldoriaServer.server.luau: makeToolInstance, attachEnemyWeapon; src/server/EnemyWeapons.luau; ItemData |
 | BB-025 | World props and pickup visuals | current | src/server/EldoriaLootChests.server.luau; src/server/EldoriaPickups.server.luau |
 | BB-026 | Local Blender asset pipeline | current | tools/assets.mjs; tools/blender_asset.py; tools/glb.mjs; assets/specs/demo-crate.json |
 | BB-027 | Roblox toolchain and automated tests | current | rokit.toml; pesde.toml; tests/; tests.project.json; .github/workflows/ci.yml |

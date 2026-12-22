@@ -1860,6 +1860,20 @@ for _, case in ipairs(require("./shared/WeaponLootCases")) do
 	})
 end
 
+-- Weapon items held by enemies: the pure mapping over the real rows and rosters, plus source pins for the attachment.
+for _, case in ipairs(require("./shared/EnemyWeaponsCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			weapons = loadPure("src/server/EnemyWeapons.luau", "EnemyWeapons"),
+			enemies = campSubject.enemies,
+			defs = weaponDefs,
+			items = catalog,
+			read = fs.readFile,
+		},
+	})
+end
+
 -- Session-only weapon instances: pure rolls and store over the real rows, plus the damage hook in the real Combat.
 local weaponInstances = loadPure("src/server/WeaponInstances.luau", "WeaponInstances")
 for _, case in ipairs(require("./shared/WeaponInstancesCases")) do
