@@ -1,0 +1,154 @@
+--[[
+	Eldoria - Settlement chest (server wiring, issue #2). SESSION-ONLY test slice: nothing is saved.
+	All rules live in ReplicatedStorage.Eldoria.SettlementSession; this script supplies the world
+	reads, the chest with its ProximityPrompt and the remotes. Items leave the inventory through the
+	SurvivorCore port and return through the one world grant bridge (ServerStorage.EldoriaGrantItem).
+	See docs/evaluation/SETTLEMENT-PLAYTEST.md.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+local ItemData = require(Eldoria:WaitForChild("ItemData"))
+local Settlement = require(Eldoria:WaitForChild("Settlement"))
+local SettlementSession = require(Eldoria:WaitForChild("SettlementSession"))
+local WorldGrantRules = require(Eldoria:WaitForChild("WorldGrantRules"))
+local Port = require(script.Parent.EldoriaSurvivorCorePort) -- started by EldoriaServer
+
+local PROMPT_DISTANCE = 10
+local USE_DISTANCE = 14 -- a little more than the prompt, so a step back does not break the panel
+local CHEST_SIZE = Vector3.new(4, 2.5, 2.5)
+local FALLBACK_POSITION = Vector3.new(0, 10, 0)
+
+-- Remotes are created at runtime in their own folder (the Remotes folder is Studio-authored).
+local folder = Eldoria:FindFirstChild("SettlementRemotes")
+if not folder then
+	folder = Instance.new("Folder")
+	folder.Name = "SettlementRemotes"
+	folder.Parent = Eldoria
+end
+local function remote(name)
+	local r = folder:FindFirstChild(name)
+	if not r then
+		r = Instance.new("RemoteEvent")
+		r.Name = name
+		r.Parent = folder
+	end
+	return r
+end
+local requestRemote = remote("SettlementRequest") -- client -> server: one intent
+local updateRemote = remote("SettlementUpdate") -- server -> client: open or result, with state
+
+local grantBridge = ServerStorage:WaitForChild("EldoriaGrantItem", 30)
+if not grantBridge then
+	warn("[Eldoria] settlement: EldoriaGrantItem missing; withdrawals will be refused.")
+end
+
+local chest = nil
+
+local session = SettlementSession.new(Settlement, ItemData.Get, {
+	projection = Port.projection,
+	remove = Port.remove,
+	grant = function(player, itemId, count)
+		if not grantBridge then
+			return false, "unavailable"
+		end
+		return WorldGrantRules.normalize(pcall(grantBridge.Invoke, grantBridge, player, itemId, count))
+	end,
+	isLoaded = Port.isLoaded,
+	alive = function(player)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		return player.Parent == Players
+			and character ~= nil
+			and character.Parent ~= nil
+			and humanoid ~= nil
+			and humanoid.Health > 0
+	end,
+	inRange = function(player)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		return root ~= nil
+			and chest ~= nil
+			and chest.Parent ~= nil
+			and (root.Position - chest.Position).Magnitude <= USE_DISTANCE
+	end,
+	clock = os.clock,
+	isStudio = function()
+		return RunService:IsStudio()
+	end,
+	warn = function(text)
+		warn(text)
+	end,
+})
+
+Players.PlayerRemoving:Connect(session.leave)
+Players.PlayerAdded:Connect(session.join)
+for _, player in ipairs(Players:GetPlayers()) do
+	session.join(player)
+end
+
+requestRemote.OnServerEvent:Connect(function(player, request)
+	local result = session.handle(player, request)
+	result.kind = "result"
+	updateRemote:FireClient(player, result)
+end)
+
+-- ========================= CHEST =========================
+
+-- Beside the Studio-authored StashChest, else beside a SpawnLocation, else a fixed position.
+local function findAnchor()
+	local pois = workspace:WaitForChild("GreenvalePOIs", 10)
+	local homeBase = pois and pois:WaitForChild("HomeBase", 5)
+	local stashChest = homeBase and homeBase:WaitForChild("StashChest", 5)
+	if stashChest and stashChest:IsA("PVInstance") then
+		return stashChest:GetPivot().Position + Vector3.new(7, 0, 0), stashChest
+	end
+	local spawnPart = workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+	if spawnPart then
+		return spawnPart.Position + Vector3.new(10, 0, 0), spawnPart
+	end
+	return FALLBACK_POSITION, nil
+end
+
+local function buildChest()
+	local position, anchor = findAnchor()
+	local ignore = { anchor }
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player.Character then
+			table.insert(ignore, player.Character)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = ignore
+	-- Starts only a little above the anchor, so a roof is not taken for the ground.
+	local hit = workspace:Raycast(position + Vector3.new(0, 5, 0), Vector3.new(0, -60, 0), params)
+	local ground = if hit then hit.Position else position
+
+	local part = Instance.new("Part")
+	part.Name = "SettlementChest"
+	part.Size = CHEST_SIZE
+	part.Position = ground + Vector3.new(0, CHEST_SIZE.Y / 2, 0)
+	part.Anchored = true
+	part.Material = Enum.Material.WoodPlanks
+	part.Color = Color3.fromRGB(140, 95, 50)
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Open"
+	prompt.ObjectText = "Settlement Chest"
+	prompt.HoldDuration = 0.5
+	prompt.RequiresLineOfSight = false
+	prompt.MaxActivationDistance = PROMPT_DISTANCE
+	prompt.Parent = part
+	prompt.Triggered:Connect(function(player)
+		updateRemote:FireClient(player, { kind = "open", state = session.view(player) })
+	end)
+
+	chest = part
+	part.Parent = workspace
+	print("[Eldoria] Settlement chest online at " .. tostring(part.Position) .. " (session-only, not saved).")
+end
+
+buildChest()

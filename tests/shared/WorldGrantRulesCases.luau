@@ -214,7 +214,8 @@ local cases: { Case } = {
 				check(not string.find(text, "EldoriaLootBridge", 1, true), path .. " names EldoriaLootBridge")
 			end
 			-- G3b-2B: the fourth remote is the ONE InventoryCommand RemoteEvent in EldoriaServer.
-			check(remotes == 4, "remote creation count is 4 (3 + InventoryCommand), got " .. remotes)
+			-- #2: the fifth is the one creation helper in EldoriaSettlement (request and update).
+			check(remotes == 5, "remote creation count is 5 (4 + settlement helper), got " .. remotes)
 			for _, path in ipairs({ PICKUPS, CHESTS }) do
 				local text = s.read(path)
 				check(
