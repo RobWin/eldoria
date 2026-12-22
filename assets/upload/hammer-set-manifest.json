@@ -1,0 +1,822 @@
+{
+  "set": "eldoria-weapon-hammer-set-v1",
+  "generatedBy": "tools/gen/make_hammer_upload_manifest.py",
+  "studMeters": 0.28,
+  "uploaded": false,
+  "ownerDecision": {
+    "status": "confirmed for first test",
+    "lengths": "built lengths 2.5-3.3 studs (arsenal lists 2.4-3.8 for these rows): OK for now, to be judged in the game",
+    "gripLayout": "hand-grip centre 0.55 studs from the butt end (interpretation, see each spec grip.interpretation): OK for now, to be judged in the game",
+    "revisit": "if Studio / play testing shows a problem (scale, grip fit, clearance)"
+  },
+  "items": [
+    {
+      "id": "eldoria-weapon-hammer-bandit-mace-v1",
+      "name": "Bandit mace v1",
+      "arsenalId": "B08",
+      "weaponType": "hammer",
+      "weaponTypeNote": "key in WeaponGrips.byType on open PR #99 (claude/weapon-hammer-398afc); not yet on main",
+      "meshImport": {
+        "texturedFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-hammer-bandit-mace-v1/eldoria-weapon-hammer-bandit-mace-v1-textured.fbx",
+          "sha256": "57aa008f25883b39eba5fa33a0b6bafd41fe9ef23a5e28ea93edca310797a796",
+          "bytes": 56284
+        },
+        "vertexColourFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-hammer-bandit-mace-v1/eldoria-weapon-hammer-bandit-mace-v1.fbx",
+          "sha256": "faa145f626e94083952d4cee4a8e295421e758260d065ee99491757913268434",
+          "bytes": 59164
+        },
+        "glb": null,
+        "glbNote": "no GLB is produced by this generator; FBX is the handoff format (as the longsword/cleaver/dagger sets)",
+        "importScaleNote": "FBX is in cm: use the importer's unit/scale so the result matches expectedMeshSizeStuds; an unscaled import is 28x too large"
+      },
+      "textures": {
+        "colour": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-bandit-mace-v1/eldoria-weapon-hammer-bandit-mace-v1_color.png",
+          "sha256": "f73b03b001a7a9b5c21babce04274f81895212dcec269bb5575293599341b2a4",
+          "bytes": 758057,
+          "robloxSlot": "SurfaceAppearance.ColorMap",
+          "colourSpace": "sRGB"
+        },
+        "normal": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-bandit-mace-v1/eldoria-weapon-hammer-bandit-mace-v1_normal.png",
+          "sha256": "48c61b0093632305860f19431401b031b020b35ae681efbdc989d167f43c6919",
+          "bytes": 695602,
+          "robloxSlot": "SurfaceAppearance.NormalMap",
+          "colourSpace": "Non-Color"
+        },
+        "roughness": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-bandit-mace-v1/eldoria-weapon-hammer-bandit-mace-v1_roughness.png",
+          "sha256": "ad1160f2bc2a39865dee00cc1aded081b346f5af0047b81a6d9532bee485ffc8",
+          "bytes": 353727,
+          "robloxSlot": "SurfaceAppearance.RoughnessMap",
+          "colourSpace": "Non-Color"
+        },
+        "metalness": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-bandit-mace-v1/eldoria-weapon-hammer-bandit-mace-v1_metalness.png",
+          "sha256": "8db67e9a50559411d3eb3926d7877613369eaad3fe4cf2b6cc41203823b4476c",
+          "bytes": 10741,
+          "robloxSlot": "SurfaceAppearance.MetalnessMap",
+          "colourSpace": "Non-Color"
+        }
+      },
+      "expectedMeshSizeStuds": {
+        "x_thickness": 0.471,
+        "y_headAxis": 0.433,
+        "z_length": 3.0,
+        "tolerance": 0.05,
+        "unscaledImportWouldBeStuds": [
+          13.19,
+          12.12,
+          84.0
+        ]
+      },
+      "lengthStuds": 3.0,
+      "lengthM": 0.84,
+      "vertexCount": 653,
+      "triangles": 1010,
+      "orientation": "striking head toward part-local -Z, flats +/-X, head axis +/-Y, butt +Z, identity rotation (predicted from the v1 Studio measurement; NOT verified in Studio)",
+      "grip": {
+        "gripFromButtStuds": 0.55,
+        "gripRelativeToBboxCentreStuds": [
+          0.01,
+          -0.001,
+          0.95
+        ],
+        "authoredToolGripCandidate": {
+          "gripPitchDeg": -70,
+          "gripPosX": 0,
+          "gripPosY": 0,
+          "gripPosZ": 0.95,
+          "note": "pitch from open PR #99 (WeaponGrips.hammer); gripPosZ is the measured grip offset of THIS mesh from its bbox centre toward the butt (PR #99 uses 0.55 for its assumed 1.7 prototype haft). Applies once the MeshPart is the Handle (importer centres it on the bbox). UNVERIFIED in Studio."
+        }
+      },
+      "icons": {
+        "256": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-bandit-mace-v1/icon-eldoria-weapon-hammer-bandit-mace-v1-256.png",
+          "sha256": "d5129f32b722fdcaf19e56936a74a4aecd7c64a4c8b8992e7226f816a87c5b5b",
+          "bytes": 16688
+        },
+        "128": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-bandit-mace-v1/icon-eldoria-weapon-hammer-bandit-mace-v1-128.png",
+          "sha256": "d81ad7e6e057938c5b652f43553f468162684a543d71285ff25319fffdc6a5e0",
+          "bytes": 5627
+        },
+        "64": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-bandit-mace-v1/icon-eldoria-weapon-hammer-bandit-mace-v1-64.png",
+          "sha256": "aa77d2f6661fa2f525dad882664edc7022c7f12e1c1c180c9cf9afbc4ba9d5db",
+          "bytes": 2143
+        }
+      },
+      "status": "not uploaded, not imported in Studio; no Roblox asset id"
+    },
+    {
+      "id": "eldoria-weapon-hammer-dwarf-greathammer-v1",
+      "name": "Dwarf greathammer v1",
+      "arsenalId": "D11",
+      "weaponType": "hammer",
+      "weaponTypeNote": "key in WeaponGrips.byType on open PR #99 (claude/weapon-hammer-398afc); not yet on main",
+      "meshImport": {
+        "texturedFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-hammer-dwarf-greathammer-v1/eldoria-weapon-hammer-dwarf-greathammer-v1-textured.fbx",
+          "sha256": "7553c8e18dfd8df435136da72aa9378534d6a61f0889cfebed009e1cc70166b8",
+          "bytes": 56972
+        },
+        "vertexColourFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-hammer-dwarf-greathammer-v1/eldoria-weapon-hammer-dwarf-greathammer-v1.fbx",
+          "sha256": "ed18699fe4e5dfd22b04390c426751c64b7f8f2ecbfe63db014550338eb91a64",
+          "bytes": 61036
+        },
+        "glb": null,
+        "glbNote": "no GLB is produced by this generator; FBX is the handoff format (as the longsword/cleaver/dagger sets)",
+        "importScaleNote": "FBX is in cm: use the importer's unit/scale so the result matches expectedMeshSizeStuds; an unscaled import is 28x too large"
+      },
+      "textures": {
+        "colour": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-dwarf-greathammer-v1/eldoria-weapon-hammer-dwarf-greathammer-v1_color.png",
+          "sha256": "fdcda134d3fb56d1536a98b1f3d1b24ba8057b3143dc58d899fc7cfa558ccd0a",
+          "bytes": 765868,
+          "robloxSlot": "SurfaceAppearance.ColorMap",
+          "colourSpace": "sRGB"
+        },
+        "normal": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-dwarf-greathammer-v1/eldoria-weapon-hammer-dwarf-greathammer-v1_normal.png",
+          "sha256": "9505c57853266403172adcbd6ae28f76ea3e01470f37ca6225744073876c45f2",
+          "bytes": 553573,
+          "robloxSlot": "SurfaceAppearance.NormalMap",
+          "colourSpace": "Non-Color"
+        },
+        "roughness": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-dwarf-greathammer-v1/eldoria-weapon-hammer-dwarf-greathammer-v1_roughness.png",
+          "sha256": "2db061d1a3552d7a5c45d910b3f12e25c2dcc0c78e08632fa84abcb35b0f4bb8",
+          "bytes": 298276,
+          "robloxSlot": "SurfaceAppearance.RoughnessMap",
+          "colourSpace": "Non-Color"
+        },
+        "metalness": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-dwarf-greathammer-v1/eldoria-weapon-hammer-dwarf-greathammer-v1_metalness.png",
+          "sha256": "fcdd38c9c450178008d91e05c75ff43782abddbd2fa69202e5a9c327517c1863",
+          "bytes": 11064,
+          "robloxSlot": "SurfaceAppearance.MetalnessMap",
+          "colourSpace": "Non-Color"
+        }
+      },
+      "expectedMeshSizeStuds": {
+        "x_thickness": 0.381,
+        "y_headAxis": 0.839,
+        "z_length": 3.3,
+        "tolerance": 0.05,
+        "unscaledImportWouldBeStuds": [
+          10.67,
+          23.49,
+          92.4
+        ]
+      },
+      "lengthStuds": 3.3,
+      "lengthM": 0.924,
+      "vertexCount": 750,
+      "triangles": 1190,
+      "orientation": "striking head toward part-local -Z, flats +/-X, head axis +/-Y, butt +Z, identity rotation (predicted from the v1 Studio measurement; NOT verified in Studio)",
+      "grip": {
+        "gripFromButtStuds": 0.55,
+        "gripRelativeToBboxCentreStuds": [
+          0.0,
+          0.0,
+          1.1
+        ],
+        "authoredToolGripCandidate": {
+          "gripPitchDeg": -70,
+          "gripPosX": 0,
+          "gripPosY": 0,
+          "gripPosZ": 1.1,
+          "note": "pitch from open PR #99 (WeaponGrips.hammer); gripPosZ is the measured grip offset of THIS mesh from its bbox centre toward the butt (PR #99 uses 0.55 for its assumed 1.7 prototype haft). Applies once the MeshPart is the Handle (importer centres it on the bbox). UNVERIFIED in Studio."
+        }
+      },
+      "icons": {
+        "256": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-dwarf-greathammer-v1/icon-eldoria-weapon-hammer-dwarf-greathammer-v1-256.png",
+          "sha256": "82fbc4baa16ec8e93ada458243bb50cd0b3936efb6192786dea4b6537b160005",
+          "bytes": 17436
+        },
+        "128": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-dwarf-greathammer-v1/icon-eldoria-weapon-hammer-dwarf-greathammer-v1-128.png",
+          "sha256": "ec4d6032c5d4118d95d2275c5c37c37252cb5e16325940186b004d9554005847",
+          "bytes": 5801
+        },
+        "64": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-dwarf-greathammer-v1/icon-eldoria-weapon-hammer-dwarf-greathammer-v1-64.png",
+          "sha256": "08a84aea76a5915446bd30d9d994f1940deee18408521ced03ab889e1fd54315",
+          "bytes": 2177
+        }
+      },
+      "status": "not uploaded, not imported in Studio; no Roblox asset id"
+    },
+    {
+      "id": "eldoria-weapon-hammer-elf-oakmace-v1",
+      "name": "Elf oak mace v1",
+      "arsenalId": "E11",
+      "weaponType": "hammer",
+      "weaponTypeNote": "key in WeaponGrips.byType on open PR #99 (claude/weapon-hammer-398afc); not yet on main",
+      "meshImport": {
+        "texturedFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-hammer-elf-oakmace-v1/eldoria-weapon-hammer-elf-oakmace-v1-textured.fbx",
+          "sha256": "74925a099326c3530fd7ebabbcad61f10145b95c900cc6340e6081f5bdb8bb38",
+          "bytes": 54684
+        },
+        "vertexColourFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-hammer-elf-oakmace-v1/eldoria-weapon-hammer-elf-oakmace-v1.fbx",
+          "sha256": "22e26250418ced2f699db43b2bbda0ed00156c00265ad690a9663de79a1bed2d",
+          "bytes": 57580
+        },
+        "glb": null,
+        "glbNote": "no GLB is produced by this generator; FBX is the handoff format (as the longsword/cleaver/dagger sets)",
+        "importScaleNote": "FBX is in cm: use the importer's unit/scale so the result matches expectedMeshSizeStuds; an unscaled import is 28x too large"
+      },
+      "textures": {
+        "colour": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-elf-oakmace-v1/eldoria-weapon-hammer-elf-oakmace-v1_color.png",
+          "sha256": "621bb5f375e1ab9a185556a2407e0b8d915d8f173a3ec59887aef01d634890dc",
+          "bytes": 697593,
+          "robloxSlot": "SurfaceAppearance.ColorMap",
+          "colourSpace": "sRGB"
+        },
+        "normal": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-elf-oakmace-v1/eldoria-weapon-hammer-elf-oakmace-v1_normal.png",
+          "sha256": "a86c8365353b3ff213bfc9d90f4c98d3eb729233d33dfc26d7fd7b1031c568a5",
+          "bytes": 671517,
+          "robloxSlot": "SurfaceAppearance.NormalMap",
+          "colourSpace": "Non-Color"
+        },
+        "roughness": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-elf-oakmace-v1/eldoria-weapon-hammer-elf-oakmace-v1_roughness.png",
+          "sha256": "8b9e74c346de50c59f36f1259cd7067fe5dad3396c9c7dca3b926a67c284bb45",
+          "bytes": 272937,
+          "robloxSlot": "SurfaceAppearance.RoughnessMap",
+          "colourSpace": "Non-Color"
+        },
+        "metalness": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-elf-oakmace-v1/eldoria-weapon-hammer-elf-oakmace-v1_metalness.png",
+          "sha256": "786b3eddacd80c2d92d6f840d1596cba804f6e9c743c684acc773110884165fd",
+          "bytes": 4862,
+          "robloxSlot": "SurfaceAppearance.MetalnessMap",
+          "colourSpace": "Non-Color"
+        }
+      },
+      "expectedMeshSizeStuds": {
+        "x_thickness": 0.404,
+        "y_headAxis": 0.406,
+        "z_length": 3.1,
+        "tolerance": 0.05,
+        "unscaledImportWouldBeStuds": [
+          11.31,
+          11.37,
+          86.8
+        ]
+      },
+      "lengthStuds": 3.1,
+      "lengthM": 0.868,
+      "vertexCount": 594,
+      "triangles": 1034,
+      "orientation": "striking head toward part-local -Z, flats +/-X, head axis +/-Y, butt +Z, identity rotation (predicted from the v1 Studio measurement; NOT verified in Studio)",
+      "grip": {
+        "gripFromButtStuds": 0.55,
+        "gripRelativeToBboxCentreStuds": [
+          -0.002,
+          -0.001,
+          1.0
+        ],
+        "authoredToolGripCandidate": {
+          "gripPitchDeg": -70,
+          "gripPosX": 0,
+          "gripPosY": 0,
+          "gripPosZ": 1.0,
+          "note": "pitch from open PR #99 (WeaponGrips.hammer); gripPosZ is the measured grip offset of THIS mesh from its bbox centre toward the butt (PR #99 uses 0.55 for its assumed 1.7 prototype haft). Applies once the MeshPart is the Handle (importer centres it on the bbox). UNVERIFIED in Studio."
+        }
+      },
+      "icons": {
+        "256": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-elf-oakmace-v1/icon-eldoria-weapon-hammer-elf-oakmace-v1-256.png",
+          "sha256": "6bc5fd5a31a960f6245ed942e95f01e4120a5590227c8e7556b3ce75dd1fc0a9",
+          "bytes": 14570
+        },
+        "128": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-elf-oakmace-v1/icon-eldoria-weapon-hammer-elf-oakmace-v1-128.png",
+          "sha256": "6d4c907bcd809cafd66afbebd1fe3bd0b850421c940995347d7ee25052f2b5b7",
+          "bytes": 4960
+        },
+        "64": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-elf-oakmace-v1/icon-eldoria-weapon-hammer-elf-oakmace-v1-64.png",
+          "sha256": "07938b451dbd0c56d740331e8d1bc710a59b4230743fbef1e2ff90d947f15ba5",
+          "bytes": 1922
+        }
+      },
+      "status": "not uploaded, not imported in Studio; no Roblox asset id"
+    },
+    {
+      "id": "eldoria-weapon-hammer-goblin-clubhammer-v1",
+      "name": "Goblin clubhammer v1",
+      "arsenalId": "G09",
+      "weaponType": "hammer",
+      "weaponTypeNote": "key in WeaponGrips.byType on open PR #99 (claude/weapon-hammer-398afc); not yet on main",
+      "meshImport": {
+        "texturedFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-hammer-goblin-clubhammer-v1/eldoria-weapon-hammer-goblin-clubhammer-v1-textured.fbx",
+          "sha256": "1e989b141d4560997f8408b8ed197a30a3932a4fdee218c95a9e2d27479c0b44",
+          "bytes": 44044
+        },
+        "vertexColourFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-hammer-goblin-clubhammer-v1/eldoria-weapon-hammer-goblin-clubhammer-v1.fbx",
+          "sha256": "f34137e67a1c39922a97820c557336a68855fb53da98190c23b9f19a9dfcec6d",
+          "bytes": 48028
+        },
+        "glb": null,
+        "glbNote": "no GLB is produced by this generator; FBX is the handoff format (as the longsword/cleaver/dagger sets)",
+        "importScaleNote": "FBX is in cm: use the importer's unit/scale so the result matches expectedMeshSizeStuds; an unscaled import is 28x too large"
+      },
+      "textures": {
+        "colour": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-goblin-clubhammer-v1/eldoria-weapon-hammer-goblin-clubhammer-v1_color.png",
+          "sha256": "f904ad790e90d977b5d31f7b901769aa040d5687b52edfe86879d5918b66c73a",
+          "bytes": 600643,
+          "robloxSlot": "SurfaceAppearance.ColorMap",
+          "colourSpace": "sRGB"
+        },
+        "normal": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-goblin-clubhammer-v1/eldoria-weapon-hammer-goblin-clubhammer-v1_normal.png",
+          "sha256": "6cf43c34e9364b69669e73836ee0ef6a7aa324217e6919f14f0c09b79d7b6a39",
+          "bytes": 592735,
+          "robloxSlot": "SurfaceAppearance.NormalMap",
+          "colourSpace": "Non-Color"
+        },
+        "roughness": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-goblin-clubhammer-v1/eldoria-weapon-hammer-goblin-clubhammer-v1_roughness.png",
+          "sha256": "12cb7cd68233f73cb05d63fde3d31497070dd4ac6e11d3910d0429907ed36d15",
+          "bytes": 264924,
+          "robloxSlot": "SurfaceAppearance.RoughnessMap",
+          "colourSpace": "Non-Color"
+        },
+        "metalness": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-goblin-clubhammer-v1/eldoria-weapon-hammer-goblin-clubhammer-v1_metalness.png",
+          "sha256": "f46b69cf8fa7b806c27b1477ccd237b0f6915adb65d4b934593ad3dff95a3a06",
+          "bytes": 2526,
+          "robloxSlot": "SurfaceAppearance.MetalnessMap",
+          "colourSpace": "Non-Color"
+        }
+      },
+      "expectedMeshSizeStuds": {
+        "x_thickness": 0.681,
+        "y_headAxis": 0.45,
+        "z_length": 2.5,
+        "tolerance": 0.05,
+        "unscaledImportWouldBeStuds": [
+          19.07,
+          12.6,
+          70.0
+        ]
+      },
+      "lengthStuds": 2.5,
+      "lengthM": 0.7,
+      "vertexCount": 477,
+      "triangles": 740,
+      "orientation": "striking head toward part-local -Z, flats +/-X, head axis +/-Y, butt +Z, identity rotation (predicted from the v1 Studio measurement; NOT verified in Studio)",
+      "grip": {
+        "gripFromButtStuds": 0.55,
+        "gripRelativeToBboxCentreStuds": [
+          -0.018,
+          -0.011,
+          0.7
+        ],
+        "authoredToolGripCandidate": {
+          "gripPitchDeg": -70,
+          "gripPosX": 0,
+          "gripPosY": 0,
+          "gripPosZ": 0.7,
+          "note": "pitch from open PR #99 (WeaponGrips.hammer); gripPosZ is the measured grip offset of THIS mesh from its bbox centre toward the butt (PR #99 uses 0.55 for its assumed 1.7 prototype haft). Applies once the MeshPart is the Handle (importer centres it on the bbox). UNVERIFIED in Studio."
+        }
+      },
+      "icons": {
+        "256": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-goblin-clubhammer-v1/icon-eldoria-weapon-hammer-goblin-clubhammer-v1-256.png",
+          "sha256": "6a9369316ba7157b77da25ac726aa0fe86b70957be72e047b78e3fd4cc1ffbf6",
+          "bytes": 17819
+        },
+        "128": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-goblin-clubhammer-v1/icon-eldoria-weapon-hammer-goblin-clubhammer-v1-128.png",
+          "sha256": "310fa029d2858466c6a79e8df939caf74e4da7e835f6f326abd6dce6710879f0",
+          "bytes": 5966
+        },
+        "64": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-goblin-clubhammer-v1/icon-eldoria-weapon-hammer-goblin-clubhammer-v1-64.png",
+          "sha256": "12f3657bbc6af6d7c73a1bb10f4b70c8bf3836c4d904f8e1f9e46fd8e7c5756e",
+          "bytes": 2215
+        }
+      },
+      "status": "not uploaded, not imported in Studio; no Roblox asset id"
+    },
+    {
+      "id": "eldoria-weapon-hammer-human-flangedmace-v1",
+      "name": "Human flanged mace v1",
+      "arsenalId": "H11",
+      "weaponType": "hammer",
+      "weaponTypeNote": "key in WeaponGrips.byType on open PR #99 (claude/weapon-hammer-398afc); not yet on main",
+      "meshImport": {
+        "texturedFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-hammer-human-flangedmace-v1/eldoria-weapon-hammer-human-flangedmace-v1-textured.fbx",
+          "sha256": "0b549681bb81bb9748adca888bddd66af2655fc03841c72dd17892ec935d498e",
+          "bytes": 82044
+        },
+        "vertexColourFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-hammer-human-flangedmace-v1/eldoria-weapon-hammer-human-flangedmace-v1.fbx",
+          "sha256": "b332113b15733bfaa58988554aa393024f31696362b1604128f51b906d77019a",
+          "bytes": 86172
+        },
+        "glb": null,
+        "glbNote": "no GLB is produced by this generator; FBX is the handoff format (as the longsword/cleaver/dagger sets)",
+        "importScaleNote": "FBX is in cm: use the importer's unit/scale so the result matches expectedMeshSizeStuds; an unscaled import is 28x too large"
+      },
+      "textures": {
+        "colour": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-human-flangedmace-v1/eldoria-weapon-hammer-human-flangedmace-v1_color.png",
+          "sha256": "3dc923108ca8827b1db2db36d446e78d00c8c08d9b9c201195f914ffb00cf7f8",
+          "bytes": 784257,
+          "robloxSlot": "SurfaceAppearance.ColorMap",
+          "colourSpace": "sRGB"
+        },
+        "normal": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-human-flangedmace-v1/eldoria-weapon-hammer-human-flangedmace-v1_normal.png",
+          "sha256": "7422e359144c874ca1c758048f5a736738041b34dc09a69f38d8184de4678037",
+          "bytes": 617697,
+          "robloxSlot": "SurfaceAppearance.NormalMap",
+          "colourSpace": "Non-Color"
+        },
+        "roughness": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-human-flangedmace-v1/eldoria-weapon-hammer-human-flangedmace-v1_roughness.png",
+          "sha256": "d6b4cdd00cb45ec28f447a7670fdbd6be75d287edbcb3d82fa7c531548c632eb",
+          "bytes": 288315,
+          "robloxSlot": "SurfaceAppearance.RoughnessMap",
+          "colourSpace": "Non-Color"
+        },
+        "metalness": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-human-flangedmace-v1/eldoria-weapon-hammer-human-flangedmace-v1_metalness.png",
+          "sha256": "291cb5d1bd10a49f678a5c3723586fc4aa369b1194a9b383ce9714b0e5ee5572",
+          "bytes": 14984,
+          "robloxSlot": "SurfaceAppearance.MetalnessMap",
+          "colourSpace": "Non-Color"
+        }
+      },
+      "expectedMeshSizeStuds": {
+        "x_thickness": 0.549,
+        "y_headAxis": 0.563,
+        "z_length": 3.2,
+        "tolerance": 0.05,
+        "unscaledImportWouldBeStuds": [
+          15.37,
+          15.76,
+          89.6
+        ]
+      },
+      "lengthStuds": 3.2,
+      "lengthM": 0.896,
+      "vertexCount": 1074,
+      "triangles": 1866,
+      "orientation": "striking head toward part-local -Z, flats +/-X, head axis +/-Y, butt +Z, identity rotation (predicted from the v1 Studio measurement; NOT verified in Studio)",
+      "grip": {
+        "gripFromButtStuds": 0.55,
+        "gripRelativeToBboxCentreStuds": [
+          -0.011,
+          0.0,
+          1.05
+        ],
+        "authoredToolGripCandidate": {
+          "gripPitchDeg": -70,
+          "gripPosX": 0,
+          "gripPosY": 0,
+          "gripPosZ": 1.05,
+          "note": "pitch from open PR #99 (WeaponGrips.hammer); gripPosZ is the measured grip offset of THIS mesh from its bbox centre toward the butt (PR #99 uses 0.55 for its assumed 1.7 prototype haft). Applies once the MeshPart is the Handle (importer centres it on the bbox). UNVERIFIED in Studio."
+        }
+      },
+      "icons": {
+        "256": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-human-flangedmace-v1/icon-eldoria-weapon-hammer-human-flangedmace-v1-256.png",
+          "sha256": "38c17a13472fd00ff3bdcdb4fdfecc815ad1b341f4076669323527b9459cb12d",
+          "bytes": 15947
+        },
+        "128": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-human-flangedmace-v1/icon-eldoria-weapon-hammer-human-flangedmace-v1-128.png",
+          "sha256": "b7155df791b3c23f23527c0d677373297dcbc2666017fcec9f2479e5534c3940",
+          "bytes": 5304
+        },
+        "64": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-human-flangedmace-v1/icon-eldoria-weapon-hammer-human-flangedmace-v1-64.png",
+          "sha256": "aa1336e3a6a22b224b65988ba30dfecc28bb19105c1ddbe840f0cf59cba14a2e",
+          "bytes": 1998
+        }
+      },
+      "status": "not uploaded, not imported in Studio; no Roblox asset id"
+    },
+    {
+      "id": "eldoria-weapon-hammer-human-warhammer-v1",
+      "name": "Human warhammer v1",
+      "arsenalId": "H12",
+      "weaponType": "hammer",
+      "weaponTypeNote": "key in WeaponGrips.byType on open PR #99 (claude/weapon-hammer-398afc); not yet on main",
+      "meshImport": {
+        "texturedFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-hammer-human-warhammer-v1/eldoria-weapon-hammer-human-warhammer-v1-textured.fbx",
+          "sha256": "579b2e1fd6517230de76212028a36a8792e8ff6c8b5aa491545fece18e15417e",
+          "bytes": 78684
+        },
+        "vertexColourFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-hammer-human-warhammer-v1/eldoria-weapon-hammer-human-warhammer-v1.fbx",
+          "sha256": "dcc369886786a62925628088a8378adb963b0de2563d4a3c66ee4f0284c047b7",
+          "bytes": 82844
+        },
+        "glb": null,
+        "glbNote": "no GLB is produced by this generator; FBX is the handoff format (as the longsword/cleaver/dagger sets)",
+        "importScaleNote": "FBX is in cm: use the importer's unit/scale so the result matches expectedMeshSizeStuds; an unscaled import is 28x too large"
+      },
+      "textures": {
+        "colour": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-human-warhammer-v1/eldoria-weapon-hammer-human-warhammer-v1_color.png",
+          "sha256": "02842cfa74af6726a0bcfb4ee8c3acfa6392632cfcc8bc3dfaf6b222a87dbbe3",
+          "bytes": 779070,
+          "robloxSlot": "SurfaceAppearance.ColorMap",
+          "colourSpace": "sRGB"
+        },
+        "normal": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-human-warhammer-v1/eldoria-weapon-hammer-human-warhammer-v1_normal.png",
+          "sha256": "48be482af5f29c81d3ed69ae7560249bc0e7dc3582822ea92eb14b777ecd5983",
+          "bytes": 543204,
+          "robloxSlot": "SurfaceAppearance.NormalMap",
+          "colourSpace": "Non-Color"
+        },
+        "roughness": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-human-warhammer-v1/eldoria-weapon-hammer-human-warhammer-v1_roughness.png",
+          "sha256": "4a8d3b0c1ad9b6f5160485d1dc9d2088801303234260efbec75139444dfb2695",
+          "bytes": 302309,
+          "robloxSlot": "SurfaceAppearance.RoughnessMap",
+          "colourSpace": "Non-Color"
+        },
+        "metalness": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-human-warhammer-v1/eldoria-weapon-hammer-human-warhammer-v1_metalness.png",
+          "sha256": "1f110dbc39f2d4bd9f2ab0180786572d0d8282c2782baad11e48d492beed08c7",
+          "bytes": 12019,
+          "robloxSlot": "SurfaceAppearance.MetalnessMap",
+          "colourSpace": "Non-Color"
+        }
+      },
+      "expectedMeshSizeStuds": {
+        "x_thickness": 0.333,
+        "y_headAxis": 0.947,
+        "z_length": 3.1,
+        "tolerance": 0.05,
+        "unscaledImportWouldBeStuds": [
+          9.32,
+          26.52,
+          86.8
+        ]
+      },
+      "lengthStuds": 3.1,
+      "lengthM": 0.868,
+      "vertexCount": 1087,
+      "triangles": 1822,
+      "orientation": "striking head toward part-local -Z, flats +/-X, head axis +/-Y, butt +Z, identity rotation (predicted from the v1 Studio measurement; NOT verified in Studio)",
+      "grip": {
+        "gripFromButtStuds": 0.55,
+        "gripRelativeToBboxCentreStuds": [
+          0.0,
+          -0.009,
+          1.0
+        ],
+        "authoredToolGripCandidate": {
+          "gripPitchDeg": -70,
+          "gripPosX": 0,
+          "gripPosY": 0,
+          "gripPosZ": 1.0,
+          "note": "pitch from open PR #99 (WeaponGrips.hammer); gripPosZ is the measured grip offset of THIS mesh from its bbox centre toward the butt (PR #99 uses 0.55 for its assumed 1.7 prototype haft). Applies once the MeshPart is the Handle (importer centres it on the bbox). UNVERIFIED in Studio."
+        }
+      },
+      "icons": {
+        "256": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-human-warhammer-v1/icon-eldoria-weapon-hammer-human-warhammer-v1-256.png",
+          "sha256": "9dd76b4585d7f1e1627cfbc0810062901a837217fbe6cdf277860fc6e2d023cf",
+          "bytes": 15952
+        },
+        "128": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-human-warhammer-v1/icon-eldoria-weapon-hammer-human-warhammer-v1-128.png",
+          "sha256": "cfaec716e92f2caae31711bf499876229233ec766a81eb629a23a0e13a82d354",
+          "bytes": 5342
+        },
+        "64": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-human-warhammer-v1/icon-eldoria-weapon-hammer-human-warhammer-v1-64.png",
+          "sha256": "a42f4c3f0f37131b7019239322c0a0a261fe1ba673076d1718155e6855d8f3d9",
+          "bytes": 2045
+        }
+      },
+      "status": "not uploaded, not imported in Studio; no Roblox asset id"
+    },
+    {
+      "id": "eldoria-weapon-hammer-orc-maul-v1",
+      "name": "Orc maul v1",
+      "arsenalId": "O12",
+      "weaponType": "hammer",
+      "weaponTypeNote": "key in WeaponGrips.byType on open PR #99 (claude/weapon-hammer-398afc); not yet on main",
+      "meshImport": {
+        "texturedFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-hammer-orc-maul-v1/eldoria-weapon-hammer-orc-maul-v1-textured.fbx",
+          "sha256": "ad90c72585a496817233074393d98415a2d2d62e2ec69d4f93e2ddc48ab75af0",
+          "bytes": 51340
+        },
+        "vertexColourFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-hammer-orc-maul-v1/eldoria-weapon-hammer-orc-maul-v1.fbx",
+          "sha256": "5c364f63001f334f7f8b64ede5140352ac58866c3f9b586810a02904910bda80",
+          "bytes": 54188
+        },
+        "glb": null,
+        "glbNote": "no GLB is produced by this generator; FBX is the handoff format (as the longsword/cleaver/dagger sets)",
+        "importScaleNote": "FBX is in cm: use the importer's unit/scale so the result matches expectedMeshSizeStuds; an unscaled import is 28x too large"
+      },
+      "textures": {
+        "colour": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-orc-maul-v1/eldoria-weapon-hammer-orc-maul-v1_color.png",
+          "sha256": "31129ff8e92e7aa02dc222bbdd2db8065deba5062d712541a99c5a7ffe322398",
+          "bytes": 811180,
+          "robloxSlot": "SurfaceAppearance.ColorMap",
+          "colourSpace": "sRGB"
+        },
+        "normal": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-orc-maul-v1/eldoria-weapon-hammer-orc-maul-v1_normal.png",
+          "sha256": "65897b90e642437ce4cebfae832d5af02ba97c6a75ae377275ef5e8924a7f2e4",
+          "bytes": 584044,
+          "robloxSlot": "SurfaceAppearance.NormalMap",
+          "colourSpace": "Non-Color"
+        },
+        "roughness": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-orc-maul-v1/eldoria-weapon-hammer-orc-maul-v1_roughness.png",
+          "sha256": "38bb6ec324f6251e002020f00be9ee61554bb625abcc27d0a6408dfdc3449c8a",
+          "bytes": 399181,
+          "robloxSlot": "SurfaceAppearance.RoughnessMap",
+          "colourSpace": "Non-Color"
+        },
+        "metalness": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-orc-maul-v1/eldoria-weapon-hammer-orc-maul-v1_metalness.png",
+          "sha256": "d089c79da6eeac1593bac4f60e115f139418da4e065147f21a42413690235be7",
+          "bytes": 6959,
+          "robloxSlot": "SurfaceAppearance.MetalnessMap",
+          "colourSpace": "Non-Color"
+        }
+      },
+      "expectedMeshSizeStuds": {
+        "x_thickness": 0.491,
+        "y_headAxis": 0.884,
+        "z_length": 3.3,
+        "tolerance": 0.05,
+        "unscaledImportWouldBeStuds": [
+          13.75,
+          24.75,
+          92.4
+        ]
+      },
+      "lengthStuds": 3.3,
+      "lengthM": 0.924,
+      "vertexCount": 631,
+      "triangles": 988,
+      "orientation": "striking head toward part-local -Z, flats +/-X, head axis +/-Y, butt +Z, identity rotation (predicted from the v1 Studio measurement; NOT verified in Studio)",
+      "grip": {
+        "gripFromButtStuds": 0.55,
+        "gripRelativeToBboxCentreStuds": [
+          0.0,
+          -0.006,
+          1.1
+        ],
+        "authoredToolGripCandidate": {
+          "gripPitchDeg": -70,
+          "gripPosX": 0,
+          "gripPosY": 0,
+          "gripPosZ": 1.1,
+          "note": "pitch from open PR #99 (WeaponGrips.hammer); gripPosZ is the measured grip offset of THIS mesh from its bbox centre toward the butt (PR #99 uses 0.55 for its assumed 1.7 prototype haft). Applies once the MeshPart is the Handle (importer centres it on the bbox). UNVERIFIED in Studio."
+        }
+      },
+      "icons": {
+        "256": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-orc-maul-v1/icon-eldoria-weapon-hammer-orc-maul-v1-256.png",
+          "sha256": "c9d1d52703a9d48de1d5ca69a4aede500525898fd34c0214f10f3a0ea9305b0b",
+          "bytes": 18419
+        },
+        "128": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-orc-maul-v1/icon-eldoria-weapon-hammer-orc-maul-v1-128.png",
+          "sha256": "09aa058ff9aaccb0143dc89c626728d95c149eb1cf71d6bc6f4459f9ad97c50d",
+          "bytes": 6088
+        },
+        "64": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-orc-maul-v1/icon-eldoria-weapon-hammer-orc-maul-v1-64.png",
+          "sha256": "a008ec9b04e4961664b863d28a81630dbe4f48eba767dd21931f2b2a54d8c038",
+          "bytes": 2284
+        }
+      },
+      "status": "not uploaded, not imported in Studio; no Roblox asset id"
+    },
+    {
+      "id": "eldoria-weapon-hammer-undead-gravemaul-v1",
+      "name": "Undead gravemaul v1",
+      "arsenalId": "U07",
+      "weaponType": "hammer",
+      "weaponTypeNote": "key in WeaponGrips.byType on open PR #99 (claude/weapon-hammer-398afc); not yet on main",
+      "meshImport": {
+        "texturedFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-hammer-undead-gravemaul-v1/eldoria-weapon-hammer-undead-gravemaul-v1-textured.fbx",
+          "sha256": "1ccc475bfd40d4413babc171826cbdb50d052267fc3d4c4a267c983401d07446",
+          "bytes": 70396
+        },
+        "vertexColourFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-hammer-undead-gravemaul-v1/eldoria-weapon-hammer-undead-gravemaul-v1.fbx",
+          "sha256": "1556a599e19c8765782944cd849acd8b848c0919194346af23524fd24550cd6c",
+          "bytes": 75548
+        },
+        "glb": null,
+        "glbNote": "no GLB is produced by this generator; FBX is the handoff format (as the longsword/cleaver/dagger sets)",
+        "importScaleNote": "FBX is in cm: use the importer's unit/scale so the result matches expectedMeshSizeStuds; an unscaled import is 28x too large"
+      },
+      "textures": {
+        "colour": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-undead-gravemaul-v1/eldoria-weapon-hammer-undead-gravemaul-v1_color.png",
+          "sha256": "4a59ca9b7978f80a4c76678299093c7e5ebab788bf6bc6ef6f3f5b9c64f2f1a1",
+          "bytes": 828740,
+          "robloxSlot": "SurfaceAppearance.ColorMap",
+          "colourSpace": "sRGB"
+        },
+        "normal": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-undead-gravemaul-v1/eldoria-weapon-hammer-undead-gravemaul-v1_normal.png",
+          "sha256": "313265746dfb5bd681894469d52a45fac7b1eb0aec3e5c7e25eb1db12dbd5495",
+          "bytes": 588662,
+          "robloxSlot": "SurfaceAppearance.NormalMap",
+          "colourSpace": "Non-Color"
+        },
+        "roughness": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-undead-gravemaul-v1/eldoria-weapon-hammer-undead-gravemaul-v1_roughness.png",
+          "sha256": "843197005f72c918f1ba479df010eaec27ab86c3a8c1ea31749668450e83698c",
+          "bytes": 313134,
+          "robloxSlot": "SurfaceAppearance.RoughnessMap",
+          "colourSpace": "Non-Color"
+        },
+        "metalness": {
+          "path": "assets/export/textures/eldoria-weapon-hammer-undead-gravemaul-v1/eldoria-weapon-hammer-undead-gravemaul-v1_metalness.png",
+          "sha256": "047473b8a805f7d5d5f7ed5049f8b7d49deb40c24e6a1b8f58bd9a83eacf6859",
+          "bytes": 3938,
+          "robloxSlot": "SurfaceAppearance.MetalnessMap",
+          "colourSpace": "Non-Color"
+        }
+      },
+      "expectedMeshSizeStuds": {
+        "x_thickness": 0.432,
+        "y_headAxis": 0.844,
+        "z_length": 3.3,
+        "tolerance": 0.05,
+        "unscaledImportWouldBeStuds": [
+          12.1,
+          23.63,
+          92.4
+        ]
+      },
+      "lengthStuds": 3.3,
+      "lengthM": 0.924,
+      "vertexCount": 852,
+      "triangles": 1436,
+      "orientation": "striking head toward part-local -Z, flats +/-X, head axis +/-Y, butt +Z, identity rotation (predicted from the v1 Studio measurement; NOT verified in Studio)",
+      "grip": {
+        "gripFromButtStuds": 0.55,
+        "gripRelativeToBboxCentreStuds": [
+          -0.005,
+          -0.022,
+          1.1
+        ],
+        "authoredToolGripCandidate": {
+          "gripPitchDeg": -70,
+          "gripPosX": 0,
+          "gripPosY": 0,
+          "gripPosZ": 1.1,
+          "note": "pitch from open PR #99 (WeaponGrips.hammer); gripPosZ is the measured grip offset of THIS mesh from its bbox centre toward the butt (PR #99 uses 0.55 for its assumed 1.7 prototype haft). Applies once the MeshPart is the Handle (importer centres it on the bbox). UNVERIFIED in Studio."
+        }
+      },
+      "icons": {
+        "256": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-undead-gravemaul-v1/icon-eldoria-weapon-hammer-undead-gravemaul-v1-256.png",
+          "sha256": "190bac054964928d33dbc5f56ab6ef8ddc28bfa9118cb14988cdabc9d91dcbd7",
+          "bytes": 18075
+        },
+        "128": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-undead-gravemaul-v1/icon-eldoria-weapon-hammer-undead-gravemaul-v1-128.png",
+          "sha256": "b42d60d4ebc1fc690b928579280882a8d721119f5c13a1cd80394311cd8cacb4",
+          "bytes": 6061
+        },
+        "64": {
+          "path": "assets/previews/icons/eldoria-weapon-hammer-undead-gravemaul-v1/icon-eldoria-weapon-hammer-undead-gravemaul-v1-64.png",
+          "sha256": "3bfa369c02eb2cc35de9a5d98e7a0d0eb8276b1d2638a511e1fd91f098074d5a",
+          "bytes": 2255
+        }
+      },
+      "status": "not uploaded, not imported in Studio; no Roblox asset id"
+    }
+  ]
+}
