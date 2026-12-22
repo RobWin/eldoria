@@ -79,8 +79,8 @@ assert(
 	"[IT install] ReplicatedStorage.Eldoria missing: build the place with rojo build default.project.json"
 )
 local remotes = ensure(eldoria, "Folder", "Remotes")
--- Names verified against src/server and src/client (Remotes.X uses; WeatherChanged also in EldoriaDayNight).
-for _, name in { "Notify", "SyncInventory", "CraftRequest", "UseItemRequest", "SelectRace", "WeatherChanged" } do
+-- Names verified against src/server and src/client (Remotes.X uses).
+for _, name in { "Notify", "SyncInventory", "CraftRequest", "UseItemRequest", "SelectRace" } do
 	ensure(remotes, "RemoteEvent", name)
 end
 

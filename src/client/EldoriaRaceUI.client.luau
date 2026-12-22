@@ -104,6 +104,7 @@ overlay.BackgroundColor3 = BG
 overlay.BackgroundTransparency = 0.25
 overlay.Visible = false
 overlay.Parent = gui
+game:GetService("CollectionService"):AddTag(overlay, "EldoriaCursorPanel") -- frees the cursor (EldoriaMovement)
 
 -- Returning players with a saved race skip the selection screen.
 -- Wait briefly for the server to report whether a saved race exists.

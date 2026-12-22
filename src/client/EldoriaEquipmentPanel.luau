@@ -48,6 +48,7 @@ local EquipmentCore = loadShared("EquipmentCore")
 local ItemData = loadShared("ItemData")
 local UiLayout = loadShared("UiLayout")
 local UiTheme = loadShared("UiTheme")
+local CollectionService = game:GetService("CollectionService")
 
 local palette = UiTheme.palette
 local HOST_Z = 2 -- above the gradient and the vignette edges, below the cells (a later sibling)
@@ -225,6 +226,7 @@ function Panel.init(opts)
 			anchorPoint = Vector2.new(0, 0),
 			visible = shown,
 		})
+		CollectionService:AddTag(rootFrame, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
 		-- kit.panel returns the panel and its content frame; only the panel is used, children sit in it.
 		buildFigure(rootFrame) -- created first: the cells above it are drawn later and sit on top
 		cellLayer = Instance.new("Frame")

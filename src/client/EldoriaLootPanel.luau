@@ -23,6 +23,7 @@
 	input (Shift detection, right-click, the [1] button overlap) are UNVERIFIED.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -384,6 +385,7 @@ function Panel.init(opts)
 			anchorPoint = Vector2.new(0, 0.5),
 			visible = model.open,
 		})
+		CollectionService:AddTag(rootFrame, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
 
 		local function label(text, x, w)
 			local l = Instance.new("TextLabel")
