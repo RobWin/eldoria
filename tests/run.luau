@@ -1435,6 +1435,34 @@ for _, case in ipairs(require("./shared/CodeWeaponVisualCases")) do
 	})
 end
 
+-- Studio-only test shop session (tests/playtest); the real gate, catalog and ledger are injected.
+local devShopSession = loadPure("tests/playtest/DevShopSession.luau", "DevShopSession")
+for _, case in ipairs(require("./shared/DevShopSessionCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			shop = devShopSession,
+			policyGate = policyGate,
+			catalog = productCatalog,
+			ledger = receiptLedger,
+		},
+	})
+end
+
+local devShopPresentation = loadPure("tests/playtest/DevShopPresentation.luau", "DevShopPresentation")
+for _, case in ipairs(require("./shared/DevShopPresentationCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			presentation = devShopPresentation,
+			shop = devShopSession,
+			policyGate = policyGate,
+			catalog = productCatalog,
+			ledger = receiptLedger,
+		},
+	})
+end
+
 -- Weapon definition rows (hammer, spear, dagger, sword, axe): registry spec, ItemData merge, adapter mapping, mesh entries.
 local weaponDefsSource = {
 	defs = weaponDefs,
