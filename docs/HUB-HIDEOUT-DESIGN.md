@@ -597,3 +597,34 @@ Owner answer "follow your recommendation" for the open questions, relayed throug
 | 22 Shard model | Per-district shards (section 16.2). |
 
 Consequences: slices 0-4 of section 11 proceed as written; section 13 (Homeland) and the marketplace (15) stay design only, behind #12 and the receipt work. Purchases, persistence and durable trading remain disabled.
+
+---
+
+## 18. Several run entry points and exploration content (owner order 2026-12-22)
+
+### 18.1 Entry points into extraction runs
+
+With a 16000-stud Hub a single gate at the plaza is not enough. Every entry point is only a *door*: all of them feed the same global queue per realm and use the same teleport flow (section 8.2). A player or party queued at one station is the same queue entry as at any other; stations differ only in convenience and look.
+
+| Station | Where | Gates | Count |
+| --- | --- | --- | --- |
+| Start plaza | Origin | All four realms | 1 |
+| District Departure Hall | Each market quarter, 190 studs outward of the stalls | The district's own realm (Humans N, Elves E, Orcs S, Dwarves W) | 4 |
+| Expedition Camp | NE (3000,-3000), NW (-3000,-3000), SE (3000,3000), SW (-1700,2900) | All four realms in an arc around a campfire, tents, queue boards | 4 |
+
+Each gate has a `RealmGate` tag with `Realm`, `RealmPlaceId`, `Station` (`Plaza`, `District`, `Camp`) and a disabled `ProximityPrompt`; each queue board carries `QueueBoard` and the realm. Rules for the real implementation:
+- A party must be complete and ready (leader at the gate) before the leader can queue; members within 80 studs or in the party UI only; a stale or duplicate request is rejected (idempotent queue entry keyed by party id and realm).
+- Leaving the area does not cancel the queue; the leader can cancel from the queue board at any station. Teleport happens once, from wherever the party stands.
+- Camps and halls are safe-zone entry points, not spawn points: they do not change where players respawn in the Hub.
+- Stations are data (tag + attributes), so more camps (e.g. coast, mountain pass) can be added without code.
+
+### 18.2 Exploration content (all safe zone, no combat, nothing functional)
+
+Landmarks in the district market quarters (one per race, design placeholders): Humans clock tower, Elves lumen grove (giant tree plus lantern ring), Dwarves great forge with chimney and fire, Orcs warband totem with bonfire. Each district also has a **showcase row** of five pedestals (`ShowcaseSpot`, for owner-picked items, section 14) and a **secret garden** (hedge ring with a gap, bench, glowing flower, `EasterEgg`).
+Plaza secrets: wishing well with a coin, a golden acorn on the Race Hall post, a harmless goblin statue behind the Featured board, a humming rune stone.
+Outskirts: whispering stone circle (NE), observation tower on a high point (NW), southeast lighthouse, shipwreck with a half-buried chest on the south beach, hermit hut with dock and boat on the western river, heart-tree clearing with a swing, Whitewater Falls on the NW slope (a water ribbon on a slope, not a sheer cliff).
+Easter eggs carry `EasterEgg` with `EggId` and `Hint` attributes; there is no discovery tracking, reward or persistence (design: discovery badges are cosmetic/trophy-only, no power, after #12).
+
+### 18.3 Verification limits
+
+Edit-mode screenshots only; no playtest, no walkability or streaming check of the new props. Camps sit on uneven terrain on a Part platform with a mud skirt; their positions were chosen by coordinates and probe heights, not tuned in play.
