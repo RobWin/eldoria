@@ -6,6 +6,8 @@
 	remote. The server (vendor systems/Combat.luau) validates the weapon, cooldown, range and line
 	of sight and decides the hit. Hit feedback (flash, numbers, vignette, hitstop) lives in
 EldoriaHitFeedback.client.luau.
+	While the server refuses attacks (character attributes EldoriaActionLockUntil, server time: roll,
+	recovery, guard break; EldoriaBlocking: shield up) a click neither animates nor sends, and a buffered or pending swing is dropped.
 	Vendor client modules (CombatInput, ToolEquip) stay unmapped. Verified against the real SurvivorCore in a scratch place with placeholder animations; first run 405e866 plus patch, fresh re-run on the committed content 2026-12-20 (unpatched), see docs/MELEE-ANIMATION.md; the WaitForChild fallback branch and the race itself were not exercised.
 ]]
 
@@ -60,6 +62,18 @@ local function fireSwing()
 	swingRemote:FireServer()
 end
 
+-- Mirror of the server's attack gate (the server decides; this only avoids a swing it would refuse).
+local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil"
+local BLOCKING_ATTRIBUTE = "EldoriaBlocking"
+local function attackLocked(character)
+	if not character then
+		return false
+	end
+	local lockUntil = character:GetAttribute(ACTION_LOCK_ATTRIBUTE)
+	return character:GetAttribute(BLOCKING_ATTRIBUTE) == true
+		or (type(lockUntil) == "number" and workspace:GetServerTimeNow() < lockUntil)
+end
+
 local function wireTool(tool)
 	if wired[tool] or not tool:IsA("Tool") then
 		return
@@ -76,7 +90,7 @@ local function wireTool(tool)
 	-- MeleeAnimations) go through MeleeAnimator (no default slash); everything else keeps the original behaviour.
 	tool.Activated:Connect(function()
 		local itemId = tool:GetAttribute("_ItemId")
-		if itemId == nil then
+		if itemId == nil or attackLocked(player.Character) then
 			return
 		end
 		local animator = animators[player.Character]
@@ -102,6 +116,14 @@ local function onCharacter(character)
 	local writer = CharacterJointWriter and CharacterJointWriter.forCharacter(character)
 	if MeleeAnimator then
 		animators[character] = MeleeAnimator.new(character, fireSwing, playDefaultSlash, writer)
+	end
+	for _, attribute in ipairs({ ACTION_LOCK_ATTRIBUTE, BLOCKING_ATTRIBUTE }) do
+		character:GetAttributeChangedSignal(attribute):Connect(function()
+			local animator = animators[character]
+			if animator and attackLocked(character) then
+				animator:cancel()
+			end
+		end)
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid then

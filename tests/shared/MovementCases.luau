@@ -218,10 +218,11 @@ local cases: { Case } = {
 			assert(c.Energy.RegenPerSecond > 0, "Energy regenerates")
 			assert(c.Energy.Max == A.ENERGY_MAX and A.MOVEMENT_STATS[1].max == A.ENERGY_MAX, "max agrees")
 			assert(
-				#A.MOVEMENT_REMOTES == 3
+				#A.MOVEMENT_REMOTES == 4
 					and A.MOVEMENT_REMOTES[1] == "SprintIntent"
 					and A.MOVEMENT_REMOTES[2] == "StanceIntent"
-					and A.MOVEMENT_REMOTES[3] == "DodgeIntent",
+					and A.MOVEMENT_REMOTES[3] == "DodgeIntent"
+					and A.MOVEMENT_REMOTES[4] == "BlockIntent",
 				"remote allowlist"
 			)
 			assert(A.SPEED_FACTOR_ATTRIBUTE == "EldoriaSpeedMult", "attribute name used by the vendor patch")

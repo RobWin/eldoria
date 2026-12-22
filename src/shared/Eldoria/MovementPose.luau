@@ -1,6 +1,6 @@
 --!strict
 --[[
-	MovementPose - pure pose maths for the client-side crouch and dodge roll (presentation only). No requires,
+	MovementPose - pure pose maths for the client-side crouch, dodge roll and shield block (presentation only). No requires,
 	no Instances, no services: only the CFrame datatype. EldoriaMovementPose measures the body and puts the
 	results on the CharacterJointWriter as layers.
 
@@ -19,6 +19,8 @@
 	roll(rig, t, dir, w) one full turn about up x dir around the tucked-ball centre above the pelvis. The centre
 	                 is lowered so that the lowest body point (forward kinematics of the part boxes) stays at the
 	                 standing sole height. Identity at t = 0 and t = 1.
+	applyBlock(w, key, below) the left arm holding the shield in front of the chest, blended over the value below. The
+	                 target is relative to the upper torso, so it follows a crouched torso.
 	Legs are exact over an unanimated body and at w = 1 (a melee root pitch still tilts them a little); at partial weight an animated pose below leaves a small error.
 ]]
 
@@ -40,6 +42,7 @@ export type Direction = { x: number, z: number }
 MovementPose.ROOT = "LowerTorso"
 MovementPose.UPPER_ORDER = 50 -- below the melee swing (100)
 MovementPose.LOWER_ORDER = 110 -- over the melee swing: legs blend to the crouch, root keeps twist and lunge
+MovementPose.BLOCK_ORDER = 150 -- over the melee swing and the crouch, under the roll
 MovementPose.ROLL_ORDER = 200
 MovementPose.MAX_DROP = 0.65 -- studs
 
@@ -336,6 +339,28 @@ function MovementPose.applyRoll(frame: { root: CFrame, weight: number }, key: st
 	end
 	local tuck = TUCK[key]
 	return if tuck then below:Lerp(tuck, frame.weight) else below
+end
+
+-- ===== shield block =====
+
+-- The forearm lies across the chest (elbow left, hand toward the right hip) with its X axis, the normal of the worn
+-- shield disc (EquipmentVisualDefs.WoodenShield on LeftLowerArm), pointing along the look direction.
+local BLOCK_UPPER = CFrame.fromEulerAnglesYXZ(math.rad(55), math.rad(-40), 0)
+local BLOCK_FOREARM = CFrame.fromEulerAnglesYXZ(0, 0, math.rad(-35))
+	* CFrame.new(0, 0, 0, 0, -1, 0, 0, 0, -1, 1, 0, 0)
+local BLOCK: { [string]: CFrame } = {
+	LeftUpperArm = BLOCK_UPPER,
+	LeftLowerArm = BLOCK_UPPER:Inverse() * BLOCK_FOREARM,
+	LeftHand = CFrame.identity,
+}
+
+function MovementPose.isBlockPart(key: string): boolean
+	return BLOCK[key] ~= nil
+end
+
+function MovementPose.applyBlock(weight: number, key: string, below: CFrame): CFrame
+	local target = BLOCK[key]
+	return if target then below:Lerp(target, clamp01(weight)) else below
 end
 
 -- ===== direction =====

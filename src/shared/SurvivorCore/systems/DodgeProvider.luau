@@ -5,8 +5,8 @@
 	requires it and the Lune tests load it directly. The Port installs Eldoria DodgeRules plus its
 	validated config BEFORE Movement.start().
 
-	set(rules, cfg)   rules must be a table with the functions newState, canDodge, start and
-	                  isInvulnerable; cfg must be a table. set(nil) clears. Anything else raises.
+	set(rules, cfg)   rules must be a table with the functions in REQUIRED; cfg must be a table.
+	                  set(nil) clears. Anything else raises.
 	get() -> (rules?, cfg?)
 	                  nil when nothing is installed: vendor Movement then REFUSES every dodge (fails
 	                  closed: no Energy spent, no i-frames).
@@ -14,7 +14,7 @@
 
 local DodgeProvider = {}
 
-local REQUIRED = { "newState", "canDodge", "start", "isInvulnerable" }
+local REQUIRED = { "newState", "canDodge", "start", "isInvulnerable", "busySeconds", "isBusy", "mayRegen" }
 
 local currentRules: any = nil
 local currentCfg: any = nil
