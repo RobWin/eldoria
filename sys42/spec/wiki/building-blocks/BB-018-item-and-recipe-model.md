@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-86 item definitions: 18 materials, 53 tools (7 hand-made, 46 generated weapon rows in WeaponDefs), 5 consumables, 9 armor pieces, 1 ammunition; 6 recipes. The Shortbow and its Arrow (type Ammo) are data only with placeholder values: no recipe, loot, starter or shop source grants them. Type keys Material/Tool/Consumable/Armor/Ammo, color, descriptions, damage/harvest/healing. No persisted unique item instances, grid metadata, rarity schema or durability/charge fields in the item model yet; the server derives session-only rarity, damage and condition records for the 46 weapon rows (src/server/WeaponInstances.luau).
+86 item definitions: 18 materials, 53 tools (7 hand-made, 46 generated weapon rows in WeaponDefs), 5 consumables, 9 armor pieces, 1 ammunition; 7 recipes (WoodenShield from 6 Wood is the first craftable armor piece; its `canBlock` flag allows the shield block, BB-053). The Shortbow and its Arrow (type Ammo) are data only with placeholder values: no recipe, loot, starter or shop source grants them. Type keys Material/Tool/Consumable/Armor/Ammo, color, descriptions, damage/harvest/healing. No persisted unique item instances, grid metadata, rarity schema or durability/charge fields in the item model yet; the server derives session-only rarity, damage and condition records for the 46 weapon rows (src/server/WeaponInstances.luau).
 
 ## Interfaces
 
