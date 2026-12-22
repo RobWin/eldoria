@@ -75,7 +75,7 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | H06 | Rondel dagger | D | disc guard and pommel | 1.90 | U | wip |
 | H07 | Throwing knife | D | leaf blade, no guard | 1.40 | C | wip* |
 | H08 | Hatchet | A | small head, short ash haft | 2.80 | C | wip |
-| H09 | Woodsman axe | A | longer haft, heavier head | 4.00 | C | new |
+| H09 | Woodsman axe | A | longer haft, heavier head | 4.00 | C | hammer session |
 | H10 | Battle axe | A | broad crescent head, banded haft | 3.80 | U | new |
 | H11 | Flanged mace | H | steel flanged head | 3.20 | U | new |
 | H12 | War hammer | H | hammer face and back spike | 3.50 | U | new |
@@ -96,8 +96,8 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | E05 | Elven dagger | D | slim dagger, curved quillons (library pair, one built) | 1.80 | U | wip* |
 | E06 | Thorn knife | D | thorn-shaped curved blade | 1.60 | C | wip* |
 | E07 | Silk stiletto | D | thin needle blade | 1.70 | R | wip* |
-| E08 | Elven hatchet | A | light crescent head, carved pale haft | 2.70 | C | new |
-| E09 | Crescent axe | A | moon-shaped head | 3.30 | U | new |
+| E08 | Elven hatchet | A | light crescent head, carved pale haft | 2.70 | C | hammer session |
+| E09 | Crescent axe | A | moon-shaped head | 3.30 | U | hammer session |
 | E10 | Glade axe | A | leaf-shaped head, long haft | 3.80 | R | new |
 | E11 | Oak mace | H | carved wooden head, silver bands | 3.10 | C | new |
 | E12 | Briar club | H | thorny wooden club | 3.00 | C | new |
@@ -117,7 +117,7 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | D06 | Mining knife | D | broad blade, worn grip | 1.70 | C | wip* |
 | D07 | Chisel dagger | D | chisel-tip blade | 1.60 | C | wip* |
 | D08 | Bearded axe | A | long beard, iron-banded haft | 3.70 | U | wip |
-| D09 | Double-bit axe | A | two symmetric blades, short haft | 3.40 | U | new |
+| D09 | Double-bit axe | A | two symmetric blades, short haft | 3.40 | U | hammer session |
 | D10 | Great bearded axe | A | oversized head, long haft | 4.30 | R | new |
 | D11 | Rune maul | H | square head with rune relief | 3.60 | R | lib |
 | D12 | Forge hammer | H | smith's hammer, short haft | 3.00 | C | new |
@@ -154,8 +154,8 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | G03 | Rusty shiv | D | thin bent blade, rag grip | 1.40 | C | wip* |
 | G04 | Hook knife | D | hooked blade, bone handle | 1.50 | C | wip* |
 | G05 | Fang dagger | D | animal fang blade | 1.30 | U | wip* |
-| G06 | Notched hatchet | A | chipped head, cord binding | 2.20 | C | new |
-| G07 | Kitchen cleaver | A | stolen cleaver, dented | 2.30 | C | new |
+| G06 | Notched hatchet | A | chipped head, cord binding | 2.20 | C | hammer session |
+| G07 | Kitchen cleaver | A | stolen cleaver, dented | 2.30 | C | hammer session |
 | G08 | Nail club | H | club with nails | 2.40 | C | new |
 | G09 | Rock hammer | H | stone head bound to a stick | 2.50 | C | new |
 | G10 | Pointy-stick spear | P | sharpened stick | 4.00 | C | new |
@@ -169,8 +169,8 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | B03 | Duelling blade | S | slim blade, cup guard | 3.80 | U | new |
 | B04 | Stiletto | D | thin triangular blade | 1.70 | C | wip* |
 | B05 | Boot knife | D | short broad blade | 1.50 | C | wip* |
-| B06 | Cleaving axe | A | wide cheap head, long haft, burn marks | 3.90 | C | new |
-| B07 | Hand axe | A | small head | 2.70 | C | new |
+| B06 | Cleaving axe | A | wide cheap head, long haft, burn marks | 3.90 | C | hammer session |
+| B07 | Hand axe | A | small head | 2.70 | C | hammer session |
 | B08 | Cudgel | H | plain thick club | 3.00 | C | new |
 | B09 | Short bow | B | plain short bow | 4.00 | C | new |
 | B10 | Hunting spear | P | simple spear | 5.80 | C | new |
@@ -185,8 +185,8 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | U02 | Cursed bone blade | S | blade of bone with cracks | 3.60 | U | new |
 | U03 | Broken longsword | S | snapped blade, jagged break | 3.30 | C | new |
 | U04 | Grave dagger | D | corroded dagger | 1.70 | C | wip* |
-| U05 | Executioner's axe | A | broad flat head, long haft | 4.40 | U | new |
-| U06 | Rotted hatchet | A | rotten haft, rusty head | 2.80 | C | new |
+| U05 | Executioner's axe | A | broad flat head, long haft | 4.40 | U | hammer session |
+| U06 | Rotted hatchet | A | rotten haft, rusty head | 2.80 | C | hammer session |
 | U07 | Grave maul | H | stone-weighted maul | 3.80 | U | new |
 | U08 | Bone club | H | club from a large bone | 3.20 | C | new |
 | U09 | Wraith spear | P | thin spear with a tattered pennant | 6.00 | U | new |
@@ -219,8 +219,9 @@ L02 is a purely visual model. The owner decides whether Water becomes an element
 
 | Weapons | Models | Pose/grip data (player R15) |
 | --- | --- | --- |
-| swords, axes, cleaver, bows/quivers/arrows, this list, registry data | this session (weapon-export): H02, H03, H08, E01, E02, D01, D02, O01, G01, U01, G02, O09 and D08 built, more axes next | sword/axe on main; bow PR 95 (open) |
+| swords, axes not on the hammer session list (H08, O09, D08 built; H10, E10, D10, O10, T02 open), cleaver, this list, registry data (bows/quivers/arrows: bow session B09, E14, H14 per its own report, nothing built yet) | this session (weapon-export): H02, H03, H08, E01, E02, D01, D02, O01, G01, U01, G02, O09 and D08 built, more axes next | sword/axe on main; bow PR 95 (open) |
 | daggers | dagger session, except H05/H06 (this session) and B11; all rows built locally (reported 2026-12-22, branch claude/model-dagger-8f252a head 0df6c8c, 18 specs, not Studio-tested) | PR 98 (open) |
+| axes H09, E08, E09, D09, G06, G07, B06, B07, U05, U06 | hammer session (reported by the coordination session 2026-12-22, unverified here; generator tools/gen/build_axe_set.py, ids eldoria-weapon-axe-<variant>-v1); this session builds no axe with these ids | PR 99/100 data by the owners of those rows |
 | hammers/maces/clubs | hammer session, 8 built (bandit-mace, dwarf-greathammer, elf-oakmace, goblin-clubhammer, human-flangedmace, human-warhammer, orc-maul, undead-gravemaul); H11/H12, T01 ogre club, U08 bone club open candidates | PR 99 (open) |
 | spears/polearms | spear session, 8 built (7 peoples + dwarf halberd D13) | PR 100 (open) |
 | staffs | model-staff session (PR 112, elder staff 6.0 studs, owner decision 4 vs 6 open) | PR 96 (open) |
