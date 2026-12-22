@@ -6,7 +6,7 @@
 local ItemData = {}
 
 -- Item type: "Material" | "Tool" | "Consumable" | "Armor" | "Ammo" (Armor: equipSlot category + armor number)
--- Optional Tool field weaponType: "sword" | "axe" | "hammer" | "spear" | "dagger" (the last three are merged from
+-- Optional Tool field weaponType: "sword" | "axe" | "hammer" | "spear" | "dagger" (all five also come from
 --   WeaponDefs rows at the end of the Items definition) (client melee animation selection only, see MeleeAnimations)
 --   | "bow" (ranged: SurvivorCoreAdapter.weaponFields registers weaponKind "bow", never melee). Bow fields, all
 --   required and validated there: Damage, weaponDrawTime (s), weaponProjectileSpeed (studs/s), weaponMaxRange
@@ -403,7 +403,7 @@ ItemData.EquipFootprint = {
 	offhand = "shield",
 }
 
--- Hammer, spear and dagger rows (src/shared/Eldoria/WeaponDefs.luau, placeholder stats). Merged here so every
+-- Hammer, spear, dagger, sword and axe rows (src/shared/Eldoria/WeaponDefs.luau, placeholder stats). Merged here so every
 -- consumer keeps reading ItemData.Items; Color comes from the people, the footprint from placementFor.
 local WeaponDefs = require(script.Parent.WeaponDefs)
 for _, row in ipairs(WeaponDefs.rows) do

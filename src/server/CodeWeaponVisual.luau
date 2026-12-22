@@ -25,6 +25,7 @@ export type Entry = {
 	-- Second accepted loaded size (e.g. already in studs). All axes must match the SAME size, never a mix.
 	expectedMeshSizeAlt: { x: number, y: number, z: number }?,
 	ratioTolerance: number,
+	gripPosY: number?, -- off-axis grip, nil = 0
 	gripPosZ: number,
 	weaponType: string,
 }
@@ -65,6 +66,10 @@ function CodeWeaponVisual.validateEntry(entry: any): string?
 		or math.abs(entry.gripPosZ) == math.huge
 	then
 		return "gripPosZ must be a finite number"
+	end
+	local posY = entry.gripPosY
+	if posY ~= nil and (type(posY) ~= "number" or posY ~= posY or math.abs(posY) == math.huge) then
+		return "gripPosY must be nil or a finite number"
 	end
 	if type(entry.weaponType) ~= "string" or entry.weaponType == "" then
 		return "weaponType must be a non-empty string"

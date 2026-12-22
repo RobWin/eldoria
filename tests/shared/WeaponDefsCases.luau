@@ -1,5 +1,5 @@
 --!strict
--- Tests for src/shared/Eldoria/WeaponDefs.luau (hammer, spear, dagger rows) and their ItemData merge.
+-- Tests for src/shared/Eldoria/WeaponDefs.luau (hammer, spear, dagger, sword, axe rows) and their ItemData merge.
 -- subject = { defs, registry (DefinitionRegistry), items (ItemData), adapter (SurvivorCoreAdapter), grips
 -- (WeaponGrips), animations (MeleeAnimations), poses (MeleePoseData), visual (CodeWeaponVisual) }.
 -- All weapon stats are placeholders; these tests pin the data shape and the interim wiring, not balance.
@@ -10,7 +10,8 @@ local TWO_HANDED: { [string]: boolean } =
 local QUALITY: { [string]: number } =
 	{ human = 1.0, elf = 0.95, dwarf = 1.10, orc = 1.10, goblin = 0.85, bandit = 0.90, undead = 1.00 }
 -- Design 7.3 target DPS ratio vs the sword baseline 16 / 0.6.
-local CLASS_DPS: { [string]: number } = { dagger = 1.10, spear = 0.90, hammer = 1.00 }
+local CLASS_DPS: { [string]: number } =
+	{ dagger = 1.10, spear = 0.90, hammer = 1.00, sword = 1.00, axe = 1.00 }
 
 local function check(condition: any, message: string)
 	if not condition then
@@ -34,7 +35,7 @@ end
 
 local cases: { Case } = {
 	{
-		name = "weapondefs registry loads all 36 rows with zero problems",
+		name = "weapondefs registry loads all 46 rows with zero problems",
 		run = function(s)
 			local registry = newRegistry(s)
 			local ok, problems = registry:load({ schemaVersion = 1, definitions = s.defs.rows })
@@ -43,14 +44,14 @@ local cases: { Case } = {
 				table.insert(text, tostring(p.id) .. "." .. tostring(p.field) .. ": " .. p.message)
 			end
 			check(ok and #problems == 0, "problems: " .. table.concat(text, "; "))
-			check(#registry:all() == 36, "36 definitions")
+			check(#registry:all() == 46, "46 definitions")
 		end,
 	},
 	{
 		name = "weapondefs counts, ids, names and assetKeys are unique and valid",
 		run = function(s)
 			local rows = s.defs.rows
-			check(#rows == 36, "36 rows")
+			check(#rows == 46, "46 rows")
 			local perType: { [string]: number } = {}
 			local ids: { [string]: boolean } = {}
 			local names: { [string]: boolean } = {}
@@ -62,14 +63,15 @@ local cases: { Case } = {
 				check(not ids[row.id], "duplicate id " .. row.id)
 				check(not names[row.name], "duplicate name " .. row.name)
 				check(not keys[row.assetKey], "duplicate assetKey " .. row.assetKey)
-				check(string.sub(row.name, -3) ~= " v1", "name keeps version suffix " .. row.name)
+				check(string.match(row.name, " v%d+$") == nil, "name keeps version suffix " .. row.name)
 				ids[row.id] = true
 				names[row.name] = true
 				keys[row.assetKey] = true
 				check(s.defs.byId[row.id] == row, "byId " .. row.id)
 				check(row.weaponType ~= "bow", "no bows in this table")
 			end
-			check(perType.hammer == 8 and perType.spear == 8 and perType.dagger == 20, "8/8/20")
+			check(perType.hammer == 8 and perType.spear == 8 and perType.dagger == 22, "8/8/22")
+			check(perType.sword == 6 and perType.axe == 2, "6 swords, 2 axes")
 			for i = 2, #rows do
 				check(rows[i - 1].id < rows[i].id, "rows sorted by id at " .. rows[i].id)
 			end
@@ -100,6 +102,7 @@ local cases: { Case } = {
 				}) do
 					check(isFinite(row[key]), key .. " must be finite: " .. row.id)
 				end
+				check(row.gripPosY == nil or isFinite(row.gripPosY), "gripPosY " .. row.id)
 				check(row.damageMin <= row.damageMax, "damageMin <= damageMax " .. row.id)
 				check(row.damage > 0 and row.damageMin > 0, "positive damage " .. row.id)
 				check(row.statsStatus == "placeholder-playtest-pending", "statsStatus " .. row.id)
@@ -164,6 +167,16 @@ local cases: { Case } = {
 			check(dagger.width == 1 and dagger.height == 2, "dagger 1x2")
 			local spear = s.defs.placementFor(s.defs.byId.SpearHuman)
 			check(spear.width == 1 and spear.height == 4, "spear 1x4")
+			for _, row in ipairs(s.defs.rows) do -- owner numbers, even for the short ones
+				local like = if row.weaponType == "sword"
+					then s.items.Items.IronSword
+					elseif row.weaponType == "axe" then s.items.Items.StoneAxe
+					else nil
+				if like then
+					local place = s.defs.placementFor(row)
+					check(place.width == like.width and place.height == like.height, "as existing " .. row.id)
+				end
+			end
 		end,
 	},
 	{
@@ -222,12 +235,60 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "weapondefs v3 rows: grip offsets from the model specs, off-axis gripPosY only on the two axes",
+		run = function(s)
+			local specs: { [string]: { number } } = { -- gripOffsetPredictedRenderedStuds z, y
+				SwordHumanArming = { 1.571, 0 },
+				SwordHumanBastard = { 1.383, 0 },
+				SwordElfLeafBlade = { 1.418, 0 },
+				SwordElfShort = { 1.139, 0 },
+				SwordDwarfBroad = { 1.293, 0 },
+				SwordDwarfShort = { 1.218, 0 },
+				DaggerHumanHunting = { 0.6, 0 },
+				DaggerHumanRondel = { 0.668, 0 },
+				AxeHumanHatchet = { 1.0, 0.174 },
+				AxeOrcCleaver = { 1.479, -0.173 },
+			}
+			for id, want in pairs(specs) do
+				local row: any = table.clone(s.defs.byId[id])
+				check(row.gripOffsetStuds == want[1], "grip z " .. id)
+				check((row.gripPosY or 0) == want[2], "grip y " .. id)
+				row.meshId = "rbxassetid://123"
+				local entry = s.defs.codeMeshEntry(row)
+				check(s.visual.validateEntry(entry) == nil, "entry valid " .. id)
+				check(entry.gripPosY == row.gripPosY and entry.gripPosZ == want[1], "entry grip " .. id)
+			end
+			for _, row in ipairs(s.defs.rows) do
+				check(row.gripPosY == nil or row.weaponType == "axe", "unexpected gripPosY " .. row.id)
+			end
+			local bad: any = table.clone(s.defs.byId.AxeHumanHatchet)
+			bad.meshId = "rbxassetid://123"
+			for _, value in ipairs({ 0 / 0, math.huge, "1" } :: { any }) do
+				bad.gripPosY = value
+				check(s.visual.validateEntry(s.defs.codeMeshEntry(bad)) ~= nil, "bad gripPosY accepted")
+			end
+			check(
+				string.find(
+					s.read("src/server/EldoriaServer.server.luau"),
+					"tool.Grip = CFrame.new(0, codeEntry.gripPosY or 0, codeEntry.gripPosZ)",
+					1,
+					true
+				),
+				"the server applies gripPosY"
+			)
+		end,
+	},
+	{
 		name = "weapondefs prototypeParts: handle first, head at -Z, connected, bounded, butt >= 0.2 behind the fist",
 		run = function(s)
 			local NAMES: { [string]: string } =
 				{ spear = "Handle,Blade", hammer = "Handle,Blade", dagger = "Handle,Guard,Blade" }
 			for _, row in ipairs(s.defs.rows) do
 				local parts = s.defs.prototypeParts(row)
+				if row.weaponType == "sword" or row.weaponType == "axe" then
+					check(parts == nil, "sword and axe use the inline prototypes: " .. row.id)
+					continue
+				end
 				local names = {}
 				local front = 0
 				for i, part in ipairs(parts) do

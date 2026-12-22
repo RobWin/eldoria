@@ -86,7 +86,9 @@ ItemIcons.specs = {
 	WardAmulet = spec("generic", { 120, 200, 230 }, { 200, 240, 255 }),
 	WoodenShield = spec("generic", { 150, 110, 65 }, { 210, 170, 110 }),
 
-	-- Hammers, spears, daggers (WeaponDefs rows): archetype by class, tint by people
+	-- WeaponDefs rows (axes, daggers, hammers, spears, swords): archetype by class, tint by people
+	AxeHumanHatchet = spec("axe", { 175, 160, 140 }, { 235, 220, 200 }),
+	AxeOrcCleaver = spec("axe", { 110, 140, 90 }, { 170, 200, 150 }),
 	DaggerBandit = spec("blade", { 140, 100, 90 }, { 200, 160, 150 }),
 	DaggerBanditBoot = spec("blade", { 140, 100, 90 }, { 200, 160, 150 }),
 	DaggerBanditShort = spec("blade", { 140, 100, 90 }, { 200, 160, 150 }),
@@ -101,6 +103,8 @@ ItemIcons.specs = {
 	DaggerGoblinHook = spec("blade", { 120, 170, 70 }, { 180, 230, 130 }),
 	DaggerGoblinShiv = spec("blade", { 120, 170, 70 }, { 180, 230, 130 }),
 	DaggerHuman = spec("blade", { 175, 160, 140 }, { 235, 220, 200 }),
+	DaggerHumanHunting = spec("blade", { 175, 160, 140 }, { 235, 220, 200 }),
+	DaggerHumanRondel = spec("blade", { 175, 160, 140 }, { 235, 220, 200 }),
 	DaggerHumanShort = spec("blade", { 175, 160, 140 }, { 235, 220, 200 }),
 	DaggerHumanThrowing = spec("blade", { 175, 160, 140 }, { 235, 220, 200 }),
 	DaggerOrc = spec("blade", { 110, 140, 90 }, { 170, 200, 150 }),
@@ -123,6 +127,12 @@ ItemIcons.specs = {
 	SpearHuman = spec("staff", { 175, 160, 140 }, { 235, 220, 200 }),
 	SpearOrc = spec("staff", { 110, 140, 90 }, { 170, 200, 150 }),
 	SpearWraith = spec("staff", { 160, 175, 180 }, { 220, 235, 240 }),
+	SwordDwarfBroad = spec("blade", { 170, 130, 90 }, { 230, 190, 150 }),
+	SwordDwarfShort = spec("blade", { 170, 130, 90 }, { 230, 190, 150 }),
+	SwordElfLeafBlade = spec("blade", { 150, 190, 130 }, { 210, 250, 190 }),
+	SwordElfShort = spec("blade", { 150, 190, 130 }, { 210, 250, 190 }),
+	SwordHumanArming = spec("blade", { 175, 160, 140 }, { 235, 220, 200 }),
+	SwordHumanBastard = spec("blade", { 175, 160, 140 }, { 235, 220, 200 }),
 } :: { [string]: Spec }
 
 local GENERIC: Spec = spec("generic", { 150, 150, 160 }, { 220, 220, 235 })

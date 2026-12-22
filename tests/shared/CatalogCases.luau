@@ -129,7 +129,7 @@ local cases: { Case } = {
 				assert(def.maxStack >= 1 and def.maxStack % 1 == 0, "maxStack " .. id)
 				assert(def.Type ~= "Tool" or def.maxStack == 1, "tool never stacks " .. id)
 			end
-			assert(count == 76, "76 item ids, got " .. count)
+			assert(count == 86, "86 item ids, got " .. count)
 			local expected: { [string]: { number } } = {
 				OldSword = { 2, 4, 1 },
 				WoodenSword = { 2, 4, 1 },

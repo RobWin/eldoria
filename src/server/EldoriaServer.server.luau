@@ -435,7 +435,7 @@ local function makeToolInstance(player, itemId)
 		codeMesh.CanQuery = false
 		codeMesh.Parent = tool
 		-- The position comes from the mesh entry; WeaponGrips supplies only pitch and the optional roll.
-		tool.Grip = CFrame.new(0, 0, codeEntry.gripPosZ)
+		tool.Grip = CFrame.new(0, codeEntry.gripPosY or 0, codeEntry.gripPosZ)
 			* gripRotation(WeaponGrips.getForItem(codeEntry.weaponType, itemId))
 	elseif not weaponTemplate and string.find(itemId, "Sword", 1, true) then
 		-- Prototype sword: grip, cross-guard and blade (blade points along -Z, the default tool forward).

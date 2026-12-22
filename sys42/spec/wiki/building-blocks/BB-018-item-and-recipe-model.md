@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-76 item definitions: 18 materials, 43 tools (7 hand-made, 36 generated weapon rows in WeaponDefs), 5 consumables, 9 armor pieces, 1 ammunition; 6 recipes. The Shortbow and its Arrow (type Ammo) are data only with placeholder values: no recipe, loot, starter or shop source grants them. Type keys Material/Tool/Consumable/Armor/Ammo, color, descriptions, damage/harvest/healing. No persisted unique item instances, grid metadata, rarity schema or durability/charge fields yet.
+86 item definitions: 18 materials, 53 tools (7 hand-made, 46 generated weapon rows in WeaponDefs), 5 consumables, 9 armor pieces, 1 ammunition; 6 recipes. The Shortbow and its Arrow (type Ammo) are data only with placeholder values: no recipe, loot, starter or shop source grants them. Type keys Material/Tool/Consumable/Armor/Ammo, color, descriptions, damage/harvest/healing. No persisted unique item instances, grid metadata, rarity schema or durability/charge fields yet.
 
 ## Interfaces
 

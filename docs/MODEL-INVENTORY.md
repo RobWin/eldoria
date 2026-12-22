@@ -99,6 +99,6 @@ The original d3fdf90 audit is historical. The repository now includes four race 
 
 The server loads the mesh once with `AssetService:CreateMeshPartAsync` (one attempt, 15 s timeout, MeshSize checked against the raw size within 2 %); any failure keeps the prototype. Details: [v3 longsword, code mesh path](MELEE-ANIMATION.md#v3-longsword-code-mesh-path).
 
-## Hammer, spear and dagger items
+## Weapon items from WeaponDefs
 
-36 placeholder items (8 hammers, 8 spears, 20 daggers) are generated from `src/shared/Eldoria/WeaponDefs.luau`; models exist only as local files and are not uploaded, so they use prototype builds. Asset ids go into the row's `meshId`, see docs/WEAPON-ITEMS.md.
+46 placeholder items (8 hammers, 8 spears, 22 daggers, 6 swords, 2 axes) are generated from `src/shared/Eldoria/WeaponDefs.luau`; models exist only as local files and are not uploaded, so they use prototype builds. Asset ids go into the row's `meshId`, see [WEAPON-ITEMS.md](WEAPON-ITEMS.md); its SYNC table maps every model spec and arsenal id to its item id and upload status.
