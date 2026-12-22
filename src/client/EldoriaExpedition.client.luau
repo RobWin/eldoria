@@ -1,24 +1,28 @@
 --[[
 	Eldoria – expedition HUD for the gated extraction-run TEST slice (EXPEDITION-DESIGN 5a, interim,
 	non-durable). Client presentation only and READ-ONLY: it reads the player attributes the server
-	publishes (ExpeditionState, ExpeditionEndsAt, ExpeditionChannelEndsAt, ExpeditionExtractPos;
-	deadlines are server time) and fires no remote. No attribute means no run, and then nothing is
-	shown. The result of a run reaches the player through the existing notifications. Runtime
-	behaviour and layout are UNVERIFIED in Studio.
+	publishes (ExpeditionState, ExpeditionEndsAt, ExpeditionChannelEndsAt, ExpeditionExtractPoints;
+	deadlines are server time) and fires no remote. The nearest extraction point gets an arrow and a
+	local beam with a disc of the zone's size (client parts, so streaming cannot remove them). No
+	attribute means no run, and then nothing is shown. The result of a run reaches the player through
+	the existing notifications. Runtime behaviour and layout are UNVERIFIED in Studio.
 ]]
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
-local flag = require(Eldoria:WaitForChild("ExpeditionConfig")).ENABLED
+local Config = require(Eldoria:WaitForChild("ExpeditionConfig"))
+local flag = Config.ENABLED
 
 -- Slice off (the shipped default outside a realm place): no ScreenGui, no connection, no loop.
 if not PlaceConfig.runSliceEnabled(PlaceConfig.role(game.PlaceId, game.GameId), flag) then
 	return
 end
 
+local ExpeditionNav = require(Eldoria:WaitForChild("ExpeditionNav"))
 local player = Players.LocalPlayer
 
 local function secondsLeft(deadline)
@@ -32,15 +36,69 @@ local function clockText(totalSeconds)
 	return string.format("%d:%02d", math.floor(totalSeconds / 60), totalSeconds % 60)
 end
 
--- Horizontal studs to the published extraction point, or nil.
-local function extractionDistance()
-	local target = player:GetAttribute("ExpeditionExtractPos")
+local function decode(json)
+	return HttpService:JSONDecode(json)
+end
+
+-- The nearest published extraction point, its horizontal studs and the arrow towards it, or nil.
+local function waypoint()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if typeof(target) ~= "Vector3" or root == nil then
+	if root == nil then
 		return nil
 	end
-	local offset = root.Position - target
-	return math.floor(Vector2.new(offset.X, offset.Z).Magnitude + 0.5)
+	local points = ExpeditionNav.parse(player:GetAttribute("ExpeditionExtractPoints"), decode)
+	local point, distance = ExpeditionNav.nearest(points, root.Position.X, root.Position.Z)
+	if point == nil then
+		return nil
+	end
+	local camera = workspace.CurrentCamera
+	local look = if camera then camera.CFrame.LookVector else root.CFrame.LookVector
+	local arrow = ExpeditionNav.arrow(point.x - root.Position.X, point.z - root.Position.Z, look.X, look.Z)
+	return point, math.floor(distance + 0.5), arrow
+end
+
+local BEAM_HEIGHT = 400
+local marker = nil -- { disc, beam }
+
+local function markerPart(name, size, transparency)
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Shape = Enum.PartType.Cylinder
+	part.Size = size
+	part.Color = Color3.fromRGB(110, 220, 255)
+	part.Material = Enum.Material.Neon
+	part.Transparency = transparency
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	return part
+end
+
+-- point == nil removes the marker.
+local function showMarker(point)
+	if point == nil then
+		if marker then
+			marker.disc:Destroy()
+			marker.beam:Destroy()
+			marker = nil
+		end
+		return
+	end
+	if marker == nil then
+		local diameter = Config.EXTRACT_RADIUS_STUDS * 2
+		marker = {
+			disc = markerPart("ExtractionDisc", Vector3.new(0.4, diameter, diameter), 0.6),
+			beam = markerPart("ExtractionBeam", Vector3.new(BEAM_HEIGHT, 2, 2), 0.5),
+		}
+		marker.disc.Parent = workspace
+		marker.beam.Parent = workspace
+	end
+	-- A cylinder lies along X; stand it up.
+	local upright = CFrame.Angles(0, 0, math.rad(90))
+	marker.disc.CFrame = CFrame.new(point.x, point.y + 0.2, point.z) * upright
+	marker.beam.CFrame = CFrame.new(point.x, point.y + BEAM_HEIGHT / 2, point.z) * upright
 end
 
 local gui = Instance.new("ScreenGui")
@@ -75,18 +133,20 @@ label.Parent = panel
 local function render()
 	local state = player:GetAttribute("ExpeditionState")
 	if type(state) ~= "string" then
+		showMarker(nil)
 		gui.Enabled = false
 		return
 	end
 	local runLeft = secondsLeft(player:GetAttribute("ExpeditionEndsAt"))
 	local channelLeft = secondsLeft(player:GetAttribute("ExpeditionChannelEndsAt"))
+	local point, distance, arrow = waypoint()
+	showMarker(point)
 	local first
 	if channelLeft ~= nil then
 		first = "Extracting: stay in the zone (" .. channelLeft .. "s)"
 	else
-		local distance = extractionDistance()
-		first = if distance
-			then "Extraction zone: " .. distance .. " studs"
+		first = if point
+			then arrow .. " Extraction point: " .. distance .. " studs"
 			else "Run active: reach the extraction zone"
 	end
 	local second = if runLeft ~= nil then "Run time left " .. clockText(runLeft) else ""
@@ -98,7 +158,7 @@ for _, name in ipairs({
 	"ExpeditionState",
 	"ExpeditionEndsAt",
 	"ExpeditionChannelEndsAt",
-	"ExpeditionExtractPos",
+	"ExpeditionExtractPoints",
 }) do
 	player:GetAttributeChangedSignal(name):Connect(render)
 end

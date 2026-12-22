@@ -102,6 +102,7 @@ local cases: { Case } = {
 				"src/server/RealmEntry.luau",
 				"src/server/RealmRules.luau",
 				"src/server/RealmWorld.luau",
+				"src/server/RealmLayout.luau",
 				"src/server/RealmReturn.luau",
 				"src/server/RealmExit.luau",
 				"src/server/HubGates.luau",
@@ -288,6 +289,36 @@ local cases: { Case } = {
 				has(s.read("src/server/ExpeditionWorld.luau"), "groundBelow = RealmWorld.groundBelow"),
 				"the lift is wired"
 			)
+		end,
+	},
+	{
+		name = "realm layout wiring: starts and extraction points come from the plan; points are published",
+		run = function(s)
+			local world = s.read("src/server/ExpeditionWorld.luau")
+			local at = string.find(world, "local function realmAnchors()", 1, true)
+			local body = string.sub(world, at, (string.find(world, "\nend\n", at, true)))
+			expect(has(body, "local plan = RealmLayout.get()"))
+			expect(has(body, "RealmLayout.zones(plan, RealmWorld.spawnZones())"), "plan starts, else zones")
+			expect(has(body, "RealmWorld.planExtractionPoints(plan.extraction)"))
+			expect(has(body, "RealmWorld.freeExtractionPoints()"), "an empty plan keeps the markers")
+			local name = 'player:SetAttribute("ExpeditionExtractPoints", '
+			expect(count(world, name) == 1)
+			expect(has(world, name .. "if info then extractPoints else nil)"), "only while a run is active")
+			expect(has(world, "HttpService:JSONEncode(list)"))
+			local adapter = s.read("src/server/RealmWorld.luau")
+			expect(has(adapter, "holder.Parent = point.host or workspace.Terrain"), "no Part for a prompt")
+		end,
+	},
+	{
+		name = "realm chest wiring: camp containers get chests first, then the random sample of the others",
+		run = function(s)
+			local chests = s.read("src/server/EldoriaLootChests.server.luau")
+			expect(has(chests, "RealmRules.splitGuarded(containers, RealmLayout.get().camps)"))
+			local guardedAt = string.find(chests, "for _, marker in ipairs(guarded) do", 1, true)
+			local sampleAt =
+				string.find(chests, "RealmRules.sample(others, 2 * RealmRules.CHEST_COUNT", 1, true)
+			expect(guardedAt and sampleAt and guardedAt < sampleAt, "guarded first, all of them")
+			expect(has(chests, "floorParams.FilterDescendantsInstances = { marker.instance }"))
 		end,
 	},
 	{

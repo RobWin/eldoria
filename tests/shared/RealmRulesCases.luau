@@ -135,6 +135,23 @@ local cases: { Case } = {
 			end
 		end,
 	},
+	{
+		name = "realmrules chests: every container a camp guards comes first, once; the rest stay samplable",
+		run = function(rules)
+			local a, b, c, d = {}, {}, {}, {}
+			local markers = { { instance = a }, { instance = b }, { instance = c }, { instance = d } }
+			local camps: { any } = {
+				{ containers = { { instance = c }, { instance = a } } },
+				{ containers = { { instance = c } } },
+				{ containers = { {} } },
+			}
+			local guarded, others = rules.splitGuarded(markers, camps)
+			assert(#guarded == 2 and guarded[1] == markers[1] and guarded[2] == markers[3], "guarded")
+			assert(#others == 2 and others[1] == markers[2] and others[2] == markers[4], "others")
+			local none, all = rules.splitGuarded(markers, {})
+			assert(#none == 0 and #all == 4, "no plan: the random sample of everything")
+		end,
+	},
 }
 
 return cases

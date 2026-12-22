@@ -81,6 +81,23 @@ function RealmRules.nearest(points: { { x: number, z: number } }, x: number, z: 
 	return best, bestDistance
 end
 
+-- Splits the loot markers into those a camp of the run layout guards (matched by instance) and the others.
+function RealmRules.splitGuarded(markers: { any }, camps: { { containers: { any } } }): ({ any }, { any })
+	local wanted: { [any]: boolean } = {}
+	for _, camp in ipairs(camps) do
+		for _, container in ipairs(camp.containers) do
+			if container.instance ~= nil then
+				wanted[container.instance] = true
+			end
+		end
+	end
+	local guarded, others = {}, {}
+	for _, marker in ipairs(markers) do
+		table.insert(if wanted[marker.instance] then guarded else others, marker)
+	end
+	return guarded, others
+end
+
 -- Up to `count` distinct entries of `list` in random order (partial Fisher-Yates on a copy).
 function RealmRules.sample<T>(list: { T }, count: number, rng: () -> number): { T }
 	local pool = table.clone(list)

@@ -7,9 +7,10 @@
 -- Two modes, chosen by PlaceConfig.runSliceEnabled(deps.role, ExpeditionConfig.ENABLED):
 --   * sandbox: only with ENABLED (false as shipped). Start and extraction prompts sit on the Studio
 --     parts START_PART_NAME / EXTRACT_PART_NAME.
---   * realm: always on. Every new character is placed at a SpawnZone and its run starts without a
---     prompt (RealmEntry); extraction prompts sit at every ExtractionPoint with Kind "Free" and the
---     range is horizontal (RealmWorld).
+--   * realm: always on. Every new character is placed at a start of the run layout (RealmLayout; without
+--     one near a SpawnZone) and its run starts without a prompt (RealmEntry); extraction prompts sit at
+--     the layout's extraction points (without any at every free ExtractionPoint) and the range is
+--     horizontal (RealmWorld).
 -- Otherwise start() creates NOTHING: no prompt, no attribute, no connection, no timer. It also starts no
 -- run (with one warning) when the markers do not exist; this module never edits the world. A realm without
 -- markers still places characters on the ground and still lets them go home.
@@ -41,7 +42,6 @@
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local Adapter = require(Eldoria:WaitForChild("SurvivorCoreAdapter"))
@@ -51,6 +51,7 @@ local ExpeditionRun = require(script.Parent.ExpeditionRun)
 local ExpeditionStash = require(script.Parent.ExpeditionStash)
 local RealmEntry = require(script.Parent.RealmEntry)
 local RealmExit = require(script.Parent.RealmExit)
+local RealmLayout = require(script.Parent.RealmLayout)
 local RealmReturn = require(script.Parent.RealmReturn)
 local RealmRules = require(script.Parent.RealmRules)
 local RealmWorld = require(script.Parent.RealmWorld)
@@ -154,12 +155,15 @@ local function studioAnchors(): Anchors?
 end
 
 local function realmAnchors(): Anchors?
-	local zones = RealmWorld.spawnZones()
-	local extraction = RealmWorld.freeExtractionPoints()
+	local plan = RealmLayout.get()
+	local zones = RealmLayout.zones(plan, RealmWorld.spawnZones())
+	local extraction = if #plan.extraction > 0
+		then RealmWorld.planExtractionPoints(plan.extraction)
+		else RealmWorld.freeExtractionPoints()
 	if #zones == 0 or #extraction == 0 then
 		warn(
 			string.format(
-				"[Expedition] realm has %d SpawnZone and %d free ExtractionPoint markers; staying off",
+				"[Expedition] realm has %d start zones and %d extraction points; staying off",
 				#zones,
 				#extraction
 			)
@@ -208,8 +212,8 @@ function ExpeditionWorld.start(deps: any): Handle
 					stash:dropOwner(player)
 				end
 			end,
-			canTravel = function(): boolean
-				return not RunService:IsStudio()
+			canTravel = function(player: any): boolean
+				return deps.transit.canTeleport(player)
 			end,
 			isLoaded = deps.isLoaded,
 			depart = function(player: any): (boolean, string)
@@ -383,17 +387,17 @@ function ExpeditionWorld.start(deps: any): Handle
 	config.ENABLED = true
 	table.freeze(config)
 
+	-- Every extraction point of this place as JSON [[x, y, z], ...], for the direction display and a map.
+	local list = {}
+	for _, point in ipairs(anchors.extraction) do
+		table.insert(list, { point.position.X, point.position.Y, point.position.Z })
+	end
+	local extractPoints = HttpService:JSONEncode(list)
+
 	local function rootPosition(player: any): Vector3?
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		return if root and root:IsA("BasePart") then root.Position else nil
-	end
-
-	-- Extraction point shown in the HUD: the one nearest to the player when the state is published.
-	local function extractionTarget(player: any): Vector3
-		local from = rootPosition(player)
-		local index = if from then RealmRules.nearest(anchors.extraction, from.X, from.Z) else nil
-		return anchors.extraction[index or 1].position
 	end
 
 	local function humanoidOf(player: any): Humanoid?
@@ -411,7 +415,7 @@ function ExpeditionWorld.start(deps: any): Handle
 		player:SetAttribute("ExpeditionEndsAt", if info then info.endsAt else nil)
 		player:SetAttribute("ExpeditionChannelEndsAt", if info then info.channelEndsAt else nil)
 		player:SetAttribute("ExpeditionAbortEndsAt", if info then info.abortEndsAt else nil)
-		player:SetAttribute("ExpeditionExtractPos", if info then extractionTarget(player) else nil)
+		player:SetAttribute("ExpeditionExtractPoints", if info then extractPoints else nil)
 	end
 
 	stash = ExpeditionStash.new({

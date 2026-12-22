@@ -32,19 +32,25 @@ function TravelRules.departureRefusal(facts: any): string?
 	return nil
 end
 
+-- Studio test mode can teleport. A hub always leaves; a realm only when this play test reached it
+-- through a departure (it has a transit nonce). A realm opened directly keeps the player and runs again.
+function TravelRules.canTeleport(isStudio: boolean, isHub: boolean, nonce: any): boolean
+	return not isStudio or isHub or nonce ~= nil
+end
+
 TravelRules.MESSAGES = table.freeze({
 	no_destination = "This gate leads nowhere yet",
 	not_loaded = "Your profile is still loading",
 	dead = "You cannot do that right now",
 	out_of_range = "Move closer to the gate",
-	no_race = "Choose your path first",
+	no_race = "Choose your race in front of the gate first",
 	worn_equipment = "Take off your equipment and put it into the settlement chest first",
 	not_empty = "Put everything except your starter kit into the settlement chest first",
 	travelling = "You are already travelling",
 	arriving = "Your settlement chest is still on its way",
 	busy = "Please wait a moment",
 	cooldown = "Please wait a moment",
-	studio = "Travelling between places does not work in Studio; nothing was changed",
+	studio = "This Studio session cannot travel between places; nothing was changed",
 	not_ready = "The gates are not ready yet",
 	invalid = "Your settlement chest cannot travel; nothing was changed",
 } :: { [string]: string })

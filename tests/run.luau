@@ -1342,6 +1342,89 @@ local realmRules = loadPure("src/server/RealmRules.luau", "RealmRules")
 for _, case in ipairs(require("./shared/RealmRulesCases")) do
 	table.insert(suites, { case = case, subject = realmRules })
 end
+local realmPlan = loadPure("src/server/RealmPlan.luau", "RealmPlan")
+for _, case in ipairs(require("./shared/RealmPlanCases")) do
+	table.insert(suites, { case = case, subject = realmPlan })
+end
+local campSubject = {
+	director = loadPure("src/server/CampDirector.luau", "CampDirector"),
+	enemies = loadPure("src/server/RealmEnemies.luau", "RealmEnemies"),
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/CampDirectorCases")) do
+	table.insert(suites, { case = case, subject = campSubject })
+end
+-- RealmLayout: the real module over the real RealmPlan, a fake RealmWorld and flat dry ground.
+local realmLayoutSubject = {
+	read = fs.readFile,
+	-- The real RealmWorld with fake services; only what the point and prompt functions touch.
+	loadWorld = function(terrain: any): any
+		local vector = {}
+		local function new(x: number, y: number, z: number): any
+			return setmetatable({ X = x, Y = y, Z = z }, vector)
+		end
+		function vector.__add(a: any, b: any): any
+			return new(a.X + b.X, a.Y + b.Y, a.Z + b.Z)
+		end
+		return luau.load(fs.readFile("src/server/RealmWorld.luau"), {
+			debugName = "RealmWorld",
+			environment = {
+				game = {
+					GetService = function(_self: any, _name: string): any
+						return {}
+					end,
+				},
+				script = { Parent = { GroundProbe = {}, RealmRules = {} } },
+				require = function(target: any): any
+					return target
+				end,
+				workspace = { Terrain = terrain },
+				Instance = {
+					new = function(class: string): any
+						return { ClassName = class }
+					end,
+				},
+				Vector3 = { new = new },
+			},
+			injectGlobals = true,
+		})()
+	end,
+	load = function(world: any): (any, any)
+		local log = { printed = {}, warned = {} }
+		local modules = {
+			GroundProbe = {
+				terrainAt = function(_x: number, _z: number): number?
+					return 10
+				end,
+				firstSolidIsTerrain = function(_x: number, _z: number): boolean
+					return true
+				end,
+			},
+			RealmPlan = realmPlan,
+			RealmWorld = world,
+		}
+		local layout = luau.load(fs.readFile("src/server/RealmLayout.luau"), {
+			debugName = "RealmLayout",
+			environment = {
+				script = { Parent = modules },
+				require = function(target: any): any
+					return target
+				end,
+				print = function(message: string)
+					table.insert(log.printed, message)
+				end,
+				warn = function(message: string)
+					table.insert(log.warned, message)
+				end,
+			},
+			injectGlobals = true,
+		})()
+		return layout, log
+	end,
+}
+for _, case in ipairs(require("./shared/RealmLayoutCases")) do
+	table.insert(suites, { case = case, subject = realmLayoutSubject })
+end
 local realmEntry = loadPure("src/server/RealmEntry.luau", "RealmEntry")
 for _, case in ipairs(require("./shared/RealmEntryCases")) do
 	table.insert(suites, { case = case, subject = realmEntry })
@@ -1792,6 +1875,20 @@ end
 local chestPlacement = loadPure("src/shared/Eldoria/ChestPlacement.luau", "ChestPlacement")
 for _, case in ipairs(require("./shared/ChestPlacementCases")) do
 	table.insert(suites, { case = case, subject = chestPlacement })
+end
+
+local expeditionNav = loadPure("src/shared/Eldoria/ExpeditionNav.luau", "ExpeditionNav")
+for _, case in ipairs(require("./shared/ExpeditionNavCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			nav = expeditionNav,
+			decode = function(text: string): any
+				return serde.decode("json", text)
+			end,
+			read = fs.readFile,
+		},
+	})
 end
 
 local passed, failed = 0, 0

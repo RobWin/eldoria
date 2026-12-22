@@ -13,6 +13,10 @@ local function eq(got: any, want: any, message: string)
 	assert(got == want, message .. ": got " .. tostring(got) .. ", want " .. tostring(want))
 end
 
+local function has(text: string, needle: string): boolean
+	return string.find(text, needle, 1, true) ~= nil
+end
+
 local function deepCopy(value: any): any
 	if type(value) ~= "table" then
 		return value
@@ -142,8 +146,12 @@ local function newServer(ctx: any, w: any, placeId: number, serverId: string): a
 		isPresent = function(player: any)
 			return s.present[player] == true
 		end,
-		canTeleport = function()
+		canTeleport = function(player: any)
+			s.asked = player
 			return not s.studio
+		end,
+		isStudio = function()
+			return s.inStudio == true
 		end,
 		isKnownItem = function(itemId: string)
 			return ctx.items.Get(itemId) ~= nil
@@ -288,7 +296,8 @@ local function newRealm(ctx: any, w: any): any
 		dropExtracted = function(player: any)
 			s.extracted[player] = nil
 		end,
-		canTravel = function()
+		canTravel = function(player: any)
+			s.asked = player
 			return not s.studio
 		end,
 		isLoaded = function()
@@ -470,6 +479,21 @@ local cases: { Case } = {
 			eq(hub2.usable(back), 35, "chest plus loot")
 			w.advance(1000)
 			eq(hub2.usable(back), 35, "nothing arrives later")
+		end,
+	},
+	{
+		name = "transit: the race last chosen in the hub is the one the realm gets",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.noRace = true
+			hub.races[player] = "Orc"
+			hub.races[player] = "Elf" -- changed in front of the gate
+			hub.depart(player)
+			local realm = newRealm(ctx, w)
+			realm.noRace = true
+			local traveller = moveTo(hub, realm, player)
+			eq(w.store[tostring(USER)].race, "Elf", "recorded at departure")
+			eq(arrive(w, realm, traveller, hub.lastNonce())().race, "Elf", "arrives")
 		end,
 	},
 	{
@@ -1126,6 +1150,62 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "studio travel: the hub always, a realm only for a player who arrived with a transit nonce",
+		run = function(ctx)
+			local T = ctx.TravelRules
+			assert(T.canTeleport(false, true, nil) and T.canTeleport(false, false, nil), "live servers")
+			assert(T.canTeleport(true, true, nil), "Studio hub")
+			assert(T.canTeleport(true, false, "nonce"), "Studio realm after an arrival")
+			assert(not T.canTeleport(true, false, nil), "Studio realm opened directly")
+			assert(not has(T.MESSAGES.studio, "does not work in Studio"), "Studio can travel now")
+		end,
+	},
+	{
+		name = "studio travel: the store is probed before the chest is frozen; a failure locks nothing",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.inStudio = true
+			local frozen = 0
+			local freeze = hub.holder.freeze
+			hub.holder.freeze = function(p: any)
+				frozen += 1
+				return freeze(p)
+			end
+			w.faults = { "error" }
+			local ok, code = hub.depart(player)
+			eq(hub.asked, player, "canTeleport gets the player")
+			eq(ok, false, "refused")
+			eq(code, "studio", "code")
+			eq(frozen, 0, "never frozen")
+			eq(#hub.sent, 0, "no teleport")
+			eq(hub.usable(player), 30, "chest not locked")
+
+			local updates = w.updates
+			assert(hub.depart(player), "departs once the store answers")
+			eq(w.updates - updates, 2, "one probe, one record")
+			assert(w.store[ctx.Transit.PROBE_KEY] == nil, "the probe writes nothing")
+			eq(#hub.sent, 1, "one teleport")
+
+			-- Outside Studio there is no probe.
+			local w2, live, player2 = hubWithWood(ctx)
+			local before = w2.updates
+			live.depart(player2)
+			eq(w2.updates - before, 1, "only the record")
+		end,
+	},
+	{
+		name = "studio travel: two departures during the probe send one teleport",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.inStudio = true
+			w.faults = { "hang" }
+			hub.depart(player)
+			hub.depart(player)
+			w.unhang()
+			eq(#hub.sent, 1, "one teleport")
+		end,
+	},
+	{
 		name = "realm return: leaving cancels it, an import counts once, Studio keeps the stash",
 		run = function(ctx)
 			local w = newWorld()
@@ -1140,6 +1220,7 @@ local cases: { Case } = {
 			eq(realm.returns.freeze(player).Wood, 4, "a failed departure keeps it")
 			realm.studio = true
 			realm.returns.runEnded(player)
+			eq(realm.asked, player, "asked for this player")
 			assert(not realm.returns.isReturning(player), "Studio: the next run may start")
 			eq(realm.returns.freeze(player).Wood, 4, "kept in Studio")
 			realm.studio = false
@@ -1147,6 +1228,34 @@ local cases: { Case } = {
 			realm.leave(player)
 			w.advance(100)
 			assert(#realm.sent == 0 and w.updates == 0, "nothing after a leave")
+		end,
+	},
+	{
+		name = "realm return: a way back that stays unavailable is told once, and still retried",
+		run = function(ctx)
+			local w = newWorld()
+			local realm = newRealm(ctx, w)
+			local player = newPlayer()
+			realm.join(player)
+			arrive(w, realm, player, nil)
+			realm.inStudio = true
+			w.faults = { "error", "error", "error", "error" }
+			local function told(): number
+				local count = 0
+				for _, note in ipairs(realm.notes) do
+					count += if has(note, "way back to the hub is unavailable") then 1 else 0
+				end
+				return count
+			end
+			realm.returns.runEnded(player)
+			eq(told(), 0, "not before an attempt")
+			w.advance(4)
+			eq(told(), 1, "told at the first refusal")
+			w.advance(9)
+			eq(#w.faults, 0, "it keeps trying")
+			eq(told(), 1, "once")
+			w.advance(3)
+			eq(#realm.sent, 1, "leaves once the store answers")
 		end,
 	},
 	{
@@ -1360,13 +1469,16 @@ local cases: { Case } = {
 		name = "transit wiring: MemoryStore only, nonce-only teleport data, gated by role, no restore on leave",
 		run = function(ctx)
 			local world = ctx.read("src/server/TransitWorld.luau")
-			local function has(text: string, needle: string): boolean
-				return string.find(text, needle, 1, true) ~= nil
-			end
 			assert(has(world, 'local MAP_NAME = "EldoriaTransit_v1"'), "map name")
 			assert(has(world, "options:SetTeleportData({ nonce = nonce })"), "only the nonce travels openly")
 			assert(has(world, "Players.PlayerRemoving:Connect(instance.leave)"), "leave only forgets")
-			assert(has(world, "return not RunService:IsStudio()"), "Studio never teleports")
+			assert(
+				has(
+					world,
+					"return TravelRules.canTeleport(RunService:IsStudio(), isHub, TransitWorld.joinNonce(player))"
+				),
+				"Studio teleports only from the hub or after an arrival through it"
+			)
 			for _, path in ipairs({
 				"src/server/TransitWorld.luau",
 				"src/server/Transit.luau",
@@ -1410,6 +1522,7 @@ local cases: { Case } = {
 				has(expedition, "if returns and returns.isReturning(player) then"),
 				"no run while returning"
 			)
+			assert(has(expedition, "return deps.transit.canTeleport(player)"), "one rule for both directions")
 		end,
 	},
 }

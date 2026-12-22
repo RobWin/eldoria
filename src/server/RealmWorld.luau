@@ -1,6 +1,6 @@
 --!strict
 -- Reads the Studio-authored markers of a realm place (CollectionService tags) and moves characters.
--- No Parts are created and no marker is changed; the only instance added is one Attachment per free
+-- No Parts are created and no marker is changed; the only instance added is one Attachment per
 -- extraction point, because a prompt must sit at the ground and not at the marker's own height.
 
 local CollectionService = game:GetService("CollectionService")
@@ -11,12 +11,15 @@ local RealmRules = require(script.Parent.RealmRules)
 local SPAWN_TAG = "SpawnZone"
 local EXTRACTION_TAG = "ExtractionPoint"
 local CONTAINER_TAG = "LootContainer"
+local START_TAG = "RunStart"
+local CAMP_TAG = "EnemyCamp" -- attribute Boss
 local PROMPT_HEIGHT = 3
 local STREAM_TIMEOUT_SECONDS = 5
 local ROOT_TIMEOUT_SECONDS = 10
 
 export type Marker = { instance: Instance, position: Vector3 }
-export type ExtractionPoint = { x: number, z: number, position: Vector3, host: BasePart }
+-- host is nil for a computed point of the run layout.
+export type ExtractionPoint = { x: number, z: number, position: Vector3, host: BasePart? }
 
 local RealmWorld = {}
 
@@ -36,6 +39,14 @@ end
 
 function RealmWorld.lootContainers(): { Marker }
 	return markers(CONTAINER_TAG)
+end
+
+function RealmWorld.runStarts(): { Marker }
+	return markers(START_TAG)
+end
+
+function RealmWorld.enemyCamps(): { Marker }
+	return markers(CAMP_TAG)
 end
 
 function RealmWorld.spawnZones(): { RealmRules.Zone }
@@ -70,11 +81,21 @@ function RealmWorld.freeExtractionPoints(): { ExtractionPoint }
 	return points
 end
 
+-- The extraction points of a run layout (RealmPlan): their height is already the ground.
+function RealmWorld.planExtractionPoints(list: { any }): { ExtractionPoint }
+	local points = {}
+	for _, point in ipairs(list) do
+		local position = Vector3.new(point.x, point.y, point.z)
+		table.insert(points, { x = point.x, z = point.z, position = position, host = point.instance })
+	end
+	return points
+end
+
 -- Prompt holder at the ground of an extraction point. The caller destroys it.
 function RealmWorld.promptHolder(point: ExtractionPoint): Attachment
 	local holder = Instance.new("Attachment")
 	holder.Name = "ExtractionPrompt"
-	holder.Parent = point.host
+	holder.Parent = point.host or workspace.Terrain
 	holder.WorldPosition = point.position + Vector3.new(0, PROMPT_HEIGHT, 0)
 	return holder
 end

@@ -169,6 +169,15 @@ local expected = {
 	"tests/engine/TelemetryEnumTests.luau",
 	"src/shared/Eldoria/ChestPlacement.luau",
 	"tests/shared/ChestPlacementCases.luau",
+	"src/server/RealmPlan.luau",
+	"src/server/RealmLayout.luau",
+	"src/server/RealmEnemies.luau",
+	"src/server/CampDirector.luau",
+	"src/shared/Eldoria/ExpeditionNav.luau",
+	"tests/shared/RealmPlanCases.luau",
+	"tests/shared/RealmLayoutCases.luau",
+	"tests/shared/CampDirectorCases.luau",
+	"tests/shared/ExpeditionNavCases.luau",
 }
 
 local missing = {}

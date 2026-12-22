@@ -15,9 +15,11 @@ local TeleportService = game:GetService("TeleportService")
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local ItemData = require(Eldoria:WaitForChild("ItemData")) :: any
 local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
+local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
 local RaceData = require(Eldoria:WaitForChild("RaceData")) :: any
 local Transit = require(script.Parent.Transit)
 local TransitRecord = require(script.Parent.TransitRecord)
+local TravelRules = require(script.Parent.TravelRules)
 
 local MAP_NAME = "EldoriaTransit_v1"
 
@@ -78,8 +80,12 @@ function TransitWorld.get(): any
 		isPresent = function(player: Player): boolean
 			return player.Parent == Players
 		end,
-		canTeleport = function(): boolean
-			return not RunService:IsStudio()
+		canTeleport = function(player: Player): boolean
+			local isHub = PlaceConfig.role(game.PlaceId, game.GameId) == "hub"
+			return TravelRules.canTeleport(RunService:IsStudio(), isHub, TransitWorld.joinNonce(player))
+		end,
+		isStudio = function(): boolean
+			return RunService:IsStudio()
 		end,
 		isKnownItem = function(itemId: string): boolean
 			return ItemData.Get(itemId) ~= nil

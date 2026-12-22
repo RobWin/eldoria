@@ -24,6 +24,8 @@ The hub and the realms are separate places. A teleport discards server memory, s
 - A stash that cannot be recorded (for example an unknown item) is refused before anything is written; the player is told once and the stash stays where it is.
 - Leaving never writes or restores anything. Studio refuses a departure before anything is written.
 
+**Note (2026-12-22):** this replaces the last sentence above about Studio. Departures in Studio are now allowed from the hub, and from a realm only if the player reached it with a transit nonce; a realm opened directly keeps the player. Before anything is locked, the store is probed once; if it does not answer, the departure is refused and nothing changes. It is unproven whether Studio teleports carry `TeleportData`/`JoinData` and whether MemoryStore works there.
+
 ## Alternatives considered
 
 - Stash in the teleport data: forgeable, rejected.

@@ -663,7 +663,8 @@ local cases: { Case } = {
 			local _, templates = string.gsub(server, '\tTemplate = "', "")
 			assert(templates == 14, "expected 14 enemy archetypes, found " .. templates)
 			local _, spawns = string.gsub(server, "makeEnemy%(", "")
-			assert(spawns == 2, "every enemy must be created through makeEnemy")
+			-- Definition, Greenvale spawner and realm camp director.
+			assert(spawns == 3, "every enemy must be created through makeEnemy")
 			-- Loot is granted once per death (Died guard kept).
 			assert(
 				string.find(server, "if looted then\n\t\t\treturn\n\t\tend\n\t\tlooted = true", 1, true),

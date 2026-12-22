@@ -921,6 +921,18 @@ local function makeEnemy(config, position)
 		fill.BackgroundColor3 = Color3.fromRGB(200 * (1 - ratio) + 60, 60 + 140 * ratio, 50)
 	end)
 	bar.Enabled = false
+	if config.Boss then
+		-- A realm boss is recognisable from a distance: outline and an always visible health bar.
+		local highlight = Instance.new("Highlight")
+		highlight.FillTransparency = 0.85
+		highlight.FillColor = Color3.fromRGB(190, 40, 30)
+		highlight.OutlineColor = Color3.fromRGB(235, 180, 70)
+		highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+		highlight.Parent = model
+		bar.Size = UDim2.fromOffset(140, 14)
+		bar.MaxDistance = 200
+		bar.Enabled = true
+	end
 	-- show the bar only when the enemy is damaged
 	humanoid.HealthChanged:Connect(function(health)
 		if health < humanoid.MaxHealth then
@@ -979,8 +991,9 @@ local function makeEnemy(config, position)
 			end
 			-- Separate weapon roll (server-only odds, WeaponLoot): same place / spill / sync / notify order as above.
 			local okWeapon, weaponErr = pcall(function()
+				local uChance = if config.Boss then 0 else math.random() -- a boss always drops its weapon
 				local weaponId =
-					WeaponLoot.rollEnemyDrop(config.Template, weaponDropRows, math.random(), math.random())
+					WeaponLoot.rollEnemyDrop(config.Template, weaponDropRows, uChance, math.random())
 				if weaponId == nil then
 					return
 				end
@@ -1333,6 +1346,53 @@ task.spawn(function()
 		task.wait(15)
 	end
 end)
+
+-- Realm places: the loot camps of the run layout (RealmLayout) are populated while players are near
+-- (CampDirector). Independent of any run.
+if placeBoot.role == "realm" then
+	local RealmEnemies = require(script.Parent.RealmEnemies)
+	local CampDirector = require(script.Parent.CampDirector)
+	local archetypes = {
+		Goblin = GOBLIN,
+		Kobold = KOBOLD,
+		Bandit = BANDIT,
+		Wolf = WOLF,
+		WildBoar = WILDBOAR,
+		Skeleton = SKELETON,
+		GiantRat = GIANTRAT,
+	}
+	local director = CampDirector.new(RealmEnemies.roster(require(script.Parent.RealmLayout).get().camps), {
+		playerPositions = function()
+			return RealmEnemies.livingPositions(Players:GetPlayers())
+		end,
+		spawn = function(enemy)
+			local config = RealmEnemies.config(archetypes, enemy)
+			local model, adoptFailed = makeEnemy(config, Vector3.new(enemy.x, enemy.y, enemy.z))
+			return model, adoptFailed == true
+		end,
+		isAlive = isAliveEnemy,
+		despawn = function(model)
+			if RealmEnemies.mayDestroy(model) then
+				model:Destroy()
+			end
+		end,
+		now = os.clock,
+	})
+	local running = true
+	script.Destroying:Connect(function()
+		running = false
+		director.shutdown()
+	end)
+	task.spawn(function()
+		while running do
+			local ok, err = pcall(director.step)
+			if not ok then
+				warn("[Eldoria] camp enemies: " .. tostring(err))
+			end
+			task.wait(1)
+		end
+	end)
+end
 
 -- ========================= STARTER KIT =========================
 -- Granted once per session when the player commits to a race:

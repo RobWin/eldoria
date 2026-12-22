@@ -52,3 +52,45 @@ Needed for any claim about concurrency; a single client cannot close #3.
 ## Record
 
 Commit under test, date, Studio build, which table rows were run, screenshots, output excerpts, deviations. Update the implementation-plan comments of #1 and #3 only with what was actually observed.
+
+## Hub to Humans realm and back
+
+Status: **prepared, NOT yet run.** Nothing of this has run in Studio. The expected results come from the code. All numbers are placeholders. The rules above apply, except that this test needs the two real cloud places below.
+
+### Prerequisites
+
+- Hub place `88476492267325` and Humans realm place `75514499572181` (universe `10791440766`), both synced with Rojo from this branch. [DEVELOPMENT.md](DEVELOPMENT.md) asks for a `servePlaceIds` allowlist before live sync; `default.project.json` has none yet.
+- Both saved to the cloud. A teleport loads the cloud version of the target place, not the open Studio file, so expect to need File > Publish to Roblox. Publishing is Robert's decision. Nothing in the repo publishes. [DEPLOYMENT.md](DEPLOYMENT.md) says never to publish unfinished changes to production, so decide first that these places are not live for players.
+- The hub has `RealmGate` parts with a prompt. The Humans realm has `LootContainer`, `ExtractionPoint` (`Kind = "Free"`) and `SpawnZone` markers.
+- Game Settings > Security > Studio access to API services: probably needed for the profile load and MemoryStore. With it, Studio can read the universe's real DataStores (saves are OFF). Use a test account.
+
+### Steps
+
+| # | Step | Expected |
+|---|------|----------|
+| 1 | **Decide this first.** Play in the hub in Studio, choose a race at a gate, go through the Humans gate. | You arrive in the Humans realm with the chosen race. If Studio refuses ("This Studio session cannot travel between places"), does not load the realm, or you arrive without the race, stop. Fallback: publish both places as private and run steps 2 to 14 in the Roblox client. |
+| 2 | Join the hub again. | You are in the hub. No race window while you are away from every gate. |
+| 3 | Walk to a gate. | A ring lies around the nearest gate. At about 40 studs from the gate the race window opens, with the current race marked and "Keep <race>" if one is known. |
+| 4 | Choose a race. | The window closes and you get that race. It stays closed while you are in the zone. |
+| 5 | Leave the zone, enter again, choose another race. | The window opens again. The new race is applied and no parts of the old one remain. The starter kit is not granted twice. |
+| 6 | Leave, enter again, press "Keep <race>". | The window closes, the race is unchanged. |
+| 7 | With only the starter kit carried and nothing worn, hold the gate prompt "Enter (solo)" for 1 s. Put everything else into the settlement chest first. | You travel to an own Humans realm server. Without a race: "Choose your race in front of the gate first". |
+| 8 | Arrive. Note the server output. | You stand on dry terrain at one of up to 20 starts, with the chosen race, and a run starts. No enemy within 60 studs. One line `[RealmLayout] N starts, N camps (N boss), N extraction points, N problems in N s`, plus one warning per problem. Record the line and all warnings. |
+| 9 | Look at the HUD and turn the camera. | Arrow and distance to the nearest extraction point, a light beam with a disc there, and the run time (60:00). The arrow updates every 0.5 s. The arrow shows the nearest exit by straight line, so water may be in between; then use another way or report the start. |
+| 10 | Walk to a camp (enemies appear within 350 studs). Find a boss camp. Fight. | Up to 4 enemies per camp. A boss has an outline and a health bar (Bandit Captain, Goblin Warlord or Grave Knight) and drops a weapon when killed. A killed enemy does not come back for 600 s. |
+| 11 | Open a chest at a camp (hold 0.8 s). | A chest stands at the guarded containers. It opens even while guards live, and refills after 180 s. |
+| 12 | With at least one looted item, follow the arrow to an extraction point. Use "Extract" (hold 0.5 s) and stay within 12 studs for 5 s. | "Extracting: stay inside the zone". After 5 s the loot goes to the settlement chest (not saved). Leaving the zone cancels it. With nothing looted you get "Extraction cancelled: you have nothing to extract yet" after the 5 s; use "Abort run" to leave. |
+| 13 | Wait. | About 4 s later you travel back to the hub. You have your race, and the settlement chest holds what it held before plus the extracted loot. |
+| 14 | Go through the gate again. Collect something, press "Abort run" (key H), confirm, do not take damage. | A 10 s countdown. It cannot start within 10 s after damage, and damage cancels it. Then you return to the hub; the run loot and carried extras are gone, the chest content is unchanged. |
+| 15 | Start another run, collect something, die. | A ground bag drops in the realm, the run ends, and you return to the hub with the chest content from before. The dropped items do not come with you. |
+
+### Only the realm place, opened directly
+
+This works for everything except travel: start, camps, chests, HUD and extraction. There is no way back; the message says the realm was not reached through the hub and the stash is kept. No race window exists in a realm, so you may have no race and no weapon tools. For fight tests, come through the hub.
+
+### Known gaps
+
+- Extraction points are not on a 2D map yet; that map is not in the repo.
+- Saves are off. Leaving the game or a server crash loses the chest content.
+- The layout was tested against fake terrain only. Check that starts, camps and extraction points are reachable. To move them, run `tools/studio/realm-layout-bake.luau` in the realm place in Edit mode and move the markers in `workspace.RunLayout`.
+- Record commit, date, Studio build, steps run, output lines and deviations, as in "Record" above.

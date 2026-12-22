@@ -265,7 +265,7 @@ local cases: { Case } = {
 			ordered(server, {
 				"if not okLoot then",
 				"local okWeapon, weaponErr = pcall(function()",
-				"WeaponLoot.rollEnemyDrop(config.Template, weaponDropRows, math.random(), math.random())",
+				"WeaponLoot.rollEnemyDrop(config.Template, weaponDropRows, uChance, math.random())",
 				"SurvivorCorePort.addUpTo(killer, weaponId, 1)",
 				"SpillRules.remainder(1, weaponPlaced)",
 				"queueOrSpill(killer, { [weaponId] = weaponRest }, root.Position, model)",

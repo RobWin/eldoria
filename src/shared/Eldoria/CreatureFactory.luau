@@ -158,7 +158,11 @@ function CreatureFactory.ApplyRaceAppearance(character, raceId)
 			or d:IsA("ShirtGraphic")
 		then
 			d:Destroy()
-		elseif d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
+		elseif
+			d:IsA("BasePart")
+			and d.Name ~= "HumanoidRootPart"
+			and not d:FindFirstAncestorOfClass("Tool") -- a change of race may happen with a tool in hand
+		then
 			d.Color = look.Skin
 			d.Material = Enum.Material.SmoothPlastic
 		end

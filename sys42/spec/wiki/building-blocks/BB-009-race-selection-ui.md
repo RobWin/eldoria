@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Displays race choices and procedural preview using RaceData and CreatureFactory; sends SelectRace. Shown in the hub and the sandbox only, once the profile is Ready, the player has no race and no arrival is pending (`LoadReadiness.raceSelector`, player attributes `EldoriaLoadState`, `HasSavedRace` and `EldoriaArrivalPending`); a realm never shows it. Current appearance is not proof of production mesh quality.
+Displays race choices and procedural preview using RaceData and CreatureFactory; sends SelectRace. Shown in the hub and the sandbox only, once the profile is Ready and no arrival is pending (`LoadReadiness.raceSelector`, player attributes `EldoriaLoadState`, `HasSavedRace` and `EldoriaArrivalPending`). The sandbox asks only while no race is known. The hub asks on every visit of the zone in front of a RealmGate, marks the current race (attribute `EldoriaRace`) and offers to keep it; a client-side ring shows the zone. A realm never shows it. Current appearance is not proof of production mesh quality.
 
 ## Interfaces
 

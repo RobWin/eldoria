@@ -7,7 +7,7 @@
 -- ports (only depart may yield):
 --   extracted(player) -> { [itemId] = count }   totals of the ExpeditionStash
 --   dropExtracted(player) -> ()
---   canTravel() -> boolean                      false in Studio
+--   canTravel(player) -> boolean                false in a Studio realm that was opened directly
 --   isLoaded(player) -> boolean                 load state Ready; no departure before that
 --   depart(player) -> (accepted, code)          persistent Transit departure to the hub
 --   delay(seconds, fn) -> cancel
@@ -24,7 +24,7 @@ function RealmReturn.new(ports: any): any
 	local self: any = {}
 	local arrived: { [any]: Stash } = {}
 	local imported: { [any]: { [string]: boolean } } = {}
-	local returning: { [any]: { cancel: (() -> ())? } } = {}
+	local returning: { [any]: { cancel: (() -> ())?, told: boolean? } } = {}
 
 	local function add(into: Stash, from: Stash)
 		for itemId, count in pairs(from) do
@@ -67,11 +67,15 @@ function RealmReturn.new(ports: any): any
 		if returning[player] ~= nil then
 			return
 		end
-		if not ports.canTravel() then
-			ports.tell(player, "Studio: no way back to the hub here; your stash is kept.", "yellow")
+		if not ports.canTravel(player) then
+			ports.tell(
+				player,
+				"Studio: this realm was not reached through the hub, so there is no way back; your stash is kept.",
+				"yellow"
+			)
 			return
 		end
-		local entry: { cancel: (() -> ())? } = { cancel = nil }
+		local entry: { cancel: (() -> ())?, told: boolean? } = { cancel = nil }
 		returning[player] = entry
 		ports.tell(player, "Returning to the hub", "green")
 		local function go()
@@ -95,6 +99,14 @@ function RealmReturn.new(ports: any): any
 					"red"
 				)
 				return
+			end
+			if code == "studio" and not entry.told then
+				entry.told = true
+				ports.tell(
+					player,
+					"The way back to the hub is unavailable right now. It is tried again while you stay here.",
+					"yellow"
+				)
 			end
 			entry.cancel = ports.delay(RealmReturn.RETRY_SECONDS, go)
 		end

@@ -20,7 +20,8 @@
 --                                                     new value or nil to cancel, and may run repeatedly
 --   teleport = { send(player, placeId, reserve, nonce) },  -- may yield or throw
 --   clock() -> epoch seconds, delay(seconds, fn) -> cancel, spawn(fn), sleep(seconds), newId() -> string,
---   serverId, placeId, userId(player) -> number, isPresent(player) -> boolean, canTeleport() -> boolean,
+--   serverId, placeId, userId(player) -> number, isPresent(player) -> boolean,
+--   canTeleport(player) -> boolean, isStudio() -> boolean (the store is then probed before a departure),
 --   isKnownItem(id), isValidRace(id), getRace(player) -> string?, notify(player, text, color), warn(text),
 --   setArrivalPending(player, pending)    true from the start of arrive until the claim is resolved
 --   applyRace(player, race)               a travelled race that came after arrive had returned
@@ -65,6 +66,7 @@ Transit.TELEPORT_WATCHDOG_SECONDS = 150
 Transit.DEPART_COOLDOWN_SECONDS = 2
 Transit.ARRIVAL_ATTEMPTS = 4
 Transit.EXPIRY_MARGIN_SECONDS = 30 -- clock difference between two servers
+Transit.PROBE_KEY = "studio-probe" -- never a user id
 Transit.RETRY_SECONDS = table.freeze({ 5, 10, 20, 30 })
 local POLL_SECONDS = 0.1
 
@@ -336,7 +338,7 @@ function Transit.new(deps: any): any
 			return false, "travelling"
 		elseif holder == nil then
 			return false, "not_ready"
-		elseif not deps.canTeleport() then
+		elseif not deps.canTeleport(player) then
 			return false, "studio"
 		elseif arrivalOpen(player) then
 			return false, "arriving"
@@ -344,6 +346,20 @@ function Transit.new(deps: any): any
 		local now = deps.clock()
 		if lastDepart[player] ~= nil and now - lastDepart[player] < Transit.DEPART_COOLDOWN_SECONDS then
 			return false, "cooldown"
+		end
+		-- Studio may have no access to the store: find out before anything is locked. Writes nothing.
+		if deps.isStudio() then
+			local ok, err = pcall(deps.store.update, Transit.PROBE_KEY, function(): any
+				return nil
+			end)
+			if not ok then
+				deps.warn("departure refused, the transit store does not answer: " .. tostring(err))
+				return false, "studio"
+			elseif not deps.isPresent(player) then
+				return false, "left" -- the probe yielded
+			elseif trips[player] ~= nil then
+				return false, "travelling"
+			end
 		end
 		local stash, code = holder.freeze(player)
 		if stash == nil then
@@ -524,6 +540,10 @@ function Transit.new(deps: any): any
 			deps.notify(player, "Your settlement chest is still on its way.", "yellow")
 		end
 		return { status = entry.status, race = entry.race }
+	end
+
+	function self.canTeleport(player: any): boolean
+		return deps.canTeleport(player)
 	end
 
 	function self.isTravelling(player: any): boolean
