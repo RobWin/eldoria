@@ -950,10 +950,9 @@
     "uploaded": false
   },
   "testStatus": {
-    "mise run doctor": "NOT RUN (mise 2026.12.4 is older than the 2026.12.14 mise.toml requires; the owner updates mise himself, then these are re-run)",
-    "mise run test:assets": "NOT RUN (same mise version gate)",
-    "mise run assets prepare <id>": "NOT RUN (same mise version gate; builds used Blender 5.3.1 called directly, mise.toml pins 5.2.5)",
-    "node --test tests/glb.test.mjs": "5/5 passed earlier, but that suite contains no dagger asset: it says nothing about these models",
+    "mise run doctor": "PASSED 2026-12-22 (mise 2026.12.14; exit 0, Blender at C:/Program Files/Blender Foundation/Blender 5.3/blender.exe = 5.3.1; mise.toml pins 5.2.5 and downloaded it, but tools/assets.mjs still picks the newest installed Blender)",
+    "mise run test:assets": "PASSED 2026-12-22 (5/5, exit 0); the suite contains no dagger asset, so it says nothing about these models",
+    "mise run assets prepare <id>": "PASSED 2026-12-22 (exit 0, GLB validation ok:true; export + validate + render). The prepare previews are generic; the textured contact sheets and icons from the generator were restored and are the reviewed ones. GLB validator is basic (no UV/normal/topology review)",
     "generator assertions": "per build: DAGGER_OK = double-bake determinism, UV, flat-texel/sign/metalness map checks, FBX tip + bbox asserts"
   },
   "notVerified": [
