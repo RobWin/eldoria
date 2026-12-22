@@ -983,6 +983,33 @@ function UiLayout.pointInRect(x: any, y: any, rect: any): boolean
 	return x >= rect.x and y >= rect.y and x < rect.x + rect.w and y < rect.y + rect.h
 end
 
+-- Fallback for cellFromPoint: a point (px, py relative to the grid origin) in a gap INSIDE a multi-cell
+-- stack's drawn footprint (same rectangle as footprintRect) returns that stack's top-left cell (s.x, s.y).
+-- Gaps between different stacks or next to empty cells, bad stacks and non-finite points give nil.
+function UiLayout.stackCellFromGapPoint(
+	stacks: any,
+	cellSize: any,
+	gap: any,
+	px: any,
+	py: any
+): (number?, number?)
+	if type(stacks) ~= "table" or not (isNum(cellSize) and isNum(gap) and isNum(px) and isNum(py)) then
+		return nil, nil
+	end
+	if cellSize <= 0 or gap < 0 then
+		return nil, nil
+	end
+	for _, s in stacks do
+		if type(s) == "table" and isNum(s.x) and isNum(s.y) and isNum(s.w) and isNum(s.h) then
+			local r = UiLayout.footprintRect(s.x, s.y, s.w, s.h, cellSize, gap)
+			if UiLayout.pointInRect(px, py, r) then
+				return s.x, s.y
+			end
+		end
+	end
+	return nil, nil
+end
+
 -- lootTake for a loot entry that was dragged and released. `bagId`, `itemId` and `capturedCount` were
 -- recorded at the press; the entry index is never used because the list can be re-sent while dragging.
 -- nil unless released on the own inventory, the same bag is still open (not closing) and the entry still

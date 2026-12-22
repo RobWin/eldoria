@@ -506,16 +506,14 @@ function Grid.init(opts)
 
 		local function cellAt(input)
 			local origin = hitLayer.AbsolutePosition
-			return UiLayout.cellFromPoint(
-				0,
-				0,
-				cellSize,
-				GAP,
-				input.Position.X - origin.X,
-				input.Position.Y - origin.Y,
-				model.cols,
-				model.rows
-			)
+			local px = input.Position.X - origin.X
+			local py = input.Position.Y - origin.Y
+			local cx, cy = UiLayout.cellFromPoint(0, 0, cellSize, GAP, px, py, model.cols, model.rows)
+			if cx ~= nil then
+				return cx, cy
+			end
+			-- A gap inside a multi-cell stack still belongs to that stack.
+			return UiLayout.stackCellFromGapPoint(model.stacks, cellSize, GAP, px, py)
 		end
 
 		hitLayer.InputChanged:Connect(function(input)

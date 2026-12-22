@@ -83,6 +83,60 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "g4 stackCellFromGapPoint: gaps inside a stack hit it, other gaps do not",
+		run = function(s)
+			local L = s.layout
+			-- cell 40, gap 4: pitch 44
+			local stacks = {
+				stack("a", "wood", 1, 1, 2, 1), -- x 44..128, y 44..84
+				stack("b", "stone", 5, 0, 2, 2), -- x 220..304, y 0..84
+				stack("c", "ore", 0, 3, 2, 1), -- x 0..84, y 132..172
+				stack("d", "ore", 0, 4, 2, 1), -- x 0..84, y 176..216
+			}
+			local cx, cy = L.stackCellFromGapPoint(stacks, 40, 4, 86, 60)
+			check(cx == 1 and cy == 1, "vertical gap inside the 2x1")
+			cx, cy = L.stackCellFromGapPoint(stacks, 40, 4, 240, 42)
+			check(cx == 5 and cy == 0, "horizontal gap inside the 2x2")
+			cx, cy = L.stackCellFromGapPoint(stacks, 40, 4, 262, 42)
+			check(cx == 5 and cy == 0, "4-cell cross point of the 2x2")
+			cx = L.stackCellFromGapPoint(stacks, 40, 4, 130, 60)
+			check(cx == nil, "gap between a stack and an empty cell")
+			cx = L.stackCellFromGapPoint(stacks, 40, 4, 86, 130)
+			check(cx == nil, "gap above a stack")
+			cx = L.stackCellFromGapPoint(
+				{ stack("a", "wood", 0, 0, 1, 1), stack("b", "x", 1, 0, 1, 1) },
+				40,
+				4,
+				42,
+				10
+			)
+			check(cx == nil, "gap between two different stacks")
+			cx = L.stackCellFromGapPoint(stacks, 40, 4, 42, 174)
+			check(cx == nil, "cross point between two vertically stacked 2x1s")
+			cx = L.stackCellFromGapPoint(stacks, 40, 4, 0 / 0, 60)
+			check(cx == nil, "NaN point")
+			cx = L.stackCellFromGapPoint(stacks, 40, 4, math.huge, 60)
+			check(cx == nil, "infinite point")
+			local bad: { any } = { 1, "x", false, { x = "a" } }
+			cx = L.stackCellFromGapPoint(bad, 40, 4, 86, 60)
+			check(cx == nil, "non-table and malformed stacks do not throw")
+			cx = L.stackCellFromGapPoint(nil, 40, 4, 86, 60)
+			check(cx == nil, "non-table stacks list")
+			cx = L.stackCellFromGapPoint(stacks, 0, 4, 86, 60)
+			check(cx == nil, "zero cell size")
+		end,
+	},
+	{
+		name = "g4 gap point inside the selected stack plans deselect",
+		run = function(s)
+			local L = s.layout
+			local m = model(L, { stack("a", "wood", 1, 1, 2, 1) })
+			check(L.invClick(m, 1, 1).kind == "select")
+			local cx, cy = L.stackCellFromGapPoint(m.stacks, 40, 4, 86, 60)
+			check(cx ~= nil and L.invPlan(m, cx, cy).kind == "deselect")
+		end,
+	},
+	{
 		name = "g4 footprintRect: pixel rectangle with gaps",
 		run = function(s)
 			local r = s.layout.footprintRect(2, 1, 1, 1, 40, 4)
