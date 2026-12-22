@@ -36,4 +36,4 @@ The local executable availability and actual Rojo sync connection have not yet b
 
 ## Automated checks and reusable components
 
-See [test strategy](TEST-STRATEGY.md) for executable commands and isolated native place, and [reuse strategy](REUSE-STRATEGY.md) for candidate pins, evaluation and adoption. No second package manager or game framework should be introduced without a specific reviewed gap.
+For a Studio-only test shop of the monetization rules see [PLAYTEST-SHOP.md](PLAYTEST-SHOP.md). See [test strategy](TEST-STRATEGY.md) for executable commands and isolated native place, and [reuse strategy](REUSE-STRATEGY.md) for candidate pins, evaluation and adoption. No second package manager or game framework should be introduced without a specific reviewed gap.

@@ -22,6 +22,7 @@ if not swingRemote or not resultRemote then
 end
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
+local MeleeAnimations = require(ReplicatedStorage.Eldoria.MeleeAnimations)
 -- The sibling ModuleScript may not exist yet when this script starts (load-order race seen in the
 -- integration run: "MeleeAnimator is not a valid member of PlayerScripts"). Wait for it; without
 -- it fall back to the pre-controller path (default slash, immediate send).
@@ -80,7 +81,8 @@ local function wireTool(tool)
 		end
 		local animator = animators[player.Character]
 		local item = ItemData.Get(itemId)
-		if animator and animator:swing(tool, item and item.weaponType) then
+		local animationType = MeleeAnimations.typeFor(item and item.weaponType, itemId)
+		if animator and animator:swing(tool, animationType) then
 			return
 		end
 		playDefaultSlash(tool)
