@@ -50,7 +50,7 @@ These must be closed by the server slices, in this order of risk:
 6. **Unvalidated values** (closed at the adapter by slice 2): the vendor itself
    does not validate or clamp; the adapter now validates every bow and ammo
    value, clamps `weaponMaxRange`/`ammoRange` to 300 studs and floors
-   `weaponCooldown` at 0.35 s before a def is registered.
+   `weaponCooldown` at 0.35 s before a def is registered. Finite values above the limits (damage 1000, draw time 10 s, projectile speed 1000, ammo modifiers 1000) are rejected, not clamped; all limits are placeholders.
 7. **No ack**: `BowDraw` gets no acknowledgement and rejects are silent except
    for missing ammo, so a client cannot reconcile with accept/reject today.
 8. Unverified: whether the mob damage multiplier wrapper also scales bow
@@ -102,7 +102,7 @@ pending owner decisions.
   Stack size 99 in `Placement` (like `BanditCoin`), generic icon spec in
   `ItemIcons`.
 - Ammo item fields, as read by `Combat.luau:233-241`: `ammoDamage` and `ammoDrop`
-  (required, finite, > 0), `ammoSpeed` and `ammoRange` (optional; absent or 0 =
+  (required, finite, > 0), `ammoSpeed` and `ammoRange` (optional, <= 1000; absent or 0 =
   the bow's own value; `ammoRange` clamped to 300 studs).
 - Bow item fields: `weaponType = "bow"`, `Damage` (the only damage source,
   registered as `weaponDamage`), `weaponDrawTime`, `weaponProjectileSpeed`,
