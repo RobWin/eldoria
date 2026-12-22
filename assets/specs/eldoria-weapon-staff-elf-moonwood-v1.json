@@ -1,0 +1,745 @@
+{
+  "id": "eldoria-weapon-staff-elf-moonwood-v1",
+  "kind": "WEAPON",
+  "name": "Elven moonwood staff v1",
+  "category": "weapon",
+  "weaponType": "staff",
+  "class": "mage",
+  "people": "elf",
+  "arsenalId": "E15",
+  "arsenalLengthStuds": 5.6,
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + vertex colours + local FBX export; no Studio import, no upload, no src/ edits",
+  "source": "assets/source/eldoria-weapon-staff-elf-moonwood-v1.blend",
+  "sourceSha256": "cba6915230cb7f6ef50c6605726e55beb7a51ced6420d2edfe940e960b42f9b3",
+  "generator": "tools/gen/build_staff_elf.py",
+  "generatorParams": "PARAMS['eldoria-weapon-staff-elf-moonwood-v1'] in the generator",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "provenance": "procedural, own design; no external mesh, texture or concept-board pixels read",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "mise.toml pins 5.2.5; this asset was generated with the version above",
+  "origin": "grip (centre of the cord grip at the Blender origin)",
+  "triangles": 2432,
+  "vertexCount": 1258,
+  "maxTriangles": 3000,
+  "dimensions": {
+    "sizeM": [
+      0.1001,
+      0.1172,
+      1.568
+    ],
+    "sizeStuds": [
+      0.358,
+      0.419,
+      5.6
+    ]
+  },
+  "meshSha256": "53aef37034cd86152815b94babee20e49b268e1713752ce2bca8861f84a1a11b",
+  "geometryDeterministic": true,
+  "geometryDeterministicNote": "the generator builds twice per run and aborts on a different mesh hash (vertices, faces, material indices, colours); --hash-only repeats it in a separate process. File hashes of the .blend and FBX are not claimed to be reproducible.",
+  "lengthM": 1.568,
+  "lengthStuds": 5.6,
+  "lengthCorrectionFactorZ": 1.01402,
+  "hands": "one or two (staff)",
+  "gripOffsetStuds": [
+    -0.011,
+    -0.078,
+    0.772
+  ],
+  "gripOffsetNote": "grip centre relative to the bbox centre, predicted-rendered axes; PREDICTED - not measured in Studio",
+  "edge": "none",
+  "edgeNote": "a staff is a blunt focus; damage values are not part of the model",
+  "wearOverlay": "none authored; wear is only the painted vertex-colour variation",
+  "expectedMeshSizeStuds": {
+    "exportedAxes": [
+      0.358,
+      0.419,
+      5.6
+    ],
+    "axisOrder": "FBX raw (x, y, z) = (thickness, crook/curve plane, staff length)",
+    "predictedRenderedAxes": [
+      0.358,
+      0.419,
+      5.6
+    ],
+    "unscaledImportWouldBeStuds": [
+      10.01,
+      11.72,
+      156.8
+    ]
+  },
+  "fbxUnitNote": "FBX units are cm (UnitScaleFactor 1, 1 stud = 28 cm). An unscaled import is 28x too large; expect expectedMeshSizeStuds after a 1/28 scale.",
+  "bbox": {
+    "buildMinM": [
+      -0.0532,
+      -0.0369,
+      -0.5679
+    ],
+    "buildMaxM": [
+      0.047,
+      0.0803,
+      1.0001
+    ],
+    "sizeM": [
+      0.1001,
+      0.1172,
+      1.568
+    ]
+  },
+  "orientation": {
+    "build": "staff along Z (head +Z), S-curve and crook in the Y-Z plane, crook opens toward +Y, thin dimension X, origin = grip",
+    "raw": "raw FBX = build (x, y, z) in cm: head +Z, crook +Y (asserted on the file)",
+    "predictedRendered": "(-x, y, -z): working end (crystal head) on part-local -Z, crook +Y, flats on +-X. PREDICTED - not measured in Studio",
+    "status": "PREDICTED - not measured in Studio"
+  },
+  "attachments": {
+    "status": "PREDICTED - not measured in Studio",
+    "inFbx": false,
+    "inBlend": true,
+    "note": "a MeshPart pivots on its bbox centre, so use fromBboxCentre for Attachment.Position. SpellOrigin is the centre of the crystal; it lies off the bbox centre line because of the crook.",
+    "SpellOrigin": {
+      "fromGrip": {
+        "m": [
+          0.0,
+          0.0134,
+          -0.8138
+        ],
+        "studs": [
+          0.0,
+          0.048,
+          -2.906
+        ]
+      },
+      "fromBboxCentre": {
+        "m": [
+          -0.0031,
+          -0.0083,
+          -0.5976
+        ],
+        "studs": [
+          -0.011,
+          -0.03,
+          -2.134
+        ]
+      }
+    }
+  },
+  "points": {
+    "raw": {
+      "unit": "metres (x 100 = file values)",
+      "grip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0031,
+            -0.0217,
+            -0.2161
+          ],
+          "studs": [
+            0.011,
+            -0.078,
+            -0.772
+          ]
+        }
+      },
+      "gripUpperEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0194,
+            0.1572
+          ],
+          "studs": [
+            0.0,
+            0.069,
+            0.561
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0031,
+            -0.0023,
+            -0.059
+          ],
+          "studs": [
+            0.011,
+            -0.008,
+            -0.211
+          ]
+        }
+      },
+      "gripLowerEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.0193,
+            -0.1572
+          ],
+          "studs": [
+            0.0,
+            -0.069,
+            -0.561
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0031,
+            -0.041,
+            -0.3733
+          ],
+          "studs": [
+            0.011,
+            -0.147,
+            -1.333
+          ]
+        }
+      },
+      "buttTip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            -0.5679
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -2.028
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0031,
+            -0.0217,
+            -0.784
+          ],
+          "studs": [
+            0.011,
+            -0.078,
+            -2.8
+          ]
+        }
+      },
+      "SpellOrigin": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0134,
+            0.8138
+          ],
+          "studs": [
+            0.0,
+            0.048,
+            2.906
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0031,
+            -0.0083,
+            0.5976
+          ],
+          "studs": [
+            0.011,
+            -0.03,
+            2.134
+          ]
+        }
+      },
+      "crystalTop": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0134,
+            0.9329
+          ],
+          "studs": [
+            0.0,
+            0.048,
+            3.332
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0031,
+            -0.0083,
+            0.7167
+          ],
+          "studs": [
+            0.011,
+            -0.03,
+            2.56
+          ]
+        }
+      },
+      "crystalBottom": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0134,
+            0.6946
+          ],
+          "studs": [
+            0.0,
+            0.048,
+            2.481
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0031,
+            -0.0083,
+            0.4785
+          ],
+          "studs": [
+            0.011,
+            -0.03,
+            1.709
+          ]
+        }
+      },
+      "crookFrontTip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0092,
+            1.0133
+          ],
+          "studs": [
+            0.0,
+            0.033,
+            3.619
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0031,
+            -0.0125,
+            0.7972
+          ],
+          "studs": [
+            0.011,
+            -0.045,
+            2.847
+          ]
+        }
+      },
+      "crookRearTip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.0139,
+            0.9152
+          ],
+          "studs": [
+            0.0,
+            -0.05,
+            3.269
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0031,
+            -0.0357,
+            0.6991
+          ],
+          "studs": [
+            0.011,
+            -0.127,
+            2.497
+          ]
+        }
+      }
+    },
+    "predictedRendered": {
+      "status": "PREDICTED - not measured in Studio",
+      "grip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0031,
+            -0.0217,
+            0.2161
+          ],
+          "studs": [
+            -0.011,
+            -0.078,
+            0.772
+          ]
+        }
+      },
+      "gripUpperEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0194,
+            -0.1572
+          ],
+          "studs": [
+            0.0,
+            0.069,
+            -0.561
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0031,
+            -0.0023,
+            0.059
+          ],
+          "studs": [
+            -0.011,
+            -0.008,
+            0.211
+          ]
+        }
+      },
+      "gripLowerEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.0193,
+            0.1572
+          ],
+          "studs": [
+            0.0,
+            -0.069,
+            0.561
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0031,
+            -0.041,
+            0.3733
+          ],
+          "studs": [
+            -0.011,
+            -0.147,
+            1.333
+          ]
+        }
+      },
+      "buttTip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.5679
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            2.028
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0031,
+            -0.0217,
+            0.784
+          ],
+          "studs": [
+            -0.011,
+            -0.078,
+            2.8
+          ]
+        }
+      },
+      "SpellOrigin": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0134,
+            -0.8138
+          ],
+          "studs": [
+            0.0,
+            0.048,
+            -2.906
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0031,
+            -0.0083,
+            -0.5976
+          ],
+          "studs": [
+            -0.011,
+            -0.03,
+            -2.134
+          ]
+        }
+      },
+      "crystalTop": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0134,
+            -0.9329
+          ],
+          "studs": [
+            0.0,
+            0.048,
+            -3.332
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0031,
+            -0.0083,
+            -0.7167
+          ],
+          "studs": [
+            -0.011,
+            -0.03,
+            -2.56
+          ]
+        }
+      },
+      "crystalBottom": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0134,
+            -0.6946
+          ],
+          "studs": [
+            0.0,
+            0.048,
+            -2.481
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0031,
+            -0.0083,
+            -0.4785
+          ],
+          "studs": [
+            -0.011,
+            -0.03,
+            -1.709
+          ]
+        }
+      },
+      "crookFrontTip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0092,
+            -1.0133
+          ],
+          "studs": [
+            0.0,
+            0.033,
+            -3.619
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0031,
+            -0.0125,
+            -0.7972
+          ],
+          "studs": [
+            -0.011,
+            -0.045,
+            -2.847
+          ]
+        }
+      },
+      "crookRearTip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.0139,
+            -0.9152
+          ],
+          "studs": [
+            0.0,
+            -0.05,
+            -3.269
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0031,
+            -0.0357,
+            -0.6991
+          ],
+          "studs": [
+            -0.011,
+            -0.127,
+            -2.497
+          ]
+        }
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "Moonwood | pale wood",
+      "baseColour": "#E2D9C2",
+      "roughness": 0.65,
+      "metalness": 0.0
+    },
+    {
+      "name": "Moonwood | mithril",
+      "baseColour": "#D6DDE5",
+      "roughness": 0.3,
+      "metalness": 1.0
+    },
+    {
+      "name": "Moonwood | green cord and leaf",
+      "baseColour": "#3F7058",
+      "roughness": 0.8,
+      "metalness": 0.0
+    },
+    {
+      "name": "Moonwood | moon crystal",
+      "baseColour": "#CDF3FF",
+      "roughness": 0.2,
+      "metalness": 0.0
+    },
+    {
+      "name": "Moonwood | feather",
+      "baseColour": "#F4F7F6",
+      "roughness": 0.8,
+      "metalness": 0.0
+    }
+  ],
+  "vertexColours": {
+    "attribute": "EldoriaBake",
+    "type": "BYTE_COLOR, face corner",
+    "exportEncoding": "sRGB",
+    "glowNote": "crystal glow is only brighter vertex colour toward the middle; no Neon material, no particles"
+  },
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-staff-elf-moonwood-v1/eldoria-weapon-staff-elf-moonwood-v1.fbx",
+      "sha256": "29033eeb714e24177c571cce54a2df5024047009c870b7f0fda95413a8553b5b",
+      "readBack": {
+        "pass": true,
+        "models": [
+          "Handle"
+        ],
+        "geometries": 1,
+        "lclTransforms": "absent (identity)",
+        "unitScaleFactor": 1.0,
+        "fbxVersion": 7400,
+        "rawBboxMinCm": [
+          -5.317,
+          -3.688,
+          -56.785
+        ],
+        "rawBboxMaxCm": [
+          4.697,
+          8.033,
+          100.015
+        ],
+        "rawSizeCm": [
+          10.014,
+          11.721,
+          156.8
+        ],
+        "bboxWorstDeviationM": 0.0,
+        "triangles": 2432,
+        "rawVertexCount": 1258,
+        "materials": [
+          "Moonwood | pale wood",
+          "Moonwood | mithril",
+          "Moonwood | green cord and leaf",
+          "Moonwood | moon crystal",
+          "Moonwood | feather"
+        ],
+        "colourLayers": 1,
+        "distinctColours": 453,
+        "meanVertexColourSrgb": [
+          0.6661,
+          0.7275,
+          0.6764
+        ],
+        "headOnRawPlusZ": true,
+        "crookOnRawPlusY": true,
+        "crystalCentreRawM": [
+          0.0,
+          0.0134,
+          0.8138
+        ],
+        "rawVertexSha256": "6995f891dc96484c7ac0430be17512eff0453a3f82ef1b0ff0b0f900a166fac4"
+      }
+    },
+    "tracked": false
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-staff-elf-moonwood-v1/front.png",
+      "assets/previews/eldoria-weapon-staff-elf-moonwood-v1/side.png",
+      "assets/previews/eldoria-weapon-staff-elf-moonwood-v1/rear.png",
+      "assets/previews/eldoria-weapon-staff-elf-moonwood-v1/three-quarter.png",
+      "assets/previews/eldoria-weapon-staff-elf-moonwood-v1/detail-head.png",
+      "assets/previews/eldoria-weapon-staff-elf-moonwood-v1/detail-grip.png",
+      "assets/previews/eldoria-weapon-staff-elf-moonwood-v1/contact-sheet.png"
+    ],
+    "tracked": false,
+    "renderer": "Workbench, vertex colours (local preview, not Roblox rendering)",
+    "note": "front looks along +Y at the thin profile, side shows the S-curve and the crook, rear looks along -Y"
+  },
+  "notDone": [
+    "texture bake",
+    "UV map",
+    "textured FBX",
+    "icon",
+    "upload",
+    "Studio import",
+    "WeaponDefs row, Grip data or item",
+    "docs/WEAPON-ITEMS.md model table row",
+    "collision geometry",
+    "separate or animated charms"
+  ],
+  "notVerified": [
+    "orientation, scale, pivot and attachments in Studio",
+    "vertex colours in Roblox (incl. how the glow reads)",
+    "crook and crystal facing (PREDICTED, not measured)",
+    "grip fit in the hand"
+  ],
+  "weaknesses": [
+    "flat colours and vertex colours only: no UVs, no wood grain texture; in the Workbench previews the crystal reads pale grey-blue rather than glowing, because the studio light shades it (the vertex colours themselves are near white in the middle); how it reads in Roblox is unknown and no Neon is used by design",
+    "the S-curve is only about 6 cm peak to peak (about 0.2 stud), so it reads as gentle, as intended, but can be lost at small icon size or at game distance",
+    "leaf blades are diamond-section lofts without veins; the big crook leaf renders olive-dark in some views",
+    "charms and buds are rigid, unanimated and overlap the shaft instead of being welded; the pale feather has low contrast against the pale wood",
+    "the grip wrap is one helical strand with dark gaps, not individual cords, and a hand is not checked against it",
+    "crystal facets are a simple 6-sided lofted shape with alternating ring phases, not a cut gem; the collar and calyx read slightly bulb-like",
+    "front view (looking along the crook plane) is slender but plain; the crook is only readable from side and three-quarter",
+    "all shells overlap instead of being welded; the mesh is not a single manifold shell"
+  ]
+}
