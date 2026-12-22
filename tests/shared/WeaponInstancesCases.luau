@@ -237,10 +237,10 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapon instances: all 46 rows derive valid records; rolls stay in range and reach both ends",
+		name = "weapon instances: all 52 rows derive valid records; rolls stay in range and reach both ends",
 		run = function(s)
 			local api = newApi(s)
-			eq(#s.defs.rows, 46, "rows")
+			eq(#s.defs.rows, 52, "rows")
 			for _, row in ipairs(s.defs.rows) do
 				local def = s.items.Get(row.id)
 				local low, high = math.floor(0.85 * def.Damage + 0.5), math.floor(1.15 * def.Damage + 0.5)

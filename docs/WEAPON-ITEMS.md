@@ -4,17 +4,17 @@ Status: implemented as code and Lune tests; **nothing verified in Studio**. All 
 
 ## What exists
 
-- `src/shared/Eldoria/WeaponDefs.luau`: 46 rows (8 hammers, 8 spears, 22 daggers, 6 swords, 2 axes), validated through `DefinitionRegistry` (`REGISTRY_SPEC`) in the Lune tests; the server runs `WeaponLoot.validate` for enemy drops at start (chests have no such gate). `ItemData` merges them as Tool items (ids like `HammerOrcMaul`, `SpearHuman`, `DaggerBanditBoot`, `SwordHumanArming`, `AxeOrcCleaver`). The older hand-made IronSword, OldSword, WoodenSword and StoneAxe are not in this table.
-- All swords and axes are one-handed (`hands = 1`). SwordHumanBastard and SwordElfLeafBlade are hand-and-a-half models (the leaf-blade spec says `oneAndHalf`; the bastard spec has no `hands` field, the arsenal describes a long grip); there is no such class and no two-handed sword pose. Footprints are the owner numbers whatever the length: sword 2x4, axe 2x3, dagger 1x2. The axes have no `HarvestBonus`.
+- `src/shared/Eldoria/WeaponDefs.luau`: 52 rows (8 hammers, 8 spears, 22 daggers, 10 swords, 4 axes), validated through `DefinitionRegistry` (`REGISTRY_SPEC`) in the Lune tests; the server runs `WeaponLoot.validate` for enemy drops at start (chests have no such gate). `ItemData` merges them as Tool items (ids like `HammerOrcMaul`, `SpearHuman`, `DaggerBanditBoot`, `SwordHumanArming`, `AxeOrcCleaver`, `SwordOrcSlab`, `AxeOrcWar`). The older hand-made IronSword, OldSword, WoodenSword and StoneAxe are not in this table.
+- Swords and axes are one-handed (`hands = 1`) except SwordOrcSlab (O01), AxeOrcWar (O09) and AxeDwarfBearded (D08), whose specs say two-handed (`hands = 2`, the existing `twoHanded` path as HammerDwarfGreathammer: the offhand slot is blocked). SwordHumanBastard, SwordElfLeafBlade and SwordUndeadGrave (U01) are hand-and-a-half models (the leaf-blade and grave-sword specs say `oneAndHalf`; the bastard spec has no `hands` field, the arsenal describes a long grip) and count as one-handed; there is no such class. The animation of the three two-handers stays one-handed (`EquipmentCore` reads only `twoHanded`) and uses the existing sword or axe pose: no real two-hand sword or axe pose exists, so their clearance is UNVERIFIED. Footprints are the owner numbers whatever the length: sword 2x4, one-handed axe 2x3, two-handed axe 2x4, dagger 1x2. The axes have no `HarvestBonus`.
 - Definition damage is `ItemData.Damage` (= `row.damage`: base 16 times a people factor, integer). With the instance layer (section Instances) the melee swing uses the best owned record's resolved damage and falls back to this value; the race `DamageMult` still applies afterwards, to mobs only, so tooltip `damage` excludes it. Every class has the same ratio for now because reach 9 and cooldown 0.6 s are still the same for every tool.
 - Stored as data only, NOT applied: `damageMin/Max` (per-hit design range), `cooldown`, `reach`, `minRange`, `guard`, `bonusArmor` (design 7.3). Applying them needs slice 1b (last-swing rule, client send gate, minRange) and 1c (guard).
-- Drops (server only, `src/server/WeaponLoot.luau`): Goblin and Kobold drop goblin weapons, Bandit drops bandit weapons, Skeleton drops undead weapons, 6 % per kill; chests carry one weapon group (weight 4 of 134, about 3 %). Human, elf, dwarf and orc weapons, so all swords and axes, come **from chests only**: no enemy maps to those peoples. Inside the group the class weights are sword 6, dagger 5, spear 3, hammer 2, axe 1 (sum 17), each split evenly over the rows of the class: about 5.9 % per sword, 2.9 % per axe, 2.2 % per spear, 1.5 % per hammer, 1.3 % per dagger. The axe weight is low because only two axes share it. Weapons are plain definitions in inventory, loot and bags; rarity, damage roll and condition exist only as derived session instances (next section).
+- Drops (server only, `src/server/WeaponLoot.luau`): Goblin and Kobold drop goblin weapons, Bandit drops bandit weapons, Skeleton drops undead weapons, 6 % per kill; chests carry one weapon group (weight 4 of 134, about 3 %). Human, elf, dwarf and orc weapons, so all axes and the human/elf/dwarf/orc swords, come **from chests only**: no enemy maps to those peoples. Goblin and undead enemies now also drop swords: a goblin pool is dagger 5, spear 3, hammer 2, sword 6 (sum 16), so each of the two goblin swords is 6/16/2 = 18.75 % of a goblin drop, and SwordUndeadGrave is 6/16 = 37.5 % of an undead drop. Inside the chest group the class weights are sword 6, dagger 5, spear 3, hammer 2, axe 2 (sum 18), each split evenly over the rows of the class: about 3.33 % per sword, 2.78 % per axe, 2.08 % per spear, 1.39 % per hammer, 1.26 % per dagger. The axe weight is low because only four axes share it. Weapons are plain definitions in inventory, loot and bags; rarity, damage roll and condition exist only as derived session instances (next section).
 - Hotbar: 6 slots, 3 taken by starter tools; new weapons auto-pin into free slots. Owned tools without a slot are materialised into the Backpack by `EldoriaHotbar.server` (`materialiseOverflow`) so the default Backpack UI, which the client enables on overflow, can equip them; a proper assign UI is issue #93 (UI team). Such spare tools are silent and do not count as equipped for the death rules until used once, so a never-equipped spare drops on death like other unequipped items (a two-handed spare refused by the shield guard may still count as equipped). This overflow path is NOT verified in Studio.
 - Bows and crossbows never drop (`WeaponLoot.validate` rejects both); only the Studio-only test kit grants them (docs/RANGED-ANIMATION.md section 9).
 
 ## Instances (session only)
 
-`src/server/WeaponInstances.luau` (pure, `ItemRules` and the rows injected) gives every owned unit of the 46 `WeaponDefs` items a server-side record `{ uid, itemId, rarity, damageRoll, condition, rev, schemaVersion }`. Legacy tools (IronSword, OldSword, WoodenSword, StoneAxe, pickaxe, staff) and the bow have none. Saves are off: records are lost when the server ends.
+`src/server/WeaponInstances.luau` (pure, `ItemRules` and the rows injected) gives every owned unit of the 52 `WeaponDefs` items a server-side record `{ uid, itemId, rarity, damageRoll, condition, rev, schemaVersion }`. Legacy tools (IronSword, OldSword, WoodenSword, StoneAxe, pickaxe, staff) and the bow have none. Saves are off: records are lost when the server ends.
 
 - **Rarity:** ordinary weights Common 60, Uncommon 25, Rare 11, Epic 3.5, Legendary 0. The table is checked at start; a bad one disables the whole layer (warning, definition damage) and never reaches `ItemRules.rollRarity`. If the roller still returned Legendary: one reroll, then Epic.
 - **Damage:** `damageRoll` is an integer in [round(0.85 D), round(1.15 D)], D = `ItemData.Damage`. This is an interim range for the fixed 0.6 s cooldown; the row fields `damageMin/Max` are still not used. Effective damage = `max(1, round(scaledStat(damageRoll, rarity) * effectiveStatMult(condition)))`.
@@ -108,12 +108,12 @@ Per-item grip roll: `WeaponGrips.byItem` has one entry, `AxeOrcCleaver = { gripR
 | `eldoria-weapon-bastard-sword-v3` (`feat/weapon-export`) | H03 | SwordHumanBastard | not uploaded |
 | `eldoria-weapon-longsword-v3` (`feat/weapon-export`) | H01 | IronSword | uploaded: code mesh `rbxassetid://140629651417842` (`CodeWeaponMeshes.luau`, no WeaponDefs row) |
 | `eldoria-weapon-staff-elder-v1` (`claude/model-staff-ad0a66`) | none in the spec | ElderStaff | not uploaded; TODO, see below |
-| `eldoria-weapon-orc-slab-sword-v3` (`feat/weapon-export`) | O01 | none yet (spec says two-handed) | model built after the second table, no item |
-| `eldoria-weapon-goblin-scrap-sword-v3` (`feat/weapon-export`) | G01 | none yet | model built after the second table, no item |
-| `eldoria-weapon-goblin-rusty-shortsword-v3` (`feat/weapon-export`) | G02 | none yet | model built after the second table, no item |
-| `eldoria-weapon-undead-grave-sword-v3` (`feat/weapon-export`) | U01 | none yet (spec says one-and-a-half) | model built after the second table, no item |
-| `eldoria-weapon-orc-war-axe-v3` (`feat/weapon-export`) | O09 | none yet (spec says two-handed) | model built after the second table, no item |
-| `eldoria-weapon-dwarf-bearded-axe-v3` (`feat/weapon-export`) | D08 | none yet (spec says two-handed) | model built after the second table, no item |
+| `eldoria-weapon-orc-slab-sword-v3` (`feat/weapon-export`) | O01 | SwordOrcSlab (two-handed) | not uploaded |
+| `eldoria-weapon-goblin-scrap-sword-v3` (`feat/weapon-export`) | G01 | SwordGoblinScrap | not uploaded |
+| `eldoria-weapon-goblin-rusty-shortsword-v3` (`feat/weapon-export`) | G02 | SwordGoblinRusty | not uploaded |
+| `eldoria-weapon-undead-grave-sword-v3` (`feat/weapon-export`) | U01 | SwordUndeadGrave (spec one-and-a-half, one-handed) | not uploaded |
+| `eldoria-weapon-orc-war-axe-v3` (`feat/weapon-export`) | O09 | AxeOrcWar (two-handed) | not uploaded |
+| `eldoria-weapon-dwarf-bearded-axe-v3` (`feat/weapon-export`) | D08 | AxeDwarfBearded (two-handed) | not uploaded |
 | no arsenal model | - | OldSword | prototype only |
 | no arsenal model | - | WoodenSword | prototype only |
 | no arsenal model | - | StoneAxe | prototype only |
@@ -126,7 +126,7 @@ Counts are from the specs on the model branches and `docs/WEAPON-ARSENAL.md` on 
 
 - Models built locally (spec exists, nothing uploaded except the longsword): 11 swords, 22 daggers, 4 axes, 8 hammers, 8 spears and the elder staff, plus 3 bow/crossbow models on separate branches (bow stays blocked by #12). Of the arsenal list's 100 rows, 48 are built, 3 more exist as library models (H14, E14, B09 bows) and 49 are still to design.
 - With a real uploaded mesh id: 1 (the longsword `IronSword`, code mesh). Every other weapon item uses its prototype visual until the owner uploads.
-- Items in the game from `WeaponDefs`: 46. Built but without an item yet: 6 (O01, G01, G02, U01 swords; O09, D08 axes). O01, O09 and D08 are two-handed per their specs and U01 is one-and-a-half, but no two-handed sword or axe pose exists, so they need pose data before they become items.
+- Items in the game from `WeaponDefs`: 52. Every built model has an item now (the six formerly missing: O01, G01, G02, U01 swords; O09, D08 axes). O01, O09 and D08 are two-handed per their specs (`hands = 2`) and U01 is one-and-a-half (one-handed here), but no real two-handed sword or axe pose exists: they use the existing sword/axe pose, so their clearance in hand is UNVERIFIED (O01 4.0 studs, O09 3.9, D08 3.7 against the sword model's 0.7 behind and the axe model's 2.4 in front).
 - Assignment: every row maps to exactly one spec and one arsenal id (SpearDwarf has none, proposed addition). Name differences: HammerGoblinClubhammer is arsenal G09 "Rock hammer", HammerDwarfGreathammer is D11 "Rune maul", HammerBanditMace is B08 "Cudgel".
 
 ### Does the look fit the stats?
@@ -153,7 +153,7 @@ Not yet, by design: the stats are class placeholders, not per model.
 | Ogre/troll | T04 | T02 | T01, T03 | T05 | - | - |
 | Legendary | L01, L02 | L03 | - | L04 | - | L05 |
 
-Daggers and spears are complete for every people. The biggest holes: no axe built for elves, goblins, bandits or undead, no bandit sword, no staff for any people, and nothing for ogres/trolls or the Legendary set.
+Daggers and spears are complete for every people. The biggest holes: no axe built for elves, goblins, bandits or undead (the orc and dwarf axes now have items), no bandit sword, no staff for any people, and nothing for ogres/trolls or the Legendary set.
 
 ## Not verified
 

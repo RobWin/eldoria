@@ -8,10 +8,11 @@
 	the rows of that class in the pool, so 22 daggers do not crowd out 8 hammers. Classes without a weight (e.g. bow)
 	never drop. Rows are walked in input order, so the same u and rows always give the same item.
 
-	Swords and axes exist only for human, elf, dwarf and orc, and no enemy maps to those peoples: they (like every
-	other human/elf/dwarf/orc weapon) come from chests only. The axe weight is 1 because only two axes share it: with 4
-	each axe would be 10 % of all chest weapons against about 1 % per dagger. With 1 of 17 it is about 2.9 % per axe
-	(sword 5.9 %, spear 2.2 %, hammer 1.5 %, dagger 1.3 % per item). Raise it when more axes exist.
+	Human, elf, dwarf and orc weapons have no enemy that maps to those peoples: they come from chests only (all axes, and
+	SwordOrcSlab and the other human/elf/dwarf/orc swords). Goblin and undead enemies now carry swords (SwordGoblinScrap,
+	SwordGoblinRusty, SwordUndeadGrave) beside their other classes. The axe weight is 2 because few axes share it: with 4
+	each axe would be 10 % of all chest weapons against about 1 % per dagger. With 2 of 18 and four axes it is about
+	2.8 % per axe (sword 3.3 %, spear 2.1 %, hammer 1.4 %, dagger 1.3 % per item). Re-balance when more axes exist.
 ]]
 
 type Row = { id: string, people: string, weaponType: string, [string]: any }
@@ -37,7 +38,7 @@ WeaponLoot.DROP_CHANCE = {
 	undead = 0.06,
 } :: { [string]: number }
 
-WeaponLoot.CLASS_WEIGHTS = { dagger = 5, spear = 3, hammer = 2, sword = 6, axe = 1 } :: { [string]: number }
+WeaponLoot.CLASS_WEIGHTS = { dagger = 5, spear = 3, hammer = 2, sword = 6, axe = 2 } :: { [string]: number }
 
 local function isFinite(n: any): boolean
 	return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge

@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Fifty-four item-backed tool definitions: eight hand-made (Shortbow and HuntingCrossbow: placeholder values, granted only by the Studio-only bow test kit, no authored model wired) and 46 generated hammer/spear/dagger/sword/axe placeholders from WeaponDefs with prototype builds; generic primitive Handle/Blade fallback unless a reviewed Tool template is supplied. INTERIM: IronSword alone may instead get a code-built Handle from the uploaded Blender longsword v3 mesh (EldoriaVisualStatus=CodeMesh) once the server preloaded it; before that, or after a failed or timed-out load, the prototype is used. Studio evidence for the prototype geometry does not cover this mesh. No distinct authored weapon mesh verified; bow, shield, armor, quiver, backpack and race-specific weapon sets are target content.
+Sixty item-backed tool definitions: eight hand-made (Shortbow and HuntingCrossbow: placeholder values, granted only by the Studio-only bow test kit, no authored model wired) and 52 generated hammer/spear/dagger/sword/axe placeholders from WeaponDefs with prototype builds; generic primitive Handle/Blade fallback unless a reviewed Tool template is supplied. INTERIM: IronSword alone may instead get a code-built Handle from the uploaded Blender longsword v3 mesh (EldoriaVisualStatus=CodeMesh) once the server preloaded it; before that, or after a failed or timed-out load, the prototype is used. Studio evidence for the prototype geometry does not cover this mesh. No distinct authored weapon mesh verified; bow, shield, armor, quiver, backpack and race-specific weapon sets are target content.
 
 | Item ID | Damage | Harvest bonus | Recipe / acquisition |
 | --- | ---: | ---: | --- |
