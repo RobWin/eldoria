@@ -104,6 +104,11 @@ local expected = {
 	"src/client/WeatherApplier.luau",
 	"src/client/EldoriaWeatherApplier.client.luau",
 	"src/server/ExpeditionRun.luau",
+	"src/server/ExpeditionPrototypeController.luau",
+	"src/server/EldoriaExpeditionPrototype.server.luau",
+	"src/client/EldoriaExpeditionHud.client.luau",
+	"src/shared/Eldoria/ExpeditionLoot.luau",
+	"tests/shared/ExpeditionPrototypeCases.luau",
 	"src/server/TelemetryEvents.luau",
 	"src/server/Telemetry.luau",
 	"src/server/PlayerLoadGate.luau",
@@ -125,6 +130,8 @@ local expected = {
 	"src/server/TelemetryStudioLog.luau",
 	"tests/shared/TelemetryGameplayCases.luau",
 	"tests/engine/TelemetryEnumTests.luau",
+	"src/shared/Eldoria/ChestPlacement.luau",
+	"tests/shared/ChestPlacementCases.luau",
 }
 
 local missing = {}

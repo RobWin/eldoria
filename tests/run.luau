@@ -1131,6 +1131,17 @@ for _, case in ipairs(require("./shared/ExpeditionRunCases")) do
 	table.insert(suites, { case = case, subject = expeditionRun })
 end
 
+-- Studio-only expedition prototype: pure controller on the real ExpeditionRun, plus a source guard.
+local expeditionPrototypeSubject = {
+	controller = loadPure("src/server/ExpeditionPrototypeController.luau", "ExpeditionPrototypeController"),
+	run = expeditionRun,
+	loot = loadPure("src/shared/Eldoria/ExpeditionLoot.luau", "ExpeditionLoot"),
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/ExpeditionPrototypeCases")) do
+	table.insert(suites, { case = case, subject = expeditionPrototypeSubject })
+end
+
 -- Pure telemetry core (#19, ADR 0023); fake adapter and clock, not wired, no AnalyticsService.
 local telemetryEvents = luau.load(fs.readFile("src/server/TelemetryEvents.luau"), {
 	debugName = "TelemetryEvents",
@@ -1448,6 +1459,12 @@ for _, case in ipairs(require("./shared/WeaponInstancesCases")) do
 			listAll = listAll,
 		},
 	})
+end
+
+-- Loot chest placement (pure, fake probes): no chest floats on a canopy, roof or slope.
+local chestPlacement = loadPure("src/shared/Eldoria/ChestPlacement.luau", "ChestPlacement")
+for _, case in ipairs(require("./shared/ChestPlacementCases")) do
+	table.insert(suites, { case = case, subject = chestPlacement })
 end
 
 local passed, failed = 0, 0
