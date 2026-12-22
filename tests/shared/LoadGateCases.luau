@@ -110,7 +110,7 @@ local cases: { Case } = {
 			local fnAt = string.find(port, "function Port.startCombat()", 1, true)
 			expect(fnAt ~= nil, "startCombat present")
 			local setAt = string.find(port, "systems.LoadGate).set(Port.isLoaded)", fnAt, true)
-			local startAt = string.find(port, "combat.start()", fnAt, true)
+			local startAt = string.find(port, "combat.start(", fnAt, true)
 			expect(setAt ~= nil and startAt ~= nil, "install and start present")
 			expect(setAt < startAt, "gate installed before combat.start()")
 		end,

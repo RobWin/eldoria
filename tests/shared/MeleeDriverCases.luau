@@ -310,6 +310,8 @@ local cases: { Case } = {
 				sword = 3,
 				axe = 2,
 				hammer = 2,
+				dagger = 3,
+				spear = 3,
 			}
 			local counts: { [string]: number } = {}
 			eachStep(s.animations, function(weaponType, index, step)
