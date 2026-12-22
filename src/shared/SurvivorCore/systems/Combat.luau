@@ -386,7 +386,11 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 	fireResult(player, { ok = true, source = "bow", hit = hit, path = path })
 end
 
-function Combat.start(_options: { [string]: any }?)
+-- Boot options: `options.bow == true` (strict boolean; "true", 1 and absent all stay closed) is the
+-- only way to create and listen on the BowDraw / BowRelease remotes (SC-03: no unused client-fireable
+-- bow handlers). Melee (CombatSwing) and CombatResult are always registered. The first call wins:
+-- a later start() returns early and never enables the bow path afterwards.
+function Combat.start(options: { [string]: any }?)
 	if started then
 		return
 	end
@@ -398,17 +402,19 @@ function Combat.start(_options: { [string]: any }?)
 	Remotes.event("CombatSwing").OnServerEvent:Connect(function(player)
 		onMeleeSwing(player)
 	end)
-	Remotes.event("BowDraw").OnServerEvent:Connect(function(player)
-		-- Validated like every other client-driven entry point: only a living player holding a bow
-		-- may open a draw (the timestamp feeds the release's damage scaling).
-		if not isAlive(player) or not equippedWeapon(player, "bow") then
-			return
-		end
-		drawStart[player] = os.clock()
-	end)
-	Remotes.event("BowRelease").OnServerEvent:Connect(function(player, targetPoint, clientAlpha)
-		onBowRelease(player, targetPoint, clientAlpha)
-	end)
+	if options ~= nil and options.bow == true then
+		Remotes.event("BowDraw").OnServerEvent:Connect(function(player)
+			-- Validated like every other client-driven entry point: only a living player holding a bow
+			-- may open a draw (the timestamp feeds the release's damage scaling).
+			if not isAlive(player) or not equippedWeapon(player, "bow") then
+				return
+			end
+			drawStart[player] = os.clock()
+		end)
+		Remotes.event("BowRelease").OnServerEvent:Connect(function(player, targetPoint, clientAlpha)
+			onBowRelease(player, targetPoint, clientAlpha)
+		end)
+	end
 
 	Players.PlayerRemoving:Connect(function(player)
 		lastSwing[player] = nil

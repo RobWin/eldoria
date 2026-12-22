@@ -1,8 +1,10 @@
 # Melee animation (BB-045)
 
-Client presentation for sword, axe, hammer and dagger swings, PC first (mouse click via `Tool.Activated`; no touch, gamepad
+> Ranged weapons (bow, crossbow) are not covered here: see [RANGED-ANIMATION.md](RANGED-ANIMATION.md) (design proposal, nothing implemented).
+
+Client presentation for sword, axe, hammer, spear and dagger swings, PC first (mouse click via `Tool.Activated`; no touch, gamepad
 or Input Action System yet). SurvivorCore Combat stays the single damage authority and no remote is added.
-Status: code exists, no authored animation exists. Sword, axe, hammer and dagger steps run ONE procedural driver at runtime
+Status: code exists, no authored animation exists. Sword, axe, hammer, spear and dagger steps run ONE procedural driver at runtime
 (no upload needed): `MeleePoseDriver` samples the R15 pose data in `MeleePoseData.luau` and `MeleeAnimator`
 writes the joint Transforms. The procedural driver ran in Studio on 2026-12-20/21 (see Studio round on the merged build below); the look is still only checked in single-instant stills.
 Earlier Studio checks used placeholders only: first against a fake server, then in a scratch place against the
@@ -25,7 +27,7 @@ Magic staff (cast gesture, held stance): scope and open decisions in [CASTING-AN
 - `src/shared/Eldoria/MeleeCombo.luau`: pure combo state machine (tested in `tests/shared/MeleeComboCases.luau`).
 - `src/shared/Eldoria/MeleeAnimations.luau`: per `weaponType` and combo step
   `{animationId, hitDelay, duration, procedural}`; no require (loaded standalone in tests).
-- `src/shared/Eldoria/MeleePoseData.luau`: the ten R15 swings (sword 3, axe 2, hammer 2, dagger 3) as pose data plus `validate` and a linear
+- `src/shared/Eldoria/MeleePoseData.luau`: the thirteen R15 swings (sword 3, axe 2, hammer 2, spear 3, dagger 3) as pose data plus `validate` and a linear
   `sample` (tested in `tests/shared/MeleePoseDataCases.luau`). Read by the driver at runtime and by the Studio builder.
 - `src/shared/Eldoria/MeleePoseDriver.luau`: pure sampler `evaluate(weaponType, stepIndex, elapsed)`,
   `weight(elapsed, duration, fadeIn, fadeOut)`, `stepDuration`, `markers`, `ease` (tested in
@@ -38,8 +40,8 @@ Magic staff (cast gesture, held stance): scope and open decisions in [CASTING-AN
   (see Character joint writer below; tested in `tests/shared/CharacterJointWriterCases.luau`).
 - `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; creates one writer per character and
   injects it into `MeleeAnimator.new` (otherwise unchanged).
-- `ItemData.weaponType` (`sword` or `axe`; `dagger` and `hammer` have data but no item yet) selects the config; pickaxe, staff and others have none and keep `toolslash`.
-  `MeleeAnimations`, `MeleePoseData` and `WeaponGrips` also define `hammer`, but no item carries it yet (see Warhammer below).
+- `ItemData.weaponType` (`sword` or `axe`) selects the config; pickaxe, staff and others have none and keep `toolslash`.
+  `MeleeAnimations`, `MeleePoseData` and `WeaponGrips` also define `hammer`, `spear` and `dagger`, but no item carries any of them yet (see Warhammer, Spear and Dagger below).
 
 ## Procedural driver (runtime default)
 
@@ -90,7 +92,7 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
 
 - Data: `src/shared/Eldoria/WeaponGrips.luau` (pure, numbers only, no CFrame): per `ItemData.weaponType`
   `gripPitchDeg`, `gripPosX/Y/Z`. `sword`, `axe`, `hammer` and `dagger` = -70 deg, no offset (blade about 19-20 deg forward of
-  vertical); the dagger has `gripPosZ = 0` (short blade; the code-mesh path ignores posZ); the axe and the hammer have `gripPosZ = 0.55` (1.0 -> 0 -> 0.55, see Axe below; hammer: Warhammer below). `get()` returns a copy; any other
+  vertical); the dagger has `gripPosZ = 0` (short blade; the code-mesh path ignores posZ); the axe and the hammer have `gripPosZ = 0.55` (1.0 -> 0 -> 0.55, see Axe below; hammer: Warhammer below); the spear (presentation only) has -20 deg and `gripPosZ = 2` (Spear below). `get()` returns a copy; any other
   value (nil, unknown, non-string) returns `LEGACY` = -50 deg, no offset, i.e. exactly the old grip, without error.
 - Use: `makeToolInstance` in `src/server/EldoriaServer.server.luau` composes
   `CFrame.new(gripPosX, gripPosY, gripPosZ) * CFrame.Angles(rad(gripPitchDeg), 0, 0)` in the two prototype branches
@@ -147,7 +149,7 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   frozen pre-twist sword_2 data), tolerance 2 deg; totals 51.2 / 59.9 deg. The sampling phase alone moves the
   model by up to 7 deg (sword_1 28.4-35.1, sword_2 43.8-47.5). Limit checked on the current twisted sword_2:
   <= 45 deg/frame over the whole step and separately over the recovery (29.4).
-- Axe (prototype, `weaponType == "axe"` only; pickaxe and staff, and a future `hammer` item, keep the 1x1x4 + 0.6x0.6x2 build): handle 1x1x4 ->
+- Axe (prototype, `weaponType == "axe"` only; pickaxe and staff, and future `hammer` or `spear` items, keep the 1x1x4 + 0.6x0.6x2 build): handle 1x1x4 ->
   0.35 x 0.35 x 2.8 (4c555f7 -> f6ef170) -> 0.35 x 0.35 x 1.7 (this slice), head ("Blade") 0.45 x 0.45 x 1.0 at
   z -1.9 -> -1.35, `gripPosZ` 1.0 -> 0 -> 0.55. The right hand still has the head tip 2.4 studs in front of it, but
   the handle now ends 0.3 behind it (was 1.4), because Studio measured the butt touching the body. Consequence: the
@@ -323,6 +325,45 @@ Server damage code, `ItemData`, icons, loot and prices are unchanged; `hitDelay`
   mesh, no server prototype; the geometry is a prototype assumption; the model error E was calibrated on the
   sword/axe only.
 
+## Spear (presentation data only, offline FK evidence)
+
+weaponType `"spear"` exists as client presentation data only: `WeaponGrips.byType.spear`, three procedural steps in
+`MeleePoseData` / `MeleeAnimations.weapons.spear` (`resetAfter` 1.2). There is NO spear item, model or icon, so
+nothing selects it yet: `EldoriaCombat.client.luau` (about :83-84) passes `item.weaponType` to the animator and no
+catalog item has `weaponType = "spear"`. Server reach, damage and cooldown are unchanged
+(`Adapter.MELEE_RANGE = 9`, pinned in `tests/shared/WeaponGripCases.luau`). The `ItemData.luau:9` comment
+(`"sword" | "axe"`) is stale (it never listed the spear) and was left untouched on purpose.
+
+- **Assumed visual geometry** (no asset exists): shaft plus head 4.8 studs along Handle Z, tip at part-local -Z,
+  half length 2.4. The module bound `|gripPosZ| <= 2` stays; a 5.6 stud spear would need gripPosZ above it.
+- **Grip**: pitch -20, gripPosX/Y 0, gripPosZ 2.0. The butt trails 0.4 behind the fist (2.4 - 2.0); hand-to-tip reach
+  is 2.4 + 2.0 = 4.4, the same as the sword (4.4), not longer. Neutral hold: shaft 22.0 deg above horizontal, straight
+  ahead (FK, not the formula `2 - pitch`; the formula only picked the starting value).
+- **Steps** (hitDelay / duration / markers TrailOn, Hit, TrailOff, End): spear_1 straight thrust at chest height
+  0.13 / 0.5 / 0.08, 0.13, 0.28, 0.46; spear_2 quicker jab with a shorter draw 0.10 / 0.42 / 0.06, 0.10, 0.23, 0.36;
+  spear_3 horizontal sweep right to left 0.15 / 0.55 / 0.09, 0.15, 0.32, 0.52. The step forward is `LowerTorso z`
+  (-0.3 .. -0.45); there are no leg keys (see MeleePoseData NEUTRAL). Left arm: balance keys, off the shaft (one-handed).
+  Shaft elevation at contact 6.0 / 10.0 / 6.0 deg; fist travel draw -> contact 1.16 / 0.76 studs (tip 1.37 / 1.07) for the two thrusts.
+- **Handle roll** about the shaft per 1/60 s frame (model, recovery included): 1.0 / 0.7 / 5.9 deg (limit 45); total
+  rotation 4.8 / 6.0 / 15.7 deg per frame (limit 90). The generic gates (per-frame bound < 60, marker windows) apply.
+- **Clearance** (`tests/shared/WeaponGripCases.luau`, SPEAR BLOCK; samples every 1/60 s plus every keyframe, shaft
+  radius 0.1, head 0.15): lowest shaft point above the modelled ground 2.91 / 2.98 / 2.85 (target 0.3 + E);
+  distance to LowerTorso/UpperTorso 0.65 / 0.79 / 0.89 (target 0.2 + E = 0.62; spear_1 draw at t = 0.08 is the
+  tightest); thighs 1.24 / 1.42 / 1.51. MODEL_E = 0.42 is added as margin to the ground, torso and thigh targets only.
+  Arm boxes (RightUpperArm, RightLowerArm, LeftLowerArm; RightHand is the only excluded part) are NOT calibrated, so
+  E is not applied to them; the frozen result is a real penetration: shaft (radius included) vs forearm -0.28 / -0.27 /
+  -0.27 studs (butt end about 0.18 inside the forearm box, tolerance 0.02), limit -0.3. Overhang 0.4 was chosen over
+  0.25 (penetration about -0.10) to reach the sword's 4.4. A mutation case shows that pitch -70, pitch 0 and
+  gripPosZ 0.5 / 1.4 violate the assertions.
+- **Evidence level**: offline FK model only (calibrated against Studio numbers of the sword and axe, not the spear).
+  The numbers were never measured in Studio.
+
+NOT verified: any Studio run or screenshot; visual look, real spear model, mesh, icon or item (an item would need the
+`CatalogCases` weaponType whitelist (:63-70) and item count 38, the `UiKitCases` icon count, `ItemIcons` and a
+`makeToolInstance` branch); arm box sizes (default R15 widths assumed, unmeasured); lower legs and feet are not
+modelled; the left hand never holds the shaft; the head tip against the ground only through the model ground plane;
+whether pitch -20 looks right with a real model; swing speed and feel.
+
 ## Character joint writer (#68 PR2a, behaviour-preserving extraction)
 
 `src/client/CharacterJointWriter.luau` is the only module that writes character joint `Transform`s, so a later
@@ -383,12 +424,12 @@ The server drops a swing silently when it arrives less than 0.6 s after the prev
 `sendAt >= lastSendAt + 0.6 + 0.05`. A step with a shorter `hitDelay` than the previous one cannot undercut
 this. A click up to 0.40 s early is buffered and fires when ready; further early clicks are ignored; unequip,
 death or character removal cancels the buffer and a pending send. The combo advances only on accepted swings
-and restarts after `resetAfter` (1.2 s sword and axe, 1.3 s hammer) idle. A track longer than `min(duration, 0.6)` is sped up so it never
+and restarts after `resetAfter` (1.2 s sword, axe and spear, 1.3 s hammer) idle. A track longer than `min(duration, 0.6)` is sped up so it never
 outlasts the cooldown (`MeleeCombo.playbackSpeed`; track length is used only once loaded, else `duration`).
 
 ## Authoring
 
-- R15 rig, priority `Action`, not looped. Names: `sword_1..3`, `axe_1..2`, `hammer_1..2`, `dagger_1..3` (builder output).
+- R15 rig, priority `Action`, not looped. Names: `sword_1..3`, `axe_1..2`, `hammer_1..2`, `spear_1..3`, `dagger_1..3` (builder output).
 - Markers: `TrailOn` at the start of the strike, `Hit` at contact (== `hitDelay`), `TrailOff` at the end of
   the follow-through, `End` at the last keyframe; each at a keyframe time.
 - Length at most the step `duration` (0.5/0.5/0.55 sword, 0.55/0.55 axe, 0.58/0.58 hammer, 0.40/0.40/0.45 dagger) and below 0.6 s (server cooldown).
@@ -405,7 +446,7 @@ come only from the USER's upload under the game's account; agents upload nothing
 1. Open a disposable place built with `rojo build default.project.json` (or copy `MeleePoseData` and
    `MeleeAnimations` into `ReplicatedStorage.Eldoria`), add an R15 rig (Avatar > Rig Builder).
 2. Run `tools/studio/melee-pose-builder.luau` (not shipped, not mapped): `build()` validates the data against
-   `MeleeAnimations` and creates `ServerStorage.MeleePoseSequences` (`sword_1..3`, `axe_1..2`, `hammer_1..2`, `dagger_1..3`) with
+   `MeleeAnimations` and creates `ServerStorage.MeleePoseSequences` (`sword_1..3`, `axe_1..2`, `hammer_1..2`, `spear_1..3`, `dagger_1..3`) with
    KeyframeMarker instances; `toAnimSaves(rig)` copies them into the rig's `AnimSaves`. Optional in a playtest:
    `preview(name, rig)` and `probe(name, rig, times)` (engine joint `Transform` (AnimationConstraint on R15 players, Motor6D fallback) vs the sampler, C0/C1 identity
    check). The `AnimSaves` route into the Animation Editor is expected, not yet observed.
