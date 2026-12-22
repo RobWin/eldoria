@@ -54,6 +54,9 @@ local InventoryGrants = require(Eldoria:WaitForChild("InventoryGrants"))
 local InventoryProtocol = require(Eldoria:WaitForChild("InventoryProtocol"))
 local EnemyAttackProfiles = require(Eldoria:WaitForChild("EnemyAttackProfiles"))
 local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
+local MovementModifiers = require(Eldoria:WaitForChild("MovementModifiers"))
+local DodgeRules = require(Eldoria:WaitForChild("DodgeRules"))
+local BlockRules = require(Eldoria:WaitForChild("BlockRules"))
 
 local Port = {}
 
@@ -66,6 +69,17 @@ local ledgers = {}
 local gate = nil -- InventoryGate (G2b-2b-1): the grid capacity authority, installed in the vendor Inventory
 local grants = nil -- InventoryGrants on the vendor Inventory + gate (all grid-aware grant logic)
 local equipment = nil -- S2b-2b: EquipmentOwner built by Port.startEquipment (only the Port names gate/grants)
+-- Movement 2b: the armor half of the single IncomingDamage hook (installed by Port.startMovement).
+-- Identity until Port.startEquipment succeeds; reset to identity when it fails.
+local function noArmor(_p, raw)
+	return raw
+end
+local armorMitigation = noArmor
+-- Combat 3: does the player wear a shield? Same life cycle as armorMitigation.
+local function noShield(_p)
+	return false
+end
+local wearsShield = noShield
 local equipmentVisuals = nil -- S5b: EquipmentVisuals controller (display only), started after the owner
 
 local combatStarted = false
@@ -326,6 +340,83 @@ function Port.setWeaponResolver(fn)
 	return true
 end
 
+-- The gate's add order for a basket (larger footprint first), for deliveries that add one id at a time.
+function Port.addOrder(basket)
+	return gate.addOrder(basket)
+end
+
+--[[
+	Weapon records (WeaponInstances store, set by EldoriaServer): the one place that tells it where units come
+	from and go to. Without a store every call below just runs the inventory step.
+]]
+local weaponRecords = nil
+
+function Port.setWeaponRecords(store)
+	weaponRecords = store
+end
+
+-- A grant from a world source (chest, pickup, enemy loot, craft, quest): its weapons are rolled new.
+function Port.newFind(player, grant)
+	if weaponRecords == nil then
+		return grant()
+	end
+	return weaponRecords.found(player, grant)
+end
+
+-- Port.remove towards the settlement chest or the extraction stash: the records go along.
+function Port.stashRemove(player, itemId, count)
+	local function remove()
+		return Port.remove(player, itemId, count)
+	end
+	if weaponRecords == nil then
+		return remove()
+	end
+	return weaponRecords.stashRemoval(player, itemId, remove)
+end
+
+-- `grant` takes up to `count` units out of that stash: the stashed records come back with them.
+function Port.stashGrant(player, itemId, count, grant)
+	if weaponRecords == nil then
+		return grant()
+	end
+	return weaponRecords.stashGrant(player, itemId, count, grant)
+end
+
+function Port.unstash(player, itemId, count)
+	if weaponRecords then
+		weaponRecords.unstash(player, itemId, count)
+	end
+end
+
+function Port.exportWeapons(player)
+	return weaponRecords and weaponRecords.exportStash(player)
+end
+
+function Port.importWeapons(player, weapons)
+	if weaponRecords then
+		weaponRecords.importStash(player, weapons)
+	end
+end
+
+function Port.clearWeapons(player)
+	if weaponRecords then
+		weaponRecords.clearStash(player)
+	end
+end
+
+-- Every landed hit of the vendor Combat (its "combat:hit" hook).
+function Port.onCombatHit(fn)
+	if not combatStarted or type(fn) ~= "function" then
+		return false
+	end
+	local root = ReplicatedStorage:FindFirstChild("SurvivorCore")
+	if not root then
+		return false
+	end
+	require(root.foundation.Hooks).on("combat:hit", fn)
+	return true
+end
+
 --[[
 	Layer 3a: SurvivorCore Crafting is the crafting authority. Requires Port.start() (Crafting
 	consumes and produces through the Inventory system). Recipes come from ItemData.Recipes via
@@ -426,8 +517,10 @@ function Port.craft(player, recipeId)
 	if not can then
 		return false, reason or "unknown"
 	end
-	local ok, code = grants.craft(player, Recipes.get(recipeId), function()
-		return Crafting.craft(player, recipeId)
+	local ok, code = Port.newFind(player, function()
+		return grants.craft(player, Recipes.get(recipeId), function()
+			return Crafting.craft(player, recipeId)
+		end)
 	end)
 	if ok then
 		return true
@@ -801,7 +894,9 @@ function Port.startQuests(onRewarded)
 					if ledgers[player] == nil or player.Parent == nil then
 						return 0
 					end
-					local placed = Port.add(player, itemId, count)
+					local placed = Port.newFind(player, function()
+						return Port.add(player, itemId, count)
+					end)
 					return placed and count or 0
 				end
 			)
@@ -1086,7 +1181,7 @@ end
 	  3. require(shared.MovementConfig) defines the "Movement" section, then
 	     Config.override("Movement", Adapter.MOVEMENT_CONFIG) (conservative values, see the Adapter).
 	  4. movement.start(). Every client-fireable remote it creates except Adapter.MOVEMENT_REMOTES
-	     (SprintIntent: boolean only, vendor Movement.luau:199-208) is destroyed and asserted absent;
+	     (SprintIntent, StanceIntent and BlockIntent: boolean only; DodgeIntent: no payload; vendor Movement.start) is destroyed and asserted absent;
 	     the allowlisted ones are asserted present.
 	  5. Race speed: applySpeedFactor on every CharacterAdded and whenever the character's RaceId
 	     attribute changes (EldoriaRaceSystem applyRace). The vendor tick multiplies its base speed
@@ -1094,6 +1189,21 @@ end
 	     WalkSpeedMult survives. The vendor compares and writes WalkSpeed against base * factor (spawn
 	     write, tracking and tick guard), so a raw or lower value (any handler order, a factor arriving
 	     after the spawn write) is corrected by the next 0.1 s tick.
+	  6. Movement 2a (sneak, hit-slow, limp): MovementModifiers.validate(DEFAULTS) is part of step 1;
+	     SpeedModifier.set installs the provider BEFORE movement.start(). The provider composes the
+	     authoritative stance (movement.isSneaking), the per-player hit-slow state and the limp from
+	     Humanoid Health/MaxHealth (read per tick, no HealthChanged connection). Hit-slow is
+	     triggered by Hooks listeners on "mob:attack" (ctx.player) and "combat:hit" (player victim)
+	     with damage > 0 and a live target; hit-slow does NOT use IncomingDamage (that hook runs before
+	     TakeDamage; it carries i-frames and armor, step 7). The hit-slow state is dropped on respawn and PlayerRemoving.
+	  7. Movement 2b (dodge): DodgeRules.validate(DEFAULTS) is part of step 1; DodgeProvider.set
+	     installs the rules BEFORE movement.start() (DodgeIntent, payload-free, is the third
+	     allowlisted remote). This function is the ONLY IncomingDamage.set caller: the hook returns 0
+	     while movement.isDodging(player) (i-frames) or when movement.tryBlock stops the hit with the
+	     raised shield (Combat 3: BlockRules via BlockProvider, wearsShield from Port.startEquipment),
+	     otherwise armorMitigation(player, raw),
+	     which Port.startEquipment fills in (identity until then). A dodged hit deals 0 damage, so
+	     hit-slow (damage > 0) does not trigger; mob:attack / combat:hit still fire with damage 0.
 	No HipHeight/AutoRotate/MaxHealth/Health/WalkSpeed/JumpPower writes here. Energy is never lethal
 	and is session-only. Runtime behaviour is UNVERIFIED in Studio.
 ]]
@@ -1113,6 +1223,21 @@ function Port.startMovement()
 		if #problems > 0 then
 			warn("[Eldoria] SurvivorCore movement config invalid: " .. table.concat(problems, ", "))
 			error("movement config rejected: " .. #problems)
+		end
+		local modifierCfg = MovementModifiers.DEFAULTS
+		local modifierProblems = MovementModifiers.validate(modifierCfg)
+		if #modifierProblems > 0 then
+			error("movement modifier config rejected: " .. table.concat(modifierProblems, ", "))
+		end
+		local dodgeCfg = DodgeRules.DEFAULTS
+		local dodgeProblems = DodgeRules.validate(dodgeCfg)
+		if #dodgeProblems > 0 then
+			error("dodge config rejected: " .. table.concat(dodgeProblems, ", "))
+		end
+		local blockCfg = BlockRules.DEFAULTS
+		local blockProblems = BlockRules.validate(blockCfg)
+		if #blockProblems > 0 then
+			error("block config rejected: " .. table.concat(blockProblems, ", "))
 		end
 		for name in pairs(Adapter.MOVEMENT_STAT_NAMES) do
 			local def = SurvivalStats.getDefinition(name)
@@ -1138,6 +1263,73 @@ function Port.startMovement()
 			end
 		end
 		local movement = require(root.systems.Movement)
+
+		-- Movement 2a: hit-slow state per player ([Player] = MovementModifiers state).
+		local hitSlow = {}
+		local function noteHit(player)
+			if not (typeof(player) == "Instance" and player:IsA("Player") and player.Parent ~= nil) then
+				return
+			end
+			local character = player.Character
+			local hum = character and character:FindFirstChildOfClass("Humanoid")
+			if not (hum and hum.Health > 0) then
+				return
+			end
+			local slowState = hitSlow[player] or MovementModifiers.newState()
+			hitSlow[player] = slowState
+			MovementModifiers.onHit(slowState, os.clock(), modifierCfg)
+		end
+		local function dealtDamage(ctx)
+			return type(ctx) == "table" and type(ctx.damage) == "number" and ctx.damage > 0
+		end
+		local hooks = require(root.foundation.Hooks)
+		hooks.on("mob:attack", function(ctx)
+			if dealtDamage(ctx) then
+				noteHit(ctx.player)
+			end
+		end)
+		hooks.on("combat:hit", function(ctx)
+			if dealtDamage(ctx) and typeof(ctx.victim) == "Instance" then
+				noteHit(Players:GetPlayerFromCharacter(ctx.victim))
+			end
+		end)
+		Players.PlayerRemoving:Connect(function(player)
+			hitSlow[player] = nil
+		end)
+
+		require(root.systems.SpeedModifier).set(function(player, hum, now)
+			local maxHealth = hum.MaxHealth
+			local hpFraction = if maxHealth > 0 then hum.Health / maxHealth else 1
+			return MovementModifiers.compose({
+				sneaking = movement.isSneaking(player),
+				hpFraction = hpFraction,
+				now = now,
+				state = hitSlow[player],
+			}, modifierCfg)
+		end)
+		require(root.systems.DodgeProvider).set(DodgeRules, dodgeCfg)
+		require(root.systems.BlockProvider).set(BlockRules, blockCfg, function(player)
+			return wearsShield(player)
+		end)
+		-- The single incoming-damage hook: i-frames, then the shield block, then armor (the last two need
+		-- startEquipment).
+		require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition)
+			if movement.isDodging(player) then
+				return 0
+			end
+			if movement.tryBlock(player, raw, attackerPosition) then
+				return 0
+			end
+			return armorMitigation(player, raw)
+		end)
+		-- Combat 3: no attack while rolling, recovering, blocking or after a guard break.
+		if Combat ~= nil then
+			Combat.setAttackGate(movement.canAttack)
+			-- An accepted dodge ends an open bow draw: no charging through a roll.
+			movement.setDodgeListener(function(player)
+				Combat.cancelDraw(player, "dodged")
+			end)
+		end
 		movement.start()
 		remotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
 		assert(remotes, "SurvivorCoreRemotes missing after Movement.start")
@@ -1155,6 +1347,7 @@ function Port.startMovement()
 
 		local function watch(player)
 			local function onCharacter(character)
+				hitSlow[player] = nil -- a new life starts without hit-slow
 				character:GetAttributeChangedSignal("RaceId"):Connect(function()
 					applySpeedFactor(character)
 				end)
@@ -1176,7 +1369,7 @@ function Port.startMovement()
 	end
 	movementStarted = true
 	print(
-		"[Eldoria] SurvivorCore movement online (Layer 6: sprint + Energy, race speed factor, SprintIntent only)."
+		"[Eldoria] SurvivorCore movement online (Layer 6: sprint + Energy, race speed factor; Movement 2a: sneak, hit-slow, limp; Movement 2b: dodge + i-frames; Combat 3: shield block; SprintIntent + StanceIntent + DodgeIntent + BlockIntent only)."
 	)
 	return true
 end
@@ -1571,17 +1764,32 @@ function Port.startEquipment(worldDeps)
 				end
 			end,
 		})
-		-- S3: armor reduces only damage a player receives (mob hits, PvP) via the vendor hook.
+		-- S3: armor reduces only damage a player receives (mob hits, PvP). Movement 2b: the single
+		-- incoming-damage hook lives in Port.startMovement (i-frames first); this only fills its armor half.
 		local owned = equipment
-		require(ReplicatedStorage.SurvivorCore.systems.IncomingDamage).set(function(p, raw)
+		armorMitigation = function(p, raw)
 			if not ready(p) or owned == nil then
 				return raw
 			end
 			return core.mitigate(raw, owned.totalArmor(p))
-		end)
+		end
+		wearsShield = function(p)
+			if not ready(p) or owned == nil then
+				return false
+			end
+			for _, piece in ipairs(owned.view(p)) do
+				local def = ItemData.Items[piece.itemId]
+				if piece.slot == "offhand" and def ~= nil and def.canBlock == true then
+					return true
+				end
+			end
+			return false
+		end
 	end)
 	if not ok then
 		equipment = nil
+		armorMitigation = noArmor
+		wearsShield = noShield
 		warn("[Eldoria] equipment failed to start: " .. tostring(err))
 		return false
 	end

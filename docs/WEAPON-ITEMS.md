@@ -14,17 +14,21 @@ Status: implemented as code and Lune tests; **nothing verified in Studio**. All 
 
 ## Instances (session only)
 
-`src/server/WeaponInstances.luau` (pure, `ItemRules` and the rows injected) gives every owned unit of the 52 `WeaponDefs` items a server-side record `{ uid, itemId, rarity, damageRoll, condition, rev, schemaVersion }`. Legacy tools (IronSword, OldSword, WoodenSword, StoneAxe, pickaxe, staff) and the bow have none. Saves are off: records are lost when the server ends.
+`src/server/WeaponInstances.luau` (pure, `ItemRules` and the rows injected) keeps a server-side record `{ uid, itemId, rarity, damageRoll, condition, rev, schemaVersion }` for every owned unit of the 52 `WeaponDefs` items. Legacy tools (IronSword, OldSword, WoodenSword, StoneAxe, pickaxe, staff) and the bow have none. Saves are off: "forever" means the session, including every place change.
 
 - **Rarity:** ordinary weights Common 60, Uncommon 25, Rare 11, Epic 3.5, Legendary 0. The table is checked at start; a bad one disables the whole layer (warning, definition damage) and never reaches `ItemRules.rollRarity`. If the roller still returned Legendary: one reroll, then Epic.
 - **Damage:** `damageRoll` is an integer in [round(0.85 D), round(1.15 D)], D = `ItemData.Damage`. This is an interim range for the fixed 0.6 s cooldown; the row fields `damageMin/Max` are still not used. Effective damage = `max(1, round(scaledStat(damageRoll, rarity) * effectiveStatMult(condition)))`.
-- **Determinism rule:** a record depends only on (salt, UserId, itemId, k), and the pool of an item is exactly k = 1..owned count. When the count drops the highest k goes first; when it rises again the same record returns. Drop and retake, death, respawn, rejoining and a move between hub and realm therefore cannot reroll. k counts units held, not physical pieces: holding another number of one item can change its best roll. The salt is a fixed server-only constant (`WeaponInstances.SALT`, readable in the source, acceptable while nothing is saved or traded) and is not in the uid (`wi-<UserId>-<itemId>-<k>`), a log or an attribute.
-- **Best record:** the held weapon uses the best owned record of its itemId (rarity, then `damageRoll`, then lower k), because only one Tool per itemId is materialised.
-- **Cap:** 64 records per player, ranked by itemId and k, independent of the pickup order. Units beyond it have no record and use the definition damage.
+- **Records, not derivation:** a record is rolled once, from a random server salt and a running number per player (uid `wi-<UserId>-<itemId>-<n>`; the salt never leaves the server). Per player the store keeps three places: **held** (the inventory), **stash** (settlement chest, extraction stash, travelling stash) and **loose** (left the inventory in this place: dropped, died; at most 64, oldest out first). When fewer units are held the worst records go to loose (broken first, then lowest rarity and roll); when more are held they come back from loose, newest first, so drop and retake cannot reroll and wear stays.
+- **New finds:** chests, pickups, enemy loot, crafting and quest rewards roll a new record (`Port.newFind`), even while a dropped one lies in loose. Bag pickups, rollbacks and refunds take from loose first. A weapon picked up by another player rolls anew for them.
+- **Stash and travel:** depositing, extracting and the departure packing move records into the stash (`Port.stashRemove`); taking out of the chest or the arrival delivery brings the newest ones back (`Port.stashGrant`). Between places they travel as rarity, damage roll and durability (ADR 0024).
+- **Wear:** each landed melee hit wears the record that swung by `ItemRules.WEAR.hit`. Broken (durability 0) halves the damage; the weapon is never destroyed and there is no repair yet. The owner is told once at 25 % and once when it breaks. Harvest tools and legacy tools do not wear.
+- **Best record:** the held weapon uses the best owned record of its itemId (unbroken first, then rarity, `damageRoll`, earlier roll), because only one Tool per itemId is materialised.
+- **Notice:** a new weapon and one coming out of the stash is named with rarity, damage and durability ("Rare Dagger, damage 21, 78/102"); there is no other display yet.
+- **Cap:** 64 records per player (held plus stash) for new rolls; it never removes a record. Units beyond it use the definition damage. Records arriving from another place may reach 128.
 - **Combat:** the server installs the resolver through `SurvivorCorePort.setWeaponResolver` into `Combat.setWeaponResolver`. Only melee damage changes; range and cooldown do not. A missing, throwing or out-of-range result (outside 1..10000) keeps the definition damage.
 - **Tool attribute `Rarity`:** display only, set when the Tool is made; it is not refreshed if a better unit is picked up while the Tool exists. The resolver never reads it.
 
-Limits: which physical unit leaves is not tracked, so dropping "the bad one" always drops the highest k. Two pickups at the same k share one roll in a session, and another player who picks up a dropped weapon gets a roll of their own. No persistence, wear events, repair, affixes, Rare+ names or visual states. The broken multiplier (x0.5) exists but nothing wears weapons yet; the determinism rule recreates records fresh, so wear needs the instance carrier (slice 2a) first. The generator is a game roll, not cryptography.
+Limits: which physical unit leaves is not tracked, so dropping "the bad one" always drops the worst record. Records do not follow a ground bag to another player: who picks it up gets a fresh roll, and the old records stay with the previous owner's loose list. No persistence, repair, affixes, Rare+ names or visual states. The generator is a game roll, not cryptography.
 
 ### Tooltip payload (contract for issue #93)
 
@@ -46,6 +50,26 @@ The server BindableFunction `EldoriaGetWeaponTooltip` in ServerStorage, invoked 
 Approved Studio template > code mesh (`CodeWeaponMeshes` + `WeaponDefs.codeMeshEntry`) > prototype. Until a `meshId` exists the prototype builds are used (spear, hammer, dagger have simple parts, all grips come from `WeaponGrips`). Swords and axes use the fixed inline prototypes of `makeToolInstance`: every sword is the same 5.1-stud build and every axe the same 2.7-stud build, so the prototype length does **not** match the models (e.g. arming sword 3.7, dwarf short sword 2.9, cleaver 4.471).
 
 Per-item grip roll: `WeaponGrips.byItem` has one entry, `AxeOrcCleaver = { gripRollDeg = 180 }`, because the cleaver model has its edge on +Y while the hatchet edge is on -Y (the forward edge) and needs none. Animation aliases: `MeleeAnimations.itemAnimationType` (empty). Four models (hatchet, cleaver, war axe, bearded axe) have a grip off the mesh centre line: `gripPosY` (hatchet +0.174, cleaver -0.173 studs) goes through `codeMeshEntry` into `Tool.Grip`; it does not affect prototypes. All grip offsets and the edge direction are predictions from the model specs.
+
+## Enemy weapons (T8)
+
+Humanoid enemies built by `CreatureFactory` hold the visual of a weapon item instead of the built-in part weapon, in every place that spawns them. `src/server/EnemyWeapons.luau` (pure) holds the mapping; `attachEnemyWeapon` in `EldoriaServer` builds and welds the parts.
+
+| Enemy | Weapon item | Hands |
+| --- | --- | --- |
+| Goblin | DaggerGoblin | 1 |
+| Kobold | HammerGoblinClubhammer | 1 |
+| Bandit | DaggerBandit or SpearBandit, fixed by the rounded spawn position | 1 |
+| Skeleton | SwordUndeadGrave | 1 |
+| Bandit Captain (boss) | HammerBanditMace | 1 |
+| Goblin Warlord (boss) | SpearGoblin | 1 |
+| Grave Knight (boss) | HammerUndeadGravemaul | 2, the shield is removed |
+
+- The visual follows the player precedence (approved template, code mesh, prototype) and the same grip data. No row has a `meshId` yet, so all of them show prototype parts; after an upload the code mesh is used without a further change. An enemy that spawns before the mesh preload has finished keeps the prototype until it dies.
+- The parts sit in the folder `HeldWeapon` of the enemy model and are welded to its `Body`, so they follow the body animation and disappear with the model. They are massless and take no part in collision, touch or queries. There is no Tool and no item attribute, so nothing can be picked up.
+- An unknown enemy or boss name, a missing row or a failed build keeps the built-in part weapon. Approved creature templates are not changed.
+- **Look only:** enemy damage, reach, attack timing and animation are unchanged, and no weapon stats apply to enemies. Drops are unchanged too: the dropped weapon is rolled separately and may differ from the held one.
+- **Not verified in Studio:** the grip alignment in the hanging fist, the look during the lunge, the sizes (the prototype sword is 5.1 studs long, the spears 4.8) and clearance to the ground and body.
 
 ## How to add the asset id after the upload
 

@@ -267,7 +267,14 @@ tests only; not verified in Studio. SC-03 stays open.
 - **Release**: refused unless character, Tool instance, item id and ledger still match and the cooldown is over. This
   check reads current state and does not rely on signals. The draw is consumed first, then one arrow is spent, then the
   cooldown starts. A refused release costs nothing and ends the draw.
-- **Cancellation policy**: release, death, respawn, unequip or Tool swap, disconnect and expiry all go through one
+- **Attack gate**: `BowDraw` and `BowRelease` ask the same gate as melee (`Combat.setAttackGate`, the port installs
+  `Movement.canAttack`): refused with `attack_locked` while blocking, rolling, recovering or guard broken. A release
+  refused this way ends the draw and costs nothing.
+- **Dodge**: an accepted dodge ends an open draw at once (`Combat.cancelDraw`, `cancelled` with reason `dodged`), so a
+  shot cannot be charged through a roll. A refused dodge leaves the draw alone.
+- **Shield**: block and bow share the right mouse button. Every ranged weapon (`RangedWeapon.isRanged`) must be
+  `twoHanded`, which excludes an offhand shield, so there is no extra shield rule; a test checks every item.
+- **Cancellation policy**: release, dodge, death, respawn, unequip or Tool swap, disconnect and expiry all go through one
   function that drops the draw, its listeners and timer, and the replicated attribute. A draw expires after 10 s or
   twice the bow's draw time, whichever is longer (placeholder, owner decision: how long may a player hold?).
 - **Replicated state**: character attribute `EldoriaBowDrawStart` (server time of the accepted draw), nil when not
@@ -279,9 +286,10 @@ tests only; not verified in Studio. SC-03 stays open.
   dropped: a client starts its draw animation only on `drawing` and otherwise times out locally.
 - **Not done**: request ids, a minimum draw time, aim angle limits, the nock origin, a Studio run with real signals.
 
-Tests: `tests/shared/BowConfigCases.luau` (3), `tests/shared/BowDrawCases.luau` (14) and the changed
+Tests: `tests/shared/BowConfigCases.luau` (3), `tests/shared/BowDrawCases.luau` (16) and the changed
 `tests/shared/CombatBowGateCases.luau`, all on the real `Combat.luau` with a fake clock, scheduler, signals, Tools and
-ledger (`lune run tests/run.luau`). The port wiring is covered by a source-text guard only.
+ledger (`lune run tests/run.luau`). The bow start wiring of the port is covered by a source-text guard only; the dodge
+wiring also by `tests/shared/PortMovementCases.luau` (real Port and Movement, stubbed Combat).
 
 ### Slice 3b status (data and Studio-only test kit)
 

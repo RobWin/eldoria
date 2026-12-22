@@ -384,7 +384,11 @@ local cases: { Case } = {
 			)
 			assert(string.find(server, "SurvivorCorePort.harvest(", 1, true), "server must call Port.harvest")
 			assert(string.find(server, "SurvivorCorePort.adoptNode(", 1, true), "server must adopt nodes")
-			assert(string.find(server, 'node:SetAttribute("_HP", 1)', 1, true), "restore must reset _HP")
+			local nodeService = io.read("src/server/ResourceNodeService.luau")
+			assert(
+				string.find(nodeService, 'node:SetAttribute("_HP", 1)', 1, true),
+				"the respawn must reset _HP"
+			)
 			assert(not string.find(server, "Depleted", 1, true), "Depleted attribute logic must be gone")
 			assert(not string.find(server, "Remotes.HarvestSwing", 1, true), "no swing remote use")
 
@@ -825,7 +829,7 @@ local cases: { Case } = {
 				"Adapter.payQuestReward(\n\t\t\t\tguard,\n\t\t\t\tplayer.UserId,\n\t\t\t\tquestId,\n\t\t\t\trewards,"
 			)
 			-- G2b-2b-1: Port.add is all or nothing (true | false, code); the closure maps it to count or 0.
-			local addAt = at("local placed = Port.add(player, itemId, count)")
+			local addAt = at("return Port.add(player, itemId, count)")
 			assert(at("return placed and count or 0") > addAt, "reward closure maps the boolean to a count")
 			local reportAt = at("onRewarded(player, questId, payout)")
 			assert(guardAt < hook and hook < payAt and payAt < addAt and addAt < reportAt, "reward flow")
@@ -1518,14 +1522,151 @@ local cases: { Case } = {
 				not string.find(vendor, "humanoid.JumpPower = c.Movement.JumpPower", 1, true),
 				"raw spawn write"
 			)
-			-- The remote contract the Eldoria client relies on: one boolean-only SprintIntent remote.
+			-- The remote contract the Eldoria clients rely on: boolean-only SprintIntent and StanceIntent.
 			local _, events = string.gsub(vendor, "Remotes%.event%(", "")
-			assert(events == 1, "SurvivorCore Movement must create exactly one remote")
+			assert(events == 4, "SurvivorCore Movement must create exactly four remotes")
+			assert(string.find(vendor, 'Remotes.event("BlockIntent")', 1, true), "BlockIntent remote")
+			assert(
+				string.find(vendor, 'if typeof(wantsToBlock) ~= "boolean" then', 1, true),
+				"BlockIntent must accept a boolean only"
+			)
 			assert(string.find(vendor, 'Remotes.event("SprintIntent")', 1, true), "SprintIntent remote")
 			assert(
 				string.find(vendor, 'if typeof(wantsToSprint) ~= "boolean" then', 1, true),
 				"SprintIntent must accept a boolean only"
 			)
+			-- Movement 2a: StanceIntent is an absolute boolean; entering sneak is refused while dead or
+			-- before the profile is loaded; the stance is published on the character, not the Humanoid.
+			assert(string.find(vendor, 'Remotes.event("StanceIntent")', 1, true), "StanceIntent remote")
+			assert(
+				string.find(vendor, 'if typeof(wantsToSneak) ~= "boolean" then', 1, true),
+				"StanceIntent must accept a boolean only"
+			)
+			assert(
+				string.find(vendor, "local LoadGate = require(script.Parent.LoadGate)", 1, true),
+				"LoadGate"
+			)
+			assert(string.find(vendor, "if not LoadGate.allows(player) then", 1, true), "stance load gate")
+			-- Movement 2b: DodgeIntent is payload-free; refused when dead/unspawned, before load, on
+			-- cooldown or without Energy; Energy spent exactly once through SurvivalStats.adjust and the
+			-- regen delay restarts; the dodge state is cleared on spawn and on PlayerRemoving.
+			assert(string.find(vendor, 'Remotes.event("DodgeIntent")', 1, true), "DodgeIntent remote")
+			assert(
+				string.find(
+					vendor,
+					"dodgeRemote.OnServerEvent:Connect(function(player)\n\t\tonDodgeIntent(player)\n\tend)",
+					1,
+					true
+				),
+				"DodgeIntent must not read a payload"
+			)
+			assert(
+				string.find(vendor, "local DodgeProvider = require(script.Parent.DodgeProvider)", 1, true),
+				"DodgeProvider"
+			)
+			local dodgeAt = string.find(vendor, "local function onDodgeIntent(player: Player)", 1, true)
+			local dodgeEnd = dodgeAt and string.find(vendor, "\nend\n", dodgeAt, true)
+			assert(dodgeAt and dodgeEnd, "onDodgeIntent missing")
+			local dodge = string.sub(vendor, dodgeAt :: number, dodgeEnd :: number)
+			local function dpos(needle: string): number
+				local pos = string.find(dodge, needle, 1, true)
+				assert(pos, "onDodgeIntent missing: " .. needle)
+				return pos :: number
+			end
+			local dead = dpos(
+				"humanoid.Parent == nil or humanoid.Health <= 0 or not character then\n\t\treturn -- dead"
+			)
+			local loadGate = dpos("if not LoadGate.allows(player) then\n\t\treturn -- profile not loaded")
+			local noRules = dpos("if rules == nil then\n\t\treturn -- no rules installed: fail closed")
+			local can = dpos("if not rules.canDodge(dodge, now, energyOf(player), dodgeCfg) then\n\t\treturn")
+			local begin = dpos("rules.start(dodge, now, dodgeCfg)")
+			local spend = dpos('SurvivalStats.adjust(player, "Energy", -dodgeCfg.energyCost)')
+			local reset = dpos("state.lastEnergyUseTime = now")
+			local seq = dpos("character:SetAttribute(DODGE_SEQ_ATTRIBUTE, state.dodgeSeq)")
+			dpos(
+				"character:SetAttribute(DODGE_UNTIL_ATTRIBUTE, workspace:GetServerTimeNow() + dodgeCfg.dashDuration)"
+			)
+			assert(
+				dead < loadGate and loadGate < noRules and noRules < can and can < begin and begin < spend,
+				"all refusals before any mutation"
+			)
+			assert(spend < reset and reset < seq, "spend, then regen delay, then publish")
+			local _, spends = string.gsub(dodge, "SurvivalStats%.adjust%(", "")
+			assert(spends == 1, "dodge spends Energy exactly once")
+			assert(not string.find(dodge, 'Energy", %+', 1, false), "dodge never refunds Energy")
+			local _, adjusts = string.gsub(vendor, "SurvivalStats%.adjust%(", "")
+			assert(
+				adjusts == 5,
+				"Energy writes: jump, sprint drain, regen, dodge, blocked hit; got " .. adjusts
+			)
+			local setupDodge = section("local function setupCharacter(", "\nend\n")
+			assert(
+				string.find(setupDodge, "state.dodge = nil -- every spawn starts without dodge", 1, true),
+				"spawn clears the dodge state"
+			)
+			local removeDodge = section("local function removePlayer(", "\nend\n")
+			assert(
+				string.find(removeDodge, "state.dodge = nil", 1, true),
+				"PlayerRemoving clears the dodge state"
+			)
+			assert(
+				string.find(vendor, "return rules.isInvulnerable(state.dodge, os.clock()) == true", 1, true),
+				"isDodging reads the i-frames"
+			)
+			assert(
+				string.find(
+					vendor,
+					"humanoid.Parent == nil or humanoid.Health <= 0 then\n\t\t\t\treturn -- dead",
+					1,
+					true
+				),
+				"stance refused while dead"
+			)
+			assert(not string.find(vendor, "not state.sneakRequested", 1, true), "no toggle")
+			assert(
+				string.find(vendor, "character:SetAttribute(SNEAK_ATTRIBUTE, sneaking)", 1, true),
+				"stance published on the character"
+			)
+			assert(
+				not string.find(vendor, "humanoid:SetAttribute(", 1, true),
+				"Movement writes no Humanoid attribute"
+			)
+			local setupSneak = section("local function setupCharacter(", "\nend\n")
+			assert(string.find(setupSneak, "setSneaking(state, false)", 1, true), "spawn resets the stance")
+			-- Every tick asks the SpeedModifier slot; the factor scales the base speed, sprint needs permission.
+			assert(
+				string.find(vendor, "local SpeedModifier = require(script.Parent.SpeedModifier)", 1, true),
+				"SpeedModifier"
+			)
+			assert(
+				string.find(
+					vendor,
+					"local speedMult, sprintAllowed = SpeedModifier.get(player, humanoid, os.clock())",
+					1,
+					true
+				),
+				"tick reads the modifier"
+			)
+			assert(
+				string.find(
+					vendor,
+					"local shouldSprint = state.sprintRequested and sprintAllowed and moving and energy > 0",
+					1,
+					true
+				),
+				"sprint requires permission"
+			)
+			for _, speed in ipairs({ "ExhaustedSpeed", "SprintSpeed", "WalkSpeed" }) do
+				assert(
+					string.find(
+						vendor,
+						"setWalkSpeed(state, c.Movement." .. speed .. " * speedMult)",
+						1,
+						true
+					),
+					speed .. " must be scaled by the modifier"
+				)
+			end
 			assert(
 				string.find(vendor, 'return SurvivalStats.getValue(player, "Energy") or 0', 1, true),
 				"SurvivorCore Movement reads the Energy stat"
@@ -1595,6 +1736,72 @@ local cases: { Case } = {
 			local define = within(body, "require(root.shared.MovementConfig)")
 			local override = within(body, 'Config.override("Movement", Adapter.MOVEMENT_CONFIG)')
 			local start = within(body, "movement.start()")
+			-- Movement 2a: provider installed before start; hit-slow via Hooks listeners, never IncomingDamage.
+			local modValidate = within(body, "MovementModifiers.validate(modifierCfg)")
+			local providerSet =
+				within(body, "require(root.systems.SpeedModifier).set(function(player, hum, now)")
+			local mobHook = within(body, 'hooks.on("mob:attack", function(ctx)')
+			local hitHook = within(body, 'hooks.on("combat:hit", function(ctx)')
+			assert(
+				validate < modValidate and modValidate < energy,
+				"modifier config validated with the movement config"
+			)
+			assert(
+				mobHook < start and hitHook < start and providerSet < start,
+				"SpeedModifier.set before Movement.start"
+			)
+			within(body, "MovementModifiers.compose({")
+			within(body, "sneaking = movement.isSneaking(player),")
+			within(body, "MovementModifiers.onHit(slowState, os.clock(), modifierCfg)")
+			within(body, 'type(ctx.damage) == "number" and ctx.damage > 0')
+			within(body, "hitSlow[player] = nil -- a new life starts without hit-slow")
+			within(body, "Players.PlayerRemoving:Connect(function(player)\n\t\t\thitSlow[player] = nil")
+			-- Movement 2b: the only IncomingDamage use in startMovement is the single i-frame/armor hook;
+			-- hit-slow stays on Hooks listeners (noteHit is never called from the hook).
+			local _, idUses = string.gsub(body, "IncomingDamage%)%.set%(", "")
+			assert(idUses == 1, "exactly one IncomingDamage.set in startMovement")
+			local _, idNames = string.gsub(body, "root%.systems%.IncomingDamage", "")
+			assert(idNames == 1, "startMovement names the IncomingDamage module once")
+			local hookAt = within(
+				body,
+				"require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition)"
+			)
+			local blockSet = within(body, "require(root.systems.BlockProvider).set(BlockRules, blockCfg,")
+			assert(blockSet < start, "BlockProvider.set before Movement.start")
+			assert(within(body, "BlockRules.validate(blockCfg)") < energy, "block config validated early")
+			local hookEnd = string.find(body, "\n\t\tend)\n", hookAt, true)
+			assert(hookEnd, "hook end")
+			local hookText = string.sub(body, hookAt, hookEnd :: number)
+			assert(not string.find(hookText, "noteHit", 1, true), "hit-slow must not use IncomingDamage")
+			assert(not string.find(hookText, "hitSlow", 1, true), "hit-slow must not use IncomingDamage")
+			-- Movement 2b: dodge rules validated with the other configs and installed before start.
+			local dodgeValidate = within(body, "DodgeRules.validate(dodgeCfg)")
+			within(body, 'error("dodge config rejected: "')
+			local dodgeSet = within(body, "require(root.systems.DodgeProvider).set(DodgeRules, dodgeCfg)")
+			assert(modValidate < dodgeValidate and dodgeValidate < energy, "dodge config validated early")
+			assert(
+				dodgeSet < start and hookAt < start,
+				"DodgeProvider.set and the hook before Movement.start"
+			)
+			local _, dodgeProviders = string.gsub(port, "DodgeProvider%)%.set%(", "")
+			assert(dodgeProviders == 1, "exactly one DodgeProvider install")
+			assert(
+				within(body, "Combat.setAttackGate(movement.canAttack)") < start,
+				"attack gate before Movement.start"
+			)
+			assert(
+				within(body, 'Combat.cancelDraw(player, "dodged")') < start,
+				"dodge listener before Movement.start"
+			)
+			local combatClient = io.read("src/client/EldoriaCombat.client.luau")
+			within(combatClient, "if itemId == nil or attackLocked(player.Character) then")
+			within(combatClient, '"EldoriaActionLockUntil"')
+			assert(
+				not string.find(body, "HealthChanged", 1, true),
+				"limp reads Health per tick, no connection"
+			)
+			local _, providers = string.gsub(port, "SpeedModifier%)%.set%(", "")
+			assert(providers == 1, "exactly one SpeedModifier provider")
 			local destroy = within(body, "child:Destroy()")
 			local allowlist = within(body, "not allowed[child.Name]")
 			local present = within(body, 'remote:IsA("RemoteEvent")')
@@ -1609,10 +1816,15 @@ local cases: { Case } = {
 			within(body, "player.CharacterAdded:Connect(onCharacter)")
 			local _, starts = string.gsub(port, "\n%s*movement%.start%(%)\n", "")
 			assert(starts == 1, "Movement.start must be called exactly once")
-			-- The port never destroys SprintIntent by name.
+			-- The port never destroys SprintIntent or StanceIntent by name.
 			for line in string.gmatch(port, "[^\n]+") do
-				if string.find(line, "SprintIntent", 1, true) then
-					assert(not string.find(line, "Destroy", 1, true), "SprintIntent must not be destroyed")
+				for _, remoteName in ipairs({ "SprintIntent", "StanceIntent", "DodgeIntent", "BlockIntent" }) do
+					if string.find(line, remoteName, 1, true) then
+						assert(
+							not string.find(line, "Destroy", 1, true),
+							remoteName .. " must not be destroyed"
+						)
+					end
 				end
 			end
 
@@ -1686,6 +1898,90 @@ local cases: { Case } = {
 			}) do
 				assert(not string.find(client, needle, 1, true), "sprint client must not use " .. needle)
 			end
+			-- Movement 2a stance client: hold-to-sneak, absolute boolean only, tolerant of a missing remote.
+			local stance = io.read("src/client/EldoriaStance.client.luau")
+			assert(
+				string.find(stance, 'remotes:WaitForChild("StanceIntent", 30)', 1, true),
+				"StanceIntent wait"
+			)
+			local _, stanceFires = string.gsub(stance, "FireServer%(", "")
+			assert(stanceFires == 1, "exactly one stance FireServer call")
+			assert(string.find(stance, "stanceRemote:FireServer(wants)", 1, true), "fires the boolean only")
+			assert(string.find(stance, "local wants = next(held) ~= nil", 1, true), "wants is a boolean")
+			assert(string.find(stance, "Enum.KeyCode.LeftControl", 1, true), "LeftControl hold")
+			assert(string.find(stance, "if gameProcessed or", 1, true), "gameProcessed ignored")
+			assert(string.find(stance, "GetFocusedTextBox()", 1, true), "typing ignored")
+			for _, needle in ipairs({
+				"InvokeServer",
+				"WalkSpeed",
+				"JumpPower",
+				"SetAttribute",
+				'SurvivorCore"',
+				"require(",
+			}) do
+				assert(not string.find(stance, needle, 1, true), "stance client must not use " .. needle)
+			end
+		end,
+	},
+	{
+		name = "Movement 2b dodge client: V/ButtonB, payload-free intent, server-confirmed finite plane dash, cleanup",
+		run = function(io)
+			local dodge = io.read("src/client/EldoriaDodge.client.luau")
+			local function has(needle: string, message: string)
+				assert(string.find(dodge, needle, 1, true), message)
+			end
+			has("Enum.KeyCode.V", "V key")
+			has("Enum.KeyCode.ButtonB", "gamepad ButtonB")
+			has('remotes:WaitForChild("DodgeIntent", 30)', "DodgeIntent wait")
+			local _, fires = string.gsub(dodge, "FireServer%(", "")
+			assert(fires == 1, "exactly one FireServer call")
+			has("dodgeRemote:FireServer()", "intent carries no argument")
+			has("if gameProcessed or", "gameProcessed ignored")
+			has("GetFocusedTextBox()", "typing ignored")
+			has('"EldoriaDodgeSeq"', "listens to the server sequence")
+			has("GetAttributeChangedSignal(SEQ_ATTRIBUTE)", "dash starts on server confirmation")
+			has('Instance.new("LinearVelocity")', "LinearVelocity dash")
+			has("Enum.VelocityConstraintMode.Plane", "plane mode keeps Y free")
+			has("velocity.MaxForce = ", "finite MaxForce")
+			has("ForceLimitsEnabled = true", "force limits on")
+			has('"EldoriaDodgeDuration"', "reads the published dash duration")
+			has("character:GetAttribute(DURATION_ATTRIBUTE)", "duration read at confirmation time")
+			has("DodgeDash.DEFAULTS.staleWindow", "stale confirmation window")
+			has("humanoid.Died:Connect(function()", "cleanup on Died")
+			has("stopDash(session)", "dash state is per character session")
+			has("player.CharacterAdded:Connect(onCharacter)", "per-character setup")
+			has("player.Character ~= character", "abort when the character changed during the waits")
+			has("current.character == character", "double onCharacter call deduped")
+			has("cleanup(current)", "cleanup on character change")
+			has("task.cancel(session.dashTask)", "dash task cancelled")
+			assert(not string.find(dodge, "local dashTask", 1, true), "no module-level dash task")
+			assert(not string.find(dodge, "local dashVelocity", 1, true), "no module-level dash velocity")
+			local movement = io.read("src/shared/SurvivorCore/systems/Movement.luau")
+			assert(
+				string.find(movement, 'DODGE_DURATION_ATTRIBUTE = "EldoriaDodgeDuration"', 1, true),
+				"server defines EldoriaDodgeDuration"
+			)
+			assert(
+				string.find(
+					movement,
+					"SetAttribute(DODGE_DURATION_ATTRIBUTE, dodgeCfg.dashDuration)",
+					1,
+					true
+				),
+				"server publishes the configured dash duration"
+			)
+			for _, needle in ipairs({
+				"InvokeServer",
+				"WalkSpeed",
+				"JumpPower",
+				"SetAttribute(",
+				'Instance.new("RemoteEvent")',
+				'Instance.new("RemoteFunction")',
+				"math.huge",
+			}) do
+				assert(not string.find(dodge, needle, 1, true), "dodge client must not use " .. needle)
+			end
+			assert(not string.find(dodge, "humanoid%.%a+%s*=[^=]"), "no Humanoid property writes")
 		end,
 	},
 	{

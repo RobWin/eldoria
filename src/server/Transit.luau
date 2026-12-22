@@ -27,11 +27,12 @@
 --   applyRace(player, race)               a travelled race that came after arrive had returned
 -- }
 -- holder (setHolder), none of these may yield:
---   freeze(player) -> (stash?, code?, loot?)
---                                         copy of the content, which cannot change until release; loot is
---                                         the freshly extracted part of it
+--   freeze(player) -> (stash?, code?, extras?)
+--                                         copy of the content, which cannot change until release; extras =
+--                                         { loot?, loadout?, weapons? }: the freshly extracted part, the part
+--                                         carried at the gate and the weapon records
 --   release(player, travelled)            unfreeze; travelled = the content now belongs elsewhere
---   import(player, stash, id, loot?) -> boolean  adds an arrived stash, at most once per id
+--   import(player, stash, id, extras?) -> boolean  adds an arrived stash, at most once per id
 
 local TransitRecord = require(script.Parent.TransitRecord)
 
@@ -43,7 +44,7 @@ type Trip = {
 	reserve: boolean,
 	persistent: boolean,
 	stash: TransitRecord.Stash,
-	loot: TransitRecord.Stash?,
+	extras: any,
 	attempt: number,
 	state: "storing" | "teleporting" | "recovering",
 	stored: boolean, -- a write was confirmed
@@ -79,7 +80,7 @@ function Transit.new(deps: any): any
 	local trips: { [any]: Trip } = {}
 	local arrivals: { [any]: ArrivalEntry } = {}
 	local lastDepart: { [any]: number } = {}
-	local buffered: { [any]: { { stash: TransitRecord.Stash, id: string, loot: TransitRecord.Stash? } } } = {}
+	local buffered: { [any]: { { stash: TransitRecord.Stash, id: string, extras: any } } } = {}
 
 	local function keyOf(player: any): string
 		return tostring(deps.userId(player))
@@ -242,7 +243,9 @@ function Transit.new(deps: any): any
 			issuedAt = deps.clock(),
 			race = deps.getRace(player),
 			stash = trip.stash,
-			loot = trip.loot,
+			loot = trip.extras and trip.extras.loot,
+			loadout = trip.extras and trip.extras.loadout,
+			weapons = trip.extras and trip.extras.weapons,
 		}, deps.isKnownItem)
 	end
 
@@ -276,7 +279,7 @@ function Transit.new(deps: any): any
 			deps.warn("the stash of a return trip was already claimed; continuing without it")
 			holder.release(player, true)
 			trip.stash = {}
-			trip.loot = nil
+			trip.extras = nil
 			trip.nonce = deps.newId()
 		end
 		if status ~= "ok" then
@@ -366,7 +369,7 @@ function Transit.new(deps: any): any
 				return false, "travelling"
 			end
 		end
-		local stash, code, loot = holder.freeze(player)
+		local stash, code, extras = holder.freeze(player)
 		if stash == nil then
 			return false, code or "not_ready"
 		end
@@ -377,7 +380,7 @@ function Transit.new(deps: any): any
 			reserve = options.reserve == true,
 			persistent = options.persistent == true,
 			stash = stash,
-			loot = loot,
+			extras = extras,
 			attempt = 0,
 			state = "storing",
 			stored = false,
@@ -403,13 +406,13 @@ function Transit.new(deps: any): any
 		end
 	end
 
-	local function deliver(player: any, stash: TransitRecord.Stash, id: string, loot: TransitRecord.Stash?)
+	local function deliver(player: any, stash: TransitRecord.Stash, id: string, extras: any)
 		if holder == nil then
 			buffered[player] = buffered[player] or {}
-			table.insert(buffered[player], { stash = stash, id = id, loot = loot })
+			table.insert(buffered[player], { stash = stash, id = id, extras = extras })
 			return
 		end
-		local ok, imported = pcall(holder.import, player, stash, id, loot)
+		local ok, imported = pcall(holder.import, player, stash, id, extras)
 		if not ok or imported ~= true then
 			deps.warn("an arrived stash could not be stored: " .. tostring(imported))
 			deps.notify(player, "Your settlement chest arrived but could not be opened.", "red")
@@ -423,7 +426,7 @@ function Transit.new(deps: any): any
 		buffered = {}
 		for player, list in pairs(waiting) do
 			for _, entry in ipairs(list) do
-				deliver(player, entry.stash, entry.id, entry.loot)
+				deliver(player, entry.stash, entry.id, entry.extras)
 			end
 		end
 	end
@@ -479,11 +482,16 @@ function Transit.new(deps: any): any
 			entry.race = record.race
 		end
 		local known, unknown = TransitRecord.partition(record.stash, deps.isKnownItem)
-		local loot = TransitRecord.lootOf(record.loot, record.stash)
-		if loot then
-			loot = TransitRecord.partition(loot, deps.isKnownItem)
+		local function part(field: any): TransitRecord.Stash?
+			local copy = TransitRecord.lootOf(field, record.stash)
+			return if copy then (TransitRecord.partition(copy, deps.isKnownItem)) else nil
 		end
-		deliver(player, known, nonce, loot)
+		local extras = {
+			loot = part(record.loot),
+			loadout = part(record.loadout),
+			weapons = TransitRecord.weaponsOf(record.weapons, known),
+		}
+		deliver(player, known, nonce, if next(extras) then extras else nil)
 		entry.status = status
 		-- Arrive has returned without the race: apply it now, but never over a race chosen meanwhile.
 		if entry.race ~= nil and entry.waitOver and deps.getRace(player) == nil then
