@@ -580,3 +580,20 @@ Not built or not verified: waterfalls; bridges (roads do not cross rivers on pur
 22. Per-district shard (recommended) or whole-map shard?
 23. How many plots per district should be reserved for the free starter tier vs paid larger tiers (current rows: 3 / 3 / 1)?
 24. Should districts be per race (current placeholders) or neutral, given plot owners of any race?
+
+---
+
+## 17. Decisions recorded (owner, 2026-12-22)
+
+Owner answer "follow your recommendation" for the open questions, relayed through the coordinating session (not typed into this session by the owner). Recorded as decided; every other numbered question keeps the proposal given at its place in this document unless it appears here.
+
+| Question | Decision |
+| --- | --- |
+| 1, 13 Hideout or Homeland first | **Private Hideout first.** Homeland (land purchase, free-grid plots) is a later phase; data model stays plot-ready (section 13.5). |
+| 2 Visitor rights | View-only always, no shared chests (sections 4 and 14). |
+| 3 Stash expansion | Tabs 1-5 earnable by hideout level; extra capacity may be a paid convenience, never raid power (section 5.1). Conflict with the earlier "only Robux" remark (EXPEDITION-DESIGN, #80) stays open there. |
+| 4 Hunger/thirst in the hideout | Hearth is purely cosmetic. |
+| 5 Free-text greeting | None; nameplate titles come from an unlocked list. |
+| 22 Shard model | Per-district shards (section 16.2). |
+
+Consequences: slices 0-4 of section 11 proceed as written; section 13 (Homeland) and the marketplace (15) stay design only, behind #12 and the receipt work. Purchases, persistence and durable trading remain disabled.
