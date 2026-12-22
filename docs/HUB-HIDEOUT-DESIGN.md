@@ -1,0 +1,371 @@
+# Hub and hideout design
+
+**Status: design draft for owner review, 2026-12-22. Nothing here is implemented except the visual starter scene in the Hub place (section 11). Purchases stay disabled (ADR 0018) and all save writes stay OFF until #12 and the recovery/authority tests pass. Every purchase, persistence and teleport flow below is "design only".**
+
+Scope: the Hub place (88476492267325, experience 10791440766) as lobby plus a personal hideout. Realm places (Humans, Elves, Dwarves, Orcs) and the sandbox are out of scope. Related: [GAME-DESIGN](GAME-DESIGN.md), [EXPEDITION-DESIGN](EXPEDITION-DESIGN.md) (settlement, party, deploy), [INVENTORY-DESIGN](INVENTORY-DESIGN.md) (stash, `Settlement.luau`), [OBSERVABILITY-AND-MONETIZATION](OBSERVABILITY-AND-MONETIZATION.md), [ADR 0018](adr/0018-monetization-policy.md), [ADR 0019](adr/0019-profilestore-adopted-as-eldoria-code.md), [ADR 0022](adr/0022-grid-inventory-with-footprints-and-capacity-gate.md), [ADR 0023](adr/0023-observability-and-live-ops.md).
+
+Terminology: the hideout is the owner's word for what the PRD calls the "personal settlement" (FR-004/FR-036/FR-037). This document uses "hideout" for the 3D space and "settlement section" for the profile data (`Settlement.luau`). Note: the task brief names ADR 0020 for observability; in the repo ADR 0020 is "survival is hardcore-only" and observability is ADR 0023.
+
+---
+
+## 1. Principles
+
+1. **One Hub place, two modes.** The same place file runs as (a) a public **lobby server** (plaza, realm gates, party meeting spot) and (b) a **private hideout server** (reserved server per player or party, built from saved data). No place per player.
+2. **Server owns everything durable.** Clients send intent (move item X to slot Y, place decor D at slot S, buy upgrade U). The server validates, plans, commits, then replicates a snapshot.
+3. **Hideout is the reason to come home.** Raids are risk; the hideout is the safe, cosy, personal reward: show loot, show history, show taste.
+4. **Fair.** Paid items are cosmetic or convenience; raid power is earned (FR-007, QR-019). No paid random items in v1 (ADR 0018 point 3).
+5. **Light.** The scene is built from few instances and streams items in per visitor (section 9). Hideout is PC-first (see memory: max detail on PC), but instance counts stay bounded by per-room caps.
+6. **Incremental.** Slice 0 is the visual scene (done, section 11). Persistence and purchases come after #12.
+
+---
+
+## 2. Player journey
+
+| Step | What happens | Server place / state |
+| --- | --- | --- |
+| 1. First join | Player spawns on the lobby plaza (Hub public server). Short onboarding: race selection (Humans, Elves, Dwarves, Orcs) at the **Race Hall** statues; selection is a profile command (FR-001/FR-026), not a client-side flag. | Lobby server |
+| 2. Hideout intro | A signposted path leads to "Your hideout". First visit runs a starter hideout (level 1): one stash hall, a bed/hearth, an empty trophy wall. Starter gift grant is server-side, one-shot (like today's starter chest, A2 in EXPEDITION-DESIGN). | Hideout server (reserved) |
+| 3. Prepare | In the hideout: open stash, equip at armory (mannequin + loadout), craft at workshop (FR-038), choose death mode (normal/Hardcore, EXPEDITION-DESIGN Q16). | Hideout server |
+| 4. Party | Party of 1-3 forms at the **Party Meeting Spot** (lobby) or in the hideout (invites). Roblox Party API (`Player.PartyId`, `SocialService`) is used where present; otherwise an in-game invite. Leader picks realm and mode; everybody sets "ready". | Lobby or hideout |
+| 5. Queue | Leader presses the realm gate. Server places the party into the matchmaking queue (section 8). Up to 4 teams (12 players) fill one realm server. | MemoryStore queue |
+| 6. Deploy | `TeleportAsync` of the whole party to a realm place with the same reserved/match server id and teleport data (party id, run ids, mode). Run state `Preparing -> Deployed` (ExpeditionRun). | Realm place |
+| 7. Return | Extracted: teleport back to the player's hideout; secured loot appears in an **arrival crate** (stash intake), never straight into slots; the player sorts it. Died: return with the death-mode consequences, hideout intact (secured property is never lost, FR-033/FR-034). | Hideout server |
+| 8. Show off | New trophies unlock and the wall updates; friends can be invited (section 7). | Hideout server |
+
+Disconnect rules follow FR-035 (EXPEDITION-DESIGN section 5a): the player rejoins into the Hub and the run state machine decides the recovery destination; the hideout is always the safe fallback.
+
+---
+
+## 3. Hideout structure and growth
+
+### 3.1 Levels
+
+Hideout level 1-5 (proposal; numbers are illustrative and belong in a definition table, not code). A level unlocks rooms and caps; it is earned with gold and materials plus a milestone, never Robux-only.
+
+| Level | Unlocks | Earn gate (proposal) |
+| --- | --- | --- |
+| 1 Camp | Stash hall (1 tab), hearth, bed, 4 decor slots | Start |
+| 2 Cabin | + Workshop corner, trophy wall (6 slots), 8 decor slots, stash tab 2 | First extraction + gold + wood/stone |
+| 3 Lodge | + Armory (mannequins, weapon racks), 14 decor slots, stash tab 3 | Extract 10 raids, workshop level 2 |
+| 4 Hall | + Trophy room (pedestals, display cases), pet corner, 20 decor slots, stash tab 4 | Boss or landmark milestones |
+| 5 Stronghold | + Balcony/garden, race-themed facade, 28 decor slots, stash tab 5 | Long-term milestones |
+
+Levels are the **free path** to the full hideout; paid options only add convenience or look (section 5).
+
+### 3.2 Rooms and zones
+
+The hideout is one interior (or cave) split into zones, each with a fixed set of **container slots** and **decor slots** (invisible marker parts tagged `HideoutSlot`, section 9):
+
+- **Stash hall** (core, FR-036): shelves, crates, chests, weapon racks along the walls. Visual containers show the stored items.
+- **Armory:** mannequins (equipped/spare armor sets, per-item visible armor, see memory "visible armor"), weapon racks, shield wall. Drives loadout selection.
+- **Workshop / crafting** (FR-038): workbench, anvil, alchemy table; workbench level is the existing `workbenchLevel` 1..3 (`Settlement.luau`).
+- **Trophy room:** wall plaques, pedestals, display cases, banners for earned milestones.
+- **Living corner:** bed, hearth, table, pet bed, nameplate. Personality zone.
+- **Race theming:** the whole hideout shell and default decor follow the player's race: Humans (timber, stone, banners), Elves (living wood, lanterns, leaves), Dwarves (carved stone, forge glow, rune slabs), Orcs (hide, bone, rough timber, fire pits). Themes reuse existing kits (GREENVALE/CROWNKEEP, ASHLANDS, mountain, vegetation) per ADR 0012.
+
+### 3.3 Storage: tabs and slots
+
+- Stash is a set of **tabs**; each tab is a grid reusing the grid-inventory rules of ADR 0022 (width x height footprints, stacks, rotation, FR-016/FR-018). One canonical rule set; the stash is another owned container, not a second inventory framework.
+- Today `Settlement.luau` has a 20-stack capacity. Proposal: replace with `tabs[i] = { gridW, gridH }`; start 1 tab of 10x6 (about the run inventory size, owner wanted "multiples, expandable by purchase", EXPEDITION-DESIGN section 5a); max 5 tabs earnable, extra tabs via paid convenience (section 5).
+- "Full stash = no deploy for what you carry back" (owner answer): intake from raids needs free space; otherwise the arrival crate holds the overflow until the player makes room. Nothing is deleted silently.
+
+### 3.4 Visual containers (items shown as 3D or icons)
+
+A **container** is a placed furniture with a defined list of **display slots**. Each display slot has a `SlotType` and a transform. A visual container never owns items; it *renders a view* of items that live in the stash grid.
+
+| Container | Shows | Rendering |
+| --- | --- | --- |
+| Chest / crate | Closed: nothing. Opened by the player: UI grid of that tab. Lid shows a small icon plate of the tab's top item. | UI + 1 icon part |
+| Shelf | Up to N small items per shelf (potions, scrolls, ore, bars) in fixed positions | Item prefab per shown stack, scaled to fit slot |
+| Weapon rack | Up to N weapons by `weapon` slot type | Existing weapon prefabs |
+| Mannequin | One armor set (head/chest/legs/feet) from a loadout preset or "showcase" assignment | Equipment visuals pipeline (EquipmentVisuals) on a dummy rig |
+| Pedestal / display case | One showcased rare item or trophy | Item prefab, rotating slowly on client |
+| Trophy plaque | A milestone plate (boss, realm clear) with text | Part + SurfaceGui |
+
+Rules:
+- **Assign, don't duplicate.** The player assigns an owned item (by `instanceId`) to a display slot; the slot stores only the reference and the item stays in the stash. If the item leaves the stash (deployed, sold), the slot shows empty. No duplicate state.
+- **Automatic filling** is an option: shelves auto-show the most valuable matching items of a tab ("auto-display"), deterministic and server-computed.
+- **Budget:** at most K shown items per room (proposal 60) and 3D models only inside a player's view radius; farther away shows nothing or an icon billboard. Items without a model fall back to an icon on a simple plate.
+- **Clients render from a snapshot.** The server sends the display-slot list `{slotId, defId, quality, instanceId}`; the client spawns the cosmetic prefab. Presentation only (ADR 0011).
+
+### 3.5 Decor placement on grid slots
+
+- The hideout is a set of **decor slots**: fixed anchor points (marker parts) with `SlotType` (floor, wall, shelfTop, ceiling, outdoor, trophy, pet) and an `Index`. Free-form placement is deliberately out of scope (cheating, collisions, load). The "later modular construction" of FR-004 can extend to snap grids.
+- Placing: client sends `PlaceDecor(slotId, decorDefId, rotationStep)`; server checks ownership, slot type compatibility, level cap, rotation in {0,90,180,270}, then commits. One decor per slot (tall items may reserve neighbours via a footprint list in the definition).
+- Slots are *data*; the Hub place stores them as tagged marker parts so artists can move them in Studio, and the server snapshots them at boot (validated: unique `Index` per `SlotType`, stable `SlotId`). Moving a marker in a later version must not orphan placed decor (slot IDs are stable, positions are not).
+
+### 3.6 Personality and cosmetics
+
+| Feature | Notes |
+| --- | --- |
+| Themes | Whole-hideout material/colour sets per race plus extra themes (e.g. "autumn", "snowed in", "forge night"). Earnable or purchasable. |
+| Lighting/mood presets | 4-6 presets (Dusk, Hearth, Moonlit, Bright, Forge). Presets set Lighting + a few lights through the server's `Mood` field, shared with the zone-mood system. |
+| Banners and wall art | Cloth banners with race/clan emblems; paintings from the decor catalogue. No user-uploaded images (moderation/licence). |
+| Trophies | Auto-granted for milestones (first extraction, boss kills, realm clears, rare finds). Shown on the trophy wall; unlocked by play only. |
+| Pets | Small non-combat companions (cosmetic). Part of Slice 3+. |
+| Nameplate | A sign at the door: player name (Roblox-filtered display name) plus a short chosen title from an unlocked list (titles are definitions, not free text). If free-text greetings are ever allowed, they must go through `TextService` filtering. |
+| Music/ambience | Per-theme ambience via Audio API (`AudioPlayer`/`AudioEmitter`). |
+
+---
+
+## 4. Visiting other hideouts
+
+- **Invite model:** the owner invites a friend or party member; the server sends a `TeleportAsync` into the owner's reserved hideout server (same access code/server id). Visitors are limited (default 6) and **read-only**: they can look, emote, view trophies; they cannot open the owner's stash grid or move items.
+- **Teammate join:** party members teleported into a hideout for preparing together get the same view-only rights, plus (optional, owner decision) a "shared workshop" bench.
+- **Access control:** owner sets visibility: Private / Party / Friends. Server checks `Player:IsFriendsWith`-equivalent via the Roblox friends API (server-side, pcall) and the party/invite list; there is no public listing.
+- **Showcase privacy:** visitors see display slots only (the render snapshot), not the underlying grid; no item identity beyond what the display slot shows. Hidden items stay hidden.
+- Telemetry: `HideoutVisit` event with counts only (ADR 0023: no player data in custom fields).
+
+---
+
+## 5. Incentives and monetization (design only; purchases disabled)
+
+Policy base: FR-010/FR-011, ADR 0018, OBSERVABILITY-AND-MONETIZATION section 7, QR-019. All entries below need owner approval per product class before any sale (ADR 0018 point 4) and are blocked until #12 and #16 (receipts).
+
+### 5.1 Categories
+
+| Category | Examples | Earnable alternative | Pay-to-win risk |
+| --- | --- | --- | --- |
+| Cosmetic decor | Decor packs per race/season, banners, rugs, statues, pets, nameplate frames | Many decor items earnable by milestones/crafting | None |
+| Themes and moods | Hideout themes, lighting presets | Basic themes free; premium themes paid or event | None |
+| Convenience: storage | Extra stash tab, extra stash rows, extra loadout presets | Tabs 1-5 earnable by hideout level (3.1) | Low: more *storage* but no raid power; see open question O3 |
+| Convenience: time | Extra crafting queue slot (not faster than earnable) | Earnable via workshop levels | Low; keep modest |
+| Founder/season pass (later) | Cosmetic track, a few stash slots, soft-currency stipend | Tracks have free tier | Low if no power items |
+| **Not allowed** | Gear, weapons, run-insurance that grants power, luck boosts, paid keys/boxes | n/a | Forbidden in v1 |
+
+Earn-by-play unlocks (free): hideout levels, trophies for milestones, decor from crafting and bosses, titles, race-themed set pieces. Goal: Robux speeds up *taste*, never *power* (FR-007: no essential progression gated by Robux).
+
+### 5.2 Paid random items
+
+v1: none (ADR 0018 point 3). If ever approved, the Roblox best-practices rule applies: server-side `pcall(PolicyService:GetPolicyInfoForPlayerAsync)` per player, check `ArePaidRandomItemsRestricted` and enforce on the server, show every outcome's numeric % odds (sum 100) before purchase including boosts, give restricted players a direct-purchase or free alternative, trade paid items only if `IsPaidItemTradingAllowed`. `PolicyGate` already models this fail-closed. Preference: sell decor **directly**, not as blind boxes. Decor "daily rotation" shops are fine if every item is shown at a fixed price.
+
+### 5.3 Purchase and entitlement flow (design only)
+
+```
+Client                      Server (Hub / hideout)                     Roblox
+  | OpenShop(category)        |                                          |
+  |-------------------------> | PolicyGate.canSellProduct(decision,      |
+  |                           |   class, ownerApproved) per player       |
+  |   <-- catalogue view -----| ProductCatalog.availability(key)         |
+  | RequestPurchase(key)      |  (idempotency key = playerId+key+nonce)  |
+  |-------------------------> | validate key in allowlist, not owned,    |
+  |                           |  prerequisites (level, slot type)        |
+  |                           | PromptProductPurchase / PromptGamePass --+-> receipt
+  |                           |                                          |
+  |                           | BindReceiptHandler(receipt):             |
+  |                           |   ReceiptLedger.seen(receiptId)? -> done |
+  |                           |   plan grant (entitlement + profile rev) |
+  |                           |   commit via ProfileStore (durable)      |
+  |                           |   return PurchaseGranted only AFTER      |
+  |                           |   durable write confirmed                |
+  |   <-- entitlement update -| replicate owner-scoped snapshot          |
+```
+
+- The **entitlement** is a profile row `{ entitlementId, productKey, grantedAt, receiptId }`; it unlocks a definition ID (decor, tab, theme), not an item instance. Cosmetic decor is a *definition entitlement* (owned forever, placeable freely); tradeable items stay out of this path (paid items must not be tradeable unless allowed, ADR 0018).
+- Gamepasses/subscriptions: re-verify on join (`UserOwnsGamePassAsync`, pcall), cached in session, never trusted from the client.
+- Refund/chargeback handling: not designed; open question O6.
+- Telemetry per ADR 0023: Robux economy events only after the committed grant.
+
+### 5.4 Why players come back (incentive loop)
+
+Collect trophies -> unlock decor -> see the wall fill -> invite friends -> next raid. Weekly "hideout showcase" mood events, seasonal decor via ConfigService (FR-120), milestone titles. All of it is cosmetic.
+
+---
+
+## 6. Data model
+
+Targets only; none of this exists in `src/`. Fits the existing Settlement section (`Settlement.luau`, SchemaVersion 1) as schema 2.
+
+### 6.1 Definitions (content, stable IDs, ADR 0006)
+
+`HideoutDefs` (data-driven, validated at boot, ids never reused):
+
+```
+HideoutLevelDef  { id = "hideout.level.2", rooms = {...}, decorSlotCap, stashTabsFree, earnGate }
+RoomDef          { id = "room.stash_hall", zone, slotIds }
+ContainerDef     { id = "cont.shelf_small", displaySlots = { {type="smallItem"}, ... }, capacity }
+DecorDef         { id = "decor.human.banner_red", slotTypes = {"wall"}, footprint, race, source = "earn"|"shop"|"event", productKey? }
+ThemeDef         { id = "theme.dwarf.forge", materials..., moodPreset }
+TrophyDef        { id = "trophy.boss.crownkeep_01", criteria = {...} }
+MoodDef          { id = "mood.hearth", lighting = {...} }
+```
+
+### 6.2 Profile fields (owner-scoped, private to the server)
+
+```
+profile.hideout = {
+  SchemaVersion = 2, revision = 41,
+  level = 3, theme = "theme.dwarf.forge", mood = "mood.hearth",
+  access = "friends",                       -- private | party | friends
+  tabs = { { id = "tab1", gridW = 10, gridH = 6, items = { <ownedItem...> } }, ... },
+  displaySlots = { ["wall_03"] = { itemInstanceId = "it_9f2..." }, ... }, -- references only
+  decor = { ["floor_02"] = { decorId = "decor.orc.skin_rug", rot = 1 }, ... },
+  trophies = { ["trophy.boss.crownkeep_01"] = { earnedAt = 1766400000, runId = "..." } },
+  titles = { "title.wolfbane" }, nameplateTitle = "title.wolfbane",
+  entitlements = { { id = "ent.tab5", productKey = "stash_tab", receiptId = "..." } },
+  pets = { ... },
+  ledger = { last 32 operations with opId, kind, revisionBefore, revisionAfter },
+}
+```
+
+### 6.3 Identities (ADR 0006, FR-005)
+
+- **Definition ID** (`decor.human.banner_red`): content, public.
+- **Owned decor instance**: decor is a *definition entitlement* by default (one owned, placeable once per slot). If limited editions/unique cosmetics are ever sold, they get an instance ID like items.
+- **Item instance ID** (`it_...`): existing owned-item identity; a visual container only references it.
+- **Slot ID**: stable string from the place's marker (`HideoutSlot` attributes `SlotType`+`Index`, e.g. `wall_03`).
+- **Operation ID** (`opId`): client-generated UUID per command; the server stores recent opIds in `ledger` for replay safety.
+- **Revision**: monotonically increasing integer per profile section; clients send `baseRevision`, server rejects stale ones.
+
+### 6.4 Private vs replicated
+
+Server only: entitlement receipts, other players' data, price/odds tables if private, item secrets. Replicated to owner: tab snapshot + revision. Replicated to visitors: display-slot render list and decor list only.
+
+---
+
+## 7. Server-authoritative operations
+
+All commands are validated with a shared pipeline (ADR 0005): type, finite bounds, ownership, permission (owner vs visitor), range/zone, rate limit, revision, then **plan -> commit -> replicate**; a rejected command changes nothing. Names are proposals.
+
+| Command | Checks | Effect |
+| --- | --- | --- |
+| `MoveItem(opId, baseRev, from, to, rot)` | owner; container/tab exists; footprint fits (ADR 0022 gate); not stale | One atomic grid change; ledger entry |
+| `Transfer(opId, loadout <-> stash, itemInstanceIds)` | all items owned and secured status per FR-018; capacity plan for the **whole** batch | All or nothing |
+| `AssignDisplay(opId, slotId, itemInstanceId)` | slot type matches item category; item is in stash; one item per slot | Writes reference only |
+| `PlaceDecor(opId, slotId, decorId, rot)` | decor owned (entitlement or earned); slot type OK; level cap | Replaces any decor in that slot |
+| `UpgradeHideout(opId, targetLevel)` | gate met (milestone, gold, materials); sequential level | Debits gold/materials via the single inventory authority, then level+1 in the same commit |
+| `SetMood/SetTheme(opId, id)` | owned or free | Cosmetic write |
+| `BuyEntitlement(key)` | see 5.3; owner approval flag; policy | Grant after receipt, durable first |
+| `Invite/Visit(...)` | owner permissions; capacity; rate limit | Teleport request |
+
+Critical multi-item mutations (transfer, craft, upgrade with materials) use the same plan-before-write pattern as `InventoryGate` and a scoped idempotency key; ADR 0010/#12 define durability. Local acceptance is distinguished from durable confirmation (UI shows "saving..." until the revision confirms; with saves OFF the UI must show that nothing persists).
+
+---
+
+## 8. Teleport, reserved servers, party and queue
+
+Design only; no TeleportService, MemoryStoreService or MessagingService code exists yet. Verify current limits in docs before building (TeleportService retry guidance and reserved-server replacement is an open item in OBSERVABILITY-AND-MONETIZATION section 9).
+
+### 8.1 Hideout as reserved server
+
+- Public lobby servers: normal Hub instances, joined by default.
+- **Hideout server:** a *reserved server* of the Hub place. The access code for each owner is created once (`TeleportService:ReserveServer(hubPlaceId)`) and stored in the profile (`hideout.reservedCode`, plus its private server id); later visits reuse it, so the world is persistent *as data*, rebuilt at start.
+- **Start-up (server boot):** read `TeleportData` (owner userId, hideout key) -> load the owner's hideout section **read-only until the owner is in** (ProfileStore session lock belongs to the owner's current server; see 8.4) -> build room/decor/display from definitions -> signal ready -> allow join. A loading screen covers the build; budget in section 9.
+- Party members: the owner (or a party leader) calls one `TeleportAsync(hubPlaceId, {members...}, options)` with `ReservedServerAccessCode`; visitors get a read-only view.
+- Reserved server only holds the party; capacity limit (proposal 8). Empty reserved servers shut down automatically; nothing is stored in the instance.
+
+### 8.2 Party and matchmaking
+
+- Party identity: `Player.PartyId` (server-side only) via `SocialService:GetPlayersByPartyId`; otherwise our own party record (leader, members <= 3, mode, realm, ready flags) held in the hideout/lobby server and mirrored in MemoryStore.
+- **Queue:** a MemoryStore sorted map per `(realm, mode)` ordered by enqueue time, each entry `{ partyId, size, members, enqueuedAt }`. A matchmaker (any lobby server, guarded by a MemoryStore lock/lease) packs parties into **groups of up to 4 teams / 12 players**, never splitting a party. When a group is complete or a wait timeout hits (proposal 60-90 s, minimum viable size 1 team), it reserves a realm server and teleports every member in one call per party with teleport data `{ runId per player, partyId, mode, realm }`.
+- Expiry: queue entries have a TTL and are removed on leave, disconnect, or deploy; stale entries cannot start a run.
+- Cancel: leader can leave the queue until teleport begins; once `TeleportAsync` is called, the run state machine (ExpeditionRun) owns the outcome.
+- Failure handling: `TeleportInitFailed`/`TeleportAsync` failure returns the party to the Hub, re-queues once with a clear message, and never changes the run state until the teleport succeeded (QR-002, QR-018).
+
+### 8.3 Return path
+
+Realm server ends the run (extract/death/timeout), commits results to the profile through the single authority, then teleports the player back to **their hideout reserved server** (access code from profile) with `{runResult}` teleport data. The hideout server re-reads the committed profile; it never trusts teleport data for value.
+
+### 8.4 What must wait for #12
+
+| Item | Reason |
+| --- | --- |
+| Any durable stash/hideout write | ProfileStore not wired, saves OFF (ADR 0019) |
+| Cross-server consistency (realm commit vs hideout read) | session lock handover, multi-profile transactions, crash-at-each-transition tests (ADR 0010) |
+| Purchases and entitlements | receipt ledger needs durable store (QR-003) |
+| Visiting friends' hideouts with *their* data | read-only cross-profile reads need a decision: snapshot in MemoryStore, or owner server publishes a render snapshot |
+| Reserved-server codes in profile | needs durable profile |
+
+What can be built before #12: the scene, slot markers, definitions, pure rules (placement validation, tab/grid, level gates), the render snapshot protocol and fake-driven tests, queue/party logic against fakes, UI.
+
+---
+
+## 9. Hub place implementation notes
+
+### 9.1 Scene structure (Slice 0, built visually)
+
+```
+Workspace
+  Hub (Folder)
+    Plaza            -- lobby plaza, gates, party spot, spawns
+    RealmGates       -- Gate_Humans/Elves/Dwarves/Orcs (Model, attribute Realm)
+    PartySpot        -- meeting circle, tag PartyMeetingSpot
+    Hideout          -- stash hall, trophy wall, workshop, armory, living corner
+      Stash / Armory / Trophy / Workshop / Living (Folders)
+    Slots            -- invisible HideoutSlot parts (attributes SlotType, Index)
+    Spawns           -- SpawnLocation parts (lobby and hideout)
+    Scenery          -- terrain props, trees (VegKit)
+```
+
+Tags (CollectionService): `HideoutSlot`, `HideoutContainer`, `RealmGate`, `PartyMeetingSpot`, `TrophyWall`, `HideoutSpawn`. Attributes on slots: `SlotType`, `Index`, and later `SlotId` (derived).
+
+### 9.2 Lobby vs hideout mode
+
+A server decides its mode from TeleportData at boot: `mode = "lobby"` hides/locks the hideout interior (or shows a generic "model home"); `mode = "hideout"` builds the owner's data and removes the plaza gates' queue UI as needed. The same map serves both so the Hub stays one place. Because of ADR 0004 (composition roots, no import side effects) mode selection is an explicit boot step, not an `if` spread across scripts.
+
+### 9.3 Performance
+
+- Static scenery in the place; items/decor spawned only for a hideout's data, capped per room.
+- No per-frame loops for display; item models spawn on snapshot arrival and are anchored.
+- StreamingEnabled stays as in the baseline place; the hideout interior is small enough to stay resident.
+- Profile the hideout before adding pooling (ADR 0008).
+
+### 9.4 Reuse
+
+Per REUSE-STRATEGY: native Instances, CollectionService tags, TeleportService/MemoryStoreService/SocialService/PolicyService natively; existing kits for visuals (GREENVALE/CROWNKEEP, ASHLANDS, mountain, vegetation); `PolicyGate`/`ProductCatalog`/`ReceiptLedger` for shop logic; `Settlement.luau` and ADR 0022 grid code for stash. **No new external dependency.** Candidates (e.g. a placement library) need the reuse gate.
+
+---
+
+## 10. Mapping to requirements, quality goals and ADRs
+
+| Topic | FR | QR | ADR / doc |
+| --- | --- | --- | --- |
+| Hideout as protected personal settlement, storage, crafting, upgrades | FR-004, FR-036, FR-037, FR-038, FR-102 | QR-001, QR-002, QR-005 | EXPEDITION-DESIGN, INVENTORY-DESIGN "Settlement stash" |
+| Stash grids, move/transfer between owned containers | FR-016, FR-018, FR-023, FR-041, FR-042 | QR-010, QR-012 | ADR 0022 |
+| Item identity and definitions | FR-005 | QR-001 | ADR 0006 |
+| Server validation of every command | all of 7 | QR-005 | ADR 0005 |
+| Persistence and return recovery | FR-014, FR-035 | QR-002, QR-018 | ADR 0010, ADR 0019, #12 |
+| Replicated snapshots/revisions, predicted presentation | FR-023 | QR-006 | ADR 0011 |
+| Visible armor on mannequins, race themes | FR-020, FR-045, FR-026, FR-027 | QR-011 | ADR 0012 |
+| Party and cooperative play, queue | FR-013, FR-003 | QR-004 | EXPEDITION-DESIGN Q3/Q8/Q16 |
+| Monetization and policy | FR-010, FR-011, FR-052, FR-053 | QR-003, QR-019 | ADR 0018 |
+| Telemetry of hideout and shop events | FR-012, FR-054 | QR-008, QR-009 | ADR 0023 |
+| Engine scheduling, bounded work | - | QR-017 | ADR 0008 |
+| Modular monolith, composition roots | FR-025 | QR-013, QR-014 | ADR 0004, 0007 |
+| Tests and isolated engine verification | FR-025 | QR-014 | ADR 0015, TEST-STRATEGY |
+
+Proposed (not created here): a new ADR "Hub, hideout and reserved-server topology" (provisional number 0024, decided with the owner), and new FR entries for visual containers, decor slots, hideout levels, visiting, and the hideout shop. IDs come from sys42; building blocks (BB) for the hideout builder, display snapshot and queue stay `target` until evidence. Implementation-plan comment (per AGENTS.md) goes on issue #2 (FR-102) and the new issues; nothing is checked off by this document.
+
+Test plan (per slice, before or with code): pure Lune tests with fake clock/RNG for slot validation, level gates, grid transfer all-or-nothing, replay of `opId`, stale revision rejection, entitlement idempotency, queue packing (4 teams x 3, no party split), party leave/timeout; engine tests in a disposable place for the scene tags/attributes. Limitation: none of this is executed yet.
+
+---
+
+## 11. Delivery slices
+
+| Slice | Content | Blocked by |
+| --- | --- | --- |
+| 0 | Visual Hub scene: plaza, gates, hideout shell, containers, trophy wall, decor slot markers, spawns (built, see the Hub place) | - |
+| 1 | Definitions + pure rules + tests; slot marker validator; render snapshot protocol (fake data) | - |
+| 2 | Lobby/hideout mode boot, teleport shell and party UI against fakes | - |
+| 3 | Display containers showing real stash items (read from the in-memory session inventory) | ADR 0022 grid, UI G4 |
+| 4 | Persistence of hideout section, levels, upgrade operations | #12 |
+| 5 | Queue/matchmaking live with realm places | realm places, #1 |
+| 6 | Shop, entitlements | #12, #16, owner approval, ADR 0018 change |
+| 7 | Visiting, pets, themes/moods content | 4 |
+
+---
+
+## 12. Open questions for the owner
+
+1. **Hideout per party or per player?** Proposal: per player; party members visit read-only. Alternative: shared party hideout (fun, but whose stash?).
+2. **Visitor rights:** view-only always, or allow a shared workshop/chest for friends?
+3. **Stash expansion currency:** earlier answer was "only Robux" but marked unresolved/conflicting (EXPEDITION-DESIGN, #80). Proposal here: tabs 1-5 earnable, extra capacity paid-convenience. Is extra storage acceptable as paid at all?
+4. **Is hunger/thirst hardcore-only** (ADR 0020), so does the hideout need food/hearth gameplay? Proposal: purely cosmetic hearth.
+5. **Free-text greeting/sign:** allowed (needs TextService filter) or titles only?
+6. **Pets:** cosmetic only, or small passive bonuses? (Proposal: cosmetic only.)
+7. **Decor shop style:** direct sale only (recommended) vs. rotating shop; any blind boxes are out unless you want them with odds disclosure (needs ADR 0018 change).
+8. **Race-locked decor:** can a player place other races' decor? (Proposal: yes, with race themes as defaults.)
+9. **Level gates:** which milestones (bosses, realm clears) count? Needs content lists from the realm sessions.
+10. **Lobby population:** public lobby servers shared by all races, or a lobby per region/language?
+11. **Death-mode choice location:** at the hideout door or realm gate? (EXPEDITION-DESIGN Q16 says in the settlement.)
+12. **Player housing exterior:** is the hideout a house, a cave, or race-specific? The Slice 0 scene builds a shared timber lodge/cave hybrid that can be re-themed.
