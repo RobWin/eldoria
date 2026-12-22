@@ -30,6 +30,7 @@ assert(RunService:IsServer(), "SurvivorCore.Combat is server-only — require it
 local Registries = require(script.Parent.Parent.registries)
 local Mobs = require(script.Parent.Mobs)
 local IncomingDamage = require(script.Parent.IncomingDamage)
+local LoadGate = require(script.Parent.LoadGate)
 local Inventory = require(script.Parent.Inventory)
 local Hooks = require(script.Parent.Parent.foundation.Hooks)
 local EventBridge = require(script.Parent.Parent.foundation.EventBridge)
@@ -338,6 +339,11 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 	-- Consume ammo if the bow requires it (arrows must be in the inventory).
 	local ammo = tostring(def.weaponAmmo or "")
 	if ammo ~= "" then
+		-- Profile load gate: vendor Inventory.remove is not gated by the Port, so check here first.
+		if not LoadGate.allows(player) then
+			fireResult(player, { ok = false, source = "bow", reason = "unavailable" })
+			return
+		end
 		if not Inventory.remove(player, ammo, 1) then
 			fireResult(player, { ok = false, source = "bow", reason = "ammo" })
 			return

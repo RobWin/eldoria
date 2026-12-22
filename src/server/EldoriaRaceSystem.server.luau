@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local RaceData = require(ReplicatedStorage.Eldoria.RaceData)
+local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
 local CreatureFactory = require(ReplicatedStorage.Eldoria.CreatureFactory)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 local VisualAssets = require(ServerStorage.EldoriaAssets.AssetLibrary)
@@ -347,6 +348,17 @@ end
 
 Remotes.SelectRace.OnServerEvent:Connect(function(player, raceId)
 	if not RaceData.Get(raceId) then
+		return
+	end
+	-- #12 slice 1b: no race change (and no EldoriaRaceChanged) until the profile load state is exactly
+	-- "Ready"; nil, "Loading" and "Failed" refuse. The EldoriaSetRace bridge below stays ungated (it is
+	-- the persistence apply path and fires while "Loading").
+	if not LoadReadiness.isReady(player:GetAttribute("EldoriaLoadState")) then
+		Remotes.Notify:FireClient(
+			player,
+			"Your profile is not loaded yet; you cannot choose a path now.",
+			"yellow"
+		)
 		return
 	end
 	if selectedRaces[player] then

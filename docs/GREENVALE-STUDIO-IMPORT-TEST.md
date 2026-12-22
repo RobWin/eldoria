@@ -4,7 +4,7 @@ Status: **partly executed once (2026-12-21, by the main "Landschaft" session; re
 
 ## Result of the first run (2026-12-21)
 
-Run by the main session in a local disposable copy of a place (nothing in the published place), measured through Studio (Edit DataModel). Uploaded with Open Cloud to the owner's user account, both moderation **Approved**: the flat fence `env-greenvale-fence-wood.glb` = asset `87116552935586`; the textured `env-greenvale-willowmill.glb` (trim-sheet build, 4.76 MB) = asset `91419017468959`. Only the meshes were uploaded through the importer; the PNGs were not uploaded separately.
+Run by the main session in a local disposable copy of a place (nothing in the published place), measured through Studio (Edit DataModel). Uploaded with Open Cloud to the owner's user account, both moderation **Approved**: the flat fence `env-greenvale-fence-wood.glb` = asset `87116552935586`; the textured `env-greenvale-willowmill.glb` (trim-sheet build, 4.76 MB) = asset `91419017468959`. Only the meshes were uploaded through the importer; the PNGs were not uploaded separately. Both uploaded assets carry the **v1** trim-sheet textures; the v2 content pass (2026-12-21) changes the PNG content only, so a v2 import needs a new upload (new asset ids), not a re-point of UVs.
 
 | Item | Result |
 | --- | --- |
@@ -59,6 +59,8 @@ The first run read the expected sizes with the default import (no Scale Unit cha
 
 - One MeshPart per module (`MOD ...`); put them in a Model. Anchored = true, CanCollide as needed, `CollisionFidelity` Box or Hull (never Default on large modules), CanQuery/CastShadow per `docs/GREENVALE-HERO-KIT.md`, RenderFidelity Automatic. Import the `-collision.glb` boxes/hulls only if you test hand-made proxies.
 - Check each module is under 64 studs in every axis (largest 52.4) and note the MeshPart count.
+
+> Stone sheet update: willowmill, kingsbridge and sunken-abbey now also use `greenvale-stone-trim-*`. Each module with both sheets is two objects with the same pivot (`<module> | stone` sibling, one material each), so expect two MeshParts per such module; the importer behaviour is not verified. New images and new asset IDs are needed for upload; the IDs recorded for the first sheet do not cover it.
 
 ## 4. Material and textures
 

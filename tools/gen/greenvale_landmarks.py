@@ -12,6 +12,12 @@ from mathutils import Matrix, Vector
 
 import common as C
 from gv_lib import Build, G, MOD, STUD, X, bx
+import gv_trim as T
+
+
+def S(name):
+    """Stone-sheet palette material (gv_trim.STONE_CELLS): masonry variants beyond the base stone/stone dark."""
+    return X(name, T.HEX[name], T.ROUGH[name])
 
 W3 = 3 * MOD     # 13.44 m = 48 studs
 D2 = 2 * MOD     # 8.96 m  = 32 studs
@@ -46,8 +52,8 @@ def build_willowmill(replace=False):
 
     # ------------------------------------------------------------ millhouse module (3 x 2 cells)
     mk = b.new_parts()
-    bx(a, "plinth ledge", (W + 0.2, D + 0.2, 0.35), dk, loc=(W / 2, D / 2, 0.175), bevel=0.04)
-    bx(a, "stone storey", (W, D, BASE - 0.35), st, loc=(W / 2, D / 2, 0.35 + (BASE - 0.35) / 2), bevel=0.05)
+    bx(a, "plinth ledge", (W + 0.2, D + 0.2, 0.35), S("plinth"), loc=(W / 2, D / 2, 0.175), bevel=0.04)
+    bx(a, "stone storey", (W, D, BASE - 0.35), S("rubble small"), loc=(W / 2, D / 2, 0.35 + (BASE - 0.35) / 2), bevel=0.05)
     for z in (1.1, 1.75):
         bx(a, f"course {z}", (W + 0.06, D + 0.06, 0.07), dk, loc=(W / 2, D / 2, z))
     rq = a.rng
@@ -58,8 +64,8 @@ def build_willowmill(replace=False):
                 z = 0.65 + i * 0.45
                 big = i % 2 == 0
                 dx, dy = (0.55, 0.34) if big else (0.34, 0.55)
-                bx(a, f"quoin f {sx}{sy}{i}", (dx, 0.1, 0.34), dk, loc=(sx + ix * dx / 2, sy - iy * 0.03, z))
-                bx(a, f"quoin s {sx}{sy}{i}", (0.1, dy, 0.34), dk, loc=(sx - ix * 0.03, sy + iy * dy / 2, z))
+                bx(a, f"quoin f {sx}{sy}{i}", (dx, 0.1, 0.34), S("dressed"), loc=(sx + ix * dx / 2, sy - iy * 0.03, z))
+                bx(a, f"quoin s {sx}{sy}{i}", (0.1, dy, 0.34), S("dressed"), loc=(sx - ix * 0.03, sy + iy * dy / 2, z))
     for k in range(16):
         face = k % 4
         zz = rq.uniform(0.7, 2.0)
@@ -107,12 +113,12 @@ def build_willowmill(replace=False):
                    (xe + s * 0.55, D / 2, EAVE + RH + 0.05), 0.12, 0.2, tim, bevel=0)
         bx(a, f"king post out {s}", (0.14, 0.18, RH - 0.5), tim, loc=(xe + s * 0.08, D / 2, EAVE + (RH - 0.5) / 2))
     # chimney
-    bx(a, "chimney", (0.95, 0.95, 3.1), st, loc=(3.4, D / 2 + 1.9, EAVE + 1.35), bevel=0.04)
-    bx(a, "chimney cap", (1.2, 1.2, 0.2), dk, loc=(3.4, D / 2 + 1.9, EAVE + 2.95), bevel=0.03)
+    bx(a, "chimney", (0.95, 0.95, 3.1), S("brick"), loc=(3.4, D / 2 + 1.9, EAVE + 1.35), bevel=0.04)
+    bx(a, "chimney cap", (1.2, 1.2, 0.2), S("dressed"), loc=(3.4, D / 2 + 1.9, EAVE + 2.95), bevel=0.03)
     # front door and steps (stone storey)
     dxc = 3.36
-    bx(a, "step low", (2.5, 0.6, 0.3), dk, loc=(dxc, -0.8, 0.15), bevel=0.03)
-    bx(a, "step high", (2.3, 0.5, 0.6), st, loc=(dxc, -0.3, 0.3), bevel=0.03)
+    bx(a, "step low", (2.5, 0.6, 0.3), S("plinth"), loc=(dxc, -0.8, 0.15), bevel=0.03)
+    bx(a, "step high", (2.3, 0.5, 0.6), S("ashlar large"), loc=(dxc, -0.3, 0.3), bevel=0.03)
     for sx in (-1, 1):
         bx(a, f"door jamb {sx}", (0.22, 0.24, 2.3), dk, loc=(dxc + sx * 0.9, -0.08, 0.6 + 1.15))
     bx(a, "door lintel", (2.0, 0.26, 0.3), dk, loc=(dxc, -0.08, 0.6 + 2.45))
@@ -191,7 +197,7 @@ def build_willowmill(replace=False):
         for sx in (-1, 1):
             C.beam(a, f"trestle brace {yy}{sx}", (fx + sx * 0.62, yy, 0.4), (fx + sx * 0.2, yy, zb - 0.25), 0.14, 0.14, tim, bevel=0)
         C.beam(a, f"trestle x {yy}", (fx - 0.6, yy, 0.5), (fx + 0.6, yy, 2.4), 0.12, 0.12, tim, bevel=0)
-    bx(a, "sluice pier", (1.9, 0.9, zb + 0.9), st, loc=(fx, y1 - 0.45, (zb + 0.9) / 2), bevel=0.05)
+    bx(a, "sluice pier", (1.9, 0.9, zb + 0.9), S("ashlar large"), loc=(fx, y1 - 0.45, (zb + 0.9) / 2), bevel=0.05)
     bx(a, "sluice cap", (2.1, 1.05, 0.2), dk, loc=(fx, y1 - 0.45, zb + 1.0), bevel=0.03)
     bx(a, "sluice gate", (0.8, 0.12, 0.9), oak, loc=(fx, y1 - 0.96, zb + 0.5))
     b.module("headrace-flume", b.parts_since(mk), (W, MOD, 0), (1, 2, 2), "static-piece",
@@ -202,7 +208,7 @@ def build_willowmill(replace=False):
     wx0, wx1 = W + 0.1, W + 1.86
     bx(a, "race floor", (wx1 + 0.6 - wx0, D, 0.2), dk, loc=((wx0 + wx1 + 0.6) / 2, D / 2, 0.1), bevel=0.02)
     bx(a, "race water", (wx1 - wx0 - 0.0, D, 0.25), water, loc=((wx0 + wx1) / 2, D / 2, 0.325))
-    bx(a, "race kerb", (0.6, D, 0.95), st, loc=(wx1 + 0.3, D / 2, 0.475), bevel=0.04)
+    bx(a, "race kerb", (0.6, D, 0.95), S("mossy stone"), loc=(wx1 + 0.3, D / 2, 0.475), bevel=0.04)
     bx(a, "race kerb cap", (0.8, D, 0.14), dk, loc=(wx1 + 0.3, D / 2, 1.02), bevel=0.03)
     for yy in (0.4, 2.6, 5.8, 8.5):
         bx(a, f"race kerb stone {yy}", (0.15, 0.7, 0.35), dk, loc=(wx1 + 0.63, yy, 0.6), bevel=0.02)
@@ -222,10 +228,34 @@ def build_willowmill(replace=False):
     for yy in (7.0, 9.8, 12.5):
         b.col_box(f"flume trestle {yy}", (1.5, 0.3, zb), (fx, yy, zb / 2), "headrace-flume")
     b.col_box("race kerb", (0.8, D, 1.1), (wx1 + 0.3, D / 2, 0.55), "tail-race")
+    mill_yard(b, W + MOD, 0)
     return b, {"description": "Willowmill: timber-frame water mill (millhouse, static overshot wheel, headrace flume, tail race) on the 16-stud grid.",
                "max_triangles": 9000, "generator": "tools/gen/greenvale_hero.py (greenvale_landmarks.build_willowmill)",
                "pivot": "ROOT = forward-most lower corner of the grid footprint; each MOD object pivots on its grid-cell minimum corner",
                "notes": "Water wheel is a separate static piece; no animation, particles or sounds."}
+
+
+def mill_yard(b, x0, y0):
+    a = b.a
+    tim, oak, dk, st = G("oak_dark"), G("oak"), G("stone_dark"), G("stone")
+    sack = G("thatch")
+    import random
+    r = random.Random(63)
+    mk = b.new_parts()
+    for i, (x, y) in enumerate(((1.0, 1.0), (1.55, 1.2), (1.2, 1.7), (1.35, 1.35))):
+        C.rock(a, f"sack {i}", (0.55, 0.4, 0.7), sack, loc=(x, y, 0.3 + (0.45 if i == 3 else 0.0)), rot=(0, 0, r.uniform(0, 90)), seed=1100 + i, detail=1, jag=0.1, flat_bottom=True)
+    for i, (x, y) in enumerate(((3.2, 0.9), (3.9, 1.5), (3.1, 2.0))):
+        C.cylinder(a, f"barrel {i}", 0.38, 0.9, oak, loc=(x, y, 0.45), sides=10, radius_top=0.33, bevel=0.01)
+        for z in (0.2, 0.7):
+            C.cylinder(a, f"hoop {i}{z}", 0.395 if z < 0.5 else 0.37, 0.06, dk, loc=(x, y, z), sides=10, bevel=0)
+    bx(a, "crate", (0.9, 0.9, 0.7), tim, loc=(2.2, 3.4, 0.35), bevel=0.02)
+    bx(a, "crate lid", (0.96, 0.96, 0.08), oak, loc=(2.2, 3.4, 0.74), bevel=0.01)
+    C.cylinder(a, "millstone round", 0.75, 0.28, dk, loc=(3.5, 3.4, 0.14), sides=14, bevel=0.03)
+    bx(a, "plank walkway", (MOD, 0.9, 0.12), oak, loc=(MOD / 2, MOD - 0.45, 0.06), bevel=0.01)
+    parts = b.parts_since(mk)
+    shift(parts, (x0, y0, 0))
+    b.module("mill-yard", parts, (x0, y0, 0), (1, 1, 1), "scatter-piece", "sacks, barrels, crate, millstone and a plank walkway for the area beside the tail race")
+    b.col_box("yard clutter", (MOD - 0.5, MOD - 1.2, 0.8), (x0 + MOD / 2, y0 + 2.1, 0.4), "mill-yard")
 
 
 # ====================================================================== Kingsbridge
@@ -237,8 +267,8 @@ def deck_top(a, x0, length, zd=4.48, sloped=None, mats=None):
     for y in (0.62, MOD - 0.62):
         bx(a, f"kerb {y}", (length, 0.16, 0.12), dk, loc=(x0 + length / 2, y, zd + 0.06))
     for y in (0.275, MOD - 0.275):
-        bx(a, f"parapet {y}", (length, 0.55, 0.9), st, loc=(x0 + length / 2, y, zd + 0.45), bevel=0.04)
-        bx(a, f"parapet cap {y}", (length, 0.72, 0.14), dk, loc=(x0 + length / 2, 0.36 if y < 1 else MOD - 0.36, zd + 0.97), bevel=0.03)
+        bx(a, f"parapet {y}", (length, 0.55, 0.9), S("ashlar large"), loc=(x0 + length / 2, y, zd + 0.45), bevel=0.04)
+        bx(a, f"parapet cap {y}", (length, 0.72, 0.14), S("dressed"), loc=(x0 + length / 2, 0.36 if y < 1 else MOD - 0.36, zd + 0.97), bevel=0.03)
     # coping joints
     n = max(1, int(round(length / 1.12)))
     for i in range(1, n):
@@ -264,11 +294,11 @@ def arch_span(b, x0, chord=2 * MOD, label="span-arch"):
     mk = b.new_parts()
     intr, R, zc = seg_pts(chord, SPR, RISE, 16)
     outline = [(0, ZD), (chord, ZD), (chord, SPR)] + intr[1:-1] + [(0, SPR)]
-    C.slab(a, "barrel", outline, MOD - 0.28, st, loc=(0, MOD / 2, 0), axis="Y", bevel=0.03)
+    C.slab(a, "barrel", outline, MOD - 0.28, S("ashlar large"), loc=(0, MOD / 2, 0), axis="Y", bevel=0.03)
     extr, _, _ = seg_pts(chord, SPR, RISE, 16, extra=0.5)
     ring = [(0, SPR)] + [(x, z) for x, z in reversed(extr)] + [(chord, SPR)] + intr[1:-1]
     for y in (0.15, MOD - 0.15):
-        C.slab(a, f"voussoir ring {y:.2f}", ring, 0.3, dk, loc=(0, y, 0), axis="Y", bevel=0.02)
+        C.slab(a, f"voussoir ring {y:.2f}", ring, 0.3, S("dressed"), loc=(0, y, 0), axis="Y", bevel=0.02)
     for y in (0.17, MOD - 0.17):
         bx(a, f"keystone {y:.2f}", (0.5, 0.34, 0.8), pl, loc=(chord / 2, y, SPR + RISE + 0.28), bevel=0.03)
         bx(a, f"string course {y:.2f}", (chord, 0.2, 0.22), dk, loc=(chord / 2, 0.1 if y < 1 else MOD - 0.1, ZD - 0.14))
@@ -291,17 +321,17 @@ def pier(b, x0):
     ZD_ROAD = 4.48 + 0.08
     st, dk, moss = G("stone"), G("stone_dark"), G("moss")
     mk = b.new_parts()
-    bx(a, "pier body", (MOD, MOD, 3.6), st, loc=(MOD / 2, MOD / 2, 1.8), bevel=0.05)
+    bx(a, "pier body", (MOD, MOD, 3.6), S("plinth"), loc=(MOD / 2, MOD / 2, 1.8), bevel=0.05)
     for s, y in ((-1, 0.0), (1, MOD)):
-        C.slab(a, f"cutwater {s}", [(0.15, y), (MOD - 0.15, y), (MOD / 2, y + s * 1.15)], 3.1, st, loc=(0, 0, 1.55), axis="Z", bevel=0.03)
+        C.slab(a, f"cutwater {s}", [(0.15, y), (MOD - 0.15, y), (MOD / 2, y + s * 1.15)], 3.1, S("plinth"), loc=(0, 0, 1.55), axis="Z", bevel=0.03)
         C.slab(a, f"cutwater cap {s}", [(0.35, y), (MOD - 0.35, y), (MOD / 2, y + s * 0.95)], 0.2, dk, loc=(0, 0, 3.2), axis="Z", bevel=0.02)
     bx(a, "pier ledge", (MOD + 0.1, MOD + 0.1, 0.2), dk, loc=(MOD / 2, MOD / 2, 3.65), bevel=0.03)
-    bx(a, "pier deck block", (MOD, MOD, 0.73), st, loc=(MOD / 2, MOD / 2, 4.115), bevel=0.04)
+    bx(a, "pier deck block", (MOD, MOD, 0.73), S("ashlar large"), loc=(MOD / 2, MOD / 2, 4.115), bevel=0.04)
     for z in (0.7, 1.7, 2.6):
         bx(a, f"pier course {z}", (MOD + 0.05, MOD + 0.05, 0.08), dk, loc=(MOD / 2, MOD / 2, z))
     deck_top(a, 0, MOD)
     for y in (0.4, MOD - 0.4):
-        bx(a, f"pilaster {y:.2f}", (0.78, 0.78, 1.35), st, loc=(MOD / 2, y, 4.48 + 0.67 + 0.45), bevel=0.04)
+        bx(a, f"pilaster {y:.2f}", (0.78, 0.78, 1.35), S("limestone"), loc=(MOD / 2, y, 4.48 + 0.67 + 0.45), bevel=0.04)
         C.cylinder(a, f"pilaster cap {y:.2f}", 0.62, 0.45, dk, loc=(MOD / 2, y, 4.48 + 0.67 + 0.45 + 0.9), rot=(0, 0, 45), sides=4, radius_top=0.0, bevel=0)
     C.foliage(a, "moss pier", 0.5, moss, loc=(1.0, 0.1, 0.8), seed=741, lobes=2, detail=0, squash=0.5, jag=0.14)
     parts = b.parts_since(mk)
@@ -325,7 +355,7 @@ def ramp(b, x0, flip, label):
     zs = lambda x: Z0 + slope * x
     road = X("road", "#B89A62", 0.9)
     mk = b.new_parts()
-    C.slab(a, "embankment", [(0, 0), (L, 0), (L, ZD), (0, Z0)], MOD - 0.2, st, loc=(0, MOD / 2, 0), axis="Y", bevel=0.03)
+    C.slab(a, "embankment", [(0, 0), (L, 0), (L, ZD), (0, Z0)], MOD - 0.2, S("rubble small"), loc=(0, MOD / 2, 0), axis="Y", bevel=0.03)
     for k, off in enumerate((0.55, 1.45, 2.35)):
         for y in (0.03, MOD - 0.03):
             xs = max(0.5, (off + 0.15 - Z0) / slope)
@@ -336,9 +366,9 @@ def ramp(b, x0, flip, label):
     for y in (0.62, MOD - 0.62):
         bx(a, f"kerb {y:.2f}", (length, 0.16, 0.12), dk, loc=(L / 2, y, (Z0 + ZD) / 2 + 0.06), rot=(0, -ang, 0))
     for y, yc in ((0.275, 0.36), (MOD - 0.275, MOD - 0.36)):
-        C.slab(a, f"parapet {y:.2f}", [(0, zs(0)), (L, zs(L)), (L, zs(L) + 0.9), (0, zs(0) + 0.9)], 0.55, st, loc=(0, y, 0), axis="Y", bevel=0.03)
-        C.slab(a, f"cap {y:.2f}", [(0, zs(0) + 0.9), (L, zs(L) + 0.9), (L, zs(L) + 1.04), (0, zs(0) + 1.04)], 0.72, dk, loc=(0, yc, 0), axis="Y", bevel=0.02)
-        bx(a, f"end post {y:.2f}", (0.7, 0.7, 1.3), st, loc=(0.35, yc, zs(0.35) + 0.5), bevel=0.04)
+        C.slab(a, f"parapet {y:.2f}", [(0, zs(0)), (L, zs(L)), (L, zs(L) + 0.9), (0, zs(0) + 0.9)], 0.55, S("ashlar large"), loc=(0, y, 0), axis="Y", bevel=0.03)
+        C.slab(a, f"cap {y:.2f}", [(0, zs(0) + 0.9), (L, zs(L) + 0.9), (L, zs(L) + 1.04), (0, zs(0) + 1.04)], 0.72, S("dressed"), loc=(0, yc, 0), axis="Y", bevel=0.02)
+        bx(a, f"end post {y:.2f}", (0.7, 0.7, 1.3), S("limestone"), loc=(0.35, yc, zs(0.35) + 0.5), bevel=0.04)
         C.cylinder(a, f"end post cap {y:.2f}", 0.55, 0.4, dk, loc=(0.35, yc, zs(0.35) + 1.35), rot=(0, 0, 45), sides=4, radius_top=0.0)
     for k, (x, y, z, r) in enumerate(((1.0, 0.05, 0.4, 0.45), (3.4, MOD - 0.05, 0.9, 0.4), (6.0, 0.05, 1.2, 0.38))):
         C.foliage(a, f"moss {k}", r, moss, loc=(x, y, z), seed=760 + k, lobes=2, detail=0, squash=0.55, jag=0.14)
@@ -359,9 +389,48 @@ def ramp(b, x0, flip, label):
         b.col_hull(f"{label} parapet {k}", [(x0 + x, y, z) for x, z in pp for y in (ya, yb)], label)
 
 
+def filler_deck(b, x0, y0):
+    a = b.a
+    st, dk, moss = G("stone"), G("stone_dark"), G("moss")
+    mk = b.new_parts()
+    bx(a, "slab deck", (MOD, MOD, 0.95), st, loc=(MOD / 2, MOD / 2, 4.48 - 0.475), bevel=0.04)
+    for y in (0.5, MOD - 0.5):
+        bx(a, f"soffit beam {y:.2f}", (MOD, 0.5, 0.45), dk, loc=(MOD / 2, y, 3.55 - 0.0), bevel=0.03)
+    for x in (0.35, MOD - 0.35):
+        bx(a, f"end corbel {x:.2f}", (0.7, MOD, 0.5), dk, loc=(x, MOD / 2, 3.3), bevel=0.03)
+    deck_top(a, 0, MOD)
+    C.foliage(a, "moss", 0.4, moss, loc=(2.0, 0.05, 3.4), seed=790, lobes=2, detail=0, squash=0.5, jag=0.14)
+    parts = b.parts_since(mk)
+    shift(parts, (x0, y0, 0))
+    b.module("filler-deck", parts, (x0, y0, 0), (1, 1, 2), "variant-piece",
+             "1-module flat slab deck for gaps that do not fit an arch; needs bearing on both neighbours (not part of the demo assembly)")
+    b.col_hull("filler deck", [(x0 + x, y0 + y, z) for x in (0, MOD) for y in (0, MOD) for z in (3.1, 4.56)], "filler-deck")
+    for k, y in enumerate((0.275, MOD - 0.275)):
+        b.col_box(f"filler parapet {k}", (MOD, 0.55, 1.0), (x0 + MOD / 2, y0 + y, 4.98), "filler-deck")
+
+
+def pier_footing(b, x0, y0):
+    a = b.a
+    st, dk, moss = G("stone"), G("stone_dark"), G("moss")
+    mk = b.new_parts()
+    bx(a, "footing", (MOD + 0.6, MOD + 0.6, 1.8), dk, loc=(MOD / 2, MOD / 2, -0.3), bevel=0.05)
+    bx(a, "footing course", (MOD + 0.2, MOD + 0.2, 0.3), st, loc=(MOD / 2, MOD / 2, 0.75), bevel=0.03)
+    import random
+    r = random.Random(77)
+    for i in range(8):
+        ang = 2 * math.pi * i / 8
+        C.rock(a, f"riprap {i}", (0.8, 0.7, 0.5), st if i % 2 else dk, loc=(MOD / 2 + 3.1 * math.cos(ang), MOD / 2 + 3.1 * math.sin(ang) * 1.0, 0.0),
+               rot=(0, 0, r.uniform(0, 360)), seed=950 + i, detail=0, jag=0.2)
+    parts = b.parts_since(mk)
+    shift(parts, (x0, y0, 0))
+    b.module("pier-footing", parts, (x0, y0, 0), (1, 1, 1), "variant-piece",
+             "buried footing and riprap to seat a pier on uneven river beds; sinks 1.2 m below z = 0 (ground embed)")
+    b.col_box("footing", (MOD + 0.6, MOD + 0.6, 1.5), (x0 + MOD / 2, y0 + MOD / 2, 0.0), "pier-footing")
+
+
 def build_kingsbridge():
     b = Build("env-greenvale-kingsbridge", "Greenvale Kingsbridge", max_tris=12000, xy_tol=100.0,
-              props={"eldoria_poi": "Kingsbridge", "eldoria_ground_embed": 0.0,
+              props={"eldoria_poi": "Kingsbridge", "eldoria_ground_embed": 1.3,
                      "eldoria_origin_note": "ROOT = forward-most lower corner of the grid footprint (min X, min Y of the deck cell)"})
     L = 3 * MOD
     ramp(b, 0, False, "ramp-west")
@@ -369,9 +438,12 @@ def build_kingsbridge():
     pier(b, L + 2 * MOD)
     arch_span(b, L + 3 * MOD, label="span-arch-2")
     ramp(b, L + 5 * MOD, True, "ramp-east")
+    # variant row (not part of the demo assembly): short-gap filler deck and a buried pier footing
+    filler_deck(b, 0, 2 * MOD)
+    pier_footing(b, 2 * MOD, 2 * MOD)
     # cutwaters leave the deck footprint by 1.15 m in Y; ROOT stays on the deck-cell corner
     b.a.root["eldoria_y_overhang_note"] = "pier cutwaters extend 1.15 m beyond the deck cell on both Y sides"
-    return b, {"description": "Kingsbridge: modular stone arch bridge (approach ramps, 2-module segmental arch spans, river pier) assembled as ramp+arch+pier+arch+ramp, 11 modules long.",
+    return b, {"description": "Kingsbridge: modular stone arch bridge (approach ramps, 2-module segmental arch spans, river pier) assembled as ramp+arch+pier+arch+ramp (11 modules long), plus a variant row with a filler deck and a pier footing.",
                "max_triangles": 12000, "generator": "tools/gen/greenvale_hero.py (greenvale_landmarks.build_kingsbridge)",
                "pivot": "ROOT = deck-cell corner; each MOD object pivots on its grid-cell minimum corner; travel axis +X, width 1 module in Y",
                "notes": "Span grammar: a arches need a-1 piers, so a gap is 2a + (a-1) modules wide; ramps add 3 modules at each end. "
@@ -396,28 +468,28 @@ def abbey_bay(b, x0, y0, kind, label):
     cR, cL = MOD - P, P
     intr_left = arc(cR, w, 180, 120, 8)             # (0.5,4.2) -> apex
     intr_right = arc(cL, w, 60, 0, 8)               # apex -> (3.98,4.2)
-    bx(a, "plinth", (MOD, TH + 0.5, 0.3), dk, loc=(MOD / 2, yc, 0.15), bevel=0.03)
+    bx(a, "plinth", (MOD, TH + 0.5, 0.3), S("plinth"), loc=(MOD / 2, yc, 0.15), bevel=0.03)
     if kind == "intact":
         import random
         rr = random.Random(sum(map(ord, label)))
         base = [(0, 7.7, 6.4), (0.8, 8.7, 7.9), (1.6, 8.3, 7.9), (2.24, 9.0, 7.9), (3.0, 8.9, 7.9), (3.6, 8.0, 7.9), (MOD, 8.5, 6.4)]
         top = [(x, max(lo_, z + rr.uniform(-0.9, 0.5))) for x, z, lo_ in base]
         outline = top + [(MOD, 0), (MOD - P, 0)] + list(reversed(intr_right)) + list(reversed(intr_left))[1:] + [(P, 0), (0, 0)]
-        C.slab(a, "arcade wall", outline, TH, st, loc=(0, yc, 0), axis="Y", bevel=0.03)
+        C.slab(a, "arcade wall", outline, TH, S("ruin cracked"), loc=(0, yc, 0), axis="Y", bevel=0.03)
     else:
         # broken: ring on the left, right half missing, right pier a stub
         ex_left = arc(cR, w + 0.5, 180, 128, 6)
         in_left = arc(cR, w, 180, 128, 6)
         jag = ((ex_left[-1][0] + in_left[-1][0]) / 2 + 0.25, (ex_left[-1][1] + in_left[-1][1]) / 2 - 0.15)
         outline = [(0, 0), (0, SPR)] + ex_left[1:] + [jag] + list(reversed(in_left)) + [(P, 0)]
-        C.slab(a, "arcade wall (broken)", outline, TH, st, loc=(0, yc, 0), axis="Y", bevel=0.03)
-        C.slab(a, "pier stub", [(MOD - P, 0), (MOD, 0), (MOD, 3.0), (MOD - 0.25, 3.6), (MOD - P, 2.7)], TH, st, loc=(0, yc, 0), axis="Y", bevel=0.03)
+        C.slab(a, "arcade wall (broken)", outline, TH, S("mossy stone"), loc=(0, yc, 0), axis="Y", bevel=0.03)
+        C.slab(a, "pier stub", [(MOD - P, 0), (MOD, 0), (MOD, 3.0), (MOD - 0.25, 3.6), (MOD - P, 2.7)], TH, S("mossy stone"), loc=(0, yc, 0), axis="Y", bevel=0.03)
         for k, (x, z, s) in enumerate(((2.9, 0.45, 0.6), (3.4, 0.35, 0.45))):
-            C.rock(a, f"fallen block {k}", (s * 1.4, s, s * 0.8), st, loc=(x, yc + 0.9 + k * 0.5, z), seed=910 + k, detail=0, jag=0.1)
+            C.rock(a, f"fallen block {k}", (s * 1.4, s, s * 0.8), S("rubble ruin"), loc=(x, yc + 0.9 + k * 0.5, z), seed=910 + k, detail=0, jag=0.1)
     # impost / base bands
     for z in (0.9, 2.1):
         for k, xb in enumerate((P / 2, MOD - P / 2)):
-            bx(a, f"band {z}{k}", (P + 0.02, TH + 0.06, 0.08), dk, loc=(xb, yc, z))
+            bx(a, f"band {z}{k}", (P + 0.02, TH + 0.06, 0.08), S("dressed"), loc=(xb, yc, z))
     # overgrowth
     rs = random.Random(sum(map(ord, label)) + 5) if kind != "intact" else rr
     spots = [(0.3, yc - 0.55, 0.5, rs.uniform(0.4, 0.8)), (MOD - 0.3, yc + 0.55, 0.4, rs.uniform(0.35, 0.7)), (1.2, yc + 0.55, 0.35, rs.uniform(0.3, 0.6)),
@@ -454,18 +526,18 @@ def abbey_gable(b, x0):
     mk = b.new_parts()
     left = [(0, 0), (0, 8.5), (1.2, 10.3), (2.1, 9.2), (3.0, 10.9), (3.9, 9.6), (4.72, 8.7), (4.72, 0)]
     right = [(8.72, 0), (8.72, 9.0), (9.6, 11.2), (10.5, 9.8), (11.5, 10.6), (12.4, 9.0), (Y, 7.4), (Y, 0)]
-    C.slab(a, "wall left", left, TH, st, loc=(xw, 0, 0), axis="X", bevel=0.03)
-    C.slab(a, "wall right", right, TH, st, loc=(xw, 0, 0), axis="X", bevel=0.03)
-    bx(a, "window sill block", (TH, 4.0, 3.5), st, loc=(xw, 6.72, 1.75), bevel=0.03)
+    C.slab(a, "wall left", left, TH, S("castle dark"), loc=(xw, 0, 0), axis="X", bevel=0.03)
+    C.slab(a, "wall right", right, TH, S("castle dark"), loc=(xw, 0, 0), axis="X", bevel=0.03)
+    bx(a, "window sill block", (TH, 4.0, 3.5), S("dressed"), loc=(xw, 6.72, 1.75), bevel=0.03)
     C.arch(a, "window arch", 2.6, 5.0, TH, 0.7, dk, loc=(xw, 6.72, 3.5), rot=(0, 0, 90), segments=10, bevel=0.03)
-    C.slab(a, "wall above window", [(4.72, 9.0), (8.72, 9.0), (8.72, 10.0), (7.0, 11.6), (5.8, 10.4), (4.72, 9.6)], TH, st, loc=(xw, 0, 0), axis="X", bevel=0.03)
+    C.slab(a, "wall above window", [(4.72, 9.0), (8.72, 9.0), (8.72, 10.0), (7.0, 11.6), (5.8, 10.4), (4.72, 9.6)], TH, S("castle dark"), loc=(xw, 0, 0), axis="X", bevel=0.03)
     bx(a, "mullion", (0.3, 0.22, 5.0), dk, loc=(xw, 6.72, 6.0), bevel=0.03)
     bx(a, "transom", (0.3, 2.6, 0.2), dk, loc=(xw, 6.72, 6.1), bevel=0.03)
     C.torus(a, "tracery ring", 0.55, 0.09, dk, loc=(xw, 6.72, 7.7), rot=(0, 90, 0), seg=14, rseg=5)
     for yb in (2.4, 11.0):
         prof = [(MOD, 0), (MOD - 1.9, 0), (MOD - 1.9, 2.4), (MOD - 1.5, 4.0), (MOD - 1.0, 5.6), (MOD, 6.3)]
-        C.slab(a, f"buttress {yb}", prof, 0.9, st, loc=(0, yb, 0), axis="Y", bevel=0.03)
-        bx(a, f"buttress base {yb}", (2.3, 1.2, 0.35), dk, loc=(MOD - 1.15, yb, 0.175), bevel=0.03)
+        C.slab(a, f"buttress {yb}", prof, 0.9, S("ashlar large"), loc=(0, yb, 0), axis="Y", bevel=0.03)
+        bx(a, f"buttress base {yb}", (2.3, 1.2, 0.35), S("plinth"), loc=(MOD - 1.15, yb, 0.175), bevel=0.03)
     bx(a, "door sill step", (1.2, 4.2, 0.2), dk, loc=(MOD - 1.0 - 0.1, 6.72, 0.1), bevel=0.02)
     for k, (y, z, r) in enumerate(((0.9, 0.5, 0.6), (12.8, 0.5, 0.55), (5.0, 9.3, 0.5), (8.5, 10.1, 0.5), (3.0, 10.5, 0.45), (10.8, 10.9, 0.5),
                                     (6.7, 3.6, 0.5), (2.4, 6.4, 0.4), (11.0, 6.6, 0.4))):
@@ -480,6 +552,49 @@ def abbey_gable(b, x0):
     b.col_box("gable window top", (TH, 4.0, 2.5), (x0 + xw, 6.72, 9.2 + 0.4), "gable-end")
 
 
+def abbey_floor(b, x0, y0, label="floor-flagstone"):
+    a = b.a
+    st, dk, moss, leaf = G("stone"), G("stone_dark"), G("moss"), G("leaf")
+    import random
+    r = random.Random(31)
+    mk = b.new_parts()
+    bx(a, "floor slab", (MOD, MOD, 0.12), dk, loc=(MOD / 2, MOD / 2, 0.06), bevel=0.0)
+    n = 4
+    for i in range(n):
+        for j in range(n):
+            if (i * 3 + j * 5) % 7 == 0:
+                continue   # missing flag: bare ground shows through the slab seams
+            w = MOD / n
+            bx(a, f"flag {i}{j}", (w - 0.12, w - 0.12, 0.06 + r.uniform(0, 0.05)), st if (i + j) % 2 else dk,
+               loc=((i + 0.5) * w, (j + 0.5) * w, 0.12 + 0.03), bevel=0.015)
+    for k in range(4):
+        C.foliage(a, f"grass tuft {k}", 0.3, leaf if k % 2 else moss, loc=(r.uniform(0.5, 4.0), r.uniform(0.5, 4.0), 0.14),
+                  seed=980 + k, lobes=2, detail=0, squash=0.45, jag=0.2)
+    parts = b.parts_since(mk)
+    shift(parts, (x0, y0, 0))
+    b.module(label, parts, (x0, y0, 0), (1, 1, 1), "scatter-piece", "cracked flagstone nave floor cell with missing flags and grass tufts")
+    b.col_box(f"{label} slab", (MOD, MOD, 0.2), (x0 + MOD / 2, y0 + MOD / 2, 0.1), label)
+
+
+def abbey_chancel(b, x0, y0, label="chancel-steps"):
+    a = b.a
+    st, dk, moss, leaf = G("stone"), G("stone_dark"), G("moss"), G("leaf")
+    mk = b.new_parts()
+    tops = (0.3, 0.6, 0.92)
+    for i in range(3):
+        ys = 0.5 + i * 1.3
+        bx(a, f"step {i}", (MOD - 0.4, MOD - ys, tops[i]), st if i % 2 == 0 else dk, loc=(MOD / 2, (ys + MOD) / 2, tops[i] / 2), bevel=0.03)
+    for k, (x, y, z, r) in enumerate(((0.5, 3.2, 0.5, 0.35), (3.9, 2.8, 0.45, 0.3), (2.2, 0.3, 1.0, 0.4))):
+        C.foliage(a, f"moss {k}", r, moss if k % 2 else leaf, loc=(x, y, z), seed=1010 + k, lobes=2, detail=0, squash=0.5, jag=0.18)
+    C.rock(a, "broken corner", (0.9, 0.7, 0.5), dk, loc=(0.6, 1.0, 1.1), seed=1021, detail=0, jag=0.15)
+    parts = b.parts_since(mk)
+    shift(parts, (x0, y0, 0))
+    b.module(label, parts, (x0, y0, 0), (1, 1, 1), "scatter-piece", "three worn steps up to a raised chancel platform (0.92 m), weathered and mossy")
+    for i in range(3):
+        ys = 0.5 + i * 1.3
+        b.col_box(f"{label} step {i}", (MOD - 0.4, MOD - ys, tops[i]), (x0 + MOD / 2, y0 + (ys + MOD) / 2, tops[i] / 2), label)
+
+
 def abbey_rubble(b, x0, y0, seed, label):
     a = b.a
     st, dk, moss, leaf = G("stone"), G("stone_dark"), G("moss"), G("leaf")
@@ -488,10 +603,10 @@ def abbey_rubble(b, x0, y0, seed, label):
     mk = b.new_parts()
     for i in range(7):
         s = r.uniform(0.35, 0.9)
-        C.rock(a, f"rubble {i}", (s * 1.3, s, s * 0.7), st if i % 2 else dk, loc=(r.uniform(0.5, MOD - 0.5), r.uniform(0.5, MOD - 0.5), s * 0.28),
+        C.rock(a, f"rubble {i}", (s * 1.3, s, s * 0.7), S("rubble ruin") if i % 2 else S("stone soot"), loc=(r.uniform(0.5, MOD - 0.5), r.uniform(0.5, MOD - 0.5), s * 0.28),
                rot=(0, 0, r.uniform(0, 360)), seed=seed + i, detail=1, jag=0.2)
-    C.cylinder(a, "column drum", 0.5, 1.6, st, loc=(2.3, 2.0, 0.5), rot=(r.uniform(-8, 8), 90, 25), sides=10, bevel=0.03)
-    bx(a, "broken slab", (1.5, 0.9, 0.18), dk, loc=(1.3, 3.3, 0.14), rot=(0, 7, 20), bevel=0.03)
+    C.cylinder(a, "column drum", 0.5, 1.6, S("sandstone"), loc=(2.3, 2.0, 0.5), rot=(r.uniform(-8, 8), 90, 25), sides=10, bevel=0.03)
+    bx(a, "broken slab", (1.5, 0.9, 0.18), S("stone soot"), loc=(1.3, 3.3, 0.14), rot=(0, 7, 20), bevel=0.03)
     for k in range(3):
         C.foliage(a, f"moss tuft {k}", 0.5, moss if k % 2 else leaf, loc=(r.uniform(0.7, 3.8), r.uniform(0.7, 3.8), 0.18),
                   seed=seed + 20 + k, lobes=2, detail=0, squash=0.45, jag=0.2)
@@ -513,9 +628,11 @@ def build_sunken_abbey():
         abbey_bay(b, (1 + i) * MOD, 0, k, f"arcade-{i}-south")
     for i, k in enumerate(("intact", "broken", "intact")):
         abbey_bay(b, (1 + i) * MOD, 2 * MOD, k, f"arcade-{i}-north")
+    abbey_floor(b, MOD, MOD)
+    abbey_chancel(b, 4 * MOD, MOD)
     abbey_rubble(b, 2 * MOD, MOD, 101, "rubble-a")
     abbey_rubble(b, 3 * MOD, MOD, 202, "rubble-b")
-    return b, {"description": "Sunken Abbey: overgrown ruined abbey nave: ruined west gable wall with tracery window, six pointed-arch arcade bays (intact and broken), rubble cells.",
+    return b, {"description": "Sunken Abbey: overgrown ruined abbey nave: ruined west gable wall with tracery window, six pointed-arch arcade bays (intact and broken), rubble cells and a flagstone floor cell.",
                "max_triangles": 12000, "generator": "tools/gen/greenvale_hero.py (greenvale_landmarks.build_sunken_abbey)",
                "pivot": "ROOT = forward-most lower corner; each MOD object pivots on its grid-cell minimum corner; nave runs along +X",
-               "notes": "No floor or roof is modelled; the sunken ground, water and larger vegetation are terrain/scatter work."}
+               "notes": "Only one nave floor cell and no roof are modelled; the sunken ground, water and larger vegetation are terrain/scatter work."}
