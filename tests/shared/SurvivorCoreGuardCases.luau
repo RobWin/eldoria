@@ -384,7 +384,11 @@ local cases: { Case } = {
 			)
 			assert(string.find(server, "SurvivorCorePort.harvest(", 1, true), "server must call Port.harvest")
 			assert(string.find(server, "SurvivorCorePort.adoptNode(", 1, true), "server must adopt nodes")
-			assert(string.find(server, 'node:SetAttribute("_HP", 1)', 1, true), "restore must reset _HP")
+			local nodeService = io.read("src/server/ResourceNodeService.luau")
+			assert(
+				string.find(nodeService, 'node:SetAttribute("_HP", 1)', 1, true),
+				"the respawn must reset _HP"
+			)
 			assert(not string.find(server, "Depleted", 1, true), "Depleted attribute logic must be gone")
 			assert(not string.find(server, "Remotes.HarvestSwing", 1, true), "no swing remote use")
 
