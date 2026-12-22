@@ -106,6 +106,11 @@ local expected = {
 	"src/server/TelemetryAdapter.luau",
 	"src/server/TelemetryRoot.luau",
 	"src/server/EldoriaTelemetry.server.luau",
+	"src/server/TelemetryGameplay.luau",
+	"src/server/TelemetryHub.luau",
+	"src/server/TelemetryStudioLog.luau",
+	"tests/shared/TelemetryGameplayCases.luau",
+	"tests/engine/TelemetryEnumTests.luau",
 }
 
 local missing = {}

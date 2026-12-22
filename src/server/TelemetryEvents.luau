@@ -75,6 +75,12 @@ Events.definitions = {
 		"FeatureOpened",
 		"ActionRejected",
 		"SessionIssue",
+		-- Gameplay hook events (ADR 0023 amendment 3); sent as batched counters.
+		"EnemyKilled",
+		"ItemHarvested",
+		"ItemCrafted",
+		"ItemConsumed",
+		"LootGranted",
 	},
 } :: Definitions
 
