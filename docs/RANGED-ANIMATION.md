@@ -352,12 +352,12 @@ Lune instances) and 4 new cases in `tests/shared/WeaponGripCases.luau`.
 
 **Not verified**: the look of the prototypes and of every pose; the grip on a real R15 hand; the bow wrist, which the data
 bends 60 degrees sideways at full draw; the forearm overlap above; the bow over the Animator pose while walking (the
-Acceptance notes (3c): the 0.21-stud forearm overlap is the open-ended hold pose, not a transient (0.26 at full limb
-width); retune the keys after the first Studio look. The `BowState` map above lists drawing and cancelled only: the
-server also sends `fired` (accepted shot) and `rejected` (refused request, rate limited, sometimes nothing at all), so
-the 3d client must clear a pending press on `rejected` and on a local timeout.
 snapshot assumes the neutral hold); welds in the real engine. The crossbow has no pose. Without a request id a client cannot
 tell the answer to an earlier press from the answer to the current one, and a `cancelled` for the previous shot also drops
 a new pending press (the draw is then not shown; the server state is unaffected).
 
+Acceptance notes (3c): the 0.21-stud forearm overlap is the open-ended hold pose, not a transient (0.26 at full limb
+width); retune the keys after the first Studio look. The `BowState` map above lists drawing and cancelled only: the
+server also sends `fired` (accepted shot) and `rejected` (refused request, rate limited, sometimes nothing at all), so
+the 3d client must clear a pending press on `rejected` and on a local timeout.
 Not in scope: production enablement, saving ammo (#12), trading, ammo loot and crafting, player-selectable ammo.
