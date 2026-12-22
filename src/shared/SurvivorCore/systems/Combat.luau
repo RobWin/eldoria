@@ -41,8 +41,35 @@ local Combat = {}
 
 local started = false
 local lastSwing: { [Player]: number } = {}
-local drawStart: { [Player]: number } = {}
-local lastShot: { [Player]: number } = {} -- bow release rate limit (see onBowRelease)
+local lastShot: { [Player]: number } = {} -- time of the last ACCEPTED bow shot (cooldown)
+
+-- Bow draw state (SC-03 hardening, docs/RANGED-ANIMATION.md slice 3a). A draw is bound to the character AND
+-- the Tool instance it was accepted with; only clearDraw removes it.
+type Draw = {
+	character: any,
+	tool: any,
+	itemId: string,
+	startedAt: number, -- os.clock()
+	maxAge: number,
+	connections: { any },
+	timer: any,
+}
+local BOW_DRAW_ATTRIBUTE = "EldoriaBowDrawStart" -- on the character: server time of the accepted draw (display only)
+local BOW_DRAW_MIN_INTERVAL = 0.1 -- seconds between processed BowDraw requests per player
+local BOW_REJECT_MIN_INTERVAL = 0.25 -- seconds between BowState rejects per player
+local BOW_MAX_DRAW_TIME = 10 -- seconds a draw may stay open (at least 2x the bow's own draw time); placeholder
+local draws: { [Player]: Draw } = {}
+local lastDrawRequest: { [Player]: number } = {}
+local lastReject: { [Player]: number } = {}
+local bowStateRemote: any = nil -- created by Combat.start only when the bow is enabled
+-- Ledger check of the bow: options.owns, else vendor Inventory.has.
+local ownsItem: (player: any, itemId: string) -> any = function(player, itemId)
+	return Inventory.has(player, itemId)
+end
+-- Server time for the replicated draw attribute: options.serverNow, else Workspace:GetServerTimeNow().
+local serverNow: () -> number = function()
+	return Workspace:GetServerTimeNow()
+end
 
 -- Optional per-instance melee damage (same shape as IncomingDamage.set). The resolver is server state only;
 -- anything but a finite number in [1, 10000] keeps the definition damage. Range and cooldown are not affected.
@@ -311,22 +338,194 @@ local function simulateArrow(
 	return nil, nil, pos, path
 end
 
+-- BowState goes to the owner only: { state = "drawing" | "fired" | "rejected" | "cancelled", reason? }.
+local function sendBowState(player: Player, state: string, reason: string?)
+	if bowStateRemote then
+		bowStateRemote:FireClient(player, { state = state, reason = reason })
+	end
+end
+
+-- Rate-bounded: a spammed invalid request must not be amplified into one reply each.
+local function rejectBow(player: Player, reason: string)
+	local now = os.clock()
+	local last = lastReject[player]
+	if last and now - last < BOW_REJECT_MIN_INTERVAL then
+		return
+	end
+	lastReject[player] = now
+	sendBowState(player, "rejected", reason)
+end
+
+-- The ONLY way a draw ends. Drops the state, the timer, the listeners and the replicated attribute, and
+-- tells the owner "cancelled". `released` = the release passed every check: no cancel message, the
+-- caller reports the outcome. Idempotent.
+local function clearDraw(player: Player, reason: string, released: boolean?)
+	local draw = draws[player]
+	if not draw then
+		return
+	end
+	draws[player] = nil
+	for _, connection in draw.connections do
+		connection:Disconnect()
+	end
+	if draw.timer then
+		task.cancel(draw.timer)
+		draw.timer = nil
+	end
+	draw.character:SetAttribute(BOW_DRAW_ATTRIBUTE, nil)
+	if not released then
+		sendBowState(player, "cancelled", reason)
+	end
+end
+
+local function ownsBow(player: Player, tool: any, itemId: string): boolean
+	-- No tool.Name fallback here: the server-set _ItemId must name the item the ledger is asked for.
+	if tool:GetAttribute("_ItemId") ~= itemId then
+		return false
+	end
+	local ok, owned = pcall(ownsItem, player, itemId)
+	return ok and owned == true
+end
+
+-- Why `draw` can no longer be used, or nil while it is valid. Reads current state only: the listeners in
+-- openDraw clear eagerly, but this check is what protects the release.
+local function drawProblem(player: Player, draw: Draw): string?
+	if os.clock() - draw.startedAt >= draw.maxAge then
+		return "expired"
+	end
+	if player.Character ~= draw.character then
+		return "respawned"
+	end
+	if draw.tool.Parent ~= draw.character then
+		return "unequipped"
+	end
+	local _, itemId, tool = equippedWeapon(player, "bow")
+	if tool ~= draw.tool or itemId ~= draw.itemId then
+		return "unequipped"
+	end
+	return nil
+end
+
+local function openDraw(player: Player, def: any, itemId: string, tool: any)
+	local character = player.Character :: any
+	local draw: Draw = {
+		character = character,
+		tool = tool,
+		itemId = itemId,
+		startedAt = os.clock(),
+		maxAge = math.max(BOW_MAX_DRAW_TIME, 2 * (tonumber(def.weaponDrawTime) or 1)),
+		connections = {},
+		timer = nil,
+	}
+	draws[player] = draw
+
+	-- Late (deferred) signals of an older draw must not touch a newer one.
+	local function clearIfCurrent(reason: string)
+		if draws[player] == draw then
+			clearDraw(player, reason)
+		end
+	end
+	local hum = character:FindFirstChildOfClass("Humanoid")
+	draw.connections = {
+		hum.Died:Connect(function()
+			clearIfCurrent("died")
+		end),
+		player.CharacterAdded:Connect(function()
+			clearIfCurrent("respawned")
+		end),
+		tool.Unequipped:Connect(function()
+			clearIfCurrent("unequipped")
+		end),
+		tool.AncestryChanged:Connect(function()
+			if tool.Parent ~= character then
+				clearIfCurrent("unequipped")
+			end
+		end),
+	}
+	-- One bounded timer per draw: a lost BowRelease must not leave the attribute set.
+	draw.timer = task.delay(draw.maxAge, function()
+		draw.timer = nil -- running now: clearDraw must not cancel its own thread
+		clearIfCurrent("expired")
+	end)
+
+	character:SetAttribute(BOW_DRAW_ATTRIBUTE, serverNow())
+	sendBowState(player, "drawing")
+end
+
+-- Only a living player holding an owned bow may open a draw (the timestamp feeds the release's damage).
+local function onBowDraw(player: Player)
+	local now = os.clock()
+	local last = lastDrawRequest[player]
+	if last and now - last < BOW_DRAW_MIN_INTERVAL then
+		rejectBow(player, "rate_limited")
+		return
+	end
+	lastDrawRequest[player] = now
+
+	local current = draws[player]
+	if current then
+		local problem = drawProblem(player, current)
+		if not problem then
+			rejectBow(player, "already_drawing")
+			return
+		end
+		clearDraw(player, problem)
+	end
+	if not isAlive(player) then
+		rejectBow(player, "dead")
+		return
+	end
+	local def, itemId, tool = equippedWeapon(player, "bow")
+	if not def then
+		rejectBow(player, "no_bow")
+		return
+	end
+	if not ownsBow(player, tool, itemId :: string) then
+		rejectBow(player, "not_owned")
+		return
+	end
+	openDraw(player, def, itemId :: string, tool)
+end
+
 -- `targetPoint` is the world point the client's crosshair (camera-centre ray) is aimed at; the
 -- server recomputes the true fire direction from the bow's own origin, eliminating shoulder-camera
 -- parallax and any client direction spoofing.
 local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
-	if not isAlive(player) or typeof(targetPoint) ~= "Vector3" or not isSanePoint(targetPoint) then
-		drawStart[player] = nil
+	-- A refused release always ends the draw and costs nothing: no ammo, no cooldown, no raycast.
+	local function refuse(reason: string)
+		clearDraw(player, reason)
+		rejectBow(player, reason)
+	end
+
+	if not isAlive(player) then
+		refuse("dead")
 		return
 	end
-	local def, itemId = equippedWeapon(player, "bow")
-	if not def then
-		drawStart[player] = nil
+	if typeof(targetPoint) ~= "Vector3" or not isSanePoint(targetPoint) then
+		refuse("invalid_aim")
+		return
+	end
+	-- A release with no matching draw is not a real shot (also the replay guard: an accepted release
+	-- cleared its draw). Without this, a spammed release would land damage at the MinDrawDamageMult floor.
+	local draw = draws[player]
+	if not draw then
+		refuse("no_draw")
+		return
+	end
+	local problem = drawProblem(player, draw)
+	if problem then
+		refuse(problem)
+		return
+	end
+	local itemId = draw.itemId
+	local def = Registries.Items.get(itemId)
+	if not ownsBow(player, draw.tool, itemId) then
+		refuse("not_owned")
 		return
 	end
 	local aroot = playerRoot(player)
 	if not aroot then
-		drawStart[player] = nil
+		refuse("no_root")
 		return
 	end
 
@@ -340,38 +539,38 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 	local cooldown = tonumber(def.weaponCooldown) or tonumber(cfg.Bow.Cooldown) or 0.35
 	local now = os.clock()
 	if lastShot[player] and now - lastShot[player] < cooldown then
-		drawStart[player] = nil
+		refuse("cooldown")
 		return
 	end
-
-	-- A release with no matching draw is not a real shot: the client fires BowDraw on press and
-	-- BowRelease on release. Without this, a spammed release still lands damage at the
-	-- MinDrawDamageMult floor without ever paying the draw time.
-	if not drawStart[player] then
-		return
-	end
-
-	lastShot[player] = now
 
 	-- Server-timed draw (anti-cheat): how long the player actually held, clamped to the draw time.
 	local drawTime = math.max(0.01, tonumber(def.weaponDrawTime) or 1)
-	local held = os.clock() - drawStart[player]
-	drawStart[player] = nil
-	local alpha = math.clamp(held / drawTime, 0, 1)
+	local alpha = math.clamp((now - draw.startedAt) / drawTime, 0, 1)
+
+	-- The draw is consumed BEFORE the spend: a replayed or re-entrant release finds no draw.
+	clearDraw(player, "released", true)
 
 	-- Consume ammo if the bow requires it (arrows must be in the inventory).
 	local ammo = tostring(def.weaponAmmo or "")
 	if ammo ~= "" then
 		-- Profile load gate: vendor Inventory.remove is not gated by the Port, so check here first.
 		if not LoadGate.allows(player) then
+			sendBowState(player, "cancelled", "unavailable")
+			rejectBow(player, "unavailable")
 			fireResult(player, { ok = false, source = "bow", reason = "unavailable" })
 			return
 		end
 		if not Inventory.remove(player, ammo, 1) then
+			sendBowState(player, "cancelled", "ammo")
+			rejectBow(player, "ammo")
 			fireResult(player, { ok = false, source = "bow", reason = "ammo" })
 			return
 		end
 	end
+
+	-- Accepted: only now does the cooldown start.
+	lastShot[player] = now
+	sendBowState(player, "fired")
 
 	-- Combine BOW stats (pullback: base speed/damage/draw) with ARROW stats (weight→drop, damage,
 	-- range, speed) and the draw strength.
@@ -410,9 +609,12 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 end
 
 -- Boot options: `options.bow == true` (strict boolean; "true", 1 and absent all stay closed) is the
--- only way to create and listen on the BowDraw / BowRelease remotes (SC-03: no unused client-fireable
--- bow handlers). Melee (CombatSwing) and CombatResult are always registered. The first call wins:
--- a later start() returns early and never enables the bow path afterwards.
+-- only way to create the BowDraw / BowRelease / BowState remotes and listen on the first two (SC-03: no
+-- unused client-fireable bow handlers). Melee (CombatSwing) and CombatResult are always registered. The
+-- first call wins: a later start() returns early and never enables the bow path afterwards.
+-- Bow only, both optional: `options.owns(player, itemId) -> boolean` = the inventory ledger check (must not
+-- yield; default Inventory.has; an error or anything but true refuses), `options.serverNow() -> number` =
+-- clock of the replicated draw attribute.
 function Combat.start(options: { [string]: any }?)
 	if started then
 		return
@@ -426,13 +628,17 @@ function Combat.start(options: { [string]: any }?)
 		onMeleeSwing(player)
 	end)
 	if options ~= nil and options.bow == true then
+		if options.owns ~= nil then
+			assert(type(options.owns) == "function", "Combat.start: options.owns must be a function")
+			ownsItem = options.owns
+		end
+		if options.serverNow ~= nil then
+			assert(type(options.serverNow) == "function", "Combat.start: options.serverNow must be a function")
+			serverNow = options.serverNow
+		end
+		bowStateRemote = Remotes.event("BowState")
 		Remotes.event("BowDraw").OnServerEvent:Connect(function(player)
-			-- Validated like every other client-driven entry point: only a living player holding a bow
-			-- may open a draw (the timestamp feeds the release's damage scaling).
-			if not isAlive(player) or not equippedWeapon(player, "bow") then
-				return
-			end
-			drawStart[player] = os.clock()
+			onBowDraw(player)
 		end)
 		Remotes.event("BowRelease").OnServerEvent:Connect(function(player, targetPoint, clientAlpha)
 			onBowRelease(player, targetPoint, clientAlpha)
@@ -440,9 +646,11 @@ function Combat.start(options: { [string]: any }?)
 	end
 
 	Players.PlayerRemoving:Connect(function(player)
+		clearDraw(player, "left")
 		lastSwing[player] = nil
-		drawStart[player] = nil
 		lastShot[player] = nil
+		lastDrawRequest[player] = nil
+		lastReject[player] = nil
 	end)
 end
 
