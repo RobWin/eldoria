@@ -482,6 +482,52 @@ SHA (H03 was added without touching the core or the H02 param/outputs).
   "fuller (H02 plain by design)" and "(stage 3a run)" (frozen core, not hand-edited); nothing is Studio-verified
   (orientation, grip, scale, dark-metal albedo at metalness 1).
 
+### Sword core v2 + E01
+
+Generator `tools/gen/build_sword_set_v2.py` is a copy of the frozen v1 core (`build_sword_set.py`, untouched) with
+its own param dir `tools/gen/sword_params_v2/<name>.py` (`--sword <name>`, `--mesh-only`, `--force`, `--single-bake`,
+success marker `SWORD_OK <id>`). It derives its paths from `__file__`, refuses `--force` on protected outputs, and its
+protected list covers every accepted sword/axe/dagger/cleaver file. Status: **E01 built locally, not uploaded, not
+imported in Studio** (WEAPON-ARSENAL `wip`). **E02 Elven shortsword is only a draft param** (`elven_shortsword.py`,
+`--mesh-only` only: 29 UV islands, 28 flat candidates, never baked, no spec/blend/icon).
+
+| Arsenal | Asset id | Tris | Size (studs, X x Y x Z) | Predicted grip offset from bbox centre (studs) | UV islands | Mesh SHA-256 | Texture SHA-256 (first 16) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| E01 | `eldoria-weapon-leaf-blade-sword-v3` | 1600 | 0.084 x 0.656 x 4.30 | (0, 0, 1.418) | 34 | `2d84ba351594eec2` | c `34237b5d5c25740d` n `29c75d4ec613bbf6` r `4e42a5dbda86e941` m `70b44b73eb6b3e55` |
+
+- Other hashes: `.blend` `0a54b02b56d1b0bb`, vertex-coloured FBX `ad49326edf1065f1`, textured FBX `c8c52995e53a94d6`.
+  Grip frames (PREDICTED, importer-centred rendered frame): grip 0, 0, +1.418 from the bbox centre, tip -2.15, pommel
+  end +2.15, guard centre +1.391 (all studs); gripFromPommelEndFraction 0.17. Nothing is Studio-measured.
+- SHAs (first 8) recorded in the spec and equal to the files on disk: core v2 `49edc2e6`, E01 param `694910a0`,
+  lib `8ddb19dc` (unedited). E02 draft param `2440f880`. (The draft-stage values 78ae22d3 / 8a0afc38 / 19790279
+  changed because the final edits touched the core docstring and status string and put the test results into the two
+  params' `testStatus`.) Unchanged: v1 core `ad301c37`, arming `a4c5a05c`, bastard `9b42239b`, axe core `fd365e6a`,
+  hatchet `fd14ebf3`, battle_axe `58666008`.
+- Numbers: texel density ~1282 px/m (islands 1155-1329), node bevel 0.0024 m steel / 0.0022 silver, steel albedo median
+  128, silver 133, leather 42; steel/silver roughness 0.36 / 0.34; two builds and two bakes identical
+  (`determinism.identical` true, bake hashes equal the draft single-bake's), sign test 144/144 (X) and 127/127 (Y),
+  flat-texel deviation 0, metalness binary, FBX asserts and `check_asset` pass. Final run: Blender 5.3.1, process exit
+  code 0 and `SWORD_OK eldoria-weapon-leaf-blade-sword-v3` in the log. Pre-run checks: stylua ok, source inventory OK
+  (93 files), lune 869 passed / 0 failed, `node --test tests/glb.test.mjs` 5/5; `mise run test:assets` not run.
+- Look: slender leaf blade widest in the upper third with a shallow fuller, silver guard with swept (curled) quillons,
+  green leather grip, small leaf-shaped silver pommel; hands oneAndHalf. Icon: spin 90 / tilt 38 (the param pose),
+  local only (`assets/previews/icons/eldoria-weapon-leaf-blade-sword-v3/`).
+- What v2 adds over v1: guard style `curled` (chamfered tube along a heading-integrated path), pommel style `leaf`
+  (lathe profile, oval section), an optional shallow fuller (depth ramps; the width never collapses, otherwise UVs
+  degenerate), and the spec keys `itemId`, `weaponType`, `lengthStuds` (from `measure()` of the mesh, gate +/-0.05),
+  `hands` (one|two|oneAndHalf), `gripOffsetStuds` (from `frames()`), `edge` ("-Y" = neutral for a double-edged blade)
+  and `wearOverlay`; `testStatus`/`droppedOrNotModelled` are read from the param.
+- Icon review at 64 px next to H01/H02/H03: on a light background the blade reads, the curled guard is pale and the leaf pommel is only a few-pixel blob (acceptance review); the blade silhouette is close to H02/H03;
+  on a dark background the silver guard and pommel are faint and the green grip nearly vanishes (blade still reads).
+  Documented, not tuned (no loop). The spec testStatus does not mention that test:assets was not run (not runnable here: mise too old); the spec is frozen, noted here.
+- Honest gaps: the guard is a smooth C-hook, not an ornate curl; Voronoi scratches show end-on in the close-up views
+  (crack-like marks); the fuller lands too narrow for the 8x bevel rule, so the flat-texel candidates come from the
+  unfullered swell (0 candidates inside the fuller zone); the fuller ends are plain linear ramps (no rounded run-out);
+  the agreed spec keys are UNVERIFIED: there is no repo evidence, the key names come from a message of the
+  combat-animation session; the wearOverlay is a spec field only; no engraving/glow, grip wrap is texture only; the
+  icon was rendered once (determinism not re-run); nothing is Studio-verified (orientation, grip, scale, dark-metal
+  albedo at metalness 1, `-Y` edge note); the spec draft backup of the earlier single-bake is outside the repo.
+
 ## Axe set
 
 Generator `tools/gen/build_axe_set.py` (parametric axe core) plus ONE param file per axe in
