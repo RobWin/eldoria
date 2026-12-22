@@ -3,7 +3,7 @@
   "kind": "WEAPON",
   "name": "Human baselard dagger v1",
   "category": "weapon",
-  "arsenalId": "none (new human dagger, not H05/H06)",
+  "arsenalId": "H16",
   "arsenalTargetM": null,
   "arsenalLengthStuds": "none",
   "totalLengthM": 0.616,
@@ -972,5 +972,8 @@
     "engraving",
     "individual wire wrap or stitch geometry (ripple only)"
   ],
-  "ownerDecision": "owner decision 2026-12-22 (relayed via parent session): keep the arsenal lengths (1.3-1.8 studs), do not lengthen to 2.2. Builder interpretation, NOT an owner ruling: a built length within +/-0.30 studs of the arsenal row counts as a hit. human and bandit (2.2 studs) have no arsenal length target and keep the original task length; owner exception pending"
+  "ownerDecision": "owner decision 2026-12-22 (relayed via parent session): orient lengths to the arsenal rows; the long human (H16) and bandit (B11) daggers at 2.2 studs STAY unchanged, shortened new variants H17 human-short (1.80) and B12 bandit-short (1.70) match the arsenal lengths. Builder interpretation, NOT an owner ruling: a built length within +/-0.30 studs of the arsenal row counts as a hit",
+  "variantOf": null,
+  "variantNote": "long variant, stays (2.2 studs, no arsenal length target); shortened sibling: eldoria-weapon-dagger-human-short-v1 (H17)",
+  "ownerPending": null
 }

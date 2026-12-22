@@ -233,7 +233,8 @@ WL.MATERIALS.update(NEW_MATERIALS)
 # Blade tables use y_local = distance from blade.y0 (hidden inside the guard).
 PARAMS = {
     "eldoria-weapon-dagger-human-v1": dict(
-        name="Human baselard dagger", arsenalId="none (new human dagger, not H05/H06)", arsenalTargetM=None,
+        name="Human baselard dagger", arsenalId="H16", arsenalTargetM=None,
+        variantNote="long variant, stays (2.2 studs, no arsenal length target); shortened sibling: eldoria-weapon-dagger-human-short-v1 (H17)",
         total=0.616, symmetric=True,
         mats=("Human | blade steel", "Human | bronze", "Human | dark leather"),
         pommel=dict(kind="lathe", mat=1, sides=16, xscale=1.0, smooth=True, profile=(
@@ -417,6 +418,7 @@ PARAMS = {
     ),
     "eldoria-weapon-dagger-bandit-v1": dict(
         name="Bandit working knife", arsenalId="B11", arsenalTargetM=None, total=0.616, symmetric=True,
+        variantNote="long variant, stays (2.2 studs, no arsenal length target); shortened sibling: eldoria-weapon-dagger-bandit-short-v1 (B12)",
         mats=("Bandit | worn steel", "Bandit | plain iron", "Bandit | rag wrap"),
         pommel=dict(kind="lathe", mat=1, sides=12, xscale=0.9, smooth=True, profile=(
             (0.0, 0.0), (0.0060, 0.0004), (0.0130, 0.0030), (0.0140, 0.0080), (0.0120, 0.0120), (0.0085, 0.0135),
@@ -581,6 +583,7 @@ PARAMS = {
     ),
     "eldoria-weapon-dagger-goblin-hook-v1": dict(
         name="Goblin hook knife", arsenalId="G04", arsenalTargetM=0.420, total=0.420, symmetric=False,
+        ownerPending="OPEN owner decision: arsenal row G04 asks for a hooked blade; this model is a gently curved sabre-like blade with a hooked tip. Shape left as is until the owner answers",
         mats=("Goblin | rusty iron", "Goblin | scrap iron", "Undead | grave bone"),
         pommel=dict(kind="lathe", mat=2, sides=8, xscale=0.9, smooth=False, profile=(
             (0.0, 0.0), (0.0060, 0.0010), (0.0105, 0.0060), (0.0100, 0.0130), (0.0075, 0.0200), (0.0092, 0.0262),
@@ -641,6 +644,40 @@ PARAMS = {
     ),
     # <<< WORKER-C end
 }
+
+
+def derive_short(src_id, new_id, name, arsenal_id, target_m, note):
+    """Shortened sibling of an existing dagger: only the blade is shortened (blade y tables scaled by k,
+    widths/thicknesses unchanged); pommel, grip and guard are copied as they are."""
+    P = copy.deepcopy(PARAMS[src_id])
+    B = P["blade"]
+    old_len = B["tip"] - B["y0"]
+    delta = P["total"] - target_m
+    k = (old_len - delta) / old_len
+    B["tip"] = round(B["tip"] - delta, 5)
+    for key in ("half", "thick", "bend"):
+        if key in B:
+            B[key] = tuple((round(y * k, 5), v) for y, v in B[key])
+    if "chips" in B:
+        B["chips"] = [(round(c[0] * k, 5),) + tuple(c[1:]) for c in B["chips"]]
+    if "edge_teeth" in B:
+        B["edge_teeth"] = [(round(t[0] * k, 5), round(t[1] * k, 5)) + tuple(t[2:]) for t in B["edge_teeth"]]
+    if "clip" in B:
+        B["clip"] = (round(B["clip"][0] * k, 5), B["clip"][1])
+    if "fuller" in B:
+        f = dict(B["fuller"])
+        f["y1"] = round(f["y1"] * k, 5)
+        f["ramp"] = round(f["ramp"] * k, 5)
+        B["fuller"] = f
+    P.update(name=name, arsenalId=arsenal_id, arsenalTargetM=target_m, total=target_m,
+             variantOf=src_id, variantNote=note)
+    PARAMS[new_id] = P
+
+
+derive_short("eldoria-weapon-dagger-human-v1", "eldoria-weapon-dagger-human-short-v1", "Human short baselard dagger",
+             "H17", 0.504, "shortened sibling of eldoria-weapon-dagger-human-v1 (H16, long variant, stays): blade shortened only")
+derive_short("eldoria-weapon-dagger-bandit-v1", "eldoria-weapon-dagger-bandit-short-v1", "Bandit short working knife",
+             "B12", 0.476, "shortened sibling of eldoria-weapon-dagger-bandit-v1 (B11, long variant, stays): blade shortened only")
 
 
 def asset_id_ok(aid):
@@ -1240,7 +1277,8 @@ def write_spec(aid, path, rep):
         "arsenalLengthDeltaM": EW.r(b["measure"]["lengthM"] - tgt) if tgt is not None else "none",
         "arsenalLengthDeltaStuds": EW.r((b["measure"]["lengthM"] - tgt) / STUD, 3) if tgt is not None else "none",
         "arsenalNote": "arsenalLengthStuds comes from the per-variant arsenalTargetM; totalLength* is the built mesh",
-        "ownerDecision": "owner decision 2026-12-22 (relayed via parent session): keep the arsenal lengths (1.3-1.8 studs), do not lengthen to 2.2. Builder interpretation, NOT an owner ruling: a built length within +/-0.30 studs of the arsenal row counts as a hit. human and bandit (2.2 studs) have no arsenal length target and keep the original task length; owner exception pending",
+        "ownerDecision": "owner decision 2026-12-22 (relayed via parent session): orient lengths to the arsenal rows; the long human (H16) and bandit (B11) daggers at 2.2 studs STAY unchanged, shortened new variants H17 human-short (1.80) and B12 bandit-short (1.70) match the arsenal lengths. Builder interpretation, NOT an owner ruling: a built length within +/-0.30 studs of the arsenal row counts as a hit",
+        "variantOf": P.get("variantOf"), "variantNote": P.get("variantNote"), "ownerPending": P.get("ownerPending"),
         "status": "wip - model built locally, not uploaded, not imported in Studio",
         "approval": "candidate - not uploaded",
         "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
