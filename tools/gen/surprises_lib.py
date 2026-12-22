@@ -1,0 +1,102 @@
+"""Shared helpers for the surprise-site pieces (tools/gen/surprises*.py).
+
+Blender-embedded Python only. Builds on tools/gen/common.py (frozen) and gv_lib.Build/finalize.
+All geometry is authored in metres, Z up, front = -Y, ground at z = 0, centred on x/y = 0, then scaled
+to studs on save (1 stud = 0.28 m) by gv_lib.finalize. One asset id = one single-mesh module.
+"""
+import math
+import random
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common as C  # noqa: E402
+import gv_lib  # noqa: E402
+from gv_lib import Build  # noqa: E402
+from greenvale_scatter import merge, sit  # noqa: E402
+
+WORLD_OF = {"hum": "greenvale", "elf": "silverwood", "dwa": "ironpeak", "orc": "ashlands"}
+REALM_OF = {"hum": "humans", "elf": "elves", "dwa": "dwarves", "orc": "orcs"}
+
+
+def pm(world, key):
+    return C.pmat(world, key)
+
+
+def sm(name, color, rough=0.8):
+    return C.material(f"Surprise | {name}", color, rough)
+
+
+def bx(a, name, size, mat, loc=(0, 0, 0), rot=(0, 0, 0), bevel=0.03):
+    return C.box(a, name, size, mat, loc, rot, bevel=min(bevel, 0.3 * min(size)) if bevel > 0.004 else 0.0)
+
+
+def rk(a, name, size, mat, loc, seed, rot=(0, 0, 0), jag=0.2, detail=0, flat=True):
+    return C.rock(a, name, size, mat, loc=loc, rot=rot, seed=seed, detail=detail, jag=jag, flat_bottom=flat)
+
+
+def wall(a, name, p0, p1, h, thick, mat, rng, step=0.9, broken=0.0, base=0.0, bevel=0.0):
+    """Wall of short boxes along p0->p1 (x, y); top height varies by `broken` (0..1)."""
+    p0, p1 = Vector((p0[0], p0[1], 0)), Vector((p1[0], p1[1], 0))
+    L = (p1 - p0).length
+    n = max(1, round(L / step))
+    d = (p1 - p0) / n
+    yaw = math.degrees(math.atan2(d.y, d.x))
+    out = []
+    for i in range(n):
+        hh = max(0.25, h * (1 - broken * rng.random()))
+        c = p0 + d * (i + 0.5)
+        out.append(bx(a, f"{name} {i}", (L / n + 0.02, thick, hh), mat, loc=(c.x, c.y, base + hh / 2), rot=(0, 0, yaw), bevel=bevel))
+    return out
+
+
+def ring_pts(n, r, start=0.0):
+    return [(r * math.cos(math.radians(start + 360.0 * i / n)), r * math.sin(math.radians(start + 360.0 * i / n))) for i in range(n)]
+
+
+def lod_none(b, make):
+    mk = b.new_parts()
+    make(b.a)
+    obj = merge(b, b.a, "MOD mesh")
+    sit(obj, 0.0)
+    b.module("mesh", [obj], (0, 0, 0), (1, 1, 1), "surprise-piece", "single mesh, ground pivot, front -Y")
+    return obj
+
+
+def rune_glow():
+    """Dwarf rune cyan (owner direction, flame/magic accent, Neon suffix = emissive mask in Studio)."""
+    return C.material("Ironpeak | rune glow", "#5FD4E8", 0.4, 0.0, neon=True)
+
+
+def make_piece(pid, title, desc, realm3, fn, max_tris=3000, col=None, solid=True, pivot_note="ground z=0, centred on x/y, front -Y", lod1=None):
+    """Registers a builder. fn(a, rng, world) draws the piece; col = list of (name, size, loc) collision boxes."""
+    def build():
+        asset_id = f"env-surprise-{realm3}-{pid}"
+        world = WORLD_OF[realm3]
+        b = Build(asset_id, title, max_tris=max_tris, xy_tol=100.0,
+                  props={"eldoria_world": world, "eldoria_surprise_realm": REALM_OF[realm3],
+                         "eldoria_pivot_note": pivot_note})
+        b.a.root["eldoria_solid"] = solid
+        rng = random.Random(asset_id)
+        lod_none(b, lambda a: fn(a, rng, world))
+        if lod1 is not None:
+            la = b.lod_asset(1)
+            lod1(la, random.Random(asset_id), world)
+            o = merge(b, la, "LOD1")
+            o.hide_render = True
+            o["eldoria_lod"] = 1
+            sit(o, 0.0)
+        for name, size, loc in (col or []):
+            b.col_box(name, size, loc, "mesh")
+        return b, {"description": desc, "max_triangles": max_tris,
+                   "generator": "tools/gen/surprises.py (tools/gen/surprises_%s.py)" % realm3,
+                   "pivot": pivot_note,
+                   "notes": "Surprise-site piece for docs/maps/SURPRISES-CONCEPT.md; static, anchored; not uploaded."}
+    return asset_id_of(realm3, pid), build
+
+
+def asset_id_of(realm3, pid):
+    return f"env-surprise-{realm3}-{pid}"

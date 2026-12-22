@@ -1,0 +1,78 @@
+{
+  "id": "env-surprise-dwa-rune-chest",
+  "category": "environment",
+  "description": "Iron-banded stone chest with rune locks (rare loot container).",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "per-asset cap declared in the generator before measuring",
+  "dimensions": [
+    4.286,
+    2.786,
+    3.451
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ground z=0, centred on x/y, front -Y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "surprise-piece",
+      "triangles": 328,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Ironpeak | slate dark",
+        "Ironpeak | slate",
+        "Ironpeak | brass",
+        "Ironpeak | rune glow_Neon"
+      ],
+      "note": "single mesh, ground pivot, front -Y",
+      "extentStuds": [
+        4.29,
+        2.79,
+        3.45
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-surprise-dwa-rune-chest-collision.glb",
+    "proxies": [
+      {
+        "name": "COL chest",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Ironpeak | slate dark",
+    "Ironpeak | slate",
+    "Ironpeak | brass",
+    "Ironpeak | rune glow_Neon"
+  ],
+  "textures": null,
+  "source": "assets/source/env-surprise-dwa-rune-chest.blend",
+  "generator": "tools/gen/surprises.py (tools/gen/surprises_dwa.py)",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Surprise-site piece for docs/maps/SURPRISES-CONCEPT.md; static, anchored; not uploaded."
+}

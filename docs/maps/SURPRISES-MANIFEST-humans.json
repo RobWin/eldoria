@@ -1,0 +1,2898 @@
+{
+ "realm": "humans",
+ "schema": 1,
+ "generator": "tools/gen/surprise_manifest.py (deterministic; do not hand-edit, regenerate)",
+ "source": "docs/maps/humans.json (discovery POIs, positions unchanged)",
+ "coordinates": "studs, same frame as docs/maps/<realm>.json; yawDeg is a suggestion (0-359), snap = terrain hint, see SURPRISES-CONCEPT.md section 4",
+ "core": {
+  "name": "CROWNKEEP",
+  "x": 2080,
+  "z": -992
+ },
+ "tierCounts": {
+  "1": 45,
+  "2": 30,
+  "3": 15
+ },
+ "archetypes": [
+  {
+   "id": "HUM-01",
+   "name": "Offering Chapel",
+   "baseKinds": [
+    "Shrine"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 3,
+   "snap": "flat",
+   "pieces": [
+    "hum-ruin-chapel",
+    "hum-wayshrine",
+    "hum-reliquary"
+   ],
+   "variants": [
+    "A bell gable",
+    "B roofless nave",
+    "C crypt below altar"
+   ],
+   "mechanics": [
+    "Choice",
+    "LootContainer",
+    "Curse"
+   ],
+   "reward": "T1 coin/charm; T3 relic",
+   "risk": 1,
+   "sites": {
+    "count": 8,
+    "tiers": {
+     "1": 4,
+     "2": 2,
+     "3": 2
+    }
+   }
+  },
+  {
+   "id": "HUM-02",
+   "name": "Coin Wayshrine",
+   "baseKinds": [
+    "Shrine"
+   ],
+   "tiers": [
+    1,
+    2
+   ],
+   "weight": 2,
+   "snap": "road",
+   "pieces": [
+    "hum-wayshrine"
+   ],
+   "variants": [
+    "A roadside",
+    "B hilltop",
+    "C by water"
+   ],
+   "mechanics": [
+    "Choice",
+    "Ambush"
+   ],
+   "reward": "blessing buff or cursed loot",
+   "risk": 1,
+   "sites": {
+    "count": 6,
+    "tiers": {
+     "1": 3,
+     "2": 3,
+     "3": 0
+    }
+   }
+  },
+  {
+   "id": "HUM-03",
+   "name": "Barrow Crypt",
+   "baseKinds": [
+    "Burial mound"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 3,
+   "snap": "hill",
+   "pieces": [
+    "hum-crypt-entrance"
+   ],
+   "variants": [
+    "A open dig",
+    "B sealed door (KeyRequired)",
+    "C wight lair (MiniBossSpawn)"
+   ],
+   "mechanics": [
+    "LootContainer",
+    "KeyRequired",
+    "MiniBossSpawn"
+   ],
+   "reward": "T2 grave goods; T3 wight hoard",
+   "risk": 2,
+   "sites": {
+    "count": 9,
+    "tiers": {
+     "1": 4,
+     "2": 2,
+     "3": 3
+    }
+   }
+  },
+  {
+   "id": "HUM-04",
+   "name": "Giant's Bones",
+   "baseKinds": [
+    "Burial mound"
+   ],
+   "tiers": [
+    1,
+    2
+   ],
+   "weight": 1,
+   "snap": "open",
+   "pieces": [
+    "hum-giant-ribcage"
+   ],
+   "variants": [
+    "A ribcage",
+    "B skull hollow"
+   ],
+   "mechanics": [
+    "LootContainer",
+    "Hiding"
+   ],
+   "reward": "T1-2 stash under skull",
+   "risk": 1,
+   "sites": {
+    "count": 4,
+    "tiers": {
+     "1": 2,
+     "2": 2,
+     "3": 0
+    }
+   }
+  },
+  {
+   "id": "HUM-05",
+   "name": "Wreck",
+   "baseKinds": [
+    "Shipwreck"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 3,
+   "snap": "coast",
+   "pieces": [
+    "hum-shipwreck"
+   ],
+   "variants": [
+    "A beached hulk",
+    "B reef wreck (tide window)",
+    "C smuggler hold (KeyRequired)"
+   ],
+   "mechanics": [
+    "LootContainer",
+    "TimedWindow",
+    "KeyRequired"
+   ],
+   "reward": "T1-3 cargo, key to smuggler hold",
+   "risk": 1,
+   "sites": {
+    "count": 13,
+    "tiers": {
+     "1": 7,
+     "2": 4,
+     "3": 2
+    }
+   }
+  },
+  {
+   "id": "HUM-06",
+   "name": "Moonstone Circle",
+   "baseKinds": [
+    "Standing stones"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 3,
+   "snap": "flat",
+   "pieces": [
+    "hum-standing-stones",
+    "hum-rune-dais"
+   ],
+   "variants": [
+    "A 5-stone",
+    "B 7-stone with lintel",
+    "C dais only"
+   ],
+   "mechanics": [
+    "Puzzle",
+    "LootContainer"
+   ],
+   "reward": "T2 stash when 3 stones lit in order",
+   "risk": 0,
+   "sites": {
+    "count": 11,
+    "tiers": {
+     "1": 7,
+     "2": 2,
+     "3": 2
+    }
+   }
+  },
+  {
+   "id": "HUM-07",
+   "name": "Hermit's Hut",
+   "baseKinds": [
+    "Hermit hut"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 2,
+   "snap": "forest",
+   "pieces": [
+    "hum-hermit-hut"
+   ],
+   "variants": [
+    "A herbalist (trade)",
+    "B riddle keeper",
+    "C poisoner (Trap)"
+   ],
+   "mechanics": [
+    "Npc",
+    "Choice",
+    "Trap"
+   ],
+   "reward": "recipes, key, potion; poisoner T3 loot",
+   "risk": 1,
+   "sites": {
+    "count": 10,
+    "tiers": {
+     "1": 4,
+     "2": 4,
+     "3": 2
+    }
+   }
+  },
+  {
+   "id": "HUM-08",
+   "name": "Hidden Cellar",
+   "baseKinds": [
+    "Hidden cellar"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 3,
+   "snap": "flat",
+   "pieces": [
+    "hum-cellar-hatch",
+    "hum-ornate-chest"
+   ],
+   "variants": [
+    "A illusion wall",
+    "B trapdoor under hay",
+    "C key vault"
+   ],
+   "mechanics": [
+    "IllusionWall",
+    "LootContainer",
+    "KeyRequired"
+   ],
+   "reward": "T1-3 stash room",
+   "risk": 1,
+   "sites": {
+    "count": 9,
+    "tiers": {
+     "1": 4,
+     "2": 4,
+     "3": 1
+    }
+   }
+  },
+  {
+   "id": "HUM-09",
+   "name": "Well Descent",
+   "baseKinds": [
+    "Old well"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 3,
+   "snap": "flat",
+   "pieces": [
+    "hum-old-well"
+   ],
+   "variants": [
+    "A dry well with side tunnel",
+    "B flooded cistern (lever drains)",
+    "C collapsed shaft"
+   ],
+   "mechanics": [
+    "Descent",
+    "Lever",
+    "LootContainer"
+   ],
+   "reward": "T1 coins; T2 cistern chest",
+   "risk": 1,
+   "sites": {
+    "count": 11,
+    "tiers": {
+     "1": 4,
+     "2": 4,
+     "3": 3
+    }
+   }
+  },
+  {
+   "id": "HUM-10",
+   "name": "Bandit Camp",
+   "baseKinds": [
+    "Bandit camp"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 3,
+   "snap": "forest",
+   "pieces": [
+    "hum-bandit-watch"
+   ],
+   "variants": [
+    "A lookout camp",
+    "B prisoner cage (Key)",
+    "C boss camp (MiniBossSpawn)"
+   ],
+   "mechanics": [
+    "Ambush",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "reward": "T1-3 camp chest, key",
+   "risk": 2,
+   "sites": {
+    "count": 7,
+    "tiers": {
+     "1": 4,
+     "2": 3,
+     "3": 0
+    }
+   }
+  },
+  {
+   "id": "HUM-11",
+   "name": "Waterfall Grotto",
+   "baseKinds": [],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 0,
+   "snap": "waterfall",
+   "pieces": [
+    "hum-crypt-entrance",
+    "hum-wayshrine"
+   ],
+   "variants": [
+    "A behind the falls"
+   ],
+   "mechanics": [
+    "Hidden",
+    "LootContainer"
+   ],
+   "reward": "T2 secret grotto",
+   "risk": 0,
+   "sites": {
+    "count": 2,
+    "tiers": {
+     "1": 2,
+     "2": 0,
+     "3": 0
+    }
+   }
+  }
+ ],
+ "events": [
+  {
+   "id": "EVT-HUM-CARAVAN",
+   "name": "Merchant caravan",
+   "note": "rare trader walks a road loop for 8 min; guards hostile if attacked"
+  },
+  {
+   "id": "EVT-HUM-GHOST",
+   "name": "Ghost patrol",
+   "note": "spectral soldiers along an old road at night; drops grave coins"
+  },
+  {
+   "id": "EVT-HUM-FOG",
+   "name": "Marsh fog bank",
+   "note": "low visibility lane; wolves hunt in it"
+  }
+ ],
+ "sites": [
+  {
+   "index": 1,
+   "baseName": "Shrine",
+   "x": 1640.9,
+   "z": -5765.3,
+   "dCore": 4793,
+   "dSpawn": 4983,
+   "nearestSite": 1240,
+   "tier": 2,
+   "archetype": "HUM-02",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-wayshrine"
+   ],
+   "yawDeg": 169,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Ambush"
+   ],
+   "siteId": "HUM-DS01",
+   "spacingWarning": false
+  },
+  {
+   "index": 2,
+   "baseName": "Burial mound",
+   "x": -857.2,
+   "z": 870.7,
+   "dCore": 3478,
+   "dSpawn": 8055,
+   "nearestSite": 1204,
+   "tier": 3,
+   "archetype": "HUM-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-crypt-entrance"
+   ],
+   "yawDeg": 112,
+   "snap": "hill",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "KeyRequired",
+    "MiniBossSpawn"
+   ],
+   "siteId": "HUM-DS02",
+   "spacingWarning": false
+  },
+  {
+   "index": 3,
+   "baseName": "Shrine",
+   "x": 1836.2,
+   "z": -3464.4,
+   "dCore": 2484,
+   "dSpawn": 5648,
+   "nearestSite": 748,
+   "tier": 3,
+   "archetype": "HUM-01",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-ruin-chapel",
+    "env-surprise-hum-wayshrine",
+    "env-surprise-hum-reliquary"
+   ],
+   "yawDeg": 293,
+   "snap": "flat",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "HUM-DS03",
+   "spacingWarning": false
+  },
+  {
+   "index": 4,
+   "baseName": "Shipwreck",
+   "x": -6965.9,
+   "z": 3325.0,
+   "dCore": 10023,
+   "dSpawn": 3260,
+   "nearestSite": 728,
+   "tier": 1,
+   "archetype": "HUM-05",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-shipwreck"
+   ],
+   "yawDeg": 210,
+   "snap": "coast",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "TimedWindow",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS04",
+   "spacingWarning": false
+  },
+  {
+   "index": 5,
+   "baseName": "Standing stones",
+   "x": 6390.6,
+   "z": 7097.4,
+   "dCore": 9166,
+   "dSpawn": 564,
+   "nearestSite": 1993,
+   "tier": 1,
+   "archetype": "HUM-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-standing-stones",
+    "env-surprise-hum-rune-dais"
+   ],
+   "yawDeg": 62,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS05",
+   "spacingWarning": false
+  },
+  {
+   "index": 6,
+   "baseName": "Old well",
+   "x": -5818.2,
+   "z": 3993.6,
+   "dCore": 9340,
+   "dSpawn": 2671,
+   "nearestSite": 838,
+   "tier": 1,
+   "conversion": {
+    "fall": "Westfall",
+    "fallX": -5600,
+    "fallZ": 4160,
+    "distToFall": 274,
+    "note": "move site to the waterfall base (realm session) or keep and add a path"
+   },
+   "archetype": "HUM-11",
+   "variantCount": 1,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-crypt-entrance",
+    "env-surprise-hum-wayshrine"
+   ],
+   "yawDeg": 277,
+   "snap": "waterfall",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Hidden",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS06",
+   "spacingWarning": false
+  },
+  {
+   "index": 7,
+   "baseName": "Standing stones",
+   "x": 1064.9,
+   "z": -6894.2,
+   "dCore": 5989,
+   "dSpawn": 5505,
+   "nearestSite": 1262,
+   "tier": 2,
+   "archetype": "HUM-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-standing-stones",
+    "env-surprise-hum-rune-dais"
+   ],
+   "yawDeg": 217,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS07",
+   "spacingWarning": false
+  },
+  {
+   "index": 8,
+   "baseName": "Burial mound",
+   "x": 3913.6,
+   "z": 6850.5,
+   "dCore": 8054,
+   "dSpawn": 2662,
+   "nearestSite": 598,
+   "tier": 1,
+   "archetype": "HUM-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-crypt-entrance"
+   ],
+   "yawDeg": 147,
+   "snap": "hill",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "KeyRequired",
+    "MiniBossSpawn"
+   ],
+   "siteId": "HUM-DS08",
+   "spacingWarning": false
+  },
+  {
+   "index": 9,
+   "baseName": "Shrine",
+   "x": -1561.3,
+   "z": 4720.4,
+   "dCore": 6774,
+   "dSpawn": 5326,
+   "nearestSite": 987,
+   "tier": 2,
+   "archetype": "HUM-02",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-wayshrine"
+   ],
+   "yawDeg": 22,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Ambush"
+   ],
+   "siteId": "HUM-DS09",
+   "spacingWarning": false
+  },
+  {
+   "index": 10,
+   "baseName": "Hidden cellar",
+   "x": -400.6,
+   "z": 6830.8,
+   "dCore": 8207,
+   "dSpawn": 6165,
+   "nearestSite": 1252,
+   "tier": 1,
+   "archetype": "HUM-08",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-cellar-hatch",
+    "env-surprise-hum-ornate-chest"
+   ],
+   "yawDeg": 187,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "IllusionWall",
+    "LootContainer",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS10",
+   "spacingWarning": false
+  },
+  {
+   "index": 11,
+   "baseName": "Shipwreck",
+   "x": 2550.9,
+   "z": -3683.5,
+   "dCore": 2732,
+   "dSpawn": 4934,
+   "nearestSite": 748,
+   "tier": 3,
+   "archetype": "HUM-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-shipwreck"
+   ],
+   "yawDeg": 8,
+   "snap": "coast",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "TimedWindow",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS11",
+   "spacingWarning": false
+  },
+  {
+   "index": 12,
+   "baseName": "Burial mound",
+   "x": 2127.4,
+   "z": -2528.5,
+   "dCore": 1537,
+   "dSpawn": 5992,
+   "nearestSite": 980,
+   "tier": 3,
+   "archetype": "HUM-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-crypt-entrance"
+   ],
+   "yawDeg": 23,
+   "snap": "hill",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "KeyRequired",
+    "MiniBossSpawn"
+   ],
+   "siteId": "HUM-DS12",
+   "spacingWarning": false
+  },
+  {
+   "index": 13,
+   "baseName": "Old well",
+   "x": 6157.5,
+   "z": 364.7,
+   "dCore": 4297,
+   "dSpawn": 6208,
+   "nearestSite": 1453,
+   "tier": 3,
+   "archetype": "HUM-09",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-old-well"
+   ],
+   "yawDeg": 131,
+   "snap": "flat",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "Lever",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS13",
+   "spacingWarning": false
+  },
+  {
+   "index": 14,
+   "baseName": "Shrine",
+   "x": -5217.2,
+   "z": 7385.0,
+   "dCore": 11110,
+   "dSpawn": 1576,
+   "nearestSite": 724,
+   "tier": 1,
+   "archetype": "HUM-02",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-wayshrine"
+   ],
+   "yawDeg": 218,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Ambush"
+   ],
+   "siteId": "HUM-DS14",
+   "spacingWarning": false
+  },
+  {
+   "index": 15,
+   "baseName": "Burial mound",
+   "x": -6389.1,
+   "z": 5527.6,
+   "dCore": 10688,
+   "dSpawn": 1046,
+   "nearestSite": 568,
+   "tier": 1,
+   "archetype": "HUM-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-crypt-entrance"
+   ],
+   "yawDeg": 70,
+   "snap": "hill",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "KeyRequired",
+    "MiniBossSpawn"
+   ],
+   "siteId": "HUM-DS15",
+   "spacingWarning": false
+  },
+  {
+   "index": 16,
+   "baseName": "Standing stones",
+   "x": 4538.6,
+   "z": 6362.3,
+   "dCore": 7754,
+   "dSpawn": 2031,
+   "nearestSite": 793,
+   "tier": 1,
+   "archetype": "HUM-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-standing-stones",
+    "env-surprise-hum-rune-dais"
+   ],
+   "yawDeg": 78,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS16",
+   "spacingWarning": false
+  },
+  {
+   "index": 17,
+   "baseName": "Bandit camp",
+   "x": -4750.0,
+   "z": -3333.3,
+   "dCore": 7220,
+   "dSpawn": 3700,
+   "nearestSite": 751,
+   "tier": 1,
+   "archetype": "HUM-10",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-bandit-watch"
+   ],
+   "yawDeg": 303,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS17",
+   "spacingWarning": false
+  },
+  {
+   "index": 18,
+   "baseName": "Shrine",
+   "x": 1852.2,
+   "z": 6761.0,
+   "dCore": 7756,
+   "dSpawn": 4712,
+   "nearestSite": 1160,
+   "tier": 1,
+   "archetype": "HUM-02",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-wayshrine"
+   ],
+   "yawDeg": 227,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Ambush"
+   ],
+   "siteId": "HUM-DS18",
+   "spacingWarning": false
+  },
+  {
+   "index": 19,
+   "baseName": "Hermit hut",
+   "x": -3032.7,
+   "z": 7298.5,
+   "dCore": 9740,
+   "dSpawn": 3604,
+   "nearestSite": 1266,
+   "tier": 1,
+   "archetype": "HUM-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-hermit-hut"
+   ],
+   "yawDeg": 271,
+   "snap": "forest",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "Choice",
+    "Trap"
+   ],
+   "siteId": "HUM-DS19",
+   "spacingWarning": false
+  },
+  {
+   "index": 20,
+   "baseName": "Standing stones",
+   "x": -169.1,
+   "z": -3612.0,
+   "dCore": 3453,
+   "dSpawn": 7038,
+   "nearestSite": 993,
+   "tier": 3,
+   "archetype": "HUM-06",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-standing-stones",
+    "env-surprise-hum-rune-dais"
+   ],
+   "yawDeg": 199,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS20",
+   "spacingWarning": false
+  },
+  {
+   "index": 21,
+   "baseName": "Standing stones",
+   "x": -1468.7,
+   "z": 7483.8,
+   "dCore": 9189,
+   "dSpawn": 5174,
+   "nearestSite": 1252,
+   "tier": 1,
+   "archetype": "HUM-06",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-standing-stones",
+    "env-surprise-hum-rune-dais"
+   ],
+   "yawDeg": 92,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS21",
+   "spacingWarning": false
+  },
+  {
+   "index": 22,
+   "baseName": "Old well",
+   "x": 4190.8,
+   "z": -1247.2,
+   "dCore": 2126,
+   "dSpawn": 5817,
+   "nearestSite": 1065,
+   "tier": 3,
+   "archetype": "HUM-09",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-old-well"
+   ],
+   "yawDeg": 98,
+   "snap": "flat",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "Lever",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS22",
+   "spacingWarning": false
+  },
+  {
+   "index": 23,
+   "baseName": "Hermit hut",
+   "x": 6296.8,
+   "z": 3913.6,
+   "dCore": 6469,
+   "dSpawn": 2659,
+   "nearestSite": 1340,
+   "tier": 1,
+   "archetype": "HUM-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-hermit-hut"
+   ],
+   "yawDeg": 285,
+   "snap": "forest",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "Choice",
+    "Trap"
+   ],
+   "siteId": "HUM-DS23",
+   "spacingWarning": false
+  },
+  {
+   "index": 24,
+   "baseName": "Hermit hut",
+   "x": 5618.0,
+   "z": -1360.3,
+   "dCore": 3557,
+   "dSpawn": 5284,
+   "nearestSite": 1157,
+   "tier": 2,
+   "archetype": "HUM-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-hermit-hut"
+   ],
+   "yawDeg": 84,
+   "snap": "forest",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "Choice",
+    "Trap"
+   ],
+   "siteId": "HUM-DS24",
+   "spacingWarning": false
+  },
+  {
+   "index": 25,
+   "baseName": "Shipwreck",
+   "x": -4375.4,
+   "z": -2682.7,
+   "dCore": 6673,
+   "dSpawn": 4450,
+   "nearestSite": 751,
+   "tier": 1,
+   "archetype": "HUM-05",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-shipwreck"
+   ],
+   "yawDeg": 3,
+   "snap": "coast",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "TimedWindow",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS25",
+   "spacingWarning": false
+  },
+  {
+   "index": 26,
+   "baseName": "Bandit camp",
+   "x": 3619.2,
+   "z": 6215.7,
+   "dCore": 7370,
+   "dSpawn": 2961,
+   "nearestSite": 700,
+   "tier": 1,
+   "archetype": "HUM-10",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-bandit-watch"
+   ],
+   "yawDeg": 53,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS26",
+   "spacingWarning": false
+  },
+  {
+   "index": 27,
+   "baseName": "Bandit camp",
+   "x": 3078.1,
+   "z": 3035.6,
+   "dCore": 4149,
+   "dSpawn": 4954,
+   "nearestSite": 847,
+   "tier": 2,
+   "archetype": "HUM-10",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-bandit-watch"
+   ],
+   "yawDeg": 296,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS27",
+   "spacingWarning": false
+  },
+  {
+   "index": 28,
+   "baseName": "Shipwreck",
+   "x": 6355.6,
+   "z": -3382.0,
+   "dCore": 4898,
+   "dSpawn": 3185,
+   "nearestSite": 760,
+   "tier": 2,
+   "archetype": "HUM-05",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-shipwreck"
+   ],
+   "yawDeg": 240,
+   "snap": "coast",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "TimedWindow",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS28",
+   "spacingWarning": false
+  },
+  {
+   "index": 29,
+   "baseName": "Old well",
+   "x": 6181.5,
+   "z": -7645.2,
+   "dCore": 7816,
+   "dSpawn": 1149,
+   "nearestSite": 2524,
+   "tier": 1,
+   "conversion": {
+    "fall": "Silverfall",
+    "fallX": 6320,
+    "fallZ": -6760,
+    "distToFall": 896,
+    "note": "move site to the waterfall base (realm session) or keep and add a path"
+   },
+   "archetype": "HUM-11",
+   "variantCount": 1,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-crypt-entrance",
+    "env-surprise-hum-wayshrine"
+   ],
+   "yawDeg": 343,
+   "snap": "waterfall",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Hidden",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS29",
+   "spacingWarning": false
+  },
+  {
+   "index": 30,
+   "baseName": "Standing stones",
+   "x": -4284.1,
+   "z": -546.3,
+   "dCore": 6380,
+   "dSpawn": 6430,
+   "nearestSite": 1151,
+   "tier": 2,
+   "archetype": "HUM-06",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-standing-stones",
+    "env-surprise-hum-rune-dais"
+   ],
+   "yawDeg": 194,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS30",
+   "spacingWarning": false
+  },
+  {
+   "index": 31,
+   "baseName": "Hidden cellar",
+   "x": 5319.3,
+   "z": 1765.4,
+   "dCore": 4254,
+   "dSpawn": 4952,
+   "nearestSite": 1068,
+   "tier": 2,
+   "archetype": "HUM-08",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-cellar-hatch",
+    "env-surprise-hum-ornate-chest"
+   ],
+   "yawDeg": 191,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "IllusionWall",
+    "LootContainer",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS31",
+   "spacingWarning": false
+  },
+  {
+   "index": 32,
+   "baseName": "Burial mound",
+   "x": -2761.9,
+   "z": 47.2,
+   "dCore": 4952,
+   "dSpawn": 7539,
+   "nearestSite": 596,
+   "tier": 2,
+   "archetype": "HUM-04",
+   "variantCount": 2,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-giant-ribcage"
+   ],
+   "yawDeg": 265,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "Hiding"
+   ],
+   "siteId": "HUM-DS32",
+   "spacingWarning": false
+  },
+  {
+   "index": 33,
+   "baseName": "Burial mound",
+   "x": 7454.5,
+   "z": -4108.9,
+   "dCore": 6213,
+   "dSpawn": 2609,
+   "nearestSite": 1318,
+   "tier": 1,
+   "archetype": "HUM-04",
+   "variantCount": 2,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-giant-ribcage"
+   ],
+   "yawDeg": 8,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "Hiding"
+   ],
+   "siteId": "HUM-DS33",
+   "spacingWarning": false
+  },
+  {
+   "index": 34,
+   "baseName": "Shrine",
+   "x": 3282.2,
+   "z": -4093.8,
+   "dCore": 3327,
+   "dSpawn": 4102,
+   "nearestSite": 839,
+   "tier": 3,
+   "archetype": "HUM-01",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-ruin-chapel",
+    "env-surprise-hum-wayshrine",
+    "env-surprise-hum-reliquary"
+   ],
+   "yawDeg": 43,
+   "snap": "flat",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "HUM-DS34",
+   "spacingWarning": false
+  },
+  {
+   "index": 35,
+   "baseName": "Hidden cellar",
+   "x": 721.2,
+   "z": 4993.5,
+   "dCore": 6138,
+   "dSpawn": 6045,
+   "nearestSite": 2098,
+   "tier": 2,
+   "archetype": "HUM-08",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-cellar-hatch",
+    "env-surprise-hum-ornate-chest"
+   ],
+   "yawDeg": 116,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "IllusionWall",
+    "LootContainer",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS35",
+   "spacingWarning": false
+  },
+  {
+   "index": 36,
+   "baseName": "Shrine",
+   "x": -6352.4,
+   "z": 4639.6,
+   "dCore": 10140,
+   "dSpawn": 1932,
+   "nearestSite": 838,
+   "tier": 1,
+   "archetype": "HUM-01",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-ruin-chapel",
+    "env-surprise-hum-wayshrine",
+    "env-surprise-hum-reliquary"
+   ],
+   "yawDeg": 320,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "HUM-DS36",
+   "spacingWarning": false
+  },
+  {
+   "index": 37,
+   "baseName": "Shipwreck",
+   "x": -1483.8,
+   "z": -6007.6,
+   "dCore": 6153,
+   "dSpawn": 5106,
+   "nearestSite": 1005,
+   "tier": 2,
+   "archetype": "HUM-05",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-shipwreck"
+   ],
+   "yawDeg": 68,
+   "snap": "coast",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "TimedWindow",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS37",
+   "spacingWarning": false
+  },
+  {
+   "index": 38,
+   "baseName": "Shrine",
+   "x": -2236.2,
+   "z": 4000.4,
+   "dCore": 6600,
+   "dSpawn": 5025,
+   "nearestSite": 776,
+   "tier": 2,
+   "archetype": "HUM-01",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-ruin-chapel",
+    "env-surprise-hum-wayshrine",
+    "env-surprise-hum-reliquary"
+   ],
+   "yawDeg": 11,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "HUM-DS38",
+   "spacingWarning": false
+  },
+  {
+   "index": 39,
+   "baseName": "Standing stones",
+   "x": 1315.2,
+   "z": -1039.4,
+   "dCore": 766,
+   "dSpawn": 7615,
+   "nearestSite": 1329,
+   "tier": 3,
+   "archetype": "HUM-06",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-standing-stones",
+    "env-surprise-hum-rune-dais"
+   ],
+   "yawDeg": 304,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS39",
+   "spacingWarning": false
+  },
+  {
+   "index": 40,
+   "baseName": "Shrine",
+   "x": -7251.3,
+   "z": -7551.0,
+   "dCore": 11406,
+   "dSpawn": 1208,
+   "nearestSite": 924,
+   "tier": 1,
+   "archetype": "HUM-01",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-ruin-chapel",
+    "env-surprise-hum-wayshrine",
+    "env-surprise-hum-reliquary"
+   ],
+   "yawDeg": 219,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "HUM-DS40",
+   "spacingWarning": false
+  },
+  {
+   "index": 41,
+   "baseName": "Shipwreck",
+   "x": -1226.6,
+   "z": -275.2,
+   "dCore": 3383,
+   "dSpawn": 8243,
+   "nearestSite": 974,
+   "tier": 3,
+   "archetype": "HUM-05",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-shipwreck"
+   ],
+   "yawDeg": 299,
+   "snap": "coast",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "TimedWindow",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS41",
+   "spacingWarning": false
+  },
+  {
+   "index": 42,
+   "baseName": "Old well",
+   "x": 739.8,
+   "z": 158.1,
+   "dCore": 1766,
+   "dSpawn": 8652,
+   "nearestSite": 1329,
+   "tier": 3,
+   "archetype": "HUM-09",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-old-well"
+   ],
+   "yawDeg": 128,
+   "snap": "flat",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "Lever",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS42",
+   "spacingWarning": false
+  },
+  {
+   "index": 43,
+   "baseName": "Shipwreck",
+   "x": 900.9,
+   "z": 7424.2,
+   "dCore": 8498,
+   "dSpawn": 5725,
+   "nearestSite": 1160,
+   "tier": 1,
+   "archetype": "HUM-05",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-shipwreck"
+   ],
+   "yawDeg": 175,
+   "snap": "coast",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "TimedWindow",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS43",
+   "spacingWarning": false
+  },
+  {
+   "index": 44,
+   "baseName": "Hidden cellar",
+   "x": 397.4,
+   "z": -4728.6,
+   "dCore": 4098,
+   "dSpawn": 6429,
+   "nearestSite": 1252,
+   "tier": 2,
+   "archetype": "HUM-08",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-cellar-hatch",
+    "env-surprise-hum-ornate-chest"
+   ],
+   "yawDeg": 46,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "IllusionWall",
+    "LootContainer",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS44",
+   "spacingWarning": false
+  },
+  {
+   "index": 45,
+   "baseName": "Shipwreck",
+   "x": -6955.8,
+   "z": 5485.8,
+   "dCore": 11118,
+   "dSpawn": 1145,
+   "nearestSite": 568,
+   "tier": 1,
+   "archetype": "HUM-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-shipwreck"
+   ],
+   "yawDeg": 99,
+   "snap": "coast",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "TimedWindow",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS45",
+   "spacingWarning": false
+  },
+  {
+   "index": 46,
+   "baseName": "Old well",
+   "x": -6429.7,
+   "z": -4685.1,
+   "dCore": 9277,
+   "dSpawn": 1879,
+   "nearestSite": 1500,
+   "tier": 1,
+   "archetype": "HUM-09",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-old-well"
+   ],
+   "yawDeg": 139,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "Lever",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS46",
+   "spacingWarning": false
+  },
+  {
+   "index": 47,
+   "baseName": "Old well",
+   "x": -1917.6,
+   "z": 2087.5,
+   "dCore": 5046,
+   "dSpawn": 6446,
+   "nearestSite": 833,
+   "tier": 2,
+   "archetype": "HUM-09",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-old-well"
+   ],
+   "yawDeg": 69,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "Lever",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS47",
+   "spacingWarning": false
+  },
+  {
+   "index": 48,
+   "baseName": "Shrine",
+   "x": -2710.2,
+   "z": -6055.1,
+   "dCore": 6970,
+   "dSpawn": 3883,
+   "nearestSite": 1227,
+   "tier": 1,
+   "archetype": "HUM-01",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-ruin-chapel",
+    "env-surprise-hum-wayshrine",
+    "env-surprise-hum-reliquary"
+   ],
+   "yawDeg": 158,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "HUM-DS48",
+   "spacingWarning": false
+  },
+  {
+   "index": 49,
+   "baseName": "Hidden cellar",
+   "x": -4855.5,
+   "z": 6757.9,
+   "dCore": 10400,
+   "dSpawn": 1716,
+   "nearestSite": 724,
+   "tier": 1,
+   "archetype": "HUM-08",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-cellar-hatch",
+    "env-surprise-hum-ornate-chest"
+   ],
+   "yawDeg": 321,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "IllusionWall",
+    "LootContainer",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS49",
+   "spacingWarning": false
+  },
+  {
+   "index": 50,
+   "baseName": "Standing stones",
+   "x": -6992.3,
+   "z": 6156.3,
+   "dCore": 11550,
+   "dSpawn": 592,
+   "nearestSite": 671,
+   "tier": 1,
+   "archetype": "HUM-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-standing-stones",
+    "env-surprise-hum-rune-dais"
+   ],
+   "yawDeg": 297,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS50",
+   "spacingWarning": false
+  },
+  {
+   "index": 51,
+   "baseName": "Standing stones",
+   "x": -4118.9,
+   "z": 6647.3,
+   "dCore": 9838,
+   "dSpawn": 2443,
+   "nearestSite": 745,
+   "tier": 1,
+   "archetype": "HUM-06",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-standing-stones",
+    "env-surprise-hum-rune-dais"
+   ],
+   "yawDeg": 270,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS51",
+   "spacingWarning": false
+  },
+  {
+   "index": 52,
+   "baseName": "Burial mound",
+   "x": 164.7,
+   "z": 2681.3,
+   "dCore": 4143,
+   "dSpawn": 7480,
+   "nearestSite": 1012,
+   "tier": 2,
+   "archetype": "HUM-04",
+   "variantCount": 2,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-giant-ribcage"
+   ],
+   "yawDeg": 94,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "Hiding"
+   ],
+   "siteId": "HUM-DS52",
+   "spacingWarning": false
+  },
+  {
+   "index": 53,
+   "baseName": "Hidden cellar",
+   "x": -2809.0,
+   "z": 3476.3,
+   "dCore": 6623,
+   "dSpawn": 4856,
+   "nearestSite": 776,
+   "tier": 2,
+   "archetype": "HUM-08",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-cellar-hatch",
+    "env-surprise-hum-ornate-chest"
+   ],
+   "yawDeg": 35,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "IllusionWall",
+    "LootContainer",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS53",
+   "spacingWarning": false
+  },
+  {
+   "index": 54,
+   "baseName": "Shrine",
+   "x": -6828.3,
+   "z": 7561.2,
+   "dCore": 12350,
+   "dSpawn": 1037,
+   "nearestSite": 1414,
+   "tier": 1,
+   "archetype": "HUM-01",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-ruin-chapel",
+    "env-surprise-hum-wayshrine",
+    "env-surprise-hum-reliquary"
+   ],
+   "yawDeg": 96,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "HUM-DS54",
+   "spacingWarning": false
+  },
+  {
+   "index": 55,
+   "baseName": "Shrine",
+   "x": -6947.2,
+   "z": 1842.5,
+   "dCore": 9462,
+   "dSpawn": 4733,
+   "nearestSite": 929,
+   "tier": 1,
+   "archetype": "HUM-02",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-wayshrine"
+   ],
+   "yawDeg": 49,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Ambush"
+   ],
+   "siteId": "HUM-DS55",
+   "spacingWarning": false
+  },
+  {
+   "index": 56,
+   "baseName": "Shipwreck",
+   "x": 5818.7,
+   "z": -3920.3,
+   "dCore": 4749,
+   "dSpawn": 2742,
+   "nearestSite": 760,
+   "tier": 2,
+   "archetype": "HUM-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-shipwreck"
+   ],
+   "yawDeg": 47,
+   "snap": "coast",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "TimedWindow",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS56",
+   "spacingWarning": false
+  },
+  {
+   "index": 57,
+   "baseName": "Bandit camp",
+   "x": -6102.6,
+   "z": -2833.7,
+   "dCore": 8387,
+   "dSpawn": 3754,
+   "nearestSite": 1095,
+   "tier": 1,
+   "archetype": "HUM-10",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-bandit-watch"
+   ],
+   "yawDeg": 119,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS57",
+   "spacingWarning": false
+  },
+  {
+   "index": 58,
+   "baseName": "Hermit hut",
+   "x": -525.3,
+   "z": -6309.5,
+   "dCore": 5921,
+   "dSpawn": 6040,
+   "nearestSite": 1005,
+   "tier": 2,
+   "archetype": "HUM-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-hermit-hut"
+   ],
+   "yawDeg": 310,
+   "snap": "forest",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "Choice",
+    "Trap"
+   ],
+   "siteId": "HUM-DS58",
+   "spacingWarning": false
+  },
+  {
+   "index": 59,
+   "baseName": "Bandit camp",
+   "x": 7464.5,
+   "z": -2480.4,
+   "dCore": 5586,
+   "dSpawn": 4179,
+   "nearestSite": 1429,
+   "tier": 2,
+   "archetype": "HUM-10",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-bandit-watch"
+   ],
+   "yawDeg": 88,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS59",
+   "spacingWarning": false
+  },
+  {
+   "index": 60,
+   "baseName": "Burial mound",
+   "x": -7563.7,
+   "z": -5666.7,
+   "dCore": 10717,
+   "dSpawn": 1344,
+   "nearestSite": 1500,
+   "tier": 1,
+   "archetype": "HUM-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-crypt-entrance"
+   ],
+   "yawDeg": 114,
+   "snap": "hill",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "KeyRequired",
+    "MiniBossSpawn"
+   ],
+   "siteId": "HUM-DS60",
+   "spacingWarning": false
+  },
+  {
+   "index": 61,
+   "baseName": "Old well",
+   "x": -7070.6,
+   "z": 4045.4,
+   "dCore": 10446,
+   "dSpawn": 2566,
+   "nearestSite": 728,
+   "tier": 1,
+   "archetype": "HUM-09",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-old-well"
+   ],
+   "yawDeg": 202,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "Lever",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS61",
+   "spacingWarning": false
+  },
+  {
+   "index": 62,
+   "baseName": "Shipwreck",
+   "x": -5166.0,
+   "z": 2061.3,
+   "dCore": 7863,
+   "dSpawn": 4710,
+   "nearestSite": 1795,
+   "tier": 1,
+   "archetype": "HUM-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-shipwreck"
+   ],
+   "yawDeg": 30,
+   "snap": "coast",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "TimedWindow",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS62",
+   "spacingWarning": false
+  },
+  {
+   "index": 63,
+   "baseName": "Hidden cellar",
+   "x": -6860.6,
+   "z": -362.8,
+   "dCore": 8963,
+   "dSpawn": 6204,
+   "nearestSite": 1593,
+   "tier": 1,
+   "archetype": "HUM-08",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-cellar-hatch",
+    "env-surprise-hum-ornate-chest"
+   ],
+   "yawDeg": 150,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "IllusionWall",
+    "LootContainer",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS63",
+   "spacingWarning": false
+  },
+  {
+   "index": 64,
+   "baseName": "Burial mound",
+   "x": -5195.0,
+   "z": -1803.8,
+   "dCore": 7320,
+   "dSpawn": 4948,
+   "nearestSite": 1202,
+   "tier": 1,
+   "archetype": "HUM-04",
+   "variantCount": 2,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-giant-ribcage"
+   ],
+   "yawDeg": 345,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "Hiding"
+   ],
+   "siteId": "HUM-DS64",
+   "spacingWarning": false
+  },
+  {
+   "index": 65,
+   "baseName": "Standing stones",
+   "x": -6334.4,
+   "z": -7435.8,
+   "dCore": 10598,
+   "dSpawn": 904,
+   "nearestSite": 924,
+   "tier": 1,
+   "archetype": "HUM-06",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-standing-stones",
+    "env-surprise-hum-rune-dais"
+   ],
+   "yawDeg": 241,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS65",
+   "spacingWarning": false
+  },
+  {
+   "index": 66,
+   "baseName": "Hidden cellar",
+   "x": 3063.3,
+   "z": 7065.9,
+   "dCore": 8118,
+   "dSpawn": 3533,
+   "nearestSite": 877,
+   "tier": 1,
+   "archetype": "HUM-08",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-cellar-hatch",
+    "env-surprise-hum-ornate-chest"
+   ],
+   "yawDeg": 315,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "IllusionWall",
+    "LootContainer",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS66",
+   "spacingWarning": false
+  },
+  {
+   "index": 67,
+   "baseName": "Shipwreck",
+   "x": 4601.3,
+   "z": 3448.1,
+   "dCore": 5106,
+   "dSpawn": 3677,
+   "nearestSite": 646,
+   "tier": 2,
+   "archetype": "HUM-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-shipwreck"
+   ],
+   "yawDeg": 42,
+   "snap": "coast",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "TimedWindow",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS67",
+   "spacingWarning": false
+  },
+  {
+   "index": 68,
+   "baseName": "Hermit hut",
+   "x": -965.2,
+   "z": -3018.1,
+   "dCore": 3658,
+   "dSpawn": 6622,
+   "nearestSite": 993,
+   "tier": 3,
+   "archetype": "HUM-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-hermit-hut"
+   ],
+   "yawDeg": 259,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "Choice",
+    "Trap"
+   ],
+   "siteId": "HUM-DS68",
+   "spacingWarning": false
+  },
+  {
+   "index": 69,
+   "baseName": "Hermit hut",
+   "x": 3978.3,
+   "z": -6413.5,
+   "dCore": 5744,
+   "dSpawn": 2586,
+   "nearestSite": 1348,
+   "tier": 2,
+   "archetype": "HUM-07",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-hermit-hut"
+   ],
+   "yawDeg": 280,
+   "snap": "forest",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "Choice",
+    "Trap"
+   ],
+   "siteId": "HUM-DS69",
+   "spacingWarning": false
+  },
+  {
+   "index": 70,
+   "baseName": "Bandit camp",
+   "x": 5882.6,
+   "z": -4678.4,
+   "dCore": 5296,
+   "dSpawn": 2000,
+   "nearestSite": 761,
+   "tier": 1,
+   "archetype": "HUM-10",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-bandit-watch"
+   ],
+   "yawDeg": 199,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS70",
+   "spacingWarning": false
+  },
+  {
+   "index": 71,
+   "baseName": "Standing stones",
+   "x": -4684.0,
+   "z": 4360.6,
+   "dCore": 8626,
+   "dSpawn": 2891,
+   "nearestSite": 701,
+   "tier": 1,
+   "archetype": "HUM-06",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-standing-stones",
+    "env-surprise-hum-rune-dais"
+   ],
+   "yawDeg": 184,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS71",
+   "spacingWarning": false
+  },
+  {
+   "index": 72,
+   "baseName": "Hermit hut",
+   "x": 4343.4,
+   "z": 7265.6,
+   "dCore": 8562,
+   "dSpawn": 2326,
+   "nearestSite": 598,
+   "tier": 1,
+   "archetype": "HUM-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-hermit-hut"
+   ],
+   "yawDeg": 23,
+   "snap": "forest",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "Choice",
+    "Trap"
+   ],
+   "siteId": "HUM-DS72",
+   "spacingWarning": false
+  },
+  {
+   "index": 73,
+   "baseName": "Old well",
+   "x": 2633.6,
+   "z": -6508.1,
+   "dCore": 5544,
+   "dSpawn": 3927,
+   "nearestSite": 1240,
+   "tier": 2,
+   "archetype": "HUM-09",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-old-well"
+   ],
+   "yawDeg": 39,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "Lever",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS73",
+   "spacingWarning": false
+  },
+  {
+   "index": 74,
+   "baseName": "Hidden cellar",
+   "x": 408.3,
+   "z": -2473.0,
+   "dCore": 2233,
+   "dSpawn": 7386,
+   "nearestSite": 1277,
+   "tier": 3,
+   "archetype": "HUM-08",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-cellar-hatch",
+    "env-surprise-hum-ornate-chest"
+   ],
+   "yawDeg": 304,
+   "snap": "flat",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "IllusionWall",
+    "LootContainer",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS74",
+   "spacingWarning": false
+  },
+  {
+   "index": 75,
+   "baseName": "Shipwreck",
+   "x": -7500.4,
+   "z": 1096.6,
+   "dCore": 9805,
+   "dSpawn": 5544,
+   "nearestSite": 929,
+   "tier": 1,
+   "archetype": "HUM-05",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-shipwreck"
+   ],
+   "yawDeg": 241,
+   "snap": "coast",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "TimedWindow",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS75",
+   "spacingWarning": false
+  },
+  {
+   "index": 76,
+   "baseName": "Burial mound",
+   "x": -1227.2,
+   "z": 2554.2,
+   "dCore": 4849,
+   "dSpawn": 6670,
+   "nearestSite": 833,
+   "tier": 2,
+   "archetype": "HUM-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-crypt-entrance"
+   ],
+   "yawDeg": 261,
+   "snap": "hill",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "KeyRequired",
+    "MiniBossSpawn"
+   ],
+   "siteId": "HUM-DS76",
+   "spacingWarning": false
+  },
+  {
+   "index": 77,
+   "baseName": "Hermit hut",
+   "x": -2844.9,
+   "z": 1628.1,
+   "dCore": 5578,
+   "dSpawn": 6175,
+   "nearestSite": 1035,
+   "tier": 2,
+   "archetype": "HUM-07",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-hermit-hut"
+   ],
+   "yawDeg": 194,
+   "snap": "forest",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "Choice",
+    "Trap"
+   ],
+   "siteId": "HUM-DS77",
+   "spacingWarning": false
+  },
+  {
+   "index": 78,
+   "baseName": "Hermit hut",
+   "x": 4766.0,
+   "z": -2143.1,
+   "dCore": 2922,
+   "dSpawn": 4767,
+   "nearestSite": 1065,
+   "tier": 3,
+   "archetype": "HUM-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-hermit-hut"
+   ],
+   "yawDeg": 37,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "Choice",
+    "Trap"
+   ],
+   "siteId": "HUM-DS78",
+   "spacingWarning": false
+  },
+  {
+   "index": 79,
+   "baseName": "Burial mound",
+   "x": 3839.6,
+   "z": 3405.8,
+   "dCore": 4737,
+   "dSpawn": 4165,
+   "nearestSite": 763,
+   "tier": 2,
+   "archetype": "HUM-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-crypt-entrance"
+   ],
+   "yawDeg": 153,
+   "snap": "hill",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "KeyRequired",
+    "MiniBossSpawn"
+   ],
+   "siteId": "HUM-DS79",
+   "spacingWarning": false
+  },
+  {
+   "index": 80,
+   "baseName": "Old well",
+   "x": 5534.7,
+   "z": 2811.3,
+   "dCore": 5138,
+   "dSpawn": 3886,
+   "nearestSite": 1068,
+   "tier": 2,
+   "archetype": "HUM-09",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-old-well"
+   ],
+   "yawDeg": 174,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "Lever",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS80",
+   "spacingWarning": false
+  },
+  {
+   "index": 81,
+   "baseName": "Old well",
+   "x": -3845.7,
+   "z": -5504.2,
+   "dCore": 7448,
+   "dSpawn": 2912,
+   "nearestSite": 1262,
+   "tier": 1,
+   "archetype": "HUM-09",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-old-well"
+   ],
+   "yawDeg": 10,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "Lever",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS81",
+   "spacingWarning": false
+  },
+  {
+   "index": 82,
+   "baseName": "Burial mound",
+   "x": -4055.5,
+   "z": 4670.0,
+   "dCore": 8349,
+   "dSpawn": 3138,
+   "nearestSite": 701,
+   "tier": 1,
+   "archetype": "HUM-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-crypt-entrance"
+   ],
+   "yawDeg": 116,
+   "snap": "hill",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "KeyRequired",
+    "MiniBossSpawn"
+   ],
+   "siteId": "HUM-DS82",
+   "spacingWarning": false
+  },
+  {
+   "index": 83,
+   "baseName": "Shrine",
+   "x": -3141.2,
+   "z": -412.2,
+   "dCore": 5253,
+   "dSpawn": 7034,
+   "nearestSite": 596,
+   "tier": 2,
+   "archetype": "HUM-01",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-ruin-chapel",
+    "env-surprise-hum-wayshrine",
+    "env-surprise-hum-reliquary"
+   ],
+   "yawDeg": 204,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "HUM-DS83",
+   "spacingWarning": false
+  },
+  {
+   "index": 84,
+   "baseName": "Shipwreck",
+   "x": 2089.8,
+   "z": -7631.2,
+   "dCore": 6639,
+   "dSpawn": 4597,
+   "nearestSite": 1248,
+   "tier": 1,
+   "archetype": "HUM-05",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-hum-shipwreck"
+   ],
+   "yawDeg": 239,
+   "snap": "coast",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "TimedWindow",
+    "KeyRequired"
+   ],
+   "siteId": "HUM-DS84",
+   "spacingWarning": false
+  },
+  {
+   "index": 85,
+   "baseName": "Bandit camp",
+   "x": 1161.4,
+   "z": 2506.7,
+   "dCore": 3617,
+   "dSpawn": 6751,
+   "nearestSite": 1012,
+   "tier": 2,
+   "archetype": "HUM-10",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-bandit-watch"
+   ],
+   "yawDeg": 156,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS85",
+   "spacingWarning": false
+  },
+  {
+   "index": 86,
+   "baseName": "Burial mound",
+   "x": -1529.2,
+   "z": -1200.9,
+   "dCore": 3615,
+   "dSpawn": 7350,
+   "nearestSite": 974,
+   "tier": 3,
+   "archetype": "HUM-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-crypt-entrance"
+   ],
+   "yawDeg": 288,
+   "snap": "hill",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "KeyRequired",
+    "MiniBossSpawn"
+   ],
+   "siteId": "HUM-DS86",
+   "spacingWarning": false
+  },
+  {
+   "index": 87,
+   "baseName": "Hermit hut",
+   "x": -2008.3,
+   "z": 5745.0,
+   "dCore": 7880,
+   "dSpawn": 4624,
+   "nearestSite": 1118,
+   "tier": 1,
+   "archetype": "HUM-07",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-hermit-hut"
+   ],
+   "yawDeg": 264,
+   "snap": "forest",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "Choice",
+    "Trap"
+   ],
+   "siteId": "HUM-DS87",
+   "spacingWarning": false
+  },
+  {
+   "index": 88,
+   "baseName": "Old well",
+   "x": -7073.7,
+   "z": -2327.3,
+   "dCore": 9251,
+   "dSpawn": 4264,
+   "nearestSite": 1095,
+   "tier": 1,
+   "archetype": "HUM-09",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-old-well"
+   ],
+   "yawDeg": 346,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "Lever",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS88",
+   "spacingWarning": false
+  },
+  {
+   "index": 89,
+   "baseName": "Shrine",
+   "x": 4328.4,
+   "z": 4033.3,
+   "dCore": 5505,
+   "dSpawn": 3371,
+   "nearestSite": 646,
+   "tier": 2,
+   "archetype": "HUM-02",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-hum-wayshrine"
+   ],
+   "yawDeg": 285,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Ambush"
+   ],
+   "siteId": "HUM-DS89",
+   "spacingWarning": false
+  },
+  {
+   "index": 90,
+   "baseName": "Old well",
+   "x": 7330.1,
+   "z": -494.1,
+   "dCore": 5274,
+   "dSpawn": 6115,
+   "nearestSite": 1453,
+   "tier": 2,
+   "archetype": "HUM-09",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-hum-old-well"
+   ],
+   "yawDeg": 292,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "Lever",
+    "LootContainer"
+   ],
+   "siteId": "HUM-DS90",
+   "spacingWarning": false
+  }
+ ]
+}

@@ -1,0 +1,2838 @@
+{
+ "realm": "orcs",
+ "schema": 1,
+ "generator": "tools/gen/surprise_manifest.py (deterministic; do not hand-edit, regenerate)",
+ "source": "docs/maps/orcs.json (discovery POIs, positions unchanged)",
+ "coordinates": "studs, same frame as docs/maps/<realm>.json; yawDeg is a suggestion (0-359), snap = terrain hint, see SURPRISES-CONCEPT.md section 4",
+ "core": {
+  "name": "BLACKTUSK CITADEL",
+  "x": 0,
+  "z": -2000
+ },
+ "tierCounts": {
+  "1": 45,
+  "2": 30,
+  "3": 15
+ },
+ "archetypes": [
+  {
+   "id": "ORC-01",
+   "name": "Fire Altar",
+   "baseKinds": [
+    "Fire altar"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 3,
+   "snap": "flat",
+   "pieces": [
+    "orc-fire-altar",
+    "orc-war-brazier"
+   ],
+   "variants": [
+    "A blood offering",
+    "B brazier trial",
+    "C war altar"
+   ],
+   "mechanics": [
+    "Choice",
+    "Curse",
+    "LootContainer"
+   ],
+   "reward": "T1-3 relic vs curse",
+   "risk": 1,
+   "sites": {
+    "count": 10,
+    "tiers": {
+     "1": 4,
+     "2": 4,
+     "3": 2
+    }
+   }
+  },
+  {
+   "id": "ORC-02",
+   "name": "Skull Totem",
+   "baseKinds": [
+    "Skull totem"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 5,
+   "snap": "open",
+   "pieces": [
+    "orc-skull-totem"
+   ],
+   "variants": [
+    "A warding totem",
+    "B ambush totem",
+    "C skull gate"
+   ],
+   "mechanics": [
+    "Ambush",
+    "LootContainer",
+    "Curse"
+   ],
+   "reward": "T1 trophies; ambush if disturbed",
+   "risk": 1,
+   "sites": {
+    "count": 17,
+    "tiers": {
+     "1": 10,
+     "2": 5,
+     "3": 2
+    }
+   }
+  },
+  {
+   "id": "ORC-03",
+   "name": "Obsidian Spire Cache",
+   "baseKinds": [
+    "Obsidian spire"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 4,
+   "snap": "lava",
+   "pieces": [
+    "orc-obsidian-ring"
+   ],
+   "variants": [
+    "A shard ring",
+    "B lava-surge climb",
+    "C core crystal"
+   ],
+   "mechanics": [
+    "Puzzle",
+    "EventZone",
+    "LootContainer"
+   ],
+   "reward": "T2 crystal cache",
+   "risk": 2,
+   "sites": {
+    "count": 16,
+    "tiers": {
+     "1": 11,
+     "2": 3,
+     "3": 2
+    }
+   }
+  },
+  {
+   "id": "ORC-04",
+   "name": "Bone Pit",
+   "baseKinds": [
+    "Bone pit"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 3,
+   "snap": "open",
+   "pieces": [
+    "orc-bone-pit"
+   ],
+   "variants": [
+    "A rib ring",
+    "B descent pit",
+    "C pit lord (MiniBossSpawn)"
+   ],
+   "mechanics": [
+    "Descent",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "reward": "T2 bone relic; T3 hoard",
+   "risk": 2,
+   "sites": {
+    "count": 9,
+    "tiers": {
+     "1": 4,
+     "2": 4,
+     "3": 1
+    }
+   }
+  },
+  {
+   "id": "ORC-05",
+   "name": "Raider Stash",
+   "baseKinds": [
+    "Raider stash"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 3,
+   "snap": "open",
+   "pieces": [
+    "orc-raider-tent",
+    "orc-forge-pit",
+    "orc-prison-cage"
+   ],
+   "variants": [
+    "A tent stash",
+    "B trapped cache",
+    "C patrol returns (timed)"
+   ],
+   "mechanics": [
+    "Trap",
+    "TimedWindow",
+    "LootContainer"
+   ],
+   "reward": "T1-2 stash",
+   "risk": 1,
+   "sites": {
+    "count": 10,
+    "tiers": {
+     "1": 2,
+     "2": 4,
+     "3": 4
+    }
+   }
+  },
+  {
+   "id": "ORC-06",
+   "name": "Burnt Wagon Ambush",
+   "baseKinds": [
+    "Burnt wagon"
+   ],
+   "tiers": [
+    1,
+    2
+   ],
+   "weight": 4,
+   "snap": "road",
+   "pieces": [
+    "orc-burnt-wagon",
+    "orc-gibbet-cage",
+    "orc-catapult",
+    "orc-siege-ram"
+   ],
+   "variants": [
+    "A burnt caravan",
+    "B ambush",
+    "C salvage"
+   ],
+   "mechanics": [
+    "Ambush",
+    "LootContainer"
+   ],
+   "reward": "T1 salvage; ambush risk",
+   "risk": 1,
+   "sites": {
+    "count": 15,
+    "tiers": {
+     "1": 8,
+     "2": 6,
+     "3": 1
+    }
+   }
+  },
+  {
+   "id": "ORC-07",
+   "name": "Ash Cave Lair",
+   "baseKinds": [
+    "Ash cave"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 3,
+   "snap": "cliff",
+   "pieces": [
+    "orc-ash-cave-mouth"
+   ],
+   "variants": [
+    "A geyser tunnel",
+    "B hidden vault",
+    "C lair (MiniBossSpawn)"
+   ],
+   "mechanics": [
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "reward": "T2-3 lair hoard",
+   "risk": 2,
+   "sites": {
+    "count": 11,
+    "tiers": {
+     "1": 4,
+     "2": 4,
+     "3": 3
+    }
+   }
+  },
+  {
+   "id": "ORC-08",
+   "name": "Lavafall Grotto",
+   "baseKinds": [],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 0,
+   "snap": "waterfall",
+   "pieces": [
+    "orc-ash-cave-mouth",
+    "orc-fire-altar"
+   ],
+   "variants": [
+    "A behind the lavafall"
+   ],
+   "mechanics": [
+    "Hidden",
+    "LootContainer"
+   ],
+   "reward": "T2 secret grotto",
+   "risk": 0,
+   "sites": {
+    "count": 2,
+    "tiers": {
+     "1": 2,
+     "2": 0,
+     "3": 0
+    }
+   }
+  }
+ ],
+ "events": [
+  {
+   "id": "EVT-ORC-ASHSTORM",
+   "name": "Ash storm",
+   "note": "closes the outer ring, visibility short"
+  },
+  {
+   "id": "EVT-ORC-WARBAND",
+   "name": "Roaming warband",
+   "note": "patrol with a banner carrier; drops banner token"
+  },
+  {
+   "id": "EVT-ORC-ERUPTION",
+   "name": "Lava surge",
+   "note": "lava river overflows 60 s, crust paths open"
+  }
+ ],
+ "sites": [
+  {
+   "index": 1,
+   "baseName": "Fire altar",
+   "x": -4070.9,
+   "z": 2734.7,
+   "dCore": 6244,
+   "dSpawn": 4564,
+   "nearestSite": 613,
+   "tier": 2,
+   "archetype": "ORC-01",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-fire-altar",
+    "env-surprise-orc-war-brazier"
+   ],
+   "yawDeg": 248,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Curse",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS01",
+   "spacingWarning": false
+  },
+  {
+   "index": 2,
+   "baseName": "Skull totem",
+   "x": 3347.7,
+   "z": 3765.7,
+   "dCore": 6667,
+   "dSpawn": 4258,
+   "nearestSite": 608,
+   "tier": 1,
+   "archetype": "ORC-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-skull-totem"
+   ],
+   "yawDeg": 6,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "ORC-DS02",
+   "spacingWarning": false
+  },
+  {
+   "index": 3,
+   "baseName": "Skull totem",
+   "x": 7111.2,
+   "z": -3658.3,
+   "dCore": 7302,
+   "dSpawn": 2954,
+   "nearestSite": 614,
+   "tier": 1,
+   "archetype": "ORC-02",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-skull-totem"
+   ],
+   "yawDeg": 93,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "ORC-DS03",
+   "spacingWarning": false
+  },
+  {
+   "index": 4,
+   "baseName": "Obsidian spire",
+   "x": 6861.0,
+   "z": 1545.6,
+   "dCore": 7723,
+   "dSpawn": 5023,
+   "nearestSite": 636,
+   "tier": 1,
+   "archetype": "ORC-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-obsidian-ring"
+   ],
+   "yawDeg": 119,
+   "snap": "lava",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "EventZone",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS04",
+   "spacingWarning": false
+  },
+  {
+   "index": 5,
+   "baseName": "Bone pit",
+   "x": 2168.7,
+   "z": -6638.9,
+   "dCore": 5121,
+   "dSpawn": 4392,
+   "nearestSite": 1080,
+   "tier": 2,
+   "archetype": "ORC-04",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-bone-pit"
+   ],
+   "yawDeg": 8,
+   "snap": "open",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS05",
+   "spacingWarning": false
+  },
+  {
+   "index": 6,
+   "baseName": "Bone pit",
+   "x": 5943.0,
+   "z": 5388.9,
+   "dCore": 9482,
+   "dSpawn": 1324,
+   "nearestSite": 582,
+   "tier": 1,
+   "conversion": {
+    "fall": "Lavafall (E)",
+    "fallX": 6400,
+    "fallZ": 5600,
+    "distToFall": 503,
+    "note": "move site to the waterfall base (realm session) or keep and add a path"
+   },
+   "archetype": "ORC-08",
+   "variantCount": 1,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-ash-cave-mouth",
+    "env-surprise-orc-fire-altar"
+   ],
+   "yawDeg": 49,
+   "snap": "waterfall",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Hidden",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS06",
+   "spacingWarning": false
+  },
+  {
+   "index": 7,
+   "baseName": "Obsidian spire",
+   "x": 4342.0,
+   "z": -6094.1,
+   "dCore": 5968,
+   "dSpawn": 2266,
+   "nearestSite": 671,
+   "tier": 1,
+   "archetype": "ORC-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-obsidian-ring"
+   ],
+   "yawDeg": 340,
+   "snap": "lava",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "EventZone",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS07",
+   "spacingWarning": false
+  },
+  {
+   "index": 8,
+   "baseName": "Raider stash",
+   "x": 6775.0,
+   "z": -3144.5,
+   "dCore": 6871,
+   "dSpawn": 3422,
+   "nearestSite": 614,
+   "tier": 1,
+   "archetype": "ORC-05",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-raider-tent",
+    "env-surprise-orc-forge-pit",
+    "env-surprise-orc-prison-cage"
+   ],
+   "yawDeg": 76,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "TimedWindow",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS08",
+   "spacingWarning": false
+  },
+  {
+   "index": 9,
+   "baseName": "Skull totem",
+   "x": -6262.1,
+   "z": 3437.0,
+   "dCore": 8293,
+   "dSpawn": 3137,
+   "nearestSite": 662,
+   "tier": 1,
+   "archetype": "ORC-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-skull-totem"
+   ],
+   "yawDeg": 308,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "ORC-DS09",
+   "spacingWarning": false
+  },
+  {
+   "index": 10,
+   "baseName": "Raider stash",
+   "x": -6867.9,
+   "z": -4462.3,
+   "dCore": 7296,
+   "dSpawn": 2120,
+   "nearestSite": 980,
+   "tier": 1,
+   "archetype": "ORC-05",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-raider-tent",
+    "env-surprise-orc-forge-pit",
+    "env-surprise-orc-prison-cage"
+   ],
+   "yawDeg": 338,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "TimedWindow",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS10",
+   "spacingWarning": false
+  },
+  {
+   "index": 11,
+   "baseName": "Burnt wagon",
+   "x": 5393.8,
+   "z": 5197.1,
+   "dCore": 8994,
+   "dSpawn": 1794,
+   "nearestSite": 582,
+   "tier": 1,
+   "archetype": "ORC-06",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-burnt-wagon",
+    "env-surprise-orc-gibbet-cage",
+    "env-surprise-orc-catapult",
+    "env-surprise-orc-siege-ram"
+   ],
+   "yawDeg": 317,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS11",
+   "spacingWarning": false
+  },
+  {
+   "index": 12,
+   "baseName": "Burnt wagon",
+   "x": -5017.4,
+   "z": -1142.3,
+   "dCore": 5090,
+   "dSpawn": 5633,
+   "nearestSite": 1599,
+   "tier": 2,
+   "archetype": "ORC-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-burnt-wagon",
+    "env-surprise-orc-gibbet-cage",
+    "env-surprise-orc-catapult",
+    "env-surprise-orc-siege-ram"
+   ],
+   "yawDeg": 355,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS12",
+   "spacingWarning": false
+  },
+  {
+   "index": 13,
+   "baseName": "Fire altar",
+   "x": -2454.7,
+   "z": 225.6,
+   "dCore": 3313,
+   "dSpawn": 7548,
+   "nearestSite": 874,
+   "tier": 3,
+   "archetype": "ORC-01",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-fire-altar",
+    "env-surprise-orc-war-brazier"
+   ],
+   "yawDeg": 108,
+   "snap": "flat",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Curse",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS13",
+   "spacingWarning": false
+  },
+  {
+   "index": 14,
+   "baseName": "Obsidian spire",
+   "x": 1669.1,
+   "z": -827.2,
+   "dCore": 2040,
+   "dSpawn": 7536,
+   "nearestSite": 1123,
+   "tier": 3,
+   "archetype": "ORC-03",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-obsidian-ring"
+   ],
+   "yawDeg": 65,
+   "snap": "lava",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "EventZone",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS14",
+   "spacingWarning": false
+  },
+  {
+   "index": 15,
+   "baseName": "Obsidian spire",
+   "x": -5377.8,
+   "z": 2792.5,
+   "dCore": 7203,
+   "dSpawn": 3949,
+   "nearestSite": 587,
+   "tier": 1,
+   "archetype": "ORC-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-obsidian-ring"
+   ],
+   "yawDeg": 285,
+   "snap": "lava",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "EventZone",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS15",
+   "spacingWarning": false
+  },
+  {
+   "index": 16,
+   "baseName": "Fire altar",
+   "x": 1904.6,
+   "z": -3725.0,
+   "dCore": 2570,
+   "dSpawn": 5451,
+   "nearestSite": 760,
+   "tier": 3,
+   "archetype": "ORC-01",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-fire-altar",
+    "env-surprise-orc-war-brazier"
+   ],
+   "yawDeg": 255,
+   "snap": "flat",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Curse",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS16",
+   "spacingWarning": false
+  },
+  {
+   "index": 17,
+   "baseName": "Obsidian spire",
+   "x": 7026.5,
+   "z": 7543.4,
+   "dCore": 11851,
+   "dSpawn": 1088,
+   "nearestSite": 692,
+   "tier": 1,
+   "archetype": "ORC-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-obsidian-ring"
+   ],
+   "yawDeg": 9,
+   "snap": "lava",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "EventZone",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS17",
+   "spacingWarning": false
+  },
+  {
+   "index": 18,
+   "baseName": "Raider stash",
+   "x": -4420.8,
+   "z": 7403.1,
+   "dCore": 10390,
+   "dSpawn": 2299,
+   "nearestSite": 1546,
+   "tier": 1,
+   "conversion": {
+    "fall": "Lavafall (W)",
+    "fallX": -3520,
+    "fallZ": 6400,
+    "distToFall": 1348,
+    "note": "move site to the waterfall base (realm session) or keep and add a path"
+   },
+   "archetype": "ORC-08",
+   "variantCount": 1,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-ash-cave-mouth",
+    "env-surprise-orc-fire-altar"
+   ],
+   "yawDeg": 283,
+   "snap": "waterfall",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Hidden",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS18",
+   "spacingWarning": false
+  },
+  {
+   "index": 19,
+   "baseName": "Bone pit",
+   "x": 6467.8,
+   "z": 7134.4,
+   "dCore": 11192,
+   "dSpawn": 582,
+   "nearestSite": 692,
+   "tier": 1,
+   "archetype": "ORC-04",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-bone-pit"
+   ],
+   "yawDeg": 321,
+   "snap": "open",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS19",
+   "spacingWarning": false
+  },
+  {
+   "index": 20,
+   "baseName": "Burnt wagon",
+   "x": 1022.1,
+   "z": 6702.6,
+   "dCore": 8762,
+   "dSpawn": 5540,
+   "nearestSite": 640,
+   "tier": 1,
+   "archetype": "ORC-06",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-burnt-wagon",
+    "env-surprise-orc-gibbet-cage",
+    "env-surprise-orc-catapult",
+    "env-surprise-orc-siege-ram"
+   ],
+   "yawDeg": 222,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS20",
+   "spacingWarning": false
+  },
+  {
+   "index": 21,
+   "baseName": "Fire altar",
+   "x": 1753.4,
+   "z": 3940.1,
+   "dCore": 6194,
+   "dSpawn": 5474,
+   "nearestSite": 667,
+   "tier": 2,
+   "archetype": "ORC-01",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-fire-altar",
+    "env-surprise-orc-war-brazier"
+   ],
+   "yawDeg": 166,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Curse",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS21",
+   "spacingWarning": false
+  },
+  {
+   "index": 22,
+   "baseName": "Raider stash",
+   "x": -299.2,
+   "z": -2905.6,
+   "dCore": 954,
+   "dSpawn": 7249,
+   "nearestSite": 1131,
+   "tier": 3,
+   "archetype": "ORC-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-raider-tent",
+    "env-surprise-orc-forge-pit",
+    "env-surprise-orc-prison-cage"
+   ],
+   "yawDeg": 226,
+   "snap": "open",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "TimedWindow",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS22",
+   "spacingWarning": false
+  },
+  {
+   "index": 23,
+   "baseName": "Raider stash",
+   "x": -6758.2,
+   "z": -224.3,
+   "dCore": 6988,
+   "dSpawn": 6339,
+   "nearestSite": 1949,
+   "tier": 2,
+   "archetype": "ORC-05",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-raider-tent",
+    "env-surprise-orc-forge-pit",
+    "env-surprise-orc-prison-cage"
+   ],
+   "yawDeg": 252,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "TimedWindow",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS23",
+   "spacingWarning": false
+  },
+  {
+   "index": 24,
+   "baseName": "Ash cave",
+   "x": -6153.8,
+   "z": -5133.9,
+   "dCore": 6906,
+   "dSpawn": 1483,
+   "nearestSite": 980,
+   "tier": 1,
+   "archetype": "ORC-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-ash-cave-mouth"
+   ],
+   "yawDeg": 342,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS24",
+   "spacingWarning": false
+  },
+  {
+   "index": 25,
+   "baseName": "Obsidian spire",
+   "x": 6266.5,
+   "z": 4897.6,
+   "dCore": 9319,
+   "dSpawn": 1688,
+   "nearestSite": 588,
+   "tier": 1,
+   "archetype": "ORC-03",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-obsidian-ring"
+   ],
+   "yawDeg": 185,
+   "snap": "lava",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "EventZone",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS25",
+   "spacingWarning": false
+  },
+  {
+   "index": 26,
+   "baseName": "Skull totem",
+   "x": 7076.2,
+   "z": 2986.0,
+   "dCore": 8656,
+   "dSpawn": 3611,
+   "nearestSite": 1456,
+   "tier": 1,
+   "archetype": "ORC-02",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-skull-totem"
+   ],
+   "yawDeg": 138,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "ORC-DS26",
+   "spacingWarning": false
+  },
+  {
+   "index": 27,
+   "baseName": "Bone pit",
+   "x": -3579.4,
+   "z": 1451.4,
+   "dCore": 4972,
+   "dSpawn": 5915,
+   "nearestSite": 772,
+   "tier": 2,
+   "archetype": "ORC-04",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-bone-pit"
+   ],
+   "yawDeg": 34,
+   "snap": "open",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS27",
+   "spacingWarning": false
+  },
+  {
+   "index": 28,
+   "baseName": "Obsidian spire",
+   "x": -7325.4,
+   "z": -2088.8,
+   "dCore": 7326,
+   "dSpawn": 4536,
+   "nearestSite": 596,
+   "tier": 1,
+   "archetype": "ORC-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-obsidian-ring"
+   ],
+   "yawDeg": 262,
+   "snap": "lava",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "EventZone",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS28",
+   "spacingWarning": false
+  },
+  {
+   "index": 29,
+   "baseName": "Burnt wagon",
+   "x": 1661.7,
+   "z": 6691.2,
+   "dCore": 8849,
+   "dSpawn": 4900,
+   "nearestSite": 640,
+   "tier": 1,
+   "archetype": "ORC-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-burnt-wagon",
+    "env-surprise-orc-gibbet-cage",
+    "env-surprise-orc-catapult",
+    "env-surprise-orc-siege-ram"
+   ],
+   "yawDeg": 355,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS29",
+   "spacingWarning": false
+  },
+  {
+   "index": 30,
+   "baseName": "Burnt wagon",
+   "x": -3980.9,
+   "z": -3608.9,
+   "dCore": 4294,
+   "dSpawn": 3919,
+   "nearestSite": 926,
+   "tier": 2,
+   "archetype": "ORC-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-burnt-wagon",
+    "env-surprise-orc-gibbet-cage",
+    "env-surprise-orc-catapult",
+    "env-surprise-orc-siege-ram"
+   ],
+   "yawDeg": 351,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS30",
+   "spacingWarning": false
+  },
+  {
+   "index": 31,
+   "baseName": "Raider stash",
+   "x": 3829.0,
+   "z": -7501.5,
+   "dCore": 6703,
+   "dSpawn": 2889,
+   "nearestSite": 797,
+   "tier": 2,
+   "archetype": "ORC-05",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-raider-tent",
+    "env-surprise-orc-forge-pit",
+    "env-surprise-orc-prison-cage"
+   ],
+   "yawDeg": 76,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "TimedWindow",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS31",
+   "spacingWarning": false
+  },
+  {
+   "index": 32,
+   "baseName": "Skull totem",
+   "x": -5501.8,
+   "z": 6297.9,
+   "dCore": 9956,
+   "dSpawn": 1090,
+   "nearestSite": 577,
+   "tier": 1,
+   "archetype": "ORC-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-skull-totem"
+   ],
+   "yawDeg": 130,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "ORC-DS32",
+   "spacingWarning": false
+  },
+  {
+   "index": 33,
+   "baseName": "Bone pit",
+   "x": -3010.9,
+   "z": -1113.2,
+   "dCore": 3139,
+   "dSpawn": 6501,
+   "nearestSite": 1450,
+   "tier": 3,
+   "archetype": "ORC-04",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-bone-pit"
+   ],
+   "yawDeg": 132,
+   "snap": "open",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS33",
+   "spacingWarning": false
+  },
+  {
+   "index": 34,
+   "baseName": "Fire altar",
+   "x": -4393.4,
+   "z": -6852.6,
+   "dCore": 6546,
+   "dSpawn": 2186,
+   "nearestSite": 1205,
+   "tier": 1,
+   "archetype": "ORC-01",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-fire-altar",
+    "env-surprise-orc-war-brazier"
+   ],
+   "yawDeg": 53,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Curse",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS34",
+   "spacingWarning": false
+  },
+  {
+   "index": 35,
+   "baseName": "Ash cave",
+   "x": 4339.4,
+   "z": 611.1,
+   "dCore": 5064,
+   "dSpawn": 6350,
+   "nearestSite": 1805,
+   "tier": 2,
+   "archetype": "ORC-07",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-ash-cave-mouth"
+   ],
+   "yawDeg": 327,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS35",
+   "spacingWarning": false
+  },
+  {
+   "index": 36,
+   "baseName": "Ash cave",
+   "x": -5516.8,
+   "z": 5721.4,
+   "dCore": 9490,
+   "dSpawn": 1338,
+   "nearestSite": 577,
+   "tier": 1,
+   "archetype": "ORC-07",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-ash-cave-mouth"
+   ],
+   "yawDeg": 3,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS36",
+   "spacingWarning": false
+  },
+  {
+   "index": 37,
+   "baseName": "Fire altar",
+   "x": -6992.5,
+   "z": 5224.1,
+   "dCore": 10054,
+   "dSpawn": 1404,
+   "nearestSite": 1557,
+   "tier": 1,
+   "archetype": "ORC-01",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-fire-altar",
+    "env-surprise-orc-war-brazier"
+   ],
+   "yawDeg": 223,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Curse",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS37",
+   "spacingWarning": false
+  },
+  {
+   "index": 38,
+   "baseName": "Burnt wagon",
+   "x": 4467.2,
+   "z": -6753.3,
+   "dCore": 6523,
+   "dSpawn": 2102,
+   "nearestSite": 671,
+   "tier": 1,
+   "archetype": "ORC-06",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-burnt-wagon",
+    "env-surprise-orc-gibbet-cage",
+    "env-surprise-orc-catapult",
+    "env-surprise-orc-siege-ram"
+   ],
+   "yawDeg": 3,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS38",
+   "spacingWarning": false
+  },
+  {
+   "index": 39,
+   "baseName": "Obsidian spire",
+   "x": 2299.2,
+   "z": 4323.8,
+   "dCore": 6729,
+   "dSpawn": 4812,
+   "nearestSite": 667,
+   "tier": 1,
+   "archetype": "ORC-03",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-obsidian-ring"
+   ],
+   "yawDeg": 206,
+   "snap": "lava",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "EventZone",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS39",
+   "spacingWarning": false
+  },
+  {
+   "index": 40,
+   "baseName": "Bone pit",
+   "x": 5085.4,
+   "z": -7215.6,
+   "dCore": 7284,
+   "dSpawn": 1614,
+   "nearestSite": 772,
+   "tier": 1,
+   "archetype": "ORC-04",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-bone-pit"
+   ],
+   "yawDeg": 165,
+   "snap": "open",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS40",
+   "spacingWarning": false
+  },
+  {
+   "index": 41,
+   "baseName": "Raider stash",
+   "x": -5304.2,
+   "z": -2715.0,
+   "dCore": 5352,
+   "dSpawn": 4045,
+   "nearestSite": 874,
+   "tier": 2,
+   "archetype": "ORC-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-raider-tent",
+    "env-surprise-orc-forge-pit",
+    "env-surprise-orc-prison-cage"
+   ],
+   "yawDeg": 250,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "TimedWindow",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS41",
+   "spacingWarning": false
+  },
+  {
+   "index": 42,
+   "baseName": "Ash cave",
+   "x": -3467.7,
+   "z": 4528.4,
+   "dCore": 7392,
+   "dSpawn": 3700,
+   "nearestSite": 1892,
+   "tier": 1,
+   "archetype": "ORC-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-ash-cave-mouth"
+   ],
+   "yawDeg": 56,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS42",
+   "spacingWarning": false
+  },
+  {
+   "index": 43,
+   "baseName": "Obsidian spire",
+   "x": 5696.2,
+   "z": 6754.1,
+   "dCore": 10444,
+   "dSpawn": 885,
+   "nearestSite": 860,
+   "tier": 1,
+   "archetype": "ORC-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-obsidian-ring"
+   ],
+   "yawDeg": 206,
+   "snap": "lava",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "EventZone",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS43",
+   "spacingWarning": false
+  },
+  {
+   "index": 44,
+   "baseName": "Skull totem",
+   "x": -1622.4,
+   "z": -41.2,
+   "dCore": 2543,
+   "dSpawn": 8178,
+   "nearestSite": 874,
+   "tier": 3,
+   "archetype": "ORC-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-skull-totem"
+   ],
+   "yawDeg": 241,
+   "snap": "open",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "ORC-DS44",
+   "spacingWarning": false
+  },
+  {
+   "index": 45,
+   "baseName": "Obsidian spire",
+   "x": 7390.5,
+   "z": -5992.0,
+   "dCore": 8400,
+   "dSpawn": 1006,
+   "nearestSite": 1310,
+   "tier": 1,
+   "archetype": "ORC-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-obsidian-ring"
+   ],
+   "yawDeg": 62,
+   "snap": "lava",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "EventZone",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS45",
+   "spacingWarning": false
+  },
+  {
+   "index": 46,
+   "baseName": "Raider stash",
+   "x": -560.9,
+   "z": -1194.4,
+   "dCore": 982,
+   "dSpawn": 8048,
+   "nearestSite": 1567,
+   "tier": 3,
+   "archetype": "ORC-05",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-raider-tent",
+    "env-surprise-orc-forge-pit",
+    "env-surprise-orc-prison-cage"
+   ],
+   "yawDeg": 139,
+   "snap": "open",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "TimedWindow",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS46",
+   "spacingWarning": false
+  },
+  {
+   "index": 47,
+   "baseName": "Burnt wagon",
+   "x": -5565.1,
+   "z": -7132.6,
+   "dCore": 7571,
+   "dSpawn": 1148,
+   "nearestSite": 1205,
+   "tier": 1,
+   "archetype": "ORC-06",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-burnt-wagon",
+    "env-surprise-orc-gibbet-cage",
+    "env-surprise-orc-catapult",
+    "env-surprise-orc-siege-ram"
+   ],
+   "yawDeg": 155,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS47",
+   "spacingWarning": false
+  },
+  {
+   "index": 48,
+   "baseName": "Obsidian spire",
+   "x": 2898.6,
+   "z": 6585.2,
+   "dCore": 9061,
+   "dSpawn": 3661,
+   "nearestSite": 1241,
+   "tier": 1,
+   "archetype": "ORC-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-obsidian-ring"
+   ],
+   "yawDeg": 96,
+   "snap": "lava",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "EventZone",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS48",
+   "spacingWarning": false
+  },
+  {
+   "index": 49,
+   "baseName": "Burnt wagon",
+   "x": 820.9,
+   "z": -2601.6,
+   "dCore": 1018,
+   "dSpawn": 6972,
+   "nearestSite": 1161,
+   "tier": 3,
+   "archetype": "ORC-06",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-burnt-wagon",
+    "env-surprise-orc-gibbet-cage",
+    "env-surprise-orc-catapult",
+    "env-surprise-orc-siege-ram"
+   ],
+   "yawDeg": 279,
+   "snap": "road",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS49",
+   "spacingWarning": false
+  },
+  {
+   "index": 50,
+   "baseName": "Obsidian spire",
+   "x": -3072.2,
+   "z": -3924.0,
+   "dCore": 3625,
+   "dSpawn": 4372,
+   "nearestSite": 962,
+   "tier": 2,
+   "archetype": "ORC-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-obsidian-ring"
+   ],
+   "yawDeg": 143,
+   "snap": "lava",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "EventZone",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS50",
+   "spacingWarning": false
+  },
+  {
+   "index": 51,
+   "baseName": "Ash cave",
+   "x": 3440.5,
+   "z": -6806.0,
+   "dCore": 5911,
+   "dSpawn": 3129,
+   "nearestSite": 797,
+   "tier": 2,
+   "archetype": "ORC-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-ash-cave-mouth"
+   ],
+   "yawDeg": 78,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS51",
+   "spacingWarning": false
+  },
+  {
+   "index": 52,
+   "baseName": "Bone pit",
+   "x": -4238.0,
+   "z": -2719.2,
+   "dCore": 4299,
+   "dSpawn": 4488,
+   "nearestSite": 926,
+   "tier": 2,
+   "archetype": "ORC-04",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-bone-pit"
+   ],
+   "yawDeg": 35,
+   "snap": "open",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS52",
+   "spacingWarning": false
+  },
+  {
+   "index": 53,
+   "baseName": "Fire altar",
+   "x": -2574.0,
+   "z": -6551.5,
+   "dCore": 5229,
+   "dSpawn": 3986,
+   "nearestSite": 637,
+   "tier": 2,
+   "archetype": "ORC-01",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-fire-altar",
+    "env-surprise-orc-war-brazier"
+   ],
+   "yawDeg": 282,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Curse",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS53",
+   "spacingWarning": false
+  },
+  {
+   "index": 54,
+   "baseName": "Ash cave",
+   "x": -53.7,
+   "z": 1170.2,
+   "dCore": 3171,
+   "dSpawn": 8449,
+   "nearestSite": 1087,
+   "tier": 3,
+   "archetype": "ORC-07",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-ash-cave-mouth"
+   ],
+   "yawDeg": 124,
+   "snap": "cliff",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS54",
+   "spacingWarning": false
+  },
+  {
+   "index": 55,
+   "baseName": "Skull totem",
+   "x": 6218.7,
+   "z": -5377.1,
+   "dCore": 7076,
+   "dSpawn": 1231,
+   "nearestSite": 1323,
+   "tier": 1,
+   "archetype": "ORC-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-skull-totem"
+   ],
+   "yawDeg": 206,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "ORC-DS55",
+   "spacingWarning": false
+  },
+  {
+   "index": 56,
+   "baseName": "Obsidian spire",
+   "x": 3410.8,
+   "z": -5838.6,
+   "dCore": 5135,
+   "dSpawn": 3231,
+   "nearestSite": 966,
+   "tier": 2,
+   "archetype": "ORC-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-obsidian-ring"
+   ],
+   "yawDeg": 285,
+   "snap": "lava",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "EventZone",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS56",
+   "spacingWarning": false
+  },
+  {
+   "index": 57,
+   "baseName": "Ash cave",
+   "x": -3244.2,
+   "z": 755.5,
+   "dCore": 4256,
+   "dSpawn": 6685,
+   "nearestSite": 772,
+   "tier": 3,
+   "archetype": "ORC-07",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-ash-cave-mouth"
+   ],
+   "yawDeg": 195,
+   "snap": "cliff",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS57",
+   "spacingWarning": false
+  },
+  {
+   "index": 58,
+   "baseName": "Burnt wagon",
+   "x": -7020.8,
+   "z": -2601.5,
+   "dCore": 7047,
+   "dSpawn": 3985,
+   "nearestSite": 596,
+   "tier": 2,
+   "archetype": "ORC-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-burnt-wagon",
+    "env-surprise-orc-gibbet-cage",
+    "env-surprise-orc-catapult",
+    "env-surprise-orc-siege-ram"
+   ],
+   "yawDeg": 262,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS58",
+   "spacingWarning": false
+  },
+  {
+   "index": 59,
+   "baseName": "Skull totem",
+   "x": 7072.1,
+   "z": -7262.6,
+   "dCore": 8815,
+   "dSpawn": 869,
+   "nearestSite": 1310,
+   "tier": 1,
+   "archetype": "ORC-02",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-skull-totem"
+   ],
+   "yawDeg": 119,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "ORC-DS59",
+   "spacingWarning": false
+  },
+  {
+   "index": 60,
+   "baseName": "Skull totem",
+   "x": -73.7,
+   "z": 2257.5,
+   "dCore": 4258,
+   "dSpawn": 7783,
+   "nearestSite": 1087,
+   "tier": 2,
+   "archetype": "ORC-02",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-skull-totem"
+   ],
+   "yawDeg": 268,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "ORC-DS60",
+   "spacingWarning": false
+  },
+  {
+   "index": 61,
+   "baseName": "Skull totem",
+   "x": -1404.1,
+   "z": -2663.0,
+   "dCore": 1553,
+   "dSpawn": 6463,
+   "nearestSite": 1131,
+   "tier": 3,
+   "archetype": "ORC-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-skull-totem"
+   ],
+   "yawDeg": 235,
+   "snap": "open",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "ORC-DS61",
+   "spacingWarning": false
+  },
+  {
+   "index": 62,
+   "baseName": "Ash cave",
+   "x": 1466.7,
+   "z": -7459.6,
+   "dCore": 5653,
+   "dSpawn": 5172,
+   "nearestSite": 1080,
+   "tier": 2,
+   "archetype": "ORC-07",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-ash-cave-mouth"
+   ],
+   "yawDeg": 98,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS62",
+   "spacingWarning": false
+  },
+  {
+   "index": 63,
+   "baseName": "Skull totem",
+   "x": -3764.7,
+   "z": 2203.2,
+   "dCore": 5643,
+   "dSpawn": 5176,
+   "nearestSite": 613,
+   "tier": 2,
+   "archetype": "ORC-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-skull-totem"
+   ],
+   "yawDeg": 290,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "ORC-DS63",
+   "spacingWarning": false
+  },
+  {
+   "index": 64,
+   "baseName": "Ash cave",
+   "x": 1450.6,
+   "z": -4710.3,
+   "dCore": 3074,
+   "dSpawn": 5434,
+   "nearestSite": 594,
+   "tier": 3,
+   "archetype": "ORC-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-ash-cave-mouth"
+   ],
+   "yawDeg": 45,
+   "snap": "cliff",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS64",
+   "spacingWarning": false
+  },
+  {
+   "index": 65,
+   "baseName": "Burnt wagon",
+   "x": 7534.8,
+   "z": 6230.7,
+   "dCore": 11159,
+   "dSpawn": 1029,
+   "nearestSite": 1398,
+   "tier": 1,
+   "archetype": "ORC-06",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-burnt-wagon",
+    "env-surprise-orc-gibbet-cage",
+    "env-surprise-orc-catapult",
+    "env-surprise-orc-siege-ram"
+   ],
+   "yawDeg": 105,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS65",
+   "spacingWarning": false
+  },
+  {
+   "index": 66,
+   "baseName": "Fire altar",
+   "x": 3955.5,
+   "z": 3744.1,
+   "dCore": 6974,
+   "dSpawn": 3836,
+   "nearestSite": 608,
+   "tier": 1,
+   "archetype": "ORC-01",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-fire-altar",
+    "env-surprise-orc-war-brazier"
+   ],
+   "yawDeg": 70,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Curse",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS66",
+   "spacingWarning": false
+  },
+  {
+   "index": 67,
+   "baseName": "Raider stash",
+   "x": 4457.8,
+   "z": -2284.4,
+   "dCore": 4467,
+   "dSpawn": 4764,
+   "nearestSite": 587,
+   "tier": 2,
+   "archetype": "ORC-05",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-raider-tent",
+    "env-surprise-orc-forge-pit",
+    "env-surprise-orc-prison-cage"
+   ],
+   "yawDeg": 145,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "TimedWindow",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS67",
+   "spacingWarning": false
+  },
+  {
+   "index": 68,
+   "baseName": "Burnt wagon",
+   "x": 826.5,
+   "z": 3056.6,
+   "dCore": 5124,
+   "dSpawn": 6719,
+   "nearestSite": 1204,
+   "tier": 2,
+   "archetype": "ORC-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-burnt-wagon",
+    "env-surprise-orc-gibbet-cage",
+    "env-surprise-orc-catapult",
+    "env-surprise-orc-siege-ram"
+   ],
+   "yawDeg": 322,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS68",
+   "spacingWarning": false
+  },
+  {
+   "index": 69,
+   "baseName": "Obsidian spire",
+   "x": 4349.5,
+   "z": -1673.9,
+   "dCore": 4362,
+   "dSpawn": 5363,
+   "nearestSite": 620,
+   "tier": 2,
+   "archetype": "ORC-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-obsidian-ring"
+   ],
+   "yawDeg": 192,
+   "snap": "lava",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "EventZone",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS69",
+   "spacingWarning": false
+  },
+  {
+   "index": 70,
+   "baseName": "Skull totem",
+   "x": 4998.0,
+   "z": -2515.2,
+   "dCore": 5024,
+   "dSpawn": 4336,
+   "nearestSite": 587,
+   "tier": 2,
+   "archetype": "ORC-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-skull-totem"
+   ],
+   "yawDeg": 148,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "ORC-DS70",
+   "spacingWarning": false
+  },
+  {
+   "index": 71,
+   "baseName": "Skull totem",
+   "x": 2112.5,
+   "z": 2367.5,
+   "dCore": 4852,
+   "dSpawn": 6112,
+   "nearestSite": 1459,
+   "tier": 2,
+   "archetype": "ORC-02",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-skull-totem"
+   ],
+   "yawDeg": 257,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "ORC-DS71",
+   "spacingWarning": false
+  },
+  {
+   "index": 72,
+   "baseName": "Ash cave",
+   "x": -5898.6,
+   "z": 2255.7,
+   "dCore": 7274,
+   "dSpawn": 4355,
+   "nearestSite": 595,
+   "tier": 1,
+   "archetype": "ORC-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-ash-cave-mouth"
+   ],
+   "yawDeg": 42,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS72",
+   "spacingWarning": false
+  },
+  {
+   "index": 73,
+   "baseName": "Raider stash",
+   "x": -1232.1,
+   "z": 1097.0,
+   "dCore": 3333,
+   "dSpawn": 7631,
+   "nearestSite": 1181,
+   "tier": 3,
+   "archetype": "ORC-05",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-raider-tent",
+    "env-surprise-orc-forge-pit",
+    "env-surprise-orc-prison-cage"
+   ],
+   "yawDeg": 255,
+   "snap": "open",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "TimedWindow",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS73",
+   "spacingWarning": false
+  },
+  {
+   "index": 74,
+   "baseName": "Burnt wagon",
+   "x": -6172.6,
+   "z": -2814.0,
+   "dCore": 6226,
+   "dSpawn": 3766,
+   "nearestSite": 874,
+   "tier": 2,
+   "archetype": "ORC-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-burnt-wagon",
+    "env-surprise-orc-gibbet-cage",
+    "env-surprise-orc-catapult",
+    "env-surprise-orc-siege-ram"
+   ],
+   "yawDeg": 233,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS74",
+   "spacingWarning": false
+  },
+  {
+   "index": 75,
+   "baseName": "Bone pit",
+   "x": -5962.3,
+   "z": 2846.8,
+   "dCore": 7684,
+   "dSpawn": 3761,
+   "nearestSite": 587,
+   "tier": 1,
+   "archetype": "ORC-04",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-bone-pit"
+   ],
+   "yawDeg": 90,
+   "snap": "open",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS75",
+   "spacingWarning": false
+  },
+  {
+   "index": 76,
+   "baseName": "Bone pit",
+   "x": -3.3,
+   "z": 6989.9,
+   "dCore": 8990,
+   "dSpawn": 6571,
+   "nearestSite": 1065,
+   "tier": 1,
+   "archetype": "ORC-04",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-bone-pit"
+   ],
+   "yawDeg": 291,
+   "snap": "open",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS76",
+   "spacingWarning": false
+  },
+  {
+   "index": 77,
+   "baseName": "Bone pit",
+   "x": -392.6,
+   "z": -7170.5,
+   "dCore": 5185,
+   "dSpawn": 6198,
+   "nearestSite": 1882,
+   "tier": 2,
+   "archetype": "ORC-04",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-bone-pit"
+   ],
+   "yawDeg": 29,
+   "snap": "open",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Descent",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS77",
+   "spacingWarning": false
+  },
+  {
+   "index": 78,
+   "baseName": "Burnt wagon",
+   "x": 4147.0,
+   "z": 4766.1,
+   "dCore": 7936,
+   "dSpawn": 3007,
+   "nearestSite": 1040,
+   "tier": 1,
+   "archetype": "ORC-06",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-burnt-wagon",
+    "env-surprise-orc-gibbet-cage",
+    "env-surprise-orc-catapult",
+    "env-surprise-orc-siege-ram"
+   ],
+   "yawDeg": 36,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS78",
+   "spacingWarning": false
+  },
+  {
+   "index": 79,
+   "baseName": "Skull totem",
+   "x": 4276.8,
+   "z": 7373.1,
+   "dCore": 10303,
+   "dSpawn": 2424,
+   "nearestSite": 1549,
+   "tier": 1,
+   "archetype": "ORC-02",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-skull-totem"
+   ],
+   "yawDeg": 356,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "ORC-DS79",
+   "spacingWarning": false
+  },
+  {
+   "index": 80,
+   "baseName": "Fire altar",
+   "x": 5071.8,
+   "z": 4109.5,
+   "dCore": 7940,
+   "dSpawn": 2867,
+   "nearestSite": 1134,
+   "tier": 1,
+   "archetype": "ORC-01",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-fire-altar",
+    "env-surprise-orc-war-brazier"
+   ],
+   "yawDeg": 176,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Curse",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS80",
+   "spacingWarning": false
+  },
+  {
+   "index": 81,
+   "baseName": "Skull totem",
+   "x": 7178.3,
+   "z": 993.9,
+   "dCore": 7778,
+   "dSpawn": 5600,
+   "nearestSite": 636,
+   "tier": 1,
+   "archetype": "ORC-02",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-skull-totem"
+   ],
+   "yawDeg": 276,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "ORC-DS81",
+   "spacingWarning": false
+  },
+  {
+   "index": 82,
+   "baseName": "Obsidian spire",
+   "x": 2782.6,
+   "z": -976.3,
+   "dCore": 2965,
+   "dSpawn": 6741,
+   "nearestSite": 1123,
+   "tier": 3,
+   "archetype": "ORC-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-orc-obsidian-ring"
+   ],
+   "yawDeg": 51,
+   "snap": "lava",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "EventZone",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS82",
+   "spacingWarning": false
+  },
+  {
+   "index": 83,
+   "baseName": "Burnt wagon",
+   "x": 5027.2,
+   "z": -1057.4,
+   "dCore": 5115,
+   "dSpawn": 5712,
+   "nearestSite": 916,
+   "tier": 2,
+   "archetype": "ORC-06",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-burnt-wagon",
+    "env-surprise-orc-gibbet-cage",
+    "env-surprise-orc-catapult",
+    "env-surprise-orc-siege-ram"
+   ],
+   "yawDeg": 258,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS83",
+   "spacingWarning": false
+  },
+  {
+   "index": 84,
+   "baseName": "Ash cave",
+   "x": -1097.3,
+   "z": 3045.9,
+   "dCore": 5164,
+   "dSpawn": 6495,
+   "nearestSite": 1292,
+   "tier": 2,
+   "archetype": "ORC-07",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-ash-cave-mouth"
+   ],
+   "yawDeg": 276,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS84",
+   "spacingWarning": false
+  },
+  {
+   "index": 85,
+   "baseName": "Burnt wagon",
+   "x": -50.8,
+   "z": 5843.9,
+   "dCore": 7844,
+   "dSpawn": 6548,
+   "nearestSite": 1147,
+   "tier": 1,
+   "archetype": "ORC-06",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-burnt-wagon",
+    "env-surprise-orc-gibbet-cage",
+    "env-surprise-orc-catapult",
+    "env-surprise-orc-siege-ram"
+   ],
+   "yawDeg": 61,
+   "snap": "road",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS85",
+   "spacingWarning": false
+  },
+  {
+   "index": 86,
+   "baseName": "Fire altar",
+   "x": 1341.5,
+   "z": -5294.6,
+   "dCore": 3557,
+   "dSpawn": 5370,
+   "nearestSite": 594,
+   "tier": 2,
+   "archetype": "ORC-01",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-fire-altar",
+    "env-surprise-orc-war-brazier"
+   ],
+   "yawDeg": 280,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Curse",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS86",
+   "spacingWarning": false
+  },
+  {
+   "index": 87,
+   "baseName": "Raider stash",
+   "x": 2337.0,
+   "z": -3099.4,
+   "dCore": 2583,
+   "dSpawn": 5460,
+   "nearestSite": 760,
+   "tier": 3,
+   "archetype": "ORC-05",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-raider-tent",
+    "env-surprise-orc-forge-pit",
+    "env-surprise-orc-prison-cage"
+   ],
+   "yawDeg": 163,
+   "snap": "open",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "TimedWindow",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS87",
+   "spacingWarning": false
+  },
+  {
+   "index": 88,
+   "baseName": "Skull totem",
+   "x": -2696.2,
+   "z": -7176.4,
+   "dCore": 5836,
+   "dSpawn": 3913,
+   "nearestSite": 637,
+   "tier": 2,
+   "archetype": "ORC-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-skull-totem"
+   ],
+   "yawDeg": 138,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "ORC-DS88",
+   "spacingWarning": false
+  },
+  {
+   "index": 89,
+   "baseName": "Skull totem",
+   "x": 4629.1,
+   "z": 2538.3,
+   "dCore": 6483,
+   "dSpawn": 4461,
+   "nearestSite": 1381,
+   "tier": 1,
+   "archetype": "ORC-02",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-orc-skull-totem"
+   ],
+   "yawDeg": 9,
+   "snap": "open",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Ambush",
+    "LootContainer",
+    "Curse"
+   ],
+   "siteId": "ORC-DS89",
+   "spacingWarning": false
+  },
+  {
+   "index": 90,
+   "baseName": "Obsidian spire",
+   "x": -5538.3,
+   "z": 4656.5,
+   "dCore": 8659,
+   "dSpawn": 2160,
+   "nearestSite": 1065,
+   "tier": 1,
+   "archetype": "ORC-03",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-orc-obsidian-ring"
+   ],
+   "yawDeg": 216,
+   "snap": "lava",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "EventZone",
+    "LootContainer"
+   ],
+   "siteId": "ORC-DS90",
+   "spacingWarning": false
+  }
+ ]
+}

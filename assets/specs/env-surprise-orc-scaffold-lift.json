@@ -1,0 +1,86 @@
+{
+  "id": "env-surprise-orc-scaffold-lift",
+  "category": "environment",
+  "description": "Timber scaffold with wheel-and-chain lift platform, banner and stone footing.",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "per-asset cap declared in the generator before measuring",
+  "dimensions": [
+    17.857,
+    14.286,
+    39.286
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ground z=0, centred on x/y, front -Y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "surprise-piece",
+      "triangles": 996,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Ashlands | wood",
+        "Ashlands | iron",
+        "Ashlands | hide",
+        "Ashlands | red cloth",
+        "Ashlands | basalt"
+      ],
+      "note": "single mesh, ground pivot, front -Y",
+      "extentStuds": [
+        17.86,
+        14.29,
+        39.29
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-surprise-orc-scaffold-lift-collision.glb",
+    "proxies": [
+      {
+        "name": "COL footing",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL posts",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Ashlands | wood",
+    "Ashlands | iron",
+    "Ashlands | hide",
+    "Ashlands | red cloth",
+    "Ashlands | basalt"
+  ],
+  "textures": null,
+  "source": "assets/source/env-surprise-orc-scaffold-lift.blend",
+  "generator": "tools/gen/surprises.py (tools/gen/surprises_orc.py)",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Surprise-site piece for docs/maps/SURPRISES-CONCEPT.md; static, anchored; not uploaded."
+}
