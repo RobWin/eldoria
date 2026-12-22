@@ -136,27 +136,36 @@ Adapter.ENEMY_LEASH_FACTOR = 2
 -- raycast per StepSize studs); the cooldown floor is the vendor default (CombatConfig Bow.Cooldown).
 Adapter.BOW_MAX_RANGE = 300
 Adapter.BOW_MIN_COOLDOWN = 0.35
+-- Absurd-value limits (placeholders, owner tunes later): finite values above these are REJECTED, not clamped.
+Adapter.BOW_MAX_DAMAGE = 1000
+Adapter.BOW_MAX_DRAW_TIME = 10
+Adapter.BOW_MAX_PROJECTILE_SPEED = 1000
+Adapter.AMMO_MAX_MODIFIER = 1000
 
 local function isPositive(n: any): boolean
 	return type(n) == "number" and n == n and n > 0 and n ~= math.huge
 end
 
+local function isBounded(n: any, max: number): boolean
+	return isPositive(n) and n <= max
+end
+
 -- Optional ammo modifier: absent or 0 means "use the bow's own value" in the vendor.
 local function isOptionalModifier(n: any): boolean
-	return n == nil or n == 0 or isPositive(n)
+	return n == nil or n == 0 or isBounded(n, Adapter.AMMO_MAX_MODIFIER)
 end
 
 -- ItemData Type "Ammo" def -> the ammo modifiers Combat.arrowMods reads, or nil plus a reason. STRICT:
--- ammoDamage and ammoDrop must be finite and > 0; ammoSpeed and ammoRange may be absent or 0. ammoRange is
+-- ammoDamage and ammoDrop must be finite, > 0 and <= AMMO_MAX_MODIFIER; ammoSpeed and ammoRange may be absent or 0. ammoRange is
 -- clamped because the vendor uses it INSTEAD of the bow's own (clamped) range. Pure.
 function Adapter.ammoFields(def: EldoriaDef?): (AmmoFields?, string?)
 	if type(def) ~= "table" or def.Type ~= "Ammo" then
 		return nil, "not-ammo"
 	end
-	if not isPositive(def.ammoDamage) then
+	if not isBounded(def.ammoDamage, Adapter.AMMO_MAX_MODIFIER) then
 		return nil, "invalid-ammo-damage"
 	end
-	if not isPositive(def.ammoDrop) then
+	if not isBounded(def.ammoDrop, Adapter.AMMO_MAX_MODIFIER) then
 		return nil, "invalid-ammo-drop"
 	end
 	if not isOptionalModifier(def.ammoSpeed) then
@@ -177,13 +186,13 @@ end
 -- STRICT bow mapping, or nil plus a reason. Nothing is defaulted: a missing or invalid value rejects the
 -- bow. `items` resolves weaponAmmo, which must name ONE registrable Type "Ammo" item with valid fields.
 local function bowFields(def: EldoriaDef, items: { [any]: EldoriaDef }?): (WeaponFields?, string?)
-	if not isPositive(def.Damage) then
+	if not isBounded(def.Damage, Adapter.BOW_MAX_DAMAGE) then
 		return nil, "invalid-bow-damage"
 	end
-	if not isPositive(def.weaponDrawTime) then
+	if not isBounded(def.weaponDrawTime, Adapter.BOW_MAX_DRAW_TIME) then
 		return nil, "invalid-bow-draw-time"
 	end
-	if not isPositive(def.weaponProjectileSpeed) then
+	if not isBounded(def.weaponProjectileSpeed, Adapter.BOW_MAX_PROJECTILE_SPEED) then
 		return nil, "invalid-bow-projectile-speed"
 	end
 	if not isPositive(def.weaponMaxRange) then

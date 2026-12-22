@@ -586,6 +586,52 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "SC bow and ammo reject absurdly large finite values, accept the limits",
+		run = function(ctx)
+			local A = ctx.adapter
+			local plan: { { any } } = {
+				{ "Bow", "Damage", "invalid-bow-damage", A.BOW_MAX_DAMAGE },
+				{ "Bow", "weaponDrawTime", "invalid-bow-draw-time", A.BOW_MAX_DRAW_TIME },
+				{
+					"Bow",
+					"weaponProjectileSpeed",
+					"invalid-bow-projectile-speed",
+					A.BOW_MAX_PROJECTILE_SPEED,
+				},
+			}
+			for _, entry in ipairs(plan) do
+				local id, field, reason, limit = entry[1], entry[2], entry[3], entry[4]
+				local atLimit = bowItems()
+				atLimit[id][field] = limit
+				expectRejected(A, atLimit, {}, field .. " at the limit is accepted")
+				for _, bad in ipairs({ limit * 1.001, 1e9, 1e300 }) do
+					local items = bowItems()
+					items[id][field] = bad
+					expectRejected(A, items, { [id] = reason }, field .. " = " .. tostring(bad))
+				end
+			end
+			for _, field in ipairs({ "ammoDamage", "ammoDrop", "ammoSpeed", "ammoRange" }) do
+				local reason = "invalid-"
+					.. string.gsub(field, "(%u)", function(c)
+						return "-" .. string.lower(c)
+					end)
+				local atLimit = bowItems()
+				atLimit.Dart[field] = A.AMMO_MAX_MODIFIER
+				expectRejected(A, atLimit, {}, field .. " at the limit is accepted")
+				for _, bad in ipairs({ A.AMMO_MAX_MODIFIER * 1.001, 1e9, 1e300 }) do
+					local items = bowItems()
+					items.Dart[field] = bad
+					expectRejected(
+						A,
+						items,
+						{ Dart = reason, Bow = "unusable-bow-ammo" },
+						field .. " = " .. tostring(bad)
+					)
+				end
+			end
+		end,
+	},
+	{
 		name = "SC race damage multiplier matches the Eldoria melee rounding",
 		run = function(ctx)
 			local A = ctx.adapter

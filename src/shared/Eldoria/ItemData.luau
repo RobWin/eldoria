@@ -195,6 +195,7 @@ ItemData.Items = {
 		weaponMaxRange = 300,
 		weaponCooldown = 0.35,
 		weaponAmmo = "Arrow",
+		twoHanded = true, -- a bow occupies both hands (#31); placeholder until the real model exists
 		Description = "A light bow of bent yew. Needs arrows.",
 	},
 
@@ -361,6 +362,7 @@ ItemData.Placement = {
 	StoneAxe = { width = 2, height = 3 },
 	StonePickaxe = { width = 2, height = 3 },
 	ElderStaff = { width = 1, height = 4 },
+	Shortbow = { width = 2, height = 4 }, -- placeholder size pending the bow model's real dimensions
 	HealingSalve = { maxStack = 5 },
 	MoonSalve = { maxStack = 5 },
 	WaterFlask = { width = 1, height = 2, maxStack = 1 },

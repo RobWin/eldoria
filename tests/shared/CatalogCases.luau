@@ -103,7 +103,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "twoHanded is a boolean on tools only and set on the staff alone",
+		name = "twoHanded is a boolean on tools only and set on the staff and the placeholder bow",
 		run = function(catalog)
 			for id, item in pairs(catalog.Items) do
 				local flag = (item :: any).twoHanded
@@ -113,6 +113,7 @@ local cases: { Case } = {
 				end
 			end
 			assert((catalog.Items.ElderStaff :: any).twoHanded == true, "staff is two-handed")
+			assert((catalog.Items.Shortbow :: any).twoHanded == true, "bow is two-handed (placeholder)")
 			assert((catalog.Items.OldSword :: any).twoHanded == nil, "sword is one-handed")
 		end,
 	},
@@ -147,7 +148,7 @@ local cases: { Case } = {
 				BoarHide = { 2, 2, 5 },
 				WyvernScale = { 2, 2, 5 },
 				BanditCoin = { 1, 1, 99 },
-				Shortbow = { 1, 1, 1 },
+				Shortbow = { 2, 4, 1 }, -- placeholder size
 				Arrow = { 1, 1, 99 },
 				Stone = { 1, 1, 20 },
 				IronOre = { 1, 1, 20 },
