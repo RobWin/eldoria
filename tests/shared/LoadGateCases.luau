@@ -1,6 +1,6 @@
 --!strict
 -- Vendor LoadGate (SurvivorCore systems/LoadGate) plus source-text guards for the bow ammo spend.
--- Lune only; no Studio run. The bow-ammo path is latent today (the port keeps the bow remotes closed).
+-- Lune only; no Studio run. The bow-ammo path is reachable only in Studio (BowConfig).
 -- Subject: { load = () -> module, read = readFile }.
 type Case = { name: string, run: (any) -> () }
 

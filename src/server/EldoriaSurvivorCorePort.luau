@@ -35,9 +35,11 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local Adapter = require(Eldoria:WaitForChild("SurvivorCoreAdapter"))
+local BowConfig = require(Eldoria:WaitForChild("BowConfig"))
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local AchievementDefs = require(Eldoria:WaitForChild("AchievementDefs"))
 local QuestDefs = require(Eldoria:WaitForChild("QuestDefs"))
@@ -118,7 +120,7 @@ function Port.start()
 		require(root.shared.InventoryConfig)
 		local Registries = require(root.registries)
 
-		-- Layer 2: Tool defs carry the melee weapon fields; weaponType "bow" routes to weaponKind "bow" (slice 2).
+		-- Layer 2: Tool defs carry the melee weapon fields; ranged types route to weaponKind "bow" (slice 2).
 		local defs, rejected = Adapter.toItemDefs(ItemData.Items)
 		for _, entry in ipairs(rejected) do
 			warn(
@@ -229,8 +231,9 @@ local damageProbe = {
 	  require(shared.MobsConfig / shared.CombatConfig)   -- define the "Mobs" / "Combat" sections
 	  Mobs.damage wrapped (see below)                    -- Combat applyDamage resolves it per call
 	  Mobs.start()                                       -- systems/Mobs.luau Mobs.start (scheduler)
-	  Combat.start({ bow = false })                      -- systems/Combat.luau Combat.start: CombatSwing
-	                                                        and CombatResult only; no bow remotes (SC-03)
+	  Combat.start({ bow = ..., owns = ... })            -- systems/Combat.luau Combat.start: CombatSwing and
+	                                                        CombatResult; the bow remotes only in Studio
+	                                                        (BowConfig, SC-03), never in a live server
 
 	SurvivorCore has no damage hook (foundation/Hooks.luau:60), so the port replaces Mobs.damage on
 	the shared module table with Adapter.wrapDamage (pure, idempotent; done in the port, the vendor
@@ -267,14 +270,21 @@ function Port.startCombat()
 		require(root.systems.LoadGate).set(Port.isLoaded)
 
 		mobs.start()
-		-- SC-03 (docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md): the bow remotes stay closed;
-		-- enable with the bow item slice (docs/RANGED-ANIMATION.md section 6).
-		combat.start({ bow = false })
+		-- SC-03 (docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md): the bow remotes exist only in
+		-- Studio (docs/RANGED-ANIMATION.md section 9). `owns` asks the same ledger Port.remove spends from.
+		local bowEnabled = BowConfig.isEnabled(RunService:IsStudio())
+		combat.start({
+			bow = bowEnabled,
+			owns = function(player, itemId)
+				return Inventory.has(player, itemId)
+			end,
+		})
 		local combatRemotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
-		for _, name in ipairs({ "BowDraw", "BowRelease" }) do
+		for _, name in ipairs({ "BowDraw", "BowRelease", "BowState" }) do
+			local present = combatRemotes ~= nil and combatRemotes:FindFirstChild(name) ~= nil
 			assert(
-				not (combatRemotes and combatRemotes:FindFirstChild(name)),
-				"SurvivorCore bow remote present while the bow is disabled (SC-03): " .. name
+				present == bowEnabled,
+				"SurvivorCore bow remote does not match the bow switch (SC-03): " .. name
 			)
 		end
 
@@ -302,7 +312,7 @@ function Port.startCombat()
 		return false
 	end
 	combatStarted = true
-	print("[Eldoria] SurvivorCore combat online (Layer 2: Mobs + Combat, melee only).")
+	print("[Eldoria] SurvivorCore combat online (Layer 2: Mobs + Combat; bow only in Studio).")
 	return true
 end
 

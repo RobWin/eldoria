@@ -25,13 +25,14 @@ local Remotes = ReplicatedStorage.Eldoria.Remotes
 local TelemetryHub = require(script.Parent.TelemetryHub)
 local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
 local WeaponLoot = require(script.Parent.WeaponLoot)
+local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
 local ItemRules = require(script.Parent.ItemRules)
 local WeaponInstances = require(script.Parent.WeaponInstances)
 
 -- Rows that enemies may drop. Invalid content disables weapon drops (reported) instead of granting it.
 local weaponDropRows = WeaponDefs.rows
 do
-	local problems = WeaponLoot.validate(WeaponDefs.rows, {
+	local problems = WeaponLoot.validate(WeaponDefs.rows, RangedWeapon.isRanged, {
 		itemExists = function(itemId)
 			return ItemData.Get(itemId) ~= nil
 		end,

@@ -91,8 +91,13 @@ function WeaponLoot.rollChestWeapon(rows: { Row }, u: number): string?
 	return pick(rows, nil, u)
 end
 
--- Problems as text; an empty list means the rows and the tables above are usable.
-function WeaponLoot.validate(rows: { Row }, options: ValidateOptions?): { string }
+-- Problems as text; an empty list means the rows and the tables above are usable. isRanged is required
+-- (RangedWeapon.isRanged, injected because this module has no requires): ranged weapons never drop.
+function WeaponLoot.validate(
+	rows: { Row },
+	isRanged: (weaponType: any) -> boolean,
+	options: ValidateOptions?
+): { string }
 	local problems: { string } = {}
 	local function fail(message: string)
 		table.insert(problems, message)
@@ -102,8 +107,8 @@ function WeaponLoot.validate(rows: { Row }, options: ValidateOptions?): { string
 
 	local sum = 0
 	for weaponType, weight in pairs(weights) do
-		if weaponType == "bow" then
-			fail("class weight for bow is not allowed")
+		if isRanged(weaponType) then
+			fail("class weight for " .. weaponType .. " is not allowed")
 		end
 		if not isFinite(weight) or weight < 0 then
 			fail("class weight must be finite and non-negative: " .. weaponType)
@@ -130,8 +135,8 @@ function WeaponLoot.validate(rows: { Row }, options: ValidateOptions?): { string
 		if itemExists and not itemExists(id) then
 			fail("unknown item id: " .. id)
 		end
-		if row.weaponType == "bow" then
-			fail("bows must not drop: " .. id)
+		if isRanged(row.weaponType) then
+			fail("ranged weapons must not drop: " .. id)
 		elseif weights[row.weaponType] == nil then
 			fail("no class weight for " .. tostring(row.weaponType) .. ": " .. id)
 		elseif isFinite(weights[row.weaponType]) and weights[row.weaponType] > 0 then
