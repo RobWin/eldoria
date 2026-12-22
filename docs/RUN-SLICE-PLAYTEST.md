@@ -15,6 +15,8 @@ Status: **prepared, NOT yet run.** Nothing in this document is evidence. It tell
 3. Compare `ReplicatedStorage.Eldoria.ExpeditionConfig`, `ServerScriptService` `RunController`, `ExpeditionWorld`, `ExpeditionStash` and the client `EldoriaExpedition` with the commit (sizes and a few lines).
 4. In the Studio command bar, in Edit mode, run `tools/studio/run-slice-setup.luau`. It sets the flag on (scratch copy only) and creates `ExpeditionStart` (blue) and `ExpeditionExtract` (green) near the spawn.
 
+The scratch place is a sandbox: in Studio every join also gets the bow test kit ([RANGED-ANIMATION.md](RANGED-ANIMATION.md) section 9), and a start is refused until it is dropped too.
+
 ## Checks, one client (Play)
 
 Record screenshots and the exact output lines. Mark each as PASS, FAIL or NOT RUN.
@@ -65,6 +67,14 @@ Status: **prepared, NOT yet run.** Nothing of this has run in Studio. The expect
 - Experience Settings > Security > "Allow Mesh / Image APIs". Without it, published places show the map terrain only as a coarse 32 x 32 mosaic.
 - Game Settings > Security > Studio access to API services: probably needed for the profile load and MemoryStore. With it, Studio can read the universe's real DataStores (saves are OFF). Use a test account.
 
+### Bow test kit (Studio only)
+
+In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, HuntingCrossbow, 40 of each ammunition; [RANGED-ANIMATION.md](RANGED-ANIMATION.md) section 9). In the Roblox client there is no kit and no working bow, so the fallback of step 1 cannot test the bow.
+
+- The kit goes through the gate as carried gear. An arrival by teleport grants no second one: count one bow after steps 1 and 13.
+- With the kit you always have something to extract. For the "nothing to extract yet" part of step 12, drop it first.
+- Death and "Abort run" lose the kit. Stop and play again for a new one.
+
 ### Steps
 
 | # | Step | Expected |
@@ -98,7 +108,7 @@ Status: **prepared, NOT yet run.** Nothing of this has run in Studio. The expect
 
 ### Only the realm place, opened directly
 
-This works for everything except travel: start, camps, chests, HUD and extraction. There is no way back; the message says the realm was not reached through the hub and the stash is kept. No race window exists in a realm, so you may have no race and no weapon tools. For fight tests, come through the hub.
+This works for everything except travel: start, camps, chests, HUD, extraction and the bow test kit. There is no way back; the message says the realm was not reached through the hub and the stash is kept. No race window exists in a realm, so you may have no race and no weapon tools. For fight tests, come through the hub.
 
 ### Known gaps
 

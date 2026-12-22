@@ -1720,6 +1720,8 @@ for _, case in ipairs(require("./shared/BowTestKitCases")) do
 	table.insert(suites, {
 		case = case,
 		subject = {
+			places = placeConfig,
+			travel = loadPure("src/server/TravelRules.luau", "TravelRules"),
 			kit = bowTestKit,
 			ranged = rangedWeapon,
 			readiness = loadReadiness,

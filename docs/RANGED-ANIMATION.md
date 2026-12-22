@@ -300,16 +300,27 @@ Implemented; evidence is Lune only, nothing was run in Studio. SC-03 stays open.
 - **Ranged rule**: `RangedWeapon.isRanged` (`bow`, `crossbow`) is the one rule. The adapter sends both through the same
   strict validation and registers `weaponKind = "bow"`; `WeaponLoot.validate` rejects both as a row and as a class weight.
 - **Test kit**: `EldoriaBowTestKit.server.luau` returns at once unless `BowTestKit.shouldGrant(RunService:IsStudio())`
-  (the same `BowConfig` switch as the remotes), and also in the hub and the realms (`BowTestKit.grantsInRole`: sandbox
-  only), because there the kit counts as carried items and a run or a gate would answer `not_empty`. It grants 1 `Shortbow`, 1 `HuntingCrossbow` and 40 of each ammunition
+  (the same `BowConfig` switch as the remotes). It runs in the sandbox, the hub and all four realms
+  (`BowTestKit.grantsInRole`). It grants 1 `Shortbow`, 1 `HuntingCrossbow` and 40 of each ammunition
   through `EldoriaGrantItem`, once per player and session when `EldoriaLoadState` reaches `Ready`; never on `Failed`
   and never on a respawn. After a death the kit lies in the ground bag; rejoin for a new one. `unavailable` is retried
   (10 tries in total, 0.5 s apart, cancelled on leave); `full` or an error skips that entry; one warning per player.
   The kit does not equip anything. It fits the 10x6 grid next to the three starter tools.
+- **Hub and realm** (owner 2026-12-22, to playtest the bow in the extraction run): `BowTestKit.grantsFor` grants there
+  only without a transit nonce (`TransitWorld.joinNonce`), so a player who arrived by teleport gets no second kit. The
+  kit travels as carried gear instead. This is not idempotency between places: every fresh join grants a new kit
+  (acceptable while save writes are OFF), and an unreadable join counts as fresh. Studio teleport is unproven; if Studio
+  cannot teleport, the nonce is always nil there and the rule is only defensive.
+- **Effects on a run**: carried gear blocks neither a gate nor a realm start (`CARRY_GEAR`). Only the sandbox run slice
+  (off as shipped) still refuses a start with the kit (`not_empty`). In a realm everything beyond the starter kit is
+  extracted, so with the kit "nothing to extract yet" does not appear; death and "Abort run" lose the kit, and the
+  return to the hub brings no new one.
+- **Hub chest**: it accepts the kit, which takes up to 6 of its 20 stacks. An arrival may exceed the capacity; until it
+  fits again, deposits answer `stash-full`.
 - **Precondition for #12**: remove the kit (`EldoriaBowTestKit.server.luau`, `BowTestKit.luau`) before save writes are
-  enabled. A saved kit would be granted again in every session.
+  enabled, in the sandbox, the hub and the realms. A saved kit would be granted again in every session.
 
-Tests: `tests/shared/BowTestKitCases.luau` (12, on the real `LoadReadiness.drive`, vendor Inventory and grid gate with a
+Tests: `tests/shared/BowTestKitCases.luau` (14, on the real `LoadReadiness.drive`, vendor Inventory and grid gate with a
 fake scheduler) and new or changed cases in `SurvivorCoreAdapterCases`, `WeaponLootCases`, `CombatBowGateCases`,
 `BowConfigCases` and `CatalogCases`. The server script itself is covered by a source-text guard only.
 
