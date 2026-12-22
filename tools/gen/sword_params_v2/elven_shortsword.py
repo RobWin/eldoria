@@ -1,4 +1,4 @@
-"""E02 Elven shortsword (DRAFT, mesh-only in stage 3d'-1, never baked): short slim leaf-shaped blade, simple silver guard
+"""E02 Elven shortsword (batch S1): short slim leaf-shaped blade, simple silver guard
 with short swept quillons, green leather wrap, round (leaf-style lathe) pommel. Param file for
 tools/gen/build_sword_set_v2.py (one-handed)."""
 
@@ -26,9 +26,9 @@ def materials(h):
 PARAM = dict(
     id=ASSET_ID, name="Elven shortsword", arsenalId="E02", total=0.868, lengthTargetStuds=3.10, recipeScaleK=RECIPE_K,
     itemId="elven_shortsword", weaponType="sword", hands="one", edge="-Y",
-    wearOverlay="DRAFT: silver guard/pommel and pale steel blade tarnish/edge wear, green wrap wear. UNVERIFIED, spec field only",
-    testStatus="stage 3d'-2 pre-run checks (commands actually run, results): stylua --check src tests scripts = exit 0; lune run scripts/validate-source-inventory.luau = Source inventory OK (93 Luau files); lune run tests/run.luau = 869 passed, 0 failed; node --test tests/glb.test.mjs = 5 pass, 0 fail. Not run: luau-lsp analyze, selene, rojo build, native Studio tests (no src/ change).",
-    droppedOrNotModelled=["DRAFT: mesh-only in stage 3d'-1, never baked", "emission / glow", "engraving"],
+    wearOverlay="silver guard/pommel and pale steel blade tarnish/edge wear, green wrap wear. UNVERIFIED, spec field only",
+    testStatus="batch S1 pre-run checks (commands actually run, results): stylua --check src tests scripts = exit 0; lune run scripts/validate-source-inventory.luau = Source inventory OK (93 Luau files); lune run tests/run.luau = 869 passed, 0 failed; node --test tests/glb.test.mjs = 5 pass, 0 fail. mise run test:assets was NOT run (not runnable: mise too old). Not run: luau-lsp analyze, selene, rojo build, native Studio tests (no src/ change).",
+    droppedOrNotModelled=["emission / glow", "engraving"],
     mats=("Sword | steel", "Sword | silver", "Sword | leather"),
     roles=dict(blade="Sword | steel", guard="Sword | silver", grip="Sword | leather", pommel="Sword | silver"),
     originY=0.115,
@@ -37,11 +37,11 @@ PARAM = dict(
     grip=dict(y0=0.030, y1=0.1275, sides=8, xscale=0.84,
               profile=((0.0, 0.0090), (0.015, 0.0108), (0.050, 0.0118), (0.080, 0.0112), (0.0975, 0.0105))),
     guard=dict(style="curled", y0=0.1275, y1=0.1445, chamfer=0.0013, step=0.0045,
-               segs=((0.022, 0.0), (0.030, 0.25), (0.024, 0.70)),
+               segs=((0.018, 0.0), (0.032, 0.40), (0.028, 1.00)),
                profile=((0.0, 0.0085, 0.0085), (0.025, 0.0075, 0.0076), (0.055, 0.0058, 0.0060), (0.076, 0.0042, 0.0046))),
     blade=dict(section="hex", y0=0.136, tip=0.868, bevelFrac=0.30,
-               half=((0.0, 0.0100), (0.08, 0.0104), (0.18, 0.0134), (0.30, 0.0164), (0.44, 0.0182), (0.50, 0.0184),
-                     (0.56, 0.0178), (0.63, 0.0152), (0.69, 0.0108), (0.715, 0.0056)),
+               half=((0.0, 0.0090), (0.08, 0.0098), (0.18, 0.0150), (0.30, 0.0200), (0.40, 0.0222), (0.46, 0.0228),
+                     (0.54, 0.0216), (0.62, 0.0178), (0.69, 0.0122), (0.715, 0.0062)),
                thick=((0.0, 0.0036), (0.40, 0.0033), (0.72, 0.0022))),
     icon=dict(spin=90.0, tilt=38.0),
 )

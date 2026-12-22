@@ -60,7 +60,7 @@ guard, pommel, wear), not only by colour.
 NPCs), Goblin 10, Bandit 10, Undead 10, Ogre/Troll 5, Legendary (own elemental look) 5.
 
 State: `wip*` built locally by the dagger session on branch `claude/model-dagger-8f252a` (ids `eldoria-weapon-dagger-<people>-v1`, reported by that session, not reviewed here, not uploaded); `done` built to the v3 standard, `wip` in progress, `lib` a v1-level library model
-exists (rebuild like v3), `new` to build. H05 and H06 are `wip`: models built locally (docs/WEAPON-ASSETS.md "Dagger set"), not uploaded, not imported in Studio. H02 and H03 are `wip` too ("Sword set": models built locally, not uploaded). H08 is `wip` too ("Axe set" in docs/WEAPON-ASSETS.md: model built locally, not uploaded, not imported in Studio). E01 is `wip` too ("Sword core v2 + E01": model built locally, not uploaded; E02 is only an unbuilt draft). Look: C common, U uncommon, R rare, E epic, L legendary.
+exists (rebuild like v3), `new` to build. H05 and H06 are `wip`: models built locally (docs/WEAPON-ASSETS.md "Dagger set"), not uploaded, not imported in Studio. H02 and H03 are `wip` too ("Sword set": models built locally, not uploaded). H08 is `wip` too ("Axe set" in docs/WEAPON-ASSETS.md: model built locally, not uploaded, not imported in Studio). E01 is `wip` too ("Sword core v2 + E01": model built locally, not uploaded). E02 and D01 are `wip` too ("Sword batch S1": models built locally, not uploaded). Look: C common, U uncommon, R rare, E epic, L legendary.
 Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/crossbow, T staff.
 
 ### Human (Greenvale) - steel, leather, warm gold
@@ -83,14 +83,14 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | H14 | Hunting crossbow | B | wooden stock, steel prod | 3.00 | U | lib |
 | H15 | Quarterstaff | T | iron-capped wood | 5.50 | C | new |
 | H16 | Baselard | D | human dagger with H-shaped hilt (added by the dagger session, extra to the 100; id eldoria-weapon-dagger-human-v1; length per its spec) | - | C | wip* |
-| H17 | Short baselard | D | shortened H16 (extra to the 100; id eldoria-weapon-dagger-human-short-v1, requested by the owner via the dagger session; H16 stays as long variant) | 1.80 | C | new |
+| H17 | Short baselard | D | shortened H16 (extra to the 100; id eldoria-weapon-dagger-human-short-v1, requested by the owner via the dagger session; H16 stays as long variant) | 1.80 | C | wip* |
 
 ### Elf (Silverwood) - pale steel, silver, green leather, pale wood
 
 | # | Weapon | Type | Notes | Length | Look | State |
 | - | --- | --- | --- | --- | --- | --- |
 | E01 | Leaf-blade sword | S | long slim leaf blade, swept guard | 4.30 | U | wip |
-| E02 | Elven shortsword | S | short leaf blade, curved guard | 3.10 | C | new |
+| E02 | Elven shortsword | S | short leaf blade, curved guard | 3.10 | C | wip |
 | E03 | Moon sabre | S | gently curved blade, open basket guard | 3.90 | R | new |
 | E04 | Ranger's blade | S | straight narrow blade, leaf-carved hilt | 4.00 | U | new |
 | E05 | Elven dagger | D | slim dagger, curved quillons (library pair, one built) | 1.80 | U | wip* |
@@ -109,7 +109,7 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 
 | # | Weapon | Type | Notes | Length | Look | State |
 | - | --- | --- | --- | --- | --- | --- |
-| D01 | Broad sword | S | wide short blade, heavy flat guard | 3.30 | C | new |
+| D01 | Broad sword | S | wide short blade, heavy flat guard | 3.30 | C | wip |
 | D02 | Short sword | S | stubby straight blade, round pommel | 2.90 | C | new |
 | D03 | Rune sword | S | rune-line inlay along the blade | 3.80 | R | new |
 | D04 | Cleft blade | S | notched heavy single edge | 3.50 | U | new |
@@ -175,7 +175,7 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | B09 | Short bow | B | plain short bow | 4.00 | C | new |
 | B10 | Hunting spear | P | simple spear | 5.80 | C | new |
 | B11 | Bandit broad knife | D | broad knife, not a stiletto (extra to the 100; id eldoria-weapon-dagger-bandit-v1; length per its spec) | - | C | wip* |
-| B12 | Short bandit knife | D | shortened B11 (extra to the 100; id eldoria-weapon-dagger-bandit-short-v1; B11 stays as long variant) | 1.70 | C | new |
+| B12 | Short bandit knife | D | shortened B11 (extra to the 100; id eldoria-weapon-dagger-bandit-short-v1; B11 stays as long variant) | 1.70 | C | wip* |
 
 ### Undead (enemy) - rusted iron, bone, grave cloth, cold tint
 
@@ -219,7 +219,7 @@ L02 is a purely visual model. The owner decides whether Water becomes an element
 
 | Weapons | Models | Pose/grip data (player R15) |
 | --- | --- | --- |
-| swords, axes, cleaver, bows/quivers/arrows, this list, registry data | this session (weapon-export): H02, H03, H08 and E01 built, more axes next | sword/axe on main; bow PR 95 (open) |
+| swords, axes, cleaver, bows/quivers/arrows, this list, registry data | this session (weapon-export): H02, H03, H08, E01, E02 and D01 built, more axes next | sword/axe on main; bow PR 95 (open) |
 | daggers | dagger session, except H05/H06 (this session) and B11; all rows built locally (reported 2026-12-22, branch claude/model-dagger-8f252a head 0df6c8c, 18 specs, not Studio-tested) | PR 98 (open) |
 | hammers/maces/clubs | hammer session, 8 built (bandit-mace, dwarf-greathammer, elf-oakmace, goblin-clubhammer, human-flangedmace, human-warhammer, orc-maul, undead-gravemaul); H11/H12, T01 ogre club, U08 bone club open candidates | PR 99 (open) |
 | spears/polearms | spear session, 8 built (7 peoples + dwarf halberd D13) | PR 100 (open) |

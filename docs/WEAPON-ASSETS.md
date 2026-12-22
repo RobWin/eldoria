@@ -487,9 +487,9 @@ SHA (H03 was added without touching the core or the H02 param/outputs).
 Generator `tools/gen/build_sword_set_v2.py` is a copy of the frozen v1 core (`build_sword_set.py`, untouched) with
 its own param dir `tools/gen/sword_params_v2/<name>.py` (`--sword <name>`, `--mesh-only`, `--force`, `--single-bake`,
 success marker `SWORD_OK <id>`). It derives its paths from `__file__`, refuses `--force` on protected outputs, and its
-protected list covers every accepted sword/axe/dagger/cleaver file. Status: **E01 built locally, not uploaded, not
-imported in Studio** (WEAPON-ARSENAL `wip`). **E02 Elven shortsword is only a draft param** (`elven_shortsword.py`,
-`--mesh-only` only: 29 UV islands, 28 flat candidates, never baked, no spec/blend/icon).
+protected list covers the accepted v1 sword, axe, dagger and cleaver files, but NOT the v2 outputs of E01, E02 and D01 (--force can delete them; their textures/previews are git-ignored and unrecoverable). Status: **E01 built locally, not uploaded, not
+imported in Studio** (WEAPON-ARSENAL `wip`). **E02 Elven shortsword was built later, see "Sword batch S1"
+below.**
 
 | Arsenal | Asset id | Tris | Size (studs, X x Y x Z) | Predicted grip offset from bbox centre (studs) | UV islands | Mesh SHA-256 | Texture SHA-256 (first 16) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -499,7 +499,8 @@ imported in Studio** (WEAPON-ARSENAL `wip`). **E02 Elven shortsword is only a dr
   Grip frames (PREDICTED, importer-centred rendered frame): grip 0, 0, +1.418 from the bbox centre, tip -2.15, pommel
   end +2.15, guard centre +1.391 (all studs); gripFromPommelEndFraction 0.17. Nothing is Studio-measured.
 - SHAs (first 8) recorded in the spec and equal to the files on disk: core v2 `49edc2e6`, E01 param `694910a0`,
-  lib `8ddb19dc` (unedited). E02 draft param `2440f880`. (The draft-stage values 78ae22d3 / 8a0afc38 / 19790279
+  lib `8ddb19dc` (unedited). (The E02 draft param was `2440f880` at that time, it was edited and built in
+  batch S1. The draft-stage values 78ae22d3 / 8a0afc38 / 19790279
   changed because the final edits touched the core docstring and status string and put the test results into the two
   params' `testStatus`.) Unchanged: v1 core `ad301c37`, arming `a4c5a05c`, bastard `9b42239b`, axe core `fd365e6a`,
   hatchet `fd14ebf3`, battle_axe `58666008`.
@@ -527,6 +528,62 @@ imported in Studio** (WEAPON-ARSENAL `wip`). **E02 Elven shortsword is only a dr
   combat-animation session; the wearOverlay is a spec field only; no engraving/glow, grip wrap is texture only; the
   icon was rendered once (determinism not re-run); nothing is Studio-verified (orientation, grip, scale, dark-metal
   albedo at metalness 1, `-Y` edge note); the spec draft backup of the earlier single-bake is outside the repo.
+
+### Sword batch S1
+
+Param-only batch on the frozen core v2 (`build_sword_set_v2.py`, `49edc2e6`, unedited) and the unedited lib; new or
+edited files: `tools/gen/sword_params_v2/elven_shortsword.py` (E02, was an unbuilt draft, the DRAFT strings were removed
+before the first bake), `dwarf_broadsword.py` (D01, new). Both: models built locally, not uploaded, not imported in
+Studio (WEAPON-ARSENAL `wip`). D02 is a later worker.
+
+| Arsenal | Asset id | Tris | Size (studs, X x Y x Z) | Predicted grip offset from bbox centre (studs) | UV islands | Mesh SHA-256 | Texture SHA-256 (first 16) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| E02 | `eldoria-weapon-elven-shortsword-v3` | 944 | 0.096 x 0.502 x 3.10 | (0, 0, 1.139) | 29 | `206323cbd727e224` | c `c7e424b0f8310610` n `074f72f9b799ddb2` r `f393fb28b9afed7f` m `ee93a4a9372bf768` |
+| D01 | `eldoria-weapon-dwarf-broadsword-v3` | 384 | 0.138 x 0.586 x 3.30 | (0, 0, 1.293) | 23 | `250863fdba2dd447` | c `cc6682841d88ea7e` n `87cf546732f14dc8` r `4c1a0990585bb1ab` m `fc61d827aa6cb36c` |
+
+- E02 other hashes: `.blend` `8dc72289f7b9c501`, vertex-coloured FBX `8c9313c1b3209b75`, textured FBX `76fb5d53ce062796`
+  (FBX SHAs change per run because of the Blender header timestamp). Grip frames (PREDICTED, importer-centred rendered
+  frame): grip 0, 0, +1.139 from the bbox centre, tip -1.55, pommel end +1.55, guard centre +1.064 (studs);
+  gripFromPommelEndFraction 0.132. Nothing is Studio-measured.
+- E02 SHAs (first 8, recorded in the spec, equal to disk): core `49edc2e6`, param `b61efaa1`, lib `8ddb19dc`.
+  Texel density ~1714 px/m (islands 1524-1768), node bevel 0.0024 steel / 0.0022 silver, steel albedo median 129,
+  silver 134, leather 41; two builds and two bakes identical, sign test 81/82 (X) and 86/86 (Y), flat-texel
+  deviation 0 (8 samples), metalness binary, FBX asserts and `check_asset` pass. Final run: Blender 5.3.1, exit code 0
+  and `SWORD_OK eldoria-weapon-elven-shortsword-v3`; the first bake ran without `--force` (no "refusing"), two
+  `--single-bake` iterations before (param tweaks only: stronger leaf swell, more curved guard).
+- E02 look: short slim leaf blade (hex section, widest at ~0.64 of the blade), silver guard with swept quillons, green
+  leather wrap, round silver ball pommel, one hand. No fuller (differs from E01 by length, no fuller, round pommel).
+  Pre-run checks (in the param testStatus, commands actually run): stylua exit 0, source inventory OK (93 files), lune
+  869 passed / 0 failed, `node --test tests/glb.test.mjs` 5/5; `mise run test:assets` NOT run (mise too old).
+- E02 icon: spin 90 / tilt 38 (param pose), local only (`assets/previews/icons/eldoria-weapon-elven-shortsword-v3/`),
+  rendered once. 64 px strip next to H01/H02/E01 (light and dark, viewed): the short leaf blade and the swept guard
+  read on light, but the silhouette is close to E01/H02 and the silver guard, ball pommel and green wrap are faint on
+  dark (documented, not tuned).
+- E02 honest gaps: the guard is a smooth hook, no ornate curl; Voronoi scratches show as crack-like marks in the
+  close-up views; the leaf swell is moderate (the blade still reads as a narrow sword at icon size); no engraving/glow,
+  wrap is texture only; the agreed spec keys (itemId, weaponType, lengthStuds, hands, gripOffsetStuds, edge,
+  wearOverlay) are UNVERIFIED (no repo evidence, names from the combat-animation session); nothing is Studio-verified
+  (orientation, grip, scale, dark-metal albedo at metalness 1).
+- D01 other hashes: `.blend` `f716506af442aab1`, vertex-coloured FBX `e8c07bf8a550870b`, textured FBX `b24ebf0ab9be29c4`.
+  Grip frames (PREDICTED, importer-centred rendered frame): grip 0, 0, +1.293 from the bbox centre, tip -1.65, pommel
+  end +1.65, guard centre +1.107 (studs); gripFromPommelEndFraction 0.108. SHAs (first 8, recorded in the spec, equal
+  to disk): core `49edc2e6`, param `ee249547`, lib `8ddb19dc`. Texel density ~1507 px/m (islands 1348-1538), node bevel
+  0.0024 blade / 0.0022 guard and pommel, albedo medians dark iron 64, guard iron 58, bronze 91, leather 33; two
+  builds and two bakes identical, sign test 56/56 (X) and 88/90 (Y), flat-texel deviation 0 (8 samples), metalness
+  binary, FBX asserts and `check_asset` pass. Final run: Blender 5.3.1, exit code 0 and
+  `SWORD_OK eldoria-weapon-dwarf-broadsword-v3`; first bake without `--force`, two `--single-bake` iterations (second:
+  blade widened). Same pre-run checks as E02 in the param testStatus; `mise run test:assets` NOT run.
+- D01 look: wide short blade (flat hexagonal section, half width up to 0.040 m, long taper), heavy flat blackened-iron
+  bar guard (v2 bar path, identical to v1), bronze ball pommel, leather grip, one hand; dark iron blade with
+  `hammer=False`, no rust/pits, flat normal texels (`flat=True`), distinct base colours per material. Icon spin 90 /
+  tilt 38, local only, rendered once. 64 px strip H01/H02/E01/E02/D01 (viewed): D01 reads as the widest, darkest blade
+  with a visible guard on light; on dark the iron blade is low-contrast but still shows its outline.
+- D01 NOT modelled: the rune inlay of the dwarf look (not expressible: the core has one material per role and the
+  recipe features are wrap/hammer/grain/rust/pits/streak/gradient/scratches; listed in `droppedOrNotModelled`, not a
+  stop), emission, engraving. Gaps: only 384 triangles, so the blade is a plain tapered slab whose tip is visibly pinched (the blade narrows concavely into a thin neck with a nib-like point; found in acceptance review, not fixed) (no fuller, no hammered
+  look because flat texels are required); the guard is a plain box-like bar; Voronoi scratch marks as for E02; the
+  dark iron albedo (<= 75 at metalness 1) may render very dark in Roblox (UNVERIFIED); agreed spec keys UNVERIFIED;
+  nothing is Studio-verified. Both swords: the specs' `testStatus` names the commands run and that `test:assets` was not.
 
 ## Axe set
 
