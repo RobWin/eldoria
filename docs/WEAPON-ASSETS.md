@@ -487,7 +487,7 @@ SHA (H03 was added without touching the core or the H02 param/outputs).
 Generator `tools/gen/build_sword_set_v2.py` is a copy of the frozen v1 core (`build_sword_set.py`, untouched) with
 its own param dir `tools/gen/sword_params_v2/<name>.py` (`--sword <name>`, `--mesh-only`, `--force`, `--single-bake`,
 success marker `SWORD_OK <id>`). It derives its paths from `__file__`, refuses `--force` on protected outputs, and its
-protected list covers the accepted v1 sword, axe, dagger and cleaver files, but NOT the v2 outputs of E01, E02, D01 and D02 (--force can delete them; their textures/previews are git-ignored and unrecoverable). Status: **E01 built locally, not uploaded, not
+protected list covers the accepted v1 sword, axe, dagger and cleaver files, but NOT the v2 outputs of E01, E02, D01, D02 and O01 (--force can delete them; their textures/previews are git-ignored and unrecoverable). Status: **E01 built locally, not uploaded, not
 imported in Studio** (WEAPON-ARSENAL `wip`). **E02 Elven shortsword was built later, see "Sword batch S1"
 below.**
 
@@ -589,8 +589,7 @@ Studio (WEAPON-ARSENAL `wip`). D02 was built later, see "Sword batch S2".
 
 Param-only batch on the frozen core v2 (`build_sword_set_v2.py`, `49edc2e6`, unedited) and the unedited lib. New file:
 `tools/gen/sword_params_v2/dwarf_shortsword.py` (D02). Built locally, not uploaded, not imported in Studio (WEAPON-ARSENAL
-`wip`). O01 Orc slab sword was NOT started (tool-use budget: D02 incl. docs was not done by the agreed point); O01 stays
-`new` in WEAPON-ARSENAL.
+`wip`). O01 Orc slab sword was NOT started in this batch (tool-use budget); it was built later, see "Sword batch S3".
 
 | Arsenal | Asset id | Tris | Size (studs, X x Y x Z) | Predicted grip offset from bbox centre (studs) | UV islands | Mesh SHA-256 | Texture SHA-256 (first 16) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -622,7 +621,52 @@ Param-only batch on the frozen core v2 (`build_sword_set_v2.py`, `49edc2e6`, une
   `droppedOrNotModelled`, not a stop), emission, engraving. Gaps: only 318 triangles, plain box-like guard, Voronoi
   scratch marks read as crack-like lines on the bronze guard and pommel in the close-up views, the dark iron albedo
   (<= 75 at metalness 1) may render very dark in Roblox (UNVERIFIED), agreed spec keys UNVERIFIED (no repo evidence),
-  wearOverlay is a spec field only, nothing is Studio-verified.
+  wearOverlay is a spec field only, nothing is Studio-verified. Added at acceptance: the D02 grip is only ~0.084 m long
+  (~0.30 studs, the shortest of the sword params, it looks undersized next to the guard and pommel), and the flat disc
+  pommel reads as a small rectangle when seen side-on.
+
+### Sword batch S3
+
+Param-only batch on the frozen core v2 (`build_sword_set_v2.py`, `49edc2e6`, unedited) and the unedited lib. New file:
+`tools/gen/sword_params_v2/orc_slab_sword.py` (O01). Built locally, not uploaded, not imported in Studio (WEAPON-ARSENAL
+`wip`). G01 Scrap sword is not part of this batch (later batch).
+
+| Arsenal | Asset id | Tris | Size (studs, X x Y x Z) | Predicted grip offset from bbox centre (studs) | UV islands | Mesh SHA-256 | Texture SHA-256 (first 16) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| O01 | `eldoria-weapon-orc-slab-sword-v3` | 282 | 0.182 x 0.329 x 4.00 | (0, 0, 1.196) | 23 | `07d4b8265e26d821` | c `4937ac21067bdea0` n `19a7e9f348927747` r `9afeba1997f002cc` m `df8a6415e65a399f` |
+
+- O01 other hashes: `.blend` `f9609f830e2368ca`, vertex-coloured FBX `49224f8f288ae9ea`, textured FBX `63dd4954816e2c6d` (FBX
+  SHAs change per run because of the Blender header timestamp). Grip frames (PREDICTED, importer-centred rendered
+  frame): grip 0, 0, +1.196 from the bbox centre, tip -3.196 (from the grip), pommel end +0.804, guard centre -0.307
+  (studs); gripFromPommelEndFraction 0.201; origin at the lead hand (hands two). Nothing is Studio-measured. SHAs (first
+  8, recorded in the spec, equal to disk): core `49edc2e6`, param `31e98274`, lib `8ddb19dc`.
+- O01 numbers: texel density ~1379 px/m overall (islands 1241-1423), node bevel 0.0024 blade / 0.0022 collar, albedo
+  medians (gray) blackened iron 61 (base raised to `#454342` before the first bake: rule 3 of weapon_bake_lib, linear 0.045
+  was too close to 0.04), collar 64, hide 48, bone 142; two builds and two bakes identical, sign test 97/97 (X) and
+  119/119 (Y, OpenGL), flat-texel deviation 0 (22 flat candidates reported by the worker; no mesh-only log kept, unproven), metalness binary (0
+  non-binary texels), FBX asserts and `check_asset` pass. Final run: Blender 5.3.1, exit code 0 and `SWORD_OK
+  eldoria-weapon-orc-slab-sword-v3`; first bake without `--force` (no "refusing"), ONE `--single-bake` run (no param
+  change after it), then the final `--force` run. Pre-run checks (param testStatus, commands actually run in this run):
+  stylua exit 0, source inventory OK (93 files), lune 869 passed / 0 failed, `node --test tests/glb.test.mjs` 5/5;
+  `mise run test:assets` NOT run (mise too old).
+- O01 tip rule (AMENDMENTS 31): last `half` y (0.795) equals last `thick` y (0.795); union stations = half stations 0,
+  0.15, 0.55, 0.65, 0.72, 0.77, 0.795 + apex at 0.812 (tip - y0); narrowing rate 0.0 between the two widest stations
+  (0.15 and 0.55, half 0.046) and from the last widest station 0.55: 0.030, 0.1286, 0.250, 0.420, apex 0.647 (computed
+  by hand from the PARAM, non-decreasing, convex). The side (face) view was viewed: parallel flanks and a short
+  convex point tip, no pinch.
+- O01 look: long straight broad slab (half width 0.046 m on a 0.81 m blade, hexagonal section), blackened iron with
+  rust patches and pits as colour/roughness noise only (`flat=True`, `hammer=False`, `gradient=False`; normals flat),
+  minimal rusty bar collar (Z half-span 0.040 m <= blade root half width 0.044 m: there is NO real guard, the core
+  has no "none" guard), hide-wrapped grip (~0.28 m), small bone disc pommel (the core has no "none" pommel), hands
+  two. Icon spin 90 / tilt 38, local only, rendered once. 64 px strip H01/H02/E01/E02/D01/D02/O01 on light and dark
+  (viewed): O01 reads as a broad rusty slab on a thin stick; the collar and the pommel are almost invisible at 64 px.
+  Viewed next to the cleaver O08 icon (256 px): the cleaver is a short jagged chopper with a notched spine, O01 is a
+  smooth straight slab; H03 was not compared.
+- O01 NOT modelled and gaps: real guard (collar only), asymmetry, notches, chips and hanging corners (core blade is
+  mirror-symmetric), hide tang, engraving, emission; only 282 triangles; the disc pommel reads as a small rectangle
+  side-on (same as D02) and the grip is thin against the slab (looks like a plank on a stick); iron albedo ~61 at
+  metalness 1 may render very dark in Roblox (UNVERIFIED); Voronoi scratch marks are crack-like in close-ups; agreed spec
+  keys UNVERIFIED (no repo evidence); wearOverlay is a spec field only; nothing is Studio-verified.
 
 ## Axe set
 
