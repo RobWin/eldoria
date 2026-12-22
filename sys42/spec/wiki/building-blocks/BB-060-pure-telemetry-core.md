@@ -22,7 +22,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Pure event definitions and builders (economy, funnel, onboarding funnel, custom) plus a telemetry core with an injected adapter, clock, rate budget and bounded per-player batching. Every adapter call runs in pcall; failures are counted, never thrown. Not wired into any gameplay script. The real AnalyticsService adapter and the lifecycle root live in [[BB-065-telemetry-analyticsservice-adapter-and-lifecycle-root]]; no gameplay hook emits events yet. Issue #19 first slice.
+Pure event definitions and builders (economy, funnel, onboarding funnel, custom) plus a telemetry core with an injected adapter, clock, rate budget and bounded per-player batching. Every adapter call runs in pcall; failures are counted, never thrown. The core itself requires no Roblox API. The real AnalyticsService adapter and the lifecycle root live in [[BB-065-telemetry-analyticsservice-adapter-and-lifecycle-root]]; the gameplay hooks that feed it are in [[BB-070-telemetry-gameplay-hub-and-event-mapping]]. Issue #19 first slice.
 
 ## Interfaces
 

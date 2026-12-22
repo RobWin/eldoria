@@ -1,0 +1,73 @@
+# Zone mood and weather (phase 1.1)
+
+Maps to FR-002 (explore connected regions) and QR-006 (performance), building blocks BB-017, BB-010, BB-066, BB-067, BB-068; ADR-0006 (data-driven content), ADR-0008 (engine scheduling, cancellable work).
+
+## Reuse decision
+
+- Content validation uses the merged `DefinitionRegistry` (BB-042), injected into `WeatherDefs.build` and `ZoneMoodDefs.build`; no second validator.
+- The existing `EldoriaDayNight`/`EldoriaWeatherFX` owners were extended, not duplicated. Native Roblox services only (Heartbeat, attributes, `GetServerTimeNow`, `Random`, `task.delay`); no new dependency.
+
+## Ownership (one writer per property)
+
+| Property | Writer |
+| --- | --- |
+| `Lighting.ClockTime` | server `WeatherService` |
+| weather state (attributes on `ReplicatedStorage.Eldoria.WeatherState`) | server `WeatherService` |
+| `Clouds` instance creation | server `EldoriaDayNight` (no property values) |
+| Atmosphere Density/Haze/Glare, Clouds Cover/Density, `Lighting.Brightness` | client `WeatherApplier` only |
+| Atmosphere instance | authored in Studio |
+
+Attributes: `WeatherState`, `WeatherPrev`, `WeatherSeq`, `WeatherStart` (server time), `WeatherDuration`. `WeatherPrev` extends the design so a late joiner reproduces the transition. The `WeatherChanged` remote was removed in the commit that switched the client over.
+
+## Parity with the old behaviour
+
+End values equal the old table (tested field by field, plus the Brightness formula at every 0.1 h). Differences, stated explicitly: the first state snaps to Clear instead of tweening from the Studio-authored values over 10 s; the applier writes at 10 Hz instead of every frame; weather selection uses a per-server seeded `Random` (the seed is logged) instead of unseeded `math.random`; the rotation delay keeps the 150..300 s range.
+
+## Evidence (2026-12-21)
+
+Lune tests (`tests/shared/WeatherDefsCases`, `MoodBlendCases`, `WeatherServiceCases`, `WeatherApplierCases`), stylua, selene, compile-source, luau-lsp analyze, both `rojo build` commands and the source inventory. See the delivery report for output.
+
+## Known gaps
+
+- No native Studio test of the applier or of the composition roots (no harness). The manual check is only partial (see "Studio check result"): it ran in the shared draft place "Eldoria", not in a disposable copy (a deviation from AGENTS.md); step 5 (second client / late joiner) is still open; frame times were taken only in Studio (capped at 60 FPS) and QR-017 is not measured.
+- No zone region data: every client uses the neutral mood; `greenvale` values are [assumed] tuning values.
+- A `WeatherChanged` RemoteEvent already in the Studio place is unused and was not removed.
+- The implementation-plan comment on the GitHub issue was not updated (no push/network in this slice).
+
+## Manual check plan (disposable copy; partly done, see result below)
+
+Run by the owner or a session with a disposable Studio place, never the published place "Eldoria". Prerequisite: the branch built with `rojo build default.project.json --output builds/code-snapshot.rbxl`, or served into a copy, with an Atmosphere in Lighting.
+
+1. Play (Client and Server views). Output shows `[Eldoria] Weather seed N` and, on start, `Weather changing to Clear`.
+2. `ReplicatedStorage.Eldoria.WeatherState` exists; attributes `WeatherState`, `WeatherPrev`, `WeatherSeq`, `WeatherStart`, `WeatherDuration` are set; `WeatherSeq` rises on each change (150..300 s; shorten temporarily only in the copy).
+3. Client view: Atmosphere Density/Haze/Glare, Clouds Cover/Density and Lighting.Brightness change on a weather change (about 10 s Quad Out, Brightness steps at once). Server view: none of them change after the start.
+4. Rain and Storm: rain particles follow the camera; after a dry state the particles stop and RenderStepped is no longer connected.
+5. Late joiner: a second client joining mid-transition starts at the right point; joining later shows the final values.
+6. No `WeatherChanged` remote is created; no warnings from `WeatherApplier` about Atmosphere/Clouds.
+7. Capture before/after screenshots and frame time on the reference PC (QR-017 is measured separately).
+
+Record the result in the issue plan comment; tick nothing without this evidence.
+
+## Studio check result (reported by the integration test session, 2026-12-21)
+
+Reported by another session, not run by the author of this slice: Eldoria draft place (version 45, unpublished), integration build 6ebe468 synced via Rojo, one player, Studio play. That build predates the last applier commit (instance read-back and late-instance retry), which is therefore not covered.
+
+| Step | Result |
+| --- | --- |
+| 1 seed and first weather log | pass |
+| 2 `WeatherState` attributes, `WeatherSeq` 1 to 3 (Clear to Rain after 152 s, back after 140 s) | pass |
+| 3 server never changes Atmosphere/Clouds/Brightness; client eases to the Rain targets in about 10 s and back | pass |
+| 4 rain emitters on during Rain, gone after Clear; RenderStepped disconnect not inspectable | pass (partly) |
+| 5 late joiner | not run (needs two clients) |
+| 6 no `WeatherChanged`, no applier warnings | pass |
+| 7 screenshots and frame time | partial (see below) |
+
+Brightness readings of 0.875 and 2.41 on Clear are consistent with the day/night factor (2.5 x (0.35 + 0.65 x day factor)). Steps 5 and 7 stay open; do not tick them in the issue plan.
+
+### Step 7 partial evidence (reported by the integration test session)
+
+Draft place saved as version 57 (not published), code = the integration branch containing this weather branch. Single client in Studio, capped at 60 FPS: Clear 59.9 fps (avg 16.6 ms, worst 18.5 ms); Rain 60.0 fps (avg 16.6 ms, worst 18.6 ms). Rain was forced by setting the `WeatherState` attributes on the server (`state=Rain`, `prev=Clear`, `seq+1`, `start=now`), because two random runs (215 s and 280 s) rotated to Cloudy/Clear only. During the forced Rain: one active emitter, Atmosphere Density about 0.50, Haze about 3.5, Brightness 0.56, one screenshot at the village spawn (fog, darker sky).
+
+Deviation: both Studio sessions (draft versions 45 and 57) ran in the shared draft place "Eldoria", not in a disposable copy, and saving those draft versions changed that shared place. AGENTS.md requires a disposable Studio place. The v57 session did not reach Rain by random rotation (215 s and 280 s runs), so Rain was forced via the `WeatherState` attributes at runtime; the earlier v45 session did reach Rain naturally at 152 s. Studio caps at 60 FPS, so headroom is hidden and QR-017 is not measured.
+
+Limits: one client, no natural rotation into Rain in the v57 session (215 s and 280 s runs; v45 reached Rain naturally at 152 s), the 60 FPS cap hides headroom, no before/after pair and no reference-PC QR-017 measurement. Step 7 therefore stays open; step 5 (late joiner, two clients) is still not run.

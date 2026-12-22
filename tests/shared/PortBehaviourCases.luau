@@ -1,6 +1,6 @@
 --!strict
 -- BEHAVIOUR tests (slice 1) for the REAL src/server/EldoriaSurvivorCorePort.luau, loaded in Lune against
--- tests/shared/RobloxFakes.luau. Real modules: the Port, its 18 require-free Eldoria modules (GridOwner,
+-- tests/shared/RobloxFakes.luau. Real modules: the Port, its 19 Eldoria modules (GridOwner,
 -- InventoryGate, InventoryGrants, LoadReadiness, ItemData, ...), the vendor systems/Inventory.luau and
 -- systems/Crafting.luau, and src/server/EquipmentOwner.luau. Fakes: foundation Config / InventoryConfig
 -- (override merged into get), ONE shared Registries table (Items + Recipes; the Port registers, the vendor
@@ -15,6 +15,7 @@ type Case = { name: string, run: (any) -> () }
 local PORT = "src/server/EldoriaSurvivorCorePort.luau"
 local ELDORIA = {
 	"SurvivorCoreAdapter",
+	"WeaponDefs", -- before ItemData, which requires it and merges its rows
 	"ItemData",
 	"AchievementDefs",
 	"QuestDefs",
@@ -84,7 +85,10 @@ local function harness(s: any): any
 	end
 	local map: { [string]: any } = {}
 	for _, name in ipairs(ELDORIA) do
-		map["Eldoria/" .. name] = load("src/shared/Eldoria/" .. name .. ".luau")
+		map["Eldoria/" .. name] = load("src/shared/Eldoria/" .. name .. ".luau", {
+			script = F.node({ "Eldoria", name }),
+			require = F.makeRequire(map, "Eldoria " .. name),
+		})
 	end
 	h.mods = map
 	-- ONE registry table shared by the Port (register) and the vendor Inventory/Crafting (get).

@@ -3,7 +3,7 @@
 -- (Port.startHarvesting / adoptNode / harvest), loaded in Lune against tests/shared/RobloxFakes.luau.
 -- REAL and SHARED through ONE vendor require map: foundation/Config, Hooks, Reactions, EventBridge,
 -- shared/InventoryConfig, HarvestingConfig, InventoryTypes, systems/Inventory, systems/Harvesting, plus the
--- Port's 18 Eldoria modules and EquipmentOwner. FAKES: Registries, Remotes (fake RemoteEvents in a fake
+-- Port's 19 Eldoria modules and EquipmentOwner. FAKES: Registries, Remotes (fake RemoteEvents in a fake
 -- SurvivorCoreRemotes folder), vendor ItemData.publish, SurvivalStats, EquipmentVisuals. math.random raises.
 -- NOT covered: the respawn timer, prompt and yield bonus (EldoriaServer.server.luau; only the contract "_HP
 -- back to 1 is harvestable again" is tested). Prompt mode has no range, line-of-sight, cooldown or ownership
@@ -14,6 +14,7 @@ type Case = { name: string, run: (any) -> () }
 local VENDOR = "src/shared/SurvivorCore/"
 local ELDORIA = {
 	"SurvivorCoreAdapter",
+	"WeaponDefs", -- before ItemData, which requires it and merges its rows
 	"ItemData",
 	"AchievementDefs",
 	"QuestDefs",
@@ -128,7 +129,10 @@ local function harness(s: any): any
 
 	local map: { [string]: any } = {}
 	for _, name in ipairs(ELDORIA) do
-		map["Eldoria/" .. name] = load("src/shared/Eldoria/" .. name .. ".luau")
+		map["Eldoria/" .. name] = load("src/shared/Eldoria/" .. name .. ".luau", {
+			script = F.node({ "Eldoria", name }),
+			require = F.makeRequire(map, "Eldoria " .. name),
+		})
 	end
 	for key, module in pairs(vendor) do
 		map["SurvivorCore/" .. key] = module

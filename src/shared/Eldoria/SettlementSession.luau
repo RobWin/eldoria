@@ -1,0 +1,438 @@
+--!strict
+--[[
+	Eldoria - Settlement session (issue #2): makes Settlement.luau usable in a running server.
+	SESSION-ONLY and PROVISIONAL: nothing is saved (saves are OFF repo-wide, #12).
+
+	Pure: no Roblox services. The server wiring (src/server/EldoriaSettlement.server.luau) injects:
+	  projection(player) -> { [itemId] = count }   live inventory counts
+	  remove(player, itemId, n), grant(player, itemId, n) -> (ok, code)
+	  isLoaded(player), alive(player), inRange(player), isStudio() -> boolean
+	  clock() -> seconds, warn(text)
+	No port function may yield. Every port call runs under pcall.
+
+	Commit protocol
+	  * What happened is decided ONLY by the projection before and after a call, never by return
+	    values: a remove or grant may apply and then report failure or raise.
+	  * deposit: remove from the inventory first, then store exactly what disappeared.
+	  * withdraw: the stash is debited first; the debit is undone only when the projection proves
+	    that nothing arrived. A partial arrival is planned again with the observed quantity.
+	  * upgrade: all materials are removed first. If one removal falls short, everything that was
+	    removed is granted back and verified; what cannot be returned is warned about and reported to
+	    the player. The level never rises in that case.
+	  * If the projection cannot be read after a call, the outcome is unknown. Nothing is credited
+	    then (a loss with a warning is preferred to a duplicate).
+	  * After a partial result the client refreshes its state; it must not retry the request.
+
+	DEVIATION from "only secured loot may be deposited" (#1/#3): there is no extraction loop yet, so
+	STUDIO_TEST_SECURED_ITEMS counts as secured, and ONLY while isStudio() is true. Everywhere else
+	every deposit is refused.
+
+	Lifetime: a section exists from join(player) to leave(player). It must not outlive the player: the
+	inventory reloads from the stored record on rejoin, so a kept stash would duplicate items.
+]]
+
+local SettlementSession = {}
+
+SettlementSession.MIN_INTERVAL = 0.25 -- seconds between accepted requests per player
+SettlementSession.MAX_QUANTITY = 99 -- limit of one world grant call
+
+SettlementSession.STUDIO_TEST_SECURED_ITEMS = {
+	Wood = true,
+	Stone = true,
+	Herb = true,
+	IronOre = true,
+	Moonpetal = true,
+	Glowcap = true,
+}
+
+local MESSAGES: { [string]: string } = {
+	deposited = "Stored in the chest.",
+	withdrawn = "Taken from the chest.",
+	upgraded = "Workbench upgraded!",
+	replayed = "Already done.",
+	refreshed = "",
+	partial = "Only part of the items could be moved.",
+	busy = "Please wait a moment.",
+	["rate-limited"] = "Please wait a moment.",
+	["not-loaded"] = "Your inventory is not loaded yet.",
+	dead = "You cannot do that while dead.",
+	["out-of-range"] = "You are too far away from the chest.",
+	["unknown-item"] = "That item does not exist.",
+	["invalid-quantity"] = "Invalid amount.",
+	["stale-revision"] = "The chest has changed. Please try again.",
+	["deposit-not-enabled"] = "This item cannot be stored (only secured loot is allowed).",
+	["insufficient-inventory"] = "You do not have enough of that.",
+	["insufficient-stash"] = "The chest does not hold that many.",
+	["insufficient-material"] = "You lack the materials for that.",
+	["stash-full"] = "The chest is full.",
+	["max-level"] = "The workbench is already at its highest level.",
+	["inventory-full"] = "Inventory full. Nothing was taken.",
+	["remove-failed"] = "The items could not be removed. Nothing was changed.",
+	["grant-failed"] = "The items could not be handed over. Nothing was changed.",
+	["upgrade-failed"] = "Upgrade failed. Your materials were returned.",
+	["materials-lost"] = "Upgrade failed and some materials could not be returned:",
+	unverified = "The result could not be checked. Please look at your inventory.",
+}
+local DEFAULT_MESSAGE = "That is not possible right now."
+
+local function validInteger(n: any, min: number, max: number): boolean
+	return type(n) == "number" and n == n and n >= min and n <= max and n % 1 == 0
+end
+
+-- settlement = the Settlement module, getItem = ItemData.Get, port = see the header.
+function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any): any
+	local session: any = {}
+	-- [player] = { section, busy, readyAt }; created by join, dropped by leave. An operation keeps
+	-- its own record, so one that is still running at leave cannot bring a section back.
+	local records: { [any]: any } = {}
+
+	local function warnText(text: string)
+		pcall(port.warn, "[Eldoria] settlement: " .. text)
+	end
+
+	-- Port predicate: true only for an exact true (a raise fails closed).
+	local function is(name: string, ...: any): boolean
+		local ok, value = pcall(port[name], ...)
+		return ok and value == true
+	end
+
+	-- Inventory counts in the shape Settlement expects, or nil when they cannot be read.
+	local function readInventory(player: any): { [string]: number }?
+		local ok, counts = pcall(port.projection, player)
+		if not ok or type(counts) ~= "table" then
+			return nil
+		end
+		local out: { [string]: number } = {}
+		for itemId, count in pairs(counts) do
+			if type(itemId) == "string" and type(count) == "number" and count > 0 then
+				out[itemId] = count
+			end
+		end
+		return out
+	end
+
+	-- Runs one inventory call and returns (observed change >= 0 or nil when unknown, code).
+	-- sign is -1 for remove and 1 for grant. The return value of the call is only a message hint.
+	local function observe(name: string, sign: number, player: any, itemId: string, n: number): (number?, any)
+		local before = readInventory(player)
+		if before == nil then
+			return 0, nil -- not called, so nothing changed
+		end
+		local callOk, _, code = pcall(port[name], player, itemId, n)
+		local after = readInventory(player)
+		if after == nil then
+			return nil, nil
+		end
+		local delta = ((after[itemId] or 0) - (before[itemId] or 0)) * sign
+		return math.clamp(delta, 0, n), if callOk then code else nil
+	end
+
+	local function policy(): any
+		if is("isStudio") then
+			return { securedItems = SettlementSession.STUDIO_TEST_SECURED_ITEMS }
+		end
+		return nil -- Settlement answers 'deposit-not-enabled'
+	end
+
+	local function withQuantity(request: any, quantity: number): any
+		local copy = table.clone(request)
+		copy.quantity = quantity
+		return copy
+	end
+
+	-- Every operation returns (ok, code, lost?).
+	local function deposit(player: any, record: any, request: any, inventory: any): (boolean, string, any?)
+		local base = record.section
+		local rules = policy()
+		local plan = settlement.deposit(inventory, base, request, getItem, rules)
+		if not plan.ok then
+			return false, plan.reason
+		elseif plan.replayed then
+			return true, "replayed"
+		end
+		local moved = observe("remove", -1, player, request.itemId, request.quantity)
+		if moved == nil then
+			warnText("deposit outcome unknown, not credited: " .. request.quantity .. "x " .. request.itemId)
+			return false, "unverified"
+		elseif moved == 0 then
+			return false, "remove-failed"
+		elseif moved == request.quantity then
+			record.section = plan.section
+			return true, "deposited"
+		end
+		local partial = settlement.deposit(inventory, base, withQuantity(request, moved), getItem, rules)
+		if not partial.ok then
+			warnText("partial deposit could not be stored: " .. moved .. "x " .. request.itemId)
+			return false, "unverified"
+		end
+		record.section = partial.section
+		return true, "partial"
+	end
+
+	local function withdraw(player: any, record: any, request: any, inventory: any): (boolean, string, any?)
+		local base = record.section
+		local plan = settlement.withdraw(inventory, base, request, getItem)
+		if not plan.ok then
+			return false, plan.reason
+		elseif plan.replayed then
+			return true, "replayed"
+		end
+		record.section = plan.section -- debit first
+		local moved, code = observe("grant", 1, player, request.itemId, request.quantity)
+		if moved == nil then
+			warnText(
+				"withdraw outcome unknown, stash stays debited: "
+					.. request.quantity
+					.. "x "
+					.. request.itemId
+			)
+			return false, "unverified"
+		elseif moved == request.quantity then
+			return true, "withdrawn"
+		elseif moved == 0 then
+			record.section = base
+			return false, if code == "full" then "inventory-full" else "grant-failed"
+		end
+		local partial = settlement.withdraw(inventory, base, withQuantity(request, moved), getItem)
+		if not partial.ok then
+			warnText("partial withdraw, stash stays debited in full: " .. request.itemId)
+			return false, "unverified"
+		end
+		record.section = partial.section
+		return true, "partial"
+	end
+
+	local function upgrade(player: any, record: any, request: any, inventory: any): (boolean, string, any?)
+		local plan = settlement.upgrade(inventory, record.section, request)
+		if not plan.ok then
+			return false, plan.reason
+		elseif plan.replayed then
+			return true, "replayed"
+		end
+		local cost = settlement.UPGRADE_COSTS[record.section.workbenchLevel]
+		local ids: { string } = {}
+		for itemId in pairs(cost) do
+			table.insert(ids, itemId)
+		end
+		table.sort(ids)
+
+		local removed: { any } = {}
+		local lost: { any } = {}
+		local complete = true
+		for _, itemId in ipairs(ids) do
+			local moved = observe("remove", -1, player, itemId, cost[itemId])
+			if moved == nil then
+				-- Unknown: refunding could duplicate, so it is reported as lost instead.
+				table.insert(lost, { itemId = itemId, count = cost[itemId] })
+			elseif moved > 0 then
+				table.insert(removed, { itemId = itemId, count = moved })
+			end
+			if moved ~= cost[itemId] then
+				complete = false
+				break
+			end
+		end
+		if complete then
+			record.section = plan.section
+			return true, "upgraded"
+		end
+
+		for _, entry in ipairs(removed) do
+			local returned = observe("grant", 1, player, entry.itemId, entry.count) or 0
+			if returned < entry.count then
+				table.insert(lost, { itemId = entry.itemId, count = entry.count - returned })
+			end
+		end
+		if #lost == 0 then
+			return false, "upgrade-failed"
+		end
+		for _, entry in ipairs(lost) do
+			warnText("upgrade refund not confirmed: " .. entry.count .. "x " .. entry.itemId)
+		end
+		return false, "materials-lost", lost
+	end
+
+	local operations: { [string]: any } = { deposit = deposit, withdraw = withdraw, upgrade = upgrade }
+
+	local function itemName(itemId: string): string
+		local def = getItem(itemId)
+		return if type(def) == "table" and type(def.Name) == "string" then def.Name else itemId
+	end
+
+	-- Everything the panel shows, or nil when the player is unknown or the inventory is unreadable.
+	function session.view(player: any): any?
+		local record = records[player]
+		local inventory = if record then readInventory(player) else nil
+		if inventory == nil then
+			return nil
+		end
+		local section = record.section
+		local totals: { [string]: number } = {}
+		for _, instance in ipairs(section.stash.instances) do
+			totals[instance.itemId] = (totals[instance.itemId] or 0) + instance.quantity
+		end
+		local function sorted(counts: { [string]: number }): { any }
+			local list = {}
+			for itemId, count in pairs(counts) do
+				table.insert(list, { itemId = itemId, count = count })
+			end
+			table.sort(list, function(a, b)
+				return a.itemId < b.itemId
+			end)
+			return list
+		end
+		local depositEnabled = is("isStudio")
+		local depositable: { [string]: number } = {}
+		if depositEnabled then
+			for itemId in pairs(SettlementSession.STUDIO_TEST_SECURED_ITEMS) do
+				depositable[itemId] = inventory[itemId]
+			end
+		end
+		local cost = settlement.UPGRADE_COSTS[section.workbenchLevel]
+		local costList = nil
+		if cost then
+			costList = sorted(cost)
+			for _, entry in ipairs(costList :: { any }) do
+				entry.have = inventory[entry.itemId] or 0
+			end
+		end
+		return {
+			revision = section.revision,
+			workbenchLevel = section.workbenchLevel,
+			maxLevel = settlement.MAX_LEVEL,
+			cost = costList,
+			stash = sorted(totals),
+			stacks = #section.stash.instances,
+			capacity = section.stash.capacity,
+			depositable = sorted(depositable),
+			depositEnabled = depositEnabled,
+		}
+	end
+
+	local function answer(
+		player: any,
+		request: any,
+		ok: boolean,
+		code: string,
+		lost: any?,
+		light: boolean?
+	): any
+		local message = MESSAGES[code] or DEFAULT_MESSAGE
+		if lost then
+			local parts = {}
+			for _, entry in ipairs(lost) do
+				table.insert(parts, entry.count .. "x " .. itemName(entry.itemId))
+			end
+			message ..= " " .. table.concat(parts, ", ")
+		end
+		local opId = if type(request) == "table" then request.opId else nil
+		if type(opId) ~= "string" or #opId > settlement.MAX_OP_ID_LENGTH then
+			opId = nil
+		end
+		local state = nil
+		if not light then
+			local viewOk, view = pcall(session.view, player)
+			state = if viewOk then view else nil
+		end
+		return { ok = ok, code = code, message = message, opId = opId, lost = lost, state = state }
+	end
+
+	-- Shape and bounds of an untrusted request; returns a clean copy or a refusal code.
+	local function parse(request: any): (any?, string?)
+		if type(request) ~= "table" or type(request.kind) ~= "string" then
+			return nil, "invalid-request"
+		end
+		if request.kind == "refresh" then
+			return { kind = "refresh" }, nil
+		end
+		if operations[request.kind] == nil then
+			return nil, "invalid-request"
+		end
+		if
+			type(request.opId) ~= "string"
+			or request.opId == ""
+			or #request.opId > settlement.MAX_OP_ID_LENGTH
+		then
+			return nil, "invalid-op-id"
+		end
+		if not validInteger(request.expectedRevision, 0, 1e9) then
+			return nil, "invalid-revision"
+		end
+		local clean =
+			{ kind = request.kind, opId = request.opId, expectedRevision = request.expectedRevision }
+		if request.kind ~= "upgrade" then
+			if type(request.itemId) ~= "string" or #request.itemId > 64 or getItem(request.itemId) == nil then
+				return nil, "unknown-item"
+			end
+			if not validInteger(request.quantity, 1, SettlementSession.MAX_QUANTITY) then
+				return nil, "invalid-quantity"
+			end
+			clean.itemId = request.itemId
+			clean.quantity = request.quantity
+		end
+		return clean, nil
+	end
+
+	local function run(player: any, record: any, request: any): (boolean, string, any?)
+		if not is("isLoaded", player) then
+			return false, "not-loaded"
+		elseif not is("alive", player) then
+			return false, "dead"
+		elseif not is("inRange", player) then
+			return false, "out-of-range"
+		end
+		local inventory = readInventory(player)
+		if inventory == nil then
+			return false, "not-loaded"
+		end
+		return operations[request.kind](player, record, request, inventory)
+	end
+
+	-- One client request: { kind = "deposit" | "withdraw" | "upgrade" | "refresh", opId,
+	-- expectedRevision, itemId, quantity }. Never raises.
+	function session.handle(player: any, raw: any): any
+		local record = records[player]
+		if record == nil then
+			return answer(player, raw, false, "unavailable", nil, true)
+		end
+		if record.busy then
+			return answer(player, raw, false, "busy", nil, true)
+		end
+		local clockOk, now = pcall(port.clock)
+		if not clockOk or type(now) ~= "number" or now < record.readyAt then
+			return answer(player, raw, false, "rate-limited", nil, true)
+		end
+		record.readyAt = now + SettlementSession.MIN_INTERVAL
+
+		record.busy = true
+		local callOk, ok, code, lost = pcall(function(): (boolean, string, any?)
+			local request, refusal = parse(raw)
+			if request == nil then
+				return false, refusal :: string
+			elseif request.kind == "refresh" then
+				return true, "refreshed"
+			end
+			return run(player, record, request)
+		end)
+		record.busy = false
+		if not callOk then
+			warnText("request failed: " .. tostring(ok))
+			return answer(player, raw, false, "internal-error")
+		end
+		return answer(player, raw, ok, code, lost)
+	end
+
+	function session.join(player: any)
+		if records[player] == nil then
+			records[player] = { section = settlement.normalize(nil), busy = false, readyAt = -math.huge }
+		end
+	end
+
+	function session.leave(player: any)
+		records[player] = nil
+	end
+
+	return session
+end
+
+return SettlementSession

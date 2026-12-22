@@ -77,6 +77,68 @@ local function sortedNames(): { string }
 	return names
 end
 
+-- Marks an absent field in lists of bad values.
+local NONE = "<absent>"
+
+local function findDef(defs: any, id: string): any
+	for _, def in ipairs(defs) do
+		if def.id == id then
+			return def
+		end
+	end
+	error("no registry def for " .. id, 2)
+end
+
+-- Fresh minimal item table: a valid bow with its ammo, a melee Tool and a material.
+local function bowItems(): any
+	return {
+		Bow = {
+			Name = "Bow",
+			Type = "Tool",
+			weaponType = "bow",
+			Damage = 10,
+			weaponDrawTime = 1,
+			weaponProjectileSpeed = 180,
+			weaponMaxRange = 100,
+			weaponCooldown = 0.5,
+			weaponAmmo = "Dart",
+		},
+		Dart = { Name = "Dart", Type = "Ammo", ammoDamage = 1, ammoDrop = 1 },
+		Sword = { Name = "Sword", Type = "Tool", weaponType = "sword", Damage = 12 },
+		Wood = { Name = "Wood", Type = "Material" },
+	}
+end
+
+-- Exactly the ids in `want` (id -> reason) are rejected and unregistered; everything else is registered
+-- and the only weapon left besides a valid bow is the untouched melee Sword.
+local function expectRejected(A: any, items: any, want: { [string]: string }, label: string)
+	local defs, rejected = A.toItemDefs(items)
+	local n = 0
+	for _ in pairs(want) do
+		n += 1
+	end
+	assert(#rejected == n, label .. ": rejected " .. #rejected .. ", expected " .. n)
+	for _, entry in ipairs(rejected) do
+		assert(
+			want[entry.itemId] == entry.reason,
+			label .. ": " .. tostring(entry.itemId) .. " " .. entry.reason
+		)
+	end
+	assert(#defs == 4 - n, label .. ": registered " .. #defs)
+	for _, def in ipairs(defs) do
+		assert(want[def.id] == nil, label .. ": rejected def registered " .. def.id)
+		assert(def.weaponKind ~= "melee" or def.id == "Sword", label .. ": melee fallback " .. def.id)
+	end
+	local sword = findDef(defs, "Sword")
+	assert(
+		sword.weaponKind == "melee"
+			and sword.weaponDamage == 12
+			and sword.weaponRange == 9
+			and sword.weaponCooldown == 0.6,
+		label .. ": melee unchanged"
+	)
+end
+
 local cases: { Case } = {
 	{
 		name = "SC adapter turns the six ItemData recipes into strict hand-station recipe defs",
@@ -372,7 +434,7 @@ local cases: { Case } = {
 	},
 	-- ===== Layer 2: combat mapping (pure) =====
 	{
-		name = "SC weapon mapping makes every ItemData Tool a melee weapon and nothing else",
+		name = "SC weapon mapping makes every non-bow ItemData Tool a melee weapon and nothing else",
 		run = function(ctx)
 			local A = ctx.adapter
 			assert((A :: any).combatEnabled == nil, "flag helper combatEnabled must be gone")
@@ -380,19 +442,25 @@ local cases: { Case } = {
 			local tools = 0
 			for _, def in ipairs(defs) do
 				local source = ctx.items[def.id]
-				if source.Type == "Tool" then
+				if source.weaponType == "bow" then
+					assert(def.weaponKind == "bow" and def.weaponRange == nil, def.id .. " is not a bow")
+				elseif source.Type == "Tool" then
 					tools += 1
 					assert(def.weaponKind == "melee", def.id .. " is not melee")
 					assert(def.weaponDamage == (source.Damage or A.DEFAULT_TOOL_DAMAGE), def.id .. " damage")
 					assert(def.weaponRange == 9 and def.weaponRange == A.MELEE_RANGE, def.id .. " range")
 					assert(def.weaponCooldown == 0.6, def.id .. " cooldown")
-					assert((def :: any).toolType == nil, def.id .. " must not set toolType (ToolEquip off)")
+					assert(
+						def.weaponDrawTime == nil and def.weaponMaxRange == nil and def.weaponAmmo == nil,
+						def.id .. " melee def carries bow fields"
+					)
 				else
 					assert(
 						def.weaponKind == nil and def.weaponDamage == nil,
 						def.id .. " must not be a weapon"
 					)
 				end
+				assert((def :: any).toolType == nil, def.id .. " must not set toolType (ToolEquip off)")
 				assert(def.category == nil, "category would auto-pin " .. def.id)
 			end
 			assert(tools >= 6, "expected the Eldoria tools (swords, axe, pickaxe, staff)")
@@ -400,6 +468,167 @@ local cases: { Case } = {
 			assert(A.weaponFields({ Type = "Tool", Damage = 0 / 0 }).weaponDamage == 5, "NaN damage")
 			assert(A.weaponFields({ Type = "Material", Damage = 9 }) == nil, "non-tool")
 			assert(A.weaponFields(nil) == nil, "nil def")
+		end,
+	},
+	{
+		name = "SC bow mapping registers the Shortbow and Arrow with the exact vendor fields",
+		run = function(ctx)
+			local A = ctx.adapter
+			local defs, rejected = A.toItemDefs(ctx.items)
+			assert(#rejected == 0, "nothing rejected")
+			local bow = findDef(defs, "Shortbow")
+			assert(bow.weaponKind == "bow" and bow.weaponDamage == 10, "kind and damage")
+			assert(bow.weaponDrawTime == 1 and bow.weaponCooldown == 0.35, "draw time and cooldown")
+			assert(bow.weaponProjectileSpeed == 180 and bow.weaponMaxRange == 300, "speed and range")
+			assert(bow.weaponAmmo == "Arrow" and bow.weaponRange == nil, "ammo id, no melee range")
+			local arrow = findDef(defs, "Arrow")
+			assert(arrow.ammoDamage == 1 and arrow.ammoDrop == 1, "ammo damage and drop")
+			assert(arrow.ammoSpeed == nil and arrow.ammoRange == nil, "absent speed and range stay absent")
+			assert(arrow.weaponKind == nil and arrow.eldoriaType == "Ammo", "ammo is no weapon")
+			-- Ammo produces no counter, so it can never be an achievement or quest target by accident.
+			local vocab = A.counterVocabulary(ctx.items, ctx.recipes, A.ENEMY_TEMPLATES)
+			for _, prefix in ipairs({ "gathers_", "uses_", "crafts_" }) do
+				assert(vocab[prefix .. "Arrow"] == nil and vocab[prefix .. "Shortbow"] == nil, prefix)
+			end
+		end,
+	},
+	{
+		name = "SC bow mapping clamps range and cooldown and keeps zero ammo speed and range",
+		run = function(ctx)
+			local A = ctx.adapter
+			local items = bowItems()
+			items.Bow.weaponMaxRange = 5000
+			items.Bow.weaponCooldown = 0.01
+			items.Dart.ammoSpeed = 0
+			items.Dart.ammoRange = 0
+			local defs, rejected = A.toItemDefs(items)
+			assert(#rejected == 0, "clamped values are accepted")
+			local bow, dart = findDef(defs, "Bow"), findDef(defs, "Dart")
+			assert(bow.weaponMaxRange == 300 and bow.weaponMaxRange == A.BOW_MAX_RANGE, "range clamp")
+			assert(bow.weaponCooldown == 0.35 and bow.weaponCooldown == A.BOW_MIN_COOLDOWN, "cooldown floor")
+			assert(dart.ammoSpeed == 0 and dart.ammoRange == 0, "zero means use the bow value")
+			assert(items.Bow.weaponMaxRange == 5000 and items.Bow.weaponCooldown == 0.01, "input not mutated")
+
+			-- Values inside the bounds pass through; ammoRange replaces the bow range, so it is clamped too.
+			items.Bow.weaponMaxRange = 120
+			items.Bow.weaponCooldown = 2
+			items.Dart.ammoSpeed = 1.5
+			items.Dart.ammoRange = 900
+			defs = A.toItemDefs(items)
+			bow, dart = findDef(defs, "Bow"), findDef(defs, "Dart")
+			assert(bow.weaponMaxRange == 120 and bow.weaponCooldown == 2, "in-range values unchanged")
+			assert(dart.ammoSpeed == 1.5 and dart.ammoRange == 300, "ammo range clamp")
+		end,
+	},
+	{
+		name = "SC bow mapping rejects every invalid bow value and never falls back to melee",
+		run = function(ctx)
+			local A = ctx.adapter
+			-- NONE stands for an absent field (nil cannot sit in a list).
+			local badNumbers: { any } = { NONE, 0, -1, 0 / 0, math.huge, -math.huge, "10", true }
+			local reasons = {
+				Damage = "invalid-bow-damage",
+				weaponDrawTime = "invalid-bow-draw-time",
+				weaponProjectileSpeed = "invalid-bow-projectile-speed",
+				weaponMaxRange = "invalid-bow-max-range",
+				weaponCooldown = "invalid-bow-cooldown",
+			}
+			for field: string, reason: string in pairs(reasons) do
+				for _, bad in ipairs(badNumbers) do
+					local items = bowItems()
+					items.Bow[field] = if bad == NONE then nil else bad
+					expectRejected(A, items, { Bow = reason }, field .. " = " .. tostring(bad))
+				end
+			end
+			-- weaponAmmo is ONE id: absent, empty (the vendor's ammo-free bow), a list and a bad id fail.
+			for _, bad in ipairs({ NONE, "", { "Dart" }, 7, "bad!" } :: { any }) do
+				local items = bowItems()
+				items.Bow.weaponAmmo = if bad == NONE then nil else bad
+				expectRejected(A, items, { Bow = "invalid-bow-ammo" }, "weaponAmmo = " .. tostring(bad))
+			end
+			-- Unknown item, or an item that is not Type "Ammo" (including the bow itself).
+			for _, bad in ipairs({ "Ghost", "Wood", "Bow" }) do
+				local items = bowItems()
+				items.Bow.weaponAmmo = bad
+				expectRejected(A, items, { Bow = "unusable-bow-ammo" }, "weaponAmmo = " .. bad)
+			end
+			-- Direct call without the item table cannot validate the ammo: rejected, not melee.
+			local fields, reason = A.weaponFields(bowItems().Bow)
+			assert(fields == nil and reason == "unusable-bow-ammo", "weaponFields without items")
+		end,
+	},
+	{
+		name = "SC ammo mapping rejects invalid ammo together with the bow that needs it",
+		run = function(ctx)
+			local A = ctx.adapter
+			local required: { any } = { NONE, 0, -1, 0 / 0, math.huge, "1" }
+			local optional: { any } = { -1, 0 / 0, math.huge, "1" }
+			local plan: { { any } } = {
+				{ "ammoDamage", "invalid-ammo-damage", required },
+				{ "ammoDrop", "invalid-ammo-drop", required },
+				{ "ammoSpeed", "invalid-ammo-speed", optional },
+				{ "ammoRange", "invalid-ammo-range", optional },
+			}
+			for _, entry in ipairs(plan) do
+				local field, reason = entry[1], entry[2]
+				for _, bad in ipairs(entry[3]) do
+					local items = bowItems()
+					items.Dart[field] = if bad == NONE then nil else bad
+					expectRejected(
+						A,
+						items,
+						{ Dart = reason, Bow = "unusable-bow-ammo" },
+						field .. " = " .. tostring(bad)
+					)
+				end
+			end
+			assert(A.ammoFields(nil) == nil and A.ammoFields({ Type = "Material" }) == nil, "not ammo")
+		end,
+	},
+	{
+		name = "SC bow and ammo reject absurdly large finite values, accept the limits",
+		run = function(ctx)
+			local A = ctx.adapter
+			local plan: { { any } } = {
+				{ "Bow", "Damage", "invalid-bow-damage", A.BOW_MAX_DAMAGE },
+				{ "Bow", "weaponDrawTime", "invalid-bow-draw-time", A.BOW_MAX_DRAW_TIME },
+				{
+					"Bow",
+					"weaponProjectileSpeed",
+					"invalid-bow-projectile-speed",
+					A.BOW_MAX_PROJECTILE_SPEED,
+				},
+			}
+			for _, entry in ipairs(plan) do
+				local id, field, reason, limit = entry[1], entry[2], entry[3], entry[4]
+				local atLimit = bowItems()
+				atLimit[id][field] = limit
+				expectRejected(A, atLimit, {}, field .. " at the limit is accepted")
+				for _, bad in ipairs({ limit * 1.001, 1e9, 1e300 }) do
+					local items = bowItems()
+					items[id][field] = bad
+					expectRejected(A, items, { [id] = reason }, field .. " = " .. tostring(bad))
+				end
+			end
+			for _, field in ipairs({ "ammoDamage", "ammoDrop", "ammoSpeed", "ammoRange" }) do
+				local reason = "invalid-"
+					.. string.gsub(field, "(%u)", function(c)
+						return "-" .. string.lower(c)
+					end)
+				local atLimit = bowItems()
+				atLimit.Dart[field] = A.AMMO_MAX_MODIFIER
+				expectRejected(A, atLimit, {}, field .. " at the limit is accepted")
+				for _, bad in ipairs({ A.AMMO_MAX_MODIFIER * 1.001, 1e9, 1e300 }) do
+					local items = bowItems()
+					items.Dart[field] = bad
+					expectRejected(
+						A,
+						items,
+						{ Dart = reason, Bow = "unusable-bow-ammo" },
+						field .. " = " .. tostring(bad)
+					)
+				end
+			end
 		end,
 	},
 	{

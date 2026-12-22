@@ -4,7 +4,7 @@
 -- listeners. Loaded in Lune against tests/shared/RobloxFakes.luau with a fake clock (os.clock).
 -- REAL and SHARED through ONE vendor require map: foundation/Config, foundation/Hooks, systems/Movement,
 -- LoadGate, SpeedModifier, DodgeProvider, IncomingDamage, shared/MovementConfig, systems/Inventory,
--- systems/Crafting, the Port's 18 Eldoria modules (incl. MovementModifiers, DodgeRules, EquipmentCore) and
+-- systems/Crafting, the Port's 19 Eldoria modules (incl. MovementModifiers, DodgeRules, EquipmentCore) and
 -- src/server/EquipmentOwner.luau. FAKES (start only): Mobs (+ damage), Combat, Harvesting, Progression,
 -- Achievements, Quests; config-section stubs (MobsConfig, CombatConfig, HarvestingConfig,
 -- AchievementsConfig, QuestsConfig, InventoryConfig defining their sections in the real Config); a
@@ -21,6 +21,7 @@ local PORT = "src/server/EldoriaSurvivorCorePort.luau"
 local VENDOR = "src/shared/SurvivorCore/"
 local ELDORIA = {
 	"SurvivorCoreAdapter",
+	"WeaponDefs", -- before ItemData, which requires it and merges its rows
 	"ItemData",
 	"AchievementDefs",
 	"QuestDefs",
@@ -237,7 +238,10 @@ local function harness(s: any, opts: any?): any
 
 	local map: { [string]: any } = {}
 	for _, name in ipairs(ELDORIA) do
-		map["Eldoria/" .. name] = load("src/shared/Eldoria/" .. name .. ".luau")
+		map["Eldoria/" .. name] = load("src/shared/Eldoria/" .. name .. ".luau", {
+			script = F.node({ "Eldoria", name }),
+			require = F.makeRequire(map, "Eldoria " .. name),
+		})
 	end
 	for key, module in pairs(vendor) do
 		map["SurvivorCore/" .. key] = module
