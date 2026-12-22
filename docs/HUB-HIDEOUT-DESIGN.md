@@ -445,3 +445,88 @@ Plot ownership and registry persistence, plot/piece persistence, all land and ki
 14. If Homeland: district size (plots, players), and whether neighbours matter socially (guild districts)?
 15. Is paid land acceptable if the same land is earnable? What inactivity period and what happens to purchased land on a refund?
 16. Is manual moderation capacity available for offensive builds, or must builds be limited to pre-composed kit layouts?
+
+---
+
+## 14. Hard rules: the Hub is a safe social space (applies to both concepts)
+
+Owner clarification (2026-12-22, relayed). These are rules, not options.
+
+1. **No combat in the Hub.** No enemies, no PvP, no damage between players. The Hub place enables no hit detection, no damage remotes and no weapon activation; the server rejects combat commands when `mode` is lobby/hideout/district (composition-root decision, ADR 0004; pure rule `HubRules.combatAllowed() == false`). Characters are not damageable (ForceField-equivalent state set by the server, not a client flag).
+2. **Owner-only storage.** Every open/move/take/edit request names a container and is checked server-side against `container.ownerUserId == player.UserId`; there is no client-side trust and no "unlocked for visitors" state. Visitors cannot open loot boxes, take items, or edit pieces and decor.
+3. **Showcase snapshot, not stash.** A visitor receives a read-only render list built by the server from the owner's **showcase set**: items the owner explicitly selected (`AssignDisplay`, section 3.4) plus trophies. The list carries only `{slotId, defId, quality/rarity, displayName}`; no instance IDs, counts, stash coordinates, tab names, history or provenance. Hidden items are never sent, so a modified client cannot reveal them. Display items inside a showcase are references; if the owner removes/sells the item the slot empties on the next snapshot.
+4. **No griefing by collision.** Player-to-player collision is off (collision group `Players` does not collide with itself), doors and gates are non-blocking for others (open per player locally or phase through), plot borders are visual with server-side build-rights checks. Visitors cannot push, carry or block.
+5. **Visibility switch:** `public | friends | private` per hideout/plot, default `friends`; visitor cap (default 6, range 1-12); owner can kick/mute a visitor for the session; every visitor has Report (rate-limited, no free text beyond a reason enum); chat uses Roblox chat filtering, and mute is per Roblox's own block/mute controls.
+6. **Interaction ownership table:** every interactable (`ProximityPrompt`, display, container, door) carries a server-side policy: `ownerOnly`, `anyone` (read-only inspect) or `party`. Default is `ownerOnly`.
+7. **Telemetry:** only counts (ADR 0023); no item names in analytics.
+
+### 14.1 Showcase incentives (pull to keep expanding)
+
+- **Visit count and likes:** server-side counters per showcase (unique visitors per day, bounded; a like is one per visitor per showcase per day, rate-limited, not purchasable).
+- **Featured bases:** a rotating "featured showcase" board at the plaza, picked from public bases by a server-side score (likes, unique visits, completeness, moderation clean) with a human/ConfigService veto; the same base cannot be featured twice in a row.
+- **Trophy rarity display:** trophies show rarity and an earned date, not the underlying run data. Rarity tiers come from `TrophyDef`; no paid trophies (earned-by-play only, section 5.1).
+- **Showcase slots as the motivator:** more shelves/pedestals/rooms (levels, section 3.1; or plots, section 13) mean more to show. Cosmetic purchases are allowed, but ranking never reads purchases.
+- **No leaks:** the showcase list is the only data a visitor ever receives; scores are computed from counters, not from stash.
+
+---
+
+## 15. Layout, marketplace and trade (design only; durable trading stays DISABLED until #12)
+
+### 15.1 Layout: start plaza plus four districts
+
+```
+              North district  (Humans market + plots)
+                    |
+West district --- START PLAZA --- East district
+(Dwarves)        (arrival, party,    (Elves)
+                  queue boards,
+                  realm gates)
+                    |
+              South district  (Orcs market + plots)
+```
+
+- **Centre = start plaza:** arrival spawns, race hall, party formation circle, queue boards (realm status, party ready list), four realm gates, mailbox/notice board, showcase "featured" board.
+- **N/S/E/W districts:** one per race (proposal) or by function (Market, Crafting, Showcase, Residential). Each has a **market hall** (stalls, signs, listing boards) and a plot area (starter plots or hideout entrances). The race theme follows the kits: Humans (Greenvale/Crownkeep), Elves (vegetation kit), Dwarves (mountain kit), Orcs (ashlands kit).
+- **Mapping to shards (13.1):** a server instance = one shard of the whole layout (plaza + 4 districts with a smaller plot count) for the Homeland concept, or just the plaza (lobby) with hideout entrances for the Hideout concept. Markets are *global*, not per shard (15.2): a stall in any shard shows the same listings.
+- **Walk distances:** plaza to each district about 120-200 studs; no loading between them. PC-first (memory: PC max detail).
+
+### 15.2 Marketplace (design only; refers FR-008, FR-009)
+
+Currency: **gold only** (in-game, FR-007). No Robux, no real-money listings, no Robux-priced offers; paid items follow `IsPaidItemTradingAllowed` (ADR 0018) and are non-tradable unless the owner approves otherwise.
+
+**Listing flow with escrow (exactly one state at a time):**
+
+```
+OWNED --List(opId)--> ESCROWED(listingId) --Buy--> SOLD (item to buyer, gold to seller, fee burned)
+                              |--Cancel/Expire--> OWNED (returned to seller stash)
+```
+
+1. `List(opId, itemInstanceId, price, ttl)`: validates ownership, tradability (secured, non-quest, not paid-untradable), price/volume limits, listing slot cap; **plan, then one durable transaction** moves the item from the stash grid to escrow (`listing.state = Active`, item reference removed from the stash in the same commit). The item instance is never in two places.
+2. `Buy(opId, listingId, expectedPrice, expectedRevision)`: buyer needs gold and free stash/inventory space (plan for both); transaction: listing `Active -> Sold`, debit buyer, credit seller (minus fee), grant item to buyer or to the buyer's **mailbox** if full. Stale revision or price change rejects with no mutation.
+3. `Cancel/Expire`: `Active -> Returned`, item back to the seller (stash or mailbox). Offline settlement: seller proceeds go to a mailbox ledger claimed idempotently.
+4. **Cross-server consistency:** listings live in a durable store (DataStore with `UpdateAsync` as the single serialized writer per listing key; `ProfileStore` session lock for each party's profile) and are *indexed* in MemoryStore (sorted map by item category/price, short TTL) for search. The durable record is authoritative; MemoryStore is a cache and may be stale (a Buy always re-reads the durable listing). Idempotency via `opId` stored on the listing/transaction journal (`TransactionJournal` exists as a pure module; wiring is #12). Crash recovery: a journal entry in `Pending` state is rolled forward or back by a recovery sweep; test each failure point (QR-001, QR-002, QR-018).
+5. **Fees/sinks:** listing fee (small, returned on sale? proposal: non-refundable) plus sale tax (proposal 5%), burned as a gold sink; higher listing slots earned by hideout level (cosmetic/convenience slots may be sold, never price advantages).
+6. **Limits:** min/max price per item definition (config bands from ConfigService), daily listing and purchase caps, max active listings, price-change rate limit; new accounts or low playtime cannot sell high-value items for a period (anti-RMT).
+7. **Anti-RMT/anti-dupe/anti-scam:** gold-only prices with bands; flagging of repeated transfers between the same two accounts (one-sided prices far from median); item identity is an instance ID with provenance (FR-005), duplicates detected by the integrity check; listings display the actual item (server-rendered stats), no swap after listing (item is escrowed, immutable); two-step confirm on high values; report path; `Buy` shows final price including tax.
+8. **Audit log:** append-only ledger per transaction `{txId, kind, listingId, actor, itemInstanceId, price, fee, revisionBefore/After, time}` stored durably (bounded retention) and emitted as economy events (ADR 0023, FR-054) after commit.
+9. **Search/browse UI:** category tree, text search by definition name, filters (rarity, level, price), sort (price, time left), paging; all server-evaluated against the index; stalls in each district are filtered views (e.g. weapon stalls) of the same global book.
+
+### 15.3 Direct 1:1 trade (FR-008)
+
+- Initiate: players in range and both in a Hub mode that allows it; `TradeRequest(target)`; the target accepts or declines. Rate limits and block/ignore lists apply.
+- Session: server-owned trade session `{tradeId, offers[A], offers[B], goldA, goldB, confirmA, confirmB, revision}`. Each side adds items/gold from their own stash; items are **locked** (not escrowed in another container, just marked `lockedBy = tradeId` in the plan; a crash must release it, so the lock has a TTL and a recovery sweep).
+- **Two-sided confirmation:** any change to either offer resets both confirmations (revision bump); both press Confirm on the same revision; a short cooldown (3 s) prevents bait-and-switch; final summary screen shows both sides.
+- Commit: one transaction swaps items and gold atomically (plan both sides first; reject if either would not fit). Result is committed or nothing; both get the result with a ledger entry; disconnect or timeout cancels and unlocks.
+- Safety: trade value limits for new accounts, same audit log, paid items non-tradable if policy says so.
+
+### 15.4 What stays design-only until #12
+
+All of 15.2 and 15.3 (durable trading is DISABLED per AGENTS.md: purchases, durable trading and marketplace stay off until #12 and recovery/authority tests pass). Buildable earlier: pure listing/trade state machines and tests with a fake clock and fake durable store (fault injected at every transition), index/search with fake data, UI mockups, and the visual market stalls.
+
+### 15.5 Added open questions
+
+17. Districts by race or by function (market, crafting, showcase, residential)?
+18. Sale tax and listing fee levels; is the fee refundable on a sale?
+19. Are there price bands per item, or free pricing with limits only on new accounts?
+20. Is a mailbox (async settlement) acceptable as the delivery path for sold items and proceeds?
+21. Showcase likes and "featured": human curation or automated score only?
