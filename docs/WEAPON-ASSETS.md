@@ -487,7 +487,7 @@ SHA (H03 was added without touching the core or the H02 param/outputs).
 Generator `tools/gen/build_sword_set_v2.py` is a copy of the frozen v1 core (`build_sword_set.py`, untouched) with
 its own param dir `tools/gen/sword_params_v2/<name>.py` (`--sword <name>`, `--mesh-only`, `--force`, `--single-bake`,
 success marker `SWORD_OK <id>`). It derives its paths from `__file__`, refuses `--force` on protected outputs, and its
-static PROTECTED list covers the accepted v1 sword, dagger and cleaver files and the hatchet blend/spec (build_sword_set_v2.py:66), but NOT the v2 outputs of E01, E02, D01, D02 and O01; the axe core (build_axe_set.py:53-64) does not protect the axe outputs of H08, O09 and D08 (--force can delete them; their textures/previews are git-ignored and unrecoverable). Status: **E01 built locally, not uploaded, not
+static PROTECTED list covers the accepted v1 sword, dagger and cleaver files and the hatchet blend/spec (build_sword_set_v2.py:66), but NOT the v2 outputs of E01, E02, D01, D02, O01 and G01; the axe core (build_axe_set.py:53-64) does not protect the axe outputs of H08, O09 and D08 (--force can delete them; their textures/previews are git-ignored and unrecoverable). Status: **E01 built locally, not uploaded, not
 imported in Studio** (WEAPON-ARSENAL `wip`). **E02 Elven shortsword was built later, see "Sword batch S1"
 below.**
 
@@ -629,7 +629,7 @@ Param-only batch on the frozen core v2 (`build_sword_set_v2.py`, `49edc2e6`, une
 
 Param-only batch on the frozen core v2 (`build_sword_set_v2.py`, `49edc2e6`, unedited) and the unedited lib. New file:
 `tools/gen/sword_params_v2/orc_slab_sword.py` (O01). Built locally, not uploaded, not imported in Studio (WEAPON-ARSENAL
-`wip`). G01 Scrap sword is not part of this batch (later batch).
+`wip`). G01 Scrap sword was built later, see "Sword batch S4".
 
 | Arsenal | Asset id | Tris | Size (studs, X x Y x Z) | Predicted grip offset from bbox centre (studs) | UV islands | Mesh SHA-256 | Texture SHA-256 (first 16) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -667,6 +667,62 @@ Param-only batch on the frozen core v2 (`build_sword_set_v2.py`, `49edc2e6`, une
   side-on (same as D02) and the grip is thin against the slab (looks like a plank on a stick); iron albedo ~61 at
   metalness 1 may render very dark in Roblox (UNVERIFIED); Voronoi scratch marks are crack-like in close-ups; agreed spec
   keys UNVERIFIED (no repo evidence); wearOverlay is a spec field only; nothing is Studio-verified.
+
+### Sword batch S4
+
+Param-only batch on the frozen core v2 (`build_sword_set_v2.py`, `49edc2e6`, unedited) and the unedited lib. New file:
+`tools/gen/sword_params_v2/scrap_sword.py` (G01 Goblin scrap sword, itemId `goblin_scrap_sword`, hands one). Built
+locally, not uploaded, not imported in Studio (WEAPON-ARSENAL `wip`).
+
+| Arsenal | Asset id | Tris | Size (studs, X x Y x Z) | Predicted grip offset from bbox centre (studs) | UV islands | Mesh SHA-256 | Texture SHA-256 (first 16) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| G01 | `eldoria-weapon-goblin-scrap-sword-v3` | 286 | 0.154 x 0.429 x 2.60 | (0, 0, 1.05) | 21 | `fe3d901e3f55a81e` | c `6171ad49c6dffe80` n `ba13376905f5f35c` r `e3483cebb47b29b1` m `c7024551333768ea` |
+
+- G01 other hashes: `.blend` `b744bbd90fc64ff1`, vertex-coloured FBX `86cce9b48d9e47ba`, textured FBX `7580a92128ee71f0` (FBX
+  SHAs change per run because of the Blender header timestamp). Grip frames (PREDICTED, importer-centred rendered
+  frame): grip 0, 0, +1.05 from the bbox centre, tip -2.35 (from the grip), pommel end +0.25, guard centre -0.20
+  (studs); gripFromPommelEndFraction 0.096. Nothing is Studio-measured. SHAs (first 8, recorded in the spec, equal to
+  disk): core `49edc2e6`, param `5e7fca6a`, lib `8ddb19dc`.
+- G01 numbers: texel density ~1887 px/m overall (islands 1763-1935), node bevel 0.0024 blade / 0.0022 guard, grip 0.100 m
+  (>= 0.09 m), albedo medians (gray, RGB) rusty iron blade 93 (129, 89, 61), guard 88, rag wrap 53 (54, 66, 38: G > R,
+  green), pommel 82; two builds and two bakes identical (determinism.identical true), sign test 140/140 (X) and 109/109
+  (Y, OpenGL), flat-texel deviation 0 (30 flat candidates in `--mesh-only`), metalness binary (0 non-binary texels), FBX
+  asserts and `check_asset` pass.
+- G01 bake runs, as logged (run count and single-bake vs final proven by the logs; `--force` use is inferred, the logs record no command line): one `--mesh-only`; ONE `--single-bake` run without `--force` (no "refusing", exit 0,
+  `SWORD_OK`; blade median 93 was inside the 65-100 target, so no param change followed); the final
+  `--sword scrap_sword --force` run (exit code 0, Blender 5.3.1, `SWORD_OK eldoria-weapon-goblin-scrap-sword-v3`, two
+  bakes). Pre-run checks (param testStatus, commands actually run in this run): stylua exit 0, source inventory OK (93
+  files), lune 869 passed / 0 failed, `node --test tests/glb.test.mjs` 5/5; `mise run test:assets` NOT run (mise too
+  old). The albedo median is not a code gate for this blade (the core only gates names containing "steel", > 140); the
+  65-100 target was checked by hand from the spec.
+- G01 rust: the lib rust defaults (`#5A2A14`/`#8A4A22`) were overridden (rust colours `#8E5A34`/`#A8744A`, shade
+  `#6A4C38`, blade base `#7A5A44`) so heavy rust and pits keep the median above 58; rust and pits only change colour and
+  roughness (blade `flat=True`, `hammer=False`, `gradient=False`, normals flat). All six hide colours were overridden
+  (the default key `#C9925A` would brown the green); the baked wrap median RGB has G > R.
+- G01 shape (blade-local length L = tip - y0 = 0.610 m): half stations (y, half) (0, 0.0240) (0.10, 0.0285) (0.21, 0.0265)
+  (0.30, 0.0310) (0.40, 0.0340) (0.50, 0.0325) (0.555, 0.0265) (0.585, 0.0150), apex at 0.610; thick (0, 0.0055)
+  (0.585, 0.0040) (linear). The union stations are the half stations. The widest station (0.0340 at y 0.40 = 65.6 % of L)
+  is a unique maximum, the root half-width is 70.6 % of it, last half y (0.585) = last thick y (0.585). Narrowing rates
+  from the widest station to the apex: 0.015, 0.109, 0.383, apex 0.600 (non-decreasing, computed by hand from the
+  PARAM); the unevenness (width wobble 0.0285, 0.0265, 0.0310) lies only before the widest station. The side view in
+  the contact sheet was viewed: wavy lower blade, widest in the upper part, then a straight taper and a short convex
+  tip, no pinch.
+- Distinctness: the blade is taper-heavy and widest at 66 % of its length with a wobbling lower edge (E01 peaks at about 67 % and E02 at about 63 %, so the position alone does not separate them; width, wobble, colour and the green wrap do), whereas E01 and E02
+  are slender leaf blades, D02 is a near-parallel stubby blade (widest at 43 % of its blade), H02 is a narrow blade that
+  is widest at the root (half 0.018 m, tapering from there) and O01 is a long parallel slab (widest plateau 0.15-0.55); the guard is a symmetric bar like D02/H02/O01 and the pommel a disc
+  like D02/H02/O01, so the distinction rests on blade shape, rusty brown colour and the green rag wrap.
+- G01 look: crude short scrap-iron blade (half width up to 0.034 m), rusty brown with mottled rust and pits, a short
+  thick symmetric bar guard (half-span 0.060 m, greyer iron), dull green rag-wrapped grip, small dull-brass disc pommel
+  (radius 0.022 m, core kind "disc"), one hand. Icon spin 90 / tilt 38, local only, rendered once. 64 px strip
+  H02/D02/O01/G01/E02 on light and dark (viewed): G01 reads as an orange-brown, broad, short blade with a small green
+  grip; the rusty brown separates it from the dark D02/O01 and the pale E02; guard and pommel are small at 64 px.
+- G01 NOT modelled (dropped list in the spec): bend, nails and wire, chips and notches, asymmetry (blade and guard; the
+  core is mirror-symmetric and guard asymmetry was not used), geometry pitting, emission, rag geometry. Gaps: only 286
+  triangles; the "mismatched" guard is only a differently coloured plain bar; the rust reads as mottled orange-brown
+  rather than heavy flaking rust; Voronoi scratch marks are crack-like in close-ups; the flat disc pommel reads as a
+  small rectangle side-on (same as D02/O01); the albedo (blade median 93 at metalness 1) may render differently in
+  Roblox (UNVERIFIED); agreed spec keys UNVERIFIED (no repo evidence); wearOverlay is a spec field only; nothing is
+  Studio-verified.
 
 ## Axe set
 
