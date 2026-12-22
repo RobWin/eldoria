@@ -186,7 +186,7 @@ local cases: { Case } = {
 			at(attach, "body.CFrame * CFrame.new(root.Size.X / 2 + 0.25, -0.4 * root.Size.Y, 0)")
 			at(attach, "local target = fist * grip:Inverse()")
 			local oldAt = at(attach, "local oldHandle = handle.CFrame")
-			local moveAt = at(attach, "part.CFrame = target * oldHandle:Inverse() * part.CFrame")
+			local moveAt = at(attach, "part.CFrame = target * oldHandle:Inverse() * entry.frame")
 			local weldAt = at(attach, "weld.Part0 = body\n\t\tweld.Part1 = handle")
 			local cleanupAt = at(attach, "table.find(EnemyWeapons.BUILT_IN_PARTS, part.Name)")
 			check(oldAt < moveAt and moveAt < weldAt, "handle read, all parts moved, then welded")

@@ -889,9 +889,18 @@ local function attachEnemyWeapon(model, root, config, position)
 		local fist = body.CFrame * CFrame.new(root.Size.X / 2 + 0.25, -0.4 * root.Size.Y, 0)
 		local target = fist * grip:Inverse()
 		local oldHandle = handle.CFrame -- before the loop: the Handle is one of the moved parts
+		-- Old frames are read first and each part gets its final frame, so the result is the same whether or not
+		-- the inner welds carry a moved part along.
+		local moved = {}
 		for _, part in ipairs(holder:GetDescendants()) do
 			if part:IsA("BasePart") then
-				part.CFrame = target * oldHandle:Inverse() * part.CFrame
+				table.insert(moved, { part = part, frame = part.CFrame })
+			end
+		end
+		for _, entry in ipairs(moved) do
+			local part = entry.part
+			do
+				part.CFrame = target * oldHandle:Inverse() * entry.frame
 				part.Massless = true
 				part.Anchored = false
 				part.CanCollide = false
