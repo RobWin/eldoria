@@ -666,6 +666,11 @@ local function newCombat(defs: { [string]: any })
 			end,
 			damage = noop,
 		},
+		["systems/LoadGate"] = {
+			allows = function()
+				return true
+			end,
+		},
 		["systems/IncomingDamage"] = {
 			apply = function(_, damage)
 				return damage
