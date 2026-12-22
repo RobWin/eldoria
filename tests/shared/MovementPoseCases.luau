@@ -722,6 +722,108 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "MovementPose: the block holds the shield disc in front of the chest, upright and crouched, left arm only",
+		run = function(s)
+			local pose, CFrame = s.pose, s.CFrame
+			expect(pose.BLOCK_ORDER > pose.LOWER_ORDER and pose.BLOCK_ORDER < pose.ROLL_ORDER, "layer order")
+			for _, scale in ipairs(SCALES) do
+				local body = measured(CFrame, scale)
+				local rig = pose.rig(body)
+				for _, crouch in ipairs({ 0, 1 }) do
+					local below = crouchTransforms(s, rig, crouch, {})
+					local transforms = {}
+					for key in pairs(BODY) do
+						transforms[key] = pose.applyBlock(1, key, below[key])
+						if not (key == "LeftUpperArm" or key == "LeftLowerArm" or key == "LeftHand") then
+							expect(transforms[key] == below[key], "untouched: " .. key)
+						end
+					end
+					local frames = kinematics(s, body, transforms)
+					-- Shield centre and normal as welded by EquipmentVisualDefs.WoodenShield, seen from the torso.
+					local shield = frames.UpperTorso:Inverse()
+						* frames.LeftLowerArm
+						* CFrame.new(0, 0, -0.7 * scale)
+					expect(math.abs(shield.X) < 0.6 * scale, "in front of the body, x " .. shield.X)
+					expect(shield.Y > 0 and shield.Y < 0.8 * scale, "chest height, y " .. shield.Y)
+					expect(shield.Z < -0.6 * scale, "ahead of the chest, z " .. shield.Z)
+					local ahead = shield * CFrame.new(1, 0, 0)
+					expect(math.abs(ahead.Z - shield.Z) > 0.99, "the disc faces the front")
+				end
+			end
+			local below = CFrame.new(0, 0.1, 0)
+			expect(sameFrame(pose.applyBlock(0, "LeftUpperArm", below), below, 1e-6), "weight 0 = below")
+			expect(sameFrame(pose.applyBlock(0 / 0, "LeftUpperArm", below), below, 1e-6), "NaN weight")
+		end,
+	},
+	{
+		name = "EldoriaMovementPose client: EldoriaBlocking raises the left arm for every player, also crouched, until lowered or dead",
+		run = function(s)
+			local own, other = newCharacter(s), newCharacter(s)
+			own.attributes.EldoriaBlocking = true -- already blocking on first sight
+			local client = newClient(s, { newPlayer(own), newPlayer(other) })
+			local target = s.pose.applyBlock(1, "LeftLowerArm", s.CFrame.identity)
+			other.set("EldoriaSneaking", true)
+			other.set("EldoriaBlocking", true)
+			client.frames(60)
+			for _, character in ipairs({ own, other }) do
+				expect(sameFrame(character.joints.LeftLowerArm.Transform, target, 1e-4), "arm raised")
+			end
+			expect(other.joints.LowerTorso.Transform.Y < -0.4, "still crouched")
+			expect(own.joints.RightUpperArm.Transform == s.CFrame.identity, "sword arm free")
+			dodge(client, own, 1, 0.25)
+			client.frames(10)
+			expect(not sameFrame(own.joints.LeftLowerArm.Transform, target, 0.1), "the roll wins")
+			client.frames(30)
+			expect(sameFrame(own.joints.LeftLowerArm.Transform, target, 1e-4), "and hands back")
+			own.set("EldoriaBlocking", false)
+			client.frames(2)
+			expect(own.joints.LeftLowerArm.Transform ~= s.CFrame.identity, "lowers smoothly")
+			other.humanoid.Health = 0
+			local fallen = other.joints.LeftLowerArm.Transform
+			client.frames(60)
+			expect(own.joints.LeftLowerArm.Transform == s.CFrame.identity, "restored")
+			expect(other.joints.LeftLowerArm.Transform == fallen, "a dead body keeps the pose")
+			expect(#client.signal.connections == 0, "nothing left running")
+		end,
+	},
+	{
+		name = "EldoriaMovementPose client: a block waits for the arm, survives replaced joints and shares the wait with the crouch",
+		run = function(s)
+			local character = newCharacter(s)
+			local client = newClient(s, { newPlayer(character) })
+			local arm = character:FindFirstChild("LeftLowerArm")
+			local old = character.joints.LeftLowerArm
+			table.clear(arm.children)
+			old.Parent = nil
+			character.set("EldoriaSneaking", true) -- runs without the arm
+			character.set("EldoriaBlocking", true)
+			character.set("EldoriaSneaking", false)
+			expect(
+				#character.DescendantAdded.connections == 1,
+				"the crouch does not end the wait of the block"
+			)
+			client.frames(60)
+			character.joints.LeftLowerArm = newJoint(s, arm, "LeftElbow", character.body.LeftLowerArm)
+			character.DescendantAdded:fire()
+			client.runDelayed()
+			client.frames(60)
+			expect(character.joints.LeftLowerArm.Transform ~= s.CFrame.identity, "raised once complete")
+			expect(#character.DescendantAdded.connections == 0, "wait ended")
+			table.clear(arm.children)
+			character.joints.LeftLowerArm.Parent = nil
+			character.joints.LeftLowerArm = newJoint(s, arm, "LeftElbow", character.body.LeftLowerArm)
+			client.frames(2)
+			local target = s.pose.applyBlock(1, "LeftLowerArm", s.CFrame.identity)
+			expect(sameFrame(character.joints.LeftLowerArm.Transform, target, 1e-3), "weight kept")
+			table.clear(arm.children)
+			character.joints.LeftLowerArm.Parent = nil
+			client.frames(2)
+			expect(#character.DescendantAdded.connections == 1, "waiting again")
+			character.set("EldoriaBlocking", false)
+			expect(#character.DescendantAdded.connections == 0, "lowering ends the wait")
+		end,
+	},
+	{
 		name = "EldoriaMovementPose client: rolls once per new fresh sequence, in the latched direction",
 		run = function(s)
 			local own, other = newCharacter(s), newCharacter(s)
@@ -833,6 +935,7 @@ local cases: { Case } = {
 				'script.Parent:WaitForChild("CharacterJointWriter", 10)',
 				"CharacterJointWriter.forCharacter(character)",
 				'"EldoriaSneaking"',
+				'"EldoriaBlocking"',
 				'"EldoriaDodgeSeq"',
 				"DodgeDash.DEFAULTS.staleWindow",
 				"Players.PlayerRemoving:Connect",

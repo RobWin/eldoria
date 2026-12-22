@@ -1,12 +1,13 @@
 --[[
-	Eldoria - visible crouch and dodge roll (client presentation only, every player's character).
-	Reads the server-published character attributes: EldoriaSneaking (crouch as long as it is set) and EldoriaDodgeSeq (one
+	Eldoria - visible crouch, dodge roll and shield block (client presentation only, every player's character).
+	Reads the server-published character attributes: EldoriaSneaking (crouch as long as it is set), EldoriaBlocking (left
+	arm with the shield raised as long as it is set) and EldoriaDodgeSeq (one
 	roll per increase; Until/Duration gate freshness and length like the dash in EldoriaDodge). Nothing is sent
 	to the server and no gameplay value is changed. Joint Transforms do not replicate, so each client poses all
 	characters itself through the one CharacterJointWriter per character (forCharacter).
 
 	Layers: crouch upper body (order 50, under the melee swing), crouch root and legs (110, over it),
-	roll (200). The pose maths is in shared/Eldoria/MovementPose; bodies are measured each time a layer starts.
+	block arm (150), roll (200). The pose maths is in shared/Eldoria/MovementPose; bodies are measured each time a layer starts.
 	The roll is VISUAL ONLY: it lasts 0.4 - 0.6 s, longer than the 0.35 s i-frames and the 0.25 s dash.
 	Death stops the layers without restoring the upright pose (writer rule); EldoriaDeathRagdoll takes over.
 	Non-R15 bodies (missing joints) are skipped. Studio-checked on one local avatar only. See docs/MELEE-ANIMATION.md.
@@ -26,6 +27,7 @@ end
 local CharacterJointWriter = require(writerModule)
 
 local SNEAK_ATTRIBUTE = "EldoriaSneaking"
+local BLOCK_ATTRIBUTE = "EldoriaBlocking"
 local SEQ_ATTRIBUTE = "EldoriaDodgeSeq"
 local UNTIL_ATTRIBUTE = "EldoriaDodgeUntil"
 local DURATION_ATTRIBUTE = "EldoriaDodgeDuration"
@@ -120,6 +122,14 @@ local function stopRoll(session)
 	end
 end
 
+local function stopBlock(session)
+	local block = session.block
+	session.block = nil
+	if block then
+		block.body.writer:removeLayer(block.layer)
+	end
+end
+
 local function stopRetry(session)
 	if session.retryConnection then
 		session.retryConnection:Disconnect()
@@ -132,8 +142,19 @@ local function stopRetry(session)
 end
 
 local startCrouch
+local startBlock
 
--- The body is incomplete while sneaking: try again after new descendants arrived (debounced, no polling).
+-- Ends the wait for a complete body unless a crouch or a block still needs one.
+local function releaseRetry(session)
+	local character = session.character
+	local crouchWaits = not session.crouch and character:GetAttribute(SNEAK_ATTRIBUTE) == true
+	local blockWaits = not session.block and character:GetAttribute(BLOCK_ATTRIBUTE) == true
+	if not (character.Parent and (crouchWaits or blockWaits)) then
+		stopRetry(session)
+	end
+end
+
+-- The body is incomplete while sneaking or blocking: try again after new descendants arrived (debounced, no polling).
 local function awaitBody(session)
 	if session.retryConnection then
 		return
@@ -145,6 +166,7 @@ local function awaitBody(session)
 		session.retryTask = task.delay(RETRY_DELAY, function()
 			session.retryTask = nil
 			startCrouch(session, 0)
+			startBlock(session, 0)
 		end)
 	end)
 end
@@ -183,7 +205,7 @@ end
 function startCrouch(session, weight)
 	local character = session.character
 	if session.crouch or not character.Parent or character:GetAttribute(SNEAK_ATTRIBUTE) ~= true then
-		stopRetry(session)
+		releaseRetry(session)
 		return
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -197,9 +219,9 @@ function startCrouch(session, weight)
 		awaitBody(session)
 		return
 	end
-	stopRetry(session)
 	local crouch = { body = body, weight = weight, speed = 0, clock = os.clock() }
 	session.crouch = crouch
+	releaseRetry(session)
 	local function apply(key, below)
 		return MovementPose.applyCrouch(body.rig, crouch.weight, key, below)
 	end
@@ -215,6 +237,69 @@ function startCrouch(session, weight)
 		order = MovementPose.LOWER_ORDER,
 		joints = subset(body.joints, true),
 		apply = apply,
+	})
+end
+
+-- ========================= Shield block =========================
+
+local function blockFrame(session, block)
+	if session.block ~= block then
+		return
+	end
+	local character = session.character
+	if not living(character) then
+		stopBlock(session)
+		return
+	end
+	if not intact(character, block.body) then
+		stopBlock(session)
+		startBlock(session, block.weight)
+		return
+	end
+	local now = os.clock()
+	local blocking = character:GetAttribute(BLOCK_ATTRIBUTE) == true
+	block.weight =
+		MovementPose.approach(block.weight, if blocking then 1 else 0, now - block.clock, WEIGHT_TIME)
+	block.clock = now
+	if not blocking and block.weight <= 0 then
+		stopBlock(session)
+	end
+end
+
+function startBlock(session, weight)
+	local character = session.character
+	if session.block or not character.Parent or character:GetAttribute(BLOCK_ATTRIBUTE) ~= true then
+		releaseRetry(session)
+		return
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.Health <= 0 then
+		stopRetry(session)
+		return
+	end
+	local body = living(character) and resolveBody(character)
+	if not (body and body.joints.LeftUpperArm and body.joints.LeftLowerArm) then
+		awaitBody(session)
+		return
+	end
+	local joints = {}
+	for key, joint in pairs(body.joints) do
+		if MovementPose.isBlockPart(key) then
+			joints[key] = joint
+		end
+	end
+	local block = { body = body, weight = weight, clock = os.clock() }
+	session.block = block
+	releaseRetry(session)
+	block.layer = body.writer:addLayer({
+		order = MovementPose.BLOCK_ORDER,
+		joints = joints,
+		step = function()
+			blockFrame(session, block)
+		end,
+		apply = function(key, below)
+			return MovementPose.applyBlock(block.weight, key, below)
+		end,
 	})
 end
 
@@ -291,6 +376,7 @@ end
 local function stopPoses(session)
 	stopRetry(session)
 	stopRoll(session)
+	stopBlock(session)
 	stopCrouch(session)
 end
 
@@ -333,6 +419,12 @@ local function onCharacter(player, character)
 	)
 	table.insert(
 		session.connections,
+		character:GetAttributeChangedSignal(BLOCK_ATTRIBUTE):Connect(function()
+			startBlock(session, 0) -- no-op when not blocking; a raised arm lowers by itself
+		end)
+	)
+	table.insert(
+		session.connections,
 		character:GetAttributeChangedSignal(SEQ_ATTRIBUTE):Connect(function()
 			local seq = sequenceOf(character)
 			local increased = seq > session.lastSeq
@@ -350,10 +442,12 @@ local function onCharacter(player, character)
 				stopPoses(session)
 			else
 				startCrouch(session, 0)
+				startBlock(session, 0)
 			end
 		end)
 	)
 	startCrouch(session, 0)
+	startBlock(session, 0)
 end
 
 local function onPlayer(player)
