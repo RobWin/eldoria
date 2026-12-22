@@ -26,6 +26,7 @@ local Port = require(script.Parent.EldoriaSurvivorCorePort) -- started by Eldori
 
 local PROMPT_DISTANCE = 10
 local USE_DISTANCE = 14 -- a little more than the prompt, so a step back does not break the panel
+local REFRESH_DELAY = 0.2 -- inventory changes within this time give one state update
 local CHEST_SIZE = Vector3.new(4, 2.5, 2.5)
 local FALLBACK_POSITION = Vector3.new(0, 10, 0)
 
@@ -107,6 +108,9 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 	end,
 })
 
+-- [player] = { view = last state sent, queued }; created only by the prompt.
+local watched = {}
+
 local function watch(player)
 	session.join(player)
 	for _, attribute in ipairs({ "EldoriaStarterKit", "EldoriaLoadState" }) do
@@ -116,6 +120,9 @@ local function watch(player)
 	end
 end
 Players.PlayerRemoving:Connect(session.leave)
+Players.PlayerRemoving:Connect(function(player)
+	watched[player] = nil
+end)
 Players.PlayerAdded:Connect(watch)
 for _, player in ipairs(Players:GetPlayers()) do
 	watch(player)
@@ -139,8 +146,38 @@ end
 requestRemote.OnServerEvent:Connect(function(player, request)
 	local result = session.handle(player, request)
 	result.kind = "result"
+	if result.state and watched[player] then
+		watched[player].view = result.state
+	end
 	updateRemote:FireClient(player, result)
 end)
+
+-- Shown numbers follow the inventory. The event can fire inside a running withdraw, so the handler
+-- only marks the player; the view is read later.
+local inventoryChanged = ServerStorage:WaitForChild("EldoriaInventoryChanged", 30)
+if inventoryChanged then
+	inventoryChanged.Event:Connect(function(player)
+		local entry = watched[player]
+		if entry == nil or entry.queued then
+			return
+		end
+		entry.queued = true
+		task.delay(REFRESH_DELAY, function()
+			if watched[player] ~= entry then
+				return -- left, or opened the chest again
+			end
+			entry.queued = false
+			local view = session.view(player)
+			if view == nil or SettlementSession.sameView(entry.view, view) then
+				return
+			end
+			entry.view = view
+			updateRemote:FireClient(player, { kind = "state", state = view })
+		end)
+	end)
+else
+	warn("[Eldoria] settlement: EldoriaInventoryChanged missing; the panel updates on actions only.")
+end
 
 -- ========================= CHEST =========================
 
@@ -189,7 +226,15 @@ local function buildChest()
 	prompt.MaxActivationDistance = PROMPT_DISTANCE
 	prompt.Parent = part
 	prompt.Triggered:Connect(function(player)
-		updateRemote:FireClient(player, { kind = "open", state = session.view(player) })
+		if player.Parent ~= Players then
+			return
+		end
+		local view = session.view(player)
+		watched[player] = { view = view, queued = false }
+		updateRemote:FireClient(
+			player,
+			{ kind = "open", state = view, position = part.Position, range = USE_DISTANCE }
+		)
 	end)
 
 	chest = part

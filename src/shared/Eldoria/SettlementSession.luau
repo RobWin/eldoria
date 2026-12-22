@@ -95,6 +95,39 @@ local function validInteger(n: any, min: number, max: number): boolean
 	return type(n) == "number" and n == n and n >= min and n <= max and n % 1 == 0
 end
 
+-- Deep equality of two views, so an unchanged state is not sent (a redraw destroys the buttons).
+function SettlementSession.sameView(a: any, b: any): boolean
+	if a == b then
+		return true
+	elseif type(a) ~= "table" or type(b) ~= "table" then
+		return false
+	end
+	for key, value in pairs(a) do
+		if not SettlementSession.sameView(value, b[key]) then
+			return false
+		end
+	end
+	for key in pairs(b) do
+		if a[key] == nil then
+			return false
+		end
+	end
+	return true
+end
+
+-- view.cost -> true when every material is there. Display only: upgrade is checked again.
+function SettlementSession.canAfford(cost: any): boolean
+	if type(cost) ~= "table" then
+		return false -- highest level
+	end
+	for _, entry in ipairs(cost) do
+		if entry.have < entry.count then
+			return false
+		end
+	end
+	return true
+end
+
 -- settlement = the Settlement module, getItem = ItemData.Get, port = see the header.
 function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any): any
 	local session: any = {}
