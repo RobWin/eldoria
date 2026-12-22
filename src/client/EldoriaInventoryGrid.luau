@@ -71,6 +71,8 @@ local PAD = 10
 local TITLE_H = 28
 local BUTTON_ROW_H = 30
 local INFO_H = 20
+local CAP_BAR_W = 130
+local CAP_BAR_H = 16
 local THROTTLE_RATE = 8 -- commands per second the client allows itself (the server allows about 10)
 local THROTTLE_BURST = 4
 local HOVER_OK = Color3.fromRGB(110, 190, 100)
@@ -96,7 +98,7 @@ function Grid.init(opts)
 	local cellSize = CELL_MAX
 	local builtCols, builtRows = 0, 0
 	local hoverCx, hoverCy = nil, nil
-	local rootFrame, content, gridFrame, hitLayer, hoverFrame, stackLayer, infoLabel, rotateBtn, dropBtn
+	local rootFrame, content, gridFrame, hitLayer, hoverFrame, stackLayer, infoLabel, capBar, rotateBtn, dropBtn
 
 	local controller = {}
 	local lootPanel = nil -- EldoriaLootPanel controller (G4b); nil when it failed to load
@@ -159,7 +161,26 @@ function Grid.init(opts)
 	local lootModule = script.Parent:FindFirstChild("EldoriaLootPanel")
 	if lootModule then
 		local ok, result = pcall(function()
-			return require(lootModule).init({ gui = gui, kit = kit, onToast = onToast, send = send })
+			return require(lootModule).init({
+				gui = gui,
+				kit = kit,
+				onToast = onToast,
+				send = send,
+				-- closures: rootFrame does not exist yet and is rebuilt when the grid size changes
+				isOverOwnInventory = function(x, y)
+					if not (rootFrame and rootFrame.Visible) then
+						return false
+					end
+					local pos, size = rootFrame.AbsolutePosition, rootFrame.AbsoluteSize
+					return UiLayout.pointInRect(x, y, { x = pos.X, y = pos.Y, w = size.X, h = size.Y })
+				end,
+				gridRightEdge = function()
+					if not (rootFrame and rootFrame.Visible) then
+						return nil
+					end
+					return rootFrame.AbsolutePosition.X + rootFrame.AbsoluteSize.X
+				end,
+			})
 		end)
 		if ok then
 			lootPanel = result
@@ -181,14 +202,93 @@ function Grid.init(opts)
 		end
 	end
 
-	-- The equipment panel follows the grid frame, but yields to an open loot window.
-	local function syncEquip()
-		if not equipPanel then
+	-- The avatar portrait (client presentation only) is its own small frame; it is optional like the panels.
+	local portrait = nil -- EldoriaAvatarPortrait controller; nil when it failed to load
+	local portraitModule = script.Parent:FindFirstChild("EldoriaAvatarPortrait")
+	if portraitModule then
+		local ok, result = pcall(function()
+			return require(portraitModule).init({ gui = gui, kit = kit })
+		end)
+		if ok then
+			portrait = result
+		else
+			warn("[InventoryGrid] avatar portrait unavailable: " .. tostring(result))
+		end
+	end
+
+	-- Screen rect of the grid frame from Position, AnchorPoint and the gui size (not AbsolutePosition,
+	-- which can be stale right after Position was set); same formula as EldoriaEquipmentPanel.place().
+	local function gridScreenRect()
+		if not (rootFrame and rootFrame.Visible) then
+			return nil
+		end
+		local view = gui.AbsoluteSize
+		local pos, size, anchor = rootFrame.Position, rootFrame.Size, rootFrame.AnchorPoint
+		local w = size.X.Scale * view.X + size.X.Offset
+		local h = size.Y.Scale * view.Y + size.Y.Offset
+		return {
+			x = pos.X.Scale * view.X + pos.X.Offset - anchor.X * w,
+			y = pos.Y.Scale * view.Y + pos.Y.Offset - anchor.Y * h,
+			w = w,
+			h = h,
+		}
+	end
+
+	local function syncPortraitUnsafe()
+		if not portrait then
 			return
 		end
-		local gridVisible = rootFrame ~= nil and rootFrame.Visible
-		local lootOpen = lootPanel ~= nil and lootPanel.isOpen()
-		equipPanel.setShown(gridVisible and not lootOpen)
+		local gridRect = gridScreenRect()
+		local lootRect = if lootPanel then lootPanel.rect() else nil
+		local equipRect = if equipPanel then equipPanel.rect() else nil
+		local view = gui.AbsoluteSize
+		-- Docked iff the character window exists AND is shown (grid visible, loot closed); never into a hidden
+		-- panel. Otherwise standalone beside the windows (equipRect is nil while the panel is hidden).
+		local host, figureW, figureH = nil, 0, 0
+		if equipPanel and equipRect then
+			host, figureW, figureH = equipPanel.figureHost()
+		end
+		if host then
+			portrait.setTarget({ host = host, w = figureW, h = figureH })
+		else
+			portrait.setTarget({
+				rect = UiLayout.portraitRect(
+					view.X,
+					view.Y,
+					UiLayout.PORTRAIT_ASPECT,
+					UiLayout.PORTRAIT_PREF_H,
+					UiLayout.PORTRAIT_MIN_H,
+					gridRect,
+					equipRect,
+					lootRect
+				),
+			})
+		end
+		portrait.setActive(gridRect ~= nil or lootRect ~= nil)
+	end
+
+	-- The portrait is cosmetic: an error in it must never reach the grid or loot handlers.
+	local function syncPortrait()
+		local ok, err = pcall(syncPortraitUnsafe)
+		if not ok then
+			warn("[InventoryGrid] avatar portrait sync failed: " .. tostring(err))
+		end
+	end
+
+	-- The equipment panel follows the grid frame, but yields to an open loot window.
+	local function syncEquip()
+		if lootPanel then
+			lootPanel.onLayoutChanged() -- the loot window keeps clear of the visible grid
+		end
+		if equipPanel then
+			if rootFrame then
+				equipPanel.place(rootFrame) -- re-clamp into the (possibly resized) view; place() is pure maths
+			end
+			local gridVisible = rootFrame ~= nil and rootFrame.Visible
+			local lootOpen = lootPanel ~= nil and lootPanel.isOpen()
+			equipPanel.setShown(gridVisible and not lootOpen)
+		end
+		syncPortrait()
 	end
 
 	-- ----- drawing -----
@@ -236,11 +336,46 @@ function Grid.init(opts)
 		hoverFrame.Visible = true
 	end
 
+	-- Rarity look per stack: instanceId -> { frame, rarity }. Rebuilt on every redraw (frames are destroyed).
+	local stackFrames = {}
+	local hoveredStackId = nil
+
+	local function stackState(id)
+		if id == model.selectedId then
+			return "selected"
+		elseif id == hoveredStackId then
+			return "hover"
+		end
+		return "normal"
+	end
+
+	local function styleStack(id)
+		local entry = stackFrames[id]
+		if entry then
+			kit.styleCell(entry.frame, entry.rarity, stackState(id), { corner = 5 })
+		end
+	end
+
+	local function setHoveredStack(id)
+		if id == hoveredStackId then
+			return
+		end
+		local old = hoveredStackId
+		hoveredStackId = id
+		if old then
+			styleStack(old)
+		end
+		if id then
+			styleStack(id)
+		end
+	end
+
 	local function redrawStacks()
 		clearChildren(stackLayer)
+		stackFrames = {}
+		hoveredStackId = nil
 		hoverCx, hoverCy = nil, nil -- stacks changed under the cursor; recompute on the next move
 		for _, s in ipairs(model.stacks) do
-			local selected = s.instanceId == model.selectedId
 			local f = Instance.new("Frame")
 			f.Name = "Stack"
 			f.BackgroundColor3 = rgb(palette.panel)
@@ -250,11 +385,8 @@ function Grid.init(opts)
 			local corner = Instance.new("UICorner")
 			corner.CornerRadius = UDim.new(0, 5)
 			corner.Parent = f
-			local stroke = Instance.new("UIStroke")
-			stroke.Color = rgb(if selected then palette.accent else palette.border)
-			stroke.Thickness = if selected then 2 else 1
-			stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			stroke.Parent = f
+			stackFrames[s.instanceId] = { frame = f, rarity = kit.rarityOf(s.itemId) }
+			styleStack(s.instanceId)
 
 			-- A square icon area centred in the footprint; drawIcon needs a square container.
 			local side = math.min(s.w, s.h) * cellSize + (math.min(s.w, s.h) - 1) * GAP - 8
@@ -291,6 +423,11 @@ function Grid.init(opts)
 		end
 		showHover(nil)
 		setInfo(infoForSelection())
+		if capBar then
+			local cap = UiLayout.capacitySummary(model.stacks, model.cols, model.rows)
+			capBar.setColor(UiTheme.capacityColor(cap.level))
+			capBar.setFraction(cap.fraction, cap.text)
+		end
 		if rotateBtn then
 			rotateBtn.TextTransparency = if UiLayout.invSelected(model) then 0 else 0.55
 			dropBtn.TextTransparency = rotateBtn.TextTransparency
@@ -300,6 +437,8 @@ function Grid.init(opts)
 	-- (Re)builds the panel frame and the empty cells when the grid size from the snapshot changes.
 	local function buildFrame()
 		local visible = rootFrame ~= nil and rootFrame.Visible
+		stackFrames = {}
+		hoveredStackId = nil
 		if rootFrame then
 			rootFrame:Destroy()
 		end
@@ -369,16 +508,14 @@ function Grid.init(opts)
 
 		local function cellAt(input)
 			local origin = hitLayer.AbsolutePosition
-			return UiLayout.cellFromPoint(
-				0,
-				0,
-				cellSize,
-				GAP,
-				input.Position.X - origin.X,
-				input.Position.Y - origin.Y,
-				model.cols,
-				model.rows
-			)
+			local px = input.Position.X - origin.X
+			local py = input.Position.Y - origin.Y
+			local cx, cy = UiLayout.cellFromPoint(0, 0, cellSize, GAP, px, py, model.cols, model.rows)
+			if cx ~= nil then
+				return cx, cy
+			end
+			-- A gap inside a multi-cell stack still belongs to that stack.
+			return UiLayout.stackCellFromGapPoint(model.stacks, cellSize, GAP, px, py)
 		end
 
 		hitLayer.InputChanged:Connect(function(input)
@@ -391,13 +528,17 @@ function Grid.init(opts)
 			end
 			hoverCx, hoverCy = cx, cy
 			if cx == nil then
+				setHoveredStack(nil)
 				showHover(nil)
 			else
+				local under = UiLayout.stackAt(model.stacks, cx, cy)
+				setHoveredStack(if under then under.instanceId else nil)
 				showHover(UiLayout.invPlan(model, cx, cy))
 			end
 		end)
 		hitLayer.MouseLeave:Connect(function()
 			hoverCx, hoverCy = nil, nil
+			setHoveredStack(nil)
 			showHover(nil)
 		end)
 		hitLayer.InputBegan:Connect(function(input)
@@ -478,12 +619,29 @@ function Grid.init(opts)
 		infoLabel.Name = "Info"
 		infoLabel.BackgroundTransparency = 1
 		infoLabel.Position = UDim2.fromOffset(PAD, TITLE_H + PAD + gridH + PAD + BUTTON_ROW_H)
-		infoLabel.Size = UDim2.fromOffset(gridW, INFO_H)
+		infoLabel.Size = UDim2.fromOffset(gridW - CAP_BAR_W - 8, INFO_H) -- hint left, capacity bar right
 		infoLabel.Font = Enum.Font.Gotham
 		infoLabel.TextSize = 12
 		infoLabel.TextColor3 = rgb(palette.textDim)
 		infoLabel.TextXAlignment = Enum.TextXAlignment.Left
+		infoLabel.TextWrapped = false -- one line; a long hint ends in "..." before the capacity bar
+		infoLabel.TextTruncate = Enum.TextTruncate.AtEnd
 		infoLabel.Parent = rootFrame
+
+		-- Capacity bar (used / total cells) in the same info row, right-aligned; redrawStacks updates it.
+		capBar = kit.bar({
+			parent = rootFrame,
+			name = "CapacityBar",
+			size = UDim2.fromOffset(CAP_BAR_W, CAP_BAR_H),
+			position = UDim2.fromOffset(
+				PAD + gridW,
+				TITLE_H + PAD + gridH + PAD + BUTTON_ROW_H + (INFO_H - CAP_BAR_H) // 2
+			),
+			anchorPoint = Vector2.new(1, 0),
+			color = UiTheme.capacityColor("normal"),
+			textSize = 11,
+			valueScale = 1,
+		})
 
 		builtCols, builtRows = model.cols, model.rows
 	end
@@ -591,6 +749,8 @@ function Grid.init(opts)
 		syncEquip()
 	end
 
+	table.insert(connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncEquip))
+
 	table.insert(
 		connections,
 		UserInputService.InputBegan:Connect(function(input, processed)
@@ -615,6 +775,11 @@ function Grid.init(opts)
 		if lootPanel then
 			lootPanel.destroy()
 			lootPanel = nil
+		end
+		-- The portrait first: it may be docked inside the equipment panel's figure host.
+		if portrait then
+			portrait.destroy()
+			portrait = nil
 		end
 		if equipPanel then
 			equipPanel.destroy()
