@@ -41,7 +41,7 @@ Magic staff (cast gesture, held stance): scope and open decisions in [CASTING-AN
 - `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; creates one writer per character and
   injects it into `MeleeAnimator.new` (otherwise unchanged).
 - `ItemData.weaponType` (`sword` or `axe`) selects the config; pickaxe, staff and others have none and keep `toolslash`.
-  `MeleeAnimations`, `MeleePoseData` and `WeaponGrips` also define `hammer`, `spear` and `dagger`, but no item carries any of them yet (see Warhammer, Spear and Dagger below).
+  `MeleeAnimations`, `MeleePoseData` and `WeaponGrips` also define `hammer`, `spear` and `dagger`, and 36 placeholder items now carry them (`WeaponDefs`, docs/WEAPON-ITEMS.md; prototype builds until a mesh id exists; see Warhammer, Spear and Dagger below).
 
 ## Procedural driver (runtime default)
 
@@ -97,7 +97,7 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
 - Use: `makeToolInstance` in `src/server/EldoriaServer.server.luau` composes
   `CFrame.new(gripPosX, gripPosY, gripPosZ) * CFrame.Angles(rad(gripPitchDeg), 0, 0)` in the two prototype branches
   only: the prototype sword branch, and the generic prototype branch gated by `weaponType ~= nil` (pickaxe and
-  staff still get no Grip). The Grip stays pitch-only (no roll). `MeleePoseDriver` does not require it.
+  staff still get no Grip). The type grip stays pitch-only (no roll); an optional per-item override (`WeaponGrips.byItem`, empty today, `WeaponGrips.getForItem`) may add `gripRollDeg`, composed as `CFrame.new(pos) * CFrame.Angles(0, 0, roll) * CFrame.Angles(pitch, 0, 0)` so the roll does not swing the blade (first planned use: orc cleaver, roll 180, only when that item exists). `MeleeAnimations.itemAnimationType` (empty) + `typeFor` aliases an item to another animation set. Hammer, spear and dagger items now exist (36 placeholder items, `WeaponDefs`) and use simple prototype builds until a mesh id is entered; none of this is verified in Studio. `MeleePoseDriver` does not require it.
 - Hold contract of the Approved-template branch (`VisualAssets.GetWeapon`, unchanged): the template's own
   `Tool.Grip` is kept as authored and `WeaponGrips` is NOT applied. An imported weapon must therefore bring a Grip
   that puts its blade along the Handle's -Z with the same tilt rule (pitch + 90 from the hand's vertical) and the
@@ -149,7 +149,7 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   frozen pre-twist sword_2 data), tolerance 2 deg; totals 51.2 / 59.9 deg. The sampling phase alone moves the
   model by up to 7 deg (sword_1 28.4-35.1, sword_2 43.8-47.5). Limit checked on the current twisted sword_2:
   <= 45 deg/frame over the whole step and separately over the recovery (29.4).
-- Axe (prototype, `weaponType == "axe"` only; pickaxe and staff, and future `hammer` or `spear` items, keep the 1x1x4 + 0.6x0.6x2 build): handle 1x1x4 ->
+- Axe (prototype, `weaponType == "axe"` only; pickaxe and staff, keep the 1x1x4 + 0.6x0.6x2 build): handle 1x1x4 ->
   0.35 x 0.35 x 2.8 (4c555f7 -> f6ef170) -> 0.35 x 0.35 x 1.7 (this slice), head ("Blade") 0.45 x 0.45 x 1.0 at
   z -1.9 -> -1.35, `gripPosZ` 1.0 -> 0 -> 0.55. The right hand still has the head tip 2.4 studs in front of it, but
   the handle now ends 0.3 behind it (was 1.4), because Studio measured the butt touching the body. Consequence: the
@@ -317,20 +317,16 @@ Server damage code, `ItemData`, icons, loot and prices are unchanged; `hitDelay`
   impact hold <= 15 deg; recovery longer than axe and sword_3; wind-up counter-rotation larger than the axe) are
   pinned as ranges, not copied from the output. In-memory mutations (hand rx -80 / -30, CubicV2 first segment,
   hold = settle arm, a leg key, `LowerTorso` z -0.5, `gripPosZ` 0, shallower wind-up) each fail a hammer case.
-- Unreachable until an item exists: no `ItemData` entry has `weaponType = "hammer"`. If one is added, the
-  generic `makeToolInstance` branch would build the 1x1x4 handle + 0.6x0.6x2 tip prototype (not the assumed
-  geometry above) with this grip; that build was never checked against these keys.
+- Reachable since WeaponDefs (36 placeholder items, docs/WEAPON-ITEMS.md; originally `ItemData` had no `weaponType = "hammer"`): the
+  `makeToolInstance` builds a dedicated hammer prototype (1.7 haft + head of at most 1.1 studs, `WeaponDefs.prototypeParts`) with this grip; it was only checked offline, never in Studio.
 - NOT VERIFIED: anything in Studio (look, real-time feel, weight, wrist spin, trail); clearance to the character's
-  own head (the offline model has no Head frame); knees and legs (not keyed, idle/run stance assumed); no item, no
-  mesh, no server prototype; the geometry is a prototype assumption; the model error E was calibrated on the
+  own head (the offline model has no Head frame); knees and legs (not keyed, idle/run stance assumed); no mesh; the geometry is a prototype assumption; the model error E was calibrated on the
   sword/axe only.
 
 ## Spear (presentation data only, offline FK evidence)
 
 weaponType `"spear"` exists as client presentation data only: `WeaponGrips.byType.spear`, three procedural steps in
-`MeleePoseData` / `MeleeAnimations.weapons.spear` (`resetAfter` 1.2). There is NO spear item, model or icon, so
-nothing selects it yet: `EldoriaCombat.client.luau` (about :83-84) passes `item.weaponType` to the animator and no
-catalog item has `weaponType = "spear"`. Server reach, damage and cooldown are unchanged
+`MeleePoseData` / `MeleeAnimations.weapons.spear` (`resetAfter` 1.2). Spear items now exist (`WeaponDefs`, placeholder prototype build, no model uploaded): `EldoriaCombat.client.luau` (about :83-84) passes `item.weaponType` to the animator and catalog items with `weaponType = "spear"` now select it. Server reach, damage and cooldown are unchanged
 (`Adapter.MELEE_RANGE = 9`, pinned in `tests/shared/WeaponGripCases.luau`). The `ItemData.luau:9` comment
 (`"sword" | "axe"`) is stale (it never listed the spear) and was left untouched on purpose.
 
@@ -686,8 +682,7 @@ were not iterated.
 ## Dagger (presentation data only)
 
 Added: `WeaponGrips.byType.dagger`, `MeleePoseData.animations.dagger` (3 steps) and `MeleeAnimations.weapons.dagger`.
-There is NO `ItemData` dagger item, no model, no server change, no loot/price/balance change: the data is ready for a
-future item with `weaponType = "dagger"`.
+`ItemData` now has 20 placeholder dagger items (`WeaponDefs`, docs/WEAPON-ITEMS.md), no model yet (prototype build), with drops and chest loot; the pose data applies to them.
 
 - Grip: `gripPitchDeg -70`, `gripPosX/Y/Z 0` (same pitch as the sword; short blade, the code-mesh path ignores posZ).
 - Design: low crouching stance (UpperTorso rx -10..-20, LowerTorso y >= -0.10 and z >= -0.40; legs are not keyed, so

@@ -15,6 +15,9 @@ type Catalog = {
 }
 type Case = { name: string, run: (Catalog) -> () }
 
+local WEAPON_TYPES: { [string]: boolean } =
+	{ sword = true, axe = true, bow = true, hammer = true, spear = true, dagger = true }
+
 local cases: { Case } = {
 	{
 		name = "catalog IDs resolve to valid definitions",
@@ -65,15 +68,12 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weaponType is only sword, axe or bow, on tools only, and absent on pickaxe and staff",
+		name = "weaponType is only sword, axe, bow, hammer, spear or dagger, on tools only, and absent on pickaxe and staff",
 		run = function(catalog)
 			for id, item in pairs(catalog.Items) do
 				if item.weaponType ~= nil then
 					assert(item.Type == "Tool", "weaponType on non-tool: " .. id)
-					assert(
-						item.weaponType == "sword" or item.weaponType == "axe" or item.weaponType == "bow",
-						"Invalid weaponType: " .. id
-					)
+					assert(WEAPON_TYPES[item.weaponType] == true, "Invalid weaponType: " .. id)
 				end
 			end
 			assert(catalog.Items.OldSword.weaponType == "sword", "OldSword is a sword")
@@ -129,7 +129,7 @@ local cases: { Case } = {
 				assert(def.maxStack >= 1 and def.maxStack % 1 == 0, "maxStack " .. id)
 				assert(def.Type ~= "Tool" or def.maxStack == 1, "tool never stacks " .. id)
 			end
-			assert(count == 40, "40 item ids, got " .. count)
+			assert(count == 76, "76 item ids, got " .. count)
 			local expected: { [string]: { number } } = {
 				OldSword = { 2, 4, 1 },
 				WoodenSword = { 2, 4, 1 },

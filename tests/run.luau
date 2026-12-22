@@ -6,9 +6,20 @@ local process = require("@lune/process")
 local serde = require("@lune/serde")
 
 local cases = require("./shared/CatalogCases")
+-- ItemData merges the WeaponDefs rows: its require of script.Parent.WeaponDefs is served from the environment.
+local weaponDefs = luau.load(fs.readFile("src/shared/Eldoria/WeaponDefs.luau"), {
+	debugName = "WeaponDefs",
+	injectGlobals = true,
+})()
 local catalog = luau.load(fs.readFile("src/shared/Eldoria/ItemData.luau"), {
 	debugName = "ItemData",
-	environment = { Color3 = roblox.Color3 },
+	environment = {
+		Color3 = roblox.Color3,
+		script = { Parent = { WeaponDefs = weaponDefs } },
+		require = function(module: any): any
+			return module
+		end,
+	},
 	injectGlobals = true,
 })()
 
@@ -100,7 +111,12 @@ local weaponGrips = loadPure("src/shared/Eldoria/WeaponGrips.luau", "WeaponGrips
 for _, case in ipairs(require("./shared/WeaponGripCases")) do
 	table.insert(suites, {
 		case = case,
-		subject = { grips = weaponGrips, poses = meleePoseSubject.poses, read = fs.readFile },
+		subject = {
+			grips = weaponGrips,
+			poses = meleePoseSubject.poses,
+			defs = weaponDefs,
+			read = fs.readFile,
+		},
 	})
 end
 -- Client joint writer (fake joints) and the melee differential test; client modules get a fake environment.
@@ -1317,6 +1333,31 @@ for _, case in ipairs(require("./shared/CodeWeaponVisualCases")) do
 	table.insert(suites, {
 		case = case,
 		subject = { visual = codeWeaponVisual, data = codeWeaponMeshes, read = fs.readFile },
+	})
+end
+
+-- Weapon definition rows (hammer, spear, dagger): registry spec, ItemData merge, adapter mapping, mesh entries.
+local weaponDefsSource = {
+	defs = weaponDefs,
+	registry = definitionRegistry,
+	items = catalog,
+	adapter = survivorCoreAdapter,
+	grips = weaponGrips,
+	animations = meleePoseSubject.animations,
+	poses = meleePoseSubject.poses,
+	visual = codeWeaponVisual,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/WeaponDefsCases")) do
+	table.insert(suites, { case = case, subject = weaponDefsSource })
+end
+
+-- Weapon drops: pure server-only selection over the real rows, fake random numbers.
+local weaponLoot = loadPure("src/server/WeaponLoot.luau", "WeaponLoot")
+for _, case in ipairs(require("./shared/WeaponLootCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { loot = weaponLoot, defs = weaponDefs, items = catalog, read = fs.readFile },
 	})
 end
 
