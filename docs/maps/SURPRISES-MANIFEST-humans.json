@@ -434,6 +434,128 @@
    "note": "low visibility lane; wolves hunt in it"
   }
  ],
+ "interiorProps": [
+  {
+   "id": "env-surprise-hum-barrel",
+   "lootContainer": {
+    "container": "barrel",
+    "tier": 1,
+    "defaultTable": "household"
+   },
+   "snapPoints": [
+    {
+     "name": "floor",
+     "kind": "floor"
+    },
+    {
+     "name": "loot",
+     "kind": "loot-spawn"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-hum-cottage-bed",
+   "lootContainer": null,
+   "snapPoints": [
+    {
+     "name": "wall",
+     "kind": "wall"
+    },
+    {
+     "name": "chest",
+     "kind": "loot-spawn"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-hum-cottage-hearth",
+   "lootContainer": null,
+   "snapPoints": [
+    {
+     "name": "wall",
+     "kind": "wall"
+    },
+    {
+     "name": "fire",
+     "kind": "light"
+    },
+    {
+     "name": "pot",
+     "kind": "loot-spawn"
+    },
+    {
+     "name": "stool",
+     "kind": "prop-slot"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-hum-crate-stack",
+   "lootContainer": {
+    "container": "crate",
+    "tier": 2,
+    "defaultTable": "trade goods"
+   },
+   "snapPoints": [
+    {
+     "name": "floor",
+     "kind": "floor"
+    },
+    {
+     "name": "loot",
+     "kind": "loot-spawn"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-hum-inn-bar",
+   "lootContainer": null,
+   "snapPoints": [
+    {
+     "name": "wall",
+     "kind": "wall"
+    },
+    {
+     "name": "stool L",
+     "kind": "prop-slot"
+    },
+    {
+     "name": "stool R",
+     "kind": "prop-slot"
+    },
+    {
+     "name": "counter",
+     "kind": "loot-spawn"
+    },
+    {
+     "name": "lamp",
+     "kind": "light"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-hum-smithy-anvil",
+   "lootContainer": null,
+   "snapPoints": [
+    {
+     "name": "wall",
+     "kind": "wall"
+    },
+    {
+     "name": "anvil",
+     "kind": "prop-slot"
+    },
+    {
+     "name": "coals",
+     "kind": "light"
+    },
+    {
+     "name": "barrel",
+     "kind": "loot-spawn"
+    }
+   ]
+  }
+ ],
  "sites": [
   {
    "index": 1,

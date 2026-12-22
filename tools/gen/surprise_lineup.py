@@ -35,6 +35,22 @@ NEW = {
     "orcs": ["orc-fire-altar", "orc-skull-totem", "orc-bone-pit", "orc-raider-tent", "orc-burnt-wagon", "orc-ash-cave-mouth", "orc-gibbet-cage", "orc-spiked-tower", "orc-iron-gate", "orc-siege-ram", "orc-catapult", "orc-prison-cage", "orc-forge-pit", "orc-scaffold-lift", "orc-war-brazier"],
 }
 
+# interior props and loot containers (batch 3 plus the earlier chests/racks); rendered by "<realm>:props"
+PROPS = {
+    "humans": ["hum-ornate-chest", "hum-wardrobe", "hum-reliquary", "hum-cottage-hearth", "hum-inn-bar", "hum-smithy-anvil", "hum-barrel", "hum-crate-stack", "hum-cottage-bed"],
+    "elves": ["elf-root-table", "elf-talan-bed", "elf-carved-chest", "elf-leaf-shelf"],
+    "dwarves": ["dwa-rune-chest", "dwa-weapon-rack", "dwa-ore-crates", "dwa-hall-corner", "dwa-barrel", "dwa-tool-locker", "dwa-bunk", "dwa-kitchen-hearth"],
+    "orcs": ["orc-armoury-rack", "orc-loot-chest", "orc-barrel", "orc-war-table"],
+}
+
+
+def fix_images():
+    """Appended images keep '//'-relative paths that point nowhere in an unsaved session: make them absolute."""
+    for im in bpy.data.images:
+        if im.source == "FILE" and im.filepath.startswith("//"):
+            im.filepath = str((SRC / im.filepath[2:]).resolve())
+            im.reload()
+
 
 def load_root(blend, frag, metric):
     with bpy.data.libraries.load(str(SRC / f"{blend}.blend"), link=False) as (src, dst):
@@ -61,6 +77,8 @@ def extent(keep):
 
 def main():
     realm, outdir = sys.argv[sys.argv.index("--") + 1:][:2]
+    props = realm.endswith(":props")
+    realm = realm.split(":")[0]
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
     scene = bpy.context.scene
@@ -68,10 +86,11 @@ def main():
         bpy.data.objects.remove(o)
     coll = bpy.data.collections.new("lineup")
     scene.collection.children.link(coll)
-    items = [load_root(f, fr, m) for f, fr, m in EXISTING[realm]]
+    items = [] if props else [load_root(f, fr, m) for f, fr, m in EXISTING[realm]]
     sep = len(items)
-    for n in NEW[realm]:
+    for n in (PROPS if props else NEW)[realm]:
         items.append(load_root(f"env-surprise-{n}", None, False))
+    fix_images()
     x = 0.0
     hi_z = 0.0
     labels = []
@@ -110,7 +129,7 @@ def main():
     scene.render.engine = "BLENDER_WORKBENCH"
     sh = scene.display.shading
     sh.light = "STUDIO"
-    sh.color_type = "MATERIAL"
+    sh.color_type = "TEXTURE"
     sh.show_shadows = True
     sh.show_cavity = False
     scene.display.render_aa = "8"
@@ -133,9 +152,9 @@ def main():
         scene.render.resolution_x = resx
         scene.render.resolution_y = int(resx * (hi_z * 1.25 + 4) / (cam_d.ortho_scale)) if name == "front" else 900
         scene.render.resolution_y = max(scene.render.resolution_y, 500)
-        scene.render.filepath = str(out / f"lineup-{realm}-{name}.png")
+        scene.render.filepath = str(out / f"lineup-{realm}{'-props' if props else ''}-{name}.png")
         bpy.ops.render.render(write_still=True)
-    (out / f"lineup-{realm}.txt").write_text("\n".join(f"{'NEW ' if n else 'OLD '}{nm}: x {a:.0f}..{b:.0f}" for nm, a, b, n in labels), encoding="utf-8")
+    (out / f"lineup-{realm}{'-props' if props else ''}.txt").write_text("\n".join(f"{'NEW ' if n else 'OLD '}{nm}: x {a:.0f}..{b:.0f}" for nm, a, b, n in labels), encoding="utf-8")
 
 
 main()

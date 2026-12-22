@@ -248,3 +248,39 @@ Human interior props (chests, wardrobe, lockbox, reliquary, ...) are planned onl
 | `hum-ornate-chest`, `hum-wardrobe`, `hum-reliquary` | humans | noble chest, farmhouse wardrobe, chapel reliquary |
 
 Dwarf gate portal, recess funnel, king statue, rock stairs, chasm bridge, forge unit and vault door from the research notes were already built in the previous round (section 9). Still open: dwarf arched hall corner pieces, human cottage/inn props, elf interior props, orc armoury and longhouse props.
+
+
+## 13. Batch 3 (2026-12-22): trim sheets, lean-and-spike pass, interior props, king-statue LOD1
+
+**Trim sheets (all 90 pieces).** The flat palette materials are replaced by one shared realm sheet per piece, with UVs and a vertex-colour AO/wear layer (`Col`), by `tools/gen/surprises_trim.py` (read-only reuse of `gv_trim` face cutting, UV layout and AO). Nothing new was generated; the sheets are reused:
+
+| Realm | Exterior sheet (16 studs per cell, 15 px/stud) | Interior sheet (8 studs per cell, 30 px/stud) |
+|---|---|---|
+| Humans | `greenvale-trim` (same sheet as the Greenvale landmarks) | `crownguard-interior-trim` |
+| Elves | `silverwood-trim` | `silverwood-interior-trim` |
+| Dwarves | `ironpeak-trim` | `ironpeak-interior-trim` |
+| Orcs | `blacktusk-trim` (Ashlands basalt/ash/ember/bone/cloth cells plus plank, hide, rope, bark) | `blacktusk-interior-trim` |
+
+The Silverwood, Ironpeak, Blacktusk and Crownguard sheets come from the unmerged branch `claude/realm-trim-sheets` (commit 9a627f2, cherry-picked unchanged as d3e4ee4). The mountain sheet (`loving-mclaren`) was not used: the Ironpeak sheet has rune plate, gold band and ashlar cells that fit the dwarf pieces better. Props, containers and furniture use the interior sheet (`surprises_trim.INTERIOR_NAMES`); landmarks and sites use the exterior sheet.
+
+- Cell choice per material: explicit alias, else nearest cell colour in CIE Lab. The mapping is written into every spec (`textures.cellMap`).
+- Glow (`_Neon`) faces stay flat in a sibling mesh `<object> | glow1`, so every mesh keeps one material (same idea as the Greenvale stone-sheet split). Emissive mask is still a later step.
+- Cost: each GLB embeds its sheet maps (about 5-6 MB). For the upload the three maps per sheet should be uploaded once and applied as `SurfaceAppearance` by script, not once per mesh.
+- Limits: textures and UVs are only checked in Blender renders; no Studio import. Gold on Greenvale pieces maps to the iron cell (the sheet has no brass cell).
+
+**Lean-and-spike pass.** `orc-spiked-tower` and `orc-iron-gate` rebuilt asymmetric per LORE-RULEBOOK (crude, crooked, spiked): the tower stack leans further with each section, crooked bands, timber props, 20 uneven spikes, a broken toothed crown with a fallen tooth, askew door, torn banner; the gate has one tall leaning tower and one broken tower, a sagging lintel, an arch ring that does not close, bent and missing bars, crooked cross bars and spiked palisade stubs. They are still lighter and boxier than the organic Ashlands war gate; more organic shaping needs sculpted geometry.
+
+**King statue LOD1.** `dwa-king-statue` LOD1 is now a 172-triangle box proxy (LOD0 1,400).
+
+**Interior props and loot containers (19 pieces, each with snap points).** Snap points and loot metadata are in each spec (`snapPoints`: name, kind, `posStuds`, `yawDeg`; kinds wall / floor / corner / light / prop-slot / loot-spawn) and as custom properties on the root (`eldoria_snap_points`, `eldoria_loot_container`).
+
+| Realm | Pieces |
+|---|---|
+| Humans | `hum-cottage-hearth`, `hum-inn-bar`, `hum-smithy-anvil`, `hum-cottage-bed`; loot containers `hum-barrel`, `hum-crate-stack` |
+| Elves | `elf-root-table`, `elf-talan-bed`; loot containers `elf-carved-chest`, `elf-leaf-shelf` (rack) |
+| Dwarves | `dwa-hall-corner`, `dwa-bunk`, `dwa-kitchen-hearth`; loot containers `dwa-barrel`, `dwa-tool-locker` |
+| Orcs | `orc-war-table`; loot containers `orc-armoury-rack`, `orc-loot-chest`, `orc-barrel` |
+
+Loot-container variants in the catalogue now: chest (hum ornate, elf carved, orc hide-bound, dwa rune), barrel (hum, dwa, orc), crate (hum, dwa ore crates), rack (elf leaf shelf, orc armoury, dwa weapon rack), locker (dwa tool locker). Tier and default table in each spec are suggestions; the server owns the actual loot.
+
+Still open: more interior kit pieces (human chapel and manor furniture, elf talan walls, orc longhouse walls), emissive masks, UV/texel-density review in Studio, an orc tower/gate sculpt pass.

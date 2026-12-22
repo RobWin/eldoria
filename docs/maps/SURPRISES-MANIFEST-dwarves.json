@@ -330,6 +330,102 @@
    "note": "visibility and cold damage outside shelter"
   }
  ],
+ "interiorProps": [
+  {
+   "id": "env-surprise-dwa-barrel",
+   "lootContainer": {
+    "container": "barrel",
+    "tier": 1,
+    "defaultTable": "provisions"
+   },
+   "snapPoints": [
+    {
+     "name": "floor",
+     "kind": "floor"
+    },
+    {
+     "name": "loot",
+     "kind": "loot-spawn"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-dwa-bunk",
+   "lootContainer": null,
+   "snapPoints": [
+    {
+     "name": "wall",
+     "kind": "wall"
+    },
+    {
+     "name": "lower",
+     "kind": "loot-spawn"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-dwa-hall-corner",
+   "lootContainer": null,
+   "snapPoints": [
+    {
+     "name": "corner",
+     "kind": "corner"
+    },
+    {
+     "name": "wall A end",
+     "kind": "wall"
+    },
+    {
+     "name": "wall B end",
+     "kind": "wall"
+    },
+    {
+     "name": "brazier",
+     "kind": "light"
+    },
+    {
+     "name": "bench",
+     "kind": "prop-slot"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-dwa-kitchen-hearth",
+   "lootContainer": null,
+   "snapPoints": [
+    {
+     "name": "wall",
+     "kind": "wall"
+    },
+    {
+     "name": "fire",
+     "kind": "light"
+    },
+    {
+     "name": "table",
+     "kind": "loot-spawn"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-dwa-tool-locker",
+   "lootContainer": {
+    "container": "locker",
+    "tier": 2,
+    "defaultTable": "tools and ore"
+   },
+   "snapPoints": [
+    {
+     "name": "wall",
+     "kind": "wall"
+    },
+    {
+     "name": "loot",
+     "kind": "loot-spawn"
+    }
+   ]
+  }
+ ],
  "sites": [
   {
    "index": 1,

@@ -360,6 +360,84 @@
    "note": "ground mist, sound cues only"
   }
  ],
+ "interiorProps": [
+  {
+   "id": "env-surprise-elf-carved-chest",
+   "lootContainer": {
+    "container": "chest",
+    "tier": 3,
+    "defaultTable": "fine goods"
+   },
+   "snapPoints": [
+    {
+     "name": "floor",
+     "kind": "floor"
+    },
+    {
+     "name": "loot",
+     "kind": "loot-spawn"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-elf-leaf-shelf",
+   "lootContainer": {
+    "container": "rack",
+    "tier": 2,
+    "defaultTable": "alchemy and lore"
+   },
+   "snapPoints": [
+    {
+     "name": "wall",
+     "kind": "wall"
+    },
+    {
+     "name": "loot",
+     "kind": "loot-spawn"
+    },
+    {
+     "name": "glow",
+     "kind": "light"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-elf-root-table",
+   "lootContainer": null,
+   "snapPoints": [
+    {
+     "name": "floor",
+     "kind": "floor"
+    },
+    {
+     "name": "lantern",
+     "kind": "light"
+    },
+    {
+     "name": "seat A",
+     "kind": "prop-slot"
+    },
+    {
+     "name": "seat B",
+     "kind": "prop-slot"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-elf-talan-bed",
+   "lootContainer": null,
+   "snapPoints": [
+    {
+     "name": "floor",
+     "kind": "floor"
+    },
+    {
+     "name": "lamp",
+     "kind": "light"
+    }
+   ]
+  }
+ ],
  "sites": [
   {
    "index": 1,

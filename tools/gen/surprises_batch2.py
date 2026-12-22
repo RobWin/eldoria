@@ -17,51 +17,98 @@ def O(w):
 
 # ------------------------------------------------------------------ orcs
 def spiked_tower(a, rng, w):
+    """Lean-and-spike pass: crooked stack, uneven spikes, broken teeth, timber props, torn banner (LORE-RULEBOOK: crude, asymmetric)."""
     m = O(w)
-    bx(a, "plinth", (6.0, 6.0, 1.0), m["bs"], loc=(0, 0, 0.5), bevel=0.05)
-    secs = [(5.0, 4.5, 1.0), (4.3, 4.0, 5.5), (3.6, 3.4, 9.5)]
-    for i, (sw, h, z) in enumerate(secs):
-        bx(a, f"section {i}", (sw, sw, h), m["bs"] if i % 2 == 0 else m["ash"], loc=(0, 0, z + h / 2), rot=(0, 0, 4 * i), bevel=0.05)
-        bx(a, f"iron band {i}", (sw + 0.15, sw + 0.15, 0.25), m["iron"], loc=(0, 0, z + h * 0.5), rot=(0, 0, 4 * i), bevel=0)
-    for i in range(14):
-        ang = i * (360 / 14) + rng.uniform(-8, 8)
-        z = 2.0 + rng.uniform(0, 10.5)
-        r0 = 2.0 if z < 5.5 else 1.8 if z < 9.5 else 1.6
+    rr = rng.uniform
+    bx(a, "plinth", (6.4, 5.8, 1.0), m["bs"], loc=(0.1, 0.0, 0.5), rot=(0, 0, 3), bevel=0.05)
+    # (width, height, z, offset xy, tilt rx/ry, yaw): every section leans a little further to the north-east
+    secs = [(5.0, 4.5, 1.0, (0.0, 0.0), (0.0, 0.0), 0), (4.3, 4.0, 5.3, (0.25, -0.15), (1.5, -2.0), 6),
+            (3.6, 3.4, 9.1, (0.75, -0.35), (3.5, -3.0), -5)]
+    for i, (sw, h, z, off, (rx, ry), yaw) in enumerate(secs):
+        bx(a, f"section {i}", (sw, sw * rr(0.95, 1.05), h), m["bs"] if i % 2 == 0 else m["ash"],
+           loc=(off[0], off[1], z + h / 2), rot=(rx, ry, yaw), bevel=0.05)
+        bx(a, f"iron band {i}", (sw + 0.2, sw + 0.2, 0.25), m["iron"], loc=(off[0], off[1], z + h * rr(0.35, 0.65)),
+           rot=(rx + rr(-2, 2), ry + rr(-2, 2), yaw + rr(-4, 4)), bevel=0)
+    # timber props shoring the leaning side
+    for i, (x, y) in enumerate(((2.9, -0.6), (2.6, 1.1))):
+        bx(a, f"prop {i}", (0.3, 0.3, 5.2), m["wood"], loc=(x + 0.5, y, 2.3), rot=(0, 24, 0), bevel=0.02)
+    bx(a, "prop brace", (0.25, 2.2, 0.25), m["wood"], loc=(3.1, 0.3, 3.4), rot=(0, 0, 0), bevel=0)
+    # spikes: uneven length and angle, a few drooping
+    for i in range(20):
+        ang = i * (360 / 20) + rr(-9, 9)
+        z = 2.0 + rr(0, 11.5)
+        sec = secs[0] if z < 5.3 else secs[1] if z < 9.1 else secs[2]
+        r0 = sec[0] / 2 - 0.1
         d = (math.cos(math.radians(ang)), math.sin(math.radians(ang)))
-        spike(a, f"spike {i}", (d[0] * r0, d[1] * r0, z), (d[0] * (r0 + 1.4), d[1] * (r0 + 1.4), z + rng.uniform(-0.3, 0.9)), 0.16, m["iron"])
-    # toothed battlement and brazier
-    bx(a, "crown deck", (4.4, 4.4, 0.4), m["bs"], loc=(0, 0, 13.8), bevel=0.04)
+        ln = rr(0.8, 2.3)
+        spike(a, f"spike {i}", (sec[3][0] + d[0] * r0, sec[3][1] + d[1] * r0, z),
+              (sec[3][0] + d[0] * (r0 + ln), sec[3][1] + d[1] * (r0 + ln), z + rr(-0.7, 1.1)), rr(0.12, 0.2), m["iron"] if i % 3 else m["rust"])
+    # broken, toothed crown
+    cx, cy = secs[2][3]
+    bx(a, "crown deck", (4.4, 4.2, 0.4), m["bs"], loc=(cx, cy, 13.0), rot=(3.5, -3.0, -5), bevel=0.04)
     for i, (x, y) in enumerate(ring_pts(8, 2.0, 22.5)):
-        bx(a, f"tooth {i}", (0.7, 0.7, 1.4), m["bs"], loc=(x, y, 14.7), rot=(0, 0, math.degrees(math.atan2(y, x))), bevel=0.02)
-        spike(a, f"tooth spike {i}", (x, y, 15.4), (x, y, 16.4 + 0.4 * (i % 2)), 0.14, m["iron"])
-    C.cylinder(a, "brazier", 0.6, 0.35, m["iron"], loc=(0, 0, 14.2), sides=8, radius_top=0.8, bevel=0)
-    C.gem(a, "flame", 0.4, 1.1, 0.0, m["fire"], loc=(0, 0, 14.4), sides=5)
-    bx(a, "door", (1.6, 0.25, 2.6), m["iron"], loc=(0, -2.6, 2.3), bevel=0.03)
-    C.banner(a, "banner", 1.0, 2.6, m["red"], loc=(2.4, -1.0, 11.0), rot=(0, 0, 0), tail="swallow")
+        if i == 5:
+            rk(a, "fallen tooth", (0.7, 0.6, 0.4), m["bs"], (cx + x * 1.3, cy + y * 1.3, 0.0), 1301)
+            continue
+        h = rr(0.7, 1.7)
+        bx(a, f"tooth {i}", (rr(0.6, 0.9), rr(0.6, 0.9), h), m["bs"], loc=(cx + x, cy + y, 13.2 + h / 2),
+           rot=(rr(-5, 5), rr(-5, 5), math.degrees(math.atan2(y, x)) + rr(-10, 10)), bevel=0.02)
+        if i % 2 == 0:
+            spike(a, f"tooth spike {i}", (cx + x, cy + y, 13.2 + h), (cx + x + rr(-0.2, 0.2), cy + y + rr(-0.2, 0.2), 13.2 + h + rr(0.6, 1.4)), 0.13, m["iron"])
+    C.cylinder(a, "brazier", 0.6, 0.35, m["iron"], loc=(cx, cy, 13.4), rot=(4, -3, 0), sides=7, radius_top=0.8, bevel=0)
+    C.gem(a, "flame", 0.4, 1.1, 0.0, m["fire"], loc=(cx, cy, 13.7), sides=5)
+    # askew iron door with planks, skulls on the sill
+    bx(a, "door", (1.7, 0.25, 2.6), m["iron"], loc=(-0.2, -2.55, 2.3), rot=(0, 0, -3), bevel=0.03)
     for i in range(3):
-        rk(a, f"skull {i}", (0.4, 0.45, 0.35), m["bone"], (-1.4 + i * 1.4, -3.3, 1.0), 1300 + i, flat=False, detail=0)
+        bx(a, f"door plank {i}", (0.4, 0.08, 2.4), m["wood"], loc=(-0.65 + i * 0.45, -2.72, 2.3), rot=(0, 0, -3), bevel=0)
+    C.banner(a, "banner", 1.0, 2.6, m["red"], loc=(2.6, -1.3, 10.6), rot=(0, 0, 12), tail="swallow")
+    for i in range(3):
+        rk(a, f"skull {i}", (0.4, 0.45, 0.35), m["bone"], (-1.6 + i * 1.5, -3.3 + rr(-0.2, 0.2), 1.0), 1300 + i, flat=False, detail=0)
 
 
 def iron_gate(a, rng, w):
+    """Lean-and-spike pass: unequal towers (one leaning, one broken), bent bars, crooked lintel, spiked palisade stubs."""
     m = O(w)
-    for sx in (-1, 1):
-        bx(a, f"gate tower {sx}", (3.0, 3.4, 9.0), m["bs"], loc=(sx * 4.6, 0, 4.5), bevel=0.05)
-        bx(a, f"tower cap {sx}", (3.6, 4.0, 0.6), m["ash"], loc=(sx * 4.6, 0, 9.3), bevel=0.04)
-        for k in range(3):
-            bx(a, f"tooth {sx}{k}", (0.8, 0.8, 1.0), m["bs"], loc=(sx * 4.6 - 1.1 + k * 1.1, -1.4, 10.1), bevel=0.02)
-        for k in range(5):
-            spike(a, f"tower spike {sx}{k}", (sx * 4.6 + (k - 2) * 0.6, -1.7, 3.0 + k * 1.2), (sx * 4.6 + (k - 2) * 0.6, -2.9, 3.4 + k * 1.3), 0.14, m["iron"])
-    bx(a, "lintel", (7.0, 3.0, 1.6), m["bs"], loc=(0, 0, 7.8), bevel=0.05)
-    pts = [(2.8 * math.cos(math.radians(t)), -0.2, 5.2 + 1.5 * math.sin(math.radians(t))) for t in range(0, 181, 20)]
+    rr = rng.uniform
+    # left tower: tall, leaning outward; right tower: shorter, jagged break
+    bx(a, "gate tower -1", (3.0, 3.4, 9.2), m["bs"], loc=(-4.8, 0, 4.6), rot=(0, -3.5, 2), bevel=0.05)
+    bx(a, "tower cap -1", (3.7, 4.1, 0.6), m["ash"], loc=(-5.1, 0.0, 9.5), rot=(0, -3.5, 2), bevel=0.04)
+    for k in range(3):
+        h = rr(0.7, 1.3)
+        bx(a, f"tooth -1 {k}", (0.8, 0.8, h), m["bs"], loc=(-5.1 - 1.1 + k * 1.1, -1.4, 9.8 + h / 2), rot=(0, -3.5, rr(-8, 8)), bevel=0.02)
+    bx(a, "gate tower 1", (3.1, 3.3, 7.4), m["bs"], loc=(4.5, 0, 3.7), rot=(0, 1.5, -3), bevel=0.05)
+    for k in range(3):
+        bx(a, f"broken top {k}", (rr(0.7, 1.1), rr(0.8, 1.2), rr(0.5, 1.3)), m["bs"], loc=(3.6 + k * 0.9, rr(-0.8, 0.8), 7.8 + 0.3 * (k % 2)), rot=(rr(-8, 8), rr(-8, 8), rr(0, 40)), bevel=0.02)
+    for k in range(4):
+        rk(a, f"fallen block {k}", (0.8, 0.7, 0.5), m["bs"], (5.6 + rr(-1, 2), -2.4 + rr(-0.6, 0.6), 0), 1340 + k)
+    # spikes on both towers: uneven, some bent downward
+    for sx, cx, top in ((-1, -4.8, 9.0), (1, 4.5, 7.2)):
+        for k in range(7):
+            x = cx + rr(-1.3, 1.3)
+            z = rr(2.5, top - 0.8)
+            spike(a, f"tower spike {sx}{k}", (x, -1.65, z), (x + rr(-0.3, 0.3), -1.65 - rr(0.8, 1.8), z + rr(-0.7, 0.9)), rr(0.11, 0.17), m["iron"] if k % 3 else m["rust"])
+    # lintel sagging to the left, skull and an iron arch ring that does not quite close
+    bx(a, "lintel", (7.2, 3.0, 1.6), m["bs"], loc=(-0.2, 0, 7.6), rot=(0, 2.5, -1), bevel=0.05)
+    pts = [(2.8 * math.cos(math.radians(t)) + rr(-0.12, 0.12), -0.2, 5.0 + 1.5 * math.sin(math.radians(t)) + rr(-0.12, 0.12)) for t in range(0, 181, 20)]
     C.tube(a, "arch ring", pts, 0.3, m["iron"], sides=5)
     for i in range(9):
-        x = -2.6 + i * 0.65
-        top = 5.0 + 1.4 * math.sqrt(max(0.0, 1 - (x / 2.8) ** 2))
-        bx(a, f"bar {i}", (0.14, 0.14, top - 0.2), m["iron"], loc=(x, -0.3, (top - 0.2) / 2 + 0.2), bevel=0)
-        spike(a, f"bar tip {i}", (x, -0.3, top), (x, -0.3, top + 0.5), 0.1, m["iron"])
-    for z in (1.4, 3.2, 4.8):
-        bx(a, f"cross bar {z}", (5.6, 0.18, 0.18), m["rust"], loc=(0, -0.3, z), bevel=0)
-    C.rock(a, "gate skull", (0.9, 1.0, 0.8), m["bone"], loc=(0, -1.6, 7.2), seed=1310, detail=0, jag=0.08, flat_bottom=False)
+        if i == 6:
+            continue                                                  # one bar torn out
+        x = -2.6 + i * 0.65 + rr(-0.05, 0.05)
+        top = 5.0 + 1.4 * math.sqrt(max(0.0, 1 - ((x) / 2.8) ** 2)) - (rr(0.0, 0.9) if i in (2, 7) else 0.0)
+        bx(a, f"bar {i}", (0.14, 0.14, top - 0.2), m["iron"], loc=(x, -0.3, (top - 0.2) / 2 + 0.2), rot=(rr(-5, 5) if i in (2, 7) else 0.0, rr(-3, 3), 0), bevel=0)
+        spike(a, f"bar tip {i}", (x, -0.3, top), (x, -0.3, top + rr(0.3, 0.7)), 0.1, m["iron"])
+    for z, tilt in ((1.4, 2.0), (3.2, -3.0), (4.8, 1.5)):
+        bx(a, f"cross bar {z}", (5.6, 0.18, 0.18), m["rust"], loc=(0, -0.3, z), rot=(0, tilt, 0), bevel=0)
+    C.rock(a, "gate skull", (0.9, 1.0, 0.8), m["bone"], loc=(-0.3, -1.6, 7.0), seed=1310, detail=0, jag=0.08, flat_bottom=False)
+    # crude palisade stubs running off to both sides
+    for sx in (-1, 1):
+        for k in range(4):
+            x = sx * (6.9 + k * 0.55)
+            h = rr(2.0, 3.4)
+            ln = (x, rr(-0.4, 0.4), 0)
+            bx(a, f"stake {sx}{k}", (0.34, 0.34, h), m["wood"], loc=(x, ln[1], h / 2), rot=(rr(-5, 5), rr(-7, 7), 0), bevel=0)
+            spike(a, f"stake tip {sx}{k}", (x, ln[1], h), (x, ln[1], h + 0.6), 0.17, m["wood"])
     for i in range(5):
         rk(a, f"rubble {i}", (0.8, 0.7, 0.4), m["ash"], (rng.uniform(-6, 6), rng.uniform(-3, -2), 0), 1320 + i)
 

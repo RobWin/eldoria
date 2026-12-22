@@ -141,6 +141,18 @@ def dist(a, b):
     return math.hypot(a[0] - b[0], a[1] - b[1])
 
 
+def interior_props(realm):
+    """Interior props and loot containers (not tied to a site): id, snap point names and loot container, read from the asset specs."""
+    root = Path(__file__).resolve().parents[2] / "assets/specs"
+    out = []
+    for p in sorted(root.glob(f"env-surprise-{ {"humans": "hum", "elves": "elf", "dwarves": "dwa", "orcs": "orc"}[realm] }-*.json")):
+        sp = json.loads(p.read_text(encoding="utf-8"))
+        if sp.get("snapPoints"):
+            out.append(dict(id=sp["id"], lootContainer=sp.get("lootContainer"),
+                            snapPoints=[dict(name=x["name"], kind=x["kind"]) for x in sp["snapPoints"]]))
+    return out
+
+
 def build(realm, maps):
     d = json.loads((maps / f"{realm}.json").read_text(encoding="utf-8"))
     sites = [p for p in d["pois"] if p["kind"] == "discovery"]
@@ -218,6 +230,7 @@ def build(realm, maps):
         tierCounts=tiers,
         archetypes=[dict(a, sites=summary.get(a["id"], dict(count=0))) for a in A[realm].values()],
         events=[dict(id=e[0], name=e[1], note=e[2]) for e in EVENTS[realm]],
+        interiorProps=interior_props(realm),
         sites=sorted(rec, key=lambda r: r["index"]),
     )
     return out

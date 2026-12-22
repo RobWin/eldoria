@@ -329,6 +329,80 @@
    "note": "lava river overflows 60 s, crust paths open"
   }
  ],
+ "interiorProps": [
+  {
+   "id": "env-surprise-orc-armoury-rack",
+   "lootContainer": {
+    "container": "rack",
+    "tier": 2,
+    "defaultTable": "weapons (rusted)"
+   },
+   "snapPoints": [
+    {
+     "name": "wall",
+     "kind": "wall"
+    },
+    {
+     "name": "loot",
+     "kind": "loot-spawn"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-orc-barrel",
+   "lootContainer": {
+    "container": "barrel",
+    "tier": 1,
+    "defaultTable": "pitch and grog"
+   },
+   "snapPoints": [
+    {
+     "name": "floor",
+     "kind": "floor"
+    },
+    {
+     "name": "loot",
+     "kind": "loot-spawn"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-orc-loot-chest",
+   "lootContainer": {
+    "container": "chest",
+    "tier": 2,
+    "defaultTable": "plunder"
+   },
+   "snapPoints": [
+    {
+     "name": "floor",
+     "kind": "floor"
+    },
+    {
+     "name": "loot",
+     "kind": "loot-spawn"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-orc-war-table",
+   "lootContainer": null,
+   "snapPoints": [
+    {
+     "name": "floor",
+     "kind": "floor"
+    },
+    {
+     "name": "map",
+     "kind": "loot-spawn"
+    },
+    {
+     "name": "candle",
+     "kind": "light"
+    }
+   ]
+  }
+ ],
  "sites": [
   {
    "index": 1,

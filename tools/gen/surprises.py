@@ -13,9 +13,10 @@ from pathlib import Path  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gv_lib  # noqa: E402
+import surprises_trim  # noqa: E402
 
 BUILDERS = {}
-for mod in ("surprises_hum", "surprises_elf", "surprises_dwa", "surprises_dwf", "surprises_orc", "surprises_batch2"):
+for mod in ("surprises_hum", "surprises_elf", "surprises_dwa", "surprises_dwf", "surprises_orc", "surprises_batch2", "surprises_batch3"):
     try:
         m = __import__(mod)
     except ModuleNotFoundError as e:
@@ -32,6 +33,7 @@ def main():
     realms = set(argv[argv.index("--realm") + 1].split(",")) if "--realm" in argv else None
     replace = "--replace" in argv
     previews = "--no-previews" not in argv
+    flat = "--flat" in argv          # old flat-palette build, no trim sheet
     for aid, fn in BUILDERS.items():
         if only and aid not in only:
             continue
@@ -39,7 +41,10 @@ def main():
             continue
         try:
             b, extra = fn()
-            gv_lib.finalize(b, extra, previews=previews, replace=replace)
+            if flat:
+                gv_lib.finalize(b, extra, previews=previews, replace=replace)
+            else:
+                surprises_trim.finalize(b, extra, previews=previews, replace=replace)
         except SystemExit as e:
             print("FAILED", aid, e)
 

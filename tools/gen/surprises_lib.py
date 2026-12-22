@@ -4,6 +4,7 @@ Blender-embedded Python only. Builds on tools/gen/common.py (frozen) and gv_lib.
 All geometry is authored in metres, Z up, front = -Y, ground at z = 0, centred on x/y = 0, then scaled
 to studs on save (1 stud = 0.28 m) by gv_lib.finalize. One asset id = one single-mesh module.
 """
+import json
 import math
 import random
 import sys
@@ -71,7 +72,10 @@ def rune_glow():
     return C.material("Ironpeak | rune glow", "#5FD4E8", 0.4, 0.0, neon=True)
 
 
-def make_piece(pid, title, desc, realm3, fn, max_tris=3000, col=None, solid=True, pivot_note="ground z=0, centred on x/y, front -Y", lod1=None):
+SNAPS = {}     # asset id -> {"snapPoints": [...], "loot": {...}}; written into the asset spec by surprises_trim
+
+
+def make_piece(pid, title, desc, realm3, fn, max_tris=3000, col=None, solid=True, pivot_note="ground z=0, centred on x/y, front -Y", lod1=None, snaps=None, loot=None):
     """Registers a builder. fn(a, rng, world) draws the piece; col = list of (name, size, loc) collision boxes."""
     def build():
         asset_id = f"env-surprise-{realm3}-{pid}"
@@ -80,6 +84,14 @@ def make_piece(pid, title, desc, realm3, fn, max_tris=3000, col=None, solid=True
                   props={"eldoria_world": world, "eldoria_surprise_realm": REALM_OF[realm3],
                          "eldoria_pivot_note": pivot_note})
         b.a.root["eldoria_solid"] = solid
+        if snaps or loot:
+            k = 1.0 / 0.28                       # metres -> studs (the spec and the GLB are in studs)
+            pts = [{"name": n, "kind": kd, "posStuds": [round(x * k, 2), round(y * k, 2), round(z * k, 2)], "yawDeg": yaw}
+                   for (n, kd, x, y, z, yaw) in (snaps or [])]
+            SNAPS[asset_id] = {"snapPoints": pts, "loot": loot}
+            b.a.root["eldoria_snap_points"] = json.dumps(pts)
+            if loot:
+                b.a.root["eldoria_loot_container"] = json.dumps(loot)
         rng = random.Random(asset_id)
         lod_none(b, lambda a: fn(a, rng, world))
         if lod1 is not None:

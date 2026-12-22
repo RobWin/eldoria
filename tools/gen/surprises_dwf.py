@@ -80,7 +80,27 @@ def gate_recess(a, rng, w, lod=0):
 
 
 # ------------------------------------------------------------------ colossal king statue (seated)
+def king_statue_lod1(a, w):
+    """Far proxy: same silhouette from ~16 unbevelled boxes (no runes, axes as slabs)."""
+    m = M(w)
+    bx(a, "base", (6.0, 6.5, 1.6), m["gd"], loc=(0, 0, 0.8), bevel=0)
+    bx(a, "throne", (6.4, 4.6, 3.4), m["g"], loc=(0, 0.3, 3.3), bevel=0)
+    bx(a, "throne back", (4.8, 1.0, 9.5), m["gd"], loc=(0, 2.7, 6.1), bevel=0)
+    bx(a, "legs", (3.6, 3.4, 1.4), m["g"], loc=(0, -1.0, 4.6), bevel=0)
+    bx(a, "shins", (3.6, 1.3, 3.2), m["g"], loc=(0, -2.7, 3.2), bevel=0)
+    bx(a, "torso", (3.0, 2.0, 3.6), m["g"], loc=(0, 0.3, 6.6), bevel=0)
+    bx(a, "shoulders", (5.0, 1.5, 1.2), m["gd"], loc=(0, 0.4, 8.0), bevel=0)
+    bx(a, "head", (1.7, 1.6, 2.0), m["g"], loc=(0, 0.2, 9.2), bevel=0)
+    bx(a, "helm", (2.0, 1.9, 1.5), m["gd"], loc=(0, 0.2, 10.4), bevel=0)
+    C.wedge(a, "beard", (1.5, 1.2, 3.2), m["g"], loc=(0, -0.9, 7.7), rot=(0, 0, 0), bevel=0)
+    for sx in (-1, 1):
+        bx(a, f"arm {sx}", (1.0, 1.0, 2.6), m["g"], loc=(sx * 2.0, -0.2, 6.5), bevel=0)
+        bx(a, f"axe {sx}", (0.25, 1.4, 5.0), m["iron"], loc=(sx * 1.6, -2.2, 6.6), bevel=0)
+
+
 def king_statue(a, rng, w, lod=0):
+    if lod == 1:
+        return king_statue_lod1(a, w)
     m = M(w)
     bx(a, "base", (6.0, 6.5, 1.6), m["gd"], loc=(0, 0, 0.8), bevel=0.06)
     bx(a, "throne seat", (4.6, 4.6, 2.2), m["g"], loc=(0, 0.3, 2.7), bevel=0.06)
