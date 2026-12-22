@@ -22,7 +22,7 @@ Es wird nichts gespeichert. Truheninhalt und Werkbankstufe gelten nur, solange d
 | # | Schritt | Erwartetes Ergebnis | Ergebnis |
 | --- | --- | --- | --- |
 | 1 | Output prüfen | `[Eldoria] Settlement chest online at ...`, keine roten Fehler. Ohne `GreenvalePOIs` erscheint die Zeile erst nach etwa 10 Sekunden | |
-| 2 | Truhe suchen: neben `GreenvalePOIs.HomeBase.StashChest`, sonst neben einer SpawnLocation, sonst bei (0, 10, 0) | Eine Holztruhe `SettlementChest` steht sichtbar und erreichbar auf dem Boden | |
+| 2 | Truhe suchen: am Teil mit dem Tag `SettlementChestAnchor`, sonst neben `GreenvalePOIs.HomeBase.StashChest`, sonst neben einer SpawnLocation, sonst bei (0, 10, 0) | Eine Holztruhe `SettlementChest` steht sichtbar und erreichbar auf dem Boden | |
 | 3 | Mindestens 25 Wood und 15 Stone sammeln | Die Materialien stehen im normalen Inventar | |
 | 4 | An der Truhe den Prompt "Open" halten | Das Panel "Settlement Chest" öffnet sich mit dem Hinweis "Testmodus: wird nicht gespeichert", Truhe 0/20, Werkbank 1/3 | |
 | 5 | Menge 10 wählen, bei Wood "Store" drücken | Wood im Inventar -10, in der Truhe +10, Meldung "Stored in the chest." | |

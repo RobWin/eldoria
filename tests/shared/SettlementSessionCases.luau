@@ -455,11 +455,11 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "settlement session: delivered loot changes the view, a freeze does not",
+		name = "settlement session: delivered loot, a departure and its failure change the view",
 		run = function(ctx)
 			local same = ctx.sessionModule.sameView
 			local w = world(ctx, { Stone = 1 })
-			assert(w.session.import(PLAYER, { Wood = 5 }, "run-1", { Wood = 5 }), "imported")
+			assert(w.session.import(PLAYER, { Wood = 5 }, "run-1", { loot = { Wood = 5 } }), "imported")
 			eq(w.stash("Wood"), 5, "waits in the chest")
 			local shown = w.session.view(PLAYER)
 
@@ -471,9 +471,11 @@ local cases: { Case } = {
 			eq(same(shown, delivered), false, "an open panel gets the new state")
 
 			assert(w.session.freeze(PLAYER), "frozen")
-			eq(same(delivered, w.session.view(PLAYER)), true, "nothing to send while frozen")
+			eq(w.stash("Wood"), 5, "a departure packs the backpack into the chest")
+			eq(same(delivered, w.session.view(PLAYER)), false, "an open panel shows the packed chest")
 			w.session.release(PLAYER, false)
-			eq(same(delivered, w.session.view(PLAYER)), true, "nothing to send after a failed departure")
+			eq(w.inv.Wood, 5, "a failed departure gives it back")
+			eq(w.stash("Wood"), 0, "and takes it out of the chest")
 		end,
 	},
 	{
@@ -534,6 +536,15 @@ local cases: { Case } = {
 			eq(afford(cost(19, 10)), false, "one wood short")
 			eq(afford(cost(20, 9)), false, "one stone short")
 			eq(afford(nil), false, "no further level")
+		end,
+	},
+	{
+		name = "settlement wiring: a part tagged SettlementChestAnchor decides the place before any fallback",
+		run = function(ctx)
+			local server = ctx.read("src/server/EldoriaSettlement.server.luau")
+			local tag = string.find(server, 'GetTagged("SettlementChestAnchor")', 1, true)
+			local fallback = string.find(server, 'WaitForChild("GreenvalePOIs"', 1, true)
+			assert(tag ~= nil and fallback ~= nil and tag < fallback, "the tag comes first, without the wait")
 		end,
 	},
 	{

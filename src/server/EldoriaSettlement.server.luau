@@ -6,6 +6,7 @@
 	See docs/evaluation/SETTLEMENT-PLAYTEST.md.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -201,8 +202,14 @@ end
 
 -- ========================= CHEST =========================
 
--- Beside the Studio-authored StashChest, else beside a SpawnLocation, else a fixed position.
+-- At the part tagged SettlementChestAnchor, else beside the Studio-authored StashChest, else beside a
+-- SpawnLocation, else a fixed position.
 local function findAnchor()
+	for _, marker in CollectionService:GetTagged("SettlementChestAnchor") do
+		if marker:IsA("BasePart") and marker:IsDescendantOf(workspace) then
+			return marker.Position, marker
+		end
+	end
 	local pois = workspace:WaitForChild("GreenvalePOIs", 10)
 	local homeBase = pois and pois:WaitForChild("HomeBase", 5)
 	local stashChest = homeBase and homeBase:WaitForChild("StashChest", 5)
