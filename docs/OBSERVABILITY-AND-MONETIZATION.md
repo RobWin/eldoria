@@ -1,12 +1,12 @@
 # Observability, resilience and monetization concept
 
-Status: research draft, 2026-12-21. Nothing here is implemented. Purchases stay disabled (ADR-0018) and save writes stay OFF until #12 and the recovery/authority tests pass. Figures come from create.roblox.com docs fetched through a summarizing tool; re-check numbers marked **(verify)** before they go into code or a business plan.
+Status: research draft, 2026-12-21; gameplay hooks added 2026-12-22 (see section 5a). Most of the rest is not implemented. Purchases stay disabled (ADR-0018) and save writes stay OFF until #12 and the recovery/authority tests pass. Figures come from create.roblox.com docs fetched through a summarizing tool; re-check numbers marked **(verify)** before they go into code or a business plan.
 
 ## 1. Current state in the repo
 
-- No `AnalyticsService`, `MarketplaceService`, `ProcessReceipt`, `ConfigService`, `BindToClose` or error-reporting code exists in `src/`. Only ad hoc `warn`/`print`.
+- `AnalyticsService` is wrapped by `TelemetryAdapter` and wired by `EldoriaTelemetry.server.luau` (see section 5a). No `MarketplaceService`, `ProcessReceipt`, `ConfigService` or error-reporting code exists in `src/`. Otherwise only ad hoc `warn`/`print`.
 - Pure, unwired modules: `PolicyGate`, `ProductCatalog`, `ReceiptLedger`.
-- The expedition/extraction loop (run ID, Preparing/Deployed/Extracting/Dead) does not exist in `src/` yet (docs/EXPEDITION-DESIGN.md, A1). There is no server-side player death handler. Metric hooks need those state transitions first.
+- The expedition/extraction loop (run ID, Preparing/Deployed/Extracting/Dead) does not exist in `src/` yet (docs/EXPEDITION-DESIGN.md, A1). A server-side death hook exists and emits `PlayerDeath` (section 5a); run-level metrics (Run funnel, `RunEnded`) still need the expedition state transitions.
 - Docs already ask for it: ARCHITECTURE.md:41 (post-commit analytics, telemetry failure must not invalidate gameplay), SOLUTION-STRATEGY.md:27, FR-119 (economy instrumentation), FR-120 (ConfigService), FR-054, GAME-ARCHITECTURE-PATTERNS.md:25 (`src/server/infrastructure/telemetry/`, target only).
 - Gap: no ADR, FR or QR covers crash reporting, alerting or operational runbooks. Proposal: one ADR "Observability and live-ops" plus FR/QR entries (IDs assigned via sys42, not here).
 
@@ -90,6 +90,31 @@ Rule from the skill: one trigger, one primary event; priority Economy > Funnel >
 
 Value-bucket fields instead of raw numbers keep the 8,000-combination cap safe.
 
+## 5a. What is actually emitted (2026-12-22)
+
+Hooks sit in `src/server/EldoriaServer.server.luau`, after the authoritative commit, behind `TelemetryHub` (BB-070, ADR 0023 amendment 3):
+
+| Fact | Call | Value | CustomField01 | CustomField02 |
+| --- | --- | --- | --- | --- |
+| Player joined | onboarding funnel step 1 "Player Joined", once per player | | | |
+| Player died | custom `PlayerDeath` | 1 | | |
+| Enemy killed by a player | counter `EnemyKilled` | 1 | enemy template | |
+| Harvest hit with yield | counter `ItemHarvested` | granted | item id | |
+| Craft success | counter `ItemCrafted` | 1 | recipe id | |
+| Item consumed | counter `ItemConsumed` | 1 | item id | |
+| Loot placed | counter `LootGranted` | amount really placed | item id | `Enemy`, `Grant` (world grant bridge) or `StarterChest` |
+
+Counters are summed per (player, event, fields) and sent on flush (every 30 s, on leave, on shutdown). They share the 60 events per minute budget with every other call; a flush over the budget drops batches and counts them.
+
+Open items: `GearLost`, economy events and the Run funnel are not emitted. The death cause is not tracked (no cause field). Ground bag pickups are not counted as loot.
+
+End-to-end test steps:
+
+0. Get this branch's code into Studio with Rojo in a TEST COPY of the place (never overwrite the published original, never the live game): save a copy of the place, run `rojo serve default.project.json` from this branch and connect the Rojo plugin in the copy.
+1. Studio playtest (F5): the server output prints one line per event that reached the adapter, for example `[Telemetry] (Studio, not recorded in dashboard) custom EnemyKilled value=1 CustomField01=Goblin`. Studio does not record events in the dashboard. A printed line proves the event passed validation, budget and flush and reached the adapter; it does not prove that Roblox accepted it. Counters are sums and only appear on flush (up to 30 s, on leave, on shutdown). Rejected or dropped events print nothing.
+2. For the real dashboard, publish that test copy as a NEW private experience (never the live game or the published original), join it with the Roblox client, play (join, harvest, craft, fight, die), and wait. Open Creator Hub > Analytics > View Events. Charts can lag by up to 24 hours.
+3. Automatic coverage: `lune run tests/run.luau` runs the pipeline against a fake service; it cannot prove that Roblox accepts the calls.
+
 ## 6. Metrics that drive decisions
 
 **Core loop health** (Explore + run funnel):
@@ -139,8 +164,8 @@ Rules and guardrails:
 
 1. ADR + FR/QR for observability (docs only).
 2. Telemetry module skeleton behind explicit init, with fake-clock/fake-service tests in `tests/shared` (Lune). Pure event builders (validate names, enums, string fields, caps) separate from the thin `AnalyticsService` adapter.
-   Status: pure core in `src/server/TelemetryEvents.luau` and `src/server/Telemetry.luau` (BB-060); adapter `src/server/TelemetryAdapter.luau`, lifecycle `src/server/TelemetryRoot.luau` and composition-root script `src/server/EldoriaTelemetry.server.luau` (BB-065, ADR 0023 amendment 2). Adapter and root are tested with fakes in Lune only; the root script was not executed in Lune or Studio, no real `AnalyticsService` call was verified, no gameplay hooks exist.
-3. Run lifecycle (expedition loop) emits Run funnel and `RunEnded`/`PlayerDeath`. Blocked until the loop and a server death handler exist.
+   Status: pure core in `src/server/TelemetryEvents.luau` and `src/server/Telemetry.luau` (BB-060); adapter `src/server/TelemetryAdapter.luau`, lifecycle `src/server/TelemetryRoot.luau` and composition-root script `src/server/EldoriaTelemetry.server.luau` (BB-065, ADR 0023 amendment 2). Adapter and root are tested with fakes in Lune only; the root script was not executed in Lune or Studio, no real `AnalyticsService` call was verified. Gameplay hooks were added later (section 5a, ADR 0023 amendment 3).
+3. Run lifecycle (expedition loop) emits Run funnel and `RunEnded`/`PlayerDeath`. `PlayerDeath` is emitted (section 5a); the Run funnel and `RunEnded` are blocked until the expedition loop is wired.
 4. Economy events at the single inventory/currency authority, after commit.
 5. ConfigService kill switches for risky features; document the incident runbook (who flips what, how to roll back a config).
 6. Webhook + alerts in Creator Hub once the experience is published and has 100+ DAU; verify the payload with a test alert.

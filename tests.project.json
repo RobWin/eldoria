@@ -16,6 +16,9 @@
       },
       "RunCatalogTests": {
         "$path": "tests/engine/RunCatalogTests.server.luau"
+      },
+      "TelemetryEnumTests": {
+        "$path": "tests/engine/TelemetryEnumTests.luau"
       }
     }
   }

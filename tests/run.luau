@@ -1155,6 +1155,41 @@ for _, case in ipairs(require("./shared/TelemetryRootCases")) do
 	table.insert(suites, { case = case, subject = telemetryRoot })
 end
 
+-- Telemetry gameplay mapping and hub (#19 amendment 3): real pure modules end to end with a fake AnalyticsService.
+local telemetryGameplay = luau.load(fs.readFile("src/server/TelemetryGameplay.luau"), {
+	debugName = "TelemetryGameplay",
+	injectGlobals = true,
+})()
+local telemetryStudioLog = luau.load(fs.readFile("src/server/TelemetryStudioLog.luau"), {
+	debugName = "TelemetryStudioLog",
+	injectGlobals = true,
+})()
+local telemetryHub = luau.load(fs.readFile("src/server/TelemetryHub.luau"), {
+	debugName = "TelemetryHub",
+	environment = {
+		script = { Parent = { TelemetryGameplay = telemetryGameplay } },
+		require = function(target: any): any
+			assert(target == telemetryGameplay, "TelemetryHub may only require TelemetryGameplay")
+			return target
+		end,
+	},
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/TelemetryGameplayCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			Events = telemetryEvents,
+			Telemetry = telemetry,
+			Adapter = telemetryAdapter,
+			Gameplay = telemetryGameplay,
+			StudioLog = telemetryStudioLog,
+			Hub = telemetryHub,
+			read = fs.readFile,
+		},
+	})
+end
+
 -- S1 equipment: pure rules plus Armor items in the real catalog; unwired. The Armor/Tool-consumer
 -- checks use the real adapter and read the hotbar/Tool source as text.
 local equipmentCore = luau.load(fs.readFile("src/shared/Eldoria/EquipmentCore.luau"), {

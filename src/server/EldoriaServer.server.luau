@@ -19,6 +19,8 @@ local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
 local SpillRules = require(ReplicatedStorage.Eldoria.SpillRules)
 local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
+-- Telemetry hooks (issue #19, ADR 0023 amendment 3): called only AFTER the committed outcome; the hub never yields or throws.
+local TelemetryHub = require(script.Parent.TelemetryHub)
 
 -- SurvivorCore is the permanent path: inventories[player] is a projection of the SurvivorCore
 -- inventory (Layer 1), and SurvivorCore Mobs + Combat are the only melee and enemy-AI authority
@@ -494,6 +496,7 @@ local function setupNode(node)
 		if not hit then
 			return
 		end
+		TelemetryHub.harvested(player, itemType, granted)
 		notify(player, "+" .. granted .. " " .. ItemData.Get(itemType).Name, "green")
 
 		if (node:GetAttribute("_HP") or 0) > 0 then
@@ -528,6 +531,7 @@ Remotes.CraftRequest.OnServerEvent:Connect(function(player, recipeId)
 		end
 		return
 	end
+	TelemetryHub.crafted(player, recipeId)
 	inventories[player] = SurvivorCorePort.projection(player)
 	syncInventory(player)
 	notify(player, "Crafted " .. ItemData.Get(recipeId).Name .. "!", "green")
@@ -565,6 +569,7 @@ Remotes.UseItemRequest.OnServerEvent:Connect(function(player, itemId)
 		if removeItem(player, itemId, 1) then
 			-- Progression counts uses only for a consumed item (after the successful removal).
 			SurvivorCorePort.itemUsed(player, itemId)
+			TelemetryHub.consumed(player, itemId)
 			-- Every effect follows the successful removal: heal, then restore Hunger/Thirst.
 			humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + (data.HealAmount or 25))
 			if survival then
@@ -622,6 +627,9 @@ task.spawn(function()
 				notifyFull(player)
 			end
 			return
+		end
+		for basketItemId, basketCount in pairs(basket) do
+			TelemetryHub.looted(player, basketItemId, "StarterChest", basketCount)
 		end
 		chestOpened[player.UserId] = true
 		notify(player, "You found some supplies!", "green")
@@ -815,6 +823,7 @@ local function makeEnemy(config, position)
 					warn("[Eldoria] enemy loot id is not a string: " .. tostring(lootId))
 				end
 				if placed > 0 then
+					TelemetryHub.looted(killer, lootId, "Enemy", placed)
 					if inventories[killer] then
 						inventories[killer] = SurvivorCorePort.projection(killer)
 						syncInventory(killer)
@@ -829,6 +838,7 @@ local function makeEnemy(config, position)
 			if not okLoot then
 				warn("[Eldoria] enemy loot failed: " .. tostring(lootErr))
 			end
+			TelemetryHub.enemyKilled(killer, config.Template or config.Name)
 		end
 		model:SetAttribute("Dead", true)
 		task.delay(3, function()
@@ -1280,6 +1290,9 @@ grantItemFunc.OnInvoke = function(player, itemId, count)
 		return false, "invalid"
 	end
 	local ok, code = addItem(player, itemId, count)
+	if ok then
+		TelemetryHub.looted(player, itemId, "Grant", count)
+	end
 	if not ok and code == "full" then
 		notifyFull(player)
 	end
@@ -1629,6 +1642,7 @@ local function hookDeath(player, character)
 		if not okHook then
 			warn("[GroundBag] death hook: " .. tostring(hookErr))
 		end
+		TelemetryHub.died(player)
 	end)
 	-- G2b-2b-3a: a new live character flushes the player's queued spill at its root.
 	local root = character:FindFirstChild("HumanoidRootPart")
