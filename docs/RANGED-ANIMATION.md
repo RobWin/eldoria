@@ -102,7 +102,7 @@ pending owner decisions.
   Stack size 99 in `Placement` (like `BanditCoin`), generic icon spec in
   `ItemIcons`.
 - Ammo item fields, as read by `Combat.luau:233-241`: `ammoDamage` and `ammoDrop`
-  (required, finite, > 0), `ammoSpeed` and `ammoRange` (optional, <= 1000; absent or 0 =
+  (required, finite, > 0, <= 1000), `ammoSpeed` and `ammoRange` (optional, <= 1000; absent or 0 =
   the bow's own value; `ammoRange` clamped to 300 studs).
 - Bow item fields: `weaponType = "bow"`, `Damage` (the only damage source,
   registered as `weaponDamage`), `weaponDrawTime`, `weaponProjectileSpeed`,
