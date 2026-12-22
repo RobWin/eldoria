@@ -872,3 +872,16 @@ Order: the Hub surroundings and district outskirts were bare; add vegetation, re
 **Eye-height captures:** the playtest client capture works (Client datamodel, scriptable camera at eye height). Two shots show a ruin wall and trees breaking the horizon at about 900 studs out, and a standing stone with a tree line behind it; both were taken at dusk in heavy weather fog, so distant relief is only a silhouette. No shot was taken of the mounds or of the districts' own edges.
 
 **Limits:** ruins and standing stones are primitive parts, not art-reviewed assets; groves are random clusters and not yet checked for a path through every grove; the standing-stone site at (-510, -80) appears to stand on a cobble-looking surface, not checked; day shots and district-edge shots are still missing.
+
+### 26.1 Second pass: district rims and approach ring, daylight captures (draft place version 37)
+
+Correction: the districts lie 1,430 to 2,940 studs out (each box about 1,514 x 752 studs, centres at 2,183 studs), so the first pass (200 to 1,050 studs) covered the Hub surroundings only. Second pass:
+- 45 groves in the approach ring 1,050 to 1,420 studs and 60 groves on the rims of the four districts (60 to 260 studs outside the district boxes), plus 12 rim mounds and 4 rim ruins. Added 1,092 trees, 694 bushes and 513 flowers; `Veg/Density` now holds 3,571 models, all SLIM; Hub instances 58,756 (from 42,158 before the whole density order, +39 percent). Nothing in water (checked per model).
+- Frame time after the second pass was **not re-measured**: the machine is loaded and the earlier numbers were noise-dominated. Required before sign-off: MicroProfiler on a quiet machine at the plaza, a rim grove and a district interior (`rbx-perf-profiling`).
+- Standing-stone site check (-510,-80): the stones stand on grass, buried 1 stud; the pavement-looking ground in the earlier shot was the lane beside the site. All ruin and stone sites sit 0.5 to 1.5 studs in the ground by design. Two rows (`StandingStones_4`, `_5`) overlapped mud/cobble and were moved to all-grass ground.
+
+**Daylight eye-height captures** (playtest client, `ClockTime` about 14, ScreenGuis hidden, scriptable camera; the day/night script moves the clock on, so set it right before the shot):
+1. Ruin and grove: camera (-436.5, 9.2, -289.4) looking at (-402.5, 8.9, -269.4): mound, conifers, broken walls and a standing stone break the horizon.
+2. Waterfall from the south-west bank: camera (-3806.3, 6.8, -4940.4) looking at (-3780, 8, -4934): the terrain-carved cliff with mist reads as a waterfall base; the thin water sheet is barely visible and still weak.
+3. East district rim: camera (2967, 6.7, -8) looking at (3012, 2, 12): a grove next to the district's lane at midday.
+Not shot: the mounds from a distance, the north, south and west rims, the standing-stone rows in daylight.
