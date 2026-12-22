@@ -1,6 +1,6 @@
 # Melee animation (BB-045)
 
-> Ranged weapons (bow, crossbow) are not covered here: see [RANGED-ANIMATION.md](RANGED-ANIMATION.md) (design proposal; only the bow remote gate and placeholder bow/arrow item data exist, no bow animation or play).
+> Ranged weapons (bow, crossbow) are not covered here: see [RANGED-ANIMATION.md](RANGED-ANIMATION.md) (bow pose data, grips and prototype parts exist since slice 3c; no client plays them and nothing was run in Studio). The keyframe sampling and easing is shared: `src/shared/Eldoria/PoseSample.luau`.
 
 Client presentation for sword, axe, hammer, spear and dagger swings, PC first (mouse click via `Tool.Activated`; no touch, gamepad
 or Input Action System yet). SurvivorCore Combat stays the single damage authority and no remote is added.

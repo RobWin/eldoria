@@ -88,14 +88,20 @@ for _, case in ipairs(require("./shared/MeleePoseDataCases")) do
 end
 
 -- Procedural melee driver: MeleePoseDriver samples the real MeleePoseData (its require of
--- script.Parent.MeleePoseData is served from the environment), plus MeleeAnimations rules and source guards.
+-- script.Parent.MeleePoseData and PoseSample are served from the environment), plus MeleeAnimations rules and source
+-- guards. The require allow-list of the driver is exact.
 local poseDataMarker = {}
+local poseSampleMarker = {}
+local poseSample = loadPure("src/shared/Eldoria/PoseSample.luau", "PoseSample")
 local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDriver.luau"), {
 	debugName = "MeleePoseDriver",
 	environment = {
-		script = { Parent = { MeleePoseData = poseDataMarker } },
+		script = { Parent = { MeleePoseData = poseDataMarker, PoseSample = poseSampleMarker } },
 		require = function(target: any): any
-			assert(target == poseDataMarker, "MeleePoseDriver may only require MeleePoseData")
+			if target == poseSampleMarker then
+				return poseSample
+			end
+			assert(target == poseDataMarker, "MeleePoseDriver may only require MeleePoseData and PoseSample")
 			return meleePoseSubject.poses
 		end,
 	},
@@ -116,6 +122,65 @@ end
 -- model checks against MeleePoseData. MeleePoseDriver must not require it (see the require guard above).
 -- `read` pins the prototype tool geometry constants in the server source.
 local weaponGrips = loadPure("src/shared/Eldoria/WeaponGrips.luau", "WeaponGrips")
+-- Ranged pose data and state machine with the real shared modules (exact require lists: a missing name errors).
+local function loadWith(path: string, name: string, modules: { [string]: any }): any
+	return luau.load(fs.readFile(path), {
+		debugName = name,
+		environment = {
+			script = { Parent = modules },
+			require = function(module: any): any
+				assert(module ~= nil, name .. " requires a module outside its allow-list")
+				return module
+			end,
+		},
+		injectGlobals = true,
+	})()
+end
+local rangedPoseData = loadWith(
+	"src/shared/Eldoria/RangedPoseData.luau",
+	"RangedPoseData",
+	{ MeleePoseData = meleePoseSubject.poses, PoseSample = poseSample }
+)
+local rangedPose = loadWith("src/shared/Eldoria/RangedPose.luau", "RangedPose", {
+	MeleePoseData = meleePoseSubject.poses,
+	PoseSample = poseSample,
+	RangedPoseData = rangedPoseData,
+})
+local rangedParts = loadPure("src/shared/Eldoria/RangedWeaponParts.luau", "RangedWeaponParts")
+for _, case in ipairs(require("./shared/RangedPoseCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			pose = rangedPose,
+			data = rangedPoseData,
+			sample = poseSample,
+			driver = meleePoseDriver,
+			melee = meleePoseSubject.poses,
+			CFrame = roblox.CFrame,
+			read = fs.readFile,
+		},
+	})
+end
+for _, case in ipairs(require("./shared/RangedWeaponPartsCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			parts = rangedParts,
+			grips = weaponGrips,
+			ranged = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
+			defs = weaponDefs,
+			items = catalog.Items,
+			read = fs.readFile,
+			roblox = roblox,
+			compile = function(source: string, environment: any): any
+				return luau.load(
+					source,
+					{ debugName = "buildRangedParts", environment = environment, injectGlobals = true }
+				)()
+			end,
+		},
+	})
+end
 for _, case in ipairs(require("./shared/WeaponGripCases")) do
 	table.insert(suites, {
 		case = case,
@@ -123,6 +188,8 @@ for _, case in ipairs(require("./shared/WeaponGripCases")) do
 			grips = weaponGrips,
 			poses = meleePoseSubject.poses,
 			defs = weaponDefs,
+			ranged = rangedPose,
+			parts = rangedParts,
 			read = fs.readFile,
 		},
 	})

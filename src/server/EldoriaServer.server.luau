@@ -26,6 +26,7 @@ local TelemetryHub = require(script.Parent.TelemetryHub)
 local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
 local WeaponLoot = require(script.Parent.WeaponLoot)
 local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
+local RangedWeaponParts = require(ReplicatedStorage.Eldoria.RangedWeaponParts)
 local ItemRules = require(script.Parent.ItemRules)
 local WeaponInstances = require(script.Parent.WeaponInstances)
 
@@ -433,6 +434,42 @@ local function buildPrototypeParts(tool, parts, peopleColor)
 	end
 end
 
+-- Prototype bow and crossbow: geometry from RangedWeaponParts (pure, tested), with a rotation per part (WeaponGrips
+-- has no roll for a type). parts[1] is the Handle. Sets the Grip itself: only the ranged branch below calls it.
+local function buildRangedParts(target, parts, grip)
+	local handle
+	for _, spec in ipairs(parts) do
+		local part = Instance.new("Part")
+		part.Name = spec.name
+		part.Size = Vector3.new(spec.size.x, spec.size.y, spec.size.z)
+		part.Color = Color3.fromRGB(spec.color.r, spec.color.g, spec.color.b)
+		part.Material = Enum.Material[spec.material]
+		part.Massless = true
+		part.CanCollide = false
+		part.CanTouch = false
+		part.CanQuery = false
+		if handle then
+			part.CFrame = handle.CFrame
+				* CFrame.new(spec.position.x, spec.position.y, spec.position.z)
+				* CFrame.fromEulerAnglesYXZ(
+					math.rad(spec.rotation.x),
+					math.rad(spec.rotation.y),
+					math.rad(spec.rotation.z)
+				)
+		end
+		part.Parent = target
+		if handle then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = handle
+			weld.Part1 = part
+			weld.Parent = part
+		else
+			handle = part
+		end
+	end
+	target.Grip = grip
+end
+
 -- spareRequest (set only around the synchronous call below): the Tool is materialised only so the Backpack UI
 -- can equip it (more tools than hotbar slots). It is silent and does not count as equipped for the death rules
 -- until the player has actually equipped it once.
@@ -465,6 +502,9 @@ local function makeToolInstance(player, itemId)
 	end
 	local weaponRow = WeaponDefs.byId[itemId]
 	local prototypeParts = weaponRow and WeaponDefs.prototypeParts(weaponRow)
+	local rangedParts = if RangedWeapon.isRanged(data.weaponType)
+		then RangedWeaponParts.get(data.weaponType)
+		else nil
 	tool:SetAttribute(
 		"EldoriaVisualStatus",
 		if weaponTemplate then "Approved" elseif codeMesh then "CodeMesh" else "Prototype"
@@ -536,6 +576,8 @@ local function makeToolInstance(player, itemId)
 	elseif not weaponTemplate and prototypeParts then
 		buildPrototypeParts(tool, prototypeParts, data.Color)
 		tool.Grip = prototypeGrip(data.weaponType, itemId)
+	elseif not weaponTemplate and rangedParts then
+		buildRangedParts(tool, rangedParts, prototypeGrip(data.weaponType, itemId))
 	elseif not weaponTemplate then
 		local isAxe = data.weaponType == "axe" -- pickaxe and staff keep the 1x1x4 + 0.6x0.6x2 build
 		local handle = Instance.new("Part")
