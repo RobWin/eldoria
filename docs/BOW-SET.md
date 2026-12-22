@@ -1,8 +1,9 @@
-# Bow set (2 bows, 1 crossbow, 3 arrows, 1 bolt, local only)
+# Bow set (2 bows, 1 crossbow, 3 arrows, 1 bolt, 3 quivers, local only)
 
 Status: candidate models built locally. Nothing is uploaded, imported in Studio or wired into `src/`. Generator:
 `tools/gen/build_bow_set.py` (one parameter table per asset id, one set of hooks per family: builder, file checks,
-render shots, spec texts). Specs: `assets/specs/<id>.json`.
+render shots, spec texts); the quivers have their own, see [Quiver](#quiver-human--bandit-3-fill-levels). Specs:
+`assets/specs/<id>.json`.
 
 | id | people | arsenal id | length | triangles (cap) | size x, y, z (studs) |
 |---|---|---|---|---|---|
@@ -104,11 +105,55 @@ The fire arrow is paint only: it has no particles, glow or emission. A burning s
 
 The recurve is the tight one: an arrow shaft thicker than about 4.7 mm radius would cut its riser.
 
-### Quiver
+### Quiver (human / bandit, 3 fill levels)
 
-There is no quiver model in this set. The existing accessories are used: `Quiver` (human,
-`rbxassetid://76198985993728`) and `Elf_Quiver` (elf, `rbxassetid://77077923444182`), listed in
-`assets/catalog/roblox-asset-ids.md` and in the specs `characters-human-v2.json` and `characters-elf-v2.json`.
+Generator: `tools/gen/build_quiver_set.py` (separate, because an accessory uses the axes of the character kits and not the
+weapon axes). Built locally, **not uploaded, not wired** into the characters or the HUD. The fill level will be chosen in
+slice 3e of [RANGED-ANIMATION.md](RANGED-ANIMATION.md).
+
+| id | arrows in the mesh | triangles (cap) | size x, y (up), z (studs) | `handleAttachmentPositionStuds` |
+|---|---|---|---|---|
+| `eldoria-accessory-quiver-human-empty-v1` | 0 | 500 (500) | 2.003, 1.704, 1.966 | 0.1116, -0.0577, 0.2420 |
+| `eldoria-accessory-quiver-human-few-v1` | 5 | 780 (800) | 2.148, 2.114, 1.966 | 0.0392, -0.2624, 0.2420 |
+| `eldoria-accessory-quiver-human-full-v1` | 12 | 1172 (1200) | 2.089, 2.136, 1.966 | 0.0688, -0.2736, 0.2420 |
+
+A tapered ten-sided leather tube with a dark open interior, brass rim and base cap, a cord binding and one connected strap:
+over the right shoulder, down the chest through a brass buckle, round the left side under the arm and back to the tube.
+Without the strap the quiver is 1.59 studs high when empty and 2.04-2.06 with arrows (old `Quiver`: 1.90). At most 5
+materials; the colours are vertex colours. The project budget is 4,000 triangles per accessory
+([CHARACTER-PIPELINE.md](CHARACTER-PIPELINE.md)); `human.py` still enforces the older 800 on its own kit, which the full
+quiver would exceed.
+
+- **Fill rule** (absolute number of arrows, `fillRule` in the specs): 0 = empty, 1-9 = few, 10 or more = full. `maxStack`
+  99 in `ItemData` is only a placeholder, so the limits do not depend on it.
+- **No jump when swapping**: body and strap are bit-identical in all three meshes and share the origin
+  `BodyBackAttachment`. The arrows move the centre of the bounding box, and a MeshPart pivots on that centre, so each
+  variant needs its own `handleAttachmentPositionStuds` (position of the attachment inside the Handle, Roblox axes). With
+  one common value the body would jump by up to 0.22 studs. The build aborts if the body differs or moves.
+- **Side**: leans 20 degrees toward the character's right shoulder, for a right-handed draw. The old human `Quiver` leans
+  to the left, `Elf_Quiver` to the right.
+- **Torso fit** against the approximate R15 `UpperTorso` box (2 x 1 x 1.6 studs) plus 1 cm of cloth; the build aborts on a
+  cut. Smallest gaps to the bare box: shoulder 15 mm, left side 16 mm, back 19 mm, front 21 mm (middle of the chest 38 mm),
+  tube 36 mm. The room is meant for a jerkin: the body of `Jerkin_Leather` stays free by 7 mm.
+- **Known cuts, not fixed** (measured once on the exported old accessories, not checked by the build):
+  - `Jerkin_Leather`: the quiver strap cuts its skirt (20 face pairs), one of the crossed chest straps and the brass ring;
+    the buckle and the loose strap end cut the ring too.
+  - `Mantle_Ranger`: capelet and cloak cut the tube, rim, strap, trim and arrows.
+  - `Hood_Ranger`: cuts the tube, rim and strap, and with the full quiver the arrows.
+  - All three belong to the Waldlaeufer set, so the quiver does not fit that set as it is.
+- **Arrow tops**: 56 triangles each, the upper 38 % of the plain arrow (nock and vanes, no head) standing in the floor of
+  the opening. They are cut to the tube; a whole 2.7-stud arrow would stick out further.
+- **File**: like the existing accessories, the FBX holds metres plus a -90 degree X rotation and scale 100 on the model;
+  import with Mesh Scale Unit = Meter. The model carries the accessory name (`Quiver_Human_Empty`, `Quiver_Human_Few`,
+  `Quiver_Human_Full`), as the old file does with `Quiver`; the MeshPart becomes `Handle` when the Accessory is built. The Roblox axes and offsets are PREDICTED from
+  `chars_common.blender_to_roblox`, not measured.
+- **Fallback**: the existing `Quiver` (human, `rbxassetid://76198985993728`) and `Elf_Quiver` (elf,
+  `rbxassetid://77077923444182`) from `assets/catalog/roblox-asset-ids.md` stay unchanged.
+- **Not checked**: anything in Studio, raised arms, hair and chest armor. On the block rig the strap runs inside
+  the left arm box, because arm and torso touch.
+
+Regenerate with the command below and `build_quiver_set.py`; `--only`, `--force` and `--hash-only` work the same way.
+`--lineup [old Quiver FBX]` renders the comparison to `assets/previews/eldoria-accessory-quiver-human/`.
 
 ## Axes of the bows
 

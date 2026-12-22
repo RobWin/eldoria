@@ -195,8 +195,15 @@ then
 end
 
 -- SurvivorCore Layer 1 adapter (pure): ItemData mapping, v1 round trip, write-resume decision.
+local rangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon")
 local survivorCoreAdapter = luau.load(fs.readFile("src/shared/Eldoria/SurvivorCoreAdapter.luau"), {
 	debugName = "SurvivorCoreAdapter",
+	environment = {
+		script = { Parent = { RangedWeapon = rangedWeapon } },
+		require = function(module: any): any
+			return module
+		end,
+	},
 	injectGlobals = true,
 })()
 for _, case in ipairs(require("./shared/SurvivorCoreAdapterCases")) do
@@ -867,6 +874,104 @@ end
 -- scheme as newVendor). Each call returns a fresh module copy plus recorders: Remotes.event creations,
 -- OnServerEvent handlers and FireClient payloads, Inventory.remove calls, and a settable fake os.clock.
 -- Workspace:Raycast always misses; Vector3 is Lune's roblox.Vector3 (typeof == "Vector3").
+local function newSignal(): any
+	local handlers = {}
+	return {
+		Connect = function(_, handler)
+			local entry = { handler = handler }
+			table.insert(handlers, entry)
+			return {
+				Disconnect = function()
+					local at = table.find(handlers, entry)
+					if at then
+						table.remove(handlers, at)
+					end
+				end,
+			}
+		end,
+		Fire = function(_, ...)
+			for _, entry in ipairs(table.clone(handlers)) do
+				entry.handler(...)
+			end
+		end,
+		count = function()
+			return #handlers
+		end,
+	}
+end
+-- A living fake player for the bow tests. hold / respawn / die change the state and fire the engine
+-- signals; with `silent` they change the state only (proves a check does not depend on the signals).
+local function newArcher(): any
+	local archer = {}
+	local function attributes(target: any): any
+		local attrs = {}
+		function target.GetAttribute(_, key)
+			return attrs[key]
+		end
+		function target.SetAttribute(_, key, value)
+			attrs[key] = value
+		end
+		return target
+	end
+	local function newCharacter(): any
+		local character = attributes({ humanoid = { Health = 100, Died = newSignal() }, tool = nil })
+		local root =
+			{ Position = roblox.Vector3.new(0, 3, 0), CFrame = { LookVector = roblox.Vector3.new(0, 0, -1) } }
+		character.PrimaryPart = root
+		function character.FindFirstChildOfClass(_, className)
+			return if className == "Humanoid"
+				then character.humanoid
+				elseif className == "Tool" then character.tool
+				else nil
+		end
+		function character.FindFirstChild(_, name)
+			return if name == "HumanoidRootPart" then root else nil
+		end
+		return character
+	end
+	local player = { Name = "Tester", Character = newCharacter(), CharacterAdded = newSignal() }
+	archer.player = player
+	function archer.newTool(itemId: string): any
+		local tool = attributes({ Name = itemId, Unequipped = newSignal(), AncestryChanged = newSignal() })
+		tool:SetAttribute("_ItemId", itemId)
+		return tool
+	end
+	-- Puts `tool` (or nothing) into the hand; the old Tool leaves the character.
+	function archer.holdTool(tool: any, silent: boolean?)
+		local character = player.Character
+		local old = character.tool
+		character.tool = tool
+		if tool then
+			tool.Parent = character
+		end
+		if old and old ~= tool then
+			old.Parent = "Backpack"
+			if not silent then
+				old.Unequipped:Fire()
+				old.AncestryChanged:Fire()
+			end
+		end
+	end
+	function archer.hold(itemId: string?, silent: boolean?): any
+		local tool = if itemId then archer.newTool(itemId) else nil
+		archer.holdTool(tool, silent)
+		return tool
+	end
+	function archer.die(silent: boolean?)
+		player.Character.humanoid.Health = 0
+		if not silent then
+			player.Character.humanoid.Died:Fire()
+		end
+	end
+	function archer.respawn(silent: boolean?): any
+		player.Character = newCharacter()
+		if not silent then
+			player.CharacterAdded:Fire(player.Character)
+		end
+		return player.Character
+	end
+	return archer
+end
 local combatSource = fs.readFile("src/shared/SurvivorCore/systems/Combat.luau")
 local function newCombat(defs: { [string]: any })
 	local function node(path)
@@ -890,10 +995,16 @@ local function newCombat(defs: { [string]: any })
 		fired = {} :: { { player: any, name: string, payload: any } },
 		removed = {} :: { { player: any, itemId: string, qty: number } },
 		removeResult = true,
+		notOwned = {} :: { [string]: boolean }, -- item ids the fake ledger (Inventory.has) denies
+		loaded = true, -- LoadGate answer
+		onRemove = nil :: (() -> ())?, -- runs inside Inventory.remove (re-entrancy)
+		timers = {} :: { { at: number, run: () -> () } }, -- pending task.delay calls
+		playerRemoving = newSignal(),
 		raycasts = 0,
 		mobs = {} :: { any }, -- models Mobs.getActive returns
 		damaged = {} :: { { model: any, damage: number, player: any } },
 		module = nil :: any,
+		advance = nil :: any,
 	}
 	local remotes: { [string]: any } = {}
 	local fakes = {
@@ -917,7 +1028,7 @@ local function newCombat(defs: { [string]: any })
 		},
 		["systems/LoadGate"] = {
 			allows = function()
-				return true
+				return rec.loaded
 			end,
 		},
 		["systems/IncomingDamage"] = {
@@ -926,8 +1037,14 @@ local function newCombat(defs: { [string]: any })
 			end,
 		},
 		["systems/Inventory"] = {
+			has = function(_, itemId)
+				return rec.notOwned[itemId] ~= true
+			end,
 			remove = function(player, itemId, qty)
 				table.insert(rec.removed, { player = player, itemId = itemId, qty = qty })
+				if rec.onRemove then
+					rec.onRemove()
+				end
 				return rec.removeResult
 			end,
 		},
@@ -983,12 +1100,16 @@ local function newCombat(defs: { [string]: any })
 			GetPlayerFromCharacter = function()
 				return nil
 			end,
-			PlayerRemoving = { Connect = noop },
+			PlayerRemoving = rec.playerRemoving,
 		},
 		Workspace = {
 			Raycast = function()
 				rec.raycasts += 1
 				return nil
+			end,
+			-- Offset from os.clock, so a test can tell which clock stamped a value.
+			GetServerTimeNow = function()
+				return rec.now + 5000
 			end,
 		},
 		RunService = {
@@ -997,6 +1118,29 @@ local function newCombat(defs: { [string]: any })
 			end,
 		},
 	}
+	local fakeTask = {
+		delay = function(seconds: number, run: () -> ())
+			local timer = { at = rec.now + seconds, run = run }
+			table.insert(rec.timers, timer)
+			return timer
+		end,
+		cancel = function(timer: any)
+			local at = table.find(rec.timers, timer)
+			assert(at ~= nil, "task.cancel on a finished or unknown timer")
+			table.remove(rec.timers, at)
+		end,
+	}
+	-- Moves the fake clock and runs the timers that became due.
+	rec.advance = function(seconds: number)
+		rec.now += seconds
+		for _, timer in ipairs(table.clone(rec.timers)) do
+			local at = table.find(rec.timers, timer)
+			if at ~= nil and timer.at <= rec.now then
+				table.remove(rec.timers, at)
+				timer.run()
+			end
+		end
+	end
 	local fakeGame = {
 		GetService = function(_, name)
 			local service = fakeServices[name]
@@ -1021,6 +1165,7 @@ local function newCombat(defs: { [string]: any })
 			script = node({ "systems", "Combat" }),
 			require = fakeRequire,
 			os = fakeOs,
+			task = fakeTask,
 			Vector3 = roblox.Vector3,
 			RaycastParams = {
 				new = function()
@@ -1037,11 +1182,32 @@ for _, case in ipairs(require("./shared/CombatBowGateCases")) do
 		case = case,
 		subject = {
 			newCombat = newCombat,
+			newArcher = newArcher,
 			Vector3 = roblox.Vector3,
 			read = fs.readFile,
 			listAll = listAll,
 			adapter = survivorCoreAdapter,
 			items = catalog.Items,
+			ranged = rangedWeapon,
+		},
+	})
+end
+-- Slice 3a: Studio-only bow switch and the draw/release hardening of the same real Combat.luau.
+local bowConfig = loadPure("src/shared/Eldoria/BowConfig.luau", "BowConfig")
+for _, case in ipairs(require("./shared/BowConfigCases")) do
+	table.insert(
+		suites,
+		{ case = case, subject = { config = bowConfig, read = fs.readFile, listAll = listAll } }
+	)
+end
+for _, case in ipairs(require("./shared/BowDrawCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			newCombat = newCombat,
+			newArcher = newArcher,
+			config = bowConfig,
+			Vector3 = roblox.Vector3,
 		},
 	})
 end
@@ -1403,6 +1569,36 @@ local loadReadiness = luau.load(fs.readFile("src/shared/Eldoria/LoadReadiness.lu
 	debugName = "LoadReadiness",
 	injectGlobals = true,
 })()
+-- Slice 3b: Studio-only bow test kit on the real LoadReadiness.drive, vendor Inventory and grid gate.
+local bowTestKit = luau.load(fs.readFile("src/shared/Eldoria/BowTestKit.luau"), {
+	debugName = "BowTestKit",
+	environment = {
+		script = { Parent = { BowConfig = bowConfig } },
+		require = function(module: any): any
+			return module
+		end,
+	},
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/BowTestKitCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			kit = bowTestKit,
+			ranged = rangedWeapon,
+			readiness = loadReadiness,
+			items = catalog.Items,
+			starters = survivorCoreAdapter.STARTER_TOOLS,
+			grants = inventoryGrants,
+			gate = inventoryGate,
+			owner = gridOwner,
+			grid = gridInventoryForOwner,
+			newVendor = newVendor,
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
 for _, case in ipairs(require("./shared/LoadReadinessCases")) do
 	table.insert(suites, { case = case, subject = { rules = loadReadiness, read = fs.readFile } })
 end
@@ -1700,7 +1896,13 @@ local weaponLoot = loadPure("src/server/WeaponLoot.luau", "WeaponLoot")
 for _, case in ipairs(require("./shared/WeaponLootCases")) do
 	table.insert(suites, {
 		case = case,
-		subject = { loot = weaponLoot, defs = weaponDefs, items = catalog, read = fs.readFile },
+		subject = {
+			loot = weaponLoot,
+			ranged = rangedWeapon,
+			defs = weaponDefs,
+			items = catalog,
+			read = fs.readFile,
+		},
 	})
 end
 

@@ -41,7 +41,7 @@ Magic staff (cast gesture, held stance): scope and open decisions in [CASTING-AN
 - `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; takes the character's shared writer
   (`CharacterJointWriter.forCharacter`) and injects it into `MeleeAnimator.new` (otherwise unchanged).
 - `ItemData.weaponType` (`sword` or `axe`) selects the config; pickaxe, staff and others have none and keep `toolslash`.
-  `MeleeAnimations`, `MeleePoseData` and `WeaponGrips` also define `hammer`, `spear` and `dagger`, and 46 placeholder items (swords and axes included) now carry them (`WeaponDefs`, docs/WEAPON-ITEMS.md; prototype builds until a mesh id exists; see Warhammer, Spear and Dagger below).
+  `MeleeAnimations`, `MeleePoseData` and `WeaponGrips` also define `hammer`, `spear` and `dagger`, and 52 placeholder items (swords and axes included; the two-handed SwordOrcSlab, AxeOrcWar and AxeDwarfBearded use the one-handed sword/axe pose, clearance UNVERIFIED) now carry them (`WeaponDefs`, docs/WEAPON-ITEMS.md; prototype builds until a mesh id exists; see Warhammer, Spear and Dagger below).
 
 ## Procedural driver (runtime default)
 
@@ -317,7 +317,7 @@ Server damage code, `ItemData`, icons, loot and prices are unchanged; `hitDelay`
   impact hold <= 15 deg; recovery longer than axe and sword_3; wind-up counter-rotation larger than the axe) are
   pinned as ranges, not copied from the output. In-memory mutations (hand rx -80 / -30, CubicV2 first segment,
   hold = settle arm, a leg key, `LowerTorso` z -0.5, `gripPosZ` 0, shallower wind-up) each fail a hammer case.
-- Reachable since WeaponDefs (46 placeholder items, 8 of them hammers, docs/WEAPON-ITEMS.md; originally `ItemData` had no `weaponType = "hammer"`): the
+- Reachable since WeaponDefs (52 placeholder items, 8 of them hammers, docs/WEAPON-ITEMS.md; originally `ItemData` had no `weaponType = "hammer"`): the
   `makeToolInstance` builds a dedicated hammer prototype (1.7 haft + head of at most 1.1 studs, `WeaponDefs.prototypeParts`) with this grip; it was only checked offline, never in Studio.
 - NOT VERIFIED: anything in Studio (look, real-time feel, weight, wrist spin, trail); clearance to the character's
   own head (the offline model has no Head frame); knees and legs (not keyed, idle/run stance assumed); no mesh; the geometry is a prototype assumption; the model error E was calibrated on the

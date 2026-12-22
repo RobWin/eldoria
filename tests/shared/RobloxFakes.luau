@@ -423,6 +423,9 @@ function RobloxFakes.newEnvironment(
 	function runService.IsServer(self: any): boolean
 		return self.server
 	end
+	function runService.IsStudio(_self: any): boolean
+		return false -- a live server: the bow stays closed (SC-03)
+	end
 	function runService.IsClient(self: any): boolean
 		return not self.server
 	end

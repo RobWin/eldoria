@@ -20,9 +20,12 @@
 	                   size as expectedMeshSizeAlt; a loader must accept either (sizeMatches below).
 	                   v3 rows: the spec bbox span in metres / 0.28.
 	  gripOffsetStuds  grip point from the mesh centre along Handle Z (v3 rows: (minY + maxY) / 2 / 0.28 of the spec bbox).
-	  gripPosY         optional, the same along Handle Y, for models whose grip is off the bbox centre (the two axes).
-	  hands            1 for every sword and axe. SwordHumanBastard and SwordElfLeafBlade are hand-and-a-half models
-	                   and still count as one-handed: there is no such class and no two-handed sword pose.
+	  gripPosY         optional, the same along Handle Y, for models whose grip is off the bbox centre (the four axes).
+	  hands            1 for every sword and axe except SwordOrcSlab, AxeOrcWar and AxeDwarfBearded (2: the existing
+	                   twoHanded path, as HammerDwarfGreathammer). SwordHumanBastard, SwordElfLeafBlade and
+	                   SwordUndeadGrave (spec: oneAndHalf) are hand-and-a-half models and count as one-handed: there is
+	                   no such class. The animation stays one-handed (EquipmentCore reads only twoHanded) and no real
+	                   two-hand sword or axe pose exists: clearance of the three two-handers is UNVERIFIED.
 ]]
 
 export type Vec3 = { x: number, y: number, z: number }
@@ -77,6 +80,32 @@ WeaponDefs.TYPES = { "hammer", "spear", "dagger", "sword", "axe" }
 
 WeaponDefs.rows = {
 	{
+		id = "AxeDwarfBearded",
+		assetKey = "eldoria-weapon-dwarf-bearded-axe-v3",
+		name = "Dwarf bearded axe",
+		people = "dwarf",
+		weaponType = "axe",
+		hands = 2,
+		damage = 18,
+		damageMin = 17,
+		damageMax = 24,
+		cooldown = 0.7,
+		reach = 9,
+		minRange = 0,
+		guard = 0.35,
+		bonusArmor = 4,
+		lengthStuds = 3.7,
+		gripOffsetStuds = 1.45,
+		gripPosY = 0.319,
+		edge = "blade",
+		thicknessStuds = 0.146,
+		widthStuds = 0.923,
+		meshSizeStuds = { x = 0.146, y = 0.923, z = 3.7 },
+		baseDurability = 85,
+		baseValue = 35,
+		statsStatus = "placeholder-playtest-pending",
+	},
+	{
 		id = "AxeHumanHatchet",
 		assetKey = "eldoria-weapon-hatchet-v3",
 		name = "Human hatchet",
@@ -124,6 +153,32 @@ WeaponDefs.rows = {
 		thicknessStuds = 0.546,
 		widthStuds = 1.211,
 		meshSizeStuds = { x = 0.546, y = 1.211, z = 4.471 },
+		baseDurability = 85,
+		baseValue = 35,
+		statsStatus = "placeholder-playtest-pending",
+	},
+	{
+		id = "AxeOrcWar",
+		assetKey = "eldoria-weapon-orc-war-axe-v3",
+		name = "Orc war axe",
+		people = "orc",
+		weaponType = "axe",
+		hands = 2,
+		damage = 18,
+		damageMin = 17,
+		damageMax = 24,
+		cooldown = 0.7,
+		reach = 9,
+		minRange = 0,
+		guard = 0.35,
+		bonusArmor = 4,
+		lengthStuds = 3.9,
+		gripOffsetStuds = 1.55,
+		gripPosY = 0.113,
+		edge = "blade",
+		thicknessStuds = 0.154,
+		widthStuds = 1.334,
+		meshSizeStuds = { x = 0.154, y = 1.334, z = 3.9 },
 		baseDurability = 85,
 		baseValue = 35,
 		statsStatus = "placeholder-playtest-pending",
@@ -1179,6 +1234,56 @@ WeaponDefs.rows = {
 		statsStatus = "placeholder-playtest-pending",
 	},
 	{
+		id = "SwordGoblinRusty",
+		assetKey = "eldoria-weapon-goblin-rusty-shortsword-v3",
+		name = "Goblin rusty shortsword",
+		people = "goblin",
+		weaponType = "sword",
+		hands = 1,
+		damage = 14,
+		damageMin = 12,
+		damageMax = 16,
+		cooldown = 0.6,
+		reach = 9,
+		minRange = 0,
+		guard = 0.5,
+		bonusArmor = 5,
+		lengthStuds = 2.4,
+		gripOffsetStuds = 0.893,
+		edge = "blade",
+		thicknessStuds = 0.14,
+		widthStuds = 0.393,
+		meshSizeStuds = { x = 0.14, y = 0.393, z = 2.4 },
+		baseDurability = 100,
+		baseValue = 50,
+		statsStatus = "placeholder-playtest-pending",
+	},
+	{
+		id = "SwordGoblinScrap",
+		assetKey = "eldoria-weapon-goblin-scrap-sword-v3",
+		name = "Goblin scrap sword",
+		people = "goblin",
+		weaponType = "sword",
+		hands = 1,
+		damage = 14,
+		damageMin = 12,
+		damageMax = 16,
+		cooldown = 0.6,
+		reach = 9,
+		minRange = 0,
+		guard = 0.5,
+		bonusArmor = 5,
+		lengthStuds = 2.6,
+		gripOffsetStuds = 1.05,
+		edge = "blade",
+		thicknessStuds = 0.154,
+		widthStuds = 0.429,
+		meshSizeStuds = { x = 0.154, y = 0.429, z = 2.6 },
+		baseDurability = 100,
+		baseValue = 50,
+		statsStatus = "placeholder-playtest-pending",
+	},
+	{
 		id = "SwordHumanArming",
 		assetKey = "eldoria-weapon-arming-sword-v3",
 		name = "Human arming sword",
@@ -1224,6 +1329,56 @@ WeaponDefs.rows = {
 		thicknessStuds = 0.073,
 		widthStuds = 0.821,
 		meshSizeStuds = { x = 0.073, y = 0.821, z = 4.299 },
+		baseDurability = 100,
+		baseValue = 50,
+		statsStatus = "placeholder-playtest-pending",
+	},
+	{
+		id = "SwordOrcSlab",
+		assetKey = "eldoria-weapon-orc-slab-sword-v3",
+		name = "Orc slab sword",
+		people = "orc",
+		weaponType = "sword",
+		hands = 2,
+		damage = 18,
+		damageMin = 15,
+		damageMax = 20,
+		cooldown = 0.6,
+		reach = 9,
+		minRange = 0,
+		guard = 0.5,
+		bonusArmor = 5,
+		lengthStuds = 4.0,
+		gripOffsetStuds = 1.196,
+		edge = "blade",
+		thicknessStuds = 0.182,
+		widthStuds = 0.329,
+		meshSizeStuds = { x = 0.182, y = 0.329, z = 4.0 },
+		baseDurability = 100,
+		baseValue = 50,
+		statsStatus = "placeholder-playtest-pending",
+	},
+	{
+		id = "SwordUndeadGrave",
+		assetKey = "eldoria-weapon-undead-grave-sword-v3",
+		name = "Undead grave sword",
+		people = "undead",
+		weaponType = "sword",
+		hands = 1,
+		damage = 16,
+		damageMin = 14,
+		damageMax = 18,
+		cooldown = 0.6,
+		reach = 9,
+		minRange = 0,
+		guard = 0.5,
+		bonusArmor = 5,
+		lengthStuds = 4.0,
+		gripOffsetStuds = 1.436,
+		edge = "blade",
+		thicknessStuds = 0.168,
+		widthStuds = 1.071,
+		meshSizeStuds = { x = 0.168, y = 1.071, z = 4.0 },
 		baseDurability = 100,
 		baseValue = 50,
 		statsStatus = "placeholder-playtest-pending",
@@ -1302,8 +1457,8 @@ function WeaponDefs.toItem(row: Row): { [string]: any }
 	return item
 end
 
--- Inventory footprint: dagger 1x2, spear 1x4 (halberd 2x4), sword 2x4 and axe 2x3 whatever their length (owner
--- numbers, as ItemData.Placement), hammer 2x3 one-handed / 2x4 two-handed.
+-- Inventory footprint: dagger 1x2, spear 1x4 (halberd 2x4), sword 2x4 whatever its length (owner numbers, as
+-- ItemData.Placement), axe 2x3 one-handed / 2x4 two-handed, hammer 2x3 one-handed / 2x4 two-handed.
 function WeaponDefs.placementFor(row: Row): { width: number, height: number }
 	if row.weaponType == "dagger" then
 		return { width = 1, height = 2 }
@@ -1311,8 +1466,6 @@ function WeaponDefs.placementFor(row: Row): { width: number, height: number }
 		return { width = if row.id == "SpearHalberd" then 2 else 1, height = 4 }
 	elseif row.weaponType == "sword" then
 		return { width = 2, height = 4 }
-	elseif row.weaponType == "axe" then
-		return { width = 2, height = 3 }
 	end
 	return { width = 2, height = if row.hands == 2 then 4 else 3 }
 end

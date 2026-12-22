@@ -1779,6 +1779,10 @@ local cases: { Case } = {
 				within(body, "Combat.setAttackGate(movement.canAttack)") < start,
 				"attack gate before Movement.start"
 			)
+			assert(
+				within(body, 'Combat.cancelDraw(player, "dodged")') < start,
+				"dodge listener before Movement.start"
+			)
 			local combatClient = io.read("src/client/EldoriaCombat.client.luau")
 			within(combatClient, "if itemId == nil or attackLocked(player.Character) then")
 			within(combatClient, '"EldoriaActionLockUntil"')

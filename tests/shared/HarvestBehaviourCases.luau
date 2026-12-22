@@ -3,7 +3,7 @@
 -- (Port.startHarvesting / adoptNode / harvest), loaded in Lune against tests/shared/RobloxFakes.luau.
 -- REAL and SHARED through ONE vendor require map: foundation/Config, Hooks, Reactions, EventBridge,
 -- shared/InventoryConfig, HarvestingConfig, InventoryTypes, systems/Inventory, systems/Harvesting, plus the
--- Port's 19 Eldoria modules and EquipmentOwner. FAKES: Registries, Remotes (fake RemoteEvents in a fake
+-- Port's 21 Eldoria modules and EquipmentOwner. FAKES: Registries, Remotes (fake RemoteEvents in a fake
 -- SurvivorCoreRemotes folder), vendor ItemData.publish, SurvivalStats, EquipmentVisuals. math.random raises.
 -- The "Node service" cases run the REAL src/server/ResourceNodeService.luau (prompt handler, range check,
 -- refusal notices, deplete/respawn) on top of that Port, with fake prompts, parts and timers.
@@ -14,7 +14,9 @@ type Case = { name: string, run: (any) -> () }
 
 local VENDOR = "src/shared/SurvivorCore/"
 local ELDORIA = {
+	"RangedWeapon", -- before SurvivorCoreAdapter, which requires it
 	"SurvivorCoreAdapter",
+	"BowConfig",
 	"WeaponDefs", -- before ItemData, which requires it and merges its rows
 	"ItemData",
 	"AchievementDefs",

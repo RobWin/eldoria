@@ -4,7 +4,7 @@
 -- listeners. Loaded in Lune against tests/shared/RobloxFakes.luau with a fake clock (os.clock).
 -- REAL and SHARED through ONE vendor require map: foundation/Config, foundation/Hooks, systems/Movement,
 -- LoadGate, SpeedModifier, DodgeProvider, IncomingDamage, shared/MovementConfig, systems/Inventory,
--- systems/Crafting, the Port's 19 Eldoria modules (incl. MovementModifiers, DodgeRules, EquipmentCore) and
+-- systems/Crafting, the Port's 21 Eldoria modules (incl. MovementModifiers, DodgeRules, EquipmentCore) and
 -- src/server/EquipmentOwner.luau. FAKES (start only): Mobs (+ damage), Combat, Harvesting, Progression,
 -- Achievements, Quests; config-section stubs (MobsConfig, CombatConfig, HarvestingConfig,
 -- AchievementsConfig, QuestsConfig, InventoryConfig defining their sections in the real Config); a
@@ -20,7 +20,9 @@ type Case = { name: string, run: (any) -> () }
 local PORT = "src/server/EldoriaSurvivorCorePort.luau"
 local VENDOR = "src/shared/SurvivorCore/"
 local ELDORIA = {
+	"RangedWeapon", -- before SurvivorCoreAdapter, which requires it
 	"SurvivorCoreAdapter",
+	"BowConfig",
 	"WeaponDefs", -- before ItemData, which requires it and merges its rows
 	"ItemData",
 	"AchievementDefs",
@@ -209,6 +211,10 @@ local function harness(s: any, opts: any?): any
 	end
 	vendor["systems/Combat"].setAttackGate = function(fn: any)
 		h.attackGate = fn
+	end
+	h.cancelledDraws = {}
+	vendor["systems/Combat"].cancelDraw = function(player: any, reason: any)
+		table.insert(h.cancelledDraws, { player = player, reason = reason })
 	end
 	vendor["systems/Mobs"] = { start = noop, damage = noop }
 	vendor["systems/LoadGate"] = logged("LoadGate", loadVendor("systems/LoadGate"))
@@ -437,6 +443,24 @@ local cases: { Case } = {
 			expect(h.attackGate(player) == false, "vulnerable, but still unable to attack while recovering")
 			h.clock:advance(0.5) -- 0.86 s: roll 0.45 + recovery 0.4 are over
 			expect(h.attackGate(player) == true, "attacks allowed again")
+		end,
+	},
+	{
+		name = "PortMovement: only an accepted dodge cancels the dodger's bow draw, once",
+		run = function(s: any)
+			local h = started(s)
+			local player = h.join("Dodger")
+			h.join("Other")
+			h.energy[player] = 0
+			h.dodge(player)
+			expect(#h.cancelledDraws == 0, "a dodge refused for Energy cancels nothing")
+			h.energy[player] = 100
+			h.dodge(player)
+			expect(#h.cancelledDraws == 1, "an accepted dodge cancels once")
+			expect(h.cancelledDraws[1].player == player, "the dodger's draw")
+			expect(h.cancelledDraws[1].reason == "dodged", "with the documented reason")
+			h.dodge(player)
+			expect(#h.cancelledDraws == 1, "a dodge refused by the cooldown cancels nothing")
 		end,
 	},
 	{

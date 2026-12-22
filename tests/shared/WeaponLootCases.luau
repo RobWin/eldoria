@@ -1,6 +1,6 @@
 --!strict
 -- Tests for src/server/WeaponLoot.luau (server-only weapon drops) and source pins of its two call sites.
--- subject = { loot, defs (WeaponDefs), items (ItemData), read }. Chances and weights are placeholders.
+-- subject = { loot, ranged (RangedWeapon), defs (WeaponDefs), items (ItemData), read }. Chances and weights are placeholders.
 type Case = { name: string, run: (any) -> () }
 
 local SERVER = "src/server/EldoriaServer.server.luau"
@@ -73,7 +73,7 @@ local cases: { Case } = {
 	{
 		name = "weaponloot validate accepts the real rows against ItemData",
 		run = function(s)
-			local problems = s.loot.validate(s.defs.rows, {
+			local problems = s.loot.validate(s.defs.rows, s.ranged.isRanged, {
 				itemExists = function(id: string)
 					return s.items.Get(id) ~= nil
 				end,
@@ -127,7 +127,7 @@ local cases: { Case } = {
 					seen[id] = true
 				end
 				for _, row in ipairs(s.defs.rows) do
-					if row.weaponType == "sword" or row.weaponType == "axe" then
+					if row.weaponType == "axe" then
 						check(not seen[row.id], "chest-only weapon dropped by " .. template .. ": " .. row.id)
 					end
 					eq(seen[row.id] == true, row.people == people, template .. " reach " .. row.id)
@@ -144,10 +144,10 @@ local cases: { Case } = {
 			for _, row in ipairs(s.defs.rows) do
 				check(seen[row.id], "chest cannot give " .. row.id)
 			end
-			local weights = { dagger = 5, spear = 3, hammer = 2, sword = 6, axe = 1 } -- sum 17
+			local weights = { dagger = 5, spear = 3, hammer = 2, sword = 6, axe = 2 } -- sum 18
 			for class, weight in pairs(weights) do
 				eq(s.loot.CLASS_WEIGHTS[class], weight, "weight " .. class)
-				check(math.abs(perClass[class] / N - weight / 17) < 0.001, class .. " share")
+				check(math.abs(perClass[class] / N - weight / 18) < 0.001, class .. " share")
 			end
 			for class in pairs(perClass) do
 				check((weights :: any)[class] ~= nil, "unexpected class " .. class)
@@ -158,19 +158,66 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "weaponloot real rows: goblin and undead drop swords (6 of 16), chest per-item shares",
+		run = function(s)
+			local N = 16000
+			local function share(fn: (number) -> string?, id: string): number
+				local hits = 0
+				for i = 0, N - 1 do
+					if fn(i / N) == id then
+						hits += 1
+					end
+				end
+				return hits / N
+			end
+			local rows = s.defs.rows
+			local goblin = function(u: number)
+				return s.loot.rollEnemyDrop("Goblin", rows, 0, u)
+			end
+			local undead = function(u: number)
+				return s.loot.rollEnemyDrop("Skeleton", rows, 0, u)
+			end
+			local chest = function(u: number)
+				return s.loot.rollChestWeapon(rows, u)
+			end
+			check(math.abs(share(goblin, "SwordGoblinScrap") - 0.1875) < 0.002, "goblin scrap sword 18.75 %")
+			check(math.abs(share(goblin, "SwordGoblinRusty") - 0.1875) < 0.002, "goblin rusty sword 18.75 %")
+			check(math.abs(share(undead, "SwordUndeadGrave") - 0.375) < 0.002, "undead grave sword 37.5 %")
+			check(math.abs(share(chest, "SwordOrcSlab") - 6 / 18 / 10) < 0.002, "chest sword 3.33 %")
+			check(math.abs(share(chest, "AxeOrcWar") - 2 / 18 / 4) < 0.002, "chest axe 2.78 %")
+			check(math.abs(share(chest, "SpearHuman") - 3 / 18 / 8) < 0.002, "chest spear 2.08 %")
+			check(math.abs(share(chest, "HammerOrcMaul") - 2 / 18 / 8) < 0.002, "chest hammer 1.39 %")
+			check(math.abs(share(chest, "DaggerHuman") - 5 / 18 / 22) < 0.002, "chest dagger 1.26 %")
+		end,
+	},
+	{
 		name = "weaponloot validate reports ids, bows, weights and empty pools",
 		run = function(s)
 			local function problems(rows: any, options: any?): { string }
-				return s.loot.validate(rows, options)
+				return s.loot.validate(rows, s.ranged.isRanged, options)
 			end
 			local good = table.clone(ROWS)
 			table.remove(good) -- the bow
 			eq(#problems(good), 0, "baseline")
-			check(hasProblem(problems(ROWS), "bows must not drop: Bow"), "bow row")
+			check(hasProblem(problems(ROWS), "ranged weapons must not drop: Bow"), "bow row")
 			local function with(row: any): any
 				local rows = table.clone(good)
 				table.insert(rows, row)
 				return rows
+			end
+			-- With a weight in place, only the ranged rule can reject the row; the weight itself is rejected too.
+			for _, ranged in ipairs({ "bow", "crossbow" }) do
+				local weights = { dagger = 5, spear = 3, hammer = 2, [ranged] = 1 }
+				local found = problems(
+					with({ id = "R", people = "goblin", weaponType = ranged }),
+					{ classWeights = weights }
+				)
+				check(hasProblem(found, "ranged weapons must not drop: R"), ranged .. " row")
+				check(
+					hasProblem(found, "class weight for " .. ranged .. " is not allowed"),
+					ranged .. " weight"
+				)
+				eq(#found, 2, ranged .. " problems")
 			end
 			check(hasProblem(problems(with({ people = "elf", weaponType = "spear" })), "has no id"), "no id")
 			check(hasProblem(problems(with(good[1])), "duplicate id: D1"), "duplicate")
@@ -282,7 +329,16 @@ local cases: { Case } = {
 				"return entry[1], math.random(entry[2], entry[3])",
 				"WorldGrantRules.chestBegin(state, rollLoot)",
 			})
-			for _, needle in ipairs({ "Shortbow", '"Arrow' }) do
+			check(
+				string.find(
+					s.read(SERVER),
+					"WeaponLoot.validate(WeaponDefs.rows, RangedWeapon.isRanged, {",
+					1,
+					true
+				),
+				"the server validates with the shared ranged rule"
+			)
+			for _, needle in ipairs({ "Shortbow", "Crossbow", '"Arrow', "WarArrow", "FireArrow" }) do
 				check(not string.find(chests, needle, 1, true), needle .. " in chest loot")
 			end
 			local module = s.read("src/server/WeaponLoot.luau")

@@ -101,4 +101,4 @@ The server loads the mesh once with `AssetService:CreateMeshPartAsync` (one atte
 
 ## Weapon items from WeaponDefs
 
-46 placeholder items (8 hammers, 8 spears, 22 daggers, 6 swords, 2 axes) are generated from `src/shared/Eldoria/WeaponDefs.luau`; models exist only as local files and are not uploaded, so they use prototype builds. Asset ids go into the row's `meshId`, see [WEAPON-ITEMS.md](WEAPON-ITEMS.md); its SYNC table maps every model spec and arsenal id to its item id and upload status.
+52 placeholder items (8 hammers, 8 spears, 22 daggers, 10 swords, 4 axes) are generated from `src/shared/Eldoria/WeaponDefs.luau`; models exist only as local files and are not uploaded, so they use prototype builds. Asset ids go into the row's `meshId`, see [WEAPON-ITEMS.md](WEAPON-ITEMS.md); its SYNC table maps every model spec and arsenal id to its item id and upload status.

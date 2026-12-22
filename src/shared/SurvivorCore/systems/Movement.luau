@@ -98,6 +98,7 @@ type State = {
 }
 
 local states: { [Player]: State } = {}
+local dodgeListener: ((player: Player) -> ())? = nil
 
 local function cfg(): any
 	return MovementConfig.get()
@@ -435,6 +436,12 @@ function Movement.tryBlock(player: Player, raw: number, attackerPosition: any): 
 	return true
 end
 
+-- Eldoria change: one optional listener, called after every ACCEPTED dodge (the Port ends an open bow draw).
+function Movement.setDodgeListener(fn: ((player: Player) -> ())?)
+	assert(fn == nil or type(fn) == "function", "Movement.setDodgeListener expects a function or nil")
+	dodgeListener = fn
+end
+
 -- Eldoria change (Movement 2b): one dodge intent. No payload is read; every refusal changes nothing.
 local function onDodgeIntent(player: Player)
 	local state = states[player]
@@ -469,6 +476,9 @@ local function onDodgeIntent(player: Player)
 	character:SetAttribute(DODGE_UNTIL_ATTRIBUTE, workspace:GetServerTimeNow() + dodgeCfg.dashDuration)
 	publishActionLock(character, rules.busySeconds(dodgeCfg))
 	character:SetAttribute(DODGE_SEQ_ATTRIBUTE, state.dodgeSeq)
+	if dodgeListener then
+		dodgeListener(player)
+	end
 end
 
 function Movement.start(_options: { [string]: any }?)

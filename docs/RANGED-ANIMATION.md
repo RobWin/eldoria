@@ -1,11 +1,13 @@
 # Ranged weapons: bow (and crossbow) design note
 
 Status: **proposal for owner review. Only slice 1 (the SC-03 boot-option gate,
-section 6) and slice 2 (bow and arrow data; placeholder values, unreachable in
-game) are implemented; everything else is proposal.** It maps FR-031 (docs/PRD.md:47, owned by
+section 6), slice 2 (bow and arrow data; placeholder values), slice 3a
+(Studio-only server path) and slice 3b (crossbow and ammunition data,
+Studio-only test kit; both section 9) are implemented;
+everything else is proposal.** It maps FR-031 (docs/PRD.md:47, owned by
 issue #9), QR-016 and the architecture decisions ADR-0005, ADR-0008, ADR-0009,
 ADR-0011 and ADR-0017 to a bow slice plan. BB-034 is the target building block; BB-045 (line 24) states that bow
-capability is not adopted and that the bow remotes are closed by boot option (updated with slice 1). Proven facts below were
+capability is not adopted and that the bow remotes exist only in Studio (updated with slice 3a). Proven facts below were
 read in the repository at the commit this note was cut from; anything marked
 *unverified* was not run in Studio.
 
@@ -17,18 +19,18 @@ bow items, arrows and other ammunition.
 
 | Area | State | Where |
 | --- | --- | --- |
-| Server bow logic | Complete in the vendor code but **closed by default** (slice 1): `Combat.start` creates and listens on `BowDraw` / `BowRelease` only when `options.bow == true` (strict boolean); the first start wins, a later start cannot enable it. | `src/shared/SurvivorCore/systems/Combat.luau:228-381`, `:383-418` |
-| Start path | `Port.startCombat` calls `combat.start({ bow = false })` and asserts that neither bow remote exists afterwards. | `src/server/EldoriaSurvivorCorePort.luau:227-285` (call at `:251`) |
+| Server bow logic | Complete in the vendor code but **closed by default** (slice 1): `Combat.start` creates and listens on `BowDraw` / `BowRelease` only when `options.bow == true` (strict boolean); the first start wins, a later start cannot enable it. Draw state, ownership and cooldown rules since slice 3a: section 9. | `src/shared/SurvivorCore/systems/Combat.luau` (`onBowDraw`, `onBowRelease`, `Combat.start`) |
+| Start path | `Port.startCombat` passes `bow = BowConfig.isEnabled(RunService:IsStudio())` and the ledger check `owns`, then asserts that `BowDraw`, `BowRelease` and `BowState` exist exactly when the bow is enabled (never in a live server). | `src/server/EldoriaSurvivorCorePort.luau` (`Port.startCombat`), `src/shared/Eldoria/BowConfig.luau` |
 | Client | Vendor `CombatInput` has aim/draw/arrow render but is excluded from the project mapping. No Eldoria client fires the bow remotes, so the handlers are only reachable by hand-fired remotes. | `src/shared/SurvivorCore/client/CombatInput.luau`, `default.project.json:4-6`, `EldoriaCombat.client.luau:9` |
-| Item data | `Shortbow` (Tool, `weaponType = "bow"`) and `Arrow` (Type `Ammo`) exist since slice 2 with placeholder values. No recipe, loot, starter or shop entry grants them. No crossbow, bolt or quiver item. | `src/shared/Eldoria/ItemData.luau:185-209` |
-| Adapter | `weaponFields` maps `weaponType == "bow"` to a strictly validated `weaponKind = "bow"` def, every other Tool to melee; `ammoFields` validates Ammo; `toItemDefs` registers both field sets and rejects an invalid bow or ammo def (never a melee fallback). The bow branch stays unreachable because the port boots Combat with `bow = false`. | `SurvivorCoreAdapter.luau:149-237`, `:535-585` |
+| Item data | `Shortbow` (Tool, `weaponType = "bow"`) and `Arrow` (Type `Ammo`) exist since slice 2; `HuntingCrossbow` (`weaponType = "crossbow"`), `WarArrow`, `FireArrow` and `CrossbowBolt` since slice 3b. All values are placeholders. No recipe, loot, starter or shop entry grants them; only the Studio-only test kit does (section 9). No quiver item. | `src/shared/Eldoria/ItemData.luau`, `src/shared/Eldoria/BowTestKit.luau` |
+| Adapter | `weaponFields` maps the ranged weapon types (`"bow"` and `"crossbow"`, `RangedWeapon.isRanged`) to a strictly validated `weaponKind = "bow"` def, every other Tool to melee; `ammoFields` validates Ammo; `toItemDefs` registers both field sets and rejects an invalid bow or ammo def (never a melee fallback). Outside Studio nothing grants a bow and the port boots Combat with the bow closed. | `SurvivorCoreAdapter.luau:149-237`, `:535-585` |
 | Ammo ledger | Vendor `Inventory` is the single count ledger; capacity is a separate gate (`InventoryGate`) installed by the port. `Inventory.remove` is used by the bow. There is no separate Eldoria count ledger. *Gate runtime path unverified in Studio.* | `Inventory.luau:461-530`, `InventoryGate.luau:8-11`, `EldoriaSurvivorCorePort.luau:121-138` |
 | Client send path | `EldoriaCombat.client.luau` fires `CombatSwing` for any Tool with `_ItemId`; a bow would trigger the default slash. | `EldoriaCombat.client.luau:77-91` |
 | Pose driver | Melee-shaped: keyframes `{time, easing, poses}` in joint-local Euler YXZ, markers `TrailOn/Hit/TrailOff/End`, `validate` forces `Hit == hitDelay` and last key `< 0.6 s`; `evaluate` clamps outside the keys and the driver fades out after a fixed duration. No hold phase. | `MeleePoseData.luau`, `MeleePoseDriver.luau:110-187`, `docs/MELEE-ANIMATION.md` |
 | Grip | `WeaponGrips.luau` per `weaponType`; unknown types fall back to LEGACY. | `WeaponGrips.luau:21-29` |
 | Shared ability/cost/cooldown | None. `CooldownGate` is per key and not used by combat. | ADR-0009 describes the target |
 | Assets | GEAR-002 Elven yew recurve bow (684 tris, per-asset status `rebuilt-v2`, v2 `.blend` committed) and GEAR-006 crossbow are in `assets/specs/environment-library-v2.json`; no Roblox asset ID; kit-level status Candidate, rights review pending. Quiver accessories already have IDs (`roblox-asset-ids.md`). **Not wired by this note.** | `environment-library-v2.json:708-790` |
-| Tests | Slice 1 boot gate and release rejections, slice 2 `CombatSwing` drop for a bow (Lune, real `Combat.luau`, fake environment); slice 2 mapping and validation. | `tests/shared/CombatBowGateCases.luau`, `tests/shared/SurvivorCoreAdapterCases.luau`, `tests/shared/CatalogCases.luau` |
+| Tests | Slice 1 boot gate and release rejections, slice 2 `CombatSwing` drop for a bow (Lune, real `Combat.luau`, fake environment); slice 2 mapping and validation, slice 3a switch and draw hardening. | `tests/shared/CombatBowGateCases.luau`, `tests/shared/BowConfigCases.luau`, `tests/shared/BowDrawCases.luau`, `tests/shared/SurvivorCoreAdapterCases.luau`, `tests/shared/CatalogCases.luau` |
 
 ## 2. Gaps in the vendor bow path against AGENTS.md
 
@@ -37,22 +39,24 @@ These must be closed by the server slices, in this order of risk:
 1. **SC-03 (open, P1)**: unused `BowDraw/BowRelease` must be gated by explicit
    boot options and require canonical owned/equipped identity
    (docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md:26). The boot-option
-   gate is done (slice 1): the port boots Combat with `{ bow = false }`, so the
-   bow remotes are not created. Canonical owned/equipped identity is still
-   missing, so SC-03 stays open until slice 3.
-2. **Stale draw**: `drawStart` is cleared only on a few paths and survives
-   death, respawn and unequip, so a stale draw can yield a full-power shot.
-   There is no documented cancellation policy (ADR-0009 requires one).
-3. **No replay protection**: no request id; replay is blocked only because
-   `drawStart` is cleared when a shot is accepted.
-4. **`BowDraw` is unlimited**: no rate bound.
-5. **Cooldown consumed on refusal**: `lastShot` is set before the ammo check.
+   gate is done (slice 1; Studio only since slice 3a), and the bow checks the
+   inventory ledger at draw and release (slice 3a, unit tests only). **SC-03
+   stays open**: melee shares `equippedWeapon` without a ledger check and
+   nothing was run in Studio.
+2. **Stale draw** (slice 3a, unit tests only): a draw is bound to the character
+   and the Tool instance and ends on every path listed in section 9.
+3. **Replay** (slice 3a, unit tests only): the draw is consumed before the ammo
+   spend, so a replayed release finds no draw. There is still no request id.
+4. **`BowDraw` rate** (slice 3a, unit tests only): at most one processed request
+   per 0.1 s and player.
+5. **Cooldown consumed on refusal** (slice 3a, unit tests only): `lastShot` is
+   set only after the ammo spend succeeded.
 6. **Unvalidated values** (closed at the adapter by slice 2): the vendor itself
    does not validate or clamp; the adapter now validates every bow and ammo
    value, clamps `weaponMaxRange`/`ammoRange` to 300 studs and floors
    `weaponCooldown` at 0.35 s before a def is registered. Finite values above the limits (damage 1000, draw time 10 s, projectile speed 1000, ammo modifiers 1000) are rejected, not clamped; all limits are placeholders.
-7. **No ack**: `BowDraw` gets no acknowledgement and rejects are silent except
-   for missing ammo, so a client cannot reconcile with accept/reject today.
+7. **Ack** (slice 3a, unit tests only): `BowState` tells the owner drawing,
+   fired, rejected or cancelled. No client listens to it yet (slice 3d).
 8. Unverified: whether the mob damage multiplier wrapper also scales bow
    damage (`SurvivorCoreAdapter.luau:170-176`).
 
@@ -109,8 +113,8 @@ pending owner decisions.
   `weaponMaxRange`, `weaponCooldown`, `weaponAmmo` (one single ammo item id, as
   the vendor reads it; not a list). Per race shortbow / longbow / recurve
   variants are content, not code: one definition per variant.
-- Adapter routing: `weaponFields` branches on `weaponType == "bow"` (later
-  `"crossbow"`). A bow with any invalid value, or whose ammo def is missing or
+- Adapter routing: `weaponFields` branches on `RangedWeapon.isRanged` (`"bow"`
+  and `"crossbow"`). A bow with any invalid value, or whose ammo def is missing or
   rejected, is rejected as a whole, not registered and never treated as melee.
 - Equip: bow occupies both hands (#31); hotbar and active weapon selection
   (#33) must exist before it is usable.
@@ -158,23 +162,24 @@ It goes through the shared joint writer of #68, not a second writer.
 All slices attach to issue #9 (FR-031); #31, #33, #68 and #12 are dependencies
 as noted. No new issue is needed.
 
-1. **SC-03 gate** (gate done; owned-identity/stale-draw checks deferred to
-   slice 3; SC-03 stays open): explicit boot option so `BowDraw/BowRelease`
+1. **SC-03 gate** (gate done; owned-identity/stale-draw checks for the bow
+   followed in slice 3a; SC-03 stays open): explicit boot option so `BowDraw/BowRelease`
    are only registered when enabled (`Combat.start({ bow = true })`, strict
-   boolean; the port passes `bow = false`). Lune tests on the real
+   boolean; the port passed `bow = false` until slice 3a). Lune tests on the real
    `Combat.luau` (`tests/shared/CombatBowGateCases.luau`): closed by default,
    non-boolean values and a late second start stay closed, no bow held,
    unequipped before release, malformed `targetPoint` (nil, NaN, inf, 1e7,
    string, table) spend no ammo and no cooldown, one accepted shot spends one
    arrow. Not run in Studio. No gameplay change while no bow item exists.
-2. **Data** (data done, placeholders pending owner decisions, unreachable: the
-   port keeps the bow remotes closed and nothing grants the items; Lune only,
+2. **Data** (data done, placeholders pending owner decisions, reachable only in Studio test runs:
+   a Studio-only test kit grants the items (BowTestKit) and a live server has no bow remotes; Lune only,
    not run in Studio): bow and arrow definitions (shortbow, arrow first), `Ammo`
    category, adapter routing and validation, catalog tests. One-line
    registrations only in shared tables (dagger/hammer/spear sessions edit the
    same tables: `ItemData` tool table and `Placement`, `WeaponGrips.byType`,
    `MeleeAnimations`, `ItemIcons`, `SurvivorCoreAdapter.weaponFields`).
-3. **Server authority hardening**: cancellation policy, request ids and
+3. **Server authority hardening** (slice 3a done without request ids, see
+   section 9; Lune only): cancellation policy, request ids and
    replay tests, `BowDraw` rate bound and ack, cooldown only on accepted
    shots, value clamps; fake clock/RNG tests; ammo spent once through the
    canonical inventory path (confirm the gate runs: Studio test in a
@@ -217,3 +222,94 @@ as noted. No new issue is needed.
 - Production publish is blocked by #12 (AGENTS.md release gate; SC-01).
   Dev/Studio slices are not blocked.
 - This note was written from source reading only; nothing was run in Studio.
+
+## 9. Owner decisions (2026-12-22) and plan for slices 3+
+
+Decisions relayed from the owner:
+
+- **Aim**: crosshair in third person (no first person in this game). Test with the crosshair first.
+- **Draw visible to others**: yes. Presentation is local per client, so the server replicates a small authoritative
+  draw state and every client animates the character from it (precedent: creature `AttackStamp`,
+  `EldoriaCreatureAnim.client.luau`). Clear it on release, cancel, unequip and death.
+- **Ammunition**: plain, war and fire arrow plus crossbow bolt as separate `Ammo` items (separate counters through the
+  canonical inventory, session-only while save writes are OFF, #12). One fixed ammo id per bow (`weaponAmmo`), so
+  no player-selectable ammo state yet. No grid rebuild.
+- **Quiver**: own quiver models with three fill levels (empty, few arrows, full) per people; the fill level follows
+  the arrow count (selection rule in the quiver spec). The existing `Quiver`/`Elf_Quiver` accessories stay as fallback.
+- **Reachability**: the bow becomes reachable ONLY in Studio/test configuration, never in production: a server-side
+  guard (`RunService:IsStudio()` plus an explicit constant, default off for published places) decides the
+  `Combat.start({ bow = ... })` flag and the test grant. No upload, no production place.
+
+Slices (one PR each, plan check with a clear OK, one worker at a time, acceptance by a separate advisor):
+
+| Slice | Content |
+| --- | --- |
+| 3a | Server: Studio-only bow flag; hardening (draw state cleared on death/respawn/unequip/disconnect, `BowDraw` rate bound, cooldown consumed only by an accepted shot, one accepted release spends one arrow once, replay-safe); acknowledgement event; replicated draw attribute on the character; tests with fake clock. |
+| 3b | Data: `Fire` and `War` arrows, `Bolt`, crossbow item (`weaponType = "crossbow"`, adapter routing to the bow path with its own draw time), Studio-only test grant (bridge `EldoriaGrantItem`/`EldoriaEquipTool`). |
+| 3c | Presentation data: `ranged` pose sequence (draw, hold until release, release/recoil), `bow` and `crossbow` grips, validation exemption for the open-ended hold, frozen baselines, FK clearance. |
+| 3d | Client: crosshair (screen centre), aim point from the camera, press to draw and release to fire (intent only), guard in `EldoriaCombat` (no `CombatSwing` for bows), local and remote draw animation from the replicated state. |
+| 3e | HUD arrow counter and the quiver fill-level selection once the quiver models exist. |
+| Q | Quiver models (separate asset PRs): human/bandit first, then elf, then dwarf and orc. |
+
+### Slice 3a status (server only)
+
+Implemented; evidence is Lune only. Bow remotes gated by config; owned identity and stale-draw enforced in unit
+tests only; not verified in Studio. SC-03 stays open.
+
+- **Switch**: `BowConfig.isEnabled(RunService:IsStudio())` is false for every live server; `TEST_ENABLED` can only
+  close the bow in Studio. There is no production switch. Clients must not read `BowConfig` as authority.
+- **Draw**: `BowDraw` is accepted for a living player who holds a bow Tool whose `_ItemId` is in the inventory ledger
+  (`Inventory.has`, the ledger `Port.remove` spends from). It is bound to the character and that Tool instance. A second
+  `BowDraw` during a valid draw is refused; a stale one is replaced. At most one request per 0.1 s is processed.
+- **Release**: refused unless character, Tool instance, item id and ledger still match and the cooldown is over. This
+  check reads current state and does not rely on signals. The draw is consumed first, then one arrow is spent, then the
+  cooldown starts. A refused release costs nothing and ends the draw.
+- **Attack gate**: `BowDraw` and `BowRelease` ask the same gate as melee (`Combat.setAttackGate`, the port installs
+  `Movement.canAttack`): refused with `attack_locked` while blocking, rolling, recovering or guard broken. A release
+  refused this way ends the draw and costs nothing.
+- **Dodge**: an accepted dodge ends an open draw at once (`Combat.cancelDraw`, `cancelled` with reason `dodged`), so a
+  shot cannot be charged through a roll. A refused dodge leaves the draw alone.
+- **Shield**: block and bow share the right mouse button. Every ranged weapon (`RangedWeapon.isRanged`) must be
+  `twoHanded`, which excludes an offhand shield, so there is no extra shield rule; a test checks every item.
+- **Cancellation policy**: release, dodge, death, respawn, unequip or Tool swap, disconnect and expiry all go through one
+  function that drops the draw, its listeners and timer, and the replicated attribute. A draw expires after 10 s or
+  twice the bow's draw time, whichever is longer (placeholder, owner decision: how long may a player hold?).
+- **Replicated state**: character attribute `EldoriaBowDrawStart` (server time of the accepted draw), nil when not
+  drawing. Display only; the server never reads it back.
+- **`BowState`** (server to owner only, exists only when the bow is enabled): `{ state, reason? }` with state
+  `drawing`, `fired`, `rejected` or `cancelled`. A refused release of an active draw sends `cancelled` and `rejected`
+  with the same reason. `rejected` is limited to one per 0.25 s and may be dropped, so a client must end its draw on
+  `cancelled` or `fired`, not on `rejected`. A refused `BowDraw` (no active draw) sends only `rejected`, which may be
+  dropped: a client starts its draw animation only on `drawing` and otherwise times out locally.
+- **Not done**: request ids, a minimum draw time, aim angle limits, the nock origin, a Studio run with real signals.
+
+Tests: `tests/shared/BowConfigCases.luau` (3), `tests/shared/BowDrawCases.luau` (16) and the changed
+`tests/shared/CombatBowGateCases.luau`, all on the real `Combat.luau` with a fake clock, scheduler, signals, Tools and
+ledger (`lune run tests/run.luau`). The bow start wiring of the port is covered by a source-text guard only; the dodge
+wiring also by `tests/shared/PortMovementCases.luau` (real Port and Movement, stubbed Combat).
+
+### Slice 3b status (data and Studio-only test kit)
+
+Implemented; evidence is Lune only, nothing was run in Studio. SC-03 stays open.
+
+- **Items** (all numbers are placeholders pending owner decisions): `HuntingCrossbow` (damage 18, draw 2 s, 240 studs/s,
+  range 300, cooldown 1 s, `CrossbowBolt`, two-handed, 3x2) and the ammunition `WarArrow` (damage x1.5), `FireArrow`
+  (x1.25) and `CrossbowBolt` (x1), stack 99. `Arrow` keeps its id as the plain arrow. `FireArrow` has no burn effect.
+- **Unfireable for now**: a bow names ONE ammo id and none names `WarArrow` or `FireArrow`. They can be granted but not
+  fired until a later slice adds ammo selection.
+- **Ranged rule**: `RangedWeapon.isRanged` (`bow`, `crossbow`) is the one rule. The adapter sends both through the same
+  strict validation and registers `weaponKind = "bow"`; `WeaponLoot.validate` rejects both as a row and as a class weight.
+- **Test kit**: `EldoriaBowTestKit.server.luau` returns at once unless `BowTestKit.shouldGrant(RunService:IsStudio())`
+  (the same `BowConfig` switch as the remotes). It grants 1 `Shortbow`, 1 `HuntingCrossbow` and 40 of each ammunition
+  through `EldoriaGrantItem`, once per player and session when `EldoriaLoadState` reaches `Ready`; never on `Failed`
+  and never on a respawn. After a death the kit lies in the ground bag; rejoin for a new one. `unavailable` is retried
+  (10 tries in total, 0.5 s apart, cancelled on leave); `full` or an error skips that entry; one warning per player.
+  The kit does not equip anything. It fits the 10x6 grid next to the three starter tools.
+- **Precondition for #12**: remove the kit (`EldoriaBowTestKit.server.luau`, `BowTestKit.luau`) before save writes are
+  enabled. A saved kit would be granted again in every session.
+
+Tests: `tests/shared/BowTestKitCases.luau` (11, on the real `LoadReadiness.drive`, vendor Inventory and grid gate with a
+fake scheduler) and new or changed cases in `SurvivorCoreAdapterCases`, `WeaponLootCases`, `CombatBowGateCases`,
+`BowConfigCases` and `CatalogCases`. The server script itself is covered by a source-text guard only.
+
+Not in scope: production enablement, saving ammo (#12), trading, ammo loot and crafting, player-selectable ammo.

@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Eldoria – SurvivorCore Layer 1 adapter (pure; no Roblox services, no require).
+	Eldoria – SurvivorCore Layer 1 adapter (pure; no Roblox services; requires only the pure RangedWeapon rule).
 
 	Maps Eldoria data onto the vendored SurvivorCore Inventory system and back. Lune-testable.
 	Nothing here touches a DataStore or a Player; EldoriaSurvivorCorePort applies the results.
@@ -9,7 +9,7 @@
 	    into SurvivorCore Items registry defs (vendor shared/InventoryTypes.luau ItemDef shape).
 	(b) Inventory: a v1 blob { Inventory = { [itemId] = count }, EquippedTools = { itemId } } is
 	    turned into a SurvivorCore slot snapshot (fromV1) and back into the v1 projection (toV1).
-	(c) Layer 2 combat: weaponFields (Tool -> melee def, weaponType "bow" -> strict bow def),
+	(c) Layer 2 combat: weaponFields (Tool -> melee def, ranged weaponType -> strict bow def),
 	    ammoFields (strict Type "Ammo" modifiers),
 	    scaleDamage (race DamageMult), wrapDamage/resolveHit (Mobs.damage wrapper logic) and
 	    mobAttributes (enemy archetype -> Mobs attributes).
@@ -96,6 +96,8 @@ export type Options = {
 	-- Per-item stack limit; defaults to STACK_LIMIT (the value toItemDefs registers).
 	stackOf: ((itemId: string, def: EldoriaDef) -> number)?,
 }
+
+local RangedWeapon = require(script.Parent.RangedWeapon)
 
 local Adapter = {}
 
@@ -222,14 +224,15 @@ end
 
 -- ItemData def -> SurvivorCore weapon fields, or nil for non-Tool items. Every Eldoria Tool (swords,
 -- axes, pickaxes, staff) damaged enemies in the former Eldoria handler, so all are melee, except
--- weaponType "bow": that is a strict bow def or nil plus a reason, NEVER a melee fallback. `items`
--- (ItemData.Items) is only needed for bows.
+-- the ranged weaponTypes ("bow", "crossbow"; RangedWeapon.isRanged): those are a strict bow def (weaponKind
+-- "bow", the only ranged kind Combat knows) or nil plus a reason, NEVER a melee fallback. `items`
+-- (ItemData.Items) is only needed for ranged weapons.
 -- No toolType: ToolEquip is not booted; Eldoria's makeToolInstance keeps creating the Tool.
 function Adapter.weaponFields(def: EldoriaDef?, items: { [any]: EldoriaDef }?): (WeaponFields?, string?)
 	if type(def) ~= "table" or def.Type ~= "Tool" then
 		return nil, nil
 	end
-	if def.weaponType == "bow" then
+	if RangedWeapon.isRanged(def.weaponType) then
 		return bowFields(def, items)
 	end
 	local damage = def.Damage
