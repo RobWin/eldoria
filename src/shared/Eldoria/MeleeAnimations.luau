@@ -47,6 +47,15 @@ MeleeAnimations.weapons = {
 			{ animationId = "", hitDelay = 0.15, duration = 0.55, procedural = true },
 		},
 	},
+	-- Warhammer/mace (presentation only, no item yet). hitDelay stays 0.15 like the axe; the heavier feel comes
+	-- from the pose data (deeper wind-up, held impact, slow recovery), not from a later send.
+	hammer = {
+		resetAfter = 1.3,
+		steps = {
+			{ animationId = "", hitDelay = 0.15, duration = 0.58, procedural = true },
+			{ animationId = "", hitDelay = 0.15, duration = 0.58, procedural = true },
+		},
+	},
 } :: { [string]: Weapon }
 
 local function animated(step: Step): boolean

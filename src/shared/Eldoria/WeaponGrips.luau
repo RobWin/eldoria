@@ -32,6 +32,9 @@ WeaponGrips.byType = {
 	-- shaft 22 deg above horizontal in the neutral hold (elevation = 2 - pitch there, tilt from vertical = 70).
 	-- Offline FK only, see docs/MELEE-ANIMATION.md, Spear.
 	spear = { gripPitchDeg = -20, gripPosX = 0, gripPosY = 0, gripPosZ = 2 },
+	-- Warhammer (no item yet): same rule and offset as the axe; offline FK with the ASSUMED 1.7 haft keeps the butt
+	-- 0.3 behind the hand and clear of the body (tests/shared/WeaponGripCases.luau). Not seen in Studio.
+	hammer = { gripPitchDeg = -70, gripPosX = 0, gripPosY = 0, gripPosZ = 0.55 },
 } :: { [string]: Grip }
 
 -- Copy of the grip for weaponType; any other value (nil, unknown, non-string) returns a copy of LEGACY.

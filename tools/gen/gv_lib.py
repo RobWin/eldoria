@@ -286,7 +286,9 @@ def lod_strip_preview(b, outdir):
 
 TRIM_IDS = {"env-greenvale-willowmill", "env-greenvale-kingsbridge", "env-greenvale-sunken-abbey",
             "env-greenvale-oak-a", "env-greenvale-oak-b", "env-greenvale-rock-a", "env-greenvale-rock-b",
-            "env-greenvale-rock-c"}
+            "env-greenvale-rock-c", "env-greenvale-rock-d", "env-greenvale-rock-e",
+            "env-greenvale-fence-wood", "env-greenvale-fern", "env-greenvale-rock-f", "env-greenvale-rock-g",
+            "env-greenvale-stump", "env-greenvale-log", "env-greenvale-wall-ruin", "env-greenvale-fence-rail", "env-greenvale-fence-broken"}
 
 
 def apply_trim_sheet(b):
@@ -302,6 +304,15 @@ def apply_trim_sheet(b):
         rep[name] = {}
         gv_trim.process_objects(objs, b.id, rep[name])
     return rep
+
+
+def split_trim_sheet(b):
+    """After QA: move stone-sheet faces into sibling objects so every mesh keeps one material (see gv_trim.split_by_sheet)."""
+    import gv_trim
+    groups = {"lod0": [o for o in b.a.collection.objects if o.type == "MESH"]}
+    for n, (coll, _la) in sorted(b.lods.items()):
+        groups[f"lod{n}"] = [o for o in coll.all_objects if o.type == "MESH"]
+    return {k: gv_trim.split_by_sheet(v) for k, v in groups.items()}
 
 
 def finalize(b, spec_extra, previews=True, replace=False, trim=None):
@@ -368,6 +379,8 @@ def finalize(b, spec_extra, previews=True, replace=False, trim=None):
     qa2 = C.check_asset(a.collection)
     if not qa2["ok"]:
         raise SystemExit(f"QA after stud scaling failed for {b.id}: {qa2['issues']}")
+    # last step before saving: the split boundary is an open edge by construction, so it must follow both QA runs
+    split_report = split_trim_sheet(b) if trim else None
     blend.parent.mkdir(parents=True, exist_ok=True)
     if blend.exists():
         blend.unlink()
@@ -420,10 +433,16 @@ def finalize(b, spec_extra, previews=True, replace=False, trim=None):
         "materials": qa["materials"],
         "textures": ({
             "convention": "docs/TRIM-SHEET-CONVENTION.md",
-            "sheet": "greenvale-trim (1024x1024, 4x4 cells of 256 px, 240 px periodic core + 8 px wrapped gutter)",
+            "sheet": "greenvale-trim (1024x1024, 4x4 cells of 256 px, 240 px periodic core + 8 px wrapped gutter)"
+                     + (" + greenvale-stone-trim (same layout; masonry/brick/slate cells; own material on a sibling object)"
+                        if trim_report["lod0"].get("stone_sheet_faces") else ""),
             "files": ["assets/textures/greenvale/greenvale-trim-albedo.png",
                       "assets/textures/greenvale/greenvale-trim-normal.png",
-                      "assets/textures/greenvale/greenvale-trim-roughness.png"],
+                      "assets/textures/greenvale/greenvale-trim-roughness.png"]
+                     + ([f"assets/textures/greenvale/greenvale-stone-trim-{k}.png" for k in ("albedo", "normal", "roughness")]
+                        if trim_report["lod0"].get("stone_sheet_faces") else []),
+            "stoneSheetFaces": {k: v.get("stone_sheet_faces", 0) for k, v in trim_report.items()},
+            "splitObjects": split_report,
             "uvPeriodStuds": __import__("gv_trim").PERIOD_STUDS, "texelsPerStud": round(__import__("gv_trim").CORE / __import__("gv_trim").PERIOD_STUDS, 1),
             "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
             "mossSwitchedFaces": {k: v["moss_switched"] for k, v in trim_report.items()},

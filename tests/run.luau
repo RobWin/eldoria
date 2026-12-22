@@ -342,6 +342,19 @@ for _, case in ipairs(require("./shared/IncomingDamageCases")) do
 		},
 	})
 end
+-- Vendor LoadGate (bow ammo spend) and its source-text guards.
+local loadGateSource = fs.readFile("src/shared/SurvivorCore/systems/LoadGate.luau")
+for _, case in ipairs(require("./shared/LoadGateCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			load = function()
+				return luau.load(loadGateSource, { debugName = "LoadGate", injectGlobals = true })()
+			end,
+			read = fs.readFile,
+		},
+	})
+end
 for _, case in ipairs(require("./shared/EnemyAttackCases")) do
 	table.insert(suites, {
 		case = case,
@@ -874,6 +887,16 @@ for _, case in ipairs(require("./shared/PlayerLoadGateCases")) do
 	table.insert(suites, { case = case, subject = { gate = playerLoadGate, io = guardIo } })
 end
 
+-- #12 slice 1b: pure load-readiness decisions of the load gate consumers (fake signal) plus source
+-- guards for the Port mutators, the join default, the starter kit and SelectRace.
+local loadReadiness = luau.load(fs.readFile("src/shared/Eldoria/LoadReadiness.luau"), {
+	debugName = "LoadReadiness",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/LoadReadinessCases")) do
+	table.insert(suites, { case = case, subject = { rules = loadReadiness, read = fs.readFile } })
+end
+
 -- #12 T03: pure transaction core (unwired) plus the test-only spec fixture for kinds (c)/(d); the
 -- real ReceiptLedger and ExpeditionRun are exercised with injected stores/grantors only.
 local transactionCore = luau.load(fs.readFile("src/shared/Eldoria/TransactionCore.luau"), {
@@ -888,6 +911,56 @@ for _, case in ipairs(require("./shared/TransactionCoreCases")) do
 			makeFixtures = require("./shared/TransactionSpecFixtures"),
 			ledger = receiptLedger,
 			expedition = expeditionRun,
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
+
+-- #12 T05 preparation: TransactionCore hardening (H1-H3) and checkSection, plus the pure, unwired
+-- reconciler planner executed against the core and the test-only spec fixture.
+for _, case in ipairs(require("./shared/TransactionCoreHardeningCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			core = transactionCore,
+			makeFixtures = require("./shared/TransactionSpecFixtures"),
+			encodeJson = function(value: any): string
+				return serde.encode("json", value)
+			end,
+		},
+	})
+end
+local transactionReconciler = luau.load(fs.readFile("src/shared/Eldoria/TransactionReconciler.luau"), {
+	debugName = "TransactionReconciler",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/TransactionReconcilerCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			core = transactionCore,
+			reconciler = transactionReconciler,
+			makeFixtures = require("./shared/TransactionSpecFixtures"),
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
+
+-- #12 T04 (first slice): the unwired transaction journal on a fake session store.
+local transactionJournal = luau.load(fs.readFile("src/server/TransactionJournal.luau"), {
+	debugName = "TransactionJournal",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/TransactionJournalCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			journal = transactionJournal,
+			core = transactionCore,
+			reconciler = transactionReconciler,
+			ledger = receiptLedger,
 			read = fs.readFile,
 			listAll = listAll,
 		},

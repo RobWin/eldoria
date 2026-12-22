@@ -962,6 +962,185 @@ local cases: { Case } = {
 	},
 }
 
+-- ---------------------------------------------------------------- hammer (presentation only, no item yet)
+-- ASSUMED geometry (no server prototype, no mesh exists for weaponType "hammer"): haft as the prototype axe handle
+-- (0.35 x 0.35 x 1.7, centred on the Handle, butt at z +0.85) and a head box 0.9 X x 0.9 Y x 1.1 Z at the -Z end
+-- (z -0.85 .. -1.95, centre -1.4). Not pinned against EldoriaServer: there an item with weaponType "hammer" would
+-- get the generic 1x1x4 + 0.6x0.6x2 prototype (docs/MELEE-ANIMATION.md, Warhammer). Same model, ground plane and E
+-- as the axe case; the model has no Head/neck frame, so head-to-head clearance is NOT checked.
+local HAMMER = { haftLength = 1.7, haftWidth = 0.35, headHalf = { 0.45, 0.45, 0.55 }, headZ = -1.4 }
+local HAMMER_HEAD_SAMPLES: { Vec } = {}
+for _, x in ipairs({ -1, 0, 1 }) do
+	for _, y in ipairs({ -1, 0, 1 }) do
+		for _, z in ipairs({ -1, 0, 1 }) do
+			table.insert(HAMMER_HEAD_SAMPLES, {
+				x * HAMMER.headHalf[1],
+				y * HAMMER.headHalf[2],
+				HAMMER.headZ + z * HAMMER.headHalf[3],
+			})
+		end
+	end
+end
+-- Lowest head sample above the ground and smallest head/haft distance to the body boxes over wind-up .. End.
+local function hammerPathClearance(keyframes: any, grip: any): (number, number)
+	local times = {}
+	local from, to = keyframes[2].time, keyframes[#keyframes].time
+	for i = 0, 240 do
+		table.insert(times, from + (to - from) * i / 240)
+	end
+	for k = 2, #keyframes do
+		table.insert(times, keyframes[k].time)
+	end
+	local headFront = HAMMER.headZ + HAMMER.headHalf[3]
+	local lowest, body = math.huge, math.huge
+	for _, t in ipairs(times) do
+		local f = frames(keyframes, t, grip.gripPitchDeg, grip.gripPosZ)
+		local boxes = bodyBoxes(f)
+		local samples: { { p: Vec, r: number } } = {}
+		for _, v in ipairs(HAMMER_HEAD_SAMPLES) do
+			table.insert(samples, { p = point(f.handle, v), r = 0 })
+		end
+		for j = 0, 20 do -- haft centreline from the head to the butt
+			local z = headFront + (HAMMER.haftLength / 2 - headFront) * j / 20
+			table.insert(samples, { p = point(f.handle, { 0, 0, z }), r = HAMMER.haftWidth / 2 })
+		end
+		for _, sample in ipairs(samples) do
+			lowest = math.min(lowest, sample.p[2] - sample.r - GROUND_Y)
+			for _, box in ipairs(boxes) do
+				body = math.min(body, boxDistance(box[1], box[2], sample.p) - sample.r)
+			end
+		end
+	end
+	return lowest, body
+end
+-- World haft direction (Handle -Z) at t: elevation (deg, + up) and azimuth from forward (deg, + toward the left).
+local function hammerHaft(keyframes: any, t: number, grip: any): (number, number, Vec)
+	local d = apply(frames(keyframes, t, grip.gripPitchDeg, grip.gripPosZ).handle.R, { 0, 0, -1 })
+	return math.deg(math.asin(d[2])), math.deg(math.atan2(-d[1], -d[3])), d
+end
+
+table.insert(cases, {
+	name = "weapongrips hammer: grip as the axe, -70 deg and gripPosZ 0.55 (butt 0.3 behind the hand, ASSUMED haft)",
+	run = function(s)
+		local grip = s.grips.get("hammer")
+		assert(
+			grip.gripPitchDeg == -70 and grip.gripPosX == 0 and grip.gripPosY == 0,
+			"hammer pitch and centring"
+		)
+		assert(grip.gripPosZ == 0.55, "hammer gripPosZ 0.55")
+		assert(math.abs(HAMMER.haftLength / 2 - grip.gripPosZ - 0.3) < 1e-9, "butt ends 0.3 behind the hand")
+	end,
+})
+table.insert(cases, {
+	name = "weapongrips model: hammer head >= 0.3 + E above ground, head/haft >= 0.2 + E from the body, wind-up to End",
+	run = function(s)
+		local grip = s.grips.get("hammer")
+		for step = 1, 2 do
+			local data = s.poses.get("hammer", step)
+			assert(data.keyframes[#data.keyframes].time == data.markers.End, data.name .. " runs to End")
+			local lowest, body = hammerPathClearance(data.keyframes, grip)
+			assert(lowest >= 0.3 + MODEL_E, string.format("%s lowest head sample %.3f", data.name, lowest))
+			assert(body >= 0.2 + MODEL_E, string.format("%s head/haft %.3f from the body", data.name, body))
+		end
+	end,
+})
+table.insert(cases, {
+	name = "weapongrips model: hammer design targets (smash falls forward-down, side swing flat right to left, held impact)",
+	run = function(s)
+		local grip = s.grips.get("hammer")
+		-- hammer_1 overhead smash. Wind-up: head raised above the hand (haft pointing up). Contact: a falling blow,
+		-- haft forward and below horizontal (-5 .. -35 deg; lower puts the 0.9 head into the terrain, see the case
+		-- above), within 20 deg of straight ahead, head moving down (velocity mostly downward).
+		local smash = s.poses.get("hammer", 1)
+		local _, _, up = hammerHaft(smash.keyframes, smash.keyframes[2].time, grip)
+		assert(up[2] >= 0.5, string.format("hammer_1 wind-up haft y %.2f points up", up[2]))
+		local elevation, azimuth = hammerHaft(smash.keyframes, smash.markers.Hit, grip)
+		assert(
+			elevation <= -5 and elevation >= -35,
+			string.format("hammer_1 contact elevation %.1f in [-35, -5]", elevation)
+		)
+		assert(math.abs(azimuth) <= 20, string.format("hammer_1 contact azimuth %.1f", azimuth))
+		local v =
+			tipMotion(smash.keyframes, smash.markers.Hit - DT, HAMMER.headZ, grip.gripPitchDeg, grip.gripPosZ)
+		assert(
+			angle(v, { 0, -1, 0 }) <= 60,
+			string.format("hammer_1 head velocity %.1f deg from down", angle(v, { 0, -1, 0 }))
+		)
+		-- hammer_2 side swing: haft about level at contact (|elevation| <= 20), across the front (azimuth within 30),
+		-- head moving right -> left (velocity x < 0) and mostly horizontal (<= 25 deg from the ground plane).
+		local side = s.poses.get("hammer", 2)
+		local e2, a2 = hammerHaft(side.keyframes, side.markers.Hit, grip)
+		assert(math.abs(e2) <= 20, string.format("hammer_2 contact elevation %.1f", e2))
+		assert(math.abs(a2) <= 30, string.format("hammer_2 contact azimuth %.1f", a2))
+		local v2 =
+			tipMotion(side.keyframes, side.markers.Hit - DT, HAMMER.headZ, grip.gripPitchDeg, grip.gripPosZ)
+		local n2 = math.sqrt(v2[1] ^ 2 + v2[2] ^ 2 + v2[3] ^ 2)
+		assert(v2[1] < 0, "hammer_2 head moves to the left at contact")
+		assert(
+			math.deg(math.asin(math.abs(v2[2]) / n2)) <= 25,
+			string.format(
+				"hammer_2 head velocity %.1f deg off horizontal",
+				math.deg(math.asin(math.abs(v2[2]) / n2))
+			)
+		)
+		-- Weight: the strike (wind-up -> contact) turns the haft far, the impact hold (contact -> hold key) barely,
+		-- and the recovery (TrailOff -> End) is the longest of all melee steps.
+		for _, data in ipairs({ smash, side }) do
+			local _, _, w = hammerHaft(data.keyframes, data.keyframes[2].time, grip)
+			local _, _, c = hammerHaft(data.keyframes, data.keyframes[3].time, grip)
+			local _, _, h = hammerHaft(data.keyframes, data.keyframes[4].time, grip)
+			assert(angle(w, c) >= 60, string.format("%s strike turns %.1f deg", data.name, angle(w, c)))
+			assert(angle(c, h) <= 15, string.format("%s impact hold turns %.1f deg", data.name, angle(c, h)))
+			for _, other in ipairs({ s.poses.get("axe", 1), s.poses.get("axe", 2), s.poses.get("sword", 3) }) do
+				assert(
+					data.markers.End - data.markers.TrailOff > other.markers.End - other.markers.TrailOff,
+					data.name .. " recovers slower than " .. other.name
+				)
+			end
+		end
+	end,
+})
+table.insert(cases, {
+	name = "weapongrips model: hammer torso wind-up deeper than the axe, LowerTorso within the axe envelope, legs unkeyed",
+	run = function(s)
+		for step = 1, 2 do
+			local data = s.poses.get("hammer", step)
+			local axe = s.poses.get("axe", step)
+			local w, aw = data.keyframes[2].poses.UpperTorso, axe.keyframes[2].poses.UpperTorso
+			assert(
+				math.abs(w.ry or 0) > math.abs(aw.ry or 0),
+				data.name .. " counter-rotation larger than " .. axe.name
+			)
+			for k, keyframe in ipairs(data.keyframes) do
+				local lower = keyframe.poses.LowerTorso
+				assert(
+					(lower.y or 0) >= -0.1 and (lower.z or 0) >= -0.4,
+					string.format("%s kf%d LowerTorso", data.name, k)
+				)
+				for part in pairs(keyframe.poses) do
+					assert(
+						not string.find(part, "Leg") and not string.find(part, "Foot"),
+						data.name .. " keys " .. part
+					)
+				end
+			end
+		end
+	end,
+})
+table.insert(cases, {
+	name = "weapongrips model: hammer handle roll <= 45 deg/frame over the whole step incl. recovery",
+	run = function(s)
+		local pitch = s.grips.get("hammer").gripPitchDeg
+		for step = 1, 2 do
+			local data = s.poses.get("hammer", step)
+			local roll, total = rollPerFrame(s.poses.NEUTRAL, data.keyframes, pitch)
+			assert(
+				roll <= 45 and total < 90,
+				string.format("%s roll %.1f total %.1f", data.name, roll, total)
+			)
+		end
+	end,
+})
 -- ================================================================ SPEAR BLOCK (presentation data only)
 -- Offline checks for weaponType "spear" (WeaponGrips.byType.spear, MeleePoseData spear_1..3). Uses the file-local
 -- FK model above but touches NONE of its frozen results (frames/bodyBoxes/STEPS stay as they are). No Studio
