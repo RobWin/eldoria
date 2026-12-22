@@ -482,6 +482,53 @@ SHA (H03 was added without touching the core or the H02 param/outputs).
   "fuller (H02 plain by design)" and "(stage 3a run)" (frozen core, not hand-edited); nothing is Studio-verified
   (orientation, grip, scale, dark-metal albedo at metalness 1).
 
+## Axe set
+
+Generator `tools/gen/build_axe_set.py` (parametric axe core) plus ONE param file per axe in
+`tools/gen/axe_params/<name>.py` (haft profile, head stations, bands, "Axe | ..." materials, hands, length target,
+wearOverlay note, icon pose). Same CLI as the sword core (`--axe <name>`, `--mesh-only`, `--force`, `--single-bake`),
+success marker `AXE_OK <id>`; the spec records SHA-256 of the core, that axe's param file and `weapon_bake_lib.py`
+(unedited). The head is a loft of rectangular stations along the bit axis, so cheeks are planar; the haft is a separate
+oval lathe that runs through the head (no fused eye or wedge). Status: **H08 Hatchet built locally, not uploaded, not
+imported in Studio** (WEAPON-ARSENAL state `wip`). `tools/gen/axe_params/battle_axe.py` (H10) is a DRAFT used only with
+`--mesh-only` to exercise a larger head (1.06 m, 4 materials, 4 iron bands; 656 tris, 42 UV islands, 35 flat candidates):
+H10 was never baked and has no spec or .blend.
+
+| Arsenal | Asset id | Tris | Predicted rendered size (studs, X x Y x Z) | Predicted grip offset from bbox centre (studs, X, Y, Z) | Mesh SHA-256 | PNG SHA-256 (first 16) |
+| --- | --- | --- | --- | --- | --- | --- |
+| H08 | `eldoria-weapon-hatchet-v3` | 352 | 0.121 x 0.534 x 2.8 | (0, 0.174, 1.0) | `4a20150117df2bf7` | c `a4836f6ccefe7216` n `31c477c4b6b86788` r `b15afccdadd530b6` m `9f23bc15e7ab76ad` |
+
+- H08 look: ash haft (oval section, butt knob) with a dark leather grip band, a small steel head with planar cheeks, an
+  arc bit and a small beard, plain. Length is taken from `measure()` (2.800 studs = 0.784 m, gate +/-0.05), origin 0.40
+  studs from the butt end inside the grip band (predicted reach 2.40 studs).
+- Orientation (PREDICTED, nothing Studio-verified): build X head thickness, build Y haft, build Z bit axis; the bit
+  faces build -Z via PARAM `edgeSign` -1, i.e. rendered/part-local -Y (docs/MELEE-ANIMATION.md:100-103 and :226 give Handle
+  -Y as the forward edge). Working end rendered -Z, raw FBX +Z; edge on raw -Y. The lib's `fbx_asserts` runs with
+  `check_edge_y=False` (it only accepts +Y); the core's own `edge_check` asserts raw -Y on both FBX files. `edgeSign` 0
+  skips that assert (reserved for a double-bit axe).
+- OPEN QUESTION: the cleaver v3 has its edge on +Y (cleaver spec) while MELEE-ANIMATION.md says -Y is the forward edge.
+  Unresolved and not regenerated; the melee session has to decide which convention holds. Which flank leads in the game,
+  the swing edge-lead (axe swings have none measured, MELEE-ANIMATION.md:244-245) and bit protrusion vs the ground clearance of the melee target
+  (MELEE-ANIMATION.md:239-240; the spec text "0.01 ground margin" is imprecise, that margin is to the model target, and this head sat 0.73 above terrain) are UNVERIFIED.
+- Numbers: 18 UV islands, ~1234 px/m (below the 1400-2000 aimed at; a result, not a gate), node bevel 0.0024 m (steel),
+  albedo medians steel 114 (<= 140 enforced), wood 83, leather 36; roughness 0.42 / 0.72 / 0.78; two builds and two bakes
+  identical; sign test 23/23 (X) and 24/24 (Y), flat-texel deviation 0 (26 flat candidates), metalness binary, FBX
+  read-back asserts and `check_asset` pass. SHAs in the spec: core `fd365e6a`, param `fd14ebf3`, lib `8ddb19dc`. Tests
+  before the final run: stylua ok, source inventory OK (93 files), lune 869 passed / 0 failed,
+  `node --test tests/glb.test.mjs` 5/5; `mise run test:assets` not runnable, `assets prepare` skipped. The spec's
+  length, hands (1), edge note and `wearOverlay` text (which materials would carry rust or wear; base maps baked with
+  rust=False; single-layer UV allows a tint or overlay) are written from PARAM keys, worded UNVERIFIED; no overlay exists.
+- Icon: spin 90 / tilt 38 (the param values), local only (`assets/previews/icons/eldoria-weapon-hatchet-v3/`), rendered
+  once after `AXE_OK`. A 64 px strip H01/H02/H03/cleaver/H08 on light and dark was viewed: the hatchet reads as an
+  axe (thin haft plus a bluish head about 11-12 px wide); the light-wood haft is low contrast on a light background; the
+  head is small by design.
+- Honest gaps: 352 triangles and a very plain silhouette (no hook, no engraving, no glow); crack-like Voronoi scratches
+  are visible on the steel head in the end-on previews and on the cheek (preview-dark-1024); the haft is not fused with the head (eye and wedge not modelled);
+  the leather band is texture-wrapped geometry only; the geometric honed bevel is the last two stations (about 0.0115 m (stations 0.112 to 0.1235)
+  wide) and the edge face is 1 mm wide; the baked texture density is lower than the swords' target; no rust or wear
+  (spec field only); nothing is verified in Roblox (orientation, grip, scale, dark-metal albedo at metalness 1);
+  the worker used one tuning `--single-bake` and the final run; icon determinism rendered once, not re-run.
+
 ## Not done
 
 - This slice adds no `Tool.Grip` data (the melee session owns it; its interim code-mesh
