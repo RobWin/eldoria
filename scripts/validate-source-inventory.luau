@@ -117,6 +117,7 @@ local expected = {
 	"tests/shared/MovementBehaviourCases.luau",
 	"tests/shared/PortBehaviourCases.luau",
 	"tests/shared/PortMovementCases.luau",
+	"tests/shared/HarvestBehaviourCases.luau",
 }
 
 local missing = {}

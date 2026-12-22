@@ -333,6 +333,24 @@ for _, case in ipairs(require("./shared/PortMovementCases")) do
 	})
 end
 
+-- Port HARVEST behaviour: Port.startHarvesting/adoptNode/harvest with the real vendor Harvesting and Inventory.
+for _, case in ipairs(require("./shared/HarvestBehaviourCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			fakes = robloxFakes,
+			Color3 = roblox.Color3,
+			load = function(path: string, environment: any?): any
+				return luau.load(fs.readFile(path), {
+					debugName = path,
+					environment = environment or {},
+					injectGlobals = true,
+				})()
+			end,
+		},
+	})
+end
+
 -- Race motion data (pure, presentation tuning only): validate/getProfile against the real RaceData keys.
 local raceMotion = luau.load(fs.readFile("src/shared/Eldoria/RaceMotion.luau"), {
 	debugName = "RaceMotion",

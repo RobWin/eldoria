@@ -7,6 +7,7 @@
 -- newClock(start?)                  controllable clock: now, advance(dt), read() (use as os.clock)
 -- newRemoteEvent()                  OnServerEvent signal; :Fire(player, ...) simulates a client send
 -- newHumanoid() / newCharacter(h?) / newPlayer(name)   fake instances with attributes and signals
+-- newModel(name)                    fake Model (attributes, GetPivot, destroyCount); no descendants
 -- newEnvironment(clock?, absent?)   fake game/Players/RunService/Workspace/ReplicatedStorage/
 --                                   CollectionService/Enum/os/typeof/task
 -- node(path) / makeRequire(map, label)   `script.Parent.X` path nodes and a require that serves fakes
@@ -222,7 +223,35 @@ function RobloxFakes.newCharacter(humanoid: any?): any
 		end
 		return nil
 	end
+	-- Only the Humanoid exists as a child: any other name (e.g. HumanoidRootPart) answers nil.
+	function character.FindFirstChild(self: any, name: string): any
+		if name == "Humanoid" then
+			return self:FindFirstChildOfClass("Humanoid")
+		end
+		return nil
+	end
 	return character
+end
+
+-- World model without descendants (e.g. a ResourceNode). Destroy detaches it and counts the calls.
+function RobloxFakes.newModel(name: string?, position: any?): any
+	local model: any =
+		withAttributes({ ClassName = "Model", Name = name or "Model", Parent = nil, destroyCount = 0 })
+	local pivot = { Position = position or { X = 0, Y = 0, Z = 0 } }
+	function model.IsA(_self: any, class: string): boolean
+		return class == "Model" or class == "PVInstance" or class == "Instance"
+	end
+	function model.GetPivot(_self: any): any
+		return pivot
+	end
+	function model.FindFirstChild(_self: any, _name: string): any
+		return nil
+	end
+	function model.Destroy(self: any)
+		self.destroyCount += 1
+		destroy(self)
+	end
+	return model
 end
 
 local nextUserId = 1
@@ -405,13 +434,21 @@ function RobloxFakes.newEnvironment(
 		return self.serverTimeOffset + theClock.now
 	end
 	local replicatedStorage = RobloxFakes.treeNode({}, absent, children)
-	-- CollectionService stand-in: nothing is tagged; tag signals never fire unless a test fires them.
+	-- CollectionService stand-in: one tag set per world, empty until AddTag; tag signals never fire.
 	local collectionService: any = {}
-	function collectionService.GetTagged(_self: any, _tag: string): { any }
-		return {}
+	local tagged: { [string]: { any } } = {}
+	function collectionService.AddTag(_self: any, inst: any, tag: string)
+		local list = tagged[tag] or {}
+		tagged[tag] = list
+		if not table.find(list, inst) then
+			table.insert(list, inst)
+		end
 	end
-	function collectionService.HasTag(_self: any, _inst: any, _tag: string): boolean
-		return false
+	function collectionService.GetTagged(_self: any, tag: string): { any }
+		return table.clone(tagged[tag] or {})
+	end
+	function collectionService.HasTag(_self: any, inst: any, tag: string): boolean
+		return table.find(tagged[tag] or {}, inst) ~= nil
 	end
 	function collectionService.GetInstanceAddedSignal(_self: any, _tag: string): any
 		return RobloxFakes.newSignal()
@@ -455,7 +492,14 @@ function RobloxFakes.newEnvironment(
 		end,
 		os = { clock = theClock.read, time = os.time, date = os.date },
 	}
-	return { env = env, players = players, runService = runService, workspace = workspace, clock = theClock }
+	return {
+		env = env,
+		players = players,
+		runService = runService,
+		workspace = workspace,
+		collectionService = collectionService,
+		clock = theClock,
+	}
 end
 
 return RobloxFakes
