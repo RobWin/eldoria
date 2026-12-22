@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 1092,
+      "triangles": 1052,
       "cell_origin_m": [
         0,
         0,
@@ -56,7 +56,7 @@
   ],
   "lods": {
     "lod1": {
-      "triangles": 664,
+      "triangles": 644,
       "export": "assets/export/env-veg-mountain-pine-a-snow-lod1.glb"
     },
     "lod2": {

@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 3414,
+      "triangles": 3374,
       "cell_origin_m": [
         0,
         0,
@@ -56,7 +56,7 @@
   ],
   "lods": {
     "lod1": {
-      "triangles": 1234,
+      "triangles": 1214,
       "export": "assets/export/env-veg-thorn-tree-lod1.glb"
     },
     "lod2": {

@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 2340,
+      "triangles": 2300,
       "cell_origin_m": [
         0,
         0,
@@ -56,7 +56,7 @@
   ],
   "lods": {
     "lod1": {
-      "triangles": 896,
+      "triangles": 876,
       "export": "assets/export/env-veg-dead-tree-a-lod1.glb"
     },
     "lod2": {

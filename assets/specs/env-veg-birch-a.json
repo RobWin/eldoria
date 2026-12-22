@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 1958,
+      "triangles": 1918,
       "cell_origin_m": [
         0,
         0,
@@ -56,7 +56,7 @@
   ],
   "lods": {
     "lod1": {
-      "triangles": 782,
+      "triangles": 762,
       "export": "assets/export/env-veg-birch-a-lod1.glb"
     },
     "lod2": {

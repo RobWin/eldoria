@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 781,
+      "triangles": 741,
       "cell_origin_m": [
         0,
         0,
@@ -56,7 +56,7 @@
   ],
   "lods": {
     "lod1": {
-      "triangles": 485,
+      "triangles": 465,
       "export": "assets/export/env-veg-sapling-silver-lod1.glb"
     },
     "lod2": {

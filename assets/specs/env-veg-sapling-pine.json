@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 754,
+      "triangles": 714,
       "cell_origin_m": [
         0,
         0,
@@ -56,7 +56,7 @@
   ],
   "lods": {
     "lod1": {
-      "triangles": 524,
+      "triangles": 504,
       "export": "assets/export/env-veg-sapling-pine-lod1.glb"
     },
     "lod2": {

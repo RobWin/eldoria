@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 3557,
+      "triangles": 3517,
       "cell_origin_m": [
         0,
         0,
@@ -56,7 +56,7 @@
   ],
   "lods": {
     "lod1": {
-      "triangles": 1101,
+      "triangles": 1081,
       "export": "assets/export/env-veg-heart-tree-lod1.glb"
     },
     "lod2": {

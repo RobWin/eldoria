@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 2282,
+      "triangles": 2242,
       "cell_origin_m": [
         0,
         0,
@@ -56,7 +56,7 @@
   ],
   "lods": {
     "lod1": {
-      "triangles": 1404,
+      "triangles": 1384,
       "export": "assets/export/env-veg-spruce-large-lod1.glb"
     },
     "lod2": {

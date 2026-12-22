@@ -9,7 +9,7 @@
   "dimensions": [
     27.312,
     28.638,
-    60.233
+    60.215
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud (answered for the Greenvale GLBs, see docs/GREENVALE-STUDIO-IMPORT-TEST.md).",
   "scale": {
@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 2282,
+      "triangles": 2242,
       "cell_origin_m": [
         0,
         0,
@@ -50,13 +50,13 @@
       "extentStuds": [
         27.31,
         28.64,
-        60.23
+        60.21
       ]
     }
   ],
   "lods": {
     "lod1": {
-      "triangles": 1404,
+      "triangles": 1384,
       "export": "assets/export/env-veg-spruce-large-snow-lod1.glb"
     },
     "lod2": {
