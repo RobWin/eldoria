@@ -60,7 +60,7 @@ guard, pommel, wear), not only by colour.
 NPCs), Goblin 10, Bandit 10, Undead 10, Ogre/Troll 5, Legendary (own elemental look) 5.
 
 State: `wip*` built locally by the dagger session on branch `claude/model-dagger-8f252a` (ids `eldoria-weapon-dagger-<people>-v1`, reported by that session, not reviewed here, not uploaded); `done` built to the v3 standard, `wip` in progress, `lib` a v1-level library model
-exists (rebuild like v3), `new` to build. H05 and H06 are `wip`: models built locally (docs/WEAPON-ASSETS.md "Dagger set"), not uploaded, not imported in Studio. H02 and H03 are `wip` too ("Sword set": models built locally, not uploaded). H08 is `wip` too ("Axe set" in docs/WEAPON-ASSETS.md: model built locally, not uploaded, not imported in Studio). E01 is `wip` too ("Sword core v2 + E01": model built locally, not uploaded). E02 and D01 are `wip` too ("Sword batch S1": models built locally, not uploaded). Look: C common, U uncommon, R rare, E epic, L legendary.
+exists (rebuild like v3), `new` to build. H05 and H06 are `wip`: models built locally (docs/WEAPON-ASSETS.md "Dagger set"), not uploaded, not imported in Studio. H02 and H03 are `wip` too ("Sword set": models built locally, not uploaded). H08 is `wip` too ("Axe set" in docs/WEAPON-ASSETS.md: model built locally, not uploaded, not imported in Studio). E01 is `wip` too ("Sword core v2 + E01": model built locally, not uploaded). E02 and D01 are `wip` too ("Sword batch S1": models built locally, not uploaded). D02 is `wip` too ("Sword batch S2": model built locally, not uploaded). Look: C common, U uncommon, R rare, E epic, L legendary.
 Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/crossbow, T staff.
 
 ### Human (Greenvale) - steel, leather, warm gold
@@ -110,7 +110,7 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | # | Weapon | Type | Notes | Length | Look | State |
 | - | --- | --- | --- | --- | --- | --- |
 | D01 | Broad sword | S | wide short blade, heavy flat guard | 3.30 | C | wip |
-| D02 | Short sword | S | stubby straight blade, round pommel | 2.90 | C | new |
+| D02 | Short sword | S | stubby straight blade, round pommel | 2.90 | C | wip |
 | D03 | Rune sword | S | rune-line inlay along the blade | 3.80 | R | new |
 | D04 | Cleft blade | S | notched heavy single edge | 3.50 | U | new |
 | D05 | Rune dagger | D | thick blade, rune line, bronze hilt | 1.80 | U | wip* |
@@ -219,7 +219,7 @@ L02 is a purely visual model. The owner decides whether Water becomes an element
 
 | Weapons | Models | Pose/grip data (player R15) |
 | --- | --- | --- |
-| swords, axes, cleaver, bows/quivers/arrows, this list, registry data | this session (weapon-export): H02, H03, H08, E01, E02 and D01 built, more axes next | sword/axe on main; bow PR 95 (open) |
+| swords, axes, cleaver, bows/quivers/arrows, this list, registry data | this session (weapon-export): H02, H03, H08, E01, E02, D01 and D02 built, more axes next | sword/axe on main; bow PR 95 (open) |
 | daggers | dagger session, except H05/H06 (this session) and B11; all rows built locally (reported 2026-12-22, branch claude/model-dagger-8f252a head 0df6c8c, 18 specs, not Studio-tested) | PR 98 (open) |
 | hammers/maces/clubs | hammer session, 8 built (bandit-mace, dwarf-greathammer, elf-oakmace, goblin-clubhammer, human-flangedmace, human-warhammer, orc-maul, undead-gravemaul); H11/H12, T01 ogre club, U08 bone club open candidates | PR 99 (open) |
 | spears/polearms | spear session, 8 built (7 peoples + dwarf halberd D13) | PR 100 (open) |

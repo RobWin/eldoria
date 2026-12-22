@@ -487,7 +487,7 @@ SHA (H03 was added without touching the core or the H02 param/outputs).
 Generator `tools/gen/build_sword_set_v2.py` is a copy of the frozen v1 core (`build_sword_set.py`, untouched) with
 its own param dir `tools/gen/sword_params_v2/<name>.py` (`--sword <name>`, `--mesh-only`, `--force`, `--single-bake`,
 success marker `SWORD_OK <id>`). It derives its paths from `__file__`, refuses `--force` on protected outputs, and its
-protected list covers the accepted v1 sword, axe, dagger and cleaver files, but NOT the v2 outputs of E01, E02 and D01 (--force can delete them; their textures/previews are git-ignored and unrecoverable). Status: **E01 built locally, not uploaded, not
+protected list covers the accepted v1 sword, axe, dagger and cleaver files, but NOT the v2 outputs of E01, E02, D01 and D02 (--force can delete them; their textures/previews are git-ignored and unrecoverable). Status: **E01 built locally, not uploaded, not
 imported in Studio** (WEAPON-ARSENAL `wip`). **E02 Elven shortsword was built later, see "Sword batch S1"
 below.**
 
@@ -534,7 +534,7 @@ below.**
 Param-only batch on the frozen core v2 (`build_sword_set_v2.py`, `49edc2e6`, unedited) and the unedited lib; new or
 edited files: `tools/gen/sword_params_v2/elven_shortsword.py` (E02, was an unbuilt draft, the DRAFT strings were removed
 before the first bake), `dwarf_broadsword.py` (D01, new). Both: models built locally, not uploaded, not imported in
-Studio (WEAPON-ARSENAL `wip`). D02 is a later worker.
+Studio (WEAPON-ARSENAL `wip`). D02 was built later, see "Sword batch S2".
 
 | Arsenal | Asset id | Tris | Size (studs, X x Y x Z) | Predicted grip offset from bbox centre (studs) | UV islands | Mesh SHA-256 | Texture SHA-256 (first 16) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -584,6 +584,45 @@ Studio (WEAPON-ARSENAL `wip`). D02 is a later worker.
   look because flat texels are required); the guard is a plain box-like bar; Voronoi scratch marks as for E02; the
   dark iron albedo (<= 75 at metalness 1) may render very dark in Roblox (UNVERIFIED); agreed spec keys UNVERIFIED;
   nothing is Studio-verified. Both swords: the specs' `testStatus` names the commands run and that `test:assets` was not.
+
+### Sword batch S2
+
+Param-only batch on the frozen core v2 (`build_sword_set_v2.py`, `49edc2e6`, unedited) and the unedited lib. New file:
+`tools/gen/sword_params_v2/dwarf_shortsword.py` (D02). Built locally, not uploaded, not imported in Studio (WEAPON-ARSENAL
+`wip`). O01 Orc slab sword was NOT started (tool-use budget: D02 incl. docs was not done by the agreed point); O01 stays
+`new` in WEAPON-ARSENAL.
+
+| Arsenal | Asset id | Tris | Size (studs, X x Y x Z) | Predicted grip offset from bbox centre (studs) | UV islands | Mesh SHA-256 | Texture SHA-256 (first 16) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| D02 | `eldoria-weapon-dwarf-shortsword-v3` | 318 | 0.210 x 0.529 x 2.90 | (0, 0, 1.218) | 21 | `38eff32f909ecb16` | c `5af63ff8fd4cf190` n `8e389dc583b0dc98` r `e73a262a5fd3b6e3` m `f05e6c27863f5b39` |
+
+- D02 other hashes: `.blend` `73ee8f3c2030b7ec`, vertex-coloured FBX `a122f1ae0f9f72fa`, textured FBX `f26daf85552be42f` (FBX
+  SHAs change per run because of the Blender header timestamp). Grip frames (PREDICTED, importer-centred rendered
+  frame): grip 0, 0, +1.218 from the bbox centre, tip -1.45, pommel end +1.45, guard centre +1.036 (studs);
+  gripFromPommelEndFraction 0.08. Nothing is Studio-measured. SHAs (first 8, recorded in the spec, equal to disk): core
+  `49edc2e6`, param `cfc13f0c`, lib `8ddb19dc`.
+- D02 numbers: texel density ~1624 px/m (islands 1507-1653), node bevel 0.0024 blade / 0.0022 bronze, albedo medians
+  dark iron 66, bronze 98, leather 38; two builds and two bakes identical, sign test 127/127 (X) and 102/103 (Y, OpenGL),
+  flat-texel deviation 0, metalness binary (0 non-binary texels), FBX asserts and `check_asset` pass. Final run: Blender
+  5.3.1, exit code 0 and `SWORD_OK eldoria-weapon-dwarf-shortsword-v3`; first bake without `--force` (no "refusing"), two
+  `--single-bake` runs in total (second: wider blade, bigger pommel, shorter grip). Pre-run checks (param testStatus,
+  commands actually run): stylua exit 0, source inventory OK (93 files), lune 869 passed / 0 failed,
+  `node --test tests/glb.test.mjs` 5/5; `mise run test:assets` NOT run (mise too old).
+- D02 tip rule (convex taper, no concave nib): last `half` y (0.675) equals last `thick` y (0.675); union stations =
+  half stations 0, 0.30, 0.52, 0.60, 0.645, 0.675 + apex at 0.700 (tip - y0); narrowing rates from the widest station
+  (0.30): 0.0023, 0.0438, 0.2444, 0.400, apex 0.520 (computed by hand from the PARAM, non-decreasing). The side view in
+  the contact sheet was viewed: straight parallel flanks and a short triangular tip, no pinch.
+- D02 look: stubby, almost parallel-sided hexagonal-section blade (half width up to 0.040 m on a 0.70 m blade), dark
+  iron (`hammer=False`, no rust, `flat=True`), flat bronze bar guard (half-span 0.074 m), round bronze disc pommel
+  (core kind "disc", a flat disc and not a sphere), leather grip, one hand. Icon spin 90 / tilt 38, local only,
+  rendered once. 64 px strip H01/H02/E01/E02/D01/D02 (viewed on light and dark): D02 reads as the short, wide dark
+  blade with a bronze guard, close to D01 in colour but shorter; on dark the iron blade is low-contrast and only its edge
+  outline and the bronze guard show.
+- D02 NOT modelled: the rune inlay of the dwarf look (not expressible: one material per role, no inlay feature; in
+  `droppedOrNotModelled`, not a stop), emission, engraving. Gaps: only 318 triangles, plain box-like guard, Voronoi
+  scratch marks read as crack-like lines on the bronze guard and pommel in the close-up views, the dark iron albedo
+  (<= 75 at metalness 1) may render very dark in Roblox (UNVERIFIED), agreed spec keys UNVERIFIED (no repo evidence),
+  wearOverlay is a spec field only, nothing is Studio-verified.
 
 ## Axe set
 
