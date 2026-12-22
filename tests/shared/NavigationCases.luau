@@ -412,8 +412,13 @@ local cases: { Case } = {
 			P.leave(st, 11)
 			assert(st.slotOfUser[12] == 3, "slot of a remaining member does not change")
 			assert(P.join(st, "a", 13) == 2, "lowest free slot reused")
-			assert(P.join(st, "a", 14) == 4, "fourth member")
-			assert(P.join(st, "a", 15) == nil, "party is full")
+			assert(st.maxSize == 3 and P.PARTY_SIZE == 3, "party size is 3")
+			assert(P.join(st, "a", 14) == nil, "fourth member rejected: party is full")
+			assert(P.join(st, "a", 15) == nil, "party stays full")
+			local wide = P.new({ maxSize = 4 })
+			for i = 1, 4 do
+				assert(P.join(wide, "w", i) == i, "explicit size 4 still works")
+			end
 			assert(
 				P.join(st, "", 16) == nil
 					and P.join(st, 5, 16) == nil

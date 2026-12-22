@@ -35,12 +35,16 @@ NavigationParty.APPEARANCES = {
 
 NavigationParty.MAX_PARTY_ID_LENGTH = 64
 
+-- Owner decision 2026-12-22: parties have 3 members (strangers fill missing seats, see #162). The appearance
+-- table keeps 4 entries so a later size change does not recolour anyone.
+NavigationParty.PARTY_SIZE = 3
+
 function NavigationParty.new(
 	options: { maxSize: number?, pingInterval: number?, pingLifetime: number? }?
 ): State
 	local o: { maxSize: number?, pingInterval: number?, pingLifetime: number? } = options or {}
 	return {
-		maxSize = math.min(o.maxSize or 4, #NavigationParty.APPEARANCES),
+		maxSize = math.min(o.maxSize or NavigationParty.PARTY_SIZE, #NavigationParty.APPEARANCES),
 		pingInterval = o.pingInterval or 2,
 		pingLifetime = o.pingLifetime or 60,
 		partyOfUser = {},
