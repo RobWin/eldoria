@@ -736,3 +736,18 @@ Arrival uses the player's own camp: anchor `hideout.own` (`FastTravelAnchor`, `O
 
 ### 21.5 Open numbers
 Channel length (10 s), combat lock (10 s), cooldown after abort (5 min), whether secure-container or safe-pocket items survive (the secured stash does), extra lockout (none or short), free abort right after spawn (anti-grief for bad spawns), Hardcore differences (ADR 0020), party rules (leader vs member abort).
+
+---
+
+## 22. Collision policy (owner bug "player walks through models", 2026-12-22)
+
+Finding in the Hub place: hand-built structures (lodge, gates, stalls, plot pads, landmarks, outskirts props) were already `CanCollide=true` and `CanQuery=true` (0 collidable parts without query). The walk-through came from the vegetation kit: every plant is one `MeshPart` whose collision is off (it had been set off for decor/streaming), so tree trunks were passable.
+
+Policy and what was done:
+- Solid structures and large props: `CanCollide=true`, `CanQuery=true`, default Box fidelity for simple shapes; Hull only for rounded props; PreciseConvexDecomposition only for a few landmarks where an opening matters (none needed yet).
+- Gates and doorways stay passable: only pillars and lintel collide; the portal plane (`RealmGate`) is `CanCollide=false`.
+- Trees: the canopy mesh stays non-collidable; each tree gets one invisible `TrunkCollider` cylinder (Transparency 1, `CanCollide` and `CanQuery` true, no shadow, no touch) sized from the model bounds (diameter 6% of width, 1.2 to 4.5 studs; height half the model, 6 to 16 studs). 3,363 colliders on 15 tree kinds in the scatter plus the hand-placed heart and lumen trees. Bushes, flowers, grass, reeds and litter stay non-collidable.
+- Non-collidable by design: markers (`PortalAnchor`, `FastTravelAnchor`), glass showcase covers, water ribbons, particles, labels, banners.
+- Streaming cost: one cheap cylinder per tree; no precise fidelity anywhere. Re-check the budget under load.
+
+Verification (Studio playtest, single player, server-side `MoveTo` scripts): walking into a tree trunk collider is blocked; walking into a gate pillar along the gate's own axis is blocked; walking through the gate opening passes. Not verified: entering the lodge through its door, rocks (the kit has none), stalls, walls elsewhere, collision at district plazas and camps, mouse/raycast side effects of invisible colliders, performance with many players.
