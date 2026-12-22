@@ -948,6 +948,25 @@ for _, case in ipairs(require("./shared/TransactionReconcilerCases")) do
 	})
 end
 
+-- #12 T04 (first slice): the unwired transaction journal on a fake session store.
+local transactionJournal = luau.load(fs.readFile("src/server/TransactionJournal.luau"), {
+	debugName = "TransactionJournal",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/TransactionJournalCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			journal = transactionJournal,
+			core = transactionCore,
+			reconciler = transactionReconciler,
+			ledger = receiptLedger,
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
+
 -- Telemetry adapter (fake AnalyticsService and Enum) and lifecycle root (fake telemetry/players/scheduler).
 local telemetryAdapter = luau.load(fs.readFile("src/server/TelemetryAdapter.luau"), {
 	debugName = "TelemetryAdapter",
