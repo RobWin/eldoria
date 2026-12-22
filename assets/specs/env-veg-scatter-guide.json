@@ -3635,16 +3635,16 @@
         "env-veg-mushroom-brown"
       ],
       "baseDimensionsStuds": [
-        35.285,
-        33.344,
-        34.297
+        34.434,
+        38.212,
+        34.039
       ],
-      "baseHeightStuds": 34.297,
+      "baseHeightStuds": 34.039,
       "heightRangeStuds": [
-        27.4,
-        42.9
+        27.2,
+        42.5
       ],
-      "trianglesLod0": 3311,
+      "trianglesLod0": 3399,
       "trianglesLod1": 985,
       "trianglesLod2": 631,
       "collision": "trunk-only separate GLB",
@@ -3678,16 +3678,16 @@
         "env-veg-leaf-litter-a"
       ],
       "baseDimensionsStuds": [
-        59.801,
-        51.945,
-        58.587
+        59.82,
+        51.484,
+        58.089
       ],
-      "baseHeightStuds": 58.587,
+      "baseHeightStuds": 58.089,
       "heightRangeStuds": [
-        52.7,
-        64.4
+        52.3,
+        63.9
       ],
-      "trianglesLod0": 3628,
+      "trianglesLod0": 3428,
       "trianglesLod1": 1492,
       "trianglesLod2": 967,
       "collision": "trunk-only separate GLB",
@@ -3725,16 +3725,16 @@
         "env-veg-mushroom-brown"
       ],
       "baseDimensionsStuds": [
-        30.068,
-        30.992,
-        41.211
+        29.772,
+        30.888,
+        41.137
       ],
-      "baseHeightStuds": 41.211,
+      "baseHeightStuds": 41.137,
       "heightRangeStuds": [
-        33.0,
-        51.5
+        32.9,
+        51.4
       ],
-      "trianglesLod0": 3398,
+      "trianglesLod0": 3696,
       "trianglesLod1": 1152,
       "trianglesLod2": 749,
       "collision": "trunk-only separate GLB",
@@ -3772,16 +3772,16 @@
         "env-veg-mushroom-brown"
       ],
       "baseDimensionsStuds": [
-        45.338,
-        41.761,
-        34.205
+        46.818,
+        42.273,
+        34.287
       ],
-      "baseHeightStuds": 34.205,
+      "baseHeightStuds": 34.287,
       "heightRangeStuds": [
         27.4,
-        42.8
+        42.9
       ],
-      "trianglesLod0": 3488,
+      "trianglesLod0": 3628,
       "trianglesLod1": 1086,
       "trianglesLod2": 729,
       "collision": "trunk-only separate GLB",

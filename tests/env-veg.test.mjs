@@ -63,3 +63,41 @@ test('every asset names a sheet that exists and the spec agrees', () => {
     assert.ok(sp.textures.sheet.startsWith(a.sheet === 'base' ? 'env-veg-trim ' : `env-veg-${a.sheet}-trim `), `${id}: ${sp.textures.sheet}`);
   }
 });
+
+function readGlb(file) {
+  const b = fs.readFileSync(file);
+  const jl = b.readUInt32LE(12);
+  return {j: JSON.parse(b.toString('utf8', 20, 20 + jl)), bin: b.subarray(28 + jl)};
+}
+
+function uvRange(g, accIdx) {
+  const acc = g.j.accessors[accIdx];
+  const bv = g.j.bufferViews[acc.bufferView];
+  assert.equal(acc.componentType, 5126);
+  const stride = bv.byteStride || 8;
+  const off = (bv.byteOffset || 0) + (acc.byteOffset || 0);
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < acc.count; i++) for (let k = 0; k < 2; k++) {
+    const v = g.bin.readFloatLE(off + i * stride + k * 4);
+    lo = Math.min(lo, v); hi = Math.max(hi, v);
+  }
+  return [lo, hi];
+}
+
+test('exported GLB UVs stay inside 0..1 (exports are git-ignored: skipped when absent)', t => {
+  const dir = path.join(root, 'assets', 'export');
+  let checked = 0;
+  for (const id of ids) {
+    for (const suffix of ['', '-lod1', '-lod2']) {
+      const f = path.join(dir, `${id}${suffix}.glb`);
+      if (!fs.existsSync(f)) continue;
+      const g = readGlb(f);
+      for (const m of g.j.meshes) for (const p of m.primitives) {
+        const [lo, hi] = uvRange(g, p.attributes.TEXCOORD_0);
+        assert.ok(lo >= -1e-4 && hi <= 1 + 1e-4, `${id}${suffix}: uv ${lo} .. ${hi}`);
+        checked++;
+      }
+    }
+  }
+  if (!checked) t.skip('no exports on disk');
+});

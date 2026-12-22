@@ -113,7 +113,7 @@ def skeleton(p):
 
 # ------------------------------------------------------------------ crown clusters
 def leaf_cluster(vm, c, R, rnd, cells, tints, nleaves, leaf_len, squash=0.78, ncen=None, kind="ovate", hang=0.0,
-                 core_col=0.5, core_cell=None, regions=None, double=False, widths=0.62, diamond=True, core=0.84):
+                 core_col=0.5, core_cell=None, regions=None, double=False, widths=0.62, diamond=True, core=0.84, shell=0.84):
     c = V(c)
     core_cell = core_cell or ('leaf light' if cells[0] == 'petals' else cells[0])
     ico(vm, c, R * core, 1, (1, 1, squash), 0.14, rnd.randrange(1000), planar_uv(core_cell, (0, 0, 1, 1)),
@@ -123,7 +123,7 @@ def leaf_cluster(vm, c, R, rnd, cells, tints, nleaves, leaf_len, squash=0.78, nc
     while placed < nleaves and tries < nleaves * 6:
         tries += 1
         d = unit_in_cone(rnd, 0.35, -0.5 + 0.35 * hang * 0)
-        s = rnd.uniform(0.84, 1.0)
+        s = rnd.uniform(shell, 1.0)
         pos = c + V((d.x * R * s, d.y * R * s, d.z * R * s * squash))
         grav = V((0, 0, -1)) - d * (-d.z)
         tang = V((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1)))
@@ -182,7 +182,12 @@ def render_broadleaf(vm, p, lod):
         if lod == 0:
             leaf_cluster(vm, pos, R, rnd, cells, tints, max(6, int(p["nleaves"] * (R / p["crown_R"]) ** 2)), p["leaf_len"], p.get("squash", 0.78), crown_c,
                          p.get("kind", "ovate"), p.get("hang", 0.0), regions=p.get("regions"), double=p.get("double", False),
-                         widths=p.get("leaf_w", 0.62), diamond=p.get("diamond", True), core=p.get("core", 0.84))
+                         widths=p.get("leaf_w", 0.62), diamond=p.get("diamond", True), core=p.get("core", 0.84), shell=p.get("shell", 0.84))
+            for _ in range(p.get("sat", 0)):      # small satellite tufts break the pad silhouette
+                d = unit_in_cone(rnd, 0.1, -0.35)
+                sc = V(pos) + V((d.x, d.y, d.z * 0.7)) * (R * 0.95)
+                leaf_cluster(vm, sc, R * 0.38, rnd, cells, tints, p.get("sat_leaves", 9), p["leaf_len"] * 0.9, 0.8, crown_c, p.get("kind", "ovate"), 0.0,
+                             regions=p.get("regions"), double=p.get("double", False), widths=p.get("leaf_w", 0.62), diamond=p.get("diamond", True), core=0.6)
             if p.get("extras"):
                 p["extras"](vm, pos, R, rnd, crown_c)
         else:
@@ -216,15 +221,15 @@ def oak_params(**kw):
 
 
 OAK = {
-    "a": oak_params(seed=11, h=6.4, tr0=0.62, nlimbs=6, fork=0.4, limb_len=2.8, crown_R=2.5, rise=50, subs=1, nleaves=84, squash=0.68),
+    "a": oak_params(seed=11, h=6.4, tr0=0.62, nlimbs=6, fork=0.4, limb_len=2.8, crown_R=2.5, rise=50, subs=1, nleaves=60, squash=0.68, core=0.7, shell=0.7, sat=1, sat_leaves=10),
     "b": oak_params(seed=29, h=8.6, tr0=0.48, tr1=0.15, nlimbs=7, fork=0.45, rise=56, limb_len=2.7, crown_R=2.0, lean=(-1.0, 0.5, 0),
-                    nleaves=70, leaf_len=0.72, subs=1, squash=0.72),
-    "c": oak_params(seed=47, h=5.4, tr0=0.58, nlimbs=5, fork=0.36, rise=30, limb_len=4.6, crown_R=2.1, subs=1, nleaves=74, squash=0.66,
+                    nleaves=52, leaf_len=0.72, subs=1, squash=0.72, core=0.7, shell=0.7, sat=1, sat_leaves=10),
+    "c": oak_params(seed=47, h=5.4, tr0=0.58, nlimbs=5, fork=0.36, rise=30, limb_len=4.6, crown_R=2.1, subs=1, nleaves=54, squash=0.66, core=0.7, shell=0.7, sat=1, sat_leaves=10,
                     leaders=[(0.55, 1.1, 50, 4.2), (0.62, 4.0, 42, 3.6)], lean=(1.2, -0.4, 0), wobble=0.22, leaf_len=0.74,
                     tints=[hexlin("#E8F4D0"), hexlin("#FFFFD8")]),
 }
 ANCIENT = oak_params(seed=71, h=11.2, tr0=1.5, tr1=0.5, flare=0.9, taper=0.5, nlimbs=8, fork=0.42, rise=40, limb_len=5.0, subs=1,
-                     crown_R=3.3, nleaves=46, leaf_len=1.1, roots=9, wobble=0.35, lean=(0.5, 0.3, 0),
+                     crown_R=3.3, nleaves=40, leaf_len=1.1, core=0.72, shell=0.72, sat=0, roots=9, wobble=0.35, lean=(0.5, 0.3, 0),
                      leaders=[(0.6, 0.6, 52, 5.8)], tints=[hexlin("#E6F0D0"), hexlin("#F6F6D0")])
 MAPLE = {
     "a": oak_params(seed=83, h=4.8, tr0=0.45, tr1=0.16, nlimbs=6, fork=0.48, rise=40, limb_len=3.3, crown_R=1.75, cells=["leaf maple"],

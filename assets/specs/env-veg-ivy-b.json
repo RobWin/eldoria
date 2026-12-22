@@ -80,14 +80,14 @@
       "assets/textures/envveg/env-veg-trim-normal.png",
       "assets/textures/envveg/env-veg-trim-roughness.png"
     ],
-    "emissiveMask": "assets/textures/envveg/env-veg-trim-emissive.png (greyscale; only the glowing mushroom spots; not wired into the GLB)",
+    "emissiveMask": "assets/textures/envveg/env-veg-trim-emissive.png (base sheet only; greyscale; only the glowing mushroom spots; not wired into the GLB)",
     "cells": [
       "leaf oak",
       "bark dead"
     ],
     "vertexColour": "Col (point domain, linear): per-instance tint x ambient-occlusion proxy; multiplies the albedo",
     "alpha": "none: leaf shapes are real polygons (no alpha cards), per the repo's no-alpha convention",
-    "provenance": "procedural: tools/gen/veg_trim.py from fixed seeds (numpy FFT noise, Voronoi, analytic patterns); no photo, scan, external image, generative service, concept board or Eldoria Design Pack content was read or derived",
+    "provenance": "procedural: tools/gen/veg_trim.py (+ veg_trim_realm.py for realm sheets) from fixed seeds (numpy FFT noise, Voronoi, analytic patterns); no photo, scan, external image, generative service, concept board or Eldoria Design Pack content was read or derived",
     "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
     "studioStatus": "not uploaded; SurfaceAppearance not created; vertex-colour use in Studio unverified"
   },

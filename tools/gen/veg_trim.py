@@ -499,6 +499,10 @@ def uv(cell, lu, lv, region=(0.0, 0.0, 1.0, 1.0), inset=0.012):
     i = cell if isinstance(cell, int) else CELL_INDEX[cell]
     c, ro = i % 4, i // 4
     x0, y0, x1, y1 = region
+    # a local coordinate outside 0..1 would sample the neighbouring cell: refuse instead of clamping silently
+    # (1e-6 absorbs float noise from e.g. cos/sin; larger overshoots are generator bugs)
+    if not (-1e-6 <= lu <= 1.0 + 1e-6 and -1e-6 <= lv <= 1.0 + 1e-6):
+        raise ValueError(f"uv({cell!r}): local ({lu:.4f}, {lv:.4f}) outside 0..1")
     lu = min(max(lu, 0.0), 1.0)
     lv = min(max(lv, 0.0), 1.0)
     fx = x0 + (x1 - x0) * (inset + (1 - 2 * inset) * lu)

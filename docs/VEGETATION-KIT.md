@@ -32,4 +32,8 @@ Realm assets: orc `charred-tree-*`, `scorched-oak`, `thorn-tree`, `ember-thorn-*
 
 ## Not verified
 
-Studio import, in-engine performance and instancing cost, COLOR_0 usage, the glow-mushroom emissive mask (`env-veg-trim-emissive.png` is generated but not wired into the GLBs), tangents (none exported), snow-variant swapping by biome.
+Studio import, in-engine performance and instancing cost, COLOR_0 usage, tangents (none exported), snow-variant swapping by biome.
+
+### Why the glow-mushroom emissive mask is not wired into the GLBs
+
+`env-veg-trim-emissive.png` (base sheet) exists, but a glTF `emissiveTexture` adds a fourth 1024 image to every GLB that uses the sheet (about 6 MB per asset already, the sheet is embedded per file), and it is unknown whether the Roblox importer turns it into `SurfaceAppearance.EmissiveMask`: the one Studio import test on record (docs/GREENVALE-STUDIO-IMPORT-TEST.md) only saw ColorMap, NormalMap, RoughnessMap and an importer-made MetalnessMap. Until a Studio test shows the mapping, glow is painted into the albedo (glow caps, lumen petals, ember cracks) and a scripted `SurfaceAppearance.EmissiveMask` or a faint `PointLight` is the intended route; the mask PNG stays as the source for it. UVs are validated by `tests/env-veg.test.mjs` (every exported LOD, 0..1) and `veg_trim.uv()` raises instead of clamping.

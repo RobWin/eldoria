@@ -7,9 +7,9 @@
   "maxTrianglesPerMesh": 3800,
   "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
-    30.068,
-    30.992,
-    41.211
+    29.772,
+    30.888,
+    41.137
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud (answered for the Greenvale GLBs, see docs/GREENVALE-STUDIO-IMPORT-TEST.md).",
   "scale": {
@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 3398,
+      "triangles": 3696,
       "cell_origin_m": [
         0,
         0,
@@ -48,9 +48,9 @@
       ],
       "note": "single mesh, ground pivot",
       "extentStuds": [
-        30.07,
-        30.99,
-        41.21
+        29.77,
+        30.89,
+        41.14
       ]
     }
   ],
@@ -87,7 +87,7 @@
       "assets/textures/envveg/env-veg-trim-normal.png",
       "assets/textures/envveg/env-veg-trim-roughness.png"
     ],
-    "emissiveMask": "assets/textures/envveg/env-veg-trim-emissive.png (greyscale; only the glowing mushroom spots; not wired into the GLB)",
+    "emissiveMask": "assets/textures/envveg/env-veg-trim-emissive.png (base sheet only; greyscale; only the glowing mushroom spots; not wired into the GLB)",
     "cells": [
       "bark oak",
       "leaf oak",
@@ -95,7 +95,7 @@
     ],
     "vertexColour": "Col (point domain, linear): per-instance tint x ambient-occlusion proxy; multiplies the albedo",
     "alpha": "none: leaf shapes are real polygons (no alpha cards), per the repo's no-alpha convention",
-    "provenance": "procedural: tools/gen/veg_trim.py from fixed seeds (numpy FFT noise, Voronoi, analytic patterns); no photo, scan, external image, generative service, concept board or Eldoria Design Pack content was read or derived",
+    "provenance": "procedural: tools/gen/veg_trim.py (+ veg_trim_realm.py for realm sheets) from fixed seeds (numpy FFT noise, Voronoi, analytic patterns); no photo, scan, external image, generative service, concept board or Eldoria Design Pack content was read or derived",
     "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
     "studioStatus": "not uploaded; SurfaceAppearance not created; vertex-colour use in Studio unverified"
   },
