@@ -117,10 +117,15 @@ function Port.start()
 		require(root.shared.InventoryConfig)
 		local Registries = require(root.registries)
 
-		-- Layer 2: Tool defs always carry the melee weapon fields.
+		-- Layer 2: Tool defs carry the melee weapon fields; weaponType "bow" routes to weaponKind "bow" (slice 2).
 		local defs, rejected = Adapter.toItemDefs(ItemData.Items)
 		for _, entry in ipairs(rejected) do
-			warn("[Eldoria] SurvivorCore cannot register item id " .. tostring(entry.itemId))
+			warn(
+				"[Eldoria] SurvivorCore cannot register item id "
+					.. tostring(entry.itemId)
+					.. ": "
+					.. tostring(entry.reason)
+			)
 		end
 		capacity = Adapter.slotCapacity(ItemData.Items)
 		Config.override("Inventory", Adapter.inventoryConfig(capacity))
