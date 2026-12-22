@@ -42,6 +42,13 @@ def canopy_platform(a, rng, w):
         bx(a, f"ladder rung {i}", (0.6, 0.06, 0.06), wood, loc=(0, -1.3 - 0.0, 0.6 + i * 0.55), bevel=0)
     for sx in (-1, 1):
         C.beam(a, f"ladder rope {sx}", (sx * 0.3, -1.4, 0.2), (sx * 0.3, -1.4, H), 0.04, 0.04, cloth, bevel=0)
+    NST = 22
+    for k in range(NST):                      # spiral stair around the deck, outside radius 3.4 (collision hulls in PIECES)
+        mid = -90.0 + (k + 0.5) * 360.0 / NST
+        top = 0.355 * (k + 1)
+        bx(a, f"stair step {k}", (1.2, 1.25, 0.3), wood, loc=(4.1 * math.cos(math.radians(mid)), 4.1 * math.sin(math.radians(mid)), top - 0.15), rot=(0, 0, mid), bevel=0)
+    for sx in (-1, 1):
+        C.cylinder(a, f"bridge post {sx}", 0.09, 1.3, bd, loc=(sx * 0.8, 3.45, H + 0.75), sides=5, bevel=0)
     for i in range(3):
         C.beam(a, f"roof rib {i}", (0, 0, H + 3.0), (2.4 * math.cos(math.radians(i * 120 + 30)), 2.4 * math.sin(math.radians(i * 120 + 30)), H + 1.2), 0.07, 0.07, bd, bevel=0)
     C.cylinder(a, "leaf awning", 2.7, 0.9, leaf, loc=(0, 0, H + 2.5), sides=10, radius_top=0.1, bevel=0)
@@ -157,7 +164,7 @@ def root_portal(a, rng, w):
     C.cylinder(a, "portal disc", 1.7, 0.08, glow, loc=(0, 0, 2.3), rot=(90, 0, 0), sides=18, radius_top=1.7, bevel=0)
     for i in range(6):
         ang = i * 60 + 20
-        C.beam(a, f"ground root {i}", (2.0 * math.cos(math.radians(ang)), 2.0 * math.sin(math.radians(ang)), 0.5), (3.6 * math.cos(math.radians(ang)), 3.6 * math.sin(math.radians(ang)), 0.1), 0.45, 0.35, bark, bevel=0)
+        C.beam(a, f"ground root {i}", (2.0 * math.cos(math.radians(ang)), 2.0 * math.sin(math.radians(ang)), 0.16), (3.6 * math.cos(math.radians(ang)), 3.6 * math.sin(math.radians(ang)), 0.05), 0.4, 0.25, bark, bevel=0)
     for i in range(4):
         rk(a, f"moss {i}", (0.6, 0.5, 0.3), moss, (rng.uniform(-3.5, 3.5), rng.uniform(-3, 3), 0), 520 + i)
     for i in range(3):
@@ -182,26 +189,67 @@ def ruined_moon_arch(a, rng, w):
         rk(a, f"rubble {i}", (0.5, 0.4, 0.3), moss if i % 2 else st, (rng.uniform(-3, 3), rng.uniform(-2, 1), 0), 540 + i)
 
 
+def _stair_hulls():
+    n = 22
+    out = []
+    for k in range(n):
+        a0 = math.radians(-90.0 + k * 360.0 / n)
+        a1 = math.radians(-90.0 + (k + 1) * 360.0 / n)
+        top = 0.355 * (k + 1)
+        pts = [(r * math.cos(ang), r * math.sin(ang), z) for r in (3.5, 4.7) for ang in (a0, a1) for z in (top - 0.3, top)]
+        out.append((f"stair {k}", pts))
+    return out
+
+
+def _bridge_hulls():
+    L, n, out = 15.0, 8, []
+    def zz(t):
+        return 2.0 - 1.6 * (1 - (2 * t - 1) ** 2)
+    for k in range(n):
+        t0, t1 = k / n, (k + 1) / n
+        y0, y1 = -L / 2 + t0 * L, -L / 2 + t1 * L
+        out.append((f"span {k}", [(x, y, z) for x in (-0.7, 0.7) for (y, z) in ((y0, zz(t0) - 0.1), (y0, zz(t0) + 0.04), (y1, zz(t1) - 0.1), (y1, zz(t1) + 0.04))]))
+    return out
+
+
+FRONT = ("Front", "front", 0.0, -1.0, 0.0, 0)
+
+
 PIECES = [
     make_piece("hollow-tree-door", "Elves hollow tree with glowing door", "Giant hollow trunk with carved glowing door slit, roots, spiral carvings and vines (ELF-01).", "elf", hollow_tree,
-               col=[("trunk", (4.8, 4.8, 9.0), (0, 0, 4.5))]),
+               col=[("jamb L", (1.6, 4.8, 9.0), (-1.6, 0, 4.5)), ("jamb R", (1.6, 4.8, 9.0), (1.6, 0, 4.5)),
+                    ("back", (4.8, 2.4, 9.0), (0, 1.2, 4.5)), ("lintel", (1.6, 2.4, 6.6), (0, -1.2, 5.7))],
+               passable=[("door lane", (1.5, 2.4, 2.3), (0, -1.2, 1.2))], nocol=["door glow slit (non-solid)", "spiral carvings", "vines"],
+               snaps=[FRONT, ("door", "entrance", 0.0, -2.6, 0.0, 0)]),
     make_piece("canopy-platform", "Elves canopy platform", "Tree trunk with a round timber deck 8 m up, rope ladder, rail and leaf awning (ELF-02).", "elf", canopy_platform,
-               col=[("trunk", (2.4, 2.4, 11.0), (0, 0, 5.5)), ("deck", (6.8, 6.8, 0.3), (0, 0, 8.0))]),
+               col=[("trunk", (2.4, 2.4, 11.0), (0, 0, 5.5)), ("deck", (6.8, 6.8, 0.3), (0, 0, 8.0))], hulls=_stair_hulls(),
+               nocol=["rope ladder (decor, replaced by the spiral stair)", "leaf awning", "rail", "cache crates"],
+               snaps=[FRONT, ("stair foot", "stair", 4.1 * math.cos(math.radians(-90 + 8.2)), 4.1 * math.sin(math.radians(-90 + 8.2)), 0.0, 0),
+                      ("bridge anchor", "bridge-end", 0.0, 3.45, 8.15, 90)]),
     make_piece("rope-bridge", "Elves rope bridge section", "15 m sagging plank bridge with end posts and rope rails (ELF-02).", "elf", rope_bridge, solid=False,
-               col=[("span", (1.4, 15.0, 0.2), (0, 0, 1.2))]),
+               col=[], hulls=_bridge_hulls(), nocol=["hand ropes", "base ropes", "end posts"],
+               snaps=[FRONT, ("end A", "bridge-end", 0.0, -7.5, 2.0, 180), ("end B", "bridge-end", 0.0, 7.5, 2.0, 0)]),
     make_piece("glow-cave-mouth", "Elves glowing cave mouth", "Cliff arch with crystal clusters and moss cap (ELF-03/09).", "elf", glow_cave_mouth,
-               col=[("cliff", (9.0, 6.0, 5.0), (0, 1.0, 2.5))]),
+               col=[("wall L", (3.3, 6.0, 5.0), (-2.85, 1.0, 2.5)), ("wall R", (3.3, 6.0, 5.0), (2.85, 1.0, 2.5)), ("roof", (2.4, 6.0, 2.4), (0, 1.0, 3.8))],
+               passable=[("tunnel lane", (2.4, 6.0, 2.6), (0, 1.0, 1.3))], nocol=["crystals", "moss cap", "cave arch trim"],
+               snaps=[FRONT, ("tunnel mouth", "entrance", 0.0, -2.2, 0.0, 0), ("tunnel end", "interior-link", 0.0, 4.0, 0.0, 0)]),
     make_piece("crystal-vault-door", "Elves crystal vault door", "Round stone vault door in a cliff face with three crystal sockets (ELF-04).", "elf", crystal_vault_door,
-               col=[("cliff", (8.0, 3.0, 5.0), (0, 1.2, 2.5))]),
+               col=[("wall L", (3.0, 3.0, 5.0), (-2.5, 1.2, 2.5)), ("wall R", (3.0, 3.0, 5.0), (2.5, 1.2, 2.5)), ("lintel", (2.0, 3.0, 2.4), (0, 1.2, 3.8))],
+               passable=[("vault lane", (2.0, 3.0, 2.3), (0, 1.2, 1.45))],
+               nocol=["door disc and frame ring (opening door: set CanCollide=false when the vault opens)", "sockets and crystals", "steps (0.2 m, walkable)", "moss"],
+               snaps=[FRONT, ("vault door", "entrance", 0.0, -1.0, 0.0, 0), ("vault inside", "interior-link", 0.0, 2.0, 0.0, 0)]),
     make_piece("moon-shrine", "Elves moon shrine", "Pool with moon arch, crescent, altar gem and rim stones (ELF-05).", "elf", moon_shrine,
-               col=[("pool", (5.2, 5.2, 0.4), (0, 0, 0.2))]),
+               col=[("pool", (5.2, 5.2, 0.4), (0, 0, 0.2)), ("pillar L", (0.5, 0.5, 4.2), (-1.6, 2.6, 2.1)), ("pillar R", (0.5, 0.5, 4.2), (1.6, 2.6, 2.1)),
+                    ("altar", (1.2, 0.7, 0.9), (0, 1.6, 0.45)), ("rim stone 0", (0.6, 0.5, 0.5), (3.007, 0.694, 0.25)), ("rim stone 1", (0.6, 0.5, 0.5), (-0.112, 2.798, 0.25)), ("rim stone 2", (0.6, 0.5, 0.5), (-3.076, 0.482, 0.25)), ("rim stone 3", (0.6, 0.5, 0.5), (-1.789, -3.053, 0.25)), ("rim stone 4", (0.6, 0.5, 0.5), (1.970, -2.922, 0.25))],
+               nocol=["moon arch and crescent (above head height)", "altar gem", "water"], snaps=[FRONT]),
     make_piece("fairy-ring", "Elves fairy ring", "Ring of eleven mushrooms around four centre stones and a glow gem (ELF-06).", "elf", fairy_ring,
-               col=[("centre", (2.0, 2.0, 0.6), (0, 0, 0.3))]),
+               col=[("centre", (2.0, 2.0, 0.6), (0, 0, 0.3)), ("mushroom 0", (0.3, 0.3, 0.7), (3.000, 0.000, 0.35)), ("mushroom 1", (0.3, 0.3, 0.7), (2.524, 1.622, 0.35)), ("mushroom 2", (0.3, 0.3, 0.7), (1.246, 2.729, 0.35)), ("mushroom 3", (0.3, 0.3, 0.7), (-0.427, 2.969, 0.35)), ("mushroom 4", (0.3, 0.3, 0.7), (-1.965, 2.267, 0.35)), ("mushroom 5", (0.3, 0.3, 0.7), (-2.878, 0.845, 0.35)), ("mushroom 6", (0.3, 0.3, 0.7), (-2.878, -0.845, 0.35)), ("mushroom 7", (0.3, 0.3, 0.7), (-1.965, -2.267, 0.35)), ("mushroom 8", (0.3, 0.3, 0.7), (-0.427, -2.969, 0.35)), ("mushroom 9", (0.3, 0.3, 0.7), (1.246, -2.729, 0.35)), ("mushroom 10", (0.3, 0.3, 0.7), (2.524, -1.622, 0.35))],
+               nocol=["moss patches", "centre glow gem", "mushroom caps (above 0.7 m)"], snaps=[FRONT]),
     make_piece("spirit-totem", "Elves spirit stag totem", "Stag statue on an octagonal plinth with ring stones and glow stone (ELF-07).", "elf", spirit_totem,
                col=[("plinth", (3.2, 3.2, 1.0), (0, 0, 0.5))]),
     make_piece("root-portal", "Elves root portal", "Two roots forming an arch with a glowing portal disc (ELF-07).", "elf", root_portal,
                col=[("root L", (1.2, 1.4, 4.0), (-2.0, 0, 2.0)), ("root R", (1.2, 1.4, 4.0), (2.0, 0, 2.0))],
-               passable=[("portal lane", (2.2, 1.4, 3.0), (0, 0, 1.7))], nocol=["glowing portal disc (non-solid)"]),
+               passable=[("portal lane", (2.2, 1.4, 3.0), (0, 0, 1.7))], nocol=["glowing portal disc (non-solid)", "ground roots (flattened, under 0.2 m)", "moss and stones"], snaps=[FRONT, ("portal", "entrance", 0.0, -1.0, 0.0, 0)]),
     make_piece("ruined-moon-arch", "Elves ruined moon arch", "Broken moon arch with fallen blocks and two mirror plinths with gems (ELF-08).", "elf", ruined_moon_arch,
                col=[("pillar L", (0.9, 0.9, 6.0), (-2.2, 0, 3.0)), ("pillar R", (0.9, 0.9, 3.4), (2.2, 0, 1.7))],
                passable=[("arch lane", (3.0, 2.0, 5.0), (0, 0, 2.6))], nocol=["vines", "mirror gems"]),

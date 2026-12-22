@@ -52,7 +52,19 @@
     "export": "assets/export/env-surprise-elf-crystal-vault-door-collision.glb",
     "proxies": [
       {
-        "name": "COL cliff",
+        "name": "COL wall L",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall R",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL lintel",
         "module": "mesh",
         "fidelity": "Box",
         "triangles": 12
@@ -183,17 +195,45 @@
     "rule": "Proxies are separate low-poly Box/Hull meshes in <id>-collision.glb (names 'COL ...'); set MeshPart.CollisionFidelity Box/Hull and CanCollide true on them, CanCollide false on the visual mesh. Visual and glow meshes never collide.",
     "proxies": [
       {
-        "name": "COL cliff",
+        "name": "COL wall L",
         "fidelity": "Box",
         "centerStuds": [
-          0.0,
+          -8.93,
           4.29,
           8.93
         ],
         "sizeStuds": [
-          28.57,
+          10.71,
           10.71,
           17.86
+        ]
+      },
+      {
+        "name": "COL wall R",
+        "fidelity": "Box",
+        "centerStuds": [
+          8.93,
+          4.29,
+          8.93
+        ],
+        "sizeStuds": [
+          10.71,
+          10.71,
+          17.86
+        ]
+      },
+      {
+        "name": "COL lintel",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          4.29,
+          13.57
+        ],
+        "sizeStuds": [
+          7.14,
+          10.71,
+          8.57
         ]
       },
       {
@@ -270,20 +310,6 @@
         "name": "COL auto 5",
         "fidelity": "Box",
         "centerStuds": [
-          -0.89,
-          -1.79,
-          24.11
-        ],
-        "sizeStuds": [
-          5.36,
-          3.57,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 6",
-        "fidelity": "Box",
-        "centerStuds": [
           0.0,
           -2.68,
           22.32
@@ -295,7 +321,7 @@
         ]
       },
       {
-        "name": "COL auto 7",
+        "name": "COL auto 6",
         "fidelity": "Box",
         "centerStuds": [
           0.0,
@@ -309,7 +335,7 @@
         ]
       },
       {
-        "name": "COL auto 8",
+        "name": "COL auto 7",
         "fidelity": "Box",
         "centerStuds": [
           0.89,
@@ -323,7 +349,7 @@
         ]
       },
       {
-        "name": "COL auto 9",
+        "name": "COL auto 8",
         "fidelity": "Box",
         "centerStuds": [
           -2.68,
@@ -337,21 +363,7 @@
         ]
       },
       {
-        "name": "COL auto 10",
-        "fidelity": "Box",
-        "centerStuds": [
-          5.36,
-          -1.79,
-          20.54
-        ],
-        "sizeStuds": [
-          3.57,
-          3.57,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 11",
+        "name": "COL auto 9",
         "fidelity": "Box",
         "centerStuds": [
           5.36,
@@ -363,17 +375,96 @@
           1.79,
           3.57
         ]
+      },
+      {
+        "name": "COL auto 10",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          -4.46,
+          18.75
+        ],
+        "sizeStuds": [
+          7.14,
+          1.79,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 11",
+        "fidelity": "Box",
+        "centerStuds": [
+          -1.79,
+          -4.46,
+          20.54
+        ],
+        "sizeStuds": [
+          7.14,
+          1.79,
+          1.79
+        ]
       }
     ],
-    "passable": [],
+    "passable": [
+      {
+        "name": "vault lane",
+        "centerStuds": [
+          0.0,
+          4.29,
+          5.18
+        ],
+        "sizeStuds": [
+          7.14,
+          10.71,
+          8.21
+        ],
+        "blockedBy": []
+      }
+    ],
     "nonCollidable": [
       "banners, cloth, drapes",
       "flames and glow meshes (sibling '| glow' objects)",
       "spike tips, ropes, chains, hanging decor",
-      "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)"
+      "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)",
+      "door disc and frame ring (opening door: set CanCollide=false when the vault opens)",
+      "sockets and crystals",
+      "steps (0.2 m, walkable)",
+      "moss"
     ],
     "autoProxies": 12,
-    "surfaceCoverage": 0.963,
+    "surfaceCoverage": 0.903,
     "coverageNote": "share of visible solid surface area within 0.35 m of a proxy box (area-weighted samples); low values mean decoration or thin parts, not gaps in walkable space"
-  }
+  },
+  "snapPoints": [
+    {
+      "name": "Front",
+      "kind": "front",
+      "posStuds": [
+        0.0,
+        -3.57,
+        0.0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "name": "vault door",
+      "kind": "entrance",
+      "posStuds": [
+        0.0,
+        -3.57,
+        0.0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "name": "vault inside",
+      "kind": "interior-link",
+      "posStuds": [
+        0.0,
+        7.14,
+        0.0
+      ],
+      "yawDeg": 0
+    }
+  ]
 }

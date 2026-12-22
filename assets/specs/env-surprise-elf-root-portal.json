@@ -6,8 +6,8 @@
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "per-asset cap declared in the generator before measuring",
   "dimensions": [
-    24.998,
-    26.113,
+    24.71,
+    25.979,
     16.871
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
@@ -40,8 +40,8 @@
       ],
       "note": "single mesh, ground pivot, front -Y",
       "extentStuds": [
-        25.0,
-        26.11,
+        24.71,
+        25.98,
         16.87
       ]
     }
@@ -58,78 +58,6 @@
       },
       {
         "name": "COL root R",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 0",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 1",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 2",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 3",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 4",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 5",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 6",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 7",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 8",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 9",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 10",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 11",
         "module": "mesh",
         "fidelity": "Box",
         "triangles": 12
@@ -217,174 +145,6 @@
           5.0,
           14.29
         ]
-      },
-      {
-        "name": "COL auto 0",
-        "fidelity": "Box",
-        "centerStuds": [
-          1.79,
-          10.71,
-          0.89
-        ],
-        "sizeStuds": [
-          3.57,
-          3.57,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 1",
-        "fidelity": "Box",
-        "centerStuds": [
-          -0.89,
-          8.04,
-          0.89
-        ],
-        "sizeStuds": [
-          5.36,
-          1.79,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 2",
-        "fidelity": "Box",
-        "centerStuds": [
-          10.71,
-          4.46,
-          0.89
-        ],
-        "sizeStuds": [
-          3.57,
-          1.79,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 3",
-        "fidelity": "Box",
-        "centerStuds": [
-          8.93,
-          -8.04,
-          0.89
-        ],
-        "sizeStuds": [
-          3.57,
-          1.79,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 4",
-        "fidelity": "Box",
-        "centerStuds": [
-          6.25,
-          -4.46,
-          1.79
-        ],
-        "sizeStuds": [
-          1.79,
-          1.79,
-          3.57
-        ]
-      },
-      {
-        "name": "COL auto 5",
-        "fidelity": "Box",
-        "centerStuds": [
-          7.14,
-          -6.25,
-          2.68
-        ],
-        "sizeStuds": [
-          3.57,
-          1.79,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 6",
-        "fidelity": "Box",
-        "centerStuds": [
-          0.89,
-          8.93,
-          2.68
-        ],
-        "sizeStuds": [
-          1.79,
-          3.57,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 7",
-        "fidelity": "Box",
-        "centerStuds": [
-          -0.89,
-          -8.04,
-          1.79
-        ],
-        "sizeStuds": [
-          1.79,
-          1.79,
-          3.57
-        ]
-      },
-      {
-        "name": "COL auto 8",
-        "fidelity": "Box",
-        "centerStuds": [
-          -1.79,
-          -9.82,
-          2.68
-        ],
-        "sizeStuds": [
-          3.57,
-          1.79,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 9",
-        "fidelity": "Box",
-        "centerStuds": [
-          -6.25,
-          4.46,
-          1.79
-        ],
-        "sizeStuds": [
-          1.79,
-          1.79,
-          3.57
-        ]
-      },
-      {
-        "name": "COL auto 10",
-        "fidelity": "Box",
-        "centerStuds": [
-          -8.93,
-          8.04,
-          0.89
-        ],
-        "sizeStuds": [
-          3.57,
-          1.79,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 11",
-        "fidelity": "Box",
-        "centerStuds": [
-          -10.71,
-          -4.46,
-          0.89
-        ],
-        "sizeStuds": [
-          3.57,
-          1.79,
-          1.79
-        ]
       }
     ],
     "passable": [
@@ -408,10 +168,34 @@
       "flames and glow meshes (sibling '| glow' objects)",
       "spike tips, ropes, chains, hanging decor",
       "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)",
-      "glowing portal disc (non-solid)"
+      "glowing portal disc (non-solid)",
+      "ground roots (flattened, under 0.2 m)",
+      "moss and stones"
     ],
-    "autoProxies": 12,
-    "surfaceCoverage": 0.928,
+    "autoProxies": 0,
+    "surfaceCoverage": 0.595,
     "coverageNote": "share of visible solid surface area within 0.35 m of a proxy box (area-weighted samples); low values mean decoration or thin parts, not gaps in walkable space"
-  }
+  },
+  "snapPoints": [
+    {
+      "name": "Front",
+      "kind": "front",
+      "posStuds": [
+        0.0,
+        -3.57,
+        0.0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "name": "portal",
+      "kind": "entrance",
+      "posStuds": [
+        0.0,
+        -3.57,
+        0.0
+      ],
+      "yawDeg": 0
+    }
+  ]
 }

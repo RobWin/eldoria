@@ -97,30 +97,6 @@
         "module": "mesh",
         "fidelity": "Box",
         "triangles": 12
-      },
-      {
-        "name": "COL auto 7",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 8",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 9",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 10",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
       }
     ],
     "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
@@ -266,34 +242,6 @@
         "name": "COL auto 5",
         "fidelity": "Box",
         "centerStuds": [
-          8.04,
-          0.89,
-          0.89
-        ],
-        "sizeStuds": [
-          1.79,
-          1.79,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 6",
-        "fidelity": "Box",
-        "centerStuds": [
-          2.68,
-          8.04,
-          0.89
-        ],
-        "sizeStuds": [
-          1.79,
-          1.79,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 7",
-        "fidelity": "Box",
-        "centerStuds": [
           0.89,
           2.68,
           6.25
@@ -305,40 +253,12 @@
         ]
       },
       {
-        "name": "COL auto 8",
+        "name": "COL auto 6",
         "fidelity": "Box",
         "centerStuds": [
           0.89,
           -2.68,
           13.39
-        ],
-        "sizeStuds": [
-          1.79,
-          1.79,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 9",
-        "fidelity": "Box",
-        "centerStuds": [
-          -2.68,
-          -8.04,
-          0.89
-        ],
-        "sizeStuds": [
-          1.79,
-          1.79,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 10",
-        "fidelity": "Box",
-        "centerStuds": [
-          -8.04,
-          -0.89,
-          0.89
         ],
         "sizeStuds": [
           1.79,
@@ -354,8 +274,8 @@
       "spike tips, ropes, chains, hanging decor",
       "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)"
     ],
-    "autoProxies": 11,
-    "surfaceCoverage": 0.972,
+    "autoProxies": 7,
+    "surfaceCoverage": 0.93,
     "coverageNote": "share of visible solid surface area within 0.35 m of a proxy box (area-weighted samples); low values mean decoration or thin parts, not gaps in walkable space"
   }
 }

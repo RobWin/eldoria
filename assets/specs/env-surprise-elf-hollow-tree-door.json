@@ -51,7 +51,25 @@
     "export": "assets/export/env-surprise-elf-hollow-tree-door-collision.glb",
     "proxies": [
       {
-        "name": "COL trunk",
+        "name": "COL jamb L",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL jamb R",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL back",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL lintel",
         "module": "mesh",
         "fidelity": "Box",
         "triangles": 12
@@ -185,17 +203,59 @@
     "rule": "Proxies are separate low-poly Box/Hull meshes in <id>-collision.glb (names 'COL ...'); set MeshPart.CollisionFidelity Box/Hull and CanCollide true on them, CanCollide false on the visual mesh. Visual and glow meshes never collide.",
     "proxies": [
       {
-        "name": "COL trunk",
+        "name": "COL jamb L",
         "fidelity": "Box",
         "centerStuds": [
-          0.0,
+          -5.71,
           0.0,
           16.07
         ],
         "sizeStuds": [
-          17.14,
+          5.71,
           17.14,
           32.14
+        ]
+      },
+      {
+        "name": "COL jamb R",
+        "fidelity": "Box",
+        "centerStuds": [
+          5.71,
+          0.0,
+          16.07
+        ],
+        "sizeStuds": [
+          5.71,
+          17.14,
+          32.14
+        ]
+      },
+      {
+        "name": "COL back",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          4.29,
+          16.07
+        ],
+        "sizeStuds": [
+          17.14,
+          8.57,
+          32.14
+        ]
+      },
+      {
+        "name": "COL lintel",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          -4.29,
+          20.36
+        ],
+        "sizeStuds": [
+          5.71,
+          8.57,
+          23.57
         ]
       },
       {
@@ -367,15 +427,55 @@
         ]
       }
     ],
-    "passable": [],
+    "passable": [
+      {
+        "name": "door lane",
+        "centerStuds": [
+          0.0,
+          -4.29,
+          4.29
+        ],
+        "sizeStuds": [
+          5.36,
+          8.57,
+          8.21
+        ],
+        "blockedBy": []
+      }
+    ],
     "nonCollidable": [
       "banners, cloth, drapes",
       "flames and glow meshes (sibling '| glow' objects)",
       "spike tips, ropes, chains, hanging decor",
-      "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)"
+      "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)",
+      "door glow slit (non-solid)",
+      "spiral carvings",
+      "vines"
     ],
     "autoProxies": 12,
-    "surfaceCoverage": 0.864,
+    "surfaceCoverage": 0.849,
     "coverageNote": "share of visible solid surface area within 0.35 m of a proxy box (area-weighted samples); low values mean decoration or thin parts, not gaps in walkable space"
-  }
+  },
+  "snapPoints": [
+    {
+      "name": "Front",
+      "kind": "front",
+      "posStuds": [
+        0.0,
+        -3.57,
+        0.0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "name": "door",
+      "kind": "entrance",
+      "posStuds": [
+        0.0,
+        -9.29,
+        0.0
+      ],
+      "yawDeg": 0
+    }
+  ]
 }

@@ -37,19 +37,19 @@ Total: 90 pieces.
 
 | Asset id | Tris | Dimensions (studs X x Y x Z) | Trim sheet | Snap pts | Collision (proxies / openings / coverage) | GLB check | Previews | Roblox asset id |
 |---|---|---|---|---|---|---|---|---|
-| `env-surprise-elf-canopy-platform` | 940 | 24.2 x 24.2 x 42.9 | silverwood-trim | 0 | 2 (0 hull) / open: none / 0.82 | ok | yes | `72515783664731` |
+| `env-surprise-elf-canopy-platform` | 1236 | 33.6 x 33.9 x 42.9 | silverwood-trim | 3 | 24 (22 hull) / open: none / 0.87 | ok | yes | `72515783664731` |
 | `env-surprise-elf-carved-chest` | 272 | 3.9 x 2.7 x 3.2 | silverwood-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes | `120797652566250` |
-| `env-surprise-elf-crystal-vault-door` | 740 | 24.7 x 17.6 x 24.6 | silverwood-trim | 0 | 13 (0 hull) / open: none / 0.96 | ok | yes | `81222567179975` |
-| `env-surprise-elf-fairy-ring` | 1012 | 23.4 x 26.1 x 4.8 | silverwood-trim | 0 | 12 (0 hull) / open: none / 0.86 | ok | yes | `123454112963110` |
-| `env-surprise-elf-glow-cave-mouth` | 420 | 38.3 x 31.2 x 23.5 | silverwood-trim | 0 | 1 (0 hull) / open: none / 0.72 | ok | yes | `139919183714518` |
-| `env-surprise-elf-hollow-tree-door` | 1178 | 28.6 x 30.1 x 42.1 | silverwood-trim | 0 | 13 (0 hull) / open: none / 0.86 | ok | yes | `94511040140681` |
+| `env-surprise-elf-crystal-vault-door` | 740 | 24.7 x 17.6 x 24.6 | silverwood-trim | 3 | 15 (0 hull) / open: vault lane / 0.90 | ok | yes | `81222567179975` |
+| `env-surprise-elf-fairy-ring` | 1012 | 23.4 x 26.1 x 4.8 | silverwood-trim | 1 | 12 (0 hull) / open: none / 0.83 | ok | yes | `123454112963110` |
+| `env-surprise-elf-glow-cave-mouth` | 420 | 38.3 x 31.2 x 23.5 | silverwood-trim | 3 | 15 (0 hull) / open: tunnel lane / 0.86 | ok | yes | `139919183714518` |
+| `env-surprise-elf-hollow-tree-door` | 1178 | 28.6 x 30.1 x 42.1 | silverwood-trim | 2 | 16 (0 hull) / open: door lane / 0.85 | ok | yes | `94511040140681` |
 | `env-surprise-elf-leaf-shelf` | 408 | 6.4 x 1.4 x 7.1 | silverwood-interior-trim | 3 | 1 (0 hull) / open: none / 1.00 | ok | yes | `109308143416417` |
-| `env-surprise-elf-moon-shrine` | 616 | 23.8 x 22.4 x 22.0 | silverwood-trim | 0 | 1 (0 hull) / open: none / 0.78 | ok | yes | `138301696265247` |
-| `env-surprise-elf-root-portal` | 524 | 25.0 x 26.1 x 16.9 | silverwood-trim | 0 | 14 (0 hull) / open: portal lane / 0.93 | ok | yes | `83044707229440` |
+| `env-surprise-elf-moon-shrine` | 616 | 23.8 x 22.4 x 22.0 | silverwood-trim | 1 | 9 (0 hull) / open: none / 0.95 | ok | yes | `138301696265247` |
+| `env-surprise-elf-root-portal` | 524 | 24.7 x 26.0 x 16.9 | silverwood-trim | 2 | 2 (0 hull) / open: portal lane / 0.59 | ok | yes | `83044707229440` |
 | `env-surprise-elf-root-table` | 356 | 12.3 x 7.2 x 4.0 | silverwood-interior-trim | 4 | 1 (0 hull) / open: none / 0.90 | ok | yes | `103650455460296` |
-| `env-surprise-elf-rope-bridge` | 816 | 6.9 x 54.7 x 10.7 | silverwood-trim | 0 | 13 (0 hull) / open: none / 0.85 | ok | yes | `94593791365885` |
-| `env-surprise-elf-ruined-moon-arch` | 656 | 22.1 x 19.1 x 27.4 | silverwood-trim | 0 | 14 (0 hull) / open: arch lane / 0.97 | ok | yes | `127378041407709` |
-| `env-surprise-elf-spirit-totem` | 648 | 18.4 x 17.4 x 20.4 | silverwood-trim | 0 | 12 (0 hull) / open: none / 0.97 | ok | yes | `127811480225847` |
+| `env-surprise-elf-rope-bridge` | 816 | 6.9 x 54.7 x 10.7 | silverwood-trim | 3 | 8 (8 hull) / open: none / 0.80 | ok | yes | `94593791365885` |
+| `env-surprise-elf-ruined-moon-arch` | 656 | 22.1 x 19.1 x 27.4 | silverwood-trim | 0 | 14 (0 hull) / open: arch lane / 0.92 | ok | yes | `127378041407709` |
+| `env-surprise-elf-spirit-totem` | 648 | 18.4 x 17.4 x 20.4 | silverwood-trim | 0 | 8 (0 hull) / open: none / 0.93 | ok | yes | `127811480225847` |
 | `env-surprise-elf-talan-bed` | 368 | 7.9 x 7.9 x 9.6 | silverwood-interior-trim | 2 | 1 (0 hull) / open: none / 0.80 | ok | yes | `116221555081367` |
 
 ## Dwarves (Ironpeak sheet)
@@ -118,7 +118,3 @@ Total: 90 pieces.
 | `env-surprise-orc-war-brazier` | 296 | 8.9 x 9.0 x 11.7 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.99 | ok | yes | `116189074005922` |
 | `env-surprise-orc-war-table` | 168 | 12.5 x 5.4 x 3.7 | blacktusk-interior-trim | 3 | 1 (0 hull) / open: none / 0.88 | ok | yes | `126926193344325` |
 
-
-## Roblox upload (2026-12-22)
-
-All 90 LOD0 models were uploaded to the owner's account with the owner's approval (nothing inserted into a place); every moderation state is `Approved`. Ids, operation ids, provenance and license: `assets/catalog/roblox-surprise-asset-ids.md`. Not yet verified in Studio (scale, UV density, collision proxies).

@@ -104,3 +104,12 @@ Moderation state is `Approved` / state `Active` for every row below unless noted
 | env-surprise-orc-skull-totem | `123103792770935` | `77e0af6d-1b6e-4af7-8843-ff40f95f3df8` |
 | env-surprise-orc-war-brazier | `116189074005922` | `aba2f828-6a38-4dc4-a441-df8c89b25eef` |
 | env-surprise-orc-war-table | `126926193344325` | `97082de8-026d-40ec-818c-925c32a03c82` |
+
+## In-place updates (same asset id, new revision)
+
+Owner approval in chat 2026-12-22 ("Alle Optimierungen in bestehenden Modellen dürfen die alten Modelle einfach überschreiben"). Route: `PATCH /assets/v1/assets/{assetId}` with `fileContent` (works with the Studio connection, scopes asset:read/asset:write). Source files copied to `Documents\EldoriaUpload\v2\`. Pivot, scale and orientation unchanged; only the geometry listed changed. Moderation checked after each update.
+
+| Model | Asset ID | Revision | Operation ID | Change | Moderation |
+|---|---|---|---|---|---|
+| env-surprise-elf-root-portal | `83044707229440` | 2 | `ac589714-7f5d-4ba9-b8a4-b064445326ef` | ground roots flattened | Approved |
+| env-surprise-elf-canopy-platform | `72515783664731` | 2 | `21f69bd8-10ad-45e1-bac0-aadcfba2b910` | spiral stair, bridge anchor posts | Approved |

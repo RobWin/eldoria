@@ -417,7 +417,7 @@ def auto_fill(b, col, vox=0.5, min_area=0.2, max_boxes=12):
                 cells[key] = cells.get(key, 0.0) + area / n
     keep = set()
     for key, ar in cells.items():
-        if ar < min_area:
+        if ar < min_area or key[2] <= 0:      # ground clutter under one voxel (0.5 m) stays non-collidable: no jumpable lips on lanes
             continue
         lo = [key[i] * vox for i in range(3)]
         hi = [lo[i] + vox for i in range(3)]

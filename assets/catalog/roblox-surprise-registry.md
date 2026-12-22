@@ -41,7 +41,7 @@ One row per Roblox asset id. State: `in use` (placed in a place), `unused` (uplo
 | env-surprise-dwa-tool-locker | `87049607578004` | 1 | unused (not yet reported placed) | unknown | 2026-12-22 |
 | env-surprise-dwa-vault-hoard | `126919108270661` | 1 | unused (not yet reported placed) | unknown | 2026-12-22 |
 | env-surprise-dwa-weapon-rack | `97045337855000` | 1 | unused (not yet reported placed) | unknown | 2026-12-22 |
-| env-surprise-elf-canopy-platform | `72515783664731` | 1 | unused (not yet reported placed) | unknown | 2026-12-22 |
+| env-surprise-elf-canopy-platform | `72515783664731` | 2 | unused (not yet reported placed) | unknown | 2026-12-22 (spiral stair, bridge posts) |
 | env-surprise-elf-carved-chest | `120797652566250` | 1 | unused (not yet reported placed) | unknown | 2026-12-22 |
 | env-surprise-elf-crystal-vault-door | `81222567179975` | 1 | unused (not yet reported placed) | unknown | 2026-12-22 |
 | env-surprise-elf-fairy-ring | `123454112963110` | 1 | unused (not yet reported placed) | unknown | 2026-12-22 |
@@ -49,7 +49,7 @@ One row per Roblox asset id. State: `in use` (placed in a place), `unused` (uplo
 | env-surprise-elf-hollow-tree-door | `94511040140681` | 1 | unused (not yet reported placed) | unknown | 2026-12-22 |
 | env-surprise-elf-leaf-shelf | `109308143416417` | 1 | unused (not yet reported placed) | unknown | 2026-12-22 |
 | env-surprise-elf-moon-shrine | `138301696265247` | 1 | unused (not yet reported placed) | unknown | 2026-12-22 |
-| env-surprise-elf-root-portal | `83044707229440` | 1 | unused (not yet reported placed) | unknown | 2026-12-22 |
+| env-surprise-elf-root-portal | `83044707229440` | 2 | unused (not yet reported placed) | unknown | 2026-12-22 (flattened ground roots) |
 | env-surprise-elf-root-table | `103650455460296` | 1 | unused (not yet reported placed) | unknown | 2026-12-22 |
 | env-surprise-elf-rope-bridge | `94593791365885` | 1 | unused (not yet reported placed) | unknown | 2026-12-22 |
 | env-surprise-elf-ruined-moon-arch | `127378041407709` | 1 | unused (not yet reported placed) | unknown | 2026-12-22 |
