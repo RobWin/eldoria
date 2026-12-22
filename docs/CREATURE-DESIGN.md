@@ -33,6 +33,8 @@ Enemies built by `CreatureFactory.BuildEnemy` (all factory templates; approved S
 | blob | dip -0.4 (squash cue); 0 | lunge -1.2; -12 |
 | giant | rise +0.4; lean back +18 | lunge -0.9; -20 |
 
+- Body motion (#184 T9): `src/shared/Eldoria/CreatureMotion.luau` (pure, no requires) adds idle breathing/sway, walk bob and lean from speed and distance, a short additive hit flinch on health drops and a ~1 s death topple (biped pitches forward; Wolf, GiantRat and WildBoar use smaller bob and roll to the side) on top of the attack cue. Priority: death > attack cue over damped walk/idle; hit is additive; all weights are smoothed. `CreatureCue.Sample` is unchanged. The client writes one `Root.Transform` per enemy per frame; a dead `Body` creature stays tracked and down until the server removes the model (`Parts` rigs still untrack at death). The server anchors the corpse root and zeroes its velocity in the `Died` handler. Presentation only; **not verified in Studio** (look of the topple, whether the anchored root plus topple clips terrain, and the pivot at the feet need a playtest).
+
 Not verified in a Studio playtest. Open points to check there: whether the Humanoid keeps a part (e.g. a part named `Head`) collidable and whether the lunge of the massless `Body` shoves players or other enemies; whether the Highlight hit flash and the health bar (still parented to the invisible root) look right; whether the Humanoid treats the Motor6D rig correctly (no ragdoll, no root drift).
 
 ## Attack wind-up

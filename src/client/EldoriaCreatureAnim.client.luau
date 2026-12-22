@@ -6,7 +6,9 @@
 	           driven from walk speed (root position delta), the server-set AttackStamp attribute and
 	           Humanoid health. Missing joints are skipped.
 	  "Body":  CreatureFactory enemies; one Motor6D "Root" (HumanoidRootPart -> Body) driven by the
-	           universal attack cue CreatureCue from AttackStamp, AttackWindup and AttackArchetype.
+	           universal attack cue CreatureCue (AttackStamp, AttackWindup, AttackArchetype) composed with
+	           CreatureMotion idle, walk, hit flinch and death topple into one Transform write per frame;
+	           a dead "Body" creature stays tracked and down until the model is removed.
 	Motor6D.Transform does not replicate, so every client drives it locally from the replicated state.
 	One RunService.PreSimulation connection writes the Transforms (the Animator also writes them).
 	Presentation only; the server stays authoritative. Runtime behaviour is UNVERIFIED in Studio.
@@ -17,6 +19,7 @@ local RunService = game:GetService("RunService")
 
 local CreaturePose = require(ReplicatedStorage.Eldoria.CreaturePose)
 local CreatureCue = require(ReplicatedStorage.Eldoria.CreatureCue)
+local CreatureMotion = require(ReplicatedStorage.Eldoria.CreatureMotion)
 
 local RIG_PARTS = "Parts"
 local RIG_BODY = "Body"
@@ -52,6 +55,9 @@ type State = {
 	moveBlend: number,
 	idleTime: number,
 	pose: CreaturePose.Pose,
+	motion: CreatureMotion.State,
+	motionKind: string,
+	motionOut: CreatureMotion.Cue,
 }
 
 local states: { State } = {}
@@ -186,6 +192,12 @@ local function track(child: Instance)
 		moveBlend = 0,
 		idleTime = math.random() * 10,
 		pose = {},
+		motion = CreatureMotion.NewState(math.random() * 10),
+		motionKind = CreatureMotion.KindFor(
+			child:GetAttribute("EnemyType"),
+			child:GetAttribute("AttackArchetype")
+		),
+		motionOut = { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0 },
 	}
 	byModel[child] = state
 	table.insert(states, state)
@@ -211,37 +223,53 @@ local function watch(child: Instance)
 	end
 end
 
--- "Body" rig: the universal attack cue on the single Root joint; identity outside the cue.
-local function stepBody(state: State, root: BasePart, cameraPos: Vector3?, now: number)
+-- "Body" rig: idle, walk, hit and death (CreatureMotion) composed with the attack cue (CreatureCue)
+-- into exactly one Root.Transform write per frame. A dead creature stays tracked until it is removed.
+local function stepBody(state: State, root: BasePart, cameraPos: Vector3?, now: number, dt: number)
 	local motor = state.bodyMotor
 	if not motor or motor.Parent == nil then
 		state.posed = false
 		state.missing = true -- re-resolve lazily on the next retry
 		return
 	end
-	-- Culled creatures go back to the rest pose instead of freezing mid-cue.
-	if cameraPos and (root.Position - cameraPos).Magnitude > CULL_DISTANCE then
+	-- Speed from the root position delta (XZ only); tracked even while culled so there is no spike.
+	local position = root.Position
+	local last = state.lastPos
+	state.lastPos = position
+	local speed = 0
+	if last then
+		local dx, dz = position.X - last.X, position.Z - last.Z
+		speed = math.sqrt(dx * dx + dz * dz) / dt
+		if speed < SPEED_DEADBAND then
+			speed = 0
+		elseif speed > SPEED_MAX then
+			speed = SPEED_MAX
+		end
+	end
+	-- Culled creatures go back to the rest pose instead of freezing mid-motion.
+	if cameraPos and (position - cameraPos).Magnitude > CULL_DISTANCE then
 		if state.posed then
 			resetTransforms(state)
 		end
 		return
 	end
 	local model = state.model
+	local humanoid = state.humanoid
+	local health = if humanoid then humanoid.Health else nil
+	local attackCue: CreatureCue.Cue? = nil
 	local stamp = model:GetAttribute("AttackStamp")
 	local windup = model:GetAttribute("AttackWindup")
 	if type(stamp) == "number" then
 		local elapsed = now - stamp
 		if elapsed >= 0 and elapsed < CreatureCue.Duration(windup) then
-			local c = CreatureCue.Sample(model:GetAttribute("AttackArchetype"), elapsed, windup, state.cue)
-			motor.Transform = CFrame.new(c.x, c.y, c.z)
-				* CFrame.Angles(math.rad(c.rx), math.rad(c.ry), math.rad(c.rz))
-			state.posed = true
-			return
+			attackCue = CreatureCue.Sample(model:GetAttribute("AttackArchetype"), elapsed, windup, state.cue)
 		end
 	end
-	if state.posed then
-		resetTransforms(state)
-	end
+	local c =
+		CreatureMotion.Step(state.motion, state.motionKind, dt, speed, health, attackCue, state.motionOut)
+	motor.Transform = CFrame.new(c.x, c.y, c.z)
+		* CFrame.Angles(math.rad(c.rx), math.rad(c.ry), math.rad(c.rz))
+	state.posed = true
 end
 
 -- "Parts" rig (Goblin): walk, idle and the attack swing on the CreaturePose joints.
@@ -317,7 +345,9 @@ local function step(dt: number)
 		local state = states[index]
 		local model = state.model
 		local humanoid = state.humanoid
-		if model.Parent == nil or (humanoid and humanoid.Health <= 0) then
+		local dead = humanoid ~= nil and humanoid.Health <= 0
+		-- "Body" rigs keep the dead state tracked (death topple) until the model is removed.
+		if model.Parent == nil or (dead and state.style ~= RIG_BODY) then
 			byModel[model] = nil
 			table.remove(states, index)
 			resetTransforms(state)
@@ -338,7 +368,7 @@ local function step(dt: number)
 		end
 
 		if state.style == RIG_BODY then
-			stepBody(state, root, cameraPos, now)
+			stepBody(state, root, cameraPos, now, dt)
 		else
 			stepParts(state, root, cameraPos, now, dt)
 		end
