@@ -12,6 +12,27 @@
 	layer (Stats.adjust), so it replicates to the HUD with no extra RemoteEvents.
 
 	Tuning lives in MovementConfig ("Movement" Config section). Started by SurvivorCore.start().
+
+	Eldoria change (Movement 2a): a second boolean remote `StanceIntent` carries the ABSOLUTE sneak
+	stance (true = sneaking, no toggle). Entering sneak is refused while dead or before the profile
+	is loaded (LoadGate); standing up is always accepted. The stance is kept in the per-player state,
+	reset on every spawn and published as the CHARACTER attribute EldoriaSneaking (read-only for
+	clients). Each tick asks SpeedModifier.get (one provider slot, installed by the Port) for a speed
+	factor and whether sprinting is allowed; the factor multiplies the base speed in addition to
+	EldoriaSpeedMult, and shouldSprint also requires sprintAllowed. Movement stays the only WalkSpeed
+	writer. Runtime behaviour is UNVERIFIED in Studio.
+
+	Eldoria change (Movement 2b): a third remote `DodgeIntent` carries NO payload (any payload is
+	ignored; the client keeps the dash direction itself). The rules come from the require-free
+	DodgeProvider slot (the Port installs Eldoria DodgeRules). A dodge is accepted only with a player
+	state, a live parented Humanoid, LoadGate.allows(player) and DodgeRules.canDodge (cooldown, current
+	Energy). On accept the Energy cost is spent EXACTLY ONCE through SurvivalStats.adjust (same path as
+	the sprint drain and jump cost), lastEnergyUseTime is reset (regen waits as after any exertion),
+	the i-frames/cooldown start, and the CHARACTER attributes EldoriaDodgeSeq (+1 per accepted dodge)
+	EldoriaDodgeUntil (server time + dashDuration) and EldoriaDodgeDuration (dashDuration, so the client
+	dash length does not depend on replication latency) are published. Dodge state is cleared on every
+	spawn and on PlayerRemoving. Movement.isDodging(player) reports active i-frames. The dash itself is
+	client-owned physics and is NOT verified here. Runtime behaviour is UNVERIFIED in Studio.
 ]]
 
 local Players = game:GetService("Players")
@@ -22,18 +43,29 @@ assert(RunService:IsServer(), "SurvivorCore.Movement is server-only — require 
 local MovementConfig = require(script.Parent.Parent.shared.MovementConfig)
 local Remotes = require(script.Parent.Parent.shared.Remotes)
 local SurvivalStats = require(script.Parent.SurvivalStats)
+local LoadGate = require(script.Parent.LoadGate)
+local SpeedModifier = require(script.Parent.SpeedModifier)
+local DodgeProvider = require(script.Parent.DodgeProvider)
 
 local Movement = {}
 
 local TICK_INTERVAL = 0.1 -- 10 Hz: energy + walk-speed updates (jumps are event-driven)
 local JUMP_DRAIN_THROTTLE = 0.15 -- seconds; jumps fire several Humanoid signals at once
 local MOVING_MAGNITUDE = 0.05
+local SNEAK_ATTRIBUTE = "EldoriaSneaking" -- character attribute: the authoritative stance
+local DODGE_SEQ_ATTRIBUTE = "EldoriaDodgeSeq" -- character attribute: +1 per accepted dodge
+local DODGE_UNTIL_ATTRIBUTE = "EldoriaDodgeUntil" -- character attribute: server time the dash ends
+local DODGE_DURATION_ATTRIBUTE = "EldoriaDodgeDuration" -- character attribute: configured dash length (s)
 
 local started = false
 
 type State = {
 	humanoid: Humanoid?,
+	character: Model?,
 	sprintRequested: boolean,
+	sneakRequested: boolean,
+	dodge: any?, -- DodgeRules state of the current life; nil = never dodged since spawn
+	dodgeSeq: number,
 	lastEnergyUseTime: number,
 	lastJumpDrainTime: number,
 	currentWalkSpeed: number,
@@ -94,6 +126,15 @@ local function setWalkSpeed(state: State, speed: number)
 	end
 end
 
+-- The only stance writer: per-player state plus the character attribute clients read.
+local function setSneaking(state: State, sneaking: boolean)
+	state.sneakRequested = sneaking
+	local character = state.character
+	if character and character:GetAttribute(SNEAK_ATTRIBUTE) ~= sneaking then
+		character:SetAttribute(SNEAK_ATTRIBUTE, sneaking)
+	end
+end
+
 local function setJumpEnabled(state: State, enabled: boolean, jumpPower: number)
 	local humanoid = state.humanoid
 	if not humanoid then
@@ -136,6 +177,12 @@ local function setupCharacter(player: Player, character: Model)
 	if not state then
 		return
 	end
+	-- Every spawn starts standing. sprintRequested is kept: it mirrors a held key the client only
+	-- re-sends on change, and the tick still requires moving + Energy + sprintAllowed.
+	state.humanoid = nil
+	state.character = character
+	setSneaking(state, false)
+	state.dodge = nil -- every spawn starts without dodge cooldown or i-frames
 	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
 	if not humanoid or not humanoid:IsA("Humanoid") then
 		return
@@ -187,7 +234,11 @@ end
 local function addPlayer(player: Player)
 	states[player] = {
 		humanoid = nil,
+		character = nil,
 		sprintRequested = false,
+		sneakRequested = false,
+		dodge = nil,
+		dodgeSeq = 0,
 		lastEnergyUseTime = os.clock(),
 		lastJumpDrainTime = 0,
 		currentWalkSpeed = cfg().Movement.WalkSpeed,
@@ -208,8 +259,59 @@ local function removePlayer(player: Player)
 		for _, conn in state.connections do
 			conn:Disconnect()
 		end
+		state.dodge = nil
 	end
 	states[player] = nil
+end
+
+-- Eldoria change (Movement 2a): the authoritative stance, for the Port's SpeedModifier provider.
+function Movement.isSneaking(player: Player): boolean
+	local state = states[player]
+	return state ~= nil and state.sneakRequested == true
+end
+
+-- Eldoria change (Movement 2b): i-frames active (for the Port's IncomingDamage hook).
+function Movement.isDodging(player: Player): boolean
+	local state = states[player]
+	local rules = DodgeProvider.get()
+	if state == nil or state.dodge == nil or rules == nil then
+		return false
+	end
+	return rules.isInvulnerable(state.dodge, os.clock()) == true
+end
+
+-- Eldoria change (Movement 2b): one dodge intent. No payload is read; every refusal changes nothing.
+local function onDodgeIntent(player: Player)
+	local state = states[player]
+	if not state then
+		return
+	end
+	local humanoid = state.humanoid
+	local character = state.character
+	if not humanoid or humanoid.Parent == nil or humanoid.Health <= 0 or not character then
+		return -- dead or not spawned: refuse
+	end
+	if not LoadGate.allows(player) then
+		return -- profile not loaded: refuse
+	end
+	local rules, dodgeCfg = DodgeProvider.get()
+	if rules == nil then
+		return -- no rules installed: fail closed
+	end
+	local now = os.clock()
+	local dodge = state.dodge or rules.newState()
+	if not rules.canDodge(dodge, now, energyOf(player), dodgeCfg) then
+		return -- cooldown or not enough Energy: refuse, no cooldown starts
+	end
+	state.dodge = dodge
+	rules.start(dodge, now, dodgeCfg)
+	SurvivalStats.adjust(player, "Energy", -dodgeCfg.energyCost)
+	state.lastEnergyUseTime = now
+	state.dodgeSeq += 1
+	-- Duration and Until are set before Seq (same frame) so the client sees them at confirmation time.
+	character:SetAttribute(DODGE_DURATION_ATTRIBUTE, dodgeCfg.dashDuration)
+	character:SetAttribute(DODGE_UNTIL_ATTRIBUTE, workspace:GetServerTimeNow() + dodgeCfg.dashDuration)
+	character:SetAttribute(DODGE_SEQ_ATTRIBUTE, state.dodgeSeq)
 end
 
 function Movement.start(_options: { [string]: any }?)
@@ -225,6 +327,34 @@ function Movement.start(_options: { [string]: any }?)
 		if state then
 			state.sprintRequested = wantsToSprint
 		end
+	end)
+
+	-- Eldoria change (Movement 2a): absolute boolean stance, no toggle.
+	local stanceRemote = Remotes.event("StanceIntent")
+	stanceRemote.OnServerEvent:Connect(function(player, wantsToSneak)
+		if typeof(wantsToSneak) ~= "boolean" then
+			return -- ignore malformed client input
+		end
+		local state = states[player]
+		if not state or state.sneakRequested == wantsToSneak then
+			return
+		end
+		if wantsToSneak then
+			local humanoid = state.humanoid
+			if not humanoid or humanoid.Parent == nil or humanoid.Health <= 0 then
+				return -- dead or not spawned: refuse
+			end
+			if not LoadGate.allows(player) then
+				return -- profile not loaded: refuse
+			end
+		end
+		setSneaking(state, wantsToSneak)
+	end)
+
+	-- Eldoria change (Movement 2b): payload-free dodge intent; any arguments are ignored.
+	local dodgeRemote = Remotes.event("DodgeIntent")
+	dodgeRemote.OnServerEvent:Connect(function(player)
+		onDodgeIntent(player)
 	end)
 
 	for _, player in Players:GetPlayers() do
@@ -252,7 +382,9 @@ function Movement.start(_options: { [string]: any }?)
 			local moving = humanoid.MoveDirection.Magnitude > MOVING_MAGNITUDE
 			local swimming = humanoid:GetState() == Enum.HumanoidStateType.Swimming
 			local energy = energyOf(player)
-			local shouldSprint = state.sprintRequested and moving and energy > 0
+			-- Eldoria change (Movement 2a): speed factor and sprint permission from the provider slot.
+			local speedMult, sprintAllowed = SpeedModifier.get(player, humanoid, os.clock())
+			local shouldSprint = state.sprintRequested and sprintAllowed and moving and energy > 0
 
 			if shouldSprint then
 				SurvivalStats.adjust(player, "Energy", -c.Energy.SprintDrainPerSecond * step)
@@ -271,11 +403,11 @@ function Movement.start(_options: { [string]: any }?)
 
 			-- Movement speed reflects energy state.
 			if energy <= 0 then
-				setWalkSpeed(state, c.Movement.ExhaustedSpeed)
+				setWalkSpeed(state, c.Movement.ExhaustedSpeed * speedMult)
 			elseif shouldSprint then
-				setWalkSpeed(state, c.Movement.SprintSpeed)
+				setWalkSpeed(state, c.Movement.SprintSpeed * speedMult)
 			else
-				setWalkSpeed(state, c.Movement.WalkSpeed)
+				setWalkSpeed(state, c.Movement.WalkSpeed * speedMult)
 			end
 		end
 	end)

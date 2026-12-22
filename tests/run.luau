@@ -279,6 +279,90 @@ for _, case in ipairs(require("./shared/MovementCases")) do
 	table.insert(suites, { case = case, subject = { adapter = survivorCoreAdapter, races = raceData } })
 end
 
+-- Movement 2a (pure): sneak, hit-slow and limp rules (fake clock).
+local movementModifiers = luau.load(fs.readFile("src/shared/Eldoria/MovementModifiers.luau"), {
+	debugName = "MovementModifiers",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/MovementModifiersCases")) do
+	table.insert(suites, { case = case, subject = { modifiers = movementModifiers, read = fs.readFile } })
+end
+-- Movement 2b (pure): dodge cost, cooldown and i-frames (fake clock) plus the vendor DodgeProvider slot.
+local dodgeRules = luau.load(fs.readFile("src/shared/Eldoria/DodgeRules.luau"), {
+	debugName = "DodgeRules",
+	injectGlobals = true,
+})()
+local dodgeProviderSource = fs.readFile("src/shared/SurvivorCore/systems/DodgeProvider.luau")
+for _, case in ipairs(require("./shared/DodgeRulesCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			rules = dodgeRules,
+			loadProvider = function()
+				return luau.load(dodgeProviderSource, { debugName = "DodgeProvider", injectGlobals = true })()
+			end,
+			read = fs.readFile,
+		},
+	})
+end
+-- Movement 2b client slice (pure): dash direction and duration.
+local dodgeDash = luau.load(fs.readFile("src/shared/Eldoria/DodgeDash.luau"), {
+	debugName = "DodgeDash",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/DodgeDashCases")) do
+	table.insert(suites, { case = case, subject = { dash = dodgeDash, read = fs.readFile } })
+end
+-- Visible crouch and roll: pure pose maths (Lune CFrame), layer composition on the real writer and the client
+-- script run against fakes.
+local movementPose =
+	jointWriterSubject.load("src/shared/Eldoria/MovementPose.luau", { CFrame = roblox.CFrame })
+for _, case in ipairs(require("./shared/MovementPoseCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			pose = movementPose,
+			dash = dodgeDash,
+			CFrame = roblox.CFrame,
+			load = jointWriterSubject.load,
+			read = fs.readFile,
+		},
+	})
+end
+-- Death ragdoll: pure rules on fake rigs, the server and client scripts against fakes, the applyRace death guard.
+for _, case in ipairs(require("./shared/DeathRagdollCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			ragdoll = jointWriterSubject.load(
+				"src/shared/Eldoria/DeathRagdoll.luau",
+				{ Vector3 = roblox.Vector3 }
+			),
+			pose = movementPose,
+			CFrame = roblox.CFrame,
+			Vector3 = roblox.Vector3,
+			load = jointWriterSubject.load,
+			loadText = function(text: string, environment: any): any
+				return luau.load(text, { environment = environment, injectGlobals = true })()
+			end,
+			read = fs.readFile,
+		},
+	})
+end
+-- Movement 2a vendor SpeedModifier slot (fail open), loaded fresh per case.
+local speedModifierSource = fs.readFile("src/shared/SurvivorCore/systems/SpeedModifier.luau")
+for _, case in ipairs(require("./shared/SpeedModifierCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			load = function()
+				return luau.load(speedModifierSource, { debugName = "SpeedModifier", injectGlobals = true })()
+			end,
+			read = fs.readFile,
+		},
+	})
+end
+
 -- Race motion data (pure, presentation tuning only): validate/getProfile against the real RaceData keys.
 local raceMotion = luau.load(fs.readFile("src/shared/Eldoria/RaceMotion.luau"), {
 	debugName = "RaceMotion",

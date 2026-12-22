@@ -217,7 +217,13 @@ local cases: { Case } = {
 			assert(c.Movement.ExhaustedSpeed == c.Movement.WalkSpeed, "exhaustion never slows walking")
 			assert(c.Energy.RegenPerSecond > 0, "Energy regenerates")
 			assert(c.Energy.Max == A.ENERGY_MAX and A.MOVEMENT_STATS[1].max == A.ENERGY_MAX, "max agrees")
-			assert(#A.MOVEMENT_REMOTES == 1 and A.MOVEMENT_REMOTES[1] == "SprintIntent", "remote allowlist")
+			assert(
+				#A.MOVEMENT_REMOTES == 3
+					and A.MOVEMENT_REMOTES[1] == "SprintIntent"
+					and A.MOVEMENT_REMOTES[2] == "StanceIntent"
+					and A.MOVEMENT_REMOTES[3] == "DodgeIntent",
+				"remote allowlist"
+			)
 			assert(A.SPEED_FACTOR_ATTRIBUTE == "EldoriaSpeedMult", "attribute name used by the vendor patch")
 		end,
 	},

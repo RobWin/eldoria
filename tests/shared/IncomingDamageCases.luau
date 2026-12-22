@@ -134,7 +134,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "S3 guards: module is require-free, Port sets the hook once inside startEquipment, no save writes",
+		name = "S3 + Movement 2b guards: module is require-free, Port sets the hook once inside startMovement (i-frames before armor), startEquipment only fills armorMitigation, no save writes",
 		run = function(s)
 			local mod = s.read(MODULE)
 			expect(string.sub(mod, 1, 9) == "--!strict", "--!strict")
@@ -143,11 +143,52 @@ local cases: { Case } = {
 			end
 			local port = s.read(PORT)
 			expect(count(port, "IncomingDamage).set(") == 1, "one set in the Port")
-			expect(count(port, ".set(") >= 1, "Port sets")
-			local a = string.find(port, "function Port.startEquipment", 1, true)
-			local b = string.find(port, "\nfunction Port.", (a :: number) + 1, true) or #port
-			local body = string.sub(port, a :: number, b)
-			expect(count(body, "IncomingDamage).set(") == 1, "set inside startEquipment")
+			local function fnBody(header: string): string
+				local a = string.find(port, header, 1, true)
+				expect(a ~= nil, "missing " .. header)
+				local b = string.find(port, "\nfunction Port.", (a :: number) + 1, true) or #port
+				return string.sub(port, a :: number, b)
+			end
+			-- Movement 2b: the single hook lives in startMovement (which boots BEFORE startEquipment and
+			-- halts the server when it fails); i-frames return 0 before armor runs.
+			local movement = fnBody("function Port.startMovement()")
+			expect(
+				count(movement, "require(root.systems.IncomingDamage).set(function(player, raw)") == 1,
+				"set inside startMovement"
+			)
+			local hookAt = string.find(movement, "IncomingDamage).set(", 1, true) :: number
+			local dodgeAt =
+				string.find(movement, "if movement.isDodging(player) then\n\t\t\t\treturn 0\n", hookAt, true)
+			local armorAt = string.find(movement, "return armorMitigation(player, raw)", hookAt, true)
+			local startAt = string.find(movement, "movement.start()", 1, true)
+			expect(dodgeAt ~= nil and armorAt ~= nil and dodgeAt < armorAt, "dodging returns 0 before armor")
+			expect(startAt ~= nil and hookAt < startAt, "hook installed before Movement.start")
+			-- startEquipment only fills the armor half (byte-identical mitigation) and resets it on failure.
+			local equip = fnBody("function Port.startEquipment")
+			expect(not string.find(equip, "IncomingDamage", 1, true), "startEquipment never touches the slot")
+			expect(
+				string.find(
+					equip,
+					"armorMitigation = function(p, raw)\n\t\t\tif not ready(p) or owned == nil then\n\t\t\t\treturn raw\n\t\t\tend\n\t\t\treturn core.mitigate(raw, owned.totalArmor(p))\n\t\tend",
+					1,
+					true
+				) ~= nil,
+				"armor mitigation unchanged"
+			)
+			expect(
+				string.find(equip, "equipment = nil\n\t\tarmorMitigation = noArmor", 1, true) ~= nil,
+				"failed startEquipment resets armor to identity"
+			)
+			expect(count(port, "armorMitigation = ") == 3, "declare, fill, reset only")
+			expect(
+				string.find(
+					port,
+					"local function noArmor(_p, raw)\n\treturn raw\nend\nlocal armorMitigation = noArmor",
+					1,
+					true
+				) ~= nil,
+				"identity until equipment starts"
+			)
 			local server = s.read("src/server/EldoriaServer.server.luau")
 			local _, binds = string.gsub(server, 'Instance.new%("BindableFunction"%)', "")
 			expect(binds == 3, "three BindableFunctions")

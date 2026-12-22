@@ -356,6 +356,9 @@ local function applyRace(character, raceId)
 	end
 
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.Health <= 0 then
+		return -- never refill or rebuild a dead body (ragdoll); the next spawn applies the race
+	end
 	if humanoid then
 		humanoid.MaxHealth = race.MaxHealth
 		humanoid.Health = race.MaxHealth
@@ -379,6 +382,9 @@ local function applyRace(character, raceId)
 		approved = ok
 		if not ok then
 			warn("[Eldoria] Could not apply " .. raceId .. " body: " .. tostring(err))
+		end
+		if humanoid.Health <= 0 then
+			return -- died while the description was loading
 		end
 	end
 	if not approved then

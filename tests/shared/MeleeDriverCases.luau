@@ -484,7 +484,14 @@ local cases: { Case } = {
 				contains(combat, "MeleeAnimator.new(character, fireSwing, playDefaultSlash, writer)"),
 				"writer injected as the trailing parameter"
 			)
-			assert(contains(combat, "characterWriter:destroy()"), "writer destroyed on character removal")
+			assert(
+				contains(combat, "CharacterJointWriter.forCharacter(character)"),
+				"combat shares the one writer per character"
+			)
+			assert(
+				not contains(combat, "riter:destroy()") and not contains(combat, "CharacterJointWriter.new("),
+				"the shared writer is ended by its own module on character removal, never by combat"
+			)
 
 			local server = s.read("src/server/EldoriaServer.server.luau")
 			local grips =
