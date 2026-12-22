@@ -38,8 +38,8 @@ Magic staff (cast gesture, held stance): scope and open decisions in [CASTING-AN
 - `src/client/MeleeAnimator.luau`: plays the authored track or the procedural swing, schedules the send, blade trail.
 - `src/client/CharacterJointWriter.luau`: the one per-character joint writer; the procedural swing is a layer on it
   (see Character joint writer below; tested in `tests/shared/CharacterJointWriterCases.luau`).
-- `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; creates one writer per character and
-  injects it into `MeleeAnimator.new` (otherwise unchanged).
+- `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; takes the character's shared writer
+  (`CharacterJointWriter.forCharacter`) and injects it into `MeleeAnimator.new` (otherwise unchanged).
 - `ItemData.weaponType` (`sword` or `axe`) selects the config; pickaxe, staff and others have none and keep `toolslash`.
   `MeleeAnimations`, `MeleePoseData` and `WeaponGrips` also define `hammer`, `spear` and `dagger`, and 52 placeholder items (swords and axes included; the two-handed SwordOrcSlab, AxeOrcWar and AxeDwarfBearded use the one-handed sword/axe pose, clearance UNVERIFIED) now carry them (`WeaponDefs`, docs/WEAPON-ITEMS.md; prototype builds until a mesh id exists; see Warhammer, Spear and Dagger below).
 
@@ -362,11 +362,13 @@ whether pitch -20 looks right with a real model; swing speed and feel.
 
 ## Character joint writer (#68 PR2a, behaviour-preserving extraction)
 
-`src/client/CharacterJointWriter.luau` is the only module that writes character joint `Transform`s, so a later
-layer (the planned race posture layer of #68 PR2b, not part of this change) cannot be read as a foreign write by
-the melee swing. `EldoriaCombat` waits for the sibling module (`WaitForChild`, 10 s), creates one writer per
-character, passes it as the trailing parameter `MeleeAnimator.new(character, fireSwing, playDefault, writer)` and
-destroys it on character removal. Without the module the writer is nil and the procedural swing does not run
+`src/client/CharacterJointWriter.luau` is the only module that writes character joint `Transform`s, so another
+layer (crouch and roll, see below; later the planned race posture layer of #68 PR2b) cannot be read as a foreign
+write by the melee swing. `EldoriaCombat` waits for the sibling module (`WaitForChild`, 10 s), takes the shared
+writer from `CharacterJointWriter.forCharacter(character)` and passes it as the trailing parameter
+`MeleeAnimator.new(character, fireSwing, playDefault, writer)`. `forCharacter` returns the same writer to every
+user of a character; the module itself destroys and forgets it when the character's parent becomes nil, users
+only remove their own layers. Without the module the writer is nil and the procedural swing does not run
 (no error; authored tracks and the default slash are unaffected).
 
 - Resolution: `resolve(requests)` looks joints up by name per call (`drives()`: `Motor6D.Part1` or
@@ -384,13 +386,16 @@ destroys it on character removal. Without the module the writer is nil and the p
   `writing = false`: trail markers and the end check still tick, nothing is written). A layer may remove itself
   inside its step.
 - `removeLayer` restores synchronously: each joint no other layer still holds gets its cached baseline written
-  once (if the writer wrote it) and its state is dropped. `destroy` removes all layers and disconnects; later
+  once (if the writer wrote it) and its state is dropped. Exception: while `Humanoid.Health <= 0` nothing is written
+  or restored, so a dead body keeps its last pose; `settle(joint, value)` is the one explicit write for the death
+  hand-over (see Death ragdoll). `destroy` removes all layers and disconnects; later
   calls return nil.
 
 Evidence: `tests/shared/CharacterJointWriterCases.luau` (Lune, fake joints, fake clock, fake PreSimulation). A
 frozen copy of the pre-refactor procedural code (origin/main d479e2a) runs side by side with the refactored
 `MeleeAnimator` + writer for every sword/axe step, three Animator rewrite patterns (every frame, never,
-alternating) and three event scripts (natural end, re-swing/cancel, death/removal/destroy) with
+alternating) and three event scripts (natural end, re-swing/cancel, cancel/removal/destroy; death differs on purpose
+since the ragdoll and has its own case) with
 `MoveDirection` toggling and `EvaluationThrottled` windows, plus an AnimationConstraint rig and missing
 optional/required joints; per frame the Transform of every joint, its write count, the trail state, the
 connection count and the send/default-slash counts must be identical. Writer unit cases cover baseline capture,
@@ -402,6 +407,71 @@ The earlier procedural integration SUMMARY lines (`pass=101`-`103` in the Studio
 baseline for a re-run of this extraction: they were produced with other tool settings (`POSE_JOINTS` including
 Neck/LeftShoulder/LeftElbow, restore threshold 8 deg, see the notes at the `PROCEDURAL` flag and after the
 SUMMARY block); the committed combination (4 asserted joints, 25 deg) was first run in Studio during the held-weapon work (f6ef170, 625d086, f0a91c9; scratch place, PROCEDURAL = true, the committed 4 joints + 25 deg, two scratch-only harness edits): pass=105 fail=0.
+
+## Crouch and roll layers (visible stance, presentation only)
+
+`src/client/EldoriaMovementPose.client.luau` poses EVERY player's character on each client (Transforms do not
+replicate) from the server-published character attributes; it sends nothing and changes no gameplay value. The
+maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation assets are used.
+
+| Order | Layer | Joints | Composition |
+| --- | --- | --- | --- |
+| 50 | crouch upper | Waist, Neck, arms | `offset * below`; a melee swing (100) covers it |
+| 100 | melee swing | keyed parts | `below:Lerp(target, weight)`, unchanged |
+| 110 | crouch lower | Root, hips, knees, ankles | legs `below:Lerp(full crouch, weight)`; Root keeps rotation and X/Z of `below`, height `(1 - weight) * below.Y - drop(weight)` |
+| 150 | shield block | left shoulder, elbow, wrist | `below:Lerp(raised arm, weight)`; relative to the upper torso, so it follows the crouch |
+| 200 | roll | all | Root `offset(angle) * below`, other joints `below:Lerp(tuck, weight)` |
+
+- Crouch while `EldoriaSneaking` is true. Thigh, shin and joint offsets are measured from the character when the
+  layer starts. Hip + knee + ankle pitch is 0 and the root drop (at most 0.65 studs) comes from the same angles and
+  the same weight, so the feet stay flat on the ground. The legs blend toward the crouch instead of adding to the
+  pose below: the default idle already bends them (hip +18, knee -33, ankle +15 degrees, Root -0.09), and adding the
+  angles made the feet float 0.33 studs in Studio. Melee root twist and lunge are kept. The weight falls to 0.55 with the smoothed horizontal speed.
+- Roll once per increase of `EldoriaDodgeSeq` (first sight and stale confirmations never play). One full turn about
+  up x direction around the tucked-ball centre; forward kinematics of the part boxes lowers the centre so the lowest
+  body point stays at the ground. The direction is latched once: own character = the dash inputs, others = horizontal
+  velocity above 2 studs/s, otherwise backward.
+- Length `clamp(1.8 * EldoriaDodgeDuration, 0.4, 0.6)`, i.e. 0.45 s, about 70 % turned when the 0.25 s dash ends. The
+  roll is VISUAL ONLY and lasts longer than the 0.35 s i-frames: the end of the roll is not protected.
+- Shield block while `EldoriaBlocking` is true, for every player: the left forearm lies across the chest so that the
+  worn shield disc faces forward. The arm blends in and out with the crouch time constant (0.07 s). The offsets are tuned on
+  the block rig in Lune; the look on real avatars is not verified in Studio.
+- Health 0, character removal and leaving stop all layers; at Health 0 without restoring the upright pose. Replaced joints are resolved again; an incomplete body is
+  retried on `DescendantAdded` (debounced). Bodies without the R15 leg joints are skipped.
+- Known limits: ground contact is exact at weight 1 over an unanimated body; an axe or overhead swing still pitches the root (up to 12 degrees) and tilts the feet; at partial weight (fading, walking)
+  a walk, idle or melee pose below leaves a small offset (Lune: below 0.09 studs over the idle legs, 0.06 for the stance foot of a synthetic walking pose); a wide block shin dips slightly below the sole while crouching; a held blade is not part of the ground
+  fit; a remote dodge whose velocity has not replicated yet rolls backward or along the old velocity.
+
+Evidence: `tests/shared/MovementPoseCases.luau` (Lune): kinematics at scales 0.9/1.0/1.1, layer composition on the
+real writer, and the client script run against fakes. The 0.33 studs float over the default idle was measured in
+Studio and re-measured after the fix (one local R15 AnimationConstraint avatar, flat part floor): foot bottoms
+standing 0.02, crouched 0.02 to 0.05, crouch-walk median 0.00 and minimum -0.06 studs. One backward roll ran with the
+dash, within about 0.25 studs of the floor (measured before the fix). Not verified in Studio: remote players, other
+body scales and races, a swing while crouched, slopes, walls, death mid-roll, roll from crouch.
+
+## Death ragdoll (players)
+
+A dying player collapses from the pose it is in (standing, crouched, mid-roll) as a physics ragdoll. No animation
+assets, no gameplay change: loot, death drop and respawn stay in `hookDeath` and do not depend on handler order.
+
+- Rules: `src/shared/Eldoria/DeathRagdoll.luau`. Only the 15 R15 parts and their joints are changed (whitelist). The 14
+  AnimationConstraints except `Root` are disabled, the body's own BallSocketConstraints hold the limbs, the 15 parts
+  collide, the root part and held Tool parts do not, and linear speed is capped at 40 studs/s. Race outfit and
+  armor parts are untouched. R6, Motor6D rigs, a missing part or a missing/disabled ball socket: nothing is changed.
+- Server (`EldoriaDeathRagdoll.server.luau`): `BreakJointsOnDeath = false` and the rules above on `Humanoid.Died`; it
+  replicates to everyone, including characters that existed before the script started.
+- Client (`EldoriaDeathRagdoll.client.luau`): `Root` has no ball socket and stays enabled, but crouch and roll drive its
+  Transform. The owner releases the limbs, sets `Root.Transform` to identity and moves `HumanoidRootPart` to
+  `pelvis * C1 * C0^-1`, so the pelvis stays where it was. Other clients only clear their local `Root` offset.
+- `applyRace` returns early for a dead Humanoid, and again after the description yield: no refill, no rebuild.
+- Known limits: other clients clear the `Root` offset before the owner's moved root part arrives, so a crouched or
+  rolling remote body can jump by that offset for about one round trip. A character that dies while
+  `ApplyDescriptionResetAsync` is running may get new, enabled joints and then does not go limp.
+
+Evidence: `tests/shared/DeathRagdollCases.luau` (Lune, fake rigs) and the dead-character case in
+`CharacterJointWriterCases`. A server-side Studio spike with the same property changes collapsed and lay stable within
+1 s. NOT verified in Studio with this code: the two scripts, the owner hand-over while crouched or mid-roll, how it looks
+to a second player, race bodies and armor, slopes and walls, respawn afterwards.
 
 ## Authority: hitDelay, not the marker
 

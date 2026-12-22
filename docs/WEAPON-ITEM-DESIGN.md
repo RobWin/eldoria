@@ -79,7 +79,7 @@ Nothing here is implemented or tested unless a `[V]` line says so, and even then
 - [V src/shared/SurvivorCore/systems/Combat.luau:134-149] `applyDamage`: mobs via `Mobs.damage`; a player victim gets `IncomingDamage.apply(victim, damage, source)` (`:148`).
 - [V src/server/EldoriaServer.server.luau:349-353] `makeToolInstance` sets attributes `ItemId`, `_ItemId`, `Damage`, `HarvestBonus`. [V grep src] No code reads the `Damage` attribute.
 - [V src/server/EldoriaServer.server.luau:1818-1820] weapon use is gated by `SurvivorCorePort.weaponAllowed` ([V src/server/EldoriaSurvivorCorePort.luau:1564]).
-- No block, parry or guard mechanic exists. [V grep src] None found; the doc claims only a negative result of a text search.
+- Outdated since the shield block (docs/GAME-DESIGN.md, Combat): a frontal shield block exists; parry and weapon guards do not. Original finding: No block, parry or guard mechanic exists. [V grep src] None found; the doc claims only a negative result of a text search.
 - [V docs/MELEE-ANIMATION.md:326-327] "Keep `hitDelay` at or below about 0.15 s"; the `Hit` marker equals `hitDelay` (enforced by `MeleePoseData.validate`). [V docs/MELEE-ANIMATION.md:332-334] The server drops swings closer than 0.6 s; the client send gate is `sendAt >= lastSendAt + 0.6 + 0.05`. [V docs/COMBAT-FEEDBACK.md:43,59] damage is sent `hitDelay` seconds after the swing starts.
 
 ### 3.4 Inventory and instances
@@ -227,7 +227,7 @@ Owner decision new 2: every weapon has attack AND defence value.
 | Armor on armour pieces | yes, scalar per item | [V ItemData.luau:224-298] |
 | Armor mitigation formula | yes | [V EquipmentCore.luau:442-456] |
 | Shield as armor item | WoodenShield armor 8 | [V ItemData.luau:291-298] |
-| Block, parry, guard | **no** | [V grep src] |
+| Block, parry, guard | shield block only (`canBlock`, BlockRules); no parry, no weapon guard | docs/GAME-DESIGN.md, Combat |
 | Defence stat gameplay use | none beyond armor total | [V docs/UI-DESIGN.md:23-25] |
 
 ### 6.2 New values

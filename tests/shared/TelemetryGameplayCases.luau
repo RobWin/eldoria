@@ -458,11 +458,12 @@ local cases: { Case } = {
 				eq(count(server, hook), 1, "hook once: " .. hook)
 			end
 			eq(count(server, "TelemetryHub."), 9, "no other hub use (nine hooks)")
-			ordered(server, {
-				"local hit, granted = SurvivorCorePort.harvest(node, player)",
+			-- The harvest handler lives in ResourceNodeService; the server only injects the hook.
+			ordered(s.read("src/server/ResourceNodeService.luau"), {
+				"local hit, granted, code = deps.harvest(node, player)",
 				"if not hit then",
-				"TelemetryHub.harvested(player, itemType, granted)",
-				"notify(",
+				"deps.harvested(player, itemType, granted)",
+				"deps.notify(player,",
 			}, "harvest")
 			ordered(server, {
 				"local ok, reason = SurvivorCorePort.craft(player, recipeId)",

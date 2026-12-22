@@ -166,7 +166,14 @@ local cases: { Case } = {
 		run = function(s)
 			local port = s.io.read(PORT)
 			assert(find(port, 'hooks.on("mob:windup"'), "mob:windup stamp hook missing")
-			assert(not find(port, 'hooks.on("mob:attack"'), "no stamp at impact")
+			-- No stamp at impact: the only mob:attack listener is the Movement 2a hit-slow in startMovement.
+			local combatAt = string.find(port, "function Port.startCombat()", 1, true)
+			local combatEnd = combatAt and string.find(port, "\nend\n", combatAt, true)
+			assert(combatAt and combatEnd, "Port.startCombat missing")
+			local combat = string.sub(port, combatAt :: number, combatEnd :: number)
+			assert(not find(combat, 'hooks.on("mob:attack"'), "no stamp at impact")
+			local _, stamps = string.gsub(port, 'SetAttribute%("AttackStamp"', "")
+			assert(stamps == 1, "AttackStamp written in one place only, got " .. stamps)
 			assert(find(port, "Adapter.mobAttributes(config, profile)"), "profile not passed")
 			assert(find(port, "EnemyAttackProfiles.Get("), "profile lookup missing")
 		end,
