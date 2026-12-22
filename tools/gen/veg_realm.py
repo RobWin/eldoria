@@ -75,14 +75,14 @@ def alpine_cushion(vm, lod):
             P.dome(vm, c + V((0, 0, 0.014)), 0.012, 0.012, 5, 8)
 
 
-def crystals(vm, lod, seed, sw, n, R, hmin, hmax):
+def crystals(vm, lod, seed, sw, n, R, hmin, hmax, radk=1.0):
     """Cluster of upright pointed hexagonal crystals (flat palette colours) on a small rock mound."""
     rnd = random.Random(seed)
     P.mound(vm, V((0, 0, -0.02)), R * 1.15, 0.12, rnd, "bark dead", (0, 0, 1, 1), W, 0, 0.2)
     for i in range(n if lod == 0 else max(3, n // 2)):
         a, r = rnd.uniform(0, 6.28), R * math.sqrt(rnd.uniform(0.0, 1.0)) * 0.9
         h = rnd.uniform(hmin, hmax) * (1.0 - 0.35 * r / R)
-        rad = h * rnd.uniform(0.13, 0.2)
+        rad = h * rnd.uniform(0.13, 0.2) * radk
         prof = [(0.0, -0.06), (rad, 0.0), (rad * 1.05, h * 0.62), (0.0, h)]
         VL.lathe(vm, prof, 6 if lod < 2 else 4, V((math.cos(a) * r, math.sin(a) * r, 0)), "palette", T.swatch(4, sw[i % len(sw)]), "cyl", jit(rnd, W, 0.1),
                  rot=rnd.uniform(0, 6))
@@ -228,4 +228,18 @@ def registry():
     gs = _spec(f"{E}giant-lumen-tree", "Giant Lumen Tree", "elf", "lumen", lambda vm, lod: TR.render_broadleaf(vm, gl, lod), 3800, 367, 8.0, 0.4, 1.25, collide=TR.trunk_hull(gl))
     gs["allow_wide"] = True
     add(gs)
+    # ---- third pass: giant mushrooms, water plants, spikes, sapling
+    gm = [(0, 0, 0.55, 1.3, 0.5), (0.9, 0.3, 0.35, 0.85, 2.4), (-0.7, 0.6, 0.4, 0.95, 4.0)]
+    add(_spec(f"{E}giant-mushroom-a", "Giant Spore Mushrooms (cyan)", "elf", "lumen",
+              lambda vm, lod: G.render_mushrooms(vm, lod, 1901, gm, "mushrooms", [G.MG["glow"]], G.MG["stem"], ground=False), 1600, 1901, 2.0, 0.1, 2.4))
+    add(_spec(f"{E}giant-mushroom-b", "Giant Spore Mushrooms (violet)", "elf", "lumen",
+              lambda vm, lod: G.render_mushrooms(vm, lod, 1903, gm, "mushrooms", [G.MG["purple"]], G.MG["pale"], ground=False), 1600, 1903, 2.0, 0.1, 2.4))
+    add(_spec(f"{E}giant-mushroom-stone", "Giant Stone Cap Mushrooms", "dwarf", "frost",
+              lambda vm, lod: G.render_mushrooms(vm, lod, 1905, gm, "mushroom red", [G.MR["brown"], G.MR["tan"]], G.MR["stem"], ground=False), 1600, 1905, 2.0, 0.1, 2.4))
+    add(_spec(f"{E}silver-reeds", "Silver Reeds", "elf", "lumen", G.render_reeds, 1800, 711, 1.2, 0.05))
+    add(_spec(f"{E}ember-reeds", "Ember Reeds (lava pools)", "orc", "ash", G.render_reeds, 1800, 712, 1.2, 0.05))
+    add(_spec(f"{E}moon-lily-pads", "Moon Lily Pads", "elf", "lumen", G.render_lilypads, 1200, 731, 2.0, 0.05, 1.3))
+    add(_spec(f"{E}bone-thorns", "Bone Thorn Spikes", "orc", "ash", lambda vm, lod: crystals(vm, lod, 1911, [7, 11, 7], 11, 0.6, 0.6, 1.5, 0.45), 900, 1911, 1.5, 0.1, 1.8))
+    q = dict(TR.SAPLING_SPRUCE, snow=False, tint="#FFFFFF")
+    add(_spec(f"{E}sapling-pine", "Mountain Pine Sapling", "dwarf", "frost", lambda vm, lod: TR.render_conifer(vm, q, lod), 1200, q["seed"], 1.0, 0.08))
     return R

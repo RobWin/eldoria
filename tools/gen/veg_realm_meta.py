@@ -136,3 +136,18 @@ for k in ("a", "b"):
 g("giant-lumen-tree", "trees", "giant-lumen-tree", E, "silverwood heart, elven city grounds", "Giant lumen tree, about 75 studs: huge fluted silver trunk, buttress roots and a vast glowing crown.",
   (0, 1), (0.9, 1.1), 15, "grass or moss on flat ground", ["silver-roots", "glow-moss", "moonbell", "spore-cap-a", "moonstone-crystal"], "landmark", 110,
   "Landmark; hand-place, 150+ studs apart; keep other canopy trees 50+ studs away. Wider than the 64-stud streaming extent (waived).", cells=["bark oak", "leaf light", "leaf oak"], extra={"sheet": "lumen"})
+
+# ------------------------------------------------------------ third pass
+for k, (c, cell, sh) in {"a": ("cyan", "mushrooms", "lumen"), "b": ("violet", "mushrooms", "lumen")}.items():
+    g(f"giant-mushroom-{k}", "ground", f"giant-mushroom-{k}", E, "silverwood groves, caves, shrines", f"Giant spore mushrooms ({c}): three glowing caps up to about 12 studs tall.",
+      (0, 3), (0.8, 1.4), 25, "moss, forest floor", ["glow-moss", "spore-cap-a", "silver-roots", "moonstone-crystal"], "accent", 16, "Landmark-scale accent; glow painted into albedo.", cells=["mushrooms"], extra={"sheet": "lumen"})
+g("giant-mushroom-stone", "ground", "giant-mushroom-stone", D, "ironpeak caves, deep forest floor", "Giant stone cap mushrooms: three brown and tan caps up to about 12 studs tall.", (0, 3), (0.8, 1.4), 25, "cave floor, moss, gravel",
+  ["stone-cap", "lichen-patch", "ice-crystal-a"], "accent", 16, "Cave and undergrowth accent.", cells=["mushroom red"], extra={"sheet": "frost"})
+g("silver-reeds", "ground", "silver-reeds", E, "silverwood ponds and streams", "Silver reeds up to about 3 m with pale strap leaves.", (3, 12), (0.8, 1.3), 10, "wet mud, shallow water edge", ["moon-lily-pads", "moon-willow", "moonbell"], "shoreline", 4, "At the waterline.", cells=["blade stem"], extra={"sheet": "lumen"})
+g("ember-reeds", "ground", "ember-reeds", O, "lava pools, ash marsh margins", "Ember reeds: dry dark strap leaves for lava margins and ash marsh.", (2, 8), (0.8, 1.3), 10, "ash mud, cooled crust at lava edges", ["lava-crust-rock", "ember-crust", "ember-bloom"], "shoreline", 5, "Lava edges only.", cells=["blade stem"], extra={"sheet": "ash"})
+g("moon-lily-pads", "ground", "moon-lily-pads", E, "silverwood ponds", "Moon lily pads (6) with two glowing blossoms; sits at water level.", (1, 4), (0.8, 1.5), 0, "water surface (flat, still)", ["silver-reeds", "moon-willow"], "water-surface", 8,
+  "Place on a water plane; never on terrain.", cells=["leaf oak", "petals", "palette"], extra={"sheet": "lumen"})
+g("bone-thorns", "props", "bone-thorns", O, "orc camps, bone fields, ashlands", "Bone thorn spikes: a cluster of pale bone-grey spikes on a dark mound.", (1, 6), (0.8, 1.6), 40, "ash, dirt, rubble", ["thorn-tree", "ash-grass-c", "ember-thorn-a", "bone-spike-fence"], "accent", 8,
+  "Orc camp dressing and barrier accent.", cells=["palette", "bark dead"], extra={"sheet": "ash"})
+g("sapling-pine", "trees", "sapling-pine", D, "ironpeak understory, tree line", "Mountain pine sapling, about 2.8 m.", (3, 14), (0.7, 1.4), 40, "rock soil, gravel, forest floor", ["mountain-pine-a", "frost-fern", "snow-grass-a"], "understory", 8,
+  "Near adult pines.", cells=["bark conifer", "needles"], extra={"sheet": "frost"})
