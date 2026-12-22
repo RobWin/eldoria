@@ -28,9 +28,10 @@ function glbJson(file) {
   const b = fs.readFileSync(file);
   return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'));
 }
-// Only the trim-sheet ids (gv_lib.TRIM_IDS); bush, fern and fence still use flat palette materials.
-const TRIM = ['willowmill', 'kingsbridge', 'sunken-abbey', 'oak-a', 'oak-b', 'rock-a', 'rock-b', 'rock-c'];
-const glbs = TRIM.map((n) => `env-greenvale-${n}.glb`).filter((f) => fs.existsSync(path.join(exportDir, f)));
+// Only the trim-sheet ids (TRIM_IDS, read from gv_lib.py); other assets may still use several flat palette materials.
+const lib = fs.readFileSync(path.join(root, 'tools/gen/gv_lib.py'), 'utf8');
+const TRIM = lib.match(/^TRIM_IDS = \{([\s\S]*?)\}/m)[1].match(/env-[a-z0-9-]+/g);
+const glbs = TRIM.map((id) => `${id}.glb`).filter((f) => fs.existsSync(path.join(exportDir, f)));
 for (const f of glbs) {
   test(`${f}: every mesh uses at most one material`, () => {
     const g = glbJson(path.join(exportDir, f));

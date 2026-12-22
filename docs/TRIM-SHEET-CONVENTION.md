@@ -53,7 +53,7 @@ Tunables are module constants in `gv_trim.py` (`PERIOD_STUDS`, `CUT_FACTOR`, `MI
 | Texel density | 15 px/stud design value (240 px per 16 studs); squeezed pieces (thin strips, uncut faces up to 1.5 periods) are lower |
 | Materials per asset | 1 (was up to 10); 2 for willowmill, kingsbridge and sunken-abbey (one per sheet, one per mesh object after the split, see the stone sheet section) |
 | Millhouse triangles | 2576 flat; 4706 with an 8-stud period (0.5-period cut rule); 4008 (8 studs, cut > 1.5 periods); 3316 (16 studs, cut > 1 period); **2904** with the shipped rule (16 studs, > 1.5 periods, width >= 1 m) |
-| Landmark totals LOD0 | Willowmill 4504 -> 4848; Kingsbridge 4672 -> 5272 (ramps 592 -> 888/872); Sunken Abbey 6796 -> 6824 (after merging the kits second pass; 6572 -> 6600 before it) |
+| Landmark totals LOD0 | Willowmill 4504 -> 4848; Kingsbridge 4672 -> 5272 (ramps 592 -> 888/872); Sunken Abbey 6796 -> 6824 (after merging the kits second pass; 6572 -> 6600 before it) | Later additions (mill-yard, filler deck, footing, floor, chancel steps) lift the assembled totals to Willowmill 5972, Kingsbridge 6064, Sunken Abbey 7840.
 | Scatter | oaks, rocks: unchanged (no cuts) |
 | Moss-switched faces LOD0 | Willowmill 65, Kingsbridge 107, Sunken Abbey 193 (stone-sheet build; the earlier single-sheet build had 85 / 131 / 328) |
 | GLB size (embedded maps) | v1 about 4.1-4.8 MB; v2 (landmark base GLBs about 6.3-6.7 MB; about 12.5 MB for willowmill, kingsbridge and sunken-abbey once both sheets are embedded, see the stone sheet section) each with textures (generated, ignored by Git) |
