@@ -12,7 +12,7 @@ local REALMS = {
 	Humans = 75514499572181,
 	Elves = 125591122962083,
 	Dwarves = 116380495773514,
-	Orks = 70528221358250,
+	Orcs = 70528221358250,
 }
 
 local cases: { Case } = {
@@ -58,7 +58,7 @@ local cases: { Case } = {
 	{
 		name = "placeconfig: hub keeps only the settlement chest, a realm only its own chests",
 		run = function(p)
-			local hub, realm = p.boot(HUB, UNIVERSE), p.boot(REALMS.Orks, UNIVERSE)
+			local hub, realm = p.boot(HUB, UNIVERSE), p.boot(REALMS.Orcs, UNIVERSE)
 			expect(hub.settlementChest and hub.lootChests == "none" and hub.openDeposits)
 			expect(not realm.settlementChest and realm.lootChests == "realm" and not realm.openDeposits)
 			for _, boot in ipairs({ hub, realm }) do
@@ -75,7 +75,7 @@ local cases: { Case } = {
 			for name, id in pairs(REALMS) do
 				expect(p.gateDestination(name, id) == id, name)
 			end
-			expect(p.gateDestination("Elves", REALMS.Orks) == nil, "name and place must match")
+			expect(p.gateDestination("Elves", REALMS.Orcs) == nil, "name and place must match")
 			expect(p.gateDestination("Hub", HUB) == nil and p.gateDestination("Elves", 1) == nil)
 			expect(p.gateDestination(nil, REALMS.Elves) == nil and p.gateDestination("Elves", nil) == nil)
 			expect(p.gateDestination("Elves", tostring(REALMS.Elves)) == nil, "a string is not a place id")

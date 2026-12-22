@@ -28,7 +28,7 @@ PlaceConfig.REALMS = table.freeze({
 	Humans = 75514499572181,
 	Elves = 125591122962083,
 	Dwarves = 116380495773514,
-	Orks = 70528221358250,
+	Orcs = 70528221358250,
 })
 
 local BOOT: { [Role]: Boot } = {
