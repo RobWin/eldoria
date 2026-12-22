@@ -296,3 +296,10 @@ Every `env-surprise-*` spec now carries a `collisionSpec` and every piece has `a
 - Stairs are Hull ramps (rock stair, both switchback flights); steps are 0.17-0.22 m, bridges and landings are walkable boxes.
 - `surfaceCoverage`: share of visible solid surface within 0.35 m of a proxy. Where it was under 0.7, missing solid was voxelised (0.5 m cells, at least 0.2 m2 of surface, never inside a clearance) and added as up to 12 `auto` boxes (`autoProxies`). Median coverage 0.91. Lowest: orc obsidian ring 0.29 (thin obsidian spikes, deliberately not solid beyond the base) and giant ribcage 0.58 (ribs passable on purpose).
 - Checked by `mise run assets prepare <id>` / `validate <id>` (`tools/collision-spec.mjs`) and `mise run test:assets` (`tests/surprise-collision.test.mjs`, 98 tests). Not yet verified in Studio; the proxies are axis-aligned boxes, so leaning parts (orc tower and gate) are approximated.
+
+
+## 15. Proposal: upload trim sheets once, apply SurfaceAppearance by script (not executed)
+
+Measured 2026-12-22: the 90 uploaded GLBs total 522.6 MB (max 6.1 MB); a typical piece carries about 5.5 MB of embedded maps (albedo 2.9 MB, normal 1.35 MB, roughness 1.27 MB) and only about 30 KB of geometry. There are 8 distinct sheets (4 realms x exterior/interior), so uploading each sheet's 3 maps once is about 24 Image assets and about 44 MB, a saving of roughly 90 % (about 480 MB) plus 90 duplicated image uploads avoided.
+
+Plan: (1) the export step writes geometry-only GLBs (materials by name, no images, e.g. `ironpeak-trim`); (2) one sheet-upload step per sheet (Image assets, owner's yes needed); (3) a small script (shared with the realm sessions) maps material name to a `SurfaceAppearance` with the 3 image ids after import; the sheet to image-id table lives in `assets/catalog`. Risks: the importer must keep material names (verify on one piece in the test place first); changing already uploaded pieces means a new upload of 90 light files (Open Cloud cannot delete the old ones). Nothing is uploaded or changed by this proposal.
