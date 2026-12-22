@@ -236,10 +236,10 @@ def registry():
               lambda vm, lod: G.render_mushrooms(vm, lod, 1903, gm, "mushrooms", [G.MG["purple"]], G.MG["pale"], ground=False), 1600, 1903, 2.0, 0.1, 2.4))
     add(_spec(f"{E}giant-mushroom-stone", "Giant Stone Cap Mushrooms", "dwarf", "frost",
               lambda vm, lod: G.render_mushrooms(vm, lod, 1905, gm, "mushroom red", [G.MR["brown"], G.MR["tan"]], G.MR["stem"], ground=False), 1600, 1905, 2.0, 0.1, 2.4))
-    add(_spec(f"{E}silver-reeds", "Silver Reeds", "elf", "lumen", G.render_reeds, 1800, 711, 1.2, 0.05))
-    add(_spec(f"{E}ember-reeds", "Ember Reeds (lava pools)", "orc", "ash", G.render_reeds, 1800, 712, 1.2, 0.05))
-    add(_spec(f"{E}moon-lily-pads", "Moon Lily Pads", "elf", "lumen", G.render_lilypads, 1200, 731, 2.0, 0.05, 1.3))
+    add(_spec(f"{E}silver-reeds", "Silver Reeds", "elf", "lumen", lambda vm, lod: G.render_reeds(vm, lod, 713, 1.25, 12), 1800, 713, 1.2, 0.05))
+    add(_spec(f"{E}ember-reeds", "Ember Reeds (lava pools)", "orc", "ash", lambda vm, lod: G.render_reeds(vm, lod, 712, 0.7, 19), 1800, 712, 1.2, 0.05))
+    add(_spec(f"{E}moon-lily-pads", "Moon Lily Pads", "elf", "lumen", lambda vm, lod: G.render_lilypads(vm, lod, 733), 1200, 733, 2.0, 0.05, 1.3))
     add(_spec(f"{E}bone-thorns", "Bone Thorn Spikes", "orc", "ash", lambda vm, lod: crystals(vm, lod, 1911, [7, 11, 7], 11, 0.6, 0.6, 1.5, 0.45), 900, 1911, 1.5, 0.1, 1.8))
-    q = dict(TR.SAPLING_SPRUCE, snow=False, tint="#FFFFFF")
+    q = dict(TR.SAPLING_SPRUCE, snow=False, tint="#FFFFFF", seed=209, h=3.4, rb=0.7, tiers=5, spikes=6, zb=1.1)
     add(_spec(f"{E}sapling-pine", "Mountain Pine Sapling", "dwarf", "frost", lambda vm, lod: TR.render_conifer(vm, q, lod), 1200, q["seed"], 1.0, 0.08))
     return R

@@ -2,7 +2,7 @@
   "id": "env-veg-bone-thorns",
   "category": "environment",
   "subcategory": "vegetation",
-  "description": "Bone thorn spikes: a cluster of pale bone-grey spikes on a dark mound.",
+  "description": "Bone thorn spikes: a cluster of pale bone-grey spikes on a dark mound (no collision; decorative).",
   "maxTriangles": 900,
   "maxTrianglesPerMesh": 900,
   "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
@@ -97,5 +97,5 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py and gv_lib.Build (reuse); own atlas sheet because the Greenvale trim sheet has no leaf-card, petal or bark-variant cells; no external asset or dependency added",
   "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Orc camp dressing and barrier accent."
+  "notes": "Orc camp dressing; visual only, add a blocker part for barriers."
 }

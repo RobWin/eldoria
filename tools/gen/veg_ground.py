@@ -307,15 +307,15 @@ def render_clover(vm, lod):
         ico(vm, top, 0.028, 0, (1, 1, 0.9), 0.0, 1, lambda u: VL.palette_uv(14), WHITE, ncen=top - V((0, 0, 0.05)))
 
 
-def render_reeds(vm, lod):
-    rnd = random.Random(711)
-    n = 15 if lod == 0 else 8
+def render_reeds(vm, lod, seed=711, hk=1.0, n0=15):
+    rnd = random.Random(seed)
+    n = n0 if lod == 0 else max(5, n0 // 2)
     for i in range(n):
         a = rnd.uniform(0, 6.28)
         r = 0.6 * math.sqrt(rnd.uniform(0, 1))
         base = V((math.cos(a) * r, math.sin(a) * r, 0))
         d = V((math.cos(a + 0.3), math.sin(a + 0.3), 0))
-        h = rnd.uniform(1.7, 2.7)
+        h = rnd.uniform(1.7, 2.7) * hk
         if i % (1, 2, 3)[lod] and lod == 2:
             continue
         blade(vm, base, d, h, 0.07, rnd.uniform(0.2, 0.7), jit(rnd, GREEN[i % 3], 0.1), "blade stem", BLADE_R, 5)
@@ -343,8 +343,8 @@ def render_cattails(vm, lod):
             blade(vm, base + dk * 0.015, dk, h * rnd.uniform(0.7, 0.95), 0.05, 0.5, jit(rnd, GREEN[k], 0.1), "blade stem", BLADE_R, 4)
 
 
-def render_lilypads(vm, lod):
-    rnd = random.Random(731)
+def render_lilypads(vm, lod, seed=731):
+    rnd = random.Random(seed)
     pads = []
     tries = 0
     while len(pads) < 6 and tries < 80:

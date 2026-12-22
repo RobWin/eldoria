@@ -147,7 +147,7 @@ g("silver-reeds", "ground", "silver-reeds", E, "silverwood ponds and streams", "
 g("ember-reeds", "ground", "ember-reeds", O, "lava pools, ash marsh margins", "Ember reeds: dry dark strap leaves for lava margins and ash marsh.", (2, 8), (0.8, 1.3), 10, "ash mud, cooled crust at lava edges", ["lava-crust-rock", "ember-crust", "ember-bloom"], "shoreline", 5, "Lava edges only.", cells=["blade stem"], extra={"sheet": "ash"})
 g("moon-lily-pads", "ground", "moon-lily-pads", E, "silverwood ponds", "Moon lily pads (6) with two glowing blossoms; sits at water level.", (1, 4), (0.8, 1.5), 0, "water surface (flat, still)", ["silver-reeds", "moon-willow"], "water-surface", 8,
   "Place on a water plane; never on terrain.", cells=["leaf oak", "petals", "palette"], extra={"sheet": "lumen"})
-g("bone-thorns", "props", "bone-thorns", O, "orc camps, bone fields, ashlands", "Bone thorn spikes: a cluster of pale bone-grey spikes on a dark mound.", (1, 6), (0.8, 1.6), 40, "ash, dirt, rubble", ["thorn-tree", "ash-grass-c", "ember-thorn-a", "bone-spike-fence"], "accent", 8,
-  "Orc camp dressing and barrier accent.", cells=["palette", "bark dead"], extra={"sheet": "ash"})
+g("bone-thorns", "props", "bone-thorns", O, "orc camps, bone fields, ashlands", "Bone thorn spikes: a cluster of pale bone-grey spikes on a dark mound (no collision; decorative).", (1, 6), (0.8, 1.6), 40, "ash, dirt, rubble", ["thorn-tree", "ash-grass-c", "ember-thorn-a", "bone-spike-fence"], "accent", 8,
+  "Orc camp dressing; visual only, add a blocker part for barriers.", cells=["palette", "bark dead"], extra={"sheet": "ash"})
 g("sapling-pine", "trees", "sapling-pine", D, "ironpeak understory, tree line", "Mountain pine sapling, about 2.8 m.", (3, 14), (0.7, 1.4), 40, "rock soil, gravel, forest floor", ["mountain-pine-a", "frost-fern", "snow-grass-a"], "understory", 8,
   "Near adult pines.", cells=["bark conifer", "needles"], extra={"sheet": "frost"})

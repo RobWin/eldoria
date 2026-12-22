@@ -726,7 +726,7 @@
       "trianglesLod1": 140,
       "trianglesLod2": 100,
       "collision": "none (foliage never collides)",
-      "notes": "Orc camp dressing and barrier accent."
+      "notes": "Orc camp dressing; visual only, add a blocker part for barriers."
     },
     "env-veg-bramble-a": {
       "group": "shrubs",
@@ -1467,17 +1467,17 @@
         "env-veg-ember-bloom"
       ],
       "baseDimensionsStuds": [
-        12.258,
-        8.423,
-        7.639
+        9.382,
+        9.507,
+        5.646
       ],
-      "baseHeightStuds": 7.639,
+      "baseHeightStuds": 5.646,
       "heightRangeStuds": [
-        6.1,
-        9.9
+        4.5,
+        7.3
       ],
-      "trianglesLod0": 340,
-      "trianglesLod1": 144,
+      "trianglesLod0": 440,
+      "trianglesLod1": 162,
       "trianglesLod2": 54,
       "collision": "none (foliage never collides)",
       "notes": "Lava edges only."
@@ -3533,18 +3533,18 @@
         "env-veg-moon-willow"
       ],
       "baseDimensionsStuds": [
-        11.229,
-        12.373,
-        0.629
+        10.994,
+        10.362,
+        0.631
       ],
-      "baseHeightStuds": 0.629,
+      "baseHeightStuds": 0.631,
       "heightRangeStuds": [
         0.5,
         0.9
       ],
-      "trianglesLod0": 278,
-      "trianglesLod1": 144,
-      "trianglesLod2": 40,
+      "trianglesLod0": 292,
+      "trianglesLod1": 152,
+      "trianglesLod2": 48,
       "collision": "none (foliage never collides)",
       "notes": "Place on a water plane; never on terrain."
     },
@@ -4548,16 +4548,16 @@
         "env-veg-snow-grass-a"
       ],
       "baseDimensionsStuds": [
-        8.258,
-        7.996,
-        11.272
+        7.384,
+        6.837,
+        13.073
       ],
-      "baseHeightStuds": 11.272,
+      "baseHeightStuds": 13.073,
       "heightRangeStuds": [
-        7.9,
-        15.8
+        9.2,
+        18.3
       ],
-      "trianglesLod0": 602,
+      "trianglesLod0": 634,
       "trianglesLod1": 424,
       "trianglesLod2": 268,
       "collision": "none (foliage never collides)",
@@ -4792,18 +4792,18 @@
         "env-veg-moonbell"
       ],
       "baseDimensionsStuds": [
-        12.258,
-        8.423,
-        7.639
+        8.651,
+        11.786,
+        10.763
       ],
-      "baseHeightStuds": 7.639,
+      "baseHeightStuds": 10.763,
       "heightRangeStuds": [
-        6.1,
-        9.9
+        8.6,
+        14.0
       ],
-      "trianglesLod0": 340,
-      "trianglesLod1": 144,
-      "trianglesLod2": 54,
+      "trianglesLod0": 272,
+      "trianglesLod1": 108,
+      "trianglesLod2": 36,
       "collision": "none (foliage never collides)",
       "notes": "At the waterline."
     },
