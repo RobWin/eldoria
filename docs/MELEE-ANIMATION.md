@@ -149,7 +149,7 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   frozen pre-twist sword_2 data), tolerance 2 deg; totals 51.2 / 59.9 deg. The sampling phase alone moves the
   model by up to 7 deg (sword_1 28.4-35.1, sword_2 43.8-47.5). Limit checked on the current twisted sword_2:
   <= 45 deg/frame over the whole step and separately over the recovery (29.4).
-- Axe (prototype, `weaponType == "axe"` only; pickaxe and staff, and future `hammer` or `spear` items, keep the 1x1x4 + 0.6x0.6x2 build): handle 1x1x4 ->
+- Axe (prototype, `weaponType == "axe"` only; pickaxe and staff, keep the 1x1x4 + 0.6x0.6x2 build): handle 1x1x4 ->
   0.35 x 0.35 x 2.8 (4c555f7 -> f6ef170) -> 0.35 x 0.35 x 1.7 (this slice), head ("Blade") 0.45 x 0.45 x 1.0 at
   z -1.9 -> -1.35, `gripPosZ` 1.0 -> 0 -> 0.55. The right hand still has the head tip 2.4 studs in front of it, but
   the handle now ends 0.3 behind it (was 1.4), because Studio measured the butt touching the body. Consequence: the
@@ -317,7 +317,7 @@ Server damage code, `ItemData`, icons, loot and prices are unchanged; `hitDelay`
   impact hold <= 15 deg; recovery longer than axe and sword_3; wind-up counter-rotation larger than the axe) are
   pinned as ranges, not copied from the output. In-memory mutations (hand rx -80 / -30, CubicV2 first segment,
   hold = settle arm, a leg key, `LowerTorso` z -0.5, `gripPosZ` 0, shallower wind-up) each fail a hammer case.
-- Unreachable until an item exists: no `ItemData` entry has `weaponType = "hammer"`. If one is added, the
+- Reachable since WeaponDefs (36 placeholder items, docs/WEAPON-ITEMS.md; originally `ItemData` had no `weaponType = "hammer"`): the
   generic `makeToolInstance` branch would build the 1x1x4 handle + 0.6x0.6x2 tip prototype (not the assumed
   geometry above) with this grip; that build was never checked against these keys.
 - NOT VERIFIED: anything in Studio (look, real-time feel, weight, wrist spin, trail); clearance to the character's
@@ -328,9 +328,7 @@ Server damage code, `ItemData`, icons, loot and prices are unchanged; `hitDelay`
 ## Spear (presentation data only, offline FK evidence)
 
 weaponType `"spear"` exists as client presentation data only: `WeaponGrips.byType.spear`, three procedural steps in
-`MeleePoseData` / `MeleeAnimations.weapons.spear` (`resetAfter` 1.2). There is NO spear item, model or icon, so
-nothing selects it yet: `EldoriaCombat.client.luau` (about :83-84) passes `item.weaponType` to the animator and no
-catalog item has `weaponType = "spear"`. Server reach, damage and cooldown are unchanged
+`MeleePoseData` / `MeleeAnimations.weapons.spear` (`resetAfter` 1.2). Spear items now exist (`WeaponDefs`, placeholder prototype build, no model uploaded): `EldoriaCombat.client.luau` (about :83-84) passes `item.weaponType` to the animator and catalog items with `weaponType = "spear"` now select it. Server reach, damage and cooldown are unchanged
 (`Adapter.MELEE_RANGE = 9`, pinned in `tests/shared/WeaponGripCases.luau`). The `ItemData.luau:9` comment
 (`"sword" | "axe"`) is stale (it never listed the spear) and was left untouched on purpose.
 
@@ -687,7 +685,7 @@ were not iterated.
 
 Added: `WeaponGrips.byType.dagger`, `MeleePoseData.animations.dagger` (3 steps) and `MeleeAnimations.weapons.dagger`.
 There is NO `ItemData` dagger item, no model, no server change, no loot/price/balance change: the data is ready for a
-future item with `weaponType = "dagger"`.
+items with `weaponType = "dagger"` (WeaponDefs).
 
 - Grip: `gripPitchDeg -70`, `gripPosX/Y/Z 0` (same pitch as the sword; short blade, the code-mesh path ignores posZ).
 - Design: low crouching stance (UpperTorso rx -10..-20, LowerTorso y >= -0.10 and z >= -0.40; legs are not keyed, so
