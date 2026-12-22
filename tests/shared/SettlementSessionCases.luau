@@ -432,6 +432,36 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "settlement session: views compare by content, so only a change is sent",
+		run = function(ctx)
+			local same = ctx.sessionModule.sameView
+			local w = world(ctx, { Wood = 30, Stone = 10 })
+			local before = w.session.view(PLAYER)
+			eq(same(before, w.session.view(PLAYER)), true, "two reads of one state")
+			eq(same(nil, before), false, "nothing sent yet")
+			w.add("Wood", 1)
+			local after = w.session.view(PLAYER)
+			eq(same(before, after), false, "a nested count changed")
+			eq(same(after, before), false, "either direction")
+			eq(same({ a = 1 }, { a = 1, b = 2 }), false, "extra key on the right")
+			eq(same({ a = 1, b = 2 }, { a = 1 }), false, "extra key on the left")
+		end,
+	},
+	{
+		name = "settlement session: the upgrade is affordable only with every material",
+		run = function(ctx)
+			local afford = ctx.sessionModule.canAfford
+			local function cost(wood: number, stone: number): any
+				return world(ctx, { Wood = wood, Stone = stone }).session.view(PLAYER).cost
+			end
+			eq(afford(cost(20, 10)), true, "exact amounts")
+			eq(afford(cost(21, 11)), true, "more than needed")
+			eq(afford(cost(19, 10)), false, "one wood short")
+			eq(afford(cost(20, 9)), false, "one stone short")
+			eq(afford(nil), false, "no further level")
+		end,
+	},
+	{
 		name = "settlement session guards: wiring checks health, distance and Studio; no save calls",
 		run = function(ctx)
 			local server = ctx.read("src/server/EldoriaSettlement.server.luau")
@@ -441,6 +471,7 @@ local cases: { Case } = {
 				"return RunService:IsStudio()",
 				"Players.PlayerRemoving:Connect(session.leave)",
 				"isLoaded = Port.isLoaded",
+				'ServerStorage:WaitForChild("EldoriaInventoryChanged", 30)',
 			}) do
 				assert(string.find(server, needle, 1, true), "server wiring lacks " .. needle)
 			end
@@ -453,6 +484,7 @@ local cases: { Case } = {
 					assert(not string.find(source, needle, 1, true), path .. " names " .. needle)
 				end
 			end
+			assert(not string.find(server, "Port.onInventoryChanged", 1, true), "single Port callback taken")
 			local client = ctx.read("src/client/EldoriaSettlement.client.luau")
 			assert(string.find(client, "Testmodus: wird nicht gespeichert", 1, true), "test notice")
 			assert(string.find(client, '"EldoriaCursorPanel"', 1, true), "cursor panel tag")
