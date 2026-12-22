@@ -1106,6 +1106,20 @@ for _, case in ipairs(require("./shared/CodeWeaponVisualCases")) do
 	})
 end
 
+-- Studio-only test shop session (tests/playtest); the real gate, catalog and ledger are injected.
+local devShopSession = loadPure("tests/playtest/DevShopSession.luau", "DevShopSession")
+for _, case in ipairs(require("./shared/DevShopSessionCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			shop = devShopSession,
+			policyGate = policyGate,
+			catalog = productCatalog,
+			ledger = receiptLedger,
+		},
+	})
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case
