@@ -11,7 +11,7 @@ def registry():
     R = {}
     import veg_trees
     R.update(veg_trees.registry())
-    for mod in ("veg_shrubs", "veg_ground"):
+    for mod in ("veg_shrubs", "veg_ground", "veg_realm"):
         try:
             m = __import__(mod)
         except ModuleNotFoundError:

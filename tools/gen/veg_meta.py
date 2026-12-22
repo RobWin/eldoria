@@ -7,7 +7,12 @@ GROUPS = {"trees": ("oak", "birch", "maple", "blossom", "fruit", "spruce", "will
           "flowers": ("daisy", "poppy", "bluebell", "lavender", "sunflower", "buttercup", "foxglove", "wildmix")}
 
 
+GROUP_OVERRIDE = {}
+
+
 def group_of(id_):
+    if id_ in GROUP_OVERRIDE:
+        return GROUP_OVERRIDE[id_]
     name = id_[len("env-veg-"):]
     for g, keys in GROUPS.items():
         if any(name == k or name.startswith(k + "-") for k in keys):
@@ -163,3 +168,5 @@ add("leaf-litter-a", [H, E], "greenvale forest floor under oaks and birches", "L
     (4, 18), (0.8, 1.5), 35, "forest floor, grass margins", ["oak-a", "oak-b", "birch-a", "mushroom-brown", "fern-a"], "groundcover", 4, "Under broadleaf crowns.", cells=["litter"])
 add("leaf-litter-b", H, "greenvale autumn glades, under maples", "Leaf litter patch (maple): soil disc with orange and red maple leaves.",
     (4, 18), (0.8, 1.5), 35, "forest floor, grass margins", ["maple-autumn-a", "maple-autumn-b", "mushroom-brown"], "groundcover", 4, "Under autumn maples.", cells=["litter", "leaf maple"])
+
+import veg_realm_meta  # noqa: E402,F401  (realm sets register themselves)

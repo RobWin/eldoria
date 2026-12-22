@@ -13,7 +13,7 @@ SPECS = REPO / "assets" / "specs"
 
 
 def resolve(name):
-    for prefix in ("env-veg-", "env-greenvale-"):
+    for prefix in ("env-veg-", "env-greenvale-", "env-ashlands-"):
         if (SPECS / f"{prefix}{name}.json").exists():
             return f"{prefix}{name}"
     return None
@@ -37,7 +37,7 @@ def main():
             unresolved[id_] = drop
         lods = spec.get("lods", {})
         assets[id_] = {
-            "group": M.group_of(id_), "role": s["role"], "realms": s["realm"], "biome": s["biome"],
+            "group": M.group_of(id_), "sheet": s.get("sheet", "base"), "role": s["role"], "realms": s["realm"], "biome": s["biome"],
             "densityPer100x100": s["densityPer100x100"], "scaleRange": s["scale"], "maxSlopeDeg": s["maxSlopeDeg"],
             "ground": s["ground"], "minSpacingStuds": s["minSpacingStuds"], "clusterWith": cw,
             "baseDimensionsStuds": dims, "baseHeightStuds": dims[2],

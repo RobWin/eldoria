@@ -11,7 +11,7 @@ const guide = JSON.parse(fs.readFileSync(path.join(specDir, 'env-veg-scatter-gui
 const spec = id => JSON.parse(fs.readFileSync(path.join(specDir, id + '.json'), 'utf8'));
 
 test('vegetation kit has the expected breadth', () => {
-  assert.ok(ids.length >= 60, `only ${ids.length} specs`);
+  assert.ok(ids.length >= 120, `only ${ids.length} specs`);
   for (const g of ['trees', 'shrubs', 'flowers', 'ground']) assert.ok(Object.values(guide.assets).some(a => a.group === g), g);
 });
 
@@ -45,13 +45,21 @@ test('specs respect budgets, streaming extent and trees have LODs and collision'
   }
 });
 
-test('trim sheet is 1024x1024 RGB without alpha', () => {
-  for (const k of ['albedo', 'normal', 'roughness']) {
-    const b = fs.readFileSync(path.join(root, 'assets', 'textures', 'envveg', `env-veg-trim-${k}.png`));
+test('trim sheets (base + ash, frost, lumen) are 1024x1024 without alpha', () => {
+  for (const [sheet, k] of ['env-veg-trim', 'env-veg-ash-trim', 'env-veg-frost-trim', 'env-veg-lumen-trim'].flatMap(s => ['albedo', 'normal', 'roughness'].map(k => [s, k]))) {
+    const b = fs.readFileSync(path.join(root, 'assets', 'textures', 'envveg', `${sheet}-${k}.png`));
     assert.equal(b.toString('latin1', 1, 4), 'PNG');
     assert.equal(b.readUInt32BE(16), 1024);
     assert.equal(b.readUInt32BE(20), 1024);
     assert.equal(b[24], 8);
     assert.equal(b[25], k === "roughness" ? 0 : 2, `${k}: albedo/normal RGB (2), roughness greyscale (0); never alpha`);
+  }
+});
+
+test('every asset names a sheet that exists and the spec agrees', () => {
+  for (const [id, a] of Object.entries(guide.assets)) {
+    assert.ok(['base', 'ash', 'frost', 'lumen'].includes(a.sheet), id);
+    const sp = spec(id);
+    assert.ok(sp.textures.sheet.startsWith(a.sheet === 'base' ? 'env-veg-trim ' : `env-veg-${a.sheet}-trim `), `${id}: ${sp.textures.sheet}`);
   }
 });

@@ -429,13 +429,36 @@ def emissive_mask():
     return m
 
 
+SHEET_KEY = "base"
+SHEET_KEYS = ("base", "ash", "frost", "lumen")
+_BASE_BUILDERS = dict(BUILDERS)
+
+
+def use(key):
+    """Select the active sheet. 'base' is the Greenvale-style kit sheet; 'ash', 'frost' and 'lumen' are realm re-skins
+    with the same cell names and roles (see veg_trim_realm.py), so every renderer works unchanged on any sheet."""
+    global SHEET_KEY, SHEET_NAME, MATERIAL_NAME
+    if key not in SHEET_KEYS:
+        raise SystemExit(f"unknown sheet {key}")
+    SHEET_KEY = key
+    SHEET_NAME = "env-veg-trim" if key == "base" else f"env-veg-{key}-trim"
+    MATERIAL_NAME = "Veg | trim sheet" if key == "base" else f"Veg {key} | trim sheet"
+
+
+def _cell(name, seed):
+    if SHEET_KEY == "base":
+        return _BASE_BUILDERS[name](seed)
+    import veg_trim_realm as R
+    return R.build(SHEET_KEY, name, seed)
+
+
 def build_sheet():
     alb = np.zeros((SHEET, SHEET, 3))
     rough = np.zeros((SHEET, SHEET))
     nrm = np.zeros((SHEET, SHEET, 3))
     for i, name in enumerate(CELLS):
         sd = 1000 + 37 * i
-        a, h = BUILDERS[name](sd)
+        a, h = _cell(name, sd)
         h = _clip(h + 0.02 * pnoise(sd + 500, 0.7))
         lum = a.mean(-1)
         r = _clip(ROUGH[name] - 0.08 + 0.18 * (0.5 - h) + 0.07 * pnoise(sd + 501, 0.9) + 0.1 * (0.5 - lum))
@@ -464,7 +487,8 @@ def write_sheet():
         raise SystemExit(f"gutter != wrapped core in {bad}")
     for k, p in sheet_paths().items():
         write_png(p, maps[k])
-    write_png(TEX_DIR / f"{SHEET_NAME}-emissive.png", emissive_mask())
+    if SHEET_KEY == "base":
+        write_png(TEX_DIR / f"{SHEET_NAME}-emissive.png", emissive_mask())
     return sheet_paths()
 
 
@@ -490,8 +514,13 @@ def swatch(n, k):
     return (c / n, r / n, (c + 1) / n, (r + 1) / n)
 
 
-if __name__ == "__main__":
-    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
-    if "--sheet" in argv:
+def write_all():
+    for key in SHEET_KEYS:
+        use(key)
         for k, p in write_sheet().items():
             print("WROTE", p)
+    use("base")
+
+
+if __name__ == "__main__":
+    print("run tools/gen/veg_sheets.py instead (this module must be imported, not run, so the realm module shares its state)")

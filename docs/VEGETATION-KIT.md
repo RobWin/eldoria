@@ -1,6 +1,6 @@
 # Vegetation kit (`env-veg-*`)
 
-Procedural, texture-light vegetation for all four realms: 20 trees, 15 shrubs, 9 flowers and 21 ground-cover pieces (65 assets).
+Procedural, texture-light vegetation for all four realms: the base kit (65 assets: 20 trees, 15 shrubs, 9 flowers, 21 ground pieces, mostly Greenvale/Silverwood) plus realm sets for the orcs (ash sheet), dwarves (frost sheet) and elves (lumen sheet), 60 more assets.
 Generators live in `tools/gen/veg_*.py`; one command per group: `blender --background --factory-startup --disable-autoexec --python tools/gen/veg_build.py -- --group trees|shrubs|flowers|ground [--only id,id]`.
 Then `node tools/assets.mjs prepare <id>` and `node tools/validate-asset-exports.mjs <id>`; the scatter guide is written by `py -I tools/gen/veg_guide.py`.
 
@@ -10,6 +10,12 @@ One 1024x1024 sheet (albedo, normal, roughness, RGB, no alpha) in `assets/textur
 4x4 cells of 256 px (240 px core plus 8 px wrapped gutter); all UVs stay inside 0..1, nothing tiles across cells.
 Cells: bark oak, bark birch, bark conifer, bark dead, leaf oak, leaf light, leaf maple, needles (top green, bottom snow), leaf long, petals (12 colour swatches), blade/stem, mushrooms (glow), mushroom red/brown, palette (berry and centre swatches), moss/clover, litter.
 All assets share the single material `Veg | trim sheet`.
+
+### Realm sheets
+
+`env-veg-ash-trim` (orc: charred bark with ember cracks, thorn bark, dry leaves, ember petals, fire caps), `env-veg-frost-trim` (dwarf: grey-blue leaves, rimed needles, alpine petals) and `env-veg-lumen-trim` (elf: silver bark, teal and mint leaves, glowing petals and caps) are re-skins of the base sheet with the same 16 cell names and roles, so every renderer works on any sheet. They are made by `tools/gen/veg_trim_realm.py` (base cell generator, same seeds, luminance gradient map plus embers, rime or sparkle; swatch and mushroom cells get their own colours). Each asset uses exactly one sheet (`sheet` in the guide, `textures.sheet` in the spec; material `Veg <realm> | trim sheet`). Write sheets with `blender ... --python tools/gen/veg_sheets.py -- [base|ash|frost|lumen]`.
+
+Realm assets: orc `charred-tree-*`, `scorched-oak`, `thorn-tree`, `ember-thorn-*`, `ash-scrub-*`, `ember-bloom`, `fire-poppy`, `ash-grass-*`, `ash-fern`, `fire-cap-*`, `ember-crust`, `cinder-litter`, `charred-roots`; dwarf `mountain-pine-*` (+snow), `frost-birch`, `frost-heather-*`, `alpine-willow-*`, `edelweiss`, `gentian`, `alpine-cushion`, `snow-grass-*`, `frost-fern`, `stone-cap`, `lichen-patch`, `pine-litter`; elf `silverleaf-tree-*`, `moon-willow`, `lumen-blossom-tree`, `heart-tree`, `sapling-silver`, `starberry-bush-*`, `lumen-hazel`, `moonbell`, `starflower`, `spirit-lily`, `silver-grass-*`, `glow-fern`, `spore-cap-*`, `glow-moss`, `petal-litter`, `silver-roots`, `starlight-vine-*`. Glow is painted into the albedo only; no emissive map is wired for any sheet.
 
 ## Geometry rules
 

@@ -434,6 +434,7 @@ WILLOW = oak_params(seed=301, h=4.4, tr0=0.66, tr1=0.3, flare=0.5, taper=0.5, nl
 # ------------------------------------------------------------------ dead / gnarled trees
 def render_dead(vm, p, lod):
     rnd = random.Random(p["seed"])
+    BK = p.get("bark", "bark dead")
     H = p["h"]
     bcol = hexlin(p.get("tint", "#E8E4DC"))
     ao = VL.ao_by_height(H * 1.2, 0.45, 1.0)
@@ -448,14 +449,14 @@ def render_dead(vm, p, lod):
         r = p["tr0"] * (1 - t) ** 0.65 + 0.05
         r *= 1.0 + 0.7 * math.exp(-H * t / 0.8)
         rad.append(r * (1.0 + 0.12 * math.sin(t * 17 + p["seed"])))
-    tube(vm, pts, rad, sides, "bark dead", 2.6, bcol, ao, tip=True)
+    tube(vm, pts, rad, sides, BK, 2.6, bcol, ao, tip=True)
     if lod < 2:
         for i in range(p.get("roots", 7)):
             ang = 6.283 * i / p.get("roots", 7) + rnd.uniform(-0.2, 0.2)
             d = V((math.cos(ang), math.sin(ang), 0))
             r0 = p["tr0"]
             tube(vm, [d * (r0 * 0.4) + V((0, 0, 0.9)), d * (r0 * 1.1) + V((0, 0, 0.2)), d * (r0 * rnd.uniform(1.9, 2.5)) + V((0, 0, -0.1))],
-                 [r0 * 0.55, r0 * 0.38, max(0.1, r0 * 0.16)], max(4, sides - 2), "bark dead", 2.4, bcol, ao)
+                 [r0 * 0.55, r0 * 0.38, max(0.1, r0 * 0.16)], max(4, sides - 2), BK, 2.4, bcol, ao)
 
     def branch(start, d, ln, r, depth):
         steps = 4 if depth < 2 else 3
@@ -467,7 +468,7 @@ def render_dead(vm, p, lod):
             cur = cur + dd * (ln / steps)
             bp.append(cur.copy())
             br.append(max(0.025, r * (1 - (k + 1) / steps * 0.8)))
-        tube(vm, bp, br, max(3, sides - 2 - depth), "bark dead", 2.2, bcol, ao, tip=True)
+        tube(vm, bp, br, max(3, sides - 2 - depth), BK, 2.2, bcol, ao, tip=True)
         if depth < p.get("depth", 2):
             for _ in range(2 if lod == 0 else 1):
                 s = rnd.randint(1, steps - 1)
@@ -483,7 +484,7 @@ def render_dead(vm, p, lod):
         d = V((math.cos(az), math.sin(az), 0.35 + 0.35 * t))
         branch(base, d, p["blen"] * (1.15 - 0.55 * t), rad[j] * 0.55, 0 if lod < 2 else 2)
     # leader tip
-    tube(vm, [pts[-1], pts[-1] + V((0.1, 0.05, 0.9))], [0.07, 0.02], 4, "bark dead", 2.0, bcol, ao, tip=True)
+    tube(vm, [pts[-1], pts[-1] + V((0.1, 0.05, 0.9))], [0.07, 0.02], 4, BK, 2.0, bcol, ao, tip=True)
 
 
 DEAD = {

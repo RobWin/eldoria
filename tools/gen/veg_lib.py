@@ -571,13 +571,13 @@ def finalize(b, extra, replace=True):
         "materials": qa["materials"],
         "textures": {
             "convention": "docs/TRIM-SHEET-CONVENTION.md (atlas variant: docs/VEGETATION-KIT.md)",
-            "sheet": "env-veg-trim (1024x1024, 4x4 cells of 256 px, 240 px core + 8 px wrapped gutter; RGB, no alpha)",
-            "files": [f"assets/textures/envveg/env-veg-trim-{k}.png" for k in ("albedo", "normal", "roughness")],
-            "emissiveMask": "assets/textures/envveg/env-veg-trim-emissive.png (greyscale; only the glowing mushroom spots; not wired into the GLB)",
+            "sheet": f"{T.SHEET_NAME} (1024x1024, 4x4 cells of 256 px, 240 px core + 8 px wrapped gutter; RGB, no alpha)",
+            "files": [f"assets/textures/envveg/{T.SHEET_NAME}-{k}.png" for k in ("albedo", "normal", "roughness")],
+            "emissiveMask": "assets/textures/envveg/env-veg-trim-emissive.png (base sheet only; greyscale; only the glowing mushroom spots; not wired into the GLB)",
             "cells": extra.get("cells", []),
             "vertexColour": "Col (point domain, linear): per-instance tint x ambient-occlusion proxy; multiplies the albedo",
             "alpha": "none: leaf shapes are real polygons (no alpha cards), per the repo's no-alpha convention",
-            "provenance": "procedural: tools/gen/veg_trim.py from fixed seeds (numpy FFT noise, Voronoi, analytic patterns); "
+            "provenance": "procedural: tools/gen/veg_trim.py (+ veg_trim_realm.py for realm sheets) from fixed seeds (numpy FFT noise, Voronoi, analytic patterns); "
                           "no photo, scan, external image, generative service, concept board or Eldoria Design Pack content was read or derived",
             "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
             "studioStatus": "not uploaded; SurfaceAppearance not created; vertex-colour use in Studio unverified",
@@ -608,6 +608,7 @@ def _scale(vm, spec):
 
 def build_asset(spec):
     """spec: dict(id, name, realm, max_tris, make(vm, lod) -> None, lods=(1,2), col(b)->None, extra...)."""
+    T.use(spec.get("sheet", "base"))
     b = VegBuild(spec["id"], spec["name"], spec["max_tris"], spec["realm"], spec.get("xy_tol", 1.5), spec.get("embed", 0.12))
     objs = []
     vm = VM(spec.get("seed", 1))
