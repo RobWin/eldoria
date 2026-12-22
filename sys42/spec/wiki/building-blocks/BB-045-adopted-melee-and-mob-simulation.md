@@ -4,7 +4,7 @@ type: "building-block"
 title: "Adopted melee and mob simulation"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-20"
+updated: "2026-12-21"
 sources: ["[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: []
 tags: ["building-block","combat","current-architecture"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Port.startCombat starts Mobs and Combat; validates living character, held Tool, server cooldown, range and line of sight. Damage wrapper applies race scaling and loot attribution. Current melee nearest-target resolution does not itself verify canonical inventory ownership; bow handlers exist but bow capability is not adopted. Old melee handler removed; Eldoria retains loot authority. Verify target selection, ownership, remote allowlist and lifecycle in Studio.
+Port.startCombat starts Mobs and Combat; validates living character, held Tool, server cooldown, range and line of sight. Damage wrapper applies race scaling and loot attribution. Current melee nearest-target resolution does not itself verify canonical inventory ownership; bow handlers exist in Combat but bow capability is not adopted: Port.startCombat boots Combat with `{ bow = false }`, so BowDraw/BowRelease are not created (SC-03 boot-option gate; owned-identity and stale-draw checks still open). Old melee handler removed; Eldoria retains loot authority. Verify target selection, ownership, remote allowlist and lifecycle in Studio.
 
 ## Evidence and location
 
