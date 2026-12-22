@@ -1,13 +1,13 @@
-"""Parametric bow generator (first model: bandit short bow, arsenal B09).
+"""Parametric bow generator (bandit short bow, arsenal B09; elven yew recurve, arsenal E14).
 
-One parameter table per asset id (PARAMS) and one builder per family (BUILDERS), so a recurve bow or a
+One parameter table per asset id (PARAMS) and one builder per family (BUILDERS), so further bows or a
 crossbow can be added later. Local build only: no upload, no Studio, no src/ edits. Runs inside Blender's
 bundled Python (set PYTHONDONTWRITEBYTECODE=1):
 
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
       --python tools/gen/build_bow_set.py -- --only eldoria-weapon-bow-bandit-shortbow-v1 [--force]
 
-  --force       overwrite an existing .blend and spec (refused otherwise)
+  --force       overwrite an existing .blend and spec (refused otherwise); needs --only
   --hash-only   build in memory, compare the mesh hash with the spec, write nothing
 
 Frames (metres unless noted; 1 stud = 0.28 m)
@@ -29,6 +29,7 @@ from pathlib import Path
 import bmesh
 import bpy
 from mathutils import Matrix, Vector, noise
+from mathutils.bvhtree import BVHTree
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -37,7 +38,7 @@ import common as C  # noqa: E402
 
 COLOR_ATTR = "EldoriaBake"
 CM = 100.0
-SIDES = 8
+MAX_MATERIALS = 5
 
 PARAMS = {
     "eldoria-weapon-bow-bandit-shortbow-v1": {
@@ -47,6 +48,7 @@ PARAMS = {
         "lengthStuds": 4.0,
         "maxTris": 1500,
         "seed": 9,
+        "sides": 8,  # points per stave cross-section
         # upper limb, mirrored for the lower one: z, centre line y, half width x, half thickness y
         "limb": [
             (0.000, 0.000, 0.0170, 0.0190), (0.060, 0.000, 0.0200, 0.0195), (0.130, -0.004, 0.0235, 0.0165),
@@ -71,6 +73,60 @@ PARAMS = {
             "cut": ("Bow | cut wood", "#D2A468", 0.8), "leather": ("Bow | dark leather", "#452A1E", 0.75),
             "hemp": ("Bow | hemp", "#BBA373", 0.95),
         },
+        # material keys the FBX read-back looks for; "notch" is None when the cut has no colour of its own
+        "roles": {"stave": ("wood", "dark", "cut"), "notch": "cut", "pad": "leather", "string": "hemp"},
+        "attachmentNote": "a MeshPart pivots on its bbox centre, so use fromBboxCentre for Attachment.Position. "
+                          "ArrowNock is the string centre and lies below the rest; stringLevelWithRest is the point "
+                          "on the string that keeps the arrow level.",
+    },
+    "eldoria-weapon-bow-elf-yewrecurve-v1": {
+        "family": "recurve",
+        "name": "Elven yew recurve bow v1",
+        "arsenalId": "E14",
+        "lengthStuds": 5.0,
+        "maxTris": 1500,
+        "seed": 14,
+        "sides": 10,
+        # z, centre line y, half width x, half thickness y; the last row lies beyond the tip so the slope stays true
+        "limb": [
+            (0.000, 0.000, 0.0130, 0.0170), (0.060, 0.001, 0.0138, 0.0172), (0.105, 0.006, 0.0165, 0.0180),
+            (0.150, 0.009, 0.0165, 0.0158), (0.200, 0.003, 0.0178, 0.0122), (0.290, -0.030, 0.0185, 0.0104),
+            (0.390, -0.084, 0.0165, 0.0094), (0.480, -0.136, 0.0138, 0.0086), (0.545, -0.164, 0.0116, 0.0082),
+            (0.590, -0.170, 0.0102, 0.0080), (0.628, -0.158, 0.0090, 0.0078), (0.660, -0.128, 0.0080, 0.0076),
+            (0.685, -0.088, 0.0074, 0.0074), (0.700, -0.056, 0.0070, 0.0072), (0.712, -0.030, 0.0070, 0.0072),
+        ],
+        "wobble": 0.0,
+        "stations": [0.020, 0.110, 0.155, 0.205, 0.270, 0.360, 0.450, 0.515, 0.556, 0.586, 0.612, 0.633, 0.652],
+        "skip": [0.020, -0.155],  # stations left out on one side only, to stay under the cap
+        "tip": 0.692,
+        "nockZ": 0.671,
+        "nockGroove": 0.0042,
+        "gripHalf": 0.055,
+        "gripTurns": 4,
+        "shelfZ": 0.072,
+        "shelfTop": 0.132,
+        "shelfCutX": -0.0035,
+        "stringRadius": 0.0025,
+        # z, half length, (material per segment)
+        "bindings": [(0.176, 0.013, ("silver", "leather", "silver")), (-0.176, 0.013, ("silver", "leather", "silver")),
+                     (0.500, 0.011, ("silver", "silver")), (-0.500, 0.011, ("silver", "silver"))],
+        # look: elf section header of the weapon arsenal plan ("pale steel, silver, green leather, pale wood"); green is
+        # common.py PALETTES silverwood "cloth", silver is neutral "silver"
+        "grain": 0.35,
+        "handled": 0.12,
+        "materials": {
+            "wood": ("Elf bow | pale yew", "#E2C38E", 0.6), "dark": ("Elf bow | dark laminate", "#5F3D25", 0.55),
+            "leather": ("Elf bow | green leather", "#3D6B52", 0.7),
+            "silver": ("Elf bow | silver thread", "#C9D0D8", 0.35, 1.0),
+            "string": ("Elf bow | pale string", "#E4DDC8", 0.8),
+        },
+        "roles": {"stave": ("wood", "dark"), "notch": None, "pad": "leather", "string": "string"},
+        "levelNock": True,
+        "attachmentNote": "a MeshPart pivots on its bbox centre, so use fromBboxCentre for Attachment.Position. "
+                          "ArrowNock already is the point on the string level with the rest (same height as Muzzle), "
+                          "so the arrow is level; stringCentre is the point opposite the grip.",
+        "views": [("detail-nock", (-1, -0.7, 0.3), "stringUpperEnd", 0.12),
+                  ("detail-tip", (1, 0, 0), "stringUpperLift", 0.26)],
     },
 }
 
@@ -179,19 +235,31 @@ class Limb:
         return Vector((0.0, d.z, -d.y)).normalized()
 
     def ring(self, z, hw, ht, tilt=0.0, jitter=0.0, xcut=None):
-        """Eight points round the stave; k = 0..7 counter-clockwise seen from +Z, starting at +X."""
+        """P["sides"] points round the stave; k counter-clockwise seen from +Z, starting next to +X."""
+        half = 180.0 / self.P["sides"]
         c, n = self.centre(z), self.normal(z)
         t = Vector((1, 0, 0)).cross(n)
         out = []
-        for k in range(SIDES):
-            a = math.radians(22.5 + 45.0 * k)
-            px, py = math.cos(a) / math.cos(math.radians(22.5)), math.sin(a) / math.cos(math.radians(22.5))
+        for k in range(self.P["sides"]):
+            a = math.radians(half + 2 * half * k)
+            px, py = math.cos(a) / math.cos(math.radians(half)), math.sin(a) / math.cos(math.radians(half))
             j = 1.0 + jitter * noise.noise(Vector((z * 31.0, k * 2.7, self.P["seed"] * 0.9)))
             p = c + Vector((px * hw * j, 0, 0)) + n * (py * ht * j) + t * (tilt * (px + 0.8 * py))
             if xcut is not None:
                 p.x = max(p.x, xcut)
             out.append(p)
         return out
+
+
+def side_sets(n):
+    """Index sets for an n-sided ring: faces on -X, belly faces (string side), rearmost and next ring points."""
+    step = 2 * math.pi / n
+    sf = [math.sin(step * (k + 1)) for k in range(n)]  # face k lies between the points k and k + 1
+    sv = [math.sin(step * (k + 0.5)) for k in range(n)]
+    left = n // 2 - 1
+    return {"left": {left - 1, left, left + 1}, "belly": {k for k in range(n) if sf[k] < -0.5},
+            "flank": {left, n - 1}, "rear": {k for k in range(n) if sv[k] < -0.8},
+            "nearRear": {k for k in range(n) if -0.8 <= sv[k] < -0.2}}
 
 
 def add_coils(a, limb, name, z0, half, coils, mat, over, tilt=0.0, crest=0.5, valley=0.2, swell=0.0,
@@ -218,6 +286,7 @@ def add_coils(a, limb, name, z0, half, coils, mat, over, tilt=0.0, crest=0.5, va
 def build_selfbow(a, P):
     M = {k: C.material(*v) for k, v in P["materials"].items()}
     limb = Limb(P)
+    S = side_sets(P["sides"])
     nz, groove = P["nockZ"], P["nockGroove"]
     tip = P["limb"][-1][0]
 
@@ -246,9 +315,9 @@ def build_selfbow(a, P):
         z0, z1 = st[i], st[i + 1]
         if (z0[4] == "tip" and z1[4] == "tip"):
             return 1
-        if "cut" in (z0[4], z1[4]) and k in (2, 3, 4):  # faces on -X
+        if "cut" in (z0[4], z1[4]) and k in S["left"]:  # faces on -X
             return 2
-        return 1 if k in (4, 5, 6) else 0  # belly (string side) is the darker heartwood
+        return 1 if k in S["belly"] else 0  # belly (string side) is the darker heartwood
 
     C.emit(a, "stave", skin(rings, mat_of), [M["wood"], M["dark"], M["cut"]], smooth=True, angle=38)
 
@@ -295,7 +364,7 @@ def build_selfbow(a, P):
         for dz, g in ((-0.0085, -0.002), (-0.0045, 0.0034), (0.0, 0.0010), (0.0045, 0.0034),
                       (0.0085, -0.002)):
             ring = limb.ring(s * nz + dz, groove + g, ht + g)
-            lrings.append([p + Vector((0, -reach if k in (5, 6) else (-0.4 * reach if k in (4, 7) else 0), 0))
+            lrings.append([p + Vector((0, -reach if k in S["rear"] else (-0.4 * reach if k in S["nearRear"] else 0), 0))
                            for k, p in enumerate(ring)])
         C.emit(a, f"string loop {s}", skin(lrings), M["hemp"], smooth=True, angle=28)
 
@@ -312,7 +381,173 @@ def build_selfbow(a, P):
     }
 
 
-BUILDERS = {"selfbow": build_selfbow}
+# ---------------------------------------------------------------- recurve
+def add_spiral(a, surface, name, half, turns, segs, mat, over):
+    """One continuous leather strap wound as a helix; triangular section, the crest leans to the upper edge."""
+    pitch = 2 * half / (turns + 1.15)
+    total = turns * segs
+    rings = []
+    for j in range(total + 1):
+        zc = -half + pitch * (0.575 + j / segs)
+        fade = min(1.0, (j + 1) / 3, (total + 1 - j) / 3)
+        rings.append([surface(zc + dz * pitch, g)[j % segs]
+                      for dz, g in ((-0.575, 0.0003), (0.22, over * fade), (0.575, 0.0003))])
+    return C.emit(a, name, skin(rings), mat, smooth=True, angle=50)
+
+
+def sweep4(path, radii):
+    """Square section swept along a path in the plane x = 0; returns the rings."""
+    out = []
+    for i, (p, q) in enumerate(zip(path, radii)):
+        d = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
+        n = Vector((0.0, d.z, -d.y))  # toward the back of the bow
+        h = q * math.sqrt(0.5)
+        out.append([p + Vector((sx * h, 0, 0)) + n * (sy * h) for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1))])
+    return out
+
+
+def bvh(obj):
+    me = obj.data
+    return BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+
+
+def check_string(string, solids, contact, reach):
+    """The string must not cut into any solid, and its nodes past the lift-off must lie on the stave belly."""
+    tree = bvh(string)
+    for o in solids:
+        hits = tree.overlap(bvh(o))
+        if hits:
+            raise SystemExit(f"string penetrates {o.name}: {len(hits)} face pairs")
+    stave = bvh(solids[0])
+    gaps = [stave.find_nearest(p)[3] for p in contact]
+    # overlap() only sees crossing faces, so also prove that no node lies inside the stave
+    for p in contact:
+        co, normal, _, _ = stave.find_nearest(p)
+        if (p - co).dot(normal) <= 0:
+            raise SystemExit(f"string node inside the stave at {vec(p)}")
+    if max(gaps) > reach:
+        raise SystemExit(f"string floats {max(gaps):.4f} m off the belly past the lift-off point")
+
+
+def build_recurve(a, P):
+    M = {k: C.material(*v) for k, v in P["materials"].items()}
+    limb = Limb(P)
+    S = side_sets(P["sides"])
+    nz, groove, tip = P["nockZ"], P["nockGroove"], P["tip"]
+
+    def along(z, ds):
+        """z after moving ds along the (steep) centre line."""
+        n = limb.normal(z)
+        return z + ds * n.y
+
+    # stave: one closed loft; the shelf is cut into the -X side above the grip only
+    st = []  # z, half width, half thickness, x cut, zone
+    for s in (-1, 1):
+        for z in P["stations"]:
+            if s * z in P["skip"] or (s > 0 and P["shelfZ"] - 0.008 < z < P["shelfTop"] + 0.024):
+                continue
+            st.append((s * z, *limb.half(z), None, "limb"))
+        for ds, w, f in ((-0.0085, None, 1.12), (-0.0035, groove, 1.0), (0.0035, groove, 1.0), (0.0085, None, 1.08)):
+            z = along(nz, ds)
+            hw, ht = limb.half(z)
+            st.append((s * z, w or hw * f, ht * f, None, "tip"))
+        hw, ht = limb.half(tip)
+        st.append((s * tip, hw * 0.45, ht * 0.45, None, "cap"))
+    sz, top, cut = P["shelfZ"], P["shelfTop"], P["shelfCutX"]
+    for z, x, zone in ((sz - 0.001, None, "ledge"), (sz, cut, "cut"), (0.5 * (sz + top), cut, "cut"),
+                       (top, cut, "cut"), (top + 0.020, None, "limb")):
+        st.append((z, *limb.half(z), x, zone))
+    st.sort(key=lambda q: q[0])
+    rings = [limb.ring(z, hw, ht, xcut=x) for z, hw, ht, x, _ in st]
+
+    def surface(z, grow):
+        """Ring on the real (faceted) stave surface at height z, pushed outward by grow."""
+        i = next(q for q in range(len(st) - 1) if st[q][0] <= z <= st[q + 1][0])
+        t = (z - st[i][0]) / (st[i + 1][0] - st[i][0])
+        ring = [p.lerp(q, t) for p, q in zip(rings[i], rings[i + 1])]
+        mid = sum(ring, Vector()) / len(ring)
+        return [p + (p - mid).normalized() * grow for p in ring]
+
+    def mat_of(i, k):
+        zones = (st[i][4], st[i + 1][4])
+        if "cap" in zones:
+            return 2  # silver tip
+        if zones == ("tip", "tip"):
+            return 1  # dark nock overlay
+        if "cut" in zones and k in S["left"]:
+            return 0
+        return 1 if k in S["flank"] else 0  # the laminate line runs along both edges
+
+    stave = C.emit(a, "stave", skin(rings, mat_of), [M["wood"], M["dark"], M["silver"]], smooth=True,
+                   angle=50)
+    solids = [stave]
+
+    # leather pad on the shelf, overhanging to -X
+    hw, ht = limb.half(sz)
+    cy = limb.centre(sz).y
+    pad = [(-hw - 0.0085, -0.007), (-hw - 0.0085, 0.007), (-hw + 0.004, 0.0135), (cut + 0.003, 0.0135),
+           (cut + 0.003, -0.0135), (-hw + 0.004, -0.0135)]
+    lo = [Vector((x * 0.96, cy + y * 0.86, sz - (0.002 if x < -hw else 0.006))) for x, y in pad]
+    mid = [Vector((x, cy + y, sz + 0.0030 + (0.0025 if x < -hw else 0.0))) for x, y in pad]
+    solids.append(C.emit(a, "arrow rest", skin([lo, mid]), M["leather"], smooth=False))
+    rest = Vector((0.5 * (-hw + cut), cy, sz + 0.0030))
+
+    solids.append(add_spiral(a, surface, "grip wrap", P["gripHalf"], P["gripTurns"], P["sides"], M["leather"], 0.0032))
+    for i, (z0, half, keys) in enumerate(P["bindings"]):
+        n = len(keys)
+        rr = [surface(z0 - half + 2 * half * j / n, 0.0007 if j in (0, n) else 0.0022) for j in range(n + 1)]
+        names = sorted(set(keys))
+        solids.append(C.emit(a, f"binding {i}", skin(rr, lambda q, _k, nn=names, kk=keys: nn.index(kk[q])),
+                             [M[q] for q in names], smooth=True, angle=60))
+
+    # string: straight between the two lift-off points, then lying on the belly up to the nocks
+    rad = P["stringRadius"]
+    off = rad * math.sqrt(0.5) + 0.0004
+    belly = []  # (belly point, outward normal) on the upper limb, taken from the real stave rings
+    inner, end = along(nz, -0.0040), along(nz, 0.0040)  # skip the first groove ring, end inside the string loop
+    for (z, _, _, _, _), ring in zip(st, rings):
+        if 0.40 < z < inner or nz < z < end:
+            rear = min(p.dot(limb.normal(z)) for p in ring)
+            c, n = limb.centre(z), limb.normal(z)
+            belly.append((c + n * (rear - c.dot(n)), -n))
+    lift = min(range(len(belly)), key=lambda i: belly[i][0].y)
+    ys = belly[lift][0].y - off
+    onlimb = [Vector((0, ys, belly[lift][0].z))] + [p + n * off for p, n in belly[lift + 1:]]
+    if len(onlimb) < 4 or max(p.y for p in onlimb) - ys < 0.03:
+        raise SystemExit("the string does not follow the recurved tip")
+    serve = rad * 1.5
+    straight = [(rest.z - 0.095, rad), (rest.z - 0.092, serve), (rest.z + 0.052, serve), (rest.z + 0.055, rad)]
+    up = [(p, rad) for p in onlimb]
+    nodes = [(Vector((0, p.y, -p.z)), q) for p, q in reversed(up)] + [(Vector((0, ys, z)), q) for z, q in straight] + up
+    string = C.emit(a, "string", skin(sweep4([p for p, _ in nodes], [q for _, q in nodes])), M["string"], smooth=False)
+    mirrored = [Vector((0, p.y, -p.z)) for p in onlimb]
+    check_string(string, solids, onlimb + mirrored, off + 0.0010)
+
+    # string loops: seated in the nock grooves, thicker on the belly where they take the string end
+    for s in (-1, 1):
+        rr = []
+        for ds, g in ((-0.0042, -0.0012), (0.0, 0.0026), (0.0042, -0.0012)):
+            z = along(nz, ds)
+            _, ht = limb.half(z)
+            n = limb.normal(s * z)
+            extra = 0.0034 if ds == 0.0 else 0.0016
+            rr.append([p - n * (extra if k in S["rear"] else 0.0)
+                       for k, p in enumerate(limb.ring(s * z, groove + g, ht + g))])
+        C.emit(a, f"string loop {s}", skin(rr), M["string"], smooth=True, angle=60)
+
+    if min(p.y for q, ring in zip(st, rings) if abs(q[0]) < 0.45 for p in ring) - (ys + serve) < 0.02:
+        raise SystemExit("string too close to the stave")
+    return {
+        "grip": Vector((0, 0, 0)), "gripUpperEnd": Vector((0, 0, P["gripHalf"])),
+        "gripLowerEnd": Vector((0, 0, -P["gripHalf"])),
+        "ArrowNock": Vector((0, ys, rest.z)), "Muzzle": rest, "stringCentre": Vector((0, ys, 0)),
+        "stringUpperLift": onlimb[0], "stringLowerLift": mirrored[0],
+        "stringUpperEnd": onlimb[-1], "stringLowerEnd": mirrored[-1],
+        "stringLevelWithRest": Vector((0, ys, rest.z)),
+    }
+
+
+BUILDERS = {"selfbow": build_selfbow, "recurve": build_recurve}
 
 
 # ---------------------------------------------------------------- colour
@@ -329,8 +564,9 @@ def paint(me, P):
         for li in p.loop_indices:
             v = me.vertices[me.loops[li].vertex_index].co
             if kind in ("wood", "dark"):
-                g = 1.0 + 0.75 * noise.noise(Vector((v.x * 70 + seed, v.y * 45, v.z * 13)))
-                g *= 0.72 + 0.28 * min(1.0, max(0.0, (abs(v.z) - P["gripHalf"]) / 0.05))  # handled, dark near grip
+                g = 1.0 + P.get("grain", 0.75) * noise.noise(Vector((v.x * 70 + seed, v.y * 45, v.z * 13)))
+                low = 1.0 - P.get("handled", 0.28)
+                g *= low + (1.0 - low) * min(1.0, max(0.0, (abs(v.z) - P["gripHalf"]) / 0.05))  # handled, dark near grip
             elif kind == "leather":
                 g = 1.0 + 0.35 * noise.noise(Vector((v.x * 40, v.y * 40, v.z * 55 + seed)))
                 g *= 1.25 if v.y > 0.012 else 1.0
@@ -363,6 +599,8 @@ def build(aid):
         raise SystemExit(f"length correction out of range: {k}")
     me.transform(Matrix.Diagonal((1, 1, k, 1)))
     pts = {n: Vector((p.x, p.y, p.z * k)) for n, p in pts.items()}
+    if P.get("levelNock") and abs(pts["ArrowNock"].z - pts["Muzzle"].z) > 1e-6:
+        raise SystemExit("ArrowNock is not level with Muzzle")
     me.update()
     paint(me, P)
     for name in ("ArrowNock", "Muzzle"):
@@ -376,7 +614,7 @@ def build(aid):
 
 
 # ---------------------------------------------------------------- previews
-def render(handle, outdir):
+def render(handle, outdir, P, pts):
     """Workbench views of the baked vertex colours in a temporary scene; returns the four standard views + details."""
     outdir.mkdir(parents=True, exist_ok=True)
     cs = [v.co for v in handle.data.vertices]
@@ -387,6 +625,8 @@ def render(handle, outdir):
              ("three-quarter", (-1, 0.8, 0.45), mid, full),
              ("detail-grip", (-1, 0.7, 0.5), Vector((0, 0, 0.05)), 0.30),
              ("detail-nock", (-1, -0.7, 0.3), Vector((0, lo.y + 0.02, hi.z - 0.05)), 0.16)]
+    own = [(n, d, pts[p], scale) for n, d, p, scale in P.get("views", [])]
+    shots = [s for s in shots if s[0] not in {o[0] for o in own}] + own
     scene = bpy.data.scenes.new("QA | render")
     world = bpy.data.worlds.new("QA | world")
     world.color = (0.33, 0.34, 0.36)
@@ -457,9 +697,26 @@ def read_fbx(path):
             "unit": props70(find(root, b"GlobalSettings")[0]).get("UnitScaleFactor", [None])[0]}
 
 
-def check_fbx(path, expect):
+def check_notch(stave, band):
+    """One-sided shelf: inside the band the stave is cut back on raw -X at +Z, but not at the mirrored -Z."""
+    a, b = band[0] + 0.2 * (band[1] - band[0]), band[1] - 0.2 * (band[1] - band[0])
+    upper = [p[0] for p in stave if a <= p[2] <= b]
+    lower = [p[0] for p in stave if a <= -p[2] <= b]
+    if not upper or not lower:
+        return "no stave vertices in the notch band", None
+    ext = {"notchBandRawZCm": [r(a, 3), r(b, 3)], "minRawXUpperCm": r(min(upper), 3),
+           "minRawXMirroredLowerCm": r(min(lower), 3)}
+    if not -min(upper) < 0.6 * -min(lower):
+        return f"no one-sided notch on raw -X / +Z: {ext}", ext
+    if abs(max(upper) - max(lower)) > 0.25 * max(lower):
+        return f"the stave is also changed on raw +X in the notch band: {ext}", ext
+    return None, ext
+
+
+def check_fbx(path, expect, P):
     """Assert the raw file content (not a Blender re-import); raises on the first violated group."""
     info, err = read_fbx(path), []
+    names, roles = {k: v[0] for k, v in P["materials"].items()}, P["roles"]
     if [m[:2] for m in info["models"]] != [("Handle", "Mesh")] or len(info["geoms"]) != 1:
         raise SystemExit(f"FBX must hold one mesh Model 'Handle', got {[m[:2] for m in info['models']]}")
     lcl = {k: v for k, v in info["models"][0][2].items() if k.startswith("Lcl ")}
@@ -482,15 +739,29 @@ def check_fbx(path, expect):
         ids = {info["materials"].index(n) for n in names}
         return [g["verts"][i] for f, m in zip(g["faces"], g["matIdx"]) if m in ids for i in f]
 
-    # asymmetry: the pale notch faces near the grip and the whole leather overhang sit on raw +Z / raw -X
-    notch = [p for p in verts_of(["Bow | cut wood"]) if abs(p[2]) < 15.0]
-    if not notch or min(p[2] for p in notch) <= 0:
+    if sorted(info["materials"]) != sorted(names.values()) or len(info["materials"]) > MAX_MATERIALS:
+        err.append(f"materials {info['materials']} do not match the parameter table")
+        raise SystemExit("FBX read-back failed: " + "; ".join(err))
+    size = [b - a for a, b in zip(lo, hi)]
+    if not size[0] < size[1] < size[2]:
+        err.append(f"axes: expected thickness X < arrow axis Y < limbs Z, got {size}")
+    # asymmetry: the notch and the whole leather overhang sit on raw +Z / raw -X
+    stave = verts_of([names[k] for k in roles["stave"]])
+    problem, extents = check_notch(stave, [z * CM for z in expect["notchBand"]])
+    if problem:
+        err.append(problem)
+    notch = [p for p in verts_of([names[roles["notch"]]]) if abs(p[2]) < 15.0] if roles["notch"] else None
+    if notch is not None and (not notch or min(p[2] for p in notch) <= 0):
         err.append("arrow-rest notch is not on the raw +Z side of the grip")
-    leather = verts_of(["Bow | dark leather"])
+    core = [p for p in stave if abs(p[2]) < 4.0]
+    off = [abs(min(p[i] for p in core) + max(p[i] for p in core)) / 2 for i in (0, 1)] if core else [99.0]
+    if max(off) > 0.2:
+        err.append(f"grip is not centred on the origin: {off} cm")
+    leather = verts_of([names[roles["pad"]]])
     pad_x = min(p[0] for p in leather)
     if not (pad_x < -max(p[0] for p in leather) and max(p[2] for p in leather if p[0] < pad_x + 0.1) > 0):
         err.append("arrow-rest pad does not overhang on raw -X above the grip")
-    hemp = verts_of(["Bow | hemp"])
+    hemp = verts_of([names[roles["string"]]])
     centre = [p for p in hemp if abs(p[0]) < 0.6 and p[1] < expect["stringY"] * CM + 0.6]
     if not centre or expect["stringY"] >= 0 or min(p[1] for p in g["verts"]) != min(p[1] for p in centre + hemp):
         err.append("string is not the rearmost part on raw -Y")
@@ -501,31 +772,45 @@ def check_fbx(path, expect):
         err.append(f"mean vertex colour {mean} != {expect['meanSrgb']} (sRGB)")
     if err:
         raise SystemExit("FBX read-back failed: " + "; ".join(err))
-    return {
+    out = {
         "pass": True, "models": [m[0] for m in info["models"]], "geometries": 1,
         "lclTransforms": lcl or "absent (identity)", "unitScaleFactor": info["unit"], "fbxVersion": info["version"],
         "rawBboxMinCm": vec([c * CM for c in lo], 3), "rawBboxMaxCm": vec([c * CM for c in hi], 3),
         "bboxWorstDeviationM": float(f"{worst:.2e}"), "triangles": len(g["faces"]), "rawVertexCount": len(g["verts"]),
         "materials": info["materials"], "colourLayers": g["colorLayers"],
         "distinctColours": len({tuple(round(x, 4) for x in c) for c in g["colors"]}), "meanVertexColourSrgb": vec(mean),
-        "notchRawZCm": [r(min(p[2] for p in notch), 3), r(max(p[2] for p in notch), 3)],
+        "notchCheck": extents,
         "arrowRestPadMinRawXCm": r(pad_x, 3), "stringRawYCm": r(expect["stringY"] * CM, 3),
         "rawVertexSha256": hashlib.sha256(json.dumps([[round(c, 4) for c in p] for p in g["verts"]]).encode()).hexdigest(),
     }
+    if notch:
+        out["notchRawZCm"] = [r(min(p[2] for p in notch), 3), r(max(p[2] for p in notch), 3)]
+    return out
 
 
-def export_fbx(handle, pts, path):
-    """Changes the in-memory mesh (after the .blend was saved): triangulate, turn, write, read back."""
-    me = handle.data
-    lo = [min(v.co[i] for v in me.vertices) for i in range(3)]
-    hi = [max(v.co[i] for v in me.vertices) for i in range(3)]
+def expectation(me, pts, P):
+    """What the FBX must contain, from the triangulated mesh still in the build frame."""
+    ca = me.color_attributes[COLOR_ATTR]
+    k = pts["gripUpperEnd"].z / P["gripHalf"]  # length correction applied in build()
+    return {"lo": to_raw([min(v.co[i] for v in me.vertices) for i in range(3)]),
+            "hi": to_raw([max(v.co[i] for v in me.vertices) for i in range(3)]), "triangles": tris_of(me),
+            "meanSrgb": [sum(d.color_srgb[i] for d in ca.data) / len(ca.data) for i in range(3)],
+            "stringY": pts["ArrowNock"].y, "notchBand": (P["shelfZ"] * k, P["shelfTop"] * k)}
+
+
+def triangulate(me):
     bm = bmesh.new()
     bm.from_mesh(me)
     bmesh.ops.triangulate(bm, faces=bm.faces, quad_method="FIXED", ngon_method="BEAUTY")
     bm.to_mesh(me)
     bm.free()
-    ca = me.color_attributes[COLOR_ATTR]
-    mean = [sum(d.color_srgb[i] for d in ca.data) / len(ca.data) for i in range(3)]
+
+
+def export_fbx(handle, pts, path, P):
+    """Changes the in-memory mesh (after the .blend was saved): triangulate, turn, write, read back."""
+    me = handle.data
+    triangulate(me)
+    expect = expectation(me, pts, P)
     # The exporter maps Blender (x, y, z) to raw (x, z, -y); +90 degrees about X first gives raw = build.
     me.transform(Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
     me.update()
@@ -539,8 +824,7 @@ def export_fbx(handle, pts, path):
         add_leaf_bones=False, bake_anim=False, path_mode="STRIP", embed_textures=False, colors_type="SRGB")
     if "FINISHED" not in res:
         raise SystemExit("FBX export failed")
-    return check_fbx(path, {"lo": to_raw(lo), "hi": to_raw(hi), "triangles": tris_of(me), "meanSrgb": mean,
-                            "stringY": pts["ArrowNock"].y})
+    return check_fbx(path, expect, P)
 
 
 # ---------------------------------------------------------------- spec
@@ -589,14 +873,13 @@ def write_spec(path, aid, d):
             "predictedRendered": "(-x, y, -z): upper tip on part-local -Z, string -Y, rest +X. " + pred},
         "attachments": {
             "status": pred, "inFbx": False, "inBlend": True,
-            "note": "a MeshPart pivots on its bbox centre, so use fromBboxCentre for Attachment.Position. ArrowNock is "
-                    "the string centre and lies below the rest; stringLevelWithRest is the point on the string that "
-                    "keeps the arrow level.",
+            "note": P["attachmentNote"],
             "ArrowNock": ren["ArrowNock"], "Muzzle": ren["Muzzle"]},
         "points": {
             "raw": {"unit": "metres (x 100 = file values)", **points_in(d["pts"], centre, to_raw)},
             "predictedRendered": {"status": pred, **ren}},
-        "materials": [{"name": m[0], "baseColour": m[1], "roughness": m[2], "metalness": 0.0}
+        "materials": [{"name": m[0], "baseColour": m[1], "roughness": m[2],
+                       "metalness": m[3] if len(m) > 3 else 0.0}
                       for m in P["materials"].values()],
         "vertexColours": {"attribute": COLOR_ATTR, "type": "BYTE_COLOR, face corner", "exportEncoding": "sRGB"},
         "qa": {"ok": d["qa"]["ok"], "issues": d["qa"]["issues"]},
@@ -615,10 +898,12 @@ def write_spec(path, aid, d):
 
 
 # ---------------------------------------------------------------- main
+def targets(aid):
+    return REPO / f"assets/source/{aid}.blend", REPO / f"assets/specs/{aid}.json"
+
+
 def run(aid, args):
-    blend, spec = REPO / f"assets/source/{aid}.blend", REPO / f"assets/specs/{aid}.json"
-    if not args.hash_only and not args.force and (blend.exists() or spec.exists()):
-        raise SystemExit(f"refusing to overwrite {rel(blend)} / {rel(spec)} without --force")
+    blend, spec = targets(aid)
     first = mesh_hash(build(aid)[1].data)
     coll, handle, pts, qa = build(aid)
     digest = mesh_hash(handle.data)
@@ -642,9 +927,9 @@ def run(aid, args):
     if hits:
         blend.unlink()
         raise SystemExit(f"absolute paths in the .blend, file removed: {hits}")
-    d["previews"] = render(handle, REPO / f"assets/previews/{aid}")
+    d["previews"] = render(handle, REPO / f"assets/previews/{aid}", PARAMS[aid], pts)
     d["fbx"] = REPO / f"assets/export/handoff/{aid}/{aid}.fbx"
-    d["check"] = export_fbx(handle, pts, d["fbx"])
+    d["check"] = export_fbx(handle, pts, d["fbx"], PARAMS[aid])
     write_spec(spec, aid, d)
     print(f"DONE {aid} tris={d['tris']} verts={d['verts']} hash={digest}")
     print("READBACK " + json.dumps(d["check"]))
@@ -656,7 +941,14 @@ def main():
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--hash-only", action="store_true")
     args = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
-    for aid in args.only or sorted(PARAMS):
+    if args.force and not args.only:
+        ap.error("--force needs --only <asset id>")
+    ids = args.only or sorted(PARAMS)
+    if not args.hash_only and not args.force:
+        there = [rel(p) for aid in ids for p in targets(aid) if p.exists()]
+        if there:
+            raise SystemExit(f"refusing to overwrite without --only <asset id> --force: {', '.join(there)}")
+    for aid in ids:
         run(aid, args)
 
 
