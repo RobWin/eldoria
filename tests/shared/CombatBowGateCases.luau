@@ -145,6 +145,50 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Combat attack gate: only exactly true lets a swing or shot through; a refusal starts no cooldown",
+		run = function(s)
+			local V3 = s.Vector3
+			local rec = s.newCombat({
+				TestSword = { id = "TestSword", weaponKind = "melee", weaponCooldown = 5 },
+				[BOW] = defs()[BOW],
+			})
+			rec.module.start({ bow = true })
+			local player, hold = newPlayer(V3)
+			hold("TestSword")
+			for _, answer in ipairs({ false, "yes", 1 } :: { any }) do
+				rec.module.setAttackGate(function(): any
+					return answer
+				end)
+				fire(rec, "CombatSwing", player)
+			end
+			rec.module.setAttackGate(function(): any
+				return nil
+			end)
+			fire(rec, "CombatSwing", player)
+			rec.module.setAttackGate(function(): any
+				error("gate bug")
+			end)
+			fire(rec, "CombatSwing", player)
+			expect(resultsFrom(rec, "melee") == 0, "refused swings answer nothing")
+			hold(BOW)
+			fire(rec, "BowDraw", player)
+			rec.now += 1
+			fire(rec, "BowRelease", player, V3.new(0, 3, -20))
+			expect(bowFired(rec) == 0 and #rec.removed == 0, "refused shot spends no arrow")
+			hold("TestSword")
+			rec.module.setAttackGate(function(asked: any): any
+				return asked == player
+			end)
+			fire(rec, "CombatSwing", player)
+			expect(resultsFrom(rec, "melee") == 1, "allowed at once: no cooldown was started")
+			rec.now += 10
+			rec.module.setAttackGate(nil)
+			fire(rec, "CombatSwing", player)
+			expect(resultsFrom(rec, "melee") == 2, "no gate: allowed")
+			expect(not pcall(rec.module.setAttackGate, true), "only a function or nil")
+		end,
+	},
+	{
 		name = "Combat bow gate: non-boolean truthy bow options stay closed",
 		run = function(s)
 			for _, value in ipairs({ "true", 1, "yes" } :: { any }) do

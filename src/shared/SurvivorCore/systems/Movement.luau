@@ -33,6 +33,12 @@
 	dash length does not depend on replication latency) are published. Dodge state is cleared on every
 	spawn and on PlayerRemoving. Movement.isDodging(player) reports active i-frames. The dash itself is
 	client-owned physics and is NOT verified here. Runtime behaviour is UNVERIFIED in Studio.
+
+	Eldoria change (Combat 3): no permanent dodging. During the roll and the recovery after it
+	(DodgeRules.isBusy) Movement.canAttack(player) is false (the Port installs it as the vendor Combat
+	swing gate), the walk speed is scaled by busySpeedMult and sprinting is refused; Energy does not
+	regenerate before DodgeRules.mayRegen. The CHARACTER attribute EldoriaActionLockUntil holds the
+	server time (GetServerTimeNow) until which attacks are refused, for the client's own gate.
 ]]
 
 local Players = game:GetService("Players")
@@ -56,6 +62,9 @@ local SNEAK_ATTRIBUTE = "EldoriaSneaking" -- character attribute: the authoritat
 local DODGE_SEQ_ATTRIBUTE = "EldoriaDodgeSeq" -- character attribute: +1 per accepted dodge
 local DODGE_UNTIL_ATTRIBUTE = "EldoriaDodgeUntil" -- character attribute: server time the dash ends
 local DODGE_DURATION_ATTRIBUTE = "EldoriaDodgeDuration" -- character attribute: configured dash length (s)
+
+local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil" -- character attribute: server time attacks are refused until
+local ACTION_SPEED_FLOOR = 0.35 -- roll recovery never slows below this factor (MovementModifiers floorMult)
 
 local started = false
 
@@ -280,6 +289,26 @@ function Movement.isDodging(player: Player): boolean
 	return rules.isInvulnerable(state.dodge, os.clock()) == true
 end
 
+local function isDodgeBusy(state: State, now: number): boolean
+	local rules = DodgeProvider.get()
+	return rules ~= nil and state.dodge ~= nil and rules.isBusy(state.dodge, now) == true
+end
+
+-- Publishes the end of an attack lock; an earlier end never shortens a running one.
+local function publishActionLock(character: Model, seconds: number)
+	local untilTime = workspace:GetServerTimeNow() + seconds
+	local current = character:GetAttribute(ACTION_LOCK_ATTRIBUTE)
+	if type(current) ~= "number" or current < untilTime then
+		character:SetAttribute(ACTION_LOCK_ATTRIBUTE, untilTime)
+	end
+end
+
+-- Eldoria change (Combat 3): may this player start an attack now? Unknown player = no.
+function Movement.canAttack(player: Player): boolean
+	local state = states[player]
+	return state ~= nil and not isDodgeBusy(state, os.clock())
+end
+
 -- Eldoria change (Movement 2b): one dodge intent. No payload is read; every refusal changes nothing.
 local function onDodgeIntent(player: Player)
 	local state = states[player]
@@ -311,6 +340,7 @@ local function onDodgeIntent(player: Player)
 	-- Duration and Until are set before Seq (same frame) so the client sees them at confirmation time.
 	character:SetAttribute(DODGE_DURATION_ATTRIBUTE, dodgeCfg.dashDuration)
 	character:SetAttribute(DODGE_UNTIL_ATTRIBUTE, workspace:GetServerTimeNow() + dodgeCfg.dashDuration)
+	publishActionLock(character, rules.busySeconds(dodgeCfg))
 	character:SetAttribute(DODGE_SEQ_ATTRIBUTE, state.dodgeSeq)
 end
 
@@ -384,6 +414,14 @@ function Movement.start(_options: { [string]: any }?)
 			local energy = energyOf(player)
 			-- Eldoria change (Movement 2a): speed factor and sprint permission from the provider slot.
 			local speedMult, sprintAllowed = SpeedModifier.get(player, humanoid, os.clock())
+			-- Eldoria change (Combat 3): roll recovery slows down and refuses sprinting.
+			local dodgeRules, dodgeCfg = DodgeProvider.get()
+			if isDodgeBusy(state, os.clock()) then
+				local slowed = math.max(speedMult * dodgeCfg.busySpeedMult, ACTION_SPEED_FLOOR)
+				speedMult = math.min(speedMult, slowed)
+				sprintAllowed = false
+			end
+			local mayRegen = dodgeRules == nil or dodgeRules.mayRegen(state.dodge, os.clock())
 			local shouldSprint = state.sprintRequested and sprintAllowed and moving and energy > 0
 
 			if shouldSprint then
@@ -392,6 +430,7 @@ function Movement.start(_options: { [string]: any }?)
 			elseif
 				not moving
 				and not swimming
+				and mayRegen
 				and not regenBlocked(player)
 				and os.clock() - state.lastEnergyUseTime >= c.Energy.RegenDelaySeconds
 			then

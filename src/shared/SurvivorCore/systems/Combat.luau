@@ -54,6 +54,23 @@ function Combat.setWeaponResolver(fn: ((player: any, tool: any, def: any, itemId
 	weaponResolver = fn
 end
 
+-- Optional attack gate (Eldoria: roll recovery, shield block). fn(player) must answer exactly true; an error
+-- refuses. A refused attack changes nothing (no cooldown starts). nil = no gate.
+local attackGate: ((player: any) -> any)? = nil
+
+function Combat.setAttackGate(fn: ((player: any) -> any)?)
+	assert(fn == nil or type(fn) == "function", "Combat.setAttackGate expects a function or nil")
+	attackGate = fn
+end
+
+local function gateAllows(player: Player): boolean
+	if attackGate == nil then
+		return true
+	end
+	local ok, allowed = pcall(attackGate, player)
+	return ok and allowed == true
+end
+
 local function resolveMeleeDamage(player: Player, tool: any, def: any, itemId: string): number
 	local base = tonumber(def.weaponDamage) or 10
 	if weaponResolver == nil then
@@ -222,7 +239,7 @@ local function findMeleeTarget(attacker: Player, range: number): (Humanoid?, Mod
 end
 
 local function onMeleeSwing(player: Player)
-	if not isAlive(player) then
+	if not isAlive(player) or not gateAllows(player) then
 		return
 	end
 	local def, itemId, tool = equippedWeapon(player, "melee")
@@ -315,7 +332,12 @@ end
 -- server recomputes the true fire direction from the bow's own origin, eliminating shoulder-camera
 -- parallax and any client direction spoofing.
 local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
-	if not isAlive(player) or typeof(targetPoint) ~= "Vector3" or not isSanePoint(targetPoint) then
+	if
+		not isAlive(player)
+		or not gateAllows(player)
+		or typeof(targetPoint) ~= "Vector3"
+		or not isSanePoint(targetPoint)
+	then
 		drawStart[player] = nil
 		return
 	end

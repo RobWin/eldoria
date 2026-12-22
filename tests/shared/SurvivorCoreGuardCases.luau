@@ -1762,6 +1762,13 @@ local cases: { Case } = {
 			local _, dodgeProviders = string.gsub(port, "DodgeProvider%)%.set%(", "")
 			assert(dodgeProviders == 1, "exactly one DodgeProvider install")
 			assert(
+				within(body, "Combat.setAttackGate(movement.canAttack)") < start,
+				"attack gate before Movement.start"
+			)
+			local combatClient = io.read("src/client/EldoriaCombat.client.luau")
+			within(combatClient, "if itemId == nil or attackLocked(player.Character) then")
+			within(combatClient, '"EldoriaActionLockUntil"')
+			assert(
 				not string.find(body, "HealthChanged", 1, true),
 				"limp reads Health per tick, no connection"
 			)

@@ -552,6 +552,13 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "MovementPose: the visible roll lasts exactly as long as the server's rollSeconds",
+		run = function(s)
+			local rules = s.load("src/shared/Eldoria/DodgeRules.luau", {}).DEFAULTS
+			expect(near(s.pose.rollDuration(rules.dashDuration), rules.rollSeconds, 1e-9), "same length")
+		end,
+	},
+	{
 		name = "MovementPose: weight and direction helpers",
 		run = function(s)
 			local pose = s.pose

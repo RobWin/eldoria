@@ -206,6 +206,9 @@ local function harness(s: any, opts: any?): any
 	for _, name in ipairs({ "Combat", "Harvesting", "Progression", "Achievements", "Quests" }) do
 		vendor["systems/" .. name] = { start = noop }
 	end
+	vendor["systems/Combat"].setAttackGate = function(fn: any)
+		h.attackGate = fn
+	end
 	vendor["systems/Mobs"] = { start = noop, damage = noop }
 	vendor["systems/LoadGate"] = logged("LoadGate", loadVendor("systems/LoadGate"))
 	vendor["systems/SpeedModifier"] = logged("SpeedModifier", loadVendor("systems/SpeedModifier"))
@@ -394,9 +397,13 @@ local cases: { Case } = {
 			h.dodge(player)
 			expect(h.movement.isDodging(player) == true, "accepted dodge must give i-frames")
 			expect(h.damage.apply(player, RAW) == 0, "dodging: damage must be 0")
+			expect(h.attackGate(player) == false, "the Port's Combat gate refuses attacks while rolling")
 			h.clock:advance(0.36) -- iframeSeconds 0.35
 			expect(h.movement.isDodging(player) == false, "i-frames end after 0.35 s")
 			expect(h.damage.apply(player, RAW) == RAW, "after i-frames: identity again")
+			expect(h.attackGate(player) == false, "vulnerable, but still unable to attack while recovering")
+			h.clock:advance(0.5) -- 0.86 s: roll 0.45 + recovery 0.4 are over
+			expect(h.attackGate(player) == true, "attacks allowed again")
 		end,
 	},
 	{

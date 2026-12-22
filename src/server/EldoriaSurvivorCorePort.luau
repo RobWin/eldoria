@@ -1188,6 +1188,10 @@ function Port.startMovement()
 			end
 			return armorMitigation(player, raw)
 		end)
+		-- Combat 3: no attack during roll and recovery.
+		if Combat ~= nil then
+			Combat.setAttackGate(movement.canAttack)
+		end
 		movement.start()
 		remotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
 		assert(remotes, "SurvivorCoreRemotes missing after Movement.start")

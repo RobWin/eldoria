@@ -373,10 +373,53 @@ local cases: { Case } = {
 			expect(h.energy[player] > 60, "regen before dodge")
 			h.send("DodgeIntent", player)
 			local after = h.energy[player]
-			h.tick(7)
-			expect(near(h.energy[player], after), "no regen within 0.75 s after the dodge")
+			h.tick(14)
+			expect(near(h.energy[player], after), "no regen within 1 s after the 0.45 s roll")
 			h.tick(1)
 			expect(h.energy[player] > after, "regen resumes after the delay")
+		end,
+	},
+	{
+		name = "MovementBehaviour: roll and recovery refuse attacks, halve the speed, stop sprinting and publish the lock",
+		run = function(s)
+			local h = harness(s)
+			local player, humanoid, character = h.join("A")
+			humanoid:setMoving(true)
+			h.send("SprintIntent", player, true)
+			expect(h.movement.canAttack(player), "free before the dodge")
+			h.send("DodgeIntent", player)
+			expect(
+				near(
+					character:GetAttribute("EldoriaActionLockUntil"),
+					h.world.workspace:GetServerTimeNow() + 0.85
+				),
+				"lock end in server time"
+			)
+			expect(not h.movement.canAttack(player), "no attack while rolling")
+			local spent = h.energy[player]
+			h.tick(5)
+			expect(not h.movement.isDodging(player), "vulnerable while getting up")
+			expect(not h.movement.canAttack(player), "no attack while recovering")
+			expect(near(humanoid.WalkSpeed, 8), "half walk speed, got " .. tostring(humanoid.WalkSpeed))
+			expect(near(h.energy[player], spent), "no sprint drain")
+			h.tick(4) -- 0.9 s
+			expect(h.movement.canAttack(player), "attack allowed again")
+			expect(near(humanoid.WalkSpeed, 24), "sprinting again")
+			h.send("DodgeIntent", player)
+			expect(character:GetAttribute("EldoriaDodgeSeq") == 1, "next roll only after the cooldown")
+			h.speed.set(function(): (any, any)
+				return 0.5, false
+			end)
+			h.clock:advance(1)
+			h.send("DodgeIntent", player)
+			h.tick()
+			expect(near(humanoid.WalkSpeed, 16 * 0.35), "sneaking and recovering stops at the floor")
+			h.speed.set(function(): (any, any)
+				return 0.2, false
+			end)
+			h.tick()
+			expect(near(humanoid.WalkSpeed, 3.2), "the floor never speeds a slower player up")
+			expect(not h.movement.canAttack(s.fakes.newPlayer("Stranger")), "unknown player refused")
 		end,
 	},
 	{
