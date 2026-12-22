@@ -435,6 +435,36 @@ not imported in Studio** (WEAPON-ARSENAL state `wip`). Stage 2a-1 covers H05 and
   in `assets/previews/icons/<id>/`) read as daggers at 64 px but the small guard is weak on dark backgrounds
   for H06. Nothing is verified in Roblox (orientation, grip, dark metal albedo).
 
+## Sword set
+
+Generator `tools/gen/build_sword_set.py` (parametric straight-sword core) plus ONE param file per sword in
+`tools/gen/sword_params/<name>.py` (geometry, "Sword | ..." materials, icon pose); the spec records SHA-256 of the
+core, that sword's param file and `tools/gen/weapon_bake_lib.py` (unedited). `--mesh-only` prints dims, tris, UV
+islands and the flat-candidate count and writes nothing under `assets/source`. Status: **models built locally,
+not uploaded, not imported in Studio** (WEAPON-ARSENAL state `wip`). Only H02 is built; the H03 Bastard sword param
+file (`bastard_sword.py`: ridge blade, brass guard, torus ring pommel) is a draft that passed `--mesh-only`
+(578 tris, 4.30 studs, 12 flat candidates) but was NOT baked, so H03 stays `new`.
+
+| Arsenal | Asset id | Tris | Predicted rendered size (studs, X x Y x Z) | Predicted grip offset from bbox centre (studs, X, Y, Z) | Mesh SHA-256 | PNG SHA-256 (first 16) |
+| --- | --- | --- | --- | --- | --- | --- |
+| H02 | `eldoria-weapon-arming-sword-v3` | 302 | 0.147 x 0.643 x 3.7 | (0, 0, 1.571) | `4263bc18255b9d3e` | c `b4084c37e2d853ca` n `10c8e28e7f225844` r `49032193140efb6a` m `d41bd0d6e6c84deb` |
+
+- H02 look: plain narrow flat-hexagon blade (no fuller), simple iron crossguard, dark leather wrap, small iron disc
+  pommel; clearly narrower and plainer than H01 (gold guard, gem pommel, broad fullered blade). Frame and signs as
+  the cleaver/daggers (tip rendered -Z, raw FBX +Z asserted); offsets PREDICTED, not Studio-measured.
+- Numbers: 23 UV islands, ~1411 px/m, node bevel 0.0024 m (steel) / 0.0022 (iron), steel albedo median 120,
+  iron 61, leather 32; two builds and two bakes identical, sign test 115/115 (X) and 130/130 (Y), flat-texel
+  deviation 0, metalness binary, FBX read-back asserts pass, `check_asset` ok. `mise run test:assets` not
+  runnable (mise too old); `node --test tests/glb.test.mjs` passed 5/5; `assets prepare` skipped.
+- Icon: spin 90 / tilt 38, local only (`assets/previews/icons/eldoria-weapon-arming-sword-v3/`). Reviewed at 256 and
+  64 px on light and dark backgrounds next to H01: the blade and guard read, the dark iron guard and pommel are
+  weak on a dark background at 64 px.
+- Honest gaps: no fuller, engraving or glow; very simple silhouette (302 tris); the leather wrap is texture only;
+  nothing is verified in Roblox (orientation, grip, dark-metal albedo at metalness 1). Blade scratches read as crack-like
+  "Y" marks near the guard; the pommel disc reads as a bolt head in profile; the geometric edge bevel is about 15% of the
+  blade width per side (bevelFrac 0.30 of half-width), wider than the 8-9% of the brief; guard and pommel nearly vanish at
+  64 px on dark; icon determinism was rendered once and not re-run.
+
 ## Not done
 
 - This slice adds no `Tool.Grip` data (the melee session owns it; its interim code-mesh

@@ -60,7 +60,7 @@ guard, pommel, wear), not only by colour.
 NPCs), Goblin 10, Bandit 10, Undead 10, Ogre/Troll 5, Legendary (own elemental look) 5.
 
 State: `wip*` built locally by the dagger session on branch `claude/model-dagger-8f252a` (ids `eldoria-weapon-dagger-<people>-v1`, reported by that session, not reviewed here, not uploaded); `done` built to the v3 standard, `wip` in progress, `lib` a v1-level library model
-exists (rebuild like v3), `new` to build. H05 and H06 are `wip`: models built locally (docs/WEAPON-ASSETS.md "Dagger set"), not uploaded, not imported in Studio. Look: C common, U uncommon, R rare, E epic, L legendary.
+exists (rebuild like v3), `new` to build. H05 and H06 are `wip`: models built locally (docs/WEAPON-ASSETS.md "Dagger set"), not uploaded, not imported in Studio. H02 is `wip` too ("Sword set": model built locally, not uploaded). Look: C common, U uncommon, R rare, E epic, L legendary.
 Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/crossbow, T staff.
 
 ### Human (Greenvale) - steel, leather, warm gold
@@ -68,7 +68,7 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | # | Weapon | Type | Notes | Length | Look | State |
 | - | --- | --- | --- | --- | --- | --- |
 | H01 | Hunter's longsword | S | broad fullered blade, gold guard, gem pommel | 4.70 | U | done |
-| H02 | Arming sword | S | plain narrow blade, simple crossguard | 3.70 | C | new |
+| H02 | Arming sword | S | plain narrow blade, simple crossguard | 3.70 | C | wip |
 | H03 | Bastard sword | S | long grip, tapered blade, ring pommel | 4.30 | U | new |
 | H04 | Rapier | S | thin long blade, swept hilt | 4.20 | U | new |
 | H05 | Hunting dagger | D | short blade, wood grip, brass guard | 1.90 | C | wip |
