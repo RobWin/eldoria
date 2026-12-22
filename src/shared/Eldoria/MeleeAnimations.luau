@@ -39,6 +39,14 @@ MeleeAnimations.weapons = {
 			{ animationId = "", hitDelay = 0.15, duration = 0.55, procedural = true },
 		},
 	},
+	spear = {
+		resetAfter = 1.2,
+		steps = {
+			{ animationId = "", hitDelay = 0.13, duration = 0.5, procedural = true },
+			{ animationId = "", hitDelay = 0.1, duration = 0.42, procedural = true },
+			{ animationId = "", hitDelay = 0.15, duration = 0.55, procedural = true },
+		},
+	},
 	-- Warhammer/mace (presentation only, no item yet). hitDelay stays 0.15 like the axe; the heavier feel comes
 	-- from the pose data (deeper wind-up, held impact, slow recovery), not from a later send.
 	hammer = {
@@ -46,6 +54,15 @@ MeleeAnimations.weapons = {
 		steps = {
 			{ animationId = "", hitDelay = 0.15, duration = 0.58, procedural = true },
 			{ animationId = "", hitDelay = 0.15, duration = 0.58, procedural = true },
+		},
+	},
+	-- Short quick steps (stab, short diagonal slash, lunging stab); cadence is still gated by the 0.6 s cooldown.
+	dagger = {
+		resetAfter = 1.2,
+		steps = {
+			{ animationId = "", hitDelay = 0.1, duration = 0.4, procedural = true },
+			{ animationId = "", hitDelay = 0.1, duration = 0.4, procedural = true },
+			{ animationId = "", hitDelay = 0.12, duration = 0.45, procedural = true },
 		},
 	},
 } :: { [string]: Weapon }
