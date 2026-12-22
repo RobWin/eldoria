@@ -12,6 +12,8 @@
 	  breakSeconds     1     guard break: no block and no attack for this long
 	  speedMult        0.5   walk speed factor while blocking (no sprint either)
 	  attemptInterval  0.25  minimum seconds between two evaluated raise attempts (rate limit)
+	  minRaiseEnergy   20    Energy needed to raise the shield (checked by the caller, Movement); a shield
+	                         that is already up stays up below it
 
 	newState() -> state (lowered)
 	isBroken(state, now) -> boolean      guard break running
@@ -37,6 +39,7 @@ BlockRules.DEFAULTS = {
 	breakSeconds = 1,
 	speedMult = 0.5,
 	attemptInterval = 0.25,
+	minRaiseEnergy = 20,
 }
 
 -- [field] = { min, max } inclusive.
@@ -47,6 +50,7 @@ local BOUNDS: { [string]: { number } } = {
 	breakSeconds = { 0, 10 },
 	speedMult = { 0.1, 1 },
 	attemptInterval = { 0, 2 },
+	minRaiseEnergy = { 0, 100 },
 }
 
 local ARC_TOLERANCE = 1e-6

@@ -19,15 +19,16 @@ Grounded sword combat: no jumps, no acrobatics, no parry. The server decides eve
 
 | Rule | Dodge roll (V / ButtonB) | Shield block (hold right mouse / ButtonL2) |
 | --- | --- | --- |
-| Needs | 25 Energy, 1.6 s since the last roll | a shield in the offhand (WoodenShield: 6 Wood) |
+| Needs | 25 Energy, 1.6 s since the last roll | a shield in the offhand (WoodenShield: 6 Wood) and 20 Energy to raise it |
 | Protection | first 0.35 s of the 0.45 s roll | from 0.15 s after raising, attacks from the front 120 degrees |
 | Price | 25 Energy | the raw damage of each blocked hit as Energy |
 | Vulnerable | rest of the roll and 0.4 s getting up: no attack, no block, half speed | sides and back; at 0 Energy the guard breaks: 1 s without block and attack |
 | Energy regeneration | pauses until 1 s after the roll | none while blocking |
 | Movement | recovery at half speed, no sprint | half speed, no sprint, no attack; a roll ends the block |
 
-- The hit that breaks the guard is still blocked. A block button held through a roll or a guard break raises the shield again afterwards; after focus loss, an opened panel, death, respawn or taking the shield off it has to be pressed again.
-- Known limits: a blocked hit has no own feedback yet (hit feedback observes health drops); there is no Energy minimum for raising the shield, so at 0 Energy each raise still stops one hit and then breaks; the client learns about the lock one network trip late, so a swing in that window can animate and be refused; the facing of the victim is client-owned.
+- The hit that breaks the guard is still blocked. A block button held through a roll or a guard break raises the shield again afterwards, as soon as there are 20 Energy; after focus loss, an opened panel, death, respawn or taking the shield off it has to be pressed again.
+- The 20 Energy (`minRaiseEnergy`) gate only the raise; a shield that is already up stays up below that. Energy regenerates only while not moving, so a player who keeps walking with the block button held does not raise the shield again after a guard break until they stand still.
+- Known limits: a blocked hit has no own feedback yet (hit feedback observes health drops); the client learns about the lock one network trip late, so a swing in that window can animate and be refused; the facing of the victim is client-owned.
 
 ## Design work still needed
 

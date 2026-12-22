@@ -606,7 +606,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Shield block: guard break at 0 Energy (that hit is blocked), 1 s without block and attack, then up again",
+		name = "Shield block: guard break at 0 Energy (that hit is blocked), 1 s without block and attack, up again from 20 Energy",
 		run = function(s: any)
 			local h = started(s)
 			local player, _, character = h.shielded(s, "Guard")
@@ -630,9 +630,42 @@ local cases: { Case } = {
 			h.tick(9)
 			expect(character:GetAttribute("EldoriaBlocking") == false, "still broken at 0.9 s")
 			h.tick(2)
-			expect(character:GetAttribute("EldoriaBlocking") == true, "the held button raises it again")
-			h.block(player, false)
+			expect(character:GetAttribute("EldoriaBlocking") == false, "break over, but not enough Energy")
 			expect(h.attackGate(player) == true, "attacks allowed again")
+			-- Standing still: 0.75 s delay, then 14 Energy/s = 20 Energy after about 2.3 s.
+			h.tick(9)
+			expect(character:GetAttribute("EldoriaBlocking") == false, "still below 20 Energy at 2 s")
+			expect(h.energy[player] > 0 and h.energy[player] < 20, "regenerating while the request waits")
+			h.tick(7)
+			expect(character:GetAttribute("EldoriaBlocking") == true, "the held button raises it again")
+			expect(h.energy[player] >= 20, "from 20 Energy on, got " .. h.energy[player])
+		end,
+	},
+	{
+		name = "Shield block: raising needs 20 Energy (19.9 waits); a raised shield stays up below 20",
+		run = function(s: any)
+			local h = started(s)
+			local player, humanoid, character = h.shielded(s, "Guard")
+			humanoid:setMoving(true) -- walking: no regeneration
+			h.energy[player] = 19.9
+			h.block(player, true)
+			h.tick(40)
+			expect(character:GetAttribute("EldoriaBlocking") ~= true, "19.9 is not enough")
+			expect(near(h.energy[player], 19.9), "no regeneration while walking")
+			expect(h.hit(s, player, 5, 0) > 0, "not protected")
+			h.energy[player] = 20
+			h.tick(3)
+			expect(character:GetAttribute("EldoriaBlocking") == true, "20 raises the held shield")
+			h.tick(2)
+			expect(h.hit(s, player, 15, 0) == 0 and near(h.energy[player], 5), "blocked, 5 Energy left")
+			h.tick(10)
+			expect(character:GetAttribute("EldoriaBlocking") == true, "stays up below 20")
+			expect(h.hit(s, player, 1, 0) == 0, "and still blocks")
+			h.block(player, false)
+			h.tick(3)
+			h.block(player, true)
+			h.tick(3)
+			expect(character:GetAttribute("EldoriaBlocking") == false, "lowered below 20: no new raise")
 		end,
 	},
 	{

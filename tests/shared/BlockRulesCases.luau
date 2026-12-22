@@ -72,6 +72,7 @@ local cases: { Case } = {
 				d.energyPerDamage == 1 and d.breakSeconds == 1 and d.speedMult == 0.5,
 				"cost, break, speed"
 			)
+			expect(d.minRaiseEnergy == 20, "20 Energy to raise")
 			expect(#R.validate(d) == 0, "defaults valid")
 			expect(R.validate(nil)[1] == "not-a-table", "not a table")
 			for _, change in
@@ -79,6 +80,8 @@ local cases: { Case } = {
 					{ "arcDegrees", 361 :: any, "out-of-range:arcDegrees" },
 					{ "raiseSeconds", (0 / 0) :: any, "invalid:raiseSeconds" },
 					{ "breakSeconds", "1", "invalid:breakSeconds" },
+					{ "minRaiseEnergy", 101 :: any, "out-of-range:minRaiseEnergy" },
+					{ "minRaiseEnergy", -1 :: any, "out-of-range:minRaiseEnergy" },
 					{ "parry", 1 :: any, "unknown-field:parry" },
 				} :: { any })
 			do

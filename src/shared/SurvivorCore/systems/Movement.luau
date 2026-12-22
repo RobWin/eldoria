@@ -45,7 +45,8 @@
 	installed = no block). The request is only a flag; updateBlock (on the intent and on every tick) raises
 	the shield when the player is alive, loaded (LoadGate) and wears a shield, and lowers it as soon as one of
 	these ends (the request is dropped then). A roll, its recovery and a guard break only postpone a held
-	request; raise attempts are rate limited. The shield state is published as the CHARACTER attribute
+	request, and so does Energy below BlockRules minRaiseEnergy (it gates only the raise: a shield that is up
+	stays up); raise attempts are rate limited. The shield state is published as the CHARACTER attribute
 	EldoriaBlocking. While it is up: no attack, no sprint, slower walking, no Energy regeneration.
 	Movement.tryBlock (called by the Port's IncomingDamage hook) checks everything again per hit, spends the
 	Energy and starts the guard break. The victim's facing is client-owned like all character physics.
@@ -384,7 +385,7 @@ local function updateBlock(player: Player, state: State, now: number)
 	if not mayHoldShield(player, state) then
 		state.blockRequested = false
 		lowerBlock(state)
-	elseif not raised then
+	elseif not raised and energyOf(player) >= blockCfg.minRaiseEnergy then -- else the held request waits
 		rules.raise(state.block, now, blockCfg)
 		publishBlocking(state, true)
 	end
