@@ -11,7 +11,7 @@ tags: ["building-block","extraction","current-architecture"]
 parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[FR-101-expedition-and-extraction-loop]]", "[[QR-001-conserve-items-and-gold]]"]
 decisions: ["[[DR-003-validate-commands-at-the-authoritative-server-boundary]]"]
-uses: ["[[BB-005-studio-owned-world-and-runtime-objects]]", "[[BB-062-player-profile-load-gate]]", "[[BB-071-place-roles-and-realm-run-entry]]"]
+uses: ["[[BB-005-studio-owned-world-and-runtime-objects]]", "[[BB-014-race-application]]", "[[BB-062-player-profile-load-gate]]", "[[BB-071-place-roles-and-realm-run-entry]]"]
 location: "src/server/TransitRecord.luau; src/server/Transit.luau; src/server/TransitWorld.luau; src/server/TravelRules.luau; src/server/HubGates.luau; src/server/RealmReturn.luau; tests/shared/TransitCases.luau"
 state: current
 superseded-by:
@@ -25,7 +25,7 @@ Carries the content of a player's settlement chest from the hub into a realm and
 
 ## Interfaces
 
-`Transit` (pure, injected ports) offers `depart`, `arrive`, `teleportFailed`, `setHolder` and `leave`. The holder of the stash is the settlement session in the hub and `RealmReturn` in a realm, both with `freeze`, `release` and `import`. `TransitRecord` holds the record rules, `TransitWorld` the MemoryStore and TeleportService wiring, `TravelRules` the departure conditions and `HubGates` the prompts of the authored gates. The persistence script calls `arrive` before it publishes Ready; `depart` is refused until that arrival is resolved.
+`Transit` (pure, injected ports) offers `depart`, `arrive`, `teleportFailed`, `setHolder` and `leave`. The holder of the stash is the settlement session in the hub and `RealmReturn` in a realm, both with `freeze`, `release` and `import`. `TransitRecord` holds the record rules, `TransitWorld` the MemoryStore and TeleportService wiring, `TravelRules` the departure conditions and `HubGates` the prompts of the authored gates. The persistence script calls `arrive` before it publishes Ready; `depart` is refused until that arrival is resolved, and an unexpected error resolves it too. While the claim is open the player attribute `EldoriaArrivalPending` is true. A race that arrives after the join went on is applied through the race bridge of [[BB-014-race-application]] only if the player has none yet. A departure is given up after 30 s if the teleport call has not returned, else 150 s after it returned.
 
 ## Quality / Performance
 

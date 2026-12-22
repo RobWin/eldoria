@@ -9,11 +9,13 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local RaceData = require(ReplicatedStorage.Eldoria.RaceData)
 local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
+local PlaceConfig = require(ReplicatedStorage.Eldoria.PlaceConfig)
 local CreatureFactory = require(ReplicatedStorage.Eldoria.CreatureFactory)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 local VisualAssets = require(ServerStorage.EldoriaAssets.AssetLibrary)
 
 local selectedRaces = {} -- [player] = raceId
+local isRealm = PlaceConfig.role(game.PlaceId, game.GameId) == "realm"
 
 -- Outfit set per race id (RaceData ids).
 local OUTFIT_BY_RACE = {
@@ -348,6 +350,11 @@ end
 
 Remotes.SelectRace.OnServerEvent:Connect(function(player, raceId)
 	if not RaceData.Get(raceId) then
+		return
+	end
+	-- The race is chosen in the hub, before a gate; in a realm it only arrives through EldoriaSetRace.
+	if isRealm then
+		Remotes.Notify:FireClient(player, "You can only choose your path in the hub.", "yellow")
 		return
 	end
 	-- #12 slice 1b: no race change (and no EldoriaRaceChanged) until the profile load state is exactly

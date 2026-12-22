@@ -21,6 +21,8 @@ LoadReadiness.READY = "Ready"
 LoadReadiness.LOADING = "Loading"
 LoadReadiness.FAILED = "Failed"
 LoadReadiness.ATTRIBUTE = "EldoriaLoadState"
+-- True on the player while the server still waits for what travelled with them (Transit, ADR 0024).
+LoadReadiness.ARRIVAL_PENDING_ATTRIBUTE = "EldoriaArrivalPending"
 -- The reason code a mutator answers while the player is not loaded. Not "invalid": a loot chest
 -- drops its roll on "invalid" (WorldGrantRules.chestFinish).
 LoadReadiness.refusalCode = "unavailable"
@@ -65,6 +67,26 @@ function LoadReadiness.starterKitAction(state: any, alreadyGranted: any): Action
 		return "skip"
 	end
 	return "grant"
+end
+
+export type RaceSelectorState = "never" | "wait" | "show"
+
+-- Race selection screen. The race is chosen in the hub (or the sandbox) before a gate is used, so a
+-- realm never offers it. "never" is final (realm, or the race is known); "wait" keeps it hidden: the
+-- profile is not loaded, or a race may still arrive with the player.
+function LoadReadiness.raceSelector(
+	role: any,
+	state: any,
+	hasSavedRace: any,
+	arrivalPending: any
+): RaceSelectorState
+	if role == "realm" or hasSavedRace == true then
+		return "never"
+	end
+	if not LoadReadiness.isReady(state) or arrivalPending == true then
+		return "wait"
+	end
+	return "show"
 end
 
 --[[

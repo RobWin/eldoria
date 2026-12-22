@@ -4,7 +4,7 @@ type: "building-block"
 title: "Race application"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-20"
+updated: "2026-12-22"
 sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
 related: []
 tags: ["building-block","character","current-architecture"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-SelectRace and character respawn handling apply race stats, prefer approved HumanoidDescription on R15, and otherwise apply primitive race appearance. Sets EldoriaVisualStatus; does not establish that any approved template exists.
+SelectRace and character respawn handling apply race stats, prefer approved HumanoidDescription on R15, and otherwise apply primitive race appearance. In a realm place the server refuses SelectRace; there a race only arrives through the EldoriaSetRace bridge (profile load or [[BB-072-stash-transit-between-places]]). Sets EldoriaVisualStatus; does not establish that any approved template exists.
 
 ## Interfaces
 

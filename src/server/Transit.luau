@@ -22,6 +22,8 @@
 --   clock() -> epoch seconds, delay(seconds, fn) -> cancel, spawn(fn), sleep(seconds), newId() -> string,
 --   serverId, placeId, userId(player) -> number, isPresent(player) -> boolean, canTeleport() -> boolean,
 --   isKnownItem(id), isValidRace(id), getRace(player) -> string?, notify(player, text, color), warn(text),
+--   setArrivalPending(player, pending)    true from the start of arrive until the claim is resolved
+--   applyRace(player, race)               a travelled race that came after arrive had returned
 -- }
 -- holder (setHolder), none of these may yield:
 --   freeze(player) -> (stash?, code?)     copy of the content, which cannot change until release
@@ -52,11 +54,14 @@ type ArrivalEntry = {
 	claimant: string, -- one per join, so a claim that was applied but raised is recognised later too
 	giveUpAt: number, -- the inbound record has expired for certain
 	told: boolean,
+	waitOver: boolean, -- arrive has returned, so nobody reads entry.race any more
 }
 
 local Transit = {}
 
-Transit.WATCHDOG_SECONDS = 30
+Transit.WATCHDOG_SECONDS = 30 -- until teleport.send has returned
+-- After an accepted teleport the player may still be loading. Stays well below TransitRecord.TTL_SECONDS.
+Transit.TELEPORT_WATCHDOG_SECONDS = 150
 Transit.DEPART_COOLDOWN_SECONDS = 2
 Transit.ARRIVAL_ATTEMPTS = 4
 Transit.EXPIRY_MARGIN_SECONDS = 30 -- clock difference between two servers
@@ -235,17 +240,21 @@ function Transit.new(deps: any): any
 		}, deps.isKnownItem)
 	end
 
-	function attempt(player: any, trip: Trip)
-		trip.attempt += 1
-		trip.state = "storing"
-		local number = trip.attempt
+	local function armWatchdog(player: any, trip: Trip, number: number, seconds: number)
 		setTimer(
 			trip,
-			deps.delay(Transit.WATCHDOG_SECONDS, function()
+			deps.delay(seconds, function()
 				trip.cancelTimer = nil
 				fail(player, trip, number, "no departure in time")
 			end)
 		)
+	end
+
+	function attempt(player: any, trip: Trip)
+		trip.attempt += 1
+		trip.state = "storing"
+		local number = trip.attempt
+		armWatchdog(player, trip, number, Transit.WATCHDOG_SECONDS)
 		local record, reason = recordOf(player, trip)
 		if record == nil then
 			fail(player, trip, number, tostring(reason))
@@ -272,10 +281,33 @@ function Transit.new(deps: any): any
 		local ok, err = pcall(deps.teleport.send, player, trip.destination, trip.reserve, trip.nonce)
 		if not ok then
 			fail(player, trip, number, tostring(err))
+		elseif isActive(player, trip, number) and trip.state == "teleporting" then
+			-- Not after a failure during the yield: the timer then belongs to the retry.
+			armWatchdog(player, trip, number, Transit.TELEPORT_WATCHDOG_SECONDS)
+		end
+	end
+
+	local function setPending(player: any, pending: boolean)
+		local ok, err = pcall(deps.setArrivalPending, player, pending)
+		if not ok then
+			deps.warn("arrival state not published: " .. tostring(err))
 		end
 	end
 
 	local resolve: (player: any, entry: ArrivalEntry) -> ()
+
+	-- Whatever happens in resolve, the arrival ends: a departure is never refused for good.
+	local function settleArrival(player: any, entry: ArrivalEntry)
+		local ok, err = pcall(resolve, player, entry)
+		if not ok and entry.status == "pending" then
+			entry.status = "error" -- arrivalOpen may claim again
+		end
+		entry.done = true
+		setPending(player, false)
+		if not ok then
+			deps.warn("arrival failed: " .. tostring(err))
+		end
+	end
 
 	-- A departure writes the one record of this player, so it must wait until the inbound record was
 	-- claimed or refused; otherwise it would replace a stash nobody has yet. When the store could not
@@ -285,12 +317,12 @@ function Transit.new(deps: any): any
 		if entry == nil or not entry.done then
 			return true
 		end
-		if entry.status ~= "error" or deps.clock() >= entry.giveUpAt then
+		if entry.status ~= "error" or entry.nonce == nil or deps.clock() >= entry.giveUpAt then
 			return false
 		end
 		entry.done = false
 		deps.spawn(function()
-			resolve(player, entry)
+			settleArrival(player, entry)
 		end)
 		return true
 	end
@@ -408,9 +440,8 @@ function Transit.new(deps: any): any
 			end
 			return
 		end
-		entry.status = status
 		if status ~= "claimed" then
-			entry.done = true
+			entry.status = status
 			if not entry.told then
 				entry.told = true
 				deps.warn("arrival without a stash: " .. status)
@@ -422,15 +453,22 @@ function Transit.new(deps: any): any
 			end
 			return
 		end
-		if entry.told then
-			deps.notify(player, "Your settlement chest arrived after all.", "green")
-		end
 		if record.race ~= nil and deps.isValidRace(record.race) then
 			entry.race = record.race
 		end
 		local known, unknown = TransitRecord.partition(record.stash, deps.isKnownItem)
 		deliver(player, known, nonce)
-		entry.done = true
+		entry.status = status
+		-- Arrive has returned without the race: apply it now, but never over a race chosen meanwhile.
+		if entry.race ~= nil and entry.waitOver and deps.getRace(player) == nil then
+			local ok, err = pcall(deps.applyRace, player, entry.race)
+			if not ok then
+				deps.warn("the travelled race was not applied: " .. tostring(err))
+			end
+		end
+		if entry.told then
+			deps.notify(player, "Your settlement chest arrived after all.", "green")
+		end
 		for itemId, count in pairs(unknown) do
 			deps.warn("arrived item is unknown here and lost: " .. count .. "x " .. itemId)
 			deps.notify(player, "Lost on the way (unknown item): " .. count .. "x " .. itemId, "red")
@@ -438,7 +476,7 @@ function Transit.new(deps: any): any
 	end
 
 	-- Once per join, with the nonce from the join data (untrusted). Yields for at most waitSeconds; a
-	-- claim that answers later is still delivered, only its race is not applied any more.
+	-- claim that answers later is still delivered, and its race applied when the player has none yet.
 	function self.arrive(player: any, nonce: any, waitSeconds: number): Arrival
 		if arrivals[player] ~= nil then
 			return { status = "repeated", race = nil }
@@ -448,24 +486,40 @@ function Transit.new(deps: any): any
 			status = "pending",
 			race = nil,
 			nonce = nil,
-			claimant = deps.serverId .. ":arrival:" .. deps.newId(),
-			giveUpAt = deps.clock() + TransitRecord.TTL_SECONDS + Transit.EXPIRY_MARGIN_SECONDS,
+			claimant = "",
+			giveUpAt = 0,
 			told = false,
+			waitOver = false,
 		}
-		arrivals[player] = entry
+		arrivals[player] = entry -- before anything that can raise
+		setPending(player, true)
 		if not TransitRecord.isNonce(nonce) then
 			entry.done = true
 			entry.status = "none"
+			setPending(player, false)
 			return { status = "none", race = nil }
 		end
-		entry.nonce = nonce
-		deps.spawn(function()
-			resolve(player, entry)
+		local ok, err = pcall(function()
+			entry.claimant = deps.serverId .. ":arrival:" .. deps.newId()
+			entry.giveUpAt = deps.clock() + TransitRecord.TTL_SECONDS + Transit.EXPIRY_MARGIN_SECONDS
+			entry.nonce = nonce
+			deps.spawn(function()
+				settleArrival(player, entry)
+			end)
 		end)
+		if not ok then
+			entry.done = true
+			entry.status = "error"
+			entry.waitOver = true
+			setPending(player, false)
+			deps.warn("arrival failed: " .. tostring(err))
+			return { status = "error", race = nil }
+		end
 		local deadline = deps.clock() + waitSeconds
 		while not entry.done and arrivals[player] == entry and deps.clock() < deadline do
 			deps.sleep(POLL_SECONDS)
 		end
+		entry.waitOver = true
 		if not entry.done and arrivals[player] == entry then
 			deps.notify(player, "Your settlement chest is still on its way.", "yellow")
 		end

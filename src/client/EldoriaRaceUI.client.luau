@@ -1,11 +1,19 @@
 --[[
 	Eldoria – Race Selection Screen
-	Shown once when the player joins. Choose Elf, Human, Dwarf, or Orc.
+	Choose Elf, Human, Dwarf, or Orc, in the hub or the sandbox and before a gate is used. Shown only
+	when the profile is loaded and the player has no race (LoadReadiness.raceSelector); never in a realm.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local PlaceConfig = require(ReplicatedStorage.Eldoria.PlaceConfig)
+local role = PlaceConfig.role(game.PlaceId, game.GameId)
+if role == "realm" then
+	return
+end
+
+local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
 local RaceData = require(ReplicatedStorage.Eldoria.RaceData)
 local CreatureFactory = require(ReplicatedStorage.Eldoria.CreatureFactory)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
@@ -105,20 +113,6 @@ overlay.BackgroundTransparency = 0.25
 overlay.Visible = false
 overlay.Parent = gui
 game:GetService("CollectionService"):AddTag(overlay, "EldoriaCursorPanel") -- frees the cursor (EldoriaMovement)
-
--- Returning players with a saved race skip the selection screen.
--- Wait briefly for the server to report whether a saved race exists.
-task.spawn(function()
-	local deadline = os.clock() + 8
-	while player:GetAttribute("HasSavedRace") == nil and os.clock() < deadline do
-		task.wait(0.1)
-	end
-	if player:GetAttribute("HasSavedRace") then
-		gui:Destroy()
-	else
-		overlay.Visible = true
-	end
-end)
 
 local title = Instance.new("TextLabel")
 title.AnchorPoint = Vector2.new(0.5, 0)
@@ -266,3 +260,32 @@ for i, raceId in ipairs(order) do
 		gui:Destroy()
 	end)
 end
+
+-- The server may report the load state, the race and a pending arrival in any order and at any time.
+local connections = {}
+
+local function refresh()
+	if chosen then
+		return -- the fade-out of the click closes the screen
+	end
+	local action = LoadReadiness.raceSelector(
+		role,
+		player:GetAttribute(LoadReadiness.ATTRIBUTE),
+		player:GetAttribute("HasSavedRace"),
+		player:GetAttribute(LoadReadiness.ARRIVAL_PENDING_ATTRIBUTE)
+	)
+	overlay.Visible = action == "show"
+	if action == "never" then
+		gui:Destroy()
+	end
+end
+
+gui.Destroying:Connect(function()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+end)
+for _, name in { LoadReadiness.ATTRIBUTE, "HasSavedRace", LoadReadiness.ARRIVAL_PENDING_ATTRIBUTE } do
+	table.insert(connections, player:GetAttributeChangedSignal(name):Connect(refresh))
+end
+refresh()

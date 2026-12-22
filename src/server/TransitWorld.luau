@@ -14,6 +14,7 @@ local TeleportService = game:GetService("TeleportService")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local ItemData = require(Eldoria:WaitForChild("ItemData")) :: any
+local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
 local RaceData = require(Eldoria:WaitForChild("RaceData")) :: any
 local Transit = require(script.Parent.Transit)
 local TransitRecord = require(script.Parent.TransitRecord)
@@ -87,6 +88,10 @@ function TransitWorld.get(): any
 			return RaceData.Get(race) ~= nil
 		end,
 		getRace = TransitWorld.raceOf,
+		setArrivalPending = function(player: Player, pending: boolean)
+			player:SetAttribute(LoadReadiness.ARRIVAL_PENDING_ATTRIBUTE, pending)
+		end,
+		applyRace = TransitWorld.applyRace,
 		notify = function(player: Player, text: string, color: string)
 			if player.Parent == Players then
 				(Eldoria :: any).Remotes.Notify:FireClient(player, text, color)
@@ -118,6 +123,15 @@ function TransitWorld.raceOf(player: Player): string?
 	end
 	local ok, race = pcall(bridge.Invoke, bridge, player)
 	return if ok and type(race) == "string" then race else nil
+end
+
+-- A race that arrived after the profile was applied; the same bridge as the profile load. HasSavedRace
+-- then keeps the race selection closed.
+function TransitWorld.applyRace(player: Player, race: string)
+	local bridge = ServerStorage:FindFirstChild("EldoriaSetRace")
+	assert(bridge and bridge:IsA("BindableEvent"), "EldoriaSetRace bridge missing")
+	bridge:Fire(player, race)
+	player:SetAttribute("HasSavedRace", true)
 end
 
 return TransitWorld

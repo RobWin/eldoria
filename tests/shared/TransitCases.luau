@@ -101,6 +101,9 @@ end
 -- One server with its own Transit. teleportMode: "ok", "throw" or "hang".
 local function newServer(ctx: any, w: any, placeId: number, serverId: string): any
 	local s: any = { present = {}, sent = {}, notes = {}, warnings = {}, teleportMode = "ok", studio = false }
+	s.races = {} -- [player] = race; the player has "Elf" unless s.noRace
+	s.pending = {} -- [player] = published attribute
+	s.events = {}
 	local ids = 0
 	s.transit = ctx.Transit.new({
 		store = { update = w.update },
@@ -126,6 +129,9 @@ local function newServer(ctx: any, w: any, placeId: number, serverId: string): a
 		sleep = w.sleep,
 		newId = function()
 			ids += 1
+			if s.idFault then
+				error("no id")
+			end
 			return serverId .. "-id" .. ids
 		end,
 		serverId = serverId,
@@ -145,8 +151,16 @@ local function newServer(ctx: any, w: any, placeId: number, serverId: string): a
 		isValidRace = function(race: string)
 			return race == "Elf"
 		end,
-		getRace = function()
-			return "Elf"
+		getRace = function(player: any)
+			return s.races[player] or (if s.noRace then nil else "Elf")
+		end,
+		setArrivalPending = function(player: any, pending: boolean)
+			s.pending[player] = pending
+			table.insert(s.events, "pending=" .. tostring(pending))
+		end,
+		applyRace = function(player: any, race: string)
+			s.races[player] = race
+			table.insert(s.events, "race=" .. race)
 		end,
 		notify = function(_player: any, text: string)
 			table.insert(s.notes, text)
@@ -503,9 +517,9 @@ local cases: { Case } = {
 					hub.transit.teleportFailed(player, hub.lastNonce(), "flooded")
 					hub.transit.teleportFailed(player, hub.lastNonce(), "flooded")
 				end,
-				["nothing happens until the watchdog"] = function(w, hub, player)
+				["an accepted teleport never happens"] = function(w, hub, player)
 					hub.depart(player)
-					w.advance(27)
+					w.advance(ctx.Transit.TELEPORT_WATCHDOG_SECONDS - 2)
 					eq(hub.usable(player), 0, "still locked")
 				end,
 				["TeleportAsync never returns"] = function(_, hub, player)
@@ -709,7 +723,7 @@ local cases: { Case } = {
 			w.advance(31)
 			eq(#realm.sent, 1, "retried")
 			-- The teleport is slow: the watchdog tries again, then the FIRST teleport completes.
-			w.advance(70)
+			w.advance(200)
 			assert(#realm.sent >= 2, "watchdog retry")
 			eq(realm.sent[1].nonce, realm.lastNonce(), "one nonce for the whole trip")
 			local hub = newHub(ctx, w)
@@ -758,11 +772,181 @@ local cases: { Case } = {
 			local back = newPlayer()
 			hub.join(back)
 			eq(arrive(w, hub, back, realm.lastNonce())().status, "claimed", "claimed")
-			w.advance(100) -- the realm still sees the player and retries
+			w.advance(200) -- the realm still sees the player and retries
 			eq(next(realm.returns.freeze(player)), nil, "the realm copy is gone")
 			assert(realm.lastNonce() ~= realm.sent[1].nonce, "a new, empty trip")
 			eq(next(w.store[tostring(USER)].stash), nil, "nothing is sent twice")
 			eq(hub.usable(back), 12, "one copy")
+		end,
+	},
+	{
+		name = "transit watchdog: 30 s until the teleport call returns, then 150 s; a retry timer is not replaced",
+		run = function(ctx)
+			eq(ctx.Transit.WATCHDOG_SECONDS, 30, "before the call returned")
+			eq(ctx.Transit.TELEPORT_WATCHDOG_SECONDS, 150, "after it returned")
+			assert(
+				ctx.Transit.TELEPORT_WATCHDOG_SECONDS + 30 < ctx.Record.TTL_SECONDS,
+				"within the record's life"
+			)
+
+			-- Accepted: a slow load is not taken back after 30 s.
+			local w, hub, player = hubWithWood(ctx)
+			hub.depart(player)
+			w.advance(149)
+			assert(hub.transit.isTravelling(player), "still travelling")
+			w.advance(2)
+			assert(not hub.transit.isTravelling(player), "taken back after 150 s")
+
+			-- The call never returns: the short watchdog stays.
+			w, hub, player = hubWithWood(ctx)
+			hub.teleportMode = "hang"
+			hub.depart(player)
+			w.advance(29)
+			assert(hub.transit.isTravelling(player), "still travelling")
+			w.advance(2)
+			assert(not hub.transit.isTravelling(player), "taken back after 30 s")
+
+			-- The attempt fails during the yield (watchdog or TeleportInitFailed) and the call returns late.
+			for _, byEvent in ipairs({ true, false }) do
+				local world = newWorld()
+				local realm = newRealm(ctx, world)
+				local traveller = newPlayer()
+				realm.join(traveller)
+				arrive(world, realm, traveller, nil)
+				realm.teleportMode = "hang"
+				local departing = coroutine.create(function()
+					realm.transit.depart(traveller, HUB, { persistent = true })
+				end)
+				assert(coroutine.resume(departing))
+				eq(#realm.sent, 1, "first attempt")
+				if byEvent then
+					realm.transit.teleportFailed(traveller, realm.lastNonce(), "flooded")
+				else
+					world.advance(30)
+				end
+				realm.teleportMode = "ok"
+				world.advance(1)
+				assert(coroutine.resume(departing)) -- send returns without an error
+				eq(#realm.sent, 1, "no new attempt yet")
+				world.advance(5)
+				eq(#realm.sent, 2, "the retry still comes after 5 s")
+				world.advance(140)
+				eq(#realm.sent, 2, "and has its own long watchdog")
+			end
+		end,
+	},
+	{
+		name = "transit arrival: pending is published at once and cleared on every outcome",
+		run = function(ctx)
+			local function start(faults: any, nonceOf: ((string) -> any)?): (any, any, any)
+				local w, hub, player = hubWithWood(ctx)
+				hub.depart(player)
+				local realm = newRealm(ctx, w)
+				local traveller = moveTo(hub, realm, player)
+				w.faults = faults
+				local nonce = hub.lastNonce()
+				arrive(w, realm, traveller, if nonceOf then nonceOf(nonce) else nonce)
+				eq(realm.events[1], "pending=true", "published first")
+				return w, realm, traveller
+			end
+			local _, realm, traveller = start({})
+			eq(realm.pending[traveller], false, "claimed")
+			_, realm, traveller = start({}, function()
+				return nil
+			end)
+			eq(realm.pending[traveller], false, "no nonce")
+			_, realm, traveller = start({}, function()
+				return "guess"
+			end)
+			eq(realm.pending[traveller], false, "refused")
+			local w
+			w, realm, traveller = start({ "error", "error", "error", "error" })
+			w.advance(5)
+			eq(realm.pending[traveller], true, "still trying")
+			w.advance(5)
+			eq(realm.pending[traveller], false, "store down")
+		end,
+	},
+	{
+		name = "transit arrival: a late race is applied before pending ends, and never over a chosen race",
+		run = function(ctx)
+			local function late(chosen: string?): (any, string)
+				local w, hub, player = hubWithWood(ctx)
+				hub.depart(player)
+				local realm = newRealm(ctx, w)
+				realm.noRace = true
+				local traveller = moveTo(hub, realm, player)
+				w.faults = { "hang" }
+				local result = arrive(w, realm, traveller, hub.lastNonce())
+				w.advance(5)
+				assert(result().status == "pending" and result().race == nil, "the join went on")
+				eq(realm.pending[traveller], true, "pending")
+				realm.races[traveller] = chosen
+				w.unhang()
+				eq(realm.pending[traveller], false, "resolved")
+				eq(realm.returns.freeze(traveller).Wood, 30, "stash delivered")
+				return realm.races[traveller], table.concat(realm.events, ",")
+			end
+			local race, events = late(nil)
+			eq(race, "Elf", "applied")
+			eq(events, "pending=true,race=Elf,pending=false", "order")
+			race, events = late("Orc")
+			eq(race, "Orc", "kept")
+			eq(events, "pending=true,pending=false", "not applied")
+
+			-- In time: the caller applies the race, not the protocol.
+			local w, hub, player = hubWithWood(ctx)
+			hub.depart(player)
+			local realm = newRealm(ctx, w)
+			realm.noRace = true
+			local traveller = moveTo(hub, realm, player)
+			eq(arrive(w, realm, traveller, hub.lastNonce())().race, "Elf", "returned")
+			eq(realm.races[traveller], nil, "not applied twice")
+		end,
+	},
+	{
+		name = "transit arrival: an error while arriving never blocks a departure for good",
+		run = function(ctx)
+			-- Before the claim starts.
+			local w = newWorld()
+			local realm = newRealm(ctx, w)
+			local player = newPlayer()
+			realm.join(player)
+			realm.idFault = true
+			local result = arrive(w, realm, player, "some-nonce")
+			eq(result().status, "error", "reported")
+			eq(realm.pending[player], false, "not pending")
+			realm.idFault = false
+			local ok, code = realm.transit.depart(player, HUB, { persistent = true })
+			assert(ok, "departs: " .. code)
+
+			-- Inside the claim: the stash is still claimable, so the departure claims it first.
+			local w2, hub2, player2 = hubWithWood(ctx)
+			hub2.depart(player2)
+			local realm2 = newRealm(ctx, w2)
+			realm2.noRace = true
+			local traveller = moveTo(hub2, realm2, player2)
+			local userId = traveller.userId
+			traveller.userId = nil
+			setmetatable(
+				traveller,
+				{
+					__index = function()
+						error("no user id")
+					end,
+				} :: any
+			)
+			local result2 = arrive(w2, realm2, traveller, hub2.lastNonce())
+			w2.advance(1)
+			eq(result2().status, "error", "reported")
+			eq(realm2.pending[traveller], false, "not pending")
+			setmetatable(traveller, nil :: any)
+			traveller.userId = userId
+			ok, code = realm2.transit.depart(traveller, HUB, { persistent = true })
+			assert(not ok and code == "arriving", "claims first")
+			eq(realm2.returns.freeze(traveller).Wood, 30, "nothing lost")
+			eq(realm2.races[traveller], "Elf", "the race came with it")
+			assert(realm2.transit.depart(traveller, HUB, { persistent = true }), "then departs")
 		end,
 	},
 	{
@@ -1195,6 +1379,13 @@ local cases: { Case } = {
 					assert(not has(text, banned), path .. " must not use " .. banned)
 				end
 			end
+			assert(
+				has(world, "player:SetAttribute(LoadReadiness.ARRIVAL_PENDING_ATTRIBUTE, pending)"),
+				"pending is a player attribute"
+			)
+			local fireAt = string.find(world, "bridge:Fire(player, race)", 1, true)
+			local savedAt = string.find(world, 'player:SetAttribute("HasSavedRace", true)', 1, true)
+			assert(fireAt and savedAt and fireAt < savedAt, "a late race goes through the race bridge")
 			local saves = ctx.read("src/server/EldoriaPersistence.server.luau")
 			assert(
 				has(saves, "if placeBoot.transit then require(script.Parent.TransitWorld) else nil"),

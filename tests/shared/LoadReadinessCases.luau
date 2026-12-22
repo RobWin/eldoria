@@ -398,6 +398,65 @@ local cases: { Case } = {
 			check(not has(bridge, "EldoriaLoadState") and not has(bridge, "LoadReadiness"), "bridge ungated")
 		end,
 	},
+	{
+		name = "race selector: never in a realm or with a race, hidden until loaded and nothing is pending",
+		run = function(s)
+			local r = s.rules
+			check(r.ARRIVAL_PENDING_ATTRIBUTE == "EldoriaArrivalPending", "attribute name")
+			for _, state in ipairs({ "none", "Loading", "Ready", "Failed" }) do
+				for _, saved in ipairs({ true, false }) do
+					for _, pending in ipairs({ true, false }) do
+						check(r.raceSelector("realm", state, saved, pending) == "never", "realm")
+					end
+				end
+			end
+			check(r.raceSelector("realm", nil, nil, nil) == "never", "realm before any attribute")
+			for _, role in ipairs({ "hub", "sandbox" }) do
+				check(r.raceSelector(role, nil, nil, nil) == "wait", "nothing published yet")
+				check(r.raceSelector(role, "Loading", false, false) == "wait", "loading")
+				check(r.raceSelector(role, "Failed", false, false) == "wait", "failed: a choice is refused")
+				check(r.raceSelector(role, "Ready", false, true) == "wait", "a race may still arrive")
+				check(r.raceSelector(role, "Ready", false, false) == "show", "no race")
+				check(r.raceSelector(role, "Ready", nil, nil) == "show", "no race, no transit here")
+				check(r.raceSelector(role, "Ready", true, false) == "never", "race known")
+				check(
+					r.raceSelector(role, "Ready", true, true) == "never",
+					"late race, pending not cleared yet"
+				)
+			end
+		end,
+	},
+	{
+		name = "race selector wiring: the client follows the attributes; the server refuses a choice in a realm",
+		run = function(s)
+			local client = s.read("src/client/EldoriaRaceUI.client.luau")
+			local realmAt = string.find(client, 'if role == "realm" then\n\treturn\nend\n', 1, true)
+			local guiAt = string.find(client, "Instance.new(", 1, true)
+			check(realmAt and guiAt and realmAt < guiAt, "a realm builds no screen")
+			check(has(client, "LoadReadiness.raceSelector("), "shared decision")
+			check(has(client, "player:GetAttributeChangedSignal(name):Connect(refresh)"), "reacts to changes")
+			check(
+				has(
+					client,
+					'{ LoadReadiness.ATTRIBUTE, "HasSavedRace", LoadReadiness.ARRIVAL_PENDING_ATTRIBUTE }'
+				),
+				"all three attributes"
+			)
+			check(not has(client, "os.clock() + 8"), "no one-shot timeout")
+
+			local race = s.read(RACE)
+			check(
+				has(race, 'local isRealm = PlaceConfig.role(game.PlaceId, game.GameId) == "realm"'),
+				"role from PlaceConfig"
+			)
+			local selectBody = slice(race, "Remotes.SelectRace.OnServerEvent:Connect(", "\nend)\n")
+			local refuseAt = string.find(selectBody, "if isRealm then", 1, true)
+			local setAt = string.find(selectBody, "selectedRaces[player] = raceId", 1, true)
+			check(refuseAt and setAt and refuseAt < setAt, "refused before any change")
+			local bridge = slice(race, "setRaceEvent.Event:Connect(function(player, raceId)", "\nend)\n")
+			check(not has(bridge, "isRealm"), "the bridge works in a realm")
+		end,
+	},
 }
 
 return cases

@@ -48,6 +48,12 @@ function BowTestKit.shouldGrant(isStudio: boolean): boolean
 	return BowConfig.isEnabled(isStudio)
 end
 
+-- Not in the hub or a realm: there the kit counts as carried items, so a realm run or a gate would
+-- refuse the player with "not_empty".
+function BowTestKit.grantsInRole(role: any): boolean
+	return role == "sandbox"
+end
+
 function BowTestKit.newGranter(deps: Deps)
 	-- The session entry IS the "already granted" flag; it lives until release (PlayerRemoving).
 	local sessions: { [any]: Session } = {}
