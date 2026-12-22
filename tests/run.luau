@@ -1159,6 +1159,41 @@ for _, case in ipairs(require("./shared/ExpeditionPrototypeCases")) do
 	table.insert(suites, { case = case, subject = expeditionPrototypeSubject })
 end
 
+-- Gated extraction-run test slice (EXPEDITION-DESIGN 5a, interim, non-durable): pure stash and
+-- controller with injected ports; the real ExpeditionRun and the adapter's deathDrop are used.
+local expeditionConfig = luau.load(fs.readFile("src/shared/Eldoria/ExpeditionConfig.luau"), {
+	debugName = "ExpeditionConfig",
+	injectGlobals = true,
+})()
+local expeditionStash = luau.load(fs.readFile("src/server/ExpeditionStash.luau"), {
+	debugName = "ExpeditionStash",
+	injectGlobals = true,
+})()
+local runController = luau.load(fs.readFile("src/server/RunController.luau"), {
+	debugName = "RunController",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/ExpeditionStashCases")) do
+	table.insert(suites, { case = case, subject = expeditionStash })
+end
+for _, case in ipairs(require("./shared/ExpeditionWiringCases")) do
+	table.insert(suites, { case = case, subject = { read = fs.readFile } })
+end
+for _, case in ipairs(require("./shared/RunControllerCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			RunController = runController,
+			ExpeditionRun = expeditionRun,
+			ExpeditionStash = expeditionStash,
+			ExpeditionConfig = expeditionConfig,
+			deathDrop = function(projection)
+				return survivorCoreAdapter.deathDrop(projection, survivorCoreAdapter.STARTER_TOOLS)
+			end,
+		},
+	})
+end
+
 -- Pure telemetry core (#19, ADR 0023); fake adapter and clock, not wired, no AnalyticsService.
 local telemetryEvents = luau.load(fs.readFile("src/server/TelemetryEvents.luau"), {
 	debugName = "TelemetryEvents",
