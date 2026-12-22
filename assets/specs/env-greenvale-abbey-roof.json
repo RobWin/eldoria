@@ -102,5 +102,5 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
   "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Place at nave x = a bay with intact arcades on both sides (first bay: 16 studs), y = 0, z = 6.4 m / 22.9 studs; plates then sit on the wall centres at 9.6 m on posts hidden in the walls. Broken bays need it left off. Seating untested in Studio."
+  "notes": "Place at nave x = a bay with intact arcades on both sides (first bay: 16 studs), y = 0, z = 6.4 m / 22.9 studs; plates then sit on the wall centres at 9.6 m on posts that show about 1.2-1.5 m above the walls. Broken bays need it left off. Seating untested in Studio."
 }

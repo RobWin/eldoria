@@ -559,14 +559,14 @@ def _beam(a, name, y0, z0, y1, z1, x, w, mat):
 
 
 def build_abbey_roof():
-    """Roof remnant for the nave: two trusses, purlins and patches of slate. Base z=0 sits on the arcade wall tops."""
+    """Roof remnant for the nave: two trusses, purlins and patches of slate. Base z=0 is at 6.4 m nave height; the plates sit on posts above the arcade walls."""
     b = Build("env-greenvale-abbey-roof", "Greenvale Abbey Roof Remnant", max_tris=1500, xy_tol=100.0,
-              props={"eldoria_poi": "Sunken Abbey", "eldoria_origin_note": "ROOT = forward-most lower corner; base is the wall-top plate"})
+              props={"eldoria_poi": "Sunken Abbey", "eldoria_origin_note": "ROOT = forward-most lower corner; z = 0 is the foot of the seat posts (6.4 m nave height)"})
     a = b.a
     oak, tim, moss, slate = G("oak"), G("oak_dark"), G("moss"), S("slate")
     W, RISE, mid = D2, 3.0, D2 / 2
     # The plates sit on the arcade wall centres (nave y = MOD/2 and 2.5 MOD). Intact wall tops vary between
-    # 6.4 and 9.5 m, so the roof stands on posts from z = 0 (= 6.4 m in the nave) that hide inside the walls.
+    # 6.4 and 9.5 m, so the roof stands on posts from z = 0 (= 6.4 m in the nave) that are partly visible (about 1.2-1.5 m) above the walls.
     SEAT, Y0 = 3.2, MOD / 2
     mk = b.new_parts()
     for y in (0.0, W):
@@ -600,7 +600,7 @@ def build_abbey_roof():
     return b, {"description": "Greenvale Sunken Abbey roof remnant: oak trusses with a broken rafter, purlins and slate patches over one nave module.",
                "max_triangles": 1500, "generator": "tools/gen/greenvale_hero.py (greenvale_landmarks.build_abbey_roof)",
                "pivot": "ROOT = nave grid corner of the bay (x = bay start, y = 0), z = 0 at 6.4 m nave height",
-               "notes": "Place at nave x = a bay with intact arcades on both sides (first bay: 16 studs), y = 0, z = 6.4 m / 22.9 studs; plates then sit on the wall centres at 9.6 m on posts hidden in the walls. Broken bays need it left off. Seating untested in Studio."}
+               "notes": "Place at nave x = a bay with intact arcades on both sides (first bay: 16 studs), y = 0, z = 6.4 m / 22.9 studs; plates then sit on the wall centres at 9.6 m on posts that show about 1.2-1.5 m above the walls. Broken bays need it left off. Seating untested in Studio."}
 
 
 def build_abbey_crypt():
