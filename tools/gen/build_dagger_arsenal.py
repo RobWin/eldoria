@@ -9,8 +9,8 @@ src/ edits. Runs inside Blender's bundled Python only (PYTHONDONTWRITEBYTECODE=1
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
       --python tools/gen/build_dagger_arsenal.py -- --only eldoria-weapon-dagger-human-v1 [--force] [--single-bake]
 
-Current PARAMS: human (baselard) and elf. The other six peoples (dwarf, orc, goblin, bandit, undead, tusk)
-are added later by PARAMS entries only; every geometry feature below is an OPTIONAL key:
+PARAMS: human (baselard), elf, dwarf, orc, goblin, bandit, undead, tusk. Further peoples are added by
+PARAMS entries only; every geometry feature below is an OPTIONAL key:
 
   blade.bend     ((y_local, z_offset), ...)  Catmull-Rom z-offset of the blade centre line (curved / bent blades)
   blade.teeth    dict(side=-1|0|1, table=((y_local, dz), ...))  edge notches/teeth added to the half width
