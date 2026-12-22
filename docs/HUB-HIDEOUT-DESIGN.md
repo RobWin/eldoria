@@ -369,3 +369,79 @@ Test plan (per slice, before or with code): pure Lune tests with fake clock/RNG 
 10. **Lobby population:** public lobby servers shared by all races, or a lobby per region/language?
 11. **Death-mode choice location:** at the hideout door or realm gate? (EXPEDITION-DESIGN Q16 says in the settlement.)
 12. **Player housing exterior:** is the hideout a house, a cave, or race-specific? The Slice 0 scene builds a shared timber lodge/cave hybrid that can be re-themed.
+
+---
+
+## 13. Alternative concept: "Homeland" (persistent plot world)
+
+Owner idea (2026-12-22, relayed): the Hub is a huge standalone persistent world; each player buys a plot of land at the start and later buys more land for a house, a castle, more storage; land is sold as Robux packages. Sections 1-12 remain the baseline ("Private Hideout"). Everything here is design only; purchases and saves stay off until #12 and the receipt work (#16).
+
+### 13.1 How plots work on Roblox
+
+One place cannot be one shared world for all players: a server holds a bounded number of players (place setting), memory and replication are per server, and StreamingEnabled only helps one server's view. So "one huge world" is really **many identical district servers** that look like one world.
+
+- **District (shard) = one server instance** of the Hub place with a fixed plot grid (proposal 5x5 = 25 plots, 12-25 online at a time). A server only loads plots whose owners are present; the rest show an **offline preview**: a cheap low-detail silhouette (or a baked snapshot of the house shell) read from a small render snapshot, not the full build.
+- **Placement of players:** a joining player is routed to their own district via `TeleportAsync` with a reserved server per district or via a MemoryStore district directory `district -> {serverId, freePlots, members}`. Friends/guild/party are placed in the same district through that directory (join-by-friend, guild district key); a new player goes to the least-full open district or a fresh one.
+- **Plot assignment:** each player owns `plotId = {districtId, cell}`. Plots must be persistent while owned: the district is a *reserved server per district* (stable access code in a district registry), so a district keeps its identity and neighbours. If a district is empty, no server runs; data stays in profiles. Registry in MemoryStore is only a cache; the durable registry needs a DataStore (#12).
+- **Load/unload:** when the owner joins, the server builds their plot from the profile (same builder as section 8.1). On leave, it removes the live build and keeps only the preview snapshot (published by the owner's last server).
+- **Rights:** owner-only build and storage; visitors walk, look, emote. Optional per-plot visitor list (friends, party). No cross-plot item moves.
+- **Visiting:** teleport to the owner's district if online (directory lookup), or view the offline preview in a "showroom" instance. Cross-district visits cost a teleport; hence friends are co-located by default.
+- **Raid teleport** works as in section 8.2 from a district's gate area; the lobby plaza can be the district's shared central square.
+- **Hard limits to verify before building:** player cap per server, `ReserveServer` and MemoryStore quotas, teleport rate limits (open item in OBSERVABILITY section 9).
+
+### 13.2 Build system limits
+
+- **Grid snapping only:** a plot is a grid of cells (proposal 4x4 m); pieces snap to cells and 90 degree rotation. No client-created Parts: the client sends `PlacePiece(opId, plotId, pieceDefId, cell, rot)`; the server validates definition, cell inside plot, no overlap, ownership, budget, rate limit and revision, then spawns the prefab (like decor slots, section 3.5, but free cells instead of fixed markers).
+- **Budgets per plot:** instance budget (sum of `cost` in piece definitions, not raw Part counts), a piece count cap, a height cap, and a light/particle cap. Budget grows with plot level (sold/earned, see 13.3). Pieces are prefabs from a reviewed catalogue (ADR 0012), never uploaded meshes.
+- **Per-district budget** too: total live instances per server stays below a bounded value; if exceeded, far plots drop to preview.
+- **Structural rules:** pieces are data (`PieceDef { id, footprint, cost, category }`); a plot is a list `{pieceId, cell, rot}` plus revision, persisted as compact data (chunks per plot to stay within DataStore size limits).
+- **Cost of the model:** collisions, pathing (NPCs), streaming and cheating surface are larger than the hideout; needs profiling (ADR 0008/0014) before choosing sizes.
+
+### 13.3 Land tiers and what is sold (fair)
+
+| Tier | Land | Includes (proposal) | Free path |
+| --- | --- | --- | --- |
+| Starter plot | 1 plot | Cabin shell, stash tab 1, 40 budget | Free for everyone |
+| Garden | +1 adjacent plot | Outdoor decor slots, +budget | Earnable (gold, materials, milestone) |
+| Estate | 2x2 plots | Hall/trophy room kit, +tabs | Earnable late; paid shortcut |
+| Castle | 3x3 plots | Castle kit, armory, many displays | Earnable via long milestones; paid shortcut |
+
+- **Sold:** land size, storage tabs/rows, build budget, decor and castle kits (all as direct sale, no random boxes; PolicyService rules of 5.2 apply if ever randomised). **Never sold:** anything that raises raid power, extra loot, or faster gear (QR-019, FR-007).
+- **Free path must reach the same endpoints:** every paid land/budget step has a gold + materials + milestone equivalent; Robux only shortens time. State this on the shop card (FR-052).
+- **No fake scarcity:** do not sell "limited land" if plots are unlimited (districts can be added). If a district is full, the player is placed in a new one. Any limit (e.g. adjacent plots taken) must be real and shown: adjacency is a real constraint, so reserve expansion room at plot assignment (each starter plot gets guaranteed adjacent cells) so a purchase never fails because a neighbour moved in.
+- **Refunds/abuse:** receipts idempotent (5.3); chargeback/refund handling is an open question (revoke cosmetic kits, never revoke earned items); a purchase made while storage would be lost is blocked, not charged; mismatch between receipt and entitlement is retried, never double-granted.
+- **Inactive plots:** after a long inactivity (proposal 12 months) the build is archived to the profile and the plot cell is released; the owner keeps the entitlement and gets a new cell in a district on return. Never delete purchased entitlements; stash content is never freed by inactivity (needs owner decision and legal check for data retention).
+
+### 13.4 Fairness and moderation
+
+- No user-authored meshes, textures, decals or free text signs; names/greeting only through `TextService` filtering; titles from a list. This limits offensive builds to arrangements of reviewed pieces.
+- Still possible: offensive arrangement (shapes, symbols). Mitigations: report button on plots, server-side rate-limited `Report(plotId)`, hide-plot action for moderators (ConfigService kill switch), pre-defined layout validators (no giant text-like shapes is hard; accept manual moderation).
+- Griefing: owner-only build rights, visitors cannot affect plot or neighbours; plot borders are walls/hedges; no free-form terrain edits.
+- Safety for minors and policy: no chat-based plot trading; paid items obey `IsPaidItemTradingAllowed`; land is not tradable.
+
+### 13.5 Comparison and recommendation
+
+| Criterion | Private Hideout (baseline) | Homeland |
+| --- | --- | --- |
+| Feel | Cosy, personal, instanced | Social, visible progress, "my land" |
+| Complexity | Medium: one interior, fixed slots | High: districts, directory, free grid builder, budgets |
+| Servers | Reserved server per owner, small | Persistent district servers, directory, plot streaming |
+| Performance | Easy: one small interior | Hard: many builds, offline previews, per-district budget |
+| Exploits/moderation | Small surface (slots) | Large (placement, griefing, offensive builds) |
+| Monetization | Cosmetics, tabs; limited | Strong (land, kits), but pay-to-expand pressure and fairness risk |
+| Fit to extraction loop | Good: prepare, stash, leave | Medium: risk of building overshadowing raids |
+| #12 dependency | Hideout profile section | Same plus district registry, plot persistence, larger data |
+| Time to first playable | Short (slice 0-3) | Long |
+
+**Recommendation:** ship the **Private Hideout** first and design its data and slot model so that it grows into plots later: hideout levels map to plot tiers, decor slots are the fixed-cell predecessor of the free grid, `PieceDef` reuses `DecorDef`. Add a **district lobby** as a second step: a shared plaza (the lobby) where hideout entrances are visible, with friend/guild co-location through the MemoryStore directory. Postpone free-grid building and sold land until profiling and moderation capacity exist. Reason: the loop is extraction; the Hub must stay light and cheap, and the plot world multiplies exploit, moderation and server cost without improving the raid loop. If the owner still wants Homeland, build it in the order: districts and directory with fake data -> plot grid with fixed starter cabin -> piece catalogue with server validation -> expansion tiers (earnable first) -> paid packs (after #12/#16).
+
+### 13.6 What stays design-only until #12
+
+Plot ownership and registry persistence, plot/piece persistence, all land and kit purchases and entitlements, refunds, inactivity archiving, cross-district visits with real data. Buildable earlier: the Hub scene (works for either concept: lobby plaza plus a starter plot/hideout shell), grid and budget validation as pure rules with Lune tests, directory/queue logic against fakes.
+
+### 13.7 Added open questions
+
+13. Homeland or Hideout first (recommended: Hideout, with plot-ready data)?
+14. If Homeland: district size (plots, players), and whether neighbours matter socially (guild districts)?
+15. Is paid land acceptable if the same land is earnable? What inactivity period and what happens to purchased land on a refund?
+16. Is manual moderation capacity available for offensive builds, or must builds be limited to pre-composed kit layouts?
