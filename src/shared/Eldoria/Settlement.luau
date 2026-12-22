@@ -1,8 +1,8 @@
 --!strict
 --[[
-	Eldoria - Settlement stash and first upgrade (pure, UNWIRED, PROVISIONAL; issue #2).
+	Eldoria - Settlement stash and first upgrade (pure, PROVISIONAL; issue #2).
 
-	No Roblox services, no require of other modules. Nothing in the game calls this module yet,
+	No Roblox services, no require of other modules. Its only caller is SettlementSession (session-only),
 	nothing is saved, and no persisted format is committed to until #12 (persistence authority)
 	and #24/#30 are decided. Save writes are OFF repo-wide.
 

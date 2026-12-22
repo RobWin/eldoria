@@ -164,6 +164,23 @@ for _, case in ipairs(require("./shared/SettlementCases")) do
 	})
 end
 
+-- Settlement session (session-only chest, #2): fake port around the real Settlement rules.
+local settlementSession = luau.load(fs.readFile("src/shared/Eldoria/SettlementSession.luau"), {
+	debugName = "SettlementSession",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/SettlementSessionCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			sessionModule = settlementSession,
+			settlement = settlement,
+			getItem = catalog.Get,
+			read = fs.readFile,
+		},
+	})
+end
+
 -- GridInventory (pure grid core) is owned by a parallel change; wired when the module exists.
 if
 	fs.isFile("src/shared/Eldoria/GridInventory.luau") and fs.isFile("tests/shared/GridInventoryCases.luau")
