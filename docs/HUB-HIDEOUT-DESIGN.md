@@ -628,3 +628,76 @@ Easter eggs carry `EasterEgg` with `EggId` and `Hint` attributes; there is no di
 ### 18.3 Verification limits
 
 Edit-mode screenshots only; no playtest, no walkability or streaming check of the new props. Camps sit on uneven terrain on a Part platform with a mud skirt; their positions were chosen by coordinates and probe heights, not tuned in play.
+
+---
+
+## 19. Streaming and performance (owner requirement, all places)
+
+Goal: the Hub loads fast at +-8000 studs with many players. State below is what is set in the draft place (version 14); nothing is measured yet.
+
+### 19.1 Applied in the place
+
+| Item | Setting |
+| --- | --- |
+| StreamingEnabled | on; `StreamingMinRadius` 128, `StreamingTargetRadius` 1536 (PC first), `StreamingIntegrityMode` PauseOutsideLoadedArea |
+| Spatial chunking | vegetation in 1,536 region folders (`Scenery/Veg/<cx>_<cz>`, 256-stud cells); districts, stations, landmarks and outskirts are separate top-level folders, so each district streams as its own unit |
+| Atomic | 48 buildings/props (departure halls, camps, gates, market quarters, landmarks, outskirts sites, lodge parts): they appear whole or not at all |
+| Persistent | only the 4 plaza realm gates (critical, always loaded) |
+| LOD | `LevelOfDetail = SLIM` on 8,530 static models (all vegetation, stations, landmarks, outskirts). SLIM is BETA and needs a published place with Team Create; the property accepts the value in Edit, but its effect is NOT verified. `Workspace.EnableSLIMAvatars` is not exposed in this Studio build |
+| Decor parts | 8,766 non-collidable parts set `CanQuery=false`, `CanTouch=false`, `CastShadow=false`; neon parts no shadows |
+| Lights | 112 point lights, all `Shadows=false`; fire 8, smoke 2, particle emitter 1 |
+| Billboard GUIs | `MaxDistance` capped at 300 studs (400 GUIs; plot labels) |
+
+### 19.2 Instance counts (Edit mode, Workspace)
+
+38,104 descendants; 17,237 models; 9,792 parts of which 1,026 collide/queryable and 967 cast shadows; 112 lights. Terrain is voxel data, not instances. About 8,500 vegetation models dominate the model count.
+
+### 19.3 Not done / to measure
+
+- No playtest, no MicroProfiler, no memory or load-time numbers; the radii are starting values to tune under load with many players.
+- Plots (168 `HomePlot` parts) and market stalls are not yet merged into fewer parts; if streaming cost shows up, merge static plot labels into one SurfaceGui atlas or stream plot content per shard.
+- Per-shard server separation (section 16.2) is the main scale lever; one server holds one district shard, not all +-8000 studs of players.
+- Rules for new content: group static decor in Models (not Folders), make decor non-collidable/non-queryable/no shadow, keep light and particle counts low, add critical items as Persistent only when needed.
+
+---
+
+## 20. Walking distances: gate plazas in every district and Hub fast travel (owner feedback 2026-12-22)
+
+The Hub is +-8000 studs; walking to the centre for every run is too far. Two measures: more gate plazas, and server-authoritative fast travel inside the Hub.
+
+### 20.1 Gate plazas (built in the draft place, version 16)
+
+| Station | Count | Gates | Queue boards | Party spot |
+| --- | --- | --- | --- | --- |
+| Central plaza | 1 | 4 (all realms) | 4 | 1 |
+| District gate plaza (N/E/S/W, formerly "Departure Hall") | 4 | 4 each = 16 | 16 | 4 |
+| Expedition camp (NE/NW/SE/SW) | 4 | 4 each = 16 | 16 | 4 (campfire) |
+| Total | 9 | 36 | 36 | 9 |
+
+All gates carry the tag `RealmGate` with `Realm`, `RealmPlaceId`, `Station` (`Plaza`, `District`, `Camp`), `DesignOnly=true` and a disabled prompt; every station feeds the same per-realm queue (section 18.1). Landing anchors: 36 `PortalAnchor` parts in `Hub/PortalAnchors` (one in front of each gate, same attributes), used as the arrival point for returns from a realm. Party spots carry `PartyMeetingSpot` (with `Station`, and `District` where applicable).
+
+Streaming: the four central gates are Persistent. District plazas and camps are Atomic models, not Persistent: persistence everywhere would load 36 gates for every player; the streaming radius already loads a plaza when the player is near. If a gate must be addressable from afar (queue state), keep that in server data, not in loaded parts.
+
+### 20.2 Fast travel inside the Hub (design, not built)
+
+Anchors exist as 10 parts tagged `FastTravelAnchor` in `Hub/FastTravel` with `AnchorId`, `Kind` (`Plaza`, `District`, `Camp`, `Hideout`), `Label`, `DesignOnly`: central plaza, 4 district gate plazas, 4 camps, and "My Camp" (`OwnerOnly`; the real camp location follows the player's private hideout, #129). Own plot/camp and plots are targets once ownership exists (#135).
+
+The map UI is NOT designed here. The navigation session owns the map (`docs/NAVIGATION-DESIGN.md`, branch `claude/laughing-elbakyan-418f8d`): the Hub only supplies data. Needed from it: Hub realm extents (+-8000) in `NavRealmData`, and the `FastTravelAnchor` parts exposed as POIs (that design's generator reads parts tagged `MapPoi`; either also tag anchors `MapPoi` or have the generator read `FastTravelAnchor`). Per that design, hidden extraction points are never drawn; Hub anchors are public.
+
+Server-authoritative flow (same intent -> validate -> plan -> commit shape as section 7):
+1. Client sends `{opId, anchorId}` only (never coordinates).
+2. Server validates: `anchorId` exists in server-side anchor data; player is in the Hub place; character alive; not in a party queue, not in a run, not being teleported; target is a safe-zone anchor; `OwnerOnly` anchors only for the owner; cooldown (proposal 20 s, short for plaza-to-plaza); rate limit; idempotent `opId`; one travel at a time.
+3. Server moves the character itself (`PivotTo` to the anchor landing point, streaming-safe via `StreamingEnabled` request or `Player:RequestStreamAroundAsync` first), then replicates the result. No client-driven teleport.
+4. Travel is blocked while the party is queued or in a run; a party leader's queue is cancelled explicitly, never implicitly.
+Hub is a safe zone (section 14), so there is no combat-escape concern here. Paid fast travel is not proposed (convenience only; owner decision if ever).
+
+### 20.3 Open question for the owner (Q25): opening the map "in a place" and teleporting to the neutral area
+
+The owner also wished to open the map while in a realm and teleport to the neutral area. Implications:
+- Teleporting out of a realm during a raid is an early leave: it bypasses extraction rules, lets players abandon a losing fight, and breaks risk/reward (loot at risk, ADR 0020 hardcore loss rules, FR extraction loop #1/#3).
+- Teleport commands are exploit targets (combat logging, escape from ambush, duplicating loot across servers).
+Options: (a) Hub-only fast travel, realms only left via extraction points (strict); (b) realm abort with a clear penalty (lose all raid loot, brief lockout, maybe a death-equivalent state), available only outside combat and after a delay; (c) free teleport out (not recommended).
+**Recommendation: (a) now, (b) later as an explicit "abort run" action with full loss of raid inventory, a channel time that cancels on damage or movement, and cooldown; never (c).** The map in a realm stays navigation help only, in line with the navigation design (no teleport button in realms).
+
+### 20.4 Not done / unverified
+Edit-mode screenshot of one gate plaza only; no walkability or playtest. Fast travel, queue, party and map integration are not implemented. District gate plazas sit on a widened slab and may need terrain flattening checks per district. Counts come from tag queries in Edit mode.
