@@ -768,7 +768,7 @@ The district gate plazas were raised by 1.6 to 3.6 studs, the landmark groups (c
 
 ---
 
-## 23. Round report: collision proofs, spawns, frame time, plaza dressing (draft place versions 24-25)
+## 23. Round report: collision proofs, spawns, frame time, plaza dressing (draft place versions 24-26)
 
 ### 23.1 Deterministic playtest results (server-side physics: `SetNetworkOwner(nil)`, character anchored while placed, released, `Humanoid:MoveTo`, auto-jump off)
 - **Market stalls:** all four districts: the character walking at the counter's front stopped about 0.55 studs from the counter face (character radius) and stayed -> **blocked**. (Earlier "passed through" readings were a sign error in my test: object-space +Z is the counter front.)
