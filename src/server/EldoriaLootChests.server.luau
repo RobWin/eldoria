@@ -10,6 +10,8 @@ local ServerStorage = game:GetService("ServerStorage")
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
 local ChestPlacement = require(ReplicatedStorage.Eldoria.ChestPlacement)
+local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
+local WeaponLoot = require(script.Parent.WeaponLoot)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 -- G2b-2b-2: the world grant bridge (BindableFunction created by EldoriaServer). Until it is found a
@@ -24,6 +26,9 @@ end)
 
 local CHEST_COOLDOWN = 180
 
+-- Not an item id: the one table entry that WeaponLoot.rollChestWeapon resolves to a weapon.
+local WEAPON_GROUP = "@weapon"
+
 -- Weighted loot table: {itemId, min, max, weight}
 local LOOT_TABLE = {
 	{ "Wood", 2, 5, 30 },
@@ -36,6 +41,7 @@ local LOOT_TABLE = {
 	{ "Moonpetal", 1, 2, 8 },
 	{ "Glowcap", 1, 2, 8 },
 	{ "MoonSalve", 1, 1, 4 },
+	{ WEAPON_GROUP, 1, 1, 4 }, -- placeholder weight (4 of 134)
 }
 
 local function rollLoot()
@@ -48,6 +54,13 @@ local function rollLoot()
 	for _, entry in ipairs(LOOT_TABLE) do
 		acc += entry[4]
 		if roll <= acc then
+			if entry[1] == WEAPON_GROUP then
+				local weaponId = WeaponLoot.rollChestWeapon(WeaponDefs.rows, math.random())
+				if weaponId == nil then
+					break -- empty pool: fall back to the first entry below
+				end
+				return weaponId, 1
+			end
 			return entry[1], math.random(entry[2], entry[3])
 		end
 	end

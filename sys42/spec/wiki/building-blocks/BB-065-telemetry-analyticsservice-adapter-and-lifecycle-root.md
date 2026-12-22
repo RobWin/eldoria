@@ -4,7 +4,7 @@ type: building-block
 title: Telemetry AnalyticsService adapter and lifecycle root
 status: draft
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 sources: ["[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: ["[[BB-060-pure-telemetry-core]]"]
 tags: ["building-block","observability","current-architecture"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-A thin adapter that forwards the four telemetry calls to an injected AnalyticsService with colon calls and enum mapping, an injectable lifecycle root (PlayerRemoving flush, cancellable periodic flush, BindToClose shutdown, idempotent stop) and a few-line server script that wires them to the pure core. Issue #19 second slice (ADR 0023 amendment 2). No gameplay hooks and no event emission.
+A thin adapter that forwards the four telemetry calls to an injected AnalyticsService with colon calls and enum mapping, an injectable lifecycle root (PlayerRemoving flush, cancellable periodic flush, BindToClose shutdown, idempotent stop) and a few-line server script that wires them to the pure core. Issue #19 second slice (ADR 0023 amendment 2). Gameplay hooks and event emission live in [[BB-070-telemetry-gameplay-hub-and-event-mapping]].
 
 ## Interfaces
 
@@ -33,4 +33,4 @@ Adapter and root are tested with fakes in Lune only. The server script `EldoriaT
 
 ## Open issues
 
-No gameplay event hook, no ConfigService kill switch and no hub exist yet; a published disposable experience is needed to verify real events (ADR 0023).
+No ConfigService kill switch exists yet (the hub and gameplay hooks are [[BB-070-telemetry-gameplay-hub-and-event-mapping]]); a published disposable experience is needed to verify real events (ADR 0023).

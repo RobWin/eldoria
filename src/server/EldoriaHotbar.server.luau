@@ -72,7 +72,10 @@ local function makeContext(inv)
 	}
 end
 
+local materialiseOverflowImpl -- assigned below findTool
+
 local function pushState(player, inv)
+	materialiseOverflowImpl(player, inv)
 	local state = states[player]
 	if not state then
 		return
@@ -142,6 +145,26 @@ local function applyEquip(player, itemId)
 	end
 	humanoid:EquipTool(tool)
 	return true
+end
+
+-- Owned tools that did not get a slot (more tools than slots) are materialised into the Backpack so the
+-- default Backpack UI, which the client re-enables while the server reports overflow, can equip them.
+-- No client assign path exists yet (issue #93); this keeps every obtainable weapon usable. Uses the same
+-- ledger-gated EldoriaEquipTool bridge; an existing Tool is never duplicated.
+materialiseOverflowImpl = function(player, inv)
+	local state = states[player]
+	if not state or not player.Character or not player:FindFirstChildOfClass("Backpack") then
+		return
+	end
+	local pinned = {}
+	for _, id in pairs(state.slots) do
+		pinned[id] = true
+	end
+	for _, itemId in ipairs(ownedToolIds(inv)) do
+		if not pinned[itemId] and not findTool(player, itemId) then
+			equipTool:Fire(player, itemId, true) -- spare: silent, not counted as equipped until used
+		end
+	end
 end
 
 local function handle(player, action)

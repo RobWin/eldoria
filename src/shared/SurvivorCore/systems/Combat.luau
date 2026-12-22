@@ -44,6 +44,29 @@ local lastSwing: { [Player]: number } = {}
 local drawStart: { [Player]: number } = {}
 local lastShot: { [Player]: number } = {} -- bow release rate limit (see onBowRelease)
 
+-- Optional per-instance melee damage (same shape as IncomingDamage.set). The resolver is server state only;
+-- anything but a finite number in [1, 10000] keeps the definition damage. Range and cooldown are not affected.
+local MAX_RESOLVED_DAMAGE = 10000
+local weaponResolver: ((player: any, tool: any, def: any, itemId: string) -> any)? = nil
+
+function Combat.setWeaponResolver(fn: ((player: any, tool: any, def: any, itemId: string) -> any)?)
+	assert(fn == nil or type(fn) == "function", "Combat.setWeaponResolver expects a function or nil")
+	weaponResolver = fn
+end
+
+local function resolveMeleeDamage(player: Player, tool: any, def: any, itemId: string): number
+	local base = tonumber(def.weaponDamage) or 10
+	if weaponResolver == nil then
+		return base
+	end
+	local ok, value = pcall(weaponResolver, player, tool, def, itemId)
+	-- NaN fails both comparisons.
+	if ok and type(value) == "number" and value >= 1 and value <= MAX_RESOLVED_DAMAGE then
+		return math.floor(value + 0.5)
+	end
+	return base
+end
+
 -- A client-supplied aim point must be a real, finite, sanely-bounded position. `typeof == "Vector3"`
 -- alone is not enough: a NaN/inf component defeats magnitude comparisons (every comparison against
 -- NaN is false), which would poison the arc simulation's raycasts.
@@ -72,8 +95,8 @@ local function isAlive(player: Player): boolean
 end
 
 -- The def for the player's equipped weapon (the held engine Tool's _ItemId → Items registry), or nil
--- if they're not holding a weapon of the wanted kind.
-local function equippedWeapon(player: Player, wantKind: string): (any?, string?)
+-- if they're not holding a weapon of the wanted kind. Third result: the held Tool.
+local function equippedWeapon(player: Player, wantKind: string): (any?, string?, any?)
 	local char = player.Character
 	local tool = char and char:FindFirstChildOfClass("Tool")
 	if not tool then
@@ -88,7 +111,7 @@ local function equippedWeapon(player: Player, wantKind: string): (any?, string?)
 	if kind ~= wantKind then
 		return nil, nil
 	end
-	return def, itemId
+	return def, itemId, tool
 end
 
 -- A clear raycast from one point to another, ignoring the attacker + target instances.
@@ -202,7 +225,7 @@ local function onMeleeSwing(player: Player)
 	if not isAlive(player) then
 		return
 	end
-	local def, itemId = equippedWeapon(player, "melee")
+	local def, itemId, tool = equippedWeapon(player, "melee")
 	if not def then
 		return
 	end
@@ -216,7 +239,7 @@ local function onMeleeSwing(player: Player)
 	lastSwing[player] = now
 
 	local range = tonumber(def.weaponRange) or tonumber(cfg.MeleeRange) or 8
-	local damage = tonumber(def.weaponDamage) or 10
+	local damage = resolveMeleeDamage(player, tool, def, itemId)
 	local hum, model = findMeleeTarget(player, range)
 	if hum and model then
 		applyDamage(player, model, hum, damage, itemId, "melee")
@@ -386,7 +409,11 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 	fireResult(player, { ok = true, source = "bow", hit = hit, path = path })
 end
 
-function Combat.start(_options: { [string]: any }?)
+-- Boot options: `options.bow == true` (strict boolean; "true", 1 and absent all stay closed) is the
+-- only way to create and listen on the BowDraw / BowRelease remotes (SC-03: no unused client-fireable
+-- bow handlers). Melee (CombatSwing) and CombatResult are always registered. The first call wins:
+-- a later start() returns early and never enables the bow path afterwards.
+function Combat.start(options: { [string]: any }?)
 	if started then
 		return
 	end
@@ -398,17 +425,19 @@ function Combat.start(_options: { [string]: any }?)
 	Remotes.event("CombatSwing").OnServerEvent:Connect(function(player)
 		onMeleeSwing(player)
 	end)
-	Remotes.event("BowDraw").OnServerEvent:Connect(function(player)
-		-- Validated like every other client-driven entry point: only a living player holding a bow
-		-- may open a draw (the timestamp feeds the release's damage scaling).
-		if not isAlive(player) or not equippedWeapon(player, "bow") then
-			return
-		end
-		drawStart[player] = os.clock()
-	end)
-	Remotes.event("BowRelease").OnServerEvent:Connect(function(player, targetPoint, clientAlpha)
-		onBowRelease(player, targetPoint, clientAlpha)
-	end)
+	if options ~= nil and options.bow == true then
+		Remotes.event("BowDraw").OnServerEvent:Connect(function(player)
+			-- Validated like every other client-driven entry point: only a living player holding a bow
+			-- may open a draw (the timestamp feeds the release's damage scaling).
+			if not isAlive(player) or not equippedWeapon(player, "bow") then
+				return
+			end
+			drawStart[player] = os.clock()
+		end)
+		Remotes.event("BowRelease").OnServerEvent:Connect(function(player, targetPoint, clientAlpha)
+			onBowRelease(player, targetPoint, clientAlpha)
+		end)
+	end
 
 	Players.PlayerRemoving:Connect(function(player)
 		lastSwing[player] = nil
