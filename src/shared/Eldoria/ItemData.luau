@@ -184,7 +184,7 @@ ItemData.Items = {
 		Description = "A staff of living Elderwood. +1 yield per harvest.",
 	},
 	-- Bow (docs/RANGED-ANIMATION.md slice 2, data only): ALL values are placeholders pending owner decisions.
-	-- Unreachable: no recipe, loot, starter or shop entry, and the port keeps the bow remotes closed.
+	-- Unreachable: no recipe, loot, starter or shop entry, and the bow remotes exist only in Studio.
 	Shortbow = {
 		Name = "Shortbow",
 		Type = "Tool",
