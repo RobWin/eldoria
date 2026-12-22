@@ -66,6 +66,7 @@ local expected = {
 	"src/shared/Eldoria/SurvivorCoreAdapter.luau",
 	"src/server/EldoriaSurvivorCorePort.luau",
 	"src/server/GroundBagService.luau",
+	"src/server/ResourceNodeService.luau",
 	"src/server/CodeWeaponVisual.luau",
 	"src/server/WeaponLoot.luau",
 	"tests/shared/WeaponLootCases.luau",

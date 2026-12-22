@@ -5,10 +5,11 @@
 -- shared/InventoryConfig, HarvestingConfig, InventoryTypes, systems/Inventory, systems/Harvesting, plus the
 -- Port's 19 Eldoria modules and EquipmentOwner. FAKES: Registries, Remotes (fake RemoteEvents in a fake
 -- SurvivorCoreRemotes folder), vendor ItemData.publish, SurvivalStats, EquipmentVisuals. math.random raises.
--- NOT covered: the respawn timer, prompt and yield bonus (EldoriaServer.server.luau; only the contract "_HP
--- back to 1 is harvestable again" is tested). Prompt mode has no range, line-of-sight, cooldown or ownership
--- check, so none is claimed here. No engine, replication or Studio runtime.
--- subject = { fakes = RobloxFakes, load(path, env?) -> module, Color3 }
+-- The "Node service" cases run the REAL src/server/ResourceNodeService.luau (prompt handler, range check,
+-- refusal notices, deplete/respawn) on top of that Port, with fake prompts, parts and timers.
+-- NOT covered: the production wiring in EldoriaServer.server.luau (text guard only). Port.harvest itself has no
+-- range, line-of-sight, cooldown or ownership check. No engine, replication or Studio runtime.
+-- subject = { fakes = RobloxFakes, load(path, env?) -> module, Color3, read(path) -> string }
 type Case = { name: string, run: (any) -> () }
 
 local VENDOR = "src/shared/SurvivorCore/"
@@ -273,6 +274,174 @@ local function started(s: any): any
 	return h
 end
 
+local NOTICE = {
+	loading = "Your inventory is not ready yet. Try again in a moment.",
+	dead = "You cannot harvest right now.",
+	range = "You are too far away.",
+	depleted = "This resource is depleted.",
+}
+
+-- The real ResourceNodeService on the real Port. n.root(player, position) places the character.
+local function nodeService(s: any): any
+	local F = s.fakes
+	local h = started(s)
+	local rules = s.load("src/shared/Eldoria/WorldGrantRules.luau")
+	local n: any = {
+		h = h,
+		notices = {}, -- { player, text, color }
+		fullNotices = {}, -- players
+		harvested = {}, -- { player, itemType, granted }
+		resyncs = 0,
+		timers = {}, -- { seconds, fn }
+		warnings = {},
+		loaded = {}, -- [player] = true: the session inventory exists
+		roots = {}, -- [player] = position
+		yields = 0, -- setYield calls
+		harvests = 0, -- Port.harvest calls
+	}
+	local module = s.load("src/server/ResourceNodeService.luau")
+	n.module = module
+	n.service = module.new({
+		adoptNode = h.port.adoptNode,
+		hasInventory = function(player: any): boolean
+			return n.loaded[player] == true
+		end,
+		harvestYield = function(base: any, toolBonus: any, raceBonus: any): number
+			return (base or 1) + (toolBonus or 0) + (raceBonus or 0)
+		end,
+		setYield = function(node: any, amount: any)
+			n.yields += 1
+			h.port.setYield(node, amount)
+		end,
+		harvest = function(node: any, player: any): (boolean, number, string?)
+			n.harvests += 1
+			return h.port.harvest(node, player)
+		end,
+		resync = function(_player: any)
+			n.resyncs += 1
+		end,
+		harvested = function(player: any, itemType: string, granted: number)
+			table.insert(n.harvested, { player = player, itemType = itemType, granted = granted })
+		end,
+		itemName = function(itemType: string): string
+			return "<" .. itemType .. ">"
+		end,
+		notify = function(player: any, text: string, color: string)
+			table.insert(n.notices, { player = player, text = text, color = color })
+		end,
+		notifyFull = function(player: any)
+			table.insert(n.fullNotices, player)
+		end,
+		allowNotify = rules.allowNotify,
+		now = h.clock.read,
+		delay = function(seconds: number, fn: () -> ())
+			table.insert(n.timers, { seconds = seconds, fn = fn })
+		end,
+		isAlive = function(player: any): boolean
+			local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			return humanoid ~= nil and humanoid.Health > 0
+		end,
+		rootPosition = function(player: any): any
+			return n.roots[player]
+		end,
+		warn = function(text: string)
+			table.insert(n.warnings, text)
+		end,
+	})
+	function n.join(name: string): (any, any)
+		local player, humanoid = h.join(name)
+		n.loaded[player] = true
+		n.roots[player] = { X = 0, Y = 0, Z = 0 }
+		return player, humanoid
+	end
+	function n.part(transparency: number, canCollide: boolean, class: string?): any
+		return {
+			Transparency = transparency,
+			CanCollide = canCollide,
+			IsA = function(_self: any, wanted: string): boolean
+				return wanted == (class or "BasePart")
+			end,
+		}
+	end
+	-- Prompt parents. An Attachment's Position is relative to its part, so it differs from WorldPosition.
+	function n.anchor(class: string, position: any): any
+		local anchor: any = {
+			IsA = function(_self: any, wanted: string): boolean
+				return wanted == class
+			end,
+		}
+		if class == "Attachment" then
+			anchor.Position = { X = 0, Y = 0, Z = 0 }
+			anchor.WorldPosition = position
+		elseif class == "BasePart" then
+			anchor.Position = position
+		end
+		return anchor
+	end
+	-- Authored ResourceNode as in the world: no PrimaryPart, the prompt (range 10) nested under a trunk part
+	-- at the origin, descendants `parts`. Not wired yet.
+	function n.rawNode(yield: number, parts: { any }?): (any, any)
+		local node = h.rawNode("Wood", yield)
+		local prompt: any = { Enabled = true, MaxActivationDistance = 10, Triggered = F.newSignal() }
+		prompt.Parent = n.anchor("BasePart", { X = 0, Y = 0, Z = 0 })
+		node.Destroying = F.newSignal()
+		node.PrimaryPart = nil
+		-- As in the engine: direct children only, any further argument is ignored.
+		function node.FindFirstChildOfClass(self: any, class: string): any
+			return if class == "ProximityPrompt" and prompt.Parent == self then prompt else nil
+		end
+		function node.FindFirstChildWhichIsA(self: any, class: string, recursive: boolean?): any
+			local reachable = recursive == true or prompt.Parent == self
+			return if class == "ProximityPrompt" and reachable then prompt else nil
+		end
+		function node.GetDescendants(_self: any): { any }
+			return table.clone(parts or {})
+		end
+		function node.GetFullName(_self: any): string
+			return "Workspace.Node"
+		end
+		return node, prompt
+	end
+	function n.node(yield: number, parts: { any }?): (any, any)
+		local node, prompt = n.rawNode(yield, parts)
+		expect(n.service:setupNode(node) == true, "setupNode must wire the node")
+		return node, prompt
+	end
+	-- Triggers a prompt that must be refused with exactly one `text` notice (nil = no notice at all).
+	function n.refused(node: any, prompt: any, player: any, text: string?, label: string)
+		local playerBefore, nodeBefore = h.playerPrint(player), h.nodePrint(node)
+		local signals, timers, enabled = h.signals(), #n.timers, prompt.Enabled
+		local notices, full, resyncs, sent = #n.notices, #n.fullNotices, n.resyncs, #n.harvested
+		local yields, harvests = n.yields, n.harvests
+		prompt.Triggered:Fire(player)
+		expect(h.playerPrint(player) == playerBefore, label .. ": player state must not change")
+		expect(h.nodePrint(node) == nodeBefore, label .. ": node must not change")
+		expect(h.signals() == signals, label .. ": no gather event expected")
+		expect(#n.timers == timers and prompt.Enabled == enabled, label .. ": no depletion expected")
+		expect(n.resyncs == resyncs and #n.harvested == sent, label .. ": no sync or telemetry expected")
+		expect(#n.fullNotices == full, label .. ": no full notice expected")
+		expect(n.yields == yields and n.harvests == harvests, label .. ": must stop before setYield/harvest")
+		expect(#n.notices == notices + (if text then 1 else 0), label .. ": wrong number of notices")
+		if text then
+			local notice = n.notices[#n.notices]
+			expect(notice.player == player and notice.text == text, label .. ": wrong notice " .. notice.text)
+		end
+	end
+	function n.accepted(node: any, prompt: any, player: any, amount: number, label: string)
+		local before, notices, sent = h.wood(player), #n.notices, #n.harvested
+		local resyncs, timers = n.resyncs, #n.timers
+		prompt.Triggered:Fire(player)
+		expect(h.wood(player) == before + amount, label .. ": inventory must grow by " .. amount)
+		expect(#n.notices == notices + 1, label .. ": one notice expected")
+		expect(n.notices[#n.notices].text == "+" .. amount .. " <Wood>", label .. ": wrong success notice")
+		expect(#n.harvested == sent + 1 and n.harvested[sent + 1].granted == amount, label .. ": telemetry")
+		expect(n.resyncs == resyncs + 1, label .. ": one inventory sync expected")
+		expect(#n.timers == timers + 1, label .. ": exactly one respawn timer expected")
+		expect(node:GetAttribute("_HP") == 0 and prompt.Enabled == false, label .. ": must be depleted")
+	end
+	return n
+end
+
 local cases: { Case } = {
 	{
 		name = "Harvest: refused before startHarvesting; boot is idempotent, no HarvestSwing, cooldown 0, no HP bar",
@@ -530,6 +699,325 @@ local cases: { Case } = {
 			h.refused(node, player, nil, "unparented node")
 			node.Parent = h.nodes
 			h.accepted(node, player, 1, "control: parented")
+		end,
+	},
+	{
+		name = "Node service: 30 studs is refused with a notice; range + 4 is the inclusive limit",
+		run = function(s: any)
+			local n = nodeService(s)
+			local player = n.join("Ranger")
+			local node, prompt = n.node(2)
+			n.roots[player] = { X = 30, Y = 0, Z = 0 }
+			n.refused(node, prompt, player, NOTICE.range, "30 studs")
+			n.h.clock:advance(2)
+			n.roots[player] = { X = 0, Y = 14.01, Z = 0 }
+			n.refused(node, prompt, player, NOTICE.range, "14.01 studs")
+			n.roots[player] = { X = 0, Y = 0, Z = 14 }
+			n.accepted(node, prompt, player, 2, "exactly 14 studs")
+		end,
+	},
+	{
+		name = "Node service: the range is measured to the prompt's parent at trigger time, not to the node",
+		run = function(s: any)
+			local n = nodeService(s)
+			local player = n.join("Climber")
+			local far = { X = 100, Y = 0, Z = 0 }
+
+			-- Tall tree: pivot and PrimaryPart 60 studs up, prompt on the trunk.
+			local tree, treePrompt = n.node(1)
+			local top = { Position = { X = 0, Y = 60, Z = 0 } }
+			tree.PrimaryPart = top
+			function tree.GetPivot(_self: any): any
+				return top
+			end
+			n.roots[player] = { X = 0, Y = 60, Z = 0 }
+			n.refused(tree, treePrompt, player, NOTICE.range, "at the pivot, 60 studs above the trunk")
+			n.roots[player] = { X = 5, Y = 0, Z = 0 }
+			n.accepted(tree, treePrompt, player, 1, "at the trunk of a tall tree")
+
+			-- Every supported parent, set after setupNode: refused from the origin, accepted next to it.
+			for _, class in ipairs({ "BasePart", "Attachment", "Model" }) do
+				local node, prompt = n.node(1)
+				if class == "Model" then
+					prompt.Parent = s.fakes.newModel("PromptHolder", far)
+				else
+					prompt.Parent = n.anchor(class, far)
+				end
+				n.h.clock:advance(2)
+				n.roots[player] = { X = 0, Y = 0, Z = 0 }
+				n.refused(node, prompt, player, NOTICE.range, class .. " 100 studs away")
+				n.roots[player] = { X = 95, Y = 0, Z = 0 }
+				n.accepted(node, prompt, player, 1, "next to the " .. class)
+			end
+
+			-- No usable position: refused.
+			local node, prompt = n.node(1)
+			local trunk = prompt.Parent
+			n.roots[player] = { X = 0, Y = 0, Z = 0 }
+			n.h.clock:advance(2)
+			prompt.Parent = nil
+			n.refused(node, prompt, player, NOTICE.range, "prompt without a parent")
+			n.h.clock:advance(2)
+			prompt.Parent = n.anchor("Folder", nil)
+			n.refused(node, prompt, player, NOTICE.range, "parent without a position")
+			prompt.Parent = trunk
+			n.accepted(node, prompt, player, 1, "control: back on the trunk")
+		end,
+	},
+	{
+		name = "Node service: a prompt nested under a part is wired, a direct child too, no prompt is skipped",
+		run = function(s: any)
+			local n = nodeService(s)
+			local player = n.join("Finder")
+			local nested, nestedPrompt = n.rawNode(1)
+			expect(
+				nested:FindFirstChildOfClass("ProximityPrompt", true) == nil,
+				"the fake must model the non-recursive FindFirstChildOfClass"
+			)
+			expect(n.service:setupNode(nested) == true, "a nested prompt must be wired")
+			expect(nestedPrompt.Triggered:connectionCount() == 1, "nested: one handler")
+			n.accepted(nested, nestedPrompt, player, 1, "nested prompt")
+
+			local direct, directPrompt = n.rawNode(1)
+			directPrompt.Parent = direct
+			expect(n.service:setupNode(direct) == true, "a direct prompt must be wired")
+			n.accepted(direct, directPrompt, player, 1, "direct prompt, measured to the model pivot")
+
+			local empty = n.rawNode(1)
+			function empty.FindFirstChildWhichIsA(_self: any, _class: string, _recursive: boolean?): any
+				return nil
+			end
+			local before = n.h.nodePrint(empty)
+			expect(n.service:setupNode(empty) == false, "a node without a prompt must be skipped")
+			expect(n.h.nodePrint(empty) == before, "a node without a prompt must not be adopted")
+		end,
+	},
+	{
+		name = "Node service: NaN and infinite positions or prompt distances are out of range",
+		run = function(s: any)
+			local n = nodeService(s)
+			local player = n.join("Broken")
+			local node, prompt = n.node(1)
+			for _, bad in ipairs({ 0 / 0, math.huge, -math.huge }) do
+				for _, axis in ipairs({ "X", "Y", "Z" }) do
+					local position: any = { X = 0, Y = 0, Z = 0 }
+					position[axis] = bad
+					n.roots[player] = position
+					n.h.clock:advance(2)
+					n.refused(node, prompt, player, NOTICE.range, axis .. " = " .. tostring(bad))
+				end
+			end
+			n.roots[player] = { X = 0, Y = 0, Z = 0 }
+			for _, bad in ipairs({ 0 / 0, math.huge }) do
+				prompt.MaxActivationDistance = bad
+				n.h.clock:advance(2)
+				n.refused(node, prompt, player, NOTICE.range, "prompt distance " .. tostring(bad))
+			end
+			prompt.MaxActivationDistance = 10
+			local trunk = prompt.Parent
+			prompt.Parent = n.anchor("BasePart", { X = 0 / 0, Y = 0, Z = 0 })
+			n.h.clock:advance(2)
+			n.refused(node, prompt, player, NOTICE.range, "NaN prompt position")
+			prompt.Parent = trunk
+			n.accepted(node, prompt, player, 1, "control: finite")
+		end,
+	},
+	{
+		name = "Node service: dead player, no character and no root are refused with a notice",
+		run = function(s: any)
+			local n = nodeService(s)
+			local player, humanoid = n.join("Ghost")
+			local node, prompt = n.node(1)
+			humanoid.Health = 0
+			n.refused(node, prompt, player, NOTICE.dead, "dead")
+			humanoid.Health = 100
+			n.h.clock:advance(2)
+			local character = player.Character
+			player.Character = nil
+			n.refused(node, prompt, player, NOTICE.dead, "no character")
+			player.Character = character
+			n.h.clock:advance(2)
+			n.roots[player] = nil
+			n.refused(node, prompt, player, NOTICE.dead, "no root")
+			n.roots[player] = { X = 0, Y = 0, Z = 0 }
+			n.accepted(node, prompt, player, 1, "control: alive with a root")
+		end,
+	},
+	{
+		name = "Node service: a full inventory uses the shared full notice and leaves node and grid unchanged",
+		run = function(s: any)
+			local n = nodeService(s)
+			local player = n.join("Loaded")
+			local h = n.h
+			expect(h.port.add(player, "Wood", h.port.fitCount(player, "Wood")) == true, "fill the grid")
+			local part = n.part(0, true)
+			local node, prompt = n.node(1, { part })
+			local before, nodeBefore = h.playerPrint(player), h.nodePrint(node)
+			prompt.Triggered:Fire(player)
+			expect(#n.fullNotices == 1 and n.fullNotices[1] == player, "one full notice for the player")
+			expect(#n.notices == 0 and n.resyncs == 0 and #n.harvested == 0, "nothing else may happen")
+			expect(h.playerPrint(player) == before, "player must not change")
+			expect(h.nodePrint(node) == nodeBefore and node:GetAttribute("_HP") == 1, "node must not change")
+			expect(prompt.Enabled and part.Transparency == 0 and #n.timers == 0, "node must stay visible")
+			expect(h.port.remove(player, "Wood", 1) == true, "make room")
+			n.accepted(node, prompt, player, 1, "control: with room")
+		end,
+	},
+	{
+		name = "Node service: loading refusals (no inventory yet, load gate) and a depleted node tell the player",
+		run = function(s: any)
+			local n = nodeService(s)
+			local player = n.join("Early")
+			local other = n.join("Late")
+			local node, prompt = n.node(1)
+			n.loaded[player] = nil
+			n.refused(node, prompt, player, NOTICE.loading, "no session inventory")
+			n.loaded[player] = true
+			n.h.clock:advance(2)
+			-- The Port's load gate answers 'unavailable': same notice, nothing granted.
+			player:SetAttribute("EldoriaLoadState", "Loading")
+			prompt.Triggered:Fire(player)
+			expect(n.notices[#n.notices].text == NOTICE.loading, "the load gate must give the loading notice")
+			expect(
+				n.h.wood(player) == 0 and node:GetAttribute("_HP") == 1,
+				"the load gate must grant nothing"
+			)
+			player:SetAttribute("EldoriaLoadState", "Ready")
+			n.accepted(node, prompt, player, 1, "control: loaded")
+			n.refused(node, prompt, other, NOTICE.depleted, "second player on the depleted node")
+		end,
+	},
+	{
+		name = "Node service: notices are throttled per player and reason (2 s) and cleared on leave",
+		run = function(s: any)
+			local n = nodeService(s)
+			local player = n.join("Spammer")
+			local other = n.join("Neighbour")
+			local node, prompt = n.node(1)
+			n.roots[player] = { X = 30, Y = 0, Z = 0 }
+			n.roots[other] = { X = 30, Y = 0, Z = 0 }
+			n.refused(node, prompt, player, NOTICE.range, "first")
+			n.refused(node, prompt, player, nil, "repeat at once")
+			n.refused(node, prompt, other, NOTICE.range, "another player")
+			n.loaded[player] = nil
+			n.refused(node, prompt, player, NOTICE.loading, "another reason")
+			n.loaded[player] = true
+			n.h.clock:advance(1.9)
+			n.refused(node, prompt, player, nil, "1.9 s")
+			n.h.clock:advance(0.1)
+			n.refused(node, prompt, player, NOTICE.range, "2 s")
+			n.refused(node, prompt, other, NOTICE.range, "another player, 2 s")
+			n.service:forgetPlayer(player)
+			for reason, readyAt in pairs(n.service.noticeAt) do
+				expect(readyAt[player] == nil, reason .. ": throttle must be cleared on leave")
+			end
+			n.refused(node, prompt, player, NOTICE.range, "after leave")
+			n.refused(node, prompt, other, nil, "the other player's throttle is kept")
+		end,
+	},
+	{
+		name = "Node service: respawn restores each part's authored transparency and collision, not before the timer",
+		run = function(s: any)
+			local n = nodeService(s)
+			local player = n.join("Lumberjack")
+			local solid, glass, ghost = n.part(0, true), n.part(0.5, true), n.part(1, false)
+			local script = n.part(0.25, true, "Script") -- not a BasePart: never touched
+			local node, prompt = n.node(1, { solid, glass, ghost, script })
+			node:SetAttribute("RespawnSeconds", 7)
+			-- Changed after setup: the state just before hiding counts.
+			solid.Transparency = 0.1
+			for cycle = 1, 2 do
+				local label = "cycle " .. cycle
+				n.accepted(node, prompt, player, 1, label)
+				expect(#n.timers == 1 and n.timers[1].seconds == 7, label .. ": one timer of RespawnSeconds")
+				for _, part in ipairs({ solid, glass, ghost }) do
+					expect(part.Transparency == 1 and part.CanCollide == false, label .. ": must be hidden")
+				end
+				n.h.clock:advance(2)
+				n.refused(node, prompt, player, NOTICE.depleted, label .. ": before the timer")
+				expect(solid.Transparency == 1 and prompt.Enabled == false, label .. ": still hidden")
+
+				local timer = table.remove(n.timers, 1)
+				timer.fn()
+				expect(solid.Transparency == 0.1 and solid.CanCollide == true, label .. ": solid part")
+				expect(glass.Transparency == 0.5 and glass.CanCollide == true, label .. ": 0.5 part")
+				expect(ghost.Transparency == 1 and ghost.CanCollide == false, label .. ": hidden part")
+				expect(script.Transparency == 0.25 and script.CanCollide == true, label .. ": non-part")
+				expect(prompt.Enabled == true and node:GetAttribute("_HP") == 1, label .. ": harvestable")
+				expect(#n.timers == 0, label .. ": no second timer")
+			end
+			-- Without RespawnSeconds the default is 60 s.
+			local default, defaultPrompt = n.node(1)
+			n.accepted(default, defaultPrompt, player, 1, "default respawn")
+			expect(n.timers[1].seconds == 60, "the default respawn is 60 s")
+		end,
+	},
+	{
+		name = "Node service: a second setupNode is a no-op: one handler, no early _HP reset, one re-enable",
+		run = function(s: any)
+			local n = nodeService(s)
+			local player = n.join("Twice")
+			local node, prompt = n.rawNode(1)
+			local enables = 0
+			local store = prompt
+			prompt = setmetatable({}, {
+				__index = store,
+				__newindex = function(_: any, key: string, value: any)
+					if key == "Enabled" and value == true then
+						enables += 1
+					end
+					store[key] = value
+				end,
+			}) :: any
+			function node.FindFirstChildWhichIsA(_self: any, _class: string, recursive: boolean?): any
+				return if recursive then prompt else nil
+			end
+			expect(n.service:setupNode(node) == true, "first setup")
+			expect(n.service:setupNode(node) == false, "second setup must be refused")
+			expect(prompt.Triggered:connectionCount() == 1, "one Triggered handler")
+			n.accepted(node, prompt, player, 1, "harvest")
+			expect(n.service:setupNode(node) == false, "setup while depleted must be refused")
+			expect(node:GetAttribute("_HP") == 0, "setup while depleted must not refill the node")
+			expect(enables == 0, "not enabled before the timer")
+			n.timers[1].fn()
+			expect(enables == 1, "enabled exactly once, got " .. enables)
+			node.Destroying:Fire()
+			expect(next(n.service.nodes) == nil, "a destroyed node must be forgotten")
+		end,
+	},
+	{
+		name = "Node service: invalid nodes are skipped with a warning; missing deps fail; server wiring guard",
+		run = function(s: any)
+			local n = nodeService(s)
+			local bad, badPrompt = n.rawNode(0)
+			expect(n.service:setupNode(bad) == false, "yield 0 must be skipped")
+			expect(#n.warnings == 1, "one warning")
+			expect(
+				n.warnings[1] == "[Eldoria] ResourceNode Workspace.Node skipped: invalid YieldAmount",
+				"wrong warning: " .. n.warnings[1]
+			)
+			expect(badPrompt.Triggered:connectionCount() == 0, "a skipped node gets no handler")
+			expect(not pcall(n.module.new, {}), "missing deps must raise")
+
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			for _, needle in ipairs({
+				"require(script.Parent.ResourceNodeService).new({",
+				"notifyFull = notifyFull,",
+				"allowNotify = WorldGrantRules.allowNotify,",
+				"resourceNodes:setupNode(node)",
+				"resourceNodes:forgetPlayer(player)",
+			}) do
+				expect(string.find(server, needle, 1, true) ~= nil, "server wiring missing: " .. needle)
+			end
+			expect(not string.find(server, "CanCollide = true", 1, true), "no forced collision in the server")
+			-- isAlive and rootPosition, looked up inside the service wiring only.
+			local first = string.find(server, "require(script.Parent.ResourceNodeService).new({", 1, true)
+			local last = string.find(server, "\n})", first, true)
+			expect(first ~= nil and last ~= nil, "service wiring block not found")
+			local wiring = string.sub(server, first :: number, last :: number)
+			for _, needle in ipairs({ "isAlive = ", "Health > 0", "rootPosition = ", '"HumanoidRootPart"' }) do
+				expect(string.find(wiring, needle, 1, true) ~= nil, "service wiring missing: " .. needle)
+			end
 		end,
 	},
 }

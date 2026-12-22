@@ -582,77 +582,53 @@ end
 
 -- ========================= HARVESTING =========================
 
-local function setupNode(node)
-	if not node:IsA("Model") then
-		return
-	end
-	local prompt = node:FindFirstChildOfClass("ProximityPrompt", true)
-	if not prompt then
-		return
-	end
-	local adopted, reason = SurvivorCorePort.adoptNode(node)
-	if not adopted then
-		warn("[Eldoria] ResourceNode " .. node:GetFullName() .. " skipped: " .. tostring(reason))
-		return
-	end
-
-	local function restore()
-		for _, p in ipairs(node:GetDescendants()) do
-			if p:IsA("BasePart") then
-				p.Transparency = 0
-				p.CanCollide = true
-			end
-		end
-		-- _HP is the depletion authority (vendor Harvesting refuses hits at _HP <= 0).
-		node:SetAttribute("_HP", 1)
-		prompt.Enabled = true
-	end
-
-	prompt.Triggered:Connect(function(player)
-		if not inventories[player] then
-			return
-		end
-		local itemType = node:GetAttribute("ItemType")
-
-		-- Harvest bonus from the equipped tool and the player's race
-		local char = player.Character
-		local equipped = char and char:FindFirstChildOfClass("Tool")
-		local amount = Adapter.harvestYield(
-			node:GetAttribute("YieldAmount"),
-			equipped and equipped:GetAttribute("HarvestBonus"),
-			char and char:GetAttribute("HarvestBonus")
-		)
-		SurvivorCorePort.setYield(node, amount)
-
-		local hit, granted = SurvivorCorePort.harvest(node, player)
-		if granted ~= 0 then
-			inventories[player] = SurvivorCorePort.projection(player)
-			syncInventory(player)
-		end
-		if not hit then
-			return
-		end
+-- Prompt handling, range check, refusal notices and respawn visuals live in ResourceNodeService
+-- (injected effects); this is the production wiring.
+local resourceNodes = require(script.Parent.ResourceNodeService).new({
+	adoptNode = function(node)
+		return SurvivorCorePort.adoptNode(node)
+	end,
+	hasInventory = function(player)
+		return inventories[player] ~= nil
+	end,
+	harvestYield = Adapter.harvestYield,
+	setYield = SurvivorCorePort.setYield,
+	harvest = function(node, player)
+		return SurvivorCorePort.harvest(node, player)
+	end,
+	resync = function(player)
+		inventories[player] = SurvivorCorePort.projection(player)
+		syncInventory(player)
+	end,
+	harvested = function(player, itemType, granted)
 		TelemetryHub.harvested(player, itemType, granted)
-		notify(player, "+" .. granted .. " " .. ItemData.Get(itemType).Name, "green")
-
-		if (node:GetAttribute("_HP") or 0) > 0 then
-			return
-		end
-		prompt.Enabled = false
-		for _, p in ipairs(node:GetDescendants()) do
-			if p:IsA("BasePart") then
-				p.Transparency = 1
-				p.CanCollide = false
-			end
-		end
-		task.delay(node:GetAttribute("RespawnSeconds") or 60, restore)
-	end)
-end
+	end,
+	itemName = function(itemType)
+		return ItemData.Get(itemType).Name
+	end,
+	notify = notify,
+	notifyFull = notifyFull,
+	allowNotify = WorldGrantRules.allowNotify,
+	now = os.clock,
+	delay = task.delay,
+	isAlive = function(player)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		return humanoid ~= nil and humanoid.Health > 0
+	end,
+	rootPosition = function(player)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		return root and root.Position
+	end,
+	warn = warn,
+})
 
 for _, node in ipairs(CollectionService:GetTagged("ResourceNode")) do
-	setupNode(node)
+	resourceNodes:setupNode(node)
 end
-CollectionService:GetInstanceAddedSignal("ResourceNode"):Connect(setupNode)
+CollectionService:GetInstanceAddedSignal("ResourceNode"):Connect(function(node)
+	resourceNodes:setupNode(node)
+end)
 
 -- ========================= CRAFTING & ITEM USE =========================
 
@@ -2123,6 +2099,7 @@ Players.PlayerRemoving:Connect(function(player)
 	lastPushedRev[player] = nil
 	chestOpened[player.UserId] = nil
 	fullReadyAt[player] = nil
+	resourceNodes:forgetPlayer(player)
 	dropWeaponGuard(player)
 	weaponNoticeAt[player] = nil
 	local cancelJoin = joinDefaultPending[player]

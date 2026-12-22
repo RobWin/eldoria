@@ -379,6 +379,7 @@ for _, case in ipairs(require("./shared/HarvestBehaviourCases")) do
 	table.insert(suites, {
 		case = case,
 		subject = {
+			read = fs.readFile,
 			fakes = robloxFakes,
 			Color3 = roblox.Color3,
 			load = function(path: string, environment: any?): any
