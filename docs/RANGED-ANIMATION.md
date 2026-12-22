@@ -217,3 +217,33 @@ as noted. No new issue is needed.
 - Production publish is blocked by #12 (AGENTS.md release gate; SC-01).
   Dev/Studio slices are not blocked.
 - This note was written from source reading only; nothing was run in Studio.
+
+## 9. Owner decisions (2026-12-22) and plan for slices 3+
+
+Decisions relayed from the owner:
+
+- **Aim**: crosshair in third person (no first person in this game). Test with the crosshair first.
+- **Draw visible to others**: yes. Presentation is local per client, so the server replicates a small authoritative
+  draw state and every client animates the character from it (precedent: creature `AttackStamp`,
+  `EldoriaCreatureAnim.client.luau`). Clear it on release, cancel, unequip and death.
+- **Ammunition**: plain, war and fire arrow plus crossbow bolt as separate `Ammo` items (separate counters through the
+  canonical inventory, session-only while save writes are OFF, #12). One fixed ammo id per bow (`weaponAmmo`), so
+  no player-selectable ammo state yet. No grid rebuild.
+- **Quiver**: own quiver models with three fill levels (empty, few arrows, full) per people; the fill level follows
+  the arrow count (selection rule in the quiver spec). The existing `Quiver`/`Elf_Quiver` accessories stay as fallback.
+- **Reachability**: the bow becomes reachable ONLY in Studio/test configuration, never in production: a server-side
+  guard (`RunService:IsStudio()` plus an explicit constant, default off for published places) decides the
+  `Combat.start({ bow = ... })` flag and the test grant. No upload, no production place.
+
+Slices (one PR each, plan check with a clear OK, one worker at a time, acceptance by a separate advisor):
+
+| Slice | Content |
+| --- | --- |
+| 3a | Server: Studio-only bow flag; hardening (draw state cleared on death/respawn/unequip/disconnect, `BowDraw` rate bound, cooldown consumed only by an accepted shot, one accepted release spends one arrow once, replay-safe); acknowledgement event; replicated draw attribute on the character; tests with fake clock. |
+| 3b | Data: `Fire` and `War` arrows, `Bolt`, crossbow item (`weaponType = "crossbow"`, adapter routing to the bow path with its own draw time), Studio-only test grant (bridge `EldoriaGrantItem`/`EldoriaEquipTool`). |
+| 3c | Presentation data: `ranged` pose sequence (draw, hold until release, release/recoil), `bow` and `crossbow` grips, validation exemption for the open-ended hold, frozen baselines, FK clearance. |
+| 3d | Client: crosshair (screen centre), aim point from the camera, press to draw and release to fire (intent only), guard in `EldoriaCombat` (no `CombatSwing` for bows), local and remote draw animation from the replicated state. |
+| 3e | HUD arrow counter and the quiver fill-level selection once the quiver models exist. |
+| Q | Quiver models (separate asset PRs): human/bandit first, then elf, then dwarf and orc. |
+
+Not in scope: production enablement, saving ammo (#12), trading, ammo loot and crafting, player-selectable ammo.
