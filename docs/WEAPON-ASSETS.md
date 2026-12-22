@@ -487,7 +487,7 @@ SHA (H03 was added without touching the core or the H02 param/outputs).
 Generator `tools/gen/build_sword_set_v2.py` is a copy of the frozen v1 core (`build_sword_set.py`, untouched) with
 its own param dir `tools/gen/sword_params_v2/<name>.py` (`--sword <name>`, `--mesh-only`, `--force`, `--single-bake`,
 success marker `SWORD_OK <id>`). It derives its paths from `__file__`, refuses `--force` on protected outputs, and its
-protected list covers the accepted v1 sword, axe, dagger and cleaver files, but NOT the v2 outputs of E01, E02, D01, D02 and O01 (--force can delete them; their textures/previews are git-ignored and unrecoverable). Status: **E01 built locally, not uploaded, not
+protected list covers the accepted v1 sword, axe, dagger and cleaver files, but NOT the v2 outputs of E01, E02, D01, D02 and O01, nor the axe core's output of O09 (--force can delete them; their textures/previews are git-ignored and unrecoverable). Status: **E01 built locally, not uploaded, not
 imported in Studio** (WEAPON-ARSENAL `wip`). **E02 Elven shortsword was built later, see "Sword batch S1"
 below.**
 
@@ -676,7 +676,7 @@ wearOverlay note, icon pose). Same CLI as the sword core (`--axe <name>`, `--mes
 success marker `AXE_OK <id>`; the spec records SHA-256 of the core, that axe's param file and `weapon_bake_lib.py`
 (unedited). The head is a loft of rectangular stations along the bit axis, so cheeks are planar; the haft is a separate
 oval lathe that runs through the head (no fused eye or wedge). Status: **H08 Hatchet built locally, not uploaded, not
-imported in Studio** (WEAPON-ARSENAL state `wip`). `tools/gen/axe_params/battle_axe.py` (H10) is a DRAFT used only with
+imported in Studio** (WEAPON-ARSENAL state `wip`); O09 Orc war axe followed in "Axe batch A1" below. `tools/gen/axe_params/battle_axe.py` (H10) is a DRAFT used only with
 `--mesh-only` to exercise a larger head (1.06 m, 4 materials, 4 iron bands; 656 tris, 42 UV islands, 35 flat candidates):
 H10 was never baked and has no spec or .blend.
 
@@ -714,6 +714,60 @@ H10 was never baked and has no spec or .blend.
   wide) and the edge face is 1 mm wide; the baked texture density is lower than the swords' target; no rust or wear
   (spec field only); nothing is verified in Roblox (orientation, grip, scale, dark-metal albedo at metalness 1);
   the worker used one tuning `--single-bake` and the final run; icon determinism rendered once, not re-run.
+
+### Axe batch A1
+
+Param-only batch on the frozen axe core (`build_axe_set.py`, `fd365e6a`, unedited) and the unedited lib: one new file
+`tools/gen/axe_params/orc_war_axe.py` (O09, `eldoria-weapon-orc-war-axe-v3`, models built locally, not uploaded, not
+imported in Studio; WEAPON-ARSENAL `wip`). **O10 Skull axe was NOT built and stays `new`**: its skull relief is not
+expressible, the axe head is a four-point rectangular loft (core `head_rings`) and the core hard-codes
+`droppedOrNotModelled`; it needs a later core extension (separate staged worker). H10 (`battle_axe.py`) stays an unbuilt
+mesh-only draft. Pre-checks before the first bake (commands actually run): `stylua --check src tests scripts` exit 0,
+`validate-source-inventory` OK (93 files), `lune run tests/run.luau` 869 passed / 0 failed,
+`node --test tests/glb.test.mjs` 5/5; `mise run test:assets` NOT run (mise too old). They are recorded here, not in the
+spec: the spec's `testStatus` is a core constant of the stage-3c run.
+
+| Arsenal | Asset id | Tris | Predicted rendered size (studs, X x Y x Z) | Predicted grip offset from bbox centre (studs, X, Y, Z) | UV islands | Mesh SHA-256 | PNG SHA-256 (first 16) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| O09 | `eldoria-weapon-orc-war-axe-v3` | 480 | 0.154 x 1.334 x 3.9 | (0, 0.113, 1.55) | 26 | `6d01594813ca2cdf` | c `4eb1505419516ea1` n `480d31eb59422da7` r `1c0a8b1f3547503b` m `49a30c6b8b195712` |
+
+- O09 look: heavy single-bit head of blackened iron (cheek half thickness 0.0215 m at the eye, planar cheeks, bit axis
+  span 0.37 m with the bearded lower corner, back spike 0.155 m long against the 0.2185 m bit extreme: the core's edge
+  assert needs the bit to be the longest end), dark ash haft (mid-haft radius 0.0152 m, slightly thicker than the hatchet 0.0136) (1.092 m = 3.900 studs from `measure()`, gate +/-0.05),
+  hide grip wrap (0.04-0.34 m from the butt) and a bone lashing band below the head (0.70-0.80 m). hands 2 (int), origin
+  0.40 studs from the butt end (0.112 m, inside the grip band like the hatchet; the hands-two grip is a prediction). Distinct
+  from H08 (small steel head, no spike) and the cleaver O08 (notched, jagged chopper). 4 materials, all used: iron 92
+  tris, wood 236, hide 76, bone 76.
+- Head material: derived from `Neutral | steel` only (no rust, pits, hammer or gradient), `flat=True` (core:441,
+  lib:444), base `#4A4846` (>= `#454342`), roughness 0.46; named "Axe | iron". The core's median gate (core:514) only fires
+  for names containing "steel", so it did NOT apply to this head; the measured median is 69 anyway. Bone and hide come
+  from `Ashlands | bone` / `Ashlands | hide` (scaled, k 0.9); distinct base colours per material (lib:530).
+- Numbers: albedo medians (gray) iron 69 (RGB 71/69/68), wood 51, hide 35, bone 144; roughness 0.46 / 0.74 / 0.78 / 0.62;
+  texel density ~893 px/m overall (islands 792-923; a result, not a gate; lower than the hatchet's 1234); node bevel
+  0.0024 (iron) / 0.0018 / 0.0016 / 0.0014; two builds and two bakes identical; sign test 20/20 (X) and 33/33 (Y,
+  OpenGL), flat-texel deviation 0 (62 flat candidates in `--mesh-only`), metalness binary (0 non-binary texels), FBX
+  asserts (head raw +Z, edge raw -Y by the core's own `edge_check`) and `check_asset` pass. Vertex-colour FBX SHA `0a7ef862`,
+  textured FBX `73fca152` (the Blender header timestamp changes them per run). Final run: Blender 5.3.1, exit code 0 and
+  `AXE_OK eldoria-weapon-orc-war-axe-v3`; first bake without `--force` (no "refusing"), ONE `--single-bake` run (no param
+  change after it), then the final `--force` run. SHAs in the spec (equal to disk): core `fd365e6a`, param `162b2fc1`,
+  lib `8ddb19dc`.
+- Spec facts to know (core behaviour, not edited): axe specs do NOT contain `itemId`, `weaponType`, `edge` or
+  `gripOffsetStuds` (only `hands`, `length`, `wearOverlay`, `orientation.edgeAxis...`, `gripOffsetPredictedRenderedStuds`);
+  the spec `testStatus` is the core's stage-3c constant and the `gripNote`/`edgeFlankStatus` wording (core:566, :613) is
+  hard-coded; the second-hand position is not specified; `wearOverlay` is a PARAM text (UNVERIFIED, no overlay exists).
+  The core hard-codes `rust=False`: **rust is NOT modelled** (not even as colour noise) and is listed as not modelled
+  here. The O09 `wearOverlay` says which materials would carry rust or wear; the base maps are not "baked clean" claims.
+- Icon: spin 90 / tilt 38 (the param values), local only (`assets/previews/icons/eldoria-weapon-orc-war-axe-v3/`), rendered
+  once after `AXE_OK` (a 60/30 pose was tried before the final run, it made the iron look lighter and showed the spike less clearly; 90/38
+  kept). A 64 px strip H01 / cleaver O08 / hatchet H08 / O09 on light and dark was viewed: O09 reads as an axe with a
+  dark wedge head and a visible spike; contrast of the dark iron on the dark background is low; the thin haft and the
+  bone lashing are barely visible at 64 px.
+- Honest gaps: only 480 triangles; the head is a faceted trapezoid (straight edge line, loft stations only, no curved
+  bit arc, no hook, no notches, no skull, no engraving, no glow); crack-like Voronoi scratches are visible on the iron in
+  the end-on previews; eye and wedge not modelled (haft is a separate shell through the head, its stub shows above the
+  head); no rust, pits or wear; the bone lashing is a plain white band; iron albedo ~69 at metalness 1 may render very
+  dark in Roblox (UNVERIFIED); nothing is verified in Roblox or Studio (orientation, grip, scale, edge flank, ground
+  clearance); icon determinism rendered once, not re-run.
 
 ## Not done
 
