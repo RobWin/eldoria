@@ -45,7 +45,6 @@ end
 local player = Players.LocalPlayer
 local wired = setmetatable({}, { __mode = "k" }) -- [tool] = true
 local animators = setmetatable({}, { __mode = "k" }) -- [character] = MeleeAnimator
-local writers = setmetatable({}, { __mode = "k" }) -- [character] = CharacterJointWriter
 
 -- Swing animation: the default Animate script plays "toolslash" when a toolanim
 -- StringValue appears on the Tool (client-local presentation only).
@@ -97,12 +96,8 @@ local function onCharacter(character)
 	if previous then
 		previous:destroy()
 	end
-	local previousWriter = writers[character]
-	if previousWriter then
-		previousWriter:destroy()
-	end
-	local writer = CharacterJointWriter and CharacterJointWriter.new(character)
-	writers[character] = writer
+	-- Shared with the crouch/roll layers; the writer module ends it when the character is removed.
+	local writer = CharacterJointWriter and CharacterJointWriter.forCharacter(character)
 	if MeleeAnimator then
 		animators[character] = MeleeAnimator.new(character, fireSwing, playDefaultSlash, writer)
 	end
@@ -121,11 +116,6 @@ local function onCharacter(character)
 			animators[character] = nil
 			if animator then
 				animator:destroy()
-			end
-			local characterWriter = writers[character]
-			writers[character] = nil
-			if characterWriter then
-				characterWriter:destroy() -- restores and disconnects whatever layer is left
 			end
 		end
 	end)

@@ -4,7 +4,7 @@ type: "building-block"
 title: "Sprint and stamina movement"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-21"
+updated: "2026-12-22"
 sources: ["[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: []
 tags: ["building-block","simulation","current-architecture"]
@@ -12,7 +12,7 @@ parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[FR-013-adventure-alone-or-cooperatively]]","[[QR-017-playable-client-frame-rate]]","[[QR-022-release-gameplay-resources-deterministically]]","[[QR-024-bound-simulation-work-under-load]]"]
 decisions: ["[[DR-015-survivorcore-adopted-as-eldoria-code]]","[[DR-002-use-a-modular-game-monolith-with-explicit-lifecycle]]"]
 uses: ["[[BB-051-survival-stats-and-nonlethal-regeneration]]","[[BB-014-race-application]]"]
-location: "Port.startMovement; src/shared/SurvivorCore/systems/Movement.luau; src/shared/SurvivorCore/systems/SpeedModifier.luau; src/shared/SurvivorCore/systems/DodgeProvider.luau; src/shared/Eldoria/MovementModifiers.luau; src/shared/Eldoria/DodgeRules.luau; src/client/EldoriaSprint.client.luau; src/client/EldoriaStance.client.luau"
+location: "Port.startMovement; src/shared/SurvivorCore/systems/Movement.luau; src/shared/SurvivorCore/systems/SpeedModifier.luau; src/shared/SurvivorCore/systems/DodgeProvider.luau; src/shared/Eldoria/MovementModifiers.luau; src/shared/Eldoria/DodgeRules.luau; src/client/EldoriaSprint.client.luau; src/client/EldoriaStance.client.luau; src/client/EldoriaMovementPose.client.luau; src/shared/Eldoria/MovementPose.luau"
 state: "current"
 superseded-by: 
 ---
@@ -26,6 +26,8 @@ Adopted movement applies server-configured sprint and race speed multiplier; Ene
 Movement 2a adds server-authoritative speed modifiers, always on and configurable in the pure MovementModifiers module: sneak stance (factor 0.5, no sprint while sneaking), hit-slow (0.7 for 0.6 s, a new hit refreshes the timer and never stacks) and low-HP limp (linear from 1 at 30 % HP to 0.75 at 0 HP); the composed factor is clamped to at least 0.35. The boolean StanceIntent remote carries the absolute stance (true = sneaking); entering sneak is refused while dead or before the profile is loaded, every spawn resets to standing, and the stance is published as the character attribute EldoriaSneaking. The Port installs the provider in the fail-open vendor slot SpeedModifier before Movement starts; hit-slow is triggered by Hooks listeners on mob:attack and combat:hit, not by IncomingDamage. Movement remains the only WalkSpeed writer. No dodge, animation or HUD element in this slice.
 
 Movement 2b (server slice) adds a dodge, always on and tunable in the pure DodgeRules module: Energy cost 25, cooldown 1.2 s, invulnerability frames 0.35 s, dash duration 0.25 s. The DodgeIntent remote carries no payload; the client keeps the dash direction. Vendor Movement gets the rules through the require-free slot DodgeProvider (no vendor-to-Eldoria require; nothing installed means every dodge is refused). A dodge is refused while dead or not spawned, before the profile is loaded, during the cooldown or below the Energy cost, and a refusal changes nothing. An accepted dodge spends the cost exactly once through the stat API (in addition to any sprint drain; sneaking is allowed), restarts the regen delay, starts cooldown and i-frames, and publishes the character attributes EldoriaDodgeSeq, EldoriaDodgeUntil (server time) and EldoriaDodgeDuration (the configured dash length). The client dash length is latency independent: the full published duration (client cap 0.5 s) is used when the confirmation is fresh (Until not more than 0.5 s in the past), otherwise no dash. It is never refunded; dodge state is cleared on every spawn and on leave. Port.startMovement owns the single incoming-damage hook: 0 while dodging, otherwise the armor mitigation that Port.startEquipment fills in. A dodged hit therefore deals 0 damage and triggers no hit-slow, while mob:attack and combat:hit still fire with damage 0. Known gaps: the client dash movement is client-owned physics and is not verified by the server (known anti-cheat gap, no displacement verification); i-frames end at server T+0.35 while the server sees the latency-shifted dash end only at about T+2L+0.25, so i-frame coverage of the dash degrades beyond ~50 ms one-way latency; the latency case is UNVERIFIED in Studio.
+
+Visible crouch and roll (client only, no server change): src/client/EldoriaMovementPose.client.luau poses every player's character locally from the replicated attributes EldoriaSneaking and EldoriaDodgeSeq, as layers on the shared per-character CharacterJointWriter; the maths is pure in src/shared/Eldoria/MovementPose.luau. The roll is visual only (0.4-0.6 s) and outlasts the 0.35 s i-frames. Known risk: it brings torso and head near the ground on the locally simulated character, so contacts could alter the dash. Evidence: Lune cases MovementPoseCases and CharacterJointWriterCases; Studio look, AnimationConstraint rigs and collision behaviour are UNVERIFIED.
 
 ## Evidence and location
 

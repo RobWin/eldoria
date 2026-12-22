@@ -983,6 +983,44 @@ local cases: { Case } = {
 			assert(writer:resolve({}) == nil, "resolve after destroy is nil")
 		end,
 	},
+	{
+		name = "jointwriter forCharacter: one shared writer per character, ended with it, new one afterwards",
+		run = function(s)
+			local world = newWorld(s.CFrame, "motor")
+			local character = world.character
+			character.AncestryChanged = newSignal()
+			local module = loadWriterModule(s, world.signal)
+			local writer = module.forCharacter(character)
+			assert(module.forCharacter(character) == writer, "same instance twice")
+			assert(#character.AncestryChanged.connections == 1, "one removal connection")
+			local other = newWorld(s.CFrame, "motor").character
+			other.AncestryChanged = newSignal()
+			assert(module.forCharacter(other) ~= writer, "one writer per character")
+			local joint = jointNamed(world, "Neck")
+			for order = 1, 2 do
+				module.forCharacter(character):addLayer({
+					order = order,
+					joints = { neck = joint },
+					apply = function(_: any, below: any)
+						return below * s.CFrame.new(0, 1, 0)
+					end,
+				})
+			end
+			world.signal:fire()
+			assert(#world.signal.connections == 1, "one frame connection for both users")
+			character.AncestryChanged:fire()
+			assert(module.forCharacter(character) == writer, "reparenting inside the world keeps it")
+			character.Parent = nil
+			character.AncestryChanged:fire()
+			assert(writer.destroyed and joint.data.Transform == s.CFrame.identity, "destroyed and restored")
+			assert(
+				#world.signal.connections == 0 and #character.AncestryChanged.connections == 0,
+				"nothing connected"
+			)
+			character.Parent = {}
+			assert(module.forCharacter(character) ~= writer, "a returning character gets a new writer")
+		end,
+	},
 }
 
 return cases

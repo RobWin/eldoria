@@ -1,7 +1,8 @@
 --[[
-	Eldoria - per-character joint writer (client presentation only, ModuleScript used by EldoriaCombat and
-	MeleeAnimator). The ONE place that writes character joint Transforms, so several presentation layers (today
-	only the procedural melee swing) cannot read each other's writes as foreign changes.
+	Eldoria - per-character joint writer (client presentation only, ModuleScript used by EldoriaCombat,
+	MeleeAnimator and EldoriaMovementPose). The ONE place that writes character joint Transforms, so several
+	presentation layers (melee swing, crouch, roll) cannot read each other's writes as foreign changes.
+	Users share one writer per character through forCharacter(character) and never destroy it themselves.
 
 	- Joint resolution by name per call (resolve): no per-character joint cache, because
 	  Humanoid:ApplyDescriptionResetAsync can replace the joints. AnimationConstraint and Motor6D are accepted.
@@ -40,6 +41,28 @@ function CharacterJointWriter.new(character, preSimulation)
 		connection = nil,
 		destroyed = false,
 	}, CharacterJointWriter)
+end
+
+local shared = {} -- [character] = writer; removed when the character leaves the DataModel
+
+-- The one writer of this character. It is destroyed and dropped when the character's parent becomes nil; a
+-- character that comes back gets a new writer on the next call.
+function CharacterJointWriter.forCharacter(character)
+	local existing = shared[character]
+	if existing then
+		return existing
+	end
+	local writer = CharacterJointWriter.new(character)
+	shared[character] = writer
+	local connection
+	connection = character.AncestryChanged:Connect(function()
+		if character.Parent == nil then
+			connection:Disconnect()
+			shared[character] = nil
+			writer:destroy()
+		end
+	end)
+	return writer
 end
 
 local function drives(candidate, part)

@@ -265,6 +265,22 @@ local dodgeDash = luau.load(fs.readFile("src/shared/Eldoria/DodgeDash.luau"), {
 for _, case in ipairs(require("./shared/DodgeDashCases")) do
 	table.insert(suites, { case = case, subject = { dash = dodgeDash, read = fs.readFile } })
 end
+-- Visible crouch and roll: pure pose maths (Lune CFrame), layer composition on the real writer and the client
+-- script run against fakes.
+local movementPose =
+	jointWriterSubject.load("src/shared/Eldoria/MovementPose.luau", { CFrame = roblox.CFrame })
+for _, case in ipairs(require("./shared/MovementPoseCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			pose = movementPose,
+			dash = dodgeDash,
+			CFrame = roblox.CFrame,
+			load = jointWriterSubject.load,
+			read = fs.readFile,
+		},
+	})
+end
 -- Movement 2a vendor SpeedModifier slot (fail open), loaded fresh per case.
 local speedModifierSource = fs.readFile("src/shared/SurvivorCore/systems/SpeedModifier.luau")
 for _, case in ipairs(require("./shared/SpeedModifierCases")) do

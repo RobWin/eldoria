@@ -34,8 +34,8 @@ grip/weld source guards moved to `tests/shared/MeleeDriverCases.luau`.
 - `src/client/MeleeAnimator.luau`: plays the authored track or the procedural swing, schedules the send, blade trail.
 - `src/client/CharacterJointWriter.luau`: the one per-character joint writer; the procedural swing is a layer on it
   (see Character joint writer below; tested in `tests/shared/CharacterJointWriterCases.luau`).
-- `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; creates one writer per character and
-  injects it into `MeleeAnimator.new` (otherwise unchanged).
+- `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; takes the character's shared writer
+  (`CharacterJointWriter.forCharacter`) and injects it into `MeleeAnimator.new` (otherwise unchanged).
 - `ItemData.weaponType` (`sword` or `axe`) selects the config; pickaxe, staff and others have none and keep `toolslash`.
 
 ## Procedural driver (runtime default)
@@ -276,11 +276,13 @@ Measured conventions: see the header of `tools/studio/melee-pose-builder.luau`.
 
 ## Character joint writer (#68 PR2a, behaviour-preserving extraction)
 
-`src/client/CharacterJointWriter.luau` is the only module that writes character joint `Transform`s, so a later
-layer (the planned race posture layer of #68 PR2b, not part of this change) cannot be read as a foreign write by
-the melee swing. `EldoriaCombat` waits for the sibling module (`WaitForChild`, 10 s), creates one writer per
-character, passes it as the trailing parameter `MeleeAnimator.new(character, fireSwing, playDefault, writer)` and
-destroys it on character removal. Without the module the writer is nil and the procedural swing does not run
+`src/client/CharacterJointWriter.luau` is the only module that writes character joint `Transform`s, so another
+layer (crouch and roll, see below; later the planned race posture layer of #68 PR2b) cannot be read as a foreign
+write by the melee swing. `EldoriaCombat` waits for the sibling module (`WaitForChild`, 10 s), takes the shared
+writer from `CharacterJointWriter.forCharacter(character)` and passes it as the trailing parameter
+`MeleeAnimator.new(character, fireSwing, playDefault, writer)`. `forCharacter` returns the same writer to every
+user of a character; the module itself destroys and forgets it when the character's parent becomes nil, users
+only remove their own layers. Without the module the writer is nil and the procedural swing does not run
 (no error; authored tracks and the default slash are unaffected).
 
 - Resolution: `resolve(requests)` looks joints up by name per call (`drives()`: `Motor6D.Part1` or
@@ -316,6 +318,38 @@ The earlier procedural integration SUMMARY lines (`pass=101`-`103` in the Studio
 baseline for a re-run of this extraction: they were produced with other tool settings (`POSE_JOINTS` including
 Neck/LeftShoulder/LeftElbow, restore threshold 8 deg, see the notes at the `PROCEDURAL` flag and after the
 SUMMARY block); the committed combination (4 asserted joints, 25 deg) was first run in Studio during the held-weapon work (f6ef170, 625d086, f0a91c9; scratch place, PROCEDURAL = true, the committed 4 joints + 25 deg, two scratch-only harness edits): pass=105 fail=0.
+
+## Crouch and roll layers (visible stance, presentation only)
+
+`src/client/EldoriaMovementPose.client.luau` poses EVERY player's character on each client (Transforms do not
+replicate) from the server-published character attributes; it sends nothing and changes no gameplay value. The
+maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation assets are used.
+
+| Order | Layer | Joints | Composition |
+| --- | --- | --- | --- |
+| 50 | crouch upper | Waist, Neck, arms | `offset * below`; a melee swing (100) covers it |
+| 100 | melee swing | keyed parts | `below:Lerp(target, weight)`, unchanged |
+| 110 | crouch lower | Root, hips, knees, ankles | `offset * below`, additive over the swing |
+| 200 | roll | all | Root `offset(angle) * below`, other joints `below:Lerp(tuck, weight)` |
+
+- Crouch while `EldoriaSneaking` is true. Thigh, shin and joint offsets are measured from the character when the
+  layer starts. Hip + knee + ankle pitch is 0 and the root drop (at most 0.65 studs) comes from the same angles and
+  the same weight, so the feet stay flat on the ground. The weight falls to 0.55 with the smoothed horizontal speed.
+- Roll once per increase of `EldoriaDodgeSeq` (first sight and stale confirmations never play). One full turn about
+  up x direction around the tucked-ball centre; forward kinematics of the part boxes lowers the centre so the lowest
+  body point stays at the ground. The direction is latched once: own character = the dash inputs, others = horizontal
+  velocity above 2 studs/s, otherwise backward.
+- Length `clamp(1.8 * EldoriaDodgeDuration, 0.4, 0.6)`, i.e. 0.45 s, about 70 % turned when the 0.25 s dash ends. The
+  roll is VISUAL ONLY and lasts longer than the 0.35 s i-frames: the end of the roll is not protected.
+- Health 0, character removal and leaving stop all layers. Replaced joints are resolved again; an incomplete body is
+  retried on `DescendantAdded` (debounced). Bodies without the R15 leg joints are skipped.
+- Known limits: ground contact is exact for the unanimated body only (walk, idle and melee poses add their own
+  offset); a wide block shin dips slightly below the sole while crouching; a held blade is not part of the ground
+  fit; a remote dodge whose velocity has not replicated yet rolls backward or along the old velocity.
+
+Evidence: `tests/shared/MovementPoseCases.luau` (Lune): kinematics at scales 0.9/1.0/1.1, layer composition on the
+real writer, and the client script run against fakes. NOTHING of this is verified in Studio yet, neither the look
+nor the joint conventions on a live character.
 
 ## Authority: hitDelay, not the marker
 
