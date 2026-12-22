@@ -8,7 +8,7 @@
   "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
     22.881,
-    22.171,
+    22.218,
     43.568
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud (answered for the Greenvale GLBs, see docs/GREENVALE-STUDIO-IMPORT-TEST.md).",
@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 1198,
+      "triangles": 1318,
       "cell_origin_m": [
         0,
         0,
@@ -49,18 +49,18 @@
       "note": "single mesh, ground pivot",
       "extentStuds": [
         22.88,
-        22.17,
+        22.22,
         43.57
       ]
     }
   ],
   "lods": {
     "lod1": {
-      "triangles": 608,
+      "triangles": 708,
       "export": "assets/export/env-veg-mountain-pine-b-snow-lod1.glb"
     },
     "lod2": {
-      "triangles": 284,
+      "triangles": 364,
       "export": "assets/export/env-veg-mountain-pine-b-snow-lod2.glb"
     }
   },

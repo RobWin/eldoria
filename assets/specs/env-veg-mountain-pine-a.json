@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 972,
+      "triangles": 1092,
       "cell_origin_m": [
         0,
         0,
@@ -56,11 +56,11 @@
   ],
   "lods": {
     "lod1": {
-      "triangles": 564,
+      "triangles": 664,
       "export": "assets/export/env-veg-mountain-pine-a-lod1.glb"
     },
     "lod2": {
-      "triangles": 276,
+      "triangles": 356,
       "export": "assets/export/env-veg-mountain-pine-a-lod2.glb"
     }
   },

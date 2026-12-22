@@ -9,7 +9,7 @@
   "dimensions": [
     7.384,
     6.837,
-    13.073
+    13.156
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud (answered for the Greenvale GLBs, see docs/GREENVALE-STUDIO-IMPORT-TEST.md).",
   "scale": {
@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 634,
+      "triangles": 754,
       "cell_origin_m": [
         0,
         0,
@@ -50,17 +50,17 @@
       "extentStuds": [
         7.39,
         6.84,
-        13.07
+        13.16
       ]
     }
   ],
   "lods": {
     "lod1": {
-      "triangles": 424,
+      "triangles": 524,
       "export": "assets/export/env-veg-sapling-pine-lod1.glb"
     },
     "lod2": {
-      "triangles": 268,
+      "triangles": 348,
       "export": "assets/export/env-veg-sapling-pine-lod2.glb"
     }
   },

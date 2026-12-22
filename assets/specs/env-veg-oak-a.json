@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 3399,
+      "triangles": 3519,
       "cell_origin_m": [
         0,
         0,
@@ -56,11 +56,11 @@
   ],
   "lods": {
     "lod1": {
-      "triangles": 985,
+      "triangles": 1085,
       "export": "assets/export/env-veg-oak-a-lod1.glb"
     },
     "lod2": {
-      "triangles": 631,
+      "triangles": 711,
       "export": "assets/export/env-veg-oak-a-lod2.glb"
     }
   },

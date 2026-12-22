@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 3420,
+      "triangles": 3500,
       "cell_origin_m": [
         0,
         0,
@@ -56,11 +56,11 @@
   ],
   "lods": {
     "lod1": {
-      "triangles": 1538,
+      "triangles": 1618,
       "export": "assets/export/env-veg-giant-lumen-tree-lod1.glb"
     },
     "lod2": {
-      "triangles": 991,
+      "triangles": 1071,
       "export": "assets/export/env-veg-giant-lumen-tree-lod2.glb"
     }
   },

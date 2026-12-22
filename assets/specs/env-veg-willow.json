@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 3651,
+      "triangles": 3731,
       "cell_origin_m": [
         0,
         0,
@@ -56,11 +56,11 @@
   ],
   "lods": {
     "lod1": {
-      "triangles": 1079,
+      "triangles": 1159,
       "export": "assets/export/env-veg-willow-lod1.glb"
     },
     "lod2": {
-      "triangles": 717,
+      "triangles": 797,
       "export": "assets/export/env-veg-willow-lod2.glb"
     }
   },

@@ -7,8 +7,8 @@
   "maxTrianglesPerMesh": 3300,
   "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
-    18.856,
-    15.211,
+    27.669,
+    26.337,
     21.885
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud (answered for the Greenvale GLBs, see docs/GREENVALE-STUDIO-IMPORT-TEST.md).",
@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 1424,
+      "triangles": 1544,
       "cell_origin_m": [
         0,
         0,
@@ -48,19 +48,19 @@
       ],
       "note": "single mesh, ground pivot",
       "extentStuds": [
-        18.86,
-        15.21,
+        27.67,
+        26.34,
         21.89
       ]
     }
   ],
   "lods": {
     "lod1": {
-      "triangles": 559,
+      "triangles": 659,
       "export": "assets/export/env-veg-charred-tree-b-lod1.glb"
     },
     "lod2": {
-      "triangles": 155,
+      "triangles": 235,
       "export": "assets/export/env-veg-charred-tree-b-lod2.glb"
     }
   },

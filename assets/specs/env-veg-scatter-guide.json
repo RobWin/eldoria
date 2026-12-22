@@ -91,6 +91,46 @@
       "collision": "none (foliage never collides)",
       "notes": "Hugging rocks and streams."
     },
+    "env-veg-alpine-willow-a-snow": {
+      "group": "shrubs",
+      "sheet": "frost",
+      "role": "understory",
+      "realms": [
+        "dwarf"
+      ],
+      "biome": "ironpeak snow slopes, stream gullies",
+      "densityPer100x100": [
+        3,
+        12
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "snow, rock, gravel",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-veg-snow-pile-a",
+        "env-veg-edelweiss",
+        "env-veg-snow-grass-b"
+      ],
+      "baseDimensionsStuds": [
+        5.56,
+        6.053,
+        3.778
+      ],
+      "baseHeightStuds": 3.778,
+      "heightRangeStuds": [
+        3.0,
+        4.9
+      ],
+      "trianglesLod0": 870,
+      "trianglesLod1": 416,
+      "trianglesLod2": 200,
+      "collision": "none (foliage never collides)",
+      "notes": "Swap for alpine-willow in snow areas."
+    },
     "env-veg-alpine-willow-b": {
       "group": "shrubs",
       "sheet": "frost",
@@ -132,6 +172,46 @@
       "trianglesLod2": 160,
       "collision": "none (foliage never collides)",
       "notes": "Hugging rocks and streams."
+    },
+    "env-veg-alpine-willow-b-snow": {
+      "group": "shrubs",
+      "sheet": "frost",
+      "role": "understory",
+      "realms": [
+        "dwarf"
+      ],
+      "biome": "ironpeak snow slopes, stream gullies",
+      "densityPer100x100": [
+        3,
+        12
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "snow, rock, gravel",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-veg-snow-pile-a",
+        "env-veg-edelweiss",
+        "env-veg-snow-grass-b"
+      ],
+      "baseDimensionsStuds": [
+        8.454,
+        9.79,
+        5.593
+      ],
+      "baseHeightStuds": 5.593,
+      "heightRangeStuds": [
+        4.5,
+        7.3
+      ],
+      "trianglesLod0": 848,
+      "trianglesLod1": 416,
+      "trianglesLod2": 200,
+      "collision": "none (foliage never collides)",
+      "notes": "Swap for alpine-willow in snow areas."
     },
     "env-veg-ash-fern": {
       "group": "ground",
@@ -552,9 +632,9 @@
         27.4,
         41.0
       ],
-      "trianglesLod0": 1838,
-      "trianglesLod1": 682,
-      "trianglesLod2": 487,
+      "trianglesLod0": 1958,
+      "trianglesLod1": 782,
+      "trianglesLod2": 567,
       "collision": "trunk-only separate GLB",
       "notes": "Plant in loose groups of 3-6."
     },
@@ -595,9 +675,9 @@
         23.2,
         34.7
       ],
-      "trianglesLod0": 2087,
-      "trianglesLod1": 797,
-      "trianglesLod2": 579,
+      "trianglesLod0": 2207,
+      "trianglesLod1": 897,
+      "trianglesLod2": 659,
       "collision": "trunk-only separate GLB",
       "notes": "Plant in loose groups of 3-6."
     },
@@ -637,9 +717,9 @@
         16.0,
         22.7
       ],
-      "trianglesLod0": 3780,
-      "trianglesLod1": 1104,
-      "trianglesLod2": 713,
+      "trianglesLod0": 3800,
+      "trianglesLod1": 1124,
+      "trianglesLod2": 733,
       "collision": "trunk-only separate GLB",
       "notes": "Accent tree; falls well with petal-coloured ground flowers."
     },
@@ -1015,7 +1095,7 @@
       ],
       "baseDimensionsStuds": [
         20.039,
-        14.665,
+        22.05,
         32.368
       ],
       "baseHeightStuds": 32.368,
@@ -1023,9 +1103,9 @@
         25.9,
         42.1
       ],
-      "trianglesLod0": 2236,
-      "trianglesLod1": 806,
-      "trianglesLod2": 171,
+      "trianglesLod0": 2356,
+      "trianglesLod1": 906,
+      "trianglesLod2": 251,
       "collision": "trunk-only separate GLB",
       "notes": "Sparse and uneven; combine with lava rocks; no green plants nearby."
     },
@@ -1058,8 +1138,8 @@
         "env-ashlands-lava-crust-rock"
       ],
       "baseDimensionsStuds": [
-        18.856,
-        15.211,
+        27.669,
+        26.337,
         21.885
       ],
       "baseHeightStuds": 21.885,
@@ -1067,9 +1147,9 @@
         17.5,
         28.5
       ],
-      "trianglesLod0": 1424,
-      "trianglesLod1": 559,
-      "trianglesLod2": 155,
+      "trianglesLod0": 1544,
+      "trianglesLod1": 659,
+      "trianglesLod2": 235,
       "collision": "trunk-only separate GLB",
       "notes": "Sparse and uneven; combine with lava rocks; no green plants nearby."
     },
@@ -1222,7 +1302,7 @@
         "env-veg-leaf-litter-a"
       ],
       "baseDimensionsStuds": [
-        17.921,
+        19.196,
         21.993,
         28.77
       ],
@@ -1231,9 +1311,9 @@
         23.0,
         37.4
       ],
-      "trianglesLod0": 2220,
-      "trianglesLod1": 796,
-      "trianglesLod2": 163,
+      "trianglesLod0": 2340,
+      "trianglesLod1": 896,
+      "trianglesLod2": 243,
       "collision": "trunk-only separate GLB",
       "notes": "Sparse and uneven; ideal near ashlands rocks; no flowers."
     },
@@ -1263,8 +1343,8 @@
         "env-veg-leaf-litter-a"
       ],
       "baseDimensionsStuds": [
-        21.323,
-        21.615,
+        25.502,
+        31.063,
         23.076
       ],
       "baseHeightStuds": 23.076,
@@ -1272,9 +1352,9 @@
         18.5,
         30.0
       ],
-      "trianglesLod0": 1680,
-      "trianglesLod1": 630,
-      "trianglesLod2": 161,
+      "trianglesLod0": 1800,
+      "trianglesLod1": 730,
+      "trianglesLod2": 241,
       "collision": "trunk-only separate GLB",
       "notes": "Sparse and uneven; ideal near ashlands rocks; no flowers."
     },
@@ -1945,11 +2025,52 @@
         20.4,
         30.6
       ],
-      "trianglesLod0": 1409,
-      "trianglesLod1": 603,
-      "trianglesLod2": 425,
+      "trianglesLod0": 1529,
+      "trianglesLod1": 703,
+      "trianglesLod2": 505,
       "collision": "trunk-only separate GLB",
       "notes": "Loose groups at tree line."
+    },
+    "env-veg-frost-birch-snow": {
+      "group": "trees",
+      "sheet": "frost",
+      "role": "canopy",
+      "realms": [
+        "dwarf"
+      ],
+      "biome": "ironpeak valleys above the snow line, cold passes",
+      "densityPer100x100": [
+        2,
+        8
+      ],
+      "scaleRange": [
+        0.8,
+        1.2
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "snow, gravel",
+      "minSpacingStuds": 12,
+      "clusterWith": [
+        "env-veg-frost-birch",
+        "env-veg-snow-pile-a",
+        "env-veg-snow-grass-a",
+        "env-veg-mountain-pine-a-snow"
+      ],
+      "baseDimensionsStuds": [
+        21.704,
+        18.002,
+        25.863
+      ],
+      "baseHeightStuds": 25.863,
+      "heightRangeStuds": [
+        20.7,
+        31.0
+      ],
+      "trianglesLod0": 1361,
+      "trianglesLod1": 717,
+      "trianglesLod2": 515,
+      "collision": "trunk-only separate GLB",
+      "notes": "Swap for frost-birch in snow areas."
     },
     "env-veg-frost-fern": {
       "group": "ground",
@@ -2111,9 +2232,9 @@
         14.6,
         19.8
       ],
-      "trianglesLod0": 3707,
-      "trianglesLod1": 967,
-      "trianglesLod2": 619,
+      "trianglesLod0": 3787,
+      "trianglesLod1": 1047,
+      "trianglesLod2": 699,
       "collision": "trunk-only separate GLB",
       "notes": "Rows 18-22 studs apart for orchards."
     },
@@ -2194,9 +2315,9 @@
         69.5,
         85.0
       ],
-      "trianglesLod0": 3420,
-      "trianglesLod1": 1538,
-      "trianglesLod2": 991,
+      "trianglesLod0": 3500,
+      "trianglesLod1": 1618,
+      "trianglesLod2": 1071,
       "collision": "trunk-only separate GLB",
       "notes": "Landmark; hand-place, 150+ studs apart; keep other canopy trees 50+ studs away. Wider than the 64-stud streaming extent (waived)."
     },
@@ -2704,9 +2825,9 @@
         24.9,
         35.1
       ],
-      "trianglesLod0": 3437,
-      "trianglesLod1": 1001,
-      "trianglesLod2": 645,
+      "trianglesLod0": 3557,
+      "trianglesLod1": 1101,
+      "trianglesLod2": 725,
       "collision": "trunk-only separate GLB",
       "notes": "Marks sacred places."
     },
@@ -3379,9 +3500,9 @@
         16.7,
         23.5
       ],
-      "trianglesLod0": 3500,
-      "trianglesLod1": 1104,
-      "trianglesLod2": 713,
+      "trianglesLod0": 3620,
+      "trianglesLod1": 1204,
+      "trianglesLod2": 793,
       "collision": "trunk-only separate GLB",
       "notes": "Accent tree near shrines."
     },
@@ -3461,9 +3582,9 @@
         23.7,
         33.4
       ],
-      "trianglesLod0": 3401,
-      "trianglesLod1": 991,
-      "trianglesLod2": 637,
+      "trianglesLod0": 3521,
+      "trianglesLod1": 1091,
+      "trianglesLod2": 717,
       "collision": "trunk-only separate GLB",
       "notes": "Use as a small themed grove; pair with leaf-litter-b underneath."
     },
@@ -3503,9 +3624,9 @@
         24.2,
         34.2
       ],
-      "trianglesLod0": 3387,
-      "trianglesLod1": 981,
-      "trianglesLod2": 629,
+      "trianglesLod0": 3507,
+      "trianglesLod1": 1081,
+      "trianglesLod2": 709,
       "collision": "trunk-only separate GLB",
       "notes": "Use as a small themed grove; pair with leaf-litter-b underneath."
     },
@@ -3583,9 +3704,9 @@
         23.4,
         33.0
       ],
-      "trianglesLod0": 3665,
-      "trianglesLod1": 1089,
-      "trianglesLod2": 725,
+      "trianglesLod0": 3785,
+      "trianglesLod1": 1189,
+      "trianglesLod2": 805,
       "collision": "trunk-only separate GLB",
       "notes": "At pond edges."
     },
@@ -3751,9 +3872,9 @@
         25.9,
         40.5
       ],
-      "trianglesLod0": 972,
-      "trianglesLod1": 564,
-      "trianglesLod2": 276,
+      "trianglesLod0": 1092,
+      "trianglesLod1": 664,
+      "trianglesLod2": 356,
       "collision": "trunk-only separate GLB",
       "notes": "Mix a/b 50/50; wind-bent look is baked in, random yaw."
     },
@@ -3793,9 +3914,9 @@
         25.9,
         40.5
       ],
-      "trianglesLod0": 972,
-      "trianglesLod1": 564,
-      "trianglesLod2": 276,
+      "trianglesLod0": 1092,
+      "trianglesLod1": 664,
+      "trianglesLod2": 356,
       "collision": "trunk-only separate GLB",
       "notes": "Mix a/b 50/50; wind-bent look is baked in, random yaw."
     },
@@ -3835,9 +3956,9 @@
         34.9,
         54.5
       ],
-      "trianglesLod0": 1198,
-      "trianglesLod1": 608,
-      "trianglesLod2": 284,
+      "trianglesLod0": 1318,
+      "trianglesLod1": 708,
+      "trianglesLod2": 364,
       "collision": "trunk-only separate GLB",
       "notes": "Mix a/b 50/50; wind-bent look is baked in, random yaw."
     },
@@ -3869,7 +3990,7 @@
       ],
       "baseDimensionsStuds": [
         22.881,
-        22.171,
+        22.218,
         43.568
       ],
       "baseHeightStuds": 43.568,
@@ -3877,9 +3998,9 @@
         34.9,
         54.5
       ],
-      "trianglesLod0": 1198,
-      "trianglesLod1": 608,
-      "trianglesLod2": 284,
+      "trianglesLod0": 1318,
+      "trianglesLod1": 708,
+      "trianglesLod2": 364,
       "collision": "trunk-only separate GLB",
       "notes": "Mix a/b 50/50; wind-bent look is baked in, random yaw."
     },
@@ -4094,9 +4215,9 @@
         27.1,
         42.3
       ],
-      "trianglesLod0": 3399,
-      "trianglesLod1": 985,
-      "trianglesLod2": 631,
+      "trianglesLod0": 3519,
+      "trianglesLod1": 1085,
+      "trianglesLod2": 711,
       "collision": "trunk-only separate GLB",
       "notes": "Mix the three oaks 40/35/25 %; random yaw; scale jitter 0.8-1.25."
     },
@@ -4137,9 +4258,9 @@
         51.9,
         63.4
       ],
-      "trianglesLod0": 3428,
-      "trianglesLod1": 1492,
-      "trianglesLod2": 967,
+      "trianglesLod0": 3508,
+      "trianglesLod1": 1572,
+      "trianglesLod2": 1047,
       "collision": "trunk-only separate GLB",
       "notes": "Place by hand or at most one per 150 studs radius; keep other canopy trees 40+ studs away."
     },
@@ -4184,9 +4305,9 @@
         33.2,
         51.9
       ],
-      "trianglesLod0": 3696,
-      "trianglesLod1": 1152,
-      "trianglesLod2": 749,
+      "trianglesLod0": 3776,
+      "trianglesLod1": 1232,
+      "trianglesLod2": 829,
       "collision": "trunk-only separate GLB",
       "notes": "Mix the three oaks 40/35/25 %; random yaw; scale jitter 0.8-1.25."
     },
@@ -4231,9 +4352,9 @@
         27.6,
         43.1
       ],
-      "trianglesLod0": 3628,
-      "trianglesLod1": 1086,
-      "trianglesLod2": 729,
+      "trianglesLod0": 3748,
+      "trianglesLod1": 1186,
+      "trianglesLod2": 809,
       "collision": "trunk-only separate GLB",
       "notes": "Mix the three oaks 40/35/25 %; random yaw; scale jitter 0.8-1.25."
     },
@@ -4470,16 +4591,16 @@
       "baseDimensionsStuds": [
         9.245,
         9.705,
-        12.448
+        12.561
       ],
-      "baseHeightStuds": 12.448,
+      "baseHeightStuds": 12.561,
       "heightRangeStuds": [
-        8.7,
-        17.4
+        8.8,
+        17.6
       ],
-      "trianglesLod0": 647,
-      "trianglesLod1": 385,
-      "trianglesLod2": 303,
+      "trianglesLod0": 767,
+      "trianglesLod1": 485,
+      "trianglesLod2": 383,
       "collision": "none (foliage never collides)",
       "notes": "Scatter near adult trees of the same species."
     },
@@ -4510,16 +4631,16 @@
       "baseDimensionsStuds": [
         7.795,
         8.766,
-        11.103
+        11.221
       ],
-      "baseHeightStuds": 11.103,
+      "baseHeightStuds": 11.221,
       "heightRangeStuds": [
-        7.8,
-        15.5
+        7.9,
+        15.7
       ],
-      "trianglesLod0": 647,
-      "trianglesLod1": 385,
-      "trianglesLod2": 303,
+      "trianglesLod0": 767,
+      "trianglesLod1": 485,
+      "trianglesLod2": 383,
       "collision": "none (foliage never collides)",
       "notes": "Scatter near adult trees of the same species."
     },
@@ -4550,16 +4671,16 @@
       "baseDimensionsStuds": [
         7.384,
         6.837,
-        13.073
+        13.156
       ],
-      "baseHeightStuds": 13.073,
+      "baseHeightStuds": 13.156,
       "heightRangeStuds": [
         9.2,
-        18.3
+        18.4
       ],
-      "trianglesLod0": 634,
-      "trianglesLod1": 424,
-      "trianglesLod2": 268,
+      "trianglesLod0": 754,
+      "trianglesLod1": 524,
+      "trianglesLod2": 348,
       "collision": "none (foliage never collides)",
       "notes": "Near adult pines."
     },
@@ -4590,16 +4711,16 @@
       "baseDimensionsStuds": [
         9.525,
         8.556,
-        12.659
+        12.774
       ],
-      "baseHeightStuds": 12.659,
+      "baseHeightStuds": 12.774,
       "heightRangeStuds": [
         8.9,
-        17.7
+        17.9
       ],
-      "trianglesLod0": 661,
-      "trianglesLod1": 385,
-      "trianglesLod2": 303,
+      "trianglesLod0": 781,
+      "trianglesLod1": 485,
+      "trianglesLod2": 383,
       "collision": "none (foliage never collides)",
       "notes": "Near adult trees."
     },
@@ -4630,16 +4751,16 @@
       "baseDimensionsStuds": [
         8.258,
         7.996,
-        11.272
+        11.345
       ],
-      "baseHeightStuds": 11.272,
+      "baseHeightStuds": 11.345,
       "heightRangeStuds": [
         7.9,
-        15.8
+        15.9
       ],
-      "trianglesLod0": 602,
-      "trianglesLod1": 424,
-      "trianglesLod2": 268,
+      "trianglesLod0": 722,
+      "trianglesLod1": 524,
+      "trianglesLod2": 348,
       "collision": "none (foliage never collides)",
       "notes": "Scatter near adult trees of the same species."
     },
@@ -4679,9 +4800,9 @@
         25.0,
         37.6
       ],
-      "trianglesLod0": 2111,
-      "trianglesLod1": 1005,
-      "trianglesLod2": 647,
+      "trianglesLod0": 2231,
+      "trianglesLod1": 1105,
+      "trianglesLod2": 727,
       "collision": "trunk-only separate GLB",
       "notes": "Transitional tree between green and ash lands."
     },
@@ -4884,9 +5005,9 @@
         29.9,
         46.7
       ],
-      "trianglesLod0": 3538,
-      "trianglesLod1": 1148,
-      "trianglesLod2": 747,
+      "trianglesLod0": 3658,
+      "trianglesLod1": 1248,
+      "trianglesLod2": 827,
       "collision": "trunk-only separate GLB",
       "notes": "Main Silverwood canopy; 55/45 mix of a/b."
     },
@@ -4927,9 +5048,9 @@
         36.4,
         56.9
       ],
-      "trianglesLod0": 3771,
-      "trianglesLod1": 1265,
-      "trianglesLod2": 821,
+      "trianglesLod0": 3791,
+      "trianglesLod1": 1285,
+      "trianglesLod2": 841,
       "collision": "trunk-only separate GLB",
       "notes": "Main Silverwood canopy; 55/45 mix of a/b."
     },
@@ -5244,16 +5365,16 @@
       "baseDimensionsStuds": [
         27.312,
         27.997,
-        60.176
+        60.269
       ],
-      "baseHeightStuds": 60.176,
+      "baseHeightStuds": 60.269,
       "heightRangeStuds": [
-        48.1,
-        75.2
+        48.2,
+        75.3
       ],
-      "trianglesLod0": 2162,
-      "trianglesLod1": 1304,
-      "trianglesLod2": 428,
+      "trianglesLod0": 2282,
+      "trianglesLod1": 1404,
+      "trianglesLod2": 508,
       "collision": "trunk-only separate GLB",
       "notes": "Combine large spruces on top with small ones and saplings below for stepped forests."
     },
@@ -5285,17 +5406,17 @@
       ],
       "baseDimensionsStuds": [
         27.312,
-        27.997,
-        60.176
+        28.638,
+        60.233
       ],
-      "baseHeightStuds": 60.176,
+      "baseHeightStuds": 60.233,
       "heightRangeStuds": [
-        48.1,
-        75.2
+        48.2,
+        75.3
       ],
-      "trianglesLod0": 2162,
-      "trianglesLod1": 1304,
-      "trianglesLod2": 428,
+      "trianglesLod0": 2282,
+      "trianglesLod1": 1404,
+      "trianglesLod2": 508,
       "collision": "trunk-only separate GLB",
       "notes": "Combine large spruces on top with small ones and saplings below for stepped forests."
     },
@@ -5335,9 +5456,9 @@
         27.0,
         42.2
       ],
-      "trianglesLod0": 1198,
-      "trianglesLod1": 608,
-      "trianglesLod2": 284,
+      "trianglesLod0": 1318,
+      "trianglesLod1": 708,
+      "trianglesLod2": 364,
       "collision": "trunk-only separate GLB",
       "notes": "Combine large spruces on top with small ones and saplings below for stepped forests."
     },
@@ -5377,9 +5498,9 @@
         27.0,
         42.2
       ],
-      "trianglesLod0": 1198,
-      "trianglesLod1": 608,
-      "trianglesLod2": 284,
+      "trianglesLod0": 1318,
+      "trianglesLod1": 708,
+      "trianglesLod2": 364,
       "collision": "trunk-only separate GLB",
       "notes": "Combine large spruces on top with small ones and saplings below for stepped forests."
     },
@@ -5742,9 +5863,9 @@
         19.7,
         32.0
       ],
-      "trianglesLod0": 3294,
-      "trianglesLod1": 1134,
-      "trianglesLod2": 737,
+      "trianglesLod0": 3414,
+      "trianglesLod1": 1234,
+      "trianglesLod2": 817,
       "collision": "trunk-only separate GLB",
       "notes": "Characteristic orc tree; use near camps and palisades."
     },
@@ -5868,9 +5989,9 @@
         23.1,
         32.7
       ],
-      "trianglesLod0": 3651,
-      "trianglesLod1": 1079,
-      "trianglesLod2": 717,
+      "trianglesLod0": 3731,
+      "trianglesLod1": 1159,
+      "trianglesLod2": 797,
       "collision": "trunk-only separate GLB",
       "notes": "Place at the waterline with the curtain reaching the water; keep 12+ studs of clearance."
     }

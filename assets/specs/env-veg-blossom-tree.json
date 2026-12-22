@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 3780,
+      "triangles": 3800,
       "cell_origin_m": [
         0,
         0,
@@ -56,11 +56,11 @@
   ],
   "lods": {
     "lod1": {
-      "triangles": 1104,
+      "triangles": 1124,
       "export": "assets/export/env-veg-blossom-tree-lod1.glb"
     },
     "lod2": {
-      "triangles": 713,
+      "triangles": 733,
       "export": "assets/export/env-veg-blossom-tree-lod2.glb"
     }
   },
