@@ -487,7 +487,7 @@ SHA (H03 was added without touching the core or the H02 param/outputs).
 Generator `tools/gen/build_sword_set_v2.py` is a copy of the frozen v1 core (`build_sword_set.py`, untouched) with
 its own param dir `tools/gen/sword_params_v2/<name>.py` (`--sword <name>`, `--mesh-only`, `--force`, `--single-bake`,
 success marker `SWORD_OK <id>`). It derives its paths from `__file__`, refuses `--force` on protected outputs, and its
-static PROTECTED list covers the accepted v1 sword, dagger and cleaver files and the hatchet blend/spec (build_sword_set_v2.py:66), but NOT the v2 outputs of E01, E02, D01, D02, O01 and G01; the axe core (build_axe_set.py:53-64) does not protect the axe outputs of H08, O09 and D08 (--force can delete them; their textures/previews are git-ignored and unrecoverable). Status: **E01 built locally, not uploaded, not
+static PROTECTED list covers the accepted v1 sword, dagger and cleaver files and the hatchet blend/spec (build_sword_set_v2.py:66), but NOT the v2 outputs of E01, E02, D01, D02, O01, G01 and U01; the axe core (build_axe_set.py:53-64) does not protect the axe outputs of H08, O09 and D08 (--force can delete them; their textures/previews are git-ignored and unrecoverable). Status: **E01 built locally, not uploaded, not
 imported in Studio** (WEAPON-ARSENAL `wip`). **E02 Elven shortsword was built later, see "Sword batch S1"
 below.**
 
@@ -723,6 +723,69 @@ locally, not uploaded, not imported in Studio (WEAPON-ARSENAL `wip`).
   small rectangle side-on (same as D02/O01); the albedo (blade median 93 at metalness 1) may render differently in
   Roblox (UNVERIFIED); agreed spec keys UNVERIFIED (no repo evidence); wearOverlay is a spec field only; nothing is
   Studio-verified.
+
+### Sword batch S5
+
+Param-only batch on the frozen core v2 (`build_sword_set_v2.py`, `49edc2e6`, unedited) and the unedited lib. New file:
+`tools/gen/sword_params_v2/grave_sword.py` (U01 Rusted grave sword, itemId `undead_grave_sword`, hands `oneAndHalf`,
+PREDICTION). Built locally, not uploaded, not imported in Studio (WEAPON-ARSENAL `wip`).
+
+| Arsenal | Asset id | Tris | Size (studs, X x Y x Z) | Predicted grip offset from bbox centre (studs) | UV islands | Mesh SHA-256 | Texture SHA-256 (first 16) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| U01 | `eldoria-weapon-undead-grave-sword-v3` | 326 | 0.168 x 1.071 x 4.00 | (0, 0, 1.436) | 23 | `9d9db454ea22c3fb` | c `27aca296aeb151e5` n `0fb4783077e7552e` r `928a9b27dedcf569` m `1187819f269d703f` |
+
+- U01 other hashes: `.blend` `a97059c4b0b6b3ae`, vertex-coloured FBX `164d9814b81213e8`, textured FBX `87b88a6ad1be2ae0` (FBX
+  SHAs change per run because of the Blender header timestamp). Grip frames (PREDICTED, importer-centred rendered
+  frame): grip 0, 0, +1.436 from the bbox centre, tip -3.436 (from the grip), pommel end +0.564, guard centre -0.137,
+  grip low end +0.500, grip high end -0.107 (studs); gripFromPommelEndFraction 0.141. Nothing is Studio-measured. SHAs (first
+  8, recorded in the spec, equal to disk): core `49edc2e6`, param `d45d5f8a`, lib `8ddb19dc`.
+- U01 numbers: texel density ~1342 px/m overall (islands 1215-1372), node bevel 0.0024 blade / 0.0022 guard, grip 0.170 m
+  (>= 0.15 m for oneAndHalf), albedo medians (gray, RGB) rusty grey iron blade 99 (123, 97, 80), guard 90 (116, 88, 67),
+  grey-brown cloth wrap 60 (66, 61, 54), pommel 70 (76, 70, 65); two builds and two bakes identical (determinism.identical
+  true), sign test 137/137 (X) and 110/110 (Y, OpenGL), flat-texel deviation 0 (26 flat candidates in `--mesh-only`),
+  metalness binary (0 non-binary texels), FBX asserts and `check_asset` pass. Triangles per material: blade 94, guard 108,
+  wrap 76, pommel 48.
+- U01 runs, as logged (the logs show run counts and bakes, not command-line flags; `--force` use is inferred from the
+  existing outputs): one `--mesh-only`; a first `--single-bake` run on a fresh id (no "refusing", exit 0, `SWORD_OK`; blade
+  median 104, above the 65-100 target); a second `--single-bake` run after lowering the blade base colour and raising the wrap base colour (#5E574A to #665E50, wrap median 56 to 60)
+  (exit 0, `SWORD_OK`; blade median 101, wrap 60); the blade base was lowered once more (`#6C6862` to `#64605A`) (shade also #56524C to #524E48) WITHOUT a
+  further test bake; then the final `--sword grave_sword --force` run (exit code 0, Blender 5.3.1, `SWORD_OK
+  eldoria-weapon-undead-grave-sword-v3`, two bakes), blade median 99. Pre-run checks (param testStatus, commands actually
+  run in this run): stylua exit 0, source inventory OK (93 files), lune 869 passed / 0 failed, `node --test
+  tests/glb.test.mjs` 5/5; `mise run test:assets` NOT run (mise too old). The albedo median is not a code gate for this
+  blade (the core only gates names containing "steel", > 140); the 65-100 target was checked by hand from the spec.
+- U01 rust and colour: lib rust defaults overridden (rust colours `#8A5E3C`/`#A47850`, blade base `#64605A`, shade `#524E48`);
+  rust and pits only change colour and roughness (blade `flat=True`, `hammer=False`, `gradient=False`, normals flat). All
+  six hide colours were overridden for the cloth (base `#665E50`); only the baked RGB is stated (no G > R rule applies).
+- U01 shape (blade-local length L = tip - y0 = 0.923 m): half stations (y, half) (0, 0.0225) (0.18, 0.0250) (0.37, 0.0270)
+  (0.60, 0.0255) (0.74, 0.0235) (0.82, 0.0200) (0.87, 0.0140) (0.90, 0.0070), apex at 0.923; thick (0, 0.0042) (0.90, 0.0028)
+  (linear). The union stations are the half stations. Widest half 0.0270 m at 0.37 = 40.1 % of L, a unique maximum
+  (no plateau); half at 80 % of L (0.738) = 0.0235 = 87.1 % of the max. Last half y (0.90) = last thick y (0.90).
+  Narrowing rates from the widest station to the apex: 0.0065, 0.0143, 0.0438, 0.120, 0.233, apex 0.304
+  (non-decreasing, computed by hand from the PARAM). Guard: symmetric bar, half-span 0.150 m (bar, no flared terminals),
+  hx 0.0078, thickness 0.017 m. Pommel: core kind `disc`, radius 0.024 m. Origin: 0.03 m below the grip top
+  (originY 0.158 vs grip y1 0.188). The side view (contact sheet and `side.png`) was viewed: parallel flanks, a gentle taper
+  and a short convex point, no pinch.
+- Distinctness, computed from the PARAM files with the true maxima (width at 80 % of L as a share of the widest half; widest
+  position as a share of L): H02 75.4 % (widest at the root, half 0.018, guard half-span 0.090, hx 0.0075), H03 50.6 %
+  (widest at the root, half 0.031, guard 0.115, hx 0.0080), E01 86.5 % (widest 66.6 %), O01 93.5 % (plateau 18-68 %), G01 96.1 %
+  (widest 65.6 %), D01 68.0 % (widest 38.9 %), D02 94.4 % (widest 42.9 %; recomputed in acceptance). The widest position of U01 (40.1 %) is the same as
+  D01/D02: position alone does NOT separate them, and flank parallelism separates U01 only from D01 (D02 is also near-parallel at 94 %); length 4.00 vs 3.30/2.90 studs, a narrower widest half (0.027 vs the
+  broader dwarf blades), grey-brown rust colour, the wide crossguard and the cloth wrap do. Against
+  H02, its closest twin (hex blade, bar guard, disc pommel), U01 is longer (4.00 vs about 3.7 studs), keeps 87 % of its width
+  at 80 % of L instead of 75 %, and has a 0.150 m guard instead of 0.090 m.
+- U01 look: long slim straight blade, grey iron under heavy brown rust and pits, a very wide thin bar crossguard, a
+  grey-brown cloth wrap (grip 0.17 m), disc pommel (rusty grey iron). Icon spin 90 / tilt 38, local only, rendered once.
+  64 px strip H02/H03/O01/G01/U01/E01 on light and dark (viewed): U01 reads as a long thin brown sword with a wide
+  crossguard; the brown rust colour is close to G01 at 64 px (G01 is broader and shorter with a green grip), and the
+  wide guard is the clearest separator from H02/H03.
+- U01 NOT modelled (dropped list in the spec): broken tip, chips and notches, tatters and fraying as geometry, asymmetry,
+  geometry pitting, emission, cold tint beyond the baked colours, wrap geometry. Gaps: only 326 triangles; the "tattered"
+  grip is a plain wrap texture; the guard has no flared terminals; the rust reads as mottled orange-brown patches over
+  grey rather than flaking pits; Voronoi scratch marks are crack-like in close-ups; the flat disc pommel reads as a small
+  rectangle side-on (same as D02/O01/G01); the blade median 99 and the wrap median 60 at these metalness values may render
+  differently in Roblox (UNVERIFIED); hands `oneAndHalf` and the grip fit are a PREDICTION; agreed spec keys UNVERIFIED (no
+  repo evidence); wearOverlay is a spec field only; nothing is Studio-verified.
 
 ## Axe set
 
