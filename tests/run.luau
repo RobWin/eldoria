@@ -1120,6 +1120,20 @@ for _, case in ipairs(require("./shared/DevShopSessionCases")) do
 	})
 end
 
+local devShopPresentation = loadPure("tests/playtest/DevShopPresentation.luau", "DevShopPresentation")
+for _, case in ipairs(require("./shared/DevShopPresentationCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			presentation = devShopPresentation,
+			shop = devShopSession,
+			policyGate = policyGate,
+			catalog = productCatalog,
+			ledger = receiptLedger,
+		},
+	})
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case

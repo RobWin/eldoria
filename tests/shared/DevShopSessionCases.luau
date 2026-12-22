@@ -20,7 +20,7 @@ end
 
 local cases: { Case } = {
 	{
-		name = "dev shop: restricted or failed policy sells nothing and processes no receipt",
+		name = "dev shop: restricted or failed policy sells nothing new",
 		run = function(s)
 			for _, mode in { "restricted", "lookupFails" } do
 				local session = newSession(s)
@@ -30,9 +30,31 @@ local cases: { Case } = {
 					assert(not entry(session.view(), key).available, "must not be purchasable: " .. key)
 					assert(not session.handle({ action = "buy", key = key }).ok, "buy must be rejected")
 				end
-				assert(not session.handle({ action = "replay" }).ok, "replay must be rejected")
-				local view = session.view()
-				assert(view.processedCount == 1 and view.grantCount == 1, "no further receipt or grant")
+				assert(session.view().processedCount == 1, "no new receipt")
+				local replayed = session.handle({ action = "replay" })
+				assert(
+					replayed.ok and replayed.view.lastStore == "duplicate",
+					"granted receipt is a duplicate"
+				)
+				assert(replayed.view.grantCount == 1, "no further grant")
+			end
+		end,
+	},
+	{
+		name = "dev shop: a paid pending purchase is redelivered once although the policy forbids sales",
+		run = function(s)
+			for _, mode in { "restricted", "lookupFails" } do
+				local session = newSession(s)
+				session.handle({ action = "setStore", mode = "unknownLost" })
+				session.handle({ action = "buy", key = "test_cape" })
+				session.handle({ action = "setStore", mode = "committed" })
+				session.handle({ action = "setPolicy", mode = mode })
+				local replayed = session.handle({ action = "replay" })
+				assert(replayed.reason == "PurchaseGranted" and replayed.view.grantCount == 1, "redelivered")
+				assert(not entry(replayed.view, "test_cape").pending, "pending cleared")
+				assert(session.handle({ action = "replay" }).view.grantCount == 1, "exactly once")
+				local bought = session.handle({ action = "buy", key = "test_pass" })
+				assert(not bought.ok and bought.reason == "sale not allowed", "new buy still refused")
 			end
 		end,
 	},
@@ -94,6 +116,43 @@ local cases: { Case } = {
 				session.handle({ action = "buy", key = "test_pass" }).reason == "already owned",
 				"dev shop expectation failed"
 			)
+		end,
+	},
+	{
+		name = "dev shop: two pending keys are refused and replayed oldest first",
+		run = function(s)
+			local session = newSession(s)
+			session.handle({ action = "setStore", mode = "unknownLost" })
+			session.handle({ action = "buy", key = "test_cape" })
+			session.handle({ action = "setStore", mode = "unknownLanded" })
+			local second = session.handle({ action = "buy", key = "test_potions" })
+			assert(second.reason == "NotProcessedYet", "second purchase is pending")
+			assert(entry(second.view, "test_cape").pending, "cape pending")
+			assert(entry(second.view, "test_potions").pending, "potions pending")
+			assert(not entry(second.view, "test_pass").pending, "pass not pending")
+
+			for _, key in { "test_cape", "test_potions" } do
+				local refused = session.handle({ action = "buy", key = key })
+				assert(not refused.ok and refused.reason == "pending", "buy refused while pending")
+				assert(refused.view.processedCount == 2, "no new receipt for " .. key)
+			end
+
+			session.handle({ action = "setStore", mode = "unknownLost" })
+			local still = session.handle({ action = "replay" })
+			assert(
+				still.reason == "NotProcessedYet" and entry(still.view, "test_cape").pending,
+				"stays pending"
+			)
+
+			session.handle({ action = "setStore", mode = "committed" })
+			local first = session.handle({ action = "replay" })
+			assert(first.reason == "PurchaseGranted" and first.view.lastStore == "committed", "lost write")
+			assert(not entry(first.view, "test_cape").pending, "oldest cleared")
+			assert(entry(first.view, "test_potions").pending, "newer stays pending")
+			local landed = session.handle({ action = "replay" })
+			assert(landed.view.lastStore == "duplicate" and landed.view.grantCount == 2, "landed write")
+			assert(not entry(landed.view, "test_potions").pending, "cleared")
+			assert(entry(landed.view, "test_potions").uses == 3, "uses added once")
 		end,
 	},
 	{

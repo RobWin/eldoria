@@ -34,6 +34,8 @@
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "DevShop": { "$path": "tests/playtest/DevShop.client.luau" },
+        "DevShopPresentation": { "$path": "tests/playtest/DevShopPresentation.luau" },
+        "DevShopView": { "$path": "tests/playtest/DevShopView.luau" },
         "UiKit": { "$path": "src/client/UiKit.luau" }
       }
     }

@@ -4,7 +4,9 @@
 -- Everything here is a fake: fixture items, fake ids, TEST prices and an in-memory store that
 -- lives only as long as the session. The real inventory is never touched.
 -- Simplifications: the pass runs through the same simulated receipt path as developer products,
--- and a replay is also blocked while the simulated policy does not allow the sale.
+-- The policy/availability gate applies to new buys only: a replay redelivers an existing (already
+-- paid) receipt and goes straight to the ReceiptLedger.
+-- A buy answered NotProcessedYet stays pending for its key until a replay is granted.
 
 export type Deps = {
 	policyGate: any,
@@ -29,7 +31,7 @@ local ENTRIES: { any } = {
 		productClass = "developerProduct",
 		itemDefId = "devshop_cape",
 		contents = "cosmetic",
-		benefit = "TEST-Umhang (nur Aussehen)",
+		benefit = "Cape (looks only)",
 		duration = "permanent",
 		uses = 1,
 		enabled = true,
@@ -40,10 +42,10 @@ local ENTRIES: { any } = {
 		productClass = "developerProduct",
 		itemDefId = "devshop_potion",
 		contents = "consumable",
-		benefit = "TEST-Trank, 3 Anwendungen",
-		duration = "bis verbraucht",
+		benefit = "Potion, 3 uses",
+		duration = "until used up",
 		uses = 3,
-		earnableAlternative = "TEST: im Spiel herstellbar",
+		earnableAlternative = "Can be crafted in game",
 		enabled = true,
 		productIds = { [ENVIRONMENT] = 1002 },
 	},
@@ -51,9 +53,9 @@ local ENTRIES: { any } = {
 		key = "test_pass",
 		productClass = "pass",
 		contents = "access",
-		benefit = "TEST-Zugang (dauerhaft)",
+		benefit = "Access (permanent)",
 		duration = "permanent",
-		earnableAlternative = "TEST: durch Quests freischaltbar",
+		earnableAlternative = "Unlockable through quests",
 		enabled = true,
 		productIds = { [ENVIRONMENT] = 1003 },
 	},
@@ -61,10 +63,10 @@ local ENTRIES: { any } = {
 		key = "test_random",
 		productClass = "developerProduct",
 		contents = "random",
-		benefit = "TEST-Zufallskiste (absichtlich verboten)",
-		duration = "einmalig",
+		benefit = "TEST random crate (deliberately forbidden)",
+		duration = "one time",
 		uses = 1,
-		earnableAlternative = "keine",
+		earnableAlternative = "none",
 		enabled = true,
 		productIds = { [ENVIRONMENT] = 1004 },
 	},
@@ -133,6 +135,9 @@ function DevShopSession.new(deps: Deps): Session
 	local processedCount = 0
 	local lastReceipt: any = nil
 	local lastKey: string? = nil
+	local lastProcessedId = "-"
+	-- Oldest first, at most one per key.
+	local pending: { { key: string, receipt: any } } = {}
 	local lastLedger = "-"
 	local lastStore = "-"
 	local log: { string } = {}
@@ -195,6 +200,15 @@ function DevShopSession.new(deps: Deps): Session
 		end, getItem)
 	end
 
+	local function pendingIndex(key: string): number?
+		for index, item in pending do
+			if item.key == key then
+				return index
+			end
+		end
+		return nil
+	end
+
 	local function view(): any
 		local entries = {}
 		for _, entry in ENTRIES do
@@ -210,6 +224,11 @@ function DevShopSession.new(deps: Deps): Session
 				problems = table.concat(validation.problems, "; "),
 				owned = owned[entry.key] or 0,
 				uses = uses[entry.key] or 0,
+				contents = entry.contents,
+				duration = entry.duration,
+				usesPerPurchase = entry.uses,
+				earnableAlternative = entry.earnableAlternative,
+				pending = pendingIndex(entry.key) ~= nil,
 			})
 		end
 		return {
@@ -219,7 +238,7 @@ function DevShopSession.new(deps: Deps): Session
 			grantCount = grantCount,
 			processedCount = processedCount,
 			hasReceipt = lastReceipt ~= nil,
-			lastPurchaseId = if lastReceipt then lastReceipt.PurchaseId else "-",
+			lastPurchaseId = lastProcessedId,
 			lastLedger = lastLedger,
 			lastStore = lastStore,
 			log = table.clone(log),
@@ -230,11 +249,20 @@ function DevShopSession.new(deps: Deps): Session
 		return { ok = ok, reason = reason, view = view() }
 	end
 
-	local function process(receipt: any, what: string): Reply
+	local function process(key: string, receipt: any, what: string): Reply
 		processedCount += 1
+		lastProcessedId = receipt.PurchaseId
 		lastStore = "-"
 		lastLedger = ledger:process(receipt)
 		note(string.format("%s %s: Store=%s, Ledger=%s", what, receipt.PurchaseId, lastStore, lastLedger))
+		local index = pendingIndex(key)
+		if lastLedger == "PurchaseGranted" then
+			if index ~= nil and pending[index].receipt == receipt then
+				table.remove(pending, index)
+			end
+		elseif index == nil then
+			table.insert(pending, { key = key, receipt = receipt })
+		end
 		return reply(true, lastLedger)
 	end
 
@@ -264,6 +292,9 @@ function DevShopSession.new(deps: Deps): Session
 			if entry == nil then
 				return reply(false, "invalid request")
 			end
+			if pendingIndex(entry.key) ~= nil then
+				return blocked(entry.key, "pending")
+			end
 			local state = availability(entry)
 			if not state.available then
 				return blocked(entry.key, state.reason)
@@ -278,16 +309,15 @@ function DevShopSession.new(deps: Deps): Session
 				PlayerId = deps.playerId,
 				ProductId = entry.productIds[ENVIRONMENT],
 			}
-			return process(lastReceipt, "Kauf")
+			return process(entry.key, lastReceipt, "Kauf")
 		elseif action == "replay" then
-			if lastReceipt == nil or lastKey == nil then
+			local oldest = pending[1]
+			local key = if oldest then oldest.key else lastKey
+			local receipt = if oldest then oldest.receipt else lastReceipt
+			if key == nil or receipt == nil then
 				return reply(false, "no receipt")
 			end
-			local state = availability(findEntry(lastKey))
-			if not state.available then
-				return blocked(lastKey, state.reason)
-			end
-			return process(lastReceipt, "Wiederholung")
+			return process(key, receipt, "Wiederholung")
 		elseif action == "setPolicy" then
 			local mode = request.mode
 			if type(mode) ~= "string" or not POLICY_MODES[mode] then
