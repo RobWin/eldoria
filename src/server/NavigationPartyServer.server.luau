@@ -23,9 +23,15 @@ local NavigationParty = require(Eldoria:WaitForChild("NavigationParty"))
 local NavigationMath = require(Eldoria:WaitForChild("NavigationMath"))
 local NavigationRules = require(Eldoria:WaitForChild("NavigationRules"))
 local NavRealmData = require(Eldoria:WaitForChild("NavRealmData"))
+local PartyConfig = require(Eldoria:WaitForChild("PartyConfig"))
 
 local extents = NavRealmData.realms[NavRealmData.DEFAULT_REALM].extents
-local state = NavigationParty.new()
+-- Party rules are configuration (PartyConfig); a Studio-only Workspace attribute override is not wired yet.
+local config, configProblems = PartyConfig.resolve(nil)
+for _, problem in ipairs(configProblems) do
+	warn("[Eldoria] party config: " .. problem)
+end
+local state = NavigationParty.new({ maxSize = config.partySize })
 local TICK_SECONDS = 1
 
 local pingEvent = Instance.new("RemoteEvent")

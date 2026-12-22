@@ -1100,6 +1100,15 @@ for _, case in ipairs(require("./shared/NavigationCases")) do
 	table.insert(suites, { case = case, subject = navigationSubject })
 end
 
+-- Party configuration (pure data + validation) plus a source guard.
+local partyConfigSubject = {
+	config = loadPure("src/shared/Eldoria/PartyConfig.luau", "PartyConfig"),
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/PartyConfigCases")) do
+	table.insert(suites, { case = case, subject = partyConfigSubject })
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case

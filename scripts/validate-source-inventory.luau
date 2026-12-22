@@ -81,6 +81,7 @@ local expected = {
 	"src/server/NavigationServer.server.luau",
 	"src/server/NavigationPartyServer.server.luau",
 	"src/shared/Eldoria/NavigationParty.luau",
+	"src/shared/Eldoria/PartyConfig.luau",
 	"src/client/NavigationShapes.luau",
 	"src/client/EldoriaNavigation.client.luau",
 	"src/client/NavigationCompass.luau",
