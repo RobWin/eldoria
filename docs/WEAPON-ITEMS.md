@@ -47,6 +47,26 @@ Approved Studio template > code mesh (`CodeWeaponMeshes` + `WeaponDefs.codeMeshE
 
 Per-item grip roll: `WeaponGrips.byItem` has one entry, `AxeOrcCleaver = { gripRollDeg = 180 }`, because the cleaver model has its edge on +Y while the hatchet edge is on -Y (the forward edge) and needs none. Animation aliases: `MeleeAnimations.itemAnimationType` (empty). Four models (hatchet, cleaver, war axe, bearded axe) have a grip off the mesh centre line: `gripPosY` (hatchet +0.174, cleaver -0.173 studs) goes through `codeMeshEntry` into `Tool.Grip`; it does not affect prototypes. All grip offsets and the edge direction are predictions from the model specs.
 
+## Enemy weapons (T8)
+
+Humanoid enemies built by `CreatureFactory` hold the visual of a weapon item instead of the built-in part weapon, in every place that spawns them. `src/server/EnemyWeapons.luau` (pure) holds the mapping; `attachEnemyWeapon` in `EldoriaServer` builds and welds the parts.
+
+| Enemy | Weapon item | Hands |
+| --- | --- | --- |
+| Goblin | DaggerGoblin | 1 |
+| Kobold | HammerGoblinClubhammer | 1 |
+| Bandit | DaggerBandit or SpearBandit, fixed by the rounded spawn position | 1 |
+| Skeleton | SwordUndeadGrave | 1 |
+| Bandit Captain (boss) | HammerBanditMace | 1 |
+| Goblin Warlord (boss) | SpearGoblin | 1 |
+| Grave Knight (boss) | HammerUndeadGravemaul | 2, the shield is removed |
+
+- The visual follows the player precedence (approved template, code mesh, prototype) and the same grip data. No row has a `meshId` yet, so all of them show prototype parts; after an upload the code mesh is used without a further change. An enemy that spawns before the mesh preload has finished keeps the prototype until it dies.
+- The parts sit in the folder `HeldWeapon` of the enemy model and are welded to its `Body`, so they follow the body animation and disappear with the model. They are massless and take no part in collision, touch or queries. There is no Tool and no item attribute, so nothing can be picked up.
+- An unknown enemy or boss name, a missing row or a failed build keeps the built-in part weapon. Approved creature templates are not changed.
+- **Look only:** enemy damage, reach, attack timing and animation are unchanged, and no weapon stats apply to enemies. Drops are unchanged too: the dropped weapon is rolled separately and may differ from the held one.
+- **Not verified in Studio:** the grip alignment in the hanging fist, the look during the lunge, the sizes (the prototype sword is 5.1 studs long, the spears 4.8) and clearance to the ground and body.
+
 ## How to add the asset id after the upload
 
 1. Upload the **vertex-colour FBX** (`<id>.fbx`), not the `-textured.fbx`: the code-mesh path sets no `SurfaceAppearance`, so a textured-only mesh would look uncoloured. For the textured FBX use an Approved Studio template instead. Uploads are permanent and need the owner's own import.
