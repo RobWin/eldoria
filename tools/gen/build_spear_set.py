@@ -510,7 +510,7 @@ def build_halberd(bm, M):
     band(bm, 0.026, 0.010, 0.0270, brass, 8, 22.5, bump=0.0018)
     lathe(bm, ((0.0, 0.0), (0.012, 0.0140), (0.030, 0.0252), (0.050, 0.0285), (0.070, 0.0285), (0.080, 0.0260)), steel, 8, 22.5)  # butt spike cap
     # steel straps (langets) both sides, and the socket collar carrying the axe head
-    for zc in (0.0290, -0.0290):
+    for zc in (0.0265, -0.0265):
         rect_strip(bm, hb - 0.40, hb - 0.02, 0.0, zc, 0.0065, 0.0022, steel, n=2)
     lathe(bm, ((hb - 0.215, 0.0282), (hb - 0.205, 0.0302), (hb - 0.185, 0.0300), (hb - 0.170, 0.0290)), steel, 8, 22.5)
     band(bm, hb - 0.205, 0.008, 0.0302, brass, 8, 22.5, bump=0.0014)
@@ -950,7 +950,8 @@ def write_spec(aid, path, rep):
         "length": {
             "lengthStuds": b["measure"]["lengthStuds"], "lengthM": b["measure"]["lengthM"], "targetStuds": 4.8,
             "targetNote": "4.8 studs for every spear = the assumption of open PR #100 (half length 2.4); the arsenal draft "
-                          f"length ({P['arsenalLength']} studs) is overridden for this batch",
+                          f"length ({P['arsenalLength'] if P['arsenalLength'] else 'none listed'}"
+                          f"{' studs' if P['arsenalLength'] else ''}) is overridden for this batch",
             "headLengthM": P["headLengthM"], "headLengthStuds": round(P["headLengthM"] / STUD, 2),
             "handToTipStuds": round((TOTAL - GRIP_FROM_BUTT) / STUD, 2),
         },

@@ -1,0 +1,836 @@
+{
+  "set": "eldoria-weapon-spear-set-v1",
+  "generatedBy": "tools/gen/make_spear_upload_manifest.py",
+  "studMeters": 0.28,
+  "uploaded": false,
+  "ownerDecision": {
+    "status": "not yet decided",
+    "lengths": "all 4.8 studs = the PR #100 assumption; the arsenal draft lengths 4.0-6.3 are overridden"
+  },
+  "items": [
+    {
+      "id": "eldoria-weapon-spear-bandit-v1",
+      "name": "Bandit hunting spear v1",
+      "people": "bandit",
+      "arsenalId": "B10",
+      "arsenalNote": "B10 'hunting spear' (simple spear), here worn and cloth-wrapped",
+      "weaponType": "spear",
+      "weaponTypeNote": "key in WeaponGrips.byType on open PR #100 (claude/weapon-spear-21ef83); not yet on main",
+      "meshImport": {
+        "texturedFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-spear-bandit-v1/eldoria-weapon-spear-bandit-v1-textured.fbx",
+          "sha256": "d3962686e0b40bcdddebc16a1ee699605db1febc09a12d765c58ede54439cea6",
+          "bytes": 52572
+        },
+        "vertexColourFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-spear-bandit-v1/eldoria-weapon-spear-bandit-v1.fbx",
+          "sha256": "5610284c3fe40a218331d8f2cff9c43fcb34c3fb0c7bbc40e99f2cb0f4a2e295",
+          "bytes": 55468
+        },
+        "glb": null,
+        "glbNote": "no GLB is produced by this generator; FBX is the handoff format (as the longsword/cleaver/dagger/hammer sets)",
+        "importScaleNote": "FBX is in cm: use the importer's unit/scale so the result matches expectedMeshSizeStuds; an unscaled import is 28x too large"
+      },
+      "textures": {
+        "colour": {
+          "path": "assets/export/textures/eldoria-weapon-spear-bandit-v1/eldoria-weapon-spear-bandit-v1_color.png",
+          "sha256": "631db7784e8e2de30489ffc14354655ef6dc9f45757302a31f4f2f21a81d1860",
+          "bytes": 665965,
+          "robloxSlot": "SurfaceAppearance.ColorMap",
+          "colourSpace": "sRGB"
+        },
+        "normal": {
+          "path": "assets/export/textures/eldoria-weapon-spear-bandit-v1/eldoria-weapon-spear-bandit-v1_normal.png",
+          "sha256": "55a2609651abcbfeb16a7ecd888e7b5c390f4d081477515429ce9be9319f5303",
+          "bytes": 463363,
+          "robloxSlot": "SurfaceAppearance.NormalMap",
+          "colourSpace": "Non-Color"
+        },
+        "roughness": {
+          "path": "assets/export/textures/eldoria-weapon-spear-bandit-v1/eldoria-weapon-spear-bandit-v1_roughness.png",
+          "sha256": "d90b2df97e13c811f44a3196b559d252f876c349f32e293ceabfce4a3069f01a",
+          "bytes": 325165,
+          "robloxSlot": "SurfaceAppearance.RoughnessMap",
+          "colourSpace": "Non-Color"
+        },
+        "metalness": {
+          "path": "assets/export/textures/eldoria-weapon-spear-bandit-v1/eldoria-weapon-spear-bandit-v1_metalness.png",
+          "sha256": "404b6066e56aab806b4faf47493af7a6129f4a85341aaf2b66ec4a4fc0cc58d1",
+          "bytes": 4929,
+          "robloxSlot": "SurfaceAppearance.MetalnessMap",
+          "colourSpace": "Non-Color"
+        }
+      },
+      "expectedMeshSizeStuds": {
+        "x_thickness": 0.179,
+        "y_widthAxis": 0.375,
+        "z_length": 4.8,
+        "tolerance": 0.05,
+        "unscaledImportWouldBeStuds": [
+          5.01,
+          10.5,
+          134.4
+        ]
+      },
+      "lengthStuds": 4.8,
+      "lengthM": 1.344,
+      "vertexCount": 717,
+      "triangles": 1178,
+      "orientation": "spear tip toward part-local -Z, flats +/-X, width axis Y, butt +Z, identity rotation (predicted from the v1 Studio measurement; NOT verified in Studio)",
+      "grip": {
+        "gripFromButtStuds": 0.4,
+        "gripOffsetFromBboxCentreStuds": [
+          0.0,
+          0.002,
+          2.0
+        ],
+        "authoredToolGripCandidate": {
+          "gripPitchDeg": -20,
+          "gripPosX": 0,
+          "gripPosY": 0,
+          "gripPosZ": 2.0,
+          "note": "pitch and gripPosZ 2.0 from open PR #100 (WeaponGrips.byType.spear, assumed 4.8-stud shaft); the mesh was built to those numbers (hand 0.4 stud from the butt). Applies once the MeshPart is the Handle (the importer centres it on the bbox). UNVERIFIED in Studio."
+        }
+      },
+      "icons": {
+        "256": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-bandit-v1/icon-eldoria-weapon-spear-bandit-v1-256.png",
+          "sha256": "5f918d2e7eebb6968692b2b6c297dc2a13850bb52b96da36fe0cfa3905e2e486",
+          "bytes": 13188
+        },
+        "128": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-bandit-v1/icon-eldoria-weapon-spear-bandit-v1-128.png",
+          "sha256": "14b77abbb31eb1571eaa0801d3521edb6ae31556753a40c94270a67179372ba6",
+          "bytes": 4586
+        },
+        "64": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-bandit-v1/icon-eldoria-weapon-spear-bandit-v1-64.png",
+          "sha256": "eb3d3e9a25f31c010d5e2f33b1f24061306c3350a8113a111f5f10220438ce55",
+          "bytes": 1863
+        }
+      },
+      "status": "not uploaded, not imported in Studio; no Roblox asset id"
+    },
+    {
+      "id": "eldoria-weapon-spear-dwarf-v1",
+      "name": "Dwarf spear v1",
+      "people": "dwarf",
+      "arsenalId": null,
+      "arsenalNote": "no dwarf spear in the arsenal draft (only the dwarf halberd D13): proposed addition",
+      "weaponType": "spear",
+      "weaponTypeNote": "key in WeaponGrips.byType on open PR #100 (claude/weapon-spear-21ef83); not yet on main",
+      "meshImport": {
+        "texturedFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-spear-dwarf-v1/eldoria-weapon-spear-dwarf-v1-textured.fbx",
+          "sha256": "90ecd8136b911887ae93a6e4b6316162bf5694da78d67fc3d978e2be262c7a43",
+          "bytes": 39676
+        },
+        "vertexColourFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-spear-dwarf-v1/eldoria-weapon-spear-dwarf-v1.fbx",
+          "sha256": "d5d9ebfa72158b06799481cc8f02bd1f9b597c816d298df1a61059b4ef60079b",
+          "bytes": 42524
+        },
+        "glb": null,
+        "glbNote": "no GLB is produced by this generator; FBX is the handoff format (as the longsword/cleaver/dagger/hammer sets)",
+        "importScaleNote": "FBX is in cm: use the importer's unit/scale so the result matches expectedMeshSizeStuds; an unscaled import is 28x too large"
+      },
+      "textures": {
+        "colour": {
+          "path": "assets/export/textures/eldoria-weapon-spear-dwarf-v1/eldoria-weapon-spear-dwarf-v1_color.png",
+          "sha256": "fa7a288613b50de47e9ee26b024799514446cdf723f976fcf61cc185b5bd5f05",
+          "bytes": 661669,
+          "robloxSlot": "SurfaceAppearance.ColorMap",
+          "colourSpace": "sRGB"
+        },
+        "normal": {
+          "path": "assets/export/textures/eldoria-weapon-spear-dwarf-v1/eldoria-weapon-spear-dwarf-v1_normal.png",
+          "sha256": "2493cb774b740e9db8ec432d7dee466c418bc749425f3881fafb2349da595af0",
+          "bytes": 400786,
+          "robloxSlot": "SurfaceAppearance.NormalMap",
+          "colourSpace": "Non-Color"
+        },
+        "roughness": {
+          "path": "assets/export/textures/eldoria-weapon-spear-dwarf-v1/eldoria-weapon-spear-dwarf-v1_roughness.png",
+          "sha256": "93bb2aa56318ac17e2f4fe0efd96172ff926498d23d73de9f7258a1f78acedfa",
+          "bytes": 331532,
+          "robloxSlot": "SurfaceAppearance.RoughnessMap",
+          "colourSpace": "Non-Color"
+        },
+        "metalness": {
+          "path": "assets/export/textures/eldoria-weapon-spear-dwarf-v1/eldoria-weapon-spear-dwarf-v1_metalness.png",
+          "sha256": "5fcf6a6fae194ec22bc2f88bee0f73cea178b7d7433b98be4e450cfd6ac7df66",
+          "bytes": 11166,
+          "robloxSlot": "SurfaceAppearance.MetalnessMap",
+          "colourSpace": "Non-Color"
+        }
+      },
+      "expectedMeshSizeStuds": {
+        "x_thickness": 0.242,
+        "y_widthAxis": 0.514,
+        "z_length": 4.8,
+        "tolerance": 0.05,
+        "unscaledImportWouldBeStuds": [
+          6.78,
+          14.39,
+          134.4
+        ]
+      },
+      "lengthStuds": 4.8,
+      "lengthM": 1.344,
+      "vertexCount": 512,
+      "triangles": 712,
+      "orientation": "spear tip toward part-local -Z, flats +/-X, width axis Y, butt +Z, identity rotation (predicted from the v1 Studio measurement; NOT verified in Studio)",
+      "grip": {
+        "gripFromButtStuds": 0.4,
+        "gripOffsetFromBboxCentreStuds": [
+          0.0,
+          0.0,
+          2.0
+        ],
+        "authoredToolGripCandidate": {
+          "gripPitchDeg": -20,
+          "gripPosX": 0,
+          "gripPosY": 0,
+          "gripPosZ": 2.0,
+          "note": "pitch and gripPosZ 2.0 from open PR #100 (WeaponGrips.byType.spear, assumed 4.8-stud shaft); the mesh was built to those numbers (hand 0.4 stud from the butt). Applies once the MeshPart is the Handle (the importer centres it on the bbox). UNVERIFIED in Studio."
+        }
+      },
+      "icons": {
+        "256": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-dwarf-v1/icon-eldoria-weapon-spear-dwarf-v1-256.png",
+          "sha256": "3b75bdaf4af3289046b623c49420748022335910fc4706b4d4f5a65e19fb44aa",
+          "bytes": 14008
+        },
+        "128": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-dwarf-v1/icon-eldoria-weapon-spear-dwarf-v1-128.png",
+          "sha256": "9fbee96b9bdf247bbf10f4b1bfdd78c85f61bb4e8a6cdba5cd5354a8c7b44cb9",
+          "bytes": 4840
+        },
+        "64": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-dwarf-v1/icon-eldoria-weapon-spear-dwarf-v1-64.png",
+          "sha256": "58b69faa8a6beafe83ae4d1b1b52bb4cfa892f7fe83baa8a678a2a820c68923e",
+          "bytes": 1927
+        }
+      },
+      "status": "not uploaded, not imported in Studio; no Roblox asset id"
+    },
+    {
+      "id": "eldoria-weapon-spear-elf-v1",
+      "name": "Elven spear v1",
+      "people": "elf",
+      "arsenalId": "E13",
+      "arsenalNote": "matches the arsenal draft row",
+      "weaponType": "spear",
+      "weaponTypeNote": "key in WeaponGrips.byType on open PR #100 (claude/weapon-spear-21ef83); not yet on main",
+      "meshImport": {
+        "texturedFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-spear-elf-v1/eldoria-weapon-spear-elf-v1-textured.fbx",
+          "sha256": "f914d5303d055a606722562e2dd8b33e019e1cd881290b2bb511c436013e9328",
+          "bytes": 47676
+        },
+        "vertexColourFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-spear-elf-v1/eldoria-weapon-spear-elf-v1.fbx",
+          "sha256": "eb1c06f413e714d0484683560851088d348e4417559a2a06b65105a671ba89a9",
+          "bytes": 50508
+        },
+        "glb": null,
+        "glbNote": "no GLB is produced by this generator; FBX is the handoff format (as the longsword/cleaver/dagger/hammer sets)",
+        "importScaleNote": "FBX is in cm: use the importer's unit/scale so the result matches expectedMeshSizeStuds; an unscaled import is 28x too large"
+      },
+      "textures": {
+        "colour": {
+          "path": "assets/export/textures/eldoria-weapon-spear-elf-v1/eldoria-weapon-spear-elf-v1_color.png",
+          "sha256": "2eaa9ec5a8d93b3e43ff37fbe24e2f552e20fd81a7fed5d378cc33cb8bea077b",
+          "bytes": 809696,
+          "robloxSlot": "SurfaceAppearance.ColorMap",
+          "colourSpace": "sRGB"
+        },
+        "normal": {
+          "path": "assets/export/textures/eldoria-weapon-spear-elf-v1/eldoria-weapon-spear-elf-v1_normal.png",
+          "sha256": "be14cd790dd19df2cd065e52093140f2e176ee18d0813469e058db99b6255dae",
+          "bytes": 314551,
+          "robloxSlot": "SurfaceAppearance.NormalMap",
+          "colourSpace": "Non-Color"
+        },
+        "roughness": {
+          "path": "assets/export/textures/eldoria-weapon-spear-elf-v1/eldoria-weapon-spear-elf-v1_roughness.png",
+          "sha256": "f5be50634c025fb61c7849aef659206b8bef5f14aaac730357621e02544ab2d8",
+          "bytes": 325710,
+          "robloxSlot": "SurfaceAppearance.RoughnessMap",
+          "colourSpace": "Non-Color"
+        },
+        "metalness": {
+          "path": "assets/export/textures/eldoria-weapon-spear-elf-v1/eldoria-weapon-spear-elf-v1_metalness.png",
+          "sha256": "0fb7da2f0e0e1a805805ed9bfeb42ac5050597f990d16052e5d4619535457c02",
+          "bytes": 11158,
+          "robloxSlot": "SurfaceAppearance.MetalnessMap",
+          "colourSpace": "Non-Color"
+        }
+      },
+      "expectedMeshSizeStuds": {
+        "x_thickness": 0.165,
+        "y_widthAxis": 0.169,
+        "z_length": 4.8,
+        "tolerance": 0.05,
+        "unscaledImportWouldBeStuds": [
+          4.62,
+          4.73,
+          134.4
+        ]
+      },
+      "lengthStuds": 4.8,
+      "lengthM": 1.344,
+      "vertexCount": 686,
+      "triangles": 932,
+      "orientation": "spear tip toward part-local -Z, flats +/-X, width axis Y, butt +Z, identity rotation (predicted from the v1 Studio measurement; NOT verified in Studio)",
+      "grip": {
+        "gripFromButtStuds": 0.4,
+        "gripOffsetFromBboxCentreStuds": [
+          0.0,
+          0.0,
+          2.0
+        ],
+        "authoredToolGripCandidate": {
+          "gripPitchDeg": -20,
+          "gripPosX": 0,
+          "gripPosY": 0,
+          "gripPosZ": 2.0,
+          "note": "pitch and gripPosZ 2.0 from open PR #100 (WeaponGrips.byType.spear, assumed 4.8-stud shaft); the mesh was built to those numbers (hand 0.4 stud from the butt). Applies once the MeshPart is the Handle (the importer centres it on the bbox). UNVERIFIED in Studio."
+        }
+      },
+      "icons": {
+        "256": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-elf-v1/icon-eldoria-weapon-spear-elf-v1-256.png",
+          "sha256": "c2b7fc99cdab1f19c71c422d6e25500306af14ae8f1244b77582df3e67e79c0c",
+          "bytes": 12455
+        },
+        "128": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-elf-v1/icon-eldoria-weapon-spear-elf-v1-128.png",
+          "sha256": "5917fbde32b498837c5c67955a4198c2ebc22b3c80ac344d8c58b4e8e21b3ef0",
+          "bytes": 4437
+        },
+        "64": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-elf-v1/icon-eldoria-weapon-spear-elf-v1-64.png",
+          "sha256": "b6522c59554dcbba8974c97c524e500669e43b6f812b1f20a386da41c6755268",
+          "bytes": 1813
+        }
+      },
+      "status": "not uploaded, not imported in Studio; no Roblox asset id"
+    },
+    {
+      "id": "eldoria-weapon-spear-goblin-v1",
+      "name": "Goblin bone spear v1",
+      "people": "goblin",
+      "arsenalId": "G10",
+      "arsenalNote": "G10 is a plain 'pointy-stick spear'; this variant adds a bone head and barbs (owner asked for bone/jagged)",
+      "weaponType": "spear",
+      "weaponTypeNote": "key in WeaponGrips.byType on open PR #100 (claude/weapon-spear-21ef83); not yet on main",
+      "meshImport": {
+        "texturedFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-spear-goblin-v1/eldoria-weapon-spear-goblin-v1-textured.fbx",
+          "sha256": "b1c480c205bf3648a65814f4cebdda7e9f962ea32216f63f3d53f84e2c6e1e4d",
+          "bytes": 48076
+        },
+        "vertexColourFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-spear-goblin-v1/eldoria-weapon-spear-goblin-v1.fbx",
+          "sha256": "071fb473f73e61be48ec3244e2ee69d0c7b2fec7bab02657bcd724d90992288e",
+          "bytes": 50924
+        },
+        "glb": null,
+        "glbNote": "no GLB is produced by this generator; FBX is the handoff format (as the longsword/cleaver/dagger/hammer sets)",
+        "importScaleNote": "FBX is in cm: use the importer's unit/scale so the result matches expectedMeshSizeStuds; an unscaled import is 28x too large"
+      },
+      "textures": {
+        "colour": {
+          "path": "assets/export/textures/eldoria-weapon-spear-goblin-v1/eldoria-weapon-spear-goblin-v1_color.png",
+          "sha256": "998081a5385762bea3cf63aa51f929a253a50a5c0e4703dddecf64501025a132",
+          "bytes": 646889,
+          "robloxSlot": "SurfaceAppearance.ColorMap",
+          "colourSpace": "sRGB"
+        },
+        "normal": {
+          "path": "assets/export/textures/eldoria-weapon-spear-goblin-v1/eldoria-weapon-spear-goblin-v1_normal.png",
+          "sha256": "1350c4a799a335d954f9b0482915a521207d0c1dcf9b9593bd2ec24ee9e5b2b7",
+          "bytes": 669901,
+          "robloxSlot": "SurfaceAppearance.NormalMap",
+          "colourSpace": "Non-Color"
+        },
+        "roughness": {
+          "path": "assets/export/textures/eldoria-weapon-spear-goblin-v1/eldoria-weapon-spear-goblin-v1_roughness.png",
+          "sha256": "dc9c69608896e61c1e3e926c3f6c3ec8aab467d477d1c562cbe675774abd5c8a",
+          "bytes": 291091,
+          "robloxSlot": "SurfaceAppearance.RoughnessMap",
+          "colourSpace": "Non-Color"
+        },
+        "metalness": {
+          "path": "assets/export/textures/eldoria-weapon-spear-goblin-v1/eldoria-weapon-spear-goblin-v1_metalness.png",
+          "sha256": "1eb50a3ee3fcac0adc60c0e90baa6d051c642f3a930330ac9aec9dd92996f3f7",
+          "bytes": 1097,
+          "robloxSlot": "SurfaceAppearance.MetalnessMap",
+          "colourSpace": "Non-Color"
+        }
+      },
+      "expectedMeshSizeStuds": {
+        "x_thickness": 0.254,
+        "y_widthAxis": 0.421,
+        "z_length": 4.8,
+        "tolerance": 0.05,
+        "unscaledImportWouldBeStuds": [
+          7.11,
+          11.79,
+          134.4
+        ]
+      },
+      "lengthStuds": 4.8,
+      "lengthM": 1.344,
+      "vertexCount": 528,
+      "triangles": 896,
+      "orientation": "spear tip toward part-local -Z, flats +/-X, width axis Y, butt +Z, identity rotation (predicted from the v1 Studio measurement; NOT verified in Studio)",
+      "grip": {
+        "gripFromButtStuds": 0.4,
+        "gripOffsetFromBboxCentreStuds": [
+          0.001,
+          -0.005,
+          2.0
+        ],
+        "authoredToolGripCandidate": {
+          "gripPitchDeg": -20,
+          "gripPosX": 0,
+          "gripPosY": 0,
+          "gripPosZ": 2.0,
+          "note": "pitch and gripPosZ 2.0 from open PR #100 (WeaponGrips.byType.spear, assumed 4.8-stud shaft); the mesh was built to those numbers (hand 0.4 stud from the butt). Applies once the MeshPart is the Handle (the importer centres it on the bbox). UNVERIFIED in Studio."
+        }
+      },
+      "icons": {
+        "256": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-goblin-v1/icon-eldoria-weapon-spear-goblin-v1-256.png",
+          "sha256": "ba1ee379403434b02ab7eb31f797eef7e698f34e27509d32768e80cff2c14a34",
+          "bytes": 11019
+        },
+        "128": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-goblin-v1/icon-eldoria-weapon-spear-goblin-v1-128.png",
+          "sha256": "19ac88ce4ace7cb65c30c9d91164b9f36b797883aac9047df05102aa6ed8c951",
+          "bytes": 3985
+        },
+        "64": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-goblin-v1/icon-eldoria-weapon-spear-goblin-v1-64.png",
+          "sha256": "d6fcc50f36c3dd68c66e42e68158820b046fa6a112f3b2afa58d9c650b6f81b5",
+          "bytes": 1669
+        }
+      },
+      "status": "not uploaded, not imported in Studio; no Roblox asset id"
+    },
+    {
+      "id": "eldoria-weapon-spear-halberd-v1",
+      "name": "Dwarf halberd v1",
+      "people": "dwarf",
+      "arsenalId": "D13",
+      "arsenalNote": "matches the arsenal draft row",
+      "weaponType": "spear",
+      "weaponTypeNote": "key in WeaponGrips.byType on open PR #100 (claude/weapon-spear-21ef83); not yet on main",
+      "meshImport": {
+        "texturedFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-spear-halberd-v1/eldoria-weapon-spear-halberd-v1-textured.fbx",
+          "sha256": "21f3c180fd6755657c4415b0c2dcfbbda0e4681f290169902ff80826cc624d9c",
+          "bytes": 53644
+        },
+        "vertexColourFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-spear-halberd-v1/eldoria-weapon-spear-halberd-v1.fbx",
+          "sha256": "fac19aa3edb39a41918a3dae5a8c86f7c909c32971c41d842524ab26dabb09a4",
+          "bytes": 57708
+        },
+        "glb": null,
+        "glbNote": "no GLB is produced by this generator; FBX is the handoff format (as the longsword/cleaver/dagger/hammer sets)",
+        "importScaleNote": "FBX is in cm: use the importer's unit/scale so the result matches expectedMeshSizeStuds; an unscaled import is 28x too large"
+      },
+      "textures": {
+        "colour": {
+          "path": "assets/export/textures/eldoria-weapon-spear-halberd-v1/eldoria-weapon-spear-halberd-v1_color.png",
+          "sha256": "862609554b0ee633a512b094b9ddf7bb4db742d635bd044c97645a9c6772573f",
+          "bytes": 707167,
+          "robloxSlot": "SurfaceAppearance.ColorMap",
+          "colourSpace": "sRGB"
+        },
+        "normal": {
+          "path": "assets/export/textures/eldoria-weapon-spear-halberd-v1/eldoria-weapon-spear-halberd-v1_normal.png",
+          "sha256": "d21671355eb8ac8f1d3ae649fa09cbdd7e2943c02b55d94ee6f84f5eaf4a58a1",
+          "bytes": 494813,
+          "robloxSlot": "SurfaceAppearance.NormalMap",
+          "colourSpace": "Non-Color"
+        },
+        "roughness": {
+          "path": "assets/export/textures/eldoria-weapon-spear-halberd-v1/eldoria-weapon-spear-halberd-v1_roughness.png",
+          "sha256": "fc879b3cefafdbff4f4bcf9b641bb5fca1371e6f3c11f4c67d9bd9cca68a69ce",
+          "bytes": 370162,
+          "robloxSlot": "SurfaceAppearance.RoughnessMap",
+          "colourSpace": "Non-Color"
+        },
+        "metalness": {
+          "path": "assets/export/textures/eldoria-weapon-spear-halberd-v1/eldoria-weapon-spear-halberd-v1_metalness.png",
+          "sha256": "b1e864ee95c6051220621a062c79c008922b19e4604e780a69957b0447e5ac56",
+          "bytes": 10740,
+          "robloxSlot": "SurfaceAppearance.MetalnessMap",
+          "colourSpace": "Non-Color"
+        }
+      },
+      "expectedMeshSizeStuds": {
+        "x_thickness": 0.219,
+        "y_widthAxis": 0.843,
+        "z_length": 4.8,
+        "tolerance": 0.05,
+        "unscaledImportWouldBeStuds": [
+          6.13,
+          23.6,
+          134.4
+        ]
+      },
+      "lengthStuds": 4.8,
+      "lengthM": 1.344,
+      "vertexCount": 811,
+      "triangles": 1214,
+      "orientation": "spear tip toward part-local -Z, flats +/-X, width axis Y, butt +Z, identity rotation (predicted from the v1 Studio measurement; NOT verified in Studio)",
+      "grip": {
+        "gripFromButtStuds": 0.4,
+        "gripOffsetFromBboxCentreStuds": [
+          0.0,
+          0.0,
+          2.0
+        ],
+        "authoredToolGripCandidate": {
+          "gripPitchDeg": -20,
+          "gripPosX": 0,
+          "gripPosY": 0,
+          "gripPosZ": 2.0,
+          "note": "pitch and gripPosZ 2.0 from open PR #100 (WeaponGrips.byType.spear, assumed 4.8-stud shaft); the mesh was built to those numbers (hand 0.4 stud from the butt). Applies once the MeshPart is the Handle (the importer centres it on the bbox). UNVERIFIED in Studio."
+        }
+      },
+      "icons": {
+        "256": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-halberd-v1/icon-eldoria-weapon-spear-halberd-v1-256.png",
+          "sha256": "f068daa531a9ccdcaa580d2ac40746146e222643e858d6a56643c26e06fa0d2b",
+          "bytes": 13941
+        },
+        "128": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-halberd-v1/icon-eldoria-weapon-spear-halberd-v1-128.png",
+          "sha256": "c0f8b3e4546ffa211049c002b6a90661143d4449917b3ec5fff10a2d5768ea8d",
+          "bytes": 4750
+        },
+        "64": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-halberd-v1/icon-eldoria-weapon-spear-halberd-v1-64.png",
+          "sha256": "0beb783343b027de41a8bfd3b4b1af5b5395bed4024c4154fae3a066cf3b81bf",
+          "bytes": 1904
+        }
+      },
+      "status": "not uploaded, not imported in Studio; no Roblox asset id"
+    },
+    {
+      "id": "eldoria-weapon-spear-human-v1",
+      "name": "Human spear v1",
+      "people": "human",
+      "arsenalId": "H13",
+      "arsenalNote": "matches the arsenal draft row",
+      "weaponType": "spear",
+      "weaponTypeNote": "key in WeaponGrips.byType on open PR #100 (claude/weapon-spear-21ef83); not yet on main",
+      "meshImport": {
+        "texturedFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-spear-human-v1/eldoria-weapon-spear-human-v1-textured.fbx",
+          "sha256": "a733b9130580e9bf1339f79e66d456252500f70024c202f42bd2fcbfdfaa2a8d",
+          "bytes": 54860
+        },
+        "vertexColourFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-spear-human-v1/eldoria-weapon-spear-human-v1.fbx",
+          "sha256": "d3dc40fbc42e4f3f7ebe1932a4e4c44303467daacbcf46a777b9c161ad053820",
+          "bytes": 57740
+        },
+        "glb": null,
+        "glbNote": "no GLB is produced by this generator; FBX is the handoff format (as the longsword/cleaver/dagger/hammer sets)",
+        "importScaleNote": "FBX is in cm: use the importer's unit/scale so the result matches expectedMeshSizeStuds; an unscaled import is 28x too large"
+      },
+      "textures": {
+        "colour": {
+          "path": "assets/export/textures/eldoria-weapon-spear-human-v1/eldoria-weapon-spear-human-v1_color.png",
+          "sha256": "715789f078f4a002dda0908e8cad0355b72813dbd26db6dd584841c167fad34d",
+          "bytes": 852413,
+          "robloxSlot": "SurfaceAppearance.ColorMap",
+          "colourSpace": "sRGB"
+        },
+        "normal": {
+          "path": "assets/export/textures/eldoria-weapon-spear-human-v1/eldoria-weapon-spear-human-v1_normal.png",
+          "sha256": "c9d8a8fdb4750d01e7cc455b0d1f2fe6cc62dcc8292bacf86e7090998d3f3332",
+          "bytes": 435770,
+          "robloxSlot": "SurfaceAppearance.NormalMap",
+          "colourSpace": "Non-Color"
+        },
+        "roughness": {
+          "path": "assets/export/textures/eldoria-weapon-spear-human-v1/eldoria-weapon-spear-human-v1_roughness.png",
+          "sha256": "0462bc39a032de9fd09e518dfaf1804981561115bf481f09e45f7933e6fd4e9d",
+          "bytes": 369773,
+          "robloxSlot": "SurfaceAppearance.RoughnessMap",
+          "colourSpace": "Non-Color"
+        },
+        "metalness": {
+          "path": "assets/export/textures/eldoria-weapon-spear-human-v1/eldoria-weapon-spear-human-v1_metalness.png",
+          "sha256": "4961ecabb9a62309a2e5484515a0b59c32984a6dd55398e8c98bceb35a090f28",
+          "bytes": 7102,
+          "robloxSlot": "SurfaceAppearance.MetalnessMap",
+          "colourSpace": "Non-Color"
+        }
+      },
+      "expectedMeshSizeStuds": {
+        "x_thickness": 0.208,
+        "y_widthAxis": 0.214,
+        "z_length": 4.8,
+        "tolerance": 0.05,
+        "unscaledImportWouldBeStuds": [
+          5.82,
+          5.99,
+          134.4
+        ]
+      },
+      "lengthStuds": 4.8,
+      "lengthM": 1.344,
+      "vertexCount": 811,
+      "triangles": 1266,
+      "orientation": "spear tip toward part-local -Z, flats +/-X, width axis Y, butt +Z, identity rotation (predicted from the v1 Studio measurement; NOT verified in Studio)",
+      "grip": {
+        "gripFromButtStuds": 0.4,
+        "gripOffsetFromBboxCentreStuds": [
+          0.0,
+          0.0,
+          2.0
+        ],
+        "authoredToolGripCandidate": {
+          "gripPitchDeg": -20,
+          "gripPosX": 0,
+          "gripPosY": 0,
+          "gripPosZ": 2.0,
+          "note": "pitch and gripPosZ 2.0 from open PR #100 (WeaponGrips.byType.spear, assumed 4.8-stud shaft); the mesh was built to those numbers (hand 0.4 stud from the butt). Applies once the MeshPart is the Handle (the importer centres it on the bbox). UNVERIFIED in Studio."
+        }
+      },
+      "icons": {
+        "256": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-human-v1/icon-eldoria-weapon-spear-human-v1-256.png",
+          "sha256": "6caa1b1e38bc1f5acfc795e2a0b6339b9d21b6790902d875e10caf4e9592a0a8",
+          "bytes": 14287
+        },
+        "128": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-human-v1/icon-eldoria-weapon-spear-human-v1-128.png",
+          "sha256": "25748ebe0e5928fa44a9a55dd47c52da0b4eae005b9e75cfdc14721d003728c0",
+          "bytes": 4951
+        },
+        "64": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-human-v1/icon-eldoria-weapon-spear-human-v1-64.png",
+          "sha256": "6092984eb7a7b14ee8f5ef2fe412265428a2c31561d8df1ea9d663039cd8abc0",
+          "bytes": 1921
+        }
+      },
+      "status": "not uploaded, not imported in Studio; no Roblox asset id"
+    },
+    {
+      "id": "eldoria-weapon-spear-orc-v1",
+      "name": "Orc barbed spear v1",
+      "people": "orc",
+      "arsenalId": "O13",
+      "arsenalNote": "O13 barbed spear, hide wraps",
+      "weaponType": "spear",
+      "weaponTypeNote": "key in WeaponGrips.byType on open PR #100 (claude/weapon-spear-21ef83); not yet on main",
+      "meshImport": {
+        "texturedFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-spear-orc-v1/eldoria-weapon-spear-orc-v1-textured.fbx",
+          "sha256": "b7e1a957c15aa02effa828393f8ad8c125e1d0afd259f74adc497e5fea36d1b2",
+          "bytes": 61788
+        },
+        "vertexColourFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-spear-orc-v1/eldoria-weapon-spear-orc-v1.fbx",
+          "sha256": "85ccc3f8b3ced6925d2f48c21fa5e60d8ef8b447c64625234dfb99b42ae94f0d",
+          "bytes": 64668
+        },
+        "glb": null,
+        "glbNote": "no GLB is produced by this generator; FBX is the handoff format (as the longsword/cleaver/dagger/hammer sets)",
+        "importScaleNote": "FBX is in cm: use the importer's unit/scale so the result matches expectedMeshSizeStuds; an unscaled import is 28x too large"
+      },
+      "textures": {
+        "colour": {
+          "path": "assets/export/textures/eldoria-weapon-spear-orc-v1/eldoria-weapon-spear-orc-v1_color.png",
+          "sha256": "2897cb381822fcc71f87d6badc07ea7bdc8ba69d949539e331bf6f2463c46dff",
+          "bytes": 764997,
+          "robloxSlot": "SurfaceAppearance.ColorMap",
+          "colourSpace": "sRGB"
+        },
+        "normal": {
+          "path": "assets/export/textures/eldoria-weapon-spear-orc-v1/eldoria-weapon-spear-orc-v1_normal.png",
+          "sha256": "ad4c816ab0b0367c32818b632a977ef7060ec788c8e0a2180e7f1a7becbeed35",
+          "bytes": 740837,
+          "robloxSlot": "SurfaceAppearance.NormalMap",
+          "colourSpace": "Non-Color"
+        },
+        "roughness": {
+          "path": "assets/export/textures/eldoria-weapon-spear-orc-v1/eldoria-weapon-spear-orc-v1_roughness.png",
+          "sha256": "dd04b67a01964293c2b8a950891dc1731af4a482cb7c3337c56bc183fecae105",
+          "bytes": 381398,
+          "robloxSlot": "SurfaceAppearance.RoughnessMap",
+          "colourSpace": "Non-Color"
+        },
+        "metalness": {
+          "path": "assets/export/textures/eldoria-weapon-spear-orc-v1/eldoria-weapon-spear-orc-v1_metalness.png",
+          "sha256": "bf2e2538ae29f15f4fe6abbab93b0069e447d14dd96fe1bcc2ca67162d422289",
+          "bytes": 5811,
+          "robloxSlot": "SurfaceAppearance.MetalnessMap",
+          "colourSpace": "Non-Color"
+        }
+      },
+      "expectedMeshSizeStuds": {
+        "x_thickness": 0.206,
+        "y_widthAxis": 0.443,
+        "z_length": 4.8,
+        "tolerance": 0.05,
+        "unscaledImportWouldBeStuds": [
+          5.77,
+          12.4,
+          134.4
+        ]
+      },
+      "lengthStuds": 4.8,
+      "lengthM": 1.344,
+      "vertexCount": 778,
+      "triangles": 1296,
+      "orientation": "spear tip toward part-local -Z, flats +/-X, width axis Y, butt +Z, identity rotation (predicted from the v1 Studio measurement; NOT verified in Studio)",
+      "grip": {
+        "gripFromButtStuds": 0.4,
+        "gripOffsetFromBboxCentreStuds": [
+          0.0,
+          -0.007,
+          2.0
+        ],
+        "authoredToolGripCandidate": {
+          "gripPitchDeg": -20,
+          "gripPosX": 0,
+          "gripPosY": 0,
+          "gripPosZ": 2.0,
+          "note": "pitch and gripPosZ 2.0 from open PR #100 (WeaponGrips.byType.spear, assumed 4.8-stud shaft); the mesh was built to those numbers (hand 0.4 stud from the butt). Applies once the MeshPart is the Handle (the importer centres it on the bbox). UNVERIFIED in Studio."
+        }
+      },
+      "icons": {
+        "256": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-orc-v1/icon-eldoria-weapon-spear-orc-v1-256.png",
+          "sha256": "cf90730a07ce215368b18519b5b3a30a90a7ae6cf3077e0d8497545ddad9a8ec",
+          "bytes": 13142
+        },
+        "128": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-orc-v1/icon-eldoria-weapon-spear-orc-v1-128.png",
+          "sha256": "0179c8c8bbb26fbf848e0468a920c7b6eed42fc0829b32fc7edd180b32e3f830",
+          "bytes": 4537
+        },
+        "64": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-orc-v1/icon-eldoria-weapon-spear-orc-v1-64.png",
+          "sha256": "fd9fb23b1aad062715bca30c3ad10b4e149c9fbbc48dae22c5d43cb5a2619885",
+          "bytes": 1805
+        }
+      },
+      "status": "not uploaded, not imported in Studio; no Roblox asset id"
+    },
+    {
+      "id": "eldoria-weapon-spear-wraith-v1",
+      "name": "Wraith spear v1",
+      "people": "undead",
+      "arsenalId": "U09",
+      "arsenalNote": "matches the arsenal draft row",
+      "weaponType": "spear",
+      "weaponTypeNote": "key in WeaponGrips.byType on open PR #100 (claude/weapon-spear-21ef83); not yet on main",
+      "meshImport": {
+        "texturedFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-spear-wraith-v1/eldoria-weapon-spear-wraith-v1-textured.fbx",
+          "sha256": "83c5873225d710976ced335458f6e3c0880039a9de9bd17e707ec331b30db62b",
+          "bytes": 50764
+        },
+        "vertexColourFbx": {
+          "path": "assets/export/handoff/eldoria-weapon-spear-wraith-v1/eldoria-weapon-spear-wraith-v1.fbx",
+          "sha256": "5aeba6cb682a5c48f49ac48e442c848e9ca9b3dd7bccdaf097cc9d0e838539c0",
+          "bytes": 53612
+        },
+        "glb": null,
+        "glbNote": "no GLB is produced by this generator; FBX is the handoff format (as the longsword/cleaver/dagger/hammer sets)",
+        "importScaleNote": "FBX is in cm: use the importer's unit/scale so the result matches expectedMeshSizeStuds; an unscaled import is 28x too large"
+      },
+      "textures": {
+        "colour": {
+          "path": "assets/export/textures/eldoria-weapon-spear-wraith-v1/eldoria-weapon-spear-wraith-v1_color.png",
+          "sha256": "ef6da87a4858c3b355ff0b4708efb299b82e0496b9e69b840ac405123f5a30c4",
+          "bytes": 652149,
+          "robloxSlot": "SurfaceAppearance.ColorMap",
+          "colourSpace": "sRGB"
+        },
+        "normal": {
+          "path": "assets/export/textures/eldoria-weapon-spear-wraith-v1/eldoria-weapon-spear-wraith-v1_normal.png",
+          "sha256": "87e3cc56542f1c7f3443b380dd2dad1abc005d18c9d94f728e09cb2b6259c058",
+          "bytes": 473028,
+          "robloxSlot": "SurfaceAppearance.NormalMap",
+          "colourSpace": "Non-Color"
+        },
+        "roughness": {
+          "path": "assets/export/textures/eldoria-weapon-spear-wraith-v1/eldoria-weapon-spear-wraith-v1_roughness.png",
+          "sha256": "1a1240e63ddffa276dfd3e04b7467aca29cc0dc658f3414f1d246c1a642b8de0",
+          "bytes": 299110,
+          "robloxSlot": "SurfaceAppearance.RoughnessMap",
+          "colourSpace": "Non-Color"
+        },
+        "metalness": {
+          "path": "assets/export/textures/eldoria-weapon-spear-wraith-v1/eldoria-weapon-spear-wraith-v1_metalness.png",
+          "sha256": "8a2cf7199089a5512a5b6c185e90f87e45961316eee546c0d39b9fc3d9ca95ff",
+          "bytes": 7886,
+          "robloxSlot": "SurfaceAppearance.MetalnessMap",
+          "colourSpace": "Non-Color"
+        }
+      },
+      "expectedMeshSizeStuds": {
+        "x_thickness": 0.159,
+        "y_widthAxis": 0.6,
+        "z_length": 4.8,
+        "tolerance": 0.05,
+        "unscaledImportWouldBeStuds": [
+          4.45,
+          16.8,
+          134.4
+        ]
+      },
+      "lengthStuds": 4.8,
+      "lengthM": 1.344,
+      "vertexCount": 630,
+      "triangles": 998,
+      "orientation": "spear tip toward part-local -Z, flats +/-X, width axis Y, butt +Z, identity rotation (predicted from the v1 Studio measurement; NOT verified in Studio)",
+      "grip": {
+        "gripFromButtStuds": 0.4,
+        "gripOffsetFromBboxCentreStuds": [
+          -0.002,
+          0.0,
+          2.0
+        ],
+        "authoredToolGripCandidate": {
+          "gripPitchDeg": -20,
+          "gripPosX": 0,
+          "gripPosY": 0,
+          "gripPosZ": 2.0,
+          "note": "pitch and gripPosZ 2.0 from open PR #100 (WeaponGrips.byType.spear, assumed 4.8-stud shaft); the mesh was built to those numbers (hand 0.4 stud from the butt). Applies once the MeshPart is the Handle (the importer centres it on the bbox). UNVERIFIED in Studio."
+        }
+      },
+      "icons": {
+        "256": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-wraith-v1/icon-eldoria-weapon-spear-wraith-v1-256.png",
+          "sha256": "f09b512d5f22f1dacc360cdd9e9c2498bc9dadc49a700ffbedf1a9c1d7795751",
+          "bytes": 13130
+        },
+        "128": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-wraith-v1/icon-eldoria-weapon-spear-wraith-v1-128.png",
+          "sha256": "715672818b53702418db8b4de73e99dd67b31ccaa27c8c6e4f850f509b0782a8",
+          "bytes": 4635
+        },
+        "64": {
+          "path": "assets/previews/icons/eldoria-weapon-spear-wraith-v1/icon-eldoria-weapon-spear-wraith-v1-64.png",
+          "sha256": "1a463b9ae4c41463fd6d8da72672607a281e615276950ab950da3c834c88d898",
+          "bytes": 1855
+        }
+      },
+      "status": "not uploaded, not imported in Studio; no Roblox asset id"
+    }
+  ]
+}

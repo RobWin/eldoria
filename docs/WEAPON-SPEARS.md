@@ -25,14 +25,14 @@ review renders and icons under the git-ignored `assets/export/` and `assets/prev
 
 | Asset id | Design | Arsenal row | Tris / verts | Expected MeshSize (studs, x y z) | Head (studs) | Texel density (px/m, 1024) | Bake check |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `eldoria-weapon-spear-human-v1` | Human spear | H13 | 1266 / 811 | 0.208 x 0.214 x 4.8 | 1.07 | 1457 | 2 bakes identical |
+| `eldoria-weapon-spear-human-v1` | Human spear | H13 | 1266 / 811 | 0.208 x 0.214 x 4.8 | 1.07 | 1459 | 2 bakes identical |
 | `eldoria-weapon-spear-elf-v1` | Elven spear | E13 | 932 / 686 | 0.165 x 0.169 x 4.8 | 1.43 | 1639 | single bake |
 | `eldoria-weapon-spear-dwarf-v1` | Dwarf spear | - | 712 / 512 | 0.242 x 0.514 x 4.8 | 0.93 | 1277 | single bake |
 | `eldoria-weapon-spear-orc-v1` | Orc barbed spear | O13 | 1296 / 778 | 0.206 x 0.443 x 4.8 | 1.07 | 1470 | single bake |
 | `eldoria-weapon-spear-goblin-v1` | Goblin bone spear | G10 | 896 / 528 | 0.254 x 0.421 x 4.8 | 0.89 | 1733 | single bake |
 | `eldoria-weapon-spear-bandit-v1` | Bandit hunting spear | B10 | 1178 / 717 | 0.179 x 0.375 x 4.8 | 0.93 | 1456 | single bake |
 | `eldoria-weapon-spear-wraith-v1` | Wraith spear | U09 | 998 / 630 | 0.159 x 0.6 x 4.8 | 1.21 | 1336 | single bake |
-| `eldoria-weapon-spear-halberd-v1` | Dwarf halberd | D13 | 1214 / 811 | 0.219 x 0.843 x 4.8 | 1.07 | 1097 | single bake |
+| `eldoria-weapon-spear-halberd-v1` | Dwarf halberd | D13 | 1214 / 811 | 0.219 x 0.843 x 4.8 | 1.07 | 1095 | single bake |
 
 Designs: human = leaf head, socket, langets, leather grip, steel butt cap; elf = long willow-leaf head, pale wood, gold
 rings; dwarf = short broad head with cross-lugs, dark steel and brass; orc = broad notched rusty head lashed with hide,
@@ -63,7 +63,7 @@ D13 is a dwarf item, so the halberd is dwarven; the arsenal has no dwarf spear, 
   are `front` (flat face), `side` (edge-on), `rear`, `three-quarter`, plus `contact-sheet`.
 - Pennants and rag tails are rigid thin ribbons (no cloth), the orc/goblin knots are simple lathe bumps, and the head
   detail (engraving, rivets) is limited by the 1024 maps and the low-poly budget used here (about 700-1300 triangles).
-- All eight specs were written by the final generator revision. The relaxed OpenGL sign-test gate (80 % instead of the library's 90 %)
+- Each spec was written by the generator revision that last changed that asset's geometry or materials; later generator edits only touched other assets or spec text (specs record no generator hash, so this is stated, not proven). Re-running `--force` regenerates everything. The relaxed OpenGL sign-test gate (80 % instead of the library's 90 %)
   is a decision of this generator that nobody else has reviewed yet: dwarf Y 84 %, orc Y 85 %.
 - Not covered: `mise run test:assets`, `assets prepare` and the GLB checks (the weapon pipeline ships FBX); the FBX read-back in the generator is the only export check.
 - Small known flaws: the bandit head wrap is mostly hidden inside the socket, the goblin cord and the rag tails are stiff,

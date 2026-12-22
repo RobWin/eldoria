@@ -15,7 +15,7 @@
   "gearSourceId": null,
   "gearIdNote": "no GEAR id assigned (none invented)",
   "source": "assets/source/eldoria-weapon-spear-dwarf-v1.blend",
-  "sourceSha256": "f7c22d13701e877fde511a3149c82e028c8217fb85c0cee82317f1f53a9fdaee",
+  "sourceSha256": "343224fb2d96082fcd0712960d1cf206f93d8cff5df1c714a26054beae1a4026",
   "generator": "tools/gen/build_spear_set.py",
   "generatorParams": "VARIANTS['eldoria-weapon-spear-dwarf-v1'] and its build_* function in the generator",
   "sharedModule": "tools/gen/weapon_bake_lib.py (unedited; spear materials registered by the generator)",
@@ -28,7 +28,7 @@
     "lengthStuds": 4.8,
     "lengthM": 1.344,
     "targetStuds": 4.8,
-    "targetNote": "4.8 studs for every spear = the assumption of open PR #100 (half length 2.4); the arsenal draft length (None studs) is overridden for this batch",
+    "targetNote": "4.8 studs for every spear = the assumption of open PR #100 (half length 2.4); the arsenal draft length (none listed) is overridden for this batch",
     "headLengthM": 0.26,
     "headLengthStuds": 0.93,
     "handToTipStuds": 4.4
@@ -679,7 +679,7 @@
   "exports": {
     "vertexColourFbx": {
       "path": "assets/export/handoff/eldoria-weapon-spear-dwarf-v1/eldoria-weapon-spear-dwarf-v1.fbx",
-      "sha256": "7e703d54b457f733d69d8a85de6a8fbdf565e035d238de3d3070c12dd18166bd",
+      "sha256": "d5d9ebfa72158b06799481cc8f02bd1f9b597c816d298df1a61059b4ef60079b",
       "check": {
         "models": [
           "Handle"
@@ -716,7 +716,7 @@
     },
     "texturedFbx": {
       "path": "assets/export/handoff/eldoria-weapon-spear-dwarf-v1/eldoria-weapon-spear-dwarf-v1-textured.fbx",
-      "sha256": "6b1a6524093a97438884242c6a27582acfe207e2d188be85bfc19ff1f98c14e4",
+      "sha256": "90ecd8136b911887ae93a6e4b6316162bf5694da78d67fc3d978e2be262c7a43",
       "check": {
         "models": [
           "Handle"
