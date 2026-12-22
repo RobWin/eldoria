@@ -51,8 +51,8 @@ Nothing here is implemented or tested unless a `[V]` line says so, and even then
 
 | Fact | Evidence |
 | --- | --- |
-| Schema comment: Type is Material, Tool, Consumable or Armor; Tool field `weaponType` is "sword" or "axe" and only picks the client melee animation; `twoHanded` blocks the offhand. | [V src/shared/Eldoria/ItemData.luau:8-10] |
-| Tools: OldSword (Damage 10), WoodenSword (12), StoneAxe (8, axe), StonePickaxe (7), IronSword (22), ElderStaff (26, twoHanded). Six tool definitions in total. | [V src/shared/Eldoria/ItemData.luau:128,161,170], [V sys42 BB-018:24 "6 tools"] |
+| Schema comment: Type is Material, Tool, Consumable, Armor or Ammo; Tool field `weaponType` is "sword" or "axe" (only picks the client melee animation) or "bow" (registers `weaponKind = "bow"`, data only, unreachable, placeholder values: docs/RANGED-ANIMATION.md slice 2); `twoHanded` blocks the offhand. | [V src/shared/Eldoria/ItemData.luau:8-15] |
+| Tools: OldSword (Damage 10), WoodenSword (12), StoneAxe (8, axe), StonePickaxe (7), IronSword (22), ElderStaff (26, twoHanded), Shortbow (10, bow, twoHanded, 2x4 placeholder footprint, unreachable). Seven tool definitions in total. | [V src/shared/Eldoria/ItemData.luau:133,166,175,187], [V sys42 BB-018:24 "7 tools"] |
 | Armor includes WoodenShield (offhand, armor 8). | [V src/shared/Eldoria/ItemData.luau:291-298] |
 | `rarity` is a label only; only "Uncommon" and "Rare" are assigned to some definitions; default is "Common", `tradeable` true, `maxStack` 20, tools stack 1. | [V src/shared/Eldoria/ItemData.luau:50,57,64,113,120,162,171,183,191,233,274,283,314-322] |
 | No durability, condition or instance fields exist on definitions. | [V src/shared/Eldoria/ItemData.luau:312-323 defaults; no such field] |

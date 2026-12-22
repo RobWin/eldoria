@@ -1,6 +1,6 @@
 # Melee animation (BB-045)
 
-> Ranged weapons (bow, crossbow) are not covered here: see [RANGED-ANIMATION.md](RANGED-ANIMATION.md) (design proposal, nothing implemented).
+> Ranged weapons (bow, crossbow) are not covered here: see [RANGED-ANIMATION.md](RANGED-ANIMATION.md) (design proposal; only the bow remote gate and placeholder bow/arrow item data exist, no bow animation or play).
 
 Client presentation for sword, axe, hammer, spear and dagger swings, PC first (mouse click via `Tool.Activated`; no touch, gamepad
 or Input Action System yet). SurvivorCore Combat stays the single damage authority and no remote is added.

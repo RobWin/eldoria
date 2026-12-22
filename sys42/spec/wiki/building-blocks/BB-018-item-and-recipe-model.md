@@ -4,7 +4,7 @@ type: "building-block"
 title: "Item and recipe model"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-20"
+updated: "2026-12-22"
 sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
 related: []
 tags: ["building-block","inventory","current-architecture"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-26 item definitions: 18 materials, 6 tools, 2 consumables; 6 recipes. Legacy type keys Material/Tool/Consumable, color, descriptions, damage/harvest/healing. No persisted unique item instances, grid metadata, rarity schema or durability/charge fields yet.
+40 item definitions: 18 materials, 7 tools, 5 consumables, 9 armor pieces, 1 ammunition; 6 recipes. The Shortbow and its Arrow (type Ammo) are data only with placeholder values: no recipe, loot, starter or shop source grants them. Type keys Material/Tool/Consumable/Armor/Ammo, color, descriptions, damage/harvest/healing. No persisted unique item instances, grid metadata, rarity schema or durability/charge fields yet.
 
 ## Interfaces
 

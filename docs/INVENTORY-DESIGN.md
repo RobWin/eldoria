@@ -41,7 +41,7 @@ The vendored SurvivorCore Inventory system is the permanent inventory authority 
 - `canResumeV1Writes(blobBefore, projection)` decides, fail closed, whether writing a projection would lose anything. It is tested, but it does not resume writes at runtime.
 - The default SurvivorCore capacity (5 slots, stack 1 without `stack`) would lose items. A negative test documents this.
 - The client panel, the interim hotbar and Tool creation consume the projection unchanged. `QuickSelect`, `GridInventory` and `InventorySchema` stay as they are for now.
-- Layer 2 (permanent): Tool defs always carry melee weapon fields (`weaponKind = "melee"`, damage from ItemData, range 9, cooldown 0.6) and `makeToolInstance` always stamps `_ItemId` on the Tool. Inventory quantities are unaffected.
+- Layer 2 (permanent): Tool defs carry melee weapon fields (`weaponKind = "melee"`, damage from ItemData, range 9, cooldown 0.6), except `weaponType = "bow"` Tools, which route to `weaponKind = "bow"` (placeholder Shortbow, unreachable until the bow is enabled) and `makeToolInstance` always stamps `_ItemId` on the Tool. Inventory quantities are unaffected.
 See [the migration plan](evaluation/SURVIVORCORE-MIGRATION-PLAN.md). The former flag-ON state was playtested and accepted; the flag removal has not been run in Studio.
 
 ## G1 spatial footprints (pure model, NOT wired)
@@ -245,7 +245,7 @@ Status: data and pure rules only. No server, protocol, gate, GridOwner, vendor, 
 - **First upgrade** is the workbench level: 1 to 2 costs Wood 20 + Stone 10, 2 to 3 costs Stone 30 + Herb 10, paid from the player inventory.
 - **Limits**: no session lock or fencing (#12; ProfileStore is selected and present but unwired, ADR-0019), no carrying-capacity check on withdraw, an opId evicted from the ledger could be applied again, save writes are OFF. Studio behaviour is unverified.
 
-Runtime side effects of S1 (no wiring, but visible): the 9 Armor definitions are registered in the live SurvivorCore items registry, and `Adapter.slotCapacity(ItemData.Items)` raises the legacy `BasePocketSlots` (attribute `MaxInvSlots`) from 29 to 38 because it counts catalog items. The grid capacity gate is unaffected (10x6 cells). Known minors: `totalArmor` ignores non-finite parts and a sum overflowing to infinity is treated by `mitigate` as no armor; `deserialize` iterates a dictionary-shaped id list in hash order. Studio is UNVERIFIED.
+Runtime side effects of S1 (no wiring, but visible): the 9 Armor definitions are registered in the live SurvivorCore items registry, and `Adapter.slotCapacity(ItemData.Items)` raises the legacy `BasePocketSlots` (attribute `MaxInvSlots`) from 29 to 38 (40 since the placeholder Shortbow and Arrow, slice 2 of docs/RANGED-ANIMATION.md) because it counts catalog items. The grid capacity gate is unaffected (10x6 cells). Known minors: `totalArmor` ignores non-finite parts and a sum overflowing to infinity is treated by `mitigate` as no armor; `deserialize` iterates a dictionary-shaped id list in hash order. Studio is UNVERIFIED.
 
 ## Equipment panel S4b (implemented, Lune tests and text guards only; Studio UNVERIFIED)
 - **Files**: `src/client/EldoriaEquipmentPanel.luau` (its own frame, loaded by `EldoriaInventoryGrid` with `FindFirstChild` + `pcall`, shares the grid's `send`) and the pure `src/shared/Eldoria/EquipmentView.luau`. The panel has no remote of its own; the grid stays the only `OnClientEvent` consumer and feeds the panel its model after every applied snapshot.

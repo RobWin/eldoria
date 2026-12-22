@@ -9,7 +9,8 @@
 	    into SurvivorCore Items registry defs (vendor shared/InventoryTypes.luau ItemDef shape).
 	(b) Inventory: a v1 blob { Inventory = { [itemId] = count }, EquippedTools = { itemId } } is
 	    turned into a SurvivorCore slot snapshot (fromV1) and back into the v1 projection (toV1).
-	(c) Layer 2 combat: weaponFields (Tool -> melee def),
+	(c) Layer 2 combat: weaponFields (Tool -> melee def, weaponType "bow" -> strict bow def),
+	    ammoFields (strict Type "Ammo" modifiers),
 	    scaleDamage (race DamageMult), wrapDamage/resolveHit (Mobs.damage wrapper logic) and
 	    mobAttributes (enemy archetype -> Mobs attributes).
 	(d) Package A: DISABLED_INVENTORY_REMOTES and the starter-kit top-up (starterTopUp).
@@ -50,12 +51,34 @@ export type ScDef = {
 	weaponDamage: number?,
 	weaponRange: number?,
 	weaponCooldown: number?,
+	-- Bow defs only (Combat.luau onBowRelease).
+	weaponDrawTime: number?,
+	weaponProjectileSpeed: number?,
+	weaponMaxRange: number?,
+	weaponAmmo: string?,
+	-- Ammo defs only (Combat.luau arrowMods).
+	ammoDamage: number?,
+	ammoDrop: number?,
+	ammoSpeed: number?,
+	ammoRange: number?,
 }
 export type WeaponFields = {
 	weaponKind: string,
 	weaponDamage: number,
-	weaponRange: number,
 	weaponCooldown: number,
+	-- Melee only.
+	weaponRange: number?,
+	-- Bow only.
+	weaponDrawTime: number?,
+	weaponProjectileSpeed: number?,
+	weaponMaxRange: number?,
+	weaponAmmo: string?,
+}
+export type AmmoFields = {
+	ammoDamage: number,
+	ammoDrop: number,
+	ammoSpeed: number?,
+	ammoRange: number?,
 }
 export type Slot = { slot: number, itemId: string, qty: number }
 export type Overflow = { itemId: string, qty: number, reason: string }
@@ -109,12 +132,105 @@ Adapter.ENEMY_ATTACK_RANGE = 5
 Adapter.ENEMY_WANDER_RADIUS = 20
 Adapter.ENEMY_LEASH_FACTOR = 2
 
--- ItemData def -> SurvivorCore melee weapon fields, or nil for non-Tool items. Every Eldoria Tool
--- (swords, axes, pickaxes, staff) damaged enemies in the former Eldoria handler, so all are melee.
+-- Bow bounds (docs/RANGED-ANIMATION.md slice 2). The range cap bounds the vendor arrow simulation (one
+-- raycast per StepSize studs); the cooldown floor is the vendor default (CombatConfig Bow.Cooldown).
+Adapter.BOW_MAX_RANGE = 300
+Adapter.BOW_MIN_COOLDOWN = 0.35
+-- Absurd-value limits (placeholders, owner tunes later): finite values above these are REJECTED, not clamped.
+Adapter.BOW_MAX_DAMAGE = 1000
+Adapter.BOW_MAX_DRAW_TIME = 10
+Adapter.BOW_MAX_PROJECTILE_SPEED = 1000
+Adapter.AMMO_MAX_MODIFIER = 1000
+
+local function isPositive(n: any): boolean
+	return type(n) == "number" and n == n and n > 0 and n ~= math.huge
+end
+
+local function isBounded(n: any, max: number): boolean
+	return isPositive(n) and n <= max
+end
+
+-- Optional ammo modifier: absent or 0 means "use the bow's own value" in the vendor.
+local function isOptionalModifier(n: any): boolean
+	return n == nil or n == 0 or isBounded(n, Adapter.AMMO_MAX_MODIFIER)
+end
+
+-- ItemData Type "Ammo" def -> the ammo modifiers Combat.arrowMods reads, or nil plus a reason. STRICT:
+-- ammoDamage and ammoDrop must be finite, > 0 and <= AMMO_MAX_MODIFIER; ammoSpeed and ammoRange may be absent or 0. ammoRange is
+-- clamped because the vendor uses it INSTEAD of the bow's own (clamped) range. Pure.
+function Adapter.ammoFields(def: EldoriaDef?): (AmmoFields?, string?)
+	if type(def) ~= "table" or def.Type ~= "Ammo" then
+		return nil, "not-ammo"
+	end
+	if not isBounded(def.ammoDamage, Adapter.AMMO_MAX_MODIFIER) then
+		return nil, "invalid-ammo-damage"
+	end
+	if not isBounded(def.ammoDrop, Adapter.AMMO_MAX_MODIFIER) then
+		return nil, "invalid-ammo-drop"
+	end
+	if not isOptionalModifier(def.ammoSpeed) then
+		return nil, "invalid-ammo-speed"
+	end
+	if not isOptionalModifier(def.ammoRange) then
+		return nil, "invalid-ammo-range"
+	end
+	return {
+		ammoDamage = def.ammoDamage,
+		ammoDrop = def.ammoDrop,
+		ammoSpeed = def.ammoSpeed,
+		ammoRange = if def.ammoRange ~= nil then math.min(def.ammoRange, Adapter.BOW_MAX_RANGE) else nil,
+	},
+		nil
+end
+
+-- STRICT bow mapping, or nil plus a reason. Nothing is defaulted: a missing or invalid value rejects the
+-- bow. `items` resolves weaponAmmo, which must name ONE registrable Type "Ammo" item with valid fields.
+local function bowFields(def: EldoriaDef, items: { [any]: EldoriaDef }?): (WeaponFields?, string?)
+	if not isBounded(def.Damage, Adapter.BOW_MAX_DAMAGE) then
+		return nil, "invalid-bow-damage"
+	end
+	if not isBounded(def.weaponDrawTime, Adapter.BOW_MAX_DRAW_TIME) then
+		return nil, "invalid-bow-draw-time"
+	end
+	if not isBounded(def.weaponProjectileSpeed, Adapter.BOW_MAX_PROJECTILE_SPEED) then
+		return nil, "invalid-bow-projectile-speed"
+	end
+	if not isPositive(def.weaponMaxRange) then
+		return nil, "invalid-bow-max-range"
+	end
+	if not isPositive(def.weaponCooldown) then
+		return nil, "invalid-bow-cooldown"
+	end
+	local ammoId = def.weaponAmmo
+	if not Adapter.isValidId(ammoId) then
+		return nil, "invalid-bow-ammo"
+	end
+	if Adapter.ammoFields(if items then items[ammoId] else nil) == nil then
+		return nil, "unusable-bow-ammo"
+	end
+	return {
+		weaponKind = "bow",
+		weaponDamage = def.Damage,
+		weaponDrawTime = def.weaponDrawTime,
+		weaponProjectileSpeed = def.weaponProjectileSpeed,
+		weaponMaxRange = math.min(def.weaponMaxRange, Adapter.BOW_MAX_RANGE),
+		weaponCooldown = math.max(def.weaponCooldown, Adapter.BOW_MIN_COOLDOWN),
+		weaponAmmo = ammoId,
+	},
+		nil
+end
+
+-- ItemData def -> SurvivorCore weapon fields, or nil for non-Tool items. Every Eldoria Tool (swords,
+-- axes, pickaxes, staff) damaged enemies in the former Eldoria handler, so all are melee, except
+-- weaponType "bow": that is a strict bow def or nil plus a reason, NEVER a melee fallback. `items`
+-- (ItemData.Items) is only needed for bows.
 -- No toolType: ToolEquip is not booted; Eldoria's makeToolInstance keeps creating the Tool.
-function Adapter.weaponFields(def: EldoriaDef?): WeaponFields?
+function Adapter.weaponFields(def: EldoriaDef?, items: { [any]: EldoriaDef }?): (WeaponFields?, string?)
 	if type(def) ~= "table" or def.Type ~= "Tool" then
-		return nil
+		return nil, nil
+	end
+	if def.weaponType == "bow" then
+		return bowFields(def, items)
 	end
 	local damage = def.Damage
 	if type(damage) ~= "number" or damage ~= damage or damage < 0 or damage == math.huge then
@@ -125,7 +241,8 @@ function Adapter.weaponFields(def: EldoriaDef?): WeaponFields?
 		weaponDamage = damage,
 		weaponRange = Adapter.MELEE_RANGE,
 		weaponCooldown = Adapter.MELEE_COOLDOWN,
-	}
+	},
+		nil
 end
 
 -- Race damage multiplier, same rounding as the former Eldoria melee handler:
@@ -421,8 +538,9 @@ function Adapter.mobAttributes(config: EldoriaDef, profile: { [string]: any }?):
 end
 
 -- (a) Eldoria ItemData.Items -> SurvivorCore Items registry defs, sorted by id.
--- Returns defs and a list of ids that cannot be registered (invalid for SurvivorCore).
--- Tool defs always carry the Layer 2 melee weapon fields (weaponFields).
+-- Returns defs and a list of ids that cannot be registered (invalid for SurvivorCore), with a reason.
+-- Tool defs always carry the Layer 2 weapon fields (weaponFields), Ammo defs the ammoFields. A bow or
+-- ammo def that fails validation is rejected as a whole, never registered in a weaker form.
 function Adapter.toItemDefs(items: { [any]: EldoriaDef }): ({ ScDef }, { Quarantined })
 	local ids: { string } = {}
 	local rejected: { Quarantined } = {}
@@ -445,14 +563,32 @@ function Adapter.toItemDefs(items: { [any]: EldoriaDef }): ({ ScDef }, { Quarant
 			weight = 0,
 			eldoriaType = if type(def.Type) == "string" then def.Type else nil,
 		}
-		local weapon = Adapter.weaponFields(def)
+		local weapon, reason = Adapter.weaponFields(def, items)
 		if weapon then
 			scDef.weaponKind = weapon.weaponKind
 			scDef.weaponDamage = weapon.weaponDamage
 			scDef.weaponRange = weapon.weaponRange
 			scDef.weaponCooldown = weapon.weaponCooldown
+			scDef.weaponDrawTime = weapon.weaponDrawTime
+			scDef.weaponProjectileSpeed = weapon.weaponProjectileSpeed
+			scDef.weaponMaxRange = weapon.weaponMaxRange
+			scDef.weaponAmmo = weapon.weaponAmmo
 		end
-		table.insert(defs, scDef)
+		if def.Type == "Ammo" then
+			local ammo, ammoReason = Adapter.ammoFields(def)
+			reason = ammoReason
+			if ammo then
+				scDef.ammoDamage = ammo.ammoDamage
+				scDef.ammoDrop = ammo.ammoDrop
+				scDef.ammoSpeed = ammo.ammoSpeed
+				scDef.ammoRange = ammo.ammoRange
+			end
+		end
+		if reason ~= nil then
+			table.insert(rejected, { reason = reason, itemId = itemId })
+		else
+			table.insert(defs, scDef)
+		end
 	end
 	return defs, rejected
 end

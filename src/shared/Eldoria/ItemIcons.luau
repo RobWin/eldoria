@@ -63,6 +63,10 @@ ItemIcons.specs = {
 	StonePickaxe = spec("pickaxe", { 130, 124, 116 }, { 120, 82, 50 }),
 	IronSword = spec("blade", { 205, 212, 225 }, { 205, 170, 85 }),
 	ElderStaff = spec("staff", { 115, 90, 165 }, { 190, 150, 255 }),
+	Shortbow = spec("generic", { 150, 105, 60 }, { 215, 200, 165 }), -- generic until a bow icon exists
+
+	-- Ammunition (generic until an arrow icon exists)
+	Arrow = spec("generic", { 190, 160, 110 }, { 200, 205, 215 }),
 
 	-- Consumables
 	HealingSalve = spec("salve", { 225, 100, 100 }, { 120, 90, 60 }),
