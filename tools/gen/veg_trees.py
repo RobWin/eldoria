@@ -115,6 +115,8 @@ def skeleton(p):
 def leaf_cluster(vm, c, R, rnd, cells, tints, nleaves, leaf_len, squash=0.78, ncen=None, kind="ovate", hang=0.0,
                  core_col=0.5, core_cell=None, regions=None, double=False, widths=0.62, diamond=True, core=0.84, shell=0.84):
     c = V(c)
+    tone = (rnd.uniform(-0.07, 0.07), rnd.uniform(-0.05, 0.05), rnd.uniform(-0.07, 0.07))      # per-cluster hue drift
+    tints = [tuple(max(0.0, min(1.25, x * (1.0 + tone[i]))) for i, x in enumerate(tt[:3])) + tuple(tt[3:]) for tt in tints]
     core_cell = core_cell or ('leaf light' if cells[0] == 'petals' else cells[0])
     ico(vm, c, R * core, 1, (1, 1, squash), 0.14, rnd.randrange(1000), planar_uv(core_cell, (0, 0, 1, 1)),
         tuple(x * core_col for x in tints[0]), ncen=ncen or c)
@@ -170,7 +172,7 @@ def render_broadleaf(vm, p, lod):
     for lp, lr, sub in sk["limbs"]:
         if lod == 2 and sub:
             continue
-        tube(vm, lp, lr, max(4, (7, 5, 4)[lod] - sub), bark, 2.4, bcol, ao, tip=(lod < 2))
+        tube(vm, lp, lr, max(4, (7, 5, 4)[lod] - sub), bark, 2.4, jit(rnd, bcol, 0.07, rnd.uniform(0.82, 1.05)), ao, tip=(lod < 2))
     crown_c = V((0, 0, 0))
     for pos, R in sk["clusters"]:
         crown_c += V(pos)

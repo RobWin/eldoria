@@ -9,7 +9,7 @@
   "dimensions": [
     34.606,
     39.179,
-    31.16
+    31.3
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud (answered for the Greenvale GLBs, see docs/GREENVALE-STUDIO-IMPORT-TEST.md).",
   "scale": {
@@ -50,7 +50,7 @@
       "extentStuds": [
         34.61,
         39.18,
-        31.16
+        31.3
       ]
     }
   ],
