@@ -1,13 +1,13 @@
 {
   "id": "env-ashlands-volcano-cone",
   "category": "environment",
-  "description": "Ashlands volcano cone: a 16 m (about 57 studs) high, 33 m wide crater cone of basalt with a lava-crust gully and ember stream on the front, a jagged ash-topped crater rim and a lava lake inside; nine modules (four base quadrants, four rim quadrants, one lake), each under 64 studs.",
+  "description": "Ashlands volcano cone: a 16.8 m (60 studs) high, 33 m wide crater cone of basalt with a lava-crust gully and ember stream on the front, a jagged ash-topped crater rim and a lava lake inside; nine modules (four base quadrants, four rim quadrants, one lake), each under 64 studs.",
   "maxTriangles": 27000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "hero budget 3000 per module x 9 modules (docs/WORLD-DESIGN.md)",
   "dimensions": [
-    116.631,
-    115.792,
+    114.807,
+    114.351,
     59.999
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). Studio default GLB import reads 1 file unit as 1 stud: 1 unit = 1 stud confirmed once for default GLB import, see docs/GREENVALE-STUDIO-IMPORT-TEST.md (one test, one asset family); not yet repeated for Ashlands.",
@@ -39,8 +39,8 @@
       ],
       "note": "quadrant shell of the volcano cone",
       "extentStuds": [
-        58.89,
-        59.73,
+        57.97,
+        58.66,
         32.0
       ]
     },
@@ -63,8 +63,8 @@
       ],
       "note": "quadrant shell of the volcano cone with the jagged crater rim",
       "extentStuds": [
-        33.83,
-        34.13,
+        33.49,
+        33.78,
         27.75
       ]
     },
@@ -87,8 +87,8 @@
       ],
       "note": "quadrant shell of the volcano cone",
       "extentStuds": [
-        57.74,
-        59.73,
+        56.83,
+        58.66,
         32.0
       ]
     },
@@ -111,8 +111,8 @@
       ],
       "note": "quadrant shell of the volcano cone with the jagged crater rim",
       "extentStuds": [
-        33.51,
-        34.13,
+        33.24,
+        33.78,
         27.97
       ]
     },
@@ -136,7 +136,7 @@
       "note": "quadrant shell of the volcano cone",
       "extentStuds": [
         56.17,
-        55.15,
+        55.03,
         32.0
       ]
     },
@@ -159,8 +159,8 @@
       ],
       "note": "quadrant shell of the volcano cone with the jagged crater rim",
       "extentStuds": [
-        32.81,
-        32.75,
+        32.87,
+        32.14,
         28.0
       ]
     },
@@ -184,7 +184,7 @@
       "note": "quadrant shell of the volcano cone",
       "extentStuds": [
         55.91,
-        56.06,
+        55.69,
         32.0
       ]
     },
@@ -207,8 +207,8 @@
       ],
       "note": "quadrant shell of the volcano cone with the jagged crater rim",
       "extentStuds": [
-        33.34,
-        32.69,
+        33.11,
+        32.22,
         27.84
       ]
     },
@@ -231,19 +231,19 @@
       ],
       "note": "lava lake disc inside the crater (baked colour, not emissive)",
       "extentStuds": [
-        39.14,
-        39.14,
+        44.5,
+        44.5,
         1.43
       ]
     }
   ],
   "lods": {
     "lod1": {
-      "triangles": 824,
+      "triangles": 816,
       "export": "assets/export/env-ashlands-volcano-cone-lod1.glb"
     },
     "lod2": {
-      "triangles": 566,
+      "triangles": 564,
       "export": "assets/export/env-ashlands-volcano-cone-lod2.glb"
     }
   },
@@ -254,289 +254,1297 @@
         "name": "COL base-ne 0-0",
         "module": "base-ne",
         "fidelity": "Hull",
-        "triangles": 36
+        "triangles": 16
+      },
+      {
+        "name": "COL base-ne 2-0",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 18
       },
       {
         "name": "COL base-ne 4-0",
         "module": "base-ne",
         "fidelity": "Hull",
-        "triangles": 30
+        "triangles": 16
+      },
+      {
+        "name": "COL base-ne 6-0",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 16
       },
       {
         "name": "COL base-ne 8-0",
         "module": "base-ne",
         "fidelity": "Hull",
-        "triangles": 30
+        "triangles": 16
       },
       {
-        "name": "COL base-ne 0-50",
+        "name": "COL base-ne 10-0",
         "module": "base-ne",
         "fidelity": "Hull",
-        "triangles": 30
+        "triangles": 16
       },
       {
-        "name": "COL base-ne 4-50",
+        "name": "COL base-ne 0-1",
         "module": "base-ne",
         "fidelity": "Hull",
-        "triangles": 28
+        "triangles": 16
       },
       {
-        "name": "COL base-ne 8-50",
+        "name": "COL base-ne 2-1",
         "module": "base-ne",
         "fidelity": "Hull",
-        "triangles": 28
+        "triangles": 16
       },
       {
-        "name": "COL rim-ne 0-89",
-        "module": "rim-ne",
+        "name": "COL base-ne 4-1",
+        "module": "base-ne",
         "fidelity": "Hull",
-        "triangles": 24
+        "triangles": 16
       },
       {
-        "name": "COL rim-ne 4-89",
-        "module": "rim-ne",
+        "name": "COL base-ne 6-1",
+        "module": "base-ne",
         "fidelity": "Hull",
-        "triangles": 26
+        "triangles": 16
       },
       {
-        "name": "COL rim-ne 8-89",
-        "module": "rim-ne",
+        "name": "COL base-ne 8-1",
+        "module": "base-ne",
         "fidelity": "Hull",
-        "triangles": 28
+        "triangles": 16
       },
       {
-        "name": "COL rim-ne 0-124",
-        "module": "rim-ne",
+        "name": "COL base-ne 10-1",
+        "module": "base-ne",
         "fidelity": "Hull",
-        "triangles": 24
+        "triangles": 16
       },
       {
-        "name": "COL rim-ne 4-124",
-        "module": "rim-ne",
+        "name": "COL base-ne 0-2",
+        "module": "base-ne",
         "fidelity": "Hull",
-        "triangles": 26
+        "triangles": 16
       },
       {
-        "name": "COL rim-ne 8-124",
+        "name": "COL base-ne 2-2",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-ne 4-2",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-ne 6-2",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-ne 8-2",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-ne 10-2",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-ne 0-3",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-ne 2-3",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-ne 4-3",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-ne 6-3",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-ne 8-3",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-ne 10-3",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-ne 0-4",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-ne 2-4",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-ne 4-4",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-ne 6-4",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-ne 8-4",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-ne 10-4",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 0-0",
         "module": "rim-ne",
         "fidelity": "Hull",
-        "triangles": 28
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 2-0",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 4-0",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 6-0",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 8-0",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 10-0",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 0-1",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 2-1",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 4-1",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 6-1",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 8-1",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 10-1",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 0-2",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 2-2",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 4-2",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 6-2",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 8-2",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 10-2",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 0-3",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 2-3",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL rim-ne 4-3",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL rim-ne 6-3",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 8-3",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-ne 10-3",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 18
       },
       {
         "name": "COL base-nw 12-0",
         "module": "base-nw",
         "fidelity": "Hull",
-        "triangles": 34
+        "triangles": 16
+      },
+      {
+        "name": "COL base-nw 14-0",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 16
       },
       {
         "name": "COL base-nw 16-0",
         "module": "base-nw",
         "fidelity": "Hull",
-        "triangles": 28
+        "triangles": 16
+      },
+      {
+        "name": "COL base-nw 18-0",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 16
       },
       {
         "name": "COL base-nw 20-0",
         "module": "base-nw",
         "fidelity": "Hull",
-        "triangles": 26
+        "triangles": 16
       },
       {
-        "name": "COL base-nw 12-50",
+        "name": "COL base-nw 22-0",
         "module": "base-nw",
         "fidelity": "Hull",
-        "triangles": 24
+        "triangles": 16
       },
       {
-        "name": "COL base-nw 16-50",
+        "name": "COL base-nw 12-1",
         "module": "base-nw",
         "fidelity": "Hull",
-        "triangles": 22
+        "triangles": 16
       },
       {
-        "name": "COL base-nw 20-50",
+        "name": "COL base-nw 14-1",
         "module": "base-nw",
         "fidelity": "Hull",
-        "triangles": 28
+        "triangles": 16
       },
       {
-        "name": "COL rim-nw 12-89",
-        "module": "rim-nw",
+        "name": "COL base-nw 16-1",
+        "module": "base-nw",
         "fidelity": "Hull",
-        "triangles": 24
+        "triangles": 16
       },
       {
-        "name": "COL rim-nw 16-89",
-        "module": "rim-nw",
+        "name": "COL base-nw 18-1",
+        "module": "base-nw",
         "fidelity": "Hull",
-        "triangles": 30
+        "triangles": 16
       },
       {
-        "name": "COL rim-nw 20-89",
-        "module": "rim-nw",
+        "name": "COL base-nw 20-1",
+        "module": "base-nw",
         "fidelity": "Hull",
-        "triangles": 32
+        "triangles": 16
       },
       {
-        "name": "COL rim-nw 12-124",
-        "module": "rim-nw",
+        "name": "COL base-nw 22-1",
+        "module": "base-nw",
         "fidelity": "Hull",
-        "triangles": 30
+        "triangles": 16
       },
       {
-        "name": "COL rim-nw 16-124",
-        "module": "rim-nw",
+        "name": "COL base-nw 12-2",
+        "module": "base-nw",
         "fidelity": "Hull",
-        "triangles": 36
+        "triangles": 16
       },
       {
-        "name": "COL rim-nw 20-124",
+        "name": "COL base-nw 14-2",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-nw 16-2",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-nw 18-2",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL base-nw 20-2",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-nw 22-2",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-nw 12-3",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-nw 14-3",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-nw 16-3",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-nw 18-3",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL base-nw 20-3",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-nw 22-3",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-nw 12-4",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-nw 14-4",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-nw 16-4",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-nw 18-4",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-nw 20-4",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-nw 22-4",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 12-0",
         "module": "rim-nw",
         "fidelity": "Hull",
-        "triangles": 26
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 14-0",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 16-0",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 18-0",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 20-0",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 22-0",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 12-1",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 14-1",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 16-1",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 18-1",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 20-1",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 22-1",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 12-2",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 14-2",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 16-2",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 18-2",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 20-2",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 22-2",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 12-3",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL rim-nw 14-3",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL rim-nw 16-3",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 18-3",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL rim-nw 20-3",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-nw 22-3",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 14
       },
       {
         "name": "COL base-sw 24-0",
         "module": "base-sw",
         "fidelity": "Hull",
-        "triangles": 30
+        "triangles": 18
+      },
+      {
+        "name": "COL base-sw 26-0",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
       },
       {
         "name": "COL base-sw 28-0",
         "module": "base-sw",
         "fidelity": "Hull",
-        "triangles": 32
+        "triangles": 16
+      },
+      {
+        "name": "COL base-sw 30-0",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
       },
       {
         "name": "COL base-sw 32-0",
         "module": "base-sw",
         "fidelity": "Hull",
-        "triangles": 34
+        "triangles": 16
       },
       {
-        "name": "COL base-sw 24-50",
+        "name": "COL base-sw 34-0",
         "module": "base-sw",
         "fidelity": "Hull",
-        "triangles": 26
+        "triangles": 16
       },
       {
-        "name": "COL base-sw 28-50",
+        "name": "COL base-sw 24-1",
         "module": "base-sw",
         "fidelity": "Hull",
-        "triangles": 30
+        "triangles": 18
       },
       {
-        "name": "COL base-sw 32-50",
+        "name": "COL base-sw 26-1",
         "module": "base-sw",
         "fidelity": "Hull",
-        "triangles": 26
+        "triangles": 16
       },
       {
-        "name": "COL rim-sw 24-89",
-        "module": "rim-sw",
+        "name": "COL base-sw 28-1",
+        "module": "base-sw",
         "fidelity": "Hull",
-        "triangles": 28
+        "triangles": 16
       },
       {
-        "name": "COL rim-sw 28-89",
-        "module": "rim-sw",
+        "name": "COL base-sw 30-1",
+        "module": "base-sw",
         "fidelity": "Hull",
-        "triangles": 26
+        "triangles": 16
       },
       {
-        "name": "COL rim-sw 32-89",
-        "module": "rim-sw",
+        "name": "COL base-sw 32-1",
+        "module": "base-sw",
         "fidelity": "Hull",
-        "triangles": 30
+        "triangles": 16
       },
       {
-        "name": "COL rim-sw 24-124",
-        "module": "rim-sw",
+        "name": "COL base-sw 34-1",
+        "module": "base-sw",
         "fidelity": "Hull",
-        "triangles": 26
+        "triangles": 16
       },
       {
-        "name": "COL rim-sw 28-124",
-        "module": "rim-sw",
+        "name": "COL base-sw 24-2",
+        "module": "base-sw",
         "fidelity": "Hull",
-        "triangles": 26
+        "triangles": 16
       },
       {
-        "name": "COL rim-sw 32-124",
+        "name": "COL base-sw 26-2",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-sw 28-2",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-sw 30-2",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-sw 32-2",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-sw 34-2",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-sw 24-3",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-sw 26-3",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-sw 28-3",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-sw 30-3",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-sw 32-3",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-sw 34-3",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-sw 24-4",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-sw 26-4",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-sw 28-4",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-sw 30-4",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-sw 32-4",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-sw 34-4",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 24-0",
         "module": "rim-sw",
         "fidelity": "Hull",
-        "triangles": 26
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 26-0",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 28-0",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 30-0",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 32-0",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 34-0",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 24-1",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 26-1",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 28-1",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 30-1",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 32-1",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 34-1",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 24-2",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 26-2",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 28-2",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 30-2",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 32-2",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 34-2",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 24-3",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 26-3",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL rim-sw 28-3",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL rim-sw 30-3",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL rim-sw 32-3",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-sw 34-3",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 16
       },
       {
         "name": "COL base-se 36-0",
         "module": "base-se",
         "fidelity": "Hull",
-        "triangles": 30
+        "triangles": 16
+      },
+      {
+        "name": "COL base-se 38-0",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 16
       },
       {
         "name": "COL base-se 40-0",
         "module": "base-se",
         "fidelity": "Hull",
-        "triangles": 34
+        "triangles": 16
+      },
+      {
+        "name": "COL base-se 42-0",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 16
       },
       {
         "name": "COL base-se 44-0",
         "module": "base-se",
         "fidelity": "Hull",
-        "triangles": 34
+        "triangles": 16
       },
       {
-        "name": "COL base-se 36-50",
+        "name": "COL base-se 46-0",
         "module": "base-se",
         "fidelity": "Hull",
-        "triangles": 28
+        "triangles": 16
       },
       {
-        "name": "COL base-se 40-50",
+        "name": "COL base-se 36-1",
         "module": "base-se",
         "fidelity": "Hull",
-        "triangles": 30
+        "triangles": 18
       },
       {
-        "name": "COL base-se 44-50",
+        "name": "COL base-se 38-1",
         "module": "base-se",
         "fidelity": "Hull",
-        "triangles": 28
+        "triangles": 16
       },
       {
-        "name": "COL rim-se 36-89",
-        "module": "rim-se",
+        "name": "COL base-se 40-1",
+        "module": "base-se",
         "fidelity": "Hull",
-        "triangles": 30
+        "triangles": 16
       },
       {
-        "name": "COL rim-se 40-89",
-        "module": "rim-se",
+        "name": "COL base-se 42-1",
+        "module": "base-se",
         "fidelity": "Hull",
-        "triangles": 36
+        "triangles": 16
       },
       {
-        "name": "COL rim-se 44-89",
-        "module": "rim-se",
+        "name": "COL base-se 44-1",
+        "module": "base-se",
         "fidelity": "Hull",
-        "triangles": 28
+        "triangles": 16
       },
       {
-        "name": "COL rim-se 36-124",
-        "module": "rim-se",
+        "name": "COL base-se 46-1",
+        "module": "base-se",
         "fidelity": "Hull",
-        "triangles": 34
+        "triangles": 16
       },
       {
-        "name": "COL rim-se 40-124",
-        "module": "rim-se",
+        "name": "COL base-se 36-2",
+        "module": "base-se",
         "fidelity": "Hull",
-        "triangles": 26
+        "triangles": 20
       },
       {
-        "name": "COL rim-se 44-124",
+        "name": "COL base-se 38-2",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL base-se 40-2",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-se 42-2",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL base-se 44-2",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-se 46-2",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-se 36-3",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL base-se 38-3",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL base-se 40-3",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-se 42-3",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL base-se 44-3",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-se 46-3",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-se 36-4",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL base-se 38-4",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-se 40-4",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-se 42-4",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-se 44-4",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL base-se 46-4",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 36-0",
         "module": "rim-se",
         "fidelity": "Hull",
-        "triangles": 30
+        "triangles": 18
+      },
+      {
+        "name": "COL rim-se 38-0",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 40-0",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 42-0",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 44-0",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 46-0",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 36-1",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 38-1",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 40-1",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 42-1",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 44-1",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 46-1",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 36-2",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 38-2",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 40-2",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 42-2",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 44-2",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 46-2",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 36-3",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL rim-se 38-3",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL rim-se 40-3",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 42-3",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL rim-se 44-3",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 18
+      },
+      {
+        "name": "COL rim-se 46-3",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 18
       },
       {
         "name": "COL lake floor",
@@ -576,8 +1584,8 @@
     "texelsPerStud": 15.0,
     "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
     "dustSwitchedFaces": {
-      "lod0": 22,
-      "lod1": 12,
+      "lod0": 27,
+      "lod1": 11,
       "lod2": 4
     },
     "provenance": "procedural: generated by tools/gen/ashlands_trim.py (reusing tools/gen/gv_trim.py helpers) from fixed seeds (numpy FFT noise, Voronoi, analytic patterns); no photo, scan, external image, generative service, concept board or Eldoria Design Pack content was read or derived",
@@ -590,7 +1598,7 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py, tools/gen/gv_lib.py and tools/gen/gv_trim.py (read-only reuse); no external asset, texture or dependency added; trim sheet generated by tools/gen/ashlands_trim.py",
   "approval": "candidate - blockout quality; not uploaded, not imported, not checked in Roblox Studio",
-  "notes": "Static blockout on the Ashlands trim sheet. Lava and crater glow are baked colour (no emissive). Collision: convex hulls per four columns and height band, plus one for the lake; walkability is not checked in Studio. LOD1/LOD2 are coarser samples of the same function per module (no merged far proxy).",
+  "notes": "Static blockout on the Ashlands trim sheet. Lava and crater glow are baked colour (no emissive). Collision: 216 thin convex hulls (two columns x one height band) plus one for the lake; walkability is not checked in Studio. LOD1/LOD2 are coarser samples of the same function per module (no merged far proxy).",
   "world": "ashlands",
   "glowStatus": "open: ember look is baked as colour in the trim sheet (cells 'lava crust' and 'ember orange'); emissive (SurfaceAppearance EmissiveMask / Neon) is a later step; Roblox docs researched 2026-12-21, findings in docs/ASHLANDS-KIT.md; build after the Studio import test"
 }

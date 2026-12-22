@@ -1067,8 +1067,8 @@ def vc_point(i, z, inner=False):
     """Vertex on column i at nominal height z. The top level gets a jagged crater rim."""
     th = 2 * math.pi * (i % VC_NA) / VC_NA
     zz = z + (vc_noise(i, z, 7) * 0.8 if z >= VC_TOP - 1e-6 else 0.0)
-    ridge = 0.45 * math.sin(th * 9) + 0.3 * math.sin(th * 17 + z)
-    r = vc_r(z) + vc_noise(i, z, 1) * (0.45 if z > 0 else 0.2) + ridge * (1.0 - 0.5 * z / VC_TOP)
+    ridge = 0.3 * math.sin(th * 9) + 0.15 * math.sin(th * 17 + z)
+    r = vc_r(z) + vc_noise(i, z, 1) * (0.28 if z > 0 else 0.2) + ridge * (1.0 - 0.5 * z / VC_TOP)
     if i % VC_NA in VC_STREAM and not inner:
         r -= 0.35                                   # the stream runs in a shallow gully
     if inner:
@@ -1108,7 +1108,7 @@ def vc_sector(a, name, q, step, levels, mats):
 
 
 def vc_lake(a, sides, mats):
-    r = vc_r(12.0) - vc_t(12.0) + 0.45              # reaches into the wall
+    r = vc_r(12.0) - vc_t(12.0) + 1.2               # reaches into the wall (wall is 2.5 m thick here)
     bm = bmesh.new()
     bot = [bm.verts.new((VC_C + r * math.cos(2 * math.pi * i / sides), VC_C + r * math.sin(2 * math.pi * i / sides), 11.6)) for i in range(sides)]
     top = [bm.verts.new((v.co.x, v.co.y, 12.0)) for v in bot]
@@ -1144,12 +1144,11 @@ def build_volcano_cone():
             b.module(name, [o], vc_origin(q, upper), (4, 4, 2), "structure",
                      "quadrant shell of the volcano cone" + (" with the jagged crater rim" if upper else ""))
             spec.append(name)
-            cols = 12
-            for band in ((zs[0][0], zs[0][len(zs[0]) // 2]), (zs[0][len(zs[0]) // 2], zs[0][-1])):
-                for s0 in range(q * cols, (q + 1) * cols, 4):
-                    pts = [tuple(vc_point(i, z, inner)) for z in zs[0] if band[0] <= z <= band[1]
-                           for i in range(s0, s0 + 5) for inner in (False, True)]
-                    b.col_hull(f"{name} {s0}-{int(band[0] * 10)}", pts, name)
+            # one hull per two columns and per LOD0 height band: thin convex slices that follow the flank
+            for k in range(len(zs[0]) - 1):
+                for s0 in range(q * 12, (q + 1) * 12, 2):
+                    pts = [tuple(vc_point(i, z, inner)) for z in zs[0][k:k + 2] for i in range(s0, s0 + 3) for inner in (False, True)]
+                    b.col_hull(f"{name} {s0}-{k}", pts, name)
     lake = vc_lake(a, 24, mats)
     lake_origin = (2 * MOD, 2 * MOD, VC_SPLIT)
     b.module("crater-lake", [lake], lake_origin, (4, 4, 1), "structure", "lava lake disc inside the crater (baked colour, not emissive)")
@@ -1173,12 +1172,12 @@ def build_volcano_cone():
                 raise SystemExit(f"LOD{level} {name} exceeds 64 studs")
     bpy.context.view_layer.update()              # main() skips auto LODs, so matrices must be fresh before the trim step
 
-    return b, {"description": "Ashlands volcano cone: a 16 m (about 57 studs) high, 33 m wide crater cone of basalt with a lava-crust gully and ember stream on the front, "
+    return b, {"description": "Ashlands volcano cone: a 16.8 m (60 studs) high, 33 m wide crater cone of basalt with a lava-crust gully and ember stream on the front, "
                               "a jagged ash-topped crater rim and a lava lake inside; nine modules (four base quadrants, four rim quadrants, one lake), each under 64 studs.",
                "max_triangles": 12000, "generator": f"{GENERATOR} (build_volcano_cone)",
                "pivot": "ROOT at the minimum corner of the 8 x 8 cell footprint; base modules at z = 0, rim and lake modules at z = 8.96 m",
                "notes": "Static blockout on the Ashlands trim sheet. Lava and crater glow are baked colour (no emissive). "
-                        "Collision: convex hulls per four columns and height band, plus one for the lake; walkability is not checked in Studio. "
+                        "Collision: 216 thin convex hulls (two columns x one height band) plus one for the lake; walkability is not checked in Studio. "
                         "LOD1/LOD2 are coarser samples of the same function per module (no merged far proxy)."}
 
 

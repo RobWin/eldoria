@@ -141,7 +141,7 @@ Findings from the Roblox creator docs and staff DevForum posts. Official pages a
 
 ## Volcano cone landmark (2026-12-22)
 
-`env-ashlands-volcano-cone`: about 117 x 116 x 60 studs (x, depth, height), ROOT at the corner of an 8 x 8 cell footprint. Nine modules, each under 64 studs: four base quadrants (z 0 to 8.96 m), four rim quadrants (from 8.96 m) and a lava lake disc. All quadrants sample one function of (column, height), so LOD0 seams share vertex positions. LOD0 2352 triangles, LOD1 824, LOD2 566; no merged far proxy. Collision: convex hulls per four columns and height band, plus the lake, so the crater stays open. Built, `prepare` exit 0, validator ok, `node --test` 5/5; Cycles previews reviewed. Limits: the lava gully is a straight line on the front; ash patches appear where up-facing faces switch to the ash cell; LOD seams between neighbouring modules of different LOD levels can step; walkability, seams and the look in Studio are unchecked; glow is baked colour; not uploaded.
+`env-ashlands-volcano-cone`: about 115 x 114 x 60 studs (x, depth, height), ROOT at the corner of an 8 x 8 cell footprint. Nine modules, each under 64 studs: four base quadrants (z 0 to 8.96 m), four rim quadrants (from 8.96 m) and a lava lake disc. All quadrants sample one function of (column, height), so LOD0 seams share vertex positions. LOD0 2352 triangles, LOD1 816, LOD2 564; no merged far proxy. Collision: 216 thin convex hulls (two columns x one height band) plus the lake, so the crater stays open; measured with radial rays on the LOD0 flank, the hulls stand up to about 2.3 studs outside the mesh (95th percentile 0.7). 217 collision parts is a performance cost to check in Studio. Built, `prepare` exit 0, validator ok, `node --test` 5/5; Cycles previews reviewed. Limits: the lava gully is a straight line on the front; ash patches appear where up-facing faces switch to the ash cell; LOD seams between neighbouring modules of different LOD levels can step; walkability, seams and the look in Studio are unchecked; glow is baked colour; not uploaded.
 
 ## Missing for the orc camp (status 2026-12-21)
 
@@ -150,11 +150,11 @@ Built and uploaded: war gate, hide tent, war drum, banner post, bone-spike fence
 - **Palisade end and corner pieces**, a **corner tower** and **gate-span variants** (closed portcullis, broken), and a wall **stair/ramp** (already in the priority-2 row above).
 - **Main tent / longhouse with a walkable interior and loot spots**: the hide tent is a visual cone, not enterable (the extraction design wants enterable buildings, see the project notes); this needs a modular interior kit and a separate collision plan.
 - **Forge / smithy** (anvil, bellows, quench trough), **prisoner cage**, **pyre** (scheduled for a later emissive pass), plus smaller dressing: weapon racks, hide racks, crates and barrels, torches and braziers as standalone props, ground-cover (ash and bone patches).
-- Curved/corner rim pieces. The **volcano cone** is built (see below), not uploaded.
+- Curved/corner rim pieces. The **volcano cone** is built (see the section above), not uploaded.
 
 ## Remaining / owner decisions needed
 
 1. **Glow material step (owner: later):** the Roblox docs are checked (section above); the build and the Bloom check come after the Studio import test.
 2. **Studio import measurements for Ashlands** (the pieces were uploaded afterwards, see the catalog; nothing is recorded here yet, and the catalog says nothing was inserted into a place when it was written): checklist in [ASHLANDS-STUDIO-IMPORT-TEST.md](ASHLANDS-STUDIO-IMPORT-TEST.md), not executed.
 3. **Landmark LODs:** the automatic per-module LODs are accepted for now (owner decision 2026-12-21); hand-made LODs only after a Studio check (each part under 64 studs).
-4. Remaining second-priority modules: gate-span variants, corner tower, palisade ends, wall stairs, the full volcano cone landmark and curved or corner rim pieces (table above); an art review of the textured result by the owner before more assets are built.
+4. Remaining second-priority modules: gate-span variants, corner tower, palisade ends, wall stairs, curved or corner rim pieces (table above); an art review of the textured result by the owner before more assets are built.
