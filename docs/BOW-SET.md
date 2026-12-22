@@ -1,4 +1,4 @@
-# Bow set (2 bows, 1 crossbow, local only)
+# Bow set (2 bows, 1 crossbow, 3 arrows, 1 bolt, local only)
 
 Status: candidate models built locally. Nothing is uploaded, imported in Studio or wired into `src/`. Generator:
 `tools/gen/build_bow_set.py` (one parameter table per asset id, one set of hooks per family: builder, file checks,
@@ -62,6 +62,54 @@ crossbow stays unchanged.
   the top only, lock steel under the stock (let in by at most 1.5 mm), nut claw at the string seat, a straight string
   seated in both prod nocks and 0-3 mm above the stock, and the grip centred on the origin.
 
+## Ammunition (3 arrows, 1 bolt)
+
+Ammunition is not a row of the weapon arsenal, so the specs carry `arsenalId: null`. `ItemData` has one placeholder ammo
+item, `Arrow` ("A plain wooden arrow for a bow."), which matches the plain arrow. No item rows were added for the others.
+
+| id | look | length | triangles (cap) | size x, y, z (studs) | shaft radius |
+|---|---|---|---|---|---|
+| `eldoria-weapon-arrow-plain-v1` | ash shaft, iron leaf head, pale goose feathers with a brown cock vane, linen thread | 2.70 studs (0.756 m) | 268 (300) | 0.117, 0.101, 2.700 | 4.2 mm |
+| `eldoria-weapon-arrow-war-v1` | dark stained shaft, large barbed steel head, long black fletching, red thread | 2.70 studs (0.756 m) | 288 (300) | 0.139, 0.104, 2.700 | 4.4 mm |
+| `eldoria-weapon-arrow-fire-v1` | pitch-soaked cloth wrap behind a sooty bodkin point, charred shaft, singed notched fletching | 2.70 studs (0.756 m) | 288 (300) | 0.108, 0.112, 2.700 | 4.2 mm |
+| `eldoria-weapon-bolt-crossbow-v1` | short oak shaft, square steel point, two horizontal leather vanes, flattened butt | 1.35 studs (0.378 m) | 232 (250) | 0.136, 0.077, 1.350 | 6.2 mm |
+
+The fire arrow is paint only: it has no particles, glow or emission. A burning state would be a separate effect.
+
+| Frame | Shaft | String in the nock | Vanes | Status |
+|---|---|---|---|---|
+| Blender | Z, tip +Z | X | arrows: cock vane +Y, then every 120 degrees; bolt: both on X | origin = nock seat |
+| raw FBX | tip +Z | X | the same | asserted on the written file |
+| rendered in Roblox | tip -Z | X (mirrored sign) | cock vane +Y | PREDICTED from the other weapon sets, not measured |
+
+- The origin is the seat of the nock, the point where the string touches the arrow. With three vanes the bbox centre lies
+  beside the shaft (up to 0.016 studs), and a MeshPart pivots on that centre. Use all three components of
+  `fromBboxCentre` for `Nock` and `Tip` in the spec; `shaftAxis` holds the direction and a point on the axis.
+- To load a bow, put `Nock` on `ArrowNock` (short bow: on `stringLevelWithRest`), aim at `Muzzle` and move the axis up by
+  the shaft radius, because those points lie on top of the rest. The slot follows the string and the cock vane points
+  away from the riser. The two crossbow points already lie on the bolt axis, so the bolt is not moved up.
+- Every build of a projectile lays it on its weapons in this undrawn pose and aborts if any part except the bowstring is
+  cut, or if the gap to the rest exceeds 1 mm. The string is left out because the crossbow string is modelled uncocked and
+  crosses the bolt, and the servings of the short bow (radius 4.65 mm) and the recurve (radius 3.75 mm, slot
+  half-width 1.8 mm) are wider than a nock slot. In the game the string
+  therefore visibly cuts through the nock.
+
+| Projectile | Weapon | Gap to the rest | Nearest other part |
+|---|---|---|---|
+| plain, fire | short bow | 0.56 mm | stave 2.36 mm |
+| war | short bow | 0.59 mm | stave 2.16 mm |
+| plain, fire | recurve | 0.30 mm | stave 0.58 mm |
+| war | recurve | 0.31 mm | stave 0.38 mm |
+| bolt | crossbow | 0.48 mm | stock 0.34 mm |
+
+The recurve is the tight one: an arrow shaft thicker than about 4.7 mm radius would cut its riser.
+
+### Quiver
+
+There is no quiver model in this set. The existing accessories are used: `Quiver` (human,
+`rbxassetid://76198985993728`) and `Elf_Quiver` (elf, `rbxassetid://77077923444182`), listed in
+`assets/catalog/roblox-asset-ids.md` and in the specs `characters-human-v2.json` and `characters-elf-v2.json`.
+
 ## Axes of the bows
 
 | Frame | Limbs | String / arrow | Arrow rest | Status |
@@ -93,13 +141,17 @@ PYTHONDONTWRITEBYTECODE=1 "C:/Program Files/Blender Foundation/Blender 5.3/blend
 Without `--force` an existing `.blend` or spec is not overwritten, and `--force` is only accepted together with
 `--only`. `--hash-only` rebuilds in memory and compares the mesh hash with the spec. Every build reads its FBX back and
 checks the model count, transforms, size, triangle count and colours; for bows also the side of the string and the
-arrow rest, including that the shelf is cut into one side and one limb only (crossbow checks: see H14 above). FBX and previews go to the git-ignored
+arrow rest, including that the shelf is cut into one side and one limb only (crossbow checks: see H14 above).
+For ammunition it checks the pointed tip, the straight shaft, the number, spacing and rear position of the vanes, the Z
+range of every material, the open nock slot and the fit on the weapons. FBX and previews go to the git-ignored
 `assets/export/handoff/<id>/` and `assets/previews/<id>/`.
 
 ## Limits
 
+- Ammunition: the drawn pose, the release past the rest and the look in flight are not checked.
 - No UV map, texture bake, textured FBX or icon. A later bake needs UVs first.
-- The string is part of the single mesh, so it cannot be drawn or animated. There is no arrow or bolt model.
+- The string is part of the single mesh, so it cannot be drawn or animated. The arrows and the bolt are
+  separate meshes.
 - The crossbow is one rigid mesh in the uncocked state: nut, trigger and prod do not move.
 - Nothing is verified in Studio: scale, orientation, pivot, attachments, vertex colours and grip fit.
 
@@ -108,5 +160,6 @@ arrow rest, including that the shelf is cut into one side and one limb only (cro
 1. Review the previews. Upload only with the owner's approval, and only into a disposable test place.
 2. For that test, copy the FBX to the owner upload folder `Documents\EldoriaUpload\weapons\bows\` (not done yet).
 3. Check in Studio that the size matches the table, for the bows the upper tip points to -Z and the string to -Y,
-   and for the crossbow the muzzle points to -Z and the groove to +Y. Report a mismatch instead of rotating the part.
+   for the crossbow the muzzle points to -Z and the groove to +Y, and for arrows and the bolt the tip points to -Z.
+   Report a mismatch instead of rotating the part.
 4. Item, grip and attachment data follow after that check; see [RANGED-ANIMATION.md](RANGED-ANIMATION.md).

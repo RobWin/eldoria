@@ -1,4 +1,4 @@
-"""Parametric bow generator (bandit short bow B09, elven yew recurve E14, human hunting crossbow H14).
+"""Parametric bow generator (bandit short bow B09, elven yew recurve E14, human hunting crossbow H14, their ammunition).
 
 One parameter table per asset id (PARAMS) and one set of hooks per family (FAMILIES: builder, file checks,
 expectations, render shots, spec texts). Local build only: no upload, no Studio, no src/ edits. Runs inside Blender's
@@ -18,6 +18,8 @@ Frames of the bows (metres unless noted; 1 stud = 0.28 m)
                       derived from their convention, not measured in Studio for this mesh.
 Frames of the crossbow: the same three mappings; stock Z (muzzle +Z), flight groove +Y, trigger -Y, prod across X,
 so the predicted rendered muzzle is part-local -Z with the top on +Y.
+Frames of the arrows and the bolt: the same three mappings; shaft Z (tip +Z), string direction X, cock vane +Y, origin =
+seat of the nock on the string. Their build also lays them on the weapons named in "fits" (check_fit).
 """
 from __future__ import annotations
 
@@ -188,7 +190,120 @@ PARAMS = {
                           "the same x and y, so the bolt lies parallel to the stock. The modelled string is uncocked: "
                           "stringCentre is its middle.",
     },
+    "eldoria-weapon-arrow-plain-v1": {
+        "family": "projectile",
+        "name": "Plain arrow v1",
+        "lengthStuds": 2.7,
+        "maxTris": 300,
+        "seed": 21,
+        "tipZ": 0.7505,
+        "shaft": {"radius": 0.0042, "sides": 6, "z": [0.0120, 0.0165, 0.1250, 0.3300, 0.5400, 0.7000]},
+        "nock": {"half": 0.0044, "outer": 0.0052, "slot": 0.0018, "prong": 0.0055, "end": 0.0140},
+        "vanes": 3,
+        "vaneHalf": 0.0007,
+        # outline of one vane: z, distance from the shaft axis (the rows at 0.003 are inside the shaft)
+        "vane": [(0.0190, 0.0030), (0.0200, 0.0165), (0.0380, 0.0185), (0.0700, 0.0150), (0.1000, 0.0085), (0.1130, 0.0030)],
+        "bands": [(0.0165, 0.0050, 0.0010), (0.1110, 0.0060, 0.0011)],  # thread: z, half length, height above the shaft
+        "socket": [(0.6830, 0.0055), (0.7030, 0.0042)],  # z, radius
+        # diamond section of the head: z, half width x, half thickness y
+        "head": [(0.6960, 0.0045, 0.0042), (0.7110, 0.0128, 0.0036), (0.7280, 0.0088, 0.0030), (0.7505, 0.0004, 0.0004)],
+        "cockTint": (0.62, 0.36, 0.26),
+        "materials": {
+            "wood": ("Arrow | ash wood", "#B98D57", 0.7), "steel": ("Arrow | iron", "#7D8288", 0.45, 1.0),
+            "vane": ("Arrow | goose feather", "#DAD3C2", 0.85), "wrap": ("Arrow | linen thread", "#8C6F45", 0.9),
+        },
+        "fits": ["eldoria-weapon-bow-bandit-shortbow-v1", "eldoria-weapon-bow-elf-yewrecurve-v1"],
+    },
+    "eldoria-weapon-arrow-war-v1": {
+        "family": "projectile",
+        "name": "War arrow v1",
+        "lengthStuds": 2.7,
+        "maxTris": 300,
+        "seed": 22,
+        "tipZ": 0.7505,
+        "shaft": {"radius": 0.0044, "sides": 6, "z": [0.0120, 0.0165, 0.1450, 0.3300, 0.5400, 0.6900]},
+        "nock": {"half": 0.0046, "outer": 0.0054, "slot": 0.0018, "prong": 0.0055, "end": 0.0140},
+        "vanes": 3,
+        "vaneHalf": 0.0008,
+        "vane": [(0.0230, 0.0030), (0.0180, 0.0175), (0.0300, 0.0190), (0.1420, 0.0055), (0.1440, 0.0030)],
+        "bands": [(0.0165, 0.0050, 0.0011), (0.1410, 0.0070, 0.0013)],
+        "socket": [(0.6620, 0.0063), (0.6900, 0.0050)],
+        "head": [(0.6820, 0.0050, 0.0050), (0.7020, 0.0078, 0.0066), (0.7260, 0.0062, 0.0050), (0.7505, 0.0004, 0.0004)],
+        # outline of one barb plate: x, z (mirrored for the other side)
+        "barb": [(0.0020, 0.7440), (0.0125, 0.7170), (0.0195, 0.6780), (0.0125, 0.6900), (0.0030, 0.7030)],
+        "barbHalf": 0.0014,
+        "materials": {
+            "wood": ("War arrow | stained wood", "#5E3F28", 0.7), "steel": ("War arrow | steel", "#A7AEB6", 0.35, 1.0),
+            "vane": ("War arrow | raven feather", "#2B2D36", 0.8), "wrap": ("War arrow | red thread", "#7E2620", 0.85),
+        },
+        "fits": ["eldoria-weapon-bow-bandit-shortbow-v1", "eldoria-weapon-bow-elf-yewrecurve-v1"],
+    },
+    "eldoria-weapon-arrow-fire-v1": {
+        "family": "projectile",
+        "name": "Fire arrow v1",
+        "lengthStuds": 2.7,
+        "maxTris": 300,
+        "seed": 23,
+        "tipZ": 0.7505,
+        "shaft": {"radius": 0.0042, "sides": 6, "z": [0.0120, 0.0165, 0.1150, 0.4300, 0.5700, 0.7000]},
+        "nock": {"half": 0.0044, "outer": 0.0052, "slot": 0.0018, "prong": 0.0055, "end": 0.0140},
+        "vanes": 3,
+        "vaneHalf": 0.0007,
+        # singed: a notch is burnt into the outer edge and the front half is lower
+        "vane": [(0.0190, 0.0030), (0.0210, 0.0170), (0.0480, 0.0165), (0.0560, 0.0095), (0.0720, 0.0125), (0.0960, 0.0030)],
+        "bands": [(0.0980, 0.0070, 0.0012)],
+        "socket": None,
+        "head": [(0.7000, 0.0052, 0.0052), (0.7180, 0.0068, 0.0068), (0.7505, 0.0004, 0.0004)],
+        # pitch-soaked wrap: z, radius (ridge and valley alternate), leaning by "lean" across its width
+        "pitch": [(0.6260, 0.0036), (0.6360, 0.0105), (0.6470, 0.0088), (0.6600, 0.0135), (0.6730, 0.0108),
+                  (0.6870, 0.0134), (0.7090, 0.0040)],
+        "lean": 0.0050,
+        "char": (0.4300, 0.6000),  # the shaft darkens from the first to the second z
+        "materials": {
+            "wood": ("Fire arrow | ash wood", "#A87C4B", 0.75), "steel": ("Fire arrow | sooty iron", "#55565A", 0.6, 1.0),
+            "vane": ("Fire arrow | scorched feather", "#A58B68", 0.9), "wrap": ("Fire arrow | pitch cloth", "#3A2A20", 0.95),
+        },
+        "fits": ["eldoria-weapon-bow-bandit-shortbow-v1", "eldoria-weapon-bow-elf-yewrecurve-v1"],
+    },
+    "eldoria-weapon-bolt-crossbow-v1": {
+        "family": "projectile",
+        "name": "Crossbow bolt v1",
+        "lengthStuds": 1.35,
+        "maxTris": 250,
+        "seed": 24,
+        "tipZ": 0.3780,
+        "shaft": {"radius": 0.0062, "sides": 8, "z": [0.0150, 0.1200, 0.2300, 0.3380]},
+        # flattened butt that fits between the two halves of the nut: z, half width x, half height y
+        "butt": [(0.0000, 0.0034, 0.0038), (0.0025, 0.0034, 0.0042), (0.0088, 0.0034, 0.0055)],
+        "vanes": 2,
+        "vaneHalf": 0.0009,
+        "vane": [(0.0240, 0.0040), (0.0220, 0.0180), (0.0420, 0.0190), (0.1080, 0.0085), (0.1140, 0.0040)],
+        "bands": [(0.1150, 0.0050, 0.0008)],
+        "socket": [(0.3220, 0.0069), (0.3500, 0.0060)],
+        "head": [(0.3460, 0.0060, 0.0060), (0.3525, 0.0108, 0.0108), (0.3780, 0.0004, 0.0004)],
+        "materials": {
+            "wood": ("Bolt | oak wood", "#8A6238", 0.7), "steel": ("Bolt | steel", "#8D949C", 0.4, 1.0),
+            "vane": ("Bolt | leather vane", "#6E3B26", 0.8), "wrap": ("Bolt | cord", "#C8B48A", 0.9),
+        },
+        "fits": ["eldoria-weapon-crossbow-human-hunting-v1"],
+    },
 }
+
+# How a projectile lies on each weapon (read by check_fit): the axis runs from the nock point to Muzzle, raised by
+# lift x shaft radius along up. Bows: both points lie on the top of the pad, so the axis is one radius higher. Crossbow:
+# both points already lie on the bolt axis above the groove, so there is nothing to raise. rollX is the weapon direction of
+# the projectile's X axis (nock slot, i.e. the string direction); it puts the cock vane on the side away from the riser.
+FIT = {
+    "eldoria-weapon-bow-bandit-shortbow-v1": {"nock": "stringLevelWithRest", "lift": 1.0, "up": (0, 0, 1),
+                                              "rollX": (0, 0, -1), "pad": "arrow rest"},
+    "eldoria-weapon-bow-elf-yewrecurve-v1": {"nock": "ArrowNock", "lift": 1.0, "up": (0, 0, 1), "rollX": (0, 0, -1),
+                                             "pad": "arrow rest"},
+    "eldoria-weapon-crossbow-human-hunting-v1": {"nock": "ArrowNock", "lift": 0.0, "up": (0, 1, 0), "rollX": (1, 0, 0),
+                                                 "pad": "bolt rest"},
+}
+FIT_EXCLUDED = ("the bowstring is left out: the crossbow string is modelled uncocked and crosses the bolt axis, and the "
+                "serving of the short bow (radius 4.65 mm) and of the recurve (radius 3.75 mm, slot half-width 1.8 mm) is wider than any nock slot")
+PAD_GAP_MAX = 0.001
 
 
 # ---------------------------------------------------------------- helpers
@@ -732,6 +847,100 @@ def build_crossbow(a, P):
     }
 
 
+# ---------------------------------------------------------------- arrows and bolt
+def polar(z, radius, sides, start=0.5 * math.pi):
+    """Regular ring; the first point sits at +Y so that vanes and shaft edges line up."""
+    angles = [start + 2 * math.pi * k / sides for k in range(sides)]
+    return [Vector((radius * math.cos(q), radius * math.sin(q), z)) for q in angles]
+
+
+def add_plate(a, name, outline, half, mat, at):
+    """Closed plate: an outline (radial, z) extruded by +-half; at(radial, side, z) places a point."""
+    return C.emit(a, name, skin([[at(q, s * half, z) for q, z in outline] for s in (-1, 1)]), mat, smooth=False)
+
+
+def vane_angles(P):
+    """Arrows: cock vane on +Y, then every 120 degrees. Bolt: both vanes horizontal (+-X)."""
+    start = 0.5 * math.pi if P["vanes"] == 3 else 0.0
+    return [start + 2 * math.pi * k / P["vanes"] for k in range(P["vanes"])]
+
+
+def build_projectile(a, P):
+    """Shaft along Z, tip +Z, string seat of the nock in the origin, string direction X. Every part is a closed solid."""
+    M = {k: C.material(*v) for k, v in P["materials"].items()}
+    sh = P["shaft"]
+    rad, sides = sh["radius"], sh["sides"]
+    start = 0.5 * math.pi if sides == 6 else math.pi / 8
+    rings = []
+    for z, hx, hy in P.get("butt", []):  # half extents of the octagon, not its corner radius
+        f = 1 / math.cos(math.pi / 8)
+        rings.append([Vector((p.x * f * hx, p.y * f * hy, z)) for p in polar(z, 1.0, sides, start)])
+    rings += [polar(z, rad, sides, start) for z in sh["z"]]
+    C.emit(a, "shaft", skin(rings), M["wood"], smooth=True, angle=62)
+
+    if "nock" in P:  # two prongs on either side of a slot along X; the slot floor is the origin
+        n = P["nock"]
+        o, s, d = n["outer"], n["slot"], -n["prong"]
+        outline = [(-o * 0.9, n["end"]), (o * 0.9, n["end"]), (o, d), (s * 1.15, d), (s, 0.0), (-s, 0.0), (-s * 1.15, d),
+                   (-o, d)]
+        add_plate(a, "nock", outline, n["half"], M["wood"], lambda q, t, z: Vector((t, q, z)))
+
+    for i, ang in enumerate(vane_angles(P)):
+        u, v = Vector((math.cos(ang), math.sin(ang), 0)), Vector((-math.sin(ang), math.cos(ang), 0))
+        add_plate(a, f"vane {i}", [(q, z) for z, q in P["vane"]], P["vaneHalf"], M["vane"],
+                  lambda q, t, z, u=u, v=v: u * q + v * t + Vector((0, 0, z)))
+    for i, (z, half, over) in enumerate(P["bands"]):
+        C.emit(a, f"thread {i}", skin([polar(z - half, rad - 0.0006, sides, start), polar(z, rad + over, sides, start),
+                                       polar(z + half, rad - 0.0006, sides, start)]), M["wrap"], smooth=True, angle=62)
+
+    if P["socket"]:
+        C.emit(a, "socket", skin([polar(z, q, sides, start) for z, q in P["socket"]]), M["steel"], smooth=True, angle=62)
+    C.emit(a, "head", skin([[Vector((x, 0, z)), Vector((0, y, z)), Vector((-x, 0, z)), Vector((0, -y, z))]
+                            for z, x, y in P["head"]]), M["steel"], smooth=False)
+    if "barb" in P:
+        for s in (1, -1):
+            add_plate(a, f"barb {s}", P["barb"], P["barbHalf"], M["steel"], lambda q, t, z, s=s: Vector((s * q, t, z)))
+    if "pitch" in P:
+        rr = []
+        for i, (z, q) in enumerate(P["pitch"]):
+            lean = P["lean"] if 0 < i < len(P["pitch"]) - 1 else 0.0
+            ring = polar(z, q, 6, 0.5 * math.pi)
+            for k, p in enumerate(ring):  # lumpy cloth, wound at a slant
+                j = 1.0 + (0.22 * noise.noise(Vector((k * 2.3, i * 1.9, P["seed"]))) if lean else 0.0)
+                ring[k] = Vector((p.x * j, p.y * j, z + lean * math.cos(2 * math.pi * k / 6) * (1 if i % 2 else 0.8)))
+            rr.append(ring)
+        C.emit(a, "pitch wrap", skin(rr), M["wrap"], smooth=True, angle=35)
+    shoulder = max(P["head"], key=lambda q: q[1])
+    return {"nock": Vector((0, 0, 0)), "tip": Vector((0, 0, P["tipZ"])), "headShoulder": Vector((0, 0, shoulder[0])),
+            "vaneRearEnd": Vector((0, 0, min(z for z, _ in P["vane"]))),
+            "vaneFrontEnd": Vector((0, 0, max(z for z, _ in P["vane"])))}
+
+
+def tint_projectile(kind, v, P):
+    """Extra colour factor (r, g, b): dark nock, cock vane, feather edges, soot. Paint only: no glow, no emission."""
+    q = math.hypot(v.x, v.y)
+    f = Vector((1, 1, 1))
+    rad = P["shaft"]["radius"]
+    if kind == "wood" and v.z < (0.0145 if "nock" in P else 0.0100):
+        f *= 0.5
+    if kind == "vane":
+        if "cockTint" in P and v.y > 0.0025 and abs(v.x) < 0.0015:
+            f = Vector(P["cockTint"])
+        f *= 1.08 if q > 2.0 * rad else 0.72  # quill side darker than the outer edge
+    if kind == "steel":
+        f *= 1.25 if q > 1.7 * rad or v.z > P["tipZ"] - 0.002 else 0.85  # honed edges
+    if "char" in P:
+        a, b = P["char"]
+        if kind == "wood":
+            f *= 1.0 - 0.86 * min(1.0, max(0.0, (v.z - a) / (b - a)))
+        elif kind == "vane":  # the vane tips and the front end are burnt
+            f *= 0.16 if v.z > 0.050 else (0.55 if q > 2.0 * rad else 1.0)
+        elif kind == "wrap" and v.z > 0.2:  # cloth ridges, wet pitch in the valleys
+            near = min(range(len(P["pitch"])), key=lambda i: abs(P["pitch"][i][0] - v.z))
+            f *= 3.4 if near % 2 else 0.5
+    return f
+
+
 # ---------------------------------------------------------------- colour
 def paint(me, P):
     """Per-corner colours (linear): material base x wood grain / wear / contact shading."""
@@ -741,6 +950,7 @@ def paint(me, P):
     ca = me.color_attributes.new(COLOR_ATTR, "BYTE_COLOR", "CORNER")
     data = []
     seed = P["seed"]
+    tint = FAMILIES[P["family"]].get("tint")
     for p in me.polygons:
         kind = kinds[p.material_index]
         for li in p.loop_indices:
@@ -750,7 +960,8 @@ def paint(me, P):
                 low = 1.0 - P.get("handled", 0.28)
                 if "grooveHalf" in P and abs(v.x) < P["grooveHalf"][0] + 1e-4 and v.z > P["nut"][1]:
                     g *= 0.55  # contact shade at the bottom of the flight groove
-                g *= low + (1.0 - low) * min(1.0, max(0.0, (abs(v.z) - P["gripHalf"]) / 0.05))  # handled, dark near grip
+                if "gripHalf" in P:  # handled, dark near grip
+                    g *= low + (1.0 - low) * min(1.0, max(0.0, (abs(v.z) - P["gripHalf"]) / 0.05))
             elif kind == "leather":
                 g = 1.0 + 0.35 * noise.noise(Vector((v.x * 40, v.y * 40, v.z * 55 + seed)))
                 g *= 1.25 if v.y > 0.012 else 1.0
@@ -758,29 +969,144 @@ def paint(me, P):
                 g = 0.92 + 0.3 * noise.noise(Vector((v.x * 60, v.y * 60, v.z * 25 + seed)))
             else:
                 g = 0.95 + 0.25 * noise.noise(Vector((v.x * 90, v.y * 90, v.z * 60 + seed)))
-            data += [min(1.0, max(0.0, c * g)) for c in base[p.material_index]] + [1.0]
+            own = base[p.material_index]
+            if tint:
+                own = [c * f for c, f in zip(own, tint(kind, v, P))]
+            data += [min(1.0, max(0.0, c * g)) for c in own] + [1.0]
     ca.data.foreach_set("color", data)
     me.color_attributes.active_color = ca
     me.color_attributes.render_color_index = 0
+
+
+# ---------------------------------------------------------------- fit of a projectile on its weapons
+def raw_parts(aid):
+    """Fresh scene -> (asset, points) with every part still a separate, named object."""
+    P = PARAMS[aid]
+    text = FAMILIES[P["family"]]["text"]
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    lib = C.new_library()
+    a = C.begin_asset(lib, aid, P["name"], kind="WEAPON", origin="grip", max_tris=P["maxTris"],
+                      props={"roblox_import": "own export in tools/gen/build_bow_set.py; FBX in cm, 1 stud = 28 cm",
+                             **text.get("props", {})})
+    return a, FAMILIES[P["family"]]["build"](a, P)
+
+
+def length_factor(zs, P):
+    """Exact length: a small z scale absorbs the slanted tip ends."""
+    k = P["lengthStuds"] * C.STUD / (max(zs) - min(zs))
+    if not 0.98 < k < 1.02:
+        raise SystemExit(f"length correction out of range: {k}")
+    return k
+
+
+def solids_of(aid):
+    """Parts and points of an asset at its final length -> ({part: (vertices, faces)}, points)."""
+    a, pts = raw_parts(aid)
+    prefix = f"{a.name} | "
+    parts = {o.name.removeprefix(prefix): ([v.co.copy() for v in o.data.vertices],
+                                           [tuple(p.vertices) for p in o.data.polygons]) for o in a.objects}
+    k = length_factor([v.z for vs, _ in parts.values() for v in vs], PARAMS[aid])
+    grow = Matrix.Diagonal((1, 1, k))
+    return {n: ([grow @ v for v in vs], fs) for n, (vs, fs) in parts.items()}, {n: grow @ p for n, p in pts.items()}
+
+
+def inside(tree, p):
+    """Ray parity in a slanted direction; valid for one closed solid."""
+    d = Vector((0.5377, 0.2113, 0.8162)).normalized()
+    hits, q = 0, p.copy()
+    while True:
+        co, _, _, dist = tree.ray_cast(q, d)
+        if co is None:
+            return hits % 2 == 1
+        hits += 1
+        q = co + d * 1e-6
+
+
+def face_samples(vs, faces, step=0.001):
+    """Points on every face, at most step apart along the shaft and a quarter of the face across."""
+    out = []
+    for f in faces:
+        c = [vs[i] for i in f]
+        a, b, d, e = c if len(c) == 4 else (c[0], c[1], c[2], c[2])
+        n = max(1, math.ceil(max((e - a).length, (d - b).length, 0) / step))
+        m = max(4, math.ceil(max((b - a).length, (d - e).length) / step)) if len(c) == 3 else \
+            max(4, math.ceil(min(0.02, max((b - a).length, (d - e).length)) / step))
+        out += [a.lerp(b, i / m).lerp(e.lerp(d, i / m), j / n) for i in range(m + 1) for j in range(n + 1)]
+    return out
+
+
+def fit_on(weapon, parts, P, lift=None):
+    """Lay the projectile parts on a weapon -> (problems, report). Excludes only the part named 'string'."""
+    solids, pts = solids_of(weapon)
+    F = FIT[weapon]
+    radius = P["shaft"]["radius"]
+    lift = F["lift"] if lift is None else lift
+    if "string" not in solids or F["pad"] not in solids:
+        raise SystemExit(f"{weapon}: no part 'string' or {F['pad']!r}, got {sorted(solids)}")
+    nock, muzzle = pts[F["nock"]], pts["Muzzle"]
+    z = (muzzle - nock).normalized()
+    up = Vector(F["up"])
+    up = (up - z * up.dot(z)).normalized()
+    x = Vector(F["rollX"])
+    x = (x - z * x.dot(z)).normalized()
+    turn = Matrix((x, z.cross(x), z)).transposed()
+    origin = nock + up * lift * radius
+    placed = {n: ([origin + turn @ v for v in vs], fs) for n, (vs, fs) in parts.items()}
+    trees = {n: BVHTree.FromPolygons(vs, fs) for n, (vs, fs) in placed.items()}
+    samples = {n: face_samples(vs, fs) for n, (vs, fs) in placed.items()}
+    err, gaps, tested = [], {}, 0
+    for name, (vs, fs) in solids.items():
+        if name == "string":
+            continue
+        tree = BVHTree.FromPolygons(vs, fs)
+        best = (1e9, None)
+        for part, own in trees.items():
+            tested += 1
+            crossing = own.overlap(tree)
+            if crossing:
+                err.append(f"{part} cuts {name} ({len(crossing)} face pairs)")
+            if any(inside(tree, p) for p in placed[part][0]) or any(inside(own, p) for p in vs):
+                err.append(f"{part} and {name}: a vertex of one lies inside the other")
+            near = min(min(tree.find_nearest(p)[3] for p in samples[part]), min(own.find_nearest(p)[3] for p in vs))
+            best = min(best, (near, part))
+        gaps[name] = best
+    pad = gaps.pop(F["pad"])
+    if pad[0] > PAD_GAP_MAX:
+        err.append(f"gap to {F['pad']} is {pad[0] * 1000:.2f} mm")
+    order = sorted(gaps.items(), key=lambda q: q[1][0])
+    deg = math.degrees(math.acos(max(-1.0, min(1.0, z.dot(Vector((0, 0, 1)) if F["lift"] == 0 else Vector((0, 1, 0)))))))
+    return err, {
+        "pass": not err, "nockPoint": F["nock"], "liftM": r(lift * radius, 5), "axisAngleToWeaponDeg": r(deg, 2),
+        "solidsTested": len(solids) - 1, "partPairsTested": tested, "excluded": "string",
+        "pad": F["pad"], "padGapMm": r(pad[0] * 1000, 3),
+        "nextNearest": [{"solid": n, "part": q[1], "clearanceMm": r(q[0] * 1000, 3)} for n, q in order[:3]]}
+
+
+def check_fit(aid):
+    """Every weapon in PARAMS[aid]['fits']; raises when the projectile does not lie freely on one of them."""
+    P = PARAMS[aid]
+    parts, _ = solids_of(aid)
+    out = {"excludedReason": FIT_EXCLUDED, "padGapMaxMm": PAD_GAP_MAX * 1000,
+           "method": "BVH face overlap, vertex-in-solid ray parity and sampled distances, each projectile part against each "
+                     "weapon part, in the undrawn pose (crossbow: string seat of the nut)", "weapons": {}}
+    for weapon in P["fits"]:
+        err, rep = fit_on(weapon, parts, P)
+        print(f"FIT {aid} on {weapon}: " + json.dumps(rep))
+        if err:
+            raise SystemExit(f"{aid} does not fit {weapon}: " + "; ".join(err))
+        out["weapons"][weapon] = rep
+    return out
 
 
 # ---------------------------------------------------------------- build
 def build(aid):
     """Fresh scene -> (collection, Handle object, named points, QA)."""
     P = PARAMS[aid]
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    lib = C.new_library()
-    a = C.begin_asset(lib, aid, P["name"], kind="WEAPON", origin="grip", max_tris=P["maxTris"],
-                      props={"roblox_import": "own export in tools/gen/build_bow_set.py; FBX in cm, 1 stud = 28 cm"})
-    pts = FAMILIES[P["family"]]["build"](a, P)
+    a, pts = raw_parts(aid)
     handle = C.join(a, list(a.objects), "Handle")
     handle.name = handle.data.name = "Handle"
     me = handle.data
-    # exact length: a small z scale absorbs the slanted tip ends
-    zs = [v.co.z for v in me.vertices]
-    k = P["lengthStuds"] * C.STUD / (max(zs) - min(zs))
-    if not 0.98 < k < 1.02:
-        raise SystemExit(f"length correction out of range: {k}")
+    k = length_factor([v.co.z for v in me.vertices], P)
     me.transform(Matrix.Diagonal((1, 1, k, 1)))
     pts = {n: Vector((p.x, p.y, p.z * k)) for n, p in pts.items()}
     if P.get("levelNock") and abs(pts["ArrowNock"].z - pts["Muzzle"].z) > 1e-6:
@@ -789,10 +1115,11 @@ def build(aid):
         check_bolt_line(pts)
     me.update()
     paint(me, P)
-    for name in ("ArrowNock", "Muzzle"):
+    empties = FAMILIES[P["family"]]["text"].get("empties", {"ArrowNock": "ArrowNock", "Muzzle": "Muzzle"})
+    for name, point in empties.items():
         e = bpy.data.objects.new(name, None)
         e.empty_display_type, e.empty_display_size = "ARROWS", 0.03
-        e.location = pts[name]
+        e.location = pts[point]
         a.collection.objects.link(e)
         e.parent = a.root
     bpy.context.view_layer.update()
@@ -830,6 +1157,21 @@ def crossbow_shots(P, pts, lo, hi):
              ("detail-prod-tip", (0.35, 0.7, -0.8), pts["stringRightNock"] + Vector((-0.02, 0, 0)), 0.12, up),
              ("detail-front", (-0.6, 0.7, 0.8), Vector((0, 0.01, 0.45)), 0.26, up)]
     return shots, (1000, 700)
+
+
+def projectile_shots(P, pts, lo, hi):
+    """Landscape, +Y (cock vane, or the top of the bolt) up; side has the tip on the left."""
+    mid, full = (lo + hi) / 2, (hi.z - lo.z) * 1.06
+    up = Vector((0, 1, 0))
+    vane = (pts["vaneRearEnd"] + pts["vaneFrontEnd"]) / 2
+    head = Vector((0, 0, pts["tip"].z - 0.055 if P["vanes"] == 3 else pts["tip"].z - 0.035))
+    near = 0.19 if P["vanes"] == 3 else 0.13
+    shots = [("side", (1, 0, 0), mid, full, up), ("top", (0, 1, 0), mid, full, Vector((-1, 0, 0))),
+             ("rear", (0, 0, -1), Vector((0, 0, 0)), 0.13, up), ("three-quarter", (0.8, 0.55, 0.45), mid, full * 0.93, up),
+             ("detail-head", (0.75, 0.6, 0.5), head, near, up), ("detail-head-top", (0, 1, 0), head, near, Vector((-1, 0, 0))),
+             ("detail-fletching", (0.8, 0.5, -0.45), vane, near, up),
+             ("detail-nock", (0.8, 0.35, -0.75), Vector((0, 0, 0.012)), 0.07, up)]
+    return shots, (1500, 560)
 
 
 def render(handle, outdir, P, pts):
@@ -1108,6 +1450,125 @@ def check_crossbow(g, verts_of, size, expect, P):
     return err, out
 
 
+def expect_projectile(pts, P):
+    """Z extent per material key, taken from the parameter table (metres)."""
+    k = pts["tip"].z / P["tipZ"]
+    lean = P.get("lean", 0.0)
+    wrap = [z + s * h for z, h, _ in P["bands"] for s in (-1, 1)] + [q[0] for q in P.get("pitch", [])]
+    rear = -P["nock"]["prong"] if "nock" in P else P["butt"][0][0]
+    steel = [q[0] for q in P["head"]] + [q[0] for q in P["socket"] or []] + [z for _, z in P.get("barb", [])]
+    bands = {"wood": [rear, P["shaft"]["z"][-1]], "vane": [z for z, _ in P["vane"]], "wrap": wrap, "steel": steel}
+    if "pitch" in P and max(P["pitch"][-2][0] + lean, P["pitch"][-1][0]) != P["pitch"][-1][0]:
+        raise SystemExit("the pitch wrap leans past its own end")
+    return {"projectile": {"bands": {n: (min(z) * k, max(z) * k) for n, z in bands.items()}, "rear": rear * k,
+                           "tip": P["tipZ"] * k, "k": k}}
+
+
+def clusters(points, gap=30.0):
+    """Group points by angle round Z (degrees); a new group starts after an empty arc wider than gap."""
+    ang = sorted(math.degrees(math.atan2(p[1], p[0])) % 360 for p in points)
+    if not ang:
+        return []
+    cut = max(range(len(ang)), key=lambda i: (ang[i] - ang[i - 1]) % 360 if len(ang) > 1 else 0)
+    ang = ang[cut:] + [q + 360 for q in ang[:cut]]
+    out = [[ang[0]]]
+    for q in ang[1:]:
+        if q - out[-1][-1] > gap:
+            out.append([])
+        out[-1].append(q)
+    return [(0.5 * (c[0] + c[-1])) % 360 for c in out]
+
+
+def check_projectile(g, verts_of, size, expect, P):
+    """Arrow and bolt file asserts in raw cm -> (errors, report fields). Every group must find its geometry."""
+    err, out = [], {}
+    e = expect["projectile"]
+    pts = {k: sorted({tuple(p) for p in verts_of([v[0]])}) for k, v in P["materials"].items()}
+    if len(P["materials"]) > 4:
+        err.append(f"{len(P['materials'])} materials, 4 allowed")
+    if size[2] < 8 * max(size[0], size[1]):
+        err.append(f"axes: expected the length on Z, got {size}")
+    radius = P["shaft"]["radius"] * CM
+
+    # every material role is present and fills exactly its own Z band
+    bands = {}
+    for k, (lo, hi) in e["bands"].items():
+        if not pts[k]:
+            err.append(f"no geometry with the role {k}")
+            continue
+        bands[k] = [min(p[2] for p in pts[k]), max(p[2] for p in pts[k])]
+        if abs(bands[k][0] - lo * CM) > 0.02 or abs(bands[k][1] - hi * CM) > 0.02:
+            err.append(f"role {k} spans raw z {vec(bands[k], 3)}, expected {vec((lo * CM, hi * CM), 3)}")
+    out["roleRawZCm"] = {k: vec(v, 3) for k, v in bands.items()}
+
+    # straight round shaft: ring centroids on the axis, one radius all the way
+    rings = {}
+    for p in pts["wood"]:
+        if p[2] > 1.45 and p[2] < e["bands"]["wood"][1] * CM + 0.01:
+            rings.setdefault(round(p[2], 2), []).append(p)
+    off = [math.hypot(sum(p[0] for p in q) / len(q), sum(p[1] for p in q) / len(q)) for q in rings.values()]
+    radii = [math.hypot(p[0], p[1]) for q in rings.values() for p in q]
+    if len(rings) < 4 or min(rings, default=99) > 2 or any(len(q) != P["shaft"]["sides"] for q in rings.values()):
+        err.append(f"shaft rings missing: {[(z, len(q)) for z, q in sorted(rings.items())]}")
+    elif max(off) > 0.001 or max(radii) - min(radii) > 0.001 or abs(max(radii) - radius) > 0.001:
+        err.append(f"shaft not straight or not round: centroid {max(off):.4f} cm, "
+                   f"radius {min(radii):.4f}-{max(radii):.4f} cm")
+    out["shaftRings"], out["shaftCentroidWorstCm"] = len(rings), r(max(off, default=99), 5)
+    out["shaftRadiusCm"] = r(max(radii, default=0), 4)
+    if P["vanes"] == 2 and max(radii, default=99) > 0.65:
+        err.append("bolt shaft wider than 6.5 mm radius")
+
+    # pointed at raw +Z, and the +Z end belongs to the head
+    head = pts["steel"]
+    top = max(p[2] for p in g["verts"])
+    end = [math.hypot(p[0], p[1]) for p in head if p[2] > top - 0.05]
+    shoulder = max((math.hypot(p[0], p[1]) for p in head), default=0.0)
+    if not end or max(end) > 0.1 * shoulder or shoulder < 1.2 * radius or abs(top - e["tip"] * CM) > 0.01:
+        err.append(f"tip is not pointed: end radius {max(end, default=99):.3f} cm, shoulder {shoulder:.3f} cm, z {top:.2f}")
+    out["tipRadiusCm"], out["headShoulderRadiusCm"] = r(max(end, default=99), 3), r(shoulder, 3)
+
+    # fletching: N equal vanes, evenly spaced, in the rear quarter (bolt: rear third) and nothing wide in between
+    outer = [p for p in pts["vane"] if math.hypot(p[0], p[1]) > 1.5 * radius]
+    found = clusters(outer)
+    want = sorted(math.degrees(q) % 360 for q in vane_angles(P))
+    turn = max((min(abs((a - b + 180) % 360 - 180) for b in found) for a in want), default=99) if found else 99
+    if len(found) != P["vanes"] or turn > 0.5:
+        err.append(f"vanes at {vec(found, 1)} degrees, expected {vec(want, 1)}")
+    n = P["vanes"]
+    c, s = math.cos(2 * math.pi / n), math.sin(2 * math.pi / n)
+    turned = [(c * p[0] - s * p[1], s * p[0] + c * p[1], p[2]) for p in pts["vane"]]
+    worst = max((min(math.dist(p, q) for q in pts["vane"]) for p in turned), default=99)
+    if worst > 0.002:
+        err.append(f"fletching is not {n}-fold symmetric: {worst:.4f} cm")
+    rear = max((p[2] for p in pts["vane"]), default=99)
+    if rear > top * (0.2 if n == 3 else 0.34):
+        err.append(f"fletching reaches raw z {rear:.2f} cm, not only the rear band")
+    front = min([p[2] for p in head] + [p[2] for p in pts["wrap"] if p[2] > 0.5 * top])
+    mid = [p for p in g["verts"] if rear + 1.0 < p[2] < front - 0.01 and math.hypot(p[0], p[1]) > radius + 0.05]
+    if mid:
+        err.append(f"{len(mid)} wide vertices between fletching and head")
+    out["vaneAnglesDeg"], out["vaneSymmetryWorstCm"] = vec(found, 1), r(worst, 5)
+
+    # nock at the origin: the slot along X is open behind the seat and has a prong on each side (bolt: narrow flat butt)
+    if "nock" in P:
+        slot = P["nock"]["slot"] * CM
+        behind = [p for p in g["verts"] if p[2] < -0.01]
+        seat = [p for p in g["verts"] if abs(p[2]) < 0.005 and abs(p[1]) < slot + 0.01]
+        if not seat or not any(p[1] > slot for p in behind) or not any(p[1] < -slot for p in behind):
+            err.append("nock seat or prongs missing at the origin")
+        elif min(abs(p[1]) for p in behind) < slot:
+            err.append("the nock slot is closed")
+    else:
+        butt = [p for p in g["verts"] if p[2] < 0.9]
+        if not butt or abs(min(p[2] for p in butt)) > 0.005 or max(abs(p[0]) for p in butt) > 0.35:
+            err.append("the butt does not start at the origin or is too wide for the nut")
+        else:
+            out["buttHalfWidthCm"] = r(max(abs(p[0]) for p in butt), 4)
+    if abs(min(p[2] for p in g["verts"]) - e["rear"] * CM) > 0.005:
+        err.append("the rear end is not at the expected distance from the nock seat")
+    return err, out
+
+
 def check_fbx(path, expect, P):
     """Assert the raw file content (not a Blender re-import); raises on the first violated group."""
     info, err = read_fbx(path), []
@@ -1213,8 +1674,8 @@ def export_fbx(handle, pts, path, P):
 
 
 # ---------------------------------------------------------------- spec
-def points_in(pts, centre, fn):
-    return {n: {"fromGrip": both(fn(p)), "fromBboxCentre": both(fn(p - centre))} for n, p in pts.items()}
+def points_in(pts, centre, fn, ref="fromGrip"):
+    return {n: {ref: both(fn(p)), "fromBboxCentre": both(fn(p - centre))} for n, p in pts.items()}
 
 
 PRED = "PREDICTED - not measured in Studio"
@@ -1246,11 +1707,78 @@ CROSSBOW_TEXT = {
     "extra": {"ownerLater": ["gripPitchDeg", "gripPosZ", "left hand (point foreGrip is only a proposal)"]},
 }
 
+PROJECTILE_TEXT = {
+    "edgeNote": "a projectile has a point, no weapon edge; damage values are not part of the model",
+    "axisOrder": "FBX raw (x, y, z) = (string direction, cock vane direction, shaft length)",
+    "frames": {
+        "build": "shaft Z (tip +Z, nock -Z), string in the nock along X, cock vane of an arrow +Y, vanes of the bolt +-X, "
+                 "origin = seat of the nock on the string",
+        "raw": "raw FBX = build (x, y, z) in cm: tip +Z, cock vane +Y (asserted on the file)",
+        "predictedRendered": "(-x, y, -z): tip on part-local -Z, cock vane +Y. " + PRED},
+    "previewNote": "side and top show the whole length with the tip on the left; rear looks along the shaft at the nock",
+    "notDone": ["texture bake", "UV map", "textured FBX", "icon", "upload", "Studio import", "ItemData row or ammo values",
+                "flight, trail or impact effects", "collision geometry"],
+    "notVerified": ["orientation, scale, pivot and attachments in Studio", "vertex colours in Roblox",
+                    "clearance while the bow is drawn or the projectile leaves it", "readability in flight at game distance"],
+    "props": {"attachment_point": "Nock seat (0, 0, 0)", "eldoria_origin": "nock"},
+    "empties": {"Nock": "nock", "Tip": "tip"},
+    "extra": {},
+}
+
+
+def spec_weapon(P, d, centre):
+    """Spec blocks of a bow or crossbow that a projectile does not have."""
+    ren = points_in(d["pts"], centre, to_rendered)
+    return {
+        "category": "weapon",
+        "identity": {"arsenalId": P["arsenalId"], "arsenalLengthStuds": P["lengthStuds"]},
+        "origin": "grip (centre of the hand grip at the Blender origin)",
+        "reference": {
+            "hands": "two", "gripOffsetStuds": ren["grip"]["fromBboxCentre"]["studs"],
+            "gripOffsetNote": f"grip centre relative to the bbox centre, predicted-rendered axes; {PRED}"},
+        "attachments": {
+            "status": PRED, "inFbx": False, "inBlend": True, "note": P["attachmentNote"],
+            "ArrowNock": ren["ArrowNock"], "Muzzle": ren["Muzzle"]},
+        "from": "fromGrip", "extra": {}}
+
+
+def spec_projectile(P, d, centre):
+    ren = points_in(d["pts"], centre, to_rendered, "fromNock")
+    raw = points_in(d["pts"], centre, to_raw, "fromNock")
+    axis = {"passesThrough": "nock and tip"}
+    for name, fn, src in (("raw", to_raw, raw), ("predictedRendered", to_rendered, ren)):
+        axis[name] = {"direction": vec(fn(Vector((0, 0, 1)))), "stringDirection": vec(fn(Vector((1, 0, 0)))),
+                      "pointFromBboxCentre": src["nock"]["fromBboxCentre"]}
+    return {
+        "category": "ammunition",
+        "identity": {"arsenalId": None,
+                     "arsenalNote": "ammunition is not a row of the weapon arsenal. ItemData has one placeholder ammo item, "
+                                    "Arrow, which matches the plain arrow; no item row was added",
+                     "designLengthStuds": P["lengthStuds"]},
+        "origin": "nock seat (the point where the string touches the projectile, at the Blender origin)",
+        "reference": {
+            "nockOffsetStuds": ren["nock"]["fromBboxCentre"]["studs"],
+            "nockOffsetNote": f"nock seat relative to the bbox centre, predicted-rendered axes; {PRED}",
+            "vanes": P["vanes"], "shaftRadiusM": P["shaft"]["radius"]},
+        "attachments": {
+            "status": PRED, "inFbx": False, "inBlend": True,
+            "note": "a MeshPart pivots on its bbox centre, and with three vanes that centre lies beside the shaft axis, so use "
+                    "all three components of fromBboxCentre. To load a weapon, put Nock on ArrowNock (short bow: on the point "
+                    "stringLevelWithRest) and point the tip at Muzzle; on the bows move the axis up by shaftRadiusM, because "
+                    "their points lie on top of the rest. On the crossbow do not move it.",
+            "Nock": ren["nock"], "Tip": ren["tip"], "shaftAxis": axis},
+        "from": "fromNock", "extra": {"fit": d["fit"]}}
+
+
 FAMILIES = {
-    "selfbow": {"build": build_selfbow, "check": check_bow, "expect": expect_bow, "shots": bow_shots, "text": BOW_TEXT},
-    "recurve": {"build": build_recurve, "check": check_bow, "expect": expect_bow, "shots": bow_shots, "text": BOW_TEXT},
+    "selfbow": {"build": build_selfbow, "check": check_bow, "expect": expect_bow, "shots": bow_shots,
+                "text": BOW_TEXT, "spec": spec_weapon},
+    "recurve": {"build": build_recurve, "check": check_bow, "expect": expect_bow, "shots": bow_shots,
+                "text": BOW_TEXT, "spec": spec_weapon},
     "crossbow": {"build": build_crossbow, "check": check_crossbow, "expect": expect_crossbow, "shots": crossbow_shots,
-                 "text": CROSSBOW_TEXT},
+                 "text": CROSSBOW_TEXT, "spec": spec_weapon},
+    "projectile": {"build": build_projectile, "check": check_projectile, "expect": expect_projectile,
+                   "shots": projectile_shots, "text": PROJECTILE_TEXT, "spec": spec_projectile, "tint": tint_projectile},
 }
 
 
@@ -1259,11 +1787,9 @@ def write_spec(path, aid, d):
     text = FAMILIES[P["family"]]["text"]
     size, centre = hi - lo, (lo + hi) / 2
     studs = vec(size / C.STUD, 3)
-    ren = points_in(d["pts"], centre, to_rendered)
-    pred = PRED
+    own = FAMILIES[P["family"]]["spec"](P, d, centre)
     spec = {
-        "id": aid, "kind": "WEAPON", "name": P["name"], "category": "weapon", "arsenalId": P["arsenalId"],
-        "arsenalLengthStuds": P["lengthStuds"],
+        "id": aid, "kind": "WEAPON", "name": P["name"], "category": own["category"], **own["identity"],
         "status": "wip - model built locally, not uploaded, not imported in Studio",
         "approval": "candidate - not uploaded",
         "scope": "procedural build + vertex colours + local FBX export; no Studio import, no upload, no src/ edits",
@@ -1273,15 +1799,13 @@ def write_spec(path, aid, d):
         "provenance": "procedural, own design, no concept pixels",
         "blenderVersion": bpy.app.version_string.split(" ")[0],
         "blenderVersionNote": "mise.toml pins 5.2.5; this asset was generated with the version above",
-        "origin": "grip (centre of the hand grip at the Blender origin)",
+        "origin": own["origin"],
         "triangles": d["tris"], "vertexCount": d["verts"], "maxTriangles": P["maxTris"],
         "meshSha256": d["hash"], "geometryDeterministic": True,
         "geometryDeterministicNote": "the generator builds twice per run and aborts on a different mesh hash (vertices, "
                                      "faces, material indices, colours); --hash-only repeats it in a separate process. "
                                      "File hashes of the .blend and FBX are not claimed to be reproducible.",
-        "lengthM": r(size.z), "lengthStuds": r(size.z / C.STUD, 3), "hands": "two",
-        "gripOffsetStuds": ren["grip"]["fromBboxCentre"]["studs"],
-        "gripOffsetNote": f"grip centre relative to the bbox centre, predicted-rendered axes; {pred}",
+        "lengthM": r(size.z), "lengthStuds": r(size.z / C.STUD, 3), **own["reference"],
         "edge": "none", "edgeNote": text["edgeNote"],
         "wearOverlay": "none authored; wear is only the painted vertex-colour variation",
         "expectedMeshSizeStuds": {
@@ -1291,13 +1815,10 @@ def write_spec(path, aid, d):
                        "expect expectedMeshSizeStuds after a 1/28 scale.",
         "bbox": {"buildMinM": vec(lo), "buildMaxM": vec(hi), "sizeM": vec(size)},
         "frames": text["frames"],
-        "attachments": {
-            "status": pred, "inFbx": False, "inBlend": True,
-            "note": P["attachmentNote"],
-            "ArrowNock": ren["ArrowNock"], "Muzzle": ren["Muzzle"]},
+        "attachments": own["attachments"],
         "points": {
-            "raw": {"unit": "metres (x 100 = file values)", **points_in(d["pts"], centre, to_raw)},
-            "predictedRendered": {"status": pred, **ren}},
+            "raw": {"unit": "metres (x 100 = file values)", **points_in(d["pts"], centre, to_raw, own["from"])},
+            "predictedRendered": {"status": PRED, **points_in(d["pts"], centre, to_rendered, own["from"])}},
         "materials": [{"name": m[0], "baseColour": m[1], "roughness": m[2],
                        "metalness": m[3] if len(m) > 3 else 0.0}
                       for m in P["materials"].values()],
@@ -1309,9 +1830,9 @@ def write_spec(path, aid, d):
                      "renderer": "Workbench, vertex colours (local preview, not Roblox rendering)",
                      "note": text["previewNote"]},
         "notDone": text["notDone"],
-        "notVerified": ["orientation, scale, pivot and attachments in Studio", "vertex colours in Roblox",
-                        "grip fit in the hand"],
-        **text["extra"],
+        "notVerified": text.get("notVerified", ["orientation, scale, pivot and attachments in Studio",
+                                                "vertex colours in Roblox", "grip fit in the hand"]),
+        **text["extra"], **own["extra"],
     }
     path.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
@@ -1323,6 +1844,7 @@ def targets(aid):
 
 def run(aid, args):
     blend, spec = targets(aid)
+    fit = check_fit(aid) if "fits" in PARAMS[aid] and not args.hash_only else None
     first = mesh_hash(build(aid)[1].data)
     coll, handle, pts, qa = build(aid)
     digest = mesh_hash(handle.data)
@@ -1339,6 +1861,7 @@ def run(aid, args):
         raise SystemExit("QA failed; nothing saved")
     me = handle.data
     d = {"pts": pts, "hash": digest, "qa": qa, "tris": tris_of(me), "verts": len(me.vertices), "blend": blend,
+         "fit": fit,
          "lo": Vector([min(v.co[i] for v in me.vertices) for i in range(3)]),
          "hi": Vector([max(v.co[i] for v in me.vertices) for i in range(3)])}
     C.save_blend(blend)
