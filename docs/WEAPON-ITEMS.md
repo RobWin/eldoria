@@ -89,4 +89,6 @@ TODO ElderStaff: the item deliberately has no `weaponType`. There is no staff po
 
 Everything Studio-side: look and grip in hand, welds, swing poses, live drops, spill bags, chests, mesh loading, body clearance of long daggers and wide spear heads.
 
-**Cleaver clearance is UNVERIFIED**: its mesh (4.471 studs) reaches about 3.71 studs in front of and 0.76 behind the grip point, while the offline axe clearance model covers only 2.4 in front and 0.3 behind. With the unchanged axe poses the mesh may touch the ground or the body; check it in Studio before the upload is used. The hatchet mesh (2.4 in front, 0.4 behind) is 0.1 longer behind the hand than the model; the wider heads are not modelled either.
+**Clearance is UNVERIFIED** also for SwordHumanBastard (0.77 behind the grip) and SwordElfLeafBlade (0.73), while the sword model covers 0.7. **Cleaver clearance is UNVERIFIED**: its mesh (4.471 studs) reaches about 3.71 studs in front of and 0.76 behind the grip point, while the offline axe clearance model covers only 2.4 in front and 0.3 behind. With the unchanged axe poses the mesh may touch the ground or the body; check it in Studio before the upload is used. The hatchet mesh (2.4 in front, 0.4 behind) is 0.1 longer behind the hand than the model; the wider heads are not modelled either.
+
+Note: SwordHumanArming has baseValue 40 (plain Common-look model), the other swords 50: placeholder values.

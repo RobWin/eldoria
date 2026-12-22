@@ -60,7 +60,7 @@ function WeaponGrips.get(weaponType: any): Grip
 end
 
 -- Per-item overrides keyed by item id: any subset of the grip fields plus gripRollDeg. The cleaver model
--- has its edge on Handle +Y (all others: -Y, the edge that faces forward), so it is rolled half a turn. PREDICTED from
+-- has its edge on Handle +Y (the existing axe and hatchet models are -Y, the edge that faces forward; the sword and dagger specs name no edge axis), so it is rolled half a turn. PREDICTED from
 -- the model spec, not seen in Studio.
 WeaponGrips.byItem = {
 	AxeOrcCleaver = { gripRollDeg = 180 },
