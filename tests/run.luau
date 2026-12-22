@@ -6,9 +6,20 @@ local process = require("@lune/process")
 local serde = require("@lune/serde")
 
 local cases = require("./shared/CatalogCases")
+-- ItemData merges the WeaponDefs rows: its require of script.Parent.WeaponDefs is served from the environment.
+local weaponDefs = luau.load(fs.readFile("src/shared/Eldoria/WeaponDefs.luau"), {
+	debugName = "WeaponDefs",
+	injectGlobals = true,
+})()
 local catalog = luau.load(fs.readFile("src/shared/Eldoria/ItemData.luau"), {
 	debugName = "ItemData",
-	environment = { Color3 = roblox.Color3 },
+	environment = {
+		Color3 = roblox.Color3,
+		script = { Parent = { WeaponDefs = weaponDefs } },
+		require = function(module: any): any
+			return module
+		end,
+	},
 	injectGlobals = true,
 })()
 
@@ -1318,6 +1329,22 @@ for _, case in ipairs(require("./shared/CodeWeaponVisualCases")) do
 		case = case,
 		subject = { visual = codeWeaponVisual, data = codeWeaponMeshes, read = fs.readFile },
 	})
+end
+
+-- Weapon definition rows (hammer, spear, dagger): registry spec, ItemData merge, adapter mapping, mesh entries.
+local weaponDefsSource = {
+	defs = weaponDefs,
+	registry = definitionRegistry,
+	items = catalog,
+	adapter = survivorCoreAdapter,
+	grips = weaponGrips,
+	animations = meleePoseSubject.animations,
+	poses = meleePoseSubject.poses,
+	visual = codeWeaponVisual,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/WeaponDefsCases")) do
+	table.insert(suites, { case = case, subject = weaponDefsSource })
 end
 
 local passed, failed = 0, 0

@@ -36,6 +36,7 @@ local expected = {
 	"src/client/MeleeAnimator.luau",
 	"src/client/CharacterJointWriter.luau",
 	"src/shared/Eldoria/ItemData.luau",
+	"src/shared/Eldoria/WeaponDefs.luau",
 	"src/shared/Eldoria/RaceData.luau",
 	"src/shared/Eldoria/RaceMotion.luau",
 	"src/shared/Eldoria/CreatureFactory.luau",

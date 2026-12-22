@@ -6,7 +6,8 @@
 local ItemData = {}
 
 -- Item type: "Material" | "Tool" | "Consumable" | "Armor" | "Ammo" (Armor: equipSlot category + armor number)
--- Optional Tool field weaponType: "sword" | "axe" (client melee animation selection only, see MeleeAnimations)
+-- Optional Tool field weaponType: "sword" | "axe" | "hammer" | "spear" | "dagger" (the last three are merged from
+--   WeaponDefs rows at the end of the Items definition) (client melee animation selection only, see MeleeAnimations)
 --   | "bow" (ranged: SurvivorCoreAdapter.weaponFields registers weaponKind "bow", never melee). Bow fields, all
 --   required and validated there: Damage, weaponDrawTime (s), weaponProjectileSpeed (studs/s), weaponMaxRange
 --   (studs, <= 300), weaponCooldown (s), weaponAmmo (ONE id of a Type "Ammo" item).
@@ -401,6 +402,17 @@ ItemData.EquipFootprint = {
 	neck = "amulet",
 	offhand = "shield",
 }
+
+-- Hammer, spear and dagger rows (src/shared/Eldoria/WeaponDefs.luau, placeholder stats). Merged here so every
+-- consumer keeps reading ItemData.Items; Color comes from the people, the footprint from placementFor.
+local WeaponDefs = require(script.Parent.WeaponDefs)
+for _, row in ipairs(WeaponDefs.rows) do
+	local def = WeaponDefs.toItem(row)
+	local rgb = WeaponDefs.PEOPLE_COLORS[row.people]
+	def.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+	ItemData.Items[row.id] = def
+	ItemData.Placement[row.id] = WeaponDefs.placementFor(row)
+end
 
 for id, def in pairs(ItemData.Items) do
 	local placement = ItemData.Placement[id]
