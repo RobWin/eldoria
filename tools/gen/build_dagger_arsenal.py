@@ -1241,7 +1241,7 @@ def write_spec(aid, path, rep):
         "arsenalLengthDeltaM": EW.r(b["measure"]["lengthM"] - tgt) if tgt is not None else "none",
         "arsenalLengthDeltaStuds": EW.r((b["measure"]["lengthM"] - tgt) / STUD, 3) if tgt is not None else "none",
         "arsenalNote": "arsenalLengthStuds comes from the per-variant arsenalTargetM; totalLength* is the built mesh",
-        "ownerDecision": "owner 2026-12-22: keep the arsenal lengths (1.3-1.8 studs), do not lengthen to 2.2; the task text said about 2.2 studs; accepted tolerance +/-0.30 studs against the arsenal row",
+        "ownerDecision": "owner decision 2026-12-22 (relayed via parent session): keep the arsenal lengths (1.3-1.8 studs), do not lengthen to 2.2. Builder interpretation, NOT an owner ruling: a built length within +/-0.30 studs of the arsenal row counts as a hit. human and bandit (2.2 studs) have no arsenal length target and keep the original task length; owner exception pending",
         "status": "wip - model built locally, not uploaded, not imported in Studio",
         "approval": "candidate - not uploaded",
         "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
