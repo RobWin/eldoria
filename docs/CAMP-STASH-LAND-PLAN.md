@@ -113,13 +113,14 @@ Paid flows never grant from the client: `MarketplaceService.ProcessReceipt` -> `
 - Children: (A) definitions and catalog validation, (B) camp state and Settlement migration, (C) grid stash planner and tiers, (D) camp operations service with idempotency and invariants, (E) earned upgrades and station/furniture, (F) hub camp presentation, (G) land plots (earn and receipt paths), (H) recovery, audit and anti-dupe drills.
 - #80 keeps the Robux stash wording; this plan does not reopen it.
 
-## 11. Open questions for the owner
-1. Parent under #2 or #24 (both claim stash storage)?
-2. Gold item: introduce a real `Gold` currency item first, or reuse an existing currency?
-3. Level cap: hideout levels 1-5 (design) vs workbench MAX_LEVEL 3 (code) - which wins?
-4. Should free tier include a tiny always-safe pocket carried into raids (ARC style)?
-5. Earnable land: any free plot, or only paid/earned after level N?
-6. Confirm Robux only for convenience stash tiers and land, none for raid power (matches #80 and section 17).
+## 11. Owner decisions (2026-12-22: "follow your recommendations")
+1. Parent stays a slice under **#2** (settlement); #24 is related (container grid), not the parent.
+2. Introduce a real **Gold** currency item first (sink for upgrades, #10), instead of reusing a loot coin.
+3. Hideout levels **1-5** (design) win; the old workbench `MAX_LEVEL` 3 is migrated, not kept.
+4. The free tier includes a **tiny always-safe pocket** (ARC style safe pocket idea), size tuned later.
+5. **One free earned plot** per profile after a progression gate (level to be tuned); further plots earned or bought.
+6. Robux only for convenience stash tiers, land packages and cosmetics; **never raid power** (matches #80 and design doc section 17).
+7. Recovery/anti-dupe drills belong to #12 (slice 8).
 
 ## 12. Verification limits
 Research relies on undated third-party guides; Tarkov secure-container/insurance/skill-gate facts and ARC Safe Pocket slot counts are unverified. Repo facts come from a read-only code mapping (no tests run). Nothing here is implemented or tested.
