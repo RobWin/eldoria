@@ -1,0 +1,310 @@
+--[[
+	Eldoria navigation - client composition root (presentation and intent only, no remotes).
+	Keybind M (Input Action System: InputContext + InputAction) toggles the map; a compass bar sits at the
+	top centre. The mode comes from the SERVER as the player attribute "EldoriaNavMode"; until it arrives or
+	if it is not a known id the rules fall back to HARDCORE (fail closed). The client never writes the mode.
+	Waypoints are client-local presentation state for the raid (kept across respawns, validated with
+	NavigationMath.validateWaypoint). Hardcore: no own position on the map, no compass dot, no beam, no
+	distance (NavigationRules); the position is only used on map open to reveal nearby landmark names.
+	Rebinding: set the player attribute "EldoriaNavMapKey" to an Enum.KeyCode name (default "M").
+	Player settings (default off, Normal only): attributes "EldoriaNavDistance" and "EldoriaNavBeam".
+	Lifecycle: everything is torn down and rebuilt when the mode attribute changes; the compass
+	RenderStepped connection exists only while the compass is shown. Runtime behaviour is UNVERIFIED in Studio.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+local NavigationRules = require(Eldoria:WaitForChild("NavigationRules"))
+local NavigationMath = require(Eldoria:WaitForChild("NavigationMath"))
+local NavigationRealm = require(Eldoria:WaitForChild("NavigationRealm"))
+local NavRealmData = require(Eldoria:WaitForChild("NavRealmData"))
+local UiTheme = require(Eldoria:WaitForChild("UiTheme"))
+local Compass = require(script.Parent:WaitForChild("NavigationCompass"))
+local MapView = require(script.Parent:WaitForChild("NavigationMapView"))
+
+local player = Players.LocalPlayer
+
+local realm = NavRealmData.realms[NavRealmData.DEFAULT_REALM]
+local valid, reason = NavigationRealm.validate(realm, NavigationMath.validExtents)
+if not valid then
+	warn("[Eldoria] Navigation disabled, bad realm data: " .. tostring(reason))
+	return
+end
+
+-- ===== raid-lifetime client state (survives respawn and mode rebuilds) =====
+local waypoint = nil -- { x = number, z = number } | nil
+local discovered = {} -- [poiId] = true
+local visiblePois = {} -- reused
+local state = { x = nil, z = nil, heading = nil, waypoint = nil, pois = visiblePois, poiCount = 0 }
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "EldoriaNavigation"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.ScreenInsets = Enum.ScreenInsets.None -- input positions match AbsolutePosition
+gui.DisplayOrder = 5
+gui.Parent = player:WaitForChild("PlayerGui")
+
+-- ===== character root (respawn safe) =====
+local rootPart: BasePart? = nil
+local function bindCharacter(character: Model?)
+	rootPart = if character then character:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+end
+local characterAdded = player.CharacterAdded:Connect(function(character)
+	bindCharacter(character)
+	-- HumanoidRootPart can arrive after the model; refresh once it exists.
+	if rootPart == nil then
+		rootPart = character:WaitForChild("HumanoidRootPart", 10) :: BasePart?
+	end
+end)
+bindCharacter(player.Character)
+
+local function ownPosition(): (number?, number?)
+	local part = rootPart
+	if part ~= nil and part.Parent ~= nil then
+		local p = part.Position
+		return p.X, p.Z
+	end
+	return nil, nil
+end
+
+-- ===== mode-dependent part =====
+local session = nil -- { destroy = function }
+local lastHardcoreDiscover: number? = nil
+local HARDCORE_DISCOVER_INTERVAL = 30
+
+local function teardown()
+	if session ~= nil then
+		session.destroy()
+		session = nil
+	end
+end
+
+local function build()
+	teardown()
+	local mode = player:GetAttribute("EldoriaNavMode")
+	local rules = NavigationRules.forMode(mode) -- unknown or missing -> hardcore
+	local debug = game:GetService("RunService"):IsStudio()
+		and player:GetAttribute("EldoriaNavDebug") == true
+		and not (rules.mapShowsPlayer == false)
+	local connections = {}
+	local compass = nil
+	local renderConnection = nil
+	local beam: Part? = nil
+
+	-- Cached; recomputed only when a setting attribute changes (no per-frame allocation).
+	local effectiveCache = nil
+	local function recomputeEffective()
+		effectiveCache = NavigationRules.effective(rules, {
+			distance = player:GetAttribute("EldoriaNavDistance") == true,
+			beam = player:GetAttribute("EldoriaNavBeam") == true,
+		})
+	end
+	recomputeEffective()
+	table.insert(
+		connections,
+		player:GetAttributeChangedSignal("EldoriaNavDistance"):Connect(recomputeEffective)
+	)
+	table.insert(connections, player:GetAttributeChangedSignal("EldoriaNavBeam"):Connect(recomputeEffective))
+
+	local function fillState()
+		if rules.mapShowsPlayer then
+			local x, z = ownPosition()
+			state.x, state.z = x, z
+			local camera = workspace.CurrentCamera
+			state.heading = if camera
+				then NavigationMath.headingFromLook(camera.CFrame.LookVector.X, camera.CFrame.LookVector.Z)
+				else nil
+			if x ~= nil and z ~= nil and rules.discoverWhileOpen then
+				NavigationRealm.discover(realm, discovered, x, z, rules.maxDiscoverRadius)
+			end
+		else
+			state.x, state.z, state.heading = nil, nil, nil -- Hardcore: never handed to the map view
+		end
+		state.waypoint = waypoint
+		state.poiCount =
+			math.min(NavigationRealm.visiblePois(realm, discovered, rules.poiMode, visiblePois), 64)
+	end
+
+	local mapView = MapView.create(gui, {
+		NavigationMath = NavigationMath,
+		NavigationRealm = NavigationRealm,
+		UiTheme = UiTheme,
+		realm = realm,
+		rules = rules,
+		getEffective = function()
+			return effectiveCache
+		end,
+		debug = debug,
+		getState = function()
+			fillState()
+			return state
+		end,
+		onSetWaypoint = function(x, z)
+			local ok, vx, vz = NavigationMath.validateWaypoint(realm.extents, x, z)
+			if ok then
+				waypoint = { x = vx, z = vz }
+			end
+		end,
+		onClearWaypoint = function()
+			waypoint = nil
+		end,
+		onRequestClose = function()
+			if session ~= nil then
+				session.close()
+			end
+		end,
+	})
+
+	-- ===== compass =====
+	if rules.compass ~= "off" then
+		compass = Compass.create(gui, NavigationMath, UiTheme)
+		local lastHeading = 0
+		renderConnection = RunService.RenderStepped:Connect(function()
+			local camera = workspace.CurrentCamera
+			if camera == nil then
+				return
+			end
+			local look = camera.CFrame.LookVector
+			lastHeading = NavigationMath.headingFromLook(look.X, look.Z) or lastHeading
+			local bearing = nil
+			local showDot = false
+			-- The position is read for the compass ONLY when the rules allow a waypoint dot.
+			if rules.compassWaypointDot and waypoint ~= nil then
+				local x, z = ownPosition()
+				if x ~= nil and z ~= nil then
+					bearing = NavigationMath.bearingTo(x, z, waypoint.x, waypoint.z)
+					showDot = bearing ~= nil
+				end
+			end
+			compass.update(lastHeading, bearing, showDot)
+
+			if effectiveCache.showBeam and showDot and bearing ~= nil then
+				local inView = NavigationMath.compassOffset(lastHeading, bearing, 90)
+				if inView then
+					if beam == nil then
+						beam = Instance.new("Part")
+						beam.Name = "EldoriaNavBeam"
+						beam.Anchored = true
+						beam.CanCollide = false
+						beam.CanQuery = false
+						beam.CanTouch = false
+						beam.CastShadow = false
+						beam.Material = Enum.Material.Neon
+						beam.Color = Color3.fromRGB(230, 200, 90)
+						beam.Transparency = 0.8
+						beam.Size = Vector3.new(0.5, 400, 0.5)
+						beam.Parent = workspace.CurrentCamera
+					end
+					local part = rootPart
+					beam.Position = Vector3.new(waypoint.x, if part then part.Position.Y else 0, waypoint.z)
+					beam.Transparency = 0.8
+				elseif beam ~= nil then
+					beam.Transparency = 1
+				end
+			elseif beam ~= nil then
+				beam.Transparency = 1
+			end
+		end)
+	end
+
+	-- ===== input: InputContext + InputActions =====
+	local context = Instance.new("InputContext")
+	context.Name = "EldoriaNavigationContext"
+	context.Enabled = true
+	context.Sink = false
+	context.Parent = ReplicatedStorage
+
+	local toggle = Instance.new("InputAction")
+	toggle.Name = "ToggleMap"
+	toggle.Type = Enum.InputActionType.Bool
+	toggle.Parent = context
+	local toggleBinding = Instance.new("InputBinding")
+	toggleBinding.Parent = toggle
+
+	local function applyKey()
+		local name = player:GetAttribute("EldoriaNavMapKey")
+		local ok, key = pcall(function()
+			return Enum.KeyCode[name :: string]
+		end)
+		toggleBinding.KeyCode = if ok and key ~= nil and type(name) == "string" then key else Enum.KeyCode.M
+	end
+	applyKey()
+	table.insert(connections, player:GetAttributeChangedSignal("EldoriaNavMapKey"):Connect(applyKey))
+
+	local close = Instance.new("InputAction")
+	close.Name = "CloseMap"
+	close.Type = Enum.InputActionType.Bool
+	close.Parent = context
+	local closeBinding = Instance.new("InputBinding")
+	closeBinding.KeyCode = Enum.KeyCode.Escape
+	closeBinding.Parent = close
+
+	table.insert(
+		connections,
+		toggle.Pressed:Connect(function()
+			if mapView.isOpen() then
+				mapView.close()
+			else
+				if not rules.discoverWhileOpen then
+					-- Hardcore: landmark names are revealed once, at the moment the map is opened.
+					local x, z = ownPosition()
+					local now = os.clock()
+					if
+						x ~= nil
+						and z ~= nil
+						and NavigationRealm.canDiscoverNow(
+							lastHardcoreDiscover,
+							now,
+							HARDCORE_DISCOVER_INTERVAL
+						)
+					then
+						lastHardcoreDiscover = now
+						NavigationRealm.discover(realm, discovered, x, z, rules.maxDiscoverRadius)
+					end
+				end
+				mapView.open()
+			end
+		end)
+	)
+	table.insert(
+		connections,
+		close.Pressed:Connect(function()
+			mapView.close()
+		end)
+	)
+
+	session = {
+		close = function()
+			mapView.close()
+		end,
+		destroy = function()
+			for _, c in ipairs(connections) do
+				c:Disconnect()
+			end
+			if renderConnection ~= nil then
+				renderConnection:Disconnect()
+			end
+			mapView.destroy()
+			if compass ~= nil then
+				compass.destroy()
+			end
+			if beam ~= nil then
+				beam:Destroy()
+			end
+			context:Destroy()
+		end,
+	}
+end
+
+build()
+player:GetAttributeChangedSignal("EldoriaNavMode"):Connect(build)
+
+script.Destroying:Connect(function()
+	characterAdded:Disconnect()
+	teardown()
+	gui:Destroy()
+end)

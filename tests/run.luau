@@ -1087,6 +1087,18 @@ for _, case in ipairs(require("./shared/CodeWeaponVisualCases")) do
 	})
 end
 
+-- Navigation: map/compass math, mode rules, realm data (pure) plus source guards.
+local navigationSubject = {
+	rules = loadPure("src/shared/Eldoria/NavigationRules.luau", "NavigationRules"),
+	math = loadPure("src/shared/Eldoria/NavigationMath.luau", "NavigationMath"),
+	realm = loadPure("src/shared/Eldoria/NavigationRealm.luau", "NavigationRealm"),
+	data = loadPure("src/shared/Eldoria/NavRealmData.luau", "NavRealmData"),
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/NavigationCases")) do
+	table.insert(suites, { case = case, subject = navigationSubject })
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case

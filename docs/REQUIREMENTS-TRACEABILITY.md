@@ -4,6 +4,7 @@ Every open issue has a numbered implementation checklist. FR-101–121 and FR-12
 
 | Issue | Wiki ID | PRD requirements | Quality goals | Strategy | Plan |
 | --- | --- | --- | --- | --- | --- |
+| (to be assigned) | (FR to be assigned; related FR-101, EXPEDITION-DESIGN Q10) | FR-002, FR-014 | QR-001, QR-002, QR-005 | [SOL-001](SOLUTION-STRATEGY.md#sol-001) (client presentation of server-owned mode; see [NAVIGATION-DESIGN](NAVIGATION-DESIGN.md)) | Draft in the navigation session report; not yet posted |
 | [#1](https://github.com/RobWin/eldoria/issues/1) | FR-101 | FR-002, FR-003, FR-013, FR-014 | QR-001, QR-002, QR-006 | [SOL-001](SOLUTION-STRATEGY.md#sol-001) | [Checklist](https://github.com/RobWin/eldoria/issues/1#issuecomment-7876049582) |
 | [#2](https://github.com/RobWin/eldoria/issues/2) | FR-102 | FR-004, FR-014 | QR-001, QR-002, QR-005, QR-006 | [SOL-001](SOLUTION-STRATEGY.md#sol-001) | [Checklist](https://github.com/RobWin/eldoria/issues/2#issuecomment-7876050066) |
 | [#3](https://github.com/RobWin/eldoria/issues/3) | FR-103 | FR-003, FR-014 | QR-001, QR-002, QR-005 | [SOL-001](SOLUTION-STRATEGY.md#sol-001) | [Checklist](https://github.com/RobWin/eldoria/issues/3#issuecomment-7876050498) |

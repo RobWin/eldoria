@@ -1,0 +1,340 @@
+--[[
+	Eldoria navigation - map screen (client presentation, ModuleScript).
+	create(parent, deps) builds a full-screen backdrop (an Active TextButton, so map clicks never reach
+	the Tool.Activated combat path) and a map panel. The terrain image is drawn ONCE into an
+	EditableImage (WritePixelsBuffer); if AssetService:CreateEditableImage is unavailable a pooled
+	32 x 32 Frame mosaic from the same sampler is used. Markers (own arrow, waypoint, POI pins) are pooled
+	and repositioned at most every REFRESH_SECONDS while the map is open; nothing runs while it is closed.
+	Hardcore: the rules say mapShowsPlayer = false, so the arrow is never created and the player position
+	is never passed into this view. Left click sets the waypoint, right click or the button clears it.
+	deps: { NavigationMath, NavigationRealm, UiTheme, realm, rules, getEffective(), onSetWaypoint(x, z),
+	        onClearWaypoint(), onRequestClose(), getState() -> state, debug }
+	state: { x, z (nil in hardcore), heading (nil in hardcore), waypoint = { x, z } | nil,
+	         pois = { poi... }, poiCount }
+	Runtime behaviour is UNVERIFIED in Studio.
+]]
+
+local AssetService = game:GetService("AssetService")
+
+local REFRESH_SECONDS = 0.1
+local IMAGE_SIZE = 256
+local MOSAIC = 32
+local MAX_POI_PINS = 64
+local MAX_PANEL = 600
+
+local MapView = {}
+
+local function rgb(t)
+	return Color3.fromRGB(t[1], t[2], t[3])
+end
+
+function MapView.create(parent: Instance, deps)
+	local NavigationMath = deps.NavigationMath
+	local palette = deps.UiTheme.palette
+	local realm = deps.realm
+	local rules = deps.rules
+	local extents = realm.extents
+	local connections = {}
+	local isOpen = false
+	local loop: thread? = nil
+
+	local backdrop = Instance.new("TextButton") -- sinks mouse input while the map is open
+	backdrop.Name = "NavigationMap"
+	backdrop.Size = UDim2.fromScale(1, 1)
+	backdrop.BackgroundColor3 = Color3.new(0, 0, 0)
+	backdrop.BackgroundTransparency = 0.45
+	backdrop.BorderSizePixel = 0
+	backdrop.AutoButtonColor = false
+	backdrop.Text = ""
+	backdrop.Active = true
+	backdrop.Visible = false
+	backdrop.Parent = parent
+
+	local width = MAX_PANEL
+	local height = MAX_PANEL
+	local aspect = (extents.maxZ - extents.minZ) / (extents.maxX - extents.minX)
+	if aspect > 1 then
+		width = math.floor(MAX_PANEL / aspect)
+	else
+		height = math.floor(MAX_PANEL * aspect)
+	end
+
+	local frame = Instance.new("Frame")
+	frame.Name = "Panel"
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Position = UDim2.fromScale(0.5, 0.5)
+	frame.Size = UDim2.fromOffset(width + 20, height + 70)
+	frame.BackgroundColor3 = rgb(palette.panel)
+	frame.BorderSizePixel = 0
+	frame.Active = true
+	frame.Parent = backdrop
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = rgb(palette.border)
+	stroke.Thickness = 2
+	stroke.Parent = frame
+
+	local title = Instance.new("TextLabel")
+	title.BackgroundTransparency = 1
+	title.Position = UDim2.fromOffset(10, 6)
+	title.Size = UDim2.new(1, -120, 0, 24)
+	title.Font = Enum.Font.GothamBold
+	title.TextSize = 16
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.TextColor3 = rgb(palette.accent)
+	title.Text = (realm.title or realm.id) .. (if rules.mapStyle == "paper" then "  (paper map)" else "")
+	title.Parent = frame
+
+	local clearButton = Instance.new("TextButton")
+	clearButton.Name = "Clear"
+	clearButton.AnchorPoint = Vector2.new(1, 0)
+	clearButton.Position = UDim2.new(1, -10, 0, 6)
+	clearButton.Size = UDim2.fromOffset(100, 24)
+	clearButton.BackgroundColor3 = rgb(palette.panelLight)
+	clearButton.BorderSizePixel = 0
+	clearButton.Font = Enum.Font.GothamMedium
+	clearButton.TextSize = 13
+	clearButton.TextColor3 = rgb(palette.text)
+	clearButton.Text = "Clear waypoint"
+	clearButton.Parent = frame
+
+	local mapImage = Instance.new("ImageLabel")
+	mapImage.Name = "Image"
+	mapImage.Position = UDim2.fromOffset(10, 36)
+	mapImage.Size = UDim2.fromOffset(width, height)
+	mapImage.BackgroundColor3 = rgb({ 222, 205, 165 })
+	mapImage.BorderSizePixel = 0
+	mapImage.Active = true
+	mapImage.Parent = frame
+
+	local closeButton = Instance.new("TextButton")
+	closeButton.Name = "Close"
+	closeButton.AnchorPoint = Vector2.new(1, 0)
+	closeButton.Position = UDim2.new(1, -116, 0, 6)
+	closeButton.Size = UDim2.fromOffset(24, 24)
+	closeButton.BackgroundColor3 = rgb(palette.panelLight)
+	closeButton.BorderSizePixel = 0
+	closeButton.Font = Enum.Font.GothamBold
+	closeButton.TextSize = 13
+	closeButton.TextColor3 = rgb(palette.text)
+	closeButton.Text = "X"
+	closeButton.Parent = frame
+
+	local info = Instance.new("TextLabel")
+	info.Name = "Info"
+	info.BackgroundTransparency = 1
+	info.Position = UDim2.fromOffset(10, 40 + height)
+	info.Size = UDim2.new(1, -20, 0, 20)
+	info.Font = Enum.Font.Gotham
+	info.TextSize = 13
+	info.TextXAlignment = Enum.TextXAlignment.Left
+	info.TextColor3 = rgb(palette.textDim)
+	info.Text = "Left click: set waypoint. Right click: clear. M or Esc: close."
+	info.Parent = frame
+
+	-- ===== terrain image (drawn once) =====
+	local editable = nil
+	local okEditable = pcall(function()
+		local image = AssetService:CreateEditableImage({ Size = Vector2.new(IMAGE_SIZE, IMAGE_SIZE) })
+		if image == nil then
+			error("no editable image")
+		end
+		local pixels = buffer.create(IMAGE_SIZE * IMAGE_SIZE * 4)
+		deps.NavigationRealm.fillPixels(realm, rules.mapStyle, pixels, IMAGE_SIZE, IMAGE_SIZE, buffer.writeu8)
+		image:WritePixelsBuffer(Vector2.zero, Vector2.new(IMAGE_SIZE, IMAGE_SIZE), pixels)
+		mapImage.ImageContent = Content.fromObject(image)
+		editable = image
+	end)
+	if not okEditable then
+		-- Fallback: pooled mosaic, created once.
+		for py = 0, MOSAIC - 1 do
+			for px = 0, MOSAIC - 1 do
+				local r, g, b = deps.NavigationRealm.pixelColor(realm, rules.mapStyle, px, py, MOSAIC, MOSAIC)
+				local cell = Instance.new("Frame")
+				cell.BorderSizePixel = 0
+				cell.BackgroundColor3 = Color3.fromRGB(r, g, b)
+				cell.Position = UDim2.fromScale(px / MOSAIC, py / MOSAIC)
+				cell.Size = UDim2.fromScale(1 / MOSAIC + 0.001, 1 / MOSAIC + 0.001)
+				cell.Parent = mapImage
+			end
+		end
+	end
+
+	-- ===== pooled markers =====
+	local function marker(text: string, size: number, color): TextLabel
+		local m = Instance.new("TextLabel")
+		m.AnchorPoint = Vector2.new(0.5, 0.5)
+		m.BackgroundTransparency = 1
+		m.Size = UDim2.fromOffset(size, size)
+		m.Font = Enum.Font.GothamBold
+		m.TextSize = size
+		m.TextColor3 = color
+		m.Text = text
+		m.Visible = false
+		m.ZIndex = 3
+		m.Parent = mapImage
+		return m
+	end
+
+	local playerArrow = nil
+	if rules.mapShowsPlayer then -- never created in Hardcore
+		playerArrow = marker("^", 22, rgb(palette.success))
+	end
+	local waypointPin = marker(if rules.waypointKind == "note" then "x" else "*", 22, rgb(palette.danger))
+	local poiPins = {}
+	for i = 1, MAX_POI_PINS do
+		local pin = marker(".", 18, rgb(palette.accent))
+		local name = Instance.new("TextLabel")
+		name.BackgroundTransparency = 1
+		name.AnchorPoint = Vector2.new(0, 0.5)
+		name.Position = UDim2.new(1, 2, 0.5, 0)
+		name.Size = UDim2.fromOffset(120, 14)
+		name.Font = Enum.Font.GothamMedium
+		name.TextSize = 12
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		name.TextColor3 = rgb(palette.text)
+		name.Parent = pin
+		poiPins[i] = { pin = pin, name = name }
+	end
+
+	if deps.debug then
+		local function dbg(text, u, v)
+			local l = marker(text, 12, rgb(palette.danger))
+			l.Size = UDim2.fromOffset(90, 12)
+			l.Position = UDim2.fromScale(u, v)
+			l.Visible = true
+		end
+		dbg(string.format("%d,%d", extents.minX, extents.minZ), 0.08, 0.02)
+		dbg(string.format("%d,%d", extents.maxX, extents.maxZ), 0.92, 0.98)
+		local ou, ov = NavigationMath.worldToMap(extents, 0, 0)
+		dbg("(0,0)", ou, ov)
+	end
+
+	-- ===== refresh =====
+	local function place(m: GuiObject, x: number, z: number)
+		local u, v = NavigationMath.worldToMap(extents, x, z)
+		m.Position = UDim2.fromScale(u, v)
+	end
+
+	local function refresh()
+		local state = deps.getState()
+		if playerArrow ~= nil and state.x ~= nil and state.z ~= nil and state.heading ~= nil then
+			place(playerArrow, state.x, state.z)
+			playerArrow.Rotation = state.heading
+			playerArrow.Visible = true
+		end
+		local wp = state.waypoint
+		if wp ~= nil then
+			place(waypointPin, wp.x, wp.z)
+			waypointPin.Visible = true
+		else
+			waypointPin.Visible = false
+		end
+		for i = 1, MAX_POI_PINS do
+			local entry = poiPins[i]
+			local poi = if i <= state.poiCount then state.pois[i] else nil
+			if poi ~= nil then
+				place(entry.pin, poi.x, poi.z)
+				entry.name.Text = poi.name
+				entry.pin.Visible = true
+			else
+				entry.pin.Visible = false
+			end
+		end
+		local text = "Left click: set waypoint. Right click: clear. M or Esc: close."
+		if deps.getEffective().showDistance and wp ~= nil and state.x ~= nil and state.z ~= nil then
+			text = string.format(
+				"Waypoint %d studs away.   %s",
+				math.floor(NavigationMath.distance(state.x, state.z, wp.x, wp.z) + 0.5),
+				text
+			)
+		end
+		info.Text = text
+	end
+
+	local function mapPointFromInput(input: InputObject): (number, number)
+		local abs, size = mapImage.AbsolutePosition, mapImage.AbsoluteSize
+		local u = (input.Position.X - abs.X) / size.X
+		local v = (input.Position.Y - abs.Y) / size.Y
+		return NavigationMath.mapToWorld(extents, u, v)
+	end
+
+	table.insert(
+		connections,
+		mapImage.InputBegan:Connect(function(input: InputObject)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 then
+				local x, z = mapPointFromInput(input)
+				deps.onSetWaypoint(x, z)
+				refresh()
+			elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
+				deps.onClearWaypoint()
+				refresh()
+			end
+		end)
+	)
+	table.insert(
+		connections,
+		clearButton.Activated:Connect(function()
+			deps.onClearWaypoint()
+			refresh()
+		end)
+	)
+
+	table.insert(
+		connections,
+		closeButton.Activated:Connect(function()
+			deps.onRequestClose()
+		end)
+	)
+
+	local self = {}
+
+	function self.isOpen(): boolean
+		return isOpen
+	end
+
+	function self.open()
+		if isOpen then
+			return
+		end
+		isOpen = true
+		backdrop.Visible = true
+		refresh()
+		loop = task.spawn(function()
+			while isOpen do
+				task.wait(REFRESH_SECONDS)
+				if isOpen then
+					refresh()
+				end
+			end
+		end)
+	end
+
+	function self.close()
+		if not isOpen then
+			return
+		end
+		isOpen = false
+		backdrop.Visible = false
+		if loop ~= nil and coroutine.status(loop) == "suspended" then
+			task.cancel(loop)
+		end
+		loop = nil
+	end
+
+	function self.destroy()
+		self.close()
+		for _, c in ipairs(connections) do
+			c:Disconnect()
+		end
+		table.clear(connections)
+		if editable ~= nil then
+			editable:Destroy()
+			editable = nil
+		end
+		backdrop:Destroy()
+	end
+
+	return self
+end
+
+return MapView
