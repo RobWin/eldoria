@@ -299,6 +299,29 @@ for _, case in ipairs(require("./shared/DodgeRulesCases")) do
 	})
 end
 -- Movement 2b client slice (pure): dash direction and duration.
+-- Combat 3 (pure): shield block rules, the vendor BlockProvider slot and the EldoriaBlock client.
+local blockProviderSource = fs.readFile("src/shared/SurvivorCore/systems/BlockProvider.luau")
+for _, case in ipairs(require("./shared/BlockRulesCases")) do
+	local function load(path: string, environment: any?): any
+		return luau.load(fs.readFile(path), {
+			debugName = path,
+			environment = environment or {},
+			injectGlobals = true,
+		})()
+	end
+	table.insert(suites, {
+		case = case,
+		subject = {
+			rules = load("src/shared/Eldoria/BlockRules.luau"),
+			loadProvider = function()
+				return luau.load(blockProviderSource, { debugName = "BlockProvider", injectGlobals = true })()
+			end,
+			read = fs.readFile,
+			fakes = require("./shared/RobloxFakes"),
+			load = load,
+		},
+	})
+end
 local dodgeDash = luau.load(fs.readFile("src/shared/Eldoria/DodgeDash.luau"), {
 	debugName = "DodgeDash",
 	injectGlobals = true,
@@ -398,6 +421,7 @@ for _, case in ipairs(require("./shared/PortMovementCases")) do
 		case = case,
 		subject = {
 			fakes = robloxFakes,
+			Vector3 = roblox.Vector3,
 			Color3 = roblox.Color3,
 			load = function(path: string, environment: any?): any
 				return luau.load(fs.readFile(path), {

@@ -325,6 +325,7 @@ ItemData.Items = {
 		Type = "Armor",
 		equipSlot = "offhand",
 		armor = 8,
+		canBlock = true, -- worn in the offhand it allows the shield block (BlockRules)
 		Color = Color3.fromRGB(150, 110, 65),
 		Description = "A round shield of braced planks.",
 	},
@@ -334,6 +335,7 @@ ItemData.Items = {
 ItemData.Recipes = {
 	WoodenSword = { Ingredients = { Wood = 4 } },
 	StoneAxe = { Ingredients = { Stone = 3, Wood = 2 } },
+	WoodenShield = { Ingredients = { Wood = 6 } },
 	IronSword = { Ingredients = { IronOre = 3, Wood = 1 } },
 	HealingSalve = { Ingredients = { Herb = 3 } },
 	ElderStaff = { Ingredients = { Elderwood = 3, Moonpetal = 1 } },

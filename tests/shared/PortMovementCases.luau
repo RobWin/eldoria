@@ -38,6 +38,7 @@ local ELDORIA = {
 	"LoadReadiness",
 	"MovementModifiers",
 	"DodgeRules",
+	"BlockRules",
 	"EquipmentCore",
 }
 local HIT_SLOW = 0.7 -- MovementModifiers.DEFAULTS.hitSlowMult
@@ -213,6 +214,7 @@ local function harness(s: any, opts: any?): any
 	vendor["systems/LoadGate"] = logged("LoadGate", loadVendor("systems/LoadGate"))
 	vendor["systems/SpeedModifier"] = logged("SpeedModifier", loadVendor("systems/SpeedModifier"))
 	vendor["systems/DodgeProvider"] = logged("DodgeProvider", loadVendor("systems/DodgeProvider"))
+	vendor["systems/BlockProvider"] = logged("BlockProvider", loadVendor("systems/BlockProvider"))
 	vendor["systems/IncomingDamage"] = logged("IncomingDamage", loadVendor("systems/IncomingDamage"))
 	vendor["shared/MovementConfig"] = loadVendor("shared/MovementConfig")
 	vendor["systems/Inventory"] = loadVendor("systems/Inventory")
@@ -322,6 +324,36 @@ local function harness(s: any, opts: any?): any
 	function h.dodge(player: any)
 		remotesFolder:FindFirstChild("DodgeIntent"):Fire(player)
 	end
+	function h.tick(count: number?)
+		for _ = 1, count or 1 do
+			world.runService:step(0.1)
+		end
+	end
+	function h.block(player: any, wants: any)
+		remotesFolder:FindFirstChild("BlockIntent"):Fire(player, wants)
+	end
+	-- A root part at the origin looking along -Z.
+	function h.face(subject: any, character: any)
+		local V3 = subject.Vector3
+		character.root = { Position = V3.new(0, 3, 0), CFrame = { LookVector = V3.new(0, 0, -1) } }
+	end
+	-- Incoming damage from an attacker standing 5 studs away, `degrees` off the -Z direction.
+	function h.hit(subject: any, player: any, raw: number, degrees: number): number
+		local a = math.rad(degrees)
+		return h.damage.apply(player, raw, "mob", subject.Vector3.new(math.sin(a) * 5, 9, -math.cos(a) * 5))
+	end
+	-- Joined with a worn WoodenShield.
+	function h.shielded(subject: any, name: string): (any, any, any)
+		h.startEquipment()
+		local player, humanoid, character = h.join(name)
+		player:SetAttribute("EldoriaLoadState", "Loading")
+		h.port.replace(player, { WoodenShield = 1 })
+		player:SetAttribute("EldoriaLoadState", "Ready")
+		local ok, code = h.port.equip(player, h.port.gridSnapshot(player).stacks[1].instanceId, nil)
+		expect(ok == true, "shield: " .. tostring(code))
+		h.face(subject, character)
+		return player, humanoid, character
+	end
 	return h
 end
 
@@ -337,7 +369,7 @@ local cases: { Case } = {
 		name = "PortMovement: real start chain reaches startMovement; allowlisted remotes stay, idempotent",
 		run = function(s: any)
 			local h = started(s)
-			for _, name in ipairs({ "SprintIntent", "StanceIntent", "DodgeIntent" }) do
+			for _, name in ipairs({ "SprintIntent", "StanceIntent", "DodgeIntent", "BlockIntent" }) do
 				local remote = h.remotes:FindFirstChild(name)
 				expect(remote ~= nil and remote:IsA("RemoteEvent"), name .. " must be present")
 			end
@@ -370,6 +402,7 @@ local cases: { Case } = {
 				"LoadGate.set",
 				"SpeedModifier.set",
 				"DodgeProvider.set",
+				"BlockProvider.set",
 				"IncomingDamage.set",
 			}) do
 				local i = table.find(h.log, name)
@@ -510,6 +543,267 @@ local cases: { Case } = {
 			expect(near(h.mult(player, humanoid), HIT_SLOW), "final control: 0.7")
 			h.clock:advance(0.61)
 			expect(near(h.mult(player, humanoid), 1), "final control: back to 1 after 0.6 s")
+		end,
+	},
+	{
+		name = "Shield block: craft the WoodenShield from 6 Wood, equip it, block a frontal hit for Energy instead of Health",
+		run = function(s: any)
+			local h = started(s)
+			h.startEquipment()
+			local player, _, character = h.join("Crafter")
+			player:SetAttribute("EldoriaLoadState", "Loading")
+			h.port.replace(player, { Wood = 6 })
+			player:SetAttribute("EldoriaLoadState", "Ready")
+			local ok, code = h.port.craft(player, "WoodenShield")
+			expect(ok == true, "craft failed: " .. tostring(code))
+			local stacks = h.port.gridSnapshot(player).stacks
+			expect(#stacks == 1 and stacks[1].itemId == "WoodenShield", "wood spent, shield in the grid")
+			expect(select(2, h.port.craft(player, "WoodenShield")) == "ingredients", "no second one for free")
+			h.face(s, character)
+			h.block(player, true)
+			expect(character:GetAttribute("EldoriaBlocking") ~= true, "in the bag it does not block")
+			ok, code = h.port.equip(player, stacks[1].instanceId, nil)
+			expect(ok == true, "equip failed: " .. tostring(code))
+			h.block(player, false)
+			h.clock:advance(1)
+			h.block(player, true)
+			expect(character:GetAttribute("EldoriaBlocking") == true, "worn: blocking")
+			h.clock:advance(0.14)
+			expect(h.hit(s, player, 20, 0) > 0, "not protected during the 0.15 s raise time")
+			expect(h.energy[player] == 100, "an unblocked hit costs no Energy")
+			h.clock:advance(0.02)
+			expect(h.hit(s, player, 20, 0) == 0, "blocked: 0 damage")
+			expect(near(h.energy[player], 80), "Energy pays the raw damage, got " .. h.energy[player])
+		end,
+	},
+	{
+		name = "Shield block: only the 120 degree front; unknown attacker position hits; facing counts, not the position",
+		run = function(s: any)
+			local h = started(s)
+			local player, _, character = h.shielded(s, "Guard")
+			h.block(player, true)
+			h.clock:advance(0.2)
+			for _, degrees in ipairs({ 0, 59, -59 }) do
+				expect(h.hit(s, player, 1, degrees) == 0, "blocked at " .. degrees)
+			end
+			local before = h.energy[player]
+			for _, degrees in ipairs({ 61, -61, 180 }) do
+				expect(h.hit(s, player, 1, degrees) > 0, "open at " .. degrees)
+			end
+			expect(h.damage.apply(player, 1, "mob") > 0, "no attacker position")
+			expect(h.damage.apply(player, 1, "mob", "front") > 0, "malformed attacker position")
+			expect(
+				h.energy[player] == before and character:GetAttribute("EldoriaBlocking") == true,
+				"unchanged"
+			)
+			character.root.CFrame.LookVector = s.Vector3.new(0, 0, 1) -- turned around
+			expect(
+				h.hit(s, player, 1, 180) == 0 and h.hit(s, player, 1, 0) > 0,
+				"the arc turns with the victim"
+			)
+			character.root = nil
+			expect(h.hit(s, player, 1, 0) > 0, "no root part")
+		end,
+	},
+	{
+		name = "Shield block: guard break at 0 Energy (that hit is blocked), 1 s without block and attack, then up again",
+		run = function(s: any)
+			local h = started(s)
+			local player, _, character = h.shielded(s, "Guard")
+			h.block(player, true)
+			h.clock:advance(0.2)
+			h.energy[player] = 30
+			expect(h.hit(s, player, 30, 0) == 0, "the breaking hit is still blocked")
+			expect(h.energy[player] == 0, "Energy used up")
+			expect(character:GetAttribute("EldoriaBlocking") == false, "shield down")
+			expect(
+				near(
+					character:GetAttribute("EldoriaActionLockUntil"),
+					h.world.workspace:GetServerTimeNow() + 1
+				),
+				"client lock"
+			)
+			expect(h.attackGate(player) == false, "no attack")
+			expect(h.hit(s, player, 5, 0) > 0, "hits land")
+			h.block(player, false)
+			h.block(player, true)
+			h.tick(9)
+			expect(character:GetAttribute("EldoriaBlocking") == false, "still broken at 0.9 s")
+			h.tick(2)
+			expect(character:GetAttribute("EldoriaBlocking") == true, "the held button raises it again")
+			h.block(player, false)
+			expect(h.attackGate(player) == true, "attacks allowed again")
+		end,
+	},
+	{
+		name = "Shield block: half walk speed, no sprint, no attack and no regeneration while blocking",
+		run = function(s: any)
+			local h = started(s)
+			local player, humanoid = h.shielded(s, "Guard")
+			h.energy[player] = 50
+			humanoid:setMoving(true)
+			h.remotes:FindFirstChild("SprintIntent"):Fire(player, true)
+			h.block(player, true)
+			h.tick()
+			expect(near(humanoid.WalkSpeed, 8), "50 %, got " .. humanoid.WalkSpeed)
+			expect(h.energy[player] == 50, "no sprint drain")
+			expect(h.attackGate(player) == false, "no swing")
+			h.remotes:FindFirstChild("StanceIntent"):Fire(player, true)
+			h.tick()
+			expect(near(humanoid.WalkSpeed, 16 * 0.35), "sneaking and blocking stops at the floor")
+			h.remotes:FindFirstChild("StanceIntent"):Fire(player, false)
+			humanoid:setMoving(false)
+			h.tick(20)
+			expect(h.energy[player] == 50, "no regeneration while blocking")
+			h.block(player, false)
+			expect(h.attackGate(player) == true, "swing right after lowering")
+			h.tick()
+			expect(h.energy[player] > 50, "regenerating")
+			humanoid:setMoving(true)
+			h.tick()
+			expect(near(humanoid.WalkSpeed, 24), "sprinting again")
+		end,
+	},
+	{
+		name = "Shield block: a dodge ends it; refused while rolling and recovering, a held button raises it afterwards",
+		run = function(s: any)
+			local h = started(s)
+			local player, _, character = h.shielded(s, "Guard")
+			h.block(player, true)
+			h.tick(2)
+			h.dodge(player)
+			expect(character:GetAttribute("EldoriaBlocking") == false, "lowered by the roll")
+			h.block(player, false)
+			h.block(player, true)
+			h.tick(8)
+			expect(character:GetAttribute("EldoriaBlocking") == false, "refused until 0.85 s")
+			expect(h.hit(s, player, 5, 0) > 0, "vulnerable while getting up")
+			h.tick(1)
+			expect(character:GetAttribute("EldoriaBlocking") == true, "raised after the recovery")
+			expect(h.hit(s, player, 5, 0) > 0, "with a fresh raise time")
+			h.tick(2)
+			expect(h.hit(s, player, 5, 0) == 0, "blocking")
+		end,
+	},
+	{
+		name = "Shield block: spoofed payloads, no shield, not loaded, dead, unspawned and unknown players never block",
+		run = function(s: any)
+			local h = started(s)
+			local F = s.fakes
+			local player, humanoid, character = h.shielded(s, "Guard")
+			for _, bad in ipairs({ 1, "true", {}, 0 / 0 } :: { any }) do
+				h.block(player, bad)
+			end
+			h.remotes:FindFirstChild("BlockIntent"):Fire(player)
+			h.tick(3)
+			expect(character:GetAttribute("EldoriaBlocking") == false, "booleans only")
+			h.block(player, true)
+			h.block(player, "false")
+			h.tick(2)
+			expect(character:GetAttribute("EldoriaBlocking") == true, "a malformed release is ignored too")
+			h.block(player, false)
+			h.tick(3)
+
+			local bare, _, bareChar = h.join("Bare")
+			h.face(s, bareChar)
+			h.block(bare, true)
+			h.tick(5)
+			expect(bareChar:GetAttribute("EldoriaBlocking") == false, "no shield")
+
+			player:SetAttribute("EldoriaLoadState", "Loading")
+			h.block(player, true)
+			player:SetAttribute("EldoriaLoadState", "Ready")
+			h.tick(5)
+			expect(
+				character:GetAttribute("EldoriaBlocking") == false,
+				"refused while loading, not remembered"
+			)
+			h.block(player, false)
+			humanoid:kill()
+			h.block(player, true)
+			h.tick(5)
+			expect(character:GetAttribute("EldoriaBlocking") == false, "dead")
+			h.block(F.newPlayer("Stranger"), true)
+			local fresh = F.newPlayer("NoCharacter")
+			h.players:join(fresh)
+			h.block(fresh, true)
+			h.tick(2)
+			expect(h.movement.tryBlock(fresh, 5, s.Vector3.new(0, 0, -5)) == false, "unspawned")
+		end,
+	},
+	{
+		name = "Shield block: alive, load state and shield are checked again on every hit",
+		run = function(s: any)
+			local function blocking(name: string): (any, any, any, any)
+				local h = started(s)
+				local player, humanoid, character = h.shielded(s, name)
+				h.block(player, true)
+				h.clock:advance(0.2)
+				expect(h.hit(s, player, 5, 0) == 0, name .. ": control")
+				return h, player, humanoid, character
+			end
+			local function refused(h: any, player: any, character: any, label: string)
+				local energy = h.energy[player]
+				expect(h.hit(s, player, 5, 0) > 0, label .. ": the hit lands")
+				expect(h.energy[player] == energy, label .. ": no Energy spent")
+				expect(character:GetAttribute("EldoriaBlocking") == false, label .. ": lowered at once")
+			end
+			local h, player, humanoid, character = blocking("Dead")
+			humanoid.Health = 0
+			refused(h, player, character, "dead")
+			h, player, humanoid, character = blocking("Unloaded")
+			player:SetAttribute("EldoriaLoadState", "Failed")
+			refused(h, player, character, "unloaded")
+			h, player, humanoid, character = blocking("Unequipped")
+			expect(h.port.unequip(player, "offhand") == true, "unequip")
+			refused(h, player, character, "no shield")
+			h, player, humanoid, character = blocking("Ticked")
+			expect(h.port.unequip(player, "offhand") == true, "unequip")
+			h.tick()
+			expect(character:GetAttribute("EldoriaBlocking") == false, "the tick lowers it without a hit")
+		end,
+	},
+	{
+		name = "Shield block: respawn needs a new press; toggle spam is rate limited but never loses the last state",
+		run = function(s: any)
+			local h = started(s)
+			local F = s.fakes
+			local player = h.shielded(s, "Guard")
+			h.block(player, true)
+			local character = F.newCharacter(F.newHumanoid())
+			h.players:spawn(player, character)
+			h.tick(5)
+			expect(
+				character:GetAttribute("EldoriaBlocking") == false,
+				"respawn lowers and forgets the request"
+			)
+			h.block(player, false)
+			local writes = character.attributeWrites
+			for _ = 1, 50 do
+				h.block(player, true)
+				h.block(player, false)
+			end
+			expect(character.attributeWrites == writes + 2, "one raise and one lower at the same instant")
+			h.block(player, true)
+			expect(character:GetAttribute("EldoriaBlocking") == false, "rate limited")
+			h.tick(3)
+			expect(character:GetAttribute("EldoriaBlocking") == true, "raised by the tick")
+			h.players:leave(player)
+			expect(h.movement.tryBlock(player, 5, s.Vector3.new(0, 0, -5)) == false, "cleared on leave")
+		end,
+	},
+	{
+		name = "Shield block: i-frames win over the block, the shield armor still counts for an open flank",
+		run = function(s: any)
+			local h = started(s)
+			local player = h.shielded(s, "Guard")
+			h.block(player, true)
+			h.clock:advance(0.2)
+			local flank = h.hit(s, player, 100, 180)
+			expect(flank > 0 and flank < 100, "armor 8 mitigates, got " .. flank)
+			h.dodge(player)
+			local energy = h.energy[player]
+			expect(h.hit(s, player, 50, 0) == 0 and h.energy[player] == energy, "i-frames cost nothing extra")
 		end,
 	},
 	{

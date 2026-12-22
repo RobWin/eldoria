@@ -34,6 +34,7 @@ local function harness(s: any, configOverride: any?): any
 	h.speed = s.load(SPEED_MODIFIER)
 	h.provider = s.load(DODGE_PROVIDER)
 	h.rules = s.load(DODGE_RULES)
+	h.blockProvider = s.load("src/shared/SurvivorCore/systems/BlockProvider.luau")
 	local noop = function() end
 	local movementConfig = s.load(MOVEMENT_CONFIG, {
 		script = F.node({ "shared", "MovementConfig" }),
@@ -83,6 +84,7 @@ local function harness(s: any, configOverride: any?): any
 		["systems/LoadGate"] = h.loadGate,
 		["systems/SpeedModifier"] = h.speed,
 		["systems/DodgeProvider"] = h.provider,
+		["systems/BlockProvider"] = h.blockProvider,
 	}, "Movement")
 	h.movement = s.load(MOVEMENT, env)
 	h.loadGate.set(function(): boolean
@@ -127,10 +129,10 @@ end
 
 local cases: { Case } = {
 	{
-		name = "MovementBehaviour: start connects 3 remotes, Heartbeat and player signals; a second start raises",
+		name = "MovementBehaviour: start connects 4 remotes, Heartbeat and player signals; a second start raises",
 		run = function(s)
 			local h = harness(s)
-			for _, name in ipairs({ "SprintIntent", "StanceIntent", "DodgeIntent" }) do
+			for _, name in ipairs({ "SprintIntent", "StanceIntent", "DodgeIntent", "BlockIntent" }) do
 				expect(h.remotes[name] and h.remotes[name].OnServerEvent:connectionCount() == 1, name)
 			end
 			expect(h.run.Heartbeat:connectionCount() == 1, "one Heartbeat connection")

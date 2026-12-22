@@ -1883,7 +1883,7 @@ Adapter.JUMP_FACTOR_MAX = 1.2
 -- The only vendor Movement remotes that stay: boolean sprint intent and the boolean ABSOLUTE sneak
 -- stance (Movement 2a, StanceIntent: true = sneaking), plus the payload-free dodge intent (Movement
 -- 2b, DodgeIntent). All three are created by vendor Movement.start.
-Adapter.MOVEMENT_REMOTES = { "SprintIntent", "StanceIntent", "DodgeIntent" }
+Adapter.MOVEMENT_REMOTES = { "SprintIntent", "StanceIntent", "DodgeIntent", "BlockIntent" }
 Adapter.ENERGY_MAX = 100
 -- Energy: full at spawn (vendor resetPlayer), no passive drift (ratePerSecond 0). Sprinting drains
 -- it and the vendor Movement regen refills it; it has no other effect.

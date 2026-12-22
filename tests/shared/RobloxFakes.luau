@@ -223,10 +223,12 @@ function RobloxFakes.newCharacter(humanoid: any?): any
 		end
 		return nil
 	end
-	-- Only the Humanoid exists as a child: any other name (e.g. HumanoidRootPart) answers nil.
+	-- Children: the Humanoid, and the HumanoidRootPart once a test sets character.root.
 	function character.FindFirstChild(self: any, name: string): any
 		if name == "Humanoid" then
 			return self:FindFirstChildOfClass("Humanoid")
+		elseif name == "HumanoidRootPart" then
+			return self.root
 		end
 		return nil
 	end

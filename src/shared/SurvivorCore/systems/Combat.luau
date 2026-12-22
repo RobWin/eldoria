@@ -183,9 +183,11 @@ local function applyDamage(
 	if Mobs.isMob(model) then
 		Mobs.damage(model, damage, attacker)
 	else
-		-- Incoming-damage hook (armor) applies only to a player victim, once.
+		-- Incoming-damage hook (i-frames, shield block, armor) applies only to a player victim, once.
 		local victim = Players:GetPlayerFromCharacter(model)
-		dealt = if victim then IncomingDamage.apply(victim, damage, source) else damage
+		local attackerRoot = playerRoot(attacker)
+		local from = attackerRoot and attackerRoot.Position
+		dealt = if victim then IncomingDamage.apply(victim, damage, source, from) else damage
 		hum:TakeDamage(dealt)
 	end
 	fireHit(attacker, model, weapon, source, dealt, hum, damage)

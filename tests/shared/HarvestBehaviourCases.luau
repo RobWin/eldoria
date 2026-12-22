@@ -32,6 +32,7 @@ local ELDORIA = {
 	"LoadReadiness",
 	"MovementModifiers",
 	"DodgeRules",
+	"BlockRules",
 	"EquipmentCore",
 }
 local TAG = "Gatherable"

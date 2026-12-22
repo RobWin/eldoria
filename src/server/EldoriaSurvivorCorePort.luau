@@ -54,6 +54,7 @@ local EnemyAttackProfiles = require(Eldoria:WaitForChild("EnemyAttackProfiles"))
 local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
 local MovementModifiers = require(Eldoria:WaitForChild("MovementModifiers"))
 local DodgeRules = require(Eldoria:WaitForChild("DodgeRules"))
+local BlockRules = require(Eldoria:WaitForChild("BlockRules"))
 
 local Port = {}
 
@@ -72,6 +73,11 @@ local function noArmor(_p, raw)
 	return raw
 end
 local armorMitigation = noArmor
+-- Combat 3: does the player wear a shield? Same life cycle as armorMitigation.
+local function noShield(_p)
+	return false
+end
+local wearsShield = noShield
 local equipmentVisuals = nil -- S5b: EquipmentVisuals controller (display only), started after the owner
 
 local combatStarted = false
@@ -1061,7 +1067,7 @@ end
 	  3. require(shared.MovementConfig) defines the "Movement" section, then
 	     Config.override("Movement", Adapter.MOVEMENT_CONFIG) (conservative values, see the Adapter).
 	  4. movement.start(). Every client-fireable remote it creates except Adapter.MOVEMENT_REMOTES
-	     (SprintIntent and StanceIntent: boolean only; DodgeIntent: no payload; vendor Movement.start) is destroyed and asserted absent;
+	     (SprintIntent, StanceIntent and BlockIntent: boolean only; DodgeIntent: no payload; vendor Movement.start) is destroyed and asserted absent;
 	     the allowlisted ones are asserted present.
 	  5. Race speed: applySpeedFactor on every CharacterAdded and whenever the character's RaceId
 	     attribute changes (EldoriaRaceSystem applyRace). The vendor tick multiplies its base speed
@@ -1079,7 +1085,9 @@ end
 	  7. Movement 2b (dodge): DodgeRules.validate(DEFAULTS) is part of step 1; DodgeProvider.set
 	     installs the rules BEFORE movement.start() (DodgeIntent, payload-free, is the third
 	     allowlisted remote). This function is the ONLY IncomingDamage.set caller: the hook returns 0
-	     while movement.isDodging(player) (i-frames), otherwise armorMitigation(player, raw),
+	     while movement.isDodging(player) (i-frames) or when movement.tryBlock stops the hit with the
+	     raised shield (Combat 3: BlockRules via BlockProvider, wearsShield from Port.startEquipment),
+	     otherwise armorMitigation(player, raw),
 	     which Port.startEquipment fills in (identity until then). A dodged hit deals 0 damage, so
 	     hit-slow (damage > 0) does not trigger; mob:attack / combat:hit still fire with damage 0.
 	No HipHeight/AutoRotate/MaxHealth/Health/WalkSpeed/JumpPower writes here. Energy is never lethal
@@ -1111,6 +1119,11 @@ function Port.startMovement()
 		local dodgeProblems = DodgeRules.validate(dodgeCfg)
 		if #dodgeProblems > 0 then
 			error("dodge config rejected: " .. table.concat(dodgeProblems, ", "))
+		end
+		local blockCfg = BlockRules.DEFAULTS
+		local blockProblems = BlockRules.validate(blockCfg)
+		if #blockProblems > 0 then
+			error("block config rejected: " .. table.concat(blockProblems, ", "))
 		end
 		for name in pairs(Adapter.MOVEMENT_STAT_NAMES) do
 			local def = SurvivalStats.getDefinition(name)
@@ -1181,14 +1194,21 @@ function Port.startMovement()
 			}, modifierCfg)
 		end)
 		require(root.systems.DodgeProvider).set(DodgeRules, dodgeCfg)
-		-- The single incoming-damage hook: i-frames first, then armor (filled in by startEquipment).
-		require(root.systems.IncomingDamage).set(function(player, raw)
+		require(root.systems.BlockProvider).set(BlockRules, blockCfg, function(player)
+			return wearsShield(player)
+		end)
+		-- The single incoming-damage hook: i-frames, then the shield block, then armor (the last two need
+		-- startEquipment).
+		require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition)
 			if movement.isDodging(player) then
+				return 0
+			end
+			if movement.tryBlock(player, raw, attackerPosition) then
 				return 0
 			end
 			return armorMitigation(player, raw)
 		end)
-		-- Combat 3: no attack during roll and recovery.
+		-- Combat 3: no attack while rolling, recovering, blocking or after a guard break.
 		if Combat ~= nil then
 			Combat.setAttackGate(movement.canAttack)
 		end
@@ -1231,7 +1251,7 @@ function Port.startMovement()
 	end
 	movementStarted = true
 	print(
-		"[Eldoria] SurvivorCore movement online (Layer 6: sprint + Energy, race speed factor; Movement 2a: sneak, hit-slow, limp; Movement 2b: dodge + i-frames; SprintIntent + StanceIntent + DodgeIntent only)."
+		"[Eldoria] SurvivorCore movement online (Layer 6: sprint + Energy, race speed factor; Movement 2a: sneak, hit-slow, limp; Movement 2b: dodge + i-frames; Combat 3: shield block; SprintIntent + StanceIntent + DodgeIntent + BlockIntent only)."
 	)
 	return true
 end
@@ -1626,10 +1646,23 @@ function Port.startEquipment(worldDeps)
 			end
 			return core.mitigate(raw, owned.totalArmor(p))
 		end
+		wearsShield = function(p)
+			if not ready(p) or owned == nil then
+				return false
+			end
+			for _, piece in ipairs(owned.view(p)) do
+				local def = ItemData.Items[piece.itemId]
+				if piece.slot == "offhand" and def ~= nil and def.canBlock == true then
+					return true
+				end
+			end
+			return false
+		end
 	end)
 	if not ok then
 		equipment = nil
 		armorMitigation = noArmor
+		wearsShield = noShield
 		warn("[Eldoria] equipment failed to start: " .. tostring(err))
 		return false
 	end

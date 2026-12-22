@@ -39,6 +39,16 @@
 	swing gate), the walk speed is scaled by busySpeedMult and sprinting is refused; Energy does not
 	regenerate before DodgeRules.mayRegen. The CHARACTER attribute EldoriaActionLockUntil holds the
 	server time (GetServerTimeNow) until which attacks are refused, for the client's own gate.
+
+	Eldoria change (Combat 3, shield block): the remote `BlockIntent` carries the ABSOLUTE boolean "block button
+	held". The rules and the worn-shield question come from the require-free BlockProvider slot (nothing
+	installed = no block). The request is only a flag; updateBlock (on the intent and on every tick) raises
+	the shield when the player is alive, loaded (LoadGate) and wears a shield, and lowers it as soon as one of
+	these ends (the request is dropped then). A roll, its recovery and a guard break only postpone a held
+	request; raise attempts are rate limited. The shield state is published as the CHARACTER attribute
+	EldoriaBlocking. While it is up: no attack, no sprint, slower walking, no Energy regeneration.
+	Movement.tryBlock (called by the Port's IncomingDamage hook) checks everything again per hit, spends the
+	Energy and starts the guard break. The victim's facing is client-owned like all character physics.
 ]]
 
 local Players = game:GetService("Players")
@@ -52,6 +62,7 @@ local SurvivalStats = require(script.Parent.SurvivalStats)
 local LoadGate = require(script.Parent.LoadGate)
 local SpeedModifier = require(script.Parent.SpeedModifier)
 local DodgeProvider = require(script.Parent.DodgeProvider)
+local BlockProvider = require(script.Parent.BlockProvider)
 
 local Movement = {}
 
@@ -64,7 +75,8 @@ local DODGE_UNTIL_ATTRIBUTE = "EldoriaDodgeUntil" -- character attribute: server
 local DODGE_DURATION_ATTRIBUTE = "EldoriaDodgeDuration" -- character attribute: configured dash length (s)
 
 local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil" -- character attribute: server time attacks are refused until
-local ACTION_SPEED_FLOOR = 0.35 -- roll recovery never slows below this factor (MovementModifiers floorMult)
+local BLOCKING_ATTRIBUTE = "EldoriaBlocking" -- character attribute: the shield is up
+local ACTION_SPEED_FLOOR = 0.35 -- roll recovery and blocking never slow below this factor (MovementModifiers floorMult)
 
 local started = false
 
@@ -75,6 +87,8 @@ type State = {
 	sneakRequested: boolean,
 	dodge: any?, -- DodgeRules state of the current life; nil = never dodged since spawn
 	dodgeSeq: number,
+	blockRequested: boolean, -- the client holds the block button
+	block: any?, -- BlockRules state of the current life
 	lastEnergyUseTime: number,
 	lastJumpDrainTime: number,
 	currentWalkSpeed: number,
@@ -144,6 +158,14 @@ local function setSneaking(state: State, sneaking: boolean)
 	end
 end
 
+-- The only EldoriaBlocking writer.
+local function publishBlocking(state: State, blocking: boolean)
+	local character = state.character
+	if character and character:GetAttribute(BLOCKING_ATTRIBUTE) ~= blocking then
+		character:SetAttribute(BLOCKING_ATTRIBUTE, blocking)
+	end
+end
+
 local function setJumpEnabled(state: State, enabled: boolean, jumpPower: number)
 	local humanoid = state.humanoid
 	if not humanoid then
@@ -192,6 +214,9 @@ local function setupCharacter(player: Player, character: Model)
 	state.character = character
 	setSneaking(state, false)
 	state.dodge = nil -- every spawn starts without dodge cooldown or i-frames
+	state.blockRequested = false -- the client has to press again
+	state.block = nil
+	publishBlocking(state, false)
 	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
 	if not humanoid or not humanoid:IsA("Humanoid") then
 		return
@@ -248,6 +273,8 @@ local function addPlayer(player: Player)
 		sneakRequested = false,
 		dodge = nil,
 		dodgeSeq = 0,
+		blockRequested = false,
+		block = nil,
 		lastEnergyUseTime = os.clock(),
 		lastJumpDrainTime = 0,
 		currentWalkSpeed = cfg().Movement.WalkSpeed,
@@ -303,10 +330,108 @@ local function publishActionLock(character: Model, seconds: number)
 	end
 end
 
+local function isBlocking(state: State): boolean
+	local rules = BlockProvider.get()
+	return rules ~= nil and rules.isRaised(state.block) == true
+end
+
+local function isGuardBroken(state: State, now: number): boolean
+	local rules = BlockProvider.get()
+	return rules ~= nil and rules.isBroken(state.block, now) == true
+end
+
+local function lowerBlock(state: State)
+	local rules = BlockProvider.get()
+	if rules ~= nil and state.block ~= nil then
+		rules.lower(state.block)
+	end
+	publishBlocking(state, false)
+end
+
+-- Alive, loaded and wearing a shield. Checked to raise, on every tick while raised and on every hit.
+local function mayHoldShield(player: Player, state: State): boolean
+	local humanoid = state.humanoid
+	return humanoid ~= nil
+		and humanoid.Parent ~= nil
+		and humanoid.Health > 0
+		and LoadGate.allows(player)
+		and BlockProvider.hasShield(player)
+end
+
+-- Brings the shield in line with the request (see the header).
+local function updateBlock(player: Player, state: State, now: number)
+	if not state.blockRequested then
+		if isBlocking(state) then
+			lowerBlock(state)
+		end
+		return
+	end
+	local rules, blockCfg = BlockProvider.get()
+	if rules == nil then
+		state.blockRequested = false
+		return
+	end
+	local raised = isBlocking(state)
+	if not raised then
+		if isDodgeBusy(state, now) or isGuardBroken(state, now) then
+			return -- the held request waits
+		end
+		state.block = state.block or rules.newState()
+		if not rules.takeAttempt(state.block, now, blockCfg) then
+			return -- rate limited: the next tick tries again
+		end
+	end
+	if not mayHoldShield(player, state) then
+		state.blockRequested = false
+		lowerBlock(state)
+	elseif not raised then
+		rules.raise(state.block, now, blockCfg)
+		publishBlocking(state, true)
+	end
+end
+
 -- Eldoria change (Combat 3): may this player start an attack now? Unknown player = no.
 function Movement.canAttack(player: Player): boolean
 	local state = states[player]
-	return state ~= nil and not isDodgeBusy(state, os.clock())
+	local now = os.clock()
+	return state ~= nil
+		and not isDodgeBusy(state, now)
+		and not isBlocking(state)
+		and not isGuardBroken(state, now)
+end
+
+-- Eldoria change (Combat 3): true when the raised shield stops this hit (the caller then deals 0). Spends
+-- the Energy; a hit that uses it up is still blocked but breaks the guard. An unknown attacker position,
+-- a hit from outside the arc or a shield that is not up yet is not blocked and changes nothing.
+function Movement.tryBlock(player: Player, raw: number, attackerPosition: any): boolean
+	local state = states[player]
+	local rules, blockCfg = BlockProvider.get()
+	local now = os.clock()
+	if state == nil or rules == nil or not rules.protects(state.block, now) then
+		return false
+	end
+	local character = state.character
+	if not character or not mayHoldShield(player, state) then
+		state.blockRequested = false
+		lowerBlock(state)
+		return false
+	end
+	local root: any = character:FindFirstChild("HumanoidRootPart")
+	if not root or typeof(attackerPosition) ~= "Vector3" then
+		return false
+	end
+	local look, from = root.CFrame.LookVector, root.Position
+	if not rules.inArc(look.X, look.Z, attackerPosition.X - from.X, attackerPosition.Z - from.Z, blockCfg) then
+		return false
+	end
+	local cost, broke = rules.absorb(state.block, now, energyOf(player), raw, blockCfg)
+	SurvivalStats.adjust(player, "Energy", -cost)
+	state.lastEnergyUseTime = now
+	if broke then
+		publishActionLock(character, blockCfg.breakSeconds)
+		publishBlocking(state, false)
+	end
+	return true
 end
 
 -- Eldoria change (Movement 2b): one dodge intent. No payload is read; every refusal changes nothing.
@@ -336,6 +461,7 @@ local function onDodgeIntent(player: Player)
 	rules.start(dodge, now, dodgeCfg)
 	SurvivalStats.adjust(player, "Energy", -dodgeCfg.energyCost)
 	state.lastEnergyUseTime = now
+	lowerBlock(state) -- a dodge ends the block; a button still held raises it again after the recovery
 	state.dodgeSeq += 1
 	-- Duration and Until are set before Seq (same frame) so the client sees them at confirmation time.
 	character:SetAttribute(DODGE_DURATION_ATTRIBUTE, dodgeCfg.dashDuration)
@@ -387,6 +513,19 @@ function Movement.start(_options: { [string]: any }?)
 		onDodgeIntent(player)
 	end)
 
+	-- Eldoria change (Combat 3): absolute boolean, no toggle. The flag alone has no effect; see updateBlock.
+	local blockRemote = Remotes.event("BlockIntent")
+	blockRemote.OnServerEvent:Connect(function(player, wantsToBlock)
+		if typeof(wantsToBlock) ~= "boolean" then
+			return -- ignore malformed client input
+		end
+		local state = states[player]
+		if state and state.blockRequested ~= wantsToBlock then
+			state.blockRequested = wantsToBlock
+			updateBlock(player, state, os.clock())
+		end
+	end)
+
 	for _, player in Players:GetPlayers() do
 		addPlayer(player)
 	end
@@ -404,6 +543,7 @@ function Movement.start(_options: { [string]: any }?)
 		local c = cfg()
 
 		for player, state in states do
+			updateBlock(player, state, os.clock()) -- also lowers the shield of a dead player
 			local humanoid = state.humanoid
 			if not humanoid or humanoid.Parent == nil or humanoid.Health <= 0 then
 				continue
@@ -414,14 +554,20 @@ function Movement.start(_options: { [string]: any }?)
 			local energy = energyOf(player)
 			-- Eldoria change (Movement 2a): speed factor and sprint permission from the provider slot.
 			local speedMult, sprintAllowed = SpeedModifier.get(player, humanoid, os.clock())
-			-- Eldoria change (Combat 3): roll recovery slows down and refuses sprinting.
+			-- Eldoria change (Combat 3): roll recovery and blocking slow down and refuse sprinting.
 			local dodgeRules, dodgeCfg = DodgeProvider.get()
-			if isDodgeBusy(state, os.clock()) then
-				local slowed = math.max(speedMult * dodgeCfg.busySpeedMult, ACTION_SPEED_FLOOR)
-				speedMult = math.min(speedMult, slowed)
+			local _, blockCfg = BlockProvider.get()
+			local blocking = isBlocking(state)
+			local actionMult = if isDodgeBusy(state, os.clock())
+				then dodgeCfg.busySpeedMult
+				elseif blocking then blockCfg.speedMult
+				else nil
+			if actionMult then
+				speedMult = math.min(speedMult, math.max(speedMult * actionMult, ACTION_SPEED_FLOOR))
 				sprintAllowed = false
 			end
-			local mayRegen = dodgeRules == nil or dodgeRules.mayRegen(state.dodge, os.clock())
+			local mayRegen = not blocking
+				and (dodgeRules == nil or dodgeRules.mayRegen(state.dodge, os.clock()))
 			local shouldSprint = state.sprintRequested and sprintAllowed and moving and energy > 0
 
 			if shouldSprint then

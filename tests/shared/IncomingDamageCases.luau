@@ -42,6 +42,34 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "IncomingDamage: the hook receives player, raw, source and the attacker position (nil when unknown)",
+		run = function(s)
+			local m = s.load()
+			local player, position = {}, {}
+			local seen: any = nil
+			m.set(function(...: any)
+				seen = table.pack(...)
+				return 0
+			end)
+			expect(m.apply(player, 10, "mob", position) == 0, "hook result")
+			expect(seen[1] == player and seen[2] == 10 and seen[3] == "mob", "player, raw, source")
+			expect(seen[4] == position, "attacker position")
+			m.apply(player, 10, "mob")
+			expect(seen[4] == nil, "unknown attacker")
+			-- Both callers pass the ATTACKER's position, never the victim's.
+			expect(
+				count(
+					s.read(MOBS),
+					'local root = mobRoot(s.model)\n\tlocal dealt = IncomingDamage.apply(target, s.attackDamage, "mob", root and root.Position)'
+				) == 1,
+				"Mobs"
+			)
+			local combat = s.read(COMBAT)
+			expect(count(combat, "local attackerRoot = playerRoot(attacker)") == 1, "Combat attacker root")
+			expect(count(combat, "IncomingDamage.apply(victim, damage, source, from)") == 1, "Combat")
+		end,
+	},
+	{
 		name = "IncomingDamage: result is clamped to [0, raw]",
 		run = function(s)
 			local m = s.load()
@@ -153,7 +181,10 @@ local cases: { Case } = {
 			-- halts the server when it fails); i-frames return 0 before armor runs.
 			local movement = fnBody("function Port.startMovement()")
 			expect(
-				count(movement, "require(root.systems.IncomingDamage).set(function(player, raw)") == 1,
+				count(
+					movement,
+					"require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition)"
+				) == 1,
 				"set inside startMovement"
 			)
 			local hookAt = string.find(movement, "IncomingDamage).set(", 1, true) :: number
@@ -161,7 +192,20 @@ local cases: { Case } = {
 				string.find(movement, "if movement.isDodging(player) then\n\t\t\t\treturn 0\n", hookAt, true)
 			local armorAt = string.find(movement, "return armorMitigation(player, raw)", hookAt, true)
 			local startAt = string.find(movement, "movement.start()", 1, true)
-			expect(dodgeAt ~= nil and armorAt ~= nil and dodgeAt < armorAt, "dodging returns 0 before armor")
+			local blockAt = string.find(
+				movement,
+				"if movement.tryBlock(player, raw, attackerPosition) then\n\t\t\t\treturn 0\n",
+				hookAt,
+				true
+			)
+			expect(
+				dodgeAt ~= nil
+					and blockAt ~= nil
+					and armorAt ~= nil
+					and dodgeAt < blockAt
+					and blockAt < armorAt,
+				"dodging, then the shield block, return 0 before armor"
+			)
 			expect(startAt ~= nil and hookAt < startAt, "hook installed before Movement.start")
 			-- startEquipment only fills the armor half (byte-identical mitigation) and resets it on failure.
 			local equip = fnBody("function Port.startEquipment")

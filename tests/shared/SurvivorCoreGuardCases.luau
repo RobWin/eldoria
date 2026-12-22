@@ -1514,7 +1514,12 @@ local cases: { Case } = {
 			)
 			-- The remote contract the Eldoria clients rely on: boolean-only SprintIntent and StanceIntent.
 			local _, events = string.gsub(vendor, "Remotes%.event%(", "")
-			assert(events == 3, "SurvivorCore Movement must create exactly three remotes")
+			assert(events == 4, "SurvivorCore Movement must create exactly four remotes")
+			assert(string.find(vendor, 'Remotes.event("BlockIntent")', 1, true), "BlockIntent remote")
+			assert(
+				string.find(vendor, 'if typeof(wantsToBlock) ~= "boolean" then', 1, true),
+				"BlockIntent must accept a boolean only"
+			)
 			assert(string.find(vendor, 'Remotes.event("SprintIntent")', 1, true), "SprintIntent remote")
 			assert(
 				string.find(vendor, 'if typeof(wantsToSprint) ~= "boolean" then', 1, true),
@@ -1580,7 +1585,10 @@ local cases: { Case } = {
 			assert(spends == 1, "dodge spends Energy exactly once")
 			assert(not string.find(dodge, 'Energy", %+', 1, false), "dodge never refunds Energy")
 			local _, adjusts = string.gsub(vendor, "SurvivalStats%.adjust%(", "")
-			assert(adjusts == 4, "Energy writes: jump, sprint drain, regen, dodge; got " .. adjusts)
+			assert(
+				adjusts == 5,
+				"Energy writes: jump, sprint drain, regen, dodge, blocked hit; got " .. adjusts
+			)
 			local setupDodge = section("local function setupCharacter(", "\nend\n")
 			assert(
 				string.find(setupDodge, "state.dodge = nil -- every spawn starts without dodge", 1, true),
@@ -1744,7 +1752,13 @@ local cases: { Case } = {
 			assert(idUses == 1, "exactly one IncomingDamage.set in startMovement")
 			local _, idNames = string.gsub(body, "root%.systems%.IncomingDamage", "")
 			assert(idNames == 1, "startMovement names the IncomingDamage module once")
-			local hookAt = within(body, "require(root.systems.IncomingDamage).set(function(player, raw)")
+			local hookAt = within(
+				body,
+				"require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition)"
+			)
+			local blockSet = within(body, "require(root.systems.BlockProvider).set(BlockRules, blockCfg,")
+			assert(blockSet < start, "BlockProvider.set before Movement.start")
+			assert(within(body, "BlockRules.validate(blockCfg)") < energy, "block config validated early")
 			local hookEnd = string.find(body, "\n\t\tend)\n", hookAt, true)
 			assert(hookEnd, "hook end")
 			local hookText = string.sub(body, hookAt, hookEnd :: number)
@@ -1790,7 +1804,7 @@ local cases: { Case } = {
 			assert(starts == 1, "Movement.start must be called exactly once")
 			-- The port never destroys SprintIntent or StanceIntent by name.
 			for line in string.gmatch(port, "[^\n]+") do
-				for _, remoteName in ipairs({ "SprintIntent", "StanceIntent", "DodgeIntent" }) do
+				for _, remoteName in ipairs({ "SprintIntent", "StanceIntent", "DodgeIntent", "BlockIntent" }) do
 					if string.find(line, remoteName, 1, true) then
 						assert(
 							not string.find(line, "Destroy", 1, true),
