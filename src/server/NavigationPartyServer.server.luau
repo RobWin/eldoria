@@ -31,7 +31,11 @@ local config, configProblems = PartyConfig.resolve(nil)
 for _, problem in ipairs(configProblems) do
 	warn("[Eldoria] party config: " .. problem)
 end
-local state = NavigationParty.new({ maxSize = config.partySize })
+local state = NavigationParty.new({
+	maxSize = config.partySize,
+	pingInterval = config.pingIntervalSeconds,
+	pingLifetime = config.pingLifetimeSeconds,
+})
 local TICK_SECONDS = 1
 
 local pingEvent = Instance.new("RemoteEvent")

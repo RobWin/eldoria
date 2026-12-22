@@ -43,18 +43,19 @@ Status: U1 (foundation) and U2 (live HUD restyle: hotbar, Hunger/Thirst bars, st
 | Block (px from the bottom) | Offsets | Owner |
 | --- | --- | --- |
 | Inventory/Crafting buttons | 14-50, x 14-262 (two 120x36 buttons) | EldoriaClient (mirrored as constants, comment says so) |
-| Hunger/Thirst bars | 58-94, x 14-194 (2 bars of 16 px, 4 px gap) | EldoriaSurvival |
-| Stamina bar | 98-110, x 14-194 | EldoriaSprint |
+| Hunger/Thirst bars | 58-94, x 14-218 (icon column 24 px + 2 bars of 16 px, 4 px gap) | EldoriaSurvival |
+| Stamina bar | 98-110, x 14-218 (foot icon) | EldoriaSprint |
+| Health bar | 116-132, x 14-218 (heart icon, number) | EldoriaHealth (see docs/HUD-DESIGN.md) |
 | Hotbar | 12 to 12+slot, centred (slot 54 PC, 64 touch, shrinks to 32) | EldoriaHotbar |
 | Selected-item name | slot+18 to slot+38 (6 px above the hotbar), 300x20 | EldoriaHotbar |
 
 The table is the hardcore-mode layout (`survival = true`). In normal mode (the default, ADR 0020) there are no Hunger/Thirst bars: `EldoriaSurvival` creates no ScreenGui, the needs block has height 0, and the stamina bar sits at 58-70 (`NEEDS_BOTTOM`). `UiLayout.statLines(fields, survival)` and `UiLayout.sheetRect(viewW, viewH, survival)` follow the same flag; the character sheet leaves out the Hunger and Thirst rows and their attribute watchers in normal mode. Both layouts are covered by Lune tests.
 
-Behaviour kept: the hotbar sends the same select/cycle intents (each slot has a transparent `TextButton` overlay for click and hover; keys 1-N and R/F unchanged), Survival stays read-only with no remote, Sprint keeps its single boolean intent and its input code runs before any UI work. Colours: warn colour at `warnAt` (danger red), grey bar with "--" when a value is missing, stamina turns red at 20%.
+Behaviour kept: the hotbar sends the same select/cycle intents (each slot has a transparent `TextButton` overlay for click and hover; keys 1-N and R/F unchanged), Survival stays read-only with no remote, Sprint keeps its single boolean intent and its input code runs before any UI work. Colours: warn colour at `warnAt` (danger red), grey bar with "--" when a value is missing, stamina turns red at 25% (HudRules.lowPercent); stamina hides 2 s after reaching full.
 
 Load order and fallback (hotbar): inputs, the state handler and the Backpack tail run synchronously; UiKit is loaded afterwards in a `task.spawn` (`WaitForChild("UiKit", 10)` + `pcall(require)`). The latest payload is stored and drawn when UiKit is ready. If loading fails (`kitFailed`) the CoreGui Backpack is re-enabled, the state handler no longer hides it, and the 1-9 keys are not bound by the hotbar so the Backpack's own keys are not doubled (R/F cycling stays). Survival and Sprint wrap their UI build in `pcall` and only `warn` on failure; a UI failure never removes sprinting.
 
-Not shown, and why: no Health bar (EldoriaClient has no health HUD and U2 does not add one), no item counts on hotbar slots (the hotbar payload carries only item ids, tools are not stacked), no cooldown sweep (the client has no cooldown source), no hotbar slots 7-9 (the server size is 6). Narrow viewports below 1280 px and touch layouts are not covered by the overlap test: with 64 px touch slots on an 800 px screen the hotbar overlaps the Hunger/Thirst bars and the Inventory/Crafting buttons (x 193-262, y 12-76). The game is PC-first, so this is a known limit, not a fix.
+Not shown, and why: no Health bar in U2 (added later by EldoriaHealth, see docs/HUD-DESIGN.md), no item counts on hotbar slots (the hotbar payload carries only item ids, tools are not stacked), no cooldown sweep (the client has no cooldown source), no hotbar slots 7-9 (the server size is 6). Narrow viewports below 1280 px and touch layouts are not covered by the overlap test: with 64 px touch slots on an 800 px screen the hotbar overlaps the Hunger/Thirst bars and the Inventory/Crafting buttons (x 193-262, y 12-76). The game is PC-first, so this is a known limit, not a fix.
 
 ## Character sheet and crafting (U3)
 

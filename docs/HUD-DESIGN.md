@@ -1,0 +1,38 @@
+# HUD design: vitals, icons, navigation and map (first slice)
+
+Status: plan and first slice (2026-12-22), PC-first. Runtime behaviour is **unverified in Studio**. Evidence labels: **[repo]**, **[official]**, **[third-party]**, **[unconfirmed]**. Research found thin sources: most "best practice" statements below are design judgement, not documented facts.
+
+## 1. What exists today [repo]
+
+- No health bar exists in Eldoria code; the engine default health display is not controlled (only `Backpack` is disabled by the hotbar). Stamina (`EldoriaSprint`) and Hunger/Thirst (`EldoriaSurvival`, Hardcore only) are `UiKit.bar` rows at bottom-left, x 14. Hotbar bottom centre; Inventory/Crafting buttons bottom-left (y 14..50); notifications top centre y 12; the new compass top centre y 14..68.
+- Conflicts found: toasts sit under the compass; the map panel top row can lie under the compass; Escape is handled by three listeners; `Tab` opens the engine player list (not disabled).
+- The vendored SurvivorCore client HUD is dormant (`startClient` never called).
+
+## 2. Layout (reference 1280x720 values, scale with the viewport)
+
+| Area | Content |
+|---|---|
+| Top centre | Compass bar (hidden while the map is open), heading box, waypoint distance; toasts start **below** it (y 76) |
+| Bottom left (above the button row) | Vitals column, bottom to top (existing offsets kept): Hardcore only **Hunger** (bread icon) and **Thirst** (flask icon), **Stamina** (foot icon, thin bar), **Health** (heart icon, bar, number) on top. Icon column 24 px, bars shifted right by it |
+| Bottom centre | Hotbar (unchanged) |
+| Centre | Kept clear (crosshair, interaction prompts) |
+
+Rules: icon column 24 px left of every bar (icon + bar, never text alone); the centre and the right half stay free; health always visible; **stamina hides 2 s after reaching full** and returns on use (`HudRules.staminaVisible`, fake-clock tested); Hunger/Thirst stay visible in Hardcore for now (the "only below 60 %" idea was dropped: hiding rows would leave gaps in the fixed column); low states (<= 25 %) turn red; health additionally gets a "!" prefix (the other bars show their percentage text; a "!" marker for them is a follow-up) so colour is not the only signal; health shows the number; the engine health bar (by `EldoriaHealth`) and player list (by `EldoriaNavigation`) are disabled (`SetCoreGuiEnabled`, pcall with up to 8 retries) because Eldoria owns them.
+
+## 3. Icons
+
+Roblox font glyph coverage for symbols such as hearts is **unconfirmed** [unconfirmed], and no 2D HUD icons are catalogued [repo]. So icons are **drawn from Frames**: `HudIcons` (heart, foot) plus the existing `UiKit.drawIcon` item icons (Bread, WaterFlask) for hunger and thirst, with no asset upload and no licence question. A later pass may replace them with reviewed image assets through the asset catalog.
+
+## 4. Navigation and map in the HUD
+
+- `M` **and `Tab`** toggle the map (two bindings of one `InputAction`). Because `Tab` opens the engine player list, `PlayerList` core GUI is disabled.
+- `M` is rebindable; the Tab binding is skipped when the main key is rebound to Tab, and neither key toggles while a text box (chat) has focus. A plain left click on the map sets the waypoint; when the player is in a party the same click is also sent as a **party ping** (every ping or clear goes through one latest-wins outbox `PingOutbox`, released when the server's 2 s rate limit ends; right click mirrors the clear) (server validated, rate limited), so the team sees it and follows it on the compass (Normal mode). Solo: personal waypoint only. Ctrl+click stays as "ping only, keep my waypoint" and Ctrl+right click clears the ping (owner request 2026-12-22: the waypoint should be seen by the whole team).
+- Compass hidden while the map is open so it cannot cover the Close button.
+
+## 5. Configuration
+
+`Eldoria.HudRules` (pure, validated like `PartyConfig`): `staminaAutoHideSeconds` 2 and `lowPercent` 25. Party ping timing is in `PartyConfig` (`pingIntervalSeconds` 2, `pingLifetimeSeconds` 300). HUD scale and opacity are not implemented (the layout assumes scale 1); a settings UI and Minimal/Standard/Full presets are a follow-up.
+
+## 6. Not in this slice
+
+Armor/shield row, HUD settings screen and presets, teammate bars (needs the party system), interaction prompt placement, quest/achievement toast layout, an overlap guard for the centred panels (character sheet, quests, achievements, loot), unifying the three Escape listeners, ultrawide/1440p testing.

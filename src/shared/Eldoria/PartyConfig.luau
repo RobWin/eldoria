@@ -21,6 +21,8 @@ export type Config = {
 	joinCode: boolean,
 	joinCodeSeconds: number,
 	readyCountdownSeconds: number,
+	pingIntervalSeconds: number,
+	pingLifetimeSeconds: number,
 }
 
 local PartyConfig = {}
@@ -39,6 +41,8 @@ PartyConfig.DEFAULTS = {
 	joinCode = true,
 	joinCodeSeconds = 600,
 	readyCountdownSeconds = 5,
+	pingIntervalSeconds = 2,
+	pingLifetimeSeconds = 300, -- a shared waypoint stays until cleared or replaced, up to 5 minutes
 } :: Config
 
 -- numeric keys: { min, max, integer }
@@ -50,6 +54,8 @@ local NUMBER_RULES: { [string]: { number } } = {
 	kickCooldownSeconds = { 0, 86400, 0 },
 	joinCodeSeconds = { 30, 86400, 0 },
 	readyCountdownSeconds = { 0, 60, 0 },
+	pingIntervalSeconds = { 1, 60, 0 },
+	pingLifetimeSeconds = { 5, 3600, 0 },
 }
 
 -- Returns a fresh validated config and a list of problems (empty when all overrides were fine).

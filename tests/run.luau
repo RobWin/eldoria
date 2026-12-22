@@ -1109,6 +1109,17 @@ for _, case in ipairs(require("./shared/PartyConfigCases")) do
 	table.insert(suites, { case = case, subject = partyConfigSubject })
 end
 
+-- HUD rules (pure) and layout health block plus source guards.
+local hudSubject = {
+	rules = loadPure("src/shared/Eldoria/HudRules.luau", "HudRules"),
+	layout = uiLayout,
+	outbox = loadPure("src/shared/Eldoria/PingOutbox.luau", "PingOutbox"),
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/HudRulesCases")) do
+	table.insert(suites, { case = case, subject = hudSubject })
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case

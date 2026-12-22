@@ -110,6 +110,9 @@ UiLayout.NEEDS_BAR_HEIGHT = 16
 UiLayout.NEEDS_GAP = 4
 UiLayout.STAMINA_GAP = 4 -- between the Hunger/Thirst block and the stamina bar
 UiLayout.STAMINA_BAR_HEIGHT = 12
+UiLayout.ICON_COL = 24 -- icon column left of every vitals bar (heart, foot, ...)
+UiLayout.HEALTH_BAR_HEIGHT = 16
+UiLayout.HEALTH_GAP = 6 -- between the stamina bar and the health bar above it
 
 export type Block = { left: number, right: number, bottom: number, top: number }
 
@@ -137,6 +140,7 @@ function UiLayout.hud(
 	needsBottom: number,
 	needsHeight: number,
 	staminaBottom: number,
+	healthBottom: number,
 	blocks: { [string]: Block },
 }
 	local n = math.max(1, math.floor(if finite(count) then count else 1))
@@ -147,6 +151,8 @@ function UiLayout.hud(
 	-- Hunger/Thirst block: absent (height 0, stamina sits at NEEDS_BOTTOM) unless survival is on.
 	local needsHeight = if survival then 2 * UiLayout.NEEDS_BAR_HEIGHT + UiLayout.NEEDS_GAP else 0
 	local staminaBottom = UiLayout.NEEDS_BOTTOM + (if survival then needsHeight + UiLayout.STAMINA_GAP else 0)
+	local healthBottom = staminaBottom + UiLayout.STAMINA_BAR_HEIGHT + UiLayout.HEALTH_GAP
+	local vitalsRight = UiLayout.HUD_LEFT + UiLayout.ICON_COL + UiLayout.NEEDS_BAR_WIDTH
 	local centre = w / 2
 	local blocks: { [string]: Block } = {
 		buttons = {
@@ -157,15 +163,21 @@ function UiLayout.hud(
 		},
 		needs = {
 			left = UiLayout.HUD_LEFT,
-			right = UiLayout.HUD_LEFT + UiLayout.NEEDS_BAR_WIDTH,
+			right = vitalsRight,
 			bottom = UiLayout.NEEDS_BOTTOM,
 			top = UiLayout.NEEDS_BOTTOM + needsHeight,
 		},
 		stamina = {
 			left = UiLayout.HUD_LEFT,
-			right = UiLayout.HUD_LEFT + UiLayout.NEEDS_BAR_WIDTH,
+			right = vitalsRight,
 			bottom = staminaBottom,
 			top = staminaBottom + UiLayout.STAMINA_BAR_HEIGHT,
+		},
+		health = {
+			left = UiLayout.HUD_LEFT,
+			right = vitalsRight,
+			bottom = healthBottom,
+			top = healthBottom + UiLayout.HEALTH_BAR_HEIGHT,
 		},
 		hotbar = {
 			left = centre - hotbarW / 2,
@@ -188,6 +200,7 @@ function UiLayout.hud(
 		needsBottom = UiLayout.NEEDS_BOTTOM,
 		needsHeight = needsHeight,
 		staminaBottom = staminaBottom,
+		healthBottom = healthBottom,
 		blocks = blocks,
 	}
 end

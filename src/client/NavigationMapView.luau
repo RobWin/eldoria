@@ -135,7 +135,8 @@ function MapView.create(parent: Instance, deps)
 	info.TextSize = 13
 	info.TextXAlignment = Enum.TextXAlignment.Left
 	info.TextColor3 = rgb(palette.textDim)
-	info.Text = "Click: waypoint. Right click: clear. Ctrl+click: party ping. M or Esc: close."
+	info.Text =
+		"Click: waypoint (shared with your party). Right click: clear. Ctrl+click: ping only. M, Tab or Esc: close."
 	info.Parent = frame
 
 	-- ===== terrain image (drawn once) =====
@@ -271,7 +272,8 @@ function MapView.create(parent: Instance, deps)
 				entry.pin.Visible = false
 			end
 		end
-		local text = "Click: waypoint. Right click: clear. Ctrl+click: party ping. M or Esc: close."
+		local text =
+			"Click: waypoint (shared with your party). Right click: clear. Ctrl+click: ping only. M, Tab or Esc: close."
 		if deps.getEffective().showDistance and wp ~= nil and state.x ~= nil and state.z ~= nil then
 			text = string.format(
 				"Waypoint: %d studs.   %s",

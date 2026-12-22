@@ -17,6 +17,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local NavigationRules = require(Eldoria:WaitForChild("NavigationRules"))
@@ -28,6 +30,9 @@ local Compass = require(script.Parent:WaitForChild("NavigationCompass"))
 local MapView = require(script.Parent:WaitForChild("NavigationMapView"))
 local NavigationParty = require(Eldoria:WaitForChild("NavigationParty"))
 local NavigationShapes = require(script.Parent:WaitForChild("NavigationShapes"))
+local PartyConfig = require(Eldoria:WaitForChild("PartyConfig"))
+local partyConfig = PartyConfig.resolve(nil)
+local PingOutbox = require(Eldoria:WaitForChild("PingOutbox"))
 
 local player = Players.LocalPlayer
 
@@ -47,6 +52,8 @@ local pings = {} -- [slot] = { x, z, expiresAt } party pings (server-sent, valid
 local pingBearings = {} -- reused per frame
 local mySlot = nil
 local pingRemote: RemoteEvent? = nil
+local outbox = PingOutbox.new(partyConfig.pingIntervalSeconds)
+local outboxTimer: thread? = nil
 local currentRules = NavigationRules.forMode(nil)
 local state = {
 	x = nil,
@@ -79,7 +86,7 @@ task.spawn(function()
 			if message.kind == "ping" then
 				local ok, x, z = NavigationMath.validateWaypoint(realm.extents, message.x, message.z)
 				local life = if type(message.expiresIn) == "number"
-					then math.clamp(message.expiresIn, 1, 120)
+					then math.clamp(message.expiresIn, 1, 3600)
 					else 60
 				if ok then
 					pings[message.slot] = { x = x, z = z, expiresAt = os.clock() + life }
@@ -90,6 +97,7 @@ task.spawn(function()
 				table.clear(pings)
 				table.clear(team)
 				mySlot = nil
+				PingOutbox.reset(outbox)
 			end
 		end)
 	end
@@ -113,6 +121,32 @@ task.spawn(function()
 	end
 end)
 
+-- Every party message (ping or clear, from click, Ctrl+click, right click, Ctrl+right click) goes through one
+-- latest-wins outbox: the server drops any message inside its rate-limit interval.
+local function flushOutbox()
+	outboxTimer = nil
+	local message = PingOutbox.due(outbox, os.clock())
+	if message ~= nil and pingRemote ~= nil then
+		pingRemote:FireServer(message)
+	end
+	local wait = PingOutbox.delay(outbox, os.clock())
+	if wait ~= nil and outboxTimer == nil then
+		outboxTimer = task.delay(wait + 0.05, flushOutbox)
+	end
+end
+local function sendParty(message: any)
+	if pingRemote == nil then
+		return
+	end
+	local now = os.clock()
+	local direct = PingOutbox.submit(outbox, message, now)
+	if direct ~= nil then
+		pingRemote:FireServer(direct) -- intent only; the server validates and rate limits
+	elseif outboxTimer == nil then
+		outboxTimer = task.delay((PingOutbox.delay(outbox, now) or 0) + 0.05, flushOutbox)
+	end
+end
+
 local function expirePings()
 	local now = os.clock()
 	for slot, ping in pairs(pings) do
@@ -121,6 +155,16 @@ local function expirePings()
 		end
 	end
 end
+
+-- Tab opens the map, so the engine player list is switched off (retried: the call can fail early in startup).
+task.spawn(function()
+	for _ = 1, 8 do
+		if pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.PlayerList, false) then
+			return
+		end
+		task.wait(1)
+	end
+end)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "EldoriaNavigation"
@@ -220,14 +264,12 @@ local function build()
 		NavigationShapes = NavigationShapes,
 		onPing = function(x, z)
 			local ok, vx, vz = NavigationMath.validateWaypoint(realm.extents, x, z)
-			if ok and pingRemote ~= nil then
-				pingRemote:FireServer({ x = vx, z = vz }) -- intent only; the server validates and rate limits
+			if ok then
+				sendParty({ x = vx, z = vz })
 			end
 		end,
 		onClearPing = function()
-			if pingRemote ~= nil then
-				pingRemote:FireServer({ clear = true })
-			end
+			sendParty({ clear = true })
 		end,
 		NavigationRealm = NavigationRealm,
 		UiTheme = UiTheme,
@@ -245,10 +287,16 @@ local function build()
 			local ok, vx, vz = NavigationMath.validateWaypoint(realm.extents, x, z)
 			if ok then
 				waypoint = { x = vx, z = vz }
+				if mySlot ~= nil then
+					sendParty({ x = vx, z = vz }) -- the team sees the waypoint too
+				end
 			end
 		end,
 		onClearWaypoint = function()
 			waypoint = nil
+			if mySlot ~= nil then
+				sendParty({ clear = true })
+			end
 		end,
 		onRequestClose = function()
 			if session ~= nil then
@@ -264,9 +312,19 @@ local function build()
 			NavigationShapes = NavigationShapes,
 		})
 		local lastHeading = 0
+		local compassShown = true
 		renderConnection = RunService.RenderStepped:Connect(function()
 			local camera = workspace.CurrentCamera
 			if camera == nil then
+				return
+			end
+			-- The open map covers the top of the screen: hide the compass meanwhile and skip its work.
+			local wantShown = not mapView.isOpen()
+			if wantShown ~= compassShown then
+				compassShown = wantShown
+				compass.setVisible(wantShown)
+			end
+			if not wantShown then
 				return
 			end
 			local look = camera.CFrame.LookVector
@@ -350,6 +408,8 @@ local function build()
 	toggle.Parent = context
 	local toggleBinding = Instance.new("InputBinding")
 	toggleBinding.Parent = toggle
+	local tabBinding = Instance.new("InputBinding") -- Tab opens the map too (player list is disabled below)
+	tabBinding.Parent = toggle
 
 	local function applyKey()
 		local name = player:GetAttribute("EldoriaNavMapKey")
@@ -357,6 +417,10 @@ local function build()
 			return Enum.KeyCode[name :: string]
 		end)
 		toggleBinding.KeyCode = if ok and key ~= nil and type(name) == "string" then key else Enum.KeyCode.M
+		-- No duplicate when the player rebinds the main key to Tab.
+		tabBinding.KeyCode = if toggleBinding.KeyCode == Enum.KeyCode.Tab
+			then Enum.KeyCode.None
+			else Enum.KeyCode.Tab
 	end
 	applyKey()
 	table.insert(connections, player:GetAttributeChangedSignal("EldoriaNavMapKey"):Connect(applyKey))
@@ -372,6 +436,9 @@ local function build()
 	table.insert(
 		connections,
 		toggle.Pressed:Connect(function()
+			if UserInputService:GetFocusedTextBox() ~= nil then
+				return -- typing in chat or another text box: M/Tab must not toggle the map
+			end
 			if mapView.isOpen() then
 				mapView.close()
 			else

@@ -18,7 +18,12 @@ local cases: { Case } = {
 			)
 			assert(c.leaderUnilateralKick == false and c.leaderVoluntaryTransfer == true, "leader powers")
 			assert(
-				c.inviteFriends and c.importRobloxParty and c.joinCode and c.joinCodeSeconds == 600,
+				c.inviteFriends
+					and c.importRobloxParty
+					and c.joinCode
+					and c.joinCodeSeconds == 600
+					and c.pingIntervalSeconds == 2
+					and c.pingLifetimeSeconds == 300,
 				"invite paths"
 			)
 			c.partySize = 1

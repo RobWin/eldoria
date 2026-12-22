@@ -168,6 +168,7 @@ function Compass.create(parent: Instance, NavigationMath, UiTheme, deps)
 	function self.setVisible(visible: boolean)
 		root.Visible = visible
 		centre.Visible = visible
+		distanceLabel.Visible = visible and lastDistance ~= -1
 	end
 
 	-- heading: degrees; bearing: degrees or nil (no waypoint); showDot: rules and waypoint present.
