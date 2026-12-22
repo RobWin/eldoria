@@ -13,7 +13,8 @@
 -- Otherwise start() creates NOTHING: no prompt, no attribute, no connection, no timer. It also stays
 -- inert (with one warning) when the markers do not exist; this module never edits the world.
 --
--- Nothing is saved: the stash is server memory and is lost when the player leaves. The death path
+-- Nothing is saved: the stash is server memory and is lost when the player leaves. In a realm it goes
+-- back to the hub with the player once the run has ended (RealmReturn, Transit, ADR 0024). The death path
 -- is unchanged: the existing death hook drains the inventory into a ground bag and only then calls
 -- handle.markDead. The 60-minute timeout kills the character so that the same path runs.
 --
@@ -30,10 +31,12 @@
 --   destroyTools(player, itemId) -> ()             materialized Tools of an item
 --   resync(player) -> ()                           push the changed inventory to the client
 --   notify(player, text, color?) -> ()
+--   transit -> Transit instance, realm only
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local Adapter = require(Eldoria:WaitForChild("SurvivorCoreAdapter"))
@@ -42,6 +45,7 @@ local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
 local ExpeditionRun = require(script.Parent.ExpeditionRun)
 local ExpeditionStash = require(script.Parent.ExpeditionStash)
 local RealmEntry = require(script.Parent.RealmEntry)
+local RealmReturn = require(script.Parent.RealmReturn)
 local RealmRules = require(script.Parent.RealmRules)
 local RealmWorld = require(script.Parent.RealmWorld)
 local RunController = require(script.Parent.RunController)
@@ -80,6 +84,7 @@ local REFUSAL_TEXT: { [string]: string } = {
 	expired = "The run time is over",
 	nothing_to_extract = "Nothing to extract yet",
 	illegal_state = "Not possible right now",
+	returning = "You are on your way back to the hub",
 }
 
 local CANCEL_TEXT: { [string]: string } = {
@@ -156,14 +161,60 @@ local function realmAnchors(): Anchors?
 	}
 end
 
+local function cancellableDelay(seconds: number, fn: () -> ()): () -> ()
+	local thread = task.delay(seconds, fn)
+	return function()
+		pcall(task.cancel, thread)
+	end
+end
+
 function ExpeditionWorld.start(deps: any): Handle
 	if not PlaceConfig.runSliceEnabled(deps.role, Config.ENABLED) then
 		return inertHandle()
 	end
 	local realm = deps.role == "realm"
+	local stash: any = nil
+	local returns: any = nil
+	if realm and deps.transit then
+		returns = RealmReturn.new({
+			extracted = function(player: any): { [string]: number }
+				return if stash then stash:totals(player) else {}
+			end,
+			dropExtracted = function(player: any)
+				if stash then
+					stash:dropOwner(player)
+				end
+			end,
+			canTravel = function(): boolean
+				return not RunService:IsStudio()
+			end,
+			depart = function(player: any): (boolean, string)
+				return deps.transit.depart(player, PlaceConfig.HUB_PLACE_ID, { persistent = true })
+			end,
+			delay = cancellableDelay,
+			tell = deps.notify,
+		})
+	end
 	local found = if realm then realmAnchors() else studioAnchors()
+	if returns then
+		deps.transit.setHolder({
+			freeze = returns.freeze,
+			release = returns.release,
+			import = function(player: any, items: any, id: string): boolean
+				local ok = returns.import(player, items, id)
+				if found == nil then
+					returns.runEnded(player) -- no run is possible here: straight back
+				end
+				return ok
+			end,
+		})
+	end
 	if found == nil then
-		return inertHandle()
+		local inert = inertHandle()
+		if returns then
+			inert.onLeave = returns.leave
+		end
+		return inert
 	end
 	local anchors: Anchors = found
 	-- The controller sees the effective switch; the shipped constant stays false.
@@ -203,7 +254,7 @@ function ExpeditionWorld.start(deps: any): Handle
 		player:SetAttribute("ExpeditionExtractPos", if info then extractionTarget(player) else nil)
 	end
 
-	local stash = ExpeditionStash.new({
+	stash = ExpeditionStash.new({
 		held = function(player: any)
 			return deps.projection(player)
 		end,
@@ -243,12 +294,7 @@ function ExpeditionWorld.start(deps: any): Handle
 		now = function(): number
 			return workspace:GetServerTimeNow()
 		end,
-		delay = function(seconds: number, fn: () -> ()): () -> ()
-			local thread = task.delay(seconds, fn)
-			return function()
-				pcall(task.cancel, thread)
-			end
-		end,
+		delay = cancellableDelay,
 		newId = function(): string
 			return HttpService:GenerateGUID(false)
 		end,
@@ -286,7 +332,13 @@ function ExpeditionWorld.start(deps: any): Handle
 					local reason = if type(data) == "table" then data.reason else nil
 					text(player, "Extraction cancelled: " .. (CANCEL_TEXT[reason] or "try again"), "yellow")
 				elseif kind == "extracted" then
-					text(player, "Extracted to the TEST stash (not saved, lost when you leave)", "green")
+					text(
+						player,
+						if returns
+							then "Extracted: your loot goes to the settlement chest (not saved)"
+							else "Extracted to the TEST stash (not saved, lost when you leave)",
+						"green"
+					)
 					deps.resync(player)
 				elseif kind == "extract_rejected" then
 					text(player, "Extraction failed: your items stay with you", "red")
@@ -297,6 +349,9 @@ function ExpeditionWorld.start(deps: any): Handle
 					warn("[Expedition] timeout kill failed for " .. player.Name .. "; retrying")
 				end
 				publish(player)
+				if returns and (kind == "extracted" or kind == "dead") then
+					returns.runEnded(player)
+				end
 			end,
 		},
 	})
@@ -377,14 +432,12 @@ function ExpeditionWorld.start(deps: any): Handle
 			end,
 			whenLoaded = deps.whenLoaded,
 			start = function(player: any)
+				if returns and returns.isReturning(player) then
+					return { ok = false, code = "returning" }
+				end
 				return controller:start(player)
 			end,
-			delay = function(seconds: number, fn: () -> ()): () -> ()
-				local thread = task.delay(seconds, fn)
-				return function()
-					pcall(task.cancel, thread)
-				end
-			end,
+			delay = cancellableDelay,
 			refused = function(player: any, code: string)
 				refuse(player, { ok = false, code = code })
 			end,
@@ -420,6 +473,9 @@ function ExpeditionWorld.start(deps: any): Handle
 			publish(player)
 		end,
 		onLeave = function(player: any)
+			if returns then
+				returns.leave(player)
+			end
 			unwatch(player)
 			controller:onLeave(player)
 		end,

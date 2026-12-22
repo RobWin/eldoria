@@ -1,0 +1,1131 @@
+--!strict
+-- Tests of the stash transit between places (ADR 0024): TransitRecord, Transit, RealmReturn, TravelRules
+-- and the travel side of Settlement/SettlementSession. The hub uses the real SettlementSession and the
+-- realm the real RealmReturn; the store, teleport, clock and timers are fakes with scripted faults.
+-- After every scenario the number of usable copies of the stash is checked.
+type Case = { name: string, run: (any) -> () }
+
+local HUB = 88476492267325
+local ELVES = 125591122962083
+local USER = 7
+
+local function eq(got: any, want: any, message: string)
+	assert(got == want, message .. ": got " .. tostring(got) .. ", want " .. tostring(want))
+end
+
+local function deepCopy(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local out = {}
+	for key, entry in pairs(value) do
+		out[key] = deepCopy(entry)
+	end
+	return out
+end
+
+-- Virtual time with threads: sleep yields until advance() reaches the wake-up time.
+local function newWorld(): any
+	local w: any = { t = 1000, timers = {}, store = {}, faults = {}, updates = 0, hung = {} }
+	function w.at(seconds: number, fn: () -> ()): () -> ()
+		local timer = { at = w.t + seconds, fn = fn, live = true }
+		table.insert(w.timers, timer)
+		return function()
+			timer.live = false
+		end
+	end
+	function w.spawn(fn: () -> ())
+		local ok, err = coroutine.resume(coroutine.create(fn))
+		assert(ok, tostring(err))
+	end
+	function w.sleep(seconds: number)
+		local thread = coroutine.running()
+		w.at(seconds, function()
+			local ok, err = coroutine.resume(thread)
+			assert(ok, tostring(err))
+		end)
+		coroutine.yield()
+	end
+	function w.advance(seconds: number)
+		local target = w.t + seconds
+		while true do
+			local best: number? = nil
+			for index, timer in ipairs(w.timers) do
+				if timer.at <= target and (best == nil or timer.at < w.timers[best].at) then
+					best = index
+				end
+			end
+			if best == nil then
+				break
+			end
+			local timer = table.remove(w.timers, best) :: any
+			w.t = math.max(w.t, timer.at)
+			if timer.live then
+				timer.fn()
+			end
+		end
+		w.t = target
+	end
+	-- One fault per call from w.faults (a list, or w.allFail): "error" nothing written, "applied" written
+	-- and then raised, "hang" waits for w.unhang(), false = works. The transform runs twice, as allowed.
+	function w.update(key: string, transform: (any) -> any): any
+		w.updates += 1
+		local fault = w.allFail or table.remove(w.faults, 1)
+		if fault == "hang" then
+			table.insert(w.hung, coroutine.running())
+			coroutine.yield()
+		elseif fault == "error" then
+			error("store down")
+		end
+		transform(deepCopy(w.store[key]))
+		local value = transform(deepCopy(w.store[key]))
+		if value ~= nil then
+			w.store[key] = deepCopy(value)
+		end
+		if fault == "applied" then
+			error("timeout after the write")
+		end
+		return deepCopy(value)
+	end
+	function w.unhang()
+		local threads = w.hung
+		w.hung = {}
+		for _, thread in ipairs(threads) do
+			local ok, err = coroutine.resume(thread)
+			assert(ok, tostring(err))
+		end
+	end
+	return w
+end
+
+-- One server with its own Transit. teleportMode: "ok", "throw" or "hang".
+local function newServer(ctx: any, w: any, placeId: number, serverId: string): any
+	local s: any = { present = {}, sent = {}, notes = {}, warnings = {}, teleportMode = "ok", studio = false }
+	local ids = 0
+	s.transit = ctx.Transit.new({
+		store = { update = w.update },
+		teleport = {
+			send = function(player: any, destination: number, reserve: boolean, nonce: string)
+				if s.teleportMode == "throw" then
+					error("teleport refused")
+				end
+				table.insert(
+					s.sent,
+					{ player = player, placeId = destination, reserve = reserve, nonce = nonce }
+				)
+				if s.teleportMode == "hang" then
+					coroutine.yield()
+				end
+			end,
+		},
+		clock = function()
+			return w.t
+		end,
+		delay = w.at,
+		spawn = w.spawn,
+		sleep = w.sleep,
+		newId = function()
+			ids += 1
+			return serverId .. "-id" .. ids
+		end,
+		serverId = serverId,
+		placeId = placeId,
+		userId = function(player: any)
+			return player.userId
+		end,
+		isPresent = function(player: any)
+			return s.present[player] == true
+		end,
+		canTeleport = function()
+			return not s.studio
+		end,
+		isKnownItem = function(itemId: string)
+			return ctx.items.Get(itemId) ~= nil
+		end,
+		isValidRace = function(race: string)
+			return race == "Elf"
+		end,
+		getRace = function()
+			return "Elf"
+		end,
+		notify = function(_player: any, text: string)
+			table.insert(s.notes, text)
+		end,
+		warn = function(text: string)
+			table.insert(s.warnings, text)
+		end,
+	})
+	function s.lastNonce(): string
+		return s.sent[#s.sent].nonce
+	end
+	return s
+end
+
+local function newHub(ctx: any, w: any, serverId: string?): any
+	local s = newServer(ctx, w, HUB, serverId or "hub1")
+	s.inv = {}
+	s.session = ctx.Session.new(ctx.Settlement, ctx.items.Get, {
+		projection = function()
+			return table.clone(s.inv)
+		end,
+		remove = function(_: any, id: string, n: number)
+			local left = (s.inv[id] or 0) - n
+			s.inv[id] = if left > 0 then left else nil
+			return true
+		end,
+		grant = function(_: any, id: string, n: number)
+			if s.onGrant then
+				s.onGrant()
+			end
+			s.inv[id] = (s.inv[id] or 0) + n
+			return true
+		end,
+		isLoaded = function()
+			return true
+		end,
+		alive = function()
+			return true
+		end,
+		inRange = function()
+			return true
+		end,
+		isStudio = function()
+			return false
+		end,
+		depositRule = function(id: string)
+			return ctx.items.Get(id) ~= nil and table.find(ctx.starterTools, id) == nil
+		end,
+		clock = function()
+			return w.t
+		end,
+		warn = function(text: string)
+			table.insert(s.warnings, text)
+		end,
+	})
+	s.holder = {
+		freeze = s.session.freeze,
+		release = s.session.release,
+		import = function(player: any, stash: any, id: string)
+			s.session.join(player)
+			return s.session.import(player, stash, id)
+		end,
+	}
+	function s.join(player: any)
+		s.present[player] = true
+		s.session.join(player)
+	end
+	function s.leave(player: any)
+		s.present[player] = nil
+		s.transit.leave(player)
+		s.session.leave(player)
+	end
+	local ops = 0
+	function s.request(player: any, kind: string, itemId: string, quantity: number): any
+		w.advance(1)
+		ops += 1
+		local view = s.session.view(player)
+		return s.session.handle(player, {
+			kind = kind,
+			opId = "op" .. ops,
+			expectedRevision = if view then view.revision else 0,
+			itemId = itemId,
+			quantity = quantity,
+		})
+	end
+	function s.wood(player: any): number
+		local view = s.session.view(player)
+		for _, entry in ipairs(if view then view.stash else {}) do
+			if entry.itemId == "Wood" then
+				return entry.count
+			end
+		end
+		return 0
+	end
+	-- Wood a player can really take out now (0 while the chest is frozen).
+	function s.usable(player: any): number
+		local held = s.wood(player)
+		if held == 0 then
+			return 0
+		end
+		local before = s.inv.Wood or 0
+		if not s.request(player, "withdraw", "Wood", 1).ok then
+			return 0
+		end
+		assert(s.request(player, "deposit", "Wood", 1).ok and (s.inv.Wood or 0) == before, "put back")
+		return held
+	end
+	function s.depart(player: any): (boolean, string)
+		local ok, code = false, "no answer"
+		w.spawn(function()
+			ok, code = s.transit.depart(player, ELVES, { reserve = true })
+		end)
+		return ok, code
+	end
+	return s
+end
+
+local function newRealm(ctx: any, w: any): any
+	local s = newServer(ctx, w, ELVES, "realm1")
+	s.extracted = {}
+	s.returns = ctx.RealmReturn.new({
+		extracted = function(player: any)
+			return s.extracted[player] or {}
+		end,
+		dropExtracted = function(player: any)
+			s.extracted[player] = nil
+		end,
+		canTravel = function()
+			return not s.studio
+		end,
+		depart = function(player: any)
+			return s.transit.depart(player, HUB, { persistent = true })
+		end,
+		-- Like task.delay: the callback runs in its own thread and may yield.
+		delay = function(seconds: number, fn: () -> ())
+			return w.at(seconds, function()
+				w.spawn(fn)
+			end)
+		end,
+		tell = function(_player: any, text: string)
+			table.insert(s.notes, text)
+		end,
+	})
+	s.holder = s.returns
+	s.transit.setHolder(s.holder)
+	function s.join(player: any)
+		s.present[player] = true
+	end
+	function s.leave(player: any)
+		s.present[player] = nil
+		s.returns.leave(player)
+		s.transit.leave(player)
+		s.extracted[player] = nil
+	end
+	return s
+end
+
+local function newPlayer(): any
+	return { userId = USER }
+end
+
+local function arrive(w: any, server: any, player: any, nonce: any): any
+	local result: any = nil
+	w.spawn(function()
+		result = server.transit.arrive(player, nonce, 4)
+	end)
+	return function(): any
+		return result
+	end
+end
+
+-- A hub with one player who stored 30 Wood.
+local function hubWithWood(ctx: any): (any, any, any)
+	local w = newWorld()
+	local hub = newHub(ctx, w)
+	hub.transit.setHolder(hub.holder)
+	local player = newPlayer()
+	hub.join(player)
+	assert(hub.session.import(player, { Wood = 30 }, "seed"), "seed")
+	eq(hub.usable(player), 30, "seeded chest")
+	return w, hub, player
+end
+
+-- The player object of the next server after a teleport left `from`.
+local function moveTo(from: any, to: any, player: any): any
+	local arrived = newPlayer()
+	from.leave(player)
+	to.join(arrived)
+	return arrived
+end
+
+local cases: { Case } = {
+	{
+		name = "transit record: build copies and bounds the stash and refuses unknown items",
+		run = function(ctx)
+			local R = ctx.Record
+			local function known(id: string): boolean
+				return ctx.items.Get(id) ~= nil
+			end
+			local function build(stash: any): (any, any)
+				return R.build({
+					userId = USER,
+					nonce = "n",
+					destinationPlaceId = ELVES,
+					issuedAt = 1,
+					race = "Elf",
+					stash = stash,
+				}, known)
+			end
+			local stash = { Wood = 3 }
+			local record = build(stash)
+			stash.Wood = 9
+			eq(record.stash.Wood, 3, "own copy")
+			for _, bad in
+				ipairs({
+					{ Wood = 0 },
+					{ Wood = -1 },
+					{ Wood = 1.5 },
+					{ Wood = 0 / 0 },
+					{ Wood = math.huge },
+					{ NoSuchItem = 1 },
+					{ [1] = 1 },
+				} :: { any })
+			do
+				assert(build(bad) == nil, "a malformed stash is refused")
+			end
+			local many = {}
+			for i = 1, R.MAX_ENTRIES + 1 do
+				many["i" .. i] = 1
+			end
+			assert(R.checkStash(many) ~= nil, "entry bound")
+			-- A stash of the whole catalog must fit, otherwise a player could be stuck with it.
+			local all = {}
+			for id in pairs(ctx.items.Items) do
+				all[id] = R.MAX_COUNT
+			end
+			assert(build(all) ~= nil, "the whole catalog fits into one record")
+		end,
+	},
+	{
+		name = "transit record: every mismatch, a tombstone and an expired record are refused",
+		run = function(ctx)
+			local R = ctx.Record
+			local base = R.build({
+				userId = USER,
+				nonce = "n",
+				destinationPlaceId = ELVES,
+				issuedAt = 1000,
+				stash = {},
+			}, function()
+				return true
+			end)
+			local function refusal(change: any?, expected: any?): any
+				local record = table.clone(base)
+				for key, value in pairs(change or {}) do
+					record[key] = value
+				end
+				local want = { userId = USER, placeId = ELVES, nonce = "n", now = 1010 }
+				for key, value in pairs(expected or {}) do
+					want[key] = value
+				end
+				return R.refusal(record, want)
+			end
+			eq(refusal(), nil, "valid")
+			eq(refusal(nil, { nonce = "x" }), "wrong_nonce", "nonce")
+			eq(refusal(nil, { userId = 8 }), "wrong_user", "user")
+			eq(refusal(nil, { placeId = HUB }), "wrong_place", "place")
+			eq(refusal(nil, { now = 1000 + R.TTL_SECONDS }), nil, "last second")
+			eq(refusal(nil, { now = 1001 + R.TTL_SECONDS }), "expired", "too old")
+			eq(refusal({ claimedBy = "s" }), "already_claimed", "tombstone")
+			eq(refusal({ stash = { Wood = -1 } }), "malformed", "stash")
+			eq(refusal({ v = 2 }), "malformed", "version")
+			eq(R.refusal(nil, {}), "absent", "absent")
+			assert(not R.isNonce(nil) and not R.isNonce("") and not R.isNonce(string.rep("x", 51)), "nonce")
+		end,
+	},
+	{
+		name = "transit: hub to realm and back carries the stash exactly once, with the extracted loot",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			local ok, code = hub.depart(player)
+			assert(ok and code == "departing", "accepted")
+			eq(#hub.sent, 1, "one teleport")
+			assert(hub.sent[1].reserve and hub.sent[1].placeId == ELVES, "own realm server")
+			eq(hub.usable(player), 0, "the chest is locked while travelling")
+			local realm = newRealm(ctx, w)
+			local traveller = moveTo(hub, realm, player)
+			local result = arrive(w, realm, traveller, hub.lastNonce())()
+			assert(result.status == "claimed" and result.race == "Elf", "claimed with race")
+			eq(realm.returns.freeze(traveller).Wood, 30, "held in the realm")
+
+			realm.extracted[traveller] = { Wood = 5, Stone = 2 }
+			realm.returns.runEnded(traveller)
+			realm.returns.runEnded(traveller) -- double event
+			assert(realm.returns.isReturning(traveller), "no new run meanwhile")
+			w.advance(10)
+			eq(#realm.sent, 1, "one return")
+			assert(realm.sent[1].placeId == HUB and not realm.sent[1].reserve, "public hub")
+			local hub2 = newHub(ctx, w, "hub2")
+			hub2.transit.setHolder(hub2.holder)
+			local back = moveTo(realm, hub2, traveller)
+			eq(arrive(w, hub2, back, realm.lastNonce())().status, "claimed", "claimed in the hub")
+			eq(hub2.usable(back), 35, "chest plus loot")
+			w.advance(1000)
+			eq(hub2.usable(back), 35, "nothing arrives later")
+		end,
+	},
+	{
+		name = "transit: a death keeps the arrived stash; an empty stash travels too",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.depart(player)
+			local realm = newRealm(ctx, w)
+			local traveller = moveTo(hub, realm, player)
+			arrive(w, realm, traveller, hub.lastNonce())
+			realm.returns.runEnded(traveller) -- died: nothing extracted
+			w.advance(10)
+			eq(w.store[tostring(USER)].stash.Wood, 30, "the arrived stash goes back")
+
+			local direct = newPlayer()
+			local realm2 = newRealm(ctx, w)
+			realm2.join(direct)
+			eq(arrive(w, realm2, direct, nil)().status, "none", "a normal join")
+			realm2.returns.runEnded(direct)
+			w.advance(10)
+			eq(next(w.store[tostring(USER)].stash), nil, "empty stash")
+		end,
+	},
+	{
+		name = "transit: every failed departure of the hub restores the chest exactly once",
+		run = function(ctx)
+			local faults: { [string]: (any, any, any) -> () } = {
+				["store refuses the write"] = function(w, hub, player)
+					w.faults = { "error" }
+					hub.depart(player)
+					eq(#hub.sent, 0, "no teleport without a record")
+				end,
+				["the write lands but the call fails"] = function(w, hub, player)
+					w.faults = { "applied" }
+					hub.depart(player)
+					eq(#hub.sent, 0, "no teleport without a confirmed record")
+				end,
+				["TeleportAsync raises and TeleportInitFailed follows"] = function(_, hub, player)
+					hub.teleportMode = "throw"
+					hub.depart(player)
+					hub.transit.teleportFailed(player, nil, "again")
+				end,
+				["TeleportInitFailed fires twice"] = function(_, hub, player)
+					hub.depart(player)
+					hub.transit.teleportFailed(player, hub.lastNonce(), "flooded")
+					hub.transit.teleportFailed(player, hub.lastNonce(), "flooded")
+				end,
+				["nothing happens until the watchdog"] = function(w, hub, player)
+					hub.depart(player)
+					w.advance(27)
+					eq(hub.usable(player), 0, "still locked")
+				end,
+				["TeleportAsync never returns"] = function(_, hub, player)
+					hub.teleportMode = "hang"
+					hub.depart(player)
+				end,
+				["reclaim answers with an error after it was applied"] = function(w, hub, player)
+					w.faults = { false, "applied" } :: { any }
+					hub.depart(player)
+					hub.transit.teleportFailed(player, hub.lastNonce(), "failed")
+				end,
+			}
+			for name, fault in pairs(faults) do
+				local w, hub, player = hubWithWood(ctx)
+				local released = 0
+				local release = hub.holder.release
+				hub.holder.release = function(p: any, travelled: boolean)
+					released += 1
+					release(p, travelled)
+				end
+				fault(w, hub, player)
+				w.advance(60)
+				eq(released, 1, name .. ": one unfreeze")
+				eq(hub.usable(player), 30, name .. ": chest restored")
+				-- The old nonce is dead: a teleport that still completes brings no second copy.
+				if #hub.sent > 0 then
+					local realm = newRealm(ctx, w)
+					local late = newPlayer()
+					realm.join(late)
+					eq(arrive(w, realm, late, hub.lastNonce())().status, "already_claimed", name .. ": late")
+					eq(next(realm.returns.freeze(late)), nil, name .. ": no second copy")
+					assert(#realm.notes == 1, name .. ": the player is told")
+				end
+				-- And the next departure works.
+				hub.teleportMode = "ok"
+				assert(hub.depart(player), name .. ": departs again")
+			end
+		end,
+	},
+	{
+		name = "transit: while the reclaim cannot be confirmed the chest stays locked until the record expired",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.depart(player)
+			local nonce = hub.lastNonce()
+			w.allFail = "error"
+			hub.transit.teleportFailed(player, nonce, "failed")
+			w.advance(ctx.Record.TTL_SECONDS)
+			eq(hub.usable(player), 0, "still locked at the end of the record's life")
+			w.advance(ctx.Transit.EXPIRY_MARGIN_SECONDS + 31)
+			eq(hub.usable(player), 30, "unlocked after expiry")
+			w.allFail = nil
+			local realm = newRealm(ctx, w)
+			local late = newPlayer()
+			realm.join(late)
+			eq(arrive(w, realm, late, nonce)().status, "expired", "the old record is worthless by then")
+		end,
+	},
+	{
+		name = "transit: if the destination claimed first, a failed departure never gives the chest back",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.depart(player)
+			local realm = newRealm(ctx, w)
+			local traveller = newPlayer()
+			realm.join(traveller)
+			eq(arrive(w, realm, traveller, hub.lastNonce())().status, "claimed", "late but valid arrival")
+			hub.transit.teleportFailed(player, hub.lastNonce(), "reported too late")
+			w.advance(400)
+			eq(hub.wood(player), 0, "the source copy is gone")
+			eq(realm.returns.freeze(traveller).Wood, 30, "one copy, in the realm")
+		end,
+	},
+	{
+		name = "transit: a write that lands after the watchdog reclaimed is fenced off",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			w.faults = { "hang" }
+			hub.depart(player)
+			w.advance(35)
+			eq(hub.usable(player), 30, "restored by the watchdog")
+			w.unhang()
+			eq(#hub.sent, 0, "the late write starts no teleport")
+			assert(w.store[tostring(USER)].claimedBy ~= nil, "the tombstone stays")
+			eq(hub.usable(player), 30, "still one copy")
+		end,
+	},
+	{
+		name = "transit: replay, wrong place, wrong nonce, wrong user and expiry are rejected; a claim is single",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.depart(player)
+			local nonce = hub.lastNonce()
+			hub.leave(player)
+			local other = newHub(ctx, w, "hub2")
+			other.transit.setHolder(other.holder)
+			local realm = newRealm(ctx, w)
+			local function try(server: any, joinNonce: any, userId: number?): string
+				local p = newPlayer()
+				p.userId = userId or USER
+				server.join(p)
+				local status = arrive(w, server, p, joinNonce)().status
+				if status ~= "claimed" then
+					eq(next(server.holder.freeze(p)), nil, "nothing was imported")
+				end
+				return status
+			end
+			eq(try(other, nonce), "wrong_place", "place")
+			eq(try(realm, "guess"), "wrong_nonce", "nonce")
+			eq(try(realm, nonce, 8), "absent", "another user has another key")
+			eq(try(realm, { nonce }), "none", "garbage in the teleport data")
+			eq(try(realm, nonce), "claimed", "refusals did not consume it")
+			eq(try(realm, nonce), "already_claimed", "replay")
+
+			local w2, hub2, player2 = hubWithWood(ctx)
+			hub2.depart(player2)
+			hub2.leave(player2)
+			w2.advance(ctx.Record.TTL_SECONDS + 1)
+			local realm2 = newRealm(ctx, w2)
+			local late = newPlayer()
+			realm2.join(late)
+			eq(arrive(w2, realm2, late, hub2.lastNonce())().status, "expired", "expired")
+		end,
+	},
+	{
+		name = "transit: one join claims once; a double departure and other refusals change nothing",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.studio = true
+			local updates = w.updates
+			local ok, code = hub.depart(player)
+			eq(ok, false, "refused in Studio")
+			eq(code, "studio", "Studio code")
+			eq(w.updates, updates, "Studio refuses before the store")
+			eq(hub.usable(player), 30, "nothing locked")
+			hub.studio = false
+			assert(hub.depart(player), "first")
+			ok, code = hub.depart(player)
+			assert(not ok, "second")
+			eq(code, "travelling", "second")
+			eq(#hub.sent, 1, "one teleport")
+			hub.transit.teleportFailed(player, "another nonce", "stale event")
+			assert(hub.transit.isTravelling(player), "an event of another departure is ignored")
+
+			local realm = newRealm(ctx, w)
+			local traveller = moveTo(hub, realm, player)
+			eq(arrive(w, realm, traveller, hub.lastNonce())().status, "claimed", "first arrival")
+			eq(arrive(w, realm, traveller, hub.lastNonce())().status, "repeated", "second arrival")
+			eq(realm.returns.freeze(traveller).Wood, 30, "imported once")
+
+			local bare = newHub(ctx, w, "hub3")
+			bare.join(player)
+			ok, code = bare.depart(player)
+			assert(not ok, "no owner of the stash yet")
+			eq(code, "not_ready", "no owner of the stash yet")
+		end,
+	},
+	{
+		name = "transit: leaving at any point of a departure restores and rewrites nothing",
+		run = function(ctx)
+			for _, step in ipairs({ "storing", "teleporting", "recovering" }) do
+				local w, hub, player = hubWithWood(ctx)
+				if step == "storing" then
+					w.faults = { "hang" }
+				elseif step == "recovering" then
+					w.faults = { false, "error" } :: { any }
+				end
+				hub.depart(player)
+				if step == "recovering" then
+					hub.transit.teleportFailed(player, hub.lastNonce(), "failed")
+				end
+				local updates = w.updates
+				hub.leave(player)
+				w.unhang()
+				w.advance(1000)
+				eq(w.updates, updates, step .. ": no store call after the leave")
+				eq(#hub.sent, if step == "storing" then 0 else 1, step .. ": no late teleport")
+				hub.join(player)
+				eq(hub.wood(player), 0, step .. ": the chest is not restored")
+			end
+		end,
+	},
+	{
+		name = "transit: a return that fails is retried with the same nonce and the stash is kept",
+		run = function(ctx)
+			local w = newWorld()
+			local realm = newRealm(ctx, w)
+			local player = newPlayer()
+			realm.join(player)
+			realm.extracted[player] = { Wood = 12 }
+			w.faults = { "error", "applied", false } :: { any }
+			realm.teleportMode = "throw"
+			realm.returns.runEnded(player)
+			w.advance(40)
+			eq(#realm.sent, 0, "no teleport yet")
+			eq(realm.returns.freeze(player).Wood, 12, "kept in the realm")
+			assert(#realm.notes >= 3, "the player is told about every failure")
+			realm.teleportMode = "ok"
+			w.advance(31)
+			eq(#realm.sent, 1, "retried")
+			-- The teleport is slow: the watchdog tries again, then the FIRST teleport completes.
+			w.advance(70)
+			assert(#realm.sent >= 2, "watchdog retry")
+			eq(realm.sent[1].nonce, realm.lastNonce(), "one nonce for the whole trip")
+			local hub = newHub(ctx, w)
+			hub.transit.setHolder(hub.holder)
+			local back = moveTo(realm, hub, player)
+			eq(arrive(w, hub, back, realm.sent[1].nonce)().status, "claimed", "late teleport still counts")
+			eq(hub.usable(back), 12, "one copy")
+			w.advance(1000)
+			eq(hub.usable(back), 12, "still one copy")
+		end,
+	},
+	{
+		name = "transit: a very long outage does not let the returning stash expire",
+		run = function(ctx)
+			local w = newWorld()
+			local realm = newRealm(ctx, w)
+			local player = newPlayer()
+			realm.join(player)
+			realm.extracted[player] = { Wood = 12 }
+			realm.teleportMode = "throw"
+			realm.returns.runEnded(player)
+			w.advance(5000)
+			realm.teleportMode = "ok"
+			w.advance(31)
+			local hub = newHub(ctx, w)
+			hub.transit.setHolder(hub.holder)
+			local back = moveTo(realm, hub, player)
+			eq(arrive(w, hub, back, realm.lastNonce())().status, "claimed", "fresh record")
+			eq(hub.usable(back), 12, "complete")
+		end,
+	},
+	{
+		name = "transit: a retry after the hub already claimed does not send the stash a second time",
+		run = function(ctx)
+			local w = newWorld()
+			local realm = newRealm(ctx, w)
+			local player = newPlayer()
+			realm.join(player)
+			realm.extracted[player] = { Wood = 12 }
+			realm.returns.runEnded(player)
+			w.advance(5)
+			local hub = newHub(ctx, w)
+			hub.transit.setHolder(hub.holder)
+			local back = newPlayer()
+			hub.join(back)
+			eq(arrive(w, hub, back, realm.lastNonce())().status, "claimed", "claimed")
+			w.advance(100) -- the realm still sees the player and retries
+			eq(next(realm.returns.freeze(player)), nil, "the realm copy is gone")
+			assert(realm.lastNonce() ~= realm.sent[1].nonce, "a new, empty trip")
+			eq(next(w.store[tostring(USER)].stash), nil, "nothing is sent twice")
+			eq(hub.usable(back), 12, "one copy")
+		end,
+	},
+	{
+		name = "transit arrival: a claim that was applied but raised is recognised and delivered once",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.depart(player)
+			local realm = newRealm(ctx, w)
+			local traveller = moveTo(hub, realm, player)
+			w.faults = { "applied" }
+			local result = arrive(w, realm, traveller, hub.lastNonce())
+			w.advance(2)
+			eq(result().status, "claimed", "recognised by its claimant")
+			eq(realm.returns.freeze(traveller).Wood, 30, "delivered once")
+		end,
+	},
+	{
+		name = "transit arrival: a slow store does not block the join and still delivers later",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.depart(player)
+			local hubNonce = hub.lastNonce()
+			local realm = newRealm(ctx, w)
+			local traveller = moveTo(hub, realm, player)
+			w.faults = { "hang" }
+			local result = arrive(w, realm, traveller, hubNonce)
+			w.advance(5)
+			eq(result().status, "pending", "the join goes on")
+			realm.returns.runEnded(traveller)
+			w.advance(5)
+			eq(#realm.sent, 0, "no departure before the stash is here")
+			w.unhang()
+			eq(realm.returns.freeze(traveller).Wood, 30, "late delivery")
+			w.advance(5)
+			eq(#realm.sent, 1, "now the return starts")
+			eq(w.store[tostring(USER)].stash.Wood, 30, "with the stash")
+		end,
+	},
+	{
+		name = "transit arrival: a dead store means a normal join, a warning and an untouched record",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.depart(player)
+			local realm = newRealm(ctx, w)
+			local traveller = moveTo(hub, realm, player)
+			w.allFail = "error"
+			local result = arrive(w, realm, traveller, hub.lastNonce())
+			w.advance(20)
+			eq(result().status, "pending", "bounded wait")
+			assert(#realm.notes >= 1 and #realm.warnings >= 1, "told and logged")
+			eq(next(realm.returns.freeze(traveller)), nil, "nothing invented")
+			assert(w.store[tostring(USER)].claimedBy == nil, "the record is left to expire")
+		end,
+	},
+	{
+		name = "transit arrival: the stash waits for the settlement chest; leaving first drops it",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.depart(player)
+			w.store[tostring(USER)].destinationPlaceId = HUB
+			local nonce = hub.lastNonce()
+			hub.leave(player)
+			local late = newHub(ctx, w, "hub2") -- no holder yet
+			local arrived = newPlayer()
+			late.present[arrived] = true
+			eq(arrive(w, late, arrived, nonce)().status, "claimed", "claimed before the chest exists")
+			late.transit.setHolder(late.holder)
+			eq(late.usable(arrived), 30, "handed over")
+			late.transit.setHolder(late.holder)
+			eq(late.usable(arrived), 30, "only once")
+			late.leave(arrived)
+			late.transit.setHolder(late.holder)
+			late.session.join(arrived)
+			eq(late.wood(arrived), 0, "nothing after a leave")
+		end,
+	},
+	{
+		name = "transit arrival: items this server does not know are reported, the rest arrives",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.depart(player)
+			w.store[tostring(USER)].stash.FutureItem = 2
+			w.store[tostring(USER)].race = "Dragon"
+			local realm = newRealm(ctx, w)
+			local traveller = moveTo(hub, realm, player)
+			local result = arrive(w, realm, traveller, hub.lastNonce())()
+			assert(result.status == "claimed" and result.race == nil, "an unknown race is ignored")
+			local stash = realm.returns.freeze(traveller)
+			assert(stash.Wood == 30 and stash.FutureItem == nil, "known items only")
+			assert(#realm.notes == 1 and #realm.warnings == 1, "never silently")
+		end,
+	},
+	{
+		name = "realm return: leaving cancels it, an import counts once, Studio keeps the stash",
+		run = function(ctx)
+			local w = newWorld()
+			local realm = newRealm(ctx, w)
+			local player = newPlayer()
+			realm.join(player)
+			realm.returns.import(player, { Wood = 4 }, "a")
+			realm.returns.import(player, { Wood = 4 }, "a")
+			eq(realm.returns.freeze(player).Wood, 4, "one import per id")
+			realm.returns.release(player, false)
+			eq(realm.returns.freeze(player).Wood, 4, "a failed departure keeps it")
+			realm.studio = true
+			realm.returns.runEnded(player)
+			assert(not realm.returns.isReturning(player), "Studio: the next run may start")
+			eq(realm.returns.freeze(player).Wood, 4, "kept in Studio")
+			realm.studio = false
+			realm.returns.runEnded(player)
+			realm.leave(player)
+			w.advance(100)
+			assert(#realm.sent == 0 and w.updates == 0, "nothing after a leave")
+		end,
+	},
+	{
+		name = "settlement import: may exceed the capacity, then refuses deposits until it fits again",
+		run = function(ctx)
+			local s = ctx.Settlement
+			local catalog = function(id: string): any
+				return if id == "Rare"
+					then { maxStack = 1 }
+					elseif id == "Wood" then { maxStack = 10 }
+					else nil
+			end
+			local base = s.normalize(nil)
+			local first = s.import(base, { Rare = 22, Wood = 5 }, "a", catalog)
+			assert(first.ok and #base.stash.instances == 0, "input untouched")
+			local section = first.section
+			assert(#section.stash.instances == 23 and section.stash.overflow == true, "over the capacity")
+			assert(s.validate(section) and section.revision == 1, "a valid section")
+			local again = s.import(section, { Rare = 22, Wood = 5 }, "a", catalog)
+			assert(again.ok and again.replayed and #again.section.stash.instances == 23, "one import per id")
+			local rules = { securedItems = { Wood = true } }
+			local function deposit(op: string): any
+				local request =
+					{ opId = op, expectedRevision = section.revision, itemId = "Wood", quantity = 1 }
+				return s.deposit({ Wood = 1 }, section, request, catalog, rules)
+			end
+			eq(deposit("d1").reason, "stash-full", "refused although a Wood stack has room")
+			local request = { opId = "w", expectedRevision = section.revision, itemId = "Rare", quantity = 3 }
+			section = s.withdraw({}, section, request, catalog).section
+			assert(#section.stash.instances == 20 and section.stash.overflow == nil, "fits again")
+			assert(deposit("d2").ok, "accepted")
+
+			-- Room never runs out for a valid import, and bad input changes nothing.
+			local huge = s.import(base, { Rare = 100000, Wood = 7 }, "b", catalog)
+			local total = 0
+			for _, instance in ipairs(huge.section.stash.instances) do
+				total += instance.quantity
+			end
+			eq(total, 100007, "nothing is cut off")
+			for _, bad in ipairs({ { Rare = -1 }, { Rare = 0.5 }, { Nope = 1 }, "x" } :: { any }) do
+				assert(not s.import(base, bad, "c", catalog).ok, "refused")
+			end
+			local malformed = s.normalize(nil)
+			malformed.stash.overflow = "yes"
+			assert(not s.validate(malformed), "overflow is true or absent")
+		end,
+	},
+	{
+		name = "settlement session: a frozen chest refuses every request; imports wait for the end",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.inv.Wood = 5
+			local stash = hub.session.freeze(player)
+			eq(stash.Wood, 30, "copy")
+			stash.Wood = 1
+			for _, kind in ipairs({ "deposit", "withdraw", "upgrade", "refresh" }) do
+				eq(hub.request(player, kind, "Wood", 1).code, "travelling", kind)
+			end
+			local second, code = hub.session.freeze(player)
+			assert(second == nil and code == "travelling", "no second snapshot")
+			hub.session.import(player, { Wood = 7 }, "x")
+			eq(hub.wood(player), 30, "waits")
+			hub.session.release(player, true)
+			hub.session.release(player, false)
+			eq(hub.wood(player), 7, "the travelled content is gone, the import is there")
+
+			-- An import during a running withdrawal is not overwritten by its result.
+			hub.onGrant = function()
+				local none, busy = hub.session.freeze(player)
+				assert(none == nil and busy == "busy", "no snapshot of a running operation")
+				hub.session.import(player, { Wood = 10 }, "y")
+			end
+			assert(hub.request(player, "withdraw", "Wood", 2).ok, "withdraw")
+			eq(hub.wood(player), 15, "7 - 2 + 10")
+			assert(w.updates == 0, "no store access")
+			eq(hub.session.freeze(newPlayer()), nil, "unknown player")
+		end,
+	},
+	{
+		name = "settlement session: the hub stores every item except the starter tools of each join",
+		run = function(ctx)
+			local _, hub, player = hubWithWood(ctx)
+			hub.inv = { WolfPelt = 2 }
+			for _, itemId in ipairs(ctx.starterTools) do
+				hub.inv[itemId] = 2
+			end
+			local view = hub.session.view(player)
+			assert(view.depositEnabled and #view.depositable == 1, "only the pelt is offered")
+			for _, itemId in ipairs(ctx.starterTools) do
+				eq(hub.request(player, "deposit", itemId, 1).code, "deposit-not-enabled", itemId)
+			end
+			assert(hub.request(player, "deposit", "WolfPelt", 2).ok, "pelt")
+		end,
+	},
+	{
+		name = "travel rules: gate distance and every reason to refuse a departure",
+		run = function(ctx)
+			local T = ctx.TravelRules
+			eq(T.boxDistance(1, 1, 1, 10, 10, 10), 0, "inside")
+			eq(T.boxDistance(8, 0, 9, 10, 10, 10), 5, "outside")
+			local facts: any = {
+				destination = ELVES,
+				loaded = true,
+				alive = true,
+				distance = 3,
+				range = 10,
+				race = "Elf",
+				worn = 0,
+				extra = 0,
+			}
+			eq(T.departureRefusal(facts), nil, "allowed")
+			for code, change in
+				pairs({
+					no_destination = { "destination" },
+					not_loaded = { "loaded", false } :: { any },
+					dead = { "alive", false } :: { any },
+					out_of_range = { "distance", 11 } :: { any },
+					no_race = { "race" },
+					worn_equipment = { "worn", 1 } :: { any },
+					not_empty = { "extra", 1 } :: { any },
+				} :: any)
+			do
+				local bad: any = table.clone(facts)
+				bad[change[1]] = change[2]
+				eq(T.departureRefusal(bad), code, code)
+				assert(T.MESSAGES[code], code .. " has a message")
+			end
+			local broken: any = table.clone(facts)
+			broken.distance = 0 / 0
+			eq(T.departureRefusal(broken), "out_of_range", "NaN")
+			broken.distance = nil
+			eq(T.departureRefusal(broken), "out_of_range", "no character")
+		end,
+	},
+	{
+		name = "load gate: settle runs before Ready, only for a loaded player, and a leave applies nothing",
+		run = function(ctx)
+			local G = ctx.LoadGate
+			local function run(read: () -> any, settle: (any, number) -> ()): (string, { string })
+				local gate = G.new({ isStudio = false })
+				local ticket = gate.begin(USER)
+				local log = {}
+				local outcome = G.run(gate, USER, ticket, {
+					schedule = function() end,
+					deadlineSeconds = 6,
+					getAsync = read,
+					sleep = function() end,
+					now = function()
+						return 0
+					end,
+					isPresent = function()
+						return true
+					end,
+					settle = function()
+						table.insert(log, "settle")
+						settle(gate, ticket)
+					end,
+					publish = function(state: string)
+						table.insert(log, state)
+					end,
+					apply = function()
+						table.insert(log, "apply")
+						return { ok = true, fired = { inventory = false, race = false, equipped = 0 } }
+					end,
+					noSavedData = function() end,
+					onFailed = function() end,
+				})
+				return outcome, log
+			end
+			local function nothing(): any
+				return nil
+			end
+			local _, log = run(nothing, function() end)
+			eq(table.concat(log, ","), "Loading,settle,apply,Ready", "order")
+			_, log = run(nothing, function()
+				error("transit broke")
+			end)
+			eq(table.concat(log, ","), "Loading,settle,apply,Ready", "a raise does not block the join")
+			_, log = run(function()
+				error("read failed")
+			end, function() end)
+			eq(table.concat(log, ","), "Loading,Failed", "a failed load claims nothing")
+			local outcome, left = run(nothing, function(gate, ticket)
+				gate.release(USER, ticket)
+			end)
+			assert(outcome == "cancelled" and table.concat(left, ",") == "Loading,settle", "left meanwhile")
+
+			local sentRace: any = nil
+			local saved: any = { Race = "Orc" }
+			local deps = {
+				label = "p",
+				warn = function() end,
+				fireRace = function(race: any)
+					sentRace = race
+				end,
+				isValidRace = function()
+					return true
+				end,
+				setHasSavedRace = function() end,
+			}
+			assert(G.applyLoadedProfile(saved, deps, "Elf").ok, "travelled race wins")
+			eq(sentRace, "Elf", "travelled race wins")
+			eq(saved.Race, "Orc", "the stored record is not changed")
+			assert(G.applyLoadedProfile(nil, deps, "Elf").ok, "also without a record")
+			eq(sentRace, "Elf", "also without a record")
+			assert(G.applyLoadedProfile(saved, deps).ok, "else the stored race")
+			eq(sentRace, "Orc", "else the stored race")
+		end,
+	},
+	{
+		name = "transit wiring: MemoryStore only, nonce-only teleport data, gated by role, no restore on leave",
+		run = function(ctx)
+			local world = ctx.read("src/server/TransitWorld.luau")
+			local function has(text: string, needle: string): boolean
+				return string.find(text, needle, 1, true) ~= nil
+			end
+			assert(has(world, 'local MAP_NAME = "EldoriaTransit_v1"'), "map name")
+			assert(has(world, "options:SetTeleportData({ nonce = nonce })"), "only the nonce travels openly")
+			assert(has(world, "Players.PlayerRemoving:Connect(instance.leave)"), "leave only forgets")
+			assert(has(world, "return not RunService:IsStudio()"), "Studio never teleports")
+			for _, path in ipairs({
+				"src/server/TransitWorld.luau",
+				"src/server/Transit.luau",
+				"src/server/TransitRecord.luau",
+				"src/server/HubGates.luau",
+				"src/server/RealmReturn.luau",
+			}) do
+				local text = ctx.read(path)
+				for _, banned in ipairs({ "DataStoreService", "SetAsync", "BindToClose", "RemoteEvent" }) do
+					assert(not has(text, banned), path .. " must not use " .. banned)
+				end
+			end
+			local saves = ctx.read("src/server/EldoriaPersistence.server.luau")
+			assert(
+				has(saves, "if placeBoot.transit then require(script.Parent.TransitWorld) else nil"),
+				"the sandbox never loads the transit"
+			)
+			local server = ctx.read("src/server/EldoriaServer.server.luau")
+			assert(
+				has(server, 'if placeBoot.role == "hub" then\n\trequire(script.Parent.HubGates).start('),
+				"gates only in the hub"
+			)
+			assert(has(server, 'transit = if placeBoot.role == "realm" then'), "return only from a realm")
+			local settlement = ctx.read("src/server/EldoriaSettlement.server.luau")
+			assert(has(settlement, "if placeBoot.transit then"), "the chest travels only in the hub")
+			assert(has(settlement, "depositRule = if placeBoot.openDeposits"), "sandbox deposits unchanged")
+			local gates = ctx.read("src/server/HubGates.luau")
+			local checkAt = string.find(gates, "TravelRules.departureRefusal(", 1, true)
+			local departAt = string.find(gates, "transit.depart(", 1, true)
+			assert(checkAt and departAt and checkAt < departAt, "server checks before the departure")
+			assert(not has(gates, "Instance.new"), "gates are authored in Studio")
+			local expedition = ctx.read("src/server/ExpeditionWorld.luau")
+			assert(
+				has(expedition, "if returns and returns.isReturning(player) then"),
+				"no run while returning"
+			)
+		end,
+	},
+}
+
+return cases

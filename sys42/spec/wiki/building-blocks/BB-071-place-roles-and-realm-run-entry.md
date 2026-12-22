@@ -6,7 +6,7 @@ status: draft
 created: 2026-12-22
 updated: 2026-12-22
 sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
-related: ["[[BB-031-expedition-and-settlement-progression]]", "[[BB-015-loot-chests-and-resource-pickups]]"]
+related: ["[[BB-031-expedition-and-settlement-progression]]", "[[BB-015-loot-chests-and-resource-pickups]]", "[[BB-072-stash-transit-between-places]]"]
 tags: ["building-block","extraction","current-architecture"]
 parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[FR-101-expedition-and-extraction-loop]]", "[[FR-103-expedition-loot-state-and-extraction-resolution]]"]
@@ -25,7 +25,7 @@ superseded-by:
 
 ## Interfaces
 
-Offers `PlaceConfig.role`, `boot`, `realmOf` and `runSliceEnabled`; the server scripts and the expedition and settlement clients read them at start. `RealmRules` (pure) chooses spawn points and samples; `RealmEntry` (injected ports) owns the order hold, stream, place, wait for load, start; `RealmWorld` reads the Studio markers and moves characters; `GroundProbe` holds the downward raycasts shared with the loot chests. `ExpeditionWorld` composes them with the run controller.
+Offers `PlaceConfig.role`, `boot`, `realmOf`, `gateDestination` and `runSliceEnabled`; the server scripts and the expedition and settlement clients read them at start. `RealmRules` (pure) chooses spawn points and samples; `RealmEntry` (injected ports) owns the order hold, stream, place, wait for load, start; `RealmWorld` reads the Studio markers and moves characters; `GroundProbe` holds the downward raycasts shared with the loot chests. `ExpeditionWorld` composes them with the run controller.
 
 ## Quality / Performance
 
@@ -33,4 +33,4 @@ A respawn, death or leave during a yield abandons the old attempt and frees the 
 
 ## Open issues
 
-Teleport between places, transit storage, hub gates and aborting a run do not exist yet. Extracted loot stays in server memory and is lost on leave.
+Aborting a run does not exist yet. The way to a realm and back is [[BB-072-stash-transit-between-places]]. Extracted loot stays in server memory until the return and is lost on leave.

@@ -15,6 +15,9 @@ export type Boot = {
 	starterKitOnly: boolean, -- join default holds the starter tools and nothing else
 	savedInventory: boolean, -- apply the read-only v1 inventory and equipped tools
 	savedPosition: boolean, -- apply the v1 position (a Greenvale coordinate)
+	pickups: boolean, -- hard-coded Greenvale item pickups
+	transit: boolean, -- the stash travels between places (ADR 0024)
+	openDeposits: boolean, -- the settlement chest takes every item except starter tools
 }
 
 local PlaceConfig = {}
@@ -38,6 +41,9 @@ local BOOT: { [Role]: Boot } = {
 		starterKitOnly = false,
 		savedInventory = true,
 		savedPosition = true,
+		pickups = true,
+		transit = false,
+		openDeposits = false,
 	}),
 	hub = table.freeze({
 		role = "hub" :: Role,
@@ -46,8 +52,11 @@ local BOOT: { [Role]: Boot } = {
 		prototype = false,
 		greenvaleEnemies = false,
 		starterKitOnly = true,
-		savedInventory = true,
+		savedInventory = false, -- it would come back on every hub join, next to the stash that travelled
 		savedPosition = false,
+		pickups = false,
+		transit = true,
+		openDeposits = true,
 	}),
 	realm = table.freeze({
 		role = "realm" :: Role,
@@ -58,6 +67,9 @@ local BOOT: { [Role]: Boot } = {
 		starterKitOnly = true,
 		savedInventory = false, -- a realm run always starts with the starter kit only
 		savedPosition = false,
+		pickups = false,
+		transit = true,
+		openDeposits = false,
 	}),
 }
 
@@ -69,6 +81,15 @@ function PlaceConfig.realmOf(placeId: any): string?
 		end
 	end
 	return nil
+end
+
+-- Destination of a hub gate from its two authored attributes: the place id only when it is the one
+-- listed for that realm name, else nil.
+function PlaceConfig.gateDestination(realm: any, placeId: any): number?
+	if type(realm) ~= "string" or type(placeId) ~= "number" then
+		return nil
+	end
+	return if PlaceConfig.realmOf(placeId) == realm then placeId else nil
 end
 
 function PlaceConfig.role(placeId: any, gameId: any): Role

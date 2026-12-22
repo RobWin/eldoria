@@ -40,7 +40,7 @@ Bei Abweichungen den Output-Auszug, die Schrittnummer und die Mengen vorher und 
 
 ## Abweichung von den Anforderungen
 
-Eigentlich darf nur gesicherte Beute eingelagert werden. Da es noch keinen Extraktionsablauf gibt, gelten Wood, Stone, Herb (Anzeigename Glowfern), IronOre, Moonpetal und Glowcap als gesichert, und zwar **nur in Studio** (`STUDIO_TEST_SECURED_ITEMS` in `SettlementSession.luau`). Auf einem veröffentlichten Server wird jedes Einlagern abgelehnt.
+Eigentlich darf nur gesicherte Beute eingelagert werden. Da es noch keinen Extraktionsablauf gibt, gelten Wood, Stone, Herb (Anzeigename Glowfern), IronOre, Moonpetal und Glowcap als gesichert, und zwar **nur in Studio** (`STUDIO_TEST_SECURED_ITEMS` in `SettlementSession.luau`). Auf einem veröffentlichten Server wird jedes Einlagern abgelehnt. Ausnahme ist der Hub-Place (`PlaceConfig`, Rolle `hub`): dort nimmt die Truhe jeden Gegenstand außer den Starterwerkzeugen an, und der Inhalt reist mit dem Spieler in ein Reich und zurück ([ADR 0024](../adr/0024-temporary-transit-store-between-places.md)).
 
 ## Nicht abgedeckt
 

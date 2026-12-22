@@ -8,6 +8,7 @@
 	  remove(player, itemId, n), grant(player, itemId, n) -> (ok, code)
 	  isLoaded(player), alive(player), inRange(player), isStudio() -> boolean
 	  clock() -> seconds, warn(text)
+	  depositRule(itemId) -> boolean (optional)     which items may be stored in this place
 	No port function may yield. Every port call runs under pcall.
 
 	Commit protocol
@@ -25,7 +26,12 @@
 
 	DEVIATION from "only secured loot may be deposited" (#1/#3): there is no extraction loop yet, so
 	STUDIO_TEST_SECURED_ITEMS counts as secured, and ONLY while isStudio() is true. Everywhere else
-	every deposit is refused.
+	every deposit is refused. A port with depositRule replaces that rule (the hub place, ADR 0024).
+
+	Travel (ADR 0024): freeze(player) hands out a copy of the content and refuses every request until
+	release(player, travelled). travelled = true empties the chest, because the content now belongs to
+	another server. import(player, stash, id) adds an arrived stash, at most once per id, also above
+	the capacity; during an operation or a freeze it waits for the end.
 
 	Lifetime: a section exists from join(player) to leave(player). It must not outlive the player: the
 	inventory reloads from the stored record on rejoin, so a kept stash would duplicate items.
@@ -53,6 +59,7 @@ local MESSAGES: { [string]: string } = {
 	refreshed = "",
 	partial = "Only part of the items could be moved.",
 	busy = "Please wait a moment.",
+	travelling = "The chest is locked while you are travelling.",
 	["rate-limited"] = "Please wait a moment.",
 	["not-loaded"] = "Your inventory is not loaded yet.",
 	dead = "You cannot do that while dead.",
@@ -82,7 +89,7 @@ end
 -- settlement = the Settlement module, getItem = ItemData.Get, port = see the header.
 function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any): any
 	local session: any = {}
-	-- [player] = { section, busy, readyAt }; created by join, dropped by leave. An operation keeps
+	-- [player] = { section, busy, frozen, pending, readyAt }; created by join, dropped by leave. An operation keeps
 	-- its own record, so one that is still running at leave cannot bring a section back.
 	local records: { [any]: any } = {}
 
@@ -127,11 +134,30 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		return math.clamp(delta, 0, n), if callOk then code else nil
 	end
 
-	local function policy(): any
-		if is("isStudio") then
-			return { securedItems = SettlementSession.STUDIO_TEST_SECURED_ITEMS }
+	local function depositsEnabled(): boolean
+		return port.depositRule ~= nil or is("isStudio")
+	end
+
+	local function depositAllowed(itemId: string): boolean
+		if port.depositRule ~= nil then
+			return is("depositRule", itemId)
+		end
+		return SettlementSession.STUDIO_TEST_SECURED_ITEMS[itemId] == true and is("isStudio")
+	end
+
+	local function policy(itemId: string): any
+		if depositAllowed(itemId) then
+			return { securedItems = { [itemId] = true } }
 		end
 		return nil -- Settlement answers 'deposit-not-enabled'
+	end
+
+	local function stashTotals(section: any): { [string]: number }
+		local totals: { [string]: number } = {}
+		for _, instance in ipairs(section.stash.instances) do
+			totals[instance.itemId] = (totals[instance.itemId] or 0) + instance.quantity
+		end
+		return totals
 	end
 
 	local function withQuantity(request: any, quantity: number): any
@@ -143,7 +169,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 	-- Every operation returns (ok, code, lost?).
 	local function deposit(player: any, record: any, request: any, inventory: any): (boolean, string, any?)
 		local base = record.section
-		local rules = policy()
+		local rules = policy(request.itemId)
 		local plan = settlement.deposit(inventory, base, request, getItem, rules)
 		if not plan.ok then
 			return false, plan.reason
@@ -267,10 +293,6 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			return nil
 		end
 		local section = record.section
-		local totals: { [string]: number } = {}
-		for _, instance in ipairs(section.stash.instances) do
-			totals[instance.itemId] = (totals[instance.itemId] or 0) + instance.quantity
-		end
 		local function sorted(counts: { [string]: number }): { any }
 			local list = {}
 			for itemId, count in pairs(counts) do
@@ -281,11 +303,10 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			end)
 			return list
 		end
-		local depositEnabled = is("isStudio")
 		local depositable: { [string]: number } = {}
-		if depositEnabled then
-			for itemId in pairs(SettlementSession.STUDIO_TEST_SECURED_ITEMS) do
-				depositable[itemId] = inventory[itemId]
+		for itemId, count in pairs(inventory) do
+			if depositAllowed(itemId) then
+				depositable[itemId] = count
 			end
 		end
 		local cost = settlement.UPGRADE_COSTS[section.workbenchLevel]
@@ -301,11 +322,11 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			workbenchLevel = section.workbenchLevel,
 			maxLevel = settlement.MAX_LEVEL,
 			cost = costList,
-			stash = sorted(totals),
+			stash = sorted(stashTotals(section)),
 			stacks = #section.stash.instances,
 			capacity = section.stash.capacity,
 			depositable = sorted(depositable),
-			depositEnabled = depositEnabled,
+			depositEnabled = depositsEnabled(),
 		}
 	end
 
@@ -388,6 +409,23 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		return operations[request.kind](player, record, request, inventory)
 	end
 
+	-- Applies waiting imports once nothing else holds the section.
+	local function applyImports(record: any)
+		if record.busy or record.frozen then
+			return
+		end
+		local pending = record.pending
+		record.pending = {}
+		for _, entry in ipairs(pending) do
+			local result = settlement.import(record.section, entry.stash, entry.id, getItem)
+			if result.ok then
+				record.section = result.section
+			else
+				warnText("import refused, items lost: " .. tostring(result.reason))
+			end
+		end
+	end
+
 	-- One client request: { kind = "deposit" | "withdraw" | "upgrade" | "refresh", opId,
 	-- expectedRevision, itemId, quantity }. Never raises.
 	function session.handle(player: any, raw: any): any
@@ -397,6 +435,9 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		end
 		if record.busy then
 			return answer(player, raw, false, "busy", nil, true)
+		end
+		if record.frozen then
+			return answer(player, raw, false, "travelling")
 		end
 		local clockOk, now = pcall(port.clock)
 		if not clockOk or type(now) ~= "number" or now < record.readyAt then
@@ -415,6 +456,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			return run(player, record, request)
 		end)
 		record.busy = false
+		applyImports(record)
 		if not callOk then
 			warnText("request failed: " .. tostring(ok))
 			return answer(player, raw, false, "internal-error")
@@ -424,8 +466,55 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 
 	function session.join(player: any)
 		if records[player] == nil then
-			records[player] = { section = settlement.normalize(nil), busy = false, readyAt = -math.huge }
+			records[player] = {
+				section = settlement.normalize(nil),
+				busy = false,
+				frozen = false,
+				pending = {},
+				readyAt = -math.huge,
+			}
 		end
+	end
+
+	-- Copy of the content for a departure, or (nil, code). Nothing can change it until release.
+	function session.freeze(player: any): ({ [string]: number }?, string?)
+		local record = records[player]
+		if record == nil then
+			return nil, "not_ready"
+		elseif record.busy then
+			return nil, "busy"
+		elseif record.frozen then
+			return nil, "travelling"
+		end
+		record.frozen = true
+		return stashTotals(record.section), nil
+	end
+
+	function session.release(player: any, travelled: boolean)
+		local record = records[player]
+		if record == nil or not record.frozen then
+			return
+		end
+		if travelled then
+			local section = settlement.normalize(record.section)
+			section.stash.instances = {}
+			section.stash.overflow = nil
+			section.revision += 1
+			record.section = section
+		end
+		record.frozen = false
+		applyImports(record)
+	end
+
+	-- true = stored now or queued for the end of the running operation or freeze.
+	function session.import(player: any, stash: { [string]: number }, id: string): boolean
+		local record = records[player]
+		if record == nil then
+			return false
+		end
+		table.insert(record.pending, { stash = table.clone(stash), id = id })
+		applyImports(record)
+		return true
 	end
 
 	function session.leave(player: any)

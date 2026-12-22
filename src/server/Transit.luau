@@ -1,0 +1,441 @@
+--!strict
+-- Pure protocol that carries a player's stash between places (ADR 0024). No Roblox services: store,
+-- teleport, clock, timers and the owner of the stash (the "holder") are injected.
+--
+-- One rule decides everything: a stash is usable at most once. The source FREEZES its copy, writes a
+-- record under a fresh nonce and teleports with the nonce only. Whoever first turns the record into a
+-- tombstone (store.update is atomic) owns the stash: the destination on arrival, or the source after a
+-- failed departure. A tombstone is never claimable, and a write under a tombstoned nonce is refused, so
+-- a late write cannot revive a record.
+--
+--   * Hub (default): a failed departure reclaims the record and only then unfreezes. If the store
+--     cannot answer, the copy stays frozen until the record has expired for certain.
+--   * Realm (persistent): the stash is not usable there anyway, so nothing is reclaimed. The same nonce
+--     is written again and the teleport is retried; an earlier teleport that completes late still
+--     arrives with a valid nonce.
+--   * leave() forgets the player and touches neither the store nor the stash.
+--
+-- deps = {
+--   store = { update(key, transform) -> value? },  -- may yield or throw; transform(current) returns the
+--                                                     new value or nil to cancel, and may run repeatedly
+--   teleport = { send(player, placeId, reserve, nonce) },  -- may yield or throw
+--   clock() -> epoch seconds, delay(seconds, fn) -> cancel, spawn(fn), sleep(seconds), newId() -> string,
+--   serverId, placeId, userId(player) -> number, isPresent(player) -> boolean, canTeleport() -> boolean,
+--   isKnownItem(id), isValidRace(id), getRace(player) -> string?, notify(player, text, color), warn(text),
+-- }
+-- holder (setHolder), none of these may yield:
+--   freeze(player) -> (stash?, code?)     copy of the content, which cannot change until release
+--   release(player, travelled)            unfreeze; travelled = the content now belongs elsewhere
+--   import(player, stash, id) -> boolean  adds an arrived stash, at most once per id
+
+local TransitRecord = require(script.Parent.TransitRecord)
+
+export type Arrival = { status: string, race: string? }
+
+type Trip = {
+	nonce: string,
+	destination: number,
+	reserve: boolean,
+	persistent: boolean,
+	stash: TransitRecord.Stash,
+	attempt: number,
+	state: "storing" | "teleporting" | "recovering",
+	stored: boolean, -- a write was confirmed
+	issuedAt: number,
+	cancelTimer: (() -> ())?,
+}
+type ArrivalEntry = { done: boolean, status: string, race: string? }
+
+local Transit = {}
+
+Transit.WATCHDOG_SECONDS = 30
+Transit.DEPART_COOLDOWN_SECONDS = 2
+Transit.ARRIVAL_ATTEMPTS = 4
+Transit.EXPIRY_MARGIN_SECONDS = 30 -- clock difference between two servers
+Transit.RETRY_SECONDS = table.freeze({ 5, 10, 20, 30 })
+local POLL_SECONDS = 0.1
+
+function Transit.new(deps: any): any
+	local self: any = {}
+	local holder: any = nil
+	local trips: { [any]: Trip } = {}
+	local arrivals: { [any]: ArrivalEntry } = {}
+	local lastDepart: { [any]: number } = {}
+	local buffered: { [any]: { { stash: TransitRecord.Stash, id: string } } } = {}
+
+	local function keyOf(player: any): string
+		return tostring(deps.userId(player))
+	end
+
+	local function retrySeconds(failures: number): number
+		return Transit.RETRY_SECONDS[math.min(failures, #Transit.RETRY_SECONDS)]
+	end
+
+	local function setTimer(trip: Trip, cancel: (() -> ())?)
+		if trip.cancelTimer then
+			trip.cancelTimer()
+		end
+		trip.cancelTimer = cancel
+	end
+
+	-- "ok", "taken" (this nonce already has a tombstone) or "error" (unknown whether it was written).
+	local function write(key: string, record: TransitRecord.Record): string
+		local fenced = false
+		local ok, value = pcall(deps.store.update, key, function(current: any): any
+			fenced = type(current) == "table" and current.nonce == record.nonce and current.claimedBy ~= nil
+			return if fenced then nil else record
+		end)
+		if not ok then
+			return "error"
+		elseif fenced then
+			return "taken"
+		end
+		return if value ~= nil then "ok" else "error"
+	end
+
+	-- Atomic claim. judge(current) returns the value to turn into a tombstone, or (nil, refusal). A claim
+	-- that was applied although the call failed is recognised by its claimant and answered again.
+	local function claim(
+		key: string,
+		nonce: string,
+		claimant: string,
+		judge: (any) -> (any, string?)
+	): (string, any)
+		local outcome = "error"
+		local ok, value = pcall(deps.store.update, key, function(current: any): any
+			if type(current) == "table" and current.nonce == nonce and current.claimedBy == claimant then
+				outcome = "claimed"
+				return current
+			end
+			local base, reason = judge(current)
+			if base == nil then
+				outcome = reason or "malformed"
+				return nil
+			end
+			local tombstone = table.clone(base)
+			tombstone.claimedBy = claimant
+			outcome = "claimed"
+			return tombstone
+		end)
+		if not ok or (outcome == "claimed" and value == nil) then
+			return "error", nil
+		end
+		return outcome, value
+	end
+
+	local attempt: (player: any, trip: Trip) -> ()
+
+	local function finish(player: any, trip: Trip, travelled: boolean)
+		setTimer(trip, nil)
+		trips[player] = nil
+		holder.release(player, travelled)
+		if travelled then
+			deps.warn("the stash of a failed departure was already claimed elsewhere")
+			deps.notify(player, "Your settlement chest already travelled ahead.", "red")
+		else
+			deps.notify(player, "The journey failed. Your settlement chest is available again.", "yellow")
+		end
+	end
+
+	-- Hub: take the own record back; unfreeze only when nobody else can claim it any more.
+	local function reclaim(player: any, trip: Trip)
+		local claimant = deps.serverId .. ":source:" .. trip.nonce
+		local failures = 0
+		while trips[player] == trip do
+			local status = claim(keyOf(player), trip.nonce, claimant, function(current: any): (any, string?)
+				if type(current) == "table" and current.nonce == trip.nonce then
+					if current.claimedBy ~= nil then
+						return nil, "taken"
+					end
+					return current, nil
+				end
+				if current ~= nil and trip.stored then
+					return nil, "taken" -- replaced by a newer record, so ours was used
+				end
+				-- Never written or already gone: the tombstone also stops a write that lands late.
+				return { v = TransitRecord.VERSION, nonce = trip.nonce }, nil
+			end)
+			if trips[player] ~= trip then
+				return
+			end
+			if status == "claimed" then
+				finish(player, trip, false)
+				return
+			elseif status == "taken" then
+				finish(player, trip, true)
+				return
+			end
+			local expiry = trip.issuedAt + TransitRecord.TTL_SECONDS + Transit.EXPIRY_MARGIN_SECONDS
+			if deps.clock() >= expiry then
+				finish(player, trip, false)
+				return
+			end
+			failures += 1
+			if failures == 1 then
+				deps.notify(
+					player,
+					"The journey failed. Your settlement chest stays locked for up to six minutes while it is checked.",
+					"yellow"
+				)
+			end
+			deps.sleep(retrySeconds(failures))
+		end
+	end
+
+	local function isActive(player: any, trip: Trip, number: number): boolean
+		return trips[player] == trip and trip.attempt == number and trip.state ~= "recovering"
+	end
+
+	-- At most once per attempt: a teleport error, TeleportInitFailed and the watchdog may all fire.
+	local function fail(player: any, trip: Trip, number: number, reason: string)
+		if not isActive(player, trip, number) then
+			return
+		end
+		trip.state = "recovering"
+		setTimer(trip, nil)
+		deps.warn("departure failed: " .. reason)
+		if not trip.persistent then
+			deps.spawn(function()
+				reclaim(player, trip)
+			end)
+			return
+		end
+		deps.notify(
+			player,
+			"The way back to the hub failed; trying again. Your secured loot is kept as long as you stay.",
+			"yellow"
+		)
+		setTimer(
+			trip,
+			deps.delay(retrySeconds(number), function()
+				trip.cancelTimer = nil
+				if trips[player] == trip then
+					attempt(player, trip)
+				end
+			end)
+		)
+	end
+
+	local function recordOf(player: any, trip: Trip): (TransitRecord.Record?, string?)
+		return TransitRecord.build({
+			userId = deps.userId(player),
+			nonce = trip.nonce,
+			destinationPlaceId = trip.destination,
+			issuedAt = deps.clock(),
+			race = deps.getRace(player),
+			stash = trip.stash,
+		}, deps.isKnownItem)
+	end
+
+	function attempt(player: any, trip: Trip)
+		trip.attempt += 1
+		trip.state = "storing"
+		local number = trip.attempt
+		setTimer(
+			trip,
+			deps.delay(Transit.WATCHDOG_SECONDS, function()
+				trip.cancelTimer = nil
+				fail(player, trip, number, "no departure in time")
+			end)
+		)
+		local record, reason = recordOf(player, trip)
+		if record == nil then
+			fail(player, trip, number, tostring(reason))
+			return
+		end
+		trip.issuedAt = record.issuedAt
+		local status = write(keyOf(player), record)
+		if not isActive(player, trip, number) then
+			return -- left, or the watchdog already gave this attempt up
+		end
+		if status == "taken" and trip.persistent then
+			-- The stash arrived elsewhere although the player is still here: never send it twice.
+			deps.warn("the stash of a return trip was already claimed; continuing without it")
+			holder.release(player, true)
+			trip.stash = {}
+			trip.nonce = deps.newId()
+		end
+		if status ~= "ok" then
+			fail(player, trip, number, "transit store: " .. status)
+			return
+		end
+		trip.stored = true
+		trip.state = "teleporting"
+		local ok, err = pcall(deps.teleport.send, player, trip.destination, trip.reserve, trip.nonce)
+		if not ok then
+			fail(player, trip, number, tostring(err))
+		end
+	end
+
+	-- options: reserve (own server), persistent (see the header). Returns (accepted, code). May yield; the
+	-- outcome of an accepted departure is reported to the player, not to the caller.
+	function self.depart(player: any, destination: number, options: any): (boolean, string)
+		if not deps.isPresent(player) then
+			return false, "left"
+		elseif trips[player] ~= nil then
+			return false, "travelling"
+		elseif arrivals[player] ~= nil and not arrivals[player].done then
+			return false, "arriving"
+		elseif holder == nil then
+			return false, "not_ready"
+		elseif not deps.canTeleport() then
+			return false, "studio"
+		end
+		local now = deps.clock()
+		if lastDepart[player] ~= nil and now - lastDepart[player] < Transit.DEPART_COOLDOWN_SECONDS then
+			return false, "cooldown"
+		end
+		local stash, code = holder.freeze(player)
+		if stash == nil then
+			return false, code or "not_ready"
+		end
+		lastDepart[player] = now
+		local trip: Trip = {
+			nonce = deps.newId(),
+			destination = destination,
+			reserve = options.reserve == true,
+			persistent = options.persistent == true,
+			stash = stash,
+			attempt = 0,
+			state = "storing",
+			stored = false,
+			issuedAt = now,
+			cancelTimer = nil,
+		}
+		local record, reason = recordOf(player, trip)
+		if record == nil then
+			holder.release(player, false)
+			deps.warn("departure refused: " .. tostring(reason))
+			return false, "invalid"
+		end
+		trips[player] = trip
+		attempt(player, trip)
+		return true, "departing"
+	end
+
+	-- TeleportInitFailed; nonce is nil when the event carries no teleport data.
+	function self.teleportFailed(player: any, nonce: string?, reason: string)
+		local trip = trips[player]
+		if trip and trip.state == "teleporting" and (nonce == nil or nonce == trip.nonce) then
+			fail(player, trip, trip.attempt, reason)
+		end
+	end
+
+	local function deliver(player: any, stash: TransitRecord.Stash, id: string)
+		if holder == nil then
+			buffered[player] = buffered[player] or {}
+			table.insert(buffered[player], { stash = stash, id = id })
+			return
+		end
+		local ok, imported = pcall(holder.import, player, stash, id)
+		if not ok or imported ~= true then
+			deps.warn("an arrived stash could not be stored: " .. tostring(imported))
+			deps.notify(player, "Your settlement chest arrived but could not be opened.", "red")
+		end
+	end
+
+	-- The owner of the stash in this place. Arrivals before this call were kept and are handed over now.
+	function self.setHolder(newHolder: any)
+		holder = newHolder
+		local waiting = buffered
+		buffered = {}
+		for player, list in pairs(waiting) do
+			for _, entry in ipairs(list) do
+				deliver(player, entry.stash, entry.id)
+			end
+		end
+	end
+
+	local function resolve(player: any, entry: ArrivalEntry, nonce: string)
+		local claimant = deps.serverId .. ":arrival:" .. deps.newId()
+		local status: string, record: any = "error", nil
+		for try = 1, Transit.ARRIVAL_ATTEMPTS do
+			status, record = claim(keyOf(player), nonce, claimant, function(current: any): (any, string?)
+				local refusal = TransitRecord.refusal(current, {
+					userId = deps.userId(player),
+					placeId = deps.placeId,
+					nonce = nonce,
+					now = deps.clock(),
+				})
+				if refusal then
+					return nil, refusal
+				end
+				return current, nil
+			end)
+			if status ~= "error" or arrivals[player] ~= entry then
+				break
+			end
+			if try < Transit.ARRIVAL_ATTEMPTS then
+				deps.sleep(try)
+			end
+		end
+		if arrivals[player] ~= entry then
+			if status == "claimed" then
+				deps.warn("a player left while the stash arrived; it is lost")
+			end
+			return
+		end
+		entry.status = status
+		if status ~= "claimed" then
+			entry.done = true
+			deps.warn("arrival without a stash: " .. status)
+			deps.notify(player, "Your settlement chest could not be brought along (" .. status .. ").", "red")
+			return
+		end
+		if record.race ~= nil and deps.isValidRace(record.race) then
+			entry.race = record.race
+		end
+		local known, unknown = TransitRecord.partition(record.stash, deps.isKnownItem)
+		deliver(player, known, nonce)
+		entry.done = true
+		for itemId, count in pairs(unknown) do
+			deps.warn("arrived item is unknown here and lost: " .. count .. "x " .. itemId)
+			deps.notify(player, "Lost on the way (unknown item): " .. count .. "x " .. itemId, "red")
+		end
+	end
+
+	-- Once per join, with the nonce from the join data (untrusted). Yields for at most waitSeconds; a
+	-- claim that answers later is still delivered, only its race is not applied any more.
+	function self.arrive(player: any, nonce: any, waitSeconds: number): Arrival
+		if arrivals[player] ~= nil then
+			return { status = "repeated", race = nil }
+		end
+		local entry: ArrivalEntry = { done = false, status = "pending", race = nil }
+		arrivals[player] = entry
+		if not TransitRecord.isNonce(nonce) then
+			entry.done = true
+			entry.status = "none"
+			return { status = "none", race = nil }
+		end
+		deps.spawn(function()
+			resolve(player, entry, nonce)
+		end)
+		local deadline = deps.clock() + waitSeconds
+		while not entry.done and arrivals[player] == entry and deps.clock() < deadline do
+			deps.sleep(POLL_SECONDS)
+		end
+		if not entry.done and arrivals[player] == entry then
+			deps.notify(player, "Your settlement chest is still on its way.", "yellow")
+		end
+		return { status = entry.status, race = entry.race }
+	end
+
+	function self.isTravelling(player: any): boolean
+		return trips[player] ~= nil
+	end
+
+	function self.leave(player: any)
+		local trip = trips[player]
+		if trip then
+			setTimer(trip, nil)
+		end
+		trips[player] = nil
+		arrivals[player] = nil
+		lastDepart[player] = nil
+		buffered[player] = nil
+	end
+
+	return self
+end
+
+return Transit

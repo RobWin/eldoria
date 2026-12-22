@@ -16,9 +16,11 @@ local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 if not require(Eldoria:WaitForChild("PlaceConfig")).boot(game.PlaceId, game.GameId).settlementChest then
 	return
 end
+local placeBoot = require(Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local Settlement = require(Eldoria:WaitForChild("Settlement"))
 local SettlementSession = require(Eldoria:WaitForChild("SettlementSession"))
+local StarterTools = require(Eldoria:WaitForChild("SurvivorCoreAdapter")).STARTER_TOOLS
 local WorldGrantRules = require(Eldoria:WaitForChild("WorldGrantRules"))
 local Port = require(script.Parent.EldoriaSurvivorCorePort) -- started by EldoriaServer
 
@@ -80,6 +82,12 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 			and (root.Position - chest.Position).Magnitude <= USE_DISTANCE
 	end,
 	clock = os.clock,
+	-- Hub: everything except starter tools, which every join grants again. Elsewhere the Studio list.
+	depositRule = if placeBoot.openDeposits
+		then function(itemId)
+			return ItemData.Get(itemId) ~= nil and table.find(StarterTools, itemId) == nil
+		end
+		else nil,
 	isStudio = function()
 		return RunService:IsStudio()
 	end,
@@ -92,6 +100,21 @@ Players.PlayerRemoving:Connect(session.leave)
 Players.PlayerAdded:Connect(session.join)
 for _, player in ipairs(Players:GetPlayers()) do
 	session.join(player)
+end
+
+-- The chest content travels with the player between hub and realms (ADR 0024).
+if placeBoot.transit then
+	require(script.Parent.TransitWorld).get().setHolder({
+		freeze = session.freeze,
+		release = session.release,
+		import = function(player, stash, id)
+			if player.Parent ~= Players then
+				return false
+			end
+			session.join(player)
+			return session.import(player, stash, id)
+		end,
+	})
 end
 
 requestRemote.OnServerEvent:Connect(function(player, request)

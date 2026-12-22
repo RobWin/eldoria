@@ -1306,7 +1306,16 @@ local cases: { Case } = {
 		name = "persistence is read-only: no write calls anywhere in src except the unwired ProfileStore copy",
 		run = function(io)
 			for _, path in ipairs(io.listAll("src")) do
-				local found = findForbiddenWrite(path, io.read(path))
+				local source = io.read(path)
+				-- ADR 0024: the transit wiring writes ONE temporary MemoryStore map; no DataStore there.
+				if path == "src/server/TransitWorld.luau" then
+					assert(not string.find(source, "DataStoreService", 1, true), "transit is never a save")
+					local calls
+					source, calls = string.gsub(source, "map:UpdateAsync%(", "")
+					assert(calls == 1, "exactly one MemoryStore write call")
+					assert(string.find(source, "MemoryStoreService:GetHashMap(MAP_NAME)", 1, true), "map")
+				end
+				local found = findForbiddenWrite(path, source)
 				assert(not found, path .. " contains " .. tostring(found))
 			end
 			local text = io.read(PERSISTENCE)
@@ -1323,7 +1332,7 @@ local cases: { Case } = {
 			assert(
 				string.find(
 					text,
-					"return PlayerLoadGate.applyLoadedProfile(data, applyDeps(player))",
+					"return PlayerLoadGate.applyLoadedProfile(data, applyDeps(player), travelledRace)",
 					1,
 					true
 				),

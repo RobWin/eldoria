@@ -1181,6 +1181,36 @@ local realmEntry = loadPure("src/server/RealmEntry.luau", "RealmEntry")
 for _, case in ipairs(require("./shared/RealmEntryCases")) do
 	table.insert(suites, { case = case, subject = realmEntry })
 end
+-- Stash transit between places (ADR 0024): real record, protocol and stash owners over a fake store,
+-- teleport and clock.
+local transitRecord = loadPure("src/server/TransitRecord.luau", "TransitRecord")
+local transit = luau.load(fs.readFile("src/server/Transit.luau"), {
+	debugName = "Transit",
+	environment = {
+		script = { Parent = { TransitRecord = transitRecord } },
+		require = function(target: any): any
+			assert(target == transitRecord, "Transit may only require TransitRecord")
+			return target
+		end,
+	},
+	injectGlobals = true,
+})()
+local transitSubject = {
+	Record = transitRecord,
+	Transit = transit,
+	RealmReturn = loadPure("src/server/RealmReturn.luau", "RealmReturn"),
+	TravelRules = loadPure("src/server/TravelRules.luau", "TravelRules"),
+	Session = settlementSession,
+	Settlement = settlement,
+	PlaceConfig = placeConfig,
+	LoadGate = loadPure("src/server/PlayerLoadGate.luau", "PlayerLoadGate"),
+	starterTools = survivorCoreAdapter.STARTER_TOOLS,
+	items = catalog,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/TransitCases")) do
+	table.insert(suites, { case = case, subject = transitSubject })
+end
 local runController = luau.load(fs.readFile("src/server/RunController.luau"), {
 	debugName = "RunController",
 	injectGlobals = true,

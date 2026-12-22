@@ -1,0 +1,36 @@
+---
+id: BB-072
+type: building-block
+title: Stash transit between places
+status: draft
+created: 2026-12-22
+updated: 2026-12-22
+sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
+related: ["[[BB-071-place-roles-and-realm-run-entry]]", "[[BB-031-expedition-and-settlement-progression]]"]
+tags: ["building-block","extraction","current-architecture"]
+parent: "[[BB-003-roblox-server-gameplay]]"
+drivers: ["[[FR-101-expedition-and-extraction-loop]]", "[[QR-001-conserve-items-and-gold]]"]
+decisions: ["[[DR-003-validate-commands-at-the-authoritative-server-boundary]]"]
+uses: ["[[BB-005-studio-owned-world-and-runtime-objects]]", "[[BB-062-player-profile-load-gate]]", "[[BB-071-place-roles-and-realm-run-entry]]"]
+location: "src/server/TransitRecord.luau; src/server/Transit.luau; src/server/TransitWorld.luau; src/server/TravelRules.luau; src/server/HubGates.luau; src/server/RealmReturn.luau; tests/shared/TransitCases.luau"
+state: current
+superseded-by:
+---
+
+# Stash transit between places
+
+## Purpose / Responsibility
+
+Carries the content of a player's settlement chest from the hub into a realm and back, together with the race. One temporary MemoryStore record per player, claimed at most once; the teleport data holds only a nonce. The record is not a save. The durable target stays [[BB-032-persistent-profile-and-transaction-boundary]].
+
+## Interfaces
+
+`Transit` (pure, injected ports) offers `depart`, `arrive`, `teleportFailed`, `setHolder` and `leave`. The holder of the stash is the settlement session in the hub and `RealmReturn` in a realm, both with `freeze`, `release` and `import`. `TransitRecord` holds the record rules, `TransitWorld` the MemoryStore and TeleportService wiring, `TravelRules` the departure conditions and `HubGates` the prompts of the authored gates. The persistence script calls `arrive` before it publishes Ready.
+
+## Quality / Performance
+
+Lune tests run every failure path with a fake store, teleport and clock and count the usable copies of the stash. Nothing was executed against real MemoryStore, real teleports or in Studio.
+
+## Open issues
+
+Leaving the game or a server crash loses the stash. A teleport that completes only after the hub took its record back arrives without the stash; the player is told. Aborting a run and confirmation dialogs do not exist yet.

@@ -64,6 +64,7 @@ export type Gate = {
 	fail: (key: number, ticket: number, reason: string) -> boolean,
 	release: (key: number, ticket: number) -> boolean,
 	isPending: (key: number, ticket: number) -> boolean,
+	isCurrent: (key: number, ticket: number) -> boolean,
 	state: (key: number) -> State?,
 	isReady: (key: number) -> boolean,
 	canSave: (key: number) -> boolean,
@@ -99,8 +100,11 @@ export type RunDeps = {
 	validate: ((data: any) -> boolean)?,
 	-- Publishes the gate (wiring: EldoriaCanSave first, EldoriaLoadState last).
 	publish: (state: State, canSave: boolean) -> (),
-	-- Applies loaded data (nil for a new player); called under pcall only right after complete()
-	-- returned true with no yield in between. Anything but a result with ok == true fails closed.
+	-- Optional, may yield but must be bounded: runs once after an accepted Ready outcome and before apply
+	-- and publish, so the attribute still says Loading and the watchdog can no longer fail the load.
+	settle: (() -> ())?,
+	-- Applies loaded data (nil for a new player); called under pcall right after complete() returned
+	-- true (or after settle) with no other yield in between. Anything but a result with ok == true fails closed.
 	apply: (data: any) -> ApplyResult,
 	-- Reports that no saved data/race is applied (HasSavedRace = false).
 	noSavedData: () -> (),
@@ -200,6 +204,10 @@ function PlayerLoadGate.new(options: { isStudio: boolean }): Gate
 	function gate.isPending(key: number, ticket: number): boolean
 		local entry = current(key, ticket)
 		return entry ~= nil and entry.state == "Loading"
+	end
+
+	function gate.isCurrent(key: number, ticket: number): boolean
+		return current(key, ticket) ~= nil
 	end
 
 	function gate.state(key: number): State?
@@ -313,7 +321,12 @@ end
 -- pcall; the first failure stops and is reported. HasSavedRace is set exactly once: false when
 -- the race step is not reached, else only after the race send returned (true iff it was sent).
 -- Never throws; returns { ok, fired = { inventory, race, equipped }, stage?, err? }.
-function PlayerLoadGate.applyLoadedProfile(data: any, deps: ApplyDeps): ApplyResult
+-- raceOverride (a race that travelled with the player) replaces the stored race; data is not mutated.
+function PlayerLoadGate.applyLoadedProfile(data: any, deps: ApplyDeps, raceOverride: string?): ApplyResult
+	if raceOverride ~= nil and (data == nil or type(data) == "table") then
+		data = if data then table.clone(data) else {}
+		data.Race = raceOverride
+	end
 	local fired: ApplyFired = { inventory = false, race = false, equipped = 0 }
 	local hasSavedRaceSet = false
 	local function setHasSavedRace(sent: boolean)
@@ -519,9 +532,15 @@ function PlayerLoadGate.run(
 			outcome, data = "invalid", nil
 		end
 	end
-	-- No yield between an accepted complete() and applying the data.
+	-- Without settle there is no yield between an accepted complete() and applying the data.
 	if not gate.complete(key, ticket, outcome) then
 		return outcome, false, nil
+	end
+	if deps.settle and gate.isReady(key) then
+		pcall(deps.settle)
+		if not gate.isCurrent(key, ticket) or not deps.isPresent() then
+			return "cancelled", true, nil -- left meanwhile: nothing is applied or published
+		end
 	end
 	return outcome, true, finish(outcome, data)
 end

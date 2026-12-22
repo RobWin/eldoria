@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Procedural chest generation on uncovered, level terrain near a configured spot (ChestPlacement); in a realm place the spots are a random sample of the LootContainer markers and the hub has none ([[BB-071-place-roles-and-realm-run-entry]]). Weighted loot table and timed replenishment; pickups use raycasts and touch/collection logic. Bindable bridges feed legacy inventory. These are not a durable extraction system.
+Procedural chest generation on uncovered, level terrain near a configured spot (ChestPlacement); in a realm place the spots are a random sample of the LootContainer markers and the hub has none ([[BB-071-place-roles-and-realm-run-entry]]). Weighted loot table and timed replenishment; pickups use raycasts and touch/collection logic and exist only in the sandbox role. Bindable bridges feed legacy inventory. These are not a durable extraction system.
 
 ## Interfaces
 

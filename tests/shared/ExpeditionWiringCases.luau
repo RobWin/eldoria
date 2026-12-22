@@ -102,6 +102,8 @@ local cases: { Case } = {
 				"src/server/RealmEntry.luau",
 				"src/server/RealmRules.luau",
 				"src/server/RealmWorld.luau",
+				"src/server/RealmReturn.luau",
+				"src/server/HubGates.luau",
 				"src/shared/Eldoria/PlaceConfig.luau",
 			}) do
 				local text = s.read(path)
@@ -226,6 +228,7 @@ local cases: { Case } = {
 				["src/server/EldoriaSettlement.server.luau"] = ".settlementChest then\n\treturn",
 				["src/client/EldoriaSettlement.client.luau"] = ".settlementChest then\n\treturn",
 				["src/server/EldoriaLootChests.server.luau"] = 'lootChests == "none" then\n\treturn',
+				["src/server/EldoriaPickups.server.luau"] = ".pickups then\n\treturn",
 			}) do
 				local text = s.read(path)
 				local at = string.find(text, needle, 1, true)

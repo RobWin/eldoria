@@ -14,6 +14,9 @@
 	player on live servers; in Studio the session continues without saves, and without the saved
 	race only when the race bridge did not fire. Bridge fires are fire-and-forget, so Ready never
 	claims the data was applied. Consumers do not read the gate yet (slice 1b).
+
+	Hub and realm (ADR 0024): after a successful read and before Ready, the stash and race that travel
+	with the player are claimed through Transit; a travelled race replaces the saved one.
 ]]
 
 local Players = game:GetService("Players")
@@ -25,6 +28,10 @@ local ServerStorage = game:GetService("ServerStorage")
 local RaceData = require(ReplicatedStorage.Eldoria.RaceData)
 local PlayerLoadGate = require(script.Parent.PlayerLoadGate)
 local placeBoot = require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
+
+local TransitWorld = if placeBoot.transit then require(script.Parent.TransitWorld) else nil
+-- Ready waits at most this long for the transit claim; a later answer is still delivered.
+local TRANSIT_WAIT_SECONDS = 4
 
 warn("[Eldoria] Persistence is read-only – saves are off until persistence v2 (#12).")
 
@@ -149,6 +156,7 @@ local function onPlayerAdded(player)
 		return
 	end
 
+	local travelledRace = nil
 	local outcome = PlayerLoadGate.run(gate, userKey, ticket, {
 		schedule = function(seconds, fn)
 			task.delay(seconds, fn)
@@ -173,8 +181,15 @@ local function onPlayerAdded(player)
 			player:SetAttribute("EldoriaCanSave", canSave)
 			player:SetAttribute("EldoriaLoadState", state)
 		end,
+		settle = if TransitWorld
+			then function()
+				local arrival = TransitWorld.get()
+					.arrive(player, TransitWorld.joinNonce(player), TRANSIT_WAIT_SECONDS)
+				travelledRace = arrival.race
+			end
+			else nil,
 		apply = function(data)
-			return PlayerLoadGate.applyLoadedProfile(data, applyDeps(player))
+			return PlayerLoadGate.applyLoadedProfile(data, applyDeps(player), travelledRace)
 		end,
 		noSavedData = function()
 			player:SetAttribute("HasSavedRace", false)

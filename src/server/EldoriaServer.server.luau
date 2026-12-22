@@ -1910,7 +1910,22 @@ expeditionWorld = require(script.Parent.ExpeditionWorld).start({
 		end
 	end,
 	notify = notify,
+	transit = if placeBoot.role == "realm" then require(script.Parent.TransitWorld).get() else nil,
 })
+if placeBoot.role == "hub" then
+	require(script.Parent.HubGates).start({
+		isLoaded = function(p)
+			return SurvivorCorePort.isLoaded(p)
+		end,
+		wornCount = function(p)
+			return SurvivorCorePort.wornCount(p)
+		end,
+		extraCount = function(p)
+			return Adapter.deathDrop(SurvivorCorePort.projection(p), Adapter.STARTER_TOOLS).totalDropped
+		end,
+		notify = notify,
+	})
+end
 if expeditionWorld.enabled then
 	script.Destroying:Connect(function()
 		expeditionWorld.shutdown()

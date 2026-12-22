@@ -48,21 +48,37 @@ local cases: { Case } = {
 				"greenvaleEnemies",
 				"savedInventory",
 				"savedPosition",
+				"pickups",
 			}) do
 				expect(boot[key] == true, key)
 			end
+			expect(not boot.transit and not boot.openDeposits, "nothing travels from or to the sandbox")
 		end,
 	},
 	{
 		name = "placeconfig: hub keeps only the settlement chest, a realm only its own chests",
 		run = function(p)
 			local hub, realm = p.boot(HUB, UNIVERSE), p.boot(REALMS.Orks, UNIVERSE)
-			expect(hub.settlementChest and hub.lootChests == "none" and hub.savedInventory)
-			expect(not realm.settlementChest and realm.lootChests == "realm" and not realm.savedInventory)
+			expect(hub.settlementChest and hub.lootChests == "none" and hub.openDeposits)
+			expect(not realm.settlementChest and realm.lootChests == "realm" and not realm.openDeposits)
 			for _, boot in ipairs({ hub, realm }) do
 				expect(boot.starterKitOnly and not boot.prototype and not boot.greenvaleEnemies)
 				expect(not boot.savedPosition and table.isfrozen(boot))
+				-- A saved inventory would come back on every hub join, next to the stash that travelled.
+				expect(not boot.savedInventory and not boot.pickups and boot.transit)
 			end
+		end,
+	},
+	{
+		name = "placeconfig: a gate leads only to the place listed for its realm name",
+		run = function(p)
+			for name, id in pairs(REALMS) do
+				expect(p.gateDestination(name, id) == id, name)
+			end
+			expect(p.gateDestination("Elves", REALMS.Orks) == nil, "name and place must match")
+			expect(p.gateDestination("Hub", HUB) == nil and p.gateDestination("Elves", 1) == nil)
+			expect(p.gateDestination(nil, REALMS.Elves) == nil and p.gateDestination("Elves", nil) == nil)
+			expect(p.gateDestination("Elves", tostring(REALMS.Elves)) == nil, "a string is not a place id")
 		end,
 	},
 	{
