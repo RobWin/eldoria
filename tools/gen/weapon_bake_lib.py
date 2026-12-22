@@ -327,7 +327,7 @@ def build_material(mat, rc, metalness, bevel_radius):
 
 
 # ---------------------------------------------------------------- map checks (material-table driven)
-def check_maps(me, baked, names):
+def check_maps(me, baked, names, bevels=None):
     """Generic version of BW.check_maps: flat texels on materials with flat=True, OpenGL sign test at
     convex flat-shaded edges, binary metalness. `names` = the material slot names (table keys)."""
     size = BW.SIZE
@@ -335,7 +335,7 @@ def check_maps(me, baked, names):
     met = baked["metalness"][1][..., 0]
     uvl = me.uv_layers[0].data
     mats = [m.name for m in me.materials]
-    bev = {n: MATERIALS[n]["bevel"] for n in names}
+    bev = {n: (bevels or {}).get(n, MATERIALS[n]["bevel"]) for n in names}
     flat_names = [n for n in names if MATERIALS[n]["flat"]]
     tris = []
     for p in me.polygons:
@@ -501,7 +501,7 @@ def fbx_walk(path):
     }
 
 
-def fbx_asserts(info, expect, kind, n_materials):
+def fbx_asserts(info, expect, kind, n_materials, check_edge_y=True):
     """expect: headRawZ (cm, +Z = head), edgeRawY (cm, +Y = cutting edge side), bboxMin/bboxMax (raw cm)."""
     raw = info["raw"]
     pts = [raw[i:i + 3] for i in range(0, len(raw), 3)]
@@ -518,9 +518,9 @@ def fbx_asserts(info, expect, kind, n_materials):
         errs.append(f"raw max z {hi[2]} != head extreme {expect['headRawZ']}")
     if not hi[2] > -lo[2]:
         errs.append(f"raw max z {hi[2]} not > -(raw min z) {-lo[2]}: head not on +Z")
-    if abs(hi[1] - expect["edgeRawY"]) > 0.01:
+    if check_edge_y and abs(hi[1] - expect["edgeRawY"]) > 0.01:
         errs.append(f"raw max y {hi[1]} != edge extreme {expect['edgeRawY']}")
-    if not hi[1] > -lo[1]:
+    if check_edge_y and not hi[1] > -lo[1]:
         errs.append(f"raw max y {hi[1]} not > -(raw min y) {-lo[1]}: edge not on +Y")
     worst = max(max(abs(a / 100 - b) for a, b in zip(lo, expect["bboxMin"])),
                 max(abs(a / 100 - b) for a, b in zip(hi, expect["bboxMax"])))
@@ -573,7 +573,7 @@ def frames(named_points, bmin, bmax):
 
 
 # ---------------------------------------------------------------- bake pipeline + previews
-def bake_pipeline(out_blend, tex_dir, asset_id, names, single_bake=False):
+def bake_pipeline(out_blend, tex_dir, asset_id, names, single_bake=False, bevels=None):
     """Bake twice (separate temp dirs), compare PNG hashes, copy A into tex_dir, check the maps."""
     import shutil
     import tempfile
@@ -581,7 +581,7 @@ def bake_pipeline(out_blend, tex_dir, asset_id, names, single_bake=False):
     tmp_b = Path(tempfile.mkdtemp(prefix="eldoria-wbl-b-"))
     try:
         baked_a, hashes_a = BW.bake_from_blend(out_blend, tmp_a, asset_id)
-        checks = check_maps(bpy.data.objects["Handle"].data, baked_a, names)
+        checks = check_maps(bpy.data.objects["Handle"].data, baked_a, names, bevels)
         if single_bake:
             hashes_b, identical = None, None
         else:

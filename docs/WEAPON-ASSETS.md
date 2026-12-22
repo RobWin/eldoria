@@ -406,6 +406,35 @@ Spec: `assets/specs/eldoria-weapon-cleaver-v3.json` (generator output); source
   90 / tilt 38 (spin 60 / tilt 30 renders pale grey, spin 90 / tilt 20 is more upright but narrower).
   Local only, not uploaded.
 
+## Dagger set
+
+Generator `tools/gen/build_dagger_set.py` (one parametric builder, per-dagger `PARAMS` table; run with
+`--only <id>`), shared module `tools/gen/weapon_bake_lib.py`. Status: **models built locally, not uploaded,
+not imported in Studio** (WEAPON-ARSENAL state `wip`). Stage 2a-1 covers H05 and H06 only; D05 and G03 follow.
+
+| Arsenal | Asset id | Tris | Predicted rendered size (studs, X x Y x Z) | Predicted grip offset from bbox centre (studs, X, Y, Z) | Mesh SHA-256 | PNG SHA-256 (first 16) |
+| --- | --- | --- | --- | --- | --- | --- |
+| H05 | `eldoria-weapon-hunting-dagger-v3` | 536 | 0.093 x 0.357 x 1.9 | (0, 0, 0.6) | `76be582ad88d7267` | c `6cffa51725d13120` n `e3a115193dd473c9` r `e62176d380fe7240` m `38f351d0379c43e9` |
+| H06 | `eldoria-weapon-rondel-dagger-v3` | 386 | 0.252 x 0.252 x 1.9 | (0, 0, 0.668) | `bd3d714531f9e192` | c `12a1e00604ac0b0e` n `aaec9136e07b8306` r `947d2bf503c5873b` m `df86fa7ee52c3cee` |
+
+- Frame and signs as the cleaver: tip on rendered -Z (raw FBX +Z, asserted), flats +/-X, guard axis Y,
+  origin at the middle of the grip; offsets are PREDICTED from `frames()`, not Studio-measured. The "edge
+  on raw +Y" assert is switched off for daggers (symmetric about the guard axis, `check_edge_y=False`).
+- Grip position: the hilt is built at natural proportions, so the grip middle sits about 0.15-0.18 x length
+  from the pommel, not the 0.25-0.30 of the brief. The melee session's dagger pitch -70 / gripPosZ 0 is their
+  data and UNVERIFIED against these models.
+- Looks: H05 steel clip-point blade, brass bar guard and pommel cap, wood grip with brass pins; H06 dark steel
+  diamond blade, disc guard and disc pommel, dark wood grip with brass collars. No emission (no glow).
+- Bevels scale with the blade width (geometric edge bevel 8-9 % of width; node bevels 0.0014-0.0018 m,
+  recipe radii x0.4); steel albedo medians (sampled) are below 140, dark metal around 75-80.
+- Checks: two builds and two bakes give identical hashes, OpenGL sign test and flat-texel check pass,
+  metalness binary, one UV layer in 0..1 without overlaps, FBX read-back asserts pass. `mise run test:assets`
+  was not runnable (mise too old); `node --test tests/glb.test.mjs` passed 5/5; `assets prepare` skipped.
+- Honest gaps: no fuller, engraving or glow; H05 clip point is a plain slab cut; scratch noise reads as cracks on
+  large flat faces (visible on both daggers: the H05 brass guard and blade flats, and the H06 discs); the rondel discs are plain; icons (spin 90 / tilt 38, local only
+  in `assets/previews/icons/<id>/`) read as daggers at 64 px but the small guard is weak on dark backgrounds
+  for H06. Nothing is verified in Roblox (orientation, grip, dark metal albedo).
+
 ## Not done
 
 - This slice adds no `Tool.Grip` data (the melee session owns it; its interim code-mesh

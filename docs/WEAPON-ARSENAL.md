@@ -1,6 +1,6 @@
 # Weapon arsenal plan (draft)
 
-Status: **plan only, nothing built, nothing uploaded.** Owner request: a list of **100 weapons**
+Status: **plan; first daggers built locally (see state), nothing uploaded.** Owner request: a list of **100 weapons**
 spread over categories, for the playable peoples and for enemies, then Blender models for all of
 them. This file is that list. The owner strikes, renames or swaps rows before any model is built.
 Gameplay numbers (damage, rarity rolls, drops) do not live here: they belong in the item system
@@ -59,8 +59,8 @@ guard, pommel, wear), not only by colour.
 5 bows/crossbows, 6 staffs. By group: Human 15, Elf 15, Dwarf 15, Orc 15 (players and their
 NPCs), Goblin 10, Bandit 10, Undead 10, Ogre/Troll 5, Legendary (own elemental look) 5.
 
-State: `done` built to the v3 standard, `wip` in progress, `lib` a v1-level library model
-exists (rebuild like v3), `new` to build. Look: C common, U uncommon, R rare, E epic, L legendary.
+State: `wip*` built locally by the dagger session on branch `claude/model-dagger-8f252a` (ids `eldoria-weapon-dagger-<people>-v1`, reported by that session, not reviewed here, not uploaded); `done` built to the v3 standard, `wip` in progress, `lib` a v1-level library model
+exists (rebuild like v3), `new` to build. H05 and H06 are `wip`: models built locally (docs/WEAPON-ASSETS.md "Dagger set"), not uploaded, not imported in Studio. Look: C common, U uncommon, R rare, E epic, L legendary.
 Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/crossbow, T staff.
 
 ### Human (Greenvale) - steel, leather, warm gold
@@ -71,8 +71,8 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | H02 | Arming sword | S | plain narrow blade, simple crossguard | 3.70 | C | new |
 | H03 | Bastard sword | S | long grip, tapered blade, ring pommel | 4.30 | U | new |
 | H04 | Rapier | S | thin long blade, swept hilt | 4.20 | U | new |
-| H05 | Hunting dagger | D | short blade, wood grip, brass guard | 1.90 | C | new |
-| H06 | Rondel dagger | D | disc guard and pommel | 1.90 | U | new |
+| H05 | Hunting dagger | D | short blade, wood grip, brass guard | 1.90 | C | wip |
+| H06 | Rondel dagger | D | disc guard and pommel | 1.90 | U | wip |
 | H07 | Throwing knife | D | leaf blade, no guard | 1.40 | C | new |
 | H08 | Hatchet | A | small head, short ash haft | 2.80 | C | new |
 | H09 | Woodsman axe | A | longer haft, heavier head | 4.00 | C | new |
@@ -82,6 +82,7 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | H13 | Spear | P | leaf head, ash shaft | 6.00 | C | new |
 | H14 | Hunting crossbow | B | wooden stock, steel prod | 3.00 | U | lib |
 | H15 | Quarterstaff | T | iron-capped wood | 5.50 | C | new |
+| H16 | Baselard | D | human dagger with H-shaped hilt (added by the dagger session, extra to the 100; id eldoria-weapon-dagger-human-v1; length per its spec) | - | C | wip* |
 
 ### Elf (Silverwood) - pale steel, silver, green leather, pale wood
 
@@ -91,7 +92,7 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | E02 | Elven shortsword | S | short leaf blade, curved guard | 3.10 | C | new |
 | E03 | Moon sabre | S | gently curved blade, open basket guard | 3.90 | R | new |
 | E04 | Ranger's blade | S | straight narrow blade, leaf-carved hilt | 4.00 | U | new |
-| E05 | Elven dagger | D | slim dagger, curved quillons (library pair, one built) | 1.80 | U | lib |
+| E05 | Elven dagger | D | slim dagger, curved quillons (library pair, one built) | 1.80 | U | wip* |
 | E06 | Thorn knife | D | thorn-shaped curved blade | 1.60 | C | new |
 | E07 | Silk stiletto | D | thin needle blade | 1.70 | R | new |
 | E08 | Elven hatchet | A | light crescent head, carved pale haft | 2.70 | C | new |
@@ -111,7 +112,7 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | D02 | Short sword | S | stubby straight blade, round pommel | 2.90 | C | new |
 | D03 | Rune sword | S | rune-line inlay along the blade | 3.80 | R | new |
 | D04 | Cleft blade | S | notched heavy single edge | 3.50 | U | new |
-| D05 | Rune dagger | D | thick blade, rune line, bronze hilt | 1.80 | U | new |
+| D05 | Rune dagger | D | thick blade, rune line, bronze hilt | 1.80 | U | wip* |
 | D06 | Mining knife | D | broad blade, worn grip | 1.70 | C | new |
 | D07 | Chisel dagger | D | chisel-tip blade | 1.60 | C | new |
 | D08 | Bearded axe | A | long beard, iron-banded haft | 3.70 | U | new |
@@ -132,8 +133,8 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | O03 | Jagged blade | S | serrated edge, bone grip | 3.70 | U | new |
 | O04 | Hookblade | S | hook at the tip | 3.60 | U | new |
 | O05 | Bone knife | D | notched blade, bone hilt | 1.70 | C | new |
-| O06 | Jagged dirk | D | serrated dirk | 1.80 | C | new |
-| O07 | Tusk dagger | D | dagger from a tusk | 1.70 | U | new |
+| O06 | Jagged dirk | D | serrated dirk | 1.80 | C | wip* |
+| O07 | Tusk dagger | D | dagger from a tusk | 1.70 | U | wip* |
 | O08 | Iron cleaver | A | heavy cleaver head, notched back, bone haft | 4.45 | C | wip |
 | O09 | War axe | A | broad bearded head, back spike | 3.90 | U | new |
 | O10 | Skull axe | A | head with a skull relief | 3.70 | R | new |
@@ -151,7 +152,7 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | G02 | Rusty shortsword | S | corroded straight blade | 2.40 | C | new |
 | G03 | Rusty shiv | D | thin bent blade, rag grip | 1.40 | C | new |
 | G04 | Hook knife | D | hooked blade, bone handle | 1.50 | C | new |
-| G05 | Fang dagger | D | animal fang blade | 1.30 | U | new |
+| G05 | Fang dagger | D | animal fang blade | 1.30 | U | wip* |
 | G06 | Notched hatchet | A | chipped head, cord binding | 2.20 | C | new |
 | G07 | Kitchen cleaver | A | stolen cleaver, dented | 2.30 | C | new |
 | G08 | Nail club | H | club with nails | 2.40 | C | new |
@@ -172,6 +173,7 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | B08 | Cudgel | H | plain thick club | 3.00 | C | new |
 | B09 | Short bow | B | plain short bow | 4.00 | C | new |
 | B10 | Hunting spear | P | simple spear | 5.80 | C | new |
+| B11 | Bandit broad knife | D | broad knife, not a stiletto (extra to the 100; id eldoria-weapon-dagger-bandit-v1; length per its spec) | - | C | wip* |
 
 ### Undead (enemy) - rusted iron, bone, grave cloth, cold tint
 
@@ -180,7 +182,7 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | U01 | Rusted grave sword | S | pitted straight blade, tattered grip | 4.00 | C | new |
 | U02 | Cursed bone blade | S | blade of bone with cracks | 3.60 | U | new |
 | U03 | Broken longsword | S | snapped blade, jagged break | 3.30 | C | new |
-| U04 | Grave dagger | D | corroded dagger | 1.70 | C | new |
+| U04 | Grave dagger | D | corroded dagger | 1.70 | C | wip* |
 | U05 | Executioner's axe | A | broad flat head, long haft | 4.40 | U | new |
 | U06 | Rotted hatchet | A | rotten haft, rusty head | 2.80 | C | new |
 | U07 | Grave maul | H | stone-weighted maul | 3.80 | U | new |
