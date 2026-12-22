@@ -5,8 +5,15 @@
 -- All weapon stats are placeholders; these tests pin the data shape and the interim wiring, not balance.
 type Case = { name: string, run: (any) -> () }
 
-local TWO_HANDED: { [string]: boolean } =
-	{ HammerDwarfGreathammer = true, HammerOrcMaul = true, HammerUndeadGravemaul = true, SpearHalberd = true }
+local TWO_HANDED: { [string]: boolean } = {
+	HammerDwarfGreathammer = true,
+	HammerOrcMaul = true,
+	HammerUndeadGravemaul = true,
+	SpearHalberd = true,
+	SwordOrcSlab = true,
+	AxeOrcWar = true,
+	AxeDwarfBearded = true,
+}
 local QUALITY: { [string]: number } =
 	{ human = 1.0, elf = 0.95, dwarf = 1.10, orc = 1.10, goblin = 0.85, bandit = 0.90, undead = 1.00 }
 -- Design 7.3 target DPS ratio vs the sword baseline 16 / 0.6.
@@ -35,7 +42,7 @@ end
 
 local cases: { Case } = {
 	{
-		name = "weapondefs registry loads all 46 rows with zero problems",
+		name = "weapondefs registry loads all 52 rows with zero problems",
 		run = function(s)
 			local registry = newRegistry(s)
 			local ok, problems = registry:load({ schemaVersion = 1, definitions = s.defs.rows })
@@ -44,14 +51,14 @@ local cases: { Case } = {
 				table.insert(text, tostring(p.id) .. "." .. tostring(p.field) .. ": " .. p.message)
 			end
 			check(ok and #problems == 0, "problems: " .. table.concat(text, "; "))
-			check(#registry:all() == 46, "46 definitions")
+			check(#registry:all() == 52, "52 definitions")
 		end,
 	},
 	{
 		name = "weapondefs counts, ids, names and assetKeys are unique and valid",
 		run = function(s)
 			local rows = s.defs.rows
-			check(#rows == 46, "46 rows")
+			check(#rows == 52, "52 rows")
 			local perType: { [string]: number } = {}
 			local ids: { [string]: boolean } = {}
 			local names: { [string]: boolean } = {}
@@ -71,7 +78,7 @@ local cases: { Case } = {
 				check(row.weaponType ~= "bow" and row.weaponType ~= "crossbow", "no bows in this table")
 			end
 			check(perType.hammer == 8 and perType.spear == 8 and perType.dagger == 22, "8/8/22")
-			check(perType.sword == 6 and perType.axe == 2, "6 swords, 2 axes")
+			check(perType.sword == 10 and perType.axe == 4, "10 swords, 4 axes")
 			for i = 2, #rows do
 				check(rows[i - 1].id < rows[i].id, "rows sorted by id at " .. rows[i].id)
 			end
@@ -163,6 +170,12 @@ local cases: { Case } = {
 			check(maul.width == 2 and maul.height == 4, "two-handed hammer 2x4")
 			local mace = s.defs.placementFor(s.defs.byId.HammerBanditMace)
 			check(mace.width == 2 and mace.height == 3, "one-handed hammer 2x3")
+			for _, id in ipairs({ "AxeOrcWar", "AxeDwarfBearded", "SwordOrcSlab" }) do
+				local place = s.defs.placementFor(s.defs.byId[id])
+				check(place.width == 2 and place.height == 4, "two-handed axe and O01 2x4 " .. id)
+			end
+			local hatchet = s.defs.placementFor(s.defs.byId.AxeHumanHatchet)
+			check(hatchet.width == 2 and hatchet.height == 3, "one-handed axe 2x3")
 			local dagger = s.defs.placementFor(s.defs.byId.DaggerHuman)
 			check(dagger.width == 1 and dagger.height == 2, "dagger 1x2")
 			local spear = s.defs.placementFor(s.defs.byId.SpearHuman)
@@ -170,7 +183,7 @@ local cases: { Case } = {
 			for _, row in ipairs(s.defs.rows) do -- owner numbers, even for the short ones
 				local like = if row.weaponType == "sword"
 					then s.items.Items.IronSword
-					elseif row.weaponType == "axe" then s.items.Items.StoneAxe
+					elseif row.weaponType == "axe" and row.hands == 1 then s.items.Items.StoneAxe
 					else nil
 				if like then
 					local place = s.defs.placementFor(row)
@@ -235,7 +248,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapondefs v3 rows: grip offsets from the model specs, off-axis gripPosY only on the two axes",
+		name = "weapondefs v3 rows: grip offsets from the model specs, off-axis gripPosY only on the axes",
 		run = function(s)
 			local specs: { [string]: { number } } = { -- gripOffsetPredictedRenderedStuds z, y
 				SwordHumanArming = { 1.571, 0 },
@@ -248,6 +261,12 @@ local cases: { Case } = {
 				DaggerHumanRondel = { 0.668, 0 },
 				AxeHumanHatchet = { 1.0, 0.174 },
 				AxeOrcCleaver = { 1.479, -0.173 },
+				AxeOrcWar = { 1.55, 0.113 },
+				AxeDwarfBearded = { 1.45, 0.319 },
+				SwordOrcSlab = { 1.196, 0 },
+				SwordGoblinScrap = { 1.05, 0 },
+				SwordGoblinRusty = { 0.893, 0 },
+				SwordUndeadGrave = { 1.436, 0 },
 			}
 			for id, want in pairs(specs) do
 				local row: any = table.clone(s.defs.byId[id])
