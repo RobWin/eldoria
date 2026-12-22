@@ -16,6 +16,15 @@ out = ["# Surprise-site pieces (Blender)", "",
 total = 0
 
 
+def _rid(i):
+    import re
+    cat = Path(__file__).resolve().parents[2] / "assets/catalog/roblox-surprise-asset-ids.md"
+    if not cat.exists():
+        return "not uploaded"
+    m = re.search(r"\| " + re.escape(i) + r" \| `(\d+)`", cat.read_text(encoding="utf-8"))
+    return f"`{m.group(1)}`" if m else "not uploaded"
+
+
 def _col(sp):
     c = sp.get("collisionSpec")
     if not c:
@@ -26,7 +35,7 @@ def _col(sp):
 
 for k, title in names.items():
     ids = sorted(p.stem for p in (REPO / "assets/specs").glob(f"env-surprise-{k}-*.json"))
-    out += [f"## {title}", "", "| Asset id | Tris | Dimensions (studs X x Y x Z) | Trim sheet | Snap pts | Collision (proxies / openings / coverage) | GLB check | Previews |", "|---|---|---|---|---|---|---|---|"]
+    out += [f"## {title}", "", "| Asset id | Tris | Dimensions (studs X x Y x Z) | Trim sheet | Snap pts | Collision (proxies / openings / coverage) | GLB check | Previews | Roblox asset id |", "|---|---|---|---|---|---|---|---|---|"]
     for i in ids:
         sp = json.loads((REPO / f"assets/specs/{i}.json").read_text(encoding="utf-8"))
         rp = REPO / f"assets/reports/{i}.json"
@@ -37,7 +46,7 @@ for k, title in names.items():
         pv = "yes" if (REPO / f"assets/previews/{i}/three-quarter.png").exists() else "no"
         bt = json.loads((REPO / f"assets/reports/{i}.build.json").read_text(encoding="utf-8"))
         d = sp["dimensions"]
-        out.append(f"| `{i}` | {bt['triangles_lod0']} | {d[0]:.1f} x {d[1]:.1f} x {d[2]:.1f} | {(sp.get('textures') or {}).get('sheet', 'flat').split(' (')[0]} | {len(sp.get('snapPoints') or [])} | {_col(sp)} | {chk} | {pv} |")
+        out.append(f"| `{i}` | {bt['triangles_lod0']} | {d[0]:.1f} x {d[1]:.1f} x {d[2]:.1f} | {(sp.get('textures') or {}).get('sheet', 'flat').split(' (')[0]} | {len(sp.get('snapPoints') or [])} | {_col(sp)} | {chk} | {pv} | {_rid(i)} |")
         total += 1
     out.append("")
 out.insert(8, f"Total: {total} pieces.\n")

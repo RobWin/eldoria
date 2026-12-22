@@ -10,111 +10,115 @@ Total: 90 pieces.
 
 ## Humans (Greenvale sheet)
 
-| Asset id | Tris | Dimensions (studs X x Y x Z) | Trim sheet | Snap pts | Collision (proxies / openings / coverage) | GLB check | Previews |
-|---|---|---|---|---|---|---|---|
-| `env-surprise-hum-bandit-watch` | 548 | 20.7 x 20.6 x 21.9 | greenvale-trim | 0 | 13 (0 hull) / open: none / 0.93 | ok | yes |
-| `env-surprise-hum-barrel` | 244 | 3.4 x 3.3 x 3.9 | crownguard-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes |
-| `env-surprise-hum-cellar-hatch` | 872 | 22.8 x 12.1 x 8.5 | greenvale-trim | 0 | 13 (0 hull) / open: none / 0.96 | ok | yes |
-| `env-surprise-hum-cottage-bed` | 312 | 4.6 x 9.5 x 4.1 | crownguard-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes |
-| `env-surprise-hum-cottage-hearth` | 484 | 11.4 x 6.2 x 15.9 | crownguard-interior-trim | 4 | 1 (0 hull) / open: none / 0.74 | ok | yes |
-| `env-surprise-hum-crate-stack` | 208 | 7.2 x 4.0 x 5.5 | crownguard-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes |
-| `env-surprise-hum-crypt-entrance` | 872 | 29.4 x 39.6 x 17.0 | greenvale-trim | 0 | 2 (0 hull) / open: none / 0.74 | ok | yes |
-| `env-surprise-hum-giant-ribcage` | 1444 | 28.9 x 55.1 x 19.1 | greenvale-trim | 0 | 13 (0 hull) / open: none / 0.58 | ok | yes |
-| `env-surprise-hum-hermit-hut` | 772 | 20.3 x 19.9 x 15.8 | greenvale-trim | 0 | 1 (0 hull) / open: none / 0.89 | ok | yes |
-| `env-surprise-hum-inn-bar` | 716 | 13.6 x 10.2 x 7.1 | crownguard-interior-trim | 5 | 2 (0 hull) / open: none / 0.77 | ok | yes |
-| `env-surprise-hum-old-well` | 728 | 14.6 x 14.4 x 15.6 | greenvale-trim | 0 | 13 (0 hull) / open: none / 0.96 | ok | yes |
-| `env-surprise-hum-ornate-chest` | 316 | 4.8 x 3.0 x 3.7 | crownguard-interior-trim | 0 | 1 (0 hull) / open: none / 1.00 | ok | yes |
-| `env-surprise-hum-reliquary` | 264 | 4.3 x 3.1 x 7.7 | crownguard-interior-trim | 0 | 4 (0 hull) / open: none / 1.00 | ok | yes |
-| `env-surprise-hum-ruin-chapel` | 1690 | 25.9 x 37.9 x 26.0 | greenvale-trim | 0 | 6 (0 hull) / open: door arch, nave aisle / 0.83 | ok | yes |
-| `env-surprise-hum-rune-dais` | 532 | 18.5 x 18.5 x 6.2 | greenvale-trim | 0 | 1 (0 hull) / open: none / 0.95 | ok | yes |
-| `env-surprise-hum-shipwreck` | 1504 | 23.0 x 58.1 x 21.4 | greenvale-trim | 0 | 13 (0 hull) / open: none / 0.73 | ok | yes |
-| `env-surprise-hum-smithy-anvil` | 576 | 13.1 x 8.6 x 12.7 | crownguard-interior-trim | 4 | 9 (0 hull) / open: none / 0.98 | ok | yes |
-| `env-surprise-hum-standing-stones` | 324 | 37.7 x 38.3 x 18.0 | greenvale-trim | 0 | 13 (0 hull) / open: none / 0.84 | ok | yes |
-| `env-surprise-hum-wardrobe` | 256 | 7.3 x 3.5 x 8.9 | crownguard-interior-trim | 0 | 1 (0 hull) / open: none / 1.00 | ok | yes |
-| `env-surprise-hum-wayshrine` | 496 | 8.4 x 7.0 x 10.0 | greenvale-trim | 0 | 1 (0 hull) / open: none / 0.99 | ok | yes |
+| Asset id | Tris | Dimensions (studs X x Y x Z) | Trim sheet | Snap pts | Collision (proxies / openings / coverage) | GLB check | Previews | Roblox asset id |
+|---|---|---|---|---|---|---|---|---|
+| `env-surprise-hum-bandit-watch` | 548 | 20.7 x 20.6 x 21.9 | greenvale-trim | 0 | 13 (0 hull) / open: none / 0.93 | ok | yes | `76330483596288` |
+| `env-surprise-hum-barrel` | 244 | 3.4 x 3.3 x 3.9 | crownguard-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes | `88358448063486` |
+| `env-surprise-hum-cellar-hatch` | 872 | 22.8 x 12.1 x 8.5 | greenvale-trim | 0 | 13 (0 hull) / open: none / 0.96 | ok | yes | `79165147123331` |
+| `env-surprise-hum-cottage-bed` | 312 | 4.6 x 9.5 x 4.1 | crownguard-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes | `126913576010819` |
+| `env-surprise-hum-cottage-hearth` | 484 | 11.4 x 6.2 x 15.9 | crownguard-interior-trim | 4 | 1 (0 hull) / open: none / 0.74 | ok | yes | `72283006398780` |
+| `env-surprise-hum-crate-stack` | 208 | 7.2 x 4.0 x 5.5 | crownguard-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes | `70942158292372` |
+| `env-surprise-hum-crypt-entrance` | 872 | 29.4 x 39.6 x 17.0 | greenvale-trim | 0 | 2 (0 hull) / open: none / 0.74 | ok | yes | `129013348286190` |
+| `env-surprise-hum-giant-ribcage` | 1444 | 28.9 x 55.1 x 19.1 | greenvale-trim | 0 | 13 (0 hull) / open: none / 0.58 | ok | yes | `136279421780249` |
+| `env-surprise-hum-hermit-hut` | 772 | 20.3 x 19.9 x 15.8 | greenvale-trim | 0 | 1 (0 hull) / open: none / 0.89 | ok | yes | `136023839825485` |
+| `env-surprise-hum-inn-bar` | 716 | 13.6 x 10.2 x 7.1 | crownguard-interior-trim | 5 | 2 (0 hull) / open: none / 0.77 | ok | yes | `100275803762488` |
+| `env-surprise-hum-old-well` | 728 | 14.6 x 14.4 x 15.6 | greenvale-trim | 0 | 13 (0 hull) / open: none / 0.96 | ok | yes | `71301730259935` |
+| `env-surprise-hum-ornate-chest` | 316 | 4.8 x 3.0 x 3.7 | crownguard-interior-trim | 0 | 1 (0 hull) / open: none / 1.00 | ok | yes | `106934974660042` |
+| `env-surprise-hum-reliquary` | 264 | 4.3 x 3.1 x 7.7 | crownguard-interior-trim | 0 | 4 (0 hull) / open: none / 1.00 | ok | yes | `108391357866630` |
+| `env-surprise-hum-ruin-chapel` | 1690 | 25.9 x 37.9 x 26.0 | greenvale-trim | 0 | 6 (0 hull) / open: door arch, nave aisle / 0.83 | ok | yes | `117549302549333` |
+| `env-surprise-hum-rune-dais` | 532 | 18.5 x 18.5 x 6.2 | greenvale-trim | 0 | 1 (0 hull) / open: none / 0.95 | ok | yes | `91410852959166` |
+| `env-surprise-hum-shipwreck` | 1504 | 23.0 x 58.1 x 21.4 | greenvale-trim | 0 | 13 (0 hull) / open: none / 0.73 | ok | yes | `97709798180571` |
+| `env-surprise-hum-smithy-anvil` | 576 | 13.1 x 8.6 x 12.7 | crownguard-interior-trim | 4 | 9 (0 hull) / open: none / 0.98 | ok | yes | `102502431340539` |
+| `env-surprise-hum-standing-stones` | 324 | 37.7 x 38.3 x 18.0 | greenvale-trim | 0 | 13 (0 hull) / open: none / 0.84 | ok | yes | `105879529827881` |
+| `env-surprise-hum-wardrobe` | 256 | 7.3 x 3.5 x 8.9 | crownguard-interior-trim | 0 | 1 (0 hull) / open: none / 1.00 | ok | yes | `125376593027352` |
+| `env-surprise-hum-wayshrine` | 496 | 8.4 x 7.0 x 10.0 | greenvale-trim | 0 | 1 (0 hull) / open: none / 0.99 | ok | yes | `88980860034901` |
 
 ## Elves (Silverwood sheet)
 
-| Asset id | Tris | Dimensions (studs X x Y x Z) | Trim sheet | Snap pts | Collision (proxies / openings / coverage) | GLB check | Previews |
-|---|---|---|---|---|---|---|---|
-| `env-surprise-elf-canopy-platform` | 940 | 24.2 x 24.2 x 42.9 | silverwood-trim | 0 | 2 (0 hull) / open: none / 0.82 | ok | yes |
-| `env-surprise-elf-carved-chest` | 272 | 3.9 x 2.7 x 3.2 | silverwood-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes |
-| `env-surprise-elf-crystal-vault-door` | 740 | 24.7 x 17.6 x 24.6 | silverwood-trim | 0 | 13 (0 hull) / open: none / 0.96 | ok | yes |
-| `env-surprise-elf-fairy-ring` | 1012 | 23.4 x 26.1 x 4.8 | silverwood-trim | 0 | 12 (0 hull) / open: none / 0.86 | ok | yes |
-| `env-surprise-elf-glow-cave-mouth` | 420 | 38.3 x 31.2 x 23.5 | silverwood-trim | 0 | 1 (0 hull) / open: none / 0.72 | ok | yes |
-| `env-surprise-elf-hollow-tree-door` | 1178 | 28.6 x 30.1 x 42.1 | silverwood-trim | 0 | 13 (0 hull) / open: none / 0.86 | ok | yes |
-| `env-surprise-elf-leaf-shelf` | 408 | 6.4 x 1.4 x 7.1 | silverwood-interior-trim | 3 | 1 (0 hull) / open: none / 1.00 | ok | yes |
-| `env-surprise-elf-moon-shrine` | 616 | 23.8 x 22.4 x 22.0 | silverwood-trim | 0 | 1 (0 hull) / open: none / 0.78 | ok | yes |
-| `env-surprise-elf-root-portal` | 524 | 25.0 x 26.1 x 16.9 | silverwood-trim | 0 | 14 (0 hull) / open: portal lane / 0.93 | ok | yes |
-| `env-surprise-elf-root-table` | 356 | 12.3 x 7.2 x 4.0 | silverwood-interior-trim | 4 | 1 (0 hull) / open: none / 0.90 | ok | yes |
-| `env-surprise-elf-rope-bridge` | 816 | 6.9 x 54.7 x 10.7 | silverwood-trim | 0 | 13 (0 hull) / open: none / 0.85 | ok | yes |
-| `env-surprise-elf-ruined-moon-arch` | 656 | 22.1 x 19.1 x 27.4 | silverwood-trim | 0 | 14 (0 hull) / open: arch lane / 0.97 | ok | yes |
-| `env-surprise-elf-spirit-totem` | 648 | 18.4 x 17.4 x 20.4 | silverwood-trim | 0 | 12 (0 hull) / open: none / 0.97 | ok | yes |
-| `env-surprise-elf-talan-bed` | 368 | 7.9 x 7.9 x 9.6 | silverwood-interior-trim | 2 | 1 (0 hull) / open: none / 0.80 | ok | yes |
+| Asset id | Tris | Dimensions (studs X x Y x Z) | Trim sheet | Snap pts | Collision (proxies / openings / coverage) | GLB check | Previews | Roblox asset id |
+|---|---|---|---|---|---|---|---|---|
+| `env-surprise-elf-canopy-platform` | 940 | 24.2 x 24.2 x 42.9 | silverwood-trim | 0 | 2 (0 hull) / open: none / 0.82 | ok | yes | `72515783664731` |
+| `env-surprise-elf-carved-chest` | 272 | 3.9 x 2.7 x 3.2 | silverwood-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes | `120797652566250` |
+| `env-surprise-elf-crystal-vault-door` | 740 | 24.7 x 17.6 x 24.6 | silverwood-trim | 0 | 13 (0 hull) / open: none / 0.96 | ok | yes | `81222567179975` |
+| `env-surprise-elf-fairy-ring` | 1012 | 23.4 x 26.1 x 4.8 | silverwood-trim | 0 | 12 (0 hull) / open: none / 0.86 | ok | yes | `123454112963110` |
+| `env-surprise-elf-glow-cave-mouth` | 420 | 38.3 x 31.2 x 23.5 | silverwood-trim | 0 | 1 (0 hull) / open: none / 0.72 | ok | yes | `139919183714518` |
+| `env-surprise-elf-hollow-tree-door` | 1178 | 28.6 x 30.1 x 42.1 | silverwood-trim | 0 | 13 (0 hull) / open: none / 0.86 | ok | yes | `94511040140681` |
+| `env-surprise-elf-leaf-shelf` | 408 | 6.4 x 1.4 x 7.1 | silverwood-interior-trim | 3 | 1 (0 hull) / open: none / 1.00 | ok | yes | `109308143416417` |
+| `env-surprise-elf-moon-shrine` | 616 | 23.8 x 22.4 x 22.0 | silverwood-trim | 0 | 1 (0 hull) / open: none / 0.78 | ok | yes | `138301696265247` |
+| `env-surprise-elf-root-portal` | 524 | 25.0 x 26.1 x 16.9 | silverwood-trim | 0 | 14 (0 hull) / open: portal lane / 0.93 | ok | yes | `83044707229440` |
+| `env-surprise-elf-root-table` | 356 | 12.3 x 7.2 x 4.0 | silverwood-interior-trim | 4 | 1 (0 hull) / open: none / 0.90 | ok | yes | `103650455460296` |
+| `env-surprise-elf-rope-bridge` | 816 | 6.9 x 54.7 x 10.7 | silverwood-trim | 0 | 13 (0 hull) / open: none / 0.85 | ok | yes | `94593791365885` |
+| `env-surprise-elf-ruined-moon-arch` | 656 | 22.1 x 19.1 x 27.4 | silverwood-trim | 0 | 14 (0 hull) / open: arch lane / 0.97 | ok | yes | `127378041407709` |
+| `env-surprise-elf-spirit-totem` | 648 | 18.4 x 17.4 x 20.4 | silverwood-trim | 0 | 12 (0 hull) / open: none / 0.97 | ok | yes | `127811480225847` |
+| `env-surprise-elf-talan-bed` | 368 | 7.9 x 7.9 x 9.6 | silverwood-interior-trim | 2 | 1 (0 hull) / open: none / 0.80 | ok | yes | `116221555081367` |
 
 ## Dwarves (Ironpeak sheet)
 
-| Asset id | Tris | Dimensions (studs X x Y x Z) | Trim sheet | Snap pts | Collision (proxies / openings / coverage) | GLB check | Previews |
-|---|---|---|---|---|---|---|---|
-| `env-surprise-dwa-barrel` | 312 | 3.6 x 3.5 x 3.7 | ironpeak-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes |
-| `env-surprise-dwa-bunk` | 292 | 5.4 x 8.2 x 7.1 | ironpeak-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes |
-| `env-surprise-dwa-chain-lift` | 596 | 21.4 x 17.9 x 30.5 | ironpeak-trim | 0 | 2 (0 hull) / open: none / 0.84 | ok | yes |
-| `env-surprise-dwa-chasm-bridge` | 512 | 15.0 x 62.9 x 11.2 | ironpeak-trim | 0 | 3 (0 hull) / open: none / 1.00 | ok | yes |
-| `env-surprise-dwa-chasm-bridge-broken` | 476 | 15.0 x 62.9 x 12.0 | ironpeak-trim | 0 | 14 (0 hull) / open: none / 0.93 | ok | yes |
-| `env-surprise-dwa-cliff-facade` | 2116 | 58.4 x 32.9 x 49.1 | ironpeak-trim | 0 | 2 (0 hull) / open: none / 0.96 | ok | yes |
-| `env-surprise-dwa-cliff-hut` | 408 | 24.3 x 20.7 x 29.4 | ironpeak-trim | 0 | 14 (0 hull) / open: none / 0.92 | ok | yes |
-| `env-surprise-dwa-collapsed-rubble` | 492 | 16.9 x 21.1 x 14.4 | ironpeak-trim | 0 | 1 (0 hull) / open: none / 0.75 | ok | yes |
-| `env-surprise-dwa-forge-furnace` | 720 | 26.4 x 21.8 x 22.9 | ironpeak-trim | 0 | 2 (0 hull) / open: none / 0.81 | ok | yes |
-| `env-surprise-dwa-forge-ruin` | 720 | 26.1 x 24.9 x 14.5 | ironpeak-trim | 0 | 15 (0 hull) / open: none / 0.91 | ok | yes |
-| `env-surprise-dwa-frozen-wreck` | 966 | 33.4 x 51.4 x 16.4 | ironpeak-trim | 0 | 13 (0 hull) / open: none / 0.65 | ok | yes |
-| `env-surprise-dwa-gate-portal` | 1492 | 34.3 x 25.0 x 52.0 | ironpeak-trim | 0 | 3 (0 hull) / open: gate passage / 0.83 | ok | yes |
-| `env-surprise-dwa-gate-recess` | 952 | 58.6 x 44.6 x 42.9 | ironpeak-trim | 0 | 3 (0 hull) / open: funnel lane / 0.92 | ok | yes |
-| `env-surprise-dwa-great-throne` | 660 | 28.9 x 22.9 x 19.6 | ironpeak-trim | 0 | 2 (0 hull) / open: none / 0.87 | ok | yes |
-| `env-surprise-dwa-hall-column` | 432 | 10.0 x 10.0 x 35.5 | ironpeak-trim | 0 | 1 (0 hull) / open: none / 0.83 | ok | yes |
-| `env-surprise-dwa-hall-corner` | 460 | 15.9 x 17.0 x 17.3 | ironpeak-interior-trim | 5 | 2 (0 hull) / open: none / 0.84 | ok | yes |
-| `env-surprise-dwa-hall-table` | 720 | 28.6 x 12.5 x 5.9 | ironpeak-interior-trim | 0 | 13 (0 hull) / open: none / 0.99 | ok | yes |
-| `env-surprise-dwa-hall-wall` | 1042 | 44.3 x 5.7 x 33.9 | ironpeak-trim | 0 | 6 (0 hull) / open: bay 0, bay 1, bay 2 / 0.91 | ok | yes |
-| `env-surprise-dwa-ice-cave-mouth` | 464 | 32.8 x 24.2 x 27.2 | ironpeak-trim | 0 | 13 (0 hull) / open: none / 0.88 | ok | yes |
-| `env-surprise-dwa-king-statue` | 1400 | 22.5 x 27.3 x 40.0 | ironpeak-trim | 0 | 2 (0 hull) / open: none / 0.82 | ok | yes |
-| `env-surprise-dwa-kitchen-hearth` | 332 | 10.7 x 9.5 x 13.4 | ironpeak-interior-trim | 3 | 2 (0 hull) / open: none / 0.70 | ok | yes |
-| `env-surprise-dwa-mine-cart` | 716 | 5.0 x 23.0 x 5.4 | ironpeak-trim | 0 | 10 (0 hull) / open: none / 1.00 | ok | yes |
-| `env-surprise-dwa-mine-shaft-entrance` | 420 | 39.5 x 37.4 x 27.4 | ironpeak-trim | 0 | 13 (0 hull) / open: none / 0.88 | ok | yes |
-| `env-surprise-dwa-ore-crates` | 332 | 9.1 x 4.0 x 4.8 | ironpeak-interior-trim | 0 | 1 (0 hull) / open: none / 0.95 | ok | yes |
-| `env-surprise-dwa-ore-outcrop` | 360 | 29.0 x 16.9 x 14.9 | ironpeak-trim | 0 | 1 (0 hull) / open: none / 0.76 | ok | yes |
-| `env-surprise-dwa-rock-stair` | 864 | 17.9 x 37.2 x 14.1 | ironpeak-trim | 0 | 4 (1 hull) / open: none / 1.00 | ok | yes |
-| `env-surprise-dwa-rune-chest` | 328 | 4.3 x 2.8 x 3.5 | ironpeak-interior-trim | 0 | 1 (0 hull) / open: none / 1.00 | ok | yes |
-| `env-surprise-dwa-rune-stone` | 456 | 18.3 x 17.2 x 20.4 | ironpeak-trim | 0 | 13 (0 hull) / open: none / 0.99 | ok | yes |
-| `env-surprise-dwa-switchback-landing` | 952 | 34.3 x 48.2 x 11.8 | ironpeak-trim | 0 | 6 (2 hull) / open: none / 0.99 | ok | yes |
-| `env-surprise-dwa-terrace-ledge` | 1068 | 45.0 x 23.2 x 18.2 | ironpeak-trim | 0 | 2 (0 hull) / open: none / 0.81 | ok | yes |
-| `env-surprise-dwa-tool-locker` | 212 | 7.0 x 2.8 x 7.5 | ironpeak-interior-trim | 2 | 1 (0 hull) / open: none / 0.98 | ok | yes |
-| `env-surprise-dwa-vault-door` | 708 | 28.2 x 18.9 x 26.7 | ironpeak-trim | 0 | 13 (0 hull) / open: none / 0.95 | ok | yes |
-| `env-surprise-dwa-vault-hoard` | 1016 | 28.6 x 28.6 x 17.0 | ironpeak-interior-trim | 0 | 1 (0 hull) / open: none / 0.74 | ok | yes |
-| `env-surprise-dwa-vent-face` | 228 | 21.1 x 13.7 x 37.3 | ironpeak-trim | 0 | 1 (0 hull) / open: none / 0.71 | ok | yes |
-| `env-surprise-dwa-weapon-rack` | 328 | 7.9 x 1.1 x 6.8 | ironpeak-interior-trim | 0 | 1 (0 hull) / open: none / 1.00 | ok | yes |
+| Asset id | Tris | Dimensions (studs X x Y x Z) | Trim sheet | Snap pts | Collision (proxies / openings / coverage) | GLB check | Previews | Roblox asset id |
+|---|---|---|---|---|---|---|---|---|
+| `env-surprise-dwa-barrel` | 312 | 3.6 x 3.5 x 3.7 | ironpeak-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes | `132300269181170` |
+| `env-surprise-dwa-bunk` | 292 | 5.4 x 8.2 x 7.1 | ironpeak-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes | `109098197787054` |
+| `env-surprise-dwa-chain-lift` | 596 | 21.4 x 17.9 x 30.5 | ironpeak-trim | 0 | 2 (0 hull) / open: none / 0.84 | ok | yes | `131499603384811` |
+| `env-surprise-dwa-chasm-bridge` | 512 | 15.0 x 62.9 x 11.2 | ironpeak-trim | 0 | 3 (0 hull) / open: none / 1.00 | ok | yes | `94894715854102` |
+| `env-surprise-dwa-chasm-bridge-broken` | 476 | 15.0 x 62.9 x 12.0 | ironpeak-trim | 0 | 14 (0 hull) / open: none / 0.93 | ok | yes | `109814169945033` |
+| `env-surprise-dwa-cliff-facade` | 2116 | 58.4 x 32.9 x 49.1 | ironpeak-trim | 0 | 2 (0 hull) / open: none / 0.96 | ok | yes | `107053448201364` |
+| `env-surprise-dwa-cliff-hut` | 408 | 24.3 x 20.7 x 29.4 | ironpeak-trim | 0 | 14 (0 hull) / open: none / 0.92 | ok | yes | `128238765769368` |
+| `env-surprise-dwa-collapsed-rubble` | 492 | 16.9 x 21.1 x 14.4 | ironpeak-trim | 0 | 1 (0 hull) / open: none / 0.75 | ok | yes | `72639719111641` |
+| `env-surprise-dwa-forge-furnace` | 720 | 26.4 x 21.8 x 22.9 | ironpeak-trim | 0 | 2 (0 hull) / open: none / 0.81 | ok | yes | `128365602592395` |
+| `env-surprise-dwa-forge-ruin` | 720 | 26.1 x 24.9 x 14.5 | ironpeak-trim | 0 | 15 (0 hull) / open: none / 0.91 | ok | yes | `72824804128617` |
+| `env-surprise-dwa-frozen-wreck` | 966 | 33.4 x 51.4 x 16.4 | ironpeak-trim | 0 | 13 (0 hull) / open: none / 0.65 | ok | yes | `133956730688243` |
+| `env-surprise-dwa-gate-portal` | 1492 | 34.3 x 25.0 x 52.0 | ironpeak-trim | 0 | 3 (0 hull) / open: gate passage / 0.83 | ok | yes | `84181229310577` |
+| `env-surprise-dwa-gate-recess` | 952 | 58.6 x 44.6 x 42.9 | ironpeak-trim | 0 | 3 (0 hull) / open: funnel lane / 0.92 | ok | yes | `73748708290480` |
+| `env-surprise-dwa-great-throne` | 660 | 28.9 x 22.9 x 19.6 | ironpeak-trim | 0 | 2 (0 hull) / open: none / 0.87 | ok | yes | `116970442689306` |
+| `env-surprise-dwa-hall-column` | 432 | 10.0 x 10.0 x 35.5 | ironpeak-trim | 0 | 1 (0 hull) / open: none / 0.83 | ok | yes | `95094861221267` |
+| `env-surprise-dwa-hall-corner` | 460 | 15.9 x 17.0 x 17.3 | ironpeak-interior-trim | 5 | 2 (0 hull) / open: none / 0.84 | ok | yes | `85643426772814` |
+| `env-surprise-dwa-hall-table` | 720 | 28.6 x 12.5 x 5.9 | ironpeak-interior-trim | 0 | 13 (0 hull) / open: none / 0.99 | ok | yes | `80010649199052` |
+| `env-surprise-dwa-hall-wall` | 1042 | 44.3 x 5.7 x 33.9 | ironpeak-trim | 0 | 6 (0 hull) / open: bay 0, bay 1, bay 2 / 0.91 | ok | yes | `115798404801357` |
+| `env-surprise-dwa-ice-cave-mouth` | 464 | 32.8 x 24.2 x 27.2 | ironpeak-trim | 0 | 13 (0 hull) / open: none / 0.88 | ok | yes | `84736049534958` |
+| `env-surprise-dwa-king-statue` | 1400 | 22.5 x 27.3 x 40.0 | ironpeak-trim | 0 | 2 (0 hull) / open: none / 0.82 | ok | yes | `114189832883746` |
+| `env-surprise-dwa-kitchen-hearth` | 332 | 10.7 x 9.5 x 13.4 | ironpeak-interior-trim | 3 | 2 (0 hull) / open: none / 0.70 | ok | yes | `133113121134926` |
+| `env-surprise-dwa-mine-cart` | 716 | 5.0 x 23.0 x 5.4 | ironpeak-trim | 0 | 10 (0 hull) / open: none / 1.00 | ok | yes | `83760780976837` |
+| `env-surprise-dwa-mine-shaft-entrance` | 420 | 39.5 x 37.4 x 27.4 | ironpeak-trim | 0 | 13 (0 hull) / open: none / 0.88 | ok | yes | `80959707750931` |
+| `env-surprise-dwa-ore-crates` | 332 | 9.1 x 4.0 x 4.8 | ironpeak-interior-trim | 0 | 1 (0 hull) / open: none / 0.95 | ok | yes | `120919551759927` |
+| `env-surprise-dwa-ore-outcrop` | 360 | 29.0 x 16.9 x 14.9 | ironpeak-trim | 0 | 1 (0 hull) / open: none / 0.76 | ok | yes | `95745513877450` |
+| `env-surprise-dwa-rock-stair` | 864 | 17.9 x 37.2 x 14.1 | ironpeak-trim | 0 | 4 (1 hull) / open: none / 1.00 | ok | yes | `82560511826484` |
+| `env-surprise-dwa-rune-chest` | 328 | 4.3 x 2.8 x 3.5 | ironpeak-interior-trim | 0 | 1 (0 hull) / open: none / 1.00 | ok | yes | `116801368746682` |
+| `env-surprise-dwa-rune-stone` | 456 | 18.3 x 17.2 x 20.4 | ironpeak-trim | 0 | 13 (0 hull) / open: none / 0.99 | ok | yes | `126298852875373` |
+| `env-surprise-dwa-switchback-landing` | 952 | 34.3 x 48.2 x 11.8 | ironpeak-trim | 0 | 6 (2 hull) / open: none / 0.99 | ok | yes | `74668262378950` |
+| `env-surprise-dwa-terrace-ledge` | 1068 | 45.0 x 23.2 x 18.2 | ironpeak-trim | 0 | 2 (0 hull) / open: none / 0.81 | ok | yes | `95521705999754` |
+| `env-surprise-dwa-tool-locker` | 212 | 7.0 x 2.8 x 7.5 | ironpeak-interior-trim | 2 | 1 (0 hull) / open: none / 0.98 | ok | yes | `87049607578004` |
+| `env-surprise-dwa-vault-door` | 708 | 28.2 x 18.9 x 26.7 | ironpeak-trim | 0 | 13 (0 hull) / open: none / 0.95 | ok | yes | `76782521718806` |
+| `env-surprise-dwa-vault-hoard` | 1016 | 28.6 x 28.6 x 17.0 | ironpeak-interior-trim | 0 | 1 (0 hull) / open: none / 0.74 | ok | yes | `126919108270661` |
+| `env-surprise-dwa-vent-face` | 228 | 21.1 x 13.7 x 37.3 | ironpeak-trim | 0 | 1 (0 hull) / open: none / 0.71 | ok | yes | `136285384865713` |
+| `env-surprise-dwa-weapon-rack` | 328 | 7.9 x 1.1 x 6.8 | ironpeak-interior-trim | 0 | 1 (0 hull) / open: none / 1.00 | ok | yes | `97045337855000` |
 
 ## Orcs (Blacktusk sheet)
 
-| Asset id | Tris | Dimensions (studs X x Y x Z) | Trim sheet | Snap pts | Collision (proxies / openings / coverage) | GLB check | Previews |
-|---|---|---|---|---|---|---|---|
-| `env-surprise-orc-armoury-rack` | 248 | 9.7 x 1.7 x 8.6 | blacktusk-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes |
-| `env-surprise-orc-ash-cave-mouth` | 572 | 46.7 x 29.4 x 24.5 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.72 | ok | yes |
-| `env-surprise-orc-barrel` | 244 | 3.6 x 3.5 x 3.7 | blacktusk-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes |
-| `env-surprise-orc-bone-pit` | 834 | 32.9 x 34.9 x 15.8 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.85 | ok | yes |
-| `env-surprise-orc-burnt-wagon` | 808 | 17.9 x 29.9 x 9.0 | blacktusk-trim | 0 | 13 (0 hull) / open: none / 0.90 | ok | yes |
-| `env-surprise-orc-catapult` | 434 | 10.7 x 22.7 x 20.7 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.91 | ok | yes |
-| `env-surprise-orc-fire-altar` | 852 | 21.7 x 20.2 x 10.8 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.78 | ok | yes |
-| `env-surprise-orc-forge-pit` | 500 | 23.6 x 19.1 x 9.3 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.74 | ok | yes |
-| `env-surprise-orc-giant-skull` | 464 | 34.3 x 31.0 x 25.6 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.70 | ok | yes |
-| `env-surprise-orc-gibbet-cage` | 368 | 15.4 x 8.4 x 19.9 | blacktusk-trim | 0 | 13 (0 hull) / open: none / 0.97 | ok | yes |
-| `env-surprise-orc-iron-gate` | 1192 | 62.6 x 19.8 x 39.9 | blacktusk-trim | 0 | 3 (0 hull) / open: gate lane / 0.72 | ok | yes |
-| `env-surprise-orc-loot-chest` | 176 | 4.6 x 3.0 x 3.1 | blacktusk-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes |
-| `env-surprise-orc-obsidian-ring` | 548 | 39.3 x 35.3 x 17.1 | blacktusk-trim | 0 | 13 (0 hull) / open: none / 0.28 | ok | yes |
-| `env-surprise-orc-prison-cage` | 660 | 10.7 x 10.7 x 15.7 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 1.00 | ok | yes |
-| `env-surprise-orc-raider-tent` | 544 | 26.2 x 24.2 x 15.4 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.91 | ok | yes |
-| `env-surprise-orc-scaffold-lift` | 996 | 17.9 x 14.3 x 39.3 | blacktusk-trim | 0 | 2 (0 hull) / open: none / 0.95 | ok | yes |
-| `env-surprise-orc-siege-ram` | 924 | 11.4 x 35.4 x 13.9 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.82 | ok | yes |
-| `env-surprise-orc-skull-totem` | 720 | 14.4 x 13.2 x 23.8 | blacktusk-trim | 0 | 2 (0 hull) / open: none / 0.89 | ok | yes |
-| `env-surprise-orc-spiked-tower` | 1064 | 29.8 x 30.6 x 57.6 | blacktusk-trim | 0 | 2 (0 hull) / open: none / 0.95 | ok | yes |
-| `env-surprise-orc-war-brazier` | 296 | 8.9 x 9.0 x 11.7 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.99 | ok | yes |
-| `env-surprise-orc-war-table` | 168 | 12.5 x 5.4 x 3.7 | blacktusk-interior-trim | 3 | 1 (0 hull) / open: none / 0.88 | ok | yes |
+| Asset id | Tris | Dimensions (studs X x Y x Z) | Trim sheet | Snap pts | Collision (proxies / openings / coverage) | GLB check | Previews | Roblox asset id |
+|---|---|---|---|---|---|---|---|---|
+| `env-surprise-orc-armoury-rack` | 248 | 9.7 x 1.7 x 8.6 | blacktusk-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes | `122889685897523` |
+| `env-surprise-orc-ash-cave-mouth` | 572 | 46.7 x 29.4 x 24.5 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.72 | ok | yes | `114489018491687` |
+| `env-surprise-orc-barrel` | 244 | 3.6 x 3.5 x 3.7 | blacktusk-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes | `74755424773118` |
+| `env-surprise-orc-bone-pit` | 834 | 32.9 x 34.9 x 15.8 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.85 | ok | yes | `89286818672839` |
+| `env-surprise-orc-burnt-wagon` | 808 | 17.9 x 29.9 x 9.0 | blacktusk-trim | 0 | 13 (0 hull) / open: none / 0.90 | ok | yes | `124932773562007` |
+| `env-surprise-orc-catapult` | 434 | 10.7 x 22.7 x 20.7 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.91 | ok | yes | `126877158165647` |
+| `env-surprise-orc-fire-altar` | 852 | 21.7 x 20.2 x 10.8 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.78 | ok | yes | `98854177256926` |
+| `env-surprise-orc-forge-pit` | 500 | 23.6 x 19.1 x 9.3 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.74 | ok | yes | `129826573951719` |
+| `env-surprise-orc-giant-skull` | 464 | 34.3 x 31.0 x 25.6 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.70 | ok | yes | `135161668262287` |
+| `env-surprise-orc-gibbet-cage` | 368 | 15.4 x 8.4 x 19.9 | blacktusk-trim | 0 | 13 (0 hull) / open: none / 0.97 | ok | yes | `140163674856610` |
+| `env-surprise-orc-iron-gate` | 1192 | 62.6 x 19.8 x 39.9 | blacktusk-trim | 0 | 3 (0 hull) / open: gate lane / 0.72 | ok | yes | `123812989033120` |
+| `env-surprise-orc-loot-chest` | 176 | 4.6 x 3.0 x 3.1 | blacktusk-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes | `84756236214889` |
+| `env-surprise-orc-obsidian-ring` | 548 | 39.3 x 35.3 x 17.1 | blacktusk-trim | 0 | 13 (0 hull) / open: none / 0.28 | ok | yes | `90401671705354` |
+| `env-surprise-orc-prison-cage` | 660 | 10.7 x 10.7 x 15.7 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 1.00 | ok | yes | `127152605736455` |
+| `env-surprise-orc-raider-tent` | 544 | 26.2 x 24.2 x 15.4 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.91 | ok | yes | `81033515911627` |
+| `env-surprise-orc-scaffold-lift` | 996 | 17.9 x 14.3 x 39.3 | blacktusk-trim | 0 | 2 (0 hull) / open: none / 0.95 | ok | yes | `95375367055262` |
+| `env-surprise-orc-siege-ram` | 924 | 11.4 x 35.4 x 13.9 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.82 | ok | yes | `80973980039332` |
+| `env-surprise-orc-skull-totem` | 720 | 14.4 x 13.2 x 23.8 | blacktusk-trim | 0 | 2 (0 hull) / open: none / 0.89 | ok | yes | `123103792770935` |
+| `env-surprise-orc-spiked-tower` | 1064 | 29.8 x 30.6 x 57.6 | blacktusk-trim | 0 | 2 (0 hull) / open: none / 0.95 | ok | yes | `106865127729741` |
+| `env-surprise-orc-war-brazier` | 296 | 8.9 x 9.0 x 11.7 | blacktusk-trim | 0 | 1 (0 hull) / open: none / 0.99 | ok | yes | `116189074005922` |
+| `env-surprise-orc-war-table` | 168 | 12.5 x 5.4 x 3.7 | blacktusk-interior-trim | 3 | 1 (0 hull) / open: none / 0.88 | ok | yes | `126926193344325` |
 
+
+## Roblox upload (2026-12-22)
+
+All 90 LOD0 models were uploaded to the owner's account with the owner's approval (nothing inserted into a place); every moderation state is `Approved`. Ids, operation ids, provenance and license: `assets/catalog/roblox-surprise-asset-ids.md`. Not yet verified in Studio (scale, UV density, collision proxies).
