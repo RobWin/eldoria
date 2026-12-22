@@ -88,6 +88,17 @@ local function rootOf(character: any): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
+-- Terrain surface at the character's current X and Z, seen from high above; nil without terrain.
+function RealmWorld.groundBelow(character: any): RealmRules.Point?
+	local root = rootOf(character)
+	if root == nil then
+		return nil
+	end
+	local x, z = root.Position.X, root.Position.Z
+	local y = GroundProbe.terrainAt(x, z)
+	return if y ~= nil then { x = x, y = y, z = z } else nil
+end
+
 -- Anchors the root while the target area streams in, so the character cannot fall out of the world.
 function RealmWorld.hold(character: any): boolean
 	character:WaitForChild("HumanoidRootPart", ROOT_TIMEOUT_SECONDS)

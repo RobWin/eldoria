@@ -277,6 +277,9 @@ local function newRealm(ctx: any, w: any): any
 		canTravel = function()
 			return not s.studio
 		end,
+		isLoaded = function()
+			return s.loading ~= true
+		end,
 		depart = function(player: any)
 			return s.transit.depart(player, HUB, { persistent = true })
 		end,
@@ -325,6 +328,7 @@ local function hubWithWood(ctx: any): (any, any, any)
 	hub.transit.setHolder(hub.holder)
 	local player = newPlayer()
 	hub.join(player)
+	arrive(w, hub, player, nil) -- every join resolves its arrival first
 	assert(hub.session.import(player, { Wood = 30 }, "seed"), "seed")
 	eq(hub.usable(player), 30, "seeded chest")
 	return w, hub, player
@@ -654,6 +658,7 @@ local cases: { Case } = {
 
 			local bare = newHub(ctx, w, "hub3")
 			bare.join(player)
+			arrive(w, bare, player, nil)
 			ok, code = bare.depart(player)
 			assert(not ok, "no owner of the stash yet")
 			eq(code, "not_ready", "no owner of the stash yet")
@@ -691,6 +696,7 @@ local cases: { Case } = {
 			local realm = newRealm(ctx, w)
 			local player = newPlayer()
 			realm.join(player)
+			arrive(w, realm, player, nil)
 			realm.extracted[player] = { Wood = 12 }
 			w.faults = { "error", "applied", false } :: { any }
 			realm.teleportMode = "throw"
@@ -722,6 +728,7 @@ local cases: { Case } = {
 			local realm = newRealm(ctx, w)
 			local player = newPlayer()
 			realm.join(player)
+			arrive(w, realm, player, nil)
 			realm.extracted[player] = { Wood = 12 }
 			realm.teleportMode = "throw"
 			realm.returns.runEnded(player)
@@ -742,6 +749,7 @@ local cases: { Case } = {
 			local realm = newRealm(ctx, w)
 			local player = newPlayer()
 			realm.join(player)
+			arrive(w, realm, player, nil)
 			realm.extracted[player] = { Wood = 12 }
 			realm.returns.runEnded(player)
 			w.advance(5)
@@ -848,12 +856,99 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "transit: no departure before the arrival is resolved, so no unclaimed record is overwritten",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.depart(player)
+			local realm = newRealm(ctx, w)
+			local traveller = moveTo(hub, realm, player)
+			-- The way home is asked for before the join was even looked at, and while it still loads.
+			realm.loading = true
+			realm.returns.runEnded(traveller)
+			w.advance(20)
+			realm.loading = false
+			w.advance(20)
+			eq(#realm.sent, 0, "nothing sent")
+			local ok, code = realm.transit.depart(traveller, HUB, { persistent = true })
+			assert(not ok and code == "arriving", "refused by the protocol itself")
+			local key = tostring(USER)
+			assert(w.store[key].destinationPlaceId == ELVES and w.store[key].stash.Wood == 30, "untouched")
+			eq(arrive(w, realm, traveller, hub.lastNonce())().status, "claimed", "still claimable")
+			w.advance(5)
+			eq(#realm.sent, 1, "now it goes home")
+			eq(w.store[key].stash.Wood, 30, "with the stash")
+		end,
+	},
+	{
+		name = "transit: after a store outage at the join the way home claims the inbound record first",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.depart(player)
+			local realm = newRealm(ctx, w)
+			local traveller = moveTo(hub, realm, player)
+			-- The last attempt is applied although it raises: only the same claimant may use it.
+			w.faults = { "error", "error", "error", "applied" }
+			arrive(w, realm, traveller, hub.lastNonce())
+			w.advance(20)
+			eq(next(realm.returns.freeze(traveller)), nil, "not delivered yet")
+			realm.returns.runEnded(traveller)
+			w.advance(10)
+			eq(realm.returns.freeze(traveller).Wood, 30, "delivered once")
+			eq(#realm.sent, 1, "then sent home")
+			eq(w.store[tostring(USER)].stash.Wood, 30, "with the stash")
+
+			-- A store that stays down does not hold the player longer than the record can live.
+			local w2, hub2, player2 = hubWithWood(ctx)
+			hub2.depart(player2)
+			local realm2 = newRealm(ctx, w2)
+			local traveller2 = moveTo(hub2, realm2, player2)
+			w2.allFail = "error"
+			arrive(w2, realm2, traveller2, hub2.lastNonce())
+			realm2.returns.runEnded(traveller2)
+			w2.advance(400)
+			w2.allFail = nil
+			w2.advance(60)
+			assert(#realm2.sent >= 1, "the way home opens again")
+			local told = 0
+			for _, note in ipairs(realm2.notes) do
+				if string.find(note, "could not be brought along", 1, true) then
+					told += 1
+				end
+			end
+			eq(told, 1, "the outage is told once")
+		end,
+	},
+	{
+		name = "realm return: a stash that cannot be recorded is told once, kept and not retried",
+		run = function(ctx)
+			local w = newWorld()
+			local realm = newRealm(ctx, w)
+			local player = newPlayer()
+			realm.join(player)
+			arrive(w, realm, player, nil)
+			realm.extracted[player] = { NoSuchItem = 1, Wood = 3 }
+			realm.returns.runEnded(player)
+			w.advance(100)
+			eq(#realm.warnings, 1, "one attempt")
+			eq(#realm.notes, 2, "announced and refused once")
+			assert(string.find(realm.notes[2], "cannot be sent", 1, true), "the player is told")
+			assert(w.updates == 0 and #realm.sent == 0, "nothing written or sent")
+			eq(realm.returns.freeze(player).Wood, 3, "kept")
+			assert(not realm.returns.isReturning(player), "the player may ask again")
+			realm.extracted[player] = { Wood = 3 }
+			realm.returns.runEnded(player)
+			w.advance(10)
+			eq(#realm.sent, 1, "a valid stash travels")
+		end,
+	},
+	{
 		name = "realm return: leaving cancels it, an import counts once, Studio keeps the stash",
 		run = function(ctx)
 			local w = newWorld()
 			local realm = newRealm(ctx, w)
 			local player = newPlayer()
 			realm.join(player)
+			arrive(w, realm, player, nil)
 			realm.returns.import(player, { Wood = 4 }, "a")
 			realm.returns.import(player, { Wood = 4 }, "a")
 			eq(realm.returns.freeze(player).Wood, 4, "one import per id")

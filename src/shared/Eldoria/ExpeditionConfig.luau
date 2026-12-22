@@ -22,7 +22,11 @@ local ExpeditionConfig = table.freeze({
 	-- Distance to the Studio part "ExpeditionExtract" within which a player counts as inside the zone;
 	-- in a realm the horizontal distance to a free ExtractionPoint.
 	EXTRACT_RADIUS_STUDS = 12,
-	-- Per-player minimum gap between two start or extract requests.
+	-- Aborting a realm run: unharmed for this long, and not within the lock time after taking damage.
+	ABORT_CHANNEL_SECONDS = 10,
+	ABORT_DAMAGE_LOCK_SECONDS = 10,
+	-- Per-player minimum gap between two start or extract requests, and between two realm exit intents
+	-- of the same kind.
 	REQUEST_COOLDOWN_SECONDS = 1,
 })
 

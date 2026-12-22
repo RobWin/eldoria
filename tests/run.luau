@@ -1181,6 +1181,10 @@ local realmEntry = loadPure("src/server/RealmEntry.luau", "RealmEntry")
 for _, case in ipairs(require("./shared/RealmEntryCases")) do
 	table.insert(suites, { case = case, subject = realmEntry })
 end
+local realmExit = loadPure("src/server/RealmExit.luau", "RealmExit")
+for _, case in ipairs(require("./shared/RealmExitCases")) do
+	table.insert(suites, { case = case, subject = realmExit })
+end
 -- Stash transit between places (ADR 0024): real record, protocol and stash owners over a fake store,
 -- teleport and clock.
 local transitRecord = loadPure("src/server/TransitRecord.luau", "TransitRecord")

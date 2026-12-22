@@ -17,6 +17,8 @@ The hub and the realms are separate places. A teleport discards server memory, s
 - **Hub:** the chest is frozen, not emptied. After a failed departure (store error, teleport error, `TeleportInitFailed`, or 30 s without a departure) the source claims its own record and only then unfreezes. If the store does not answer, the chest stays locked until the record has expired, plus 30 s for clock differences.
 - **Realm:** the stash cannot be used there, so a failed return is not taken back. The same nonce is written again and the teleport retried until the player leaves; an earlier teleport that completes late is still valid.
 - **Arrival** runs after a successful profile read and before the load state is Ready, waits at most 4 s, and delivers a later answer when it comes. Refused or unreachable records mean a normal join with a message.
+- **No departure before the arrival is resolved.** A departure writes the player's one record, so it is refused until the inbound record was claimed or refused. If the store could not answer at the join, a departure first tries that claim again, for as long as the record can still exist.
+- A stash that cannot be recorded (for example an unknown item) is refused before anything is written; the player is told once and the stash stays where it is.
 - Leaving never writes or restores anything. Studio refuses a departure before anything is written.
 
 ## Alternatives considered

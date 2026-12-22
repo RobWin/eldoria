@@ -1777,6 +1777,7 @@ end
 
 -- Gated extraction-run test slice (EXPEDITION-DESIGN 5a): assigned below, after destroyItemTools.
 local expeditionWorld = nil
+local discardCarried = nil
 
 local function hookDeath(player, character)
 	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
@@ -1822,7 +1823,11 @@ local function hookDeath(player, character)
 				spawnPart and spawnPart.Position,
 				workspace.FallenPartsDestroyHeight
 			)
-			groundBags:onDeath(player, equippedIds, pos)
+			if expeditionWorld ~= nil and expeditionWorld.isLeaving(player) then
+				discardCarried(player) -- the run is over: nothing of it may stay in the realm
+			else
+				groundBags:onDeath(player, equippedIds, pos)
+			end
 		end)
 		if not okHook then
 			warn("[GroundBag] death hook: " .. tostring(hookErr))
@@ -1872,6 +1877,17 @@ local function destroyItemTools(player, itemId)
 	sweep(player:FindFirstChildOfClass("Backpack"))
 end
 
+-- End of an aborted realm run: the death drain (the starter kit stays) without a ground bag. No yields.
+discardCarried = function(player)
+	for itemId in pairs(SurvivorCorePort.drainForDeath(player, nil, nil)) do
+		destroyItemTools(player, itemId)
+	end
+	if inventories[player] then
+		inventories[player] = SurvivorCorePort.projection(player)
+		syncInventory(player, true)
+	end
+end
+
 -- Gated extraction-run test slice (EXPEDITION-DESIGN 5a, interim, non-durable). With
 -- ExpeditionConfig.ENABLED false (the default) start() creates nothing at all outside a realm place.
 expeditionWorld = require(script.Parent.ExpeditionWorld).start({
@@ -1903,6 +1919,7 @@ expeditionWorld = require(script.Parent.ExpeditionWorld).start({
 		return SurvivorCorePort.wornCount(p)
 	end,
 	destroyTools = destroyItemTools,
+	discardCarried = discardCarried,
 	resync = function(p)
 		if inventories[p] then
 			inventories[p] = SurvivorCorePort.projection(p)

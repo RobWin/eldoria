@@ -44,7 +44,15 @@ type Trip = {
 	issuedAt: number,
 	cancelTimer: (() -> ())?,
 }
-type ArrivalEntry = { done: boolean, status: string, race: string? }
+type ArrivalEntry = {
+	done: boolean,
+	status: string,
+	race: string?,
+	nonce: string?,
+	claimant: string, -- one per join, so a claim that was applied but raised is recognised later too
+	giveUpAt: number, -- the inbound record has expired for certain
+	told: boolean,
+}
 
 local Transit = {}
 
@@ -267,6 +275,26 @@ function Transit.new(deps: any): any
 		end
 	end
 
+	local resolve: (player: any, entry: ArrivalEntry) -> ()
+
+	-- A departure writes the one record of this player, so it must wait until the inbound record was
+	-- claimed or refused; otherwise it would replace a stash nobody has yet. When the store could not
+	-- answer at the join, the claim is tried again here for as long as the record can still exist.
+	local function arrivalOpen(player: any): boolean
+		local entry = arrivals[player]
+		if entry == nil or not entry.done then
+			return true
+		end
+		if entry.status ~= "error" or deps.clock() >= entry.giveUpAt then
+			return false
+		end
+		entry.done = false
+		deps.spawn(function()
+			resolve(player, entry)
+		end)
+		return true
+	end
+
 	-- options: reserve (own server), persistent (see the header). Returns (accepted, code). May yield; the
 	-- outcome of an accepted departure is reported to the player, not to the caller.
 	function self.depart(player: any, destination: number, options: any): (boolean, string)
@@ -274,12 +302,12 @@ function Transit.new(deps: any): any
 			return false, "left"
 		elseif trips[player] ~= nil then
 			return false, "travelling"
-		elseif arrivals[player] ~= nil and not arrivals[player].done then
-			return false, "arriving"
 		elseif holder == nil then
 			return false, "not_ready"
 		elseif not deps.canTeleport() then
 			return false, "studio"
+		elseif arrivalOpen(player) then
+			return false, "arriving"
 		end
 		local now = deps.clock()
 		if lastDepart[player] ~= nil and now - lastDepart[player] < Transit.DEPART_COOLDOWN_SECONDS then
@@ -346,22 +374,27 @@ function Transit.new(deps: any): any
 		end
 	end
 
-	local function resolve(player: any, entry: ArrivalEntry, nonce: string)
-		local claimant = deps.serverId .. ":arrival:" .. deps.newId()
+	function resolve(player: any, entry: ArrivalEntry)
+		local nonce = entry.nonce :: string
 		local status: string, record: any = "error", nil
 		for try = 1, Transit.ARRIVAL_ATTEMPTS do
-			status, record = claim(keyOf(player), nonce, claimant, function(current: any): (any, string?)
-				local refusal = TransitRecord.refusal(current, {
-					userId = deps.userId(player),
-					placeId = deps.placeId,
-					nonce = nonce,
-					now = deps.clock(),
-				})
-				if refusal then
-					return nil, refusal
+			status, record = claim(
+				keyOf(player),
+				nonce,
+				entry.claimant,
+				function(current: any): (any, string?)
+					local refusal = TransitRecord.refusal(current, {
+						userId = deps.userId(player),
+						placeId = deps.placeId,
+						nonce = nonce,
+						now = deps.clock(),
+					})
+					if refusal then
+						return nil, refusal
+					end
+					return current, nil
 				end
-				return current, nil
-			end)
+			)
 			if status ~= "error" or arrivals[player] ~= entry then
 				break
 			end
@@ -378,9 +411,19 @@ function Transit.new(deps: any): any
 		entry.status = status
 		if status ~= "claimed" then
 			entry.done = true
-			deps.warn("arrival without a stash: " .. status)
-			deps.notify(player, "Your settlement chest could not be brought along (" .. status .. ").", "red")
+			if not entry.told then
+				entry.told = true
+				deps.warn("arrival without a stash: " .. status)
+				deps.notify(
+					player,
+					"Your settlement chest could not be brought along (" .. status .. ").",
+					"red"
+				)
+			end
 			return
+		end
+		if entry.told then
+			deps.notify(player, "Your settlement chest arrived after all.", "green")
 		end
 		if record.race ~= nil and deps.isValidRace(record.race) then
 			entry.race = record.race
@@ -400,15 +443,24 @@ function Transit.new(deps: any): any
 		if arrivals[player] ~= nil then
 			return { status = "repeated", race = nil }
 		end
-		local entry: ArrivalEntry = { done = false, status = "pending", race = nil }
+		local entry: ArrivalEntry = {
+			done = false,
+			status = "pending",
+			race = nil,
+			nonce = nil,
+			claimant = deps.serverId .. ":arrival:" .. deps.newId(),
+			giveUpAt = deps.clock() + TransitRecord.TTL_SECONDS + Transit.EXPIRY_MARGIN_SECONDS,
+			told = false,
+		}
 		arrivals[player] = entry
 		if not TransitRecord.isNonce(nonce) then
 			entry.done = true
 			entry.status = "none"
 			return { status = "none", race = nil }
 		end
+		entry.nonce = nonce
 		deps.spawn(function()
-			resolve(player, entry, nonce)
+			resolve(player, entry)
 		end)
 		local deadline = deps.clock() + waitSeconds
 		while not entry.done and arrivals[player] == entry and deps.clock() < deadline do

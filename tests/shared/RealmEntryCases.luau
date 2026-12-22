@@ -21,6 +21,7 @@ local function newWorld(module: any): any
 		starts = 0,
 		held = {},
 		point = { x = 1, y = 2, z = 3 },
+		ground = { x = 0, y = 90, z = 0 },
 	}
 	local function log(text: string)
 		table.insert(w.log, text)
@@ -38,7 +39,14 @@ local function newWorld(module: any): any
 			log("release " .. character)
 		end,
 		pickPoint = function(): any
+			if w.pickError then
+				error("pick exploded")
+			end
 			return w.point
+		end,
+		groundBelow = function(character: any): any
+			expect(w.held[character], "looked up while the character is held")
+			return w.ground
 		end,
 		stream = function(_player: any, _point: any)
 			log("stream")
@@ -49,8 +57,9 @@ local function newWorld(module: any): any
 		isCurrent = function(_player: any, character: any): boolean
 			return w.character == character and w.alive
 		end,
-		place = function(_player: any, character: any, _point: any)
+		place = function(_player: any, character: any, point: any)
 			w.held[character] = nil
+			w.placedAt = point
 			log("place " .. character)
 		end,
 		whenLoaded = function(_player: any, fn: () -> ()): () -> ()
@@ -172,12 +181,35 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "realmentry: no spawn point or root starts no run and leaves nobody anchored",
+		name = "realmentry: without a usable zone the character is lifted to its own ground and no run starts",
+		run = function(m)
+			for _, broken in ipairs({ false, true }) do
+				local w = newWorld(m)
+				w.point = nil
+				w.pickError = broken
+				w.entry.enter(P, "c1")
+				eq(w, "warn,stream,place c1,refused no_spawn")
+				expect(w.placedAt == w.ground and w.held.c1 == nil, "placed on the ground below itself")
+				w.entry.inventoryChanged(P)
+				expect(w.starts == 0 and #w.loadFns == 0, "no run from such a place")
+			end
+			local gone = newWorld(m)
+			gone.point = nil
+			gone.onStream = function()
+				gone.character = "c2"
+			end
+			gone.entry.enter(P, "c1")
+			eq(gone, "warn,stream,release c1")
+		end,
+	},
+	{
+		name = "realmentry: no ground or root starts no run and leaves nobody anchored",
 		run = function(m)
 			local w = newWorld(m)
 			w.point = nil
+			w.ground = nil
 			w.entry.enter(P, "c1")
-			eq(w, "warn,release c1")
+			eq(w, "warn,release c1,refused no_spawn")
 			local rootless = newWorld(m)
 			rootless.noRoot = true
 			rootless.entry.enter(P, "c1")

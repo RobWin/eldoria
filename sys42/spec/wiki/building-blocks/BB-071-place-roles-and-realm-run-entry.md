@@ -12,7 +12,7 @@ parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[FR-101-expedition-and-extraction-loop]]", "[[FR-103-expedition-loot-state-and-extraction-resolution]]"]
 decisions: ["[[DR-003-validate-commands-at-the-authoritative-server-boundary]]"]
 uses: ["[[BB-005-studio-owned-world-and-runtime-objects]]", "[[BB-062-player-profile-load-gate]]"]
-location: "src/shared/Eldoria/PlaceConfig.luau; src/server/RealmRules.luau; src/server/RealmEntry.luau; src/server/RealmWorld.luau; src/server/GroundProbe.luau; src/server/ExpeditionWorld.luau; tests/shared/PlaceConfigCases.luau; tests/shared/RealmRulesCases.luau; tests/shared/RealmEntryCases.luau"
+location: "src/shared/Eldoria/PlaceConfig.luau; src/server/RealmRules.luau; src/server/RealmEntry.luau; src/server/RealmWorld.luau; src/server/GroundProbe.luau; src/server/RealmExit.luau; src/server/ExpeditionWorld.luau; src/client/EldoriaRealmExit.client.luau; tests/shared/PlaceConfigCases.luau; tests/shared/RealmRulesCases.luau; tests/shared/RealmEntryCases.luau; tests/shared/RealmExitCases.luau"
 state: current
 superseded-by:
 ---
@@ -21,11 +21,11 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-`PlaceConfig` (pure) maps the place id and universe id to a role, hub, realm or sandbox, and says which systems that role boots. Unknown places are the sandbox. In a realm place the server puts every new character on terrain near a random SpawnZone marker and starts the gated extraction run once the player's load state is Ready. Extraction prompts exist at free ExtractionPoint markers only. The target expedition domain stays [[BB-031-expedition-and-settlement-progression]].
+`PlaceConfig` (pure) maps the place id and universe id to a role, hub, realm or sandbox, and says which systems that role boots. Unknown places are the sandbox. In a realm place the server puts every new character on terrain near a random SpawnZone marker and starts the gated extraction run once the player's load state is Ready. Without a usable marker the character is lifted to the terrain at its own position and no run starts. Extraction prompts exist at free ExtractionPoint markers only. A player can abort the run through a channel that damage ends, or go home when no run is active. The target expedition domain stays [[BB-031-expedition-and-settlement-progression]].
 
 ## Interfaces
 
-Offers `PlaceConfig.role`, `boot`, `realmOf`, `gateDestination` and `runSliceEnabled`; the server scripts and the expedition and settlement clients read them at start. `RealmRules` (pure) chooses spawn points and samples; `RealmEntry` (injected ports) owns the order hold, stream, place, wait for load, start; `RealmWorld` reads the Studio markers and moves characters; `GroundProbe` holds the downward raycasts shared with the loot chests. `ExpeditionWorld` composes them with the run controller.
+Offers `PlaceConfig.role`, `boot`, `realmOf`, `gateDestination` and `runSliceEnabled`; the server scripts and the expedition and settlement clients read them at start. `RealmRules` (pure) chooses spawn points and samples; `RealmEntry` (injected ports) owns the order hold, stream, place, wait for load, start; `RealmWorld` reads the Studio markers and moves characters; `GroundProbe` holds the downward raycasts shared with the loot chests. `RealmExit` (pure) handles the one client intent, `start` or `cancel`, of the RemoteEvent `RealmExitRequest`; the abort rules are in the run controller. `ExpeditionWorld` composes them with the run controller.
 
 ## Quality / Performance
 
@@ -33,4 +33,4 @@ A respawn, death or leave during a yield abandons the old attempt and frees the 
 
 ## Open issues
 
-Aborting a run does not exist yet. The way to a realm and back is [[BB-072-stash-transit-between-places]]. Extracted loot stays in server memory until the return and is lost on leave.
+The abort lock covers damage taken, not damage dealt. The way to a realm and back is [[BB-072-stash-transit-between-places]]. Extracted loot stays in server memory until the return and is lost on leave.

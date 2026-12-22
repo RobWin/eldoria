@@ -1,12 +1,14 @@
 --!strict
 -- Pure owner of a player's secured stash inside a realm, and of the way back to the hub. The stash is
 -- what arrived from the hub plus what was extracted here; nobody can use it in a realm. When a run ends
--- (extraction, death or timeout) the player returns to the hub with it, and no new run starts meanwhile.
+-- (extraction, death, timeout or abort), or when a player without a run asks for it, the player returns
+-- to the hub with it, and no new run starts meanwhile.
 --
 -- ports (only depart may yield):
 --   extracted(player) -> { [itemId] = count }   totals of the ExpeditionStash
 --   dropExtracted(player) -> ()
 --   canTravel() -> boolean                      false in Studio
+--   isLoaded(player) -> boolean                 load state Ready; no departure before that
 --   depart(player) -> (accepted, code)          persistent Transit departure to the hub
 --   delay(seconds, fn) -> cancel
 --   tell(player, text, color) -> ()
@@ -77,10 +79,24 @@ function RealmReturn.new(ports: any): any
 			if returning[player] ~= entry then
 				return
 			end
-			local accepted = ports.depart(player)
-			if not accepted and returning[player] == entry then
-				entry.cancel = ports.delay(RealmReturn.RETRY_SECONDS, go)
+			local accepted, code = false, "not_loaded"
+			if ports.isLoaded(player) then
+				accepted, code = ports.depart(player)
 			end
+			if accepted or returning[player] ~= entry then
+				return
+			end
+			if code == "invalid" then
+				-- The same stash gives the same answer: say it once. A new request may try again.
+				returning[player] = nil
+				ports.tell(
+					player,
+					"Your secured loot cannot be sent to the hub. Nothing was sent; it is kept only as long as you stay here.",
+					"red"
+				)
+				return
+			end
+			entry.cancel = ports.delay(RealmReturn.RETRY_SECONDS, go)
 		end
 		entry.cancel = ports.delay(RealmReturn.RESULT_SECONDS, go)
 	end

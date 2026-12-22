@@ -103,6 +103,7 @@ local cases: { Case } = {
 				"src/server/RealmRules.luau",
 				"src/server/RealmWorld.luau",
 				"src/server/RealmReturn.luau",
+				"src/server/RealmExit.luau",
 				"src/server/HubGates.luau",
 				"src/shared/Eldoria/PlaceConfig.luau",
 			}) do
@@ -262,6 +263,65 @@ local cases: { Case } = {
 				has(expedition, "unwatch(player)\n\t\t\tcontroller:onLeave(player)"),
 				"leave ends the entry"
 			)
+		end,
+	},
+	{
+		name = "realm entry wiring: placement needs no engine spawn part and no player team",
+		run = function(s)
+			for _, path in ipairs({
+				"src/server/RealmEntry.luau",
+				"src/server/RealmWorld.luau",
+				"src/server/RealmRules.luau",
+				"src/server/GroundProbe.luau",
+				"src/server/ExpeditionWorld.luau",
+			}) do
+				local text = s.read(path)
+				for _, banned in ipairs({ "SpawnLocation", ".Team", '"Team"', "TeamColor", "Neutral" }) do
+					expect(not has(text, banned), path .. " must not depend on " .. banned)
+				end
+			end
+			local world = s.read("src/server/RealmWorld.luau")
+			local at = string.find(world, "function RealmWorld.groundBelow(", 1, true)
+			local body = string.sub(world, at, (string.find(world, "\nend\n", at, true)))
+			expect(has(body, "GroundProbe.terrainAt(x, z)"), "the height comes from the terrain")
+			expect(
+				has(s.read("src/server/ExpeditionWorld.luau"), "groundBelow = RealmWorld.groundBelow"),
+				"the lift is wired"
+			)
+		end,
+	},
+	{
+		name = "realm exit wiring: one intent remote, wired before the marker check, only in a realm",
+		run = function(s)
+			local world = s.read("src/server/ExpeditionWorld.luau")
+			expect(count(world, 'Instance.new("RemoteEvent")') == 1, "one remote")
+			local gateAt = string.find(world, "return inertHandle()", 1, true)
+			local remoteAt = string.find(world, "OnServerEvent:Connect(exit.handle)", 1, true)
+			local inertAt = string.find(world, "if found == nil then\n\t\tlocal inert", 1, true)
+			expect(gateAt ~= nil and remoteAt ~= nil and inertAt ~= nil)
+			expect(gateAt < remoteAt and remoteAt < inertAt, "also in a realm without markers")
+			expect(has(world, "local exit: any = nil\n\tif returns then"), "never in the sandbox")
+			expect(has(world, 'kind == "dead" or kind == "aborted") then'), "an abort returns home")
+			local homeAt = string.find(world, 'or kind == "aborted") then', 1, true)
+			local discardAt = string.find(world, "deps.discardCarried(player)", 1, true)
+			expect(discardAt ~= nil and homeAt < discardAt, "a failing discard cannot stop the return")
+
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			local leavingAt = string.find(server, "expeditionWorld.isLeaving(player)", 1, true)
+			local bagAt = string.find(server, "groundBags:onDeath(player, equippedIds, pos)", 1, true)
+			expect(leavingAt ~= nil and leavingAt < bagAt, "no ground bag on the way home")
+			local fnAt = string.find(server, "discardCarried = function(player)", 1, true)
+			local body = string.sub(server, fnAt, (string.find(server, "\nend\n", fnAt, true)))
+			expect(has(body, "SurvivorCorePort.drainForDeath(player, nil, nil)"), "the starter kit stays")
+			expect(not has(body, "groundBags") and not has(body, "queueOrSpill"), "destroyed, no bag")
+
+			local client = s.read("src/client/EldoriaRealmExit.client.luau")
+			local roleAt = string.find(client, '~= "realm" then\n\treturn', 1, true)
+			local waitAt = string.find(client, 'WaitForChild("RealmExitRequest")', 1, true)
+			expect(roleAt ~= nil and waitAt ~= nil and roleAt < waitAt, "nothing outside a realm")
+			expect(count(client, "FireServer(") == 2, "two intents")
+			expect(has(client, 'FireServer("start")') and has(client, 'FireServer("cancel")'))
+			expect(not has(client, "SetAttribute"), "attributes are server state")
 		end,
 	},
 }

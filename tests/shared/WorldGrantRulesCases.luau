@@ -214,8 +214,12 @@ local cases: { Case } = {
 				check(not string.find(text, "EldoriaLootBridge", 1, true), path .. " names EldoriaLootBridge")
 			end
 			-- G3b-2B: one of the remotes is the ONE InventoryCommand RemoteEvent in EldoriaServer. WeatherChanged was
-			-- removed with the weather state attributes; #2 added the one creation helper in EldoriaSettlement.
-			check(remotes == 4, "remote creation count is 4 (3 + settlement helper), got " .. remotes)
+			-- removed with the weather state attributes; #2 added the one creation helper in EldoriaSettlement;
+			-- the realm exit added its one intent remote in ExpeditionWorld (it grants nothing).
+			check(
+				remotes == 5,
+				"remote creation count is 5 (3 + settlement helper + realm exit), got " .. remotes
+			)
 			for _, path in ipairs({ PICKUPS, CHESTS }) do
 				local text = s.read(path)
 				check(

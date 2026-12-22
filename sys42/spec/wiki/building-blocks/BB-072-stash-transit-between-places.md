@@ -25,7 +25,7 @@ Carries the content of a player's settlement chest from the hub into a realm and
 
 ## Interfaces
 
-`Transit` (pure, injected ports) offers `depart`, `arrive`, `teleportFailed`, `setHolder` and `leave`. The holder of the stash is the settlement session in the hub and `RealmReturn` in a realm, both with `freeze`, `release` and `import`. `TransitRecord` holds the record rules, `TransitWorld` the MemoryStore and TeleportService wiring, `TravelRules` the departure conditions and `HubGates` the prompts of the authored gates. The persistence script calls `arrive` before it publishes Ready.
+`Transit` (pure, injected ports) offers `depart`, `arrive`, `teleportFailed`, `setHolder` and `leave`. The holder of the stash is the settlement session in the hub and `RealmReturn` in a realm, both with `freeze`, `release` and `import`. `TransitRecord` holds the record rules, `TransitWorld` the MemoryStore and TeleportService wiring, `TravelRules` the departure conditions and `HubGates` the prompts of the authored gates. The persistence script calls `arrive` before it publishes Ready; `depart` is refused until that arrival is resolved.
 
 ## Quality / Performance
 
@@ -33,4 +33,4 @@ Lune tests run every failure path with a fake store, teleport and clock and coun
 
 ## Open issues
 
-Leaving the game or a server crash loses the stash. A teleport that completes only after the hub took its record back arrives without the stash; the player is told. Aborting a run and confirmation dialogs do not exist yet.
+Leaving the game or a server crash loses the stash. A teleport that completes only after the hub took its record back arrives without the stash; the player is told. The hub gates have no confirmation dialog.

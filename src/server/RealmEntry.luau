@@ -6,7 +6,8 @@
 -- ports = {
 --   hold(player, character) -> boolean     may yield; keeps the character from falling, false = no root
 --   release(player, character) -> ()       undoes hold without moving the character
---   pickPoint() -> any?                    ground point, nil = nothing usable
+--   pickPoint() -> any?                    ground point in a spawn zone, nil = nothing usable
+--   groundBelow(character) -> any?         terrain point at the character's own place, nil = none
 --   stream(player, point) -> ()            may yield; loads the area for the client
 --   isCurrent(player, character) -> boolean  present, same character, alive
 --   place(player, character, point) -> ()  moves the character and releases it; must not yield
@@ -96,10 +97,18 @@ function RealmEntry.new(ports: any): RealmEntry
 			return
 		end
 		local okPick, point = pcall(ports.pickPoint)
-		if not okPick or point == nil then
-			ports.warn("no usable spawn point: " .. (if okPick then "no terrain" else tostring(point)))
-			ports.release(player, character)
-			return
+		-- Without a usable zone the character stands wherever the engine put it, possibly inside the
+		-- terrain: lift it to the surface there. No run starts from such a place.
+		local lifted = not okPick or point == nil
+		if lifted then
+			ports.warn("no usable spawn point: " .. (if okPick then "none found" else tostring(point)))
+			local okGround, ground = pcall(ports.groundBelow, character)
+			point = if okGround then ground else nil
+			if point == nil then
+				ports.release(player, character)
+				ports.refused(player, "no_spawn")
+				return
+			end
 		end
 		-- A failed stream request only means a late-loading area; the ground exists on the server.
 		local okStream, streamErr = pcall(ports.stream, player, point)
@@ -111,6 +120,10 @@ function RealmEntry.new(ports: any): RealmEntry
 			return
 		end
 		ports.place(player, character, point)
+		if lifted then
+			ports.refused(player, "no_spawn")
+			return
+		end
 		local cancel = ports.whenLoaded(player, function()
 			tryStart(player, entry)
 		end)

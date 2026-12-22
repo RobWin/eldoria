@@ -20,6 +20,10 @@
 --   * timeout: the 60-minute clock is executed through the injected `kill` port so that the one
 --     existing death path runs. A run with a pending grant is left alone (retried on the next
 --     extract request).
+--   * abort (realm only): a channel of ABORT_CHANNEL_SECONDS that damage, death, a cancel or a leave
+--     ends. It is refused while extracting, with a grant pending or shortly after damage, and it
+--     blocks extraction. The commit is ONE non-yielding step: re-check, mark the run Dead, discard it.
+--     Nothing reaches the stash; the caller destroys what is still carried.
 --   * leaving: timers are cancelled and the run and the stash entry are dropped (memory only).
 -- Results are described as "test stash" only; nothing here is saved, durable or exactly-once.
 --
@@ -42,10 +46,13 @@
 -- }
 
 export type Result = { ok: boolean, code: string? }
-export type Info = { state: string, endsAt: number?, channelEndsAt: number? }
+export type Info = { state: string, endsAt: number?, channelEndsAt: number?, abortEndsAt: number? }
 export type Controller = {
 	start: (self: Controller, player: any) -> Result,
 	requestExtract: (self: Controller, player: any) -> Result,
+	requestAbort: (self: Controller, player: any) -> Result,
+	cancelAbort: (self: Controller, player: any) -> (),
+	noteDamage: (self: Controller, player: any) -> (),
 	markDead: (self: Controller, player: any) -> Result,
 	onLeave: (self: Controller, player: any) -> (),
 	info: (self: Controller, player: any) -> Info?,
@@ -61,6 +68,8 @@ type PlayerRun = {
 	cancelTick: (() -> ())?,
 	channel: number?,
 	channelEndsAt: number?,
+	cancelAbortTimer: (() -> ())?,
+	abortEndsAt: number?, -- set = an abort channel is running
 }
 
 local RunController = {}
@@ -74,11 +83,21 @@ local OK: Result = { ok = true, code = nil }
 function RunController.new(deps: any): Controller
 	local runs: { [any]: PlayerRun } = {}
 	local lastRequest: { [any]: number } = {}
+	local lastDamage: { [any]: number } = {}
 	local channelCounter = 0
 	local ports = deps.ports
 	local config = deps.config
 
+	local function clearAbort(pr: PlayerRun)
+		if pr.cancelAbortTimer then
+			pr.cancelAbortTimer()
+			pr.cancelAbortTimer = nil
+		end
+		pr.abortEndsAt = nil
+	end
+
 	local function cancelTimers(pr: PlayerRun)
+		clearAbort(pr)
 		if pr.cancelTimeout then
 			pr.cancelTimeout()
 			pr.cancelTimeout = nil
@@ -254,6 +273,34 @@ function RunController.new(deps: any): Controller
 		end)
 	end
 
+	local function endAbort(player: any, reason: string)
+		local pr = runs[player]
+		if pr ~= nil and pr.abortEndsAt ~= nil then
+			clearAbort(pr)
+			notify(player, "abort_cancelled", { reason = reason })
+		end
+	end
+
+	-- The ONE abort step. No yields between the checks and the discard.
+	local function finishAbort(player: any, pr: PlayerRun)
+		if runs[player] ~= pr or pr.abortEndsAt == nil then
+			return
+		end
+		pr.cancelAbortTimer = nil
+		local okProbe, alive = pcall(ports.isAlive, player)
+		if okProbe and not alive then
+			endAbort(player, "dead")
+			return
+		end
+		local mayEnd = okProbe and not pr.expired and not pr.run:isGrantPending()
+		if not mayEnd or not pr.run:markDead(deps.newId()).ok then
+			endAbort(player, "error")
+			return
+		end
+		discard(player)
+		notify(player, "aborted", nil)
+	end
+
 	local self: Controller = {} :: any
 
 	function self.start(_: Controller, player: any): Result
@@ -292,8 +339,11 @@ function RunController.new(deps: any): Controller
 			cancelTick = nil,
 			channel = nil,
 			channelEndsAt = nil,
+			cancelAbortTimer = nil,
+			abortEndsAt = nil,
 		}
 		runs[player] = pr
+		lastDamage[player] = nil
 		pr.cancelTimeout = deps.delay(config.RUN_TIMEOUT_SECONDS, function()
 			fireTimeout(player, pr)
 		end)
@@ -311,6 +361,9 @@ function RunController.new(deps: any): Controller
 		local pr = runs[player]
 		if pr == nil then
 			return refusal("no_run")
+		end
+		if pr.abortEndsAt ~= nil then
+			return refusal("aborting")
 		end
 		if pr.run:isGrantPending() then
 			return finishExtract(player, pr)
@@ -336,6 +389,52 @@ function RunController.new(deps: any): Controller
 		notify(player, "extract_started", { channelEndsAt = pr.channelEndsAt })
 		scheduleTick(player, pr, channelCounter)
 		return OK
+	end
+
+	-- Repeating the request while the channel runs changes nothing. The caller limits the rate.
+	function self.requestAbort(_: Controller, player: any): Result
+		local pr = runs[player]
+		if pr == nil then
+			return refusal("no_run")
+		end
+		if pr.abortEndsAt ~= nil then
+			return OK
+		end
+		if pr.run:isGrantPending() then
+			return refusal("grant_pending")
+		end
+		if pr.expired then
+			return refusal("expired")
+		end
+		if pr.channel ~= nil then
+			return refusal("channelling")
+		end
+		if not ports.isAlive(player) then
+			return refusal("dead")
+		end
+		local now = deps.now()
+		local damagedAt = lastDamage[player]
+		if damagedAt ~= nil and now - damagedAt < config.ABORT_DAMAGE_LOCK_SECONDS then
+			return refusal("in_combat")
+		end
+		pr.abortEndsAt = now + config.ABORT_CHANNEL_SECONDS
+		pr.cancelAbortTimer = deps.delay(config.ABORT_CHANNEL_SECONDS, function()
+			finishAbort(player, pr)
+		end)
+		notify(player, "abort_started", { abortEndsAt = pr.abortEndsAt })
+		return OK
+	end
+
+	function self.cancelAbort(_: Controller, player: any)
+		endAbort(player, "cancelled")
+	end
+
+	-- Health of the player's character went down.
+	function self.noteDamage(_: Controller, player: any)
+		if runs[player] ~= nil then
+			lastDamage[player] = deps.now()
+			endAbort(player, "damage")
+		end
 	end
 
 	function self.markDead(_: Controller, player: any): Result
@@ -364,6 +463,7 @@ function RunController.new(deps: any): Controller
 		discard(player)
 		deps.stash:dropOwner(player)
 		lastRequest[player] = nil
+		lastDamage[player] = nil
 	end
 
 	function self.info(_: Controller, player: any): Info?
@@ -371,7 +471,12 @@ function RunController.new(deps: any): Controller
 		if pr == nil then
 			return nil
 		end
-		return { state = pr.run:getState(), endsAt = pr.endsAt, channelEndsAt = pr.channelEndsAt }
+		return {
+			state = pr.run:getState(),
+			endsAt = pr.endsAt,
+			channelEndsAt = pr.channelEndsAt,
+			abortEndsAt = pr.abortEndsAt,
+		}
 	end
 
 	function self.runCount(_: Controller): number
