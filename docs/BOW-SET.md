@@ -22,9 +22,9 @@ Five flat materials; the colours (with grain and wear variation) are carried as 
 
 - The FBX is in cm (1 stud = 28 cm): an unscaled import is 28x too large.
 - `ArrowNock` (string centre) and `Muzzle` (arrow rest) are empties in the `.blend` and are not in the FBX. Their offsets are
+  in the spec under `attachments`; use `fromBboxCentre` for an Attachment, because a MeshPart pivots on its box centre.
 - The rest lies 0.262 studs above the string centre, so an arrow from `ArrowNock` to `Muzzle` would tilt upward by about
   23.5 degrees (atan(0.262 / 0.601)). Recommendation: put `ArrowNock` at the spec point `stringLevelWithRest` for a level arrow.
-  `stringLevelWithRest` is the level alternative.
 
 ## Regenerate
 
