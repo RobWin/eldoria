@@ -4,15 +4,20 @@
   "name": "Human baselard dagger v1",
   "category": "weapon",
   "arsenalId": "none (new human dagger, not H05/H06)",
-  "arsenalLengthStuds": 2.2,
+  "arsenalTargetM": null,
+  "arsenalLengthStuds": "none",
+  "totalLengthM": 0.616,
   "totalLengthStuds": 2.2,
+  "arsenalLengthDeltaM": "none",
+  "arsenalLengthDeltaStuds": "none",
+  "arsenalNote": "arsenalLengthStuds comes from the per-variant arsenalTargetM; totalLength* is the built mesh",
   "status": "wip - model built locally, not uploaded, not imported in Studio",
   "approval": "candidate - not uploaded",
   "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
   "gearSourceId": null,
   "gearIdNote": "no GEAR id assigned (none invented)",
   "source": "assets/source/eldoria-weapon-dagger-human-v1.blend",
-  "sourceSha256": "330714b26d46130d3faf95f64a108600652ab002b24bbdbd275718638690aabd",
+  "sourceSha256": "a54105169fc24ae72c8c73cde42a8547a7f5e17e92ab40aabecefa9292103d0e",
   "generator": "tools/gen/build_dagger_arsenal.py",
   "generatorParams": "PARAMS['eldoria-weapon-dagger-human-v1'] in the generator",
   "sharedModule": "tools/gen/weapon_bake_lib.py (committed library; dagger materials are registered by the generator, recipes derived from the library steel/bone/hide recipes and scaled)",
@@ -22,11 +27,11 @@
   "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
   "origin": "grip (build convention: middle of the grip at the Blender origin)",
   "symmetric": true,
-  "triangles": 1968,
-  "vertexCount": 998,
+  "triangles": 2192,
+  "vertexCount": 1110,
   "maxTriangles": 3000,
   "triangleCapNote": "3000: weapon budget per AMENDMENTS 5 (owner to confirm)",
-  "meshSha256": "122df4356bc76e0f8413852e8b05b42be01399782e6c9fed6e4ebfba1b48917e",
+  "meshSha256": "ece416492e3e4bcf234873ea3dd56c324fde292d731f9774ce7f9713a618f92a",
   "geometryDeterministic": true,
   "materialNames": [
     "Human | blade steel",
@@ -42,30 +47,30 @@
   "albedoMedians": {
     "Human | blade steel": {
       "medianRGB": [
-        122,
-        124,
-        128
+        115,
+        118,
+        123
       ],
-      "medianGray": 124,
+      "medianGray": 118,
       "samples": 2904
     },
     "Human | bronze": {
       "medianRGB": [
-        125,
-        95,
-        47
+        129,
+        99,
+        49
       ],
-      "medianGray": 89,
+      "medianGray": 92,
       "samples": 2616
     },
     "Human | dark leather": {
       "medianRGB": [
-        45,
-        34,
+        47,
+        35,
         31
       ],
       "medianGray": 37,
-      "samples": 2352
+      "samples": 3248
     }
   },
   "albedoNote": "sampled median of the baked colour map per material (centroid + 3 interior points per triangle); steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
@@ -79,7 +84,7 @@
     "bladeWidthM": 0.096,
     "bevelRule": "geometric edge bevel ~8-9% of the blade width, never below 0.0015 m",
     "nodeBevelRadiusM": {
-      "Human | blade steel": 0.0018,
+      "Human | blade steel": 0.0008,
       "Human | bronze": 0.0014,
       "Human | dark leather": 0.0016
     },
@@ -90,12 +95,12 @@
   "measure": {
     "bboxMin": [
       -0.0245,
-      -0.089,
+      -0.115,
       -0.048
     ],
     "bboxMax": [
       0.0245,
-      0.527,
+      0.501,
       0.048
     ],
     "lengthM": 0.616,
@@ -105,46 +110,46 @@
     "trianglesPerMaterial": {
       "Human | blade steel": 726,
       "Human | bronze": 654,
-      "Human | dark leather": 588
+      "Human | dark leather": 812
     }
   },
   "uv": {
     "uvLayers": [
       "UVMap"
     ],
-    "triangles": 1968,
+    "triangles": 2192,
     "loopsOutside0to1": 0,
     "degenerateUvTriangles": 0,
-    "islands": 57,
+    "islands": 55,
     "overlappingTrianglePairs": 0,
     "overlapsBetweenIslands": 0,
     "overlapsWithinIsland": 0,
-    "uvCoverage": 0.3079,
-    "surfaceAreaM2": 0.04732,
+    "uvCoverage": 0.2448,
+    "surfaceAreaM2": 0.04876,
     "texelDensityPxPerM": {
       "atSize": 1024,
-      "overall": 2612.1,
-      "islandMin": 2075.6,
-      "islandMedian": 2577.4,
-      "islandMax": 2732.9,
+      "overall": 2294.2,
+      "islandMin": 2125.3,
+      "islandMedian": 2269.8,
+      "islandMax": 2409.4,
       "perMaterial": {
-        "Human | blade steel": 2607.6,
-        "Human | bronze": 2638.5,
-        "Human | dark leather": 2579.1
+        "Human | blade steel": 2321.8,
+        "Human | bronze": 2293.5,
+        "Human | dark leather": 2245.1
       }
     },
-    "seamEdges": 586,
-    "seamLengthM": 5.0093,
+    "seamEdges": 687,
+    "seamLengthM": 5.8319,
     "openEdges": 0
   },
   "normalMapConvention": "OpenGL",
   "normalMapCheck": {
     "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
-    "samplesX": 871,
-    "agreeX": 851,
-    "samplesY": 388,
-    "agreeYOpenGL": 376,
-    "agreeYDirectX": 12,
+    "samplesX": 1046,
+    "agreeX": 1033,
+    "samplesY": 197,
+    "agreeYOpenGL": 193,
+    "agreeYDirectX": 4,
     "pass": true,
     "flatTexel": {
       "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
@@ -155,90 +160,90 @@
         {
           "material": "Human | blade steel",
           "smooth": false,
-          "area": 0.00010472182475496083,
+          "area": 8.94429613254033e-05,
           "texel": [
             128,
             128,
             255
           ],
-          "creaseDistM": 0.0066
+          "creaseDistM": 0.003
         },
         {
           "material": "Human | blade steel",
           "smooth": false,
-          "area": 0.00010472182475496083,
+          "area": 8.94429613254033e-05,
           "texel": [
             128,
             128,
             255
           ],
-          "creaseDistM": 0.0066
+          "creaseDistM": 0.003
         },
         {
           "material": "Human | blade steel",
           "smooth": false,
-          "area": 0.00010472182475496083,
+          "area": 8.94429613254033e-05,
           "texel": [
             128,
             128,
             255
           ],
-          "creaseDistM": 0.0066
+          "creaseDistM": 0.003
         },
         {
           "material": "Human | blade steel",
           "smooth": false,
-          "area": 0.00010472182475496083,
+          "area": 8.94429613254033e-05,
           "texel": [
             128,
             128,
             255
           ],
-          "creaseDistM": 0.0066
+          "creaseDistM": 0.003
         },
         {
           "material": "Human | blade steel",
           "smooth": false,
-          "area": 0.00010359640145907179,
+          "area": 8.827348938211799e-05,
           "texel": [
             128,
             128,
             255
           ],
-          "creaseDistM": 0.0066
+          "creaseDistM": 0.0029
         },
         {
           "material": "Human | blade steel",
           "smooth": false,
-          "area": 0.00010359640145907179,
+          "area": 8.827348938211799e-05,
           "texel": [
             128,
             128,
             255
           ],
-          "creaseDistM": 0.0066
+          "creaseDistM": 0.0029
         },
         {
           "material": "Human | blade steel",
           "smooth": false,
-          "area": 0.00010359639418311417,
+          "area": 8.827348938211799e-05,
           "texel": [
             128,
             128,
             255
           ],
-          "creaseDistM": 0.0066
+          "creaseDistM": 0.0029
         },
         {
           "material": "Human | blade steel",
           "smooth": false,
-          "area": 0.00010359639418311417,
+          "area": 8.827348938211799e-05,
           "texel": [
             128,
             128,
             255
           ],
-          "creaseDistM": 0.0066
+          "creaseDistM": 0.0029
         }
       ],
       "worstDeviation": 0,
@@ -246,8 +251,8 @@
     }
   },
   "metalnessCheck": {
-    "texels0": 699764,
-    "texels255": 348812,
+    "texels0": 743730,
+    "texels255": 304846,
     "nonBinaryTexels": 0,
     "nonBinaryNotAtBorder": 0,
     "perMaterialTriangleCentroidMatchesTable": {
@@ -260,8 +265,8 @@
         "of": 654
       },
       "Human | dark leather": {
-        "match": 588,
-        "of": 588
+        "match": 812,
+        "of": 812
       }
     },
     "pass": true
@@ -280,16 +285,16 @@
   },
   "determinism": {
     "bakeA": {
-      "colour": "594570b68429b64c7a3ef4e6493f796c7eb496b351c52c5f95a6ecb0196794d9",
-      "normal": "8faf2e67619f5acf23e1bc9dfa663256bdf45fe55da9f555c3f4a6d9a321f904",
-      "roughness": "81dca735b9cfb94530f1ca8261ef601449ebe5b002e39d620420938fc0efbbd3",
-      "metalness": "2f144b228705912674b0cef431d598aa9c3ad6d159d311e7793165e14dba180e"
+      "colour": "a5f96fbe6192b25de4cc342ab00bcab3a3594e203acc134b954006e75a707a60",
+      "normal": "21ea13c64b9927819a7fb14dbe360175bda4d55294adf8d5cb367379125fdb4f",
+      "roughness": "96fb7ab5240f09ceb0b73d477b3a941680818c9e4febc29cc4d4f2547f873238",
+      "metalness": "4b626f07ed2916094ddd11a37340a91c9e78e90c7b59561ec709f31d29142a2e"
     },
     "bakeB": {
-      "colour": "594570b68429b64c7a3ef4e6493f796c7eb496b351c52c5f95a6ecb0196794d9",
-      "normal": "8faf2e67619f5acf23e1bc9dfa663256bdf45fe55da9f555c3f4a6d9a321f904",
-      "roughness": "81dca735b9cfb94530f1ca8261ef601449ebe5b002e39d620420938fc0efbbd3",
-      "metalness": "2f144b228705912674b0cef431d598aa9c3ad6d159d311e7793165e14dba180e"
+      "colour": "a5f96fbe6192b25de4cc342ab00bcab3a3594e203acc134b954006e75a707a60",
+      "normal": "21ea13c64b9927819a7fb14dbe360175bda4d55294adf8d5cb367379125fdb4f",
+      "roughness": "96fb7ab5240f09ceb0b73d477b3a941680818c9e4febc29cc4d4f2547f873238",
+      "metalness": "4b626f07ed2916094ddd11a37340a91c9e78e90c7b59561ec709f31d29142a2e"
     },
     "identical": true
   },
@@ -306,7 +311,7 @@
       "channels": 3,
       "alpha": false,
       "colourSpace": "sRGB",
-      "sha256": "594570b68429b64c7a3ef4e6493f796c7eb496b351c52c5f95a6ecb0196794d9",
+      "sha256": "a5f96fbe6192b25de4cc342ab00bcab3a3594e203acc134b954006e75a707a60",
       "tracked": false
     },
     {
@@ -321,7 +326,7 @@
       "channels": 3,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "8faf2e67619f5acf23e1bc9dfa663256bdf45fe55da9f555c3f4a6d9a321f904",
+      "sha256": "21ea13c64b9927819a7fb14dbe360175bda4d55294adf8d5cb367379125fdb4f",
       "tracked": false
     },
     {
@@ -336,7 +341,7 @@
       "channels": 1,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "81dca735b9cfb94530f1ca8261ef601449ebe5b002e39d620420938fc0efbbd3",
+      "sha256": "96fb7ab5240f09ceb0b73d477b3a941680818c9e4febc29cc4d4f2547f873238",
       "tracked": false
     },
     {
@@ -351,7 +356,7 @@
       "channels": 1,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "2f144b228705912674b0cef431d598aa9c3ad6d159d311e7793165e14dba180e",
+      "sha256": "4b626f07ed2916094ddd11a37340a91c9e78e90c7b59561ec709f31d29142a2e",
       "tracked": false
     }
   ],
@@ -367,16 +372,16 @@
     "gripOffsetStuds": [
       0.0,
       0.0,
-      0.782
+      0.689
     ],
     "gripOffsetNote": "grip point in the RENDERED part frame (x, z, -y) relative to the bbox centre, studs; PREDICTED from frames() (importer centres the part on its bbox), no gate",
-    "gripFromPommelEndFraction": 0.144,
+    "gripFromPommelEndFraction": 0.187,
     "gripNote": "The melee session's dagger pitch/gripPos is their data and UNVERIFIED against this model."
   },
   "gripOffsetStuds": [
     0.0,
     0.0,
-    0.782
+    0.689
   ],
   "expectedMeshSize": {
     "rawImporterStuds": [
@@ -399,36 +404,36 @@
       "m": [
         -0.0245,
         -0.048,
-        -0.089
+        -0.115
       ],
       "studs": [
         -0.087,
         -0.171,
-        -0.318
+        -0.411
       ]
     },
     "bboxMax": {
       "m": [
         0.0245,
         0.048,
-        0.527
+        0.501
       ],
       "studs": [
         0.087,
         0.171,
-        1.882
+        1.789
       ]
     },
     "bboxCentre": {
       "m": [
         0.0,
         0.0,
-        0.219
+        0.193
       ],
       "studs": [
         0.0,
         0.0,
-        0.782
+        0.689
       ]
     },
     "sizeStuds": [
@@ -453,60 +458,60 @@
         "m": [
           0.0,
           0.0,
-          0.527
+          0.501
         ],
         "studs": [
           0.0,
           0.0,
-          1.882
+          1.789
         ]
       },
       "pommelEnd": {
         "m": [
           0.0,
           0.0,
-          -0.089
+          -0.115
         ],
         "studs": [
           0.0,
           0.0,
-          -0.318
+          -0.411
         ]
       },
       "guardCentre": {
         "m": [
           0.0,
           0.0,
-          0.063
+          0.083
         ],
         "studs": [
           0.0,
           0.0,
-          0.225
+          0.296
         ]
       },
       "gripLowEnd": {
         "m": [
           0.0,
           0.0,
-          -0.055
+          -0.075
         ],
         "studs": [
           0.0,
           0.0,
-          -0.196
+          -0.268
         ]
       },
       "gripHighEnd": {
         "m": [
           0.0,
           0.0,
-          0.055
+          0.075
         ],
         "studs": [
           0.0,
           0.0,
-          0.196
+          0.268
         ]
       }
     },
@@ -515,12 +520,12 @@
         "m": [
           0.0,
           0.0,
-          -0.219
+          -0.193
         ],
         "studs": [
           0.0,
           0.0,
-          -0.782
+          -0.689
         ]
       },
       "tip": {
@@ -551,36 +556,36 @@
         "m": [
           0.0,
           0.0,
-          -0.156
+          -0.11
         ],
         "studs": [
           0.0,
           0.0,
-          -0.557
+          -0.393
         ]
       },
       "gripLowEnd": {
         "m": [
           0.0,
           0.0,
-          -0.274
+          -0.268
         ],
         "studs": [
           0.0,
           0.0,
-          -0.979
+          -0.957
         ]
       },
       "gripHighEnd": {
         "m": [
           0.0,
           0.0,
-          -0.164
+          -0.118
         ],
         "studs": [
           0.0,
           0.0,
-          -0.586
+          -0.421
         ]
       }
     }
@@ -590,36 +595,36 @@
       "m": [
         -0.0245,
         -0.048,
-        -0.527
+        -0.501
       ],
       "studs": [
         -0.087,
         -0.171,
-        -1.882
+        -1.789
       ]
     },
     "bboxMax": {
       "m": [
         0.0245,
         0.048,
-        0.089
+        0.115
       ],
       "studs": [
         0.087,
         0.171,
-        0.318
+        0.411
       ]
     },
     "bboxCentre": {
       "m": [
         0.0,
         0.0,
-        -0.219
+        -0.193
       ],
       "studs": [
         0.0,
         0.0,
-        -0.782
+        -0.689
       ]
     },
     "sizeStuds": [
@@ -644,60 +649,60 @@
         "m": [
           0.0,
           0.0,
-          -0.527
+          -0.501
         ],
         "studs": [
           0.0,
           0.0,
-          -1.882
+          -1.789
         ]
       },
       "pommelEnd": {
         "m": [
           0.0,
           0.0,
-          0.089
+          0.115
         ],
         "studs": [
           0.0,
           0.0,
-          0.318
+          0.411
         ]
       },
       "guardCentre": {
         "m": [
           0.0,
           0.0,
-          -0.063
+          -0.083
         ],
         "studs": [
           0.0,
           0.0,
-          -0.225
+          -0.296
         ]
       },
       "gripLowEnd": {
         "m": [
           0.0,
           0.0,
-          0.055
+          0.075
         ],
         "studs": [
           0.0,
           0.0,
-          0.196
+          0.268
         ]
       },
       "gripHighEnd": {
         "m": [
           0.0,
           0.0,
-          -0.055
+          -0.075
         ],
         "studs": [
           0.0,
           0.0,
-          -0.196
+          -0.268
         ]
       }
     },
@@ -706,12 +711,12 @@
         "m": [
           0.0,
           0.0,
-          0.219
+          0.193
         ],
         "studs": [
           0.0,
           0.0,
-          0.782
+          0.689
         ]
       },
       "tip": {
@@ -742,36 +747,36 @@
         "m": [
           0.0,
           0.0,
-          0.156
+          0.11
         ],
         "studs": [
           0.0,
           0.0,
-          0.557
+          0.393
         ]
       },
       "gripLowEnd": {
         "m": [
           0.0,
           0.0,
-          0.274
+          0.268
         ],
         "studs": [
           0.0,
           0.0,
-          0.979
+          0.957
         ]
       },
       "gripHighEnd": {
         "m": [
           0.0,
           0.0,
-          0.164
+          0.118
         ],
         "studs": [
           0.0,
           0.0,
-          0.586
+          0.421
         ]
       }
     },
@@ -780,7 +785,7 @@
   "exports": {
     "vertexColourFbx": {
       "path": "assets/export/handoff/eldoria-weapon-dagger-human-v1/eldoria-weapon-dagger-human-v1.fbx",
-      "sha256": "5e456e456c60e50ed0fad0ce9b96bb7948a12c73b991d7cf63c37bec3de92cb6",
+      "sha256": "ac99e996fab115a18b517e4cd79e39ff7ce5ea2ffd78e89ca0382ec052ed3229",
       "check": {
         "models": [
           "Handle"
@@ -798,29 +803,29 @@
         "rawBboxMinCm": [
           -2.45,
           -4.8,
-          -8.9
+          -11.5
         ],
         "rawBboxMaxCm": [
           2.45,
           4.8,
-          52.7
+          50.1
         ],
-        "rawMaxZ": 52.7,
+        "rawMaxZ": 50.1,
         "rawMaxY": 4.8,
         "rawMinY": -4.8,
-        "expectedHeadRawZ": 52.7,
+        "expectedHeadRawZ": 50.1,
         "expectedEdgeRawY": 4.8,
         "symmetric": true,
         "edgeAssert": "raw max y == -(raw min y) within 0.01 cm",
         "bboxWorstDeviationM": 0.0,
-        "rawVertexSha256": "aba31bc67fb585d0e890dec40bd04ae254a594f2670bae6a915347bc8463541f",
+        "rawVertexSha256": "e674069c363f31717c4cefc73515f2b0d00cdb49adafbb98f81783a3c4ee9214",
         "errors": [],
         "pass": true
       }
     },
     "texturedFbx": {
       "path": "assets/export/handoff/eldoria-weapon-dagger-human-v1/eldoria-weapon-dagger-human-v1-textured.fbx",
-      "sha256": "5f821cfa8a9d1e193ec525d6b366057df5e6fb46ab07aaea61d1ccdc4096c235",
+      "sha256": "5b7d9c2596565db3c87e127967dc727ceaafbd4112a6348d9287f484c79c0184",
       "check": {
         "models": [
           "Handle"
@@ -836,22 +841,22 @@
         "rawBboxMinCm": [
           -2.45,
           -4.8,
-          -8.9
+          -11.5
         ],
         "rawBboxMaxCm": [
           2.45,
           4.8,
-          52.7
+          50.1
         ],
-        "rawMaxZ": 52.7,
+        "rawMaxZ": 50.1,
         "rawMaxY": 4.8,
         "rawMinY": -4.8,
-        "expectedHeadRawZ": 52.7,
+        "expectedHeadRawZ": 50.1,
         "expectedEdgeRawY": 4.8,
         "symmetric": true,
         "edgeAssert": "raw max y == -(raw min y) within 0.01 cm",
         "bboxWorstDeviationM": 0.0,
-        "rawVertexSha256": "aba31bc67fb585d0e890dec40bd04ae254a594f2670bae6a915347bc8463541f",
+        "rawVertexSha256": "e674069c363f31717c4cefc73515f2b0d00cdb49adafbb98f81783a3c4ee9214",
         "errors": [],
         "pass": true
       }
@@ -884,27 +889,27 @@
       ],
       "tip": [
         0.0,
-        0.527,
+        0.501,
         0.0
       ],
       "pommelEnd": [
         0.0,
-        -0.089,
+        -0.115,
         0.0
       ],
       "guardCentre": [
         0.0,
-        0.063,
+        0.083,
         0.0
       ],
       "gripLowEnd": [
         0.0,
-        -0.055,
+        -0.075,
         0.0
       ],
       "gripHighEnd": [
         0.0,
-        0.055,
+        0.075,
         0.0
       ]
     },

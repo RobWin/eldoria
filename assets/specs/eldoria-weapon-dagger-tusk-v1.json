@@ -1,0 +1,975 @@
+{
+  "id": "eldoria-weapon-dagger-tusk-v1",
+  "kind": "WEAPON",
+  "name": "Tusk dagger v1",
+  "category": "weapon",
+  "arsenalId": "O07",
+  "arsenalTargetM": 0.476,
+  "arsenalLengthStuds": 1.7,
+  "totalLengthM": 0.5,
+  "totalLengthStuds": 1.786,
+  "arsenalLengthDeltaM": 0.024,
+  "arsenalLengthDeltaStuds": 0.086,
+  "arsenalNote": "arsenalLengthStuds comes from the per-variant arsenalTargetM; totalLength* is the built mesh",
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": null,
+  "gearIdNote": "no GEAR id assigned (none invented)",
+  "source": "assets/source/eldoria-weapon-dagger-tusk-v1.blend",
+  "sourceSha256": "93a65b3b91d3c11029a52feba6ea0af9a62877bc4c0bca80f428cd11d35b0557",
+  "generator": "tools/gen/build_dagger_arsenal.py",
+  "generatorParams": "PARAMS['eldoria-weapon-dagger-tusk-v1'] in the generator",
+  "sharedModule": "tools/gen/weapon_bake_lib.py (committed library; dagger materials are registered by the generator, recipes derived from the library steel/bone/hide recipes and scaled)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels (concept boards not read, rule LS-5)",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build convention: middle of the grip at the Blender origin)",
+  "symmetric": false,
+  "triangles": 1364,
+  "vertexCount": 694,
+  "maxTriangles": 3000,
+  "triangleCapNote": "3000: weapon budget per AMENDMENTS 5 (owner to confirm)",
+  "meshSha256": "c5e051b57278d3d240bd4424d26c6d8c5e960182c8c17c1628f90cb26fe2ffab",
+  "geometryDeterministic": true,
+  "materialNames": [
+    "Tusk | ivory",
+    "Tusk | dark iron",
+    "Tusk | hide strip"
+  ],
+  "metalness": {
+    "Tusk | ivory": 0.0,
+    "Tusk | dark iron": 1.0,
+    "Tusk | hide strip": 0.0
+  },
+  "metalnessNote": "metal 1, leather/wood 0 (binary map)",
+  "albedoMedians": {
+    "Tusk | ivory": {
+      "medianRGB": [
+        168,
+        150,
+        107
+      ],
+      "medianGray": 142,
+      "samples": 2152
+    },
+    "Tusk | hide strip": {
+      "medianRGB": [
+        80,
+        53,
+        42
+      ],
+      "medianGray": 58,
+      "samples": 2384
+    },
+    "Tusk | dark iron": {
+      "medianRGB": [
+        56,
+        51,
+        49
+      ],
+      "medianGray": 52,
+      "samples": 920
+    }
+  },
+  "albedoNote": "sampled median of the baked colour map per material (centroid + 3 interior points per triangle); steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
+  "roughness": {
+    "Tusk | ivory": 0.5,
+    "Tusk | dark iron": 0.38,
+    "Tusk | hide strip": 0.85
+  },
+  "scaling": {
+    "geometricEdgeBevelM": 0.003,
+    "bladeWidthM": 0.1248,
+    "bevelRule": "geometric edge bevel ~8-9% of the blade width, never below 0.0015 m",
+    "nodeBevelRadiusM": {
+      "Tusk | ivory": 0.0008,
+      "Tusk | dark iron": 0.0008,
+      "Tusk | hide strip": 0.0014
+    },
+    "nodeBevelRule": "<= 1/8 of the blade-face width (flat-texel / sign test)",
+    "recipeScaleK": 0.4,
+    "recipeScaleNote": "metre-absolute recipe radii (soft bevel, AO distances, bump distance, wrap pitch) x k; noise/hammer/grain frequencies / k, applied to the cleaver-sized library recipes"
+  },
+  "measure": {
+    "bboxMin": [
+      -0.0145,
+      -0.075,
+      -0.026
+    ],
+    "bboxMax": [
+      0.0145,
+      0.425,
+      0.0988
+    ],
+    "lengthM": 0.5,
+    "lengthStuds": 1.786,
+    "guardAxisSpanM": 0.1248,
+    "thicknessM": 0.029,
+    "trianglesPerMaterial": {
+      "Tusk | ivory": 538,
+      "Tusk | hide strip": 596,
+      "Tusk | dark iron": 230
+    }
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 1364,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 35,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.2125,
+    "surfaceAreaM2": 0.0349,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 2527.1,
+      "islandMin": 2421.8,
+      "islandMedian": 2542.4,
+      "islandMax": 2643.5,
+      "perMaterial": {
+        "Tusk | ivory": 2531.3,
+        "Tusk | hide strip": 2513.2,
+        "Tusk | dark iron": 2524.1
+      }
+    },
+    "seamEdges": 394,
+    "seamLengthM": 3.0136,
+    "openEdges": 0
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 789,
+    "agreeX": 773,
+    "samplesY": 472,
+    "agreeYOpenGL": 458,
+    "agreeYDirectX": 14,
+    "pass": true,
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Tusk | ivory"
+      ],
+      "samples": [
+        {
+          "material": "Tusk | ivory",
+          "smooth": false,
+          "area": 0.00014318912872113287,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0084
+        },
+        {
+          "material": "Tusk | ivory",
+          "smooth": false,
+          "area": 0.00014318912872113287,
+          "texel": [
+            129,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0084
+        },
+        {
+          "material": "Tusk | ivory",
+          "smooth": false,
+          "area": 0.00012222625082358718,
+          "texel": [
+            126,
+            128,
+            255
+          ],
+          "creaseDistM": 0.004
+        },
+        {
+          "material": "Tusk | ivory",
+          "smooth": false,
+          "area": 0.00012222625082358718,
+          "texel": [
+            126,
+            128,
+            255
+          ],
+          "creaseDistM": 0.004
+        },
+        {
+          "material": "Tusk | ivory",
+          "smooth": false,
+          "area": 0.00012189986591693014,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.004
+        },
+        {
+          "material": "Tusk | ivory",
+          "smooth": false,
+          "area": 0.00012189986591693014,
+          "texel": [
+            126,
+            128,
+            255
+          ],
+          "creaseDistM": 0.004
+        },
+        {
+          "material": "Tusk | ivory",
+          "smooth": false,
+          "area": 0.00012158635217929259,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.004
+        },
+        {
+          "material": "Tusk | ivory",
+          "smooth": false,
+          "area": 0.00012158635217929259,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.004
+        }
+      ],
+      "worstDeviation": 2,
+      "pass": true
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 1004007,
+    "texels255": 44569,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "perMaterialTriangleCentroidMatchesTable": {
+      "Tusk | ivory": {
+        "match": 538,
+        "of": 538
+      },
+      "Tusk | hide strip": {
+        "match": 596,
+        "of": 596
+      },
+      "Tusk | dark iron": {
+        "match": 230,
+        "of": 230
+      }
+    },
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "weapon_bake_lib.build_material with the dagger recipes (scratches/edge wear/AO; no emission)",
+    "noGlow": "no emissive/neon: baked colour only (honest gap vs the library neon accents)"
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "f08becf7c12e8ad69b923a2e69bd255d66af85518bceee866b545b9eb664e225",
+      "normal": "858dde72c2e20b196540d4eebb9e3e4c5405c0a84e9c0a4c21efac8011f9a6b2",
+      "roughness": "aa285aafd33febc28b3a1785c8ee4cbfe5c0e11ce18a353f87e806497628905f",
+      "metalness": "b58a91f1e111cf99781f318b0da2c6ef652f5c4bcbe7d7e1c99783516881c0b2"
+    },
+    "bakeB": {
+      "colour": "f08becf7c12e8ad69b923a2e69bd255d66af85518bceee866b545b9eb664e225",
+      "normal": "858dde72c2e20b196540d4eebb9e3e4c5405c0a84e9c0a4c21efac8011f9a6b2",
+      "roughness": "aa285aafd33febc28b3a1785c8ee4cbfe5c0e11ce18a353f87e806497628905f",
+      "metalness": "b58a91f1e111cf99781f318b0da2c6ef652f5c4bcbe7d7e1c99783516881c0b2"
+    },
+    "identical": true
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-tusk-v1/eldoria-weapon-dagger-tusk-v1_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "f08becf7c12e8ad69b923a2e69bd255d66af85518bceee866b545b9eb664e225",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-tusk-v1/eldoria-weapon-dagger-tusk-v1_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "858dde72c2e20b196540d4eebb9e3e4c5405c0a84e9c0a4c21efac8011f9a6b2",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-tusk-v1/eldoria-weapon-dagger-tusk-v1_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "aa285aafd33febc28b3a1785c8ee4cbfe5c0e11ce18a353f87e806497628905f",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-tusk-v1/eldoria-weapon-dagger-tusk-v1_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "b58a91f1e111cf99781f318b0da2c6ef652f5c4bcbe7d7e1c99783516881c0b2",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "PREDICTED, provisional: only sword/axe holds exist in game (shared Rx(-70) grip); nothing is Studio-verified for this asset",
+    "buildFrame": "thickness build X, length build Y (tip +Y), guard/edge axis build Z, grip middle at the origin",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z')",
+    "exportedAxes": "build (x, y, z) -> exported FBX (-x, z, y): tip on raw +Z (asserted), flats +/-X",
+    "predictedRenderedAxes": "build (x, y, z) -> rendered part-local (x, z, -y): tip toward -Z, guard axis Y, flats +/-X, pommel toward +Z",
+    "tipAxisExported": "+Z",
+    "tipAxisPredictedRendered": "-Z",
+    "edgeAxisNote": "curved dagger: the convex belly/edge faces build +Z = raw +Y (asserted: raw +Y side larger); tip assert and bbox prediction stay active",
+    "gripOffsetStuds": [
+      0.0,
+      -0.13,
+      0.625
+    ],
+    "gripOffsetNote": "grip point in the RENDERED part frame (x, z, -y) relative to the bbox centre, studs; PREDICTED from frames() (importer centres the part on its bbox), no gate",
+    "gripFromPommelEndFraction": 0.15,
+    "gripNote": "The melee session's dagger pitch/gripPos is their data and UNVERIFIED against this model."
+  },
+  "gripOffsetStuds": [
+    0.0,
+    -0.13,
+    0.625
+  ],
+  "expectedMeshSize": {
+    "rawImporterStuds": [
+      2.896,
+      12.481,
+      50.0
+    ],
+    "rawImporterNote": "raw FBX bbox size in cm per raw axis (x, y, z); the Studio importer reads cm as studs (28x too big)",
+    "targetStuds": [
+      0.103,
+      0.446,
+      1.786
+    ],
+    "targetNote": "exported bbox size in metres / 0.28 per raw axis (x, y, z)",
+    "requiredImportScale": 0.0357,
+    "requiredImportScaleNote": "1/28 (UNVERIFIED in Studio)"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0145,
+        -0.026,
+        -0.075
+      ],
+      "studs": [
+        -0.052,
+        -0.093,
+        -0.268
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0145,
+        0.0988,
+        0.425
+      ],
+      "studs": [
+        0.052,
+        0.353,
+        1.518
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0364,
+        0.175
+      ],
+      "studs": [
+        0.0,
+        0.13,
+        0.625
+      ]
+    },
+    "sizeStuds": [
+      0.103,
+      0.446,
+      1.786
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0988,
+          0.425
+        ],
+        "studs": [
+          0.0,
+          0.353,
+          1.518
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.075
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.268
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.051
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.182
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.043
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.154
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.043
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.154
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          -0.0364,
+          -0.175
+        ],
+        "studs": [
+          0.0,
+          -0.13,
+          -0.625
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0624,
+          0.25
+        ],
+        "studs": [
+          0.0,
+          0.223,
+          0.893
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          -0.0364,
+          -0.25
+        ],
+        "studs": [
+          0.0,
+          -0.13,
+          -0.893
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          -0.0364,
+          -0.124
+        ],
+        "studs": [
+          0.0,
+          -0.13,
+          -0.443
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          -0.0364,
+          -0.218
+        ],
+        "studs": [
+          0.0,
+          -0.13,
+          -0.779
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          -0.0364,
+          -0.132
+        ],
+        "studs": [
+          0.0,
+          -0.13,
+          -0.471
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0145,
+        -0.026,
+        -0.425
+      ],
+      "studs": [
+        -0.052,
+        -0.093,
+        -1.518
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0145,
+        0.0988,
+        0.075
+      ],
+      "studs": [
+        0.052,
+        0.353,
+        0.268
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0364,
+        -0.175
+      ],
+      "studs": [
+        0.0,
+        0.13,
+        -0.625
+      ]
+    },
+    "sizeStuds": [
+      0.103,
+      0.446,
+      1.786
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0988,
+          -0.425
+        ],
+        "studs": [
+          0.0,
+          0.353,
+          -1.518
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.075
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.268
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.051
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.182
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.043
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.154
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.043
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.154
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          -0.0364,
+          0.175
+        ],
+        "studs": [
+          0.0,
+          -0.13,
+          0.625
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0624,
+          -0.25
+        ],
+        "studs": [
+          0.0,
+          0.223,
+          -0.893
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          -0.0364,
+          0.25
+        ],
+        "studs": [
+          0.0,
+          -0.13,
+          0.893
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          -0.0364,
+          0.124
+        ],
+        "studs": [
+          0.0,
+          -0.13,
+          0.443
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          -0.0364,
+          0.218
+        ],
+        "studs": [
+          0.0,
+          -0.13,
+          0.779
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          -0.0364,
+          0.132
+        ],
+        "studs": [
+          0.0,
+          -0.13,
+          0.471
+        ]
+      }
+    },
+    "note": "prediction only"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-dagger-tusk-v1/eldoria-weapon-dagger-tusk-v1.fbx",
+      "sha256": "d64fd050fb9aafbea8a30e42cb514ff3f329a08d961412387944a777f0b33abd",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Tusk | ivory",
+          "Tusk | dark iron",
+          "Tusk | hide strip"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 3,
+        "rawBboxMinCm": [
+          -1.448,
+          -2.6,
+          -7.5
+        ],
+        "rawBboxMaxCm": [
+          1.448,
+          9.881,
+          42.5
+        ],
+        "rawMaxZ": 42.5,
+        "rawMaxY": 9.881,
+        "rawMinY": -2.6,
+        "expectedHeadRawZ": 42.5,
+        "expectedEdgeRawY": 9.881,
+        "symmetric": false,
+        "edgeAssert": "raw max y is the larger side (+Y) and == expected",
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "7ebc21300427c1e0b936d85ec15cb0910a4c6d4c24b2e09269ca079bbd3b4ab6",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-dagger-tusk-v1/eldoria-weapon-dagger-tusk-v1-textured.fbx",
+      "sha256": "08c8c5c7bbaa70da25f0ac8d68c6216b53a66271fd7e6a65d566510021d76654",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Tusk | ivory"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -1.448,
+          -2.6,
+          -7.5
+        ],
+        "rawBboxMaxCm": [
+          1.448,
+          9.881,
+          42.5
+        ],
+        "rawMaxZ": 42.5,
+        "rawMaxY": 9.881,
+        "rawMinY": -2.6,
+        "expectedHeadRawZ": 42.5,
+        "expectedEdgeRawY": 9.881,
+        "symmetric": false,
+        "edgeAssert": "raw max y is the larger side (+Y) and == expected",
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "7ebc21300427c1e0b936d85ec15cb0910a4c6d4c24b2e09269ca079bbd3b4ab6",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "baseColoursLinear": {
+      "Tusk | ivory": [
+        0.6867,
+        0.5583,
+        0.2705,
+        1.0
+      ],
+      "Tusk | dark iron": [
+        0.0423,
+        0.0395,
+        0.0369,
+        1.0
+      ],
+      "Tusk | hide strip": [
+        0.1441,
+        0.0545,
+        0.0212,
+        1.0
+      ]
+    },
+    "buildPoints": {
+      "grip": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tip": [
+        0.0,
+        0.425,
+        0.0988
+      ],
+      "pommelEnd": [
+        0.0,
+        -0.075,
+        0.0
+      ],
+      "guardCentre": [
+        0.0,
+        0.051,
+        0.0
+      ],
+      "gripLowEnd": [
+        0.0,
+        -0.043,
+        0.0
+      ],
+      "gripHighEnd": [
+        0.0,
+        0.043,
+        0.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot, no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-dagger-tusk-v1/front.png",
+      "assets/previews/eldoria-weapon-dagger-tusk-v1/side.png",
+      "assets/previews/eldoria-weapon-dagger-tusk-v1/rear.png",
+      "assets/previews/eldoria-weapon-dagger-tusk-v1/three-quarter.png",
+      "assets/previews/eldoria-weapon-dagger-tusk-v1/icon-256.png",
+      "assets/previews/eldoria-weapon-dagger-tusk-v1/icon-512.png",
+      "assets/previews/eldoria-weapon-dagger-tusk-v1/flat-minus-x.png",
+      "assets/previews/eldoria-weapon-dagger-tusk-v1/three-quarter-minus-x.png",
+      "assets/previews/eldoria-weapon-dagger-tusk-v1/contact-sheet.png"
+    ],
+    "contactSheet": "assets/previews/eldoria-weapon-dagger-tusk-v1/contact-sheet.png",
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "tracked": false
+  },
+  "icon": {
+    "pose": {
+      "spin": 90.0,
+      "tilt": 38.0
+    },
+    "script": "tools/gen/render_weapon_icon.py",
+    "outputDir": "assets/previews/icons/eldoria-weapon-dagger-tusk-v1",
+    "command": "PYTHONDONTWRITEBYTECODE=1 blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/render_weapon_icon.py -- --fbx assets/export/handoff/eldoria-weapon-dagger-tusk-v1/eldoria-weapon-dagger-tusk-v1-textured.fbx --textures assets/export/textures/eldoria-weapon-dagger-tusk-v1 --asset-id eldoria-weapon-dagger-tusk-v1 --spin 90 --tilt 38",
+    "sizes": [
+      256,
+      128,
+      64
+    ],
+    "tracked": false,
+    "uploaded": false
+  },
+  "testStatus": {
+    "mise run doctor": "not runnable here (mise 2026.12.4 is older than the 2026.12.14 mise.toml requires; not updated)",
+    "mise run test:assets": "not runnable here (same mise version gate)",
+    "node --test tests/glb.test.mjs": "see the stage report (run after the build, not part of the generator)",
+    "assets prepare": "skipped (it would overwrite the textured previews)"
+  },
+  "notVerified": [
+    "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "melee grip fit"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "item template"
+  ],
+  "droppedOrNotModelled": [
+    "emission / glow",
+    "engraving",
+    "individual wire wrap or stitch geometry (ripple only)"
+  ]
+}

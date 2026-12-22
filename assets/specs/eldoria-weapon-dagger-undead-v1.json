@@ -1,0 +1,975 @@
+{
+  "id": "eldoria-weapon-dagger-undead-v1",
+  "kind": "WEAPON",
+  "name": "Undead grave dagger v1",
+  "category": "weapon",
+  "arsenalId": "U04",
+  "arsenalTargetM": 0.476,
+  "arsenalLengthStuds": 1.7,
+  "totalLengthM": 0.505,
+  "totalLengthStuds": 1.804,
+  "arsenalLengthDeltaM": 0.029,
+  "arsenalLengthDeltaStuds": 0.104,
+  "arsenalNote": "arsenalLengthStuds comes from the per-variant arsenalTargetM; totalLength* is the built mesh",
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": null,
+  "gearIdNote": "no GEAR id assigned (none invented)",
+  "source": "assets/source/eldoria-weapon-dagger-undead-v1.blend",
+  "sourceSha256": "440cb03c83c0b1370ad2602e2b8c9055500a64c15fe271513d898d9a3169b0a8",
+  "generator": "tools/gen/build_dagger_arsenal.py",
+  "generatorParams": "PARAMS['eldoria-weapon-dagger-undead-v1'] in the generator",
+  "sharedModule": "tools/gen/weapon_bake_lib.py (committed library; dagger materials are registered by the generator, recipes derived from the library steel/bone/hide recipes and scaled)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels (concept boards not read, rule LS-5)",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build convention: middle of the grip at the Blender origin)",
+  "symmetric": false,
+  "triangles": 1932,
+  "vertexCount": 980,
+  "maxTriangles": 3000,
+  "triangleCapNote": "3000: weapon budget per AMENDMENTS 5 (owner to confirm)",
+  "meshSha256": "b75ee7e853e9bc085f99dc26cff372bf9334bfdbfaf59cf83f507fe033003ac2",
+  "geometryDeterministic": true,
+  "materialNames": [
+    "Undead | corroded iron",
+    "Undead | grave bone",
+    "Undead | rotten leather"
+  ],
+  "metalness": {
+    "Undead | corroded iron": 1.0,
+    "Undead | grave bone": 0.0,
+    "Undead | rotten leather": 0.0
+  },
+  "metalnessNote": "metal 1, leather/wood 0 (binary map)",
+  "albedoMedians": {
+    "Undead | corroded iron": {
+      "medianRGB": [
+        60,
+        60,
+        50
+      ],
+      "medianGray": 57,
+      "samples": 4776
+    },
+    "Undead | grave bone": {
+      "medianRGB": [
+        137,
+        125,
+        86
+      ],
+      "medianGray": 116,
+      "samples": 2424
+    },
+    "Undead | rotten leather": {
+      "medianRGB": [
+        31,
+        32,
+        24
+      ],
+      "medianGray": 29,
+      "samples": 528
+    }
+  },
+  "albedoNote": "sampled median of the baked colour map per material (centroid + 3 interior points per triangle); steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
+  "roughness": {
+    "Undead | corroded iron": 0.62,
+    "Undead | grave bone": 0.7,
+    "Undead | rotten leather": 0.92
+  },
+  "scaling": {
+    "geometricEdgeBevelM": 0.0026,
+    "bladeWidthM": 0.071,
+    "bevelRule": "geometric edge bevel ~8-9% of the blade width, never below 0.0015 m",
+    "nodeBevelRadiusM": {
+      "Undead | corroded iron": 0.0008,
+      "Undead | grave bone": 0.0016,
+      "Undead | rotten leather": 0.0014
+    },
+    "nodeBevelRule": "<= 1/8 of the blade-face width (flat-texel / sign test)",
+    "recipeScaleK": 0.4,
+    "recipeScaleNote": "metre-absolute recipe radii (soft bevel, AO distances, bump distance, wrap pitch) x k; noise/hammer/grain frequencies / k, applied to the cleaver-sized library recipes"
+  },
+  "measure": {
+    "bboxMin": [
+      -0.0114,
+      -0.0875,
+      -0.031
+    ],
+    "bboxMax": [
+      0.0114,
+      0.4175,
+      0.04
+    ],
+    "lengthM": 0.505,
+    "lengthStuds": 1.804,
+    "guardAxisSpanM": 0.071,
+    "thicknessM": 0.0228,
+    "trianglesPerMaterial": {
+      "Undead | corroded iron": 1194,
+      "Undead | grave bone": 606,
+      "Undead | rotten leather": 132
+    }
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 1932,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 46,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.3197,
+    "surfaceAreaM2": 0.03371,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 3153.6,
+      "islandMin": 2486.7,
+      "islandMedian": 3161.5,
+      "islandMax": 3315.1,
+      "perMaterial": {
+        "Undead | corroded iron": 3169.3,
+        "Undead | grave bone": 3095.1,
+        "Undead | rotten leather": 3205.2
+      }
+    },
+    "seamEdges": 477,
+    "seamLengthM": 2.57,
+    "openEdges": 0
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 560,
+    "agreeX": 555,
+    "samplesY": 569,
+    "agreeYOpenGL": 558,
+    "agreeYDirectX": 11,
+    "pass": true,
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Undead | corroded iron"
+      ],
+      "samples": [
+        {
+          "material": "Undead | corroded iron",
+          "smooth": false,
+          "area": 0.00013956053589936346,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0023
+        },
+        {
+          "material": "Undead | corroded iron",
+          "smooth": false,
+          "area": 0.00013956052134744823,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0023
+        },
+        {
+          "material": "Undead | corroded iron",
+          "smooth": false,
+          "area": 0.00013893283903598785,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0046
+        },
+        {
+          "material": "Undead | corroded iron",
+          "smooth": false,
+          "area": 0.00013893283903598785,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0046
+        },
+        {
+          "material": "Undead | corroded iron",
+          "smooth": false,
+          "area": 0.00013893269351683557,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0074
+        },
+        {
+          "material": "Undead | corroded iron",
+          "smooth": false,
+          "area": 0.00013893269351683557,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0074
+        },
+        {
+          "material": "Undead | corroded iron",
+          "smooth": false,
+          "area": 0.00013893150025978684,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0046
+        },
+        {
+          "material": "Undead | corroded iron",
+          "smooth": false,
+          "area": 0.00013893150025978684,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0061
+        }
+      ],
+      "worstDeviation": 0,
+      "pass": true
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 797223,
+    "texels255": 251353,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "perMaterialTriangleCentroidMatchesTable": {
+      "Undead | corroded iron": {
+        "match": 1194,
+        "of": 1194
+      },
+      "Undead | grave bone": {
+        "match": 606,
+        "of": 606
+      },
+      "Undead | rotten leather": {
+        "match": 132,
+        "of": 132
+      }
+    },
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "weapon_bake_lib.build_material with the dagger recipes (scratches/edge wear/AO; no emission)",
+    "noGlow": "no emissive/neon: baked colour only (honest gap vs the library neon accents)"
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "a35a6a12bbfcf351157455db3766f2dd123b24cf31284f45f755372d4771b600",
+      "normal": "c2d8a392c07376c10089fb30e0db1ed357620c1397ccdacbe1c7b75baf2596ce",
+      "roughness": "966a6ee76e196c6d2b6cb279d993450551cc17fc2c878e98c3539787227037fc",
+      "metalness": "0bcc34a83f9984ef9a160e368fe4d3a97f74862826a14e4fa6c6b31a29057062"
+    },
+    "bakeB": {
+      "colour": "a35a6a12bbfcf351157455db3766f2dd123b24cf31284f45f755372d4771b600",
+      "normal": "c2d8a392c07376c10089fb30e0db1ed357620c1397ccdacbe1c7b75baf2596ce",
+      "roughness": "966a6ee76e196c6d2b6cb279d993450551cc17fc2c878e98c3539787227037fc",
+      "metalness": "0bcc34a83f9984ef9a160e368fe4d3a97f74862826a14e4fa6c6b31a29057062"
+    },
+    "identical": true
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-undead-v1/eldoria-weapon-dagger-undead-v1_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "a35a6a12bbfcf351157455db3766f2dd123b24cf31284f45f755372d4771b600",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-undead-v1/eldoria-weapon-dagger-undead-v1_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "c2d8a392c07376c10089fb30e0db1ed357620c1397ccdacbe1c7b75baf2596ce",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-undead-v1/eldoria-weapon-dagger-undead-v1_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "966a6ee76e196c6d2b6cb279d993450551cc17fc2c878e98c3539787227037fc",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-undead-v1/eldoria-weapon-dagger-undead-v1_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "0bcc34a83f9984ef9a160e368fe4d3a97f74862826a14e4fa6c6b31a29057062",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "PREDICTED, provisional: only sword/axe holds exist in game (shared Rx(-70) grip); nothing is Studio-verified for this asset",
+    "buildFrame": "thickness build X, length build Y (tip +Y), guard/edge axis build Z, grip middle at the origin",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z')",
+    "exportedAxes": "build (x, y, z) -> exported FBX (-x, z, y): tip on raw +Z (asserted), flats +/-X",
+    "predictedRenderedAxes": "build (x, y, z) -> rendered part-local (x, z, -y): tip toward -Z, guard axis Y, flats +/-X, pommel toward +Z",
+    "tipAxisExported": "+Z",
+    "tipAxisPredictedRendered": "-Z",
+    "edgeAxisNote": "curved dagger: the convex belly/edge faces build +Z = raw +Y (asserted: raw +Y side larger); tip assert and bbox prediction stay active",
+    "gripOffsetStuds": [
+      0.0,
+      -0.016,
+      0.589
+    ],
+    "gripOffsetNote": "grip point in the RENDERED part frame (x, z, -y) relative to the bbox centre, studs; PREDICTED from frames() (importer centres the part on its bbox), no gate",
+    "gripFromPommelEndFraction": 0.173,
+    "gripNote": "The melee session's dagger pitch/gripPos is their data and UNVERIFIED against this model."
+  },
+  "gripOffsetStuds": [
+    0.0,
+    -0.016,
+    0.589
+  ],
+  "expectedMeshSize": {
+    "rawImporterStuds": [
+      2.276,
+      7.1,
+      50.5
+    ],
+    "rawImporterNote": "raw FBX bbox size in cm per raw axis (x, y, z); the Studio importer reads cm as studs (28x too big)",
+    "targetStuds": [
+      0.081,
+      0.254,
+      1.804
+    ],
+    "targetNote": "exported bbox size in metres / 0.28 per raw axis (x, y, z)",
+    "requiredImportScale": 0.0357,
+    "requiredImportScaleNote": "1/28 (UNVERIFIED in Studio)"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0114,
+        -0.031,
+        -0.0875
+      ],
+      "studs": [
+        -0.041,
+        -0.111,
+        -0.312
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0114,
+        0.04,
+        0.4175
+      ],
+      "studs": [
+        0.041,
+        0.143,
+        1.491
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0045,
+        0.165
+      ],
+      "studs": [
+        0.0,
+        0.016,
+        0.589
+      ]
+    },
+    "sizeStuds": [
+      0.081,
+      0.254,
+      1.804
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.033,
+          0.4175
+        ],
+        "studs": [
+          0.0,
+          0.118,
+          1.491
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.0875
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.312
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.0555
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.198
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.0475
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.17
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.0475
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.17
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          -0.0045,
+          -0.165
+        ],
+        "studs": [
+          0.0,
+          -0.016,
+          -0.589
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0285,
+          0.2525
+        ],
+        "studs": [
+          0.0,
+          0.102,
+          0.902
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          -0.0045,
+          -0.2525
+        ],
+        "studs": [
+          0.0,
+          -0.016,
+          -0.902
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          -0.0045,
+          -0.1095
+        ],
+        "studs": [
+          0.0,
+          -0.016,
+          -0.391
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          -0.0045,
+          -0.2125
+        ],
+        "studs": [
+          0.0,
+          -0.016,
+          -0.759
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          -0.0045,
+          -0.1175
+        ],
+        "studs": [
+          0.0,
+          -0.016,
+          -0.42
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0114,
+        -0.031,
+        -0.4175
+      ],
+      "studs": [
+        -0.041,
+        -0.111,
+        -1.491
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0114,
+        0.04,
+        0.0875
+      ],
+      "studs": [
+        0.041,
+        0.143,
+        0.312
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0045,
+        -0.165
+      ],
+      "studs": [
+        0.0,
+        0.016,
+        -0.589
+      ]
+    },
+    "sizeStuds": [
+      0.081,
+      0.254,
+      1.804
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.033,
+          -0.4175
+        ],
+        "studs": [
+          0.0,
+          0.118,
+          -1.491
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.0875
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.312
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.0555
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.198
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.0475
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.17
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.0475
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.17
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          -0.0045,
+          0.165
+        ],
+        "studs": [
+          0.0,
+          -0.016,
+          0.589
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0285,
+          -0.2525
+        ],
+        "studs": [
+          0.0,
+          0.102,
+          -0.902
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          -0.0045,
+          0.2525
+        ],
+        "studs": [
+          0.0,
+          -0.016,
+          0.902
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          -0.0045,
+          0.1095
+        ],
+        "studs": [
+          0.0,
+          -0.016,
+          0.391
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          -0.0045,
+          0.2125
+        ],
+        "studs": [
+          0.0,
+          -0.016,
+          0.759
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          -0.0045,
+          0.1175
+        ],
+        "studs": [
+          0.0,
+          -0.016,
+          0.42
+        ]
+      }
+    },
+    "note": "prediction only"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-dagger-undead-v1/eldoria-weapon-dagger-undead-v1.fbx",
+      "sha256": "f779284962108e9dc29db230fe76bc14922b46d327c0881df47b8468f3d95e47",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Undead | corroded iron",
+          "Undead | grave bone",
+          "Undead | rotten leather"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 3,
+        "rawBboxMinCm": [
+          -1.138,
+          -3.1,
+          -8.75
+        ],
+        "rawBboxMaxCm": [
+          1.138,
+          4.0,
+          41.75
+        ],
+        "rawMaxZ": 41.75,
+        "rawMaxY": 4.0,
+        "rawMinY": -3.1,
+        "expectedHeadRawZ": 41.75,
+        "expectedEdgeRawY": 4.0,
+        "symmetric": false,
+        "edgeAssert": "raw max y is the larger side (+Y) and == expected",
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "177e97054e536cf1759aa3d3dd8b836b9bb314b983b8184720a2358bdc25a000",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-dagger-undead-v1/eldoria-weapon-dagger-undead-v1-textured.fbx",
+      "sha256": "b798c6ce687f05f5986906304089adcdd6c31a79ba9b671a8ce661c6c6128d84",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Undead | corroded iron"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -1.138,
+          -3.1,
+          -8.75
+        ],
+        "rawBboxMaxCm": [
+          1.138,
+          4.0,
+          41.75
+        ],
+        "rawMaxZ": 41.75,
+        "rawMaxY": 4.0,
+        "rawMinY": -3.1,
+        "expectedHeadRawZ": 41.75,
+        "expectedEdgeRawY": 4.0,
+        "symmetric": false,
+        "edgeAssert": "raw max y is the larger side (+Y) and == expected",
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "177e97054e536cf1759aa3d3dd8b836b9bb314b983b8184720a2358bdc25a000",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "baseColoursLinear": {
+      "Undead | corroded iron": [
+        0.0343,
+        0.0331,
+        0.0273,
+        1.0
+      ],
+      "Undead | grave bone": [
+        0.552,
+        0.4452,
+        0.1946,
+        1.0
+      ],
+      "Undead | rotten leather": [
+        0.0273,
+        0.0232,
+        0.0116,
+        1.0
+      ]
+    },
+    "buildPoints": {
+      "grip": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tip": [
+        0.0,
+        0.4175,
+        0.033
+      ],
+      "pommelEnd": [
+        0.0,
+        -0.0875,
+        0.0
+      ],
+      "guardCentre": [
+        0.0,
+        0.0555,
+        0.0
+      ],
+      "gripLowEnd": [
+        0.0,
+        -0.0475,
+        0.0
+      ],
+      "gripHighEnd": [
+        0.0,
+        0.0475,
+        0.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot, no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-dagger-undead-v1/front.png",
+      "assets/previews/eldoria-weapon-dagger-undead-v1/side.png",
+      "assets/previews/eldoria-weapon-dagger-undead-v1/rear.png",
+      "assets/previews/eldoria-weapon-dagger-undead-v1/three-quarter.png",
+      "assets/previews/eldoria-weapon-dagger-undead-v1/icon-256.png",
+      "assets/previews/eldoria-weapon-dagger-undead-v1/icon-512.png",
+      "assets/previews/eldoria-weapon-dagger-undead-v1/flat-minus-x.png",
+      "assets/previews/eldoria-weapon-dagger-undead-v1/three-quarter-minus-x.png",
+      "assets/previews/eldoria-weapon-dagger-undead-v1/contact-sheet.png"
+    ],
+    "contactSheet": "assets/previews/eldoria-weapon-dagger-undead-v1/contact-sheet.png",
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "tracked": false
+  },
+  "icon": {
+    "pose": {
+      "spin": 90.0,
+      "tilt": 38.0
+    },
+    "script": "tools/gen/render_weapon_icon.py",
+    "outputDir": "assets/previews/icons/eldoria-weapon-dagger-undead-v1",
+    "command": "PYTHONDONTWRITEBYTECODE=1 blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/render_weapon_icon.py -- --fbx assets/export/handoff/eldoria-weapon-dagger-undead-v1/eldoria-weapon-dagger-undead-v1-textured.fbx --textures assets/export/textures/eldoria-weapon-dagger-undead-v1 --asset-id eldoria-weapon-dagger-undead-v1 --spin 90 --tilt 38",
+    "sizes": [
+      256,
+      128,
+      64
+    ],
+    "tracked": false,
+    "uploaded": false
+  },
+  "testStatus": {
+    "mise run doctor": "not runnable here (mise 2026.12.4 is older than the 2026.12.14 mise.toml requires; not updated)",
+    "mise run test:assets": "not runnable here (same mise version gate)",
+    "node --test tests/glb.test.mjs": "see the stage report (run after the build, not part of the generator)",
+    "assets prepare": "skipped (it would overwrite the textured previews)"
+  },
+  "notVerified": [
+    "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "melee grip fit"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "item template"
+  ],
+  "droppedOrNotModelled": [
+    "emission / glow",
+    "engraving",
+    "individual wire wrap or stitch geometry (ripple only)"
+  ]
+}

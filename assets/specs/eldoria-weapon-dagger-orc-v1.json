@@ -1,0 +1,975 @@
+{
+  "id": "eldoria-weapon-dagger-orc-v1",
+  "kind": "WEAPON",
+  "name": "Orc jagged dirk v1",
+  "category": "weapon",
+  "arsenalId": "O06",
+  "arsenalTargetM": 0.504,
+  "arsenalLengthStuds": 1.8,
+  "totalLengthM": 0.56,
+  "totalLengthStuds": 2.0,
+  "arsenalLengthDeltaM": 0.056,
+  "arsenalLengthDeltaStuds": 0.2,
+  "arsenalNote": "arsenalLengthStuds comes from the per-variant arsenalTargetM; totalLength* is the built mesh",
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": null,
+  "gearIdNote": "no GEAR id assigned (none invented)",
+  "source": "assets/source/eldoria-weapon-dagger-orc-v1.blend",
+  "sourceSha256": "d9eac245d5781952700dfac3ac03fe9bb9ab5e44045deba936f0509bc37bb204",
+  "generator": "tools/gen/build_dagger_arsenal.py",
+  "generatorParams": "PARAMS['eldoria-weapon-dagger-orc-v1'] in the generator",
+  "sharedModule": "tools/gen/weapon_bake_lib.py (committed library; dagger materials are registered by the generator, recipes derived from the library steel/bone/hide recipes and scaled)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels (concept boards not read, rule LS-5)",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build convention: middle of the grip at the Blender origin)",
+  "symmetric": true,
+  "triangles": 1380,
+  "vertexCount": 702,
+  "maxTriangles": 3000,
+  "triangleCapNote": "3000: weapon budget per AMENDMENTS 5 (owner to confirm)",
+  "meshSha256": "6c684673e9f1616208b2b9ee6720c74cf7d6be684b07972b38356282c828ce88",
+  "geometryDeterministic": true,
+  "materialNames": [
+    "Orc | rough iron",
+    "Orc | blackened iron",
+    "Orc | bone wrap"
+  ],
+  "metalness": {
+    "Orc | rough iron": 1.0,
+    "Orc | blackened iron": 1.0,
+    "Orc | bone wrap": 0.0
+  },
+  "metalnessNote": "metal 1, leather/wood 0 (binary map)",
+  "albedoMedians": {
+    "Orc | rough iron": {
+      "medianRGB": [
+        73,
+        64,
+        60
+      ],
+      "medianGray": 65,
+      "samples": 3128
+    },
+    "Orc | blackened iron": {
+      "medianRGB": [
+        43,
+        40,
+        39
+      ],
+      "medianGray": 41,
+      "samples": 736
+    },
+    "Orc | bone wrap": {
+      "medianRGB": [
+        140,
+        127,
+        98
+      ],
+      "medianGray": 122,
+      "samples": 1656
+    }
+  },
+  "albedoNote": "sampled median of the baked colour map per material (centroid + 3 interior points per triangle); steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
+  "roughness": {
+    "Orc | rough iron": 0.38,
+    "Orc | blackened iron": 0.5,
+    "Orc | bone wrap": 0.66
+  },
+  "scaling": {
+    "geometricEdgeBevelM": 0.0035,
+    "bladeWidthM": 0.052,
+    "bevelRule": "geometric edge bevel ~8-9% of the blade width, never below 0.0015 m",
+    "nodeBevelRadiusM": {
+      "Orc | rough iron": 0.0008,
+      "Orc | blackened iron": 0.0012,
+      "Orc | bone wrap": 0.0014
+    },
+    "nodeBevelRule": "<= 1/8 of the blade-face width (flat-texel / sign test)",
+    "recipeScaleK": 0.4,
+    "recipeScaleNote": "metre-absolute recipe radii (soft bevel, AO distances, bump distance, wrap pitch) x k; noise/hammer/grain frequencies / k, applied to the cleaver-sized library recipes"
+  },
+  "measure": {
+    "bboxMin": [
+      -0.0144,
+      -0.095,
+      -0.026
+    ],
+    "bboxMax": [
+      0.0133,
+      0.465,
+      0.026
+    ],
+    "lengthM": 0.56,
+    "lengthStuds": 2.0,
+    "guardAxisSpanM": 0.052,
+    "thicknessM": 0.0277,
+    "trianglesPerMaterial": {
+      "Orc | rough iron": 782,
+      "Orc | blackened iron": 184,
+      "Orc | bone wrap": 414
+    }
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 1380,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 35,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.3192,
+    "surfaceAreaM2": 0.04117,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 2851.5,
+      "islandMin": 2618.8,
+      "islandMedian": 2837.3,
+      "islandMax": 2992.7,
+      "perMaterial": {
+        "Orc | rough iron": 2872.1,
+        "Orc | blackened iron": 2870.7,
+        "Orc | bone wrap": 2804.6
+      }
+    },
+    "seamEdges": 391,
+    "seamLengthM": 2.9411,
+    "openEdges": 0
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 841,
+    "agreeX": 833,
+    "samplesY": 520,
+    "agreeYOpenGL": 511,
+    "agreeYDirectX": 9,
+    "pass": true,
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Orc | rough iron"
+      ],
+      "samples": [
+        {
+          "material": "Orc | rough iron",
+          "smooth": false,
+          "area": 0.00015521123714279383,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0052
+        },
+        {
+          "material": "Orc | rough iron",
+          "smooth": false,
+          "area": 0.00015521123714279383,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0052
+        },
+        {
+          "material": "Orc | rough iron",
+          "smooth": false,
+          "area": 0.00015521123714279383,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0052
+        },
+        {
+          "material": "Orc | rough iron",
+          "smooth": false,
+          "area": 0.00015521123714279383,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0052
+        },
+        {
+          "material": "Orc | rough iron",
+          "smooth": false,
+          "area": 0.0001533681934233755,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0051
+        },
+        {
+          "material": "Orc | rough iron",
+          "smooth": false,
+          "area": 0.0001533681934233755,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0051
+        },
+        {
+          "material": "Orc | rough iron",
+          "smooth": false,
+          "area": 0.0001533681934233755,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0051
+        },
+        {
+          "material": "Orc | rough iron",
+          "smooth": false,
+          "area": 0.0001533681934233755,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0051
+        }
+      ],
+      "worstDeviation": 0,
+      "pass": true
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 763961,
+    "texels255": 284615,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "perMaterialTriangleCentroidMatchesTable": {
+      "Orc | rough iron": {
+        "match": 782,
+        "of": 782
+      },
+      "Orc | blackened iron": {
+        "match": 184,
+        "of": 184
+      },
+      "Orc | bone wrap": {
+        "match": 414,
+        "of": 414
+      }
+    },
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "weapon_bake_lib.build_material with the dagger recipes (scratches/edge wear/AO; no emission)",
+    "noGlow": "no emissive/neon: baked colour only (honest gap vs the library neon accents)"
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "c09e5d1855a9f8ef6a32358dfaae11861c30c396d2bf4a38c02922c5fe353bdf",
+      "normal": "10c43935311b2ac61a2da0d719f2f7e912a584957c0913eb92c84559436e16b8",
+      "roughness": "7801523afd190eb34a23fa40f75e43ee1eb647d8072e47bf86634b54ea9d9c53",
+      "metalness": "3fa21043e2dee2b27a090abfae2bb1b6da5a125d78551cecdb31f23daaa8d34b"
+    },
+    "bakeB": {
+      "colour": "c09e5d1855a9f8ef6a32358dfaae11861c30c396d2bf4a38c02922c5fe353bdf",
+      "normal": "10c43935311b2ac61a2da0d719f2f7e912a584957c0913eb92c84559436e16b8",
+      "roughness": "7801523afd190eb34a23fa40f75e43ee1eb647d8072e47bf86634b54ea9d9c53",
+      "metalness": "3fa21043e2dee2b27a090abfae2bb1b6da5a125d78551cecdb31f23daaa8d34b"
+    },
+    "identical": true
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-orc-v1/eldoria-weapon-dagger-orc-v1_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "c09e5d1855a9f8ef6a32358dfaae11861c30c396d2bf4a38c02922c5fe353bdf",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-orc-v1/eldoria-weapon-dagger-orc-v1_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "10c43935311b2ac61a2da0d719f2f7e912a584957c0913eb92c84559436e16b8",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-orc-v1/eldoria-weapon-dagger-orc-v1_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "7801523afd190eb34a23fa40f75e43ee1eb647d8072e47bf86634b54ea9d9c53",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-orc-v1/eldoria-weapon-dagger-orc-v1_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "3fa21043e2dee2b27a090abfae2bb1b6da5a125d78551cecdb31f23daaa8d34b",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "PREDICTED, provisional: only sword/axe holds exist in game (shared Rx(-70) grip); nothing is Studio-verified for this asset",
+    "buildFrame": "thickness build X, length build Y (tip +Y), guard/edge axis build Z, grip middle at the origin",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z')",
+    "exportedAxes": "build (x, y, z) -> exported FBX (-x, z, y): tip on raw +Z (asserted), flats +/-X",
+    "predictedRenderedAxes": "build (x, y, z) -> rendered part-local (x, z, -y): tip toward -Z, guard axis Y, flats +/-X, pommel toward +Z",
+    "tipAxisExported": "+Z",
+    "tipAxisPredictedRendered": "-Z",
+    "edgeAxisNote": "symmetric about the guard axis: the cleaver's edge-on-raw-+Y assert is replaced by raw max y == -(raw min y) within 0.01 cm; tip assert and bbox prediction stay active",
+    "gripOffsetStuds": [
+      0.002,
+      0.0,
+      0.661
+    ],
+    "gripOffsetNote": "grip point in the RENDERED part frame (x, z, -y) relative to the bbox centre, studs; PREDICTED from frames() (importer centres the part on its bbox), no gate",
+    "gripFromPommelEndFraction": 0.17,
+    "gripNote": "The melee session's dagger pitch/gripPos is their data and UNVERIFIED against this model."
+  },
+  "gripOffsetStuds": [
+    0.002,
+    0.0,
+    0.661
+  ],
+  "expectedMeshSize": {
+    "rawImporterStuds": [
+      2.768,
+      5.2,
+      56.0
+    ],
+    "rawImporterNote": "raw FBX bbox size in cm per raw axis (x, y, z); the Studio importer reads cm as studs (28x too big)",
+    "targetStuds": [
+      0.099,
+      0.186,
+      2.0
+    ],
+    "targetNote": "exported bbox size in metres / 0.28 per raw axis (x, y, z)",
+    "requiredImportScale": 0.0357,
+    "requiredImportScaleNote": "1/28 (UNVERIFIED in Studio)"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0133,
+        -0.026,
+        -0.095
+      ],
+      "studs": [
+        -0.048,
+        -0.093,
+        -0.339
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0144,
+        0.026,
+        0.465
+      ],
+      "studs": [
+        0.051,
+        0.093,
+        1.661
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0005,
+        0.0,
+        0.185
+      ],
+      "studs": [
+        0.002,
+        0.0,
+        0.661
+      ]
+    },
+    "sizeStuds": [
+      0.099,
+      0.186,
+      2.0
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          0.465
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.661
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.095
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.339
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.062
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.221
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.055
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.196
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.055
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.196
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          -0.0005,
+          0.0,
+          -0.185
+        ],
+        "studs": [
+          -0.002,
+          0.0,
+          -0.661
+        ]
+      },
+      "tip": {
+        "m": [
+          -0.0005,
+          0.0,
+          0.28
+        ],
+        "studs": [
+          -0.002,
+          0.0,
+          1.0
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          -0.0005,
+          0.0,
+          -0.28
+        ],
+        "studs": [
+          -0.002,
+          0.0,
+          -1.0
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          -0.0005,
+          0.0,
+          -0.123
+        ],
+        "studs": [
+          -0.002,
+          0.0,
+          -0.439
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          -0.0005,
+          0.0,
+          -0.24
+        ],
+        "studs": [
+          -0.002,
+          0.0,
+          -0.857
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          -0.0005,
+          0.0,
+          -0.13
+        ],
+        "studs": [
+          -0.002,
+          0.0,
+          -0.464
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0144,
+        -0.026,
+        -0.465
+      ],
+      "studs": [
+        -0.051,
+        -0.093,
+        -1.661
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0133,
+        0.026,
+        0.095
+      ],
+      "studs": [
+        0.048,
+        0.093,
+        0.339
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        -0.0005,
+        0.0,
+        -0.185
+      ],
+      "studs": [
+        -0.002,
+        0.0,
+        -0.661
+      ]
+    },
+    "sizeStuds": [
+      0.099,
+      0.186,
+      2.0
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.465
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.661
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.095
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.339
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.062
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.221
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.055
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.196
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.055
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.196
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0005,
+          0.0,
+          0.185
+        ],
+        "studs": [
+          0.002,
+          0.0,
+          0.661
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0005,
+          0.0,
+          -0.28
+        ],
+        "studs": [
+          0.002,
+          0.0,
+          -1.0
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0005,
+          0.0,
+          0.28
+        ],
+        "studs": [
+          0.002,
+          0.0,
+          1.0
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0005,
+          0.0,
+          0.123
+        ],
+        "studs": [
+          0.002,
+          0.0,
+          0.439
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0005,
+          0.0,
+          0.24
+        ],
+        "studs": [
+          0.002,
+          0.0,
+          0.857
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0005,
+          0.0,
+          0.13
+        ],
+        "studs": [
+          0.002,
+          0.0,
+          0.464
+        ]
+      }
+    },
+    "note": "prediction only"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-dagger-orc-v1/eldoria-weapon-dagger-orc-v1.fbx",
+      "sha256": "721f8c6ab5777e7b6e64cff024f05ba9c7cfc5754292145b87e4212d39f4ae59",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Orc | rough iron",
+          "Orc | blackened iron",
+          "Orc | bone wrap"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 3,
+        "rawBboxMinCm": [
+          -1.33,
+          -2.6,
+          -9.5
+        ],
+        "rawBboxMaxCm": [
+          1.438,
+          2.6,
+          46.5
+        ],
+        "rawMaxZ": 46.5,
+        "rawMaxY": 2.6,
+        "rawMinY": -2.6,
+        "expectedHeadRawZ": 46.5,
+        "expectedEdgeRawY": 2.6,
+        "symmetric": true,
+        "edgeAssert": "raw max y == -(raw min y) within 0.01 cm",
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "49d0d5ee47e03dac4f5bee2b5141df7550725163d64f90ff14f225dcb7294408",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-dagger-orc-v1/eldoria-weapon-dagger-orc-v1-textured.fbx",
+      "sha256": "712980072e541a94df1298ca1ab8cd0d758194f5c4b1804a7dddfc48a4cfbc6a",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Orc | rough iron"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -1.33,
+          -2.6,
+          -9.5
+        ],
+        "rawBboxMaxCm": [
+          1.438,
+          2.6,
+          46.5
+        ],
+        "rawMaxZ": 46.5,
+        "rawMaxY": 2.6,
+        "rawMinY": -2.6,
+        "expectedHeadRawZ": 46.5,
+        "expectedEdgeRawY": 2.6,
+        "symmetric": true,
+        "edgeAssert": "raw max y == -(raw min y) within 0.01 cm",
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "49d0d5ee47e03dac4f5bee2b5141df7550725163d64f90ff14f225dcb7294408",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "baseColoursLinear": {
+      "Orc | rough iron": [
+        0.0723,
+        0.0685,
+        0.0612,
+        1.0
+      ],
+      "Orc | blackened iron": [
+        0.0232,
+        0.0212,
+        0.0194,
+        1.0
+      ],
+      "Orc | bone wrap": [
+        0.5395,
+        0.4452,
+        0.2623,
+        1.0
+      ]
+    },
+    "buildPoints": {
+      "grip": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tip": [
+        0.0,
+        0.465,
+        0.0
+      ],
+      "pommelEnd": [
+        0.0,
+        -0.095,
+        0.0
+      ],
+      "guardCentre": [
+        0.0,
+        0.062,
+        0.0
+      ],
+      "gripLowEnd": [
+        0.0,
+        -0.055,
+        0.0
+      ],
+      "gripHighEnd": [
+        0.0,
+        0.055,
+        0.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot, no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-dagger-orc-v1/front.png",
+      "assets/previews/eldoria-weapon-dagger-orc-v1/side.png",
+      "assets/previews/eldoria-weapon-dagger-orc-v1/rear.png",
+      "assets/previews/eldoria-weapon-dagger-orc-v1/three-quarter.png",
+      "assets/previews/eldoria-weapon-dagger-orc-v1/icon-256.png",
+      "assets/previews/eldoria-weapon-dagger-orc-v1/icon-512.png",
+      "assets/previews/eldoria-weapon-dagger-orc-v1/flat-minus-x.png",
+      "assets/previews/eldoria-weapon-dagger-orc-v1/three-quarter-minus-x.png",
+      "assets/previews/eldoria-weapon-dagger-orc-v1/contact-sheet.png"
+    ],
+    "contactSheet": "assets/previews/eldoria-weapon-dagger-orc-v1/contact-sheet.png",
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "tracked": false
+  },
+  "icon": {
+    "pose": {
+      "spin": 90.0,
+      "tilt": 38.0
+    },
+    "script": "tools/gen/render_weapon_icon.py",
+    "outputDir": "assets/previews/icons/eldoria-weapon-dagger-orc-v1",
+    "command": "PYTHONDONTWRITEBYTECODE=1 blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/render_weapon_icon.py -- --fbx assets/export/handoff/eldoria-weapon-dagger-orc-v1/eldoria-weapon-dagger-orc-v1-textured.fbx --textures assets/export/textures/eldoria-weapon-dagger-orc-v1 --asset-id eldoria-weapon-dagger-orc-v1 --spin 90 --tilt 38",
+    "sizes": [
+      256,
+      128,
+      64
+    ],
+    "tracked": false,
+    "uploaded": false
+  },
+  "testStatus": {
+    "mise run doctor": "not runnable here (mise 2026.12.4 is older than the 2026.12.14 mise.toml requires; not updated)",
+    "mise run test:assets": "not runnable here (same mise version gate)",
+    "node --test tests/glb.test.mjs": "see the stage report (run after the build, not part of the generator)",
+    "assets prepare": "skipped (it would overwrite the textured previews)"
+  },
+  "notVerified": [
+    "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "melee grip fit"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "item template"
+  ],
+  "droppedOrNotModelled": [
+    "emission / glow",
+    "engraving",
+    "individual wire wrap or stitch geometry (ripple only)"
+  ]
+}

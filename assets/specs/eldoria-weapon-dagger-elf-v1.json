@@ -4,15 +4,20 @@
   "name": "Elf leaf dagger v1",
   "category": "weapon",
   "arsenalId": "E05",
-  "arsenalLengthStuds": 2.07,
+  "arsenalTargetM": 0.504,
+  "arsenalLengthStuds": 1.8,
+  "totalLengthM": 0.58,
   "totalLengthStuds": 2.071,
+  "arsenalLengthDeltaM": 0.076,
+  "arsenalLengthDeltaStuds": 0.271,
+  "arsenalNote": "arsenalLengthStuds comes from the per-variant arsenalTargetM; totalLength* is the built mesh",
   "status": "wip - model built locally, not uploaded, not imported in Studio",
   "approval": "candidate - not uploaded",
   "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
   "gearSourceId": null,
   "gearIdNote": "no GEAR id assigned (none invented)",
   "source": "assets/source/eldoria-weapon-dagger-elf-v1.blend",
-  "sourceSha256": "979440563a2a9890be8d63cf1688b91397287dc72347e687b29a8616136887f1",
+  "sourceSha256": "d664bf524f1a08818c9016ca9745e9e62b85f7f24f7fe49d99d35a8aa7a74c1b",
   "generator": "tools/gen/build_dagger_arsenal.py",
   "generatorParams": "PARAMS['eldoria-weapon-dagger-elf-v1'] in the generator",
   "sharedModule": "tools/gen/weapon_bake_lib.py (committed library; dagger materials are registered by the generator, recipes derived from the library steel/bone/hide recipes and scaled)",
@@ -780,7 +785,7 @@
   "exports": {
     "vertexColourFbx": {
       "path": "assets/export/handoff/eldoria-weapon-dagger-elf-v1/eldoria-weapon-dagger-elf-v1.fbx",
-      "sha256": "12902f1ff984c313946746a07aeabefeaea76d75ed1671e43b7eb55928a3c754",
+      "sha256": "8ab193aa10e4463fb35ab528b4d7018683e90ce148a4a1adb438ad1bdf1ce4f0",
       "check": {
         "models": [
           "Handle"
@@ -820,7 +825,7 @@
     },
     "texturedFbx": {
       "path": "assets/export/handoff/eldoria-weapon-dagger-elf-v1/eldoria-weapon-dagger-elf-v1-textured.fbx",
-      "sha256": "d23d3fba10fecf83d2b05f458f2d6922275ed15ac42b8ac0db6cf772f064c726",
+      "sha256": "0378b040002150cc0cbecab634039c52271cb71a0c59e1a9741bb2d87082205d",
       "check": {
         "models": [
           "Handle"

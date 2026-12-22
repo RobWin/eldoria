@@ -114,13 +114,13 @@ _hide = scale_recipe(WL.MATERIALS["Ashlands | hide"]["recipe"], RECIPE_K)
 
 NEW_MATERIALS = {
     # ---- human
-    "Human | blade steel": dict(metalness=1.0, bevel=0.0018, flat=True, recipe=_derive(
+    "Human | blade steel": dict(metalness=1.0, bevel=0.0008, flat=True, recipe=_derive(
         _steel, base="#74787F", shade="#4E525A", edgeColour="#B9B7B0", keyColour="#E6D8C2", key=0.08,
         rough=0.40, roughVar=0.10, scratches=0.32, scratchColour="#C8CCD0")),
     "Human | bronze": dict(metalness=1.0, bevel=0.0014, flat=False, recipe=_derive(
         _steel, base="#8F6A2E", shade="#5A3F16", edgeColour="#CDA85C", cavityColour="#2A1C08", keyColour="#E8CE92",
-        coolColour="#3A3020", key=0.10, rough=0.40, roughVar=0.12, scratches=0.25, scratchColour="#D8BC7A",
-        scratchRough=0.12)),
+        coolColour="#3A3020", key=0.10, rough=0.40, roughVar=0.12, scratches=0.06, scratchColour="#D8BC7A",
+        scratchRough=0.12, mottle=0.10, broad=0.08, cavity=0.30, aoCool=0.15)),
     "Human | dark leather": dict(metalness=0.0, bevel=0.0016, flat=False, recipe=_derive(
         _hide, base="#3A2A1E", shade="#1C120B", edgeColour="#6A5038", cavityColour="#0E0804", keyColour="#8E6A48",
         coolColour="#201C28", rough=0.78, bumpStrength=0.55)),
@@ -137,10 +137,79 @@ NEW_MATERIALS = {
         _wood, base="#B8A47C", shade="#7C6A44", edgeColour="#DCCCA0", cavityColour="#30241A", keyColour="#F0E0B8",
         coolColour="#34384A", rough=0.62, streak=0.45, streakColour="#6C5A3A", grain=True, bumpStrength=0.25)),
     # >>> WORKER-A entries below
+    # ---- dwarf
+    "Dwarf | dark steel": dict(metalness=1.0, bevel=0.0016, flat=True, recipe=_derive(
+        _steel, base="#4A4F5C", shade="#2A2D38", edgeColour="#9AA0AC", cavityColour="#12141A", keyColour="#C8CCD8",
+        coolColour="#2A3650", key=0.08, rough=0.36, roughVar=0.14, scratches=0.30, scratchColour="#A8AEBA",
+        mottle=0.30)),
+    "Dwarf | rune bronze": dict(metalness=1.0, bevel=0.0016, flat=False, recipe=_derive(
+        _steel, base="#7A4C22", shade="#4A2A10", edgeColour="#C48A48", cavityColour="#1E1006", keyColour="#E0A868",
+        coolColour="#2C2018", key=0.10, rough=0.46, roughVar=0.14, scratches=0.08, scratchColour="#D0A060",
+        scratchRough=0.14, mottle=0.12, broad=0.10, cavity=0.55)),
+    "Dwarf | dark wood": dict(metalness=0.0, bevel=0.0014, flat=False, recipe=_derive(
+        _wood, base="#3A281A", shade="#1C1209", edgeColour="#6C4E32", cavityColour="#0C0704", keyColour="#8A6644",
+        coolColour="#1C1A24", rough=0.70, streak=0.55, streakColour="#201408", grain=True, bumpStrength=0.35)),
+    # ---- orc
+    "Orc | rough iron": dict(metalness=1.0, bevel=0.0008, flat=True, recipe=_derive(
+        scale_recipe(WL.MATERIALS["Ashlands | iron"]["recipe"], RECIPE_K), base="#4C4A46", shade="#2C2A27",
+        edgeColour="#9A948C", rustStrength=0.75, scratches=0.30, hammer=False, pits=False,
+        bumpStrength=0.0)),
+    "Orc | blackened iron": dict(metalness=1.0, bevel=0.0012, flat=False, recipe=_derive(
+        scale_recipe(WL.MATERIALS["Ashlands | iron"]["recipe"], RECIPE_K), base="#2A2826", shade="#161412",
+        edgeColour="#68625A", cavityColour="#0C0A09", keyColour="#6A6258", rustStrength=0.45, rough=0.5)),
+    "Orc | bone wrap": dict(metalness=0.0, bevel=0.0014, flat=False, recipe=_derive(
+        _wood, base="#C2B28C", shade="#7C6C48", edgeColour="#E8DCB8", cavityColour="#2E2212", keyColour="#F4E4BC",
+        coolColour="#3A3844", rough=0.66, streak=0.6, streakColour="#5C4A2C", grain=True, bumpStrength=0.4,
+        wrap=True, wrapPitch=0.0075, wrapDark=0.75, wrapAxis="Y")),
     # <<< WORKER-A end
     # >>> WORKER-B entries below
+    "Goblin | rusty iron": dict(metalness=1.0, bevel=0.0008, flat=True, recipe=_derive(
+        scale_recipe(WL.MATERIALS["Ashlands | iron"]["recipe"], RECIPE_K), base="#6C6048", shade="#3A2E22",
+        edgeColour="#A08A62", cavityColour="#1E140C", keyColour="#C8A878", rustLo=0.40, rustHi=0.55,
+        rustStrength=1.0, rustColour="#6A2E12", rustColour2="#9A5A26", rough=0.5, hammer=False, pits=False,
+        bumpStrength=0.0)),
+    "Goblin | scrap iron": dict(metalness=1.0, bevel=0.0016, flat=False, recipe=_derive(
+        scale_recipe(WL.MATERIALS["Ashlands | iron"]["recipe"], RECIPE_K), base="#58534C", shade="#2E2A26",
+        edgeColour="#8C8272", cavityColour="#14100C", keyColour="#B8A88C", rustLo=0.55, rustHi=0.68,
+        rustStrength=0.7, rustColour="#4E2810", rustColour2="#7C4A22")),
+    "Goblin | rag cord": dict(metalness=0.0, bevel=0.0016, flat=False, recipe=_derive(
+        _hide, base="#5C5A3A", shade="#2A2A18", edgeColour="#8A8458", cavityColour="#0E0E06", keyColour="#A8A272",
+        coolColour="#2C3020", wrapPitch=0.0105, wrapDark=0.85, bumpStrength=0.9)),
+    "Bandit | worn steel": dict(metalness=1.0, bevel=0.0008, flat=True, recipe=_derive(
+        _steel, base="#5C6066", shade="#363840", edgeColour="#A8A8A2", cavityColour="#1C1E22", keyColour="#D4C8B4",
+        coolColour="#3C4654", key=0.06, rough=0.46, roughVar=0.16, scratches=0.55, scratchColour="#B0B4B8",
+        mottle=0.5)),
+    "Bandit | plain iron": dict(metalness=1.0, bevel=0.0016, flat=False, recipe=_derive(
+        scale_recipe(WL.MATERIALS["Ashlands | iron"]["recipe"], RECIPE_K), base="#5A5650", shade="#34302C",
+        edgeColour="#8E877C", cavityColour="#16120E", keyColour="#B8AC94", rustLo=0.60, rustHi=0.72,
+        rustStrength=0.45, rough=0.55)),
+    "Bandit | rag wrap": dict(metalness=0.0, bevel=0.0016, flat=False, recipe=_derive(
+        _hide, base="#6E6450", shade="#3A3226", edgeColour="#9C927A", cavityColour="#161008", keyColour="#B8AC8C",
+        coolColour="#2C2E36", wrapPitch=0.0075, wrapDark=0.7, rough=0.85, bumpStrength=0.8)),
     # <<< WORKER-B end
     # >>> WORKER-C entries below
+    "Undead | corroded iron": dict(metalness=1.0, bevel=0.0008, flat=True, recipe=_derive(
+        scale_recipe(WL.MATERIALS["Ashlands | iron"]["recipe"], RECIPE_K), base="#34332E", shade="#1A1A16",
+        edgeColour="#6C6A58", cavityColour="#0C0C08", keyColour="#7C7A66", coolColour="#1E2420", mottle=0.9,
+        broad=0.8, rust=True, rustScale=10.0, rustLo=0.46, rustHi=0.60, rustCavity=0.95, rustStrength=0.75,
+        rustColour="#566650", rustColour2="#5E3C1E", rustRough=0.85, pits=True, pitScale=260.0, pitStrength=0.9,
+        rough=0.62, roughVar=0.30, scratches=0.10, scratchColour="#8A9078", hammer=False)),
+    "Undead | grave bone": dict(metalness=0.0, bevel=0.0016, flat=False, recipe=_derive(
+        _wood, base="#C4B27A", shade="#6E5E36", edgeColour="#E6D8A2", cavityColour="#2A200E", keyColour="#F0E4B0",
+        coolColour="#2C3430", mottle=0.8, rough=0.7, streak=0.7, streakColour="#4E4426", bumpStrength=0.45)),
+    "Undead | rotten leather": dict(metalness=0.0, bevel=0.0014, flat=False, recipe=_derive(
+        _hide, base="#2E2A1C", shade="#12120A", edgeColour="#5A5A3A", cavityColour="#080804", keyColour="#6E6A44",
+        coolColour="#1C2622", mottle=0.8, rough=0.92, bumpStrength=0.8)),
+    # ---- tusk (orc)
+    "Tusk | ivory": dict(metalness=0.0, bevel=0.0008, flat=True, recipe=_derive(
+        _wood, base="#D8C58E", shade="#8C7440", edgeColour="#F4E8BC", cavityColour="#3A2A12", keyColour="#FFF0C4",
+        coolColour="#3A3A3C", mottle=0.45, rough=0.5, roughVar=0.12, streak=0.85, streakColour="#8A6A30",
+        bumpStrength=0.4)),
+    "Tusk | dark iron": dict(metalness=1.0, bevel=0.0008, flat=False, recipe=_derive(
+        scale_recipe(WL.MATERIALS["Ashlands | iron"]["recipe"], RECIPE_K), base="#3A3836", shade="#232220",
+        rustStrength=0.7, scratches=0.22, hammer=False)),
+    "Tusk | hide strip": dict(metalness=0.0, bevel=0.0014, flat=False, recipe=_derive(
+        _hide, base="#6A4228", shade="#2C170A", edgeColour="#A8764A", rough=0.85, bumpStrength=0.85)),
     # <<< WORKER-C end
 }
 WL.MATERIALS.update(NEW_MATERIALS)
@@ -157,21 +226,21 @@ PARAMS = {
         pommel=dict(kind="lathe", mat=1, sides=16, xscale=1.0, smooth=True, profile=(
             (0.0, 0.0), (0.0040, 0.0005), (0.0060, 0.0030), (0.0058, 0.0060), (0.0040, 0.0085), (0.0036, 0.0095),
             (0.0220, 0.0098), (0.0245, 0.0112), (0.0245, 0.0158), (0.0220, 0.0172), (0.0120, 0.0178),
-            (0.0105, 0.0200), (0.0108, 0.0345))),
-        grip=dict(y0=0.034, y1=0.144, mat=2, sides=8, xscale=0.85, smooth=False,
-                  profile=((0.0, 0.0118), (0.020, 0.0130), (0.055, 0.0138), (0.090, 0.0130), (0.110, 0.0116)),
-                  wrap=dict(pitch=0.0090, amp=0.0006, ranges=((0.008, 0.102),)),
-                  collars=((0.034, 0.041), (0.086, 0.092), (0.137, 0.144)), mat_collar=1),
-        guard=dict(kind="bar", y0=0.144, y1=0.160, mat=1,
+            (0.0105, 0.0200), (0.0108, 0.0400))),
+        grip=dict(y0=0.040, y1=0.190, mat=2, sides=8, xscale=0.85, smooth=False,
+                  profile=((0.0, 0.0118), (0.025, 0.0130), (0.075, 0.0138), (0.120, 0.0130), (0.150, 0.0116)),
+                  wrap=dict(pitch=0.0090, amp=0.0006, ranges=((0.008, 0.142),)),
+                  collars=((0.040, 0.047), (0.112, 0.118), (0.183, 0.190)), mat_collar=1),
+        guard=dict(kind="bar", y0=0.190, y1=0.206, mat=1,
                    profile=((-0.048, 0.0030, 0.0050), (-0.043, 0.0048, 0.0066), (-0.034, 0.0062, 0.0078),
                             (-0.018, 0.0072, 0.0082), (0.0, 0.0076, 0.0082), (0.018, 0.0072, 0.0082),
                             (0.034, 0.0062, 0.0078), (0.043, 0.0048, 0.0066), (0.048, 0.0030, 0.0050)),
                    ycurve=((0.0, 0.0), (0.028, 0.0), (0.038, -0.0035), (0.048, -0.0110))),
-        blade=dict(y0=0.152, tip=0.616, bevelW=0.0030, tb=0.0010, step=0.020, mat=0,
-                   half=((0.0, 0.0170), (0.040, 0.0168), (0.150, 0.0150), (0.280, 0.0108), (0.380, 0.0062),
-                         (0.430, 0.0028), (0.455, 0.0012)),
-                   thick=((0.0, 0.0050), (0.150, 0.0046), (0.300, 0.0036), (0.455, 0.0014)),
-                   fuller=dict(y1=0.300, width=0.0042, depth=0.0010, ramp=0.080)),
+        blade=dict(y0=0.198, tip=0.616, bevelW=0.0030, tb=0.0010, step=0.020, mat=0,
+                   half=((0.0, 0.0170), (0.040, 0.0168), (0.130, 0.0150), (0.250, 0.0108), (0.340, 0.0062),
+                         (0.386, 0.0028), (0.410, 0.0012)),
+                   thick=((0.0, 0.0050), (0.130, 0.0046), (0.270, 0.0036), (0.410, 0.0014)),
+                   fuller=dict(y1=0.270, width=0.0060, depth=0.0017, ramp=0.070)),
         icon=dict(spin=90.0, tilt=38.0),
     ),
     "eldoria-weapon-dagger-elf-v1": dict(
@@ -199,10 +268,155 @@ PARAMS = {
         icon=dict(spin=90.0, tilt=38.0),
     ),
     # >>> WORKER-A entries below
+    "eldoria-weapon-dagger-dwarf-v1": dict(
+        name="Dwarf rune dagger", arsenalId="D05", arsenalTargetM=0.504, total=0.540, symmetric=True,
+        mats=("Dwarf | dark steel", "Dwarf | rune bronze", "Dwarf | dark wood"),
+        pommel=dict(kind="lathe", mat=1, sides=12, xscale=0.95, smooth=True, profile=(
+            (0.0, 0.0), (0.0120, 0.0020), (0.0215, 0.0080), (0.0240, 0.0150), (0.0225, 0.0230), (0.0150, 0.0300),
+            (0.0120, 0.0320), (0.0120, 0.0340))),
+        grip=dict(y0=0.034, y1=0.124, mat=2, sides=8, xscale=0.90, smooth=False,
+                  profile=((0.0, 0.0136), (0.030, 0.0152), (0.060, 0.0152), (0.090, 0.0138)),
+                  collars=((0.034, 0.042), (0.116, 0.124)), mat_collar=1),
+        guard=dict(kind="bar", y0=0.124, y1=0.148, mat=1,
+                   profile=((-0.040, 0.0060, 0.0070), (-0.035, 0.0090, 0.0100), (-0.024, 0.0105, 0.0116),
+                            (-0.010, 0.0110, 0.0120), (0.0, 0.0112, 0.0120), (0.010, 0.0110, 0.0120),
+                            (0.024, 0.0105, 0.0116), (0.035, 0.0090, 0.0100), (0.040, 0.0060, 0.0070)),
+                   ycurve=((0.0, 0.0), (0.024, 0.0), (0.035, -0.0025), (0.040, -0.0060))),
+        blade=dict(y0=0.136, tip=0.540, bevelW=0.0040, tb=0.0014, step=0.020, mat=0,
+                   half=((0.0, 0.0210), (0.030, 0.0210), (0.150, 0.0192), (0.250, 0.0158), (0.320, 0.0105),
+                         (0.360, 0.0052), (0.390, 0.0018)),
+                   thick=((0.0, 0.0072), (0.150, 0.0068), (0.300, 0.0054), (0.390, 0.0022)),
+                   fuller=dict(y1=0.300, width=0.0085, depth=0.0026, ramp=0.080),
+                   chips=[(0.200, 0.016, 0.0012, 1), (0.285, 0.012, 0.0010, -1)]),
+        icon=dict(spin=90.0, tilt=38.0),
+    ),
+    "eldoria-weapon-dagger-orc-v1": dict(
+        name="Orc jagged dirk", arsenalId="O06", arsenalTargetM=0.504, total=0.560, symmetric=True,
+        mats=("Orc | rough iron", "Orc | blackened iron", "Orc | bone wrap"),
+        pommel=dict(kind="lathe", mat=2, sides=7, xscale=0.80, smooth=False, profile=(
+            (0.0, 0.0), (0.0090, 0.0020), (0.0170, 0.0090), (0.0180, 0.0200), (0.0130, 0.0320), (0.0112, 0.0380),
+            (0.0112, 0.0400))),
+        grip=dict(y0=0.040, y1=0.150, mat=2, sides=7, xscale=0.85, smooth=False,
+                  profile=((0.0, 0.0112), (0.030, 0.0128), (0.060, 0.0126), (0.090, 0.0136), (0.110, 0.0120)),
+                  wrap=dict(pitch=0.0150, amp=0.0010, ranges=((0.008, 0.100),)),
+                  collars=((0.040, 0.046), (0.144, 0.150)), mat_collar=1),
+        guard=dict(kind="bar", y0=0.150, y1=0.164, mat=1,
+                   profile=((-0.026, 0.0050, 0.0050), (-0.020, 0.0070, 0.0070), (-0.010, 0.0080, 0.0075),
+                            (0.0, 0.0085, 0.0075), (0.010, 0.0080, 0.0075), (0.020, 0.0070, 0.0070),
+                            (0.026, 0.0050, 0.0050)),
+                   ycurve=((0.0, 0.0), (0.010, 0.0), (0.020, 0.0020), (0.026, 0.0060))),
+        blade=dict(y0=0.157, tip=0.560, bevelW=0.0035, tb=0.0016, step=0.020, mat=0,
+                   half=((0.0, 0.0180), (0.050, 0.0185), (0.150, 0.0175), (0.250, 0.0150), (0.330, 0.0095),
+                         (0.375, 0.0040), (0.396, 0.0015)),
+                   thick=((0.0, 0.0060), (0.150, 0.0058), (0.300, 0.0045), (0.396, 0.0020)),
+                   edge_teeth=[(0.060, 0.260, 0.020, 0.0050, "saw")],
+                   chips=[(0.300, 0.020, 0.0040, 1), (0.120, 0.020, 0.0025, -1), (0.225, 0.024, 0.0030, -1)]),
+        icon=dict(spin=90.0, tilt=38.0),
+    ),
     # <<< WORKER-A end
     # >>> WORKER-B entries below
+    "eldoria-weapon-dagger-goblin-v1": dict(
+        name="Goblin fang dagger", arsenalId="G05", arsenalTargetM=0.364, total=0.480, symmetric=False,
+        mats=("Goblin | rusty iron", "Goblin | scrap iron", "Goblin | rag cord"),
+        pommel=dict(kind="lathe", mat=1, sides=8, xscale=0.8, smooth=True, profile=(
+            (0.0, 0.0), (0.0040, 0.0010), (0.0085, 0.0060), (0.0090, 0.0120), (0.0060, 0.0180), (0.0042, 0.0225),
+            (0.0042, 0.0290))),
+        grip=dict(y0=0.026, y1=0.112, mat=2, sides=8, xscale=0.85, smooth=True,
+                  profile=((0.0, 0.0095), (0.015, 0.0118), (0.035, 0.0100), (0.055, 0.0125), (0.075, 0.0102),
+                           (0.086, 0.0090)),
+                  wrap=dict(pitch=0.0110, amp=0.0012, ranges=((0.006, 0.080),)),
+                  collars=((0.026, 0.031), (0.107, 0.112)), mat_collar=1),
+        guard=dict(kind="bar", y0=0.112, y1=0.126, mat=1,
+                   profile=((-0.020, 0.0030, 0.0040), (-0.012, 0.0045, 0.0055), (0.0, 0.0055, 0.0060),
+                            (0.012, 0.0045, 0.0055), (0.020, 0.0030, 0.0040)),
+                   ycurve=((0.0, 0.0), (0.012, 0.0), (0.020, -0.0060))),
+        blade=dict(y0=0.120, tip=0.480, bevelW=0.0022, tb=0.0008, step=0.020, mat=0,
+                   half=((0.0, 0.0095), (0.030, 0.0110), (0.080, 0.0195), (0.150, 0.0205), (0.230, 0.0155),
+                         (0.300, 0.0085), (0.350, 0.0012)),
+                   thick=((0.0, 0.0040), (0.150, 0.0036), (0.300, 0.0024), (0.350, 0.0010)),
+                   bend=((0.0, 0.0), (0.050, -0.0020), (0.120, 0.0060), (0.200, 0.0120), (0.280, 0.0040),
+                         (0.350, -0.0120)),
+                   edge_teeth=[(0.05, 0.31, 0.024, 0.0050, "wave")],
+                   spine_teeth=[(0.10, 0.30, 0.030, 0.0040, "saw")]),
+        icon=dict(spin=90.0, tilt=38.0),
+    ),
+    "eldoria-weapon-dagger-bandit-v1": dict(
+        name="Bandit working knife", arsenalId="B04", arsenalTargetM=0.476, total=0.616, symmetric=True,
+        mats=("Bandit | worn steel", "Bandit | plain iron", "Bandit | rag wrap"),
+        pommel=dict(kind="lathe", mat=1, sides=12, xscale=0.9, smooth=True, profile=(
+            (0.0, 0.0), (0.0060, 0.0004), (0.0130, 0.0030), (0.0140, 0.0080), (0.0120, 0.0120), (0.0085, 0.0135),
+            (0.0085, 0.0220))),
+        grip=dict(y0=0.020, y1=0.125, mat=2, sides=8, xscale=0.85, smooth=True,
+                  profile=((0.0, 0.0100), (0.020, 0.0120), (0.050, 0.0125), (0.080, 0.0120), (0.105, 0.0105)),
+                  wrap=dict(pitch=0.0075, amp=0.0007, ranges=((0.006, 0.080), (0.088, 0.099))),
+                  collars=((0.020, 0.025),), mat_collar=1),
+        guard=dict(kind="bar", y0=0.125, y1=0.139, mat=1,
+                   profile=((-0.034, 0.0035, 0.0045), (-0.022, 0.0050, 0.0060), (0.0, 0.0058, 0.0065),
+                            (0.022, 0.0050, 0.0060), (0.034, 0.0035, 0.0045))),
+        blade=dict(y0=0.131, tip=0.616, bevelW=0.0026, tb=0.0009, step=0.020, mat=0,
+                   half=((0.0, 0.0215), (0.030, 0.0225), (0.120, 0.0225), (0.280, 0.0215), (0.380, 0.0190),
+                         (0.440, 0.0120), (0.476, 0.0040)),
+                   thick=((0.0, 0.0050), (0.200, 0.0046), (0.400, 0.0034), (0.476, 0.0016)),
+                   clip=(0.28, 0.0190),
+                   chips=[(0.16, 0.016, 0.0030), (0.24, 0.012, 0.0040), (0.32, 0.018, 0.0050), (0.39, 0.012, 0.0030)],
+                   edge_teeth=[(0.10, 0.42, 0.045, 0.0016, "chip")]),
+        icon=dict(spin=90.0, tilt=38.0),
+    ),
     # <<< WORKER-B end
     # >>> WORKER-C entries below
+    "eldoria-weapon-dagger-undead-v1": dict(
+        name="Undead grave dagger", arsenalId="U04", arsenalTargetM=0.476, total=0.505, symmetric=False,
+        mats=("Undead | corroded iron", "Undead | grave bone", "Undead | rotten leather"),
+        pommel=dict(kind="lathe", mat=1, sides=10, xscale=0.9, smooth=True, profile=(
+            (0.0, 0.0), (0.0060, 0.0010), (0.0115, 0.0060), (0.0130, 0.0120), (0.0092, 0.0170), (0.0078, 0.0195),
+            (0.0112, 0.0235), (0.0128, 0.0290), (0.0098, 0.0350), (0.0092, 0.0400))),
+        grip=dict(y0=0.040, y1=0.135, mat=1, sides=8, xscale=0.88, smooth=True,
+                  profile=((0.0, 0.0092), (0.020, 0.0102), (0.045, 0.0090), (0.065, 0.0100), (0.095, 0.0086)),
+                  wrap=dict(pitch=0.0100, amp=0.0006, ranges=((0.012, 0.082),)),
+                  collars=((0.040, 0.049), (0.060, 0.074), (0.128, 0.135)), mat_collar=2),
+        guard=dict(kind="bar", y0=0.135, y1=0.151, mat=0,
+                   profile=((-0.031, 0.0030, 0.0052), (-0.024, 0.0046, 0.0068), (-0.011, 0.0064, 0.0078),
+                            (0.0, 0.0070, 0.0082), (0.012, 0.0062, 0.0078), (0.021, 0.0042, 0.0060),
+                            (0.025, 0.0026, 0.0046)),
+                   ycurve=((0.0, 0.0), (0.016, 0.0), (0.025, -0.0060), (0.031, -0.0130))),
+        blade=dict(y0=0.143, tip=0.505, bevelW=0.0026, tb=0.0009, step=0.020, mat=0,
+                   half=((0.0, 0.0160), (0.040, 0.0159), (0.120, 0.0150), (0.220, 0.0132), (0.300, 0.0112),
+                         (0.340, 0.0100)),
+                   thick=((0.0, 0.0048), (0.150, 0.0044), (0.300, 0.0036), (0.340, 0.0030)),
+                   bend=((0.0, 0.0), (0.060, 0.0010), (0.140, 0.0050), (0.220, 0.0125), (0.300, 0.0240),
+                         (0.340, 0.0300), (0.362, 0.0330)),
+                   edge_teeth=[(0.050, 0.280, 0.055, 0.0042, "chip", 1)],
+                   spine_teeth=[(0.090, 0.320, 0.070, 0.0032, "chip", -1)],
+                   chips=[(0.120, 0.030, 0.0068, 1), (0.200, 0.028, 0.0062, -1), (0.285, 0.040, 0.0085, 1),
+                          (0.322, 0.025, 0.0055, -1)]),
+        icon=dict(spin=90.0, tilt=38.0),
+    ),
+    "eldoria-weapon-dagger-tusk-v1": dict(
+        name="Tusk dagger", arsenalId="O07", arsenalTargetM=0.476, total=0.500, symmetric=False,
+        mats=("Tusk | ivory", "Tusk | dark iron", "Tusk | hide strip"),
+        pommel=dict(kind="lathe", mat=1, sides=12, xscale=0.95, smooth=False, profile=(
+            (0.0, 0.0), (0.0060, 0.0010), (0.0108, 0.0070), (0.0108, 0.0160), (0.0082, 0.0235), (0.0098, 0.0320))),
+        grip=dict(y0=0.032, y1=0.118, mat=2, sides=10, xscale=0.92, smooth=False,
+                  profile=((0.0, 0.0098), (0.030, 0.0108), (0.060, 0.0106), (0.086, 0.0114)),
+                  wrap=dict(pitch=0.0080, amp=0.0008, ranges=((0.010, 0.076),)),
+                  collars=((0.032, 0.040), (0.108, 0.118)), mat_collar=1),
+        guard=dict(kind="bar", y0=0.118, y1=0.134, mat=0,
+                   profile=((-0.026, 0.0045, 0.0050), (-0.018, 0.0085, 0.0075), (-0.008, 0.0125, 0.0080),
+                            (0.0, 0.0130, 0.0080), (0.008, 0.0125, 0.0080), (0.018, 0.0085, 0.0075),
+                            (0.026, 0.0045, 0.0050))),
+        blade=dict(y0=0.126, tip=0.500, bevelW=0.0030, tb=0.0010, step=0.020, mat=0, section="round",
+                   half=tuple((round(0.02 * i, 4), round(0.0150 * (1 - 0.02 * i / 0.378) ** 0.80
+                                                          + 0.0009 * (1 - 0.02 * i / 0.378) ** 0.5
+                                                          * (1 if i % 2 else -1)
+                                                          + 0.0009 * (1 - 0.02 * i / 0.378), 5)) for i in range(19)),
+                   thick=tuple((round(0.02 * i, 4), round(0.90 * (0.0150 * (1 - 0.02 * i / 0.378) ** 0.80
+                                                                  + 0.0009 * (1 - 0.02 * i / 0.378) ** 0.5
+                                                                  * (1 if i % 2 else -1)
+                                                                  + 0.0009 * (1 - 0.02 * i / 0.378)), 5))
+                               for i in range(19)),
+                   bend=tuple((round(0.042 * i, 4), round(0.100 * (0.042 * i / 0.378) ** 2.0, 5)) for i in range(10))),
+        icon=dict(spin=90.0, tilt=38.0),
+    ),
     # <<< WORKER-C end
 }
 
