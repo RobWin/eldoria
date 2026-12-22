@@ -1,6 +1,6 @@
 # Weapon arsenal plan (draft)
 
-Status: **plan; first daggers built locally (see state), nothing uploaded.** Owner request: a list of **100 weapons**
+Status: **plan; first daggers built locally (see state), of these only the longsword (H01) was uploaded (see "Studio import and upload record" in docs/WEAPON-ASSETS.md).** Owner request: a list of **100 weapons**
 spread over categories, for the playable peoples and for enemies, then Blender models for all of
 them. This file is that list. The owner strikes, renames or swaps rows before any model is built.
 Gameplay numbers (damage, rarity rolls, drops) do not live here: they belong in the item system
