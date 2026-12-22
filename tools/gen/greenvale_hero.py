@@ -21,6 +21,8 @@ BUILDERS = {
     "env-greenvale-willowmill": L.build_willowmill,
     "env-greenvale-kingsbridge": L.build_kingsbridge,
     "env-greenvale-sunken-abbey": L.build_sunken_abbey,
+    "env-greenvale-abbey-roof": L.build_abbey_roof,
+    "env-greenvale-abbey-crypt": L.build_abbey_crypt,
 }
 import greenvale_scatter as S  # noqa: E402
 
