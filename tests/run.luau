@@ -1336,7 +1336,7 @@ for _, case in ipairs(require("./shared/CodeWeaponVisualCases")) do
 	})
 end
 
--- Weapon definition rows (hammer, spear, dagger): registry spec, ItemData merge, adapter mapping, mesh entries.
+-- Weapon definition rows (hammer, spear, dagger, sword, axe): registry spec, ItemData merge, adapter mapping, mesh entries.
 local weaponDefsSource = {
 	defs = weaponDefs,
 	registry = definitionRegistry,

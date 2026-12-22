@@ -49,4 +49,4 @@ Fixed-outcome repair kits or recharge crystals could be sold later; never random
 
 ## Not implemented
 
-No persistence, UI, remotes, wiring of `ItemRules` into inventory, combat or shop, Blender models, or Studio verification. Note: 36 plain weapon definitions (hammer, spear, dagger) now exist as ItemData items and drop from some enemies and chests (docs/WEAPON-ITEMS.md); they are plain definitions at the definition rarity, without owned instances, rolled rarity, durability or affixes (slice 2a).
+No persistence, UI, remotes, wiring of `ItemRules` into inventory, combat or shop, Blender models, or Studio verification. Note: 46 plain weapon definitions (hammer, spear, dagger, sword, axe) now exist as ItemData items and drop from some enemies and chests (docs/WEAPON-ITEMS.md); they are plain definitions at the definition rarity, without owned instances, rolled rarity, durability or affixes (slice 2a).
