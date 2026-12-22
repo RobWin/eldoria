@@ -150,7 +150,7 @@ local cases: { Case } = {
 			expect(count(body, "IncomingDamage).set(") == 1, "set inside startEquipment")
 			local server = s.read("src/server/EldoriaServer.server.luau")
 			local _, binds = string.gsub(server, 'Instance.new%("BindableFunction"%)', "")
-			expect(binds == 2, "two BindableFunctions")
+			expect(binds == 3, "three BindableFunctions")
 			for _, text in { mod, s.read(MOBS), s.read(COMBAT), port } do
 				for _, banned in { "SetAsync", "UpdateAsync", "RemoveAsync" } do
 					expect(not string.find(text, banned, 1, true), "save write " .. banned)

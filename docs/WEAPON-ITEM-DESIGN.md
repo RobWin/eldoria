@@ -1,6 +1,6 @@
 # Weapon and item design: stats, rarity, condition, tooltips, visual states
 
-Status: **Design proposal; slice 1 (data part only) is implemented, see docs/WEAPON-ITEMS.md. Nothing tested in Studio; all numbers are placeholders until playtests.** Deviation from 9.1: chests and four enemy types now drop plain definition weapons (no instances, no rolled rarity) because 4.4 item 6 allows plain definitions; per-weapon reach, cooldown, minRange, guard and bonusArmor are stored as data only and NOT applied (slice 1b/1c).
+Status: **Design proposal; slice 1 (data part only) is implemented, see docs/WEAPON-ITEMS.md. Nothing tested in Studio; all numbers are placeholders until playtests.** **Slice 2a-lite (session-only instances, before the carrier 2a) is implemented** with deviations from 4.2 and 4.4, noted there. Deviation from 9.1: chests and four enemy types now drop plain definition weapons (counts only; the instance record is derived later on the server) because 4.4 item 6 allows plain definitions; per-weapon reach, cooldown, minRange, guard and bonusArmor are stored as data only and NOT applied (slice 1b/1c).
 Date of the fact base: 2026-12-22. Design document only: no code, tests or assets were changed.
 
 ## 0. Status and how to read
@@ -134,6 +134,8 @@ Validation at load through `DefinitionRegistry` (field specs, cross-registry ref
 
 ### 4.2 Layer 2: Owned instance (server-only)
 
+Implemented so far (slice 2a-lite, session only): `src/server/WeaponInstances.luau` holds `uid`, `itemId`, `rarity`, `damageRoll`, `condition`, `rev`, `schemaVersion`. The record is **derived** from (server salt, UserId, itemId, k) instead of using a stored counter for the `uid`; the uid contains UserId, itemId and k, never the salt. It is therefore not durable and does not follow a physical unit. `damageRoll` uses the interim range 0.85 to 1.15 of the definition damage, not `damageMin..damageMax`. Details: docs/WEAPON-ITEMS.md.
+
 | Field | Notes |
 | --- | --- |
 | `uid` | Durable per-unit id. **Distinct from GridInventory stack ids** ("g"..n, rebuilt on rebuild [V docs/INVENTORY-DESIGN.md:71]) **and from the definition id**. Server-generated, never client-supplied. |
@@ -154,6 +156,8 @@ Rule [P]: the owned instance must live as a **per-unit record**, never as `itemI
 Tooltip fields, rarity colour, visual states derived from server state (section 8). Presentation never holds identity and never decides outcomes.
 
 ### 4.4 Server-side instance resolver [P]
+
+Implemented so far (slice 2a-lite): the resolver maps by **itemId to the best owned record**, not by a Tool to uid table (item 2), because only one Tool per itemId is materialised. It covers melee damage only (`Combat.setWeaponResolver`, installed through the port); affixes, range, cooldown, `minRange` and guard are open. The Tool to uid map comes with the carrier.
 
 Problem [V Combat.luau:76-92,219]: the vendor combat code resolves damage, range and cooldown only from the per-definition entry in `Registries.Items`. A rolled damage or an affix has no path into combat today.
 
@@ -452,6 +456,7 @@ Thresholds are placeholders.
 | 1 | Schema fields + per-weapon stats + server damage from definition; registry/spec tests. No instances. | none | owner decisions d and g | Lune tests (DefinitionRegistry cases, adapter cases), the AGENTS.md verification commands (`stylua --check src tests scripts`; `selene src tests/shared tests/engine`; `lune run scripts/compile-source.luau`; `luau-lsp analyze --platform=standard tests/shared`; `lune run tests/run.luau`; `rojo build default.project.json --output builds/code-snapshot.rbxl`; `rojo build tests.project.json --output builds/engine-tests.rbxl`; `lune run scripts/validate-source-inventory.luau`), plan-comment update. `make check` and `scripts/check.ps1` do not exist in this repository. |
 | 1b | Per-weapon reach/speed server change: `weaponFields` reads fields; last-swing-end rule; PvP-only `minRange` in targeting; spear thrust-arc facing check (7.4 row 10, required vendor change in Combat.luau targeting); client timing; tests. Ships with **placeholder values held in data** (definition rows), no code constants; the playtest (7.8) then tunes data only. | 1 | none (playtest tunes data after 1b) | Lune tests (cooldown swap, minRange, bounds), engine-test artifact built (build is not execution), Studio run in a disposable place. |
 | 1c | Guard/block mechanic (non-directional first), shared guard component; **weapon `bonusArmor` term added to the armor total** (6.2; `totalArmor` ignores weapons today); directional follow-up needs attacker data (6.3). | 1 | design review of stamina cost | Lune tests with fake clock; disposable Studio run. |
+| 2a-lite (done, Lune only) | Session-only derived instances: rarity, damage roll, condition, damage resolver, tooltip payload. Precedes the carrier; rolling is safe before it because the records are deterministic and cannot be rerolled by drop, stash or death. | 1 | none | `tests/shared/WeaponInstancesCases.luau`; Studio run open. |
 | 2a | **Instance carrier** surviving drop/stash/death: per-unit records with `uid`, resolver hook. Must come **before rolling**, because [V EquipmentOwner.luau:460-485] strips extras on death and drops/stash count-only ([V docs/INVENTORY-DESIGN.md:175,243-244]). **Until #12, instances are session-only.** | 1 | ADR (e) accepted; design of ground-bag records | Lune tests: death drop, stash round trip, rebuild keeps uid; no duplicate on reject. |
 | 2b | Roll + persistence. | 2a | #12, ADR-0019 wiring, save writes OFF | Roll golden tables, persistence recovery tests, migration. |
 | 3 | Hover tooltip with the UI team (issue #93 [A] number from the brief, not re-checked here); do not build the UI in this slice. Data contract: server snapshot fields. | 2a | UI team | Contract tests (Lune); Studio check by the UI team. |

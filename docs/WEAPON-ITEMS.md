@@ -8,9 +8,38 @@ Status: implemented as code and Lune tests; **nothing verified in Studio**. All 
 - All swords and axes are one-handed (`hands = 1`). SwordHumanBastard and SwordElfLeafBlade are hand-and-a-half models (the leaf-blade spec says `oneAndHalf`; the bastard spec has no `hands` field, the arsenal describes a long grip); there is no such class and no two-handed sword pose. Footprints are the owner numbers whatever the length: sword 2x4, axe 2x3, dagger 1x2. The axes have no `HarvestBonus`.
 - Server damage is `ItemData.Damage` (= `row.damage`: base 16 times a people factor, integer). Every class has the same ratio for now because reach 9 and cooldown 0.6 s are still the same for every tool.
 - Stored as data only, NOT applied: `damageMin/Max` (per-hit design range), `cooldown`, `reach`, `minRange`, `guard`, `bonusArmor` (design 7.3). Applying them needs slice 1b (last-swing rule, client send gate, minRange) and 1c (guard).
-- Drops (server only, `src/server/WeaponLoot.luau`): Goblin and Kobold drop goblin weapons, Bandit drops bandit weapons, Skeleton drops undead weapons, 6 % per kill; chests carry one weapon group (weight 4 of 134, about 3 %). Human, elf, dwarf and orc weapons, so all swords and axes, come **from chests only**: no enemy maps to those peoples. Inside the group the class weights are sword 6, dagger 5, spear 3, hammer 2, axe 1 (sum 17), each split evenly over the rows of the class: about 5.9 % per sword, 2.9 % per axe, 2.2 % per spear, 1.5 % per hammer, 1.3 % per dagger. The axe weight is low because only two axes share it. Weapons are plain definitions (no instances, rarity roll, durability or affixes).
+- Drops (server only, `src/server/WeaponLoot.luau`): Goblin and Kobold drop goblin weapons, Bandit drops bandit weapons, Skeleton drops undead weapons, 6 % per kill; chests carry one weapon group (weight 4 of 134, about 3 %). Human, elf, dwarf and orc weapons, so all swords and axes, come **from chests only**: no enemy maps to those peoples. Inside the group the class weights are sword 6, dagger 5, spear 3, hammer 2, axe 1 (sum 17), each split evenly over the rows of the class: about 5.9 % per sword, 2.9 % per axe, 2.2 % per spear, 1.5 % per hammer, 1.3 % per dagger. The axe weight is low because only two axes share it. Weapons are plain definitions in inventory, loot and bags; rarity, damage roll and condition exist only as derived session instances (next section).
 - Hotbar: 6 slots, 3 taken by starter tools; new weapons auto-pin into free slots. Owned tools without a slot are materialised into the Backpack by `EldoriaHotbar.server` (`materialiseOverflow`) so the default Backpack UI, which the client enables on overflow, can equip them; a proper assign UI is issue #93 (UI team). Such spare tools are silent and do not count as equipped for the death rules until used once, so a never-equipped spare drops on death like other unequipped items (a two-handed spare refused by the shield guard may still count as equipped). This overflow path is NOT verified in Studio.
 - The bow is unchanged and unreachable.
+
+## Instances (session only)
+
+`src/server/WeaponInstances.luau` (pure, `ItemRules` and the rows injected) gives every owned unit of the 46 `WeaponDefs` items a server-side record `{ uid, itemId, rarity, damageRoll, condition, rev, schemaVersion }`. Legacy tools (IronSword, OldSword, WoodenSword, StoneAxe, pickaxe, staff) and the bow have none. Saves are off: records are lost when the server ends.
+
+- **Rarity:** ordinary weights Common 60, Uncommon 25, Rare 11, Epic 3.5, Legendary 0. The table is checked at start; a bad one disables the whole layer (warning, definition damage) and never reaches `ItemRules.rollRarity`. If the roller still returned Legendary: one reroll, then Epic.
+- **Damage:** `damageRoll` is an integer in [round(0.85 D), round(1.15 D)], D = `ItemData.Damage`. This is an interim range for the fixed 0.6 s cooldown; the row fields `damageMin/Max` are still not used. Effective damage = `max(1, round(scaledStat(damageRoll, rarity) * effectiveStatMult(condition)))`.
+- **Determinism rule:** a record depends only on (server salt, UserId, itemId, k), and the pool of an item is exactly k = 1..owned count. When the count drops the highest k goes first; when it rises again the same record returns. Drop and retake, death, respawn and rejoining the same server therefore cannot reroll. The salt is drawn once per server and is not in the uid (`wi-<UserId>-<itemId>-<k>`), a log or an attribute.
+- **Best record:** the held weapon uses the best owned record of its itemId (rarity, then `damageRoll`, then lower k), because only one Tool per itemId is materialised.
+- **Cap:** 64 records per player, ranked by itemId and k, independent of the pickup order. Units beyond it have no record and use the definition damage.
+- **Combat:** the server installs the resolver through `SurvivorCorePort.setWeaponResolver` into `Combat.setWeaponResolver`. Only melee damage changes; range and cooldown do not. A missing, throwing or out-of-range result (outside 1..10000) keeps the definition damage.
+- **Tool attribute `Rarity`:** display only, set when the Tool is made; it is not refreshed if a better unit is picked up while the Tool exists. The resolver never reads it.
+
+Limits: which physical unit leaves is not tracked, so dropping "the bad one" always drops the highest k. Two pickups at the same k share one roll in a session, and another player who picks up a dropped weapon gets a roll of their own. No persistence, wear events, repair, affixes, Rare+ names or visual states. The broken multiplier (x0.5) exists but nothing wears weapons yet; the determinism rule recreates records fresh, so wear needs the instance carrier (slice 2a) first. The generator is a game roll, not cryptography.
+
+### Tooltip payload (contract for issue #93)
+
+The server BindableFunction `EldoriaGetWeaponTooltip` in ServerStorage, invoked with `(player, itemId)`, returns the best record as a plain table, or nil (not owned, not a `WeaponDefs` item, beyond the cap). There is no remote; issue #93 decides the transport.
+
+| Field | Meaning |
+| --- | --- |
+| `uid`, `itemId`, `name` | instance id, definition id, definition name |
+| `rarity` | Common, Uncommon, Rare or Epic |
+| `weaponType`, `hands`, `people`, `lengthStuds` | from the definition row |
+| `damage` | effective damage per hit, with rarity and condition |
+| `damageRoll`, `damageMin`, `damageMax` | the roll and its interim range, **before** rarity and condition |
+| `durability`, `maxDurability`, `broken` | condition |
+| `value` | `ItemRules.value(baseValue, condition)` |
+| `statsStatus` | `placeholder-playtest-pending` |
 
 ## Visuals and precedence
 
@@ -87,7 +116,7 @@ TODO ElderStaff: the item deliberately has no `weaponType`. There is no staff po
 
 ## Not verified
 
-Everything Studio-side: look and grip in hand, welds, swing poses, live drops, spill bags, chests, mesh loading, body clearance of long daggers and wide spear heads.
+Everything Studio-side: look and grip in hand, welds, swing poses, live drops, spill bags, chests, instance damage in a live fight, the `Rarity` attribute, the tooltip bridge, mesh loading, body clearance of long daggers and wide spear heads.
 
 **Clearance is UNVERIFIED** also for SwordHumanBastard (0.77 behind the grip) and SwordElfLeafBlade (0.73), while the sword model covers 0.7. **Cleaver clearance is UNVERIFIED**: its mesh (4.471 studs) reaches about 3.71 studs in front of and 0.76 behind the grip point, while the offline axe clearance model covers only 2.4 in front and 0.3 behind. With the unchanged axe poses the mesh may touch the ground or the body; check it in Studio before the upload is used. The hatchet mesh (2.4 in front, 0.4 behind) is 0.1 longer behind the hand than the model; the wider heads are not modelled either.
 

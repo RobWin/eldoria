@@ -662,6 +662,8 @@ local function newCombat(defs: { [string]: any })
 		removed = {} :: { { player: any, itemId: string, qty: number } },
 		removeResult = true,
 		raycasts = 0,
+		mobs = {} :: { any }, -- models Mobs.getActive returns
+		damaged = {} :: { { model: any, damage: number, player: any } },
 		module = nil :: any,
 	}
 	local remotes: { [string]: any } = {}
@@ -675,12 +677,14 @@ local function newCombat(defs: { [string]: any })
 		},
 		["systems/Mobs"] = {
 			getActive = function()
-				return {}
+				return rec.mobs
 			end,
-			isMob = function()
-				return false
+			isMob = function(model)
+				return table.find(rec.mobs, model) ~= nil
 			end,
-			damage = noop,
+			damage = function(model, damage, player)
+				table.insert(rec.damaged, { model = model, damage = damage, player = player })
+			end,
 		},
 		["systems/LoadGate"] = {
 			allows = function()
@@ -1011,7 +1015,7 @@ for _, case in ipairs(require("./shared/ProfileStoreLoadCases")) do
 	table.insert(suites, { case = case, subject = { load = loadProfileStore } })
 end
 
--- Pure item rules (rarity, wear/repair, charged enchantments); server-only, not wired anywhere.
+-- Pure item rules (rarity, wear/repair, charged enchantments); server-only, used by WeaponInstances.
 local itemRules = luau.load(fs.readFile("src/server/ItemRules.luau"), {
 	debugName = "ItemRules",
 	injectGlobals = true,
@@ -1358,6 +1362,24 @@ for _, case in ipairs(require("./shared/WeaponLootCases")) do
 	table.insert(suites, {
 		case = case,
 		subject = { loot = weaponLoot, defs = weaponDefs, items = catalog, read = fs.readFile },
+	})
+end
+
+-- Session-only weapon instances: pure rolls and store over the real rows, plus the damage hook in the real Combat.
+local weaponInstances = loadPure("src/server/WeaponInstances.luau", "WeaponInstances")
+for _, case in ipairs(require("./shared/WeaponInstancesCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			instances = weaponInstances,
+			rules = itemRules,
+			defs = weaponDefs,
+			items = catalog,
+			newCombat = newCombat,
+			Vector3 = roblox.Vector3,
+			read = fs.readFile,
+			listAll = listAll,
+		},
 	})
 end
 
