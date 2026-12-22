@@ -854,3 +854,21 @@ Design consequences (proposal, not built):
    - Interaction with fog: a different start with a black map makes orientation by compass and area names (25) matter; the start area name banner fires on spawn.
    - Interaction with the Hub: the 36 `PortalAnchor` landings in the Hub are departure points, not run starts; the run start is decided by the run owner (#1, #147) after the gate request.
 3. **Tests (backend, automatic):** a pure `RunStartPicker` module with fake RNG and Lune cases: determinism per seed, no immediate repeat, spacing rule, same-start-for-the-whole-party rule, empty or invalid candidate list falls back, tag filtering, distribution sanity (every candidate reachable over many seeds). `MapReveal` (25.2) is tested as stated there; run-scoped reset is a case ("new run starts with an empty revealed set").
+
+## 26. Outskirts density and sightlines (owner order via coordination, 2026-12-22)
+
+Order: the Hub surroundings and district outskirts were bare; add vegetation, relief and structures so the outer areas have atmosphere and sightlines are broken. The Hub is a safe zone, so this is about mood, not hiding enemies. Frame budget first. Draft place version 35.
+
+**Before (measured):** ring 0 to 300 studs: 0.0 plants per 128x128 cell; 300 to 600: 0.7; 600 to 900: 2.2; 900 to 1,400: 1.8 (98 percent of cells under 6 plants). 8,507 plant models (11,817 parts), 42,158 Hub instances. Client frame time (loaded machine, indicative, not MicroProfiler): plaza 19.1 ms avg (52 fps), stone circle 27.4 ms (37 fps).
+
+**Added (all in `Scenery`, outside the plots, market quarters, gate plazas, camps, lodge and gate roads; nothing in water, nothing on cobble/rock/sand/mud/lane surfaces):**
+- 22 terrain mounds (radius 20 to 32, 9 to 16 studs high, a third with rock) at 260 to 1,000 studs from the centre, at least 140 studs apart.
+- 70 groves: 638 trees, 372 bushes and 262 flowers/ferns (`Veg/Density`, 42 region folders), cloned from the existing plant models, so mesh and texture assets are shared; all 1,272 models are `SLIM`, 758 trunk colliders.
+- 8 ruins (broken walls and pillars), 6 standing-stone rows and 14 rock outcrops (`Scenery/Relief`, tag `HubRelief`), plain parts; no textures.
+- Water check on every new object: 0 in water (checked again after the build).
+
+**After (counted):** Hub instances 42,158 to 48,160 (+6,002, +14 percent); plant models 8,507 to 9,779 (+15 percent). Frame time after: stone circle 18.8 ms avg (53 fps) and plaza 21.1 ms avg (47 fps) in one run; a second plaza run gave 56 ms with a 1.8 s spike, and the first run right after starting play gave 392 ms. The machine was under load and streaming spikes dominate, so **no reliable frame-time comparison exists**; the honest statement is that no regression is visible in the stable runs and that the added instance count is modest. Measure again on a quiet machine with the MicroProfiler (`rbx-perf-profiling`) before the number is quoted.
+
+**Eye-height captures:** the playtest client capture works (Client datamodel, scriptable camera at eye height). Two shots show a ruin wall and trees breaking the horizon at about 900 studs out, and a standing stone with a tree line behind it; both were taken at dusk in heavy weather fog, so distant relief is only a silhouette. No shot was taken of the mounds or of the districts' own edges.
+
+**Limits:** ruins and standing stones are primitive parts, not art-reviewed assets; groves are random clusters and not yet checked for a path through every grove; the standing-stone site at (-510, -80) appears to stand on a cobble-looking surface, not checked; day shots and district-edge shots are still missing.
