@@ -91,7 +91,10 @@ local cases: { Case } = {
 			point = s.nav.target(points, 0, 0, 100, 13, 12)
 			assert(point == points[1], "beside every exit: nearest")
 			assert(s.nav.target({}, 0, 0, 100, 0, 12) == nil, "no run")
-			assert(s.nav.onPoint(points, 101, 0, 12) == points[2] and s.nav.onPoint(points, 50, 0, 12) == nil)
+			assert(
+				s.nav.onPoint(points, 101, 0, 12) == points[2] and s.nav.onPoint(points, 50, 0, 12) == nil,
+				"only a point within the radius matches"
+			)
 		end,
 	},
 	{
