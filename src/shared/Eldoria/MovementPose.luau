@@ -10,12 +10,16 @@
 	rig(entries)     entries[key] = { c0, c1 = joint frames in the parent / driven part, height, width, depth }.
 	                 Every length comes from these measured frames because body scales vary. nil when a leg or
 	                 the pelvis is missing.
-	crouch(rig, w)   offsets for weight w (0..1). Hip + knee + ankle = 0 (flat feet), knee chosen so the foot stays
-	                 below the hip, root drop computed from the SAME angles: feet stay on the ground at every w.
+	crouch(rig, w)   the pose over a neutral body for weight w (0..1). Leg angles are linear in w, hip + knee +
+	                 ankle = 0 (flat feet), root drop computed from the SAME angles: feet stay on the ground at
+	                 every w. At w = 1 the foot is exactly below the hip, in between within about 0.03 studs.
+	applyCrouch      the same pose over the value below. The legs BLEND toward the full crouch (the default idle
+	                 already bends them; adding the angles made the feet float), the root height blends with them,
+	                 the root's rotation and X/Z below (melee twist and lunge) are kept. Upper body: offset * below.
 	roll(rig, t, dir, w) one full turn about up x dir around the tucked-ball centre above the pelvis. The centre
 	                 is lowered so that the lowest body point (forward kinematics of the part boxes) stays at the
 	                 standing sole height. Identity at t = 0 and t = 1.
-	The offsets are exact for an unanimated body; a playing walk/idle or melee pose below adds its own error.
+	Legs are exact over an unanimated body and at w = 1 (a melee root pitch still tilts them a little); at partial weight an animated pose below leaves a small error.
 ]]
 
 local MovementPose = {}
@@ -26,6 +30,8 @@ export type Rig = {
 	shin: number,
 	pelvis: number,
 	hipAngle: number, -- full-crouch hip pitch, radians
+	shinPitch: number, -- full-crouch shin (= ankle) pitch, radians
+	crouchLegs: { [string]: CFrame }, -- full-crouch hip, knee and ankle targets
 	centre: number, -- tucked-ball centre above the root joint
 	soleY: number, -- lowest point of the standing body, relative to the root part
 }
@@ -33,7 +39,7 @@ export type Direction = { x: number, z: number }
 
 MovementPose.ROOT = "LowerTorso"
 MovementPose.UPPER_ORDER = 50 -- below the melee swing (100)
-MovementPose.LOWER_ORDER = 110 -- additive over the melee swing
+MovementPose.LOWER_ORDER = 110 -- over the melee swing: legs blend to the crouch, root keeps twist and lunge
 MovementPose.ROLL_ORDER = 200
 MovementPose.MAX_DROP = 0.65 -- studs
 
@@ -151,6 +157,17 @@ local function legs(thigh: number, shin: number, hip: number): (number, number)
 	return shinPitch, thigh * (1 - math.cos(hip)) + shin * (1 - math.cos(shinPitch))
 end
 
+-- Hip, knee and ankle rotations with pitch sum 0 (flat feet).
+local function legPose(hip: number, shinPitch: number): { [string]: CFrame }
+	local pose: { [string]: CFrame } = {}
+	for _, side in ipairs({ "Left", "Right" }) do
+		pose[side .. "UpperLeg"] = CFrame.fromEulerAnglesYXZ(hip, 0, 0)
+		pose[side .. "LowerLeg"] = CFrame.fromEulerAnglesYXZ(-(hip + shinPitch), 0, 0)
+		pose[side .. "Foot"] = CFrame.fromEulerAnglesYXZ(shinPitch, 0, 0)
+	end
+	return pose
+end
+
 function MovementPose.rig(measured: { [string]: any }): Rig?
 	local entries: { [string]: any } = {}
 	for _, part in ipairs(PARTS) do
@@ -192,6 +209,7 @@ function MovementPose.rig(measured: { [string]: any }): Rig?
 		end
 		hipAngle = lower
 	end
+	local shinPitch = legs(thigh, shin, hipAngle)
 	local centre = thigh
 	local waist, neck = entries.UpperTorso, entries.Head
 	if waist and neck then
@@ -203,6 +221,8 @@ function MovementPose.rig(measured: { [string]: any }): Rig?
 		shin = shin,
 		pelvis = math.abs(root.c1.Y - hip.c0.Y),
 		hipAngle = hipAngle,
+		shinPitch = shinPitch,
+		crouchLegs = legPose(hipAngle, shinPitch),
 		centre = centre,
 		soleY = MovementPose.lowest(entries, {}),
 	}
@@ -210,32 +230,39 @@ end
 
 -- ===== crouch =====
 
--- Hip, knee and ankle pitch (radians, sum 0) and the root drop (studs) for one shared weight.
+-- Hip, knee and ankle pitch (radians, sum 0, linear in the weight like a Lerp from the neutral leg) and the root
+-- drop (studs) of exactly these angles.
 function MovementPose.crouchAngles(rig: Rig, weight: number): (number, number, number, number)
-	local hip = rig.hipAngle * clamp01(weight)
-	local shinPitch, drop = legs(rig.thigh, rig.shin, hip)
+	local w = clamp01(weight)
+	local hip, shinPitch = rig.hipAngle * w, rig.shinPitch * w
+	local drop = rig.thigh * (1 - math.cos(hip)) + rig.shin * (1 - math.cos(shinPitch))
 	return hip, -(hip + shinPitch), shinPitch, drop
 end
 
 function MovementPose.crouch(rig: Rig, weight: number): { [string]: CFrame }
 	local w = clamp01(weight)
-	local hip, knee, ankle, drop = MovementPose.crouchAngles(rig, w)
-	local pose: { [string]: CFrame } = { [MovementPose.ROOT] = CFrame.new(0, -drop, 0) }
+	local hip, _, shinPitch, drop = MovementPose.crouchAngles(rig, w)
+	local pose = legPose(hip, shinPitch)
+	pose[MovementPose.ROOT] = CFrame.new(0, -drop, 0)
 	for key, degrees in pairs(CROUCH_UPPER) do
 		pose[key] = pitch(degrees * w)
-	end
-	for _, side in ipairs({ "Left", "Right" }) do
-		pose[side .. "UpperLeg"] = CFrame.fromEulerAnglesYXZ(hip, 0, 0)
-		pose[side .. "LowerLeg"] = CFrame.fromEulerAnglesYXZ(knee, 0, 0)
-		pose[side .. "Foot"] = CFrame.fromEulerAnglesYXZ(ankle, 0, 0)
 	end
 	return pose
 end
 
--- Additive over the value below (the melee pose or the Animator baseline).
-function MovementPose.applyCrouch(pose: { [string]: CFrame }, key: string, below: CFrame): CFrame
-	local offset = pose[key]
-	return if offset then offset * below else below
+-- Over the value below (the melee pose or the Animator baseline); equals crouch(rig, weight) over a neutral body.
+function MovementPose.applyCrouch(rig: Rig, weight: number, key: string, below: CFrame): CFrame
+	local w = clamp01(weight)
+	local leg = rig.crouchLegs[key]
+	if leg then
+		return below:Lerp(leg, w)
+	end
+	if key == MovementPose.ROOT then
+		local _, _, _, drop = MovementPose.crouchAngles(rig, w)
+		return CFrame.new(0, -w * below.Y - drop, 0) * below -- height (1 - w) * below.Y - drop, the rest kept
+	end
+	local degrees = CROUCH_UPPER[key]
+	return if degrees then pitch(degrees * w) * below else below
 end
 
 -- Crouch weight target: full while standing, reduced while walking so the walk cycle keeps clearance.

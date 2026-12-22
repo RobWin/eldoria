@@ -329,12 +329,14 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
 | --- | --- | --- | --- |
 | 50 | crouch upper | Waist, Neck, arms | `offset * below`; a melee swing (100) covers it |
 | 100 | melee swing | keyed parts | `below:Lerp(target, weight)`, unchanged |
-| 110 | crouch lower | Root, hips, knees, ankles | `offset * below`, additive over the swing |
+| 110 | crouch lower | Root, hips, knees, ankles | legs `below:Lerp(full crouch, weight)`; Root keeps rotation and X/Z of `below`, height `(1 - weight) * below.Y - drop(weight)` |
 | 200 | roll | all | Root `offset(angle) * below`, other joints `below:Lerp(tuck, weight)` |
 
 - Crouch while `EldoriaSneaking` is true. Thigh, shin and joint offsets are measured from the character when the
   layer starts. Hip + knee + ankle pitch is 0 and the root drop (at most 0.65 studs) comes from the same angles and
-  the same weight, so the feet stay flat on the ground. The weight falls to 0.55 with the smoothed horizontal speed.
+  the same weight, so the feet stay flat on the ground. The legs blend toward the crouch instead of adding to the
+  pose below: the default idle already bends them (hip +18, knee -33, ankle +15 degrees, Root -0.09), and adding the
+  angles made the feet float 0.33 studs in Studio. Melee root twist and lunge are kept. The weight falls to 0.55 with the smoothed horizontal speed.
 - Roll once per increase of `EldoriaDodgeSeq` (first sight and stale confirmations never play). One full turn about
   up x direction around the tucked-ball centre; forward kinematics of the part boxes lowers the centre so the lowest
   body point stays at the ground. The direction is latched once: own character = the dash inputs, others = horizontal
@@ -343,13 +345,16 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
   roll is VISUAL ONLY and lasts longer than the 0.35 s i-frames: the end of the roll is not protected.
 - Health 0, character removal and leaving stop all layers. Replaced joints are resolved again; an incomplete body is
   retried on `DescendantAdded` (debounced). Bodies without the R15 leg joints are skipped.
-- Known limits: ground contact is exact for the unanimated body only (walk, idle and melee poses add their own
-  offset); a wide block shin dips slightly below the sole while crouching; a held blade is not part of the ground
+- Known limits: ground contact is exact at weight 1 over an unanimated body; an axe or overhead swing still pitches the root (up to 12 degrees) and tilts the feet; at partial weight (fading, walking)
+  a walk, idle or melee pose below leaves a small offset (Lune: below 0.09 studs over the idle legs, 0.06 for the stance foot of a synthetic walking pose); a wide block shin dips slightly below the sole while crouching; a held blade is not part of the ground
   fit; a remote dodge whose velocity has not replicated yet rolls backward or along the old velocity.
 
 Evidence: `tests/shared/MovementPoseCases.luau` (Lune): kinematics at scales 0.9/1.0/1.1, layer composition on the
-real writer, and the client script run against fakes. NOTHING of this is verified in Studio yet, neither the look
-nor the joint conventions on a live character.
+real writer, and the client script run against fakes. The 0.33 studs float over the default idle was measured in
+Studio and re-measured after the fix (one local R15 AnimationConstraint avatar, flat part floor): foot bottoms
+standing 0.02, crouched 0.02 to 0.05, crouch-walk median 0.00 and minimum -0.06 studs. One backward roll ran with the
+dash, within about 0.25 studs of the floor (measured before the fix). Not verified in Studio: remote players, other
+body scales and races, a swing while crouched, slopes, walls, death mid-roll, roll from crouch.
 
 ## Authority: hitDelay, not the marker
 

@@ -5,10 +5,10 @@
 	to the server and no gameplay value is changed. Joint Transforms do not replicate, so each client poses all
 	characters itself through the one CharacterJointWriter per character (forCharacter).
 
-	Layers: crouch upper body (order 50, under the melee swing), crouch root and legs (110, additive over it),
+	Layers: crouch upper body (order 50, under the melee swing), crouch root and legs (110, over it),
 	roll (200). The pose maths is in shared/Eldoria/MovementPose; bodies are measured each time a layer starts.
 	The roll is VISUAL ONLY: it lasts 0.4 - 0.6 s, longer than the 0.35 s i-frames and the 0.25 s dash.
-	Non-R15 bodies (missing joints) are skipped. UNVERIFIED in Studio. See docs/MELEE-ANIMATION.md.
+	Non-R15 bodies (missing joints) are skipped. Studio-checked on one local avatar only. See docs/MELEE-ANIMATION.md.
 ]]
 
 local Players = game:GetService("Players")
@@ -177,7 +177,6 @@ local function crouchFrame(session, crouch)
 		stopCrouch(session)
 		return
 	end
-	crouch.pose = MovementPose.crouch(crouch.body.rig, crouch.weight)
 end
 
 function startCrouch(session, weight)
@@ -199,10 +198,9 @@ function startCrouch(session, weight)
 	end
 	stopRetry(session)
 	local crouch = { body = body, weight = weight, speed = 0, clock = os.clock() }
-	crouch.pose = MovementPose.crouch(body.rig, weight)
 	session.crouch = crouch
 	local function apply(key, below)
-		return MovementPose.applyCrouch(crouch.pose, key, below)
+		return MovementPose.applyCrouch(body.rig, crouch.weight, key, below)
 	end
 	crouch.upper = body.writer:addLayer({
 		order = MovementPose.UPPER_ORDER,

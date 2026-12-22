@@ -96,6 +96,21 @@ local function rollTransforms(s: any, frame: any, below: any): any
 	return out
 end
 
+-- The crouch layers over the transforms below.
+local function crouchTransforms(s: any, rig: any, weight: number, below: any): any
+	local out = {}
+	for key in pairs(BODY) do
+		out[key] = s.pose.applyCrouch(rig, weight, key, below[key] or s.CFrame.identity)
+	end
+	return out
+end
+
+local function legPose(s: any, side: string, out: any, hip: number, knee: number, ankle: number)
+	for name, degrees in pairs({ UpperLeg = hip, LowerLeg = knee, Foot = ankle } :: { [string]: number }) do
+		out[side .. name] = s.CFrame.fromEulerAnglesYXZ(math.rad(degrees), 0, 0)
+	end
+end
+
 local function sameFrame(a: any, b: any, tolerance: number): boolean
 	local left, right = { a:GetComponents() }, { b:GetComponents() }
 	for index, value in ipairs(left) do
@@ -348,10 +363,90 @@ local cases: { Case } = {
 						local low, high = cornersLow(s, frames[side], body[side])
 						expect(near(low, rig.soleY, 1e-3), "sole on the ground, w=" .. weight .. " " .. low)
 						expect(near(high - low, body[side].height, 1e-3), "sole flat, w=" .. weight)
-						expect(near(frames[side].Z, 0, 1e-3), "foot stays below the hip")
+						-- The angles are linear in the weight; only the full crouch is exactly balanced.
+						local shift = if weight == 1 then 1e-3 else 0.03
+						expect(near(frames[side].Z, 0, shift), "foot stays below the hip, w=" .. weight)
 					end
 				end
 				expect(previousDrop > 0.4, "the full crouch is visible: " .. previousDrop)
+			end
+		end,
+	},
+	{
+		name = "MovementPose: crouch over the bent idle legs keeps the feet on the ground (Studio: 0.33 studs float)",
+		run = function(s)
+			local body = measured(s.CFrame, 1)
+			local rig = s.pose.rig(body)
+			local below: { [string]: any } = { LowerTorso = s.CFrame.new(0, -0.09, 0) }
+			for _, side in ipairs({ "Left", "Right" }) do
+				legPose(s, side, below, 18, -33, 15) -- default idle, measured in Studio
+			end
+			for _, sample in ipairs({
+				{ 1, 0.05 },
+				{ 0.75, 0.09 },
+				{ 0.5, 0.09 },
+				{ 0.25, 0.09 },
+				{ 0, 0.05 },
+			}) do
+				local weight, tolerance = sample[1], sample[2]
+				local frames = kinematics(s, body, crouchTransforms(s, rig, weight, below))
+				for _, side in ipairs({ "LeftFoot", "RightFoot" }) do
+					local float = cornersLow(s, frames[side], body[side]) - rig.soleY
+					expect(
+						near(float, 0, tolerance),
+						string.format("w=%.2f: feet off by %.3f", weight, float)
+					)
+				end
+			end
+		end,
+	},
+	{
+		name = "MovementPose: crouch over a bent asymmetric walking pose keeps the stance foot on the ground",
+		run = function(s)
+			local body = measured(s.CFrame, 1)
+			local rig = s.pose.rig(body)
+			for _, stance in ipairs({ "Left", "Right" }) do
+				local below: { [string]: any } = {}
+				legPose(s, stance, below, 12, -20, 8)
+				legPose(s, if stance == "Left" then "Right" else "Left", below, 5, -55, 10)
+				-- The walk cycle itself has its stance foot on the ground.
+				local foot = stance .. "Foot"
+				local lift = cornersLow(s, kinematics(s, body, below)[foot], body[foot]) - rig.soleY
+				below.LowerTorso = s.CFrame.new(0, -lift, 0)
+				local frames = kinematics(s, body, crouchTransforms(s, rig, 0.55, below))
+				local float = cornersLow(s, frames[foot], body[foot]) - rig.soleY
+				expect(near(float, 0, 0.06), string.format("%s stance foot off by %.3f", stance, float))
+			end
+		end,
+	},
+	{
+		name = "MovementPose: crouch keeps the melee root twist and lunge and replaces only the height",
+		run = function(s)
+			local rig = s.pose.rig(measured(s.CFrame, 1))
+			local twist = s.CFrame.fromEulerAnglesYXZ(0, 0.4, 0)
+			for _, weight in ipairs({ 0, 0.55, 1 }) do
+				local _, _, _, drop = s.pose.crouchAngles(rig, weight)
+				local out = crouchTransforms(s, rig, weight, {
+					LowerTorso = s.CFrame.new(0.1, -0.2, -0.3) * twist,
+				}).LowerTorso
+				local expected = s.CFrame.new(0.1, (1 - weight) * -0.2 - drop, -0.3) * twist
+				expect(sameFrame(out, expected, 1e-5), "yaw, X and Z survive, w=" .. weight)
+			end
+		end,
+	},
+	{
+		name = "MovementPose: the crouch layer over a neutral body equals crouch(), which the roll rebuilds",
+		run = function(s)
+			local rig = s.pose.rig(measured(s.CFrame, 1))
+			for step = 0, 10 do
+				local weight = step / 10
+				local pose = s.pose.crouch(rig, weight)
+				for key, frame in pairs(crouchTransforms(s, rig, weight, {})) do
+					expect(
+						sameFrame(frame, pose[key] or s.CFrame.identity, 1e-4),
+						"layer and crouch() agree: " .. key .. " w=" .. weight
+					)
+				end
 			end
 		end,
 	},
@@ -504,7 +599,7 @@ local cases: { Case } = {
 						return lower ~= (order == pose.LOWER_ORDER)
 					end,
 					apply = function(key: string, below: any): any
-						return pose.applyCrouch(crouchPose, key, below)
+						return pose.applyCrouch(rig, 1, key, below)
 					end,
 				})
 			end
@@ -523,8 +618,8 @@ local cases: { Case } = {
 			local upper, lower = crouchLayer(pose.UPPER_ORDER), crouchLayer(pose.LOWER_ORDER)
 			signal:fire()
 			expect(
-				near(joints.LowerTorso.Transform.Y, -0.1 - drop, 1e-4),
-				"melee pelvis plus the crouch drop"
+				near(joints.LowerTorso.Transform.Y, -drop, 1e-4),
+				"the full crouch replaces the melee pelvis height"
 			)
 			expect(
 				sameFrame(joints.RightUpperArm.Transform, swing, 1e-5),
@@ -565,7 +660,7 @@ local cases: { Case } = {
 
 			writer:removeLayer(melee)
 			signal:fire()
-			expect(near(joints.LowerTorso.Transform.Y, 0.05 - drop, 1e-4), "crouch alone after the swing")
+			expect(near(joints.LowerTorso.Transform.Y, -drop, 1e-4), "crouch alone after the swing")
 			melee = meleeLayer()
 			signal:fire()
 			writer:removeLayer(upper)
