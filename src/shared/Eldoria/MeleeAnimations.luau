@@ -65,6 +65,14 @@ MeleeAnimations.weapons = {
 			{ animationId = "", hitDelay = 0.12, duration = 0.45, procedural = true },
 		},
 	},
+	-- Staff cast (docs/CASTING-ANIMATION.md): one step; hitDelay 0.15 is the accepted send delay for the cast release.
+	-- Generic per weaponType: later staff models with other geometry reuse this step.
+	staff = {
+		resetAfter = 1.2,
+		steps = {
+			{ animationId = "", hitDelay = 0.15, duration = 0.5, procedural = true },
+		},
+	},
 } :: { [string]: Weapon }
 
 -- Per-item animation alias keyed by item id: plays another weaponType's steps (presentation only; server damage,

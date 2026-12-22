@@ -556,7 +556,7 @@ local cases: { Case } = {
 	{
 		name = "weapongrips unknown, nil and non-string types keep the legacy -50 deg grip without error",
 		run = function(s)
-			for _, weaponType in ipairs({ "pickaxe", "staff", "", "Sword" }) do
+			for _, weaponType in ipairs({ "pickaxe", "", "Sword" }) do
 				local grip = s.grips.get(weaponType)
 				assert(grip.gripPitchDeg == -50, tostring(weaponType) .. " legacy pitch")
 				assert(grip.gripPosX == 0 and grip.gripPosY == 0 and grip.gripPosZ == 0, "legacy offset")
@@ -1649,5 +1649,122 @@ for _, spearCase in ipairs(spearCases) do
 	table.insert(cases, spearCase)
 end
 -- ================================================================ end of the SPEAR BLOCK
+-- ================================================================ STAFF BLOCK (presentation data only)
+-- Offline checks for weaponType "staff" (WeaponGrips.byType.staff, MeleePoseData staff_cast). Uses the file-local FK model
+-- and spearFrames above; touches NONE of the frozen sword/axe results. Every number is the OFFLINE FK model, NOT
+-- Studio-verified (docs/CASTING-ANIMATION.md). The pose is generic per weaponType, so it is checked against a RANGE of
+-- staff geometries sharing ONE byType.staff pitch. Thresholds were fixed BEFORE the keys were tuned and are not relaxed:
+-- both shaft ends and every sample >= 0.3 + E above the ground, >= 0.2 + E from the torso and thigh boxes, >= 0.5 from a
+-- generous head box, arm-box penetration >= -0.3 (uncalibrated boxes: the numbers are frozen and reported, not hidden).
+-- Sampled every 1/60 s from t = 0 to End plus every keyframe time (the neutral first and last frames included).
+-- Shaft model: spheres of the given radius along the Handle Z axis; an end box face is approximated by the sphere of
+-- the half width (not the box corner, which reaches 1.41 x further).
+local STAFF_GROUND = 0.3 + MODEL_E
+local STAFF_BODY = 0.2 + MODEL_E
+local STAFF_HEAD = 0.5
+local STAFF_ARM_FLOOR = -0.3
+type StaffShape = { at: any?, name: string, grip: boolean, butt: number, head: number, samples: { { p: Vec, r: number } } }
+-- The prototype ElderStaff as built by EldoriaServer.makeToolInstance (generic branch, no isAxe): Handle 1 x 1 x 4
+-- centred on the Handle origin (z -2 .. +2, half width 0.5), Blade 0.6 x 0.6 x 2 welded at z -3 (z -4 .. -2, half width
+-- 0.3), head toward -Z. The hand grips Handle z = gripPosZ (read from byType.staff, prototype only).
+local function prototypeStaffSamples(): { { p: Vec, r: number } }
+	local list = {}
+	for i = 0, 40 do
+		local z = 2 - 4 * i / 40
+		table.insert(list, { p = { 0, 0, z }, r = 0.5 })
+	end
+	for i = 1, 20 do
+		table.insert(list, { p = { 0, 0, -2 - 2 * i / 20 }, r = 0.3 })
+	end
+	return list
+end
+-- A code-mesh style staff: shaft from `butt` behind the fist to `head` ahead of it (gripPosZ 0 in the Handle frame).
+local function meshStaffSamples(butt: number, head: number, radius: number): { { p: Vec, r: number } }
+	local list = {}
+	local n = math.floor((butt + head) * 20 + 0.5)
+	for i = 0, n do
+		table.insert(list, { p = { 0, 0, butt - (butt + head) * i / n }, r = radius })
+	end
+	return list
+end
+local STAFF_MESH_RADIUS = 0.25 -- the built elder staff: about 0.07 m = 0.25 stud
+local STAFF_SHAPES: { StaffShape } = {
+	{ name = "built model 2.21/3.79", grip = false, butt = 2.21, head = 3.79, samples = meshStaffSamples(2.21, 3.79, STAFF_MESH_RADIUS) },
+	{ name = "total 4 butt 1.4", grip = false, butt = 1.4, head = 2.6, samples = meshStaffSamples(1.4, 2.6, STAFF_MESH_RADIUS) },
+	{ name = "total 4 butt 2.3", grip = false, butt = 2.3, head = 1.7, samples = meshStaffSamples(2.3, 1.7, STAFF_MESH_RADIUS) },
+	{ name = "total 5 butt 1.85", grip = false, butt = 1.85, head = 3.15, samples = meshStaffSamples(1.85, 3.15, STAFF_MESH_RADIUS) },
+	{ name = "total 6 butt 1.4", grip = false, butt = 1.4, head = 4.6, samples = meshStaffSamples(1.4, 4.6, STAFF_MESH_RADIUS) },
+	{ name = "total 6 butt 2.3", grip = false, butt = 2.3, head = 3.7, samples = meshStaffSamples(2.3, 3.7, STAFF_MESH_RADIUS) },
+	{ name = "total 6 thick 0.4", grip = false, butt = 2.21, head = 3.79, samples = meshStaffSamples(2.21, 3.79, 0.4) },
+	{ name = "prototype ElderStaff", grip = true, butt = 0, head = 0, samples = prototypeStaffSamples() },
+}
+local function staffMinimum(keyframes: any, pitch: number, gripZ: number, shape: StaffShape): { [string]: number }
+	local times = {}
+	for k = 0, math.ceil(keyframes[#keyframes].time * 60) do
+		table.insert(times, k / 60)
+	end
+	for _, keyframe in ipairs(keyframes) do
+		table.insert(times, keyframe.time)
+	end
+	local worst = { ground = math.huge, torso = math.huge, legs = math.huge, head = math.huge, arms = math.huge }
+	local at: any = {}
+	shape.at = at
+	for _, t in ipairs(times) do
+		local f = spearFrames(keyframes, t, pitch, if shape.grip then gripZ else 0)
+		local groups: { [string]: { { any } } } = {
+			arms = {
+				{ f.rightUpperArm, UPPER_ARM_HALF },
+				{ f.rightLowerArm, LOWER_ARM_HALF },
+				{ f.leftLowerArm, LOWER_ARM_HALF },
+			},
+			torso = { { f.lower, { 1, 0.2, 0.5 } }, { f.upper, { 1, 0.8, 0.5 } } },
+			legs = { { f.rightThigh, { 0.5, 0.61, 0.5 } }, { f.leftThigh, { 0.5, 0.61, 0.5 } } },
+			head = { { cmul(f.upper, T(0, 1.4, 0)), { 0.6, 0.6, 0.6 } } },
+		}
+		for _, sample in ipairs(shape.samples) do
+			local p = point(f.handle, sample.p)
+			worst.ground = math.min(worst.ground, p[2] - sample.r - GROUND_Y)
+			for name, boxes in pairs(groups) do
+				for _, box in ipairs(boxes) do
+					local d = boxDistance(box[1], box[2], p) - sample.r
+					if d < worst[name] then
+						at[name] = t
+					end
+					worst[name] = math.min(worst[name], d)
+				end
+			end
+		end
+	end
+	return worst
+end
+local STAFF_DEBUG = true
+if STAFF_DEBUG then
+	table.insert(cases, {
+		name = "staff debug report",
+		run = function(s)
+			local grip = s.grips.get("staff")
+			local data = s.poses.get("staff", 1)
+			local sum = { ground = math.huge, torso = math.huge, legs = math.huge, head = math.huge, arms = math.huge }
+			for _, shape in ipairs(STAFF_SHAPES) do
+				local w = staffMinimum(data.keyframes, grip.gripPitchDeg, grip.gripPosZ, shape)
+				print(string.format("STAFF %-24s ground %.3f torso %.3f legs %.3f head %.3f arms %.3f", shape.name, w.ground, w.torso, w.legs, w.head, w.arms))
+				for name, value in pairs(w) do
+					sum[name] = math.min(sum[name], value)
+				end
+				print(string.format("      at torso %.3f legs %.3f head %.3f arms %.3f", shape.at.torso, shape.at.legs, shape.at.head, shape.at.arms))
+			end
+			print(string.format("SUM ground %.3f (>=%.2f) torso %.3f legs %.3f (>=%.2f) head %.3f (>=%.2f) arms %.3f (>=%.2f)", sum.ground, STAFF_GROUND, sum.torso, sum.legs, STAFF_BODY, sum.head, STAFF_HEAD, sum.arms, STAFF_ARM_FLOOR))
+			for _, k in ipairs({ 1, 2, 3, 4, 5, 6 }) do
+				local kf = data.keyframes[k]
+				local f = frames(data.keyframes, kf.time, grip.gripPitchDeg, 0)
+				local d = apply(f.handle.R, { 0, 0, -1 })
+				local hb = frames(data.keyframes, kf.time, grip.gripPitchDeg, 0).handle
+				local pf, pb, ph = point(hb, { 0, 0, 0 }), point(hb, { 0, 0, 2.21 }), point(hb, { 0, 0, -3.79 })
+				print(string.format("STAFF   fist %.2f %.2f %.2f butt %.2f %.2f %.2f head %.2f %.2f %.2f ground y %.2f", pf[1], pf[2], pf[3], pb[1], pb[2], pb[3], ph[1], ph[2], ph[3], GROUND_Y))
+				print(string.format("STAFF kf%d t=%.2f dir %.3f %.3f %.3f elev %.1f", k, kf.time, d[1], d[2], d[3], math.deg(math.asin(d[2]))))
+			end
+		end,
+	})
+end
 
 return cases

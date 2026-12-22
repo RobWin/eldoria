@@ -45,6 +45,8 @@ WeaponGrips.byType = {
 	hammer = { gripPitchDeg = -70, gripPosX = 0, gripPosY = 0, gripPosZ = 0.55 },
 	-- Short blade: same pitch as the sword, centred; the code-mesh path ignores gripPosZ (see EldoriaServer).
 	dagger = { gripPitchDeg = -70, gripPosX = 0, gripPosY = 0, gripPosZ = 0 },
+	-- STAFF_GRIP_PLACEHOLDER
+	staff = { gripPitchDeg = -68, gripPosX = 0, gripPosY = 0, gripPosZ = 1 },
 } :: { [string]: Grip }
 
 -- Copy of the grip for weaponType; any other value (nil, unknown, non-string) returns a copy of LEGACY.

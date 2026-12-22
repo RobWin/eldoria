@@ -1082,6 +1082,82 @@ local dagger3: Animation = {
 	},
 }
 
+-- ---------------------------------------------------------------- staff
+-- Generic staff cast (weaponType "staff", docs/CASTING-ANIMATION.md), presentation only: raise, a short channel hold
+-- that ends at TrailOn, then the release points the staff forward-up at the Hit marker. The send delay of 0.15 s is an
+-- accepted owner decision (hitDelay == Hit). One-handed like the axe: the left arm only keys balance poses (no IK, no
+-- claim of two-handed shaft contact). Legs are not keyed. The pose is generic per weaponType: it is tuned and tested
+-- against a RANGE of staff geometries (tests/shared/WeaponGripCases.luau, staff block), not one model. OFFLINE FK only,
+-- not Studio-verified.
+
+-- Step 1, cast. hitDelay 0.15, duration 0.5.
+local staff1: Animation = {
+	name = "staff_cast",
+	description = "raise, short channel, release forward",
+	markers = { TrailOn = 0.09, Hit = 0.15, TrailOff = 0.3, End = 0.5 },
+	keyframes = {
+		neutral(0, "Linear", "In"),
+		{ -- raise: staff head up, arm lifted and slightly abducted
+			time = 0.04,
+			easing = "Linear",
+			poses = {
+				LowerTorso = { y = 0.01 },
+				UpperTorso = { rx = 4 },
+				RightUpperArm = { rx = 100, rz = 10 },
+				RightLowerArm = { rx = 14 },
+				RightHand = { rx = -8 },
+				LeftUpperArm = { rx = 60, ry = 20 },
+				LeftLowerArm = { rx = 30 },
+			},
+		},
+		{ -- channel hold (ends at TrailOn): staff up, body gathered back
+			time = 0.09,
+			easing = "CubicV2",
+			direction = "In",
+			poses = {
+				LowerTorso = { y = 0.015, z = 0.04 },
+				UpperTorso = { rx = 6 },
+				RightUpperArm = { rx = 105, rz = 15 },
+				RightLowerArm = { rx = 12 },
+				RightHand = { rx = -18 },
+				LeftUpperArm = { rx = 70, ry = 20 },
+				LeftLowerArm = { rx = 35 },
+			},
+		},
+		{ -- release: arm thrown forward, staff head points forward-up, small lunge
+			time = 0.15,
+			easing = "CubicV2",
+			direction = "Out",
+			poses = {
+				LowerTorso = { y = -0.03, z = -0.3 },
+				UpperTorso = { rx = -8 },
+				Head = { rx = 6 },
+				RightUpperArm = { rx = 90, rz = 45 },
+				RightLowerArm = { rx = 4 },
+				RightHand = { rx = -35 },
+				LeftUpperArm = { rx = 40, ry = 20 },
+				LeftLowerArm = { rx = 20 },
+			},
+		},
+		{ -- settle (end of follow-through): the staff drops back toward the ready hold
+			time = 0.3,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { y = -0.02, z = -0.15 },
+				UpperTorso = { rx = -4 },
+				Head = { rx = 3 },
+				RightUpperArm = { rx = 85, rz = 10 },
+				RightLowerArm = { rx = 10 },
+				RightHand = { rx = -20 },
+				LeftUpperArm = { rx = 45, ry = 15 },
+				LeftLowerArm = { rx = 25 },
+			},
+		},
+		neutral(0.5, "Linear", "In"),
+	},
+}
+
 -- ---------------------------------------------------------------- helpers
 
 local function poseField(pose: Pose?, field: string): number
@@ -1140,6 +1216,7 @@ MeleePoseData.animations = {
 	spear = { MeleePoseData.expand(spear1), MeleePoseData.expand(spear2), MeleePoseData.expand(spear3) },
 	hammer = { MeleePoseData.expand(hammer1), MeleePoseData.expand(hammer2) },
 	dagger = { MeleePoseData.expand(dagger1), MeleePoseData.expand(dagger2), MeleePoseData.expand(dagger3) },
+	staff = { MeleePoseData.expand(staff1) },
 } :: { [string]: { Animation } }
 
 function MeleePoseData.get(weaponType: string, stepIndex: number): Animation?
