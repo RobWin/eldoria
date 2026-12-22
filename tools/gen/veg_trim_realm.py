@@ -150,7 +150,7 @@ def _palette_cell(key, seed):
 
 def _embers(c, h, seed, strength=1.0):
     """Glowing cracks in the lowest parts of the height field (charcoal bark, ash litter)."""
-    crack = _clip((0.24 - h) * 7.0) * _clip(pnoise(seed + 77, 1.0) * 2.0 + 0.5)
+    crack = _clip((0.17 - h) * 10.0) * _clip(pnoise(seed + 77, 1.0) * 2.0 + 0.3)
     glow = mix(col("#FF5A14") + 0 * c, col("#FFC040") + 0 * c, _clip(crack * 1.4))
     return _clip(mix(c, glow, _clip(crack * strength)))
 
@@ -169,7 +169,7 @@ def build(key, name, seed):
     c = _gmap(a, d, m, l, s)
     if key == "ash":
         if name in ("bark oak", "bark conifer"):
-            c = _embers(c, h, seed, 0.95 if name == "bark oak" else 0.5)
+            c = _embers(c, h, seed, 0.8 if name == "bark oak" else 0.5)
         if name == "litter":
             c = _embers(c, h, seed, 0.5)
         if name == "moss clover":

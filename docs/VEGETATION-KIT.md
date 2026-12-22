@@ -1,6 +1,6 @@
 # Vegetation kit (`env-veg-*`)
 
-Procedural, texture-light vegetation for all four realms: the base kit (65 assets: 20 trees, 15 shrubs, 9 flowers, 21 ground pieces, mostly Greenvale/Silverwood) plus realm sets for the orcs (ash sheet), dwarves (frost sheet) and elves (lumen sheet), 60 more assets.
+Procedural, texture-light vegetation for all four realms: the base kit (65 assets: 20 trees, 15 shrubs, 9 flowers, 21 ground pieces, mostly Greenvale/Silverwood) plus realm sets for the orcs (ash sheet), dwarves (frost sheet) and elves (lumen sheet), 67 more assets (132 in total). Realm sets include natural props (group `props`: ice, ember and moonstone crystal clusters, snow piles) and one landmark, `giant-lumen-tree` (about 77 studs), whose 64-stud streaming extent is waived on purpose (hand-placed, one per area).
 Generators live in `tools/gen/veg_*.py`; one command per group: `blender --background --factory-startup --disable-autoexec --python tools/gen/veg_build.py -- --group trees|shrubs|flowers|ground [--only id,id]`.
 Then `node tools/assets.mjs prepare <id>` and `node tools/validate-asset-exports.mjs <id>`; the scatter guide is written by `py -I tools/gen/veg_guide.py`.
 

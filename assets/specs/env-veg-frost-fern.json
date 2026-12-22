@@ -92,7 +92,7 @@
     "studioStatus": "not uploaded; SurfaceAppearance not created; vertex-colour use in Studio unverified"
   },
   "source": "assets/source/env-veg-frost-fern.blend",
-  "generator": "tools/gen/veg_build.py (veg_ground.py)",
+  "generator": "tools/gen/veg_build.py (veg_trees/veg_shrubs/veg_ground/veg_realm.py)",
   "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards not used)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py and gv_lib.Build (reuse); own atlas sheet because the Greenvale trim sheet has no leaf-card, petal or bark-variant cells; no external asset or dependency added",

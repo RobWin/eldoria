@@ -38,7 +38,7 @@ def main():
             b = VL.build_asset(spec)
             meta = M.META[id_]
             VL.finalize(b, {"description": meta["description"], "max_triangles": spec["max_tris"], "pivot": meta["pivot"],
-                            "realm": meta["realm"], "vegetation": M.vegetation_block(id_), "generator": "tools/gen/veg_build.py (veg_" + M.group_of(id_) + ".py)",
+                            "realm": meta["realm"], "vegetation": M.vegetation_block(id_), "generator": "tools/gen/veg_build.py (veg_trees/veg_shrubs/veg_ground/veg_realm.py)",
                             "notes": meta.get("notes", ""), "allow_wide": spec.get("allow_wide", False), "cells": meta.get("cells", []),
                             "collision_note": meta.get("collision_note", "trunk-only hull proxy (Hull fidelity); leaves, branches and crowns never collide (CanCollide false)")
                             if spec.get("collide") else None} | ({} if spec.get("collide") else {"collision_note": "no collision: foliage, flowers and ground cover never collide (CanCollide false)"}))
