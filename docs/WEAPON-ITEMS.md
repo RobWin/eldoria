@@ -108,11 +108,52 @@ Per-item grip roll: `WeaponGrips.byItem` has one entry, `AxeOrcCleaver = { gripR
 | `eldoria-weapon-bastard-sword-v3` (`feat/weapon-export`) | H03 | SwordHumanBastard | not uploaded |
 | `eldoria-weapon-longsword-v3` (`feat/weapon-export`) | H01 | IronSword | uploaded: code mesh `rbxassetid://140629651417842` (`CodeWeaponMeshes.luau`, no WeaponDefs row) |
 | `eldoria-weapon-staff-elder-v1` (`claude/model-staff-ad0a66`) | none in the spec | ElderStaff | not uploaded; TODO, see below |
+| `eldoria-weapon-orc-slab-sword-v3` (`feat/weapon-export`) | O01 | none yet (spec says two-handed) | model built after the second table, no item |
+| `eldoria-weapon-goblin-scrap-sword-v3` (`feat/weapon-export`) | G01 | none yet | model built after the second table, no item |
+| `eldoria-weapon-goblin-rusty-shortsword-v3` (`feat/weapon-export`) | G02 | none yet | model built after the second table, no item |
+| `eldoria-weapon-undead-grave-sword-v3` (`feat/weapon-export`) | U01 | none yet (spec says one-and-a-half) | model built after the second table, no item |
+| `eldoria-weapon-orc-war-axe-v3` (`feat/weapon-export`) | O09 | none yet (spec says two-handed) | model built after the second table, no item |
+| `eldoria-weapon-dwarf-bearded-axe-v3` (`feat/weapon-export`) | D08 | none yet (spec says two-handed) | model built after the second table, no item |
 | no arsenal model | - | OldSword | prototype only |
 | no arsenal model | - | WoodenSword | prototype only |
 | no arsenal model | - | StoneAxe | prototype only |
 
 TODO ElderStaff: the item deliberately has no `weaponType`. There is no staff pose, grip or melee animation data, so `weaponType = "staff"` must not be set before that data exists. Until then the model has no code-mesh path (an entry needs a `weaponType`).
+
+## Coverage and gaps (checked 2026-12-22)
+
+Counts are from the specs on the model branches and `docs/WEAPON-ARSENAL.md` on `feat/weapon-export`; nothing was looked at in Studio, and the model renders were not re-reviewed here.
+
+- Models built locally (spec exists, nothing uploaded except the longsword): 11 swords, 22 daggers, 4 axes, 8 hammers, 8 spears and the elder staff, plus 3 bow/crossbow models on separate branches (bow stays blocked by #12). Of the arsenal list's 100 rows, 48 are built, 3 more exist as library models (H14, E14, B09 bows) and 49 are still to design.
+- With a real uploaded mesh id: 1 (the longsword `IronSword`, code mesh). Every other weapon item uses its prototype visual until the owner uploads.
+- Items in the game from `WeaponDefs`: 46. Built but without an item yet: 6 (O01, G01, G02, U01 swords; O09, D08 axes). O01, O09 and D08 are two-handed per their specs and U01 is one-and-a-half, but no two-handed sword or axe pose exists, so they need pose data before they become items.
+- Assignment: every row maps to exactly one spec and one arsenal id (SpearDwarf has none, proposed addition). Name differences: HammerGoblinClubhammer is arsenal G09 "Rock hammer", HammerDwarfGreathammer is D11 "Rune maul", HammerBanditMace is B08 "Cudgel".
+
+### Does the look fit the stats?
+
+Not yet, by design: the stats are class placeholders, not per model.
+
+- The server applies reach 9 and cooldown 0.6 to every weapon. The design reach, cooldown and damage values are data only, and even there they are per class: the 2.8 stud hatchet and the 4.47 stud cleaver share one cooldown, as do the 2.9 stud dwarf short sword and the 4.3 stud bastard sword.
+- All 8 spears are 4.8 studs by an override, while the arsenal targets run from 4.0 (goblin) to 6.2 (elf), and all share reach 11. The three two-handed hammers are all 3.3 studs.
+- Models intended as Uncommon or Rare (the "Look" column) can still roll Common, because the rarity is rolled per instance.
+- Hand-and-a-half swords (Bastard, Leaf blade) count as one-handed.
+- Cleaver, bastard and leaf-blade body clearance is unverified (see below).
+
+### Designs still missing (arsenal rows with state "new", by people and type)
+
+| People | Swords | Axes | Hammers/clubs | Spears | Bows | Staffs |
+| --- | --- | --- | --- | --- | --- | --- |
+| Human | H04 rapier | H09 woodsman, H10 battle axe | - | - | - | H15 quarterstaff |
+| Elf | E03 moon sabre, E04 ranger's blade | E08, E09, E10 (all three) | E12 briar club | - | - | E15 moonwood staff |
+| Dwarf | D03 rune sword, D04 cleft blade | D09 double-bit, D10 great axe | D12 forge hammer | - | D14 heavy crossbow | D15 runic staff |
+| Orc | O02, O03, O04 | O10 skull axe | O11 spiked club | - | O14 horn bow | O15 totem staff |
+| Goblin | - | G06 hatchet, G07 cleaver | G08 nail club | - | - | - |
+| Bandit | B01, B02, B03 (all three) | B06, B07 | - | - | - | - |
+| Undead | U02, U03 | U05, U06 | U08 bone club | - | - | U10 lich staff |
+| Ogre/troll | T04 | T02 | T01, T03 | T05 | - | - |
+| Legendary | L01, L02 | L03 | - | L04 | - | L05 |
+
+Daggers and spears are complete for every people. The biggest holes: no axe built for elves, goblins, bandits or undead, no bandit sword, no staff for any people, and nothing for ogres/trolls or the Legendary set.
 
 ## Not verified
 
