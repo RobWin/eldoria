@@ -58,6 +58,14 @@ for _, case in ipairs(require("./shared/HitFeedbackCases")) do
 	table.insert(suites, { case = case, subject = hitFeedback })
 end
 
+local mouseAim = luau.load(fs.readFile("src/shared/Eldoria/MouseAim.luau"), {
+	debugName = "MouseAim",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/MouseAimCases")) do
+	table.insert(suites, { case = case, subject = mouseAim })
+end
+
 local meleeCombo = luau.load(fs.readFile("src/shared/Eldoria/MeleeCombo.luau"), {
 	debugName = "MeleeCombo",
 	injectGlobals = true,
@@ -153,6 +161,23 @@ for _, case in ipairs(require("./shared/SettlementCases")) do
 	table.insert(suites, {
 		case = case,
 		subject = { settlement = settlement, schema = inventorySchema, getItem = catalog.Get },
+	})
+end
+
+-- Settlement session (session-only chest, #2): fake port around the real Settlement rules.
+local settlementSession = luau.load(fs.readFile("src/shared/Eldoria/SettlementSession.luau"), {
+	debugName = "SettlementSession",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/SettlementSessionCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			sessionModule = settlementSession,
+			settlement = settlement,
+			getItem = catalog.Get,
+			read = fs.readFile,
+		},
 	})
 end
 
@@ -1078,6 +1103,42 @@ for _, case in ipairs(require("./shared/DefinitionRegistryCases")) do
 	)
 end
 
+-- Weather/zone mood content and pure blend (BB-017 target; FR-002). Modules take the registry by injection.
+local moodBlendSource = fs.readFile("src/shared/Eldoria/MoodBlend.luau")
+local moodSubject = {
+	DR = definitionRegistry,
+	WD = loadPure("src/shared/Eldoria/WeatherDefs.luau", "WeatherDefs"),
+	ZM = loadPure("src/shared/Eldoria/ZoneMoodDefs.luau", "ZoneMoodDefs"),
+	MB = luau.load(moodBlendSource, { debugName = "MoodBlend", injectGlobals = true })(),
+	MBSource = moodBlendSource,
+}
+for _, case in ipairs(require("./shared/WeatherDefsCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
+for _, case in ipairs(require("./shared/MoodBlendCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
+local weatherServiceSource = fs.readFile("src/server/WeatherService.luau")
+moodSubject.WSSource = weatherServiceSource
+moodSubject.WS = luau.load(weatherServiceSource, { debugName = "WeatherService", injectGlobals = true })()
+for _, case in ipairs(require("./shared/WeatherServiceCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
+local weatherApplierSource = fs.readFile("src/client/WeatherApplier.luau")
+moodSubject.WASource = weatherApplierSource
+moodSubject.WA = luau.load(weatherApplierSource, { debugName = "WeatherApplier", injectGlobals = true })()
+moodSubject.DayNightSource = fs.readFile("src/server/EldoriaDayNight.server.luau")
+moodSubject.WeatherFXSource = fs.readFile("src/client/EldoriaWeatherFX.client.luau")
+moodSubject.WeatherClientSources = {
+	WeatherFX = moodSubject.WeatherFXSource,
+	WeatherApplierRoot = fs.readFile("src/client/EldoriaWeatherApplier.client.luau"),
+	DayNight = moodSubject.DayNightSource,
+	WeatherService = weatherServiceSource,
+}
+for _, case in ipairs(require("./shared/WeatherApplierCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
+
 -- Pure expedition run state machine; fake grantor only, nothing wired (#3 slice 1).
 local expeditionRun = luau.load(fs.readFile("src/server/ExpeditionRun.luau"), {
 	debugName = "ExpeditionRun",
@@ -1096,6 +1157,41 @@ local expeditionPrototypeSubject = {
 }
 for _, case in ipairs(require("./shared/ExpeditionPrototypeCases")) do
 	table.insert(suites, { case = case, subject = expeditionPrototypeSubject })
+end
+
+-- Gated extraction-run test slice (EXPEDITION-DESIGN 5a, interim, non-durable): pure stash and
+-- controller with injected ports; the real ExpeditionRun and the adapter's deathDrop are used.
+local expeditionConfig = luau.load(fs.readFile("src/shared/Eldoria/ExpeditionConfig.luau"), {
+	debugName = "ExpeditionConfig",
+	injectGlobals = true,
+})()
+local expeditionStash = luau.load(fs.readFile("src/server/ExpeditionStash.luau"), {
+	debugName = "ExpeditionStash",
+	injectGlobals = true,
+})()
+local runController = luau.load(fs.readFile("src/server/RunController.luau"), {
+	debugName = "RunController",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/ExpeditionStashCases")) do
+	table.insert(suites, { case = case, subject = expeditionStash })
+end
+for _, case in ipairs(require("./shared/ExpeditionWiringCases")) do
+	table.insert(suites, { case = case, subject = { read = fs.readFile } })
+end
+for _, case in ipairs(require("./shared/RunControllerCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			RunController = runController,
+			ExpeditionRun = expeditionRun,
+			ExpeditionStash = expeditionStash,
+			ExpeditionConfig = expeditionConfig,
+			deathDrop = function(projection)
+				return survivorCoreAdapter.deathDrop(projection, survivorCoreAdapter.STARTER_TOOLS)
+			end,
+		},
+	})
 end
 
 -- Pure telemetry core (#19, ADR 0023); fake adapter and clock, not wired, no AnalyticsService.
@@ -1374,10 +1470,32 @@ for _, case in ipairs(require("./shared/CodeWeaponVisualCases")) do
 	})
 end
 
--- Loot chest placement (pure, fake probes): no chest floats on a canopy, roof or slope.
-local chestPlacement = loadPure("src/shared/Eldoria/ChestPlacement.luau", "ChestPlacement")
-for _, case in ipairs(require("./shared/ChestPlacementCases")) do
-	table.insert(suites, { case = case, subject = chestPlacement })
+-- Studio-only test shop session (tests/playtest); the real gate, catalog and ledger are injected.
+local devShopSession = loadPure("tests/playtest/DevShopSession.luau", "DevShopSession")
+for _, case in ipairs(require("./shared/DevShopSessionCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			shop = devShopSession,
+			policyGate = policyGate,
+			catalog = productCatalog,
+			ledger = receiptLedger,
+		},
+	})
+end
+
+local devShopPresentation = loadPure("tests/playtest/DevShopPresentation.luau", "DevShopPresentation")
+for _, case in ipairs(require("./shared/DevShopPresentationCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			presentation = devShopPresentation,
+			shop = devShopSession,
+			policyGate = policyGate,
+			catalog = productCatalog,
+			ledger = receiptLedger,
+		},
+	})
 end
 
 -- Weapon definition rows (hammer, spear, dagger, sword, axe): registry spec, ItemData merge, adapter mapping, mesh entries.
@@ -1421,6 +1539,12 @@ for _, case in ipairs(require("./shared/WeaponInstancesCases")) do
 			listAll = listAll,
 		},
 	})
+end
+
+-- Loot chest placement (pure, fake probes): no chest floats on a canopy, roof or slope.
+local chestPlacement = loadPure("src/shared/Eldoria/ChestPlacement.luau", "ChestPlacement")
+for _, case in ipairs(require("./shared/ChestPlacementCases")) do
+	table.insert(suites, { case = case, subject = chestPlacement })
 end
 
 local passed, failed = 0, 0

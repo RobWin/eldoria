@@ -8,9 +8,14 @@ if not RunService:IsStudio() then
 	return
 end
 
+-- The gated run slice (ExpeditionWorld) writes the same player attributes: only one of the two may run.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+if require(ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("ExpeditionConfig")).ENABLED == true then
+	return
+end
+
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Controller = require(script.Parent.ExpeditionPrototypeController)

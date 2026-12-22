@@ -1,0 +1,179 @@
+--!nonstrict
+-- Source guards for the Roblox wiring of the gated extraction-run test slice (EXPEDITION-DESIGN
+-- section 5a). Static checks on source text only: they pin the structure (flag off creates nothing,
+-- the death hook stays the only drain, no persistence calls), they do NOT show runtime behaviour.
+-- Studio execution and two-client evidence are still missing.
+type Case = { name: string, run: (any) -> () }
+
+local function expect(condition: any, message: string?)
+	assert(condition, message or "expectation failed")
+end
+
+local function has(text: string, needle: string): boolean
+	return string.find(text, needle, 1, true) ~= nil
+end
+
+local function count(text: string, needle: string): number
+	local _, n = string.gsub(text, needle:gsub("%p", "%%%0"), "")
+	return n
+end
+
+local cases: { Case } = {
+	{
+		name = "expedition wiring: the flag is off in the shipped config and start returns before any side effect",
+		run = function(s)
+			local config = s.read("src/shared/Eldoria/ExpeditionConfig.luau")
+			expect(has(config, "ENABLED = false"), "the shipped flag must stay false")
+			local world = s.read("src/server/ExpeditionWorld.luau")
+			local startAt = string.find(world, "function ExpeditionWorld.start", 1, true)
+			local gateAt = string.find(world, "if Config.ENABLED ~= true then", 1, true)
+			local firstEffect = string.find(world, "Instance.new", 1, true)
+			expect(startAt ~= nil and gateAt ~= nil and firstEffect ~= nil)
+			expect(
+				gateAt > startAt and gateAt < firstEffect,
+				"the flag check must come before any instance is created"
+			)
+			expect(has(world, "return inertHandle()"))
+		end,
+	},
+	{
+		name = "expedition wiring: the Studio prototype and its HUD exit when the gated slice is enabled",
+		run = function(s)
+			local gate = "ENABLED == true then\n\treturn\nend\n"
+			local server = s.read("src/server/EldoriaExpeditionPrototype.server.luau")
+			local studio = "if not RunService:IsStudio() then\n\treturn\nend\n"
+			local studioAt = string.find(server, studio, 1, true)
+			local serverGateAt = string.find(server, gate, 1, true)
+			expect(
+				studioAt ~= nil and serverGateAt ~= nil and studioAt < serverGateAt,
+				"IsStudio stays first"
+			)
+			local hud = s.read("src/client/EldoriaExpeditionHud.client.luau")
+			local hudGateAt = string.find(hud, gate, 1, true)
+			expect(hudGateAt ~= nil, "the prototype HUD needs the flag check")
+			for _, entry in ipairs({ { server, serverGateAt }, { hud, hudGateAt } }) do
+				for _, effect in ipairs({ "Instance.new", ":Connect(", "SetAttribute(", "task." }) do
+					local at = string.find(entry[1], effect, 1, true)
+					expect(at == nil or at > entry[2], effect .. " must come after the flag check")
+				end
+				expect(string.find(entry[1], "Instance.new", 1, true) ~= nil)
+			end
+			-- The slice HUD keeps the opposite check, so exactly one of the two builds its ScreenGui.
+			expect(has(s.read("src/client/EldoriaExpedition.client.luau"), "ENABLED ~= true then\n\treturn"))
+		end,
+	},
+	{
+		name = "expedition wiring: no persistence, no world edits and no production data in the slice",
+		run = function(s)
+			for _, path in ipairs({
+				"src/server/ExpeditionWorld.luau",
+				"src/server/RunController.luau",
+				"src/server/ExpeditionStash.luau",
+			}) do
+				local text = s.read(path)
+				for _, banned in ipairs({
+					"DataStoreService",
+					"SetAsync",
+					"UpdateAsync",
+					"GetAsync",
+					"ProfileStore",
+					"MessagingService",
+					"MarketplaceService",
+					"ReplicatedStorage.SurvivorCore",
+				}) do
+					expect(not has(text, banned), path .. " must not use " .. banned)
+				end
+			end
+			local world = s.read("src/server/ExpeditionWorld.luau")
+			expect(
+				not has(world, 'Instance.new("Part")'),
+				"the world is authored in Studio, never edited here"
+			)
+			expect(not has(world, ":Clone()"))
+		end,
+	},
+	{
+		name = "expedition wiring: the death hook drains first and only then records the death",
+		run = function(s)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			local drainAt = string.find(server, "groundBags:onDeath(player, equippedIds, pos)", 1, true)
+			local runAt = string.find(server, "expeditionWorld.markDead", 1, true)
+			local teleAt = string.find(server, "TelemetryHub.died(player)", 1, true)
+			expect(drainAt ~= nil and runAt ~= nil and teleAt ~= nil)
+			expect(drainAt < runAt and runAt < teleAt, "markDead comes after the drain")
+			expect(count(server, "expeditionWorld.markDead") == 1)
+			expect(
+				has(server, "pcall(expeditionWorld.markDead, player)"),
+				"a failing run must never break the death hook"
+			)
+		end,
+	},
+	{
+		name = "expedition wiring: construction, leave and shutdown are connected exactly once",
+		run = function(s)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			expect(count(server, "require(script.Parent.ExpeditionWorld).start(") == 1)
+			expect(count(server, "expeditionWorld.onLeave(player)") == 1)
+			expect(count(server, "expeditionWorld.shutdown()") == 1)
+			expect(
+				has(server, "if expeditionWorld.enabled then"),
+				"the Destroying connection only exists when enabled"
+			)
+			expect(count(server, "local expeditionWorld = nil") == 1, "one forward declaration")
+			-- The slice's prompts live in its own module: EldoriaServer keeps exactly its two prompts.
+			local _, prompts = string.gsub(server, 'Instance%.new%("ProximityPrompt"%)', "")
+			expect(prompts == 2, "EldoriaServer keeps its two ProximityPrompts")
+			expect(not has(server, "expeditionWorld.markDead(player)"), "markDead only through the pcall")
+		end,
+	},
+	{
+		name = "expedition wiring: the kill port throws without a character and kills through Health",
+		run = function(s)
+			local world = s.read("src/server/ExpeditionWorld.luau")
+			expect(
+				has(world, 'error("no character to kill")'),
+				"a failing kill must throw so the controller retries"
+			)
+			expect(has(world, "humanoid.Health = 0"), "the timeout uses the one death path")
+		end,
+	},
+	{
+		name = "expedition wiring: Tools are destroyed only when no unit is left, a starter tool stays",
+		run = function(s)
+			local world = s.read("src/server/ExpeditionWorld.luau")
+			local leftAt = string.find(world, "local left = deps.projection(player)[itemId]", 1, true)
+			local destroyAt = string.find(world, "deps.destroyTools(player, itemId)", 1, true)
+			expect(leftAt ~= nil and destroyAt ~= nil and leftAt < destroyAt)
+			expect(has(world, "if left == nil or left < 1 then"))
+		end,
+	},
+	{
+		name = "expedition wiring: the HUD is read-only and the Port answers worn counts conservatively",
+		run = function(s)
+			local hud = s.read("src/client/EldoriaExpedition.client.luau")
+			local gateAt = string.find(hud, "ENABLED ~= true", 1, true)
+			local guiAt = string.find(hud, "Instance.new", 1, true)
+			expect(gateAt ~= nil and guiAt ~= nil and gateAt < guiAt, "flag off: the HUD builds nothing")
+			expect(
+				string.find(hud, "ENABLED ~= true then\n\treturn", 1, true) ~= nil,
+				"the flag check returns"
+			)
+			for _, banned in ipairs({ "FireServer", "InvokeServer", "RemoteEvent", "RemoteFunction" }) do
+				expect(not has(hud, banned), "the HUD fires no remote: " .. banned)
+			end
+			expect(
+				has(hud, "ExpeditionState")
+					and has(hud, "ExpeditionEndsAt")
+					and has(hud, "ExpeditionChannelEndsAt")
+			)
+			expect(has(hud, "test stash, not saved"), "the HUD never calls the stash durable")
+			local port = s.read("src/server/EldoriaSurvivorCorePort.luau")
+			local fnAt = string.find(port, "function Port.wornCount(player)", 1, true)
+			expect(fnAt ~= nil)
+			local body = string.sub(port, fnAt, fnAt + 400)
+			expect(has(body, "return 1"), "a raising equipment view counts as worn, never as nothing")
+		end,
+	},
+}
+
+return cases

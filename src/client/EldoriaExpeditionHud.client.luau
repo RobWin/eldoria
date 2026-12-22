@@ -9,6 +9,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+
+-- The gated run slice has its own HUD (EldoriaExpedition.client.luau, same ScreenGui name).
+if require(Eldoria:WaitForChild("ExpeditionConfig")).ENABLED == true then
+	return
+end
+
 local ExpeditionLoot = require(Eldoria:WaitForChild("ExpeditionLoot"))
 local UiTheme = require(Eldoria:WaitForChild("UiTheme"))
 

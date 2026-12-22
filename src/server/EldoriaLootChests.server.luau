@@ -9,9 +9,9 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
-local ChestPlacement = require(ReplicatedStorage.Eldoria.ChestPlacement)
 local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
 local WeaponLoot = require(script.Parent.WeaponLoot)
+local ChestPlacement = require(ReplicatedStorage.Eldoria.ChestPlacement)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 -- G2b-2b-2: the world grant bridge (BindableFunction created by EldoriaServer). Until it is found a

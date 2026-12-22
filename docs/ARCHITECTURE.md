@@ -76,7 +76,7 @@ The Systems42 ARC42 view now projects the block hierarchy and dependencies from 
 | BB-007 | Engineering and documentation | current | rokit.toml; pesde.toml; package.json; .github/workflows; sys42/ |
 | BB-008 | Inventory and crafting UI | current | src/client/EldoriaClient.client.luau |
 | BB-009 | Race selection UI | current | src/client/EldoriaRaceUI.client.luau |
-| BB-010 | Client weather effects | current | src/client/EldoriaWeatherFX.client.luau |
+| BB-010 | Client weather effects (rain; reads WeatherState attributes) | current | src/client/EldoriaWeatherFX.client.luau |
 | BB-011 | Gathering and crafting (crafting authority: SurvivorCore Crafting via Port.startCrafting/Port.craft, recipes from ItemData.Recipes through Adapter.toRecipeDefs; vendor craft remote never created; harvesting authority: SurvivorCore Harvesting via Port.startHarvesting/adoptNode/harvest, prompt mode only, HarvestSwing destroyed) | current | src/server/EldoriaServer.server.luau: setupNode, CraftRequest, UseItemRequest; src/server/EldoriaSurvivorCorePort.luau |
 | BB-012 | Combat and enemy spawning | current | src/server/EldoriaServer.server.luau: onToolAdded, makeEnemy, spawnDefs |
 | BB-043 | Interim quick-select hotbar (issue #33 slice, session-only, no SurvivorCore code) | current | src/shared/Eldoria/QuickSelect.luau; CooldownGate.luau; src/server/EldoriaHotbar.server.luau; src/client/EldoriaHotbar.client.luau; remotes ReplicatedStorage.Eldoria.HotbarRemotes (runtime) |
@@ -84,7 +84,7 @@ The Systems42 ARC42 view now projects the block hierarchy and dependencies from 
 | BB-014 | Race application | current | src/server/EldoriaRaceSystem.server.luau |
 | BB-015 | Loot chests and resource pickups | current | src/server/EldoriaLootChests.server.luau; src/shared/Eldoria/ChestPlacement.luau; src/server/EldoriaPickups.server.luau |
 | BB-016 | Player persistence baseline | current | src/server/EldoriaPersistence.server.luau |
-| BB-017 | Day night and weather | current | src/server/EldoriaDayNight.server.luau |
+| BB-017 | Day night and weather (server composition root) | current | src/server/EldoriaDayNight.server.luau; src/server/WeatherService.luau |
 | BB-018 | Item and recipe model | current | src/shared/Eldoria/ItemData.luau |
 | BB-019 | Remote and bindable contracts | current | ReplicatedStorage.Eldoria.Remotes; ServerStorage bindable events |
 | BB-020 | Race data model | current | src/shared/Eldoria/RaceData.luau |
@@ -164,5 +164,9 @@ The typed Systems42 IDs BB-038–042 retain their original target meanings. Curr
 | BB-070 | Telemetry gameplay hub and event mapping (issue #19 slice 3; TelemetryHub, pure TelemetryGameplay, eight hooks in EldoriaServer, Studio log line at the adapter boundary via TelemetryStudioLog; Lune-tested against a fake AnalyticsService, engine enum test not run, not executed in Studio or a published experience) | src/server/TelemetryHub.luau; src/server/TelemetryGameplay.luau; src/server/TelemetryStudioLog.luau; tests/shared/TelemetryGameplayCases.luau; tests/engine/TelemetryEnumTests.luau |
 | BB-061 | Eldoria-owned ground bags (ADR 0021) | src/shared/Eldoria/GroundBagCore.luau; src/server/GroundBagService.luau; tests/shared/GroundBagCoreCases.luau; tests/shared/GroundBagServiceCases.luau |
 | BB-062 | Player profile load gate (issue #12 slice 1a: Loading/Ready/Failed per player, bounded retry, 6 s watchdog, Player attributes; read-only, saves OFF; consumers not gated yet, so SC-01/SC-07 stay open; Lune tests plus static wiring scan, no Studio run; see [design note](evaluation/PLAYER-LOAD-GATE.md)) | src/server/PlayerLoadGate.luau; src/server/EldoriaPersistence.server.luau; tests/shared/PlayerLoadGateCases.luau |
+| BB-066 | Weather and zone mood definitions (phase 1.1; pure, Lune tests) | src/shared/Eldoria/WeatherDefs.luau; src/shared/Eldoria/ZoneMoodDefs.luau; src/shared/Eldoria/MoodBlend.luau; tests/shared/WeatherDefsCases.luau; tests/shared/MoodBlendCases.luau |
+| BB-067 | Server weather service (state attributes; no visual writes) | src/server/WeatherService.luau; tests/shared/WeatherServiceCases.luau |
+| BB-068 | Client weather and mood applier (single writer of Atmosphere/Clouds/Brightness; no native test yet) | src/client/WeatherApplier.luau; src/client/EldoriaWeatherApplier.client.luau; tests/shared/WeatherApplierCases.luau |
+| BB-069 | Mouse-aim movement and cursor panels (client presentation only: cursor locked and character faces the camera so A/D strafe; released while a panel tagged EldoriaCursorPanel is visible or LeftAlt is held; pure rules in MouseAim; Runtime UNVERIFIED in Studio) | src/client/EldoriaMovement.client.luau; src/shared/Eldoria/MouseAim.luau; tests/shared/MouseAimCases.luau |
 
 Ground bags (ADR 0021) are two code components: `src/shared/Eldoria/GroundBagCore.luau` (pure rules) and `src/server/GroundBagService.luau` (server service with injected effects, wired in `EldoriaServer.server.luau`; tests `tests/shared/GroundBagCoreCases.luau`, `GroundBagServiceCases.luau`). Typed ID: BB-061.

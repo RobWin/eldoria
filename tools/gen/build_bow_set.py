@@ -1,7 +1,7 @@
-"""Parametric bow generator (bandit short bow, arsenal B09; elven yew recurve, arsenal E14).
+"""Parametric bow generator (bandit short bow B09, elven yew recurve E14, human hunting crossbow H14).
 
-One parameter table per asset id (PARAMS) and one builder per family (BUILDERS), so further bows or a
-crossbow can be added later. Local build only: no upload, no Studio, no src/ edits. Runs inside Blender's
+One parameter table per asset id (PARAMS) and one set of hooks per family (FAMILIES: builder, file checks,
+expectations, render shots, spec texts). Local build only: no upload, no Studio, no src/ edits. Runs inside Blender's
 bundled Python (set PYTHONDONTWRITEBYTECODE=1):
 
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
@@ -10,12 +10,14 @@ bundled Python (set PYTHONDONTWRITEBYTECODE=1):
   --force       overwrite an existing .blend and spec (refused otherwise); needs --only
   --hash-only   build in memory, compare the mesh hash with the spec, write nothing
 
-Frames (metres unless noted; 1 stud = 0.28 m)
+Frames of the bows (metres unless noted; 1 stud = 0.28 m)
   build (.blend)      limbs Z (upper tip +Z), arrow flies toward +Y, string on -Y, thickness X, origin =
                       grip centre. The arrow rest is on -X: the left side for a right-handed archer.
   raw FBX             (x, y, z) of the build frame, in cm: upper tip raw +Z, string raw -Y, rest raw -X.
   predicted rendered  (-x, y, -z): upper tip on part-local -Z like the other weapon sets. PREDICTED only,
                       derived from their convention, not measured in Studio for this mesh.
+Frames of the crossbow: the same three mappings; stock Z (muzzle +Z), flight groove +Y, trigger -Y, prod across X,
+so the predicted rendered muzzle is part-local -Z with the top on +Y.
 """
 from __future__ import annotations
 
@@ -127,6 +129,64 @@ PARAMS = {
                           "so the arrow is level; stringCentre is the point opposite the grip.",
         "views": [("detail-nock", (-1, -0.7, 0.3), "stringUpperEnd", 0.12),
                   ("detail-tip", (1, 0, 0), "stringUpperLift", 0.26)],
+    },
+    "eldoria-weapon-crossbow-human-hunting-v1": {
+        "family": "crossbow",
+        "name": "Human hunting crossbow v1",
+        "arsenalId": "H14",
+        "lengthStuds": 3.0,  # butt to stirrup
+        "maxTris": 1500,
+        "seed": 14,
+        # stock cross-sections: z, top y, bottom y, half width, top edge cut, bottom edge cut, groove depth, zone
+        "deck": 0.034,
+        "stock": [
+            (-0.3050, 0.0060, -0.0800, 0.0190, 0.005, 0.010, 0.0, "plate"),
+            (-0.3005, 0.0105, -0.0865, 0.0225, 0.005, 0.012, 0.0, "plate"),
+            (-0.2920, 0.0110, -0.0855, 0.0225, 0.005, 0.012, 0.0, "stock"),
+            (-0.2300, 0.0110, -0.0690, 0.0215, 0.006, 0.014, 0.0, "stock"),
+            (-0.1500, 0.0110, -0.0430, 0.0195, 0.008, 0.013, 0.0, "stock"),
+            (-0.0850, 0.0130, -0.0260, 0.0178, 0.010, 0.012, 0.0, "stock"),
+            (-0.0450, 0.0165, -0.0205, 0.0170, 0.010, 0.011, 0.0, "stock"),
+            (0.0000, 0.0190, -0.0190, 0.0170, 0.010, 0.011, 0.0, "stock"),
+            (0.0400, 0.0230, -0.0225, 0.0185, 0.008, 0.010, 0.0, "stock"),
+            (0.0600, 0.0340, -0.0250, 0.0215, 0.004, 0.007, 0.0, "stock"),
+            (0.1235, 0.0340, -0.0250, 0.0225, 0.003, 0.007, 0.0, "stock"),
+            (0.1245, 0.0340, -0.0250, 0.0225, 0.003, 0.007, 0.0050, "stock"),
+            (0.1700, 0.0340, -0.0250, 0.0220, 0.003, 0.007, 0.0050, "stock"),
+            (0.2150, 0.0340, -0.0180, 0.0195, 0.003, 0.008, 0.0050, "stock"),
+            (0.3000, 0.0340, -0.0130, 0.0180, 0.003, 0.009, 0.0050, "stock"),
+            (0.4000, 0.0340, -0.0130, 0.0185, 0.003, 0.009, 0.0050, "stock"),
+            (0.4230, 0.0340, -0.0160, 0.0220, 0.003, 0.006, 0.0050, "stock"),
+            (0.4700, 0.0340, -0.0160, 0.0220, 0.003, 0.006, 0.0050, "stock"),
+        ],
+        "grooveHalf": (0.0030, 0.0055),  # half width at the bottom and at the lips
+        "gripHalf": 0.040,
+        "gripTurns": 3,
+        "nut": (0.032, 0.115),  # y, z of the roller nut axle
+        "lockBand": (0.030, 0.165),
+        "prodY": 0.009,
+        "prodZ": 0.447,
+        "prodSag": 0.074,
+        # half of the prod: x, half height y, half thickness z (nock groove between the shoulder and the knob)
+        "prod": [(0.000, 0.0165, 0.0062), (0.055, 0.0165, 0.0062), (0.110, 0.0150, 0.0058), (0.165, 0.0130, 0.0052),
+                 (0.215, 0.0110, 0.0046), (0.258, 0.0095, 0.0042), (0.2705, 0.0092, 0.0042), (0.2730, 0.0054, 0.0028),
+                 (0.2790, 0.0054, 0.0028), (0.2815, 0.0090, 0.0042), (0.2900, 0.0052, 0.0024)],
+        "nockX": 0.276,
+        "stringRadius": 0.0030,
+        "stringGap": 0.0012,  # serving above the stock
+        "foreGripZ": 0.270,
+        "grain": 0.6,
+        "handled": 0.15,
+        "materials": {
+            "wood": ("Crossbow | oiled wood", "#7E5431", 0.6), "steel": ("Crossbow | steel", "#8D949C", 0.35, 1.0),
+            "leather": ("Crossbow | dark leather", "#3A2618", 0.75), "horn": ("Crossbow | horn", "#D9CFB4", 0.5),
+            "cord": ("Crossbow | cord", "#C8B48A", 0.9),
+        },
+        "roles": {"stock": "wood", "metal": "steel", "wrap": "leather", "nut": "horn", "string": "cord"},
+        "attachmentNote": "a MeshPart pivots on its bbox centre, so use fromBboxCentre for Attachment.Position. "
+                          "ArrowNock is the string seat of the nut (cocked position); Muzzle is above the bolt rest at "
+                          "the same x and y, so the bolt lies parallel to the stock. The modelled string is uncocked: "
+                          "stringCentre is its middle.",
     },
 }
 
@@ -547,7 +607,129 @@ def build_recurve(a, P):
     }
 
 
-BUILDERS = {"selfbow": build_selfbow, "recurve": build_recurve}
+# ---------------------------------------------------------------- crossbow
+def stock_ring(row, groove):
+    """12 points round the stock, mirrored in x; the flight groove is part of the profile (depth 0 = flat top)."""
+    z, top, bottom, w, c, d, depth, _ = row
+    half = [(groove[0], top - depth), (groove[1], top), (w - c, top), (w, top - c), (w, bottom + d), (w * 0.55, bottom)]
+    return [Vector((x, y, z)) for x, y in half] + [Vector((-x, y, z)) for x, y in reversed(half)]
+
+
+def build_crossbow(a, P):
+    M = {k: C.material(*v) for k, v in P["materials"].items()}
+    rows, deck = P["stock"], P["deck"]
+    rings = [stock_ring(q, P["grooveHalf"]) for q in rows]
+    stock = C.emit(a, "stock", skin(rings, lambda i, _k: 1 if rows[i][7] == "plate" else 0), [M["wood"], M["steel"]],
+                   smooth=True, angle=32)
+
+    def surface(z, grow):
+        i = next(q for q in range(len(rows) - 1) if rows[q][0] <= z <= rows[q + 1][0])
+        t = (z - rows[i][0]) / (rows[i + 1][0] - rows[i][0])
+        ring = [p.lerp(q, t) for p, q in zip(rings[i], rings[i + 1])]
+        mid = sum(ring, Vector()) / len(ring)
+        return [p + (p - mid).normalized() * grow for p in ring]
+
+    # leather strap round the wrist, one ridge per turn
+    half, turns = P["gripHalf"], P["gripTurns"]
+    pitch = 2 * half / turns
+    wrap = [surface(-half, -0.0010)]
+    for i in range(turns):
+        wrap += [surface(-half + (i + 0.10) * pitch, 0.0010), surface(-half + (i + 0.86) * pitch, 0.0042)]
+    wrap.append(surface(half, -0.0010))
+    C.emit(a, "grip wrap", skin(wrap), M["leather"], smooth=True, angle=28)
+
+    # string height: the serving runs stringGap above the deck
+    flat = math.sqrt(0.5)
+    rad = P["stringRadius"]
+    serve = rad * 1.45
+    ys = deck + P["stringGap"] + serve * flat
+
+    # steel prod: closed loft along x, bent back and canted up so that both nocks reach the string height
+    nx, zp = P["nockX"], P["prodZ"]
+
+    def prod_at(x):
+        q = (x / nx) ** 2
+        return P["prodY"] + (ys - P["prodY"]) * q, zp - P["prodSag"] * q
+
+    def prod_ring(x, h, t):
+        y, z = prod_at(x)
+        return [Vector((x, y + dy * h, z + dz * t))
+                for dy, dz in ((1, 0), (0.62, 1), (-0.62, 1), (-1, 0), (-0.62, -1), (0.62, -1))]
+
+    table = [(-x, h, t) for x, h, t in reversed(P["prod"][1:])] + list(P["prod"])
+    prod = C.emit(a, "prod", skin([prod_ring(*q) for q in table]), M["steel"], smooth=True, angle=40)
+
+    # leather lashing: per side two loops from the stock over the front of the prod and back into the stock
+    side = next(q for q in rows if q[0] >= 0.40)[3]
+    solids = [stock, prod]
+    for s in (1, -1):
+        for i, x in enumerate((0.0285, 0.0365)):
+            y, z = prod_at(x)
+            h, t, c, za = 0.0165, 0.0062, 0.0030, 0.396 - 0.006 * i
+            path = [(side - 0.003, y + 0.002, za), (x, y + h + c * 0.6, z - t - 0.003),
+                    (x, y + h * 0.72 + c, z + t + c * 0.8),
+                    (x, y - h * 0.72 - c, z + t + c * 0.8), (x, y - h - c * 0.6, z - t - 0.003),
+                    (side - 0.003, y - 0.005, za)]
+            solids.append(C.emit(a, f"lashing {s} {i}", C.bm_tube(path, 0.0044, sides=4), M["leather"],
+                                 Matrix.Diagonal((s, 1, 1, 1)), smooth=True, angle=50))
+
+    # string at rest: one straight run between the nocks, thicker serving in the middle
+    _, zt = prod_at(nx)
+    t_nock = next(q[2] for q in P["prod"] if q[0] >= nx)
+    zs = zt - t_nock - rad * flat - 0.0003
+    run = [(-nx, rad), (-0.052, rad), (-0.049, serve), (0.049, serve), (0.052, rad), (nx, rad)]
+    srings = [[Vector((x, ys + sy * q * flat, zs + sz * q * flat)) for sy, sz in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+              for x, q in run]
+    string = C.emit(a, "string", skin(srings), M["cord"], smooth=False)
+    tree = bvh(string)
+    for o in solids:
+        if tree.overlap(bvh(o)):
+            raise SystemExit(f"string penetrates {o.name}")
+    # string loops seated in the nock grooves; the rear points reach round the string end
+    h_nock = next(q[1] for q in P["prod"] if q[0] >= nx)
+    back = (zt - t_nock) - (zs - rad * flat)
+    for s in (-1, 1):
+        lr = []
+        for dx, g in ((-0.0029, 0.0002), (0.0, 0.0024), (0.0029, 0.0002)):
+            y, z = prod_at(nx + dx)
+            lr.append([Vector((s * (nx + dx), y + dy * (h_nock + g), z + dz * (t_nock + g) - (back if dz < 0 else 0)))
+                       for dy, dz in ((1, 0), (0.62, 1), (-0.62, 1), (-1, 0), (-0.62, -1), (0.62, -1))])
+        C.emit(a, f"string loop {s}", skin(lr), M["cord"], smooth=True, angle=50)
+
+    # lock: horn nut in two halves with a string notch, axle ends in the stock sides, steel plate, trigger, guard
+    ny, nz = P["nut"]
+    prof = [(0, 0.0155), (0.0030, 0.0152), (0.0032, 0.0058), (0.0094, 0.0052), (0.0126, 0.0092), (0.0155, 0.0010),
+            (0.0112, -0.0108), (0.0, -0.0155), (-0.0120, -0.0060), (-0.0120, 0.0080)]
+    for s in (1, -1):
+        C.slab(a, f"nut {s}", [(ny + y, nz + z) for y, z in prof], 0.0078, M["horn"], loc=(s * 0.0076, 0, 0), axis="X",
+               smooth=False)
+    C.emit(a, "nut axle", C.bm_tube([(-0.0245, 0.012, nz), (0.0245, 0.012, nz)], 0.0062, sides=6), M["horn"],
+           smooth=False)
+    under = next(q for q in rows if q[0] >= nz)[2]
+    lo, hi = P["lockBand"]
+    C.box(a, "lock plate", (0.019, 0.004, hi - lo - 0.012), M["steel"], loc=(0, under - 0.001, 0.5 * (lo + hi)), bevel=0.0,
+          smooth=False)
+    C.tube(a, "trigger guard", [(0, under - dy, z) for dy, z in
+                                ((0.001, 0.050), (0.016, 0.048), (0.031, 0.057), (0.036, 0.082), (0.032, 0.114),
+                                 (0.017, 0.134), (0.001, 0.147))], 0, M["steel"], section=(0.0105, 0.0034))
+    C.tube(a, "trigger", [(0, under - dy, z) for dy, z in ((0.001, 0.097), (0.011, 0.091), (0.020, 0.090), (0.028, 0.095))],
+           0, M["steel"], section=[(0.007, 0.008), (0.007, 0.007), (0.007, 0.006), (0.006, 0.004)])
+
+    # bolt rest at the front end of the groove (horn) and the foot stirrup
+    rest = [(0.0034, deck - 0.0043), (0.0058, deck + 0.0006), (0.0125, deck + 0.0006), (0.0125, deck - 0.0070)]
+    rest = rest + [(-x, y) for x, y in reversed(rest)]
+    C.emit(a, "bolt rest", skin([[Vector((x, y, z)) for x, y in rest] for z in (0.4570, 0.4712)]), M["horn"], smooth=False)
+    st = [(0.015, 0.462), (0.016, 0.474), (0.037, 0.482), (0.047, 0.499), (0.043, 0.518), (0.030, 0.5305)]
+    C.tube(a, "stirrup", [(x, 0.007, z) for x, z in st] + [(-x, 0.007, z) for x, z in reversed(st)], 0.0045, M["steel"],
+           sides=5)
+    return {
+        "grip": Vector((0, 0, 0)), "gripFrontEnd": Vector((0, 0, half)), "gripRearEnd": Vector((0, 0, -half)),
+        "ArrowNock": Vector((0, ys, nz + 0.0055 + rad * flat)), "Muzzle": Vector((0, ys, 0.464)),
+        "stringCentre": Vector((0, ys, zs)), "stringLeftNock": Vector((-nx, ys, zs)),
+        "stringRightNock": Vector((nx, ys, zs)),
+        "foreGrip": Vector((0, next(q for q in rows if q[0] >= P["foreGripZ"])[2], P["foreGripZ"])),
+        "trigger": Vector((0, under - 0.020, 0.093)), "buttCentre": Vector((0, -0.037, rows[0][0])),
+    }
 
 
 # ---------------------------------------------------------------- colour
@@ -566,6 +748,8 @@ def paint(me, P):
             if kind in ("wood", "dark"):
                 g = 1.0 + P.get("grain", 0.75) * noise.noise(Vector((v.x * 70 + seed, v.y * 45, v.z * 13)))
                 low = 1.0 - P.get("handled", 0.28)
+                if "grooveHalf" in P and abs(v.x) < P["grooveHalf"][0] + 1e-4 and v.z > P["nut"][1]:
+                    g *= 0.55  # contact shade at the bottom of the flight groove
                 g *= low + (1.0 - low) * min(1.0, max(0.0, (abs(v.z) - P["gripHalf"]) / 0.05))  # handled, dark near grip
             elif kind == "leather":
                 g = 1.0 + 0.35 * noise.noise(Vector((v.x * 40, v.y * 40, v.z * 55 + seed)))
@@ -588,7 +772,7 @@ def build(aid):
     lib = C.new_library()
     a = C.begin_asset(lib, aid, P["name"], kind="WEAPON", origin="grip", max_tris=P["maxTris"],
                       props={"roblox_import": "own export in tools/gen/build_bow_set.py; FBX in cm, 1 stud = 28 cm"})
-    pts = BUILDERS[P["family"]](a, P)
+    pts = FAMILIES[P["family"]]["build"](a, P)
     handle = C.join(a, list(a.objects), "Handle")
     handle.name = handle.data.name = "Handle"
     me = handle.data
@@ -601,6 +785,8 @@ def build(aid):
     pts = {n: Vector((p.x, p.y, p.z * k)) for n, p in pts.items()}
     if P.get("levelNock") and abs(pts["ArrowNock"].z - pts["Muzzle"].z) > 1e-6:
         raise SystemExit("ArrowNock is not level with Muzzle")
+    if P["family"] == "crossbow":
+        check_bolt_line(pts)
     me.update()
     paint(me, P)
     for name in ("ArrowNock", "Muzzle"):
@@ -613,20 +799,46 @@ def build(aid):
     return a.collection, handle, pts, C.check_asset(a.collection)
 
 
+def check_bolt_line(pts):
+    """Crossbow: nut seat and bolt rest differ only along the stock, with the muzzle in front."""
+    a, b = pts["ArrowNock"], pts["Muzzle"]
+    if abs(a.x - b.x) > 1e-6 or abs(a.y - b.y) > 1e-6 or b.z - a.z < 0.1:
+        raise SystemExit(f"ArrowNock {vec(a)} and Muzzle {vec(b)} are not on one line along the stock")
+
+
 # ---------------------------------------------------------------- previews
-def render(handle, outdir, P, pts):
-    """Workbench views of the baked vertex colours in a temporary scene; returns the four standard views + details."""
-    outdir.mkdir(parents=True, exist_ok=True)
-    cs = [v.co for v in handle.data.vertices]
-    lo = Vector([min(c[i] for c in cs) for i in range(3)])
-    hi = Vector([max(c[i] for c in cs) for i in range(3)])
+def bow_shots(P, pts, lo, hi):
     mid, full = (lo + hi) / 2, (hi.z - lo.z) * 1.08
     shots = [("front", (0, -1, 0), mid, full), ("side", (1, 0, 0), mid, full), ("rear", (0, 1, 0), mid, full),
              ("three-quarter", (-1, 0.8, 0.45), mid, full),
              ("detail-grip", (-1, 0.7, 0.5), Vector((0, 0, 0.05)), 0.30),
              ("detail-nock", (-1, -0.7, 0.3), Vector((0, lo.y + 0.02, hi.z - 0.05)), 0.16)]
     own = [(n, d, pts[p], scale) for n, d, p, scale in P.get("views", [])]
-    shots = [s for s in shots if s[0] not in {o[0] for o in own}] + own
+    return [s for s in shots if s[0] not in {o[0] for o in own}] + own, (700, 1000)
+
+
+def crossbow_shots(P, pts, lo, hi):
+    """Landscape, +Y (the top) up; the top view has the muzzle up instead."""
+    mid, full, wide = (lo + hi) / 2, (hi.z - lo.z) * 1.08, (hi.x - lo.x) * 1.12
+    up, nock = Vector((0, 1, 0)), pts["ArrowNock"]
+    shots = [("top", (0, 1, 0), mid, (hi.z - lo.z) * 1.5, Vector((0, 0, 1))), ("side", (1, 0, 0), mid, full, up),
+             ("muzzle", (0, 0, 1), mid, wide, up), ("rear", (0, 0, -1), mid, wide, up),
+             ("three-quarter", (-0.75, 0.75, 0.55), mid, full * 0.95, up),
+             ("three-quarter-rear", (0.7, 0.6, -0.8), mid, full * 0.95, up),
+             ("detail-lock", (-1, 0.6, 0.45), nock + Vector((0, -0.03, -0.01)), 0.24, up),
+             ("detail-trigger", (-1, -0.35, 0.2), nock + Vector((0, -0.05, -0.03)), 0.24, up),
+             ("detail-prod-tip", (0.35, 0.7, -0.8), pts["stringRightNock"] + Vector((-0.02, 0, 0)), 0.12, up),
+             ("detail-front", (-0.6, 0.7, 0.8), Vector((0, 0.01, 0.45)), 0.26, up)]
+    return shots, (1000, 700)
+
+
+def render(handle, outdir, P, pts):
+    """Workbench views of the baked vertex colours in a temporary scene; the shots come from the family."""
+    outdir.mkdir(parents=True, exist_ok=True)
+    cs = [v.co for v in handle.data.vertices]
+    lo = Vector([min(c[i] for c in cs) for i in range(3)])
+    hi = Vector([max(c[i] for c in cs) for i in range(3)])
+    shots, res = FAMILIES[P["family"]]["shots"](P, pts, lo, hi)
     scene = bpy.data.scenes.new("QA | render")
     world = bpy.data.worlds.new("QA | world")
     world.color = (0.33, 0.34, 0.36)
@@ -637,7 +849,7 @@ def render(handle, outdir, P, pts):
     rd = scene.render
     rd.engine = "BLENDER_WORKBENCH"
     rd.threads_mode, rd.threads = "FIXED", C.RENDER_THREADS
-    rd.resolution_x, rd.resolution_y, rd.resolution_percentage = 700, 1000, 100
+    rd.resolution_x, rd.resolution_y, rd.resolution_percentage = *res, 100
     rd.image_settings.file_format = "PNG"
     rd.image_settings.color_mode = "RGB"
     scene.view_settings.view_transform = "Standard"
@@ -648,10 +860,14 @@ def render(handle, outdir, P, pts):
     cam.data.type = "ORTHO"
     cam.data.clip_start, cam.data.clip_end = 0.01, 20
     out = []
-    for name, d, target, scale in shots:
+    for name, d, target, scale, *up in shots:
         d = Vector(d).normalized()
         cam.location = target + d * 4
-        cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
+        if up:  # explicit up vector; to_track_quat always rolls toward world Z
+            right = up[0].cross(d).normalized()
+            cam.rotation_euler = Matrix((right, d.cross(right), d)).transposed().to_euler()
+        else:
+            cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
         cam.data.ortho_scale = scale
         rd.filepath = str(outdir / f"{name}.png")
         bpy.ops.render.render(write_still=True, scene=scene.name)
@@ -713,10 +929,189 @@ def check_notch(stave, band):
     return None, ext
 
 
+def check_bow(g, verts_of, size, expect, P):
+    """Bow-only file asserts -> (errors, report fields)."""
+    err = []
+    names, roles = {k: v[0] for k, v in P["materials"].items()}, P["roles"]
+    if not size[0] < size[1] < size[2]:
+        err.append(f"axes: expected thickness X < arrow axis Y < limbs Z, got {size}")
+    # asymmetry: the notch and the whole leather overhang sit on raw +Z / raw -X
+    stave = verts_of([names[k] for k in roles["stave"]])
+    problem, extents = check_notch(stave, [z * CM for z in expect["notchBand"]])
+    if problem:
+        err.append(problem)
+    notch = [p for p in verts_of([names[roles["notch"]]]) if abs(p[2]) < 15.0] if roles["notch"] else None
+    if notch is not None and (not notch or min(p[2] for p in notch) <= 0):
+        err.append("arrow-rest notch is not on the raw +Z side of the grip")
+    core = [p for p in stave if abs(p[2]) < 4.0]
+    off = [abs(min(p[i] for p in core) + max(p[i] for p in core)) / 2 for i in (0, 1)] if core else [99.0]
+    if max(off) > 0.2:
+        err.append(f"grip is not centred on the origin: {off} cm")
+    leather = verts_of([names[roles["pad"]]])
+    pad_x = min(p[0] for p in leather)
+    if not (pad_x < -max(p[0] for p in leather) and max(p[2] for p in leather if p[0] < pad_x + 0.1) > 0):
+        err.append("arrow-rest pad does not overhang on raw -X above the grip")
+    hemp = verts_of([names[roles["string"]]])
+    centre = [p for p in hemp if abs(p[0]) < 0.6 and p[1] < expect["stringY"] * CM + 0.6]
+    if not centre or expect["stringY"] >= 0 or min(p[1] for p in g["verts"]) != min(p[1] for p in centre + hemp):
+        err.append("string is not the rearmost part on raw -Y")
+    out = {"notchCheck": extents, "arrowRestPadMinRawXCm": r(pad_x, 3), "stringRawYCm": r(expect["stringY"] * CM, 3)}
+    if notch:
+        out["notchRawZCm"] = [r(min(p[2] for p in notch), 3), r(max(p[2] for p in notch), 3)]
+    return err, out
+
+
+def y_hits(tris, x, z):
+    """Heights at which the raw Y line through (x, z) meets the triangles, ascending."""
+    out = []
+    for a, b, c in tris:
+        d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])
+        if abs(d) < 1e-9:
+            continue
+        u = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / d
+        v = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / d
+        if u >= -1e-9 and v >= -1e-9 and u + v <= 1 + 1e-9:
+            out.append(a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]))
+    return sorted(out)
+
+
+def check_crossbow(g, verts_of, size, expect, P):
+    """Crossbow file asserts in raw cm -> (errors, report fields). Every group must find its geometry."""
+    err, out = [], {}
+    names = {k: P["materials"][m][0] for k, m in P["roles"].items()}
+    e = {k: [c * CM for c in v] if isinstance(v, (list, tuple, Vector)) else v * CM for k, v in expect["crossbow"].items()}
+    if not size[1] < size[0] < size[2]:
+        err.append(f"axes: expected height Y < prod X < stock Z, got {size}")
+
+    # the wide part is the prod, and it sits only in the band between the string and the prod front
+    wide = [p for p in g["verts"] if abs(p[0]) > 6.0]
+    band = [e["string"][2] - 1.0, e["prodZ"] + 1.5]
+    if not wide or min(p[0] for p in wide) > -20 or max(p[0] for p in wide) < 20:
+        err.append("no prod reaching out on both raw X sides")
+    elif min(p[2] for p in wide) < band[0] or max(p[2] for p in wide) > band[1]:
+        err.append(f"wide geometry outside the front prod band {vec(band, 2)}")
+    if wide:
+        out["wideRawZCm"] = [r(min(p[2] for p in wide), 3), r(max(p[2] for p in wide), 3)]
+
+    # mirror symmetry in raw X
+    grid = {}
+    for p in g["verts"]:
+        grid.setdefault(tuple(round(c / 0.05) for c in p), []).append(p)
+    worst = 0.0
+    for p in g["verts"]:
+        q = (-p[0], p[1], p[2])
+        i, j, k = (round(c / 0.05) for c in q)
+        near = [o for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1) for o in grid.get((i + a, j + b, k + c), [])]
+        worst = max(worst, min((math.dist(q, o) for o in near), default=0.05))
+    if worst > 0.002:
+        err.append(f"mesh is not mirror-symmetric in raw X: worst vertex {worst:.4f} cm")
+    out["mirrorWorstCm"] = r(worst, 5)
+
+    stock_v = verts_of([names["stock"]])
+    stock = [stock_v[i:i + 3] for i in range(0, len(stock_v), 3)]
+
+    # flight groove: concave on raw +Y only, measured by section lines through the stock surface
+    depths, lower = [], []
+    for z in e["grooveAt"]:
+        mid, sides = y_hits(stock, 0.0, z), [y_hits(stock, s * 0.8, z) for s in (-1, 1)]
+        if len(mid) < 2 or any(len(h) < 2 for h in sides):
+            err.append(f"no stock section at raw z {z:.2f}")
+            continue
+        depths.append(min(h[-1] for h in sides) - mid[-1])
+        lower.append(mid[0] - max(h[0] for h in sides))
+    if not depths or min(depths) < 0.3:
+        err.append(f"no flight groove on raw +Y: depths {vec(depths, 3)}")
+    if not lower or max(lower) > 0.05:
+        err.append(f"the underside (raw -Y) is grooved too: {vec(lower, 3)}")
+    out["grooveDepthCm"], out["undersideDepthCm"] = vec(depths, 3), vec(lower, 3)
+
+    # lock: all steel in the lock band hangs under the stock (up to 0.15 cm let in), trigger and guard clearly below
+    z0, z1 = e["lockBand"]
+    under = [h[0] for z in (z0 + 3.0, 0.5 * (z0 + z1), z1 - 1.0) for h in [y_hits(stock, 0.5, z)] if h]
+    metal = [p for p in verts_of([names["metal"]]) if z0 <= p[2] <= z1]
+    if len(under) != 3 or not metal:
+        err.append("no steel or no stock underside in the lock band")
+    else:
+        if max(p[1] for p in metal) > min(under) + 0.15:
+            err.append("steel above the stock underside in the lock band: "
+                       f"{max(p[1] for p in metal):.3f} > {min(under):.3f}")
+        if min(p[1] for p in metal) > min(under) - 2.5:
+            err.append("no trigger guard hanging below the stock")
+        out["lockSteelRawYCm"] = [r(min(p[1] for p in metal), 3), r(max(p[1] for p in metal), 3)]
+        out["lockUndersideRawYCm"] = r(min(under), 3)
+
+    # nut: horn round the string seat, with a claw above it
+    seat = e["nock"]
+    horn = [p for p in verts_of([names["nut"]]) if abs(p[2] - seat[2]) < 3.0]
+    claw = [p for p in horn if p[1] > seat[1] + 0.3 and seat[2] - 1.5 < p[2] < seat[2] + 0.5]
+    if not claw or min(math.dist(p[1:], seat[1:]) for p in horn) > 0.6:
+        err.append("no nut claw at the string seat")
+
+    # string: straight, seated in both prod nocks, just above the deck
+    cord = {tuple(p) for p in verts_of([names["string"]])}
+    tip = e["nockX"]
+    nodes = {}  # string cross-sections inside the loops, by raw x
+    for p in cord:
+        if abs(p[0]) < tip - 0.6:
+            nodes.setdefault(round(p[0], 2), []).append(p)
+    axis = {x: [sum(q[i] for q in ps) / len(ps) for i in (1, 2)] for x, ps in nodes.items()}
+    ends = [p for p in cord if abs(abs(p[0]) - tip) < 0.002]
+    if len(axis) < 4 or min(axis, default=0) > -4 or max(axis, default=0) < 4 or not ends:
+        err.append("string nodes missing")
+    else:
+        spread = [max(c[i] for c in axis.values()) - min(c[i] for c in axis.values()) for i in (0, 1)]
+        ay, az = (sum(c[i] for c in axis.values()) / len(axis) for i in (0, 1))
+        half = P["stringRadius"] * CM * math.sqrt(0.5)
+        corner = 0.0
+        for s in (-1, 1):  # the string end sections must lie on the same axis
+            for dy in (-half, half):
+                for dz in (-half, half):
+                    corner = max(corner, min(math.dist(p, (s * tip, ay + dy, az + dz)) for p in ends))
+        if max(spread + [corner]) > 0.01:
+            err.append(f"string is not straight: node spread {vec(spread, 4)}, end offset {corner:.4f} cm")
+        steel = verts_of([names["metal"]])
+        gaps = []
+        for s in (-1, 1):
+            groove = [p for p in steel if abs(p[0] - s * tip) < 0.4]
+            sections = {}  # raw x -> heights, from the shoulder over the groove to the knob
+            for p in steel:
+                if abs(s * p[0] - tip) < 0.7:
+                    sections.setdefault(round(s * p[0], 2), []).append(p[1])
+            tall = {x: max(ys) - min(ys) for x, ys in sections.items()}
+            inner, outer = [h for x, h in tall.items() if x < tip - 0.4], [h for x, h in tall.items() if x > tip + 0.4]
+            if not groove or not inner or not outer:
+                err.append(f"no prod nock on raw X side {s}")
+                continue
+            lo, hi = min(p[1] for p in groove), max(p[1] for p in groove)
+            if min(min(inner), min(outer)) - max(h for x, h in tall.items() if abs(x - tip) < 0.4) < 0.4:
+                err.append(f"prod nock on raw X side {s} is not cut in")
+            # belly plane of the groove at the nock, interpolated between its two end sections
+            rear = {}
+            for p in groove:
+                rear[round(p[0], 2)] = min(rear.get(round(p[0], 2), 1e9), p[2])
+            gap = sum(rear.values()) / len(rear) - (az + half)
+            gaps.append(gap)
+            if not lo < ay < hi or not -0.01 <= gap <= 0.1:
+                err.append(f"string is not seated on the prod nock, raw X side {s}: gap {gap:.3f} cm")
+        tops = [h[-1] for s in (-1, 1) for h in [y_hits(stock, s * 0.8, az)] if h]
+        low = min(p[1] for p in cord if abs(p[0]) < 5.0)
+        if len(tops) != 2 or not 0.0 <= low - max(tops) <= 0.3:
+            err.append(f"string is not 0-3 mm above the stock: {vec([low - t for t in tops], 3)} cm")
+        if math.dist((ay, az), e["string"][1:]) > 0.01 or abs(ay - seat[1]) > 0.01:
+            err.append("string is not at the spec height or not level with the nut seat")
+        out.update({"stringRawYZCm": vec((ay, az), 3), "stringAxisSpreadCm": vec(spread + [corner], 4),
+                    "stringNockGapCm": vec(gaps, 3), "stringAboveStockCm": r(low - max(tops), 3) if tops else None})
+    core = [p for p in stock_v if abs(p[2]) < 2.0]
+    off = [abs(min(p[i] for p in core) + max(p[i] for p in core)) / 2 for i in (0, 1)] if core else [99.0]
+    if max(off) > 0.2:
+        err.append(f"grip is not centred on the origin: {off} cm")
+    return err, out
+
+
 def check_fbx(path, expect, P):
     """Assert the raw file content (not a Blender re-import); raises on the first violated group."""
     info, err = read_fbx(path), []
-    names, roles = {k: v[0] for k, v in P["materials"].items()}, P["roles"]
+    names = {k: v[0] for k, v in P["materials"].items()}
     if [m[:2] for m in info["models"]] != [("Handle", "Mesh")] or len(info["geoms"]) != 1:
         raise SystemExit(f"FBX must hold one mesh Model 'Handle', got {[m[:2] for m in info['models']]}")
     lcl = {k: v for k, v in info["models"][0][2].items() if k.startswith("Lcl ")}
@@ -743,28 +1138,8 @@ def check_fbx(path, expect, P):
         err.append(f"materials {info['materials']} do not match the parameter table")
         raise SystemExit("FBX read-back failed: " + "; ".join(err))
     size = [b - a for a, b in zip(lo, hi)]
-    if not size[0] < size[1] < size[2]:
-        err.append(f"axes: expected thickness X < arrow axis Y < limbs Z, got {size}")
-    # asymmetry: the notch and the whole leather overhang sit on raw +Z / raw -X
-    stave = verts_of([names[k] for k in roles["stave"]])
-    problem, extents = check_notch(stave, [z * CM for z in expect["notchBand"]])
-    if problem:
-        err.append(problem)
-    notch = [p for p in verts_of([names[roles["notch"]]]) if abs(p[2]) < 15.0] if roles["notch"] else None
-    if notch is not None and (not notch or min(p[2] for p in notch) <= 0):
-        err.append("arrow-rest notch is not on the raw +Z side of the grip")
-    core = [p for p in stave if abs(p[2]) < 4.0]
-    off = [abs(min(p[i] for p in core) + max(p[i] for p in core)) / 2 for i in (0, 1)] if core else [99.0]
-    if max(off) > 0.2:
-        err.append(f"grip is not centred on the origin: {off} cm")
-    leather = verts_of([names[roles["pad"]]])
-    pad_x = min(p[0] for p in leather)
-    if not (pad_x < -max(p[0] for p in leather) and max(p[2] for p in leather if p[0] < pad_x + 0.1) > 0):
-        err.append("arrow-rest pad does not overhang on raw -X above the grip")
-    hemp = verts_of([names[roles["string"]]])
-    centre = [p for p in hemp if abs(p[0]) < 0.6 and p[1] < expect["stringY"] * CM + 0.6]
-    if not centre or expect["stringY"] >= 0 or min(p[1] for p in g["verts"]) != min(p[1] for p in centre + hemp):
-        err.append("string is not the rearmost part on raw -Y")
+    problems, fields = FAMILIES[P["family"]]["check"](g, verts_of, size, expect, P)
+    err += problems
     if g["colorLayers"] != 1 or len(g["colors"]) != 3 * len(g["faces"]):
         err.append("vertex colour layer missing or incomplete")
     mean = [sum(c[i] for c in g["colors"]) / max(1, len(g["colors"])) for i in range(3)]
@@ -779,23 +1154,33 @@ def check_fbx(path, expect, P):
         "bboxWorstDeviationM": float(f"{worst:.2e}"), "triangles": len(g["faces"]), "rawVertexCount": len(g["verts"]),
         "materials": info["materials"], "colourLayers": g["colorLayers"],
         "distinctColours": len({tuple(round(x, 4) for x in c) for c in g["colors"]}), "meanVertexColourSrgb": vec(mean),
-        "notchCheck": extents,
-        "arrowRestPadMinRawXCm": r(pad_x, 3), "stringRawYCm": r(expect["stringY"] * CM, 3),
+        **{k: v for k, v in fields.items() if k != "notchRawZCm"},
         "rawVertexSha256": hashlib.sha256(json.dumps([[round(c, 4) for c in p] for p in g["verts"]]).encode()).hexdigest(),
     }
-    if notch:
-        out["notchRawZCm"] = [r(min(p[2] for p in notch), 3), r(max(p[2] for p in notch), 3)]
+    if "notchRawZCm" in fields:
+        out["notchRawZCm"] = fields["notchRawZCm"]
     return out
+
+
+def expect_bow(pts, P):
+    k = pts["gripUpperEnd"].z / P["gripHalf"]  # length correction applied in build()
+    return {"stringY": pts["ArrowNock"].y, "notchBand": (P["shelfZ"] * k, P["shelfTop"] * k)}
+
+
+def expect_crossbow(pts, P):
+    k = pts["gripFrontEnd"].z / P["gripHalf"]
+    return {"crossbow": {"string": to_raw(pts["stringCentre"]), "nock": to_raw(pts["ArrowNock"]), "nockX": P["nockX"],
+                         "prodZ": P["prodZ"] * k, "lockBand": [z * k for z in P["lockBand"]],
+                         "grooveAt": [z * k for z in (0.140, 0.260, 0.360, 0.440)]}}
 
 
 def expectation(me, pts, P):
     """What the FBX must contain, from the triangulated mesh still in the build frame."""
     ca = me.color_attributes[COLOR_ATTR]
-    k = pts["gripUpperEnd"].z / P["gripHalf"]  # length correction applied in build()
     return {"lo": to_raw([min(v.co[i] for v in me.vertices) for i in range(3)]),
             "hi": to_raw([max(v.co[i] for v in me.vertices) for i in range(3)]), "triangles": tris_of(me),
             "meanSrgb": [sum(d.color_srgb[i] for d in ca.data) / len(ca.data) for i in range(3)],
-            "stringY": pts["ArrowNock"].y, "notchBand": (P["shelfZ"] * k, P["shelfTop"] * k)}
+            **FAMILIES[P["family"]]["expect"](pts, P)}
 
 
 def triangulate(me):
@@ -832,12 +1217,50 @@ def points_in(pts, centre, fn):
     return {n: {"fromGrip": both(fn(p)), "fromBboxCentre": both(fn(p - centre))} for n, p in pts.items()}
 
 
+PRED = "PREDICTED - not measured in Studio"
+BOW_TEXT = {
+    "edgeNote": "a bow has no cutting edge",
+    "axisOrder": "FBX raw (x, y, z) = (thickness, arrow axis, limb length)",
+    "frames": {
+        "build": "limbs Z (upper tip +Z), arrow toward +Y, string on -Y, arrow rest on -X, origin = grip",
+        "raw": "raw FBX = build (x, y, z) in cm: upper tip +Z, string -Y, rest -X (asserted on the file)",
+        "predictedRendered": "(-x, y, -z): upper tip on part-local -Z, string -Y, rest +X. " + PRED},
+    "previewNote": "front looks along +Y and shows the string side; the bow profile is in side",
+    "notDone": ["texture bake", "UV map", "textured FBX", "icon", "upload", "Studio import",
+                "WeaponDefs row, Grip data or item", "separate or animated string, draw deformation, arrow model",
+                "collision geometry"],
+    "extra": {},
+}
+CROSSBOW_TEXT = {
+    "edgeNote": "a crossbow has no cutting edge",
+    "axisOrder": "FBX raw (x, y, z) = (prod width, height, stock length incl. stirrup)",
+    "frames": {
+        "build": "stock Z (muzzle and stirrup +Z, butt -Z), flight groove +Y, trigger -Y, prod across X, origin = grip",
+        "raw": "raw FBX = build (x, y, z) in cm: muzzle +Z, groove +Y, trigger -Y, prod X (asserted on the file)",
+        "predictedRendered": "(-x, y, -z): muzzle on part-local -Z, top +Y, i.e. the Tool forward and up directions at an "
+                             "identity Grip. " + PRED},
+    "previewNote": "top looks down on the flight groove (muzzle up); muzzle and rear look along the stock",
+    "notDone": ["texture bake", "UV map", "textured FBX", "icon", "upload", "Studio import",
+                "WeaponDefs row, Grip data or item", "cocked state, separate or animated string, prod flex, moving nut "
+                "and trigger, bolt model", "collision geometry"],
+    "extra": {"ownerLater": ["gripPitchDeg", "gripPosZ", "left hand (point foreGrip is only a proposal)"]},
+}
+
+FAMILIES = {
+    "selfbow": {"build": build_selfbow, "check": check_bow, "expect": expect_bow, "shots": bow_shots, "text": BOW_TEXT},
+    "recurve": {"build": build_recurve, "check": check_bow, "expect": expect_bow, "shots": bow_shots, "text": BOW_TEXT},
+    "crossbow": {"build": build_crossbow, "check": check_crossbow, "expect": expect_crossbow, "shots": crossbow_shots,
+                 "text": CROSSBOW_TEXT},
+}
+
+
 def write_spec(path, aid, d):
     P, lo, hi = PARAMS[aid], d["lo"], d["hi"]
+    text = FAMILIES[P["family"]]["text"]
     size, centre = hi - lo, (lo + hi) / 2
     studs = vec(size / C.STUD, 3)
     ren = points_in(d["pts"], centre, to_rendered)
-    pred = "PREDICTED - not measured in Studio"
+    pred = PRED
     spec = {
         "id": aid, "kind": "WEAPON", "name": P["name"], "category": "weapon", "arsenalId": P["arsenalId"],
         "arsenalLengthStuds": P["lengthStuds"],
@@ -859,18 +1282,15 @@ def write_spec(path, aid, d):
         "lengthM": r(size.z), "lengthStuds": r(size.z / C.STUD, 3), "hands": "two",
         "gripOffsetStuds": ren["grip"]["fromBboxCentre"]["studs"],
         "gripOffsetNote": f"grip centre relative to the bbox centre, predicted-rendered axes; {pred}",
-        "edge": "none", "edgeNote": "a bow has no cutting edge",
+        "edge": "none", "edgeNote": text["edgeNote"],
         "wearOverlay": "none authored; wear is only the painted vertex-colour variation",
         "expectedMeshSizeStuds": {
-            "exportedAxes": studs, "axisOrder": "FBX raw (x, y, z) = (thickness, arrow axis, limb length)",
+            "exportedAxes": studs, "axisOrder": text["axisOrder"],
             "predictedRenderedAxes": studs, "unscaledImportWouldBeStuds": vec(size * CM, 2)},
         "fbxUnitNote": "FBX units are cm (UnitScaleFactor 1, 1 stud = 28 cm). An unscaled import is 28x too large; "
                        "expect expectedMeshSizeStuds after a 1/28 scale.",
         "bbox": {"buildMinM": vec(lo), "buildMaxM": vec(hi), "sizeM": vec(size)},
-        "frames": {
-            "build": "limbs Z (upper tip +Z), arrow toward +Y, string on -Y, arrow rest on -X, origin = grip",
-            "raw": "raw FBX = build (x, y, z) in cm: upper tip +Z, string -Y, rest -X (asserted on the file)",
-            "predictedRendered": "(-x, y, -z): upper tip on part-local -Z, string -Y, rest +X. " + pred},
+        "frames": text["frames"],
         "attachments": {
             "status": pred, "inFbx": False, "inBlend": True,
             "note": P["attachmentNote"],
@@ -887,12 +1307,11 @@ def write_spec(path, aid, d):
                     "tracked": False},
         "previews": {"paths": d["previews"], "tracked": False,
                      "renderer": "Workbench, vertex colours (local preview, not Roblox rendering)",
-                     "note": "front looks along +Y and shows the string side; the bow profile is in side"},
-        "notDone": ["texture bake", "UV map", "textured FBX", "icon", "upload", "Studio import",
-                    "WeaponDefs row, Grip data or item", "separate or animated string, draw deformation, arrow model",
-                    "collision geometry"],
+                     "note": text["previewNote"]},
+        "notDone": text["notDone"],
         "notVerified": ["orientation, scale, pivot and attachments in Studio", "vertex colours in Roblox",
                         "grip fit in the hand"],
+        **text["extra"],
     }
     path.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
