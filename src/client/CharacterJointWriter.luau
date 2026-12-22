@@ -20,6 +20,8 @@
 	  A layer may remove itself inside its step.
 	- removeLayer restores synchronously: every joint no other layer holds gets its baseline written once (when
 	  this writer wrote it) and its state is dropped.
+	- Dead character (Humanoid.Health <= 0): nothing is written or restored any more, so the body goes limp from
+	  the pose it died in (DeathRagdoll). settle(joint, value) is the one explicit write left for that case.
 
 	Client-written Transforms are not replicated. See docs/MELEE-ANIMATION.md (Character joint writer).
 ]]
@@ -165,6 +167,11 @@ function CharacterJointWriter:addLayer(spec)
 	return layer
 end
 
+local function isDead(character)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health <= 0
+end
+
 -- Writes the cached baseline once into a joint this writer wrote, then forgets it.
 local function restore(state)
 	if state.lastWritten ~= nil and state.baseline ~= nil then
@@ -175,12 +182,14 @@ local function restore(state)
 	state.lastWritten = nil
 end
 
--- Synchronous: restores every joint no other layer holds; the connection goes with the last layer.
+-- Synchronous: restores every joint no other layer holds (a dead character keeps its last pose); the connection
+-- goes with the last layer.
 function CharacterJointWriter:removeLayer(layer)
 	if not layer or not layer.active then
 		return
 	end
 	layer.active = false
+	local dead = isDead(self.character)
 	local index = table.find(self.layers, layer)
 	if index then
 		table.remove(self.layers, index)
@@ -190,7 +199,9 @@ function CharacterJointWriter:removeLayer(layer)
 		if state then
 			state.holders -= 1
 			if state.holders <= 0 then
-				restore(state)
+				if not dead then
+					restore(state)
+				end
 				self.states[joint] = nil
 				local at = table.find(self.jointList, joint)
 				if at then
@@ -202,6 +213,15 @@ function CharacterJointWriter:removeLayer(layer)
 	if #self.layers == 0 then
 		self:_disconnect()
 	end
+end
+
+-- One write outside the layers, for the death hand-over of the Root joint; forgets what was cached for it.
+function CharacterJointWriter:settle(joint, value)
+	local state = self.states[joint]
+	if state then
+		state.baseline, state.lastWritten = nil, nil
+	end
+	joint.Transform = value
 end
 
 function CharacterJointWriter:_canWrite()
@@ -222,7 +242,7 @@ function CharacterJointWriter:_frame()
 		self:_disconnect()
 		return
 	end
-	if not writing then
+	if not writing or isDead(self.character) then
 		return
 	end
 	for _, joint in ipairs(table.clone(self.jointList)) do
@@ -252,7 +272,7 @@ function CharacterJointWriter:_frame()
 	end
 end
 
--- Character removal: removes every layer (restoring their joints) and disconnects. Later calls soft-fail.
+-- Character removal: removes every layer (restoring their joints unless dead) and disconnects. Later calls soft-fail.
 function CharacterJointWriter:destroy()
 	for _, layer in ipairs(table.clone(self.layers)) do
 		self:removeLayer(layer)

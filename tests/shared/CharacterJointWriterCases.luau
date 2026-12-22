@@ -501,8 +501,7 @@ local SCRIPTS: { [string]: { { any } } } = {
 	lifecycle = {
 		{ 0, "swing", 0 },
 		{ 3, "move", 1 },
-		{ 10, "health", 0 },
-		{ 14, "health", 100 },
+		{ 10, "cancel" }, -- death is no longer equal on purpose: a dead body keeps its pose (own case below)
 		{ 15, "swing", 0 },
 		{ 22, "parent", false },
 		{ 26, "parent", true },
@@ -538,8 +537,6 @@ local function applyEvent(s: any, world: any, impl: any, event: any, weaponType:
 		world.humanoid.MoveDirection = { Magnitude = event[3] }
 	elseif action == "throttle" then
 		world.animator.EvaluationThrottled = event[3]
-	elseif action == "health" then
-		world.humanoid.Health = event[3]
 	elseif action == "parent" then
 		world.character.Parent = if event[3] then {} else nil
 	end
@@ -953,6 +950,49 @@ local cases: { Case } = {
 			joint.Attachment1 = nil
 			parentTo(replacement, head)
 			assert(cw:jointFor("Head", "Neck") == replacement, "re-resolved per call, no joint cache")
+		end,
+	},
+	{
+		name = "jointwriter dead character: no write and no restore, settle still writes; alive restores",
+		run = function(s)
+			for _, how in ipairs({ "remove", "destroy", "frame" }) do
+				for _, health in ipairs({ 100, 0 }) do
+					local world, writer = writerWorld(s)
+					local joint = jointNamed(world, "Root")
+					local posed = s.CFrame.new(0, -0.5, 0)
+					local skipping = false
+					local layer = writer:addLayer({
+						order = 1,
+						joints = { root = joint },
+						skip = function(): boolean
+							return skipping
+						end,
+						apply = function(): any
+							return posed
+						end,
+					})
+					world.signal:fire()
+					assert(joint.data.Transform == posed, "posed while alive")
+					world.humanoid.Health = health
+					if how == "remove" then
+						writer:removeLayer(layer)
+					elseif how == "destroy" then
+						writer:destroy()
+					else
+						skipping = true -- the hand-back path
+						world.signal:fire()
+					end
+					local expected = if health > 0 then s.CFrame.identity else posed
+					local label = how .. " at health " .. health
+					assert(joint.data.Transform == expected, label)
+					assert(joint.data.writes == (if health > 0 then 2 else 1), label .. " writes")
+					if health <= 0 then
+						writer:settle(joint, s.CFrame.identity)
+						world.signal:fire()
+						assert(joint.data.Transform == s.CFrame.identity, label .. " settled and left alone")
+					end
+				end
+			end
 		end,
 	},
 	{

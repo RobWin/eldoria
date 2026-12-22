@@ -699,10 +699,11 @@ local cases: { Case } = {
 			expect(own.joints.LowerTorso.Transform.Y > standing + 0.1, "shallower while moving")
 			own.set("EldoriaSneaking", false)
 			other.humanoid.Health = 0 -- the attribute stays true after death
+			local fallen = other.joints.LowerTorso.Transform
 			client.frames(60)
-			for _, character in ipairs({ own, other }) do
-				expect(character.joints.LowerTorso.Transform == s.CFrame.identity, "baseline restored")
-			end
+			expect(own.joints.LowerTorso.Transform == s.CFrame.identity, "baseline restored")
+			expect(fallen.Y < -0.4, "crouched at death")
+			expect(other.joints.LowerTorso.Transform == fallen, "a dead body is not pulled upright")
 			expect(#client.signal.connections == 1, "only the living sneaker still runs")
 			client.players.PlayerRemoving:fire(joining)
 			expect(#client.signal.connections == 0, "leaving stops the layers")
@@ -746,8 +747,13 @@ local cases: { Case } = {
 				"remote rolls along its velocity"
 			)
 			other.humanoid.Health = 0
+			local tucked = other.joints.LowerTorso.Transform
 			client.frames(1)
 			expect(#client.signal.connections == 0, "death stops the roll")
+			expect(
+				tucked ~= s.CFrame.identity and other.joints.LowerTorso.Transform == tucked,
+				"and keeps the tucked pose"
+			)
 			other.set("EldoriaDodgeSeq", nil) -- server reset
 			expect(#client.signal.connections == 0, "a reset does not play")
 		end,

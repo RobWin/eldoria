@@ -322,6 +322,26 @@ for _, case in ipairs(require("./shared/MovementPoseCases")) do
 		},
 	})
 end
+-- Death ragdoll: pure rules on fake rigs, the server and client scripts against fakes, the applyRace death guard.
+for _, case in ipairs(require("./shared/DeathRagdollCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			ragdoll = jointWriterSubject.load(
+				"src/shared/Eldoria/DeathRagdoll.luau",
+				{ Vector3 = roblox.Vector3 }
+			),
+			pose = movementPose,
+			CFrame = roblox.CFrame,
+			Vector3 = roblox.Vector3,
+			load = jointWriterSubject.load,
+			loadText = function(text: string, environment: any): any
+				return luau.load(text, { environment = environment, injectGlobals = true })()
+			end,
+			read = fs.readFile,
+		},
+	})
+end
 -- Movement 2a vendor SpeedModifier slot (fail open), loaded fresh per case.
 local speedModifierSource = fs.readFile("src/shared/SurvivorCore/systems/SpeedModifier.luau")
 for _, case in ipairs(require("./shared/SpeedModifierCases")) do

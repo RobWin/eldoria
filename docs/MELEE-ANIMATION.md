@@ -386,13 +386,16 @@ only remove their own layers. Without the module the writer is nil and the proce
   `writing = false`: trail markers and the end check still tick, nothing is written). A layer may remove itself
   inside its step.
 - `removeLayer` restores synchronously: each joint no other layer still holds gets its cached baseline written
-  once (if the writer wrote it) and its state is dropped. `destroy` removes all layers and disconnects; later
+  once (if the writer wrote it) and its state is dropped. Exception: while `Humanoid.Health <= 0` nothing is written
+  or restored, so a dead body keeps its last pose; `settle(joint, value)` is the one explicit write for the death
+  hand-over (see Death ragdoll). `destroy` removes all layers and disconnects; later
   calls return nil.
 
 Evidence: `tests/shared/CharacterJointWriterCases.luau` (Lune, fake joints, fake clock, fake PreSimulation). A
 frozen copy of the pre-refactor procedural code (origin/main d479e2a) runs side by side with the refactored
 `MeleeAnimator` + writer for every sword/axe step, three Animator rewrite patterns (every frame, never,
-alternating) and three event scripts (natural end, re-swing/cancel, death/removal/destroy) with
+alternating) and three event scripts (natural end, re-swing/cancel, cancel/removal/destroy; death differs on purpose
+since the ragdoll and has its own case) with
 `MoveDirection` toggling and `EvaluationThrottled` windows, plus an AnimationConstraint rig and missing
 optional/required joints; per frame the Transform of every joint, its write count, the trail state, the
 connection count and the send/default-slash counts must be identical. Writer unit cases cover baseline capture,
@@ -429,7 +432,7 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
   velocity above 2 studs/s, otherwise backward.
 - Length `clamp(1.8 * EldoriaDodgeDuration, 0.4, 0.6)`, i.e. 0.45 s, about 70 % turned when the 0.25 s dash ends. The
   roll is VISUAL ONLY and lasts longer than the 0.35 s i-frames: the end of the roll is not protected.
-- Health 0, character removal and leaving stop all layers. Replaced joints are resolved again; an incomplete body is
+- Health 0, character removal and leaving stop all layers; at Health 0 without restoring the upright pose. Replaced joints are resolved again; an incomplete body is
   retried on `DescendantAdded` (debounced). Bodies without the R15 leg joints are skipped.
 - Known limits: ground contact is exact at weight 1 over an unanimated body; an axe or overhead swing still pitches the root (up to 12 degrees) and tilts the feet; at partial weight (fading, walking)
   a walk, idle or melee pose below leaves a small offset (Lune: below 0.09 studs over the idle legs, 0.06 for the stance foot of a synthetic walking pose); a wide block shin dips slightly below the sole while crouching; a held blade is not part of the ground
@@ -441,6 +444,30 @@ Studio and re-measured after the fix (one local R15 AnimationConstraint avatar, 
 standing 0.02, crouched 0.02 to 0.05, crouch-walk median 0.00 and minimum -0.06 studs. One backward roll ran with the
 dash, within about 0.25 studs of the floor (measured before the fix). Not verified in Studio: remote players, other
 body scales and races, a swing while crouched, slopes, walls, death mid-roll, roll from crouch.
+
+## Death ragdoll (players)
+
+A dying player collapses from the pose it is in (standing, crouched, mid-roll) as a physics ragdoll. No animation
+assets, no gameplay change: loot, death drop and respawn stay in `hookDeath` and do not depend on handler order.
+
+- Rules: `src/shared/Eldoria/DeathRagdoll.luau`. Only the 15 R15 parts and their joints are changed (whitelist). The 14
+  AnimationConstraints except `Root` are disabled, the body's own BallSocketConstraints hold the limbs, the 15 parts
+  collide, the root part and held Tool parts do not, and linear speed is capped at 40 studs/s. Race outfit and
+  armor parts are untouched. R6, Motor6D rigs, a missing part or a missing/disabled ball socket: nothing is changed.
+- Server (`EldoriaDeathRagdoll.server.luau`): `BreakJointsOnDeath = false` and the rules above on `Humanoid.Died`; it
+  replicates to everyone, including characters that existed before the script started.
+- Client (`EldoriaDeathRagdoll.client.luau`): `Root` has no ball socket and stays enabled, but crouch and roll drive its
+  Transform. The owner releases the limbs, sets `Root.Transform` to identity and moves `HumanoidRootPart` to
+  `pelvis * C1 * C0^-1`, so the pelvis stays where it was. Other clients only clear their local `Root` offset.
+- `applyRace` returns early for a dead Humanoid, and again after the description yield: no refill, no rebuild.
+- Known limits: other clients clear the `Root` offset before the owner's moved root part arrives, so a crouched or
+  rolling remote body can jump by that offset for about one round trip. A character that dies while
+  `ApplyDescriptionResetAsync` is running may get new, enabled joints and then does not go limp.
+
+Evidence: `tests/shared/DeathRagdollCases.luau` (Lune, fake rigs) and the dead-character case in
+`CharacterJointWriterCases`. A server-side Studio spike with the same property changes collapsed and lay stable within
+1 s. NOT verified in Studio with this code: the two scripts, the owner hand-over while crouched or mid-roll, how it looks
+to a second player, race bodies and armor, slopes and walls, respawn afterwards.
 
 ## Authority: hitDelay, not the marker
 
