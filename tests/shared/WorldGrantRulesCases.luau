@@ -182,10 +182,10 @@ local cases: { Case } = {
 			end
 			local created = string.find(server, "local grantItemFunc = Instance.new(", 1, true)
 			check(lastBoot > 0 and created and created > lastBoot, "bridge after the boot checks")
-			-- One BindableFunction more than before (EldoriaGetInventory + EldoriaGrantItem in the server).
+			-- EldoriaGetInventory, EldoriaGrantItem and EldoriaGetWeaponTooltip.
 			check(
-				count(server, 'Instance.new("BindableFunction")') == 2,
-				"server creates two BindableFunctions"
+				count(server, 'Instance.new("BindableFunction")') == 3,
+				"server creates three BindableFunctions"
 			)
 			check(not string.find(server, "CooldownGate", 1, true), "CooldownGate stays out of EldoriaServer")
 		end,

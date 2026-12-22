@@ -63,6 +63,8 @@ local expected = {
 	"src/server/CodeWeaponVisual.luau",
 	"src/server/WeaponLoot.luau",
 	"tests/shared/WeaponLootCases.luau",
+	"src/server/WeaponInstances.luau",
+	"tests/shared/WeaponInstancesCases.luau",
 	"src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau",
 	"src/server/InventoryCommands.luau",
 	"src/server/EquipmentOwner.luau",

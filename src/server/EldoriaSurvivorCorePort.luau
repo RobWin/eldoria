@@ -68,6 +68,7 @@ local equipmentVisuals = nil -- S5b: EquipmentVisuals controller (display only),
 
 local combatStarted = false
 local Mobs = nil -- vendor systems/Mobs module table after startCombat()
+local Combat = nil -- vendor systems/Combat module table after startCombat()
 
 local craftingStarted = false
 local Crafting = nil -- vendor systems/Crafting module table after startCrafting()
@@ -294,6 +295,7 @@ function Port.startCombat()
 			end
 		end)
 		Mobs = mobs
+		Combat = combat
 	end)
 	if not ok then
 		warn("[Eldoria] SurvivorCore combat failed to start: " .. tostring(err))
@@ -301,6 +303,16 @@ function Port.startCombat()
 	end
 	combatStarted = true
 	print("[Eldoria] SurvivorCore combat online (Layer 2: Mobs + Combat, melee only).")
+	return true
+end
+
+-- Installs the per-instance melee damage resolver fn(player, tool, def, itemId) -> number? in vendor Combat
+-- (nil or junk keeps the definition damage). Returns false before Port.startCombat succeeded.
+function Port.setWeaponResolver(fn)
+	if not combatStarted or Combat == nil or type(fn) ~= "function" then
+		return false
+	end
+	Combat.setWeaponResolver(fn)
 	return true
 end
 

@@ -23,6 +23,8 @@ local Remotes = ReplicatedStorage.Eldoria.Remotes
 local TelemetryHub = require(script.Parent.TelemetryHub)
 local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
 local WeaponLoot = require(script.Parent.WeaponLoot)
+local ItemRules = require(script.Parent.ItemRules)
+local WeaponInstances = require(script.Parent.WeaponInstances)
 
 -- Rows that enemies may drop. Invalid content disables weapon drops (reported) instead of granting it.
 local weaponDropRows = WeaponDefs.rows
@@ -61,6 +63,52 @@ if not SurvivorCorePort.startHarvesting() then
 end
 
 local inventories = {} -- [player] = {itemId = count}
+
+-- Session-only weapon instances (docs/WEAPON-ITEMS.md): rolled rarity/damage/condition per owned WeaponDefs unit,
+-- derived from a per-server salt that never leaves this script. Bad rarity weights disable the layer (reported);
+-- every weapon then keeps its definition damage.
+local weaponRules, weaponStore = nil, nil
+do
+	local rules, problems = WeaponInstances.new({ itemRules = ItemRules, rows = WeaponDefs.rows })
+	if rules then
+		local rng = Random.new()
+		-- 53 random bits from two draws that each fit a 32-bit integer.
+		local salt = rng:NextInteger(0, 2 ^ 26 - 1) * 2 ^ 27 + rng:NextInteger(0, 2 ^ 27 - 1)
+		weaponRules, weaponStore = rules, rules.newStore(salt, ItemData.Get)
+	else
+		warn("[Eldoria] weapon instances disabled: " .. table.concat(problems, "; "))
+	end
+end
+
+-- Records follow the owned counts. Never throws (it runs inside every inventory sync).
+local function ensureWeaponInstances(player, counts)
+	if weaponStore == nil then
+		return
+	end
+	local ok, err = pcall(weaponStore.ensureOwned, player, player.UserId, counts)
+	if not ok then
+		warn("[Eldoria] weapon instances failed for " .. player.Name .. ": " .. tostring(err))
+	end
+end
+
+-- Melee damage of the best owned instance of the held item; nil = definition damage. Server state only: neither the
+-- Tool nor its attributes are read (one Tool per itemId, so the item id is enough).
+if
+	weaponStore
+	and not SurvivorCorePort.setWeaponResolver(function(player, _tool, _def, itemId)
+		local record = weaponStore.bestFor(player, itemId)
+		local resolved = record and weaponRules.resolve(record, ItemData.Get(itemId))
+		return resolved and resolved.damage
+	end)
+then
+	warn("[Eldoria] weapon resolver not installed: weapons use their definition damage.")
+end
+
+-- Tooltip payload of the best owned instance (plain data) or nil. Server only; the client transport is issue #93.
+local function getTooltip(player, itemId)
+	local record = weaponStore and weaponStore.bestFor(player, itemId)
+	return record and weaponRules.tooltip(record, ItemData.Get(itemId), WeaponDefs.byId[itemId])
+end
 local chestOpened = {} -- [userId] = true
 
 -- G2b-2b-3a: value that did not fit (enemy loot remainder, quest payout.missing, the load path of
@@ -154,6 +202,7 @@ end
 local function syncInventory(player, force)
 	local inv = inventories[player]
 	if inv then
+		ensureWeaponInstances(player, inv)
 		-- Layer 4A: the deferred inventory:changed flush skips this projection now.
 		SurvivorCorePort.notePushed(player, inv)
 		Remotes.SyncInventory:FireClient(player, inv)
@@ -421,6 +470,12 @@ local function makeToolInstance(player, itemId)
 	-- SurvivorCore Combat resolves the weapon def from _ItemId (vendor Combat.luau:80).
 	tool:SetAttribute("_ItemId", itemId)
 	tool:SetAttribute("Damage", data.Damage or 5)
+	if weaponRow and weaponStore and inventories[player] then
+		-- Display only (the resolver never reads it): rarity of the best instance when the Tool is made.
+		ensureWeaponInstances(player, SurvivorCorePort.projection(player))
+		local best = weaponStore.bestFor(player, itemId)
+		tool:SetAttribute("Rarity", best and best.rarity)
+	end
 	tool:SetAttribute("HarvestBonus", data.HarvestBonus or 0)
 	tool.ToolTip = data.Description
 
@@ -1413,6 +1468,17 @@ local getInvFunc = Instance.new("BindableFunction")
 getInvFunc.Name = "EldoriaGetInventory"
 getInvFunc.Parent = ServerStorage
 
+-- Weapon tooltip data for server code (issue #93 decides how it reaches the client; no remote here).
+local getTooltipFunc = Instance.new("BindableFunction")
+getTooltipFunc.Name = "EldoriaGetWeaponTooltip"
+getTooltipFunc.OnInvoke = function(player, itemId)
+	if typeof(player) ~= "Instance" or not player:IsA("Player") or type(itemId) ~= "string" then
+		return nil
+	end
+	return getTooltip(player, itemId)
+end
+getTooltipFunc.Parent = ServerStorage
+
 local setInvEvent = Instance.new("BindableEvent")
 setInvEvent.Name = "EldoriaSetInventory"
 setInvEvent.Parent = ServerStorage
@@ -2004,6 +2070,9 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	inventories[player] = nil
 	SurvivorCorePort.forget(player)
+	if weaponStore then
+		weaponStore.releasePlayer(player)
+	end
 	inventoryCommands.forget(player)
 	lastPushedRev[player] = nil
 	chestOpened[player.UserId] = nil
