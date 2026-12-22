@@ -1360,6 +1360,47 @@
       "collision": "none (foliage never collides)",
       "notes": "Next to lava; use as transition between rock and ash."
     },
+    "env-veg-ember-crystal": {
+      "group": "props",
+      "sheet": "ash",
+      "role": "accent",
+      "realms": [
+        "orc"
+      ],
+      "biome": "ashlands lava margins, volcanic rim",
+      "densityPer100x100": [
+        1,
+        5
+      ],
+      "scaleRange": [
+        0.8,
+        1.6
+      ],
+      "maxSlopeDeg": 50,
+      "ground": "ash, cooled lava, rock",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-ashlands-lava-crust-rock",
+        "env-ashlands-obsidian-shards",
+        "env-veg-ember-crust",
+        "env-ashlands-basalt-columns"
+      ],
+      "baseDimensionsStuds": [
+        6.596,
+        6.529,
+        4.739
+      ],
+      "baseHeightStuds": 4.739,
+      "heightRangeStuds": [
+        3.8,
+        7.6
+      ],
+      "trianglesLod0": 212,
+      "trianglesLod1": 116,
+      "trianglesLod2": 84,
+      "collision": "none (foliage never collides)",
+      "notes": "Natural prop; no collision."
+    },
     "env-veg-ember-thorn-a": {
       "group": "shrubs",
       "sheet": "ash",
@@ -2036,6 +2077,48 @@
       "collision": "none (foliage never collides)",
       "notes": "Loose drifts."
     },
+    "env-veg-giant-lumen-tree": {
+      "group": "trees",
+      "sheet": "lumen",
+      "role": "landmark",
+      "realms": [
+        "elf"
+      ],
+      "biome": "silverwood heart, elven city grounds",
+      "densityPer100x100": [
+        0,
+        1
+      ],
+      "scaleRange": [
+        0.9,
+        1.1
+      ],
+      "maxSlopeDeg": 15,
+      "ground": "grass or moss on flat ground",
+      "minSpacingStuds": 110,
+      "clusterWith": [
+        "env-veg-silver-roots",
+        "env-veg-glow-moss",
+        "env-veg-moonbell",
+        "env-veg-spore-cap-a",
+        "env-veg-moonstone-crystal"
+      ],
+      "baseDimensionsStuds": [
+        76.594,
+        69.9,
+        77.214
+      ],
+      "baseHeightStuds": 77.214,
+      "heightRangeStuds": [
+        69.5,
+        84.9
+      ],
+      "trianglesLod0": 3420,
+      "trianglesLod1": 1538,
+      "trianglesLod2": 991,
+      "collision": "trunk-only separate GLB",
+      "notes": "Landmark; hand-place, 150+ studs apart; keep other canopy trees 50+ studs away. Wider than the 64-stud streaming extent (waived)."
+    },
     "env-veg-glow-fern": {
       "group": "ground",
       "sheet": "lumen",
@@ -2688,6 +2771,90 @@
       "collision": "none (foliage never collides)",
       "notes": "Good evergreen understory under spruce."
     },
+    "env-veg-ice-crystal-a": {
+      "group": "props",
+      "sheet": "frost",
+      "role": "accent",
+      "realms": [
+        "dwarf"
+      ],
+      "biome": "ironpeak crags, caves, snow line",
+      "densityPer100x100": [
+        1,
+        5
+      ],
+      "scaleRange": [
+        0.8,
+        1.6
+      ],
+      "maxSlopeDeg": 50,
+      "ground": "rock, scree, snow",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-greenvale-rock-a",
+        "env-greenvale-rock-b",
+        "env-veg-lichen-patch",
+        "env-veg-snow-pile-a",
+        "env-veg-mountain-pine-a-snow"
+      ],
+      "baseDimensionsStuds": [
+        6.997,
+        6.439,
+        4.087
+      ],
+      "baseHeightStuds": 4.087,
+      "heightRangeStuds": [
+        3.3,
+        6.5
+      ],
+      "trianglesLod0": 188,
+      "trianglesLod1": 92,
+      "trianglesLod2": 68,
+      "collision": "none (foliage never collides)",
+      "notes": "Natural prop; no collision."
+    },
+    "env-veg-ice-crystal-b": {
+      "group": "props",
+      "sheet": "frost",
+      "role": "accent",
+      "realms": [
+        "dwarf"
+      ],
+      "biome": "ironpeak crags, caves, snow line",
+      "densityPer100x100": [
+        1,
+        5
+      ],
+      "scaleRange": [
+        0.8,
+        1.6
+      ],
+      "maxSlopeDeg": 50,
+      "ground": "rock, scree, snow",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-greenvale-rock-a",
+        "env-greenvale-rock-b",
+        "env-veg-lichen-patch",
+        "env-veg-snow-pile-a",
+        "env-veg-mountain-pine-a-snow"
+      ],
+      "baseDimensionsStuds": [
+        6.789,
+        6.254,
+        4.349
+      ],
+      "baseHeightStuds": 4.349,
+      "heightRangeStuds": [
+        3.5,
+        7.0
+      ],
+      "trianglesLod0": 236,
+      "trianglesLod1": 116,
+      "trianglesLod2": 84,
+      "collision": "none (foliage never collides)",
+      "notes": "Natural prop; no collision."
+    },
     "env-veg-ivy-a": {
       "group": "ground",
       "sheet": "base",
@@ -3220,6 +3387,47 @@
       "trianglesLod2": 316,
       "collision": "none (foliage never collides)",
       "notes": "Carpets under trees."
+    },
+    "env-veg-moonstone-crystal": {
+      "group": "props",
+      "sheet": "lumen",
+      "role": "accent",
+      "realms": [
+        "elf"
+      ],
+      "biome": "silverwood shrines, glades, roots",
+      "densityPer100x100": [
+        0,
+        3
+      ],
+      "scaleRange": [
+        0.8,
+        1.6
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "grass, moss, rock",
+      "minSpacingStuds": 14,
+      "clusterWith": [
+        "env-veg-glow-moss",
+        "env-veg-spore-cap-a",
+        "env-veg-silver-roots",
+        "env-veg-heart-tree"
+      ],
+      "baseDimensionsStuds": [
+        6.332,
+        6.461,
+        4.4
+      ],
+      "baseHeightStuds": 4.4,
+      "heightRangeStuds": [
+        3.5,
+        7.0
+      ],
+      "trianglesLod0": 212,
+      "trianglesLod1": 116,
+      "trianglesLod2": 84,
+      "collision": "none (foliage never collides)",
+      "notes": "Natural prop; no collision."
     },
     "env-veg-moss-patch": {
       "group": "ground",
@@ -4484,6 +4692,86 @@
       "trianglesLod2": 48,
       "collision": "none (foliage never collides)",
       "notes": "Base layer above the tree line."
+    },
+    "env-veg-snow-pile-a": {
+      "group": "props",
+      "sheet": "frost",
+      "role": "groundcover",
+      "realms": [
+        "dwarf"
+      ],
+      "biome": "ironpeak snow fields, passes",
+      "densityPer100x100": [
+        2,
+        10
+      ],
+      "scaleRange": [
+        0.8,
+        1.8
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "snow, gravel, rock",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-veg-mountain-pine-a-snow",
+        "env-veg-ice-crystal-a",
+        "env-veg-snow-grass-a"
+      ],
+      "baseDimensionsStuds": [
+        19.646,
+        14.303,
+        3.513
+      ],
+      "baseHeightStuds": 3.513,
+      "heightRangeStuds": [
+        2.8,
+        6.3
+      ],
+      "trianglesLod0": 60,
+      "trianglesLod1": 60,
+      "trianglesLod2": 60,
+      "collision": "none (foliage never collides)",
+      "notes": "Drifts around trunks and rocks."
+    },
+    "env-veg-snow-pile-b": {
+      "group": "props",
+      "sheet": "frost",
+      "role": "groundcover",
+      "realms": [
+        "dwarf"
+      ],
+      "biome": "ironpeak snow fields, passes",
+      "densityPer100x100": [
+        2,
+        10
+      ],
+      "scaleRange": [
+        0.8,
+        1.8
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "snow, gravel, rock",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-veg-mountain-pine-a-snow",
+        "env-veg-ice-crystal-a",
+        "env-veg-snow-grass-a"
+      ],
+      "baseDimensionsStuds": [
+        19.207,
+        13.949,
+        3.296
+      ],
+      "baseHeightStuds": 3.296,
+      "heightRangeStuds": [
+        2.6,
+        5.9
+      ],
+      "trianglesLod0": 60,
+      "trianglesLod1": 60,
+      "trianglesLod2": 60,
+      "collision": "none (foliage never collides)",
+      "notes": "Drifts around trunks and rocks."
     },
     "env-veg-spirit-lily": {
       "group": "flowers",

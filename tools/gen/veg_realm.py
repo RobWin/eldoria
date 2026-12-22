@@ -75,6 +75,25 @@ def alpine_cushion(vm, lod):
             P.dome(vm, c + V((0, 0, 0.014)), 0.012, 0.012, 5, 8)
 
 
+def crystals(vm, lod, seed, sw, n, R, hmin, hmax):
+    """Cluster of upright pointed hexagonal crystals (flat palette colours) on a small rock mound."""
+    rnd = random.Random(seed)
+    P.mound(vm, V((0, 0, -0.02)), R * 1.15, 0.12, rnd, "bark dead", (0, 0, 1, 1), W, 0, 0.2)
+    for i in range(n if lod == 0 else max(3, n // 2)):
+        a, r = rnd.uniform(0, 6.28), R * math.sqrt(rnd.uniform(0.0, 1.0)) * 0.9
+        h = rnd.uniform(hmin, hmax) * (1.0 - 0.35 * r / R)
+        rad = h * rnd.uniform(0.13, 0.2)
+        prof = [(0.0, -0.06), (rad, 0.0), (rad * 1.05, h * 0.62), (0.0, h)]
+        VL.lathe(vm, prof, 6 if lod < 2 else 4, V((math.cos(a) * r, math.sin(a) * r, 0)), "palette", T.swatch(4, sw[i % len(sw)]), "cyl", jit(rnd, W, 0.1),
+                 rot=rnd.uniform(0, 6))
+
+
+def snow_pile(vm, lod, seed):
+    rnd = random.Random(seed)
+    for x, y, Rr, h in ((0.0, 0.0, 1.1, 0.45), (0.9, 0.3, 0.65, 0.3), (-0.7, 0.5, 0.6, 0.28)):
+        P.mound(vm, V((x, y, -0.03)), Rr, h, rnd, "needles", (0, 0.5, 1, 1.0), W, 1 if lod < 2 else 0, 0.12)
+
+
 # ------------------------------------------------------------------ registry
 def registry():
     R = {}
@@ -195,4 +214,18 @@ def registry():
     add(_spec(f"{E}silver-roots", "Silver Root Patch", "elf", "lumen", G.render_roots, 1500, 1781, 1.6, 0.25))
     add(_spec(f"{E}starlight-vine-a", "Starlight Vine Wall Panel", "elf", "lumen", lambda vm, lod: G.render_ivy(vm, lod, 1791, "wall"), 1600, 1791, 2.0, 0.15))
     add(_spec(f"{E}starlight-vine-b", "Starlight Vine Hanging", "elf", "lumen", lambda vm, lod: G.render_ivy(vm, lod, 1793, "hang"), 1600, 1793, 2.0, 0.15))
+    # ---- natural props and giants (second pass)
+    for k, (sw, seed, n) in {"a": ([0, 10], 1801, 7), "b": ([10, 1, 0], 1803, 9)}.items():
+        add(_spec(f"{E}ice-crystal-{k}", f"Ice Crystal Cluster {k.upper()}", "dwarf", "frost", lambda vm, lod, sw=sw, seed=seed, n=n: crystals(vm, lod, seed, sw, n, 0.5, 0.35, 0.9),
+                  900, seed, 1.5, 0.1, 1.8))
+    add(_spec(f"{E}ember-crystal", "Ember Crystal Cluster", "orc", "ash", lambda vm, lod: crystals(vm, lod, 1811, [0, 1, 10], 8, 0.5, 0.3, 0.8), 900, 1811, 1.5, 0.1, 1.8))
+    add(_spec(f"{E}moonstone-crystal", "Moonstone Crystal Cluster", "elf", "lumen", lambda vm, lod: crystals(vm, lod, 1821, [0, 1, 2], 8, 0.5, 0.35, 0.9), 900, 1821, 1.5, 0.1, 1.8))
+    for k in ("a", "b"):
+        add(_spec(f"{E}snow-pile-{k}", f"Snow Pile {k.upper()}", "dwarf", "frost", lambda vm, lod, k=k: snow_pile(vm, lod, 1831 + ord(k)), 700, 1831 + ord(k), 2.0, 0.08, 2.0))
+    gl = TR.oak_params(seed=367, h=12.0, tr0=1.7, tr1=0.5, flare=0.9, taper=0.5, nlimbs=8, fork=0.42, rise=42, limb_len=5.2, crown_R=3.6, nleaves=40, leaf_len=1.1,
+                       roots=9, wobble=0.35, lean=(0.5, 0.3, 0), leaders=[(0.6, 0.6, 52, 6.0)], cells=["leaf light", "leaf oak"], tints=[W, W], bark="bark oak",
+                       core=0.72, shell=0.72)
+    gs = _spec(f"{E}giant-lumen-tree", "Giant Lumen Tree", "elf", "lumen", lambda vm, lod: TR.render_broadleaf(vm, gl, lod), 3800, 367, 8.0, 0.4, 1.25, collide=TR.trunk_hull(gl))
+    gs["allow_wide"] = True
+    add(gs)
     return R

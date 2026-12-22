@@ -121,3 +121,18 @@ g("silver-roots", "ground", "silver-roots", E, "silverwood tree bases", "Silver 
 for k, ds in {"a": "wall panel, four vines, 2.5 m", "b": "hanging vines from a ledge at 2 m"}.items():
     g(f"starlight-vine-{k}", "ground", f"starlight-vine-{k}", E, "elven walls, arches, tree trunks", f"Starlight vine ({ds}): mint leaves on silver stems, facing -Y.", (0, 4), (0.8, 1.4), 90,
       "vertical surfaces and ledges; orient by yaw", ["silverleaf-tree-a"], "wall-dressing", 6, "Place against walls or ledges; not freestanding.", cells=["leaf oak", "bark dead"], extra={"sheet": "lumen"})
+
+# ------------------------------------------------------------ second pass: props and giants
+for k, (c, seed) in {"a": ("pale ice blue and sky blue", 0), "b": ("sky blue, deep blue and ice white", 1)}.items():
+    g(f"ice-crystal-{k}", "props", f"ice-crystal-{k}", D, "ironpeak crags, caves, snow line", f"Ice crystal cluster {k.upper()}: pointed hexagonal crystals ({c}) on a small rock mound, flat colours.",
+      (1, 5), (0.8, 1.6), 50, "rock, scree, snow", ["rock-a", "rock-b", "lichen-patch", "snow-pile-a", "mountain-pine-a-snow"], "accent", 10, "Natural prop; no collision.", cells=["palette", "bark dead"], extra={"sheet": "frost"})
+g("ember-crystal", "props", "ember-crystal", O, "ashlands lava margins, volcanic rim", "Ember crystal cluster: orange, gold and amber crystals on a dark rock mound.", (1, 5), (0.8, 1.6), 50, "ash, cooled lava, rock",
+  ["lava-crust-rock", "obsidian-shards", "ember-crust", "basalt-columns"], "accent", 10, "Natural prop; no collision.", cells=["palette", "bark dead"], extra={"sheet": "ash"})
+g("moonstone-crystal", "props", "moonstone-crystal", E, "silverwood shrines, glades, roots", "Moonstone crystal cluster: cyan, violet and pink crystals on a mossy mound.", (0, 3), (0.8, 1.6), 40, "grass, moss, rock",
+  ["glow-moss", "spore-cap-a", "silver-roots", "heart-tree"], "accent", 14, "Natural prop; no collision.", cells=["palette", "bark dead"], extra={"sheet": "lumen"})
+for k in ("a", "b"):
+    g(f"snow-pile-{k}", "props", f"snow-pile-{k}", D, "ironpeak snow fields, passes", f"Snow pile {k.upper()}: three overlapping rounded drifts.", (2, 10), (0.8, 1.8), 40, "snow, gravel, rock",
+      ["mountain-pine-a-snow", "ice-crystal-a", "snow-grass-a"], "groundcover", 6, "Drifts around trunks and rocks.", cells=["needles"], extra={"sheet": "frost"})
+g("giant-lumen-tree", "trees", "giant-lumen-tree", E, "silverwood heart, elven city grounds", "Giant lumen tree, about 75 studs: huge fluted silver trunk, buttress roots and a vast glowing crown.",
+  (0, 1), (0.9, 1.1), 15, "grass or moss on flat ground", ["silver-roots", "glow-moss", "moonbell", "spore-cap-a", "moonstone-crystal"], "landmark", 110,
+  "Landmark; hand-place, 150+ studs apart; keep other canopy trees 50+ studs away. Wider than the 64-stud streaming extent (waived).", cells=["bark oak", "leaf light", "leaf oak"], extra={"sheet": "lumen"})
