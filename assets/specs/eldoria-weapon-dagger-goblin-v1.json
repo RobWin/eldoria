@@ -6,18 +6,19 @@
   "arsenalId": "G05",
   "arsenalTargetM": 0.364,
   "arsenalLengthStuds": 1.3,
-  "totalLengthM": 0.48,
-  "totalLengthStuds": 1.714,
-  "arsenalLengthDeltaM": 0.116,
-  "arsenalLengthDeltaStuds": 0.414,
+  "totalLengthM": 0.39,
+  "totalLengthStuds": 1.393,
+  "arsenalLengthDeltaM": 0.026,
+  "arsenalLengthDeltaStuds": 0.093,
   "arsenalNote": "arsenalLengthStuds comes from the per-variant arsenalTargetM; totalLength* is the built mesh",
+  "ownerDecision": "owner 2026-12-22: keep the arsenal lengths (1.3-1.8 studs), do not lengthen to 2.2; the task text said about 2.2 studs; accepted tolerance +/-0.30 studs against the arsenal row",
   "status": "wip - model built locally, not uploaded, not imported in Studio",
   "approval": "candidate - not uploaded",
   "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
   "gearSourceId": null,
   "gearIdNote": "no GEAR id assigned (none invented)",
   "source": "assets/source/eldoria-weapon-dagger-goblin-v1.blend",
-  "sourceSha256": "b970e73c6aa81a6f8854e6e554e9d4fda7e62f9340a80485cf7ddb801a0ad368",
+  "sourceSha256": "d0431513c09c78fd313a2e89cf51fe8cb7fce2698a08d4382a01cca17648062c",
   "generator": "tools/gen/build_dagger_arsenal.py",
   "generatorParams": "PARAMS['eldoria-weapon-dagger-goblin-v1'] in the generator",
   "sharedModule": "tools/gen/weapon_bake_lib.py (committed library; dagger materials are registered by the generator, recipes derived from the library steel/bone/hide recipes and scaled)",
@@ -27,11 +28,11 @@
   "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
   "origin": "grip (build convention: middle of the grip at the Blender origin)",
   "symmetric": false,
-  "triangles": 1900,
-  "vertexCount": 962,
+  "triangles": 1964,
+  "vertexCount": 994,
   "maxTriangles": 3000,
   "triangleCapNote": "3000: weapon budget per AMENDMENTS 5 (owner to confirm)",
-  "meshSha256": "c17dd9e86a80faf7cd85f1dace7ec10f344e03d694715bbdc551afebf4a49cd2",
+  "meshSha256": "f45465faf97bb8a91085fda282d9902615fe73254ce68c959a99984301809b41",
   "geometryDeterministic": true,
   "materialNames": [
     "Goblin | rusty iron",
@@ -47,12 +48,12 @@
   "albedoMedians": {
     "Goblin | rusty iron": {
       "medianRGB": [
-        109,
-        74,
-        51
+        107,
+        76,
+        54
       ],
-      "medianGray": 77,
-      "samples": 4856
+      "medianGray": 79,
+      "samples": 5112
     },
     "Goblin | scrap iron": {
       "medianRGB": [
@@ -81,7 +82,7 @@
   },
   "scaling": {
     "geometricEdgeBevelM": 0.0022,
-    "bladeWidthM": 0.0501,
+    "bladeWidthM": 0.0474,
     "bevelRule": "geometric edge bevel ~8-9% of the blade width, never below 0.0015 m",
     "nodeBevelRadiusM": {
       "Goblin | rusty iron": 0.0008,
@@ -100,15 +101,15 @@
     ],
     "bboxMax": [
       0.0107,
-      0.411,
-      0.0301
+      0.321,
+      0.0274
     ],
-    "lengthM": 0.48,
-    "lengthStuds": 1.714,
-    "guardAxisSpanM": 0.0501,
+    "lengthM": 0.39,
+    "lengthStuds": 1.393,
+    "guardAxisSpanM": 0.0474,
     "thicknessM": 0.0215,
     "trianglesPerMaterial": {
-      "Goblin | rusty iron": 1214,
+      "Goblin | rusty iron": 1278,
       "Goblin | scrap iron": 258,
       "Goblin | rag cord": 428
     }
@@ -117,39 +118,39 @@
     "uvLayers": [
       "UVMap"
     ],
-    "triangles": 1900,
+    "triangles": 1964,
     "loopsOutside0to1": 0,
     "degenerateUvTriangles": 0,
-    "islands": 36,
+    "islands": 35,
     "overlappingTrianglePairs": 0,
     "overlapsBetweenIslands": 0,
     "overlapsWithinIsland": 0,
-    "uvCoverage": 0.2963,
-    "surfaceAreaM2": 0.02912,
+    "uvCoverage": 0.3655,
+    "surfaceAreaM2": 0.0248,
     "texelDensityPxPerM": {
       "atSize": 1024,
-      "overall": 3266.5,
-      "islandMin": 2746.9,
-      "islandMedian": 3211.9,
-      "islandMax": 3406.1,
+      "overall": 3931.0,
+      "islandMin": 3426.0,
+      "islandMedian": 3907.8,
+      "islandMax": 4090.3,
       "perMaterial": {
-        "Goblin | rusty iron": 3307.1,
-        "Goblin | scrap iron": 3217.0,
-        "Goblin | rag cord": 3175.7
+        "Goblin | rusty iron": 3997.8,
+        "Goblin | scrap iron": 3869.6,
+        "Goblin | rag cord": 3815.0
       }
     },
-    "seamEdges": 415,
-    "seamLengthM": 2.0506,
+    "seamEdges": 422,
+    "seamLengthM": 1.8478,
     "openEdges": 0
   },
   "normalMapConvention": "OpenGL",
   "normalMapCheck": {
     "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
-    "samplesX": 515,
-    "agreeX": 508,
-    "samplesY": 458,
-    "agreeYOpenGL": 451,
-    "agreeYDirectX": 7,
+    "samplesX": 481,
+    "agreeX": 472,
+    "samplesY": 451,
+    "agreeYOpenGL": 443,
+    "agreeYDirectX": 8,
     "pass": true,
     "flatTexel": {
       "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
@@ -160,90 +161,90 @@
         {
           "material": "Goblin | rusty iron",
           "smooth": false,
-          "area": 8.88281938387081e-05,
+          "area": 9.450174547964707e-05,
           "texel": [
             128,
             128,
             255
           ],
-          "creaseDistM": 0.0053
+          "creaseDistM": 0.0036
         },
         {
           "material": "Goblin | rusty iron",
           "smooth": false,
-          "area": 8.88281938387081e-05,
+          "area": 9.450174547964707e-05,
           "texel": [
             128,
             128,
             255
           ],
-          "creaseDistM": 0.0053
+          "creaseDistM": 0.0036
         },
         {
           "material": "Goblin | rusty iron",
           "smooth": false,
-          "area": 8.878731750883162e-05,
+          "area": 9.447942284168676e-05,
           "texel": [
             128,
             128,
             255
           ],
-          "creaseDistM": 0.003
+          "creaseDistM": 0.0036
         },
         {
           "material": "Goblin | rusty iron",
           "smooth": false,
-          "area": 8.878731750883162e-05,
+          "area": 9.447942284168676e-05,
           "texel": [
             128,
             128,
             255
           ],
-          "creaseDistM": 0.003
+          "creaseDistM": 0.0036
         },
         {
           "material": "Goblin | rusty iron",
           "smooth": false,
-          "area": 6.296566425589845e-05,
+          "area": 9.191453864332289e-05,
           "texel": [
             128,
             128,
             255
           ],
-          "creaseDistM": 0.0033
+          "creaseDistM": 0.0054
         },
         {
           "material": "Goblin | rusty iron",
           "smooth": false,
-          "area": 6.296566425589845e-05,
+          "area": 9.191453864332289e-05,
           "texel": [
             128,
             128,
             255
           ],
-          "creaseDistM": 0.0033
+          "creaseDistM": 0.0054
         },
         {
           "material": "Goblin | rusty iron",
           "smooth": false,
-          "area": 6.293924525380135e-05,
+          "area": 9.185470116790384e-05,
           "texel": [
             128,
             128,
             255
           ],
-          "creaseDistM": 0.0042
+          "creaseDistM": 0.0031
         },
         {
           "material": "Goblin | rusty iron",
           "smooth": false,
-          "area": 6.293924525380135e-05,
+          "area": 9.185470116790384e-05,
           "texel": [
             128,
             128,
             255
           ],
-          "creaseDistM": 0.0042
+          "creaseDistM": 0.0031
         }
       ],
       "worstDeviation": 0,
@@ -251,14 +252,14 @@
     }
   },
   "metalnessCheck": {
-    "texels0": 754319,
-    "texels255": 294257,
+    "texels0": 706484,
+    "texels255": 342092,
     "nonBinaryTexels": 0,
     "nonBinaryNotAtBorder": 0,
     "perMaterialTriangleCentroidMatchesTable": {
       "Goblin | rusty iron": {
-        "match": 1214,
-        "of": 1214
+        "match": 1278,
+        "of": 1278
       },
       "Goblin | scrap iron": {
         "match": 258,
@@ -285,16 +286,16 @@
   },
   "determinism": {
     "bakeA": {
-      "colour": "af70835d5e7f1497b9b7b5bdb5bf4297b92fb77524d54faab6a3e94ff67788f2",
-      "normal": "5ffa13dcc00574e2bb7a30ae59384f003269fe353a13eb2a5756cb03b141e8f2",
-      "roughness": "f4fd029a8b801cc36a0b7a9c25cfd3a30ddf4013ea86e0c3e77d09e051830e7b",
-      "metalness": "f5d952a7e290d38693a055b579a74b633405ed8aba1d855a778c26dc84054b2c"
+      "colour": "d21a9b6cbcfab57cbf13a1379b23bc69bfd61bc7dcfe8c52b819fb843f45e998",
+      "normal": "06c4e2c5035498239a5a2c37275793ad10b8f6925e7dae741fdf691dbed71d7b",
+      "roughness": "d06627af9f831139108c054e86b9623b834aa0cf8ff9a13bb2c0b6ccf46f40f2",
+      "metalness": "b0d5e54f5db23979c8cd9ff86ac22f8fefd24e751d152f4f61e820a5ecf2d294"
     },
     "bakeB": {
-      "colour": "af70835d5e7f1497b9b7b5bdb5bf4297b92fb77524d54faab6a3e94ff67788f2",
-      "normal": "5ffa13dcc00574e2bb7a30ae59384f003269fe353a13eb2a5756cb03b141e8f2",
-      "roughness": "f4fd029a8b801cc36a0b7a9c25cfd3a30ddf4013ea86e0c3e77d09e051830e7b",
-      "metalness": "f5d952a7e290d38693a055b579a74b633405ed8aba1d855a778c26dc84054b2c"
+      "colour": "d21a9b6cbcfab57cbf13a1379b23bc69bfd61bc7dcfe8c52b819fb843f45e998",
+      "normal": "06c4e2c5035498239a5a2c37275793ad10b8f6925e7dae741fdf691dbed71d7b",
+      "roughness": "d06627af9f831139108c054e86b9623b834aa0cf8ff9a13bb2c0b6ccf46f40f2",
+      "metalness": "b0d5e54f5db23979c8cd9ff86ac22f8fefd24e751d152f4f61e820a5ecf2d294"
     },
     "identical": true
   },
@@ -311,7 +312,7 @@
       "channels": 3,
       "alpha": false,
       "colourSpace": "sRGB",
-      "sha256": "af70835d5e7f1497b9b7b5bdb5bf4297b92fb77524d54faab6a3e94ff67788f2",
+      "sha256": "d21a9b6cbcfab57cbf13a1379b23bc69bfd61bc7dcfe8c52b819fb843f45e998",
       "tracked": false
     },
     {
@@ -326,7 +327,7 @@
       "channels": 3,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "5ffa13dcc00574e2bb7a30ae59384f003269fe353a13eb2a5756cb03b141e8f2",
+      "sha256": "06c4e2c5035498239a5a2c37275793ad10b8f6925e7dae741fdf691dbed71d7b",
       "tracked": false
     },
     {
@@ -341,7 +342,7 @@
       "channels": 1,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "f4fd029a8b801cc36a0b7a9c25cfd3a30ddf4013ea86e0c3e77d09e051830e7b",
+      "sha256": "d06627af9f831139108c054e86b9623b834aa0cf8ff9a13bb2c0b6ccf46f40f2",
       "tracked": false
     },
     {
@@ -356,7 +357,7 @@
       "channels": 1,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "f5d952a7e290d38693a055b579a74b633405ed8aba1d855a778c26dc84054b2c",
+      "sha256": "b0d5e54f5db23979c8cd9ff86ac22f8fefd24e751d152f4f61e820a5ecf2d294",
       "tracked": false
     }
   ],
@@ -371,29 +372,29 @@
     "edgeAxisNote": "curved dagger: the convex belly/edge faces build +Z = raw +Y (asserted: raw +Y side larger); tip assert and bbox prediction stay active",
     "gripOffsetStuds": [
       0.0,
-      -0.018,
-      0.611
+      -0.013,
+      0.45
     ],
     "gripOffsetNote": "grip point in the RENDERED part frame (x, z, -y) relative to the bbox centre, studs; PREDICTED from frames() (importer centres the part on its bbox), no gate",
-    "gripFromPommelEndFraction": 0.144,
+    "gripFromPommelEndFraction": 0.177,
     "gripNote": "The melee session's dagger pitch/gripPos is their data and UNVERIFIED against this model."
   },
   "gripOffsetStuds": [
     0.0,
-    -0.018,
-    0.611
+    -0.013,
+    0.45
   ],
   "expectedMeshSize": {
     "rawImporterStuds": [
       2.148,
-      5.011,
-      48.0
+      4.74,
+      39.0
     ],
     "rawImporterNote": "raw FBX bbox size in cm per raw axis (x, y, z); the Studio importer reads cm as studs (28x too big)",
     "targetStuds": [
       0.077,
-      0.179,
-      1.714
+      0.169,
+      1.393
     ],
     "targetNote": "exported bbox size in metres / 0.28 per raw axis (x, y, z)",
     "requiredImportScale": 0.0357,
@@ -415,31 +416,31 @@
     "bboxMax": {
       "m": [
         0.0107,
-        0.0301,
-        0.411
+        0.0274,
+        0.321
       ],
       "studs": [
         0.038,
-        0.108,
-        1.468
+        0.098,
+        1.146
       ]
     },
     "bboxCentre": {
       "m": [
         0.0,
-        0.0051,
-        0.171
+        0.0037,
+        0.126
       ],
       "studs": [
         0.0,
-        0.018,
-        0.611
+        0.013,
+        0.45
       ]
     },
     "sizeStuds": [
       0.077,
-      0.179,
-      1.714
+      0.169,
+      1.393
     ],
     "points": {
       "grip": {
@@ -457,13 +458,13 @@
       "tip": {
         "m": [
           0.0,
-          -0.012,
-          0.411
+          -0.009,
+          0.321
         ],
         "studs": [
           0.0,
-          -0.043,
-          1.468
+          -0.032,
+          1.146
         ]
       },
       "pommelEnd": {
@@ -519,73 +520,73 @@
       "grip": {
         "m": [
           0.0,
-          -0.0051,
-          -0.171
+          -0.0037,
+          -0.126
         ],
         "studs": [
           0.0,
-          -0.018,
-          -0.611
+          -0.013,
+          -0.45
         ]
       },
       "tip": {
         "m": [
           0.0,
-          -0.0171,
-          0.24
+          -0.0127,
+          0.195
         ],
         "studs": [
           0.0,
-          -0.061,
-          0.857
+          -0.045,
+          0.696
         ]
       },
       "pommelEnd": {
         "m": [
           0.0,
-          -0.0051,
-          -0.24
+          -0.0037,
+          -0.195
         ],
         "studs": [
           0.0,
-          -0.018,
-          -0.857
+          -0.013,
+          -0.696
         ]
       },
       "guardCentre": {
         "m": [
           0.0,
-          -0.0051,
-          -0.121
+          -0.0037,
+          -0.076
         ],
         "studs": [
           0.0,
-          -0.018,
-          -0.432
+          -0.013,
+          -0.271
         ]
       },
       "gripLowEnd": {
         "m": [
           0.0,
-          -0.0051,
-          -0.214
+          -0.0037,
+          -0.169
         ],
         "studs": [
           0.0,
-          -0.018,
-          -0.764
+          -0.013,
+          -0.604
         ]
       },
       "gripHighEnd": {
         "m": [
           0.0,
-          -0.0051,
-          -0.128
+          -0.0037,
+          -0.083
         ],
         "studs": [
           0.0,
-          -0.018,
-          -0.457
+          -0.013,
+          -0.296
         ]
       }
     }
@@ -595,42 +596,42 @@
       "m": [
         -0.0107,
         -0.02,
-        -0.411
+        -0.321
       ],
       "studs": [
         -0.038,
         -0.071,
-        -1.468
+        -1.146
       ]
     },
     "bboxMax": {
       "m": [
         0.0107,
-        0.0301,
+        0.0274,
         0.069
       ],
       "studs": [
         0.038,
-        0.108,
+        0.098,
         0.246
       ]
     },
     "bboxCentre": {
       "m": [
         0.0,
-        0.0051,
-        -0.171
+        0.0037,
+        -0.126
       ],
       "studs": [
         0.0,
-        0.018,
-        -0.611
+        0.013,
+        -0.45
       ]
     },
     "sizeStuds": [
       0.077,
-      0.179,
-      1.714
+      0.169,
+      1.393
     ],
     "points": {
       "grip": {
@@ -648,13 +649,13 @@
       "tip": {
         "m": [
           0.0,
-          -0.012,
-          -0.411
+          -0.009,
+          -0.321
         ],
         "studs": [
           0.0,
-          -0.043,
-          -1.468
+          -0.032,
+          -1.146
         ]
       },
       "pommelEnd": {
@@ -710,73 +711,73 @@
       "grip": {
         "m": [
           0.0,
-          -0.0051,
-          0.171
+          -0.0037,
+          0.126
         ],
         "studs": [
           0.0,
-          -0.018,
-          0.611
+          -0.013,
+          0.45
         ]
       },
       "tip": {
         "m": [
           0.0,
-          -0.0171,
-          -0.24
+          -0.0127,
+          -0.195
         ],
         "studs": [
           0.0,
-          -0.061,
-          -0.857
+          -0.045,
+          -0.696
         ]
       },
       "pommelEnd": {
         "m": [
           0.0,
-          -0.0051,
-          0.24
+          -0.0037,
+          0.195
         ],
         "studs": [
           0.0,
-          -0.018,
-          0.857
+          -0.013,
+          0.696
         ]
       },
       "guardCentre": {
         "m": [
           0.0,
-          -0.0051,
-          0.121
+          -0.0037,
+          0.076
         ],
         "studs": [
           0.0,
-          -0.018,
-          0.432
+          -0.013,
+          0.271
         ]
       },
       "gripLowEnd": {
         "m": [
           0.0,
-          -0.0051,
-          0.214
+          -0.0037,
+          0.169
         ],
         "studs": [
           0.0,
-          -0.018,
-          0.764
+          -0.013,
+          0.604
         ]
       },
       "gripHighEnd": {
         "m": [
           0.0,
-          -0.0051,
-          0.128
+          -0.0037,
+          0.083
         ],
         "studs": [
           0.0,
-          -0.018,
-          0.457
+          -0.013,
+          0.296
         ]
       }
     },
@@ -785,7 +786,7 @@
   "exports": {
     "vertexColourFbx": {
       "path": "assets/export/handoff/eldoria-weapon-dagger-goblin-v1/eldoria-weapon-dagger-goblin-v1.fbx",
-      "sha256": "624f59025579d51b470b8c8243280d798726188ad22a967b9a2e8a4a79ab63e7",
+      "sha256": "df8363ee6ea3fe7c977de63c9cd98c721fe782d4ef592ff5b7eec2f06008ee27",
       "check": {
         "models": [
           "Handle"
@@ -807,25 +808,25 @@
         ],
         "rawBboxMaxCm": [
           1.074,
-          3.011,
-          41.1
+          2.74,
+          32.1
         ],
-        "rawMaxZ": 41.1,
-        "rawMaxY": 3.011,
+        "rawMaxZ": 32.1,
+        "rawMaxY": 2.74,
         "rawMinY": -2.0,
-        "expectedHeadRawZ": 41.1,
-        "expectedEdgeRawY": 3.011,
+        "expectedHeadRawZ": 32.1,
+        "expectedEdgeRawY": 2.74,
         "symmetric": false,
         "edgeAssert": "raw max y is the larger side (+Y) and == expected",
         "bboxWorstDeviationM": 0.0,
-        "rawVertexSha256": "dd30748ad02da3ac380aa6a1d47feafe68c75141c38d658c899246f58faf8c95",
+        "rawVertexSha256": "a1f0a6b99b50c139cbea95494427115b42a8aa853d79c98607327e538d1ea71e",
         "errors": [],
         "pass": true
       }
     },
     "texturedFbx": {
       "path": "assets/export/handoff/eldoria-weapon-dagger-goblin-v1/eldoria-weapon-dagger-goblin-v1-textured.fbx",
-      "sha256": "a96505913f919ed38bfee6e34d20d2c2e4a299ff5c87b7c4edd425679428409d",
+      "sha256": "4b198f624fedd3007994bead29d06f034d3a09310cea3d4e63943a8524231537",
       "check": {
         "models": [
           "Handle"
@@ -845,18 +846,18 @@
         ],
         "rawBboxMaxCm": [
           1.074,
-          3.011,
-          41.1
+          2.74,
+          32.1
         ],
-        "rawMaxZ": 41.1,
-        "rawMaxY": 3.011,
+        "rawMaxZ": 32.1,
+        "rawMaxY": 2.74,
         "rawMinY": -2.0,
-        "expectedHeadRawZ": 41.1,
-        "expectedEdgeRawY": 3.011,
+        "expectedHeadRawZ": 32.1,
+        "expectedEdgeRawY": 2.74,
         "symmetric": false,
         "edgeAssert": "raw max y is the larger side (+Y) and == expected",
         "bboxWorstDeviationM": 0.0,
-        "rawVertexSha256": "dd30748ad02da3ac380aa6a1d47feafe68c75141c38d658c899246f58faf8c95",
+        "rawVertexSha256": "a1f0a6b99b50c139cbea95494427115b42a8aa853d79c98607327e538d1ea71e",
         "errors": [],
         "pass": true
       }
@@ -889,8 +890,8 @@
       ],
       "tip": [
         0.0,
-        0.411,
-        -0.012
+        0.321,
+        -0.009
       ],
       "pommelEnd": [
         0.0,
@@ -949,10 +950,11 @@
     "uploaded": false
   },
   "testStatus": {
-    "mise run doctor": "not runnable here (mise 2026.12.4 is older than the 2026.12.14 mise.toml requires; not updated)",
-    "mise run test:assets": "not runnable here (same mise version gate)",
-    "node --test tests/glb.test.mjs": "see the stage report (run after the build, not part of the generator)",
-    "assets prepare": "skipped (it would overwrite the textured previews)"
+    "mise run doctor": "NOT RUN (mise 2026.12.4 is older than the 2026.12.14 mise.toml requires; the owner updates mise himself, then these are re-run)",
+    "mise run test:assets": "NOT RUN (same mise version gate)",
+    "mise run assets prepare <id>": "NOT RUN (same mise version gate; builds used Blender 5.3.1 called directly, mise.toml pins 5.2.5)",
+    "node --test tests/glb.test.mjs": "5/5 passed earlier, but that suite contains no dagger asset: it says nothing about these models",
+    "generator assertions": "per build: DAGGER_OK = double-bake determinism, UV, flat-texel/sign/metalness map checks, FBX tip + bbox asserts"
   },
   "notVerified": [
     "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",

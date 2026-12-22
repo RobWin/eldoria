@@ -3,21 +3,22 @@
   "kind": "WEAPON",
   "name": "Bandit working knife v1",
   "category": "weapon",
-  "arsenalId": "B04",
-  "arsenalTargetM": 0.476,
-  "arsenalLengthStuds": 1.7,
+  "arsenalId": "B11",
+  "arsenalTargetM": null,
+  "arsenalLengthStuds": "none",
   "totalLengthM": 0.616,
   "totalLengthStuds": 2.2,
-  "arsenalLengthDeltaM": 0.14,
-  "arsenalLengthDeltaStuds": 0.5,
+  "arsenalLengthDeltaM": "none",
+  "arsenalLengthDeltaStuds": "none",
   "arsenalNote": "arsenalLengthStuds comes from the per-variant arsenalTargetM; totalLength* is the built mesh",
+  "ownerDecision": "owner 2026-12-22: keep the arsenal lengths (1.3-1.8 studs), do not lengthen to 2.2; the task text said about 2.2 studs; accepted tolerance +/-0.30 studs against the arsenal row",
   "status": "wip - model built locally, not uploaded, not imported in Studio",
   "approval": "candidate - not uploaded",
   "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
   "gearSourceId": null,
   "gearIdNote": "no GEAR id assigned (none invented)",
   "source": "assets/source/eldoria-weapon-dagger-bandit-v1.blend",
-  "sourceSha256": "33a88482f66d62ade8ea134f833708b2c359d962c468feb623c428885a52e050",
+  "sourceSha256": "3ba152b0f27aeabb1ba01ba9cd05353ec68179938758159dd52ff3d1a8015eda",
   "generator": "tools/gen/build_dagger_arsenal.py",
   "generatorParams": "PARAMS['eldoria-weapon-dagger-bandit-v1'] in the generator",
   "sharedModule": "tools/gen/weapon_bake_lib.py (committed library; dagger materials are registered by the generator, recipes derived from the library steel/bone/hide recipes and scaled)",
@@ -785,7 +786,7 @@
   "exports": {
     "vertexColourFbx": {
       "path": "assets/export/handoff/eldoria-weapon-dagger-bandit-v1/eldoria-weapon-dagger-bandit-v1.fbx",
-      "sha256": "cff8caa90cfc637f2f487543f00b890ec62c42a00d0188d70d21522b39940821",
+      "sha256": "141ee76d68ae6c71bb687f8ec43767f62b1dc1797546a3dcbfdd16a9ba900ab3",
       "check": {
         "models": [
           "Handle"
@@ -825,7 +826,7 @@
     },
     "texturedFbx": {
       "path": "assets/export/handoff/eldoria-weapon-dagger-bandit-v1/eldoria-weapon-dagger-bandit-v1-textured.fbx",
-      "sha256": "9709f2b7980af1a5ad52f9519e76b4f97bf10fc06414a4c55e4fe9ce8c763478",
+      "sha256": "c1db867a640a83e0d57c54bcff4bd8619bc576b4d076a2b418b8517feae65c11",
       "check": {
         "models": [
           "Handle"
@@ -949,10 +950,11 @@
     "uploaded": false
   },
   "testStatus": {
-    "mise run doctor": "not runnable here (mise 2026.12.4 is older than the 2026.12.14 mise.toml requires; not updated)",
-    "mise run test:assets": "not runnable here (same mise version gate)",
-    "node --test tests/glb.test.mjs": "see the stage report (run after the build, not part of the generator)",
-    "assets prepare": "skipped (it would overwrite the textured previews)"
+    "mise run doctor": "NOT RUN (mise 2026.12.4 is older than the 2026.12.14 mise.toml requires; the owner updates mise himself, then these are re-run)",
+    "mise run test:assets": "NOT RUN (same mise version gate)",
+    "mise run assets prepare <id>": "NOT RUN (same mise version gate; builds used Blender 5.3.1 called directly, mise.toml pins 5.2.5)",
+    "node --test tests/glb.test.mjs": "5/5 passed earlier, but that suite contains no dagger asset: it says nothing about these models",
+    "generator assertions": "per build: DAGGER_OK = double-bake determinism, UV, flat-texel/sign/metalness map checks, FBX tip + bbox asserts"
   },
   "notVerified": [
     "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",

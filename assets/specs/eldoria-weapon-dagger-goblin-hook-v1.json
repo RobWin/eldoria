@@ -1,0 +1,977 @@
+{
+  "id": "eldoria-weapon-dagger-goblin-hook-v1",
+  "kind": "WEAPON",
+  "name": "Goblin hook knife v1",
+  "category": "weapon",
+  "arsenalId": "G04",
+  "arsenalTargetM": 0.42,
+  "arsenalLengthStuds": 1.5,
+  "totalLengthM": 0.42,
+  "totalLengthStuds": 1.5,
+  "arsenalLengthDeltaM": 0.0,
+  "arsenalLengthDeltaStuds": 0.0,
+  "arsenalNote": "arsenalLengthStuds comes from the per-variant arsenalTargetM; totalLength* is the built mesh",
+  "ownerDecision": "owner 2026-12-22: keep the arsenal lengths (1.3-1.8 studs), do not lengthen to 2.2; the task text said about 2.2 studs; accepted tolerance +/-0.30 studs against the arsenal row",
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": null,
+  "gearIdNote": "no GEAR id assigned (none invented)",
+  "source": "assets/source/eldoria-weapon-dagger-goblin-hook-v1.blend",
+  "sourceSha256": "a71a27a6aac507223409c665e41c38b663276a0ec6e9bab2ddd214531274e3ac",
+  "generator": "tools/gen/build_dagger_arsenal.py",
+  "generatorParams": "PARAMS['eldoria-weapon-dagger-goblin-hook-v1'] in the generator",
+  "sharedModule": "tools/gen/weapon_bake_lib.py (committed library; dagger materials are registered by the generator, recipes derived from the library steel/bone/hide recipes and scaled)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels (concept boards not read, rule LS-5)",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build convention: middle of the grip at the Blender origin)",
+  "symmetric": false,
+  "triangles": 956,
+  "vertexCount": 490,
+  "maxTriangles": 3000,
+  "triangleCapNote": "3000: weapon budget per AMENDMENTS 5 (owner to confirm)",
+  "meshSha256": "d8ca2815eb093686ef9c3d46545fa95550b9b14e88ba1ed3bb2e78b1e926762c",
+  "geometryDeterministic": true,
+  "materialNames": [
+    "Goblin | rusty iron",
+    "Goblin | scrap iron",
+    "Undead | grave bone"
+  ],
+  "metalness": {
+    "Goblin | rusty iron": 1.0,
+    "Goblin | scrap iron": 1.0,
+    "Undead | grave bone": 0.0
+  },
+  "metalnessNote": "metal 1, leather/wood 0 (binary map)",
+  "albedoMedians": {
+    "Goblin | rusty iron": {
+      "medianRGB": [
+        111,
+        75,
+        51
+      ],
+      "medianGray": 79,
+      "samples": 1528
+    },
+    "Goblin | scrap iron": {
+      "medianRGB": [
+        71,
+        65,
+        60
+      ],
+      "medianGray": 66,
+      "samples": 656
+    },
+    "Undead | grave bone": {
+      "medianRGB": [
+        139,
+        127,
+        88
+      ],
+      "medianGray": 118,
+      "samples": 1640
+    }
+  },
+  "albedoNote": "sampled median of the baked colour map per material (centroid + 3 interior points per triangle); steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
+  "roughness": {
+    "Goblin | rusty iron": 0.5,
+    "Goblin | scrap iron": 0.38,
+    "Undead | grave bone": 0.7
+  },
+  "scaling": {
+    "geometricEdgeBevelM": 0.002,
+    "bladeWidthM": 0.069,
+    "bevelRule": "geometric edge bevel ~8-9% of the blade width, never below 0.0015 m",
+    "nodeBevelRadiusM": {
+      "Goblin | rusty iron": 0.0008,
+      "Goblin | scrap iron": 0.0016,
+      "Undead | grave bone": 0.0016
+    },
+    "nodeBevelRule": "<= 1/8 of the blade-face width (flat-texel / sign test)",
+    "recipeScaleK": 0.4,
+    "recipeScaleNote": "metre-absolute recipe radii (soft bevel, AO distances, bump distance, wrap pitch) x k; noise/hammer/grain frequencies / k, applied to the cleaver-sized library recipes"
+  },
+  "measure": {
+    "bboxMin": [
+      -0.0098,
+      -0.0725,
+      -0.017
+    ],
+    "bboxMax": [
+      0.0098,
+      0.3475,
+      0.052
+    ],
+    "lengthM": 0.42,
+    "lengthStuds": 1.5,
+    "guardAxisSpanM": 0.069,
+    "thicknessM": 0.0196,
+    "trianglesPerMaterial": {
+      "Goblin | rusty iron": 382,
+      "Goblin | scrap iron": 164,
+      "Undead | grave bone": 410
+    }
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 956,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 36,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.253,
+    "surfaceAreaM2": 0.02211,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 3464.0,
+      "islandMin": 2903.1,
+      "islandMedian": 3460.7,
+      "islandMax": 3641.3,
+      "perMaterial": {
+        "Goblin | rusty iron": 3507.5,
+        "Goblin | scrap iron": 3473.1,
+        "Undead | grave bone": 3396.2
+      }
+    },
+    "seamEdges": 302,
+    "seamLengthM": 2.2127,
+    "openEdges": 0
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 366,
+    "agreeX": 352,
+    "samplesY": 588,
+    "agreeYOpenGL": 581,
+    "agreeYDirectX": 7,
+    "pass": true,
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Goblin | rusty iron"
+      ],
+      "samples": [
+        {
+          "material": "Goblin | rusty iron",
+          "smooth": false,
+          "area": 9.738822700455785e-05,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0054
+        },
+        {
+          "material": "Goblin | rusty iron",
+          "smooth": false,
+          "area": 9.738821972860023e-05,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0054
+        },
+        {
+          "material": "Goblin | rusty iron",
+          "smooth": false,
+          "area": 9.738679364090785e-05,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0054
+        },
+        {
+          "material": "Goblin | rusty iron",
+          "smooth": false,
+          "area": 9.738679364090785e-05,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0054
+        },
+        {
+          "material": "Goblin | rusty iron",
+          "smooth": false,
+          "area": 9.738631342770532e-05,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0032
+        },
+        {
+          "material": "Goblin | rusty iron",
+          "smooth": false,
+          "area": 9.738631342770532e-05,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0032
+        },
+        {
+          "material": "Goblin | rusty iron",
+          "smooth": false,
+          "area": 9.738467633724213e-05,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0032
+        },
+        {
+          "material": "Goblin | rusty iron",
+          "smooth": false,
+          "area": 9.738467633724213e-05,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0032
+        }
+      ],
+      "worstDeviation": 0,
+      "pass": true
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 828849,
+    "texels255": 219727,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "perMaterialTriangleCentroidMatchesTable": {
+      "Goblin | rusty iron": {
+        "match": 382,
+        "of": 382
+      },
+      "Goblin | scrap iron": {
+        "match": 164,
+        "of": 164
+      },
+      "Undead | grave bone": {
+        "match": 410,
+        "of": 410
+      }
+    },
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "weapon_bake_lib.build_material with the dagger recipes (scratches/edge wear/AO; no emission)",
+    "noGlow": "no emissive/neon: baked colour only (honest gap vs the library neon accents)"
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "6108b0a8c2d66daf5c5f22def4308ba8f493e876d5499f508b8e48ce43fa5a4c",
+      "normal": "2978aef68ca2cebfe5a7907ddfe009404c240c8a02cdfaccfc9c69cf31923d4c",
+      "roughness": "7d1e0d8cf22116693730fb4e2a69a243f8a0f460755254da33347bbd9373d722",
+      "metalness": "147961d59ac29028c70bd15a3fba1f527312d76d98ce43a3dca8bc3b4dc18d61"
+    },
+    "bakeB": {
+      "colour": "6108b0a8c2d66daf5c5f22def4308ba8f493e876d5499f508b8e48ce43fa5a4c",
+      "normal": "2978aef68ca2cebfe5a7907ddfe009404c240c8a02cdfaccfc9c69cf31923d4c",
+      "roughness": "7d1e0d8cf22116693730fb4e2a69a243f8a0f460755254da33347bbd9373d722",
+      "metalness": "147961d59ac29028c70bd15a3fba1f527312d76d98ce43a3dca8bc3b4dc18d61"
+    },
+    "identical": true
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-goblin-hook-v1/eldoria-weapon-dagger-goblin-hook-v1_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "6108b0a8c2d66daf5c5f22def4308ba8f493e876d5499f508b8e48ce43fa5a4c",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-goblin-hook-v1/eldoria-weapon-dagger-goblin-hook-v1_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "2978aef68ca2cebfe5a7907ddfe009404c240c8a02cdfaccfc9c69cf31923d4c",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-goblin-hook-v1/eldoria-weapon-dagger-goblin-hook-v1_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "7d1e0d8cf22116693730fb4e2a69a243f8a0f460755254da33347bbd9373d722",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-goblin-hook-v1/eldoria-weapon-dagger-goblin-hook-v1_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "147961d59ac29028c70bd15a3fba1f527312d76d98ce43a3dca8bc3b4dc18d61",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "PREDICTED, provisional: only sword/axe holds exist in game (shared Rx(-70) grip); nothing is Studio-verified for this asset",
+    "buildFrame": "thickness build X, length build Y (tip +Y), guard/edge axis build Z, grip middle at the origin",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z')",
+    "exportedAxes": "build (x, y, z) -> exported FBX (-x, z, y): tip on raw +Z (asserted), flats +/-X",
+    "predictedRenderedAxes": "build (x, y, z) -> rendered part-local (x, z, -y): tip toward -Z, guard axis Y, flats +/-X, pommel toward +Z",
+    "tipAxisExported": "+Z",
+    "tipAxisPredictedRendered": "-Z",
+    "edgeAxisNote": "curved dagger: the convex belly/edge faces build +Z = raw +Y (asserted: raw +Y side larger); tip assert and bbox prediction stay active",
+    "gripOffsetStuds": [
+      0.0,
+      -0.063,
+      0.491
+    ],
+    "gripOffsetNote": "grip point in the RENDERED part frame (x, z, -y) relative to the bbox centre, studs; PREDICTED from frames() (importer centres the part on its bbox), no gate",
+    "gripFromPommelEndFraction": 0.173,
+    "gripNote": "The melee session's dagger pitch/gripPos is their data and UNVERIFIED against this model."
+  },
+  "gripOffsetStuds": [
+    0.0,
+    -0.063,
+    0.491
+  ],
+  "expectedMeshSize": {
+    "rawImporterStuds": [
+      1.956,
+      6.9,
+      42.0
+    ],
+    "rawImporterNote": "raw FBX bbox size in cm per raw axis (x, y, z); the Studio importer reads cm as studs (28x too big)",
+    "targetStuds": [
+      0.07,
+      0.246,
+      1.5
+    ],
+    "targetNote": "exported bbox size in metres / 0.28 per raw axis (x, y, z)",
+    "requiredImportScale": 0.0357,
+    "requiredImportScaleNote": "1/28 (UNVERIFIED in Studio)"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0098,
+        -0.017,
+        -0.0725
+      ],
+      "studs": [
+        -0.035,
+        -0.061,
+        -0.259
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0098,
+        0.052,
+        0.3475
+      ],
+      "studs": [
+        0.035,
+        0.186,
+        1.241
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0175,
+        0.1375
+      ],
+      "studs": [
+        0.0,
+        0.063,
+        0.491
+      ]
+    },
+    "sizeStuds": [
+      0.07,
+      0.246,
+      1.5
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.052,
+          0.3475
+        ],
+        "studs": [
+          0.0,
+          0.186,
+          1.241
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.0725
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.259
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.048
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.171
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.0425
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.152
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.0425
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.152
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          -0.0175,
+          -0.1375
+        ],
+        "studs": [
+          0.0,
+          -0.063,
+          -0.491
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0345,
+          0.21
+        ],
+        "studs": [
+          0.0,
+          0.123,
+          0.75
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          -0.0175,
+          -0.21
+        ],
+        "studs": [
+          0.0,
+          -0.063,
+          -0.75
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          -0.0175,
+          -0.0895
+        ],
+        "studs": [
+          0.0,
+          -0.063,
+          -0.32
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          -0.0175,
+          -0.18
+        ],
+        "studs": [
+          0.0,
+          -0.063,
+          -0.643
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          -0.0175,
+          -0.095
+        ],
+        "studs": [
+          0.0,
+          -0.063,
+          -0.339
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0098,
+        -0.017,
+        -0.3475
+      ],
+      "studs": [
+        -0.035,
+        -0.061,
+        -1.241
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0098,
+        0.052,
+        0.0725
+      ],
+      "studs": [
+        0.035,
+        0.186,
+        0.259
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0175,
+        -0.1375
+      ],
+      "studs": [
+        0.0,
+        0.063,
+        -0.491
+      ]
+    },
+    "sizeStuds": [
+      0.07,
+      0.246,
+      1.5
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.052,
+          -0.3475
+        ],
+        "studs": [
+          0.0,
+          0.186,
+          -1.241
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.0725
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.259
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.048
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.171
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.0425
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.152
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.0425
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.152
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          -0.0175,
+          0.1375
+        ],
+        "studs": [
+          0.0,
+          -0.063,
+          0.491
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0345,
+          -0.21
+        ],
+        "studs": [
+          0.0,
+          0.123,
+          -0.75
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          -0.0175,
+          0.21
+        ],
+        "studs": [
+          0.0,
+          -0.063,
+          0.75
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          -0.0175,
+          0.0895
+        ],
+        "studs": [
+          0.0,
+          -0.063,
+          0.32
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          -0.0175,
+          0.18
+        ],
+        "studs": [
+          0.0,
+          -0.063,
+          0.643
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          -0.0175,
+          0.095
+        ],
+        "studs": [
+          0.0,
+          -0.063,
+          0.339
+        ]
+      }
+    },
+    "note": "prediction only"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-dagger-goblin-hook-v1/eldoria-weapon-dagger-goblin-hook-v1.fbx",
+      "sha256": "33b2f9711948261c2a37d2ff0a0f7709e834ae05b55ef54030a0c2812e623860",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Goblin | rusty iron",
+          "Goblin | scrap iron",
+          "Undead | grave bone"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 3,
+        "rawBboxMinCm": [
+          -0.978,
+          -1.7,
+          -7.25
+        ],
+        "rawBboxMaxCm": [
+          0.978,
+          5.2,
+          34.75
+        ],
+        "rawMaxZ": 34.75,
+        "rawMaxY": 5.2,
+        "rawMinY": -1.7,
+        "expectedHeadRawZ": 34.75,
+        "expectedEdgeRawY": 5.2,
+        "symmetric": false,
+        "edgeAssert": "raw max y is the larger side (+Y) and == expected",
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "bc05a9c3a42dad51d8c4fe20b3752ee9c32118fbf18a040d569131371278c1bb",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-dagger-goblin-hook-v1/eldoria-weapon-dagger-goblin-hook-v1-textured.fbx",
+      "sha256": "d50c2f9832cd35097a3f908dcb79353e5124a59e56d42e8f9a205b0ffbc49cad",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Goblin | rusty iron"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -0.978,
+          -1.7,
+          -7.25
+        ],
+        "rawBboxMaxCm": [
+          0.978,
+          5.2,
+          34.75
+        ],
+        "rawMaxZ": 34.75,
+        "rawMaxY": 5.2,
+        "rawMinY": -1.7,
+        "expectedHeadRawZ": 34.75,
+        "expectedEdgeRawY": 5.2,
+        "symmetric": false,
+        "edgeAssert": "raw max y is the larger side (+Y) and == expected",
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "bc05a9c3a42dad51d8c4fe20b3752ee9c32118fbf18a040d569131371278c1bb",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "baseColoursLinear": {
+      "Goblin | rusty iron": [
+        0.15,
+        0.117,
+        0.0648,
+        1.0
+      ],
+      "Goblin | scrap iron": [
+        0.0976,
+        0.0865,
+        0.0723,
+        1.0
+      ],
+      "Undead | grave bone": [
+        0.552,
+        0.4452,
+        0.1946,
+        1.0
+      ]
+    },
+    "buildPoints": {
+      "grip": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tip": [
+        0.0,
+        0.3475,
+        0.052
+      ],
+      "pommelEnd": [
+        0.0,
+        -0.0725,
+        0.0
+      ],
+      "guardCentre": [
+        0.0,
+        0.048,
+        0.0
+      ],
+      "gripLowEnd": [
+        0.0,
+        -0.0425,
+        0.0
+      ],
+      "gripHighEnd": [
+        0.0,
+        0.0425,
+        0.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot, no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-dagger-goblin-hook-v1/front.png",
+      "assets/previews/eldoria-weapon-dagger-goblin-hook-v1/side.png",
+      "assets/previews/eldoria-weapon-dagger-goblin-hook-v1/rear.png",
+      "assets/previews/eldoria-weapon-dagger-goblin-hook-v1/three-quarter.png",
+      "assets/previews/eldoria-weapon-dagger-goblin-hook-v1/icon-256.png",
+      "assets/previews/eldoria-weapon-dagger-goblin-hook-v1/icon-512.png",
+      "assets/previews/eldoria-weapon-dagger-goblin-hook-v1/flat-minus-x.png",
+      "assets/previews/eldoria-weapon-dagger-goblin-hook-v1/three-quarter-minus-x.png",
+      "assets/previews/eldoria-weapon-dagger-goblin-hook-v1/contact-sheet.png"
+    ],
+    "contactSheet": "assets/previews/eldoria-weapon-dagger-goblin-hook-v1/contact-sheet.png",
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "tracked": false
+  },
+  "icon": {
+    "pose": {
+      "spin": 90.0,
+      "tilt": 38.0
+    },
+    "script": "tools/gen/render_weapon_icon.py",
+    "outputDir": "assets/previews/icons/eldoria-weapon-dagger-goblin-hook-v1",
+    "command": "PYTHONDONTWRITEBYTECODE=1 blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/render_weapon_icon.py -- --fbx assets/export/handoff/eldoria-weapon-dagger-goblin-hook-v1/eldoria-weapon-dagger-goblin-hook-v1-textured.fbx --textures assets/export/textures/eldoria-weapon-dagger-goblin-hook-v1 --asset-id eldoria-weapon-dagger-goblin-hook-v1 --spin 90 --tilt 38",
+    "sizes": [
+      256,
+      128,
+      64
+    ],
+    "tracked": false,
+    "uploaded": false
+  },
+  "testStatus": {
+    "mise run doctor": "NOT RUN (mise 2026.12.4 is older than the 2026.12.14 mise.toml requires; the owner updates mise himself, then these are re-run)",
+    "mise run test:assets": "NOT RUN (same mise version gate)",
+    "mise run assets prepare <id>": "NOT RUN (same mise version gate; builds used Blender 5.3.1 called directly, mise.toml pins 5.2.5)",
+    "node --test tests/glb.test.mjs": "5/5 passed earlier, but that suite contains no dagger asset: it says nothing about these models",
+    "generator assertions": "per build: DAGGER_OK = double-bake determinism, UV, flat-texel/sign/metalness map checks, FBX tip + bbox asserts"
+  },
+  "notVerified": [
+    "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "melee grip fit"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "item template"
+  ],
+  "droppedOrNotModelled": [
+    "emission / glow",
+    "engraving",
+    "individual wire wrap or stitch geometry (ripple only)"
+  ]
+}

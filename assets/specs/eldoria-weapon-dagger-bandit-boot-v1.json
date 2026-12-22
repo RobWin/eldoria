@@ -1,0 +1,977 @@
+{
+  "id": "eldoria-weapon-dagger-bandit-boot-v1",
+  "kind": "WEAPON",
+  "name": "Bandit boot knife v1",
+  "category": "weapon",
+  "arsenalId": "B05",
+  "arsenalTargetM": 0.42,
+  "arsenalLengthStuds": 1.5,
+  "totalLengthM": 0.42,
+  "totalLengthStuds": 1.5,
+  "arsenalLengthDeltaM": 0.0,
+  "arsenalLengthDeltaStuds": 0.0,
+  "arsenalNote": "arsenalLengthStuds comes from the per-variant arsenalTargetM; totalLength* is the built mesh",
+  "ownerDecision": "owner 2026-12-22: keep the arsenal lengths (1.3-1.8 studs), do not lengthen to 2.2; the task text said about 2.2 studs; accepted tolerance +/-0.30 studs against the arsenal row",
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": null,
+  "gearIdNote": "no GEAR id assigned (none invented)",
+  "source": "assets/source/eldoria-weapon-dagger-bandit-boot-v1.blend",
+  "sourceSha256": "bb2d08f528ee964fd88da9162fa02207f5e07d5bda682b2b9f62e82a414da6e2",
+  "generator": "tools/gen/build_dagger_arsenal.py",
+  "generatorParams": "PARAMS['eldoria-weapon-dagger-bandit-boot-v1'] in the generator",
+  "sharedModule": "tools/gen/weapon_bake_lib.py (committed library; dagger materials are registered by the generator, recipes derived from the library steel/bone/hide recipes and scaled)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels (concept boards not read, rule LS-5)",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build convention: middle of the grip at the Blender origin)",
+  "symmetric": true,
+  "triangles": 1176,
+  "vertexCount": 598,
+  "maxTriangles": 3000,
+  "triangleCapNote": "3000: weapon budget per AMENDMENTS 5 (owner to confirm)",
+  "meshSha256": "881e13a5228a0ed4290e15604b9845fbf015ab7f7011ca3d70c00a655fe32f27",
+  "geometryDeterministic": true,
+  "materialNames": [
+    "Bandit | worn steel",
+    "Bandit | plain iron",
+    "Bandit | rag wrap"
+  ],
+  "metalness": {
+    "Bandit | worn steel": 1.0,
+    "Bandit | plain iron": 1.0,
+    "Bandit | rag wrap": 0.0
+  },
+  "metalnessNote": "metal 1, leather/wood 0 (binary map)",
+  "albedoMedians": {
+    "Bandit | worn steel": {
+      "medianRGB": [
+        90,
+        93,
+        97
+      ],
+      "medianGray": 93,
+      "samples": 1336
+    },
+    "Bandit | plain iron": {
+      "medianRGB": [
+        67,
+        63,
+        60
+      ],
+      "medianGray": 63,
+      "samples": 1144
+    },
+    "Bandit | rag wrap": {
+      "medianRGB": [
+        86,
+        79,
+        66
+      ],
+      "medianGray": 77,
+      "samples": 2224
+    }
+  },
+  "albedoNote": "sampled median of the baked colour map per material (centroid + 3 interior points per triangle); steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
+  "roughness": {
+    "Bandit | worn steel": 0.46,
+    "Bandit | plain iron": 0.55,
+    "Bandit | rag wrap": 0.85
+  },
+  "scaling": {
+    "geometricEdgeBevelM": 0.0024,
+    "bladeWidthM": 0.042,
+    "bevelRule": "geometric edge bevel ~8-9% of the blade width, never below 0.0015 m",
+    "nodeBevelRadiusM": {
+      "Bandit | worn steel": 0.0008,
+      "Bandit | plain iron": 0.0016,
+      "Bandit | rag wrap": 0.0016
+    },
+    "nodeBevelRule": "<= 1/8 of the blade-face width (flat-texel / sign test)",
+    "recipeScaleK": 0.4,
+    "recipeScaleNote": "metre-absolute recipe radii (soft bevel, AO distances, bump distance, wrap pitch) x k; noise/hammer/grain frequencies / k, applied to the cleaver-sized library recipes"
+  },
+  "measure": {
+    "bboxMin": [
+      -0.0092,
+      -0.057,
+      -0.021
+    ],
+    "bboxMax": [
+      0.0092,
+      0.363,
+      0.021
+    ],
+    "lengthM": 0.42,
+    "lengthStuds": 1.5,
+    "guardAxisSpanM": 0.042,
+    "thicknessM": 0.0185,
+    "trianglesPerMaterial": {
+      "Bandit | worn steel": 334,
+      "Bandit | plain iron": 286,
+      "Bandit | rag wrap": 556
+    }
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 1176,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 34,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.3213,
+    "surfaceAreaM2": 0.02571,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 3619.9,
+      "islandMin": 3069.1,
+      "islandMedian": 3590.4,
+      "islandMax": 3810.3,
+      "perMaterial": {
+        "Bandit | worn steel": 3634.0,
+        "Bandit | plain iron": 3604.7,
+        "Bandit | rag wrap": 3586.5
+      }
+    },
+    "seamEdges": 336,
+    "seamLengthM": 1.7711,
+    "openEdges": 0
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 211,
+    "agreeX": 207,
+    "samplesY": 222,
+    "agreeYOpenGL": 216,
+    "agreeYDirectX": 6,
+    "pass": true,
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Bandit | worn steel"
+      ],
+      "samples": [
+        {
+          "material": "Bandit | worn steel",
+          "smooth": false,
+          "area": 0.0001336178684141487,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.007
+        },
+        {
+          "material": "Bandit | worn steel",
+          "smooth": false,
+          "area": 0.0001336178684141487,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.007
+        },
+        {
+          "material": "Bandit | worn steel",
+          "smooth": false,
+          "area": 0.0001336178684141487,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.007
+        },
+        {
+          "material": "Bandit | worn steel",
+          "smooth": false,
+          "area": 0.0001336178684141487,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.007
+        },
+        {
+          "material": "Bandit | worn steel",
+          "smooth": false,
+          "area": 0.0001336167915724218,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.007
+        },
+        {
+          "material": "Bandit | worn steel",
+          "smooth": false,
+          "area": 0.0001336167915724218,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.007
+        },
+        {
+          "material": "Bandit | worn steel",
+          "smooth": false,
+          "area": 0.0001336167915724218,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.007
+        },
+        {
+          "material": "Bandit | worn steel",
+          "smooth": false,
+          "area": 0.0001336167915724218,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.007
+        }
+      ],
+      "worstDeviation": 0,
+      "pass": true
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 742375,
+    "texels255": 306201,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "perMaterialTriangleCentroidMatchesTable": {
+      "Bandit | worn steel": {
+        "match": 334,
+        "of": 334
+      },
+      "Bandit | plain iron": {
+        "match": 286,
+        "of": 286
+      },
+      "Bandit | rag wrap": {
+        "match": 556,
+        "of": 556
+      }
+    },
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "weapon_bake_lib.build_material with the dagger recipes (scratches/edge wear/AO; no emission)",
+    "noGlow": "no emissive/neon: baked colour only (honest gap vs the library neon accents)"
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "a259bd7222c5b53aa7a5c806b894fdbad01ac08e4fa0147e40a12af6be6e6f86",
+      "normal": "b66983ccce4f8cf7aabf048c101cab337cd4ba5a9806051641a6b6e0ed542180",
+      "roughness": "b5ce4de7ac5d66787fe2a8f7d1537119d4c5284ed16166d3aee00ea0f31ff5e3",
+      "metalness": "d660c719fc8c95a9a5b04dcc39ab10359e47bd171ba4c0d3f7596dd6e42b2e38"
+    },
+    "bakeB": {
+      "colour": "a259bd7222c5b53aa7a5c806b894fdbad01ac08e4fa0147e40a12af6be6e6f86",
+      "normal": "b66983ccce4f8cf7aabf048c101cab337cd4ba5a9806051641a6b6e0ed542180",
+      "roughness": "b5ce4de7ac5d66787fe2a8f7d1537119d4c5284ed16166d3aee00ea0f31ff5e3",
+      "metalness": "d660c719fc8c95a9a5b04dcc39ab10359e47bd171ba4c0d3f7596dd6e42b2e38"
+    },
+    "identical": true
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-bandit-boot-v1/eldoria-weapon-dagger-bandit-boot-v1_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "a259bd7222c5b53aa7a5c806b894fdbad01ac08e4fa0147e40a12af6be6e6f86",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-bandit-boot-v1/eldoria-weapon-dagger-bandit-boot-v1_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "b66983ccce4f8cf7aabf048c101cab337cd4ba5a9806051641a6b6e0ed542180",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-bandit-boot-v1/eldoria-weapon-dagger-bandit-boot-v1_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "b5ce4de7ac5d66787fe2a8f7d1537119d4c5284ed16166d3aee00ea0f31ff5e3",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-dagger-bandit-boot-v1/eldoria-weapon-dagger-bandit-boot-v1_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "d660c719fc8c95a9a5b04dcc39ab10359e47bd171ba4c0d3f7596dd6e42b2e38",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "PREDICTED, provisional: only sword/axe holds exist in game (shared Rx(-70) grip); nothing is Studio-verified for this asset",
+    "buildFrame": "thickness build X, length build Y (tip +Y), guard/edge axis build Z, grip middle at the origin",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z')",
+    "exportedAxes": "build (x, y, z) -> exported FBX (-x, z, y): tip on raw +Z (asserted), flats +/-X",
+    "predictedRenderedAxes": "build (x, y, z) -> rendered part-local (x, z, -y): tip toward -Z, guard axis Y, flats +/-X, pommel toward +Z",
+    "tipAxisExported": "+Z",
+    "tipAxisPredictedRendered": "-Z",
+    "edgeAxisNote": "symmetric about the guard axis: the cleaver's edge-on-raw-+Y assert is replaced by raw max y == -(raw min y) within 0.01 cm; tip assert and bbox prediction stay active",
+    "gripOffsetStuds": [
+      0.0,
+      0.0,
+      0.546
+    ],
+    "gripOffsetNote": "grip point in the RENDERED part frame (x, z, -y) relative to the bbox centre, studs; PREDICTED from frames() (importer centres the part on its bbox), no gate",
+    "gripFromPommelEndFraction": 0.136,
+    "gripNote": "The melee session's dagger pitch/gripPos is their data and UNVERIFIED against this model."
+  },
+  "gripOffsetStuds": [
+    0.0,
+    0.0,
+    0.546
+  ],
+  "expectedMeshSize": {
+    "rawImporterStuds": [
+      1.848,
+      4.2,
+      42.0
+    ],
+    "rawImporterNote": "raw FBX bbox size in cm per raw axis (x, y, z); the Studio importer reads cm as studs (28x too big)",
+    "targetStuds": [
+      0.066,
+      0.15,
+      1.5
+    ],
+    "targetNote": "exported bbox size in metres / 0.28 per raw axis (x, y, z)",
+    "requiredImportScale": 0.0357,
+    "requiredImportScaleNote": "1/28 (UNVERIFIED in Studio)"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0092,
+        -0.021,
+        -0.057
+      ],
+      "studs": [
+        -0.033,
+        -0.075,
+        -0.204
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0092,
+        0.021,
+        0.363
+      ],
+      "studs": [
+        0.033,
+        0.075,
+        1.296
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        0.153
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        0.546
+      ]
+    },
+    "sizeStuds": [
+      0.066,
+      0.15,
+      1.5
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          0.363
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.296
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.057
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.204
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.047
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.168
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.041
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.146
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.041
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.146
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.153
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.546
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          0.21
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.75
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.21
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.75
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.106
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.379
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.194
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.693
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.112
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.4
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0092,
+        -0.021,
+        -0.363
+      ],
+      "studs": [
+        -0.033,
+        -0.075,
+        -1.296
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0092,
+        0.021,
+        0.057
+      ],
+      "studs": [
+        0.033,
+        0.075,
+        0.204
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        -0.153
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        -0.546
+      ]
+    },
+    "sizeStuds": [
+      0.066,
+      0.15,
+      1.5
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.363
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.296
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.057
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.204
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.047
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.168
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.041
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.146
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.041
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.146
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.153
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.546
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.21
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.75
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.21
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.75
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.106
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.379
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.194
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.693
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.112
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.4
+        ]
+      }
+    },
+    "note": "prediction only"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-dagger-bandit-boot-v1/eldoria-weapon-dagger-bandit-boot-v1.fbx",
+      "sha256": "3b22cec8293ca1a48345b8bd1d055401d9e9af67ede1aac407315cab2c9d0835",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Bandit | worn steel",
+          "Bandit | plain iron",
+          "Bandit | rag wrap"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 3,
+        "rawBboxMinCm": [
+          -0.924,
+          -2.1,
+          -5.7
+        ],
+        "rawBboxMaxCm": [
+          0.924,
+          2.1,
+          36.3
+        ],
+        "rawMaxZ": 36.3,
+        "rawMaxY": 2.1,
+        "rawMinY": -2.1,
+        "expectedHeadRawZ": 36.3,
+        "expectedEdgeRawY": 2.1,
+        "symmetric": true,
+        "edgeAssert": "raw max y == -(raw min y) within 0.01 cm",
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "d22851e47a397a03e8df15e48c1a55b22dc2f8a3fc874751845465163d0786c6",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-dagger-bandit-boot-v1/eldoria-weapon-dagger-bandit-boot-v1-textured.fbx",
+      "sha256": "76c61c11f59a32dd30b4456e945ece4ba62c9bc8ec8db206615e93d49bd1637f",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Bandit | worn steel"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -0.924,
+          -2.1,
+          -5.7
+        ],
+        "rawBboxMaxCm": [
+          0.924,
+          2.1,
+          36.3
+        ],
+        "rawMaxZ": 36.3,
+        "rawMaxY": 2.1,
+        "rawMinY": -2.1,
+        "expectedHeadRawZ": 36.3,
+        "expectedEdgeRawY": 2.1,
+        "symmetric": true,
+        "edgeAssert": "raw max y == -(raw min y) within 0.01 cm",
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "d22851e47a397a03e8df15e48c1a55b22dc2f8a3fc874751845465163d0786c6",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "baseColoursLinear": {
+      "Bandit | worn steel": [
+        0.107,
+        0.117,
+        0.1329,
+        1.0
+      ],
+      "Bandit | plain iron": [
+        0.1022,
+        0.0931,
+        0.0802,
+        1.0
+      ],
+      "Bandit | rag wrap": [
+        0.1559,
+        0.1274,
+        0.0802,
+        1.0
+      ]
+    },
+    "buildPoints": {
+      "grip": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tip": [
+        0.0,
+        0.363,
+        0.0
+      ],
+      "pommelEnd": [
+        0.0,
+        -0.057,
+        0.0
+      ],
+      "guardCentre": [
+        0.0,
+        0.047,
+        0.0
+      ],
+      "gripLowEnd": [
+        0.0,
+        -0.041,
+        0.0
+      ],
+      "gripHighEnd": [
+        0.0,
+        0.041,
+        0.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot, no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-dagger-bandit-boot-v1/front.png",
+      "assets/previews/eldoria-weapon-dagger-bandit-boot-v1/side.png",
+      "assets/previews/eldoria-weapon-dagger-bandit-boot-v1/rear.png",
+      "assets/previews/eldoria-weapon-dagger-bandit-boot-v1/three-quarter.png",
+      "assets/previews/eldoria-weapon-dagger-bandit-boot-v1/icon-256.png",
+      "assets/previews/eldoria-weapon-dagger-bandit-boot-v1/icon-512.png",
+      "assets/previews/eldoria-weapon-dagger-bandit-boot-v1/flat-minus-x.png",
+      "assets/previews/eldoria-weapon-dagger-bandit-boot-v1/three-quarter-minus-x.png",
+      "assets/previews/eldoria-weapon-dagger-bandit-boot-v1/contact-sheet.png"
+    ],
+    "contactSheet": "assets/previews/eldoria-weapon-dagger-bandit-boot-v1/contact-sheet.png",
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "tracked": false
+  },
+  "icon": {
+    "pose": {
+      "spin": 90.0,
+      "tilt": 38.0
+    },
+    "script": "tools/gen/render_weapon_icon.py",
+    "outputDir": "assets/previews/icons/eldoria-weapon-dagger-bandit-boot-v1",
+    "command": "PYTHONDONTWRITEBYTECODE=1 blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/render_weapon_icon.py -- --fbx assets/export/handoff/eldoria-weapon-dagger-bandit-boot-v1/eldoria-weapon-dagger-bandit-boot-v1-textured.fbx --textures assets/export/textures/eldoria-weapon-dagger-bandit-boot-v1 --asset-id eldoria-weapon-dagger-bandit-boot-v1 --spin 90 --tilt 38",
+    "sizes": [
+      256,
+      128,
+      64
+    ],
+    "tracked": false,
+    "uploaded": false
+  },
+  "testStatus": {
+    "mise run doctor": "NOT RUN (mise 2026.12.4 is older than the 2026.12.14 mise.toml requires; the owner updates mise himself, then these are re-run)",
+    "mise run test:assets": "NOT RUN (same mise version gate)",
+    "mise run assets prepare <id>": "NOT RUN (same mise version gate; builds used Blender 5.3.1 called directly, mise.toml pins 5.2.5)",
+    "node --test tests/glb.test.mjs": "5/5 passed earlier, but that suite contains no dagger asset: it says nothing about these models",
+    "generator assertions": "per build: DAGGER_OK = double-bake determinism, UV, flat-texel/sign/metalness map checks, FBX tip + bbox asserts"
+  },
+  "notVerified": [
+    "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "melee grip fit"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "item template"
+  ],
+  "droppedOrNotModelled": [
+    "emission / glow",
+    "engraving",
+    "individual wire wrap or stitch geometry (ripple only)"
+  ]
+}
