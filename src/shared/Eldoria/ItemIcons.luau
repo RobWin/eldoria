@@ -64,9 +64,13 @@ ItemIcons.specs = {
 	IronSword = spec("blade", { 205, 212, 225 }, { 205, 170, 85 }),
 	ElderStaff = spec("staff", { 115, 90, 165 }, { 190, 150, 255 }),
 	Shortbow = spec("generic", { 150, 105, 60 }, { 215, 200, 165 }), -- generic until a bow icon exists
+	HuntingCrossbow = spec("generic", { 120, 85, 55 }, { 200, 205, 215 }), -- generic, like the bow
 
 	-- Ammunition (generic until an arrow icon exists)
 	Arrow = spec("generic", { 190, 160, 110 }, { 200, 205, 215 }),
+	WarArrow = spec("generic", { 150, 150, 160 }, { 220, 225, 235 }),
+	FireArrow = spec("generic", { 230, 120, 50 }, { 255, 205, 110 }),
+	CrossbowBolt = spec("generic", { 170, 140, 95 }, { 200, 205, 215 }),
 
 	-- Consumables
 	HealingSalve = spec("salve", { 225, 100, 100 }, { 120, 90, 60 }),

@@ -16,7 +16,7 @@ type Catalog = {
 type Case = { name: string, run: (Catalog) -> () }
 
 local WEAPON_TYPES: { [string]: boolean } =
-	{ sword = true, axe = true, bow = true, hammer = true, spear = true, dagger = true }
+	{ sword = true, axe = true, bow = true, crossbow = true, hammer = true, spear = true, dagger = true }
 
 local cases: { Case } = {
 	{
@@ -68,7 +68,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weaponType is only sword, axe, bow, hammer, spear or dagger, on tools only, and absent on pickaxe and staff",
+		name = "weaponType is only sword, axe, bow, crossbow, hammer, spear or dagger, on tools only, and absent on pickaxe and staff",
 		run = function(catalog)
 			for id, item in pairs(catalog.Items) do
 				if item.weaponType ~= nil then
@@ -80,6 +80,7 @@ local cases: { Case } = {
 			assert(catalog.Items.IronSword.weaponType == "sword", "IronSword is a sword")
 			assert(catalog.Items.StoneAxe.weaponType == "axe", "StoneAxe is an axe")
 			assert(catalog.Items.Shortbow.weaponType == "bow", "Shortbow is a bow")
+			assert(catalog.Items.HuntingCrossbow.weaponType == "crossbow", "HuntingCrossbow is a crossbow")
 			assert(catalog.Items.StonePickaxe.weaponType == nil, "pickaxe keeps toolslash")
 			assert(catalog.Items.ElderStaff.weaponType == nil, "staff keeps toolslash")
 		end,
@@ -91,10 +92,27 @@ local cases: { Case } = {
 			local arrow: any = catalog.Items.Arrow
 			assert(bow.weaponAmmo == "Arrow" and arrow.Type == "Ammo", "the bow names its one ammo item")
 			assert(bow.weaponMaxRange <= 300, "bow range bound")
-			for _, def in ipairs({ bow, arrow }) do
-				assert(def.toolType == nil and def.category == nil and def.onConsume == nil, def.Name)
-			end
-			for _, id in ipairs({ "Shortbow", "Arrow" }) do
+			local crossbow: any = catalog.Items.HuntingCrossbow
+			assert(crossbow.weaponAmmo == "CrossbowBolt", "the crossbow names its one ammo item")
+			assert(crossbow.weaponMaxRange <= 300, "crossbow range bound")
+			assert(crossbow.weaponDrawTime > bow.weaponDrawTime, "the crossbow is slower")
+			assert(crossbow.Damage > bow.Damage, "the crossbow hits harder")
+			for _, id in ipairs({
+				"Shortbow",
+				"HuntingCrossbow",
+				"Arrow",
+				"WarArrow",
+				"FireArrow",
+				"CrossbowBolt",
+			}) do
+				local def: any = catalog.Items[id]
+				assert(def.Type == (if def.weaponAmmo then "Tool" else "Ammo"), "type of " .. id)
+				assert(def.toolType == nil and def.category == nil and def.onConsume == nil, id)
+				assert(def.ammoMods == nil and def.weaponKind == nil, "no vendor or effect field on " .. id)
+				-- WarArrow and FireArrow stay unfireable until ammo selection exists.
+				if def.weaponAmmo then
+					assert(def.weaponAmmo == "Arrow" or def.weaponAmmo == "CrossbowBolt", "ammo of " .. id)
+				end
 				assert(catalog.Recipes[id] == nil, "no recipe yet for " .. id)
 				for product, recipe in pairs(catalog.Recipes) do
 					assert(recipe.Ingredients[id] == nil, id .. " is an ingredient of " .. product)
@@ -103,7 +121,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "twoHanded is a boolean on tools only and set on the staff and the placeholder bow",
+		name = "twoHanded is a boolean on tools only and set on the staff and the placeholder bows",
 		run = function(catalog)
 			for id, item in pairs(catalog.Items) do
 				local flag = (item :: any).twoHanded
@@ -114,6 +132,7 @@ local cases: { Case } = {
 			end
 			assert((catalog.Items.ElderStaff :: any).twoHanded == true, "staff is two-handed")
 			assert((catalog.Items.Shortbow :: any).twoHanded == true, "bow is two-handed (placeholder)")
+			assert((catalog.Items.HuntingCrossbow :: any).twoHanded == true, "crossbow is two-handed")
 			assert((catalog.Items.OldSword :: any).twoHanded == nil, "sword is one-handed")
 		end,
 	},
@@ -129,7 +148,7 @@ local cases: { Case } = {
 				assert(def.maxStack >= 1 and def.maxStack % 1 == 0, "maxStack " .. id)
 				assert(def.Type ~= "Tool" or def.maxStack == 1, "tool never stacks " .. id)
 			end
-			assert(count == 86, "86 item ids, got " .. count)
+			assert(count == 90, "90 item ids, got " .. count)
 			local expected: { [string]: { number } } = {
 				OldSword = { 2, 4, 1 },
 				WoodenSword = { 2, 4, 1 },
@@ -150,6 +169,10 @@ local cases: { Case } = {
 				BanditCoin = { 1, 1, 99 },
 				Shortbow = { 2, 4, 1 }, -- placeholder size
 				Arrow = { 1, 1, 99 },
+				HuntingCrossbow = { 3, 2, 1 }, -- placeholder size
+				WarArrow = { 1, 1, 99 },
+				FireArrow = { 1, 1, 99 },
+				CrossbowBolt = { 1, 1, 99 },
 				Stone = { 1, 1, 20 },
 				IronOre = { 1, 1, 20 },
 				Herb = { 1, 1, 20 },
