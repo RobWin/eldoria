@@ -432,6 +432,168 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "settlement session: views compare by content, so only a change is sent",
+		run = function(ctx)
+			local same = ctx.sessionModule.sameView
+			local w = world(ctx, { Wood = 30, Stone = 10 })
+			local before = w.session.view(PLAYER)
+			eq(same(before, w.session.view(PLAYER)), true, "two reads of one state")
+			eq(same(nil, before), false, "nothing sent yet")
+			w.add("Wood", 1)
+			local after = w.session.view(PLAYER)
+			eq(same(before, after), false, "a nested count changed")
+			eq(same(after, before), false, "either direction")
+			eq(same({ a = 1 }, { a = 1, b = 2 }), false, "extra key on the right")
+			eq(same({ a = 1, b = 2 }, { a = 1 }), false, "extra key on the left")
+		end,
+	},
+	{
+		name = "settlement session: the upgrade is affordable only with every material",
+		run = function(ctx)
+			local afford = ctx.sessionModule.canAfford
+			local function cost(wood: number, stone: number): any
+				return world(ctx, { Wood = wood, Stone = stone }).session.view(PLAYER).cost
+			end
+			eq(afford(cost(20, 10)), true, "exact amounts")
+			eq(afford(cost(21, 11)), true, "more than needed")
+			eq(afford(cost(19, 10)), false, "one wood short")
+			eq(afford(cost(20, 9)), false, "one stone short")
+			eq(afford(nil), false, "no further level")
+		end,
+	},
+	{
+		name = "settlement session: the view stays the same while frozen and changes when the chest has left",
+		run = function(ctx)
+			local same = ctx.sessionModule.sameView
+			local w = world(ctx, { Wood = 30 })
+			w.send("deposit", "Wood", 20)
+			local before = w.session.view(PLAYER)
+			eq(w.session.freeze(PLAYER).Wood, 20, "content handed out")
+			eq(same(before, w.session.view(PLAYER)), true, "a freeze sends nothing")
+			local refused = w.send("withdraw", "Wood", 5)
+			expect(w, refused, false, "travelling", 10, 20)
+			eq(same(before, refused.state), true, "the refusal shows the same state")
+			w.session.release(PLAYER, true)
+			local after = w.session.view(PLAYER)
+			eq(same(before, after), false, "the empty chest is sent")
+			eq(#after.stash, 0, "chest empty")
+			eq(w.inv.Wood, 10, "inventory untouched")
+		end,
+	},
+	{
+		name = "settlement session: a queued import changes the view only after the release",
+		run = function(ctx)
+			local same = ctx.sessionModule.sameView
+			local w = world(ctx, { Wood = 30 })
+			w.send("deposit", "Wood", 20)
+			w.session.freeze(PLAYER)
+			local before = w.session.view(PLAYER)
+			eq(w.session.import(PLAYER, { Wood = 7 }, "arrival-1"), true, "queued")
+			eq(same(before, w.session.view(PLAYER)), true, "not visible while frozen")
+			w.session.release(PLAYER, false)
+			eq(same(before, w.session.view(PLAYER)), false, "visible after the release")
+			eq(w.stash("Wood"), 27, "old and arrived content")
+		end,
+	},
+	{
+		name = "settlement session: a failed travel gives the chest back exactly once",
+		run = function(ctx)
+			local same = ctx.sessionModule.sameView
+			local w = world(ctx, { Wood = 30 })
+			w.send("deposit", "Wood", 20)
+			local before = w.session.view(PLAYER)
+			w.session.freeze(PLAYER)
+			w.session.release(PLAYER, false)
+			eq(same(before, w.session.view(PLAYER)), true, "restored unchanged")
+			w.session.release(PLAYER, false)
+			w.session.release(PLAYER, true) -- late: nothing is frozen any more
+			eq(same(before, w.session.view(PLAYER)), true, "a second release does nothing")
+			expect(w, w.send("withdraw", "Wood", 20), true, "withdrawn", 30, 0)
+			eq(w.grants, 1, "handed out once")
+		end,
+	},
+	{
+		name = "settlement session: a request with the old revision moves nothing after the chest has left",
+		run = function(ctx)
+			local w = world(ctx, { Wood = 30 })
+			w.send("deposit", "Wood", 20)
+			local old = w.session.view(PLAYER).revision
+			w.session.freeze(PLAYER)
+			w.session.release(PLAYER, true)
+			local removes = w.removes
+			for _, kind in ipairs({ "withdraw", "deposit" }) do
+				local result = w.raw({
+					kind = kind,
+					opId = "old-" .. kind,
+					expectedRevision = old,
+					itemId = "Wood",
+					quantity = 5,
+				})
+				expect(w, result, false, "stale-revision", 10, 0)
+			end
+			eq(w.removes, removes, "nothing removed")
+			eq(w.grants, 0, "nothing granted")
+		end,
+	},
+	{
+		name = "settlement session: a release or import after leaving a frozen chest creates no section",
+		run = function(ctx)
+			for _, travelled in ipairs({ true, false }) do
+				local w = world(ctx, { Wood = 30 })
+				w.send("deposit", "Wood", 20)
+				w.session.freeze(PLAYER)
+				w.session.leave(PLAYER)
+				w.session.release(PLAYER, travelled)
+				eq(w.session.view(PLAYER), nil, "no section after a late release")
+				eq(w.session.import(PLAYER, { Wood = 7 }, "late"), false, "late import refused")
+				eq(w.session.view(PLAYER), nil, "no section after a late import")
+				w.session.join(PLAYER)
+				eq(w.stash("Wood"), 0, "empty after rejoin")
+				eq(w.grants, 0, "nothing granted")
+			end
+		end,
+	},
+	{
+		name = "settlement session guards: chest changes outside a request queue one deferred view",
+		run = function(ctx)
+			local server = string.gsub(ctx.read("src/server/EldoriaSettlement.server.luau"), "\r\n", "\n")
+			-- Each needle must follow the one before it.
+			local position = 1
+			for _, needle in ipairs({
+				"local watched = {}",
+				"local function queueView(player)",
+				"if entry == nil or entry.queued then",
+				"entry.queued = true",
+				"task.delay(REFRESH_DELAY, function()",
+				"if watched[player] ~= entry then",
+				"entry.queued = false",
+				"local view = session.view(player)",
+				"SettlementSession.sameView(entry.view, view)",
+				"entry.view = view",
+				'updateRemote:FireClient(player, { kind = "state", state = view })',
+				"local function watch(player)",
+				"session.join(player)",
+				"session.deliverLoot(player)\n\t\t\tqueueView(player)",
+				"Players.PlayerRemoving:Connect(session.leave)",
+				"Players.PlayerRemoving:Connect(function(player)\n\twatched[player] = nil",
+				"Players.PlayerAdded:Connect(watch)",
+				".setHolder({",
+				"freeze = session.freeze,",
+				"release = function(player, travelled)\n\t\t\tsession.release(player, travelled)\n\t\t\tqueueView(player)",
+				"import = function(player, stash, id, loot)\n\t\t\tif player.Parent ~= Players then\n\t\t\t\treturn false",
+				"session.join(player)\n\t\t\tqueueView(player)",
+				"return session.import(player, stash, id, loot)",
+				'ServerStorage:WaitForChild("EldoriaInventoryChanged", 30)',
+				"inventoryChanged.Event:Connect(queueView)",
+			}) do
+				local _, last = string.find(server, needle, position, true)
+				assert(last, "server wiring lacks, or has in the wrong order: " .. needle)
+				position = last + 1
+			end
+			assert(not string.find(server, "PlayerAdded:Connect(session.join)", 1, true), "one join path")
+		end,
+	},
+	{
 		name = "settlement session guards: wiring checks health, distance and Studio; no save calls",
 		run = function(ctx)
 			local server = ctx.read("src/server/EldoriaSettlement.server.luau")
@@ -441,6 +603,7 @@ local cases: { Case } = {
 				"return RunService:IsStudio()",
 				"Players.PlayerRemoving:Connect(session.leave)",
 				"isLoaded = Port.isLoaded",
+				'ServerStorage:WaitForChild("EldoriaInventoryChanged", 30)',
 			}) do
 				assert(string.find(server, needle, 1, true), "server wiring lacks " .. needle)
 			end
@@ -453,6 +616,7 @@ local cases: { Case } = {
 					assert(not string.find(source, needle, 1, true), path .. " names " .. needle)
 				end
 			end
+			assert(not string.find(server, "Port.onInventoryChanged", 1, true), "single Port callback taken")
 			local client = ctx.read("src/client/EldoriaSettlement.client.luau")
 			assert(string.find(client, "Testmodus: wird nicht gespeichert", 1, true), "test notice")
 			assert(string.find(client, '"EldoriaCursorPanel"', 1, true), "cursor panel tag")
