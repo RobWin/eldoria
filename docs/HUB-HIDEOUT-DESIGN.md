@@ -751,3 +751,9 @@ Policy and what was done:
 - Streaming cost: one cheap cylinder per tree; no precise fidelity anywhere. Re-check the budget under load.
 
 Verification (Studio playtest, single player, server-side `MoveTo` scripts): walking into a tree trunk collider is blocked; walking into a gate pillar along the gate's own axis is blocked; walking through the gate opening passes. Not verified: entering the lodge through its door, rocks (the kit has none), stalls, walls elsewhere, collision at district plazas and camps, mouse/raycast side effects of invisible colliders, performance with many players.
+
+### 22.1 Follow-up checks (district plazas, stalls, camps, spawns)
+- District gate plaza (North): pillar blocks, gate opening passes (playtest, `MoveTo` scripts). Camp platform walkable to the campfire edge.
+- Market stalls: counter, posts, awning and sign are `CanCollide=true`/`CanQuery=true` and a raycast hits the counter; the **walk-through test is inconclusive**: far from the origin the server-side teleport of the test character was unstable (the character did not stay at the stall), so a stall block/pass result could not be established. Re-test with a real client walking to the stall.
+- Raycasts and mouse: the invisible `TrunkCollider` cylinders are hit by default raycasts (verified). Scripts that use `Mouse.Hit`/raycasts for interaction should use `RaycastParams` with a filter or a `CollectionService` tag check; the colliders carry the name `TrunkCollider`.
+- Lobby spawns: the four `LobbySpawn` pads sat about 0.8 studs inside the terrain (pad top 1.0, terrain 1.8); they were raised to the terrain surface and `Duration` set to 0 (no ForceField flicker; the Hub is a safe zone). `HideoutSpawn` stays disabled until the private hideout exists. A player's first spawn is on the plaza pads (verified in one playtest: spawned at plaza, state Running). Spawn pads are 6 studs apart, not overlapping.
