@@ -82,12 +82,23 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 			and (root.Position - chest.Position).Magnitude <= USE_DISTANCE
 	end,
 	clock = os.clock,
-	-- Hub: everything except starter tools, which every join grants again. Elsewhere the Studio list.
+	-- Hub: every known item. Elsewhere the Studio list.
 	depositRule = if placeBoot.openDeposits
 		then function(itemId)
-			return ItemData.Get(itemId) ~= nil and table.find(StarterTools, itemId) == nil
+			return ItemData.Get(itemId) ~= nil
 		end
 		else nil,
+	-- The starter kit comes again with every join, so one of each tool stays; only a surplus is stored.
+	keep = function(itemId)
+		return if table.find(StarterTools, itemId) then 1 else 0
+	end,
+	-- Set by EldoriaServer once the kit is in the inventory; arrived loot goes in after it.
+	lootReady = function(player)
+		return player:GetAttribute("EldoriaStarterKit") == true
+	end,
+	notify = function(player, text, color)
+		Eldoria.Remotes.Notify:FireClient(player, text, color)
+	end,
 	isStudio = function()
 		return RunService:IsStudio()
 	end,
@@ -96,10 +107,18 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 	end,
 })
 
-Players.PlayerRemoving:Connect(session.leave)
-Players.PlayerAdded:Connect(session.join)
-for _, player in ipairs(Players:GetPlayers()) do
+local function watch(player)
 	session.join(player)
+	for _, attribute in ipairs({ "EldoriaStarterKit", "EldoriaLoadState" }) do
+		player:GetAttributeChangedSignal(attribute):Connect(function()
+			session.deliverLoot(player)
+		end)
+	end
+end
+Players.PlayerRemoving:Connect(session.leave)
+Players.PlayerAdded:Connect(watch)
+for _, player in ipairs(Players:GetPlayers()) do
+	watch(player)
 end
 
 -- The chest content travels with the player between hub and realms (ADR 0024).
@@ -107,12 +126,12 @@ if placeBoot.transit then
 	require(script.Parent.TransitWorld).get().setHolder({
 		freeze = session.freeze,
 		release = session.release,
-		import = function(player, stash, id)
+		import = function(player, stash, id, loot)
 			if player.Parent ~= Players then
 				return false
 			end
 			session.join(player)
-			return session.import(player, stash, id)
+			return session.import(player, stash, id, loot)
 		end,
 	})
 end

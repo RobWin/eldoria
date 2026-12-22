@@ -47,7 +47,7 @@ Needed for any claim about concurrency; a single client cannot close #3.
 
 - A pass means: the listed behaviour was observed once in this scratch place at this commit.
 - It does not mean: durable, saved, exactly-once across servers or restarts, crash recovery (#12), or anything about the live game.
-- Item loss paths that are known limits: worn equipment is not extracted, the stash has no withdrawal and is lost on leave, a fresh player must drop the join-default items before a start.
+- Item loss paths that are known limits: extraction is refused while equipment is worn, the stash has no withdrawal and is lost on leave, a fresh player must drop the join-default items before a start.
 
 ## Record
 
@@ -84,8 +84,11 @@ Status: **prepared, NOT yet run.** Nothing of this has run in Studio. The expect
 | 9d | Check for overlaps at the top of the screen while a notification shows: compass, notification, run panel; and the progress of "Abort run" / extraction. | Record what covers what. Notifications can cover the compass while shown; the run panel stays readable. |
 | 10 | Walk to a camp (enemies appear within 350 studs). Find a boss camp. Fight. | Up to 4 enemies per camp. A boss has an outline and a health bar (Bandit Captain, Goblin Warlord or Grave Knight) and drops a weapon when killed. A killed enemy does not come back for 600 s. |
 | 11 | Open a chest at a camp (hold 0.8 s). | A chest stands at the guarded containers. It opens even while guards live, and refills after 180 s. |
-| 12 | With at least one looted item, follow the arrow to an extraction point. Use "Extract" (hold 0.5 s) and stay within 12 studs for 5 s. | "Extracting: stay inside the zone". After 5 s the loot goes to the settlement chest (not saved). Leaving the zone cancels it. With nothing looted you get "Extraction cancelled: you have nothing to extract yet" after the 5 s; use "Abort run" to leave. |
-| 13 | Wait. | About 4 s later you travel back to the hub. You have your race, and the settlement chest holds what it held before plus the extracted loot. |
+| 12 | With at least one looted item, follow the arrow to an extraction point. Use "Extract" (hold 0.5 s) and stay within 12 studs for 5 s. | "Extracting: stay inside the zone". After 5 s "Extracted: your loot comes with you to the hub (not saved)". Leaving the zone cancels it. With nothing looted you get "Extraction cancelled: you have nothing to extract yet" after the 5 s; use "Abort run" to leave. |
+| 12a | Before extracting, put on a piece of armor or a shield and use "Extract". Then take it off and extract. Also put it on during the 5 s. | "Take off your equipment first", the run goes on; a piece put on during the channel cancels it with the same reason. |
+| 12b | Note rarity and damage of a looted weapon. Right after "Extracted", open a chest, walk into a bag and take from it, and harvest. | Nothing is taken: the chest stays closed with its content, bags and nodes keep theirs. |
+| 13 | Wait. | About 4 s later you travel back to the hub. You have your race. The extracted loot is in your backpack ("Your loot is in your backpack."), what does not fit is in the settlement chest with what it held before. A looted weapon shows the same rarity and damage if you hold as many of that item as in the realm. |
+| 13a | Store the loot and a surplus starter tool, if you have one, in the chest. Try to store your last one. | The surplus is accepted, the last one is not offered. |
 | 14 | Go through the gate again. Collect something, press "Abort run" (key H), confirm, do not take damage. | A 10 s countdown. It cannot start within 10 s after damage, and damage cancels it. Then you return to the hub; the run loot and carried extras are gone, the chest content is unchanged. |
 | 15 | Start another run, collect something, die. | A ground bag drops in the realm, the run ends, and you return to the hub with the chest content from before. The dropped items do not come with you. |
 

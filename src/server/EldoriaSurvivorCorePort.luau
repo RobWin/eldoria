@@ -395,9 +395,29 @@ end
 -- ingredients are taken out; checked BEFORE the vendor craft, so nothing is consumed) or "failed"
 -- (craft refused after both checks passed). InventoryGrants.craft runs the pre-flight
 -- (Inventory.canAccept with alsoRemoving) and the grid invariant check around the vendor call.
+-- Grant gate (K2a): after a finished run nothing new reaches the inventory until the teleport. Every
+-- grant path of this port asks it and refuses like an unavailable inventory, so the source keeps its
+-- content. An unanswerable gate counts as closed.
+local grantGate = nil
+
+function Port.setGrantGate(fn)
+	grantGate = fn
+end
+
+function Port.grantsClosed(player)
+	if grantGate == nil then
+		return false
+	end
+	local ok, open = pcall(grantGate, player)
+	return not (ok and open == true)
+end
+
 function Port.craft(player, recipeId)
 	if not craftingStarted then
 		return false, "unknown"
+	end
+	if Port.grantsClosed(player) then
+		return false, "unavailable"
 	end
 	if not Port.isLoaded(player) then
 		return false, LoadReadiness.refusalCode
@@ -593,6 +613,9 @@ end
 function Port.harvest(node, player)
 	if not harvestingStarted then
 		return false, 0
+	end
+	if Port.grantsClosed(player) then
+		return false, 0, "unavailable"
 	end
 	if not Port.isLoaded(player) then
 		return false, 0, LoadReadiness.refusalCode
@@ -1241,6 +1264,9 @@ function Port.add(player, itemId, count)
 	if not started or grants == nil or ledgers[player] == nil then
 		return false, "unavailable"
 	end
+	if Port.grantsClosed(player) then
+		return false, "unavailable"
+	end
 	if not Port.isLoaded(player) then
 		return false, LoadReadiness.refusalCode
 	end
@@ -1252,6 +1278,9 @@ end
 -- or false plus "full" | "invalid" | "unavailable". An empty basket returns true.
 function Port.addBasket(player, basket)
 	if not started or grants == nil or ledgers[player] == nil then
+		return false, "unavailable"
+	end
+	if Port.grantsClosed(player) then
 		return false, "unavailable"
 	end
 	if not Port.isLoaded(player) then
@@ -1287,6 +1316,9 @@ end
 -- errors after some units landed, the real delta of getQty (before/after) is returned, 0..n.
 function Port.addUpTo(player, itemId, n)
 	if not started or Inventory == nil or ledgers[player] == nil then
+		return 0
+	end
+	if Port.grantsClosed(player) then
 		return 0
 	end
 	if not Port.isLoaded(player) then

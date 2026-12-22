@@ -134,7 +134,7 @@ Validation at load through `DefinitionRegistry` (field specs, cross-registry ref
 
 ### 4.2 Layer 2: Owned instance (server-only)
 
-Implemented so far (slice 2a-lite, session only): `src/server/WeaponInstances.luau` holds `uid`, `itemId`, `rarity`, `damageRoll`, `condition`, `rev`, `schemaVersion`. The record is **derived** from (server salt, UserId, itemId, k) instead of using a stored counter for the `uid`; the uid contains UserId, itemId and k, never the salt. It is therefore not durable and does not follow a physical unit. `damageRoll` uses the interim range 0.85 to 1.15 of the definition damage, not `damageMin..damageMax`. Details: docs/WEAPON-ITEMS.md.
+Implemented so far (slice 2a-lite, session only): `src/server/WeaponInstances.luau` holds `uid`, `itemId`, `rarity`, `damageRoll`, `condition`, `rev`, `schemaVersion`. The record is **derived** from (fixed server-only salt, UserId, itemId, k) instead of using a stored counter for the `uid`; the uid contains UserId, itemId and k, never the salt. It is therefore not durable and does not follow a physical unit. `damageRoll` uses the interim range 0.85 to 1.15 of the definition damage, not `damageMin..damageMax`. Details: docs/WEAPON-ITEMS.md.
 
 | Field | Notes |
 | --- | --- |

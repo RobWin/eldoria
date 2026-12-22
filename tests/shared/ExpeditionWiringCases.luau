@@ -322,6 +322,43 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "grant gate wiring: every grant path of the Port is closed for a player on the way home",
+		run = function(s)
+			local port = s.read("src/server/EldoriaSurvivorCorePort.luau")
+			for name, grant in pairs({
+				["Port.add(player, itemId, count)"] = "grants.add(",
+				["Port.addBasket(player, basket)"] = "grants.addBasket(",
+				["Port.addUpTo(player, itemId, n)"] = "Inventory.addUpTo",
+				["Port.craft(player, recipeId)"] = "grants.craft(",
+				["Port.harvest(node, player)"] = "Harvesting.tryHarvest",
+			}) do
+				local at = string.find(port, "function " .. name, 1, true)
+				local body = string.sub(port, at, (string.find(port, "\nend\n", at, true)))
+				local gate = string.find(body, "if Port.grantsClosed(player) then", 1, true)
+				local call = string.find(body, grant, 1, true)
+				expect(gate and call and gate < call, name .. " asks the gate first")
+			end
+			expect(has(port, "return not (ok and open == true)"), "an unanswerable gate is closed")
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			expect(
+				has(server, "setGrantGate(function(p)\n\treturn not expeditionWorld.isLeaving(p)\nend)"),
+				"the gate follows the return"
+			)
+		end,
+	},
+	{
+		name = "weapon salt and map scale wiring",
+		run = function(s)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			expect(has(server, "rules.newStore(WeaponInstances.SALT, ItemData.Get)"), "one salt everywhere")
+			expect(not has(server, "Random.new()\n\t\t-- 53"), "no per-server salt")
+			local map = s.read("src/client/NavigationMapView.luau")
+			expect(has(map, 'Instance.new("UIScale")'), "the panel scales")
+			expect(has(map, "fit()\n\t\tbackdrop.Visible = true"), "fitted on every opening")
+			expect(has(map, "mapImage.AbsoluteSize"), "clicks follow the scale")
+		end,
+	},
+	{
 		name = "realm exit wiring: one intent remote, wired before the marker check, only in a realm",
 		run = function(s)
 			local world = s.read("src/server/ExpeditionWorld.luau")

@@ -12,6 +12,7 @@ export type Record = {
 	issuedAt: number, -- epoch seconds
 	race: string?,
 	stash: Stash,
+	loot: Stash?, -- the part of the stash that was extracted just now (goes to the backpack)
 	claimedBy: string?, -- set = tombstone, never claimable again
 }
 export type Expected = { userId: number, placeId: number, nonce: string, now: number }
@@ -69,6 +70,20 @@ local function checkShape(record: any): string?
 	return TransitRecord.checkStash(record.stash)
 end
 
+-- A copy of the loot field when it is well formed and part of the stash, else nil. The field is optional and
+-- only says where the items go on arrival, so a bad one is ignored and never refuses the stash.
+function TransitRecord.lootOf(loot: any, stash: Stash): Stash?
+	if loot == nil or TransitRecord.checkStash(loot) ~= nil or next(loot) == nil then
+		return nil
+	end
+	for itemId, count in pairs(loot) do
+		if count > (stash[itemId] or 0) then
+			return nil
+		end
+	end
+	return table.clone(loot)
+end
+
 -- Builds a fresh record with its own copy of the stash, or (nil, reason). Unknown items are refused.
 function TransitRecord.build(fields: any, isKnownItem: (string) -> boolean): (Record?, string?)
 	local reason = TransitRecord.checkStash(fields.stash)
@@ -88,6 +103,7 @@ function TransitRecord.build(fields: any, isKnownItem: (string) -> boolean): (Re
 		issuedAt = fields.issuedAt,
 		race = fields.race,
 		stash = table.clone(fields.stash),
+		loot = TransitRecord.lootOf(fields.loot, fields.stash),
 		claimedBy = nil,
 	}
 	reason = checkShape(record)

@@ -246,6 +246,29 @@ end
 
 local cases: { Case } = {
 	{
+		name = "run controller: worn equipment refuses the extraction request and the commit; the run goes on",
+		run = function(subject)
+			local w = newWorld(subject)
+			startRun(w, P1)
+			w.give(P1, "Wood", 3)
+			w.inRange[P1] = true
+			w.worn[P1] = 1
+			expect(w.controller:requestExtract(P1).code == "worn_at_extract", "request refused")
+			expect(w.controller:info(P1).channelEndsAt == nil, "no channel")
+			w.worn[P1] = 0
+			w.advance(2)
+			expect(w.controller:requestExtract(P1).ok, "accepted without equipment")
+			w.worn[P1] = 1 -- put on during the channel
+			w.advance(6)
+			expect(w.count("extracted") == 0 and w.count("extract_cancelled") == 1, "commit refused")
+			expect(w.controller:info(P1).state == "Deployed", "the run goes on")
+			expect(w.inv[P1].Wood == 3, "nothing moved")
+			w.worn[P1] = 0
+			w.extractFully(P1)
+			expect(w.count("extracted") == 1, "extracts after taking it off")
+		end,
+	},
+	{
 		name = "the shipped flag defaults to off and the config is frozen",
 		run = function(subject)
 			expect(subject.ExpeditionConfig.ENABLED == false)

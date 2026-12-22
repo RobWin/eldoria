@@ -186,6 +186,8 @@ end
 local function newHub(ctx: any, w: any, serverId: string?): any
 	local s = newServer(ctx, w, HUB, serverId or "hub1")
 	s.inv = {}
+	s.grants = {} -- every grant call, "3xWood"
+	s.refuse = {} -- [itemId] = refusal code
 	s.session = ctx.Session.new(ctx.Settlement, ctx.items.Get, {
 		projection = function()
 			return table.clone(s.inv)
@@ -198,6 +200,10 @@ local function newHub(ctx: any, w: any, serverId: string?): any
 		grant = function(_: any, id: string, n: number)
 			if s.onGrant then
 				s.onGrant()
+			end
+			table.insert(s.grants, n .. "x" .. id)
+			if s.refuse[id] then
+				return false, s.refuse[id]
 			end
 			s.inv[id] = (s.inv[id] or 0) + n
 			return true
@@ -214,8 +220,18 @@ local function newHub(ctx: any, w: any, serverId: string?): any
 		isStudio = function()
 			return false
 		end,
+		-- As the hub wires it (EldoriaSettlement).
 		depositRule = function(id: string)
-			return ctx.items.Get(id) ~= nil and table.find(ctx.starterTools, id) == nil
+			return ctx.items.Get(id) ~= nil
+		end,
+		keep = function(id: string)
+			return if table.find(ctx.starterTools, id) then 1 else 0
+		end,
+		lootReady = function()
+			return s.lootReady == true
+		end,
+		notify = function(_: any, text: string)
+			table.insert(s.notes, text)
 		end,
 		clock = function()
 			return w.t
@@ -227,9 +243,9 @@ local function newHub(ctx: any, w: any, serverId: string?): any
 	s.holder = {
 		freeze = s.session.freeze,
 		release = s.session.release,
-		import = function(player: any, stash: any, id: string)
+		import = function(player: any, stash: any, id: string, loot: any)
 			s.session.join(player)
-			return s.session.import(player, stash, id)
+			return s.session.import(player, stash, id, loot)
 		end,
 	}
 	function s.join(player: any)
@@ -1335,19 +1351,191 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "settlement session: the hub stores every item except the starter tools of each join",
+		name = "settlement session: the hub keeps one of each starter tool and stores every surplus",
 		run = function(ctx)
 			local _, hub, player = hubWithWood(ctx)
 			hub.inv = { WolfPelt = 2 }
 			for _, itemId in ipairs(ctx.starterTools) do
-				hub.inv[itemId] = 2
+				hub.inv[itemId] = 1
 			end
 			local view = hub.session.view(player)
 			assert(view.depositEnabled and #view.depositable == 1, "only the pelt is offered")
 			for _, itemId in ipairs(ctx.starterTools) do
 				eq(hub.request(player, "deposit", itemId, 1).code, "deposit-not-enabled", itemId)
+				hub.inv[itemId] = 3
+				for _, entry in ipairs(hub.session.view(player).depositable) do
+					if entry.itemId == itemId then
+						eq(entry.count, 2, "only the surplus is offered")
+					end
+				end
+				eq(hub.request(player, "deposit", itemId, 3).code, "insufficient-inventory", "not all")
+				assert(hub.request(player, "deposit", itemId, 2).ok, "surplus " .. itemId)
+				eq(hub.inv[itemId], 1, "one stays")
+				eq(hub.request(player, "deposit", itemId, 1).code, "deposit-not-enabled", "the last one")
 			end
 			assert(hub.request(player, "deposit", "WolfPelt", 2).ok, "pelt")
+		end,
+	},
+	{
+		name = "extracted loot: hub to realm and back puts it into the backpack once, stack by stack",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.depart(player)
+			local realm = newRealm(ctx, w)
+			local traveller = moveTo(hub, realm, player)
+			arrive(w, realm, traveller, hub.lastNonce())
+			realm.extracted[traveller] = { Wood = 23, WolfPelt = 2 }
+			local stash, _, loot = realm.returns.freeze(traveller)
+			eq(stash.Wood, 53, "chest plus loot")
+			eq(loot.Wood, 23, "loot alone")
+			realm.returns.runEnded(traveller)
+			w.advance(10)
+			local hub2 = newHub(ctx, w, "hub2")
+			hub2.transit.setHolder(hub2.holder)
+			local back = moveTo(realm, hub2, traveller)
+			arrive(w, hub2, back, realm.lastNonce())
+			eq(#hub2.grants, 0, "nothing before the kit is there")
+			eq(hub2.wood(back), 53, "all in the chest")
+			hub2.lootReady = true
+			hub2.session.deliverLoot(back)
+			hub2.session.deliverLoot(back)
+			local stack = ctx.items.Get("Wood").maxStack
+			eq(hub2.inv.Wood, 23, "backpack")
+			eq(hub2.inv.WolfPelt, 2, "backpack")
+			eq(hub2.wood(back), 30, "the old content stays")
+			eq(#hub2.grants, math.ceil(23 / stack) + 1, "one call per stack")
+			assert(has(hub2.notes[#hub2.notes], "in your backpack"), "told")
+		end,
+	},
+	{
+		name = "extracted loot: exactly once when late, repeated or delayed by a freeze",
+		run = function(ctx)
+			local _, hub, player = hubWithWood(ctx)
+			hub.lootReady = true
+			hub.session.import(player, { Wood = 5 }, "late", { Wood = 5 })
+			eq(hub.inv.Wood, 5, "a late arrival goes straight on")
+			hub.session.import(player, { Wood = 5 }, "late", { Wood = 5 })
+			hub.session.deliverLoot(player)
+			eq(hub.inv.Wood, 5, "once")
+			eq(hub.wood(player), 30, "chest")
+
+			-- Frozen for a departure that fails: moved afterwards. One that succeeds takes it along.
+			hub.lootReady = false
+			hub.session.import(player, { Wood = 4 }, "a", { Wood = 4 })
+			hub.lootReady = true
+			local _, code, loot = hub.session.freeze(player)
+			assert(code == nil and loot == nil, "a hub departure carries no loot")
+			hub.session.deliverLoot(player)
+			eq(hub.inv.Wood, 5, "not while frozen")
+			hub.session.release(player, false)
+			eq(hub.inv.Wood, 9, "after the failed departure")
+			hub.lootReady = false
+			hub.session.import(player, { Wood = 4 }, "b", { Wood = 4 })
+			hub.session.freeze(player)
+			hub.session.release(player, true)
+			hub.lootReady = true
+			hub.session.deliverLoot(player)
+			eq(hub.inv.Wood, 9, "it travelled with the chest")
+		end,
+	},
+	{
+		name = "extracted loot: what is refused stays in the chest, leaving mid-way duplicates nothing",
+		run = function(ctx)
+			for _, refusal in ipairs({ "full", "unavailable" }) do
+				local _, hub, player = hubWithWood(ctx)
+				table.clear(hub.grants) -- the seeding withdrew once
+				hub.refuse.Wood = refusal
+				hub.lootReady = true
+				hub.session.import(player, { Wood = 25, WolfPelt = 1 }, "a", { Wood = 25, WolfPelt = 1 })
+				hub.session.deliverLoot(player)
+				eq(hub.inv.Wood, nil, refusal .. ": nothing arrived")
+				eq(hub.inv.WolfPelt, 1, refusal .. ": the other item arrived")
+				eq(hub.wood(player), 55, refusal .. ": kept in the chest")
+				eq(#hub.grants, 2, refusal .. ": tried once")
+				assert(has(hub.notes[#hub.notes], "rest is in the settlement chest"), "told")
+			end
+
+			local _, hub, player = hubWithWood(ctx)
+			table.clear(hub.grants)
+			hub.lootReady = true
+			hub.onGrant = function()
+				hub.session.leave(player)
+			end
+			hub.session.import(player, { Wood = 25 }, "a", { Wood = 25 })
+			eq(#hub.grants, 1, "no further call after the leave")
+			assert(hub.inv.Wood <= ctx.items.Get("Wood").maxStack, "at most that one stack")
+			eq(hub.session.view(player), nil, "the section is gone")
+		end,
+	},
+	{
+		name = "extracted loot: what the player took by hand is not moved again",
+		run = function(ctx)
+			local _, hub, player = hubWithWood(ctx)
+			hub.session.import(player, { Wood = 6 }, "a", { Wood = 6 })
+			assert(hub.request(player, "withdraw", "Wood", 4).ok, "by hand")
+			hub.lootReady = true
+			hub.session.deliverLoot(player)
+			eq(hub.inv.Wood, 6, "only the rest followed")
+			eq(hub.wood(player), 30, "chest")
+		end,
+	},
+	{
+		name = "extracted loot: a bad loot field is ignored and the stash still arrives",
+		run = function(ctx)
+			local lootOf = ctx.Record.lootOf
+			local stash = { Wood = 5 }
+			eq(lootOf({ Wood = 5 }, stash).Wood, 5, "good")
+			for name, bad in pairs({
+				text = "Wood",
+				empty = {},
+				negative = { Wood = -1 },
+				fraction = { Wood = 0.5 },
+				more = { Wood = 6 },
+				foreign = { Stone = 1 },
+				key = { [1] = 1 },
+			}) do
+				eq(lootOf(bad, stash), nil, name)
+				local w, hub, player = hubWithWood(ctx)
+				hub.depart(player)
+				w.store[tostring(USER)].loot = bad
+				local realm = newRealm(ctx, w)
+				local traveller = moveTo(hub, realm, player)
+				eq(arrive(w, realm, traveller, hub.lastNonce())().status, "claimed", name)
+				eq(realm.returns.freeze(traveller).Wood, 30, name .. ": stash")
+			end
+			-- And on the way back into the hub.
+			local w, hub, player = hubWithWood(ctx)
+			hub.depart(player)
+			local realm = newRealm(ctx, w)
+			local traveller = moveTo(hub, realm, player)
+			arrive(w, realm, traveller, hub.lastNonce())
+			realm.extracted[traveller] = { Wood = 2 }
+			realm.returns.runEnded(traveller)
+			w.advance(10)
+			w.store[tostring(USER)].loot = { Wood = 1000 }
+			local hub2 = newHub(ctx, w, "hub2")
+			hub2.lootReady = true
+			hub2.transit.setHolder(hub2.holder)
+			local back = moveTo(realm, hub2, traveller)
+			arrive(w, hub2, back, realm.lastNonce())
+			eq(hub2.wood(back), 32, "stash")
+			eq(#hub2.grants, 0, "no automatic move")
+		end,
+	},
+	{
+		name = "extracted loot wiring: kit flag after the kit is in, and the chest listens for it",
+		run = function(ctx)
+			local server = ctx.read("src/server/EldoriaServer.server.luau")
+			assert(
+				has(server, "if starterKitGranted[player.UserId] and inventories[player] then"),
+				"only with an inventory"
+			)
+			local _, calls = string.gsub(server, "publishStarterKit%(player%)", "")
+			eq(calls, 3, "definition, kit grant and inventory replace")
+			local settlement = ctx.read("src/server/EldoriaSettlement.server.luau")
+			assert(has(settlement, 'player:GetAttribute("EldoriaStarterKit") == true'), "kit first")
+			assert(has(settlement, "session.deliverLoot(player)"), "listens")
+			assert(has(settlement, "return session.import(player, stash, id, loot)"), "loot handed on")
 		end,
 	},
 	{

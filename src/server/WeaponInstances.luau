@@ -40,6 +40,10 @@ type PlayerPools = { userId: number, items: { [string]: Pool } }
 
 local WeaponInstances = {}
 
+-- Fixed, so that the same held weapon rolls the same in every place (hub and realm are different servers).
+-- Server-only, but readable by anyone with the source: acceptable while nothing is saved or traded.
+WeaponInstances.SALT = 0x1D07A6E5C3B2
+
 -- Common, Uncommon, Rare, Epic, Legendary (ItemRules order). Legendary comes from named definitions only.
 WeaponInstances.ORDINARY_RARITY_WEIGHTS = { 60, 25, 11, 3.5, 0 }
 WeaponInstances.SCHEMA_VERSION = 1

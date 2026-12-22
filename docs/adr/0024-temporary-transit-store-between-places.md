@@ -10,7 +10,8 @@ The hub and the realms are separate places. A teleport discards server memory, s
 
 ## Decision
 
-- One MemoryStore hash map, `EldoriaTransit_v1`, key = user id, lifetime 300 s. The record holds user id, nonce, destination place, issue time, race and the stash as item counts. Carried inventory and equipment never travel. No DataStore is written.
+- One MemoryStore hash map, `EldoriaTransit_v1`, key = user id, lifetime 300 s. The record holds user id, nonce, destination place, issue time, race, the stash as item counts and optionally `loot`. Carried inventory and equipment never travel. No DataStore is written.
+- **Extracted loot.** On the way back, `loot` names the freshly extracted part of the stash. The stash already contains it, so the field only says where it goes: the hub stores the whole stash in the settlement chest and, once the load state is Ready and the starter kit is in the inventory, withdraws the loot into the backpack through the normal verified withdraw, one stack per call, once per arrival. What cannot be moved stays in the chest. A `loot` field that is malformed or not part of the stash is ignored; the stash still arrives. A departure from the hub carries none.
 - Teleport data carries only the nonce. It selects a record and proves nothing: the destination also checks user, place and age.
 - A record is used by turning it into a tombstone with `UpdateAsync`, which is atomic. Exactly one claimant wins, either the destination or the source after a failed departure. A claim that was applied although the call failed is recognised by its claimant id.
 - Records are also written with `UpdateAsync`, not `SetAsync`: a write under a nonce that already has a tombstone is refused, so a late write cannot revive a used record.
@@ -35,7 +36,7 @@ The hub and the realms are separate places. A teleport discards server memory, s
 ## Consequences
 
 - When in doubt the protocol prefers a loss with a message over a second copy. Known losses: leaving the game or a server crash during a run; a destination that cannot reach MemoryStore; a teleport that completes only after the hub took its record back.
-- Weapon rolls, grid positions and the workbench level do not travel.
+- Grid positions, the workbench level and weapon records do not travel. Weapon rolls are derived again from a fixed server-only salt, the user id, the item id and k = 1..number held, so the same number of one weapon gives the same rolls in every place. A physical unit has no identity: if part of one item's stock stays in the chest, or the chest already held that item, the backpack holds the rolls of k = 1..number held, whichever pieces they were. The salt is readable in the source; acceptable while nothing is saved or traded.
 - To be replaced by the durable profile of #12. Do not extend this store to trading, currency or anything that must last.
 
 ## Verification

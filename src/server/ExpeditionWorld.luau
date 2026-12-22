@@ -89,6 +89,7 @@ local REFUSAL_TEXT: { [string]: string } = {
 	not_loaded = "Your inventory is still loading",
 	dead = "You cannot do that right now",
 	worn_equipment = "Take off your equipment before starting a run",
+	worn_at_extract = "Take off your equipment first",
 	not_empty = "Drop everything except your starter kit before starting a run",
 	no_run = "Start a run first",
 	channelling = "Already extracting",
@@ -113,6 +114,7 @@ local ABORT_CANCEL_TEXT: { [string]: string } = {
 
 local CANCEL_TEXT: { [string]: string } = {
 	out_of_range = "you left the zone",
+	worn_equipment = "take off your equipment first",
 	nothing_to_extract = "you have nothing to extract yet",
 	error = "something went wrong",
 }
@@ -499,7 +501,7 @@ function ExpeditionWorld.start(deps: any): Handle
 					text(
 						player,
 						if returns
-							then "Extracted: your loot goes to the settlement chest (not saved)"
+							then "Extracted: your loot comes with you to the hub (not saved)"
 							else "Extracted to the TEST stash (not saved, lost when you leave)",
 						"green"
 					)

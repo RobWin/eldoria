@@ -131,6 +131,19 @@ end
 
 local cases: { Case } = {
 	{
+		name = "weapon instances: with the fixed salt another server gives the same held weapons the same rolls",
+		run = function(s)
+			local api = newApi(s)
+			local here = api.newStore(s.instances.SALT, s.items.Get)
+			local there = api.newStore(s.instances.SALT, s.items.Get)
+			here.ensureForOwned("realm", USER, DAGGER, 1)
+			here.ensureForOwned("realm", USER, DAGGER, 3) -- looted one by one
+			there.ensureForOwned("hub", USER, DAGGER, 3) -- arrived together
+			check(#here.recordsFor("realm", DAGGER) == 3, "three records")
+			check(deepEqual(here.recordsFor("realm", DAGGER), there.recordsFor("hub", DAGGER)), "same rolls")
+		end,
+	},
+	{
 		name = "weapon instances weights: the ordinary table is valid, mutations are rejected and never reach the roller",
 		run = function(s)
 			local W = s.instances

@@ -78,6 +78,16 @@ function MapView.create(parent: Instance, deps)
 	frame.BorderSizePixel = 0
 	frame.Active = true
 	frame.Parent = backdrop
+	-- The panel shrinks to fit small viewports (clicks are read from AbsoluteSize, so they follow).
+	local scale = Instance.new("UIScale")
+	scale.Parent = frame
+	local function fit()
+		local camera = workspace.CurrentCamera
+		local view = camera and camera.ViewportSize or Vector2.new(1280, 720)
+		local size = frame.Size
+		scale.Scale =
+			math.clamp(math.min(view.X * 0.96 / size.X.Offset, view.Y * 0.9 / size.Y.Offset), 0.4, 1)
+	end
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = rgb(palette.border)
 	stroke.Thickness = 2
@@ -409,6 +419,7 @@ function MapView.create(parent: Instance, deps)
 			return
 		end
 		isOpen = true
+		fit()
 		backdrop.Visible = true
 		refresh()
 		loop = task.spawn(function()

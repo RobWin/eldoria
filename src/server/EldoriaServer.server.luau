@@ -68,16 +68,13 @@ end
 local inventories = {} -- [player] = {itemId = count}
 
 -- Session-only weapon instances (docs/WEAPON-ITEMS.md): rolled rarity/damage/condition per owned WeaponDefs unit,
--- derived from a per-server salt that never leaves this script. Bad rarity weights disable the layer (reported);
+-- derived from the fixed server-only salt of WeaponInstances. Bad rarity weights disable the layer (reported);
 -- every weapon then keeps its definition damage.
 local weaponRules, weaponStore = nil, nil
 do
 	local rules, problems = WeaponInstances.new({ itemRules = ItemRules, rows = WeaponDefs.rows })
 	if rules then
-		local rng = Random.new()
-		-- 53 random bits from two draws that each fit a 32-bit integer.
-		local salt = rng:NextInteger(0, 2 ^ 26 - 1) * 2 ^ 27 + rng:NextInteger(0, 2 ^ 27 - 1)
-		weaponRules, weaponStore = rules, rules.newStore(salt, ItemData.Get)
+		weaponRules, weaponStore = rules, rules.newStore(WeaponInstances.SALT, ItemData.Get)
 	else
 		warn("[Eldoria] weapon instances disabled: " .. table.concat(problems, "; "))
 	end
@@ -287,6 +284,10 @@ end
 -- "Inventory full" through the existing Notify remote, at most once per player per 2 s.
 local fullReadyAt = {} -- [player] = os.clock() time of the next allowed notice; cleared on leave
 local function notifyFull(player)
+	-- Not while the grant gate is closed: the inventory is not full then.
+	if SurvivorCorePort.grantsClosed(player) then
+		return
+	end
 	if WorldGrantRules.allowNotify(fullReadyAt, player, os.clock(), WorldGrantRules.FULL_NOTIFY_SECONDS) then
 		notify(player, "Inventory full", "yellow")
 	end
@@ -1409,6 +1410,13 @@ local starterKitGranted = {}
 local starterRefusalWarned = {} -- [userId] = true after the first refused top-up warning
 local starterKitPending = {} -- [player] = cancel of the kit waiting for the load state; cleared on leave
 
+-- Tells the settlement chest that the kit is in the inventory, so arrived loot may follow it.
+local function publishStarterKit(player)
+	if starterKitGranted[player.UserId] and inventories[player] then
+		player:SetAttribute("EldoriaStarterKit", true)
+	end
+end
+
 -- #12 slice 1b: runs apply once the player's EldoriaLoadState allows it (LoadReadiness.drive). The
 -- changed signal is connected FIRST, then the current state is read (it may already be "Ready" or
 -- "Failed"); decide is re-evaluated at every check, so it reads the session state at execution time.
@@ -1475,6 +1483,7 @@ task.spawn(function()
 				"green"
 			)
 		end
+		publishStarterKit(player)
 	end
 
 	raceChanged.Event:Connect(function(player, _raceId)
@@ -1585,6 +1594,7 @@ local function replaceInventory(player, v1Inventory)
 	end
 	-- G3b-2B: forced, so the client always gets the grid of the inventory just replaced.
 	syncInventory(player, true)
+	publishStarterKit(player)
 end
 
 setInvEvent.Event:Connect(function(player, inv)
@@ -2004,6 +2014,10 @@ if placeBoot.role == "hub" then
 		notify = notify,
 	})
 end
+-- K2a: a finished run takes nothing more (chests, drops, bags, pickups, harvest, craft, quest rewards).
+SurvivorCorePort.setGrantGate(function(p)
+	return not expeditionWorld.isLeaving(p)
+end)
 if expeditionWorld.enabled then
 	script.Destroying:Connect(function()
 		expeditionWorld.shutdown()

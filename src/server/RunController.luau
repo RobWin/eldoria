@@ -12,7 +12,7 @@
 --   * extraction is a channel (bounded range checks every RANGE_CHECK_INTERVAL_SECONDS, only while
 --     channelling) followed by ONE non-yielding step: re-check, beginExtract, addRunLoot per
 --     deathDrop entry, completeExtract through the stash grantor. The run stays Deployed while
---     channelling.
+--     channelling. Request and commit are refused while equipment is worn.
 --   * a grantor "rejected" freezes the payload permanently, so the run is discarded and the items
 --     stay in the inventory; the player may start a fresh run once the inventory is clean again.
 --   * death: only ExpeditionRun.markDead is called here. The existing death hook stays the sole
@@ -172,6 +172,10 @@ function RunController.new(deps: any): Controller
 		end
 		if not ports.isAlive(player) then
 			return refusal("dead")
+		end
+		if ports.wornCount(player) > 0 then
+			notify(player, "extract_cancelled", { reason = "worn_equipment" })
+			return refusal("worn_at_extract")
 		end
 		if not ports.inRange(player) then
 			notify(player, "extract_cancelled", { reason = "out_of_range" })
@@ -364,6 +368,10 @@ function RunController.new(deps: any): Controller
 		end
 		if pr.abortEndsAt ~= nil then
 			return refusal("aborting")
+		end
+		-- Worn pieces do not travel. The run goes on.
+		if ports.wornCount(player) > 0 then
+			return refusal("worn_at_extract")
 		end
 		if pr.run:isGrantPending() then
 			return finishExtract(player, pr)

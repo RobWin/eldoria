@@ -34,11 +34,14 @@ function RealmReturn.new(ports: any): any
 
 	-- Transit holder. Nothing changes the content between the end of a run and the return, so freeze
 	-- only has to copy it.
-	function self.freeze(player: any): Stash
+	-- The extracted counts travel a second time as `loot`: the hub puts them into the backpack.
+	function self.freeze(player: any): (Stash, string?, Stash?)
+		local loot: Stash = {}
+		add(loot, ports.extracted(player))
 		local stash: Stash = {}
 		add(stash, arrived[player] or {})
-		add(stash, ports.extracted(player))
-		return stash
+		add(stash, loot)
+		return stash, nil, if next(loot) then loot else nil
 	end
 
 	function self.release(player: any, travelled: boolean)
