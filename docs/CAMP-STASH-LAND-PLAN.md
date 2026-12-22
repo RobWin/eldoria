@@ -124,3 +124,29 @@ Paid flows never grant from the client: `MarketplaceService.ProcessReceipt` -> `
 
 ## 12. Verification limits
 Research relies on undated third-party guides; Tarkov secure-container/insurance/skill-gate facts and ARC Safe Pocket slot counts are unverified. Repo facts come from a read-only code mapping (no tests run). Nothing here is implemented or tested.
+
+## 13. Owner decision: paid stash expansion allowed (2026-12-22, relayed by the coordinating session)
+
+Quoted as relayed, not typed into this session by the owner: paid expansion of the secured stash space is acceptable ("other games do it too"). This extends decision 6 of section 11 (Robux for convenience stash tiers, land packages and cosmetics) and settles the open wording conflict with #80 in favour of paid capacity.
+
+Rules that stay (design, flag-gated; nothing is sold now):
+- **Earnable path stays:** every stash tier is also unlockable by progression (gold, materials, camp level); paid tiers are a convenience, never the only route (FR-007: no essential progression gated by Robux).
+- **Limits:** a cap on paid capacity (proposal: paid tiers only up to the free-progression maximum plus one tier, so a player who plays always catches up; exact numbers are tuning), paid capacity is account-bound and non-tradable (ADR 0018 `ProductCatalog` rule), disclosed with price, tier size and the earnable alternative (FR-052).
+- **No power:** stash capacity must have no effect on raid power, loot odds, drop tables, damage, armour or matchmaking. The secured stash holds only items; capacity is checked on the server at deposit time.
+- **No random paid loot** (v1), no purchase pressure at death or extraction screens.
+- **Gate:** purchases and durable trading stay disabled until #12 and the recovery/authority tests pass; implementation slices must not enable real purchases. Paid grants are wired last (slice 7), through `ReceiptLedger`/`ProcessReceipt` (#16) and an approving `PolicyGate`, with flags default OFF.
+
+### 13.1 Proposed requirement wording (for owner approval; NOT applied)
+The Systems42 rule applies: no edit of the PRD or `sys42/spec` (and nothing in `sys42/spec/inbox/`) before the owner approves the text. Findings: the phrase "no paid competitive advantage" lives in **QR-004** (PRD row `QR-004`, `docs/QUALITY-GOALS.md`, `sys42/.../QR-004-...md`), not in FR-115 itself; FR-115 says "Start with cosmetic products ... no paid random loot or purchase pressure; core gameplay remains free". Proposed changes:
+
+**FR-115, Requirements paragraph (replace the first sentence block):**
+> Evaluate native Roblox Shop, developer products, passes, regional pricing and Bundles/Core. Start with cosmetic products; later allow paid convenience that does not change combat or extraction power: secured-stash capacity, land plots and build budget, and decor. Each paid product documents price, duration, uses, its cap, and the earnable alternative. Keep products disabled until configured and approved.
+
+**FR-115, add acceptance criteria:**
+> - paid stash capacity, land and cosmetics have an earnable path and a documented cap
+> - no product changes damage, armour, loot odds, drop tables or matchmaking.
+
+**QR-004, Measure (and the PRD row):**
+> Core loop completes without a purchase; zero paid advantages in combat or extraction power (damage, armour, loot odds, drop tables); paid convenience limited to stash capacity, land and cosmetics, each with an earnable path.
+
+**FR-007** stays unchanged (no essential progression gate requiring Robux), which is why the earnable path is mandatory. **ADR 0018** needs a short addendum when approved: paid stash capacity and land are allowed product classes; random paid items and paid power remain forbidden. #80 ("optional Robux shortcuts for stash room and gear") should be reworded accordingly (gear that is power remains excluded).
