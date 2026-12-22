@@ -765,3 +765,22 @@ Verification (Studio playtest, single player, server-side `MoveTo` scripts): wal
 
 ### 22.3 Placement defects fixed (draft place version 23)
 The district gate plazas were raised by 1.6 to 3.6 studs, the landmark groups (clock tower, lumen grove, great forge, totem), their showcase rows and secret gardens by about 2.0 to 2.5 studs, so each base sits on the terrain surface (measured by raycast against terrain); the plazas' `PortalAnchor` and `FastTravelAnchor` landing parts were raised with them. The 14.5-stud reading for the East landmark was a bounding-box artifact of the tall tree; the mound was sunk about 2.5 studs and was set onto the terrain. Checked by screenshots of the East grove and the South plaza only; camps and outskirts sites were not re-measured, and no walk test was repeated after the move.
+
+---
+
+## 23. Round report: collision proofs, spawns, frame time, plaza dressing (draft place versions 24-25)
+
+### 23.1 Deterministic playtest results (server-side physics: `SetNetworkOwner(nil)`, character anchored while placed, released, `Humanoid:MoveTo`, auto-jump off)
+- **Market stalls:** all four districts: the character walking at the counter's front stopped about 0.55 studs from the counter face (character radius) and stayed -> **blocked**. (Earlier "passed through" readings were a sign error in my test: object-space +Z is the counter front.)
+- **Gate plazas N/E/S/W:** a pillar blocks (10.5 of 16 studs left); the gate opening passes (0.4 to 0.8 studs from the goal). **Camps NE/NW/SE/SW:** gate pillar blocks.
+- **Lobby spawns:** 8 respawns landed on three of the four pads (-9/22, 9/22, 9/28; the fourth is random-unlucky, not disabled), floor Slate, state Running, no ForceField (`Duration` 0), pad tops 2.85 above terrain contact. `HideoutSpawn` stays disabled.
+- Not tested: the lodge from the door after the move (tested earlier, passes), outskirts props, many players, client prediction (server physics only).
+
+### 23.2 Frame time Realistic vs Soft (indicative only)
+Client `RenderStepped` over 8 s at the plaza spawn in a Studio playtest on a machine the owner said was heavily loaded: **Realistic** avg 29.7 ms (34 fps), p50 18.8 ms, p95 73.3 ms; **Soft** avg 25.7 ms (39 fps), p50 20.0 ms, p95 57.0 ms. The difference is within noise given the load and Studio overhead; no MicroProfiler capture. Conclusion: no clear evidence of a large cost for Realistic, but this must be re-measured on a quiet machine with the MicroProfiler before relying on it.
+
+### 23.3 Eye-height checks and plaza dressing
+Ground-level views of the four district gate plazas showed identical flat slabs. Added `Hub/PlazaDecor`: per district a lamp-post row (9 posts, 5 warm point lights without shadows, 4 race-colour banners), a direction signpost to the central plaza, three boulders, and a district flora mix (Humans oak/birch, Elves willow/blossom, Orcs dead/thorn trees, Dwarves spruce/hazel; 56 plants). Models are SLIM; lights add 20 point lights (total about 132). Not re-checked for walkability around the lamp row.
+
+### 23.4 Status of fast travel (Hub-internal)
+Design only (section 20.2): anchors exist (10 `FastTravelAnchor`), no server script, no map integration. The navigation design (`docs/NAVIGATION-DESIGN.md`, branch `claude/laughing-elbakyan-418f8d`) owns the map UI and has no teleport action yet; first step is an issue-level agreement (#146) on the contract: server `FastTravel.request(player, opId, anchorId)` with the validation list of section 20.2, and the map sending only `anchorId`. Not started in code here.
