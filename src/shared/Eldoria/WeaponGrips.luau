@@ -26,6 +26,9 @@ WeaponGrips.byType = {
 	-- Consequence: the left hand (about 1.1 behind the right hand in Studio at f6ef170/625d086) is off the handle;
 	-- owner decision: the axe is one-handed (sword balance keys for the left arm, no IK), see docs/MELEE-ANIMATION.md. Studio at 625d086 (one run, frozen frames): no penetration, head 0.73-0.78 above terrain at axe_1 contact/overshoot/settle, handle 0.44 minimum from the right thigh.
 	axe = { gripPitchDeg = -70, gripPosX = 0, gripPosY = 0, gripPosZ = 0.55 },
+	-- Warhammer (no item yet): same rule and offset as the axe; offline FK with the ASSUMED 1.7 haft keeps the butt
+	-- 0.3 behind the hand and clear of the body (tests/shared/WeaponGripCases.luau). Not seen in Studio.
+	hammer = { gripPitchDeg = -70, gripPosX = 0, gripPosY = 0, gripPosZ = 0.55 },
 	-- Short blade: same pitch as the sword, centred; the code-mesh path ignores gripPosZ (see EldoriaServer).
 	dagger = { gripPitchDeg = -70, gripPosX = 0, gripPosY = 0, gripPosZ = 0 },
 } :: { [string]: Grip }
