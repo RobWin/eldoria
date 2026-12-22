@@ -441,13 +441,14 @@ Generator `tools/gen/build_sword_set.py` (parametric straight-sword core) plus O
 `tools/gen/sword_params/<name>.py` (geometry, "Sword | ..." materials, icon pose); the spec records SHA-256 of the
 core, that sword's param file and `tools/gen/weapon_bake_lib.py` (unedited). `--mesh-only` prints dims, tris, UV
 islands and the flat-candidate count and writes nothing under `assets/source`. Status: **models built locally,
-not uploaded, not imported in Studio** (WEAPON-ARSENAL state `wip`). Only H02 is built; the H03 Bastard sword param
-file (`bastard_sword.py`: ridge blade, brass guard, torus ring pommel) is a draft that passed `--mesh-only`
-(578 tris, 4.30 studs, 12 flat candidates) but was NOT baked, so H03 stays `new`.
+not uploaded, not imported in Studio** (WEAPON-ARSENAL state `wip`). H02 Arming sword and H03 Bastard sword
+(`bastard_sword.py`: ridge blade, brass guard, welded-torus ring pommel) are built; each spec records its own param
+SHA (H03 was added without touching the core or the H02 param/outputs).
 
 | Arsenal | Asset id | Tris | Predicted rendered size (studs, X x Y x Z) | Predicted grip offset from bbox centre (studs, X, Y, Z) | Mesh SHA-256 | PNG SHA-256 (first 16) |
 | --- | --- | --- | --- | --- | --- | --- |
 | H02 | `eldoria-weapon-arming-sword-v3` | 302 | 0.147 x 0.643 x 3.7 | (0, 0, 1.571) | `4263bc18255b9d3e` | c `b4084c37e2d853ca` n `10c8e28e7f225844` r `49032193140efb6a` m `d41bd0d6e6c84deb` |
+| H03 | `eldoria-weapon-bastard-sword-v3` | 578 | 0.073 x 0.821 x 4.299 | (0, 0, 1.383) | `c7921eefd6e5ef4e` | c `7ab043880b4c9537` n `057c711228d8535a` r `cadaff6d9bd7c21f` m `588f964839bfe660` |
 
 - H02 look: plain narrow flat-hexagon blade (no fuller), simple iron crossguard, dark leather wrap, small iron disc
   pommel; clearly narrower and plainer than H01 (gold guard, gem pommel, broad fullered blade). Frame and signs as
@@ -464,6 +465,22 @@ file (`bastard_sword.py`: ridge blade, brass guard, torus ring pommel) is a draf
   "Y" marks near the guard; the pommel disc reads as a bolt head in profile; the geometric edge bevel is about 15% of the
   blade width per side (bevelFrac 0.30 of half-width), wider than the 8-9% of the brief; guard and pommel nearly vanish at
   64 px on dark; icon determinism was rendered once and not re-run.
+- H03 look: tapered ridge (octagon) blade with a central ridge on each face, brass crossguard, long dark leather
+  two-hand grip (about 0.18 m), welded-torus ring pommel in brass; 4.30 studs; differs from H01 (gold guard, gem pommel,
+  broad fullered blade) and H02 (iron guard, disc pommel). Numbers: 33 UV islands, ~1290 px/m, node bevel 0.0024 m
+  (steel) / 0.0022 (brass), steel albedo median 119, brass 90, leather 35; two builds and two bakes identical, sign
+  test 54/56 (X) and 82/84 (Y), flat-texel deviation 0 (12 flat candidates), metalness binary, FBX asserts and
+  `check_asset` pass. SHAs in the spec: core `ad301c37`, param `9b42239b`, lib `8ddb19dc`. Tests before the run:
+  stylua ok, source inventory OK (93 files), lune 869 passed / 0 failed, `node --test tests/glb.test.mjs` 5/5;
+  `mise run test:assets` not runnable, `assets prepare` skipped.
+- H03 icon: spin 90 / tilt 38 (the param values), local only. At 64 px on light and dark next to H01/H02 the thin blade,
+  brass guard and grip read; the ring pommel is only a few pixels and faint, and the leather grip is dark on dark.
+- H03 gaps: the blade edge comes from the octagon taper (bevelFrac 0), so the geometric edge bevel is not at the 8-9%
+  target (node bevel 0.0024 m is about 3.9% of the 0.062 m full blade width); crack-like Voronoi scratches are visible on
+  the brass guard ends and as pale streaks on the blade; the central ridge is barely visible in renders; the 64 px ring pommel is a faint blob; the worker did not re-view the final renders (the acceptance review did); no fuller/engraving/glow; the grip wrap is texture only; icon determinism rendered once, not
+  re-run; one tuning single-bake plus the final run, pose not tuned further; the spec keeps the core's strings
+  "fuller (H02 plain by design)" and "(stage 3a run)" (frozen core, not hand-edited); nothing is Studio-verified
+  (orientation, grip, scale, dark-metal albedo at metalness 1).
 
 ## Not done
 

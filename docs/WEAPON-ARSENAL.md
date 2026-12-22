@@ -60,7 +60,7 @@ guard, pommel, wear), not only by colour.
 NPCs), Goblin 10, Bandit 10, Undead 10, Ogre/Troll 5, Legendary (own elemental look) 5.
 
 State: `wip*` built locally by the dagger session on branch `claude/model-dagger-8f252a` (ids `eldoria-weapon-dagger-<people>-v1`, reported by that session, not reviewed here, not uploaded); `done` built to the v3 standard, `wip` in progress, `lib` a v1-level library model
-exists (rebuild like v3), `new` to build. H05 and H06 are `wip`: models built locally (docs/WEAPON-ASSETS.md "Dagger set"), not uploaded, not imported in Studio. H02 is `wip` too ("Sword set": model built locally, not uploaded). Look: C common, U uncommon, R rare, E epic, L legendary.
+exists (rebuild like v3), `new` to build. H05 and H06 are `wip`: models built locally (docs/WEAPON-ASSETS.md "Dagger set"), not uploaded, not imported in Studio. H02 and H03 are `wip` too ("Sword set": models built locally, not uploaded). Look: C common, U uncommon, R rare, E epic, L legendary.
 Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/crossbow, T staff.
 
 ### Human (Greenvale) - steel, leather, warm gold
@@ -69,7 +69,7 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 | - | --- | --- | --- | --- | --- | --- |
 | H01 | Hunter's longsword | S | broad fullered blade, gold guard, gem pommel | 4.70 | U | done |
 | H02 | Arming sword | S | plain narrow blade, simple crossguard | 3.70 | C | wip |
-| H03 | Bastard sword | S | long grip, tapered blade, ring pommel | 4.30 | U | new |
+| H03 | Bastard sword | S | long grip, tapered blade, ring pommel | 4.30 | U | wip |
 | H04 | Rapier | S | thin long blade, swept hilt | 4.20 | U | new |
 | H05 | Hunting dagger | D | short blade, wood grip, brass guard | 1.90 | C | wip |
 | H06 | Rondel dagger | D | disc guard and pommel | 1.90 | U | wip |
@@ -212,6 +212,34 @@ Types: S sword, D dagger, A axe, H hammer/mace/club, P spear/polearm, B bow/cros
 
 Note: Water is not an enchant element in ITEM-SYSTEM (Fire, Frost, Storm, Venom, Holy, Shadow);
 L02 is a purely visual model. The owner decides whether Water becomes an element.
+
+## Who builds what (as of 2026-12-22; reported by the coordination session, not verified row by row)
+
+| Weapons | Models | Pose/grip data (player R15) |
+| --- | --- | --- |
+| swords, axes, cleaver, bows/quivers/arrows, this list, registry data | this session (weapon-export): H02 and H03 built, axes next | sword/axe on main; bow PR 95 (open) |
+| daggers | dagger session, except H05/H06 (this session) and B11; ten rows still open (H07, E06, E07, D06, D07, O05, G03, G04, B04, B05), owner wants them built | PR 98 (open) |
+| hammers/maces/clubs | hammer session, 8 built (bandit-mace, dwarf-greathammer, elf-oakmace, goblin-clubhammer, human-flangedmace, human-warhammer, orc-maul, undead-gravemaul); H11/H12, T01 ogre club, U08 bone club open candidates | PR 99 (open) |
+| spears/polearms | spear session, 8 built (7 peoples + dwarf halberd D13) | PR 100 (open) |
+| staffs | model-staff session (PR 112, elder staff 6.0 studs, owner decision 4 vs 6 open) | PR 96 (open) |
+
+Unowned today: all other swords/axes beyond H02 and H03, polearms beyond the 8 spears, throwing/special rows. PRs 95-100 are not merged,
+so dagger/hammer/spear pose data is not on main. Uploads only with the owner's yes per batch, only to a disposable test place.
+
+## Owner requirements that affect the models (reported by the coordination session; quotes are theirs, unverified here)
+
+- Many variants per type so that orcs, elves, humans, bandits and other enemies have different weapons they can drop; a
+  whole arsenal with different characteristics; generate in large batches (2026-12-21).
+- Staffs for wizards and mages; bows, arrows and other ammunition; many weapons known from fantasy epics.
+- Blender models and textures first, item wiring afterwards. 2026-12-22: the new Blender objects should be available in Roblox
+  as integrated weapons; the first test is one human warhammer imported manually into a throwaway place.
+- NEW (paraphrase, 2026-12-22): every arsenal weapon is a Blender object AND data-driven with different stats, shown in an
+  inventory hover tooltip (damage, defence bonus for shields, condition/durability, rarity); rarity tiers; visual states:
+  worn weapons rusty, legendary ones shiny with gems. A design doc by the coordination session is pending the owner's OK.
+- Consequences for the models (no action yet, planned): Legendary models need emissive/gem material masks; every weapon's UV
+  layout and spec should allow a rust/wear overlay or tint (record a wear mask or the material split that supports it);
+  specs carry stat-relevant facts (length, one/two hands). Not implemented in the current models.
+- Standing rules: players stay R15; PC first; no upload without explicit approval.
 
 ## Build plan
 
