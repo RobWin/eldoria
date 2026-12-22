@@ -1,11 +1,11 @@
 --!strict
 -- SC-03 slice 1: the bow remotes of the REAL vendor systems/Combat.luau are registered only when
 -- Combat.start receives `{ bow = true }` (strict boolean), plus BowRelease rejection behaviour once
--- enabled. drawStart is observed only through behaviour (no test-only accessor). Owned identity and
--- stale draws (death, respawn, unequip policy) are NOT covered here; they are deferred to slice 3.
+-- enabled. The draw state is observed only through behaviour (no test-only accessor). Owned identity and
+-- stale draws (death, respawn, unequip policy) are covered by BowDrawCases (slice 3a).
 -- Lune only, fake environment: no Studio playtest, no real RemoteEvent or Workspace physics.
 -- Slice 2 cases use the registry defs the adapter builds from the real ItemData.
--- Subject: { newCombat = (defs) -> recorder, Vector3 = Lune Vector3, read = readFile, listAll = src file
+-- Subject: { newCombat = (defs) -> recorder, newArcher = () -> fake player, Vector3 = Lune Vector3, read = readFile, listAll = src file
 -- lister, adapter = SurvivorCoreAdapter, items = ItemData.Items }.
 type Case = { name: string, run: (any) -> () }
 
@@ -48,6 +48,7 @@ end
 local function expectBowClosed(rec: any, label: string)
 	expect(not has(rec.created, "BowDraw"), label .. ": BowDraw remote must not be created")
 	expect(not has(rec.created, "BowRelease"), label .. ": BowRelease remote must not be created")
+	expect(not has(rec.created, "BowState"), label .. ": BowState remote must not be created")
 	expect(handlerCount(rec, "BowDraw") == 0, label .. ": no BowDraw handler")
 	expect(handlerCount(rec, "BowRelease") == 0, label .. ": no BowRelease handler")
 	expect(has(rec.created, "CombatResult"), label .. ": CombatResult must be created")
@@ -55,38 +56,9 @@ local function expectBowClosed(rec: any, label: string)
 end
 
 -- A living player whose character can hold (or drop) a Tool with the given _ItemId.
-local function newPlayer(V3: any): (any, (string?) -> ())
-	local held: any = nil
-	local hum = { Health = 100 }
-	local root = { Position = V3.new(0, 3, 0), CFrame = { LookVector = V3.new(0, 0, -1) } }
-	local character = {}
-	function character.FindFirstChildOfClass(_: any, className: string): any
-		if className == "Humanoid" then
-			return hum
-		elseif className == "Tool" then
-			return held
-		end
-		return nil
-	end
-	function character.FindFirstChild(_: any, name: string): any
-		return if name == "HumanoidRootPart" then root else nil
-	end
-	character.PrimaryPart = root
-	local player = { Name = "Tester", Character = character }
-	local function hold(itemId: string?)
-		if itemId == nil then
-			held = nil
-			return
-		end
-		local attrs = { _ItemId = itemId }
-		held = {
-			Name = itemId,
-			GetAttribute = function(_: any, key: string): any
-				return (attrs :: any)[key]
-			end,
-		}
-	end
-	return player, hold
+local function newPlayer(s: any): (any, (string?) -> ())
+	local archer = s.newArcher()
+	return archer.player, archer.hold
 end
 
 local function fire(rec: any, name: string, ...: any)
@@ -138,6 +110,8 @@ local cases: { Case } = {
 		run = function(s)
 			local rec = s.newCombat(defs())
 			rec.module.start({ bow = true })
+			expect(has(rec.created, "BowState"), "BowState is created")
+			expect(handlerCount(rec, "BowState") == 0, "BowState is server to client only")
 			expect(handlerCount(rec, "BowDraw") == 1, "one BowDraw handler")
 			expect(handlerCount(rec, "BowRelease") == 1, "one BowRelease handler")
 			expect(handlerCount(rec, "CombatSwing") == 1, "melee stays registered")
@@ -177,7 +151,7 @@ local cases: { Case } = {
 			local V3 = s.Vector3
 			local rec = s.newCombat(defs())
 			rec.module.start({ bow = true })
-			local player, hold = newPlayer(V3)
+			local player, hold = newPlayer(s)
 			local aim = V3.new(0, 3, -30)
 
 			-- No bow held: the draw is ignored, so the release has nothing to spend.
@@ -260,7 +234,7 @@ local cases: { Case } = {
 				{ id = MELEE, weaponKind = "melee", weaponDamage = 5, weaponRange = 9, weaponCooldown = 60 }
 			local rec = s.newCombat(byId)
 			rec.module.start({ bow = false })
-			local player, hold = newPlayer(s.Vector3)
+			local player, hold = newPlayer(s)
 
 			hold("Shortbow")
 			fire(rec, "CombatSwing", player)
@@ -280,7 +254,7 @@ local cases: { Case } = {
 		run = function(s)
 			local rec = s.newCombat(registryDefs(s))
 			rec.module.start({ bow = true })
-			local player, hold = newPlayer(s.Vector3)
+			local player, hold = newPlayer(s)
 			hold("Shortbow")
 			fire(rec, "BowDraw", player)
 			rec.now += 1
@@ -291,9 +265,10 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Combat bow gate: bow and arrow are unreachable (no starter, loot, pickup or shop source)",
+		name = "Combat bow gate: bows and ammo have no source but the Studio test kit (no starter, loot, pickup or shop)",
 		run = function(s)
 			local scanned = 0
+			local ids = { "Shortbow", "HuntingCrossbow", "Arrow", "WarArrow", "FireArrow", "CrossbowBolt" }
 			-- Server and shared code only: the client cannot grant, and its UI parts use the word "Arrow".
 			local paths: { string } = {}
 			for _, root in ipairs({ "src/server", "src/server_storage", "src/shared/Eldoria" }) do
@@ -307,10 +282,12 @@ local cases: { Case } = {
 					string.find(normal, "%.luau$")
 					and not string.find(normal, "Eldoria/ItemData.luau", 1, true)
 					and not string.find(normal, "Eldoria/ItemIcons.luau", 1, true)
+					-- The Studio-only kit list; its guard and its only reader are pinned in BowTestKitCases.
+					and not string.find(normal, "Eldoria/BowTestKit.luau", 1, true)
 				then
 					scanned += 1
 					local source = s.read(path)
-					for _, id in ipairs({ "Shortbow", "Arrow" }) do
+					for _, id in ipairs(ids) do
 						expect(
 							string.find(source, "%f[%w_]" .. id .. "%f[^%w_]") == nil,
 							normal .. " names " .. id
@@ -320,19 +297,46 @@ local cases: { Case } = {
 			end
 			expect(scanned > 50, "the scan covers the source tree, got " .. scanned)
 			for _, id in ipairs(s.adapter.STARTER_TOOLS) do
-				expect(id ~= "Shortbow" and id ~= "Arrow", "not a starter tool")
+				expect(table.find(ids, id) == nil, "not a starter tool")
 			end
 		end,
 	},
 	{
-		name = "Combat bow gate: the port boots Combat with the bow closed (SC-03 source guard)",
+		name = "Combat bow gate: the ItemData HuntingCrossbow fires as a bow and spends one CrossbowBolt",
+		run = function(s)
+			local rec = s.newCombat(registryDefs(s))
+			rec.module.start({ bow = true })
+			local player, hold = newPlayer(s)
+			hold("HuntingCrossbow")
+			fire(rec, "BowDraw", player)
+			rec.now += 2
+			fire(rec, "BowRelease", player, s.Vector3.new(0, 3, -30), 1)
+			expect(#rec.removed == 1, "one spend")
+			expect(rec.removed[1].itemId == "CrossbowBolt" and rec.removed[1].qty == 1, "one bolt")
+			expect(bowFired(rec) == 1, "one bow result")
+		end,
+	},
+	{
+		name = "Combat bow gate: the port opens the bow only through BowConfig and IsStudio (SC-03 source guard)",
 		run = function(s)
 			local port = s.read(PORT)
 			expect(
-				string.find(port, "combat.start({ bow = false })", 1, true) ~= nil,
-				"port must pass bow = false"
+				string.find(port, "local bowEnabled = BowConfig.isEnabled(RunService:IsStudio())", 1, true)
+					~= nil,
+				"port must ask BowConfig with IsStudio"
 			)
-			expect(string.find(port, "bow = true", 1, true) == nil, "port must not enable the bow yet")
+			local _, starts = string.gsub(port, "combat%.start%(", "")
+			expect(starts == 1, "exactly one combat.start call")
+			local startAt = string.find(port, "combat.start({", 1, true)
+			expect(startAt ~= nil, "combat.start call present")
+			local call = string.sub(port, startAt :: number, (startAt :: number) + 160)
+			expect(string.find(call, "bow = bowEnabled,", 1, true) ~= nil, "port must pass the switch")
+			expect(
+				string.find(call, "return Inventory.has(player, itemId)", 1, true) ~= nil,
+				"port must pass the ledger check"
+			)
+			expect(string.find(port, "present == bowEnabled", 1, true) ~= nil, "remotes checked both ways")
+			expect(string.find(port, "bow = true", 1, true) == nil, "port must not hard-enable the bow")
 			expect(
 				string.find(port, "combat.start()", 1, true) == nil,
 				"port must not call combat.start() bare"

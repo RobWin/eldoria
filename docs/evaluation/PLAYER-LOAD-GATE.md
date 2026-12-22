@@ -54,7 +54,7 @@ Still open after 1b:
 
 ## Vendor bow ammo spend (LoadGate)
 
-PR #91 gates only the Port mutators. The vendor bow release in `src/shared/SurvivorCore/systems/Combat.luau` spent ammo with `Inventory.remove(player, ammo, 1)` outside the Port, so it had no load gate. This path is **latent today, not a live exploit**: `Adapter.weaponFields` makes every Eldoria weapon melee without `weaponAmmo`, so the bow path exits before the ammo spend.
+PR #91 gates only the Port mutators. The vendor bow release in `src/shared/SurvivorCore/systems/Combat.luau` spent ammo with `Inventory.remove(player, ammo, 1)` outside the Port, so it had no load gate. This path was latent when written; since the bow slices it is reachable only in Studio test runs (BowConfig) and checks the ledger and the load gate (docs/RANGED-ANIMATION.md).
 
 - New require-free vendor module `systems/LoadGate.luau`: `set(fn|nil)` and `allows(player) -> boolean`. `allows` runs the injected function under `pcall` and allows only an exact `true`; no function, an error or any other result refuses (fail closed).
 - `Combat.luau` calls `LoadGate.allows(player)` only when `ammo ~= ""`, before the spend; on refusal it reports `{ ok = false, source = "bow", reason = "unavailable" }` and spends nothing. An ammo-free bow is unchanged. No client reads bow reasons.

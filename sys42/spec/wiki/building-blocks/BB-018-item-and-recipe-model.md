@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-86 item definitions: 18 materials, 53 tools (7 hand-made, 46 generated weapon rows in WeaponDefs), 5 consumables, 9 armor pieces, 1 ammunition; 6 recipes. The Shortbow and its Arrow (type Ammo) are data only with placeholder values: no recipe, loot, starter or shop source grants them. Type keys Material/Tool/Consumable/Armor/Ammo, color, descriptions, damage/harvest/healing. No persisted unique item instances, grid metadata, rarity schema or durability/charge fields in the item model yet; the server derives session-only rarity, damage and condition records for the 46 weapon rows (src/server/WeaponInstances.luau).
+96 item definitions: 18 materials, 60 tools (8 hand-made, 52 generated weapon rows in WeaponDefs), 5 consumables, 9 armor pieces, 4 ammunition; 6 recipes. The Shortbow, the HuntingCrossbow and the ammunition (Arrow, WarArrow, FireArrow, CrossbowBolt; type Ammo) have placeholder values: no recipe, loot, starter or shop source grants them, only the Studio-only bow test kit (src/server/EldoriaBowTestKit.server.luau, Lune only, not run in Studio). No bow fires WarArrow or FireArrow yet. Type keys Material/Tool/Consumable/Armor/Ammo, color, descriptions, damage/harvest/healing. No persisted unique item instances, grid metadata, rarity schema or durability/charge fields in the item model yet; the server derives session-only rarity, damage and condition records for the 52 weapon rows (src/server/WeaponInstances.luau).
 
 ## Interfaces
 

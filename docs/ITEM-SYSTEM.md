@@ -49,4 +49,4 @@ Fixed-outcome repair kits or recharge crystals could be sold later; never random
 
 ## Not implemented
 
-No persistence, UI, remotes, wear or repair events, wiring of `ItemRules` into inventory or shop, Blender models, or Studio verification. Note: 46 plain weapon definitions (hammer, spear, dagger, sword, axe) now exist as ItemData items and drop from some enemies and chests (docs/WEAPON-ITEMS.md); the inventory still holds plain counts. Melee damage uses a derived session-only record per owned unit (rolled rarity, damage, full condition); a durable per-unit carrier, wear and affixes are open (slice 2a and later).
+No persistence, UI, remotes, wear or repair events, wiring of `ItemRules` into inventory or shop, Blender models, or Studio verification. Note: 52 plain weapon definitions (hammer, spear, dagger, sword, axe) now exist as ItemData items and drop from some enemies and chests (docs/WEAPON-ITEMS.md); the inventory still holds plain counts. Melee damage uses a derived session-only record per owned unit (rolled rarity, damage, full condition); a durable per-unit carrier, wear and affixes are open (slice 2a and later).
