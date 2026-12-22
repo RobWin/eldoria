@@ -500,6 +500,153 @@ local axe2: Animation = {
 	},
 }
 
+-- ---------------------------------------------------------------- hammer
+-- Warhammer / mace (dwarven, heavy crushing), presentation only. hitDelay stays 0.15 (send authority), so the
+-- weight comes from a deeper wind-up (torso counter-rotation larger than the axe), a held impact pose
+-- (contact -> impact hold barely moves) and a long slow recovery (TrailOff 0.30 -> End 0.58, CubicV2 InOut).
+-- One-handed like the axe: the left arm only keys balance poses (no IK). Legs are not keyed. Tuned OFFLINE only
+-- (forward kinematics with ASSUMED head geometry, tests/shared/WeaponGripCases.luau); not seen in Studio.
+
+-- Step 1, overhead smash. hitDelay 0.15, duration 0.58.
+local hammer1: Animation = {
+	name = "hammer_1",
+	description = "overhead smash",
+	markers = { TrailOn = 0.09, Hit = 0.15, TrailOff = 0.3, End = 0.58 },
+	keyframes = {
+		neutral(0, "CubicV2", "Out"),
+		{ -- wind-up: hammer high behind the head, torso arched back and wound right (deeper than axe_1)
+			time = 0.09,
+			easing = "Linear",
+			poses = {
+				LowerTorso = { ry = -10, y = 0.02 },
+				UpperTorso = { rx = 20, ry = -25 },
+				Head = { rx = -12, ry = 16 },
+				RightUpperArm = { rx = 165, ry = -15, rz = 10 },
+				RightLowerArm = { rx = 30 },
+				RightHand = { rx = -73.88, ry = -21.9, rz = 29.96 },
+				LeftUpperArm = { rx = 85, ry = 15 },
+				LeftLowerArm = { rx = 40 },
+			},
+		},
+		{ -- contact: smash forward and down, full forward fold
+			time = 0.15,
+			easing = "CubicV2",
+			direction = "Out",
+			poses = {
+				LowerTorso = { rx = -6, y = -0.08, z = -0.34 },
+				UpperTorso = { rx = -18, ry = 4 },
+				Head = { rx = 14 },
+				RightUpperArm = { rx = 82, ry = 3 },
+				RightLowerArm = { rx = 10 },
+				RightHand = { rx = -60, ry = -2.65, rz = 6.73 },
+				LeftUpperArm = { rx = 50, ry = 20 },
+				LeftLowerArm = { rx = 20 },
+			},
+		},
+		{ -- impact hold: the head stays down, the body sinks a little further
+			time = 0.22,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { rx = -7, y = -0.09, z = -0.36 },
+				UpperTorso = { rx = -20, ry = 4 },
+				Head = { rx = 15 },
+				RightUpperArm = { rx = 80, ry = 3 },
+				RightLowerArm = { rx = 12 },
+				RightHand = { rx = -60, ry = -2.65, rz = 6.73 },
+				LeftUpperArm = { rx = 45, ry = 20 },
+				LeftLowerArm = { rx = 20 },
+			},
+		},
+		{ -- settle: start of the slow lift out of the fold
+			time = 0.3,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { rx = -8, y = -0.07, z = -0.3 },
+				UpperTorso = { rx = -24, ry = 3 },
+				Head = { rx = 12 },
+				RightUpperArm = { rx = 62, ry = 3 },
+				RightLowerArm = { rx = 18 },
+				RightHand = { rx = -30, ry = -2.2, rz = 6.08 },
+				LeftUpperArm = { rx = 45, ry = 15 },
+				LeftLowerArm = { rx = 25 },
+			},
+		},
+		neutral(0.58, "Linear", "In"),
+	},
+}
+
+-- Step 2, sideways horizontal swing right -> left. hitDelay 0.15, duration 0.58.
+local hammer2: Animation = {
+	name = "hammer_2",
+	description = "sideways swing right to left",
+	markers = { TrailOn = 0.09, Hit = 0.15, TrailOff = 0.3, End = 0.58 },
+	keyframes = {
+		neutral(0, "Linear", "In"), -- Linear into the deep wind-up: CubicV2 Out rolled the handle 53 deg/frame (model)
+		{ -- wind-up: torso wound far right (deeper than axe_2), hammer pulled out right and back
+			time = 0.09,
+			easing = "Linear",
+			poses = {
+				LowerTorso = { ry = -20, y = -0.02 },
+				UpperTorso = { rx = 6, ry = -60 },
+				Head = { ry = 48 },
+				RightUpperArm = { rx = 80, ry = -75 },
+				RightLowerArm = { rx = 60 },
+				RightHand = { rx = -64.51, ry = 7.93, rz = -16.58 },
+				LeftUpperArm = { rx = 45, ry = 30 },
+				LeftLowerArm = { rx = 40 },
+			},
+		},
+		{ -- contact: flat arc across the front, hips and torso unwind
+			time = 0.15,
+			easing = "CubicV2",
+			direction = "Out",
+			poses = {
+				LowerTorso = { ry = 10, y = -0.07, z = -0.32 },
+				UpperTorso = { rx = -10, ry = 18 },
+				Head = { ry = -16 },
+				RightUpperArm = { rx = 80 },
+				RightLowerArm = { rx = 10 },
+				RightHand = { rx = -60.96, ry = -0.51, rz = 23.34 },
+				LeftUpperArm = { rx = 20, rz = -35 },
+				LeftLowerArm = { rx = 20 },
+			},
+		},
+		{ -- impact hold: the swing carries on only a little
+			time = 0.22,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { ry = 13, y = -0.075, z = -0.34 },
+				UpperTorso = { rx = -11, ry = 24 },
+				Head = { ry = -26 },
+				RightUpperArm = { rx = 79, ry = 4 },
+				RightLowerArm = { rx = 14 },
+				RightHand = { rx = -60.5, ry = -3, rz = 25 },
+				LeftUpperArm = { rx = 15, rz = -40 },
+				LeftLowerArm = { rx = 25 },
+			},
+		},
+		{ -- settle: start of the slow recovery
+			time = 0.3,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { ry = 16, y = -0.055, z = -0.28 },
+				UpperTorso = { rx = -8, ry = 34 },
+				Head = { ry = -24 },
+				RightUpperArm = { rx = 75, ry = 14 },
+				RightLowerArm = { rx = 20 },
+				RightHand = { rx = -56.89, ry = 6.87, rz = 7.32 },
+				LeftUpperArm = { rx = 15, rz = -30 },
+				LeftLowerArm = { rx = 25 },
+			},
+		},
+		neutral(0.58, "Linear", "In"),
+	},
+}
+
 -- ---------------------------------------------------------------- helpers
 
 local function poseField(pose: Pose?, field: string): number
@@ -555,6 +702,7 @@ end
 MeleePoseData.animations = {
 	sword = { MeleePoseData.expand(sword1), MeleePoseData.expand(sword2), MeleePoseData.expand(sword3) },
 	axe = { MeleePoseData.expand(axe1), MeleePoseData.expand(axe2) },
+	hammer = { MeleePoseData.expand(hammer1), MeleePoseData.expand(hammer2) },
 } :: { [string]: { Animation } }
 
 function MeleePoseData.get(weaponType: string, stepIndex: number): Animation?
