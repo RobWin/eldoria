@@ -56,6 +56,15 @@ MeleeAnimations.weapons = {
 			{ animationId = "", hitDelay = 0.15, duration = 0.58, procedural = true },
 		},
 	},
+	-- Short quick steps (stab, short diagonal slash, lunging stab); cadence is still gated by the 0.6 s cooldown.
+	dagger = {
+		resetAfter = 1.2,
+		steps = {
+			{ animationId = "", hitDelay = 0.1, duration = 0.4, procedural = true },
+			{ animationId = "", hitDelay = 0.1, duration = 0.4, procedural = true },
+			{ animationId = "", hitDelay = 0.12, duration = 0.45, procedural = true },
+		},
+	},
 } :: { [string]: Weapon }
 
 local function animated(step: Step): boolean
