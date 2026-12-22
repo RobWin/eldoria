@@ -35,9 +35,11 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local Adapter = require(Eldoria:WaitForChild("SurvivorCoreAdapter"))
+local BowConfig = require(Eldoria:WaitForChild("BowConfig"))
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local AchievementDefs = require(Eldoria:WaitForChild("AchievementDefs"))
 local QuestDefs = require(Eldoria:WaitForChild("QuestDefs"))
@@ -68,6 +70,7 @@ local equipmentVisuals = nil -- S5b: EquipmentVisuals controller (display only),
 
 local combatStarted = false
 local Mobs = nil -- vendor systems/Mobs module table after startCombat()
+local Combat = nil -- vendor systems/Combat module table after startCombat()
 
 local craftingStarted = false
 local Crafting = nil -- vendor systems/Crafting module table after startCrafting()
@@ -117,10 +120,15 @@ function Port.start()
 		require(root.shared.InventoryConfig)
 		local Registries = require(root.registries)
 
-		-- Layer 2: Tool defs always carry the melee weapon fields.
+		-- Layer 2: Tool defs carry the melee weapon fields; ranged types route to weaponKind "bow" (slice 2).
 		local defs, rejected = Adapter.toItemDefs(ItemData.Items)
 		for _, entry in ipairs(rejected) do
-			warn("[Eldoria] SurvivorCore cannot register item id " .. tostring(entry.itemId))
+			warn(
+				"[Eldoria] SurvivorCore cannot register item id "
+					.. tostring(entry.itemId)
+					.. ": "
+					.. tostring(entry.reason)
+			)
 		end
 		capacity = Adapter.slotCapacity(ItemData.Items)
 		Config.override("Inventory", Adapter.inventoryConfig(capacity))
@@ -221,13 +229,16 @@ local damageProbe = {
 	vendor systems/Combat.luau:32, and reads the Items registry filled there).
 
 	  require(shared.MobsConfig / shared.CombatConfig)   -- define the "Mobs" / "Combat" sections
-	  Mobs.damage wrapped (see below)                    -- Combat.luau:139 resolves it per call
-	  Mobs.start()                                       -- systems/Mobs.luau:572 (scheduler)
-	  Combat.start()                                     -- systems/Combat.luau:376 (CombatSwing etc.)
+	  Mobs.damage wrapped (see below)                    -- Combat applyDamage resolves it per call
+	  Mobs.start()                                       -- systems/Mobs.luau Mobs.start (scheduler)
+	  Combat.start({ bow = ..., owns = ... })            -- systems/Combat.luau Combat.start: CombatSwing and
+	                                                        CombatResult; the bow remotes only in Studio
+	                                                        (BowConfig, SC-03), never in a live server
 
 	SurvivorCore has no damage hook (foundation/Hooks.luau:60), so the port replaces Mobs.damage on
 	the shared module table with Adapter.wrapDamage (pure, idempotent; done in the port, the vendor
-	Mobs/Combat files are unchanged since adoption commit 405e866, though freely modifiable) that
+	Mobs/Combat files are Eldoria code since adoption (ADR-0017) and have been changed since, e.g.
+	the IncomingDamage hook and the SC-03 bow boot option) that
 	  1. applies the attacker's race DamageMult character attribute (Adapter.scaleDamage), and
 	  2. stamps LastDamagerUserId on the enemy BEFORE the Humanoid takes damage, so Eldoria's own
 	     Died handler credits loot to the right player (Eldoria stays loot authority; there is
@@ -259,7 +270,23 @@ function Port.startCombat()
 		require(root.systems.LoadGate).set(Port.isLoaded)
 
 		mobs.start()
-		combat.start()
+		-- SC-03 (docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md): the bow remotes exist only in
+		-- Studio (docs/RANGED-ANIMATION.md section 9). `owns` asks the same ledger Port.remove spends from.
+		local bowEnabled = BowConfig.isEnabled(RunService:IsStudio())
+		combat.start({
+			bow = bowEnabled,
+			owns = function(player, itemId)
+				return Inventory.has(player, itemId)
+			end,
+		})
+		local combatRemotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
+		for _, name in ipairs({ "BowDraw", "BowRelease", "BowState" }) do
+			local present = combatRemotes ~= nil and combatRemotes:FindFirstChild(name) ~= nil
+			assert(
+				present == bowEnabled,
+				"SurvivorCore bow remote does not match the bow switch (SC-03): " .. name
+			)
+		end
 
 		-- RigStyle "Parts" and "Body" creatures animate on the client; tell clients when an attack starts. Every enemy
 		-- has a wind-up (EnemyAttackProfiles), so the stamp is set at wind-up start ('mob:windup') and
@@ -278,13 +305,24 @@ function Port.startCombat()
 			end
 		end)
 		Mobs = mobs
+		Combat = combat
 	end)
 	if not ok then
 		warn("[Eldoria] SurvivorCore combat failed to start: " .. tostring(err))
 		return false
 	end
 	combatStarted = true
-	print("[Eldoria] SurvivorCore combat online (Layer 2: Mobs + Combat, melee only).")
+	print("[Eldoria] SurvivorCore combat online (Layer 2: Mobs + Combat; bow only in Studio).")
+	return true
+end
+
+-- Installs the per-instance melee damage resolver fn(player, tool, def, itemId) -> number? in vendor Combat
+-- (nil or junk keeps the definition damage). Returns false before Port.startCombat succeeded.
+function Port.setWeaponResolver(fn)
+	if not combatStarted or Combat == nil or type(fn) ~= "function" then
+		return false
+	end
+	Combat.setWeaponResolver(fn)
 	return true
 end
 
@@ -1404,6 +1442,20 @@ function Port.gridSnapshot(player)
 		end
 	end
 	return InventoryProtocol.encodeSnapshot(gate.revision(player), view.width, view.height, view.stacks, worn)
+end
+
+-- Number of worn equipment pieces (0 without an equipment owner). Worn pieces are absent from
+-- Port.projection, so the gated extraction-run slice asks here. A raising view counts as 1 (unknown
+-- -> refuse to start), never as 0.
+function Port.wornCount(player)
+	if equipment == nil then
+		return 0
+	end
+	local okView, list = pcall(equipment.view, player)
+	if not okView or type(list) ~= "table" then
+		return 1
+	end
+	return #list
 end
 
 function Port.layout(player, op)

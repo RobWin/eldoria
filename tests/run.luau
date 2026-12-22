@@ -6,9 +6,20 @@ local process = require("@lune/process")
 local serde = require("@lune/serde")
 
 local cases = require("./shared/CatalogCases")
+-- ItemData merges the WeaponDefs rows: its require of script.Parent.WeaponDefs is served from the environment.
+local weaponDefs = luau.load(fs.readFile("src/shared/Eldoria/WeaponDefs.luau"), {
+	debugName = "WeaponDefs",
+	injectGlobals = true,
+})()
 local catalog = luau.load(fs.readFile("src/shared/Eldoria/ItemData.luau"), {
 	debugName = "ItemData",
-	environment = { Color3 = roblox.Color3 },
+	environment = {
+		Color3 = roblox.Color3,
+		script = { Parent = { WeaponDefs = weaponDefs } },
+		require = function(module: any): any
+			return module
+		end,
+	},
 	injectGlobals = true,
 })()
 
@@ -45,6 +56,14 @@ local hitFeedback = luau.load(fs.readFile("src/shared/Eldoria/HitFeedback.luau")
 })()
 for _, case in ipairs(require("./shared/HitFeedbackCases")) do
 	table.insert(suites, { case = case, subject = hitFeedback })
+end
+
+local mouseAim = luau.load(fs.readFile("src/shared/Eldoria/MouseAim.luau"), {
+	debugName = "MouseAim",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/MouseAimCases")) do
+	table.insert(suites, { case = case, subject = mouseAim })
 end
 
 local meleeCombo = luau.load(fs.readFile("src/shared/Eldoria/MeleeCombo.luau"), {
@@ -100,7 +119,12 @@ local weaponGrips = loadPure("src/shared/Eldoria/WeaponGrips.luau", "WeaponGrips
 for _, case in ipairs(require("./shared/WeaponGripCases")) do
 	table.insert(suites, {
 		case = case,
-		subject = { grips = weaponGrips, poses = meleePoseSubject.poses, read = fs.readFile },
+		subject = {
+			grips = weaponGrips,
+			poses = meleePoseSubject.poses,
+			defs = weaponDefs,
+			read = fs.readFile,
+		},
 	})
 end
 -- Client joint writer (fake joints) and the melee differential test; client modules get a fake environment.
@@ -140,6 +164,23 @@ for _, case in ipairs(require("./shared/SettlementCases")) do
 	})
 end
 
+-- Settlement session (session-only chest, #2): fake port around the real Settlement rules.
+local settlementSession = luau.load(fs.readFile("src/shared/Eldoria/SettlementSession.luau"), {
+	debugName = "SettlementSession",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/SettlementSessionCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			sessionModule = settlementSession,
+			settlement = settlement,
+			getItem = catalog.Get,
+			read = fs.readFile,
+		},
+	})
+end
+
 -- GridInventory (pure grid core) is owned by a parallel change; wired when the module exists.
 if
 	fs.isFile("src/shared/Eldoria/GridInventory.luau") and fs.isFile("tests/shared/GridInventoryCases.luau")
@@ -154,8 +195,15 @@ then
 end
 
 -- SurvivorCore Layer 1 adapter (pure): ItemData mapping, v1 round trip, write-resume decision.
+local rangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon")
 local survivorCoreAdapter = luau.load(fs.readFile("src/shared/Eldoria/SurvivorCoreAdapter.luau"), {
 	debugName = "SurvivorCoreAdapter",
+	environment = {
+		script = { Parent = { RangedWeapon = rangedWeapon } },
+		require = function(module: any): any
+			return module
+		end,
+	},
 	injectGlobals = true,
 })()
 for _, case in ipairs(require("./shared/SurvivorCoreAdapterCases")) do
@@ -401,6 +449,29 @@ for _, case in ipairs(require("./shared/CharacterSheetCases")) do
 	})
 end
 
+-- Avatar portrait: pure placement (UiLayout.portraitRect) and source guards.
+-- The window size is DERIVED from the real equipment cells (EquipmentView + EquipmentCore), both cores.
+local portraitEquipmentCore = luau.load(fs.readFile("src/shared/Eldoria/EquipmentCore.luau"), {
+	debugName = "EquipmentCore",
+	injectGlobals = true,
+})()
+local portraitEquipmentView = luau.load(fs.readFile("src/shared/Eldoria/EquipmentView.luau"), {
+	debugName = "EquipmentView",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/AvatarPortraitCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			layout = uiLayout,
+			view = portraitEquipmentView,
+			core = portraitEquipmentCore,
+			create = portraitEquipmentCore.create,
+			read = fs.readFile,
+		},
+	})
+end
+
 -- G2a: pure per-player layout owner on GridInventory, against the real ItemData footprints.
 local gridInventoryForOwner = luau.load(fs.readFile("src/shared/Eldoria/GridInventory.luau"), {
 	debugName = "GridInventory",
@@ -618,6 +689,347 @@ for _, case in ipairs(require("./shared/InventoryGateCases")) do
 	})
 end
 
+-- SC-03 slice 1: the REAL vendor systems/Combat.luau in a fake server environment (same node/require
+-- scheme as newVendor). Each call returns a fresh module copy plus recorders: Remotes.event creations,
+-- OnServerEvent handlers and FireClient payloads, Inventory.remove calls, and a settable fake os.clock.
+-- Workspace:Raycast always misses; Vector3 is Lune's roblox.Vector3 (typeof == "Vector3").
+local function newSignal(): any
+	local handlers = {}
+	return {
+		Connect = function(_, handler)
+			local entry = { handler = handler }
+			table.insert(handlers, entry)
+			return {
+				Disconnect = function()
+					local at = table.find(handlers, entry)
+					if at then
+						table.remove(handlers, at)
+					end
+				end,
+			}
+		end,
+		Fire = function(_, ...)
+			for _, entry in ipairs(table.clone(handlers)) do
+				entry.handler(...)
+			end
+		end,
+		count = function()
+			return #handlers
+		end,
+	}
+end
+-- A living fake player for the bow tests. hold / respawn / die change the state and fire the engine
+-- signals; with `silent` they change the state only (proves a check does not depend on the signals).
+local function newArcher(): any
+	local archer = {}
+	local function attributes(target: any): any
+		local attrs = {}
+		function target.GetAttribute(_, key)
+			return attrs[key]
+		end
+		function target.SetAttribute(_, key, value)
+			attrs[key] = value
+		end
+		return target
+	end
+	local function newCharacter(): any
+		local character = attributes({ humanoid = { Health = 100, Died = newSignal() }, tool = nil })
+		local root =
+			{ Position = roblox.Vector3.new(0, 3, 0), CFrame = { LookVector = roblox.Vector3.new(0, 0, -1) } }
+		character.PrimaryPart = root
+		function character.FindFirstChildOfClass(_, className)
+			return if className == "Humanoid"
+				then character.humanoid
+				elseif className == "Tool" then character.tool
+				else nil
+		end
+		function character.FindFirstChild(_, name)
+			return if name == "HumanoidRootPart" then root else nil
+		end
+		return character
+	end
+	local player = { Name = "Tester", Character = newCharacter(), CharacterAdded = newSignal() }
+	archer.player = player
+	function archer.newTool(itemId: string): any
+		local tool = attributes({ Name = itemId, Unequipped = newSignal(), AncestryChanged = newSignal() })
+		tool:SetAttribute("_ItemId", itemId)
+		return tool
+	end
+	-- Puts `tool` (or nothing) into the hand; the old Tool leaves the character.
+	function archer.holdTool(tool: any, silent: boolean?)
+		local character = player.Character
+		local old = character.tool
+		character.tool = tool
+		if tool then
+			tool.Parent = character
+		end
+		if old and old ~= tool then
+			old.Parent = "Backpack"
+			if not silent then
+				old.Unequipped:Fire()
+				old.AncestryChanged:Fire()
+			end
+		end
+	end
+	function archer.hold(itemId: string?, silent: boolean?): any
+		local tool = if itemId then archer.newTool(itemId) else nil
+		archer.holdTool(tool, silent)
+		return tool
+	end
+	function archer.die(silent: boolean?)
+		player.Character.humanoid.Health = 0
+		if not silent then
+			player.Character.humanoid.Died:Fire()
+		end
+	end
+	function archer.respawn(silent: boolean?): any
+		player.Character = newCharacter()
+		if not silent then
+			player.CharacterAdded:Fire(player.Character)
+		end
+		return player.Character
+	end
+	return archer
+end
+local combatSource = fs.readFile("src/shared/SurvivorCore/systems/Combat.luau")
+local function newCombat(defs: { [string]: any })
+	local function node(path)
+		return setmetatable({ _path = path }, {
+			__index = function(_, key)
+				local nextPath = table.clone(path)
+				if key == "Parent" then
+					table.remove(nextPath)
+				else
+					table.insert(nextPath, key)
+				end
+				return node(nextPath)
+			end,
+		})
+	end
+	local noop = function() end
+	local rec = {
+		now = 100,
+		created = {} :: { string },
+		handlers = {} :: { [string]: { (...any) -> () } },
+		fired = {} :: { { player: any, name: string, payload: any } },
+		removed = {} :: { { player: any, itemId: string, qty: number } },
+		removeResult = true,
+		notOwned = {} :: { [string]: boolean }, -- item ids the fake ledger (Inventory.has) denies
+		loaded = true, -- LoadGate answer
+		onRemove = nil :: (() -> ())?, -- runs inside Inventory.remove (re-entrancy)
+		timers = {} :: { { at: number, run: () -> () } }, -- pending task.delay calls
+		playerRemoving = newSignal(),
+		raycasts = 0,
+		mobs = {} :: { any }, -- models Mobs.getActive returns
+		damaged = {} :: { { model: any, damage: number, player: any } },
+		module = nil :: any,
+		advance = nil :: any,
+	}
+	local remotes: { [string]: any } = {}
+	local fakes = {
+		registries = {
+			Items = {
+				get = function(id)
+					return defs[id]
+				end,
+			},
+		},
+		["systems/Mobs"] = {
+			getActive = function()
+				return rec.mobs
+			end,
+			isMob = function(model)
+				return table.find(rec.mobs, model) ~= nil
+			end,
+			damage = function(model, damage, player)
+				table.insert(rec.damaged, { model = model, damage = damage, player = player })
+			end,
+		},
+		["systems/LoadGate"] = {
+			allows = function()
+				return rec.loaded
+			end,
+		},
+		["systems/IncomingDamage"] = {
+			apply = function(_, damage)
+				return damage
+			end,
+		},
+		["systems/Inventory"] = {
+			has = function(_, itemId)
+				return rec.notOwned[itemId] ~= true
+			end,
+			remove = function(player, itemId, qty)
+				table.insert(rec.removed, { player = player, itemId = itemId, qty = qty })
+				if rec.onRemove then
+					rec.onRemove()
+				end
+				return rec.removeResult
+			end,
+		},
+		["foundation/Hooks"] = { run = noop },
+		["foundation/EventBridge"] = { fire = noop },
+		["shared/Remotes"] = {
+			event = function(name: string)
+				local existing = remotes[name]
+				if existing then
+					return existing
+				end
+				table.insert(rec.created, name)
+				local remote = {
+					OnServerEvent = {
+						Connect = function(_, handler)
+							rec.handlers[name] = rec.handlers[name] or {}
+							table.insert(rec.handlers[name], handler)
+							return { Disconnect = noop }
+						end,
+					},
+					FireClient = function(_, player, payload)
+						table.insert(rec.fired, { player = player, name = name, payload = payload })
+					end,
+				}
+				remotes[name] = remote
+				return remote
+			end,
+		},
+		["shared/CombatConfig"] = {
+			get = function()
+				return {
+					RequireLineOfSight = true,
+					FriendlyFire = false,
+					MeleeCooldown = 0.6,
+					MeleeRange = 8,
+					Bow = {
+						StepSize = 4,
+						Cooldown = 0.35,
+						MinDrawDamageMult = 0.3,
+						Gravity = 80,
+						MaxRange = 300,
+						ProjectileSpeed = 180,
+					},
+				}
+			end,
+		},
+	}
+	local fakeServices = {
+		Players = {
+			GetPlayers = function()
+				return {}
+			end,
+			GetPlayerFromCharacter = function()
+				return nil
+			end,
+			PlayerRemoving = rec.playerRemoving,
+		},
+		Workspace = {
+			Raycast = function()
+				rec.raycasts += 1
+				return nil
+			end,
+			-- Offset from os.clock, so a test can tell which clock stamped a value.
+			GetServerTimeNow = function()
+				return rec.now + 5000
+			end,
+		},
+		RunService = {
+			IsServer = function()
+				return true
+			end,
+		},
+	}
+	local fakeTask = {
+		delay = function(seconds: number, run: () -> ())
+			local timer = { at = rec.now + seconds, run = run }
+			table.insert(rec.timers, timer)
+			return timer
+		end,
+		cancel = function(timer: any)
+			local at = table.find(rec.timers, timer)
+			assert(at ~= nil, "task.cancel on a finished or unknown timer")
+			table.remove(rec.timers, at)
+		end,
+	}
+	-- Moves the fake clock and runs the timers that became due.
+	rec.advance = function(seconds: number)
+		rec.now += seconds
+		for _, timer in ipairs(table.clone(rec.timers)) do
+			local at = table.find(rec.timers, timer)
+			if at ~= nil and timer.at <= rec.now then
+				table.remove(rec.timers, at)
+				timer.run()
+			end
+		end
+	end
+	local fakeGame = {
+		GetService = function(_, name)
+			local service = fakeServices[name]
+			assert(service ~= nil, "Combat requires an unknown service: " .. tostring(name))
+			return service
+		end,
+	}
+	local function fakeRequire(target)
+		local fake = fakes[table.concat(target._path, "/")]
+		assert(fake ~= nil, "vendor Combat requires an unknown module: " .. table.concat(target._path, "/"))
+		return fake
+	end
+	local fakeOs = table.clone(os)
+	fakeOs.clock = function()
+		return rec.now
+	end
+	rec.module = luau.load(combatSource, {
+		debugName = "VendorCombat",
+		injectGlobals = true,
+		environment = {
+			game = fakeGame,
+			script = node({ "systems", "Combat" }),
+			require = fakeRequire,
+			os = fakeOs,
+			task = fakeTask,
+			Vector3 = roblox.Vector3,
+			RaycastParams = {
+				new = function()
+					return {}
+				end,
+			},
+			Enum = { RaycastFilterType = { Exclude = "Exclude" } },
+		},
+	})()
+	return rec
+end
+for _, case in ipairs(require("./shared/CombatBowGateCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			newCombat = newCombat,
+			newArcher = newArcher,
+			Vector3 = roblox.Vector3,
+			read = fs.readFile,
+			listAll = listAll,
+			adapter = survivorCoreAdapter,
+			items = catalog.Items,
+		},
+	})
+end
+-- Slice 3a: Studio-only bow switch and the draw/release hardening of the same real Combat.luau.
+local bowConfig = loadPure("src/shared/Eldoria/BowConfig.luau", "BowConfig")
+for _, case in ipairs(require("./shared/BowConfigCases")) do
+	table.insert(
+		suites,
+		{ case = case, subject = { config = bowConfig, read = fs.readFile, listAll = listAll } }
+	)
+end
+for _, case in ipairs(require("./shared/BowDrawCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			newCombat = newCombat,
+			newArcher = newArcher,
+			config = bowConfig,
+			Vector3 = roblox.Vector3,
+		},
+	})
+end
+
 -- G2b-2b-1: pure grant logic of the Port (InventoryGrants) on the REAL vendor Inventory + Crafting.
 local inventoryGrants = luau.load(fs.readFile("src/shared/Eldoria/InventoryGrants.luau"), {
 	debugName = "InventoryGrants",
@@ -694,7 +1106,7 @@ end
 for _, case in ipairs(require("./shared/UiLayoutCases")) do
 	table.insert(suites, {
 		case = case,
-		subject = { layout = uiLayout, protocol = inventoryProtocol, read = fs.readFile },
+		subject = { layout = uiLayout, theme = uiTheme, protocol = inventoryProtocol, read = fs.readFile },
 	})
 end
 
@@ -816,7 +1228,7 @@ for _, case in ipairs(require("./shared/ProfileStoreLoadCases")) do
 	table.insert(suites, { case = case, subject = { load = loadProfileStore } })
 end
 
--- Pure item rules (rarity, wear/repair, charged enchantments); server-only, not wired anywhere.
+-- Pure item rules (rarity, wear/repair, charged enchantments); server-only, used by WeaponInstances.
 local itemRules = luau.load(fs.readFile("src/server/ItemRules.luau"), {
 	debugName = "ItemRules",
 	injectGlobals = true,
@@ -856,6 +1268,42 @@ for _, case in ipairs(require("./shared/DefinitionRegistryCases")) do
 	)
 end
 
+-- Weather/zone mood content and pure blend (BB-017 target; FR-002). Modules take the registry by injection.
+local moodBlendSource = fs.readFile("src/shared/Eldoria/MoodBlend.luau")
+local moodSubject = {
+	DR = definitionRegistry,
+	WD = loadPure("src/shared/Eldoria/WeatherDefs.luau", "WeatherDefs"),
+	ZM = loadPure("src/shared/Eldoria/ZoneMoodDefs.luau", "ZoneMoodDefs"),
+	MB = luau.load(moodBlendSource, { debugName = "MoodBlend", injectGlobals = true })(),
+	MBSource = moodBlendSource,
+}
+for _, case in ipairs(require("./shared/WeatherDefsCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
+for _, case in ipairs(require("./shared/MoodBlendCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
+local weatherServiceSource = fs.readFile("src/server/WeatherService.luau")
+moodSubject.WSSource = weatherServiceSource
+moodSubject.WS = luau.load(weatherServiceSource, { debugName = "WeatherService", injectGlobals = true })()
+for _, case in ipairs(require("./shared/WeatherServiceCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
+local weatherApplierSource = fs.readFile("src/client/WeatherApplier.luau")
+moodSubject.WASource = weatherApplierSource
+moodSubject.WA = luau.load(weatherApplierSource, { debugName = "WeatherApplier", injectGlobals = true })()
+moodSubject.DayNightSource = fs.readFile("src/server/EldoriaDayNight.server.luau")
+moodSubject.WeatherFXSource = fs.readFile("src/client/EldoriaWeatherFX.client.luau")
+moodSubject.WeatherClientSources = {
+	WeatherFX = moodSubject.WeatherFXSource,
+	WeatherApplierRoot = fs.readFile("src/client/EldoriaWeatherApplier.client.luau"),
+	DayNight = moodSubject.DayNightSource,
+	WeatherService = weatherServiceSource,
+}
+for _, case in ipairs(require("./shared/WeatherApplierCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
+
 -- Pure expedition run state machine; fake grantor only, nothing wired (#3 slice 1).
 local expeditionRun = luau.load(fs.readFile("src/server/ExpeditionRun.luau"), {
 	debugName = "ExpeditionRun",
@@ -863,6 +1311,52 @@ local expeditionRun = luau.load(fs.readFile("src/server/ExpeditionRun.luau"), {
 })()
 for _, case in ipairs(require("./shared/ExpeditionRunCases")) do
 	table.insert(suites, { case = case, subject = expeditionRun })
+end
+
+-- Studio-only expedition prototype: pure controller on the real ExpeditionRun, plus a source guard.
+local expeditionPrototypeSubject = {
+	controller = loadPure("src/server/ExpeditionPrototypeController.luau", "ExpeditionPrototypeController"),
+	run = expeditionRun,
+	loot = loadPure("src/shared/Eldoria/ExpeditionLoot.luau", "ExpeditionLoot"),
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/ExpeditionPrototypeCases")) do
+	table.insert(suites, { case = case, subject = expeditionPrototypeSubject })
+end
+
+-- Gated extraction-run test slice (EXPEDITION-DESIGN 5a, interim, non-durable): pure stash and
+-- controller with injected ports; the real ExpeditionRun and the adapter's deathDrop are used.
+local expeditionConfig = luau.load(fs.readFile("src/shared/Eldoria/ExpeditionConfig.luau"), {
+	debugName = "ExpeditionConfig",
+	injectGlobals = true,
+})()
+local expeditionStash = luau.load(fs.readFile("src/server/ExpeditionStash.luau"), {
+	debugName = "ExpeditionStash",
+	injectGlobals = true,
+})()
+local runController = luau.load(fs.readFile("src/server/RunController.luau"), {
+	debugName = "RunController",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/ExpeditionStashCases")) do
+	table.insert(suites, { case = case, subject = expeditionStash })
+end
+for _, case in ipairs(require("./shared/ExpeditionWiringCases")) do
+	table.insert(suites, { case = case, subject = { read = fs.readFile } })
+end
+for _, case in ipairs(require("./shared/RunControllerCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			RunController = runController,
+			ExpeditionRun = expeditionRun,
+			ExpeditionStash = expeditionStash,
+			ExpeditionConfig = expeditionConfig,
+			deathDrop = function(projection)
+				return survivorCoreAdapter.deathDrop(projection, survivorCoreAdapter.STARTER_TOOLS)
+			end,
+		},
+	})
 end
 
 -- Pure telemetry core (#19, ADR 0023); fake adapter and clock, not wired, no AnalyticsService.
@@ -893,6 +1387,36 @@ local loadReadiness = luau.load(fs.readFile("src/shared/Eldoria/LoadReadiness.lu
 	debugName = "LoadReadiness",
 	injectGlobals = true,
 })()
+-- Slice 3b: Studio-only bow test kit on the real LoadReadiness.drive, vendor Inventory and grid gate.
+local bowTestKit = luau.load(fs.readFile("src/shared/Eldoria/BowTestKit.luau"), {
+	debugName = "BowTestKit",
+	environment = {
+		script = { Parent = { BowConfig = bowConfig } },
+		require = function(module: any): any
+			return module
+		end,
+	},
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/BowTestKitCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			kit = bowTestKit,
+			ranged = rangedWeapon,
+			readiness = loadReadiness,
+			items = catalog.Items,
+			starters = survivorCoreAdapter.STARTER_TOOLS,
+			grants = inventoryGrants,
+			gate = inventoryGate,
+			owner = gridOwner,
+			grid = gridInventoryForOwner,
+			newVendor = newVendor,
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
 for _, case in ipairs(require("./shared/LoadReadinessCases")) do
 	table.insert(suites, { case = case, subject = { rules = loadReadiness, read = fs.readFile } })
 end
@@ -948,6 +1472,25 @@ for _, case in ipairs(require("./shared/TransactionReconcilerCases")) do
 	})
 end
 
+-- #12 T04 (first slice): the unwired transaction journal on a fake session store.
+local transactionJournal = luau.load(fs.readFile("src/server/TransactionJournal.luau"), {
+	debugName = "TransactionJournal",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/TransactionJournalCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			journal = transactionJournal,
+			core = transactionCore,
+			reconciler = transactionReconciler,
+			ledger = receiptLedger,
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
+
 -- Telemetry adapter (fake AnalyticsService and Enum) and lifecycle root (fake telemetry/players/scheduler).
 local telemetryAdapter = luau.load(fs.readFile("src/server/TelemetryAdapter.luau"), {
 	debugName = "TelemetryAdapter",
@@ -962,6 +1505,41 @@ local telemetryRoot = luau.load(fs.readFile("src/server/TelemetryRoot.luau"), {
 })()
 for _, case in ipairs(require("./shared/TelemetryRootCases")) do
 	table.insert(suites, { case = case, subject = telemetryRoot })
+end
+
+-- Telemetry gameplay mapping and hub (#19 amendment 3): real pure modules end to end with a fake AnalyticsService.
+local telemetryGameplay = luau.load(fs.readFile("src/server/TelemetryGameplay.luau"), {
+	debugName = "TelemetryGameplay",
+	injectGlobals = true,
+})()
+local telemetryStudioLog = luau.load(fs.readFile("src/server/TelemetryStudioLog.luau"), {
+	debugName = "TelemetryStudioLog",
+	injectGlobals = true,
+})()
+local telemetryHub = luau.load(fs.readFile("src/server/TelemetryHub.luau"), {
+	debugName = "TelemetryHub",
+	environment = {
+		script = { Parent = { TelemetryGameplay = telemetryGameplay } },
+		require = function(target: any): any
+			assert(target == telemetryGameplay, "TelemetryHub may only require TelemetryGameplay")
+			return target
+		end,
+	},
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/TelemetryGameplayCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			Events = telemetryEvents,
+			Telemetry = telemetry,
+			Adapter = telemetryAdapter,
+			Gameplay = telemetryGameplay,
+			StudioLog = telemetryStudioLog,
+			Hub = telemetryHub,
+			read = fs.readFile,
+		},
+	})
 end
 
 -- S1 equipment: pure rules plus Armor items in the real catalog; unwired. The Armor/Tool-consumer
@@ -1085,6 +1663,89 @@ for _, case in ipairs(require("./shared/CodeWeaponVisualCases")) do
 		case = case,
 		subject = { visual = codeWeaponVisual, data = codeWeaponMeshes, read = fs.readFile },
 	})
+end
+
+-- Studio-only test shop session (tests/playtest); the real gate, catalog and ledger are injected.
+local devShopSession = loadPure("tests/playtest/DevShopSession.luau", "DevShopSession")
+for _, case in ipairs(require("./shared/DevShopSessionCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			shop = devShopSession,
+			policyGate = policyGate,
+			catalog = productCatalog,
+			ledger = receiptLedger,
+		},
+	})
+end
+
+local devShopPresentation = loadPure("tests/playtest/DevShopPresentation.luau", "DevShopPresentation")
+for _, case in ipairs(require("./shared/DevShopPresentationCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			presentation = devShopPresentation,
+			shop = devShopSession,
+			policyGate = policyGate,
+			catalog = productCatalog,
+			ledger = receiptLedger,
+		},
+	})
+end
+
+-- Weapon definition rows (hammer, spear, dagger, sword, axe): registry spec, ItemData merge, adapter mapping, mesh entries.
+local weaponDefsSource = {
+	defs = weaponDefs,
+	registry = definitionRegistry,
+	items = catalog,
+	adapter = survivorCoreAdapter,
+	grips = weaponGrips,
+	animations = meleePoseSubject.animations,
+	poses = meleePoseSubject.poses,
+	visual = codeWeaponVisual,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/WeaponDefsCases")) do
+	table.insert(suites, { case = case, subject = weaponDefsSource })
+end
+
+-- Weapon drops: pure server-only selection over the real rows, fake random numbers.
+local weaponLoot = loadPure("src/server/WeaponLoot.luau", "WeaponLoot")
+for _, case in ipairs(require("./shared/WeaponLootCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			loot = weaponLoot,
+			ranged = rangedWeapon,
+			defs = weaponDefs,
+			items = catalog,
+			read = fs.readFile,
+		},
+	})
+end
+
+-- Session-only weapon instances: pure rolls and store over the real rows, plus the damage hook in the real Combat.
+local weaponInstances = loadPure("src/server/WeaponInstances.luau", "WeaponInstances")
+for _, case in ipairs(require("./shared/WeaponInstancesCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			instances = weaponInstances,
+			rules = itemRules,
+			defs = weaponDefs,
+			items = catalog,
+			newCombat = newCombat,
+			Vector3 = roblox.Vector3,
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
+
+-- Loot chest placement (pure, fake probes): no chest floats on a canopy, roof or slope.
+local chestPlacement = loadPure("src/shared/Eldoria/ChestPlacement.luau", "ChestPlacement")
+for _, case in ipairs(require("./shared/ChestPlacementCases")) do
+	table.insert(suites, { case = case, subject = chestPlacement })
 end
 
 local passed, failed = 0, 0

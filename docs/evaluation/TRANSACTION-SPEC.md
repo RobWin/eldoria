@@ -457,7 +457,7 @@ DEFERRED (not implemented by T03):
 | --- | --- | --- |
 | TX-17 .. TX-28 | T06: fault injection with a fresh process after each fault and a fake store/messaging harness | [proposal] |
 | TX-38 | T06: needs a restart after a death/timeout accepted in memory and after its write landed; the fixture models session loss in-process only | [proposal] |
-| Durable adapter, uncached read, epoch read, `Tx` section in the profile | T04 (blocked by slice 1b, section 8.1) | [proposal] |
+| Durable adapter, uncached read, epoch read, `Tx` section in the profile | T04, partial: unwired journal on an injected port (section 7.3); real port, uncached read and wiring still open | [proposal] |
 | Reconciler, retry/backoff, stuck-tx reporting | T05; pure planner prepared, wiring and executor still open (section 7.2) | [proposal] |
 | Kind (c) and (d) in `src/` | after #3 (Q14) and a follow-up spec for (d) (section 3.7) | [proposal] |
 | Hash algorithm, H, S, M, limits, retention | owner decisions (section 8.3); defaults only | [open] |
@@ -504,7 +504,34 @@ Findings and divergences (not resolved here, owner review):
 - [proposal] Commit-point lookups are not required to be fresh: COMMITTED and ABORTED are terminal and the abort transform refuses a committed record, so a cached terminal state cannot mislead.
 - [code] `deadlineCap` now returns nil for a non-integer creation time (part of the H2 config hardening).
 
-Remaining gaps: the `fresh` flag of a read is self-reported by the injected read; the T04 adapter must prove an uncached read (FM-20). No executor, no wiring, no T04 adapter, no real store, no ProfileStore session fencing, no restart with a fresh process.
+Remaining gaps: the `fresh` flag of a read is self-reported by the injected read; the real T04 port must prove an uncached read (FM-20). No executor, no wiring, no complete T04 adapter (only the unwired journal of section 7.3 on an injected port), no real store, no ProfileStore session fencing, no restart with a fresh process.
+
+### 7.3 T04 status (partial)
+
+[code] Date 2026-12-22, branch `feat/12-journal`. `src/server/TransactionJournal.luau` is the session-bound logic of the section 6.1 durable adapter for one held session, with core, config, clock and profile port injected. It is UNWIRED: nothing under `src/` names it (guard test), no real port exists, saves stay OFF. Evidence is Lune only, against a fake store that imitates the session fence and a save that lands later. T04 stays open, BB-032 stays `target`, SC-01/SC-07 stay open.
+
+- [code] `bind` requires Ready, `canSave` and an active session, captures the epoch and is the only place that creates an absent `Tx` section; it is one-shot per journal and per captured epoch. A malformed section is rejected. During operation an absent or invalid live section rejects.
+- [code] Operations: `applyAtomic` (kind (a)) and `applyReceipt` (kind (b)). Each does the uncached pre-decision read of section 4.5, then one synchronous step: re-check of gate, session, epoch and fence latch, comparison of the stored data with live, core on deep copies, gate and identity re-check, swap of section and value together, save request. `accepted` is local acceptance only. A fence (owner or load count differs, session inactive, epoch moved) latches for the life of the journal.
+- [code] `confirm` answers `confirmed` only from an uncached read of the held session with a valid section that holds the key. A failed read is `unknown`. `not-yet` saves the unchanged held state again (E7), never re-applies.
+- [code] `applyReceipt` returns the ReceiptLedger store strings; a first delivery is normally `unknown` and the platform redelivery becomes `duplicate`. `readForReconcile` supplies the `read` input of section 7.2.
+- [proposal] Addition for owner review: before every new write and every repeated save the uncached stored data is compared with live. `live-behind-store` when the requested key is stored but not live (whatever its age), when the stored `Value.revision` is higher than the live one, or when a stored applied, pending or receipt record that survives `compact` is missing in live (a stored pending entry also counts as present when live has an op record `<txId>:...`). An absent stored section passes, an absent stored `Value` sets no revision bound; an invalid stored section, a malformed stored `Value` or an error in the comparison rejects. The fence is not latched. Limits, both fail closed: a server clock that runs backwards, or a settled pending entry whose op record is pruned before any save lands, can reject until a save lands.
+- [proposal] Addition for owner review: if the injected `config.hash` or clock yields and the live data table, section, value or value revision changed meanwhile, the operation is rejected `concurrent-change` and swaps nothing.
+- [proposal] Addition for owner review: the confirmation inside a first `applyReceipt` does not request a second save.
+
+Tests: `tests/shared/TransactionJournalCases.luau` (`TJ-...`). TX-22 and TX-23 are covered at FAKE LEVEL only; the real session fence and a real uncached read are not tested.
+
+Gaps (all open):
+
+- [open] Real port on the adopted store module and the uncached-read patch in it (no such read exists there today); until then `ownerMatches`, the load count and "uncached" are claims of the port.
+- [open] No save-completion trigger: nobody calls `confirm` again by itself after a save landed; kind (a) needs a caller or the T05 executor.
+- [open] ADR 0019 decision 4 and its write-guard tests must be changed before a real port can be wired (section 8.2).
+- [open] Mapping of the core's `Value` (`revision`, `counts`) onto the real v1 inventory record (section 3.6 (a) step 3).
+- [open] Request budget (INV-08, FM-02): one read per operation, one more per confirmation or replay, one save per acceptance and per `not-yet`; nothing is limited or coalesced here.
+- [open] Size check before a save (FM-18, section 5.2) is not done.
+- [open] A stored profile without a `Tx` section is passed to the reconciler as a missing section, which it treats as undecided; before the first landed save only `confirm` re-saves.
+- [open] No Studio evidence and no fresh-process fault injection (T06).
+- [proposal] `reserve`, `settlePending` and `resolvePending` are not exposed; deferred to #3.
+- Limit found at acceptance: an in-place edit of live data during a yield that does not raise `Value.revision` is not detected; wiring must require a non-yielding `hash` and `clock`. With no stored `Tx` the revision check is skipped, so an older live `Value` would be accepted; settle this before wiring.
 
 ## 8. Mapping, gaps and owner decisions
 
@@ -519,7 +546,7 @@ Remaining gaps: the `fresh` flag of a read is self-reported by the injected read
 | Ground bags | Stay non-durable (ADR 0021); death drain is a world-actor transfer with documented loss on crash, until the owner decides otherwise; the bag is credited only after the profile debit is durably confirmed (section 4.5). [open] next to this rule: whether Hardcore-debited items drop at all is open (#3, section 3.6 step 8); a drop after a deadline/timeout abort may find no live server, and bags exist only for the session (ADR 0021). | [decided-by-ADR] ADR 0021; [proposal]; [open] |
 | Port quest rewards | Reward guard moves into the profile as a kind (a) op per quest. | [proposal] |
 
-[proposal] Slice 1b (SC-07) blocks T04: until every mutation path waits for the load gate's Ready state, a durable write path would carry pre-load mutations into the store (DFM section 6, PLAYER-LOAD-GATE handoff). Every tx entry point must also check the gate's `canSave`.
+[proposal] Slice 1b (SC-07) was the precondition of T04: a durable write path must not carry pre-load mutations into the store (DFM section 6, PLAYER-LOAD-GATE handoff). It was merged with PR #91, so it no longer blocks T04; its Studio behaviour is UNVERIFIED and SC-07 stays open. Every tx entry point must also check the gate's `canSave` (the journal of section 7.3 does).
 
 ### 8.2 ADR conflicts
 

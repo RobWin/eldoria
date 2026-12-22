@@ -5,8 +5,15 @@
 
 local ItemData = {}
 
--- Item type: "Material" | "Tool" | "Consumable" | "Armor" (Armor: equipSlot category + armor number)
--- Optional Tool field weaponType: "sword" | "axe" (client melee animation selection only, see MeleeAnimations)
+-- Item type: "Material" | "Tool" | "Consumable" | "Armor" | "Ammo" (Armor: equipSlot category + armor number)
+-- Optional Tool field weaponType: "sword" | "axe" | "hammer" | "spear" | "dagger" (all five also come from
+--   WeaponDefs rows at the end of the Items definition) (client melee animation selection only, see MeleeAnimations)
+--   | "bow" | "crossbow" (ranged, RangedWeapon.isRanged: SurvivorCoreAdapter.weaponFields registers weaponKind "bow"
+--   for both, never melee). Bow fields, all
+--   required and validated there: Damage, weaponDrawTime (s), weaponProjectileSpeed (studs/s), weaponMaxRange
+--   (studs, <= 300), weaponCooldown (s), weaponAmmo (ONE id of a Type "Ammo" item).
+-- Ammo fields: ammoDamage and ammoDrop (multipliers, > 0, required), ammoSpeed (multiplier) and ammoRange (studs,
+--   <= 300); the last two are optional, absent or 0 = use the bow's own value.
 -- Optional Tool field twoHanded: true (boolean, Tools only; blocks the offhand slot, see EquipmentCore)
 ItemData.Items = {
 	-- Materials
@@ -177,6 +184,76 @@ ItemData.Items = {
 		twoHanded = true,
 		Description = "A staff of living Elderwood. +1 yield per harvest.",
 	},
+	-- Bow (docs/RANGED-ANIMATION.md slice 2, data only): ALL values are placeholders pending owner decisions.
+	-- No recipe, loot, starter or shop entry; only the Studio-only bow test kit grants them, and the bow
+	-- remotes exist only in Studio.
+	Shortbow = {
+		Name = "Shortbow",
+		Type = "Tool",
+		weaponType = "bow",
+		Color = Color3.fromRGB(150, 105, 60),
+		Damage = 10,
+		weaponDrawTime = 1,
+		weaponProjectileSpeed = 180,
+		weaponMaxRange = 300,
+		weaponCooldown = 0.35,
+		weaponAmmo = "Arrow",
+		twoHanded = true, -- a bow occupies both hands (#31); placeholder until the real model exists
+		Description = "A light bow of bent yew. Needs arrows.",
+	},
+
+	-- Crossbow (slice 3b, data only): same strict bow path, slower and stronger than the Shortbow. ALL values are
+	-- placeholders pending owner decisions.
+	HuntingCrossbow = {
+		Name = "Hunting Crossbow",
+		Type = "Tool",
+		weaponType = "crossbow",
+		Color = Color3.fromRGB(120, 85, 55),
+		Damage = 18,
+		weaponDrawTime = 2,
+		weaponProjectileSpeed = 240,
+		weaponMaxRange = 300,
+		weaponCooldown = 1,
+		weaponAmmo = "CrossbowBolt",
+		twoHanded = true,
+		Description = "A sturdy hunting crossbow. Slow to span. Needs bolts.",
+	},
+
+	-- Ammunition: ALL values are placeholders pending owner decisions, granted only like the bow. WarArrow and
+	-- FireArrow cannot be fired yet: a bow names ONE ammo id and none names them (ammo selection is a later
+	-- slice). FireArrow has no burn effect.
+	Arrow = {
+		Name = "Arrow",
+		Type = "Ammo",
+		Color = Color3.fromRGB(190, 160, 110),
+		ammoDamage = 1,
+		ammoDrop = 1,
+		Description = "A plain wooden arrow for a bow.",
+	},
+	WarArrow = {
+		Name = "War Arrow",
+		Type = "Ammo",
+		Color = Color3.fromRGB(150, 150, 160),
+		ammoDamage = 1.5, -- placeholder
+		ammoDrop = 1, -- placeholder
+		Description = "A heavy arrow with a steel head.",
+	},
+	FireArrow = {
+		Name = "Fire Arrow",
+		Type = "Ammo",
+		Color = Color3.fromRGB(230, 120, 50),
+		ammoDamage = 1.25, -- placeholder
+		ammoDrop = 1, -- placeholder
+		Description = "An arrow wrapped in pitch-soaked cloth.",
+	},
+	CrossbowBolt = {
+		Name = "Crossbow Bolt",
+		Type = "Ammo",
+		Color = Color3.fromRGB(170, 140, 95),
+		ammoDamage = 1, -- placeholder
+		ammoDrop = 1, -- placeholder
+		Description = "A short, stout bolt for a crossbow.",
+	},
 
 	-- Consumables
 	HealingSalve = {
@@ -331,6 +408,8 @@ ItemData.Placement = {
 	StoneAxe = { width = 2, height = 3 },
 	StonePickaxe = { width = 2, height = 3 },
 	ElderStaff = { width = 1, height = 4 },
+	Shortbow = { width = 2, height = 4 }, -- placeholder size pending the bow model's real dimensions
+	HuntingCrossbow = { width = 3, height = 2 }, -- placeholder size, like the Shortbow
 	HealingSalve = { maxStack = 5 },
 	MoonSalve = { maxStack = 5 },
 	WaterFlask = { width = 1, height = 2, maxStack = 1 },
@@ -342,6 +421,10 @@ ItemData.Placement = {
 	BoarHide = { width = 2, height = 2, maxStack = 5 },
 	WyvernScale = { width = 2, height = 2, maxStack = 5 },
 	BanditCoin = { maxStack = 99 },
+	Arrow = { maxStack = 99 }, -- placeholder pending owner decision (all ammunition)
+	WarArrow = { maxStack = 99 },
+	FireArrow = { maxStack = 99 },
+	CrossbowBolt = { maxStack = 99 },
 }
 
 -- Footprints (width, height) per equipment category. Applied to Armor items through EquipFootprint;
@@ -368,6 +451,17 @@ ItemData.EquipFootprint = {
 	neck = "amulet",
 	offhand = "shield",
 }
+
+-- Hammer, spear, dagger, sword and axe rows (src/shared/Eldoria/WeaponDefs.luau, placeholder stats). Merged here so every
+-- consumer keeps reading ItemData.Items; Color comes from the people, the footprint from placementFor.
+local WeaponDefs = require(script.Parent.WeaponDefs)
+for _, row in ipairs(WeaponDefs.rows) do
+	local def = WeaponDefs.toItem(row)
+	local rgb = WeaponDefs.PEOPLE_COLORS[row.people]
+	def.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+	ItemData.Items[row.id] = def
+	ItemData.Placement[row.id] = WeaponDefs.placementFor(row)
+end
 
 for id, def in pairs(ItemData.Items) do
 	local placement = ItemData.Placement[id]

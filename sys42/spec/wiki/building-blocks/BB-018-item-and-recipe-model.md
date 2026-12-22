@@ -4,7 +4,7 @@ type: "building-block"
 title: "Item and recipe model"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-20"
+updated: "2026-12-22"
 sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
 related: []
 tags: ["building-block","inventory","current-architecture"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-26 item definitions: 18 materials, 6 tools, 2 consumables; 6 recipes. Legacy type keys Material/Tool/Consumable, color, descriptions, damage/harvest/healing. No persisted unique item instances, grid metadata, rarity schema or durability/charge fields yet.
+90 item definitions: 18 materials, 54 tools (8 hand-made, 46 generated weapon rows in WeaponDefs), 5 consumables, 9 armor pieces, 4 ammunition; 6 recipes. The Shortbow, the HuntingCrossbow and the ammunition (Arrow, WarArrow, FireArrow, CrossbowBolt; type Ammo) have placeholder values: no recipe, loot, starter or shop source grants them, only the Studio-only bow test kit (src/server/EldoriaBowTestKit.server.luau, Lune only, not run in Studio). No bow fires WarArrow or FireArrow yet. Type keys Material/Tool/Consumable/Armor/Ammo, color, descriptions, damage/harvest/healing. No persisted unique item instances, grid metadata, rarity schema or durability/charge fields in the item model yet; the server derives session-only rarity, damage and condition records for the 46 weapon rows (src/server/WeaponInstances.luau).
 
 ## Interfaces
 

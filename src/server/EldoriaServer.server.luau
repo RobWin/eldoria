@@ -19,6 +19,27 @@ local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
 local SpillRules = require(ReplicatedStorage.Eldoria.SpillRules)
 local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
+-- Telemetry hooks (issue #19, ADR 0023 amendment 3): called only AFTER the committed outcome; the hub never yields or throws.
+local TelemetryHub = require(script.Parent.TelemetryHub)
+local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
+local WeaponLoot = require(script.Parent.WeaponLoot)
+local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
+local ItemRules = require(script.Parent.ItemRules)
+local WeaponInstances = require(script.Parent.WeaponInstances)
+
+-- Rows that enemies may drop. Invalid content disables weapon drops (reported) instead of granting it.
+local weaponDropRows = WeaponDefs.rows
+do
+	local problems = WeaponLoot.validate(WeaponDefs.rows, RangedWeapon.isRanged, {
+		itemExists = function(itemId)
+			return ItemData.Get(itemId) ~= nil
+		end,
+	})
+	if #problems > 0 then
+		warn("[Eldoria] weapon drops disabled: " .. table.concat(problems, "; "))
+		weaponDropRows = {}
+	end
+end
 
 -- SurvivorCore is the permanent path: inventories[player] is a projection of the SurvivorCore
 -- inventory (Layer 1), and SurvivorCore Mobs + Combat are the only melee and enemy-AI authority
@@ -43,6 +64,52 @@ if not SurvivorCorePort.startHarvesting() then
 end
 
 local inventories = {} -- [player] = {itemId = count}
+
+-- Session-only weapon instances (docs/WEAPON-ITEMS.md): rolled rarity/damage/condition per owned WeaponDefs unit,
+-- derived from a per-server salt that never leaves this script. Bad rarity weights disable the layer (reported);
+-- every weapon then keeps its definition damage.
+local weaponRules, weaponStore = nil, nil
+do
+	local rules, problems = WeaponInstances.new({ itemRules = ItemRules, rows = WeaponDefs.rows })
+	if rules then
+		local rng = Random.new()
+		-- 53 random bits from two draws that each fit a 32-bit integer.
+		local salt = rng:NextInteger(0, 2 ^ 26 - 1) * 2 ^ 27 + rng:NextInteger(0, 2 ^ 27 - 1)
+		weaponRules, weaponStore = rules, rules.newStore(salt, ItemData.Get)
+	else
+		warn("[Eldoria] weapon instances disabled: " .. table.concat(problems, "; "))
+	end
+end
+
+-- Records follow the owned counts. Never throws (it runs inside every inventory sync).
+local function ensureWeaponInstances(player, counts)
+	if weaponStore == nil then
+		return
+	end
+	local ok, err = pcall(weaponStore.ensureOwned, player, player.UserId, counts)
+	if not ok then
+		warn("[Eldoria] weapon instances failed for " .. player.Name .. ": " .. tostring(err))
+	end
+end
+
+-- Melee damage of the best owned instance of the held item; nil = definition damage. Server state only: neither the
+-- Tool nor its attributes are read (one Tool per itemId, so the item id is enough).
+if
+	weaponStore
+	and not SurvivorCorePort.setWeaponResolver(function(player, _tool, _def, itemId)
+		local record = weaponStore.bestFor(player, itemId)
+		local resolved = record and weaponRules.resolve(record, ItemData.Get(itemId))
+		return resolved and resolved.damage
+	end)
+then
+	warn("[Eldoria] weapon resolver not installed: weapons use their definition damage.")
+end
+
+-- Tooltip payload of the best owned instance (plain data) or nil. Server only; the client transport is issue #93.
+local function getTooltip(player, itemId)
+	local record = weaponStore and weaponStore.bestFor(player, itemId)
+	return record and weaponRules.tooltip(record, ItemData.Get(itemId), WeaponDefs.byId[itemId])
+end
 local chestOpened = {} -- [userId] = true
 
 -- G2b-2b-3a: value that did not fit (enemy loot remainder, quest payout.missing, the load path of
@@ -136,6 +203,7 @@ end
 local function syncInventory(player, force)
 	local inv = inventories[player]
 	if inv then
+		ensureWeaponInstances(player, inv)
 		-- Layer 4A: the deferred inventory:changed flush skips this projection now.
 		SurvivorCorePort.notePushed(player, inv)
 		Remotes.SyncInventory:FireClient(player, inv)
@@ -289,8 +357,16 @@ local WeaponGrips = require(ReplicatedStorage.Eldoria.WeaponGrips)
 -- this composition root; it returns immediately and never delays onPlayerAdded. Tools made before it finishes
 -- (or after a failure) use the prototype parts. See docs/MELEE-ANIMATION.md, "v3 longsword, code mesh path".
 local CodeWeaponVisual = require(script.Parent.CodeWeaponVisual)
+-- WeaponDefs rows with an uploaded mesh (none today) join a COPY of the data table; its own entries win.
+local codeWeaponData = table.clone(require(ServerStorage.EldoriaAssets.CodeWeaponMeshes))
+for _, row in ipairs(WeaponDefs.rows) do
+	local meshEntry = WeaponDefs.codeMeshEntry(row)
+	if meshEntry and codeWeaponData[row.id] == nil then
+		codeWeaponData[row.id] = meshEntry
+	end
+end
 local CodeWeapons = CodeWeaponVisual.new({
-	data = require(ServerStorage.EldoriaAssets.CodeWeaponMeshes),
+	data = codeWeaponData,
 	createMeshPart = function(meshId)
 		return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(meshId))
 	end,
@@ -302,10 +378,15 @@ local CodeWeapons = CodeWeaponVisual.new({
 CodeWeapons.preload()
 
 -- Prototype tools only (approved templates keep their authored Grip); data in WeaponGrips.luau.
-local function prototypeGrip(weaponType)
-	local grip = WeaponGrips.get(weaponType)
-	return CFrame.new(grip.gripPosX, grip.gripPosY, grip.gripPosZ)
+-- Roll goes BEFORE pitch: Handle = Hand * Rx(-90) * Grip^-1, so this order turns the weapon about its own long axis
+-- and leaves the blade direction alone; roll after pitch would swing the blade.
+local function gripRotation(grip)
+	return CFrame.Angles(0, 0, math.rad(grip.gripRollDeg or 0))
 		* CFrame.Angles(math.rad(grip.gripPitchDeg), 0, 0)
+end
+local function prototypeGrip(weaponType, itemId)
+	local grip = WeaponGrips.getForItem(weaponType, itemId)
+	return CFrame.new(grip.gripPosX, grip.gripPosY, grip.gripPosZ) * gripRotation(grip)
 end
 
 -- Prototype axe (weaponType "axe", generic branch): head ("Blade") on the handle axis, 2.7 studs in total (was 6,
@@ -315,6 +396,44 @@ end
 local AXE_HANDLE_SIZE = Vector3.new(0.35, 0.35, 1.7)
 local AXE_HEAD_SIZE = Vector3.new(0.45, 0.45, 1.0)
 local AXE_HEAD_Z = -1.35
+
+-- Prototype spear, hammer and dagger: geometry from WeaponDefs.prototypeParts (pure, tested). parts[1] is the Handle.
+local PROTOTYPE_METAL = Color3.fromRGB(220, 220, 230)
+local PROTOTYPE_WOOD = Color3.fromRGB(90, 60, 40)
+local function buildPrototypeParts(tool, parts, peopleColor)
+	local handle
+	for _, spec in ipairs(parts) do
+		local part = Instance.new("Part")
+		part.Name = spec.name
+		part.Size = Vector3.new(spec.size.x, spec.size.y, spec.size.z)
+		part.Color = if spec.tint == "metal"
+			then PROTOTYPE_METAL
+			elseif spec.tint == "wood" then PROTOTYPE_WOOD
+			else peopleColor
+		part.Material = if spec.tint == "metal" then Enum.Material.Metal else Enum.Material.Wood
+		part.Massless = true
+		part.CanCollide = false
+		part.CanTouch = false
+		part.CanQuery = false
+		if handle then
+			part.CFrame = handle.CFrame * CFrame.new(0, 0, spec.z)
+		end
+		part.Parent = tool
+		if handle then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = handle
+			weld.Part1 = part
+			weld.Parent = part
+		else
+			handle = part
+		end
+	end
+end
+
+-- spareRequest (set only around the synchronous call below): the Tool is materialised only so the Backpack UI
+-- can equip it (more tools than hotbar slots). It is silent and does not count as equipped for the death rules
+-- until the player has actually equipped it once.
+local spareRequest = false
 
 local function makeToolInstance(player, itemId)
 	-- G2b-2b-2: no ledger entry => no Tool (starter kit, persistence EquippedTools, hotbar equip).
@@ -341,6 +460,8 @@ local function makeToolInstance(player, itemId)
 	if not weaponTemplate then
 		codeMesh, codeEntry = CodeWeapons.get(itemId)
 	end
+	local weaponRow = WeaponDefs.byId[itemId]
+	local prototypeParts = weaponRow and WeaponDefs.prototypeParts(weaponRow)
 	tool:SetAttribute(
 		"EldoriaVisualStatus",
 		if weaponTemplate then "Approved" elseif codeMesh then "CodeMesh" else "Prototype"
@@ -350,6 +471,12 @@ local function makeToolInstance(player, itemId)
 	-- SurvivorCore Combat resolves the weapon def from _ItemId (vendor Combat.luau:80).
 	tool:SetAttribute("_ItemId", itemId)
 	tool:SetAttribute("Damage", data.Damage or 5)
+	if weaponRow and weaponStore and inventories[player] then
+		-- Display only (the resolver never reads it): rarity of the best instance when the Tool is made.
+		ensureWeaponInstances(player, SurvivorCorePort.projection(player))
+		local best = weaponStore.bestFor(player, itemId)
+		tool:SetAttribute("Rarity", best and best.rarity)
+	end
 	tool:SetAttribute("HarvestBonus", data.HarvestBonus or 0)
 	tool.ToolTip = data.Description
 
@@ -363,8 +490,9 @@ local function makeToolInstance(player, itemId)
 		codeMesh.CanTouch = false
 		codeMesh.CanQuery = false
 		codeMesh.Parent = tool
-		tool.Grip = CFrame.new(0, 0, codeEntry.gripPosZ)
-			* CFrame.Angles(math.rad(WeaponGrips.get(codeEntry.weaponType).gripPitchDeg), 0, 0)
+		-- The position comes from the mesh entry; WeaponGrips supplies only pitch and the optional roll.
+		tool.Grip = CFrame.new(0, codeEntry.gripPosY or 0, codeEntry.gripPosZ)
+			* gripRotation(WeaponGrips.getForItem(codeEntry.weaponType, itemId))
 	elseif not weaponTemplate and string.find(itemId, "Sword", 1, true) then
 		-- Prototype sword: grip, cross-guard and blade (blade points along -Z, the default tool forward).
 		local function part(name, size, color, material)
@@ -393,7 +521,7 @@ local function makeToolInstance(player, itemId)
 				-2.7,
 			},
 		}
-		tool.Grip = prototypeGrip(data.weaponType) -- blade tilt from vertical = pitch + 90
+		tool.Grip = prototypeGrip(data.weaponType, itemId) -- blade tilt from vertical = pitch + 90
 		for _, entry in ipairs(pieces) do
 			local piece = entry[1]
 			piece.CFrame = handle.CFrame * CFrame.new(0, 0, entry[2])
@@ -402,6 +530,9 @@ local function makeToolInstance(player, itemId)
 			weld.Part1 = piece
 			weld.Parent = piece
 		end
+	elseif not weaponTemplate and prototypeParts then
+		buildPrototypeParts(tool, prototypeParts, data.Color)
+		tool.Grip = prototypeGrip(data.weaponType, itemId)
 	elseif not weaponTemplate then
 		local isAxe = data.weaponType == "axe" -- pickaxe and staff keep the 1x1x4 + 0.6x0.6x2 build
 		local handle = Instance.new("Part")
@@ -427,7 +558,7 @@ local function makeToolInstance(player, itemId)
 		-- Melee prototypes (ItemData.weaponType set: sword/axe) tilt the blade up-forward like the sword;
 		-- pickaxe and staff have no weaponType and keep the default grip.
 		if data.weaponType ~= nil then
-			tool.Grip = prototypeGrip(data.weaponType)
+			tool.Grip = prototypeGrip(data.weaponType, itemId)
 		end
 	else
 		local handle = tool.Handle
@@ -438,8 +569,16 @@ local function makeToolInstance(player, itemId)
 		handle.CanQuery = false
 	end
 
+	if spareRequest then
+		tool:SetAttribute("SpareUnequipped", true)
+		tool.Equipped:Once(function()
+			tool:SetAttribute("SpareUnequipped", nil)
+		end)
+	end
 	tool.Parent = player.Backpack
-	notify(player, "Equipped " .. data.Name .. ".", "green")
+	if not spareRequest then
+		notify(player, "Equipped " .. data.Name .. ".", "green")
+	end
 end
 
 -- ========================= HARVESTING =========================
@@ -494,6 +633,7 @@ local function setupNode(node)
 		if not hit then
 			return
 		end
+		TelemetryHub.harvested(player, itemType, granted)
 		notify(player, "+" .. granted .. " " .. ItemData.Get(itemType).Name, "green")
 
 		if (node:GetAttribute("_HP") or 0) > 0 then
@@ -528,6 +668,7 @@ Remotes.CraftRequest.OnServerEvent:Connect(function(player, recipeId)
 		end
 		return
 	end
+	TelemetryHub.crafted(player, recipeId)
 	inventories[player] = SurvivorCorePort.projection(player)
 	syncInventory(player)
 	notify(player, "Crafted " .. ItemData.Get(recipeId).Name .. "!", "green")
@@ -565,6 +706,7 @@ Remotes.UseItemRequest.OnServerEvent:Connect(function(player, itemId)
 		if removeItem(player, itemId, 1) then
 			-- Progression counts uses only for a consumed item (after the successful removal).
 			SurvivorCorePort.itemUsed(player, itemId)
+			TelemetryHub.consumed(player, itemId)
 			-- Every effect follows the successful removal: heal, then restore Hunger/Thirst.
 			humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + (data.HealAmount or 25))
 			if survival then
@@ -622,6 +764,9 @@ task.spawn(function()
 				notifyFull(player)
 			end
 			return
+		end
+		for basketItemId, basketCount in pairs(basket) do
+			TelemetryHub.looted(player, basketItemId, "StarterChest", basketCount)
 		end
 		chestOpened[player.UserId] = true
 		notify(player, "You found some supplies!", "green")
@@ -815,6 +960,7 @@ local function makeEnemy(config, position)
 					warn("[Eldoria] enemy loot id is not a string: " .. tostring(lootId))
 				end
 				if placed > 0 then
+					TelemetryHub.looted(killer, lootId, "Enemy", placed)
 					if inventories[killer] then
 						inventories[killer] = SurvivorCorePort.projection(killer)
 						syncInventory(killer)
@@ -829,6 +975,32 @@ local function makeEnemy(config, position)
 			if not okLoot then
 				warn("[Eldoria] enemy loot failed: " .. tostring(lootErr))
 			end
+			-- Separate weapon roll (server-only odds, WeaponLoot): same place / spill / sync / notify order as above.
+			local okWeapon, weaponErr = pcall(function()
+				local weaponId =
+					WeaponLoot.rollEnemyDrop(config.Template, weaponDropRows, math.random(), math.random())
+				if weaponId == nil then
+					return
+				end
+				local weaponPlaced = SurvivorCorePort.addUpTo(killer, weaponId, 1)
+				local weaponRest = SpillRules.remainder(1, weaponPlaced)
+				if weaponRest > 0 then
+					queueOrSpill(killer, { [weaponId] = weaponRest }, root.Position, model)
+					notifyFull(killer)
+					return
+				end
+				TelemetryHub.looted(killer, weaponId, "Enemy", 1)
+				if inventories[killer] then
+					inventories[killer] = SurvivorCorePort.projection(killer)
+					syncInventory(killer)
+				end
+				local weaponData = ItemData.Get(weaponId)
+				notify(killer, "Looted 1x " .. (weaponData and weaponData.Name or weaponId), "green")
+			end)
+			if not okWeapon then
+				warn("[Eldoria] enemy weapon loot failed: " .. tostring(weaponErr))
+			end
+			TelemetryHub.enemyKilled(killer, config.Template or config.Name)
 		end
 		model:SetAttribute("Dead", true)
 		task.delay(3, function()
@@ -1280,6 +1452,9 @@ grantItemFunc.OnInvoke = function(player, itemId, count)
 		return false, "invalid"
 	end
 	local ok, code = addItem(player, itemId, count)
+	if ok then
+		TelemetryHub.looted(player, itemId, "Grant", count)
+	end
 	if not ok and code == "full" then
 		notifyFull(player)
 	end
@@ -1293,6 +1468,17 @@ grantItemFunc.Parent = ServerStorage
 local getInvFunc = Instance.new("BindableFunction")
 getInvFunc.Name = "EldoriaGetInventory"
 getInvFunc.Parent = ServerStorage
+
+-- Weapon tooltip data for server code (issue #93 decides how it reaches the client; no remote here).
+local getTooltipFunc = Instance.new("BindableFunction")
+getTooltipFunc.Name = "EldoriaGetWeaponTooltip"
+getTooltipFunc.OnInvoke = function(player, itemId)
+	if typeof(player) ~= "Instance" or not player:IsA("Player") or type(itemId) ~= "string" then
+		return nil
+	end
+	return getTooltip(player, itemId)
+end
+getTooltipFunc.Parent = ServerStorage
 
 local setInvEvent = Instance.new("BindableEvent")
 setInvEvent.Name = "EldoriaSetInventory"
@@ -1347,9 +1533,14 @@ setInvEvent.Event:Connect(function(player, inv)
 	end
 end)
 
-equipToolEvent.Event:Connect(function(player, itemId)
+equipToolEvent.Event:Connect(function(player, itemId, spare)
 	if typeof(player) == "Instance" and player:IsA("Player") then
-		makeToolInstance(player, itemId)
+		spareRequest = spare == true
+		local okSpare, errSpare = pcall(makeToolInstance, player, itemId)
+		spareRequest = false
+		if not okSpare then
+			error(errSpare, 0)
+		end
 	end
 end)
 
@@ -1580,6 +1771,9 @@ spillLoss = function(player, basket, origin, ignore)
 	end
 end
 
+-- Gated extraction-run test slice (EXPEDITION-DESIGN 5a): assigned below, after destroyItemTools.
+local expeditionWorld = nil
+
 local function hookDeath(player, character)
 	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
 	if not humanoid then
@@ -1595,7 +1789,7 @@ local function hookDeath(player, character)
 				end
 				for _, child in ipairs(container:GetChildren()) do
 					local id = child:IsA("Tool") and child:GetAttribute("ItemId")
-					if type(id) == "string" then
+					if type(id) == "string" and child:GetAttribute("SpareUnequipped") ~= true then
 						table.insert(equippedIds, id)
 					end
 				end
@@ -1629,6 +1823,14 @@ local function hookDeath(player, character)
 		if not okHook then
 			warn("[GroundBag] death hook: " .. tostring(hookErr))
 		end
+		-- The death hook above stays the only inventory drain; the run only records the death.
+		if expeditionWorld ~= nil then
+			local okRun, runErr = pcall(expeditionWorld.markDead, player)
+			if not okRun then
+				warn("[Expedition] markDead: " .. tostring(runErr))
+			end
+		end
+		TelemetryHub.died(player)
 	end)
 	-- G2b-2b-3a: a new live character flushes the player's queued spill at its root.
 	local root = character:FindFirstChild("HumanoidRootPart")
@@ -1664,6 +1866,42 @@ local function destroyItemTools(player, itemId)
 	end
 	sweep(player.Character)
 	sweep(player:FindFirstChildOfClass("Backpack"))
+end
+
+-- Gated extraction-run test slice (EXPEDITION-DESIGN 5a, interim, non-durable). With
+-- ExpeditionConfig.ENABLED false (the default) start() creates nothing at all.
+expeditionWorld = require(script.Parent.ExpeditionWorld).start({
+	projection = function(p)
+		return SurvivorCorePort.projection(p)
+	end,
+	isLoaded = function(p)
+		return SurvivorCorePort.isLoaded(p)
+	end,
+	remove = function(p, itemId, count)
+		return SurvivorCorePort.remove(p, itemId, count) == true
+	end,
+	restore = function(p, itemId, count)
+		return SurvivorCorePort.addBasket(p, { [itemId] = count }) == true
+	end,
+	spill = function(p, itemId, count)
+		queueOrSpill(p, { [itemId] = count }, nil, nil)
+	end,
+	wornCount = function(p)
+		return SurvivorCorePort.wornCount(p)
+	end,
+	destroyTools = destroyItemTools,
+	resync = function(p)
+		if inventories[p] then
+			inventories[p] = SurvivorCorePort.projection(p)
+			syncInventory(p, true)
+		end
+	end,
+	notify = notify,
+})
+if expeditionWorld.enabled then
+	script.Destroying:Connect(function()
+		expeditionWorld.shutdown()
+	end)
 end
 
 -- S2b-2b: the equipment owner is built INSIDE the Port (only the Port names the grid gate and
@@ -1879,6 +2117,9 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	inventories[player] = nil
 	SurvivorCorePort.forget(player)
+	if weaponStore then
+		weaponStore.releasePlayer(player)
+	end
 	inventoryCommands.forget(player)
 	lastPushedRev[player] = nil
 	chestOpened[player.UserId] = nil
@@ -1891,6 +2132,9 @@ Players.PlayerRemoving:Connect(function(player)
 		cancelJoin()
 	end
 	loadedInventory[player] = nil
+	if expeditionWorld ~= nil then
+		expeditionWorld.onLeave(player)
+	end
 	groundBags:forgetPlayer(player)
 	-- G2b-2b-3a: a queued spill that never found a live character is lost (saves are OFF).
 	local droppedSpill = SpillRules.drop(spillQueue, player)

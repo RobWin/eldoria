@@ -182,10 +182,10 @@ local cases: { Case } = {
 			end
 			local created = string.find(server, "local grantItemFunc = Instance.new(", 1, true)
 			check(lastBoot > 0 and created and created > lastBoot, "bridge after the boot checks")
-			-- One BindableFunction more than before (EldoriaGetInventory + EldoriaGrantItem in the server).
+			-- EldoriaGetInventory, EldoriaGrantItem and EldoriaGetWeaponTooltip.
 			check(
-				count(server, 'Instance.new("BindableFunction")') == 2,
-				"server creates two BindableFunctions"
+				count(server, 'Instance.new("BindableFunction")') == 3,
+				"server creates three BindableFunctions"
 			)
 			check(not string.find(server, "CooldownGate", 1, true), "CooldownGate stays out of EldoriaServer")
 		end,
@@ -213,8 +213,9 @@ local cases: { Case } = {
 				)
 				check(not string.find(text, "EldoriaLootBridge", 1, true), path .. " names EldoriaLootBridge")
 			end
-			-- G3b-2B: the fourth remote is the ONE InventoryCommand RemoteEvent in EldoriaServer.
-			check(remotes == 4, "remote creation count is 4 (3 + InventoryCommand), got " .. remotes)
+			-- G3b-2B: one of the remotes is the ONE InventoryCommand RemoteEvent in EldoriaServer. WeatherChanged was
+			-- removed with the weather state attributes; #2 added the one creation helper in EldoriaSettlement.
+			check(remotes == 4, "remote creation count is 4 (3 + settlement helper), got " .. remotes)
 			for _, path in ipairs({ PICKUPS, CHESTS }) do
 				local text = s.read(path)
 				check(
