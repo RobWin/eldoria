@@ -226,6 +226,33 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "overflow tools: materialised as silent spare Tools that do not count as equipped on death",
+		run = function(s)
+			local server = s.read(SERVER)
+			local hotbar = s.read("src/server/EldoriaHotbar.server.luau")
+			ordered(hotbar, {
+				"materialiseOverflowImpl = function(player, inv)",
+				"equipTool:Fire(player, itemId, true)",
+			})
+			ordered(server, {
+				"local function makeToolInstance(player, itemId)",
+				'tool:SetAttribute("SpareUnequipped", true)',
+				"tool.Equipped:Once(function()",
+				'tool:SetAttribute("SpareUnequipped", nil)',
+				"tool.Parent = player.Backpack",
+				"if not spareRequest then",
+				'notify(player, "Equipped "',
+			})
+			ordered(server, {
+				"equipToolEvent.Event:Connect(function(player, itemId, spare)",
+				"spareRequest = spare == true",
+				"pcall(makeToolInstance, player, itemId)",
+				"humanoid.Died:Once(function()",
+				'child:GetAttribute("SpareUnequipped") ~= true',
+			})
+		end,
+	},
+	{
 		name = "weaponloot wiring: one chest weapon group of weight 4 on 130, resolved before the bridge; no bow in loot",
 		run = function(s)
 			local chests = s.read(CHESTS)

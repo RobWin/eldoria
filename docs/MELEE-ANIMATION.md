@@ -318,11 +318,9 @@ Server damage code, `ItemData`, icons, loot and prices are unchanged; `hitDelay`
   pinned as ranges, not copied from the output. In-memory mutations (hand rx -80 / -30, CubicV2 first segment,
   hold = settle arm, a leg key, `LowerTorso` z -0.5, `gripPosZ` 0, shallower wind-up) each fail a hammer case.
 - Reachable since WeaponDefs (36 placeholder items, docs/WEAPON-ITEMS.md; originally `ItemData` had no `weaponType = "hammer"`): the
-  generic `makeToolInstance` branch would build the 1x1x4 handle + 0.6x0.6x2 tip prototype (not the assumed
-  geometry above) with this grip; that build was never checked against these keys.
+  `makeToolInstance` builds a dedicated hammer prototype (1.7 haft + head of at most 1.1 studs, `WeaponDefs.prototypeParts`) with this grip; it was only checked offline, never in Studio.
 - NOT VERIFIED: anything in Studio (look, real-time feel, weight, wrist spin, trail); clearance to the character's
-  own head (the offline model has no Head frame); knees and legs (not keyed, idle/run stance assumed); no item, no
-  mesh, no server prototype; the geometry is a prototype assumption; the model error E was calibrated on the
+  own head (the offline model has no Head frame); knees and legs (not keyed, idle/run stance assumed); no mesh; the geometry is a prototype assumption; the model error E was calibrated on the
   sword/axe only.
 
 ## Spear (presentation data only, offline FK evidence)
@@ -684,8 +682,7 @@ were not iterated.
 ## Dagger (presentation data only)
 
 Added: `WeaponGrips.byType.dagger`, `MeleePoseData.animations.dagger` (3 steps) and `MeleeAnimations.weapons.dagger`.
-There is NO `ItemData` dagger item, no model, no server change, no loot/price/balance change: the data is ready for a
-items with `weaponType = "dagger"` (WeaponDefs).
+`ItemData` now has 20 placeholder dagger items (`WeaponDefs`, docs/WEAPON-ITEMS.md), no model yet (prototype build), with drops and chest loot; the pose data applies to them.
 
 - Grip: `gripPitchDeg -70`, `gripPosX/Y/Z 0` (same pitch as the sword; short blade, the code-mesh path ignores posZ).
 - Design: low crouching stance (UpperTorso rx -10..-20, LowerTorso y >= -0.10 and z >= -0.40; legs are not keyed, so

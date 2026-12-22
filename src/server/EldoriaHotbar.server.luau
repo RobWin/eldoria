@@ -162,7 +162,7 @@ materialiseOverflowImpl = function(player, inv)
 	end
 	for _, itemId in ipairs(ownedToolIds(inv)) do
 		if not pinned[itemId] and not findTool(player, itemId) then
-			equipTool:Fire(player, itemId)
+			equipTool:Fire(player, itemId, true) -- spare: silent, not counted as equipped until used
 		end
 	end
 end

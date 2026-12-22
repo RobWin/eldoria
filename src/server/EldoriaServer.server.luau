@@ -380,6 +380,11 @@ local function buildPrototypeParts(tool, parts, peopleColor)
 	end
 end
 
+-- spareRequest (set only around the synchronous call below): the Tool is materialised only so the Backpack UI
+-- can equip it (more tools than hotbar slots). It is silent and does not count as equipped for the death rules
+-- until the player has actually equipped it once.
+local spareRequest = false
+
 local function makeToolInstance(player, itemId)
 	-- G2b-2b-2: no ledger entry => no Tool (starter kit, persistence EquippedTools, hotbar equip).
 	if not ((SurvivorCorePort.projection(player)[itemId] or 0) >= 1) then
@@ -508,8 +513,16 @@ local function makeToolInstance(player, itemId)
 		handle.CanQuery = false
 	end
 
+	if spareRequest then
+		tool:SetAttribute("SpareUnequipped", true)
+		tool.Equipped:Once(function()
+			tool:SetAttribute("SpareUnequipped", nil)
+		end)
+	end
 	tool.Parent = player.Backpack
-	notify(player, "Equipped " .. data.Name .. ".", "green")
+	if not spareRequest then
+		notify(player, "Equipped " .. data.Name .. ".", "green")
+	end
 end
 
 -- ========================= HARVESTING =========================
@@ -1453,9 +1466,14 @@ setInvEvent.Event:Connect(function(player, inv)
 	end
 end)
 
-equipToolEvent.Event:Connect(function(player, itemId)
+equipToolEvent.Event:Connect(function(player, itemId, spare)
 	if typeof(player) == "Instance" and player:IsA("Player") then
-		makeToolInstance(player, itemId)
+		spareRequest = spare == true
+		local okSpare, errSpare = pcall(makeToolInstance, player, itemId)
+		spareRequest = false
+		if not okSpare then
+			error(errSpare, 0)
+		end
 	end
 end)
 
@@ -1701,7 +1719,7 @@ local function hookDeath(player, character)
 				end
 				for _, child in ipairs(container:GetChildren()) do
 					local id = child:IsA("Tool") and child:GetAttribute("ItemId")
-					if type(id) == "string" then
+					if type(id) == "string" and child:GetAttribute("SpareUnequipped") ~= true then
 						table.insert(equippedIds, id)
 					end
 				end
