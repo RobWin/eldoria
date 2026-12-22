@@ -1172,7 +1172,7 @@ def build_volcano_cone():
                 raise SystemExit(f"LOD{level} {name} exceeds 64 studs")
     bpy.context.view_layer.update()              # main() skips auto LODs, so matrices must be fresh before the trim step
 
-    return b, {"description": "Ashlands volcano cone: a 16.8 m (60 studs) high, 33 m wide crater cone of basalt with a lava-crust gully and ember stream on the front, "
+    return b, {"description": "Ashlands volcano cone: a 16.8 m (60 studs) high, 32 m wide crater cone of basalt with a lava-crust gully and ember stream on the front, "
                               "a jagged ash-topped crater rim and a lava lake inside; nine modules (four base quadrants, four rim quadrants, one lake), each under 64 studs.",
                "max_triangles": 12000, "generator": f"{GENERATOR} (build_volcano_cone)",
                "pivot": "ROOT at the minimum corner of the 8 x 8 cell footprint; base modules at z = 0, rim and lake modules at z = 8.96 m",

@@ -1,7 +1,7 @@
 {
   "id": "env-ashlands-volcano-cone",
   "category": "environment",
-  "description": "Ashlands volcano cone: a 16.8 m (60 studs) high, 33 m wide crater cone of basalt with a lava-crust gully and ember stream on the front, a jagged ash-topped crater rim and a lava lake inside; nine modules (four base quadrants, four rim quadrants, one lake), each under 64 studs.",
+  "description": "Ashlands volcano cone: a 16.8 m (60 studs) high, 32 m wide crater cone of basalt with a lava-crust gully and ember stream on the front, a jagged ash-topped crater rim and a lava lake inside; nine modules (four base quadrants, four rim quadrants, one lake), each under 64 studs.",
   "maxTriangles": 27000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "hero budget 3000 per module x 9 modules (docs/WORLD-DESIGN.md)",

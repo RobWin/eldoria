@@ -44,7 +44,7 @@ See [ENVIRONMENT-SLICE-CATALOG.md](ENVIRONMENT-SLICE-CATALOG.md): 46 first-party
 
 ## Ashlands kit (candidate)
 
-See [ASHLANDS-KIT.md](ASHLANDS-KIT.md): two landmarks (war gate, obsidian forge spire) and twelve scatter assets (first slice plus orc dwelling pieces, lava bank and volcano rim), same conventions as the Greenvale slice, generator `tools/gen/ashlands_kit.py`.
+See [ASHLANDS-KIT.md](ASHLANDS-KIT.md): two landmarks (war gate, obsidian forge spire) twelve scatter assets (first slice plus orc dwelling pieces, lava bank and volcano rim) and the volcano cone landmark, same conventions as the Greenvale slice, generator `tools/gen/ashlands_kit.py`.
 
 ## Greenvale hero slice (candidates)
 
