@@ -701,3 +701,38 @@ Options: (a) Hub-only fast travel, realms only left via extraction points (stric
 
 ### 20.4 Not done / unverified
 Edit-mode screenshot of one gate plaza only; no walkability or playtest. Fast travel, queue, party and map integration are not implemented. District gate plazas sit on a widened slab and may need terrain flattening checks per district. Counts come from tag queries in Edit mode.
+
+
+
+---
+
+## 21. Decided: abort run, Hub-only map fast travel (owner, 2026-12-22, relayed through the coordinating session)
+
+History: an earlier relay said "decided", a later one said "unconfirmed (possible misunderstanding)", the latest says **owner confirmed (final)**. This section records the latest relay; it is not typed by the owner into this session. If it changes again, update here.
+
+Decided:
+- **Map fast travel is Hub-internal only** (place to place: plazas, districts, own plot/camp; section 20.2). No map teleport in realms.
+- **Realms get an abort option**: a player who no longer wants to play the raid aborts via the menu and returns to the neutral Hub, **at his own camp**. He loses everything he wanted to extract (carried loot and gear of the run); the secured stash and camp stay untouched.
+
+### 21.1 Flow (server-authoritative; proposal, numbers open)
+1. Menu "Abort run" opens a confirmation that lists what is lost (carried raid inventory, unsecured gear, raid loot) and kept (secured stash, camp, profile, banked currency).
+2. Client sends `{opId, kind="AbortRun"}` only. Server validates: player is in a realm run; run state is `InRun` (not extracting, aborting, ended, teleporting); abort cooldown free; rate limit; idempotent `opId`; combat lock (below).
+3. Short channel (proposal 10 s): countdown shown; cancels on taking or dealing damage, death, or leaving the run; no invulnerability; the player may keep moving.
+4. On completion the server plans the loss first (pure planner), commits it as one transaction through the same journal as extraction and death (#12), clears the run's raid state and party/queue entry for that player, then teleports the player to the Hub.
+5. Replicate result; telemetry after commit (ADR 0023).
+
+### 21.2 Combat: recommendation
+**Block the abort in combat.** Abort is unavailable while the player dealt or took damage within the last `combatLockSeconds` (proposal 10 s), and the channel cancels on damage. Reason: otherwise it is a free escape from an ambush and combat logging by menu. The penalty (full raid loss) is meant for players who give up, not for dodging a lost fight. A dying player is not helped by abort; death rules apply as before.
+
+### 21.3 Return to camp (Hub anchor)
+Arrival uses the player's own camp: anchor `hideout.own` (`FastTravelAnchor`, `OwnerOnly`, tag `HideoutSpawn` in the lodge, section 20.2) once the private hideout exists (#129); until then, fallback to the central plaza `PortalAnchor`. The arrival is a server-side move of the character, with streaming around the target requested first, and `Player:RequestStreamAroundAsync` before releasing control. The camp is a safe zone (section 14). A party member's abort does not move the party.
+
+### 21.4 Hooks for the Extraction code (session "Eldoria issue #1" owns run start/extraction)
+- Run FSM state `Aborting` between `InRun` and `Ended(aborted)`; guards: not `Extracting`, not in combat, cooldown free.
+- One server entry `RunAbort.request(player, opId)` and a pure `planAbort(runState, inventory, rules)` returning the loss/keep sets, tested with fake clock/RNG; commit through the same transaction core as death/extraction.
+- `combatLock` and the channel use the injected clock; cancel events come from the existing damage and death paths (no polling).
+- `RunEnded{reason="aborted"}` reuses the Hub return flow with the camp arrival anchor; queue and party state cleared with the run.
+- Flag default OFF with the other run flags; no durable write before #12.
+
+### 21.5 Open numbers
+Channel length (10 s), combat lock (10 s), cooldown after abort (5 min), whether secure-container or safe-pocket items survive (the secured stash does), extra lockout (none or short), free abort right after spawn (anti-grief for bad spawns), Hardcore differences (ADR 0020), party rules (leader vs member abort).
