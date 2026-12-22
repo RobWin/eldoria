@@ -1,7 +1,8 @@
 # Ranged weapons: bow (and crossbow) design note
 
 Status: **proposal for owner review. Only slice 1 (the SC-03 boot-option gate,
-section 6) is implemented; everything else is proposal.** It maps FR-031 (docs/PRD.md:47, owned by
+section 6) and slice 2 (bow and arrow data; placeholder values, unreachable in
+game) are implemented; everything else is proposal.** It maps FR-031 (docs/PRD.md:47, owned by
 issue #9), QR-016 and the architecture decisions ADR-0005, ADR-0008, ADR-0009,
 ADR-0011 and ADR-0017 to a bow slice plan. BB-034 is the target building block; BB-045 (line 24) states that bow
 capability is not adopted and that the bow remotes are closed by boot option (updated with slice 1). Proven facts below were
@@ -19,15 +20,15 @@ bow items, arrows and other ammunition.
 | Server bow logic | Complete in the vendor code but **closed by default** (slice 1): `Combat.start` creates and listens on `BowDraw` / `BowRelease` only when `options.bow == true` (strict boolean); the first start wins, a later start cannot enable it. | `src/shared/SurvivorCore/systems/Combat.luau:228-381`, `:383-418` |
 | Start path | `Port.startCombat` calls `combat.start({ bow = false })` and asserts that neither bow remote exists afterwards. | `src/server/EldoriaSurvivorCorePort.luau:227-285` (call at `:251`) |
 | Client | Vendor `CombatInput` has aim/draw/arrow render but is excluded from the project mapping. No Eldoria client fires the bow remotes, so the handlers are only reachable by hand-fired remotes. | `src/shared/SurvivorCore/client/CombatInput.luau`, `default.project.json:4-6`, `EldoriaCombat.client.luau:9` |
-| Item data | No bow, crossbow, arrow, bolt or quiver item. Tools only carry `weaponType` sword/axe. | `src/shared/Eldoria/ItemData.luau:127-179` |
-| Adapter | `weaponFields` returns `weaponKind = "melee"` for every Tool; `toItemDefs` copies only `weaponKind/Damage/Range/Cooldown`, so bow fields (`weaponDrawTime`, `weaponProjectileSpeed`, `weaponMaxRange`, `weaponAmmo`) never reach the registry and the bow branch is unreachable. | `SurvivorCoreAdapter.luau:115-129`, `:448-454` |
+| Item data | `Shortbow` (Tool, `weaponType = "bow"`) and `Arrow` (Type `Ammo`) exist since slice 2 with placeholder values. No recipe, loot, starter or shop entry grants them. No crossbow, bolt or quiver item. | `src/shared/Eldoria/ItemData.luau:185-209` |
+| Adapter | `weaponFields` maps `weaponType == "bow"` to a strictly validated `weaponKind = "bow"` def, every other Tool to melee; `ammoFields` validates Ammo; `toItemDefs` registers both field sets and rejects an invalid bow or ammo def (never a melee fallback). The bow branch stays unreachable because the port boots Combat with `bow = false`. | `SurvivorCoreAdapter.luau:149-237`, `:535-585` |
 | Ammo ledger | Vendor `Inventory` is the single count ledger; capacity is a separate gate (`InventoryGate`) installed by the port. `Inventory.remove` is used by the bow. There is no separate Eldoria count ledger. *Gate runtime path unverified in Studio.* | `Inventory.luau:461-530`, `InventoryGate.luau:8-11`, `EldoriaSurvivorCorePort.luau:121-138` |
 | Client send path | `EldoriaCombat.client.luau` fires `CombatSwing` for any Tool with `_ItemId`; a bow would trigger the default slash. | `EldoriaCombat.client.luau:77-91` |
 | Pose driver | Melee-shaped: keyframes `{time, easing, poses}` in joint-local Euler YXZ, markers `TrailOn/Hit/TrailOff/End`, `validate` forces `Hit == hitDelay` and last key `< 0.6 s`; `evaluate` clamps outside the keys and the driver fades out after a fixed duration. No hold phase. | `MeleePoseData.luau`, `MeleePoseDriver.luau:110-187`, `docs/MELEE-ANIMATION.md` |
 | Grip | `WeaponGrips.luau` per `weaponType`; unknown types fall back to LEGACY. | `WeaponGrips.luau:21-29` |
 | Shared ability/cost/cooldown | None. `CooldownGate` is per key and not used by combat. | ADR-0009 describes the target |
 | Assets | GEAR-002 Elven yew recurve bow (684 tris, per-asset status `rebuilt-v2`, v2 `.blend` committed) and GEAR-006 crossbow are in `assets/specs/environment-library-v2.json`; no Roblox asset ID; kit-level status Candidate, rights review pending. Quiver accessories already have IDs (`roblox-asset-ids.md`). **Not wired by this note.** | `environment-library-v2.json:708-790` |
-| Tests | Slice 1 boot gate and release rejections only (Lune, real `Combat.luau`, fake environment). | `tests/shared/CombatBowGateCases.luau` |
+| Tests | Slice 1 boot gate and release rejections, slice 2 `CombatSwing` drop for a bow (Lune, real `Combat.luau`, fake environment); slice 2 mapping and validation. | `tests/shared/CombatBowGateCases.luau`, `tests/shared/SurvivorCoreAdapterCases.luau`, `tests/shared/CatalogCases.luau` |
 
 ## 2. Gaps in the vendor bow path against AGENTS.md
 
@@ -46,8 +47,10 @@ These must be closed by the server slices, in this order of risk:
    `drawStart` is cleared when a shot is accepted.
 4. **`BowDraw` is unlimited**: no rate bound.
 5. **Cooldown consumed on refusal**: `lastShot` is set before the ammo check.
-6. **Unvalidated values**: `ammoDamage/ammoSpeed/weaponMaxRange` etc. are not
-   validated by the strict adapter rules; `maxRange` is not clamped.
+6. **Unvalidated values** (closed at the adapter by slice 2): the vendor itself
+   does not validate or clamp; the adapter now validates every bow and ammo
+   value, clamps `weaponMaxRange`/`ammoRange` to 300 studs and floors
+   `weaponCooldown` at 0.35 s before a def is registered.
 7. **No ack**: `BowDraw` gets no acknowledgement and rejects are silent except
    for missing ammo, so a client cannot reconcile with accept/reject today.
 8. Unverified: whether the mob damage multiplier wrapper also scales bow
@@ -91,20 +94,24 @@ Client sends **intent only**; the server decides everything durable.
 
 ## 4. Items and ammunition
 
-- New `Type = "Ammo"` category (the adapter's `counterVocabulary` only knows
-  Material and Consumable; `SurvivorCoreAdapter.luau:971-978`). Stackable, stack
-  size in `Placement` (e.g. 99 like `BanditCoin`), icon spec in `ItemIcons`.
-- Ammo item fields (data-driven, validated, stable definition ids; names are
-  proposals): `ammoDamage`, `ammoSpeed`, `ammoRange`, `ammoDrop` as already
-  read by `Combat.luau:233-241`. Validation bounds are added to the adapter.
-- Bow item fields: `weaponType = "bow"`, `weaponDrawTime`,
-  `weaponProjectileSpeed`, `weaponMaxRange`, `weaponCooldown`, `weaponAmmo`
-  (list of accepted ammo ids), `weaponDamage`. Per race shortbow / longbow /
-  recurve variants are content, not code: one definition per variant.
-- Adapter routing: in `weaponFields` branch on `weaponType == "bow"` (later
-  `"crossbow"`) and return `weaponKind = "bow"` plus the bow fields; extend
-  `ScDef` and the copy in `toItemDefs` (which also drops `ammoDamage/ammoSpeed/ammoRange/ammoDrop` today); add cases to
-  `tests/shared/SurvivorCoreAdapterCases.luau`.
+The first four points are done (slice 2, data only); all values are placeholders
+pending owner decisions.
+
+- `Type = "Ammo"` category. The adapter's `counterVocabulary` still only knows
+  Material and Consumable, so ammo yields no quest or achievement counter.
+  Stack size 99 in `Placement` (like `BanditCoin`), generic icon spec in
+  `ItemIcons`.
+- Ammo item fields, as read by `Combat.luau:233-241`: `ammoDamage` and `ammoDrop`
+  (required, finite, > 0), `ammoSpeed` and `ammoRange` (optional; absent or 0 =
+  the bow's own value; `ammoRange` clamped to 300 studs).
+- Bow item fields: `weaponType = "bow"`, `Damage` (the only damage source,
+  registered as `weaponDamage`), `weaponDrawTime`, `weaponProjectileSpeed`,
+  `weaponMaxRange`, `weaponCooldown`, `weaponAmmo` (one single ammo item id, as
+  the vendor reads it; not a list). Per race shortbow / longbow / recurve
+  variants are content, not code: one definition per variant.
+- Adapter routing: `weaponFields` branches on `weaponType == "bow"` (later
+  `"crossbow"`). A bow with any invalid value, or whose ammo def is missing or
+  rejected, is rejected as a whole, not registered and never treated as melee.
 - Equip: bow occupies both hands (#31); hotbar and active weapon selection
   (#33) must exist before it is usable.
 - Persistence: save writes are OFF. Ammo counts are session-only until #12;
@@ -160,7 +167,9 @@ as noted. No new issue is needed.
    unequipped before release, malformed `targetPoint` (nil, NaN, inf, 1e7,
    string, table) spend no ammo and no cooldown, one accepted shot spends one
    arrow. Not run in Studio. No gameplay change while no bow item exists.
-2. **Data**: bow and arrow definitions (shortbow, arrow first), `Ammo`
+2. **Data** (data done, placeholders pending owner decisions, unreachable: the
+   port keeps the bow remotes closed and nothing grants the items; Lune only,
+   not run in Studio): bow and arrow definitions (shortbow, arrow first), `Ammo`
    category, adapter routing and validation, catalog tests. One-line
    registrations only in shared tables (dagger/hammer/spear sessions edit the
    same tables: `ItemData` tool table and `Placement`, `WeaponGrips.byType`,

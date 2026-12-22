@@ -4,7 +4,9 @@
 -- enabled. drawStart is observed only through behaviour (no test-only accessor). Owned identity and
 -- stale draws (death, respawn, unequip policy) are NOT covered here; they are deferred to slice 3.
 -- Lune only, fake environment: no Studio playtest, no real RemoteEvent or Workspace physics.
--- Subject: { newCombat = (defs) -> recorder, Vector3 = Lune Vector3, read = readFile }.
+-- Slice 2 cases use the registry defs the adapter builds from the real ItemData.
+-- Subject: { newCombat = (defs) -> recorder, Vector3 = Lune Vector3, read = readFile, listAll = src file
+-- lister, adapter = SurvivorCoreAdapter, items = ItemData.Items }.
 type Case = { name: string, run: (any) -> () }
 
 local function expect(condition: any, message: string)
@@ -93,14 +95,27 @@ local function fire(rec: any, name: string, ...: any)
 	list[1](...)
 end
 
-local function bowFired(rec: any): number
+local function resultsFrom(rec: any, source: string): number
 	local n = 0
 	for _, entry in ipairs(rec.fired) do
-		if entry.name == "CombatResult" and entry.payload.source == "bow" then
+		if entry.name == "CombatResult" and entry.payload.source == source then
 			n += 1
 		end
 	end
 	return n
+end
+
+local function bowFired(rec: any): number
+	return resultsFrom(rec, "bow")
+end
+
+-- id -> registry def, as the port registers them from the real ItemData.
+local function registryDefs(s: any): { [string]: any }
+	local byId: { [string]: any } = {}
+	for _, def in ipairs((s.adapter.toItemDefs(s.items))) do
+		byId[def.id] = def
+	end
+	return byId
 end
 
 local cases: { Case } = {
@@ -233,6 +248,80 @@ local cases: { Case } = {
 			rec.now += 0.25
 			fire(rec, "BowRelease", player, aim, 1)
 			expect(#rec.removed == 1, "a shot inside the cooldown spends no ammo")
+		end,
+	},
+	{
+		name = "Combat bow gate: CombatSwing with a bow is dropped before the melee cooldown starts",
+		run = function(s)
+			local byId = registryDefs(s)
+			expect(byId.Shortbow.weaponKind == "bow", "the real Shortbow is a bow def")
+			local MELEE = "SlowMelee"
+			byId[MELEE] =
+				{ id = MELEE, weaponKind = "melee", weaponDamage = 5, weaponRange = 9, weaponCooldown = 60 }
+			local rec = s.newCombat(byId)
+			rec.module.start({ bow = false })
+			local player, hold = newPlayer(s.Vector3)
+
+			hold("Shortbow")
+			fire(rec, "CombatSwing", player)
+			expect(#rec.fired == 0, "a bow swing yields no CombatResult")
+
+			-- Same instant, 60 s cooldown: accepted only if the bow swing did not set lastSwing.
+			hold(MELEE)
+			fire(rec, "CombatSwing", player)
+			expect(resultsFrom(rec, "melee") == 1 and #rec.fired == 1, "the melee swing is accepted")
+			-- Control: the accepted swing DID start the cooldown, so the check above is not vacuous.
+			fire(rec, "CombatSwing", player)
+			expect(#rec.fired == 1, "a second melee swing inside the cooldown is dropped")
+		end,
+	},
+	{
+		name = "Combat bow gate: the ItemData Shortbow spends one Arrow per shot once the gate is open",
+		run = function(s)
+			local rec = s.newCombat(registryDefs(s))
+			rec.module.start({ bow = true })
+			local player, hold = newPlayer(s.Vector3)
+			hold("Shortbow")
+			fire(rec, "BowDraw", player)
+			rec.now += 1
+			fire(rec, "BowRelease", player, s.Vector3.new(0, 3, -30), 1)
+			expect(#rec.removed == 1, "one spend")
+			expect(rec.removed[1].itemId == "Arrow" and rec.removed[1].qty == 1, "one Arrow")
+			expect(bowFired(rec) == 1, "one bow result")
+		end,
+	},
+	{
+		name = "Combat bow gate: bow and arrow are unreachable (no starter, loot, pickup or shop source)",
+		run = function(s)
+			local scanned = 0
+			-- Server and shared code only: the client cannot grant, and its UI parts use the word "Arrow".
+			local paths: { string } = {}
+			for _, root in ipairs({ "src/server", "src/server_storage", "src/shared/Eldoria" }) do
+				for _, path in ipairs(s.listAll(root)) do
+					table.insert(paths, path)
+				end
+			end
+			for _, path in ipairs(paths) do
+				local normal = string.gsub(path, "\\", "/")
+				if
+					string.find(normal, "%.luau$")
+					and not string.find(normal, "Eldoria/ItemData.luau", 1, true)
+					and not string.find(normal, "Eldoria/ItemIcons.luau", 1, true)
+				then
+					scanned += 1
+					local source = s.read(path)
+					for _, id in ipairs({ "Shortbow", "Arrow" }) do
+						expect(
+							string.find(source, "%f[%w_]" .. id .. "%f[^%w_]") == nil,
+							normal .. " names " .. id
+						)
+					end
+				end
+			end
+			expect(scanned > 50, "the scan covers the source tree, got " .. scanned)
+			for _, id in ipairs(s.adapter.STARTER_TOOLS) do
+				expect(id ~= "Shortbow" and id ~= "Arrow", "not a starter tool")
+			end
 		end,
 	},
 	{

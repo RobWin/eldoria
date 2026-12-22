@@ -786,7 +786,14 @@ end
 for _, case in ipairs(require("./shared/CombatBowGateCases")) do
 	table.insert(suites, {
 		case = case,
-		subject = { newCombat = newCombat, Vector3 = roblox.Vector3, read = fs.readFile },
+		subject = {
+			newCombat = newCombat,
+			Vector3 = roblox.Vector3,
+			read = fs.readFile,
+			listAll = listAll,
+			adapter = survivorCoreAdapter,
+			items = catalog.Items,
+		},
 	})
 end
 

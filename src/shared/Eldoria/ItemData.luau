@@ -5,8 +5,13 @@
 
 local ItemData = {}
 
--- Item type: "Material" | "Tool" | "Consumable" | "Armor" (Armor: equipSlot category + armor number)
+-- Item type: "Material" | "Tool" | "Consumable" | "Armor" | "Ammo" (Armor: equipSlot category + armor number)
 -- Optional Tool field weaponType: "sword" | "axe" (client melee animation selection only, see MeleeAnimations)
+--   | "bow" (ranged: SurvivorCoreAdapter.weaponFields registers weaponKind "bow", never melee). Bow fields, all
+--   required and validated there: Damage, weaponDrawTime (s), weaponProjectileSpeed (studs/s), weaponMaxRange
+--   (studs, <= 300), weaponCooldown (s), weaponAmmo (ONE id of a Type "Ammo" item).
+-- Ammo fields: ammoDamage and ammoDrop (multipliers, > 0, required), ammoSpeed (multiplier) and ammoRange (studs,
+--   <= 300); the last two are optional, absent or 0 = use the bow's own value.
 -- Optional Tool field twoHanded: true (boolean, Tools only; blocks the offhand slot, see EquipmentCore)
 ItemData.Items = {
 	-- Materials
@@ -177,6 +182,31 @@ ItemData.Items = {
 		twoHanded = true,
 		Description = "A staff of living Elderwood. +1 yield per harvest.",
 	},
+	-- Bow (docs/RANGED-ANIMATION.md slice 2, data only): ALL values are placeholders pending owner decisions.
+	-- Unreachable: no recipe, loot, starter or shop entry, and the port keeps the bow remotes closed.
+	Shortbow = {
+		Name = "Shortbow",
+		Type = "Tool",
+		weaponType = "bow",
+		Color = Color3.fromRGB(150, 105, 60),
+		Damage = 10,
+		weaponDrawTime = 1,
+		weaponProjectileSpeed = 180,
+		weaponMaxRange = 300,
+		weaponCooldown = 0.35,
+		weaponAmmo = "Arrow",
+		Description = "A light bow of bent yew. Needs arrows.",
+	},
+
+	-- Ammunition (same slice): placeholder values pending owner decisions, unreachable like the bow.
+	Arrow = {
+		Name = "Arrow",
+		Type = "Ammo",
+		Color = Color3.fromRGB(190, 160, 110),
+		ammoDamage = 1,
+		ammoDrop = 1,
+		Description = "A plain wooden arrow for a bow.",
+	},
 
 	-- Consumables
 	HealingSalve = {
@@ -342,6 +372,7 @@ ItemData.Placement = {
 	BoarHide = { width = 2, height = 2, maxStack = 5 },
 	WyvernScale = { width = 2, height = 2, maxStack = 5 },
 	BanditCoin = { maxStack = 99 },
+	Arrow = { maxStack = 99 }, -- placeholder pending owner decision
 }
 
 -- Footprints (width, height) per equipment category. Applied to Armor items through EquipFootprint;
