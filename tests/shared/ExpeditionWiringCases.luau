@@ -37,6 +37,32 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "expedition wiring: the Studio prototype and its HUD exit when the gated slice is enabled",
+		run = function(s)
+			local gate = "ENABLED == true then\n\treturn\nend\n"
+			local server = s.read("src/server/EldoriaExpeditionPrototype.server.luau")
+			local studio = "if not RunService:IsStudio() then\n\treturn\nend\n"
+			local studioAt = string.find(server, studio, 1, true)
+			local serverGateAt = string.find(server, gate, 1, true)
+			expect(
+				studioAt ~= nil and serverGateAt ~= nil and studioAt < serverGateAt,
+				"IsStudio stays first"
+			)
+			local hud = s.read("src/client/EldoriaExpeditionHud.client.luau")
+			local hudGateAt = string.find(hud, gate, 1, true)
+			expect(hudGateAt ~= nil, "the prototype HUD needs the flag check")
+			for _, entry in ipairs({ { server, serverGateAt }, { hud, hudGateAt } }) do
+				for _, effect in ipairs({ "Instance.new", ":Connect(", "SetAttribute(", "task." }) do
+					local at = string.find(entry[1], effect, 1, true)
+					expect(at == nil or at > entry[2], effect .. " must come after the flag check")
+				end
+				expect(string.find(entry[1], "Instance.new", 1, true) ~= nil)
+			end
+			-- The slice HUD keeps the opposite check, so exactly one of the two builds its ScreenGui.
+			expect(has(s.read("src/client/EldoriaExpedition.client.luau"), "ENABLED ~= true then\n\treturn"))
+		end,
+	},
+	{
 		name = "expedition wiring: no persistence, no world edits and no production data in the slice",
 		run = function(s)
 			for _, path in ipairs({
