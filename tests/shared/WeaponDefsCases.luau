@@ -222,6 +222,53 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "weapondefs prototypeParts: handle first, head at -Z, connected, bounded, butt >= 0.2 behind the fist",
+		run = function(s)
+			local NAMES: { [string]: string } =
+				{ spear = "Handle,Blade", hammer = "Handle,Blade", dagger = "Handle,Guard,Blade" }
+			for _, row in ipairs(s.defs.rows) do
+				local parts = s.defs.prototypeParts(row)
+				local names = {}
+				local front = 0
+				for i, part in ipairs(parts) do
+					table.insert(names, part.name)
+					for _, axis in ipairs({ "x", "y", "z" }) do
+						local size = part.size[axis]
+						check(isFinite(size) and size >= 0.05, row.id .. " " .. part.name .. " " .. axis)
+						check(axis == "z" or size <= 1, row.id .. " " .. part.name .. " too wide " .. axis)
+					end
+					local partFront, partBack = part.z - part.size.z / 2, part.z + part.size.z / 2
+					if i == 1 then
+						check(part.z == 0, row.id .. " handle at the origin")
+					else
+						check(part.z < 0, row.id .. " " .. part.name .. " towards -Z")
+						check(partBack <= 0 and partBack >= front - 1e-9, row.id .. " gap at " .. part.name)
+					end
+					front = math.min(front, partFront)
+				end
+				check(table.concat(names, ",") == NAMES[row.weaponType], "parts " .. row.id)
+				local handle, last = parts[1], parts[#parts]
+				check(math.abs(last.z - last.size.z / 2 - front) < 1e-9, row.id .. " head is the front end")
+				local back = handle.size.z / 2
+				local butt = back - s.grips.get(row.weaponType).gripPosZ
+				check(butt >= 0.2 and butt <= 0.41, string.format("%s butt %.3f", row.id, butt))
+				if row.weaponType == "hammer" then
+					check(handle.size.z == 1.7, "haft " .. row.id)
+					check(last.size.z <= 1.1, "head length " .. row.id)
+				else
+					check(math.abs(back - front - row.lengthStuds) < 1e-9, "total length " .. row.id)
+				end
+				if row.weaponType == "spear" then
+					check(
+						handle.size.z == row.lengthStuds and row.lengthStuds == 4.8,
+						"full shaft " .. row.id
+					)
+				end
+			end
+			check(s.defs.prototypeParts({ weaponType = "sword", lengthStuds = 5 }) == nil, "other types nil")
+		end,
+	},
+	{
 		name = "weapondefs has no requires and no Roblox globals in the module source",
 		run = function(s)
 			local text = s.read("src/shared/Eldoria/WeaponDefs.luau")

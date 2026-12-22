@@ -449,6 +449,7 @@ local cases: { Case } = {
 				"TelemetryHub.crafted(player, recipeId)",
 				"TelemetryHub.consumed(player, itemId)",
 				'TelemetryHub.looted(killer, lootId, "Enemy", placed)',
+				'TelemetryHub.looted(killer, weaponId, "Enemy", 1)',
 				"TelemetryHub.enemyKilled(killer, config.Template or config.Name)",
 				'TelemetryHub.looted(player, itemId, "Grant", count)',
 				'TelemetryHub.looted(player, basketItemId, "StarterChest", basketCount)',
@@ -456,7 +457,7 @@ local cases: { Case } = {
 			}) do
 				eq(count(server, hook), 1, "hook once: " .. hook)
 			end
-			eq(count(server, "TelemetryHub."), 8, "no other hub use (eight hooks)")
+			eq(count(server, "TelemetryHub."), 9, "no other hub use (nine hooks)")
 			ordered(server, {
 				"local hit, granted = SurvivorCorePort.harvest(node, player)",
 				"if not hit then",
@@ -483,6 +484,14 @@ local cases: { Case } = {
 				"TelemetryHub.enemyKilled(killer, config.Template or config.Name)",
 				'model:SetAttribute("Dead", true)',
 			}, "enemy kill and loot")
+			ordered(server, {
+				"if not okLoot then",
+				"SurvivorCorePort.addUpTo(killer, weaponId, 1)",
+				"if weaponRest > 0 then",
+				'TelemetryHub.looted(killer, weaponId, "Enemy", 1)',
+				"if not okWeapon then",
+				"TelemetryHub.enemyKilled(killer, config.Template or config.Name)",
+			}, "enemy weapon drop")
 			ordered(server, {
 				"local ok, code = addItem(player, itemId, count)",
 				"if ok then",

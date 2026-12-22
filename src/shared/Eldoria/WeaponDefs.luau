@@ -1051,6 +1051,66 @@ function WeaponDefs.placementFor(row: Row): { width: number, height: number }
 	return { width = 2, height = if row.hands == 2 then 4 else 3 }
 end
 
+export type PrototypePart = { name: string, size: Vec3, z: number, tint: string }
+
+local PROTOTYPE_HAFT = 1.7 -- hammer haft, as the prototype axe handle (WeaponGrips hammer gripPosZ 0.55)
+
+-- Placeholder part geometry while a row has no mesh, for EldoriaServer.makeToolInstance. Part 1 is the Handle at z = 0;
+-- z is the part centre along Handle Z (the weapon points to -Z), x = thickness, y = width/edge axis. tint: "people" |
+-- "wood" | "metal". The hold comes from WeaponGrips.byType, never from gripOffsetStuds. nil for other weapon types.
+function WeaponDefs.prototypeParts(row: Row): { PrototypePart }?
+	local length = row.lengthStuds
+	if row.weaponType == "spear" then
+		-- The shaft is the full length (gripPosZ 2.0 leaves a 0.4 butt); the head covers its front end.
+		local head = 0.7
+		return {
+			{ name = "Handle", size = { x = 0.2, y = 0.2, z = length }, z = 0, tint = "people" },
+			{
+				name = "Blade",
+				size = { x = 0.24, y = math.max(row.widthStuds, 0.3), z = head },
+				z = -(length - head) / 2,
+				tint = "metal",
+			},
+		}
+	elseif row.weaponType == "hammer" then
+		local head = math.clamp(length - PROTOTYPE_HAFT, 0.6, 1.1)
+		return {
+			{ name = "Handle", size = { x = 0.35, y = 0.35, z = PROTOTYPE_HAFT }, z = 0, tint = "people" },
+			{
+				name = "Blade",
+				size = {
+					x = math.clamp(row.thicknessStuds, 0.45, 0.9),
+					y = math.clamp(row.widthStuds, 0.5, 0.9),
+					z = head,
+				},
+				z = -(PROTOTYPE_HAFT + head) / 2,
+				tint = "metal",
+			},
+		}
+	elseif row.weaponType == "dagger" then
+		-- Sword-like, scaled to the length; the handle (centred in the fist) keeps at least 0.25 behind it.
+		local handle = math.max(0.5, length * 0.3)
+		local guard = 0.1
+		local blade = length - handle - guard
+		return {
+			{ name = "Handle", size = { x = 0.18, y = 0.18, z = handle }, z = 0, tint = "wood" },
+			{
+				name = "Guard",
+				size = { x = 0.2, y = row.widthStuds + 0.2, z = guard },
+				z = -(handle + guard) / 2,
+				tint = "people",
+			},
+			{
+				name = "Blade",
+				size = { x = row.thicknessStuds, y = row.widthStuds, z = blade },
+				z = -(handle / 2 + guard + blade / 2),
+				tint = "metal",
+			},
+		}
+	end
+	return nil
+end
+
 -- CodeWeaponMeshes-style entry, or nil while the row has no mesh. expectedMeshSize is the raw (28x) size,
 -- expectedMeshSizeAlt the stud size (a 1/28 import): both are valid loaded sizes, see sizeMatches.
 function WeaponDefs.codeMeshEntry(row: Row): { [string]: any }?

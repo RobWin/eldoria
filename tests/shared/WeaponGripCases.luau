@@ -6,7 +6,7 @@
 -- slerp, driver easing and fade-in) calibrated against Studio numbers measured before the twist/axe change
 -- (edge angles) and at f6ef170 (ground plane, axe butt clearance, handle roll per frame). The model results are
 -- not Studio evidence; see docs/MELEE-ANIMATION.md, Held-weapon grip.
--- subject = { grips = WeaponGrips, poses = MeleePoseData, read = fs.readFile }
+-- subject = { grips = WeaponGrips, poses = MeleePoseData, defs = WeaponDefs, read = fs.readFile }
 type Case = { name: string, run: (any) -> () }
 type Vec = { number }
 type Mat = { { number } }
@@ -1061,11 +1061,11 @@ local cases: { Case } = {
 	},
 }
 
--- ---------------------------------------------------------------- hammer (presentation only, no item yet)
--- ASSUMED geometry (no server prototype, no mesh exists for weaponType "hammer"): haft as the prototype axe handle
+-- ---------------------------------------------------------------- hammer
+-- Model geometry: haft as the prototype axe handle
 -- (0.35 x 0.35 x 1.7, centred on the Handle, butt at z +0.85) and a head box 0.9 X x 0.9 Y x 1.1 Z at the -Z end
--- (z -0.85 .. -1.95, centre -1.4). Not pinned against EldoriaServer: there an item with weaponType "hammer" would
--- get the generic 1x1x4 + 0.6x0.6x2 prototype (docs/MELEE-ANIMATION.md, Warhammer). Same model, ground plane and E
+-- (z -0.85 .. -1.95, centre -1.4). Hammer rows no longer use the generic 1x1x4 + 0.6x0.6x2 prototype: the server builds
+-- WeaponDefs.prototypeParts, pinned to stay inside this envelope by the case below. No mesh exists. Same model, ground plane and E
 -- as the axe case; the model has no Head/neck frame, so head-to-head clearance is NOT checked.
 local HAMMER = { haftLength = 1.7, haftWidth = 0.35, headHalf = { 0.45, 0.45, 0.55 }, headZ = -1.4 }
 local HAMMER_HEAD_SAMPLES: { Vec } = {}
@@ -1128,6 +1128,103 @@ table.insert(cases, {
 		)
 		assert(grip.gripPosZ == 0.55, "hammer gripPosZ 0.55")
 		assert(math.abs(HAMMER.haftLength / 2 - grip.gripPosZ - 0.3) < 1e-9, "butt ends 0.3 behind the hand")
+	end,
+})
+table.insert(cases, {
+	name = "weapongrips hammer: every prototype hammer stays inside the modelled haft and head envelope",
+	run = function(s)
+		local hammers = 0
+		for _, row in ipairs(s.defs.rows) do
+			if row.weaponType == "hammer" then
+				hammers += 1
+				local parts = s.defs.prototypeParts(row)
+				local haft, head = parts[1], parts[2]
+				assert(
+					haft.size.x == HAMMER.haftWidth
+						and haft.size.y == HAMMER.haftWidth
+						and haft.size.z == HAMMER.haftLength
+						and haft.z == 0,
+					row.id .. " haft"
+				)
+				assert(
+					head.size.x / 2 <= HAMMER.headHalf[1] and head.size.y / 2 <= HAMMER.headHalf[2],
+					row.id .. " head cross-section"
+				)
+				assert(
+					head.z - head.size.z / 2 >= HAMMER.headZ - HAMMER.headHalf[3] - 1e-9
+						and head.z + head.size.z / 2 <= HAMMER.headZ + HAMMER.headHalf[3] + 1e-9,
+					row.id .. " head span"
+				)
+			end
+		end
+		assert(hammers == 8, "eight hammers")
+	end,
+})
+table.insert(cases, {
+	name = "weapongrips getForItem: identity while empty, merges finite known fields, roll only from an override",
+	run = function(s)
+		local g = s.grips
+		assert(next(g.byItem) == nil, "no item override today")
+		for _, weaponType in ipairs({ "sword", "axe", "spear", "hammer", "dagger", "unknown" }) do
+			local base, item = g.get(weaponType), g.getForItem(weaponType, "IronSword")
+			for field, value in pairs(base) do
+				assert(item[field] == value, weaponType .. "." .. field)
+			end
+			assert(item.gripRollDeg == nil, weaponType .. " has no roll")
+		end
+		local overrides = {
+			Cleaver = { gripRollDeg = 180, gripPosZ = 0.4, other = 3 },
+			Broken = { gripRollDeg = 0 / 0, gripPitchDeg = math.huge, gripPosX = "1", gripPosY = -math.huge },
+		}
+		local cleaver = g.getForItem("axe", "Cleaver", overrides)
+		assert(cleaver.gripRollDeg == 180 and cleaver.gripPosZ == 0.4, "override applied")
+		assert(cleaver.gripPitchDeg == -70 and cleaver.gripPosX == 0, "other fields from the type")
+		assert(cleaver.other == nil, "unknown field ignored")
+		local broken = g.getForItem("axe", "Broken", overrides)
+		assert(broken.gripRollDeg == nil and broken.gripPitchDeg == -70, "non-finite rejected")
+		assert(broken.gripPosX == 0 and broken.gripPosY == 0, "non-number and -inf rejected")
+		assert(g.getForItem("axe", nil, overrides).gripPosZ == 0.55, "nil item id")
+		assert(g.byType.axe.gripPosZ == 0.55, "byType not mutated")
+	end,
+})
+table.insert(cases, {
+	name = "weapongrips roll: Grip = T * Rz(roll) * Rx(pitch) keeps the blade direction, roll 0 is the old grip",
+	run = function(s)
+		-- Rotation part of Handle = Hand * Rx(-90) * Grip^-1 (Grip^-1 = transpose of the rotation).
+		local function transpose(m: Mat): Mat
+			return {
+				{ m[1][1], m[2][1], m[3][1] },
+				{ m[1][2], m[2][2], m[3][2] },
+				{ m[1][3], m[2][3], m[3][3] },
+			}
+		end
+		local function handleOf(gripRotation: Mat): Mat
+			return mul(rotX(-90), transpose(gripRotation))
+		end
+		for _, weaponType in ipairs({ "sword", "axe", "spear", "hammer", "dagger" }) do
+			local pitch = s.grips.get(weaponType).gripPitchDeg
+			local old = rotX(pitch)
+			local zero = mul(rotZ(0), rotX(pitch))
+			for i = 1, 3 do
+				for j = 1, 3 do
+					assert(zero[i][j] == old[i][j], weaponType .. " roll 0 is exactly the old rotation")
+				end
+			end
+			local blade = apply(handleOf(old), { 0, 0, -1 })
+			local edge = apply(handleOf(old), { 0, -1, 0 })
+			for _, roll in ipairs({ 30, 90, 180, -45 }) do
+				local rolled = handleOf(mul(rotZ(roll), rotX(pitch)))
+				local direction = apply(rolled, { 0, 0, -1 })
+				for i = 1, 3 do
+					assert(math.abs(direction[i] - blade[i]) < 1e-12, weaponType .. " blade direction moved")
+				end
+				local turned = angle(apply(rolled, { 0, -1, 0 }), edge)
+				assert(math.abs(turned - math.abs(roll)) < 1e-4, weaponType .. " edge turned by the roll")
+			end
+			-- Negative control: roll after pitch swings the blade.
+			local wrong = apply(handleOf(mul(rotX(pitch), rotZ(180))), { 0, 0, -1 })
+			assert(angle(wrong, blade) > 30, weaponType .. " the wrong order must move the blade")
+		end
 	end,
 })
 table.insert(cases, {

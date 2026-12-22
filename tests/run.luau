@@ -111,7 +111,12 @@ local weaponGrips = loadPure("src/shared/Eldoria/WeaponGrips.luau", "WeaponGrips
 for _, case in ipairs(require("./shared/WeaponGripCases")) do
 	table.insert(suites, {
 		case = case,
-		subject = { grips = weaponGrips, poses = meleePoseSubject.poses, read = fs.readFile },
+		subject = {
+			grips = weaponGrips,
+			poses = meleePoseSubject.poses,
+			defs = weaponDefs,
+			read = fs.readFile,
+		},
 	})
 end
 -- Client joint writer (fake joints) and the melee differential test; client modules get a fake environment.
@@ -1345,6 +1350,15 @@ local weaponDefsSource = {
 }
 for _, case in ipairs(require("./shared/WeaponDefsCases")) do
 	table.insert(suites, { case = case, subject = weaponDefsSource })
+end
+
+-- Weapon drops: pure server-only selection over the real rows, fake random numbers.
+local weaponLoot = loadPure("src/server/WeaponLoot.luau", "WeaponLoot")
+for _, case in ipairs(require("./shared/WeaponLootCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { loot = weaponLoot, defs = weaponDefs, items = catalog, read = fs.readFile },
+	})
 end
 
 local passed, failed = 0, 0
