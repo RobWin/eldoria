@@ -101,6 +101,8 @@ local expected = {
 	"src/shared/Eldoria/TransactionReconciler.luau",
 	"tests/shared/TransactionReconcilerCases.luau",
 	"tests/shared/TransactionCoreHardeningCases.luau",
+	"src/server/TransactionJournal.luau",
+	"tests/shared/TransactionJournalCases.luau",
 	"src/server/TelemetryAdapter.luau",
 	"src/server/TelemetryRoot.luau",
 	"src/server/EldoriaTelemetry.server.luau",
