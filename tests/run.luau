@@ -888,6 +888,17 @@ for _, case in ipairs(require("./shared/ExpeditionRunCases")) do
 	table.insert(suites, { case = case, subject = expeditionRun })
 end
 
+-- Studio-only expedition prototype: pure controller on the real ExpeditionRun, plus a source guard.
+local expeditionPrototypeSubject = {
+	controller = loadPure("src/server/ExpeditionPrototypeController.luau", "ExpeditionPrototypeController"),
+	run = expeditionRun,
+	loot = loadPure("src/shared/Eldoria/ExpeditionLoot.luau", "ExpeditionLoot"),
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/ExpeditionPrototypeCases")) do
+	table.insert(suites, { case = case, subject = expeditionPrototypeSubject })
+end
+
 -- Pure telemetry core (#19, ADR 0023); fake adapter and clock, not wired, no AnalyticsService.
 local telemetryEvents = luau.load(fs.readFile("src/server/TelemetryEvents.luau"), {
 	debugName = "TelemetryEvents",
