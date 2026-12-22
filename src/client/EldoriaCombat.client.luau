@@ -8,6 +8,7 @@
 EldoriaHitFeedback.client.luau.
 	While the server refuses attacks (character attributes EldoriaActionLockUntil, server time: roll,
 	recovery, guard break; EldoriaBlocking: shield up) a click neither animates nor sends, and a buffered or pending swing is dropped.
+	Ranged tools (RangedWeapon.isRanged) are left to EldoriaBow.client.luau: no swing, no slash.
 	Vendor client modules (CombatInput, ToolEquip) stay unmapped. Verified against the real SurvivorCore in a scratch place with placeholder animations; first run 405e866 plus patch, fresh re-run on the committed content 2026-12-20 (unpatched), see docs/MELEE-ANIMATION.md; the WaitForChild fallback branch and the race itself were not exercised.
 ]]
 
@@ -25,6 +26,7 @@ end
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local MeleeAnimations = require(ReplicatedStorage.Eldoria.MeleeAnimations)
+local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
 -- The sibling ModuleScript may not exist yet when this script starts (load-order race seen in the
 -- integration run: "MeleeAnimator is not a valid member of PlayerScripts"). Wait for it; without
 -- it fall back to the pre-controller path (default slash, immediate send).
@@ -93,8 +95,11 @@ local function wireTool(tool)
 		if itemId == nil or attackLocked(player.Character) then
 			return
 		end
-		local animator = animators[player.Character]
 		local item = ItemData.Get(itemId)
+		if item and RangedWeapon.isRanged(item.weaponType) then
+			return -- no swing and no slash: EldoriaBow owns the input of ranged tools
+		end
+		local animator = animators[player.Character]
 		local animationType = MeleeAnimations.typeFor(item and item.weaponType, itemId)
 		if animator and animator:swing(tool, animationType) then
 			return

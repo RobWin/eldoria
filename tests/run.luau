@@ -419,6 +419,37 @@ for _, case in ipairs(require("./shared/MovementPoseCases")) do
 		},
 	})
 end
+-- Bow client (slice 3d): the pure input and aim rules, then the real client scripts against a fake client world.
+local bowIntent = loadPure("src/shared/Eldoria/BowIntent.luau", "BowIntent")
+local bowAim = loadPure("src/shared/Eldoria/BowAim.luau", "BowAim")
+for _, case in ipairs(require("./shared/BowIntentCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { intent = bowIntent, aim = bowAim, pose = rangedPose, Vector3 = roblox.Vector3 },
+	})
+end
+for _, case in ipairs(require("./shared/BowClientCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			roblox = roblox,
+			load = jointWriterSubject.load,
+			fakes = require("./shared/RobloxFakes"),
+			read = fs.readFile,
+			modules = {
+				BowAim = bowAim,
+				BowIntent = bowIntent,
+				ItemData = catalog,
+				MeleeAnimations = meleePoseSubject.animations,
+				MouseAim = mouseAim,
+				MovementPose = movementPose,
+				RangedPose = rangedPose,
+				RangedPoseData = rangedPoseData,
+				RangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
+			},
+		},
+	})
+end
 -- Death ragdoll: pure rules on fake rigs, the server and client scripts against fakes, the applyRace death guard.
 for _, case in ipairs(require("./shared/DeathRagdollCases")) do
 	table.insert(suites, {

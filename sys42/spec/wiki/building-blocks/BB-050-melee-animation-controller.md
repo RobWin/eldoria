@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Presentation and input timing; server cooldown remains authority. PR #57 records scratch-place integration reruns with placeholder animations; real animations, fallback branch and ~32ms timing margin still open. No production animation IDs confirmed. The keyframe sampling of MeleePoseDriver lives in src/shared/Eldoria/PoseSample.luau, shared with the bow pose (RangedPose, not played yet).
+Presentation and input timing; server cooldown remains authority. PR #57 records scratch-place integration reruns with placeholder animations; real animations, fallback branch and ~32ms timing margin still open. No production animation IDs confirmed. The keyframe sampling of MeleePoseDriver lives in src/shared/Eldoria/PoseSample.luau, shared with the bow pose (RangedPose, played by src/client/EldoriaBow.client.luau through the same joint writer; not run in Studio). EldoriaCombat ignores ranged Tools (RangedWeapon.isRanged): no swing, no slash.
 
 ## Evidence and location
 
