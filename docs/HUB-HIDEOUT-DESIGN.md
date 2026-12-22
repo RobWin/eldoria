@@ -530,3 +530,53 @@ All of 15.2 and 15.3 (durable trading is DISABLED per AGENTS.md: purchases, dura
 19. Are there price bands per item, or free pricing with limits only on new accounts?
 20. Is a mailbox (async settlement) acceptable as the delivery path for sold items and proceeds?
 21. Showcase likes and "featured": human curation or automated score only?
+
+---
+
+## 16. Large Hub map: plot grid, district shards, streaming budget (owner decision 2026-12-22)
+
+The Hub place is as large as the realms: map bounds +-8000 studs (16000 x 16000). The visual scene exists in the Hub place (Task B, draft saves only; see "Built state" below). Section 15.1's compact layout is superseded for dimensions; its topology (start plaza in the centre, four districts N/S/E/W) stays. The safe-space rules of section 14 apply to the whole map: no enemies, no combat, no player damage, owner-only containers.
+
+### 16.1 World layout
+
+| Element | Position / size |
+| --- | --- |
+| Start plaza, realm gates, party spot, race hall, hideout lodge | At the origin (flat zone, radius 200, ground level 0) |
+| Districts (market quarter) | 1700 studs from the centre on N (Humans), E (Elves), S (Orcs), W (Dwarves) axes; flat zone radius 300 |
+| Plot grids | Centre 2500 studs out on each axis; 6 columns x 7 rows of 128-stud cells = 768 x 896 studs, one flat terrace per district |
+| Roads | Cobblestone, 28 wide, from the plaza to market and plot grid of each district; 22-wide connector roads between neighbouring markets; Mud shoulders; plot-grid lanes painted as Cobblestone |
+| Water | 2 rivers (about 26 wide, deep enough to be continuous), 9 lakes, sea on the E and S edges (sea level -18, sand beaches) |
+| Backdrop | Mountain wall (up to roughly 500 studs, rock and snow) on the N and W edges, sea on the E and S edges, so the map edge is hidden from ground level |
+
+Plot platforms are Parts tagged `HomePlot` with attributes `District`, `PlotId` (e.g. `N01`), `SizeTier`, `Size`, `Row`, `Col`, `DesignOnly`. Tiers: 1 = 64x64 (rows 1-3, nearest the market), 2 = 96x96 (rows 4-6), 3 = 112x112 (row 7). 42 plots per district, 168 plots in the four districts.
+
+### 16.2 District shards
+
+A shard is one Hub server instance. Two ways to use the same map (design decision open, see O22):
+- **Per-district shard:** one server hosts one district grid (42 plots, 30-50 target) plus the plaza; the other three districts are loaded as non-interactive scenery. Players are routed to a shard by district; friends/guild share a district key via the MemoryStore directory (section 13.1).
+- **Whole-map shard:** the server hosts all four districts, and plots are loaded only for owners present (offline preview otherwise). Heavier; only with a player cap high enough to fill 168 plots.
+
+Recommendation: per-district shards. Plot ownership is data (profile), not geometry: any server can bind `PlotId -> ownerUserId` from a registry at boot. All plots in the place are placeholders; no ownership or build logic exists. More districts or tiers are added by extending the generator and the registry, not by editing plots by hand.
+
+### 16.3 Load and streaming budget
+
+- StreamingEnabled stays on. Terrain is voxel data and streams by itself. Vegetation is grouped in region folders `Hub/Scenery/Veg/<cx>_<cz>` (256 studs), Anchored, CanCollide false, CanTouch false (small plants also CastShadow false), so the engine streams them by region.
+- Current instance count under Workspace: about 37,000 (8,524 plants in 1,536 region folders, 168 plots with billboard labels, 4 market quarters with 9 stalls each, plaza, gates, hideout lodge). Terrain: 3,969 chunks of 256 studs.
+- Vegetation is scattered sparsely (about 8.5k plants over a 6000-stud radius) on purpose; add density near plots later per tier (garden decor belongs to the plot's own build budget, section 13.2).
+- Per-plot live content budget and per-shard budget are defined in 13.2; the map budget leaves room because plots are empty platforms until built. Needs profiling in a playtest before choosing the build budget (not measured).
+- Teleport/spawn: lobby spawns at the plaza; the player's plot is reached by walking, a "go home" teleport inside the shard, or a district teleport board (not built).
+
+### 16.4 Generator and reproducibility
+
+The terrain generator is kept in the Hub place (`ServerStorage/_HubGen`, `_HubVeg`), not in git, following the realm sessions: deterministic layered `math.noise` heightmap, written chunk by chunk with `Terrain:WriteVoxels` (4-stud voxels, 256-stud chunks, about 160 s for the whole map), flat zones with smooth blending, roads graded along the low-frequency height, river/lake carving, sea level, mountain and coast edge shaping, materials by slope/height/noise (Grass, LeafyGrass, Ground, Rock, Snow, Sand, Mud, Cobblestone, Slate) with jittered thresholds. Note: Roblox caches `require` per ModuleScript instance; clone the module to run an edited version.
+
+### 16.5 Built state and limits (honest status)
+
+Built (draft saves, not published): the terrain, plaza (unchanged from Task B stage 1-4), four district market quarters (placeholder stalls, boards, lamps), 168 plot platforms, roads, rivers, lakes, sea, mountain backdrop, biome vegetation.
+Not built or not verified: waterfalls; bridges (roads do not cross rivers on purpose; no crossings exist); no playtest, no walkability or collision check, no streaming or performance measurement, no mobile check (game is PC-first); no plot ownership, build system, persistence or purchases. Edit-mode screenshots only.
+
+### 16.6 Added open questions
+
+22. Per-district shard (recommended) or whole-map shard?
+23. How many plots per district should be reserved for the free starter tier vs paid larger tiers (current rows: 3 / 3 / 1)?
+24. Should districts be per race (current placeholders) or neutral, given plot owners of any race?
