@@ -1417,6 +1417,20 @@ function Port.gridSnapshot(player)
 	return InventoryProtocol.encodeSnapshot(gate.revision(player), view.width, view.height, view.stacks, worn)
 end
 
+-- Number of worn equipment pieces (0 without an equipment owner). Worn pieces are absent from
+-- Port.projection, so the gated extraction-run slice asks here. A raising view counts as 1 (unknown
+-- -> refuse to start), never as 0.
+function Port.wornCount(player)
+	if equipment == nil then
+		return 0
+	end
+	local okView, list = pcall(equipment.view, player)
+	if not okView or type(list) ~= "table" then
+		return 1
+	end
+	return #list
+end
+
 function Port.layout(player, op)
 	if not ready(player) then
 		return false, "unavailable"

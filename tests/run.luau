@@ -1054,6 +1054,9 @@ local runController = luau.load(fs.readFile("src/server/RunController.luau"), {
 for _, case in ipairs(require("./shared/ExpeditionStashCases")) do
 	table.insert(suites, { case = case, subject = expeditionStash })
 end
+for _, case in ipairs(require("./shared/ExpeditionWiringCases")) do
+	table.insert(suites, { case = case, subject = { read = fs.readFile } })
+end
 for _, case in ipairs(require("./shared/RunControllerCases")) do
 	table.insert(suites, {
 		case = case,

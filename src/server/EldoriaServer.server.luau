@@ -1593,6 +1593,9 @@ spillLoss = function(player, basket, origin, ignore)
 	end
 end
 
+-- Gated extraction-run test slice (EXPEDITION-DESIGN 5a): assigned below, after destroyItemTools.
+local expeditionWorld = nil
+
 local function hookDeath(player, character)
 	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
 	if not humanoid then
@@ -1642,6 +1645,13 @@ local function hookDeath(player, character)
 		if not okHook then
 			warn("[GroundBag] death hook: " .. tostring(hookErr))
 		end
+		-- The death hook above stays the only inventory drain; the run only records the death.
+		if expeditionWorld ~= nil then
+			local okRun, runErr = pcall(expeditionWorld.markDead, player)
+			if not okRun then
+				warn("[Expedition] markDead: " .. tostring(runErr))
+			end
+		end
 		TelemetryHub.died(player)
 	end)
 	-- G2b-2b-3a: a new live character flushes the player's queued spill at its root.
@@ -1678,6 +1688,42 @@ local function destroyItemTools(player, itemId)
 	end
 	sweep(player.Character)
 	sweep(player:FindFirstChildOfClass("Backpack"))
+end
+
+-- Gated extraction-run test slice (EXPEDITION-DESIGN 5a, interim, non-durable). With
+-- ExpeditionConfig.ENABLED false (the default) start() creates nothing at all.
+expeditionWorld = require(script.Parent.ExpeditionWorld).start({
+	projection = function(p)
+		return SurvivorCorePort.projection(p)
+	end,
+	isLoaded = function(p)
+		return SurvivorCorePort.isLoaded(p)
+	end,
+	remove = function(p, itemId, count)
+		return SurvivorCorePort.remove(p, itemId, count) == true
+	end,
+	restore = function(p, itemId, count)
+		return SurvivorCorePort.addBasket(p, { [itemId] = count }) == true
+	end,
+	spill = function(p, itemId, count)
+		queueOrSpill(p, { [itemId] = count }, nil, nil)
+	end,
+	wornCount = function(p)
+		return SurvivorCorePort.wornCount(p)
+	end,
+	destroyTools = destroyItemTools,
+	resync = function(p)
+		if inventories[p] then
+			inventories[p] = SurvivorCorePort.projection(p)
+			syncInventory(p, true)
+		end
+	end,
+	notify = notify,
+})
+if expeditionWorld.enabled then
+	script.Destroying:Connect(function()
+		expeditionWorld.shutdown()
+	end)
 end
 
 -- S2b-2b: the equipment owner is built INSIDE the Port (only the Port names the grid gate and
@@ -1905,6 +1951,9 @@ Players.PlayerRemoving:Connect(function(player)
 		cancelJoin()
 	end
 	loadedInventory[player] = nil
+	if expeditionWorld ~= nil then
+		expeditionWorld.onLeave(player)
+	end
 	groundBags:forgetPlayer(player)
 	-- G2b-2b-3a: a queued spill that never found a live character is lost (saves are OFF).
 	local droppedSpill = SpillRules.drop(spillQueue, player)

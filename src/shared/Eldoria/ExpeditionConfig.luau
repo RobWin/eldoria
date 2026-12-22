@@ -18,6 +18,8 @@ local ExpeditionConfig = table.freeze({
 	EXTRACT_CHANNEL_SECONDS = 5,
 	-- Range check while channelling (bounded work, no per-frame polling).
 	RANGE_CHECK_INTERVAL_SECONDS = 0.5,
+	-- Distance to the Studio part "ExpeditionExtract" within which a player counts as inside the zone.
+	EXTRACT_RADIUS_STUDS = 12,
 	-- Per-player minimum gap between two start or extract requests.
 	REQUEST_COOLDOWN_SECONDS = 1,
 })
