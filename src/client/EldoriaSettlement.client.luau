@@ -13,6 +13,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+-- A realm server creates no SettlementRemotes; waiting for them would never end.
+if not require(Eldoria:WaitForChild("PlaceConfig")).boot(game.PlaceId, game.GameId).settlementChest then
+	return
+end
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local SettlementSession = require(Eldoria:WaitForChild("SettlementSession"))
 local UiTheme = require(Eldoria:WaitForChild("UiTheme"))

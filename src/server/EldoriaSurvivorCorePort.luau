@@ -326,6 +326,83 @@ function Port.setWeaponResolver(fn)
 	return true
 end
 
+-- The gate's add order for a basket (larger footprint first), for deliveries that add one id at a time.
+function Port.addOrder(basket)
+	return gate.addOrder(basket)
+end
+
+--[[
+	Weapon records (WeaponInstances store, set by EldoriaServer): the one place that tells it where units come
+	from and go to. Without a store every call below just runs the inventory step.
+]]
+local weaponRecords = nil
+
+function Port.setWeaponRecords(store)
+	weaponRecords = store
+end
+
+-- A grant from a world source (chest, pickup, enemy loot, craft, quest): its weapons are rolled new.
+function Port.newFind(player, grant)
+	if weaponRecords == nil then
+		return grant()
+	end
+	return weaponRecords.found(player, grant)
+end
+
+-- Port.remove towards the settlement chest or the extraction stash: the records go along.
+function Port.stashRemove(player, itemId, count)
+	local function remove()
+		return Port.remove(player, itemId, count)
+	end
+	if weaponRecords == nil then
+		return remove()
+	end
+	return weaponRecords.stashRemoval(player, itemId, remove)
+end
+
+-- `grant` takes up to `count` units out of that stash: the stashed records come back with them.
+function Port.stashGrant(player, itemId, count, grant)
+	if weaponRecords == nil then
+		return grant()
+	end
+	return weaponRecords.stashGrant(player, itemId, count, grant)
+end
+
+function Port.unstash(player, itemId, count)
+	if weaponRecords then
+		weaponRecords.unstash(player, itemId, count)
+	end
+end
+
+function Port.exportWeapons(player)
+	return weaponRecords and weaponRecords.exportStash(player)
+end
+
+function Port.importWeapons(player, weapons)
+	if weaponRecords then
+		weaponRecords.importStash(player, weapons)
+	end
+end
+
+function Port.clearWeapons(player)
+	if weaponRecords then
+		weaponRecords.clearStash(player)
+	end
+end
+
+-- Every landed hit of the vendor Combat (its "combat:hit" hook).
+function Port.onCombatHit(fn)
+	if not combatStarted or type(fn) ~= "function" then
+		return false
+	end
+	local root = ReplicatedStorage:FindFirstChild("SurvivorCore")
+	if not root then
+		return false
+	end
+	require(root.foundation.Hooks).on("combat:hit", fn)
+	return true
+end
+
 --[[
 	Layer 3a: SurvivorCore Crafting is the crafting authority. Requires Port.start() (Crafting
 	consumes and produces through the Inventory system). Recipes come from ItemData.Recipes via
@@ -395,9 +472,29 @@ end
 -- ingredients are taken out; checked BEFORE the vendor craft, so nothing is consumed) or "failed"
 -- (craft refused after both checks passed). InventoryGrants.craft runs the pre-flight
 -- (Inventory.canAccept with alsoRemoving) and the grid invariant check around the vendor call.
+-- Grant gate (K2a): after a finished run nothing new reaches the inventory until the teleport. Every
+-- grant path of this port asks it and refuses like an unavailable inventory, so the source keeps its
+-- content. An unanswerable gate counts as closed.
+local grantGate = nil
+
+function Port.setGrantGate(fn)
+	grantGate = fn
+end
+
+function Port.grantsClosed(player)
+	if grantGate == nil then
+		return false
+	end
+	local ok, open = pcall(grantGate, player)
+	return not (ok and open == true)
+end
+
 function Port.craft(player, recipeId)
 	if not craftingStarted then
 		return false, "unknown"
+	end
+	if Port.grantsClosed(player) then
+		return false, "unavailable"
 	end
 	if not Port.isLoaded(player) then
 		return false, LoadReadiness.refusalCode
@@ -406,8 +503,10 @@ function Port.craft(player, recipeId)
 	if not can then
 		return false, reason or "unknown"
 	end
-	local ok, code = grants.craft(player, Recipes.get(recipeId), function()
-		return Crafting.craft(player, recipeId)
+	local ok, code = Port.newFind(player, function()
+		return grants.craft(player, Recipes.get(recipeId), function()
+			return Crafting.craft(player, recipeId)
+		end)
 	end)
 	if ok then
 		return true
@@ -594,6 +693,9 @@ function Port.harvest(node, player)
 	if not harvestingStarted then
 		return false, 0
 	end
+	if Port.grantsClosed(player) then
+		return false, 0, "unavailable"
+	end
 	if not Port.isLoaded(player) then
 		return false, 0, LoadReadiness.refusalCode
 	end
@@ -778,7 +880,9 @@ function Port.startQuests(onRewarded)
 					if ledgers[player] == nil or player.Parent == nil then
 						return 0
 					end
-					local placed = Port.add(player, itemId, count)
+					local placed = Port.newFind(player, function()
+						return Port.add(player, itemId, count)
+					end)
 					return placed and count or 0
 				end
 			)
@@ -1241,6 +1345,9 @@ function Port.add(player, itemId, count)
 	if not started or grants == nil or ledgers[player] == nil then
 		return false, "unavailable"
 	end
+	if Port.grantsClosed(player) then
+		return false, "unavailable"
+	end
 	if not Port.isLoaded(player) then
 		return false, LoadReadiness.refusalCode
 	end
@@ -1252,6 +1359,9 @@ end
 -- or false plus "full" | "invalid" | "unavailable". An empty basket returns true.
 function Port.addBasket(player, basket)
 	if not started or grants == nil or ledgers[player] == nil then
+		return false, "unavailable"
+	end
+	if Port.grantsClosed(player) then
 		return false, "unavailable"
 	end
 	if not Port.isLoaded(player) then
@@ -1287,6 +1397,9 @@ end
 -- errors after some units landed, the real delta of getQty (before/after) is returned, 0..n.
 function Port.addUpTo(player, itemId, n)
 	if not started or Inventory == nil or ledgers[player] == nil then
+		return 0
+	end
+	if Port.grantsClosed(player) then
 		return 0
 	end
 	if not Port.isLoaded(player) then

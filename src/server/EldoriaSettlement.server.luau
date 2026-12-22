@@ -6,15 +6,22 @@
 	See docs/evaluation/SETTLEMENT-PLAYTEST.md.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+-- No settlement chest in a realm: a deposit there would bypass the extraction rule.
+if not require(Eldoria:WaitForChild("PlaceConfig")).boot(game.PlaceId, game.GameId).settlementChest then
+	return
+end
+local placeBoot = require(Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local Settlement = require(Eldoria:WaitForChild("Settlement"))
 local SettlementSession = require(Eldoria:WaitForChild("SettlementSession"))
+local StarterTools = require(Eldoria:WaitForChild("SurvivorCoreAdapter")).STARTER_TOOLS
 local WorldGrantRules = require(Eldoria:WaitForChild("WorldGrantRules"))
 local Port = require(script.Parent.EldoriaSurvivorCorePort) -- started by EldoriaServer
 
@@ -52,12 +59,32 @@ local chest = nil
 
 local session = SettlementSession.new(Settlement, ItemData.Get, {
 	projection = Port.projection,
-	remove = Port.remove,
+	-- The weapon records move with the units (Port.stashRemove / Port.stashGrant).
+	remove = Port.stashRemove,
 	grant = function(player, itemId, count)
 		if not grantBridge then
 			return false, "unavailable"
 		end
-		return WorldGrantRules.normalize(pcall(grantBridge.Invoke, grantBridge, player, itemId, count))
+		return Port.stashGrant(player, itemId, count, function()
+			return WorldGrantRules.normalize(
+				pcall(grantBridge.Invoke, grantBridge, player, itemId, count, "stash")
+			)
+		end)
+	end,
+	order = Port.addOrder,
+	exportWeapons = Port.exportWeapons,
+	importWeapons = Port.importWeapons,
+	clearWeapons = Port.clearWeapons,
+	destroyTools = function(player, itemId)
+		local function sweep(container)
+			for _, child in ipairs(if container then container:GetChildren() else {}) do
+				if child:IsA("Tool") and child:GetAttribute("ItemId") == itemId then
+					child:Destroy()
+				end
+			end
+		end
+		sweep(player.Character)
+		sweep(player:FindFirstChildOfClass("Backpack"))
 	end,
 	isLoaded = Port.isLoaded,
 	alive = function(player)
@@ -77,6 +104,23 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 			and (root.Position - chest.Position).Magnitude <= USE_DISTANCE
 	end,
 	clock = os.clock,
+	-- Hub: every known item. Elsewhere the Studio list.
+	depositRule = if placeBoot.openDeposits
+		then function(itemId)
+			return ItemData.Get(itemId) ~= nil
+		end
+		else nil,
+	-- The starter kit comes again with every join, so one of each tool stays; only a surplus is stored.
+	keep = function(itemId)
+		return if table.find(StarterTools, itemId) then 1 else 0
+	end,
+	-- Set by EldoriaServer once the kit is in the inventory; arrived loot goes in after it.
+	lootReady = function(player)
+		return player:GetAttribute("EldoriaStarterKit") == true
+	end,
+	notify = function(player, text, color)
+		Eldoria.Remotes.Notify:FireClient(player, text, color)
+	end,
 	isStudio = function()
 		return RunService:IsStudio()
 	end,
@@ -88,13 +132,36 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 -- [player] = { view = last state sent, queued }; created only by the prompt.
 local watched = {}
 
+local function watch(player)
+	session.join(player)
+	for _, attribute in ipairs({ "EldoriaStarterKit", "EldoriaLoadState" }) do
+		player:GetAttributeChangedSignal(attribute):Connect(function()
+			session.deliverLoot(player)
+		end)
+	end
+end
 Players.PlayerRemoving:Connect(session.leave)
 Players.PlayerRemoving:Connect(function(player)
 	watched[player] = nil
 end)
-Players.PlayerAdded:Connect(session.join)
+Players.PlayerAdded:Connect(watch)
 for _, player in ipairs(Players:GetPlayers()) do
-	session.join(player)
+	watch(player)
+end
+
+-- The chest content travels with the player between hub and realms (ADR 0024).
+if placeBoot.transit then
+	require(script.Parent.TransitWorld).get().setHolder({
+		freeze = session.freeze,
+		release = session.release,
+		import = function(player, stash, id, extras)
+			if player.Parent ~= Players then
+				return false
+			end
+			session.join(player)
+			return session.import(player, stash, id, extras)
+		end,
+	})
 end
 
 requestRemote.OnServerEvent:Connect(function(player, request)
@@ -135,8 +202,14 @@ end
 
 -- ========================= CHEST =========================
 
--- Beside the Studio-authored StashChest, else beside a SpawnLocation, else a fixed position.
+-- At the part tagged SettlementChestAnchor, else beside the Studio-authored StashChest, else beside a
+-- SpawnLocation, else a fixed position.
 local function findAnchor()
+	for _, marker in CollectionService:GetTagged("SettlementChestAnchor") do
+		if marker:IsA("BasePart") and marker:IsDescendantOf(workspace) then
+			return marker.Position, marker
+		end
+	end
 	local pois = workspace:WaitForChild("GreenvalePOIs", 10)
 	local homeBase = pois and pois:WaitForChild("HomeBase", 5)
 	local stashChest = homeBase and homeBase:WaitForChild("StashChest", 5)

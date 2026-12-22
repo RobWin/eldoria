@@ -21,6 +21,7 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 		warnings = {},
 		removes = 0,
 		grants = 0,
+		destroyed = {},
 		hooks = {},
 		ops = 0,
 	}
@@ -51,6 +52,9 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 			w.add(id, n)
 			return true, nil
 		end,
+		destroyTools = function(_, id: string)
+			table.insert(w.destroyed, id)
+		end,
 		isLoaded = function()
 			return w.loaded
 		end,
@@ -62,6 +66,9 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 		end,
 		isStudio = function()
 			return w.studio
+		end,
+		lootReady = function()
+			return w.lootReady == true
 		end,
 		clock = function()
 			return w.now
@@ -448,6 +455,76 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "settlement session: delivered loot, a departure and its failure change the view",
+		run = function(ctx)
+			local same = ctx.sessionModule.sameView
+			local w = world(ctx, { Stone = 1 })
+			assert(w.session.import(PLAYER, { Wood = 5 }, "run-1", { loot = { Wood = 5 } }), "imported")
+			eq(w.stash("Wood"), 5, "waits in the chest")
+			local shown = w.session.view(PLAYER)
+
+			w.lootReady = true
+			w.session.deliverLoot(PLAYER)
+			eq(w.inv.Wood, 5, "in the backpack")
+			eq(w.stash("Wood"), 0, "out of the chest")
+			local delivered = w.session.view(PLAYER)
+			eq(same(shown, delivered), false, "an open panel gets the new state")
+
+			assert(w.session.freeze(PLAYER), "frozen")
+			eq(w.stash("Wood"), 5, "a departure packs the backpack into the chest")
+			eq(same(delivered, w.session.view(PLAYER)), false, "an open panel shows the packed chest")
+			w.session.release(PLAYER, false)
+			eq(w.inv.Wood, 5, "a failed departure gives it back")
+			eq(w.stash("Wood"), 0, "and takes it out of the chest")
+		end,
+	},
+	{
+		name = "settlement session guards: join hooks, mark-only refresh and holder order in the wiring",
+		run = function(ctx)
+			local server = ctx.read("src/server/EldoriaSettlement.server.luau")
+			local function at(needle: string, from: number?): number
+				local found = string.find(server, needle, from or 1, true)
+				assert(found, "server wiring lacks " .. needle)
+				return found
+			end
+			local function lacks(text: string, needle: string)
+				assert(not string.find(text, needle, 1, true), "unexpected in the wiring: " .. needle)
+			end
+
+			-- Every player goes through watch: joining alone would lose the loot hooks.
+			local watchAt = at("local function watch(player)\n\tsession.join(player)\n")
+			local watchBody = string.sub(server, watchAt, at("\nend\n", watchAt))
+			for _, needle in ipairs({
+				'"EldoriaStarterKit", "EldoriaLoadState"',
+				"player:GetAttributeChangedSignal(attribute):Connect(",
+				"session.deliverLoot(player)",
+			}) do
+				assert(string.find(watchBody, needle, 1, true), "watch lacks " .. needle)
+			end
+			at("Players.PlayerAdded:Connect(watch)")
+			lacks(server, "PlayerAdded:Connect(session.join)")
+			at("in ipairs(Players:GetPlayers()) do\n\twatch(player)\nend")
+			assert(at("local watched = {}") < watchAt, "declared before its users")
+			at("Players.PlayerRemoving:Connect(session.leave)")
+			at("Players.PlayerRemoving:Connect(function(player)\n\twatched[player] = nil\nend)")
+
+			-- The event fires inside the grants of a delivery: mark now, read the view later.
+			local handlerAt = at("inventoryChanged.Event:Connect(function(player)")
+			local handler = string.sub(server, handlerAt, at("\n\tend)\n", handlerAt))
+			local delayAt = string.find(handler, "task.delay(REFRESH_DELAY, function()", 1, true)
+			local viewAt = string.find(handler, "session.view(player)", 1, true)
+			assert(delayAt and viewAt and delayAt < viewAt, "the view is read after the delay")
+			local _, calls = string.gsub(handler, "session%.", "")
+			eq(calls, 1, "session.view is the only session call in the handler")
+
+			-- A departure before the holder is set answers not_ready, so it must not wait 30 s.
+			assert(
+				at(".setHolder({") < at('WaitForChild("EldoriaInventoryChanged", 30)'),
+				"the holder is set before the wait"
+			)
+		end,
+	},
+	{
 		name = "settlement session: the upgrade is affordable only with every material",
 		run = function(ctx)
 			local afford = ctx.sessionModule.canAfford
@@ -459,6 +536,15 @@ local cases: { Case } = {
 			eq(afford(cost(19, 10)), false, "one wood short")
 			eq(afford(cost(20, 9)), false, "one stone short")
 			eq(afford(nil), false, "no further level")
+		end,
+	},
+	{
+		name = "settlement wiring: a part tagged SettlementChestAnchor decides the place before any fallback",
+		run = function(ctx)
+			local server = ctx.read("src/server/EldoriaSettlement.server.luau")
+			local tag = string.find(server, 'GetTagged("SettlementChestAnchor")', 1, true)
+			local fallback = string.find(server, 'WaitForChild("GreenvalePOIs"', 1, true)
+			assert(tag ~= nil and fallback ~= nil and tag < fallback, "the tag comes first, without the wait")
 		end,
 	},
 	{
@@ -488,6 +574,19 @@ local cases: { Case } = {
 			local client = ctx.read("src/client/EldoriaSettlement.client.luau")
 			assert(string.find(client, "Testmodus: wird nicht gespeichert", 1, true), "test notice")
 			assert(string.find(client, '"EldoriaCursorPanel"', 1, true), "cursor panel tag")
+		end,
+	},
+	{
+		name = "settlement session: the Tool of an item goes when deposit or departure takes the last unit",
+		run = function(ctx)
+			local w = world(ctx, { Wood = 30 })
+			w.send("deposit", "Wood", 29)
+			eq(#w.destroyed, 0, "one unit is left")
+			w.send("deposit", "Wood", 1)
+			eq(table.concat(w.destroyed, " "), "Wood", "deposit")
+			w = world(ctx, { Stone = 2 })
+			assert(w.session.freeze(PLAYER), "departure")
+			eq(table.concat(w.destroyed, " "), "Stone", "departure")
 		end,
 	},
 }

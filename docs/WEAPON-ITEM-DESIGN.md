@@ -1,6 +1,6 @@
 # Weapon and item design: stats, rarity, condition, tooltips, visual states
 
-Status: **Design proposal; slice 1 (data part only) is implemented, see docs/WEAPON-ITEMS.md. Nothing tested in Studio; all numbers are placeholders until playtests.** **Slice 2a-lite (session-only instances, before the carrier 2a) is implemented** with deviations from 4.2 and 4.4, noted there. Deviation from 9.1: chests and four enemy types now drop plain definition weapons (counts only; the instance record is derived later on the server) because 4.4 item 6 allows plain definitions; per-weapon reach, cooldown, minRange, guard and bonusArmor are stored as data only and NOT applied (slice 1b/1c).
+Status: **Design proposal; slice 1 (data part only) is implemented, see docs/WEAPON-ITEMS.md. Nothing tested in Studio; all numbers are placeholders until playtests.** **Slice 2a-lite (session-only instances, before the carrier 2a) is implemented** with deviations from 4.2 and 4.4, noted there; records are now kept and carried between places, and melee hits wear them (no repair). Deviation from 9.1: chests and four enemy types now drop plain definition weapons (counts only; the instance record is derived later on the server) because 4.4 item 6 allows plain definitions; per-weapon reach, cooldown, minRange, guard and bonusArmor are stored as data only and NOT applied (slice 1b/1c).
 Date of the fact base: 2026-12-22. Design document only: no code, tests or assets were changed.
 
 ## 0. Status and how to read
@@ -134,7 +134,7 @@ Validation at load through `DefinitionRegistry` (field specs, cross-registry ref
 
 ### 4.2 Layer 2: Owned instance (server-only)
 
-Implemented so far (slice 2a-lite, session only): `src/server/WeaponInstances.luau` holds `uid`, `itemId`, `rarity`, `damageRoll`, `condition`, `rev`, `schemaVersion`. The record is **derived** from (server salt, UserId, itemId, k) instead of using a stored counter for the `uid`; the uid contains UserId, itemId and k, never the salt. It is therefore not durable and does not follow a physical unit. `damageRoll` uses the interim range 0.85 to 1.15 of the definition damage, not `damageMin..damageMax`. Details: docs/WEAPON-ITEMS.md.
+Implemented so far (session only): `src/server/WeaponInstances.luau` holds `uid`, `itemId`, `rarity`, `damageRoll`, `condition`, `rev`, `schemaVersion`. A record is rolled once (random server salt, running number per player) and then kept through drop, stash and place changes; melee hits wear it. It is not durable. `damageRoll` uses the interim range 0.85 to 1.15 of the definition damage, not `damageMin..damageMax`. Details: docs/WEAPON-ITEMS.md.
 
 | Field | Notes |
 | --- | --- |

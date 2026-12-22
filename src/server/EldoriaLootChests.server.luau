@@ -2,16 +2,28 @@
 	Eldoria – World Loot Chests
 	Treasure chests scattered across Greenvale. Each grants random
 	loot when opened, then locks and refills after a cooldown.
+	Realm places use the Studio parts tagged LootContainer instead of the Greenvale list: all
+	containers that a camp of the run layout guards, plus a random sample of the others. The hub
+	has no chests (PlaceConfig).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
+
+local placeBoot = require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
+if placeBoot.lootChests == "none" then
+	return
+end
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
 local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
 local WeaponLoot = require(script.Parent.WeaponLoot)
 local ChestPlacement = require(ReplicatedStorage.Eldoria.ChestPlacement)
+local GroundProbe = require(script.Parent.GroundProbe)
+local RealmLayout = require(script.Parent.RealmLayout)
+local RealmRules = require(script.Parent.RealmRules)
+local RealmWorld = require(script.Parent.RealmWorld)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 -- G2b-2b-2: the world grant bridge (BindableFunction created by EldoriaServer). Until it is found a
@@ -166,18 +178,6 @@ local LOCATIONS = {
 	{ 350, -580 }, -- silverwood east
 }
 
-local RAY_START_Y = 2000
-local RAY_LENGTH = 4000
-
-local terrainParams = RaycastParams.new()
-terrainParams.FilterType = Enum.RaycastFilterType.Include
-terrainParams.FilterDescendantsInstances = { workspace.Terrain }
-terrainParams.IgnoreWater = false
-
--- Unfiltered: the first collidable thing from above (canopy, roof, another chest) must be terrain.
-local coverParams = RaycastParams.new()
-coverParams.RespectCanCollide = true
-
 -- Everything but terrain counts as an obstacle; the LootChests folder is NOT excluded, so two chests
 -- never share a spot.
 local clearParams = OverlapParams.new()
@@ -185,19 +185,8 @@ clearParams.FilterType = Enum.RaycastFilterType.Exclude
 clearParams.FilterDescendantsInstances = { workspace.Terrain }
 
 local probes = {
-	terrainAt = function(x: number, z: number): number?
-		local hit =
-			workspace:Raycast(Vector3.new(x, RAY_START_Y, z), Vector3.new(0, -RAY_LENGTH, 0), terrainParams)
-		if not hit or hit.Material == Enum.Material.Water then
-			return nil
-		end
-		return hit.Position.Y
-	end,
-	firstSolidIsTerrain = function(x: number, z: number): boolean
-		local hit =
-			workspace:Raycast(Vector3.new(x, RAY_START_Y, z), Vector3.new(0, -RAY_LENGTH, 0), coverParams)
-		return hit ~= nil and hit.Instance == workspace.Terrain
-	end,
+	terrainAt = GroundProbe.terrainAt,
+	firstSolidIsTerrain = GroundProbe.firstSolidIsTerrain,
 	isClear = function(centre): boolean
 		-- Body (centre) plus lid (1.8 above, 4.7 x 1.1 x 3.2) as one box.
 		local boxCentre = CFrame.new(centre.x, centre.y + 0.55, centre.z)
@@ -214,6 +203,78 @@ local probes = {
 local chestFolder = Instance.new("Folder")
 chestFolder.Name = "LootChests"
 chestFolder.Parent = workspace
+
+-- Realm: chests at every LootContainer marker a loot camp guards, plus a random sample of the others. A
+-- marker inside a building keeps its floor; a marker with an unusable height (below the terrain, floating)
+-- falls back to open terrain near its XZ.
+local function placeRealmChest(marker): boolean
+	local floorParams = RaycastParams.new()
+	floorParams.RespectCanCollide = true
+	floorParams.FilterDescendantsInstances = { marker.instance }
+	local at = marker.position
+	local pos = ChestPlacement.selectOnFloor({ x = at.X, y = at.Y, z = at.Z }, {
+		terrainAt = GroundProbe.terrainAt,
+		floorBelow = function(x: number, y: number, z: number, depth: number): number?
+			local hit = workspace:Raycast(Vector3.new(x, y, z), Vector3.new(0, -depth, 0), floorParams)
+			if not hit or hit.Material == Enum.Material.Water then
+				return nil
+			end
+			return hit.Position.Y
+		end,
+		isClear = function(centre): boolean
+			-- Same top as the terrain check, but lifted off the floor part the chest stands on.
+			local box = CFrame.new(centre.x, centre.y + 0.7, centre.z)
+			for _, part in ipairs(workspace:GetPartBoundsInBox(box, Vector3.new(4.7, 3.3, 3.2), clearParams)) do
+				if part.CanCollide then
+					return false
+				end
+			end
+			return true
+		end,
+	}) or ChestPlacement.select(at.X, at.Z, probes)
+	if pos then
+		makeChest(Vector3.new(pos.x, pos.y, pos.z)).Parent = chestFolder
+		return true
+	end
+	return false
+end
+
+local function placeRealmChests()
+	local containers = RealmWorld.lootContainers()
+	local guarded, others = RealmRules.splitGuarded(containers, RealmLayout.get().camps)
+	local tried, placed = 0, 0
+	local function try(marker): number
+		tried += 1
+		if tried % 8 == 0 then
+			task.wait() -- spread the raycasts over several frames
+		end
+		return if placeRealmChest(marker) then 1 else 0
+	end
+	for _, marker in ipairs(guarded) do
+		placed += try(marker)
+	end
+	local atCamps = placed
+	-- Twice the target, so markers without a free spot can be skipped with bounded work.
+	for _, marker in ipairs(RealmRules.sample(others, 2 * RealmRules.CHEST_COUNT, math.random)) do
+		if placed - atCamps >= RealmRules.CHEST_COUNT then
+			break
+		end
+		placed += try(marker)
+	end
+	print(
+		string.format(
+			"[Eldoria] Realm loot chests: %d placed (%d at camps), %d markers.",
+			placed,
+			atCamps,
+			#containers
+		)
+	)
+end
+
+if placeBoot.lootChests == "realm" then
+	placeRealmChests()
+	return
+end
 
 for _, loc in ipairs(LOCATIONS) do
 	local pos = ChestPlacement.select(loc[1], loc[2], probes)

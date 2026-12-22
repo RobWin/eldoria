@@ -1,0 +1,36 @@
+---
+id: BB-072
+type: building-block
+title: Stash transit between places
+status: draft
+created: 2026-12-22
+updated: 2026-12-22
+sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
+related: ["[[BB-071-place-roles-and-realm-run-entry]]", "[[BB-031-expedition-and-settlement-progression]]"]
+tags: ["building-block","extraction","current-architecture"]
+parent: "[[BB-003-roblox-server-gameplay]]"
+drivers: ["[[FR-101-expedition-and-extraction-loop]]", "[[QR-001-conserve-items-and-gold]]"]
+decisions: ["[[DR-003-validate-commands-at-the-authoritative-server-boundary]]"]
+uses: ["[[BB-005-studio-owned-world-and-runtime-objects]]", "[[BB-014-race-application]]", "[[BB-062-player-profile-load-gate]]", "[[BB-071-place-roles-and-realm-run-entry]]"]
+location: "src/server/TransitRecord.luau; src/server/Transit.luau; src/server/TransitWorld.luau; src/server/TravelRules.luau; src/server/HubGates.luau; src/server/RealmReturn.luau; tests/shared/TransitCases.luau"
+state: current
+superseded-by:
+---
+
+# Stash transit between places
+
+## Purpose / Responsibility
+
+Carries the content of a player's settlement chest from the hub into a realm and back, together with the race. On the way back the record also names the freshly extracted part (`loot`), which the hub moves from the chest into the backpack once the load state is Ready and the starter kit is there; what does not fit stays in the chest. At departure the hub packs everything carried beyond the starter kit into the chest and names it `loadout`, which goes into the backpack in the realm once a run has started; death there loses it. `weapons` carries rarity, damage roll and durability of the stashed weapons ([[BB-018-item-and-recipe-model]]). One temporary MemoryStore record per player, claimed at most once; the teleport data holds only a nonce. The record is not a save. The durable target stays [[BB-032-persistent-profile-and-transaction-boundary]].
+
+## Interfaces
+
+`Transit` (pure, injected ports) offers `depart`, `arrive`, `teleportFailed`, `setHolder` and `leave`. The holder of the stash is the settlement session in the hub and `RealmReturn` in a realm, both with `freeze`, `release` and `import` (`freeze` may also return `{ loot, loadout, weapons }`, `import` receives it). `TransitRecord` holds the record rules, `TransitWorld` the MemoryStore and TeleportService wiring, `TravelRules` the departure conditions and `HubGates` the prompts of the authored gates. The persistence script calls `arrive` before it publishes Ready; `depart` is refused until that arrival is resolved, and an unexpected error resolves it too. While the claim is open the player attribute `EldoriaArrivalPending` is true. A race that arrives after the join went on is applied through the race bridge of [[BB-014-race-application]] only if the player has none yet. A departure is given up after 30 s if the teleport call has not returned, else 150 s after it returned. In Studio a hub may depart, and a realm only if the player arrived with a transit nonce; the store is probed before anything is locked.
+
+## Quality / Performance
+
+Lune tests run every failure path with a fake store, teleport and clock and count the usable copies of the stash. Nothing was executed against real MemoryStore, real teleports or in Studio. It is unproven whether Studio teleports carry the nonce and whether MemoryStore works there.
+
+## Open issues
+
+Leaving the game or a server crash loses the stash. A teleport that completes only after the hub took its record back arrives without the stash; the player is told. The hub gates have no confirmation dialog.

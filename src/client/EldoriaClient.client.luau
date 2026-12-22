@@ -37,7 +37,7 @@ local notifyFrame = Instance.new("Frame")
 notifyFrame.Name = "Notifications"
 notifyFrame.AnchorPoint = Vector2.new(0.5, 0)
 notifyFrame.Position = UDim2.new(0.5, 0, 0, 12)
-notifyFrame.Size = UDim2.fromOffset(400, 200)
+notifyFrame.Size = UDim2.fromOffset(600, 200)
 notifyFrame.BackgroundTransparency = 1
 notifyFrame.Parent = gui
 local notifyLayout = Instance.new("UIListLayout")
@@ -54,13 +54,22 @@ local COLOR_MAP = {
 
 local function pushNotification(message, colorName)
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromOffset(380, 28)
+	-- One line keeps the 28 px minimum; a longer text (about 110 characters) wraps and the label grows.
+	label.Size = UDim2.fromOffset(600, 28)
+	label.AutomaticSize = Enum.AutomaticSize.Y
+	label.TextWrapped = true
 	label.BackgroundColor3 = BG
 	label.BackgroundTransparency = 0.15
 	label.TextColor3 = COLOR_MAP[colorName] or TEXT
 	label.Font = Enum.Font.GothamBold
 	label.TextSize = 15
 	label.Text = message
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 10)
+	padding.PaddingRight = UDim.new(0, 10)
+	padding.PaddingTop = UDim.new(0, 5)
+	padding.PaddingBottom = UDim.new(0, 5)
+	padding.Parent = label
 	label.Parent = notifyFrame
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 6)

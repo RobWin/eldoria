@@ -1334,10 +1334,146 @@ local expeditionStash = luau.load(fs.readFile("src/server/ExpeditionStash.luau")
 	debugName = "ExpeditionStash",
 	injectGlobals = true,
 })()
+local placeConfig = loadPure("src/shared/Eldoria/PlaceConfig.luau", "PlaceConfig")
+for _, case in ipairs(require("./shared/PlaceConfigCases")) do
+	table.insert(suites, { case = case, subject = placeConfig })
+end
+local realmRules = loadPure("src/server/RealmRules.luau", "RealmRules")
+for _, case in ipairs(require("./shared/RealmRulesCases")) do
+	table.insert(suites, { case = case, subject = realmRules })
+end
+local realmPlan = loadPure("src/server/RealmPlan.luau", "RealmPlan")
+for _, case in ipairs(require("./shared/RealmPlanCases")) do
+	table.insert(suites, { case = case, subject = realmPlan })
+end
+local campSubject = {
+	director = loadPure("src/server/CampDirector.luau", "CampDirector"),
+	enemies = loadPure("src/server/RealmEnemies.luau", "RealmEnemies"),
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/CampDirectorCases")) do
+	table.insert(suites, { case = case, subject = campSubject })
+end
+-- RealmLayout: the real module over the real RealmPlan, a fake RealmWorld and flat dry ground.
+local realmLayoutSubject = {
+	read = fs.readFile,
+	-- The real RealmWorld with fake services; only what the point and prompt functions touch.
+	loadWorld = function(terrain: any): any
+		local vector = {}
+		local function new(x: number, y: number, z: number): any
+			return setmetatable({ X = x, Y = y, Z = z }, vector)
+		end
+		function vector.__add(a: any, b: any): any
+			return new(a.X + b.X, a.Y + b.Y, a.Z + b.Z)
+		end
+		return luau.load(fs.readFile("src/server/RealmWorld.luau"), {
+			debugName = "RealmWorld",
+			environment = {
+				game = {
+					GetService = function(_self: any, _name: string): any
+						return {}
+					end,
+				},
+				script = { Parent = { GroundProbe = {}, RealmRules = {} } },
+				require = function(target: any): any
+					return target
+				end,
+				workspace = { Terrain = terrain },
+				Instance = {
+					new = function(class: string): any
+						return { ClassName = class }
+					end,
+				},
+				Vector3 = { new = new },
+			},
+			injectGlobals = true,
+		})()
+	end,
+	load = function(world: any): (any, any)
+		local log = { printed = {}, warned = {} }
+		local modules = {
+			GroundProbe = {
+				terrainAt = function(_x: number, _z: number): number?
+					return 10
+				end,
+				firstSolidIsTerrain = function(_x: number, _z: number): boolean
+					return true
+				end,
+			},
+			RealmPlan = realmPlan,
+			RealmWorld = world,
+		}
+		local layout = luau.load(fs.readFile("src/server/RealmLayout.luau"), {
+			debugName = "RealmLayout",
+			environment = {
+				script = { Parent = modules },
+				require = function(target: any): any
+					return target
+				end,
+				print = function(message: string)
+					table.insert(log.printed, message)
+				end,
+				warn = function(message: string)
+					table.insert(log.warned, message)
+				end,
+			},
+			injectGlobals = true,
+		})()
+		return layout, log
+	end,
+}
+for _, case in ipairs(require("./shared/RealmLayoutCases")) do
+	table.insert(suites, { case = case, subject = realmLayoutSubject })
+end
+local realmEntry = loadPure("src/server/RealmEntry.luau", "RealmEntry")
+for _, case in ipairs(require("./shared/RealmEntryCases")) do
+	table.insert(suites, { case = case, subject = realmEntry })
+end
+local realmExit = loadPure("src/server/RealmExit.luau", "RealmExit")
+for _, case in ipairs(require("./shared/RealmExitCases")) do
+	table.insert(suites, { case = case, subject = realmExit })
+end
+-- Stash transit between places (ADR 0024): real record, protocol and stash owners over a fake store,
+-- teleport and clock.
+local transitRecord = loadPure("src/server/TransitRecord.luau", "TransitRecord")
+local transit = luau.load(fs.readFile("src/server/Transit.luau"), {
+	debugName = "Transit",
+	environment = {
+		script = { Parent = { TransitRecord = transitRecord } },
+		require = function(target: any): any
+			assert(target == transitRecord, "Transit may only require TransitRecord")
+			return target
+		end,
+	},
+	injectGlobals = true,
+})()
+local transitSubject = {
+	Record = transitRecord,
+	Transit = transit,
+	RealmReturn = loadPure("src/server/RealmReturn.luau", "RealmReturn"),
+	TravelRules = loadPure("src/server/TravelRules.luau", "TravelRules"),
+	Session = settlementSession,
+	Settlement = settlement,
+	PlaceConfig = placeConfig,
+	LoadGate = loadPure("src/server/PlayerLoadGate.luau", "PlayerLoadGate"),
+	starterTools = survivorCoreAdapter.STARTER_TOOLS,
+	items = catalog,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/TransitCases")) do
+	table.insert(suites, { case = case, subject = transitSubject })
+end
 local runController = luau.load(fs.readFile("src/server/RunController.luau"), {
 	debugName = "RunController",
 	injectGlobals = true,
 })()
+transitSubject.RunController = runController
+transitSubject.ExpeditionRun = expeditionRun
+transitSubject.ExpeditionStash = expeditionStash
+transitSubject.ExpeditionConfig = expeditionConfig
+transitSubject.deathDrop = function(projection)
+	return survivorCoreAdapter.deathDrop(projection, survivorCoreAdapter.STARTER_TOOLS)
+end
 for _, case in ipairs(require("./shared/ExpeditionStashCases")) do
 	table.insert(suites, { case = case, subject = expeditionStash })
 end
@@ -1742,10 +1878,60 @@ for _, case in ipairs(require("./shared/WeaponInstancesCases")) do
 	})
 end
 
+-- The gear cases of TransitCases use the real weapon store and run controller.
+transitSubject.weapons = weaponInstances.new({ itemRules = itemRules, rows = weaponDefs.rows })
+
 -- Loot chest placement (pure, fake probes): no chest floats on a canopy, roof or slope.
 local chestPlacement = loadPure("src/shared/Eldoria/ChestPlacement.luau", "ChestPlacement")
 for _, case in ipairs(require("./shared/ChestPlacementCases")) do
 	table.insert(suites, { case = case, subject = chestPlacement })
+end
+
+local expeditionNav = loadPure("src/shared/Eldoria/ExpeditionNav.luau", "ExpeditionNav")
+for _, case in ipairs(require("./shared/ExpeditionNavCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			nav = expeditionNav,
+			decode = function(text: string): any
+				return serde.decode("json", text)
+			end,
+			read = fs.readFile,
+		},
+	})
+end
+
+-- Navigation: map/compass math, mode rules, realm data (pure) plus source guards.
+local navigationSubject = {
+	rules = loadPure("src/shared/Eldoria/NavigationRules.luau", "NavigationRules"),
+	math = loadPure("src/shared/Eldoria/NavigationMath.luau", "NavigationMath"),
+	realm = loadPure("src/shared/Eldoria/NavigationRealm.luau", "NavigationRealm"),
+	party = loadPure("src/shared/Eldoria/NavigationParty.luau", "NavigationParty"),
+	data = loadPure("src/shared/Eldoria/NavRealmData.luau", "NavRealmData"),
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/NavigationCases")) do
+	table.insert(suites, { case = case, subject = navigationSubject })
+end
+
+-- Party configuration (pure data + validation) plus a source guard.
+local partyConfigSubject = {
+	config = loadPure("src/shared/Eldoria/PartyConfig.luau", "PartyConfig"),
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/PartyConfigCases")) do
+	table.insert(suites, { case = case, subject = partyConfigSubject })
+end
+
+-- HUD rules (pure) and layout health block plus source guards.
+local hudSubject = {
+	rules = loadPure("src/shared/Eldoria/HudRules.luau", "HudRules"),
+	layout = uiLayout,
+	outbox = loadPure("src/shared/Eldoria/PingOutbox.luau", "PingOutbox"),
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/HudRulesCases")) do
+	table.insert(suites, { case = case, subject = hudSubject })
 end
 
 local passed, failed = 0, 0

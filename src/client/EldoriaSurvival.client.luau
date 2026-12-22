@@ -51,7 +51,7 @@ local function build()
 	holder.AnchorPoint = Vector2.new(0, 1)
 	holder.Position = UDim2.new(0, UiLayout.HUD_LEFT, 1, -UiLayout.NEEDS_BOTTOM)
 	holder.Size = UDim2.fromOffset(
-		UiLayout.NEEDS_BAR_WIDTH,
+		UiLayout.ICON_COL + UiLayout.NEEDS_BAR_WIDTH,
 		#Adapter.SURVIVAL_STATS * (UiLayout.NEEDS_BAR_HEIGHT + UiLayout.NEEDS_GAP) - UiLayout.NEEDS_GAP
 	)
 	holder.BackgroundTransparency = 1
@@ -62,14 +62,27 @@ local function build()
 	layout.Parent = holder
 
 	local function makeBar(stat, order)
+		local row = Instance.new("Frame")
+		row.Name = stat.name .. "Row"
+		row.BackgroundTransparency = 1
+		row.Size = UDim2.fromOffset(UiLayout.ICON_COL + UiLayout.NEEDS_BAR_WIDTH, UiLayout.NEEDS_BAR_HEIGHT)
+		row.LayoutOrder = order
+		row.Parent = holder
+		-- Item-style icons from the existing UiKit drawers (food and water flask), no new assets.
+		local icon = Instance.new("Frame")
+		icon.Name = "Icon"
+		icon.BackgroundTransparency = 1
+		icon.Size = UDim2.fromOffset(UiLayout.NEEDS_BAR_HEIGHT, UiLayout.NEEDS_BAR_HEIGHT)
+		icon.Parent = row
+		UiKit.drawIcon(icon, if stat.name == "Thirst" then "WaterFlask" else "Bread")
 		local bar = UiKit.bar({
-			parent = holder,
+			parent = row,
 			name = stat.name,
+			position = UDim2.fromOffset(UiLayout.ICON_COL, 0),
 			size = UDim2.fromOffset(UiLayout.NEEDS_BAR_WIDTH, UiLayout.NEEDS_BAR_HEIGHT),
 			label = stat.name,
 			color = FILL[stat.name] or palette.text,
 		})
-		bar.frame.LayoutOrder = order
 
 		local function render()
 			local fraction = Adapter.survivalFraction(player:GetAttribute(stat.name))

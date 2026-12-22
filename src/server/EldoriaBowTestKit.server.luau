@@ -10,6 +10,10 @@ local BowTestKit = require(Eldoria:WaitForChild("BowTestKit"))
 if not BowTestKit.shouldGrant(RunService:IsStudio()) then
 	return
 end
+local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
+if not BowTestKit.grantsInRole(PlaceConfig.role(game.PlaceId, game.GameId)) then
+	return
+end
 
 local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")

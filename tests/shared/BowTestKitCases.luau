@@ -312,6 +312,29 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "bow test kit: granted in the sandbox only, never in the hub or a realm",
+		run = function(s)
+			eq(s.kit.grantsInRole("sandbox"), true, "sandbox")
+			for _, role in ipairs({ "hub", "realm", "unknown" }) do
+				eq(s.kit.grantsInRole(role), false, role)
+			end
+			eq(s.kit.grantsInRole(nil), false, "no role")
+			local source = s.read(SCRIPT)
+			local studioAt = string.find(source, "BowTestKit.shouldGrant(RunService:IsStudio())", 1, true)
+			local roleAt = string.find(
+				source,
+				"if not BowTestKit.grantsInRole(PlaceConfig.role(game.PlaceId, game.GameId)) then\n\treturn\nend\n",
+				1,
+				true
+			)
+			local bridgeAt = string.find(source, "EldoriaGrantItem", 1, true)
+			expect(
+				studioAt and roleAt and bridgeAt and studioAt < roleAt and roleAt < bridgeAt,
+				"Studio guard, then the role guard, then the wiring"
+			)
+		end,
+	},
+	{
 		name = "bow test kit guard: Studio check before any side effect, canonical bridge, no spawn hook, one reader",
 		run = function(s)
 			local source = s.read(SCRIPT)

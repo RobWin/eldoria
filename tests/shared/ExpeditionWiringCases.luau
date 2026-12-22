@@ -26,9 +26,28 @@ local cases: { Case } = {
 			expect(has(config, "ENABLED = false"), "the shipped flag must stay false")
 			local world = s.read("src/server/ExpeditionWorld.luau")
 			local startAt = string.find(world, "function ExpeditionWorld.start", 1, true)
-			local gateAt = string.find(world, "if Config.ENABLED ~= true then", 1, true)
+			local gateAt = string.find(
+				world,
+				"if not PlaceConfig.runSliceEnabled(deps.role, Config.ENABLED) then\n\t\treturn inertHandle()",
+				1,
+				true
+			)
 			local firstEffect = string.find(world, "Instance.new", 1, true)
 			expect(startAt ~= nil and gateAt ~= nil and firstEffect ~= nil)
+			for _, effect in ipairs({
+				"studioAnchors()\n",
+				"promptParents()) do",
+				":Connect(",
+				"RealmEntry.new(",
+			}) do
+				local at = string.find(world, effect, startAt, true)
+				expect(at ~= nil and at > gateAt, effect .. " must come after the flag check")
+			end
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			expect(
+				has(server, "role = placeBoot.role,"),
+				"the role comes from PlaceConfig, never from a client"
+			)
 			expect(
 				gateAt > startAt and gateAt < firstEffect,
 				"the flag check must come before any instance is created"
@@ -59,7 +78,18 @@ local cases: { Case } = {
 				expect(string.find(entry[1], "Instance.new", 1, true) ~= nil)
 			end
 			-- The slice HUD keeps the opposite check, so exactly one of the two builds its ScreenGui.
-			expect(has(s.read("src/client/EldoriaExpedition.client.luau"), "ENABLED ~= true then\n\treturn"))
+			-- Hub and realm never run the prototype (its place gate also precedes every effect).
+			for _, text in ipairs({ server, hud }) do
+				local placeAt = string.find(text, "boot(game.PlaceId, game.GameId).prototype", 1, true)
+				local effectAt = string.find(text, "Instance.new", 1, true)
+				expect(placeAt ~= nil and placeAt < effectAt, "the prototype needs the place gate")
+			end
+			expect(
+				has(
+					s.read("src/client/EldoriaExpedition.client.luau"),
+					"if not PlaceConfig.runSliceEnabled(PlaceConfig.role(game.PlaceId, game.GameId), flag) then\n\treturn"
+				)
+			)
 		end,
 	},
 	{
@@ -69,6 +99,14 @@ local cases: { Case } = {
 				"src/server/ExpeditionWorld.luau",
 				"src/server/RunController.luau",
 				"src/server/ExpeditionStash.luau",
+				"src/server/RealmEntry.luau",
+				"src/server/RealmRules.luau",
+				"src/server/RealmWorld.luau",
+				"src/server/RealmLayout.luau",
+				"src/server/RealmReturn.luau",
+				"src/server/RealmExit.luau",
+				"src/server/HubGates.luau",
+				"src/shared/Eldoria/PlaceConfig.luau",
 			}) do
 				local text = s.read(path)
 				for _, banned in ipairs({
@@ -84,12 +122,14 @@ local cases: { Case } = {
 					expect(not has(text, banned), path .. " must not use " .. banned)
 				end
 			end
-			local world = s.read("src/server/ExpeditionWorld.luau")
-			expect(
-				not has(world, 'Instance.new("Part")'),
-				"the world is authored in Studio, never edited here"
-			)
-			expect(not has(world, ":Clone()"))
+			for _, path in ipairs({ "src/server/ExpeditionWorld.luau", "src/server/RealmWorld.luau" }) do
+				local world = s.read(path)
+				expect(
+					not has(world, 'Instance.new("Part")'),
+					"the world is authored in Studio, never edited here"
+				)
+				expect(not has(world, ":Clone()"))
+			end
 		end,
 	},
 	{
@@ -151,13 +191,10 @@ local cases: { Case } = {
 		name = "expedition wiring: the HUD is read-only and the Port answers worn counts conservatively",
 		run = function(s)
 			local hud = s.read("src/client/EldoriaExpedition.client.luau")
-			local gateAt = string.find(hud, "ENABLED ~= true", 1, true)
+			local gateAt = string.find(hud, "if not PlaceConfig.runSliceEnabled(", 1, true)
 			local guiAt = string.find(hud, "Instance.new", 1, true)
 			expect(gateAt ~= nil and guiAt ~= nil and gateAt < guiAt, "flag off: the HUD builds nothing")
-			expect(
-				string.find(hud, "ENABLED ~= true then\n\treturn", 1, true) ~= nil,
-				"the flag check returns"
-			)
+			expect(has(hud, "game.GameId), flag) then\n\treturn"), "the flag check returns")
 			for _, banned in ipairs({ "FireServer", "InvokeServer", "RemoteEvent", "RemoteFunction" }) do
 				expect(not has(hud, banned), "the HUD fires no remote: " .. banned)
 			end
@@ -172,6 +209,253 @@ local cases: { Case } = {
 			expect(fnAt ~= nil)
 			local body = string.sub(port, fnAt, fnAt + 400)
 			expect(has(body, "return 1"), "a raising equipment view counts as worn, never as nothing")
+		end,
+	},
+	{
+		name = "place roles: every place-bound boot step is gated by PlaceConfig before its side effects",
+		run = function(s)
+			local boot = "PlaceConfig"
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			local enemyGate =
+				string.find(server, "if not placeBoot.greenvaleEnemies then\n\t\treturn", 1, true)
+			local enemyLoop = string.find(server, "for i, def in ipairs(spawnDefs) do", 1, true)
+			expect(enemyGate ~= nil and enemyLoop ~= nil and enemyGate < enemyLoop, "enemy spawner gate")
+			local kit = string.find(server, "if placeBoot.starterKitOnly then", 1, true)
+			expect(
+				kit ~= nil and has(string.sub(server, kit, kit + 300), "Adapter.STARTER_TOOLS"),
+				"kit only"
+			)
+
+			for path, needle in pairs({
+				["src/server/EldoriaSettlement.server.luau"] = ".settlementChest then\n\treturn",
+				["src/client/EldoriaSettlement.client.luau"] = ".settlementChest then\n\treturn",
+				["src/server/EldoriaLootChests.server.luau"] = 'lootChests == "none" then\n\treturn',
+				["src/server/EldoriaPickups.server.luau"] = ".pickups then\n\treturn",
+			}) do
+				local text = s.read(path)
+				local at = string.find(text, needle, 1, true)
+				local effect = string.find(text, "Instance.new", 1, true)
+				expect(has(text, boot) and at ~= nil and at < effect, path .. " needs the place gate first")
+			end
+			local chests = s.read("src/server/EldoriaLootChests.server.luau")
+			local realmAt = string.find(chests, "\tplaceRealmChests()\n\treturn\n", 1, true)
+			local listAt = string.find(chests, "for _, loc in ipairs(LOCATIONS) do", 1, true)
+			expect(realmAt ~= nil and listAt ~= nil and realmAt < listAt, "no Greenvale chests in a realm")
+
+			local saves = s.read("src/server/EldoriaPersistence.server.luau")
+			expect(has(saves, "if not placeBoot.savedPosition then"), "no Greenvale position elsewhere")
+			expect(select(2, string.gsub(saves, "if placeBoot%.savedInventory then", "")) == 2)
+		end,
+	},
+	{
+		name = "realm entry wiring: ground height, streaming first, atomic placement, cleanup on leave",
+		run = function(s)
+			local world = s.read("src/server/RealmWorld.luau")
+			expect(has(world, "player:RequestStreamAroundAsync("))
+			local placeAt = string.find(world, "function RealmWorld.place(", 1, true)
+			local placeEnd = string.find(world, "\nend\n", placeAt, true)
+			local place = string.sub(world, placeAt, placeEnd)
+			for _, yielding in ipairs({ "task.wait", "WaitForChild", "Async(" }) do
+				expect(not has(place, yielding), "place must not yield")
+			end
+			expect(has(place, "root.Anchored = false"), "a placed character is free to move")
+			local expedition = s.read("src/server/ExpeditionWorld.luau")
+			expect(
+				has(expedition, "unwatch(player)\n\t\t\tcontroller:onLeave(player)"),
+				"leave ends the entry"
+			)
+		end,
+	},
+	{
+		name = "realm entry wiring: placement needs no engine spawn part and no player team",
+		run = function(s)
+			for _, path in ipairs({
+				"src/server/RealmEntry.luau",
+				"src/server/RealmWorld.luau",
+				"src/server/RealmRules.luau",
+				"src/server/GroundProbe.luau",
+				"src/server/ExpeditionWorld.luau",
+			}) do
+				local text = s.read(path)
+				for _, banned in ipairs({ "SpawnLocation", ".Team", '"Team"', "TeamColor", "Neutral" }) do
+					expect(not has(text, banned), path .. " must not depend on " .. banned)
+				end
+			end
+			local world = s.read("src/server/RealmWorld.luau")
+			local at = string.find(world, "function RealmWorld.groundBelow(", 1, true)
+			local body = string.sub(world, at, (string.find(world, "\nend\n", at, true)))
+			expect(has(body, "GroundProbe.terrainAt(x, z)"), "the height comes from the terrain")
+			expect(
+				has(s.read("src/server/ExpeditionWorld.luau"), "groundBelow = RealmWorld.groundBelow"),
+				"the lift is wired"
+			)
+		end,
+	},
+	{
+		name = "realm layout wiring: starts and extraction points come from the plan; points are published",
+		run = function(s)
+			local world = s.read("src/server/ExpeditionWorld.luau")
+			local at = string.find(world, "local function realmAnchors()", 1, true)
+			local body = string.sub(world, at, (string.find(world, "\nend\n", at, true)))
+			expect(has(body, "local plan = RealmLayout.get()"))
+			expect(has(body, "RealmLayout.zones(plan, RealmWorld.spawnZones())"), "plan starts, else zones")
+			expect(has(body, "RealmWorld.planExtractionPoints(plan.extraction)"))
+			expect(has(body, "RealmWorld.freeExtractionPoints()"), "an empty plan keeps the markers")
+			local name = 'player:SetAttribute("ExpeditionExtractPoints", '
+			expect(count(world, name) == 1)
+			expect(has(world, name .. "if info then extractPoints else nil)"), "only while a run is active")
+			expect(has(world, "HttpService:JSONEncode(list)"))
+			local adapter = s.read("src/server/RealmWorld.luau")
+			expect(has(adapter, "holder.Parent = point.host or workspace.Terrain"), "no Part for a prompt")
+		end,
+	},
+	{
+		name = "realm chest wiring: camp containers get chests first, then the random sample of the others",
+		run = function(s)
+			local chests = s.read("src/server/EldoriaLootChests.server.luau")
+			expect(has(chests, "RealmRules.splitGuarded(containers, RealmLayout.get().camps)"))
+			local guardedAt = string.find(chests, "for _, marker in ipairs(guarded) do", 1, true)
+			local sampleAt =
+				string.find(chests, "RealmRules.sample(others, 2 * RealmRules.CHEST_COUNT", 1, true)
+			expect(guardedAt and sampleAt and guardedAt < sampleAt, "guarded first, all of them")
+			expect(has(chests, "floorParams.FilterDescendantsInstances = { marker.instance }"))
+		end,
+	},
+	{
+		name = "grant gate wiring: every grant path of the Port is closed for a player on the way home",
+		run = function(s)
+			local port = s.read("src/server/EldoriaSurvivorCorePort.luau")
+			for name, grant in pairs({
+				["Port.add(player, itemId, count)"] = "grants.add(",
+				["Port.addBasket(player, basket)"] = "grants.addBasket(",
+				["Port.addUpTo(player, itemId, n)"] = "Inventory.addUpTo",
+				["Port.craft(player, recipeId)"] = "grants.craft(",
+				["Port.harvest(node, player)"] = "Harvesting.tryHarvest",
+			}) do
+				local at = string.find(port, "function " .. name, 1, true)
+				local body = string.sub(port, at, (string.find(port, "\nend\n", at, true)))
+				local gate = string.find(body, "if Port.grantsClosed(player) then", 1, true)
+				local call = string.find(body, grant, 1, true)
+				expect(gate and call and gate < call, name .. " asks the gate first")
+			end
+			expect(has(port, "return not (ok and open == true)"), "an unanswerable gate is closed")
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			expect(
+				has(
+					server,
+					"setGrantGate(function(p)\n\treturn not expeditionWorld.isLeaving(p) and not (hubTransit and hubTransit.isTravelling(p))\nend)"
+				),
+				"the gate follows the return"
+			)
+		end,
+	},
+	{
+		name = "gear wiring: records move with the chest and the extraction, world finds are new, wear is hooked",
+		run = function(s)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			for _, needle in ipairs({
+				"SurvivorCorePort.setWeaponRecords(weaponStore)",
+				"SurvivorCorePort.onCombatHit(function(ctx)",
+				"weaponStore.wearHit(ctx)",
+				'if source == "stash" then',
+				"return SurvivorCorePort.stashRemove(p, itemId, count) == true",
+				"SurvivorCorePort.unstash(p, itemId, count)",
+				"return SurvivorCorePort.addUpTo(p, itemId, count)",
+				"importWeapons = SurvivorCorePort.importWeapons,",
+				"exportWeapons = SurvivorCorePort.exportWeapons,",
+				"clearWeapons = SurvivorCorePort.clearWeapons,",
+				"order = SurvivorCorePort.addOrder,",
+				"SurvivorCorePort.stashGrant(p, itemId, count, function()\n\t\t\treturn SurvivorCorePort.addUpTo(",
+				-- K2a plus: a hub player who is travelling takes nothing more either.
+				'if placeBoot.role == "hub" then require(script.Parent.TransitWorld).get() else nil',
+				"not (hubTransit and hubTransit.isTravelling(p))",
+			}) do
+				expect(has(server, needle), needle)
+			end
+			local dropAt =
+				string.find(server, "local weaponPlaced = SurvivorCorePort.newFind(killer", 1, true)
+			expect(dropAt ~= nil, "an enemy weapon drop is a new find")
+			local chest = s.read("src/server/EldoriaSettlement.server.luau")
+			for _, needle in ipairs({
+				"remove = Port.stashRemove,",
+				"exportWeapons = Port.exportWeapons,",
+				"importWeapons = Port.importWeapons,",
+				"clearWeapons = Port.clearWeapons,",
+				"destroyTools = function(player, itemId)",
+				"order = Port.addOrder,",
+				"Port.stashGrant(player, itemId, count, function()",
+			}) do
+				expect(has(chest, needle), needle)
+			end
+			expect(has(chest, 'pcall(grantBridge.Invoke, grantBridge, player, itemId, count, "stash")'))
+			local world = s.read("src/server/ExpeditionWorld.luau")
+			expect(has(world, 'player:GetAttribute("EldoriaStarterKit") == true'), "after the kit")
+			expect(has(world, "config.CARRY_GEAR = realm"), "the sandbox keeps the empty start")
+			for _, needle in ipairs({
+				'return player:GetAttribute("EldoriaStarterKit") == true\n\t\t\t\t\tand controller ~= nil\n\t\t\t\t\tand controller:info(player) ~= nil',
+				"local result = start(player)\n\t\t\t\tif returns and result.ok then\n\t\t\t\t\treturns.deliver(player)",
+				"returns.deliver(player)\n\t\t\t\t\tend)",
+				"local ok = returns.import(player, items, id, extras)",
+				"importWeapons = deps.importWeapons,",
+				"exportWeapons = deps.exportWeapons,",
+				"clearWeapons = deps.clearWeapons,",
+				"grant = deps.grant,",
+				"order = deps.order,",
+			}) do
+				expect(has(world, needle), needle)
+			end
+			local port = s.read("src/server/EldoriaSurvivorCorePort.luau")
+			expect(has(port, 'require(root.foundation.Hooks).on("combat:hit", fn)'))
+			expect(has(port, "return gate.addOrder(basket)"), "delivery order")
+			expect(has(port, "local placed = Port.newFind(player, function()"), "quest rewards are finds")
+		end,
+	},
+	{
+		name = "weapon salt and map scale wiring",
+		run = function(s)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			expect(
+				has(server, "rules.newStore(Random.new():NextInteger(1, 2147483647), ItemData.Get, {"),
+				"a random server salt: records travel, they are not derived again"
+			)
+			local map = s.read("src/client/NavigationMapView.luau")
+			expect(has(map, 'Instance.new("UIScale")'), "the panel scales")
+			expect(has(map, "fit()\n\t\tbackdrop.Visible = true"), "fitted on every opening")
+			expect(has(map, "mapImage.AbsoluteSize"), "clicks follow the scale")
+		end,
+	},
+	{
+		name = "realm exit wiring: one intent remote, wired before the marker check, only in a realm",
+		run = function(s)
+			local world = s.read("src/server/ExpeditionWorld.luau")
+			expect(count(world, 'Instance.new("RemoteEvent")') == 1, "one remote")
+			local gateAt = string.find(world, "return inertHandle()", 1, true)
+			local remoteAt = string.find(world, "OnServerEvent:Connect(exit.handle)", 1, true)
+			local inertAt = string.find(world, "if found == nil then\n\t\tlocal inert", 1, true)
+			expect(gateAt ~= nil and remoteAt ~= nil and inertAt ~= nil)
+			expect(gateAt < remoteAt and remoteAt < inertAt, "also in a realm without markers")
+			expect(has(world, "local exit: any = nil\n\tif returns then"), "never in the sandbox")
+			expect(has(world, 'kind == "dead" or kind == "aborted") then'), "an abort returns home")
+			local homeAt = string.find(world, 'or kind == "aborted") then', 1, true)
+			local discardAt = string.find(world, "deps.discardCarried(player)", 1, true)
+			expect(discardAt ~= nil and homeAt < discardAt, "a failing discard cannot stop the return")
+
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			local leavingAt = string.find(server, "expeditionWorld.isLeaving(player)", 1, true)
+			local bagAt = string.find(server, "groundBags:onDeath(player, equippedIds, pos)", 1, true)
+			expect(leavingAt ~= nil and leavingAt < bagAt, "no ground bag on the way home")
+			local fnAt = string.find(server, "discardCarried = function(player)", 1, true)
+			local body = string.sub(server, fnAt, (string.find(server, "\nend\n", fnAt, true)))
+			expect(has(body, "SurvivorCorePort.drainForDeath(player, nil, nil)"), "the starter kit stays")
+			expect(not has(body, "groundBags") and not has(body, "queueOrSpill"), "destroyed, no bag")
+
+			local client = s.read("src/client/EldoriaRealmExit.client.luau")
+			local roleAt = string.find(client, '~= "realm" then\n\treturn', 1, true)
+			local waitAt = string.find(client, 'WaitForChild("RealmExitRequest")', 1, true)
+			expect(roleAt ~= nil and waitAt ~= nil and roleAt < waitAt, "nothing outside a realm")
+			expect(count(client, "FireServer(") == 2, "two intents")
+			expect(has(client, 'FireServer("start")') and has(client, 'FireServer("cancel")'))
+			expect(not has(client, "SetAttribute"), "attributes are server state")
 		end,
 	},
 }

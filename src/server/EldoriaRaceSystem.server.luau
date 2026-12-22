@@ -9,11 +9,20 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local RaceData = require(ReplicatedStorage.Eldoria.RaceData)
 local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
+local PlaceConfig = require(ReplicatedStorage.Eldoria.PlaceConfig)
 local CreatureFactory = require(ReplicatedStorage.Eldoria.CreatureFactory)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 local VisualAssets = require(ServerStorage.EldoriaAssets.AssetLibrary)
 
 local selectedRaces = {} -- [player] = raceId
+local role = PlaceConfig.role(game.PlaceId, game.GameId)
+local isRealm = role == "realm"
+local RACE_ATTRIBUTE = LoadReadiness.RACE_ATTRIBUTE
+-- Only the hub lets a chosen race change, and there it must not change while the player travels.
+local transit = if role == "hub" then require(script.Parent.TransitWorld).get() else nil
+local applying = {} -- [player] = running applyRace calls
+local originalBodies = setmetatable({}, { __mode = "k" }) -- [character] = what applyBodyMeshes replaced
+local originalDescriptions = setmetatable({}, { __mode = "k" }) -- [character] = before a race body
 
 -- Outfit set per race id (RaceData ids).
 local OUTFIT_BY_RACE = {
@@ -210,6 +219,78 @@ local BODY_SCALES = {
 	},
 }
 
+-- Remembers what the meshes and scales of a race replace, so a change of race can put it back.
+local function saveBody(character, humanoid, folder)
+	if originalBodies[character] then
+		return
+	end
+	local saved = { parts = {}, scales = {}, face = nil }
+	for _, source in folder:GetChildren() do
+		local target = character:FindFirstChild(source.Name)
+		if target and target:IsA("MeshPart") then
+			saved.parts[source.Name] = target:Clone()
+		end
+	end
+	for scaleName in BODY_SCALES.Default do
+		local value = humanoid and humanoid:FindFirstChild(scaleName)
+		if value and value:IsA("NumberValue") then
+			saved.scales[scaleName] = value.Value
+		end
+	end
+	local head = character:FindFirstChild("Head")
+	local face = head and head:FindFirstChildOfClass("Decal")
+	saved.face = face and face:Clone()
+	originalBodies[character] = saved
+end
+
+local function restoreBody(character)
+	local saved = originalBodies[character]
+	if not saved then
+		return
+	end
+	originalBodies[character] = nil
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	for scaleName, scaleValue in saved.scales do
+		local value = humanoid and humanoid:FindFirstChild(scaleName)
+		if value and value:IsA("NumberValue") then
+			value.Value = scaleValue
+		end
+	end
+	for name, original in saved.parts do
+		local target = character:FindFirstChild(name)
+		if target and target:IsA("MeshPart") then
+			local ok, err = pcall(target.ApplyMesh, target, original)
+			if not ok then
+				warn("[Eldoria] Could not restore body mesh " .. name .. ": " .. tostring(err))
+			end
+		end
+	end
+	local head = character:FindFirstChild("Head")
+	if saved.face and head and not head:FindFirstChildOfClass("Decal") then
+		saved.face.Parent = head
+	end
+end
+
+-- The procedural parts and custom body of an earlier race; CreatureFactory and the outfit add only.
+local function stripPreviousRace(character)
+	for _, child in character:GetChildren() do
+		if child:IsA("BasePart") and REMOVABLE_PARTS[child.Name] then
+			child:Destroy()
+		end
+	end
+	restoreBody(character)
+	-- A race with an approved body replaced the avatar description; the next one may not have one.
+	local original = originalDescriptions[character]
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if original and humanoid then
+		originalDescriptions[character] = nil
+		local ok, err = pcall(humanoid.ApplyDescriptionResetAsync, humanoid, original)
+		if not ok then
+			warn("[Eldoria] Could not restore the avatar: " .. tostring(err))
+		end
+	end
+end
+
 -- Replaces the R15 part meshes in place (MeshPart:ApplyMesh keeps joints, size and hitbox).
 -- Returns true when every R15 part found got its mesh; false leaves the standard body.
 local function applyBodyMeshes(character, raceId)
@@ -226,6 +307,7 @@ local function applyBodyMeshes(character, raceId)
 	-- (never the player's own avatar scales, which would stretch the meshes). Humanoid scaling
 	-- resizes parts and rig attachments together, so a broader body keeps its joints.
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	saveBody(character, humanoid, folder)
 	if humanoid then
 		local scales = BODY_SCALES[raceId] or BODY_SCALES.Default
 		for scaleName, scaleValue in scales do
@@ -280,6 +362,8 @@ local function applyRace(character, raceId)
 		humanoid.WalkSpeed = 16 * race.WalkSpeedMult
 	end
 
+	stripPreviousRace(character)
+
 	-- Store bonuses for combat/harvest systems to read
 	character:SetAttribute("RaceId", raceId)
 	character:SetAttribute("DamageMult", race.DamageMult)
@@ -290,6 +374,7 @@ local function applyRace(character, raceId)
 	local description = VisualAssets.GetBody(raceId)
 	local approved = false
 	if description and humanoid and humanoid.RigType == Enum.HumanoidRigType.R15 then
+		originalDescriptions[character] = humanoid:GetAppliedDescription()
 		local ok, err = pcall(humanoid.ApplyDescriptionResetAsync, humanoid, description)
 		approved = ok
 		if not ok then
@@ -342,12 +427,23 @@ end
 local function onCharacterAdded(player, character)
 	local raceId = selectedRaces[player]
 	if raceId then
-		applyRace(character, raceId)
+		-- applyRace yields; the count keeps a change of race out until it is done.
+		applying[player] = (applying[player] or 0) + 1
+		local ok, err = pcall(applyRace, character, raceId)
+		applying[player] = if applying[player] and applying[player] > 1 then applying[player] - 1 else nil
+		if not ok then
+			warn("[Eldoria] Could not apply " .. raceId .. ": " .. tostring(err))
+		end
 	end
 end
 
 Remotes.SelectRace.OnServerEvent:Connect(function(player, raceId)
 	if not RaceData.Get(raceId) then
+		return
+	end
+	-- The race is chosen in the hub, before a gate; in a realm it only arrives through EldoriaSetRace.
+	if isRealm then
+		Remotes.Notify:FireClient(player, "You can only choose your path in the hub.", "yellow")
 		return
 	end
 	-- #12 slice 1b: no race change (and no EldoriaRaceChanged) until the profile load state is exactly
@@ -361,17 +457,33 @@ Remotes.SelectRace.OnServerEvent:Connect(function(player, raceId)
 		)
 		return
 	end
-	if selectedRaces[player] then
+	local choice = LoadReadiness.raceChoice(
+		role,
+		selectedRaces[player],
+		raceId,
+		transit ~= nil and transit.isTravelling(player),
+		applying[player] ~= nil
+	)
+	if choice == "chosen" then
 		Remotes.Notify:FireClient(player, "You have already chosen your path this session.", "yellow")
+		return
+	elseif choice == "travelling" then
+		Remotes.Notify:FireClient(player, "You are already travelling.", "yellow")
+		return
+	elseif choice == "busy" then
+		Remotes.Notify:FireClient(player, "Please wait a moment.", "yellow")
+		return
+	elseif choice == "same" then
 		return
 	end
 	selectedRaces[player] = raceId
+	player:SetAttribute(RACE_ATTRIBUTE, raceId)
 	local raceChanged = ServerStorage:FindFirstChild("EldoriaRaceChanged")
 	if raceChanged then
 		raceChanged:Fire(player, raceId)
 	end
 	if player.Character then
-		applyRace(player.Character, raceId)
+		onCharacterAdded(player, player.Character)
 	end
 	local race = RaceData.Get(raceId)
 	Remotes.Notify:FireClient(player, "You are now a " .. race.Name .. "!", "green")
@@ -385,6 +497,7 @@ end)
 
 Players.PlayerRemoving:Connect(function(player)
 	selectedRaces[player] = nil
+	applying[player] = nil
 end)
 
 -- ========================= PERSISTENCE BRIDGES =========================
@@ -409,9 +522,10 @@ end
 setRaceEvent.Event:Connect(function(player, raceId)
 	if typeof(player) == "Instance" and player:IsA("Player") and RaceData.Get(raceId) then
 		selectedRaces[player] = raceId
+		player:SetAttribute(RACE_ATTRIBUTE, raceId)
 		raceChangedEvent:Fire(player, raceId)
 		if player.Character then
-			applyRace(player.Character, raceId)
+			onCharacterAdded(player, player.Character)
 		end
 	end
 end)

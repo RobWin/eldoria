@@ -524,8 +524,9 @@ local cases: { Case } = {
 					check(not string.find(text, "Port.add(", 1, true), name .. " calls Port.add")
 				end
 				-- ProfileStore.luau is the vendored, unwired library (ADR-0019); its own write calls are
-				-- exempt, but nothing else in src may name them.
-				if name ~= "ProfileStore.luau" then
+				-- exempt, but nothing else in src may name them. TransitWorld.luau writes a temporary
+				-- MemoryStore map (ADR 0024); SurvivorCoreGuardCases pins that single call.
+				if name ~= "ProfileStore.luau" and name ~= "TransitWorld.luau" then
 					for _, banned in ipairs({ "SetAsync", "UpdateAsync", "RemoveAsync" }) do
 						check(not string.find(text, banned, 1, true), name .. " mentions " .. banned)
 					end

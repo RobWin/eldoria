@@ -493,7 +493,7 @@ local cases: { Case } = {
 				"TelemetryHub.enemyKilled(killer, config.Template or config.Name)",
 			}, "enemy weapon drop")
 			ordered(server, {
-				"local ok, code = addItem(player, itemId, count)",
+				"ok, code = SurvivorCorePort.newFind(player, function()",
 				"if ok then",
 				'TelemetryHub.looted(player, itemId, "Grant", count)',
 				"return ok, code",

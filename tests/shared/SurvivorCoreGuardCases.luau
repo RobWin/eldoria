@@ -663,7 +663,8 @@ local cases: { Case } = {
 			local _, templates = string.gsub(server, '\tTemplate = "', "")
 			assert(templates == 14, "expected 14 enemy archetypes, found " .. templates)
 			local _, spawns = string.gsub(server, "makeEnemy%(", "")
-			assert(spawns == 2, "every enemy must be created through makeEnemy")
+			-- Definition, Greenvale spawner and realm camp director.
+			assert(spawns == 3, "every enemy must be created through makeEnemy")
 			-- Loot is granted once per death (Died guard kept).
 			assert(
 				string.find(server, "if looted then\n\t\t\treturn\n\t\tend\n\t\tlooted = true", 1, true),
@@ -824,7 +825,7 @@ local cases: { Case } = {
 				"Adapter.payQuestReward(\n\t\t\t\tguard,\n\t\t\t\tplayer.UserId,\n\t\t\t\tquestId,\n\t\t\t\trewards,"
 			)
 			-- G2b-2b-1: Port.add is all or nothing (true | false, code); the closure maps it to count or 0.
-			local addAt = at("local placed = Port.add(player, itemId, count)")
+			local addAt = at("return Port.add(player, itemId, count)")
 			assert(at("return placed and count or 0") > addAt, "reward closure maps the boolean to a count")
 			local reportAt = at("onRewarded(player, questId, payout)")
 			assert(guardAt < hook and hook < payAt and payAt < addAt and addAt < reportAt, "reward flow")
@@ -1306,7 +1307,16 @@ local cases: { Case } = {
 		name = "persistence is read-only: no write calls anywhere in src except the unwired ProfileStore copy",
 		run = function(io)
 			for _, path in ipairs(io.listAll("src")) do
-				local found = findForbiddenWrite(path, io.read(path))
+				local source = io.read(path)
+				-- ADR 0024: the transit wiring writes ONE temporary MemoryStore map; no DataStore there.
+				if path == "src/server/TransitWorld.luau" then
+					assert(not string.find(source, "DataStoreService", 1, true), "transit is never a save")
+					local calls
+					source, calls = string.gsub(source, "map:UpdateAsync%(", "")
+					assert(calls == 1, "exactly one MemoryStore write call")
+					assert(string.find(source, "MemoryStoreService:GetHashMap(MAP_NAME)", 1, true), "map")
+				end
+				local found = findForbiddenWrite(path, source)
 				assert(not found, path .. " contains " .. tostring(found))
 			end
 			local text = io.read(PERSISTENCE)
@@ -1323,7 +1333,7 @@ local cases: { Case } = {
 			assert(
 				string.find(
 					text,
-					"return PlayerLoadGate.applyLoadedProfile(data, applyDeps(player))",
+					"return PlayerLoadGate.applyLoadedProfile(data, applyDeps(player), travelledRace)",
 					1,
 					true
 				),

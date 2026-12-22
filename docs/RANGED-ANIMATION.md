@@ -292,7 +292,8 @@ Implemented; evidence is Lune only, nothing was run in Studio. SC-03 stays open.
 - **Ranged rule**: `RangedWeapon.isRanged` (`bow`, `crossbow`) is the one rule. The adapter sends both through the same
   strict validation and registers `weaponKind = "bow"`; `WeaponLoot.validate` rejects both as a row and as a class weight.
 - **Test kit**: `EldoriaBowTestKit.server.luau` returns at once unless `BowTestKit.shouldGrant(RunService:IsStudio())`
-  (the same `BowConfig` switch as the remotes). It grants 1 `Shortbow`, 1 `HuntingCrossbow` and 40 of each ammunition
+  (the same `BowConfig` switch as the remotes), and also in the hub and the realms (`BowTestKit.grantsInRole`: sandbox
+  only), because there the kit counts as carried items and a run or a gate would answer `not_empty`. It grants 1 `Shortbow`, 1 `HuntingCrossbow` and 40 of each ammunition
   through `EldoriaGrantItem`, once per player and session when `EldoriaLoadState` reaches `Ready`; never on `Failed`
   and never on a respawn. After a death the kit lies in the ground bag; rejoin for a new one. `unavailable` is retried
   (10 tries in total, 0.5 s apart, cancelled on leave); `full` or an error skips that entry; one warning per player.
@@ -300,7 +301,7 @@ Implemented; evidence is Lune only, nothing was run in Studio. SC-03 stays open.
 - **Precondition for #12**: remove the kit (`EldoriaBowTestKit.server.luau`, `BowTestKit.luau`) before save writes are
   enabled. A saved kit would be granted again in every session.
 
-Tests: `tests/shared/BowTestKitCases.luau` (11, on the real `LoadReadiness.drive`, vendor Inventory and grid gate with a
+Tests: `tests/shared/BowTestKitCases.luau` (12, on the real `LoadReadiness.drive`, vendor Inventory and grid gate with a
 fake scheduler) and new or changed cases in `SurvivorCoreAdapterCases`, `WeaponLootCases`, `CombatBowGateCases`,
 `BowConfigCases` and `CatalogCases`. The server script itself is covered by a source-text guard only.
 

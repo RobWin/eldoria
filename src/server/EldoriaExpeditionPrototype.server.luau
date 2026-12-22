@@ -13,6 +13,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 if require(ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("ExpeditionConfig")).ENABLED == true then
 	return
 end
+-- Neither the hub nor a realm gets the prototype pillars (a realm runs the slice itself).
+if
+	not require(ReplicatedStorage.Eldoria:WaitForChild("PlaceConfig")).boot(game.PlaceId, game.GameId).prototype
+then
+	return
+end
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")

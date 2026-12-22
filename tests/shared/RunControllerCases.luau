@@ -48,6 +48,8 @@ local function newWorld(subject, opts)
 		EXTRACT_CHANNEL_SECONDS = 5,
 		RANGE_CHECK_INTERVAL_SECONDS = 0.5,
 		REQUEST_COOLDOWN_SECONDS = 1,
+		ABORT_CHANNEL_SECONDS = 10,
+		ABORT_DAMAGE_LOCK_SECONDS = 10,
 	}
 	w.config = config
 
@@ -244,6 +246,29 @@ end
 
 local cases: { Case } = {
 	{
+		name = "run controller: worn equipment refuses the extraction request and the commit; the run goes on",
+		run = function(subject)
+			local w = newWorld(subject)
+			startRun(w, P1)
+			w.give(P1, "Wood", 3)
+			w.inRange[P1] = true
+			w.worn[P1] = 1
+			expect(w.controller:requestExtract(P1).code == "worn_at_extract", "request refused")
+			expect(w.controller:info(P1).channelEndsAt == nil, "no channel")
+			w.worn[P1] = 0
+			w.advance(2)
+			expect(w.controller:requestExtract(P1).ok, "accepted without equipment")
+			w.worn[P1] = 1 -- put on during the channel
+			w.advance(6)
+			expect(w.count("extracted") == 0 and w.count("extract_cancelled") == 1, "commit refused")
+			expect(w.controller:info(P1).state == "Deployed", "the run goes on")
+			expect(w.inv[P1].Wood == 3, "nothing moved")
+			w.worn[P1] = 0
+			w.extractFully(P1)
+			expect(w.count("extracted") == 1, "extracts after taking it off")
+		end,
+	},
+	{
 		name = "the shipped flag defaults to off and the config is frozen",
 		run = function(subject)
 			expect(subject.ExpeditionConfig.ENABLED == false)
@@ -294,6 +319,18 @@ local cases: { Case } = {
 			w.advance(2)
 			expect(w.controller:start(P1).code == "already_running")
 			expect(w.controller:runCount() == 1)
+		end,
+	},
+	{
+		name = "with CARRY_GEAR (a realm) gear and worn pieces do not block a start; extraction refuses worn",
+		run = function(subject)
+			local w = newWorld(subject)
+			w.config.CARRY_GEAR = true
+			w.give(P1, "Wood", 1)
+			w.worn[P1] = 1
+			expect(w.controller:start(P1).ok)
+			w.advance(2)
+			expect(w.controller:requestExtract(P1).code == "worn_at_extract")
 		end,
 	},
 	{
@@ -634,6 +671,141 @@ local cases: { Case } = {
 				expect(sameCounts(w.sum(P1), before))
 				expect(w.inv[P1].OldSword == 1 and w.inv[P1].StoneAxe == 1 and w.inv[P1].StonePickaxe == 1)
 			end
+		end,
+	},
+	{
+		name = "abort: ten unharmed seconds end the run once, nothing reaches the stash and no timer stays",
+		run = function(subject)
+			expect(subject.ExpeditionConfig.ABORT_CHANNEL_SECONDS == 10)
+			expect(subject.ExpeditionConfig.ABORT_DAMAGE_LOCK_SECONDS == 10)
+			local w = newWorld(subject)
+			startRun(w, P1)
+			w.give(P1, "Wood", 5)
+			expect(w.controller:requestAbort(P1).ok)
+			expect(w.controller:info(P1).abortEndsAt == w.now + 10)
+			w.advance(6)
+			expect(w.controller:requestAbort(P1).ok, "repeating is accepted")
+			expect(w.count("abort_started") == 1, "but restarts nothing")
+			w.advance(3.9)
+			expect(w.count("aborted") == 0 and w.controller:info(P1) ~= nil, "not early")
+			w.advance(0.1)
+			expect(w.count("aborted") == 1 and w.controller:info(P1) == nil, "on time")
+			expect(w.realStash:count() == 0, "the ledger never reaches the stash")
+			expect(w.pendingTimers() == 0, "no timer left")
+			expect(w.controller:requestExtract(P1).code == "no_run", "no extraction after the commit")
+			expect(w.controller:requestAbort(P1).code == "no_run")
+			expect(w.controller:markDead(P1).code == "no_run", "a later death reports nothing")
+			w.advance(4000)
+			expect(w.count("aborted") == 1 and w.count("dead") == 0 and #w.killed == 0)
+		end,
+	},
+	{
+		name = "abort: damage cancels it and locks it for ten seconds",
+		run = function(subject)
+			local w = newWorld(subject)
+			startRun(w, P1)
+			expect(w.controller:requestAbort(P1).ok)
+			w.advance(9)
+			w.controller:noteDamage(P1)
+			expect(w.count("abort_cancelled") == 1 and w.notes[#w.notes].data.reason == "damage")
+			expect(w.controller:info(P1).abortEndsAt == nil)
+			w.advance(9.9)
+			expect(w.controller:requestAbort(P1).code == "in_combat", "still locked")
+			expect(w.count("aborted") == 0, "the old channel never commits")
+			w.advance(0.1)
+			expect(w.controller:requestAbort(P1).ok, "unlocked after ten seconds")
+			w.controller:noteDamage(P2)
+			w.advance(10)
+			expect(w.count("aborted") == 1, "damage of another player does not matter")
+		end,
+	},
+	{
+		name = "abort: a cancel keeps the run and a new channel takes the full time",
+		run = function(subject)
+			local w = newWorld(subject)
+			startRun(w, P1)
+			w.controller:cancelAbort(P1)
+			expect(w.count("abort_cancelled") == 0, "nothing to cancel")
+			expect(w.controller:requestAbort(P1).ok)
+			w.advance(9)
+			w.controller:cancelAbort(P1)
+			w.controller:cancelAbort(P1)
+			expect(w.count("abort_cancelled") == 1)
+			expect(w.controller:requestAbort(P1).ok, "allowed again at once")
+			w.advance(9.9)
+			expect(w.count("aborted") == 0 and w.controller:info(P1) ~= nil)
+			w.advance(0.1)
+			expect(w.count("aborted") == 1)
+		end,
+	},
+	{
+		name = "abort: death, leave and the run timeout end the channel without an abort",
+		run = function(subject)
+			for _, ending in ipairs({ "death", "leave", "timeout", "unseen death", "probe error" }) do
+				local w = newWorld(subject)
+				startRun(w, P1)
+				if ending == "timeout" then
+					w.advance(3590)
+				end
+				expect(w.controller:requestAbort(P1).ok, ending)
+				w.advance(5)
+				if ending == "death" then
+					w.controller:markDead(P1)
+				elseif ending == "leave" then
+					w.controller:onLeave(P1)
+				elseif ending == "unseen death" then
+					w.alive[P1] = false
+				elseif ending == "probe error" then
+					w.aliveThrows = true
+				end
+				w.advance(20)
+				expect(w.count("aborted") == 0, ending .. ": no abort")
+				if ending == "unseen death" or ending == "probe error" then
+					expect(w.count("abort_cancelled") == 1 and w.controller:info(P1) ~= nil, ending)
+				else
+					expect(w.controller:info(P1) == nil and w.pendingTimers() == 0, ending)
+				end
+			end
+		end,
+	},
+	{
+		name = "abort: a channel never commits a later run of the same player",
+		run = function(subject)
+			local w = newWorld(subject)
+			startRun(w, P1)
+			expect(w.controller:requestAbort(P1).ok)
+			w.advance(5)
+			w.controller:markDead(P1)
+			startRun(w, P1)
+			w.advance(20)
+			expect(w.count("aborted") == 0 and w.controller:info(P1) ~= nil)
+			expect(w.controller:requestAbort(P1).ok, "damage of the old run does not lock the new one")
+		end,
+	},
+	{
+		name = "abort and extraction exclude each other; no run, death and a pending grant refuse",
+		run = function(subject)
+			local w = newWorld(subject)
+			expect(w.controller:requestAbort(P1).code == "no_run")
+			startRun(w, P1)
+			w.give(P1, "Wood", 2)
+			w.alive[P1] = false
+			expect(w.controller:requestAbort(P1).code == "dead")
+			w.alive[P1] = true
+			expect(w.controller:requestAbort(P1).ok)
+			expect(w.controller:requestExtract(P1).code == "aborting")
+			w.controller:cancelAbort(P1)
+			w.advance(2)
+			w.grantMode = "unknown"
+			expect(w.controller:requestExtract(P1).ok)
+			expect(w.controller:requestAbort(P1).code == "channelling")
+			w.advance(6)
+			expect(w.count("extract_pending") == 1)
+			expect(w.controller:requestAbort(P1).code == "grant_pending", "the loot may have landed already")
+			w.grantMode = "real"
+			w.advance(2)
+			expect(w.controller:requestExtract(P1).ok)
+			expect(w.count("extracted") == 1 and w.realStash:totals(P1).Wood == 2)
 		end,
 	},
 }

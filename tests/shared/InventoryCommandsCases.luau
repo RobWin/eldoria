@@ -1266,7 +1266,9 @@ local cases: { Case } = {
 			local remotes = 0
 			for _, path in ipairs(s.listAll("src")) do
 				local text = s.read(path)
-				remotes += count(text, 'Instance.new("RemoteEvent")')
+				if not string.find(path, "NavigationPartyServer", 1, true) then -- counted by NavigationCases
+					remotes += count(text, 'Instance.new("RemoteEvent")')
+				end
 				remotes += count(text, 'Instance.new("RemoteFunction")')
 				remotes += count(text, 'Instance.new("UnreliableRemoteEvent")')
 				if
@@ -1277,8 +1279,9 @@ local cases: { Case } = {
 					expect(not string.find(text, "EquipmentOwner.new(", 1, true), path .. " builds the owner")
 				end
 			end
-			-- 4: the weather slice removed WeatherChanged and #2 added the one creation helper in EldoriaSettlement.
-			expect(remotes == 4, "remote count stays 4, got " .. remotes)
+			-- 5: the weather slice removed WeatherChanged, #2 added the one creation helper in
+			-- EldoriaSettlement and the realm exit added its one intent remote in ExpeditionWorld.
+			expect(remotes == 5, "remote count stays 5, got " .. remotes)
 			expect(count(port, "Port.add(") == 2, "Port.add( exactly twice")
 			local _, subs = string.gsub(port, 'on%("inventory:changed"', "")
 			expect(subs == 1, "one inventory:changed subscription")

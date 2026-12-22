@@ -1,0 +1,360 @@
+--!strict
+-- Tests for src/server/RealmPlan.luau (pure): the acceptance rules of a realm's fixed layout.
+type Case = { name: string, run: (any) -> () }
+
+local function expect(condition: any, message: string?)
+	assert(condition, message or "expectation failed")
+end
+
+local function dist(a: any, b: any): number
+	return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
+end
+
+-- 100 marker clusters ("villages") on a 16000 x 16000 map, three containers each.
+local function villages(): { any }
+	local out = {}
+	for i = 0, 9 do
+		for j = 0, 9 do
+			local x, z = -7000 + i * 1500 + (j % 3) * 90, -7000 + j * 1500 + (i % 4) * 70
+			for k = 0, 2 do
+				table.insert(out, { x = x + k * 200, y = 10, z = z + (k % 2) * 190 })
+			end
+		end
+	end
+	return out
+end
+
+local function probes(options: any?): any
+	local o = options or {}
+	return {
+		terrainAt = function(x: number, z: number): number?
+			if o.water and o.water(x, z) then
+				return nil
+			end
+			return if o.height then o.height(x, z) else 10
+		end,
+		firstSolidIsTerrain = function(x: number, z: number): boolean
+			return not (o.covered and o.covered(x, z))
+		end,
+	}
+end
+
+local function input(options: any?): any
+	local base = { containers = villages(), starts = {}, camps = {}, extraction = {} }
+	for key, value in pairs(options or {}) do
+		base[key] = value
+	end
+	return base
+end
+
+local cases: { Case } = {
+	{
+		name = "realmplan starts: twenty fixed points, apart from each other and away from every camp",
+		run = function(p)
+			local plan = p.build(input(), probes())
+			expect(#plan.starts == 20, "starts " .. #plan.starts)
+			for i, start in ipairs(plan.starts) do
+				expect(start.y == 10, "ground height")
+				for j = i + 1, #plan.starts do
+					expect(dist(start, plan.starts[j]) >= p.START_SPACING, "starts too close")
+				end
+				for _, camp in ipairs(plan.camps) do
+					expect(dist(start, camp) >= p.SAFE_RADIUS, "start next to a camp")
+					for _, spawn in ipairs(camp.spawns) do
+						expect(dist(start, spawn) >= 150, "start next to an enemy")
+					end
+				end
+			end
+		end,
+	},
+	{
+		name = "realmplan camps: every start has guarded loot and a boss in reach",
+		run = function(p)
+			local plan = p.build(input(), probes())
+			for _, start in ipairs(plan.starts) do
+				local camps, bosses = 0, 0
+				for _, camp in ipairs(plan.camps) do
+					if dist(start, camp) <= p.LOOT_RADIUS then
+						camps += 1
+						bosses += if camp.boss then 1 else 0
+					end
+				end
+				expect(
+					camps >= p.MIN_CAMPS_PER_START and bosses >= 1,
+					camps .. " camps, " .. bosses .. " bosses"
+				)
+			end
+			for _, camp in ipairs(plan.camps) do
+				expect(#camp.spawns >= 1 and #camp.spawns <= p.MAX_SPAWNS, "enemy places")
+				expect(#camp.containers >= 1, "a camp guards at least one container")
+			end
+		end,
+	},
+	{
+		name = "realmplan extraction: every start has two points at a fair distance, none next to a camp",
+		run = function(p)
+			local plan = p.build(input(), probes())
+			for _, start in ipairs(plan.starts) do
+				local near = 0
+				for _, point in ipairs(plan.extraction) do
+					local d = dist(start, point)
+					expect(d >= p.EXTRACT_MIN / 2, "extraction on top of a start")
+					if d >= p.EXTRACT_MIN and d <= p.EXTRACT_MAX then
+						near += 1
+					end
+				end
+				expect(near >= 2, "extraction points in reach: " .. near)
+			end
+			for _, point in ipairs(plan.extraction) do
+				for _, camp in ipairs(plan.camps) do
+					expect(dist(point, camp) >= p.EXTRACT_CLEARANCE, "extraction inside a camp")
+				end
+			end
+			expect(#plan.problems == 0, table.concat(plan.problems, "; "))
+		end,
+	},
+	{
+		name = "realmplan is predefined: same map, same plan, whatever the order of the markers",
+		run = function(p)
+			local shuffled = villages()
+			for i = 1, math.floor(#shuffled / 2) do
+				local j = #shuffled - i + 1
+				shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
+			end
+			local a = p.build(input(), probes())
+			local b = p.build(input({ containers = shuffled }), probes())
+			for _, key in ipairs({ "starts", "camps", "extraction" }) do
+				expect(#a[key] == #b[key], key .. " count")
+				for i, point in ipairs(a[key]) do
+					expect(point.x == b[key][i].x and point.z == b[key][i].z, key .. " differ")
+				end
+			end
+		end,
+	},
+	{
+		name = "realmplan ground: no start, enemy or extraction in water, on a slope or under a roof",
+		run = function(p)
+			local bad = {
+				water = function(x: number, _z: number): boolean
+					return x > 2000 and x < 2600
+				end,
+				covered = function(_x: number, z: number): boolean
+					return z > 0 and z < 500
+				end,
+				height = function(x: number, _z: number): number
+					return if x < -4000 then -x * 1.5 else 10
+				end,
+			}
+			local plan = p.build(input(), probes(bad))
+			expect(#plan.starts >= 8, "enough usable ground is left")
+			local function check(point: any, what: string)
+				expect(not bad.water(point.x, point.z), what .. " in water")
+				expect(not bad.covered(point.x, point.z), what .. " under a roof")
+			end
+			for _, start in ipairs(plan.starts) do
+				check(start, "start")
+				expect(start.x >= -4010, "start on a slope")
+			end
+			for _, point in ipairs(plan.extraction) do
+				check(point, "extraction")
+			end
+			for _, camp in ipairs(plan.camps) do
+				for _, spawn in ipairs(camp.spawns) do
+					check(spawn, "enemy")
+				end
+			end
+		end,
+	},
+	{
+		name = "realmplan extraction: a river across the direct way is avoided when a dry way exists",
+		run = function(p)
+			-- An endless river; both sides are playable.
+			local river = function(x: number, _z: number): boolean
+				return x > 100 and x < 900
+			end
+			local plan = p.build(input(), probes({ water = river }))
+			for _, start in ipairs(plan.starts) do
+				local dry = false
+				for _, point in ipairs(plan.extraction) do
+					local d = dist(start, point)
+					if d <= p.EXTRACT_MAX and (start.x < 500) == (point.x < 500) then
+						dry = true
+					end
+				end
+				expect(dry, "no extraction point on the player's side")
+			end
+		end,
+	},
+	{
+		name = "realmplan authored markers win: starts and camps as placed, extraction points kept",
+		run = function(p)
+			local plan = p.build(
+				input({
+					starts = { { x = 50, y = 1, z = 60 }, { x = 5000, y = 1, z = 5000 } },
+					camps = { { x = 900, y = 1, z = 60, boss = true } },
+					extraction = { { x = 1600, y = 7, z = 60 } },
+				}),
+				probes()
+			)
+			expect(#plan.starts == 2 and plan.starts[1].x == 50 and plan.starts[1].z == 60)
+			expect(#plan.camps == 1 and plan.camps[1].x == 900 and plan.camps[1].boss)
+			local kept = false
+			for _, point in ipairs(plan.extraction) do
+				kept = kept or (point.x == 1600 and point.z == 60 and point.authored == true)
+			end
+			expect(kept, "authored extraction point")
+		end,
+	},
+	{
+		name = "realmplan authored start in danger is reported, not silently moved",
+		run = function(p)
+			local plan = p.build(
+				input({ starts = { { x = 50, y = 1, z = 60 } }, camps = { { x = 90, y = 1, z = 60 } } }),
+				probes()
+			)
+			expect(#plan.starts == 1 and plan.starts[1].x == 50)
+			expect(#plan.problems >= 1, "a problem is reported")
+		end,
+	},
+	{
+		name = "realmplan empty or unusable map: an empty plan, no error, bounded probing",
+		run = function(p)
+			local empty = p.build({ containers = {}, starts = {}, camps = {}, extraction = {} }, probes())
+			expect(#empty.starts == 0 and #empty.camps == 0 and #empty.extraction == 0)
+			local calls = 0
+			local none = p.build(input(), {
+				terrainAt = function(_x: number, _z: number): number?
+					calls += 1
+					return nil
+				end,
+				firstSolidIsTerrain = function(_x: number, _z: number): boolean
+					return false
+				end,
+			})
+			expect(#none.starts == 0 and #none.camps == 0)
+			expect(calls <= 20000, "probes: " .. calls)
+		end,
+	},
+	{
+		name = "realmplan fallback starts: used only when none can be computed, camps near them are dropped",
+		run = function(p)
+			-- One village only: too few camps around any ring point for a computed start.
+			local one = { { x = 0, y = 10, z = 0 }, { x = 1000, y = 10, z = 0 } }
+			local fallback = { { x = 100, y = 0, z = 0 }, { x = 600, y = 0, z = 0 } }
+			local plan = p.build(input({ containers = { one[1] }, fallbackStarts = fallback }), probes())
+			expect(#plan.starts == 2, "fallback starts " .. #plan.starts)
+			expect(plan.starts[1].y == 10, "ground height, not the marker's")
+			expect(#plan.camps == 0, "the only camp is closer than the safe radius")
+			local far = p.build(
+				input({ containers = { one[2] }, fallbackStarts = { { x = 400, y = 0, z = 0 } } }),
+				probes()
+			)
+			expect(#far.starts == 1 and #far.camps == 1 and far.camps[1].boss, "a camp around the fallback")
+			expect(#far.extraction >= 1, "and a way out")
+			local normal = p.build(input({ fallbackStarts = fallback }), probes())
+			expect(#normal.starts == p.START_COUNT, "computed starts win")
+		end,
+	},
+	{
+		name = "realmplan containers keep their marker instance",
+		run = function(p)
+			local containers = villages()
+			for index, container in ipairs(containers) do
+				container.instance = "marker" .. index
+			end
+			local plan = p.build(input({ containers = containers }), probes())
+			expect(#plan.camps > 0, "camps")
+			for _, camp in ipairs(plan.camps) do
+				for _, container in ipairs(camp.containers) do
+					expect(type(container.instance) == "string", "instance carried")
+				end
+			end
+		end,
+	},
+	{
+		name = "realmplan problems: too few starts, no camps, a camp without enemy places, a wet start",
+		run = function(p)
+			local function has(plan: any, text: string): boolean
+				for _, problem in ipairs(plan.problems) do
+					if string.find(problem, text, 1, true) then
+						return true
+					end
+				end
+				return false
+			end
+			local empty = p.build({ containers = {}, starts = {}, camps = {}, extraction = {} }, probes())
+			expect(has(empty, "only 0 of 20 starts"), "few starts")
+			expect(has(empty, "no camps"), "no camps")
+			local wet = function(x: number, _z: number): boolean
+				return x > 4000
+			end
+			local plan = p.build(
+				input({
+					starts = { { x = 5000, y = 1, z = 0 } },
+					camps = { { x = 6000, y = 1, z = 0 } },
+				}),
+				probes({ water = wet })
+			)
+			expect(has(plan, "no dry terrain"), "wet authored start")
+			expect(has(plan, "no enemy place"), "camp without spawns")
+			expect(not has(plan, "only 1 of 20"), "authored starts may be few")
+		end,
+	},
+	{
+		name = "realmplan problems: a nearest extraction point across water is reported in one line",
+		run = function(p)
+			local function lines(water: ((number, number) -> boolean)?): { string }
+				local plan = p.build(
+					input({
+						starts = { { x = 0, y = 1, z = 0 }, { x = 0, y = 1, z = 50 } },
+						camps = { { x = 0, y = 1, z = 800 } },
+						extraction = { { x = 600, y = 10, z = 0 } },
+					}),
+					probes({ water = water })
+				)
+				local out = {}
+				for _, problem in ipairs(plan.problems) do
+					if string.find(problem, "nearest extraction point", 1, true) then
+						table.insert(out, problem)
+					end
+				end
+				return out
+			end
+			local wet = lines(function(x: number, _z: number): boolean
+				return x > 100 and x < 500
+			end)
+			expect(#wet == 1, "one aggregated line: " .. #wet)
+			expect(string.find(wet[1], "2 starts", 1, true) ~= nil, wet[1])
+			expect(string.find(wet[1], "(0, 0)", 1, true) ~= nil, "names one of them: " .. wet[1])
+			expect(#lines(nil) == 0, "dry ways: nothing to report")
+		end,
+	},
+	{
+		name = "realmplan cliffs: a steep wall is no way out, a gentle slope is",
+		run = function(p)
+			local start = { x = 0, y = 10, z = 0 }
+			local authored = { x = 1600, y = 10, z = 0 }
+			local function sameSide(height: (number, number) -> number): number
+				local plan = p.build(
+					input({ starts = { start }, extraction = { authored } }),
+					probes({ height = height })
+				)
+				local added = 0
+				for _, point in ipairs(plan.extraction) do
+					added += if point.authored then 0 else 1
+				end
+				return added
+			end
+			local cliff = sameSide(function(x: number, _z: number): number
+				return if x > 800 then 200 else 10
+			end)
+			expect(cliff == p.EXTRACT_PER_START, "the point behind the wall does not count: " .. cliff)
+			local slope = sameSide(function(x: number, _z: number): number
+				return 10 + 0.5 * math.abs(x)
+			end)
+			expect(slope == p.EXTRACT_PER_START - 1, "a slope is walkable: " .. slope)
+		end,
+	},
+}
+
+return cases

@@ -68,6 +68,56 @@ local function newStore(s: any, api: any): any
 	return api.newStore(SALT, s.items.Get)
 end
 
+-- A store with a fake live inventory: inv is the projection.
+local function newWorld(s: any, api: any, salt: number): any
+	local w: any = { inv = {}, player = {}, newRolls = 0 }
+	w.store = api.newStore(salt, s.items.Get, {
+		projection = function()
+			return table.clone(w.inv)
+		end,
+		userId = function()
+			return USER
+		end,
+		announce = function()
+			w.newRolls += 1
+		end,
+	})
+	function w.set(inv: any)
+		w.inv = inv
+		w.store.align(w.player)
+	end
+	function w.find(itemId: string, n: number)
+		w.store.found(w.player, function()
+			w.inv[itemId] = (w.inv[itemId] or 0) + n
+		end)
+	end
+	function w.stash(itemId: string, n: number)
+		w.store.stashRemoval(w.player, itemId, function()
+			local left = w.inv[itemId] - n
+			w.inv[itemId] = if left > 0 then left else nil
+		end)
+	end
+	function w.unstashTo(itemId: string, n: number)
+		w.store.stashGrant(w.player, itemId, n, function()
+			w.inv[itemId] = (w.inv[itemId] or 0) + n
+		end)
+	end
+	function w.hit(itemId: string)
+		w.store.wearHit({ attacker = w.player, weapon = itemId, source = "melee", damage = 1 })
+	end
+	return w
+end
+
+local function looks(list: { any }): { string }
+	local out = {}
+	for _, record in ipairs(list) do
+		local durability = if record.condition then record.condition.durability else record.durability
+		table.insert(out, record.rarity .. "/" .. record.damageRoll .. "/" .. durability)
+	end
+	table.sort(out)
+	return out
+end
+
 local function derive(s: any, api: any, itemId: string, k: number): any
 	local record, code = api.deriveRecord(s.defs.byId[itemId], s.items.Get(itemId), SALT, USER, k)
 	check(record, itemId .. ": " .. tostring(code))
@@ -130,6 +180,201 @@ local function swing(s: any, resolver: any, seen: { any }?): any
 end
 
 local cases: { Case } = {
+	{
+		name = "weapon records travel: another server with another salt gets the same rarity, roll and durability",
+		run = function(s)
+			local api = newApi(s)
+			local realm = newWorld(s, api, SALT)
+			realm.set({ [DAGGER] = 3 })
+			realm.store.swing(realm.player, DAGGER)
+			realm.hit(DAGGER)
+			realm.stash(DAGGER, 3)
+			local sent = realm.store.exportStash(realm.player)
+			eq(#sent[DAGGER], 3, "three entries")
+			local hub = newWorld(s, api, SALT + 1)
+			hub.store.importStash(hub.player, sent)
+			check(deepEqual(hub.store.exportStash(hub.player), sent), "same values, in the same order")
+			hub.unstashTo(DAGGER, 3)
+			check(
+				deepEqual(
+					looks(hub.store.recordsFor(hub.player, DAGGER)),
+					looks({
+						sent[DAGGER][1],
+						sent[DAGGER][2],
+						sent[DAGGER][3],
+					})
+				),
+				"they are the held weapons now"
+			)
+
+			-- Bad entries are dropped, never fatal: that unit rolls fresh.
+			local def = s.items.Get(DAGGER)
+			local good = { rarity = "Rare", damageRoll = def.Damage, durability = 0 }
+			local bad = newWorld(s, api, SALT)
+			local function changed(key: string, value: any): any
+				local entry = table.clone(good) :: any
+				entry[key] = value
+				return entry
+			end
+			bad.store.importStash(
+				bad.player,
+				{
+					[DAGGER] = {
+						changed("rarity", "Mythic"),
+						changed("damageRoll", def.Damage * 3),
+						changed("damageRoll", "13"),
+						changed("durability", -1),
+						changed("durability", 100000),
+						changed("durability", 0.5),
+						"junk",
+						good,
+					},
+					IronSword = { good },
+					SpearHuman = "junk",
+				} :: any
+			)
+			eq(#bad.store.stashFor(bad.player, DAGGER), 1, "only the valid entry")
+			eq(#bad.store.stashFor(bad.player, "IronSword"), 0, "legacy tools have none")
+			bad.store.importStash(bad.player, "junk")
+			local many = {}
+			for i = 1, 200 do
+				many[i] = good
+			end
+			bad.store.importStash(bad.player, { [DAGGER] = many })
+			eq(#bad.store.stashFor(bad.player, DAGGER), s.instances.MAX_IMPORT_PER_PLAYER, "bounded")
+		end,
+	},
+	{
+		name = "weapon records: a broken sword stays lost in loose, a new find is new",
+		run = function(s)
+			local api = newApi(s)
+			local w = newWorld(s, api, SALT)
+			w.set({ [DAGGER] = 1 })
+			local first = w.store.recordsFor(w.player, DAGGER)[1]
+			first.condition.durability = 0
+			w.set({})
+			w.find(DAGGER, 1)
+			local second = w.store.recordsFor(w.player, DAGGER)[1]
+			check(second ~= first and second.uid ~= first.uid, "a new record")
+			eq(second.condition.durability, second.condition.maxDurability, "unworn")
+			w.inv[DAGGER] = 2 -- the dropped one is picked up again: no hint
+			w.store.align(w.player)
+			eq(w.store.recordsFor(w.player, DAGGER)[1], first, "the broken one is still broken")
+			eq(w.store.bestFor(w.player, DAGGER), second, "unbroken before broken, whatever the rarity")
+		end,
+	},
+	{
+		name = "weapon records: remove and add in the same frame still gives a new find a new record",
+		run = function(s)
+			local api = newApi(s)
+			local w = newWorld(s, api, SALT)
+			w.set({ [DAGGER] = 1 })
+			local first = w.store.recordsFor(w.player, DAGGER)[1]
+			w.inv[DAGGER] = nil -- removed, the deferred sync never ran
+			w.find(DAGGER, 1)
+			local now = w.store.recordsFor(w.player, DAGGER)
+			eq(#now, 1, "one unit, one record")
+			check(now[1] ~= first, "not the removed one")
+			w.set({ [DAGGER] = 2 })
+			eq(w.store.recordsFor(w.player, DAGGER)[1], first, "which is still retaken without the hint")
+
+			-- A grant that raises clears the hint and the error reaches the caller.
+			w.set({ [DAGGER] = 1 })
+			check(not pcall(w.store.found, w.player, function()
+				error("boom")
+			end), "raised")
+			local dropped = #w.store.recordsFor(w.player, DAGGER)
+			w.set({ [DAGGER] = dropped + 1 })
+			eq(w.newRolls, 2, "back from loose, not rolled")
+		end,
+	},
+	{
+		name = "weapon records: two swords keep both rolls through the stash, the worst leaves first",
+		run = function(s)
+			local api = newApi(s)
+			local w = newWorld(s, api, SALT)
+			w.set({ [DAGGER] = 2 })
+			local records = w.store.recordsFor(w.player, DAGGER)
+			local best = api.best(records)
+			w.stash(DAGGER, 1)
+			eq(w.store.bestFor(w.player, DAGGER), best, "the best stays in the hand")
+			w.stash(DAGGER, 1)
+			eq(#w.store.stashFor(w.player, DAGGER), 2, "both stashed")
+			eq(w.store.stashFor(w.player, DAGGER)[2], best, "newest last")
+
+			-- A refused grant leaves the stash as it was; a partial one takes exactly the newest.
+			local before = w.store.stashFor(w.player, DAGGER)
+			w.store.stashGrant(w.player, DAGGER, 2, function() end)
+			check(deepEqual(w.store.stashFor(w.player, DAGGER), before), "undone")
+			eq(#w.store.recordsFor(w.player, DAGGER), 0, "nothing held")
+			w.store.stashGrant(w.player, DAGGER, 2, function()
+				w.inv[DAGGER] = 1
+			end)
+			eq(w.store.recordsFor(w.player, DAGGER)[1], best, "the newest arrived")
+			eq(#w.store.stashFor(w.player, DAGGER), 1, "the other one waits")
+			w.store.unstash(w.player, DAGGER, 1)
+			eq(#w.store.stashFor(w.player, DAGGER), 0, "gone as a bag")
+			w.set({ [DAGGER] = 2 })
+			eq(#w.store.recordsFor(w.player, DAGGER), 2, "and retaken from it")
+		end,
+	},
+	{
+		name = "weapon wear: each landed melee hit wears the swung record, notices at 25 % and at zero",
+		run = function(s)
+			local api = newApi(s)
+			local w = newWorld(s, api, SALT)
+			w.set({ [DAGGER] = 1 })
+			local record = w.store.swing(w.player, DAGGER)
+			local max = record.condition.maxDurability
+			local def = s.items.Get(DAGGER)
+			local full = api.resolve(record, def).damage
+			local ctx = { attacker = w.player, weapon = DAGGER, source = "melee", damage = 9 }
+			for _, change in
+				ipairs({
+					{ source = "bow" },
+					{ weapon = "SpearHuman" },
+					{ damage = 0 },
+					{ attacker = {} },
+				} :: { any })
+			do
+				local other = table.clone(ctx) :: any
+				for key, value in pairs(change) do
+					other[key] = value
+				end
+				w.store.wearHit(other)
+			end
+			eq(record.condition.durability, max, "none of these wears")
+			local notices = {}
+			for _ = 1, max + 3 do
+				local notice = w.store.wearHit(ctx)
+				if notice then
+					table.insert(notices, notice .. "@" .. record.condition.durability)
+				end
+			end
+			eq(#notices, 2, "once each")
+			eq(notices[1], "low@" .. math.floor(max * 0.25), "at a quarter")
+			eq(notices[2], "broken@0", "broken")
+			check(api.validate(record, def), "still a valid record")
+			eq(
+				api.resolve(record, def).damage,
+				math.max(1, math.floor(s.rules.scaledStat(record.damageRoll, record.rarity) * 0.5 + 0.5)),
+				"half"
+			)
+			check(api.resolve(record, def).damage < full, "weaker, never destroyed")
+			-- A swing without a record forgets the old one.
+			eq(w.store.swing(w.player, "IronSword"), nil, "no record")
+			eq(
+				(w.store.wearHit({ attacker = w.player, weapon = "IronSword", source = "melee", damage = 1 })),
+				nil,
+				"nothing"
+			)
+			check(
+				api.describe(record, def)
+					:find("damage " .. api.resolve(record, def).damage .. ", 0/" .. max, 1, true),
+				"text"
+			)
+		end,
+	},
 	{
 		name = "weapon instances weights: the ordinary table is valid, mutations are rejected and never reach the roller",
 		run = function(s)
@@ -366,7 +611,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapon instances store: drop, retake, death and respawn cannot reroll; the highest k leaves first",
+		name = "weapon instances store: drop, retake and death cannot reroll; the worst leaves first",
 		run = function(s)
 			local api = newApi(s)
 			local store = newStore(s, api)
@@ -381,15 +626,21 @@ local cases: { Case } = {
 			for k, record in ipairs(five) do
 				check(deepEqual(record, derive(s, api, DAGGER, k)), "record " .. k .. " is derived")
 			end
+			local best = api.best(five)
 			local one = own(1)
 			eq(#one, 1, "dropped to one")
-			eq(one[1], five[1], "k = 1 is untouched")
+			eq(one[1], best, "the best stays")
 			check(deepEqual(own(5), five), "retake gives the same records")
 			eq(#own(0), 0, "death")
 			check(deepEqual(own(5), five), "after death")
 			store.releasePlayer(player)
 			eq(#store.recordsFor(player, DAGGER), 0, "released")
-			check(deepEqual(own(5), five), "rejoin on the same server")
+			check(not deepEqual(own(5), five), "a rejoin rolls new numbers, never the same uid twice")
+			eq(
+				store.recordsFor(player, DAGGER)[1].uid,
+				"wi-" .. USER .. "-" .. DAGGER .. "-6",
+				"running number"
+			)
 			for _, junk in ipairs({ -3, 0 / 0, "5" } :: { any }) do
 				eq(#own(junk), 0, "junk count " .. tostring(junk))
 			end
@@ -402,6 +653,16 @@ local cases: { Case } = {
 			eq(#store.recordsFor(player, DAGGER), 0, "gone from the projection")
 			eq(#store.recordsFor(player, "SpearHuman"), 1, "kept")
 			eq(#store.recordsFor({}, "SpearHuman"), 0, "other players see nothing")
+
+			-- Loose is bounded, the oldest goes first.
+			local other = {}
+			store.ensureForOwned(other, USER, DAGGER, 1)
+			local oldest = store.recordsFor(other, DAGGER)[1]
+			store.ensureForOwned(other, USER, DAGGER, 0)
+			store.ensureForOwned(other, USER, "SpearHuman", s.instances.MAX_LOOSE_PER_PLAYER)
+			store.ensureForOwned(other, USER, "SpearHuman", 0)
+			store.ensureForOwned(other, USER, DAGGER, 1)
+			check(store.recordsFor(other, DAGGER)[1] ~= oldest, "pushed out")
 		end,
 	},
 	{
@@ -423,38 +684,20 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapon instances cap: 64 records per player, independent of the order; units beyond have none",
+		name = "weapon instances cap: 64 records per player; it refuses new ones and never evicts",
 		run = function(s)
 			local api = newApi(s)
-			local ids = { "SpearHuman", DAGGER, "AxeOrcCleaver" }
-			local counts = { SpearHuman = 30, [DAGGER] = 30, AxeOrcCleaver = 30 } :: { [string]: number }
-			local function run(order: { number }, detour: boolean): (any, any, any)
-				local store, player = newStore(s, api), {}
-				if detour then
-					store.ensureForOwned(player, USER, "SpearHuman", 64)
-				end
-				for _, i in ipairs(order) do
-					store.ensureForOwned(player, USER, ids[i], counts[ids[i]])
-				end
-				return {
-					store.recordsFor(player, ids[1]),
-					store.recordsFor(player, ids[2]),
-					store.recordsFor(player, ids[3]),
-				},
-					store,
-					player
-			end
-			local first, store, player = run({ 1, 2, 3 }, false)
-			eq(#first[3], 30, "AxeOrcCleaver sorts first")
-			eq(#first[2], 30, "dagger second")
-			eq(#first[1], 4, "the spear gets the rest")
-			check(deepEqual(first, (run({ 3, 1, 2 }, false))), "order 2")
-			check(deepEqual(first, (run({ 2, 3, 1 }, true))), "order 3 with a detour")
-			store.ensureForOwned(player, USER, DAGGER, 0)
-			eq(#store.recordsFor(player, "SpearHuman"), 30, "freed room is used again")
+			local store, player = newStore(s, api), {}
+			store.ensureForOwned(player, USER, "SpearHuman", 40)
+			local spears = store.recordsFor(player, "SpearHuman")
+			store.ensureForOwned(player, USER, DAGGER, 40)
+			eq(#store.recordsFor(player, DAGGER), 24, "only up to the cap")
+			check(deepEqual(store.recordsFor(player, "SpearHuman"), spears), "nothing evicted")
+			store.ensureForOwned(player, USER, "AxeOrcCleaver", 1)
+			eq(store.bestFor(player, "AxeOrcCleaver"), nil, "beyond the cap: definition damage")
+			store.ensureForOwned(player, USER, "SpearHuman", 0)
 			store.ensureForOwned(player, USER, "AxeOrcCleaver", 500)
-			eq(#store.recordsFor(player, "AxeOrcCleaver"), 64, "one item is capped")
-			eq(store.bestFor(player, "SpearHuman"), nil, "beyond the cap: definition damage")
+			eq(#store.recordsFor(player, "AxeOrcCleaver"), 40, "freed room is used again")
 		end,
 	},
 	{
@@ -559,15 +802,15 @@ local cases: { Case } = {
 			ordered(server, {
 				"if not SurvivorCorePort.startCombat() then",
 				"WeaponInstances.new({ itemRules = ItemRules, rows = WeaponDefs.rows })",
-				"local function ensureWeaponInstances(player, counts)",
+				"local function ensureWeaponInstances(player)",
 				"SurvivorCorePort.setWeaponResolver(function(player, _tool, _def, itemId)",
-				"weaponStore.bestFor(player, itemId)",
+				"weaponStore.swing(player, itemId)",
 				"local function syncInventory(player, force)",
-				"ensureWeaponInstances(player, inv)",
+				"ensureWeaponInstances(player)",
 				"Remotes.SyncInventory:FireClient(player, inv)",
 				"local function makeToolInstance(player, itemId)",
 				"if weaponRow and weaponStore and inventories[player] then",
-				"ensureWeaponInstances(player, SurvivorCorePort.projection(player))",
+				"ensureWeaponInstances(player)",
 				'tool:SetAttribute("Rarity", best and best.rarity)',
 				"tool.Parent = player.Backpack",
 				'getTooltipFunc.Name = "EldoriaGetWeaponTooltip"',
