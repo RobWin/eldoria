@@ -1467,6 +1467,13 @@ local runController = luau.load(fs.readFile("src/server/RunController.luau"), {
 	debugName = "RunController",
 	injectGlobals = true,
 })()
+transitSubject.RunController = runController
+transitSubject.ExpeditionRun = expeditionRun
+transitSubject.ExpeditionStash = expeditionStash
+transitSubject.ExpeditionConfig = expeditionConfig
+transitSubject.deathDrop = function(projection)
+	return survivorCoreAdapter.deathDrop(projection, survivorCoreAdapter.STARTER_TOOLS)
+end
 for _, case in ipairs(require("./shared/ExpeditionStashCases")) do
 	table.insert(suites, { case = case, subject = expeditionStash })
 end
@@ -1870,6 +1877,9 @@ for _, case in ipairs(require("./shared/WeaponInstancesCases")) do
 		},
 	})
 end
+
+-- The gear cases of TransitCases use the real weapon store and run controller.
+transitSubject.weapons = weaponInstances.new({ itemRules = itemRules, rows = weaponDefs.rows })
 
 -- Loot chest placement (pure, fake probes): no chest floats on a canopy, roof or slope.
 local chestPlacement = loadPure("src/shared/Eldoria/ChestPlacement.luau", "ChestPlacement")

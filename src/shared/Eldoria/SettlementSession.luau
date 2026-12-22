@@ -12,6 +12,11 @@
 	  keep(itemId) -> number (optional)             units of an item that must stay in the inventory
 	  lootReady(player) -> boolean (optional)       arrived loot may go into the inventory now
 	  notify(player, text, color) (optional)
+	  destroyTools(player, itemId) (optional)       no unit of the item is left after packing or a deposit
+	  order(basket) -> ids (optional)               delivery order of arrived loot; without it alphabetical
+	  importWeapons(player, weapons), exportWeapons(player), clearWeapons(player) (optional)
+	                                                the weapon records of the chest (the wiring's remove and
+	                                                grant move them with the units)
 	No port function may yield. Every port call runs under pcall.
 
 	Commit protocol
@@ -31,16 +36,20 @@
 	STUDIO_TEST_SECURED_ITEMS counts as secured, and ONLY while isStudio() is true. Everywhere else
 	every deposit is refused. A port with depositRule replaces that rule (the hub place, ADR 0024).
 
-	Extracted loot: import(player, stash, id, loot) stores the whole stash and remembers loot (a part of
-	it). As soon as the inventory is loaded and lootReady says so, those counts are withdrawn through the
+	Arrived loot: import(player, stash, id, extras) stores the whole stash and remembers extras.loot (a part
+	of it). As soon as the inventory is loaded and lootReady says so, those counts are withdrawn through the
 	same verified path, at most one stack per call and without the range and alive checks (the server
 	starts this, not the player). It is tried once per arrival; what cannot be moved stays in the chest.
 	deliverLoot(player) is the wiring's "something changed" call.
 
-	Travel (ADR 0024): freeze(player) hands out a copy of the content and refuses every request until
-	release(player, travelled). travelled = true empties the chest, because the content now belongs to
-	another server. import(player, stash, id) adds an arrived stash, at most once per id, also above
-	the capacity; during an operation or a freeze it waits for the end.
+	Travel (ADR 0024): freeze(player) first packs everything carried beyond keep(itemId) into the chest
+	(verified remove, then Settlement.import of exactly what disappeared), then hands out a copy of the
+	content with { loadout, weapons } and refuses every request until release(player, travelled).
+	travelled = true empties the chest, because the content now belongs to another server; false returns
+	the packed units to the backpack like arrived loot. If not everything can be removed, the departure is
+	refused and what was removed goes back the same way. import(player, stash, id) adds an arrived stash, at
+	most once per id (remembered for the whole section, not only in the ledger), also above the capacity;
+	during an operation or a freeze it waits for the end.
 
 	Lifetime: a section exists from join(player) to leave(player). It must not outlive the player: the
 	inventory reloads from the stored record on rejoin, so a kept stash would duplicate items.
@@ -184,6 +193,14 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		return copy
 	end
 
+	-- A materialised Tool goes with the last unit of its item.
+	local function sweepTools(player: any, itemId: string)
+		local left = readInventory(player) or {}
+		if (left[itemId] or 0) < 1 and port.destroyTools then
+			pcall(port.destroyTools, player, itemId)
+		end
+	end
+
 	-- Every operation returns (ok, code, lost?).
 	local function deposit(player: any, record: any, request: any, inventory: any): (boolean, string, any?)
 		local base = record.section
@@ -206,7 +223,9 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			return false, "unverified"
 		elseif moved == 0 then
 			return false, "remove-failed"
-		elseif moved == request.quantity then
+		end
+		sweepTools(player, request.itemId)
+		if moved == request.quantity then
 			record.section = plan.section
 			return true, "deposited"
 		end
@@ -481,13 +500,22 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		end
 		record.loot = nil -- taken first: nothing can deliver it a second time
 		record.busy = true
-		local ids: { string } = {}
 		local wanted = 0
-		for itemId, count in pairs(loot) do
-			table.insert(ids, itemId)
+		for _, count in pairs(loot) do
 			wanted += count
 		end
-		table.sort(ids)
+		-- The inventory's own order (large first) keeps the grid from fragmenting.
+		local ordered, ids = false, nil
+		if port.order then
+			ordered, ids = pcall(port.order, loot)
+		end
+		if not ordered or type(ids) ~= "table" then
+			ids = {}
+			for itemId in pairs(loot) do
+				table.insert(ids, itemId)
+			end
+			table.sort(ids)
+		end
 		for _, itemId in ipairs(ids) do
 			local ok, err = pcall(moveLoot, player, record, itemId, loot[itemId])
 			if not ok then
@@ -501,33 +529,49 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			moved += math.clamp((after[itemId] or 0) - (before[itemId] or 0), 0, loot[itemId])
 		end
 		if port.notify ~= nil and records[player] == record then
-			local text, color = "Your loot is in your backpack.", "green"
+			local text, color = "Your items are in your backpack.", "green"
 			if moved == 0 then
-				text, color = "Your loot is in the settlement chest.", "yellow"
+				text, color = "Your items are in the settlement chest.", "yellow"
 			elseif moved < wanted then
 				text, color =
-					"Part of your loot is in your backpack, the rest is in the settlement chest.", "yellow"
+					"Part of your items are in your backpack, the rest is in the settlement chest.", "yellow"
 			end
 			pcall(port.notify, player, text, color)
 		end
 	end
 
+	local function addLoot(record: any, itemId: string, count: number)
+		record.loot = record.loot or {}
+		record.loot[itemId] = (record.loot[itemId] or 0) + count
+	end
+
 	-- Applies waiting imports once nothing else holds the section.
-	local function applyImports(record: any)
+	local function applyImports(player: any, record: any)
 		if record.busy or record.frozen then
 			return
 		end
 		local pending = record.pending
 		record.pending = {}
 		for _, entry in ipairs(pending) do
+			-- The ledger forgets after 32 operations (loot delivery writes one per stack), so ids are kept here.
+			if record.imported[entry.id] then
+				continue
+			end
 			local result = settlement.import(record.section, entry.stash, entry.id, getItem)
 			if result.ok then
 				record.section = result.section
-				if entry.loot and not result.replayed then
-					record.loot = record.loot or {}
-					for itemId, count in pairs(entry.loot) do
+				record.imported[entry.id] = true
+				local extras = entry.extras
+				if extras and not result.replayed then
+					if extras.weapons and port.importWeapons then
+						local ok, err = pcall(port.importWeapons, player, extras.weapons)
+						if not ok then
+							warnText("weapon records not imported: " .. tostring(err))
+						end
+					end
+					for itemId, count in pairs(extras.loot or {}) do
 						if validInteger(count, 1, 1e9) and count <= (entry.stash[itemId] or 0) then
-							record.loot[itemId] = (record.loot[itemId] or 0) + count
+							addLoot(record, itemId, count)
 						end
 					end
 				end
@@ -539,9 +583,9 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 
 	-- Imports that waited, then the loot that came with them (which may queue further imports).
 	local function settle(player: any, record: any)
-		applyImports(record)
+		applyImports(player, record)
 		deliverLoot(player, record)
-		applyImports(record)
+		applyImports(player, record)
 	end
 
 	-- One client request: { kind = "deposit" | "withdraw" | "upgrade" | "refresh", opId,
@@ -601,14 +645,80 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 				frozen = false,
 				pending = {},
 				readyAt = -math.huge,
-				loot = nil, -- arrived loot that still has to reach the inventory
+				imported = {}, -- [id] = true for every applied import
+				departures = 0,
+				packed = nil, -- units taken out of the backpack for the running departure
+				loot = nil, -- arrived or returned units that still have to reach the inventory
 				lootOps = 0,
 			}
 		end
 	end
 
-	-- Copy of the content for a departure, or (nil, code). Nothing can change it until release.
-	function session.freeze(player: any): ({ [string]: number }?, string?)
+	-- Moves everything carried beyond the starter kit into the chest. Returns (packed, nil) or (nil, code);
+	-- with a code, whatever had already moved is marked for the way back into the backpack.
+	local function pack(player: any, record: any): ({ [string]: number }?, string?)
+		local inventory = readInventory(player)
+		if inventory == nil then
+			return nil, "not_ready"
+		end
+		local wanted: { [string]: number } = {}
+		local ids: { string } = {}
+		for itemId, count in pairs(inventory) do
+			local surplus = count - keepOf(itemId)
+			if surplus > 0 then
+				wanted[itemId] = surplus
+				table.insert(ids, itemId)
+			end
+		end
+		if #ids == 0 then
+			return {}, nil
+		end
+		table.sort(ids)
+		record.departures += 1
+		local id = "departure:" .. record.departures
+		-- Planned first: nothing is removed unless the chest can take all of it.
+		local plan = settlement.import(record.section, wanted, id, getItem)
+		if not plan.ok then
+			warnText("departure refused, the chest cannot take the backpack: " .. tostring(plan.reason))
+			return nil, "invalid"
+		end
+		local moved: { [string]: number } = {}
+		local short = false
+		for _, itemId in ipairs(ids) do
+			local n = observe("remove", -1, player, itemId, wanted[itemId])
+			if n == nil then
+				warnText("packing outcome unknown, not credited: " .. wanted[itemId] .. "x " .. itemId)
+			elseif n > 0 then
+				moved[itemId] = n
+			end
+			if n ~= wanted[itemId] then
+				short = true
+				break
+			end
+		end
+		if next(moved) then
+			local result = settlement.import(record.section, moved, id, getItem)
+			if not result.ok then
+				warnText("packed items could not be stored, lost: " .. tostring(result.reason))
+				return nil, "invalid"
+			end
+			record.section = result.section
+		end
+		for itemId in pairs(moved) do
+			sweepTools(player, itemId)
+		end
+		if short then
+			for itemId, n in pairs(moved) do
+				addLoot(record, itemId, n)
+			end
+			return nil, "not_removed"
+		end
+		return moved, nil
+	end
+
+	-- Copy of the content for a departure plus { loadout, weapons }, or (nil, code). Nothing can change the
+	-- content until release.
+	function session.freeze(player: any): ({ [string]: number }?, string?, any)
 		local record = records[player]
 		if record == nil then
 			return nil, "not_ready"
@@ -617,8 +727,26 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		elseif record.frozen then
 			return nil, "travelling"
 		end
+		record.busy = true
+		local ok, packed, code = pcall(pack, player, record)
+		record.busy = false
+		if not ok or packed == nil then
+			if not ok then
+				warnText("departure refused: " .. tostring(packed))
+			end
+			settle(player, record)
+			return nil, if ok then code else "not_ready"
+		end
 		record.frozen = true
-		return stashTotals(record.section), nil
+		record.packed = packed
+		local weapons = nil
+		if port.exportWeapons then
+			local exported, value = pcall(port.exportWeapons, player)
+			weapons = if exported then value else nil
+		end
+		return stashTotals(record.section),
+			nil,
+			{ loadout = if next(packed :: any) then table.clone(packed :: any) else nil, weapons = weapons }
 	end
 
 	function session.release(player: any, travelled: boolean)
@@ -633,26 +761,35 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			section.revision += 1
 			record.section = section
 			record.loot = nil -- it left with the chest
+			if port.clearWeapons then
+				pcall(port.clearWeapons, player)
+			end
+		else
+			for itemId, count in pairs(record.packed or {}) do
+				addLoot(record, itemId, count)
+			end
 		end
+		record.packed = nil
 		record.frozen = false
 		settle(player, record)
 	end
 
 	-- true = stored now or queued for the end of the running operation or freeze.
-	function session.import(
-		player: any,
-		stash: { [string]: number },
-		id: string,
-		loot: { [string]: number }?
-	): boolean
+	function session.import(player: any, stash: { [string]: number }, id: string, extras: any): boolean
 		local record = records[player]
 		if record == nil then
 			return false
 		end
-		table.insert(
-			record.pending,
-			{ stash = table.clone(stash), id = id, loot = if loot then table.clone(loot) else nil }
-		)
+		table.insert(record.pending, {
+			stash = table.clone(stash),
+			id = id,
+			extras = if extras
+				then {
+					loot = if extras.loot then table.clone(extras.loot) else nil,
+					weapons = extras.weapons,
+				}
+				else nil,
+		})
 		settle(player, record)
 		return true
 	end
@@ -662,7 +799,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		local record = records[player]
 		if record then
 			deliverLoot(player, record)
-			applyImports(record)
+			applyImports(player, record)
 		end
 	end
 

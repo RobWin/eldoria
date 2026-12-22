@@ -322,6 +322,18 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "with CARRY_GEAR (a realm) gear and worn pieces do not block a start; extraction refuses worn",
+		run = function(subject)
+			local w = newWorld(subject)
+			w.config.CARRY_GEAR = true
+			w.give(P1, "Wood", 1)
+			w.worn[P1] = 1
+			expect(w.controller:start(P1).ok)
+			w.advance(2)
+			expect(w.controller:requestExtract(P1).code == "worn_at_extract")
+		end,
+	},
+	{
 		name = "a missing starter tool does not block a start, only extra items do",
 		run = function(subject)
 			local w = newWorld(subject)

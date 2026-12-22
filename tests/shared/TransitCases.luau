@@ -9,6 +9,8 @@ local HUB = 88476492267325
 local ELVES = 125591122962083
 local USER = 7
 
+local SALT = 1234567
+
 local function eq(got: any, want: any, message: string)
 	assert(got == want, message .. ": got " .. tostring(got) .. ", want " .. tostring(want))
 end
@@ -183,30 +185,83 @@ local function newServer(ctx: any, w: any, placeId: number, serverId: string): a
 	return s
 end
 
+-- The delivery order port: alphabetical unless a test reverses it.
+local function harnessOrder(s: any, basket: any): { string }
+	local ids = {}
+	for id in pairs(basket) do
+		table.insert(ids, id)
+	end
+	table.sort(ids, function(a, b)
+		if s.reverse then
+			return a > b
+		end
+		return a < b
+	end)
+	return ids
+end
+
 local function newHub(ctx: any, w: any, serverId: string?): any
 	local s = newServer(ctx, w, HUB, serverId or "hub1")
 	s.inv = {}
 	s.grants = {} -- every grant call, "3xWood"
 	s.refuse = {} -- [itemId] = refusal code
+	s.store = ctx.weapons.newStore(SALT, ctx.items.Get, {
+		projection = function()
+			return table.clone(s.inv)
+		end,
+		userId = function()
+			return USER
+		end,
+	})
 	s.session = ctx.Session.new(ctx.Settlement, ctx.items.Get, {
 		projection = function()
 			return table.clone(s.inv)
 		end,
-		remove = function(_: any, id: string, n: number)
-			local left = (s.inv[id] or 0) - n
-			s.inv[id] = if left > 0 then left else nil
-			return true
+		remove = function(player: any, id: string, n: number)
+			return s.store.stashRemoval(player, id, function()
+				if s.stuck == id then
+					return false
+				end
+				local left = (s.inv[id] or 0) - n
+				s.inv[id] = if left > 0 then left else nil
+				return true
+			end)
 		end,
-		grant = function(_: any, id: string, n: number)
-			if s.onGrant then
-				s.onGrant()
-			end
-			table.insert(s.grants, n .. "x" .. id)
-			if s.refuse[id] then
-				return false, s.refuse[id]
-			end
-			s.inv[id] = (s.inv[id] or 0) + n
-			return true
+		order = function(basket: any)
+			return harnessOrder(s, basket)
+		end,
+		grant = function(player: any, id: string, n: number)
+			return s.store.stashGrant(player, id, n, function()
+				-- EldoriaServer's grant gate: closed while the player travels.
+				if s.transit.isTravelling(player) then
+					return false, "unavailable"
+				end
+				if s.onGrant then
+					s.onGrant()
+				end
+				table.insert(s.grants, n .. "x" .. id)
+				if s.refuse[id] then
+					return false, s.refuse[id]
+				end
+				local fits = math.min(n, s.room or n)
+				if fits <= 0 then
+					return false, "full"
+				end
+				if s.room then
+					s.room -= fits
+				end
+				s.inv[id] = (s.inv[id] or 0) + fits
+				return true, "ok"
+			end)
+		end,
+		exportWeapons = function(player: any)
+			return s.store.exportStash(player)
+		end,
+		importWeapons = function(player: any, weapons: any)
+			s.store.importStash(player, weapons)
+		end,
+		clearWeapons = function(player: any)
+			s.store.clearStash(player)
 		end,
 		isLoaded = function()
 			return true
@@ -243,9 +298,9 @@ local function newHub(ctx: any, w: any, serverId: string?): any
 	s.holder = {
 		freeze = s.session.freeze,
 		release = s.session.release,
-		import = function(player: any, stash: any, id: string, loot: any)
+		import = function(player: any, stash: any, id: string, extras: any)
 			s.session.join(player)
-			return s.session.import(player, stash, id, loot)
+			return s.session.import(player, stash, id, extras)
 		end,
 	}
 	function s.join(player: any)
@@ -256,6 +311,7 @@ local function newHub(ctx: any, w: any, serverId: string?): any
 		s.present[player] = nil
 		s.transit.leave(player)
 		s.session.leave(player)
+		s.store.releasePlayer(player) -- as EldoriaServer does on PlayerRemoving
 	end
 	local ops = 0
 	function s.request(player: any, kind: string, itemId: string, quantity: number): any
@@ -302,15 +358,59 @@ local function newHub(ctx: any, w: any, serverId: string?): any
 	return s
 end
 
-local function newRealm(ctx: any, w: any): any
-	local s = newServer(ctx, w, ELVES, "realm1")
+local function newRealm(ctx: any, w: any, serverId: string?): any
+	local s = newServer(ctx, w, ELVES, serverId or "realm1")
 	s.extracted = {}
+	s.inv = {}
+	s.lootReady = true
+	s.store = ctx.weapons.newStore(SALT + 1, ctx.items.Get, {
+		projection = function()
+			return table.clone(s.inv)
+		end,
+		userId = function()
+			return USER
+		end,
+	})
 	s.returns = ctx.RealmReturn.new({
 		extracted = function(player: any)
-			return s.extracted[player] or {}
+			return if s.expedition then s.expedition:totals(player) else s.extracted[player] or {}
 		end,
 		dropExtracted = function(player: any)
 			s.extracted[player] = nil
+			if s.expedition then
+				s.expedition:dropOwner(player)
+			end
+		end,
+		projection = function()
+			return table.clone(s.inv)
+		end,
+		grant = function(player: any, id: string, n: number)
+			s.store.stashGrant(player, id, n, function()
+				local fits = math.min(n, s.room or n)
+				if s.room then
+					s.room -= fits
+				end
+				s.inv[id] = if (s.inv[id] or 0) + fits > 0 then (s.inv[id] or 0) + fits else nil
+			end)
+		end,
+		order = function(basket: any)
+			return harnessOrder(s, basket)
+		end,
+		-- needsRun: as ExpeditionWorld wires it (the kit and a run).
+		lootReady = function(player: any)
+			if s.needsRun then
+				return s.lootReady and s.run ~= nil and s.run.controller:info(player) ~= nil
+			end
+			return s.lootReady
+		end,
+		importWeapons = function(player: any, weapons: any)
+			s.store.importStash(player, weapons)
+		end,
+		exportWeapons = function(player: any)
+			return s.store.exportStash(player)
+		end,
+		clearWeapons = function(player: any)
+			s.store.clearStash(player)
 		end,
 		canTravel = function(player: any)
 			s.asked = player
@@ -342,6 +442,7 @@ local function newRealm(ctx: any, w: any): any
 		s.returns.leave(player)
 		s.transit.leave(player)
 		s.extracted[player] = nil
+		s.store.releasePlayer(player)
 	end
 	return s
 end
@@ -379,6 +480,141 @@ local function moveTo(from: any, to: any, player: any): any
 	from.leave(player)
 	to.join(arrived)
 	return arrived
+end
+
+local BLADE = "DaggerBanditBoot"
+
+-- The hub of hubWithWood with two daggers in the backpack.
+local function gearHub(ctx: any): (any, any, any)
+	local w, hub, player = hubWithWood(ctx)
+	hub.lootReady = true
+	hub.inv[BLADE] = 2
+	hub.store.align(player)
+	return w, hub, player
+end
+
+local function looksOf(records: { any }): string
+	local out = {}
+	for _, record in ipairs(records) do
+		table.insert(out, record.rarity .. "/" .. record.damageRoll .. "/" .. record.condition.durability)
+	end
+	table.sort(out)
+	return table.concat(out, " ")
+end
+
+-- Usable daggers of one server: backpack plus chest or travelling stash.
+local function units(server: any, player: any): number
+	local stashed = 0
+	if server.session then
+		for _, entry in ipairs(server.session.view(player).stash) do
+			if entry.itemId == BLADE then
+				stashed = entry.count
+			end
+		end
+	else
+		stashed = server.returns.freeze(player)[BLADE] or 0
+	end
+	return (server.inv[BLADE] or 0) + stashed
+end
+
+local function go(ctx: any, w: any, hub: any, player: any, prepare: ((any) -> ())?): (any, any)
+	hub.depart(player)
+	local realm = newRealm(ctx, w)
+	if prepare then
+		prepare(realm)
+	end
+	local traveller = moveTo(hub, realm, player)
+	arrive(w, realm, traveller, hub.lastNonce())
+	return realm, traveller
+end
+
+local function home(ctx: any, w: any, realm: any, traveller: any): (any, any)
+	local hub = newHub(ctx, w, "hub2")
+	hub.lootReady = true
+	hub.transit.setHolder(hub.holder)
+	local back = moveTo(realm, hub, traveller)
+	arrive(w, hub, back, realm.lastNonce())
+	hub.session.deliverLoot(back)
+	return hub, back
+end
+
+-- The real RunController and ExpeditionStash of a realm, wired as ExpeditionWorld does it.
+local function expeditionRun(ctx: any, w: any, realm: any, player: any): any
+	local run: any = { alive = true }
+	realm.expedition = ctx.ExpeditionStash.new({
+		held = function()
+			return table.clone(realm.inv)
+		end,
+		remove = function(owner: any, id: string, n: number)
+			return realm.store.stashRemoval(owner, id, function()
+				local left = (realm.inv[id] or 0) - n
+				realm.inv[id] = if left > 0 then left else nil
+				return true
+			end)
+		end,
+		restore = function()
+			return false
+		end,
+		spill = function() end,
+		warn = function() end,
+	})
+	local ids = 0
+	local config = table.clone(ctx.ExpeditionConfig)
+	config.ENABLED = true
+	config.CARRY_GEAR = true
+	-- The carried units are lost: the death drain or the discard of an abort.
+	local function lose()
+		realm.inv = {}
+		realm.store.align(player)
+	end
+	function run.die()
+		run.alive = false
+		lose()
+		run.controller:markDead(player)
+	end
+	run.controller = ctx.RunController.new({
+		ExpeditionRun = ctx.ExpeditionRun,
+		stash = realm.expedition,
+		config = config,
+		deathDrop = ctx.deathDrop,
+		now = function()
+			return w.t
+		end,
+		delay = w.at,
+		newId = function()
+			ids += 1
+			return string.format("00000000-0000-4000-8000-%012d", ids)
+		end,
+		ports = {
+			projection = function()
+				return table.clone(realm.inv)
+			end,
+			isLoaded = function()
+				return true
+			end,
+			isAlive = function()
+				return run.alive
+			end,
+			wornCount = function()
+				return 0
+			end,
+			inRange = function()
+				return true
+			end,
+			kill = function()
+				run.die()
+			end,
+			notify = function(who: any, kind: string)
+				if kind == "extracted" or kind == "dead" or kind == "aborted" then
+					realm.returns.runEnded(who)
+				end
+				if kind == "aborted" then
+					lose()
+				end
+			end,
+		},
+	})
+	return run
 end
 
 local cases: { Case } = {
@@ -1325,7 +1561,7 @@ local cases: { Case } = {
 			local w, hub, player = hubWithWood(ctx)
 			hub.inv.Wood = 5
 			local stash = hub.session.freeze(player)
-			eq(stash.Wood, 30, "copy")
+			eq(stash.Wood, 35, "copy, with the backpack packed into the chest")
 			stash.Wood = 1
 			for _, kind in ipairs({ "deposit", "withdraw", "upgrade", "refresh" }) do
 				eq(hub.request(player, kind, "Wood", 1).code, "travelling", kind)
@@ -1333,7 +1569,7 @@ local cases: { Case } = {
 			local second, code = hub.session.freeze(player)
 			assert(second == nil and code == "travelling", "no second snapshot")
 			hub.session.import(player, { Wood = 7 }, "x")
-			eq(hub.wood(player), 30, "waits")
+			eq(hub.wood(player), 35, "waits")
 			hub.session.release(player, true)
 			hub.session.release(player, false)
 			eq(hub.wood(player), 7, "the travelled content is gone, the import is there")
@@ -1385,9 +1621,9 @@ local cases: { Case } = {
 			local traveller = moveTo(hub, realm, player)
 			arrive(w, realm, traveller, hub.lastNonce())
 			realm.extracted[traveller] = { Wood = 23, WolfPelt = 2 }
-			local stash, _, loot = realm.returns.freeze(traveller)
+			local stash, _, extras = realm.returns.freeze(traveller)
 			eq(stash.Wood, 53, "chest plus loot")
-			eq(loot.Wood, 23, "loot alone")
+			eq(extras.loot.Wood, 23, "loot alone")
 			realm.returns.runEnded(traveller)
 			w.advance(10)
 			local hub2 = newHub(ctx, w, "hub2")
@@ -1412,30 +1648,31 @@ local cases: { Case } = {
 		run = function(ctx)
 			local _, hub, player = hubWithWood(ctx)
 			hub.lootReady = true
-			hub.session.import(player, { Wood = 5 }, "late", { Wood = 5 })
+			hub.session.import(player, { Wood = 5 }, "late", { loot = { Wood = 5 } })
 			eq(hub.inv.Wood, 5, "a late arrival goes straight on")
-			hub.session.import(player, { Wood = 5 }, "late", { Wood = 5 })
+			hub.session.import(player, { Wood = 5 }, "late", { loot = { Wood = 5 } })
 			hub.session.deliverLoot(player)
 			eq(hub.inv.Wood, 5, "once")
 			eq(hub.wood(player), 30, "chest")
 
 			-- Frozen for a departure that fails: moved afterwards. One that succeeds takes it along.
 			hub.lootReady = false
-			hub.session.import(player, { Wood = 4 }, "a", { Wood = 4 })
+			hub.session.import(player, { Wood = 4 }, "a", { loot = { Wood = 4 } })
 			hub.lootReady = true
-			local _, code, loot = hub.session.freeze(player)
-			assert(code == nil and loot == nil, "a hub departure carries no loot")
+			local _, code, extras = hub.session.freeze(player)
+			assert(code == nil and extras.loot == nil, "a hub departure carries no loot")
+			eq(extras.loadout.Wood, 5, "the backpack goes along as loadout")
 			hub.session.deliverLoot(player)
-			eq(hub.inv.Wood, 5, "not while frozen")
+			eq(hub.inv.Wood, nil, "packed: not back while frozen")
 			hub.session.release(player, false)
 			eq(hub.inv.Wood, 9, "after the failed departure")
 			hub.lootReady = false
-			hub.session.import(player, { Wood = 4 }, "b", { Wood = 4 })
+			hub.session.import(player, { Wood = 4 }, "b", { loot = { Wood = 4 } })
 			hub.session.freeze(player)
 			hub.session.release(player, true)
 			hub.lootReady = true
 			hub.session.deliverLoot(player)
-			eq(hub.inv.Wood, 9, "it travelled with the chest")
+			eq(hub.inv.Wood, nil, "it travelled with the chest, the packed backpack too")
 		end,
 	},
 	{
@@ -1446,7 +1683,12 @@ local cases: { Case } = {
 				table.clear(hub.grants) -- the seeding withdrew once
 				hub.refuse.Wood = refusal
 				hub.lootReady = true
-				hub.session.import(player, { Wood = 25, WolfPelt = 1 }, "a", { Wood = 25, WolfPelt = 1 })
+				hub.session.import(
+					player,
+					{ Wood = 25, WolfPelt = 1 },
+					"a",
+					{ loot = { Wood = 25, WolfPelt = 1 } }
+				)
 				hub.session.deliverLoot(player)
 				eq(hub.inv.Wood, nil, refusal .. ": nothing arrived")
 				eq(hub.inv.WolfPelt, 1, refusal .. ": the other item arrived")
@@ -1461,7 +1703,7 @@ local cases: { Case } = {
 			hub.onGrant = function()
 				hub.session.leave(player)
 			end
-			hub.session.import(player, { Wood = 25 }, "a", { Wood = 25 })
+			hub.session.import(player, { Wood = 25 }, "a", { loot = { Wood = 25 } })
 			eq(#hub.grants, 1, "no further call after the leave")
 			assert(hub.inv.Wood <= ctx.items.Get("Wood").maxStack, "at most that one stack")
 			eq(hub.session.view(player), nil, "the section is gone")
@@ -1471,7 +1713,7 @@ local cases: { Case } = {
 		name = "extracted loot: what the player took by hand is not moved again",
 		run = function(ctx)
 			local _, hub, player = hubWithWood(ctx)
-			hub.session.import(player, { Wood = 6 }, "a", { Wood = 6 })
+			hub.session.import(player, { Wood = 6 }, "a", { loot = { Wood = 6 } })
 			assert(hub.request(player, "withdraw", "Wood", 4).ok, "by hand")
 			hub.lootReady = true
 			hub.session.deliverLoot(player)
@@ -1535,7 +1777,528 @@ local cases: { Case } = {
 			local settlement = ctx.read("src/server/EldoriaSettlement.server.luau")
 			assert(has(settlement, 'player:GetAttribute("EldoriaStarterKit") == true'), "kit first")
 			assert(has(settlement, "session.deliverLoot(player)"), "listens")
-			assert(has(settlement, "return session.import(player, stash, id, loot)"), "loot handed on")
+			assert(has(settlement, "return session.import(player, stash, id, extras)"), "loot handed on")
+		end,
+	},
+	{
+		name = "gear: hub to realm and back keeps rarity, roll and wear exactly once, for every run outcome",
+		run = function(ctx)
+			for _, outcome in ipairs({ "extract", "death", "abort", "timeout" }) do
+				local w, hub, player = gearHub(ctx)
+				local sent = looksOf(hub.store.recordsFor(player, BLADE))
+				local realm, traveller = go(ctx, w, hub, player)
+				eq(realm.inv[BLADE], 2, outcome .. ": loadout in the backpack")
+				eq(units(realm, traveller), 2, outcome .. ": nothing exists twice")
+				eq(#realm.store.stashFor(traveller, BLADE), 0, outcome .. ": records left the stash")
+				eq(looksOf(realm.store.recordsFor(traveller, BLADE)), sent, outcome .. ": same weapons")
+				local run = expeditionRun(ctx, w, realm, traveller)
+				assert(run.controller:start(traveller).ok, outcome .. ": a run starts with gear")
+				realm.store.swing(traveller, BLADE)
+				realm.store.wearHit({ attacker = traveller, weapon = BLADE, source = "melee", damage = 5 })
+				local worn = looksOf(realm.store.recordsFor(traveller, BLADE))
+				assert(worn ~= sent, "worn")
+				if outcome == "extract" then
+					w.advance(2)
+					assert(run.controller:requestExtract(traveller).ok, "extract")
+					w.advance(10)
+				elseif outcome == "death" then
+					run.die()
+				elseif outcome == "abort" then
+					w.advance(2)
+					assert(run.controller:requestAbort(traveller).ok, "abort")
+					w.advance(10)
+				else
+					w.advance(ctx.ExpeditionConfig.RUN_TIMEOUT_SECONDS + 1)
+				end
+				w.advance(10)
+				local hub2, back = home(ctx, w, realm, traveller)
+				local kept = if outcome == "extract" then 2 else 0
+				eq(hub2.inv[BLADE] or 0, kept, outcome .. ": backpack")
+				eq(units(hub2, back), kept, outcome .. ": no second copy")
+				eq(#hub2.store.recordsFor(back, BLADE), kept, outcome .. ": records")
+				eq(#hub2.store.stashFor(back, BLADE), 0, outcome .. ": none left in the chest")
+				if outcome == "extract" then
+					eq(looksOf(hub2.store.recordsFor(back, BLADE)), worn, "wear and both rolls survive")
+				end
+				eq(hub2.wood(back), 30, outcome .. ": the chest is unchanged")
+			end
+		end,
+	},
+	{
+		name = "gear: a failed departure returns the backpack with the same records; a stuck item refuses it",
+		run = function(ctx)
+			local w, hub, player = gearHub(ctx)
+			local before = hub.store.recordsFor(player, BLADE)
+			hub.teleportMode = "throw"
+			hub.depart(player)
+			w.advance(1)
+			eq(hub.inv[BLADE], 2, "back in the backpack")
+			eq(units(hub, player), 2, "once")
+			local after = hub.store.recordsFor(player, BLADE)
+			assert(after[1] == before[1] and after[2] == before[2], "the very same records")
+			eq(#hub.store.stashFor(player, BLADE), 0, "stash records")
+			eq(hub.wood(player), 30, "chest")
+
+			local _, stuck, other = gearHub(ctx)
+			stuck.inv.WolfPelt = 1
+			stuck.stuck = "WolfPelt"
+			local ok, code = stuck.depart(other)
+			assert(not ok and code == "not_removed", "refused: " .. tostring(code))
+			eq(#stuck.sent, 0, "nothing sent")
+			eq(stuck.inv[BLADE], 2, "what was packed came back")
+			eq(stuck.inv.WolfPelt, 1, "the stuck one never left")
+			eq(units(stuck, other), 2, "once")
+		end,
+	},
+	{
+		name = "gear: a full backpack, a late arrival, a repeated claim and a leave duplicate nothing",
+		run = function(ctx)
+			-- Full backpack: the rest stays in the travelling stash and comes home into the chest.
+			local w, hub, player = gearHub(ctx)
+			local realm, traveller = go(ctx, w, hub, player, function(server)
+				server.room = 1
+			end)
+			eq(realm.inv[BLADE], 1, "one fits")
+			eq(#realm.store.stashFor(traveller, BLADE), 1, "one waits")
+			realm.room = nil
+			realm.returns.deliver(traveller)
+			eq(realm.inv[BLADE], 1, "tried once")
+			local stash = realm.returns.freeze(traveller)
+			eq(stash[BLADE], 1, "travelling")
+			realm.inv = {} -- the carried one is lost
+			realm.store.align(traveller)
+			realm.returns.runEnded(traveller)
+			w.advance(10)
+			local hub2, back = home(ctx, w, realm, traveller)
+			eq(hub2.inv[BLADE], nil, "not extracted: not in the backpack")
+			eq(units(hub2, back), 1, "in the chest")
+			eq(#hub2.store.stashFor(back, BLADE), 1, "with its record")
+
+			-- Late: the store answers after the join wait; delivery follows, a second claim or import does nothing.
+			w, hub, player = gearHub(ctx)
+			hub.depart(player)
+			local nonce = hub.lastNonce()
+			realm = newRealm(ctx, w)
+			traveller = moveTo(hub, realm, player)
+			w.faults = { "hang" }
+			arrive(w, realm, traveller, nonce)
+			w.advance(10)
+			eq(realm.inv[BLADE], nil, "not there yet")
+			w.unhang()
+			eq(realm.inv[BLADE], 2, "delivered late")
+			arrive(w, realm, traveller, nonce)
+			realm.returns.import(traveller, { [BLADE] = 2 }, nonce, { loadout = { [BLADE] = 2 } })
+			eq(realm.inv[BLADE], 2, "once")
+			eq(units(realm, traveller), 2, "once")
+
+			-- Not before the kit; a player who leaves before it takes nothing along anywhere.
+			w, hub, player = gearHub(ctx)
+			realm, traveller = go(ctx, w, hub, player, function(server)
+				server.lootReady = false
+			end)
+			eq(realm.inv[BLADE], nil, "never before the join default")
+			realm.leave(traveller)
+			realm.lootReady = true
+			realm.returns.deliver(traveller)
+			eq(realm.inv[BLADE], nil, "gone with the player")
+
+			-- A run that already ended keeps the loadout in the travelling stash.
+			w, hub, player = gearHub(ctx)
+			realm, traveller = go(ctx, w, hub, player, function(server)
+				server.lootReady = false
+			end)
+			realm.returns.runEnded(traveller)
+			realm.lootReady = true
+			realm.returns.deliver(traveller)
+			eq(realm.inv[BLADE], nil, "not handed out on the way home")
+			w.advance(10)
+			hub2, back = home(ctx, w, realm, traveller)
+			eq(units(hub2, back), 2, "both in the chest")
+
+			-- Leaving the hub during a departure restores nothing.
+			w, hub, player = gearHub(ctx)
+			hub.teleportMode = "hang"
+			hub.depart(player)
+			hub.leave(player)
+			w.advance(1000)
+			eq(#hub.grants, 1, "only the seeding grant")
+		end,
+	},
+	{
+		name = "gear: an import id counts once even after the ledger forgot it (33 loot stacks)",
+		run = function(ctx)
+			local _, hub, player = hubWithWood(ctx)
+			hub.lootReady = true
+			hub.session.import(player, { [BLADE] = 33 }, "same", { loot = { [BLADE] = 33 } })
+			eq(hub.inv[BLADE], 33, "delivered one by one")
+			hub.session.import(player, { [BLADE] = 33 }, "same", { loot = { [BLADE] = 33 } })
+			eq(hub.inv[BLADE], 33, "not again")
+			local view = hub.session.view(player)
+			eq(#view.stash, 1, "only the wood is in the chest")
+		end,
+	},
+	{
+		name = "gear: the transit record carries a bounded copy of the three weapon fields only",
+		run = function(ctx)
+			local good: any = { rarity = "Rare", damageRoll = 20, durability = 3, uid = "x" }
+			local junk: any = { good, "junk", { rarity = 1 }, good, good }
+			local copy = ctx.Record.weaponsOf({ [BLADE] = junk, Stone = { good } }, { [BLADE] = 2, Wood = 1 })
+			eq(#copy[BLADE], 2, "at most one per unit")
+			eq(copy[BLADE][1].uid, nil, "three fields")
+			eq(copy.Stone, nil, "only items of the stash")
+			eq(ctx.Record.weaponsOf("x", {}), nil, "never fatal")
+			local many = {}
+			for i = 1, 300 do
+				many[i] = good
+			end
+			eq(#ctx.Record.weaponsOf({ [BLADE] = many }, { [BLADE] = 300 })[BLADE], 128, "total cap")
+		end,
+	},
+	{
+		name = "gear: loadout and arrived loot are handed out in the order of the inventory",
+		run = function(ctx)
+			local w, hub, player = gearHub(ctx)
+			hub.inv.Herb = 1
+			local realm = go(ctx, w, hub, player, function(server)
+				server.reverse = true
+				server.room = 1
+			end)
+			eq(realm.inv.Herb, 1, "the first of the order gets the only room")
+			eq(realm.inv[BLADE], nil, "the rest waits")
+
+			w, hub, player = hubWithWood(ctx)
+			hub.lootReady = true
+			hub.reverse = true
+			table.clear(hub.grants)
+			hub.session.import(player, { Herb = 1, Stone = 1 }, "loot", { loot = { Herb = 1, Stone = 1 } })
+			eq(table.concat(hub.grants, " "), "1xStone 1xHerb", "the port's order")
+		end,
+	},
+	{
+		name = "gear: without a run nothing is handed out; gear and records come home unchanged",
+		run = function(ctx)
+			local w, hub, player = gearHub(ctx)
+			local sent = looksOf(hub.store.recordsFor(player, BLADE))
+			local realm, traveller = go(ctx, w, hub, player, function(server)
+				server.needsRun = true -- no spawn or a refused start: never a run
+			end)
+			realm.returns.deliver(traveller)
+			eq(realm.inv[BLADE], nil, "not in the backpack")
+			realm.returns.runEnded(traveller) -- "Return to hub"
+			w.advance(10)
+			local hub2, back = home(ctx, w, realm, traveller)
+			eq(units(hub2, back), 2, "nothing lost")
+			eq(looksOf(hub2.store.stashFor(back, BLADE)), sent, "same weapons")
+
+			-- With a run the same arrival is handed out right after the start.
+			w, hub, player = gearHub(ctx)
+			realm, traveller = go(ctx, w, hub, player, function(server)
+				server.needsRun = true
+			end)
+			realm.run = expeditionRun(ctx, w, realm, traveller)
+			assert(realm.run.controller:start(traveller).ok, "start")
+			realm.returns.deliver(traveller)
+			eq(realm.inv[BLADE], 2, "after the start")
+		end,
+	},
+	{
+		name = "gear: a failed departure returns the gear although grants are closed while travelling",
+		run = function(ctx)
+			local w, hub, player = gearHub(ctx)
+			hub.teleportMode = "hang"
+			hub.depart(player)
+			assert(hub.transit.isTravelling(player), "travelling")
+			eq(hub.inv[BLADE], nil, "packed")
+			w.advance(ctx.Transit.TELEPORT_WATCHDOG_SECONDS + 60)
+			assert(not hub.transit.isTravelling(player), "the trip is cleared before release")
+			eq(hub.inv[BLADE], 2, "back in the backpack")
+		end,
+	},
+	{
+		name = "gear fuzz: 60 players x 4 seeded trips conserve every weapon and its record",
+		run = function(ctx)
+			local state = 20261222
+			-- Park-Miller: deterministic and local, the global math.random is not touched.
+			local function roll(n: number): number
+				state = (state * 48271) % 2147483647
+				return state % n + 1
+			end
+			local IDS = { BLADE, "SwordElfShort", "HammerOrcMaul" }
+			local model: any -- "item rarity/roll/durability" -> units that must exist
+			local step = ""
+
+			local function look(record: any): string
+				return record.itemId .. " " .. looksOf({ record })
+			end
+			local function count(key: string, n: number)
+				local left = (model[key] or 0) + n
+				model[key] = if left ~= 0 then left else nil
+			end
+			-- Records == units for the backpack and for the chest, and the looks are exactly the model.
+			local function check(server: any, player: any, what: string)
+				local at = step .. " " .. what
+				local chest: { [string]: number } = {}
+				if server.session then
+					for _, entry in ipairs(server.session.view(player).stash) do
+						chest[entry.itemId] = entry.count
+					end
+				else
+					chest = server.returns.freeze(player)
+				end
+				local seen: { [string]: number } = {}
+				for _, id in ipairs(IDS) do
+					local held = server.store.recordsFor(player, id)
+					local stashed = server.store.stashFor(player, id)
+					eq(#held, server.inv[id] or 0, at .. ": backpack records of " .. id)
+					eq(#stashed, chest[id] or 0, at .. ": chest records of " .. id)
+					for _, list in ipairs({ held, stashed }) do
+						for _, record in ipairs(list) do
+							seen[look(record)] = (seen[look(record)] or 0) + 1
+						end
+					end
+				end
+				for key, n in pairs(seen) do
+					eq(n, model[key], at .. ": units of " .. key)
+				end
+				for key, n in pairs(model) do
+					eq(seen[key], n, at .. ": lost or changed " .. key)
+				end
+			end
+
+			-- A world source adds one weapon: the only way the number of units may grow.
+			local function find(server: any, player: any)
+				local id = IDS[roll(#IDS)]
+				local before = {}
+				for _, record in ipairs(server.store.recordsFor(player, id)) do
+					before[record] = true
+				end
+				server.store.found(player, function()
+					server.inv[id] = (server.inv[id] or 0) + 1
+				end)
+				for _, record in ipairs(server.store.recordsFor(player, id)) do
+					if not before[record] then
+						count(look(record), 1)
+					end
+				end
+				check(server, player, "find " .. id)
+			end
+
+			local function wear(server: any, player: any)
+				local id = IDS[roll(#IDS)]
+				local record = server.store.swing(player, id)
+				if record == nil then
+					return
+				end
+				count(look(record), -1)
+				for _ = 1, roll(40) do
+					server.store.wearHit({ attacker = player, weapon = id, source = "melee", damage = 5 })
+				end
+				count(look(record), 1)
+				check(server, player, "wear " .. id)
+			end
+
+			-- Hub only: deposit or withdraw by hand (a refusal must not change anything either).
+			local function hand(hub: any, player: any)
+				local id = IDS[roll(#IDS)]
+				local kind = if roll(2) == 1 then "deposit" else "withdraw"
+				local have = hub.inv[id] or 0
+				if kind == "withdraw" then
+					have = 0
+					for _, entry in ipairs(hub.session.view(player).stash) do
+						if entry.itemId == id then
+							have = entry.count
+						end
+					end
+				end
+				if have > 0 then
+					hub.request(player, kind, id, roll(math.min(have, 3)))
+					check(hub, player, kind .. " " .. id)
+				end
+			end
+
+			-- The arrived record once more, as a repeated claim would bring it.
+			local function watchImports(server: any): () -> ()
+				local inner, last = server.holder, nil
+				server.transit.setHolder({
+					freeze = inner.freeze,
+					release = inner.release,
+					import = function(...)
+						last = table.pack(...)
+						return inner.import(...)
+					end,
+				})
+				return function()
+					if last then
+						inner.import(table.unpack(last, 1, last.n))
+					end
+				end
+			end
+
+			local function arriveMaybeLate(w: any, server: any, player: any, nonce: string)
+				local late = roll(5) == 1
+				if late then
+					w.faults = { "hang" }
+				end
+				arrive(w, server, player, nonce)
+				if late then
+					w.advance(10)
+					w.unhang()
+				end
+			end
+
+			for number = 1, 60 do
+				model = {}
+				local w, hub, player = hubWithWood(ctx)
+				hub.lootReady = true
+				for _ = 1, 1 + roll(3) do
+					step = "player " .. number .. " start"
+					find(hub, player)
+				end
+				for trip = 1, 4 do
+					step = "player " .. number .. " trip " .. trip
+					local tag = number .. "-" .. trip
+					-- In the hub.
+					for _ = 1, roll(4) do
+						local action = roll(6)
+						if action == 1 then
+							find(hub, player)
+						elseif action == 2 then
+							wear(hub, player)
+						else
+							hand(hub, player)
+						end
+					end
+					w.advance(60)
+					if roll(4) == 1 then
+						hub.teleportMode = "throw"
+						hub.room = if roll(2) == 1 then roll(3) - 1 else nil
+						hub.depart(player)
+						w.advance(60)
+						hub.room = nil
+						hub.teleportMode = "ok"
+						hub.session.deliverLoot(player)
+						check(hub, player, "failed departure")
+						w.advance(60)
+					end
+					local carried = 0
+					for _, id in ipairs(IDS) do
+						carried += hub.inv[id] or 0
+					end
+					assert(hub.depart(player), step .. ": departs")
+					assert(#hub.sent > 0, step .. ": teleported")
+
+					-- In the realm.
+					local realm = newRealm(ctx, w, "realm-" .. tag)
+					realm.needsRun = true
+					realm.reverse = roll(2) == 1
+					realm.room = if roll(3) == 1 then roll(4) - 1 else nil
+					local replay = watchImports(realm)
+					local traveller
+					if roll(6) == 1 then
+						-- Claimed by the realm while the hub still holds the player: the hub must let go of all.
+						traveller = newPlayer()
+						realm.join(traveller)
+						arrive(w, realm, traveller, hub.lastNonce())
+						hub.transit.teleportFailed(player, nil, "late")
+						w.advance(10)
+						for _, id in ipairs(IDS) do
+							eq(#hub.store.recordsFor(player, id), 0, step .. ": left in the hub backpack")
+							eq(#hub.store.stashFor(player, id), 0, step .. ": left in the hub chest")
+						end
+						eq(#hub.session.view(player).stash, 0, step .. ": the hub chest is empty")
+						hub.leave(player)
+					else
+						traveller = moveTo(hub, realm, player)
+						arriveMaybeLate(w, realm, traveller, hub.lastNonce())
+					end
+					check(realm, traveller, "arrival")
+					local run: any = nil
+					if roll(8) ~= 1 then
+						run = expeditionRun(ctx, w, realm, traveller)
+						realm.run = run
+						assert(run.controller:start(traveller).ok, step .. ": start")
+						realm.returns.deliver(traveller) -- as the wiring does after the start
+						check(realm, traveller, "start")
+						if realm.room == nil then
+							local arrivedHere = 0
+							for _, id in ipairs(IDS) do
+								arrivedHere += realm.inv[id] or 0
+							end
+							eq(arrivedHere, carried, step .. ": the whole loadout")
+						end
+					end
+					replay()
+					realm.returns.deliver(traveller)
+					check(realm, traveller, "replayed import")
+					if run then
+						for _ = 1, roll(4) do
+							if roll(2) == 1 then
+								find(realm, traveller)
+							else
+								wear(realm, traveller)
+							end
+						end
+						w.advance(2)
+						local ending = roll(3)
+						local extracting = 0
+						for _, id in ipairs(IDS) do
+							extracting += realm.inv[id] or 0
+						end
+						if ending == 1 and extracting > 0 then
+							assert(run.controller:requestExtract(traveller).ok, step .. ": extract")
+							w.advance(8)
+							check(realm, traveller, "extraction")
+						else
+							-- Death or abort: exactly what is carried is lost.
+							for _, id in ipairs(IDS) do
+								for _, record in ipairs(realm.store.recordsFor(traveller, id)) do
+									count(look(record), -1)
+								end
+							end
+							if ending == 2 then
+								run.die()
+							else
+								assert(run.controller:requestAbort(traveller).ok, step .. ": abort")
+								w.advance(12)
+							end
+							check(realm, traveller, "death or abort")
+						end
+					else
+						realm.returns.runEnded(traveller) -- "Return to hub" without a run
+					end
+
+					-- Back home.
+					w.advance(10)
+					eq(#realm.sent, 1, step .. ": on the way home")
+					local nextHub = newHub(ctx, w, "hub-" .. tag)
+					nextHub.lootReady = roll(5) ~= 1
+					nextHub.reverse = roll(2) == 1
+					nextHub.room = if roll(3) == 1 then roll(4) - 1 else nil
+					local again = watchImports(nextHub)
+					local back = moveTo(realm, nextHub, traveller)
+					arriveMaybeLate(w, nextHub, back, realm.lastNonce())
+					check(nextHub, back, "home")
+					again()
+					nextHub.lootReady = true
+					nextHub.session.deliverLoot(back)
+					nextHub.room = nil
+					check(nextHub, back, "home again")
+					hub, player = nextHub, back
+				end
+			end
+		end,
+	},
+	{
+		name = "gear: a realm stash that already travelled leaves no weapon record behind",
+		run = function(ctx)
+			local w, hub, player = gearHub(ctx)
+			local realm, traveller = go(ctx, w, hub, player, function(server)
+				server.room = 0 -- everything stays in the travelling stash
+			end)
+			eq(#realm.store.stashFor(traveller, BLADE), 2, "records in the stash")
+			realm.returns.release(traveller, true) -- claimed elsewhere, the player stays
+			eq(#realm.store.stashFor(traveller, BLADE), 0, "no record left")
+			eq(units(realm, traveller), 0, "no unit left")
 		end,
 	},
 	{
@@ -1552,7 +2315,6 @@ local cases: { Case } = {
 				range = 10,
 				race = "Elf",
 				worn = 0,
-				extra = 0,
 			}
 			eq(T.departureRefusal(facts), nil, "allowed")
 			for code, change in
@@ -1563,7 +2325,6 @@ local cases: { Case } = {
 					out_of_range = { "distance", 11 } :: { any },
 					no_race = { "race" },
 					worn_equipment = { "worn", 1 } :: { any },
-					not_empty = { "extra", 1 } :: { any },
 				} :: any)
 			do
 				local bad: any = table.clone(facts)

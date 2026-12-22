@@ -67,36 +67,51 @@ end
 
 local inventories = {} -- [player] = {itemId = count}
 
--- Session-only weapon instances (docs/WEAPON-ITEMS.md): rolled rarity/damage/condition per owned WeaponDefs unit,
--- derived from the fixed server-only salt of WeaponInstances. Bad rarity weights disable the layer (reported);
+-- Session-only weapon instances (docs/WEAPON-ITEMS.md): one record (rolled rarity and damage, wear) per owned
+-- WeaponDefs unit, rolled with a random server salt and then kept. Bad rarity weights disable the layer (reported);
 -- every weapon then keeps its definition damage.
 local weaponRules, weaponStore = nil, nil
+local announceWeapon = nil -- assigned below, after notify
 do
 	local rules, problems = WeaponInstances.new({ itemRules = ItemRules, rows = WeaponDefs.rows })
 	if rules then
-		weaponRules, weaponStore = rules, rules.newStore(WeaponInstances.SALT, ItemData.Get)
+		weaponRules = rules
+		weaponStore = rules.newStore(Random.new():NextInteger(1, 2147483647), ItemData.Get, {
+			projection = SurvivorCorePort.projection,
+			userId = function(player)
+				return player.UserId
+			end,
+			announce = function(player, record)
+				announceWeapon(player, record)
+			end,
+			warn = function(message)
+				warn("[Eldoria] " .. message)
+			end,
+		})
+		SurvivorCorePort.setWeaponRecords(weaponStore)
 	else
 		warn("[Eldoria] weapon instances disabled: " .. table.concat(problems, "; "))
 	end
 end
 
--- Records follow the owned counts. Never throws (it runs inside every inventory sync).
-local function ensureWeaponInstances(player, counts)
+-- Records follow the live inventory. Never throws (it runs inside every inventory sync).
+local function ensureWeaponInstances(player)
 	if weaponStore == nil then
 		return
 	end
-	local ok, err = pcall(weaponStore.ensureOwned, player, player.UserId, counts)
+	local ok, err = pcall(weaponStore.align, player)
 	if not ok then
 		warn("[Eldoria] weapon instances failed for " .. player.Name .. ": " .. tostring(err))
 	end
 end
 
 -- Melee damage of the best owned instance of the held item; nil = definition damage. Server state only: neither the
--- Tool nor its attributes are read (one Tool per itemId, so the item id is enough).
+-- Tool nor its attributes are read (one Tool per itemId, so the item id is enough). swing remembers the record, so
+-- the wear of the hit lands on the weapon that dealt it.
 if
 	weaponStore
 	and not SurvivorCorePort.setWeaponResolver(function(player, _tool, _def, itemId)
-		local record = weaponStore.bestFor(player, itemId)
+		local record = weaponStore.swing(player, itemId)
 		local resolved = record and weaponRules.resolve(record, ItemData.Get(itemId))
 		return resolved and resolved.damage
 	end)
@@ -202,7 +217,7 @@ end
 local function syncInventory(player, force)
 	local inv = inventories[player]
 	if inv then
-		ensureWeaponInstances(player, inv)
+		ensureWeaponInstances(player)
 		-- Layer 4A: the deferred inventory:changed flush skips this projection now.
 		SurvivorCorePort.notePushed(player, inv)
 		Remotes.SyncInventory:FireClient(player, inv)
@@ -279,6 +294,38 @@ end
 
 local function notify(player, message, color)
 	Remotes.Notify:FireClient(player, message, color and tostring(color) or nil)
+end
+
+-- A new weapon, or one back from the stash: rarity, damage and durability (no other UI shows them yet).
+announceWeapon = function(player, record)
+	local text = weaponRules.describe(record, ItemData.Get(record.itemId))
+	if text then
+		notify(player, text, "green")
+	end
+end
+
+if
+	weaponStore
+	and not SurvivorCorePort.onCombatHit(function(ctx)
+		local notice, record = weaponStore.wearHit(ctx)
+		if notice then
+			local name = ItemData.Get(record.itemId).Name
+			notify(
+				ctx.attacker,
+				if notice == "broken"
+					then "Your " .. name .. " is broken: it does half damage now."
+					else "Your "
+						.. name
+						.. " is badly worn: "
+						.. record.condition.durability
+						.. "/"
+						.. record.condition.maxDurability,
+				"yellow"
+			)
+		end
+	end)
+then
+	warn("[Eldoria] weapon wear not installed: weapons do not wear.")
 end
 
 -- "Inventory full" through the existing Notify remote, at most once per player per 2 s.
@@ -476,7 +523,7 @@ local function makeToolInstance(player, itemId)
 	tool:SetAttribute("Damage", data.Damage or 5)
 	if weaponRow and weaponStore and inventories[player] then
 		-- Display only (the resolver never reads it): rarity of the best instance when the Tool is made.
-		ensureWeaponInstances(player, SurvivorCorePort.projection(player))
+		ensureWeaponInstances(player)
 		local best = weaponStore.bestFor(player, itemId)
 		tool:SetAttribute("Rarity", best and best.rarity)
 	end
@@ -963,7 +1010,9 @@ local function makeEnemy(config, position)
 				local origin = root.Position
 				local placed = 0
 				if type(lootId) == "string" then
-					placed = SurvivorCorePort.addUpTo(killer, lootId, count)
+					placed = SurvivorCorePort.newFind(killer, function()
+						return SurvivorCorePort.addUpTo(killer, lootId, count)
+					end)
 				end
 				local rest = SpillRules.remainder(count, placed)
 				placed = count - rest
@@ -998,7 +1047,9 @@ local function makeEnemy(config, position)
 				if weaponId == nil then
 					return
 				end
-				local weaponPlaced = SurvivorCorePort.addUpTo(killer, weaponId, 1)
+				local weaponPlaced = SurvivorCorePort.newFind(killer, function()
+					return SurvivorCorePort.addUpTo(killer, weaponId, 1)
+				end)
 				local weaponRest = SpillRules.remainder(1, weaponPlaced)
 				if weaponRest > 0 then
 					queueOrSpill(killer, { [weaponId] = weaponRest }, root.Position, model)
@@ -1518,14 +1569,22 @@ end)
 -- before the bridge is parented, so an Invoke can never wait on a missing handler.
 local grantItemFunc = Instance.new("BindableFunction")
 grantItemFunc.Name = "EldoriaGrantItem"
-grantItemFunc.OnInvoke = function(player, itemId, count)
+grantItemFunc.OnInvoke = function(player, itemId, count, source)
 	if typeof(player) ~= "Instance" or not player:IsA("Player") then
 		return false, "invalid"
 	end
 	if type(itemId) ~= "string" or not WorldGrantRules.validCount(count) then
 		return false, "invalid"
 	end
-	local ok, code = addItem(player, itemId, count)
+	local ok, code
+	if source == "stash" then
+		-- The settlement chest hands its own units back (EldoriaSettlement): no new weapon is rolled.
+		ok, code = addItem(player, itemId, count)
+	else
+		ok, code = SurvivorCorePort.newFind(player, function()
+			return addItem(player, itemId, count)
+		end)
+	end
 	if ok then
 		TelemetryHub.looted(player, itemId, "Grant", count)
 	end
@@ -1978,17 +2037,30 @@ expeditionWorld = require(script.Parent.ExpeditionWorld).start({
 		return SurvivorCorePort.isLoaded(p)
 	end,
 	remove = function(p, itemId, count)
-		return SurvivorCorePort.remove(p, itemId, count) == true
+		return SurvivorCorePort.stashRemove(p, itemId, count) == true
 	end,
 	restore = function(p, itemId, count)
-		return SurvivorCorePort.addBasket(p, { [itemId] = count }) == true
+		return SurvivorCorePort.stashGrant(p, itemId, count, function()
+			return SurvivorCorePort.addBasket(p, { [itemId] = count })
+		end) == true
 	end,
 	spill = function(p, itemId, count)
+		SurvivorCorePort.unstash(p, itemId, count)
 		queueOrSpill(p, { [itemId] = count }, nil, nil)
 	end,
 	wornCount = function(p)
 		return SurvivorCorePort.wornCount(p)
 	end,
+	-- Loadout of an arrival: as much as fits goes into the backpack, the records with it.
+	grant = function(p, itemId, count)
+		SurvivorCorePort.stashGrant(p, itemId, count, function()
+			return SurvivorCorePort.addUpTo(p, itemId, count)
+		end)
+	end,
+	order = SurvivorCorePort.addOrder,
+	exportWeapons = SurvivorCorePort.exportWeapons,
+	importWeapons = SurvivorCorePort.importWeapons,
+	clearWeapons = SurvivorCorePort.clearWeapons,
 	destroyTools = destroyItemTools,
 	discardCarried = discardCarried,
 	resync = function(p)
@@ -2008,15 +2080,15 @@ if placeBoot.role == "hub" then
 		wornCount = function(p)
 			return SurvivorCorePort.wornCount(p)
 		end,
-		extraCount = function(p)
-			return Adapter.deathDrop(SurvivorCorePort.projection(p), Adapter.STARTER_TOOLS).totalDropped
-		end,
 		notify = notify,
 	})
 end
 -- K2a: a finished run takes nothing more (chests, drops, bags, pickups, harvest, craft, quest rewards).
+-- A hub player who is travelling has already packed: a later find is refused, not lost. Transit clears the
+-- trip before it releases the chest, so the packed gear can come back.
+local hubTransit = if placeBoot.role == "hub" then require(script.Parent.TransitWorld).get() else nil
 SurvivorCorePort.setGrantGate(function(p)
-	return not expeditionWorld.isLeaving(p)
+	return not expeditionWorld.isLeaving(p) and not (hubTransit and hubTransit.isTravelling(p))
 end)
 if expeditionWorld.enabled then
 	script.Destroying:Connect(function()

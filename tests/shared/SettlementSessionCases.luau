@@ -21,6 +21,7 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 		warnings = {},
 		removes = 0,
 		grants = 0,
+		destroyed = {},
 		hooks = {},
 		ops = 0,
 	}
@@ -50,6 +51,9 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 			end
 			w.add(id, n)
 			return true, nil
+		end,
+		destroyTools = function(_, id: string)
+			table.insert(w.destroyed, id)
 		end,
 		isLoaded = function()
 			return w.loaded
@@ -456,6 +460,19 @@ local cases: { Case } = {
 			local client = ctx.read("src/client/EldoriaSettlement.client.luau")
 			assert(string.find(client, "Testmodus: wird nicht gespeichert", 1, true), "test notice")
 			assert(string.find(client, '"EldoriaCursorPanel"', 1, true), "cursor panel tag")
+		end,
+	},
+	{
+		name = "settlement session: the Tool of an item goes when deposit or departure takes the last unit",
+		run = function(ctx)
+			local w = world(ctx, { Wood = 30 })
+			w.send("deposit", "Wood", 29)
+			eq(#w.destroyed, 0, "one unit is left")
+			w.send("deposit", "Wood", 1)
+			eq(table.concat(w.destroyed, " "), "Wood", "deposit")
+			w = world(ctx, { Stone = 2 })
+			assert(w.session.freeze(PLAYER), "departure")
+			eq(table.concat(w.destroyed, " "), "Stone", "departure")
 		end,
 	},
 }

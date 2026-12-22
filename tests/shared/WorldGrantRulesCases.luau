@@ -281,7 +281,7 @@ local cases: { Case } = {
 
 			local server = s.read(SERVER)
 			-- G2b-2b-3a: enemy loot places what fits and announces only the placed amount.
-			local loot = slice(server, "placed = SurvivorCorePort.addUpTo(killer, lootId, count)", "lootErr")
+			local loot = slice(server, "return SurvivorCorePort.addUpTo(killer, lootId, count)", "lootErr")
 			local okAt = string.find(loot, "if placed > 0 then", 1, true)
 			local looted = string.find(loot, '"Looted " .. placed', 1, true)
 			local full = string.find(loot, "notifyFull(killer)", 1, true)

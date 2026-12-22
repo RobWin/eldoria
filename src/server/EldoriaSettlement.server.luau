@@ -57,12 +57,32 @@ local chest = nil
 
 local session = SettlementSession.new(Settlement, ItemData.Get, {
 	projection = Port.projection,
-	remove = Port.remove,
+	-- The weapon records move with the units (Port.stashRemove / Port.stashGrant).
+	remove = Port.stashRemove,
 	grant = function(player, itemId, count)
 		if not grantBridge then
 			return false, "unavailable"
 		end
-		return WorldGrantRules.normalize(pcall(grantBridge.Invoke, grantBridge, player, itemId, count))
+		return Port.stashGrant(player, itemId, count, function()
+			return WorldGrantRules.normalize(
+				pcall(grantBridge.Invoke, grantBridge, player, itemId, count, "stash")
+			)
+		end)
+	end,
+	order = Port.addOrder,
+	exportWeapons = Port.exportWeapons,
+	importWeapons = Port.importWeapons,
+	clearWeapons = Port.clearWeapons,
+	destroyTools = function(player, itemId)
+		local function sweep(container)
+			for _, child in ipairs(if container then container:GetChildren() else {}) do
+				if child:IsA("Tool") and child:GetAttribute("ItemId") == itemId then
+					child:Destroy()
+				end
+			end
+		end
+		sweep(player.Character)
+		sweep(player:FindFirstChildOfClass("Backpack"))
 	end,
 	isLoaded = Port.isLoaded,
 	alive = function(player)
@@ -126,12 +146,12 @@ if placeBoot.transit then
 	require(script.Parent.TransitWorld).get().setHolder({
 		freeze = session.freeze,
 		release = session.release,
-		import = function(player, stash, id, loot)
+		import = function(player, stash, id, extras)
 			if player.Parent ~= Players then
 				return false
 			end
 			session.join(player)
-			return session.import(player, stash, id, loot)
+			return session.import(player, stash, id, extras)
 		end,
 	})
 end
