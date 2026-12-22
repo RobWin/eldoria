@@ -417,6 +417,29 @@ for _, case in ipairs(require("./shared/CharacterSheetCases")) do
 	})
 end
 
+-- Avatar portrait: pure placement (UiLayout.portraitRect) and source guards.
+-- The window size is DERIVED from the real equipment cells (EquipmentView + EquipmentCore), both cores.
+local portraitEquipmentCore = luau.load(fs.readFile("src/shared/Eldoria/EquipmentCore.luau"), {
+	debugName = "EquipmentCore",
+	injectGlobals = true,
+})()
+local portraitEquipmentView = luau.load(fs.readFile("src/shared/Eldoria/EquipmentView.luau"), {
+	debugName = "EquipmentView",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/AvatarPortraitCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			layout = uiLayout,
+			view = portraitEquipmentView,
+			core = portraitEquipmentCore,
+			create = portraitEquipmentCore.create,
+			read = fs.readFile,
+		},
+	})
+end
+
 -- G2a: pure per-player layout owner on GridInventory, against the real ItemData footprints.
 local gridInventoryForOwner = luau.load(fs.readFile("src/shared/Eldoria/GridInventory.luau"), {
 	debugName = "GridInventory",
@@ -893,7 +916,7 @@ end
 for _, case in ipairs(require("./shared/UiLayoutCases")) do
 	table.insert(suites, {
 		case = case,
-		subject = { layout = uiLayout, protocol = inventoryProtocol, read = fs.readFile },
+		subject = { layout = uiLayout, theme = uiTheme, protocol = inventoryProtocol, read = fs.readFile },
 	})
 end
 

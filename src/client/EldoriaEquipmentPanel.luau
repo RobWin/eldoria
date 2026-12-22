@@ -7,9 +7,15 @@
 	or hides this panel together with the grid. The panel is its OWN frame under the gui (the grid frame is
 	destroyed and rebuilt on a size change, so nothing may live inside it) and is placed next to the grid.
 
+	Character window (slice 3a): an empty figure backdrop in the middle (gradient plus vignette frames) with a
+	transparent host frame on top of them for the avatar preview (slice 3b; the grid docks the preview into
+	figureHost() while this panel is shown) with the equipment cells in a left and a
+	right column. EquipmentView owns which slot sits in which column and row; UiLayout.characterWindowLayout
+	turns that into pixels and the panel size (one layout for build, redraw, place and rect).
+
 	Presentation only: cells, names, the dimmed offhand and the armor line come from the pure
 	EquipmentView functions (slotsView, slotClick, armorSummary); a click sends an equip or unequip
-	intent and nothing changes locally until the next server snapshot. Click a doll slot with an
+	intent and nothing changes locally until the next server snapshot. Click a slot with an
 	equippable item selected in the grid to equip it there, or click a worn slot to take it off.
 	The armor line is an ESTIMATE (base numbers only, wear and rarity are not replicated).
 
@@ -40,16 +46,21 @@ end
 local EquipmentView = loadShared("EquipmentView")
 local EquipmentCore = loadShared("EquipmentCore")
 local ItemData = loadShared("ItemData")
+local UiLayout = loadShared("UiLayout")
 local UiTheme = loadShared("UiTheme")
 
 local palette = UiTheme.palette
+local HOST_Z = 2 -- above the gradient and the vignette edges, below the cells (a later sibling)
 local CELL = 56
 local GAP = 6
 local PAD = 10
 local TITLE_H = 28
 local ARMOR_H = 22
 local SIDE_GAP = 12 -- space between the grid frame and this panel
-local DOLL_W, DOLL_H = 180, 304 -- 3 x 5 cells of CELL with GAP
+local FIGURE_W, FIGURE_H = 190, 300 -- central figure area (an empty backdrop in slice 3a)
+local FIGURE_GAP = 8 -- space between a cell column and the figure
+local VIGNETTE = 36 -- depth in px of the dark edge fade inside the figure area
+local VIGNETTE_ALPHA = 0.35 -- edge opacity at the very border (0 = opaque, 1 = invisible)
 
 local Panel = {}
 
@@ -67,12 +78,27 @@ function Panel.init(opts)
 	local onToast = opts.onToast or function() end
 
 	local core = EquipmentCore.create(nil)
+	-- The ONE layout used by build(), redraw(), place() and rect(): EquipmentView decides which slot sits in
+	-- which column and row, UiLayout turns that into pixels around the figure area (no slot name here).
+	local layout = UiLayout.characterWindowLayout(
+		EquipmentView.slotLayout(core),
+		FIGURE_W,
+		FIGURE_H,
+		CELL,
+		GAP,
+		PAD,
+		{ headerH = TITLE_H, footerH = ARMOR_H, figureGap = FIGURE_GAP }
+	)
+	local cellRects = {}
+	for _, r in ipairs(layout.cells) do
+		cellRects[r.slot] = r
+	end
 	local connections = {} -- init-time connections (CharacterAdded, CharacterRemoving)
 	local charConnections = {} -- per character (ChildAdded, ChildRemoved)
 	local ownModel = nil -- the grid's view model (a live table; read at click time)
 	local heldItemId = nil
 	local shown = false
-	local rootFrame, cellLayer, armorLabel
+	local rootFrame, cellLayer, armorLabel, figureHostFrame
 
 	local controller = {}
 
@@ -98,20 +124,14 @@ function Panel.init(opts)
 		clearChildren(cellLayer)
 		local equipment = equipmentList()
 		local views = EquipmentView.slotsView(equipment, core, ItemData.Items, heldItemId)
-		local cells = EquipmentView.slotLayout(core)
-		local byslot = {}
-		for _, c in ipairs(cells) do
-			byslot[c.slot] = c
-		end
 		for _, v in ipairs(views) do
-			local c = byslot[v.slot]
+			local c = cellRects[v.slot]
 			if c then
-				local x, y = EquipmentView.cellOrigin(c, CELL, GAP)
 				local dim = v.disabled ~= nil
 				local b = Instance.new("TextButton")
 				b.Name = "Slot_" .. v.slot
-				b.Position = UDim2.fromOffset(x, y)
-				b.Size = UDim2.fromOffset(CELL, CELL)
+				b.Position = UDim2.fromOffset(c.x, c.y)
+				b.Size = UDim2.fromOffset(c.w, c.h)
 				b.BackgroundColor3 = rgb(if v.empty then palette.backgroundDeep else palette.panel)
 				b.BackgroundTransparency = if dim then 0.5 else 0
 				b.BorderSizePixel = 0
@@ -127,11 +147,9 @@ function Panel.init(opts)
 				local corner = Instance.new("UICorner")
 				corner.CornerRadius = UDim.new(0, 5)
 				corner.Parent = b
-				local stroke = Instance.new("UIStroke")
-				stroke.Color = rgb(if v.empty then palette.borderDark else palette.border)
-				stroke.Thickness = 1
-				stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-				stroke.Parent = b
+				-- Empty cells use 'normal' (white, plain); only the blocked offhand is 'locked' (faint, thin).
+				local rarity = if v.empty or v.itemId == nil then "Common" else kit.rarityOf(v.itemId)
+				kit.styleCell(b, rarity, if dim then "locked" else "normal", { corner = 5 })
 				local slot = v.slot
 				b.MouseButton1Click:Connect(function()
 					controller.clickSlot(slot)
@@ -144,33 +162,87 @@ function Panel.init(opts)
 		armorLabel.Text = string.format("Armor %d (-%d%% est.)", math.floor(summary.total + 0.5), pct)
 	end
 
+	-- Figure backdrop (slice 3a) plus the transparent preview host (slice 3b): a top-to-bottom gradient and a vignette
+	-- of four edge frames that fade from dark to transparent. Frames only, no stroke, no image, no per-frame work.
+	local function buildFigure(parent)
+		local fig = layout.figure
+		local backdrop = Instance.new("Frame")
+		backdrop.Name = "Figure"
+		backdrop.Position = UDim2.fromOffset(fig.x, fig.y)
+		backdrop.Size = UDim2.fromOffset(fig.w, fig.h)
+		backdrop.BackgroundColor3 = Color3.new(1, 1, 1) -- the gradient below sets the real colours
+		backdrop.BorderSizePixel = 0
+		backdrop.ClipsDescendants = true
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 4)
+		corner.Parent = backdrop
+		local fill = Instance.new("UIGradient")
+		fill.Name = "Fill"
+		fill.Color = ColorSequence.new(rgb(palette.panelLight), rgb(palette.backgroundDeep))
+		fill.Rotation = 90 -- top to bottom
+		fill.Parent = backdrop
+		-- name, position, size, gradient rotation (0 = left to right, 90 = top to bottom; the edge is the dark end)
+		local edges = {
+			{ "VignetteTop", UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, VIGNETTE), 90 },
+			{ "VignetteBottom", UDim2.new(0, 0, 1, -VIGNETTE), UDim2.new(1, 0, 0, VIGNETTE), 270 },
+			{ "VignetteLeft", UDim2.fromOffset(0, 0), UDim2.new(0, VIGNETTE, 1, 0), 0 },
+			{ "VignetteRight", UDim2.new(1, -VIGNETTE, 0, 0), UDim2.new(0, VIGNETTE, 1, 0), 180 },
+		}
+		for _, e in ipairs(edges) do
+			local edge = Instance.new("Frame")
+			edge.Name = e[1]
+			edge.Position = e[2]
+			edge.Size = e[3]
+			edge.BackgroundColor3 = rgb(palette.backgroundDeep)
+			edge.BorderSizePixel = 0
+			local fade = Instance.new("UIGradient")
+			fade.Transparency = NumberSequence.new(VIGNETTE_ALPHA, 1)
+			fade.Rotation = e[4]
+			fade.Parent = edge
+			edge.Parent = backdrop
+		end
+		-- Transparent host for the avatar preview: drawn above the gradient and the vignette, never takes input.
+		local host = Instance.new("Frame")
+		host.Name = "FigureHost"
+		host.BackgroundTransparency = 1
+		host.BorderSizePixel = 0
+		host.Active = false
+		host.Position = UDim2.fromOffset(0, 0)
+		host.Size = UDim2.fromScale(1, 1)
+		host.ZIndex = HOST_Z
+		host.Parent = backdrop
+		figureHostFrame = host
+		backdrop.Parent = parent
+	end
+
 	local function build()
 		rootFrame = kit.panel({
 			parent = gui,
 			name = "EquipmentPanel",
 			title = "Equipment",
-			size = UDim2.fromOffset(DOLL_W + 2 * PAD, TITLE_H + PAD + DOLL_H + ARMOR_H + PAD),
+			size = UDim2.fromOffset(layout.w, layout.h),
 			position = UDim2.fromOffset(16 + 560, 100),
 			anchorPoint = Vector2.new(0, 0),
 			visible = shown,
 		})
 		-- kit.panel returns the panel and its content frame; only the panel is used, children sit in it.
+		buildFigure(rootFrame) -- created first: the cells above it are drawn later and sit on top
 		cellLayer = Instance.new("Frame")
 		cellLayer.Name = "Doll"
 		cellLayer.BackgroundTransparency = 1
-		cellLayer.Position = UDim2.fromOffset(PAD, TITLE_H + PAD)
-		cellLayer.Size = UDim2.fromOffset(DOLL_W, DOLL_H)
+		cellLayer.Position = UDim2.fromOffset(0, 0)
+		cellLayer.Size = UDim2.fromOffset(layout.w, layout.h)
 		cellLayer.Parent = rootFrame
 
 		armorLabel = Instance.new("TextLabel")
 		armorLabel.Name = "Armor"
 		armorLabel.BackgroundTransparency = 1
-		armorLabel.Position = UDim2.fromOffset(PAD, TITLE_H + PAD + DOLL_H + 2)
-		armorLabel.Size = UDim2.fromOffset(DOLL_W, ARMOR_H)
+		armorLabel.Position = UDim2.fromOffset(layout.footer.x, layout.footer.y)
+		armorLabel.Size = UDim2.fromOffset(layout.footer.w, layout.footer.h)
 		armorLabel.Font = Enum.Font.Gotham
 		armorLabel.TextSize = 12
 		armorLabel.TextColor3 = rgb(palette.textDim)
-		armorLabel.TextXAlignment = Enum.TextXAlignment.Left
+		armorLabel.TextXAlignment = Enum.TextXAlignment.Center
 		armorLabel.Text = ""
 		armorLabel.Parent = rootFrame
 	end
@@ -270,12 +342,29 @@ function Panel.init(opts)
 		local pos, size = gridRoot.Position, gridRoot.Size
 		local top = pos.Y.Scale * view.Y + pos.Y.Offset - gridRoot.AnchorPoint.Y * size.Y.Offset
 		local left = pos.X.Scale * view.X + pos.X.Offset - gridRoot.AnchorPoint.X * size.X.Offset
-		local panelW = DOLL_W + 2 * PAD
-		local panelH = TITLE_H + PAD + DOLL_H + ARMOR_H + PAD
 		local x = left + size.X.Offset + SIDE_GAP
-		x = math.max(0, math.min(x, view.X - panelW))
-		local y = math.max(0, math.min(top, view.Y - panelH))
+		x = math.max(0, math.min(x, view.X - layout.w))
+		local y = math.max(0, math.min(top, view.Y - layout.h))
 		rootFrame.Position = UDim2.fromOffset(x, y)
+	end
+
+	-- Read-only screen rect { x, y, w, h } while shown, else nil. Built from Position (set in pixels by
+	-- place()) and the fixed size, never from AbsolutePosition, which can be stale right after a change.
+	function controller.rect()
+		if not rootFrame or not shown then
+			return nil
+		end
+		local pos = rootFrame.Position
+		return { x = pos.X.Offset, y = pos.Y.Offset, w = layout.w, h = layout.h }
+	end
+
+	-- Read-only: the preview host Frame inside the figure area and the figure size (layout pixels), or nil
+	-- once destroyed. The caller must undock before destroy().
+	function controller.figureHost()
+		if not (rootFrame and figureHostFrame) then
+			return nil
+		end
+		return figureHostFrame, layout.figure.w, layout.figure.h
 	end
 
 	function controller.destroy()
@@ -287,6 +376,7 @@ function Panel.init(opts)
 		if rootFrame then
 			rootFrame:Destroy()
 			rootFrame = nil
+			figureHostFrame = nil
 		end
 	end
 
