@@ -11,7 +11,7 @@
 	Human, elf, dwarf and orc weapons have no enemy that maps to those peoples: they come from chests only (all axes, and
 	SwordOrcSlab and the other human/elf/dwarf/orc swords). Goblin and undead enemies now carry swords (SwordGoblinScrap,
 	SwordGoblinRusty, SwordUndeadGrave) beside their other classes. The axe weight is 2 because few axes share it: with 4
-	each axe would be 10 % of all chest weapons against about 1 % per dagger. With 2 of 18 and four axes it is about
+	each axe would be 5 % of all chest weapons against about 1 % per dagger. With 2 of 18 and four axes it is about
 	2.8 % per axe (sword 3.3 %, spear 2.1 %, hammer 1.4 %, dagger 1.3 % per item). Re-balance when more axes exist.
 ]]
 

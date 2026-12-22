@@ -45,7 +45,7 @@ The server BindableFunction `EldoriaGetWeaponTooltip` in ServerStorage, invoked 
 
 Approved Studio template > code mesh (`CodeWeaponMeshes` + `WeaponDefs.codeMeshEntry`) > prototype. Until a `meshId` exists the prototype builds are used (spear, hammer, dagger have simple parts, all grips come from `WeaponGrips`). Swords and axes use the fixed inline prototypes of `makeToolInstance`: every sword is the same 5.1-stud build and every axe the same 2.7-stud build, so the prototype length does **not** match the models (e.g. arming sword 3.7, dwarf short sword 2.9, cleaver 4.471).
 
-Per-item grip roll: `WeaponGrips.byItem` has one entry, `AxeOrcCleaver = { gripRollDeg = 180 }`, because the cleaver model has its edge on +Y while the hatchet edge is on -Y (the forward edge) and needs none. Animation aliases: `MeleeAnimations.itemAnimationType` (empty). Two models have a grip off the mesh centre line: `gripPosY` (hatchet +0.174, cleaver -0.173 studs) goes through `codeMeshEntry` into `Tool.Grip`; it does not affect prototypes. All grip offsets and the edge direction are predictions from the model specs.
+Per-item grip roll: `WeaponGrips.byItem` has one entry, `AxeOrcCleaver = { gripRollDeg = 180 }`, because the cleaver model has its edge on +Y while the hatchet edge is on -Y (the forward edge) and needs none. Animation aliases: `MeleeAnimations.itemAnimationType` (empty). Four models (hatchet, cleaver, war axe, bearded axe) have a grip off the mesh centre line: `gripPosY` (hatchet +0.174, cleaver -0.173 studs) goes through `codeMeshEntry` into `Tool.Grip`; it does not affect prototypes. All grip offsets and the edge direction are predictions from the model specs.
 
 ## How to add the asset id after the upload
 
@@ -126,7 +126,7 @@ Counts are from the specs on the model branches and `docs/WEAPON-ARSENAL.md` on 
 
 - Models built locally (spec exists, nothing uploaded except the longsword): 11 swords, 22 daggers, 4 axes, 8 hammers, 8 spears and the elder staff, plus 3 bow/crossbow models on separate branches (bow stays blocked by #12). Of the arsenal list's 100 rows, 48 are built, 3 more exist as library models (H14, E14, B09 bows) and 49 are still to design.
 - With a real uploaded mesh id: 1 (the longsword `IronSword`, code mesh). Every other weapon item uses its prototype visual until the owner uploads.
-- Items in the game from `WeaponDefs`: 52. Every built model has an item now (the six formerly missing: O01, G01, G02, U01 swords; O09, D08 axes). O01, O09 and D08 are two-handed per their specs (`hands = 2`) and U01 is one-and-a-half (one-handed here), but no real two-handed sword or axe pose exists: they use the existing sword/axe pose, so their clearance in hand is UNVERIFIED (O01 4.0 studs, O09 3.9, D08 3.7 against the sword model's 0.7 behind and the axe model's 2.4 in front).
+- Items in the game from `WeaponDefs`: 52. Every built melee model has an item now (the three bow models are separate, see above) (the six formerly missing: O01, G01, G02, U01 swords; O09, D08 axes). O01, O09 and D08 are two-handed per their specs (`hands = 2`) and U01 is one-and-a-half (one-handed here), but no real two-handed sword or axe pose exists: they use the existing sword/axe pose, so their clearance in hand is UNVERIFIED (O01 4.0 studs, O09 3.9, D08 3.7 as total lengths; per side the numbers to compare are O01 0.80 behind the grip against the sword model's 0.7, and O09 3.5 and D08 3.3 in front against the axe model's 2.4).
 - Assignment: every row maps to exactly one spec and one arsenal id (SpearDwarf has none, proposed addition). Name differences: HammerGoblinClubhammer is arsenal G09 "Rock hammer", HammerDwarfGreathammer is D11 "Rune maul", HammerBanditMace is B08 "Cudgel".
 
 ### Does the look fit the stats?
@@ -136,7 +136,7 @@ Not yet, by design: the stats are class placeholders, not per model.
 - The server applies reach 9 and cooldown 0.6 to every weapon. The design reach, cooldown and damage values are data only, and even there they are per class: the 2.8 stud hatchet and the 4.47 stud cleaver share one cooldown, as do the 2.9 stud dwarf short sword and the 4.3 stud bastard sword.
 - All 8 spears are 4.8 studs by an override, while the arsenal targets run from 4.0 (goblin) to 6.2 (elf), and all share reach 11. The three two-handed hammers are all 3.3 studs.
 - Models intended as Uncommon or Rare (the "Look" column) can still roll Common, because the rarity is rolled per instance.
-- Hand-and-a-half swords (Bastard, Leaf blade) count as one-handed.
+- Hand-and-a-half swords (Bastard, Leaf blade, Undead grave sword) count as one-handed.
 - Cleaver, bastard and leaf-blade body clearance is unverified (see below).
 
 ### Designs still missing (arsenal rows with state "new", by people and type)
