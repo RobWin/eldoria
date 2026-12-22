@@ -195,8 +195,15 @@ then
 end
 
 -- SurvivorCore Layer 1 adapter (pure): ItemData mapping, v1 round trip, write-resume decision.
+local rangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon")
 local survivorCoreAdapter = luau.load(fs.readFile("src/shared/Eldoria/SurvivorCoreAdapter.luau"), {
 	debugName = "SurvivorCoreAdapter",
+	environment = {
+		script = { Parent = { RangedWeapon = rangedWeapon } },
+		require = function(module: any): any
+			return module
+		end,
+	},
 	injectGlobals = true,
 })()
 for _, case in ipairs(require("./shared/SurvivorCoreAdapterCases")) do
@@ -1380,6 +1387,36 @@ local loadReadiness = luau.load(fs.readFile("src/shared/Eldoria/LoadReadiness.lu
 	debugName = "LoadReadiness",
 	injectGlobals = true,
 })()
+-- Slice 3b: Studio-only bow test kit on the real LoadReadiness.drive, vendor Inventory and grid gate.
+local bowTestKit = luau.load(fs.readFile("src/shared/Eldoria/BowTestKit.luau"), {
+	debugName = "BowTestKit",
+	environment = {
+		script = { Parent = { BowConfig = bowConfig } },
+		require = function(module: any): any
+			return module
+		end,
+	},
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/BowTestKitCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			kit = bowTestKit,
+			ranged = rangedWeapon,
+			readiness = loadReadiness,
+			items = catalog.Items,
+			starters = survivorCoreAdapter.STARTER_TOOLS,
+			grants = inventoryGrants,
+			gate = inventoryGate,
+			owner = gridOwner,
+			grid = gridInventoryForOwner,
+			newVendor = newVendor,
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
 for _, case in ipairs(require("./shared/LoadReadinessCases")) do
 	table.insert(suites, { case = case, subject = { rules = loadReadiness, read = fs.readFile } })
 end
@@ -1677,7 +1714,13 @@ local weaponLoot = loadPure("src/server/WeaponLoot.luau", "WeaponLoot")
 for _, case in ipairs(require("./shared/WeaponLootCases")) do
 	table.insert(suites, {
 		case = case,
-		subject = { loot = weaponLoot, defs = weaponDefs, items = catalog, read = fs.readFile },
+		subject = {
+			loot = weaponLoot,
+			ranged = rangedWeapon,
+			defs = weaponDefs,
+			items = catalog,
+			read = fs.readFile,
+		},
 	})
 end
 

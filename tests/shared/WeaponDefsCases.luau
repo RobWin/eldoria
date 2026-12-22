@@ -68,7 +68,7 @@ local cases: { Case } = {
 				names[row.name] = true
 				keys[row.assetKey] = true
 				check(s.defs.byId[row.id] == row, "byId " .. row.id)
-				check(row.weaponType ~= "bow", "no bows in this table")
+				check(row.weaponType ~= "bow" and row.weaponType ~= "crossbow", "no bows in this table")
 			end
 			check(perType.hammer == 8 and perType.spear == 8 and perType.dagger == 22, "8/8/22")
 			check(perType.sword == 6 and perType.axe == 2, "6 swords, 2 axes")

@@ -265,9 +265,10 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Combat bow gate: bow and arrow are unreachable (no starter, loot, pickup or shop source)",
+		name = "Combat bow gate: bows and ammo have no source but the Studio test kit (no starter, loot, pickup or shop)",
 		run = function(s)
 			local scanned = 0
+			local ids = { "Shortbow", "HuntingCrossbow", "Arrow", "WarArrow", "FireArrow", "CrossbowBolt" }
 			-- Server and shared code only: the client cannot grant, and its UI parts use the word "Arrow".
 			local paths: { string } = {}
 			for _, root in ipairs({ "src/server", "src/server_storage", "src/shared/Eldoria" }) do
@@ -281,10 +282,12 @@ local cases: { Case } = {
 					string.find(normal, "%.luau$")
 					and not string.find(normal, "Eldoria/ItemData.luau", 1, true)
 					and not string.find(normal, "Eldoria/ItemIcons.luau", 1, true)
+					-- The Studio-only kit list; its guard and its only reader are pinned in BowTestKitCases.
+					and not string.find(normal, "Eldoria/BowTestKit.luau", 1, true)
 				then
 					scanned += 1
 					local source = s.read(path)
-					for _, id in ipairs({ "Shortbow", "Arrow" }) do
+					for _, id in ipairs(ids) do
 						expect(
 							string.find(source, "%f[%w_]" .. id .. "%f[^%w_]") == nil,
 							normal .. " names " .. id
@@ -294,8 +297,23 @@ local cases: { Case } = {
 			end
 			expect(scanned > 50, "the scan covers the source tree, got " .. scanned)
 			for _, id in ipairs(s.adapter.STARTER_TOOLS) do
-				expect(id ~= "Shortbow" and id ~= "Arrow", "not a starter tool")
+				expect(table.find(ids, id) == nil, "not a starter tool")
 			end
+		end,
+	},
+	{
+		name = "Combat bow gate: the ItemData HuntingCrossbow fires as a bow and spends one CrossbowBolt",
+		run = function(s)
+			local rec = s.newCombat(registryDefs(s))
+			rec.module.start({ bow = true })
+			local player, hold = newPlayer(s)
+			hold("HuntingCrossbow")
+			fire(rec, "BowDraw", player)
+			rec.now += 2
+			fire(rec, "BowRelease", player, s.Vector3.new(0, 3, -30), 1)
+			expect(#rec.removed == 1, "one spend")
+			expect(rec.removed[1].itemId == "CrossbowBolt" and rec.removed[1].qty == 1, "one bolt")
+			expect(bowFired(rec) == 1, "one bow result")
 		end,
 	},
 	{

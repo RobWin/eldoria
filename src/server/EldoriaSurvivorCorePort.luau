@@ -120,7 +120,7 @@ function Port.start()
 		require(root.shared.InventoryConfig)
 		local Registries = require(root.registries)
 
-		-- Layer 2: Tool defs carry the melee weapon fields; weaponType "bow" routes to weaponKind "bow" (slice 2).
+		-- Layer 2: Tool defs carry the melee weapon fields; ranged types route to weaponKind "bow" (slice 2).
 		local defs, rejected = Adapter.toItemDefs(ItemData.Items)
 		for _, entry in ipairs(rejected) do
 			warn(
