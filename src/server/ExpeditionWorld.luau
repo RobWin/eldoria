@@ -4,15 +4,23 @@
 -- ExpeditionStash; this module only connects them to the world: two prompts on parts that already
 -- exist in Studio, the live inventory ports and the player attributes the HUD reads.
 --
--- With ExpeditionConfig.ENABLED false (the shipped default) start() creates NOTHING: no prompt, no
--- attribute, no connection, no timer. It also stays inert (with one warning) when the Studio parts
--- named START_PART_NAME / EXTRACT_PART_NAME do not exist; this module never edits the world.
+-- Two modes, chosen by PlaceConfig.runSliceEnabled(deps.role, ExpeditionConfig.ENABLED):
+--   * sandbox: only with ENABLED (false as shipped). Start and extraction prompts sit on the Studio
+--     parts START_PART_NAME / EXTRACT_PART_NAME.
+--   * realm: always on. Every new character is placed at a SpawnZone and its run starts without a
+--     prompt (RealmEntry); extraction prompts sit at every ExtractionPoint with Kind "Free" and the
+--     range is horizontal (RealmWorld).
+-- Otherwise start() creates NOTHING: no prompt, no attribute, no connection, no timer. It also stays
+-- inert (with one warning) when the markers do not exist; this module never edits the world.
 --
 -- Nothing is saved: the stash is server memory and is lost when the player leaves. The death path
 -- is unchanged: the existing death hook drains the inventory into a ground bag and only then calls
 -- handle.markDead. The 60-minute timeout kills the character so that the same path runs.
 --
 -- deps (all supplied by EldoriaServer):
+--   role -> "hub" | "realm" | "sandbox"            PlaceConfig role of this place
+--   whenLoaded(player, fn) -> cancel               runs fn once when the load state is Ready
+--   onInventoryChanged(fn(player)) -> connection   after every inventory sync
 --   projection(player) -> { [itemId] = count }     live inventory
 --   isLoaded(player) -> boolean
 --   remove(player, itemId, count) -> boolean       removes exactly `count` or false
@@ -30,8 +38,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local Adapter = require(Eldoria:WaitForChild("SurvivorCoreAdapter"))
 local Config = require(Eldoria:WaitForChild("ExpeditionConfig"))
+local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
 local ExpeditionRun = require(script.Parent.ExpeditionRun)
 local ExpeditionStash = require(script.Parent.ExpeditionStash)
+local RealmEntry = require(script.Parent.RealmEntry)
+local RealmRules = require(script.Parent.RealmRules)
+local RealmWorld = require(script.Parent.RealmWorld)
 local RunController = require(script.Parent.RunController)
 
 local START_PART_NAME = "ExpeditionStart"
@@ -76,10 +88,16 @@ local CANCEL_TEXT: { [string]: string } = {
 	error = "something went wrong",
 }
 
-function ExpeditionWorld.start(deps: any): Handle
-	if Config.ENABLED ~= true then
-		return inertHandle()
-	end
+-- Where a run begins and ends in this place. zones == nil means a start prompt on startPart.
+type Anchors = {
+	startPart: BasePart?,
+	zones: { any }?,
+	extraction: { any }, -- { x, z, position } per usable extraction point
+	inRange: (position: Vector3) -> boolean,
+	promptParents: () -> { Instance },
+}
+
+local function studioAnchors(): Anchors?
 	local startPart = workspace:FindFirstChild(START_PART_NAME, true)
 	local extractPart = workspace:FindFirstChild(EXTRACT_PART_NAME, true)
 	if not (startPart and startPart:IsA("BasePart") and extractPart and extractPart:IsA("BasePart")) then
@@ -90,12 +108,83 @@ function ExpeditionWorld.start(deps: any): Handle
 				.. EXTRACT_PART_NAME
 				.. " were not found; staying off"
 		)
+		return nil
+	end
+	local extractBase = extractPart :: BasePart
+	local position = extractBase.Position
+	return {
+		startPart = startPart :: BasePart,
+		zones = nil,
+		extraction = { { x = position.X, z = position.Z, position = position } },
+		inRange = function(from: Vector3): boolean
+			return (from - extractBase.Position).Magnitude <= Config.EXTRACT_RADIUS_STUDS
+		end,
+		promptParents = function()
+			return { extractBase :: Instance }
+		end,
+	}
+end
+
+local function realmAnchors(): Anchors?
+	local zones = RealmWorld.spawnZones()
+	local extraction = RealmWorld.freeExtractionPoints()
+	if #zones == 0 or #extraction == 0 then
+		warn(
+			string.format(
+				"[Expedition] realm has %d SpawnZone and %d free ExtractionPoint markers; staying off",
+				#zones,
+				#extraction
+			)
+		)
+		return nil
+	end
+	return {
+		startPart = nil,
+		zones = zones,
+		extraction = extraction,
+		inRange = function(from: Vector3): boolean
+			local _, distance = RealmRules.nearest(extraction, from.X, from.Z)
+			return distance <= Config.EXTRACT_RADIUS_STUDS
+		end,
+		promptParents = function()
+			local holders: { Instance } = {}
+			for _, point in ipairs(extraction) do
+				table.insert(holders, RealmWorld.promptHolder(point))
+			end
+			return holders
+		end,
+	}
+end
+
+function ExpeditionWorld.start(deps: any): Handle
+	if not PlaceConfig.runSliceEnabled(deps.role, Config.ENABLED) then
 		return inertHandle()
 	end
-	local startBase = startPart :: BasePart
-	local extractBase = extractPart :: BasePart
+	local realm = deps.role == "realm"
+	local found = if realm then realmAnchors() else studioAnchors()
+	if found == nil then
+		return inertHandle()
+	end
+	local anchors: Anchors = found
+	-- The controller sees the effective switch; the shipped constant stays false.
+	local config: any = table.clone(Config)
+	config.ENABLED = true
+	table.freeze(config)
 
 	local controller: any = nil
+
+	local function rootPosition(player: any): Vector3?
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		return if root and root:IsA("BasePart") then root.Position else nil
+	end
+
+	-- Extraction point shown in the HUD: the one nearest to the player when the state is published.
+	local function extractionTarget(player: any): Vector3
+		local from = rootPosition(player)
+		local index = if from then RealmRules.nearest(anchors.extraction, from.X, from.Z) else nil
+		return anchors.extraction[index or 1].position
+	end
 
 	local function humanoidOf(player: any): Humanoid?
 		local character = player.Character
@@ -111,6 +200,7 @@ function ExpeditionWorld.start(deps: any): Handle
 		player:SetAttribute("ExpeditionState", if info then info.state else nil)
 		player:SetAttribute("ExpeditionEndsAt", if info then info.endsAt else nil)
 		player:SetAttribute("ExpeditionChannelEndsAt", if info then info.channelEndsAt else nil)
+		player:SetAttribute("ExpeditionExtractPos", if info then extractionTarget(player) else nil)
 	end
 
 	local stash = ExpeditionStash.new({
@@ -146,7 +236,7 @@ function ExpeditionWorld.start(deps: any): Handle
 	controller = RunController.new({
 		ExpeditionRun = ExpeditionRun,
 		stash = stash,
-		config = Config,
+		config = config,
 		deathDrop = function(projection: any)
 			return Adapter.deathDrop(projection, Adapter.STARTER_TOOLS)
 		end,
@@ -177,13 +267,8 @@ function ExpeditionWorld.start(deps: any): Handle
 				return deps.wornCount(player)
 			end,
 			inRange = function(player: any): boolean
-				local character = player.Character
-				local root = character and character:FindFirstChild("HumanoidRootPart")
-				if not (root and root:IsA("BasePart")) then
-					return false
-				end
-				return ((root :: BasePart).Position - extractBase.Position).Magnitude
-					<= Config.EXTRACT_RADIUS_STUDS
+				local position = rootPosition(player)
+				return position ~= nil and anchors.inRange(position)
 			end,
 			kill = function(player: any)
 				local humanoid = humanoidOf(player)
@@ -226,28 +311,107 @@ function ExpeditionWorld.start(deps: any): Handle
 		publish(player)
 	end
 
-	local function makePrompt(part: BasePart, action: string, object: string, onTrigger: (any) -> ())
+	local connections: { RBXScriptConnection } = {}
+	local created: { Instance } = {}
+
+	local function makePrompt(parent: Instance, action: string, object: string, onTrigger: (any) -> ())
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = action
 		prompt.ObjectText = object
 		prompt.HoldDuration = 0.5
 		prompt.RequiresLineOfSight = false
 		prompt.MaxActivationDistance = 10
-		prompt.Parent = part
-		return prompt, prompt.Triggered:Connect(onTrigger)
+		prompt.Parent = parent
+		table.insert(created, prompt)
+		table.insert(connections, prompt.Triggered:Connect(onTrigger))
 	end
 
-	local startPrompt, startConnection = makePrompt(startBase, "Start run", "Expedition", function(player)
-		refuse(player, controller:start(player))
-	end)
-	local extractPrompt, extractConnection = makePrompt(
-		extractBase,
-		"Extract",
-		"Extraction point",
-		function(player)
+	if anchors.startPart then
+		makePrompt(anchors.startPart, "Start run", "Expedition", function(player)
+			refuse(player, controller:start(player))
+		end)
+	end
+	for _, parent in ipairs(anchors.promptParents()) do
+		makePrompt(parent, "Extract", "Extraction point", function(player)
 			refuse(player, controller:requestExtract(player))
+		end)
+		if parent:IsA("Attachment") then
+			table.insert(created, parent) -- made for this prompt, removed with it
 		end
-	)
+	end
+
+	local entry: any = nil
+	local characterConnections: { [any]: RBXScriptConnection } = {}
+	local function unwatch(player: any)
+		local connection = characterConnections[player]
+		characterConnections[player] = nil
+		if connection then
+			connection:Disconnect()
+		end
+		if entry then
+			entry.leave(player)
+		end
+	end
+	if anchors.zones then
+		local zones = anchors.zones
+		entry = RealmEntry.new({
+			hold = function(_player: any, character: any): boolean
+				return RealmWorld.hold(character)
+			end,
+			release = function(_player: any, character: any)
+				RealmWorld.release(character)
+			end,
+			pickPoint = function()
+				return RealmWorld.pickSpawn(zones)
+			end,
+			stream = RealmWorld.stream,
+			isCurrent = function(player: any, character: any): boolean
+				local humanoid = character:FindFirstChildOfClass("Humanoid")
+				return player.Parent == Players
+					and player.Character == character
+					and humanoid ~= nil
+					and humanoid.Health > 0
+			end,
+			place = function(_player: any, character: any, point: any)
+				RealmWorld.place(character, point)
+			end,
+			whenLoaded = deps.whenLoaded,
+			start = function(player: any)
+				return controller:start(player)
+			end,
+			delay = function(seconds: number, fn: () -> ()): () -> ()
+				local thread = task.delay(seconds, fn)
+				return function()
+					pcall(task.cancel, thread)
+				end
+			end,
+			refused = function(player: any, code: string)
+				refuse(player, { ok = false, code = code })
+			end,
+			warn = function(message: string)
+				warn("[Expedition] realm entry: " .. message)
+			end,
+		})
+		local function watch(player: any)
+			characterConnections[player] = player.CharacterAdded:Connect(function(character)
+				entry.enter(player, character)
+			end)
+			if player.Character then
+				task.spawn(entry.enter, player, player.Character)
+			end
+		end
+		table.insert(connections, Players.PlayerAdded:Connect(watch))
+		for _, player in ipairs(Players:GetPlayers()) do
+			watch(player)
+		end
+		table.insert(
+			connections,
+			deps.onInventoryChanged(function(player: any)
+				-- Deferred: the change that fired this may still be part of a larger inventory step.
+				task.defer(entry.inventoryChanged, player)
+			end)
+		)
+	end
 
 	local handle: Handle = {
 		enabled = true,
@@ -256,14 +420,18 @@ function ExpeditionWorld.start(deps: any): Handle
 			publish(player)
 		end,
 		onLeave = function(player: any)
+			unwatch(player)
 			controller:onLeave(player)
 		end,
 		shutdown = function()
-			startConnection:Disconnect()
-			extractConnection:Disconnect()
-			startPrompt:Destroy()
-			extractPrompt:Destroy()
+			for _, connection in ipairs(connections) do
+				connection:Disconnect()
+			end
+			for _, instance in ipairs(created) do
+				instance:Destroy()
+			end
 			for _, player in ipairs(Players:GetPlayers()) do
+				unwatch(player)
 				controller:onLeave(player)
 				publish(player)
 			end

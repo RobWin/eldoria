@@ -12,6 +12,10 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+-- No settlement chest in a realm: a deposit there would bypass the extraction rule.
+if not require(Eldoria:WaitForChild("PlaceConfig")).boot(game.PlaceId, game.GameId).settlementChest then
+	return
+end
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local Settlement = require(Eldoria:WaitForChild("Settlement"))
 local SettlementSession = require(Eldoria:WaitForChild("SettlementSession"))

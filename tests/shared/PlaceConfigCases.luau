@@ -1,0 +1,79 @@
+--!strict
+-- Tests for src/shared/Eldoria/PlaceConfig.luau (pure place-role lookup).
+type Case = { name: string, run: (any) -> () }
+
+local function expect(condition: any, message: string?)
+	assert(condition, message or "expectation failed")
+end
+
+local UNIVERSE = 10791440766
+local HUB = 88476492267325
+local REALMS = {
+	Humans = 75514499572181,
+	Elves = 125591122962083,
+	Dwarves = 116380495773514,
+	Orks = 70528221358250,
+}
+
+local cases: { Case } = {
+	{
+		name = "placeconfig: hub and the four realms are known by place and universe id",
+		run = function(p)
+			expect(p.role(HUB, UNIVERSE) == "hub")
+			for name, id in pairs(REALMS) do
+				expect(p.role(id, UNIVERSE) == "realm", name)
+				expect(p.realmOf(id) == name and p.REALMS[name] == id, name)
+			end
+			expect(p.realmOf(HUB) == nil and p.realmOf(1) == nil and p.realmOf(nil) == nil)
+		end,
+	},
+	{
+		name = "placeconfig: unknown places, foreign universes and unsaved files are the sandbox",
+		run = function(p)
+			for _, ids in ipairs({ { 0, 0 }, { 1, UNIVERSE }, { HUB, 0 }, { REALMS.Elves, 42 } }) do
+				expect(p.role(ids[1], ids[2]) == "sandbox")
+			end
+			expect(p.role(nil, nil) == "sandbox")
+			expect(p.role(tostring(HUB), UNIVERSE) == "sandbox", "a string is not a place id")
+		end,
+	},
+	{
+		name = "placeconfig: the sandbox boots everything it always did",
+		run = function(p)
+			local boot = p.boot(0, 0)
+			expect(boot.role == "sandbox" and boot.lootChests == "greenvale" and not boot.starterKitOnly)
+			for _, key in ipairs({
+				"settlementChest",
+				"prototype",
+				"greenvaleEnemies",
+				"savedInventory",
+				"savedPosition",
+			}) do
+				expect(boot[key] == true, key)
+			end
+		end,
+	},
+	{
+		name = "placeconfig: hub keeps only the settlement chest, a realm only its own chests",
+		run = function(p)
+			local hub, realm = p.boot(HUB, UNIVERSE), p.boot(REALMS.Orks, UNIVERSE)
+			expect(hub.settlementChest and hub.lootChests == "none" and hub.savedInventory)
+			expect(not realm.settlementChest and realm.lootChests == "realm" and not realm.savedInventory)
+			for _, boot in ipairs({ hub, realm }) do
+				expect(boot.starterKitOnly and not boot.prototype and not boot.greenvaleEnemies)
+				expect(not boot.savedPosition and table.isfrozen(boot))
+			end
+		end,
+	},
+	{
+		name = "placeconfig: the run slice is on in a realm, off in the hub, and follows the flag elsewhere",
+		run = function(p)
+			expect(p.runSliceEnabled("realm", false) and p.runSliceEnabled("realm", nil))
+			expect(not p.runSliceEnabled("hub", true))
+			expect(p.runSliceEnabled("sandbox", true) and not p.runSliceEnabled("sandbox", false))
+			expect(not p.runSliceEnabled(nil, false) and not p.runSliceEnabled("sandbox", "yes"))
+		end,
+	},
+}
+
+return cases

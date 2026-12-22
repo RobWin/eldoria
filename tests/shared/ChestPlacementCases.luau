@@ -16,6 +16,21 @@ local function flat(height: number)
 	}
 end
 
+-- A flat floor at `height` above terrain at `terrain`.
+local function floor(height: number, terrain: number)
+	return {
+		terrainAt = function(_x: number, _z: number): number?
+			return terrain
+		end,
+		floorBelow = function(_x: number, _y: number, _z: number, _depth: number): number?
+			return height
+		end,
+		isClear = function(_centre: any): boolean
+			return true
+		end,
+	}
+end
+
 local function near(a: number, b: number): boolean
 	return math.abs(a - b) < 1e-6
 end
@@ -143,6 +158,43 @@ local cases: { Case } = {
 			end
 			assert(cp.select(0, 0, probes) == nil, "nothing found")
 			assert(calls == 441, "one terrain probe per candidate at most, got " .. calls)
+		end,
+	},
+	{
+		name = "chestplacement floor: an indoor marker keeps the floor it stands on, not the terrain",
+		run = function(cp)
+			local pos = cp.selectOnFloor({ x = 10, y = 21, z = 5 }, floor(20, 7))
+			assert(pos and pos.x == 10 and pos.z == 5 and near(pos.y, 20), "floor below the marker")
+		end,
+	},
+	{
+		name = "chestplacement floor: furniture and blocked spots move the chest a few studs only",
+		run = function(cp)
+			local probes = floor(20, 7)
+			probes.isClear = function(centre: any): boolean
+				return math.abs(centre.x) >= 4
+			end
+			local pos = cp.selectOnFloor({ x = 0, y = 21, z = 0 }, probes)
+			assert(pos and math.abs(pos.x) == 4 and math.abs(pos.z) <= 4, "nearest free ring")
+			probes.isClear = function(_centre: any): boolean
+				return false
+			end
+			assert(cp.selectOnFloor({ x = 0, y = 21, z = 0 }, probes) == nil, "nothing free")
+		end,
+	},
+	{
+		name = "chestplacement floor: a buried, floating or sloped marker is refused",
+		run = function(cp)
+			assert(cp.selectOnFloor({ x = 0, y = 10, z = 0 }, floor(9, 42)) == nil, "32 studs under ground")
+			local probes = floor(0, 0)
+			probes.floorBelow = function(_x: number, _y: number, _z: number, _d: number): number?
+				return nil
+			end
+			assert(cp.selectOnFloor({ x = 0, y = 99, z = 0 }, probes) == nil, "no floor within reach")
+			probes.floorBelow = function(x: number, _y: number, _z: number, _d: number): number?
+				return x
+			end
+			assert(cp.selectOnFloor({ x = 0, y = 1, z = 0 }, probes) == nil, "slope")
 		end,
 	},
 }

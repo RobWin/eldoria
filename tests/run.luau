@@ -1169,6 +1169,18 @@ local expeditionStash = luau.load(fs.readFile("src/server/ExpeditionStash.luau")
 	debugName = "ExpeditionStash",
 	injectGlobals = true,
 })()
+local placeConfig = loadPure("src/shared/Eldoria/PlaceConfig.luau", "PlaceConfig")
+for _, case in ipairs(require("./shared/PlaceConfigCases")) do
+	table.insert(suites, { case = case, subject = placeConfig })
+end
+local realmRules = loadPure("src/server/RealmRules.luau", "RealmRules")
+for _, case in ipairs(require("./shared/RealmRulesCases")) do
+	table.insert(suites, { case = case, subject = realmRules })
+end
+local realmEntry = loadPure("src/server/RealmEntry.luau", "RealmEntry")
+for _, case in ipairs(require("./shared/RealmEntryCases")) do
+	table.insert(suites, { case = case, subject = realmEntry })
+end
 local runController = luau.load(fs.readFile("src/server/RunController.luau"), {
 	debugName = "RunController",
 	injectGlobals = true,

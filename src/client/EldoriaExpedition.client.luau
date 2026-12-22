@@ -1,17 +1,21 @@
 --[[
 	Eldoria – expedition HUD for the gated extraction-run TEST slice (EXPEDITION-DESIGN 5a, interim,
 	non-durable). Client presentation only and READ-ONLY: it reads the player attributes the server
-	publishes (ExpeditionState, ExpeditionEndsAt, ExpeditionChannelEndsAt; deadlines are server
-	time) and fires no remote. No attribute means no run, and then nothing is shown. The result of a
-	run reaches the player through the existing notifications. Runtime behaviour and layout are
-	UNVERIFIED in Studio.
+	publishes (ExpeditionState, ExpeditionEndsAt, ExpeditionChannelEndsAt, ExpeditionExtractPos;
+	deadlines are server time) and fires no remote. No attribute means no run, and then nothing is
+	shown. The result of a run reaches the player through the existing notifications. Runtime
+	behaviour and layout are UNVERIFIED in Studio.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
--- Flag off (the shipped default): no ScreenGui, no connection, no loop.
-if require(ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("ExpeditionConfig")).ENABLED ~= true then
+local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
+local flag = require(Eldoria:WaitForChild("ExpeditionConfig")).ENABLED
+
+-- Slice off (the shipped default outside a realm place): no ScreenGui, no connection, no loop.
+if not PlaceConfig.runSliceEnabled(PlaceConfig.role(game.PlaceId, game.GameId), flag) then
 	return
 end
 
@@ -26,6 +30,17 @@ end
 
 local function clockText(totalSeconds)
 	return string.format("%d:%02d", math.floor(totalSeconds / 60), totalSeconds % 60)
+end
+
+-- Horizontal studs to the published extraction point, or nil.
+local function extractionDistance()
+	local target = player:GetAttribute("ExpeditionExtractPos")
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if typeof(target) ~= "Vector3" or root == nil then
+		return nil
+	end
+	local offset = root.Position - target
+	return math.floor(Vector2.new(offset.X, offset.Z).Magnitude + 0.5)
 end
 
 local gui = Instance.new("ScreenGui")
@@ -69,14 +84,22 @@ local function render()
 	if channelLeft ~= nil then
 		first = "Extracting: stay in the zone (" .. channelLeft .. "s)"
 	else
-		first = "Run active: reach the extraction zone"
+		local distance = extractionDistance()
+		first = if distance
+			then "Extraction zone: " .. distance .. " studs"
+			else "Run active: reach the extraction zone"
 	end
 	local second = if runLeft ~= nil then "Run time left " .. clockText(runLeft) else ""
 	label.Text = first .. "\n" .. second .. "  |  test stash, not saved"
 	gui.Enabled = true
 end
 
-for _, name in ipairs({ "ExpeditionState", "ExpeditionEndsAt", "ExpeditionChannelEndsAt" }) do
+for _, name in ipairs({
+	"ExpeditionState",
+	"ExpeditionEndsAt",
+	"ExpeditionChannelEndsAt",
+	"ExpeditionExtractPos",
+}) do
 	player:GetAttributeChangedSignal(name):Connect(render)
 end
 

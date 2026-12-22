@@ -24,6 +24,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local RaceData = require(ReplicatedStorage.Eldoria.RaceData)
 local PlayerLoadGate = require(script.Parent.PlayerLoadGate)
+local placeBoot = require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
 
 warn("[Eldoria] Persistence is read-only – saves are off until persistence v2 (#12).")
 
@@ -84,13 +85,15 @@ end
 -- sends inventory, race, equipped tools and the teleport to the saved position). Fail safe: a
 -- saved race is sent only with the EldoriaSetRace bridge and a valid RaceData id; otherwise
 -- HasSavedRace stays false (the client offers race selection, which grants the starter kit).
+-- A realm run always starts with the starter kit, so a realm applies no saved items; the saved
+-- position belongs to the sandbox world and is applied only there. Nothing is written either way.
 local function applyDeps(player)
 	return {
 		label = player.Name,
 		warn = warn,
-		fireInventory = sender(setInventoryBridge, player),
+		fireInventory = if placeBoot.savedInventory then sender(setInventoryBridge, player) else nil,
 		fireRace = sender(setRaceBridge, player),
-		fireEquipped = sender(equipToolBridge, player),
+		fireEquipped = if placeBoot.savedInventory then sender(equipToolBridge, player) else nil,
 		isValidRace = function(race)
 			return RaceData.Get(race) ~= nil
 		end,
@@ -117,6 +120,9 @@ local function applyDeps(player)
 			return character:WaitForChild("HumanoidRootPart", 5) ~= nil
 		end,
 		teleport = function(character, target)
+			if not placeBoot.savedPosition then
+				return
+			end
 			character:PivotTo(CFrame.new(target + Vector3.new(0, 3, 0)))
 		end,
 	}

@@ -14,6 +14,9 @@ local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 if require(Eldoria:WaitForChild("ExpeditionConfig")).ENABLED == true then
 	return
 end
+if not require(Eldoria:WaitForChild("PlaceConfig")).boot(game.PlaceId, game.GameId).prototype then
+	return
+end
 
 local ExpeditionLoot = require(Eldoria:WaitForChild("ExpeditionLoot"))
 local UiTheme = require(Eldoria:WaitForChild("UiTheme"))

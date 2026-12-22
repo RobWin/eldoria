@@ -82,7 +82,7 @@ The Systems42 ARC42 view now projects the block hierarchy and dependencies from 
 | BB-043 | Interim quick-select hotbar (issue #33 slice, session-only, no SurvivorCore code) | current | src/shared/Eldoria/QuickSelect.luau; CooldownGate.luau; src/server/EldoriaHotbar.server.luau; src/client/EldoriaHotbar.client.luau; remotes ReplicatedStorage.Eldoria.HotbarRemotes (runtime) |
 | BB-013 | Legacy inventory and equipment | current | src/server/EldoriaServer.server.luau: inventories, addItem, removeItem, makeToolInstance |
 | BB-014 | Race application | current | src/server/EldoriaRaceSystem.server.luau |
-| BB-015 | Loot chests and resource pickups | current | src/server/EldoriaLootChests.server.luau; src/shared/Eldoria/ChestPlacement.luau; src/server/EldoriaPickups.server.luau |
+| BB-015 | Loot chests and resource pickups | current | src/server/EldoriaLootChests.server.luau; src/shared/Eldoria/ChestPlacement.luau; src/server/GroundProbe.luau; src/server/EldoriaPickups.server.luau |
 | BB-016 | Player persistence baseline | current | src/server/EldoriaPersistence.server.luau |
 | BB-017 | Day night and weather (server composition root) | current | src/server/EldoriaDayNight.server.luau; src/server/WeatherService.luau |
 | BB-018 | Item and recipe model | current | src/shared/Eldoria/ItemData.luau |
@@ -168,5 +168,6 @@ The typed Systems42 IDs BB-038–042 retain their original target meanings. Curr
 | BB-067 | Server weather service (state attributes; no visual writes) | src/server/WeatherService.luau; tests/shared/WeatherServiceCases.luau |
 | BB-068 | Client weather and mood applier (single writer of Atmosphere/Clouds/Brightness; no native test yet) | src/client/WeatherApplier.luau; src/client/EldoriaWeatherApplier.client.luau; tests/shared/WeatherApplierCases.luau |
 | BB-069 | Mouse-aim movement and cursor panels (client presentation only: cursor locked and character faces the camera so A/D strafe; released while a panel tagged EldoriaCursorPanel is visible or LeftAlt is held; pure rules in MouseAim; Runtime UNVERIFIED in Studio) | src/client/EldoriaMovement.client.luau; src/shared/Eldoria/MouseAim.luau; tests/shared/MouseAimCases.luau |
+| BB-071 | Place roles and realm run entry (hub, realm or sandbox by place id; a realm places characters at SpawnZone markers, starts the gated extraction run and opens the free extraction points; no teleport, nothing saved; Lune tests and source guards only, UNVERIFIED in Studio) | src/shared/Eldoria/PlaceConfig.luau; src/server/RealmRules.luau; src/server/RealmEntry.luau; src/server/RealmWorld.luau; src/server/GroundProbe.luau; src/server/ExpeditionWorld.luau; tests/shared/PlaceConfigCases.luau; tests/shared/RealmRulesCases.luau; tests/shared/RealmEntryCases.luau |
 
 Ground bags (ADR 0021) are two code components: `src/shared/Eldoria/GroundBagCore.luau` (pure rules) and `src/server/GroundBagService.luau` (server service with injected effects, wired in `EldoriaServer.server.luau`; tests `tests/shared/GroundBagCoreCases.luau`, `GroundBagServiceCases.luau`). Typed ID: BB-061.

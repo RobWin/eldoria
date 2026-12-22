@@ -18,6 +18,8 @@ local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
 local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
 local SpillRules = require(ReplicatedStorage.Eldoria.SpillRules)
 local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
+-- What this place boots (hub, realm or sandbox); the sandbox keeps every system on.
+local placeBoot = require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 -- Telemetry hooks (issue #19, ADR 0023 amendment 3): called only AFTER the committed outcome; the hub never yields or throws.
 local TelemetryHub = require(script.Parent.TelemetryHub)
@@ -1287,6 +1289,9 @@ local function isAliveEnemy(model)
 end
 
 task.spawn(function()
+	if not placeBoot.greenvaleEnemies then
+		return -- spawnDefs are Greenvale coordinates
+	end
 	while true do
 		for i, def in ipairs(spawnDefs) do
 			local existing = spawned[i]
@@ -1868,8 +1873,17 @@ local function destroyItemTools(player, itemId)
 end
 
 -- Gated extraction-run test slice (EXPEDITION-DESIGN 5a, interim, non-durable). With
--- ExpeditionConfig.ENABLED false (the default) start() creates nothing at all.
+-- ExpeditionConfig.ENABLED false (the default) start() creates nothing at all outside a realm place.
 expeditionWorld = require(script.Parent.ExpeditionWorld).start({
+	role = placeBoot.role,
+	whenLoaded = function(p, fn)
+		return whenLoadAllows(p, function(state)
+			return LoadReadiness.joinDefaultAction(state, false)
+		end, fn)
+	end,
+	onInventoryChanged = function(fn)
+		return invChangedEvent.Event:Connect(fn)
+	end,
 	projection = function(p)
 		return SurvivorCorePort.projection(p)
 	end,
@@ -2079,6 +2093,13 @@ local JOIN_DEFAULT_INVENTORY = {
 	Herb = 1,
 	HealingSalve = 1,
 }
+if placeBoot.starterKitOnly then
+	-- Hub and realm: anything beyond the starter kit would make every run start answer not_empty.
+	JOIN_DEFAULT_INVENTORY = {}
+	for _, itemId in ipairs(Adapter.STARTER_TOOLS) do
+		JOIN_DEFAULT_INVENTORY[itemId] = 1
+	end
+end
 local joinDefaultPending = {} -- [player] = cancel of the waiting join default; cleared on leave
 
 local function onPlayerAdded(player)
