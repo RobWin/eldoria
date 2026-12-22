@@ -59,9 +59,12 @@ function WeaponGrips.get(weaponType: any): Grip
 	}
 end
 
--- Per-item overrides keyed by item id: any subset of the grip fields plus gripRollDeg. Empty today. First planned
--- use: an orc cleaver whose edge needs gripRollDeg = 180; add the entry only when that item exists.
-WeaponGrips.byItem = {} :: { [string]: { [string]: number } }
+-- Per-item overrides keyed by item id: any subset of the grip fields plus gripRollDeg. The cleaver model
+-- has its edge on Handle +Y (the existing axe and hatchet models are -Y, the edge that faces forward; the sword and dagger specs name no edge axis), so it is rolled half a turn. PREDICTED from
+-- the model spec, not seen in Studio.
+WeaponGrips.byItem = {
+	AxeOrcCleaver = { gripRollDeg = 180 },
+} :: { [string]: { [string]: number } }
 
 local OVERRIDE_FIELDS = { "gripPitchDeg", "gripPosX", "gripPosY", "gripPosZ", "gripRollDeg" }
 

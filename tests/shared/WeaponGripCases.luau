@@ -1161,10 +1161,18 @@ table.insert(cases, {
 	end,
 })
 table.insert(cases, {
-	name = "weapongrips getForItem: identity while empty, merges finite known fields, roll only from an override",
+	name = "weapongrips getForItem: identity without an override, merges finite known fields, roll only from an override",
 	run = function(s)
 		local g = s.grips
-		assert(next(g.byItem) == nil, "no item override today")
+		local count = 0
+		for id, override in pairs(g.byItem) do
+			count += 1
+			assert(s.defs.byId[id] ~= nil, "override for unknown item " .. id)
+			for field, value in pairs(override) do
+				assert(id == "AxeOrcCleaver" and field == "gripRollDeg" and value == 180, id .. "." .. field)
+			end
+		end
+		assert(count == 1 and g.byItem.AxeOrcCleaver ~= nil, "exactly the cleaver override")
 		for _, weaponType in ipairs({ "sword", "axe", "spear", "hammer", "dagger", "unknown" }) do
 			local base, item = g.get(weaponType), g.getForItem(weaponType, "IronSword")
 			for field, value in pairs(base) do
@@ -1185,6 +1193,29 @@ table.insert(cases, {
 		assert(broken.gripPosX == 0 and broken.gripPosY == 0, "non-number and -inf rejected")
 		assert(g.getForItem("axe", nil, overrides).gripPosZ == 0.55, "nil item id")
 		assert(g.byType.axe.gripPosZ == 0.55, "byType not mutated")
+	end,
+})
+table.insert(cases, {
+	name = "weapongrips cleaver: the real override rolls 180 deg, the blade stays, the hatchet has no override",
+	run = function(s)
+		local g = s.grips
+		local axe, cleaver = g.get("axe"), g.getForItem("axe", "AxeOrcCleaver")
+		assert(cleaver.gripRollDeg == 180, "cleaver roll")
+		for field, value in pairs(axe) do
+			assert(cleaver[field] == value, "cleaver keeps the axe " .. field)
+		end
+		assert(g.byItem.AxeHumanHatchet == nil, "no hatchet override")
+		assert(g.getForItem("axe", "AxeHumanHatchet").gripRollDeg == nil, "hatchet has no roll")
+		-- Grip rotation R = Rz(roll) * Rx(pitch). Hand-frame vector of a handle vector v is R^-1 * v = Rx(-pitch) * Rz(-roll) * v.
+		local function inHand(grip: any, v: Vec): Vec
+			return apply(mul(rotX(-grip.gripPitchDeg), rotZ(-(grip.gripRollDeg or 0))), v)
+		end
+		local blade, plain = inHand(cleaver, { 0, 0, -1 }), inHand(axe, { 0, 0, -1 })
+		local edge, forward = inHand(cleaver, { 0, 1, 0 }), inHand(axe, { 0, -1, 0 })
+		for i = 1, 3 do
+			assert(math.abs(blade[i] - plain[i]) < 1e-12, "blade direction unchanged")
+			assert(math.abs(edge[i] - forward[i]) < 1e-12, "cleaver +Y edge lands where the -Y edge is")
+		end
 	end,
 })
 table.insert(cases, {

@@ -127,6 +127,9 @@ local cases: { Case } = {
 					seen[id] = true
 				end
 				for _, row in ipairs(s.defs.rows) do
+					if row.weaponType == "sword" or row.weaponType == "axe" then
+						check(not seen[row.id], "chest-only weapon dropped by " .. template .. ": " .. row.id)
+					end
 					eq(seen[row.id] == true, row.people == people, template .. " reach " .. row.id)
 				end
 			end
@@ -141,9 +144,14 @@ local cases: { Case } = {
 			for _, row in ipairs(s.defs.rows) do
 				check(seen[row.id], "chest cannot give " .. row.id)
 			end
-			check(math.abs(perClass.dagger / N - 0.5) < 0.001, "dagger share")
-			check(math.abs(perClass.spear / N - 0.3) < 0.001, "spear share")
-			check(math.abs(perClass.hammer / N - 0.2) < 0.001, "hammer share")
+			local weights = { dagger = 5, spear = 3, hammer = 2, sword = 6, axe = 1 } -- sum 17
+			for class, weight in pairs(weights) do
+				eq(s.loot.CLASS_WEIGHTS[class], weight, "weight " .. class)
+				check(math.abs(perClass[class] / N - weight / 17) < 0.001, class .. " share")
+			end
+			for class in pairs(perClass) do
+				check((weights :: any)[class] ~= nil, "unexpected class " .. class)
+			end
 			for i = 0, 999 do
 				check(s.loot.rollChestWeapon(ROWS, i / 1000) ~= "Bow", "bow dropped")
 			end
