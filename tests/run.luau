@@ -1090,6 +1090,12 @@ for _, case in ipairs(require("./shared/CodeWeaponVisualCases")) do
 	})
 end
 
+-- Loot chest placement (pure, fake probes): no chest floats on a canopy, roof or slope.
+local chestPlacement = loadPure("src/shared/Eldoria/ChestPlacement.luau", "ChestPlacement")
+for _, case in ipairs(require("./shared/ChestPlacementCases")) do
+	table.insert(suites, { case = case, subject = chestPlacement })
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case

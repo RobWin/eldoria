@@ -107,6 +107,8 @@ local expected = {
 	"src/server/TelemetryAdapter.luau",
 	"src/server/TelemetryRoot.luau",
 	"src/server/EldoriaTelemetry.server.luau",
+	"src/shared/Eldoria/ChestPlacement.luau",
+	"tests/shared/ChestPlacementCases.luau",
 }
 
 local missing = {}

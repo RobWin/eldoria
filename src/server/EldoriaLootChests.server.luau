@@ -9,6 +9,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
+local ChestPlacement = require(ReplicatedStorage.Eldoria.ChestPlacement)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 -- G2b-2b-2: the world grant bridge (BindableFunction created by EldoriaServer). Until it is found a
@@ -134,22 +135,67 @@ local function makeChest(position)
 	return chest
 end
 
--- Chest locations across Greenvale: {x, z, yOffset}
+-- Chest locations across Greenvale: {x, z}. ChestPlacement moves a spot to open terrain when needed.
 local LOCATIONS = {
-	{ 350, -245, 8 },
-	{ 300, 205, 3 },
-	{ 335, 218, 3 },
-	{ 415, 335, 2 },
-	{ -30, 30, 3 },
-	{ 128, 100, 2 },
-	{ 200, 100, 3 },
-	{ -120, 55, 2 },
-	{ -300, -300, 3 },
-	{ 150, 350, 2 },
-	{ -150, -750, 4 }, -- Moon Temple altar
-	{ 60, -560, 6 }, -- elven settlement ground
-	{ -250, -650, 3 }, -- silverwood mound
-	{ 350, -580, 3 }, -- silverwood east
+	{ 350, -245 },
+	{ 300, 205 },
+	{ 335, 218 },
+	{ 415, 335 },
+	{ -30, 30 },
+	{ 128, 100 },
+	{ 200, 100 },
+	{ -120, 55 },
+	{ -300, -300 },
+	{ 150, 350 },
+	{ -150, -750 }, -- Moon Temple (ground near the altar)
+	{ 60, -560 }, -- elven settlement ground
+	{ -250, -650 }, -- silverwood mound
+	{ 350, -580 }, -- silverwood east
+}
+
+local RAY_START_Y = 2000
+local RAY_LENGTH = 4000
+
+local terrainParams = RaycastParams.new()
+terrainParams.FilterType = Enum.RaycastFilterType.Include
+terrainParams.FilterDescendantsInstances = { workspace.Terrain }
+terrainParams.IgnoreWater = false
+
+-- Unfiltered: the first collidable thing from above (canopy, roof, another chest) must be terrain.
+local coverParams = RaycastParams.new()
+coverParams.RespectCanCollide = true
+
+-- Everything but terrain counts as an obstacle; the LootChests folder is NOT excluded, so two chests
+-- never share a spot.
+local clearParams = OverlapParams.new()
+clearParams.FilterType = Enum.RaycastFilterType.Exclude
+clearParams.FilterDescendantsInstances = { workspace.Terrain }
+
+local probes = {
+	terrainAt = function(x: number, z: number): number?
+		local hit =
+			workspace:Raycast(Vector3.new(x, RAY_START_Y, z), Vector3.new(0, -RAY_LENGTH, 0), terrainParams)
+		if not hit or hit.Material == Enum.Material.Water then
+			return nil
+		end
+		return hit.Position.Y
+	end,
+	firstSolidIsTerrain = function(x: number, z: number): boolean
+		local hit =
+			workspace:Raycast(Vector3.new(x, RAY_START_Y, z), Vector3.new(0, -RAY_LENGTH, 0), coverParams)
+		return hit ~= nil and hit.Instance == workspace.Terrain
+	end,
+	isClear = function(centre): boolean
+		-- Body (centre) plus lid (1.8 above, 4.7 x 1.1 x 3.2) as one box.
+		local boxCentre = CFrame.new(centre.x, centre.y + 0.55, centre.z)
+		local boxSize = Vector3.new(4.7, 3.6, 3.2)
+		for _, part in ipairs(workspace:GetPartBoundsInBox(boxCentre, boxSize, clearParams)) do
+			if part.CanCollide then
+				return false
+			end
+		end
+		return true
+	end,
 }
 
 local chestFolder = Instance.new("Folder")
@@ -157,10 +203,13 @@ chestFolder.Name = "LootChests"
 chestFolder.Parent = workspace
 
 for _, loc in ipairs(LOCATIONS) do
-	local ray = workspace:Raycast(Vector3.new(loc[1], 200, loc[2]), Vector3.new(0, -400, 0))
-	if ray then
-		local pos = ray.Position + Vector3.new(0, loc[3], 0)
-		makeChest(pos).Parent = chestFolder
+	local pos = ChestPlacement.select(loc[1], loc[2], probes)
+	if pos then
+		local bottom = Vector3.new(pos.x, pos.y, pos.z)
+		makeChest(bottom).Parent = chestFolder
+		print(string.format("[Eldoria] Loot chest at %.1f, %.1f, %.1f", pos.x, pos.y, pos.z))
+	else
+		warn(string.format("[Eldoria] Loot chest skipped, no free ground near %d, %d", loc[1], loc[2]))
 	end
 end
 

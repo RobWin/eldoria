@@ -82,7 +82,7 @@ The Systems42 ARC42 view now projects the block hierarchy and dependencies from 
 | BB-043 | Interim quick-select hotbar (issue #33 slice, session-only, no SurvivorCore code) | current | src/shared/Eldoria/QuickSelect.luau; CooldownGate.luau; src/server/EldoriaHotbar.server.luau; src/client/EldoriaHotbar.client.luau; remotes ReplicatedStorage.Eldoria.HotbarRemotes (runtime) |
 | BB-013 | Legacy inventory and equipment | current | src/server/EldoriaServer.server.luau: inventories, addItem, removeItem, makeToolInstance |
 | BB-014 | Race application | current | src/server/EldoriaRaceSystem.server.luau |
-| BB-015 | Loot chests and resource pickups | current | src/server/EldoriaLootChests.server.luau; src/server/EldoriaPickups.server.luau |
+| BB-015 | Loot chests and resource pickups | current | src/server/EldoriaLootChests.server.luau; src/shared/Eldoria/ChestPlacement.luau; src/server/EldoriaPickups.server.luau |
 | BB-016 | Player persistence baseline | current | src/server/EldoriaPersistence.server.luau |
 | BB-017 | Day night and weather | current | src/server/EldoriaDayNight.server.luau |
 | BB-018 | Item and recipe model | current | src/shared/Eldoria/ItemData.luau |
