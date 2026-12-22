@@ -565,9 +565,14 @@ def build_abbey_roof():
     a = b.a
     oak, tim, moss, slate = G("oak"), G("oak_dark"), G("moss"), S("slate")
     W, RISE, mid = D2, 3.0, D2 / 2
+    # The plates sit on the arcade wall centres (nave y = MOD/2 and 2.5 MOD). Intact wall tops vary between
+    # 6.4 and 9.5 m, so the roof stands on posts from z = 0 (= 6.4 m in the nave) that hide inside the walls.
+    SEAT, Y0 = 3.2, MOD / 2
     mk = b.new_parts()
-    for y in (0.25, W - 0.25):
+    for y in (0.0, W):
         bx(a, f"wall plate {y}", (MOD, 0.4, 0.25), tim, loc=(MOD / 2, y, 0.125))
+        for x in (0.3, MOD - 0.3):
+            bx(a, f"seat post {y} {x}", (0.3, 0.3, SEAT), tim, loc=(x, y, -SEAT / 2 + 0.05))
     for i, x in enumerate((0.3, MOD - 0.3)):
         bx(a, f"tie beam {i}", (0.3, W, 0.3), tim, loc=(x, mid, 0.4))
         _beam(a, f"rafter south {i}", 0.0, 0.45, mid, RISE, x, 0.24, oak)
@@ -588,13 +593,14 @@ def build_abbey_roof():
         bx(a, f"slate patch {k}", (wx, min(ln, slope), 0.08), slate, loc=(x, y, z + 0.008 * k), rot=(pitch, 0, 0))
     C.rock(a, "moss on slate", (1.1, 0.8, 0.14), moss, loc=(1.0, mid * 0.33, 0.45 + (RISE - 0.45) * 0.33 + 0.38), seed=1301, detail=0, jag=0.2, flat_bottom=True)
     parts = b.parts_since(mk)
-    b.module("roof-remnant", parts, (0, 0, 0), (1, 2, 1), "structure", "two trusses with a broken rafter and slate patches; spans the nave, sits on the arcade wall tops")
+    shift(parts, (0, Y0, SEAT - 0.05))
+    b.module("roof-remnant", parts, (0, 0, 0), (1, 3, 1), "structure", "two trusses with a broken rafter and slate patches; spans the nave, sits on the arcade wall tops")
     for i, x in enumerate((0.3, MOD - 0.3)):
-        b.col_box(f"tie beam {i}", (0.3, W, 0.3), (x, mid, 0.4), "roof-remnant")
+        b.col_box(f"tie beam {i}", (0.3, W, 0.3), (x, Y0 + mid, SEAT - 0.05 + 0.4), "roof-remnant")
     return b, {"description": "Greenvale Sunken Abbey roof remnant: oak trusses with a broken rafter, purlins and slate patches over one nave module.",
                "max_triangles": 1500, "generator": "tools/gen/greenvale_hero.py (greenvale_landmarks.build_abbey_roof)",
-               "pivot": "ROOT = forward-most lower corner of the wall-plate footprint (1 x 2 modules)",
-               "notes": "Place on the arcade bay walls (rows at nave y modules 0 and 2), base at about 7.8 m / 28 studs; broken bays need it left off."}
+               "pivot": "ROOT = nave grid corner of the bay (x = bay start, y = 0), z = 0 at 6.4 m nave height",
+               "notes": "Place at nave x = a bay with intact arcades on both sides (first bay: 16 studs), y = 0, z = 6.4 m / 22.9 studs; plates then sit on the wall centres at 9.6 m on posts hidden in the walls. Broken bays need it left off. Seating untested in Studio."}
 
 
 def build_abbey_crypt():
@@ -605,7 +611,7 @@ def build_abbey_crypt():
     a = b.a
     st, dk, moss = G("stone"), G("stone_dark"), G("moss")
     mass, trimst = S("ruin cracked"), S("dressed")
-    T_, H, DW, DH = 0.45, 2.6, 1.4, 2.0
+    T_, H, DW, DH = 0.45, 2.6, 1.4, 2.1
     mk = b.new_parts()
     cols = []
 

@@ -7,8 +7,8 @@
   "budgetBasis": "per-asset cap declared in the generator before measuring",
   "dimensions": [
     16.0,
-    32.424,
-    11.419
+    33.429,
+    22.669
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
   "scale": {
@@ -16,14 +16,14 @@
     "scaledByOnSave": 3.571429,
     "sceneUnitScale": 0.28
   },
-  "pivot": "ROOT = forward-most lower corner of the wall-plate footprint (1 x 2 modules)",
+  "pivot": "ROOT = nave grid corner of the bay (x = bay start, y = 0), z = 0 at 6.4 m nave height",
   "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
   "streaming": "every module extent < 64 studs (checked at generation)",
   "modules": [
     {
       "name": "roof-remnant",
       "role": "structure",
-      "triangles": 248,
+      "triangles": 296,
       "cell_origin_m": [
         0,
         0,
@@ -31,7 +31,7 @@
       ],
       "cell_modules": [
         1,
-        2,
+        3,
         1
       ],
       "materials": [
@@ -41,8 +41,8 @@
       "note": "two trusses with a broken rafter and slate patches; spans the nave, sits on the arcade wall tops",
       "extentStuds": [
         16.0,
-        32.42,
-        11.42
+        33.43,
+        22.67
       ]
     }
   ],
@@ -102,5 +102,5 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
   "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Place on the arcade bay walls (rows at nave y modules 0 and 2), base at about 7.8 m / 28 studs; broken bays need it left off."
+  "notes": "Place at nave x = a bay with intact arcades on both sides (first bay: 16 studs), y = 0, z = 6.4 m / 22.9 studs; plates then sit on the wall centres at 9.6 m on posts hidden in the walls. Broken bays need it left off. Seating untested in Studio."
 }

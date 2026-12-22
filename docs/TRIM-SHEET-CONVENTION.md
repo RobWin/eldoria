@@ -32,7 +32,7 @@ Sources: `create.roblox.com/docs/art/modeling/surface-appearance`, `.../texture-
 
 ## How `gv_lib.py` applies it
 
-`gv_lib.finalize(..., trim=None)` calls `apply_trim_sheet(b)` for ids listed in `gv_lib.TRIM_IDS` (opt-in per id: the three landmarks, both oaks, three rocks; bush, fern and fence stay flat until they are done). It runs in metres, before `check_asset`, so QA covers the cut and triangulated result, and again after the stud scaling. LOD1/LOD2 collections are processed with their own occluder set. The `.blend` stores the images by relative path (`//../textures/<realm>/...`) so `node tools/assets.mjs prepare <id>` embeds them into the GLB.
+`gv_lib.finalize(..., trim=None)` calls `apply_trim_sheet(b)` for ids listed in `gv_lib.TRIM_IDS` (opt-in per id; currently all Greenvale ids in this kit). It runs in metres, before `check_asset`, so QA covers the cut and triangulated result, and again after the stud scaling. LOD1/LOD2 collections are processed with their own occluder set. The `.blend` stores the images by relative path (`//../textures/<realm>/...`) so `node tools/assets.mjs prepare <id>` embeds them into the GLB.
 
 ```powershell
 # regenerate the sheet only (deliberate; commit the PNGs)
