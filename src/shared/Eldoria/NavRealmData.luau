@@ -4,7 +4,7 @@
 	scripts/studio/GenerateNavMap.luau in Studio edit mode; paste its output over `greenvale` below.
 	Until then the grid is empty and the map draws plain parchment with the POIs.
 	grid: classes[row] and heights[row] are strings of gridWidth chars, row 1 = north (minZ).
-	POI: { id, name, x, z, discovery = "known" | "discover", radius }.
+	POI: { id, name, x, z, discovery = "known" | "discover", radius, landmark = boolean? } (landmark = visible from the start, also in Hardcore).
 ]]
 
 local NavRealmData = {}

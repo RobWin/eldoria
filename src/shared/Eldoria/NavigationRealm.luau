@@ -78,6 +78,9 @@ function NavigationRealm.validate(realm: any, isValidExtents: (any) -> boolean):
 		if type(poi.x) ~= "number" or type(poi.z) ~= "number" or poi.x ~= poi.x or poi.z ~= poi.z then
 			return false, "bad_poi_position"
 		end
+		if poi.landmark ~= nil and type(poi.landmark) ~= "boolean" then
+			return false, "bad_poi_landmark"
+		end
 		if poi.discovery ~= "known" and poi.discovery ~= "discover" then
 			return false, "bad_poi_discovery"
 		end
@@ -188,7 +191,7 @@ function NavigationRealm.visiblePois(
 	table.clear(out)
 	for _, poi in ipairs(realm.pois) do
 		local known = poi.discovery == "known" and poiMode == "known_and_discovered"
-		if known or discovered[poi.id] == true then
+		if known or poi.landmark == true or discovered[poi.id] == true then
 			table.insert(out, poi)
 		end
 	end

@@ -23,7 +23,7 @@ Mode ids reuse `GameMode` (`normal`, `hardcore`, ADR 0020). Rules live in `Eldor
 | Compass bar | Heading, cardinals, ticks | Heading, cardinals, ticks (see options below) |
 | Waypoint dot on compass | Yes | **No** |
 | In-world beam | Optional setting (default off), only inside compass FOV | Never |
-| Distance readout | Optional accessibility setting (default off), shown on the map panel only, never on the compass | Never |
+| Distance readout | **None in any mode for now** (owner 2026-12-22: direction only; the code path stays, `distanceAllowed` can be switched on later, map panel only, never on the compass) | None |
 | Persistence | Waypoint lives for the raid (client memory) | Same |
 
 ### Hardcore compass options
@@ -83,7 +83,15 @@ Shared pure: `NavigationRules`, `NavigationMath`, `NavigationRealm` (validation,
 ## 9. Owner questions
 
 1. Hardcore compass: option A (heading), B (item) or C (none)?
-2. Should Normal show distance on the map by default, or stay opt-in?
+2. ~~Distance~~ Decided: no distance in either mode for now.
 3. Is "discover by proximity" right for POI names, or should some landmarks be known from the start (e.g. the hub)?
 4. Mode choice UI in the lobby: per raid, per party, per player?
 5. Party pings: wanted at all, and visible on the compass in Hardcore?
+
+## 10. Owner decisions (2026-12-22)
+
+- Hardcore compass: option A (heading only), as recommended.
+- Distance: left out in both modes for now; follow the direction only.
+- Landmarks: a few major landmarks are visible from the start in both modes (POI flag `landmark = true`, shown even in Hardcore); other POIs follow the discovery rules.
+- The party leader chooses the mode when the group forms (lobby flow, not built yet; the server keeps owning the mode).
+- Party pings: important to the owner; **not built in this slice**. They need a server-validated remote (type, finite, inside realm extents via `NavigationMath.validateWaypoint`, rate limit, party membership from server party data) and a decision whether Hardcore shows them on the compass. Proposed as the next task.

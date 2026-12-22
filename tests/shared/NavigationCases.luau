@@ -228,7 +228,8 @@ local cases: { Case } = {
 			local def = s.rules.effective(n, nil)
 			assert(def.showDistance == false and def.showBeam == false, "normal defaults off")
 			local on = s.rules.effective(n, { distance = true, beam = true })
-			assert(on.showDistance and on.showBeam, "normal settings can enable help")
+			assert(on.showBeam, "normal settings can enable the beam")
+			assert(on.showDistance == false and n.distanceAllowed == false, "no distance in any mode for now")
 		end,
 	},
 	{
@@ -353,6 +354,23 @@ local cases: { Case } = {
 				"hardcore: discovered only"
 			)
 			assert(R.visiblePois(realm, discovered, "known_and_discovered", out) == 2, "normal: both")
+			local lm = {
+				pois = {
+					{
+						id = "castle",
+						name = "Castle",
+						x = 0,
+						z = 0,
+						discovery = "discover",
+						radius = 10,
+						landmark = true,
+					},
+				},
+			}
+			assert(
+				R.visiblePois(lm, {}, "discovered_only", out) == 1,
+				"landmark flag is visible from the start, even in hardcore"
+			)
 		end,
 	},
 	{

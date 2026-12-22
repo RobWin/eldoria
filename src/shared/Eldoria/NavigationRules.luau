@@ -38,7 +38,7 @@ local MODES: { [string]: Rules } = {
 		compass = "full",
 		compassWaypointDot = true,
 		beamAllowed = true,
-		distanceAllowed = true,
+		distanceAllowed = false, -- owner 2026-12-22: no distance in any mode for now (direction only)
 	},
 	hardcore = {
 		mapStyle = "paper",
