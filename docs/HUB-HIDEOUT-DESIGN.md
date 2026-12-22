@@ -843,3 +843,14 @@ Design consequences (proposal, not built):
 - Persistence: revealed cells are durable progress, so they belong to the profile and the recovery model (ADR 0019); until save writes are enabled the fog resets each session and this is stated in the UI. Whether fog resets per extraction run or is permanent per account is open; a run map in `Fog` mode probably starts black every run, the Hub and realm hubs stay revealed.
 - The server owns the authoritative revealed set only if it ever grants something (it grants nothing now); presentation-only fog can stay client-side and be uploaded as a compact snapshot.
 - Tests (backend rule): a pure `MapReveal` module (cell indexing, reveal within radius, merge of snapshots, bitset encode/decode round trip, size cap, mode `Full` ignoring fog) with Lune cases before any UI.
+
+### 25.3 Owner decisions: fog per run, varying run starts (2026-12-22)
+
+1. **Fog resets every run.** In hardcore (`Fog` mode) the run map starts black in each extraction run. Hub and realm hubs stay revealed. This closes the open point in 25.2; fog is therefore run state, not profile progress, and needs no durable storage (it can live in the run state next to the run lifecycle). Normal mode shows the whole map.
+2. **Run start points vary.** A run does not always begin at the same spot. Proposal:
+   - Each realm defines a validated list of start candidates (data, stable ids, e.g. `start.humans.03`) with tags: biome/zone, distance to the extraction points, exposure, and a minimum spacing from other starts.
+   - The server picks the start at run creation from a seeded RNG (the seed is stored in the run record so the choice is reproducible for support and tests). The client never chooses it.
+   - Rules: not the same candidate twice in a row for one player when more than one exists; a party starts at the same candidate or at neighbouring ones by explicit rule (open point: group spawn versus spread); never inside a hostile zone or too close to another player's start in a shared run; fall back to a safe default if the list is empty or invalid.
+   - Interaction with fog: a different start with a black map makes orientation by compass and area names (25) matter; the start area name banner fires on spawn.
+   - Interaction with the Hub: the 36 `PortalAnchor` landings in the Hub are departure points, not run starts; the run start is decided by the run owner (#1, #147) after the gate request.
+3. **Tests (backend, automatic):** a pure `RunStartPicker` module with fake RNG and Lune cases: determinism per seed, no immediate repeat, spacing rule, party rule, empty or invalid candidate list falls back, tag filtering, distribution sanity (every candidate reachable over many seeds). `MapReveal` (25.2) is tested as stated there; run-scoped reset is a case ("new run starts with an empty revealed set").
