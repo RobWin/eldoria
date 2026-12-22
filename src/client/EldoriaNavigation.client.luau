@@ -7,7 +7,7 @@
 	NavigationMath.validateWaypoint). Hardcore: no own position on the map, no compass dot, no beam, no
 	distance (NavigationRules); the position is only used on map open to reveal nearby landmark names.
 	Rebinding: set the player attribute "EldoriaNavMapKey" to an Enum.KeyCode name (default "M").
-	Player settings (default off, Normal only): attributes "EldoriaNavDistance" and "EldoriaNavBeam".
+	Player settings: "EldoriaNavDistance" (default ON; false hides the readout) and "EldoriaNavBeam" (default off, Normal only).
 	Lifecycle: everything is torn down and rebuilt when the mode attribute changes; the compass
 	RenderStepped connection exists only while the compass is shown. Runtime behaviour is UNVERIFIED in Studio.
 ]]
@@ -99,7 +99,7 @@ local function build()
 	local effectiveCache = nil
 	local function recomputeEffective()
 		effectiveCache = NavigationRules.effective(rules, {
-			distance = player:GetAttribute("EldoriaNavDistance") == true,
+			distance = player:GetAttribute("EldoriaNavDistance") ~= false,
 			beam = player:GetAttribute("EldoriaNavBeam") == true,
 		})
 	end
@@ -173,7 +173,7 @@ local function build()
 			local bearing = nil
 			local showDot = false
 			-- The position is read for the compass ONLY when the rules allow a waypoint dot.
-			if rules.compassWaypointDot and waypoint ~= nil then
+			if rules.compassWaypointDot and waypoint ~= nil then -- bearing/dot only when the rules allow it
 				local x, z = ownPosition()
 				if x ~= nil and z ~= nil then
 					bearing = NavigationMath.bearingTo(x, z, waypoint.x, waypoint.z)
@@ -181,6 +181,17 @@ local function build()
 				end
 			end
 			compass.update(lastHeading, bearing, showDot)
+			-- Distance readout (every mode, owner decision). Only reads the position when a waypoint exists.
+			if waypoint ~= nil and effectiveCache.showDistance then
+				local x, z = ownPosition()
+				compass.setDistance(
+					if x ~= nil and z ~= nil
+						then NavigationMath.distance(x, z, waypoint.x, waypoint.z)
+						else nil
+				)
+			else
+				compass.setDistance(nil)
+			end
 
 			if effectiveCache.showBeam and showDot and bearing ~= nil then
 				local inView = NavigationMath.compassOffset(lastHeading, bearing, 90)

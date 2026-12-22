@@ -177,7 +177,8 @@ local cases: { Case } = {
 			local h = s.rules.forMode("hardcore")
 			assert(h.mapShowsPlayer == false, "hardcore: no player on the map")
 			assert(h.compassWaypointDot == false, "hardcore: no compass dot")
-			assert(h.beamAllowed == false and h.distanceAllowed == false, "hardcore: no beam, no distance")
+			assert(h.beamAllowed == false, "hardcore: no beam")
+			assert(h.distanceAllowed == true, "owner: distance readout in every mode")
 			assert(
 				h.compass == "heading" and h.mapStyle == "paper" and h.waypointKind == "note",
 				"hardcore style"
@@ -212,7 +213,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "nav rules: Hardcore never exposes distance or beam under any player setting",
+		name = "nav rules: Hardcore never exposes the beam under any player setting; distance is on in both modes unless switched off",
 		run = function(s)
 			local h = s.rules.forMode("hardcore")
 			for _, settings in ipairs({
@@ -222,14 +223,25 @@ local cases: { Case } = {
 				{ distance = true, beam = true },
 			}) do
 				local e = s.rules.effective(h, settings)
-				assert(e.showDistance == false and e.showBeam == false, "hardcore effective stays off")
+				assert(e.showBeam == false, "hardcore: beam stays off")
+				assert(
+					e.showDistance == (settings.distance ~= false),
+					"hardcore: distance follows the setting, default on"
+				)
 			end
 			local n = s.rules.forMode("normal")
 			local def = s.rules.effective(n, nil)
-			assert(def.showDistance == false and def.showBeam == false, "normal defaults off")
+			assert(
+				def.showDistance == true and def.showBeam == false,
+				"normal: distance on, beam off by default"
+			)
+			assert(
+				s.rules.effective(n, { distance = false }).showDistance == false,
+				"distance can be switched off"
+			)
 			local on = s.rules.effective(n, { distance = true, beam = true })
 			assert(on.showBeam, "normal settings can enable the beam")
-			assert(on.showDistance == false and n.distanceAllowed == false, "no distance in any mode for now")
+			assert(on.showDistance, "distance on")
 		end,
 	},
 	{

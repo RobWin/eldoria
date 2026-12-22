@@ -77,6 +77,22 @@ function Compass.create(parent: Instance, NavigationMath, UiTheme)
 	centre.Parent = parent
 	centre.Position = UDim2.new(0.5, 0, 0, 14 + BAR_HEIGHT + 2)
 
+	-- Waypoint distance readout next to the heading box (owner: distance in every mode). Not on the bar itself.
+	local distanceLabel = Instance.new("TextLabel")
+	distanceLabel.Name = "WaypointDistance"
+	distanceLabel.AnchorPoint = Vector2.new(0, 0)
+	distanceLabel.Position = UDim2.new(0.5, 34, 0, 14 + BAR_HEIGHT + 2)
+	distanceLabel.Size = UDim2.fromOffset(110, 18)
+	distanceLabel.BackgroundTransparency = 1
+	distanceLabel.Font = Enum.Font.GothamMedium
+	distanceLabel.TextSize = 13
+	distanceLabel.TextXAlignment = Enum.TextXAlignment.Left
+	distanceLabel.TextColor3 = rgb(palette.danger)
+	distanceLabel.Text = ""
+	distanceLabel.Visible = false
+	distanceLabel.Parent = parent
+	local lastDistance = -1
+
 	local needle = Instance.new("Frame")
 	needle.Name = "Needle"
 	needle.AnchorPoint = Vector2.new(0.5, 0)
@@ -103,6 +119,23 @@ function Compass.create(parent: Instance, NavigationMath, UiTheme)
 	local lastHeading = -1
 	local lastBearing = -1
 	local lastShowDot = false
+
+	-- studs to the waypoint, or nil to hide; text is rebuilt only when the rounded value changes.
+	function self.setDistance(studs: number?)
+		if studs == nil then
+			if lastDistance ~= -1 then
+				lastDistance = -1
+				distanceLabel.Visible = false
+			end
+			return
+		end
+		local rounded = math.floor(studs / 5 + 0.5) * 5
+		if rounded ~= lastDistance then
+			lastDistance = rounded
+			distanceLabel.Text = rounded .. " studs"
+			distanceLabel.Visible = true
+		end
+	end
 
 	function self.setVisible(visible: boolean)
 		root.Visible = visible
@@ -159,6 +192,7 @@ function Compass.create(parent: Instance, NavigationMath, UiTheme)
 	function self.destroy()
 		root:Destroy()
 		centre:Destroy()
+		distanceLabel:Destroy()
 	end
 
 	return self

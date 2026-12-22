@@ -23,7 +23,7 @@ Mode ids reuse `GameMode` (`normal`, `hardcore`, ADR 0020). Rules live in `Eldor
 | Compass bar | Heading, cardinals, ticks | Heading, cardinals, ticks (see options below) |
 | Waypoint dot on compass | Yes | **No** |
 | In-world beam | Optional setting (default off), only inside compass FOV | Never |
-| Distance readout | **None in any mode for now** (owner 2026-12-22: direction only; the code path stays, `distanceAllowed` can be switched on later, map panel only, never on the compass) | None |
+| Distance readout | **Yes, in both modes** (owner 2026-12-22, revised): small text next to the heading box under the compass and on the map panel, never on the bar itself; player can switch it off | Same; in Hardcore it is the only guidance a waypoint note gives |
 | Persistence | Waypoint lives for the raid (client memory) | Same |
 
 ### Hardcore compass options
@@ -45,7 +45,7 @@ Recommendation: A now; B as an owner decision later (the rules table has a `comp
 
 ## 4. Map screen
 
-- `M` toggles (InputContext/InputAction, `Pressed` event, **[official]** guidance). Close with `M`, `Esc` (unverified in Studio: Roblox may consume Esc) or the X button. In Hardcore, landmark discovery on open is rate-limited to once per 30 s so repeated opening cannot be used as a position probe. The map root is a full-screen `Active` TextButton that sinks mouse input, so map clicks cannot trigger `Tool.Activated` swings (EldoriaCombat). No movement lock in v1.
+- `M` toggles (InputContext/InputAction, `Pressed` event, **[official]** guidance). While the map is open the mouse is freed (Modal backdrop plus a RenderStepped `MouseBehavior.Default` override that exists only while open, like SurvivorCore PanelManager), so first-person/shift-lock no longer swallows the cursor. Close with `M`, `Esc` (unverified in Studio: Roblox may consume Esc) or the X button. In Hardcore, landmark discovery on open is rate-limited to once per 30 s so repeated opening cannot be used as a position probe. The map root is a full-screen `Active` TextButton that sinks mouse input, so map clicks cannot trigger `Tool.Activated` swings (EldoriaCombat). No movement lock in v1.
 - Left click sets/moves the single waypoint (clamped into realm bounds). Right click or the **Clear** button removes it. A party ping is future work and must be server-validated (type, finite, inside extents, rate limit).
 - Terrain image: pre-baked 128 x 128 cell grid (class char + height char) per realm, drawn once into an `EditableImage` via `WritePixelsBuffer` **[official, EditableImage docs]**; fallback if `AssetService:CreateEditableImage` fails (permission/ID verification): a 32 x 32 pooled `Frame` mosaic from the same sampler. Redraw only when the map opens the first time or the style changes, never per frame. Dynamic markers (player arrow, waypoint, POI pins) are pooled GUI objects updated at most 10 Hz while open.
 - Why not ViewportFrame: not all Terrain renders, and `StreamingEnabled` means unloaded areas cannot be raycast on the client **[assumed, per owner brief]**. The grid is baked offline in Studio edit mode.
@@ -83,7 +83,7 @@ Shared pure: `NavigationRules`, `NavigationMath`, `NavigationRealm` (validation,
 ## 9. Owner questions
 
 1. Hardcore compass: option A (heading), B (item) or C (none)?
-2. ~~Distance~~ Decided: no distance in either mode for now.
+2. ~~Distance~~ Decided: distance in both modes.
 3. Is "discover by proximity" right for POI names, or should some landmarks be known from the start (e.g. the hub)?
 4. Mode choice UI in the lobby: per raid, per party, per player?
 5. Party pings: wanted at all, and visible on the compass in Hardcore?
@@ -91,7 +91,7 @@ Shared pure: `NavigationRules`, `NavigationMath`, `NavigationRealm` (validation,
 ## 10. Owner decisions (2026-12-22)
 
 - Hardcore compass: option A (heading only), as recommended.
-- Distance: left out in both modes for now; follow the direction only.
+- Distance: shown in BOTH modes (first answer was "leave out", then revised the same day: "I need a distance marker in every mode so I know how far to walk"). In Hardcore this is the only help a waypoint gives; there is still no dot, no arrow, no beam.
 - Landmarks: a few major landmarks are visible from the start in both modes (POI flag `landmark = true`, shown even in Hardcore); other POIs follow the discovery rules.
 - The party leader chooses the mode when the group forms (lobby flow, not built yet; the server keeps owning the mode).
 - Party pings: important to the owner; **not built in this slice**. They need a server-validated remote (type, finite, inside realm extents via `NavigationMath.validateWaypoint`, rate limit, party membership from server party data) and a decision whether Hardcore shows them on the compass. Proposed as the next task.

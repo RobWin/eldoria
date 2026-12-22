@@ -15,6 +15,9 @@
 ]]
 
 local AssetService = game:GetService("AssetService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local REFRESH_SECONDS = 0.1
 local IMAGE_SIZE = 256
@@ -37,6 +40,7 @@ function MapView.create(parent: Instance, deps)
 	local connections = {}
 	local isOpen = false
 	local loop: thread? = nil
+	local mouseConnection: RBXScriptConnection? = nil
 
 	local backdrop = Instance.new("TextButton") -- sinks mouse input while the map is open
 	backdrop.Name = "NavigationMap"
@@ -47,6 +51,7 @@ function MapView.create(parent: Instance, deps)
 	backdrop.AutoButtonColor = false
 	backdrop.Text = ""
 	backdrop.Active = true
+	backdrop.Modal = true -- frees the mouse in first person / mouse-lock while the map is open
 	backdrop.Visible = false
 	backdrop.Parent = parent
 
@@ -243,7 +248,7 @@ function MapView.create(parent: Instance, deps)
 		local text = "Left click: set waypoint. Right click: clear. M or Esc: close."
 		if deps.getEffective().showDistance and wp ~= nil and state.x ~= nil and state.z ~= nil then
 			text = string.format(
-				"Waypoint %d studs away.   %s",
+				"Waypoint: %d studs.   %s",
 				math.floor(NavigationMath.distance(state.x, state.z, wp.x, wp.z) + 0.5),
 				text
 			)
@@ -298,6 +303,12 @@ function MapView.create(parent: Instance, deps)
 		end
 		isOpen = true
 		backdrop.Visible = true
+		-- Same approach as the SurvivorCore PanelManager: first-person and shift-lock re-lock the mouse every
+		-- frame, so keep it free while the map is open. Exists only while open.
+		mouseConnection = RunService.RenderStepped:Connect(function()
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+			UserInputService.MouseIconEnabled = true
+		end)
 		refresh()
 		loop = task.spawn(function()
 			while isOpen do
@@ -315,6 +326,13 @@ function MapView.create(parent: Instance, deps)
 		end
 		isOpen = false
 		backdrop.Visible = false
+		if mouseConnection ~= nil then
+			mouseConnection:Disconnect()
+			mouseConnection = nil
+			if Players.LocalPlayer.CameraMode == Enum.CameraMode.LockFirstPerson then
+				UserInputService.MouseIconEnabled = false
+			end
+		end
 		if loop ~= nil and coroutine.status(loop) == "suspended" then
 			task.cancel(loop)
 		end

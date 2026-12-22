@@ -38,7 +38,7 @@ local MODES: { [string]: Rules } = {
 		compass = "full",
 		compassWaypointDot = true,
 		beamAllowed = true,
-		distanceAllowed = false, -- owner 2026-12-22: no distance in any mode for now (direction only)
+		distanceAllowed = true, -- owner 2026-12-22 (revised): distance readout in every mode
 	},
 	hardcore = {
 		mapStyle = "paper",
@@ -50,7 +50,7 @@ local MODES: { [string]: Rules } = {
 		compass = "heading",
 		compassWaypointDot = false,
 		beamAllowed = false,
-		distanceAllowed = false,
+		distanceAllowed = true, -- owner 2026-12-22 (revised): distance readout in every mode
 	},
 }
 
@@ -70,11 +70,11 @@ function NavigationRules.forMode(id: any): Rules
 end
 
 -- Player settings can only switch help OFF or on where the mode allows it; a mode never loses a
--- restriction because of a setting. Both default to off.
+-- restriction because of a setting. The distance readout defaults to ON (a player may switch it off), the beam to off.
 function NavigationRules.effective(rules: Rules, settings: Settings?): Effective
 	local s = settings or {}
 	return {
-		showDistance = rules.distanceAllowed and s.distance == true,
+		showDistance = rules.distanceAllowed and s.distance ~= false,
 		showBeam = rules.beamAllowed and rules.compassWaypointDot and s.beam == true,
 	}
 end
