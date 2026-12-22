@@ -12,7 +12,7 @@
   "gearSourceId": null,
   "gearIdNote": "no GEAR id assigned (none invented)",
   "source": "assets/source/eldoria-weapon-hammer-undead-gravemaul-v1.blend",
-  "sourceSha256": "fb18c5e82e9a18a297758963c28abea3acc177567b98433bf0d746630e8af1d1",
+  "sourceSha256": "910f01f64e7786785dfcc67722e388aac7b46bb98368b0e985d2294fded1d546",
   "generator": "tools/gen/build_hammer_set.py",
   "generatorParams": "PARAMS['eldoria-weapon-hammer-undead-gravemaul-v1'] in the generator",
   "sharedModule": "tools/gen/weapon_bake_lib.py (frozen; hammer materials are registered by the generator, recipes derived from the library steel/bone/hide recipes and scaled)",
@@ -21,30 +21,30 @@
   "blenderVersion": "5.3.1",
   "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
   "origin": "grip (build convention: middle of the hand grip at the Blender origin)",
-  "triangles": 884,
-  "vertexCount": 555,
+  "triangles": 1436,
+  "vertexCount": 852,
   "maxTriangles": 3000,
   "triangleCapNote": "3000: weapon budget per AMENDMENTS 5 (owner to confirm)",
-  "meshSha256": "2bce57f03b8df810209c31200b60fc61cf2f51ddec9e53c6a0f61e99e7c601f5",
+  "meshSha256": "d70e08bb562190c644478cd24669b6687251d28942f9c41f83fbebdc944796ce",
   "geometryDeterministic": true,
   "lengthM": 0.924,
   "lengthStuds": 3.3,
   "expectedMeshSizeStuds": {
     "exportedAxes": [
       0.432,
-      0.829,
+      0.844,
       3.3
     ],
     "axisOrder": "FBX raw (x, y, z) = (thickness, head axis, length)",
     "predictedRenderedAxes": [
       0.432,
-      0.829,
+      0.844,
       3.3
     ],
     "note": "bbox of the exported mesh in studs. The exported FBX is in cm (unitScaleFactor 1.0, 1 stud = 28 cm = 0.28 m): an UNSCALED import is 28x too large",
     "unscaledImportWouldBeStuds": [
       12.1,
-      23.21,
+      23.63,
       92.4
     ]
   },
@@ -52,7 +52,7 @@
   "head": {
     "family": "gravemaul",
     "symmetricAboutHeadAxis": false,
-    "headAxisPlusZM": 0.12,
+    "headAxisPlusZM": 0.1244,
     "headAxisMinusZM": -0.112,
     "note": "build +Z maps to raw FBX +Y; see headAxisPlusZM / headAxisMinusZM"
   },
@@ -67,12 +67,12 @@
     "gripRelativeToBboxCentrePredictedRendered": {
       "m": [
         -0.0014,
-        -0.004,
+        -0.0062,
         0.308
       ],
       "studs": [
         -0.005,
-        -0.014,
+        -0.022,
         1.1
       ]
     },
@@ -81,12 +81,12 @@
     "buttRelativeToBboxCentrePredictedRendered": {
       "m": [
         -0.0014,
-        -0.004,
+        -0.0062,
         0.462
       ],
       "studs": [
         -0.005,
-        -0.014,
+        -0.022,
         1.65
       ]
     },
@@ -96,33 +96,35 @@
     "Hammer | stone",
     "Hammer | bone",
     "Hammer | cloth",
-    "Hammer | rust iron"
+    "Hammer | grave iron",
+    "Hammer | rotwood"
   ],
   "metalness": {
     "Hammer | stone": 0.0,
     "Hammer | bone": 0.0,
     "Hammer | cloth": 0.0,
-    "Hammer | rust iron": 1.0
+    "Hammer | grave iron": 1.0,
+    "Hammer | rotwood": 0.0
   },
   "metalnessNote": "steel / dark steel 1, wood / leather 0 (binary map)",
   "albedoMedians": {
     "Hammer | bone": {
       "medianRGB": [
-        143,
-        132,
-        107
+        125,
+        110,
+        74
       ],
-      "medianGray": 128,
-      "samples": 864
+      "medianGray": 103,
+      "samples": 1848
     },
     "Hammer | cloth": {
       "medianRGB": [
-        80,
+        79,
         73,
-        63
+        62
       ],
-      "medianGray": 72,
-      "samples": 1672
+      "medianGray": 71,
+      "samples": 1456
     },
     "Hammer | stone": {
       "medianRGB": [
@@ -133,29 +135,40 @@
       "medianGray": 78,
       "samples": 480
     },
-    "Hammer | rust iron": {
+    "Hammer | grave iron": {
       "medianRGB": [
-        96,
-        61,
-        47
+        74,
+        63,
+        57
       ],
-      "medianGray": 68,
-      "samples": 520
+      "medianGray": 64,
+      "samples": 1000
+    },
+    "Hammer | rotwood": {
+      "medianRGB": [
+        40,
+        31,
+        27
+      ],
+      "medianGray": 33,
+      "samples": 960
     }
   },
   "albedoNote": "sampled median of the baked colour map per material (centroid + 3 interior points per triangle); steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
   "roughness": {
     "Hammer | stone": 0.9,
-    "Hammer | bone": 0.62,
+    "Hammer | bone": 0.68,
     "Hammer | cloth": 0.9,
-    "Hammer | rust iron": 0.38
+    "Hammer | grave iron": 0.38,
+    "Hammer | rotwood": 0.88
   },
   "scaling": {
     "nodeBevelRadiusM": {
       "Hammer | stone": 0.003,
       "Hammer | bone": 0.002,
       "Hammer | cloth": 0.0018,
-      "Hammer | rust iron": 0.0026
+      "Hammer | grave iron": 0.0026,
+      "Hammer | rotwood": 0.002
     },
     "nodeBevelRule": "per-material bevel registered in WL.MATERIALS",
     "recipeScaleK": 0.7,
@@ -170,50 +183,52 @@
     "bboxMax": [
       0.0618,
       0.77,
-      0.12
+      0.1244
     ],
     "lengthM": 0.924,
     "lengthStuds": 3.3,
-    "headAxisSpanM": 0.232,
+    "headAxisSpanM": 0.2364,
     "thicknessM": 0.1209,
-    "headAxisPlusZM": 0.12,
+    "headAxisPlusZM": 0.1244,
     "headAxisMinusZM": -0.112,
     "trianglesPerMaterial": {
-      "Hammer | bone": 216,
-      "Hammer | cloth": 418,
+      "Hammer | bone": 462,
+      "Hammer | cloth": 364,
       "Hammer | stone": 120,
-      "Hammer | rust iron": 130
+      "Hammer | grave iron": 250,
+      "Hammer | rotwood": 240
     }
   },
   "uv": {
     "uvLayers": [
       "UVMap"
     ],
-    "triangles": 884,
+    "triangles": 1436,
     "loopsOutside0to1": 0,
     "degenerateUvTriangles": 0,
-    "islands": 110,
+    "islands": 165,
     "overlappingTrianglePairs": 0,
     "overlapsBetweenIslands": 0,
     "overlapsWithinIsland": 0,
-    "uvCoverage": 0.4881,
-    "surfaceAreaM2": 0.312,
+    "uvCoverage": 0.4282,
+    "surfaceAreaM2": 0.34703,
     "texelDensityPxPerM": {
       "atSize": 1024,
-      "overall": 1280.8,
-      "islandMin": 1106.6,
-      "islandMedian": 1274.9,
-      "islandMax": 1332.6,
+      "overall": 1137.5,
+      "islandMin": 959.6,
+      "islandMedian": 1104.1,
+      "islandMax": 1212.7,
       "perMaterial": {
-        "Hammer | bone": 1240.3,
-        "Hammer | cloth": 1266.9,
-        "Hammer | stone": 1314.6,
-        "Hammer | rust iron": 1288.4
+        "Hammer | bone": 1108.7,
+        "Hammer | cloth": 1108.7,
+        "Hammer | stone": 1176.8,
+        "Hammer | grave iron": 1147.0,
+        "Hammer | rotwood": 1115.2
       }
     },
-    "seamEdges": 343,
-    "seamLengthM": 10.6549,
-    "openEdges": 192
+    "seamEdges": 630,
+    "seamLengthM": 13.5515,
+    "openEdges": 228
   },
   "qa": {
     "ok": true,
@@ -222,20 +237,42 @@
   "normalMapConvention": "OpenGL",
   "normalMapCheck": {
     "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
-    "samplesX": 130,
-    "agreeX": 124,
-    "samplesY": 90,
-    "agreeYOpenGL": 85,
+    "samplesX": 272,
+    "agreeX": 267,
+    "samplesY": 165,
+    "agreeYOpenGL": 160,
     "agreeYDirectX": 5,
     "pass": true,
     "flatTexel": {
       "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
       "materials": [
-        "Hammer | rust iron"
+        "Hammer | grave iron"
       ],
       "samples": [
         {
-          "material": "Hammer | rust iron",
+          "material": "Hammer | grave iron",
+          "smooth": false,
+          "area": 0.0006170998676680028,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0095
+        },
+        {
+          "material": "Hammer | grave iron",
+          "smooth": false,
+          "area": 0.0002524506417103112,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0069
+        },
+        {
+          "material": "Hammer | grave iron",
           "smooth": false,
           "area": 0.0002445298305246979,
           "texel": [
@@ -246,7 +283,7 @@
           "creaseDistM": 0.0114
         },
         {
-          "material": "Hammer | rust iron",
+          "material": "Hammer | grave iron",
           "smooth": false,
           "area": 0.00024452980142086744,
           "texel": [
@@ -257,7 +294,7 @@
           "creaseDistM": 0.0088
         },
         {
-          "material": "Hammer | rust iron",
+          "material": "Hammer | grave iron",
           "smooth": false,
           "area": 3.629999264376238e-05,
           "texel": [
@@ -265,10 +302,10 @@
             128,
             255
           ],
-          "creaseDistM": 0.0105
+          "creaseDistM": 0.0128
         },
         {
-          "material": "Hammer | rust iron",
+          "material": "Hammer | grave iron",
           "smooth": false,
           "area": 3.629999264376238e-05,
           "texel": [
@@ -279,7 +316,7 @@
           "creaseDistM": 0.0095
         },
         {
-          "material": "Hammer | rust iron",
+          "material": "Hammer | grave iron",
           "smooth": false,
           "area": 3.1459974707104266e-05,
           "texel": [
@@ -287,10 +324,10 @@
             128,
             255
           ],
-          "creaseDistM": 0.0111
+          "creaseDistM": 0.0129
         },
         {
-          "material": "Hammer | rust iron",
+          "material": "Hammer | grave iron",
           "smooth": false,
           "area": 3.1459974707104266e-05,
           "texel": [
@@ -306,26 +343,30 @@
     }
   },
   "metalnessCheck": {
-    "texels0": 1011690,
-    "texels255": 36886,
+    "texels0": 1008500,
+    "texels255": 40076,
     "nonBinaryTexels": 0,
     "nonBinaryNotAtBorder": 0,
     "perMaterialTriangleCentroidMatchesTable": {
       "Hammer | bone": {
-        "match": 216,
-        "of": 216
+        "match": 462,
+        "of": 462
       },
       "Hammer | cloth": {
-        "match": 418,
-        "of": 418
+        "match": 364,
+        "of": 364
       },
       "Hammer | stone": {
         "match": 120,
         "of": 120
       },
-      "Hammer | rust iron": {
-        "match": 130,
-        "of": 130
+      "Hammer | grave iron": {
+        "match": 250,
+        "of": 250
+      },
+      "Hammer | rotwood": {
+        "match": 240,
+        "of": 240
       }
     },
     "pass": true
@@ -344,10 +385,10 @@
   },
   "determinism": {
     "bakeA": {
-      "colour": "3992cdf2cb97efe092c715df28a39ae8c2436e26bf2f6a6d6a88d98215385bd2",
-      "normal": "be848117e86e98dc65c618553bf60a2b12a26c40d480971d3b84aa0184d9fc06",
-      "roughness": "024ce553d17e34e0cf7ca0f438615b7f2e2c1e31cc1b1329e20be1bb870356d5",
-      "metalness": "bcd590f8e023b3e3277ae29334ce06fbc9d7bb09e3783da3e2ee2d84e2136fbb"
+      "colour": "4a59ca9b7978f80a4c76678299093c7e5ebab788bf6bc6ef6f3f5b9c64f2f1a1",
+      "normal": "313265746dfb5bd681894469d52a45fac7b1eb0aec3e5c7e25eb1db12dbd5495",
+      "roughness": "843197005f72c918f1ba479df010eaec27ab86c3a8c1ea31749668450e83698c",
+      "metalness": "047473b8a805f7d5d5f7ed5049f8b7d49deb40c24e6a1b8f58bd9a83eacf6859"
     },
     "bakeB": null,
     "identical": null,
@@ -366,7 +407,7 @@
       "channels": 3,
       "alpha": false,
       "colourSpace": "sRGB",
-      "sha256": "3992cdf2cb97efe092c715df28a39ae8c2436e26bf2f6a6d6a88d98215385bd2",
+      "sha256": "4a59ca9b7978f80a4c76678299093c7e5ebab788bf6bc6ef6f3f5b9c64f2f1a1",
       "tracked": false
     },
     {
@@ -381,7 +422,7 @@
       "channels": 3,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "be848117e86e98dc65c618553bf60a2b12a26c40d480971d3b84aa0184d9fc06",
+      "sha256": "313265746dfb5bd681894469d52a45fac7b1eb0aec3e5c7e25eb1db12dbd5495",
       "tracked": false
     },
     {
@@ -396,7 +437,7 @@
       "channels": 1,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "024ce553d17e34e0cf7ca0f438615b7f2e2c1e31cc1b1329e20be1bb870356d5",
+      "sha256": "843197005f72c918f1ba479df010eaec27ab86c3a8c1ea31749668450e83698c",
       "tracked": false
     },
     {
@@ -411,7 +452,7 @@
       "channels": 1,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "bcd590f8e023b3e3277ae29334ce06fbc9d7bb09e3783da3e2ee2d84e2136fbb",
+      "sha256": "047473b8a805f7d5d5f7ed5049f8b7d49deb40c24e6a1b8f58bd9a83eacf6859",
       "tracked": false
     }
   ],
@@ -430,7 +471,7 @@
     },
     "gripOffsetPredictedRenderedStuds": [
       -0.005,
-      -0.014,
+      -0.022,
       1.1
     ],
     "gripNote": "PREDICTED from frames() (importer centres the part on its bbox), no gate"
@@ -451,30 +492,30 @@
     "bboxMax": {
       "m": [
         0.0591,
-        0.12,
+        0.1244,
         0.77
       ],
       "studs": [
         0.211,
-        0.429,
+        0.444,
         2.75
       ]
     },
     "bboxCentre": {
       "m": [
         -0.0014,
-        0.004,
+        0.0062,
         0.308
       ],
       "studs": [
         -0.005,
-        0.014,
+        0.022,
         1.1
       ]
     },
     "sizeStuds": [
       0.432,
-      0.829,
+      0.844,
       3.3
     ],
     "points": {
@@ -529,12 +570,12 @@
       "headPlusZ": {
         "m": [
           0.0,
-          0.12,
+          0.1244,
           0.636
         ],
         "studs": [
           0.0,
-          0.429,
+          0.444,
           2.271
         ]
       },
@@ -579,96 +620,96 @@
       "grip": {
         "m": [
           0.0014,
-          -0.004,
+          -0.0062,
           -0.308
         ],
         "studs": [
           0.005,
-          -0.014,
+          -0.022,
           -1.1
         ]
       },
       "buttEnd": {
         "m": [
           0.0014,
-          -0.004,
+          -0.0062,
           -0.462
         ],
         "studs": [
           0.005,
-          -0.014,
+          -0.022,
           -1.65
         ]
       },
       "topEnd": {
         "m": [
           0.0014,
-          -0.004,
+          -0.0062,
           0.462
         ],
         "studs": [
           0.005,
-          -0.014,
+          -0.022,
           1.65
         ]
       },
       "headCentre": {
         "m": [
           0.0014,
-          -0.004,
+          -0.0062,
           0.328
         ],
         "studs": [
           0.005,
-          -0.014,
+          -0.022,
           1.171
         ]
       },
       "headPlusZ": {
         "m": [
           0.0014,
-          0.116,
+          0.1182,
           0.328
         ],
         "studs": [
           0.005,
-          0.414,
+          0.422,
           1.171
         ]
       },
       "headMinusZ": {
         "m": [
           0.0014,
-          -0.116,
+          -0.1182,
           0.328
         ],
         "studs": [
           0.005,
-          -0.414,
+          -0.422,
           1.171
         ]
       },
       "gripLowEnd": {
         "m": [
           0.0014,
-          -0.004,
+          -0.0062,
           -0.418
         ],
         "studs": [
           0.005,
-          -0.014,
+          -0.022,
           -1.493
         ]
       },
       "gripHighEnd": {
         "m": [
           0.0014,
-          -0.004,
+          -0.0062,
           -0.198
         ],
         "studs": [
           0.005,
-          -0.014,
+          -0.022,
           -0.707
         ]
       }
@@ -690,30 +731,30 @@
     "bboxMax": {
       "m": [
         0.0618,
-        0.12,
+        0.1244,
         0.154
       ],
       "studs": [
         0.221,
-        0.429,
+        0.444,
         0.55
       ]
     },
     "bboxCentre": {
       "m": [
         0.0014,
-        0.004,
+        0.0062,
         -0.308
       ],
       "studs": [
         0.005,
-        0.014,
+        0.022,
         -1.1
       ]
     },
     "sizeStuds": [
       0.432,
-      0.829,
+      0.844,
       3.3
     ],
     "points": {
@@ -768,12 +809,12 @@
       "headPlusZ": {
         "m": [
           0.0,
-          0.12,
+          0.1244,
           -0.636
         ],
         "studs": [
           0.0,
-          0.429,
+          0.444,
           -2.271
         ]
       },
@@ -818,96 +859,96 @@
       "grip": {
         "m": [
           -0.0014,
-          -0.004,
+          -0.0062,
           0.308
         ],
         "studs": [
           -0.005,
-          -0.014,
+          -0.022,
           1.1
         ]
       },
       "buttEnd": {
         "m": [
           -0.0014,
-          -0.004,
+          -0.0062,
           0.462
         ],
         "studs": [
           -0.005,
-          -0.014,
+          -0.022,
           1.65
         ]
       },
       "topEnd": {
         "m": [
           -0.0014,
-          -0.004,
+          -0.0062,
           -0.462
         ],
         "studs": [
           -0.005,
-          -0.014,
+          -0.022,
           -1.65
         ]
       },
       "headCentre": {
         "m": [
           -0.0014,
-          -0.004,
+          -0.0062,
           -0.328
         ],
         "studs": [
           -0.005,
-          -0.014,
+          -0.022,
           -1.171
         ]
       },
       "headPlusZ": {
         "m": [
           -0.0014,
-          0.116,
+          0.1182,
           -0.328
         ],
         "studs": [
           -0.005,
-          0.414,
+          0.422,
           -1.171
         ]
       },
       "headMinusZ": {
         "m": [
           -0.0014,
-          -0.116,
+          -0.1182,
           -0.328
         ],
         "studs": [
           -0.005,
-          -0.414,
+          -0.422,
           -1.171
         ]
       },
       "gripLowEnd": {
         "m": [
           -0.0014,
-          -0.004,
+          -0.0062,
           0.418
         ],
         "studs": [
           -0.005,
-          -0.014,
+          -0.022,
           1.493
         ]
       },
       "gripHighEnd": {
         "m": [
           -0.0014,
-          -0.004,
+          -0.0062,
           0.198
         ],
         "studs": [
           -0.005,
-          -0.014,
+          -0.022,
           0.707
         ]
       }
@@ -917,7 +958,7 @@
   "exports": {
     "vertexColourFbx": {
       "path": "assets/export/handoff/eldoria-weapon-hammer-undead-gravemaul-v1/eldoria-weapon-hammer-undead-gravemaul-v1.fbx",
-      "sha256": "788f7739d7e667e23340e7fae6913cc9b2c419d26bcfcf89617fda5bb607a184",
+      "sha256": "1556a599e19c8765782944cd849acd8b848c0919194346af23524fd24550cd6c",
       "check": {
         "models": [
           "Handle"
@@ -928,11 +969,12 @@
           "Hammer | stone",
           "Hammer | bone",
           "Hammer | cloth",
-          "Hammer | rust iron"
+          "Hammer | grave iron",
+          "Hammer | rotwood"
         ],
         "layerElementUV": 1,
         "layerElementColor": 1,
-        "distinctColours": 4,
+        "distinctColours": 5,
         "rawBboxMinCm": [
           -6.185,
           -11.2,
@@ -940,15 +982,15 @@
         ],
         "rawBboxMaxCm": [
           5.91,
-          12.0,
+          12.444,
           77.0
         ],
         "rawMaxZ": 77.0,
-        "rawMaxY": 12.0,
+        "rawMaxY": 12.444,
         "expectedHeadRawZ": 77.0,
-        "expectedEdgeRawY": 12.0,
+        "expectedEdgeRawY": 12.444,
         "bboxWorstDeviationM": 0.0,
-        "rawVertexSha256": "970fa2fb06a51f40adc9787725dcda068306bcfd0ccd5f10df7705861963db7a",
+        "rawVertexSha256": "0faf294431e03858352694f4d288570ae6f19f4e4823456fb38584a4b3aac9d7",
         "errors": [],
         "pass": true,
         "relaxedChecks": []
@@ -956,7 +998,7 @@
     },
     "texturedFbx": {
       "path": "assets/export/handoff/eldoria-weapon-hammer-undead-gravemaul-v1/eldoria-weapon-hammer-undead-gravemaul-v1-textured.fbx",
-      "sha256": "e67c02d4b2a5ecb94576ea45635d43e787e9af9efb703bb30bf4a8699ddc733e",
+      "sha256": "1ccc475bfd40d4413babc171826cbdb50d052267fc3d4c4a267c983401d07446",
       "check": {
         "models": [
           "Handle"
@@ -976,15 +1018,15 @@
         ],
         "rawBboxMaxCm": [
           5.91,
-          12.0,
+          12.444,
           77.0
         ],
         "rawMaxZ": 77.0,
-        "rawMaxY": 12.0,
+        "rawMaxY": 12.444,
         "expectedHeadRawZ": 77.0,
-        "expectedEdgeRawY": 12.0,
+        "expectedEdgeRawY": 12.444,
         "bboxWorstDeviationM": 0.0,
-        "rawVertexSha256": "970fa2fb06a51f40adc9787725dcda068306bcfd0ccd5f10df7705861963db7a",
+        "rawVertexSha256": "0faf294431e03858352694f4d288570ae6f19f4e4823456fb38584a4b3aac9d7",
         "errors": [],
         "pass": true,
         "relaxedChecks": []
@@ -998,9 +1040,9 @@
         1.0
       ],
       "Hammer | bone": [
-        0.4508,
-        0.3763,
-        0.227,
+        0.4233,
+        0.3231,
+        0.0976,
         1.0
       ],
       "Hammer | cloth": [
@@ -1009,10 +1051,16 @@
         0.0802,
         1.0
       ],
-      "Hammer | rust iron": [
-        0.0685,
-        0.0513,
-        0.0395,
+      "Hammer | grave iron": [
+        0.117,
+        0.0802,
+        0.0578,
+        1.0
+      ],
+      "Hammer | rotwood": [
+        0.0452,
+        0.0252,
+        0.013,
         1.0
       ]
     },
@@ -1040,7 +1088,7 @@
       "headPlusZ": [
         0.0,
         0.636,
-        0.12
+        0.1244
       ],
       "headMinusZ": [
         0.0,

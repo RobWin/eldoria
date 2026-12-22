@@ -12,7 +12,7 @@
   "gearSourceId": null,
   "gearIdNote": "no GEAR id assigned (none invented)",
   "source": "assets/source/eldoria-weapon-hammer-elf-oakmace-v1.blend",
-  "sourceSha256": "55d0e426515714cac987e719c809600847b32b577ff52e8f7d2221812257d07e",
+  "sourceSha256": "ff876d21975ef52ccf47707323dabf4b790202f18b797a6791b5f135b30f5004",
   "generator": "tools/gen/build_hammer_set.py",
   "generatorParams": "PARAMS['eldoria-weapon-hammer-elf-oakmace-v1'] in the generator",
   "sharedModule": "tools/gen/weapon_bake_lib.py (frozen; hammer materials are registered by the generator, recipes derived from the library steel/bone/hide recipes and scaled)",
@@ -21,39 +21,39 @@
   "blenderVersion": "5.3.1",
   "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
   "origin": "grip (build convention: middle of the hand grip at the Blender origin)",
-  "triangles": 1050,
-  "vertexCount": 602,
+  "triangles": 1034,
+  "vertexCount": 594,
   "maxTriangles": 3000,
   "triangleCapNote": "3000: weapon budget per AMENDMENTS 5 (owner to confirm)",
-  "meshSha256": "10d5a6d9bb142516b15d4686b272d265f9142ec5e64f39e55b3a61f3f7988306",
+  "meshSha256": "31b78b4a33f69ba274621af83413aa7ecb2e5e063457fb147f187585fbb9750f",
   "geometryDeterministic": true,
   "lengthM": 0.868,
   "lengthStuds": 3.1,
   "expectedMeshSizeStuds": {
     "exportedAxes": [
-      0.502,
-      0.502,
+      0.404,
+      0.406,
       3.1
     ],
     "axisOrder": "FBX raw (x, y, z) = (thickness, head axis, length)",
     "predictedRenderedAxes": [
-      0.502,
-      0.502,
+      0.404,
+      0.406,
       3.1
     ],
     "note": "bbox of the exported mesh in studs. The exported FBX is in cm (unitScaleFactor 1.0, 1 stud = 28 cm = 0.28 m): an UNSCALED import is 28x too large",
     "unscaledImportWouldBeStuds": [
-      14.06,
-      14.06,
+      11.31,
+      11.37,
       86.8
     ]
   },
   "fbxUnitNote": "FBX units are cm; Studio imports 1 FBX unit = 1 stud unless scaled: expect MeshSize in studs (expectedMeshSizeStuds); a MeshSize 28x larger means the 1/28 scale was not applied",
   "head": {
-    "family": "flanged",
+    "family": "bud",
     "symmetricAboutHeadAxis": true,
-    "headAxisPlusZM": 0.0702,
-    "headAxisMinusZM": -0.0702,
+    "headAxisPlusZM": 0.057,
+    "headAxisMinusZM": -0.0567,
     "note": "build +Z maps to raw FBX +Y; see headAxisPlusZM / headAxisMinusZM"
   },
   "haft": {
@@ -66,13 +66,13 @@
     "buttBehindHandStuds": 0.55,
     "gripRelativeToBboxCentrePredictedRendered": {
       "m": [
-        0.0,
-        0.0,
+        -0.0005,
+        -0.0001,
         0.28
       ],
       "studs": [
-        0.0,
-        0.0,
+        -0.002,
+        -0.001,
         1.0
       ]
     },
@@ -80,13 +80,13 @@
     "impliedGripPosZNote": "distance of the grip centre from the bbox centre toward the butt (rendered +Z), in studs; WeaponGrips.luau gripPosZ is an offset from the part centre",
     "buttRelativeToBboxCentrePredictedRendered": {
       "m": [
-        0.0,
-        0.0,
+        -0.0005,
+        -0.0001,
         0.434
       ],
       "studs": [
-        0.0,
-        0.0,
+        -0.002,
+        -0.001,
         1.55
       ]
     },
@@ -106,12 +106,12 @@
   "albedoMedians": {
     "Hammer | silver": {
       "medianRGB": [
-        116,
-        122,
-        131
+        117,
+        123,
+        132
       ],
-      "medianGray": 123,
-      "samples": 1272
+      "medianGray": 124,
+      "samples": 1208
     },
     "Hammer | leather": {
       "medianRGB": [
@@ -119,16 +119,16 @@
         36,
         31
       ],
-      "medianGray": 40,
+      "medianGray": 41,
       "samples": 432
     },
     "Hammer | oak": {
       "medianRGB": [
-        105,
-        79,
-        50
+        94,
+        70,
+        44
       ],
-      "medianGray": 78,
+      "medianGray": 70,
       "samples": 2496
     }
   },
@@ -150,23 +150,23 @@
   },
   "measure": {
     "bboxMin": [
-      -0.0702,
+      -0.0561,
       -0.154,
-      -0.0702
+      -0.0567
     ],
     "bboxMax": [
-      0.0702,
+      0.057,
       0.714,
-      0.0702
+      0.057
     ],
     "lengthM": 0.868,
     "lengthStuds": 3.1,
-    "headAxisSpanM": 0.1405,
-    "thicknessM": 0.1405,
-    "headAxisPlusZM": 0.0702,
-    "headAxisMinusZM": -0.0702,
+    "headAxisSpanM": 0.1137,
+    "thicknessM": 0.1131,
+    "headAxisPlusZM": 0.057,
+    "headAxisMinusZM": -0.0567,
     "trianglesPerMaterial": {
-      "Hammer | silver": 318,
+      "Hammer | silver": 302,
       "Hammer | leather": 108,
       "Hammer | oak": 624
     }
@@ -175,29 +175,29 @@
     "uvLayers": [
       "UVMap"
     ],
-    "triangles": 1050,
+    "triangles": 1034,
     "loopsOutside0to1": 0,
     "degenerateUvTriangles": 0,
-    "islands": 87,
+    "islands": 93,
     "overlappingTrianglePairs": 0,
     "overlapsBetweenIslands": 0,
     "overlapsWithinIsland": 0,
-    "uvCoverage": 0.4093,
-    "surfaceAreaM2": 0.15102,
+    "uvCoverage": 0.4416,
+    "surfaceAreaM2": 0.168,
     "texelDensityPxPerM": {
       "atSize": 1024,
-      "overall": 1685.7,
-      "islandMin": 1546.0,
-      "islandMedian": 1683.3,
-      "islandMax": 1838.6,
+      "overall": 1660.1,
+      "islandMin": 1312.4,
+      "islandMedian": 1649.7,
+      "islandMax": 1799.0,
       "perMaterial": {
-        "Hammer | silver": 1688.2,
-        "Hammer | leather": 1685.2,
-        "Hammer | oak": 1685.2
+        "Hammer | silver": 1645.8,
+        "Hammer | leather": 1673.9,
+        "Hammer | oak": 1659.8
       }
     },
-    "seamEdges": 402,
-    "seamLengthM": 8.1487,
+    "seamEdges": 406,
+    "seamLengthM": 8.0036,
     "openEdges": 120
   },
   "qa": {
@@ -207,11 +207,11 @@
   "normalMapConvention": "OpenGL",
   "normalMapCheck": {
     "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
-    "samplesX": 277,
-    "agreeX": 259,
-    "samplesY": 323,
-    "agreeYOpenGL": 304,
-    "agreeYDirectX": 19,
+    "samplesX": 359,
+    "agreeX": 359,
+    "samplesY": 405,
+    "agreeYOpenGL": 403,
+    "agreeYDirectX": 2,
     "pass": true,
     "flatTexel": {
       "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
@@ -250,7 +250,7 @@
             128,
             255
           ],
-          "creaseDistM": 0.0041
+          "creaseDistM": 0.0046
         },
         {
           "material": "Hammer | silver",
@@ -261,7 +261,7 @@
             128,
             255
           ],
-          "creaseDistM": 0.0042
+          "creaseDistM": 0.0047
         },
         {
           "material": "Hammer | silver",
@@ -272,7 +272,7 @@
             128,
             255
           ],
-          "creaseDistM": 0.0041
+          "creaseDistM": 0.0046
         },
         {
           "material": "Hammer | silver",
@@ -283,7 +283,7 @@
             128,
             255
           ],
-          "creaseDistM": 0.0042
+          "creaseDistM": 0.0047
         },
         {
           "material": "Hammer | silver",
@@ -294,7 +294,7 @@
             128,
             255
           ],
-          "creaseDistM": 0.0041
+          "creaseDistM": 0.0046
         },
         {
           "material": "Hammer | silver",
@@ -305,7 +305,7 @@
             128,
             255
           ],
-          "creaseDistM": 0.0042
+          "creaseDistM": 0.0047
         }
       ],
       "worstDeviation": 0,
@@ -313,14 +313,14 @@
     }
   },
   "metalnessCheck": {
-    "texels0": 951152,
-    "texels255": 97424,
+    "texels0": 972484,
+    "texels255": 76092,
     "nonBinaryTexels": 0,
     "nonBinaryNotAtBorder": 0,
     "perMaterialTriangleCentroidMatchesTable": {
       "Hammer | silver": {
-        "match": 318,
-        "of": 318
+        "match": 302,
+        "of": 302
       },
       "Hammer | leather": {
         "match": 108,
@@ -347,10 +347,10 @@
   },
   "determinism": {
     "bakeA": {
-      "colour": "77c311cd85b943874bd5e7ac9f7b8176720377327f6cb679edfa48aea0d0d9b4",
-      "normal": "ef1d2ae8dce774ada2c0ba92c60ccaf3514e58ed78e9ad755fc494b0d333cff9",
-      "roughness": "aa9d5b642ea7e57b9993d17f2dcd445b672409b39745459d3de75278dab538ac",
-      "metalness": "902e4086d505563afaed4ddfb2eb9cc28d8590b1a5ad10dba22e175432e7ec6c"
+      "colour": "621bb5f375e1ab9a185556a2407e0b8d915d8f173a3ec59887aef01d634890dc",
+      "normal": "a86c8365353b3ff213bfc9d90f4c98d3eb729233d33dfc26d7fd7b1031c568a5",
+      "roughness": "8b9e74c346de50c59f36f1259cd7067fe5dad3396c9c7dca3b926a67c284bb45",
+      "metalness": "786b3eddacd80c2d92d6f840d1596cba804f6e9c743c684acc773110884165fd"
     },
     "bakeB": null,
     "identical": null,
@@ -369,7 +369,7 @@
       "channels": 3,
       "alpha": false,
       "colourSpace": "sRGB",
-      "sha256": "77c311cd85b943874bd5e7ac9f7b8176720377327f6cb679edfa48aea0d0d9b4",
+      "sha256": "621bb5f375e1ab9a185556a2407e0b8d915d8f173a3ec59887aef01d634890dc",
       "tracked": false
     },
     {
@@ -384,7 +384,7 @@
       "channels": 3,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "ef1d2ae8dce774ada2c0ba92c60ccaf3514e58ed78e9ad755fc494b0d333cff9",
+      "sha256": "a86c8365353b3ff213bfc9d90f4c98d3eb729233d33dfc26d7fd7b1031c568a5",
       "tracked": false
     },
     {
@@ -399,7 +399,7 @@
       "channels": 1,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "aa9d5b642ea7e57b9993d17f2dcd445b672409b39745459d3de75278dab538ac",
+      "sha256": "8b9e74c346de50c59f36f1259cd7067fe5dad3396c9c7dca3b926a67c284bb45",
       "tracked": false
     },
     {
@@ -414,7 +414,7 @@
       "channels": 1,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "902e4086d505563afaed4ddfb2eb9cc28d8590b1a5ad10dba22e175432e7ec6c",
+      "sha256": "786b3eddacd80c2d92d6f840d1596cba804f6e9c743c684acc773110884165fd",
       "tracked": false
     }
   ],
@@ -428,16 +428,12 @@
     "headAxisPredictedRendered": "-Z",
     "relaxedAsserts": "raw max y > -(raw min y) dropped (symmetric head) via fbx_asserts_local",
     "relaxedChecksActuallyDropped": {
-      "vertexColour": [
-        "raw max y 7.024546712636948 not > -(raw min y) 7.024546712636948: edge not on +Y"
-      ],
-      "textured": [
-        "raw max y 7.024546712636948 not > -(raw min y) 7.024546712636948: edge not on +Y"
-      ]
+      "vertexColour": [],
+      "textured": []
     },
     "gripOffsetPredictedRenderedStuds": [
-      0.0,
-      0.0,
+      -0.002,
+      -0.001,
       1.0
     ],
     "gripNote": "PREDICTED from frames() (importer centres the part on its bbox), no gate"
@@ -445,43 +441,43 @@
   "exportedCoordinates": {
     "bboxMin": {
       "m": [
-        -0.0702,
-        -0.0702,
+        -0.057,
+        -0.0567,
         -0.154
       ],
       "studs": [
-        -0.251,
-        -0.251,
+        -0.204,
+        -0.203,
         -0.55
       ]
     },
     "bboxMax": {
       "m": [
-        0.0702,
-        0.0702,
+        0.0561,
+        0.057,
         0.714
       ],
       "studs": [
-        0.251,
-        0.251,
+        0.2,
+        0.204,
         2.55
       ]
     },
     "bboxCentre": {
       "m": [
-        0.0,
-        0.0,
+        -0.0005,
+        0.0001,
         0.28
       ],
       "studs": [
-        0.0,
-        0.0,
+        -0.002,
+        0.001,
         1.0
       ]
     },
     "sizeStuds": [
-      0.502,
-      0.502,
+      0.404,
+      0.406,
       3.1
     ],
     "points": {
@@ -536,24 +532,24 @@
       "headPlusZ": {
         "m": [
           0.0,
-          0.0702,
+          0.057,
           0.586
         ],
         "studs": [
           0.0,
-          0.251,
+          0.204,
           2.093
         ]
       },
       "headMinusZ": {
         "m": [
           0.0,
-          -0.0702,
+          -0.0567,
           0.586
         ],
         "studs": [
           0.0,
-          -0.251,
+          -0.203,
           2.093
         ]
       },
@@ -585,97 +581,97 @@
     "relativeToBboxCentre": {
       "grip": {
         "m": [
-          0.0,
-          0.0,
+          0.0005,
+          -0.0001,
           -0.28
         ],
         "studs": [
-          0.0,
-          0.0,
+          0.002,
+          -0.001,
           -1.0
         ]
       },
       "buttEnd": {
         "m": [
-          0.0,
-          0.0,
+          0.0005,
+          -0.0001,
           -0.434
         ],
         "studs": [
-          0.0,
-          0.0,
+          0.002,
+          -0.001,
           -1.55
         ]
       },
       "topEnd": {
         "m": [
-          0.0,
-          0.0,
+          0.0005,
+          -0.0001,
           0.434
         ],
         "studs": [
-          0.0,
-          0.0,
+          0.002,
+          -0.001,
           1.55
         ]
       },
       "headCentre": {
         "m": [
-          0.0,
-          0.0,
+          0.0005,
+          -0.0001,
           0.306
         ],
         "studs": [
-          0.0,
-          0.0,
+          0.002,
+          -0.001,
           1.093
         ]
       },
       "headPlusZ": {
         "m": [
-          0.0,
-          0.0702,
+          0.0005,
+          0.0569,
           0.306
         ],
         "studs": [
-          0.0,
-          0.251,
+          0.002,
+          0.203,
           1.093
         ]
       },
       "headMinusZ": {
         "m": [
-          0.0,
-          -0.0702,
+          0.0005,
+          -0.0569,
           0.306
         ],
         "studs": [
-          0.0,
-          -0.251,
+          0.002,
+          -0.203,
           1.093
         ]
       },
       "gripLowEnd": {
         "m": [
-          0.0,
-          0.0,
+          0.0005,
+          -0.0001,
           -0.392
         ],
         "studs": [
-          0.0,
-          0.0,
+          0.002,
+          -0.001,
           -1.4
         ]
       },
       "gripHighEnd": {
         "m": [
-          0.0,
-          0.0,
+          0.0005,
+          -0.0001,
           -0.168
         ],
         "studs": [
-          0.0,
-          0.0,
+          0.002,
+          -0.001,
           -0.6
         ]
       }
@@ -684,43 +680,43 @@
   "predictedRenderedCoordinates": {
     "bboxMin": {
       "m": [
-        -0.0702,
-        -0.0702,
+        -0.0561,
+        -0.0567,
         -0.714
       ],
       "studs": [
-        -0.251,
-        -0.251,
+        -0.2,
+        -0.203,
         -2.55
       ]
     },
     "bboxMax": {
       "m": [
-        0.0702,
-        0.0702,
+        0.057,
+        0.057,
         0.154
       ],
       "studs": [
-        0.251,
-        0.251,
+        0.204,
+        0.204,
         0.55
       ]
     },
     "bboxCentre": {
       "m": [
-        0.0,
-        0.0,
+        0.0005,
+        0.0001,
         -0.28
       ],
       "studs": [
-        0.0,
-        0.0,
+        0.002,
+        0.001,
         -1.0
       ]
     },
     "sizeStuds": [
-      0.502,
-      0.502,
+      0.404,
+      0.406,
       3.1
     ],
     "points": {
@@ -775,24 +771,24 @@
       "headPlusZ": {
         "m": [
           0.0,
-          0.0702,
+          0.057,
           -0.586
         ],
         "studs": [
           0.0,
-          0.251,
+          0.204,
           -2.093
         ]
       },
       "headMinusZ": {
         "m": [
           0.0,
-          -0.0702,
+          -0.0567,
           -0.586
         ],
         "studs": [
           0.0,
-          -0.251,
+          -0.203,
           -2.093
         ]
       },
@@ -824,97 +820,97 @@
     "relativeToBboxCentre": {
       "grip": {
         "m": [
-          0.0,
-          0.0,
+          -0.0005,
+          -0.0001,
           0.28
         ],
         "studs": [
-          0.0,
-          0.0,
+          -0.002,
+          -0.001,
           1.0
         ]
       },
       "buttEnd": {
         "m": [
-          0.0,
-          0.0,
+          -0.0005,
+          -0.0001,
           0.434
         ],
         "studs": [
-          0.0,
-          0.0,
+          -0.002,
+          -0.001,
           1.55
         ]
       },
       "topEnd": {
         "m": [
-          0.0,
-          0.0,
+          -0.0005,
+          -0.0001,
           -0.434
         ],
         "studs": [
-          0.0,
-          0.0,
+          -0.002,
+          -0.001,
           -1.55
         ]
       },
       "headCentre": {
         "m": [
-          0.0,
-          0.0,
+          -0.0005,
+          -0.0001,
           -0.306
         ],
         "studs": [
-          0.0,
-          0.0,
+          -0.002,
+          -0.001,
           -1.093
         ]
       },
       "headPlusZ": {
         "m": [
-          0.0,
-          0.0702,
+          -0.0005,
+          0.0569,
           -0.306
         ],
         "studs": [
-          0.0,
-          0.251,
+          -0.002,
+          0.203,
           -1.093
         ]
       },
       "headMinusZ": {
         "m": [
-          0.0,
-          -0.0702,
+          -0.0005,
+          -0.0569,
           -0.306
         ],
         "studs": [
-          0.0,
-          -0.251,
+          -0.002,
+          -0.203,
           -1.093
         ]
       },
       "gripLowEnd": {
         "m": [
-          0.0,
-          0.0,
+          -0.0005,
+          -0.0001,
           0.392
         ],
         "studs": [
-          0.0,
-          0.0,
+          -0.002,
+          -0.001,
           1.4
         ]
       },
       "gripHighEnd": {
         "m": [
-          0.0,
-          0.0,
+          -0.0005,
+          -0.0001,
           0.168
         ],
         "studs": [
-          0.0,
-          0.0,
+          -0.002,
+          -0.001,
           0.6
         ]
       }
@@ -924,7 +920,7 @@
   "exports": {
     "vertexColourFbx": {
       "path": "assets/export/handoff/eldoria-weapon-hammer-elf-oakmace-v1/eldoria-weapon-hammer-elf-oakmace-v1.fbx",
-      "sha256": "737069b0c712dbd4f6a2489bdb512730314f93d41e3c33066a5e73a11839733a",
+      "sha256": "22e26250418ced2f699db43b2bbda0ed00156c00265ad690a9663de79a1bed2d",
       "check": {
         "models": [
           "Handle"
@@ -940,31 +936,29 @@
         "layerElementColor": 1,
         "distinctColours": 3,
         "rawBboxMinCm": [
-          -7.025,
-          -7.025,
+          -5.704,
+          -5.673,
           -15.4
         ],
         "rawBboxMaxCm": [
-          7.025,
-          7.025,
+          5.608,
+          5.702,
           71.4
         ],
         "rawMaxZ": 71.4,
-        "rawMaxY": 7.025,
+        "rawMaxY": 5.702,
         "expectedHeadRawZ": 71.4,
-        "expectedEdgeRawY": 7.025,
+        "expectedEdgeRawY": 5.702,
         "bboxWorstDeviationM": 0.0,
-        "rawVertexSha256": "acb6bf8ed0224b976bcd4c2b9354fd964f7d803c4e1783683c556aec8f724eb6",
+        "rawVertexSha256": "c9843c17a1a710e51f883ada42c8eac1d0c9b89da6a7a3d3985265cb03d1edeb",
         "errors": [],
         "pass": true,
-        "relaxedChecks": [
-          "raw max y 7.024546712636948 not > -(raw min y) 7.024546712636948: edge not on +Y"
-        ]
+        "relaxedChecks": []
       }
     },
     "texturedFbx": {
       "path": "assets/export/handoff/eldoria-weapon-hammer-elf-oakmace-v1/eldoria-weapon-hammer-elf-oakmace-v1-textured.fbx",
-      "sha256": "c14c605689174fbcd6fb28d1904a1738dff1fab30d526c8e9f43969632c1309d",
+      "sha256": "74925a099326c3530fd7ebabbcad61f10145b95c900cc6340e6081f5bdb8bb38",
       "check": {
         "models": [
           "Handle"
@@ -978,26 +972,24 @@
         "layerElementColor": 0,
         "distinctColours": 0,
         "rawBboxMinCm": [
-          -7.025,
-          -7.025,
+          -5.704,
+          -5.673,
           -15.4
         ],
         "rawBboxMaxCm": [
-          7.025,
-          7.025,
+          5.608,
+          5.702,
           71.4
         ],
         "rawMaxZ": 71.4,
-        "rawMaxY": 7.025,
+        "rawMaxY": 5.702,
         "expectedHeadRawZ": 71.4,
-        "expectedEdgeRawY": 7.025,
+        "expectedEdgeRawY": 5.702,
         "bboxWorstDeviationM": 0.0,
-        "rawVertexSha256": "acb6bf8ed0224b976bcd4c2b9354fd964f7d803c4e1783683c556aec8f724eb6",
+        "rawVertexSha256": "c9843c17a1a710e51f883ada42c8eac1d0c9b89da6a7a3d3985265cb03d1edeb",
         "errors": [],
         "pass": true,
-        "relaxedChecks": [
-          "raw max y 7.024546712636948 not > -(raw min y) 7.024546712636948: edge not on +Y"
-        ]
+        "relaxedChecks": []
       }
     },
     "baseColoursLinear": {
@@ -1044,12 +1036,12 @@
       "headPlusZ": [
         0.0,
         0.586,
-        0.0702
+        0.057
       ],
       "headMinusZ": [
         0.0,
         0.586,
-        -0.0702
+        -0.0567
       ],
       "gripLowEnd": [
         0.0,

@@ -12,7 +12,7 @@
   "gearSourceId": null,
   "gearIdNote": "no GEAR id assigned (none invented)",
   "source": "assets/source/eldoria-weapon-hammer-goblin-clubhammer-v1.blend",
-  "sourceSha256": "bc4fdd159dd4a685ee0b5a0c5144469793fbf2386f29443b003924cb76006314",
+  "sourceSha256": "9e339acfe966651c5c14a85dc0c70342bfedb5a30067d972f2d6f05284a1e9c7",
   "generator": "tools/gen/build_hammer_set.py",
   "generatorParams": "PARAMS['eldoria-weapon-hammer-goblin-clubhammer-v1'] in the generator",
   "sharedModule": "tools/gen/weapon_bake_lib.py (frozen; hammer materials are registered by the generator, recipes derived from the library steel/bone/hide recipes and scaled)",
@@ -21,11 +21,11 @@
   "blenderVersion": "5.3.1",
   "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
   "origin": "grip (build convention: middle of the hand grip at the Blender origin)",
-  "triangles": 705,
-  "vertexCount": 455,
+  "triangles": 740,
+  "vertexCount": 477,
   "maxTriangles": 3000,
   "triangleCapNote": "3000: weapon budget per AMENDMENTS 5 (owner to confirm)",
-  "meshSha256": "0ad338d15b6bd5f939dca330f0e44e5e605d347101cb1bf91f7a9a0d8858a4fc",
+  "meshSha256": "56cf3f7cbcbb47374e1cc16f9b23d65cfb48141acf2a53dbd8dcc2479f29f93c",
   "geometryDeterministic": true,
   "lengthM": 0.7,
   "lengthStuds": 2.5,
@@ -108,38 +108,38 @@
   "albedoMedians": {
     "Hammer | hide": {
       "medianRGB": [
-        60,
-        43,
+        57,
+        41,
         35
       ],
-      "medianGray": 46,
+      "medianGray": 44,
       "samples": 1200
     },
     "Hammer | wood": {
       "medianRGB": [
-        74,
-        53,
-        37
+        72,
+        49,
+        35
       ],
-      "medianGray": 54,
-      "samples": 412
+      "medianGray": 52,
+      "samples": 432
     },
     "Hammer | flint": {
       "medianRGB": [
-        77,
         75,
-        72
+        74,
+        71
       ],
-      "medianGray": 75,
-      "samples": 664
+      "medianGray": 73,
+      "samples": 784
     },
     "Hammer | iron": {
       "medianRGB": [
-        78,
-        71,
-        67
+        75,
+        69,
+        66
       ],
-      "medianGray": 71,
+      "medianGray": 70,
       "samples": 544
     }
   },
@@ -180,8 +180,8 @@
     "headAxisMinusZM": -0.06,
     "trianglesPerMaterial": {
       "Hammer | hide": 300,
-      "Hammer | wood": 103,
-      "Hammer | flint": 166,
+      "Hammer | wood": 108,
+      "Hammer | flint": 196,
       "Hammer | iron": 136
     }
   },
@@ -189,31 +189,31 @@
     "uvLayers": [
       "UVMap"
     ],
-    "triangles": 705,
+    "triangles": 740,
     "loopsOutside0to1": 0,
     "degenerateUvTriangles": 0,
     "islands": 99,
     "overlappingTrianglePairs": 0,
     "overlapsBetweenIslands": 0,
     "overlapsWithinIsland": 0,
-    "uvCoverage": 0.3545,
-    "surfaceAreaM2": 0.1636,
+    "uvCoverage": 0.3974,
+    "surfaceAreaM2": 0.20501,
     "texelDensityPxPerM": {
       "atSize": 1024,
-      "overall": 1507.3,
-      "islandMin": 1237.7,
-      "islandMedian": 1501.7,
-      "islandMax": 1620.3,
+      "overall": 1425.7,
+      "islandMin": 1136.7,
+      "islandMedian": 1416.3,
+      "islandMax": 1578.1,
       "perMaterial": {
-        "Hammer | hide": 1512.7,
-        "Hammer | wood": 1536.9,
-        "Hammer | flint": 1474.5,
-        "Hammer | iron": 1414.3
+        "Hammer | hide": 1433.4,
+        "Hammer | wood": 1441.1,
+        "Hammer | flint": 1405.7,
+        "Hammer | iron": 1351.9
       }
     },
-    "seamEdges": 282,
-    "seamLengthM": 8.6317,
-    "openEdges": 175
+    "seamEdges": 311,
+    "seamLengthM": 9.3221,
+    "openEdges": 178
   },
   "qa": {
     "ok": true,
@@ -222,11 +222,11 @@
   "normalMapConvention": "OpenGL",
   "normalMapCheck": {
     "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
-    "samplesX": 142,
-    "agreeX": 141,
-    "samplesY": 129,
-    "agreeYOpenGL": 126,
-    "agreeYDirectX": 3,
+    "samplesX": 191,
+    "agreeX": 187,
+    "samplesY": 145,
+    "agreeYOpenGL": 137,
+    "agreeYDirectX": 8,
     "pass": true,
     "flatTexel": {
       "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
@@ -237,13 +237,13 @@
         {
           "material": "Hammer | iron",
           "smooth": false,
-          "area": 0.0003775201039388776,
+          "area": 0.00038399998447857797,
           "texel": [
             128,
             128,
             255
           ],
-          "creaseDistM": 0.0169
+          "creaseDistM": 0.0107
         },
         {
           "material": "Hammer | iron",
@@ -254,7 +254,29 @@
             128,
             255
           ],
-          "creaseDistM": 0.0163
+          "creaseDistM": 0.0158
+        },
+        {
+          "material": "Hammer | iron",
+          "smooth": false,
+          "area": 0.0003775201039388776,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0143
+        },
+        {
+          "material": "Hammer | iron",
+          "smooth": false,
+          "area": 0.0003519999736454338,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0107
         },
         {
           "material": "Hammer | iron",
@@ -265,7 +287,7 @@
             128,
             255
           ],
-          "creaseDistM": 0.0166
+          "creaseDistM": 0.015
         },
         {
           "material": "Hammer | iron",
@@ -276,7 +298,7 @@
             128,
             255
           ],
-          "creaseDistM": 0.0122
+          "creaseDistM": 0.0098
         },
         {
           "material": "Hammer | iron",
@@ -299,28 +321,6 @@
             255
           ],
           "creaseDistM": 0.0084
-        },
-        {
-          "material": "Hammer | iron",
-          "smooth": false,
-          "area": 0.0001524599501863122,
-          "texel": [
-            128,
-            128,
-            255
-          ],
-          "creaseDistM": 0.0084
-        },
-        {
-          "material": "Hammer | iron",
-          "smooth": false,
-          "area": 0.00011979040573351085,
-          "texel": [
-            128,
-            128,
-            255
-          ],
-          "creaseDistM": 0.0066
         }
       ],
       "worstDeviation": 0,
@@ -328,8 +328,8 @@
     }
   },
   "metalnessCheck": {
-    "texels0": 1023672,
-    "texels255": 24904,
+    "texels0": 1016878,
+    "texels255": 31698,
     "nonBinaryTexels": 0,
     "nonBinaryNotAtBorder": 0,
     "perMaterialTriangleCentroidMatchesTable": {
@@ -338,12 +338,12 @@
         "of": 300
       },
       "Hammer | wood": {
-        "match": 103,
-        "of": 103
+        "match": 108,
+        "of": 108
       },
       "Hammer | flint": {
-        "match": 166,
-        "of": 166
+        "match": 196,
+        "of": 196
       },
       "Hammer | iron": {
         "match": 136,
@@ -366,10 +366,10 @@
   },
   "determinism": {
     "bakeA": {
-      "colour": "31b10c901b83c07ea6e133cf23df82e1f391d77bc30cf9e7ede9c16aecca3da0",
-      "normal": "8df13107696f4609c52a5f7e5d6ae39009be6b9beb618789eca3d273b91078b4",
-      "roughness": "62cf3f937a9a529b909e22b48945d9f3e06d8db9f96983170e993e8d49f8288a",
-      "metalness": "1e337c119b7f0ae2414e669aafe6c955ab2f1ed06707c4f34aba919a5370eea1"
+      "colour": "f904ad790e90d977b5d31f7b901769aa040d5687b52edfe86879d5918b66c73a",
+      "normal": "6cf43c34e9364b69669e73836ee0ef6a7aa324217e6919f14f0c09b79d7b6a39",
+      "roughness": "12cb7cd68233f73cb05d63fde3d31497070dd4ac6e11d3910d0429907ed36d15",
+      "metalness": "f46b69cf8fa7b806c27b1477ccd237b0f6915adb65d4b934593ad3dff95a3a06"
     },
     "bakeB": null,
     "identical": null,
@@ -388,7 +388,7 @@
       "channels": 3,
       "alpha": false,
       "colourSpace": "sRGB",
-      "sha256": "31b10c901b83c07ea6e133cf23df82e1f391d77bc30cf9e7ede9c16aecca3da0",
+      "sha256": "f904ad790e90d977b5d31f7b901769aa040d5687b52edfe86879d5918b66c73a",
       "tracked": false
     },
     {
@@ -403,7 +403,7 @@
       "channels": 3,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "8df13107696f4609c52a5f7e5d6ae39009be6b9beb618789eca3d273b91078b4",
+      "sha256": "6cf43c34e9364b69669e73836ee0ef6a7aa324217e6919f14f0c09b79d7b6a39",
       "tracked": false
     },
     {
@@ -418,7 +418,7 @@
       "channels": 1,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "62cf3f937a9a529b909e22b48945d9f3e06d8db9f96983170e993e8d49f8288a",
+      "sha256": "12cb7cd68233f73cb05d63fde3d31497070dd4ac6e11d3910d0429907ed36d15",
       "tracked": false
     },
     {
@@ -433,7 +433,7 @@
       "channels": 1,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "1e337c119b7f0ae2414e669aafe6c955ab2f1ed06707c4f34aba919a5370eea1",
+      "sha256": "f46b69cf8fa7b806c27b1477ccd237b0f6915adb65d4b934593ad3dff95a3a06",
       "tracked": false
     }
   ],
@@ -540,36 +540,36 @@
         "m": [
           0.0,
           0.0,
-          0.411
+          0.446
         ],
         "studs": [
           0.0,
           0.0,
-          1.468
+          1.593
         ]
       },
       "headPlusZ": {
         "m": [
           0.0,
           0.066,
-          0.411
+          0.446
         ],
         "studs": [
           0.0,
           0.236,
-          1.468
+          1.593
         ]
       },
       "headMinusZ": {
         "m": [
           0.0,
           -0.06,
-          0.411
+          0.446
         ],
         "studs": [
           0.0,
           -0.214,
-          1.468
+          1.593
         ]
       },
       "gripLowEnd": {
@@ -638,36 +638,36 @@
         "m": [
           0.0051,
           -0.003,
-          0.215
+          0.25
         ],
         "studs": [
           0.018,
           -0.011,
-          0.768
+          0.893
         ]
       },
       "headPlusZ": {
         "m": [
           0.0051,
           0.063,
-          0.215
+          0.25
         ],
         "studs": [
           0.018,
           0.225,
-          0.768
+          0.893
         ]
       },
       "headMinusZ": {
         "m": [
           0.0051,
           -0.063,
-          0.215
+          0.25
         ],
         "studs": [
           0.018,
           -0.225,
-          0.768
+          0.893
         ]
       },
       "gripLowEnd": {
@@ -779,36 +779,36 @@
         "m": [
           0.0,
           0.0,
-          -0.411
+          -0.446
         ],
         "studs": [
           0.0,
           0.0,
-          -1.468
+          -1.593
         ]
       },
       "headPlusZ": {
         "m": [
           0.0,
           0.066,
-          -0.411
+          -0.446
         ],
         "studs": [
           0.0,
           0.236,
-          -1.468
+          -1.593
         ]
       },
       "headMinusZ": {
         "m": [
           0.0,
           -0.06,
-          -0.411
+          -0.446
         ],
         "studs": [
           0.0,
           -0.214,
-          -1.468
+          -1.593
         ]
       },
       "gripLowEnd": {
@@ -877,36 +877,36 @@
         "m": [
           -0.0051,
           -0.003,
-          -0.215
+          -0.25
         ],
         "studs": [
           -0.018,
           -0.011,
-          -0.768
+          -0.893
         ]
       },
       "headPlusZ": {
         "m": [
           -0.0051,
           0.063,
-          -0.215
+          -0.25
         ],
         "studs": [
           -0.018,
           0.225,
-          -0.768
+          -0.893
         ]
       },
       "headMinusZ": {
         "m": [
           -0.0051,
           -0.063,
-          -0.215
+          -0.25
         ],
         "studs": [
           -0.018,
           -0.225,
-          -0.768
+          -0.893
         ]
       },
       "gripLowEnd": {
@@ -939,7 +939,7 @@
   "exports": {
     "vertexColourFbx": {
       "path": "assets/export/handoff/eldoria-weapon-hammer-goblin-clubhammer-v1/eldoria-weapon-hammer-goblin-clubhammer-v1.fbx",
-      "sha256": "0b636dbe7bcf2001fe90879377269b4b3c1fe19fd370f497f94eaced7fde8c16",
+      "sha256": "f34137e67a1c39922a97820c557336a68855fb53da98190c23b9f19a9dfcec6d",
       "check": {
         "models": [
           "Handle"
@@ -970,7 +970,7 @@
         "expectedHeadRawZ": 54.6,
         "expectedEdgeRawY": 6.6,
         "bboxWorstDeviationM": 0.0,
-        "rawVertexSha256": "c9b4f3c261191dc605bdc5492e438a4cd3c26c885615d6db3c1a291ab12de43b",
+        "rawVertexSha256": "cd2f1cc364316e4ce1ebb947a9d57b27e47e2a4a7226f457cb4e2da853940814",
         "errors": [],
         "pass": true,
         "relaxedChecks": []
@@ -978,7 +978,7 @@
     },
     "texturedFbx": {
       "path": "assets/export/handoff/eldoria-weapon-hammer-goblin-clubhammer-v1/eldoria-weapon-hammer-goblin-clubhammer-v1-textured.fbx",
-      "sha256": "bcbb5108429be0d696e1bf48f1d08928d346577527454a62bbd6957633cf4fde",
+      "sha256": "1e989b141d4560997f8408b8ed197a30a3932a4fdee218c95a9e2d27479c0b44",
       "check": {
         "models": [
           "Handle"
@@ -1006,7 +1006,7 @@
         "expectedHeadRawZ": 54.6,
         "expectedEdgeRawY": 6.6,
         "bboxWorstDeviationM": 0.0,
-        "rawVertexSha256": "c9b4f3c261191dc605bdc5492e438a4cd3c26c885615d6db3c1a291ab12de43b",
+        "rawVertexSha256": "cd2f1cc364316e4ce1ebb947a9d57b27e47e2a4a7226f457cb4e2da853940814",
         "errors": [],
         "pass": true,
         "relaxedChecks": []
@@ -1056,17 +1056,17 @@
       ],
       "headCentre": [
         0.0,
-        0.411,
+        0.446,
         0.0
       ],
       "headPlusZ": [
         0.0,
-        0.411,
+        0.446,
         0.066
       ],
       "headMinusZ": [
         0.0,
-        0.411,
+        0.446,
         -0.06
       ],
       "gripLowEnd": [

@@ -117,8 +117,12 @@ NEW_MATERIALS = {
         _iron, base="#4E4B49", shade="#2E2C2B", edgeColour="#9C968E", hammer=False, gradient=False, edgeWear=0.6,
         rustLo=0.50, rustHi=0.64, rustStrength=0.85, scratches=0.0)),
     "Hammer | rust iron": dict(metalness=1.0, bevel=0.0026, flat=True, recipe=_derive(
-        _iron, base="#4A4038", shade="#2A2420", edgeColour="#8E8070", hammer=False, gradient=False, edgeWear=0.5,
-        rustLo=0.34, rustHi=0.50, rustStrength=1.0, rustCavity=1.0, rustColour="#6A3216", rustColour2="#A25A24",
+        _iron, base="#52463C", shade="#2C2622", edgeColour="#8E8070", hammer=False, gradient=False, edgeWear=0.5,
+        rustLo=0.44, rustHi=0.64, rustStrength=0.9, rustCavity=1.0, rustColour="#5A3A24", rustColour2="#7E5A3A",
+        scratches=0.0)),
+    "Hammer | grave iron": dict(metalness=1.0, bevel=0.0026, flat=True, recipe=_derive(
+        _iron, base="#605044", shade="#30292A", edgeColour="#98897A", hammer=False, gradient=False, edgeWear=0.5,
+        rustLo=0.44, rustHi=0.64, rustStrength=0.85, rustCavity=1.0, rustColour="#684630", rustColour2="#8A6644",
         scratches=0.0)),
     "Hammer | gold": dict(metalness=1.0, bevel=0.0016, flat=False, recipe=_derive(
         _steel, base="#9C7B2C", shade="#5F4514", edgeColour="#D8B866", cavityColour="#2A1C08", keyColour="#F0D890",
@@ -132,8 +136,12 @@ NEW_MATERIALS = {
         coolColour="#2C2830", rough=0.66, streak=0.8, streakColour="#3A220E", streakScale=(120.0, 8.0, 120.0),
         grain=True, grainScale=70.0, bumpStrength=0.7, mottle=0.65)),
     "Hammer | bone": dict(metalness=0.0, bevel=0.0020, flat=False, recipe=_derive(
-        _wood, base="#B3A583", shade="#6C5E40", edgeColour="#D8CCA8", cavityColour="#2E2412", keyColour="#F0E4C4",
-        rough=0.62, streak=0.6, streakColour="#6A5A38", grain=True, bumpStrength=0.45)),
+        _wood, base="#AE9A58", shade="#5A4A26", edgeColour="#D2C28A", cavityColour="#2A200E", keyColour="#E8D8A0",
+        rough=0.68, streak=0.9, streakColour="#4E3C1A", grain=True, bumpStrength=0.5, mottle=0.85)),
+    "Hammer | rotwood": dict(metalness=0.0, bevel=0.0020, flat=False, recipe=_derive(
+        _wood, base="#3C2C1E", shade="#1E140C", edgeColour="#6A5236", cavityColour="#0E0804", keyColour="#8A7050",
+        coolColour="#26242A", rough=0.88, streak=0.9, streakColour="#120A04", streakScale=(110.0, 8.0, 110.0),
+        grain=True, grainScale=60.0, bumpStrength=0.7, mottle=0.8)),
     "Hammer | leather": dict(metalness=0.0, bevel=0.0018, flat=False, recipe=_derive(
         _hide, base="#5A3A24", shade="#2A180B", edgeColour="#8A6440", cavityColour="#150B05", keyColour="#B98B58",
         coolColour="#2A222E", rough=0.78, wrapPitch=0.0115, wrapDark=0.75, wrapAxis="Y", bumpStrength=0.65)),
@@ -257,16 +265,16 @@ PARAMS = {
     ),
     "eldoria-weapon-hammer-goblin-clubhammer-v1": dict(
         name="Goblin clubhammer", arsenalId="G09", arsenalLengthStuds=2.50, total=0.700,
-        builder="clubhammer", symmetricHead=False, cy=0.565,
+        builder="clubhammer", symmetricHead=False, cy=0.600,
         mats=("Hammer | flint", "Hammer | wood", "Hammer | hide", "Hammer | iron"),
         grip=dict(s0=0.025, s1=0.283, sides=8, xscale=0.95, mat="Hammer | hide", ferrules=(),
-                  profile=((0.0, 0.0150), (0.02, 0.0180), (0.10, 0.0170), (0.20, 0.0185), (0.258, 0.0150)),
+                  profile=((0.0, 0.0185), (0.02, 0.0225), (0.10, 0.0215), (0.20, 0.0230), (0.258, 0.0185)),
                   cords=(0.06, 0.095, 0.13, 0.17, 0.21)),
-        haft=dict(s0=0.0, s1=0.700, sides=7, mat="Hammer | wood", jit=0.05, cap_top=True,
-                  profile=((0.0, 0.0110), (0.02, 0.0130), (0.27, 0.0170), (0.40, 0.0160), (0.52, 0.0155), (0.64, 0.0150),
-                           (0.68, 0.0125), (0.700, 0.0070)),
-                  bend=((0.0, 0.0), (0.27, 0.0), (0.34, 0.010), (0.42, 0.020), (0.50, 0.012), (0.565, 0.0),
-                        (0.64, -0.004), (0.700, 0.0))),
+        haft=dict(s0=0.0, s1=0.700, sides=7, mat="Hammer | wood", jit=0.05, cap_top=True, cap_bottom=True,
+                  profile=((0.0, 0.0145), (0.02, 0.0170), (0.27, 0.0235), (0.40, 0.0225), (0.52, 0.0225), (0.64, 0.0215),
+                           (0.68, 0.0175), (0.700, 0.0100)),
+                  bend=((0.0, 0.0), (0.27, 0.0), (0.34, 0.010), (0.42, 0.020), (0.50, 0.012), (0.60, 0.0),
+                        (0.66, -0.003), (0.700, 0.0))),
         collars=(),
         head=dict(
             rings=((-0.060, 0.010), (-0.046, 0.036), (-0.020, 0.050), (0.010, 0.052), (0.040, 0.046), (0.060, 0.034),
@@ -275,13 +283,15 @@ PARAMS = {
             shards=((0.046, 0.022, 0.012, 1.0, 0.35, 0.1, 0.0105, 0.058),
                     (-0.044, 0.014, -0.006, -1.0, 0.4, -0.1, 0.0100, 0.050),
                     (0.010, 0.050, 0.030, 0.1, 1.0, 0.5, 0.0095, 0.048),
-                    (-0.010, -0.044, -0.020, 0.2, -1.0, -0.3, 0.0090, 0.040)),
-            plate=dict(x=0.060, hy=0.026, hz=0.028, t=0.0045)),
+                    (-0.010, -0.044, -0.020, 0.2, -1.0, -0.3, 0.0090, 0.040),
+                    (0.030, -0.046, 0.040, 0.3, -1.0, 0.4, 0.0125, 0.030),
+                    (-0.034, 0.040, -0.030, -0.3, 1.0, -0.4, 0.0115, 0.028)),
+            plate=dict(x=0.046, hy=0.026, hz=0.028, t=0.0160)),
         icon=dict(spin=90.0, tilt=38.0),
     ),
     "eldoria-weapon-hammer-bandit-mace-v1": dict(
         name="Bandit mace", arsenalId="B08", arsenalLengthStuds=3.00, total=0.840,
-        builder="flanged", symmetricHead=True, cy=0.715,
+        builder="studclub", symmetricHead=True, cy=0.740,
         mats=("Hammer | rust iron", "Hammer | wood", "Hammer | cloth"),
         pommel=dict(sides=10, xscale=1.0, mat="Hammer | rust iron",
                     profile=((0.0, 0.0), (0.0115, 0.003), (0.0190, 0.010), (0.0200, 0.020), (0.0170, 0.030))),
@@ -293,19 +303,18 @@ PARAMS = {
         collars=(dict(mat="Hammer | rust iron", sides=10, xscale=1.0,
                       profile=((0.0195, 0.615), (0.0235, 0.623), (0.0235, 0.635), (0.0205, 0.643))),),
         head=dict(
-            body=dict(sides=10, mat="Hammer | rust iron", jit=0.0,
-                      profile=((0.0185, 0.640), (0.030, 0.650), (0.038, 0.665), (0.042, 0.690), (0.040, 0.715),
-                               (0.032, 0.740), (0.020, 0.760), (0.010, 0.766))),
-            flange_angles=(0.0, 72.0, 144.0, 216.0, 288.0), flange_mat="Hammer | rust iron", flange_ch=0.0020,
-            flange=((0.650, 0.030, 0.040, 0.0045), (0.660, 0.034, 0.058, 0.0055), (0.690, 0.038, 0.070, 0.0058),
-                    (0.725, 0.036, 0.066, 0.0054), (0.752, 0.030, 0.050, 0.0045)),
-            top=dict(sides=8, mat="Hammer | rust iron",
-                     profile=((0.0180, 0.762), (0.0125, 0.778), (0.0075, 0.800), (0.0035, 0.820), (0.0, 0.840)))),
+            body=dict(sides=10, mat="Hammer | wood", jit=0.05,
+                      profile=((0.020, 0.640), (0.031, 0.652), (0.041, 0.672), (0.047, 0.702), (0.051, 0.735),
+                               (0.0525, 0.770), (0.050, 0.806))),
+            dent=(0.0035, 0.0030), cap=dict(mat="Hammer | rust iron", sides=10,
+                                            profile=((0.0555, 0.798), (0.0585, 0.808), (0.0585, 0.826), (0.0520, 0.840))),
+            hoops=(0.668, 0.782), stud_rows=((0.682, 5, 0.0), (0.716, 6, 30.0), (0.758, 5, 14.0)),
+            stud=(0.0078, 0.0110), nail=dict(s=0.742, z=0.006, half=0.066, r=0.0050, head_r=0.0115)),
         icon=dict(spin=90.0, tilt=38.0),
     ),
     "eldoria-weapon-hammer-elf-oakmace-v1": dict(
         name="Elf oak mace", arsenalId="E11", arsenalLengthStuds=3.10, total=0.868,
-        builder="flanged", symmetricHead=True, cy=0.740,
+        builder="bud", symmetricHead=True, cy=0.740,
         mats=("Hammer | oak", "Hammer | silver", "Hammer | leather"),
         pommel=dict(sides=8, xscale=1.0, mat="Hammer | silver",
                     profile=((0.0, 0.0), (0.0120, 0.002), (0.0215, 0.008), (0.0235, 0.020), (0.0215, 0.032),
@@ -315,27 +324,26 @@ PARAMS = {
                            (0.20, 0.0155), (0.224, 0.0138)),
                   ferrules=((0.042, 0.062), (0.2475, 0.266)), cords=()),
         haft=dict(s0=0.262, s1=0.700, sides=8, mat="Hammer | oak",
-                  profile=((0.262, 0.0140), (0.40, 0.0145), (0.55, 0.0150), (0.70, 0.0160)),
+                  profile=((0.262, 0.0148), (0.40, 0.0153), (0.55, 0.0158), (0.70, 0.0168)),
                   bend=((0.262, 0.0), (0.34, 0.006), (0.50, 0.016), (0.62, 0.010), (0.70, 0.0))),
         collars=(dict(mat="Hammer | silver", sides=8, xscale=1.0,
                       profile=((0.0235, 0.672), (0.0275, 0.678), (0.0275, 0.692), (0.0240, 0.696))),
                  dict(mat="Hammer | silver", sides=12, xscale=1.0,
-                      profile=((0.0445, 0.727), (0.0462, 0.7335), (0.0462, 0.7405), (0.0445, 0.747)))),
+                      profile=((0.0240, 0.830), (0.0268, 0.835), (0.0268, 0.845), (0.0225, 0.850)))),
         head=dict(
-            body=dict(sides=12, mat="Hammer | oak", jit=0.0, smooth=True,
-                      profile=((0.020, 0.680), (0.030, 0.692), (0.040, 0.708), (0.043, 0.728), (0.040, 0.750),
-                               (0.032, 0.772), (0.022, 0.788), (0.014, 0.796))),
-            flange_angles=(15.0, 75.0, 135.0, 195.0, 255.0, 315.0), flange_mat="Hammer | oak", flange_ch=0.0015,
-            flange=((0.690, 0.034, 0.036, 0.0035), (0.704, 0.038, 0.060, 0.0040), (0.725, 0.041, 0.072, 0.0042),
-                    (0.752, 0.039, 0.070, 0.0040), (0.776, 0.032, 0.054, 0.0036), (0.790, 0.024, 0.026, 0.0030)),
+            body=dict(sides=12, mat="Hammer | oak", smooth=True,
+                      profile=((0.020, 0.672), (0.031, 0.684), (0.041, 0.700), (0.0465, 0.722), (0.0480, 0.746),
+                               (0.0450, 0.772), (0.0385, 0.796), (0.0295, 0.818), (0.0205, 0.834), (0.0155, 0.842))),
+            ribs=dict(angles=(0.0, 60.0, 120.0, 180.0, 240.0, 300.0), mat="Hammer | oak",
+                      long=(0.688, 0.826, 0.0150), short=(0.688, 0.790, 0.0125), h=0.0105, twist=32.0),
             top=dict(sides=8, mat="Hammer | silver",
-                     profile=((0.0125, 0.792), (0.0095, 0.805), (0.0065, 0.822), (0.0030, 0.840), (0.0, 0.868)))),
+                     profile=((0.0140, 0.846), (0.0100, 0.853), (0.0055, 0.860), (0.0, 0.868)))),
         icon=dict(spin=90.0, tilt=38.0),
     ),
     "eldoria-weapon-hammer-undead-gravemaul-v1": dict(
         name="Undead gravemaul", arsenalId="U07", arsenalLengthStuds=3.80, total=0.924,
         builder="gravemaul", symmetricHead=False, cy=0.790,
-        mats=("Hammer | stone", "Hammer | bone", "Hammer | cloth", "Hammer | rust iron"),
+        mats=("Hammer | stone", "Hammer | bone", "Hammer | cloth", "Hammer | grave iron", "Hammer | rotwood"),
         pommel=dict(sides=10, xscale=1.0, mat="Hammer | bone", smooth=True,
                     profile=((0.0, 0.0), (0.012, 0.003), (0.0205, 0.012), (0.0215, 0.024), (0.0170, 0.036),
                              (0.0145, 0.042))),
@@ -351,7 +359,14 @@ PARAMS = {
             left=((-0.112, 0.034, 0.040), (-0.106, 0.046, 0.054), (-0.050, 0.052, 0.058), (-0.004, 0.050, 0.056)),
             right=((0.004, 0.051, 0.057), (0.050, 0.054, 0.060), (0.114, 0.049, 0.055), (0.120, 0.036, 0.042)),
             right_off=(0.004, -0.004), ch=0.007, band_z=(-0.075, -0.030, 0.040, 0.085), band_bulge=0.0045,
-            iron_band_z=0.100, plate=dict(x=-0.052, hy=0.030, hz=0.038, t=0.0045)),
+            iron_band_z=0.100, plate=dict(x=-0.052, hy=0.030, hz=0.038, t=0.0045),
+            chips=(("L", 1, 1, 0.012), ("L", 2, 5, 0.010), ("R", 1, 2, 0.012), ("R", 2, 6, 0.011), ("R", 3, 4, 0.010),
+                   ("L", 0, 3, 0.008)),
+            rot=((0.36, 0.47), (0.64, 0.72), (0.80, 0.865)),
+            hooks=(((0.022, -0.056, 0.062), (0.1, -1.0, 0.25), (0.0, 0.1, 1.0), 0.0150, 0.075),
+                   ((-0.020, -0.057, -0.046), (-0.1, -1.0, -0.35), (0.0, -0.1, -1.0), 0.0165, 0.080),
+                   ((0.010, 0.057, 0.085), (0.1, 1.0, 0.3), (0.0, 0.2, 1.0), 0.0130, 0.060)),
+            ring=dict(c=(0.0, -0.075, 0.100), R=0.021, r=0.0036)),
         icon=dict(spin=90.0, tilt=38.0),
     ),
     "eldoria-weapon-hammer-human-flangedmace-v1": dict(
@@ -574,7 +589,8 @@ def build_common_haft(ctx, P):
              ctx.m(g["mat"]), smooth=True, caps=(False, False))
     h = P["haft"]
     off = bend_fn(h.get("bend"))
-    lathe(ctx, [(r_, s_) for s_, r_ in h["profile"]], h["sides"], 1.0, h["mat"], start=22.5, smooth=True, caps=(False, h.get("cap_top", False)),
+    lathe(ctx, [(r_, s_) for s_, r_ in h["profile"]], h["sides"], 1.0, h["mat"], start=22.5, smooth=True,
+          caps=(h.get("cap_bottom", False), h.get("cap_top", False)),
           jit=h.get("jit", 0.0), seed=3, off=off)
     ap = lambda s: interp(h["profile"], s) * math.cos(math.pi / h["sides"])  # noqa: E731
     lg = P.get("langets")
@@ -739,11 +755,18 @@ def build_gravemaul(ctx, P):
     build_common_haft(ctx, P)
     hd = P["head"]
     cy = ctx.Y(P["cy"])
-    stone, cloth, iron = ctx.m("Hammer | stone"), ctx.m("Hammer | cloth"), ctx.m("Hammer | rust iron")
+    stone, cloth, iron = ctx.m("Hammer | stone"), ctx.m("Hammer | cloth"), ctx.m("Hammer | grave iron")
     ch = hd["ch"]
-    loft(ctx.bm, [ring_xy(z, hx, hy, ch, cy=cy) for z, hx, hy in hd["left"]], stone, caps=(True, True))
     ox, oy = hd["right_off"]
-    loft(ctx.bm, [ring_xy(z, hx, hy, ch, cx=ox, cy=cy + oy) for z, hx, hy in hd["right"]], stone, caps=(True, True))
+    lrings = [ring_xy(z, hx, hy, ch, cy=cy) for z, hx, hy in hd["left"]]
+    rrings = [ring_xy(z, hx, hy, ch, cx=ox, cy=cy + oy) for z, hx, hy in hd["right"]]
+    for side, ri, pi_, dep in hd.get("chips", ()):  # chipped corners: pull one ring point toward the axis
+        ring = (lrings if side == "L" else rrings)[ri]
+        c0 = Vector((ring[pi_].x * 0.0 + (0.0 if side == "L" else ox), cy + (0.0 if side == "L" else oy), ring[pi_].z))
+        v = ring[pi_] - c0
+        ring[pi_] = c0 + v * (1.0 - dep / max(v.length, 1e-6))
+    loft(ctx.bm, lrings, stone, caps=(True, True))
+    loft(ctx.bm, rrings, stone, caps=(True, True))
     allr = list(hd["left"]) + list(hd["right"])
 
     def half(z, col):
@@ -763,23 +786,129 @@ def build_gravemaul(ctx, P):
                   ring_xy(zb, a + 0.0050, b + 0.0050, ch, cx=ox, cy=cy + oy),
                   ring_xy(zb + 0.0085, a + 0.0015, b + 0.0015, ch, cx=ox, cy=cy + oy)], iron, caps=(False, False))
     pl = hd["plate"]
-    slab(ctx, "Hammer | rust iron", ring_yz(pl["x"], pl["hy"], pl["hz"], 0.004, cy=cy, cz=-0.040),
+    slab(ctx, "Hammer | grave iron", ring_yz(pl["x"], pl["hy"], pl["hz"], 0.004, cy=cy, cz=-0.040),
          ring_yz(pl["x"] - pl["t"], pl["hy"], pl["hz"], 0.004, cy=cy, cz=-0.040))
     for dy, dz in ((0.024, -0.070), (0.024, -0.010), (-0.024, -0.070), (-0.024, -0.010)):
         add_rivet(ctx, Vector((pl["x"] - pl["t"] + 0.0004, cy + dy, dz)), Vector((-1, 0, 0)), 0.0042, 0.0030,
-                  "Hammer | rust iron")
-    for tx, tz, ln, w0 in ((0.030, 0.035, 0.115, 0.014), (-0.020, -0.050, 0.150, 0.016), (0.0, 0.090, 0.085, 0.011)):
-        ys = [cy - 0.052, cy - 0.052 - ln * 0.45, cy - 0.052 - ln]
-        rr_ = []
-        for k, (yy, wd) in enumerate(zip(ys, (w0, w0 * 0.85, w0 * 0.35))):
-            sway = 0.006 * k
-            rr_.append([Vector((tx + sway - wd, yy, tz - 0.0016)), Vector((tx + sway + wd, yy, tz - 0.0016)),
-                        Vector((tx + sway + wd, yy, tz + 0.0016)), Vector((tx + sway - wd, yy, tz + 0.0016))])
-        loft(ctx.bm, rr_, cloth, caps=(False, True))
+                  "Hammer | grave iron")
+    haft_r = lambda s_: interp(P["haft"]["profile"], s_)  # noqa: E731
+    off = bend_fn(P["haft"].get("bend"))
+    for a, b in hd["rot"]:  # darker rotted-wood sleeves over the bone haft
+        ss = [a + (b - a) * k / 5 for k in range(6)]
+        prof = [(haft_r(x) + (0.0004 if k in (0, 5) else 0.0017), x) for k, x in enumerate(ss)]
+        lathe(ctx, prof, 8, 1.0, "Hammer | rotwood", start=22.5, smooth=True, jit=0.07, seed=7, off=off)
+    for base, d0, d1, r0, ln in hd["hooks"]:
+        hook(ctx, "Hammer | bone", Vector(base) + Vector((0.0, ctx.shift + 0.0, 0.0)) + Vector((0.0, P["cy"], 0.0)),
+             Vector(d0).normalized(), Vector(d1).normalized(), r0, ln)
+    rg = hd["ring"]
+    torus(ctx, "Hammer | grave iron", Vector(rg["c"]) + Vector((0.0, ctx.shift + P["cy"], 0.0)), rg["R"], rg["r"])
+
+
+def hook(ctx, mat, base, d0, d1, r0, length, n=7, sides=6):
+    """Curved bone tusk: a tapering tube whose direction turns from d0 to d1 over its length."""
+    rings = []
+    p = Vector(base)
+    for k in range(n + 1):
+        t = k / n
+        d = (d0 * (1 - t) + d1 * t).normalized()
+        r = r0 * (1.0 - t) ** 0.8 * (1.0 + 0.35 * math.sin(math.pi * min(1.0, t * 1.6)) * 0.0)
+        rings.append([p.copy()] if k == n else axis_ring(p, d, 0.0, max(r, 0.0006), sides, 18.0))
+        p = p + d * (length / n)
+    rings[0] = axis_ring(Vector(base) - d0 * 0.004, d0, 0.0, r0 * 1.12, sides, 18.0)
+    loft(ctx.bm, rings, ctx.m(mat), caps=(True, False))
+
+
+def torus(ctx, mat, c, R, r, n=12, m=5):
+    """Ring in the build YZ plane (normal X), welded closed."""
+    bm = ctx.bm
+    vs = []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        rad = Vector((0.0, math.cos(a), math.sin(a)))
+        row = []
+        for j in range(m):
+            b = 2 * math.pi * j / m + 0.3
+            row.append(bm.verts.new(c + rad * (R + r * math.cos(b)) + Vector((r * math.sin(b), 0.0, 0.0))))
+        vs.append(row)
+    faces = []
+    for i in range(n):
+        for j in range(m):
+            f = bm.faces.new((vs[i][j], vs[(i + 1) % n][j], vs[(i + 1) % n][(j + 1) % m], vs[i][(j + 1) % m]))
+            f.material_index = ctx.m(mat)
+            f.smooth = True
+            faces.append(f)
+    bmesh.ops.recalc_face_normals(bm, faces=faces)
+
+
+def leaf_rib(ctx, mat, theta0, s0, s1, wmax, hmax, twist, rbody, n=8):
+    """Raised leaf-shaped ridge on a bud body, twisting around it along its length."""
+    rings = []
+    for k in range(n):
+        t = k / (n - 1)
+        s_ = s0 + (s1 - s0) * t
+        env = max(math.sin(math.pi * t) ** 0.75, 0.10)
+        w, h, r = wmax * env, hmax * env, interp(rbody, s_)
+        th = math.radians(theta0 + twist * t)
+        u = Vector((math.cos(th), 0.0, math.sin(th)))
+        v = Vector((-math.sin(th), 0.0, math.cos(th)))
+        rin, rout = 0.86 * r, 0.97 * r + h
+        rings.append([Vector((0.0, ctx.Y(s_), 0.0)) + u * a + v * b
+                      for a, b in ((rin, -w), (rin, w), (rout, 0.55 * w), (rout, -0.55 * w))])
+    loft(ctx.bm, rings, ctx.m(mat), caps=(True, True))
+
+
+def build_bud(ctx, P):
+    build_common_haft(ctx, P)
+    hd = P["head"]
+    bd = hd["body"]
+    lathe(ctx, bd["profile"], bd["sides"], 1.0, bd["mat"], start=10.0, smooth=True)
+    rbody = [(s_, r_) for r_, s_ in bd["profile"]]
+    rb = hd["ribs"]
+    for i, ang in enumerate(rb["angles"]):
+        s0, s1, w = rb["long"] if i % 2 == 0 else rb["short"]
+        leaf_rib(ctx, rb["mat"], ang, s0, s1, w, rb["h"], rb["twist"], rbody)
+    tp = hd["top"]
+    lathe(ctx, tp["profile"], tp["sides"], 1.0, tp["mat"], start=22.5, smooth=False)
+
+
+def build_studclub(ctx, P):
+    build_common_haft(ctx, P)
+    hd = P["head"]
+    bd = hd["body"]
+    ddx, ddz = hd["dent"]
+
+    def off(s_):
+        return (ddx * math.sin(s_ * 47.0 + 0.6), ddz * math.sin(s_ * 31.0 + 1.3))
+
+    lathe(ctx, bd["profile"], bd["sides"], 1.0, bd["mat"], start=10.0, smooth=False, jit=bd["jit"], seed=5, off=off)
+    rb = [(s_, r_) for r_, s_ in bd["profile"]]
+    cp = hd["cap"]
+    lathe(ctx, cp["profile"], cp["sides"], 1.0, cp["mat"], start=10.0, smooth=False, caps=(False, True), off=off)
+    rust = cp["mat"]
+    for s_ in hd["hoops"]:
+        r = interp(rb, s_) + 0.0045
+        lathe(ctx, [(r - 0.0025, s_ - 0.0075), (r, s_ - 0.002), (r, s_ + 0.002), (r - 0.0025, s_ + 0.0075)], 10, 1.0, rust,
+              start=10.0, smooth=False, off=off)
+    sr, sh = hd["stud"]
+    for s_, cnt, a0 in hd["stud_rows"]:
+        r = interp(rb, s_) * 0.955
+        ox, oz = off(s_)
+        for k in range(cnt):
+            a = math.radians(a0 + 360.0 * k / cnt + 7.0 * math.sin(3.1 * k + s_ * 40.0))
+            d = Vector((math.cos(a), 0.0, math.sin(a)))
+            add_spike(ctx, Vector((ox, ctx.Y(s_), oz)) + d * r, d, sr, sh, rust, sides=4)
+    nl = hd["nail"]
+    ox, oz = off(nl["s"])
+    base = Vector((ox - nl["half"], ctx.Y(nl["s"]), oz + nl["z"]))
+    dx = Vector((1.0, 0.0, 0.0))
+    L = 2 * nl["half"]
+    pr = [(0.0, 0.0028), (0.006, nl["r"]), (L - 0.007, nl["r"]), (L - 0.007, nl["head_r"]), (L, nl["head_r"] * 0.92)]
+    loft(ctx.bm, [axis_ring(base, dx, a, r, 6, 10.0) for a, r in pr], ctx.m(rust), caps=(True, True))
 
 
 BUILDERS = {"warhammer": build_warhammer, "greathammer": build_greathammer, "maul": build_maul,
-            "clubhammer": build_clubhammer, "flanged": build_flanged, "gravemaul": build_gravemaul}
+            "clubhammer": build_clubhammer, "flanged": build_flanged, "gravemaul": build_gravemaul,
+            "bud": build_bud, "studclub": build_studclub}
 
 
 def build_mesh(aid, name):
