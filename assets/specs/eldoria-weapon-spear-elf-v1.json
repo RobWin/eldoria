@@ -1,0 +1,839 @@
+{
+  "id": "eldoria-weapon-spear-elf-v1",
+  "kind": "WEAPON",
+  "name": "Elven spear v1",
+  "category": "weapon",
+  "weaponType": "spear",
+  "people": "elf",
+  "arsenalId": "E13",
+  "arsenalLengthStuds": 6.2,
+  "arsenalNote": "matches the arsenal draft row",
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "qaWaivers": {},
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": null,
+  "gearIdNote": "no GEAR id assigned (none invented)",
+  "source": "assets/source/eldoria-weapon-spear-elf-v1.blend",
+  "sourceSha256": "7578e7ad95a4c5b04f4d1648d56f1b8dda09c9f3146941e782089bd923206633",
+  "generator": "tools/gen/build_spear_set.py",
+  "generatorParams": "VARIANTS['eldoria-weapon-spear-elf-v1'] and its build_* function in the generator",
+  "sharedModule": "tools/gen/weapon_bake_lib.py (unedited; spear materials registered by the generator)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels (concept boards not read, rule LS-5)",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build convention: hand grip point at the Blender origin, 0.4 stud above the butt end)",
+  "length": {
+    "lengthStuds": 4.8,
+    "lengthM": 1.344,
+    "targetStuds": 4.8,
+    "targetNote": "4.8 studs for every spear = the assumption of open PR #100 (half length 2.4); the arsenal draft length (6.2 studs) is overridden for this batch",
+    "headLengthM": 0.4,
+    "headLengthStuds": 1.43,
+    "handToTipStuds": 4.4
+  },
+  "grip": {
+    "gripFromButtStuds": 0.4,
+    "gripFromButtM": 0.112,
+    "gripOffsetFromCentreStuds": [
+      0.0,
+      0.0,
+      2.0
+    ],
+    "pr100": "WeaponGrips.byType.spear gripPosZ = 2.0 measured from the part (bbox) centre toward the butt (+Z), pitch -20; hand-to-tip 4.4. The brief's wording 'about 2.0 from the butt' is read as that centre offset (2.0 from the centre = 0.4 from the butt, 4.4 hand-to-tip). Both numbers are recorded.",
+    "wrapNote": "a grip wrap / binding is modelled around the grip point where the design allows it"
+  },
+  "expectedMeshSize": {
+    "studsRenderedPartLocalXYZ": [
+      0.165,
+      0.169,
+      4.8
+    ],
+    "note": "MeshPart.MeshSize expected from this model (x thickness, y width axis, z length) if the importer reads the FBX as metres/cm correctly: Z about 4.8. If Studio reports about 134.4 on Z the 28x cm-as-studs error is present (known importer behaviour of the v1 sword)",
+    "wrongScale28x": [
+      4.62,
+      4.73,
+      134.4
+    ]
+  },
+  "vertices": 686,
+  "triangles": 932,
+  "maxTriangles": 3000,
+  "triangleCapNote": "3000: weapon budget per the arsenal draft (owner to confirm)",
+  "meshSha256": "ea7d788724bfc58fdcabdea30a49821f3250bdbc1affbf1f68323726ebc8c700",
+  "geometryDeterministic": true,
+  "materialNames": [
+    "Spear | silver steel",
+    "Spear | pale wood",
+    "Spear | gold"
+  ],
+  "metalness": {
+    "Spear | silver steel": 1.0,
+    "Spear | pale wood": 0.0,
+    "Spear | gold": 1.0
+  },
+  "albedoMedians": {
+    "Spear | pale wood": {
+      "medianRGB": [
+        164,
+        147,
+        118
+      ],
+      "medianGray": 143,
+      "samples": 624
+    },
+    "Spear | gold": {
+      "medianRGB": [
+        119,
+        92,
+        42
+      ],
+      "medianGray": 84,
+      "samples": 2600
+    },
+    "Spear | silver steel": {
+      "medianRGB": [
+        117,
+        124,
+        136
+      ],
+      "medianGray": 125,
+      "samples": 504
+    }
+  },
+  "albedoNote": "sampled median of the baked colour map per material; steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
+  "roughness": {
+    "Spear | silver steel": 0.34,
+    "Spear | pale wood": 0.58,
+    "Spear | gold": 0.38
+  },
+  "scaling": {
+    "nodeBevelRadiusM": {
+      "Spear | silver steel": 0.0014,
+      "Spear | pale wood": 0.0012,
+      "Spear | gold": 0.0012
+    },
+    "recipeScaleK": 0.5
+  },
+  "measure": {
+    "bboxMin": [
+      -0.0231,
+      -0.112,
+      -0.0237
+    ],
+    "bboxMax": [
+      0.0231,
+      1.232,
+      0.0237
+    ],
+    "lengthM": 1.344,
+    "lengthStuds": 4.8,
+    "widthAxisSpanM": 0.0475,
+    "thicknessM": 0.0463,
+    "trianglesPerMaterial": {
+      "Spear | pale wood": 156,
+      "Spear | gold": 650,
+      "Spear | silver steel": 126
+    }
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 932,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 86,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.4841,
+    "surfaceAreaM2": 0.18893,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 1639.2,
+      "islandMin": 1361.1,
+      "islandMedian": 1613.3,
+      "islandMax": 1727.1,
+      "perMaterial": {
+        "Spear | pale wood": 1641.0,
+        "Spear | gold": 1654.3,
+        "Spear | silver steel": 1604.1
+      }
+    },
+    "seamEdges": 246,
+    "seamLengthM": 7.3553,
+    "openEdges": 400
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 146,
+    "agreeX": 146,
+    "samplesY": 85,
+    "agreeYOpenGL": 85,
+    "agreeYDirectX": 0,
+    "pass": true,
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Spear | silver steel"
+      ],
+      "samples": [
+        {
+          "material": "Spear | silver steel",
+          "smooth": false,
+          "area": 0.00039383547846227884,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0044
+        },
+        {
+          "material": "Spear | silver steel",
+          "smooth": false,
+          "area": 0.00039383547846227884,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0044
+        },
+        {
+          "material": "Spear | silver steel",
+          "smooth": false,
+          "area": 0.00039383547846227884,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0044
+        },
+        {
+          "material": "Spear | silver steel",
+          "smooth": false,
+          "area": 0.00039383547846227884,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0044
+        },
+        {
+          "material": "Spear | silver steel",
+          "smooth": false,
+          "area": 0.0003938021545764059,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0044
+        },
+        {
+          "material": "Spear | silver steel",
+          "smooth": false,
+          "area": 0.0003938021545764059,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0044
+        },
+        {
+          "material": "Spear | silver steel",
+          "smooth": false,
+          "area": 0.0003938021545764059,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0044
+        },
+        {
+          "material": "Spear | silver steel",
+          "smooth": false,
+          "area": 0.0003938021545764059,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0044
+        }
+      ],
+      "worstDeviation": 0,
+      "pass": true
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 796027,
+    "texels255": 252549,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "perMaterialTriangleCentroidMatchesTable": {
+      "Spear | pale wood": {
+        "match": 156,
+        "of": 156
+      },
+      "Spear | gold": {
+        "match": 650,
+        "of": 650
+      },
+      "Spear | silver steel": {
+        "match": 126,
+        "of": 126
+      }
+    },
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "weapon_bake_lib.build_material with spear recipes (scaled library recipes; no emission)"
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "2eaa9ec5a8d93b3e43ff37fbe24e2f552e20fd81a7fed5d378cc33cb8bea077b",
+      "normal": "be14cd790dd19df2cd065e52093140f2e176ee18d0813469e058db99b6255dae",
+      "roughness": "f5be50634c025fb61c7849aef659206b8bef5f14aaac730357621e02544ab2d8",
+      "metalness": "0fb7da2f0e0e1a805805ed9bfeb42ac5050597f990d16052e5d4619535457c02"
+    },
+    "bakeB": null,
+    "identical": null
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-spear-elf-v1/eldoria-weapon-spear-elf-v1_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "2eaa9ec5a8d93b3e43ff37fbe24e2f552e20fd81a7fed5d378cc33cb8bea077b",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-spear-elf-v1/eldoria-weapon-spear-elf-v1_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "be14cd790dd19df2cd065e52093140f2e176ee18d0813469e058db99b6255dae",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-spear-elf-v1/eldoria-weapon-spear-elf-v1_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "f5be50634c025fb61c7849aef659206b8bef5f14aaac730357621e02544ab2d8",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-spear-elf-v1/eldoria-weapon-spear-elf-v1_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "0fb7da2f0e0e1a805805ed9bfeb42ac5050597f990d16052e5d4619535457c02",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "PREDICTED, provisional: nothing is Studio-verified for this asset",
+    "buildFrame": "thickness build X, length build Y (tip +Y), width axis build Z, grip point at the origin",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z')",
+    "exportedAxes": "build (x, y, z) -> exported FBX (-x, z, y): tip on raw +Z (asserted), flats +/-X",
+    "predictedRenderedAxes": "build (x, y, z) -> rendered part-local (x, z, -y): tip toward -Z, butt +Z, width axis Y, flats +/-X; identity rotation",
+    "tipAxisExported": "+Z",
+    "tipAxisPredictedRendered": "-Z",
+    "edgeAxisNote": "symmetric about the width axis: the cleaver's 'edge on raw +Y' assert is disabled; tip assert and bbox prediction stay active"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0231,
+        -0.0237,
+        -0.112
+      ],
+      "studs": [
+        -0.083,
+        -0.085,
+        -0.4
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0231,
+        0.0237,
+        1.232
+      ],
+      "studs": [
+        0.083,
+        0.085,
+        4.4
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        0.56
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        2.0
+      ]
+    },
+    "sizeStuds": [
+      0.165,
+      0.169,
+      4.8
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          1.232
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          4.4
+        ]
+      },
+      "butt": {
+        "m": [
+          0.0,
+          0.0,
+          -0.112
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.4
+        ]
+      },
+      "headBase": {
+        "m": [
+          0.0,
+          0.0,
+          0.832
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.971
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.56
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          0.672
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.4
+        ]
+      },
+      "butt": {
+        "m": [
+          0.0,
+          0.0,
+          -0.672
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.4
+        ]
+      },
+      "headBase": {
+        "m": [
+          0.0,
+          0.0,
+          0.272
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.971
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0231,
+        -0.0237,
+        -1.232
+      ],
+      "studs": [
+        -0.083,
+        -0.085,
+        -4.4
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0231,
+        0.0237,
+        0.112
+      ],
+      "studs": [
+        0.083,
+        0.085,
+        0.4
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        -0.56
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        -2.0
+      ]
+    },
+    "sizeStuds": [
+      0.165,
+      0.169,
+      4.8
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -1.232
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -4.4
+        ]
+      },
+      "butt": {
+        "m": [
+          0.0,
+          0.0,
+          0.112
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.4
+        ]
+      },
+      "headBase": {
+        "m": [
+          0.0,
+          0.0,
+          -0.832
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.971
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.56
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.672
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.4
+        ]
+      },
+      "butt": {
+        "m": [
+          0.0,
+          0.0,
+          0.672
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.4
+        ]
+      },
+      "headBase": {
+        "m": [
+          0.0,
+          0.0,
+          -0.272
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.971
+        ]
+      }
+    },
+    "note": "prediction only"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-spear-elf-v1/eldoria-weapon-spear-elf-v1.fbx",
+      "sha256": "eb1c06f413e714d0484683560851088d348e4417559a2a06b65105a671ba89a9",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Spear | silver steel",
+          "Spear | pale wood",
+          "Spear | gold"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 3,
+        "rawBboxMinCm": [
+          -2.314,
+          -2.373,
+          -11.2
+        ],
+        "rawBboxMaxCm": [
+          2.314,
+          2.373,
+          123.2
+        ],
+        "rawMaxZ": 123.2,
+        "rawMaxY": 2.373,
+        "expectedHeadRawZ": 123.2,
+        "expectedEdgeRawY": 2.373,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "b88a4680b1fe07ef0a2aa14dab6f519fa6d52d553110a22987942f640fb67437",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-spear-elf-v1/eldoria-weapon-spear-elf-v1-textured.fbx",
+      "sha256": "f914d5303d055a606722562e2dd8b33e019e1cd881290b2bb511c436013e9328",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Spear | silver steel"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -2.314,
+          -2.373,
+          -11.2
+        ],
+        "rawBboxMaxCm": [
+          2.314,
+          2.373,
+          123.2
+        ],
+        "rawMaxZ": 123.2,
+        "rawMaxY": 2.373,
+        "expectedHeadRawZ": 123.2,
+        "expectedEdgeRawY": 2.373,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "b88a4680b1fe07ef0a2aa14dab6f519fa6d52d553110a22987942f640fb67437",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "baseColoursLinear": {
+      "Spear | silver steel": [
+        0.2051,
+        0.2307,
+        0.2705,
+        1.0
+      ],
+      "Spear | pale wood": [
+        0.6445,
+        0.5149,
+        0.314,
+        1.0
+      ],
+      "Spear | gold": [
+        0.2623,
+        0.15,
+        0.0252,
+        1.0
+      ]
+    },
+    "buildPoints": {
+      "grip": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tip": [
+        0.0,
+        1.232,
+        0.0
+      ],
+      "butt": [
+        0.0,
+        -0.112,
+        0.0
+      ],
+      "headBase": [
+        0.0,
+        0.832,
+        0.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot, no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-spear-elf-v1/icon-256.png",
+      "assets/previews/eldoria-weapon-spear-elf-v1/icon-512.png",
+      "assets/previews/eldoria-weapon-spear-elf-v1/front.png",
+      "assets/previews/eldoria-weapon-spear-elf-v1/side.png",
+      "assets/previews/eldoria-weapon-spear-elf-v1/rear.png",
+      "assets/previews/eldoria-weapon-spear-elf-v1/three-quarter.png",
+      "assets/previews/eldoria-weapon-spear-elf-v1/head-flat.png",
+      "assets/previews/eldoria-weapon-spear-elf-v1/head-three-quarter.png",
+      "assets/previews/eldoria-weapon-spear-elf-v1/contact-sheet.png"
+    ],
+    "contactSheet": "assets/previews/eldoria-weapon-spear-elf-v1/contact-sheet.png",
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "tracked": false
+  },
+  "icon": {
+    "pose": {
+      "spin": 90.0,
+      "tilt": 38.0
+    },
+    "script": "tools/gen/render_weapon_icon.py",
+    "outputDir": "assets/previews/icons/eldoria-weapon-spear-elf-v1",
+    "tracked": false,
+    "uploaded": false
+  },
+  "testStatus": {
+    "mise run test:assets": "not runnable here (mise 2026.12.4 is older than the version mise.toml requires)",
+    "assets prepare": "skipped (it would overwrite the review previews)"
+  },
+  "notVerified": [
+    "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "melee grip fit (PR #100 pose)"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "item template"
+  ]
+}

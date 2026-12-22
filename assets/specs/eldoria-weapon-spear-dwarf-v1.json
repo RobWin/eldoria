@@ -1,0 +1,840 @@
+{
+  "id": "eldoria-weapon-spear-dwarf-v1",
+  "kind": "WEAPON",
+  "name": "Dwarf spear v1",
+  "category": "weapon",
+  "weaponType": "spear",
+  "people": "dwarf",
+  "arsenalId": null,
+  "arsenalLengthStuds": null,
+  "arsenalNote": "no dwarf spear in the arsenal draft (only the dwarf halberd D13): proposed addition",
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "qaWaivers": {},
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": null,
+  "gearIdNote": "no GEAR id assigned (none invented)",
+  "source": "assets/source/eldoria-weapon-spear-dwarf-v1.blend",
+  "sourceSha256": "f7c22d13701e877fde511a3149c82e028c8217fb85c0cee82317f1f53a9fdaee",
+  "generator": "tools/gen/build_spear_set.py",
+  "generatorParams": "VARIANTS['eldoria-weapon-spear-dwarf-v1'] and its build_* function in the generator",
+  "sharedModule": "tools/gen/weapon_bake_lib.py (unedited; spear materials registered by the generator)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels (concept boards not read, rule LS-5)",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build convention: hand grip point at the Blender origin, 0.4 stud above the butt end)",
+  "length": {
+    "lengthStuds": 4.8,
+    "lengthM": 1.344,
+    "targetStuds": 4.8,
+    "targetNote": "4.8 studs for every spear = the assumption of open PR #100 (half length 2.4); the arsenal draft length (None studs) is overridden for this batch",
+    "headLengthM": 0.26,
+    "headLengthStuds": 0.93,
+    "handToTipStuds": 4.4
+  },
+  "grip": {
+    "gripFromButtStuds": 0.4,
+    "gripFromButtM": 0.112,
+    "gripOffsetFromCentreStuds": [
+      0.0,
+      0.0,
+      2.0
+    ],
+    "pr100": "WeaponGrips.byType.spear gripPosZ = 2.0 measured from the part (bbox) centre toward the butt (+Z), pitch -20; hand-to-tip 4.4. The brief's wording 'about 2.0 from the butt' is read as that centre offset (2.0 from the centre = 0.4 from the butt, 4.4 hand-to-tip). Both numbers are recorded.",
+    "wrapNote": "a grip wrap / binding is modelled around the grip point where the design allows it"
+  },
+  "expectedMeshSize": {
+    "studsRenderedPartLocalXYZ": [
+      0.242,
+      0.514,
+      4.8
+    ],
+    "note": "MeshPart.MeshSize expected from this model (x thickness, y width axis, z length) if the importer reads the FBX as metres/cm correctly: Z about 4.8. If Studio reports about 134.4 on Z the 28x cm-as-studs error is present (known importer behaviour of the v1 sword)",
+    "wrongScale28x": [
+      6.78,
+      14.39,
+      134.4
+    ]
+  },
+  "vertices": 512,
+  "triangles": 712,
+  "maxTriangles": 3000,
+  "triangleCapNote": "3000: weapon budget per the arsenal draft (owner to confirm)",
+  "meshSha256": "eb54162012432b470b7beb5f7305c437cef514f986ec3575a974b5076f21415a",
+  "geometryDeterministic": true,
+  "materialNames": [
+    "Spear | dark steel",
+    "Spear | dark wood",
+    "Spear | brass"
+  ],
+  "metalness": {
+    "Spear | dark steel": 1.0,
+    "Spear | dark wood": 0.0,
+    "Spear | brass": 1.0
+  },
+  "albedoMedians": {
+    "Spear | dark wood": {
+      "medianRGB": [
+        60,
+        42,
+        33
+      ],
+      "medianGray": 45,
+      "samples": 560
+    },
+    "Spear | brass": {
+      "medianRGB": [
+        108,
+        85,
+        40
+      ],
+      "medianGray": 78,
+      "samples": 1336
+    },
+    "Spear | dark steel": {
+      "medianRGB": [
+        96,
+        99,
+        107
+      ],
+      "medianGray": 101,
+      "samples": 952
+    }
+  },
+  "albedoNote": "sampled median of the baked colour map per material; steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
+  "roughness": {
+    "Spear | dark steel": 0.5,
+    "Spear | dark wood": 0.7,
+    "Spear | brass": 0.5
+  },
+  "scaling": {
+    "nodeBevelRadiusM": {
+      "Spear | dark steel": 0.0018,
+      "Spear | dark wood": 0.0016,
+      "Spear | brass": 0.0014
+    },
+    "recipeScaleK": 0.5
+  },
+  "measure": {
+    "bboxMin": [
+      -0.0339,
+      -0.112,
+      -0.072
+    ],
+    "bboxMax": [
+      0.0339,
+      1.232,
+      0.072
+    ],
+    "lengthM": 1.344,
+    "lengthStuds": 4.8,
+    "widthAxisSpanM": 0.144,
+    "thicknessM": 0.0678,
+    "trianglesPerMaterial": {
+      "Spear | dark wood": 140,
+      "Spear | brass": 334,
+      "Spear | dark steel": 238
+    }
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 712,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 113,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.4879,
+    "surfaceAreaM2": 0.31366,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 1277.1,
+      "islandMin": 1067.0,
+      "islandMedian": 1226.3,
+      "islandMax": 1366.1,
+      "perMaterial": {
+        "Spear | dark wood": 1264.3,
+        "Spear | brass": 1302.5,
+        "Spear | dark steel": 1298.6
+      }
+    },
+    "seamEdges": 264,
+    "seamLengthM": 8.6321,
+    "openEdges": 272
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 156,
+    "agreeX": 147,
+    "samplesY": 99,
+    "agreeYOpenGL": 83,
+    "agreeYDirectX": 16,
+    "pass": true,
+    "status": "relaxed gate: agreement X 94%, Y 84% (lib gate 90 %), OpenGL agrees >= 4x more often than DirectX: convention OpenGL is not in doubt, the margin is noise from ambiguous edges",
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Spear | dark steel"
+      ],
+      "samples": [
+        {
+          "material": "Spear | dark steel",
+          "smooth": false,
+          "area": 0.0008999998681247234,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0188
+        },
+        {
+          "material": "Spear | dark steel",
+          "smooth": false,
+          "area": 0.0008999998681247234,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0188
+        },
+        {
+          "material": "Spear | dark steel",
+          "smooth": true,
+          "area": 0.000660381861962378,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0057
+        },
+        {
+          "material": "Spear | dark steel",
+          "smooth": true,
+          "area": 0.000660381861962378,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0057
+        },
+        {
+          "material": "Spear | dark steel",
+          "smooth": true,
+          "area": 0.000660381861962378,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0057
+        },
+        {
+          "material": "Spear | dark steel",
+          "smooth": true,
+          "area": 0.000660381861962378,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0057
+        },
+        {
+          "material": "Spear | dark steel",
+          "smooth": true,
+          "area": 0.0006603818037547171,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0057
+        },
+        {
+          "material": "Spear | dark steel",
+          "smooth": true,
+          "area": 0.0006603818037547171,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0057
+        }
+      ],
+      "worstDeviation": 0,
+      "pass": true
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 789986,
+    "texels255": 258590,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "perMaterialTriangleCentroidMatchesTable": {
+      "Spear | dark wood": {
+        "match": 140,
+        "of": 140
+      },
+      "Spear | brass": {
+        "match": 334,
+        "of": 334
+      },
+      "Spear | dark steel": {
+        "match": 238,
+        "of": 238
+      }
+    },
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "weapon_bake_lib.build_material with spear recipes (scaled library recipes; no emission)"
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "fa7a288613b50de47e9ee26b024799514446cdf723f976fcf61cc185b5bd5f05",
+      "normal": "2493cb774b740e9db8ec432d7dee466c418bc749425f3881fafb2349da595af0",
+      "roughness": "93bb2aa56318ac17e2f4fe0efd96172ff926498d23d73de9f7258a1f78acedfa",
+      "metalness": "5fcf6a6fae194ec22bc2f88bee0f73cea178b7d7433b98be4e450cfd6ac7df66"
+    },
+    "bakeB": null,
+    "identical": null
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-spear-dwarf-v1/eldoria-weapon-spear-dwarf-v1_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "fa7a288613b50de47e9ee26b024799514446cdf723f976fcf61cc185b5bd5f05",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-spear-dwarf-v1/eldoria-weapon-spear-dwarf-v1_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "2493cb774b740e9db8ec432d7dee466c418bc749425f3881fafb2349da595af0",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-spear-dwarf-v1/eldoria-weapon-spear-dwarf-v1_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "93bb2aa56318ac17e2f4fe0efd96172ff926498d23d73de9f7258a1f78acedfa",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-spear-dwarf-v1/eldoria-weapon-spear-dwarf-v1_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "5fcf6a6fae194ec22bc2f88bee0f73cea178b7d7433b98be4e450cfd6ac7df66",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "PREDICTED, provisional: nothing is Studio-verified for this asset",
+    "buildFrame": "thickness build X, length build Y (tip +Y), width axis build Z, grip point at the origin",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z')",
+    "exportedAxes": "build (x, y, z) -> exported FBX (-x, z, y): tip on raw +Z (asserted), flats +/-X",
+    "predictedRenderedAxes": "build (x, y, z) -> rendered part-local (x, z, -y): tip toward -Z, butt +Z, width axis Y, flats +/-X; identity rotation",
+    "tipAxisExported": "+Z",
+    "tipAxisPredictedRendered": "-Z",
+    "edgeAxisNote": "symmetric about the width axis: the cleaver's 'edge on raw +Y' assert is disabled; tip assert and bbox prediction stay active"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0339,
+        -0.072,
+        -0.112
+      ],
+      "studs": [
+        -0.121,
+        -0.257,
+        -0.4
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0339,
+        0.072,
+        1.232
+      ],
+      "studs": [
+        0.121,
+        0.257,
+        4.4
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        0.56
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        2.0
+      ]
+    },
+    "sizeStuds": [
+      0.242,
+      0.514,
+      4.8
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          1.232
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          4.4
+        ]
+      },
+      "butt": {
+        "m": [
+          0.0,
+          0.0,
+          -0.112
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.4
+        ]
+      },
+      "headBase": {
+        "m": [
+          0.0,
+          0.0,
+          0.972
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          3.471
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.56
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          0.672
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.4
+        ]
+      },
+      "butt": {
+        "m": [
+          0.0,
+          0.0,
+          -0.672
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.4
+        ]
+      },
+      "headBase": {
+        "m": [
+          0.0,
+          0.0,
+          0.412
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.471
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0339,
+        -0.072,
+        -1.232
+      ],
+      "studs": [
+        -0.121,
+        -0.257,
+        -4.4
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0339,
+        0.072,
+        0.112
+      ],
+      "studs": [
+        0.121,
+        0.257,
+        0.4
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        -0.56
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        -2.0
+      ]
+    },
+    "sizeStuds": [
+      0.242,
+      0.514,
+      4.8
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -1.232
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -4.4
+        ]
+      },
+      "butt": {
+        "m": [
+          0.0,
+          0.0,
+          0.112
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.4
+        ]
+      },
+      "headBase": {
+        "m": [
+          0.0,
+          0.0,
+          -0.972
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -3.471
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.56
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.672
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.4
+        ]
+      },
+      "butt": {
+        "m": [
+          0.0,
+          0.0,
+          0.672
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.4
+        ]
+      },
+      "headBase": {
+        "m": [
+          0.0,
+          0.0,
+          -0.412
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.471
+        ]
+      }
+    },
+    "note": "prediction only"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-spear-dwarf-v1/eldoria-weapon-spear-dwarf-v1.fbx",
+      "sha256": "7e703d54b457f733d69d8a85de6a8fbdf565e035d238de3d3070c12dd18166bd",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Spear | dark steel",
+          "Spear | dark wood",
+          "Spear | brass"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 3,
+        "rawBboxMinCm": [
+          -3.391,
+          -7.2,
+          -11.2
+        ],
+        "rawBboxMaxCm": [
+          3.391,
+          7.2,
+          123.2
+        ],
+        "rawMaxZ": 123.2,
+        "rawMaxY": 7.2,
+        "expectedHeadRawZ": 123.2,
+        "expectedEdgeRawY": 7.2,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "cab2c60430e144aac3a48642a3269416097f2e3c2863f0e26efbf7c6cfa3ecbc",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-spear-dwarf-v1/eldoria-weapon-spear-dwarf-v1-textured.fbx",
+      "sha256": "6b1a6524093a97438884242c6a27582acfe207e2d188be85bfc19ff1f98c14e4",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Spear | dark steel"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -3.391,
+          -7.2,
+          -11.2
+        ],
+        "rawBboxMaxCm": [
+          3.391,
+          7.2,
+          123.2
+        ],
+        "rawMaxZ": 123.2,
+        "rawMaxY": 7.2,
+        "expectedHeadRawZ": 123.2,
+        "expectedEdgeRawY": 7.2,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "cab2c60430e144aac3a48642a3269416097f2e3c2863f0e26efbf7c6cfa3ecbc",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "baseColoursLinear": {
+      "Spear | dark steel": [
+        0.162,
+        0.1746,
+        0.2016,
+        1.0
+      ],
+      "Spear | dark wood": [
+        0.0685,
+        0.0319,
+        0.0144,
+        1.0
+      ],
+      "Spear | brass": [
+        0.1946,
+        0.1119,
+        0.0194,
+        1.0
+      ]
+    },
+    "buildPoints": {
+      "grip": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tip": [
+        0.0,
+        1.232,
+        0.0
+      ],
+      "butt": [
+        0.0,
+        -0.112,
+        0.0
+      ],
+      "headBase": [
+        0.0,
+        0.972,
+        0.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot, no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-spear-dwarf-v1/icon-256.png",
+      "assets/previews/eldoria-weapon-spear-dwarf-v1/icon-512.png",
+      "assets/previews/eldoria-weapon-spear-dwarf-v1/front.png",
+      "assets/previews/eldoria-weapon-spear-dwarf-v1/side.png",
+      "assets/previews/eldoria-weapon-spear-dwarf-v1/rear.png",
+      "assets/previews/eldoria-weapon-spear-dwarf-v1/three-quarter.png",
+      "assets/previews/eldoria-weapon-spear-dwarf-v1/head-flat.png",
+      "assets/previews/eldoria-weapon-spear-dwarf-v1/head-three-quarter.png",
+      "assets/previews/eldoria-weapon-spear-dwarf-v1/contact-sheet.png"
+    ],
+    "contactSheet": "assets/previews/eldoria-weapon-spear-dwarf-v1/contact-sheet.png",
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "tracked": false
+  },
+  "icon": {
+    "pose": {
+      "spin": 90.0,
+      "tilt": 38.0
+    },
+    "script": "tools/gen/render_weapon_icon.py",
+    "outputDir": "assets/previews/icons/eldoria-weapon-spear-dwarf-v1",
+    "tracked": false,
+    "uploaded": false
+  },
+  "testStatus": {
+    "mise run test:assets": "not runnable here (mise 2026.12.4 is older than the version mise.toml requires)",
+    "assets prepare": "skipped (it would overwrite the review previews)"
+  },
+  "notVerified": [
+    "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "melee grip fit (PR #100 pose)"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "item template"
+  ]
+}

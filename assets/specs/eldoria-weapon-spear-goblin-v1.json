@@ -1,0 +1,749 @@
+{
+  "id": "eldoria-weapon-spear-goblin-v1",
+  "kind": "WEAPON",
+  "name": "Goblin bone spear v1",
+  "category": "weapon",
+  "weaponType": "spear",
+  "people": "goblin",
+  "arsenalId": "G10",
+  "arsenalLengthStuds": 4.0,
+  "arsenalNote": "G10 is a plain 'pointy-stick spear'; this variant adds a bone head and barbs (owner asked for bone/jagged)",
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "qaWaivers": {},
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": null,
+  "gearIdNote": "no GEAR id assigned (none invented)",
+  "source": "assets/source/eldoria-weapon-spear-goblin-v1.blend",
+  "sourceSha256": "559984e407fb07f6419069fde6de5cb35a91d195642d5cf006ad04b8e1a5b638",
+  "generator": "tools/gen/build_spear_set.py",
+  "generatorParams": "VARIANTS['eldoria-weapon-spear-goblin-v1'] and its build_* function in the generator",
+  "sharedModule": "tools/gen/weapon_bake_lib.py (unedited; spear materials registered by the generator)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels (concept boards not read, rule LS-5)",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build convention: hand grip point at the Blender origin, 0.4 stud above the butt end)",
+  "length": {
+    "lengthStuds": 4.8,
+    "lengthM": 1.344,
+    "targetStuds": 4.8,
+    "targetNote": "4.8 studs for every spear = the assumption of open PR #100 (half length 2.4); the arsenal draft length (4.0 studs) is overridden for this batch",
+    "headLengthM": 0.25,
+    "headLengthStuds": 0.89,
+    "handToTipStuds": 4.4
+  },
+  "grip": {
+    "gripFromButtStuds": 0.4,
+    "gripFromButtM": 0.112,
+    "gripOffsetFromCentreStuds": [
+      0.001,
+      -0.005,
+      2.0
+    ],
+    "pr100": "WeaponGrips.byType.spear gripPosZ = 2.0 measured from the part (bbox) centre toward the butt (+Z), pitch -20; hand-to-tip 4.4. The brief's wording 'about 2.0 from the butt' is read as that centre offset (2.0 from the centre = 0.4 from the butt, 4.4 hand-to-tip). Both numbers are recorded.",
+    "wrapNote": "a grip wrap / binding is modelled around the grip point where the design allows it"
+  },
+  "expectedMeshSize": {
+    "studsRenderedPartLocalXYZ": [
+      0.254,
+      0.421,
+      4.8
+    ],
+    "note": "MeshPart.MeshSize expected from this model (x thickness, y width axis, z length) if the importer reads the FBX as metres/cm correctly: Z about 4.8. If Studio reports about 134.4 on Z the 28x cm-as-studs error is present (known importer behaviour of the v1 sword)",
+    "wrongScale28x": [
+      7.11,
+      11.79,
+      134.4
+    ]
+  },
+  "vertices": 528,
+  "triangles": 896,
+  "maxTriangles": 3000,
+  "triangleCapNote": "3000: weapon budget per the arsenal draft (owner to confirm)",
+  "meshSha256": "7c607d7650b1a966223bafa7d0712e3c2b5c1822d704e16abca51e4f6cd5349e",
+  "geometryDeterministic": true,
+  "materialNames": [
+    "Spear | bone",
+    "Spear | raw wood",
+    "Spear | hide"
+  ],
+  "metalness": {
+    "Spear | bone": 0.0,
+    "Spear | raw wood": 0.0,
+    "Spear | hide": 0.0
+  },
+  "albedoMedians": {
+    "Spear | raw wood": {
+      "medianRGB": [
+        108,
+        85,
+        58
+      ],
+      "medianGray": 84,
+      "samples": 824
+    },
+    "Spear | hide": {
+      "medianRGB": [
+        87,
+        60,
+        46
+      ],
+      "medianGray": 64,
+      "samples": 2176
+    },
+    "Spear | bone": {
+      "medianRGB": [
+        166,
+        153,
+        126
+      ],
+      "medianGray": 148,
+      "samples": 584
+    }
+  },
+  "albedoNote": "sampled median of the baked colour map per material; steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
+  "roughness": {
+    "Spear | bone": 0.6,
+    "Spear | raw wood": 0.8,
+    "Spear | hide": 0.8
+  },
+  "scaling": {
+    "nodeBevelRadiusM": {
+      "Spear | bone": 0.0014,
+      "Spear | raw wood": 0.0018,
+      "Spear | hide": 0.0014
+    },
+    "recipeScaleK": 0.5
+  },
+  "measure": {
+    "bboxMin": [
+      -0.0357,
+      -0.112,
+      -0.0576
+    ],
+    "bboxMax": [
+      0.0354,
+      1.232,
+      0.0602
+    ],
+    "lengthM": 1.344,
+    "lengthStuds": 4.8,
+    "widthAxisSpanM": 0.1178,
+    "thicknessM": 0.0712,
+    "trianglesPerMaterial": {
+      "Spear | raw wood": 206,
+      "Spear | hide": 544,
+      "Spear | bone": 146
+    }
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 896,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 87,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.4887,
+    "surfaceAreaM2": 0.17066,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 1732.9,
+      "islandMin": 1251.2,
+      "islandMedian": 1691.9,
+      "islandMax": 1881.4,
+      "perMaterial": {
+        "Spear | raw wood": 1724.3,
+        "Spear | hide": 1712.0,
+        "Spear | bone": 1832.3
+      }
+    },
+    "seamEdges": 385,
+    "seamLengthM": 8.4546,
+    "openEdges": 120
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 191,
+    "agreeX": 188,
+    "samplesY": 71,
+    "agreeYOpenGL": 69,
+    "agreeYDirectX": 2,
+    "pass": true,
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [],
+      "samples": [],
+      "worstDeviation": null,
+      "pass": true,
+      "status": "N/A: no sample (no flat=True material on this asset, or no large flat triangle); not a pass of the flat check"
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 1048576,
+    "texels255": 0,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "perMaterialTriangleCentroidMatchesTable": {
+      "Spear | raw wood": {
+        "match": 206,
+        "of": 206
+      },
+      "Spear | hide": {
+        "match": 544,
+        "of": 544
+      },
+      "Spear | bone": {
+        "match": 146,
+        "of": 146
+      }
+    },
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "weapon_bake_lib.build_material with spear recipes (scaled library recipes; no emission)"
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "998081a5385762bea3cf63aa51f929a253a50a5c0e4703dddecf64501025a132",
+      "normal": "1350c4a799a335d954f9b0482915a521207d0c1dcf9b9593bd2ec24ee9e5b2b7",
+      "roughness": "dc9c69608896e61c1e3e926c3f6c3ec8aab467d477d1c562cbe675774abd5c8a",
+      "metalness": "1eb50a3ee3fcac0adc60c0e90baa6d051c642f3a930330ac9aec9dd92996f3f7"
+    },
+    "bakeB": null,
+    "identical": null
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-spear-goblin-v1/eldoria-weapon-spear-goblin-v1_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "998081a5385762bea3cf63aa51f929a253a50a5c0e4703dddecf64501025a132",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-spear-goblin-v1/eldoria-weapon-spear-goblin-v1_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "1350c4a799a335d954f9b0482915a521207d0c1dcf9b9593bd2ec24ee9e5b2b7",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-spear-goblin-v1/eldoria-weapon-spear-goblin-v1_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "dc9c69608896e61c1e3e926c3f6c3ec8aab467d477d1c562cbe675774abd5c8a",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-spear-goblin-v1/eldoria-weapon-spear-goblin-v1_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "1eb50a3ee3fcac0adc60c0e90baa6d051c642f3a930330ac9aec9dd92996f3f7",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "PREDICTED, provisional: nothing is Studio-verified for this asset",
+    "buildFrame": "thickness build X, length build Y (tip +Y), width axis build Z, grip point at the origin",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z')",
+    "exportedAxes": "build (x, y, z) -> exported FBX (-x, z, y): tip on raw +Z (asserted), flats +/-X",
+    "predictedRenderedAxes": "build (x, y, z) -> rendered part-local (x, z, -y): tip toward -Z, butt +Z, width axis Y, flats +/-X; identity rotation",
+    "tipAxisExported": "+Z",
+    "tipAxisPredictedRendered": "-Z",
+    "edgeAxisNote": "symmetric about the width axis: the cleaver's 'edge on raw +Y' assert is disabled; tip assert and bbox prediction stay active"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0354,
+        -0.0576,
+        -0.112
+      ],
+      "studs": [
+        -0.126,
+        -0.206,
+        -0.4
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0357,
+        0.0602,
+        1.232
+      ],
+      "studs": [
+        0.128,
+        0.215,
+        4.4
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0002,
+        0.0013,
+        0.56
+      ],
+      "studs": [
+        0.001,
+        0.005,
+        2.0
+      ]
+    },
+    "sizeStuds": [
+      0.254,
+      0.421,
+      4.8
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          1.232
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          4.4
+        ]
+      },
+      "butt": {
+        "m": [
+          0.0,
+          0.0,
+          -0.112
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.4
+        ]
+      },
+      "headBase": {
+        "m": [
+          0.0,
+          0.0,
+          0.982
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          3.507
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          -0.0002,
+          -0.0013,
+          -0.56
+        ],
+        "studs": [
+          -0.001,
+          -0.005,
+          -2.0
+        ]
+      },
+      "tip": {
+        "m": [
+          -0.0002,
+          -0.0013,
+          0.672
+        ],
+        "studs": [
+          -0.001,
+          -0.005,
+          2.4
+        ]
+      },
+      "butt": {
+        "m": [
+          -0.0002,
+          -0.0013,
+          -0.672
+        ],
+        "studs": [
+          -0.001,
+          -0.005,
+          -2.4
+        ]
+      },
+      "headBase": {
+        "m": [
+          -0.0002,
+          -0.0013,
+          0.422
+        ],
+        "studs": [
+          -0.001,
+          -0.005,
+          1.507
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0357,
+        -0.0576,
+        -1.232
+      ],
+      "studs": [
+        -0.128,
+        -0.206,
+        -4.4
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0354,
+        0.0602,
+        0.112
+      ],
+      "studs": [
+        0.126,
+        0.215,
+        0.4
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        -0.0002,
+        0.0013,
+        -0.56
+      ],
+      "studs": [
+        -0.001,
+        0.005,
+        -2.0
+      ]
+    },
+    "sizeStuds": [
+      0.254,
+      0.421,
+      4.8
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -1.232
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -4.4
+        ]
+      },
+      "butt": {
+        "m": [
+          0.0,
+          0.0,
+          0.112
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.4
+        ]
+      },
+      "headBase": {
+        "m": [
+          0.0,
+          0.0,
+          -0.982
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -3.507
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0002,
+          -0.0013,
+          0.56
+        ],
+        "studs": [
+          0.001,
+          -0.005,
+          2.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0002,
+          -0.0013,
+          -0.672
+        ],
+        "studs": [
+          0.001,
+          -0.005,
+          -2.4
+        ]
+      },
+      "butt": {
+        "m": [
+          0.0002,
+          -0.0013,
+          0.672
+        ],
+        "studs": [
+          0.001,
+          -0.005,
+          2.4
+        ]
+      },
+      "headBase": {
+        "m": [
+          0.0002,
+          -0.0013,
+          -0.422
+        ],
+        "studs": [
+          0.001,
+          -0.005,
+          -1.507
+        ]
+      }
+    },
+    "note": "prediction only"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-spear-goblin-v1/eldoria-weapon-spear-goblin-v1.fbx",
+      "sha256": "071fb473f73e61be48ec3244e2ee69d0c7b2fec7bab02657bcd724d90992288e",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Spear | bone",
+          "Spear | raw wood",
+          "Spear | hide"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 3,
+        "rawBboxMinCm": [
+          -3.541,
+          -5.76,
+          -11.2
+        ],
+        "rawBboxMaxCm": [
+          3.574,
+          6.019,
+          123.2
+        ],
+        "rawMaxZ": 123.2,
+        "rawMaxY": 6.019,
+        "expectedHeadRawZ": 123.2,
+        "expectedEdgeRawY": 6.019,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "16dfa75b4bf1edc7539865688327e2c55d55d7a3fad3f48819f9696a12aa42d7",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-spear-goblin-v1/eldoria-weapon-spear-goblin-v1-textured.fbx",
+      "sha256": "b1c480c205bf3648a65814f4cebdda7e9f962ea32216f63f3d53f84e2c6e1e4d",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Spear | bone"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -3.541,
+          -5.76,
+          -11.2
+        ],
+        "rawBboxMaxCm": [
+          3.574,
+          6.019,
+          123.2
+        ],
+        "rawMaxZ": 123.2,
+        "rawMaxY": 6.019,
+        "expectedHeadRawZ": 123.2,
+        "expectedEdgeRawY": 6.019,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "16dfa75b4bf1edc7539865688327e2c55d55d7a3fad3f48819f9696a12aa42d7",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "baseColoursLinear": {
+      "Spear | bone": [
+        0.6584,
+        0.5776,
+        0.3813,
+        1.0
+      ],
+      "Spear | raw wood": [
+        0.2542,
+        0.15,
+        0.0578,
+        1.0
+      ],
+      "Spear | hide": [
+        0.162,
+        0.0704,
+        0.0331,
+        1.0
+      ]
+    },
+    "buildPoints": {
+      "grip": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tip": [
+        0.0,
+        1.232,
+        0.0
+      ],
+      "butt": [
+        0.0,
+        -0.112,
+        0.0
+      ],
+      "headBase": [
+        0.0,
+        0.982,
+        0.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot, no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-spear-goblin-v1/icon-256.png",
+      "assets/previews/eldoria-weapon-spear-goblin-v1/icon-512.png",
+      "assets/previews/eldoria-weapon-spear-goblin-v1/front.png",
+      "assets/previews/eldoria-weapon-spear-goblin-v1/side.png",
+      "assets/previews/eldoria-weapon-spear-goblin-v1/rear.png",
+      "assets/previews/eldoria-weapon-spear-goblin-v1/three-quarter.png",
+      "assets/previews/eldoria-weapon-spear-goblin-v1/head-flat.png",
+      "assets/previews/eldoria-weapon-spear-goblin-v1/head-three-quarter.png",
+      "assets/previews/eldoria-weapon-spear-goblin-v1/contact-sheet.png"
+    ],
+    "contactSheet": "assets/previews/eldoria-weapon-spear-goblin-v1/contact-sheet.png",
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "tracked": false
+  },
+  "icon": {
+    "pose": {
+      "spin": 90.0,
+      "tilt": 38.0
+    },
+    "script": "tools/gen/render_weapon_icon.py",
+    "outputDir": "assets/previews/icons/eldoria-weapon-spear-goblin-v1",
+    "tracked": false,
+    "uploaded": false
+  },
+  "testStatus": {
+    "mise run test:assets": "not runnable here (mise 2026.12.4 is older than the version mise.toml requires)",
+    "assets prepare": "skipped (it would overwrite the review previews)"
+  },
+  "notVerified": [
+    "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "melee grip fit (PR #100 pose)"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "item template"
+  ]
+}

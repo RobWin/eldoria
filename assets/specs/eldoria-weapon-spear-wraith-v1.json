@@ -1,0 +1,841 @@
+{
+  "id": "eldoria-weapon-spear-wraith-v1",
+  "kind": "WEAPON",
+  "name": "Wraith spear v1",
+  "category": "weapon",
+  "weaponType": "spear",
+  "people": "undead",
+  "arsenalId": "U09",
+  "arsenalLengthStuds": 6.0,
+  "arsenalNote": "matches the arsenal draft row",
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "qaWaivers": {
+    "flatNormalTexels": "1 of 8 sampled flat triangles on the needle blade (about 0.03 m wide, Bevel-node radius 1.3 mm) reads a tilted normal texel (59,128,235) instead of (128,128,255); the other 7 are flat and the OpenGL sign test passes (303 of 306 X, 40 of 40 Y). Not fixed, recorded."
+  },
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": null,
+  "gearIdNote": "no GEAR id assigned (none invented)",
+  "source": "assets/source/eldoria-weapon-spear-wraith-v1.blend",
+  "sourceSha256": "0b464394581f2eeeaaddb7251ee0e60713e337c81aa62e4dccd0538eb4bd4ffc",
+  "generator": "tools/gen/build_spear_set.py",
+  "generatorParams": "VARIANTS['eldoria-weapon-spear-wraith-v1'] and its build_* function in the generator",
+  "sharedModule": "tools/gen/weapon_bake_lib.py (unedited; spear materials registered by the generator)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels (concept boards not read, rule LS-5)",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build convention: hand grip point at the Blender origin, 0.4 stud above the butt end)",
+  "length": {
+    "lengthStuds": 4.8,
+    "lengthM": 1.344,
+    "targetStuds": 4.8,
+    "targetNote": "4.8 studs for every spear = the assumption of open PR #100 (half length 2.4); the arsenal draft length (6.0 studs) is overridden for this batch",
+    "headLengthM": 0.34,
+    "headLengthStuds": 1.21,
+    "handToTipStuds": 4.4
+  },
+  "grip": {
+    "gripFromButtStuds": 0.4,
+    "gripFromButtM": 0.112,
+    "gripOffsetFromCentreStuds": [
+      -0.002,
+      0.0,
+      2.0
+    ],
+    "pr100": "WeaponGrips.byType.spear gripPosZ = 2.0 measured from the part (bbox) centre toward the butt (+Z), pitch -20; hand-to-tip 4.4. The brief's wording 'about 2.0 from the butt' is read as that centre offset (2.0 from the centre = 0.4 from the butt, 4.4 hand-to-tip). Both numbers are recorded.",
+    "wrapNote": "a grip wrap / binding is modelled around the grip point where the design allows it"
+  },
+  "expectedMeshSize": {
+    "studsRenderedPartLocalXYZ": [
+      0.159,
+      0.6,
+      4.8
+    ],
+    "note": "MeshPart.MeshSize expected from this model (x thickness, y width axis, z length) if the importer reads the FBX as metres/cm correctly: Z about 4.8. If Studio reports about 134.4 on Z the 28x cm-as-studs error is present (known importer behaviour of the v1 sword)",
+    "wrongScale28x": [
+      4.45,
+      16.8,
+      134.4
+    ]
+  },
+  "vertices": 630,
+  "triangles": 998,
+  "maxTriangles": 3000,
+  "triangleCapNote": "3000: weapon budget per the arsenal draft (owner to confirm)",
+  "meshSha256": "dce354ea9957c834544a997ccc1d3f53c0c4fa88d357ba291917a163a2300937",
+  "geometryDeterministic": true,
+  "materialNames": [
+    "Spear | wraith steel",
+    "Spear | grey wood",
+    "Spear | tattered"
+  ],
+  "metalness": {
+    "Spear | wraith steel": 1.0,
+    "Spear | grey wood": 0.0,
+    "Spear | tattered": 0.0
+  },
+  "albedoMedians": {
+    "Spear | grey wood": {
+      "medianRGB": [
+        84,
+        82,
+        79
+      ],
+      "medianGray": 82,
+      "samples": 488
+    },
+    "Spear | wraith steel": {
+      "medianRGB": [
+        57,
+        69,
+        84
+      ],
+      "medianGray": 70,
+      "samples": 1872
+    },
+    "Spear | tattered": {
+      "medianRGB": [
+        57,
+        61,
+        72
+      ],
+      "medianGray": 63,
+      "samples": 1632
+    }
+  },
+  "albedoNote": "sampled median of the baked colour map per material; steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
+  "roughness": {
+    "Spear | wraith steel": 0.45,
+    "Spear | grey wood": 0.8,
+    "Spear | tattered": 0.95
+  },
+  "scaling": {
+    "nodeBevelRadiusM": {
+      "Spear | wraith steel": 0.0013,
+      "Spear | grey wood": 0.0014,
+      "Spear | tattered": 0.001
+    },
+    "recipeScaleK": 0.5
+  },
+  "measure": {
+    "bboxMin": [
+      -0.0215,
+      -0.112,
+      -0.084
+    ],
+    "bboxMax": [
+      0.0229,
+      1.232,
+      0.084
+    ],
+    "lengthM": 1.344,
+    "lengthStuds": 4.8,
+    "widthAxisSpanM": 0.168,
+    "thicknessM": 0.0444,
+    "trianglesPerMaterial": {
+      "Spear | grey wood": 122,
+      "Spear | wraith steel": 468,
+      "Spear | tattered": 408
+    }
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 998,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 100,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.3405,
+    "surfaceAreaM2": 0.2002,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 1335.5,
+      "islandMin": 1179.9,
+      "islandMedian": 1380.1,
+      "islandMax": 1402.7,
+      "perMaterial": {
+        "Spear | grey wood": 1320.3,
+        "Spear | wraith steel": 1346.4,
+        "Spear | tattered": 1387.1
+      }
+    },
+    "seamEdges": 402,
+    "seamLengthM": 11.7115,
+    "openEdges": 210
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 306,
+    "agreeX": 303,
+    "samplesY": 40,
+    "agreeYOpenGL": 40,
+    "agreeYDirectX": 0,
+    "pass": true,
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Spear | wraith steel"
+      ],
+      "samples": [
+        {
+          "material": "Spear | wraith steel",
+          "smooth": false,
+          "area": 0.00053163873963058,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0166
+        },
+        {
+          "material": "Spear | wraith steel",
+          "smooth": false,
+          "area": 0.00053163873963058,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0166
+        },
+        {
+          "material": "Spear | wraith steel",
+          "smooth": false,
+          "area": 0.0004960085498169065,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0076
+        },
+        {
+          "material": "Spear | wraith steel",
+          "smooth": false,
+          "area": 0.0003642837982624769,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0144
+        },
+        {
+          "material": "Spear | wraith steel",
+          "smooth": false,
+          "area": 0.000364283740054816,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0144
+        },
+        {
+          "material": "Spear | wraith steel",
+          "smooth": true,
+          "area": 0.0003595089656300843,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.006
+        },
+        {
+          "material": "Spear | wraith steel",
+          "smooth": true,
+          "area": 0.0003595089365262538,
+          "texel": [
+            59,
+            128,
+            235
+          ],
+          "creaseDistM": 0.0051
+        },
+        {
+          "material": "Spear | wraith steel",
+          "smooth": true,
+          "area": 0.0003595089365262538,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.006
+        }
+      ],
+      "worstDeviation": 69,
+      "pass": false
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 929376,
+    "texels255": 119200,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "perMaterialTriangleCentroidMatchesTable": {
+      "Spear | grey wood": {
+        "match": 122,
+        "of": 122
+      },
+      "Spear | wraith steel": {
+        "match": 468,
+        "of": 468
+      },
+      "Spear | tattered": {
+        "match": 408,
+        "of": 408
+      }
+    },
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "weapon_bake_lib.build_material with spear recipes (scaled library recipes; no emission)"
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "ef6da87a4858c3b355ff0b4708efb299b82e0496b9e69b840ac405123f5a30c4",
+      "normal": "87e3cc56542f1c7f3443b380dd2dad1abc005d18c9d94f728e09cb2b6259c058",
+      "roughness": "1a1240e63ddffa276dfd3e04b7467aca29cc0dc658f3414f1d246c1a642b8de0",
+      "metalness": "8a2cf7199089a5512a5b6c185e90f87e45961316eee546c0d39b9fc3d9ca95ff"
+    },
+    "bakeB": null,
+    "identical": null
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-spear-wraith-v1/eldoria-weapon-spear-wraith-v1_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "ef6da87a4858c3b355ff0b4708efb299b82e0496b9e69b840ac405123f5a30c4",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-spear-wraith-v1/eldoria-weapon-spear-wraith-v1_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "87e3cc56542f1c7f3443b380dd2dad1abc005d18c9d94f728e09cb2b6259c058",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-spear-wraith-v1/eldoria-weapon-spear-wraith-v1_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "1a1240e63ddffa276dfd3e04b7467aca29cc0dc658f3414f1d246c1a642b8de0",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-spear-wraith-v1/eldoria-weapon-spear-wraith-v1_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "8a2cf7199089a5512a5b6c185e90f87e45961316eee546c0d39b9fc3d9ca95ff",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "PREDICTED, provisional: nothing is Studio-verified for this asset",
+    "buildFrame": "thickness build X, length build Y (tip +Y), width axis build Z, grip point at the origin",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z')",
+    "exportedAxes": "build (x, y, z) -> exported FBX (-x, z, y): tip on raw +Z (asserted), flats +/-X",
+    "predictedRenderedAxes": "build (x, y, z) -> rendered part-local (x, z, -y): tip toward -Z, butt +Z, width axis Y, flats +/-X; identity rotation",
+    "tipAxisExported": "+Z",
+    "tipAxisPredictedRendered": "-Z",
+    "edgeAxisNote": "symmetric about the width axis: the cleaver's 'edge on raw +Y' assert is disabled; tip assert and bbox prediction stay active"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0229,
+        -0.084,
+        -0.112
+      ],
+      "studs": [
+        -0.082,
+        -0.3,
+        -0.4
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0215,
+        0.084,
+        1.232
+      ],
+      "studs": [
+        0.077,
+        0.3,
+        4.4
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        -0.0007,
+        0.0,
+        0.56
+      ],
+      "studs": [
+        -0.002,
+        0.0,
+        2.0
+      ]
+    },
+    "sizeStuds": [
+      0.159,
+      0.6,
+      4.8
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          1.232
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          4.4
+        ]
+      },
+      "butt": {
+        "m": [
+          0.0,
+          0.0,
+          -0.112
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.4
+        ]
+      },
+      "headBase": {
+        "m": [
+          0.0,
+          0.0,
+          0.892
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          3.186
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0007,
+          0.0,
+          -0.56
+        ],
+        "studs": [
+          0.002,
+          0.0,
+          -2.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0007,
+          0.0,
+          0.672
+        ],
+        "studs": [
+          0.002,
+          0.0,
+          2.4
+        ]
+      },
+      "butt": {
+        "m": [
+          0.0007,
+          0.0,
+          -0.672
+        ],
+        "studs": [
+          0.002,
+          0.0,
+          -2.4
+        ]
+      },
+      "headBase": {
+        "m": [
+          0.0007,
+          0.0,
+          0.332
+        ],
+        "studs": [
+          0.002,
+          0.0,
+          1.186
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0215,
+        -0.084,
+        -1.232
+      ],
+      "studs": [
+        -0.077,
+        -0.3,
+        -4.4
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0229,
+        0.084,
+        0.112
+      ],
+      "studs": [
+        0.082,
+        0.3,
+        0.4
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0007,
+        0.0,
+        -0.56
+      ],
+      "studs": [
+        0.002,
+        0.0,
+        -2.0
+      ]
+    },
+    "sizeStuds": [
+      0.159,
+      0.6,
+      4.8
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -1.232
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -4.4
+        ]
+      },
+      "butt": {
+        "m": [
+          0.0,
+          0.0,
+          0.112
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.4
+        ]
+      },
+      "headBase": {
+        "m": [
+          0.0,
+          0.0,
+          -0.892
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -3.186
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          -0.0007,
+          0.0,
+          0.56
+        ],
+        "studs": [
+          -0.002,
+          0.0,
+          2.0
+        ]
+      },
+      "tip": {
+        "m": [
+          -0.0007,
+          0.0,
+          -0.672
+        ],
+        "studs": [
+          -0.002,
+          0.0,
+          -2.4
+        ]
+      },
+      "butt": {
+        "m": [
+          -0.0007,
+          0.0,
+          0.672
+        ],
+        "studs": [
+          -0.002,
+          0.0,
+          2.4
+        ]
+      },
+      "headBase": {
+        "m": [
+          -0.0007,
+          0.0,
+          -0.332
+        ],
+        "studs": [
+          -0.002,
+          0.0,
+          -1.186
+        ]
+      }
+    },
+    "note": "prediction only"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-spear-wraith-v1/eldoria-weapon-spear-wraith-v1.fbx",
+      "sha256": "5aeba6cb682a5c48f49ac48e442c848e9ca9b3dd7bccdaf097cc9d0e838539c0",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Spear | wraith steel",
+          "Spear | grey wood",
+          "Spear | tattered"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 3,
+        "rawBboxMinCm": [
+          -2.291,
+          -8.4,
+          -11.2
+        ],
+        "rawBboxMaxCm": [
+          2.151,
+          8.4,
+          123.2
+        ],
+        "rawMaxZ": 123.2,
+        "rawMaxY": 8.4,
+        "expectedHeadRawZ": 123.2,
+        "expectedEdgeRawY": 8.4,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "f1c46185b9ea0857751565ad82e803cc573b4669bd3c1957340d2387abbbca8c",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-spear-wraith-v1/eldoria-weapon-spear-wraith-v1-textured.fbx",
+      "sha256": "83c5873225d710976ced335458f6e3c0880039a9de9bd17e707ec331b30db62b",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Spear | wraith steel"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -2.291,
+          -8.4,
+          -11.2
+        ],
+        "rawBboxMaxCm": [
+          2.151,
+          8.4,
+          123.2
+        ],
+        "rawMaxZ": 123.2,
+        "rawMaxY": 8.4,
+        "expectedHeadRawZ": 123.2,
+        "expectedEdgeRawY": 8.4,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "f1c46185b9ea0857751565ad82e803cc573b4669bd3c1957340d2387abbbca8c",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "baseColoursLinear": {
+      "Spear | wraith steel": [
+        0.0482,
+        0.0685,
+        0.1022,
+        1.0
+      ],
+      "Spear | grey wood": [
+        0.1441,
+        0.1301,
+        0.1119,
+        1.0
+      ],
+      "Spear | tattered": [
+        0.0685,
+        0.0762,
+        0.0976,
+        1.0
+      ]
+    },
+    "buildPoints": {
+      "grip": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tip": [
+        0.0,
+        1.232,
+        0.0
+      ],
+      "butt": [
+        0.0,
+        -0.112,
+        0.0
+      ],
+      "headBase": [
+        0.0,
+        0.892,
+        0.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot, no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-spear-wraith-v1/icon-256.png",
+      "assets/previews/eldoria-weapon-spear-wraith-v1/icon-512.png",
+      "assets/previews/eldoria-weapon-spear-wraith-v1/front.png",
+      "assets/previews/eldoria-weapon-spear-wraith-v1/side.png",
+      "assets/previews/eldoria-weapon-spear-wraith-v1/rear.png",
+      "assets/previews/eldoria-weapon-spear-wraith-v1/three-quarter.png",
+      "assets/previews/eldoria-weapon-spear-wraith-v1/head-flat.png",
+      "assets/previews/eldoria-weapon-spear-wraith-v1/head-three-quarter.png",
+      "assets/previews/eldoria-weapon-spear-wraith-v1/contact-sheet.png"
+    ],
+    "contactSheet": "assets/previews/eldoria-weapon-spear-wraith-v1/contact-sheet.png",
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "tracked": false
+  },
+  "icon": {
+    "pose": {
+      "spin": 90.0,
+      "tilt": 38.0
+    },
+    "script": "tools/gen/render_weapon_icon.py",
+    "outputDir": "assets/previews/icons/eldoria-weapon-spear-wraith-v1",
+    "tracked": false,
+    "uploaded": false
+  },
+  "testStatus": {
+    "mise run test:assets": "not runnable here (mise 2026.12.4 is older than the version mise.toml requires)",
+    "assets prepare": "skipped (it would overwrite the review previews)"
+  },
+  "notVerified": [
+    "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "melee grip fit (PR #100 pose)"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "item template"
+  ]
+}
