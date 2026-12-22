@@ -101,3 +101,23 @@ test('exported GLB UVs stay inside 0..1 (exports are git-ignored: skipped when a
   }
   if (!checked) t.skip('no exports on disk');
 });
+
+test('collision spec: trees have trunk-only hull proxies, everything else has none', () => {
+  let trunks = 0;
+  for (const id of Object.keys(guide.assets)) {
+    const c = spec(id).collision;
+    assert.ok(c && 'export' in c && typeof c.note === 'string', `${id} has a collision block`);
+    const isTree = guide.assets[id].group === 'trees' && !id.includes('sapling');
+    if (isTree) {
+      trunks++;
+      assert.ok(c.export && c.export.endsWith(`${id}-collision.glb`), `${id} trunk collision export`);
+      assert.ok(c.proxies.length >= 1 && c.proxies.every((p) => p.fidelity === 'Hull' && /trunk/i.test(p.name)), `${id} trunk hull proxies only`);
+      assert.ok(/canopy|crown|leaves/i.test(c.note), `${id} note says the canopy never collides`);
+      assert.ok(c.proxies.every((p) => p.triangles <= 200), `${id} proxy triangle budget`);
+    } else {
+      assert.equal(c.export, null, `${id} must not have a collision export (foliage, flowers, ground cover, saplings, props)`);
+      assert.deepEqual(c.proxies, [], `${id} no proxies`);
+    }
+  }
+  assert.ok(trunks >= 20, 'trunk collision present for the trees');
+});

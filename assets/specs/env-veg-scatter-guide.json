@@ -76,13 +76,13 @@
         "env-veg-lichen-patch"
       ],
       "baseDimensionsStuds": [
-        6.765,
-        7.148,
-        3.538
+        6.71,
+        7.133,
+        3.564
       ],
-      "baseHeightStuds": 3.538,
+      "baseHeightStuds": 3.564,
       "heightRangeStuds": [
-        2.8,
+        2.9,
         4.6
       ],
       "trianglesLod0": 918,
@@ -118,14 +118,14 @@
         "env-veg-lichen-patch"
       ],
       "baseDimensionsStuds": [
-        9.78,
-        8.785,
-        5.429
+        9.284,
+        8.843,
+        5.42
       ],
-      "baseHeightStuds": 5.429,
+      "baseHeightStuds": 5.42,
       "heightRangeStuds": [
         4.3,
-        7.1
+        7.0
       ],
       "trianglesLod0": 928,
       "trianglesLod1": 356,
@@ -326,11 +326,11 @@
         "env-veg-cinder-litter"
       ],
       "baseDimensionsStuds": [
-        8.429,
-        8.821,
-        5.242
+        8.642,
+        9.37,
+        5.22
       ],
-      "baseHeightStuds": 5.242,
+      "baseHeightStuds": 5.22,
       "heightRangeStuds": [
         4.2,
         6.8
@@ -368,14 +368,14 @@
         "env-veg-cinder-litter"
       ],
       "baseDimensionsStuds": [
-        11.966,
-        12.738,
-        8.11
+        11.924,
+        12.407,
+        7.993
       ],
-      "baseHeightStuds": 8.11,
+      "baseHeightStuds": 7.993,
       "heightRangeStuds": [
-        6.5,
-        10.5
+        6.4,
+        10.4
       ],
       "trianglesLod0": 710,
       "trianglesLod1": 308,
@@ -412,8 +412,8 @@
         "env-veg-daisy"
       ],
       "baseDimensionsStuds": [
-        6.95,
-        8.905,
+        6.665,
+        8.709,
         5.268
       ],
       "baseHeightStuds": 5.268,
@@ -456,14 +456,14 @@
         "env-veg-daisy"
       ],
       "baseDimensionsStuds": [
-        9.804,
-        9.823,
-        6.807
+        9.949,
+        9.832,
+        6.924
       ],
-      "baseHeightStuds": 6.807,
+      "baseHeightStuds": 6.924,
       "heightRangeStuds": [
-        5.4,
-        8.8
+        5.5,
+        9.0
       ],
       "trianglesLod0": 1838,
       "trianglesLod1": 260,
@@ -500,14 +500,14 @@
         "env-veg-daisy"
       ],
       "baseDimensionsStuds": [
-        13.657,
-        12.889,
-        8.926
+        13.451,
+        12.466,
+        8.632
       ],
-      "baseHeightStuds": 8.926,
+      "baseHeightStuds": 8.632,
       "heightRangeStuds": [
-        7.1,
-        11.6
+        6.9,
+        11.2
       ],
       "trianglesLod0": 2404,
       "trianglesLod1": 356,
@@ -758,16 +758,16 @@
         "env-veg-grass-tuft-c"
       ],
       "baseDimensionsStuds": [
-        7.425,
-        6.719,
-        4.054
+        7.361,
+        6.593,
+        4.235
       ],
-      "baseHeightStuds": 4.054,
+      "baseHeightStuds": 4.235,
       "heightRangeStuds": [
-        3.2,
-        5.3
+        3.4,
+        5.5
       ],
-      "trianglesLod0": 1755,
+      "trianglesLod0": 1855,
       "trianglesLod1": 420,
       "trianglesLod2": 200,
       "collision": "none (foliage never collides)",
@@ -803,16 +803,16 @@
         "env-veg-grass-tuft-c"
       ],
       "baseDimensionsStuds": [
-        11.624,
+        11.718,
         10.867,
-        5.484
+        5.582
       ],
-      "baseHeightStuds": 5.484,
+      "baseHeightStuds": 5.582,
       "heightRangeStuds": [
-        4.4,
-        7.1
+        4.5,
+        7.3
       ],
-      "trianglesLod0": 2242,
+      "trianglesLod0": 2302,
       "trianglesLod1": 504,
       "trianglesLod2": 240,
       "collision": "none (foliage never collides)",
@@ -848,16 +848,16 @@
         "env-veg-grass-tuft-c"
       ],
       "baseDimensionsStuds": [
-        13.468,
-        12.152,
-        6.655
+        13.321,
+        12.142,
+        6.704
       ],
-      "baseHeightStuds": 6.655,
+      "baseHeightStuds": 6.704,
       "heightRangeStuds": [
-        5.3,
+        5.4,
         8.7
       ],
-      "trianglesLod0": 2569,
+      "trianglesLod0": 2669,
       "trianglesLod1": 588,
       "trianglesLod2": 280,
       "collision": "none (foliage never collides)",
@@ -1510,16 +1510,16 @@
         "env-ashlands-ash-boulder"
       ],
       "baseDimensionsStuds": [
-        7.55,
-        7.632,
-        4.124
+        7.933,
+        7.837,
+        4.128
       ],
-      "baseHeightStuds": 4.124,
+      "baseHeightStuds": 4.128,
       "heightRangeStuds": [
         3.3,
         5.4
       ],
-      "trianglesLod0": 1655,
+      "trianglesLod0": 1735,
       "trianglesLod1": 420,
       "trianglesLod2": 200,
       "collision": "none (foliage never collides)",
@@ -1553,16 +1553,16 @@
         "env-ashlands-ash-boulder"
       ],
       "baseDimensionsStuds": [
-        11.072,
-        11.275,
-        5.362
+        11.111,
+        11.316,
+        5.185
       ],
-      "baseHeightStuds": 5.362,
+      "baseHeightStuds": 5.185,
       "heightRangeStuds": [
-        4.3,
-        7.0
+        4.1,
+        6.7
       ],
-      "trianglesLod0": 1974,
+      "trianglesLod0": 1914,
       "trianglesLod1": 504,
       "trianglesLod2": 240,
       "collision": "none (foliage never collides)",
@@ -1596,16 +1596,16 @@
         "env-ashlands-ash-boulder"
       ],
       "baseDimensionsStuds": [
-        12.287,
-        13.313,
-        6.776
+        12.25,
+        13.208,
+        6.841
       ],
-      "baseHeightStuds": 6.776,
+      "baseHeightStuds": 6.841,
       "heightRangeStuds": [
-        5.4,
-        8.8
+        5.5,
+        8.9
       ],
-      "trianglesLod0": 2293,
+      "trianglesLod0": 2033,
       "trianglesLod1": 588,
       "trianglesLod2": 280,
       "collision": "none (foliage never collides)",
@@ -2567,11 +2567,11 @@
         "env-veg-moss-patch"
       ],
       "baseDimensionsStuds": [
-        12.503,
-        11.784,
-        10.492
+        12.785,
+        11.755,
+        10.455
       ],
-      "baseHeightStuds": 10.492,
+      "baseHeightStuds": 10.455,
       "heightRangeStuds": [
         8.4,
         13.6
@@ -2611,11 +2611,11 @@
         "env-veg-moss-patch"
       ],
       "baseDimensionsStuds": [
-        14.302,
-        17.13,
-        13.407
+        14.588,
+        17.117,
+        13.353
       ],
-      "baseHeightStuds": 13.407,
+      "baseHeightStuds": 13.353,
       "heightRangeStuds": [
         10.7,
         17.4
@@ -2655,14 +2655,14 @@
         "env-veg-moss-patch"
       ],
       "baseDimensionsStuds": [
-        19.524,
-        20.661,
-        17.098
+        19.556,
+        20.329,
+        17.275
       ],
-      "baseHeightStuds": 17.098,
+      "baseHeightStuds": 17.275,
       "heightRangeStuds": [
-        13.7,
-        22.2
+        13.8,
+        22.5
       ],
       "trianglesLod0": 1024,
       "trianglesLod1": 356,
@@ -2873,14 +2873,14 @@
         "env-veg-fern-c"
       ],
       "baseDimensionsStuds": [
-        8.992,
-        8.522,
-        7.778
+        9.563,
+        8.584,
+        7.578
       ],
-      "baseHeightStuds": 7.778,
+      "baseHeightStuds": 7.578,
       "heightRangeStuds": [
-        6.2,
-        9.7
+        6.1,
+        9.5
       ],
       "trianglesLod0": 2312,
       "trianglesLod1": 260,
@@ -2917,13 +2917,13 @@
       ],
       "baseDimensionsStuds": [
         12.755,
-        11.939,
-        11.113
+        12.148,
+        11.372
       ],
-      "baseHeightStuds": 11.113,
+      "baseHeightStuds": 11.372,
       "heightRangeStuds": [
-        8.9,
-        13.9
+        9.1,
+        14.2
       ],
       "trianglesLod0": 2704,
       "trianglesLod1": 308,
@@ -2959,8 +2959,8 @@
         "env-veg-fern-c"
       ],
       "baseDimensionsStuds": [
-        17.779,
-        16.513,
+        18.263,
+        16.118,
         16.348
       ],
       "baseHeightStuds": 16.348,
@@ -3410,8 +3410,8 @@
         "env-veg-moonbell"
       ],
       "baseDimensionsStuds": [
-        13.935,
-        14.769,
+        14.293,
+        15.422,
         12.232
       ],
       "baseHeightStuds": 12.232,
@@ -4394,7 +4394,7 @@
         9.9
       ],
       "trianglesLod0": 340,
-      "trianglesLod1": 144,
+      "trianglesLod1": 126,
       "trianglesLod2": 54,
       "collision": "none (foliage never collides)",
       "notes": "Hug the waterline; place within 8 studs of the water."
@@ -5409,8 +5409,8 @@
         "env-veg-glow-moss"
       ],
       "baseDimensionsStuds": [
-        9.182,
-        7.76,
+        9.31,
+        7.156,
         5.722
       ],
       "baseHeightStuds": 5.722,
@@ -5450,14 +5450,14 @@
         "env-veg-glow-moss"
       ],
       "baseDimensionsStuds": [
-        12.542,
-        11.766,
-        7.575
+        12.591,
+        11.952,
+        7.688
       ],
-      "baseHeightStuds": 7.575,
+      "baseHeightStuds": 7.688,
       "heightRangeStuds": [
-        6.1,
-        9.8
+        6.2,
+        10.0
       ],
       "trianglesLod0": 1822,
       "trianglesLod1": 260,

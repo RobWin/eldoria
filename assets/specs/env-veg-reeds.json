@@ -56,7 +56,7 @@
   ],
   "lods": {
     "lod1": {
-      "triangles": 144,
+      "triangles": 126,
       "export": "assets/export/env-veg-reeds-lod1.glb"
     },
     "lod2": {

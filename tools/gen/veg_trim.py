@@ -431,6 +431,37 @@ def emissive_mask():
 
 SHEET_KEY = "base"
 SHEET_KEYS = ("base", "ash", "frost", "lumen")
+
+
+def lowpass(a, sigma):
+    """Periodic gaussian low-pass (FFT), so a tileable cell stays exactly tileable."""
+    n = a.shape[0]
+    fy = np.fft.fftfreq(n)[:, None]
+    fx = np.fft.fftfreq(n)[None, :]
+    g = np.exp(-2.0 * (np.pi * sigma) ** 2 * (fx * fx + fy * fy))
+    if a.ndim == 2:
+        return np.real(np.fft.ifft2(np.fft.fft2(a) * g))
+    return np.stack([np.real(np.fft.ifft2(np.fft.fft2(a[..., k]) * g)) for k in range(a.shape[2])], -1)
+
+
+BARK_SMOOTH = {"bark oak": 3.4, "bark birch": 1.6, "bark conifer": 2.6, "bark dead": 2.6}
+
+
+BARK_CALM = {"bark oak": 0.55, "bark birch": 0.9, "bark conifer": 0.85, "bark dead": 0.6}   # luminance contrast kept
+
+
+def _smooth_bark(fn, sigma, calm=1.0):
+    """Smooth bark: keep the large furrows, plates and bands, drop the pixel-scale noise that read as speckle."""
+    def build(seed):
+        a, h = fn(seed)
+        a = lowpass(a, sigma)
+        m = a.mean((0, 1), keepdims=True)
+        return _clip(m + (a - m) * calm), _clip(lowpass(h, sigma * 0.8))
+    return build
+
+
+for _n, _s in BARK_SMOOTH.items():
+    BUILDERS[_n] = _smooth_bark(BUILDERS[_n], _s, BARK_CALM[_n])
 _BASE_BUILDERS = dict(BUILDERS)
 
 

@@ -37,3 +37,15 @@ Studio import, in-engine performance and instancing cost, COLOR_0 usage, tangent
 ### Why the glow-mushroom emissive mask is not wired into the GLBs
 
 `env-veg-trim-emissive.png` (base sheet) exists, but a glTF `emissiveTexture` adds a fourth 1024 image to every GLB that uses the sheet (about 6 MB per asset already, the sheet is embedded per file), and it is unknown whether the Roblox importer turns it into `SurfaceAppearance.EmissiveMask`: the one Studio import test on record (docs/GREENVALE-STUDIO-IMPORT-TEST.md) only saw ColorMap, NormalMap, RoughnessMap and an importer-made MetalnessMap. Until a Studio test shows the mapping, glow is painted into the albedo (glow caps, lumen petals, ember cracks) and a scripted `SurfaceAppearance.EmissiveMask` or a faint `PointLight` is the intended route; the mask PNG stays as the source for it. UVs are validated by `tests/env-veg.test.mjs` (every exported LOD, 0..1) and `veg_trim.uv()` raises instead of clamping.
+
+
+## Collision specification
+
+Every `env-veg-*` spec carries a `collision` block (`export`, `proxies`, `note`), and the scatter guide repeats it as the `collision` column. `tests/env-veg.test.mjs` enforces it (run by `mise run test:assets`):
+
+| Piece | Collision | Proxy |
+|---|---|---|
+| Trees (all `group: trees` except saplings): oaks, birches, spruces, pines, willows, blossom, charred, dead, thorn, silverleaf, lumen, heart and giant trees | trunk only | `<id>-collision.glb`, one `COL trunk` mesh at Hull fidelity (at most 200 triangles); branches, crowns and leaves never collide (`CanCollide = false`) |
+| Saplings, shrubs, bushes, flowers, grasses, ferns, reeds, mushrooms, lily pads, moss, litter, snow piles, thorn and crystal props | none | no proxy; set `CanCollide = false`, `CanQuery = false` and `CanTouch = false` on import (decoration) |
+
+The kit has no boulders, fallen logs or stumps. Those pieces belong to the realm sets of the other sessions (`env-greenvale-*`, `env-ashlands-*`); their rule is: rocks and boulders get a Hull proxy, logs and stumps a Box or Hull proxy, and a spec without `collision.export` for such a piece is a defect. Giant mushrooms and bone thorns are visual only by choice; add a blocker part by hand where a barrier is needed.

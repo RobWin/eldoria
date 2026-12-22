@@ -167,6 +167,9 @@ def build(key, name, seed):
     a, h = _BASE_BUILDERS[name](seed)
     d, m, l, s = GRADES[key][name]
     c = _gmap(a, d, m, l, s)
+    if name in T.BARK_CALM:                    # the gradient map re-stretches contrast; keep the calm, smooth bark look
+        mu = c.mean((0, 1), keepdims=True)
+        c = mu + (c - mu) * (0.45 + 0.4 * T.BARK_CALM[name])
     if key == "ash":
         if name in ("bark oak", "bark conifer"):
             c = _embers(c, h, seed, 0.8 if name == "bark oak" else 0.5)
@@ -185,6 +188,12 @@ def build(key, name, seed):
         if name == "needles":
             c = np.where((YY > 0.5)[..., None], mix(c, col("#F6FAFF") + 0 * c, _clip(0.55 + 0.4 * pnoise(seed + 60, 1.0))), c)
     elif key == "lumen":
+        if name == "bark oak":
+            # elven bark: pale silver, with soft moss gathering in the furrows and toward the base
+            mo = _clip(pnoise(seed + 91, 1.6, 0.5, 1.0) * 0.5 + 0.12 - 0.9 * h + 0.35 * (YY - 0.5))
+            mo = T.lowpass(mo, 3.0)
+            c = mix(c, col("#6E9470") + 0 * c, _clip(mo * 1.8) * 0.6)
+            c = _clip(T.lowpass(c, 1.8))
         if name in ("leaf oak", "leaf light", "leaf long", "moss clover", "blade stem"):
             sp = _clip((pnoise(seed + 88, 0.5) - 0.85) * 5.0)
             c = mix(c, col("#EFFFFB") + 0 * c, sp * 0.8)
