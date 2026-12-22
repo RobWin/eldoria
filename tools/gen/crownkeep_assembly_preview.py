@@ -130,7 +130,47 @@ def scene_join(out):
     render(out / "join-rear.png", (72, 150, 30), (72, 8, 14), 40)
 
 
+def scene_walk(out):
+    """Fortress parts: stair + transition + wall-straight + wall-corner + wall-straight (turned 90, going +Y), each on its
+    foundation skirt; the ground lies at the skirt bottom. Figures: one on the wall walk, one on the ground."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.render.engine = "BLENDER_WORKBENCH"
+    sc.render.image_settings.file_format = "PNG"
+    sc.view_settings.view_transform = "Standard"
+    sh = sc.display.shading
+    sh.light, sh.color_type, sh.show_cavity, sh.show_shadows = "STUDIO", "TEXTURE", True, True
+    w = bpy.data.worlds.new("w")
+    w.color = (0.55, 0.65, 0.78)
+    sc.world = w
+    long, single = (48.0, 16.0), (16.0, 16.0)
+    for asset, skirt, rot, size, cell in (("rampart-stair", "skirt-wall", 0, long, (0, 0)), ("stair-transition", "skirt-straight1", 0, single, (3, 0)),
+                                          ("wall-straight", "skirt-wall", 0, long, (4, 0)), ("wall-corner", "skirt-corner", 0, single, (7, 0)),
+                                          ("wall-straight", "skirt-wall", 90, long, (7, 1))):
+        put(load(asset), rot, size, cell)
+        put(load(skirt), rot, size, cell)
+    ground = bpy.data.meshes.new("g")
+    ground.from_pydata([(-400, -400, -15.9), (500, -400, -15.9), (500, 500, -15.9), (-400, 500, -15.9)], [], [(0, 1, 2, 3)])
+    ground.materials.append(mat("grass", (0.25, 0.4, 0.15)))
+    sc.collection.objects.link(bpy.data.objects.new("ground", ground))
+    fig = bpy.data.meshes.new("fig")
+    fig.from_pydata([(-0.9, -0.5, 0), (0.9, -0.5, 0), (0.9, 0.5, 0), (-0.9, 0.5, 0), (-0.9, -0.5, 5.2), (0.9, -0.5, 5.2), (0.9, 0.5, 5.2), (-0.9, 0.5, 5.2)],
+                    [], [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    fig.materials.append(mat("fig", (0.9, 0.2, 0.9)))
+    for k, loc in enumerate(((68.0, 8.7, 25.0), (60.0, -8.0, -15.9))):
+        fo = bpy.data.objects.new(f"scale figure 5.2 studs {k}", fig)
+        fo.location = loc
+        sc.collection.objects.link(fo)
+    out.mkdir(parents=True, exist_ok=True)
+    c = (68.0, 22.0, 6.0)
+    render(out / "walk-front.png", (64, -175, 30), (64, 8, 7), 42)
+    render(out / "walk-three-quarter.png", (215, -120, 95), c, 42)
+    render(out / "walk-rear.png", (-15, 165, 85), c, 42)
+    render(out / "walk-top.png", (64, 31, 230), (64, 32, 0), 50)
+
+
 out = REPO / "assets/previews/crownkeep-assembly"
 scene(False, out, (56.0, -6.0, 0.0))
 scene(True, out, (56.0, -6.0, 0.0))
 scene_join(out)
+scene_walk(out)
