@@ -1277,7 +1277,8 @@ local cases: { Case } = {
 					expect(not string.find(text, "EquipmentOwner.new(", 1, true), path .. " builds the owner")
 				end
 			end
-			expect(remotes == 4, "remote count stays 4, got " .. remotes)
+			-- 3 remotes: the weather branch dropped the WeatherChanged remote (WorldGrantRulesCases also asserts 3).
+			expect(remotes == 3, "remote count stays 3, got " .. remotes)
 			expect(count(port, "Port.add(") == 2, "Port.add( exactly twice")
 			local _, subs = string.gsub(port, 'on%("inventory:changed"', "")
 			expect(subs == 1, "one inventory:changed subscription")
