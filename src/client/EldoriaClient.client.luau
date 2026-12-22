@@ -5,6 +5,7 @@
 	(EldoriaCharacterSheet, which also provides the restyled crafting panel, see UI-DESIGN.md U3).
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -90,6 +91,7 @@ local function makePanel(title, anchor, position)
 	panel.BorderSizePixel = 0
 	panel.Visible = false
 	panel.Parent = gui
+	CollectionService:AddTag(panel, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 10)
 	corner.Parent = panel

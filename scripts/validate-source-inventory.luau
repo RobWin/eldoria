@@ -27,6 +27,8 @@ local expected = {
 	"src/client/EldoriaQuests.client.luau",
 	"src/shared/Eldoria/QuestDefs.luau",
 	"src/shared/Eldoria/HitFeedback.luau",
+	"src/shared/Eldoria/MouseAim.luau",
+	"src/client/EldoriaMovement.client.luau",
 	"src/shared/Eldoria/MeleeCombo.luau",
 	"src/shared/Eldoria/MeleeAnimations.luau",
 	"src/shared/Eldoria/MeleePoseData.luau",

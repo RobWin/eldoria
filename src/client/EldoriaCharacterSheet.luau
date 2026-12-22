@@ -24,6 +24,7 @@
 	Studio rendering is UNVERIFIED.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -177,6 +178,7 @@ function CharacterSheet.init(options)
 		size = UDim2.fromOffset(UiLayout.SHEET_WIDTH, UiLayout.SHEET_HEIGHT),
 		zIndex = 5,
 	})
+	CollectionService:AddTag(sheet, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
 	local sheetClose = makeCloseButton(sheet)
 
 	local viewport = Instance.new("ViewportFrame")
@@ -463,6 +465,7 @@ function CharacterSheet.init(options)
 		position = UDim2.new(1, -16, 0.5, -150),
 		zIndex = 5,
 	})
+	CollectionService:AddTag(craft, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
 	local craftClose = makeCloseButton(craft)
 
 	local craftList = Instance.new("ScrollingFrame")

@@ -298,3 +298,4 @@
 - [[BB-066-weather-and-zone-mood-definitions]]
 - [[BB-067-server-weather-service]]
 - [[BB-068-client-weather-and-mood-applier]]
+- [[BB-069-mouse-aim-movement-and-cursor-panels]]
