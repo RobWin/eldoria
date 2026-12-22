@@ -25,6 +25,16 @@ function GroundProbe.terrainAt(x: number, z: number): number?
 	return hit.Position.Y
 end
 
+-- Map survey: the terrain surface with water included, as height and material name; nil without terrain.
+function GroundProbe.surfaceAt(x: number, z: number): (number?, string?)
+	local hit =
+		workspace:Raycast(Vector3.new(x, RAY_START_Y, z), Vector3.new(0, -RAY_LENGTH, 0), terrainParams)
+	if not hit then
+		return nil, nil
+	end
+	return hit.Position.Y, hit.Material.Name
+end
+
 function GroundProbe.firstSolidIsTerrain(x: number, z: number): boolean
 	local hit = workspace:Raycast(Vector3.new(x, RAY_START_Y, z), Vector3.new(0, -RAY_LENGTH, 0), coverParams)
 	return hit ~= nil and hit.Instance == workspace.Terrain

@@ -68,7 +68,7 @@ local cases: { Case } = {
 		run = function(s)
 			local hud = s.read(HUD)
 			assert(has(hud, '"ExpeditionExtractPoints"'), "reads the published points")
-			for _, call in ipairs({ "ExpeditionNav.parse(", "ExpeditionNav.nearest(", "ExpeditionNav.arrow(" }) do
+			for _, call in ipairs({ "ExpeditionNav.parse(", "ExpeditionNav.target(", "ExpeditionNav.arrow(" }) do
 				assert(has(hud, call), call)
 			end
 			assert(has(hud, "Config.EXTRACT_RADIUS_STUDS * 2"), "disc diameter = extraction zone")
@@ -78,6 +78,36 @@ local cases: { Case } = {
 			)
 			assert(has(hud, "CanCollide = false") and has(hud, "CanQuery = false"), "scenery only")
 			assert(has(hud, "task.wait(0.5)"), "twice a second")
+		end,
+	},
+	{
+		name = "expedition nav: a waypoint on an exit picks that exit, otherwise the nearest one",
+		run = function(s)
+			local points = { { x = 10, y = 0, z = 0 }, { x = 100, y = 0, z = 0 } }
+			local point, distance = s.nav.target(points, 0, 0, nil, nil, 12)
+			assert(point == points[1] and distance == 10, "no waypoint: nearest")
+			point, distance = s.nav.target(points, 0, 0, 100, 12, 12)
+			assert(point == points[2] and distance == 100, "on the far exit: distance from the player")
+			point = s.nav.target(points, 0, 0, 100, 13, 12)
+			assert(point == points[1], "beside every exit: nearest")
+			assert(s.nav.target({}, 0, 0, 100, 0, 12) == nil, "no run")
+			assert(s.nav.onPoint(points, 101, 0, 12) == points[2] and s.nav.onPoint(points, 50, 0, 12) == nil)
+		end,
+	},
+	{
+		name = "expedition HUD: follows the map waypoint handed over by the client",
+		run = function(s)
+			local hud = s.read(HUD)
+			assert(has(hud, 'GetAttribute("EldoriaNavWaypoint")'), "reads the hand-over")
+			assert(has(hud, '"EldoriaNavWaypoint",\n'), "re-renders when it changes")
+			assert(has(hud, "ExpeditionNav.target("), "pure selection")
+			assert(not has(hud, "SetAttribute"), "read only")
+			for _, path in ipairs({
+				"src/server/ExpeditionWorld.luau",
+				"src/server/NavigationPartyServer.server.luau",
+			}) do
+				assert(not has(s.read(path), "EldoriaNavWaypoint"), "the server never reads it")
+			end
 		end,
 	},
 }

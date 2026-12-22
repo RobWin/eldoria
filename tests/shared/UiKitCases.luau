@@ -555,7 +555,7 @@ local cases: { Case } = {
 					for _, touch in ipairs({ false, true }) do
 						for _, n in ipairs({ 1, 6 }) do
 							local blocks = l.hud(viewW, n, touch, survival).blocks
-							local names = { "buttons", "needs", "stamina", "hotbar", "nameLabel" }
+							local names = { "buttons", "needs", "stamina", "health", "hotbar", "nameLabel" }
 							for i = 1, #names do
 								for j = i + 1, #names do
 									local x, y = blocks[names[i]], blocks[names[j]]

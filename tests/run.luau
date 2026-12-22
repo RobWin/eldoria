@@ -1891,6 +1891,39 @@ for _, case in ipairs(require("./shared/ExpeditionNavCases")) do
 	})
 end
 
+-- Navigation: map/compass math, mode rules, realm data (pure) plus source guards.
+local navigationSubject = {
+	rules = loadPure("src/shared/Eldoria/NavigationRules.luau", "NavigationRules"),
+	math = loadPure("src/shared/Eldoria/NavigationMath.luau", "NavigationMath"),
+	realm = loadPure("src/shared/Eldoria/NavigationRealm.luau", "NavigationRealm"),
+	party = loadPure("src/shared/Eldoria/NavigationParty.luau", "NavigationParty"),
+	data = loadPure("src/shared/Eldoria/NavRealmData.luau", "NavRealmData"),
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/NavigationCases")) do
+	table.insert(suites, { case = case, subject = navigationSubject })
+end
+
+-- Party configuration (pure data + validation) plus a source guard.
+local partyConfigSubject = {
+	config = loadPure("src/shared/Eldoria/PartyConfig.luau", "PartyConfig"),
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/PartyConfigCases")) do
+	table.insert(suites, { case = case, subject = partyConfigSubject })
+end
+
+-- HUD rules (pure) and layout health block plus source guards.
+local hudSubject = {
+	rules = loadPure("src/shared/Eldoria/HudRules.luau", "HudRules"),
+	layout = uiLayout,
+	outbox = loadPure("src/shared/Eldoria/PingOutbox.luau", "PingOutbox"),
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/HudRulesCases")) do
+	table.insert(suites, { case = case, subject = hudSubject })
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case

@@ -62,6 +62,7 @@ Status: **prepared, NOT yet run.** Nothing of this has run in Studio. The expect
 - Hub place `88476492267325` and Humans realm place `75514499572181` (universe `10791440766`), both synced with Rojo from this branch. [DEVELOPMENT.md](DEVELOPMENT.md) asks for a `servePlaceIds` allowlist before live sync; `default.project.json` has none yet.
 - Both saved to the cloud. A teleport loads the cloud version of the target place, not the open Studio file, so expect to need File > Publish to Roblox. Publishing is Robert's decision. Nothing in the repo publishes. [DEPLOYMENT.md](DEPLOYMENT.md) says never to publish unfinished changes to production, so decide first that these places are not live for players.
 - The hub has `RealmGate` parts with a prompt. The Humans realm has `LootContainer`, `ExtractionPoint` (`Kind = "Free"`) and `SpawnZone` markers.
+- Experience Settings > Security > "Allow Mesh / Image APIs". Without it, published places show the map terrain only as a coarse 32 x 32 mosaic.
 - Game Settings > Security > Studio access to API services: probably needed for the profile load and MemoryStore. With it, Studio can read the universe's real DataStores (saves are OFF). Use a test account.
 
 ### Steps
@@ -77,6 +78,10 @@ Status: **prepared, NOT yet run.** Nothing of this has run in Studio. The expect
 | 7 | With only the starter kit carried and nothing worn, hold the gate prompt "Enter (solo)" for 1 s. Put everything else into the settlement chest first. | You travel to an own Humans realm server. Without a race: "Choose your race in front of the gate first". |
 | 8 | Arrive. Note the server output. | You stand on dry terrain at one of up to 20 starts, with the chosen race, and a run starts. No enemy within 60 studs. One line `[RealmLayout] N starts, N camps (N boss), N extraction points, N problems in N s`, plus one warning per problem. Record the line and all warnings. |
 | 9 | Look at the HUD and turn the camera. | Arrow and distance to the nearest extraction point, a light beam with a disc there, and the run time (60:00). The arrow updates every 0.5 s. The arrow shows the nearest exit by straight line, so water may be in between; then use another way or report the start. |
+| 9a | Open the map with M, close it, open it with Tab. Note the server output line `[NavigationSurvey] ...` and any warning about an extraction point outside the map. | The cursor is free while the map is open. The terrain appears (parchment first if the survey is still running). Every extraction point of the run is a ring labelled "Exit" inside the map. |
+| 9b | Left click on an exit that is not the nearest one, close the map, turn the camera. In Normal mode also look at the compass. | The compass shows the waypoint dot (Normal only) and distance; the HUD arrow, distance, beam and disc now show that exit. No second beam when `EldoriaNavBeam` is on. |
+| 9c | Open the map, right click (or "Clear waypoint"), close it. | The HUD goes back to the nearest exit. |
+| 9d | Check for overlaps at the top of the screen while a notification shows: compass, notification, run panel; and the progress of "Abort run" / extraction. | Record what covers what. Notifications can cover the compass while shown; the run panel stays readable. |
 | 10 | Walk to a camp (enemies appear within 350 studs). Find a boss camp. Fight. | Up to 4 enemies per camp. A boss has an outline and a health bar (Bandit Captain, Goblin Warlord or Grave Knight) and drops a weapon when killed. A killed enemy does not come back for 600 s. |
 | 11 | Open a chest at a camp (hold 0.8 s). | A chest stands at the guarded containers. It opens even while guards live, and refills after 180 s. |
 | 12 | With at least one looted item, follow the arrow to an extraction point. Use "Extract" (hold 0.5 s) and stay within 12 studs for 5 s. | "Extracting: stay inside the zone". After 5 s the loot goes to the settlement chest (not saved). Leaving the zone cancels it. With nothing looted you get "Extraction cancelled: you have nothing to extract yet" after the 5 s; use "Abort run" to leave. |
@@ -90,7 +95,7 @@ This works for everything except travel: start, camps, chests, HUD and extractio
 
 ### Known gaps
 
-- Extraction points are not on a 2D map yet; that map is not in the repo.
+- The Humans map extents (8000 studs from the origin) are assumed; record the `[NavigationSurvey]` line so they can be corrected.
 - Saves are off. Leaving the game or a server crash loses the chest content.
 - The layout was tested against fake terrain only. Check that starts, camps and extraction points are reachable. To move them, run `tools/studio/realm-layout-bake.luau` in the realm place in Edit mode and move the markers in `workspace.RunLayout`.
 - Record commit, date, Studio build, steps run, output lines and deviations, as in "Record" above.

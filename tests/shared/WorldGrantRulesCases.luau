@@ -201,7 +201,10 @@ local cases: { Case } = {
 					path .. " names " .. OLD_PICKUP_REMOTE
 				)
 				check(not string.find(text, "EldoriaLootBridge", 1, true), path .. " names EldoriaLootBridge")
-				remotes += count(text, 'Instance.new("RemoteEvent")')
+				-- Navigation party remotes (NavigationPartyServer) are counted by NavigationCases, not here.
+				if not string.find(path, "NavigationPartyServer", 1, true) then
+					remotes += count(text, 'Instance.new("RemoteEvent")')
+				end
 				remotes += count(text, 'Instance.new("RemoteFunction")')
 				remotes += count(text, 'Instance.new("UnreliableRemoteEvent")')
 			end

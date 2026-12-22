@@ -16,7 +16,7 @@ This is a partially managed Rojo workflow, aligned with Roblox's current guidanc
 - **ServerScriptService**: inventory, harvesting, crafting, equipment, combat, enemies, race selection, loot, pickups, day/night, and persistence.
 - **ReplicatedStorage.Eldoria**: shared item/race definitions and creature factory; remotes currently live in the Studio place snapshot.
 - **ServerStorage**: art direction and server-side visual asset access.
-- **StarterPlayerScripts**: inventory/crafting UI, race selection, and weather presentation.
+- **StarterPlayerScripts**: inventory/crafting UI, race selection, weather presentation, and the map screen with compass ([NAVIGATION-DESIGN](NAVIGATION-DESIGN.md); sandbox and Humans realm; the server surveys the terrain picture at run time).
 - **Workspace**: Greenvale environment and POIs in Studio; not yet managed by Rojo.
 
 ## Boundaries and risks

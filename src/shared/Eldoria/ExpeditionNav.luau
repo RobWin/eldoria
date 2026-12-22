@@ -44,6 +44,31 @@ function ExpeditionNav.nearest(points: { Point }, x: number, z: number): (Point?
 	return best, distance
 end
 
+-- The exit a map waypoint sits on (nearest one within radius), or nil.
+function ExpeditionNav.onPoint(points: { Point }, x: number, z: number, radius: number): Point?
+	local point, distance = ExpeditionNav.nearest(points, x, z)
+	return if distance <= radius then point else nil
+end
+
+-- The exit the run HUD shows and its distance from (x, z): the one under the waypoint, else the nearest.
+function ExpeditionNav.target(
+	points: { Point },
+	x: number,
+	z: number,
+	waypointX: number?,
+	waypointZ: number?,
+	radius: number
+): (Point?, number)
+	if waypointX ~= nil and waypointZ ~= nil then
+		local point = ExpeditionNav.onPoint(points, waypointX, waypointZ, radius)
+		if point ~= nil then
+			local dx, dz = point.x - x, point.z - z
+			return point, math.sqrt(dx * dx + dz * dz)
+		end
+	end
+	return ExpeditionNav.nearest(points, x, z)
+end
+
 -- The glyph pointing to the offset (dx, dz) for a camera that looks along (lookX, lookZ).
 function ExpeditionNav.arrow(dx: number, dz: number, lookX: number, lookZ: number): string
 	local ahead = dx * lookX + dz * lookZ

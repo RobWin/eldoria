@@ -2,8 +2,8 @@
 	Eldoria – expedition HUD for the gated extraction-run TEST slice (EXPEDITION-DESIGN 5a, interim,
 	non-durable). Client presentation only and READ-ONLY: it reads the player attributes the server
 	publishes (ExpeditionState, ExpeditionEndsAt, ExpeditionChannelEndsAt, ExpeditionExtractPoints;
-	deadlines are server time) and fires no remote. The nearest extraction point gets an arrow and a
-	local beam with a disc of the zone's size (client parts, so streaming cannot remove them). No
+	deadlines are server time) and fires no remote. The nearest extraction point, or the one under the
+	map waypoint, gets an arrow and a local beam with a disc of the zone's size (client parts, so streaming cannot remove them). No
 	attribute means no run, and then nothing is shown. The result of a run reaches the player through
 	the existing notifications. Runtime behaviour and layout are UNVERIFIED in Studio.
 ]]
@@ -40,14 +40,24 @@ local function decode(json)
 	return HttpService:JSONDecode(json)
 end
 
--- The nearest published extraction point, its horizontal studs and the arrow towards it, or nil.
+-- The exit under the map waypoint (handed over by EldoriaNavigation as a client-only attribute), else the
+-- nearest published extraction point; with its horizontal studs and the arrow towards it, or nil.
 local function waypoint()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if root == nil then
 		return nil
 	end
 	local points = ExpeditionNav.parse(player:GetAttribute("ExpeditionExtractPoints"), decode)
-	local point, distance = ExpeditionNav.nearest(points, root.Position.X, root.Position.Z)
+	local marked = player:GetAttribute("EldoriaNavWaypoint") -- Vector2(x, z) or nil
+	local onMap = typeof(marked) == "Vector2"
+	local point, distance = ExpeditionNav.target(
+		points,
+		root.Position.X,
+		root.Position.Z,
+		if onMap then marked.X else nil,
+		if onMap then marked.Y else nil,
+		Config.EXTRACT_RADIUS_STUDS
+	)
 	if point == nil then
 		return nil
 	end
@@ -159,6 +169,7 @@ for _, name in ipairs({
 	"ExpeditionEndsAt",
 	"ExpeditionChannelEndsAt",
 	"ExpeditionExtractPoints",
+	"EldoriaNavWaypoint",
 }) do
 	player:GetAttributeChangedSignal(name):Connect(render)
 end

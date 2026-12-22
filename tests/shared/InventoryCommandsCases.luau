@@ -1266,7 +1266,9 @@ local cases: { Case } = {
 			local remotes = 0
 			for _, path in ipairs(s.listAll("src")) do
 				local text = s.read(path)
-				remotes += count(text, 'Instance.new("RemoteEvent")')
+				if not string.find(path, "NavigationPartyServer", 1, true) then -- counted by NavigationCases
+					remotes += count(text, 'Instance.new("RemoteEvent")')
+				end
 				remotes += count(text, 'Instance.new("RemoteFunction")')
 				remotes += count(text, 'Instance.new("UnreliableRemoteEvent")')
 				if
