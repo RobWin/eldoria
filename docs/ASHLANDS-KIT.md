@@ -47,7 +47,7 @@ Priority 1 = first slice (built), 2 = next, 3 = later. Ids are final; all start 
 | 1 | `env-ashlands-lava-crust-rock` | crust plates with lava-crack network (baked glowing cracks) | built, LOD0-2 |
 | 1 | `env-ashlands-bone-spike-fence` | 16-stud fence segment, snaps end to end | built, LOD0-2 |
 | 2 | war-gate modules: gate-span variants (closed portcullis, broken), corner tower, palisade corner/end piece, stair/ramp to the wall walk | | not built |
-| 2 | `env-ashlands-lava-bank` (16-stud river segment) and `env-ashlands-volcano-rim` (48-stud crater-rim wall segment, a straight chaining piece, **not** a full cone landmark) | built 2026-12-21, LOD0-2, snap length and seams unchecked in Studio, no advisor pass yet | partly built; the full volcano cone landmark and curved/corner rim pieces are still open |
+| 2 | `env-ashlands-lava-bank` (16-stud river segment) and `env-ashlands-volcano-rim` (48-stud crater-rim wall segment, a straight chaining piece, **not** a full cone landmark) | built 2026-12-21, LOD0-2, snap length and seams unchecked in Studio, no advisor pass yet | partly built; curved/corner rim pieces are still open (the cone landmark is its own id, see the volcano section) |
 | 2 | `env-ashlands-war-drum`, `-banner-post`, `-hide-tent`: orc dwelling scatter pieces (old ENV-406..408 exist as the earlier kit) | built 2026-12-21 after the first slice, LOD0-2, not yet through a second Acceptance review | built |
 | 3 | cave mouth / underground fortress entrance, dragon-cave entrance, obsidian bridge, hand-made landmark LODs | | not built |
 
@@ -139,6 +139,10 @@ Findings from the Roblox creator docs and staff DevForum posts. Official pages a
 
 **Plan for the later emissive step (not done):** add a fourth sheet map (`ashlands-trim-emissive.png`, grayscale, mask only on the `lava crust` and `ember orange` cells, free cells remain), export it as a glTF emissive texture, and in the Ashlands Studio import test (see [ASHLANDS-STUDIO-IMPORT-TEST.md](ASHLANDS-STUDIO-IMPORT-TEST.md), items 10 and 15) check whether the importer builds an `EmissiveMaskContent`; if not, set mask, strength and tint by hand on the SurfaceAppearance in the test place. Until then the ember look stays baked as colour.
 
+## Volcano cone landmark (2026-12-22)
+
+`env-ashlands-volcano-cone`: about 117 x 116 x 60 studs (x, depth, height), ROOT at the corner of an 8 x 8 cell footprint. Nine modules, each under 64 studs: four base quadrants (z 0 to 8.96 m), four rim quadrants (from 8.96 m) and a lava lake disc. All quadrants sample one function of (column, height), so LOD0 seams share vertex positions. LOD0 2352 triangles, LOD1 824, LOD2 566; no merged far proxy. Collision: convex hulls per four columns and height band, plus the lake, so the crater stays open. Built, `prepare` exit 0, validator ok, `node --test` 5/5; Cycles previews reviewed. Limits: the lava gully is a straight line on the front; ash patches appear where up-facing faces switch to the ash cell; LOD seams between neighbouring modules of different LOD levels can step; walkability, seams and the look in Studio are unchecked; glow is baked colour; not uploaded.
+
 ## Missing for the orc camp (status 2026-12-21)
 
 Built and uploaded: war gate, hide tent, war drum, banner post, bone-spike fence, obsidian spire and shards, basalt columns, ash boulder, lava-crust rock, dead trees. Lava bank and volcano rim are built but not uploaded yet. Still missing for a believable camp:
@@ -146,7 +150,7 @@ Built and uploaded: war gate, hide tent, war drum, banner post, bone-spike fence
 - **Palisade end and corner pieces**, a **corner tower** and **gate-span variants** (closed portcullis, broken), and a wall **stair/ramp** (already in the priority-2 row above).
 - **Main tent / longhouse with a walkable interior and loot spots**: the hide tent is a visual cone, not enterable (the extraction design wants enterable buildings, see the project notes); this needs a modular interior kit and a separate collision plan.
 - **Forge / smithy** (anvil, bellows, quench trough), **prisoner cage**, **pyre** (scheduled for a later emissive pass), plus smaller dressing: weapon racks, hide racks, crates and barrels, torches and braziers as standalone props, ground-cover (ash and bone patches).
-- The full **volcano cone** landmark and curved/corner rim pieces.
+- Curved/corner rim pieces. The **volcano cone** is built (see below), not uploaded.
 
 ## Remaining / owner decisions needed
 

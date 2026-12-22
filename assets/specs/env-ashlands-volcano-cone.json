@@ -1,0 +1,596 @@
+{
+  "id": "env-ashlands-volcano-cone",
+  "category": "environment",
+  "description": "Ashlands volcano cone: a 16 m (about 57 studs) high, 33 m wide crater cone of basalt with a lava-crust gully and ember stream on the front, a jagged ash-topped crater rim and a lava lake inside; nine modules (four base quadrants, four rim quadrants, one lake), each under 64 studs.",
+  "maxTriangles": 27000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 9 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    116.631,
+    115.792,
+    59.999
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). Studio default GLB import reads 1 file unit as 1 stud: 1 unit = 1 stud confirmed once for default GLB import, see docs/GREENVALE-STUDIO-IMPORT-TEST.md (one test, one asset family); not yet repeated for Ashlands.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ROOT at the minimum corner of the 8 x 8 cell footprint; base modules at z = 0, rim and lake modules at z = 8.96 m",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "base-ne",
+      "role": "structure",
+      "triangles": 308,
+      "cell_origin_m": [
+        17.92,
+        17.92,
+        0.0
+      ],
+      "cell_modules": [
+        4,
+        4,
+        2
+      ],
+      "materials": [
+        "Ashlands | trim sheet"
+      ],
+      "note": "quadrant shell of the volcano cone",
+      "extentStuds": [
+        58.89,
+        59.73,
+        32.0
+      ]
+    },
+    {
+      "name": "rim-ne",
+      "role": "structure",
+      "triangles": 256,
+      "cell_origin_m": [
+        17.92,
+        17.92,
+        8.96
+      ],
+      "cell_modules": [
+        4,
+        4,
+        2
+      ],
+      "materials": [
+        "Ashlands | trim sheet"
+      ],
+      "note": "quadrant shell of the volcano cone with the jagged crater rim",
+      "extentStuds": [
+        33.83,
+        34.13,
+        27.75
+      ]
+    },
+    {
+      "name": "base-nw",
+      "role": "structure",
+      "triangles": 308,
+      "cell_origin_m": [
+        0.0,
+        17.92,
+        0.0
+      ],
+      "cell_modules": [
+        4,
+        4,
+        2
+      ],
+      "materials": [
+        "Ashlands | trim sheet"
+      ],
+      "note": "quadrant shell of the volcano cone",
+      "extentStuds": [
+        57.74,
+        59.73,
+        32.0
+      ]
+    },
+    {
+      "name": "rim-nw",
+      "role": "structure",
+      "triangles": 256,
+      "cell_origin_m": [
+        0.0,
+        17.92,
+        8.96
+      ],
+      "cell_modules": [
+        4,
+        4,
+        2
+      ],
+      "materials": [
+        "Ashlands | trim sheet"
+      ],
+      "note": "quadrant shell of the volcano cone with the jagged crater rim",
+      "extentStuds": [
+        33.51,
+        34.13,
+        27.97
+      ]
+    },
+    {
+      "name": "base-sw",
+      "role": "structure",
+      "triangles": 308,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        4,
+        4,
+        2
+      ],
+      "materials": [
+        "Ashlands | trim sheet"
+      ],
+      "note": "quadrant shell of the volcano cone",
+      "extentStuds": [
+        56.17,
+        55.15,
+        32.0
+      ]
+    },
+    {
+      "name": "rim-sw",
+      "role": "structure",
+      "triangles": 256,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        8.96
+      ],
+      "cell_modules": [
+        4,
+        4,
+        2
+      ],
+      "materials": [
+        "Ashlands | trim sheet"
+      ],
+      "note": "quadrant shell of the volcano cone with the jagged crater rim",
+      "extentStuds": [
+        32.81,
+        32.75,
+        28.0
+      ]
+    },
+    {
+      "name": "base-se",
+      "role": "structure",
+      "triangles": 308,
+      "cell_origin_m": [
+        17.92,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        4,
+        4,
+        2
+      ],
+      "materials": [
+        "Ashlands | trim sheet"
+      ],
+      "note": "quadrant shell of the volcano cone",
+      "extentStuds": [
+        55.91,
+        56.06,
+        32.0
+      ]
+    },
+    {
+      "name": "rim-se",
+      "role": "structure",
+      "triangles": 256,
+      "cell_origin_m": [
+        17.92,
+        0.0,
+        8.96
+      ],
+      "cell_modules": [
+        4,
+        4,
+        2
+      ],
+      "materials": [
+        "Ashlands | trim sheet"
+      ],
+      "note": "quadrant shell of the volcano cone with the jagged crater rim",
+      "extentStuds": [
+        33.34,
+        32.69,
+        27.84
+      ]
+    },
+    {
+      "name": "crater-lake",
+      "role": "structure",
+      "triangles": 96,
+      "cell_origin_m": [
+        8.96,
+        8.96,
+        8.96
+      ],
+      "cell_modules": [
+        4,
+        4,
+        1
+      ],
+      "materials": [
+        "Ashlands | trim sheet"
+      ],
+      "note": "lava lake disc inside the crater (baked colour, not emissive)",
+      "extentStuds": [
+        39.14,
+        39.14,
+        1.43
+      ]
+    }
+  ],
+  "lods": {
+    "lod1": {
+      "triangles": 824,
+      "export": "assets/export/env-ashlands-volcano-cone-lod1.glb"
+    },
+    "lod2": {
+      "triangles": 566,
+      "export": "assets/export/env-ashlands-volcano-cone-lod2.glb"
+    }
+  },
+  "collision": {
+    "export": "assets/export/env-ashlands-volcano-cone-collision.glb",
+    "proxies": [
+      {
+        "name": "COL base-ne 0-0",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 36
+      },
+      {
+        "name": "COL base-ne 4-0",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 30
+      },
+      {
+        "name": "COL base-ne 8-0",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 30
+      },
+      {
+        "name": "COL base-ne 0-50",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 30
+      },
+      {
+        "name": "COL base-ne 4-50",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 28
+      },
+      {
+        "name": "COL base-ne 8-50",
+        "module": "base-ne",
+        "fidelity": "Hull",
+        "triangles": 28
+      },
+      {
+        "name": "COL rim-ne 0-89",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 24
+      },
+      {
+        "name": "COL rim-ne 4-89",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 26
+      },
+      {
+        "name": "COL rim-ne 8-89",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 28
+      },
+      {
+        "name": "COL rim-ne 0-124",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 24
+      },
+      {
+        "name": "COL rim-ne 4-124",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 26
+      },
+      {
+        "name": "COL rim-ne 8-124",
+        "module": "rim-ne",
+        "fidelity": "Hull",
+        "triangles": 28
+      },
+      {
+        "name": "COL base-nw 12-0",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 34
+      },
+      {
+        "name": "COL base-nw 16-0",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 28
+      },
+      {
+        "name": "COL base-nw 20-0",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 26
+      },
+      {
+        "name": "COL base-nw 12-50",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 24
+      },
+      {
+        "name": "COL base-nw 16-50",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 22
+      },
+      {
+        "name": "COL base-nw 20-50",
+        "module": "base-nw",
+        "fidelity": "Hull",
+        "triangles": 28
+      },
+      {
+        "name": "COL rim-nw 12-89",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 24
+      },
+      {
+        "name": "COL rim-nw 16-89",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 30
+      },
+      {
+        "name": "COL rim-nw 20-89",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 32
+      },
+      {
+        "name": "COL rim-nw 12-124",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 30
+      },
+      {
+        "name": "COL rim-nw 16-124",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 36
+      },
+      {
+        "name": "COL rim-nw 20-124",
+        "module": "rim-nw",
+        "fidelity": "Hull",
+        "triangles": 26
+      },
+      {
+        "name": "COL base-sw 24-0",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 30
+      },
+      {
+        "name": "COL base-sw 28-0",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 32
+      },
+      {
+        "name": "COL base-sw 32-0",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 34
+      },
+      {
+        "name": "COL base-sw 24-50",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 26
+      },
+      {
+        "name": "COL base-sw 28-50",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 30
+      },
+      {
+        "name": "COL base-sw 32-50",
+        "module": "base-sw",
+        "fidelity": "Hull",
+        "triangles": 26
+      },
+      {
+        "name": "COL rim-sw 24-89",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 28
+      },
+      {
+        "name": "COL rim-sw 28-89",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 26
+      },
+      {
+        "name": "COL rim-sw 32-89",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 30
+      },
+      {
+        "name": "COL rim-sw 24-124",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 26
+      },
+      {
+        "name": "COL rim-sw 28-124",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 26
+      },
+      {
+        "name": "COL rim-sw 32-124",
+        "module": "rim-sw",
+        "fidelity": "Hull",
+        "triangles": 26
+      },
+      {
+        "name": "COL base-se 36-0",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 30
+      },
+      {
+        "name": "COL base-se 40-0",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 34
+      },
+      {
+        "name": "COL base-se 44-0",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 34
+      },
+      {
+        "name": "COL base-se 36-50",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 28
+      },
+      {
+        "name": "COL base-se 40-50",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 30
+      },
+      {
+        "name": "COL base-se 44-50",
+        "module": "base-se",
+        "fidelity": "Hull",
+        "triangles": 28
+      },
+      {
+        "name": "COL rim-se 36-89",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 30
+      },
+      {
+        "name": "COL rim-se 40-89",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 36
+      },
+      {
+        "name": "COL rim-se 44-89",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 28
+      },
+      {
+        "name": "COL rim-se 36-124",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 34
+      },
+      {
+        "name": "COL rim-se 40-124",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 26
+      },
+      {
+        "name": "COL rim-se 44-124",
+        "module": "rim-se",
+        "fidelity": "Hull",
+        "triangles": 30
+      },
+      {
+        "name": "COL lake floor",
+        "module": "crater-lake",
+        "fidelity": "Hull",
+        "triangles": 92
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Ashlands | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "ashlands-trim (1024x1024, 4x4 cells of 256 px, 240 px periodic core + 8 px wrapped gutter; 12 cells used)",
+    "files": [
+      "assets/textures/ashlands/ashlands-trim-albedo.png",
+      "assets/textures/ashlands/ashlands-trim-normal.png",
+      "assets/textures/ashlands/ashlands-trim-roughness.png"
+    ],
+    "cells": [
+      "basalt",
+      "basalt dark",
+      "basalt blocks",
+      "ash grey",
+      "ash light",
+      "lava crust",
+      "ember orange",
+      "iron",
+      "bone",
+      "obsidian",
+      "char wood",
+      "red cloth"
+    ],
+    "uvPeriodStuds": 16.0,
+    "texelsPerStud": 15.0,
+    "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
+    "dustSwitchedFaces": {
+      "lod0": 22,
+      "lod1": 12,
+      "lod2": 4
+    },
+    "provenance": "procedural: generated by tools/gen/ashlands_trim.py (reusing tools/gen/gv_trim.py helpers) from fixed seeds (numpy FFT noise, Voronoi, analytic patterns); no photo, scan, external image, generative service, concept board or Eldoria Design Pack content was read or derived",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; SurfaceAppearance, seams and collision unverified in Studio"
+  },
+  "source": "assets/source/env-ashlands-volcano-cone.blend",
+  "generator": "tools/gen/ashlands_kit.py (build_volcano_cone)",
+  "provenance": "procedural (generated from code in tools/gen/ashlands_kit.py on tools/gen/common.py and tools/gen/gv_lib.py; no third-party meshes, textures or generative services; nothing derived from .local/concept boards or the Eldoria Design Pack)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py, tools/gen/gv_lib.py and tools/gen/gv_trim.py (read-only reuse); no external asset, texture or dependency added; trim sheet generated by tools/gen/ashlands_trim.py",
+  "approval": "candidate - blockout quality; not uploaded, not imported, not checked in Roblox Studio",
+  "notes": "Static blockout on the Ashlands trim sheet. Lava and crater glow are baked colour (no emissive). Collision: convex hulls per four columns and height band, plus one for the lake; walkability is not checked in Studio. LOD1/LOD2 are coarser samples of the same function per module (no merged far proxy).",
+  "world": "ashlands",
+  "glowStatus": "open: ember look is baked as colour in the trim sheet (cells 'lava crust' and 'ember orange'); emissive (SurfaceAppearance EmissiveMask / Neon) is a later step; Roblox docs researched 2026-12-21, findings in docs/ASHLANDS-KIT.md; build after the Studio import test"
+}
