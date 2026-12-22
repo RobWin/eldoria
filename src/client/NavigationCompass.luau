@@ -3,7 +3,8 @@
 	A fixed pool of tick/label frames is created once; update() only repositions them (no Instance or
 	table creation per call). The waypoint dot is clamped to the bar edge and dimmed when it lies
 	outside the +-HALF_FOV window. There is never distance text on the bar.
-	API: create(parent, NavigationMath, UiTheme) -> { setVisible, update(heading, bearingOrNil, showDot), destroy }
+	API: create(parent, NavigationMath, UiTheme, { NavigationParty, NavigationShapes }) ->
+	{ setVisible, update(heading, bearingOrNil, showDot), setPings(heading, bearingsBySlot), setDistance, destroy }
 ]]
 
 local HALF_FOV = 90
@@ -18,7 +19,7 @@ local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
 
-function Compass.create(parent: Instance, NavigationMath, UiTheme)
+function Compass.create(parent: Instance, NavigationMath, UiTheme, deps)
 	local palette = UiTheme.palette
 
 	local root = Instance.new("Frame")
@@ -114,6 +115,15 @@ function Compass.create(parent: Instance, NavigationMath, UiTheme)
 	corner.CornerRadius = UDim.new(1, 0)
 	corner.Parent = dot
 
+	-- Party ping dots (pooled, one per slot, same shape/colour as the sender's identity).
+	local pingDots = {}
+	for slot = 1, 4 do
+		local dotShape = deps.NavigationShapes.create(root, deps.NavigationParty.APPEARANCES[slot], 9)
+		dotShape.ZIndex = 3
+		pingDots[slot] = dotShape
+	end
+	local lastPings = { -1, -1, -1, -1 }
+
 	local tickBuffer = {}
 	local self = {}
 	local lastHeading = -1
@@ -134,6 +144,24 @@ function Compass.create(parent: Instance, NavigationMath, UiTheme)
 			lastDistance = rounded
 			distanceLabel.Text = rounded .. " studs"
 			distanceLabel.Visible = true
+		end
+	end
+
+	-- bearings[slot] = degrees or nil. Cheap: 4 slots, positions only, no allocation.
+	function self.setPings(heading: number, bearings)
+		for slot = 1, 4 do
+			local b = bearings[slot]
+			local key = if b == nil then -1 else b + heading * 1000
+			if key ~= lastPings[slot] then
+				lastPings[slot] = key
+				if b == nil then
+					pingDots[slot].Visible = false
+				else
+					local _, offset = NavigationMath.compassOffset(heading, b, HALF_FOV)
+					pingDots[slot].Position = UDim2.fromScale(0.5 + offset * 0.5, 0.5)
+					pingDots[slot].Visible = true
+				end
+			end
 		end
 	end
 

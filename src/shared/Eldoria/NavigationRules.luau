@@ -17,6 +17,8 @@ export type Rules = {
 	compassWaypointDot: boolean,
 	beamAllowed: boolean,
 	distanceAllowed: boolean,
+	mapShowsTeammates: boolean, -- server-sent teammate positions on the map
+	partyPingOnCompass: boolean, -- party ping dots on the compass bar
 }
 
 export type Settings = { distance: boolean?, beam: boolean? }
@@ -39,6 +41,8 @@ local MODES: { [string]: Rules } = {
 		compassWaypointDot = true,
 		beamAllowed = true,
 		distanceAllowed = true, -- owner 2026-12-22 (revised): distance readout in every mode
+		mapShowsTeammates = true,
+		partyPingOnCompass = true,
 	},
 	hardcore = {
 		mapStyle = "paper",
@@ -51,6 +55,8 @@ local MODES: { [string]: Rules } = {
 		compassWaypointDot = false,
 		beamAllowed = false,
 		distanceAllowed = true, -- owner 2026-12-22 (revised): distance readout in every mode
+		mapShowsTeammates = false,
+		partyPingOnCompass = false,
 	},
 }
 

@@ -401,13 +401,160 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "nav party: lowest free slot, stable while others leave, full party rejected, appearances unique",
+		run = function(s)
+			local P = s.party
+			local st = P.new()
+			assert(
+				P.join(st, "a", 10) == 1 and P.join(st, "a", 11) == 2 and P.join(st, "a", 12) == 3,
+				"slots 1..3"
+			)
+			P.leave(st, 11)
+			assert(st.slotOfUser[12] == 3, "slot of a remaining member does not change")
+			assert(P.join(st, "a", 13) == 2, "lowest free slot reused")
+			assert(P.join(st, "a", 14) == 4, "fourth member")
+			assert(P.join(st, "a", 15) == nil, "party is full")
+			assert(
+				P.join(st, "", 16) == nil
+					and P.join(st, 5, 16) == nil
+					and P.join(st, string.rep("x", 65), 16) == nil,
+				"bad party ids"
+			)
+			assert(P.join(st, "b", 10) == 1 and st.members.a[1] == nil, "moving parties leaves the old one")
+			local seenColor, seenSymbol = {}, {}
+			for _, a in ipairs(P.APPEARANCES) do
+				local key = table.concat(a.color, ",")
+				assert(not seenColor[key] and not seenSymbol[a.symbol], "unique colour and symbol")
+				seenColor[key], seenSymbol[a.symbol] = true, true
+			end
+			assert(
+				#P.APPEARANCES == 4 and P.appearance(5) == nil and P.appearance("1") == nil,
+				"appearance lookup"
+			)
+		end,
+	},
+	{
+		name = "nav party: ping validation, party membership, rate limit with a fake clock, one ping per slot",
+		run = function(s)
+			local P = s.party
+			local v = s.math.validateWaypoint
+			local st = P.new()
+			P.join(st, "a", 1)
+			P.join(st, "a", 2)
+			P.join(st, "solo-outside", 3)
+			P.leave(st, 3)
+			local r: any, why: any = P.ping(st, 3, 0, 0, EXT, v, 0)
+			assert(r == nil and tostring(why) == "no_party", "not in a party")
+			r, why = P.ping(st, 1, 0 / 0, 0, EXT, v, 100)
+			assert(r == nil and tostring(why) == "not_finite", "nan rejected")
+			r, why = P.ping(st, 1, 0, 0, EXT, v, 100.5)
+			assert(
+				r == nil and tostring(why) == "rate_limited",
+				"a rejected message still counts for the rate limit"
+			)
+			r, why = P.ping(st, 1, "5", 0, EXT, v, 110)
+			assert(r == nil and tostring(why) == "bad_type", "string rejected")
+			r, why = P.ping(st, 1, 9999, 0, EXT, v, 120)
+			assert(r == nil and tostring(why) == "out_of_bounds", "out of bounds rejected")
+			r = P.ping(st, 1, 10, 20, EXT, v, 130)
+			assert(r ~= nil and r.slot == 1 and r.x == 10 and r.z == 20, "valid ping")
+			assert(
+				#r.recipients == 2 and r.recipients[1] == 1 and r.recipients[2] == 2,
+				"recipients are the party in slot order"
+			)
+			r, why = P.ping(st, 1, 11, 21, EXT, v, 131)
+			assert(r == nil and tostring(why) == "rate_limited", "inside the interval")
+			r = P.ping(st, 1, 11, 21, EXT, v, 132.1)
+			assert(
+				r ~= nil and st.pings.a[1].x == 11,
+				"after the interval; replaces the old ping (one per slot)"
+			)
+			local n = 0
+			for _ in pairs(st.pings.a) do
+				n += 1
+			end
+			assert(n == 1, "one live ping per slot")
+			r, why = P.clear(st, 1, 132.2)
+			assert(r == nil and tostring(why) == "rate_limited", "clear shares the rate limit")
+			r = P.clear(st, 1, 140)
+			assert(r ~= nil and st.pings.a == nil, "clear removes the ping")
+		end,
+	},
+	{
+		name = "nav party: pings expire, members leaving take their ping, loop condition follows membership",
+		run = function(s)
+			local P = s.party
+			local v = s.math.validateWaypoint
+			local st = P.new({ pingLifetime = 60 })
+			assert(not P.hasMembers(st), "empty")
+			P.join(st, "a", 1)
+			P.join(st, "a", 2)
+			assert(P.hasMembers(st), "has members")
+			P.ping(st, 1, 1, 1, EXT, v, 0)
+			P.ping(st, 2, 2, 2, EXT, v, 0)
+			assert(#P.expire(st, 59) == 0, "not yet")
+			local gone = P.expire(st, 60)
+			assert(#gone == 2 and gone[1].partyId == "a", "both expired")
+			P.ping(st, 1, 1, 1, EXT, v, 100)
+			local partyId, slot = P.leave(st, 1)
+			assert(partyId == "a" and slot == 1 and st.pings.a == nil, "leaving removes the ping")
+			assert(P.join(st, "a", 9) == 1, "slot free again")
+			P.leave(st, 2)
+			P.leave(st, 9)
+			assert(
+				not P.hasMembers(st) and next(st.partyOfUser) == nil and next(st.lastAction) == nil,
+				"fully cleaned up"
+			)
+		end,
+	},
+	{
+		name = "nav party: teammate positions only when the rules allow; Hardcore and unknown rules send none",
+		run = function(s)
+			local P = s.party
+			local st = P.new()
+			P.join(st, "a", 1)
+			P.join(st, "a", 2)
+			local positions = { [1] = { x = 1, z = 2 }, [2] = { x = 3, z = 4 } }
+			local normal = P.teamSnapshot(st, "a", positions, s.rules.forMode("normal"))
+			assert(
+				normal ~= nil and #normal == 2 and normal[2].slot == 2 and normal[2].x == 3,
+				"normal sends positions"
+			)
+			assert(
+				P.teamSnapshot(st, "a", positions, s.rules.forMode("hardcore")) == nil,
+				"hardcore: no positions"
+			)
+			assert(P.teamSnapshot(st, "a", positions, nil) == nil, "nil rules fail closed")
+			assert(P.teamSnapshot(st, "a", positions, {}) == nil, "empty rules fail closed")
+			assert(
+				P.teamSnapshot(st, "a", positions, { mapShowsTeammates = "yes" }) == nil,
+				"only true allows"
+			)
+			local partial = P.teamSnapshot(
+				st,
+				"a",
+				{ [1] = { x = 0 / 0, z = 1 }, [2] = positions[2] },
+				s.rules.forMode("normal")
+			)
+			assert(partial ~= nil and #partial == 1 and partial[1].slot == 2, "nan positions dropped")
+			local roster = P.roster(st, "a")
+			assert(#roster == 2 and roster[1].x == nil, "roster carries no positions")
+			assert(
+				s.rules.forMode("hardcore").partyPingOnCompass == false
+					and s.rules.forMode("normal").partyPingOnCompass == true,
+				"compass ping rule"
+			)
+		end,
+	},
+	{
 		name = "nav guards: Hardcore branches exist in the client; mode is fail-closed and server-owned",
 		run = function(s)
 			local client = s.read("src/client/EldoriaNavigation.client.luau")
 			assert(has(client, "NavigationRules.forMode"), "client resolves rules through forMode")
 			assert(has(client, "EldoriaNavMode"), "client reads the server mode attribute")
 			assert(not has(client, "SetAttribute"), "client never writes the mode")
-			assert(not has(client, "FireServer"), "no remote from the navigation client")
+			assert(has(client, "NavigationPing"), "party ping goes through the NavigationPing remote")
+			assert(not has(client, "InventoryCommand"), "navigation client sends nothing else")
 			assert(
 				has(client, "mapShowsPlayer") and has(client, "compassWaypointDot"),
 				"client gates on the rules fields"
@@ -416,7 +563,28 @@ local cases: { Case } = {
 			assert(has(server, "resolveServerMode"), "server resolves the mode through the pure function")
 			assert(has(server, "IsStudio()"), "override gated to Studio")
 			assert(has(server, "GameMode.CURRENT"), "single mode owner")
-			assert(not has(server, "OnServerEvent"), "no remote handler yet")
+			assert(not has(server, "OnServerEvent"), "the mode owner has no remote handler")
+			local party = s.read("src/server/NavigationPartyServer.server.luau")
+			local remoteCount, at = 0, 1
+			while true do
+				local found = string.find(party, 'Instance.new("RemoteEvent")', at, true)
+				if found == nil then
+					break
+				end
+				remoteCount += 1
+				at = found + 1
+			end
+			assert(remoteCount == 3, "exactly three navigation remotes")
+			assert(has(party, "NavigationParty.ping("), "server validates pings through the pure module")
+			assert(
+				has(party, "teamSnapshot") and has(party, "rulesOf(receiver)"),
+				"teammate positions gated by rules"
+			)
+			assert(has(party, "PlayerRemoving") and has(party, "EldoriaPartyId"), "cleanup and party source")
+			assert(
+				has(party, "OnServerEvent:Connect") and has(party, "pingRemote.Parent = ReplicatedStorage"),
+				"handler before parenting"
+			)
 			local mapView = s.read("src/client/NavigationMapView.luau")
 			local navClient = client
 			assert(has(navClient, "pcall(function()"), "bad rebind key cannot abort build")

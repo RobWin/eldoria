@@ -6,6 +6,8 @@
 	Waypoints are client-local presentation state for the raid (kept across respawns, validated with
 	NavigationMath.validateWaypoint). Hardcore: no own position on the map, no compass dot, no beam, no
 	distance (NavigationRules); the position is only used on map open to reveal nearby landmark names.
+	Party: server-validated pings (Ctrl+click on the open map; Ctrl+right click clears yours), identity by slot
+	colour and symbol (NavigationParty.APPEARANCES). Teammate positions are only used when the mode rules allow.
 	Rebinding: set the player attribute "EldoriaNavMapKey" to an Enum.KeyCode name (default "M").
 	Player settings: "EldoriaNavDistance" (default ON; false hides the readout) and "EldoriaNavBeam" (default off, Normal only).
 	Lifecycle: everything is torn down and rebuilt when the mode attribute changes; the compass
@@ -24,6 +26,8 @@ local NavRealmData = require(Eldoria:WaitForChild("NavRealmData"))
 local UiTheme = require(Eldoria:WaitForChild("UiTheme"))
 local Compass = require(script.Parent:WaitForChild("NavigationCompass"))
 local MapView = require(script.Parent:WaitForChild("NavigationMapView"))
+local NavigationParty = require(Eldoria:WaitForChild("NavigationParty"))
+local NavigationShapes = require(script.Parent:WaitForChild("NavigationShapes"))
 
 local player = Players.LocalPlayer
 
@@ -38,7 +42,85 @@ end
 local waypoint = nil -- { x = number, z = number } | nil
 local discovered = {} -- [poiId] = true
 local visiblePois = {} -- reused
-local state = { x = nil, z = nil, heading = nil, waypoint = nil, pois = visiblePois, poiCount = 0 }
+local team = {} -- [slot] = { x, z } teammate positions (server-sent; only filled when the rules allow)
+local pings = {} -- [slot] = { x, z, expiresAt } party pings (server-sent, validated server-side)
+local pingBearings = {} -- reused per frame
+local mySlot = nil
+local pingRemote: RemoteEvent? = nil
+local currentRules = NavigationRules.forMode(nil)
+local state = {
+	x = nil,
+	z = nil,
+	heading = nil,
+	waypoint = nil,
+	pois = visiblePois,
+	poiCount = 0,
+	team = team,
+	pings = pings,
+}
+
+-- Party remotes arrive asynchronously (the server creates them); the client only sends intent.
+task.spawn(function()
+	local pingEvent = ReplicatedStorage:WaitForChild("NavigationPingEvent", 30)
+	local teamEvent = ReplicatedStorage:WaitForChild("NavigationTeam", 30)
+	local remote = ReplicatedStorage:WaitForChild("NavigationPing", 30)
+	if remote ~= nil and remote:IsA("RemoteEvent") then
+		pingRemote = remote
+	end
+	if pingEvent ~= nil and pingEvent:IsA("RemoteEvent") then
+		pingEvent.OnClientEvent:Connect(function(message: any)
+			if
+				type(message) ~= "table"
+				or type(message.slot) ~= "number"
+				or NavigationParty.appearance(message.slot) == nil
+			then
+				return
+			end
+			if message.kind == "ping" then
+				local ok, x, z = NavigationMath.validateWaypoint(realm.extents, message.x, message.z)
+				local life = if type(message.expiresIn) == "number"
+					then math.clamp(message.expiresIn, 1, 120)
+					else 60
+				if ok then
+					pings[message.slot] = { x = x, z = z, expiresAt = os.clock() + life }
+				end
+			elseif message.kind == "clear" then
+				pings[message.slot] = nil
+			elseif message.kind == "reset" then
+				table.clear(pings)
+				table.clear(team)
+				mySlot = nil
+			end
+		end)
+	end
+	if teamEvent ~= nil and teamEvent:IsA("RemoteEvent") then
+		teamEvent.OnClientEvent:Connect(function(message: any)
+			if type(message) ~= "table" or type(message.members) ~= "table" then
+				return
+			end
+			mySlot = if NavigationParty.appearance(message.mine) ~= nil then message.mine else nil -- 0 = no party
+			table.clear(team)
+			for _, member in ipairs(message.members) do
+				local slot = if type(member) == "table" then member.slot else nil
+				if NavigationParty.appearance(slot) ~= nil and currentRules.mapShowsTeammates then -- Hardcore ignores positions
+					local ok, x, z = NavigationMath.validateWaypoint(realm.extents, member.x, member.z)
+					if ok and slot ~= mySlot then
+						team[slot] = { x = x, z = z }
+					end
+				end
+			end
+		end)
+	end
+end)
+
+local function expirePings()
+	local now = os.clock()
+	for slot, ping in pairs(pings) do
+		if ping.expiresAt <= now then
+			pings[slot] = nil
+		end
+	end
+end
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "EldoriaNavigation"
@@ -87,6 +169,8 @@ local function build()
 	teardown()
 	local mode = player:GetAttribute("EldoriaNavMode")
 	local rules = NavigationRules.forMode(mode) -- unknown or missing -> hardcore
+	currentRules = rules
+	table.clear(team)
 	local debug = game:GetService("RunService"):IsStudio()
 		and player:GetAttribute("EldoriaNavDebug") == true
 		and not (rules.mapShowsPlayer == false)
@@ -125,12 +209,26 @@ local function build()
 			state.x, state.z, state.heading = nil, nil, nil -- Hardcore: never handed to the map view
 		end
 		state.waypoint = waypoint
+		expirePings()
 		state.poiCount =
 			math.min(NavigationRealm.visiblePois(realm, discovered, rules.poiMode, visiblePois), 64)
 	end
 
 	local mapView = MapView.create(gui, {
 		NavigationMath = NavigationMath,
+		NavigationParty = NavigationParty,
+		NavigationShapes = NavigationShapes,
+		onPing = function(x, z)
+			local ok, vx, vz = NavigationMath.validateWaypoint(realm.extents, x, z)
+			if ok and pingRemote ~= nil then
+				pingRemote:FireServer({ x = vx, z = vz }) -- intent only; the server validates and rate limits
+			end
+		end,
+		onClearPing = function()
+			if pingRemote ~= nil then
+				pingRemote:FireServer({ clear = true })
+			end
+		end,
 		NavigationRealm = NavigationRealm,
 		UiTheme = UiTheme,
 		realm = realm,
@@ -161,7 +259,10 @@ local function build()
 
 	-- ===== compass =====
 	if rules.compass ~= "off" then
-		compass = Compass.create(gui, NavigationMath, UiTheme)
+		compass = Compass.create(gui, NavigationMath, UiTheme, {
+			NavigationParty = NavigationParty,
+			NavigationShapes = NavigationShapes,
+		})
 		local lastHeading = 0
 		renderConnection = RunService.RenderStepped:Connect(function()
 			local camera = workspace.CurrentCamera
@@ -181,6 +282,20 @@ local function build()
 				end
 			end
 			compass.update(lastHeading, bearing, showDot)
+			-- Party ping dots: only where the rules allow them on the compass (Normal).
+			if rules.partyPingOnCompass then
+				expirePings()
+				local px, pz = ownPosition()
+				for slot = 1, 4 do
+					local ping = pings[slot]
+					pingBearings[slot] = if ping ~= nil
+							and px ~= nil
+							and pz ~= nil
+						then NavigationMath.bearingTo(px, pz, ping.x, ping.z)
+						else nil
+				end
+				compass.setPings(lastHeading, pingBearings)
+			end
 			-- Distance readout (every mode, owner decision). Only reads the position when a waypoint exists.
 			if waypoint ~= nil and effectiveCache.showDistance then
 				local x, z = ownPosition()

@@ -7,9 +7,10 @@
 	and repositioned at most every REFRESH_SECONDS while the map is open; nothing runs while it is closed.
 	Hardcore: the rules say mapShowsPlayer = false, so the arrow is never created and the player position
 	is never passed into this view. Left click sets the waypoint, right click or the button clears it.
-	deps: { NavigationMath, NavigationRealm, UiTheme, realm, rules, getEffective(), onSetWaypoint(x, z),
+	deps: { NavigationMath, NavigationRealm, NavigationParty, NavigationShapes, onPing(x, z), onClearPing(), UiTheme, realm, rules, getEffective(), onSetWaypoint(x, z),
 	        onClearWaypoint(), onRequestClose(), getState() -> state, debug }
 	state: { x, z (nil in hardcore), heading (nil in hardcore), waypoint = { x, z } | nil,
+	         team = { [slot] = { x, z } } (empty in hardcore), pings = { [slot] = { x, z } },
 	         pois = { poi... }, poiCount }
 	Runtime behaviour is UNVERIFIED in Studio.
 ]]
@@ -19,6 +20,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local PARTY_SLOTS = 4
 local REFRESH_SECONDS = 0.1
 local IMAGE_SIZE = 256
 local MOSAIC = 32
@@ -133,7 +135,7 @@ function MapView.create(parent: Instance, deps)
 	info.TextSize = 13
 	info.TextXAlignment = Enum.TextXAlignment.Left
 	info.TextColor3 = rgb(palette.textDim)
-	info.Text = "Left click: set waypoint. Right click: clear. M or Esc: close."
+	info.Text = "Click: waypoint. Right click: clear. Ctrl+click: party ping. M or Esc: close."
 	info.Parent = frame
 
 	-- ===== terrain image (drawn once) =====
@@ -184,6 +186,14 @@ function MapView.create(parent: Instance, deps)
 	if rules.mapShowsPlayer then -- never created in Hardcore
 		playerArrow = marker("^", 22, rgb(palette.success))
 	end
+	-- Party identity markers (pooled): teammate position (small) and ping (larger) per slot.
+	local teamMarkers, pingMarkers = {}, {}
+	for slot = 1, PARTY_SLOTS do
+		local appearance = deps.NavigationParty.APPEARANCES[slot]
+		teamMarkers[slot] = deps.NavigationShapes.create(mapImage, appearance, 12)
+		pingMarkers[slot] = deps.NavigationShapes.create(mapImage, appearance, 18)
+		pingMarkers[slot].ZIndex = 5
+	end
 	local waypointPin = marker(if rules.waypointKind == "note" then "x" else "*", 22, rgb(palette.danger))
 	local poiPins = {}
 	for i = 1, MAX_POI_PINS do
@@ -227,6 +237,22 @@ function MapView.create(parent: Instance, deps)
 			playerArrow.Rotation = state.heading
 			playerArrow.Visible = true
 		end
+		for slot = 1, PARTY_SLOTS do
+			local team = state.team[slot]
+			if team ~= nil and rules.mapShowsTeammates then
+				place(teamMarkers[slot], team.x, team.z)
+				teamMarkers[slot].Visible = true
+			else
+				teamMarkers[slot].Visible = false
+			end
+			local ping = state.pings[slot]
+			if ping ~= nil then
+				place(pingMarkers[slot], ping.x, ping.z)
+				pingMarkers[slot].Visible = true
+			else
+				pingMarkers[slot].Visible = false
+			end
+		end
 		local wp = state.waypoint
 		if wp ~= nil then
 			place(waypointPin, wp.x, wp.z)
@@ -245,7 +271,7 @@ function MapView.create(parent: Instance, deps)
 				entry.pin.Visible = false
 			end
 		end
-		local text = "Left click: set waypoint. Right click: clear. M or Esc: close."
+		local text = "Click: waypoint. Right click: clear. Ctrl+click: party ping. M or Esc: close."
 		if deps.getEffective().showDistance and wp ~= nil and state.x ~= nil and state.z ~= nil then
 			text = string.format(
 				"Waypoint: %d studs.   %s",
@@ -266,12 +292,22 @@ function MapView.create(parent: Instance, deps)
 	table.insert(
 		connections,
 		mapImage.InputBegan:Connect(function(input: InputObject)
+			local ctrl = UserInputService:IsKeyDown(Enum.KeyCode.LeftControl)
+				or UserInputService:IsKeyDown(Enum.KeyCode.RightControl)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 then
 				local x, z = mapPointFromInput(input)
-				deps.onSetWaypoint(x, z)
+				if ctrl then
+					deps.onPing(x, z) -- Ctrl+click: party ping (Shift would trigger sprint)
+				else
+					deps.onSetWaypoint(x, z)
+				end
 				refresh()
 			elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
-				deps.onClearWaypoint()
+				if ctrl then
+					deps.onClearPing()
+				else
+					deps.onClearWaypoint()
+				end
 				refresh()
 			end
 		end)

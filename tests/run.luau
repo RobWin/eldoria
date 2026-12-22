@@ -1092,6 +1092,7 @@ local navigationSubject = {
 	rules = loadPure("src/shared/Eldoria/NavigationRules.luau", "NavigationRules"),
 	math = loadPure("src/shared/Eldoria/NavigationMath.luau", "NavigationMath"),
 	realm = loadPure("src/shared/Eldoria/NavigationRealm.luau", "NavigationRealm"),
+	party = loadPure("src/shared/Eldoria/NavigationParty.luau", "NavigationParty"),
 	data = loadPure("src/shared/Eldoria/NavRealmData.luau", "NavRealmData"),
 	read = fs.readFile,
 }
