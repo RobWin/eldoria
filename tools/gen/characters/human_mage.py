@@ -1388,8 +1388,8 @@ KNOWN_WEAKNESSES = [
     "The sleeve cuff tails are rigid on the forearm: they hang below the wrist only with the arm down; with a raised arm "
     "they point away along the forearm and read as a flat paddle-like flap. The outer view of the hand is partly hidden "
     "by the tail (about 20 to 40 percent of visible hand vertices); front and front-outer views are gated.",
-    "Only the body type 'tall' is fitted and measured. The shoulder block is as wide as the body's arms (about 0.72 m "
-    "with the cloak): a narrower shoulder line needs a narrower body type, so the tall narrow read comes from the hood, "
+    "Only the body type 'tall' is fitted and measured. The shoulder block is as wide as the body's arms (0.88 m incl. the over-sleeves, "
+    "aspect 2.03): a narrower shoulder line needs a narrower body type, so the tall narrow read comes from the hood, "
     "the narrow skirt and the long beard; the torso is not really hollow and 'imposing' still depends on the Studio boss "
     "scale.",
     "The shoulders are a cowl-cape yoke plus one loose ash over-sleeve per arm (UpperArm host, open on the torso side, "
@@ -1463,7 +1463,7 @@ def specs(pieces, report, specs_dir, staff_info):
                                      "front and front-outer", "limit": HAND_COVER_LIMIT, "values": report["handCloth"]},
         "hemAboveSolesM": report["hemAboveSole"],
         "silhouette": {"note": "standing neutral, metres, Blender axes; crown width = x extent of the hood vertices in "
-                               "its top 3 cm (a point would be a few cm); cloak step = largest height change of the "
+                               "its top 4 cm (a point would be a few cm); cloak step = largest height change of the "
                                "cloak top between neighbouring 2 cm bins of x on the shoulder", "limits": {
                                    "crownWidthTop4cmMinM": CROWN_TOP_MIN, "hoodRimStepMaxM": HOOD_RIM_STEP_MAX, "openingEdgeSlopeMax": OPENING_SLOPE_MAX, "cloakShoulderStepMaxM": CLOAK_STEP_MAX},
                        "values": report["silhouette"]},
