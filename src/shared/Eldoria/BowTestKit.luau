@@ -35,6 +35,7 @@ local BowTestKit = {}
 BowTestKit.KIT = table.freeze({
 	table.freeze({ itemId = "Shortbow", count = 1 }),
 	table.freeze({ itemId = "HuntingCrossbow", count = 1 }),
+	table.freeze({ itemId = "WoodenShield", count = 1 }),
 	table.freeze({ itemId = "Arrow", count = 40 }),
 	table.freeze({ itemId = "WarArrow", count = 40 }),
 	table.freeze({ itemId = "FireArrow", count = 40 }),
