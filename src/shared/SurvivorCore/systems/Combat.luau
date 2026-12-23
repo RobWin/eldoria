@@ -29,6 +29,7 @@ assert(RunService:IsServer(), "SurvivorCore.Combat is server-only — require it
 
 local Registries = require(script.Parent.Parent.registries)
 local Mobs = require(script.Parent.Mobs)
+local Ballistics = require(script.Parent.Ballistics)
 local IncomingDamage = require(script.Parent.IncomingDamage)
 local LoadGate = require(script.Parent.LoadGate)
 local Inventory = require(script.Parent.Inventory)
@@ -302,7 +303,8 @@ end
 
 -- Per-shot arrow modifiers from the ammo item def (or neutral defaults for an ammo-free bow).
 -- ammoDamage / ammoSpeed scale the bow's values; ammoDrop scales gravity (heavier arrow = more
--- curve/drop); ammoRange caps the flight independently. This is what makes arrow TYPES differ.
+-- curve/drop); ammoRange caps the flight independently; ammoDrag slows the arrow along its way. This is what
+-- makes arrow TYPES differ.
 local function arrowMods(ammoId: string)
 	local d = ammoId ~= "" and Registries.Items.get(ammoId) or nil
 	return {
@@ -310,19 +312,22 @@ local function arrowMods(ammoId: string)
 		speed = (d and tonumber(d.ammoSpeed)) or 0, -- speed multiplier; 0 = use bow speed as-is
 		drop = (d and tonumber(d.ammoDrop)) or 1, -- gravity multiplier (curve); >1 drops faster
 		range = (d and tonumber(d.ammoRange)) or 0, -- max studs; 0 = use bow/Config default
+		drag = (d and tonumber(d.ammoDrag)) or 0, -- quadratic drag in 1/stud; 0 = none
 	}
 end
 
 -- Step a gravity-affected projectile via short raycasts. Returns the first Humanoid hit, its model,
 -- the impact point, and a downsampled `path` of waypoints along the ARC (origin → impact) so the
 -- client can render the curving flight that the server actually computed (no client-side guessing).
+-- The flight itself is Ballistics.simulate.
 local function simulateArrow(
 	origin: Vector3,
 	dir: Vector3,
 	speed: number,
 	gravity: number,
 	maxRange: number,
-	ignore: { Instance }
+	ignore: { Instance },
+	drag: number?
 ): (Humanoid?, Model?, Vector3, { Vector3 })
 	local step = math.max(1, tonumber(CombatConfig.get().Bow.StepSize) or 4)
 
@@ -330,34 +335,14 @@ local function simulateArrow(
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = ignore
 
-	local path: { Vector3 } = { origin }
-	local waypointEvery = 10 -- studs between recorded visual waypoints
-	local lastRecord = 0
-	local pos = origin
-	local vel = dir.Unit * math.max(1, speed)
-	local g = Vector3.new(0, -gravity, 0)
-	local traveled = 0
-	while traveled < maxRange do
-		local dt = step / math.max(1, speed)
-		local nextPos = pos + vel * dt + 0.5 * g * dt * dt
-		vel = vel + g * dt
-		local seg = nextPos - pos
-		local result = Workspace:Raycast(pos, seg, params)
-		if result then
-			local model = result.Instance:FindFirstAncestorWhichIsA("Model")
-			local hum = model and model:FindFirstChildOfClass("Humanoid")
-			table.insert(path, result.Position)
-			return hum, model, result.Position, path
-		end
-		pos = nextPos
-		traveled += seg.Magnitude
-		if traveled - lastRecord >= waypointEvery then
-			table.insert(path, pos)
-			lastRecord = traveled
-		end
+	local function raycast(from: Vector3, segment: Vector3): RaycastResult?
+		return Workspace:Raycast(from, segment, params)
 	end
-	table.insert(path, pos)
-	return nil, nil, pos, path
+	local result, position, path =
+		Ballistics.simulate(raycast, origin, dir, speed, gravity, maxRange, step, drag)
+	local model = result and result.Instance:FindFirstAncestorWhichIsA("Model")
+	local hum = model and model:FindFirstChildOfClass("Humanoid")
+	return hum, model, position, path
 end
 
 -- BowState goes to the owner only: { state = "drawing" | "fired" | "rejected" | "cancelled", reason? }.
@@ -627,7 +612,7 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 		dir = aroot.CFrame.LookVector
 	end
 	local hum, model, _hitPos, path =
-		simulateArrow(origin, dir.Unit, speed, gravity, maxRange, { player.Character :: any })
+		simulateArrow(origin, dir.Unit, speed, gravity, maxRange, { player.Character :: any }, mods.drag)
 
 	local hit = false
 	if hum and model and hum.Health > 0 then
