@@ -36,6 +36,7 @@ local RangedWeaponParts = require(ReplicatedStorage.Eldoria.RangedWeaponParts)
 local ItemRules = require(script.Parent.ItemRules)
 local WeaponInstances = require(script.Parent.WeaponInstances)
 local HandTools = require(script.Parent.HandTools)
+local EquipmentView = require(ReplicatedStorage.Eldoria.EquipmentView)
 local WeaponConditionProtocol = require(ReplicatedStorage.Eldoria.WeaponConditionProtocol)
 local WeaponConditionOutbox = require(ReplicatedStorage.Eldoria.WeaponConditionOutbox)
 
@@ -715,6 +716,7 @@ local function makeToolInstance(player, piece)
 	tool:SetAttribute("ItemId", itemId)
 	tool:SetAttribute(HandTools.SLOT_ATTRIBUTE, piece.slot)
 	tool:SetAttribute(HandTools.INSTANCE_ATTRIBUTE, piece.instanceId)
+	tool.CanBeDropped = false -- a worn piece leaves the hand only through the equipment slots
 	-- SurvivorCore Combat resolves the weapon def from _ItemId (vendor Combat.luau:80).
 	tool:SetAttribute("_ItemId", itemId)
 	tool:SetAttribute("Damage", data.Damage or 5)
@@ -982,9 +984,13 @@ local repair = require(script.Parent.RepairService).new({
 
 -- Wears one unit of a weapon or tool from the grid (first free slot of its kind, else a swap). It never goes straight into
 -- the hand: the hotbar draws what is worn.
+local wearNoticeAt = {} -- [player] = next allowed refusal notice time (1 s throttle); cleared on leave
 local function wearFromGrid(player, itemId)
 	local stackId = (SurvivorCorePort.stackIds(player)[itemId] or {})[1]
 	if stackId == nil then
+		if WorldGrantRules.allowNotify(wearNoticeAt, player, os.clock(), 1) then
+			notify(player, EquipmentView.refusalText("not_found"), "yellow") -- the unit is gone (stale click)
+		end
 		return
 	end
 	local ok, code, limbo = SurvivorCorePort.equip(player, stackId, nil)
@@ -996,6 +1002,9 @@ local function wearFromGrid(player, itemId)
 		syncInventory(player, true)
 	elseif code == "full" then
 		notifyFull(player)
+	elseif WorldGrantRules.allowNotify(wearNoticeAt, player, os.clock(), 1) then
+		-- Every other refusal is told too: a click that silently does nothing looks like a bug.
+		notify(player, EquipmentView.refusalText(code), "yellow")
 	end
 end
 
@@ -2698,11 +2707,23 @@ local function guardWeapons(player, character)
 			return
 		end
 		local itemId = child:GetAttribute("ItemId")
-		if type(itemId) ~= "string" or SurvivorCorePort.weaponAllowed(player, itemId) then
+		if type(itemId) ~= "string" then
+			return
+		end
+		-- A Tool that stands for no worn piece (a client cannot make one, a stale one can linger) is not allowed in the
+		-- hand either; HandTools.reconcile destroys it with the next sync.
+		local worn = HandTools.isWornTool(child, SurvivorCorePort.wornPieces(player))
+		if worn and SurvivorCorePort.weaponAllowed(player, itemId) then
 			return
 		end
 		task.defer(function()
-			if child.Parent ~= character or SurvivorCorePort.weaponAllowed(player, itemId) then
+			if child.Parent ~= character then
+				return
+			end
+			if
+				HandTools.isWornTool(child, SurvivorCorePort.wornPieces(player))
+				and SurvivorCorePort.weaponAllowed(player, itemId)
+			then
 				return
 			end
 			local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -2710,7 +2731,7 @@ local function guardWeapons(player, character)
 				humanoid:UnequipTools()
 			end
 			if WorldGrantRules.allowNotify(weaponNoticeAt, player, os.clock(), 1) then
-				notify(player, "Two-handed weapon: take off your shield first", "yellow")
+				notify(player, HandTools.guardNotice(worn), "yellow")
 			end
 		end)
 	end)
@@ -2752,6 +2773,11 @@ local function onPlayerAdded(player)
 		if inventories[player] then
 			pushGridSnapshot(player, true)
 		end
+		-- The worn starter kit comes back first (a respawn can follow a replaced inventory), then the Tools follow the
+		-- worn pieces. Only once the kit was granted: before that the starter top-up has not run.
+		if starterKitGranted[player.UserId] then
+			wearStarterKit(player)
+		end
 		reconcileHandTools(player) -- the old Tools went with the old Backpack
 		guardWeapons(player, character)
 		hookDeath(player, character)
@@ -2783,6 +2809,7 @@ Players.PlayerRemoving:Connect(function(player)
 	resourceNodes:forgetPlayer(player)
 	dropWeaponGuard(player)
 	weaponNoticeAt[player] = nil
+	wearNoticeAt[player] = nil
 	local cancelJoin = joinDefaultPending[player]
 	joinDefaultPending[player] = nil
 	if cancelJoin then

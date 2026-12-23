@@ -27,6 +27,21 @@ function HandTools.matches(tool: any, piece: Piece): boolean
 		and tool:GetAttribute(HandTools.INSTANCE_ATTRIBUTE) == piece.instanceId
 end
 
+-- Whether tool stands for one of the worn pieces (slot and stack id both match).
+function HandTools.isWornTool(tool: any, pieces: { Piece }): boolean
+	for _, piece in ipairs(pieces) do
+		if HandTools.matches(tool, piece) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Notice for a Tool the guard takes out of the hand: a worn piece blocked by the two-handed rule, or one of no worn piece.
+function HandTools.guardNotice(wasWorn: boolean): string
+	return if wasWorn then "Two-handed weapon: take off your shield first" else "That weapon is not equipped"
+end
+
 function HandTools.reconcile(deps: any, player: any)
 	local missing: { [string]: Piece } = {}
 	for _, piece in ipairs(deps.worn(player)) do

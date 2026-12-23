@@ -21,6 +21,10 @@
 	what it would change (green / red). Weapon damage arrives with WeaponConditionClient, and so do the rarity and wear
 	of the worn weapons and shield (by instance id); without its record the cell shows the neutral "?".
 
+	Slot kinds: the weapon cells and the tool cell carry their kind (SlotKinds): a colour bar, a small icon drawn from Frames
+	(no font glyph) and the colour, also while empty. Selecting a weapon or tool in the grid lights the cells it can be
+	worn in (only these panel cells: tapping there equips); armor and consumables light nothing.
+
 	Held weapon: the same rule as the server (the Tool in the character and its ItemId attribute) drives the
 	two-handed hint that dims the offhand cell. The hooks are dropped when the character is removed.
 
@@ -55,6 +59,7 @@ local Adapter = loadShared("SurvivorCoreAdapter")
 local RaceData = loadShared("RaceData")
 local ShieldDefs = loadShared("ShieldDefs")
 local ConditionView = loadShared("WeaponConditionView")
+local SlotKinds = loadShared("SlotKinds")
 local CollectionService = game:GetService("CollectionService")
 
 local palette = UiTheme.palette
@@ -123,6 +128,15 @@ function Panel.init(opts)
 		warn("[EquipmentPanel] WeaponConditionClient not found; attack uses the plain definition.")
 	end
 
+	local HudIcons = nil -- optional: without it the kind marking has the bar and the highlight, no icon
+	local iconModule = script.Parent:FindFirstChild("HudIcons")
+	if iconModule then
+		local ok, result = pcall(require, iconModule)
+		if ok then
+			HudIcons = result
+		end
+	end
+
 	local controller = {}
 
 	local function clearChildren(frame)
@@ -173,6 +187,90 @@ function Panel.init(opts)
 		return nil, nil
 	end
 
+	-- Panel slots (with a kind) the item selected in the grid can be worn in; the same test as the slot click.
+	local function fittingSlots()
+		local set = {}
+		if not ownModel or not ownModel.selectedId or type(ownModel.stacks) ~= "table" then
+			return set
+		end
+		for _, stack in ipairs(ownModel.stacks) do
+			if stack.instanceId == ownModel.selectedId then
+				if EquipmentView.isEquippable(stack, ItemData.Items) then
+					for _, slot in ipairs(SlotKinds.panelSlotsFor(ItemData.Items[stack.itemId], core)) do
+						set[slot] = true
+					end
+				end
+				break
+			end
+		end
+		return set
+	end
+
+	-- Kind marking of one cell: bottom colour bar, small icon, and the highlight when the selected item fits.
+	local function markKind(b, slot, empty, fits)
+		local kind = SlotKinds.ofEquipSlot(slot)
+		local def = SlotKinds.get(kind)
+		if not def then
+			return
+		end
+		local color = Color3.fromRGB(def.color[1], def.color[2], def.color[3])
+		local bar = Instance.new("Frame")
+		bar.Name = "KindBar"
+		bar.AnchorPoint = Vector2.new(0.5, 1)
+		bar.Position = UDim2.new(0.5, 0, 1, -3)
+		bar.Size = UDim2.new(1, -12, 0, 3)
+		bar.BackgroundColor3 = color
+		bar.BorderSizePixel = 0
+		bar.ZIndex = 3
+		bar.Parent = b
+		if HudIcons then
+			local holder = Instance.new("Frame")
+			holder.Name = "KindIconHolder"
+			holder.AnchorPoint = Vector2.new(1, 0)
+			holder.Position = UDim2.new(1, -3, 0, 3)
+			holder.Size = UDim2.fromOffset(18, 18)
+			holder.BackgroundTransparency = 1
+			holder.ZIndex = 3
+			holder.Parent = b
+			local drawn = HudIcons.fromParts(holder, nil, def.parts, def.color)
+			if not empty then
+				HudIcons.setTransparency(drawn, 0.45) -- the parts only, never the container
+			end
+		end
+		if fits then
+			local glow = Instance.new("Frame")
+			glow.Name = "Fits"
+			glow.Size = UDim2.fromScale(1, 1)
+			glow.BackgroundColor3 = color
+			glow.BackgroundTransparency = 0.8
+			glow.BorderSizePixel = 0
+			glow.Active = false
+			glow.ZIndex = 4
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, 5)
+			corner.Parent = glow
+			glow.Parent = b
+			-- A 2 px frame border of the kind colour (four edge frames; the cell rings belong to kit.styleCell).
+			local edges = {
+				{ UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 2) },
+				{ UDim2.new(0, 0, 1, -2), UDim2.new(1, 0, 0, 2) },
+				{ UDim2.fromOffset(0, 0), UDim2.new(0, 2, 1, 0) },
+				{ UDim2.new(1, -2, 0, 0), UDim2.new(0, 2, 1, 0) },
+			}
+			for _, e in ipairs(edges) do
+				local edge = Instance.new("Frame")
+				edge.Name = "FitsEdge"
+				edge.Position = e[1]
+				edge.Size = e[2]
+				edge.BackgroundColor3 = color
+				edge.BorderSizePixel = 0
+				edge.Active = false
+				edge.ZIndex = 4
+				edge.Parent = b
+			end
+		end
+	end
+
 	local function number(value)
 		if not value then
 			return "-"
@@ -219,6 +317,7 @@ function Panel.init(opts)
 		clearChildren(cellLayer)
 		local equipment = equipmentList()
 		local views = EquipmentView.slotsView(equipment, core, ItemData.Items, heldItemId)
+		local fits = fittingSlots()
 		for _, v in ipairs(views) do
 			local c = cellRects[v.slot]
 			if c then
@@ -263,6 +362,7 @@ function Panel.init(opts)
 					end
 				end
 				local slot = v.slot
+				markKind(b, slot, v.empty or v.itemId == nil, fits[slot] == true and not dim)
 				b.MouseButton1Click:Connect(function()
 					controller.clickSlot(slot)
 				end)

@@ -2,7 +2,12 @@
 	Eldoria – Quick-select hotbar (client presentation)
 	Slice of issue #33. Keys 1-N select a slot, R / F cycle backwards / forwards
 	(B is the inventory, E a world prompt, the mouse wheel zooms the camera), tap a slot on touch.
-	Slots 1-3 show the worn weapons and the worn tool, 4 and 5 are empty placeholders the server never selects.
+	Slots 1-3 show the worn weapons and the worn tool. Slot 4 is healing: it shows how many healing items are held and a
+	key or tap uses the best one through QuickHeal, the same path as the G key (no server rule of its own). Slot 5 is a
+	mana placeholder, visibly disabled, it does nothing. Keys and taps on 4 and 5 never reach SelectSlot (the server
+	refuses them anyway). With the UI kit failed (kitFailed) the number keys are not bound here, so key 4 does not heal.
+	Every slot kind (weapon, tool, healing, mana) has its own icon drawn from Frames, colour and short label (SlotKinds),
+	also when the slot is empty.
 	The server owns the state; this script only sends intents and renders what the server syncs.
 	The default CoreGui Backpack is disabled because this hotbar replaces it.
 
@@ -32,6 +37,7 @@ local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local UiLayout = require(ReplicatedStorage.Eldoria.UiLayout)
 local ShieldDefs = require(ReplicatedStorage.Eldoria.ShieldDefs)
 local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
+local SlotKinds = require(ReplicatedStorage.Eldoria.SlotKinds)
 local SURVIVAL = GameMode.rules(GameMode.CURRENT).survival
 local remotes = ReplicatedStorage.Eldoria:WaitForChild("HotbarRemotes")
 local selectRemote = remotes:WaitForChild("SelectSlot")
@@ -89,12 +95,15 @@ local UiKit = nil
 local kitReady = false
 local kitFailed = false
 local tooltip = nil
+local HudIcons = nil -- loaded with UiKit; the kind icons are skipped without it
+local QuickHeal = nil -- loaded in its own thread; without it slot 4 shows 0 and does nothing
 
 -- Weapon condition modules; nil until loaded (or for good when they fail).
 local conditionClient = nil
 local conditionView = nil
 
 local slots = {} -- UiKit slot objects, [index] = slot
+local kindIcons = {} -- [index] = the kind icon holder Frame of that slot (nil when HudIcons is missing)
 local shownItem = {} -- [index] = slotKey currently drawn in that slot (nil = empty)
 local current = { size = 0, slots = {}, ids = {}, selected = 0 }
 local hovered = 0 -- slot index under the mouse, 0 = none
@@ -173,6 +182,93 @@ local function updateTooltip()
 	end
 end
 
+local function kindRgb(kind)
+	local def = SlotKinds.get(kind)
+	return def and Color3.fromRGB(def.color[1], def.color[2], def.color[3]) or ACCENT
+end
+
+-- Kind marking of one slot: a colour bar and short label along the bottom, and the kind icon (shown while the slot
+-- holds no item, always on the healing slot). It is NOT inside the slot's own icon frame, which setItem(nil) clears.
+local function decorate(slot, index)
+	local kind = SlotKinds.ofHotbarSlot(index)
+	local def = SlotKinds.get(kind)
+	if not def then
+		return
+	end
+	local kindBar = Instance.new("Frame")
+	kindBar.Name = "KindBar"
+	kindBar.AnchorPoint = Vector2.new(0.5, 1)
+	kindBar.Position = UDim2.new(0.5, 0, 1, -3)
+	kindBar.Size = UDim2.new(1, -10, 0, 3)
+	kindBar.BackgroundColor3 = kindRgb(kind)
+	kindBar.BorderSizePixel = 0
+	kindBar.ZIndex = 5
+	kindBar.Parent = slot.frame
+	local text = Instance.new("TextLabel")
+	text.Name = "KindLabel"
+	text.AnchorPoint = Vector2.new(0, 1)
+	text.Position = UDim2.new(0, 5, 1, -13)
+	text.Size = UDim2.new(0.7, 0, 0, 11)
+	text.BackgroundTransparency = 1
+	text.Font = Enum.Font.GothamBold
+	text.TextSize = 9
+	text.TextXAlignment = Enum.TextXAlignment.Left
+	text.TextColor3 = kindRgb(kind)
+	text.TextStrokeTransparency = 0.5
+	text.Text = def.label
+	text.ZIndex = 5
+	text.Parent = slot.frame
+	if HudIcons then
+		local holder = Instance.new("Frame")
+		holder.Name = "KindIconHolder"
+		holder.AnchorPoint = Vector2.new(0.5, 0.5)
+		holder.Position = UDim2.fromScale(0.5, 0.42)
+		holder.Size = UDim2.fromScale(0.5, 0.5)
+		holder.BackgroundTransparency = 1
+		holder.ZIndex = 4
+		holder.Parent = slot.frame
+		local ratio = Instance.new("UIAspectRatioConstraint")
+		ratio.AspectRatio = 1
+		ratio.Parent = holder
+		HudIcons.fromParts(holder, nil, def.parts, def.color)
+		kindIcons[index] = holder
+	end
+	if index == SlotKinds.MANA_SLOT then
+		-- Disabled look: a dark veil over the slot; the Hit button above it does nothing for this slot.
+		local veil = Instance.new("Frame")
+		veil.Name = "Disabled"
+		veil.Size = UDim2.fromScale(1, 1)
+		veil.BackgroundColor3 = Color3.new(0, 0, 0)
+		veil.BackgroundTransparency = 0.5
+		veil.BorderSizePixel = 0
+		veil.ZIndex = 6
+		veil.Parent = slot.frame
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 6)
+		corner.Parent = veil
+	end
+end
+
+local function healingCount()
+	return if QuickHeal then QuickHeal.count() else 0
+end
+
+-- Count label of slot 4 (the UiKit count label hides 1, here 1 and 0 matter).
+local function drawHealing(slot)
+	local count = healingCount()
+	local label = slot.frame:FindFirstChild("Count", true)
+	if label then
+		label.Text = tostring(count)
+		label.Visible = true
+		label.TextTransparency = if count > 0 then 0 else 0.5
+	end
+	local icon = kindIcons[SlotKinds.HEAL_SLOT]
+	local drawn = icon and icon:FindFirstChild("KindIcon")
+	if drawn and HudIcons then
+		HudIcons.setTransparency(drawn, if count > 0 then 0 else 0.6) -- the parts only, never the container
+	end
+end
+
 local function render()
 	if not kitReady then
 		return
@@ -188,6 +284,13 @@ local function render()
 			UiKit.wearBar(slot.frame, wear and wear.fraction, wear and wear.tier) -- nil removes the old bar
 		end
 		slot.setSelected(current.selected == i)
+		local icon = kindIcons[i]
+		if icon then
+			icon.Visible = itemId == nil -- an item draws its own icon; the kind stays in the bar and label
+		end
+	end
+	if slots[SlotKinds.HEAL_SLOT] then
+		drawHealing(slots[SlotKinds.HEAL_SLOT])
 	end
 	local selectedId = itemAt(current.selected)
 	local selectedData = selectedId and ItemData.Get(selectedId) or nil
@@ -210,11 +313,22 @@ local function moveTooltip()
 	tooltip.moveTo(mouse.X - origin.X, mouse.Y - origin.Y, view.X, view.Y)
 end
 
+-- A key or tap on slot `index`: SlotKinds decides (select intent, shared quick heal, or nothing for slot 5 and a failed kit).
+local function pressSlot(index)
+	local action = SlotKinds.hotbarPress(index, kitFailed)
+	if action == "select" then
+		selectRemote:FireServer(index)
+	elseif action == "heal" and QuickHeal then
+		QuickHeal.use()
+	end
+end
+
 local function rebuild()
 	for _, slot in ipairs(slots) do
 		slot.destroy()
 	end
 	table.clear(slots)
+	table.clear(kindIcons)
 	table.clear(shownItem)
 	hovered = 0
 	for i = 1, current.size do
@@ -235,7 +349,7 @@ local function rebuild()
 		button.ZIndex = 9
 		button.Parent = slot.frame
 		button.Activated:Connect(function()
-			selectRemote:FireServer(i)
+			pressSlot(i)
 			-- Touch has no MouseLeave: drop the tooltip on tap so it cannot stay up.
 			if UserInputService.TouchEnabled then
 				hovered = 0
@@ -259,6 +373,7 @@ local function rebuild()
 			end
 		end)
 		slots[i] = slot
+		decorate(slot, i)
 	end
 	layoutBar()
 end
@@ -291,7 +406,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if not kitFailed then
 		for slot, keyCode in ipairs(KEY_CODES) do
 			if input.KeyCode == keyCode and slot <= current.size then
-				selectRemote:FireServer(slot)
+				pressSlot(slot)
 				return
 			end
 		end
@@ -331,6 +446,11 @@ task.spawn(function()
 			error("UiKit not found within 10s")
 		end
 		UiKit = require(module)
+		local iconModule = script.Parent:WaitForChild("HudIcons", 10)
+		if iconModule then
+			local okIcons, icons = pcall(require, iconModule)
+			HudIcons = if okIcons then icons else nil
+		end
 		tooltip = UiKit.tooltip({ parent = gui })
 		rebuild()
 		kitReady = true
@@ -343,6 +463,7 @@ task.spawn(function()
 			slot.destroy()
 		end
 		table.clear(slots)
+		table.clear(kindIcons)
 		if tooltip then
 			tooltip.destroy()
 			tooltip = nil
@@ -369,5 +490,22 @@ task.spawn(function()
 	end)
 	if not ok then
 		warn("[EldoriaHotbar] weapon condition unavailable: " .. tostring(err))
+	end
+end)
+
+-- Quick heal: the shared path of the G key (EldoriaClient installs it). Own thread: WaitForChild may yield.
+task.spawn(function()
+	local ok, err = pcall(function()
+		local module = script.Parent:WaitForChild("QuickHeal", 10)
+		if not module then
+			error("QuickHeal not found within 10s")
+		end
+		QuickHeal = require(module)
+		QuickHeal.onChanged(render)
+		render()
+	end)
+	if not ok then
+		QuickHeal = nil
+		warn("[EldoriaHotbar] quick heal unavailable: " .. tostring(err))
 	end
 end)

@@ -412,6 +412,12 @@ local EQUIP_TEXT: { [string]: string } = {
 	not_found = "Item no longer there",
 }
 
+-- Text for any refusal of an equip (the server notifies the player with it): every code of the owner has one, an
+-- unknown or missing code gets the generic "Cannot equip that".
+function EquipmentView.refusalText(code: any): string
+	return (if type(code) == "string" then EQUIP_TEXT[code] else nil) or EQUIP_TEXT.not_allowed
+end
+
 -- Text for a reject code. `stale` is silent (a fresh snapshot follows). Precedence: loot text (when
 -- opts.lootText is a function and opts.lootOpen is true), then the equip text while an equip/unequip is
 -- pending, then opts.genericText (a function code -> string?). A matched equip answer consumes the

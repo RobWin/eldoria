@@ -242,6 +242,7 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?): any
 		ShieldDefs = s.shieldDefs,
 		EquipmentCore = s.equipmentCore,
 		EquipmentView = s.equipmentView,
+		SlotKinds = s.slotKinds,
 		CharacterStats = s.characterStats,
 		WeaponConditionView = s.view,
 		HealingUse = {

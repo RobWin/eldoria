@@ -460,6 +460,8 @@ return {
 		slots = realSlots or slots,
 		shownItem = {},
 		current = { selected = 1, ids = { "g1", "g2" } },
+		kindIcons = {},
+		SlotKinds = { HEAL_SLOT = 4 },
 		hovered = 1,
 		nameLabel = {},
 		ShieldDefs = s.shieldDefs,
@@ -1087,7 +1089,7 @@ local cases: { Case } = {
 		run = function(s)
 			local hotbar = s.read(HOTBAR)
 			local _, threads = string.gsub(hotbar, "task%.spawn%(", "")
-			eq(threads, 2, "UiKit and the condition, one thread each")
+			eq(threads, 3, "UiKit, the condition and the quick heal, one thread each")
 			local own = slice(hotbar, "-- Weapon condition: optional, in its own thread", "\nend)\n")
 			local at = 1
 			for _, needle in ipairs({
