@@ -6,9 +6,9 @@
   "maxTrianglesPerMesh": 600,
   "budgetBasis": "per-asset cap declared in the generator before measuring",
   "dimensions": [
-    14.446,
+    14.607,
     5.172,
-    3.779
+    3.856
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
   "scale": {
@@ -23,7 +23,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 212,
+      "triangles": 216,
       "cell_origin_m": [
         0,
         0,
@@ -39,19 +39,19 @@
       ],
       "note": "single mesh, ground pivot",
       "extentStuds": [
-        14.45,
+        14.61,
         5.17,
-        3.78
+        3.86
       ]
     }
   ],
   "lods": {
     "lod1": {
-      "triangles": 88,
+      "triangles": 124,
       "export": "assets/export/env-greenvale-log-lod1.glb"
     },
     "lod2": {
-      "triangles": 32,
+      "triangles": 60,
       "export": "assets/export/env-greenvale-log-lod2.glb"
     }
   },
