@@ -49,6 +49,21 @@ Human people variants, stage B1, bodies only (`human_people.py`, renders in
 `assets/previews/characters-human-people-v1/bodies/`, previous state in `before-fix/`): female, heavy man, heavy
 woman, hair, beards, skin tones. Draft art, looked at by the authoring session only; not uploaded, not studio verified.
 
+Modular people, stage B2a (state **built** only): bandit clothes fitted per body family (male, fat, female, heavy
+man, heavy woman) and head pieces per head kind, in `human_people.py`; slots, rules and roles in
+`assets/characters/human-people.manifest.json`; seeded composer `tools/human-compose.mjs` (same seed, same person;
+`compose --out FILE`, then `human_people.py --recipes FILE --render DIR`). 1000 seeds: 1000 distinct visible
+people, 996 distinct without colours, at most 23996 triangles (59 seeds had optional pieces dropped for that).
+Under floppy hats and headscarves the chosen hair style is replaced by an under-hat piece (`underHat` in the
+manifest; never dropped); hoods hide hair. Shirt, tunic, hip trousers, vest, coat and headscarf have people-owned
+variants (the bandit meshes are unchanged); QA rays check trousers against the torso garments, shirt against vest and
+coat, and under-hat hair against the headscarf (above its hem), each with a shrunk-garment counter-check where the
+two overlap. Renders (front, side, three-quarter, back) in `assets/previews/characters-human-people-v1/people/`.
+Recolours (dyes, skin, hair) and animations are unverified in Studio. Known flaws: the ragged shirt hem and the belt
+still make a busy waistline with small dark gaps at the back (heavy bodies most); the
+layer checks are standing pose only; Mohawk and ponytail still sink into the head in places (QA reports 38-60 rays,
+not gated); a few bare thigh rays in the bent pose.
+
 Smoothing pass (human generators only):
 
 - Elbow and knee parts end in one common section, wrist and ankle sections are matched, hands and feet take the arm

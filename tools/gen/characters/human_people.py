@@ -9,6 +9,7 @@ heads, hair and beards are built here. Assembly is ONLY hb.assemble / hb.att. QA
 section steps, arm clearance) runs on the assembled meshes of every body. Draft art, nothing verified in Studio.
 """
 import argparse
+import json
 import math
 import sys
 from pathlib import Path
@@ -20,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
 import chars_common as cc  # noqa: E402
+import human_bandit as hbn  # noqa: E402
 import human_body as hb  # noqa: E402
 import orc_body as orc  # noqa: E402
 
@@ -612,6 +614,56 @@ def beard(g, length, th, wide=100, moustache=0.03, mat=hb.HAIR, forked=False):
                      [moustache * 0.9, moustache, moustache * 0.75, 0.005], mat, segs=7, flat=0.75)
 
 
+# Worn under open hats and headscarves instead of the chosen style: no crown, so nothing pokes through.
+def under_band(g, hem, flare=0.0):
+    """Closed band round the sides and back from the hat line (y 0.31) down to the hem."""
+    outer, inner, n, rows = [], [], 29, 8
+    for i in range(n):
+        phi = 70 + 220 * i / (n - 1)
+        a = phi if phi <= 180 else 360 - phi
+        y0 = interp(hem, a)
+        if y0 < -0.3:
+            y0 += 0.04 * math.sin(math.radians(phi) * 11)
+        y1 = interp([(70, 0.24), (80, 0.31), (180, 0.31)], a)
+        co, ci = [], []
+        for j in range(rows):
+            y = y0 + (y1 - y0) * j / (rows - 1)
+            lift = 0.008 if j in (0, rows - 1) else 0.028
+            yy = max(y, -0.04) if y0 < -0.04 else y
+            co.append(hang(skull_pt(yy, phi, lift), y, phi, flare, 0.0))
+            ci.append(hang(skull_pt(yy, phi, 0.003), y, phi, flare, 0.0))
+        outer.append(co)
+        inner.append(ci)
+    shell(g, outer, inner, hb.HAIR, closed=False)
+
+
+NAPE = [(70, 0.11), (90, 0.17), (105, 0.10), (140, -0.17), (180, -0.20)]
+
+
+def falls(low):
+    return [(70, 0.15), (90, 0.17), (104, 0.06), (120, low * 0.75), (140, low), (180, low)]
+
+
+def hang_under(g, low, flare, n):
+    under_band(g, falls(low), flare)
+    strands(g, falls(low), n, 0.085, 0.030, flare=flare, tail=0.09, top=-0.24, span=(140, 220))
+
+
+def under_tail(g):
+    under_band(g, NAPE)
+    hb.sweep(g, [(0, -0.24, 0.30), (0, -0.36, 0.49), (0.02, -0.56, 0.57), (0.03, -0.82, 0.54)],
+             [0.07, 0.11, 0.085, 0.008], hb.HAIR, segs=10)
+    orc.ellipsoid(g, (0, -0.33, 0.45), (0.085, 0.06, 0.07), hb.LEATHER, u=10, v=5)
+
+
+def under_braid(g):
+    under_band(g, NAPE)
+    braid(g, [(0, -0.26, 0.30), (0, -0.44, 0.53), (0, -0.70, 0.57), (0, -1.00, 0.56)], 0.095, knots=11)
+
+
+HAIR_UNDER = {"under-crop": lambda g: under_band(g, NAPE), "under-long": lambda g: hang_under(g, -0.68, 0.14, 7),
+              "under-bob": lambda g: hang_under(g, -0.36, 0.22, 7), "under-tail": under_tail,
+              "under-braid": under_braid}
 HAIR_F = {"long": hair_long, "wavy": hair_wavy, "bob": hair_bob, "bun": hair_bun, "ponytail": hair_ponytail,
           "braids": hair_braids, "crown-braid": hair_crown_braid, "pixie": hair_pixie}
 HAIR_M = {"crop": hair_crop, "buzz": hair_buzz, "side-part": hair_side_part, "swept": hair_swept,
@@ -649,7 +701,7 @@ def make_items():
                 add(f"{PREFIX}{side}{kind}_{body}", build_limb(body, kind, side == "Right"), side + kind, limb=True)
     for kind in HEAD_KINDS:
         add(head_item(kind), build_head(kind), "Head")
-    for style, fn in {**HAIR_F, **HAIR_M}.items():
+    for style, fn in {**HAIR_F, **HAIR_M, **HAIR_UNDER}.items():
         g = orc.Geo()
         fn(g)
         add(f"{PREFIX}Hair_{style}", g, "Head")
@@ -662,7 +714,315 @@ def make_items():
         wide.verts = [head_shape(v, False, True) for v in wide.verts]
         add(f"{PREFIX}Beard_{style}", g, "Head")
         add(f"{PREFIX}Beard_{style}_heavy", wide, "Head")
+    items.update(hbn.make_pieces(items))  # male reference and _Belly, unchanged
+    items.update(fitted_pieces(items))
     return items
+
+
+# --------------------------------------------------------------------------- bandit pieces fitted per family
+BODY_FAMILIES = ("female", "heavy-man", "heavy-woman")  # male = reference meshes (scale types), fat = _Belly
+HEAD_FITS = ("woman", "heavy-man", "heavy-woman")  # man = reference meshes
+OTHER_SCALES = ("thin", "lean", "strong", "short", "tall")
+
+
+def fit_name(piece, family=None, head=None):
+    return f"{hbn.PREFIX}{piece}_head-{head}" if head else f"{hbn.PREFIX}{piece}_{family}"
+
+
+# People-owned variants with clean layering; the bandit meshes stay as they are.
+LAYERED = ("Shirt_Torn", "Tunic_Top", "Trousers_Hips", "Vest_Patched", "Coat_Upper")
+# rows dense where the hem lies over the trousers
+HEM_TS = [0, 0.07, 0.14, 0.21, 0.28, 0.36, 0.46, 0.56, 0.71, 0.82, 0.89, 0.945, 1.0]
+SCARF = {"line": (0.33, -0.03, -0.12), "gap": 0.056, "th": 0.03, "segs": 36,
+         "ts": [0, 0.13, 0.25, 0.37, 0.48, 0.58, 0.68, 0.82, 0.92, 1.0]}
+CLEAR = 0.008  # studs between two cloth layers
+SCARF_HEADS = ("man", *HEAD_FITS)
+
+
+class Layered:
+    """A body envelope that also keeps a garment's inner face CLEAR outside the layers worn under it."""
+
+    def __init__(self, env, under, gap):
+        self.env, self.under, self.extra = env, hbn.Envelope(under), CLEAR - gap
+        self.cx, self.cz, self.point = env.cx, env.cz, env.point
+
+    def radius(self, *a):
+        u = self.under.radius(*a)
+        return max(self.env.radius(*a), u + self.extra if u else 0.0)
+
+
+def moved(g, offset):
+    out = orc.Geo()
+    out.verts, out.faces, out.mats, out.islands = [v + offset for v in g.verts], g.faces, g.mats, g.islands
+    return out
+
+
+def layered_pieces(envs, heavy):
+    """piece -> geometry in its host frame, plus "under": the trousers in the UpperTorso frame."""
+    table_ = hbn.pieces_table()
+    lift = hb.att("LowerTorso", "WaistRigAttachment") - hb.att("UpperTorso", "WaistRigAttachment")
+    hips = hbn.trousers_hips(envs["LowerTorso", False], heavy, gap=0.016, th=0.016)
+    under = [moved(hips, -lift)]
+    for side in ("Left", "Right"):
+        hip = hb.att("LowerTorso", side + "HipRigAttachment") - hb.att(side + "UpperLeg", side + "HipRigAttachment")
+        leg = table_[f"Trousers_Upper_{side}"][0](envs[side + "UpperLeg", False], heavy)
+        under.append(moved(leg, hip - lift))
+    chest = envs["UpperTorso", heavy]
+    shirt = hbn.shirt(Layered(chest, under, 0.022), heavy, ts=HEM_TS)
+    return {"Trousers_Hips": hips, "Shirt_Torn": shirt, "under": under,
+            "Tunic_Top": hbn.tunic_top(Layered(chest, under, 0.030), heavy, ts=HEM_TS, low=None if heavy else -0.90),
+            "Vest_Patched": hbn.vest(Layered(chest, [shirt], 0.066), heavy),
+            "Coat_Upper": hbn.coat_upper(Layered(chest, [shirt], 0.072), heavy)}
+
+
+def family_envs(items, family):
+    """(envelopes, heavy) of one body family, the same ones the other fitted pieces use."""
+    if family in ("male", "fat"):
+        return hbn.envelopes(items), family == "fat"
+    names = {p: f"{PREFIX}{p}_{family}" for p in orc.PARTS if p != "Head" and not p.endswith(("Hand", "Foot"))}
+    return hbn.envelopes(items, names, belly=None), family.startswith("heavy")
+
+
+def fitted_pieces(items):
+    out = {}
+
+    def add(name, g, host):
+        size, centre = hb.recentre(g)
+        out[name] = {"geo": g, "size": size, "centre": centre, "host": host}
+
+    table_ = hbn.pieces_table()
+    for family in ("male", "fat", *BODY_FAMILIES):
+        envs, heavy = family_envs(items, family)  # heavy: belly in the torso, lower hems and belt line
+        own = layered_pieces(envs, heavy)
+        for piece, (fn, host, _belly) in table_.items():
+            if host == "Head":
+                continue
+            if piece in LAYERED:
+                add(fit_name(piece, family), own[piece], host)
+            elif family in BODY_FAMILIES:
+                add(fit_name(piece, family), fn(envs[host, False], heavy), host)
+    for kind in SCARF_HEADS:
+        head = "Human_Head" if kind == "man" else head_item(kind)
+        env = hbn.envelopes(items, {"Head": head}, belly=None)["Head", False]
+        add(fit_name("Headscarf", head=kind), hbn.headscarf(env, False, **SCARF), "Head")
+        for piece, (fn, host, _belly) in table_.items():
+            if host == "Head" and piece != "Headscarf" and kind != "man":
+                add(fit_name(piece, head=kind), fn(env, False), host)
+    return out
+
+
+def fits():
+    """(body family -> piece -> mesh, head kind -> head piece -> mesh)."""
+    table_ = hbn.pieces_table()
+    body = {p: v for p, v in table_.items() if v[1] != "Head"}
+    out = {"male": {p: hbn.PREFIX + p for p in body},
+           "fat": {p: hbn.PREFIX + p + ("_Belly" if v[2] else "") for p, v in body.items()}}
+    for family in BODY_FAMILIES:
+        out[family] = {p: fit_name(p, family) for p in body}
+    for family in ("male", "fat"):
+        out[family].update({p: fit_name(p, family) for p in LAYERED})
+    heads = {"man": {p: hbn.PREFIX + p for p, v in table_.items() if v[1] == "Head"}}
+    for kind in HEAD_FITS:
+        heads[kind] = {p: fit_name(p, head=kind) for p, v in table_.items() if v[1] == "Head"}
+    heads["man"]["Headscarf"] = fit_name("Headscarf", head="man")
+    return out, heads
+
+
+# Covering outfits: together they wear every body piece.
+_LEGS = (*hbn.LEGS, *hbn.SHINS, "Trousers_Hips")
+OUTFITS = {
+    "vest": ("Shirt_Torn", "Vest_Patched", "Belt_Rope", "Pouch_Left", *hbn.SLEEVES, "Sleeve_Lower_Left",
+             "Wraps_Arm_Right", *_LEGS, *hbn.BOOTS),
+    "coat": ("Shirt_Torn", "Coat_Upper", "Coat_Flaps", "Belt_Leather", "Pouch_Right", *hbn.COAT_SLEEVES, *_LEGS,
+             *hbn.BOOTS),
+    "tunic": ("Tunic_Top", "Tunic_Skirt", "Belt_Rope", *hbn.TUNIC_SLEEVES, "ArmBand_Left", *hbn.ARM_WRAPS, *_LEGS,
+              *hbn.LEG_WRAPS, *hbn.FEET),
+}
+POKE_GATED = ("Face_Mask", "Hood_Ragged", "Headscarf")
+POKE_LIMIT = 12  # rays; the shrunk pieces of the non-vacuity check must exceed it
+
+
+def combo(family, body, outfit):
+    """Coverage description and mesh names of one covering outfit."""
+    fit = fits()[0][family]
+    kind = {"female": "woman", "male": "man", "fat": "man"}.get(family, family)
+    head = head_item(kind)
+    swaps = [head]
+    if family in BODY_FAMILIES:
+        swaps += [f"{PREFIX}UpperTorso_{body}", f"{PREFIX}LowerTorso_{body}"]
+        swaps += [f"{PREFIX}{side}{k}_{body}" for side in ("Left", "Right") for k in LIMBS]
+    extra = ["Human_Belly_Shell"] if family == "fat" else []
+    addons = extra + [fit[p] for p in OUTFITS[outfit]]
+    return {"body": table(body), "swaps": swaps, "addons": addons, "peg": False, "extra": True,
+            "worn": set(OUTFITS[outfit])}
+
+
+def poke_rays(items, head_name_, piece_name, shrink=1.0):
+    """Rays where bare head is the first surface and the cloth lies just behind it (head pokes through)."""
+    def solid(name, k=1.0):
+        g = hbn.shifted(items[name])
+        verts = [Vector((v.x * k, v.y, 0.03 + (v.z - 0.03) * k)) for v in g.verts]
+        return orc.BVHTree.FromPolygons(verts, g.faces)
+
+    head, cloth = solid(head_name_), solid(piece_name, shrink)
+    n = 0
+    for k in range(52):
+        y = -0.42 + 0.02 * k
+        for i in range(72):
+            a = TAU * (i + 0.5) / 72
+            d = Vector((math.cos(a), 0.0, math.sin(a)))
+            o = Vector((0.0, y, 0.03)) + d * 3.0
+            h = head.ray_cast(o, -d, 6.0)[3]
+            c = cloth.ray_cast(o, -d, 6.0)[3]
+            n += h is not None and c is not None and h < c - 0.002 and c - h < 0.12
+    return n
+
+
+def layer_rays(under, over, lo, hi, cz=0.0, shrink=1.0):
+    """Rays where an under layer is the first surface and the over layer lies just behind it (it cuts through)."""
+    def tree(g, k=1.0):
+        return orc.BVHTree.FromPolygons([Vector((v.x * k, v.y, cz + (v.z - cz) * k)) for v in g.verts], g.faces)
+
+    unders, top = [tree(g) for g in under], tree(over, shrink)
+    n = 0
+    for k in range(int((hi - lo) / 0.02) + 1):
+        for i in range(90):
+            a = TAU * (i + 0.5) / 90
+            d = Vector((math.cos(a), 0.0, math.sin(a)))
+            o = Vector((0.0, lo + 0.02 * k, cz)) + d * 3.0
+            c = top.ray_cast(o, -d, 6.0)[3]
+            hits = [t.ray_cast(o, -d, 6.0)[3] for t in unders]
+            h = min((x for x in hits if x is not None), default=None)
+            n += h is not None and c is not None and h < 2.9 and h < c - 0.002 and c - h < 0.15  # near side only
+    return n
+
+
+LAYER_LIMIT = 6  # rays per garment pair; the shrunk garment of the non-vacuity check must exceed it
+
+
+def qa_layers(items, report):
+    """Trousers against every torso garment, shirt against vest and coat, under-hat hair against the headscarf."""
+    errors = []
+
+    def check(label, under, over, lo, hi, cz=0.0):
+        if max(v.y for g in under for v in g.verts) < lo + 0.02:  # the garment ends above the trousers
+            report["layers"][label] = 0
+            return
+        worst = layer_rays(under, over, lo, hi, cz)
+        shrunk = layer_rays(under, over, lo, hi, cz, shrink=0.88)
+        report["layers"][label] = worst
+        report["nonVacuity"][f"layer {label}"] = shrunk
+        if worst > LAYER_LIMIT:
+            errors.append(f"{label}: under layer cuts through ({worst} rays)")
+        if shrunk <= LAYER_LIMIT:
+            errors.append(f"{label}: layer check vacuous ({shrunk} rays)")
+
+    for family in ("male", "fat", *BODY_FAMILIES):
+        own = layered_pieces(*family_envs(items, family))
+        under = own["under"]
+        for piece in ("Shirt_Torn", "Tunic_Top", "Vest_Patched", "Coat_Upper"):
+            below = [own["Shirt_Torn"], *under] if piece in ("Vest_Patched", "Coat_Upper") else under
+            check(f"{family}/{piece}", below, own[piece], min(v.y for v in own[piece].verts), 0.4)
+    for kind in SCARF_HEADS:
+        scarf = hbn.shifted(items[fit_name("Headscarf", head=kind)])
+        styles = ("under-crop", "under-long", "under-tail") if "woman" not in kind else \
+            ("under-bob", "under-long", "under-braid")
+        for style in styles:
+            hair = hbn.shifted(items[f"{PREFIX}Hair_{style}"])
+            check(f"{kind}/Headscarf/{style}", [hair], scarf, -0.08, 0.55, cz=0.03)  # below: hair hangs out
+    return errors
+
+
+def qa_fits(items, objs):
+    errors, report = [], {"pieces": {}, "coverage": {}, "triangles": {}, "poke": {}, "layers": {}, "nonVacuity": {}}
+    body_fit, head_fit = fits()
+    unworn = set(body_fit["male"]) - {p for names in OUTFITS.values() for p in names}
+    errors += [f"covering set misses {p}" for p in sorted(unworn)]
+    for name in items:
+        if name.startswith(hbn.PREFIX):
+            r = cc.qa_mesh(objs[name], max_tris=hbn.MAX_PIECE_TRIS)
+            errors += [f"{name}: {e}" for e in r["errors"]]
+            report["pieces"][name] = r
+    hbn.HOLES = False
+    solid = {**items, **hbn.make_pieces(items), **fitted_pieces(items)}
+    hbn.HOLES = True
+    runs = [(f, f if f in BODY_FAMILIES else ("fat" if f == "fat" else "reference")) for f in body_fit]
+    runs += [("male", s) for s in OTHER_SCALES]
+    for family, body in runs:
+        for outfit in OUTFITS:
+            label = f"{family}/{body}/{outfit}"
+            desc = combo(family, body, outfit)
+            row = {pose: hbn.coverage_sample(solid, None, p, desc=desc)
+                   for pose, p in (("standing", None), ("bent", orc.BENT_POSE))}
+            report["coverage"][label] = row
+            errors += [f"{label}: {n} bare rays standing at {k}" for k, n in row["standing"].items() if n]
+            if row["bent"]["knee"] > hbn.KNEE_LIMIT:
+                errors.append(f"{label}: {row['bent']['knee']} bare rays bent at knee")
+            placed = hb.assemble(items, desc["body"], swaps=desc["swaps"], addons=desc["addons"])[0]
+            tris = sum(cc.triangle_count(objs[n]) for n, *_ in placed)
+            report["triangles"][label] = tris
+            if tris > hbn.MAX_BANDIT_TRIS:
+                errors.append(f"{label}: {tris} tris > {hbn.MAX_BANDIT_TRIS}")
+    heads = {"man": [hb.head_name(k) for k in hb.HEADS], **{k: [head_item(k)] for k in HEAD_FITS}}
+    for kind, names in heads.items():
+        for piece, mesh in head_fit[kind].items():
+            worst = max(poke_rays(items, h, mesh) for h in names)
+            report["poke"][f"{kind}/{piece}"] = worst
+            if piece in POKE_GATED:
+                shrunk = poke_rays(items, names[0], mesh, shrink=0.86)
+                report["nonVacuity"][f"poke {kind}/{piece}"] = shrunk
+                if worst > POKE_LIMIT:
+                    errors.append(f"{kind}/{piece}: head pokes through ({worst} rays)")
+                if shrunk <= POKE_LIMIT:
+                    errors.append(f"{kind}/{piece}: poke check vacuous ({shrunk} rays on the shrunk piece)")
+    errors += qa_layers(items, report)
+    # Non-vacuity of the skin windows: without the garment the same window must report skin.
+    for family in body_fit:
+        desc = combo(family, family if family in BODY_FAMILIES else "fat" if family == "fat" else "reference", "vest")
+        drop = {body_fit[family][p] for p in ("Shirt_Torn", "Vest_Patched", "Trousers_Hips", *hbn.LEGS, *hbn.SHINS,
+                                              "Boot_Shaft_Left", "Boot_Shaft_Right", *hbn.SLEEVES)}
+        desc["addons"] = [a for a in desc["addons"] if a not in drop]
+        bare = hbn.coverage_sample(solid, None, None, desc=desc)
+        report["nonVacuity"][f"bare {family}"] = bare
+        errors += [f"{family}: {k} window vacuous" for k, n in bare.items() if not n]
+    report["errors"] = errors
+    return report
+
+
+def render_recipes(items, objs, file, out, threads):
+    """Sheets of composed people (tools/human-compose.mjs)."""
+    recipes = json.loads(Path(file).read_text(encoding="utf-8"))["recipes"]
+    bpy.context.scene.collection.children["Eldoria | Human People Modules"].hide_render = True
+    out = Path(out)
+    for view, turn in (("front", 0), ("three-quarter", 38), ("side", 90), ("back", 180)):
+        cols = []
+        for i, r in enumerate(recipes):
+            placed = hb.assemble(items, table(r["body"]), swaps=r["swaps"], addons=r["addons"])[0]
+            col = hb.add_character(objs, placed, f"{view}-{r['id']}", tone=r["tone"])
+            at = ((i % 6) * 1.25, 0, -(i // 6) * 2.1)
+            move = Matrix.Translation(at) @ Matrix.Rotation(math.radians(turn), 4, "Z")
+            hair = f"Human_Hair_{r['hairColour'].title()}"
+            for o, (name, *_rest) in zip(col.objects, placed):
+                o.matrix_world = move @ o.matrix_world
+                remap = r["dye"].get(name, {})
+                for slot in o.material_slots:
+                    m = slot.material.name if slot.material else None
+                    target = hair if m == hb.HAIR or (m or "").startswith(("Bandit_Hair", "Bandit_Sheen")) \
+                        else remap.get(m)
+                    if target:
+                        slot.link = "OBJECT"
+                        slot.material = cc.material(target)
+            cols.append(col)
+        orc.set_visible({c.name for c in cols})
+        bpy.context.view_layer.update()
+        boxes = [orc.world_bounds(c) for c in cols]
+        lo = Vector(tuple(min(b[0][i] for b in boxes) for i in range(3)))
+        hi = Vector(tuple(max(b[1][i] for b in boxes) for i in range(3)))
+        cc.render_views(out, f"seeded-{view}-", lo, hi, views=("front",), resolution=(2000, 1400),
+                        threads=threads, samples=24, margin=1.04)
+        for c in cols:
+            for o in list(c.objects):
+                bpy.data.objects.remove(o)
 
 
 # --------------------------------------------------------------------------- characters
@@ -839,13 +1199,16 @@ def specs(items, report, folder):
     def rnd(v):
         return [round(x + 0.0, 4) for x in v]
 
-    meshes = [{"name": n, "r15Part": it["host"], "sizeStuds": rnd(it["size"]),
-               "centreInReferencePartStuds": rnd(it["centre"]), "triangles": report["meshes"][n]}
-              for n, it in items.items() if n.startswith(PREFIX)]
+    fitted = report["fits"]
+    tris = {**report["meshes"], **{n: r["triangles"] for n, r in fitted["pieces"].items()}}
+    mine = [n for n in items if n.startswith(PREFIX) or n in fitted_names()]
+    meshes = [{"name": n, "r15Part": items[n]["host"], "sizeStuds": rnd(items[n]["size"]),
+               "centreInReferencePartStuds": rnd(items[n]["centre"]), "triangles": tris[n]} for n in mine]
+    body_fit, head_fit = fits()
     cc.write_json(folder / f"{KIT_ID}.json", {
         "id": KIT_ID, "category": "character-body", "race": "Human",
-        "description": "Stage B1 human variants, bodies only (female and heavy torsos, heads, hair, beards). "
-                       "DRAFT generator output, unverified in Studio.",
+        "description": "Modular human people: female and heavy bodies, heads, hair, beards and the bandit clothes "
+                       "fitted per body family and head kind. DRAFT generator output, unverified in Studio.",
         "source": SOURCE_REL, "generator": "tools/gen/characters/human_people.py",
         "provenance": "procedural (generated by the script above; no external mesh or texture)",
         "budgets": {"maxTrianglesPerPart": hb.MAX_PART_TRIS, "maxTrianglesPerHeadPart": hb.MAX_HEAD_TRIS,
@@ -855,9 +1218,18 @@ def specs(items, report, folder):
         "hairColoursSrgb": {k: list(v) for k, v in HAIR_COLOURS.items()},
         "skinTonesSrgb": {k: list(v) for k, v in hb.SKIN_TONES.items()},
         "samples": dict(LINEUP), "qa": report["bodies"], "nonVacuity": report["nonVacuity"], "meshes": meshes,
+        "fits": body_fit, "headFits": head_fit,
+        "triangles": {n: (tris[n] if n in tris else cc.triangle_count(bpy.data.objects[n])) for n in items},
+        "fitQa": {k: fitted[k] for k in ("coverage", "triangles", "poke", "layers", "nonVacuity")},
         "unverified": ["Studio import", "body-type scaling in Studio", "animations", "clothing fit",
                        "hair and beard against clothes or shoulders in motion", "Roblox limits and moderation"],
     })
+
+
+def fitted_names():
+    body_fit, head_fit = fits()
+    own = {m for f in body_fit.values() for m in f.values()} | {m for f in head_fit.values() for m in f.values()}
+    return {m for m in own if m.endswith(("_male", "_fat", *("_" + f for f in BODY_FAMILIES))) or "_head-" in m}
 
 
 # --------------------------------------------------------------------------- blend, renders
@@ -974,10 +1346,19 @@ def main():
     ap.add_argument("--render", default=None)
     ap.add_argument("--only", default="lineup,hair,pose")
     ap.add_argument("--threads", type=int, default=8)
+    ap.add_argument("--recipes", default=None, help="composed people to render into --render/people")
     args = ap.parse_args(argv)
     out = Path(args.out).resolve()
     items, objs = build()
     report = qa(items, objs)
+    report["fits"] = qa_fits(items, objs)
+    report["errors"] += report["fits"]["errors"]
+    fr = report["fits"]
+    for label, row in fr["coverage"].items():
+        print("COVER", label, "standing", row["standing"], "bent", row["bent"], "tris", fr["triangles"][label])
+    print("POKE", fr["poke"])
+    print("LAYERS", fr["layers"])
+    print("FITNONVACUITY", fr["nonVacuity"])
     for name, tris in report["meshes"].items():
         print(f"MESH {name} tris={tris}")
     for label, r in report["bodies"].items():
@@ -996,7 +1377,9 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=str(out), relative_remap=True, compress=True, check_existing=False)
         print("SAVED", out.name)
         specs(items, report, Path(args.specs))
-    if args.render:
+    if args.render and args.recipes:
+        render_recipes(items, objs, args.recipes, Path(args.render).resolve() / "people", args.threads)
+    elif args.render:
         render(items, objs, Path(args.render).resolve(), args.threads, args.only.split(","))
     if report["errors"]:
         raise SystemExit("QA failed")

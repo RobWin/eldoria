@@ -1,7 +1,7 @@
 {
   "id": "characters-human-people-v1",
-  "summary": null,
-  "category": "character-kit",
+  "summary": "Modular human people: female and heavy bodies, heads, hair, beards and bandit clothes fitted per body family; seeded composer (tools/human-compose.mjs). Draft, unverified in Studio.",
+  "category": "character-body",
   "realms": [],
   "tags": [],
   "ids": []
