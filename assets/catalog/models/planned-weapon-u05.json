@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-u05",
+  "summary": "Executioner's axe: broad flat head, long haft (claimed by hammer session; no spec on any local ref)",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "axe",
+    "undead"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "U05"
+  }
+}

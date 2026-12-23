@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-glow-moss",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "91445088397123",
+      "state": "current"
+    }
+  ]
+}

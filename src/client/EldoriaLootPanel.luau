@@ -18,6 +18,9 @@
 	and Close or Escape again resends the request. The "Take all" enabled state is a hint (own inventory
 	holds only starter tools); the server decides.
 
+	Rarity: a rolled weapon in the container shows "?" (its record is not sent for bags). The own inventory asks the grid
+	(opts.resolveCondition); this panel neither loads nor subscribes to the weapon condition. No wear bars.
+
 	All decisions come from pure UiLayout functions (lootApply, lootTakeCmd, lootClickCmd, lootShowTakeOne,
 	lootCloseCmd, lootView, lootPack, lootTakeAllHint) that are tested in Lune. Studio rendering and
 	input (Shift detection, right-click, the [1] button overlap) are UNVERIFIED.
@@ -79,11 +82,14 @@ function Panel.init(opts)
 	-- Optional hooks from EldoriaInventoryGrid (closures: its frame does not exist yet when this panel is made).
 	local isOverOwnGrid = opts.isOverOwnInventory -- (x, y) in ScreenGui coordinates -> boolean
 	local gridRightEdge = opts.gridRightEdge -- () -> number?, nil while the grid is hidden/absent
+	-- (itemId, units held) -> WeaponConditionView.Resolved?, nil while the condition is not loaded
+	local resolveCondition = opts.resolveCondition
 
 	local model = UiLayout.lootNewModel()
 	local own = { stacks = {}, cols = 10, rows = 6, hasSnapshot = false }
 	local connections = {}
 	local rootFrame, boxScroll, ownFrame, takeAllBtn, statusLabel
+	local ownCells = {} -- { frame, itemId } per stack of the own inventory; rebuilt by redrawOwn
 	local builtCols, builtRows = 0, 0
 	local panelW = 0
 	local panelH = 0
@@ -134,14 +140,40 @@ function Panel.init(opts)
 		count.Parent = parent
 	end
 
-	local function styleBox(f, itemId)
+	-- Rarity border, glow and pips drawn inside the box (its size is already set). rarity as in slot.setItem:
+	-- nil = the definition, false = unknown ("?"). May be called again for the same frame.
+	local function styleRarity(f, itemId, rarity)
+		if rarity == false then
+			kit.styleMixedCell(f, "normal", { corner = 5 })
+		else
+			kit.styleCell(f, rarity or kit.rarityOf(itemId), "normal", { corner = 5 })
+		end
+	end
+
+	-- Rarity of a held item. The resolver is guarded: an error must not stop redrawOwn before refreshControls.
+	local function ownRarity(itemId)
+		if resolveCondition then
+			local units = 0
+			for _, s in ipairs(own.stacks) do
+				if s.itemId == itemId then
+					units += s.quantity
+				end
+			end
+			local ok, view = pcall(resolveCondition, itemId, units)
+			if ok and view then
+				return view.rarity or (if view.mixed then false else nil)
+			end
+		end
+		return kit.shownRarity(itemId)
+	end
+
+	local function styleBox(f, itemId, rarity)
 		f.BackgroundColor3 = rgb(palette.panel)
 		f.BorderSizePixel = 0
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0, 5)
 		corner.Parent = f
-		-- Rarity border, glow and pips drawn inside the box (size is already set by the caller).
-		kit.styleCell(f, kit.rarityOf(itemId), "normal", { corner = 5 })
+		styleRarity(f, itemId, rarity)
 	end
 
 	-- ----- positioning -----
@@ -250,6 +282,7 @@ function Panel.init(opts)
 			return
 		end
 		clearChildren(ownFrame)
+		ownCells = {}
 		for cy = 0, own.rows - 1 do
 			for cx = 0, own.cols - 1 do
 				local cell = Instance.new("Frame")
@@ -269,7 +302,8 @@ function Panel.init(opts)
 			local r = UiLayout.footprintRect(s.x, s.y, s.w, s.h, OWN_CELL, OWN_GAP)
 			f.Position = UDim2.fromOffset(r.x, r.y)
 			f.Size = UDim2.fromOffset(r.w, r.h)
-			styleBox(f, s.itemId)
+			styleBox(f, s.itemId, ownRarity(s.itemId))
+			table.insert(ownCells, { frame = f, itemId = s.itemId })
 			addIcon(f, s.itemId, math.max(8, math.min(r.w, r.h) - 6))
 			addCount(f, s.quantity)
 			f.Parent = ownFrame
@@ -292,7 +326,7 @@ function Panel.init(opts)
 			local r = UiLayout.footprintRect(p.x, p.y, p.w, p.h, BOX_CELL, GAP)
 			b.Position = UDim2.fromOffset(r.x, r.y)
 			b.Size = UDim2.fromOffset(r.w, r.h)
-			styleBox(b, it.itemId)
+			styleBox(b, it.itemId, kit.shownRarity(it.itemId))
 			addIcon(b, it.itemId, math.max(8, math.min(r.w, r.h) - 8))
 			addCount(b, it.count)
 			local index = p.index
@@ -534,6 +568,16 @@ function Panel.init(opts)
 		end
 	end
 
+	-- New condition data: restyle the own stacks only; the container entries (and a click or drag on them) stay.
+	function controller.refreshOwnRarity()
+		if not model.open then
+			return -- the next redraw styles them
+		end
+		for _, cell in ipairs(ownCells) do
+			styleRarity(cell.frame, cell.itemId, ownRarity(cell.itemId))
+		end
+	end
+
 	-- The inventory grid was shown, hidden, rebuilt or moved: keep this window clear of it.
 	function controller.onLayoutChanged()
 		applyPosition()
@@ -589,6 +633,7 @@ function Panel.init(opts)
 			c:Disconnect()
 		end
 		connections = {}
+		ownCells = {}
 		if rootFrame then
 			rootFrame:Destroy()
 			rootFrame = nil

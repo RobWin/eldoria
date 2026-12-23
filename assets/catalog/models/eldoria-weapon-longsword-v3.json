@@ -1,0 +1,54 @@
+{
+  "id": "eldoria-weapon-longsword-v3",
+  "summary": null,
+  "category": "weapon",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "124338075600887",
+      "state": "current"
+    },
+    {
+      "type": "Model",
+      "id": "114076018418256",
+      "state": "current"
+    },
+    {
+      "type": "Model",
+      "id": "70744798453707",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "140629651417842",
+      "state": "current"
+    },
+    {
+      "type": "Image",
+      "id": "125457486561526",
+      "state": "current"
+    },
+    {
+      "type": "Image",
+      "id": "73738136587520",
+      "state": "current"
+    },
+    {
+      "type": "Image",
+      "id": "122277018913106",
+      "state": "current"
+    },
+    {
+      "type": "Image",
+      "id": "81224006258778",
+      "state": "current"
+    }
+  ],
+  "importCorrection": {
+    "scale": 0.03571428571428571,
+    "verified": false
+  },
+  "notes": "Model 70744798453707 duplicates 124338075600887; its mesh id is the one used by CodeWeaponMeshes."
+}

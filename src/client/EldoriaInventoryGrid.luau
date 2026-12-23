@@ -188,6 +188,14 @@ function Grid.init(opts)
 		return true
 	end
 
+	-- What is certain about `count` held units of itemId (WeaponConditionView.Resolved); nil until the condition is loaded.
+	function controller.resolveCondition(itemId, count)
+		if not (ConditionView and ConditionClient) then
+			return nil
+		end
+		return ConditionView.resolve(ConditionClient.get(itemId), count, isRolled(itemId))
+	end
+
 	-- The loot window shares this module's single OnClientEvent consumer and send path (G4b).
 	local lootModule = script.Parent:FindFirstChild("EldoriaLootPanel")
 	if lootModule then
@@ -197,6 +205,7 @@ function Grid.init(opts)
 				kit = kit,
 				onToast = onToast,
 				send = send,
+				resolveCondition = controller.resolveCondition,
 				-- closures: rootFrame does not exist yet and is rebuilt when the grid size changes
 				isOverOwnInventory = function(x, y)
 					if not (rootFrame and rootFrame.Visible) then
@@ -465,13 +474,17 @@ function Grid.init(opts)
 		end
 	end
 
-	-- New condition data: decorate the existing frames only, so hover and selection stay as they are.
+	-- New condition data: decorate the existing frames only, so hover and selection stay as they are. The loot window
+	-- shows the same stacks in "Your inventory".
 	local function refreshConditions()
 		if not (model.hasSnapshot and rootFrame and stackLayer) then
 			return
 		end
 		decorateConditions()
 		setInfo(infoForSelection())
+		if lootPanel then
+			lootPanel.refreshOwnRarity()
+		end
 	end
 
 	local function redrawStacks()

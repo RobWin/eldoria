@@ -1643,11 +1643,21 @@ for _, case in ipairs(require("./shared/CampDirectorCases")) do
 	table.insert(suites, { case = case, subject = campSubject })
 end
 -- RealmLayout: the real module over the real RealmPlan, a fake RealmWorld and flat dry ground.
+local navRealmData = loadPure("src/shared/Eldoria/NavRealmData.luau", "NavRealmData")
 local realmLayoutSubject = {
 	read = fs.readFile,
 	-- The real RealmWorld with fake services; only what the point and prompt functions touch.
-	loadWorld = function(terrain: any): any
+	loadWorld = function(terrain: any, placeId: number?): any
 		local vector = {}
+		local eldoria: any = { NavRealmData = navRealmData, PlaceConfig = placeConfig }
+		function eldoria.WaitForChild(_self: any, name: string): any
+			return eldoria[name]
+		end
+		local storage = {
+			WaitForChild = function(_self: any, _name: string): any
+				return eldoria
+			end,
+		}
 		local function new(x: number, y: number, z: number): any
 			return setmetatable({ X = x, Y = y, Z = z }, vector)
 		end
@@ -1658,8 +1668,10 @@ local realmLayoutSubject = {
 			debugName = "RealmWorld",
 			environment = {
 				game = {
-					GetService = function(_self: any, _name: string): any
-						return {}
+					PlaceId = placeId or 0,
+					GameId = if placeId then 10791440766 else 0,
+					GetService = function(_self: any, name: string): any
+						return if name == "ReplicatedStorage" then storage else {}
 					end,
 				},
 				script = { Parent = { GroundProbe = {}, RealmRules = {} } },
@@ -2281,6 +2293,27 @@ for _, case in ipairs(require("./shared/WeaponConditionViewCases")) do
 	table.insert(suites, { case = case, subject = weaponConditionViewSubject })
 end
 
+-- The rarity look of rolled weapons on the character sheet, the loot window and the settlement chest panel.
+local rarityPanelsSubject = {
+	view = weaponConditionViewSubject.view,
+	theme = uiTheme,
+	layout = uiLayout,
+	weaponDefs = weaponDefs,
+	inventoryProtocol = inventoryProtocol,
+	itemData = catalog,
+	itemIcons = itemIcons,
+	raceData = raceData,
+	gameMode = gameMode,
+	adapter = survivorCoreAdapter,
+	settlementSession = settlementSession,
+	loadReadiness = loadReadiness,
+	read = fs.readFile,
+	load = weaponConditionSubject.load,
+}
+for _, case in ipairs(require("./shared/RarityPanelsCases")) do
+	table.insert(suites, { case = case, subject = rarityPanelsSubject })
+end
+
 -- The gear cases of TransitCases use the real weapon store and run controller.
 transitSubject.weapons = weaponInstances.new({ itemRules = itemRules, rows = weaponDefs.rows })
 transitSubject.equipmentCore = equipmentCore
@@ -2337,7 +2370,7 @@ local navigationSubject = {
 	math = loadPure("src/shared/Eldoria/NavigationMath.luau", "NavigationMath"),
 	realm = loadPure("src/shared/Eldoria/NavigationRealm.luau", "NavigationRealm"),
 	party = loadPure("src/shared/Eldoria/NavigationParty.luau", "NavigationParty"),
-	data = loadPure("src/shared/Eldoria/NavRealmData.luau", "NavRealmData"),
+	data = navRealmData,
 	read = fs.readFile,
 }
 for _, case in ipairs(require("./shared/NavigationCases")) do

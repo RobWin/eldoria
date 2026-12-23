@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-hammer-orc-maul-v1",
+  "summary": "Orc maul",
+  "category": "weapon",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "hammer",
+    "orc"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "O12",
+  "unmergedBranch": "claude/model-hammer-a63811"
+}

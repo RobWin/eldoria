@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-h10",
+  "summary": "Battle axe: broad crescent head, banded haft",
+  "category": "weapon",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "axe",
+    "human"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "H10"
+  }
+}

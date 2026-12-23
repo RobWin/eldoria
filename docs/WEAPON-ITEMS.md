@@ -54,7 +54,7 @@ Houses: a chest in a house is a Studio marker tagged `LootContainer`, and uses t
 - **Stash and travel:** depositing, extracting and the departure packing move records into the stash (`Port.stashRemove`); taking out of the chest or the arrival delivery brings the newest ones back (`Port.stashGrant`). Between places they travel as rarity, damage roll and durability (ADR 0024).
 - **Wear:** each landed melee hit wears the record that swung by `ItemRules.WEAR.hit`. Broken (durability 0) halves the damage; the weapon is never destroyed and there is no repair yet. The owner is told once at 25 % and once when it breaks. Harvest tools and legacy tools do not wear.
 - **Best record:** the held weapon uses the best owned record of its itemId (unbroken first, then rarity, `damageRoll`, earlier roll), because only one Tool per itemId is materialised.
-- **Notice:** a new weapon and one coming out of the stash is named with rarity, damage and durability ("Rare Dagger, damage 21, 78/102"). The inventory grid and the hotbar show rarity and wear, see "Weapon condition".
+- **Notice:** a new weapon and one coming out of the stash is named with rarity, damage and durability ("Rare Dagger, damage 21, 78/102"). The inventory grid and the hotbar show rarity and wear, other panels the rarity only, see "Weapon condition".
 - **Cap:** 64 records per player (held plus stash) for new rolls; it never removes a record. Units beyond it use the definition damage. Records arriving from another place may reach 128.
 - **Combat:** the server installs the resolver through `SurvivorCorePort.setWeaponResolver` into `Combat.setWeaponResolver`. Only melee damage changes; range and cooldown do not. A missing, throwing or out-of-range result (outside 1..10000) keeps the definition damage.
 - **Tool attribute `Rarity`:** display only, set when the Tool is made; it is not refreshed if a better unit is picked up while the Tool exists. The resolver never reads it.
@@ -78,7 +78,7 @@ The server BindableFunction `EldoriaGetWeaponTooltip` in ServerStorage, invoked 
 
 ### Weapon condition (server to owner, display only)
 
-The RemoteEvent `WeaponCondition` (created by `EldoriaServer`, right after `InventoryCommand`) sends each player the rarity, durability and effective damage of the own **held** weapons. It is display data (issue #93) for the inventory grid and the hotbar, see "Display" below, and the stats view beside the inventory uses the damage; there is no client-to-server message, and nothing is saved.
+The RemoteEvent `WeaponCondition` (created by `EldoriaServer`, right after `InventoryCommand`) sends each player the rarity, durability and effective damage of the own **held** weapons. It is display data (issue #93) for the inventory grid, the hotbar, the loot window, the character sheet and the settlement chest panel, see "Display" below, and the stats view beside the inventory uses the damage; there is no client-to-server message, and nothing is saved.
 
 The two damage numbers differ on purpose for now: the hotbar tooltip (`UiKit`) shows the definition damage `ItemData.Damage`, while the stats view shows the rolled damage from this message (rarity and wear applied, then the race `DamageMult`).
 
@@ -98,7 +98,11 @@ The two damage numbers differ on purpose for now: the hotbar tooltip (`UiKit`) s
 - **Grid, info line:** the rarity counts of the selected itemId ("Rare x1, Common x2", never a statement about the selected cell) and, for a single unit, its condition ("Condition 20/100 (worn)").
 - **Hotbar:** rarity border and wear bar of the best record; the tooltip says so ("Best: Rare, 20/100 (worn)"). A rolled weapon without a record shows the "?" in the slot and names no rarity in the tooltip.
 - **How long the "?" stays:** a freshly picked-up weapon shows it for at least 0.5 s, until its record arrives; likewise before the display modules have loaded. It can be **permanent**: for units beyond the record cap, or when the instance layer is disabled (see "Instances").
-- **Still showing the definition's rarity** (older code, follow-ups): the loot window (`EldoriaLootPanel`), the held weapon in the character sheet (`EldoriaCharacterSheet`; it can contradict the hotbar), the crafting ingredients and results there, and the stash rows (`EldoriaSettlement`). The equipment panel has no weapon slot.
+- **Character sheet, main hand** (`EldoriaCharacterSheet`): the rarity of the best record, like the hotbar; "?" without a record.
+- **Loot window, "Your inventory", and chest panel, inventory list** (`EldoriaLootPanel`, `EldoriaSettlement`): the rule of the grid (`WeaponConditionView.resolve`), with the units of the itemId shown there. The loot window gets the answer from the grid and has no listener of its own. After a take or a deposit a rolled weapon shows "?" until the records arrive.
+- **Always "?" for a rolled weapon:** the contents of a loot container and the chest rows, because the message covers held weapons only; and crafting ingredients and results (no recipe uses a rolled weapon today).
+- **No wear bars** in the sheet, the loot window, the chest panel and the crafting panel: only grid and hotbar draw them. The equipment panel has no weapon slot.
+- **Not checked:** labels in the world (pickups, billboards) that are made outside `src/client`.
 - **Tiers:** new from 90 %, worn up to 25 % (the share of the owner warning), used between, broken from the flag. The thresholds are **placeholders** until playtests.
 - **Delay:** the condition travels separately and at most every 0.5 s, so it can lag the inventory snapshot by 0.5 s or more. A changed number of units shows as mixed meanwhile; a swap that keeps the number briefly shows the old data.
 
@@ -239,7 +243,7 @@ Daggers and spears are complete for every people. The biggest holes: no axe buil
 
 ## Not verified
 
-Everything Studio-side: look and grip in hand, welds, swing poses, live drops, spill bags, chests, instance damage in a live fight, the `Rarity` attribute, the tooltip bridge, the `WeaponCondition` remote and its display on grid and hotbar, mesh loading, body clearance of long daggers and wide spear heads.
+Everything Studio-side: look and grip in hand, welds, swing poses, live drops, spill bags, chests, instance damage in a live fight, the `Rarity` attribute, the tooltip bridge, the `WeaponCondition` remote and its display on grid, hotbar, character sheet, loot window and chest panel, mesh loading, body clearance of long daggers and wide spear heads.
 
 **Clearance is UNVERIFIED** also for SwordHumanBastard (0.77 behind the grip) and SwordElfLeafBlade (0.73), while the sword model covers 0.7. **Cleaver clearance is UNVERIFIED**: its mesh (4.471 studs) reaches about 3.71 studs in front of and 0.76 behind the grip point, while the offline axe clearance model covers only 2.4 in front and 0.3 behind. With the unchanged axe poses the mesh may touch the ground or the body; check it in Studio before the upload is used. The hatchet mesh (2.4 in front, 0.4 behind) is 0.1 longer behind the hand than the model; the wider heads are not modelled either.
 
