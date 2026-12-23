@@ -285,7 +285,8 @@ local cases: { Case } = {
 				"if not okWeapon then",
 				"TelemetryHub.enemyKilled(",
 			})
-			eq(select(2, string.gsub(server, "rollEnemyDrop%(", "")), 1, "one weapon roll")
+			eq(select(2, string.gsub(server, "WeaponLoot%.rollEnemyDrop%(", "")), 1, "one weapon roll")
+			eq(select(2, string.gsub(server, "ArmorLoot%.rollEnemyDrop%(", "")), 1, "one armor roll")
 		end,
 	},
 	{
@@ -316,7 +317,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weaponloot wiring: one chest weapon group of weight 4 on 130, resolved before the bridge; no bow in loot",
+		name = "weaponloot wiring: one chest weapon group of weight 4 on 138, resolved before the bridge; no bow in loot",
 		run = function(s)
 			local chests = s.read(CHESTS)
 			local first = string.find(chests, "local LOOT_TABLE = {", 1, true)
@@ -327,8 +328,8 @@ local cases: { Case } = {
 				total += tonumber(weight) :: number
 				entries += 1
 			end
-			eq(entries, 11, "table entries")
-			eq(total, 134, "total weight")
+			eq(entries, 12, "table entries")
+			eq(total, 142, "total weight")
 			eq(select(2, string.gsub(block, "{ WEAPON_GROUP, 1, 1, 4 }", "")), 1, "one weapon entry")
 			ordered(chests, {
 				"if entry[1] == WEAPON_GROUP then",
