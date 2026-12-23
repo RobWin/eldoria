@@ -20,10 +20,14 @@ local ScreenFxLogic = {}
 -- A spell request whose strength at the camera starts below this takes no slot (shake in studs, pulse 0..1).
 ScreenFxLogic.MIN_SHAKE = 0.05
 ScreenFxLogic.MIN_PULSE = 0.04
--- Spell requests: at most one accepted per gap (seconds); a clearly stronger one (factor) may replace a weaker one.
+-- Spell requests: at most one accepted per gap (seconds); there is no replace rule.
 ScreenFxLogic.SHAKE_GAP = 0.5
 ScreenFxLogic.PULSE_GAP = 1
-ScreenFxLogic.REPLACE_FACTOR = 1.5
+
+-- true when a spell request at `now` may be accepted: the last accepted one (`lastAt`) is at least `gap` seconds old.
+function ScreenFxLogic.gapOpen(lastAt: number, now: number, gap: number): boolean
+	return now - lastAt >= gap
+end
 
 local function finite(value: any): boolean
 	return type(value) == "number" and value == value and value > -math.huge and value < math.huge

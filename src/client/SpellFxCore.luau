@@ -509,6 +509,7 @@ function Core.evict(entry: Entry)
 	table.clear(entry.toggles)
 	table.clear(entry.orbs)
 	table.clear(entry.lights)
+	entry.particles = 0 -- its emitters are gone: release the reserved account
 	entry.virtual = true
 	entry.visible = false
 	entry.step = entry.virtualStep
@@ -722,7 +723,10 @@ function Core.addEmitter(
 		local life = spec.lifetime.max
 		local fires = if deferred == true then (spec.fires or 1) else 1
 		local wanted = (spec.rate or 0) * rateScale * life + burstCount * fires
-		local room = math.max(0, Defs.maxLegacyParticles - Core.legacyParticles(entry) - entry.particles)
+		local room = 0 -- an evicted (virtual) or removed entry owns no instances and cannot reserve again
+		if not entry.virtual and not entry.removed then
+			room = math.max(0, Defs.maxLegacyParticles - Core.legacyParticles(entry) - entry.particles)
+		end
 		if wanted > room then
 			factor = if wanted > 0 then room / wanted else 0
 			rateScale *= factor

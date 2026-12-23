@@ -769,7 +769,7 @@ add("screen slots: below the minimum strength at the camera takes no slot", func
 end)
 
 add(
-	"screen slots: a spell shake once per 0.5 s, a pulse once per 1 s, a clearly stronger one replaces",
+	"screen slots: a spell shake once per 0.5 s, a pulse once per 1 s, no request replaces another",
 	function(s)
 		local w = s.makeWorld()
 		local look = { tint = w.Color3.new(1, 0.8, 0.6), brightness = 0.07, contrast = 0.1, saturation = 0.1 }
@@ -779,11 +779,13 @@ add(
 		F.shake("b", 0.6, 1, nil, 0, 0)
 		F.cancel("a")
 		expect(F.isIdle(), "the second shake inside 0.5 s was dropped")
+		w.clock:advance(0.6)
 		F.shake("a", 0.2, 1, nil, 0, 0)
 		w.clock:advance(0.1)
 		F.shake("b", 1.0, 1, nil, 0, 0)
-		F.cancel("b")
-		expect(F.isIdle(), "a clearly stronger shake replaced the weaker one inside the gap")
+		F.cancel("a")
+		expect(F.isIdle(), "a much stronger shake inside the gap is dropped too, nothing is replaced")
+		w.clock:advance(0.6)
 		F.shake("a", 1.0, 1, nil, 0, 0)
 		w.clock:advance(0.1)
 		F.shake("b", 0.2, 1, nil, 0, 0)
@@ -810,6 +812,48 @@ add(
 		expect(F.isIdle(), "stopAll clears everything")
 	end
 )
+
+add("screen slots: equal or rising spell requests every 0.1 s are limited by the gap alone", function(s)
+	-- pure rule with a fake clock: 20 requests, one per 0.1 s
+	local function accepted(gap: number): { number }
+		local times, last = {}, -math.huge
+		for index = 0, 19 do
+			local now = index * 0.1
+			if s.screen.gapOpen(last, now, gap) then
+				last = now
+				table.insert(times, now)
+			end
+		end
+		return times
+	end
+	expect(#accepted(s.screen.SHAKE_GAP) == 4, "shake: 4 of 20 accepted in 2 s, not 20")
+	expect(#accepted(s.screen.PULSE_GAP) == 2, "pulse: 2 of 20 accepted in 2 s, not 10")
+	-- real ScreenFx: five requests at 0.1 s steps (equal, then rising) leave exactly the first one
+	local w = s.makeWorld()
+	local look = { tint = w.Color3.new(1, 0.8, 0.6), brightness = 0.07, contrast = 0.1, saturation = 0.1 }
+	local F = w.ScreenFx
+	for index = 1, 4 do
+		F.shake("s" .. index, 0.6, 5, nil, 0, 0)
+		w.clock:advance(0.1)
+	end
+	F.cancel("s1")
+	expect(F.isIdle(), "equal shakes every 0.1 s: only the first was accepted")
+	F.stopAll()
+	for index = 1, 4 do
+		F.shake("r" .. index, 0.4 * index, 5, nil, 0, 0)
+		w.clock:advance(0.1)
+	end
+	F.cancel("r1")
+	expect(F.isIdle(), "rising shakes every 0.1 s: only the first was accepted")
+	F.stopAll()
+	for index = 1, 9 do
+		F.pulse("p" .. index, look, 0.3 + 0.05 * index, 0.05, 5, nil, 0, 0)
+		w.clock:advance(0.1)
+	end
+	F.cancel("p1")
+	expect(F.isIdle(), "rising pulses every 0.1 s: only the first was accepted")
+	F.stopAll()
+end)
 
 add("screen slots: HitFeedback requests are exempt and never dropped by the request limit", function(s)
 	local w = s.makeWorld()

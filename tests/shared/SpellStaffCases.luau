@@ -418,6 +418,43 @@ add(
 	end
 )
 
+add("world: evicted bolts release their reserved particles, so live ones keep getting some", function(s)
+	local w = s.makeWorld()
+	local V = w.Vector3
+	local one = 0
+	for index = 1, 20 do
+		w.SpellFx.playProjectile(V.new(0, 5, -20), V.new(index, 5, -80), "fire", nil)
+		w.step(1 / 30)
+		if index == 1 then
+			one = w.Core.legacyParticles()
+		end
+		expect(w.Core.legacyParticles() <= 1500 + 1e-6, "the account stays within 1500")
+	end
+	expect(one > 0, "the first bolt reserved particles")
+	local virtual, live = 0, 0
+	for _, entry in ipairs(w.Core.activeEntries()) do
+		if entry.group == "legacy" and entry.kind == "projectile" then
+			if entry.virtual then
+				virtual += 1
+				expect(
+					entry.particles == 0,
+					"an evicted bolt holds no reservation (" .. entry.particles .. ")"
+				)
+			else
+				live += 1
+				expect(entry.particles > 0, "a live bolt holds its reservation")
+			end
+		end
+	end
+	expect(
+		virtual > 0 and live > 0,
+		"bolts were evicted (" .. virtual .. ") and live ones remain (" .. live .. ")"
+	)
+	expect(w.particleBound() > 0, "live bolts have particles")
+	w.SpellFx.stopAll()
+	clean(w, "evicted bolts")
+end)
+
 add("world: the main layers are reserved first when the account is tight", function(s)
 	local w = s.makeWorld()
 	w.Defs.maxLegacyParticles = 60

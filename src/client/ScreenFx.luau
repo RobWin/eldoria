@@ -156,14 +156,7 @@ local function currentCameraVec(): Logic.Vec?
 end
 
 -- Makes room in `list` for `request` and inserts it; returns false when a spell request is dropped instead.
-local function admit(
-	list: { any },
-	request: any,
-	kind: string,
-	minimum: number,
-	gap: number,
-	lastAt: number
-): boolean
+local function admit(list: { any }, request: any, minimum: number, gap: number, lastAt: number): boolean
 	local now = request.start
 	local camera = currentCameraVec()
 	if not request.exempt then
@@ -171,21 +164,8 @@ local function admit(
 		if peak <= minimum then
 			return false
 		end
-		if now - lastAt < gap then
-			-- inside the gap: only a clearly stronger request replaces the strongest active spell request
-			local weakest, at = math.huge, nil
-			for index, other in ipairs(list) do
-				if not other.exempt then
-					local strength = Logic.strengthOf(other, kind, now, camera)
-					if strength < weakest then
-						weakest, at = strength, index
-					end
-				end
-			end
-			if at == nil or peak < weakest * Logic.REPLACE_FACTOR then
-				return false
-			end
-			table.remove(list, at)
+		if not Logic.gapOpen(lastAt, now, gap) then
+			return false -- inside the gap: dropped, whatever its strength
 		end
 	end
 	for index = #list, 1, -1 do
@@ -236,7 +216,7 @@ function ScreenFx.shake(
 		far = far,
 		exempt = exempt == true,
 	}
-	if admit(shakes, request, "shake", Logic.MIN_SHAKE, Logic.SHAKE_GAP, lastShakeAt) then
+	if admit(shakes, request, Logic.MIN_SHAKE, Logic.SHAKE_GAP, lastShakeAt) then
 		if not request.exempt then
 			lastShakeAt = request.start
 		end
@@ -270,7 +250,7 @@ function ScreenFx.pulse(
 		far = far,
 		exempt = exempt == true,
 	}
-	if admit(pulses, request, "pulse", Logic.MIN_PULSE, Logic.PULSE_GAP, lastPulseAt) then
+	if admit(pulses, request, Logic.MIN_PULSE, Logic.PULSE_GAP, lastPulseAt) then
 		if not request.exempt then
 			lastPulseAt = request.start
 		end
