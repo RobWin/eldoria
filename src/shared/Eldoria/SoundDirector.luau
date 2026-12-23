@@ -118,6 +118,8 @@ SoundDirector.BUMP_TO = 3
 SoundDirector.HARD_FALL = 60 -- studs per second at touchdown, about 9 studs of height at default gravity
 SoundDirector.CALM_SECONDS = 4
 SoundDirector.CLASH_SECONDS = 0.8
+SoundDirector.TAUNT_GAP = 25 -- seconds between two taunts, spoken or laughed
+SoundDirector.LAUGH_SHARE = 0.25
 
 -- Ran into something: still pushing forward, but the speed of the last sample is gone.
 function SoundDirector.bumped(lastSpeed: number, speed: number, pushing: boolean, grounded: boolean): boolean
@@ -129,10 +131,20 @@ function SoundDirector.mayTaunt(
 	ownKill: boolean,
 	now: number,
 	lastThreat: number?,
-	enemiesNear: number
+	enemiesNear: number,
+	lastTaunt: number?
 ): boolean
 	return ownKill
+		and (lastTaunt == nil or now - lastTaunt >= SoundDirector.TAUNT_GAP)
 		and (enemiesNear == 0 or lastThreat == nil or now - lastThreat >= SoundDirector.CALM_SECONDS)
+end
+
+-- The taunt cue for Player.LocaleId and a roll in [0, 1): spoken in the player's language (German or English), at
+-- times a laugh. `spoken(cueId)` tells whether the cue has recordings; without them it is always a laugh.
+function SoundDirector.tauntCue(localeId: string, roll: number, spoken: (string) -> boolean): string
+	local german = string.sub(string.lower(localeId), 1, 2) == "de"
+	local line = if german then "heroTauntGerman" else "heroTauntEnglish"
+	return if roll >= SoundDirector.LAUGH_SHARE and spoken(line) then line else "heroTaunt"
 end
 
 -- Steel on steel: the own blow lands while an armed enemy is swinging. There is no parry; this is sound only.
