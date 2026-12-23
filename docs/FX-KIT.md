@@ -235,7 +235,7 @@ where it ends), **impact** (a 0.2 s neon flash sphere, a bright light spike that
 shock ring, stretched `VelocityParallel` sparks, spark burst, smoke puff) and **aura** (two flat `Beam` rings turning
 in opposite directions, rising motes, ground glow and a light, scaled by the radius). Rings are built from four
 `Beam` quarter arcs (`FaceCamera = false`, `LightEmission = 1`, curve size +0.5523 x radius on both ends) between `Attachment`s in
-the XZ plane, not from emitters, because a `Disc` emitter only renders camera-facing dots. Four element
+the XZ plane, not from emitters, because a `Disc` emitter only renders camera-facing dots. Six element
 variants share one palette each: `arcane` (default, also the fallback for any unknown name), `fire`, `frost`, `nature`, `moon`, `storm`.
 
 **Nothing in the game calls it yet.** There is no damage, hit detection, mana, cooldown, remote or input binding here;
@@ -258,7 +258,7 @@ charge.stop()
 SpellFx.playProjectile(tool, targetPosition, "frost", function() end) -- onArrive runs once at the end of the flight
 SpellFx.playImpact(position, "nature")
 local aura = SpellFx.playAura(rootPart, 10, "arcane") -- Vector3, CFrame or BasePart (followed, bottom of the part)
-SpellFx.stopAll() -- immediate: instances, folder and the frame connection are gone
+SpellFx.stopAll() -- immediate: removes the SpellFx instances; the folder and frame connection go when no spell is left either
 ```
 
 `source` is a `Tool`, a `CFrame` or a `Vector3`. For a `Tool` the tip is resolved again on every update and the effect
@@ -339,7 +339,7 @@ Rules: one spell is one registry entry with internal phases (no nested `SpellFx.
 and 24 cost points in total per owner/overall (`SpellCatalog.limits`); when full, the owner's oldest goes first, then the
 oldest of the owner with the most; the local player's effects are never evicted for someone else's (the request is
 rejected instead). An evicted or distance-culled projectile goes "virtual": no instances, `onArrive` still fires once
-(capped by `SpellFxDefs.virtualCap`; beyond it the oldest arrives early). The same fix applies to `SpellFx.playProjectile`:
+(capped by `SpellFxDefs.virtualCap` for evicted and distance-culled bolts alike, counting only unarrived ones; beyond it the oldest arrives early). The same fix applies to `SpellFx.playProjectile`:
 an evicted bolt keeps its `onArrive`, and the arrival state is cleared before the callback runs, so a yielding callback
 cannot cause a second impact. Reduced motion: lower rates and bursts, no flash spheres, slower orbit and swirl.
 
@@ -349,3 +349,13 @@ write to destroyed instances, budget, virtual projectiles. **Not verified:** how
 readability at 15-40 studs at dusk, glare, the new colours and Ice/Glass materials, part orientation of crescent (convex edge forward), ice wedges, vines, panes and leaves, ring height on a real R15 character, plates reaching the shoulders), real
 particle counts, frame cost, the client modules under the Roblox type checker (no definitions file available offline) and
 any live client.
+
+**Dusk Studio playtest (2026-12-23):** disposable place, `ClockTime` 18.2, fake R15-like dummies; all 13 spells rendered
+and were adjusted afterwards (ground anchor at the soles, ice wedges, calm pool, bark, dew, crescent, lance).
+**Not verified:** frame cost, a real R15 character, a real staff grip, the engine's reduced-motion setting at runtime, a
+live client.
+
+Anchor following: `rime_ring`, `shard_rain` and `thorn_grasp` do not follow a moving anchor (the point is read once);
+they still end when the anchor is lost. The other anchored spells follow their anchor. An `onArrive` that is still owed
+when a very long frame skips the step (expiry) is delivered once at expiry; a callback may `stop()` or recast safely
+because it runs after the burst update.

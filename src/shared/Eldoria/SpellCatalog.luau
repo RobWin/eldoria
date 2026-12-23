@@ -90,7 +90,7 @@ SpellCatalog.spells = {
 		"fire",
 		7,
 		{ phase("windup", 0.95), phase("flight"), phase("burst", 1.0) },
-		{ speed = 34, maxRange = 120, minFlight = 0.15, length = 5, width = 0.8, burstScale = 1.3 },
+		{ speed = 34, maxRange = 120, minFlight = 0.15, length = 5, width = 0.8 },
 		"projectile",
 		5
 	),

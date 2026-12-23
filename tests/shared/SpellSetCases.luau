@@ -904,6 +904,87 @@ add("spells: the virtual cap makes the oldest virtual bolt arrive early", functi
 	expectClean(w, "virtual cap")
 end)
 
+add("spells: distance-culled bolts obey the virtual cap too", function(s)
+	local w = s.makeWorld()
+	local V = w.Vector3
+	local cap = w.Defs.virtualCap
+	local arrived = 0
+	for index = 1, cap + 4 do
+		w.Spells.playSpell("ember_lance", {
+			from = V.new(0, 5, -400),
+			to = V.new(0, 5, -440),
+			onArrive = function()
+				arrived += 1
+			end,
+		})
+		w.step(0.01)
+		expect(w.Core.activeCount() <= cap, "far bolts stay within the cap at " .. index)
+	end
+	expect(arrived == 4, "the four oldest arrived early (" .. arrived .. ")")
+	w.run(10)
+	expect(arrived == cap + 4, "every callback ran exactly once (" .. arrived .. ")")
+	expectClean(w, "far cap")
+end)
+
+add("spells: one huge frame still delivers onArrive once, live and virtual", function(s)
+	local w = s.makeWorld()
+	local V = w.Vector3
+	local arrived = 0
+	local function count()
+		arrived += 1
+	end
+	w.Spells.playSpell("ember_lance", { from = V.new(0, 5, -30), to = V.new(0, 5, -70), onArrive = count })
+	w.Spells.playSpell("ember_lance", { from = V.new(0, 5, -400), to = V.new(0, 5, -440), onArrive = count })
+	w.SpellFx.playProjectile(V.new(0, 5, -20), V.new(0, 5, -50), "fire", count)
+	w.step(0.05)
+	w.step(30)
+	expect(arrived == 3, "all three arrivals happened in the one frame (" .. arrived .. ")")
+	w.run(10)
+	expect(arrived == 3, "and never twice")
+	expectClean(w, "huge frame")
+end)
+
+add(
+	"spells: onArrive may stop() its own bolt or cast at the owner cap without touching destroyed parts",
+	function(s)
+		for _, id in ipairs({ "ember_lance", "moon_crescent" }) do
+			local w = s.makeWorld()
+			local handle: any = nil
+			local arrived = 0
+			local ctx = contextFor(w, id)
+			ctx.onArrive = function()
+				arrived += 1
+				handle.stop()
+			end
+			handle = w.Spells.playSpell(id, ctx)
+			w.run(12)
+			expect(arrived == 1, id .. " arrived once and stopped itself")
+			expectClean(w, id .. " self stop")
+			-- recasting from the callback with the owner cap full evicts the bolt that is arriving
+			local w2 = s.makeWorld()
+			local arrived2 = 0
+			local ctx2 = contextFor(w2, id)
+			ctx2.onArrive = function()
+				arrived2 += 1
+				for _, filler in ipairs({
+					"shard_rain",
+					"thorn_grasp",
+					"leaf_wall",
+					"silver_pool",
+					"dew_blessing",
+				}) do
+					w2.Spells.playSpell(filler, contextFor(w2, filler))
+				end
+			end
+			w2.Spells.playSpell(id, ctx2)
+			w2.run(12)
+			w2.Spells.stopAll()
+			expect(arrived2 == 1, id .. " arrived once while recasting")
+			expectClean(w2, id .. " recast")
+		end
+	end
+)
+
 add("spells: stopAll of one module leaves the other, both share one folder and one connection", function(s)
 	local w = s.makeWorld()
 	local V = w.Vector3

@@ -284,7 +284,8 @@ local function projectileRig(
 			shape.place(cf, 1, now, age)
 			bodyLight.base = projectile.light.brightness
 		else
-			if arrivedAt == nil then
+			local first = arrivedAt == nil
+			if first then
 				arrivedAt = now
 				shape.hide()
 				for _, trail in ipairs(trails) do
@@ -292,10 +293,12 @@ local function projectileRig(
 				end
 				bodyLight.base = 0
 				entry.position = d.goal
-				b.arrive()
 				burst.fire()
 			end
 			burst.update(now - (arrivedAt :: number))
+			if first then
+				b.arrive() -- last: the callback may stop() or recast, which destroys this entry's instances
+			end
 		end
 	end)
 end
@@ -1629,6 +1632,7 @@ function SpellFxSpells.playSpell(id: any, context: any?): Handle
 		entry.virtual = true
 		entry.visible = false
 		entry.step = entry.virtualStep
+		Core.makeVirtualRoom()
 		return Core.register(entry, true)
 	end
 	local seed = if type(ctx.seed) == "number"

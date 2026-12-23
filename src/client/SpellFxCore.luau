@@ -404,8 +404,8 @@ end
 local function virtualCount(): number
 	local n = 0
 	for _, entry in ipairs(active) do
-		if entry.virtual then
-			n += 1
+		if entry.virtual and entry.arrive ~= nil then
+			n += 1 -- only entries that still owe their arrival; arrived ones just fade out
 		end
 	end
 	return n
@@ -425,6 +425,26 @@ local function finishEarly(entry: Entry)
 	destroyEntry(entry)
 end
 
+-- Makes room for one more unarrived virtual entry: when the cap is reached the oldest one arrives early. Called once
+-- before a registration, no loop (the arrival callback may cast again).
+function Core.makeVirtualRoom()
+	if virtualCount() >= Defs.virtualCap then
+		local oldest: Entry? = nil
+		for _, other in ipairs(active) do
+			if
+				other.virtual
+				and other.arrive ~= nil
+				and (oldest == nil or other.startedAt < oldest.startedAt)
+			then
+				oldest = other
+			end
+		end
+		if oldest ~= nil then
+			finishEarly(oldest)
+		end
+	end
+end
+
 -- Evicts one entry. A projectile that has not arrived yet turns virtual so its arrival (onArrive) still happens;
 -- anything else is destroyed. The old step is replaced, so nothing can write to a destroyed part.
 function Core.evict(entry: Entry)
@@ -435,16 +455,9 @@ function Core.evict(entry: Entry)
 		destroyEntry(entry)
 		return
 	end
-	if virtualCount() >= Defs.virtualCap then
-		local oldest: Entry? = nil
-		for _, other in ipairs(active) do
-			if other.virtual and (oldest == nil or other.startedAt < oldest.startedAt) then
-				oldest = other
-			end
-		end
-		if oldest ~= nil then
-			finishEarly(oldest)
-		end
+	Core.makeVirtualRoom()
+	if entry.removed then
+		return
 	end
 	for _, instance in ipairs(entry.parts) do
 		instance:Destroy()
@@ -533,6 +546,15 @@ onHeartbeat = function(dt: number)
 			if entry.state == "active" then
 				local finished = false
 				local gone = entry.expiresAt <= now
+				if gone and entry.arrive ~= nil then
+					-- A frame that outlasted burst + 0.3 s skipped the step: the arrival is still owed, once.
+					local owed = entry.arrive :: () -> ()
+					entry.arrive = nil
+					local ok, err = pcall(owed)
+					if not ok then
+						warn("[Eldoria] SpellFx arrival failed: " .. tostring(err))
+					end
+				end
 				if not gone and entry.lost ~= nil and (entry.lost :: () -> boolean)() then
 					gone = true
 				end

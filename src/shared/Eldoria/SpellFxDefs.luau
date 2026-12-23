@@ -3,7 +3,7 @@
 -- engine globals, loadable under Lune. Colours are { r, g, b } in 0..1. Only built-in rbxasset://textures/particles/
 -- sprites are used, no asset ids. Presentation only: no damage, hit detection, mana, cooldown or remote lives here;
 -- the server never reads this module. See docs/FX-KIT.md (section "Spell visuals").
--- Effect specs are generated per element from one palette, so the four elements stay consistent.
+-- Effect specs are generated per element from one palette, so the six elements stay consistent.
 
 export type Rgb = { r: number, g: number, b: number }
 export type Range = { min: number, max: number }

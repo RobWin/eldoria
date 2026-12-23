@@ -231,6 +231,7 @@ function SpellFx.playProjectile(from: any, to: any, element: any?, onArrive: (()
 		-- Too far from the camera: no instances, but the timing and onArrive stay the same.
 		entry.virtual = true
 		entry.step = entry.virtualStep
+		Core.makeVirtualRoom()
 		return register(entry)
 	end
 
