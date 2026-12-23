@@ -542,12 +542,12 @@ local function newChest(s: any, pause: boolean?): any
 	w.run(SETTLEMENT)
 	local content = w.playerGui.EldoriaSettlement.SettlementPanel.Content
 	w.panel = w.playerGui.EldoriaSettlement.SettlementPanel
-	-- stash and bag = { { itemId, count }, ... }
+	-- stash and bag = { { itemId, count, stackIds? }, ... }
 	local function state(stash: { any }, bag: { any }): any
 		local function list(entries: { any }): { any }
 			local out = {}
 			for _, entry in ipairs(entries) do
-				table.insert(out, { itemId = entry[1], count = entry[2] })
+				table.insert(out, { itemId = entry[1], count = entry[2], stackIds = entry[3] })
 			end
 			return out
 		end
@@ -901,7 +901,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "rarity panels chest: a worn and a carried shield show ? (the list counts the worn one)",
+		name = "rarity panels chest: without stack ids a worn and a carried shield show ? (the list counts the worn one)",
 		run = function(s)
 			local w = newChest(s)
 			w.records = { WoodenShield = { rec("Rare"), rec("Rare") } }
@@ -909,6 +909,39 @@ local cases: { Case } = {
 			eq(w.held("WoodenShield"), "?", "two records, one carried unit")
 			w.update({ WoodenShield = { rec("Rare") } })
 			eq(w.held("WoodenShield"), "Rare", "only the carried one")
+		end,
+	},
+	{
+		name = "rarity panels chest: with stack ids a row shows the rarity its carried stacks share",
+		run = function(s)
+			local w = newChest(s)
+			w.records = { WoodenShield = { rec("Epic"), rec("Rare") }, [SWORD] = { rec("Rare") } }
+			w.stacks =
+				{ worn = rec("Epic"), g1 = rec("Rare"), a = rec("Rare"), b = rec("Rare"), c = rec("Common") }
+			local function bag(...: any): { any }
+				local shield: { any } = { "WoodenShield", 1 :: any, { "g1" } :: any }
+				local swords: { any } = { SWORD, select("#", ...) :: any, { ... } :: any }
+				return { shield, swords }
+			end
+			w.message("open", { units("WoodenShield", 1) }, bag("a", "b"))
+			eq(w.held("WoodenShield"), "Rare", "the carried one, not the better worn one")
+			eq(w.held(SWORD), "Rare", "both agree")
+			eq(w.stash("WoodenShield"), "?", "the chest side stays unknown")
+			w.message("state", {}, bag("a", "c"))
+			eq(w.held(SWORD), "?", "they disagree")
+			w.message("state", {}, bag("a", "new"))
+			eq(w.held(SWORD), "?", "one without its record")
+			local row = w.row(SWORD)
+			w.stacks.new = rec("Rare")
+			w.update({})
+			eq(w.held(SWORD), "Rare", "the record arrived")
+			check(w.row(SWORD) == row, "restyled, not rendered again")
+			w.message("state", {}, { { SWORD, 2, { "a" } } :: { any } })
+			eq(w.held(SWORD), "?", "a cell without an id is unknown")
+			w.stacks = nil
+			w.update({ [SWORD] = { rec("Common"), rec("Common") } })
+			eq(w.held(SWORD), "Common", "a server without stacks: the rule per item")
+			eq(table.concat(w.warnings, "; "), "", "no warning")
 		end,
 	},
 	{

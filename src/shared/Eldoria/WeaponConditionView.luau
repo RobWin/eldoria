@@ -100,6 +100,34 @@ function WeaponConditionView.resolve(
 	return { rarity = rarity, wear = wear, mixed = rarity == nil }
 end
 
+-- One row that stands for several stacks of an itemId (settlement chest panel): the rarity all of them share by their
+-- own records. getStack = WeaponConditionClient.getStack. Nil when that cannot be asked (no stack ids, or a server
+-- without stacks): the caller then uses resolve. No wear.
+function WeaponConditionView.resolveStacks(
+	stackIds: any,
+	stackCount: number,
+	isRolled: boolean,
+	getStack: (string) -> (Record?, boolean)
+): Resolved?
+	if type(stackIds) ~= "table" or #stackIds == 0 then
+		return nil
+	end
+	local shared: string? = nil
+	local agree = #stackIds >= stackCount -- a cell without an id is unknown
+	for i, stackId in ipairs(stackIds) do
+		local own, perStack = getStack(stackId)
+		if not perStack then
+			return nil
+		end
+		local rarity = WeaponConditionView.resolve({}, 1, isRolled, true, own).rarity
+		if i == 1 then
+			shared = rarity
+		end
+		agree = agree and rarity ~= nil and rarity == shared
+	end
+	return { rarity = if agree then shared else nil, wear = nil, mixed = not agree }
+end
+
 -- The hotbar shows the best record: it is the one combat uses. Nil when nothing is known.
 function WeaponConditionView.heldView(records: { Record }): Held?
 	local best = records[1]

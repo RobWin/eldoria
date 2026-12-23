@@ -944,6 +944,32 @@ local healing = require(script.Parent.HealingService).new({
 })
 SurvivorCorePort.setItemUse(healing)
 
+-- Repair kits: instant, for the most worn weapon or the worn shield. The leaving check is installed further down.
+local repair = require(script.Parent.RepairService).new({
+	store = weaponStore,
+	isAlive = function(player)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		return humanoid ~= nil and humanoid.Health > 0
+	end,
+	canAct = SurvivorCorePort.canAct,
+	-- Without the inventory sync: it runs after the repair, so nothing stands between the paid kit and the repair.
+	consume = function(player, itemId)
+		return SurvivorCorePort.remove(player, itemId, 1)
+	end,
+	changed = markWeaponConditions,
+	completed = function(player, itemId)
+		inventories[player] = SurvivorCorePort.projection(player)
+		syncInventory(player)
+		SurvivorCorePort.itemUsed(player, itemId)
+		TelemetryHub.consumed(player, itemId)
+	end,
+	itemName = function(itemId)
+		return ItemData.Get(itemId).Name
+	end,
+	notify = notify,
+})
+
 Remotes.UseItemRequest.OnServerEvent:Connect(function(player, itemId)
 	local data = ItemData.Get(itemId)
 	if not data then
@@ -954,6 +980,10 @@ Remotes.UseItemRequest.OnServerEvent:Connect(function(player, itemId)
 		return
 	end
 
+	if itemId == "RepairKit" then
+		repair.use(player) -- never on to the healing or food path below
+		return
+	end
 	if HealingUse.isHealing(data) then
 		healing.use(player, itemId)
 		return
@@ -2478,6 +2508,9 @@ SurvivorCorePort.setGrantGate(function(p)
 	return not expeditionWorld.isLeaving(p) and not (hubTransit and hubTransit.isTravelling(p))
 end)
 healing.setAwayCheck(function(p)
+	return expeditionWorld.isLeaving(p) or (hubTransit ~= nil and hubTransit.isTravelling(p))
+end)
+repair.setAwayCheck(function(p)
 	return expeditionWorld.isLeaving(p) or (hubTransit ~= nil and hubTransit.isTravelling(p))
 end)
 if expeditionWorld.enabled then
