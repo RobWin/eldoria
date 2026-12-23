@@ -20,6 +20,7 @@ if not require(Eldoria:WaitForChild("PlaceConfig")).boot(game.PlaceId, game.Game
 	return
 end
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
+local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
 local SettlementSession = require(Eldoria:WaitForChild("SettlementSession"))
 local UiTheme = require(Eldoria:WaitForChild("UiTheme"))
 local WeaponDefs = require(Eldoria:WaitForChild("WeaponDefs"))
@@ -323,8 +324,14 @@ local function render()
 	applyEnabled()
 end
 
+-- The one place that shows or hides the panel; the hub race overlay reads the attribute.
+local function setOpen(open)
+	panel.Visible = open
+	player:SetAttribute(LoadReadiness.CHEST_PANEL_ATTRIBUTE, open)
+end
+
 local function close()
-	panel.Visible = false
+	setOpen(false)
 end
 
 -- The grid destroys and recreates its frame on a resize, so it is looked up by name every time.
@@ -402,7 +409,7 @@ updateRemote.OnClientEvent:Connect(function(update)
 		fit()
 		render()
 		showMessage(if state then "" else "Your inventory is not loaded yet.", false)
-		panel.Visible = true
+		setOpen(true)
 		chestPosition, chestRange = update.position, update.range
 		watch()
 	elseif update.kind == "state" then
