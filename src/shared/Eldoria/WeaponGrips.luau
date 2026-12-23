@@ -47,7 +47,10 @@ WeaponGrips.byType = {
 	hammer = { gripPitchDeg = -70, gripPosX = 0, gripPosY = 0, gripPosZ = 0.55 },
 	-- Short blade: same pitch as the sword, centred; the code-mesh path ignores gripPosZ (see EldoriaServer).
 	dagger = { gripPitchDeg = -70, gripPosX = 0, gripPosY = 0, gripPosZ = 0 },
-	staff = { gripPitchDeg = -68, gripPosX = 0, gripPosY = 0, gripPosZ = 1 },
+	-- STAFF. Near-vertical hold: long butts (up to 2.43 studs on the archmage model) need the ground floor and the thigh
+	-- clearance at once; in a sweep of -90 .. 0 only -90 .. -83 gives both. gripPosZ 1.5 is used by the prototype (half length 2) only:
+	-- butt 0.5 behind the fist. Offline FK only (STAFF BLOCK in tests/shared/WeaponGripCases.luau), not seen in Studio.
+	staff = { gripPitchDeg = -84, gripPosX = 0, gripPosY = 0, gripPosZ = 1.5 },
 
 	-- Ranged (geometry: RangedWeaponParts, part rotations instead of a roll). Pitch 0: the Handle axes equal the hand
 	-- turned by Rx(-90), so with the arm held forward the weapon points forward and the bow stands upright.

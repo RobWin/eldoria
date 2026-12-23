@@ -1092,11 +1092,12 @@ local dagger3: Animation = {
 
 -- ---------------------------------------------------------------- staff
 -- Generic staff cast (weaponType "staff", docs/CASTING-ANIMATION.md), presentation only: raise, a short channel hold
--- that ends at TrailOn, then the release points the staff forward-up at the Hit marker. The send delay of 0.15 s is an
--- accepted owner decision (hitDelay == Hit). One-handed like the axe: the left arm only keys balance poses (no IK, no
--- claim of two-handed shaft contact). Legs are not keyed. The pose is generic per weaponType: it is UNTUNED, no asserts yet:
--- the offline staff debug print in tests/shared/WeaponGripCases.luau only reports numbers. OFFLINE FK only,
--- not Studio-verified.
+-- that ends at TrailOn, then the release points the staff forward-up at the Hit marker. The send delay of 0.15 s
+-- (hitDelay == Hit) was decided by the repo owner (relayed by the coordinating session). One-handed like the axe: the left arm only keys balance poses (no IK, no
+-- claim of two-handed shaft contact). Legs are not keyed. The pose is generic per weaponType. Status: TUNED OFFLINE
+-- together with WeaponGrips.byType.staff against the clearance and cast-intent asserts of the STAFF BLOCK in
+-- tests/shared/WeaponGripCases.luau (prototype, the four staff models and generic lengths, model scale 1). OFFLINE FK
+-- only, NOT Studio-verified.
 
 -- Step 1, cast. hitDelay 0.15, duration 0.5.
 local staff1: Animation = {
@@ -1111,9 +1112,9 @@ local staff1: Animation = {
 			poses = {
 				LowerTorso = { y = 0.01 },
 				UpperTorso = { rx = 4 },
-				RightUpperArm = { rx = 100, rz = 10 },
-				RightLowerArm = { rx = 14 },
-				RightHand = { rx = -8 },
+				RightUpperArm = { rx = 85, rz = 10 },
+				RightLowerArm = { rx = 13 },
+				RightHand = { rx = 0 },
 				LeftUpperArm = { rx = 60, ry = 20 },
 				LeftLowerArm = { rx = 30 },
 			},
@@ -1124,10 +1125,10 @@ local staff1: Animation = {
 			direction = "In",
 			poses = {
 				LowerTorso = { y = 0.015, z = 0.04 },
-				UpperTorso = { rx = 6 },
-				RightUpperArm = { rx = 105, rz = 15 },
-				RightLowerArm = { rx = 12 },
-				RightHand = { rx = -18 },
+				UpperTorso = { rx = 5 },
+				RightUpperArm = { rx = 90, rz = 15 },
+				RightLowerArm = { rx = 14 },
+				RightHand = { rx = -1 },
 				LeftUpperArm = { rx = 70, ry = 20 },
 				LeftLowerArm = { rx = 35 },
 			},
@@ -1138,11 +1139,11 @@ local staff1: Animation = {
 			direction = "Out",
 			poses = {
 				LowerTorso = { y = -0.03, z = -0.3 },
-				UpperTorso = { rx = -8 },
+				UpperTorso = { rx = -9, ry = 1 },
 				Head = { rx = 6 },
-				RightUpperArm = { rx = 90, rz = 45 },
-				RightLowerArm = { rx = 4 },
-				RightHand = { rx = -35 },
+				RightUpperArm = { rx = 70, rz = 37 },
+				RightLowerArm = { rx = 16 },
+				RightHand = { rx = -32 },
 				LeftUpperArm = { rx = 40, ry = 20 },
 				LeftLowerArm = { rx = 20 },
 			},
@@ -1153,11 +1154,11 @@ local staff1: Animation = {
 			direction = "InOut",
 			poses = {
 				LowerTorso = { y = -0.02, z = -0.15 },
-				UpperTorso = { rx = -4 },
+				UpperTorso = { rx = -3 },
 				Head = { rx = 3 },
-				RightUpperArm = { rx = 85, rz = 10 },
-				RightLowerArm = { rx = 10 },
-				RightHand = { rx = -20 },
+				RightUpperArm = { rx = 90, ry = -6, rz = 6 },
+				RightLowerArm = { rx = 15 },
+				RightHand = { rx = -16 },
 				LeftUpperArm = { rx = 45, ry = 15 },
 				LeftLowerArm = { rx = 25 },
 			},
