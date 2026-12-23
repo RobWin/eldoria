@@ -26,7 +26,7 @@ LoadReadiness.ARRIVAL_PENDING_ATTRIBUTE = "EldoriaArrivalPending"
 -- The race chosen in this session, published by EldoriaRaceSystem.
 LoadReadiness.RACE_ATTRIBUTE = "EldoriaRace"
 -- Distance to the box of a RealmGate part that still counts as "in front of the gate".
-LoadReadiness.RACE_ZONE_STUDS = 40
+LoadReadiness.RACE_ZONE_STUDS = 20
 -- The reason code a mutator answers while the player is not loaded. Not "invalid": a loot chest
 -- drops its roll on "invalid" (WorldGrantRules.chestFinish).
 LoadReadiness.refusalCode = "unavailable"
@@ -73,7 +73,10 @@ function LoadReadiness.starterKitAction(state: any, alreadyGranted: any): Action
 	return "grant"
 end
 
-export type RaceSelectorState = "never" | "wait" | "show"
+export type RaceSelectorState = "never" | "wait" | "show" | "hide"
+
+-- Local player attribute set by the settlement chest panel while it is open.
+LoadReadiness.CHEST_PANEL_ATTRIBUTE = "EldoriaChestPanelOpen"
 
 -- Race selection screen. The race is chosen in the hub (or the sandbox) before a gate is used, so a
 -- realm never offers it ("never"). The sandbox asks once, while no race is known. The hub asks in front
@@ -84,10 +87,14 @@ function LoadReadiness.raceSelector(
 	state: any,
 	hasSavedRace: any,
 	arrivalPending: any,
-	atGate: any
+	atGate: any,
+	chestOpen: any
 ): RaceSelectorState
 	if role == "realm" or (role ~= "hub" and hasSavedRace == true) then
 		return "never"
+	end
+	if role == "hub" and chestOpen == true then
+		return "hide" -- the settlement chest panel is open; the selector returns after it closes
 	end
 	if not LoadReadiness.isReady(state) or arrivalPending == true or (role == "hub" and atGate ~= true) then
 		return "wait"

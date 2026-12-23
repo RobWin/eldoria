@@ -138,6 +138,7 @@ local function loadKit(s: any): (any, any, any)
 	local modules: any = {
 		UiTheme = s.theme,
 		UiLayout = s.layout,
+		WeaponDefs = s.weaponDefs,
 		ItemIcons = {
 			get = function(): any
 				return { archetype = "generic", tint = { 1, 1, 1 }, accent = { 2, 2, 2 } }

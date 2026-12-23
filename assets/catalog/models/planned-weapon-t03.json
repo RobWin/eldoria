@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-t03",
+  "summary": "Boulder hammer: boulder bound to a log",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "hammer",
+    "ogre"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "T03"
+  }
+}

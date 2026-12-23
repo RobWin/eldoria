@@ -1,0 +1,24 @@
+{
+  "id": "eldoria-weapon-hammer-bandit-mace-v1",
+  "summary": "Bandit mace",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "bandit",
+    "hammer"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "119668406863516",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "76557391247461",
+      "state": "current"
+    }
+  ],
+  "specMissing": true,
+  "arsenalId": "B08"
+}

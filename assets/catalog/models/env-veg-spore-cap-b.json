@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-spore-cap-b",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "117552732168447",
+      "state": "current"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-d09",
+  "summary": "Double-bit axe: two symmetric blades, short haft (claimed by hammer session; no spec on any local ref)",
+  "category": "weapon",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "axe",
+    "dwarf"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "D09"
+  }
+}

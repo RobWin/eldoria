@@ -17,7 +17,7 @@ jobs:
         with:
           version: '2026.12.14'
           install_args: node
-      - run: node --test tests/glb.test.mjs
+      - run: node --test tests/*.test.mjs
   blender-smoke:
     strategy:
       fail-fast: false

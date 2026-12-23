@@ -41,6 +41,33 @@
       42
     ]
   },
+  "stubbleTonesSrgb": {
+    "fair": [
+      194,
+      153,
+      129
+    ],
+    "medium": [
+      176,
+      131,
+      103
+    ],
+    "tan": [
+      154,
+      107,
+      76
+    ],
+    "brown": [
+      118,
+      78,
+      55
+    ],
+    "dark": [
+      83,
+      56,
+      42
+    ]
+  },
   "bodyTypes": {
     "reference": {
       "usage": "NPC/preview draft",

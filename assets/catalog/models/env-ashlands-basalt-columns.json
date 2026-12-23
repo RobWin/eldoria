@@ -1,0 +1,14 @@
+{
+  "id": "env-ashlands-basalt-columns",
+  "summary": null,
+  "category": "rock",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "74615613472070",
+      "state": "current"
+    }
+  ]
+}

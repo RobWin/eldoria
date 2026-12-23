@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-b07",
+  "summary": "Hand axe: small head (claimed by hammer session; no spec on any local ref)",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "axe",
+    "bandit"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "B07"
+  }
+}

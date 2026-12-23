@@ -1,0 +1,99 @@
+{
+  "id": "characters-orc-body-v2",
+  "summary": null,
+  "category": "character-body",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Mesh",
+      "id": "106047546107722",
+      "state": "current",
+      "name": "Head"
+    },
+    {
+      "type": "Mesh",
+      "id": "124347056910409",
+      "state": "current",
+      "name": "LeftFoot"
+    },
+    {
+      "type": "Mesh",
+      "id": "92022718923542",
+      "state": "current",
+      "name": "LeftHand"
+    },
+    {
+      "type": "Mesh",
+      "id": "114834016786696",
+      "state": "current",
+      "name": "LeftLowerArm"
+    },
+    {
+      "type": "Mesh",
+      "id": "116283990767599",
+      "state": "current",
+      "name": "LeftLowerLeg"
+    },
+    {
+      "type": "Mesh",
+      "id": "81659691993014",
+      "state": "current",
+      "name": "LeftUpperArm"
+    },
+    {
+      "type": "Mesh",
+      "id": "114355888998938",
+      "state": "current",
+      "name": "LeftUpperLeg"
+    },
+    {
+      "type": "Mesh",
+      "id": "73049216488770",
+      "state": "current",
+      "name": "LowerTorso"
+    },
+    {
+      "type": "Mesh",
+      "id": "93742765222189",
+      "state": "current",
+      "name": "RightFoot"
+    },
+    {
+      "type": "Mesh",
+      "id": "81394397251548",
+      "state": "current",
+      "name": "RightHand"
+    },
+    {
+      "type": "Mesh",
+      "id": "77286940749392",
+      "state": "current",
+      "name": "RightLowerArm"
+    },
+    {
+      "type": "Mesh",
+      "id": "78846647129512",
+      "state": "current",
+      "name": "RightLowerLeg"
+    },
+    {
+      "type": "Mesh",
+      "id": "115420251362110",
+      "state": "current",
+      "name": "RightUpperArm"
+    },
+    {
+      "type": "Mesh",
+      "id": "112050645397484",
+      "state": "current",
+      "name": "RightUpperLeg"
+    },
+    {
+      "type": "Mesh",
+      "id": "82054028826244",
+      "state": "current",
+      "name": "UpperTorso"
+    }
+  ]
+}

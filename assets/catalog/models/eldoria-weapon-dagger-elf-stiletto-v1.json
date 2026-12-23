@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-dagger-elf-stiletto-v1",
+  "summary": "Elf silk stiletto",
+  "category": "weapon",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "dagger",
+    "elf"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "E07",
+  "unmergedBranch": "claude/model-dagger-8f252a"
+}

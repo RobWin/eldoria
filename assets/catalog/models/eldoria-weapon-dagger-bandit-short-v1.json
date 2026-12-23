@@ -1,0 +1,14 @@
+{
+  "id": "eldoria-weapon-dagger-bandit-short-v1",
+  "summary": "Bandit short working knife",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "dagger",
+    "bandit"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "B12",
+  "unmergedBranch": "claude/model-dagger-8f252a"
+}
