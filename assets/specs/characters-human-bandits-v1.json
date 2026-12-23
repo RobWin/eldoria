@@ -73,8 +73,9 @@
       ],
       "triangles": 1064,
       "materials": [
-        "Bandit_LeatherDark",
+        "Bandit_Jerkin",
         "Bandit_Rust",
+        "Bandit_LeatherDark",
         "Bandit_Sack",
         "Bandit_Olive",
         "Bandit_Leather"
@@ -95,8 +96,9 @@
       ],
       "triangles": 1064,
       "materials": [
-        "Bandit_LeatherDark",
+        "Bandit_Jerkin",
         "Bandit_Rust",
+        "Bandit_LeatherDark",
         "Bandit_Sack",
         "Bandit_Olive",
         "Bandit_Leather"
@@ -1071,6 +1073,37 @@
         "Bandit_Boot_Foot_Left",
         "Bandit_Boot_Foot_Right"
       ],
+      "palette": {
+        "name": "moss",
+        "remap": {
+          "Bandit_Jerkin": "Bandit_Moss",
+          "Bandit_Sack": "Bandit_Linen",
+          "Bandit_Olive": "Bandit_Ochre",
+          "Bandit_Mud": "Bandit_SlateDark"
+        },
+        "srgb": {
+          "Bandit_Jerkin": [
+            76,
+            88,
+            50
+          ],
+          "Bandit_Sack": [
+            148,
+            136,
+            110
+          ],
+          "Bandit_Olive": [
+            136,
+            104,
+            56
+          ],
+          "Bandit_Mud": [
+            52,
+            58,
+            68
+          ]
+        }
+      },
       "triangles": 19048
     },
     "big-bram": {
@@ -1098,6 +1131,31 @@
         "Bandit_Boot_Foot_Left",
         "Bandit_Boot_Foot_Right"
       ],
+      "palette": {
+        "name": "slate",
+        "remap": {
+          "Bandit_Rust": "Bandit_Slate",
+          "Bandit_Sack": "Bandit_Linen",
+          "Bandit_Olive": "Bandit_Moss"
+        },
+        "srgb": {
+          "Bandit_Rust": [
+            74,
+            82,
+            92
+          ],
+          "Bandit_Sack": [
+            148,
+            136,
+            110
+          ],
+          "Bandit_Olive": [
+            76,
+            88,
+            50
+          ]
+        }
+      },
       "triangles": 19302
     },
     "greasy-hamm": {
@@ -1127,6 +1185,37 @@
         "Bandit_Boot_Shaft_Left",
         "Bandit_Boot_Foot_Left"
       ],
+      "palette": {
+        "name": "faded plum",
+        "remap": {
+          "Bandit_Slate": "Bandit_Plum",
+          "Bandit_Sack": "Bandit_Linen",
+          "Bandit_Wine": "Bandit_Ochre",
+          "Bandit_Mud": "Bandit_SlateDark"
+        },
+        "srgb": {
+          "Bandit_Slate": [
+            86,
+            62,
+            74
+          ],
+          "Bandit_Sack": [
+            148,
+            136,
+            110
+          ],
+          "Bandit_Wine": [
+            136,
+            104,
+            56
+          ],
+          "Bandit_Mud": [
+            52,
+            58,
+            68
+          ]
+        }
+      },
       "triangles": 19428
     },
     "thin-wat": {
@@ -1155,6 +1244,37 @@
         "Bandit_Boot_Foot_Left",
         "Bandit_Boot_Foot_Right"
       ],
+      "palette": {
+        "name": "mud",
+        "remap": {
+          "Bandit_Slate": "Bandit_Mud",
+          "Bandit_Mud": "Bandit_SlateDark",
+          "Bandit_Olive": "Bandit_MossDark",
+          "Bandit_Sack": "Bandit_Ochre"
+        },
+        "srgb": {
+          "Bandit_Slate": [
+            92,
+            70,
+            50
+          ],
+          "Bandit_Mud": [
+            52,
+            58,
+            68
+          ],
+          "Bandit_Olive": [
+            52,
+            62,
+            40
+          ],
+          "Bandit_Sack": [
+            136,
+            104,
+            56
+          ]
+        }
+      },
       "triangles": 19656
     },
     "nib": {
@@ -1177,6 +1297,31 @@
         "Bandit_Wraps_Leg_Left",
         "Bandit_Wraps_Leg_Right"
       ],
+      "palette": {
+        "name": "undyed linen",
+        "remap": {
+          "Bandit_Sack": "Bandit_Linen",
+          "Bandit_Mud": "Bandit_MossDark",
+          "Bandit_Olive": "Bandit_Rust"
+        },
+        "srgb": {
+          "Bandit_Sack": [
+            148,
+            136,
+            110
+          ],
+          "Bandit_Mud": [
+            52,
+            62,
+            40
+          ],
+          "Bandit_Olive": [
+            128,
+            68,
+            42
+          ]
+        }
+      },
       "triangles": 16200
     },
     "bull-garr": {
@@ -1205,6 +1350,37 @@
         "Bandit_Trousers_Upper_Left",
         "Bandit_Trousers_Upper_Right"
       ],
+      "palette": {
+        "name": "moss",
+        "remap": {
+          "Bandit_Rust": "Bandit_Moss",
+          "Bandit_Olive": "Bandit_Ochre",
+          "Bandit_Sack": "Bandit_Linen",
+          "Bandit_Mud": "Bandit_SlateDark"
+        },
+        "srgb": {
+          "Bandit_Rust": [
+            76,
+            88,
+            50
+          ],
+          "Bandit_Olive": [
+            136,
+            104,
+            56
+          ],
+          "Bandit_Sack": [
+            148,
+            136,
+            110
+          ],
+          "Bandit_Mud": [
+            52,
+            58,
+            68
+          ]
+        }
+      },
       "triangles": 18876
     },
     "stumpy-jek": {
@@ -1233,6 +1409,31 @@
         "Bandit_Boot_Shaft_Left",
         "Bandit_Boot_Foot_Left"
       ],
+      "palette": {
+        "name": "rust",
+        "remap": {
+          "Bandit_Jerkin": "Bandit_Rust",
+          "Bandit_Rust": "Bandit_Ochre",
+          "Bandit_Mud": "Bandit_MossDark"
+        },
+        "srgb": {
+          "Bandit_Jerkin": [
+            128,
+            68,
+            42
+          ],
+          "Bandit_Rust": [
+            136,
+            104,
+            56
+          ],
+          "Bandit_Mud": [
+            52,
+            62,
+            40
+          ]
+        }
+      },
       "triangles": 17194
     },
     "old-tam": {
@@ -1258,6 +1459,25 @@
         "Bandit_Boot_Foot_Left",
         "Bandit_Boot_Foot_Right"
       ],
+      "palette": {
+        "name": "undyed linen",
+        "remap": {
+          "Bandit_Rust": "Bandit_Linen",
+          "Bandit_Sack": "Bandit_Ochre"
+        },
+        "srgb": {
+          "Bandit_Rust": [
+            148,
+            136,
+            110
+          ],
+          "Bandit_Sack": [
+            136,
+            104,
+            56
+          ]
+        }
+      },
       "triangles": 18588
     },
     "long-silas": {
@@ -1284,6 +1504,37 @@
         "Bandit_Boot_Foot_Left",
         "Bandit_Boot_Foot_Right"
       ],
+      "palette": {
+        "name": "slate",
+        "remap": {
+          "Bandit_Jerkin": "Bandit_Slate",
+          "Bandit_Sack": "Bandit_Bone",
+          "Bandit_Rust": "Bandit_Plum",
+          "Bandit_Mud": "Bandit_SlateDark"
+        },
+        "srgb": {
+          "Bandit_Jerkin": [
+            74,
+            82,
+            92
+          ],
+          "Bandit_Sack": [
+            164,
+            152,
+            126
+          ],
+          "Bandit_Rust": [
+            86,
+            62,
+            74
+          ],
+          "Bandit_Mud": [
+            52,
+            58,
+            68
+          ]
+        }
+      },
       "triangles": 18856
     },
     "hook-harl": {
@@ -1313,6 +1564,31 @@
         "Bandit_Boot_Foot_Left",
         "Bandit_Boot_Foot_Right"
       ],
+      "palette": {
+        "name": "faded plum",
+        "remap": {
+          "Bandit_Rust": "Bandit_Plum",
+          "Bandit_Sack": "Bandit_Linen",
+          "Bandit_Mud": "Bandit_MossDark"
+        },
+        "srgb": {
+          "Bandit_Rust": [
+            86,
+            62,
+            74
+          ],
+          "Bandit_Sack": [
+            148,
+            136,
+            110
+          ],
+          "Bandit_Mud": [
+            52,
+            62,
+            40
+          ]
+        }
+      },
       "triangles": 18666
     },
     "rusk": {
@@ -1340,6 +1616,31 @@
         "Bandit_Boot_Foot_Left",
         "Bandit_Boot_Foot_Right"
       ],
+      "palette": {
+        "name": "ochre",
+        "remap": {
+          "Bandit_Rust": "Bandit_Ochre",
+          "Bandit_Sack": "Bandit_Linen",
+          "Bandit_Olive": "Bandit_Rust"
+        },
+        "srgb": {
+          "Bandit_Rust": [
+            136,
+            104,
+            56
+          ],
+          "Bandit_Sack": [
+            148,
+            136,
+            110
+          ],
+          "Bandit_Olive": [
+            128,
+            68,
+            42
+          ]
+        }
+      },
       "triangles": 18594
     },
     "gallows-finn": {
@@ -1367,6 +1668,37 @@
         "Bandit_Boot_Foot_Left",
         "Bandit_Boot_Foot_Right"
       ],
+      "palette": {
+        "name": "faded plum",
+        "remap": {
+          "Bandit_Jerkin": "Bandit_Plum",
+          "Bandit_Sack": "Bandit_Slate",
+          "Bandit_Mud": "Bandit_SlateDark",
+          "Bandit_Olive": "Bandit_Moss"
+        },
+        "srgb": {
+          "Bandit_Jerkin": [
+            86,
+            62,
+            74
+          ],
+          "Bandit_Sack": [
+            74,
+            82,
+            92
+          ],
+          "Bandit_Mud": [
+            52,
+            58,
+            68
+          ],
+          "Bandit_Olive": [
+            76,
+            88,
+            50
+          ]
+        }
+      },
       "triangles": 19260
     },
     "crow-pell": {
@@ -1394,6 +1726,31 @@
         "Bandit_Boot_Foot_Left",
         "Bandit_Boot_Foot_Right"
       ],
+      "palette": {
+        "name": "ochre",
+        "remap": {
+          "Bandit_Slate": "Bandit_Ochre",
+          "Bandit_Sack": "Bandit_Linen",
+          "Bandit_Mud": "Bandit_MossDark"
+        },
+        "srgb": {
+          "Bandit_Slate": [
+            136,
+            104,
+            56
+          ],
+          "Bandit_Sack": [
+            148,
+            136,
+            110
+          ],
+          "Bandit_Mud": [
+            52,
+            62,
+            40
+          ]
+        }
+      },
       "triangles": 19812
     },
     "peg-orrin": {
@@ -1421,6 +1778,31 @@
         "Bandit_Wraps_Leg_Left",
         "Bandit_Boot_Foot_Left"
       ],
+      "palette": {
+        "name": "ochre",
+        "remap": {
+          "Bandit_Jerkin": "Bandit_Ochre",
+          "Bandit_Sack": "Bandit_Moss",
+          "Bandit_Olive": "Bandit_Linen"
+        },
+        "srgb": {
+          "Bandit_Jerkin": [
+            136,
+            104,
+            56
+          ],
+          "Bandit_Sack": [
+            76,
+            88,
+            50
+          ],
+          "Bandit_Olive": [
+            148,
+            136,
+            110
+          ]
+        }
+      },
       "triangles": 17892
     }
   },
@@ -1636,6 +2018,7 @@
     "body-type scaling in Studio",
     "clipping in real animations",
     "layered-clothing or accessory behaviour",
-    "Roblox limits and moderation"
+    "Roblox limits and moderation",
+    "per-recipe palette in Studio (the blend holds library pieces only)"
   ]
 }

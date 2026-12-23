@@ -70,6 +70,16 @@ Bent shoulder rays are recorded, not gated. Bare rays before -> after the fix:
 
 The check samples fixed windows in two poses only; it says nothing about other poses, animations or Studio.
 
+Dyes: every recipe remaps a few `Bandit_` materials (moss, rust, slate, ochre, mud, faded plum, undyed linen;
+patches included) on object-linked slots, like the skin tone. Meshes and triangle counts are shared and unchanged;
+the vest cloth has its own material `Bandit_Jerkin` so a dye leaves belts and boots alone. Each recipe's remap and
+target sRGB values are in the bandit spec under `samples.<name>.palette`. QA fails on a remap key that is not on a
+worn piece, an unknown target, two materials of one piece becoming equal, two bandits with the same torso colours,
+or a recipe without a torso or leg window in the skin-gap check.
+
+Unverified: per-recipe palette in Studio (the blend holds library pieces only, so the dyes appear only in renders
+and in the spec).
+
 ## Orcs — second session
 
 | Item | State |

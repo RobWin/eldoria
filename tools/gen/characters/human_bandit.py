@@ -43,11 +43,15 @@ _COLOURS = {
     "Leather": (96, 62, 36), "LeatherDark": (54, 36, 24), "Rope": (166, 140, 92), "Iron": (100, 102, 106),
     "HairBlack": (32, 27, 24), "HairGinger": (140, 72, 32), "HairAsh": (112, 92, 66),
     "HairSheen": (64, 52, 44),
+    # Jerkin is the vest cloth: LeatherDark's colour under its own name, so a dye leaves belts and boots alone.
+    "Jerkin": (54, 36, 24),
+    "Moss": (76, 88, 50), "MossDark": (52, 62, 40), "Ochre": (136, 104, 56), "Linen": (148, 136, 110),
+    "Plum": (86, 62, 74), "SlateDark": (52, 58, 68),
 }
 for _n, _rgb in _COLOURS.items():
     cc.PALETTE[PREFIX + _n] = (_rgb, 0.5 if _n == "Iron" else 0.0, 0.45 if _n == "Iron" else 0.9)
-(SACK, OLIVE, RUST, SLATE, MUD, SOOT, BONE, WINE, LEATHER, DARK, ROPE, IRON, BLACK, GINGER, ASH, SHEEN) = (
-    PREFIX + n for n in _COLOURS)
+(SACK, OLIVE, RUST, SLATE, MUD, SOOT, BONE, WINE, LEATHER, DARK, ROPE, IRON, BLACK, GINGER, ASH, SHEEN,
+ JERKIN, MOSS, MOSSDARK, OCHRE, LINEN, PLUM, SLATEDARK) = (PREFIX + n for n in _COLOURS)
 
 
 # --------------------------------------------------------------------------- body envelopes (part frame)
@@ -238,7 +242,7 @@ def vest(e, fat):
     half = 0.30 if fat else 0.34
     w = Wrap(e, ragged(-0.92 if fat else -0.74, 0.035, 2.0), ragged(0.765, 0.01, 0.0), gap=0.074, th=0.033,
              segs=30, ts=NECK_TS, arc=(FRONT + half, FRONT + TAU - half))
-    w.add(g, DARK)
+    w.add(g, JERKIN)
     w.patch(g, 2, 1, 4, 3, RUST)
     w.patch(g, 22, 5, 4, 2, SACK)
     w.patch(g, 13, 3, 4, 4, OLIVE)
@@ -802,10 +806,10 @@ PEG = ("Human_RightLowerLeg_Peg", "Human_RightFoot_Peg")
 STUMP, HOOK = "Human_LeftHand_Stump", "Human_Hook_Left"
 
 
-def recipe(body, head, tone, pieces, swaps=(), hook=False):
+def recipe(body, head, tone, pieces, dye, swaps=(), hook=False):
     extra = (["Human_Belly_Shell"] if body == "fat" else []) + ([HOOK] if hook else [])
     return {"body": body, "head": head, "tone": tone, "swaps": [*swaps, *([STUMP] if hook else [])],
-            "extra": extra, "pieces": b(*pieces)}
+            "extra": extra, "pieces": b(*pieces), "palette": dye[0], "remap": dye[1]}
 
 
 def belly(*names):
@@ -815,47 +819,77 @@ def belly(*names):
 SAMPLES = {
     "fat-odo": recipe("fat", "stubble", "fair", (
         *belly("Shirt_Torn", "Vest_Patched", "Trousers_Hips", "Belt_Leather", "Pouch_Left"), "Headscarf",
-        *SLEEVES, "Wraps_Arm_Right", *SHINS, *LEGS, *BOOTS)),
+        *SLEEVES, "Wraps_Arm_Right", *SHINS, *LEGS, *BOOTS),
+        dye=("moss", {JERKIN: MOSS, SACK: LINEN, OLIVE: OCHRE, MUD: SLATEDARK})),
     "big-bram": recipe("fat", "beard", "tan", (
         *belly("Tunic_Top", "Tunic_Skirt", "Trousers_Hips", "Belt_Rope", "Pouch_Right"), "Hair_Ponytail",
-        *TUNIC_SLEEVES, "Wraps_Arm_Left", *SHINS, *LEGS, *BOOTS)),
+        *TUNIC_SLEEVES, "Wraps_Arm_Left", *SHINS, *LEGS, *BOOTS),
+        dye=("slate", {RUST: SLATE, SACK: LINEN, OLIVE: MOSS})),
     "greasy-hamm": recipe("fat", "missing-tooth", "dark", (
         *belly("Shirt_Torn", "Coat_Upper", "Coat_Flaps", "Trousers_Hips", "Belt_Leather"), "Hair_Messy",
-        "Eyepatch_Left", *COAT_SLEEVES, *LEGS, *BOOT_LEFT), swaps=PEG),
+        "Eyepatch_Left", *COAT_SLEEVES, *LEGS, *BOOT_LEFT), swaps=PEG,
+        dye=("faded plum", {SLATE: PLUM, SACK: LINEN, WINE: OCHRE, MUD: SLATEDARK})),
     "thin-wat": recipe("thin", "plain", "medium", (
         "Shirt_Torn", "Coat_Upper", "Coat_Flaps", "Trousers_Hips", "Belt_Leather", "Hood_Ragged", "Face_Mask",
-        *COAT_SLEEVES, *SHINS, *LEGS, *BOOTS)),
+        *COAT_SLEEVES, *SHINS, *LEGS, *BOOTS),
+        dye=("mud", {SLATE: MUD, MUD: SLATEDARK, OLIVE: MOSSDARK, SACK: OCHRE})),
     "nib": recipe("thin", "missing-ear", "tan", (
         "Shirt_Torn", "Trousers_Hips", "Belt_Leather", "Pouch_Left", "ArmBand_Left", *ARM_WRAPS, *LEGS, *SHINS,
-        *LEG_WRAPS)),
+        *LEG_WRAPS),
+        dye=("undyed linen", {SACK: LINEN, MUD: MOSSDARK, OLIVE: RUST})),
     "bull-garr": recipe("strong", "broken-nose", "tan", (
         "Tunic_Top", "Tunic_Skirt", "Trousers_Hips", "Belt_Rope", "Pouch_Right", "Mohawk", "ArmBand_Left",
-        *TUNIC_SLEEVES, *ARM_WRAPS, *SHINS, *LEG_WRAPS, *FEET, *LEGS)),
+        *TUNIC_SLEEVES, *ARM_WRAPS, *SHINS, *LEG_WRAPS, *FEET, *LEGS),
+        dye=("moss", {RUST: MOSS, OLIVE: OCHRE, SACK: LINEN, MUD: SLATEDARK})),
     "stumpy-jek": recipe("short", "scar", "brown", (
         "Shirt_Torn", "Vest_Patched", "Trousers_Hips", "Belt_Rope", "Pouch_Left", "Eyepatch_Left",
-        *SLEEVES, "Sleeve_Lower_Left", *LEGS, *BOOT_LEFT), swaps=PEG, hook=True),
+        *SLEEVES, "Sleeve_Lower_Left", *LEGS, *BOOT_LEFT), swaps=PEG, hook=True,
+        dye=("rust", {JERKIN: RUST, RUST: OCHRE, MUD: MOSSDARK})),
     "old-tam": recipe("short", "beard", "fair", (
         "Tunic_Top", "Tunic_Skirt", "Trousers_Hips", "Belt_Rope", "Hair_Messy", *SLEEVES, "Sleeve_Lower_Left",
-        *LEGS, *SHINS, *BOOTS)),
+        *LEGS, *SHINS, *BOOTS),
+        dye=("undyed linen", {RUST: LINEN, SACK: OCHRE})),
     "long-silas": recipe("tall", "missing-ear", "fair", (
         "Shirt_Torn", "Vest_Patched", "Trousers_Hips", "Belt_Rope", "Mohawk", *SLEEVES, *ARM_WRAPS, *LEGS,
-        *SHINS, *LEG_WRAPS, *FEET)),
+        *SHINS, *LEG_WRAPS, *FEET),
+        dye=("slate", {JERKIN: SLATE, SACK: BONE, RUST: PLUM, MUD: SLATEDARK})),
     "hook-harl": recipe("tall", "stubble", "medium", (
         "Tunic_Top", "Tunic_Skirt", "Trousers_Hips", "Belt_Rope", "Face_Mask", "Hair_Messy", *TUNIC_SLEEVES,
-        "Wraps_Arm_Right", *LEGS, *SHINS, *BOOTS), hook=True),
+        "Wraps_Arm_Right", *LEGS, *SHINS, *BOOTS), hook=True,
+        dye=("faded plum", {RUST: PLUM, SACK: LINEN, MUD: MOSSDARK})),
     "rusk": recipe("lean", "beard", "dark", (
         "Tunic_Top", "Tunic_Skirt", "Trousers_Hips", "Belt_Leather", "Pouch_Left", "Hood_Ragged", *SLEEVES,
-        "Sleeve_Lower_Left", "Wraps_Arm_Right", *LEGS, *SHINS, *BOOTS)),
+        "Sleeve_Lower_Left", "Wraps_Arm_Right", *LEGS, *SHINS, *BOOTS),
+        dye=("ochre", {RUST: OCHRE, SACK: LINEN, OLIVE: RUST})),
     "gallows-finn": recipe("lean", "missing-tooth", "fair", (
         "Shirt_Torn", "Vest_Patched", "Trousers_Hips", "Belt_Leather", "Pouch_Right", "Hair_Ponytail", *SLEEVES,
-        *ARM_WRAPS, *LEGS, *SHINS, *BOOTS)),
+        *ARM_WRAPS, *LEGS, *SHINS, *BOOTS),
+        dye=("faded plum", {JERKIN: PLUM, SACK: SLATE, MUD: SLATEDARK, OLIVE: MOSS})),
     "crow-pell": recipe("reference", "broken-nose", "medium", (
         "Shirt_Torn", "Coat_Upper", "Coat_Flaps", "Trousers_Hips", "Belt_Rope", "Hat_Floppy", *COAT_SLEEVES,
-        *LEGS, *SHINS, *BOOTS)),
+        *LEGS, *SHINS, *BOOTS),
+        dye=("ochre", {SLATE: OCHRE, SACK: LINEN, MUD: MOSSDARK})),
     "peg-orrin": recipe("reference", "stubble", "brown", (
         "Shirt_Torn", "Vest_Patched", "Trousers_Hips", "Belt_Leather", "Mohawk", "Eyepatch_Left", *SLEEVES,
-        *ARM_WRAPS, *LEGS, "Trousers_Shin_Left", "Wraps_Leg_Left", "Boot_Foot_Left"), swaps=PEG),
+        *ARM_WRAPS, *LEGS, "Trousers_Shin_Left", "Wraps_Leg_Left", "Boot_Foot_Left"), swaps=PEG,
+        dye=("ochre", {JERKIN: OCHRE, SACK: MOSS, OLIVE: LINEN})),
 }
+
+
+def dyed(name, pieces, piece):
+    """Materials of a worn piece after the recipe's remap (slot order, one substitution each, no chaining)."""
+    remap = SAMPLES[name]["remap"]
+    return [remap.get(m, m) for m in dict.fromkeys(pieces[piece]["geo"].mats)]
+
+
+def dye_character(col, remap):
+    """Object-linked material slots, as hb.add_character does for skin: the shared meshes stay untouched."""
+    for o in col.objects:
+        for slot in o.material_slots:
+            if slot.material and slot.material.name in remap:
+                target = remap[slot.material.name]
+                slot.link = "OBJECT"
+                slot.material = cc.material(target)
 
 
 def sample_parts(name):
@@ -881,13 +915,14 @@ ALLOWANCES = {  # intentional skin; anything else inside a window is a gap
     "ragged-hem": "a shin without boot shaft or leg wraps may show skin below its torn trouser hem",
     "peg-leg": "greasy-hamm, stumpy-jek, peg-orrin: the right lower leg is a peg, not covered",
 }
+NO_WINDOW = {}  # (sample, "torso" | "leg") -> why that body area is meant to be bare; none today
 SHIN_HEM = {"Left": -0.26, "Right": 0.01}  # highest point of the torn hem (y0 + rag)
 TORSO_WEAR = ("Shirt_Torn", "Vest_Patched", "Coat_Upper", "Tunic_Top")
 SLEEVE_WEAR = ("Sleeve_Upper_", "TunicSleeve_", "CoatSleeve_Upper_")
 KNEE_LIMIT = 0  # bent-pose bare rays allowed per sample in the knee-front windows
 
 
-def coverage_sample(items, sample, pose, log=None):
+def coverage_sample(items, sample, pose, log=None, windows=None):
     """Bare-ray counts {waist, shin, knee, shoulder} of one sample in one pose."""
     body, swaps, addons, _tone = sample_parts(sample)
     placed, cf = hb.assemble(items, body, swaps=swaps, addons=addons, pose=pose)
@@ -936,6 +971,7 @@ def coverage_sample(items, sample, pose, log=None):
                     n += note(key, hit)
         return n
 
+    windows = set() if windows is None else windows  # body areas this recipe's pieces get checked on
     out = {"waist": 0, "shin": 0, "knee": 0, "shoulder": 0}
     if "Trousers_Hips" in worn:
         out["waist"] = band_rays("waist", "LowerTorso", 0.0, 0.30,
@@ -944,10 +980,12 @@ def coverage_sample(items, sample, pose, log=None):
         upper, lower, arm = side + "UpperLeg", side + "LowerLeg", side + "UpperArm"
         peg = side == "Right" and PEG[0] in SAMPLES[sample]["swaps"]
         if "Trousers_Shin_" + side in worn and not peg:
+            windows.add("leg")
             low = -0.45 if {"Boot_Shaft_" + side, "Wraps_Leg_" + side} & worn else SHIN_HEM[side]
             c = host_item[lower]["centre"]
             out["shin"] += band_rays("shin", lower, low, 0.40, {lower}, c.x, c.z)
         if "Trousers_Upper_" + side in worn:
+            windows.add("leg")
             joint = local(lower, orc.att(lower, side + "KneeRigAttachment"))
             rot = [cf[upper].to_3x3(), cf[lower].to_3x3()]
             f = sum((r @ Vector((0, 0, -1)) for r in rot), Vector()).normalized()
@@ -961,6 +999,7 @@ def coverage_sample(items, sample, pose, log=None):
                     if hit and (hit[0] - joint).length < 0.6 and not (peg and hit[1] == lower):
                         out["knee"] += note("knee-" + side, hit)
         if any(w in worn for w in TORSO_WEAR):
+            windows.add("torso")
             sleeved = any(w + side in worn for w in SLEEVE_WEAR)
             joint = local(arm, orc.att(arm, side + "ShoulderRigAttachment"))
             for az in range(-90, 91, 6):
@@ -975,13 +1014,20 @@ def coverage_sample(items, sample, pose, log=None):
 
 
 def coverage(items):
-    return {name: {"standing": coverage_sample(items, name, None),
-                   "bent": coverage_sample(items, name, orc.BENT_POSE)} for name in SAMPLES}
+    out = {}
+    for name in SAMPLES:
+        windows = set()
+        out[name] = {"standing": coverage_sample(items, name, None, windows=windows),
+                     "bent": coverage_sample(items, name, orc.BENT_POSE, windows=windows)}
+        out[name]["windows"] = sorted(windows)
+    return out
 
 
 def coverage_errors(cov):
     errors = []
     for name, c in cov.items():
+        errors += [f"{name}: no {area} window in the coverage check" for area in ("torso", "leg")
+                   if area not in c["windows"] and (name, area) not in NO_WINDOW]
         errors += [f"{name}: {c['standing'][k]} bare rays standing at {k}"
                    for k in ("waist", "shin", "shoulder") if c["standing"][k]]
         if c["bent"]["knee"] > KNEE_LIMIT:
@@ -1016,6 +1062,31 @@ def build():
     return items, pieces, objs
 
 
+def palette_errors(pieces):
+    """Dye rules: keys are worn Bandit_ materials, targets exist, patches stay visible, no two torsos alike."""
+    errors, torsos = [], {}
+    for name, s in SAMPLES.items():
+        worn = {m for piece in s["pieces"] for m in pieces[piece]["geo"].mats}
+        for key, target in s["remap"].items():
+            if not key.startswith(PREFIX) or key not in worn:
+                errors.append(f"{name}: remap key {key} is not a {PREFIX} material on a worn piece")
+            if target not in cc.PALETTE:
+                errors.append(f"{name}: remap target {target} is not in the palette")
+        torso = []
+        for piece in s["pieces"]:
+            mats = dyed(name, pieces, piece)
+            if len(set(mats)) != len(mats):
+                errors.append(f"{name}: remap merges two materials of {piece}")
+            base = piece.removeprefix(PREFIX).removesuffix("_Belly")
+            if base in TORSO_WEAR:
+                torso.append((base, tuple(mats)))
+        key = tuple(sorted(torso))
+        if key in torsos:
+            errors.append(f"{name}: same torso colours as {torsos[key]}")
+        torsos[key] = name
+    return errors
+
+
 def recipe_errors(pieces):
     """Recipe rules: every piece worn, belly pieces only on fat bodies, no cloth on swapped parts, no twins."""
     errors, seen, worn = [], {}, set()
@@ -1032,7 +1103,8 @@ def recipe_errors(pieces):
                 errors.append(f"{name}: {piece} needs its _Belly variant")
             if pieces[piece]["host"] in swapped:
                 errors.append(f"{name}: {piece} on a swapped part")
-        key = (s["body"], s["head"], frozenset(s["swaps"]), frozenset(s["extra"] + s["pieces"]))
+        resolved = frozenset((piece, tuple(dyed(name, pieces, piece))) for piece in s["pieces"])
+        key = (s["body"], s["head"], frozenset(s["swaps"]), frozenset(s["extra"]), resolved)
         if key in seen:
             errors.append(f"{name}: same recipe as {seen[key]}")
         seen[key] = name
@@ -1051,7 +1123,7 @@ def qa(items, pieces, objs):
         report["samples"][sample] = total
         if total > MAX_BANDIT_TRIS:
             report["errors"].append(f"{sample}: {total} tris > {MAX_BANDIT_TRIS}")
-    report["errors"] += recipe_errors(pieces)
+    report["errors"] += recipe_errors(pieces) + palette_errors(pieces)
     report["errors"] += coverage_errors(report["coverage"])
     report["errors"] += [f"absolute path {p}" for p in cc.qa_paths()]
     return report
@@ -1079,11 +1151,16 @@ def specs(pieces, report, specs_dir):
                     "materials": report["pieces"][n]["material_names"]} for n, p in pieces.items()],
         "samples": {n: {"bodyType": s["body"], "head": hb.head_name(s["head"]), "skinTone": s["tone"],
                         "swaps": s["swaps"], "addons": s["extra"] + s["pieces"],
+                        "palette": {"name": s["palette"], "remap": s["remap"],
+                                    "srgb": {k: list(cc.PALETTE[v][0]) for k, v in s["remap"].items()}},
                         "triangles": report["samples"][n]} for n, s in SAMPLES.items()},
-        "skinCoverage": {"allowances": ALLOWANCES, "bareRays": report["coverage"]},
+        "skinCoverage": {"allowances": ALLOWANCES,
+                         "bareRays": {n: {k: c[k] for k in ("standing", "bent")}
+                                      for n, c in report["coverage"].items()}},
         "unverified": ["welding / attachment of every piece", "Studio import", "body-type scaling in Studio",
                        "clipping in real animations", "layered-clothing or accessory behaviour",
-                       "Roblox limits and moderation"],
+                       "Roblox limits and moderation", "per-recipe palette in Studio (the blend holds library "
+                       "pieces only)"],
     })
 
 
@@ -1143,6 +1220,7 @@ def render(items, pieces, objs, out_dir, threads):
             body, swaps, addons, tone = sample_parts(sample)
             parts = hb.assemble(items, body, swaps=swaps, addons=addons, pose=pose)[0]
             col = hb.add_character(objs, parts, f"{prefix}{i} {sample}", x=x, tone=tone)
+            dye_character(col, SAMPLES[sample]["remap"])
             pivot = Matrix.Translation((x, 0, 0))
             turn = pivot @ Matrix.Rotation(math.radians(angle), 4, "Z") @ pivot.inverted()
             for o in col.objects:  # turn on the spot, not the camera, so figures never hide each other
