@@ -225,3 +225,64 @@ edges (river and lava surface limit 260 studs), so split it into several markers
   (rivers are straight ribbons per marker); shore and wall proxies; real audio muffling (AudioPlayer/AudioFader);
   own sounds; realm Terrain water colours (values only documented); eye-height screenshots in a
   real realm; per-marker attribute watching (markers are static).
+
+## Spell visuals (mage staff, `ElderStaff`)
+
+Client presentation of the first four staff spell visuals: **charge** (a pulsing neon core ball that grows over the
+charge, three orbiting neon motes, motes gathering at the tip, core flare, halo, rising wisps, strong pulsing light),
+**projectile** (neon ball at the head, core, glow and spark emitters, a two-layer `Trail` and a light; an impact plays
+where it ends), **impact** (a 0.2 s neon flash sphere, a bright light spike that dims in 0.5 s, an expanding flat
+shock ring, stretched `VelocityParallel` sparks, spark burst, smoke puff) and **aura** (two flat `Beam` rings turning
+in opposite directions, rising motes, ground glow and a light, scaled by the radius). Rings are built from four
+`Beam` quarter arcs (`FaceCamera = false`, `LightEmission = 1`, curve size +0.5523 x radius on both ends) between `Attachment`s in
+the XZ plane, not from emitters, because a `Disc` emitter only renders camera-facing dots. Four element
+variants share one palette each: `arcane` (default, also the fallback for any unknown name), `fire`, `frost`, `nature`.
+
+**Nothing in the game calls it yet.** There is no damage, hit detection, mana, cooldown, remote or input binding here;
+the ADR-0009 ability model does not exist yet, so FR-022 and BB-034 (ranged combat, magic and ability lifecycle) stay
+open. A later ability slice calls these functions on the client from an accepted server activation.
+
+| File | Role |
+|---|---|
+| `src/shared/Eldoria/SpellFxDefs.luau` | Pure data and `validate()`: palettes, per-element effect specs, budgets, lifetimes, flight, area, reduced-motion scales |
+| `src/shared/Eldoria/SpellFxLogic.luau` | Pure rules: element fallback, sanitising, range clamp, flight time and position, rate scaling, cull hysteresis, pulse, budget eviction |
+| `src/client/SpellFx.luau` | ModuleScript (no side effect on require): the four `play*` functions, `stopAll`, `tipPosition` |
+| `tests/shared/SpellFxCases.luau` | Lune tests and source guards |
+
+```lua
+local SpellFx = require(script.Parent:WaitForChild("SpellFx")) -- from a client script under StarterPlayerScripts
+
+local tip = SpellFx.tipPosition(tool) -- Vector3?  SpellTip attachment, else -Z face of "Blade", else of "Handle"
+local charge = SpellFx.playCharge(tool, "fire") -- follows the tip; stops when the tool is gone
+charge.stop()
+SpellFx.playProjectile(tool, targetPosition, "frost", function() end) -- onArrive runs once at the end of the flight
+SpellFx.playImpact(position, "nature")
+local aura = SpellFx.playAura(rootPart, 10, "arcane") -- Vector3, CFrame or BasePart (followed, bottom of the part)
+SpellFx.stopAll() -- immediate: instances, folder and the frame connection are gone
+```
+
+`source` is a `Tool`, a `CFrame` or a `Vector3`. For a `Tool` the tip is resolved again on every update and the effect
+stops when the tool is destroyed or is no longer under a `Model` in the workspace. Every call returns a handle
+`{ stop: () -> (), isActive: () -> boolean }`; a rejected input (NaN, wrong type, culled charge/impact/aura) returns an
+inert handle and creates nothing. A projectile target beyond `flight.maxRange` (150 studs) is pulled back to the range and
+the bolt ends there. A projectile that starts beyond the cull distance has no instances but keeps its timing, so
+`onArrive` still runs. `onArrive` does not run after `stop()` or `stopAll()`.
+
+- Rules: all parts come from `FxCommon.newPart` (anchored, invisible, no collide/query/touch, no shadow) and live in
+  their own folder `workspace.EldoriaSpellFxLocal`, which `EldoriaFx` never touches (it destroys only its own
+  `EldoriaFxLocal`). The folder is created on the first play and removed when the last effect is gone.
+- Per frame: one `Heartbeat` connection exists only while an effect is active (moves bolts, follows tools and parts,
+  pulses lights, culls, expires). There are no tasks, threads or polling loops. `stop()` and expiry switch emitters and
+  the trail off and destroy the instances after `budgets[kind].fade` (at least the longest particle life).
+- Budgets (`SpellFxDefs.budgets`): at most charge 2, projectile 8, impact 10, aura 3 at once; a new effect evicts the
+  oldest of its kind. Camera cull distance 160 / 220 / 200 / 150 studs (+ hysteresis once running). Hard expiry 3 / 6 /
+  1.6 / 5 s. Projectile speed 60 studs/s.
+- Neon balls and rings are ordinary parts/beams inside the effect's own container, made by `FxCommon.newPart`
+  (anchored, `CanCollide`/`CanQuery`/`CanTouch` false, no shadow); balls are visible `Ball` parts with `Neon`
+  material. They are driven by the one Heartbeat step (no tweens, no tasks) and are destroyed by budget eviction,
+  `stop` (hidden at once, destroyed after `fade`), `stopAll` and expiry. The flash sphere and the ring end within
+  `impact.lightFade`; `validate()` checks this.
+- Reduced motion (`GuiService.ReducedMotionEnabled`): rates x0.4, burst counts x0.5, no light pulse, trail lifetime
+  x0.5; additionally no core flicker, no orbiting, the aura rings stand still and the impact flash sphere is skipped.
+- Textures: only the built-in `rbxasset://textures/particles/` sprites the FX kit already uses; no new asset ids.
+- Evidence: local Studio playtest 2026-12-23: all four effects visible and rings round after fixes; instances 0 after expiry and `stopAll`; 60 rapid impacts bounded (170 descendants); `tipPosition` tried with a fake tool. Still open: real staff with grip, reduced motion at runtime, frame cost, live client.
