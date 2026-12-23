@@ -1463,6 +1463,7 @@ function WeaponDefs.toItem(row: Row, stats: any): { [string]: any }
 	local item: { [string]: any } = {
 		Name = row.name,
 		Type = "Tool",
+		equipSlot = "weapon",
 		weaponType = row.weaponType,
 		Damage = stats.meleeDamage(row),
 		weaponRange = range,

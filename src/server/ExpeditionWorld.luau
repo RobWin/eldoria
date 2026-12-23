@@ -34,7 +34,7 @@
 --   spill(player, itemId, count) -> ()             last resort, becomes a ground bag
 --   wornCount(player) -> number                    worn equipment pieces
 --   wornItems(player), detachWorn(player), equipArrived(player, slot, itemId)   worn equipment on a journey
---   destroyTools(player, itemId) -> ()             materialized Tools of an item
+--   destroyTools(player, itemId) -> ()             the Tools follow what is still worn
 --   discardCarried(player) -> ()                   destroys everything beyond the starter kit, no bag
 --   resync(player) -> ()                           push the changed inventory to the client
 --   notify(player, text, color?) -> ()
@@ -506,7 +506,7 @@ function ExpeditionWorld.start(deps: any): Handle
 			if deps.remove(player, itemId, count) ~= true then
 				return false
 			end
-			-- Destroy materialized Tools only when no unit of the item is left (a starter tool stays).
+			-- Only worn pieces have Tools; checked when no unit of the item is left in the grid.
 			local left = deps.projection(player)[itemId]
 			if left == nil or left < 1 then
 				deps.destroyTools(player, itemId)

@@ -606,7 +606,10 @@ local cases: { Case } = {
 			end
 			assert(has(hotbar, "task.spawn("), "hotbar loads UiKit asynchronously")
 			assert(has(hotbar, 'Instance.new("TextButton")'), "hotbar slot has a TextButton overlay")
-			assert(has(hotbar, "selectRemote:FireServer(i)"), "overlay keeps the select intent")
+			assert(
+				has(hotbar, "pressSlot(i)") and has(hotbar, "selectRemote:FireServer(index)"),
+				"overlay keeps the select intent (through pressSlot)"
+			)
 			assert(has(hotbar, "kitFailed"), "hotbar has a fallback flag")
 			assert(has(hotbar, "Enum.CoreGuiType.Backpack, true"), "fallback re-enables the Backpack")
 			assert(has(hotbar, "if not kitFailed then"), "Backpack hiding and 1-9 keys honour kitFailed")

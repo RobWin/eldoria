@@ -509,7 +509,10 @@ local cases: { Case } = {
 			end
 			check(string.find(drain, "Port.remove", 1, true) and string.find(drain, "deathDrop", 1, true))
 			check(string.find(drain, "Adapter.STARTER_TOOLS", 1, true), "nil starters default")
-			check(string.find(drain, "isValidId", 1, true), "equippedIds validated")
+			check(
+				string.find(drain, "Port.drainForDeath(player, starters)", 1, true),
+				"no Tool protects a unit"
+			)
 			local first = string.find(fn, "getQty", 1, true)
 			check(
 				first ~= nil and string.find(fn, "getQty", (first :: number) + 1, true) ~= nil,

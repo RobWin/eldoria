@@ -9,7 +9,9 @@
 -- gripPitchDeg + 90 degrees from the hand's vertical: -50 -> ~40 deg forward, -70 -> ~20 deg forward.
 -- gripPosZ > 0 moves the handle forward in the hand: the hand grips Handle-local z = gripPosZ (behind the centre),
 -- so less handle sticks out behind the fist (prototype axe, see byType.axe).
--- Approved templates (VisualAssets.GetWeapon) keep their authored Grip and never read this module.
+-- Approved templates (VisualAssets.GetWeapon) keep their authored Grip, with one exception (uprightTemplateTurn below):
+-- the OldSword and IronSword templates whose authored Grip rotation is Rx(+90). Their blade is taken to lie along
+-- Handle +Y and the width along Handle X. These mesh axes are inferred from the Grip and size, NOT verified in Studio.
 -- MeleePoseData's RightHand keys are compensated for these pitches (see docs/MELEE-ANIMATION.md).
 
 export type Grip = { gripPitchDeg: number, gripPosX: number, gripPosY: number, gripPosZ: number }
@@ -73,6 +75,13 @@ WeaponGrips.byItem = {
 	AxeOrcCleaver = { gripRollDeg = 180 },
 } :: { [string]: { [string]: number } }
 
+-- Item ids whose Studio-authored template may get its Grip rotation replaced.
+WeaponGrips.uprightTemplateItems = { OldSword = true, IronSword = true } :: { [string]: boolean }
+
+-- Rx(+90), row major (R00 R01 R02 R10 ...), as CFrame:GetComponents() returns it after the position.
+local UPRIGHT_ROTATION = { 1, 0, 0, 0, 0, -1, 0, 1, 0 }
+local UPRIGHT_TOLERANCE = 0.02 -- per matrix component, about 1 deg
+
 local OVERRIDE_FIELDS = { "gripPitchDeg", "gripPosX", "gripPosY", "gripPosZ", "gripRollDeg" }
 
 -- get(weaponType) with the item's override merged over it. `overrides` replaces byItem (tests). Non-finite or
@@ -90,6 +99,29 @@ function WeaponGrips.getForItem(weaponType: any, itemId: any, overrides: { [stri
 		end
 	end
 	return grip
+end
+
+-- Replacement rotation for an approved template: Grip = CFrame.new(authoredPosition) * Ry(yawDeg) * Rx(pitchDeg).
+-- The blade (Handle +Y) then points where the prototype's (Handle -Z) does, flats face the hand's +-X and Handle +X
+-- faces forward. The yaw (roll about the blade) stands BEFORE the pitch; the other order swings the blade sideways.
+-- Returns nil, meaning keep the authored Grip, for any other item or any other authored rotation (rotation = the
+-- nine matrix components), so templates made with the blade along -Z (docs/MELEE-ANIMATION.md) stay untouched.
+function WeaponGrips.uprightTemplateTurn(
+	weaponType: any,
+	itemId: any,
+	rotation: { number }
+): { yawDeg: number, pitchDeg: number }?
+	if type(itemId) ~= "string" or not WeaponGrips.uprightTemplateItems[itemId] then
+		return nil
+	end
+	for index, expected in ipairs(UPRIGHT_ROTATION) do
+		local value = rotation[index]
+		-- `not (<=)` also rejects NaN.
+		if type(value) ~= "number" or not (math.abs(value - expected) <= UPRIGHT_TOLERANCE) then
+			return nil
+		end
+	end
+	return { yawDeg = -90, pitchDeg = WeaponGrips.getForItem(weaponType, itemId).gripPitchDeg + 90 }
 end
 
 return WeaponGrips

@@ -6,12 +6,15 @@
 
 local EnemyWeapons = {}
 
--- Enemy config.Template -> the weapon ids it may hold; more than one is chosen by the spawn position.
+-- Enemy config.Template -> the weapon ids it may hold; one is chosen by the spawn position, so enemies of one kind
+-- hold different weapons. An id that appears twice is twice as likely. The ORDER is pinned: with these lists the
+-- authored Greenvale spawns pick distinct weapons (tests/shared/EnemyWeaponsCases.luau); change it only together
+-- with that test. No bows: there are no bow rows and enemies have no ranged attack (docs/WEAPON-ITEMS.md).
 EnemyWeapons.BY_TEMPLATE = {
-	Goblin = { "DaggerGoblin" },
-	Kobold = { "HammerGoblinClubhammer" },
-	Bandit = { "DaggerBandit", "SpearBandit" },
-	Skeleton = { "SwordUndeadGrave" },
+	Goblin = { "DaggerGoblin", "SpearGoblin", "SwordGoblinRusty", "DaggerGoblin", "DaggerGoblinHook" },
+	Kobold = { "HammerGoblinClubhammer", "DaggerGoblinShiv" },
+	Bandit = { "DaggerBandit", "SpearBandit", "DaggerBanditShort", "DaggerBandit" },
+	Skeleton = { "DaggerUndead", "SwordUndeadGrave", "SpearWraith", "SwordUndeadGrave" },
 } :: { [string]: { string } }
 
 -- Boss name (RealmEnemies) -> weapon id.
