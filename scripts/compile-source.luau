@@ -22,6 +22,7 @@ end
 -- src/shared/SurvivorCore lives under src, so it is compiled exactly once here.
 visit("src")
 visit("tests")
+visit("tools/studio/smoke")
 print(string.format("Compiled %d SurvivorCore Luau files (included in total)", survivorCoreCount))
 assert(count > 0, "No Luau sources compiled")
 print(string.format("Compiled %d Luau files", count))

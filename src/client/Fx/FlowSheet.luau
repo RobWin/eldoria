@@ -96,30 +96,30 @@ function FlowSheet.create(ctx: any, info: any): FxCommon.Handle
 		item.Parent = root
 		return item
 	end
+	local a0 = attachment("FlowStart", startWorld)
+	local a1 = attachment("FlowEnd", endWorld)
 
 	for index, layer in ipairs(spec.layers) do
-		for stripIndex, strip in ipairs(ctx.logic.stripLayout(width * layer.widthScale, spec.strips, index)) do
-			local shift = widthDirection * strip.offset
-			local beam = Instance.new("Beam")
-			beam.Name = "Layer" .. index .. "_" .. stripIndex
-			beam.Attachment0 = attachment("FlowStart", startWorld + shift)
-			beam.Attachment1 = attachment("FlowEnd", endWorld + shift)
-			beam.FaceCamera = false
-			-- Transparency is sampled per segment vertex: a single segment would only see the faded ends (invisible).
-			beam.Segments = 20
-			beam.Texture = defs.textures[layer.texture]
-			beam.TextureMode = Enum.TextureMode.Wrap
-			beam.TextureLength = layer.textureLength * strip.lengthScale
-			beam.TextureSpeed = layer.textureSpeed * strip.speedScale * ctx.flowScale
-			beam.Width0 = strip.width
-			beam.Width1 = strip.width
-			beam.Color = ColorSequence.new(FxCommon.color(tint[layer.role]))
-			beam.Transparency = fadeSequence(layer.transparency, spec.edgeFade)
-			beam.LightEmission = layer.lightEmission
-			beam.LightInfluence = layer.lightInfluence
-			beam.ZOffset = -0.01 * index
-			beam.Parent = root
-		end
+		local beam = Instance.new("Beam")
+		beam.Name = "Layer" .. index
+		beam.Attachment0 = a0
+		beam.Attachment1 = a1
+		beam.FaceCamera = false
+		-- Transparency is sampled per segment vertex: a single segment would only see the faded ends (invisible).
+		beam.Segments = 20
+		beam.Texture = defs.textures[layer.texture]
+		beam.TextureMode = Enum.TextureMode.Wrap
+		beam.TextureLength = layer.textureLength
+		beam.TextureSpeed = layer.textureSpeed * ctx.flowScale
+		local w = width * layer.widthScale
+		beam.Width0 = w
+		beam.Width1 = w
+		beam.Color = ColorSequence.new(FxCommon.color(tint[layer.role]))
+		beam.Transparency = fadeSequence(layer.transparency, spec.edgeFade)
+		beam.LightEmission = layer.lightEmission
+		beam.LightInfluence = layer.lightInfluence
+		beam.ZOffset = -0.01 * index
+		beam.Parent = root
 	end
 
 	-- Scale emission with the size of the marker so a wide fall or a big lake is not thin.

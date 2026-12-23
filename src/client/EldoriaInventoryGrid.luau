@@ -28,7 +28,7 @@ The server equips per itemId, not the clicked copy. The same button equips a sel
 Weapon condition: each stack shows the rarity and wear of its own record from WeaponConditionClient.getStack (without
 stack data from the server: the statement per itemId, see WeaponConditionView). The data arrives on its own remote and
 can lag the snapshot by 0.5 s or more; refreshConditions redraws only the decoration. A rolled weapon
-(WeaponDefs.isRolled) without a known record shows the neutral "?" look, also before or without the load.
+(ShieldDefs.isConditioned) without a known record shows the neutral "?" look, also before or without the load.
 
 Controls: Close button or Escape hides the panel. Click a stack to select it, T (or the Rotate button) previews a rotation, click an empty
 	cell to move there (green = fits, red = blocked), click a stack of the same item to merge, click the
@@ -73,20 +73,20 @@ do
 	end
 end
 
--- Tells the rolled weapons apart. Loaded here, not with the condition modules (Grid.init), so that the first redraw
+-- Tells the rolled weapons and shields apart. Loaded here, not with the condition modules (Grid.init), so that the first redraw
 -- already names no guessed rarity.
-local WeaponDefs = nil
+local ShieldDefs = nil
 do
-	local ok, defs = pcall(loadShared, "WeaponDefs")
+	local ok, defs = pcall(loadShared, "ShieldDefs")
 	if ok then
-		WeaponDefs = defs
+		ShieldDefs = defs
 	else
 		warn("[InventoryGrid] weapon definitions unavailable: " .. tostring(defs))
 	end
 end
 
 local function isRolled(itemId)
-	return WeaponDefs ~= nil and WeaponDefs.isRolled(itemId)
+	return ShieldDefs ~= nil and ShieldDefs.isConditioned(itemId)
 end
 
 local palette = UiTheme.palette

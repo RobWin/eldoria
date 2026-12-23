@@ -88,6 +88,12 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 		isStudio = function()
 			return w.studio
 		end,
+		stackIds = function()
+			if w.stackIds == "raise" then
+				error("no stack ids")
+			end
+			return w.stackIds
+		end,
 		lootReady = function()
 			return w.lootReady == true
 		end,
@@ -473,6 +479,44 @@ local cases: { Case } = {
 			eq(same(after, before), false, "either direction")
 			eq(same({ a = 1 }, { a = 1, b = 2 }), false, "extra key on the right")
 			eq(same({ a = 1, b = 2 }, { a = 1 }), false, "extra key on the left")
+		end,
+	},
+	{
+		name = "settlement session: stack ids are a sorted, bounded and optional part of the inventory list",
+		run = function(ctx)
+			local same = ctx.sessionModule.sameView
+			local w = world(ctx, { Wood = 30, Stone = 10 })
+			local plain = w.session.view(PLAYER)
+			for _, bad in
+				ipairs(
+					{ false, "raise", "junk", { Wood = {} }, { Wood = "s1" }, { Wood = { "" } } } :: { any }
+				)
+			do
+				w.stackIds = bad
+				eq(same(plain, w.session.view(PLAYER)), true, "left out: " .. tostring(bad))
+			end
+			w.stackIds = { Wood = { 7 }, Stone = { string.rep("x", 65) } }
+			eq(same(plain, w.session.view(PLAYER)), true, "bad ids")
+			w.stackIds = { Wood = table.create(65, "s") }
+			eq(same(plain, w.session.view(PLAYER)), true, "too many ids")
+
+			local ids = { "s3", "s1", "s2" }
+			w.stackIds = { Wood = ids, Herb = { "s9" } }
+			local view = w.session.view(PLAYER)
+			eq(view.depositable[2].itemId, "Wood", "second row")
+			eq(table.concat(view.depositable[2].stackIds, " "), "s1 s2 s3", "sorted")
+			eq(table.concat(ids, " "), "s3 s1 s2", "the list of the port is not changed")
+			eq(view.depositable[1].stackIds, nil, "Stone has none")
+			w.stackIds = { Wood = { "s2", "s3", "s1" } }
+			eq(same(view, w.session.view(PLAYER)), true, "another order is no change")
+			w.stackIds = { Wood = { "s1", "s2", "s4" } }
+			eq(same(view, w.session.view(PLAYER)), false, "another stack is one")
+			w.send("deposit", "Wood", 1)
+			eq(w.session.view(PLAYER).stash[1].stackIds, nil, "never on the chest side")
+
+			local server = ctx.read("src/server/EldoriaSettlement.server.luau")
+			assert(string.find(server, "Port.stackIds(player)", 1, true), "from the live grid")
+			assert(string.find(server, "not ShieldDefs.isConditioned(itemId)", 1, true), "rolled items only")
 		end,
 	},
 	{

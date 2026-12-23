@@ -77,6 +77,7 @@ ItemIcons.specs = {
 	Bandage = spec("bandage", { 236, 226, 206 }, { 200, 70, 70 }),
 	HealingSalve = spec("salve", { 225, 100, 100 }, { 120, 90, 60 }),
 	MoonSalve = spec("salve", { 185, 155, 255 }, { 120, 100, 170 }),
+	RepairKit = spec("generic", { 150, 130, 105 }, { 205, 212, 225 }), -- generic until a tool icon exists
 	WaterFlask = spec("flask", { 100, 170, 235 }, { 150, 110, 70 }),
 	Bread = spec("bread", { 210, 160, 92 }, { 245, 205, 130 }),
 	Wildberries = spec("berries", { 150, 55, 115 }, { 90, 170, 80 }),
