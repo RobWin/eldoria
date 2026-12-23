@@ -7,7 +7,7 @@
   "maxTrianglesPerMesh": 3200,
   "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
-    17.921,
+    19.196,
     21.993,
     28.77
   ],
@@ -32,7 +32,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 2220,
+      "triangles": 2300,
       "cell_origin_m": [
         0,
         0,
@@ -48,7 +48,7 @@
       ],
       "note": "single mesh, ground pivot",
       "extentStuds": [
-        17.92,
+        19.2,
         21.99,
         28.77
       ]
@@ -56,11 +56,11 @@
   ],
   "lods": {
     "lod1": {
-      "triangles": 796,
+      "triangles": 876,
       "export": "assets/export/env-veg-dead-tree-a-lod1.glb"
     },
     "lod2": {
-      "triangles": 163,
+      "triangles": 243,
       "export": "assets/export/env-veg-dead-tree-a-lod2.glb"
     }
   },
