@@ -1597,6 +1597,20 @@ for _, case in ipairs(require("./shared/WeatherApplierCases")) do
 	table.insert(suites, { case = case, subject = moodSubject })
 end
 
+-- FX kit (fire, smoke, water, lava, underwater): pure data and rules, the UnderwaterState singleton (a fresh copy
+-- per use) and source guards for the client modules.
+local fxSubject = {
+	defs = loadPure("src/shared/Eldoria/FxDefs.luau", "FxDefs"),
+	logic = loadPure("src/shared/Eldoria/FxLogic.luau", "FxLogic"),
+	loadState = function(): any
+		return loadPure("src/client/UnderwaterState.luau", "UnderwaterState")
+	end,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/FxCases")) do
+	table.insert(suites, { case = case, subject = fxSubject })
+end
+
 -- Pure expedition run state machine; fake grantor only, nothing wired (#3 slice 1).
 local expeditionRun = luau.load(fs.readFile("src/server/ExpeditionRun.luau"), {
 	debugName = "ExpeditionRun",

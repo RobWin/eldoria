@@ -13,6 +13,7 @@ local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local DefinitionRegistry = require(Eldoria:WaitForChild("DefinitionRegistry"))
 local WeatherDefs = require(Eldoria:WaitForChild("WeatherDefs"))
 local MoodBlend = require(Eldoria:WaitForChild("MoodBlend"))
+local UnderwaterState = require(script.Parent:WaitForChild("UnderwaterState"))
 
 local weather = WeatherDefs.build(DefinitionRegistry)
 local stateInstance = Eldoria:WaitForChild(WeatherDefs.STATE_INSTANCE, 30)
@@ -82,13 +83,17 @@ local function refresh()
 	local resolved = MoodBlend.resolveState({
 		state = stateInstance:GetAttribute(ATTR.state),
 	}, weather.byId, WeatherDefs.DEFAULT_ID, WeatherDefs.TRANSITION_SECONDS, 0)
-	setRate(weather.byId[resolved.state].precipitationRate)
+	-- No rain under water (UnderwaterState is only above 0 while the optional underwater FX is on).
+	local rate = if UnderwaterState.isSubmerged() then 0 else weather.byId[resolved.state].precipitationRate
+	setRate(rate)
 end
 
 stateInstance:GetAttributeChangedSignal(ATTR.state):Connect(refresh)
+local disconnectSubmerged = UnderwaterState.onSubmergedChanged(refresh)
 refresh()
 
 script.Destroying:Once(function()
+	disconnectSubmerged()
 	if stepConnection then
 		stepConnection:Disconnect()
 		stepConnection = nil
