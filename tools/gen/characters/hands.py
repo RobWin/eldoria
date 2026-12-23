@@ -5,7 +5,14 @@ Run with Blender's bundled Python (trusted script, writes files):
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
     --python tools/gen/characters/hands.py -- \
     [--out assets/source/eldoria-orc-hands-v2.blend] [--render assets/previews/orc-hands-v2] \
-    [--report FILE] [--threads N] [--no-render]
+    [--race orc|elf|dwarf] [--sheets] [--report FILE] [--threads N] [--no-render]
+
+  --race   which preset to build and save (default orc; elf/dwarf default to assets/source/eldoria-<race>-hands-v1.blend,
+           an existing output file is never overwritten). Only orc renders the old-vs-new sheets.
+  --sheets render the ORK/ELF/ZWERG comparison sheets (fist, grip with handle, open) at one shared scale into
+           --render (default assets/previews/race-hands-v1); saves no .blend; exits non-zero if any race has QA errors
+           (the sheets are written first so the failure can be inspected). Grip QA also requires every finger to wrap
+           >= 150 deg around the handle axis for elf and dwarf (orc: warning only).
 
 What it makes: one RIGHT hand per pose (fist, grip, open) plus its mirrored LEFT hand. Each hand is ONE
 closed skin island (palm + wrist collar + fingers + thumb: overlapping solids fused by voxel remesh, then
@@ -50,8 +57,16 @@ SOURCE_REL = "assets/source/eldoria-orc-hands-v2.blend"
 PREVIEW_REL = "assets/previews/orc-hands-v2"
 MAX_HAND_TRIS = 2000
 PREFIX = "Orc_Hand_"
+SHEETS_REL = "assets/previews/race-hands-v1"
+# vertices+faces hash (rounded 6 decimals) of the three ORC poses from the script before the race presets
+# were added; the orc geometry must stay identical (checked in the report as deterministicRepeat).
+MIN_GRIP_WRAP_DEG = 150.0   # grip enclosure: every finger must wrap at least this far around the handle axis
+ORC_BASELINE_HASH = {"fist": "f0cd2ecb9d6d170a", "grip": "1d82ea533fc7e41f", "open": "bab807e9e4363b2f"}
 
-cc.PALETTE.update({"Hands_Handle": ((150, 104, 58), 0.0, 0.7), "Hands_Label": ((255, 255, 255), 0.0, 1.0)})
+cc.PALETTE.update({"Hands_Handle": ((150, 104, 58), 0.0, 0.7), "Hands_Label": ((255, 255, 255), 0.0, 1.0),
+                   # elf skin = Elf_Skin of elf.py (copied, elf.py runs main() on import); dwarf: ruddy, own choice
+                   "Elf_Hand_Skin": ((234, 202, 172), 0.0, 0.7),
+                   "Dwarf_Hand_Skin": ((200, 132, 106), 0.0, 0.7)})
 HANDLE_MAT = "Hands_Handle"
 
 # --------------------------------------------------------------------------- rig numbers (read, not typed)
@@ -63,6 +78,11 @@ TILT = math.radians(-90.0 - PITCH_DEG) * -1.0               # 20 deg: Handle rot
 E_Y = Vector((0.0, math.cos(TILT), -math.sin(TILT)))        # grip frame y' in hand coords
 E_Z = Vector((0.0, math.sin(TILT), math.cos(TILT)))         # grip frame z' = handle axis in hand coords
 ARM_END_RADII = (0.36, 0.32)                                # lower arm ring just above the wrist (orc_body R(-0.50, ..))
+
+# Human forearm end ring (human_body.py build_lower_arm, last tube ring: half axes X 0.098, Z 0.115). Elf and dwarf
+# bodies do not exist: ASSUMPTION = their forearm end is the human ring scaled per race (elf 0.95 slender,
+# dwarf 1.12 stocky), and their hands live at human scale (human fist fingers r about 0.055).
+HUMAN_ARM_END = (0.098, 0.115)
 
 # --------------------------------------------------------------------------- parameter sets
 ORC = {
@@ -81,7 +101,57 @@ ORC = {
     "thumb_radius": 0.125, "thumb_length": 0.50,
     "claw_length": 0.14, "claw_radius": 0.62,
     "sides": 10, "palm_sides": 20, "voxel": 0.018, "skin_tris": 1640,
+    # race parameters (the orc values reproduce the original geometry exactly)
+    "label": "ORK", "prefix": "Orc_Hand_", "source": SOURCE_REL, "collection": "Eldoria | Orc Hands v2",
+    "skin_mat": ob.SKIN, "nail_mat": ob.NAIL,       # claws are made when claw_length is not None
+    "wrap_cap_deg": None,                            # max finger/thumb wrap angle around the channel (None = uncapped)
+    "ring3": (0.27, 0.09),                           # third palm ring: half X, extra half Z over the collar
+    "back_blob": (0.04, 0.22, 0.03, 0.98),           # dorsal dome: x extra, half height, centre y, width factor of pb
+    "knuckle_out": 0.45,                             # dorsal knuckle sphere offset (x radius) away from the channel
+    "thenar": (0.02, 0.04, 0.2, 0.2), "thenar_y": 0.07, "thenar_dz": 0.30,   # cx, rx extra, ry, rz; centre y; dz from z_t
+    "knuckle_mult": (1.2, 1.15, 1.12),
+    "thumb_wrap_pre": [(0.04, 0.07, 0.30), (0.0, 0.10, 0.08)],      # (dx from px, y, dz from z_t)
+    "thumb_open": [(0.04, 0.07, 0.30), (0.0, 0.05, 0.08), (-0.02, -0.06, -0.04), (-0.08, -0.17, -0.12),
+                   (-0.16, -0.27, -0.17), (-0.25, -0.35, -0.20)],
+    "wrist_ball_r": 0.12, "min_gap_voxels": 2.5, "check_grip_fit": False, "pose_override": {},
 }
+
+
+def _scaled(pts, k):
+    return [tuple(round(c * k, 5) for c in p) for p in pts]
+
+
+ELF = dict(
+    ORC, race="elf", label="ELF", prefix="Elf_Hand_", source="assets/source/eldoria-elf-hands-v1.blend",
+    collection="Eldoria | Elf Hands v1", skin_mat="Elf_Hand_Skin", nail_mat=None, claw_length=None,
+    collar=(round(HUMAN_ARM_END[0] * 0.95, 4), round(HUMAN_ARM_END[1] * 0.95, 4)),
+    palm_half_thickness=0.062, palm_distal=-0.14,
+    finger_radii=[0.037, 0.039, 0.037, 0.032], finger_gap=0.02, finger_length=0.46,
+    finger_length_mult=[1.0, 1.06, 1.0, 0.86], segment_split=(0.42, 0.30, 0.28),
+    joint_bulge=(0.07, 0.06, 0.05), taper=0.80, thumb_radius=0.040, thumb_length=0.30,
+    sides=10, palm_sides=20, voxel=0.008, skin_tris=1700, wrap_cap_deg=226.0,
+    ring3=(0.105, 0.045), back_blob=(0.01, 0.11, 0.075, 0.80), knuckle_out=0.75, thenar=(0.015, 0.02, 0.10, 0.09), thenar_y=0.06, thenar_dz=0.20,
+    knuckle_mult=(1.08, 1.04, 1.04),
+    thumb_wrap_pre=_scaled(ORC["thumb_wrap_pre"], 0.62), thumb_open=_scaled(ORC["thumb_open"], 0.62),
+    wrist_ball_r=0.075, check_grip_fit=True,
+    pose_override={"grip": {"rc": 0.105}, "open": {"rc": 0.105}},
+)
+DWARF = dict(
+    ORC, race="dwarf", label="ZWERG", prefix="Dwarf_Hand_", source="assets/source/eldoria-dwarf-hands-v1.blend",
+    collection="Eldoria | Dwarf Hands v1", skin_mat="Dwarf_Hand_Skin", nail_mat=None, claw_length=None,
+    collar=(round(HUMAN_ARM_END[0] * 1.12, 4), round(HUMAN_ARM_END[1] * 1.12, 4)),
+    palm_half_thickness=0.10, palm_distal=-0.14,
+    finger_radii=[0.052, 0.055, 0.052, 0.046], finger_gap=0.02, finger_length=0.45,
+    finger_length_mult=[1.0, 1.05, 1.0, 0.92], segment_split=(0.40, 0.32, 0.28),
+    joint_bulge=(0.20, 0.16, 0.12), taper=0.93, thumb_radius=0.062, thumb_length=0.33,
+    sides=10, palm_sides=20, voxel=0.008, skin_tris=1700, wrap_cap_deg=226.0,
+    ring3=(0.15, 0.07), back_blob=(0.015, 0.12, 0.075, 0.85), knuckle_out=0.75, thenar=(0.02, 0.03, 0.14, 0.13), thenar_y=0.06, thenar_dz=0.19,
+    knuckle_mult=(1.32, 1.24, 1.18),
+    thumb_wrap_pre=_scaled(ORC["thumb_wrap_pre"], 0.6), thumb_open=_scaled(ORC["thumb_open"], 0.62),
+    wrist_ball_r=0.09, check_grip_fit=True,
+    pose_override={"grip": {"rc": 0.105}, "open": {"rc": 0.105}},
+)
+RACES = {"orc": ORC, "elf": ELF, "dwarf": DWARF}
 POSES = {
     # rc = clear channel radius around the handle axis (studs); fingers wrap around it.
     "grip": {"mode": "wrap", "rc": 0.12, "theta0": -24.0},
@@ -207,6 +277,14 @@ class Arcs:
 
 
 # --------------------------------------------------------------------------- hand assembly (grip frame)
+def _wrap_factor(P, total_rad):
+    """Per-race cap of the wrap angle (angle = length / (rc + r)): curvature factor <= 1; orc: no cap."""
+    cap = P.get("wrap_cap_deg")
+    if cap is None or total_rad <= math.radians(cap):
+        return 1.0
+    return math.radians(cap) / total_rad
+
+
 def finger_geometry(P, pose, i, z, claw=True):
     """Returns (skin tube (verts, faces), claw (verts, faces) or None, info)."""
     r0 = P["finger_radii"][i]
@@ -215,8 +293,10 @@ def finger_geometry(P, pose, i, z, claw=True):
     rf = pose["rc"] + r0
     th0 = math.radians(pose["theta0"])
     p0 = Vector((rf * math.cos(th0), rf * math.sin(th0)))
+    kf = 1.0
     if pose["mode"] == "wrap":
-        arcs = Arcs(p0, th0 - math.pi / 2, [(l, l / rf) for l in ls])
+        kf = _wrap_factor(P, length / rf)
+        arcs = Arcs(p0, th0 - math.pi / 2, [(l, l / rf * kf) for l in ls])
         slope = 0.0
     else:
         arcs = Arcs(p0, -math.pi / 2, [(l, math.radians(t)) for l, t in zip(ls, pose["turns_deg"])])
@@ -237,7 +317,7 @@ def finger_geometry(P, pose, i, z, claw=True):
     pts, radii = zip(*[ring(s, m) for s, m in samples])
     skin = sweep(list(pts), list(radii), P["sides"])
     nail = None
-    if claw:
+    if claw and P["claw_length"] is not None:
         cl = P["claw_length"]
         tip_r = radii[-1]
         cs = [(length - 0.035, 1.0), (length + 0.015, 0.88), (length + 0.015 + cl * 0.45, 0.60),
@@ -249,7 +329,12 @@ def finger_geometry(P, pose, i, z, claw=True):
             cp.append(Vector((pos.x + out.x, pos.y + out.y, z + slope * s)))
             cr.append(P["claw_radius"] * tip_r * m)
         nail = sweep(cp, cr, 6, end="point")
-    return skin, nail, {"z": z, "radius": r0, "length": length, "rf": rf, "tip": tuple(round(c, 3) for c in pts[-1])}
+    mids = [ring(length * f, 1.0)[0] for f in (0.2, 0.56, 0.86)]
+    return skin, nail, {"z": z, "radius": r0, "length": length, "rf": rf, "tip": tuple(round(c, 3) for c in pts[-1]),
+                        "wrapDeg": round(math.degrees(length / rf * (kf if pose["mode"] == "wrap" else 0.0)), 1),
+                        "_tipRadius": radii[-1], "_tip": pts[-1], "_mids": mids,
+                        "measuredWrapDeg": round(math.degrees((th0 - math.atan2(pts[-1].y, pts[-1].x)) % (2 * math.pi)), 1)
+                        if pose["mode"] == "wrap" else 0.0}
 
 
 def thumb_geometry(P, pose, z_t):
@@ -261,8 +346,8 @@ def thumb_geometry(P, pose, z_t):
         rf = rc + rt
         th = math.radians(28.0)
         n = 5
-        step = L / (n - 1) / rf
-        wp = [Vector((px + 0.04, 0.07, z_t + 0.30)), Vector((px + 0.0, 0.10, z_t + 0.08))]
+        step = L / (n - 1) / rf * _wrap_factor(P, L / rf)
+        wp = [Vector((px + dx, y, z_t + dz)) for dx, y, dz in P["thumb_wrap_pre"]]
         rr = [rt * 1.0, rt * 1.12]
         mult = [1.0, 0.96, 1.10, 0.90, 0.84]
         for j in range(n):
@@ -274,18 +359,19 @@ def thumb_geometry(P, pose, z_t):
         tip = wp[-1]
         direction = Vector((math.sin(end_angle) * -1.0, math.cos(end_angle), 0.0))   # ccw tangent
     else:
-        wp = [Vector((px + 0.04, 0.07, z_t + 0.30)), Vector((px + 0.0, 0.05, z_t + 0.08)),
-              Vector((px - 0.02, -0.06, z_t - 0.04)), Vector((px - 0.08, -0.17, z_t - 0.12)),
-              Vector((px - 0.16, -0.27, z_t - 0.17)), Vector((px - 0.25, -0.35, z_t - 0.20))]
+        wp = [Vector((px + dx, y, z_t + dz)) for dx, y, dz in P["thumb_open"]]
         rr = [rt, rt * 1.12, rt * 0.96, rt * 1.08, rt * 0.90, rt * 0.82]
         tip = wp[-1]
         direction = (wp[-1] - wp[-2]).normalized()
     skin = sweep(wp, rr, P["sides"])
+    info = {"z": z_t, "tip": tuple(round(c, 3) for c in tip), "_tipRadius": rr[-1], "_tip": tip}
     cl = P["claw_length"]
+    if cl is None:
+        return skin, None, info
     base = tip - direction * 0.035
     cp = [base, base + direction * 0.05, base + direction * (0.05 + cl * 0.45), base + direction * (0.05 + cl * 0.85)]
     cr = [P["claw_radius"] * rr[-1] * m for m in (1.0, 0.88, 0.60, 0.30)]
-    return skin, sweep(cp, cr, 6, end="point"), {"z": z_t, "tip": tuple(round(c, 3) for c in tip)}
+    return skin, sweep(cp, cr, 6, end="point"), info
 
 
 def blob(c, r, u=14, v=10, e=2.0):
@@ -306,7 +392,7 @@ def palm_geometry(P, pose, span_half, zs, z_t, knuckles):
     rings = [
         {"c": h2g((0, 0.172, 0)), "tau": tilt, "a": ca, "b": cb, "e": 2.0},               # hidden inside the arm
         {"c": h2g((0, 0.100, 0)), "tau": tilt, "a": ca + 0.01, "b": cb + 0.01, "e": 2.0},
-        {"c": Vector((px - 0.02, 0.17, 0)), "tau": 10.0, "a": 0.27, "b": cb + 0.09, "e": 2.2},
+        {"c": Vector((px - 0.02, 0.17, 0)), "tau": 10.0, "a": P["ring3"][0], "b": cb + P["ring3"][1], "e": 2.2},
         {"c": Vector((px + 0.02, 0.09, 0)), "tau": 0.0, "a": t + 0.02, "b": pb * 0.92, "e": 2.2},
         {"c": Vector((px + 0.03, -0.03, 0)), "tau": 0.0, "a": t + 0.02, "b": pb * 0.97, "e": 2.2},
         {"c": Vector((px + 0.03, dist + 0.04, 0)), "tau": 0.0, "a": t, "b": pb * 0.92, "e": 2.2},
@@ -314,11 +400,13 @@ def palm_geometry(P, pose, span_half, zs, z_t, knuckles):
     top = rings[0]["c"] + Vector((0, math.cos(TILT), math.sin(TILT))) * 0.03
     solids = [loft_rings(rings, P["palm_sides"], top, Vector((px + 0.03, dist - 0.02, 0)))]
     # rounded convex back of the hand (x from the channel wall outwards) and the thenar mass at the thumb root
-    solids.append(blob((px + 0.04, 0.03, 0), (t + 0.04, 0.22, pb * 0.98), u=20, v=12))
-    solids.append(blob((px + 0.02, 0.07, z_t + 0.30), (t + 0.04, 0.2, 0.2), u=14, v=10))
+    bb, th = P["back_blob"], P["thenar"]
+    solids.append(blob((px + bb[0], bb[2], 0), (t + bb[0], bb[1], pb * bb[3]), u=20, v=12))
+    solids.append(blob((px + th[0], P["thenar_y"], z_t + P["thenar_dz"]), (t + th[1], th[2], th[3]), u=14, v=10))
+    km = P["knuckle_mult"]
     for k, (pos, r, z) in enumerate(knuckles):      # one dorsal knuckle sphere per finger
         n = pos.normalized()
-        solids.append(blob((pos.x + n.x * 0.45 * r, pos.y + n.y * 0.45 * r, z), (r * 1.2, r * 1.15, r * 1.12), u=14, v=10))
+        solids.append(blob((pos.x + n.x * P["knuckle_out"] * r, pos.y + n.y * P["knuckle_out"] * r, z), (r * km[0], r * km[1], r * km[2]), u=14, v=10))
     return solids
 
 
@@ -334,7 +422,8 @@ def build_hand_g(P, pose):
     for i, z in enumerate(zs):
         skin, nail, fi = finger_geometry(P, pose, i, z)
         tubes.append(skin)
-        claws.append(nail)
+        if nail is not None:
+            claws.append(nail)
         info["fingers"].append(fi)
         r0 = P["finger_radii"][i]
         th0 = math.radians(pose["theta0"])
@@ -343,7 +432,8 @@ def build_hand_g(P, pose):
     z_t = -total / 2 - P["thumb_radius"] - P["finger_gap"]
     skin, nail, ti = thumb_geometry(P, pose, z_t)
     tubes.append(skin)
-    claws.append(nail)
+    if nail is not None:
+        claws.append(nail)
     info["thumb"] = ti
     solids = palm_geometry(P, pose, total / 2, zs, z_t, knuckles) + tubes
     return solids, claws, info
@@ -425,22 +515,22 @@ def remesh_fuse(solids, voxel, target_tris):
 
 def hand_geo(P, pose_name):
     """Returns (ob.Geo in the rig hand frame H, info). Skin is ONE island, claws are separate islands."""
-    pose = POSES[pose_name]
+    pose = dict(POSES[pose_name], **P["pose_override"].get(pose_name, {}))
     solids, claws, info = build_hand_g(P, pose)
     sv, sf, rinfo = remesh_fuse(solids, P["voxel"], P["skin_tris"])
     info["remesh"] = rinfo
     g = ob.Geo()
-    g.add([g2h(v) for v in sv], sf, ob.SKIN)
+    g.add([g2h(v) for v in sv], sf, P["skin_mat"])
     for c in claws:
         v, f = c
         nm = _mesh_from("c", v, f)
-        g.add([g2h(x.co) for x in nm.vertices], [list(p.vertices) for p in nm.polygons], ob.NAIL)
+        g.add([g2h(x.co) for x in nm.vertices], [list(p.vertices) for p in nm.polygons], P["nail_mat"])
         bpy.data.meshes.remove(nm)
     return g, info
 
 
 # --------------------------------------------------------------------------- QA
-def skin_islands(geo):
+def skin_islands(geo, skin=ob.SKIN):
     """Connected components of the skin faces by shared vertices (claws excluded)."""
     parent = {}
 
@@ -451,7 +541,7 @@ def skin_islands(geo):
         return a
 
     for f, m in zip(geo.faces, geo.mats):
-        if m != ob.SKIN:
+        if m != skin:
             continue
         for a, b in zip(f, f[1:] + f[:1]):
             parent[find(a)] = find(b)
@@ -464,15 +554,15 @@ def bbox(verts):
     return lo, hi
 
 
-def skin_bvh(geo):
-    faces = [f for f, m in zip(geo.faces, geo.mats) if m == ob.SKIN]
+def skin_bvh(geo, skin=ob.SKIN):
+    faces = [f for f, m in zip(geo.faces, geo.mats) if m == skin]
     return BVHTree.FromPolygons([Vector(v) for v in geo.verts], faces)
 
 
-def channel_report(geo):
+def channel_report(geo, skin=ob.SKIN):
     """Clearance of the handle axis: nearest skin distance along the axis (the hollow channel), plus
     per-handle pierce counts (handle surface samples inside the skin solid)."""
-    tree = skin_bvh(geo)
+    tree = skin_bvh(geo, skin)
     axis, origin = Vector(E_Z), Vector(GRIP)
     dmin = min(tree.find_nearest(origin + axis * s)[3] for s in [i * 0.02 for i in range(-30, 31)])
     out = {"minClearanceRadius": round(dmin, 4), "handles": {}}
@@ -495,6 +585,26 @@ def channel_report(geo):
                 bad += solid.inside(p)
         out["handles"][name] = {"radius": r, "samplesInsideSkin": bad, "samples": tot, "fits": bad == 0}
     return out
+
+
+def tip_and_gap_report(P, geo, info):
+    """remesh_fuse drops smaller islands silently: every fingertip and the thumb tip must still be inside skin.
+    Fused neighbouring fingers: the midpoint between adjacent finger centrelines (3 stations) must be outside."""
+    solid, tree = ob.Solid(geo), skin_bvh(geo, P["skin_mat"])
+    tips = [("finger%d" % i, f) for i, f in enumerate(info["fingers"])] + [("thumb", info["thumb"])]
+    missing = []
+    for name, f in tips:
+        q = g2h(f["_tip"])
+        near = tree.find_nearest(q)[3]
+        if not solid.inside(q) or near > f["_tipRadius"] * 1.3:
+            missing.append(name)
+    fused = []
+    fs = info["fingers"]
+    for a, b in zip(fs, fs[1:]):
+        for k, (pa, pb_) in enumerate(zip(a["_mids"], b["_mids"])):
+            if solid.inside(g2h((pa + pb_) / 2)):
+                fused.append("finger%d/%d station %d" % (fs.index(a), fs.index(b), k))
+    return {"tipsMissing": missing, "fusedGaps": fused}
 
 
 def wrist_ball(geo, radius=0.12):
@@ -710,11 +820,62 @@ def render_all(rig, report, out_dir, threads):
     return files
 
 
+def render_sheets(rigs, out_dir, threads):
+    """Race comparison sheets at ONE shared scale: rows ORK / ELF / ZWERG (right hands, rig frame)."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for o in bpy.data.objects:
+        o.hide_render = True
+    for c in bpy.data.collections:
+        c.hide_render = True
+    st = Stage(threads, 520, 24)
+    st.col.hide_render = False
+    centre, dim = {}, {}
+    for race, poses in rigs.items():
+        for pose, g in poses.items():
+            st.add(f"{race}_{pose}", g)
+            lo, hi = bbox(g.verts)
+            centre[f"{race}_{pose}"] = (lo + hi) / 2
+            dim[f"{race}_{pose}"] = max(hi - lo)
+    for name, r in HANDLES.items():
+        st.add("handle_%.2f" % r, handle_geo(r))
+    span = 1.12 * max(dim.values())            # one scale for every panel of every sheet
+    races = list(rigs)
+    files = []
+
+    def run(sheet_name, rows, views):
+        panels = []
+        for ri, (title, sub, keys, cen) in enumerate(rows):
+            for vi, view in enumerate(views):
+                p = out_dir / f"_{sheet_name}-{ri}-{vi}.png"
+                st.panel(p, keys, view, cen, span, title, f"{sub} | {view}")
+                panels.append(p)
+        dst = out_dir / f"{sheet_name}.png"
+        sheet(dst, panels, len(views))
+        for p in panels:
+            p.unlink()
+        files.append(dst)
+
+    four = ["BACK OF HAND", "PALM", "FRONT (thumb side)", "3/4"]
+    run("fist-orc-elf-dwarf", [(RACES[r]["label"], "fist", [f"{r}_fist"], centre[f"{r}_fist"]) for r in races], four)
+    rows = []
+    for name, r in HANDLES.items():
+        h = "handle_%.2f" % r
+        for race in races:
+            rows.append((RACES[race]["label"], f"grip + handle r{r}", [f"{race}_grip", h], centre[f"{race}_grip"]))
+    run("grip-with-handle", rows, ["FRONT (thumb side)", "3/4", "BACK OF HAND", "SIDE (little finger)"])
+    run("open-hand", [(RACES[r]["label"], "relaxed open", [f"{r}_open"], centre[f"{r}_open"]) for r in races], four)
+    for f in files:
+        print("RENDER", f)
+    return files
+
+
 def main_argparse():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     p = argparse.ArgumentParser(prog="hands.py")
-    p.add_argument("--out", default=str(REPO / SOURCE_REL))
-    p.add_argument("--render", default=str(REPO / PREVIEW_REL))
+    p.add_argument("--race", choices=sorted(RACES), default="orc")
+    p.add_argument("--out", default=None, help="default: the race's assets/source file")
+    p.add_argument("--render", default=None, help="orc: old-vs-new sheets; --sheets: race sheets")
+    p.add_argument("--sheets", action="store_true", help="only render the orc/elf/dwarf comparison sheets (no save)")
     p.add_argument("--report", default=None)
     p.add_argument("--threads", type=int, default=4)
     p.add_argument("--no-render", action="store_true")
@@ -725,32 +886,97 @@ def rnd(v, n=4):
     return [round(float(x) + 0.0, n) for x in v]
 
 
-def main():
-    args = main_argparse()
-    out = Path(args.out).resolve()
-    if out.exists():
-        raise SystemExit(f"{out} exists; refusing to overwrite")
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.context.scene.render.filepath = "//"
-    P = ORC
-    rig = {}      # pose -> Geo in the rig hand frame (right hand)
+def build_race(P):
+    """Builds the three poses of one race and the QA report. Returns (rig, report)."""
+    rig = {}
     report = {"race": P["race"], "poses": {}, "errors": [], "warnings": [],
               "gripAxisHand": rnd(E_Z, 4), "gripPoint": rnd(GRIP), "handBoxStuds": list(HAND_BOX)}
+    if P["finger_gap"] < P["min_gap_voxels"] * P["voxel"] - 1e-9:
+        report["errors"].append(f"finger_gap {P['finger_gap']} < {P['min_gap_voxels']} x voxel {P['voxel']}")
     for pose in POSES:
         g, info = hand_geo(P, pose)
         g_again, _ = hand_geo(P, pose)
-        info["deterministicRepeat"] = (len(g.verts), len(g.faces)) == (len(g_again.verts), len(g_again.faces))
+        hh = geo_hash(g)
+        info["hash"] = hh
+        info["deterministicRepeat"] = hh == geo_hash(g_again)
+        if P["race"] == "orc":
+            info["orcBaselineHash"] = ORC_BASELINE_HASH[pose]
+            info["deterministicRepeat"] = info["deterministicRepeat"] and hh == ORC_BASELINE_HASH[pose]
+        if not info["deterministicRepeat"]:
+            report["errors"].append(f"{pose}: geometry not deterministic / differs from the baseline hash")
         rig[pose] = g
         cg, c, size = centred(g)
         r = {"info": info, "bboxStuds": rnd(size), "bboxCentreRigFrame": rnd(c),
              "wristAttachmentCompensated": rnd(Vector(WRIST) - c), "gripAttachmentCompensated": rnd(Vector(GRIP) - c),
-             "skinIslands": skin_islands(g), "clawIslands": sum(1 for m in g.mats if m == ob.NAIL and False)}
+             "skinIslands": skin_islands(g, P["skin_mat"])}
         r["clawIslands"] = len(g.islands) - 1
-        r["wristBall"] = wrist_ball(g)
-        r["channel"] = channel_report(g)
+        r["wristBall"] = wrist_ball(g, P["wrist_ball_r"])
+        r["channel"] = channel_report(g, P["skin_mat"])
+        r["tipsAndGaps"] = tip_and_gap_report(P, g, info)
+        if r["tipsAndGaps"]["tipsMissing"]:
+            report["errors"].append(f"{pose}: no skin at tips {r['tipsAndGaps']['tipsMissing']} (island dropped?)")
+        if r["tipsAndGaps"]["fusedGaps"]:
+            (report["errors"] if P["race"] != "orc" else report["warnings"]).append(
+                f"{pose}: fused fingers {r['tipsAndGaps']['fusedGaps']}")
+        if info["remesh"]["droppedIslands"]:
+            report["warnings"].append(f"{pose}: remesh dropped {info['remesh']['droppedIslands']} island(s)")
+        if P["check_grip_fit"] and pose == "grip":
+            for hn, hv in r["channel"]["handles"].items():
+                if hv["radius"] in (0.06, 0.09) and not hv["fits"]:
+                    report["errors"].append(f"grip: handle {hn} does not fit the channel ({hv['samplesInsideSkin']} samples inside)")
+        if pose == "grip":
+            low = [(i, f["measuredWrapDeg"]) for i, f in enumerate(info["fingers"])
+                   if f["measuredWrapDeg"] < MIN_GRIP_WRAP_DEG]
+            r["gripEnclosure"] = {"minWrapDeg": min(f["measuredWrapDeg"] for f in info["fingers"]),
+                                  "fingerWrapDeg": [f["measuredWrapDeg"] for f in info["fingers"]],
+                                  "thresholdDeg": MIN_GRIP_WRAP_DEG}
+            if low:
+                (report["errors"] if P["check_grip_fit"] else report["warnings"]).append(
+                    f"grip: fingers {low} wrap below {MIN_GRIP_WRAP_DEG} deg around the handle axis (no enclosure)")
         report["poses"][pose] = r
+    return rig, report
+
+
+def geo_hash(g):
+    import hashlib
+    m = hashlib.sha256()
+    for v in g.verts:
+        m.update(("%.6f,%.6f,%.6f;" % tuple(round(float(c) + 0.0, 6) for c in v)).encode())
+    for f in g.faces:
+        m.update((",".join(map(str, f)) + ";").encode())
+    return m.hexdigest()[:16]
+
+
+def strip_private(o):
+    if isinstance(o, dict):
+        return {k: strip_private(v) for k, v in o.items() if not k.startswith("_")}
+    if isinstance(o, (list, tuple)):
+        return [strip_private(v) for v in o]
+    return o
+
+
+def main():
+    args = main_argparse()
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.scene.render.filepath = "//"
+    if args.sheets:
+        rigs, errors = {}, []
+        for race, P in RACES.items():
+            rigs[race], rep = build_race(P)
+            print("RACE", race, "errors", rep["errors"], "warnings", rep["warnings"])
+            errors += [f"{race}: {e}" for e in rep["errors"]]
+        render_sheets(rigs, Path(args.render or REPO / SHEETS_REL).resolve(), args.threads)
+        if errors:     # sheets are still written for inspection, but the run fails
+            raise SystemExit("QA failed: " + "; ".join(errors))
+        return
+    P = RACES[args.race]
+    out = Path(args.out or REPO / P["source"]).resolve()
+    if out.exists():
+        raise SystemExit(f"{out} exists; refusing to overwrite")
+    rig, report = build_race(P)
+    PREFIX = P["prefix"]
     # meshes (right + mirrored left) for QA and the .blend
-    library = bpy.data.collections.new("Eldoria | Orc Hands v2")
+    library = bpy.data.collections.new(P["collection"])
     bpy.context.scene.collection.children.link(library)
     x = 0.0
     for pose, g in rig.items():
@@ -788,6 +1014,7 @@ def main():
     report["absolute_paths"] = cc.qa_paths()
     if report["absolute_paths"]:
         report["errors"].append("absolute paths stored")
+    report = strip_private(report)
     print(json.dumps(report, indent=1))
     if args.report:
         cc.write_json(args.report, report)
@@ -797,9 +1024,8 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(out), relative_remap=True, compress=True)
     print("SAVED", out)
-    if not args.no_render:
-
-        render_all(rig, report, Path(args.render).resolve(), args.threads)
+    if not args.no_render and P["race"] == "orc":
+        render_all(rig, report, Path(args.render or REPO / PREVIEW_REL).resolve(), args.threads)
 
 
 if __name__ == "__main__":
