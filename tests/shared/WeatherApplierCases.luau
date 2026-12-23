@@ -294,6 +294,151 @@ add("stop disconnects once and later steps do nothing", function(s)
 	expect(rig.lighting.writes == 0, "no writes after stop")
 end)
 
+-- Optional fog overlay (underwater FX): absent, nil, alpha 0, malformed or throwing = output identical to today.
+local function overlayRun(s: any, overlay: (() -> any)?, ticks: number?): any
+	local rig = newRig(s)
+	rig.deps.overlay = overlay
+	local applier = s.WA.start(rig.deps)
+	for _ = 1, ticks or 1 do
+		rig.step(0.1)
+	end
+	applier:stop()
+	return rig
+end
+
+local function sameOutput(a: any, b: any): boolean
+	for _, key in ipairs({ "Density", "Haze", "Glare" }) do
+		if a.atmosphere.data[key] ~= b.atmosphere.data[key] then
+			return false
+		end
+	end
+	return a.atmosphere.writes == b.atmosphere.writes
+		and a.clouds.writes == b.clouds.writes
+		and a.lighting.writes == b.lighting.writes
+		and a.clouds.data.Cover == b.clouds.data.Cover
+		and a.lighting.data.Brightness == b.lighting.data.Brightness
+end
+
+add("overlay: absent, nil, alpha 0 and malformed overlays leave the output identical", function(s)
+	local base = overlayRun(s, nil, 3)
+	local fog = { Density = 0.9, Haze = 3, Glare = 0.1 }
+	local variants: { [string]: () -> any } = {
+		returnsNil = function()
+			return nil
+		end,
+		alphaZero = function()
+			return { alpha = 0, Atmosphere = fog }
+		end,
+		alphaNegative = function()
+			return { alpha = -1, Atmosphere = fog }
+		end,
+		alphaNaN = function()
+			return { alpha = 0 / 0, Atmosphere = fog }
+		end,
+		alphaString = function()
+			return { alpha = "1", Atmosphere = fog }
+		end,
+		noAtmosphere = function()
+			return { alpha = 1 }
+		end,
+		notATable = function()
+			return 5
+		end,
+	}
+	for name, overlay in pairs(variants) do
+		expect(
+			sameOutput(base, overlayRun(s, overlay, 3)),
+			"overlay variant " .. name .. " changed the output"
+		)
+	end
+	expect(
+		base.atmosphere.data.Density == 0.35 and base.atmosphere.data.Haze == 1.5,
+		"baseline is the Clear parity"
+	)
+end)
+
+add("overlay: an overlay that mutates and then throws leaks nothing", function(s)
+	local base = overlayRun(s, nil, 3)
+	local leaked = { Density = 0.9, Haze = 3, Glare = 0.1 }
+	local result = overlayRun(s, function()
+		local overlay = { alpha = 1, Atmosphere = leaked }
+		overlay.Atmosphere.Density = 5
+		overlay.alpha = 0.5
+		error("overlay failed after mutating")
+	end, 3)
+	expect(sameOutput(base, result), "a throwing overlay must not change the output")
+	-- A metatable that throws on read is also contained.
+	local hostile = overlayRun(s, function()
+		return setmetatable({}, {
+			__index = function()
+				error("hostile")
+			end,
+		})
+	end, 3)
+	expect(sameOutput(base, hostile), "a hostile overlay table is contained")
+end)
+
+add("overlay: alpha 1 writes the overlay values to Density, Haze and Glare only", function(s)
+	local base = overlayRun(s, nil, 1)
+	local rig = overlayRun(s, function()
+		return { alpha = 1, Atmosphere = { Density = 0.9, Haze = 3, Glare = 0.05 } }
+	end, 1)
+	expect(rig.atmosphere.data.Density == 0.9, "density")
+	expect(rig.atmosphere.data.Haze == 3, "haze")
+	expect(rig.atmosphere.data.Glare == 0.05, "glare")
+	expect(
+		rig.clouds.data.Cover == base.clouds.data.Cover
+			and rig.clouds.data.Density == base.clouds.data.Density,
+		"clouds untouched"
+	)
+	expect(rig.lighting.data.Brightness == base.lighting.data.Brightness, "brightness untouched")
+end)
+
+add(
+	"overlay: a fractional alpha lerps, alpha above 1 clamps, bad targets are skipped per property",
+	function(s)
+		local half = overlayRun(s, function()
+			return { alpha = 0.5, Atmosphere = { Density = 0.95, Haze = 3.5, Glare = 0.6 } }
+		end, 1)
+		expect(near(half.atmosphere.data.Density, 0.35 + (0.95 - 0.35) * 0.5), "density lerp")
+		expect(near(half.atmosphere.data.Haze, 1.5 + (3.5 - 1.5) * 0.5), "haze lerp")
+		expect(near(half.atmosphere.data.Glare, 0.2 + (0.6 - 0.2) * 0.5), "glare lerp")
+		local clamped = overlayRun(s, function()
+			return { alpha = 4, Atmosphere = { Density = 0.9, Haze = 3, Glare = 0.05 } }
+		end, 1)
+		expect(clamped.atmosphere.data.Density == 0.9, "alpha above 1 acts as 1")
+		local partial = overlayRun(s, function()
+			return { alpha = 1, Atmosphere = { Density = 0.9, Haze = 0 / 0, Glare = "x" } }
+		end, 1)
+		expect(partial.atmosphere.data.Density == 0.9, "valid property applied")
+		expect(
+			partial.atmosphere.data.Haze == 1.5 and partial.atmosphere.data.Glare == 0.2,
+			"invalid targets keep the weather values"
+		)
+	end
+)
+
+add("overlay: follows the dependency over time and heals back to the weather values", function(s)
+	local rig = newRig(s)
+	local active = true
+	rig.deps.overlay = function(): any
+		if active then
+			return { alpha = 1, Atmosphere = { Density = 0.9, Haze = 3, Glare = 0.05 } }
+		end
+		return nil
+	end
+	local applier = s.WA.start(rig.deps)
+	rig.step(0.1)
+	expect(rig.atmosphere.data.Density == 0.9, "overlay applied")
+	active = false
+	applier:update()
+	expect(
+		rig.atmosphere.data.Density == 0.35 and rig.atmosphere.data.Haze == 1.5,
+		"weather values return when the overlay ends"
+	)
+	applier:stop()
+end)
+
 local function strip(source: string): string
 	local code = string.gsub(source, "%-%-%[%[.-%]%]", "")
 	code = string.gsub(code, "%-%-[^\n]*", "")

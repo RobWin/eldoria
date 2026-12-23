@@ -18,6 +18,7 @@ export type Boot = {
 	pickups: boolean, -- hard-coded Greenvale item pickups
 	transit: boolean, -- the stash travels between places (ADR 0024)
 	openDeposits: boolean, -- the settlement chest takes every item except starter tools
+	healthRegen: boolean, -- health refills by itself (EldoriaRegen); elsewhere only items heal
 }
 
 local PlaceConfig = {}
@@ -44,6 +45,7 @@ local BOOT: { [Role]: Boot } = {
 		pickups = true,
 		transit = false,
 		openDeposits = false,
+		healthRegen = false,
 	}),
 	hub = table.freeze({
 		role = "hub" :: Role,
@@ -57,6 +59,7 @@ local BOOT: { [Role]: Boot } = {
 		pickups = false,
 		transit = true,
 		openDeposits = true,
+		healthRegen = true,
 	}),
 	realm = table.freeze({
 		role = "realm" :: Role,
@@ -70,6 +73,7 @@ local BOOT: { [Role]: Boot } = {
 		pickups = false,
 		transit = true,
 		openDeposits = false,
+		healthRegen = false,
 	}),
 }
 
@@ -81,6 +85,15 @@ function PlaceConfig.realmOf(placeId: any): string?
 		end
 	end
 	return nil
+end
+
+local WEAPON_PEOPLE: { [string]: string } =
+	table.freeze({ Humans = "human", Elves = "elf", Dwarves = "dwarf", Orcs = "orc" })
+
+-- People (WeaponDefs row.people) whose weapons a realm place favours, or nil outside the four realms.
+function PlaceConfig.weaponPeopleOf(placeId: any): string?
+	local realm = PlaceConfig.realmOf(placeId)
+	return if realm ~= nil then WEAPON_PEOPLE[realm] else nil
 end
 
 -- Destination of a hub gate from its two authored attributes: the place id only when it is the one

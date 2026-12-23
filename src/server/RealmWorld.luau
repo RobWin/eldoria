@@ -4,9 +4,13 @@
 -- extraction point, because a prompt must sit at the ground and not at the marker's own height.
 
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GroundProbe = require(script.Parent.GroundProbe)
 local RealmRules = require(script.Parent.RealmRules)
+local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+local NavRealmData = require(Eldoria:WaitForChild("NavRealmData"))
+local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
 
 local SPAWN_TAG = "SpawnZone"
 local EXTRACTION_TAG = "ExtractionPoint"
@@ -35,6 +39,15 @@ local function markers(tag: string): { Marker }
 		end
 	end
 	return out
+end
+
+-- Extents of the 2D map in a realm place. Nil elsewhere: the sandbox map is smaller than its content.
+function RealmWorld.mapBounds(): any
+	if PlaceConfig.role(game.PlaceId, game.GameId) ~= "realm" then
+		return nil
+	end
+	local data = NavRealmData.forPlace("realm", PlaceConfig.realmOf(game.PlaceId))
+	return data and data.extents
 end
 
 function RealmWorld.lootContainers(): { Marker }

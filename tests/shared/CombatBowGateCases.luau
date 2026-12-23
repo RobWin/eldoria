@@ -284,7 +284,7 @@ local cases: { Case } = {
 			fire(rec, "CombatSwing", player)
 			expect(#rec.fired == 0, "a bow swing yields no CombatResult")
 
-			-- Same instant, 60 s cooldown: accepted only if the bow swing did not set lastSwing.
+			-- Same instant, 60 s cooldown: accepted only if the bow swing did not set nextSwingAt.
 			hold(MELEE)
 			fire(rec, "CombatSwing", player)
 			expect(resultsFrom(rec, "melee") == 1 and #rec.fired == 1, "the melee swing is accepted")

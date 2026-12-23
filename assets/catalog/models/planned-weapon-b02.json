@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-b02",
+  "summary": "Notched shortsword: cheap blade with chips, wrapped grip",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "sword",
+    "bandit"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "B02"
+  }
+}

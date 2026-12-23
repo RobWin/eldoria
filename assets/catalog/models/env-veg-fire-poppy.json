@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-fire-poppy",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "124813623302720",
+      "state": "current"
+    }
+  ]
+}

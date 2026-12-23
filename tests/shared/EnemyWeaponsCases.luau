@@ -176,9 +176,15 @@ local cases: { Case } = {
 		run = function(s)
 			local server = s.read(SERVER)
 			local make = slice(server, "local function makeEnemy(config, position)", "\nend\n")
-			local attachAt =
-				at(make, "if not template then\n\t\tattachEnemyWeapon(model, root, config, position)")
-			check(attachAt < at(make, "model.Parent = enemiesFolder"), "attached before parenting")
+			local attachAt = at(
+				make,
+				"if not template then\n\t\tlocal swingStyle = attachEnemyWeapon(model, root, config, position)"
+			)
+			local styleAt = at(make, 'model:SetAttribute("WeaponSwing", swingStyle)')
+			check(
+				attachAt < styleAt and styleAt < at(make, "model.Parent = enemiesFolder"),
+				"attached and marked before parenting"
+			)
 
 			local attach = slice(server, "local function attachEnemyWeapon(", "\nend\n")
 			at(attach, 'model:FindFirstChild("Body")')
@@ -187,7 +193,12 @@ local cases: { Case } = {
 			at(attach, "local target = fist * grip:Inverse()")
 			local oldAt = at(attach, "local oldHandle = handle.CFrame")
 			local moveAt = at(attach, "part.CFrame = target * oldHandle:Inverse() * entry.frame")
-			local weldAt = at(attach, "weld.Part0 = body\n\t\tweld.Part1 = handle")
+			local wristAt = at(attach, "wrist.Part0 = arm\n\t\t\twrist.Part1 = handle")
+			local weldAt = at(attach, "weld.Part0 = body\n\t\t\tweld.Part1 = handle")
+			check(
+				moveAt < wristAt and wristAt < weldAt,
+				"wrist joint on the weapon arm, else the weld to Body"
+			)
 			local cleanupAt = at(attach, "table.find(EnemyWeapons.BUILT_IN_PARTS, part.Name)")
 			check(oldAt < moveAt and moveAt < weldAt, "handle read, all parts moved, then welded")
 			check(weldAt < cleanupAt, "old weapon removed after the build")
@@ -201,7 +212,7 @@ local cases: { Case } = {
 				"part.CanQuery = false",
 				"part.CanTouch = false",
 			}) do
-				check(at(attach, flag) < weldAt, flag)
+				check(at(attach, flag) < wristAt, flag)
 			end
 		end,
 	},

@@ -1,0 +1,604 @@
+{
+  "id": "eldoria-accessory-quiver-elf-full-v1",
+  "kind": "ACCESSORY",
+  "name": "Elf quiver, full v1",
+  "category": "character-accessory",
+  "accessoryName": "Quiver_Elf_Full",
+  "race": "elf",
+  "fill": "full",
+  "arrowsInMesh": 12,
+  "status": "wip - model built locally, not uploaded, not imported in Studio, not wired into the character kits",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + vertex colours + local FBX export; no Studio import, no upload, no src/ edits",
+  "source": "assets/source/eldoria-accessory-quiver-elf-full-v1.blend",
+  "sourceSha256": "9212687aba50dcd2a9846b0fa17e279f5c1b56bd59a95e03f5ec6c767050d4b4",
+  "generator": "tools/gen/build_quiver_set.py",
+  "generatorParams": "ELF_BODY, ELF_ARROW and SETS['eldoria-accessory-quiver-elf-full-v1'] in the generator",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "provenance": "procedural, own design, no concept pixels; palette of tools/gen/characters/elf.py, arrow top as in the human set with elf colours",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "mise.toml pins 5.2.5; this asset was generated with the version above",
+  "triangles": 1144,
+  "vertexCount": 690,
+  "maxTriangles": 1200,
+  "budgetNote": "project target per accessory: 4000 triangles (docs/CHARACTER-PIPELINE.md, PC decision of 2026-12-20). elf.py enforces the older 900 (small accessory) and 6000 per set on its own kit (5932 used); the full quiver is above 900 and is not part of that kit.",
+  "meshSha256": "7e251e0ba0eb8a928551daf42d9bbf6a044f31d8f3c26a889d2b4b1eed896cc3",
+  "geometryDeterministic": true,
+  "geometryDeterministicNote": "all three variants are built twice per run and compared (vertices, faces, material indices, colours); --hash-only repeats it in a separate process. File hashes of the .blend and FBX are not claimed to be reproducible.",
+  "attachment": "BodyBackAttachment",
+  "bodyPart": "UpperTorso",
+  "origin": "BodyBackAttachment (Blender origin of all three variants)",
+  "handleAttachmentPositionStuds": [
+    0.049,
+    -0.2598,
+    0.1289
+  ],
+  "handleAttachmentNote": "Position of the Attachment 'BodyBackAttachment' inside the Handle, Roblox axes: the attachment relative to the centre of THIS mesh's bounding box. A MeshPart pivots on that centre and the arrows move it, so every variant has its own value; with it the body stays in place when the variant is swapped. PREDICTED - not measured in Studio",
+  "approxBodyAttachmentPositionStuds": [
+    0.0,
+    0.0,
+    0.5
+  ],
+  "sharedBody": {
+    "pass": true,
+    "variants": [
+      "eldoria-accessory-quiver-elf-empty-v1",
+      "eldoria-accessory-quiver-elf-few-v1",
+      "eldoria-accessory-quiver-elf-full-v1"
+    ],
+    "bodySha256": "963081815bab6664eaed6cdb3684a5fae868d42355ee1fa481556cd321e1c7ea",
+    "bodyVertices": 258,
+    "bodyFaces": 266,
+    "maxBodyShiftStuds": 6.3e-05,
+    "jumpWithoutOffsetStuds": 0.163,
+    "handleAttachmentPositionStuds": {
+      "eldoria-accessory-quiver-elf-empty-v1": [
+        0.049,
+        -0.0972,
+        0.1407
+      ],
+      "eldoria-accessory-quiver-elf-few-v1": [
+        0.0433,
+        -0.2486,
+        0.1306
+      ],
+      "eldoria-accessory-quiver-elf-full-v1": [
+        0.049,
+        -0.2598,
+        0.1289
+      ]
+    }
+  },
+  "bbox": {
+    "buildMinM": [
+      -0.2872,
+      -0.334,
+      -0.2167
+    ],
+    "buildMaxM": [
+      0.3146,
+      0.2619,
+      0.3622
+    ],
+    "sizeM": [
+      0.6018,
+      0.5959,
+      0.5789
+    ],
+    "centreM": [
+      0.0137,
+      -0.0361,
+      0.0727
+    ]
+  },
+  "expectedMeshSizeStuds": {
+    "robloxAxes": [
+      2.149,
+      2.067,
+      2.128
+    ],
+    "axisOrder": "X = character width, Y = up, Z = depth",
+    "blenderAxes": [
+      2.149,
+      2.128,
+      2.067
+    ]
+  },
+  "quiverHeightStuds": {
+    "thisVariant": 2.067,
+    "oldQuiver": 1.943,
+    "note": "tube and arrow tops, without the strap; the old value is measured on its exported FBX (assets/export/handoff/elf-accessories/Elf_Quiver.fbx, git-ignored)"
+  },
+  "frames": {
+    "build": "metres, Z up, character faces -Y, character left +X, origin = BodyBackAttachment",
+    "file": "vertices in metres with Lcl Rotation (-90, 0, 0) and Lcl Scaling 100, as every existing character accessory; effective (x, z, -y) in cm (asserted on the file)",
+    "predictedRoblox": "(-x, z, y): up +Y, character faces -Z, character left -X. PREDICTED - not measured in Studio",
+    "orientation": "identity rotation between Handle and attachment, like the existing Elf_Quiver",
+    "studioImport": "3D Importer, Mesh Scale Unit = Meter, as docs/CHARACTER-PIPELINE.md; if the import is turned by 180 degrees, negate x and z of the offset"
+  },
+  "side": {
+    "leansToward": "character's right shoulder",
+    "leanDeg": 20.0,
+    "buildAxis": [
+      -0.342,
+      0.0,
+      0.9397
+    ],
+    "predictedRobloxAxis": [
+      0.342,
+      0.9397,
+      0.0
+    ],
+    "reason": "a right-handed archer reaches over the right shoulder",
+    "differsFrom": "same side and lean as the existing Elf_Quiver (elf.py quiver); the old human Quiver leans left"
+  },
+  "torsoFit": {
+    "pass": true,
+    "box": {
+      "part": "UpperTorso",
+      "centreStuds": [
+        0.0,
+        0.0,
+        3.2
+      ],
+      "sizeStuds": [
+        2.0,
+        1.0,
+        1.6
+      ],
+      "source": "chars_common.R15_PARTS (approximate block R15, not measured in Studio)"
+    },
+    "clothMarginM": 0.01,
+    "clothMarginStuds": 0.0357,
+    "minDistance": {
+      "studs": 0.0594,
+      "mm": 16.6
+    },
+    "nearestPart": "strap",
+    "strapGap": {
+      "midChest": {
+        "studs": 0.1236,
+        "mm": 34.6
+      },
+      "front": {
+        "studs": 0.0818,
+        "mm": 22.9
+      },
+      "back": {
+        "studs": 0.0681,
+        "mm": 19.1
+      },
+      "overRightShoulder": {
+        "studs": 0.1004,
+        "mm": 28.1
+      },
+      "leftSide": {
+        "studs": 0.0903,
+        "mm": 25.3
+      }
+    },
+    "quiverGap": {
+      "studs": 0.3684,
+      "mm": 103.1
+    },
+    "alsoFree": [
+      "LowerTorso box",
+      "Head box (without hair or hat)"
+    ],
+    "note": "the gap is taken up by Elf_Tunic; without the tunic the strap stands off the bare torso by strapGap"
+  },
+  "outfitFit": {
+    "pass": true,
+    "source": "assets/source/eldoria-characters-elf-v2.blend",
+    "sourceSha256": "5d005d58de460dcb6764e4334f5a962928e3fb1bea9583b45b2358d87a9924e3",
+    "kit": [
+      "Elf_Cloak",
+      "Elf_Hair_Long",
+      "Elf_Tunic",
+      "Elf_Mantle",
+      "Elf_Pauldron_R",
+      "Elf_Belt",
+      "Elf_Bracer_L"
+    ],
+    "tubeCentreStuds": [
+      -0.3,
+      1.14,
+      3.2
+    ],
+    "tubeRadiusStuds": 0.206,
+    "mouthRadiusStuds": 0.262,
+    "marginM": 0.005,
+    "marginStuds": 0.0179,
+    "minDistance": {
+      "studs": 0.0365,
+      "mm": 10.2,
+      "to": "hair sheet",
+      "part": "rim"
+    },
+    "tubeTrimAndArrows": {
+      "cloak panel": {
+        "studs": 0.1692,
+        "mm": 47.4,
+        "part": "base"
+      },
+      "cloak collar": {
+        "studs": 0.0712,
+        "mm": 19.9,
+        "part": "rim"
+      },
+      "cloak pins": {
+        "studs": 0.1981,
+        "mm": 55.5,
+        "part": "arrow 5 vane 0"
+      },
+      "cloak emblem": {
+        "studs": 0.1283,
+        "mm": 35.9,
+        "part": "base"
+      },
+      "hair cap, curtains and locks": {
+        "studs": 0.2086,
+        "mm": 58.4,
+        "part": "arrow 6 vane 0"
+      },
+      "hair sheet": {
+        "studs": 0.0365,
+        "mm": 10.2,
+        "part": "rim"
+      },
+      "hair tips": {
+        "studs": 0.052,
+        "mm": 14.6,
+        "part": "tube"
+      },
+      "tunic shell": {
+        "studs": 0.0386,
+        "mm": 10.8,
+        "part": "rim"
+      },
+      "tunic flaps and trims": {
+        "studs": 0.3241,
+        "mm": 90.8,
+        "part": "base"
+      },
+      "mantle": {
+        "studs": 0.6363,
+        "mm": 178.2,
+        "part": "arrow 6 vane 0"
+      },
+      "right pauldron": {
+        "studs": 0.4286,
+        "mm": 120.0,
+        "part": "arrow 5 vane 1"
+      },
+      "belt": {
+        "studs": 0.3481,
+        "mm": 97.5,
+        "part": "base"
+      },
+      "left bracer": {
+        "studs": 0.9298,
+        "mm": 260.3,
+        "part": "base"
+      }
+    },
+    "strapAndLugs": {
+      "cloak panel": {
+        "studs": 0.0,
+        "mm": 0.0,
+        "part": "lug upper"
+      },
+      "cloak collar": {
+        "studs": 0.0,
+        "mm": 0.0,
+        "part": "strap"
+      },
+      "cloak pins": {
+        "studs": 0.0988,
+        "mm": 27.7,
+        "part": "strap"
+      },
+      "cloak emblem": {
+        "studs": 0.1629,
+        "mm": 45.6,
+        "part": "strap"
+      },
+      "hair cap, curtains and locks": {
+        "studs": 0.0963,
+        "mm": 27.0,
+        "part": "strap"
+      },
+      "hair sheet": {
+        "studs": 0.0201,
+        "mm": 5.6,
+        "part": "lug upper"
+      },
+      "hair tips": {
+        "studs": 0.1023,
+        "mm": 28.6,
+        "part": "lug lower"
+      },
+      "tunic shell": {
+        "studs": 0.0054,
+        "mm": 1.5,
+        "part": "strap"
+      },
+      "tunic flaps and trims": {
+        "studs": 0.004,
+        "mm": 1.1,
+        "part": "strap"
+      },
+      "mantle": {
+        "studs": 0.0,
+        "mm": 0.0,
+        "part": "strap"
+      },
+      "right pauldron": {
+        "studs": 0.1391,
+        "mm": 38.9,
+        "part": "strap"
+      },
+      "belt": {
+        "studs": 0.17,
+        "mm": 47.6,
+        "part": "strap"
+      },
+      "left bracer": {
+        "studs": 0.0,
+        "mm": 0.0,
+        "part": "strap"
+      }
+    },
+    "strapFacePairsCut": {
+      "cloak panel": {
+        "lug upper": 20,
+        "lug lower": 20
+      },
+      "cloak collar": {
+        "strap": 10
+      },
+      "mantle": {
+        "strap": 49
+      },
+      "left bracer": {
+        "strap": 38
+      }
+    },
+    "positiveControl": {
+      "tubeCentreStuds": [
+        -0.3,
+        1.08,
+        3.2
+      ],
+      "tubeRadiusStuds": 0.22,
+      "cutsHairSheetFacePairs": 14,
+      "deepestTubePointInsideHair": {
+        "studs": 0.0289,
+        "mm": 8.1
+      },
+      "note": "must cut; the build aborts if it does not. The depth is the distance of the deepest tube point to the nearest hair surface"
+    },
+    "method": "triangles of the saved kit .blend at rest pose, read-only; exact mesh distance, 0 = cut"
+  },
+  "tubeWall": {
+    "pass": true,
+    "minThickness": {
+      "studs": 0.0166,
+      "mm": 4.7
+    },
+    "required": {
+      "studs": 0.012,
+      "mm": 3.4
+    }
+  },
+  "knownAccessoryCuts": {
+    "status": "known, not fixed; measured by every build on the real kit meshes, any other cut aborts the build",
+    "Elf_Cloak": "both lugs go through the cloak panel, because the strap lies on the tunic and the tube outside the cloak; the strap cuts the lower edge of the cloak collar",
+    "Elf_Mantle": "the strap passes over the right shoulder under the mantle leaf and cuts it",
+    "Elf_Bracer_L": "the strap runs under the left arm through the bracer cuff (arm hanging down)",
+    "note": "face pairs per part are in outfitFit.strapFacePairsCut"
+  },
+  "contacts": {
+    "pass": true,
+    "bodySolids": 13,
+    "requiredContacts": [
+      "strap / lug upper",
+      "strap / lug lower",
+      "lug upper / tube",
+      "lug lower / tube",
+      "buckle / strap",
+      "strap end / strap",
+      "leaf / tube",
+      "leaflet -1 / tube",
+      "leaflet +1 / tube",
+      "buckle rib / buckle"
+    ]
+  },
+  "armNote": "on the left side the strap runs under the arm, where the block R15 has no gap between arm and torso, so it lies inside the arm box and is covered while the arm hangs down",
+  "arrows": {
+    "pass": true,
+    "count": 12,
+    "minWallGapStuds": 0.0118,
+    "leanDegMinMax": [
+      3.6,
+      8.8
+    ],
+    "aboveRimStudsMinMax": [
+      0.446,
+      0.52
+    ],
+    "vaneContactsBetweenArrows": 0,
+    "topLengthM": 0.285,
+    "shareOfPlainArrow": 0.38,
+    "trianglesEach": 56,
+    "note": "only the top with nock and vanes exists; it stands in the floor of the opening. No arrow head and no lower shaft are modelled"
+  },
+  "fillRule": {
+    "unit": "absolute number of arrows the character carries, not a share of maxStack",
+    "rule": [
+      {
+        "minArrows": 0,
+        "maxArrows": 0,
+        "fill": "empty",
+        "id": "eldoria-accessory-quiver-elf-empty-v1"
+      },
+      {
+        "minArrows": 1,
+        "maxArrows": 9,
+        "fill": "few",
+        "id": "eldoria-accessory-quiver-elf-few-v1"
+      },
+      {
+        "minArrows": 10,
+        "maxArrows": null,
+        "fill": "full",
+        "id": "eldoria-accessory-quiver-elf-full-v1"
+      }
+    ],
+    "note": "maxStack 99 of Arrow in ItemData is only a placeholder, so the limits do not depend on it. Used by slice 3e (docs/RANGED-ANIMATION.md section 9); nothing reads it yet.",
+    "thisVariant": {
+      "minArrows": 10,
+      "maxArrows": null
+    }
+  },
+  "fallback": {
+    "accessory": "Elf_Quiver",
+    "assetId": "rbxassetid://77077923444182",
+    "kitId": "CHR-ELF-012",
+    "source": "assets/catalog/roblox-asset-ids.md",
+    "note": "stays in the game unchanged until these models are uploaded and approved; it has one fill level"
+  },
+  "materials": [
+    {
+      "name": "Elf_Bark",
+      "baseColour": "#644C38",
+      "roughness": 0.75,
+      "metalness": 0.0
+    },
+    {
+      "name": "Elf_BarkDark",
+      "baseColour": "#3E2E24",
+      "roughness": 0.75,
+      "metalness": 0.0
+    },
+    {
+      "name": "Elf_Silver",
+      "baseColour": "#C6CED4",
+      "roughness": 0.4,
+      "metalness": 0.45
+    },
+    {
+      "name": "Elf_LeafGold",
+      "baseColour": "#D6AC4C",
+      "roughness": 0.45,
+      "metalness": 0.45
+    },
+    {
+      "name": "Elf_Feather",
+      "baseColour": "#ECEEE2",
+      "roughness": 0.9,
+      "metalness": 0.0
+    }
+  ],
+  "vertexColours": {
+    "attribute": "EldoriaBake",
+    "type": "BYTE_COLOR, face corner",
+    "exportEncoding": "sRGB"
+  },
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-accessory-quiver-elf-full-v1/eldoria-accessory-quiver-elf-full-v1.fbx",
+      "sha256": "d686b133588570612a994f09c13650b4b77c5865229697b45f85df9ae0761f7f",
+      "readBack": {
+        "pass": true,
+        "models": [
+          "Quiver_Elf_Full"
+        ],
+        "geometries": 1,
+        "lclTransforms": {
+          "Lcl Rotation": [
+            -90.0,
+            0.0,
+            0.0
+          ],
+          "Lcl Scaling": [
+            100.0,
+            100.0,
+            100.0
+          ]
+        },
+        "unitScaleFactor": 1.0,
+        "fbxVersion": 7400,
+        "fileBboxMinCm": [
+          -28.717,
+          -21.668,
+          -26.189
+        ],
+        "fileBboxMaxCm": [
+          31.459,
+          36.218,
+          33.405
+        ],
+        "bboxWorstDeviationM": 0.0,
+        "triangles": 1144,
+        "rawVertexCount": 690,
+        "materials": [
+          "Elf_Bark",
+          "Elf_BarkDark",
+          "Elf_Silver",
+          "Elf_LeafGold",
+          "Elf_Feather"
+        ],
+        "colourLayers": 1,
+        "meanVertexColourSrgb": [
+          0.6476,
+          0.6362,
+          0.5597
+        ],
+        "bodyVertexSha256": "aebcd56117c25f41c95a1e437592224da90a8a90ab36a81de016c9cf4a0dc570"
+      }
+    },
+    "tracked": false
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-accessory-quiver-elf-full-v1/back.png",
+      "assets/previews/eldoria-accessory-quiver-elf-full-v1/side.png",
+      "assets/previews/eldoria-accessory-quiver-elf-full-v1/three-quarter.png",
+      "assets/previews/eldoria-accessory-quiver-elf-full-v1/top-down.png",
+      "assets/previews/eldoria-accessory-quiver-elf-full-v1/detail-opening.png",
+      "assets/previews/eldoria-accessory-quiver-elf-full-v1/strap-loop.png",
+      "assets/previews/eldoria-accessory-quiver-elf-full-v1/detail-buckle.png",
+      "assets/previews/eldoria-accessory-quiver-elf-full-v1/torso-fit-front.png",
+      "assets/previews/eldoria-accessory-quiver-elf-full-v1/torso-fit-side.png",
+      "assets/previews/eldoria-accessory-quiver-elf-full-v1/worn-back.png",
+      "assets/previews/eldoria-accessory-quiver-elf-full-v1/worn-three-quarter.png",
+      "assets/previews/eldoria-accessory-quiver-elf-full-v1/worn-front.png",
+      "assets/previews/eldoria-accessory-quiver-elf-full-v1/worn-side.png",
+      "assets/previews/eldoria-accessory-quiver-elf-full-v1/worn-above.png"
+    ],
+    "tracked": false,
+    "renderer": "Workbench, vertex colours (local preview, not Roblox rendering); worn-* show the block dummy with the real cloak, hair, tunic, mantle, right pauldron, belt and left bracer"
+  },
+  "notDone": [
+    "UV map",
+    "texture bake",
+    "textured FBX",
+    "icon",
+    "upload",
+    "Studio import",
+    "wiring into characters or HUD (slice 3e)",
+    "arrow models for war or fire arrows in the quiver"
+  ],
+  "notVerified": [
+    "scale, orientation, pivot and offset in Studio",
+    "vertex colours in Roblox",
+    "the real R15 rig (the torso box is approximate)",
+    "fit during animation, with raised arms, with a swinging cloak or hair, or with other chest armor; outfitFit covers the rest pose of the Silberwacht kit only",
+    "readability at game distance"
+  ]
+}

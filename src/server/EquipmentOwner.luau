@@ -40,6 +40,9 @@
 	      raising take with an unreadable grid also parks the entry in limbo. State write LAST, then
 	      touch. The whole operation runs under pcall; a raise takes the same rollback path and
 	      answers 'unavailable'.
+	  equipArrived(p, instanceId, slot) -> true | false, code
+	      SERVER ONLY, for equipment that comes back from a journey: equip without the isAlive rule, and
+	      only into an EMPTY slot (else 'not_allowed'), so it never displaces a piece.
 	  unequip(p, slot) -> true | false, code
 	      planUnequip ('empty' -> 'not_found'), insertEntry first ('full'), then the state write, then
 	      touch. A raise after the insert takes the piece back out of the grid; if that fails the
@@ -51,7 +54,8 @@
 	      when the state changed.
 	  view(p) -> { { slot, instanceId, itemId } } in SLOT_ORDER (snapshot payload, no extras)
 	  reconcileReplace(p) -> { { slot, instanceId, itemId, extras } } every piece removed from the
-	      state (the state is cleared) for the wiring slice to spill; never silently lost.
+	      state (the state is cleared, all or nothing). Port.replace spills them; Port.detachWorn
+	      hands them to a departure or an extraction. Never silently lost.
 	  limbo(p) -> copies of the limbo entries; takeLimbo(p) -> the entries, cleared on read
 	  forget(p) clears the player (state and limbo; a non-empty limbo is warned about).
 
@@ -65,6 +69,7 @@ EquipmentOwner.MAX_ID_LENGTH = 64
 
 export type Owner = {
 	equip: (player: any, instanceId: any, slot: any) -> (boolean, string?),
+	equipArrived: (player: any, instanceId: any, slot: any) -> (boolean, string?),
 	unequip: (player: any, slot: any) -> (boolean, string?),
 	weaponAllowed: (player: any, itemId: any) -> (boolean, string?),
 	deathDrop: (player: any) -> { [string]: number },
@@ -271,14 +276,26 @@ function EquipmentOwner.new(deps: any): Owner
 		park(player, tx.taken, "equip rollback failed")
 	end
 
-	local function equipBody(player: any, instanceId: any, slot: any, tx: any): (boolean, string?)
+	local function equipBody(
+		player: any,
+		instanceId: any,
+		slot: any,
+		tx: any,
+		arrived: boolean
+	): (boolean, string?)
 		if type(instanceId) ~= "string" or instanceId == "" or #instanceId > EquipmentOwner.MAX_ID_LENGTH then
 			return false, "bad_request"
 		end
 		if isLoaded(player) ~= true then
 			return false, "unavailable"
 		end
-		if isAlive(player) ~= true then
+		if arrived then
+			if type(slot) ~= "string" then
+				return false, "bad_request"
+			elseif stateOf(player).slots[slot] ~= nil then
+				return false, "not_allowed"
+			end
+		elseif isAlive(player) ~= true then
 			return false, "not_allowed"
 		end
 		local stack = gate.stackOf(player, instanceId)
@@ -350,9 +367,9 @@ function EquipmentOwner.new(deps: any): Owner
 
 	local owner = {} :: Owner
 
-	function owner.equip(player: any, instanceId: any, slot: any): (boolean, string?)
+	local function runEquip(player: any, instanceId: any, slot: any, arrived: boolean): (boolean, string?)
 		local tx: any = {}
-		local ok, result, code = pcall(equipBody, player, instanceId, slot, tx)
+		local ok, result, code = pcall(equipBody, player, instanceId, slot, tx, arrived)
 		if ok then
 			return result, code
 		end
@@ -365,6 +382,14 @@ function EquipmentOwner.new(deps: any): Owner
 			end
 		end
 		return false, "unavailable"
+	end
+
+	function owner.equip(player: any, instanceId: any, slot: any): (boolean, string?)
+		return runEquip(player, instanceId, slot, false)
+	end
+
+	function owner.equipArrived(player: any, instanceId: any, slot: any): (boolean, string?)
+		return runEquip(player, instanceId, slot, true)
 	end
 
 	local function unequipBody(player: any, slot: any, tx: any): (boolean, string?)

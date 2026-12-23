@@ -28,7 +28,8 @@ local function newWorld(subject, opts)
 		alive = { [P1] = true, [P2] = true },
 		inRange = { [P1] = true, [P2] = true },
 		loaded = { [P1] = true, [P2] = true },
-		worn = { [P1] = 0, [P2] = 0 },
+		slots = { [P1] = {}, [P2] = {} } :: any, -- worn equipment: { [slot] = itemId }, or false = unreadable
+		stuckSlots = false,
 		killed = {},
 		spilled = {},
 		warnings = {},
@@ -80,6 +81,18 @@ local function newWorld(subject, opts)
 		end,
 		warn = function(message)
 			table.insert(w.warnings, message)
+		end,
+		worn = function(owner)
+			return w.slots[owner] and copy(w.slots[owner]) or nil
+		end,
+		detachWorn = function(owner)
+			if not w.stuckSlots then
+				w.slots[owner] = {}
+			end
+		end,
+		equipArrived = function(owner, slot, itemId)
+			w.inv[owner][itemId] = nil
+			w.slots[owner][slot] = itemId
 		end,
 	}
 	local realStash = subject.ExpeditionStash.new(stashPorts)
@@ -153,7 +166,14 @@ local function newWorld(subject, opts)
 			return w.alive[player] == true
 		end,
 		wornCount = function(player)
-			return w.worn[player]
+			local n = 0
+			for _ in pairs(w.slots[player] or { "unknown" }) do
+				n += 1
+			end
+			return n
+		end,
+		wornItems = function(player)
+			return w.slots[player] and copy(w.slots[player]) or nil
 		end,
 		inRange = function(player)
 			return w.inRange[player] == true
@@ -246,26 +266,70 @@ end
 
 local cases: { Case } = {
 	{
-		name = "run controller: worn equipment refuses the extraction request and the commit; the run goes on",
+		name = "run controller: worn equipment is extracted with the loot, also when it is put on in the channel",
 		run = function(subject)
 			local w = newWorld(subject)
 			startRun(w, P1)
 			w.give(P1, "Wood", 3)
-			w.inRange[P1] = true
-			w.worn[P1] = 1
-			expect(w.controller:requestExtract(P1).code == "worn_at_extract", "request refused")
-			expect(w.controller:info(P1).channelEndsAt == nil, "no channel")
-			w.worn[P1] = 0
+			w.give(P1, "LeatherCap", 1) -- a second one in the backpack
+			w.slots[P1] = { head = "LeatherCap" }
+			expect(w.controller:requestExtract(P1).ok, "accepted while worn")
 			w.advance(2)
-			expect(w.controller:requestExtract(P1).ok, "accepted without equipment")
-			w.worn[P1] = 1 -- put on during the channel
-			w.advance(6)
-			expect(w.count("extracted") == 0 and w.count("extract_cancelled") == 1, "commit refused")
-			expect(w.controller:info(P1).state == "Deployed", "the run goes on")
-			expect(w.inv[P1].Wood == 3, "nothing moved")
-			w.worn[P1] = 0
+			w.slots[P1].feet = "TravelBoots"
+			w.advance(4)
+			expect(w.count("extracted") == 1, "extracted")
+			local totals = w.realStash:totals(P1)
+			expect(totals.Wood == 3 and totals.LeatherCap == 2 and totals.TravelBoots == 1, "all of it, once")
+			expect(next(w.slots[P1]) == nil and w.inv[P1].LeatherCap == nil, "nothing stays behind")
+			local hint = w.realStash:equipped(P1)
+			expect(hint.head == "LeatherCap" and hint.feet == "TravelBoots", "slots are remembered")
+		end,
+	},
+	{
+		name = "run controller: a player with nothing but worn equipment can extract",
+		run = function(subject)
+			local w = newWorld(subject)
+			startRun(w, P1)
+			w.slots[P1] = { offhand = "WoodenShield" }
 			w.extractFully(P1)
-			expect(w.count("extracted") == 1, "extracts after taking it off")
+			expect(w.count("extracted") == 1, "extracted")
+			expect(sameCounts(w.realStash:totals(P1), { WoodenShield = 1 }), "the shield alone")
+			expect(w.inv[P1].OldSword == 1, "the starter kit stays")
+		end,
+	},
+	{
+		name = "run controller: unreadable equipment extracts nothing; a piece that does not come off rejects",
+		run = function(subject)
+			local w = newWorld(subject)
+			startRun(w, P1)
+			w.give(P1, "Wood", 3)
+			w.slots[P1] = false
+			w.extractFully(P1)
+			expect(w.count("extracted") == 0 and w.count("extract_cancelled") == 1, "cancelled")
+			expect(w.controller:info(P1).state == "Deployed" and w.inv[P1].Wood == 3, "the run goes on")
+			w.slots[P1] = { head = "LeatherCap" }
+			w.stuckSlots = true
+			w.extractFully(P1)
+			expect(w.count("extract_rejected") == 1 and w.realStash:count() == 0, "rejected")
+			expect(w.inv[P1].Wood == 3 and w.slots[P1].head == "LeatherCap", "everything is where it was")
+		end,
+	},
+	{
+		name = "run controller: death and abort put no worn piece into the stash",
+		run = function(subject)
+			for _, ending in ipairs({ "death", "abort" }) do
+				local w = newWorld(subject)
+				startRun(w, P1)
+				w.slots[P1] = { head = "LeatherCap" }
+				if ending == "death" then
+					expect(w.controller:markDead(P1).ok)
+				else
+					expect(w.controller:requestAbort(P1).ok)
+					w.advance(11)
+					expect(w.count("aborted") == 1)
+				end
+				expect(w.realStash:count() == 0 and next(w.realStash:totals(P1)) == nil, ending)
+			end
 		end,
 	},
 	{
@@ -303,9 +367,9 @@ local cases: { Case } = {
 			expect(w.controller:start(P1).code == "not_empty")
 			w.inv[P1].Wood = nil
 			w.advance(2)
-			w.worn[P1] = 1
+			w.slots[P1] = { head = "LeatherCap" }
 			expect(w.controller:start(P1).code == "worn_equipment")
-			w.worn[P1] = 0
+			w.slots[P1] = {}
 			w.advance(2)
 			w.loaded[P1] = false
 			expect(w.controller:start(P1).code == "not_loaded")
@@ -322,15 +386,15 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "with CARRY_GEAR (a realm) gear and worn pieces do not block a start; extraction refuses worn",
+		name = "with CARRY_GEAR (a realm) gear and worn pieces do not block a start or the extraction",
 		run = function(subject)
 			local w = newWorld(subject)
 			w.config.CARRY_GEAR = true
 			w.give(P1, "Wood", 1)
-			w.worn[P1] = 1
+			w.slots[P1] = { head = "LeatherCap" }
 			expect(w.controller:start(P1).ok)
 			w.advance(2)
-			expect(w.controller:requestExtract(P1).code == "worn_at_extract")
+			expect(w.controller:requestExtract(P1).ok)
 		end,
 	},
 	{

@@ -1,0 +1,14 @@
+{
+  "id": "env-ashlands-hide-tent",
+  "summary": null,
+  "category": "structure",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "123181208002510",
+      "state": "current"
+    }
+  ]
+}

@@ -8,11 +8,12 @@
 -- timers around it. Rules:
 --   * start only with the flag on, a loaded and alive player and no active run. Without CARRY_GEAR (the
 --     sandbox) also no worn equipment and an inventory that holds nothing but the starter kit. A realm
---     sets CARRY_GEAR: gear is taken along. Everything held beyond the starter kit at extraction goes out.
+--     sets CARRY_GEAR: gear is taken along. Everything held beyond the starter kit and everything worn at
+--     extraction goes out.
 --   * extraction is a channel (bounded range checks every RANGE_CHECK_INTERVAL_SECONDS, only while
 --     channelling) followed by ONE non-yielding step: re-check, beginExtract, addRunLoot per
---     deathDrop entry, completeExtract through the stash grantor. The run stays Deployed while
---     channelling. Request and commit are refused while equipment is worn.
+--     deathDrop entry and worn piece, completeExtract through the stash grantor. The run stays Deployed
+--     while channelling.
 --   * a grantor "rejected" freezes the payload permanently, so the run is discarded and the items
 --     stay in the inventory; the player may start a fresh run once the inventory is clean again.
 --   * death: only ExpeditionRun.markDead is called here. The existing death hook stays the sole
@@ -38,7 +39,8 @@
 --   ports = {
 --     projection(player) -> { [itemId] = count },
 --     isLoaded(player) -> boolean, isAlive(player) -> boolean,
---     wornCount(player) -> number,    -- worn equipment is absent from the projection
+--     wornCount(player) -> number,    -- worn equipment is absent from the projection (sandbox start)
+--     wornItems(player) -> { [slot] = itemId } or nil when unknown (then nothing is extracted)
 --     inRange(player) -> boolean,     -- at the extraction zone
 --     kill(player) -> (),             -- must throw when it cannot kill (only a throw is retried)
 --     notify(player, kind, data) -> (),
@@ -46,7 +48,13 @@
 -- }
 
 export type Result = { ok: boolean, code: string? }
-export type Info = { state: string, endsAt: number?, channelEndsAt: number?, abortEndsAt: number? }
+export type Info = {
+	runId: string,
+	state: string,
+	endsAt: number?,
+	channelEndsAt: number?,
+	abortEndsAt: number?,
+}
 export type Controller = {
 	start: (self: Controller, player: any) -> Result,
 	requestExtract: (self: Controller, player: any) -> Result,
@@ -173,10 +181,6 @@ function RunController.new(deps: any): Controller
 		if not ports.isAlive(player) then
 			return refusal("dead")
 		end
-		if ports.wornCount(player) > 0 then
-			notify(player, "extract_cancelled", { reason = "worn_equipment" })
-			return refusal("worn_at_extract")
-		end
 		if not ports.inRange(player) then
 			notify(player, "extract_cancelled", { reason = "out_of_range" })
 			return refusal("out_of_range")
@@ -185,7 +189,16 @@ function RunController.new(deps: any): Controller
 			return refusal("illegal_state")
 		end
 		local plan = deps.deathDrop(ports.projection(player))
-		if plan.totalDropped <= 0 then
+		local worn = ports.wornItems(player)
+		if worn == nil then
+			notify(player, "extract_cancelled", { reason = "error" })
+			return refusal("worn_unknown")
+		end
+		local drop = table.clone(plan.drop)
+		for _, itemId in pairs(worn) do
+			drop[itemId] = (drop[itemId] or 0) + 1
+		end
+		if next(drop) == nil then
 			notify(player, "extract_cancelled", { reason = "nothing_to_extract" })
 			return refusal("nothing_to_extract")
 		end
@@ -193,7 +206,7 @@ function RunController.new(deps: any): Controller
 		if not began.ok then
 			return refusal("illegal_state")
 		end
-		for _, entry in ipairs(sortedDrop(plan.drop)) do
+		for _, entry in ipairs(sortedDrop(drop)) do
 			local added = run:addRunLoot(deps.newId(), entry.itemId, entry.qty)
 			if not added.ok then
 				discard(player)
@@ -371,10 +384,6 @@ function RunController.new(deps: any): Controller
 		if pr.abortEndsAt ~= nil then
 			return refusal("aborting")
 		end
-		-- Worn pieces do not travel. The run goes on.
-		if ports.wornCount(player) > 0 then
-			return refusal("worn_at_extract")
-		end
 		if pr.run:isGrantPending() then
 			return finishExtract(player, pr)
 		end
@@ -482,6 +491,7 @@ function RunController.new(deps: any): Controller
 			return nil
 		end
 		return {
+			runId = pr.runId,
 			state = pr.run:getState(),
 			endsAt = pr.endsAt,
 			channelEndsAt = pr.channelEndsAt,

@@ -107,6 +107,8 @@ local SurvivalStats = nil -- vendor survival-stat system module table after star
 local survivalItems = {} -- Layer 5B: [itemId] = { hunger, thirst } validated by Adapter.toSurvivalItemDefs
 
 local movementStarted = false
+local movementSystem = nil -- vendor systems/Movement module table after startMovement()
+local itemUse = nil -- HealingService (isUsing, cancel); installed by Port.setItemUse
 
 -- #12 slice 1b: true only when the player's EldoriaLoadState attribute is exactly "Ready" (nil,
 -- "Loading" and "Failed" are not loaded; LoadReadiness.isReady). Checked by every inventory MUTATOR
@@ -756,6 +758,19 @@ function Port.projection(player)
 	return Adapter.projectSlots(Inventory.getSlots(player))
 end
 
+-- Eldoria itemId -> stack ids of the live grid (gate.view order); empty without an inventory. For the weapon records.
+function Port.stackIds(player)
+	local out = {}
+	if gate == nil or ledgers[player] == nil then
+		return out
+	end
+	for _, stack in ipairs(gate.view(player).stacks) do
+		out[stack.itemId] = out[stack.itemId] or {}
+		table.insert(out[stack.itemId], stack.instanceId)
+	end
+	return out
+end
+
 --[[
 	Layer 4A: central inventory sync. SurvivorCore systems that mutate an inventory by themselves
 	(quest rewards next, later loot bags / trade) must reach Eldoria's client inventory view.
@@ -938,7 +953,7 @@ end
 	is true (hardcore mode). In normal mode they are validated but not registered; Energy is always
 	registered (Port.startMovement needs it), and survivalItem/restoreSurvival return nil/false.
 	Layer 5A: survival stats, Hunger and Thirst ONLY (owner decision "start gently": they drop
-	slowly, never kill, and only slow health regeneration in EldoriaRegen.server.luau).
+	slowly, never kill, and only slow the hub health regeneration in EldoriaRegen.server.luau).
 	Requires every earlier layer (Port.startQuests). The vendor survival-stat system
 	(vendor systems/SurvivalStats.luau, already required and inert since Inventory loads it) ticks each
 	registered stat by its signed ratePerSecond and clamps to 0..max (vendor
@@ -1171,6 +1186,28 @@ local function applySpeedFactor(character)
 	humanoid:SetAttribute(Adapter.JUMP_FACTOR_ATTRIBUTE, Adapter.raceJumpFactor(race))
 end
 
+-- The running use of a healing item: slows the walk, refuses sprinting, and ends with an accepted attack or dodge.
+function Port.setItemUse(service)
+	itemUse = service
+end
+
+local function cancelItemUse(player, reason)
+	if itemUse then
+		itemUse.cancel(player, reason)
+	end
+end
+
+-- No roll, recovery, raised shield or broken guard. false before startMovement.
+function Port.canAct(player)
+	return movementSystem ~= nil and movementSystem.canAttack(player)
+end
+
+function Port.cancelDraw(player, reason)
+	if Combat ~= nil then
+		Combat.cancelDraw(player, reason)
+	end
+end
+
 --[[
 	Layer 6: vendor Movement (server-authoritative sprint, Energy drain/regen, jump gate). Requires
 	Port.startSurvival (Energy is registered there, before the stat system resolved its roster).
@@ -1302,6 +1339,7 @@ function Port.startMovement()
 			local hpFraction = if maxHealth > 0 then hum.Health / maxHealth else 1
 			return MovementModifiers.compose({
 				sneaking = movement.isSneaking(player),
+				healing = itemUse ~= nil and itemUse.isUsing(player),
 				hpFraction = hpFraction,
 				now = now,
 				state = hitSlow[player],
@@ -1324,13 +1362,23 @@ function Port.startMovement()
 		end)
 		-- Combat 3: no attack while rolling, recovering, blocking or after a guard break.
 		if Combat ~= nil then
-			Combat.setAttackGate(movement.canAttack)
-			-- An accepted dodge ends an open bow draw: no charging through a roll.
+			-- An accepted swing or bow draw ends the use of a healing item. A release does not: its draw already did,
+			-- and the release of a draw that the use itself ended must not stop it.
+			Combat.setAttackGate(function(player, action)
+				local mayAttack = movement.canAttack(player)
+				if mayAttack and action ~= "release" then
+					cancelItemUse(player, "attack")
+				end
+				return mayAttack
+			end)
+			-- An accepted dodge ends an open bow draw (no charging through a roll) and the use of a healing item.
 			movement.setDodgeListener(function(player)
 				Combat.cancelDraw(player, "dodged")
+				cancelItemUse(player, "dodge")
 			end)
 		end
 		movement.start()
+		movementSystem = movement
 		remotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
 		assert(remotes, "SurvivorCoreRemotes missing after Movement.start")
 		for _, child in ipairs(remotes:GetChildren()) do
@@ -1700,7 +1748,14 @@ function Port.dropStack(player, instanceId, n)
 	if not Port.isLoaded(player) then
 		return false, LoadReadiness.refusalCode, nil
 	end
-	return grants.dropStack(player, instanceId, n)
+	local function drop()
+		return grants.dropStack(player, instanceId, n)
+	end
+	-- The only pinned weapon removal: the record of exactly this stack leaves with it.
+	if weaponRecords == nil then
+		return drop()
+	end
+	return weaponRecords.releaseStack(player, instanceId, drop)
 end
 
 function Port.restoreDropped(player, basket)
@@ -1841,6 +1896,85 @@ function Port.equip(player, instanceId, slot)
 	end
 	local ok, code = equipment.equip(player, instanceId, slot)
 	return ok, code, takeLimboBasket(player)
+end
+
+--[[
+	Equipment on a journey (ADR 0024). Synchronous, no yields, server only: no command reaches these.
+	  Port.wornItems(player) -> { [slot] = itemId }, or nil when the worn pieces cannot be read (unknown is never
+	      "nothing worn").
+	  Port.detachWorn(player): takes every worn piece out of its slot at once, or changes nothing. It needs no
+	      free cell; the caller owns the pieces that disappeared from Port.wornItems.
+	  Port.equipArrived(player, slot, itemId) -> boolean: puts one unit of the backpack into an empty slot, also
+	      without a living character. On false the unit stays in the backpack.
+	Port.projection does not show a detached piece, so each change runs the callback of Port.setEquipmentMoved,
+	which forces the client snapshot and spills `limbo` ({ [itemId] = count }, normally empty).
+]]
+local equipmentMoved = nil
+
+function Port.setEquipmentMoved(fn)
+	equipmentMoved = fn
+end
+
+local function reportMoved(player, limbo)
+	if equipmentMoved == nil then
+		return
+	end
+	local ok, err = pcall(equipmentMoved, player, limbo)
+	if not ok then
+		warn("[Eldoria] equipment change not published: " .. tostring(err))
+	end
+end
+
+function Port.wornItems(player)
+	if equipment == nil then
+		return {}
+	end
+	local okView, list = pcall(equipment.view, player)
+	if not okView or type(list) ~= "table" then
+		return nil
+	end
+	local worn = {}
+	for _, piece in ipairs(list) do
+		worn[piece.slot] = piece.itemId
+	end
+	return worn
+end
+
+function Port.detachWorn(player)
+	if equipment == nil or not ready(player) or not Port.isLoaded(player) then
+		return
+	end
+	local ok, pieces = pcall(equipment.reconcileReplace, player)
+	if not ok then
+		warn("[Eldoria] worn equipment not detached: " .. tostring(pieces))
+		return
+	end
+	for _, piece in ipairs(pieces) do
+		if type(piece.extras) == "table" and next(piece.extras) ~= nil then
+			warn("[Eldoria] worn " .. tostring(piece.itemId) .. " travels without its extras")
+		end
+	end
+	if #pieces > 0 then
+		reportMoved(player, {})
+	end
+end
+
+function Port.equipArrived(player, slot, itemId)
+	if not ready(player) or equipment == nil then
+		return false
+	end
+	local ok = false
+	for _, stack in ipairs(gate.view(player).stacks) do
+		if stack.itemId == itemId then
+			ok = equipment.equipArrived(player, stack.instanceId, slot) == true
+			break
+		end
+	end
+	local limbo = takeLimboBasket(player)
+	if ok or next(limbo) ~= nil then
+		reportMoved(player, limbo)
+	end
+	return ok
 end
 
 function Port.unequip(player, slot)

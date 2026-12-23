@@ -12,8 +12,12 @@ local ItemData = {}
 --   for both, never melee). Bow fields, all
 --   required and validated there: Damage, weaponDrawTime (s), weaponProjectileSpeed (studs/s), weaponMaxRange
 --   (studs, <= 300), weaponCooldown (s), weaponAmmo (ONE id of a Type "Ammo" item).
+--   Melee Tools from WeaponDefs carry weaponRange (studs) and weaponCooldown (s); a hand-made melee Tool has neither
+--   and keeps the SurvivorCoreAdapter defaults (9 studs, 0.6 s).
 -- Ammo fields: ammoDamage and ammoDrop (multipliers, > 0, required), ammoSpeed (multiplier) and ammoRange (studs,
 --   <= 300); the last two are optional, absent or 0 = use the bow's own value.
+-- Healing Consumables carry healFraction (share of MaxHealth) and healSeconds (channel) instead of HealAmount
+--   (HealingUse, HealingService); HealAmount is the instant heal of food and water.
 -- Optional Tool field twoHanded: true (boolean, Tools only; blocks the offhand slot, see EquipmentCore)
 ItemData.Items = {
 	-- Materials
@@ -256,21 +260,31 @@ ItemData.Items = {
 	},
 
 	-- Consumables
+	Bandage = {
+		Name = "Bandage",
+		Type = "Consumable",
+		Color = Color3.fromRGB(235, 225, 205),
+		healFraction = 0.25,
+		healSeconds = 2,
+		Description = "Restores a quarter of your health. Linen soaked in Glowfern.",
+	},
 	HealingSalve = {
 		rarity = "Uncommon",
 		Name = "Healing Salve",
 		Type = "Consumable",
 		Color = Color3.fromRGB(230, 120, 120),
-		HealAmount = 50,
-		Description = "Restores 50 health. Made from Glowfern.",
+		healFraction = 0.5,
+		healSeconds = 3,
+		Description = "Restores half of your health. Made from Glowfern.",
 	},
 	MoonSalve = {
 		rarity = "Uncommon",
 		Name = "Moon Salve",
 		Type = "Consumable",
 		Color = Color3.fromRGB(190, 160, 255),
-		HealAmount = 100,
-		Description = "Restores 100 health. Brewed from Moonpetals.",
+		healFraction = 1,
+		healSeconds = 5,
+		Description = "Restores all of your health. Brewed from Moonpetals.",
 	},
 	-- Layer 5B placeholder food/water (Hunger/Thirst amounts live in SurvivalDefs; no recipes).
 	WaterFlask = {
@@ -382,6 +396,7 @@ ItemData.Recipes = {
 	StoneAxe = { Ingredients = { Stone = 3, Wood = 2 } },
 	WoodenShield = { Ingredients = { Wood = 6 } },
 	IronSword = { Ingredients = { IronOre = 3, Wood = 1 } },
+	Bandage = { Ingredients = { Herb = 1 } },
 	HealingSalve = { Ingredients = { Herb = 3 } },
 	ElderStaff = { Ingredients = { Elderwood = 3, Moonpetal = 1 } },
 	MoonSalve = { Ingredients = { Moonpetal = 2, Glowcap = 1 } },
@@ -412,6 +427,7 @@ ItemData.Placement = {
 	ElderStaff = { width = 1, height = 4 },
 	Shortbow = { width = 2, height = 4 }, -- placeholder size pending the bow model's real dimensions
 	HuntingCrossbow = { width = 3, height = 2 }, -- placeholder size, like the Shortbow
+	Bandage = { maxStack = 5 },
 	HealingSalve = { maxStack = 5 },
 	MoonSalve = { maxStack = 5 },
 	WaterFlask = { width = 1, height = 2, maxStack = 1 },
@@ -457,8 +473,9 @@ ItemData.EquipFootprint = {
 -- Hammer, spear, dagger, sword and axe rows (src/shared/Eldoria/WeaponDefs.luau, placeholder stats). Merged here so every
 -- consumer keeps reading ItemData.Items; Color comes from the people, the footprint from placementFor.
 local WeaponDefs = require(script.Parent.WeaponDefs)
+local WeaponStats = require(script.Parent.WeaponStats)
 for _, row in ipairs(WeaponDefs.rows) do
-	local def = WeaponDefs.toItem(row)
+	local def = WeaponDefs.toItem(row, WeaponStats)
 	local rgb = WeaponDefs.PEOPLE_COLORS[row.people]
 	def.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
 	ItemData.Items[row.id] = def

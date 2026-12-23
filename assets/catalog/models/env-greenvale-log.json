@@ -1,0 +1,19 @@
+{
+  "id": "env-greenvale-log",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "76452079567687",
+      "state": "current"
+    }
+  ],
+  "placed": {
+    "place": "Eldoria (draft test place), Workspace/_Landscape",
+    "date": "2026-12-21",
+    "evidence": "PR 110 catalog text (assets/catalog/roblox-model-ids-provenance.md); not walk-tested"
+  }
+}

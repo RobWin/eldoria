@@ -672,17 +672,22 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "bow client: the crossbow sends the same intents and shows the reticle but no pose",
+		name = "bow client: the crossbow sends the same intents, shows the reticle and its own pose on the ack, then hands it back",
 		run = function(s)
 			local world, character = equipped(s, "HuntingCrossbow")
 			eq(world.reticle().Enabled, true, "reticle")
 			world.button(true)
+			eq(world.posed(character), false, "nothing shown before the ack")
 			world.state("drawing")
 			world.frame(0.5)
-			eq(world.posed(character), false, "no pose data")
-			eq(world.runService.PreSimulation:connectionCount(), 0, "no layer")
+			assert(world.posed(character), "drawing shows the crossbow pose")
+			eq(world.runService.PreSimulation:connectionCount(), 1, "one writer drives it")
 			world.button(false)
 			eq(world.take(), "BowDraw fire", "intents")
+			world.state("fired")
+			settle(world)
+			eq(world.posed(character), false, "back to the Animator")
+			eq(world.runService.PreSimulation:connectionCount(), 0, "no layer left")
 		end,
 	},
 	{
@@ -795,6 +800,47 @@ local cases: { Case } = {
 				eq(tool:FindFirstChild("toolanim") ~= nil, melee, itemId .. " slash")
 			end
 			eq(table.concat(swings, " "), "IronSword", "animator calls")
+		end,
+	},
+	{
+		name = "melee client: the held item's weaponCooldown reaches the swing and the recorded send; no reach or damage is sent",
+		run = function(s)
+			local world = newWorld(s)
+			world.addRemotes({ "CombatSwing", "CombatResult" })
+			local seen = {}
+			local animatorNode = world.instance("ModuleScript", "MeleeAnimator")
+			world.moduleOf[animatorNode] = {
+				new = function(): any
+					return {
+						swing = function(_: any, _: any, _: any, cooldown: any): boolean
+							table.insert(seen, "swing " .. tostring(cooldown))
+							return false
+						end,
+						recordSend = function(_: any, cooldown: any)
+							table.insert(seen, "send " .. tostring(cooldown))
+						end,
+						cancel = function() end,
+						destroy = function() end,
+					}
+				end,
+			}
+			animatorNode.Parent = world.scripts
+			world.run(COMBAT)
+			local character = world.spawn(world.player)
+			for _, itemId in ipairs({ "HammerOrcMaul", "DaggerHuman", "IronSword" }) do
+				local tool = world.newTool(itemId)
+				tool.Parent = character
+				tool.Activated:Fire()
+			end
+			eq(
+				table.concat(seen, ", "),
+				"swing 0.95, send 0.95, swing 0.45, send 0.45, swing nil, send nil",
+				"cooldowns"
+			)
+			assert(
+				string.find(s.read(COMBAT), "swingRemote:FireServer()", 1, true),
+				"CombatSwing carries no value"
+			)
 		end,
 	},
 	{
