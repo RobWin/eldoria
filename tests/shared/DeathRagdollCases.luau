@@ -437,8 +437,8 @@ local cases: { Case } = {
 			local to = string.find(source, "\nlocal function onCharacterAdded(", 1, true)
 			expect(from and to, "applyRace found")
 			local body = string.sub(source, from :: number, to :: number)
-			local function run(health: number, diesInYield: boolean): (any, any)
-				local log = { descriptions = 0, outfits = 0, attributes = {} }
+			local function run(health: number, diesInYield: boolean, duringStrip: string?): (any, any)
+				local log = { descriptions = 0, outfits = 0, strips = 0, attributes = {} }
 				local character = newInstance("Model", "Character", nil)
 				function character.SetAttribute(_: any, name: string, value: any)
 					log.attributes[name] = value
@@ -457,9 +457,8 @@ local cases: { Case } = {
 						humanoid.Health = 0
 					end
 				end
+				local current = character
 				local applyRace = s.loadText(body .. "\nreturn applyRace", {
-					originalDescriptions = {},
-					stripPreviousRace = function() end,
 					RaceData = {
 						Get = function(): any
 							return {
@@ -477,6 +476,20 @@ local cases: { Case } = {
 						end,
 					},
 					Enum = { HumanoidRigType = { R15 = "R15" } },
+					Players = {
+						GetPlayerFromCharacter = function(_: any, target: any): any
+							return if target == current then {} else nil
+						end,
+					},
+					originalDescriptions = {},
+					stripPreviousRace = function()
+						log.strips += 1
+						if duringStrip == "dies" then
+							humanoid.Health = 0
+						elseif duringStrip == "respawns" then
+							current = nil
+						end
+					end,
 					applyBodyMeshes = function(): boolean
 						return false
 					end,
@@ -489,11 +502,19 @@ local cases: { Case } = {
 			end
 			local log, humanoid = run(100, false)
 			expect(humanoid.Health == 150 and log.descriptions == 1 and log.outfits == 1, "alive: applied")
+			expect(log.strips == 1, "alive: previous race stripped once")
 			log, humanoid = run(0, false)
 			expect(humanoid.Health == 0 and humanoid.MaxHealth == 100, "dead: health untouched")
-			expect(log.descriptions == 0 and log.outfits == 0, "dead: body untouched")
+			expect(log.descriptions == 0 and log.outfits == 0 and log.strips == 0, "dead: body untouched")
 			log, humanoid = run(100, true)
 			expect(humanoid.Health == 0 and log.outfits == 0, "died in the yield: nothing more is applied")
+			for _, event in ipairs({ "dies", "respawns" }) do
+				log, humanoid = run(100, false, event)
+				expect(log.strips == 1, event .. " while the previous race is stripped")
+				expect(log.descriptions == 0 and log.outfits == 0, event .. ": nothing more is applied")
+				expect(next(log.attributes) == nil, event .. ": no race attributes")
+				expect(event ~= "dies" or humanoid.Health == 0, "dead: not refilled")
+			end
 		end,
 	},
 	{

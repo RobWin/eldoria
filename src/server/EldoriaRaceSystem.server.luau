@@ -366,6 +366,10 @@ local function applyRace(character, raceId)
 	end
 
 	stripPreviousRace(character)
+	-- Restoring the avatar yields: the player may have died or respawned meanwhile.
+	if (humanoid and humanoid.Health <= 0) or not Players:GetPlayerFromCharacter(character) then
+		return
+	end
 
 	-- Store bonuses for combat/harvest systems to read
 	character:SetAttribute("RaceId", raceId)
