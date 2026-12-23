@@ -2407,7 +2407,7 @@ local JOIN_DEFAULT_INVENTORY = {
 	HealingSalve = 1,
 }
 if placeBoot.starterKitOnly then
-	-- Hub and realm: anything beyond the starter kit would make every run start answer not_empty.
+	-- Hub and realm: starter tools only. Extra default items would leave a realm as extracted loot.
 	JOIN_DEFAULT_INVENTORY = {}
 	for _, itemId in ipairs(Adapter.STARTER_TOOLS) do
 		JOIN_DEFAULT_INVENTORY[itemId] = 1
