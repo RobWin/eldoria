@@ -22,6 +22,10 @@ equip it; the pending equip/unequip mark only picks the reject text (EquipmentVi
 Use: right-click a usable (Consumable) stack of the own grid, or select it and press the Use button (touch).
 This goes through opts.onUse(itemId), not through `send`; the server decides. Not for bag or chest stacks.
 
+Weapon condition: stacks show rarity and wear from WeaponConditionClient (per itemId, see WeaponConditionView). The
+data arrives on its own remote and can lag the snapshot by 0.5 s or more; refreshConditions redraws only the decoration.
+A rolled weapon (WeaponDefs.isRolled) without a known record shows the neutral "?" look, also before or without the load.
+
 Controls: Close button or Escape hides the panel. Click a stack to select it, T (or the Rotate button) previews a rotation, click an empty
 	cell to move there (green = fits, red = blocked), click a stack of the same item to merge, click the
 	selected stack again to deselect (with a rotate preview on: rotate in place), Q (or the Drop button)
@@ -65,6 +69,22 @@ do
 	end
 end
 
+-- Tells the rolled weapons apart. Loaded here, not with the condition modules (Grid.init), so that the first redraw
+-- already names no guessed rarity.
+local WeaponDefs = nil
+do
+	local ok, defs = pcall(loadShared, "WeaponDefs")
+	if ok then
+		WeaponDefs = defs
+	else
+		warn("[InventoryGrid] weapon definitions unavailable: " .. tostring(defs))
+	end
+end
+
+local function isRolled(itemId)
+	return WeaponDefs ~= nil and WeaponDefs.isRolled(itemId)
+end
+
 local palette = UiTheme.palette
 local REMOTE_NAME = "InventoryCommand"
 local GAP = 3
@@ -105,6 +125,8 @@ function Grid.init(opts)
 	local rootFrame, content, gridFrame, hitLayer, hoverFrame, stackLayer, infoLabel, capBar, useBtn, rotateBtn, dropBtn
 
 	local controller = {}
+	local destroyed = false -- set by controller.destroy(); stops a condition load that is still waiting
+	local ConditionView, ConditionClient = nil, nil -- optional; nil until loaded (see the end of init)
 	local lootPanel = nil -- EldoriaLootPanel controller (G4b); nil when it failed to load
 	local equipPanel = nil -- EldoriaEquipmentPanel controller (S4b); nil when it failed to load
 	local pending = if EquipmentView then EquipmentView.newPending() else nil -- last sent op, for reject texts
@@ -313,6 +335,18 @@ function Grid.init(opts)
 		return stack ~= nil and EquipmentView ~= nil and EquipmentView.isUsable(stack.itemId, ItemDefs)
 	end
 
+	-- " - Rare x1, Condition 20/100 (worn)" for a weapon with known records, otherwise "". Never throws.
+	local function conditionText(itemId)
+		if not (ConditionView and ConditionClient) then
+			return ""
+		end
+		local ok, text = pcall(function()
+			local units = ConditionView.stackCount(model.stacks, itemId)
+			return table.concat(ConditionView.tooltipLines(ConditionClient.get(itemId), units), ", ")
+		end)
+		return if ok and text ~= "" then " - " .. text else ""
+	end
+
 	local function infoForSelection()
 		local sel = UiLayout.invSelected(model)
 		if not sel then
@@ -320,7 +354,8 @@ function Grid.init(opts)
 		end
 		local suffix = if model.pendingRot then " (rotated preview)" else ""
 		local hint = if usable(sel) then " - right-click or Use" else ""
-		return sel.itemId .. " x" .. tostring(sel.quantity) .. suffix .. hint
+		-- The condition comes before the hint: the line is cut at its end.
+		return sel.itemId .. " x" .. tostring(sel.quantity) .. suffix .. conditionText(sel.itemId) .. hint
 	end
 
 	local function placeRect(frame, rect)
@@ -345,7 +380,8 @@ function Grid.init(opts)
 		hoverFrame.Visible = true
 	end
 
-	-- Rarity look per stack: instanceId -> { frame, rarity }. Rebuilt on every redraw (frames are destroyed).
+	-- Rarity look per stack: instanceId -> { frame, itemId, baseRarity, rarity, mixed }. Rebuilt on every redraw (frames
+	-- are destroyed). rarity and mixed live here because every hover change styles the stack again.
 	local stackFrames = {}
 	local hoveredStackId = nil
 
@@ -360,8 +396,13 @@ function Grid.init(opts)
 
 	local function styleStack(id)
 		local entry = stackFrames[id]
-		if entry then
-			kit.styleCell(entry.frame, entry.rarity, stackState(id), { corner = 5 })
+		if not entry then
+			return
+		end
+		if entry.mixed then
+			kit.styleMixedCell(entry.frame, stackState(id), { corner = 5 })
+		else
+			kit.styleCell(entry.frame, entry.rarity, stackState(id), { corner = 5 }) -- also clears the mixed cue
 		end
 	end
 
@@ -379,6 +420,44 @@ function Grid.init(opts)
 		end
 	end
 
+	-- Rarity override, mixed cue and wear bar for the frames that exist now.
+	local function decorateConditionsUnsafe()
+		if not (ConditionView and ConditionClient) then
+			return
+		end
+		local resolved = {} -- per itemId: all stacks of one item get the same statement
+		for id, entry in pairs(stackFrames) do
+			local view = resolved[entry.itemId]
+			if not view then
+				local units = ConditionView.stackCount(model.stacks, entry.itemId)
+				view = ConditionView.resolve(ConditionClient.get(entry.itemId), units, isRolled(entry.itemId))
+				resolved[entry.itemId] = view
+			end
+			entry.rarity = view.rarity or entry.baseRarity
+			entry.mixed = view.mixed
+			styleStack(id)
+			local wear = view.wear
+			kit.wearBar(entry.frame, if wear then wear.fraction else nil, if wear then wear.tier else nil)
+		end
+	end
+
+	-- Cosmetic: an error in it must never skip the loot and equipment updates that follow a redraw.
+	local function decorateConditions()
+		local ok, err = pcall(decorateConditionsUnsafe)
+		if not ok then
+			warn("[InventoryGrid] weapon condition display failed: " .. tostring(err))
+		end
+	end
+
+	-- New condition data: decorate the existing frames only, so hover and selection stay as they are.
+	local function refreshConditions()
+		if not (model.hasSnapshot and rootFrame and stackLayer) then
+			return
+		end
+		decorateConditions()
+		setInfo(infoForSelection())
+	end
+
 	local function redrawStacks()
 		clearChildren(stackLayer)
 		stackFrames = {}
@@ -394,7 +473,14 @@ function Grid.init(opts)
 			local corner = Instance.new("UICorner")
 			corner.CornerRadius = UDim.new(0, 5)
 			corner.Parent = f
-			stackFrames[s.instanceId] = { frame = f, rarity = kit.rarityOf(s.itemId) }
+			local rarity = kit.rarityOf(s.itemId)
+			stackFrames[s.instanceId] = {
+				frame = f,
+				itemId = s.itemId,
+				baseRarity = rarity,
+				rarity = rarity,
+				mixed = isRolled(s.itemId), -- until decorateConditions knows better
+			}
 			styleStack(s.instanceId)
 
 			-- A square icon area centred in the footprint; drawIcon needs a square container.
@@ -442,6 +528,7 @@ function Grid.init(opts)
 			dropBtn.TextTransparency = rotateBtn.TextTransparency
 			useBtn.TextTransparency = if usable(UiLayout.invSelected(model)) then 0 else 0.55
 		end
+		decorateConditions()
 	end
 
 	-- (Re)builds the panel frame and the empty cells when the grid size from the snapshot changes.
@@ -776,6 +863,28 @@ function Grid.init(opts)
 
 	table.insert(connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncEquip))
 
+	-- Weapon condition: optional, in its own thread because WaitForChild and require may yield.
+	task.spawn(function()
+		local ok, err = pcall(function()
+			local view = loadShared("WeaponConditionView")
+			local clientModule = script.Parent:WaitForChild("WeaponConditionClient", LOAD_TIMEOUT)
+			if not clientModule then
+				error("WeaponConditionClient not found within " .. LOAD_TIMEOUT .. "s")
+			end
+			local client = require(clientModule)
+			if destroyed then
+				return -- checked after the last yield: a late load must not leave a listener behind
+			end
+			ConditionView, ConditionClient = view, client
+			-- Same shape as an RBXScriptConnection, so destroy() treats it like the others.
+			table.insert(connections, { Disconnect = client.onChanged(refreshConditions) })
+			refreshConditions()
+		end)
+		if not ok then
+			warn("[InventoryGrid] weapon condition unavailable: " .. tostring(err))
+		end
+	end)
+
 	table.insert(
 		connections,
 		UserInputService.InputBegan:Connect(function(input, processed)
@@ -793,6 +902,7 @@ function Grid.init(opts)
 	)
 
 	function controller.destroy()
+		destroyed = true
 		for _, c in ipairs(connections) do
 			c:Disconnect()
 		end

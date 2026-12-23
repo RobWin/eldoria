@@ -2218,6 +2218,33 @@ for _, case in ipairs(require("./shared/WeaponConditionCases")) do
 	table.insert(suites, { case = case, subject = weaponConditionSubject })
 end
 
+-- Display of the weapon condition on the grid and the hotbar. The view may only require UiTheme.
+local weaponConditionViewSubject = {
+	view = luau.load(fs.readFile("src/shared/Eldoria/WeaponConditionView.luau"), {
+		debugName = "WeaponConditionView",
+		environment = {
+			script = { Parent = { UiTheme = uiThemeMarker } },
+			require = function(target: any): any
+				assert(target == uiThemeMarker, "WeaponConditionView may only require UiTheme")
+				return uiTheme
+			end,
+		},
+		injectGlobals = true,
+	})(),
+	state = weaponConditionSubject.state,
+	protocol = weaponConditionProtocol,
+	theme = uiTheme,
+	layout = uiLayout,
+	instances = weaponInstances,
+	weaponDefs = weaponDefs,
+	inventoryProtocol = inventoryProtocol,
+	read = fs.readFile,
+	load = weaponConditionSubject.load,
+}
+for _, case in ipairs(require("./shared/WeaponConditionViewCases")) do
+	table.insert(suites, { case = case, subject = weaponConditionViewSubject })
+end
+
 -- The gear cases of TransitCases use the real weapon store and run controller.
 transitSubject.weapons = weaponInstances.new({ itemRules = itemRules, rows = weaponDefs.rows })
 transitSubject.equipmentCore = equipmentCore
