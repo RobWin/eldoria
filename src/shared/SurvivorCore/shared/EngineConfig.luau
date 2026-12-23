@@ -162,6 +162,7 @@ EngineConfig.SECTIONS = {
 					num("MinDrawDamageMult", "Min-draw damage mult (0-1)", 0, 1),
 					num("StepSize", "Sim step size (studs)", 1),
 					num("Cooldown", "Shot cooldown (s)", 0),
+					num("ShotBroadcastRadius", "Arrow visibility radius (studs)", 0),
 				},
 			},
 		},

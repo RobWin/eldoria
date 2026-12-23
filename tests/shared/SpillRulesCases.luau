@@ -423,12 +423,13 @@ local cases: { Case } = {
 			for _, path in ipairs(s.listAll("src/server")) do
 				local text = s.read(path)
 				-- EldoriaHotbar's QuickSelect hotbar-slot overflow and Telemetry's counter-sum overflow
-				-- are unrelated to items.
+				-- are unrelated to items; CampRecord's stash.overflow is the unwired v1 stash flag.
 				if
 					path ~= SERVER
 					and path ~= PORT
 					and not find(path, "EldoriaHotbar")
 					and not find(path, "Telemetry.luau")
+					and path ~= "src/server/CampRecord.luau"
 				then
 					check(not find(string.lower(text), "overflow"), path .. " mentions overflow")
 				end

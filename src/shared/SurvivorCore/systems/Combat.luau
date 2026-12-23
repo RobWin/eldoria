@@ -30,6 +30,7 @@ assert(RunService:IsServer(), "SurvivorCore.Combat is server-only — require it
 local Registries = require(script.Parent.Parent.registries)
 local Mobs = require(script.Parent.Mobs)
 local Ballistics = require(script.Parent.Ballistics)
+local ShotBroadcast = require(script.Parent.ShotBroadcast)
 local IncomingDamage = require(script.Parent.IncomingDamage)
 local LoadGate = require(script.Parent.LoadGate)
 local Inventory = require(script.Parent.Inventory)
@@ -67,6 +68,7 @@ local draws: { [Player]: Draw } = {}
 local lastDrawRequest: { [Player]: number } = {}
 local lastReject: { [Player]: number } = {}
 local bowStateRemote: any = nil -- created by Combat.start only when the bow is enabled
+local bowShotRemote: any = nil -- the same
 -- Ledger check of the bow: options.owns, else vendor Inventory.has.
 local ownsItem: (player: any, itemId: string) -> any = function(player, itemId)
 	return Inventory.has(player, itemId)
@@ -356,6 +358,24 @@ local function sendBowState(player: Player, state: string, reason: string?)
 	end
 end
 
+-- BowShot goes to the shooter and everyone near the start or the end of the flight, so that they can show it:
+-- { path, speed }. Display only: the hit is decided here and no client answers.
+local function broadcastShot(shooter: Player, path: { Vector3 }, speed: number)
+	local payload = ShotBroadcast.payload(path, speed)
+	if not payload or not bowShotRemote then
+		return
+	end
+	local candidates = {}
+	for _, player in Players:GetPlayers() do
+		local root = if isAlive(player) then playerRoot(player) else nil
+		table.insert(candidates, { player = player, position = root and root.Position })
+	end
+	local radius = ShotBroadcast.radius(CombatConfig.get().Bow.ShotBroadcastRadius)
+	for _, player in ShotBroadcast.recipients(candidates, payload.path, radius, shooter) do
+		bowShotRemote:FireClient(player, payload)
+	end
+end
+
 -- Rate-bounded: a spammed invalid request must not be amplified into one reply each.
 local function rejectBow(player: Player, reason: string)
 	local now = os.clock()
@@ -635,14 +655,15 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 			hit = true
 		end
 	end
-	-- `path` is the arc (origin → impact) so the client renders the curving flight, not a straight line.
+	broadcastShot(player, path, speed)
+	-- `path` is the arc (origin → impact); BowShot above is what clients render, this one is the shooter's result.
 	fireResult(player, { ok = true, source = "bow", hit = hit, path = path })
 end
 
 -- Boot options: `options.bow == true` (strict boolean; "true", 1 and absent all stay closed) is the
--- only way to create the BowDraw / BowRelease / BowState remotes and listen on the first two (SC-03: no
--- unused client-fireable bow handlers). Melee (CombatSwing) and CombatResult are always registered. The
--- first call wins: a later start() returns early and never enables the bow path afterwards.
+-- only way to create the BowDraw / BowRelease / BowState / BowShot remotes and listen on the first two (SC-03: no
+-- unused client-fireable bow handlers; BowState and BowShot are server to client only).
+-- Melee (CombatSwing) and CombatResult are always registered. The first call wins: a later start() returns early and never enables the bow path afterwards.
 -- Bow only, both optional: `options.owns(player, itemId) -> boolean` = the inventory ledger check (must not
 -- yield; default Inventory.has; an error or anything but true refuses), `options.serverNow() -> number` =
 -- clock of the replicated draw attribute.
@@ -668,6 +689,7 @@ function Combat.start(options: { [string]: any }?)
 			serverNow = options.serverNow
 		end
 		bowStateRemote = Remotes.event("BowState")
+		bowShotRemote = Remotes.event("BowShot")
 		Remotes.event("BowDraw").OnServerEvent:Connect(function(player)
 			onBowDraw(player)
 		end)
