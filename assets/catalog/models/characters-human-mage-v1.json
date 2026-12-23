@@ -1,8 +1,17 @@
 {
   "id": "characters-human-mage-v1",
-  "summary": "Human archmage clothing kit: robe, bell sleeves, hood, mantle, cape, belt with tome, amulet (boss candidate)",
+  "summary": "Old wise human archmage clothing kit: robe, bell sleeves, hood, flowing cloak, belt with tome, long white beard, moustache, white brows and side hair (boss candidate; use skin tone aged)",
   "category": "character-kit",
-  "realms": ["human"],
-  "tags": ["mage", "boss", "robe"],
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "mage",
+    "boss",
+    "robe",
+    "beard",
+    "cloak",
+    "old-man"
+  ],
   "ids": []
 }
