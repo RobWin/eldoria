@@ -164,6 +164,29 @@ function methods.FindFirstChildOfClass(self: any, className: string): any
 	end
 	return nil
 end
+function methods.FindFirstChildWhichIsA(self: any, className: string, recursive: boolean?): any
+	for _, child in rawget(self, "_children") do
+		if child:IsA(className) then
+			return child
+		end
+		if recursive then
+			local found = child:FindFirstChildWhichIsA(className, true)
+			if found then
+				return found
+			end
+		end
+	end
+	return nil
+end
+-- Models: the explicit _pivot (test setup) or the position of the first part below, like a real bounding-box pivot.
+function methods.GetPivot(self: any): any
+	local pivot = rawget(self, "_pivot")
+	if pivot then
+		return { Position = pivot }
+	end
+	local first = methods.FindFirstChildWhichIsA(self, "BasePart", true)
+	return { Position = if first then first.Position else v3(0, 0, 0) }
+end
 function methods.GetFullName(self: any): string
 	local names = {}
 	local node = self
@@ -248,6 +271,25 @@ end
 local function model(parent: any, name: string): any
 	local node = newNode("Model", name)
 	node.Parent = parent
+	return node
+end
+
+-- A Model carrying a marker tag (and attributes) with an explicit pivot.
+local function taggedModel(
+	parent: any,
+	name: string,
+	tag: string,
+	x: number,
+	y: number,
+	z: number,
+	attr: any?
+): any
+	local node = model(parent, name)
+	node:AddTag(tag)
+	rawset(node, "_pivot", v3(x, y, z))
+	for k, v in attr or {} do
+		node:SetAttribute(k, v)
+	end
 	return node
 end
 
@@ -965,7 +1007,7 @@ case("check collision: one finding per top-level model, loose parts and folders"
 end)
 
 case(
-	"check skips: Humanoid models, Tools, Camera, EldoriaTools, tagged markers and SpawnLocations",
+	"check skips: Humanoid models, Tools, Camera, EldoriaTools/check, tagged markers and SpawnLocations",
 	function()
 		local world = newWorld()
 		local npc = model(world.ws, "Npc")
@@ -975,8 +1017,7 @@ case(
 		tool.Parent = world.ws
 		part(tool, "Handle", 0, 30, 0, 8, 8, 8, { CanCollide = false, Anchored = false })
 		newNode("Camera").Parent = world.ws
-		local tools = newNode("Folder", "EldoriaTools")
-		tools.Parent = world.ws
+		local tools = world.services.folderFor("check")
 		part(tools, "Leftover", 0, 40, 0, 8, 8, 8, { CanCollide = false, Anchored = false })
 		-- a visible tagged marker: not a collision or floating candidate
 		part(world.ws, "RunStart_1", 300, 80, 0, 6, 6, 6, { CanCollide = false, tag = "RunStart" })
@@ -984,7 +1025,7 @@ case(
 		local record = runCheck(world, { spawns = false, anchoring = false })
 		eq(#record.findings, 0, "nothing reported")
 		local anchoring = runCheck(world, { floating = false, collision = false, spawns = false })
-		eq(#anchoring.findings, 0, "anchoring skips the Humanoid model, Tool and EldoriaTools too")
+		eq(#anchoring.findings, 0, "anchoring skips the Humanoid model, Tool and EldoriaTools/check too")
 	end
 )
 
@@ -1209,6 +1250,115 @@ case("check spawns: ExtractionPoint needs Kind Free", function()
 	truthy(hasFor(record, "spawns", "Key"))
 	truthy(hasFor(record, "spawns", "Unset"))
 	truthy(string.find(kindsOf(record, "spawns")[1].message, "ignoriert", 1, true))
+end)
+
+case("check: objects under EldoriaTools/markers are checked, EldoriaTools/check is not", function()
+	local function ground(x: number, _z: number): number?
+		if x >= 400 then
+			return nil
+		end
+		return 0
+	end
+	local world = newWorld(ground)
+	local markersFolder = world.services.folderFor("markers")
+	-- a marker placed by the markers tool, over water
+	part(
+		markersFolder,
+		"RunStart_1",
+		500,
+		1,
+		0,
+		4,
+		1,
+		4,
+		{ CanCollide = false, Transparency = 1, tag = "RunStart" }
+	)
+	-- an unanchored part next to it: also checked
+	part(markersFolder, "Stray", 10, 0.5, 0, 1, 1, 1, { Anchored = false })
+	-- faulty things in the own folder: ignored
+	local own = world.services.folderFor("check")
+	part(own, "Leftover", 0, 40, 0, 8, 8, 8, { CanCollide = false, Anchored = false })
+	part(own, "WetStart", 500, 1, 0, 4, 1, 4, { CanCollide = false, tag = "RunStart" })
+	part(own, "BadPad", 600, 5, 0, 4, 1, 4, { ClassName = "SpawnLocation" })
+	local record = runCheck(world)
+	eq(#kindsOf(record, "spawns"), 1, "only the marker under EldoriaTools/markers")
+	truthy(hasFor(record, "spawns", "RunStart_1"))
+	truthy(hasFor(record, "anchoring", "Stray"), "loose part under markers is checked")
+	eq(hasFor(record, "anchoring", "Leftover"), false)
+	eq(#kindsOf(record, "anchoring"), 1)
+	eq(#kindsOf(record, "collision"), 0)
+	eq(#kindsOf(record, "floating"), 0, "Stray rests on the terrain")
+end)
+
+case("check spawns: tagged Models are checked at any depth, once each", function()
+	local function ground(x: number, _z: number): number?
+		if x >= 400 then
+			return nil
+		end
+		return 0
+	end
+	local world = newWorld(ground)
+	-- top-level Model over water
+	local wet = taggedModel(world.ws, "WetModel", "RunStart", 500, 3, 0)
+	part(wet, "Marker", 500, 3, 0, 4, 1, 4, { CanCollide = false, Transparency = 1 })
+	-- Model nested in another Model and in a Folder, also over water
+	local outer = model(world.ws, "Outer")
+	part(outer, "Floor", 0, 0.5, 0, 10, 1, 10)
+	local inner = taggedModel(outer, "InnerZone", "SpawnZone", 520, 3, 0)
+	part(inner, "Marker", 520, 3, 0, 4, 1, 4, { CanCollide = false, Transparency = 1 })
+	local props = newNode("Folder", "Props")
+	props.Parent = world.ws
+	local deep = taggedModel(model(props, "Holder"), "DeepStart", "RunStart", 540, 3, 0)
+	part(deep, "Marker", 540, 3, 0, 4, 1, 4, { CanCollide = false, Transparency = 1 })
+	-- a tagged Model on dry land with a non-collidable part: fine
+	local dry = taggedModel(world.ws, "DryModel", "RunStart", 100, 3, 0)
+	part(dry, "Marker", 100, 3, 0, 4, 1, 4, { CanCollide = false, Transparency = 1 })
+	local record = runCheck(world, { collision = false, floating = false, anchoring = false })
+	local findings = kindsOf(record, "spawns")
+	eq(#findings, 3, "WetModel, InnerZone, DeepStart: one finding each")
+	truthy(hasFor(record, "spawns", "WetModel"))
+	truthy(hasFor(record, "spawns", "InnerZone"))
+	truthy(hasFor(record, "spawns", "DeepStart"))
+	eq(hasFor(record, "spawns", "DryModel"), false)
+	for _, finding in findings do
+		truthy(string.find(finding.message, "kein trockenes Gelände", 1, true), finding.path)
+	end
+	eq(findings[1].position.x, 500, "position is the pivot")
+end)
+
+case("check spawns: a collidable tagged Model over its own pivot counts as covered", function()
+	local world = newWorld()
+	-- like the game: the cover probe is unfiltered, so the Model's own collidable part covers the marker;
+	-- the headroom box ignores the Model itself
+	local solid = taggedModel(world.ws, "SolidStart", "RunStart", 0, 3, 0)
+	part(solid, "Body", 0, 3, 0, 4, 4, 4)
+	local record = runCheck(world, { collision = false, floating = false, anchoring = false })
+	local findings = kindsOf(record, "spawns")
+	eq(#findings, 1, "covered only, no headroom finding from itself")
+	truthy(string.find(findings[1].message, "überdacht", 1, true))
+	eq(findings[1].instance, solid)
+end)
+
+case("check spawns: a Free ExtractionPoint Model without any BasePart is reported", function()
+	local world = newWorld()
+	local empty = taggedModel(world.ws, "EmptyExit", "ExtractionPoint", 0, 1, 0, { Kind = "Free" })
+	newNode("Folder", "Nothing").Parent = empty
+	local withPart = taggedModel(world.ws, "GoodExit", "ExtractionPoint", 50, 1, 0, { Kind = "Free" })
+	local holder = model(withPart, "Holder")
+	part(holder, "Pad", 50, 1, 0, 4, 1, 4, { CanCollide = false })
+	local wrongKind = taggedModel(world.ws, "KeyExit", "ExtractionPoint", 100, 1, 0, { Kind = "Key" })
+	part(wrongKind, "Pad", 100, 1, 0, 4, 1, 4, { CanCollide = false })
+	local record = runCheck(world, { collision = false, floating = false, anchoring = false })
+	local findings = kindsOf(record, "spawns")
+	eq(#findings, 2, "EmptyExit and KeyExit")
+	truthy(hasFor(record, "spawns", "EmptyExit"))
+	truthy(hasFor(record, "spawns", "KeyExit"))
+	eq(hasFor(record, "spawns", "GoodExit"), false)
+	for _, finding in findings do
+		if finding.instance == empty then
+			truthy(string.find(finding.message, "kein Teil", 1, true), "no BasePart wording")
+		end
+	end
 end)
 
 -- Budget, yielding, no-change guarantee, highlights.

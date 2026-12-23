@@ -279,20 +279,21 @@ local function ensureFolder(services, id)
 end
 
 -- Top-level objects: children of Workspace or of a Folder that are Models or loose parts. Terrain, Camera, Tools,
--- Workspace.EldoriaTools and models with a Humanoid are skipped.
+-- Workspace.EldoriaTools.check (the own highlights) and models with a Humanoid are skipped; other objects below
+-- Workspace.EldoriaTools (markers and the like) are checked.
 local function collectObjects(services, tick)
 	local objects = {}
-	local function walk(container, atRoot)
+	local function walk(container, level)
 		for _, child in container:GetChildren() do
 			tick()
-			if atRoot and child.Name == TOOLS_NAME then
+			if level == 1 and child.Name == M.id then
 				continue
 			end
 			if child:IsA("Terrain") or child:IsA("Camera") or child:IsA("Tool") then
 				continue
 			end
 			if child:IsA("Folder") then
-				walk(child, false)
+				walk(child, if level == 0 and child.Name == TOOLS_NAME then 1 else 2)
 			elseif child:IsA("Model") then
 				if child:FindFirstChildOfClass("Humanoid") == nil then
 					local parts = {}
@@ -309,8 +310,46 @@ local function collectObjects(services, tick)
 			end
 		end
 	end
-	walk(services.Workspace, true)
+	walk(services.Workspace, 0)
 	return objects
+end
+
+-- Every spawn-relevant marker at any depth of Workspace, each once: SpawnLocations and BaseParts or Models tagged
+-- RunStart, SpawnZone or ExtractionPoint (like RealmWorld.markers). Workspace.EldoriaTools.check is skipped.
+local function collectMarkers(services, tick)
+	local found = {}
+	local function walk(container, level)
+		for _, child in container:GetChildren() do
+			tick()
+			if level == 1 and child.Name == M.id then
+				continue
+			end
+			local isPart = child:IsA("BasePart")
+			local tag = nil
+			if child:IsA("SpawnLocation") then
+				tag = "SpawnLocation"
+			elseif isPart or child:IsA("Model") then
+				if child:HasTag("RunStart") then
+					tag = "RunStart"
+				elseif child:HasTag("SpawnZone") then
+					tag = "SpawnZone"
+				elseif child:HasTag("ExtractionPoint") then
+					tag = "ExtractionPoint"
+				end
+			end
+			if tag ~= nil then
+				local at = if isPart then child.Position else child:GetPivot().Position
+				table.insert(found, {
+					instance = child,
+					tag = tag,
+					at = { x = at.X, y = at.Y, z = at.Z },
+				})
+			end
+			walk(child, if level == 0 and child.Name == TOOLS_NAME and child:IsA("Folder") then 1 else 2)
+		end
+	end
+	walk(services.Workspace, 0)
+	return found
 end
 
 local function markerTag(part)
@@ -492,11 +531,12 @@ local function checkFloating(objects, plan, probes, terrain, add)
 	end
 end
 
-local function checkSpawns(objects, plan, probes, terrain, add, count)
-	for _, object in objects do
-		for _, part in object.parts do
-			local at = position(part)
-			if part:IsA("SpawnLocation") then
+local function checkSpawns(markerList, plan, probes, terrain, add, count)
+	do
+		for _, entry in markerList do
+			local part = entry.instance
+			local at = entry.at
+			if entry.tag == "SpawnLocation" then
 				local minX, minY, minZ, maxX, maxY, maxZ = probes.aabb(part)
 				local padTop, padBottom = maxY, minY
 				local cx, cz = (minX + maxX) / 2, (minZ + maxZ) / 2
@@ -542,14 +582,7 @@ local function checkSpawns(objects, plan, probes, terrain, add, count)
 					add("spawns", part, at, message)
 				end
 			else
-				local tag = nil
-				if part:HasTag("RunStart") then
-					tag = "RunStart"
-				elseif part:HasTag("SpawnZone") then
-					tag = "SpawnZone"
-				elseif part:HasTag("ExtractionPoint") then
-					tag = "ExtractionPoint"
-				end
+				local tag = entry.tag
 				if tag == "ExtractionPoint" then
 					local kind = part:GetAttribute("Kind")
 					if kind ~= "Free" then
@@ -561,6 +594,15 @@ local function checkSpawns(objects, plan, probes, terrain, add, count)
 								'ExtractionPoint: Kind ist %s statt "Free": das Spiel ignoriert diesen Punkt.',
 								if kind == nil then "nicht gesetzt" else '"' .. tostring(kind) .. '"'
 							)
+						)
+					elseif
+						not part:IsA("BasePart") and part:FindFirstChildWhichIsA("BasePart", true) == nil
+					then
+						add(
+							"spawns",
+							part,
+							at,
+							"ExtractionPoint: Das Modell enthält kein Teil (BasePart): das Spiel ignoriert diesen Punkt."
 						)
 					end
 				elseif tag ~= nil then
@@ -687,7 +729,7 @@ function M.apply(plan, services)
 		checkFloating(objects, plan, probes, terrain, add)
 	end)
 	run("spawns", function()
-		checkSpawns(objects, plan, probes, terrain, add, count)
+		checkSpawns(collectMarkers(services, tick), plan, probes, terrain, add, count)
 	end)
 
 	local findings = {}
