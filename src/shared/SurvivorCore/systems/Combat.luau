@@ -29,6 +29,8 @@ assert(RunService:IsServer(), "SurvivorCore.Combat is server-only — require it
 
 local Registries = require(script.Parent.Parent.registries)
 local Mobs = require(script.Parent.Mobs)
+local Ballistics = require(script.Parent.Ballistics)
+local ShotBroadcast = require(script.Parent.ShotBroadcast)
 local IncomingDamage = require(script.Parent.IncomingDamage)
 local LoadGate = require(script.Parent.LoadGate)
 local Inventory = require(script.Parent.Inventory)
@@ -57,11 +59,16 @@ type Draw = {
 local BOW_DRAW_ATTRIBUTE = "EldoriaBowDrawStart" -- on the character: server time of the accepted draw (display only)
 local BOW_DRAW_MIN_INTERVAL = 0.1 -- seconds between processed BowDraw requests per player
 local BOW_REJECT_MIN_INTERVAL = 0.25 -- seconds between BowState rejects per player
+-- Aim points at this share of the bow's range or beyond fly direct, without the aim compensation. With nothing under the
+-- crosshair the client sends the point at the end of the range, for 300 studs that is 298.5 to 301.5 studs from the
+-- arrow's origin. Such a shot stays level, like a normal bow aimed at the horizon.
+local HORIZON_FRACTION = 0.97
 local BOW_MAX_DRAW_TIME = 10 -- seconds a draw may stay open (at least 2x the bow's own draw time); placeholder
 local draws: { [Player]: Draw } = {}
 local lastDrawRequest: { [Player]: number } = {}
 local lastReject: { [Player]: number } = {}
 local bowStateRemote: any = nil -- created by Combat.start only when the bow is enabled
+local bowShotRemote: any = nil -- the same
 -- Ledger check of the bow: options.owns, else vendor Inventory.has.
 local ownsItem: (player: any, itemId: string) -> any = function(player, itemId)
 	return Inventory.has(player, itemId)
@@ -302,7 +309,8 @@ end
 
 -- Per-shot arrow modifiers from the ammo item def (or neutral defaults for an ammo-free bow).
 -- ammoDamage / ammoSpeed scale the bow's values; ammoDrop scales gravity (heavier arrow = more
--- curve/drop); ammoRange caps the flight independently. This is what makes arrow TYPES differ.
+-- curve/drop); ammoRange caps the flight independently; ammoDrag slows the arrow along its way. This is what
+-- makes arrow TYPES differ.
 local function arrowMods(ammoId: string)
 	local d = ammoId ~= "" and Registries.Items.get(ammoId) or nil
 	return {
@@ -310,19 +318,22 @@ local function arrowMods(ammoId: string)
 		speed = (d and tonumber(d.ammoSpeed)) or 0, -- speed multiplier; 0 = use bow speed as-is
 		drop = (d and tonumber(d.ammoDrop)) or 1, -- gravity multiplier (curve); >1 drops faster
 		range = (d and tonumber(d.ammoRange)) or 0, -- max studs; 0 = use bow/Config default
+		drag = (d and tonumber(d.ammoDrag)) or 0, -- quadratic drag in 1/stud; 0 = none
 	}
 end
 
 -- Step a gravity-affected projectile via short raycasts. Returns the first Humanoid hit, its model,
 -- the impact point, and a downsampled `path` of waypoints along the ARC (origin → impact) so the
 -- client can render the curving flight that the server actually computed (no client-side guessing).
+-- The flight itself is Ballistics.simulate.
 local function simulateArrow(
 	origin: Vector3,
 	dir: Vector3,
 	speed: number,
 	gravity: number,
 	maxRange: number,
-	ignore: { Instance }
+	ignore: { Instance },
+	drag: number?
 ): (Humanoid?, Model?, Vector3, { Vector3 })
 	local step = math.max(1, tonumber(CombatConfig.get().Bow.StepSize) or 4)
 
@@ -330,40 +341,38 @@ local function simulateArrow(
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = ignore
 
-	local path: { Vector3 } = { origin }
-	local waypointEvery = 10 -- studs between recorded visual waypoints
-	local lastRecord = 0
-	local pos = origin
-	local vel = dir.Unit * math.max(1, speed)
-	local g = Vector3.new(0, -gravity, 0)
-	local traveled = 0
-	while traveled < maxRange do
-		local dt = step / math.max(1, speed)
-		local nextPos = pos + vel * dt + 0.5 * g * dt * dt
-		vel = vel + g * dt
-		local seg = nextPos - pos
-		local result = Workspace:Raycast(pos, seg, params)
-		if result then
-			local model = result.Instance:FindFirstAncestorWhichIsA("Model")
-			local hum = model and model:FindFirstChildOfClass("Humanoid")
-			table.insert(path, result.Position)
-			return hum, model, result.Position, path
-		end
-		pos = nextPos
-		traveled += seg.Magnitude
-		if traveled - lastRecord >= waypointEvery then
-			table.insert(path, pos)
-			lastRecord = traveled
-		end
+	local function raycast(from: Vector3, segment: Vector3): RaycastResult?
+		return Workspace:Raycast(from, segment, params)
 	end
-	table.insert(path, pos)
-	return nil, nil, pos, path
+	local result, position, path =
+		Ballistics.simulate(raycast, origin, dir, speed, gravity, maxRange, step, drag)
+	local model = result and result.Instance:FindFirstAncestorWhichIsA("Model")
+	local hum = model and model:FindFirstChildOfClass("Humanoid")
+	return hum, model, position, path
 end
 
 -- BowState goes to the owner only: { state = "drawing" | "fired" | "rejected" | "cancelled", reason? }.
 local function sendBowState(player: Player, state: string, reason: string?)
 	if bowStateRemote then
 		bowStateRemote:FireClient(player, { state = state, reason = reason })
+	end
+end
+
+-- BowShot goes to the shooter and everyone near the start or the end of the flight, so that they can show it:
+-- { path, speed }. Display only: the hit is decided here and no client answers.
+local function broadcastShot(shooter: Player, path: { Vector3 }, speed: number)
+	local payload = ShotBroadcast.payload(path, speed)
+	if not payload or not bowShotRemote then
+		return
+	end
+	local candidates = {}
+	for _, player in Players:GetPlayers() do
+		local root = if isAlive(player) then playerRoot(player) else nil
+		table.insert(candidates, { player = player, position = root and root.Position })
+	end
+	local radius = ShotBroadcast.radius(CombatConfig.get().Bow.ShotBroadcastRadius)
+	for _, player in ShotBroadcast.recipients(candidates, payload.path, radius, shooter) do
+		bowShotRemote:FireClient(player, payload)
 	end
 end
 
@@ -520,7 +529,8 @@ end
 
 -- `targetPoint` is the world point the client's crosshair (camera-centre ray) is aimed at; the
 -- server recomputes the true fire direction from the bow's own origin, eliminating shoulder-camera
--- parallax and any client direction spoofing.
+-- parallax and any client direction spoofing. With Bow.AimCompensation it also raises the launch by the
+-- drop of the arc (Ballistics.solveLaunch), except for a point near the end of the range (HORIZON_FRACTION).
 local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 	-- A refused release always ends the draw and costs nothing: no ammo, no cooldown, no raycast.
 	local function refuse(reason: string)
@@ -615,19 +625,25 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 	local baseSpeed = tonumber(def.weaponProjectileSpeed) or tonumber(cfg.Bow.ProjectileSpeed) or 180
 	local speed = (mods.speed > 0 and baseSpeed * mods.speed or baseSpeed) * drawScale
 	local gravity = (tonumber(cfg.Bow.Gravity) or 80) * mods.drop
-	local maxRange = (mods.range > 0 and mods.range)
-		or tonumber(def.weaponMaxRange)
-		or tonumber(cfg.Bow.MaxRange)
-		or 300
+	-- The range the client aims with; it does not know the ammo's own range.
+	local clientRange = tonumber(def.weaponMaxRange) or tonumber(cfg.Bow.MaxRange) or 300
+	local maxRange = (mods.range > 0 and mods.range) or clientRange
 	local damage = (tonumber(def.weaponDamage) or 10) * mods.damage * drawScale
 
 	local origin = aroot.Position + Vector3.new(0, 1.5, 0)
 	local dir = targetPoint - origin
 	if dir.Magnitude < 0.01 then
 		dir = aroot.CFrame.LookVector
+	elseif cfg.Bow.AimCompensation == true and dir.Magnitude < HORIZON_FRACTION * clientRange then
+		-- Raise the launch so that the arc passes through the aim point. Same speed and gravity as the flight
+		-- below; drag is not compensated. The ammo is already spent, so a bad solve keeps the direct direction.
+		local solved, status = Ballistics.solveLaunch(origin, targetPoint, speed, gravity)
+		if status ~= "degenerate" then
+			dir = solved
+		end
 	end
 	local hum, model, _hitPos, path =
-		simulateArrow(origin, dir.Unit, speed, gravity, maxRange, { player.Character :: any })
+		simulateArrow(origin, dir.Unit, speed, gravity, maxRange, { player.Character :: any }, mods.drag)
 
 	local hit = false
 	if hum and model and hum.Health > 0 then
@@ -639,14 +655,15 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 			hit = true
 		end
 	end
-	-- `path` is the arc (origin → impact) so the client renders the curving flight, not a straight line.
+	broadcastShot(player, path, speed)
+	-- `path` is the arc (origin → impact); BowShot above is what clients render, this one is the shooter's result.
 	fireResult(player, { ok = true, source = "bow", hit = hit, path = path })
 end
 
 -- Boot options: `options.bow == true` (strict boolean; "true", 1 and absent all stay closed) is the
--- only way to create the BowDraw / BowRelease / BowState remotes and listen on the first two (SC-03: no
--- unused client-fireable bow handlers). Melee (CombatSwing) and CombatResult are always registered. The
--- first call wins: a later start() returns early and never enables the bow path afterwards.
+-- only way to create the BowDraw / BowRelease / BowState / BowShot remotes and listen on the first two (SC-03: no
+-- unused client-fireable bow handlers; BowState and BowShot are server to client only).
+-- Melee (CombatSwing) and CombatResult are always registered. The first call wins: a later start() returns early and never enables the bow path afterwards.
 -- Bow only, both optional: `options.owns(player, itemId) -> boolean` = the inventory ledger check (must not
 -- yield; default Inventory.has; an error or anything but true refuses), `options.serverNow() -> number` =
 -- clock of the replicated draw attribute.
@@ -672,6 +689,7 @@ function Combat.start(options: { [string]: any }?)
 			serverNow = options.serverNow
 		end
 		bowStateRemote = Remotes.event("BowState")
+		bowShotRemote = Remotes.event("BowShot")
 		Remotes.event("BowDraw").OnServerEvent:Connect(function(player)
 			onBowDraw(player)
 		end)

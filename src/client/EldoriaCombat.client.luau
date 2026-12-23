@@ -26,6 +26,8 @@ end
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local MeleeAnimations = require(ReplicatedStorage.Eldoria.MeleeAnimations)
+local MeleePathReport = require(ReplicatedStorage.Eldoria.MeleePathReport)
+local MeleePoseData = require(ReplicatedStorage.Eldoria.MeleePoseData)
 local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
 local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 -- The sibling ModuleScript may not exist yet when this script starts (load-order race seen in the
@@ -51,6 +53,27 @@ end
 local player = Players.LocalPlayer
 local wired = setmetatable({}, { __mode = "k" }) -- [tool] = true
 local animators = setmetatable({}, { __mode = "k" }) -- [character] = MeleeAnimator
+local pathState = setmetatable({}, { __mode = "k" }) -- [character] = last logged swing path category
+
+-- Swing path log (docs/MELEE-ANIMATION.md): the fallbacks that bypass MeleeAnimator's own report. One line per
+-- character, again only when the category changes. An animator that already reported this click is not repeated.
+local function reportDefaultSlash(tool, weaponType, animator)
+	if animator and animator.reported then
+		return
+	end
+	local reason = if MeleeAnimator == nil then "no-animator-module" else "swing-false"
+	local character = player.Character
+	local category = MeleePathReport.category(reason)
+	if character and MeleePathReport.shouldLog(pathState, character, category) then
+		print(MeleePathReport.describe({
+			category = category,
+			weaponType = weaponType,
+			poseRev = MeleePoseData.POSE_REV,
+			visual = tool:GetAttribute("EldoriaVisualStatus"),
+			gripPitch = MeleePathReport.gripPitch(tool.Grip),
+		}))
+	end
+end
 
 -- Swing animation: the default Animate script plays "toolslash" when a toolanim
 -- StringValue appears on the Tool (client-local presentation only).
@@ -109,6 +132,7 @@ local function wireTool(tool)
 		if animator and animator:swing(tool, animationType, cooldown) then
 			return
 		end
+		reportDefaultSlash(tool, animationType, animator)
 		playDefaultSlash(tool)
 		if animator then
 			animator:recordSend(cooldown) -- server cooldown is per player across all tools

@@ -22,7 +22,7 @@
 	  maxBags                                                GroundBagCore.MAX_BAGS
 	  isAlive(player) -> boolean
 	  position(player) -> position?                          server-side root position only
-	  destroyTools(player, itemId)                           removes materialized Tools of itemId
+	  destroyTools(player, itemId)                           the Tools follow what is still worn
 	  ledgerCount(player, itemId) -> number                  units of itemId still owned
 	  known(itemId) -> boolean                               item catalog check
 	  send(player, message)                                  server -> client message

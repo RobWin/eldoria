@@ -61,6 +61,7 @@ export type ScDef = {
 	ammoDrop: number?,
 	ammoSpeed: number?,
 	ammoRange: number?,
+	ammoDrag: number?,
 }
 export type WeaponFields = {
 	weaponKind: string,
@@ -79,6 +80,7 @@ export type AmmoFields = {
 	ammoDrop: number,
 	ammoSpeed: number?,
 	ammoRange: number?,
+	ammoDrag: number?,
 }
 export type Slot = { slot: number, itemId: string, qty: number }
 export type Overflow = { itemId: string, qty: number, reason: string }
@@ -143,6 +145,9 @@ Adapter.BOW_MAX_DAMAGE = 1000
 Adapter.BOW_MAX_DRAW_TIME = 10
 Adapter.BOW_MAX_PROJECTILE_SPEED = 1000
 Adapter.AMMO_MAX_MODIFIER = 1000
+-- Quadratic drag in 1/stud. The step cap of the vendor Ballistics module is derived from this bound and from
+-- BOW_MAX_RANGE: change them together.
+Adapter.AMMO_MAX_DRAG = 0.01
 
 local function isPositive(n: any): boolean
 	return type(n) == "number" and n == n and n > 0 and n ~= math.huge
@@ -157,9 +162,14 @@ local function isOptionalModifier(n: any): boolean
 	return n == nil or n == 0 or isBounded(n, Adapter.AMMO_MAX_MODIFIER)
 end
 
+-- Optional ammo drag: absent or a number from 0 (none) to AMMO_MAX_DRAG. NaN fails both comparisons.
+local function isOptionalDrag(n: any): boolean
+	return n == nil or (type(n) == "number" and n >= 0 and n <= Adapter.AMMO_MAX_DRAG)
+end
+
 -- ItemData Type "Ammo" def -> the ammo modifiers Combat.arrowMods reads, or nil plus a reason. STRICT:
 -- ammoDamage and ammoDrop must be finite, > 0 and <= AMMO_MAX_MODIFIER; ammoSpeed and ammoRange may be absent or 0. ammoRange is
--- clamped because the vendor uses it INSTEAD of the bow's own (clamped) range. Pure.
+-- clamped because the vendor uses it INSTEAD of the bow's own (clamped) range. ammoDrag may be absent. Pure.
 function Adapter.ammoFields(def: EldoriaDef?): (AmmoFields?, string?)
 	if type(def) ~= "table" or def.Type ~= "Ammo" then
 		return nil, "not-ammo"
@@ -176,11 +186,15 @@ function Adapter.ammoFields(def: EldoriaDef?): (AmmoFields?, string?)
 	if not isOptionalModifier(def.ammoRange) then
 		return nil, "invalid-ammo-range"
 	end
+	if not isOptionalDrag(def.ammoDrag) then
+		return nil, "invalid-ammo-drag"
+	end
 	return {
 		ammoDamage = def.ammoDamage,
 		ammoDrop = def.ammoDrop,
 		ammoSpeed = def.ammoSpeed,
 		ammoRange = if def.ammoRange ~= nil then math.min(def.ammoRange, Adapter.BOW_MAX_RANGE) else nil,
+		ammoDrag = def.ammoDrag,
 	},
 		nil
 end
@@ -342,6 +356,8 @@ Adapter.DISABLED_INVENTORY_REMOTES = {
 
 -- Starter kit tools granted when a player commits to a race (EldoriaServer).
 Adapter.STARTER_TOOLS = { "OldSword", "StoneAxe", "StonePickaxe" }
+-- Hand slots the kit is put on in; the pickaxe stays in the grid (one tool slot).
+Adapter.STARTER_SLOTS = { weapon1 = "OldSword", tool = "StoneAxe" }
 
 -- Starter-kit top-up: for each tool, the amount missing to reach quantity 1 in `held`
 -- (an itemId -> count projection). Invalid or missing counts count as 0. Tools already held
@@ -595,6 +611,7 @@ function Adapter.toItemDefs(items: { [any]: EldoriaDef }): ({ ScDef }, { Quarant
 				scDef.ammoDrop = ammo.ammoDrop
 				scDef.ammoSpeed = ammo.ammoSpeed
 				scDef.ammoRange = ammo.ammoRange
+				scDef.ammoDrag = ammo.ammoDrag
 			end
 		end
 		if reason ~= nil then
