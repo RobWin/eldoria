@@ -2689,6 +2689,28 @@ for _, case in ipairs(require("./shared/SoundCases")) do
 	table.insert(suites, { case = case, subject = soundSubject })
 end
 
+-- Eldoria tools (Studio plugin core, tools/studio/eldoria-tools): every tests/studio-tools/*.test.luau is its own Lune
+-- script (support.luau holds the shared fakes); a non-zero exit code is a failure. Files from other modules are picked up
+-- automatically.
+local studioTests = {}
+for _, file in ipairs(fs.readDir("tests/studio-tools")) do
+	if string.match(file, "%.test%.luau$") then
+		table.insert(studioTests, file)
+	end
+end
+table.sort(studioTests)
+for _, file in ipairs(studioTests) do
+	table.insert(suites, {
+		case = {
+			name = "studio-tools/" .. file,
+			run = function()
+				local result = process.exec("lune", { "run", "tests/studio-tools/" .. file })
+				assert(result.ok, result.stdout .. result.stderr)
+			end,
+		},
+	})
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case
