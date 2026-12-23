@@ -1131,6 +1131,10 @@ local function makeEnemy(config, position)
 			return
 		end
 		looted = true
+		-- Hold the corpse in place so the client death topple plays on a stationary root.
+		root.Anchored = true
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
 		-- Grant loot to the last damager
 		local killerId = model:GetAttribute("LastDamagerUserId")
 		local killer = killerId and Players:GetPlayerByUserId(killerId)
