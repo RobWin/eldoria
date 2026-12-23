@@ -65,19 +65,68 @@ MeleeAnimations.weapons = {
 			{ animationId = "", hitDelay = 0.12, duration = 0.45, procedural = true },
 		},
 	},
+	-- Two-handed variants (left hand on the haft), picked by typeFor for items with twoHanded. Same step count, hitDelay,
+	-- duration and resetAfter as the base type (tested): only the pose data differs.
+	axe2h = {
+		resetAfter = 1.2,
+		steps = {
+			{ animationId = "", hitDelay = 0.15, duration = 0.55, procedural = true },
+			{ animationId = "", hitDelay = 0.15, duration = 0.55, procedural = true },
+		},
+	},
+	spear2h = {
+		resetAfter = 1.2,
+		steps = {
+			{ animationId = "", hitDelay = 0.13, duration = 0.5, procedural = true },
+			{ animationId = "", hitDelay = 0.1, duration = 0.42, procedural = true },
+			{ animationId = "", hitDelay = 0.15, duration = 0.55, procedural = true },
+		},
+	},
+	hammer2h = {
+		resetAfter = 1.3,
+		steps = {
+			{ animationId = "", hitDelay = 0.15, duration = 0.58, procedural = true },
+			{ animationId = "", hitDelay = 0.15, duration = 0.58, procedural = true },
+		},
+	},
+	sword2h = {
+		resetAfter = 1.2,
+		steps = {
+			{ animationId = "", hitDelay = 0.12, duration = 0.5, procedural = true },
+			{ animationId = "", hitDelay = 0.1, duration = 0.5, procedural = true },
+			{ animationId = "", hitDelay = 0.15, duration = 0.55, procedural = true },
+		},
+	},
 } :: { [string]: Weapon }
+
+-- Base weaponType -> the variant a two-handed item plays. Types without an entry (bow, crossbow, dagger) have none. The
+-- held grip stays the one of the base type (WeaponGrips.byType).
+MeleeAnimations.twoHandedType = {
+	axe = "axe2h",
+	hammer = "hammer2h",
+	spear = "spear2h",
+	sword = "sword2h",
+} :: { [string]: string }
 
 -- Per-item animation alias keyed by item id: plays another weaponType's steps (presentation only; server damage,
 -- range and cooldown never read it). Empty today.
 MeleeAnimations.itemAnimationType = {} :: { [string]: string }
 
--- The weaponType whose steps an item plays: its alias when that names a known weapon, else weaponType unchanged.
--- `overrides` replaces itemAnimationType (tests).
-function MeleeAnimations.typeFor(weaponType: string?, itemId: any, overrides: { [string]: any }?): string?
+-- The weaponType whose steps an item plays: its alias when that names a known weapon, else the two-handed variant when
+-- `twoHanded` is true and the type has one, else weaponType unchanged. `overrides` replaces itemAnimationType (tests).
+function MeleeAnimations.typeFor(
+	weaponType: string?,
+	itemId: any,
+	twoHanded: any,
+	overrides: { [string]: any }?
+): string?
 	local source: { [string]: any } = overrides or MeleeAnimations.itemAnimationType
 	local alias = if type(itemId) == "string" then source[itemId] else nil
 	if type(alias) == "string" and MeleeAnimations.weapons[alias] ~= nil then
 		return alias
+	end
+	if twoHanded == true and weaponType ~= nil then
+		return MeleeAnimations.twoHandedType[weaponType] or weaponType
 	end
 	return weaponType
 end

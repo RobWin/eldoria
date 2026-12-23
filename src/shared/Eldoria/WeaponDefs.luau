@@ -25,8 +25,8 @@
 	  hands            1 for every sword and axe except SwordOrcSlab, AxeOrcWar and AxeDwarfBearded (2: the existing
 	                   twoHanded path, as HammerDwarfGreathammer). SwordHumanBastard, SwordElfLeafBlade and
 	                   SwordUndeadGrave (spec: oneAndHalf) are hand-and-a-half models and count as one-handed: there is
-	                   no such class. The animation stays one-handed (EquipmentCore reads only twoHanded) and no real
-	                   two-hand sword or axe pose exists: clearance of the three two-handers is UNVERIFIED.
+	                   no such class. hands = 2 also selects the two-handed swing (MeleeAnimations.typeFor: axe2h, hammer2h,
+	                   spear2h, sword2h; left hand on the haft). Those poses are checked offline only, not in Studio.
 ]]
 
 export type Vec3 = { x: number, y: number, z: number }

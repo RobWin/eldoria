@@ -190,6 +190,7 @@ for _, case in ipairs(require("./shared/WeaponGripCases")) do
 			defs = weaponDefs,
 			ranged = rangedPose,
 			parts = rangedParts,
+			animations = meleePoseSubject.animations,
 			read = fs.readFile,
 		},
 	})
