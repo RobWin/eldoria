@@ -61,13 +61,13 @@ For multiplayer/E2E use StudioTestService with an isolated place and synthetic p
 
 An end-to-end run of the real client and server in an offline scratch place. CI only generates and builds the place; the run itself needs Roblox Studio.
 
-1. `lune run scripts/build-smoke-project.luau` writes `smoke.project.json` (git-ignored): `default.project.json` plus the remotes, asset folders, floor and spawn that otherwise exist only in Studio, plus the scripts in `tools/studio/smoke/`.
+1. `lune run scripts/build-smoke-project.luau` writes `smoke.project.json` (git-ignored): `default.project.json` plus the remotes, asset folders, floor and spawn that otherwise exist only in Studio, plus the scripts in `tools/studio/smoke/`. It leaves out `src/server/EldoriaBowTestKit.server.luau`, which would fill the backpack and make the item grants fail as full.
 2. `rojo build smoke.project.json --output builds/smoke.rbxl`
 3. Open `builds/smoke.rbxl` in Studio. Never publish it: the scripts refuse to run unless `PlaceId` and `GameId` are 0. Do not connect Rojo live sync.
 4. Press **Play** (one player, viewport about 1200 x 700 or larger) and leave mouse and keyboard alone. A run takes about a minute or two.
 5. Read the output: `[SMOKE] PASS <name>` or `[SMOKE] FAIL <name>: <why>` per check, then `[SMOKE] SUMMARY pass=N fail=M expected=E`. The run is good only with `fail=0` and `pass=E`; a missing summary is a failure. A failed step can make later steps fail, so start with the first one.
 
-Steps: profile ready, race chosen by a click on the card, starter kit, granted test items, inventory and equipment panel with B, helm, chest armor and weapon equipped by double-click and taken off again (server state and stats text), no health refill, a heal with G interrupted by damage, a completed heal, and no script errors on client or server (warnings are not counted). The input comes from `UserInputService:CreateVirtualInput()`. The server half only grants items, sets health and reads state. When a step is added, change `EXPECTED_CHECKS` in `SmokeConfig.luau`.
+Steps: profile ready, race chosen by a click on the card, starter sword and axe worn and the pickaxe in the grid, granted test items, inventory and equipment panel with B, helm, chest armor and a weapon worn by double-click, the worn sword drawn and put away with the hotbar, armor taken off again (server state and stats text), no health refill, a heal with G interrupted by damage, a completed heal, and no script errors on client or server (warnings are not counted). The input comes from `UserInputService:CreateVirtualInput()`. The server half only grants items, sets health and reads state. When a step is added, change `EXPECTED_CHECKS` in `SmokeConfig.luau`.
 
 Not covered: a real server and its latency, saved data, teleport and hub or realm roles, MemoryStore, extraction, combat physics and enemies (the place has no Terrain, so none spawn), several players, touch and gamepad, how things look, and whether another window covers a clicked control.
 
