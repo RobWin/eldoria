@@ -6,7 +6,7 @@
 --
 --   cast     (windup)  : a core ball grows with overshoot, motes are sucked in, two counter-rotating rune rings turn
 --                        (on the ground when the caller passes context.groundY, else as sigils at the muzzle), light ramps.
---   release            : short flash and recoil burst (and a small recoil shake near the caster).
+--   release            : short flash and recoil burst (no camera shake).
 --   flight             : long lance (core, shell, head, halo), dense flame, two spiralling ribbons, embers with drag,
 --                        thin smoke wake, moving light.
 --   impact   (burst)   : 2-3 frame flash, expanding shells, shockwave ring, stretched sparks, ballistic debris, fire that
@@ -316,7 +316,7 @@ function SpellFxEmber.rig(b: any, d: any)
 		if flash ~= nil then
 			local u = since / tl.hotFlash
 			if u < 1 then
-				Core.placeOrb(entry, flash, goal, Core.lerp(9, 15, u), Core.lerp(0, 0.5, u))
+				Core.placeOrb(entry, flash, goal, Core.lerp(6, 10, u), Core.lerp(0.45, 0.85, u))
 			else
 				flash.Transparency = 1
 			end
@@ -327,8 +327,8 @@ function SpellFxEmber.rig(b: any, d: any)
 				entry,
 				shellInner,
 				goal,
-				Core.lerp(2.5, 15, Layout.easeOutCubic(u1)),
-				Core.lerp(0.15, 1, u1 * u1)
+				Core.lerp(2, 7, Layout.easeOutCubic(u1)),
+				Core.lerp(0.78, 1, u1)
 			)
 		else
 			shellInner.Transparency = 1
@@ -339,8 +339,8 @@ function SpellFxEmber.rig(b: any, d: any)
 				entry,
 				shellOuter,
 				goal,
-				Core.lerp(3.5, 26, Layout.easeOutCubic(u2)),
-				Core.lerp(0.4, 1, u2)
+				Core.lerp(2.5, 10, Layout.easeOutCubic(u2)),
+				Core.lerp(0.88, 1, u2)
 			)
 		else
 			shellOuter.Transparency = 1
@@ -348,9 +348,9 @@ function SpellFxEmber.rig(b: any, d: any)
 		local u3 = math.clamp(since / tl.shockwave, 0, 1)
 		if u3 < 1 then
 			Core.setRingRadius(shock, Core.lerp(sr.radius0, sr.radius1, Layout.easeOutCubic(u3)))
-			Core.setRingTransparency(shock, Core.lerp(0.05, 1, u3 ^ 1.5))
+			Core.setRingTransparency(shock, Core.lerp(0.1, 1, u3 ^ 0.6))
 			for _, beam in ipairs(shock.beams) do
-				local w = sr.width * (1 - 0.8 * u3)
+				local w = sr.width * (1 - 0.6 * u3)
 				beam.Width0, beam.Width1 = w, w
 			end
 		else
@@ -418,10 +418,6 @@ function SpellFxEmber.rig(b: any, d: any)
 				setRate(cast, 0)
 				setRate(flameOn, 1)
 				emitAll(released)
-				if not calm then
-					local s = EmberDefs.shake.recoil
-					ScreenFx.shake(key, s.peak, s.duration, from, s.near, s.far)
-				end
 			end
 			local elapsed = age - d.windup
 			local at =

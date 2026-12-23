@@ -28,6 +28,7 @@ function SpellFxWorld.new(s: any): any
 		destroyedWrites = 0,
 		created = {} :: { [string]: number }, -- instances created per Name (also destroyed ones)
 		emitted = 0,
+		bursts = {} :: { { at: number, count: number, life: number, emitter: any } }, -- every Emit call
 		modules = {} :: { [string]: any },
 	}
 	local data: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
@@ -119,8 +120,10 @@ function SpellFxWorld.new(s: any): any
 		end
 		return nil
 	end
-	function methods.Emit(_self: any, count: number)
+	function methods.Emit(self: any, count: number)
 		world.emitted += count
+		local life = if self.Lifetime ~= nil then self.Lifetime.Max else 0
+		table.insert(world.bursts, { at = clock.read(), count = count, life = life, emitter = self })
 	end
 
 	local function newInstance(class: string, fixture: boolean?): any
@@ -294,6 +297,7 @@ function SpellFxWorld.new(s: any): any
 	world.lighting = lighting
 	world.Vector3 = roblox.Vector3
 	world.CFrame = roblox.CFrame
+	world.Color3 = roblox.Color3
 
 	-- Test helpers ---------------------------------------------------------------------------------------------------
 
@@ -337,6 +341,27 @@ function SpellFxWorld.new(s: any): any
 			end
 		end
 		return n
+	end
+
+	-- Upper bound of the particles alive now: every live emitter's Rate * longest life plus the bursts still within their
+	-- life (a model of the engine, not a measurement: nothing is rendered here).
+	function world.particleBound(): number
+		local sum = 0
+		local folder = world.folder()
+		if folder ~= nil then
+			for _, inst in ipairs(folder:GetDescendants()) do
+				if inst.ClassName == "ParticleEmitter" then
+					sum += inst.Rate * inst.Lifetime.Max
+				end
+			end
+		end
+		local now = clock.read()
+		for _, burst in ipairs(world.bursts) do
+			if burst.at + burst.life > now and burst.emitter.Parent ~= nil then
+				sum += burst.count
+			end
+		end
+		return sum
 	end
 
 	function world.folder(): any

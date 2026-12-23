@@ -83,6 +83,8 @@ SpellFxDefs.flight = { speed = 60, maxRange = 150, minTime = 0.05, maxTime = 4 }
 -- Effects that were evicted from the budget but still owe an arrival (a projectile onArrive) keep only their timing
 -- ("virtual"); at most this many exist at once, the oldest one arrives early when the cap is exceeded.
 SpellFxDefs.virtualCap = 16
+-- Active upper bound (rate * longest life + bursts) of all legacy effects together; SpellFxCore scales a new one to fit.
+SpellFxDefs.maxLegacyParticles = 1500
 -- Aura radius in studs (the ring sits on the radius); refRadius is the size the emitter rates are written for.
 SpellFxDefs.area = { defaultRadius = 8, minRadius = 2, maxRadius = 30, refRadius = 8 }
 
@@ -685,6 +687,9 @@ function SpellFxDefs.validate(defs: any?): { string }
 		or area.refRadius <= 0
 	then
 		table.insert(problems, "area is invalid")
+	end
+	if not finite(d.maxLegacyParticles) or d.maxLegacyParticles < 1 or d.maxLegacyParticles > 5000 then
+		table.insert(problems, "maxLegacyParticles must be in 1..5000")
 	end
 	if not finite(d.virtualCap) or d.virtualCap < 1 or d.virtualCap > 64 then
 		table.insert(problems, "virtualCap must be in 1..64")

@@ -32,6 +32,7 @@ export type Entry = {
 	group: string, -- "legacy" | "spell"
 	owner: any,
 	cost: number,
+	particles: number, -- legacy group only: upper bound of the particles this entry can have alive (rate * life + bursts)
 	startedAt: number,
 	expiresAt: number,
 	fade: number, -- seconds the particles, trails and lights linger after release
@@ -371,6 +372,7 @@ function Core.newEntry(kind: string, position: Vector3, options: EntryOptions?):
 		group = o.group or "legacy",
 		owner = o.owner,
 		cost = o.cost or 0,
+		particles = 0,
 		startedAt = now,
 		expiresAt = now + duration,
 		fade = o.fade or (if legacy ~= nil then legacy.fade else 2.4),
@@ -417,6 +419,11 @@ function Core.register(entry: Entry, immediate: boolean?): Handle
 			return not entry.removed
 		end,
 	}
+end
+
+-- The registered entries (a copy; for tests and diagnostics).
+function Core.activeEntries(): { Entry }
+	return table.clone(active)
 end
 
 function Core.activeCount(): number
@@ -668,6 +675,17 @@ function Core.addPart(entry: Entry, name: string, cframe: CFrame, size: Vector3)
 end
 local addPart = Core.addPart
 
+-- Active particle bound of every legacy entry that still owns instances (released ones count until destroyed).
+function Core.legacyParticles(except: Entry?): number
+	local sum = 0
+	for _, other in ipairs(active) do
+		if other.group == "legacy" and not other.removed and other ~= except then
+			sum += other.particles
+		end
+	end
+	return sum
+end
+
 function Core.addEmitter(
 	entry: Entry,
 	name: string,
@@ -678,6 +696,25 @@ function Core.addEmitter(
 	sizeScale: number,
 	textures: { [string]: string }? -- sprite keys of the spec; default SpellFxDefs.textures
 ): ParticleEmitter
+	-- Legacy effects share a total of Defs.maxLegacyParticles: the rate and burst of a new emitter are scaled so that the
+	-- active upper bound (rate * longest life + burst, summed) never exceeds it. A burst that scales to 0 is not emitted.
+	local burstCount = if spec.burst ~= nil and spec.burst > 0
+		then math.floor(spec.burst * burstScale + 0.5)
+		else 0
+	if entry.group == "legacy" then
+		local life = spec.lifetime.max
+		local wanted = (spec.rate or 0) * rateScale * life + burstCount
+		local room = math.max(0, Defs.maxLegacyParticles - Core.legacyParticles(entry) - entry.particles)
+		if wanted > room then
+			local factor = if wanted > 0 then room / wanted else 0
+			rateScale *= factor
+			burstCount = math.floor(burstCount * factor)
+			wanted = (spec.rate or 0) * rateScale * life + burstCount
+		end
+		entry.particles += wanted
+	elseif spec.burst ~= nil and spec.burst > 0 then
+		burstCount = math.max(1, burstCount) -- spell group: one accepted burst always shows; bounded by 62 * cost
+	end
 	local emitter = FxCommon.newEmitter(name, spec, textures or Defs.textures, rateScale, parent)
 	if sizeScale ~= 1 then
 		emitter.Size = NumberSequence.new(spec.size0 * sizeScale, spec.size1 * sizeScale)
@@ -702,8 +739,8 @@ function Core.addEmitter(
 	elseif spec.shapeStyle == "Volume" then
 		emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
 	end
-	if spec.burst ~= nil and spec.burst > 0 then
-		emitter:Emit(math.max(1, math.floor(spec.burst * burstScale + 0.5)))
+	if burstCount > 0 then
+		emitter:Emit(burstCount)
 	end
 	table.insert(entry.toggles, emitter)
 	return emitter

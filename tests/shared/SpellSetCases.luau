@@ -1158,4 +1158,144 @@ add("spells: ground layers are lifted once and the set plays with feet-anchored 
 	end
 end)
 
+-- Particle caps (active-only upper bound: rate * longest life + bursts alive; the fake world models it, see SpellFxWorld) ----
+
+-- Context of one spell with its largest radius.
+local function maxRadiusContext(w: any, s: any, id: string): any
+	local ctx = contextFor(w, id)
+	local maxRadius = s.catalog.spells[id].params.maxRadius
+	if maxRadius ~= nil then
+		ctx.radius = maxRadius
+	end
+	return ctx
+end
+
+-- Plays one spell to its end (handle gone), returns the highest bound seen.
+local function peakBound(w: any, handle: any, limit: number): number
+	local peak = w.particleBound()
+	local passed = 0
+	while passed < limit do
+		w.step(1 / 30)
+		passed += 1 / 30
+		peak = math.max(peak, w.particleBound())
+		if not handle.isActive() then
+			break
+		end
+	end
+	return peak
+end
+
+add("particle caps: every spell stays within 62 x its budget cost at its largest radius", function(s)
+	local per = s.catalog.limits.particlesPerCost
+	expect(per == 62, "62 particles per cost point")
+	expect(s.catalog.spells.ember_lance.budget.cost * per == 496, "ember_lance: 496")
+	for _, reduced in ipairs({ false, true }) do
+		for _, id in ipairs(s.catalog.IDS) do
+			local w = s.makeWorld()
+			w.gui.ReducedMotionEnabled = reduced
+			local cost = s.catalog.spells[id].budget.cost
+			local handle = w.Spells.playSpell(id, maxRadiusContext(w, s, id))
+			local peak = peakBound(w, handle, 30)
+			expect(peak <= per * cost, id .. ": " .. peak .. " particles above " .. per * cost)
+			w.Spells.stopAll()
+			expectClean(w, id)
+		end
+	end
+end)
+
+add("particle caps: all slots full at the largest radius stay within 62 x the total cost", function(s)
+	local w = s.makeWorld()
+	local per, total = s.catalog.limits.particlesPerCost, s.catalog.limits.maxTotalCost
+	local owner = 10
+	for _, id in ipairs(s.catalog.IDS) do
+		owner += 1
+		local ctx = maxRadiusContext(w, s, id)
+		ctx.owner = owner
+		w.Spells.playSpell(id, ctx)
+	end
+	local peak = 0
+	for _ = 1, 600 do
+		w.step(1 / 30)
+		local used = 0
+		for _, entry in ipairs(w.Core.activeEntries()) do
+			if entry.group == "spell" and not entry.virtual then
+				used += entry.cost
+			end
+		end
+		expect(used <= total, "the spell cost stays within the budget (" .. used .. ")")
+		peak = math.max(peak, w.particleBound())
+		expect(w.particleBound() <= per * total, "bound " .. w.particleBound() .. " above " .. per * total)
+	end
+	expect(peak > 0, "particles were emitted")
+	w.Spells.stopAll()
+	expectClean(w, "all slots")
+end)
+
+-- Plays every legacy effect up to its budget (charge 2, projectile 8, impact 10, aura 3), all at once.
+local function fillLegacy(w: any)
+	local V = w.Vector3
+	for i = 1, 3 do
+		w.SpellFx.playCharge(V.new(i, 5, -20), "fire")
+	end
+	for i = 1, 9 do
+		w.SpellFx.playProjectile(V.new(i, 5, -20), V.new(i, 5, -50), "storm", nil)
+	end
+	for i = 1, 11 do
+		w.SpellFx.playImpact(V.new(-i, 1, -30), "frost")
+	end
+	for i = 1, 4 do
+		w.SpellFx.playAura(V.new(i * 4, 0, -30), 14, "nature")
+	end
+end
+
+add(
+	"particle caps: the legacy effects together never exceed 1500 and the spells stay out of that account",
+	function(s)
+		expect(s.defs.maxLegacyParticles == 1500, "1500")
+		local free = s.makeWorld()
+		free.Defs.maxLegacyParticles = 1e9
+		fillLegacy(free)
+		local unbounded = 0
+		for _ = 1, 150 do
+			free.step(1 / 30)
+			unbounded = math.max(unbounded, free.particleBound())
+		end
+		free.SpellFx.stopAll()
+		expect(unbounded > 1500, "without the account the legacy effects exceed 1500 (" .. unbounded .. ")")
+		local w = s.makeWorld()
+		fillLegacy(w)
+		local peak = 0
+		for _ = 1, 150 do
+			w.step(1 / 30)
+			peak = math.max(peak, w.particleBound())
+			expect(w.Core.legacyParticles() <= 1500, "the account is " .. w.Core.legacyParticles())
+			expect(w.particleBound() <= 1500, "bound " .. w.particleBound())
+		end
+		expect(peak > 1000, "the cap leaves most of the effects (" .. peak .. ")")
+		w.SpellFx.stopAll()
+		expectClean(w, "legacy cap")
+		local v = s.makeWorld()
+		local V = v.Vector3
+		v.Spells.playSpell("ember_lance", { from = V.new(0, 5, -30), to = V.new(0, 5, -70) })
+		v.run(1)
+		expect(v.Core.legacyParticles() == 0, "a spell entry never counts as legacy")
+		v.Spells.stopAll()
+		expectClean(v, "spell not legacy")
+	end
+)
+
+add("particle caps: at zero legacy budget a burst is skipped, not forced to one particle", function(s)
+	local w = s.makeWorld()
+	w.Defs.maxLegacyParticles = 1
+	w.SpellFx.playImpact(w.Vector3.new(0, 1, -30), "fire")
+	local first = w.emitted
+	expect(first <= 1 and w.particleBound() <= 1, "the first fits the one-particle account")
+	w.SpellFx.playImpact(w.Vector3.new(5, 1, -30), "fire")
+	w.SpellFx.playCharge(w.Vector3.new(0, 5, -20), "fire")
+	expect(w.emitted == first, "no further burst was emitted (" .. w.emitted .. ")")
+	expect(w.particleBound() <= 1, "bound " .. w.particleBound())
+	w.SpellFx.stopAll()
+	expectClean(w, "zero budget")
+end)
+
 return cases

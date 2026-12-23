@@ -240,7 +240,7 @@ local function selfHitScreenFx(intensity: number)
 	fx.vignetteIntensity = intensity
 	-- The camera shake belongs to the shared ScreenFx owner (one render step after the camera scripts, strongest wins).
 	fx.shakePeak = CONFIG.SHAKE_MIN_PEAK + (CONFIG.SHAKE_MAX_PEAK - CONFIG.SHAKE_MIN_PEAK) * intensity
-	ScreenFx.shake(SHAKE_KEY, fx.shakePeak, CONFIG.SHAKE_DURATION, nil, 0, 0)
+	ScreenFx.shake(SHAKE_KEY, fx.shakePeak, CONFIG.SHAKE_DURATION, nil, 0, 0, true)
 	if not fx.bound then
 		fx.bound = true
 		RunService:BindToRenderStep(RENDER_NAME, Enum.RenderPriority.Camera.Value + 1, onRender)

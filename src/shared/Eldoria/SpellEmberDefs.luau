@@ -55,9 +55,9 @@ EmberDefs.limits = {
 -- Seconds after the impact.
 EmberDefs.timeline = {
 	hotFlash = 0.1,
-	shellInner = 0.4,
-	shellOuter = 0.65,
-	shockwave = 0.8,
+	shellInner = 0.2, -- the sphere shells are only a faint, small glow; the particles carry the burst
+	shellOuter = 0.28,
+	shockwave = 0.5,
 	debrisMax = 1.7,
 	lingerFire = 1.0,
 	smokeColumn = 1.5,
@@ -68,8 +68,7 @@ EmberDefs.timeline = {
 
 -- Camera shake (studs, seconds) and the warm colour pulse. near/far in studs from the effect to the camera.
 EmberDefs.shake = {
-	impact = { peak = 1.0, duration = 0.5, near = 25, far = 110 },
-	recoil = { peak = 0.2, duration = 0.18, near = 8, far = 30 },
+	impact = { peak = 1.0, duration = 0.5, near = 25, far = 110 }, -- the only shake of the lance (no recoil shake)
 }
 EmberDefs.colour = {
 	tint = { r = 1.0, g = 0.8, b = 0.6 },
@@ -618,7 +617,7 @@ function EmberDefs.build(pal: { [string]: Rgb }): any
 			color0 = WHITE,
 			color1 = deep,
 		},
-		shockRing = { radius0 = 1, radius1 = 32, width = 1.2, color0 = core, color1 = glow },
+		shockRing = { radius0 = 1, radius1 = 20, width = 2.6, color0 = core, color1 = glow },
 		shellColours = { inner = WHITE, outer = glow, flash = WHITE },
 		debris = {
 			count = 8,

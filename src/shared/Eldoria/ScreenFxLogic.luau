@@ -17,6 +17,14 @@ export type Request = {
 
 local ScreenFxLogic = {}
 
+-- A spell request whose strength at the camera starts below this takes no slot (shake in studs, pulse 0..1).
+ScreenFxLogic.MIN_SHAKE = 0.05
+ScreenFxLogic.MIN_PULSE = 0.04
+-- Spell requests: at most one accepted per gap (seconds); a clearly stronger one (factor) may replace a weaker one.
+ScreenFxLogic.SHAKE_GAP = 0.5
+ScreenFxLogic.PULSE_GAP = 1
+ScreenFxLogic.REPLACE_FACTOR = 1.5
+
 local function finite(value: any): boolean
 	return type(value) == "number" and value == value and value > -math.huge and value < math.huge
 end
@@ -115,6 +123,18 @@ function ScreenFxLogic.strongest(
 		end
 	end
 	return best, at
+end
+
+-- Highest strength the request can reach at the camera (its peak times the distance factor; nil camera = full).
+function ScreenFxLogic.peakAtCamera(request: Request, camera: Vec?): number
+	if not finite(request.peak) or request.peak <= 0 then
+		return 0
+	end
+	local distance: number? = nil
+	if request.origin ~= nil and camera ~= nil then
+		distance = ScreenFxLogic.distance(request.origin, camera)
+	end
+	return request.peak * ScreenFxLogic.distanceFactor(distance, request.near, request.far)
 end
 
 function ScreenFxLogic.expired(request: Request, now: number): boolean

@@ -28,6 +28,7 @@ SpellCatalog.BUDGET_KINDS = table.freeze({ "projectile", "beam", "area", "shield
 SpellCatalog.limits = {
 	maxPerOwner = 4,
 	maxTotalCost = 24,
+	particlesPerCost = 62, -- active particle upper bound per cost point (rate * longest life + bursts); ember_lance 8 * 62 = 496
 	maxDuration = 20, -- no spell may outlast this
 	fade = 2.4, -- seconds particles and lights may linger after the last visible part is gone (>= longest particle life)
 	maxDistance = 130, -- not created beyond this camera distance

@@ -725,4 +725,147 @@ add("world: moon_crescent and the other spells keep their own look", function(s)
 	expectClean(w, "crescent")
 end)
 
+-- Screen effect slots and the lance without a recoil shake --------------------------------------------------------------
+
+add("data and world: the lance has no recoil shake; the camera only moves from the impact on", function(s)
+	expect(s.ember.shake.recoil == nil and s.ember.shake.impact ~= nil, "impact is the only shake")
+	local code = strip(s.read("src/client/SpellFxEmber.luau"))
+	expect(string.find(code, "shake.recoil", 1, true) == nil, "SpellFxEmber has no recoil shake")
+	local w = s.makeWorld()
+	local base = w.camera.CFrame
+	local _, state = newLance(w)
+	for _ = 1, 600 do
+		w.camera.CFrame = base
+		w.step(1 / 60)
+		if state.arrivedAt ~= nil then
+			break
+		end
+		expect(w.binds.EldoriaScreenFx == nil, "no screen step before the impact")
+		expect(w.camera.CFrame.Position == base.Position, "the camera is still before the impact")
+	end
+	expect(state.arrivedAt ~= nil, "arrives")
+	w.Spells.stopAll()
+	expectClean(w, "no recoil")
+end)
+
+add("screen slots: below the minimum strength at the camera takes no slot", function(s)
+	local w = s.makeWorld()
+	local V = w.Vector3
+	local look = { tint = w.Color3.new(1, 0.8, 0.6), brightness = 0.07, contrast = 0.1, saturation = 0.1 }
+	w.ScreenFx.shake("weak", s.screen.MIN_SHAKE * 0.5, 0.5, nil, 0, 0)
+	w.ScreenFx.shake("far", 5, 0.5, V.new(900, 10, 900), 25, 110)
+	w.ScreenFx.pulse("weak", look, s.screen.MIN_PULSE * 0.5, 0.05, 0.6, nil, 0, 0)
+	w.ScreenFx.pulse("far", look, 0.8, 0.05, 0.6, V.new(900, 10, 900), 30, 90)
+	expect(w.ScreenFx.isIdle() and next(w.binds) == nil, "nothing was taken")
+	w.ScreenFx.shake("ok", 0.5, 0.5, nil, 0, 0)
+	expect(not w.ScreenFx.isIdle(), "a strong enough one is taken")
+	w.ScreenFx.stopAll()
+	expect(w.ScreenFx.isIdle(), "idle again")
+end)
+
+add(
+	"screen slots: a spell shake once per 0.5 s, a pulse once per 1 s, a clearly stronger one replaces",
+	function(s)
+		local w = s.makeWorld()
+		local look = { tint = w.Color3.new(1, 0.8, 0.6), brightness = 0.07, contrast = 0.1, saturation = 0.1 }
+		local F = w.ScreenFx
+		F.shake("a", 0.6, 1, nil, 0, 0)
+		w.clock:advance(0.05)
+		F.shake("b", 0.6, 1, nil, 0, 0)
+		F.cancel("a")
+		expect(F.isIdle(), "the second shake inside 0.5 s was dropped")
+		F.shake("a", 0.2, 1, nil, 0, 0)
+		w.clock:advance(0.1)
+		F.shake("b", 1.0, 1, nil, 0, 0)
+		F.cancel("b")
+		expect(F.isIdle(), "a clearly stronger shake replaced the weaker one inside the gap")
+		F.shake("a", 1.0, 1, nil, 0, 0)
+		w.clock:advance(0.1)
+		F.shake("b", 0.2, 1, nil, 0, 0)
+		F.cancel("a")
+		expect(F.isIdle(), "a weaker one does not replace the stronger one")
+		w.clock:advance(0.6)
+		F.shake("a", 0.6, 1, nil, 0, 0)
+		w.clock:advance(0.55)
+		F.shake("b", 0.6, 1, nil, 0, 0)
+		F.cancel("a")
+		expect(not F.isIdle(), "after 0.5 s the next shake is taken")
+		F.stopAll()
+		F.pulse("a", look, 0.6, 0.05, 2, nil, 0, 0)
+		w.clock:advance(0.1)
+		F.pulse("b", look, 0.6, 0.05, 2, nil, 0, 0)
+		F.cancel("a")
+		expect(F.isIdle(), "the second pulse inside 1 s was dropped")
+		F.pulse("a", look, 0.6, 0.05, 2, nil, 0, 0)
+		w.clock:advance(1.1)
+		F.pulse("b", look, 0.6, 0.05, 2, nil, 0, 0)
+		F.cancel("a")
+		expect(not F.isIdle(), "after 1 s the next pulse is taken")
+		F.stopAll()
+		expect(F.isIdle(), "stopAll clears everything")
+	end
+)
+
+add("screen slots: HitFeedback requests are exempt and never dropped by the request limit", function(s)
+	local w = s.makeWorld()
+	local F = w.ScreenFx
+	F.shake("hit", 0.01, 0.2, nil, 0, 0, true)
+	expect(not F.isIdle(), "an exempt request ignores the minimum")
+	F.shake("hit", 0.01, 0.2, nil, 0, 0, true)
+	F.cancel("hit")
+	expect(F.isIdle(), "the same key replaced itself")
+	F.shake("spell", 0.6, 5, nil, 0, 0)
+	for index = 1, 24 do
+		F.shake("h" .. index, 0.3, 5, nil, 0, 0, true)
+	end
+	for index = 1, 23 do
+		F.cancel("h" .. index)
+	end
+	expect(not F.isIdle(), "the newest exempt request was kept")
+	F.cancel("h24")
+	expect(F.isIdle(), "the full list evicted the spell request, not an exempt one")
+	for index = 1, 30 do
+		F.shake("e" .. index, 0.3, 5, nil, 0, 0, true)
+	end
+	F.shake("late", 0.6, 5, nil, 0, 0)
+	for index = 1, 30 do
+		F.cancel("e" .. index)
+	end
+	expect(F.isIdle(), "a spell request cannot push exempt ones out, and is dropped when full of them")
+	F.stopAll()
+end)
+
+add(
+	"world: the impact shells are small, brief and highly transparent; the shock ring is thick and short",
+	function(s)
+		local w = s.makeWorld()
+		local _, state = newLance(w, { groundY = 0, seed = 4 })
+		expect(runToImpact(w, state), "arrives")
+		local at = state.arrivedAt :: number
+		local widest, faintest, lastSeen = 0, 1, 0
+		while w.clock.now - at < 0.8 do
+			w.step(1 / 60)
+			for _, name in ipairs({ "EmberShellInner", "EmberShellOuter" }) do
+				local part = findPart(w, name)
+				if part ~= nil and part.Transparency < 1 then
+					widest = math.max(widest, part.Size.X)
+					faintest = math.min(faintest, part.Transparency)
+					lastSeen = w.clock.now - at
+				end
+			end
+		end
+		expect(faintest >= 0.75, "the shells start highly transparent (" .. faintest .. ")")
+		expect(widest <= 11, "and stay small (" .. widest .. ")")
+		expect(
+			lastSeen <= s.ember.timeline.shellOuter + 0.05,
+			"and are gone within " .. s.ember.timeline.shellOuter
+		)
+		expect(s.ember.timeline.shockwave <= 0.5, "the shock ring fades fast")
+		local ring = s.ember.build(firePalette(s)).shockRing
+		expect(ring.radius1 <= 20 and ring.width >= 2, "smaller and thicker ring")
+		w.run(8)
+		expectClean(w, "shells")
+	end
+)
+
 return cases

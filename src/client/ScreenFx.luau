@@ -7,8 +7,12 @@
 -- drives ONE separate client-made ColorCorrectionEffect (never an existing one); it is disabled while the camera is
 -- submerged (UnderwaterState) and removed when idle. Nothing runs or is created on require.
 --
---   ScreenFx.shake(key, peak, duration, origin?, near, far)
---   ScreenFx.pulse(key, look, peak, attack, duration, origin?, near, far)   look = { tint, brightness, contrast, saturation }
+--   ScreenFx.shake(key, peak, duration, origin?, near, far, exempt?)
+--   ScreenFx.pulse(key, look, peak, attack, duration, origin?, near, far, exempt?)   look = { tint, brightness, contrast, saturation }
+-- Slots (spell requests): one is taken only when its strength at the camera is above a small minimum, a shake at most
+-- once per 0.5 s and a pulse once per 1 s (a clearly stronger request may replace a weaker active one). `exempt` = true
+-- (HitFeedback) skips the minimum and the rate limit and is never dropped by the request limit (a full list drops
+-- the same key or the oldest non-exempt request instead).
 --   ScreenFx.cancel(key)   drops every request of that key (idempotent)
 --   ScreenFx.stopAll()     drops everything, unbinds, removes the effect
 --   ScreenFx.isIdle()      true when nothing is bound or created
@@ -23,8 +27,8 @@ local Logic = require(Eldoria:WaitForChild("ScreenFxLogic"))
 local UnderwaterState = require(script.Parent:WaitForChild("UnderwaterState"))
 
 export type Look = { tint: Color3, brightness: number, contrast: number, saturation: number }
-type Shake = Logic.Request & { key: any }
-type Pulse = Logic.Request & { key: any, look: Look }
+type Shake = Logic.Request & { key: any, exempt: boolean }
+type Pulse = Logic.Request & { key: any, look: Look, exempt: boolean }
 
 local RENDER_NAME = "EldoriaScreenFx"
 local EFFECT_NAME = "EldoriaScreenFxColor"
@@ -37,6 +41,8 @@ local ScreenFx = {
 
 local shakes: { Shake } = {}
 local pulses: { Pulse } = {}
+local lastShakeAt = -math.huge
+local lastPulseAt = -math.huge
 local bound = false
 local effect: ColorCorrectionEffect? = nil
 
@@ -141,11 +147,86 @@ local function valid(peak: any, duration: any, near: any, far: any): boolean
 	return finite(peak) and peak > 0 and finite(duration) and duration > 0 and finite(near) and finite(far)
 end
 
-function ScreenFx.shake(key: any, peak: number, duration: number, origin: Vector3?, near: number, far: number)
-	if not valid(peak, duration, near, far) or #shakes >= MAX_REQUESTS then
+local function currentCameraVec(): Logic.Vec?
+	local camera = Workspace.CurrentCamera
+	if camera == nil then
+		return nil
+	end
+	return toVec(camera.CFrame.Position)
+end
+
+-- Makes room in `list` for `request` and inserts it; returns false when a spell request is dropped instead.
+local function admit(
+	list: { any },
+	request: any,
+	kind: string,
+	minimum: number,
+	gap: number,
+	lastAt: number
+): boolean
+	local now = request.start
+	local camera = currentCameraVec()
+	if not request.exempt then
+		local peak = Logic.peakAtCamera(request, camera)
+		if peak <= minimum then
+			return false
+		end
+		if now - lastAt < gap then
+			-- inside the gap: only a clearly stronger request replaces the strongest active spell request
+			local weakest, at = math.huge, nil
+			for index, other in ipairs(list) do
+				if not other.exempt then
+					local strength = Logic.strengthOf(other, kind, now, camera)
+					if strength < weakest then
+						weakest, at = strength, index
+					end
+				end
+			end
+			if at == nil or peak < weakest * Logic.REPLACE_FACTOR then
+				return false
+			end
+			table.remove(list, at)
+		end
+	end
+	for index = #list, 1, -1 do
+		if list[index].key == request.key and request.exempt == list[index].exempt then
+			table.remove(list, index) -- one request per key and kind of owner: the new one replaces the old
+		end
+	end
+	if #list >= MAX_REQUESTS then
+		local drop: number? = nil
+		for index, other in ipairs(list) do
+			if not other.exempt then
+				drop = index
+				break
+			end
+		end
+		if drop == nil then
+			if request.exempt then
+				drop = 1 -- only exempt requests fill the list: the oldest goes
+			else
+				return false
+			end
+		end
+		table.remove(list, drop :: number)
+	end
+	table.insert(list, request)
+	return true
+end
+
+function ScreenFx.shake(
+	key: any,
+	peak: number,
+	duration: number,
+	origin: Vector3?,
+	near: number,
+	far: number,
+	exempt: boolean?
+)
+	if not valid(peak, duration, near, far) then
 		return
 	end
-	table.insert(shakes, {
+	local request: Shake = {
 		key = key,
 		peak = peak,
 		start = os.clock(),
@@ -153,8 +234,14 @@ function ScreenFx.shake(key: any, peak: number, duration: number, origin: Vector
 		origin = toVec(origin),
 		near = near,
 		far = far,
-	})
-	ensureBound()
+		exempt = exempt == true,
+	}
+	if admit(shakes, request, "shake", Logic.MIN_SHAKE, Logic.SHAKE_GAP, lastShakeAt) then
+		if not request.exempt then
+			lastShakeAt = request.start
+		end
+		ensureBound()
+	end
 end
 
 function ScreenFx.pulse(
@@ -165,12 +252,13 @@ function ScreenFx.pulse(
 	duration: number,
 	origin: Vector3?,
 	near: number,
-	far: number
+	far: number,
+	exempt: boolean?
 )
-	if not valid(peak, duration, near, far) or #pulses >= MAX_REQUESTS then
+	if not valid(peak, duration, near, far) then
 		return
 	end
-	table.insert(pulses, {
+	local request: Pulse = {
 		key = key,
 		look = look,
 		peak = math.min(peak, 1),
@@ -180,8 +268,14 @@ function ScreenFx.pulse(
 		origin = toVec(origin),
 		near = near,
 		far = far,
-	})
-	ensureBound()
+		exempt = exempt == true,
+	}
+	if admit(pulses, request, "pulse", Logic.MIN_PULSE, Logic.PULSE_GAP, lastPulseAt) then
+		if not request.exempt then
+			lastPulseAt = request.start
+		end
+		ensureBound()
+	end
 end
 
 function ScreenFx.cancel(key: any)
@@ -204,6 +298,8 @@ end
 function ScreenFx.stopAll()
 	table.clear(shakes)
 	table.clear(pulses)
+	lastShakeAt = -math.huge
+	lastPulseAt = -math.huge
 	settleIfIdle()
 end
 
