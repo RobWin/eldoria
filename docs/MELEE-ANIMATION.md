@@ -569,7 +569,7 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
   for remote characters; `CharacterJointWriter:swing()` returns it. For swords and axes the crouch is solved shallower
   (`SWING_RAISE`: sword 0.3 studs, 0.2 while walking; axe 0.6, 0 while walking): up in 0.08 s, held through the combo
   until 0.4 s after the last swing, down in 0.25 s. The weight stays 1. A standing axe swing therefore almost
-  straightens the legs: the 3.7 studs reach of the Orc cleaver needs it. Other weapons clear the floor at full depth.
+  straightens the legs: the 3.7 studs reach of the Orc cleaver needs it. Other weapons clear the floor at full depth. Known limit: stopping in the middle of a walking axe swing can briefly dip the blade below the floor.
 - Roll once per increase of `EldoriaDodgeSeq` (first sight and stale confirmations never play). One full turn about
   up x direction around the tucked-ball centre; forward kinematics of the part boxes lowers the centre so the lowest
   body point stays at the ground. The direction is latched once: own character = the dash inputs, others = horizontal

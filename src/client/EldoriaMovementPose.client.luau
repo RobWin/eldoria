@@ -11,7 +11,7 @@
 	block arm (150), roll (200). The pose maths is in shared/Eldoria/MovementPose; bodies are measured each time a layer starts.
 	The roll is VISUAL ONLY: it lasts 0.4 - 0.6 s, longer than the 0.35 s i-frames and the 0.25 s dash.
 	Death stops the layers without restoring the upright pose (writer rule); EldoriaDeathRagdoll takes over.
-	Non-R15 bodies (missing joints) are skipped. Studio-checked on one local avatar only. See docs/MELEE-ANIMATION.md.
+	Non-R15 bodies (missing joints) are skipped. Studio-checked on one local avatar only; the deeper crouch is not Studio-checked. See docs/MELEE-ANIMATION.md.
 ]]
 
 local Players = game:GetService("Players")
