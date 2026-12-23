@@ -486,6 +486,7 @@ for _, case in ipairs(require("./shared/BowClientCases")) do
 				RangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
 				ShotPath = shotPath,
 				SpearThrow = loadPure("src/shared/Eldoria/SpearThrow.luau", "SpearThrow"),
+				WeaponDefs = weaponDefs,
 			},
 		},
 	})
@@ -2474,6 +2475,7 @@ for _, case in ipairs(require("./shared/SpearThrowCases")) do
 		case = case,
 		subject = {
 			spear = spearThrow,
+			path = shotPath,
 			newCombat = newCombat,
 			newArcher = newArcher,
 			newVendor = newVendor,

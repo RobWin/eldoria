@@ -4,7 +4,7 @@ Status: **proposal for owner review. Only slice 1 (the SC-03 boot-option gate,
 section 6), slice 2 (bow and arrow data; placeholder values), slice 3a
 (Studio-only server path), slice 3b (crossbow and ammunition data,
 Studio-only test kit), slice 3c (pose data and visible prototypes), slice 3d (bow client; all section 9),
-B1 (arc simulation with drag, section 10), B2 (aim compensation, section 11), B3 (visible arrows, section 12) and T1 (thrown spears, section 13) are implemented;
+B1 (arc simulation with drag, section 10), B2 (aim compensation, section 11), B3 (visible arrows, section 12), T1 (thrown spears, section 13) and T2a (visible spears, section 14) are implemented;
 everything else is proposal.** It maps FR-031 (docs/PRD.md:47, owned by
 issue #9), QR-016 and the architecture decisions ADR-0005, ADR-0008, ADR-0009,
 ADR-0011 and ADR-0017 to a bow slice plan. BB-034 is the target building block; BB-045 (line 24) states that bow
@@ -627,13 +627,13 @@ Implemented; evidence is Lune only, **nothing was run in Studio**. SC-03 stays o
 0009, 0010, 0021 and 0022. Owner wish: throw a spear that is held in the hand.
 
 **Gate.** The same Studio-only switch as the bow: `Port.startCombat` passes `throw = bowEnabled`, and `Combat.start` creates the `SpearThrow` remote only
-for `throw == true` (strict). A live server has no such remote until #12, SC-03 and SC-07 allow it. The port asserts that the remote exists exactly when
+for `throw == true` (strict), together with `SpearShot` (section 14). A live server has no such remote until #12, SC-03 and SC-07 allow it. The port asserts that both exist exactly when
 the switch is on.
 
 **Who decides what**
 
 - **Client** (`src/client/EldoriaSpearThrow.client.luau`): key `X` with a one-handed spear in the hand sends one point, the world point under the screen centre
-  (`BowAim`, up to the aim range). It is silent with a text box focused, a free cursor, a raised shield or an action lock, and inert without the remote.
+  (`BowAim`, up to the aim range). It is silent with a text box focused, a free cursor, a raised shield or an action lock, and inert without both remotes.
   A dot marks the screen centre while such a spear is held.
 - **Combat** (`onSpearThrow`): attempt rate, living character, finite point, held Tool by `_ItemId` and worn item (`Port.isWorn`), swing time,
   the plan of the provider, and last the attack gate (action `throw`). The flight uses `Ballistics.solveLaunch` and `simulate` with the horizon rule of section 11 for the aim range. The target rule is that of the arrow: mobs,
@@ -675,11 +675,54 @@ Without ground within 60 studs below, nothing is thrown away (`not_thrown`). The
 
 **Test it (Studio only).** The Studio-only test kit grants one `SpearHuman` (it is no loot-only item: the chests also roll spears, but rarely). Open the backpack with `B`, right-click the spear and choose "Equip", close the backpack, draw it with `1` or `2`, aim at a mob and press `X` (the cursor must be locked); the spear flies, damages the target and lies in a bag for 120 s; take it from the bag and equip it again. In a live server there is no `SpearThrow` remote and `X` does nothing.
 
-**Not in T1**: a throw animation, a flying or stuck spear, a sound, a message for a refused throw (the reason is only in `CombatResult`), a different damage type.
+**Not in T1**: a throw animation, the visible flight and its impact sound (added by T2a, section 14), a stuck spear (open owner decision, section 14), a message for a refused throw (the reason is only in `CombatResult`), a different damage type.
 The melee client does not know the 1.5 s: a click in that time shows a swing that the server drops.
 
-Tests: `tests/shared/SpearThrowCases.luau` (22), and cases of the throw or the worn drop in `EquipmentOwnerCases`, `InventoryCommandsCases`, `WeaponBindingCases`,
+Tests: `tests/shared/SpearThrowCases.luau` (22 of its 24; the other two belong to section 14), and cases of the throw or the worn drop in `EquipmentOwnerCases`, `InventoryCommandsCases`, `WeaponBindingCases`,
 `PortMovementCases` and `BowClientCases`.
 
 **Not verified** (all of it needs Studio): real raycasts, the place of the bag on slopes, stairs, water and roofs, the feel of the aim without a shoulder camera, whether key `X`
 arrives with `gameProcessed = false`, how the Tool leaves the hand and the hotbar refreshes after a throw, and everything under real latency.
+
+## 14. Visible spears (T2a): nearby players see the flight
+
+Implemented; evidence is Lune only, **nothing was run in Studio**. The same mechanism as the arrows of section 12, and the same Studio-only switch as the
+throw. Presentation only: the server has decided everything before the message is sent, and no client answers it or sends a cosmetic event.
+
+**Server**
+
+- Remote `SpearShot`, server to client only, no handler. `Combat.start` creates it together with `SpearThrow` and only for `throw == true`. The port asserts
+  that it exists exactly when the switch is on.
+- `Combat.onSpearThrow` sends it once per accepted throw and recipient: after the commit (the spear left the player), after the damage and before
+  `CombatResult`. A refusal and a failed commit send none.
+- Payload `{ path, speed, itemId }`: the simulated waypoints (at most 48), the flight speed (90 studs/s) and the item that flies. The commit removes the Tool first,
+  so the item id has to come with the message. It does not name the thrower.
+- Point cap, finite check, recipients and radius are those of the arrows (`ShotBroadcast`, `Bow.ShotBroadcastRadius`). The rate is bounded by the swing time
+  of the throw (1.5 s per player).
+
+**Client**
+
+- `src/client/SpearFlightView.luau`: checks the payload with `ShotPath.validate`, and the item with `SpearThrow.canThrow` and its `WeaponDefs` row; an unknown item, the halberd or
+  another weapon shows nothing. It builds the spear from `WeaponDefs.prototypeParts` as anchored, massless parts without collision, query or touch and moves them on
+  `Heartbeat` along the path, head first.
+- At most **8** at once; one more removes the oldest. A flight is ignored when the camera is more than 300 studs from every waypoint. A spear is destroyed at the end of its path,
+  and all of them when the own character is removed (respawn, leaving).
+- `EldoriaSpearThrow.client.luau` starts when both remotes exist. The thrower sees the same flight from the same message; there is no local prediction.
+- Where a spear lands, the existing cue `arrowHit` plays at the end of the flight like every `arrowHit`: silent beyond 120 studs, 0.1 s gap, 4 voices, so not everyone who sees a flight hears it (no new asset). There is no sound for the throw itself.
+
+**Honest gaps**
+
+- **Damage and bag precede the visual landing.** Both happen at the throw, so a creature reacts and the drop bag lies there up to 1.33 s before the spear arrives.
+- **Items with a mesh** (bandit and goblin spear) fly as the plain prototype parts, although the held spear shows the mesh.
+- The thrower sees the spear one round trip after the key. It starts above the root, not at the hand. The middle of the spear follows the path, so its head is 2.4 studs
+  ahead: it reaches into the target for the last frames.
+- A spear that ends in the air at the arc cap plays the hit sound there too.
+- The message names no thrower, so a flight of a player who leaves in that moment ends by itself (at most 1.5 s).
+- As with the arrows, a player who dies from this spear (only with FriendlyFire on) receives no `SpearShot`, and recipients are chosen once.
+- **No throw pose**: the character does not move its arm. That is slice T2b.
+
+**Open owner decision: a spear that stays stuck.** T2a has none. The advisor advises against it: the item already lies in the drop bag, and a stuck spear would look like
+something to pick up.
+
+Tests: two cases in `tests/shared/SpearThrowCases.luau` (plus the gate and wiring cases), five `spear flight` cases and the two spear client cases on the start and the source guards in
+`tests/shared/BowClientCases.luau`. **Not verified**: everything in the engine, in particular the look, replication and latency, streaming, the sound and the frame cost.

@@ -238,6 +238,7 @@ local expected = {
 	"tests/shared/BowClientCases.luau",
 	"src/shared/Eldoria/SpearThrow.luau",
 	"src/client/EldoriaSpearThrow.client.luau",
+	"src/client/SpearFlightView.luau",
 	"tests/shared/SpearThrowCases.luau",
 	"tests/shared/RangedWeaponPartsCases.luau",
 	"src/shared/Eldoria/BowTestKit.luau",
