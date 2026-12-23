@@ -285,7 +285,10 @@ function SpellFxWorld.new(s: any): any
 	world.Spells = world.modules.SpellFxSpells
 	world.Catalog = world.modules["Eldoria/SpellCatalog"]
 	world.Defs = world.modules["Eldoria/SpellFxDefs"]
+	world.Enum = enum
 	world.ScreenFx = world.modules.ScreenFx
+	world.Ember = world.modules["Eldoria/SpellEmberDefs"]
+	world.ScreenLogic = world.modules["Eldoria/ScreenFxLogic"]
 	world.Underwater = world.modules.UnderwaterState
 	world.lighting = lighting
 	world.Vector3 = roblox.Vector3

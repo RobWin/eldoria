@@ -321,7 +321,7 @@ layers (rings, spikes, vine feet, pool discs) share one lift of 0.15 studs.
 
 | id | group / category / element | context fields | look |
 |---|---|---|---|
-| `ember_lance` | mage attack fire | `from`, `to`, `onArrive?` | 0.95 s wind-up, thick 5 stud stepped neon lance with fins, slow flight, bigger burst (7 solids) |
+| `ember_lance` | mage attack fire | `from`, `to`, `onArrive?`, `groundY?` | own rig (`SpellFxEmber`): 0.55 s cast (core ball with overshoot, motes sucked in, two counter-rotating rune rings), release flash and recoil, flight at 80 studs/s (long neon lance, dense flame, two spiral ribbons, embers with drag, smoke wake, moving light), impact within a 2.8 s burst phase (hot flash, shells, shockwave ring, stretched sparks, 8 ballistic debris, fire about 1 s, smoke column, camera shake, warm colour pulse). Cost 8 of 24: at most 3 at once. See "ember_lance details" |
 | `storm_thread` | mage attack storm | `from`, `points` (max 5) | jagged double beam hopping across the points, re-jittered every 0.07 s |
 | `shard_rain` | mage attack frost | `center`, `radius?` | ground telegraph rings, pale blue pointed ice wedges (Ice material, 14 parts, point down) fall one by one, small impacts, melt |
 | `moon_crescent` | druid attack moon | `from`, `to`, `onArrive?` | silver-blue crescent of 7 blocks + halo lying in the plane of the flight, convex edge leading, no spin, short wind-up, small burst |
@@ -359,3 +359,12 @@ Anchor following: `rime_ring`, `shard_rain` and `thorn_grasp` do not follow a mo
 they still end when the anchor is lost. The other anchored spells follow their anchor. An `onArrive` that is still owed
 when a very long frame skips the step (expiry) is delivered once at expiry; a callback may `stop()` or recast safely
 because it runs after the burst update.
+
+### ember_lance details
+
+- Data: `SpellEmberDefs` (pure: emitter specs, timeline, caps, shake and colour numbers, validation). Rig: `SpellFxEmber` (no connection, no folder; everything registered in the entry). `moon_crescent` and the other elements keep `projectileRig`/`newBurst`/`buildImpact` unchanged.
+- Optional context field `groundY` (finite number at or below the target; no raycast): with it the rune rings lie on the ground, debris stops at the floor and a flat scorch disc fades inside the burst phase; without it the rings are sigils at the muzzle and there is no scorch.
+- Caps per lance: 500 particles (upper bound rate x life + bursts, tested), 30 parts (about 22 used), 2 lights; particle life at most 2.4 s; debris, scorch, colour pulse and shake end within 2.6 s of the impact (burst phase 2.8 s). Reduced motion: no shake, colour pulse or flash, fewer particles.
+- `ScreenFx` (src/client/ScreenFx.luau, pure rules in `ScreenFxLogic`): the one render-step owner (priority Camera + 2, after MouseAim at Camera + 1) for camera shake (translation only, strongest request wins, scaled by distance; never FieldOfView or CameraOffset) and a warm colour pulse on its own client-created ColorCorrection effect (`EldoriaScreenFxColor`; existing effects are never touched), disabled while `UnderwaterState` says the camera is submerged and removed when idle. `EldoriaHitFeedback` shakes through it with the same curve. `SpellFxCore` entries carry `cleanups` that run on release (expiry), eviction, destroy (stop, stopAll) and step failure, so shake and colour always reset.
+- Engine textures (UNDOCUMENTED paths, a missing file fails silently, so the legacy sprites stay layered underneath): explosion01_core_main, explosion01_shockwave_main, explosion01_smoke_main, explosion01_implosion_main, fire_main, fire_sparks_main, forcefield_vortex_main, forcefield_glow_main, sparkles_main (all under rbxasset://textures/particles/). Explicit allowlist in `SpellEmberDefs.ENGINE_TEXTURES`, tested. `FxCommon` gained optional `drag`, `zOffset`, `direction` and `colorKeys`.
+- Studio status: not walk-tested; looks are unverified in the engine.

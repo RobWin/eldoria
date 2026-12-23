@@ -1722,6 +1722,20 @@ for _, case in ipairs(require("./shared/SpellSetCases")) do
 	table.insert(suites, { case = case, subject = spellSetSubject })
 end
 
+-- The ember_lance visual: pure data and screen-effect rules, source guards and the REAL ScreenFx/SpellFxEmber in the fake world.
+local emberSubject = {
+	ember = loadPure("src/shared/Eldoria/SpellEmberDefs.luau", "SpellEmberDefs"),
+	screen = loadPure("src/shared/Eldoria/ScreenFxLogic.luau", "ScreenFxLogic"),
+	hitFeedback = hitFeedback,
+	catalog = spellSetSubject.catalog,
+	defs = spellSetSubject.defs,
+	makeWorld = spellSetSubject.makeWorld,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/SpellEmberCases")) do
+	table.insert(suites, { case = case, subject = emberSubject })
+end
+
 -- Pure expedition run state machine; fake grantor only, nothing wired (#3 slice 1).
 local expeditionRun = luau.load(fs.readFile("src/server/ExpeditionRun.luau"), {
 	debugName = "ExpeditionRun",
