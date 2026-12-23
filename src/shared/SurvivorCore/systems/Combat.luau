@@ -58,6 +58,10 @@ type Draw = {
 local BOW_DRAW_ATTRIBUTE = "EldoriaBowDrawStart" -- on the character: server time of the accepted draw (display only)
 local BOW_DRAW_MIN_INTERVAL = 0.1 -- seconds between processed BowDraw requests per player
 local BOW_REJECT_MIN_INTERVAL = 0.25 -- seconds between BowState rejects per player
+-- Aim points at this share of the bow's range or beyond fly direct, without the aim compensation. With nothing under the
+-- crosshair the client sends the point at the end of the range, for 300 studs that is 298.5 to 301.5 studs from the
+-- arrow's origin. Such a shot stays level, like a normal bow aimed at the horizon.
+local HORIZON_FRACTION = 0.97
 local BOW_MAX_DRAW_TIME = 10 -- seconds a draw may stay open (at least 2x the bow's own draw time); placeholder
 local draws: { [Player]: Draw } = {}
 local lastDrawRequest: { [Player]: number } = {}
@@ -505,7 +509,8 @@ end
 
 -- `targetPoint` is the world point the client's crosshair (camera-centre ray) is aimed at; the
 -- server recomputes the true fire direction from the bow's own origin, eliminating shoulder-camera
--- parallax and any client direction spoofing.
+-- parallax and any client direction spoofing. With Bow.AimCompensation it also raises the launch by the
+-- drop of the arc (Ballistics.solveLaunch), except for a point near the end of the range (HORIZON_FRACTION).
 local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 	-- A refused release always ends the draw and costs nothing: no ammo, no cooldown, no raycast.
 	local function refuse(reason: string)
@@ -600,16 +605,22 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 	local baseSpeed = tonumber(def.weaponProjectileSpeed) or tonumber(cfg.Bow.ProjectileSpeed) or 180
 	local speed = (mods.speed > 0 and baseSpeed * mods.speed or baseSpeed) * drawScale
 	local gravity = (tonumber(cfg.Bow.Gravity) or 80) * mods.drop
-	local maxRange = (mods.range > 0 and mods.range)
-		or tonumber(def.weaponMaxRange)
-		or tonumber(cfg.Bow.MaxRange)
-		or 300
+	-- The range the client aims with; it does not know the ammo's own range.
+	local clientRange = tonumber(def.weaponMaxRange) or tonumber(cfg.Bow.MaxRange) or 300
+	local maxRange = (mods.range > 0 and mods.range) or clientRange
 	local damage = (tonumber(def.weaponDamage) or 10) * mods.damage * drawScale
 
 	local origin = aroot.Position + Vector3.new(0, 1.5, 0)
 	local dir = targetPoint - origin
 	if dir.Magnitude < 0.01 then
 		dir = aroot.CFrame.LookVector
+	elseif cfg.Bow.AimCompensation == true and dir.Magnitude < HORIZON_FRACTION * clientRange then
+		-- Raise the launch so that the arc passes through the aim point. Same speed and gravity as the flight
+		-- below; drag is not compensated. The ammo is already spent, so a bad solve keeps the direct direction.
+		local solved, status = Ballistics.solveLaunch(origin, targetPoint, speed, gravity)
+		if status ~= "degenerate" then
+			dir = solved
+		end
 	end
 	local hum, model, _hitPos, path =
 		simulateArrow(origin, dir.Unit, speed, gravity, maxRange, { player.Character :: any }, mods.drag)

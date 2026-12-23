@@ -1143,6 +1143,17 @@ local function newCombat(defs: { [string]: any })
 		onRaycast = nil :: ((from: any, segment: any) -> any)?, -- answers a raycast (default: no hit)
 		mobs = {} :: { any }, -- models Mobs.getActive returns
 		damaged = {} :: { { model: any, damage: number, player: any } },
+		-- The "Combat" Config section's Bow part; a test may change it (same values as the vendor defaults, checked
+		-- by AimCompensationCases).
+		bowConfig = {
+			StepSize = 4,
+			Cooldown = 0.35,
+			MinDrawDamageMult = 0.3,
+			Gravity = 80,
+			MaxRange = 300,
+			ProjectileSpeed = 180,
+			AimCompensation = true,
+		} :: { [string]: any },
 		module = nil :: any,
 		advance = nil :: any,
 	}
@@ -1221,14 +1232,7 @@ local function newCombat(defs: { [string]: any })
 					FriendlyFire = false,
 					MeleeCooldown = 0.6,
 					MeleeRange = 8,
-					Bow = {
-						StepSize = 4,
-						Cooldown = 0.35,
-						MinDrawDamageMult = 0.3,
-						Gravity = 80,
-						MaxRange = 300,
-						ProjectileSpeed = 180,
-					},
+					Bow = rec.bowConfig,
 				}
 			end,
 		},
@@ -1368,6 +1372,33 @@ for _, case in ipairs(require("./shared/BallisticsCases")) do
 			adapter = survivorCoreAdapter,
 			items = catalog.Items,
 			ranged = rangedWeapon,
+			read = fs.readFile,
+		},
+	})
+end
+
+-- B2: aim compensation, with the shipped defaults of the real vendor CombatConfig and the real client aim maths.
+local combatDefaults = luau.load(fs.readFile("src/shared/SurvivorCore/shared/CombatConfig.luau"), {
+	debugName = "CombatConfig",
+	injectGlobals = true,
+	environment = {
+		script = { Parent = { Parent = { foundation = { Config = "Config" } } } },
+		require = function()
+			return { defineSection = function() end }
+		end,
+	},
+})().DEFAULTS
+for _, case in ipairs(require("./shared/AimCompensationCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			ballistics = ballistics,
+			defaults = combatDefaults,
+			aim = loadPure("src/shared/Eldoria/BowAim.luau", "BowAim"),
+			newCombat = newCombat,
+			newArcher = newArcher,
+			Vector3 = roblox.Vector3,
+			items = catalog.Items,
 			read = fs.readFile,
 		},
 	})

@@ -447,7 +447,7 @@ local cases: { Case } = {
 			local V3 = s.Vector3
 			local target = V3.new(0, 40, -200)
 			-- Fires one full-draw shot; returns the reported path and the first ray's origin.
-			local function shoot(ammoDrag: any): ({ any }, any, any)
+			local function shoot(ammoDrag: any, compensated: boolean): ({ any }, any, any)
 				local rec = s.newCombat({
 					TestBow = {
 						id = "TestBow",
@@ -459,6 +459,7 @@ local cases: { Case } = {
 					},
 					TestAmmo = { id = "TestAmmo", ammoDrag = ammoDrag },
 				})
+				rec.bowConfig.AimCompensation = compensated
 				local origin: any = nil
 				rec.onRaycast = function(from: any): any
 					origin = origin or from
@@ -474,20 +475,28 @@ local cases: { Case } = {
 				expect(payload.ok and payload.source == "bow" and payload.hit == false, "an accepted miss")
 				return payload.path, origin, rec
 			end
-			for _, drag in ipairs({ 0, 0.002, 0.01 }) do
-				local path, origin, rec = shoot(drag)
-				local world = newWorld()
-				local dir = (target - origin).Unit
-				local _, _, wanted = s.ballistics.simulate(world.raycast, origin, dir, 180, 80, 300, 4, drag)
-				expect(rec.raycasts == #world.rays, `drag {drag}: one Workspace raycast per step`)
-				expect(#path == #wanted, `drag {drag}: waypoint count`)
-				for index, point in ipairs(wanted) do
-					expect(same(path[index], point), `drag {drag}: waypoint {index}`)
+			for _, compensated in ipairs({ false, true }) do
+				for _, drag in ipairs({ 0, 0.002, 0.01 }) do
+					local label = `compensation {compensated}, drag {drag}`
+					local path, origin, rec = shoot(drag, compensated)
+					local world = newWorld()
+					-- The compensation (B2) solves without drag, whatever the ammo has.
+					local dir = if compensated
+						then (s.ballistics.solveLaunch(origin, target, 180, 80))
+						else (target - origin).Unit
+					local _, _, wanted =
+						s.ballistics.simulate(world.raycast, origin, dir, 180, 80, 300, 4, drag)
+					expect(rec.raycasts == #world.rays, label .. ": one Workspace raycast per step")
+					expect(#path == #wanted, label .. ": waypoint count")
+					for index, point in ipairs(wanted) do
+						expect(same(path[index], point), `{label}: waypoint {index}`)
+					end
 				end
+				local none, zero = shoot(nil, compensated), shoot(0, compensated)
+				local some = shoot(0.01, compensated)
+				expect(same(none[#none], zero[#zero]), "absent means no drag")
+				expect(not same(none[#none], some[#some]), "drag changes the flight")
 			end
-			local none, zero, some = shoot(nil), shoot(0), shoot(0.01)
-			expect(same(none[#none], zero[#zero]), "absent means no drag")
-			expect(not same(none[#none], some[#some]), "drag changes the flight")
 		end,
 	},
 	{

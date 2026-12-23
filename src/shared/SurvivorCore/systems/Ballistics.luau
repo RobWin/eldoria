@@ -30,6 +30,18 @@
 	maxRange. A flight that runs out of steps is a miss at the last position, with a closed path.
 
 	Input that is not finite, a zero direction and step <= 0 give a miss at the origin, without a raycast.
+
+	solveLaunch(origin, target, speed, gravity) -> (direction, status)
+	  The inverse of simulate WITHOUT drag: the launch direction (unit) whose arc passes through `target`. Give it
+	  the same speed and gravity as simulate. The heading is always the direct one; only the pitch is raised.
+	  "exact"         the LOWER of the two arcs that reach the target
+	  "out_of_range"  no launch angle reaches the target at this speed. Pitch = 45 degrees + half the direct pitch:
+	                  the arc that gets farthest along the line to the target. It falls short.
+	  "degenerate"    nothing to solve (input or result not finite, target at the origin, negative gravity). The
+	                  direct direction, which is NaN when origin or target are bad: the caller keeps its own.
+	  For gravity >= 0: direct pitch <= solved pitch <= 45 degrees + half the direct pitch (tested, not asserted).
+	  It ignores maxRange (studs along the ARC), so an "exact" shot can end before a target near that range, and it
+	  ignores drag and obstacles.
 ]]
 
 local Ballistics = {}
@@ -111,6 +123,41 @@ function Ballistics.simulate(
 	end
 	table.insert(path, pos)
 	return nil, pos, path
+end
+
+function Ballistics.solveLaunch(
+	origin: Vector3,
+	target: Vector3,
+	speed: number,
+	gravity: number
+): (Vector3, "exact" | "out_of_range" | "degenerate")
+	local offset = target - origin
+	local direct = offset.Unit
+	if not (isFiniteVector(direct) and isFinite(speed) and isFinite(gravity) and gravity >= 0) then
+		return direct, "degenerate"
+	end
+	local dx = math.sqrt(offset.X * offset.X + offset.Z * offset.Z)
+	local dy = offset.Y
+	local v2 = math.max(1, speed) ^ 2 -- the floor of simulate
+	local rise = gravity * dx * dx + 2 * dy * v2
+	local discriminant = v2 * v2 - gravity * rise
+	-- Finite input can still overflow here. Past this check the pitch and the direction are always finite.
+	if not (isFinite(rise) and isFinite(discriminant)) then
+		return direct, "degenerate"
+	end
+
+	local pitch: number
+	local status: "exact" | "out_of_range"
+	if discriminant >= 0 then
+		-- Low arc, in the form that also holds for gravity 0 (the direct pitch) and dx 0 (straight up or down).
+		pitch = math.atan2(rise, dx * (v2 + math.sqrt(discriminant)))
+		status = "exact"
+	else
+		pitch = math.pi / 4 + math.atan2(dy, dx) / 2
+		status = "out_of_range"
+	end
+	local level = if dx > 0 then math.cos(pitch) / dx else 0
+	return Vector3.new(offset.X * level, math.sin(pitch), offset.Z * level), status
 end
 
 return Ballistics
