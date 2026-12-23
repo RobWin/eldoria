@@ -2112,6 +2112,20 @@ for _, case in ipairs(require("./shared/CampRecordCases")) do
 	table.insert(suites, { case = case, subject = campRecordSubject })
 end
 
+-- #132 (part): pure, unwired camp deposit and withdraw on the real Settlement rules.
+local campOpsSubject = {
+	CO = luau.load(fs.readFile("src/server/CampOps.luau"), { debugName = "CampOps", injectGlobals = true })(),
+	CR = campRecordSubject.CR,
+	Settlement = settlement,
+	CooldownGate = cooldownGate,
+	getItem = catalog.Get,
+	read = fs.readFile,
+	listAll = listAll,
+}
+for _, case in ipairs(require("./shared/CampOpsCases")) do
+	table.insert(suites, { case = case, subject = campOpsSubject })
+end
+
 -- Telemetry adapter (fake AnalyticsService and Enum) and lifecycle root (fake telemetry/players/scheduler).
 local telemetryAdapter = luau.load(fs.readFile("src/server/TelemetryAdapter.luau"), {
 	debugName = "TelemetryAdapter",
