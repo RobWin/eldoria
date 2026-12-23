@@ -4,8 +4,8 @@ Procedurally generated, seamlessly tiling PNG textures for the FX kit (waterfall
 
 | File | Content | Channels | Intended use |
 |---|---|---|---|
-| `water_streaks.png` | white streaks, alpha carries the pattern, long along U (the flow direction) | RGBA | Beam texture of water layers, tinted by the Beam colour |
-| `foam.png` | soft white blotches, alpha carries the pattern | RGBA | Beam foam layer, foam particles |
+| `water_streaks.png` | white streaks, alpha carries the pattern, running down the image (a Beam maps the image width across the sheet) | RGBA | Beam texture of water layers, tinted by the Beam colour |
+| `foam.png` | soft white blotches, alpha carries the pattern | RGBA | not used: a tile without a soft border, so particles would show square edges |
 | `lava_flow.png` | black, red, orange and yellow veins | RGB | Beam texture of lava layers |
 
 ## Provenance and rights
@@ -18,8 +18,7 @@ Procedurally generated, seamlessly tiling PNG textures for the FX kit (waterfall
 
 ## Status
 
-- NOT uploaded to Roblox. No asset id exists, nothing is registered in `assets/catalog/`.
-- `src/shared/Eldoria/FxDefs.luau` keeps the built-in `rbxasset://textures/particles/` sprites until an upload to a
-  test place is approved by the owner. Then the ids go into the `textures` table of `FxDefs` and into the asset
-  catalog tables together with this provenance.
-- Not yet judged in Studio (flow speed, tile length and tint on the beams are unreviewed).
+- Uploaded 2026-12-23 with the owner's approval; ids are in `assets/catalog/roblox-asset-ids.md` and in the `textures`
+  table of `src/shared/Eldoria/FxDefs.luau`.
+- `foam.png` was uploaded too but is not used; foam particles keep the built-in smoke sprite.
+- Water and lava seen in a disposable local place only; not judged in a realm, in motion, or by the moderation result.

@@ -152,31 +152,6 @@ function FxLogic.flicker(time: number, seed: number, amplitude: number): number
 	return 1 + amp * value
 end
 
-export type Strip = { offset: number, width: number, lengthScale: number, speedScale: number }
-
--- Deterministic layout of `count` overlapping strips across a sheet of `width` studs. Offsets are relative to the
--- centre line and never leave the sheet; speedScale keeps studs per second close to the layer's (1.0 - 1.3x).
-function FxLogic.stripLayout(width: number, count: number, layerIndex: number): { Strip }
-	local n = math.max(1, math.floor(count))
-	local slot = width / n
-	local stripWidth = math.min(width, slot * 1.9)
-	local limit = (width - stripWidth) / 2
-	local strips = {}
-	for i = 1, n do
-		local jitter = ((i * 37 + layerIndex * 13) % 7 - 3) * 0.1 * slot
-		local offset = math.clamp(-width / 2 + slot * (i - 0.5) + jitter, -limit, limit)
-		local lengthScale = 1 + ((i * 3 + layerIndex) % 5) * 0.12
-		local variation = 1 + ((i * 5 + layerIndex) % 4) * 0.1
-		table.insert(strips, {
-			offset = offset,
-			width = stripWidth,
-			lengthScale = lengthScale,
-			speedScale = variation / lengthScale,
-		})
-	end
-	return strips
-end
-
 -- 1-based voxel index of a position inside a region read at `resolution`; nil when outside the region.
 -- regionMin is the region's minimum corner, size the voxel counts per axis.
 function FxLogic.voxelIndex(
