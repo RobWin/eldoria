@@ -99,3 +99,9 @@ Non-tree pieces were not re-uploaded; their GLBs embed the trim sheets, whose ba
 | env-veg-war-burnt-crops | 82020721697422 |
 | env-veg-war-trampled-crops | 108395684041369 |
 | env-veg-war-burnt-hedge | 140098684378759 |
+
+## Soft tree foot update, 2026-12-23
+
+37 existing tree models were updated in place (same assetIds, PATCH, new revision 2 or 3, all Approved/Active) with the soft foot (moss, litter or snow skirt at the trunk base): oak-a/b/c, oak-ancient, birch-a/b, maple-autumn-a/b, blossom-tree, fruit-tree, spruce-small, spruce-small-snow, spruce-large, spruce-large-snow, willow, dead-tree-a/b, sapling-oak/birch/spruce/silver/pine, charred-tree-a/b, scorched-oak, thorn-tree, mountain-pine-a/-a-snow/-b/-b-snow, frost-birch, silverleaf-tree-a/b, moon-willow, lumen-blossom-tree, heart-tree, giant-lumen-tree. Some displayNames still carry a `-v2` suffix (not changed by PATCH). Source files: `<id>-v4.glb` in the shared upload folder.
+
+New: env-veg-frost-birch-snow = 97614232330241 (revision 1).
