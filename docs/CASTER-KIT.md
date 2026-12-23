@@ -30,9 +30,9 @@ Each of the six male body types runs the mage gates (hem above soles, bare-skin 
 | --- | --- | --- |
 | tall | pass | fitted body; height 1.788 m, shoulders 0.881 m |
 | thin | pass | height 1.621 m, shoulders 0.650 m, hem 0.027 m above the soles |
-| reference | FAIL | beard vertices inside the cloak (nod 1, turn 1) and inside Sleeve_Upper_Right (neutral 2), 1 cloak vertex inside Sleeve_Upper_Right (carry); before the seam fix it failed with 1 beard vertex only |
+| reference | FAIL | beard vertices inside the cloak (nod 1, turn 1) and inside Sleeve_Upper_Right (neutral 2), 1 cloak vertex inside Sleeve_Upper_Right (carry); before the seam fix it failed with 1 beard vertex in nod and 1 in turn (2 clearance hits) |
 | lean | FAIL | 1 beard vertex inside the cloak (turn) and 1 inside Sleeve_Upper_Right (nod) |
-| strong | FAIL | beard vertices inside the cloak (3 to 8), right over-sleeve crosses the cloak (bent), cloak shoulder ledge 0.073 m |
+| strong | FAIL | beard vertices inside the cloak (3 to 8) and inside Sleeve_Upper_Right (nod 2), right over-sleeve crosses the cloak (bent), cloak shoulder ledge 0.073 m |
 | short | FAIL | staff foot 0.086 m below the ground in the neutral pose, 1 beard vertex inside Sleeve_Upper_Right (nod) |
 
 Shoulder-top seam: earlier measurements of this table (and PR #253's branch, which has the older geometry) had a bare-skin slit of about 1.4 x 5.6 cm per side at the shoulder tops of every body and variant (top-down rays, tall: standing 70, relaxed 11, bent 19, carry 35, hold 36, cast 3). The Sleeve_Upper cap now covers the skin dome (see `docs/BOSS-MAGE-HUMAN.md`, "Shoulder-top seam"): 0 bare rays in all six poses at step 0.02 on all six bodies. tall and thin still pass every gate; the other four still fail. The raised sleeve cap is itself a cause of some of the failures: it pushed beard and cloak vertices into Sleeve_Upper_Right on reference, lean, short and strong (clearance hits on reference 2 -> 5), see the table; a 0.02 lift would have failed tall as well (see the doc). Staff foot and cloak ledge are older failures. The generator writes the gated variant names (`qa.<body>.variantNames`) and a test compares them with the manifest options both ways.
