@@ -113,3 +113,16 @@ Owner approval in chat 2026-12-22 ("Alle Optimierungen in bestehenden Modellen d
 |---|---|---|---|---|---|
 | env-surprise-elf-root-portal | `83044707229440` | 2 | `ac589714-7f5d-4ba9-b8a4-b064445326ef` | ground roots flattened | Approved |
 | env-surprise-elf-canopy-platform | `72515783664731` | 2 | `21f69bd8-10ad-45e1-bac0-aadcfba2b910` | spiral stair, bridge anchor posts | Approved |
+
+## Batch 4 (Humans), uploaded 2026-12-23
+
+New models, uploaded with the owner's "Ja" in chat on 2026-12-23 from `EldoriaUpload\hum4\` (textured LOD0 GLBs). All Approved. Revision 1 is the pre-optimisation build; the owner asked for a polish pass (tent shape, floating parts, enterable buildings), so these ids are overwritten in place when that is done.
+
+| Model | Asset ID | Revision | Operation ID | Moderation |
+|---|---|---|---|---|
+| env-surprise-hum-cottage-table | `76127253818243` | 1 | `fd991658-bbe6-423d-b722-f96215f69063` | Approved |
+| env-surprise-hum-cottage-shelf | `114995090295687` | 1 | `2433da8c-5168-45ac-b350-d0ce162ff89d` | Approved |
+| env-surprise-hum-tavern-table | `99973838109190` | 1 | `1b9e16c1-02ac-42cc-9ecc-e5adecaf6454` | Approved |
+| env-surprise-hum-hermit-cauldron | `108379572795839` | 1 | `c0c473b8-fbf0-4a1b-9b45-8f5b6449e9a4` | Approved |
+| env-surprise-hum-prisoner-cage | `130702655523811` | 1 | `83dbdb4d-f275-45fb-b260-927708ae708f` | Approved |
+| env-surprise-hum-bandit-tent | `117457526258793` | 1 | `0198285c-742f-441f-9ae2-7d6748d34ac2` | Approved |

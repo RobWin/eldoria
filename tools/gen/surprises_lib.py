@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C  # noqa: E402
@@ -58,9 +58,51 @@ def ring_pts(n, r, start=0.0):
     return [(r * math.cos(math.radians(start + 360.0 * i / n)), r * math.sin(math.radians(start + 360.0 * i / n))) for i in range(n)]
 
 
+def plant(a, reach=0.35, bury=0.03, tol=0.03):
+    """Anchor parts to the ground before merge (metres): a part whose lowest point is below the ground is lifted to `-bury`
+    (so one centre-on-ground rock no longer lifts the whole piece in sit()), and a part that floats within `reach` of the ground
+    without touching anything grounded is moved down to `-bury`. Higher parts are left alone (they are decor or elevated by design)."""
+    objs = [o for o in a.collection.objects if o.type == "MESH" and o.data.vertices]
+
+    def box(o):
+        pts = [o.matrix_world @ v.co for v in o.data.vertices]
+        return [min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)]
+    boxes = {o: box(o) for o in objs}
+    for o, (lo, hi) in list(boxes.items()):
+        if lo[2] < -bury - 0.005:
+            o.data.transform(Matrix.Translation((0, 0, -bury - lo[2])))
+            boxes[o] = ([lo[0], lo[1], -bury], [hi[0], hi[1], hi[2] - lo[2] - bury])
+
+    def touch(x, y):
+        return all(x[0][i] <= y[1][i] + tol and y[0][i] <= x[1][i] + tol for i in range(3))
+    grounded = {o for o, b in boxes.items() if b[0][2] <= tol}
+    moved = 0
+    for _ in range(12):
+        changed = False
+        for o, b in boxes.items():
+            if o in grounded:
+                continue
+            if any(touch(b, boxes[g]) for g in grounded):
+                grounded.add(o)
+                changed = True
+        if changed:
+            continue
+        loose = [(b[0][2], o) for o, b in boxes.items() if o not in grounded and b[0][2] <= reach]
+        if not loose:
+            break
+        z, o = min(loose, key=lambda t: t[0])
+        lo, hi = boxes[o]
+        o.data.transform(Matrix.Translation((0, 0, -(z + bury))))
+        boxes[o] = ([lo[0], lo[1], -bury], [hi[0], hi[1], hi[2] - z - bury])
+        grounded.add(o)
+        moved += 1
+    return moved
+
+
 def lod_none(b, make):
     mk = b.new_parts()
     make(b.a)
+    plant(b.a)
     obj = merge(b, b.a, "MOD mesh")
     sit(obj, 0.0)
     b.module("mesh", [obj], (0, 0, 0), (1, 1, 1), "surprise-piece", "single mesh, ground pivot, front -Y")

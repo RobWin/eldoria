@@ -1,0 +1,942 @@
+{
+  "id": "env-surprise-hum-smithy-house",
+  "category": "environment",
+  "description": "Stone smithy with wide double door, windows, big chimney and a front awning: room for the anvil/forge prop and loot.",
+  "maxTriangles": 1800,
+  "maxTrianglesPerMesh": 1800,
+  "budgetBasis": "per-asset cap declared in the generator before measuring",
+  "dimensions": [
+    24.152,
+    26.054,
+    18.643
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ground z=0, centred on x/y, front -Y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "surprise-piece",
+      "triangles": 1336,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "single mesh, ground pivot, front -Y",
+      "extentStuds": [
+        24.15,
+        26.05,
+        18.64
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-surprise-hum-smithy-house-collision.glb",
+    "proxies": [
+      {
+        "name": "COL floor",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL stoop",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL front 0",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL front 1",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL front 2",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL front 3",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL front 4",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL front 5",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL front 6",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL front 7",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL front 8",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL back 0",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL back 1",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL back 2",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL back 3",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL side L 0",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL side L 1",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL side L 2",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL side L 3",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL side R 0",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL side R 1",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL side R 2",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL side R 3",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 0",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 1",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 2",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 3",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 4",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 5",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 6",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 7",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 8",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 9",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 10",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 11",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Greenvale | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "greenvale-trim (1024x1024, 4x4 cells of 256 px, 240 px periodic core + 8 px wrapped gutter), exterior sheet reused, nothing new generated",
+    "files": [
+      "assets/textures/greenvale/greenvale-trim-albedo.png",
+      "assets/textures/greenvale/greenvale-trim-normal.png",
+      "assets/textures/greenvale/greenvale-trim-roughness.png"
+    ],
+    "cellMap": {
+      "oak": {
+        "cell": "oak",
+        "by": "nearest (dE 0)"
+      },
+      "oak dark": {
+        "cell": "oak dark",
+        "by": "nearest (dE 0)"
+      },
+      "roof red": {
+        "cell": "roof red",
+        "by": "nearest (dE 0)"
+      },
+      "stone": {
+        "cell": "stone",
+        "by": "nearest (dE 0)"
+      },
+      "stone dark": {
+        "cell": "stone dark",
+        "by": "nearest (dE 0)"
+      },
+      "thatch": {
+        "cell": "thatch",
+        "by": "nearest (dE 0)"
+      }
+    },
+    "uvPeriodStuds": 16.0,
+    "texelsPerStud": 15.0,
+    "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
+    "glowFaces": {
+      "lod0": 0
+    },
+    "glowSplitObjects": {
+      "lod0": 0
+    },
+    "provenance": "procedural, reused: sheet generated by tools/gen/gv_trim.py / realm_trim.py from fixed seeds; no photo, scan, external image, generative service, concept board or Design Pack content",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; SurfaceAppearance not created; vertex-colour use in Studio unverified; glow (_Neon) faces stay flat in a sibling mesh, emissive mask is a later step"
+  },
+  "source": "assets/source/env-surprise-hum-smithy-house.blend",
+  "generator": "tools/gen/surprises.py (tools/gen/surprises_hum.py)",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Surprise-site piece for docs/maps/SURPRISES-CONCEPT.md; static, anchored; not uploaded.",
+  "collisionSpec": {
+    "rule": "Proxies are separate low-poly Box/Hull meshes in <id>-collision.glb (names 'COL ...'); set MeshPart.CollisionFidelity Box/Hull and CanCollide true on them, CanCollide false on the visual mesh. Visual and glow meshes never collide.",
+    "proxies": [
+      {
+        "name": "COL floor",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          0.0,
+          0.27
+        ],
+        "sizeStuds": [
+          22.14,
+          18.57,
+          0.54
+        ]
+      },
+      {
+        "name": "COL stoop",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          -10.36,
+          0.27
+        ],
+        "sizeStuds": [
+          8.93,
+          2.86,
+          0.54
+        ]
+      },
+      {
+        "name": "COL front 0",
+        "fidelity": "Box",
+        "centerStuds": [
+          -9.73,
+          -8.48,
+          5.45
+        ],
+        "sizeStuds": [
+          1.96,
+          0.89,
+          9.82
+        ]
+      },
+      {
+        "name": "COL front 1",
+        "fidelity": "Box",
+        "centerStuds": [
+          -7.14,
+          -8.48,
+          2.05
+        ],
+        "sizeStuds": [
+          3.21,
+          0.89,
+          3.04
+        ]
+      },
+      {
+        "name": "COL front 2",
+        "fidelity": "Box",
+        "centerStuds": [
+          -7.14,
+          -8.48,
+          8.57
+        ],
+        "sizeStuds": [
+          3.21,
+          0.89,
+          3.57
+        ]
+      },
+      {
+        "name": "COL front 3",
+        "fidelity": "Box",
+        "centerStuds": [
+          -4.29,
+          -8.48,
+          5.45
+        ],
+        "sizeStuds": [
+          2.5,
+          0.89,
+          9.82
+        ]
+      },
+      {
+        "name": "COL front 4",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          -8.48,
+          9.11
+        ],
+        "sizeStuds": [
+          6.07,
+          0.89,
+          2.5
+        ]
+      },
+      {
+        "name": "COL front 5",
+        "fidelity": "Box",
+        "centerStuds": [
+          4.29,
+          -8.48,
+          5.45
+        ],
+        "sizeStuds": [
+          2.5,
+          0.89,
+          9.82
+        ]
+      },
+      {
+        "name": "COL front 6",
+        "fidelity": "Box",
+        "centerStuds": [
+          7.14,
+          -8.48,
+          2.05
+        ],
+        "sizeStuds": [
+          3.21,
+          0.89,
+          3.04
+        ]
+      },
+      {
+        "name": "COL front 7",
+        "fidelity": "Box",
+        "centerStuds": [
+          7.14,
+          -8.48,
+          8.57
+        ],
+        "sizeStuds": [
+          3.21,
+          0.89,
+          3.57
+        ]
+      },
+      {
+        "name": "COL front 8",
+        "fidelity": "Box",
+        "centerStuds": [
+          9.73,
+          -8.48,
+          5.45
+        ],
+        "sizeStuds": [
+          1.96,
+          0.89,
+          9.82
+        ]
+      },
+      {
+        "name": "COL back 0",
+        "fidelity": "Box",
+        "centerStuds": [
+          -8.21,
+          8.48,
+          5.45
+        ],
+        "sizeStuds": [
+          5.0,
+          0.89,
+          9.82
+        ]
+      },
+      {
+        "name": "COL back 1",
+        "fidelity": "Box",
+        "centerStuds": [
+          -4.29,
+          8.48,
+          2.05
+        ],
+        "sizeStuds": [
+          2.86,
+          0.89,
+          3.04
+        ]
+      },
+      {
+        "name": "COL back 2",
+        "fidelity": "Box",
+        "centerStuds": [
+          -4.29,
+          8.48,
+          8.57
+        ],
+        "sizeStuds": [
+          2.86,
+          0.89,
+          3.57
+        ]
+      },
+      {
+        "name": "COL back 3",
+        "fidelity": "Box",
+        "centerStuds": [
+          3.93,
+          8.48,
+          5.45
+        ],
+        "sizeStuds": [
+          13.57,
+          0.89,
+          9.82
+        ]
+      },
+      {
+        "name": "COL side L 0",
+        "fidelity": "Box",
+        "centerStuds": [
+          -10.27,
+          -4.02,
+          5.45
+        ],
+        "sizeStuds": [
+          0.89,
+          8.04,
+          9.82
+        ]
+      },
+      {
+        "name": "COL side L 1",
+        "fidelity": "Box",
+        "centerStuds": [
+          -10.27,
+          1.79,
+          2.05
+        ],
+        "sizeStuds": [
+          0.89,
+          3.57,
+          3.04
+        ]
+      },
+      {
+        "name": "COL side L 2",
+        "fidelity": "Box",
+        "centerStuds": [
+          -10.27,
+          1.79,
+          8.57
+        ],
+        "sizeStuds": [
+          0.89,
+          3.57,
+          3.57
+        ]
+      },
+      {
+        "name": "COL side L 3",
+        "fidelity": "Box",
+        "centerStuds": [
+          -10.27,
+          5.8,
+          5.45
+        ],
+        "sizeStuds": [
+          0.89,
+          4.46,
+          9.82
+        ]
+      },
+      {
+        "name": "COL side R 0",
+        "fidelity": "Box",
+        "centerStuds": [
+          10.27,
+          -4.02,
+          5.45
+        ],
+        "sizeStuds": [
+          0.89,
+          8.04,
+          9.82
+        ]
+      },
+      {
+        "name": "COL side R 1",
+        "fidelity": "Box",
+        "centerStuds": [
+          10.27,
+          1.79,
+          2.05
+        ],
+        "sizeStuds": [
+          0.89,
+          3.57,
+          3.04
+        ]
+      },
+      {
+        "name": "COL side R 2",
+        "fidelity": "Box",
+        "centerStuds": [
+          10.27,
+          1.79,
+          8.57
+        ],
+        "sizeStuds": [
+          0.89,
+          3.57,
+          3.57
+        ]
+      },
+      {
+        "name": "COL side R 3",
+        "fidelity": "Box",
+        "centerStuds": [
+          10.27,
+          5.8,
+          5.45
+        ],
+        "sizeStuds": [
+          0.89,
+          4.46,
+          9.82
+        ]
+      },
+      {
+        "name": "COL auto 0",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          -7.14,
+          15.18
+        ],
+        "sizeStuds": [
+          7.14,
+          7.14,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 1",
+        "fidelity": "Box",
+        "centerStuds": [
+          -3.57,
+          -12.5,
+          9.82
+        ],
+        "sizeStuds": [
+          14.29,
+          3.57,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 2",
+        "fidelity": "Box",
+        "centerStuds": [
+          -8.04,
+          0.89,
+          11.61
+        ],
+        "sizeStuds": [
+          1.79,
+          23.21,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 3",
+        "fidelity": "Box",
+        "centerStuds": [
+          -5.36,
+          0.0,
+          13.39
+        ],
+        "sizeStuds": [
+          3.57,
+          10.71,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 4",
+        "fidelity": "Box",
+        "centerStuds": [
+          4.46,
+          -6.25,
+          13.39
+        ],
+        "sizeStuds": [
+          5.36,
+          5.36,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 5",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.89,
+          4.46,
+          15.18
+        ],
+        "sizeStuds": [
+          5.36,
+          5.36,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 6",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          0.0,
+          15.18
+        ],
+        "sizeStuds": [
+          7.14,
+          3.57,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 7",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          8.04,
+          13.39
+        ],
+        "sizeStuds": [
+          14.29,
+          1.79,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 8",
+        "fidelity": "Box",
+        "centerStuds": [
+          -8.04,
+          10.71,
+          16.07
+        ],
+        "sizeStuds": [
+          1.79,
+          3.57,
+          7.14
+        ]
+      },
+      {
+        "name": "COL auto 9",
+        "fidelity": "Box",
+        "centerStuds": [
+          7.14,
+          8.04,
+          11.61
+        ],
+        "sizeStuds": [
+          3.57,
+          5.36,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 10",
+        "fidelity": "Box",
+        "centerStuds": [
+          5.36,
+          -0.89,
+          13.39
+        ],
+        "sizeStuds": [
+          3.57,
+          5.36,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 11",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          9.82,
+          13.39
+        ],
+        "sizeStuds": [
+          10.71,
+          1.79,
+          1.79
+        ]
+      }
+    ],
+    "passable": [
+      {
+        "name": "room",
+        "centerStuds": [
+          0.0,
+          0.0,
+          4.82
+        ],
+        "sizeStuds": [
+          18.93,
+          15.36,
+          7.86
+        ],
+        "blockedBy": []
+      },
+      {
+        "name": "door lane",
+        "centerStuds": [
+          0.0,
+          -8.48,
+          4.2
+        ],
+        "sizeStuds": [
+          5.36,
+          5.0,
+          6.61
+        ],
+        "blockedBy": []
+      }
+    ],
+    "nonCollidable": [
+      "banners, cloth, drapes",
+      "flames and glow meshes (sibling '| glow' objects)",
+      "spike tips, ropes, chains, hanging decor",
+      "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)",
+      "roof panels and ridge cap (above 2.9 m)",
+      "chimney",
+      "front awning (above 2.2 m)"
+    ],
+    "autoProxies": 12,
+    "farLod": false,
+    "surfaceCoverage": 0.944,
+    "coverageNote": "share of visible solid surface area within 0.35 m of a proxy box (area-weighted samples); low values mean decoration or thin parts, not gaps in walkable space"
+  },
+  "snapPoints": [
+    {
+      "name": "Front",
+      "kind": "front",
+      "posStuds": [
+        0.0,
+        -3.57,
+        0.0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "name": "door",
+      "kind": "entrance",
+      "posStuds": [
+        0.0,
+        -10.71,
+        0.0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "name": "inside",
+      "kind": "interior-link",
+      "posStuds": [
+        0.0,
+        0.0,
+        0.54
+      ],
+      "yawDeg": 0
+    },
+    {
+      "name": "loot A",
+      "kind": "loot-spawn",
+      "posStuds": [
+        -7.86,
+        6.07,
+        0.54
+      ],
+      "yawDeg": 0
+    },
+    {
+      "name": "loot B",
+      "kind": "loot-spawn",
+      "posStuds": [
+        7.86,
+        6.07,
+        0.54
+      ],
+      "yawDeg": 0
+    },
+    {
+      "name": "hearth wall",
+      "kind": "wall",
+      "posStuds": [
+        -6.43,
+        8.04,
+        0.54
+      ],
+      "yawDeg": 0
+    },
+    {
+      "name": "light",
+      "kind": "light",
+      "posStuds": [
+        0.0,
+        0.0,
+        8.21
+      ],
+      "yawDeg": 0
+    },
+    {
+      "name": "furniture",
+      "kind": "prop-slot",
+      "posStuds": [
+        0.0,
+        1.07,
+        0.54
+      ],
+      "yawDeg": 0
+    }
+  ]
+}

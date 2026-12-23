@@ -2,6 +2,7 @@
 import math
 
 import common as C
+from surprises_hum3 import HUT, collision, house, interior_snaps, passable
 from surprises_lib import bx, make_piece, pm, rk, ring_pts, sm, wall
 
 
@@ -121,6 +122,7 @@ def shipwreck(a, rng, w):
     st = pm(w, "stone_dark")
     # hull ribs in a tilted frame: build around x = beam, y = length
     L = 14.0
+    ZB = 0.25      # keel height: the hull rests on the sand, lower hull sunk in
     tilt = 9.0
     for i in range(10):
         y = -L / 2 + i * (L / 9)
@@ -128,25 +130,25 @@ def shipwreck(a, rng, w):
         half = 2.4 * math.sin(math.pi * (0.1 + 0.8 * t)) ** 0.6 + 0.2
         h = 2.6 - 0.8 * abs(t - 0.5)
         broken = (i in (2, 3, 7))
-        left = [(-half * math.sin(math.radians(k)), y, 0.9 + h * (1 - math.cos(math.radians(k))) * 0.9) for k in range(90, -1, -18)]
-        right = [(half * math.sin(math.radians(k)), y, 0.9 + h * (1 - math.cos(math.radians(k))) * 0.9) for k in range(0, 91, 18)]
+        left = [(-half * math.sin(math.radians(k)), y, ZB + h * (1 - math.cos(math.radians(k))) * 0.9) for k in range(90, -1, -18)]
+        right = [(half * math.sin(math.radians(k)), y, ZB + h * (1 - math.cos(math.radians(k))) * 0.9) for k in range(0, 91, 18)]
         pts = left + right[1:]
         if broken:
             pts = pts[:4]
         C.tube(a, f"rib {i}", pts, 0.09, oakd, sides=4)
-        C.beam(a, f"deck beam {i}", (-half, y, 0.9 + h * 0.9), (half, y, 0.9 + h * 0.9), 0.18, 0.16, oak, bevel=0) if not broken else None
+        C.beam(a, f"deck beam {i}", (-half, y, ZB + h * 0.9), (half, y, ZB + h * 0.9), 0.18, 0.16, oak, bevel=0) if not broken else None
     # keel and planking patches (hull boards on the intact side)
-    C.beam(a, "keel", (0, -L / 2, 0.9), (0, L / 2, 0.9), 0.32, 0.3, oakd, bevel=0)
+    C.beam(a, "keel", (0, -L / 2, ZB), (0, L / 2, ZB), 0.32, 0.3, oakd, bevel=0)
     for i in range(7):
         y0 = -L / 2 + 5.0 + i * 0.6 if i < 4 else -L / 2 + 1.5 + (i - 4) * 0.7
         for k in range(4):
             xs = -1 if i < 4 else 1
-            C.beam(a, f"plank {i}{k}", (xs * (0.5 + k * 0.5), y0, 0.95 + k * 0.4), (xs * (0.75 + k * 0.55), y0 + 2.0, 1.05 + k * 0.45), 0.22, 0.06, oak, bevel=0)
+            C.beam(a, f"plank {i}{k}", (xs * (0.5 + k * 0.5), y0, ZB + 0.05 + k * 0.4), (xs * (0.75 + k * 0.55), y0 + 2.0, ZB + 0.15 + k * 0.45), 0.22, 0.06, oak, bevel=0)
     # bow/stern posts and mast stump
-    C.beam(a, "stern post", (0, L / 2 - 0.1, 0.9), (0, L / 2 + 0.6, 4.4), 0.3, 0.3, oakd, bevel=0)
-    C.beam(a, "stem", (0, -L / 2 + 0.1, 0.9), (0, -L / 2 - 1.4, 3.7), 0.3, 0.3, oakd, bevel=0)
-    C.cylinder(a, "mast", 0.22, 5.2, oakd, loc=(0.1, -1.2, 3.2), rot=(0, 12, 0), sides=8, radius_top=0.14, bevel=0)
-    C.banner(a, "torn sail", 2.2, 2.8, cloth, loc=(0.9, -1.0, 5.3), rot=(0, 0, 90), tail="swallow")
+    C.beam(a, "stern post", (0, L / 2 - 0.1, ZB), (0, L / 2 + 0.6, ZB + 3.5), 0.3, 0.3, oakd, bevel=0)
+    C.beam(a, "stem", (0, -L / 2 + 0.1, ZB), (0, -L / 2 - 1.4, ZB + 2.8), 0.3, 0.3, oakd, bevel=0)
+    C.cylinder(a, "mast", 0.22, 5.2, oakd, loc=(0.1, -1.2, ZB + 2.3), rot=(0, 12, 0), sides=8, radius_top=0.14, bevel=0)
+    C.banner(a, "torn sail", 2.2, 2.8, cloth, loc=(0.9, -1.0, ZB + 4.4), rot=(0, 0, 90), tail="swallow")
     # cargo and sand/rock
     for i in range(4):
         bx(a, f"crate {i}", (0.7, 0.7, 0.6), oak, loc=(rng.uniform(-1.4, 1.4), rng.uniform(-2.5, 2.5), 0.35), rot=(0, 0, rng.uniform(0, 90)), bevel=0.02)
@@ -159,12 +161,14 @@ def standing_stones(a, rng, w):
     st, dk, ms = _stones(w)
     n = 7
     for i, (x, y) in enumerate(ring_pts(n, 5.0)):
-        h = rng.uniform(2.6, 3.6)
+        h = 3.7 if i in (0, 1) else rng.uniform(2.6, 3.6)
         yaw = math.degrees(math.atan2(y, x)) + 90
         rk(a, f"menhir {i}", (1.0, 0.7, h), st if i % 2 else dk, (x, y, 0), 200 + i, rot=(rng.uniform(-3, 3), rng.uniform(-3, 3), yaw), jag=0.12, flat=True)
     # one lintel pair
     p0 = ring_pts(n, 5.0)
-    bx(a, "lintel", (3.6, 0.7, 0.5), dk, loc=((p0[0][0] + p0[1][0]) / 2, (p0[0][1] + p0[1][1]) / 2, 3.35), rot=(0, 0, 90 + 180 / n * 0 - 5), bevel=0.05)
+    chord = math.hypot(p0[1][0] - p0[0][0], p0[1][1] - p0[0][1])
+    cyaw = math.degrees(math.atan2(p0[1][1] - p0[0][1], p0[1][0] - p0[0][0]))
+    bx(a, "lintel", (chord + 0.5, 0.7, 0.5), dk, loc=((p0[0][0] + p0[1][0]) / 2, (p0[0][1] + p0[1][1]) / 2, 3.2), rot=(0, 0, cyaw), bevel=0.05)
     rk(a, "centre slab", (1.8, 1.1, 0.35), dk, (0, 0, 0), 250, jag=0.08)
     for i in range(6):
         rk(a, f"moss {i}", (0.5, 0.4, 0.2), ms, (rng.uniform(-6, 6), rng.uniform(-6, 6), 0), 260 + i)
@@ -184,25 +188,7 @@ def rune_dais(a, rng, w):
 
 # ------------------------------------------------------------------ hermit hut
 def hermit_hut(a, rng, w):
-    st, dk, ms = _stones(w)
-    pl, thatch, oak, oakd = pm(w, "plaster"), pm(w, "thatch"), pm(w, "oak"), pm(w, "oak_dark")
-    bx(a, "foundation", (3.8, 3.8, 0.3), dk, loc=(0, 0, 0.15), bevel=0.04)
-    C.cylinder(a, "hut walls", 1.7, 2.2, pl, loc=(0, 0, 1.4), sides=10, bevel=0.03)
-    C.cylinder(a, "roof", 2.35, 1.8, thatch, loc=(0, 0, 3.4), sides=10, radius_top=0.12, bevel=0.0)
-    C.cylinder(a, "roof eave", 2.4, 0.15, thatch, loc=(0, 0, 2.55), sides=10, bevel=0)
-    bx(a, "door", (0.9, 0.12, 1.7), oak, loc=(0, -1.68, 1.2), bevel=0.02)
-    C.arch(a, "door frame", 1.0, 1.6, 0.2, 0.15, oakd, loc=(0, -1.72, 0.3), bevel=0.01)
-    bx(a, "shutter", (0.6, 0.1, 0.6), oakd, loc=(1.3, -1.12, 1.7), rot=(0, 0, -40), bevel=0.01)
-    bx(a, "chimney", (0.6, 0.6, 2.4), st, loc=(-1.1, 0.9, 2.6), bevel=0.04)
-    for i in range(3):
-        C.cylinder(a, f"log {i}", 0.14, 1.2, oak, loc=(2.2, -0.5 + i * 0.3, 0.18 + (i % 2) * 0.22), rot=(90, 0, 0), sides=6, bevel=0)
-    for sx in (-1, 1):
-        C.cylinder(a, f"rack post {sx}", 0.05, 1.6, oakd, loc=(-2.4 + sx * 0.5, -1.4, 0.8), sides=5, bevel=0)
-    C.beam(a, "rack bar", (-2.9, -1.4, 1.5), (-1.9, -1.4, 1.5), 0.06, 0.06, oakd, bevel=0)
-    for i in range(4):
-        C.cylinder(a, f"herb {i}", 0.05, 0.4, thatch, loc=(-2.8 + i * 0.25, -1.4, 1.25), sides=5, radius_top=0.1, bevel=0)
-    for i in range(5):
-        rk(a, f"stone {i}", (0.5, 0.4, 0.3), st if i % 2 else dk, (rng.uniform(-3, 3), rng.uniform(-3.2, -2.5), 0), 300 + i)
+    house(a, w, HUT)       # enterable one-room hut (surprises_hum3): door, windows, thatch roof, chimney, herb rack, logs
 
 
 # ------------------------------------------------------------------ cellar hatch
@@ -291,8 +277,8 @@ PIECES = [
                col=[("ring", (10.0, 10.0, 0.5), (0, 0, 0.25))]),
     make_piece("rune-dais", "Humans rune dais", "Octagonal stone dais with glowing rune ring and three pedestal crystals (HUM-06).", "hum", rune_dais,
                col=[("dais", (5.2, 5.2, 0.6), (0, 0, 0.3))]),
-    make_piece("hermit-hut", "Humans hermit hut", "Round plaster hut with thatch cone roof, chimney, herb rack and log pile (HUM-07).", "hum", hermit_hut,
-               col=[("hut", (3.6, 3.6, 3.0), (0, 0, 1.6))]),
+    make_piece("hermit-hut", "Humans hermit hut", "Enterable one-room plaster hut with thatch roof, chimney, herb rack and log pile; walkable interior (HUM-07).", "hum", hermit_hut,
+               snaps=interior_snaps(HUT), col=collision(HUT), passable=passable(HUT), nocol=["roof panels and ridge cap (above 2.4 m)", "chimney", "herb rack and logs"]),
     make_piece("cellar-hatch", "Humans cellar hatch", "Bulkhead cellar doors on a brick plinth, barrels and haystack as cover (HUM-08).", "hum", cellar_hatch,
                col=[("plinth", (3.2, 2.6, 1.4), (0, 0, 0.7))]),
     make_piece("old-well", "Humans old well", "Stone well ring with timber frame, winch, bucket and tiled roof (HUM-09).", "hum", old_well,

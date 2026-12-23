@@ -127,6 +127,7 @@
       "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)"
     ],
     "autoProxies": 0,
+    "farLod": false,
     "surfaceCoverage": 0.955,
     "coverageNote": "share of visible solid surface area within 0.35 m of a proxy box (area-weighted samples); low values mean decoration or thin parts, not gaps in walkable space"
   },

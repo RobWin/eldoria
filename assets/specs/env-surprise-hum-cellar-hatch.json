@@ -8,7 +8,7 @@
   "dimensions": [
     22.804,
     12.115,
-    8.544
+    6.816
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
   "scale": {
@@ -41,7 +41,7 @@
       "extentStuds": [
         22.8,
         12.11,
-        8.54
+        6.81
       ]
     }
   ],
@@ -105,24 +105,6 @@
       },
       {
         "name": "COL auto 8",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 9",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 10",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 11",
         "module": "mesh",
         "fidelity": "Box",
         "triangles": 12
@@ -222,13 +204,13 @@
         "name": "COL auto 1",
         "fidelity": "Box",
         "centerStuds": [
-          0.0,
-          0.89,
-          6.25
+          -8.93,
+          3.57,
+          2.68
         ],
         "sizeStuds": [
-          10.71,
-          1.79,
+          3.57,
+          3.57,
           1.79
         ]
       },
@@ -238,12 +220,12 @@
         "centerStuds": [
           -8.93,
           -2.68,
-          2.68
+          3.57
         ],
         "sizeStuds": [
           3.57,
-          5.36,
-          1.79
+          1.79,
+          3.57
         ]
       },
       {
@@ -251,12 +233,12 @@
         "fidelity": "Box",
         "centerStuds": [
           -1.79,
-          -1.79,
-          8.04
+          -2.68,
+          6.25
         ],
         "sizeStuds": [
           3.57,
-          3.57,
+          1.79,
           1.79
         ]
       },
@@ -264,12 +246,12 @@
         "name": "COL auto 4",
         "fidelity": "Box",
         "centerStuds": [
-          -8.93,
-          3.57,
-          4.46
+          -8.04,
+          0.0,
+          2.68
         ],
         "sizeStuds": [
-          3.57,
+          1.79,
           3.57,
           1.79
         ]
@@ -278,12 +260,12 @@
         "name": "COL auto 5",
         "fidelity": "Box",
         "centerStuds": [
+          11.61,
           2.68,
-          2.68,
-          6.25
+          2.68
         ],
         "sizeStuds": [
-          5.36,
+          1.79,
           1.79,
           1.79
         ]
@@ -292,12 +274,12 @@
         "name": "COL auto 6",
         "fidelity": "Box",
         "centerStuds": [
-          -8.04,
           2.68,
-          2.68
+          -2.68,
+          6.25
         ],
         "sizeStuds": [
-          5.36,
+          1.79,
           1.79,
           1.79
         ]
@@ -306,13 +288,13 @@
         "name": "COL auto 7",
         "fidelity": "Box",
         "centerStuds": [
-          8.04,
-          -3.57,
-          2.68
+          -8.04,
+          2.68,
+          4.46
         ],
         "sizeStuds": [
           1.79,
-          3.57,
+          1.79,
           1.79
         ]
       },
@@ -320,55 +302,13 @@
         "name": "COL auto 8",
         "fidelity": "Box",
         "centerStuds": [
-          4.46,
-          -1.79,
-          6.25
-        ],
-        "sizeStuds": [
-          1.79,
-          3.57,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 9",
-        "fidelity": "Box",
-        "centerStuds": [
-          1.79,
-          -0.89,
-          8.04
-        ],
-        "sizeStuds": [
-          3.57,
-          1.79,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 10",
-        "fidelity": "Box",
-        "centerStuds": [
-          -3.57,
-          2.68,
-          6.25
-        ],
-        "sizeStuds": [
-          3.57,
-          1.79,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 11",
-        "fidelity": "Box",
-        "centerStuds": [
           -8.04,
-          0.0,
-          4.46
+          -4.46,
+          2.68
         ],
         "sizeStuds": [
           1.79,
-          3.57,
+          1.79,
           1.79
         ]
       }
@@ -380,8 +320,9 @@
       "spike tips, ropes, chains, hanging decor",
       "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)"
     ],
-    "autoProxies": 12,
-    "surfaceCoverage": 0.951,
+    "autoProxies": 9,
+    "farLod": false,
+    "surfaceCoverage": 0.917,
     "coverageNote": "share of visible solid surface area within 0.35 m of a proxy box (area-weighted samples); low values mean decoration or thin parts, not gaps in walkable space"
   },
   "snapPoints": [

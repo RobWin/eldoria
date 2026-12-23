@@ -6,9 +6,9 @@
   "maxTrianglesPerMesh": 1200,
   "budgetBasis": "per-asset cap declared in the generator before measuring",
   "dimensions": [
-    12.284,
+    12.694,
     15.714,
-    8.176
+    8.107
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
   "scale": {
@@ -23,7 +23,7 @@
     {
       "name": "mesh",
       "role": "surprise-piece",
-      "triangles": 188,
+      "triangles": 248,
       "cell_origin_m": [
         0,
         0,
@@ -40,9 +40,9 @@
       ],
       "note": "single mesh, ground pivot, front -Y",
       "extentStuds": [
-        12.29,
+        12.69,
         15.71,
-        8.18
+        8.11
       ]
     }
   ],
@@ -51,13 +51,25 @@
     "export": "assets/export/env-surprise-hum-bandit-tent-collision.glb",
     "proxies": [
       {
-        "name": "COL side L",
+        "name": "COL low L",
         "module": "mesh",
         "fidelity": "Box",
         "triangles": 12
       },
       {
-        "name": "COL side R",
+        "name": "COL low R",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL mid L",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL mid R",
         "module": "mesh",
         "fidelity": "Box",
         "triangles": 12
@@ -70,54 +82,6 @@
       },
       {
         "name": "COL crate",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 0",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 1",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 2",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 3",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 4",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 5",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 6",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 7",
         "module": "mesh",
         "fidelity": "Box",
         "triangles": 12
@@ -183,31 +147,59 @@
     "rule": "Proxies are separate low-poly Box/Hull meshes in <id>-collision.glb (names 'COL ...'); set MeshPart.CollisionFidelity Box/Hull and CanCollide true on them, CanCollide false on the visual mesh. Visual and glow meshes never collide.",
     "proxies": [
       {
-        "name": "COL side L",
+        "name": "COL low L",
         "fidelity": "Box",
         "centerStuds": [
-          -5.36,
+          -4.82,
           0.0,
-          2.5
+          1.43
         ],
         "sizeStuds": [
-          0.71,
+          2.5,
           14.29,
-          5.0
+          2.86
         ]
       },
       {
-        "name": "COL side R",
+        "name": "COL low R",
         "fidelity": "Box",
         "centerStuds": [
-          5.36,
+          4.82,
           0.0,
-          2.5
+          1.43
         ],
         "sizeStuds": [
-          0.71,
+          2.5,
           14.29,
-          5.0
+          2.86
+        ]
+      },
+      {
+        "name": "COL mid L",
+        "fidelity": "Box",
+        "centerStuds": [
+          -2.93,
+          0.0,
+          4.11
+        ],
+        "sizeStuds": [
+          1.25,
+          14.29,
+          2.5
+        ]
+      },
+      {
+        "name": "COL mid R",
+        "fidelity": "Box",
+        "centerStuds": [
+          2.93,
+          0.0,
+          4.11
+        ],
+        "sizeStuds": [
+          1.25,
+          14.29,
+          2.5
         ]
       },
       {
@@ -216,12 +208,12 @@
         "centerStuds": [
           0.0,
           7.14,
-          2.5
+          2.68
         ],
         "sizeStuds": [
           12.14,
           0.71,
-          5.0
+          5.36
         ]
       },
       {
@@ -237,118 +229,6 @@
           1.96,
           1.96
         ]
-      },
-      {
-        "name": "COL auto 0",
-        "fidelity": "Box",
-        "centerStuds": [
-          0.0,
-          -3.57,
-          8.04
-        ],
-        "sizeStuds": [
-          3.57,
-          7.14,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 1",
-        "fidelity": "Box",
-        "centerStuds": [
-          0.0,
-          4.46,
-          8.04
-        ],
-        "sizeStuds": [
-          3.57,
-          5.36,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 2",
-        "fidelity": "Box",
-        "centerStuds": [
-          0.0,
-          5.36,
-          6.25
-        ],
-        "sizeStuds": [
-          3.57,
-          3.57,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 3",
-        "fidelity": "Box",
-        "centerStuds": [
-          2.68,
-          5.36,
-          4.46
-        ],
-        "sizeStuds": [
-          1.79,
-          3.57,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 4",
-        "fidelity": "Box",
-        "centerStuds": [
-          0.89,
-          8.04,
-          6.25
-        ],
-        "sizeStuds": [
-          1.79,
-          1.79,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 5",
-        "fidelity": "Box",
-        "centerStuds": [
-          0.89,
-          0.89,
-          8.04
-        ],
-        "sizeStuds": [
-          1.79,
-          1.79,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 6",
-        "fidelity": "Box",
-        "centerStuds": [
-          0.89,
-          -8.04,
-          8.04
-        ],
-        "sizeStuds": [
-          1.79,
-          1.79,
-          1.79
-        ]
-      },
-      {
-        "name": "COL auto 7",
-        "fidelity": "Box",
-        "centerStuds": [
-          -2.68,
-          4.46,
-          4.46
-        ],
-        "sizeStuds": [
-          1.79,
-          1.79,
-          1.79
-        ]
       }
     ],
     "passable": [
@@ -360,9 +240,23 @@
           3.21
         ],
         "sizeStuds": [
-          9.29,
-          10.0,
-          5.71
+          4.29,
+          10.71,
+          6.43
+        ],
+        "blockedBy": []
+      },
+      {
+        "name": "tent door",
+        "centerStuds": [
+          0.0,
+          -7.14,
+          3.21
+        ],
+        "sizeStuds": [
+          3.57,
+          2.14,
+          6.43
         ],
         "blockedBy": []
       }
@@ -372,13 +266,14 @@
       "flames and glow meshes (sibling '| glow' objects)",
       "spike tips, ropes, chains, hanging decor",
       "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)",
-      "cloth roof above 1.4 m",
+      "cloth roof above 1.5 m",
       "ridge pole",
-      "bedroll"
+      "bedroll",
+      "tent pegs"
     ],
-    "autoProxies": 8,
+    "autoProxies": 0,
     "farLod": false,
-    "surfaceCoverage": 0.709,
+    "surfaceCoverage": 0.756,
     "coverageNote": "share of visible solid surface area within 0.35 m of a proxy box (area-weighted samples); low values mean decoration or thin parts, not gaps in walkable space"
   },
   "snapPoints": [

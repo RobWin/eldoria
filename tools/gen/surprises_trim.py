@@ -518,7 +518,7 @@ def finalize(b, extra, previews=True, replace=False):
     sheet = sheet_for(b.id)
     state = {}
     col = collision_analysis(b)
-    far = b.id.split("-", 3)[3].startswith("far-")      # far-LOD horizon silhouette: never collides, no auto proxies
+    far = b.id.split("-", 3)[3].startswith(("far-", "path-", "village-green"))      # far-LOD horizon silhouette: never collides, no auto proxies
     col["farLod"] = far
     if col["coverage"] < 0.7 and not far:
         added = auto_fill(b, col)

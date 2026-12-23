@@ -16,7 +16,7 @@ import gv_lib  # noqa: E402
 import surprises_trim  # noqa: E402
 
 BUILDERS = {}
-for mod in ("surprises_hum", "surprises_elf", "surprises_dwa", "surprises_dwf", "surprises_orc", "surprises_batch2", "surprises_batch3", "surprises_hum2"):
+for mod in ("surprises_hum", "surprises_elf", "surprises_dwa", "surprises_dwf", "surprises_orc", "surprises_batch2", "surprises_batch3", "surprises_hum2", "surprises_hum3"):
     try:
         m = __import__(mod)
     except ModuleNotFoundError as e:

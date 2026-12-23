@@ -94,3 +94,9 @@ One row per Roblox asset id. State: `in use` (placed in a place), `unused` (uplo
 | env-surprise-orc-skull-totem | `123103792770935` | 1 | unused (not yet reported placed) | unknown | 2026-12-22 |
 | env-surprise-orc-war-brazier | `116189074005922` | 1 | unused (not yet reported placed) | unknown | 2026-12-22 |
 | env-surprise-orc-war-table | `126926193344325` | 1 | unused (not yet reported placed) | unknown | 2026-12-22 |
+| env-surprise-hum-cottage-table | `76127253818243` | 1 | unused (not yet placed) | none | 2026-12-23 |
+| env-surprise-hum-cottage-shelf | `114995090295687` | 1 | unused (not yet placed) | none | 2026-12-23 |
+| env-surprise-hum-tavern-table | `99973838109190` | 1 | unused (not yet placed) | none | 2026-12-23 |
+| env-surprise-hum-hermit-cauldron | `108379572795839` | 1 | unused (not yet placed) | none | 2026-12-23 |
+| env-surprise-hum-prisoner-cage | `130702655523811` | 1 | unused (not yet placed) | none | 2026-12-23 |
+| env-surprise-hum-bandit-tent | `117457526258793` | 1 | unused (not yet placed) | none | 2026-12-23 |

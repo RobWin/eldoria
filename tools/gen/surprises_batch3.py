@@ -64,6 +64,10 @@ def inn_bar(a, rng, w):
         C.cylinder(a, f"stool leg {i}", 0.04, 0.72, m["oakd"], loc=(-1.0 + i * 1.0, -1.5, 0.36), sides=5, bevel=0)
     C.gem(a, "lamp", 0.08, 0.2, 0.0, m["glow"], loc=(1.4, -0.6, 1.1), sides=5)
     bx(a, "sign board", (1.0, 0.06, 0.5), m["oak"], loc=(0, -1.15, 1.75), bevel=0)
+    for px in (-0.45, 0.45):
+        bx(a, f"sign post {px}", (0.06, 0.06, 1.5), m["oakd"], loc=(px, -1.15, 0.75), bevel=0)
+    for px in (-1.72, 1.72):
+        bx(a, f"shelf post {px}", (0.08, 0.35, 1.75), m["oakd"], loc=(px, 0.7, 0.88), bevel=0)
 
 
 def smithy_anvil(a, rng, w):
@@ -75,13 +79,18 @@ def smithy_anvil(a, rng, w):
     bx(a, "forge hearth", (1.7, 1.2, 0.9), m["st"], loc=(0.5, 0.6, 0.45), bevel=0.03)
     bx(a, "forge hood", (1.5, 0.9, 0.12), m["std"], loc=(0.5, 0.75, 2.2), bevel=0.02)
     bx(a, "forge flue", (0.8, 0.6, 1.3), m["st"], loc=(0.5, 0.85, 2.9), bevel=0.02)
+    bx(a, "hood support", (1.0, 0.5, 1.3), m["st"], loc=(0.5, 0.85, 1.55), bevel=0.02)
     C.gem(a, "coals", 0.4, 0.3, 0.0, m["glow"], loc=(0.5, 0.55, 0.95), sides=5)
     bx(a, "bellows board", (0.5, 0.9, 0.08), m["oak"], loc=(-0.6, 0.6, 0.75), rot=(0, -12, 0), bevel=0)
     C.wedge(a, "bellows leather", (0.4, 0.8, 0.4), m["oakd"], loc=(-0.6, 0.6, 0.55), bevel=0)
+    for sy in (0.25, 0.95):
+        bx(a, f"bellows leg {sy}", (0.06, 0.06, 0.4), m["oakd"], loc=(-0.6, sy, 0.2), bevel=0)
     barrel_at(a, "quench barrel", m["oak"], m["iron"], -1.5, -0.2, r=0.4, h=0.8)
     for i in range(3):
-        bx(a, f"tong {i}", (0.04, 0.04, 0.5), m["iron"], loc=(1.5, -0.5, 0.9 + 0.05 * i), rot=(0, 70 - 10 * i, 15 * i), bevel=0)
+        bx(a, f"tong {i}", (0.04, 0.04, 0.5), m["iron"], loc=(1.4, 0.3 + 0.12 * i, 0.25), rot=(0, 8, 0), bevel=0)
     bx(a, "tool rack", (1.2, 0.1, 0.3), m["oakd"], loc=(-0.3, 1.05, 1.4), bevel=0)
+    for px in (-0.85, 0.25):
+        bx(a, f"tool rack post {px}", (0.08, 0.08, 1.55), m["oakd"], loc=(px, 1.05, 0.78), bevel=0)
 
 
 def hum_barrel(a, rng, w):
