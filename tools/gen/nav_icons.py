@@ -8,6 +8,7 @@ import bpy
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 out_dir = argv[0] if argv else "."
 size = int(argv[1]) if len(argv) > 1 else 256
+style = argv[2] if len(argv) > 2 else "3d"  # "3d" (extruded, bevelled, lit) or "flat"
 
 DARK = (0.05, 0.04, 0.04)
 
@@ -122,6 +123,82 @@ def poly_object(name, pts, rgb, z):
     return ob
 
 
+def solid_object(name, pts, rgb, z0, depth, metal):
+    import bmesh
+
+    mesh = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    verts = [bm.verts.new((x, y, z0)) for x, y in pts]
+    face = bm.faces.new(verts)
+    if face.normal.z < 0:
+        face.normal_flip()
+    res = bmesh.ops.extrude_face_region(bm, geom=[face])
+    moved = [v for v in res["geom"] if isinstance(v, bmesh.types.BMVert)]
+    bmesh.ops.translate(bm, vec=(0, 0, depth), verts=moved)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    ob = bpy.data.objects.new(name, mesh)
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (rgb[0] ** 2.2, rgb[1] ** 2.2, rgb[2] ** 2.2, 1.0)
+    bsdf.inputs["Metallic"].default_value = metal
+    bsdf.inputs["Roughness"].default_value = 0.38
+    ob.data.materials.append(m)
+    bpy.context.scene.collection.objects.link(ob)
+    bev = ob.modifiers.new("bevel", "BEVEL")
+    bev.width = min(0.035, depth * 0.45)
+    bev.segments = 3
+    bev.limit_method = "ANGLE"
+    for poly in ob.data.polygons:
+        poly.use_smooth = True
+    return ob
+
+
+def build3d(race):
+    import mathutils
+
+    clear()
+    sc = bpy.context.scene
+    for i, (pts, rgb, z, outline) in enumerate(ICONS[race]):
+        if outline:
+            solid_object(f"{race}_outline", scale(pts, 1.07), DARK, 0.0, 0.12, 0.1)
+        z0 = 0.0 if outline else 0.12 + 0.05 * (z - 2) if z >= 2 else 0.0
+        depth = 0.18 if z == 1 else 0.07 + 0.03 * (z - 2)
+        solid_object(f"{race}_{i}", pts, rgb, z0 if z >= 2 else 0.0, depth if z == 1 else depth, 0.55 if z >= 2 else 0.05)
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    cam.data.type = "ORTHO"
+    cam.data.ortho_scale = 2.5
+    cam.location = (0.0, 0.0, 6.0)
+    cam.rotation_euler = (math.radians(0), 0, 0)
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    for name, loc, energy, kind in (("key", (-2.5, 3.0, 4.0), 4.0, "SUN"), ("fill", (3.0, -2.0, 3.0), 1.4, "SUN")):
+        ld = bpy.data.lights.new(name, kind)
+        ld.energy = energy
+        lo = bpy.data.objects.new(name, ld)
+        lo.location = loc
+        direction = mathutils.Vector((0, 0, 0)) - mathutils.Vector(loc)
+        lo.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+        sc.collection.objects.link(lo)
+    world = bpy.data.worlds.new("w")
+    world.use_nodes = True
+    bg = world.node_tree.nodes["Background"]
+    bg.inputs["Color"].default_value = (0.75, 0.78, 0.85, 1)
+    bg.inputs["Strength"].default_value = 0.9
+    sc.world = world
+    sc.render.engine = "BLENDER_EEVEE"
+    sc.eevee.taa_render_samples = 64
+    sc.render.film_transparent = True
+    sc.view_settings.view_transform = "Standard"
+    sc.render.resolution_x = sc.render.resolution_y = size
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.image_settings.color_mode = "RGBA"
+    sc.render.filepath = f"{out_dir}/nav-{race}.png"
+    bpy.ops.render.render(write_still=True)
+
+
 def clear():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -154,5 +231,8 @@ def build(race):
 
 
 for race in ICONS:
-    build(race)
+    if style == "flat":
+        build(race)
+    else:
+        build3d(race)
 bpy.ops.wm.save_as_mainfile(filepath=f"{out_dir}/nav-race-icons.blend")
