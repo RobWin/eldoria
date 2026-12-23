@@ -1900,7 +1900,7 @@ local cases: { Case } = {
 			}) do
 				assert(not string.find(client, needle, 1, true), "sprint client must not use " .. needle)
 			end
-			-- Movement 2a stance client: hold-to-sneak, absolute boolean only, tolerant of a missing remote.
+			-- Movement 2a stance client: toggle from the authoritative attribute, absolute boolean only, tolerant of a missing remote.
 			local stance = io.read("src/client/EldoriaStance.client.luau")
 			assert(
 				string.find(stance, 'remotes:WaitForChild("StanceIntent", 30)', 1, true),
@@ -1909,8 +1909,18 @@ local cases: { Case } = {
 			local _, stanceFires = string.gsub(stance, "FireServer%(", "")
 			assert(stanceFires == 1, "exactly one stance FireServer call")
 			assert(string.find(stance, "stanceRemote:FireServer(wants)", 1, true), "fires the boolean only")
-			assert(string.find(stance, "local wants = next(held) ~= nil", 1, true), "wants is a boolean")
-			assert(string.find(stance, "Enum.KeyCode.LeftControl", 1, true), "LeftControl hold")
+			assert(string.find(stance, "request(not stance)", 1, true), "toggle sends the negated stance")
+			assert(
+				string.find(stance, "character:GetAttribute(SNEAK_ATTRIBUTE) == true", 1, true),
+				"toggle reads the authoritative attribute"
+			)
+			assert(not string.find(stance, "sneaking =", 1, true), "no client-side stance copy")
+			assert(not string.find(stance, "InputEnded", 1, true), "no hold: key release is not used")
+			assert(not string.find(stance, "WindowFocusReleased", 1, true), "focus loss keeps the stance")
+			assert(not string.find(stance, "CharacterAdded", 1, true), "no re-send after a respawn")
+			assert(string.find(stance, "panelOpen()", 1, true), "cursor panels ignore the key")
+			assert(string.find(stance, "Enum.KeyCode.LeftShift", 1, true), "sprint key stands up")
+			assert(string.find(stance, "Enum.KeyCode.LeftControl", 1, true), "LeftControl toggle")
 			assert(string.find(stance, "if gameProcessed or", 1, true), "gameProcessed ignored")
 			assert(string.find(stance, "GetFocusedTextBox()", 1, true), "typing ignored")
 			for _, needle in ipairs({
@@ -1919,7 +1929,7 @@ local cases: { Case } = {
 				"JumpPower",
 				"SetAttribute",
 				'SurvivorCore"',
-				"require(",
+				"require(remotes",
 			}) do
 				assert(not string.find(stance, needle, 1, true), "stance client must not use " .. needle)
 			end

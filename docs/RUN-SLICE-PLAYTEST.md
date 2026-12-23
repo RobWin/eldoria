@@ -129,7 +129,7 @@ Health does not refill by itself in a realm or in the sandbox (the scratch place
 | # | Step | Expected |
 |---|------|----------|
 | H1 | Enter a realm without bandages. | Three bandages in the backpack once the run has started, and a notice that names `G`. With two you get one, with three or more none. |
-| H2 | Lose some health, wait 30 s without healing. | Health stays where it is. Stamina refills while you stand. |
+| H2 | Lose some health, wait 30 s without healing. | Health stays where it is. Stamina refills while you stand (14/s) and more slowly while you walk (6/s). |
 | H3 | Press `G`, keep walking, hold Shift. | A bar with the item name and the time left; half walk speed, no sprint. After the time the health rises, one item is gone, "Used Bandage.". Sprint works again with Shift still held. |
 | H4 | Press `G` again at once. | "You can heal again in N s." (10 s after a completed use). |
 | H5 | Start a use and take a hit; attack; roll (`V`); raise the shield. One use each. | "Healing stopped: ..." with the reason, the item is still there, no cooldown. |
