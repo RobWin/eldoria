@@ -191,6 +191,13 @@ test('body with meshes and clothing with pieces are adapted', () => {
   assert.equal(byId['characters-human-bandits-v1'].category, 'character-kit');
 });
 
+test('character variant kits are adapted to their assembled variants', () => {
+  const rec = adaptSpec('v', {id: 'v', category: 'character-variants', race: 'Orc', meshOrigin: 'part box centre', modules: [{id: 'm'}], recipes: [{id: 'runt'}, {id: 'brute'}]}).v;
+  assert.deepEqual(rec.realms, ['orc']);
+  assert.deepEqual(rec.pieces, [{name: 'runt'}, {name: 'brute'}]);
+  assert.equal(rec.pivot, 'part box centre');
+});
+
 test('find filters combine', () => {
   const hits = find(frozenCatalog, {category: 'weapon', realm: 'elf'});
   assert.ok(hits.length > 0 && hits.every(r => r.category === 'weapon' && r.realms.includes('elf')));

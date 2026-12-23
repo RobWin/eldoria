@@ -21,7 +21,7 @@ const canonicalTag = t => Object.hasOwn(TAG_ALIASES, t) ? TAG_ALIASES[t] : t;
 export const EXCLUDED_SPECS = ['demo-crate', 'r15-reference-rig', 'env-veg-scatter-guide', 'ui-icons'];
 // Weapon specs that carry no size field at all; every other weapon spec must have one.
 const NO_DIMENSIONS = ['eldoria-weapon-longsword-v2-textured'];
-const SIDECAR_KEYS = ['id', 'summary', 'category', 'realms', 'tags', 'ids', 'supersededBy', 'placement', 'usage', 'planned', 'specMissing', 'arsenalId', 'unmergedBranch', 'placed', 'importCorrection', 'notes'];
+const SIDECAR_KEYS = ['id', 'summary', 'category', 'realms', 'tags', 'ids', 'supersededBy', 'placement', 'usage', 'planned', 'specMissing', 'arsenalId', 'unmergedBranch', 'placed', 'importCorrection', 'notes', 'parts'];
 const PLACEMENT_KEYS = ['ground', 'maxSlopeDeg', 'clearanceStuds', 'goesWith', 'avoidWith', 'density'];
 const RACE_BY_LETTER = {H: 'human', E: 'elf', D: 'dwarf', O: 'orc'};
 const PEOPLE_BY_LETTER = {...RACE_BY_LETTER, G: 'goblin', B: 'bandit', U: 'undead', T: 'ogre', L: 'legendary'};
@@ -108,6 +108,11 @@ export function adaptSpec(name, j) {
     return {[id]: {...base, realms: j.race && !/bandit/.test(id) ? [String(j.race).toLowerCase()] : [], tags: ['clothing'], size: unknownSize(),
       front: frontOf(j), pivot: 'per piece: host R15 part', pieces: j.pieces.map(p => r15Piece(p.name, p.sizeStuds))}};
   }
+  if (j.category === 'character-variants' && Array.isArray(j.modules) && Array.isArray(j.recipes)) {
+    // Modules differ per body type and recipe, so the record lists the assembled variants, not 300 meshes.
+    return {[id]: {...base, realms: j.race ? [String(j.race).toLowerCase()] : [], tags: ['variants'], size: unknownSize(),
+      front: frontOf(j), pivot: j.meshOrigin ?? 'unknown', pieces: j.recipes.map(r => ({name: r.id}))}};
+  }
   if (j.category === 'creature' && Array.isArray(j.parts)) {
     const b = j.bboxStuds?.size; // Roblox axes: y is up
     const box = isVec(b) ? size(b[0], b[2], b[1], 'spec bboxStuds, Roblox axes')
@@ -170,6 +175,8 @@ export function validateSidecar(s, file) {
   if (s.placement) for (const k of Object.keys(s.placement)) if (!PLACEMENT_KEYS.includes(k)) bad(`unknown placement key ${k}`);
   if (s.usage) for (const k of Object.keys(s.usage)) if (!['weapons', 'characters'].includes(k)) bad(`unknown usage key ${k}`);
   if (s.placed && !(s.placed.place && /^\d{4}-\d{2}-\d{2}$/.test(s.placed.date) && s.placed.evidence)) bad('placed needs place, date, evidence');
+  // Kits keep their parts in a generated file: the sidecar only points at it.
+  if (s.parts !== undefined && !(/^assets\/characters\/[\w-]+\.parts\.json$/.test(s.parts) && fs.existsSync(path.join(ROOT, s.parts)))) bad('parts must name an existing assets/characters/*.parts.json');
   if (s.importCorrection && !(Number.isFinite(s.importCorrection.scale) && typeof s.importCorrection.verified === 'boolean')) bad('importCorrection needs scale and verified');
   return errors;
 }
@@ -229,7 +236,7 @@ export function buildCatalog(root = ROOT, {lenient = false} = {}) {
       usage: s.usage ?? null,
       importCorrection: s.importCorrection ?? null,
       ...(spec?.importNote ? {importNote: spec.importNote} : {}),
-      ...Object.fromEntries(['supersededBy', 'planned', 'specMissing', 'unmergedBranch', 'placed', 'notes'].filter(k => s[k] !== undefined && !stale.includes(k)).map(k => [k, s[k]])),
+      ...Object.fromEntries(['supersededBy', 'planned', 'specMissing', 'unmergedBranch', 'placed', 'notes', 'parts'].filter(k => s[k] !== undefined && !stale.includes(k)).map(k => [k, s[k]])),
     };
   }).sort((a, b) => a.id < b.id ? -1 : 1);
 }
@@ -278,6 +285,8 @@ Line format: \`id\` | size W x D x H in studs | status | realms | tags | summary
   for (const [name, list] of Object.entries(gaps(catalog))) {
     out.push(`- **${name}** (${list.length}): ${list.length > 12 ? `${list.slice(0, 12).join(', ')}, ...` : list.join(', ') || 'none'}`);
   }
+  const kits = catalog.filter(r => r.parts);
+  if (kits.length) out.push('', '## Part kits', '', ...kits.map(r => `- \`${r.id}\`: parts in \`${r.parts}\``));
   for (const c of CATEGORIES) {
     const rows = catalog.filter(r => r.category === c);
     if (!rows.length) continue;
