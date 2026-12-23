@@ -32,6 +32,8 @@ local UiTheme = loadShared("UiTheme")
 local ItemIcons = loadShared("ItemIcons")
 local UiLayout = loadShared("UiLayout")
 local ItemData = loadShared("ItemData")
+local HealingUse = loadShared("HealingUse")
+local WeaponDefs = loadShared("WeaponDefs") -- ItemData requires it too
 
 local UiKit = {}
 
@@ -130,6 +132,187 @@ local function label(parent, props)
 end
 
 ---------------------------------------------------------------------------------------------------
+-- Rarity cell styling (the single applier of UiTheme.cellStyle / cellRings / pipLayout)
+---------------------------------------------------------------------------------------------------
+
+-- Rarity name of an item id from ItemData (Common when unknown). Display only.
+function UiKit.rarityOf(itemId)
+	local def = ItemData.Get(itemId)
+	if def and type(def.rarity) == "string" then
+		return def.rarity
+	end
+	return "Common"
+end
+
+-- Rarity argument of slot.setItem for an item without a condition record: false (unknown, the mixed look) for a rolled
+-- weapon, whose definition's rarity would be a guess, and nil (the definition) for every other item.
+function UiKit.shownRarity(itemId)
+	return if WeaponDefs.isRolled(itemId) then false else nil
+end
+
+-- ZIndex layers inside a cell: above an opaque Inner (2), below the hotbar Hit layer (9).
+local Z_BORDER, Z_GLOW, Z_SELECTED, Z_PIP = 3, 4, 5, 6
+local Z_WEAR = 7
+
+local function ensureChild(parent, className, name, props)
+	local child = parent:FindFirstChild(name)
+	if child and child.ClassName ~= className then
+		child:Destroy()
+		child = nil
+	end
+	if not child then
+		child = make(className, props, parent)
+		child.Name = name
+	end
+	return child
+end
+
+local function styleRing(frame, name, zIndex, ring, rgb, transparency, corner)
+	local f = ensureChild(frame, "Frame", name, {
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Active = false,
+	})
+	f.ZIndex = zIndex
+	f.Position = UDim2.fromOffset(ring.inset, ring.inset)
+	f.Size = UDim2.new(1, -2 * ring.inset, 1, -2 * ring.inset)
+	f.Visible = transparency < 1
+	local c = ensureChild(f, "UICorner", "Corner", {})
+	c.CornerRadius = UDim.new(0, math.max(0, corner - ring.inset))
+	local stroke = ensureChild(f, "UIStroke", "Stroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+	stroke.Color = color(rgb)
+	stroke.Thickness = ring.thickness
+	stroke.Transparency = transparency
+end
+
+-- Draws the rarity border, glow, selected ring and pips INSIDE frame's footprint (see UiTheme.cellRings).
+-- state: normal | hover | selected | locked. Idempotent: it reuses the named children RarityBorder,
+-- RarityGlow, RaritySelected and Pip1..Pip4. No tweens, no connections.
+-- opts: corner (px, default the slot corner), width and height (px; default the frame's offset size).
+function UiKit.styleCell(frame, rarity, state, opts)
+	opts = opts or {}
+	local style = UiTheme.cellStyle(rarity, state)
+	local corner = opts.corner or sizes.cornerSlot
+	local w = opts.width or frame.Size.X.Offset
+	local h = opts.height or frame.Size.Y.Offset
+	if w <= 0 or h <= 0 then
+		w, h = frame.AbsoluteSize.X, frame.AbsoluteSize.Y
+	end
+	local rings = UiTheme.cellRings(style.state)
+	local byName = {}
+	for _, ring in ipairs(rings) do
+		byName[ring.name] = ring
+	end
+	styleRing(
+		frame,
+		"RarityBorder",
+		Z_BORDER,
+		byName.RarityBorder,
+		style.borderColor,
+		style.borderTransparency,
+		corner
+	)
+	styleRing(frame, "RarityGlow", Z_GLOW, byName.RarityGlow, style.glowColor, style.glowTransparency, corner)
+	if byName.RaritySelected then
+		styleRing(frame, "RaritySelected", Z_SELECTED, byName.RaritySelected, style.innerColor, 0, corner)
+	else
+		local old = frame:FindFirstChild("RaritySelected")
+		if old then
+			old.Visible = false
+		end
+	end
+	local pips = UiTheme.pipLayout(math.min(w, h), style.pips, w)
+	for i = 1, 4 do
+		local pip = frame:FindFirstChild("Pip" .. i)
+		local layout = pips[i]
+		if layout then
+			if not pip then
+				pip = make("Frame", { Name = "Pip" .. i, BorderSizePixel = 0, Active = false }, frame)
+			end
+			pip.ZIndex = Z_PIP
+			pip.BackgroundColor3 = color(style.borderColor)
+			pip.BackgroundTransparency = style.borderTransparency
+			pip.Position = UDim2.fromOffset(layout.x, layout.y)
+			pip.Size = UDim2.fromOffset(layout.size, layout.size)
+			pip.Visible = true
+		elseif pip then
+			pip.Visible = false
+		end
+	end
+	local mixedCue = frame:FindFirstChild("MixedCue")
+	if mixedCue then
+		mixedCue.Visible = false -- a named rarity replaces the mixed look (styleMixedCell shows it again)
+	end
+	return style
+end
+
+-- Cell of an item whose rarity cannot be named (units of different rarity, or a rolled weapon without a known record):
+-- neutral metal rings and a "?" in the pip corner, so it reads as neither Common nor any other rarity. Same states and
+-- opts as styleCell; a later styleCell call removes the look completely.
+function UiKit.styleMixedCell(frame, state, opts)
+	UiKit.styleCell(frame, "Common", state, opts) -- ring geometry and state only; the colours follow
+	for _, name in ipairs({ "RarityBorder", "RarityGlow" }) do
+		frame[name].Stroke.Color = color(palette.border)
+	end
+	local cue = frame:FindFirstChild("MixedCue")
+	if not cue then
+		cue = label(frame, {
+			name = "MixedCue",
+			text = "?",
+			font = UiTheme.fonts.bold,
+			textSize = 13,
+			color = palette.text,
+			xAlign = Enum.TextXAlignment.Center,
+			size = UDim2.fromOffset(12, 14),
+			position = UDim2.new(1, -4, 0, 3),
+			anchor = Vector2.new(1, 0),
+			zIndex = Z_PIP,
+		})
+		cue.TextStrokeTransparency = 0.4
+	end
+	cue.Visible = true
+end
+
+-- Fill colour per wear tier (WeaponConditionView). The length carries the wear too; broken is an empty red track.
+local WEAR_RGB = {
+	new = palette.success,
+	used = palette.energy,
+	worn = palette.hunger,
+	broken = palette.danger,
+}
+
+-- Thin durability bar along the bottom of a cell, inside its rings. Replaces the bar drawn before (child "WearBar");
+-- fraction nil only removes it. No connections.
+function UiKit.wearBar(parent, fraction, tier)
+	local old = parent:FindFirstChild("WearBar")
+	if old then
+		old:Destroy()
+	end
+	if fraction == nil then
+		return nil
+	end
+	local track = make("Frame", {
+		Name = "WearBar",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 7, 1, -7),
+		Size = UDim2.new(1, -14, 0, 4),
+		BackgroundColor3 = color(if tier == "broken" then darken(palette.danger, 0.35) else BLACK),
+		BorderSizePixel = 0,
+		Active = false,
+		ZIndex = Z_WEAR,
+	}, parent)
+	make("Frame", {
+		Name = "Fill",
+		Size = UDim2.fromScale(UiLayout.clampFraction(fraction), 1),
+		BackgroundColor3 = color(WEAR_RGB[tier] or WEAR_RGB.used),
+		BorderSizePixel = 0,
+		Active = false,
+		ZIndex = Z_WEAR,
+	}, track)
+	return track
+end
+
+---------------------------------------------------------------------------------------------------
 -- Panel
 ---------------------------------------------------------------------------------------------------
 
@@ -149,7 +332,37 @@ function UiKit.panel(props)
 	}, props.parent)
 	addGradient(frame, palette.panelLight, palette.background, 90)
 	addCorner(frame, 0, sizes.cornerPanel)
-	addStroke(frame, palette.border, sizes.strokePanel, 0)
+	addStroke(frame, palette.bronze, sizes.strokePanel, 0)
+	-- Inset bronze line (its stroke is drawn outside this transparent frame, 4-5 px from the edge).
+	local innerLine = make("Frame", {
+		Name = "InnerFrame",
+		Position = UDim2.fromOffset(5, 5),
+		Size = UDim2.new(1, -10, 1, -10),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Active = false,
+		ZIndex = (props.zIndex or 1) + 1,
+	}, frame)
+	addCorner(innerLine, 0, math.max(0, sizes.cornerPanel - 5))
+	addStroke(innerLine, palette.bronzeDark, 1, 0.1)
+	for i, corner in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
+		make("Frame", {
+			Name = "Ornament" .. i,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(
+				corner[1],
+				if corner[1] == 0 then 6 else -6,
+				corner[2],
+				if corner[2] == 0 then 6 else -6
+			),
+			Size = UDim2.fromOffset(6, 6),
+			Rotation = 45,
+			BackgroundColor3 = color(palette.bronzeLight),
+			BorderSizePixel = 0,
+			Active = false,
+			ZIndex = (props.zIndex or 1) + 4,
+		}, frame)
+	end
 
 	local topInset = 0
 	if props.title then
@@ -405,6 +618,22 @@ function drawers.salve(ctx, tint, accent)
 	part(ctx, 0.5, 0.65, 0.3, 0.16, { 235, 225, 200 }, { corner = 0.2, alpha = 0.15, name = "Label" })
 	part(ctx, 0.5, 0.34, 0.66, 0.13, accent, { corner = 0.3, shade = true, name = "Lid" })
 	part(ctx, 0.32, 0.6, 0.06, 0.2, WHITE, { corner = 0.5, alpha = 0.55, name = "Glint" })
+end
+
+-- A rolled strip of cloth with a loose end and a cross.
+function drawers.bandage(ctx, tint, accent)
+	part(ctx, 0.66, 0.74, 0.44, 0.16, tint, { corner = 0.2, stroke = outline(tint), name = "Strip" })
+	part(
+		ctx,
+		0.45,
+		0.48,
+		0.58,
+		0.58,
+		tint,
+		{ corner = 0.5, shade = true, stroke = outline(tint), name = "Roll" }
+	)
+	part(ctx, 0.45, 0.48, 0.34, 0.1, accent, { corner = 0.2, name = "CrossH" })
+	part(ctx, 0.45, 0.48, 0.1, 0.34, accent, { corner = 0.2, name = "CrossV" })
 end
 
 function drawers.hide(ctx, tint, accent)
@@ -688,6 +917,7 @@ end
 
 -- props: parent, name, size, position, layoutOrder, keyLabel.
 -- Returns { frame, setItem(itemId, rarity), setCount, setSelected, setCooldown, setKeyLabel, destroy }.
+-- setItem rarity: nil = the rarity of the definition, a rarity name = that one, false = unknown (the mixed look).
 function UiKit.slot(props)
 	props = props or {}
 	local frame = make("Frame", {
@@ -699,7 +929,6 @@ function UiKit.slot(props)
 		BorderSizePixel = 0,
 	}, props.parent)
 	addCorner(frame, 0, sizes.cornerSlot)
-	local border = addStroke(frame, palette.borderDark, sizes.strokeSlot, 0)
 
 	local inner = make("Frame", {
 		Name = "Inner",
@@ -748,7 +977,6 @@ function UiKit.slot(props)
 		ZIndex = 7,
 	}, frame)
 	addCorner(selected, 0, sizes.cornerSlot)
-	addStroke(selected, palette.accent, 3, 0)
 
 	local countLabel = label(inner, {
 		name = "Count",
@@ -771,13 +999,25 @@ function UiKit.slot(props)
 		font = UiTheme.fonts.bold,
 		textSize = 11,
 		color = palette.textDim,
-		size = UDim2.fromOffset(18, 14),
+		size = UDim2.fromOffset(12, 14), -- content is 1-9 or 0 only; keeps the rarity pips clear
 		position = UDim2.fromOffset(3, 1),
 		zIndex = 8,
 	})
 	keyLabel.TextStrokeTransparency = 0.4
 
 	local slot = { frame = frame }
+
+	-- Rarity rings and pips: state comes from selection and whether the slot holds an item.
+	local slotRarity, isMixed, hasItem, isSelected = "Common", false, false, false
+	local function restyle()
+		local state = if isSelected then "selected" elseif hasItem then "normal" else "locked"
+		if isMixed then
+			UiKit.styleMixedCell(frame, state, { corner = sizes.cornerSlot })
+		else
+			UiKit.styleCell(frame, slotRarity, state, { corner = sizes.cornerSlot })
+		end
+	end
+	restyle()
 
 	function slot.setItem(itemId, rarity)
 		if itemId == nil then
@@ -786,7 +1026,8 @@ function UiKit.slot(props)
 					child:Destroy()
 				end
 			end
-			border.Color = color(palette.borderDark)
+			hasItem, slotRarity, isMixed = false, "Common", false
+			restyle()
 			countLabel.Visible = false
 			return
 		end
@@ -795,7 +1036,8 @@ function UiKit.slot(props)
 			local def = ItemData.Get(itemId)
 			rarity = def and def.rarity
 		end
-		border.Color = color(UiTheme.rarityColor(rarity))
+		hasItem, slotRarity, isMixed = true, rarity or "Common", rarity == false
+		restyle()
 	end
 
 	function slot.setCount(n)
@@ -804,8 +1046,10 @@ function UiKit.slot(props)
 		countLabel.Visible = text ~= ""
 	end
 
-	function slot.setSelected(isSelected)
-		selected.Visible = isSelected == true
+	function slot.setSelected(on)
+		isSelected = on == true
+		selected.Visible = isSelected
+		restyle()
 	end
 
 	-- fraction of the slot still on cooldown (0 = ready, 1 = just started); fills from the bottom.
@@ -831,7 +1075,8 @@ end
 ---------------------------------------------------------------------------------------------------
 
 -- props: parent (a ScreenGui or Frame), width. Returns
--- { frame, setItem(itemId, extraLines), moveTo(x, y, viewW, viewH), show, hide, destroy }.
+-- { frame, setItem(itemId, extraLines, rarity), moveTo(x, y, viewW, viewH), show, hide, destroy }.
+-- setItem rarity: nil = the rarity of the definition, a rarity name = that one, false = unknown or mixed (none is named).
 -- moveTo coordinates are in the parent's space (the caller accounts for the GUI inset).
 function UiKit.tooltip(props)
 	props = props or {}
@@ -884,7 +1129,7 @@ function UiKit.tooltip(props)
 
 	local tip = { frame = frame }
 
-	function tip.setItem(itemId, extraLines)
+	function tip.setItem(itemId, extraLines, rarity)
 		local def = ItemData.Get(itemId)
 		if not def then
 			nameLine.Text = tostring(itemId)
@@ -896,12 +1141,15 @@ function UiKit.tooltip(props)
 			stroke.Color = color(palette.border)
 			return
 		end
-		local rarityRgb = UiTheme.rarityColor(def.rarity)
+		if rarity == nil then
+			rarity = def.rarity or "Common"
+		end
 		nameLine.Text = def.Name or tostring(itemId)
-		nameLine.TextColor3 = color(rarityRgb)
-		typeLine.Text = (def.rarity or "Common") .. " " .. (def.Type or "")
+		nameLine.TextColor3 = color(if rarity then UiTheme.rarityTextColor(rarity) else palette.text)
+		typeLine.Text = (if rarity then rarity .. " " else "") .. (def.Type or "")
 		descLine.Text = def.Description or ""
 		local stats = {}
+		-- Definition damage, not the rolled one: the stats view shows that (docs/WEAPON-ITEMS.md).
 		if def.Damage then
 			table.insert(stats, "Damage: " .. def.Damage)
 		end
@@ -911,6 +1159,10 @@ function UiKit.tooltip(props)
 		if def.HealAmount and def.HealAmount > 1 then
 			table.insert(stats, "Restores " .. def.HealAmount .. " health")
 		end
+		local healing = HealingUse.describe(def)
+		if healing then
+			table.insert(stats, healing)
+		end
 		if extraLines then
 			for _, extra in ipairs(extraLines) do
 				table.insert(stats, tostring(extra))
@@ -918,7 +1170,7 @@ function UiKit.tooltip(props)
 		end
 		statsLine.Text = table.concat(stats, "\n")
 		statsLine.Visible = #stats > 0
-		stroke.Color = color(rarityRgb)
+		stroke.Color = color(if rarity then UiTheme.rarityColor(rarity) else palette.border)
 	end
 
 	function tip.moveTo(x, y, viewW, viewH)
@@ -951,13 +1203,15 @@ end
 -- Grey used for a bar whose value is missing (matches the old HUD's missing-value grey).
 local MISSING_RGB = { 110, 104, 96 }
 
--- props: parent, name, size, position, anchorPoint, label, color (rgb table), textSize.
+-- props: parent, name, size, position, anchorPoint, label, color (rgb table), textSize, valueScale
+-- (width share of the value text, 0.4 by default; 1 gives it the whole bar and hides the label).
 -- Returns { frame, setFraction(f, text), setColor(rgb), setMissing(isMissing), destroy }.
 -- The fill's UIGradient multiplies BackgroundColor3, so the gradient is neutral (white to light grey):
 -- the fill colour stays the colour the caller asked for.
 function UiKit.bar(props)
 	props = props or {}
 	local fillRgb = props.color or palette.health
+	local valueScale = UiLayout.clampFraction(props.valueScale or 0.4)
 	local frame = make("Frame", {
 		Name = props.name or "Bar",
 		Size = props.size or UDim2.fromOffset(180, sizes.barHeight + 4),
@@ -985,19 +1239,20 @@ function UiKit.bar(props)
 		text = props.label or "",
 		font = UiTheme.fonts.bold,
 		textSize = props.textSize or 11,
-		size = UDim2.new(0.6, -6, 1, 0),
+		size = UDim2.new(1 - valueScale, -6, 1, 0),
 		position = UDim2.fromOffset(6, 0),
 		zIndex = 3,
 	})
 	name.TextStrokeTransparency = 0.5
+	name.Visible = valueScale < 1
 	local value = label(frame, {
 		name = "Value",
 		text = "",
 		font = UiTheme.fonts.medium,
 		textSize = props.textSize or 11,
 		xAlign = Enum.TextXAlignment.Right,
-		size = UDim2.new(0.4, -6, 1, 0),
-		position = UDim2.fromScale(0.6, 0),
+		size = UDim2.new(valueScale, -6, 1, 0),
+		position = UDim2.fromScale(1 - valueScale, 0),
 		zIndex = 3,
 	})
 	value.TextStrokeTransparency = 0.5

@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-l04",
+  "summary": "Stormcaller spear: jagged lightning-line engraving (Storm)",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "spear",
+    "legendary"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "L04"
+  }
+}

@@ -39,6 +39,7 @@ local selectRemote = remote("SelectSlot")
 local assignRemote = remote("AssignSlot")
 local cycleRemote = remote("CycleSlot")
 local requestRemote = remote("RequestState")
+local equipRemote = remote("EquipItem")
 local stateRemote = remote("HotbarState")
 
 local getInventory = ServerStorage:WaitForChild("EldoriaGetInventory")
@@ -72,7 +73,10 @@ local function makeContext(inv)
 	}
 end
 
+local materialiseOverflowImpl -- assigned below findTool
+
 local function pushState(player, inv)
+	materialiseOverflowImpl(player, inv)
 	local state = states[player]
 	if not state then
 		return
@@ -144,6 +148,26 @@ local function applyEquip(player, itemId)
 	return true
 end
 
+-- Owned tools that did not get a slot (more tools than slots) are materialised into the Backpack so the
+-- default Backpack UI, which the client re-enables while the server reports overflow, can equip them.
+-- No client assign path exists yet (issue #93); this keeps every obtainable weapon usable. Uses the same
+-- ledger-gated EldoriaEquipTool bridge; an existing Tool is never duplicated.
+materialiseOverflowImpl = function(player, inv)
+	local state = states[player]
+	if not state or not player.Character or not player:FindFirstChildOfClass("Backpack") then
+		return
+	end
+	local pinned = {}
+	for _, id in pairs(state.slots) do
+		pinned[id] = true
+	end
+	for _, itemId in ipairs(ownedToolIds(inv)) do
+		if not pinned[itemId] and not findTool(player, itemId) then
+			equipTool:Fire(player, itemId, true) -- spare: silent, not counted as equipped until used
+		end
+	end
+end
+
 local function handle(player, action)
 	if busy[player] or not CooldownGate.tryAcquire(gate, player, os.clock()) then
 		return
@@ -158,7 +182,14 @@ local function handle(player, action)
 		local state = states[player]
 		local nextState, ok = QuickSelect.reduce(state, action, makeContext(inv))
 		if ok then
-			if nextState.selected ~= state.selected then
+			-- Compare the ITEM in hand, not the slot index: Equip may replace the item of the selected slot.
+			-- Equip also re-equips when the Tool in hand drifted from the selection (or there is none).
+			local drifted = false
+			if action.kind == "Equip" then
+				local held = player.Character and player.Character:FindFirstChildOfClass("Tool")
+				drifted = held == nil or held:GetAttribute("ItemId") ~= action.itemId
+			end
+			if QuickSelect.selectedItem(nextState) ~= QuickSelect.selectedItem(state) or drifted then
 				if applyEquip(player, QuickSelect.selectedItem(nextState)) then
 					states[player] = nextState
 				end
@@ -189,6 +220,12 @@ end)
 cycleRemote.OnServerEvent:Connect(function(player, direction)
 	if direction == 1 or direction == -1 then
 		handle(player, { kind = "Cycle", direction = direction })
+	end
+end)
+
+equipRemote.OnServerEvent:Connect(function(player, itemId)
+	if type(itemId) == "string" and #itemId <= 64 then
+		handle(player, { kind = "Equip", itemId = itemId })
 	end
 end)
 

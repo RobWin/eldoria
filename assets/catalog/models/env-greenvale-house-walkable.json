@@ -1,0 +1,32 @@
+{
+  "id": "env-greenvale-house-walkable",
+  "summary": "Walkable Greenvale house prototype (6 visual modules, separate collision model)",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "house",
+    "walkable"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "91473144723213",
+      "state": "current",
+      "name": "visual"
+    },
+    {
+      "type": "Model",
+      "id": "73418810091816",
+      "state": "current",
+      "name": "collision"
+    }
+  ],
+  "specMissing": true,
+  "placed": {
+    "place": "Eldoria (draft test place), Workspace/_Landscape/Dressing/HouseTest",
+    "date": "2026-12-21",
+    "evidence": "assets/catalog/roblox-landscape-asset-ids.md, walkable house Studio notes; not walk-tested"
+  }
+}

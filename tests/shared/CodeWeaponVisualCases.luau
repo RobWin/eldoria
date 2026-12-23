@@ -136,6 +136,15 @@ local cases: { Case } = {
 				e.ratioTolerance = 1
 			end) ~= nil, "tolerance 1")
 			check(mutate(function(e)
+				e.expectedMeshSizeAlt = { x = 1, y = 2, z = 3 }
+			end) == nil, "valid alt size")
+			check(mutate(function(e)
+				e.expectedMeshSizeAlt = { x = 1, y = 0, z = 3 }
+			end) ~= nil, "zero alt size")
+			check(mutate(function(e)
+				e.expectedMeshSizeAlt = "stud"
+			end) ~= nil, "alt size not a table")
+			check(mutate(function(e)
 				e.gripPosZ = math.huge
 			end) ~= nil, "inf grip")
 			check(mutate(function(e)
@@ -234,6 +243,57 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "expectedMeshSizeAlt: all axes match the primary or all match the alt size, never a mix",
+		run = function(s)
+			check(s.data.IronSword.expectedMeshSizeAlt == nil, "IronSword accepts only its raw size")
+			local entry = {
+				meshId = "rbxassetid://1",
+				size = { x = 1, y = 2, z = 3 },
+				expectedMeshSize = { x = 28, y = 56, z = 84 },
+				expectedMeshSizeAlt = { x = 1, y = 2, z = 3 },
+				ratioTolerance = 0.02,
+				gripPosZ = 0,
+				weaponType = "spear",
+			}
+			local function matches(x: number, y: number, z: number): boolean
+				return s.visual.meshSizeMatches({ X = x, Y = y, Z = z }, entry)
+			end
+			check(matches(28, 56, 84), "primary")
+			check(matches(1, 2, 3), "alt")
+			check(matches(1.01, 2, 3), "alt within tolerance")
+			check(not matches(28, 56, 3), "mixed axes rejected")
+			check(not matches(1, 56, 84), "mixed axes rejected (x alt)")
+			check(not matches(1.05, 2, 3), "alt outside tolerance")
+			local h = harness(s, function()
+				return fakePart(1, 2, 3)
+			end, { Spear = entry })
+			h.visual.preload()
+			check(h.visual.status("Spear") == "ready", "alt size loads")
+		end,
+	},
+	{
+		name = "composition root merges WeaponDefs mesh entries into a copy of the data table",
+		run = function(s)
+			local server = s.read(SERVER)
+			local root = slice(server, "local codeWeaponData", "CodeWeapons.preload()")
+			check(
+				string.find(
+					root,
+					"table.clone(require(ServerStorage.EldoriaAssets.CodeWeaponMeshes))",
+					1,
+					true
+				),
+				"copy, the module table is not mutated"
+			)
+			check(string.find(root, "WeaponDefs.codeMeshEntry(row)", 1, true), "rows with a mesh join")
+			check(string.find(root, "data = codeWeaponData,", 1, true), "merged table injected")
+			check(
+				string.find(root, "part.Color = Color3.new(1, 1, 1)", 1, true),
+				"white part keeps vertex colours"
+			)
+		end,
+	},
+	{
 		name = "invalid data entry is skipped without spawning a load",
 		run = function(s)
 			local called = false
@@ -279,8 +339,13 @@ local cases: { Case } = {
 			)
 			check(count(branch, "tool.Grip =") == 1, "exactly one Grip write in the code-mesh branch")
 			check(
-				string.find(branch, "WeaponGrips.get(codeEntry.weaponType).gripPitchDeg", 1, true),
-				"pitch read from WeaponGrips"
+				string.find(
+					branch,
+					"gripRotation(WeaponGrips.getForItem(codeEntry.weaponType, itemId))",
+					1,
+					true
+				),
+				"pitch and roll read from WeaponGrips"
 			)
 			check(not string.find(branch, "math.rad(-", 1, true), "no hard-coded pitch")
 			check(

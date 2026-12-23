@@ -1,6 +1,6 @@
 # Melee animation (BB-045)
 
-> Ranged weapons (bow, crossbow) are not covered here: see [RANGED-ANIMATION.md](RANGED-ANIMATION.md) (design proposal; only the bow remote gate and placeholder bow/arrow item data exist, no bow animation or play).
+> Ranged weapons (bow, crossbow) are not covered here: see [RANGED-ANIMATION.md](RANGED-ANIMATION.md) (bow pose data, grips and prototype parts exist since slice 3c, played by `src/client/EldoriaBow.client.luau` since slice 3d on the same joint writer, layer order 100; `EldoriaCombat` ignores ranged Tools; nothing was run in Studio). The keyframe sampling and easing is shared: `src/shared/Eldoria/PoseSample.luau`.
 
 Client presentation for sword, axe, hammer, spear and dagger swings, PC first (mouse click via `Tool.Activated`; no touch, gamepad
 or Input Action System yet). SurvivorCore Combat stays the single damage authority and no remote is added.
@@ -38,10 +38,10 @@ Magic staff (cast gesture, held stance): scope and open decisions in [CASTING-AN
 - `src/client/MeleeAnimator.luau`: plays the authored track or the procedural swing, schedules the send, blade trail.
 - `src/client/CharacterJointWriter.luau`: the one per-character joint writer; the procedural swing is a layer on it
   (see Character joint writer below; tested in `tests/shared/CharacterJointWriterCases.luau`).
-- `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; creates one writer per character and
-  injects it into `MeleeAnimator.new` (otherwise unchanged).
+- `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; takes the character's shared writer
+  (`CharacterJointWriter.forCharacter`) and injects it into `MeleeAnimator.new` (otherwise unchanged).
 - `ItemData.weaponType` (`sword` or `axe`) selects the config; pickaxe, staff and others have none and keep `toolslash`.
-  `MeleeAnimations`, `MeleePoseData` and `WeaponGrips` also define `hammer`, `spear` and `dagger`, but no item carries any of them yet (see Warhammer, Spear and Dagger below).
+  `MeleeAnimations`, `MeleePoseData` and `WeaponGrips` also define `hammer`, `spear` and `dagger`, and 52 placeholder items (swords and axes included; items with `twoHanded` play the variants `axe2h`, `hammer2h`, `spear2h`, `sword2h`, see Two-handed variants) now carry them (`WeaponDefs`, docs/WEAPON-ITEMS.md; prototype builds until a mesh id exists; see Warhammer, Spear and Dagger below).
 
 ## Procedural driver (runtime default)
 
@@ -97,7 +97,7 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
 - Use: `makeToolInstance` in `src/server/EldoriaServer.server.luau` composes
   `CFrame.new(gripPosX, gripPosY, gripPosZ) * CFrame.Angles(rad(gripPitchDeg), 0, 0)` in the two prototype branches
   only: the prototype sword branch, and the generic prototype branch gated by `weaponType ~= nil` (pickaxe and
-  staff still get no Grip). The Grip stays pitch-only (no roll). `MeleePoseDriver` does not require it.
+  staff still get no Grip). The type grip has no roll; a per-item override (`WeaponGrips.byItem`, read by `WeaponGrips.getForItem`) may add `gripRollDeg`, composed as `CFrame.new(pos) * CFrame.Angles(0, 0, roll) * CFrame.Angles(pitch, 0, 0)` so the roll does not swing the blade (only entry: `AxeOrcCleaver`, roll 180, because its model edge is on +Y). The code-mesh branch takes its position from the mesh entry (`gripPosZ`, optional `gripPosY`), not from `WeaponGrips`. `MeleeAnimations.itemAnimationType` (empty) + `typeFor` aliases an item to another animation set. Hammer, spear, dagger, sword and axe items now exist in `WeaponDefs` (46 placeholder items) and use prototype builds until a mesh id is entered; none of this is verified in Studio. `MeleePoseDriver` does not require it.
 - Hold contract of the Approved-template branch (`VisualAssets.GetWeapon`, unchanged): the template's own
   `Tool.Grip` is kept as authored and `WeaponGrips` is NOT applied. An imported weapon must therefore bring a Grip
   that puts its blade along the Handle's -Z with the same tilt rule (pitch + 90 from the hand's vertical) and the
@@ -105,7 +105,7 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
 - Edge axis contract: the edge axis is the Handle axis perpendicular to both the blade axis (-Z) and the flat
   normal. Prototype sword: Handle Y (blade 0.12 X x 0.3 Y x 3.4 Z, guard 0.25 X x 1.6 Y x 0.3 Z; before this change
   the edge was Handle X). Handle -Y is the edge that faces forward at idle. Blender imports (blade along -Z, flats
-  facing +-X) put the edge on +-Y after the pitch-only grip: UNVERIFIED in Studio.
+  facing +-X) put the edge on +-Y after the grip (roll 0, or 180 for the cleaver): UNVERIFIED in Studio.
 - Pose compensation (offline, exact): going -50 -> -70 rotates the held blade by Rx(-20) inside the hand frame, so
   every non-neutral `RightHand` key in `MeleePoseData` was rewritten as `newKey = oldKey * Rx(-20 deg)` (joint-local
   Pose.CFrame, Euler YXZ, right-multiplied so `newKey * Rx(-90) * Rx(70) = oldKey * Rx(-90) * Rx(50)`) and stored
@@ -149,7 +149,7 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   frozen pre-twist sword_2 data), tolerance 2 deg; totals 51.2 / 59.9 deg. The sampling phase alone moves the
   model by up to 7 deg (sword_1 28.4-35.1, sword_2 43.8-47.5). Limit checked on the current twisted sword_2:
   <= 45 deg/frame over the whole step and separately over the recovery (29.4).
-- Axe (prototype, `weaponType == "axe"` only; pickaxe and staff, and future `hammer` or `spear` items, keep the 1x1x4 + 0.6x0.6x2 build): handle 1x1x4 ->
+- Axe (prototype, `weaponType == "axe"` only; pickaxe and staff, keep the 1x1x4 + 0.6x0.6x2 build): handle 1x1x4 ->
   0.35 x 0.35 x 2.8 (4c555f7 -> f6ef170) -> 0.35 x 0.35 x 1.7 (this slice), head ("Blade") 0.45 x 0.45 x 1.0 at
   z -1.9 -> -1.35, `gripPosZ` 1.0 -> 0 -> 0.55. The right hand still has the head tip 2.4 studs in front of it, but
   the handle now ends 0.3 behind it (was 1.4), because Studio measured the butt touching the body. Consequence: the
@@ -317,20 +317,16 @@ Server damage code, `ItemData`, icons, loot and prices are unchanged; `hitDelay`
   impact hold <= 15 deg; recovery longer than axe and sword_3; wind-up counter-rotation larger than the axe) are
   pinned as ranges, not copied from the output. In-memory mutations (hand rx -80 / -30, CubicV2 first segment,
   hold = settle arm, a leg key, `LowerTorso` z -0.5, `gripPosZ` 0, shallower wind-up) each fail a hammer case.
-- Unreachable until an item exists: no `ItemData` entry has `weaponType = "hammer"`. If one is added, the
-  generic `makeToolInstance` branch would build the 1x1x4 handle + 0.6x0.6x2 tip prototype (not the assumed
-  geometry above) with this grip; that build was never checked against these keys.
+- Reachable since WeaponDefs (52 placeholder items, 8 of them hammers, docs/WEAPON-ITEMS.md; originally `ItemData` had no `weaponType = "hammer"`): the
+  `makeToolInstance` builds a dedicated hammer prototype (1.7 haft + head of at most 1.1 studs, `WeaponDefs.prototypeParts`) with this grip; it was only checked offline, never in Studio.
 - NOT VERIFIED: anything in Studio (look, real-time feel, weight, wrist spin, trail); clearance to the character's
-  own head (the offline model has no Head frame); knees and legs (not keyed, idle/run stance assumed); no item, no
-  mesh, no server prototype; the geometry is a prototype assumption; the model error E was calibrated on the
+  own head (the offline model has no Head frame); knees and legs (not keyed, idle/run stance assumed); no mesh; the geometry is a prototype assumption; the model error E was calibrated on the
   sword/axe only.
 
 ## Spear (presentation data only, offline FK evidence)
 
 weaponType `"spear"` exists as client presentation data only: `WeaponGrips.byType.spear`, three procedural steps in
-`MeleePoseData` / `MeleeAnimations.weapons.spear` (`resetAfter` 1.2). There is NO spear item, model or icon, so
-nothing selects it yet: `EldoriaCombat.client.luau` (about :83-84) passes `item.weaponType` to the animator and no
-catalog item has `weaponType = "spear"`. Server reach, damage and cooldown are unchanged
+`MeleePoseData` / `MeleeAnimations.weapons.spear` (`resetAfter` 1.2). Spear items now exist (`WeaponDefs`, placeholder prototype build, no model uploaded): `EldoriaCombat.client.luau` (about :83-84) passes `item.weaponType` to the animator and catalog items with `weaponType = "spear"` now select it. Server reach, damage and cooldown are unchanged
 (`Adapter.MELEE_RANGE = 9`, pinned in `tests/shared/WeaponGripCases.luau`). The `ItemData.luau:9` comment
 (`"sword" | "axe"`) is stale (it never listed the spear) and was left untouched on purpose.
 
@@ -364,13 +360,51 @@ NOT verified: any Studio run or screenshot; visual look, real spear model, mesh,
 modelled; the left hand never holds the shaft; the head tip against the ground only through the model ground plane;
 whether pitch -20 looks right with a real model; swing speed and feel.
 
+## Two-handed variants (#184 T10, presentation data only, offline FK evidence)
+
+The seven `hands = 2` rows (AxeDwarfBearded, AxeOrcWar, HammerDwarfGreathammer, HammerOrcMaul, HammerUndeadGravemaul,
+SpearHalberd, SwordOrcSlab) play their own pose sets with the left hand on the haft. `EldoriaCombat` passes
+`item.twoHanded` to `MeleeAnimations.typeFor`, which maps the base type through `twoHandedType` (an item alias wins; bows,
+daggers and items without a weaponType are unchanged). Step count, hitDelay, duration, markers and `resetAfter` equal the
+base type (tested), so the send time and the server are untouched. The Tool grip stays `WeaponGrips.byType[base]`.
+
+- **Left hand:** no runtime IK. The left arm is baked so that the fingers sit on the weapon axis 0.8 (axe2h, hammer2h) or
+  1.1 (spear2h) studs ahead of the right fist, or 0.5 behind it (sword2h). The offsets fit the prototype and the mesh
+  length of every row. With the left hand ahead, the torso stays turned about 45 deg to the right in the strike.
+- **Data:** 10 close Linear keys from wind-up to TrailOff, every key lists every part; generated once by an offline solver
+  that is not in the repository. Changing the torso or right arm alone takes the haft away from the left hand.
+- **Model results** (`tests/shared/WeaponGripCases.luau`, TWO-HANDED BLOCK; ground, body and head cover start to End):
+
+| Step | Left hand off the haft (max, limit 0.25) | Lowest point above ground (min 0.72) | To torso/thighs, to head (min 0.42) | Roll per frame (limit 45) | Contact elevation / azimuth (+ = left) |
+| --- | --- | --- | --- | --- | --- |
+| axe2h_1 | 0.02 | 1.39 | 0.47 / 0.46 | 9.9 | -7.6 / 14.7 |
+| axe2h_2 | 0.03 | 1.78 | 0.47 / 0.53 | 27.4 | 9.8 / 16.5 |
+| hammer2h_1 | 0.03 | 1.53 | 0.48 / 0.48 | 6.7 | -11.9 / 14.8 |
+| hammer2h_2 | 0.03 | 2.20 | 0.49 / 0.54 | 36.8 | 4.9 / 16.3 |
+| spear2h_1 | 0.01 | 2.49 | 0.49 / 0.65 | 6.9 | 4.7 / 7.0 |
+| spear2h_2 | 0.00 | 2.55 | 0.50 / 0.70 | 5.5 | 5.7 / 6.8 |
+| spear2h_3 | 0.01 | 2.41 | 0.49 / 0.72 | 14.0 | 4.5 / 13.2 |
+| sword2h_1 | 0.02 | 1.82 | 0.44 / 0.58 | 14.0 | 12.2 / 6.4 |
+| sword2h_2 | 0.06 | 1.77 | 0.43 / 0.49 | 34.8 | 13.1 / -4.4 |
+| sword2h_3 | 0.00 | 1.31 | 0.43 / 0.50 | 21.3 | -5.8 / -5.6 |
+
+- **Body margin:** the limit is E = 0.42 (the largest known model error), not 0.2 + E as for the one-handed steps: with
+  both hands on the haft the arms cannot hold the butt further out.
+- **Known overlap:** the left forearm (0.7 wide core) lies up to 0.09 .. 0.32 inside the torso or head box of the model
+  (frozen in the test).
+- **NOT verified:** any Studio run; the look and feel; avatars with other proportions than the approximated R15 rig (the
+  left hand is then off by the difference); the left hand rests at the side between swings, so it lets go of the haft
+  after TrailOff and grips again in the next wind-up; where the mesh axe heads start (WeaponDefs has no such number).
+
 ## Character joint writer (#68 PR2a, behaviour-preserving extraction)
 
-`src/client/CharacterJointWriter.luau` is the only module that writes character joint `Transform`s, so a later
-layer (the planned race posture layer of #68 PR2b, not part of this change) cannot be read as a foreign write by
-the melee swing. `EldoriaCombat` waits for the sibling module (`WaitForChild`, 10 s), creates one writer per
-character, passes it as the trailing parameter `MeleeAnimator.new(character, fireSwing, playDefault, writer)` and
-destroys it on character removal. Without the module the writer is nil and the procedural swing does not run
+`src/client/CharacterJointWriter.luau` is the only module that writes character joint `Transform`s, so another
+layer (crouch and roll, see below; later the planned race posture layer of #68 PR2b) cannot be read as a foreign
+write by the melee swing. `EldoriaCombat` waits for the sibling module (`WaitForChild`, 10 s), takes the shared
+writer from `CharacterJointWriter.forCharacter(character)` and passes it as the trailing parameter
+`MeleeAnimator.new(character, fireSwing, playDefault, writer)`. `forCharacter` returns the same writer to every
+user of a character; the module itself destroys and forgets it when the character's parent becomes nil, users
+only remove their own layers. Without the module the writer is nil and the procedural swing does not run
 (no error; authored tracks and the default slash are unaffected).
 
 - Resolution: `resolve(requests)` looks joints up by name per call (`drives()`: `Motor6D.Part1` or
@@ -388,13 +422,16 @@ destroys it on character removal. Without the module the writer is nil and the p
   `writing = false`: trail markers and the end check still tick, nothing is written). A layer may remove itself
   inside its step.
 - `removeLayer` restores synchronously: each joint no other layer still holds gets its cached baseline written
-  once (if the writer wrote it) and its state is dropped. `destroy` removes all layers and disconnects; later
+  once (if the writer wrote it) and its state is dropped. Exception: while `Humanoid.Health <= 0` nothing is written
+  or restored, so a dead body keeps its last pose; `settle(joint, value)` is the one explicit write for the death
+  hand-over (see Death ragdoll). `destroy` removes all layers and disconnects; later
   calls return nil.
 
 Evidence: `tests/shared/CharacterJointWriterCases.luau` (Lune, fake joints, fake clock, fake PreSimulation). A
 frozen copy of the pre-refactor procedural code (origin/main d479e2a) runs side by side with the refactored
 `MeleeAnimator` + writer for every sword/axe step, three Animator rewrite patterns (every frame, never,
-alternating) and three event scripts (natural end, re-swing/cancel, death/removal/destroy) with
+alternating) and three event scripts (natural end, re-swing/cancel, cancel/removal/destroy; death differs on purpose
+since the ragdoll and has its own case) with
 `MoveDirection` toggling and `EvaluationThrottled` windows, plus an AnimationConstraint rig and missing
 optional/required joints; per frame the Transform of every joint, its write count, the trail state, the
 connection count and the send/default-slash counts must be identical. Writer unit cases cover baseline capture,
@@ -406,6 +443,71 @@ The earlier procedural integration SUMMARY lines (`pass=101`-`103` in the Studio
 baseline for a re-run of this extraction: they were produced with other tool settings (`POSE_JOINTS` including
 Neck/LeftShoulder/LeftElbow, restore threshold 8 deg, see the notes at the `PROCEDURAL` flag and after the
 SUMMARY block); the committed combination (4 asserted joints, 25 deg) was first run in Studio during the held-weapon work (f6ef170, 625d086, f0a91c9; scratch place, PROCEDURAL = true, the committed 4 joints + 25 deg, two scratch-only harness edits): pass=105 fail=0.
+
+## Crouch and roll layers (visible stance, presentation only)
+
+`src/client/EldoriaMovementPose.client.luau` poses EVERY player's character on each client (Transforms do not
+replicate) from the server-published character attributes; it sends nothing and changes no gameplay value. The
+maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation assets are used.
+
+| Order | Layer | Joints | Composition |
+| --- | --- | --- | --- |
+| 50 | crouch upper | Waist, Neck, arms | `offset * below`; a melee swing (100) covers it |
+| 100 | melee swing | keyed parts | `below:Lerp(target, weight)`, unchanged |
+| 110 | crouch lower | Root, hips, knees, ankles | legs `below:Lerp(full crouch, weight)`; Root keeps rotation and X/Z of `below`, height `(1 - weight) * below.Y - drop(weight)` |
+| 150 | shield block | left shoulder, elbow, wrist | `below:Lerp(raised arm, weight)`; relative to the upper torso, so it follows the crouch |
+| 200 | roll | all | Root `offset(angle) * below`, other joints `below:Lerp(tuck, weight)` |
+
+- Crouch while `EldoriaSneaking` is true. Thigh, shin and joint offsets are measured from the character when the
+  layer starts. Hip + knee + ankle pitch is 0 and the root drop (at most 0.65 studs) comes from the same angles and
+  the same weight, so the feet stay flat on the ground. The legs blend toward the crouch instead of adding to the
+  pose below: the default idle already bends them (hip +18, knee -33, ankle +15 degrees, Root -0.09), and adding the
+  angles made the feet float 0.33 studs in Studio. Melee root twist and lunge are kept. The weight falls to 0.55 with the smoothed horizontal speed.
+- Roll once per increase of `EldoriaDodgeSeq` (first sight and stale confirmations never play). One full turn about
+  up x direction around the tucked-ball centre; forward kinematics of the part boxes lowers the centre so the lowest
+  body point stays at the ground. The direction is latched once: own character = the dash inputs, others = horizontal
+  velocity above 2 studs/s, otherwise backward.
+- Length `clamp(1.8 * EldoriaDodgeDuration, 0.4, 0.6)`, i.e. 0.45 s, about 70 % turned when the 0.25 s dash ends. The
+  roll is VISUAL ONLY and lasts longer than the 0.35 s i-frames: the end of the roll is not protected.
+- Shield block while `EldoriaBlocking` is true, for every player: the left forearm lies across the chest so that the
+  worn shield disc faces forward. The arm blends in and out with the crouch time constant (0.07 s). The offsets are tuned on
+  the block rig in Lune; the look on real avatars is not verified in Studio.
+- Health 0, character removal and leaving stop all layers; at Health 0 without restoring the upright pose. Replaced joints are resolved again; an incomplete body is
+  retried on `DescendantAdded` (debounced). Bodies without the R15 leg joints are skipped.
+- Known limits: ground contact is exact at weight 1 over an unanimated body; an axe or overhead swing still pitches the root (up to 12 degrees) and tilts the feet; at partial weight (fading, walking)
+  a walk, idle or melee pose below leaves a small offset (Lune: below 0.09 studs over the idle legs, 0.06 for the stance foot of a synthetic walking pose); a wide block shin dips slightly below the sole while crouching; a held blade is not part of the ground
+  fit; a remote dodge whose velocity has not replicated yet rolls backward or along the old velocity.
+
+Evidence: `tests/shared/MovementPoseCases.luau` (Lune): kinematics at scales 0.9/1.0/1.1, layer composition on the
+real writer, and the client script run against fakes. The 0.33 studs float over the default idle was measured in
+Studio and re-measured after the fix (one local R15 AnimationConstraint avatar, flat part floor): foot bottoms
+standing 0.02, crouched 0.02 to 0.05, crouch-walk median 0.00 and minimum -0.06 studs. One backward roll ran with the
+dash, within about 0.25 studs of the floor (measured before the fix). Not verified in Studio: remote players, other
+body scales and races, a swing while crouched, slopes, walls, death mid-roll, roll from crouch.
+
+## Death ragdoll (players)
+
+A dying player collapses from the pose it is in (standing, crouched, mid-roll) as a physics ragdoll. No animation
+assets, no gameplay change: loot, death drop and respawn stay in `hookDeath` and do not depend on handler order.
+
+- Rules: `src/shared/Eldoria/DeathRagdoll.luau`. Only the 15 R15 parts and their joints are changed (whitelist). The 14
+  AnimationConstraints except `Root` are disabled, the body's own BallSocketConstraints hold the limbs, the 15 parts
+  collide, the root part and held Tool parts do not, and linear speed is capped at 40 studs/s. Race outfit and
+  armor parts are untouched. R6, Motor6D rigs, a missing part or a missing/disabled ball socket: nothing is changed.
+- Server (`EldoriaDeathRagdoll.server.luau`): `BreakJointsOnDeath = false` and the rules above on `Humanoid.Died`; it
+  replicates to everyone, including characters that existed before the script started.
+- Client (`EldoriaDeathRagdoll.client.luau`): `Root` has no ball socket and stays enabled, but crouch and roll drive its
+  Transform. The owner releases the limbs, sets `Root.Transform` to identity and moves `HumanoidRootPart` to
+  `pelvis * C1 * C0^-1`, so the pelvis stays where it was. Other clients only clear their local `Root` offset.
+- `applyRace` returns early for a dead Humanoid, and again after the description yield: no refill, no rebuild.
+- Known limits: other clients clear the `Root` offset before the owner's moved root part arrives, so a crouched or
+  rolling remote body can jump by that offset for about one round trip. A character that dies while
+  `ApplyDescriptionResetAsync` is running may get new, enabled joints and then does not go limp.
+
+Evidence: `tests/shared/DeathRagdollCases.luau` (Lune, fake rigs) and the dead-character case in
+`CharacterJointWriterCases`. A server-side Studio spike with the same property changes collapsed and lay stable within
+1 s. NOT verified in Studio with this code: the two scripts, the owner hand-over while crouched or mid-roll, how it looks
+to a second player, race bodies and armor, slopes and walls, respawn afterwards.
 
 ## Authority: hitDelay, not the marker
 
@@ -686,8 +788,7 @@ were not iterated.
 ## Dagger (presentation data only)
 
 Added: `WeaponGrips.byType.dagger`, `MeleePoseData.animations.dagger` (3 steps) and `MeleeAnimations.weapons.dagger`.
-There is NO `ItemData` dagger item, no model, no server change, no loot/price/balance change: the data is ready for a
-future item with `weaponType = "dagger"`.
+`ItemData` now has 20 placeholder dagger items (`WeaponDefs`, docs/WEAPON-ITEMS.md), no model yet (prototype build), with drops and chest loot; the pose data applies to them.
 
 - Grip: `gripPitchDeg -70`, `gripPosX/Y/Z 0` (same pitch as the sword; short blade, the code-mesh path ignores posZ).
 - Design: low crouching stance (UpperTorso rx -10..-20, LowerTorso y >= -0.10 and z >= -0.40; legs are not keyed, so

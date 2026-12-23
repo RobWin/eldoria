@@ -1,0 +1,1033 @@
+{
+  "id": "eldoria-weapon-undead-grave-sword-v3",
+  "kind": "WEAPON",
+  "name": "Rusted grave sword v3",
+  "category": "weapon",
+  "arsenalId": "U01",
+  "arsenalLengthStuds": 4.0,
+  "itemId": "undead_grave_sword",
+  "weaponType": "sword",
+  "lengthStuds": 4.0,
+  "hands": "oneAndHalf",
+  "gripOffsetStuds": [
+    0.0,
+    0.0,
+    1.436
+  ],
+  "edge": "-Y",
+  "wearOverlay": "the grey iron blade, guard and pommel already carry heavy baked rust and pits (colour/roughness noise only, metalness stays binary; NOT baked clean); a heavier rust/wear tint overlay would use the single-layer UV, the grey-brown cloth wrap would take dirt. UNVERIFIED, spec field only, no overlay implemented",
+  "agreedKeysNote": "itemId, weaponType, lengthStuds, hands (one|two|oneAndHalf), gripOffsetStuds, edge ('+Y'|'-Y', rendered frame; '-Y' = neutral for a double-edged blade), wearOverlay: key names from a message of the combat-animation session; NO repo evidence yet. Values are UNVERIFIED: lengthStuds is measure() of the built mesh (gate +/-0.05 vs the arsenal target), gripOffsetStuds is the frames() prediction (informational, importer-centred rendered frame), hands/edge/wearOverlay are design intent; nothing is Studio-measured",
+  "length": {
+    "studs": 4.0,
+    "metres": 1.12,
+    "source": "measure() of the built mesh, not typed",
+    "targetStuds": 4.0,
+    "toleranceStuds": 0.05
+  },
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": null,
+  "gearIdNote": "no GEAR id assigned (none invented)",
+  "source": "assets/source/eldoria-weapon-undead-grave-sword-v3.blend",
+  "sourceSha256": "a97059c4b0b6b3ae3d6ad7a63e2279f684253ab00d7a3497284381fbca50f8a4",
+  "generator": "tools/gen/build_sword_set_v2.py",
+  "generatorSha256": "49edc2e61058a0b841e589568cfa68772ec73a4593de3667b9285fe31e5ee00e",
+  "paramFile": "tools/gen/sword_params_v2/grave_sword.py",
+  "paramFileSha256": "d45d5f8a4986ac13a7b1f0b01362365e72fa028be173b5c99f3a283c1dbb93f0",
+  "weaponBakeLibSha256": "8ddb19dc404c90f4b5a40c9bf3b23f5d11b52d5ff7af67a933f2324c627f62b1",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "sharedModule": "tools/gen/weapon_bake_lib.py (not edited; sword materials are registered by the param file via the generator, recipes derived from the library steel/iron/hide recipes and scaled)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels (concept boards not read, rule LS-5)",
+  "libraryReference": "none (rebuilt from scratch; proportions from docs/WEAPON-ARSENAL.md)",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build convention: middle of the lead-hand grip at the Blender origin)",
+  "triangles": 326,
+  "maxTriangles": 3000,
+  "triangleCapNote": "3000: weapon budget per AMENDMENTS 5 (owner to confirm)",
+  "meshSha256": "9d9db454ea22c3fb1c8e7892b0719f4fc61a444ff38bf6a620184c34c04290c8",
+  "geometryDeterministic": true,
+  "materialNames": [
+    "Sword | grave iron",
+    "Sword | grave guard",
+    "Sword | grave cloth",
+    "Sword | grave pommel"
+  ],
+  "metalness": {
+    "Sword | grave iron": 1.0,
+    "Sword | grave guard": 1.0,
+    "Sword | grave cloth": 0.0,
+    "Sword | grave pommel": 1.0
+  },
+  "metalnessNote": "steel/iron/brass 1, leather 0 (binary map)",
+  "albedoMedians": {
+    "Sword | grave iron": {
+      "medianRGB": [
+        123,
+        97,
+        80
+      ],
+      "medianGray": 99,
+      "samples": 376
+    },
+    "Sword | grave guard": {
+      "medianRGB": [
+        116,
+        88,
+        67
+      ],
+      "medianGray": 90,
+      "samples": 432
+    },
+    "Sword | grave cloth": {
+      "medianRGB": [
+        66,
+        61,
+        54
+      ],
+      "medianGray": 60,
+      "samples": 304
+    },
+    "Sword | grave pommel": {
+      "medianRGB": [
+        76,
+        70,
+        65
+      ],
+      "medianGray": 70,
+      "samples": 192
+    }
+  },
+  "albedoNote": "sampled median of the baked colour map per material (centroid + 3 interior points per triangle); steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
+  "roughness": {
+    "Sword | grave iron": 0.55,
+    "Sword | grave guard": 0.58,
+    "Sword | grave cloth": 0.9,
+    "Sword | grave pommel": 0.56
+  },
+  "scaling": {
+    "bladeSection": "hex",
+    "bladeParams": {
+      "section": "hex",
+      "y0": 0.197,
+      "tip": 1.12,
+      "bevelFrac": 0.3,
+      "half": [
+        [
+          0.0,
+          0.0225
+        ],
+        [
+          0.18,
+          0.025
+        ],
+        [
+          0.37,
+          0.027
+        ],
+        [
+          0.6,
+          0.0255
+        ],
+        [
+          0.74,
+          0.0235
+        ],
+        [
+          0.82,
+          0.02
+        ],
+        [
+          0.87,
+          0.014
+        ],
+        [
+          0.9,
+          0.007
+        ]
+      ],
+      "thick": [
+        [
+          0.0,
+          0.0042
+        ],
+        [
+          0.9,
+          0.0028
+        ]
+      ]
+    },
+    "nodeBevelRadiusM": {
+      "Sword | grave iron": 0.0024,
+      "Sword | grave guard": 0.0022,
+      "Sword | grave cloth": 0.0016,
+      "Sword | grave pommel": 0.002
+    },
+    "nodeBevelRule": "~0.0022-0.0025 m on metal; blade face width >= 8x bevel (weapon_bake_lib.py:360 / flat-texel)",
+    "recipeScaleK": 0.9,
+    "recipeScaleNote": "metre-absolute recipe radii x k; noise/hammer/grain frequencies / k"
+  },
+  "measure": {
+    "bboxMin": [
+      -0.0235,
+      -0.158,
+      -0.15
+    ],
+    "bboxMax": [
+      0.0235,
+      0.962,
+      0.15
+    ],
+    "lengthM": 1.12,
+    "lengthStuds": 4.0,
+    "guardAxisSpanM": 0.3,
+    "thicknessM": 0.0471,
+    "trianglesPerMaterial": {
+      "Sword | grave iron": 94,
+      "Sword | grave guard": 108,
+      "Sword | grave cloth": 76,
+      "Sword | grave pommel": 48
+    }
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 326,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 23,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.2173,
+    "surfaceAreaM2": 0.12648,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 1342.4,
+      "islandMin": 1215.3,
+      "islandMedian": 1349.4,
+      "islandMax": 1371.8,
+      "perMaterial": {
+        "Sword | grave iron": 1349.0,
+        "Sword | grave guard": 1342.6,
+        "Sword | grave cloth": 1292.4,
+        "Sword | grave pommel": 1343.6
+      }
+    },
+    "seamEdges": 132,
+    "seamLengthM": 4.698,
+    "openEdges": 0
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 137,
+    "agreeX": 137,
+    "samplesY": 110,
+    "agreeYOpenGL": 110,
+    "agreeYDirectX": 0,
+    "pass": true,
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Sword | grave iron"
+      ],
+      "samples": [
+        {
+          "material": "Sword | grave iron",
+          "smooth": false,
+          "area": 0.0043470049276947975,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0126
+        },
+        {
+          "material": "Sword | grave iron",
+          "smooth": false,
+          "area": 0.0043470049276947975,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0126
+        },
+        {
+          "material": "Sword | grave iron",
+          "smooth": false,
+          "area": 0.00410550506785512,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0119
+        },
+        {
+          "material": "Sword | grave iron",
+          "smooth": false,
+          "area": 0.00410550506785512,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0119
+        },
+        {
+          "material": "Sword | grave iron",
+          "smooth": false,
+          "area": 0.00359100429341197,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0126
+        },
+        {
+          "material": "Sword | grave iron",
+          "smooth": false,
+          "area": 0.00359100429341197,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0126
+        },
+        {
+          "material": "Sword | grave iron",
+          "smooth": false,
+          "area": 0.003325004130601883,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0117
+        },
+        {
+          "material": "Sword | grave iron",
+          "smooth": false,
+          "area": 0.003325004130601883,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0117
+        }
+      ],
+      "worstDeviation": 0,
+      "pass": true
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 799542,
+    "texels255": 249034,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "perMaterialTriangleCentroidMatchesTable": {
+      "Sword | grave iron": {
+        "match": 94,
+        "of": 94
+      },
+      "Sword | grave guard": {
+        "match": 108,
+        "of": 108
+      },
+      "Sword | grave cloth": {
+        "match": 76,
+        "of": 76
+      },
+      "Sword | grave pommel": {
+        "match": 48,
+        "of": 48
+      }
+    },
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "weapon_bake_lib.build_material with the sword recipes (scratches/edge wear/AO; no emission)",
+    "noGlow": "no emissive/neon: baked colour only"
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "27aca296aeb151e5b8b904482b9682f7ed47e3582e31e55056d2ac7cec4ce614",
+      "normal": "0fb4783077e7552ee16ba6eb7c35fed98882ffe8bd1853aa5e0a40d443b38ff8",
+      "roughness": "928a9b27dedcf569dc6c3bae58ed973f85389b0074801b4f435c8bb3a21a9600",
+      "metalness": "1187819f269d703f497fac77d64f2f6f2eb4959ac77202c994aaebbb77a8f7fa"
+    },
+    "bakeB": {
+      "colour": "27aca296aeb151e5b8b904482b9682f7ed47e3582e31e55056d2ac7cec4ce614",
+      "normal": "0fb4783077e7552ee16ba6eb7c35fed98882ffe8bd1853aa5e0a40d443b38ff8",
+      "roughness": "928a9b27dedcf569dc6c3bae58ed973f85389b0074801b4f435c8bb3a21a9600",
+      "metalness": "1187819f269d703f497fac77d64f2f6f2eb4959ac77202c994aaebbb77a8f7fa"
+    },
+    "identical": true
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-undead-grave-sword-v3/eldoria-weapon-undead-grave-sword-v3_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "27aca296aeb151e5b8b904482b9682f7ed47e3582e31e55056d2ac7cec4ce614",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-undead-grave-sword-v3/eldoria-weapon-undead-grave-sword-v3_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "0fb4783077e7552ee16ba6eb7c35fed98882ffe8bd1853aa5e0a40d443b38ff8",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-undead-grave-sword-v3/eldoria-weapon-undead-grave-sword-v3_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "928a9b27dedcf569dc6c3bae58ed973f85389b0074801b4f435c8bb3a21a9600",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-undead-grave-sword-v3/eldoria-weapon-undead-grave-sword-v3_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "1187819f269d703f497fac77d64f2f6f2eb4959ac77202c994aaebbb77a8f7fa",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "PREDICTED, provisional: only sword/axe holds exist in game (shared Rx(-70) grip); nothing is Studio-verified for this asset",
+    "buildFrame": "thickness build X, length build Y (tip +Y), guard axis build Z, grip middle at the origin",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z')",
+    "exportedAxes": "build (x, y, z) -> exported FBX (-x, z, y): tip on raw +Z (asserted), flats +/-X",
+    "predictedRenderedAxes": "build (x, y, z) -> rendered part-local (x, z, -y): tip toward -Z, guard axis Y, flats +/-X, pommel toward +Z",
+    "tipAxisExported": "+Z",
+    "tipAxisPredictedRendered": "-Z",
+    "edgeAxisNote": "symmetric about the guard axis: 'edge on raw +Y' assert disabled (check_edge_y=False); tip assert and bbox prediction stay active",
+    "gripOffsetPredictedRenderedStuds": [
+      0.0,
+      0.0,
+      1.436
+    ],
+    "gripFromPommelEndFraction": 0.141,
+    "gripNote": "informational prediction from frames() (importer centres the part on its bbox), no gate; the melee session's data is UNVERIFIED against this model"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0235,
+        -0.15,
+        -0.158
+      ],
+      "studs": [
+        -0.084,
+        -0.536,
+        -0.564
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0235,
+        0.15,
+        0.962
+      ],
+      "studs": [
+        0.084,
+        0.536,
+        3.436
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        0.402
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        1.436
+      ]
+    },
+    "sizeStuds": [
+      0.168,
+      1.071,
+      4.0
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          0.962
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          3.436
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.158
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.564
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.0385
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.137
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.14
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.5
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.03
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.107
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.402
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.436
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          0.56
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.0
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.56
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.0
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.3635
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.298
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.542
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.936
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.372
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.329
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0235,
+        -0.15,
+        -0.962
+      ],
+      "studs": [
+        -0.084,
+        -0.536,
+        -3.436
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0235,
+        0.15,
+        0.158
+      ],
+      "studs": [
+        0.084,
+        0.536,
+        0.564
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        -0.402
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        -1.436
+      ]
+    },
+    "sizeStuds": [
+      0.168,
+      1.071,
+      4.0
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.962
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -3.436
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.158
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.564
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.0385
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.137
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.14
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.5
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.03
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.107
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.402
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.436
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.56
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.0
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.56
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.0
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.3635
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.298
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.542
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.936
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.372
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.329
+        ]
+      }
+    },
+    "note": "prediction only"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-undead-grave-sword-v3/eldoria-weapon-undead-grave-sword-v3.fbx",
+      "sha256": "164d9814b81213e86ef29892bc2adf0de34e0e254bf4e3e491e646da076e8343",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Sword | grave iron",
+          "Sword | grave guard",
+          "Sword | grave cloth",
+          "Sword | grave pommel"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 4,
+        "rawBboxMinCm": [
+          -2.354,
+          -15.0,
+          -15.8
+        ],
+        "rawBboxMaxCm": [
+          2.354,
+          15.0,
+          96.2
+        ],
+        "rawMaxZ": 96.2,
+        "rawMaxY": 15.0,
+        "expectedHeadRawZ": 96.2,
+        "expectedEdgeRawY": 15.0,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "571b6a6ec017439da8203b0df8e5b21c00bc61da41a33ebc80ffbd5e1b22ea06",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-undead-grave-sword-v3/eldoria-weapon-undead-grave-sword-v3-textured.fbx",
+      "sha256": "87b88a6ad1be2ae030d7a3fe2e56c88fc31f80d9e77e997311bb49dfd6db4159",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Sword | grave iron"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -2.354,
+          -15.0,
+          -15.8
+        ],
+        "rawBboxMaxCm": [
+          2.354,
+          15.0,
+          96.2
+        ],
+        "rawMaxZ": 96.2,
+        "rawMaxY": 15.0,
+        "expectedHeadRawZ": 96.2,
+        "expectedEdgeRawY": 15.0,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "571b6a6ec017439da8203b0df8e5b21c00bc61da41a33ebc80ffbd5e1b22ea06",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "baseColoursLinear": {
+      "Sword | grave iron": [
+        0.1274,
+        0.117,
+        0.1022,
+        1.0
+      ],
+      "Sword | grave guard": [
+        0.1441,
+        0.1022,
+        0.0762,
+        1.0
+      ],
+      "Sword | grave cloth": [
+        0.1329,
+        0.1119,
+        0.0802,
+        1.0
+      ],
+      "Sword | grave pommel": [
+        0.0976,
+        0.0887,
+        0.0762,
+        1.0
+      ]
+    },
+    "buildPoints": {
+      "grip": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tip": [
+        0.0,
+        0.962,
+        0.0
+      ],
+      "pommelEnd": [
+        0.0,
+        -0.158,
+        0.0
+      ],
+      "guardCentre": [
+        0.0,
+        0.0385,
+        0.0
+      ],
+      "gripLowEnd": [
+        0.0,
+        -0.14,
+        0.0
+      ],
+      "gripHighEnd": [
+        0.0,
+        0.03,
+        0.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot, no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-undead-grave-sword-v3/front.png",
+      "assets/previews/eldoria-weapon-undead-grave-sword-v3/side.png",
+      "assets/previews/eldoria-weapon-undead-grave-sword-v3/rear.png",
+      "assets/previews/eldoria-weapon-undead-grave-sword-v3/three-quarter.png",
+      "assets/previews/eldoria-weapon-undead-grave-sword-v3/icon-256.png",
+      "assets/previews/eldoria-weapon-undead-grave-sword-v3/icon-512.png",
+      "assets/previews/eldoria-weapon-undead-grave-sword-v3/flat-minus-x.png",
+      "assets/previews/eldoria-weapon-undead-grave-sword-v3/three-quarter-minus-x.png",
+      "assets/previews/eldoria-weapon-undead-grave-sword-v3/contact-sheet.png"
+    ],
+    "contactSheet": "assets/previews/eldoria-weapon-undead-grave-sword-v3/contact-sheet.png",
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "tracked": false
+  },
+  "icon": {
+    "pose": {
+      "spin": 90.0,
+      "tilt": 38.0
+    },
+    "script": "tools/gen/render_weapon_icon.py",
+    "outputDir": "assets/previews/icons/eldoria-weapon-undead-grave-sword-v3",
+    "tracked": false,
+    "uploaded": false
+  },
+  "testStatus": "batch S5 pre-run checks (commands actually run in this run, results): stylua --check src tests scripts = exit 0; lune run scripts/validate-source-inventory.luau = Source inventory OK (93 Luau files); lune run tests/run.luau = 869 passed, 0 failed; node --test tests/glb.test.mjs = 5 pass, 0 fail. mise run test:assets was NOT run (not runnable: mise too old). Not run: luau-lsp analyze, selene, rojo build, native Studio tests (no src/ change).",
+  "notVerified": [
+    "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "melee grip fit"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "item template"
+  ],
+  "droppedOrNotModelled": [
+    "broken tip, chips and notches in the edge",
+    "tatters and fraying of the cloth as geometry (the wrap is colour/texture only)",
+    "asymmetry of blade and guard (the core is mirror-symmetric)",
+    "rust is colour/roughness noise only (no rust material, no geometry pitting, normals flat)",
+    "emission / glow",
+    "cold tint beyond the baked colours",
+    "individual wrap or stitch geometry"
+  ]
+}

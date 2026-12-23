@@ -1,0 +1,843 @@
+{
+  "id": "eldoria-weapon-bow-elf-yewrecurve-v1",
+  "kind": "WEAPON",
+  "name": "Elven yew recurve bow v1",
+  "category": "weapon",
+  "arsenalId": "E14",
+  "arsenalLengthStuds": 5.0,
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + vertex colours + local FBX export; no Studio import, no upload, no src/ edits",
+  "source": "assets/source/eldoria-weapon-bow-elf-yewrecurve-v1.blend",
+  "sourceSha256": "47055ec918730f79915f08a2a7e4d309ab47645fbaf82bf8a9e190b4bf7f4065",
+  "generator": "tools/gen/build_bow_set.py",
+  "generatorParams": "PARAMS['eldoria-weapon-bow-elf-yewrecurve-v1'] in the generator",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "provenance": "procedural, own design, no concept pixels",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "mise.toml pins 5.2.5; this asset was generated with the version above",
+  "origin": "grip (centre of the hand grip at the Blender origin)",
+  "triangles": 1498,
+  "vertexCount": 769,
+  "maxTriangles": 1500,
+  "meshSha256": "db52c657b23720d398a3e834119fa540f8b0c636eabf37962dc8d9a1089ee679",
+  "geometryDeterministic": true,
+  "geometryDeterministicNote": "the generator builds twice per run and aborts on a different mesh hash (vertices, faces, material indices, colours); --hash-only repeats it in a separate process. File hashes of the .blend and FBX are not claimed to be reproducible.",
+  "lengthM": 1.4,
+  "lengthStuds": 5.0,
+  "hands": "two",
+  "gripOffsetStuds": [
+    -0.006,
+    0.281,
+    0.0
+  ],
+  "gripOffsetNote": "grip centre relative to the bbox centre, predicted-rendered axes; PREDICTED - not measured in Studio",
+  "edge": "none",
+  "edgeNote": "a bow has no cutting edge",
+  "wearOverlay": "none authored; wear is only the painted vertex-colour variation",
+  "expectedMeshSizeStuds": {
+    "exportedAxes": [
+      0.152,
+      0.749,
+      5.0
+    ],
+    "axisOrder": "FBX raw (x, y, z) = (thickness, arrow axis, limb length)",
+    "predictedRenderedAxes": [
+      0.152,
+      0.749,
+      5.0
+    ],
+    "unscaledImportWouldBeStuds": [
+      4.26,
+      20.97,
+      140.0
+    ]
+  },
+  "fbxUnitNote": "FBX units are cm (UnitScaleFactor 1, 1 stud = 28 cm). An unscaled import is 28x too large; expect expectedMeshSizeStuds after a 1/28 scale.",
+  "bbox": {
+    "buildMinM": [
+      -0.0229,
+      -0.1835,
+      -0.7
+    ],
+    "buildMaxM": [
+      0.0197,
+      0.0263,
+      0.7
+    ],
+    "sizeM": [
+      0.0426,
+      0.2097,
+      1.4
+    ]
+  },
+  "frames": {
+    "build": "limbs Z (upper tip +Z), arrow toward +Y, string on -Y, arrow rest on -X, origin = grip",
+    "raw": "raw FBX = build (x, y, z) in cm: upper tip +Z, string -Y, rest -X (asserted on the file)",
+    "predictedRendered": "(-x, y, -z): upper tip on part-local -Z, string -Y, rest +X. PREDICTED - not measured in Studio"
+  },
+  "attachments": {
+    "status": "PREDICTED - not measured in Studio",
+    "inFbx": false,
+    "inBlend": true,
+    "note": "a MeshPart pivots on its bbox centre, so use fromBboxCentre for Attachment.Position. ArrowNock already is the point on the string level with the rest (same height as Muzzle), so the arrow is level; stringCentre is the point opposite the grip.",
+    "ArrowNock": {
+      "fromGrip": {
+        "m": [
+          0.0,
+          -0.1808,
+          -0.0755
+        ],
+        "studs": [
+          0.0,
+          -0.646,
+          -0.27
+        ]
+      },
+      "fromBboxCentre": {
+        "m": [
+          -0.0016,
+          -0.1022,
+          -0.0755
+        ],
+        "studs": [
+          -0.006,
+          -0.365,
+          -0.27
+        ]
+      }
+    },
+    "Muzzle": {
+      "fromGrip": {
+        "m": [
+          0.009,
+          0.002,
+          -0.0755
+        ],
+        "studs": [
+          0.032,
+          0.007,
+          -0.27
+        ]
+      },
+      "fromBboxCentre": {
+        "m": [
+          0.0073,
+          0.0806,
+          -0.0755
+        ],
+        "studs": [
+          0.026,
+          0.288,
+          -0.27
+        ]
+      }
+    }
+  },
+  "points": {
+    "raw": {
+      "unit": "metres (x 100 = file values)",
+      "grip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0016,
+            0.0786,
+            0.0
+          ],
+          "studs": [
+            0.006,
+            0.281,
+            0.0
+          ]
+        }
+      },
+      "gripUpperEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.0554
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.198
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0016,
+            0.0786,
+            0.0554
+          ],
+          "studs": [
+            0.006,
+            0.281,
+            0.198
+          ]
+        }
+      },
+      "gripLowerEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            -0.0554
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -0.198
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0016,
+            0.0786,
+            -0.0554
+          ],
+          "studs": [
+            0.006,
+            0.281,
+            -0.198
+          ]
+        }
+      },
+      "ArrowNock": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1808,
+            0.0755
+          ],
+          "studs": [
+            0.0,
+            -0.646,
+            0.27
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0016,
+            -0.1022,
+            0.0755
+          ],
+          "studs": [
+            0.006,
+            -0.365,
+            0.27
+          ]
+        }
+      },
+      "Muzzle": {
+        "fromGrip": {
+          "m": [
+            -0.009,
+            0.002,
+            0.0755
+          ],
+          "studs": [
+            -0.032,
+            0.007,
+            0.27
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0073,
+            0.0806,
+            0.0755
+          ],
+          "studs": [
+            -0.026,
+            0.288,
+            0.27
+          ]
+        }
+      },
+      "stringCentre": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1808,
+            0.0
+          ],
+          "studs": [
+            0.0,
+            -0.646,
+            0.0
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0016,
+            -0.1022,
+            0.0
+          ],
+          "studs": [
+            0.006,
+            -0.365,
+            0.0
+          ]
+        }
+      },
+      "stringUpperLift": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1808,
+            0.5904
+          ],
+          "studs": [
+            0.0,
+            -0.646,
+            2.108
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0016,
+            -0.1022,
+            0.5904
+          ],
+          "studs": [
+            0.006,
+            -0.365,
+            2.108
+          ]
+        }
+      },
+      "stringLowerLift": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1808,
+            -0.5904
+          ],
+          "studs": [
+            0.0,
+            -0.646,
+            -2.108
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0016,
+            -0.1022,
+            -0.5904
+          ],
+          "studs": [
+            0.006,
+            -0.365,
+            -2.108
+          ]
+        }
+      },
+      "stringUpperEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1144,
+            0.6862
+          ],
+          "studs": [
+            0.0,
+            -0.409,
+            2.451
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0016,
+            -0.0358,
+            0.6862
+          ],
+          "studs": [
+            0.006,
+            -0.128,
+            2.451
+          ]
+        }
+      },
+      "stringLowerEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1144,
+            -0.6862
+          ],
+          "studs": [
+            0.0,
+            -0.409,
+            -2.451
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0016,
+            -0.0358,
+            -0.6862
+          ],
+          "studs": [
+            0.006,
+            -0.128,
+            -2.451
+          ]
+        }
+      },
+      "stringLevelWithRest": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1808,
+            0.0755
+          ],
+          "studs": [
+            0.0,
+            -0.646,
+            0.27
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0016,
+            -0.1022,
+            0.0755
+          ],
+          "studs": [
+            0.006,
+            -0.365,
+            0.27
+          ]
+        }
+      }
+    },
+    "predictedRendered": {
+      "status": "PREDICTED - not measured in Studio",
+      "grip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0016,
+            0.0786,
+            0.0
+          ],
+          "studs": [
+            -0.006,
+            0.281,
+            0.0
+          ]
+        }
+      },
+      "gripUpperEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            -0.0554
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -0.198
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0016,
+            0.0786,
+            -0.0554
+          ],
+          "studs": [
+            -0.006,
+            0.281,
+            -0.198
+          ]
+        }
+      },
+      "gripLowerEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.0554
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.198
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0016,
+            0.0786,
+            0.0554
+          ],
+          "studs": [
+            -0.006,
+            0.281,
+            0.198
+          ]
+        }
+      },
+      "ArrowNock": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1808,
+            -0.0755
+          ],
+          "studs": [
+            0.0,
+            -0.646,
+            -0.27
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0016,
+            -0.1022,
+            -0.0755
+          ],
+          "studs": [
+            -0.006,
+            -0.365,
+            -0.27
+          ]
+        }
+      },
+      "Muzzle": {
+        "fromGrip": {
+          "m": [
+            0.009,
+            0.002,
+            -0.0755
+          ],
+          "studs": [
+            0.032,
+            0.007,
+            -0.27
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0073,
+            0.0806,
+            -0.0755
+          ],
+          "studs": [
+            0.026,
+            0.288,
+            -0.27
+          ]
+        }
+      },
+      "stringCentre": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1808,
+            0.0
+          ],
+          "studs": [
+            0.0,
+            -0.646,
+            0.0
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0016,
+            -0.1022,
+            0.0
+          ],
+          "studs": [
+            -0.006,
+            -0.365,
+            0.0
+          ]
+        }
+      },
+      "stringUpperLift": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1808,
+            -0.5904
+          ],
+          "studs": [
+            0.0,
+            -0.646,
+            -2.108
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0016,
+            -0.1022,
+            -0.5904
+          ],
+          "studs": [
+            -0.006,
+            -0.365,
+            -2.108
+          ]
+        }
+      },
+      "stringLowerLift": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1808,
+            0.5904
+          ],
+          "studs": [
+            0.0,
+            -0.646,
+            2.108
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0016,
+            -0.1022,
+            0.5904
+          ],
+          "studs": [
+            -0.006,
+            -0.365,
+            2.108
+          ]
+        }
+      },
+      "stringUpperEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1144,
+            -0.6862
+          ],
+          "studs": [
+            0.0,
+            -0.409,
+            -2.451
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0016,
+            -0.0358,
+            -0.6862
+          ],
+          "studs": [
+            -0.006,
+            -0.128,
+            -2.451
+          ]
+        }
+      },
+      "stringLowerEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1144,
+            0.6862
+          ],
+          "studs": [
+            0.0,
+            -0.409,
+            2.451
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0016,
+            -0.0358,
+            0.6862
+          ],
+          "studs": [
+            -0.006,
+            -0.128,
+            2.451
+          ]
+        }
+      },
+      "stringLevelWithRest": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1808,
+            -0.0755
+          ],
+          "studs": [
+            0.0,
+            -0.646,
+            -0.27
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0016,
+            -0.1022,
+            -0.0755
+          ],
+          "studs": [
+            -0.006,
+            -0.365,
+            -0.27
+          ]
+        }
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "Elf bow | pale yew",
+      "baseColour": "#E2C38E",
+      "roughness": 0.6,
+      "metalness": 0.0
+    },
+    {
+      "name": "Elf bow | dark laminate",
+      "baseColour": "#5F3D25",
+      "roughness": 0.55,
+      "metalness": 0.0
+    },
+    {
+      "name": "Elf bow | green leather",
+      "baseColour": "#3D6B52",
+      "roughness": 0.7,
+      "metalness": 0.0
+    },
+    {
+      "name": "Elf bow | silver thread",
+      "baseColour": "#C9D0D8",
+      "roughness": 0.35,
+      "metalness": 1.0
+    },
+    {
+      "name": "Elf bow | pale string",
+      "baseColour": "#E4DDC8",
+      "roughness": 0.8,
+      "metalness": 0.0
+    }
+  ],
+  "vertexColours": {
+    "attribute": "EldoriaBake",
+    "type": "BYTE_COLOR, face corner",
+    "exportEncoding": "sRGB"
+  },
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-bow-elf-yewrecurve-v1/eldoria-weapon-bow-elf-yewrecurve-v1.fbx",
+      "sha256": "cd9a73b0e2b7d81c686c4370c3cbfd7755d20e3db0c1ad85b6356e3247200b94",
+      "readBack": {
+        "pass": true,
+        "models": [
+          "Handle"
+        ],
+        "geometries": 1,
+        "lclTransforms": "absent (identity)",
+        "unitScaleFactor": 1.0,
+        "fbxVersion": 7400,
+        "rawBboxMinCm": [
+          -2.292,
+          -18.345,
+          -70.0
+        ],
+        "rawBboxMaxCm": [
+          1.968,
+          2.626,
+          70.0
+        ],
+        "bboxWorstDeviationM": 0.0,
+        "triangles": 1498,
+        "rawVertexCount": 769,
+        "materials": [
+          "Elf bow | pale yew",
+          "Elf bow | dark laminate",
+          "Elf bow | silver thread",
+          "Elf bow | green leather",
+          "Elf bow | pale string"
+        ],
+        "colourLayers": 1,
+        "distinctColours": 287,
+        "meanVertexColourSrgb": [
+          0.6556,
+          0.6371,
+          0.533
+        ],
+        "notchCheck": {
+          "notchBandRawZCm": [
+            8.459,
+            12.084
+          ],
+          "minRawXUpperCm": -0.35,
+          "minRawXMirroredLowerCm": -1.661
+        },
+        "arrowRestPadMinRawXCm": -2.292,
+        "stringRawYCm": -18.08,
+        "rawVertexSha256": "782ea95256044b9150cefa3f7734b7e7f4c4e48c008c61d625516ef488b2acf3"
+      }
+    },
+    "tracked": false
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-bow-elf-yewrecurve-v1/front.png",
+      "assets/previews/eldoria-weapon-bow-elf-yewrecurve-v1/side.png",
+      "assets/previews/eldoria-weapon-bow-elf-yewrecurve-v1/rear.png",
+      "assets/previews/eldoria-weapon-bow-elf-yewrecurve-v1/three-quarter.png",
+      "assets/previews/eldoria-weapon-bow-elf-yewrecurve-v1/detail-grip.png",
+      "assets/previews/eldoria-weapon-bow-elf-yewrecurve-v1/detail-nock.png",
+      "assets/previews/eldoria-weapon-bow-elf-yewrecurve-v1/detail-tip.png"
+    ],
+    "tracked": false,
+    "renderer": "Workbench, vertex colours (local preview, not Roblox rendering)",
+    "note": "front looks along +Y and shows the string side; the bow profile is in side"
+  },
+  "notDone": [
+    "texture bake",
+    "UV map",
+    "textured FBX",
+    "icon",
+    "upload",
+    "Studio import",
+    "WeaponDefs row, Grip data or item",
+    "separate or animated string, draw deformation, arrow model",
+    "collision geometry"
+  ],
+  "notVerified": [
+    "orientation, scale, pivot and attachments in Studio",
+    "vertex colours in Roblox",
+    "grip fit in the hand"
+  ]
+}

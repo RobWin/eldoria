@@ -39,7 +39,7 @@ run = "node tools/assets.mjs doctor"
 
 [tasks."test:assets"]
 description = "Run asset CLI unit tests"
-run = "node --test tests/glb.test.mjs tests/surprise-collision.test.mjs"
+run = "node --test tests/*.test.mjs"
 
 [tasks.assets]
 description = "Run asset CLI (build, prepare, export, render, open, validate)"

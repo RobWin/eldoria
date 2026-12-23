@@ -1,0 +1,24 @@
+{
+  "id": "eldoria-weapon-dagger-bandit-v1",
+  "summary": "Bandit dagger",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "bandit",
+    "dagger"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "128588013119381",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "113444349209013",
+      "state": "current"
+    }
+  ],
+  "specMissing": true,
+  "arsenalId": "B11"
+}

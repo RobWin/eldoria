@@ -447,8 +447,8 @@ local cases: { Case } = {
 			for _, hook in ipairs({
 				"TelemetryHub.harvested(player, itemType, granted)",
 				"TelemetryHub.crafted(player, recipeId)",
-				"TelemetryHub.consumed(player, itemId)",
 				'TelemetryHub.looted(killer, lootId, "Enemy", placed)',
+				'TelemetryHub.looted(killer, weaponId, "Enemy", 1)',
 				"TelemetryHub.enemyKilled(killer, config.Template or config.Name)",
 				'TelemetryHub.looted(player, itemId, "Grant", count)',
 				'TelemetryHub.looted(player, basketItemId, "StarterChest", basketCount)',
@@ -456,12 +456,15 @@ local cases: { Case } = {
 			}) do
 				eq(count(server, hook), 1, "hook once: " .. hook)
 			end
-			eq(count(server, "TelemetryHub."), 8, "no other hub use (eight hooks)")
-			ordered(server, {
-				"local hit, granted = SurvivorCorePort.harvest(node, player)",
+			-- Food at once, a healing item when its use completes.
+			eq(count(server, "TelemetryHub.consumed(player, itemId)"), 2, "consumed hooks")
+			eq(count(server, "TelemetryHub."), 10, "no other hub use (ten hooks)")
+			-- The harvest handler lives in ResourceNodeService; the server only injects the hook.
+			ordered(s.read("src/server/ResourceNodeService.luau"), {
+				"local hit, granted, code = deps.harvest(node, player)",
 				"if not hit then",
-				"TelemetryHub.harvested(player, itemType, granted)",
-				"notify(",
+				"deps.harvested(player, itemType, granted)",
+				"deps.notify(player,",
 			}, "harvest")
 			ordered(server, {
 				"local ok, reason = SurvivorCorePort.craft(player, recipeId)",
@@ -484,7 +487,15 @@ local cases: { Case } = {
 				'model:SetAttribute("Dead", true)',
 			}, "enemy kill and loot")
 			ordered(server, {
-				"local ok, code = addItem(player, itemId, count)",
+				"if not okLoot then",
+				"SurvivorCorePort.addUpTo(killer, weaponId, 1)",
+				"if weaponRest > 0 then",
+				'TelemetryHub.looted(killer, weaponId, "Enemy", 1)',
+				"if not okWeapon then",
+				"TelemetryHub.enemyKilled(killer, config.Template or config.Name)",
+			}, "enemy weapon drop")
+			ordered(server, {
+				"ok, code = SurvivorCorePort.newFind(player, function()",
 				"if ok then",
 				'TelemetryHub.looted(player, itemId, "Grant", count)',
 				"return ok, code",

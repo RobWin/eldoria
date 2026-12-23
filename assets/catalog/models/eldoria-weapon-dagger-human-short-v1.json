@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-dagger-human-short-v1",
+  "summary": "Human short baselard dagger",
+  "category": "weapon",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "dagger",
+    "human"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "H17",
+  "unmergedBranch": "claude/model-dagger-8f252a"
+}

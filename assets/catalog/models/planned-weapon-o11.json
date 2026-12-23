@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-o11",
+  "summary": "Spiked club: club with iron spikes",
+  "category": "weapon",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "hammer",
+    "orc"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "O11"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-e03",
+  "summary": "Moon sabre: gently curved blade, open basket guard",
+  "category": "weapon",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "sword",
+    "elf"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "E03"
+  }
+}
