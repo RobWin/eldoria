@@ -1,0 +1,26 @@
+{
+  "id": "eldoria-accessory-quiver-orc-full-v1",
+  "summary": "Orc back quiver on a girth strap: hide sack with bone rim, fur ruff, rusted hoops and a small horned skull, packed with arrows.",
+  "category": "accessory",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "accessory",
+    "orc",
+    "full",
+    "quiver",
+    "back",
+    "ashlands",
+    "bone",
+    "fur",
+    "hide"
+  ],
+  "ids": [],
+  "placement": {
+    "goesWith": [
+      "characters-orc-v2"
+    ]
+  },
+  "notes": "Worn, not placed in the world: Accessory on BodyBackAttachment, use the Handle offset of the own spec for each fill level. No collision (CanCollide, CanTouch and CanQuery off when the Accessory is built); front is the character's front, pivot is the box centre. Fit measured on the kit at rest pose in Blender. Previews looked at 2026-12-23 by the building agent (Claude); second review open. Not imported in Studio, not uploaded, not placed, not walk-tested."
+}
