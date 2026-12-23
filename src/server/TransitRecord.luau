@@ -6,6 +6,7 @@
 
 export type Stash = { [string]: number }
 export type Equipped = { [string]: string }
+-- Rolled weapons and shields; a shield has the damageRoll 1.
 export type Weapons = { [string]: { { rarity: string, damageRoll: number, durability: number } } }
 export type Record = {
 	v: number,

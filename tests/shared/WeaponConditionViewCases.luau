@@ -3,7 +3,7 @@
 -- WeaponConditionState and WeaponConditionClient, UiKit (loaded with a small fake Instance), the whole grid module over
 -- that UiKit, the decoration block of the grid and the render block of the hotbar run with fakes, and source pins.
 -- Lune only: nothing is rendered.
--- subject = { view, state, protocol, theme, layout, instances, weaponDefs, inventoryProtocol, read, load }.
+-- subject = { view, state, protocol, theme, layout, instances, weaponDefs, shieldDefs, inventoryProtocol, read, load }.
 type Case = { name: string, run: (any) -> () }
 
 local GRID = "src/client/EldoriaInventoryGrid.luau"
@@ -138,7 +138,7 @@ local function loadKit(s: any): (any, any, any)
 	local modules: any = {
 		UiTheme = s.theme,
 		UiLayout = s.layout,
-		WeaponDefs = s.weaponDefs,
+		ShieldDefs = s.shieldDefs,
 		ItemIcons = {
 			get = function(): any
 				return { archetype = "generic", tint = { 1, 1, 1 }, accent = { 2, 2, 2 } }
@@ -242,7 +242,7 @@ local function newPanel(s: any, pause: string?, missing: boolean?): any
 		InventoryProtocol = s.inventoryProtocol,
 		UiLayout = s.layout,
 		UiTheme = s.theme,
-		WeaponDefs = s.weaponDefs,
+		ShieldDefs = s.shieldDefs,
 		WeaponConditionView = s.view,
 	}
 	local client = {
@@ -370,7 +370,7 @@ return {
 }]]
 	g.api = s.load(block, {
 		model = g.model,
-		isRolled = s.weaponDefs.isRolled,
+		isRolled = s.shieldDefs.isConditioned,
 		ConditionView = s.view,
 		ConditionClient = {
 			get = function(itemId: string): any
@@ -458,7 +458,7 @@ return {
 		current = { selected = 1 },
 		hovered = 1,
 		nameLabel = {},
-		WeaponDefs = s.weaponDefs,
+		ShieldDefs = s.shieldDefs,
 		ItemData = {
 			Get = function(id: string): any
 				return { Name = id }
@@ -518,15 +518,20 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapon condition view: isRolled is exactly the WeaponDefs rows",
+		name = "weapon condition view: isRolled is exactly the WeaponDefs rows, isConditioned adds the shields",
 		run = function(s)
 			for _, row in ipairs(s.weaponDefs.rows) do
 				eq(s.weaponDefs.isRolled(row.id), true, row.id)
+				eq(s.shieldDefs.isConditioned(row.id), true, row.id)
 			end
-			for _, id in ipairs({ LEGACY, "Wood", "" }) do
+			for _, id in ipairs({ LEGACY, "Wood", "LeatherCap", "" }) do
 				eq(s.weaponDefs.isRolled(id), false, id)
+				eq(s.shieldDefs.isConditioned(id), false, id)
 			end
+			eq(s.weaponDefs.isRolled("WoodenShield"), false, "a shield is no weapon row")
+			eq(s.shieldDefs.isConditioned("WoodenShield"), true, "but has a condition")
 			eq(s.weaponDefs.isRolled(nil), false, "an empty slot")
+			eq(s.shieldDefs.isConditioned(nil), false, "an empty slot")
 		end,
 	},
 	{
@@ -1065,10 +1070,10 @@ local cases: { Case } = {
 			end
 			local before = slice(grid, "local LOAD_TIMEOUT", "function Grid.init(opts)")
 			check(not has(before, '"WeaponCondition'), "requiring the grid does not wait for the condition")
-			check(has(before, 'pcall(loadShared, "WeaponDefs")'), "the predicate does not wait for it either")
+			check(has(before, 'pcall(loadShared, "ShieldDefs")'), "the predicate does not wait for it either")
 			check(
 				not has(grid, "byId") and not has(s.read(HOTBAR), "byId"),
-				"one predicate: WeaponDefs.isRolled"
+				"one predicate: ShieldDefs.isConditioned"
 			)
 			local destroy = slice(grid, "function controller.destroy()", "\n\tend\n")
 			check(has(destroy, "ipairs(connections)") and has(destroy, "c:Disconnect()"), "teardown")

@@ -25,6 +25,7 @@ local Remotes = ReplicatedStorage.Eldoria.Remotes
 -- Telemetry hooks (issue #19, ADR 0023 amendment 3): called only AFTER the committed outcome; the hub never yields or throws.
 local TelemetryHub = require(script.Parent.TelemetryHub)
 local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
+local ShieldDefs = require(ReplicatedStorage.Eldoria.ShieldDefs)
 local WeaponLoot = require(script.Parent.WeaponLoot)
 local ArmorLoot = require(script.Parent.ArmorLoot)
 local EnemyWeapons = require(script.Parent.EnemyWeapons)
@@ -99,18 +100,40 @@ end
 local inventories = {} -- [player] = {itemId = count}
 
 -- Session-only weapon instances (docs/WEAPON-ITEMS.md): one record (rolled rarity and damage, wear) per owned
--- WeaponDefs unit, rolled with a random server salt and then kept. Bad rarity weights disable the layer (reported);
--- every weapon then keeps its definition damage.
+-- WeaponDefs or ShieldDefs unit, rolled with a random server salt and then kept. Bad rarity weights disable the layer
+-- (reported); every weapon then keeps its definition damage and shields never wear.
 local weaponRules, weaponStore = nil, nil
 local announceWeapon = nil -- assigned below, after notify
 local weaponBindingsChanged = nil -- assigned below, after markWeaponConditions
+local shieldWorn = nil -- assigned below, after notify
 do
-	local rules, problems = WeaponInstances.new({ itemRules = ItemRules, rows = WeaponDefs.rows })
+	local rows = table.clone(WeaponDefs.rows)
+	for _, row in ipairs(ShieldDefs.rows) do
+		table.insert(rows, row)
+	end
+	local rules, problems = WeaponInstances.new({ itemRules = ItemRules, rows = rows })
 	if rules then
 		weaponRules = rules
 		weaponStore = rules.newStore(Random.new():NextInteger(1, 2147483647), ItemData.Get, {
+			-- With the worn shield, which neither Port function contains: its record stays bound to the instance id,
+			-- which equip and unequip keep.
 			projection = function(player)
-				return SurvivorCorePort.projection(player), SurvivorCorePort.stackIds(player)
+				local counts, stackIds =
+					SurvivorCorePort.projection(player), SurvivorCorePort.stackIds(player)
+				local worn = SurvivorCorePort.wornOffhand(player)
+				if worn then
+					counts[worn.itemId] = (counts[worn.itemId] or 0) + 1
+					stackIds[worn.itemId] = stackIds[worn.itemId] or {}
+					table.insert(stackIds[worn.itemId], worn.instanceId)
+				end
+				return counts, stackIds
+			end,
+			wornId = function(player)
+				local worn = SurvivorCorePort.wornOffhand(player)
+				return worn and worn.instanceId
+			end,
+			shieldWorn = function(player, notice, record)
+				shieldWorn(player, notice, record)
 			end,
 			userId = function(player)
 				return player.UserId
@@ -217,7 +240,8 @@ end
 -- Tooltip payload of the best owned instance (plain data) or nil. Server only; the client transport is issue #93.
 local function getTooltip(player, itemId)
 	local record = weaponStore and weaponStore.bestFor(player, itemId)
-	return record and weaponRules.tooltip(record, ItemData.Get(itemId), WeaponDefs.byId[itemId])
+	local row = WeaponDefs.byId[itemId] or ShieldDefs.byId[itemId]
+	return record and weaponRules.tooltip(record, ItemData.Get(itemId), row)
 end
 local chestOpened = {} -- [userId] = true
 
@@ -422,6 +446,18 @@ if
 	end)
 then
 	warn("[Eldoria] weapon wear not installed: weapons do not wear.")
+end
+
+-- After every block that wore the worn shield (called by the weapon store); `notice` once per crossed threshold.
+shieldWorn = function(player, notice, _record)
+	markWeaponConditions(player)
+	if notice then
+		notify(
+			player,
+			if notice == "broken" then "Your shield broke" else "Your shield is almost broken",
+			"yellow"
+		)
+	end
 end
 
 -- "Inventory full" through the existing Notify remote, at most once per player per 2 s.

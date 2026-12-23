@@ -801,7 +801,7 @@ local cases: { Case } = {
 			local server, port = s.read(SERVER), s.read(PORT)
 			ordered(server, {
 				"if not SurvivorCorePort.startCombat() then",
-				"WeaponInstances.new({ itemRules = ItemRules, rows = WeaponDefs.rows })",
+				"WeaponInstances.new({ itemRules = ItemRules, rows = rows })",
 				"local function ensureWeaponInstances(player)",
 				"SurvivorCorePort.setWeaponResolver(function(player, _tool, _def, itemId)",
 				"weaponStore.swing(player, itemId)",

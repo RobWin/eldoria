@@ -66,7 +66,7 @@ end
 
 -- With perStack: the own record of the stack, or mixed for a rolled item without one. Otherwise (other callers, or a
 -- server without stacks) what is certain about every stack of the itemId. mixed = no rarity can be named: the records
--- do not agree or do not cover every unit, or a rolled item (WeaponDefs.isRolled) has none. Without records an item
+-- do not agree or do not cover every unit, or a rolled item (ShieldDefs.isConditioned) has none. Without records an item
 -- that is not rolled gets mixed = false: the rarity of its definition is right.
 function WeaponConditionView.resolve(
 	records: { Record },

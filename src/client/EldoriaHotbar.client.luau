@@ -30,7 +30,7 @@ local Workspace = game:GetService("Workspace")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local UiLayout = require(ReplicatedStorage.Eldoria.UiLayout)
-local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
+local ShieldDefs = require(ReplicatedStorage.Eldoria.ShieldDefs)
 local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
 local SURVIVAL = GameMode.rules(GameMode.CURRENT).survival
 local remotes = ReplicatedStorage.Eldoria:WaitForChild("HotbarRemotes")
@@ -143,7 +143,7 @@ local function shownRarity(itemId, held)
 	if held and held.rarity then
 		return held.rarity
 	end
-	return if WeaponDefs.isRolled(itemId) then false else nil
+	return if ShieldDefs.isConditioned(itemId) then false else nil
 end
 
 -- What the drawing of a slot depends on: item, rarity and wear.
