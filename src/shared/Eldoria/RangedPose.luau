@@ -143,7 +143,7 @@ end
 
 -- Samples `state` at `elapsed` seconds since it began. `from` is the snapshot of the pose shown when it began: drawing
 -- blends out of it (nil: fade in over the Animator pose), releasing recoils on top of it (nil: full draw), idle fades it out
--- (nil: nothing shown). supported is false for a weaponType without pose data (crossbow).
+-- (nil: nothing shown). supported is false for a weaponType without pose data (anything but bow and crossbow).
 function RangedPose.evaluate(
 	weaponType: any,
 	state: State,

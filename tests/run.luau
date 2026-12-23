@@ -2293,6 +2293,30 @@ for _, case in ipairs(require("./shared/WeaponConditionViewCases")) do
 	table.insert(suites, { case = case, subject = weaponConditionViewSubject })
 end
 
+-- Weapon records bound to inventory stacks: the real store on the real grid, vendor inventory and Port functions, then
+-- the message, the client state and the view.
+for _, case in ipairs(require("./shared/WeaponBindingCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			instances = weaponInstances,
+			rules = itemRules,
+			defs = weaponDefs,
+			items = catalog,
+			gate = inventoryGate,
+			owner = gridOwner,
+			grid = gridInventoryForOwner,
+			grants = inventoryGrants,
+			newVendor = newVendor,
+			protocol = weaponConditionProtocol,
+			outbox = weaponConditionSubject.outbox,
+			state = weaponConditionSubject.state,
+			view = weaponConditionViewSubject.view,
+			read = fs.readFile,
+			load = weaponConditionSubject.load,
+		},
+	})
+end
 -- The rarity look of rolled weapons on the character sheet, the loot window and the settlement chest panel.
 local rarityPanelsSubject = {
 	view = weaponConditionViewSubject.view,

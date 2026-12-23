@@ -1675,7 +1675,12 @@ local BOW = {
 local BOW_MIN: { [string]: number } =
 	{ leftHandFull = -0.013, leftForearmCore = -0.21, rightHandFull = 0.67, rightForearmCore = -0.087 }
 
-local function bowFrames(s: any, result: any): { [string]: CF }
+-- FROZEN minima of the crossbow draw, hold and recoil (tolerance 0.02), same metric. The hands only touch the body (model
+-- box noise); the forearm numbers are the inner side next to the chest and are a real overlap of the model boxes.
+local CROSSBOW_MIN: { [string]: number } =
+	{ leftHandFull = -0.020, leftForearmCore = -0.044, rightHandFull = -0.026, rightForearmCore = -0.111 }
+
+local function bowFrames(s: any, weaponType: string, result: any): { [string]: CF }
 	local poses: { [string]: CF } = {}
 	for _, sample in ipairs(result.samples) do
 		local a, b = keyCF(sample.from), keyCF(sample.to)
@@ -1686,7 +1691,7 @@ local function bowFrames(s: any, result: any): { [string]: CF }
 		local neutral = keyCF(s.poses.NEUTRAL[sample.part])
 		poses[sample.part] = cf(slerp(neutral.R, slerp(a.R, b.R, sample.alpha), result.weight), p)
 	end
-	local grip = s.grips.get("bow")
+	local grip = s.grips.get(weaponType)
 	local lower = joint(cf(), RIG.root, cf())
 	local upper = joint(lower, RIG.waist, poses.UpperTorso)
 	local f: { [string]: CF } = { lower = lower, upper = upper }
@@ -1744,7 +1749,7 @@ local bowCases: { Case } = {
 		name = "weaponbow FK: neutral hold and full draw keep the bow upright and pointing straight ahead",
 		run = function(s)
 			for _, entry in ipairs({ { 0, 2.1 }, { 0.5, 0.2 }, { 1, 0.2 } } :: { { number } }) do
-				local f = bowFrames(s, s.ranged.evaluate("bow", "drawing", entry[1] * 10, 10))
+				local f = bowFrames(s, "bow", s.ranged.evaluate("bow", "drawing", entry[1] * 10, 10))
 				local forward = angle(apply(f.handle.R, { 0, 0, -1 }), { 0, 0, -1 })
 				local up = angle(apply(f.handle.R, { 0, 1, 0 }), { 0, 1, 0 })
 				assert(
@@ -1754,7 +1759,7 @@ local bowCases: { Case } = {
 			end
 			-- between the keys the wrist and torso slerps do not cancel exactly
 			for i = 0, 40 do
-				local f = bowFrames(s, s.ranged.evaluate("bow", "drawing", i / 40 * 10, 10))
+				local f = bowFrames(s, "bow", s.ranged.evaluate("bow", "drawing", i / 40 * 10, 10))
 				local off = angle(apply(f.handle.R, { 0, 0, -1 }), { 0, 0, -1 })
 				assert(off <= 12, string.format("draw %.3f aim off %.1f", i / 40, off))
 			end
@@ -1763,8 +1768,8 @@ local bowCases: { Case } = {
 	{
 		name = "weaponbow FK: the right hand holds the bow in front, the left hand draws the string back to the chin",
 		run = function(s)
-			local nock = bowFrames(s, s.ranged.evaluate("bow", "drawing", 5, 10))
-			local full = bowFrames(s, s.ranged.evaluate("bow", "holding", 0, 10))
+			local nock = bowFrames(s, "bow", s.ranged.evaluate("bow", "drawing", 5, 10))
+			local full = bowFrames(s, "bow", s.ranged.evaluate("bow", "holding", 0, 10))
 			local atNock, atFull = fingersInHandle(nock), fingersInHandle(full)
 			assert(
 				math.abs(atNock[1]) <= 0.1
@@ -1786,7 +1791,8 @@ local bowCases: { Case } = {
 			-- the string hand only moves back between nock and full draw, near the arrow line
 			local previous = atNock[3]
 			for i = 21, 40 do
-				local at = fingersInHandle(bowFrames(s, s.ranged.evaluate("bow", "drawing", i / 40 * 10, 10)))
+				local at =
+					fingersInHandle(bowFrames(s, "bow", s.ranged.evaluate("bow", "drawing", i / 40 * 10, 10)))
 				assert(at[3] > previous, "string hand moves back")
 				assert(math.abs(at[1]) <= 0.5 and math.abs(at[2]) <= 0.3, "near the arrow line")
 				previous = at[3]
@@ -1811,7 +1817,7 @@ local bowCases: { Case } = {
 				rightForearmCore = math.huge,
 			}
 			for _, result in ipairs(results) do
-				local f = bowFrames(s, result)
+				local f = bowFrames(s, "bow", result)
 				worst.leftHandFull =
 					math.min(worst.leftHandFull, limbClearance(f, "LeftHand", BOW.fullWidth, 0.15))
 				worst.leftForearmCore =
@@ -1830,6 +1836,115 @@ local bowCases: { Case } = {
 			assert(#failures == 0, table.concat(failures, "; "))
 			assert(worst.leftHandFull >= -0.02, "the string hand at most touches the body")
 			assert(worst.leftForearmCore < 0, "the frozen forearm number is a real overlap, not an exclusion")
+		end,
+	},
+	{
+		name = "weaponcrossbow FK: aim hold keeps the stock upright and pointing straight ahead; butt 0.4 behind the fist",
+		run = function(s)
+			local grip, stock = s.grips.get("crossbow"), s.parts.byType.crossbow[1]
+			assert(
+				math.abs(stock.size.z / 2 - grip.gripPosZ - 0.4) <= 1e-9,
+				"butt 0.4 behind the fist (grip untouched)"
+			)
+			local f = bowFrames(s, "crossbow", s.ranged.evaluate("crossbow", "holding", 0, 2))
+			local forward = angle(apply(f.handle.R, { 0, 0, -1 }), { 0, 0, -1 })
+			local up = angle(apply(f.handle.R, { 0, 1, 0 }), { 0, 1, 0 })
+			assert(
+				forward <= 3 and up <= 3,
+				string.format("hold: aim off %.2f, upright off %.2f", forward, up)
+			)
+			local start = bowFrames(s, "crossbow", s.ranged.evaluate("crossbow", "drawing", 0, 2))
+			local holdFist = point(f.RightHand, { 0, -0.15, 0 })[2]
+			assert(holdFist > 0.2 and holdFist < 0.8, string.format("fist at chest height: %.3f", holdFist))
+			assert(point(start.RightHand, { 0, -0.15, 0 })[2] ~= holdFist, "the draw moves the fist")
+		end,
+	},
+	{
+		name = "weaponcrossbow FK: butt in front of the right shoulder (NOT on it), left fingers on the fore-end, weapon clear of head and chest",
+		run = function(s)
+			local f = bowFrames(s, "crossbow", s.ranged.evaluate("crossbow", "holding", 0, 2))
+			local butt = point(f.handle, { 0, 0, 1.4 })
+			local shoulder = point(f.upper, { 1, 0.563, 0 })
+			local gap = sub(butt, shoulder)
+			local distance = math.sqrt(gap[1] ^ 2 + gap[2] ^ 2 + gap[3] ^ 2)
+			-- Measured 1.05: arm lengths (0.75 + 0.76) and the butt only 0.4 behind the fist keep the butt off the shoulder.
+			assert(
+				distance >= 0.9 and distance <= 1.2,
+				string.format("butt to shoulder joint %.3f", distance)
+			)
+			local inTorso = point(inv(f.upper), butt)
+			assert(inTorso[3] < -0.6, string.format("butt in front of the chest, z %.3f", inTorso[3]))
+			assert(math.abs(inTorso[1]) < 1.1, string.format("butt over the right arm, x %.3f", inTorso[1]))
+			local chest = boxDistance(f.upper, { 1, 0.8, 0.5 }, butt)
+			assert(
+				chest >= 0.3 and chest <= 0.6,
+				string.format("butt %.3f off the chest (not shouldered)", chest)
+			)
+			-- left fingers on the fore-end: on the stock axis, a little below it, between fist and nose
+			local at = fingersInHandle(f)
+			assert(
+				math.abs(at[1]) <= 0.2 and at[2] >= -0.3 and at[2] <= 0.1 and at[3] >= -0.9 and at[3] <= -0.2,
+				string.format("left fingers at %.3f %.3f %.3f", at[1], at[2], at[3])
+			)
+			-- the stock never enters the head or chest box over the whole draw and the recoil
+			local lowest = math.huge
+			for i = 0, 40 do
+				local g = bowFrames(s, "crossbow", s.ranged.evaluate("crossbow", "drawing", i / 40 * 2, 2))
+				for _, z in ipairs({ -1.4, -0.7, 0, 0.7, 1.4 }) do
+					local p = point(g.handle, { 0, 0, z })
+					lowest = math.min(
+						lowest,
+						boxDistance(g.head, { 0.6, 0.6, 0.6 }, p),
+						boxDistance(g.upper, { 1, 0.8, 0.5 }, p)
+					)
+				end
+			end
+			assert(lowest >= 0.1, string.format("stock clearance to head and chest %.3f", lowest))
+		end,
+	},
+	{
+		name = "weaponcrossbow model: hands clear torso and head, forearm overlap within the frozen numbers, draw to recoil",
+		run = function(s)
+			local results = {}
+			for i = 0, 60 do
+				table.insert(results, s.ranged.evaluate("crossbow", "drawing", i / 60 * 2, 2))
+			end
+			local from = s.ranged.snapshot(s.ranged.evaluate("crossbow", "holding", 0, 2))
+			for i = 0, 15 do
+				table.insert(results, s.ranged.evaluate("crossbow", "releasing", i / 60, 2, from))
+			end
+			local worst: { [string]: number } = {
+				leftHandFull = math.huge,
+				leftForearmCore = math.huge,
+				rightHandFull = math.huge,
+				rightForearmCore = math.huge,
+			}
+			for _, result in ipairs(results) do
+				local f = bowFrames(s, "crossbow", result)
+				worst.leftHandFull =
+					math.min(worst.leftHandFull, limbClearance(f, "LeftHand", BOW.fullWidth, 0.15))
+				worst.leftForearmCore =
+					math.min(worst.leftForearmCore, limbClearance(f, "LeftForearm", BOW.coreWidth, 0.526))
+				worst.rightHandFull =
+					math.min(worst.rightHandFull, limbClearance(f, "RightHand", BOW.fullWidth, 0.15))
+				worst.rightForearmCore =
+					math.min(worst.rightForearmCore, limbClearance(f, "RightForearm", BOW.coreWidth, 0.526))
+			end
+			local failures = {}
+			for name, value in pairs(worst) do
+				if math.abs(value - CROSSBOW_MIN[name]) > 0.02 then
+					table.insert(failures, string.format("%s %.4f vs %.4f", name, value, CROSSBOW_MIN[name]))
+				end
+			end
+			assert(#failures == 0, table.concat(failures, "; "))
+			assert(
+				worst.leftHandFull >= -0.04 and worst.rightHandFull >= -0.04,
+				"the hands at most touch the body"
+			)
+			assert(
+				worst.rightForearmCore < 0,
+				"the frozen forearm number is a real overlap, not an exclusion"
+			)
 		end,
 	},
 }
