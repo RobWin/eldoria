@@ -79,8 +79,29 @@ players) and `Motor6D` are both accepted. If a keyed arm/torso joint is missing 
 trial), the procedural swing does not run: with no authored id `swing()` returns false and the caller keeps the
 default slash with an immediate send, as when no animation exists. It never errors.
 
-Replication (fact): joint Transforms written by the client are not replicated. Other players see nothing of the
-procedural swing; only published animations replicate. Hitstop (`EldoriaHitFeedback`) pauses `Action` tracks only,
+Replication (fact): joint Transforms written by the client are not replicated; only published animations are. So
+that other players see the procedural swing, the server counts every accepted swing in the character attribute
+`EldoriaSwingSeq` (+1 in vendor `Combat.onMeleeSwing` right after the cooldown is set; wraps from 2^30 to 1; refused
+swings never change it; no new remote), and each client re-simulates the swing locally on the other characters:
+`src/client/EldoriaSwingObserver.client.luau` with the pure rules in `src/shared/Eldoria/SwingObserver.luau`, played by
+`MeleeAnimator:playRemote` (no send, no default slash, no path log).
+
+- First sight: a missing counter counts as 0, so the first swing plays; an existing counter is only remembered, so a
+  late joiner replays nothing. The own character is skipped.
+- The weapon type comes from the held Tool as in `EldoriaCombat`. Ranged weapons, tools without procedural steps and
+  steps with an authored animation (its track replicates by itself) play nothing.
+- The pose starts after the owner's `hitDelay` plus network latency, because the server counts the swing when
+  `CombatSwing` arrives. It is therefore still winding up when the damage lands.
+- The combo step is not sent. Each client counts it from the changes it sees (reset after `resetAfter`), so it can
+  differ from the owner's after swings the server dropped, after changes merged into one, for a late joiner in the
+  middle of a combo, or at the edge of `resetAfter`.
+- Beyond 150 studs from the camera the step advances but nothing plays.
+- A new swing replaces a running one. Tool gone, shield up, action lock, death and removal end it. Leg and root keys
+  are skipped by root velocity (above 2 studs/s), not `MoveDirection`.
+- Evidence: `tests/shared/SwingObserverCases.luau` (Lune, fakes). NOT verified in Studio: replication latency of the
+  attribute, the joint writer on remote characters, Animator throttling of remote characters, the look.
+
+Hitstop (`EldoriaHitFeedback`) pauses `Action` tracks only,
 so it is a no-op for procedural swings (left as is).
 
 ## Held-weapon grip (prototype tools)
@@ -850,7 +871,7 @@ Visual results (still images):
 - `Humanoid.MoveDirection` is 0 under `Humanoid:MoveTo` (click-to-move): measured (the character moved 16 studs/s
   while it read 0); keyboard/thumbstick movement read 1. Known limit: `LowerTorso` would be written while
   MoveTo-moving. No velocity/RootPart skip was added (untested, cosmetic; pinned in `tests/shared/MeleeDriverCases.luau`).
-- Client-written Transforms are not replicated: other players see nothing of the procedural swing.
+- Client-written Transforms are not replicated; other clients re-simulate the swing (see Replication above).
 
 Limits: stills are single instants and the swing speed was never reviewed visually; day/night changed the lighting
 between shots; Studio loopback latency of about 0.15 s each way (unknown cause) distorts hit timing; procedural tools,
@@ -946,3 +967,5 @@ Roblox's default slash and names why. Code: `shared/Eldoria/MeleePathReport.luau
 `MeleeAnimator` (injectable `report` option) and the fallbacks in `EldoriaCombat.client.luau`.
 
 Status: unit-tested with fakes only. NOT verified in Studio.
+
+Known limit of the remote swing: after a character streams in again, a counter that changed while it was away may play one stale swing. Not verified in Studio.

@@ -36,6 +36,7 @@ local MapView = require(script.Parent:WaitForChild("NavigationMapView"))
 local NavigationParty = require(Eldoria:WaitForChild("NavigationParty"))
 local NavigationShapes = require(script.Parent:WaitForChild("NavigationShapes"))
 local PartyConfig = require(Eldoria:WaitForChild("PartyConfig"))
+local NavigationIcons = require(Eldoria:WaitForChild("NavigationIcons"))
 local partyConfig = PartyConfig.resolve(nil)
 local PingOutbox = require(Eldoria:WaitForChild("PingOutbox"))
 local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
@@ -338,6 +339,10 @@ local function build()
 				sendParty({ clear = true })
 			end
 		end,
+		getWaypointIcon = function()
+			local character = player.Character
+			return NavigationIcons.assetFor(if character then character:GetAttribute("RaceId") else nil)
+		end,
 		onRequestClose = function()
 			if session ~= nil then
 				session.close()
@@ -353,7 +358,16 @@ local function build()
 		})
 		local lastHeading = 0
 		local compassShown = true
-		renderConnection = RunService.RenderStepped:Connect(function()
+		-- Bound just AFTER the camera script, so the heading read here is the one drawn this frame (a plain
+		-- RenderStepped connection can see last frame's camera: the bar then lags and jumps when turning fast).
+		local stepName = "EldoriaCompass"
+		RunService:UnbindFromRenderStep(stepName)
+		renderConnection = {
+			Disconnect = function()
+				RunService:UnbindFromRenderStep(stepName)
+			end,
+		}
+		RunService:BindToRenderStep(stepName, Enum.RenderPriority.Camera.Value + 1, function()
 			local camera = workspace.CurrentCamera
 			if camera == nil then
 				return
@@ -379,6 +393,11 @@ local function build()
 					showDot = bearing ~= nil
 				end
 			end
+			compass.setIcon(
+				NavigationIcons.assetFor(
+					if player.Character then player.Character:GetAttribute("RaceId") else nil
+				)
+			)
 			compass.update(lastHeading, bearing, showDot)
 			-- Party ping dots: only where the rules allow them on the compass (Normal).
 			if rules.partyPingOnCompass then
