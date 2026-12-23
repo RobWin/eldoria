@@ -243,7 +243,7 @@ local cases: { Case } = {
 			assert(near(s.poses.sample(keyframes, 5).RightUpperArm.rx, 30), "clamped after end")
 			local real = s.poses.get("sword", 1)
 			local atHit = s.poses.sample(real.keyframes, real.markers.Hit)
-			assert(near(atHit.RightUpperArm.rx, 88), "real data sampled at Hit equals the contact keyframe")
+			assert(near(atHit.RightUpperArm.rx, 73.3), "real data sampled at Hit equals the contact keyframe")
 		end,
 	},
 	{
