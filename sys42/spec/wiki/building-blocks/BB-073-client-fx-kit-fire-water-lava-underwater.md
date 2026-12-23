@@ -27,7 +27,7 @@ The underwater module is OFF by default: it only watches the workspace attribute
 
 ## Interfaces
 
-Discovery only through the CollectionService tag (`GetTagged` plus added/removed signals, so streaming works); a marker is a BasePart or an Attachment. Flow markers define length, width and direction by their CFrame and Size (see docs/FX-KIT.md). `EldoriaFx.client.luau` is the client composition root; `FireSmoke` and `FlowSheet` are effect factories (`create(ctx, info)` returning a handle with `destroy`), `Underwater.start(ctx)` returns `{ stop }`. Studio tools (not shipped): `fx-anchor-place` (marker placement from spec anchors with a per-model yaw, dry run first), `fx-demo-scene` (disposable place only), `fx-measure` (frame time and instance counts). `fx_textures.py` generates the tileable water, foam and lava textures (uploaded ids in FxDefs).
+Discovery only through the CollectionService tag (`GetTagged` plus added/removed signals, so streaming works); a marker is a BasePart or an Attachment. Flow markers define length, width and direction by their CFrame and Size (see docs/FX-KIT.md). `EldoriaFx.client.luau` is the client composition root; `FireSmoke` and `FlowSheet` are effect factories (`create(ctx, info)` returning a handle with `destroy`), `Underwater.start(ctx)` returns `{ stop }`. Studio tools (not shipped): `fx-anchor-place` (marker placement from spec anchors with a per-model yaw, dry run first), `fx-demo-scene` (disposable place only), `fx-measure` (frame time and instance counts). `fx_textures.py` generates tileable textures (water and lava ids are used in FxDefs).
 
 ## Quality / Performance
 

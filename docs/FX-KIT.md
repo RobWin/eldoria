@@ -157,7 +157,7 @@ damages, pushes or blocks anyone and the server does not read it. Place visual l
   camera positions in its header comment.
 - `fx-measure.luau`: client snippet, frame time and instance counts.
 - `tools/gen/fx_textures.py`: `py -I tools/gen/fx_textures.py` writes tileable `water_streaks.png`, `foam.png` and
-  `lava_flow.png` into `assets/textures/fx/` (own work). They are uploaded (ids in `FxDefs.textures` and
+  `lava_flow.png` into `assets/textures/fx/` (own work). Water and lava are used (ids in `FxDefs.textures` and
   `assets/catalog/roblox-asset-ids.md`); the other effects use the built-in `rbxasset://textures/particles/` sprites
   (`fire_main.dds`, `smoke_main.dds`, `sparkles_main.dds`). Sound ids in `FxDefs.sounds` are empty: only the hook
   exists, no audio is created.

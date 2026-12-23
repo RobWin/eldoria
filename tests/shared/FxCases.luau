@@ -179,7 +179,7 @@ add("defs: textures are built-in sprites or own uploads and sound ids are empty 
 	expect(string.find(s.defs.textures.fire, "fire_main.dds", 1, true) ~= nil, "fire sprite")
 	expect(string.find(s.defs.textures.smoke, "smoke_main.dds", 1, true) ~= nil, "smoke sprite")
 	expect(string.find(s.defs.textures.sparkle, "sparkles_main.dds", 1, true) ~= nil, "sparkle sprite")
-	for _, key in ipairs({ "foam", "waterStreak", "lavaFlow" }) do
+	for _, key in ipairs({ "waterStreak", "lavaFlow" }) do
 		expect(string.match(s.defs.textures[key], "^rbxassetid://%d+$") ~= nil, key .. " uploaded id")
 	end
 	for key, id in pairs(s.defs.sounds) do

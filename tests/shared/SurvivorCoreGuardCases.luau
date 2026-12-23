@@ -2007,7 +2007,6 @@ local cases: { Case } = {
 				-- FX kit textures (own procedural work, tools/gen/fx_textures.py), only in FxDefs.luau;
 				-- recorded in assets/catalog/roblox-asset-ids.md and THIRD-PARTY-NOTICES.md.
 				["130784236609312"] = true, -- water_streaks
-				["107732567271508"] = true, -- foam
 				["124667894175275"] = true, -- lava_flow
 			}
 			local files = io.listAll("src")

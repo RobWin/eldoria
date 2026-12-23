@@ -1,7 +1,7 @@
 --!strict
 -- FX kit data (fire, smoke, waterfall, river, lava, underwater). Pure data plus validation: no requires, no
 -- engine globals, loadable under Lune. Colours are { r, g, b } in 0..1. Texture ids are data and default to
--- built-in rbxasset://textures/particles/ sprites except foam, waterStreak and lavaFlow (own uploads, asset catalog). Sound ids are
+-- built-in rbxasset://textures/particles/ sprites except waterStreak and lavaFlow (own uploads, asset catalog). Sound ids are
 -- empty on purpose: only the hook exists. Presentation only; the server never reads this module.
 -- Read docs/FX-KIT.md for the marker convention and the budgets.
 
@@ -56,12 +56,12 @@ FxDefs.PREFIXES = table.freeze({
 FxDefs.REALMS = table.freeze({ "Humans", "Elves", "Dwarves", "Orcs" })
 FxDefs.DEFAULT_REALM = "Humans" -- hub and unknown places
 
--- Texture ids. foam, waterStreak and lavaFlow are own uploads (assets/textures/fx, assets/catalog/roblox-asset-ids.md).
+-- Texture ids. waterStreak and lavaFlow are own uploads (assets/textures/fx, assets/catalog/roblox-asset-ids.md).
 FxDefs.textures = {
 	fire = "rbxasset://textures/particles/fire_main.dds",
 	smoke = "rbxasset://textures/particles/smoke_main.dds",
 	sparkle = "rbxasset://textures/particles/sparkles_main.dds",
-	foam = "rbxassetid://107732567271508",
+	foam = "rbxasset://textures/particles/smoke_main.dds",
 	mist = "rbxasset://textures/particles/smoke_main.dds",
 	bubble = "rbxasset://textures/particles/sparkles_main.dds",
 	waterStreak = "rbxassetid://130784236609312",
