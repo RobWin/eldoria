@@ -2328,8 +2328,9 @@ script.Destroying:Connect(function()
 end)
 
 -- G2b-2b-3a spill bags. Position: `origin` (enemy loot) or the player's live root, grounded by a
--- 60-stud raycast that ignores `ignore` (the enemy model or the character) and the bag folder, then
--- Adapter.bagPosition (spawn fallback). Without a position the loss is queued.
+-- 60-stud raycast that ignores the player's character, `ignore` (the enemy model, a victim) and the bag folder, then
+-- Adapter.bagPosition (spawn fallback). Without a position the loss is queued. Second result: whether the ray found
+-- ground (without it the position is `origin` itself, maybe in the air).
 local function spillPosition(player, origin, ignore)
 	if origin == nil then
 		local character = player.Character
@@ -2339,10 +2340,13 @@ local function spillPosition(player, origin, ignore)
 			return nil
 		end
 		origin = root.Position
-		ignore = character
+	end
+	local ignored = { bagFolder }
+	for _, model in pairs({ player.Character, ignore }) do
+		table.insert(ignored, model)
 	end
 	local params = RaycastParams.new()
-	params.FilterDescendantsInstances = if ignore then { ignore, bagFolder } else { bagFolder }
+	params.FilterDescendantsInstances = ignored
 	local hit = workspace:Raycast(origin, Vector3.new(0, -60, 0), params)
 	local spawnPart = workspace:FindFirstChildWhichIsA("SpawnLocation", true)
 	return Adapter.bagPosition(
@@ -2350,7 +2354,8 @@ local function spillPosition(player, origin, ignore)
 		if hit then hit.Position else origin,
 		spawnPart and spawnPart.Position,
 		workspace.FallenPartsDestroyHeight
-	)
+	),
+		hit ~= nil
 end
 
 local function isKnownItem(itemId)
@@ -2607,6 +2612,7 @@ local inventoryCommands = InventoryCommands.new({
 	dropStack = function(p, id, n)
 		return SurvivorCorePort.dropStack(p, id, n)
 	end,
+	dropWorn = SurvivorCorePort.dropWorn,
 	restoreDropped = function(p, basket)
 		return SurvivorCorePort.restoreDropped(p, basket)
 	end,
@@ -2679,6 +2685,62 @@ local inventoryCommands = InventoryCommands.new({
 		return SurvivorCorePort.unequip(p, slot)
 	end,
 })
+
+-- THROWN SPEARS (docs/RANGED-ANIMATION.md section 13): the inventory half of a throw. Combat validates the request and
+-- decides the hit; here the worn spear the held Tool stands for leaves its slot through the ordinary drop, as a ground
+-- bag at the impact. No yields. The SpearThrow remote exists only where the bow does (Studio).
+do
+	local SpearThrow = require(ReplicatedStorage.Eldoria.SpearThrow)
+	local installed = SurvivorCorePort.setThrowProvider({
+		rules = SpearThrow,
+		-- Changes no inventory. Returns { stackId, damage }, or nil and a reason.
+		prepare = function(player, itemId, tool)
+			local item = ItemData.Get(itemId)
+			if not SpearThrow.canThrow(item) then
+				return nil, "not_throwable"
+			end
+			if not SurvivorCorePort.isLoaded(player) then
+				return nil, "unavailable"
+			end
+			-- Leaving a run or travelling: the grant gate closes for exactly these two, like the healing items.
+			if SurvivorCorePort.grantsClosed(player) then
+				return nil, "away"
+			end
+			-- Exactly the piece in the hand: a stale Tool, or a spear that lies in the backpack only, throws nothing.
+			local piece = nil
+			for _, worn in ipairs(SurvivorCorePort.wornPieces(player)) do
+				if worn.itemId == itemId and HandTools.matches(tool, worn) then
+					piece = worn
+				end
+			end
+			if piece == nil then
+				return nil, "not_owned"
+			end
+			local ok, code = inventoryCommands.canDropWorn(player, piece.instanceId)
+			if not ok then
+				return nil, code
+			end
+			-- The record of a swing, remembered the same way for the wear of the hit.
+			local record = weaponStore and weaponStore.swing(player, itemId, piece.instanceId)
+			local resolved = record and weaponRules.resolve(record, item)
+			return {
+				stackId = piece.instanceId,
+				damage = SpearThrow.damage(if resolved then resolved.damage else item.Damage),
+			}
+		end,
+		-- Without ground below the impact nothing is thrown away: a bag in the air or at the spawn is no landing.
+		commit = function(player, stackId, impact, from, victim)
+			local position, grounded = spillPosition(player, SpearThrow.landingOrigin(from, impact), victim)
+			if position == nil or position.usedFallback or not grounded then
+				return false
+			end
+			return (inventoryCommands.dropWornAt(player, stackId, position))
+		end,
+	})
+	if not installed then
+		warn("[Eldoria] spear throw not installed: every throw is refused.")
+	end
+end
 
 -- OnServerEvent is connected BEFORE the remote is parented, so no command can arrive unhandled.
 -- The handler never yields; a throw is caught and reported.

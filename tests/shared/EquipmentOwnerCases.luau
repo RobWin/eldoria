@@ -349,6 +349,75 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "takeWorn: exactly one worn piece leaves with a basket; refusals change nothing",
+		run = function(s)
+			local e = env(s)
+			local p, eq, world = e.p, e.eq, e.world
+			local first, second, cap = e.add("SpearHuman"), e.add("SpearHuman"), e.add("LeatherCap")
+			expect(
+				eq.equip(p, first, "weapon1") and eq.equip(p, second, "weapon2") and eq.equip(p, cap),
+				"worn"
+			)
+			local spare = e.add("SpearHuman")
+			local rev, changes = e.gate.revision(p), e.changes.n
+			local function refused(id: any, want: string, label: string)
+				local ok, code, basket = eq.takeWorn(p, id)
+				expect(ok == false and code == want and basket == nil, label .. ": got " .. tostring(code))
+				expect(
+					e.slot("weapon1") == first and e.slot("weapon2") == second and e.slot("head") == cap,
+					label .. ": all still worn"
+				)
+				expect(e.gate.revision(p) == rev and e.changes.n == changes, label .. ": no state write")
+				e.check(label)
+			end
+			refused("nope", "not_found", "unknown id")
+			refused(nil, "not_found", "no id")
+			refused(spare, "not_found", "a grid stack")
+			world.loaded = false
+			refused(second, "unavailable", "not loaded")
+			world.loaded = true
+			world.starters.SpearHuman = true
+			refused(second, "not_allowed", "starter piece")
+			world.starters.SpearHuman = nil
+			local ok, code, basket = eq.takeWorn(p, second)
+			expect(ok == true and code == nil, "taken, got " .. tostring(code))
+			expect(
+				basket.itemId == "SpearHuman" and basket.count == 1 and next(basket.extras) == nil,
+				"basket"
+			)
+			expect(e.slot("weapon2") == nil, "its slot is empty")
+			expect(e.slot("weapon1") == first and e.slot("head") == cap, "the other slots are untouched")
+			expect(e.inv.getQty(p, "SpearHuman") == 1 and e.gate.stackOf(p, spare) ~= nil, "nor the grid")
+			expect(e.gate.revision(p) > rev and e.changes.n == changes + 1, "one state write")
+			e.check("taken")
+			expect(eq.takeWorn(p, second) == false, "only once")
+		end,
+	},
+	{
+		name = "takeWorn: a piece with extras stays worn; an unreadable starter rule refuses",
+		run = function(s)
+			local e = env(s)
+			local p, eq = e.p, e.eq
+			expect(
+				e.grants.insertEntry(
+					p,
+					{ instanceId = "x1", itemId = "SpearHuman", quantity = 1, secured = false, wear = 3 }
+				),
+				"with extras"
+			)
+			expect(eq.equip(p, "x1", "weapon1"), "worn")
+			local ok, code = eq.takeWorn(p, "x1")
+			expect(ok == false and code == "not_allowed" and e.slot("weapon1") == "x1", "extras")
+			local plain = e.add("SpearHuman")
+			expect(eq.equip(p, plain, "weapon2"), "worn")
+			e.world.starters = nil -- isStarter raises
+			ok, code = eq.takeWorn(p, plain)
+			expect(ok == false and code == "not_allowed" and e.slot("weapon2") == plain, "fail closed")
+			e.world.starters = {}
+			expect(eq.takeWorn(p, plain) == true, "control")
+		end,
+	},
+	{
 		name = "S2b-2a secured stack refused with not_allowed before anything moves",
 		run = function(s)
 			local e = env(s, {

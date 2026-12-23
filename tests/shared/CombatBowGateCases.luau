@@ -398,8 +398,9 @@ local cases: { Case } = {
 			)
 			expect(string.find(port, "present == bowEnabled", 1, true) ~= nil, "remotes checked both ways")
 			expect(
-				string.find(port, '{ "BowDraw", "BowRelease", "BowState", "BowShot" }', 1, true) ~= nil,
-				"all four bow remotes are checked"
+				string.find(port, '{ "BowDraw", "BowRelease", "BowState", "BowShot", "SpearThrow" }', 1, true)
+					~= nil,
+				"all four bow remotes and the throw are checked"
 			)
 			expect(string.find(port, "bow = true", 1, true) == nil, "port must not hard-enable the bow")
 			expect(
