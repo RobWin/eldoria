@@ -381,6 +381,21 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "GroundBag: owner-only window is 120 s, shorter than the death TTL, and fails open on bad input",
+		run = function(s)
+			local c = s.core
+			check(c.OWNER_ONLY_SECONDS == 120 and c.OWNER_ONLY_SECONDS < c.TTL_DEATH)
+			check(c.ownerOnlyRemaining(10, 10) == 120)
+			check(c.ownerOnlyRemaining(10, 70) == 60)
+			check(c.ownerOnlyRemaining(10, 129) == 1)
+			check(c.ownerOnlyRemaining(10, 130) == 0, "over at exactly 120 s")
+			check(c.ownerOnlyRemaining(10, 500) == 0)
+			check(c.ownerOnlyRemaining(10, 0) == 120, "future createdAt counts as a full window")
+			check(c.ownerOnlyRemaining(nil, 5) == 0 and c.ownerOnlyRemaining(0, 0 / 0) == 0)
+			check(c.ownerOnlyRemaining(0, math.huge) == 0 and c.ownerOnlyRemaining("a", 1) == 0)
+		end,
+	},
+	{
 		name = "GroundBag: buildDeathBasket keeps only positive removals",
 		run = function(s)
 			local b = (s.core.buildDeathBasket({ a = 2, b = 0, c = -1, d = 1.5, e = 0 / 0 }))
