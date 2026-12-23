@@ -1712,6 +1712,17 @@ for _, case in ipairs(require("./shared/FxCases")) do
 	table.insert(suites, { case = case, subject = fxSubject })
 end
 
+-- Spell visuals of the mage staff: pure data and rules plus source guards for the client module.
+local spellFxSubject = {
+	defs = loadPure("src/shared/Eldoria/SpellFxDefs.luau", "SpellFxDefs"),
+	logic = loadPure("src/shared/Eldoria/SpellFxLogic.luau", "SpellFxLogic"),
+	fxDefs = fxSubject.defs,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/SpellFxCases")) do
+	table.insert(suites, { case = case, subject = spellFxSubject })
+end
+
 -- Pure expedition run state machine; fake grantor only, nothing wired (#3 slice 1).
 local expeditionRun = luau.load(fs.readFile("src/server/ExpeditionRun.luau"), {
 	debugName = "ExpeditionRun",
