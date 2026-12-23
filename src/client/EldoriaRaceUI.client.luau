@@ -18,6 +18,7 @@ end
 local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
 local RaceData = require(ReplicatedStorage.Eldoria.RaceData)
 local CreatureFactory = require(ReplicatedStorage.Eldoria.CreatureFactory)
+local EquipmentVisualDefs = require(ReplicatedStorage.Eldoria.EquipmentVisualDefs)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 local player = Players.LocalPlayer
@@ -28,6 +29,17 @@ local PANEL = Color3.fromRGB(40, 35, 28)
 local ACCENT = Color3.fromRGB(200, 170, 90)
 local TEXT = Color3.fromRGB(235, 228, 215)
 local TEXT_DIM = Color3.fromRGB(160, 150, 135)
+
+-- Procedural clothing parts of CreatureFactory: hidden in the game until armor is equipped.
+local PREVIEW_CLOTHING = {
+	Cloak = true,
+	Circlet = true,
+	Pauldron = true,
+	Belt = true,
+	ShoulderGuard = true,
+	FurPauldron = true,
+	IronPauldron = true,
+}
 
 -- ViewportFrames run no physics, so accessories are positioned manually.
 -- The server publishes one folder per race set (attribute Race) and stamps each
@@ -86,12 +98,28 @@ local function dressPreview(rig, raceId)
 				end
 			end
 			cloneHandle.CFrame = target
+			-- As in the game (EquipmentVisuals): only race features and underclothes show with nothing equipped.
+			if
+				not EquipmentVisualDefs.isRaceFeature(template.Name)
+				and not EquipmentVisualDefs.isUnderclothes(template.Name)
+			then
+				for _, descendant in clone:GetDescendants() do
+					if descendant:IsA("BasePart") then
+						descendant.Transparency = 1
+					end
+				end
+			end
 			clone.Parent = rig
 		end)
 		local names = template:GetAttribute("RemoveParts")
 		if placed and type(names) == "string" then
 			for name in string.gmatch(names, "[^,]+") do
-				remove[name] = true
+				if
+					EquipmentVisualDefs.isRaceFeature(template.Name)
+					or not EquipmentVisualDefs.isRaceFeature(name)
+				then
+					remove[name] = true
+				end
 			end
 		end
 	end
@@ -99,6 +127,8 @@ local function dressPreview(rig, raceId)
 	for _, child in rig:GetChildren() do
 		if child:IsA("BasePart") and remove[child.Name] then
 			child:Destroy()
+		elseif child:IsA("BasePart") and PREVIEW_CLOTHING[child.Name] then
+			child.Transparency = 1
 		end
 	end
 end
@@ -321,7 +351,8 @@ local function refresh()
 		player:GetAttribute(LoadReadiness.ATTRIBUTE),
 		player:GetAttribute("HasSavedRace"),
 		player:GetAttribute(LoadReadiness.ARRIVAL_PENDING_ATTRIBUTE),
-		atGate
+		atGate,
+		player:GetAttribute(LoadReadiness.CHEST_PANEL_ATTRIBUTE)
 	)
 	markCurrent()
 	overlay.Visible = action == "show" and not dismissed
@@ -339,6 +370,10 @@ for _, name in { LoadReadiness.ATTRIBUTE, "HasSavedRace", LoadReadiness.ARRIVAL_
 	table.insert(connections, player:GetAttributeChangedSignal(name):Connect(refresh))
 end
 table.insert(connections, player:GetAttributeChangedSignal(LoadReadiness.RACE_ATTRIBUTE):Connect(refresh))
+table.insert(
+	connections,
+	player:GetAttributeChangedSignal(LoadReadiness.CHEST_PANEL_ATTRIBUTE):Connect(refresh)
+)
 refresh()
 
 if not hub then

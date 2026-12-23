@@ -393,8 +393,9 @@ local cases: { Case } = {
 			expect(has(world, "config.CARRY_GEAR = realm"), "the sandbox keeps the empty start")
 			for _, needle in ipairs({
 				'return player:GetAttribute("EldoriaStarterKit") == true\n\t\t\t\t\tand controller ~= nil\n\t\t\t\t\tand controller:info(player) ~= nil',
-				"local result = start(player)\n\t\t\t\tif returns and result.ok then\n\t\t\t\t\treturns.deliver(player)",
-				"returns.deliver(player)\n\t\t\t\t\tend)",
+				"local result = start(player)\n\t\t\t\tif returns and result.ok then\n\t\t\t\t\tsupply(player)",
+				"supply(player)\n\t\t\t\t\tend)",
+				"local function supply(player: any)\n\t\treturns.deliver(player)",
 				"local ok = returns.import(player, items, id, extras)",
 				"importWeapons = deps.importWeapons,",
 				"exportWeapons = deps.exportWeapons,",
@@ -408,6 +409,35 @@ local cases: { Case } = {
 			expect(has(port, 'require(root.foundation.Hooks).on("combat:hit", fn)'))
 			expect(has(port, "return gate.addOrder(basket)"), "delivery order")
 			expect(has(port, "local placed = Port.newFind(player, function()"), "quest rewards are finds")
+		end,
+	},
+	{
+		name = "worn equipment wiring: chest, extraction and return use the Port; the forced sync is registered",
+		run = function(s)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			local chest = s.read("src/server/EldoriaSettlement.server.luau")
+			local world = s.read("src/server/ExpeditionWorld.luau")
+			for name, target in pairs({
+				worn = "wornItems",
+				detachWorn = "detachWorn",
+				equipArrived = "equipArrived",
+			}) do
+				expect(has(chest, name .. " = Port." .. target .. ","), "chest " .. name)
+				expect(has(server, target .. " = SurvivorCorePort." .. target .. ","), "server " .. target)
+				expect(has(world, name .. " = deps." .. target .. ","), "world " .. name)
+			end
+			expect(has(world, "wornItems = deps.wornItems,"), "the controller sees the pieces")
+			expect(has(world, "return if stash then stash:equipped(player) else {}"), "the hint goes home")
+			local at = string.find(server, "SurvivorCorePort.setEquipmentMoved(function(p, limbo)", 1, true)
+			expect(at ~= nil, "registered")
+			local body = string.sub(server, at, (string.find(server, "\nend)\n", at, true)))
+			expect(has(body, "syncInventory(p, true)"), "forced: the projection is unchanged")
+			expect(has(body, "queueOrSpill(p, limbo, nil, nil)"), "no unit is dropped")
+			-- Death and abort never pack: only the stash grantor and the hub departure take pieces off.
+			expect(count(world, "deps.detachWorn") == 1, "one user in a realm")
+			expect(not has(s.read("src/server/HubGates.luau"), "worn("), "the gate does not ask")
+			local transit = s.read("src/server/TransitWorld.luau")
+			expect(has(transit, "EquipmentCore.canEquip("), "the slot rule is the one of the equipment core")
 		end,
 	},
 	{

@@ -947,7 +947,7 @@ local cases: { Case } = {
 				"\nend)"
 			)
 			expect(string.find(removing, "groundBags:forgetPlayer(player)", 1, true), "forgetPlayer on leave")
-			expect(count(server, 'Instance.new("RemoteEvent")') == 1, "still one RemoteEvent")
+			expect(count(server, 'Instance.new("RemoteEvent")') == 2, "no further RemoteEvent")
 		end,
 	},
 	{
@@ -1086,8 +1086,9 @@ local cases: { Case } = {
 				assert(pos ~= nil, "missing " .. needle)
 				return pos :: number
 			end
-			-- Exactly one InventoryCommand RemoteEvent, in this file.
-			expect(count(server, 'Instance.new("RemoteEvent")') == 1, "one RemoteEvent created")
+			-- Exactly one InventoryCommand RemoteEvent, in this file; the second RemoteEvent is WeaponCondition
+			-- (server to owner only), created after it.
+			expect(count(server, 'Instance.new("RemoteEvent")') == 2, "two RemoteEvents created")
 			expect(count(server, '.Name = "InventoryCommand"') == 1, "one InventoryCommand remote")
 			-- Order: groundBags and spillPosition exist, then the remote, then onPlayerAdded and its loop.
 			local created = at('Instance.new("RemoteEvent")')
@@ -1281,7 +1282,8 @@ local cases: { Case } = {
 			end
 			-- 5: the weather slice removed WeatherChanged, #2 added the one creation helper in
 			-- EldoriaSettlement and the realm exit added its one intent remote in ExpeditionWorld.
-			expect(remotes == 5, "remote count stays 5, got " .. remotes)
+			-- 6: WeaponCondition in EldoriaServer (server to owner only).
+			expect(remotes == 6, "remote count stays 6, got " .. remotes)
 			expect(count(port, "Port.add(") == 2, "Port.add( exactly twice")
 			local _, subs = string.gsub(port, 'on%("inventory:changed"', "")
 			expect(subs == 1, "one inventory:changed subscription")

@@ -1,7 +1,8 @@
 --!strict
 --[[
 	MovementModifiers — pure rules for the server-authoritative speed modifiers of Movement 2a:
-	sneak stance, hit-slow and low-HP limp. No requires, no Instances, no services, no clock of its
+	sneak stance, hit-slow, low-HP limp and
+	the use of a healing item. No requires, no Instances, no services, no clock of its
 	own: every time value is passed in by the caller (the Port passes the server clock), so the Lune tests use
 	a fake clock.
 
@@ -11,13 +12,14 @@
 	  hitSlowSeconds 0.6   hit-slow duration; a new hit REFRESHES the end time, it never stacks
 	  limpBelow      0.30  HP fraction below which the limp starts
 	  limpMinMult    0.75  limp factor at 0 HP (linear from 1 at limpBelow down to limpMinMult at 0)
+	  healUseMult    0.5   speed factor while a healing item is used (sprint is refused meanwhile)
 	  floorMult      0.35  lower clamp of the composed factor
 
 	newState() -> { hitSlowUntil = -inf }
 	limpMult(hpFraction, cfg) -> number
 	onHit(state, now, cfg)         sets state.hitSlowUntil = now + hitSlowSeconds (refresh, no stack)
 	hitSlowActive(state, now) -> boolean
-	compose({ sneaking, hpFraction, now, state }, cfg) -> (mult, sprintAllowed)
+	compose({ sneaking, healing, hpFraction, now, state }, cfg) -> (mult, sprintAllowed)
 	validate(cfg) -> { string }    sorted problems, empty = valid
 ]]
 
@@ -29,6 +31,7 @@ MovementModifiers.DEFAULTS = {
 	hitSlowSeconds = 0.6,
 	limpBelow = 0.30,
 	limpMinMult = 0.75,
+	healUseMult = 0.5,
 	floorMult = 0.35,
 }
 
@@ -39,6 +42,7 @@ local BOUNDS: { [string]: { number } } = {
 	hitSlowSeconds = { 0, 5 },
 	limpBelow = { 0, 1 },
 	limpMinMult = { 0.1, 1 },
+	healUseMult = { 0.1, 1 },
 	floorMult = { 0.1, 1 },
 }
 
@@ -102,12 +106,16 @@ function MovementModifiers.hitSlowActive(state: any, now: number): boolean
 end
 
 -- Composed speed factor (product of the active modifiers, clamped to [floorMult, 1]) and whether
--- sprinting is allowed (never while sneaking).
+-- sprinting is allowed (never while sneaking or using a healing item).
 function MovementModifiers.compose(input: any, cfg: any): (number, boolean)
 	local sneaking = type(input) == "table" and input.sneaking == true
+	local healing = type(input) == "table" and input.healing == true
 	local mult = 1
 	if sneaking then
 		mult *= cfg.sneakMult
+	end
+	if healing then
+		mult *= cfg.healUseMult
 	end
 	if type(input) == "table" then
 		if MovementModifiers.hitSlowActive(input.state, input.now) then
@@ -115,7 +123,7 @@ function MovementModifiers.compose(input: any, cfg: any): (number, boolean)
 		end
 		mult *= MovementModifiers.limpMult(input.hpFraction, cfg)
 	end
-	return math.clamp(mult, cfg.floorMult, 1), not sneaking
+	return math.clamp(mult, cfg.floorMult, 1), not sneaking and not healing
 end
 
 return MovementModifiers

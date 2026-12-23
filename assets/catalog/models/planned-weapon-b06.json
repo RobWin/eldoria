@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-b06",
+  "summary": "Cleaving axe: wide cheap head, long haft, burn marks (claimed by hammer session; no spec on any local ref)",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "axe",
+    "bandit"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "B06"
+  }
+}

@@ -9,11 +9,12 @@
 	checking the design table.
 
 	ALL STATS ARE PLACEHOLDERS (statsStatus = "placeholder-playtest-pending"):
-	  damage           interim server Damage (ItemData.Damage): 16 * people quality, rounded (halberd x1.10 extra).
-	                   Every class uses ratio 1.0 for now because per-weapon reach and cooldown are not applied.
+	  damage           sword-equivalent base damage: 16 * people quality, rounded (halberd x1.10 extra). toItem
+	                   multiplies it by the class damage index (WeaponStats) to get ItemData.Damage.
 	  damageMin/Max    per-hit design range round(16 * quality * classDamageMult * [0.85, 1.15]); DATA ONLY.
-	  cooldown, reach, minRange, guard, bonusArmor: design section 7.3 values; DATA ONLY, not applied.
-	                   The server still uses reach 9 and cooldown 0.6 for every tool (SurvivorCoreAdapter.weaponFields).
+	  cooldown, reach  design section 7.3 values, applied: toItem clamps them through WeaponStats into weaponCooldown
+	                   and weaponRange (server: SurvivorCoreAdapter.weaponFields, client: the MeleeCombo send gate).
+	  minRange, guard, bonusArmor: design section 7.3 values; DATA ONLY, not applied.
 	  meshId           only on rows whose mesh is uploaded (catalog: assets/catalog/roblox-landscape-asset-ids.md),
 	                   nil elsewhere. A row with a meshId yields a CodeWeaponMeshes-style entry.
 	  meshSizeStuds    the manifest expectedMeshSizeStuds (x thickness, y width axis, z length). The raw loaded
@@ -25,8 +26,8 @@
 	  hands            1 for every sword and axe except SwordOrcSlab, AxeOrcWar and AxeDwarfBearded (2: the existing
 	                   twoHanded path, as HammerDwarfGreathammer). SwordHumanBastard, SwordElfLeafBlade and
 	                   SwordUndeadGrave (spec: oneAndHalf) are hand-and-a-half models and count as one-handed: there is
-	                   no such class. The animation stays one-handed (EquipmentCore reads only twoHanded) and no real
-	                   two-hand sword or axe pose exists: clearance of the three two-handers is UNVERIFIED.
+	                   no such class. hands = 2 also selects the two-handed swing (MeleeAnimations.typeFor: axe2h, hammer2h,
+	                   spear2h, sword2h; left hand on the haft). Those poses are checked offline only, not in Studio.
 ]]
 
 export type Vec3 = { x: number, y: number, z: number }
@@ -1399,6 +1400,12 @@ for _, row in ipairs(WeaponDefs.rows) do
 	WeaponDefs.byId[row.id] = row
 end
 
+-- True when the units of the item are rolled (WeaponInstances): their rarity is independent of the definition, so
+-- without a condition record no rarity may be shown. The one predicate of the inventory grid and the hotbar.
+function WeaponDefs.isRolled(itemId: string?): boolean
+	return itemId ~= nil and WeaponDefs.byId[itemId] ~= nil
+end
+
 local function enumOf(values: { string }): { [string]: any }
 	return { type = "enum", required = true, values = values }
 end
@@ -1449,12 +1456,17 @@ WeaponDefs.REGISTRY_SPEC = {
 }
 
 -- ItemData-shaped definition WITHOUT Color (ItemData adds Color and Placement; no Roblox types here).
-function WeaponDefs.toItem(row: Row): { [string]: any }
+-- `stats` is the WeaponStats module, injected because this module has no requires.
+function WeaponDefs.toItem(row: Row, stats: any): { [string]: any }
+	local range = stats.meleeReach(row)
+	local cooldown = stats.meleeCooldown(row)
 	local item: { [string]: any } = {
 		Name = row.name,
 		Type = "Tool",
 		weaponType = row.weaponType,
-		Damage = row.damage,
+		Damage = stats.meleeDamage(row),
+		weaponRange = range,
+		weaponCooldown = cooldown,
 		Description = string.format("%s (%s). Placeholder stats.", row.name, row.people),
 		weaponId = row.id,
 		weaponAsset = row.assetKey,

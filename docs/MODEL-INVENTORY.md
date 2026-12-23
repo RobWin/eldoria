@@ -1,5 +1,7 @@
 # Asset and model inventory
 
+For the current list of 3D models (specs, uploaded ids, planned ones) see [MODEL-CATALOG.md](MODEL-CATALOG.md), generated from sidecars. This file stays a dated audit.
+
 Audit baseline: [d3fdf90](https://github.com/RobWin/eldoria/commit/d3fdf90c4118fa7faee6189aa9e214b0d6516c51), 2026-12-20. Source evidence, not visual inspection. No approved model count is known: the repository has no tracked .blend or .glb model sources/exports at this revision and the binary place/live Studio descendants were not enumerated. Existing model factories create prototypes; approved assets may exist in Studio. The demo-crate is a technical fixture brief, not a confirmed rendered production asset.
 
 ## Playable race models (4 definitions and procedural appearance paths)

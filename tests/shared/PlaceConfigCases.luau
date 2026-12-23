@@ -53,6 +53,7 @@ local cases: { Case } = {
 				expect(boot[key] == true, key)
 			end
 			expect(not boot.transit and not boot.openDeposits, "nothing travels from or to the sandbox")
+			expect(boot.healthRegen == false, "only items heal")
 		end,
 	},
 	{
@@ -60,6 +61,7 @@ local cases: { Case } = {
 		run = function(p)
 			local hub, realm = p.boot(HUB, UNIVERSE), p.boot(REALMS.Orcs, UNIVERSE)
 			expect(hub.settlementChest and hub.lootChests == "none" and hub.openDeposits)
+			expect(hub.healthRegen == true and realm.healthRegen == false, "health refills in the hub only")
 			expect(not realm.settlementChest and realm.lootChests == "realm" and not realm.openDeposits)
 			for _, boot in ipairs({ hub, realm }) do
 				expect(boot.starterKitOnly and not boot.prototype and not boot.greenvaleEnemies)

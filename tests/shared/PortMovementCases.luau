@@ -24,6 +24,7 @@ local ELDORIA = {
 	"SurvivorCoreAdapter",
 	"BowConfig",
 	"WeaponDefs", -- before ItemData, which requires it and merges its rows
+	"WeaponStats", -- before ItemData, which passes it to WeaponDefs.toItem
 	"ItemData",
 	"AchievementDefs",
 	"QuestDefs",
@@ -446,6 +447,72 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Healing use: attack and accepted dodge end it through the Port, a refused one or a release does not",
+		run = function(s: any)
+			local h = harness(s)
+			expect(h.port.canAct({}) == false, "nobody can act before startMovement")
+			h.startChain()
+			h.startMovement()
+			local player = h.join("Healer")
+			local cancelled = {}
+			h.port.setItemUse({
+				isUsing = function()
+					return true
+				end,
+				cancel = function(who: any, reason: string)
+					expect(who == player, "the own use")
+					table.insert(cancelled, reason)
+				end,
+			})
+			local function log(): string
+				return table.concat(cancelled, ",")
+			end
+			expect(h.port.canAct(player) == true, "free to act")
+			expect(h.attackGate(player, "release") == true and log() == "", "a release is no new attack")
+			expect(h.attackGate(player, "swing") == true and log() == "attack", "swing: " .. log())
+			expect(h.attackGate(player, "draw") == true and log() == "attack,attack", "draw")
+			h.energy[player] = 0
+			h.dodge(player)
+			expect(log() == "attack,attack", "a refused dodge changes nothing")
+			h.energy[player] = 100
+			h.dodge(player)
+			expect(log() == "attack,attack,dodge", "dodge: " .. log())
+			expect(h.port.canAct(player) == false, "no use while rolling")
+			expect(h.attackGate(player, "swing") == false, "refused")
+			expect(log() == "attack,attack,dodge", "a refused attack changes nothing")
+			h.port.cancelDraw(player, "healing")
+			expect(h.cancelledDraws[#h.cancelledDraws].reason == "healing", "the use ends a draw")
+		end,
+	},
+	{
+		name = "Healing use: walks at half speed, sprint is suppressed and comes back; a raised shield refuses it",
+		run = function(s: any)
+			local h = started(s)
+			local player, humanoid = h.shielded(s, "Walker")
+			local using = false
+			h.port.setItemUse({
+				isUsing = function()
+					return using
+				end,
+				cancel = function() end,
+			})
+			humanoid:setMoving(true)
+			h.remotes:FindFirstChild("SprintIntent"):Fire(player, true)
+			h.tick()
+			local sprint = humanoid.WalkSpeed
+			using = true
+			h.tick()
+			local walk = humanoid.WalkSpeed
+			expect(near(walk, 8), "half of 16, got " .. walk)
+			using = false
+			h.tick()
+			expect(sprint > 16 and humanoid.WalkSpeed == sprint, "the held key sprints again")
+			h.block(player, true)
+			h.tick(3)
+			expect(h.port.canAct(player) == false, "blocking")
+		end,
+	},
+	{
 		name = "PortMovement: only an accepted dodge cancels the dodger's bow draw, once",
 		run = function(s: any)
 			local h = started(s)
@@ -861,6 +928,87 @@ local cases: { Case } = {
 			h.dodge(player)
 			local energy = h.energy[player]
 			expect(h.hit(s, player, 50, 0) == 0 and h.energy[player] == energy, "i-frames cost nothing extra")
+		end,
+	},
+	{
+		name = "Shield feedback: a blocked hit raises only EldoriaBlockSeq, once per hit",
+		run = function(s: any)
+			local h = started(s)
+			local player, _, character = h.shielded(s, "Guard")
+			expect(character:GetAttribute("EldoriaBlockSeq") == nil, "nothing before a block")
+			h.block(player, true)
+			h.clock:advance(0.2)
+			expect(h.hit(s, player, 5, 0) == 0, "blocked")
+			expect(character:GetAttribute("EldoriaBlockSeq") == 1, "one block, seq 1")
+			expect(character:GetAttribute("EldoriaGuardBreakSeq") == nil, "no break seq")
+			expect(h.hit(s, player, 5, 30) == 0, "blocked again")
+			expect(character:GetAttribute("EldoriaBlockSeq") == 2, "seq 2")
+			expect(character:GetAttribute("EldoriaGuardBreakSeq") == nil, "still no break seq")
+		end,
+	},
+	{
+		name = "Shield feedback: a guard break raises only EldoriaGuardBreakSeq",
+		run = function(s: any)
+			local h = started(s)
+			local player, _, character = h.shielded(s, "Guard")
+			h.block(player, true)
+			h.clock:advance(0.2)
+			h.energy[player] = 30
+			expect(h.hit(s, player, 30, 0) == 0, "the breaking hit is blocked")
+			expect(character:GetAttribute("EldoriaGuardBreakSeq") == 1, "break seq 1")
+			expect(character:GetAttribute("EldoriaBlockSeq") == nil, "no block seq for the breaking hit")
+			expect(h.hit(s, player, 5, 0) > 0, "shield down, hit lands")
+			expect(
+				character:GetAttribute("EldoriaGuardBreakSeq") == 1
+					and character:GetAttribute("EldoriaBlockSeq") == nil,
+				"an unblocked hit raises nothing"
+			)
+		end,
+	},
+	{
+		name = "Shield feedback: rear hits, hits during the raise time and dodged hits raise neither",
+		run = function(s: any)
+			local h = started(s)
+			local player, _, character = h.shielded(s, "Guard")
+			local function neither(label: string)
+				expect(
+					character:GetAttribute("EldoriaBlockSeq") == nil
+						and character:GetAttribute("EldoriaGuardBreakSeq") == nil,
+					label
+				)
+			end
+			h.block(player, true)
+			h.clock:advance(0.05)
+			expect(h.hit(s, player, 5, 0) > 0, "raise time: the hit lands")
+			neither("raise time")
+			h.clock:advance(0.2)
+			expect(h.hit(s, player, 5, 180) > 0, "rear: the hit lands")
+			expect(h.hit(s, player, 5, 90) > 0, "side: the hit lands")
+			neither("rear and side")
+			h.dodge(player)
+			expect(h.hit(s, player, 50, 0) == 0, "i-frames")
+			neither("dodged")
+		end,
+	},
+	{
+		name = "Shield feedback: the counters survive a respawn like the dodge counter",
+		run = function(s: any)
+			local F = s.fakes
+			local h = started(s)
+			local player, _, character = h.shielded(s, "Guard")
+			h.block(player, true)
+			h.clock:advance(0.2)
+			expect(h.hit(s, player, 5, 0) == 0, "blocked")
+			expect(character:GetAttribute("EldoriaBlockSeq") == 1, "seq 1")
+			local fresh = F.newCharacter(F.newHumanoid())
+			h.players:spawn(player, fresh)
+			h.face(s, fresh)
+			expect(fresh:GetAttribute("EldoriaBlockSeq") == nil, "new character starts without the attribute")
+			h.block(player, true)
+			h.tick(5)
+			expect(fresh:GetAttribute("EldoriaBlocking") == true, "raised again")
+			expect(h.hit(s, player, 5, 0) == 0, "blocked in the new life")
+			expect(fresh:GetAttribute("EldoriaBlockSeq") == 2, "the counter continues across lives")
 		end,
 	},
 	{

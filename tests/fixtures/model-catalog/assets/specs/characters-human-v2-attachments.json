@@ -1,0 +1,538 @@
+{
+  "kit": "characters-human-v2",
+  "units": "studs",
+  "axes": "Roblox (character faces -Z, left = -X); converted from Blender (faces -Y, left = +X)",
+  "assumptions": [
+    "Body attachment positions are from an APPROXIMATE R15 block rig; check against the real rig in Studio.",
+    "handleAttachmentPositionStuds assumes the 3D Importer centres the MeshPart on its bounding box and keeps the Blender front as Roblox front; verify after import."
+  ],
+  "accessories": [
+    {
+      "id": "CHR-HUM-001",
+      "name": "Hair_Swept",
+      "attachment": "HairAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.2,
+        -0.0197
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.6,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-002",
+      "name": "Hair_Short",
+      "attachment": "HairAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.355,
+        0.01
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.6,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-003",
+      "name": "Hair_Braid",
+      "attachment": "HairAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0458,
+        1.18,
+        0.0934
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.6,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-004",
+      "name": "Brows_Stern",
+      "attachment": "FaceFrontAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        -0.24,
+        0.025
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        -0.6
+      ]
+    },
+    {
+      "id": "CHR-HUM-005",
+      "name": "ShoulderPlate_L",
+      "attachment": "LeftShoulderAttachment",
+      "bodyPart": "LeftUpperArm",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0701,
+        0.1,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.45,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-006",
+      "name": "ShoulderPlate_R",
+      "attachment": "RightShoulderAttachment",
+      "bodyPart": "RightUpperArm",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        -0.0701,
+        0.1,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.45,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-007",
+      "name": "ChestPlate",
+      "attachment": "BodyFrontAttachment",
+      "bodyPart": "UpperTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.005,
+        -0.4679
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        -0.5
+      ]
+    },
+    {
+      "id": "CHR-HUM-008",
+      "name": "Tabard",
+      "attachment": "BodyFrontAttachment",
+      "bodyPart": "UpperTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.65,
+        -0.4475
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        -0.5
+      ]
+    },
+    {
+      "id": "CHR-HUM-009",
+      "name": "Cape",
+      "attachment": "BodyBackAttachment",
+      "bodyPart": "UpperTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0036,
+        0.9093,
+        -0.3213
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        0.5
+      ]
+    },
+    {
+      "id": "CHR-HUM-010",
+      "name": "Scarf",
+      "attachment": "NeckAttachment",
+      "bodyPart": "UpperTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.1979,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.8,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-011",
+      "name": "Belt",
+      "attachment": "WaistFrontAttachment",
+      "bodyPart": "LowerTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        -0.2,
+        -0.455
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.2,
+        -0.5
+      ]
+    },
+    {
+      "id": "CHR-HUM-012",
+      "name": "Bracer_L",
+      "attachment": "LeftGripAttachment",
+      "bodyPart": "LeftHand",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0765,
+        -0.4675,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-013",
+      "name": "Bracer_R",
+      "attachment": "RightGripAttachment",
+      "bodyPart": "RightHand",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        -0.0765,
+        -0.4675,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-014",
+      "name": "Boot_L",
+      "attachment": "LeftFootAttachment",
+      "bodyPart": "LeftFoot",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        -0.636,
+        0.103
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-015",
+      "name": "Boot_R",
+      "attachment": "RightFootAttachment",
+      "bodyPart": "RightFoot",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        -0.636,
+        0.103
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-016",
+      "name": "BracerLeather_L",
+      "attachment": "LeftGripAttachment",
+      "bodyPart": "LeftHand",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.02,
+        -0.4775,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-017",
+      "name": "BracerLeather_R",
+      "attachment": "RightGripAttachment",
+      "bodyPart": "RightHand",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        -0.02,
+        -0.4775,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-018",
+      "name": "BootLeather_L",
+      "attachment": "LeftFootAttachment",
+      "bodyPart": "LeftFoot",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        -0.51,
+        0.075
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-019",
+      "name": "BootLeather_R",
+      "attachment": "RightFootAttachment",
+      "bodyPart": "RightFoot",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        -0.51,
+        0.075
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.15,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-020",
+      "name": "Hood_Ranger",
+      "attachment": "HairAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.3787,
+        -0.0974
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.6,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-021",
+      "name": "Mantle_Ranger",
+      "attachment": "NeckAttachment",
+      "bodyPart": "UpperTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0031,
+        1.4106,
+        -0.1088
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.8,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-022",
+      "name": "Jerkin_Leather",
+      "attachment": "BodyFrontAttachment",
+      "bodyPart": "UpperTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.4839,
+        -0.5
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        -0.5
+      ]
+    },
+    {
+      "id": "CHR-HUM-023",
+      "name": "Quiver",
+      "attachment": "BodyBackAttachment",
+      "bodyPart": "UpperTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0701,
+        -0.1182,
+        0.13
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        0.5
+      ]
+    },
+    {
+      "id": "CHR-HUM-024",
+      "name": "Robe_Mage",
+      "attachment": "BodyFrontAttachment",
+      "bodyPart": "UpperTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.8428,
+        -0.5
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        -0.5
+      ]
+    },
+    {
+      "id": "CHR-HUM-025",
+      "name": "Hat_Mage",
+      "attachment": "HatAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        -0.545,
+        0.0
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.6,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-026",
+      "name": "BeltPouch_Mage",
+      "attachment": "WaistFrontAttachment",
+      "bodyPart": "LowerTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        -0.135,
+        -0.345
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.2,
+        -0.5
+      ]
+    },
+    {
+      "id": "CHR-HUM-027",
+      "name": "Apron_Smith",
+      "attachment": "BodyFrontAttachment",
+      "bodyPart": "UpperTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.6225,
+        -0.455
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.0,
+        -0.5
+      ]
+    },
+    {
+      "id": "CHR-HUM-028",
+      "name": "Goggles_Smith",
+      "attachment": "HatAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.2,
+        0.0499
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.6,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-029",
+      "name": "ToolBelt_Builder",
+      "attachment": "WaistFrontAttachment",
+      "bodyPart": "LowerTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.0421,
+        -0.38
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.2,
+        -0.5
+      ]
+    },
+    {
+      "id": "CHR-HUM-030",
+      "name": "Cap_Builder",
+      "attachment": "HatAttachment",
+      "bodyPart": "Head",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        -0.0696,
+        0.1686
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        0.6,
+        0.0
+      ]
+    },
+    {
+      "id": "CHR-HUM-031",
+      "name": "Tassets",
+      "attachment": "WaistFrontAttachment",
+      "bodyPart": "LowerTorso",
+      "meshOriginAtAttachment": true,
+      "handleAttachmentPositionStuds": [
+        0.0,
+        0.282,
+        0.1199
+      ],
+      "approxBodyAttachmentPositionStuds": [
+        0.0,
+        -0.2,
+        -0.5
+      ]
+    }
+  ]
+}

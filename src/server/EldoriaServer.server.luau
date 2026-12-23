@@ -17,6 +17,7 @@ local QuestDefs = require(ReplicatedStorage.Eldoria.QuestDefs)
 local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
 local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
 local SpillRules = require(ReplicatedStorage.Eldoria.SpillRules)
+local HealingUse = require(ReplicatedStorage.Eldoria.HealingUse)
 local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
 -- What this place boots (hub, realm or sandbox); the sandbox keeps every system on.
 local placeBoot = require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
@@ -25,23 +26,51 @@ local Remotes = ReplicatedStorage.Eldoria.Remotes
 local TelemetryHub = require(script.Parent.TelemetryHub)
 local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
 local WeaponLoot = require(script.Parent.WeaponLoot)
+local ArmorLoot = require(script.Parent.ArmorLoot)
 local EnemyWeapons = require(script.Parent.EnemyWeapons)
+local EnemyStats = require(script.Parent.EnemyStats)
+local EnemyRankLoot = require(script.Parent.EnemyRankLoot)
 local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
 local RangedWeaponParts = require(ReplicatedStorage.Eldoria.RangedWeaponParts)
 local ItemRules = require(script.Parent.ItemRules)
 local WeaponInstances = require(script.Parent.WeaponInstances)
+local WeaponConditionProtocol = require(ReplicatedStorage.Eldoria.WeaponConditionProtocol)
+local WeaponConditionOutbox = require(ReplicatedStorage.Eldoria.WeaponConditionOutbox)
 
 -- Rows that enemies may drop. Invalid content disables weapon drops (reported) instead of granting it.
 local weaponDropRows = WeaponDefs.rows
+-- People whose weapons this realm favours; nil outside the four realms.
+local weaponRealmPeople = require(ReplicatedStorage.Eldoria.PlaceConfig).weaponPeopleOf(game.PlaceId)
 do
 	local problems = WeaponLoot.validate(WeaponDefs.rows, RangedWeapon.isRanged, {
 		itemExists = function(itemId)
 			return ItemData.Get(itemId) ~= nil
 		end,
+		realmPools = true,
 	})
 	if #problems > 0 then
 		warn("[Eldoria] weapon drops disabled: " .. table.concat(problems, "; "))
 		weaponDropRows = {}
+	end
+end
+
+-- Armor drops are disabled (reported) instead of granting invalid content.
+local armorDropsOk = true
+do
+	local problems = ArmorLoot.validate(ItemData.Items)
+	if #problems > 0 then
+		warn("[Eldoria] armor drops disabled: " .. table.concat(problems, "; "))
+		armorDropsOk = false
+	end
+end
+
+-- Invalid rank loot data (reported) makes every enemy drop like a rank without bonus and scale.
+local rankLootOk = true
+do
+	local problems = EnemyRankLoot.validate(EnemyStats.Ranks)
+	if #problems > 0 then
+		warn("[Eldoria] loot by rank disabled: " .. table.concat(problems, "; "))
+		rankLootOk = false
 	end
 end
 
@@ -74,14 +103,20 @@ local inventories = {} -- [player] = {itemId = count}
 -- every weapon then keeps its definition damage.
 local weaponRules, weaponStore = nil, nil
 local announceWeapon = nil -- assigned below, after notify
+local weaponBindingsChanged = nil -- assigned below, after markWeaponConditions
 do
 	local rules, problems = WeaponInstances.new({ itemRules = ItemRules, rows = WeaponDefs.rows })
 	if rules then
 		weaponRules = rules
 		weaponStore = rules.newStore(Random.new():NextInteger(1, 2147483647), ItemData.Get, {
-			projection = SurvivorCorePort.projection,
+			projection = function(player)
+				return SurvivorCorePort.projection(player), SurvivorCorePort.stackIds(player)
+			end,
 			userId = function(player)
 				return player.UserId
+			end,
+			bindingsChanged = function(player)
+				weaponBindingsChanged(player)
 			end,
 			announce = function(player, record)
 				announceWeapon(player, record)
@@ -96,6 +131,62 @@ do
 	end
 end
 
+-- Rarity and durability of the held weapons for their owner (docs/WEAPON-ITEMS.md "Weapon condition"). Display data
+-- only. The remote is created further down, right after InventoryCommand; until then a send counts as failed.
+local weaponConditionRemote = nil
+local weaponConditionTasks = {} -- [player] = thread of the next flush, at most one
+local weaponConditions = WeaponConditionOutbox.new({
+	clock = os.clock,
+	build = function(player, rev)
+		return WeaponConditionProtocol.encode(
+			weaponStore.conditionsFor(player),
+			rev,
+			weaponStore.stacksFor(player)
+		)
+	end,
+	send = function(player, message)
+		local remote = weaponConditionRemote
+		return remote ~= nil and pcall(function()
+			remote:FireClient(player, message)
+		end)
+	end,
+	same = WeaponConditionProtocol.samePayload,
+	empty = WeaponConditionProtocol.encode({}, 0, {}),
+})
+
+local function cancelWeaponConditionTask(player)
+	local thread = weaponConditionTasks[player]
+	weaponConditionTasks[player] = nil
+	if thread then
+		task.cancel(thread)
+	end
+end
+
+local function scheduleWeaponConditions(player)
+	cancelWeaponConditionTask(player)
+	local seconds = weaponConditions.delay(player, os.clock())
+	if seconds then
+		weaponConditionTasks[player] = task.delay(seconds, function()
+			weaponConditionTasks[player] = nil -- this thread; it must not cancel itself
+			if weaponConditions.flush(player) == "gave-up" then
+				warn("[Eldoria] weapon condition not sent to " .. player.Name)
+			end
+			scheduleWeaponConditions(player)
+		end)
+	end
+end
+
+-- Only for a player with a live inventory: nothing is scheduled again after the leave cleanup.
+local function markWeaponConditions(player)
+	if weaponStore and inventories[player] then
+		weaponConditions.markDirty(player)
+		scheduleWeaponConditions(player)
+	end
+end
+
+-- Also for a store step that no inventory sync follows.
+weaponBindingsChanged = markWeaponConditions
+
 -- Records follow the live inventory. Never throws (it runs inside every inventory sync).
 local function ensureWeaponInstances(player)
 	if weaponStore == nil then
@@ -105,6 +196,8 @@ local function ensureWeaponInstances(player)
 	if not ok then
 		warn("[Eldoria] weapon instances failed for " .. player.Name .. ": " .. tostring(err))
 	end
+	-- On every call: a deposit or withdrawal moved its records already, so align itself changes nothing then.
+	markWeaponConditions(player)
 end
 
 -- Melee damage of the best owned instance of the held item; nil = definition damage. Server state only: neither the
@@ -310,6 +403,7 @@ if
 	weaponStore
 	and not SurvivorCorePort.onCombatHit(function(ctx)
 		local notice, record = weaponStore.wearHit(ctx)
+		markWeaponConditions(ctx.attacker) -- also without a notice: an ordinary hit wears too
 		if notice then
 			local name = ItemData.Get(record.itemId).Name
 			notify(
@@ -387,7 +481,7 @@ end
 -- Layer 5A: boots the survival-stat system. It always registers Energy (sprint needs it, so this boot
 -- is never skipped). Hunger + Thirst (slow drain, reset to full on respawn, session-only, never lethal)
 -- are registered only in hardcore mode (GameMode.rules(CURRENT).survival, ADR 0020); EldoriaRegen
--- treats missing attributes as fed, so normal-mode regeneration is unaffected.
+-- (hub only) treats missing attributes as fed, so normal-mode regeneration is unaffected.
 if not SurvivorCorePort.startSurvival() then
 	error(
 		"[Eldoria] SurvivorCore survival stats failed to start – server halted (no fallback survival stats)."
@@ -744,6 +838,76 @@ Remotes.CraftRequest.OnServerEvent:Connect(function(player, recipeId)
 	notify(player, "Crafted " .. ItemData.Get(recipeId).Name .. "!", "green")
 end)
 
+-- Healing items: a channel of a few seconds, consumed only on completion (HealingService). The leaving check is
+-- installed further down, once the run and the hub transit exist; until then every use is refused.
+local healing = require(script.Parent.HealingService).new({
+	rules = HealingUse,
+	item = ItemData.Get,
+	held = function(player, itemId)
+		return SurvivorCorePort.projection(player)[itemId] or 0
+	end,
+	body = function(player)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if not humanoid or humanoid.Health <= 0 then
+			return nil
+		end
+		return { character = character, health = humanoid.Health, maxHealth = humanoid.MaxHealth }
+	end,
+	canAct = SurvivorCorePort.canAct,
+	consume = function(player, itemId)
+		return removeItem(player, itemId, 1)
+	end,
+	setHealth = function(player, health)
+		player.Character:FindFirstChildOfClass("Humanoid").Health = health
+	end,
+	completed = function(player, itemId)
+		SurvivorCorePort.itemUsed(player, itemId)
+		TelemetryHub.consumed(player, itemId)
+	end,
+	cancelDraw = function(player)
+		SurvivorCorePort.cancelDraw(player, "healing")
+	end,
+	watch = function(player, character, onHealth, onCancel)
+		local connections = {
+			character:FindFirstChildOfClass("Humanoid").HealthChanged:Connect(onHealth),
+			character:GetAttributeChangedSignal("EldoriaBlocking"):Connect(function()
+				if character:GetAttribute("EldoriaBlocking") == true then
+					onCancel("block")
+				end
+			end),
+			player.CharacterRemoving:Connect(function()
+				onCancel("respawn")
+			end),
+		}
+		return function()
+			for _, connection in ipairs(connections) do
+				connection:Disconnect()
+			end
+		end
+	end,
+	publish = function(_player, character, itemId, endsAt, seconds)
+		character:SetAttribute(HealingUse.DURATION_ATTRIBUTE, seconds)
+		character:SetAttribute(HealingUse.ENDS_ATTRIBUTE, endsAt)
+		character:SetAttribute(HealingUse.ITEM_ATTRIBUTE, itemId)
+	end,
+	publishReady = function(player, readyAt)
+		player:SetAttribute(HealingUse.READY_ATTRIBUTE, readyAt)
+	end,
+	now = os.clock,
+	serverNow = function()
+		return workspace:GetServerTimeNow()
+	end,
+	delay = function(seconds, fn)
+		local thread = task.delay(seconds, fn)
+		return function()
+			task.cancel(thread)
+		end
+	end,
+	notify = notify,
+})
+SurvivorCorePort.setItemUse(healing)
+
 Remotes.UseItemRequest.OnServerEvent:Connect(function(player, itemId)
 	local data = ItemData.Get(itemId)
 	if not data then
@@ -754,6 +918,10 @@ Remotes.UseItemRequest.OnServerEvent:Connect(function(player, itemId)
 		return
 	end
 
+	if HealingUse.isHealing(data) then
+		healing.use(player, itemId)
+		return
+	end
 	if data.Type == "Consumable" then
 		local char = player.Character
 		local humanoid = char and char:FindFirstChildOfClass("Humanoid")
@@ -867,6 +1035,7 @@ end
 
 local CreatureFactory = require(ReplicatedStorage.Eldoria.CreatureFactory)
 local warnedMissingTemplates = {} -- [templateName] = true
+local warnedEnemyStats = {} -- [enemy name] = true
 
 -- Spawn positions are authored at y = 1; the real ground is the Terrain surface below x,z.
 -- Include-only Terrain, so roofs, canopies, enemies and characters are never the ground.
@@ -935,6 +1104,7 @@ end
 
 -- Puts a weapon item into the right fist of a factory-built enemy (docs/WEAPON-ITEMS.md, Enemy weapons). Look only:
 -- no Tool, no item attribute, not pickable. On any failure the enemy keeps its built-in part weapon.
+-- Returns the swing style when the weapon hangs on the movable weapon arm, else nil.
 local function attachEnemyWeapon(model, root, config, position)
 	local body = model:FindFirstChild("Body")
 	local itemId, twoHanded = EnemyWeapons.pick(
@@ -945,8 +1115,10 @@ local function attachEnemyWeapon(model, root, config, position)
 		position.Z
 	)
 	if not body or not itemId then
-		return
+		return nil
 	end
+	local shoulder = model:FindFirstChild("WeaponArm", true) -- Motor6D Body -> right arm (CreatureFactory)
+	local arm = shoulder and shoulder.Part1
 	local holder = Instance.new("Folder")
 	holder.Name = "HeldWeapon"
 	local ok, err = pcall(function()
@@ -975,16 +1147,27 @@ local function attachEnemyWeapon(model, root, config, position)
 				part.CanTouch = false
 			end
 		end
-		-- To the animated Body, not to the invisible HumanoidRootPart.
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = body
-		weld.Part1 = handle
-		weld.Parent = handle
+		if arm then
+			-- The joint frame is the fist with the orientation of Body, so the weapon turns about the fist.
+			local wrist = Instance.new("Motor6D")
+			wrist.Name = "WeaponWrist"
+			wrist.Part0 = arm
+			wrist.Part1 = handle
+			wrist.C0 = arm.CFrame:Inverse() * fist
+			wrist.C1 = grip
+			wrist.Parent = handle
+		else
+			-- To the animated Body, not to the invisible HumanoidRootPart.
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = body
+			weld.Part1 = handle
+			weld.Parent = handle
+		end
 	end)
 	if not ok then
 		holder:Destroy()
 		warn("[Eldoria] enemy weapon " .. itemId .. " not attached: " .. tostring(err))
-		return
+		return nil
 	end
 	holder.Parent = model
 	for _, part in ipairs(model:GetChildren()) do
@@ -995,6 +1178,7 @@ local function attachEnemyWeapon(model, root, config, position)
 			part:Destroy()
 		end
 	end
+	return if arm then EnemyWeapons.swingStyle(WeaponDefs.byId[itemId].weaponType) else nil
 end
 
 local function makeEnemy(config, position)
@@ -1005,6 +1189,18 @@ local function makeEnemy(config, position)
 		return nil, false, true
 	end
 	position = Vector3.new(position.X, groundY, position.Z)
+	-- Rank and values of this spawn point (EnemyStats). From here on `config` is a copy; the archetype is shared.
+	local seed = EnemyStats.seedForPosition(math.floor(position.X), math.floor(position.Z))
+	local applied, _, statsProblem = EnemyStats.applyTo(config, seed)
+	if not applied then
+		local enemyName = tostring(config.Name)
+		if not warnedEnemyStats[enemyName] then
+			warnedEnemyStats[enemyName] = true
+			warn("[Eldoria] No enemy stats for " .. enemyName .. ": " .. tostring(statsProblem))
+		end
+		return nil
+	end
+	config = applied.config
 	-- Visuals come from the CreatureFactory (Art Direction compliant);
 	-- stats and behavior stay here, fully separate from appearance.
 	local template = VisualAssets.GetCreature(config.Template, config.Variant)
@@ -1046,14 +1242,22 @@ local function makeEnemy(config, position)
 	end
 
 	if not template then
-		attachEnemyWeapon(model, root, config, position)
+		local swingStyle = attachEnemyWeapon(model, root, config, position)
+		-- Read by the client (EldoriaCreatureAnim); nil = built-in weapon, moved by the shoulder only.
+		model:SetAttribute("WeaponSwing", swingStyle)
 	end
 
 	humanoid.MaxHealth = config.Health
 	humanoid.Health = config.Health
 	humanoid.WalkSpeed = config.WalkSpeed
+	-- No default name tag: the client nameplate (EldoriaEnemyNameplate) shows names by rank.
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 
 	model:SetAttribute("Damage", config.Damage)
+	model:SetAttribute("Defence", config.Defence) -- read by the Mobs.damage wrapper of the port
+	model:SetAttribute("Rank", applied.stats.rank)
+	model:SetAttribute("DisplayName", config.Name)
+	model:SetAttribute("Traits", table.concat(applied.stats.traits, ","))
 	model:SetAttribute("AggroRange", config.AggroRange)
 	model:SetAttribute("AttackRange", 5)
 	model:SetAttribute("Loot", config.Loot)
@@ -1086,17 +1290,6 @@ local function makeEnemy(config, position)
 	local fillCorner = Instance.new("UICorner")
 	fillCorner.CornerRadius = UDim.new(1, 0)
 	fillCorner.Parent = fill
-	local nameLabel = Instance.new("TextLabel")
-	nameLabel.AnchorPoint = Vector2.new(0.5, 1)
-	nameLabel.Position = UDim2.new(0.5, 0, 0, -4)
-	nameLabel.Size = UDim2.fromOffset(120, 14)
-	nameLabel.BackgroundTransparency = 1
-	nameLabel.Text = config.Name
-	nameLabel.TextColor3 = Color3.fromRGB(235, 228, 215)
-	nameLabel.Font = Enum.Font.GothamBold
-	nameLabel.TextSize = 12
-	nameLabel.TextStrokeTransparency = 0.5
-	nameLabel.Parent = bar
 
 	humanoid.HealthChanged:Connect(function(health)
 		fill.Size = UDim2.fromScale(math.max(health / humanoid.MaxHealth, 0), 1)
@@ -1124,6 +1317,8 @@ local function makeEnemy(config, position)
 		end
 	end)
 
+	-- The rank the server resolved, never the replicated Rank attribute. nil = no bonus, scale 1.
+	local lootRank = if rankLootOk then applied.stats.rank else nil
 	local looted = false
 	humanoid.Died:Connect(function()
 		-- Loot stays Eldoria's authority; grant it exactly once.
@@ -1131,6 +1326,10 @@ local function makeEnemy(config, position)
 			return
 		end
 		looted = true
+		-- Hold the corpse in place so the client death topple plays on a stationary root.
+		root.Anchored = true
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
 		-- Grant loot to the last damager
 		local killerId = model:GetAttribute("LastDamagerUserId")
 		local killer = killerId and Players:GetPlayerByUserId(killerId)
@@ -1142,7 +1341,8 @@ local function makeEnemy(config, position)
 				local lootId = model:GetAttribute("Loot")
 				local min = model:GetAttribute("LootMin") or 1
 				local max = model:GetAttribute("LootMax") or 1
-				local count = math.random(min, max)
+				local count = EnemyRankLoot.rollCount(min, max, math.random(), lootRank)
+				assert(count > 0, "invalid loot range")
 				local origin = root.Position
 				local placed = 0
 				if type(lootId) == "string" then
@@ -1177,9 +1377,24 @@ local function makeEnemy(config, position)
 			end
 			-- Separate weapon roll (server-only odds, WeaponLoot): same place / spill / sync / notify order as above.
 			local okWeapon, weaponErr = pcall(function()
-				local uChance = if config.Boss then 0 else math.random() -- a boss always drops its weapon
-				local weaponId =
-					WeaponLoot.rollEnemyDrop(config.Template, weaponDropRows, uChance, math.random())
+				-- a boss always drops its weapon
+				local uChance = if config.Boss
+					then 0
+					else EnemyRankLoot.scaleChanceRoll(math.random(), lootRank)
+				local uPick, uPeople = math.random(), math.random()
+				local weaponId = WeaponLoot.rollEnemyDrop(
+					config.Template,
+					weaponDropRows,
+					uChance,
+					uPick,
+					weaponRealmPeople,
+					uPeople
+				)
+				-- No weapon: a separate armor roll with its own random numbers (not the boss uChance).
+				if weaponId == nil and armorDropsOk then
+					local uArmor = EnemyRankLoot.scaleChanceRoll(math.random(), lootRank)
+					weaponId = ArmorLoot.rollEnemyDrop(config.Template, uArmor, math.random())
+				end
 				if weaponId == nil then
 					return
 				end
@@ -1829,15 +2044,15 @@ local BAG_PICKUP_INTERVAL = 0.25
 local BAG_OPEN_VIA_PROMPT = true
 local bagReadyAt = {} -- [player] = os.clock() time when the next pickup is allowed
 
--- "Empty" means nothing beyond the starter kit (at most one of each starter tool): the kit is never
--- dropped, so a respawned player would otherwise never qualify for take-all.
+-- "Empty" means nothing beyond the starter kit (at most one of each starter tool, and the bandage ration): the
+-- tools are never dropped, so a respawned player would otherwise never qualify for take-all.
 local function isInventoryEmpty(player)
 	local starters = {}
 	for _, id in ipairs(Adapter.STARTER_TOOLS) do
 		starters[id] = true
 	end
 	for id, count in pairs(SurvivorCorePort.projection(player)) do
-		if not (starters[id] and count <= 1) then
+		if not (starters[id] and count <= 1) and not HealingUse.isRation(id, count) then
 			return false
 		end
 	end
@@ -2187,6 +2402,9 @@ expeditionWorld = require(script.Parent.ExpeditionWorld).start({
 	wornCount = function(p)
 		return SurvivorCorePort.wornCount(p)
 	end,
+	wornItems = SurvivorCorePort.wornItems,
+	detachWorn = SurvivorCorePort.detachWorn,
+	equipArrived = SurvivorCorePort.equipArrived,
 	-- Loadout of an arrival: as much as fits goes into the backpack, the records with it.
 	grant = function(p, itemId, count)
 		SurvivorCorePort.stashGrant(p, itemId, count, function()
@@ -2213,9 +2431,6 @@ if placeBoot.role == "hub" then
 		isLoaded = function(p)
 			return SurvivorCorePort.isLoaded(p)
 		end,
-		wornCount = function(p)
-			return SurvivorCorePort.wornCount(p)
-		end,
 		notify = notify,
 	})
 end
@@ -2225,6 +2440,9 @@ end
 local hubTransit = if placeBoot.role == "hub" then require(script.Parent.TransitWorld).get() else nil
 SurvivorCorePort.setGrantGate(function(p)
 	return not expeditionWorld.isLeaving(p) and not (hubTransit and hubTransit.isTravelling(p))
+end)
+healing.setAwayCheck(function(p)
+	return expeditionWorld.isLeaving(p) or (hubTransit ~= nil and hubTransit.isTravelling(p))
 end)
 if expeditionWorld.enabled then
 	script.Destroying:Connect(function()
@@ -2267,6 +2485,17 @@ if
 then
 	warn("[Eldoria] equipment unavailable: equip and unequip will answer 'unavailable'.")
 end
+-- Equipment that left for a journey or came back from one: the projection does not show it, so the snapshot is
+-- forced. `limbo` is normally empty.
+SurvivorCorePort.setEquipmentMoved(function(p, limbo)
+	if next(limbo) ~= nil then
+		queueOrSpill(p, limbo, nil, nil)
+	end
+	if inventories[p] then
+		inventories[p] = SurvivorCorePort.projection(p)
+		syncInventory(p, true)
+	end
+end)
 
 local inventoryCommands = InventoryCommands.new({
 	protocol = InventoryProtocol,
@@ -2362,6 +2591,17 @@ end)
 commandRemote.Parent = ReplicatedStorage
 inventoryCommandRemote = commandRemote
 
+-- Weapon condition: server -> owner only, no OnServerEvent. A second remote keeps the InventoryCommand snapshot as is.
+do
+	local remote = Instance.new("RemoteEvent")
+	remote.Name = "WeaponCondition"
+	remote.Parent = ReplicatedStorage
+	weaponConditionRemote = remote
+	for player in pairs(inventories) do -- loaded before the remote existed
+		markWeaponConditions(player)
+	end
+end
+
 -- S2b-2c backstop for the reverse two-handed rule: a client can equip a Backpack Tool itself, so a
 -- Tool with an ItemId that enters the character while the rule forbids it is unequipped again.
 -- Event-driven (ChildAdded), no polling; the reparent is deferred (never inside ChildAdded).
@@ -2452,9 +2692,12 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	inventories[player] = nil
 	SurvivorCorePort.forget(player)
+	healing.leave(player)
 	if weaponStore then
 		weaponStore.releasePlayer(player)
 	end
+	cancelWeaponConditionTask(player)
+	weaponConditions.release(player)
 	inventoryCommands.forget(player)
 	lastPushedRev[player] = nil
 	chestOpened[player.UserId] = nil

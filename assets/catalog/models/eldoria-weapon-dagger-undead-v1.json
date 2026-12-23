@@ -1,0 +1,14 @@
+{
+  "id": "eldoria-weapon-dagger-undead-v1",
+  "summary": "Undead grave dagger",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "dagger",
+    "undead"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "U04",
+  "unmergedBranch": "claude/model-dagger-8f252a"
+}

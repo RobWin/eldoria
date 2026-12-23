@@ -17,12 +17,14 @@ export type Camp = {
 	spawns: { Spot }, -- enemy places; the first one is the boss's in a boss camp
 }
 export type Extraction = { x: number, y: number, z: number, authored: boolean, instance: any? }
+export type Bounds = { minX: number, maxX: number, minZ: number, maxZ: number }
 export type Input = {
 	containers: { Spot },
 	starts: { Spot },
 	camps: { any }, -- Spot plus boss: boolean?
 	extraction: { Spot },
 	fallbackStarts: { Spot }?, -- SpawnZone centres, used when no start can be computed
+	bounds: Bounds?, -- the 2D map; computed extraction points stay inside it
 }
 export type Probes = {
 	terrainAt: (x: number, z: number) -> number?, -- nil without terrain or on water
@@ -52,6 +54,7 @@ RealmPlan.EXTRACT_MAX = 2500 -- about 2.5 minutes
 RealmPlan.EXTRACT_PER_START = 2
 RealmPlan.EXTRACT_CLEARANCE = 150
 RealmPlan.EXTRACT_SPACING = 500
+RealmPlan.EXTRACT_MAP_MARGIN = 100 -- to the edge of the 2D map, so the marker can be seen
 
 local START_RINGS = { 300, 450 }
 local EXTRACT_RINGS = { 1500, 1250, 1800, 2200 }
@@ -272,11 +275,23 @@ local function chooseCamps(starts: { Spot }, sites: { Camp }): { Camp }
 	return out
 end
 
+local function onMap(x: number, z: number, bounds: Bounds?): boolean
+	if bounds == nil then
+		return true
+	end
+	local margin = RealmPlan.EXTRACT_MAP_MARGIN
+	return x >= bounds.minX + margin
+		and x <= bounds.maxX - margin
+		and z >= bounds.minZ + margin
+		and z <= bounds.maxZ - margin
+end
+
 local function addExtraction(
 	starts: { Spot },
 	camps: { Camp },
 	containers: { Spot },
 	points: { Extraction },
+	bounds: Bounds?,
 	probes: Probes
 )
 	local function reachable(start: Spot): number
@@ -304,7 +319,8 @@ local function addExtraction(
 				local x, z = onRing(start, radius, (number + step * 5) % 16, 16)
 				local at = { x = x, z = z }
 				if
-					nearestDistance(at, camps) >= RealmPlan.EXTRACT_CLEARANCE
+					onMap(x, z, bounds)
+					and nearestDistance(at, camps) >= RealmPlan.EXTRACT_CLEARANCE
 					and nearestDistance(at, containers) >= RealmPlan.CONTAINER_RADIUS
 					and nearestDistance(at, starts) >= RealmPlan.EXTRACT_MIN / 2
 					and nearestDistance(at, points) >= RealmPlan.EXTRACT_SPACING
@@ -440,7 +456,7 @@ function RealmPlan.build(input: Input, probes: Probes): Plan
 			{ x = marker.x, y = marker.y, z = marker.z, authored = true, instance = marker.instance }
 		)
 	end
-	addExtraction(starts, camps, containers, extraction, probes)
+	addExtraction(starts, camps, containers, extraction, input.bounds, probes)
 
 	local plan: Plan = { starts = starts, camps = camps, extraction = extraction, problems = {} }
 	plan.problems = findProblems(plan, input, computed, probes)

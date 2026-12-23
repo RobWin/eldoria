@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-e08",
+  "summary": "Elven hatchet: light crescent head, carved pale haft (claimed by hammer session; no spec on any local ref)",
+  "category": "weapon",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "axe",
+    "elf"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "E08"
+  }
+}

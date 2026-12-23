@@ -12,7 +12,8 @@ real SurvivorCore: first at commit 405e866 (with a patch), then a fresh re-run o
 (6e2f5e3 = 31c2326, unpatched) on 2026-12-20 (see Studio verification and Integration scenario); those runs
 covered the placeholder-track path, not the procedural driver. The strict buffered-gap assertion was removed after
 the re-run and that change is not re-run. The buffered gap margin (about 32 ms to the 0.6 s cooldown) is an open
-risk with unknown cause.
+risk with unknown cause. It was measured with 0.6 s weapons only; per-weapon cooldowns keep the same nominal 50 ms on
+top of each weapon's own cooldown (Lune, all 52 rows), so it should be no smaller for them: UNVERIFIED in Studio.
 
 Merge provenance: ideas from the other session's branch `feat/melee-swing-pose` (the -50 deg prototype
 `Tool.Grip`, the StoneAxe Blade weld fix and the procedural runtime swing idea) were merged into this branch; that
@@ -41,7 +42,7 @@ Magic staff (cast gesture, held stance): scope and open decisions in [CASTING-AN
 - `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; takes the character's shared writer
   (`CharacterJointWriter.forCharacter`) and injects it into `MeleeAnimator.new` (otherwise unchanged).
 - `ItemData.weaponType` (`sword` or `axe`) selects the config; pickaxe, staff and others have none and keep `toolslash`.
-  `MeleeAnimations`, `MeleePoseData` and `WeaponGrips` also define `hammer`, `spear` and `dagger`, and 52 placeholder items (swords and axes included; the two-handed SwordOrcSlab, AxeOrcWar and AxeDwarfBearded use the one-handed sword/axe pose, clearance UNVERIFIED) now carry them (`WeaponDefs`, docs/WEAPON-ITEMS.md; prototype builds until a mesh id exists; see Warhammer, Spear and Dagger below).
+  `MeleeAnimations`, `MeleePoseData` and `WeaponGrips` also define `hammer`, `spear` and `dagger`, and 52 placeholder items (swords and axes included; items with `twoHanded` play the variants `axe2h`, `hammer2h`, `spear2h`, `sword2h`, see Two-handed variants) now carry them (`WeaponDefs`, docs/WEAPON-ITEMS.md; prototype builds until a mesh id exists; see Warhammer, Spear and Dagger below).
 
 ## Procedural driver (runtime default)
 
@@ -285,7 +286,7 @@ Presentation-only weapon type `hammer` (warhammer / mace, dwarven, heavy crushin
 Server damage code, `ItemData`, icons, loot and prices are unchanged; `hitDelay` stays the single send authority.
 
 - Config (`MeleeAnimations.weapons.hammer`): 2 procedural steps, `hitDelay` 0.15 / 0.15, `duration` 0.58 / 0.58
-  (below the 0.6 s cooldown), `resetAfter` 1.3. Grip (`WeaponGrips.byType.hammer`): -70 deg, `gripPosZ` 0.55 as the
+  (below the 0.95 s cooldown), `resetAfter` 1.3. Grip (`WeaponGrips.byType.hammer`): -70 deg, `gripPosZ` 0.55 as the
   axe (unchanged rule; the offline check below keeps the assumed butt 0.3 behind the hand and clear of the body).
 - `hitDelay` stays 0.15 (the tests limit every step to <= 0.15), so the wind-up is as short as the axe's
   (0.09 s, strike 0.06 s). The weight comes from the pose data instead: a deeper wind-up (torso counter-rotation
@@ -359,6 +360,42 @@ NOT verified: any Studio run or screenshot; visual look, real spear model, mesh,
 `makeToolInstance` branch); arm box sizes (default R15 widths assumed, unmeasured); lower legs and feet are not
 modelled; the left hand never holds the shaft; the head tip against the ground only through the model ground plane;
 whether pitch -20 looks right with a real model; swing speed and feel.
+
+## Two-handed variants (#184 T10, presentation data only, offline FK evidence)
+
+The seven `hands = 2` rows (AxeDwarfBearded, AxeOrcWar, HammerDwarfGreathammer, HammerOrcMaul, HammerUndeadGravemaul,
+SpearHalberd, SwordOrcSlab) play their own pose sets with the left hand on the haft. `EldoriaCombat` passes
+`item.twoHanded` to `MeleeAnimations.typeFor`, which maps the base type through `twoHandedType` (an item alias wins; bows,
+daggers and items without a weaponType are unchanged). Step count, hitDelay, duration, markers and `resetAfter` equal the
+base type (tested), so the send time and the server are untouched. The Tool grip stays `WeaponGrips.byType[base]`.
+
+- **Left hand:** no runtime IK. The left arm is baked so that the fingers sit on the weapon axis 0.8 (axe2h, hammer2h) or
+  1.1 (spear2h) studs ahead of the right fist, or 0.5 behind it (sword2h). The offsets fit the prototype and the mesh
+  length of every row. With the left hand ahead, the torso stays turned about 45 deg to the right in the strike.
+- **Data:** 10 close Linear keys from wind-up to TrailOff, every key lists every part; generated once by an offline solver
+  that is not in the repository. Changing the torso or right arm alone takes the haft away from the left hand.
+- **Model results** (`tests/shared/WeaponGripCases.luau`, TWO-HANDED BLOCK; ground, body and head cover start to End):
+
+| Step | Left hand off the haft (max, limit 0.25) | Lowest point above ground (min 0.72) | To torso/thighs, to head (min 0.42) | Roll per frame (limit 45) | Contact elevation / azimuth (+ = left) |
+| --- | --- | --- | --- | --- | --- |
+| axe2h_1 | 0.02 | 1.39 | 0.47 / 0.46 | 9.9 | -7.6 / 14.7 |
+| axe2h_2 | 0.03 | 1.78 | 0.47 / 0.53 | 27.4 | 9.8 / 16.5 |
+| hammer2h_1 | 0.03 | 1.53 | 0.48 / 0.48 | 6.7 | -11.9 / 14.8 |
+| hammer2h_2 | 0.03 | 2.20 | 0.49 / 0.54 | 36.8 | 4.9 / 16.3 |
+| spear2h_1 | 0.01 | 2.49 | 0.49 / 0.65 | 6.9 | 4.7 / 7.0 |
+| spear2h_2 | 0.00 | 2.55 | 0.50 / 0.70 | 5.5 | 5.7 / 6.8 |
+| spear2h_3 | 0.01 | 2.41 | 0.49 / 0.72 | 14.0 | 4.5 / 13.2 |
+| sword2h_1 | 0.02 | 1.82 | 0.44 / 0.58 | 14.0 | 12.2 / 6.4 |
+| sword2h_2 | 0.06 | 1.77 | 0.43 / 0.49 | 34.8 | 13.1 / -4.4 |
+| sword2h_3 | 0.00 | 1.31 | 0.43 / 0.50 | 21.3 | -5.8 / -5.6 |
+
+- **Body margin:** the limit is E = 0.42 (the largest known model error), not 0.2 + E as for the one-handed steps: with
+  both hands on the haft the arms cannot hold the butt further out.
+- **Known overlap:** the left forearm (0.7 wide core) lies up to 0.09 .. 0.32 inside the torso or head box of the model
+  (frozen in the test).
+- **NOT verified:** any Studio run; the look and feel; avatars with other proportions than the approximated R15 rig (the
+  left hand is then off by the difference); the left hand rests at the side between swings, so it lets go of the haft
+  after TrailOff and grips again in the next wind-up; where the mesh axe heads start (WeaponDefs has no such number).
 
 ## Character joint writer (#68 PR2a, behaviour-preserving extraction)
 
@@ -485,12 +522,16 @@ agree.
 
 ## Cooldown rules
 
-The server drops a swing silently when it arrives less than 0.6 s after the previous accepted one (no
-`CombatResult`). `MeleeCombo` therefore gates on SEND time: a swing is sendable only when
-`sendAt >= lastSendAt + 0.6 + 0.05`. A step with a shorter `hitDelay` than the previous one cannot undercut
+The server drops a swing silently when it arrives earlier than the previous accepted one plus the cooldown of the
+weapon that swung THEN (no `CombatResult`); the weapon held now does not matter. Cooldowns: dagger 0.45 s, sword 0.6,
+axe 0.7, spear 0.85, hammer 0.95, tools without their own value 0.6 (docs/WEAPON-ITEMS.md). `MeleeCombo` therefore
+gates on SEND time and stores the earliest next send at the send itself: `readyAt = sendAt + cooldown + 0.05` with the
+item's `weaponCooldown`. After a hammer swing a dagger waits for the hammer. A step with a shorter `hitDelay` than the previous one cannot undercut
 this. A click up to 0.40 s early is buffered and fires when ready; further early clicks are ignored; unequip,
 death or character removal cancels the buffer and a pending send. The combo advances only on accepted swings
-and restarts after `resetAfter` (1.2 s sword, axe and spear, 1.3 s hammer) idle. A track longer than `min(duration, 0.6)` is sped up so it never
+and restarts after `resetAfter` (1.2 s sword, axe, spear and dagger, 1.3 s hammer) idle. That time counts from the last
+swing start, so slow weapons have a short combo window once they are ready: about 0.3 s for the hammer (ready after
+1.0 s) and the spear (0.9 s of 1.2 s). A track longer than `min(duration, cooldown)` is sped up so it never
 outlasts the cooldown (`MeleeCombo.playbackSpeed`; track length is used only once loaded, else `duration`).
 
 ## Authoring
@@ -498,7 +539,7 @@ outlasts the cooldown (`MeleeCombo.playbackSpeed`; track length is used only onc
 - R15 rig, priority `Action`, not looped. Names: `sword_1..3`, `axe_1..2`, `hammer_1..2`, `spear_1..3`, `dagger_1..3` (builder output).
 - Markers: `TrailOn` at the start of the strike, `Hit` at contact (== `hitDelay`), `TrailOff` at the end of
   the follow-through, `End` at the last keyframe; each at a keyframe time.
-- Length at most the step `duration` (0.5/0.5/0.55 sword, 0.55/0.55 axe, 0.58/0.58 hammer, 0.40/0.40/0.45 dagger) and below 0.6 s (server cooldown).
+- Length at most the step `duration` (0.5/0.5/0.55 sword, 0.55/0.55 axe, 0.58/0.58 hammer, 0.40/0.40/0.45 dagger), below 0.6 s and at most the cooldown of the weapon (0.45 s dagger; tested over all rows).
 - Poses are authored as data in `src/shared/Eldoria/MeleePoseData.luau` (joint-local Motor6D.Transform
   relative to rest, Euler order YXZ, degrees and studs; conventions and tuning notes at the top of the file).
   Each swing: neutral ready pose at 0, wind-up 0.06-0.09 s (`TrailOn`), strike 0.04-0.06 s ending at `Hit`,
@@ -767,9 +808,9 @@ Added: `WeaponGrips.byType.dagger`, `MeleePoseData.animations.dagger` (3 steps) 
      y -0.10, z -0.40, UpperTorso rx -20), overshoot 86/5/-50, settle 70/20/-40.
 - First segments are CubicV2 Out; the largest hand delta (70 deg in 0.06/0.07 s) stays inside the pop-guard bound
   (72 / 84 deg); all later segments are far below their bounds.
-- Cadence: the server cooldown 0.6 s and `MeleeCombo` (`sendAt >= lastSendAt + 0.6 + 0.05`) set the cadence, not the
-  short animation: about 0.65 s between sends. The 0.40-0.45 s swing is over well before the next send is
-  allowed, so the arm rests in the ready hold between swings (the animation is not the limiting factor).
+- Cadence: the 0.45 s dagger cooldown and `MeleeCombo` (`readyAt = sendAt + 0.45 + 0.05`) set the cadence: 0.50 s
+  between sends. The 0.40-0.45 s swings fit unscaled, with 0.07 to 0.10 s left before the next one can start, so there is
+  hardly a ready hold between fast swings (the 0.08 s fade-out after `dagger_3` is cut slightly short). How this looks is UNVERIFIED in Studio.
 - Offline FK (`tests/shared/WeaponGripCases.luau`, assumed 0.9-stud blade, tip at part-local -Z, hand grip at the
   Handle origin): at each Hit marker the blade is 16.6 / 18.5 / 10.6 deg off forward at elevation -14 / +8 / -7 deg;
   nearest torso/head box 2.02 / 2.07 / 2.09 studs at the tip (test threshold 0.5); handle roll 4.8 / 23.4 / 4.8 deg per frame

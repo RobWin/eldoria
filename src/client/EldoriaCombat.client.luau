@@ -27,6 +27,7 @@ end
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local MeleeAnimations = require(ReplicatedStorage.Eldoria.MeleeAnimations)
 local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
+local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 -- The sibling ModuleScript may not exist yet when this script starts (load-order race seen in the
 -- integration run: "MeleeAnimator is not a valid member of PlayerScripts"). Wait for it; without
 -- it fall back to the pre-controller path (default slash, immediate send).
@@ -62,6 +63,7 @@ end
 
 local function fireSwing()
 	swingRemote:FireServer()
+	SoundHub.play("swing")
 end
 
 -- Mirror of the server's attack gate (the server decides; this only avoids a swing it would refuse).
@@ -100,13 +102,16 @@ local function wireTool(tool)
 			return -- no swing and no slash: EldoriaBow owns the input of ranged tools
 		end
 		local animator = animators[player.Character]
-		local animationType = MeleeAnimations.typeFor(item and item.weaponType, itemId)
-		if animator and animator:swing(tool, animationType) then
+		-- The same item field the server registers; nil (hand-made tools) means the shared default.
+		local cooldown = item and item.weaponCooldown
+		local animationType =
+			MeleeAnimations.typeFor(item and item.weaponType, itemId, item and item.twoHanded)
+		if animator and animator:swing(tool, animationType, cooldown) then
 			return
 		end
 		playDefaultSlash(tool)
 		if animator then
-			animator:recordSend() -- server cooldown is per player across all tools
+			animator:recordSend(cooldown) -- server cooldown is per player across all tools
 		end
 		fireSwing()
 	end)

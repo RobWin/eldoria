@@ -13,6 +13,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local TeleportService = game:GetService("TeleportService")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+local EquipmentCore = require(Eldoria:WaitForChild("EquipmentCore"))
 local ItemData = require(Eldoria:WaitForChild("ItemData")) :: any
 local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
 local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
@@ -89,6 +90,10 @@ function TransitWorld.get(): any
 		end,
 		isKnownItem = function(itemId: string): boolean
 			return ItemData.Get(itemId) ~= nil
+		end,
+		fitsSlot = function(itemId: string, slot: string): boolean
+			local entry = { instanceId = "hint", itemId = itemId }
+			return (EquipmentCore.canEquip(EquipmentCore.new(), ItemData.Items, entry, slot))
 		end,
 		isValidRace = function(race: string): boolean
 			return RaceData.Get(race) ~= nil

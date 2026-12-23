@@ -72,4 +72,9 @@ function EnemyWeapons.pick(
 	return id, row.hands == 2
 end
 
+-- How the enemy moves the weapon in an attack (CreatureCue.SampleArm): spears thrust, everything else swings.
+function EnemyWeapons.swingStyle(weaponType: any): string
+	return if weaponType == "spear" then "thrust" else "swing"
+end
+
 return EnemyWeapons

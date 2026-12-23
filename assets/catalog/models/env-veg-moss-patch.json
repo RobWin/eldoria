@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-moss-patch",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "112150641702501",
+      "state": "current"
+    }
+  ]
+}

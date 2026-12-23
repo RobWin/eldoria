@@ -123,7 +123,7 @@ function Adapter.isValidId(itemId: any): boolean
 end
 
 -- Layer 2 melee constants, carried over from the former Eldoria melee handler (removed):
--- 9 studs reach, Damage attribute default 5, 0.6 s swing cooldown.
+-- 9 studs reach, Damage attribute default 5, 0.6 s swing cooldown. Defaults of tools without their own values.
 Adapter.MELEE_RANGE = 9
 Adapter.MELEE_COOLDOWN = 0.6
 Adapter.DEFAULT_TOOL_DAMAGE = 5
@@ -227,6 +227,8 @@ end
 -- the ranged weaponTypes ("bow", "crossbow"; RangedWeapon.isRanged): those are a strict bow def (weaponKind
 -- "bow", the only ranged kind Combat knows) or nil plus a reason, NEVER a melee fallback. `items`
 -- (ItemData.Items) is only needed for ranged weapons.
+-- Reach and cooldown come from the item (WeaponDefs rows, already clamped by WeaponStats); hand-made tools have none
+-- and keep MELEE_RANGE / MELEE_COOLDOWN.
 -- No toolType: ToolEquip is not booted; Eldoria's makeToolInstance keeps creating the Tool.
 function Adapter.weaponFields(def: EldoriaDef?, items: { [any]: EldoriaDef }?): (WeaponFields?, string?)
 	if type(def) ~= "table" or def.Type ~= "Tool" then
@@ -242,8 +244,10 @@ function Adapter.weaponFields(def: EldoriaDef?, items: { [any]: EldoriaDef }?): 
 	return {
 		weaponKind = "melee",
 		weaponDamage = damage,
-		weaponRange = Adapter.MELEE_RANGE,
-		weaponCooldown = Adapter.MELEE_COOLDOWN,
+		weaponRange = if isPositive(def.weaponRange) then def.weaponRange else Adapter.MELEE_RANGE,
+		weaponCooldown = if isPositive(def.weaponCooldown)
+			then def.weaponCooldown
+			else Adapter.MELEE_COOLDOWN,
 	},
 		nil
 end
@@ -261,13 +265,14 @@ end
 --[[
 	Mobs.damage wrapper (Layer 2). SurvivorCore has no damage hook, so the port replaces Mobs.damage
 	on the shared module table with wrapDamage(raw, probe). The wrapper:
-	  1. scales the amount by the attacker's race DamageMult (scaleDamage) for Player sources only;
+	  1. scales the amount by the attacker's race DamageMult (scaleDamage) for Player sources only, then
+	     reduces it by the target's defence (every source; probe.mitigate is EquipmentCore.mitigate);
 	  2. stamps LastDamagerUserId BEFORE the raw damage call, only for a living target hit by a
 	     Player source (Eldoria's Died handler credits loot from that attribute);
 	  3. forwards model, scaled amount and source unchanged otherwise.
 	The probe abstracts the Roblox reads/writes so the logic is Lune-testable with fakes.
 	wrapDamage is idempotent: wrapping an already wrapped function returns it unchanged, so a
-	retried Port.startCombat cannot apply the multiplier twice.
+	retried Port.startCombat cannot apply the multiplier or the defence twice.
 ]]
 export type DamageProbe = {
 	-- UserId when `source` is a Player, otherwise nil.
@@ -278,6 +283,10 @@ export type DamageProbe = {
 	isAlive: (model: any) -> boolean,
 	-- Writes LastDamagerUserId on the target model.
 	stamp: (model: any, userId: number) -> (),
+	-- The target's Defence attribute in armor points (any value; mitigate validates it).
+	defence: (model: any) -> any,
+	-- Damage left after that many armor points.
+	mitigate: (damage: number, defence: any) -> number,
 }
 
 local wrappedDamage: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
@@ -289,11 +298,12 @@ end
 -- Pure decision for one hit: returns the amount to forward and the UserId to stamp (or nil).
 function Adapter.resolveHit(model: any, amount: number, source: any, probe: DamageProbe): (number, number?)
 	local userId = probe.playerUserId(source)
-	if userId == nil then
-		return amount, nil
+	local stampId = nil
+	if userId ~= nil then
+		stampId = if probe.isAlive(model) then userId else nil
+		amount = Adapter.scaleDamage(amount, probe.damageMult(source))
 	end
-	local stampId = if probe.isAlive(model) then userId else nil
-	return Adapter.scaleDamage(amount, probe.damageMult(source)), stampId
+	return probe.mitigate(amount, probe.defence(model)), stampId
 end
 
 function Adapter.wrapDamage(rawDamage: any, probe: DamageProbe): any

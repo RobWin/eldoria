@@ -218,10 +218,11 @@ local cases: { Case } = {
 			end
 			-- G3b-2B: one of the remotes is the ONE InventoryCommand RemoteEvent in EldoriaServer. WeatherChanged was
 			-- removed with the weather state attributes; #2 added the one creation helper in EldoriaSettlement;
-			-- the realm exit added its one intent remote in ExpeditionWorld (it grants nothing).
+			-- the realm exit added its one intent remote in ExpeditionWorld (it grants nothing). WeaponCondition in
+			-- EldoriaServer only sends display data to the owner.
 			check(
-				remotes == 5,
-				"remote creation count is 5 (3 + settlement helper + realm exit), got " .. remotes
+				remotes == 6,
+				"remote creation count is 6 (4 + settlement helper + realm exit), got " .. remotes
 			)
 			for _, path in ipairs({ PICKUPS, CHESTS }) do
 				local text = s.read(path)
