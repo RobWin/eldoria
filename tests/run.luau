@@ -2165,6 +2165,41 @@ for _, case in ipairs(require("./shared/EnemyWeaponsCases")) do
 	})
 end
 
+-- Weapon arm swing: the pure curve, and the real factory and attachment code on Lune's Roblox Instances.
+local armSwingSubject = {
+	cue = creatureCue,
+	factory = luau.load(fs.readFile("src/shared/Eldoria/CreatureFactory.luau"), {
+		debugName = "CreatureFactory",
+		environment = {
+			Instance = roblox.Instance,
+			Vector3 = roblox.Vector3,
+			CFrame = roblox.CFrame,
+			Color3 = roblox.Color3,
+			Enum = roblox.Enum,
+			NumberRange = roblox.NumberRange,
+			NumberSequence = roblox.NumberSequence,
+			NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
+			ColorSequence = roblox.ColorSequence,
+		},
+		injectGlobals = true,
+	})(),
+	weapons = loadPure("src/server/EnemyWeapons.luau", "EnemyWeapons"),
+	defs = weaponDefs,
+	grips = loadPure("src/shared/Eldoria/WeaponGrips.luau", "WeaponGrips"),
+	roblox = roblox,
+	read = fs.readFile,
+	load = function(source: string, environment: any): any
+		return luau.load(source, {
+			debugName = "attachEnemyWeapon",
+			environment = environment,
+			injectGlobals = true,
+		})()
+	end,
+}
+for _, case in ipairs(require("./shared/EnemyArmSwingCases")) do
+	table.insert(suites, { case = case, subject = armSwingSubject })
+end
+
 -- Session-only weapon instances: pure rolls and store over the real rows, plus the damage hook in the real Combat.
 local weaponInstances = loadPure("src/server/WeaponInstances.luau", "WeaponInstances")
 for _, case in ipairs(require("./shared/WeaponInstancesCases")) do
