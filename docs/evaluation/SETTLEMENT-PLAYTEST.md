@@ -14,14 +14,15 @@ Es wird nichts gespeichert. Truheninhalt und Werkbankstufe gelten nur, solange d
 **Voraussetzungen und bekannte Effekte:**
 
 - Das Profil muss laden. In einem veröffentlichten Cloud-Place ohne Studio-API-Zugriff schlägt `GetAsync` fehl, der Ladezustand wird `Failed` und jede Aktion meldet "not loaded". Eine lokale, unveröffentlichte Datei verwenden oder den API-Zugriff aktivieren.
-- `E` öffnet auch das Inventar. An der Truhe können daher beide Fenster gleichzeitig aufgehen (wie bei den bestehenden Truhen).
+- An der Truhe nimmt der Prompt die Taste `E` an sich. Abseits der Truhe öffnet `E` das Inventar, auch bei noch offenem Truhenfenster; das Truhenfenster schließt sich dann.
+- Ist das Inventar schon offen, wenn die Truhe geöffnet wird, bleibt das Truhenfenster offen und überlappt das Inventar.
 
 ## Schritte
 
 | # | Schritt | Erwartetes Ergebnis | Ergebnis |
 | --- | --- | --- | --- |
 | 1 | Output prüfen | `[Eldoria] Settlement chest online at ...`, keine roten Fehler. Ohne `GreenvalePOIs` erscheint die Zeile erst nach etwa 10 Sekunden | |
-| 2 | Truhe suchen: neben `GreenvalePOIs.HomeBase.StashChest`, sonst neben einer SpawnLocation, sonst bei (0, 10, 0) | Eine Holztruhe `SettlementChest` steht sichtbar und erreichbar auf dem Boden | |
+| 2 | Truhe suchen: am Teil mit dem Tag `SettlementChestAnchor`, sonst neben `GreenvalePOIs.HomeBase.StashChest`, sonst neben einer SpawnLocation, sonst bei (0, 10, 0) | Eine Holztruhe `SettlementChest` steht sichtbar und erreichbar auf dem Boden | |
 | 3 | Mindestens 25 Wood und 15 Stone sammeln | Die Materialien stehen im normalen Inventar | |
 | 4 | An der Truhe den Prompt "Open" halten | Das Panel "Settlement Chest" öffnet sich mit dem Hinweis "Testmodus: wird nicht gespeichert", Truhe 0/20, Werkbank 1/3 | |
 | 5 | Menge 10 wählen, bei Wood "Store" drücken | Wood im Inventar -10, in der Truhe +10, Meldung "Stored in the chest." | |
@@ -29,8 +30,8 @@ Es wird nichts gespeichert. Truheninhalt und Werkbankstufe gelten nur, solange d
 | 7 | Einen Gegenstand außerhalb der Testliste suchen, zum Beispiel Wolf Pelt | Er erscheint nicht unter "Inventory (can be stored)" | |
 | 8 | Etwas einlagern, das Inventar füllen, dann entnehmen | Meldung "Inventory full. Nothing was taken.", Truheninhalt unverändert | |
 | 9 | Mit mindestens 20 Wood und 10 Stone **im Inventar** "Upgrade" drücken | Genau 20 Wood und 10 Stone weniger, Werkbank 2/3, neue Kosten: 30 Stone und 10 Glowfern | |
-| 10 | Ohne genug Material erneut "Upgrade" drücken | "You lack the materials for that.", nichts wird abgezogen | |
-| 11 | Panel offen lassen, mehr als 14 Studs weggehen, "Take" drücken | "You are too far away from the chest.", nichts ändert sich | |
+| 10 | Ohne genug Material das Panel ansehen und "Upgrade" drücken | Der Knopf ist ausgegraut und reagiert nicht, nichts wird abgezogen | |
+| 11 | Panel offen lassen und mehr als 14 Studs weggehen | Das Panel schließt sich von selbst, nichts ändert sich | |
 | 12 | Etwas einlagern und sterben | Das Panel schließt sich. Das Inventar fällt wie bisher in einen Beutel; Truheninhalt und Werkbankstufe bleiben nach dem Respawn erhalten | |
 | 13 | Play beenden und neu starten (entspricht einem Rejoin) | Truhe leer, Werkbank wieder 1/3. Eingelagerte Gegenstände sind verloren; das ist in diesem Testmodus so gewollt | |
 | 14 | Im Device Emulator (Telefon) die Schritte 4 bis 6 wiederholen | Panel passt auf den Bildschirm, Knöpfe reagieren auf Tippen | |
@@ -40,7 +41,7 @@ Bei Abweichungen den Output-Auszug, die Schrittnummer und die Mengen vorher und 
 
 ## Abweichung von den Anforderungen
 
-Eigentlich darf nur gesicherte Beute eingelagert werden. Da es noch keinen Extraktionsablauf gibt, gelten Wood, Stone, Herb (Anzeigename Glowfern), IronOre, Moonpetal und Glowcap als gesichert, und zwar **nur in Studio** (`STUDIO_TEST_SECURED_ITEMS` in `SettlementSession.luau`). Auf einem veröffentlichten Server wird jedes Einlagern abgelehnt.
+Eigentlich darf nur gesicherte Beute eingelagert werden. Da es noch keinen Extraktionsablauf gibt, gelten Wood, Stone, Herb (Anzeigename Glowfern), IronOre, Moonpetal und Glowcap als gesichert, und zwar **nur in Studio** (`STUDIO_TEST_SECURED_ITEMS` in `SettlementSession.luau`). Auf einem veröffentlichten Server wird jedes Einlagern abgelehnt. Ausnahme ist der Hub-Place (`PlaceConfig`, Rolle `hub`): dort nimmt die Truhe jeden Gegenstand außer den Starterwerkzeugen an, und der Inhalt reist mit dem Spieler in ein Reich und zurück ([ADR 0024](../adr/0024-temporary-transit-store-between-places.md)).
 
 ## Nicht abgedeckt
 

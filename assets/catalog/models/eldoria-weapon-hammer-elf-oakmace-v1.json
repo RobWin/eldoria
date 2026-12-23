@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-hammer-elf-oakmace-v1",
+  "summary": "Elf oak mace",
+  "category": "weapon",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "hammer",
+    "elf"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "E11",
+  "unmergedBranch": "claude/model-hammer-a63811"
+}

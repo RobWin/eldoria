@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-spear-halberd-v1",
+  "summary": "Dwarf halberd",
+  "category": "weapon",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "spear",
+    "dwarf"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "D13",
+  "unmergedBranch": "claude/model-spear-68757f"
+}

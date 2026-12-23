@@ -226,6 +226,18 @@ function EquipmentView.isEquippable(stack: any, defs: any): boolean
 	return def ~= nil and def.Type == "Armor" and type(def.equipSlot) == "string" and def.equipSlot ~= ""
 end
 
+-- An item the grid offers to use: Consumables only (Tools are equipped through the hotbar, not used here).
+function EquipmentView.isUsable(itemId: any, defs: any): boolean
+	local def = defOf(defs, itemId)
+	return def ~= nil and def.Type == "Consumable"
+end
+
+-- An item the grid offers to take in hand (the server wields it through the hotbar).
+function EquipmentView.isHoldable(itemId: any, defs: any): boolean
+	local def = defOf(defs, itemId)
+	return def ~= nil and def.Type == "Tool"
+end
+
 -- Commands (shape of InventoryProtocol equip / unequip). nil when anything is unusable.
 function EquipmentView.equipCmd(model: any, stack: any, slot: any): { [string]: any }?
 	if type(model) ~= "table" or not revOk(model.rev) then

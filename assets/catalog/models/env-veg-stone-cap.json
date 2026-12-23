@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-stone-cap",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "115648804205821",
+      "state": "current"
+    }
+  ]
+}

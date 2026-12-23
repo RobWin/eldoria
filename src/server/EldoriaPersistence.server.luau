@@ -14,6 +14,9 @@
 	player on live servers; in Studio the session continues without saves, and without the saved
 	race only when the race bridge did not fire. Bridge fires are fire-and-forget, so Ready never
 	claims the data was applied. Consumers do not read the gate yet (slice 1b).
+
+	Hub and realm (ADR 0024): after a successful read and before Ready, the stash and race that travel
+	with the player are claimed through Transit; a travelled race replaces the saved one.
 ]]
 
 local Players = game:GetService("Players")
@@ -24,6 +27,11 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local RaceData = require(ReplicatedStorage.Eldoria.RaceData)
 local PlayerLoadGate = require(script.Parent.PlayerLoadGate)
+local placeBoot = require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
+
+local TransitWorld = if placeBoot.transit then require(script.Parent.TransitWorld) else nil
+-- Ready waits at most this long for the transit claim; a later answer is still delivered.
+local TRANSIT_WAIT_SECONDS = 4
 
 warn("[Eldoria] Persistence is read-only – saves are off until persistence v2 (#12).")
 
@@ -84,13 +92,15 @@ end
 -- sends inventory, race, equipped tools and the teleport to the saved position). Fail safe: a
 -- saved race is sent only with the EldoriaSetRace bridge and a valid RaceData id; otherwise
 -- HasSavedRace stays false (the client offers race selection, which grants the starter kit).
+-- A realm run always starts with the starter kit, so a realm applies no saved items; the saved
+-- position belongs to the sandbox world and is applied only there. Nothing is written either way.
 local function applyDeps(player)
 	return {
 		label = player.Name,
 		warn = warn,
-		fireInventory = sender(setInventoryBridge, player),
+		fireInventory = if placeBoot.savedInventory then sender(setInventoryBridge, player) else nil,
 		fireRace = sender(setRaceBridge, player),
-		fireEquipped = sender(equipToolBridge, player),
+		fireEquipped = if placeBoot.savedInventory then sender(equipToolBridge, player) else nil,
 		isValidRace = function(race)
 			return RaceData.Get(race) ~= nil
 		end,
@@ -117,6 +127,9 @@ local function applyDeps(player)
 			return character:WaitForChild("HumanoidRootPart", 5) ~= nil
 		end,
 		teleport = function(character, target)
+			if not placeBoot.savedPosition then
+				return
+			end
 			character:PivotTo(CFrame.new(target + Vector3.new(0, 3, 0)))
 		end,
 	}
@@ -143,6 +156,7 @@ local function onPlayerAdded(player)
 		return
 	end
 
+	local travelledRace = nil
 	local outcome = PlayerLoadGate.run(gate, userKey, ticket, {
 		schedule = function(seconds, fn)
 			task.delay(seconds, fn)
@@ -167,8 +181,15 @@ local function onPlayerAdded(player)
 			player:SetAttribute("EldoriaCanSave", canSave)
 			player:SetAttribute("EldoriaLoadState", state)
 		end,
+		settle = if TransitWorld
+			then function()
+				local arrival = TransitWorld.get()
+					.arrive(player, TransitWorld.joinNonce(player), TRANSIT_WAIT_SECONDS)
+				travelledRace = arrival.race
+			end
+			else nil,
 		apply = function(data)
-			return PlayerLoadGate.applyLoadedProfile(data, applyDeps(player))
+			return PlayerLoadGate.applyLoadedProfile(data, applyDeps(player), travelledRace)
 		end,
 		noSavedData = function()
 			player:SetAttribute("HasSavedRace", false)

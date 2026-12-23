@@ -29,7 +29,7 @@ local cases: { Case } = {
 			for id in pairs(s.icons.specs) do
 				assert(s.items[id] ~= nil, "icon for unknown item " .. id)
 			end
-			assert(count(s.icons.specs) == 90, "expected 90 icon specs, got " .. count(s.icons.specs))
+			assert(count(s.icons.specs) == 97, "expected 97 icon specs, got " .. count(s.icons.specs))
 		end,
 	},
 	{
@@ -555,7 +555,7 @@ local cases: { Case } = {
 					for _, touch in ipairs({ false, true }) do
 						for _, n in ipairs({ 1, 6 }) do
 							local blocks = l.hud(viewW, n, touch, survival).blocks
-							local names = { "buttons", "needs", "stamina", "hotbar", "nameLabel" }
+							local names = { "buttons", "needs", "stamina", "health", "hotbar", "nameLabel" }
 							for i = 1, #names do
 								for j = i + 1, #names do
 									local x, y = blocks[names[i]], blocks[names[j]]

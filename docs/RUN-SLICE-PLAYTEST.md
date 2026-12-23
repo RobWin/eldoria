@@ -15,6 +15,8 @@ Status: **prepared, NOT yet run.** Nothing in this document is evidence. It tell
 3. Compare `ReplicatedStorage.Eldoria.ExpeditionConfig`, `ServerScriptService` `RunController`, `ExpeditionWorld`, `ExpeditionStash` and the client `EldoriaExpedition` with the commit (sizes and a few lines).
 4. In the Studio command bar, in Edit mode, run `tools/studio/run-slice-setup.luau`. It sets the flag on (scratch copy only) and creates `ExpeditionStart` (blue) and `ExpeditionExtract` (green) near the spawn.
 
+The scratch place is a sandbox: in Studio every join also gets the bow test kit ([RANGED-ANIMATION.md](RANGED-ANIMATION.md) section 9), and a start is refused until it is dropped too.
+
 ## Checks, one client (Play)
 
 Record screenshots and the exact output lines. Mark each as PASS, FAIL or NOT RUN.
@@ -47,8 +49,102 @@ Needed for any claim about concurrency; a single client cannot close #3.
 
 - A pass means: the listed behaviour was observed once in this scratch place at this commit.
 - It does not mean: durable, saved, exactly-once across servers or restarts, crash recovery (#12), or anything about the live game.
-- Item loss paths that are known limits: worn equipment is not extracted, the stash has no withdrawal and is lost on leave, a fresh player must drop the join-default items before a start.
+- Item loss paths that are known limits: the stash has no withdrawal (worn equipment goes into it at extraction, too) and is lost on leave, a fresh player must drop the join-default items before a start.
 
 ## Record
 
 Commit under test, date, Studio build, which table rows were run, screenshots, output excerpts, deviations. Update the implementation-plan comments of #1 and #3 only with what was actually observed.
+
+## Hub to Humans realm and back
+
+Status: **prepared, NOT yet run.** Nothing of this has run in Studio. The expected results come from the code. All numbers are placeholders. The rules above apply, except that this test needs the two real cloud places below.
+
+### Prerequisites
+
+- Hub place `88476492267325` and Humans realm place `75514499572181` (universe `10791440766`), both synced with Rojo from this branch. [DEVELOPMENT.md](DEVELOPMENT.md) asks for a `servePlaceIds` allowlist before live sync; `default.project.json` has none yet.
+- Both saved to the cloud. A teleport loads the cloud version of the target place, not the open Studio file, so expect to need File > Publish to Roblox. Publishing is Robert's decision. Nothing in the repo publishes. [DEPLOYMENT.md](DEPLOYMENT.md) says never to publish unfinished changes to production, so decide first that these places are not live for players.
+- The hub has `RealmGate` parts with a prompt. The Humans realm has `LootContainer`, `ExtractionPoint` (`Kind = "Free"`) and `SpawnZone` markers.
+- Experience Settings > Security > "Allow Mesh / Image APIs". Without it, published places show the map terrain only as a coarse 32 x 32 mosaic.
+- Game Settings > Security > Studio access to API services: probably needed for the profile load and MemoryStore. With it, Studio can read the universe's real DataStores (saves are OFF). Use a test account.
+
+### Bow test kit (Studio only)
+
+In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, HuntingCrossbow, 40 of each ammunition; [RANGED-ANIMATION.md](RANGED-ANIMATION.md) section 9). In the Roblox client there is no kit and no working bow, so the fallback of step 1 cannot test the bow.
+
+- The kit goes through the gate as carried gear. An arrival by teleport grants no second one: count one bow after steps 1 and 13.
+- With the kit you always have something to extract. For the "nothing to extract yet" part of step 12, drop it first.
+- Death and "Abort run" lose the kit. Stop and play again for a new one.
+
+### Steps
+
+| # | Step | Expected |
+|---|------|----------|
+| 1 | **Decide this first.** Play in the hub in Studio, choose a race at a gate, go through the Humans gate. | You arrive in the Humans realm with the chosen race. If Studio refuses ("This Studio session cannot travel between places"), does not load the realm, or you arrive without the race, stop. Fallback: publish both places as private and run steps 2 to 14 in the Roblox client. |
+| 2 | Join the hub again. | You are in the hub. No race window while you are away from every gate. |
+| 3 | Walk to a gate. | A ring lies around the nearest gate. At about 40 studs from the gate the race window opens, with the current race marked and "Keep <race>" if one is known. |
+| 4 | Choose a race. | The window closes and you get that race. It stays closed while you are in the zone. |
+| 5 | Leave the zone, enter again, choose another race. | The window opens again. The new race is applied and no parts of the old one remain. The starter kit is not granted twice. |
+| 6 | Leave, enter again, press "Keep <race>". | The window closes, the race is unchanged. |
+| 7 | Put on a shield and a piece of armor, then hold the gate prompt "Enter (solo)" for 1 s. Items may stay in the backpack. | You travel to an own Humans realm server; the backpack goes along, and the equipment is worn again in the realm (equipment panel, visible armor, the shield blocks). Without a race: "Choose your race in front of the gate first". |
+| 8 | Arrive. Note the server output. | You stand on dry terrain at one of up to 20 starts, with the chosen race, and a run starts. No enemy within 60 studs. One line `[RealmLayout] N starts, N camps (N boss), N extraction points, N problems in N s`, plus one warning per problem. Record the line and all warnings. |
+| 9 | Look at the HUD and turn the camera. | Arrow and distance to the nearest extraction point, a light beam with a disc there, and the run time (60:00). The arrow updates every 0.5 s. The arrow shows the nearest exit by straight line, so water may be in between; then use another way or report the start. |
+| 9a | Open the map with M, close it, open it with Tab. Note the server output line `[NavigationSurvey] ...` and any warning about an extraction point outside the map. | The cursor is free while the map is open. The terrain appears (parchment first if the survey is still running). Every extraction point of the run is a ring labelled "Exit" inside the map. |
+| 9b | Left click on an exit that is not the nearest one, close the map, turn the camera. In Normal mode also look at the compass. | The compass shows the waypoint dot (Normal only) and distance; the HUD arrow, distance, beam and disc now show that exit. No second beam when `EldoriaNavBeam` is on. |
+| 9c | Open the map, right click (or "Clear waypoint"), close it. | The HUD goes back to the nearest exit. |
+| 9d | Check for overlaps at the top of the screen while a notification shows: compass, notification, run panel; and the progress of "Abort run" / extraction. | Record what covers what. Notifications can cover the compass while shown; the run panel stays readable. |
+| 10 | Walk to a camp (enemies appear within 350 studs). Find a boss camp. Fight. | Up to 4 enemies per camp. A boss has an outline and a health bar (Bandit Captain, Goblin Warlord or Grave Knight) and drops a weapon when killed. A killed enemy does not come back for 600 s. |
+| 11 | Open a chest at a camp (hold 0.8 s). | A chest stands at the guarded containers. It opens even while guards live, and refills after 180 s. |
+| 12 | With at least one looted item, follow the arrow to an extraction point. Use "Extract" (hold 0.5 s) and stay within 12 studs for 5 s. | "Extracting: stay inside the zone". After 5 s "Extracted: your loot and gear come with you to the hub (not saved)". Leaving the zone cancels it. With nothing looted you get "Extraction cancelled: you have nothing to extract yet" after the 5 s; use "Abort run" to leave. |
+| 12a | Keep the equipment on for the extraction of step 12. In another run extract with nothing but worn equipment. | The extraction is accepted. Back in the hub the same pieces are worn, none of them is also in the backpack or the chest. |
+| 12b | Note the notice of a looted weapon ("Rare Dagger, damage 21, 78/102"). Right after "Extracted", open a chest, walk into a bag and take from it, and harvest. | Nothing is taken: the chest stays closed with its content, bags and nodes keep theirs. |
+| 13 | Wait. | About 4 s later you travel back to the hub. You have your race. The extracted loot is in your backpack ("Your items are in your backpack."), what does not fit is in the settlement chest with what it held before. A looted weapon is announced with the same rarity, damage and durability. |
+| 13a | Store the loot and a surplus starter tool, if you have one, in the chest. Try to store your last one. | The surplus is accepted, the last one is not offered. |
+| 14 | Go through the gate again. Collect something, press "Abort run" (key H), confirm, do not take damage. | A 10 s countdown. It cannot start within 10 s after damage, and damage cancels it. Then you return to the hub; the run loot, the worn equipment and everything carried beyond the starter kit are gone, the chest content is unchanged. |
+| 15 | Start another run, collect something, die. | A ground bag drops in the realm, the run ends, and you return to the hub with the chest content from before. The dropped items and the worn equipment do not come with you. |
+| 16 | **Second run with a looted weapon.** After 13, keep the weapon in the backpack and go through the gate again. | It is in your backpack in the realm, announced with the same rarity and damage. A run starts although you carry it. |
+| 17 | Hit enemies with it, many times, then extract. | Its durability sinks by one per landed hit (seen in the notice on return); at 25 % "badly worn", at 0 "broken" and half damage. It is never destroyed. |
+| 18 | Take a looted weapon into a run and die. | It is lost; the chest content from before the departure is unchanged. |
+| 19 | Drop a weapon in the hub and take it again. Then go through the gate and find a new one of the same kind in a chest in the realm (the hub has no loot chests). | The retaken one has its old values; the new find has its own. |
+
+### Equipment and values
+
+| # | Step | Expected |
+|---|------|----------|
+| E1 | Choose each race, open the inventory, wear nothing. | Shirt, shorts, bare lower legs and feet (the Orc shows its war kilt instead of shirt and shorts); hair and race features stay; no armor, boots, helmet, pauldrons, cloak or belt. The race preview looks the same. |
+| E2 | Loot chests and humanoid enemies, then equip an armor piece, a shield, a ring and an amulet; take each off again. | It shows on the figure (ring and amulet barely) and disappears again; the hair returns after the helmet. |
+| E3 | Select a weapon stack; press "Equip" (also right-click and double-click). | It is in the hand, also with a full hotbar; a two-handed weapon with a shield is refused. |
+| E4 | Watch the footer while selecting and deselecting armor and weapons. | Attack and Defense change preview in green or red; no overlap at 1280x720. |
+
+### Healing items
+
+Health does not refill by itself in a realm or in the sandbox (the scratch place above); in the hub it still does. Key `G` uses the best fitting healing item: the largest that does not overheal, else the smallest one held. The hint "[G] Heal" stands right of the health bar and counts the cooldown down. To use a particular item, open the inventory grid (`E`) and right-click it, or select it and press "Use" (the same works for food and water).
+
+| Item | Heals | Time | Recipe |
+|---|---|---|---|
+| Bandage | 25 % | 2 s | 1 Glowfern |
+| Healing Salve | 50 % | 3 s | 3 Glowfern |
+| Moon Salve | 100 % | 5 s | 2 Moonpetal, 1 Glowcap |
+
+| # | Step | Expected |
+|---|------|----------|
+| H1 | Enter a realm without bandages. | Three bandages in the backpack once the run has started, and a notice that names `G`. With two you get one, with three or more none. |
+| H2 | Lose some health, wait 30 s without healing. | Health stays where it is. Stamina refills while you stand. |
+| H3 | Press `G`, keep walking, hold Shift. | A bar with the item name and the time left; half walk speed, no sprint. After the time the health rises, one item is gone, "Used Bandage.". Sprint works again with Shift still held. |
+| H4 | Press `G` again at once. | "You can heal again in N s." (10 s after a completed use). |
+| H5 | Start a use and take a hit; attack; roll (`V`); raise the shield. One use each. | "Healing stopped: ..." with the reason, the item is still there, no cooldown. |
+| H6 | Draw a bow, press `G` while drawing, then release the mouse button. | The draw ends without a shot and the use continues. |
+| H7 | Press `G` at full health, and without any healing item. | "You are at full health." and "You carry no healing item." |
+| H8 | Start a use shortly before the extraction completes. | The use stops, the item is not consumed. |
+| H9 | Extract with only the starter kit and up to three bandages, then with five. | "you have nothing to extract yet"; with five, two reach the hub. The first three always stay behind, also when you brought them yourself. |
+| H10 | With the starter kit and up to three bandages, open a ground bag. | "Take all" is enabled. |
+
+### Only the realm place, opened directly
+
+This works for everything except travel: start, camps, chests, HUD, extraction and the bow test kit. There is no way back; the message says the realm was not reached through the hub and the stash is kept. No race window exists in a realm, so you may have no race and no weapon tools. For fight tests, come through the hub.
+
+### Known gaps
+
+- The Humans map extents (8000 studs from the origin) are assumed; record the `[NavigationSurvey]` line so they can be corrected.
+- Saves are off. Leaving the game or a server crash loses the chest content.
+- The layout was tested against fake terrain only. Check that starts, camps and extraction points are reachable. To move them, run `tools/studio/realm-layout-bake.luau` in the realm place in Edit mode and move the markers in `workspace.RunLayout`.
+- Record commit, date, Studio build, steps run, output lines and deviations, as in "Record" above.

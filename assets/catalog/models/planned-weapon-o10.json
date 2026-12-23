@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-o10",
+  "summary": "Skull axe: head with a skull relief",
+  "category": "weapon",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "axe",
+    "orc"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "O10"
+  }
+}

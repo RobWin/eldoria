@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-starberry-bush-a",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "86380342453646",
+      "state": "current"
+    }
+  ]
+}

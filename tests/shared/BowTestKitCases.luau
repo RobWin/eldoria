@@ -2,7 +2,7 @@
 -- Studio-only bow test kit (docs/RANGED-ANIMATION.md section 9, slice 3b): kit list, switch, grant rules on the
 -- real LoadReadiness.drive with a fake scheduler, grid fit on the real vendor Inventory and gate, source guards.
 -- Lune only: no real Player, signal or BindableFunction.
--- Subject: { kit, ranged, readiness, items, starters, grants, gate, owner, grid, newVendor, read, listAll }.
+-- Subject: { places, travel, kit, ranged, readiness, items, starters, grants, gate, owner, grid, newVendor, read, listAll }.
 type Case = { name: string, run: (any) -> () }
 
 local SCRIPT = "src/server/EldoriaBowTestKit.server.luau"
@@ -312,6 +312,120 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "bow test kit: sandbox always, hub and realm only for a join without a transit nonce",
+		run = function(s)
+			for _, row in
+				ipairs({
+					{ "sandbox", true, true },
+					{ "hub", true, false },
+					{ "realm", true, false },
+					{ "unknown", false, false },
+					{ "Hub", false, false },
+					{ "", false, false },
+					{ 1, false, false },
+				} :: { { any } })
+			do
+				local label = tostring(row[1])
+				eq(s.kit.grantsFor(row[1], nil), row[2], label .. " fresh join")
+				eq(s.kit.grantsFor(row[1], "nonce"), row[3], label .. " arrival")
+				eq(s.kit.grantsInRole(row[1]), row[2], label .. " place")
+			end
+			eq(s.kit.grantsFor(nil, nil), false, "no role, fresh join")
+			eq(s.kit.grantsFor(nil, "nonce"), false, "no role, arrival")
+			eq(s.kit.grantsInRole(nil), false, "no role")
+
+			-- The real place table: every place of the universe and any other place.
+			local places = s.places
+			local ids = { places.HUB_PLACE_ID }
+			for _, id in pairs(places.REALMS) do
+				table.insert(ids, id)
+			end
+			eq(#ids, 5, "hub and four realms")
+			for _, id in ipairs(ids) do
+				local role = places.role(id, places.UNIVERSE_ID)
+				eq(s.kit.grantsFor(role, nil), true, id .. " fresh join")
+				eq(s.kit.grantsFor(role, "nonce"), false, id .. " arrival")
+				eq(places.boot(id, places.UNIVERSE_ID).transit, true, id .. " has a nonce to read")
+			end
+			eq(places.boot(0, 0).transit, false, "the sandbox reads no nonce")
+			eq(s.kit.grantsFor(places.role(0, 0), nil), true, "unsaved Studio file")
+		end,
+	},
+	{
+		name = "bow test kit: in a Studio realm it is granted exactly when there is no way back (TravelRules)",
+		run = function(s)
+			-- Both rules ask the same question: did this player arrive through a departure?
+			for _, nonce in ipairs({ false, "nonce" } :: { any }) do
+				local joinNonce = if nonce == false then nil else nonce
+				eq(
+					s.kit.grantsFor("realm", joinNonce),
+					not s.travel.canTeleport(true, false, joinNonce),
+					"realm, nonce " .. tostring(joinNonce)
+				)
+			end
+		end,
+	},
+	{
+		name = "bow test kit guard: Studio, then role, then transit; every watch behind the nonce rule",
+		run = function(s)
+			local source = s.read(SCRIPT)
+			local studioAt = string.find(source, "BowTestKit.shouldGrant(RunService:IsStudio())", 1, true)
+			local roleAt = string.find(
+				source,
+				"local role = PlaceConfig.role(game.PlaceId, game.GameId)\n"
+					.. "if not BowTestKit.grantsInRole(role) then\n\treturn\nend\n",
+				1,
+				true
+			)
+			local transitAt = string.find(
+				source,
+				"local TransitWorld = if PlaceConfig.boot(game.PlaceId, game.GameId).transit\n"
+					.. "\tthen require(script.Parent.TransitWorld)\n\telse nil\n",
+				1,
+				true
+			)
+			local bridgeAt = string.find(source, "EldoriaGrantItem", 1, true)
+			expect(
+				studioAt
+					and roleAt
+					and transitAt
+					and bridgeAt
+					and studioAt < roleAt
+					and roleAt < transitAt
+					and transitAt < bridgeAt,
+				"Studio guard, then the role guard, then the transit and the wiring"
+			)
+			expect(
+				string.find(
+					source,
+					"local function onPlayerAdded(player)\n"
+						.. "\tlocal joinNonce = if TransitWorld then TransitWorld.joinNonce(player) else nil\n"
+						.. "\tif BowTestKit.grantsFor(role, joinNonce) then\n\t\tgranter.watch(player)\n\tend\nend\n",
+					1,
+					true
+				),
+				"the nonce rule decides per player"
+			)
+			local _, watches = string.gsub(source, "granter%.watch", "")
+			eq(watches, 1, "no other way to a watch")
+			-- Transit stays with its owners: nothing but joinNonce, and no run, realm or gate module.
+			for member in string.gmatch(source, "TransitWorld[%.:]([%w_]+)") do
+				eq(member, "joinNonce", "TransitWorld member")
+			end
+			for _, needle in ipairs({
+				".get(",
+				"RunController",
+				"ExpeditionWorld",
+				"RealmEntry",
+				"RealmReturn",
+				"HubGates",
+				"SettlementSession",
+			}) do
+				expect(not string.find(source, needle, 1, true), "the kit script must not use " .. needle)
+			end
+		end,
+	},
+	{
 		name = "bow test kit guard: Studio check before any side effect, canonical bridge, no spawn hook, one reader",
 		run = function(s)
 			local source = s.read(SCRIPT)
@@ -321,7 +435,8 @@ local cases: { Case } = {
 				'ServerStorage:WaitForChild("EldoriaGrantItem", 30)',
 				"pcall(grantBridge.Invoke, grantBridge, player, itemId, count)",
 				"Players.PlayerRemoving:Connect(granter.release)",
-				"Players.PlayerAdded:Connect(granter.watch)",
+				"Players.PlayerAdded:Connect(onPlayerAdded)",
+				"for _, player in ipairs(Players:GetPlayers()) do\n\tonPlayerAdded(player)\nend\n",
 			}) do
 				local found = string.find(source, needle, at, true)
 				expect(found, "missing or out of order: " .. needle)
@@ -335,6 +450,7 @@ local cases: { Case } = {
 				":Invoke",
 				"SetAttribute",
 				"newGranter",
+				"TransitWorld",
 			}) do
 				local first = string.find(source, needle, 1, true)
 				expect(first == nil or first > guard, needle .. " before the Studio guard")

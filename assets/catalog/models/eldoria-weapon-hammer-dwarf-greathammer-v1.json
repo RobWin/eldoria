@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-hammer-dwarf-greathammer-v1",
+  "summary": "Dwarf greathammer",
+  "category": "weapon",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "hammer",
+    "dwarf"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "D11",
+  "unmergedBranch": "claude/model-hammer-a63811"
+}

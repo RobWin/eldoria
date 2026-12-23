@@ -10,6 +10,15 @@ local BowTestKit = require(Eldoria:WaitForChild("BowTestKit"))
 if not BowTestKit.shouldGrant(RunService:IsStudio()) then
 	return
 end
+local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
+local role = PlaceConfig.role(game.PlaceId, game.GameId)
+if not BowTestKit.grantsInRole(role) then
+	return
+end
+-- The sandbox never loads the transit. Only joinNonce is used: the Transit instance has other owners.
+local TransitWorld = if PlaceConfig.boot(game.PlaceId, game.GameId).transit
+	then require(script.Parent.TransitWorld)
+	else nil
 
 local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
@@ -50,8 +59,17 @@ local granter = BowTestKit.newGranter({
 	end,
 })
 
+-- The join data belongs to the join itself, so it is read once here and not awaited. If GetJoinData
+-- raises, joinNonce is nil and the player counts as a fresh join.
+local function onPlayerAdded(player)
+	local joinNonce = if TransitWorld then TransitWorld.joinNonce(player) else nil
+	if BowTestKit.grantsFor(role, joinNonce) then
+		granter.watch(player)
+	end
+end
+
 Players.PlayerRemoving:Connect(granter.release)
-Players.PlayerAdded:Connect(granter.watch)
+Players.PlayerAdded:Connect(onPlayerAdded)
 for _, player in ipairs(Players:GetPlayers()) do
-	granter.watch(player)
+	onPlayerAdded(player)
 end

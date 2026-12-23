@@ -4,24 +4,45 @@
 -- ExpeditionStash; this module only connects them to the world: two prompts on parts that already
 -- exist in Studio, the live inventory ports and the player attributes the HUD reads.
 --
--- With ExpeditionConfig.ENABLED false (the shipped default) start() creates NOTHING: no prompt, no
--- attribute, no connection, no timer. It also stays inert (with one warning) when the Studio parts
--- named START_PART_NAME / EXTRACT_PART_NAME do not exist; this module never edits the world.
+-- Two modes, chosen by PlaceConfig.runSliceEnabled(deps.role, ExpeditionConfig.ENABLED):
+--   * sandbox: only with ENABLED (false as shipped). Start and extraction prompts sit on the Studio
+--     parts START_PART_NAME / EXTRACT_PART_NAME.
+--   * realm: always on. Every new character is placed at a start of the run layout (RealmLayout; without
+--     one near a SpawnZone) and its run starts without a prompt (RealmEntry); extraction prompts sit at
+--     the layout's extraction points (without any at every free ExtractionPoint) and the range is
+--     horizontal (RealmWorld).
+-- Otherwise start() creates NOTHING: no prompt, no attribute, no connection, no timer. It also starts no
+-- run (with one warning) when the markers do not exist; this module never edits the world. A realm without
+-- markers still places characters on the ground and still lets them go home.
 --
--- Nothing is saved: the stash is server memory and is lost when the player leaves. The death path
+-- Leaving a realm: the client may send one intent, "start" or "cancel" (RealmExit). With an active run it
+-- drives the abort channel of RunController; without one the player goes straight back to the hub.
+--
+-- Nothing is saved: the stash is server memory and is lost when the player leaves. In a realm it goes
+-- back to the hub with the player once the run has ended (RealmReturn, Transit, ADR 0024). The death path
 -- is unchanged: the existing death hook drains the inventory into a ground bag and only then calls
 -- handle.markDead. The 60-minute timeout kills the character so that the same path runs.
 --
 -- deps (all supplied by EldoriaServer):
+--   role -> "hub" | "realm" | "sandbox"            PlaceConfig role of this place
+--   whenLoaded(player, fn) -> cancel               runs fn once when the load state is Ready
+--   onInventoryChanged(fn(player)) -> connection   after every inventory sync
 --   projection(player) -> { [itemId] = count }     live inventory
 --   isLoaded(player) -> boolean
 --   remove(player, itemId, count) -> boolean       removes exactly `count` or false
 --   restore(player, itemId, count) -> boolean      add-back, false when it does not fit
 --   spill(player, itemId, count) -> ()             last resort, becomes a ground bag
 --   wornCount(player) -> number                    worn equipment pieces
+--   wornItems(player), detachWorn(player), equipArrived(player, slot, itemId)   worn equipment on a journey
 --   destroyTools(player, itemId) -> ()             materialized Tools of an item
+--   discardCarried(player) -> ()                   destroys everything beyond the starter kit, no bag
 --   resync(player) -> ()                           push the changed inventory to the client
 --   notify(player, text, color?) -> ()
+--   transit -> Transit instance, realm only
+--   grant(player, itemId, count)           realm: loadout from the travelling stash into the backpack; also the
+--                                          bandages of the run (RealmRation)
+--   order(basket) -> ids                   realm: delivery order of the loadout
+--   importWeapons, exportWeapons, clearWeapons   realm: the weapon records of that stash
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -30,12 +51,22 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local Adapter = require(Eldoria:WaitForChild("SurvivorCoreAdapter"))
 local Config = require(Eldoria:WaitForChild("ExpeditionConfig"))
+local HealingUse = require(Eldoria:WaitForChild("HealingUse"))
+local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
 local ExpeditionRun = require(script.Parent.ExpeditionRun)
 local ExpeditionStash = require(script.Parent.ExpeditionStash)
+local RealmEntry = require(script.Parent.RealmEntry)
+local RealmExit = require(script.Parent.RealmExit)
+local RealmLayout = require(script.Parent.RealmLayout)
+local RealmRation = require(script.Parent.RealmRation)
+local RealmReturn = require(script.Parent.RealmReturn)
+local RealmRules = require(script.Parent.RealmRules)
+local RealmWorld = require(script.Parent.RealmWorld)
 local RunController = require(script.Parent.RunController)
 
 local START_PART_NAME = "ExpeditionStart"
 local EXTRACT_PART_NAME = "ExpeditionExtract"
+local EXIT_REMOTE_NAME = "RealmExitRequest" -- client -> server: "start" or "cancel" (EldoriaRealmExit)
 
 local ExpeditionWorld = {}
 
@@ -43,6 +74,7 @@ export type Handle = {
 	markDead: (player: any) -> (),
 	onLeave: (player: any) -> (),
 	shutdown: () -> (),
+	isLeaving: (player: any) -> boolean, -- on the way back to the hub: no ground bag any more
 	enabled: boolean,
 }
 
@@ -51,6 +83,9 @@ local function inertHandle(): Handle
 		markDead = function(_player: any) end,
 		onLeave = function(_player: any) end,
 		shutdown = function() end,
+		isLeaving = function(_player: any): boolean
+			return false
+		end,
 		enabled = false,
 	}
 end
@@ -68,6 +103,19 @@ local REFUSAL_TEXT: { [string]: string } = {
 	expired = "The run time is over",
 	nothing_to_extract = "Nothing to extract yet",
 	illegal_state = "Not possible right now",
+	returning = "You are on your way back to the hub",
+	aborting = "You are leaving the run; cancel that first",
+	in_combat = "You took damage a moment ago. Get to safety first",
+	grant_pending = "The extraction is not finished yet; use the extraction point again",
+	no_markers = "No run is possible here. You can return to the hub",
+	no_spawn = "No start point was found here. You can return to the hub",
+}
+
+local ABORT_CANCEL_TEXT: { [string]: string } = {
+	damage = "you took damage",
+	dead = "you died",
+	cancelled = "you stay in the run",
+	error = "something went wrong",
 }
 
 local CANCEL_TEXT: { [string]: string } = {
@@ -76,10 +124,16 @@ local CANCEL_TEXT: { [string]: string } = {
 	error = "something went wrong",
 }
 
-function ExpeditionWorld.start(deps: any): Handle
-	if Config.ENABLED ~= true then
-		return inertHandle()
-	end
+-- Where a run begins and ends in this place. zones == nil means a start prompt on startPart.
+type Anchors = {
+	startPart: BasePart?,
+	zones: { any }?,
+	extraction: { any }, -- { x, z, position } per usable extraction point
+	inRange: (position: Vector3) -> boolean,
+	promptParents: () -> { Instance },
+}
+
+local function studioAnchors(): Anchors?
 	local startPart = workspace:FindFirstChild(START_PART_NAME, true)
 	local extractPart = workspace:FindFirstChild(EXTRACT_PART_NAME, true)
 	if not (startPart and startPart:IsA("BasePart") and extractPart and extractPart:IsA("BasePart")) then
@@ -90,12 +144,341 @@ function ExpeditionWorld.start(deps: any): Handle
 				.. EXTRACT_PART_NAME
 				.. " were not found; staying off"
 		)
+		return nil
+	end
+	local extractBase = extractPart :: BasePart
+	local position = extractBase.Position
+	return {
+		startPart = startPart :: BasePart,
+		zones = nil,
+		extraction = { { x = position.X, z = position.Z, position = position } },
+		inRange = function(from: Vector3): boolean
+			return (from - extractBase.Position).Magnitude <= Config.EXTRACT_RADIUS_STUDS
+		end,
+		promptParents = function()
+			return { extractBase :: Instance }
+		end,
+	}
+end
+
+local function realmAnchors(): Anchors?
+	local plan = RealmLayout.get()
+	local zones = RealmLayout.zones(plan, RealmWorld.spawnZones())
+	local extraction = if #plan.extraction > 0
+		then RealmWorld.planExtractionPoints(plan.extraction)
+		else RealmWorld.freeExtractionPoints()
+	if #zones == 0 or #extraction == 0 then
+		warn(
+			string.format(
+				"[Expedition] realm has %d start zones and %d extraction points; staying off",
+				#zones,
+				#extraction
+			)
+		)
+		return nil
+	end
+	return {
+		startPart = nil,
+		zones = zones,
+		extraction = extraction,
+		inRange = function(from: Vector3): boolean
+			local _, distance = RealmRules.nearest(extraction, from.X, from.Z)
+			return distance <= Config.EXTRACT_RADIUS_STUDS
+		end,
+		promptParents = function()
+			local holders: { Instance } = {}
+			for _, point in ipairs(extraction) do
+				table.insert(holders, RealmWorld.promptHolder(point))
+			end
+			return holders
+		end,
+	}
+end
+
+local function cancellableDelay(seconds: number, fn: () -> ()): () -> ()
+	local thread = task.delay(seconds, fn)
+	return function()
+		pcall(task.cancel, thread)
+	end
+end
+
+function ExpeditionWorld.start(deps: any): Handle
+	if not PlaceConfig.runSliceEnabled(deps.role, Config.ENABLED) then
 		return inertHandle()
 	end
-	local startBase = startPart :: BasePart
-	local extractBase = extractPart :: BasePart
+	local realm = deps.role == "realm"
+	local stash: any = nil
+	local returns: any = nil
+	local controller: any = nil -- stays nil where no run is possible
+	if realm and deps.transit then
+		returns = RealmReturn.new({
+			extracted = function(player: any): { [string]: number }
+				return if stash then stash:totals(player) else {}
+			end,
+			equipped = function(player: any): { [string]: string }
+				return if stash then stash:equipped(player) else {}
+			end,
+			worn = deps.wornItems,
+			equipArrived = deps.equipArrived,
+			dropExtracted = function(player: any)
+				if stash then
+					stash:dropOwner(player)
+				end
+			end,
+			canTravel = function(player: any): boolean
+				return deps.transit.canTeleport(player)
+			end,
+			isLoaded = deps.isLoaded,
+			projection = deps.projection,
+			grant = deps.grant,
+			order = deps.order,
+			-- Only into a run: without one (no spawn, refused start) "Return to hub" would lose the loadout.
+			lootReady = function(player: any): boolean
+				return player:GetAttribute("EldoriaStarterKit") == true
+					and controller ~= nil
+					and controller:info(player) ~= nil
+			end,
+			importWeapons = deps.importWeapons,
+			exportWeapons = deps.exportWeapons,
+			clearWeapons = deps.clearWeapons,
+			depart = function(player: any): (boolean, string)
+				return deps.transit.depart(player, PlaceConfig.HUB_PLACE_ID, { persistent = true })
+			end,
+			delay = cancellableDelay,
+			tell = deps.notify,
+		})
+	end
+	-- Bandages of a run, after the carried gear so that it counts.
+	local ration: any = if returns
+		then RealmRation.new(HealingUse, {
+			runId = function(player: any): string?
+				local info = controller and controller:info(player)
+				return info and info.runId
+			end,
+			ready = function(player: any): boolean
+				return player:GetAttribute("EldoriaStarterKit") == true and deps.isLoaded(player)
+			end,
+			held = function(player: any): number
+				return deps.projection(player)[HealingUse.RATION_ITEM] or 0
+			end,
+			grant = function(player: any, count: number)
+				local before = deps.projection(player)[HealingUse.RATION_ITEM] or 0
+				deps.grant(player, HealingUse.RATION_ITEM, count)
+				if (deps.projection(player)[HealingUse.RATION_ITEM] or 0) > before then
+					local key = HealingUse.KEY_NAME
+					deps.notify(
+						player,
+						"Bandages packed. Press " .. key .. " to heal; health does not refill by itself.",
+						"green"
+					)
+				end
+			end,
+		})
+		else nil
+	local function supply(player: any)
+		returns.deliver(player)
+		ration.supply(player)
+	end
+	local found = if realm then realmAnchors() else studioAnchors()
+	if returns then
+		deps.transit.setHolder({
+			freeze = returns.freeze,
+			release = returns.release,
+			import = function(player: any, items: any, id: string, extras: any): boolean
+				if found == nil then
+					extras = if extras then { weapons = extras.weapons } else nil -- nothing is handed out
+				end
+				local ok = returns.import(player, items, id, extras)
+				if found == nil then
+					returns.runEnded(player) -- no run is possible here: straight back
+				end
+				ration.supply(player)
+				return ok
+			end,
+		})
+	end
+	local connections: { RBXScriptConnection } = {}
 
-	local controller: any = nil
+	local function tellRefusal(player: any, code: string)
+		deps.notify(player, REFUSAL_TEXT[code] or "Not possible right now", "yellow")
+	end
+
+	-- The one client intent of a realm. It is wired before the marker check below, so a player can go home
+	-- even from a realm without usable markers.
+	local exit: any = nil
+	if returns then
+		-- The loadout follows the starter kit and the run, never before the join default inventory.
+		local function watchKit(player: any)
+			for _, attribute in ipairs({ "EldoriaStarterKit", "EldoriaLoadState" }) do
+				table.insert(
+					connections,
+					player:GetAttributeChangedSignal(attribute):Connect(function()
+						supply(player)
+					end)
+				)
+			end
+		end
+		table.insert(connections, Players.PlayerAdded:Connect(watchKit))
+		for _, player in ipairs(Players:GetPlayers()) do
+			watchKit(player)
+		end
+		exit = RealmExit.new({
+			now = os.clock,
+			isLoaded = deps.isLoaded,
+			isReturning = returns.isReturning,
+			hasRun = function(player: any): boolean
+				return controller ~= nil and controller:info(player) ~= nil
+			end,
+			requestAbort = function(player: any): any
+				return controller:requestAbort(player)
+			end,
+			cancelAbort = function(player: any)
+				if controller then
+					controller:cancelAbort(player)
+				end
+			end,
+			goHome = returns.runEnded,
+			refused = tellRefusal,
+		}, Config.REQUEST_COOLDOWN_SECONDS)
+		local remote = Instance.new("RemoteEvent")
+		remote.Name = EXIT_REMOTE_NAME
+		table.insert(connections, remote.OnServerEvent:Connect(exit.handle))
+		remote.Parent = Eldoria
+	end
+
+	local entry: any = nil
+	local characterConnections: { [any]: RBXScriptConnection } = {}
+	local healthConnections: { [any]: RBXScriptConnection } = {}
+
+	local function unwatchHealth(player: any)
+		local connection = healthConnections[player]
+		healthConnections[player] = nil
+		if connection then
+			connection:Disconnect()
+		end
+	end
+
+	-- Reports every decrease of health to the controller (abort channel and lock).
+	local function watchHealth(player: any, character: any)
+		unwatchHealth(player)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if humanoid == nil or player.Parent ~= Players or player.Character ~= character then
+			return
+		end
+		local health = humanoid.Health
+		unwatchHealth(player)
+		healthConnections[player] = humanoid.HealthChanged:Connect(function(now: number)
+			if now < health and controller then
+				controller:noteDamage(player)
+			end
+			health = now
+		end)
+	end
+
+	local function unwatch(player: any)
+		local connection = characterConnections[player]
+		characterConnections[player] = nil
+		if connection then
+			connection:Disconnect()
+		end
+		unwatchHealth(player)
+		if entry then
+			entry.leave(player)
+		end
+	end
+
+	-- Every character of a realm is placed on the ground first; `start` then begins its run.
+	local function wireEntry(zones: { any }, start: (any) -> any)
+		entry = RealmEntry.new({
+			hold = function(_player: any, character: any): boolean
+				return RealmWorld.hold(character)
+			end,
+			release = function(_player: any, character: any)
+				RealmWorld.release(character)
+			end,
+			pickPoint = function()
+				return RealmWorld.pickSpawn(zones)
+			end,
+			groundBelow = RealmWorld.groundBelow,
+			stream = RealmWorld.stream,
+			isCurrent = function(player: any, character: any): boolean
+				local humanoid = character:FindFirstChildOfClass("Humanoid")
+				return player.Parent == Players
+					and player.Character == character
+					and humanoid ~= nil
+					and humanoid.Health > 0
+			end,
+			place = function(_player: any, character: any, point: any)
+				RealmWorld.place(character, point)
+			end,
+			whenLoaded = deps.whenLoaded,
+			start = function(player: any)
+				if returns and returns.isReturning(player) then
+					return { ok = false, code = "returning" }
+				end
+				local result = start(player)
+				if returns and result.ok then
+					supply(player) -- now that the run exists; a later kit or arrival is covered above
+				end
+				return result
+			end,
+			delay = cancellableDelay,
+			refused = tellRefusal,
+			warn = function(message: string)
+				warn("[Expedition] realm entry: " .. message)
+			end,
+		})
+		local function watch(player: any)
+			characterConnections[player] = player.CharacterAdded:Connect(function(character)
+				task.spawn(watchHealth, player, character)
+				entry.enter(player, character)
+			end)
+			if player.Character then
+				task.spawn(watchHealth, player, player.Character)
+				task.spawn(entry.enter, player, player.Character)
+			end
+		end
+		table.insert(connections, Players.PlayerAdded:Connect(watch))
+		for _, player in ipairs(Players:GetPlayers()) do
+			watch(player)
+		end
+	end
+
+	if found == nil then
+		local inert = inertHandle()
+		if returns then
+			wireEntry(RealmWorld.spawnZones(), function(_player: any): any
+				return { ok = false, code = "no_markers" }
+			end)
+			inert.isLeaving = returns.isReturning
+			inert.onLeave = function(player: any)
+				returns.leave(player)
+				ration.leave(player)
+				exit.leave(player)
+				unwatch(player)
+			end
+		end
+		return inert
+	end
+	local anchors: Anchors = found
+	-- The controller sees the effective switch; the shipped constant stays false.
+	local config: any = table.clone(Config)
+	config.ENABLED = true
+	config.CARRY_GEAR = realm
+	table.freeze(config)
+
+	-- Every extraction point of this place as JSON [[x, y, z], ...], for the direction display and a map.
+	local list = {}
+	for _, point in ipairs(anchors.extraction) do
+		table.insert(list, { point.position.X, point.position.Y, point.position.Z })
+	end
+	local extractPoints = HttpService:JSONEncode(list)
+
+	local function rootPosition(player: any): Vector3?
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		return if root and root:IsA("BasePart") then root.Position else nil
+	end
 
 	local function humanoidOf(player: any): Humanoid?
 		local character = player.Character
@@ -111,9 +494,11 @@ function ExpeditionWorld.start(deps: any): Handle
 		player:SetAttribute("ExpeditionState", if info then info.state else nil)
 		player:SetAttribute("ExpeditionEndsAt", if info then info.endsAt else nil)
 		player:SetAttribute("ExpeditionChannelEndsAt", if info then info.channelEndsAt else nil)
+		player:SetAttribute("ExpeditionAbortEndsAt", if info then info.abortEndsAt else nil)
+		player:SetAttribute("ExpeditionExtractPoints", if info then extractPoints else nil)
 	end
 
-	local stash = ExpeditionStash.new({
+	stash = ExpeditionStash.new({
 		held = function(player: any)
 			return deps.projection(player)
 		end,
@@ -137,6 +522,9 @@ function ExpeditionWorld.start(deps: any): Handle
 		warn = function(message: string)
 			warn(message)
 		end,
+		worn = deps.wornItems,
+		detachWorn = deps.detachWorn,
+		equipArrived = deps.equipArrived,
 	})
 
 	local function text(player: any, message: string, color: string?)
@@ -146,19 +534,16 @@ function ExpeditionWorld.start(deps: any): Handle
 	controller = RunController.new({
 		ExpeditionRun = ExpeditionRun,
 		stash = stash,
-		config = Config,
+		config = config,
 		deathDrop = function(projection: any)
-			return Adapter.deathDrop(projection, Adapter.STARTER_TOOLS)
+			local plan = Adapter.deathDrop(projection, Adapter.STARTER_TOOLS)
+			-- The bandages of the run stay in the realm: neither a reason to extract nor something to collect.
+			return if realm then HealingUse.keepRation(plan) else plan
 		end,
 		now = function(): number
 			return workspace:GetServerTimeNow()
 		end,
-		delay = function(seconds: number, fn: () -> ()): () -> ()
-			local thread = task.delay(seconds, fn)
-			return function()
-				pcall(task.cancel, thread)
-			end
-		end,
+		delay = cancellableDelay,
 		newId = function(): string
 			return HttpService:GenerateGUID(false)
 		end,
@@ -176,14 +561,10 @@ function ExpeditionWorld.start(deps: any): Handle
 			wornCount = function(player: any): number
 				return deps.wornCount(player)
 			end,
+			wornItems = deps.wornItems,
 			inRange = function(player: any): boolean
-				local character = player.Character
-				local root = character and character:FindFirstChild("HumanoidRootPart")
-				if not (root and root:IsA("BasePart")) then
-					return false
-				end
-				return ((root :: BasePart).Position - extractBase.Position).Magnitude
-					<= Config.EXTRACT_RADIUS_STUDS
+				local position = rootPosition(player)
+				return position ~= nil and anchors.inRange(position)
 			end,
 			kill = function(player: any)
 				local humanoid = humanoidOf(player)
@@ -201,17 +582,43 @@ function ExpeditionWorld.start(deps: any): Handle
 					local reason = if type(data) == "table" then data.reason else nil
 					text(player, "Extraction cancelled: " .. (CANCEL_TEXT[reason] or "try again"), "yellow")
 				elseif kind == "extracted" then
-					text(player, "Extracted to the TEST stash (not saved, lost when you leave)", "green")
+					text(
+						player,
+						if returns
+							then "Extracted: your loot and gear come with you to the hub (not saved)"
+							else "Extracted to the TEST stash (not saved, lost when you leave)",
+						"green"
+					)
 					deps.resync(player)
 				elseif kind == "extract_rejected" then
 					text(player, "Extraction failed: your items stay with you", "red")
 					deps.resync(player)
 				elseif kind == "dead" then
-					text(player, "Your run has ended", "red")
+					text(
+						player,
+						if returns
+							then "Your run has ended: everything you carried beyond the starter kit is lost"
+							else "Your run has ended",
+						"red"
+					)
+				elseif kind == "abort_started" then
+					text(player, "Leaving the run: stay unharmed", "yellow")
+				elseif kind == "abort_cancelled" then
+					local reason = if type(data) == "table" then data.reason else nil
+					text(player, "Abort cancelled: " .. (ABORT_CANCEL_TEXT[reason] or "try again"), "yellow")
+				elseif kind == "aborted" then
+					text(player, "Run aborted: your loot and the gear you carried are lost", "red")
 				elseif kind == "timeout_kill_failed" then
 					warn("[Expedition] timeout kill failed for " .. player.Name .. "; retrying")
 				end
 				publish(player)
+				if returns and (kind == "extracted" or kind == "dead" or kind == "aborted") then
+					returns.runEnded(player)
+				end
+				if kind == "aborted" then
+					-- After runEnded, so a failure here cannot stop the return.
+					deps.discardCarried(player)
+				end
 			end,
 		},
 	})
@@ -222,48 +629,78 @@ function ExpeditionWorld.start(deps: any): Handle
 			return
 		end
 		local code = result.code or "illegal_state"
-		text(player, REFUSAL_TEXT[code] or "Not possible right now", "yellow")
+		tellRefusal(player, code)
 		publish(player)
 	end
 
-	local function makePrompt(part: BasePart, action: string, object: string, onTrigger: (any) -> ())
+	local created: { Instance } = {}
+
+	local function makePrompt(parent: Instance, action: string, object: string, onTrigger: (any) -> ())
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = action
 		prompt.ObjectText = object
 		prompt.HoldDuration = 0.5
 		prompt.RequiresLineOfSight = false
 		prompt.MaxActivationDistance = 10
-		prompt.Parent = part
-		return prompt, prompt.Triggered:Connect(onTrigger)
+		prompt.Parent = parent
+		table.insert(created, prompt)
+		table.insert(connections, prompt.Triggered:Connect(onTrigger))
 	end
 
-	local startPrompt, startConnection = makePrompt(startBase, "Start run", "Expedition", function(player)
-		refuse(player, controller:start(player))
-	end)
-	local extractPrompt, extractConnection = makePrompt(
-		extractBase,
-		"Extract",
-		"Extraction point",
-		function(player)
+	if anchors.startPart then
+		makePrompt(anchors.startPart, "Start run", "Expedition", function(player)
+			refuse(player, controller:start(player))
+		end)
+	end
+	for _, parent in ipairs(anchors.promptParents()) do
+		makePrompt(parent, "Extract", "Extraction point", function(player)
 			refuse(player, controller:requestExtract(player))
+		end)
+		if parent:IsA("Attachment") then
+			table.insert(created, parent) -- made for this prompt, removed with it
 		end
-	)
+	end
+
+	if anchors.zones then
+		wireEntry(anchors.zones, function(player: any): any
+			return controller:start(player)
+		end)
+		table.insert(
+			connections,
+			deps.onInventoryChanged(function(player: any)
+				-- Deferred: the change that fired this may still be part of a larger inventory step.
+				task.defer(entry.inventoryChanged, player)
+			end)
+		)
+	end
 
 	local handle: Handle = {
 		enabled = true,
+		isLeaving = function(player: any): boolean
+			return returns ~= nil and returns.isReturning(player)
+		end,
 		markDead = function(player: any)
 			controller:markDead(player)
 			publish(player)
 		end,
 		onLeave = function(player: any)
+			if returns then
+				returns.leave(player)
+				ration.leave(player)
+				exit.leave(player)
+			end
+			unwatch(player)
 			controller:onLeave(player)
 		end,
 		shutdown = function()
-			startConnection:Disconnect()
-			extractConnection:Disconnect()
-			startPrompt:Destroy()
-			extractPrompt:Destroy()
+			for _, connection in ipairs(connections) do
+				connection:Disconnect()
+			end
+			for _, instance in ipairs(created) do
+				instance:Destroy()
+			end
 			for _, player in ipairs(Players:GetPlayers()) do
+				unwatch(player)
 				controller:onLeave(player)
 				publish(player)
 			end

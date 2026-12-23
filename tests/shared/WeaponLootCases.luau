@@ -127,8 +127,9 @@ local cases: { Case } = {
 					seen[id] = true
 				end
 				for _, row in ipairs(s.defs.rows) do
-					if row.weaponType == "sword" or row.weaponType == "axe" then
-						check(not seen[row.id], "chest-only weapon dropped by " .. template .. ": " .. row.id)
+					if row.weaponType == "axe" then
+						-- The peoples of the four templates have no axe; WeaponLootRealmCases covers the others.
+						check(not seen[row.id], "axe from the own people of " .. template .. ": " .. row.id)
 					end
 					eq(seen[row.id] == true, row.people == people, template .. " reach " .. row.id)
 				end
@@ -144,10 +145,10 @@ local cases: { Case } = {
 			for _, row in ipairs(s.defs.rows) do
 				check(seen[row.id], "chest cannot give " .. row.id)
 			end
-			local weights = { dagger = 5, spear = 3, hammer = 2, sword = 6, axe = 1 } -- sum 17
+			local weights = { dagger = 5, spear = 3, hammer = 2, sword = 6, axe = 2 } -- sum 18
 			for class, weight in pairs(weights) do
 				eq(s.loot.CLASS_WEIGHTS[class], weight, "weight " .. class)
-				check(math.abs(perClass[class] / N - weight / 17) < 0.001, class .. " share")
+				check(math.abs(perClass[class] / N - weight / 18) < 0.001, class .. " share")
 			end
 			for class in pairs(perClass) do
 				check((weights :: any)[class] ~= nil, "unexpected class " .. class)
@@ -155,6 +156,39 @@ local cases: { Case } = {
 			for i = 0, 999 do
 				check(s.loot.rollChestWeapon(ROWS, i / 1000) ~= "Bow", "bow dropped")
 			end
+		end,
+	},
+	{
+		name = "weaponloot real rows: goblin and undead drop swords (6 of 16), chest per-item shares",
+		run = function(s)
+			local N = 16000
+			local function share(fn: (number) -> string?, id: string): number
+				local hits = 0
+				for i = 0, N - 1 do
+					if fn(i / N) == id then
+						hits += 1
+					end
+				end
+				return hits / N
+			end
+			local rows = s.defs.rows
+			local goblin = function(u: number)
+				return s.loot.rollEnemyDrop("Goblin", rows, 0, u)
+			end
+			local undead = function(u: number)
+				return s.loot.rollEnemyDrop("Skeleton", rows, 0, u)
+			end
+			local chest = function(u: number)
+				return s.loot.rollChestWeapon(rows, u)
+			end
+			check(math.abs(share(goblin, "SwordGoblinScrap") - 0.1875) < 0.002, "goblin scrap sword 18.75 %")
+			check(math.abs(share(goblin, "SwordGoblinRusty") - 0.1875) < 0.002, "goblin rusty sword 18.75 %")
+			check(math.abs(share(undead, "SwordUndeadGrave") - 0.375) < 0.002, "undead grave sword 37.5 %")
+			check(math.abs(share(chest, "SwordOrcSlab") - 6 / 18 / 10) < 0.002, "chest sword 3.33 %")
+			check(math.abs(share(chest, "AxeOrcWar") - 2 / 18 / 4) < 0.002, "chest axe 2.78 %")
+			check(math.abs(share(chest, "SpearHuman") - 3 / 18 / 8) < 0.002, "chest spear 2.08 %")
+			check(math.abs(share(chest, "HammerOrcMaul") - 2 / 18 / 8) < 0.002, "chest hammer 1.39 %")
+			check(math.abs(share(chest, "DaggerHuman") - 5 / 18 / 22) < 0.002, "chest dagger 1.26 %")
 		end,
 	},
 	{
@@ -232,7 +266,14 @@ local cases: { Case } = {
 			ordered(server, {
 				"if not okLoot then",
 				"local okWeapon, weaponErr = pcall(function()",
-				"WeaponLoot.rollEnemyDrop(config.Template, weaponDropRows, math.random(), math.random())",
+				"local uPick, uPeople = math.random(), math.random()",
+				"WeaponLoot.rollEnemyDrop(",
+				"config.Template,",
+				"weaponDropRows,",
+				"uChance,",
+				"uPick,",
+				"weaponRealmPeople,",
+				"uPeople",
 				"SurvivorCorePort.addUpTo(killer, weaponId, 1)",
 				"SpillRules.remainder(1, weaponPlaced)",
 				"queueOrSpill(killer, { [weaponId] = weaponRest }, root.Position, model)",
@@ -244,7 +285,8 @@ local cases: { Case } = {
 				"if not okWeapon then",
 				"TelemetryHub.enemyKilled(",
 			})
-			eq(select(2, string.gsub(server, "rollEnemyDrop%(", "")), 1, "one weapon roll")
+			eq(select(2, string.gsub(server, "WeaponLoot%.rollEnemyDrop%(", "")), 1, "one weapon roll")
+			eq(select(2, string.gsub(server, "ArmorLoot%.rollEnemyDrop%(", "")), 1, "one armor roll")
 		end,
 	},
 	{
@@ -275,7 +317,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weaponloot wiring: one chest weapon group of weight 4 on 130, resolved before the bridge; no bow in loot",
+		name = "weaponloot wiring: one chest weapon group of weight 4 on 138, resolved before the bridge; no bow in loot",
 		run = function(s)
 			local chests = s.read(CHESTS)
 			local first = string.find(chests, "local LOOT_TABLE = {", 1, true)
@@ -286,12 +328,12 @@ local cases: { Case } = {
 				total += tonumber(weight) :: number
 				entries += 1
 			end
-			eq(entries, 11, "table entries")
-			eq(total, 134, "total weight")
+			eq(entries, 12, "table entries")
+			eq(total, 142, "total weight")
 			eq(select(2, string.gsub(block, "{ WEAPON_GROUP, 1, 1, 4 }", "")), 1, "one weapon entry")
 			ordered(chests, {
 				"if entry[1] == WEAPON_GROUP then",
-				"WeaponLoot.rollChestWeapon(WeaponDefs.rows, math.random())",
+				"WeaponLoot.rollChestWeapon(WeaponDefs.rows, math.random(), realmPeople)",
 				"return weaponId, 1",
 				"return entry[1], math.random(entry[2], entry[3])",
 				"WorldGrantRules.chestBegin(state, rollLoot)",

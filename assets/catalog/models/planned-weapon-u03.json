@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-u03",
+  "summary": "Broken longsword: snapped blade, jagged break",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "sword",
+    "undead"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "U03"
+  }
+}

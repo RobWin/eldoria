@@ -23,14 +23,21 @@ ChestPlacement.BODY_SIZE_Z = 3
 ChestPlacement.MAX_SPREAD = 2
 ChestPlacement.RING_STEP = 4
 ChestPlacement.MAX_RADIUS = 40
+-- Indoor placement next to an authored marker (selectOnFloor).
+ChestPlacement.FLOOR_STEP = 2
+ChestPlacement.FLOOR_RADIUS = 6
+ChestPlacement.FLOOR_SPREAD = 0.25
+ChestPlacement.FLOOR_START = 2 -- rays start this far above the marker, below a normal ceiling
+ChestPlacement.FLOOR_DEPTH = 14
 
 -- Deterministic candidate XZ offsets: {0, 0} first, then ring r = 4, 8 ... 40 (Chebyshev distance),
 -- each ring ordered by dx then dz ascending. Bounded: 1 + 8 * (1 + ... + 10) = 441 entries.
-function ChestPlacement.candidateOffsets(): { { number } }
+function ChestPlacement.candidateOffsets(ringStep: number?, maxRadius: number?): { { number } }
 	local out: { { number } } = { { 0, 0 } }
-	local step = ChestPlacement.RING_STEP
+	local step = ringStep or ChestPlacement.RING_STEP
+	local limit = maxRadius or ChestPlacement.MAX_RADIUS
 	local r = step
-	while r <= ChestPlacement.MAX_RADIUS do
+	while r <= limit do
 		local dx = -r
 		while dx <= r do
 			local dz = -r
@@ -92,6 +99,45 @@ function ChestPlacement.select(x: number, z: number, probes: Probes): Vec?
 		local found = ChestPlacement.evaluate(x + offset[1], z + offset[2], probes)
 		if found then
 			return found
+		end
+	end
+	return nil
+end
+
+export type FloorProbes = {
+	terrainAt: (x: number, z: number) -> number?,
+	floorBelow: (x: number, y: number, z: number, depth: number) -> number?, -- first solid below y
+	isClear: (centre: Vec) -> boolean,
+}
+
+-- Position on the flat floor right below an authored marker (for example inside a building), trying a few
+-- studs around it, or nil. nil also for a marker below the terrain surface: its height is not trusted, and
+-- the caller then uses select() on open terrain.
+function ChestPlacement.selectOnFloor(marker: Vec, probes: FloorProbes): Vec?
+	local surface = probes.terrainAt(marker.x, marker.z)
+	if surface ~= nil and surface > marker.y + ChestPlacement.FLOOR_START then
+		return nil
+	end
+	local startY = marker.y + ChestPlacement.FLOOR_START
+	for _, offset in
+		ipairs(ChestPlacement.candidateOffsets(ChestPlacement.FLOOR_STEP, ChestPlacement.FLOOR_RADIUS))
+	do
+		local x, z = marker.x + offset[1], marker.z + offset[2]
+		local lowest, highest = math.huge, -math.huge
+		for _, s in ipairs(samples(x, z)) do
+			local y = probes.floorBelow(s[1], startY, s[2], ChestPlacement.FLOOR_DEPTH)
+			if y == nil then
+				highest = math.huge
+				break
+			end
+			lowest = math.min(lowest, y)
+			highest = math.max(highest, y)
+		end
+		if
+			highest - lowest <= ChestPlacement.FLOOR_SPREAD
+			and probes.isClear({ x = x, y = lowest + ChestPlacement.BODY_SIZE_Y / 2, z = z })
+		then
+			return { x = x, y = lowest, z = z }
 		end
 	end
 	return nil

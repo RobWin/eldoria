@@ -39,6 +39,7 @@ local selectRemote = remote("SelectSlot")
 local assignRemote = remote("AssignSlot")
 local cycleRemote = remote("CycleSlot")
 local requestRemote = remote("RequestState")
+local equipRemote = remote("EquipItem")
 local stateRemote = remote("HotbarState")
 
 local getInventory = ServerStorage:WaitForChild("EldoriaGetInventory")
@@ -181,7 +182,14 @@ local function handle(player, action)
 		local state = states[player]
 		local nextState, ok = QuickSelect.reduce(state, action, makeContext(inv))
 		if ok then
-			if nextState.selected ~= state.selected then
+			-- Compare the ITEM in hand, not the slot index: Equip may replace the item of the selected slot.
+			-- Equip also re-equips when the Tool in hand drifted from the selection (or there is none).
+			local drifted = false
+			if action.kind == "Equip" then
+				local held = player.Character and player.Character:FindFirstChildOfClass("Tool")
+				drifted = held == nil or held:GetAttribute("ItemId") ~= action.itemId
+			end
+			if QuickSelect.selectedItem(nextState) ~= QuickSelect.selectedItem(state) or drifted then
 				if applyEquip(player, QuickSelect.selectedItem(nextState)) then
 					states[player] = nextState
 				end
@@ -212,6 +220,12 @@ end)
 cycleRemote.OnServerEvent:Connect(function(player, direction)
 	if direction == 1 or direction == -1 then
 		handle(player, { kind = "Cycle", direction = direction })
+	end
+end)
+
+equipRemote.OnServerEvent:Connect(function(player, itemId)
+	if type(itemId) == "string" and #itemId <= 64 then
+		handle(player, { kind = "Equip", itemId = itemId })
 	end
 end)
 
