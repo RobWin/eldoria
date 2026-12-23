@@ -256,8 +256,8 @@ local cases: { Case } = {
 			rejects(a, b, "bad_request", "long id")
 			a, b = eq.equip(p, "nope")
 			rejects(a, b, "not_found", "unknown id")
-			a, b = eq.equip(p, sword)
-			rejects(a, b, "not_allowed", "Tool is not armor")
+			a, b = eq.equip(p, sword, "tool")
+			rejects(a, b, "not_allowed", "a weapon is no tool")
 			a, b = eq.equip(p, cap, "chest")
 			rejects(a, b, "not_allowed", "wrong slot")
 			a, b = eq.equip(p, cap, "tail")
@@ -322,6 +322,29 @@ local cases: { Case } = {
 			local shield = e.add("WoodenShield")
 			expect(eq.equipArrived(p, shield, "offhand") == false, "the two-handed rule holds")
 			expect(e.gate.stackOf(p, shield) ~= nil, "the shield stays in the backpack")
+			e.check("end")
+		end,
+	},
+	{
+		name = "equipArrived: a starter piece makes room and goes into the grid; reconcileReplace can keep slots",
+		run = function(s)
+			local e = env(s)
+			local p, eq = e.p, e.eq
+			local sword, dagger = e.add("OldSword"), e.add("DaggerBanditBoot")
+			expect(eq.equip(p, sword, "weapon1") == true, "starter worn")
+			local ok, code = eq.equipArrived(p, dagger, "weapon1")
+			expect(ok == false and code == "not_allowed", "no starter: nothing is displaced")
+			e.world.starters.OldSword = true
+			expect(eq.equipArrived(p, dagger, "weapon1") == true and e.slot("weapon1") == dagger, "swapped")
+			expect(e.gate.stackOf(p, sword) ~= nil, "same id in the grid")
+			e.check("swap")
+			expect(eq.equip(p, sword, "weapon2") == true, "second slot")
+			local out = eq.reconcileReplace(p, { weapon2 = true })
+			expect(#out == 1 and out[1].instanceId == dagger, "only the other one leaves")
+			expect(e.slot("weapon2") == sword and e.slot("weapon1") == nil, "kept")
+			local changes = e.changes.n
+			expect(#eq.reconcileReplace(p, { weapon2 = true }) == 0 and e.changes.n == changes, "no change")
+			expect(eq.unequip(p, "weapon2") == true and e.gate.stackOf(p, sword) ~= nil, "still one item")
 			e.check("end")
 		end,
 	},

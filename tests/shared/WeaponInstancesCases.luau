@@ -811,7 +811,7 @@ local cases: { Case } = {
 				"local function makeToolInstance(player, itemId)",
 				"if weaponRow and weaponStore and inventories[player] then",
 				"ensureWeaponInstances(player)",
-				'tool:SetAttribute("Rarity", best and best.rarity)',
+				'tool:SetAttribute("Rarity", active and active.rarity)',
 				"tool.Parent = player.Backpack",
 				'getTooltipFunc.Name = "EldoriaGetWeaponTooltip"',
 				"getTooltipFunc.OnInvoke = function(player, itemId)",

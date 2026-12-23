@@ -80,7 +80,8 @@ end
 
 -- Cells for the core's slots: two columns, rows dense from 1 (ring2 exists only with ringSlots = 2 in the
 -- core). An unknown slot goes to the columns alternately (left first), after the known ones, in core order.
--- Sorted by row, then col. Duplicate, empty or non-string slots are dropped.
+-- Sorted by row, then col. Duplicate, empty or non-string slots are dropped. The core's HAND_SLOTS (weapons and
+-- tool) are left out: the character window does not draw them yet.
 function EquipmentView.slotLayout(core: any): { Cell }
 	local order: { any } = {}
 	if type(core) == "table" and type(core.SLOT_ORDER) == "table" then
@@ -91,6 +92,11 @@ function EquipmentView.slotLayout(core: any): { Cell }
 		columns[c] = {}
 	end
 	local seen: { [string]: boolean } = {}
+	if type(core) == "table" and type(core.HAND_SLOTS) == "table" then
+		for _, slot in core.HAND_SLOTS do
+			seen[slot] = true
+		end
+	end
 	local unknown = 0
 	for _, slot in order do
 		if idOk(slot) and not seen[slot] then

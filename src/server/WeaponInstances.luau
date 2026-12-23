@@ -11,7 +11,7 @@
 
 	Bindings: each held record can be bound to one inventory stack (grid stack id -> uid), so the owner sees the rarity
 	and wear of each cell. A binding dies with its stack and is NOT a durable identity (#12 owns that). Combat does not
-	read it: a hit uses the best record.
+	read it, except for a worn weapon: a hit uses the record of the worn one, else the best record.
 
 	Generator: 32-bit murmur3-style mixing on (salt, userId, itemId bytes, k, stream). bit32 is part of the Luau standard
 	library (Lune and Roblox); products are split into 16-bit halves so they stay exact below 2^53. It is a game roll,
@@ -395,9 +395,11 @@ function WeaponInstances.new(deps: any): (any, { string })
 		host (optional for the pure record calls, needed by found/stashRemoval/stashGrant), none may yield:
 		  projection(player) -> { [itemId] = count }, { [itemId] = { stackId } }?
 		                                              the live inventory; without stack ids nothing is bound
-		                                              (with the worn shield and its instance id)
+		                                              (with the worn pieces and their instance ids)
 		  userId(player) -> number
-		  wornId(player) -> string? (optional)         stack id of the worn shield: no unpinned removal takes its record
+		  worn(player) -> { { itemId, instanceId } } (optional)
+		                                              the worn pieces in slot order, instanceId = their stack id: no
+		                                              unpinned removal takes their records
 		  shieldWorn(player, notice?, record) (optional)   a block wore this record; notice = "low" | "broken"
 		  announce(player, record) (optional)          a new weapon was rolled, or one came out of the stash
 		  bindingsChanged(player) (optional)          another record belongs to a stack now
@@ -483,22 +485,35 @@ function WeaponInstances.new(deps: any): (any, { string })
 			return nil
 		end
 
-		-- The worst held record, but never the one of the worn shield (read live on every call); nil when none is left.
+		local function wornPieces(player: any): { any }
+			return if host and host.worn then host.worn(player) else {}
+		end
+
+		-- The uids of this pool that belong to worn pieces.
+		local function wornUids(pool: Pool, pieces: { any }): { [string]: boolean }
+			local uids: { [string]: boolean } = {}
+			for _, piece in ipairs(pieces) do
+				local uid = pool.bound[piece.instanceId]
+				if uid then
+					uids[uid] = true
+				end
+			end
+			return uids
+		end
+
+		-- The worst held record, but never one of a worn piece (read live on every call); nil when none is left.
 		local function takeWorst(player: any, pool: Pool): Record?
 			local list = pool.held
-			local okWorn, wornId = true, nil
-			if host and host.wornId then
-				okWorn, wornId = pcall(host.wornId, player)
-			end
+			local okWorn, pieces = pcall(wornPieces, player)
 			if not okWorn then
 				return nil -- unknown is not "nothing worn"
 			end
-			local spared = if wornId then pool.bound[wornId] else nil
+			local spared = wornUids(pool, pieces)
 			local at = nil
 			for i, record in ipairs(list) do
 				local worst = if at then list[at] else nil
 				if
-					record.uid ~= spared
+					not spared[record.uid]
 					and (
 						worst == nil
 						or better(worst, record)
@@ -674,31 +689,18 @@ function WeaponInstances.new(deps: any): (any, { string })
 			return nil
 		end
 
-		-- Runs a removal towards the stash: the records of what disappeared go along, worst first. With stackId (the worn
-		-- shield) `remove` takes exactly that unit and only its own record goes along; without one no record moves.
-		function store.stashRemoval(
-			player: any,
-			itemId: string,
-			remove: () -> ...any,
-			stackId: string?
-		): ...any
+		-- Runs a removal towards the stash: the records of what disappeared go along, worst first.
+		function store.stashRemoval(player: any, itemId: string, remove: () -> ...any): ...any
 			if rowById[itemId] == nil then
 				return remove()
 			end
 			store.align(player)
 			local before = held(player, itemId)
-			-- Read before the removal: afterwards nothing is worn and the pin of takeWorst is gone.
-			local own = if stackId then boundRecord(player, itemId, stackId) else nil
 			local results = table.pack(pcall(remove))
 			local moved = before - held(player, itemId)
 			local pools = players[player]
 			local pool = pools and pools.items[itemId]
-			if pool and stackId then
-				local at = if own and moved > 0 then table.find(pool.held, own) else nil
-				if at then
-					table.insert(pool.stash, table.remove(pool.held, at) :: Record)
-				end
-			elseif pool then
+			if pool then
 				for _ = 1, moved do
 					local record = takeWorst(player, pool)
 					if record == nil then
@@ -712,18 +714,37 @@ function WeaponInstances.new(deps: any): (any, { string })
 			return table.unpack(results, 2, results.n)
 		end
 
-		-- The record bound to stackId goes to loose. The binding itself ends in the next align, which reports the change.
-		local function releaseBound(player: any, stackId: string)
+		-- The record bound to stackId goes to loose, or to the stash. The binding itself ends in the next align, which
+		-- reports the change.
+		local function releaseBound(player: any, stackId: string, toStash: boolean?)
 			local pools = players[player]
 			for _, pool in pairs(if pools then pools.items else {}) do
 				local uid = pool.bound[stackId]
 				for i, record in ipairs(pool.held) do
 					if record.uid == uid then
-						toLoose(pools :: PlayerPools, table.remove(pool.held, i) :: Record)
+						table.remove(pool.held, i)
+						if toStash then
+							table.insert(pool.stash, record)
+						else
+							toLoose(pools :: PlayerPools, record)
+						end
 						return
 					end
 				end
 			end
+		end
+
+		--[[
+			Runs a removal of several worn pieces at once. `remove` returns the stack ids that left; exactly their records
+			go to the stash (toStash, in that order: the last one is the newest) or to loose. A stack without a record
+			(cap) moves none.
+		]]
+		function store.releaseWorn(player: any, toStash: boolean, remove: () -> { string })
+			safeAlign(player)
+			for _, stackId in ipairs(remove()) do
+				releaseBound(player, stackId, toStash)
+			end
+			safeAlign(player)
 		end
 
 		--[[
@@ -940,9 +961,21 @@ function WeaponInstances.new(deps: any): (any, { string })
 			return out
 		end
 
+		-- The record in use when itemId is in the hand: that of the worn piece (the first in slot order), else the best one
+		-- of the backpack. Nil for a worn piece without a record: it never borrows one from the backpack.
+		function store.activeFor(player: any, itemId: string): Record?
+			local ok, pieces = pcall(wornPieces, player)
+			for _, piece in ipairs(if ok then pieces else {}) do
+				if piece.itemId == itemId then
+					return boundRecord(player, itemId, piece.instanceId)
+				end
+			end
+			return store.bestFor(player, itemId)
+		end
+
 		-- The record a melee swing uses; remembered, so that the wear of its hit lands on the same weapon.
 		function store.swing(player: any, itemId: string): Record?
-			local record = store.bestFor(player, itemId)
+			local record = store.activeFor(player, itemId)
 			swung[player] = if record then { itemId = itemId, record = record } else nil
 			return record
 		end
@@ -992,7 +1025,7 @@ function WeaponInstances.new(deps: any): (any, { string })
 
 		--[[
 			What a repair kit works on: the damaged record with the lowest share of its durability among all weapons in the
-			inventory (each cell is one record, so a broken duplicate that bestFor hides counts too) and the WORN shield.
+			inventory or worn (each is one record, so a broken duplicate that bestFor hides counts too) and the WORN shield.
 			A carried shield, the stash and loose records never. Equal shares: weapon before shield, then itemId, then the
 			earlier roll. Nil when nothing is damaged.
 		]]
@@ -1012,14 +1045,14 @@ function WeaponInstances.new(deps: any): (any, { string })
 				return serialOf(a) < serialOf(b)
 			end
 			local pools = players[player]
-			local wornId = if host and host.wornId then host.wornId(player) else nil
+			local pieces = wornPieces(player)
 			local target: Record? = nil
 			for itemId, pool in pairs(if pools then pools.items else {}) do
-				local wornUid = if wornId then pool.bound[wornId] else nil
+				local worn = wornUids(pool, pieces)
 				for _, record in ipairs(pool.held) do
 					if
 						record.condition.durability < record.condition.maxDurability
-						and (not isShield(itemId) or record.uid == wornUid)
+						and (not isShield(itemId) or worn[record.uid])
 						and (target == nil or precedes(record, target))
 					then
 						target = record

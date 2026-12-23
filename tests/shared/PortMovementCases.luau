@@ -269,6 +269,7 @@ local function harness(s: any, opts: any?): any
 		script = F.node({ "ServerScriptService", "EldoriaSurvivorCorePort" }),
 		require = F.makeRequire(map, "Port"),
 	})
+	h.adapter = map["Eldoria/SurvivorCoreAdapter"]
 	h.vendor = vendor
 	h.hooks = vendor["foundation/Hooks"]
 	h.movement = vendor["systems/Movement"]
@@ -305,8 +306,8 @@ local function harness(s: any, opts: any?): any
 				mode = function()
 					return h.mode or "normal"
 				end,
-				isStarter = function()
-					return false
+				isStarter = function(entry: any)
+					return table.find(h.adapter.STARTER_TOOLS, entry.itemId) ~= nil
 				end,
 				warn = function(msg: any)
 					table.insert(h.warnings, tostring(msg))
@@ -486,7 +487,421 @@ local function started(s: any): any
 	return h
 end
 
+local DAGGER = "DaggerBanditBoot"
+
+-- One place with a ready player, the record store and the starter kit: contents besides the kit in `contents`.
+local function handPlace(s: any, contents: any, mode: string?): any
+	local h = started(s)
+	h.mode = mode
+	h.startEquipment()
+	withRecords(s, h)
+	local player = h.join("Hands")
+	h.p = player
+	player:SetAttribute("EldoriaLoadState", "Loading")
+	h.port.replace(player, contents)
+	player:SetAttribute("EldoriaLoadState", "Ready")
+	-- As EldoriaServer.topUpStarterKit.
+	function h.topUp()
+		for _, entry in ipairs(h.adapter.starterTopUp(h.port.owned(player), h.adapter.STARTER_TOOLS)) do
+			expect(h.port.add(player, entry.itemId, entry.qty) == true, "top-up " .. entry.itemId)
+		end
+		h.store.align(player)
+	end
+	h.topUp()
+	-- Wears the first grid stack of itemId in slot; returns the stack id.
+	function h.wear(itemId: string, slot: string): string
+		local id = h.port.stackIds(player)[itemId][1]
+		local ok, code = h.port.equip(player, id, slot)
+		expect(ok == true, "wear " .. itemId .. ": " .. tostring(code))
+		h.store.align(player)
+		return id
+	end
+	function h.slots(): string
+		local out = {}
+		for _, piece in ipairs(h.port.wornPieces(player)) do
+			table.insert(out, piece.slot .. "=" .. piece.itemId)
+		end
+		return table.concat(out, " ")
+	end
+	-- Sets the condition of the record bound to a stack, through a real swing or not at all.
+	function h.durability(id: string): any
+		local entry = h.store.stacksFor(player)[id]
+		return entry and entry.durability
+	end
+	return h
+end
+
+-- Gives the two daggers of a player different wear; returns { [stack id] = durability }.
+local function wearDaggers(h: any): any
+	for i, record in ipairs(h.store.recordsFor(h.p, DAGGER)) do
+		record.condition.durability = 10 * i
+	end
+	local out: any = {}
+	for _, id in ipairs(h.port.stackIds(h.p)[DAGGER]) do
+		out[id] = h.durability(id)
+	end
+	return out
+end
+
+local function counts(h: any, itemId: string): string
+	return (h.port.projection(h.p)[itemId] or 0) .. "+" .. (h.port.isWorn(h.p, itemId) and "worn" or "-")
+end
+
 local cases: { Case } = {
+	{
+		name = "Hand slots: equip and unequip move one unit, keep the id and its record; wrong kinds are refused",
+		run = function(s: any)
+			local h = handPlace(s, { [DAGGER] = 2 })
+			local p = h.p
+			local wear = wearDaggers(h)
+			local id = h.wear(DAGGER, "weapon1")
+			expect(h.port.projection(p)[DAGGER] == 1 and h.port.ownedCount(p, DAGGER) == 2, "grid or worn")
+			expect(h.durability(id) == wear[id], "the record stays with the piece")
+			local axe = h.port.stackIds(p).StoneAxe[1]
+			local ok, code = h.port.equip(p, axe, "weapon2")
+			expect(ok == false and code == "not_allowed", "a tool is no weapon")
+			ok, code = h.port.equip(p, h.port.stackIds(p)[DAGGER][1], "tool")
+			expect(ok == false and code == "not_allowed", "a weapon is no tool")
+			h.wear("StoneAxe", "tool")
+			expect(h.slots() == "weapon1=" .. DAGGER .. " tool=StoneAxe", h.slots())
+			expect(h.port.unequip(p, "weapon1") == true, "off")
+			h.store.align(p)
+			expect(h.port.projection(p)[DAGGER] == 2 and h.durability(id) == wear[id], "back, same record")
+			expect(#h.store.recordsFor(p, DAGGER) == 2, "no new roll")
+		end,
+	},
+	{
+		name = "Hand slots: the swing uses and wears the worn weapon, not the best one; the repair kit finds it",
+		run = function(s: any)
+			local h = handPlace(s, { [DAGGER] = 2, RepairKit = 1 })
+			local p = h.p
+			withRepair(s, h, p)
+			local best = h.store.bestFor(p, DAGGER)
+			local worn: any = nil
+			for _, id in ipairs(h.port.stackIds(p)[DAGGER]) do
+				local before = best.condition.durability
+				best.condition.durability = -1
+				if h.durability(id) ~= -1 then
+					worn = id
+				end
+				best.condition.durability = before
+			end
+			expect(h.port.equip(p, worn, "weapon1") == true, "the worse one is worn")
+			h.store.align(p)
+			local record = h.store.swing(p, DAGGER)
+			expect(record ~= nil and record ~= best, "swing uses the worn one")
+			local before = record.condition.durability
+			h.store.wearHit({ attacker = p, source = "melee", weapon = DAGGER, damage = 5 })
+			expect(
+				record.condition.durability < before and h.durability(worn) == record.condition.durability,
+				"wears"
+			)
+			record.condition.durability = 1
+			h.useKit()
+			expect(record.condition.durability > 1 and (h.port.projection(p).RepairKit or 0) == 0, "repaired")
+			-- A removal of the other dagger never takes the worn record.
+			record.condition.durability = 0
+			expect(h.port.remove(p, DAGGER, 1) == true, "the carried one leaves")
+			h.store.align(p)
+			expect(h.store.swing(p, DAGGER) == record, "still the worn one")
+		end,
+	},
+	{
+		name = "Hand slots: a starter counts in the grid or worn, so no top-up, load or travel makes a second one",
+		run = function(s: any)
+			local h = handPlace(s, {})
+			local p = h.p
+			h.wear("OldSword", "weapon1")
+			h.wear("StoneAxe", "tool")
+			h.topUp()
+			expect(counts(h, "OldSword") == "0+worn" and counts(h, "StoneAxe") == "0+worn", "no top-up")
+			expect(
+				next(h.port.wornItems(p)) == nil and h.port.wornCount(p) == 0,
+				"nothing that travels or blocks"
+			)
+			h.port.detachWorn(p)
+			expect(h.slots() == "weapon1=OldSword tool=StoneAxe", "the kit stays on")
+			-- One unit is exempt, not every one: the grid unit first, else the first worn one.
+			expect(h.port.add(p, "OldSword", 1) == true, "a second sword")
+			expect(h.port.wornItems(p).weapon1 == "OldSword", "the worn one is surplus now")
+			h.wear("OldSword", "weapon2")
+			local items = h.port.wornItems(p)
+			expect(items.weapon1 == nil and items.weapon2 == "OldSword", "exactly one stays")
+			h.port.detachWorn(p)
+			expect(h.slots() == "weapon1=OldSword tool=StoneAxe", "the surplus left")
+			-- A later load replaces the inventory; the worn starter is not spilled on top of the new kit.
+			p:SetAttribute("EldoriaLoadState", "Loading")
+			h.port.replace(p, { OldSword = 1 })
+			p:SetAttribute("EldoriaLoadState", "Ready")
+			expect(#h.port.takeLoadOverflow(p) == 0, "no spill")
+			h.topUp()
+			expect(
+				h.port.ownedCount(p, "OldSword") == 1 and h.port.ownedCount(p, "StoneAxe") == 1,
+				"one each"
+			)
+		end,
+	},
+	{
+		name = "Hand slots: death keeps worn weapons in normal, drops them in hardcore, one starter unit survives",
+		run = function(s: any)
+			for _, mode in ipairs({ "normal", "hardcore" }) do
+				local h = handPlace(s, { [DAGGER] = 2, OldSword = 2 }, mode)
+				local p = h.p
+				local wear = wearDaggers(h)
+				local id = h.wear(DAGGER, "weapon1")
+				h.wear("OldSword", "weapon2")
+				local drained = h.port.drainForDeath(p, nil, { "OldSword" })
+				h.store.align(p)
+				expect(
+					drained.OldSword == 1 and counts(h, "OldSword") == "0+worn",
+					mode .. ": one sword stays"
+				)
+				expect(h.port.projection(p).StoneAxe == 1, mode .. ": the rest of the kit")
+				if mode == "normal" then
+					expect(
+						drained[DAGGER] == 1 and h.slots() == "weapon1=" .. DAGGER .. " weapon2=OldSword",
+						"worn"
+					)
+					expect(h.durability(id) == wear[id], "with its record")
+				else
+					expect(drained[DAGGER] == 2 and h.slots() == "weapon2=OldSword", "hardcore: both daggers")
+					expect(#h.store.recordsFor(p, DAGGER) == 0, "their records left")
+				end
+				h.topUp()
+				expect(h.port.ownedCount(p, "OldSword") == 1, mode .. ": no second starter")
+			end
+		end,
+	},
+	{
+		name = "Hand slots: hub, realm, extraction and hub again carry weapons, records and slots; starters never double",
+		run = function(s: any)
+			local settlement = s.load("src/shared/Eldoria/Settlement.luau")
+			local sessions = s.load("src/shared/Eldoria/SettlementSession.luau")
+			local transit = s.load("src/server/TransitRecord.luau")
+			local core = s.load("src/shared/Eldoria/EquipmentCore.luau")
+			local function yes(): boolean
+				return true
+			end
+			local function travel(stash: any, extras: any): any
+				return assert(transit.build(
+					{
+						userId = 7,
+						nonce = "n",
+						destinationPlaceId = 5,
+						issuedAt = 1,
+						stash = stash,
+						loot = extras.loot,
+						loadout = extras.loadout,
+						weapons = extras.weapons,
+						equipped = extras.equipped,
+					},
+					yes,
+					function(itemId: string, slot: string): boolean
+						return (
+							core.canEquip(
+								core.new(),
+								s.items.Items,
+								{ instanceId = "x", itemId = itemId },
+								slot
+							)
+						)
+					end
+				))
+			end
+			local function hub(h: any): any
+				local session = sessions.new(settlement, s.items.Get, {
+					projection = h.port.projection,
+					remove = h.port.stashRemove,
+					grant = function(who: any, itemId: string, n: number): any
+						return h.port.stashGrant(who, itemId, n, function(): any
+							return h.port.add(who, itemId, n)
+						end)
+					end,
+					order = h.port.addOrder,
+					worn = h.port.wornItems,
+					detachWorn = h.port.detachWorn,
+					equipArrived = h.port.equipArrived,
+					exportWeapons = h.port.exportWeapons,
+					importWeapons = h.port.importWeapons,
+					clearWeapons = h.port.clearWeapons,
+					isLoaded = h.port.isLoaded,
+					alive = yes,
+					inRange = yes,
+					isStudio = yes,
+					lootReady = yes,
+					clock = function(): number
+						return 0
+					end,
+					keep = function(itemId: string): number
+						return if table.find(h.adapter.STARTER_TOOLS, itemId) then 1 else 0
+					end,
+					warn = function(text: string)
+						table.insert(h.warnings, text)
+					end,
+				})
+				session.join(h.p)
+				return session
+			end
+			local function look(h: any, label: string, wear: any)
+				expect(
+					h.slots() == "weapon1=" .. DAGGER .. " weapon2=" .. DAGGER .. " tool=StoneAxe",
+					label .. h.slots()
+				)
+				for _, piece in ipairs(h.port.wornPieces(h.p)) do
+					if piece.itemId == DAGGER then
+						expect(
+							h.durability(piece.instanceId) == wear[piece.slot],
+							label .. "record of " .. piece.slot
+						)
+					end
+				end
+				for _, itemId in ipairs(h.adapter.STARTER_TOOLS) do
+					expect(h.port.ownedCount(h.p, itemId) == 1, label .. "one " .. itemId)
+				end
+				expect(h.port.ownedCount(h.p, DAGGER) == 2, label .. "two daggers")
+			end
+
+			local a = handPlace(s, { [DAGGER] = 2 })
+			local byId = wearDaggers(a)
+			local wear =
+				{ weapon1 = byId[a.wear(DAGGER, "weapon1")], weapon2 = byId[a.wear(DAGGER, "weapon2")] }
+			a.wear("StoneAxe", "tool")
+			look(a, "start: ", wear)
+			local first = hub(a)
+			local stash, code, extras = first.freeze(a.p)
+			expect(stash ~= nil, "departure: " .. tostring(code))
+			expect(
+				a.slots() == "tool=StoneAxe" and stash.StoneAxe == nil and stash[DAGGER] == 2,
+				"starter stays"
+			)
+			first.release(a.p, false)
+			look(a, "failed departure: ", wear)
+			stash, code, extras = first.freeze(a.p)
+			local record = travel(stash, extras)
+			first.release(a.p, true)
+			expect(a.port.ownedCount(a.p, DAGGER) == 0, "gone from the hub")
+
+			-- The realm already put its new kit on, as slice B will: the arriving weapon takes the slot.
+			local b = handPlace(s, {})
+			b.wear("OldSword", "weapon1")
+			b.wear("StoneAxe", "tool")
+			local found: any = nil
+			local returns = s.load("src/server/RealmReturn.luau").new({
+				extracted = function(who: any): any
+					return found:totals(who)
+				end,
+				equipped = function(who: any): any
+					return found:equipped(who)
+				end,
+				dropExtracted = function() end,
+				projection = b.port.projection,
+				grant = function(who: any, itemId: string, n: number)
+					b.port.stashGrant(who, itemId, n, function(): any
+						return b.port.addUpTo(who, itemId, n)
+					end)
+				end,
+				order = b.port.addOrder,
+				lootReady = yes,
+				isLoaded = yes,
+				worn = b.port.wornItems,
+				equipArrived = b.port.equipArrived,
+				importWeapons = b.port.importWeapons,
+				exportWeapons = b.port.exportWeapons,
+				clearWeapons = b.port.clearWeapons,
+				tell = function() end,
+			})
+			returns.import(b.p, record.stash, "n", record)
+			look(b, "realm: ", wear)
+			expect(b.port.projection(b.p).OldSword == 1, "the starter sword made room")
+
+			found = s.load("src/server/ExpeditionStash.luau").new({
+				held = b.port.projection,
+				remove = b.port.stashRemove,
+				restore = function(): boolean
+					return false
+				end,
+				spill = function() end,
+				warn = function() end,
+				worn = b.port.wornItems,
+				detachWorn = b.port.detachWorn,
+				equipArrived = b.port.equipArrived,
+			})
+			local config = table.clone(s.load("src/shared/Eldoria/ExpeditionConfig.luau"))
+			config.ENABLED = true
+			local now, due, ids, told = 0, {}, 0, {}
+			local controller = s.load("src/server/RunController.luau").new({
+				ExpeditionRun = s.load("src/server/ExpeditionRun.luau"),
+				stash = found,
+				config = config,
+				deathDrop = function(projection: any): any
+					return b.adapter.deathDrop(projection, b.adapter.STARTER_TOOLS)
+				end,
+				now = function(): number
+					return now
+				end,
+				delay = function(seconds: number, fn: any): any
+					local entry = { at = now + seconds, fn = fn }
+					table.insert(due, entry)
+					return function()
+						entry.fn = function() end
+					end
+				end,
+				newId = function(): string
+					ids += 1
+					return string.format("00000000-0000-4000-8000-%012d", ids)
+				end,
+				ports = {
+					projection = b.port.projection,
+					isLoaded = yes,
+					isAlive = yes,
+					wornCount = b.port.wornCount,
+					wornItems = b.port.wornItems,
+					inRange = yes,
+					kill = function() end,
+					notify = function(_who: any, kind: string)
+						told[kind] = true
+					end,
+				},
+			})
+			config.CARRY_GEAR = false
+			local refused = controller:start(b.p)
+			expect(not refused.ok and refused.code == "worn_equipment", "sandbox: brought weapons block")
+			local empty = handPlace(s, {})
+			empty.wear("OldSword", "weapon1")
+			expect(empty.port.wornCount(empty.p) == 0, "sandbox: a worn starter does not")
+			config.CARRY_GEAR = true
+			now += 60
+			expect(controller:start(b.p).ok, "run")
+			now += 60
+			expect(controller:requestExtract(b.p).ok, "extraction")
+			for _ = 1, 200 do
+				if told.extracted then
+					break
+				end
+				now += 1
+				for _, entry in ipairs(table.clone(due)) do
+					if entry.at <= now then
+						table.remove(due, table.find(due, entry) :: number)
+						entry.fn()
+					end
+				end
+			end
+			expect(told.extracted, "extracted")
+			expect(
+				b.slots() == "tool=StoneAxe" and b.port.projection(b.p).OldSword == 1,
+				"the kit stays behind"
+			)
+			local homeStash, _, homeExtras = returns.freeze(b.p)
+			expect(homeStash.OldSword == nil and homeStash.StoneAxe == nil, "no starter goes home")
+			record = travel(homeStash, homeExtras)
+
+			local c = handPlace(s, {})
+			c.wear("OldSword", "weapon1")
+			c.wear("StoneAxe", "tool")
+			hub(c).import(c.p, record.stash, "n2", record)
+			look(c, "home: ", wear)
+		end,
+	},
 	{
 		name = "PortMovement: real start chain reaches startMovement; allowlisted remotes stay, idempotent",
 		run = function(s: any)
@@ -1328,7 +1743,7 @@ local cases: { Case } = {
 				moved += 1
 			end)
 			h.port.setWeaponRecords({
-				stashRemoval = function()
+				releaseWorn = function()
 					error("boom")
 				end,
 			})

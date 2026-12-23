@@ -136,6 +136,72 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Equipment hands: every Tool declares weapon or tool, and only its own slots take it",
+		run = function(s)
+			local c, items = s.core, s.catalog.Items
+			local tools = { StoneAxe = true, StonePickaxe = true }
+			local n = 0
+			for id, def in items do
+				if def.Type == "Tool" then
+					n += 1
+					check(def.equipSlot == (if tools[id] then "tool" else "weapon"), "kind of " .. id)
+				elseif def.Type ~= "Armor" then
+					check(def.equipSlot == nil, "no slot for " .. id)
+				end
+			end
+			check(n > 52, "weapons and tools, got " .. n)
+			check(table.concat(c.HAND_SLOTS, " ") == "weapon1 weapon2 tool")
+			local function refused(itemId: string, slot: string)
+				local ok, why = c.canEquip(c.new(), items, entry("x", itemId), slot)
+				check(ok == false and why == "wrong_slot", itemId .. " in " .. slot)
+			end
+			check(
+				items.StoneAxe.weaponType == items.AxeOrcWar.weaponType,
+				"weaponType does not tell them apart"
+			)
+			refused("StoneAxe", "weapon1")
+			refused("StonePickaxe", "weapon2")
+			refused("AxeOrcWar", "tool")
+			refused("OldSword", "offhand")
+			refused("LeatherCap", "weapon1")
+			refused("WoodenShield", "weapon2")
+			for _, bad in
+				{
+					{ Type = "Tool" },
+					{ Type = "Tool", equipSlot = "head" },
+					{ Type = "Armor", equipSlot = "weapon", armor = 1 },
+					{ Type = "Consumable", equipSlot = "tool" },
+				} :: { any }
+			do
+				local ok, why = c.canEquip(c.new(), { Bad = bad }, entry("x", "Bad"), nil)
+				check(ok == false and why == "not_armor")
+			end
+		end,
+	},
+	{
+		name = "Equipment hands: weapon1, then weapon2, then a swap; no armor; two-handed only blocks at the draw",
+		run = function(s)
+			local c, defs = s.core, s.catalog.Items
+			local st = equipOk(c, c.new(), defs, entry("a", "OldSword"), nil).state
+			st = equipOk(c, st, defs, entry("b", "ElderStaff"), nil).state
+			check(st.slots.weapon1.instanceId == "a" and st.slots.weapon2.instanceId == "b")
+			local third = equipOk(c, st, defs, entry("c", "Shortbow"), nil)
+			check(third.displaced.instanceId == "a" and third.state.slots.weapon1.instanceId == "c")
+			check(equipOk(c, st, defs, entry("t", "StoneAxe"), nil).state.slots.tool.instanceId == "t")
+			check(c.totalArmor(st, defs) == 0)
+			-- The staff is worn, not held: the shield goes on, and then the staff may not be drawn.
+			local shield =
+				c.planEquip(st, defs, entry("s", "WoodenShield"), nil, { heldWeaponId = "OldSword" })
+			check(shield ~= false)
+			check(c.weaponConflict(shield.state, defs, "ElderStaff") == false)
+			check(c.weaponConflict(shield.state, defs, "OldSword") == true)
+			check(equipOk(c, shield.state, defs, entry("h", "HammerDwarfGreathammer"), "weapon1") ~= nil)
+			local held, why =
+				c.canEquip(st, defs, entry("s", "WoodenShield"), nil, { heldWeaponId = "ElderStaff" })
+			check(held == false and why == "two_handed")
+		end,
+	},
+	{
 		name = "Equipment: new state is empty and canEquip accepts a matching item",
 		run = function(s)
 			local c = s.core
@@ -161,7 +227,7 @@ local cases: { Case } = {
 			check(code(entry("i1", "IronHelm"), "ring2") == "bad_slot")
 			check(code(entry("i1", "IronHelm"), 5) == "bad_slot")
 			check(code(entry("i1", "CopperRing"), "neck") == "wrong_slot")
-			check(code(entry("i1", "OldSword"), nil) == "not_armor")
+			check(code(entry("i1", "OldSword"), "head") == "wrong_slot")
 			check(code(entry("i1", "Wood"), "head") == "not_armor")
 			check(code(entry("i1", "NoSuchItem"), nil) == "not_armor")
 			check(code({ instanceId = "i1", itemId = "IronHelm", quantity = 2 }, nil) == "quantity")
@@ -412,7 +478,7 @@ local cases: { Case } = {
 				a = { itemId = "IronHelm" },
 				b = { itemId = "LeatherCap" },
 				q = { itemId = "IronHelm", quantity = 3 },
-				w = { itemId = "OldSword" },
+				w = { itemId = "Wood" },
 				r1 = { itemId = "CopperRing" },
 				r2 = { itemId = "CopperRing" },
 			}
@@ -632,7 +698,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Equipment death: starter exclusion, raising isStarter is fail-safe not starter, only ARMOR is held here",
+		name = "Equipment death: starter exclusion, raising isStarter is fail-safe not starter, one unit per starter id",
 		run = function(s)
 			local c, defs = s.core, s.catalog.Items
 			local st = c.new()
@@ -669,8 +735,15 @@ local cases: { Case } = {
 				return false
 			end)
 			check(count(keepAll.keep.slots) == 2 and not called)
-			-- scope: a held weapon never enters the armor state, so deathOutcome cannot drop it
-			check(c.canEquip(c.new(), defs, entry("w", "ElderStaff"), nil) == false)
+			-- a starter exempts one unit, the first in slot order
+			local two = equipOk(c, c.new(), defs, entry("s1", "OldSword"), "weapon2").state
+			two = equipOk(c, two, defs, entry("s2", "OldSword"), "weapon1").state
+			local once = c.deathOutcome("hardcore", two, function(e: any): any
+				return e.itemId == "OldSword"
+			end)
+			check(once.keep.slots.weapon1.instanceId == "s2" and once.keep.slots.weapon2 == nil)
+			check(count(once.drop) == 1 and once.drop.weapon2.instanceId == "s1")
+			check(count(c.deathOutcome("normal", two).keep.slots) == 2, "normal keeps both")
 			check(deepEqual(st, before))
 		end,
 	},

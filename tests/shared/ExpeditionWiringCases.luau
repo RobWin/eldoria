@@ -428,11 +428,17 @@ local cases: { Case } = {
 			end
 			expect(has(world, "wornItems = deps.wornItems,"), "the controller sees the pieces")
 			expect(has(world, "return if stash then stash:equipped(player) else {}"), "the hint goes home")
-			local at = string.find(server, "SurvivorCorePort.setEquipmentMoved(function(p, limbo)", 1, true)
+			local at = string.find(
+				server,
+				"SurvivorCorePort.setEquipmentMoved(function(p, limbo, detached)",
+				1,
+				true
+			)
 			expect(at ~= nil, "registered")
 			local body = string.sub(server, at, (string.find(server, "\nend)\n", at, true)))
 			expect(has(body, "syncInventory(p, true)"), "forced: the projection is unchanged")
 			expect(has(body, "queueOrSpill(p, limbo, nil, nil)"), "no unit is dropped")
+			expect(has(body, "destroyItemTools(p, itemId)"), "no Tool of a detached weapon stays")
 			-- Death and abort never pack: only the stash grantor and the hub departure take pieces off.
 			expect(count(world, "deps.detachWorn") == 1, "one user in a realm")
 			expect(not has(s.read("src/server/HubGates.luau"), "worn("), "the gate does not ask")

@@ -115,23 +115,19 @@ do
 	if rules then
 		weaponRules = rules
 		weaponStore = rules.newStore(Random.new():NextInteger(1, 2147483647), ItemData.Get, {
-			-- With the worn shield, which neither Port function contains: its record stays bound to the instance id,
+			-- With the worn pieces, which neither Port function contains: a record stays bound to the instance id,
 			-- which equip and unequip keep.
 			projection = function(player)
 				local counts, stackIds =
 					SurvivorCorePort.projection(player), SurvivorCorePort.stackIds(player)
-				local worn = SurvivorCorePort.wornOffhand(player)
-				if worn then
+				for _, worn in ipairs(SurvivorCorePort.wornPieces(player)) do
 					counts[worn.itemId] = (counts[worn.itemId] or 0) + 1
 					stackIds[worn.itemId] = stackIds[worn.itemId] or {}
 					table.insert(stackIds[worn.itemId], worn.instanceId)
 				end
 				return counts, stackIds
 			end,
-			wornId = function(player)
-				local worn = SurvivorCorePort.wornOffhand(player)
-				return worn and worn.instanceId
-			end,
+			worn = SurvivorCorePort.wornPieces,
 			shieldWorn = function(player, notice, record)
 				shieldWorn(player, notice, record)
 			end,
@@ -223,8 +219,8 @@ local function ensureWeaponInstances(player)
 	markWeaponConditions(player)
 end
 
--- Melee damage of the best owned instance of the held item; nil = definition damage. Server state only: neither the
--- Tool nor its attributes are read (one Tool per itemId, so the item id is enough). swing remembers the record, so
+-- Melee damage of the worn instance of the held item, else of the best one in the backpack; nil = definition
+-- damage. Server state only: neither the Tool nor its attributes are read (one Tool per itemId, so the item id is enough). swing remembers the record, so
 -- the wear of the hit lands on the weapon that dealt it.
 if
 	weaponStore
@@ -689,8 +685,8 @@ end
 local spareRequest = false
 
 local function makeToolInstance(player, itemId)
-	-- G2b-2b-2: no ledger entry => no Tool (starter kit, persistence EquippedTools, hotbar equip).
-	if not ((SurvivorCorePort.projection(player)[itemId] or 0) >= 1) then
+	-- G2b-2b-2: neither a ledger entry nor worn => no Tool (starter kit, persistence EquippedTools, hotbar equip).
+	if not (SurvivorCorePort.ownedCount(player, itemId) >= 1) then
 		return
 	end
 	local data = ItemData.Get(itemId)
@@ -728,10 +724,10 @@ local function makeToolInstance(player, itemId)
 	tool:SetAttribute("_ItemId", itemId)
 	tool:SetAttribute("Damage", data.Damage or 5)
 	if weaponRow and weaponStore and inventories[player] then
-		-- Display only (the resolver never reads it): rarity of the best instance when the Tool is made.
+		-- Display only (the resolver never reads it): rarity of the instance in use when the Tool is made.
 		ensureWeaponInstances(player)
-		local best = weaponStore.bestFor(player, itemId)
-		tool:SetAttribute("Rarity", best and best.rarity)
+		local active = weaponStore.activeFor(player, itemId)
+		tool:SetAttribute("Rarity", active and active.rarity)
 	end
 	tool:SetAttribute("HarvestBonus", data.HarvestBonus or 0)
 	tool.ToolTip = data.Description
@@ -976,7 +972,14 @@ Remotes.UseItemRequest.OnServerEvent:Connect(function(player, itemId)
 		return
 	end
 	local inv = inventories[player]
-	if not inv or (inv[itemId] or 0) <= 0 then
+	if not inv then
+		return
+	end
+	-- A weapon or tool may also be worn; everything else is used out of the grid.
+	local owned = if data.Type == "Tool"
+		then SurvivorCorePort.ownedCount(player, itemId)
+		else inv[itemId] or 0
+	if owned <= 0 then
 		return
 	end
 
@@ -1866,7 +1869,7 @@ end
 -- ========================= STARTER KIT =========================
 -- Granted once per session when the player commits to a race:
 -- a weapon, an axe for wood, and a pickaxe for stone/ore.
--- Top-up, not add: each starter tool is raised to quantity 1 only if missing (the session
+-- Top-up, not add: each starter tool is raised to quantity 1 only if missing, in the grid and worn (the session
 -- default already holds an OldSword). replaceInventory re-runs the top-up after every
 -- Port.replace, so the persistence load order cannot duplicate or lose a starter tool.
 -- A refused top-up is NOT spilled (G2b-2b-3a): it is an unmade grant, not owned value, and every
@@ -1911,7 +1914,7 @@ local function whenLoadAllows(player, decide, apply)
 end
 
 local function topUpStarterKit(player)
-	for _, entry in ipairs(Adapter.starterTopUp(inventories[player], Adapter.STARTER_TOOLS)) do
+	for _, entry in ipairs(Adapter.starterTopUp(SurvivorCorePort.owned(player), Adapter.STARTER_TOOLS)) do
 		local ok, code = addItem(player, entry.itemId, entry.qty)
 		if not ok and not starterRefusalWarned[player.UserId] then
 			starterRefusalWarned[player.UserId] = true
@@ -1936,11 +1939,11 @@ task.spawn(function()
 	local function grantStarterKit(player)
 		topUpStarterKit(player)
 		starterKitGranted[player.UserId] = true
-		-- Name only the starter tools the ledger actually holds (a refused top-up grants no Tool).
+		-- Name only the starter tools the player actually owns (a refused top-up grants no Tool).
 		local names = {}
 		for _, itemId in ipairs(Adapter.STARTER_TOOLS) do
 			makeToolInstance(player, itemId)
-			if (SurvivorCorePort.projection(player)[itemId] or 0) >= 1 then
+			if SurvivorCorePort.ownedCount(player, itemId) >= 1 then
 				table.insert(names, ItemData.Get(itemId).Name)
 			end
 		end
@@ -2408,8 +2411,12 @@ local function dropPosition(player)
 	return spillPosition(player, nil, nil)
 end
 
--- Destroys every materialized Tool of itemId in Character and Backpack (Hotbar findTool pattern).
+-- Destroys every materialized Tool of itemId in Character and Backpack (Hotbar findTool pattern), unless a unit is
+-- left in the grid or worn.
 local function destroyItemTools(player, itemId)
+	if SurvivorCorePort.ownedCount(player, itemId) > 0 then
+		return
+	end
 	local function sweep(container)
 		if not container then
 			return
@@ -2555,8 +2562,11 @@ then
 	warn("[Eldoria] equipment unavailable: equip and unequip will answer 'unavailable'.")
 end
 -- Equipment that left for a journey or came back from one: the projection does not show it, so the snapshot is
--- forced. `limbo` is normally empty.
-SurvivorCorePort.setEquipmentMoved(function(p, limbo)
+-- forced. `limbo` is normally empty; `detached` = item ids that left their slots.
+SurvivorCorePort.setEquipmentMoved(function(p, limbo, detached)
+	for _, itemId in ipairs(detached) do
+		destroyItemTools(p, itemId)
+	end
 	if next(limbo) ~= nil then
 		queueOrSpill(p, limbo, nil, nil)
 	end
@@ -2603,7 +2613,7 @@ local inventoryCommands = InventoryCommands.new({
 	position = dropPosition,
 	destroyTools = destroyItemTools,
 	ledgerCount = function(p, id)
-		return SurvivorCorePort.projection(p)[id] or 0
+		return SurvivorCorePort.ownedCount(p, id)
 	end,
 	known = isKnownItem,
 	send = function(p, msg)

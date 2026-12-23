@@ -707,7 +707,7 @@ local cases: { Case } = {
 			local server, port = s.read(SERVER), s.read(PORT)
 			ordered(server, {
 				"SurvivorCorePort.projection(player), SurvivorCorePort.stackIds(player)",
-				"local worn = SurvivorCorePort.wornOffhand(player)", -- only here, never in Port.projection
+				"for _, worn in ipairs(SurvivorCorePort.wornPieces(player)) do", -- only here, never in Port.projection
 				"bindingsChanged = function(player)",
 				"weaponBindingsChanged(player)",
 				"weaponStore.conditionsFor(player),",

@@ -581,7 +581,7 @@ local cases: { Case } = {
 			assert(
 				string.find(
 					server,
-					"Adapter.starterTopUp(inventories[player], Adapter.STARTER_TOOLS)",
+					"Adapter.starterTopUp(SurvivorCorePort.owned(player), Adapter.STARTER_TOOLS)",
 					1,
 					true
 				),

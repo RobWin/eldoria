@@ -310,8 +310,7 @@ local cases: { Case } = {
 		run = function(s)
 			local server = s.read(SERVER)
 			local tool = slice(server, "local function makeToolInstance(player, itemId)", "\nend\n")
-			local ledger =
-				string.find(tool, "(SurvivorCorePort.projection(player)[itemId] or 0) >= 1", 1, true)
+			local ledger = string.find(tool, "SurvivorCorePort.ownedCount(player, itemId) >= 1", 1, true)
 			local dup = string.find(tool, "local existing = player.Character", 1, true)
 			local template = string.find(tool, "VisualAssets.GetWeapon(itemId)", 1, true)
 			local codeAt = string.find(tool, "CodeWeapons.get(itemId)", 1, true)
