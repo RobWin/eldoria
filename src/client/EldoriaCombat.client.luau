@@ -102,14 +102,16 @@ local function wireTool(tool)
 			return -- no swing and no slash: EldoriaBow owns the input of ranged tools
 		end
 		local animator = animators[player.Character]
+		-- The same item field the server registers; nil (hand-made tools) means the shared default.
+		local cooldown = item and item.weaponCooldown
 		local animationType =
 			MeleeAnimations.typeFor(item and item.weaponType, itemId, item and item.twoHanded)
-		if animator and animator:swing(tool, animationType) then
+		if animator and animator:swing(tool, animationType, cooldown) then
 			return
 		end
 		playDefaultSlash(tool)
 		if animator then
-			animator:recordSend() -- server cooldown is per player across all tools
+			animator:recordSend(cooldown) -- server cooldown is per player across all tools
 		end
 		fireSwing()
 	end)

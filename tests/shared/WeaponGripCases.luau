@@ -2117,7 +2117,7 @@ local twoHandedCases: { Case } = {
 					continue
 				end
 				rows += 1
-				local item = s.defs.toItem(row)
+				local item = s.defs.toItem(row, s.stats)
 				local variant = s.animations.typeFor(item.weaponType, row.id, item.twoHanded)
 				local e = TWO_HANDED[variant or ""]
 				assert(e ~= nil and e.base == row.weaponType, row.id .. " plays a two-handed variant")

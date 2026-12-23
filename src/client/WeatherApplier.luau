@@ -14,6 +14,10 @@
 --   find        = (class: string) -> any?      "Atmosphere" | "Clouds" | "Lighting" instance, nil while missing
 --   connectStep = ((dt: number) -> ()) -> () -> ()   per-frame hook, returns a disconnect function
 --   warn        = (string) -> ()  optional
+--   overlay     = () -> { alpha: number, Atmosphere: { Density, Haze, Glare } }?   optional fog overlay (underwater FX)
+--                 Called under pcall once per update; nil, alpha <= 0, a malformed result or an error leave the
+--                 output exactly as without the dependency. Otherwise Density/Haze/Glare are lerped toward the
+--                 overlay values by alpha on a copy of the planned values (nothing else is touched).
 -- }
 export type Applier = { stop: (self: Applier) -> (), update: (self: Applier) -> number }
 
@@ -54,6 +58,43 @@ function WeatherApplier.start(deps: any): Applier
 		return found
 	end
 
+	local OVERLAY_FIELDS = { "Density", "Haze", "Glare" }
+	local function finite(value: any): boolean
+		return type(value) == "number" and value == value and value > -math.huge and value < math.huge
+	end
+
+	-- Returns `desired` itself when there is no usable overlay, else a copy with the blended Atmosphere table.
+	local function withOverlay(desired: any): any
+		if deps.overlay == nil then
+			return desired
+		end
+		local ok, blended = pcall(function(): any
+			local overlay = deps.overlay()
+			if type(overlay) ~= "table" or not finite(overlay.alpha) or overlay.alpha <= 0 then
+				return nil
+			end
+			local target = overlay.Atmosphere
+			if type(target) ~= "table" then
+				return nil
+			end
+			local weight = math.min(overlay.alpha, 1)
+			local atmosphere = table.clone(desired.Atmosphere)
+			for _, name in ipairs(OVERLAY_FIELDS) do
+				local from, to = atmosphere[name], target[name]
+				if finite(from) and finite(to) then
+					atmosphere[name] = if weight >= 1 then to else from + (to - from) * weight
+				end
+			end
+			local copy = table.clone(desired)
+			copy.Atmosphere = atmosphere
+			return copy
+		end)
+		if ok and blended ~= nil then
+			return blended
+		end
+		return desired
+	end
+
 	local function update(): number
 		local raw = deps.readState()
 		local now = deps.now()
@@ -63,7 +104,7 @@ function WeatherApplier.start(deps: any): Applier
 		local to = MB.compose(deps.weather.byId[state.state], offsets)
 		local from = MB.compose(deps.weather.byId[state.prev], offsets)
 		local alpha = MB.ease(WeatherApplier.EASING, MB.progress(state.start, now, state.duration))
-		local desired = MB.desired(MB.transition(from, to, alpha), deps.clockTime())
+		local desired = withOverlay(MB.desired(MB.transition(from, to, alpha), deps.clockTime()))
 
 		-- Plan against the values the instances hold now: outside writes and replaced instances self-heal.
 		local available: { [string]: any } = {}

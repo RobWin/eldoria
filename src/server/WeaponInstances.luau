@@ -17,9 +17,9 @@
 	library (Lune and Roblox); products are split into 16-bit halves so they stay exact below 2^53. It is a game roll,
 	not cryptography. Changing it changes every roll (golden test).
 
-	Damage: damageRoll is an integer in [round(0.85 D), round(1.15 D)], D = the definition Damage. This is an INTERIM
-	range for the fixed 0.6 s cooldown; the rows' damageMin/damageMax (design ranges for per-class cooldowns) are not
-	used until those cooldowns apply. Rarity and wear are applied in resolve(), never stored in the roll.
+	Damage: damageRoll is an integer in [round(0.85 D), round(1.15 D)], D = ItemData.Damage of the item, which already
+	contains the class damage index (WeaponStats; not row.damage, so it is never applied twice). The rows'
+	damageMin/damageMax are not used. Rarity and wear are applied in resolve(), never stored in the roll.
 ]]
 
 export type Record = {
@@ -185,7 +185,8 @@ function WeaponInstances.new(deps: any): (any, { string })
 		return rarity
 	end
 
-	-- `def` (optional) supplies the damage base; without it the row damage is used (ItemData copies it).
+	-- `def` (the ItemData definition) supplies the damage base, and every production caller passes it. Without it the
+	-- range is the one of row.damage, the base WITHOUT the class index: right for swords only.
 	function api.validate(record: any, def: any?): (boolean, { string })
 		if type(record) ~= "table" then
 			return false, { "record is not a table" }

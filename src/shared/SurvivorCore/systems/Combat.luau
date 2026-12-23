@@ -40,7 +40,7 @@ local CombatConfig = require(script.Parent.Parent.shared.CombatConfig)
 local Combat = {}
 
 local started = false
-local lastSwing: { [Player]: number } = {}
+local nextSwingAt: { [Player]: number } = {} -- earliest next melee swing: set by the weapon that swung
 local lastShot: { [Player]: number } = {} -- time of the last ACCEPTED bow shot (cooldown)
 
 -- Bow draw state (SC-03 hardening, docs/RANGED-ANIMATION.md slice 3a). A draw is bound to the character AND
@@ -280,10 +280,12 @@ local function onMeleeSwing(player: Player)
 	local cfg = CombatConfig.get()
 	local cooldown = tonumber(def.weaponCooldown) or tonumber(cfg.MeleeCooldown) or 0.6
 	local now = os.clock()
-	if lastSwing[player] and now - lastSwing[player] < cooldown then
+	-- The wait belongs to the weapon that swung: swapping weapons neither shortens nor lengthens it. It survives a
+	-- respawn, and a swing without a hit counts too. Bow shots have their own cooldown (lastShot).
+	if now < (nextSwingAt[player] or 0) then
 		return
 	end
-	lastSwing[player] = now
+	nextSwingAt[player] = now + cooldown
 
 	local range = tonumber(def.weaponRange) or tonumber(cfg.MeleeRange) or 8
 	local damage = resolveMeleeDamage(player, tool, def, itemId)
@@ -680,7 +682,7 @@ function Combat.start(options: { [string]: any }?)
 
 	Players.PlayerRemoving:Connect(function(player)
 		clearDraw(player, "left")
-		lastSwing[player] = nil
+		nextSwingAt[player] = nil
 		lastShot[player] = nil
 		lastDrawRequest[player] = nil
 		lastReject[player] = nil

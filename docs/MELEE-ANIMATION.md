@@ -12,7 +12,8 @@ real SurvivorCore: first at commit 405e866 (with a patch), then a fresh re-run o
 (6e2f5e3 = 31c2326, unpatched) on 2026-12-20 (see Studio verification and Integration scenario); those runs
 covered the placeholder-track path, not the procedural driver. The strict buffered-gap assertion was removed after
 the re-run and that change is not re-run. The buffered gap margin (about 32 ms to the 0.6 s cooldown) is an open
-risk with unknown cause.
+risk with unknown cause. It was measured with 0.6 s weapons only; per-weapon cooldowns keep the same nominal 50 ms on
+top of each weapon's own cooldown (Lune, all 52 rows), so it should be no smaller for them: UNVERIFIED in Studio.
 
 Merge provenance: ideas from the other session's branch `feat/melee-swing-pose` (the -50 deg prototype
 `Tool.Grip`, the StoneAxe Blade weld fix and the procedural runtime swing idea) were merged into this branch; that
@@ -285,7 +286,7 @@ Presentation-only weapon type `hammer` (warhammer / mace, dwarven, heavy crushin
 Server damage code, `ItemData`, icons, loot and prices are unchanged; `hitDelay` stays the single send authority.
 
 - Config (`MeleeAnimations.weapons.hammer`): 2 procedural steps, `hitDelay` 0.15 / 0.15, `duration` 0.58 / 0.58
-  (below the 0.6 s cooldown), `resetAfter` 1.3. Grip (`WeaponGrips.byType.hammer`): -70 deg, `gripPosZ` 0.55 as the
+  (below the 0.95 s cooldown), `resetAfter` 1.3. Grip (`WeaponGrips.byType.hammer`): -70 deg, `gripPosZ` 0.55 as the
   axe (unchanged rule; the offline check below keeps the assumed butt 0.3 behind the hand and clear of the body).
 - `hitDelay` stays 0.15 (the tests limit every step to <= 0.15), so the wind-up is as short as the axe's
   (0.09 s, strike 0.06 s). The weight comes from the pose data instead: a deeper wind-up (torso counter-rotation
@@ -521,12 +522,16 @@ agree.
 
 ## Cooldown rules
 
-The server drops a swing silently when it arrives less than 0.6 s after the previous accepted one (no
-`CombatResult`). `MeleeCombo` therefore gates on SEND time: a swing is sendable only when
-`sendAt >= lastSendAt + 0.6 + 0.05`. A step with a shorter `hitDelay` than the previous one cannot undercut
+The server drops a swing silently when it arrives earlier than the previous accepted one plus the cooldown of the
+weapon that swung THEN (no `CombatResult`); the weapon held now does not matter. Cooldowns: dagger 0.45 s, sword 0.6,
+axe 0.7, spear 0.85, hammer 0.95, tools without their own value 0.6 (docs/WEAPON-ITEMS.md). `MeleeCombo` therefore
+gates on SEND time and stores the earliest next send at the send itself: `readyAt = sendAt + cooldown + 0.05` with the
+item's `weaponCooldown`. After a hammer swing a dagger waits for the hammer. A step with a shorter `hitDelay` than the previous one cannot undercut
 this. A click up to 0.40 s early is buffered and fires when ready; further early clicks are ignored; unequip,
 death or character removal cancels the buffer and a pending send. The combo advances only on accepted swings
-and restarts after `resetAfter` (1.2 s sword, axe and spear, 1.3 s hammer) idle. A track longer than `min(duration, 0.6)` is sped up so it never
+and restarts after `resetAfter` (1.2 s sword, axe, spear and dagger, 1.3 s hammer) idle. That time counts from the last
+swing start, so slow weapons have a short combo window once they are ready: about 0.3 s for the hammer (ready after
+1.0 s) and the spear (0.9 s of 1.2 s). A track longer than `min(duration, cooldown)` is sped up so it never
 outlasts the cooldown (`MeleeCombo.playbackSpeed`; track length is used only once loaded, else `duration`).
 
 ## Authoring
@@ -534,7 +539,7 @@ outlasts the cooldown (`MeleeCombo.playbackSpeed`; track length is used only onc
 - R15 rig, priority `Action`, not looped. Names: `sword_1..3`, `axe_1..2`, `hammer_1..2`, `spear_1..3`, `dagger_1..3` (builder output).
 - Markers: `TrailOn` at the start of the strike, `Hit` at contact (== `hitDelay`), `TrailOff` at the end of
   the follow-through, `End` at the last keyframe; each at a keyframe time.
-- Length at most the step `duration` (0.5/0.5/0.55 sword, 0.55/0.55 axe, 0.58/0.58 hammer, 0.40/0.40/0.45 dagger) and below 0.6 s (server cooldown).
+- Length at most the step `duration` (0.5/0.5/0.55 sword, 0.55/0.55 axe, 0.58/0.58 hammer, 0.40/0.40/0.45 dagger), below 0.6 s and at most the cooldown of the weapon (0.45 s dagger; tested over all rows).
 - Poses are authored as data in `src/shared/Eldoria/MeleePoseData.luau` (joint-local Motor6D.Transform
   relative to rest, Euler order YXZ, degrees and studs; conventions and tuning notes at the top of the file).
   Each swing: neutral ready pose at 0, wind-up 0.06-0.09 s (`TrailOn`), strike 0.04-0.06 s ending at `Hit`,
@@ -803,9 +808,9 @@ Added: `WeaponGrips.byType.dagger`, `MeleePoseData.animations.dagger` (3 steps) 
      y -0.10, z -0.40, UpperTorso rx -20), overshoot 86/5/-50, settle 70/20/-40.
 - First segments are CubicV2 Out; the largest hand delta (70 deg in 0.06/0.07 s) stays inside the pop-guard bound
   (72 / 84 deg); all later segments are far below their bounds.
-- Cadence: the server cooldown 0.6 s and `MeleeCombo` (`sendAt >= lastSendAt + 0.6 + 0.05`) set the cadence, not the
-  short animation: about 0.65 s between sends. The 0.40-0.45 s swing is over well before the next send is
-  allowed, so the arm rests in the ready hold between swings (the animation is not the limiting factor).
+- Cadence: the 0.45 s dagger cooldown and `MeleeCombo` (`readyAt = sendAt + 0.45 + 0.05`) set the cadence: 0.50 s
+  between sends. The 0.40-0.45 s swings fit unscaled, with 0.07 to 0.10 s left before the next one can start, so there is
+  hardly a ready hold between fast swings (the 0.08 s fade-out after `dagger_3` is cut slightly short). How this looks is UNVERIFIED in Studio.
 - Offline FK (`tests/shared/WeaponGripCases.luau`, assumed 0.9-stud blade, tip at part-local -Z, hand grip at the
   Handle origin): at each Hit marker the blade is 16.6 / 18.5 / 10.6 deg off forward at elevation -14 / +8 / -7 deg;
   nearest torso/head box 2.02 / 2.07 / 2.09 studs at the tip (test threshold 0.5); handle roll 4.8 / 23.4 / 4.8 deg per frame

@@ -6,16 +6,20 @@ local process = require("@lune/process")
 local serde = require("@lune/serde")
 
 local cases = require("./shared/CatalogCases")
--- ItemData merges the WeaponDefs rows: its require of script.Parent.WeaponDefs is served from the environment.
+-- ItemData merges the WeaponDefs rows (stats through WeaponStats): both requires are served from the environment.
 local weaponDefs = luau.load(fs.readFile("src/shared/Eldoria/WeaponDefs.luau"), {
 	debugName = "WeaponDefs",
+	injectGlobals = true,
+})()
+local weaponStats = luau.load(fs.readFile("src/shared/Eldoria/WeaponStats.luau"), {
+	debugName = "WeaponStats",
 	injectGlobals = true,
 })()
 local catalog = luau.load(fs.readFile("src/shared/Eldoria/ItemData.luau"), {
 	debugName = "ItemData",
 	environment = {
 		Color3 = roblox.Color3,
-		script = { Parent = { WeaponDefs = weaponDefs } },
+		script = { Parent = { WeaponDefs = weaponDefs, WeaponStats = weaponStats } },
 		require = function(module: any): any
 			return module
 		end,
@@ -188,6 +192,7 @@ for _, case in ipairs(require("./shared/WeaponGripCases")) do
 			grips = weaponGrips,
 			poses = meleePoseSubject.poses,
 			defs = weaponDefs,
+			stats = weaponStats,
 			ranged = rangedPose,
 			parts = rangedParts,
 			animations = meleePoseSubject.animations,
@@ -1592,6 +1597,20 @@ for _, case in ipairs(require("./shared/WeatherApplierCases")) do
 	table.insert(suites, { case = case, subject = moodSubject })
 end
 
+-- FX kit (fire, smoke, water, lava, underwater): pure data and rules, the UnderwaterState singleton (a fresh copy
+-- per use) and source guards for the client modules.
+local fxSubject = {
+	defs = loadPure("src/shared/Eldoria/FxDefs.luau", "FxDefs"),
+	logic = loadPure("src/shared/Eldoria/FxLogic.luau", "FxLogic"),
+	loadState = function(): any
+		return loadPure("src/client/UnderwaterState.luau", "UnderwaterState")
+	end,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/FxCases")) do
+	table.insert(suites, { case = case, subject = fxSubject })
+end
+
 -- Pure expedition run state machine; fake grantor only, nothing wired (#3 slice 1).
 local expeditionRun = luau.load(fs.readFile("src/server/ExpeditionRun.luau"), {
 	debugName = "ExpeditionRun",
@@ -2134,6 +2153,7 @@ end
 -- Weapon definition rows (hammer, spear, dagger, sword, axe): registry spec, ItemData merge, adapter mapping, mesh entries.
 local weaponDefsSource = {
 	defs = weaponDefs,
+	stats = weaponStats,
 	registry = definitionRegistry,
 	items = catalog,
 	adapter = survivorCoreAdapter,
@@ -2229,6 +2249,24 @@ for _, case in ipairs(require("./shared/WeaponInstancesCases")) do
 			listAll = listAll,
 		},
 	})
+end
+
+-- Per-weapon reach, cooldown and damage: the rules, the item fields, the real Combat.luau and the client send gate.
+local weaponStatsSubject = {
+	stats = weaponStats,
+	defs = weaponDefs,
+	catalog = catalog,
+	adapter = survivorCoreAdapter,
+	animations = meleePoseSubject.animations,
+	combo = meleeCombo,
+	instances = weaponInstances,
+	rules = itemRules,
+	newCombat = newCombat,
+	Vector3 = roblox.Vector3,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/WeaponStatsCases")) do
+	table.insert(suites, { case = case, subject = weaponStatsSubject })
 end
 
 -- Weapon condition for the owning client: message, outbox, client state and wiring pins. The protocol may only
