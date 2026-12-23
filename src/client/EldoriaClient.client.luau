@@ -486,7 +486,7 @@ task.spawn(function()
 	end
 end)
 
--- Weapon condition data (no UI yet, issue #93). start() waits for its remote in its own thread.
+-- Weapon condition data (shown by the inventory grid and the hotbar). start() waits for its remote in its own thread.
 task.spawn(function()
 	local ok, err = pcall(function()
 		require(script.Parent:WaitForChild("WeaponConditionClient", 10)).start()

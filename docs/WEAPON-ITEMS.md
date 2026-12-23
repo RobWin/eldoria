@@ -54,7 +54,7 @@ Houses: a chest in a house is a Studio marker tagged `LootContainer`, and uses t
 - **Stash and travel:** depositing, extracting and the departure packing move records into the stash (`Port.stashRemove`); taking out of the chest or the arrival delivery brings the newest ones back (`Port.stashGrant`). Between places they travel as rarity, damage roll and durability (ADR 0024).
 - **Wear:** each landed melee hit wears the record that swung by `ItemRules.WEAR.hit`. Broken (durability 0) halves the damage; the weapon is never destroyed and there is no repair yet. The owner is told once at 25 % and once when it breaks. Harvest tools and legacy tools do not wear.
 - **Best record:** the held weapon uses the best owned record of its itemId (unbroken first, then rarity, `damageRoll`, earlier roll), because only one Tool per itemId is materialised.
-- **Notice:** a new weapon and one coming out of the stash is named with rarity, damage and durability ("Rare Dagger, damage 21, 78/102"); there is no other display yet (the data for one is sent, see "Weapon condition").
+- **Notice:** a new weapon and one coming out of the stash is named with rarity, damage and durability ("Rare Dagger, damage 21, 78/102"). The inventory grid and the hotbar show rarity and wear, see "Weapon condition".
 - **Cap:** 64 records per player (held plus stash) for new rolls; it never removes a record. Units beyond it use the definition damage. Records arriving from another place may reach 128.
 - **Combat:** the server installs the resolver through `SurvivorCorePort.setWeaponResolver` into `Combat.setWeaponResolver`. Only melee damage changes; range and cooldown do not. A missing, throwing or out-of-range result (outside 1..10000) keeps the definition damage.
 - **Tool attribute `Rarity`:** display only, set when the Tool is made; it is not refreshed if a better unit is picked up while the Tool exists. The resolver never reads it.
@@ -76,18 +76,29 @@ The server BindableFunction `EldoriaGetWeaponTooltip` in ServerStorage, invoked 
 | `value` | `ItemRules.value(baseValue, condition)` |
 | `statsStatus` | `placeholder-playtest-pending` |
 
-### Weapon condition (server to owner, data only)
+### Weapon condition (server to owner, display only)
 
-The RemoteEvent `WeaponCondition` (created by `EldoriaServer`, right after `InventoryCommand`) sends each player the rarity and durability of the own **held** weapons. It is display data for issue #93: no UI, border or tooltip uses it yet, there is no client-to-server message, and nothing is saved.
+The RemoteEvent `WeaponCondition` (created by `EldoriaServer`, right after `InventoryCommand`) sends each player the rarity and durability of the own **held** weapons. It is display data (issue #93) for the inventory grid and the hotbar, see "Display" below; there is no client-to-server message, and nothing is saved.
 
 `{ t = "weaponCondition", rev, items = { [itemId] = { { rarity, durability, maxDurability, broken }, ... } } }`
 
 - **Content:** `WeaponInstances.conditionsFor(player)`: copies, best first (the best-record order above, equals by the earlier roll). Stash and loose records are not included; uid, serial, roll and damage are never sent.
 - **Limits:** at most 64 entries per item and in total. The server cuts best first (unbroken, then rarity), so a player with more weapons gets a shorter list. `WeaponConditionProtocol.validate` on the client rejects a whole message with a bad type, number, rarity (only Common to Epic), size or an unknown field.
 - **When:** every inventory sync and every landed hit marks the player dirty (`WeaponConditionOutbox`); at most one send per 0.5 s with the state at that moment, and none when nothing changed. A list that becomes empty is sent once as an empty update. A failed send is retried three times (after 1, 2 and 4 s), then again at the next change.
-- **Client:** `WeaponConditionClient.get(itemId)` returns copies of the newest list; an older or repeated `rev` is ignored and each update replaces everything. There is no change signal yet.
+- **Client:** `WeaponConditionClient.get(itemId)` returns copies of the newest list; an older or repeated `rev` is ignored and each update replaces everything. `onChanged(fn)` calls `fn` after every accepted update and returns a disconnect function; it can be used before the remote exists, and a failing listener does not stop the others.
 
-**Limitation: the list is per itemId, not per stack.** The inventory stacks (`InventoryCommand` snapshot) do not know which record they hold, and the list can be shorter than the number of units. Never map entry i to stack i. A border or worn state per stack first needs a stable identity of the owned item; until then only a statement per itemId is correct, for example the best one (entry 1), which is also the record the held weapon uses.
+**Limitation: the list is per itemId, not per stack.** The inventory stacks (`InventoryCommand` snapshot) do not know which record they hold, and the list can be shorter than the number of units. Never map entry i to stack i. A border or worn state per stack first needs a stable identity of the owned item; until then only a statement that holds for every unit of the itemId is correct, or one about the best record (entry 1), which is also the record the held weapon uses.
+
+**Display** (pure rules in `WeaponConditionView`; Lune only, Studio rendering is UNVERIFIED):
+
+- **Grid, rarity:** the border names a rarity only when there are as many records as units of the itemId in the stacks and all share one rarity. Otherwise the cell gets the mixed look (neutral rings and a "?"). A rolled weapon (`WeaponDefs.isRolled`) without any record gets the same look, never the rarity of its definition: that would be a guess. Items that are not rolled (legacy IronSword, resources) keep the rarity of their definition.
+- **Grid, wear:** a bar at the bottom of the cell, only when exactly one unit and one record exist.
+- **Grid, info line:** the rarity counts of the selected itemId ("Rare x1, Common x2", never a statement about the selected cell) and, for a single unit, its condition ("Condition 20/100 (worn)").
+- **Hotbar:** rarity border and wear bar of the best record; the tooltip says so ("Best: Rare, 20/100 (worn)"). A rolled weapon without a record shows the "?" in the slot and names no rarity in the tooltip.
+- **How long the "?" stays:** a freshly picked-up weapon shows it for at least 0.5 s, until its record arrives; likewise before the display modules have loaded. It can be **permanent**: for units beyond the record cap, or when the instance layer is disabled (see "Instances").
+- **Still showing the definition's rarity** (older code, follow-ups): the loot window (`EldoriaLootPanel`), the held weapon in the character sheet (`EldoriaCharacterSheet`; it can contradict the hotbar), the crafting ingredients and results there, and the stash rows (`EldoriaSettlement`). The equipment panel has no weapon slot.
+- **Tiers:** new from 90 %, worn up to 25 % (the share of the owner warning), used between, broken from the flag. The thresholds are **placeholders** until playtests.
+- **Delay:** the condition travels separately and at most every 0.5 s, so it can lag the inventory snapshot by 0.5 s or more. A changed number of units shows as mixed meanwhile; a swap that keeps the number briefly shows the old data.
 
 ## Visuals and precedence
 
@@ -97,7 +108,7 @@ Per-item grip roll: `WeaponGrips.byItem` has one entry, `AxeOrcCleaver = { gripR
 
 ## Enemy weapons (T8)
 
-Humanoid enemies built by `CreatureFactory` hold the visual of a weapon item instead of the built-in part weapon, in every place that spawns them. `src/server/EnemyWeapons.luau` (pure) holds the mapping; `attachEnemyWeapon` in `EldoriaServer` builds and welds the parts.
+Humanoid enemies built by `CreatureFactory` hold the visual of a weapon item instead of the built-in part weapon, in every place that spawns them. `src/server/EnemyWeapons.luau` (pure) holds the mapping; `attachEnemyWeapon` in `EldoriaServer` builds the parts and joins them to the weapon arm.
 
 | Enemy | Weapon item | Hands |
 | --- | --- | --- |
@@ -110,10 +121,11 @@ Humanoid enemies built by `CreatureFactory` hold the visual of a weapon item ins
 | Grave Knight (boss) | HammerUndeadGravemaul | 2, the shield is removed |
 
 - The visual follows the player precedence (approved template, code mesh, prototype) and the same grip data. The weapon items in this table have an uploaded `meshId` (2026-12-23), so the server is meant to use their code mesh (loading these ids is UNVERIFIED); other rows show prototype parts, and after an upload the code mesh is used without a further change. Colour, grip, scale in hand and edge direction of the uploaded meshes are UNVERIFIED in Studio (only the mesh sizes were read there). An enemy that spawns before the mesh preload has finished keeps the prototype until it dies.
-- The parts sit in the folder `HeldWeapon` of the enemy model and are welded to its `Body`, so they follow the body animation and disappear with the model. They are massless and take no part in collision, touch or queries. There is no Tool and no item attribute, so nothing can be picked up.
+- The parts sit in the folder `HeldWeapon` of the enemy model. The Handle is joined to the right arm by the Motor6D `WeaponWrist` (`C0` = the fist, `C1` = the weapon grip), so the weapon follows the body and arm animation, turns about the fist and disappears with the model. A model without the `WeaponArm` joint gets the former weld to `Body`. They are massless and take no part in collision, touch or queries. There is no Tool and no item attribute, so nothing can be picked up.
 - An unknown enemy or boss name, a missing row or a failed build keeps the built-in part weapon. Approved creature templates are not changed.
-- **Look only:** enemy damage, reach, attack timing and animation are unchanged, and no weapon stats apply to enemies. Drops are unchanged too: the dropped weapon is rolled separately and may differ from the held one.
-- **Not verified in Studio:** the grip alignment in the hanging fist, the look during the lunge, the sizes (the prototype sword is 5.1 studs long, the spears 4.8) and clearance to the ground and body.
+- **Arm swing:** the enemy swings the weapon arm in an attack. The model attribute `WeaponSwing` selects the movement (`EnemyWeapons.swingStyle`): `thrust` for spears, `swing` for everything else. The Grave Knight swings the two-handed maul with the right arm only. Angles and timing: `docs/CREATURE-DESIGN.md`, Weapon arm swing.
+- **Look only:** enemy damage, reach and attack timing are unchanged, and no weapon stats apply to enemies. Drops are unchanged too: the dropped weapon is rolled separately and may differ from the held one.
+- **Not verified in Studio:** the grip alignment in the hanging fist, the look of the arm swing and the lunge, the sizes (the prototype sword is 5.1 studs long, the spears 4.8) and clearance of the long weapons to the ground and body during the swing.
 
 ## How to add the asset id after the upload
 
@@ -225,7 +237,7 @@ Daggers and spears are complete for every people. The biggest holes: no axe buil
 
 ## Not verified
 
-Everything Studio-side: look and grip in hand, welds, swing poses, live drops, spill bags, chests, instance damage in a live fight, the `Rarity` attribute, the tooltip bridge, the `WeaponCondition` remote, mesh loading, body clearance of long daggers and wide spear heads.
+Everything Studio-side: look and grip in hand, welds, swing poses, live drops, spill bags, chests, instance damage in a live fight, the `Rarity` attribute, the tooltip bridge, the `WeaponCondition` remote and its display on grid and hotbar, mesh loading, body clearance of long daggers and wide spear heads.
 
 **Clearance is UNVERIFIED** also for SwordHumanBastard (0.77 behind the grip) and SwordElfLeafBlade (0.73), while the sword model covers 0.7. **Cleaver clearance is UNVERIFIED**: its mesh (4.471 studs) reaches about 3.71 studs in front of and 0.76 behind the grip point, while the offline axe clearance model covers only 2.4 in front and 0.3 behind. With the unchanged axe poses the mesh may touch the ground or the body; check it in Studio before the upload is used. The hatchet mesh (2.4 in front, 0.4 behind) is 0.1 longer behind the hand than the model; the wider heads are not modelled either.
 

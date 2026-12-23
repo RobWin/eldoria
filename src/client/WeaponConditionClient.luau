@@ -1,6 +1,7 @@
 --[[
-	Receives the owner's weapon condition (rarity and durability per itemId) and keeps the newest one. No UI: issue #93
-	reads it with get(itemId). Requiring the module does nothing; EldoriaClient calls start().
+	Receives the owner's weapon condition (rarity and durability per itemId) and keeps the newest one. The
+	inventory grid and the hotbar read it with get(itemId) and redraw on onChanged; it draws nothing itself. Requiring
+	the module does nothing; EldoriaClient calls start().
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +13,19 @@ local WeaponConditionClient = {}
 
 local started = false
 local state = nil
+local listeners = {} -- { fn }; lives here because readers subscribe before the remote (and the state) exists
+
+-- One failing listener must not stop the others or the remote handler.
+local function notify()
+	for _, listener in ipairs(table.clone(listeners)) do
+		if table.find(listeners, listener) then
+			local ok, err = pcall(listener.fn)
+			if not ok then
+				warn("[Eldoria] weapon condition listener failed: " .. tostring(err))
+			end
+		end
+	end
+end
 
 -- Connects once; further calls do nothing. Never yields. After a missing remote it may be called again.
 function WeaponConditionClient.start()
@@ -27,6 +41,7 @@ function WeaponConditionClient.start()
 			local remote = ReplicatedStorage:WaitForChild(REMOTE_NAME, REMOTE_TIMEOUT)
 			assert(remote and remote:IsA("RemoteEvent"), "no " .. REMOTE_NAME .. " remote")
 			state = State.new()
+			state.onChanged(notify) -- runs inside state.apply below, for accepted revisions only
 			remote.OnClientEvent:Connect(function(raw)
 				local message, reason = Protocol.validate(raw)
 				if message then
@@ -46,6 +61,18 @@ end
 -- Copies of the best-first entries { rarity, durability, maxDurability, broken } of itemId; empty when unknown.
 function WeaponConditionClient.get(itemId)
 	return if state then state.get(itemId) else {}
+end
+
+-- Calls fn after every accepted update; may be called before start(). Returns the disconnect function.
+function WeaponConditionClient.onChanged(fn)
+	local listener = { fn = fn }
+	table.insert(listeners, listener)
+	return function()
+		local at = table.find(listeners, listener)
+		if at then
+			table.remove(listeners, at)
+		end
+	end
 end
 
 return WeaponConditionClient
