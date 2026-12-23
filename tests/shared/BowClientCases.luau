@@ -7,6 +7,7 @@ type Case = { name: string, run: (any) -> () }
 
 local BOW = "src/client/EldoriaBow.client.luau"
 local COMBAT = "src/client/EldoriaCombat.client.luau"
+local ARROW_VIEW = "src/client/BowArrowView.luau"
 
 local function eq(actual: any, expected: any, label: string)
 	assert(
@@ -90,6 +91,10 @@ local function newWorld(s: any): any
 		function data.SetAttribute(self: any, key: string, value: any)
 			attributes[key] = value
 			self:GetAttributeChangedSignal(key):Fire()
+		end
+		function data.Destroy(self: any)
+			data.destroyed = true
+			self.Parent = nil
 		end
 		function data.FireServer(_: any, ...: any)
 			table.insert(world.sent, { name = data.Name, args = table.pack(...) })
@@ -285,6 +290,7 @@ local function newWorld(s: any): any
 			end,
 		},
 		warn = function() end,
+		print = function() end,
 	}
 	environment.require = function(node: any): any
 		return assert(moduleOf[node], "unknown module")
@@ -295,7 +301,12 @@ local function newWorld(s: any): any
 	local soundNode = instance("ModuleScript", "SoundHub")
 	moduleOf[soundNode] = s.load("src/client/SoundHub.luau", environment)
 	soundNode.Parent = scripts
+	local viewNode = instance("ModuleScript", "BowArrowView")
+	moduleOf[viewNode] = s.load(ARROW_VIEW, environment)
+	viewNode.Parent = scripts
+	world.view = moduleOf[viewNode]
 	world.moduleOf, world.scripts = moduleOf, scripts
+	world.waits = {} -- loading the modules above is not part of the scripts under test
 
 	function world.run(path: string)
 		s.load(path, environment)
@@ -347,7 +358,7 @@ local function newWorld(s: any): any
 	return world
 end
 
-local BOW_REMOTES = { "BowDraw", "BowRelease", "BowState" }
+local BOW_REMOTES = { "BowDraw", "BowRelease", "BowState", "BowShot" }
 
 -- World with the running client, a living own character and the given item in hand.
 local function equipped(s: any, itemId: string): (any, any, any)
@@ -384,18 +395,29 @@ local cases: { Case } = {
 		run = function(s)
 			local world = newWorld(s)
 			world.run(BOW)
-			local folder = world.addRemotes({ "CombatSwing", "CombatResult", "BowDraw", "BowRelease" })
+			local folder =
+				world.addRemotes({ "CombatSwing", "CombatResult", "BowDraw", "BowRelease", "BowState" })
 			eq(#world.waits, 0, "nothing is waited for")
 			eq(#world.created, 0, "no gui")
 			eq(world.input.InputBegan:connectionCount(), 0, "no input")
 			eq(world.players.PlayerAdded:connectionCount(), 0, "no players")
 			eq(folder.ChildAdded:connectionCount(), 1, "one listener")
 			eq(world.storage.ChildAdded:connectionCount(), 0, "folder listener done")
-			world.addRemotes({ "BowState" })
+			world.addRemotes({ "BowShot" })
 			eq(world.input.InputBegan:connectionCount(), 1, "started")
 			eq(folder.ChildAdded:connectionCount(), 0, "listener done")
-			world.addRemotes({ "BowState" })
+			world.addRemotes({ "BowShot" })
 			eq(world.input.InputBegan:connectionCount(), 1, "started once")
+			for missing = 1, #BOW_REMOTES do
+				local three = table.clone(BOW_REMOTES)
+				local name = BOW_REMOTES[missing]
+				table.remove(three, missing)
+				local partial = newWorld(s)
+				partial.addRemotes(three)
+				partial.run(BOW)
+				eq(partial.input.InputBegan:connectionCount(), 0, "three of four does not start: no " .. name)
+				eq(#partial.waits, 0, "nothing is waited for without " .. name)
+			end
 			-- the remotes are already there when the script starts
 			local late = newWorld(s)
 			late.addRemotes(BOW_REMOTES)
@@ -847,6 +869,138 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "bow shots: a sent path is shown without a bow in hand, flies on Heartbeat along the path and is destroyed at the end",
+		run = function(s)
+			local V = s.roblox.Vector3
+			local world = newWorld(s)
+			world.addRemotes(BOW_REMOTES)
+			world.run(BOW)
+			local remote = world.storage:FindFirstChild("SurvivorCoreRemotes"):FindFirstChild("BowShot")
+			eq(remote.OnClientEvent:connectionCount(), 1, "one listener")
+			eq(world.runService.Heartbeat:connectionCount(), 0, "idle: no frame work")
+			local start, corner, impact = V.new(0, 5, 0), V.new(0, 5, -40), V.new(0, -35, -40)
+			remote.OnClientEvent:Fire({ path = { start, corner, impact }, speed = 80 })
+			local part = world.workspace:FindFirstChild("EldoriaBowShot")
+			assert(part, "shown at once")
+			eq(part.CFrame.Position, start, "first frame at the start")
+			eq(part.Anchored, true, "Anchored")
+			for _, property in ipairs({ "CanCollide", "CanQuery", "CanTouch" }) do
+				eq(part[property], false, property)
+			end
+			eq(world.runService.Heartbeat:connectionCount(), 1, "one frame listener")
+			world.frame(0.25)
+			assert((part.CFrame.Position - V.new(0, 5, -20)).Magnitude < 1e-3, "20 studs after 0.25 s")
+			assert((part.CFrame.LookVector - V.new(0, 0, -1)).Magnitude < 1e-3, "looks along the path")
+			world.frame(0.5)
+			assert((part.CFrame.Position - V.new(0, -15, -40)).Magnitude < 1e-3, "after the corner")
+			assert((part.CFrame.LookVector - V.new(0, -1, 0)).Magnitude < 1e-3, "looks straight down")
+			world.frame(0.3)
+			eq(part.destroyed, true, "destroyed at the impact")
+			eq(world.workspace:FindFirstChild("EldoriaBowShot"), nil, "gone")
+			eq(world.runService.Heartbeat:connectionCount(), 0, "no frame listener left")
+			eq(world.take(), "", "nothing is sent back")
+		end,
+	},
+	{
+		name = "bow shots: unusable payloads and paths far from the camera show nothing; the path counts, not the start",
+		run = function(s)
+			local V = s.roblox.Vector3
+			local world = newWorld(s)
+			local view = world.view.start()
+			local near, far = V.new(0, 5, 0), V.new(0, 5, -400)
+			for _, payload in
+				ipairs({
+					"x",
+					{},
+					{ path = { near }, speed = 80 },
+					{ path = { near, far }, speed = 0 },
+					{ path = { near, V.new(0 / 0, 0, 0) }, speed = 80 },
+					{ path = { near, near }, speed = 80 },
+					{ path = { far, V.new(0, 5, -900) }, speed = 80 },
+				} :: { any })
+			do
+				view.show(payload)
+			end
+			view.show(nil)
+			eq(#world.created, 0, "nothing created")
+			eq(world.runService.Heartbeat:connectionCount(), 0, "no frame work")
+			view.show({ path = { far, near }, speed = 80 })
+			eq(#world.created, 1, "a far shot that lands here is shown")
+			world.workspace.CurrentCamera = nil
+			view.show({ path = { far, near }, speed = 80 })
+			eq(#world.created, 1, "no camera, nothing shown")
+		end,
+	},
+	{
+		name = "bow shots: at most 16 at once, one more reuses the oldest part; stop removes all and stays off",
+		run = function(s)
+			local V = s.roblox.Vector3
+			local world = newWorld(s)
+			eq(world.runService.Heartbeat:connectionCount(), 0, "requiring the view does nothing")
+			local view = world.view.start()
+			local function shoot(x: number)
+				view.show({ path = { V.new(x, 5, 0), V.new(x, 5, -100) }, speed = 100 })
+			end
+			for index = 1, 16 do
+				shoot(index)
+				world.frame(0.01)
+			end
+			eq(#world.created, 16, "16 parts")
+			shoot(17)
+			eq(#world.created, 16, "no 17th part")
+			eq(world.created[1].CFrame.Position, V.new(17, 5, 0), "the oldest part starts the new shot")
+			shoot(18)
+			eq(world.created[2].CFrame.Position, V.new(18, 5, 0), "then the next oldest")
+			eq(world.runService.Heartbeat:connectionCount(), 1, "one frame listener for all")
+			world.frame(0.01)
+			assert(world.created[1].CFrame.Position.Z < -0.5, "the reused part flies")
+			view.stop()
+			for index, part in ipairs(world.created) do
+				eq(part.destroyed, true, "destroyed " .. index)
+			end
+			eq(world.runService.Heartbeat:connectionCount(), 0, "listener removed")
+			shoot(1)
+			view.stop()
+			eq(#world.created, 16, "off after stop")
+		end,
+	},
+	{
+		name = "bow shots source guards: Heartbeat only, no remote, no physics, no decision, no wait outside the module load",
+		run = function(s)
+			local code = string.gsub(string.gsub(s.read(ARROW_VIEW), "%-%-%[%[.-%]%]", ""), "%-%-[^\n]*", "")
+			local function has(needle: string): boolean
+				return string.find(code, needle, 1, true) ~= nil
+			end
+			assert(has("RunService.Heartbeat:Connect("), "Heartbeat")
+			for _, needle in ipairs({
+				"RenderStepped",
+				"BindToRenderStep",
+				"PreSimulation",
+				"PreRender",
+				".Transform",
+				"AutoRotate",
+				"MouseBehavior",
+				"HumanoidRootPart",
+				"Character",
+				"FireServer",
+				"OnClientEvent",
+				"SurvivorCoreRemotes",
+				"TakeDamage",
+				"Raycast",
+				"BowConfig",
+				"IsStudio",
+				"task.",
+				"LinearVelocity",
+				"AssemblyLinearVelocity",
+			}) do
+				assert(not has(needle), "must not contain " .. needle)
+			end
+			local _, writes = string.gsub(code, "%.CFrame%s*=[^=]", "")
+			eq(writes, 1, "one CFrame write")
+			assert(has("shot.part.CFrame = "), "and it is the placeholder part")
+		end,
+	},
+	{
 		name = "bow client source guards: shared writer, no wait for the remotes, no second rotation, no melee or hit logic",
 		run = function(s)
 			local code = string.gsub(string.gsub(s.read(BOW), "%-%-%[%[.-%]%]", ""), "%-%-[^\n]*", "")
@@ -871,6 +1025,7 @@ local cases: { Case } = {
 				'WaitForChild("BowDraw',
 				'WaitForChild("BowRelease',
 				'WaitForChild("BowState',
+				'WaitForChild("BowShot',
 				"task.wait",
 			}) do
 				assert(not has(needle), "must not contain " .. needle)

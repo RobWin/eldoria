@@ -189,6 +189,7 @@ local function fakeGame(s: any, signal: any): any
 				MeleeCombo = s.combo,
 				TrailMarkers = s.trail,
 				MeleePoseDriver = s.driver,
+				MeleePathReport = s.pathReport,
 			},
 		},
 	}
@@ -441,7 +442,7 @@ local function newRefactored(s: any, world: any): any
 	local writerModule = loadWriterModule(s, world.signal)
 	local animatorModule = s.load(
 		"src/client/MeleeAnimator.luau",
-		{ game = fakeGame(s, world.signal), require = passThrough, CFrame = s.CFrame }
+		{ game = fakeGame(s, world.signal), require = passThrough, CFrame = s.CFrame, print = function() end }
 	)
 	animatorModule.setClock(function()
 		return world.time
@@ -685,6 +686,7 @@ local cases: { Case } = {
 				game = fakeGame(s, world.signal),
 				require = passThrough,
 				CFrame = s.CFrame,
+				print = function() end,
 				os = {
 					clock = function()
 						return now
@@ -732,10 +734,12 @@ local cases: { Case } = {
 		name = "jointwriter melee with a nil writer soft-fails: no procedural swing, no error",
 		run = function(s)
 			local world = newWorld(s.CFrame, "motor")
-			local module = s.load(
-				"src/client/MeleeAnimator.luau",
-				{ game = fakeGame(s, world.signal), require = passThrough, CFrame = s.CFrame }
-			)
+			local module = s.load("src/client/MeleeAnimator.luau", {
+				game = fakeGame(s, world.signal),
+				require = passThrough,
+				CFrame = s.CFrame,
+				print = function() end,
+			})
 			local animator = module.new(world.character, world.fireSwing, world.playDefault)
 			assert(
 				animator:swing(world.tool, "sword") == false,

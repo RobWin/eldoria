@@ -224,9 +224,27 @@ local jointWriterSubject = {
 	animations = meleePoseSubject.animations,
 	trail = meleePoseSubject.trail,
 	combo = meleeCombo,
+	pathReport = loadPure("src/shared/Eldoria/MeleePathReport.luau", "MeleePathReport"),
 }
 for _, case in ipairs(require("./shared/CharacterJointWriterCases")) do
 	table.insert(suites, { case = case, subject = jointWriterSubject })
+end
+
+-- Swing path log: pure line/limiter, MeleeAnimator reports (fakes), combat source pins, pose data pin.
+for _, case in ipairs(require("./shared/MeleePathReportCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			report = jointWriterSubject.pathReport,
+			poses = meleePoseSubject.poses,
+			animations = meleePoseSubject.animations,
+			driver = meleePoseDriver,
+			combo = meleeCombo,
+			trail = meleePoseSubject.trail,
+			load = jointWriterSubject.load,
+			read = fs.readFile,
+		},
+	})
 end
 
 for _, case in ipairs(require("./shared/InventorySchemaCases")) do
@@ -439,6 +457,7 @@ end
 -- Bow client (slice 3d): the pure input and aim rules, then the real client scripts against a fake client world.
 local bowIntent = loadPure("src/shared/Eldoria/BowIntent.luau", "BowIntent")
 local bowAim = loadPure("src/shared/Eldoria/BowAim.luau", "BowAim")
+local shotPath = loadPure("src/shared/Eldoria/ShotPath.luau", "ShotPath")
 for _, case in ipairs(require("./shared/BowIntentCases")) do
 	table.insert(suites, {
 		case = case,
@@ -458,11 +477,14 @@ for _, case in ipairs(require("./shared/BowClientCases")) do
 				BowIntent = bowIntent,
 				ItemData = catalog,
 				MeleeAnimations = meleePoseSubject.animations,
+				MeleePathReport = jointWriterSubject.pathReport,
+				MeleePoseData = meleePoseSubject.poses,
 				MouseAim = mouseAim,
 				MovementPose = movementPose,
 				RangedPose = rangedPose,
 				RangedPoseData = rangedPoseData,
 				RangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
+				ShotPath = shotPath,
 			},
 		},
 	})
@@ -1112,6 +1134,7 @@ local ballistics = luau.load(fs.readFile("src/shared/SurvivorCore/systems/Ballis
 	environment = { Vector3 = roblox.Vector3 },
 	injectGlobals = true,
 })()
+local shotBroadcast = loadPure("src/shared/SurvivorCore/systems/ShotBroadcast.luau", "ShotBroadcast")
 local function newCombat(defs: { [string]: any })
 	local function node(path)
 		return setmetatable({ _path = path }, {
@@ -1141,6 +1164,7 @@ local function newCombat(defs: { [string]: any })
 		playerRemoving = newSignal(),
 		raycasts = 0,
 		onRaycast = nil :: ((from: any, segment: any) -> any)?, -- answers a raycast (default: no hit)
+		players = {} :: { any }, -- Players:GetPlayers (default: nobody, so no BowShot is sent)
 		mobs = {} :: { any }, -- models Mobs.getActive returns
 		damaged = {} :: { { model: any, damage: number, player: any } },
 		-- The "Combat" Config section's Bow part; a test may change it (same values as the vendor defaults, checked
@@ -1153,6 +1177,7 @@ local function newCombat(defs: { [string]: any })
 			MaxRange = 300,
 			ProjectileSpeed = 180,
 			AimCompensation = true,
+			ShotBroadcastRadius = 250,
 		} :: { [string]: any },
 		module = nil :: any,
 		advance = nil :: any,
@@ -1178,6 +1203,7 @@ local function newCombat(defs: { [string]: any })
 			end,
 		},
 		["systems/Ballistics"] = ballistics,
+		["systems/ShotBroadcast"] = shotBroadcast,
 		["systems/LoadGate"] = {
 			allows = function()
 				return rec.loaded
@@ -1240,7 +1266,7 @@ local function newCombat(defs: { [string]: any })
 	local fakeServices = {
 		Players = {
 			GetPlayers = function()
-				return {}
+				return rec.players
 			end,
 			GetPlayerFromCharacter = function()
 				return nil
@@ -1399,6 +1425,22 @@ for _, case in ipairs(require("./shared/AimCompensationCases")) do
 			newArcher = newArcher,
 			Vector3 = roblox.Vector3,
 			items = catalog.Items,
+			read = fs.readFile,
+		},
+	})
+end
+
+-- B3: visible shots: the pure vendor ShotBroadcast, its use by the same real Combat.luau, and the pure client ShotPath.
+for _, case in ipairs(require("./shared/BowShotCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			broadcast = shotBroadcast,
+			path = shotPath,
+			defaults = combatDefaults,
+			newCombat = newCombat,
+			newArcher = newArcher,
+			Vector3 = roblox.Vector3,
 			read = fs.readFile,
 		},
 	})
@@ -1690,6 +1732,17 @@ local fxSubject = {
 }
 for _, case in ipairs(require("./shared/FxCases")) do
 	table.insert(suites, { case = case, subject = fxSubject })
+end
+
+-- Spell visuals of the mage staff: pure data and rules plus source guards for the client module.
+local spellFxSubject = {
+	defs = loadPure("src/shared/Eldoria/SpellFxDefs.luau", "SpellFxDefs"),
+	logic = loadPure("src/shared/Eldoria/SpellFxLogic.luau", "SpellFxLogic"),
+	fxDefs = fxSubject.defs,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/SpellFxCases")) do
+	table.insert(suites, { case = case, subject = spellFxSubject })
 end
 
 -- Pure expedition run state machine; fake grantor only, nothing wired (#3 slice 1).
@@ -2027,6 +2080,36 @@ for _, case in ipairs(require("./shared/TransactionJournalCases")) do
 			listAll = listAll,
 		},
 	})
+end
+
+-- #130: pure, unwired camp definitions (stash tiers, upgrades, furniture, land plots) against real ItemData.
+local campDefsSubject = {
+	CD = luau.load(fs.readFile("src/server/CampDefs.luau"), { debugName = "CampDefs", injectGlobals = true })(),
+	DR = definitionRegistry,
+	getItem = catalog.Get,
+	Settlement = settlement,
+	read = fs.readFile,
+	listAll = listAll,
+}
+for _, case in ipairs(require("./shared/CampDefsCases")) do
+	table.insert(suites, { case = case, subject = campDefsSubject })
+end
+
+-- #131: pure, unwired camp record and the Settlement schema-1 migration.
+local campRecordSubject = {
+	CR = luau.load(
+		fs.readFile("src/server/CampRecord.luau"),
+		{ debugName = "CampRecord", injectGlobals = true }
+	)(),
+	CD = campDefsSubject.CD,
+	DR = definitionRegistry,
+	getItem = catalog.Get,
+	Settlement = settlement,
+	read = fs.readFile,
+	listAll = listAll,
+}
+for _, case in ipairs(require("./shared/CampRecordCases")) do
+	table.insert(suites, { case = case, subject = campRecordSubject })
 end
 
 -- Telemetry adapter (fake AnalyticsService and Enum) and lifecycle root (fake telemetry/players/scheduler).
@@ -2451,6 +2534,7 @@ local rarityPanelsSubject = {
 	gameMode = gameMode,
 	equipmentCore = equipmentCore,
 	equipmentView = equipmentView,
+	slotKinds = loadPure("src/shared/Eldoria/SlotKinds.luau", "SlotKinds"),
 	characterStats = loadPure("src/shared/Eldoria/CharacterStats.luau", "CharacterStats"),
 	adapter = survivorCoreAdapter,
 	settlementSession = settlementSession,
@@ -2660,10 +2744,10 @@ for _, case in ipairs(require("./shared/RepairCases")) do
 	})
 end
 
--- Hotbar Equip intent: the real server script against fake remotes, bridges, Port and Tools.
+-- Hotbar slot intents: the real server script and HandTools against fake remotes, bridges, Port and Tools.
 local hotbarEquipSubject = {
 	modules = {
-		ItemData = catalog,
+		HandTools = loadPure("src/server/HandTools.luau", "HandTools"),
 		QuickSelect = quickSelect,
 		CooldownGate = cooldownGate,
 	},
@@ -2672,6 +2756,29 @@ local hotbarEquipSubject = {
 }
 for _, case in ipairs(require("./shared/HotbarEquipCases")) do
 	table.insert(suites, { case = case, subject = hotbarEquipSubject })
+end
+
+-- Hotbar slots 4 (healing) and 5 (mana), slot kinds, panel highlight and the equipment server minors.
+local hotbarSlotsSubject = {
+	Kinds = loadPure("src/shared/Eldoria/SlotKinds.luau", "SlotKinds"),
+	Healing = healingSubject.Rules,
+	View = equipmentView,
+	Core = equipmentCore,
+	defs = catalog.Items,
+	HandTools = hotbarEquipSubject.modules.HandTools,
+	loadHudIcons = function(env: any)
+		return luau.load(
+			fs.readFile("src/client/HudIcons.luau"),
+			{ debugName = "HudIcons", environment = env, injectGlobals = true }
+		)()
+	end,
+	loadQuickHeal = function()
+		return loadPure("src/client/QuickHeal.luau", "QuickHeal")
+	end,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/HotbarSlotsCases")) do
+	table.insert(suites, { case = case, subject = hotbarSlotsSubject })
 end
 
 -- Audio: cue content, scene decisions and the client player with a fake backend.

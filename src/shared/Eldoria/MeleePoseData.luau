@@ -107,6 +107,9 @@ MeleePoseData.MARKER_ORDER = { "TrailOn", "Hit", "TrailOff", "End" }
 MeleePoseData.EASING_STYLES = { "Linear", "CubicV2" }
 MeleePoseData.EASING_DIRECTIONS = { "In", "Out", "InOut" }
 MeleePoseData.POSE_FIELDS = { "rx", "ry", "rz", "x", "y", "z" }
+-- Bump with every edit of the sword/axe/hammer/dagger/spear pose data (pinned with a checksum in
+-- tests/shared/MeleePathReportCases.luau); the client logs it so a stale place is recognisable.
+MeleePoseData.POSE_REV = 1
 
 -- R15 part -> parent part in the Pose tree (HumanoidRootPart is the root). Also the allowed key set.
 MeleePoseData.PARENT = {

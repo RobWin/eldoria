@@ -40,12 +40,20 @@ function FxCommon.newEmitter(
 	emitter.Lifetime = NumberRange.new(spec.lifetime.min, spec.lifetime.max)
 	emitter.Speed = NumberRange.new(spec.speed.min, spec.speed.max)
 	emitter.SpreadAngle = Vector2.new(spec.spread, spec.spread)
-	emitter.Size = NumberSequence.new(spec.size0, spec.size1)
-	emitter.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.12, spec.transparency0),
-		NumberSequenceKeypoint.new(1, spec.transparency1),
-	})
+	if spec.sizeKeys ~= nil then
+		emitter.Size = FxCommon.sequence(spec.sizeKeys)
+	else
+		emitter.Size = NumberSequence.new(spec.size0, spec.size1)
+	end
+	if spec.transparencyKeys ~= nil then
+		emitter.Transparency = FxCommon.sequence(spec.transparencyKeys)
+	else
+		emitter.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.12, spec.transparency0),
+			NumberSequenceKeypoint.new(1, spec.transparency1),
+		})
+	end
 	emitter.Color = ColorSequence.new(FxCommon.color(spec.color0), FxCommon.color(spec.color1))
 	emitter.LightEmission = spec.lightEmission
 	emitter.LightInfluence = spec.lightInfluence
@@ -55,8 +63,52 @@ function FxCommon.newEmitter(
 		emitter.RotSpeed = NumberRange.new(spec.rotSpeed.min, spec.rotSpeed.max)
 	end
 	emitter.EmissionDirection = Enum.NormalId.Top
+	FxCommon.applyOptional(emitter, spec)
 	emitter.Parent = parent
 	return emitter
+end
+
+-- { { time, value } } -> NumberSequence (FxDefs.validate guarantees ascending times from 0 to 1).
+function FxCommon.sequence(keys: { { time: number, value: number } }): NumberSequence
+	local points = {}
+	for _, key in ipairs(keys) do
+		table.insert(points, NumberSequenceKeypoint.new(key.time, key.value))
+	end
+	return NumberSequence.new(points)
+end
+
+-- Optional store-fire fields; every unset field leaves the emitter exactly as newEmitter built it.
+function FxCommon.applyOptional(emitter: ParticleEmitter, spec: any)
+	local enums: any = Enum
+	if spec.rotation ~= nil then
+		emitter.Rotation = NumberRange.new(spec.rotation.min, spec.rotation.max)
+	end
+	if spec.brightness ~= nil then
+		emitter.Brightness = spec.brightness
+	end
+	if spec.timeScale ~= nil then
+		emitter.TimeScale = spec.timeScale
+	end
+	if spec.squash ~= nil then
+		emitter.Squash = NumberSequence.new(spec.squash)
+	end
+	if spec.flipbook ~= nil then
+		emitter.FlipbookLayout = enums.ParticleFlipbookLayout[spec.flipbook.layout]
+		emitter.FlipbookMode = enums.ParticleFlipbookMode[spec.flipbook.mode]
+		emitter.FlipbookFramerate = NumberRange.new(spec.flipbook.framerate.min, spec.flipbook.framerate.max)
+	end
+	if spec.orientation ~= nil then
+		emitter.Orientation = enums.ParticleOrientation[spec.orientation]
+	end
+	if spec.shapeStyle ~= nil then
+		emitter.ShapeStyle = enums.ParticleEmitterShapeStyle[spec.shapeStyle]
+	end
+	if spec.lockedToPart ~= nil then
+		emitter.LockedToPart = spec.lockedToPart
+	end
+	if spec.velocityInheritance ~= nil then
+		emitter.VelocityInheritance = spec.velocityInheritance
+	end
 end
 
 function FxCommon.newLight(name: string, spec: any, parent: Instance): PointLight

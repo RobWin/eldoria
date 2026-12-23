@@ -30,7 +30,7 @@ Source quality is weak: primary wikis blocked fetches, so most facts come from t
 5. Dupes recur for months in shipped games: idempotent operations, audit log, stash-wide invariant checks and rollback from day one.
 
 ## 2. Existing facts the plan must respect **[Y]** (from repo mapping)
-- Nothing for stash, shop or hub is wired at runtime: `Settlement`, `PolicyGate`, `ProductCatalog`, `ReceiptLedger`, `ProfileStore`, `TransactionCore` are required by no runtime script. Persistence is read-only; store `EldoriaPlayerData_v1` has no schema version.
+- Shop and persistence are not wired at runtime: `PolicyGate`, `ProductCatalog`, `ReceiptLedger`, `ProfileStore`, `TransactionCore` are required by no runtime script. `Settlement` is wired session-only (nothing saved) through `src/server/EldoriaSettlement.server.luau`. Persistence is read-only; store `EldoriaPlayerData_v1` has no schema version.
 - `Settlement` (SchemaVersion 1): `{revision, workbenchLevel 1..3, stash{capacity=20 stacks, instances[{instanceId,itemId,quantity,secured}]}, ledger<=32}`; deposit/withdraw/upgrade take `(inv, section, req, catalog, policy)`; deposit blocked unless `policy.securedItems`.
 - Grid inventory (ADR 0022): 10x6, all-or-nothing gate; stash currently counts stacks, not footprints.
 - Monetization: ADR 0018 nothing sellable, `PolicyGate` fail-closed, `ProductCatalog`, `ReceiptLedger` (pure). No MarketplaceService/ProcessReceipt code.
@@ -57,11 +57,12 @@ Owned state (profile section `camp`, schema version tracked separately from inve
 camp = {
   schema = 1, revision = n,
   level = 1,
-  stash = { tierId, tabs = { [i] = { w, h, instances = { {instanceId, itemId, x, y, rot, qty} } } } },
-  upgrades = { ["camp.workbench.1"] = { at = opId } },
+  stash = { tierId, capacity, overflow?, instances = { {instanceId, itemId, quantity, secured} } },  -- implemented (#131); grid tabs (w, h, x, y, rot) come later
+  upgrades = { ["camp.workbench.1"] = { source = "settlement-v1" } },                                  -- implemented (#131); later upgrades record their opId
   placed = { [slotId] = { furnitureId } },
   land = { [plotId] = { acquiredBy = "earn"|"receipt", receiptId?, placedBuild = {...} } },
   ledger = { last N opIds -> outcome }   -- idempotency, bounded
+  legacy = { section, stash }            -- unknown v1 fields, restored on the way back (#131)
 }
 ```
 Rules: definition IDs never double as instance IDs (ADR 0006); instance IDs `stash-<opId>-<n>`; no visual Instance is durable identity; `Settlement` is migrated into `camp.stash` (single stash authority, no second store - #2/#24).
