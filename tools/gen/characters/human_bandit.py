@@ -41,10 +41,11 @@ _COLOURS = {
     "Mud": (92, 70, 50), "Soot": (48, 44, 42), "Bone": (164, 152, 126), "Wine": (104, 44, 40),
     "Leather": (96, 62, 36), "LeatherDark": (54, 36, 24), "Rope": (166, 140, 92), "Iron": (100, 102, 106),
     "HairBlack": (32, 27, 24), "HairGinger": (140, 72, 32), "HairAsh": (112, 92, 66),
+    "HairSheen": (64, 52, 44),
 }
 for _n, _rgb in _COLOURS.items():
     cc.PALETTE[PREFIX + _n] = (_rgb, 0.5 if _n == "Iron" else 0.0, 0.45 if _n == "Iron" else 0.9)
-(SACK, OLIVE, RUST, SLATE, MUD, SOOT, BONE, WINE, LEATHER, DARK, ROPE, IRON, BLACK, GINGER, ASH) = (
+(SACK, OLIVE, RUST, SLATE, MUD, SOOT, BONE, WINE, LEATHER, DARK, ROPE, IRON, BLACK, GINGER, ASH, SHEEN) = (
     PREFIX + n for n in _COLOURS)
 
 
@@ -84,7 +85,7 @@ class Envelope:
 
 
 def cord(g, pts, radii, mat, segs=4, **kw):
-    """hb.sweep with a low-poly cross-section (triangle budget)."""
+    """hb.sweep with a low-poly cross-section (3 or 4 sides; triangle budget)."""
     hb.sweep(g, pts, radii, mat, segs=min(segs, 4), **kw)
 
 
@@ -133,7 +134,7 @@ class Wrap:
     """One garment panel round an envelope. y0/y1 are floats or functions of the angle."""
 
     def __init__(self, env, y0, y1, gap=0.022, th=0.024, segs=26, rows=8, arc=None, flare=None, hang=False,
-                 floor=0.0, ts=None):
+                 floor=0.0, ts=None, snug=False):
         self.env, self.gap, self.th = env, gap, th
         self.closed = arc is None
         segs, rows = cells_of(segs, least=8), cells_of(rows, ROWS)
@@ -150,6 +151,8 @@ class Wrap:
             ys = [lo + (hi - lo) * t for t in ts]
             dy = (hi - lo) / self.nv
             r = [max(env.radius(y, a, dy, da, -0.15 if j == self.nv else -0.5), floor) for j, y in enumerate(ys)]
+            if snug:
+                r[-1] = max(env.radius(hi, a, 0.0, da), floor) - 0.012
             if hang:  # loose cloth never tucks back in below a wider place
                 for j in range(self.nv - 1, -1, -1):
                     r[j] = max(r[j], r[j + 1])
@@ -191,7 +194,7 @@ class Wrap:
                 c = a.lerp(b, 0.5)
                 axis = self.env.point(c.y, 0, 0)
                 side = (b - a).cross(c - axis).normalized() * 0.035
-                cord(g, [c - side, c + side], 0.008, DARK, segs=4)
+                cord(g, [c - side, c + side], 0.008, DARK, segs=3)
 
     def col(self, angle):
         """Column index nearest to an angle."""
@@ -207,42 +210,45 @@ def ragged(base, amp, seed):
 
 
 # --------------------------------------------------------------------------- torso garments
+NECK_TS = [0, 0.19, 0.38, 0.56, 0.71, 0.82, 0.89, 0.945, 1.0]  # dense over the shoulder dome
 def shirt(e, fat):
     g = orc.Geo()
     bottom = -1.0 if fat else -0.84
 
     def neck(a):
         front = math.exp(-(math.remainder(a - FRONT, TAU) / 0.30) ** 2)
-        return 0.79 - 0.36 * front
+        return 0.815 - 0.34 * front
 
-    w = Wrap(e, ragged(bottom, 0.055, 1.0), neck, segs=30, rows=11)
+    w = Wrap(e, ragged(bottom, 0.055, 1.0), neck, segs=30, ts=NECK_TS, snug=True)
     c, m = w.col(FRONT), w.col(BACK)
     holes = {(c + 2, 1), (c - 3, 3), (m + 1, 2), (m + 2, 2), (m + 2, 3)}
     w.add(g, SACK, cells=lambda i, j: (i, j) not in holes)
     w.patch(g, 8, 2, 4, 3, OLIVE)
     w.patch(g, 3, 6, 4, 3, MUD)
-    lace = [w.surface(y, FRONT + s, 0.0) for y, s in ((0.66, -0.13), (0.58, 0.10), (0.51, -0.05), (0.45, 0.02))]
-    cord(g, lace, 0.011, DARK, segs=4)
+    cord(g, [w.point(i, w.nv, w.gap + w.th) for i in range(w.nu)], 0.016, MUD, segs=3, closed=True,
+             flat_axis=(0, 1, 0))
+    lace = [w.surface(y, FRONT + s, 0.0) for y, s in ((0.66, -0.13), (0.60, 0.10), (0.55, -0.05), (0.49, 0.02))]
+    cord(g, lace, 0.011, DARK, segs=3)
     return g
 
 
 def vest(e, fat):
     g = orc.Geo()
     half = 0.30 if fat else 0.34
-    w = Wrap(e, ragged(-0.92 if fat else -0.74, 0.035, 2.0), ragged(0.75, 0.01, 0.0), gap=0.058, th=0.035,
-             segs=30, rows=10, arc=(FRONT + half, FRONT + TAU - half))
+    w = Wrap(e, ragged(-0.92 if fat else -0.74, 0.035, 2.0), ragged(0.765, 0.01, 0.0), gap=0.074, th=0.033,
+             segs=30, ts=NECK_TS, arc=(FRONT + half, FRONT + TAU - half))
     w.add(g, DARK)
     w.patch(g, 2, 1, 4, 3, RUST)
     w.patch(g, 22, 5, 4, 2, SACK)
     w.patch(g, 13, 3, 4, 4, OLIVE)
     for i in (0, w.nu):  # edge binding
-        cord(g, [w.point(i, j, w.gap + w.th) for j in range(w.nv + 1)], 0.022, LEATHER, segs=5)
+        cord(g, [w.point(i, j, w.gap + w.th) for j in range(w.nv + 1)], 0.022, LEATHER, segs=3)
     return g
 
 
 def coat_upper(e, fat):
     g = orc.Geo()
-    w = Wrap(e, -0.97 if fat else -0.86, 0.79, gap=0.075, th=0.035, segs=30, rows=10,
+    w = Wrap(e, -0.97 if fat else -0.86, 0.805, gap=0.085, th=0.033, segs=30, ts=NECK_TS,
              arc=(FRONT + 0.27, FRONT + TAU - 0.27))
     w.add(g, SLATE)
     w.patch(g, 3, 3, 3, 3, MUD)
@@ -276,11 +282,11 @@ def tunic_top(e, fat):
     g = orc.Geo()
 
     def neck(a):
-        return 0.78 - 0.22 * math.exp(-(math.remainder(a - FRONT, TAU) / 0.42) ** 2)
+        return 0.81 - 0.22 * math.exp(-(math.remainder(a - FRONT, TAU) / 0.42) ** 2)
 
-    w = Wrap(e, -0.98 if fat else -0.85, neck, gap=0.03, th=0.03, segs=30, rows=11)
+    w = Wrap(e, -0.98 if fat else -0.85, neck, gap=0.03, th=0.03, segs=30, ts=NECK_TS, snug=True)
     w.add(g, RUST)
-    w.patch(g, 16, 6, 5, 3, SACK)
+    w.patch(g, 16, 5, 5, 3, SACK)
     w.patch(g, 25, 1, 4, 3, MUD)
     w.patch(g, 6, 4, 4, 3, OLIVE)
     cord(g, [w.point(i, w.nv, w.gap + w.th) for i in range(w.nu)], 0.026, SOOT, segs=5, closed=True,
@@ -301,7 +307,10 @@ def tunic_skirt(e, fat):
 
 def trousers_hips(e, fat):
     g = orc.Geo()
-    w = Wrap(e, -0.20, 0.175, gap=0.018, th=0.022, segs=28, rows=4)
+    def waist(a):
+        return 0.175 - (0.07 * math.exp(-(math.remainder(a - FRONT, TAU) / 0.9) ** 2) if fat else 0.0)
+
+    w = Wrap(e, -0.20, waist, gap=0.018, th=0.022, segs=28, rows=4)
     w.add(g, MUD)
     # Gusset closing the crotch between the legs.
     orc.ellipsoid(g, (0, -0.19, 0.0), (0.46, 0.085, 0.40), MUD, u=8, v=4, e=2.6)
@@ -313,11 +322,25 @@ def belt_ring(e, y, gap, tilt=0.0, n=22):
             for a in (TAU * i / n for i in range(n))]
 
 
+def strap(g, ring, e, half_h, th, mat):
+    """Closed flat band with a rectangular section: tall, thin in the radial direction."""
+    n = len(ring)
+    verts = []
+    for p in ring:
+        out = Vector((p.x - e.cx, 0.0, p.z - e.cz)).normalized() * th / 2
+        up = Vector((0.0, half_h, 0.0))
+        verts += [p - out - up, p + out - up, p + out + up, p - out + up]
+    faces = [[4 * i + k, 4 * i + (k + 1) % 4, 4 * ((i + 1) % n) + (k + 1) % 4, 4 * ((i + 1) % n) + k]
+             for i in range(n) for k in range(4)]
+    g.add(verts, faces, mat)
+
+
 def rope_belt(e, fat):
     g = orc.Geo()
     y = -0.02 if fat else 0.10
-    for dy in (-0.028, 0.028):
-        cord(g, belt_ring(e, y + dy, 0.125), 0.032, ROPE, segs=6, closed=True)
+    gap = 0.115 if fat else 0.13
+    for dy in (-0.026, 0.026):
+        cord(g, belt_ring(e, y + dy, gap), 0.029, ROPE, segs=3 if dy < 0 else 4, closed=True)
     knot = e.point(y, FRONT + 0.35, e.radius(y, FRONT + 0.35, 0.1, 0.2) + 0.17)
     orc.ellipsoid(g, knot, (0.075, 0.075, 0.055), ROPE, u=8, v=5)
     for dx, l in ((-0.06, 0.42), (0.07, 0.55)):
@@ -331,9 +354,8 @@ def leather_belt(e, fat):
     g = orc.Geo()
     y = -0.04 if fat else 0.09
     tilt = 0.02 if fat else 0.05
-    cord(g, belt_ring(e, y, 0.10, tilt), 0.075, DARK, segs=6, closed=True, flat=0.35,
-             flat_axis=(1, 0, 1))
-    c = e.point(y, FRONT, e.radius(y, FRONT, 0.1, 0.1) + 0.16)
+    strap(g, belt_ring(e, y, 0.105 if fat else 0.095, tilt), e, 0.055, 0.028, DARK)
+    c = e.point(y - tilt, FRONT, e.radius(y - tilt, FRONT, 0.08, 0.1) + (0.14 if fat else 0.125))
     cord(g, [c + Vector(p) for p in ((-0.09, -0.07, 0), (0.09, -0.07, 0), (0.09, 0.07, 0), (-0.09, 0.07, 0))],
              0.022, IRON, segs=5, closed=True)
     return g
@@ -388,18 +410,18 @@ def wraps(y0, y1, turns, mat, mat2, gap=0.018):
     """Spiral cloth strips round a shin or forearm over a thin under-wrap."""
     def build(e, fat):
         g = orc.Geo()
-        w = Wrap(e, y0, y1, gap=gap, th=0.016, segs=18, rows=6)
+        w = Wrap(e, y0, y1, gap=gap, th=0.016, segs=15, rows=5)
         w.add(g, mat)
-        n = turns * 10
+        n = turns * 8
         pts = []
         for k in range(n + 1):
             y = y0 + 0.03 + (y1 - y0 - 0.06) * k / n
-            a = TAU * k / 10
-            pts.append(e.point(y, a, e.radius(y, a, 0.06, TAU / 10) + gap + 0.022))
-        cord(g, pts, 0.042, mat2, segs=6, flat=0.4, flat_axis=(0, 1, 0))
-        orc.ellipsoid(g, pts[-1], (0.055, 0.055, 0.055), mat2, u=8, v=4)
+            a = TAU * k / 8
+            pts.append(e.point(y, a, e.radius(y, a, 0.06, TAU / 8) + gap + 0.022))
+        cord(g, pts, 0.044, mat2, segs=3, flat=0.45, flat_axis=(0, 1, 0))
+        orc.ellipsoid(g, pts[-1], (0.055, 0.055, 0.055), mat2, u=6, v=3)
         cord(g, [pts[-1], pts[-1] + Vector((0.03, -0.12, -0.03)), pts[-1] + Vector((0.04, -0.24, -0.02))],
-                 [0.028, 0.022, 0.006], mat2, segs=5, flat=0.5)
+                 [0.028, 0.022, 0.006], mat2, segs=3, flat=0.5)
         return g
     return build
 
@@ -407,11 +429,11 @@ def wraps(y0, y1, turns, mat, mat2, gap=0.018):
 def boot_shaft(mat, cuff, top):
     def build(e, fat):
         g = orc.Geo()
-        w = Wrap(e, -0.645, top, gap=0.04, th=0.035, segs=18, rows=5, flare=lambda a, t: 0.025 * t ** 3)
+        w = Wrap(e, -0.645, top, gap=0.04, th=0.035, segs=16, rows=5, flare=lambda a, t: 0.025 * t ** 3)
         w.add(g, mat)
         cord(g, [w.point(i, w.nv, w.gap + w.th) + Vector((0, 0.025 * noise(w.angles[i], 4.0), 0))
-                     for i in range(w.nu)], 0.038, cuff, segs=6, closed=True, flat_axis=(0, 1, 0))
-        cord(g, [w.point(i, 1, w.gap + w.th) for i in range(w.nu)], 0.022, cuff, segs=5, closed=True,
+                     for i in range(w.nu)], 0.038, cuff, segs=4, closed=True, flat_axis=(0, 1, 0))
+        cord(g, [w.point(i, 1, w.gap + w.th) for i in range(w.nu)], 0.022, cuff, segs=3, closed=True,
                  flat_axis=(0, 1, 0))
         return g
     return build
@@ -421,8 +443,8 @@ def boot_foot(mat, toe):
     """Closed boot over the whole foot with a flat sole."""
     def build(e, fat):
         g = orc.Geo()
-        ys = [-0.175, -0.12, -0.07, -0.01, 0.05, 0.12, 0.175]
-        segs = 16
+        ys = [-0.175, -0.11, -0.05, 0.02, 0.10, 0.175]
+        segs = 12
         rows = []
         for y in ys:
             sy = min(max(y, -0.145), 0.13)
@@ -442,9 +464,9 @@ def boot_foot(mat, toe):
                 faces.append([b, a, p] if rev else [a, b, p])
         g.add(verts, faces, mat)
         cord(g, [e.point(-0.158, TAU * i / segs, r + 0.008) for i, r in enumerate(rows[1])], 0.032, DARK,
-                 segs=5, closed=True, flat_axis=(0, 1, 0))
-        cord(g, [e.point(-0.01, a, rows[3][round(a / TAU * segs) % segs] + 0.005)
-                     for a in (FRONT + TAU * k / 16 for k in range(-3, 4))], 0.02, toe, segs=5)
+                 segs=3, closed=True, flat_axis=(0, 1, 0))
+        cord(g, [e.point(-0.02, a, rows[2][round(a / TAU * segs) % segs] + 0.005)
+                     for a in (FRONT + TAU * k / 12 for k in range(-2, 3))], 0.02, toe, segs=3)
         return g
     return build
 
@@ -475,54 +497,87 @@ def crown(y=0.6):
     return Vector((0, y, 0.03))
 
 
+def clump(w, amp, seed):
+    """Break the smooth dome of a hair cap into uneven clumps."""
+    for i, a in enumerate(w.angles):
+        for j in range(w.nv):
+            w.rad[i][j] += amp * (0.5 + 0.5 * math.sin(5 * a + 2.7 * j + seed)) + amp * 0.4 * (i % 2)
+
+
+def lock(g, w, mat, root, tip, width, lift=0.04, bend=0.0, raise_=0.0):
+    """A flat tapered lock lying on the cap from root (y, angle) to tip (y, angle), its end standing off."""
+    (y0, a0), (y1, a1) = root, tip
+    pts = [w.surface(y0, a0, raise_ - 0.02), w.surface((y0 + y1) / 2, (a0 + a1) / 2 + bend, raise_ + 0.012),
+           w.surface(y1, a1, raise_ + lift)]
+    out = (pts[1] - Vector((0, 0.1, 0.03))).normalized()
+    cord(g, pts, [width * 0.75, width, 0.004], mat, segs=3, flat=0.4, flat_axis=tuple(out))
+
+
+def jitter(k, seed):
+    return math.sin(12.9898 * k + 4.1 * seed)
+
+
 def hair_messy(e, fat):
     g = orc.Geo()
-    w = skull_cap(e, g, ASH, hairline(0.33, 0.12, -0.24, 0.05, 1.0), 0.02, 0.045,
-                  flare=lambda a, t: 0.02 * math.sin(11 * a + 9 * t))
-    for k in range(14):
-        i = (k * 9) % w.nu
-        j = 1 + (k * 3) % 4
-        p = w.point(i, j, w.gap + w.th - 0.02)
-        out = (p - crown(0.2)).normalized()
-        swirl = Vector((math.sin(k * 2.1), 0.2 * math.cos(k), math.cos(k * 1.7))) * 0.07
-        mid = p + out * 0.06 + swirl * 0.5 + Vector((0, -0.07, 0))
-        cord(g, [p, mid, mid + swirl * 0.7 + Vector((0, -0.13, 0)) + out * 0.02], [0.075, 0.060, 0.004], ASH,
-                 segs=4, flat=0.45, flat_axis=tuple(out))
+    w = skull_cap(e, g, ASH, hairline(0.34, 0.10, -0.24, 0.07, 1.0), 0.02, 0.035)
+    clump(w, 0.035, 1.0)
+    for k in range(13):  # tousled tufts from the crown
+        a = TAU * k / 13 + 0.2 * jitter(k, 1)
+        lock(g, w, ASH, (0.57, a - 0.9), (0.42 + 0.06 * jitter(k, 2), a + 0.15 * jitter(k, 3)), 0.085,
+             lift=0.09 + 0.05 * jitter(k, 4), bend=0.25 * jitter(k, 5))
+    hem = hairline(0.34, 0.10, -0.24)
+    for k in range(18):  # uneven ends all round the hairline
+        a = TAU * k / 18 + 0.12 * jitter(k, 6)
+        front = math.sin(a) < -0.6
+        end = max(hem(a) - 0.07 - 0.05 * jitter(k, 7), 0.255 if front else -0.34)
+        lock(g, w, ASH, (hem(a) + 0.17, a + (0.35 if front else 0.12 * jitter(k, 8))), (end, a), 0.075,
+             lift=0.035 + 0.03 * abs(jitter(k, 9)))
     return g
 
 
 def hair_ponytail(e, fat):
     g = orc.Geo()
-    w = skull_cap(e, g, BLACK, hairline(0.40, 0.14, -0.20), 0.018, 0.028)
-    base = w.surface(0.22, BACK, 0.02)
-    pts = [base + Vector(p) for p in ((0, 0, -0.03), (0, 0.05, 0.13), (0, -0.14, 0.24), (0.02, -0.42, 0.26),
-                                      (0.05, -0.68, 0.22))]
-    hb.sweep(g, pts, [0.09, 0.11, 0.14, 0.10, 0.008], BLACK, segs=8)
-    cord(g, [base + Vector((0.13 * math.cos(a), 0.035 + 0.02 * math.sin(a), 0.09 + 0.02 * math.sin(a)
-                                )) + Vector((0, 0.11 * math.sin(a), 0)) for a in (TAU * i / 12 for i in range(12))],
-             0.028, WINE, segs=5, closed=True)
+    hem = hairline(0.40, 0.12, -0.20, 0.025, 3.0)
+    w = skull_cap(e, g, BLACK, hem, 0.018, 0.026)
+    clump(w, 0.012, 2.0)
+    for k in range(18):  # strands combed back to the tie, two shades so they read
+        a = BACK + TAU * (k + 0.5) / 18
+        d = math.remainder(a - BACK, TAU)
+        lock(g, w, SHEEN if k % 3 else BLACK, (hem(a) + 0.02, a),
+             (0.30 + 0.24 * (1 - abs(d) / math.pi), BACK + d * 0.35), 0.055 + 0.012 * jitter(k, 2),
+             lift=0.02, raise_=0.022)
+    base = w.surface(0.34, BACK, 0.03)
+    for dx, l, spread in ((0.0, 1.0, 0.0), (0.09, 0.80, 1.0), (-0.09, 0.90, -1.0)):
+        pts = [base + Vector(p) for p in ((0, 0, -0.04), (dx * 0.6, 0.08, 0.16), (dx * 1.3, -0.10, 0.31),
+                                          (dx * 1.5 + 0.02 * spread, -0.42 * l, 0.34),
+                                          (dx * 1.1 + 0.08, -0.82 * l, 0.27))]
+        cord(g, pts, [0.075, 0.095, 0.115, 0.085, 0.006], BLACK, segs=4)
+    tie = base + Vector((0, 0.055, 0.10))
+    cord(g, [tie + Vector((0.13 * math.cos(a), 0.085 * math.sin(a), -0.05 * math.sin(a)))
+                 for a in (TAU * i / 10 for i in range(10))], 0.035, WINE, segs=4, closed=True, flat_axis=(1, 0, 0))
     for s in (-1, 1):  # loose strands at the temples
-        a = FRONT + 0.85 * s
-        cord(g, [w.surface(0.36, a, -0.01), w.surface(0.18, a + 0.1 * s, 0.03),
-                     w.surface(-0.04, a + 0.15 * s, 0.02)], [0.035, 0.024, 0.003], BLACK, segs=5)
+        a = FRONT + 1.05 * s
+        cord(g, [w.surface(0.38, a, -0.01), w.surface(0.18, a + 0.12 * s, 0.05),
+                     w.surface(-0.06, a + 0.12 * s, 0.03)], [0.04, 0.032, 0.003], BLACK, segs=3)
     return g
 
 
 def mohawk(e, fat):
     g = orc.Geo()
-    skull_cap(e, g, MUD, hairline(0.42, 0.22, -0.10), 0.018, 0.008)
-    # Crest along the midline from the forehead to the nape.
-    path = [(0.42, -0.45), (0.55, -0.33), (0.60, -0.13), (0.62, 0.06), (0.59, 0.26), (0.48, 0.45), (0.32, 0.55),
-            (0.12, 0.57)]
-    heights = [0.16, 0.30, 0.37, 0.36, 0.32, 0.27, 0.20, 0.11]
+    # Shaved sides stay bare skin: only a narrow strip of roots and the spikes.
+    path = [(0.40, -0.46), (0.53, -0.37), (0.60, -0.22), (0.62, -0.05), (0.62, 0.12), (0.57, 0.31), (0.46, 0.47),
+            (0.30, 0.55), (0.12, 0.57)]
+    heights = [0.17, 0.28, 0.36, 0.40, 0.39, 0.34, 0.28, 0.21, 0.13]
     mid = Vector((0, 0.1, 0.03))
+    cord(g, [Vector((0, y, z)) for y, z in path], 0.095, GINGER, segs=4, flat=0.4,
+             flat_axis=(0, 1, 0.3))
     for k, ((y, z), h) in enumerate(zip(path, heights)):
-        p = Vector((0, y, z))
-        out = (p - mid).normalized()
-        tip = p + out * h * (1.0 if k % 2 == 0 else 0.78) + Vector((0, 0, 0.05))
-        cord(g, [p - out * 0.04, p.lerp(tip, 0.5), tip], [0.11, 0.075, 0.006], GINGER, segs=6, flat=0.4,
-                 flat_axis=(1, 0, 0))
-    cord(g, [Vector((0, y, z)) for y, z in path], 0.06, GINGER, segs=6, flat=0.55, flat_axis=(1, 0, 0))
+        for side, scale in ((0.0, 1.0), (1.0 if k % 2 else -1.0, 0.72)):
+            p = Vector((0.055 * side, y - 0.01 * abs(side), z + 0.03 * side * side))
+            out = (Vector((0, y, z)) - mid).normalized()
+            tip = p + out * h * scale + Vector((0.09 * side + 0.02 * jitter(k, 1), 0, 0.09))
+            cord(g, [p - out * 0.04, p.lerp(tip, 0.45) + Vector((0, 0, -0.02)), tip], [0.10, 0.08, 0.005],
+                     GINGER, segs=4, flat=0.85, flat_axis=(1, 0, 0))
     return g
 
 
@@ -674,6 +729,8 @@ def pieces_table():
         "Sleeve_Upper_Left": ("LeftUpperArm", band(-0.33, 0.585, SACK, rows=7, rag=0.06, seed=1.0, cap=True,
                                                    patches=[(12, 2, 3, 2, OLIVE)])),
         "Sleeve_Upper_Right": ("RightUpperArm", band(-0.14, 0.585, SACK, rows=6, rag=0.08, seed=4.0, cap=True)),
+        "TunicSleeve_Left": ("LeftUpperArm", band(0.20, 0.585, RUST, segs=16, rag=0.05, seed=6.0, cap=True)),
+        "TunicSleeve_Right": ("RightUpperArm", band(0.24, 0.585, RUST, segs=16, rag=0.06, seed=7.0, cap=True)),
         "Sleeve_Lower_Left": ("LeftLowerArm", band(-0.34, 0.33, SACK, rag=0.05, seed=2.0, rows=5,
                                                    patches=[(8, 2, 3, 2, MUD)])),
         "CoatSleeve_Upper_Left": ("LeftUpperArm", band(-0.48, 0.585, SLATE, gap=0.05, th=0.035, rows=8, cap=True,
@@ -695,8 +752,8 @@ def pieces_table():
         "Trousers_Shin_Left": ("LeftLowerLeg", band(-0.34, 0.595, MUD, ts=SHIN_TS, rag=0.08, seed=2.0,
                                                     patches=[(12, 4, 3, 2, SLATE)])),
         "Trousers_Shin_Right": ("RightLowerLeg", band(-0.10, 0.595, MUD, ts=SHIN_TS, rag=0.11, seed=5.0)),
-        "Wraps_Leg_Left": ("LeftLowerLeg", wraps(-0.50, 0.12, 5, SOOT, SACK, gap=0.035)),
-        "Wraps_Leg_Right": ("RightLowerLeg", wraps(-0.50, 0.0, 4, DARK, BONE, gap=0.035)),
+        "Wraps_Leg_Left": ("LeftLowerLeg", wraps(-0.50, 0.12, 5, SOOT, SACK, gap=0.05)),
+        "Wraps_Leg_Right": ("RightLowerLeg", wraps(-0.50, 0.0, 4, DARK, BONE, gap=0.05)),
         "Boot_Shaft_Left": ("LeftLowerLeg", boot_shaft(LEATHER, DARK, -0.20)),
         "Boot_Shaft_Right": ("RightLowerLeg", boot_shaft(DARK, MUD, -0.33)),
         "Boot_Foot_Left": ("LeftFoot", boot_foot(LEATHER, DARK)),
@@ -711,7 +768,8 @@ def make_pieces(items):
     out = {}
     for name, (fn, host, belly) in pieces_table().items():
         for fat in (False, True) if belly else (False,):
-            g = fn(envs[host, fat], fat)
+            # trousers are worn under the belly, so their variant is sampled without it
+            g = fn(envs[host, fat and name != "Trousers_Hips"], fat)
             size, centre = hb.recentre(g)
             out[PREFIX + name + ("_Belly" if fat else "")] = {
                 "geo": g, "size": size, "centre": centre, "host": host, "fit": None}
@@ -732,7 +790,8 @@ SAMPLES = {
                         "Wraps_Arm_Right", "Trousers_Shin_Left", "Trousers_Shin_Right", *LEGS, *BOOTS)},
     "strong": {"body": "strong", "head": "broken-nose", "tone": "tan", "swaps": [], "extra": [],
                "pieces": b("Tunic_Top", "Tunic_Skirt", "Trousers_Hips", "Belt_Rope", "Pouch_Right", "Mohawk",
-                           "ArmBand_Left", "Wraps_Arm_Left", "Wraps_Arm_Right", "Trousers_Shin_Left",
+                           "ArmBand_Left", "TunicSleeve_Left",
+                           "TunicSleeve_Right", "Wraps_Arm_Left", "Wraps_Arm_Right", "Trousers_Shin_Left",
                            "Wraps_Leg_Left", "Wraps_Leg_Right", "Boot_Foot_Left", "Boot_Foot_Right",
                            "Trousers_Shin_Right", *LEGS)},
     "thin": {"body": "thin", "head": "plain", "tone": "medium", "swaps": [], "extra": [],

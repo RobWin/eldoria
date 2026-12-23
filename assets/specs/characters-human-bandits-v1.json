@@ -20,16 +20,16 @@
       "name": "Bandit_Shirt_Torn",
       "r15Part": "UpperTorso",
       "sizeStuds": [
-        2.0229,
-        1.6848,
-        1.2208
+        2.0228,
+        1.7258,
+        1.2159
       ],
       "centreInReferencePartStuds": [
-        0.0008,
-        -0.0524,
-        -0.0185
+        0.0007,
+        -0.0319,
+        -0.0206
       ],
-      "triangles": 836,
+      "triangles": 1012,
       "materials": [
         "Bandit_Sack",
         "Bandit_Olive",
@@ -41,16 +41,16 @@
       "name": "Bandit_Shirt_Torn_Belly",
       "r15Part": "UpperTorso",
       "sizeStuds": [
-        2.0187,
-        1.8448,
-        1.3509
+        2.0253,
+        1.8858,
+        1.3507
       ],
       "centreInReferencePartStuds": [
-        0.0003,
-        -0.1324,
-        -0.0849
+        -0.0007,
+        -0.1119,
+        -0.0858
       ],
-      "triangles": 836,
+      "triangles": 1012,
       "materials": [
         "Bandit_Sack",
         "Bandit_Olive",
@@ -62,16 +62,16 @@
       "name": "Bandit_Vest_Patched",
       "r15Part": "UpperTorso",
       "sizeStuds": [
-        2.099,
-        1.532,
-        1.3151
+        2.1399,
+        1.5488,
+        1.3348
       ],
       "centreInReferencePartStuds": [
-        0.0003,
-        -0.005,
-        -0.0362
+        -0.0045,
+        0.0034,
+        -0.0281
       ],
-      "triangles": 1024,
+      "triangles": 1064,
       "materials": [
         "Bandit_LeatherDark",
         "Bandit_Rust",
@@ -84,16 +84,16 @@
       "name": "Bandit_Vest_Patched_Belly",
       "r15Part": "UpperTorso",
       "sizeStuds": [
-        2.0962,
-        1.7138,
-        1.422
+        2.1313,
+        1.7302,
+        1.4458
       ],
       "centreInReferencePartStuds": [
-        -0.0001,
-        -0.0932,
-        -0.0929
+        -0.0011,
+        -0.085,
+        -0.0829
       ],
-      "triangles": 1024,
+      "triangles": 1064,
       "materials": [
         "Bandit_LeatherDark",
         "Bandit_Rust",
@@ -106,16 +106,16 @@
       "name": "Bandit_Coat_Upper",
       "r15Part": "UpperTorso",
       "sizeStuds": [
-        2.1319,
+        2.1477,
         1.7312,
-        1.3664
+        1.3673
       ],
       "centreInReferencePartStuds": [
         0.0001,
         0.0056,
-        -0.0433
+        -0.0395
       ],
-      "triangles": 1040,
+      "triangles": 1116,
       "materials": [
         "Bandit_Slate",
         "Bandit_Mud",
@@ -128,16 +128,16 @@
       "name": "Bandit_Coat_Upper_Belly",
       "r15Part": "UpperTorso",
       "sizeStuds": [
-        2.1283,
+        2.1512,
         1.8412,
-        1.4424
+        1.4596
       ],
       "centreInReferencePartStuds": [
-        0.0001,
+        0.0,
         -0.0494,
-        -0.0818
+        -0.0843
       ],
-      "triangles": 1040,
+      "triangles": 1116,
       "materials": [
         "Bandit_Slate",
         "Bandit_Mud",
@@ -159,7 +159,7 @@
         -0.5276,
         -0.0158
       ],
-      "triangles": 576,
+      "triangles": 560,
       "materials": [
         "Bandit_Slate",
         "Bandit_Wine",
@@ -180,7 +180,7 @@
         -0.5276,
         -0.0635
       ],
-      "triangles": 576,
+      "triangles": 560,
       "materials": [
         "Bandit_Slate",
         "Bandit_Wine",
@@ -192,16 +192,16 @@
       "name": "Bandit_Tunic_Top",
       "r15Part": "UpperTorso",
       "sizeStuds": [
-        2.0494,
-        1.656,
-        1.2418
+        2.0497,
+        1.686,
+        1.2632
       ],
       "centreInReferencePartStuds": [
         0.0001,
-        -0.022,
-        -0.0213
+        -0.007,
+        -0.0115
       ],
-      "triangles": 1028,
+      "triangles": 1084,
       "materials": [
         "Bandit_Rust",
         "Bandit_Sack",
@@ -215,16 +215,16 @@
       "name": "Bandit_Tunic_Top_Belly",
       "r15Part": "UpperTorso",
       "sizeStuds": [
-        2.046,
-        1.786,
-        1.3772
+        2.0533,
+        1.816,
+        1.3953
       ],
       "centreInReferencePartStuds": [
         0.0,
-        -0.087,
-        -0.0964
+        -0.072,
+        -0.0801
       ],
-      "triangles": 1028,
+      "triangles": 1084,
       "materials": [
         "Bandit_Rust",
         "Bandit_Sack",
@@ -247,7 +247,7 @@
         -0.2994,
         -0.0083
       ],
-      "triangles": 632,
+      "triangles": 616,
       "materials": [
         "Bandit_Rust",
         "Bandit_Olive",
@@ -268,7 +268,7 @@
         -0.2994,
         -0.0736
       ],
-      "triangles": 632,
+      "triangles": 616,
       "materials": [
         "Bandit_Rust",
         "Bandit_Olive",
@@ -298,14 +298,14 @@
       "name": "Bandit_Trousers_Hips_Belly",
       "r15Part": "LowerTorso",
       "sizeStuds": [
-        2.0579,
+        2.0593,
         0.45,
-        1.3394
+        1.2665
       ],
       "centreInReferencePartStuds": [
         0.0,
         -0.05,
-        -0.0483
+        -0.0118
       ],
       "triangles": 336,
       "materials": [
@@ -316,16 +316,16 @@
       "name": "Bandit_Belt_Rope",
       "r15Part": "LowerTorso",
       "sizeStuds": [
-        2.1378,
+        2.1385,
         0.705,
-        1.3828
+        1.3838
       ],
       "centreInReferencePartStuds": [
         0.0001,
         -0.1775,
-        -0.0803
+        -0.0797
       ],
-      "triangles": 536,
+      "triangles": 492,
       "materials": [
         "Bandit_Rope"
       ]
@@ -334,16 +334,16 @@
       "name": "Bandit_Belt_Rope_Belly",
       "r15Part": "LowerTorso",
       "sizeStuds": [
-        2.2969,
+        2.2717,
         0.705,
-        1.4541
+        1.4412
       ],
       "centreInReferencePartStuds": [
         0.0,
         -0.2975,
-        -0.0742
+        -0.0807
       ],
-      "triangles": 536,
+      "triangles": 492,
       "materials": [
         "Bandit_Rope"
       ]
@@ -352,14 +352,14 @@
       "name": "Bandit_Belt_Leather",
       "r15Part": "LowerTorso",
       "sizeStuds": [
-        2.0986,
-        0.2495,
-        1.2572
+        2.0158,
+        0.2424,
+        1.1896
       ],
       "centreInReferencePartStuds": [
-        -0.0401,
-        0.0903,
-        -0.0273
+        -0.0398,
+        0.0738,
+        -0.0369
       ],
       "triangles": 208,
       "materials": [
@@ -371,14 +371,14 @@
       "name": "Bandit_Belt_Leather_Belly",
       "r15Part": "LowerTorso",
       "sizeStuds": [
-        2.2699,
-        0.1899,
-        1.3307
+        2.2068,
+        0.1824,
+        1.2779
       ],
       "centreInReferencePartStuds": [
-        -0.005,
-        -0.04,
-        -0.0182
+        -0.0047,
+        -0.0562,
+        -0.024
       ],
       "triangles": 208,
       "materials": [
@@ -472,16 +472,16 @@
       "name": "Bandit_Hair_Messy",
       "r15Part": "Head",
       "sizeStuds": [
-        1.2418,
-        0.8841,
-        1.2596
+        1.2403,
+        0.8731,
+        1.2537
       ],
       "centreInReferencePartStuds": [
-        0.0309,
-        0.158,
-        0.0315
+        -0.0257,
+        0.1703,
+        -0.0297
       ],
-      "triangles": 812,
+      "triangles": 1034,
       "materials": [
         "Bandit_HairAsh"
       ]
@@ -490,18 +490,19 @@
       "name": "Bandit_Hair_Ponytail",
       "r15Part": "Head",
       "sizeStuds": [
-        1.1119,
-        1.0615,
-        1.5299
+        1.1795,
+        1.0812,
+        1.6696
       ],
       "centreInReferencePartStuds": [
-        0.0013,
-        0.0693,
-        0.2208
+        -0.0096,
+        0.0594,
+        0.2049
       ],
-      "triangles": 700,
+      "triangles": 1036,
       "materials": [
         "Bandit_HairBlack",
+        "Bandit_HairSheen",
         "Bandit_Wine"
       ]
     },
@@ -509,18 +510,17 @@
       "name": "Bandit_Mohawk",
       "r15Part": "Head",
       "sizeStuds": [
-        1.0719,
-        1.0507,
-        1.3294
+        0.3337,
+        1.0076,
+        1.4039
       ],
       "centreInReferencePartStuds": [
-        0.0008,
-        0.4281,
-        0.1214
+        -0.0014,
+        0.5124,
+        0.1352
       ],
-      "triangles": 732,
+      "triangles": 504,
       "materials": [
-        "Bandit_Mud",
         "Bandit_HairGinger"
       ]
     },
@@ -537,7 +537,7 @@
         -0.0058,
         0.0739
       ],
-      "triangles": 776,
+      "triangles": 760,
       "materials": [
         "Bandit_Olive",
         "Bandit_Mud",
@@ -578,7 +578,7 @@
         -0.2825,
         -0.0282
       ],
-      "triangles": 428,
+      "triangles": 420,
       "materials": [
         "Bandit_Soot",
         "Bandit_Slate",
@@ -636,7 +636,7 @@
         0.1034,
         -0.0071
       ],
-      "triangles": 388,
+      "triangles": 380,
       "materials": [
         "Bandit_Sack",
         "Bandit_Olive",
@@ -662,6 +662,42 @@
       ]
     },
     {
+      "name": "Bandit_TunicSleeve_Left",
+      "r15Part": "LeftUpperArm",
+      "sizeStuds": [
+        0.8446,
+        0.4297,
+        0.7596
+      ],
+      "centreInReferencePartStuds": [
+        0.1654,
+        0.3702,
+        -0.0082
+      ],
+      "triangles": 308,
+      "materials": [
+        "Bandit_Rust"
+      ]
+    },
+    {
+      "name": "Bandit_TunicSleeve_Right",
+      "r15Part": "RightUpperArm",
+      "sizeStuds": [
+        0.8183,
+        0.405,
+        0.7149
+      ],
+      "centreInReferencePartStuds": [
+        -0.1545,
+        0.3825,
+        0.0044
+      ],
+      "triangles": 308,
+      "materials": [
+        "Bandit_Rust"
+      ]
+    },
+    {
       "name": "Bandit_Sleeve_Lower_Left",
       "r15Part": "LeftLowerArm",
       "sizeStuds": [
@@ -674,7 +710,7 @@
         -0.028,
         -0.0009
       ],
-      "triangles": 244,
+      "triangles": 236,
       "materials": [
         "Bandit_Sack",
         "Bandit_Mud",
@@ -694,7 +730,7 @@
         0.0525,
         -0.0068
       ],
-      "triangles": 388,
+      "triangles": 380,
       "materials": [
         "Bandit_Slate",
         "Bandit_Soot",
@@ -714,7 +750,7 @@
         0.0525,
         0.0069
       ],
-      "triangles": 388,
+      "triangles": 380,
       "materials": [
         "Bandit_Slate",
         "Bandit_Mud",
@@ -781,16 +817,16 @@
       "name": "Bandit_Wraps_Arm_Left",
       "r15Part": "LeftLowerArm",
       "sizeStuds": [
-        0.5931,
+        0.5858,
         0.495,
-        0.5536
+        0.5811
       ],
       "centreInReferencePartStuds": [
-        0.0089,
+        0.0053,
         -0.2025,
-        -0.0024
+        -0.0027
       ],
-      "triangles": 640,
+      "triangles": 400,
       "materials": [
         "Bandit_LeatherDark",
         "Bandit_Bone"
@@ -800,16 +836,16 @@
       "name": "Bandit_Wraps_Arm_Right",
       "r15Part": "RightLowerArm",
       "sizeStuds": [
-        0.5992,
+        0.5929,
         0.575,
-        0.5597
+        0.5885
       ],
       "centreInReferencePartStuds": [
-        0.0073,
+        0.0033,
         -0.1625,
-        -0.0017
+        -0.0021
       ],
-      "triangles": 640,
+      "triangles": 400,
       "materials": [
         "Bandit_LeatherDark",
         "Bandit_Leather"
@@ -828,7 +864,7 @@
         -0.0125,
         0.0083
       ],
-      "triangles": 424,
+      "triangles": 416,
       "materials": [
         "Bandit_Mud",
         "Bandit_Olive",
@@ -848,7 +884,7 @@
         -0.0125,
         0.0079
       ],
-      "triangles": 468,
+      "triangles": 452,
       "materials": [
         "Bandit_Mud",
         "Bandit_Sack",
@@ -869,7 +905,7 @@
         0.0907,
         0.0287
       ],
-      "triangles": 340,
+      "triangles": 332,
       "materials": [
         "Bandit_Mud",
         "Bandit_Slate",
@@ -898,16 +934,16 @@
       "name": "Bandit_Wraps_Leg_Left",
       "r15Part": "LeftLowerLeg",
       "sizeStuds": [
-        0.7479,
+        0.7773,
         0.645,
-        0.7145
+        0.7727
       ],
       "centreInReferencePartStuds": [
-        0.0066,
+        0.0037,
         -0.1775,
-        0.0341
+        0.0353
       ],
-      "triangles": 720,
+      "triangles": 448,
       "materials": [
         "Bandit_Soot",
         "Bandit_Sack"
@@ -917,16 +953,16 @@
       "name": "Bandit_Wraps_Leg_Right",
       "r15Part": "RightLowerLeg",
       "sizeStuds": [
-        0.7171,
+        0.7467,
         0.525,
-        0.6855
+        0.732
       ],
       "centreInReferencePartStuds": [
-        0.0137,
+        0.0107,
         -0.2375,
-        0.0299
+        0.0246
       ],
-      "triangles": 640,
+      "triangles": 400,
       "materials": [
         "Bandit_LeatherDark",
         "Bandit_Bone"
@@ -936,16 +972,16 @@
       "name": "Bandit_Boot_Shaft_Left",
       "r15Part": "LeftLowerLeg",
       "sizeStuds": [
-        0.7377,
-        0.5045,
-        0.7519
+        0.7314,
+        0.506,
+        0.7414
       ],
       "centreInReferencePartStuds": [
-        -0.0003,
-        -0.3928,
-        0.0244
+        0.0042,
+        -0.392,
+        0.0224
       ],
-      "triangles": 384,
+      "triangles": 330,
       "materials": [
         "Bandit_Leather",
         "Bandit_LeatherDark"
@@ -955,16 +991,16 @@
       "name": "Bandit_Boot_Shaft_Right",
       "r15Part": "RightLowerLeg",
       "sizeStuds": [
-        0.6411,
-        0.3745,
-        0.6657
+        0.6346,
+        0.376,
+        0.6529
       ],
       "centreInReferencePartStuds": [
-        -0.0003,
-        -0.4578,
-        0.0133
+        0.004,
+        -0.457,
+        0.0131
       ],
-      "triangles": 384,
+      "triangles": 330,
       "materials": [
         "Bandit_LeatherDark",
         "Bandit_Mud"
@@ -974,16 +1010,16 @@
       "name": "Bandit_Boot_Foot_Left",
       "r15Part": "LeftFoot",
       "sizeStuds": [
-        0.7002,
-        0.38,
-        0.9547
+        0.68,
+        0.37,
+        0.9854
       ],
       "centreInReferencePartStuds": [
-        -0.0237,
         -0.0,
-        -0.1383
+        0.005,
+        -0.157
       ],
-      "triangles": 408,
+      "triangles": 246,
       "materials": [
         "Bandit_Leather",
         "Bandit_LeatherDark"
@@ -993,16 +1029,16 @@
       "name": "Bandit_Boot_Foot_Right",
       "r15Part": "RightFoot",
       "sizeStuds": [
-        0.7002,
-        0.38,
-        0.9547
+        0.68,
+        0.37,
+        0.9854
       ],
       "centreInReferencePartStuds": [
-        0.0236,
-        -0.0,
-        -0.1383
+        0.0,
+        0.005,
+        -0.157
       ],
-      "triangles": 408,
+      "triangles": 246,
       "materials": [
         "Bandit_LeatherDark",
         "Bandit_Rope"
@@ -1035,7 +1071,7 @@
         "Bandit_Boot_Foot_Left",
         "Bandit_Boot_Foot_Right"
       ],
-      "triangles": 19544
+      "triangles": 19048
     },
     "strong": {
       "bodyType": "strong",
@@ -1050,6 +1086,8 @@
         "Bandit_Pouch_Right",
         "Bandit_Mohawk",
         "Bandit_ArmBand_Left",
+        "Bandit_TunicSleeve_Left",
+        "Bandit_TunicSleeve_Right",
         "Bandit_Wraps_Arm_Left",
         "Bandit_Wraps_Arm_Right",
         "Bandit_Trousers_Shin_Left",
@@ -1061,7 +1099,7 @@
         "Bandit_Trousers_Upper_Left",
         "Bandit_Trousers_Upper_Right"
       ],
-      "triangles": 19840
+      "triangles": 18876
     },
     "thin": {
       "bodyType": "thin",
@@ -1089,7 +1127,7 @@
         "Bandit_Boot_Foot_Left",
         "Bandit_Boot_Foot_Right"
       ],
-      "triangles": 19924
+      "triangles": 19656
     },
     "short-peg-hook": {
       "bodyType": "short",
@@ -1118,7 +1156,7 @@
         "Bandit_Trousers_Upper_Left",
         "Bandit_Trousers_Upper_Right"
       ],
-      "triangles": 18314
+      "triangles": 18222
     }
   },
   "unverified": [
