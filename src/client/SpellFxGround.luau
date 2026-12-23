@@ -6,7 +6,7 @@
 -- every instance it creates is registered in the entry, so every cleanup path destroys it. Nothing runs on require.
 --
 --   shard  telegraph: flat readable disc and two rings on the ground; a swirling frost cloud forms overhead (vortex, soft
---                     mass, orbiting puffs, flakes, light); with a caster tip: sparks gather, a core swells, a thread of
+--                     mass, flakes (particles only, no solid parts), light); with a caster tip: sparks gather, a core swells, a thread of
 --                     light climbs to the cloud and a flash releases it.
 --          fall     : ice shards (frosted wedge + glowing core + trail) fall from the cloud; every landing bursts chips,
 --                     frost, mist and a small shock sprite, leaves a frost mark on the ground; ONE shake, ONE colour pulse
@@ -17,7 +17,7 @@
 --                     leaves) rise with overshoot, soil, debris spray and clods fly up at every foot; spores and haze.
 --          hold     : the thicket sways.
 --          retreat  : the vines sag, shrink and crumble into soil and leaf bits; cracks and light fade, residue dust.
--- Reduced motion: no shake, no pulse, no flash sprites or flash orbs, fewer cloud puffs, slower swirl.
+-- Reduced motion: no shake, no pulse, no flash sprites or flash orbs, slower motion.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -32,7 +32,6 @@ local Kit = require(script.Parent:WaitForChild("SpellFxKit"))
 
 local V3 = Vector3.new
 local NEON = Enum.Material.Neon
-local BALL = Enum.PartType.Ball
 local BLOCK = Enum.PartType.Block
 local CYLINDER = Enum.PartType.Cylinder
 local WEDGE = Enum.PartType.Wedge
@@ -110,13 +109,6 @@ function SpellFxGround.shard(b: Kit.Build, d: any)
 		Core.addRing(entry, "TelegraphInner", ground + Core.RING_LIFT, radius * 0.2, 0.25, rings.inner)
 	local disc = addDisc(entry, "TelegraphDisc", cs.mark)
 
-	-- The cloud: a soft flattened body and orbiting puffs --------------------------------------------------------------
-	local body = Core.addSolid(entry, "CloudBody", BALL, NEON, cs.cloud, CFrame.new(), TINY)
-	local puffs: { Part } = {}
-	for i = 1, (if calm then 3 else spec.cloud.puffs) do
-		puffs[i] = Core.addSolid(entry, "CloudPuff" .. i, BALL, NEON, cs.puff, CFrame.new(), TINY)
-	end
-
 	-- Cast at the caster's tip (only with a source Tool/position): a swelling core and a thread up to the cloud -----------
 	local swell: Part? = if tip ~= nil then Core.addOrb(entry, "CastCore", tip, cs.iceCore) else nil
 	local thread: Core.BeamLine? = if tip ~= nil
@@ -177,28 +169,6 @@ function SpellFxGround.shard(b: Kit.Build, d: any)
 		local cloudK = (if phase == "telegraph" then Layout.smooth(u) else 1) * (1 - gone)
 		Kit.setRate(cloudRate, cloudK)
 		Kit.setRate(fieldRate, (0.3 + 0.7 * telegraph) * (1 - gone))
-		local spin = age * spec.cloud.swirl * b.motion
-		local width = radius * 1.7 * (0.4 + 0.6 * cloudK)
-		Core.placeSolid(
-			entry,
-			body,
-			CFrame.new(cloudAt) * CFrame.Angles(0, spin, 0),
-			V3(width, spec.cloud.thickness * cloudK + 0.2, width),
-			1 - 0.05 * cloudK -- very faint: the soft particle cloud carries the look
-		)
-		for i, puff in ipairs(puffs) do
-			local angle = spin * 2 + (i - 1) * 2 * PI / #puffs
-			local reach = radius * (0.35 + 0.15 * (i % 2)) * cloudK
-			local size = (3 + (i % 3)) * cloudK + 0.2
-			Core.placeOrb(
-				entry,
-				puff,
-				cloudAt
-					+ V3(math.cos(angle) * reach, 0.6 * math.sin(angle * 1.7 + i), math.sin(angle) * reach),
-				size,
-				0.93 + 0.04 * math.sin(age * 2 + i)
-			)
-		end
 		cloudLight.base = spec.lights.cloud.brightness * cloudK
 
 		-- Cast build-up at the tip, then the release when the shards start to fall.

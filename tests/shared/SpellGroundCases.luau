@@ -333,11 +333,13 @@ add(
 			"ShardField",
 			"ShardImpact",
 			"TelegraphDisc",
-			"CloudBody",
-			"CloudPuff1",
 		}) do
 			expect(findPart(w, name) ~= nil, name .. " exists in the telegraph")
 		end
+		expect(
+			findPart(w, "CloudBody") == nil and findPart(w, "CloudPuff1") == nil,
+			"the cloud is particles only (no flat ball parts)"
+		)
 		expect(findPart(w, "CastCore") == nil, "no caster tip without a source")
 		local shards = s.catalog.spells.shard_rain.params.shards
 		expect(countClass(w, "Trail") == shards, "one trail per shard")

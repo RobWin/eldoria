@@ -39,6 +39,10 @@ local SpellFxHeals = {}
 
 local TINY = V3(0.2, 0.2, 0.2)
 local LEAF = { r = 0.3, g = 0.7, b = 0.28 }
+local GOLDEN = { r = 1, g = 0.8, b = 0.3 }
+local SILVER_BLUE = { r = 0.55, g = 0.72, b = 1 }
+local PILLAR_DEW = { r = 0.55, g = 1, b = 0.78 }
+local PILLAR_BLOOM = { r = 1, g = 0.55, b = 0.78 }
 local LIFT = Core.RING_LIFT
 local FLAT = CFrame.Angles(0, 0, PI / 2) -- a cylinder lies with its axis up
 
@@ -56,6 +60,40 @@ end
 
 local function ringSpec(c0: any, c1: any): any
 	return { color0 = c0, color1 = c1, transparency = 0 }
+end
+
+-- A vertical light pillar of two Beams (a wide soft one and a narrow brighter one), bottom to top. The transparency runs
+-- from `alpha`-scaled visible at the foot to fully clear at the top, so it reads as light and never as a solid column.
+type Pillar = { wide: Core.BeamLine, narrow: Core.BeamLine, width: number }
+
+local function addPillar(
+	entry: Core.Entry,
+	name: string,
+	host: BasePart,
+	width: number,
+	c0: any,
+	c1: any
+): Pillar
+	local wide = Core.addBeamLine(entry, name .. "Wide", host, width, c0, c1, 1)
+	local narrow = Core.addBeamLine(entry, name .. "Core", host, width * 0.35, c1, c0, 1)
+	return { wide = wide, narrow = narrow, width = width }
+end
+
+-- alpha 0..1 (0 hides the pillar); the foot is clearer than 0.45, the middle 0.7, the top 1.
+local function placePillar(pillar: Pillar, foot: Vector3, height: number, alpha: number)
+	local a = math.clamp(alpha, 0, 1)
+	for index, line in ipairs({ pillar.wide, pillar.narrow }) do
+		local base = if index == 1 then 0.62 else 0.45
+		local k = Core.lerp(1, base, a)
+		line.from.WorldPosition = foot
+		line.to.WorldPosition = foot + V3(0, height, 0)
+		line.beam.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, math.min(1, k + 0.12)),
+			NumberSequenceKeypoint.new(0.35, k),
+			NumberSequenceKeypoint.new(0.7, math.min(1, Core.lerp(k, 1, 0.55))),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+	end
 end
 
 -- ONE gentle colour pulse at the formation (none under reduced motion, never a shake).
@@ -357,7 +395,7 @@ function SpellFxHeals.dew(b: Kit.Build, d: any)
 		)
 	end
 	for i = 1, (if b.calm then 4 else 8) do
-		hearts[i] = Core.addOrb(entry, "DewMote" .. i, start, cs.mote)
+		hearts[i] = Core.addOrb(entry, "DewMote" .. i, start, Kit.mix(cs.mote, GOLDEN, 0.45))
 	end
 	local leaves: { Part } = {}
 	for i = 1, (if b.calm then 2 else 4) do
@@ -372,6 +410,7 @@ function SpellFxHeals.dew(b: Kit.Build, d: any)
 		)
 	end
 	local disc = Core.addSolid(entry, "DewDisc", CYLINDER, NEON, cs.halo, CFrame.new(), TINY)
+	local pillar = addPillar(entry, "DewPillar", body, math.max(2.5, radius * 1.1), PILLAR_DEW, cs.ring)
 	local ring = Core.addRing(entry, "DewRing", start + LIFT, radius, 0.22, b.el.aura.rings.inner)
 	local rise = Core.addRing(entry, "DewRise", start, radius * 0.9, 0.16, ringSpec(cs.ring, cs.mote))
 	Core.setRingTransparency(ring, 1)
@@ -423,8 +462,8 @@ function SpellFxHeals.dew(b: Kit.Build, d: any)
 				entry,
 				mote,
 				centre + V3(math.cos(a) * r, y, math.sin(a) * r),
-				0.34,
-				Core.lerp(1, 0.2 + 0.2 * math.sin(age * 3 + i * 2), active)
+				0.4,
+				Core.lerp(1, 0.5 + 0.15 * math.sin(age * 3 + i * 2), active)
 			)
 		end
 		for i, leaf in ipairs(leaves) do
@@ -462,6 +501,7 @@ function SpellFxHeals.dew(b: Kit.Build, d: any)
 		if formedAt ~= nil then
 			formRing.update(now, centre)
 		end
+		placePillar(pillar, centre, height * 1.2, active * Layout.smooth(math.min(1, build)))
 		light.base = spec.lights.body.brightness * 0.4 * active
 	end)
 end
@@ -498,13 +538,13 @@ function SpellFxHeals.pool(b: Kit.Build, d: any)
 	local interval: number = HealDefs.hit.pool.minInterval
 
 	-- Layers: a glassy disc and core, a soft rim, two ripples, a hit ripple, floating moon petals, rising motes ---------------
-	local water = NEON -- a faint glowing water disc, shimmered through its transparency
+	local water = NEON -- a faint glowing silver-blue water disc (transparency 0.9 and above, never a white blowout)
 	local disc = Core.addSolid(
 		entry,
 		"PoolDisc",
 		CYLINDER,
 		water,
-		Kit.mix(b.pal.glow, cs.water, 0.6),
+		Kit.mix(Kit.mix(b.pal.glow, cs.water, 0.6), SILVER_BLUE, 0.6),
 		CFrame.new(),
 		TINY
 	)
@@ -513,10 +553,11 @@ function SpellFxHeals.pool(b: Kit.Build, d: any)
 		"PoolCore",
 		CYLINDER,
 		water,
-		Kit.mix(b.pal.core, cs.water, 0.6),
+		Kit.mix(Kit.mix(b.pal.core, cs.water, 0.6), SILVER_BLUE, 0.6),
 		CFrame.new(),
 		TINY
 	)
+	local pillar = addPillar(entry, "PoolPillar", field, math.max(3, radius * 0.7), SILVER_BLUE, cs.water)
 	local rim = Core.addRing(entry, "PoolRim", ground + LIFT, radius, 0.35, b.el.aura.rings.outer)
 	local rippleA = Core.addRing(entry, "RippleA", ground + LIFT, radius * 0.2, 0.22, b.el.aura.rings.inner)
 	local rippleB = Core.addRing(entry, "RippleB", ground + LIFT, radius * 0.2, 0.22, b.el.aura.rings.inner)
@@ -530,7 +571,7 @@ function SpellFxHeals.pool(b: Kit.Build, d: any)
 			entry,
 			"MoonPetal" .. i,
 			CYLINDER, -- an oval moon petal, tinted blue
-			NEON,
+			Enum.Material.SmoothPlastic,
 			if i % 2 == 0 then Kit.color3(cs.petal) else Kit.color3(cs.petalTip),
 			CFrame.new(),
 			TINY
@@ -588,14 +629,14 @@ function SpellFxHeals.pool(b: Kit.Build, d: any)
 			disc,
 			CFrame.new(centre + V3(0, LIFT.Y - 0.05, 0)) * FLAT,
 			V3(0.1, size, size),
-			Core.lerp(0.62 - 0.12 * flash + 0.08 * math.sin(age * 2.2 * b.motion), 1, drain)
+			Core.lerp(0.93 - 0.03 * flash + 0.02 * math.sin(age * 2.2 * b.motion), 1, drain)
 		)
 		Core.placeSolid(
 			entry,
 			pit,
 			CFrame.new(centre + V3(0, LIFT.Y - 0.01, 0)) * FLAT,
 			V3(0.1, size * 0.6, size * 0.6),
-			Core.lerp(0.74 - 0.12 * flash + 0.08 * math.sin(age * 3.1 * b.motion + 1), 1, drain)
+			Core.lerp(0.95 - 0.03 * flash + 0.02 * math.sin(age * 3.1 * b.motion + 1), 1, drain)
 		)
 		rim.part.CFrame = CFrame.new(lift)
 		Core.setRingRadius(rim, math.max(0.2, radius * fill * (1 - 0.6 * drain)))
@@ -629,8 +670,8 @@ function SpellFxHeals.pool(b: Kit.Build, d: any)
 				entry,
 				petal,
 				CFrame.new(pos) * CFrame.Angles(0.15 * math.sin(age + i), -a + 0.6, 0) * FLAT,
-				V3(0.05, 0.55, 1.1),
-				Core.lerp(Core.lerp(1, 0.35 - 0.1 * flash, math.min(1, fill * 1.5) * visible), 1, drain)
+				V3(0.05, 0.9, 1.7),
+				Core.lerp(Core.lerp(1, 0.3 - 0.1 * flash, math.min(1, fill * 1.5) * visible), 1, drain)
 			)
 		end
 		for i, mote in ipairs(motes) do
@@ -645,6 +686,7 @@ function SpellFxHeals.pool(b: Kit.Build, d: any)
 				if formedAt == nil then 1 else Core.lerp(0.2 + 0.7 * (y / 3) ^ 2, 1, drain)
 			)
 		end
+		placePillar(pillar, centre, 6, fill * (1 - drain) * visible)
 		light.base = spec.lights.field.brightness * 0.25 * fill * (1 - drain) * (1 + 0.4 * flash)
 	end)
 end
@@ -688,6 +730,8 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 			b.el.aura.rings.outer
 		)
 		Core.setRingTransparency(ring, 1)
+		local pillar =
+			addPillar(entry, "BloomPillar" .. index, host, math.max(2, radius * 0.5), PILLAR_BLOOM, GOLDEN)
 		local ripple =
 			newRipple(b, "BloomRipple" .. index, anchor.position, radius * 0.4, radius * 2.2, 0.8, cs)
 		local petals: { Part } = {}
@@ -696,7 +740,7 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 				entry,
 				"Petal" .. index .. "_" .. i,
 				CYLINDER,
-				NEON,
+				Enum.Material.SmoothPlastic,
 				Kit.color3(cs.petal),
 				CFrame.new(),
 				TINY
@@ -708,7 +752,7 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 				entry,
 				"PetalIn" .. index .. "_" .. i,
 				CYLINDER,
-				NEON,
+				Enum.Material.SmoothPlastic,
 				Kit.color3(cs.petalInner),
 				CFrame.new(),
 				TINY
@@ -736,6 +780,7 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 			host = host,
 			groups = groups,
 			ring = ring,
+			pillar = pillar,
 			ripple = ripple,
 			petals = petals,
 			inner = inner,
@@ -799,6 +844,7 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 			Core.setRingRadius(ally.ring, math.max(0.2, radius * (0.3 + 0.7 * open) * (1 - 0.5 * closing)))
 			Core.setRingTransparency(ally.ring, Core.lerp(Core.lerp(1, 0.25, open), 1, closing))
 			ally.ripple.update(now, center)
+			placePillar(ally.pillar, center, 5, if formedAt ~= nil then open * (1 - closing) else 0)
 
 			local count = #ally.petals
 			for i, petal in ipairs(ally.petals) do
@@ -815,8 +861,8 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 					entry,
 					petal,
 					cf * FLAT,
-					V3(0.05, 0.8, math.max(0.1, len)),
-					Core.lerp(Core.lerp(1, 0.25, g), 1, closing)
+					V3(0.05, 1.2, math.max(0.1, len * 1.3)),
+					Core.lerp(Core.lerp(1, 0.12, g), 1, closing)
 				)
 			end
 			local innerCount = #ally.inner
@@ -834,8 +880,8 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 					entry,
 					petal,
 					cf * FLAT,
-					V3(0.05, 0.6, math.max(0.1, len)),
-					Core.lerp(Core.lerp(1, 0.2, g), 1, closing)
+					V3(0.05, 0.9, math.max(0.1, len * 1.3)),
+					Core.lerp(Core.lerp(1, 0.1, g), 1, closing)
 				)
 			end
 			Core.placeOrb(

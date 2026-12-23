@@ -235,6 +235,7 @@ local function newImpact(b: Build, tl: any, at: Vector3, spec: any, namePrefix: 
 	local inner = Core.addOrb(entry, namePrefix .. "ShellInner", at, spec.shells.inner)
 	local outer = Core.addOrb(entry, namePrefix .. "ShellOuter", at, spec.shells.outer)
 	local rs, sizes = spec.ring, spec.shellSizes
+	local dim: number = spec.shells.dim or 0 -- extra transparency of the flash and shells (0 = unchanged)
 	local ring = Core.addRing(entry, namePrefix .. "Ring", at + Core.RING_LIFT, rs.radius0, rs.width, rs)
 	Core.setRingTransparency(ring, 1)
 	local function hide()
@@ -252,7 +253,13 @@ local function newImpact(b: Build, tl: any, at: Vector3, spec: any, namePrefix: 
 			if flash ~= nil then
 				local u = since / tl.hotFlash
 				if u < 1 then
-					Core.placeOrb(entry, flash, at, Core.lerp(5, 9, u), Core.lerp(0.5, 0.88, u))
+					Core.placeOrb(
+						entry,
+						flash,
+						at,
+						Core.lerp(5, 9, u),
+						math.min(1, Core.lerp(0.5, 0.88, u) + dim * (1 - u))
+					)
 				else
 					flash.Transparency = 1
 				end
@@ -260,14 +267,14 @@ local function newImpact(b: Build, tl: any, at: Vector3, spec: any, namePrefix: 
 			local u1 = math.clamp(since / tl.shellInner, 0, 1)
 			if u1 < 1 then
 				local size = Core.lerp(sizes.inner0, sizes.inner1, Layout.easeOutCubic(u1))
-				Core.placeOrb(entry, inner, at, size, Core.lerp(0.8, 1, u1))
+				Core.placeOrb(entry, inner, at, size, math.min(1, Core.lerp(0.8, 1, u1) + dim * (1 - u1)))
 			else
 				inner.Transparency = 1
 			end
 			local u2 = math.clamp(since / tl.shellOuter, 0, 1)
 			if u2 < 1 then
 				local size = Core.lerp(sizes.outer0, sizes.outer1, Layout.easeOutCubic(u2))
-				Core.placeOrb(entry, outer, at, size, Core.lerp(0.9, 1, u2))
+				Core.placeOrb(entry, outer, at, size, math.min(1, Core.lerp(0.9, 1, u2) + dim * (1 - u2)))
 			else
 				outer.Transparency = 1
 			end
