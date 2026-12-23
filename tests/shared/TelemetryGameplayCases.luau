@@ -447,7 +447,6 @@ local cases: { Case } = {
 			for _, hook in ipairs({
 				"TelemetryHub.harvested(player, itemType, granted)",
 				"TelemetryHub.crafted(player, recipeId)",
-				"TelemetryHub.consumed(player, itemId)",
 				'TelemetryHub.looted(killer, lootId, "Enemy", placed)',
 				'TelemetryHub.looted(killer, weaponId, "Enemy", 1)',
 				"TelemetryHub.enemyKilled(killer, config.Template or config.Name)",
@@ -457,7 +456,9 @@ local cases: { Case } = {
 			}) do
 				eq(count(server, hook), 1, "hook once: " .. hook)
 			end
-			eq(count(server, "TelemetryHub."), 9, "no other hub use (nine hooks)")
+			-- Food at once, a healing item when its use completes.
+			eq(count(server, "TelemetryHub.consumed(player, itemId)"), 2, "consumed hooks")
+			eq(count(server, "TelemetryHub."), 10, "no other hub use (ten hooks)")
 			-- The harvest handler lives in ResourceNodeService; the server only injects the hook.
 			ordered(s.read("src/server/ResourceNodeService.luau"), {
 				"local hit, granted, code = deps.harvest(node, player)",

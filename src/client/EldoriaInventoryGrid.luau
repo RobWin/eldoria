@@ -19,6 +19,9 @@ Equipment (S4b): the own-inventory model goes to EldoriaEquipmentPanel (its own 
 shown with the grid unless the loot window is open). Right-click or double-click an equippable stack to
 equip it; the pending equip/unequip mark only picks the reject text (EquipmentView.rejectText).
 
+Use: right-click a usable (Consumable) stack of the own grid, or select it and press the Use button (touch).
+This goes through opts.onUse(itemId), not through `send`; the server decides. Not for bag or chest stacks.
+
 Controls: Close button or Escape hides the panel. Click a stack to select it, T (or the Rotate button) previews a rotation, click an empty
 	cell to move there (green = fits, red = blocked), click a stack of the same item to merge, click the
 	selected stack again to deselect (with a rotate preview on: rotate in place), Q (or the Drop button)
@@ -85,11 +88,12 @@ local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
 
--- opts: gui (ScreenGui), kit (UiKit), onToast(message, colorName). Returns the controller.
+-- opts: gui (ScreenGui), kit (UiKit), onToast(message, colorName), onUse(itemId). Returns the controller.
 function Grid.init(opts)
 	local gui = opts.gui
 	local kit = opts.kit
 	local onToast = opts.onToast or function() end
+	local onUse = opts.onUse or function() end
 
 	local model = UiLayout.invNewModel()
 	local bucket = UiLayout.throttleNew(THROTTLE_BURST)
@@ -98,7 +102,7 @@ function Grid.init(opts)
 	local cellSize = CELL_MAX
 	local builtCols, builtRows = 0, 0
 	local hoverCx, hoverCy = nil, nil
-	local rootFrame, content, gridFrame, hitLayer, hoverFrame, stackLayer, infoLabel, capBar, rotateBtn, dropBtn
+	local rootFrame, content, gridFrame, hitLayer, hoverFrame, stackLayer, infoLabel, capBar, useBtn, rotateBtn, dropBtn
 
 	local controller = {}
 	local lootPanel = nil -- EldoriaLootPanel controller (G4b); nil when it failed to load
@@ -305,13 +309,18 @@ function Grid.init(opts)
 		end
 	end
 
+	local function usable(stack)
+		return stack ~= nil and EquipmentView ~= nil and EquipmentView.isUsable(stack.itemId, ItemDefs)
+	end
+
 	local function infoForSelection()
 		local sel = UiLayout.invSelected(model)
 		if not sel then
 			return "Click an item to select it."
 		end
 		local suffix = if model.pendingRot then " (rotated preview)" else ""
-		return sel.itemId .. " x" .. tostring(sel.quantity) .. suffix
+		local hint = if usable(sel) then " - right-click or Use" else ""
+		return sel.itemId .. " x" .. tostring(sel.quantity) .. suffix .. hint
 	end
 
 	local function placeRect(frame, rect)
@@ -431,6 +440,7 @@ function Grid.init(opts)
 		if rotateBtn then
 			rotateBtn.TextTransparency = if UiLayout.invSelected(model) then 0 else 0.55
 			dropBtn.TextTransparency = rotateBtn.TextTransparency
+			useBtn.TextTransparency = if usable(UiLayout.invSelected(model)) then 0 else 0.55
 		end
 	end
 
@@ -544,11 +554,14 @@ function Grid.init(opts)
 		hitLayer.InputBegan:Connect(function(input)
 			local kind = input.UserInputType.Name
 			if kind == "MouseButton2" then
-				-- Right-click an equippable stack: equip it (the server picks the slot).
+				-- Right-click a usable stack: use it. An equippable one: equip it (the server picks the slot).
+				-- EldoriaBlock ignores the button while this tagged panel is open, so no shield is raised.
 				local cx, cy = cellAt(input)
 				if cx ~= nil and EquipmentView then
 					local stack = UiLayout.stackAt(model.stacks, cx, cy)
-					if stack and EquipmentView.isEquippable(stack, ItemDefs) then
+					if usable(stack) then
+						onUse(stack.itemId)
+					elseif stack and EquipmentView.isEquippable(stack, ItemDefs) then
 						local cmd = EquipmentView.equipCmd(model, stack, nil)
 						if cmd then
 							send(cmd)
@@ -586,12 +599,14 @@ function Grid.init(opts)
 			redrawStacks()
 		end)
 
-		-- Buttons row.
-		local function makeButton(text, x, onClick)
+		-- Buttons row: four equal buttons across the grid width.
+		local buttonGap = 8
+		local buttonW = (gridW - 3 * buttonGap) // 4
+		local function makeButton(text, index, onClick)
 			local b = Instance.new("TextButton")
 			b.Name = text .. "Button"
-			b.Position = UDim2.fromOffset(PAD + x, TITLE_H + PAD + gridH + PAD)
-			b.Size = UDim2.fromOffset(110, BUTTON_ROW_H - 4)
+			b.Position = UDim2.fromOffset(PAD + index * (buttonW + buttonGap), TITLE_H + PAD + gridH + PAD)
+			b.Size = UDim2.fromOffset(buttonW, BUTTON_ROW_H - 4)
 			b.BackgroundColor3 = rgb(palette.panelLight)
 			b.BorderSizePixel = 0
 			b.Font = Enum.Font.GothamBold
@@ -605,13 +620,16 @@ function Grid.init(opts)
 			b.MouseButton1Click:Connect(onClick)
 			return b
 		end
-		rotateBtn = makeButton("Rotate [T]", 0, function()
+		useBtn = makeButton("Use", 0, function()
+			controller.use()
+		end)
+		rotateBtn = makeButton("Rotate [T]", 1, function()
 			controller.rotate()
 		end)
-		dropBtn = makeButton("Drop [Q]", 118, function()
+		dropBtn = makeButton("Drop [Q]", 2, function()
 			controller.drop()
 		end)
-		makeButton("Close [Esc]", 236, function()
+		makeButton("Close [Esc]", 3, function()
 			controller.setVisible(false)
 		end)
 
@@ -651,6 +669,13 @@ function Grid.init(opts)
 	function controller.rotate()
 		if UiLayout.invToggleRotate(model) then
 			redrawStacks()
+		end
+	end
+
+	function controller.use()
+		local sel = UiLayout.invSelected(model)
+		if usable(sel) then
+			onUse(sel.itemId)
 		end
 	end
 

@@ -393,8 +393,9 @@ local cases: { Case } = {
 			expect(has(world, "config.CARRY_GEAR = realm"), "the sandbox keeps the empty start")
 			for _, needle in ipairs({
 				'return player:GetAttribute("EldoriaStarterKit") == true\n\t\t\t\t\tand controller ~= nil\n\t\t\t\t\tand controller:info(player) ~= nil',
-				"local result = start(player)\n\t\t\t\tif returns and result.ok then\n\t\t\t\t\treturns.deliver(player)",
-				"returns.deliver(player)\n\t\t\t\t\tend)",
+				"local result = start(player)\n\t\t\t\tif returns and result.ok then\n\t\t\t\t\tsupply(player)",
+				"supply(player)\n\t\t\t\t\tend)",
+				"local function supply(player: any)\n\t\treturns.deliver(player)",
 				"local ok = returns.import(player, items, id, extras)",
 				"importWeapons = deps.importWeapons,",
 				"exportWeapons = deps.exportWeapons,",

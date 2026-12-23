@@ -2,7 +2,7 @@
 	Eldoria - health HUD (client presentation only, read-only).
 	A heart icon and a UiKit bar with the number, directly above the stamina bar at the bottom left
 	(offsets from UiLayout). Reads Humanoid.Health/MaxHealth of the local character (the race system owns
-	the maximum, EldoriaRegen the regeneration); rebinds on every CharacterAdded and disconnects the old
+	the maximum, EldoriaRegen the regeneration in the hub); rebinds on every CharacterAdded and disconnects the old
 	humanoid signals. Low health (<= HudRules lowPercent) turns the bar red AND prefixes "!" so colour is
 	not the only signal. Disables the engine health bar (SetCoreGuiEnabled, retried because the call can
 	fail early in startup). Runtime behaviour is UNVERIFIED in Studio.

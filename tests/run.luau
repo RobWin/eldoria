@@ -2238,6 +2238,39 @@ for _, case in ipairs(require("./shared/HudRulesCases")) do
 	table.insert(suites, { case = case, subject = hudSubject })
 end
 
+-- Healing items (#198 S1): rules, service, realm ration, regeneration per place role, wiring guards.
+local healingSubject = {
+	Rules = loadPure("src/shared/Eldoria/HealingUse.luau", "HealingUse"),
+	Service = loadPure("src/server/HealingService.luau", "HealingService"),
+	Ration = loadPure("src/server/RealmRation.luau", "RealmRation"),
+	RunController = runController,
+	ExpeditionRun = expeditionRun,
+	ExpeditionStash = expeditionStash,
+	Adapter = survivorCoreAdapter,
+	PlaceConfig = placeConfig,
+	items = catalog.Items,
+	recipes = catalog.Recipes,
+	layout = uiLayout,
+	fakes = robloxFakes,
+	loadSource = function(source: string, environment: any): any
+		return luau.load(
+			source,
+			{ debugName = "source slice", environment = environment, injectGlobals = true }
+		)()
+	end,
+	load = function(path: string, environment: any): any
+		return luau.load(fs.readFile(path), {
+			debugName = path,
+			environment = environment,
+			injectGlobals = true,
+		})()
+	end,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/HealingCases")) do
+	table.insert(suites, { case = case, subject = healingSubject })
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case

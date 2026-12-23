@@ -859,6 +859,8 @@ end
 
 -- ----- loot window (G4b): pure view model; the panel only draws it and sends what it returns -----
 
+-- Bandages up to this count belong to the starter kit (HealingUse.RATION_COUNT; this module requires nothing).
+local LOOT_RATION_ITEM, LOOT_RATION_COUNT = "Bandage", 3
 local LOOT_STARTER_TOOLS: { [string]: boolean } = { OldSword = true, StoneAxe = true, StonePickaxe = true }
 
 local LOOT_REJECT_TEXT: { [string]: string } = {
@@ -1072,17 +1074,24 @@ function UiLayout.lootPanelX(viewW: any, panelW: any, gridRight: any, gridVisibl
 	return math.max(x, 0)
 end
 
--- Only a hint: the server decides. True when the own inventory holds nothing but starter tools.
+-- Only a hint: the server decides. True when the own inventory holds nothing but starter tools
+-- and at most the bandage ration.
 function UiLayout.lootTakeAllHint(stacks: any): boolean
 	if type(stacks) ~= "table" then
 		return false
 	end
+	local bandages = 0
 	for _, s in ipairs(stacks) do
-		if type(s) ~= "table" or not LOOT_STARTER_TOOLS[s.itemId] then
+		if type(s) ~= "table" then
+			return false
+		end
+		if s.itemId == LOOT_RATION_ITEM and isNum(s.quantity) then
+			bandages += s.quantity
+		elseif not LOOT_STARTER_TOOLS[s.itemId] then
 			return false
 		end
 	end
-	return true
+	return bandages <= LOOT_RATION_COUNT
 end
 
 function UiLayout.lootTakeAllCmd(model: LootModel): any?

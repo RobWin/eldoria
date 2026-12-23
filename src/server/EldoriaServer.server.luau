@@ -17,6 +17,7 @@ local QuestDefs = require(ReplicatedStorage.Eldoria.QuestDefs)
 local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
 local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
 local SpillRules = require(ReplicatedStorage.Eldoria.SpillRules)
+local HealingUse = require(ReplicatedStorage.Eldoria.HealingUse)
 local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
 -- What this place boots (hub, realm or sandbox); the sandbox keeps every system on.
 local placeBoot = require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
@@ -387,7 +388,7 @@ end
 -- Layer 5A: boots the survival-stat system. It always registers Energy (sprint needs it, so this boot
 -- is never skipped). Hunger + Thirst (slow drain, reset to full on respawn, session-only, never lethal)
 -- are registered only in hardcore mode (GameMode.rules(CURRENT).survival, ADR 0020); EldoriaRegen
--- treats missing attributes as fed, so normal-mode regeneration is unaffected.
+-- (hub only) treats missing attributes as fed, so normal-mode regeneration is unaffected.
 if not SurvivorCorePort.startSurvival() then
 	error(
 		"[Eldoria] SurvivorCore survival stats failed to start – server halted (no fallback survival stats)."
@@ -744,6 +745,76 @@ Remotes.CraftRequest.OnServerEvent:Connect(function(player, recipeId)
 	notify(player, "Crafted " .. ItemData.Get(recipeId).Name .. "!", "green")
 end)
 
+-- Healing items: a channel of a few seconds, consumed only on completion (HealingService). The leaving check is
+-- installed further down, once the run and the hub transit exist; until then every use is refused.
+local healing = require(script.Parent.HealingService).new({
+	rules = HealingUse,
+	item = ItemData.Get,
+	held = function(player, itemId)
+		return SurvivorCorePort.projection(player)[itemId] or 0
+	end,
+	body = function(player)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if not humanoid or humanoid.Health <= 0 then
+			return nil
+		end
+		return { character = character, health = humanoid.Health, maxHealth = humanoid.MaxHealth }
+	end,
+	canAct = SurvivorCorePort.canAct,
+	consume = function(player, itemId)
+		return removeItem(player, itemId, 1)
+	end,
+	setHealth = function(player, health)
+		player.Character:FindFirstChildOfClass("Humanoid").Health = health
+	end,
+	completed = function(player, itemId)
+		SurvivorCorePort.itemUsed(player, itemId)
+		TelemetryHub.consumed(player, itemId)
+	end,
+	cancelDraw = function(player)
+		SurvivorCorePort.cancelDraw(player, "healing")
+	end,
+	watch = function(player, character, onHealth, onCancel)
+		local connections = {
+			character:FindFirstChildOfClass("Humanoid").HealthChanged:Connect(onHealth),
+			character:GetAttributeChangedSignal("EldoriaBlocking"):Connect(function()
+				if character:GetAttribute("EldoriaBlocking") == true then
+					onCancel("block")
+				end
+			end),
+			player.CharacterRemoving:Connect(function()
+				onCancel("respawn")
+			end),
+		}
+		return function()
+			for _, connection in ipairs(connections) do
+				connection:Disconnect()
+			end
+		end
+	end,
+	publish = function(_player, character, itemId, endsAt, seconds)
+		character:SetAttribute(HealingUse.DURATION_ATTRIBUTE, seconds)
+		character:SetAttribute(HealingUse.ENDS_ATTRIBUTE, endsAt)
+		character:SetAttribute(HealingUse.ITEM_ATTRIBUTE, itemId)
+	end,
+	publishReady = function(player, readyAt)
+		player:SetAttribute(HealingUse.READY_ATTRIBUTE, readyAt)
+	end,
+	now = os.clock,
+	serverNow = function()
+		return workspace:GetServerTimeNow()
+	end,
+	delay = function(seconds, fn)
+		local thread = task.delay(seconds, fn)
+		return function()
+			task.cancel(thread)
+		end
+	end,
+	notify = notify,
+})
+SurvivorCorePort.setItemUse(healing)
+
 Remotes.UseItemRequest.OnServerEvent:Connect(function(player, itemId)
 	local data = ItemData.Get(itemId)
 	if not data then
@@ -754,6 +825,10 @@ Remotes.UseItemRequest.OnServerEvent:Connect(function(player, itemId)
 		return
 	end
 
+	if HealingUse.isHealing(data) then
+		healing.use(player, itemId)
+		return
+	end
 	if data.Type == "Consumable" then
 		local char = player.Character
 		local humanoid = char and char:FindFirstChildOfClass("Humanoid")
@@ -1833,15 +1908,15 @@ local BAG_PICKUP_INTERVAL = 0.25
 local BAG_OPEN_VIA_PROMPT = true
 local bagReadyAt = {} -- [player] = os.clock() time when the next pickup is allowed
 
--- "Empty" means nothing beyond the starter kit (at most one of each starter tool): the kit is never
--- dropped, so a respawned player would otherwise never qualify for take-all.
+-- "Empty" means nothing beyond the starter kit (at most one of each starter tool, and the bandage ration): the
+-- tools are never dropped, so a respawned player would otherwise never qualify for take-all.
 local function isInventoryEmpty(player)
 	local starters = {}
 	for _, id in ipairs(Adapter.STARTER_TOOLS) do
 		starters[id] = true
 	end
 	for id, count in pairs(SurvivorCorePort.projection(player)) do
-		if not (starters[id] and count <= 1) then
+		if not (starters[id] and count <= 1) and not HealingUse.isRation(id, count) then
 			return false
 		end
 	end
@@ -2230,6 +2305,9 @@ local hubTransit = if placeBoot.role == "hub" then require(script.Parent.Transit
 SurvivorCorePort.setGrantGate(function(p)
 	return not expeditionWorld.isLeaving(p) and not (hubTransit and hubTransit.isTravelling(p))
 end)
+healing.setAwayCheck(function(p)
+	return expeditionWorld.isLeaving(p) or (hubTransit ~= nil and hubTransit.isTravelling(p))
+end)
 if expeditionWorld.enabled then
 	script.Destroying:Connect(function()
 		expeditionWorld.shutdown()
@@ -2467,6 +2545,7 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	inventories[player] = nil
 	SurvivorCorePort.forget(player)
+	healing.leave(player)
 	if weaponStore then
 		weaponStore.releasePlayer(player)
 	end

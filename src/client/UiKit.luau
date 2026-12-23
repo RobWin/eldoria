@@ -32,6 +32,7 @@ local UiTheme = loadShared("UiTheme")
 local ItemIcons = loadShared("ItemIcons")
 local UiLayout = loadShared("UiLayout")
 local ItemData = loadShared("ItemData")
+local HealingUse = loadShared("HealingUse")
 
 local UiKit = {}
 
@@ -539,6 +540,22 @@ function drawers.salve(ctx, tint, accent)
 	part(ctx, 0.5, 0.65, 0.3, 0.16, { 235, 225, 200 }, { corner = 0.2, alpha = 0.15, name = "Label" })
 	part(ctx, 0.5, 0.34, 0.66, 0.13, accent, { corner = 0.3, shade = true, name = "Lid" })
 	part(ctx, 0.32, 0.6, 0.06, 0.2, WHITE, { corner = 0.5, alpha = 0.55, name = "Glint" })
+end
+
+-- A rolled strip of cloth with a loose end and a cross.
+function drawers.bandage(ctx, tint, accent)
+	part(ctx, 0.66, 0.74, 0.44, 0.16, tint, { corner = 0.2, stroke = outline(tint), name = "Strip" })
+	part(
+		ctx,
+		0.45,
+		0.48,
+		0.58,
+		0.58,
+		tint,
+		{ corner = 0.5, shade = true, stroke = outline(tint), name = "Roll" }
+	)
+	part(ctx, 0.45, 0.48, 0.34, 0.1, accent, { corner = 0.2, name = "CrossH" })
+	part(ctx, 0.45, 0.48, 0.1, 0.34, accent, { corner = 0.2, name = "CrossV" })
 end
 
 function drawers.hide(ctx, tint, accent)
@@ -1054,6 +1071,10 @@ function UiKit.tooltip(props)
 		end
 		if def.HealAmount and def.HealAmount > 1 then
 			table.insert(stats, "Restores " .. def.HealAmount .. " health")
+		end
+		local healing = HealingUse.describe(def)
+		if healing then
+			table.insert(stats, healing)
 		end
 		if extraLines then
 			for _, extra in ipairs(extraLines) do

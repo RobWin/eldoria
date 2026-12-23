@@ -667,6 +667,46 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "use: isUsable is true for Consumables only",
+		run = function(s)
+			local V = s.view
+			for _, itemId in ipairs({ "Bandage", "HealingSalve", "MoonSalve", "Bread", "WaterFlask" }) do
+				expect(V.isUsable(itemId, s.defs), itemId .. " is usable")
+			end
+			for _, itemId in ipairs({ "OldSword", "StoneAxe", "Wood", "NoSuchItem" }) do
+				expect(not V.isUsable(itemId, s.defs), itemId .. " is not usable")
+			end
+			for itemId, def in pairs(s.defs) do
+				expect(V.isUsable(itemId, s.defs) == (def.Type == "Consumable"), itemId)
+			end
+			expect(not V.isUsable(nil, s.defs) and not V.isUsable("Bandage", nil), "bad input")
+		end,
+	},
+	{
+		name = "use wiring guard: right-click, Use button, onUse fires UseItemRequest, own grid only",
+		run = function(s)
+			local function has(path: string, needle: string): boolean
+				return string.find(s.read(path), needle, 1, true) ~= nil
+			end
+			local grid = "src/client/EldoriaInventoryGrid.luau"
+			expect(has(grid, "EquipmentView.isUsable(stack.itemId, ItemDefs)"), "usable check")
+			expect(has(grid, "onUse(stack.itemId)"), "right-click")
+			expect(has(grid, 'makeButton("Use"') and has(grid, "onUse(sel.itemId)"), "Use button")
+			expect(has(grid, "right-click or Use"), "hint")
+			local client = s.read("src/client/EldoriaClient.client.luau")
+			expect(
+				string.find(
+					client,
+					"onUse = function%(itemId%)%s+Remotes%.UseItemRequest:FireServer%(itemId%)"
+				) ~= nil,
+				"client callback"
+			)
+			for _, panel in ipairs({ "EldoriaLootPanel", "EldoriaEquipmentPanel" }) do
+				expect(not has("src/client/" .. panel .. ".luau", "onUse"), panel .. " cannot use items")
+			end
+		end,
+	},
+	{
 		name = "s4a EquipmentView source: pure, no requires, no asset ids or datastore",
 		run = function(s)
 			local src = s.read("src/shared/Eldoria/EquipmentView.luau")

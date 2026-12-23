@@ -33,6 +33,7 @@ local cases: { Case } = {
 				"sneak/hit values"
 			)
 			expect(d.limpBelow == 0.30 and d.limpMinMult == 0.75 and d.floorMult == 0.35, "limp/floor values")
+			expect(d.healUseMult == 0.5, "healing value")
 			expect(#M.validate(d) == 0, "defaults invalid: " .. table.concat(M.validate(d), ", "))
 		end,
 	},
@@ -55,6 +56,7 @@ local cases: { Case } = {
 			expect(has(with("floorMult", 0), "out-of-range:floorMult"), "zero floor")
 			expect(has(with("hitSlowSeconds", -1), "out-of-range:hitSlowSeconds"), "negative duration")
 			expect(has(with("limpMinMult", 0.05), "out-of-range:limpMinMult"), "limp too strong")
+			expect(has(with("healUseMult", 0), "out-of-range:healUseMult"), "no full stop")
 		end,
 	},
 	{
@@ -109,6 +111,12 @@ local cases: { Case } = {
 			expect(near(m, 0.35), "0.5 * 0.7 * 0.75 = 0.2625 clamps to floor 0.35: " .. m)
 			m = M.compose({ sneaking = true, hpFraction = 0, now = 5, state = st }, d)
 			expect(near(m, 0.375), "after expiry: 0.5 * 0.75")
+			m, sprint = M.compose({ healing = true, hpFraction = 1, now = 0 }, d)
+			expect(near(m, 0.5) and sprint == false, "a healing item halves speed and refuses sprint")
+			m, sprint = M.compose({ healing = true, sneaking = true, hpFraction = 1, now = 0 }, d)
+			expect(near(m, 0.35) and sprint == false, "with sneaking: the floor")
+			m, sprint = M.compose({ healing = false, hpFraction = 1, now = 0 }, d)
+			expect(m == 1 and sprint == true, "over")
 			m, sprint = M.compose(nil, d)
 			expect(m == 1 and sprint == true, "nil input neutral")
 		end,

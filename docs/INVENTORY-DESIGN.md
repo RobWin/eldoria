@@ -54,7 +54,7 @@ Pure data and pure functions only: no server code, remote, UI or equipment syste
 | OldSword, WoodenSword, IronSword | 2×4 (rotatable) | 1 |
 | StoneAxe, StonePickaxe | 2×3 (rotatable) | 1 |
 | ElderStaff | 1×4 (rotatable) | 1 |
-| HealingSalve, MoonSalve | 1×1 | 5 |
+| Bandage, HealingSalve, MoonSalve | 1×1 | 5 |
 | WaterFlask | 1×2 | 1 |
 | Bread, Wildberries | 1×1 | 10 |
 | Wood, Elderwood | 1×2 | 10 |
@@ -263,7 +263,7 @@ Runtime side effects of S1 (no wiring, but visible): the 9 Armor definitions are
 ## Equipment panel S4b (implemented, Lune tests and text guards only; Studio UNVERIFIED)
 - **Files**: `src/client/EldoriaEquipmentPanel.luau` (its own frame, loaded by `EldoriaInventoryGrid` with `FindFirstChild` + `pcall`, shares the grid's `send`) and the pure `src/shared/Eldoria/EquipmentView.luau`. The panel has no remote of its own; the grid stays the only `OnClientEvent` consumer and feeds the panel its model after every applied snapshot.
 - **Avatar portrait**: `src/client/EldoriaAvatarPortrait.luau` (a ViewportFrame clone of the own character, created by `EldoriaInventoryGrid` with the same guarded require) is docked into the figure area of the character window while that window is shown, otherwise (loot open) placed beside the grid and windows by the pure `UiLayout.portraitRect` (Studio rendering UNVERIFIED); presentation only, no server or protocol change. See [UI-DESIGN](UI-DESIGN.md) "Avatar portrait".
-- **Controls**: select a stack in the grid, then click a matching doll slot to equip there; click a worn slot to unequip; right-click an equippable stack to equip it (the server picks the slot); double-click an equippable stack (0.35 s window, `EquipmentView.isDoubleClick`) to equip it, without the select/deselect click. Single click on a stack is unchanged. There is no drag and drop yet.
+- **Controls**: select a stack in the grid, then click a matching doll slot to equip there; click a worn slot to unequip; right-click an equippable stack to equip it (the server picks the slot); double-click an equippable stack (0.35 s window, `EquipmentView.isDoubleClick`) to equip it, without the select/deselect click. Single click on a stack is unchanged. There is no drag and drop yet. **Use**: right-click a Consumable stack in the own grid, or select it and press **Use** (for touch), to send `UseItemRequest` (`EquipmentView.isUsable`; no double-click, Tools excluded, not offered for bag or chest stacks); the server decides.
 - **Offhand**: with a two-handed weapon in hand (the character's Tool and its `ItemId` attribute, as on the server) the offhand cell is dimmed; clicking it shows a toast and sends nothing.
 - **Armor line**: "Armor N (-X% est.)". It is an estimate: wear and rarity multipliers are not in the snapshot, so only base numbers count; the server's real mitigation can differ.
 - **Reject texts**: every sent op marks `EquipmentView.pendingMark`; a snapshot clears it; `rejectText` picks the loot text while the loot window is open, the equip text while an equip/unequip is pending, else the generic text. `stale` stays silent.

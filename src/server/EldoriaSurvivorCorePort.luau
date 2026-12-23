@@ -107,6 +107,8 @@ local SurvivalStats = nil -- vendor survival-stat system module table after star
 local survivalItems = {} -- Layer 5B: [itemId] = { hunger, thirst } validated by Adapter.toSurvivalItemDefs
 
 local movementStarted = false
+local movementSystem = nil -- vendor systems/Movement module table after startMovement()
+local itemUse = nil -- HealingService (isUsing, cancel); installed by Port.setItemUse
 
 -- #12 slice 1b: true only when the player's EldoriaLoadState attribute is exactly "Ready" (nil,
 -- "Loading" and "Failed" are not loaded; LoadReadiness.isReady). Checked by every inventory MUTATOR
@@ -938,7 +940,7 @@ end
 	is true (hardcore mode). In normal mode they are validated but not registered; Energy is always
 	registered (Port.startMovement needs it), and survivalItem/restoreSurvival return nil/false.
 	Layer 5A: survival stats, Hunger and Thirst ONLY (owner decision "start gently": they drop
-	slowly, never kill, and only slow health regeneration in EldoriaRegen.server.luau).
+	slowly, never kill, and only slow the hub health regeneration in EldoriaRegen.server.luau).
 	Requires every earlier layer (Port.startQuests). The vendor survival-stat system
 	(vendor systems/SurvivalStats.luau, already required and inert since Inventory loads it) ticks each
 	registered stat by its signed ratePerSecond and clamps to 0..max (vendor
@@ -1171,6 +1173,28 @@ local function applySpeedFactor(character)
 	humanoid:SetAttribute(Adapter.JUMP_FACTOR_ATTRIBUTE, Adapter.raceJumpFactor(race))
 end
 
+-- The running use of a healing item: slows the walk, refuses sprinting, and ends with an accepted attack or dodge.
+function Port.setItemUse(service)
+	itemUse = service
+end
+
+local function cancelItemUse(player, reason)
+	if itemUse then
+		itemUse.cancel(player, reason)
+	end
+end
+
+-- No roll, recovery, raised shield or broken guard. false before startMovement.
+function Port.canAct(player)
+	return movementSystem ~= nil and movementSystem.canAttack(player)
+end
+
+function Port.cancelDraw(player, reason)
+	if Combat ~= nil then
+		Combat.cancelDraw(player, reason)
+	end
+end
+
 --[[
 	Layer 6: vendor Movement (server-authoritative sprint, Energy drain/regen, jump gate). Requires
 	Port.startSurvival (Energy is registered there, before the stat system resolved its roster).
@@ -1302,6 +1326,7 @@ function Port.startMovement()
 			local hpFraction = if maxHealth > 0 then hum.Health / maxHealth else 1
 			return MovementModifiers.compose({
 				sneaking = movement.isSneaking(player),
+				healing = itemUse ~= nil and itemUse.isUsing(player),
 				hpFraction = hpFraction,
 				now = now,
 				state = hitSlow[player],
@@ -1324,13 +1349,23 @@ function Port.startMovement()
 		end)
 		-- Combat 3: no attack while rolling, recovering, blocking or after a guard break.
 		if Combat ~= nil then
-			Combat.setAttackGate(movement.canAttack)
-			-- An accepted dodge ends an open bow draw: no charging through a roll.
+			-- An accepted swing or bow draw ends the use of a healing item. A release does not: its draw already did,
+			-- and the release of a draw that the use itself ended must not stop it.
+			Combat.setAttackGate(function(player, action)
+				local mayAttack = movement.canAttack(player)
+				if mayAttack and action ~= "release" then
+					cancelItemUse(player, "attack")
+				end
+				return mayAttack
+			end)
+			-- An accepted dodge ends an open bow draw (no charging through a roll) and the use of a healing item.
 			movement.setDodgeListener(function(player)
 				Combat.cancelDraw(player, "dodged")
+				cancelItemUse(player, "dodge")
 			end)
 		end
 		movement.start()
+		movementSystem = movement
 		remotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
 		assert(remotes, "SurvivorCoreRemotes missing after Movement.start")
 		for _, child in ipairs(remotes:GetChildren()) do

@@ -1,9 +1,13 @@
 --[[
 	Eldoria – health regeneration (Layer 5A, server, Eldoria-owned).
 
+	Health refills by itself only in the hub (PlaceConfig healthRegen). In a realm and in the sandbox only
+	items heal (HealingService), and hunger and thirst have no effect on health there. The Roblox default
+	script is removed in every place.
+
 	Replaces the Roblox default character "Health" script (1% of MaxHealth per second): on every
 	spawn the default script is disabled and destroyed (also if it is inserted after the
-	character), and this script heals each living character once per second by
+	character), and in the hub this script heals each living character once per second by
 	Adapter.regenStep(Health, MaxHealth, dt, Adapter.regenFactor(Hunger, Thirst)).
 	regenFactor is always between Adapter.REGEN_MIN_FACTOR (both needs empty) and 1.0 (both needs
 	at or above Adapter.REGEN_COMFORT), so hunger and thirst only slow healing; they never stop it
@@ -20,6 +24,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Adapter = require(ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("SurvivorCoreAdapter"))
+
+local placeBoot =
+	require(ReplicatedStorage.Eldoria:WaitForChild("PlaceConfig")).boot(game.PlaceId, game.GameId)
 
 local TICK_SECONDS = 1
 local HUNGER = Adapter.SURVIVAL_STATS[1].name
@@ -76,6 +83,10 @@ for _, player in ipairs(Players:GetPlayers()) do
 	onPlayer(player)
 end
 Players.PlayerAdded:Connect(onPlayer)
+
+if not placeBoot.healthRegen then
+	return -- the strip above stays connected
+end
 
 local function regenerate(player, dt)
 	local character = player.Character
