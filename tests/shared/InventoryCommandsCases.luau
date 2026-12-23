@@ -947,7 +947,7 @@ local cases: { Case } = {
 				"\nend)"
 			)
 			expect(string.find(removing, "groundBags:forgetPlayer(player)", 1, true), "forgetPlayer on leave")
-			expect(count(server, 'Instance.new("RemoteEvent")') == 1, "still one RemoteEvent")
+			expect(count(server, 'Instance.new("RemoteEvent")') == 2, "no further RemoteEvent")
 		end,
 	},
 	{
@@ -1086,8 +1086,9 @@ local cases: { Case } = {
 				assert(pos ~= nil, "missing " .. needle)
 				return pos :: number
 			end
-			-- Exactly one InventoryCommand RemoteEvent, in this file.
-			expect(count(server, 'Instance.new("RemoteEvent")') == 1, "one RemoteEvent created")
+			-- Exactly one InventoryCommand RemoteEvent, in this file; the second RemoteEvent is WeaponCondition
+			-- (server to owner only), created after it.
+			expect(count(server, 'Instance.new("RemoteEvent")') == 2, "two RemoteEvents created")
 			expect(count(server, '.Name = "InventoryCommand"') == 1, "one InventoryCommand remote")
 			-- Order: groundBags and spillPosition exist, then the remote, then onPlayerAdded and its loop.
 			local created = at('Instance.new("RemoteEvent")')
@@ -1266,7 +1267,9 @@ local cases: { Case } = {
 			local remotes = 0
 			for _, path in ipairs(s.listAll("src")) do
 				local text = s.read(path)
-				remotes += count(text, 'Instance.new("RemoteEvent")')
+				if not string.find(path, "NavigationPartyServer", 1, true) then -- counted by NavigationCases
+					remotes += count(text, 'Instance.new("RemoteEvent")')
+				end
 				remotes += count(text, 'Instance.new("RemoteFunction")')
 				remotes += count(text, 'Instance.new("UnreliableRemoteEvent")')
 				if
@@ -1277,8 +1280,10 @@ local cases: { Case } = {
 					expect(not string.find(text, "EquipmentOwner.new(", 1, true), path .. " builds the owner")
 				end
 			end
-			-- 4: the weather slice removed WeatherChanged and #2 added the one creation helper in EldoriaSettlement.
-			expect(remotes == 4, "remote count stays 4, got " .. remotes)
+			-- 5: the weather slice removed WeatherChanged, #2 added the one creation helper in
+			-- EldoriaSettlement and the realm exit added its one intent remote in ExpeditionWorld.
+			-- 6: WeaponCondition in EldoriaServer (server to owner only).
+			expect(remotes == 6, "remote count stays 6, got " .. remotes)
 			expect(count(port, "Port.add(") == 2, "Port.add( exactly twice")
 			local _, subs = string.gsub(port, 'on%("inventory:changed"', "")
 			expect(subs == 1, "one inventory:changed subscription")
@@ -1306,7 +1311,10 @@ local cases: { Case } = {
 			expect(recAt and setAt and recAt < setAt, "reconcile before the ledger is set")
 			expect(string.find(body, 'reason = "equipped"', 1, true), "reason equipped")
 			local death = slice(port, "function Port.drainForDeath(", "\nend\n")
-			expect(string.find(death, "pcall(equipment.deathDrop, player)", 1, true), "death drop merged")
+			expect(string.find(death, "local wornDrop = dropWorn(player)", 1, true), "death drop merged")
+			local worn = slice(port, "local function dropWorn(", "\nend\n")
+			expect(string.find(worn, "equipment.deathDrop(player)", 1, true), "through the owner")
+			expect(string.find(worn, "pcall(drop)", 1, true), "a raising owner is reported")
 			local loaded = slice(port, "function Port.startEquipment(", "\nend\n")
 			expect(string.find(loaded, 'GetAttribute("EldoriaLoadState")', 1, true), "load-state seam")
 			local dispatch = slice(cmdsText, "local function dispatch(", "\n\tend\n")

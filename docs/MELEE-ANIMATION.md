@@ -1,6 +1,6 @@
 # Melee animation (BB-045)
 
-> Ranged weapons (bow, crossbow) are not covered here: see [RANGED-ANIMATION.md](RANGED-ANIMATION.md) (design proposal; only the bow remote gate and placeholder bow/arrow item data exist, no bow animation or play).
+> Ranged weapons (bow, crossbow) are not covered here: see [RANGED-ANIMATION.md](RANGED-ANIMATION.md) (bow pose data, grips and prototype parts exist since slice 3c, played by `src/client/EldoriaBow.client.luau` since slice 3d on the same joint writer, layer order 100; `EldoriaCombat` ignores ranged Tools; nothing was run in Studio). The keyframe sampling and easing is shared: `src/shared/Eldoria/PoseSample.luau`.
 
 Client presentation for sword, axe, hammer, spear and dagger swings, PC first (mouse click via `Tool.Activated`; no touch, gamepad
 or Input Action System yet). SurvivorCore Combat stays the single damage authority and no remote is added.
@@ -12,7 +12,8 @@ real SurvivorCore: first at commit 405e866 (with a patch), then a fresh re-run o
 (6e2f5e3 = 31c2326, unpatched) on 2026-12-20 (see Studio verification and Integration scenario); those runs
 covered the placeholder-track path, not the procedural driver. The strict buffered-gap assertion was removed after
 the re-run and that change is not re-run. The buffered gap margin (about 32 ms to the 0.6 s cooldown) is an open
-risk with unknown cause.
+risk with unknown cause. It was measured with 0.6 s weapons only; per-weapon cooldowns keep the same nominal 50 ms on
+top of each weapon's own cooldown (Lune, all 52 rows), so it should be no smaller for them: UNVERIFIED in Studio.
 
 Merge provenance: ideas from the other session's branch `feat/melee-swing-pose` (the -50 deg prototype
 `Tool.Grip`, the StoneAxe Blade weld fix and the procedural runtime swing idea) were merged into this branch; that
@@ -38,10 +39,10 @@ Magic staff (cast gesture, held stance): scope and open decisions in [CASTING-AN
 - `src/client/MeleeAnimator.luau`: plays the authored track or the procedural swing, schedules the send, blade trail.
 - `src/client/CharacterJointWriter.luau`: the one per-character joint writer; the procedural swing is a layer on it
   (see Character joint writer below; tested in `tests/shared/CharacterJointWriterCases.luau`).
-- `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; creates one writer per character and
-  injects it into `MeleeAnimator.new` (otherwise unchanged).
+- `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; takes the character's shared writer
+  (`CharacterJointWriter.forCharacter`) and injects it into `MeleeAnimator.new` (otherwise unchanged).
 - `ItemData.weaponType` (`sword` or `axe`) selects the config; pickaxe, staff and others have none and keep `toolslash`.
-  `MeleeAnimations`, `MeleePoseData` and `WeaponGrips` also define `hammer`, `spear` and `dagger`, and 46 placeholder items (swords and axes included) now carry them (`WeaponDefs`, docs/WEAPON-ITEMS.md; prototype builds until a mesh id exists; see Warhammer, Spear and Dagger below).
+  `MeleeAnimations`, `MeleePoseData` and `WeaponGrips` also define `hammer`, `spear` and `dagger`, and 52 placeholder items (swords and axes included; items with `twoHanded` play the variants `axe2h`, `hammer2h`, `spear2h`, `sword2h`, see Two-handed variants) now carry them (`WeaponDefs`, docs/WEAPON-ITEMS.md; prototype builds until a mesh id exists; see Warhammer, Spear and Dagger below).
 
 ## Procedural driver (runtime default)
 
@@ -84,6 +85,11 @@ so it is a no-op for procedural swings (left as is).
 
 ## Held-weapon grip (prototype tools)
 
+> The sword_1/2/3 key values, contact elevations, clearances and Studio runs in this section belong to the OLD sword keys
+> (POSE_REV 1). They were replaced, see [Sword cuts](#sword-cuts-pose_rev-2). The old keys stay as frozen literals in
+> `tests/shared/WeaponGripCases.luau`, because the offline model is calibrated against their Studio numbers. The grip, the edge
+> axis contract and the axe text are current.
+
 Grip rule: `Handle = RightHand * Rx(-90) * Grip^-1`, so the blade tilt from the hand's vertical is `Grip pitch + 90
 deg`. How it was measured: the R15 hand and grip parts were reproduced in a scratch Studio place and the rule was
 read off there, then checked in one full-path verification run on the real tool path; the scratch-run records are
@@ -99,9 +105,15 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   only: the prototype sword branch, and the generic prototype branch gated by `weaponType ~= nil` (pickaxe and
   staff still get no Grip). The type grip has no roll; a per-item override (`WeaponGrips.byItem`, read by `WeaponGrips.getForItem`) may add `gripRollDeg`, composed as `CFrame.new(pos) * CFrame.Angles(0, 0, roll) * CFrame.Angles(pitch, 0, 0)` so the roll does not swing the blade (only entry: `AxeOrcCleaver`, roll 180, because its model edge is on +Y). The code-mesh branch takes its position from the mesh entry (`gripPosZ`, optional `gripPosY`), not from `WeaponGrips`. `MeleeAnimations.itemAnimationType` (empty) + `typeFor` aliases an item to another animation set. Hammer, spear, dagger, sword and axe items now exist in `WeaponDefs` (46 placeholder items) and use prototype builds until a mesh id is entered; none of this is verified in Studio. `MeleePoseDriver` does not require it.
 - Hold contract of the Approved-template branch (`VisualAssets.GetWeapon`, unchanged): the template's own
-  `Tool.Grip` is kept as authored and `WeaponGrips` is NOT applied. An imported weapon must therefore bring a Grip
+  `Tool.Grip` is kept as authored and `WeaponGrips` is NOT applied (one exception, next bullet). An imported weapon must therefore bring a Grip
   that puts its blade along the Handle's -Z with the same tilt rule (pitch + 90 from the hand's vertical) and the
   butt clear of the body, otherwise the compensated swing keys below point it elsewhere.
+- Exception for the existing sword templates (`WeaponGrips.uprightTemplateTurn`): only for `OldSword` and `IronSword`,
+  and only when the authored Grip rotation is Rx(+90) (within about 1 deg), the player Tool gets
+  `Grip = CFrame.new(authoredPosition) * Ry(-90) * Rx(sword pitch + 90)`, so a blade along Handle +Y is held like the
+  prototype's, flats facing +-X and Handle +X forward. The Tool carries `BladeAlongHandleY` and `MeleeAnimator` lays
+  the trail along that axis. Enemy weapons keep the authored Grip. The templates' mesh axes are inferred from the
+  authored Grip and size and are NOT yet verified in Studio.
 - Edge axis contract: the edge axis is the Handle axis perpendicular to both the blade axis (-Z) and the flat
   normal. Prototype sword: Handle Y (blade 0.12 X x 0.3 Y x 3.4 Z, guard 0.25 X x 1.6 Y x 0.3 Z; before this change
   the edge was Handle X). Handle -Y is the edge that faces forward at idle. Blender imports (blade along -Z, flats
@@ -279,13 +291,69 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
 
 Measured conventions: see the header of `tools/studio/melee-pose-builder.luau`.
 
+## Sword cuts (POSE_REV 2)
+
+**NOT verified in Studio.** The keys and every number here come from the offline R15 model only: no real avatar, no
+real-time look or feel, no trail, no running legs.
+
+Reason: in a playtest the sword pointed forward and did not cut downward. In the model the old `sword_1` and `sword_2` were
+flat slashes (after the contact the tip moved -8 and +8 deg below horizontal) and the old `sword_3` rose again after the
+contact and stayed level and forward for 0.15 s. The idle hold (71 deg) and the raised wind-ups were not the fault.
+
+- `sword_1`: diagonal cut, upper right to lower left. `sword_2`: reverse diagonal, upper left to lower right. `sword_3`:
+  overhead chop from behind the head down the front.
+- Unchanged: step count, `hitDelay`, durations, markers, key times and easing, neutral ends, `resetAfter`, the left-arm balance
+  keys, the send path and every other weapon type.
+- The keys were found by an offline solver that is not in the repository. Torso and right arm work together: changing
+  one key alone usually breaks a limit below.
+
+| Model result (standing / walking) | sword_1 | sword_2 | sword_3 | Limit |
+| --- | --- | --- | --- | --- |
+| Tip path below horizontal, frame before the Hit (deg) | 44.8 / 50.5 | 41.3 / 47.2 | 62.8 / 59.1 | 30-60; sword_3 >= 50 |
+| Same, frame after the Hit | 54.2 / 55.0 | 41.7 / 43.8 | 81.1 / 84.8 | as above |
+| Tip travels | left | right | within 12 of straight ahead | side; sword_3 <= 20 |
+| Wind-up elevation (over 90 = tilted back) | 113 / 110 | 101 / 100 | 139 / 139 | 90-150 |
+| Contact elevation | 18.7 / 19.7 | 8.3 / 10.2 | 12.0 / 17.6 | sword_3 standing -10..15 |
+| Contact azimuth (+ = left) | 17.6 / 9.7 | -11.6 / -9.5 | 10.3 / 5.2 | - |
+| TrailOff elevation | -19.9 / -19.0 | -22.0 / -20.4 | -17.0 / -16.4 | sword_3 standing -22..-16 |
+| TrailOff azimuth | 62.6 / 51.4 | -62.1 / -56.2 | 14.8 / 9.2 | - |
+| Tip height, Hit to TrailOff (studs) | 4.21 to 0.91 / 4.32 to 1.02 | 3.54 to 0.94 / 3.73 to 1.05 | 3.34 to 1.01 / 4.07 to 1.14 | drop >= 0.3 |
+| Rise after the contact (deg / studs) | 0 / 0 | 0 / 0 | 0 / 0.02 | 5 / 0.1 |
+| Blade raised (>= 60 deg) before the Hit (s) | 0.095 / 0.094 | 0.074 / 0.073 | 0.071 / 0.071 | >= 0.03 |
+| Level and forward after the Hit (s; only |elevation| < 15 deg counts, sword_3 stays at about -17 deg, so within 20 deg from the Hit to End it is 0.254 s new against 0.246 s old) | 0.008 / 0.035 | 0.016 / 0.021 | 0.036 / 0.041 | <= 0.05 |
+| Edge to tip path at contact (deg) | 16.9 / 13.8 | 12.8 / 13.6 | 3.7 / 4.4 | <= 25, also one frame before and after |
+| Handle roll per frame (deg) | 14.2 / 11.9 | 25.3 / 17.7 | 19.3 / 19.0 | <= 45 |
+| Wrist bend (deg) | 55.9 | 66.2 | 66.9 | <= 70 |
+
+Smallest distances in studs from the start to End, standing (E = 0.42). Walking changes only the ground distance, which is larger.
+
+| Sword | Step | Ground (>= 0.72) | Torso, pommel included (>= 0.62) | Thighs (>= 0.62) | Head (>= 0.42) | Right arm to blade (>= 0.42) | Left arm (>= 0.42) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Prototype | sword_1 | 0.75 | 0.66 | 1.02 | 0.78 | 0.67 | 2.20 |
+| Prototype | sword_2 | 0.82 | 0.85 | 1.02 | 0.67 | 0.67 | 2.34 |
+| Prototype | sword_3 | 0.84 | 0.65 | 1.19 | 0.95 | 0.67 | 2.52 |
+| IronSword mesh, old to new | sword_1 | 2.41 to 0.99 | 0.31 to 0.71 | 1.11 to 1.08 | 0.48 to 0.76 | 0.31 to 0.31 | 1.42 to 2.24 |
+| IronSword mesh, old to new | sword_2 | 2.41 to 1.13 | 0.37 to 0.82 | 1.23 to 1.09 | -0.07 to 0.69 | 0.31 to 0.31 | 1.30 to 2.31 |
+| IronSword mesh, old to new | sword_3 | 0.93 to 1.04 | 0.69 to 0.71 | 1.02 to 1.26 | 0.70 to 0.98 | 0.31 to 0.31 | 2.43 to 2.53 |
+
+- For the mesh the nearest body part is farther away than with the old keys in every step. The thigh distance of `sword_1` and
+  `sword_2` is slightly smaller and their ground distance much smaller, because a downward cut ends low. The right-arm 0.31
+  is the shared neutral hold, below E and not changed by the keys. The model numbers are not comparable to the Studio
+  box-proxy numbers of the code mesh (0.34 / 0.50).
+- `sword_3` still points forward at the end, 17 deg below horizontal: with a 4.4 stud reach a deeper end would put the tip into
+  the ground.
+- Limits of the model: approximate block rig; the ground is flat (on rising terrain the low end of a cut can enter the ground);
+  while walking the legs are modelled standing; the left arm and the head turn were not tuned.
+- Tests: `tests/shared/WeaponGripCases.luau`, SWORD CUT BLOCK. The frozen old steps fail there (`sword_1` and `sword_2` on the
+  cut direction, `sword_3` on the rise after the contact), and changed keys are caught.
+
 ## Warhammer (hammer)
 
 Presentation-only weapon type `hammer` (warhammer / mace, dwarven, heavy crushing) beside `sword` and `axe`.
 Server damage code, `ItemData`, icons, loot and prices are unchanged; `hitDelay` stays the single send authority.
 
 - Config (`MeleeAnimations.weapons.hammer`): 2 procedural steps, `hitDelay` 0.15 / 0.15, `duration` 0.58 / 0.58
-  (below the 0.6 s cooldown), `resetAfter` 1.3. Grip (`WeaponGrips.byType.hammer`): -70 deg, `gripPosZ` 0.55 as the
+  (below the 0.95 s cooldown), `resetAfter` 1.3. Grip (`WeaponGrips.byType.hammer`): -70 deg, `gripPosZ` 0.55 as the
   axe (unchanged rule; the offline check below keeps the assumed butt 0.3 behind the hand and clear of the body).
 - `hitDelay` stays 0.15 (the tests limit every step to <= 0.15), so the wind-up is as short as the axe's
   (0.09 s, strike 0.06 s). The weight comes from the pose data instead: a deeper wind-up (torso counter-rotation
@@ -317,7 +385,7 @@ Server damage code, `ItemData`, icons, loot and prices are unchanged; `hitDelay`
   impact hold <= 15 deg; recovery longer than axe and sword_3; wind-up counter-rotation larger than the axe) are
   pinned as ranges, not copied from the output. In-memory mutations (hand rx -80 / -30, CubicV2 first segment,
   hold = settle arm, a leg key, `LowerTorso` z -0.5, `gripPosZ` 0, shallower wind-up) each fail a hammer case.
-- Reachable since WeaponDefs (46 placeholder items, 8 of them hammers, docs/WEAPON-ITEMS.md; originally `ItemData` had no `weaponType = "hammer"`): the
+- Reachable since WeaponDefs (52 placeholder items, 8 of them hammers, docs/WEAPON-ITEMS.md; originally `ItemData` had no `weaponType = "hammer"`): the
   `makeToolInstance` builds a dedicated hammer prototype (1.7 haft + head of at most 1.1 studs, `WeaponDefs.prototypeParts`) with this grip; it was only checked offline, never in Studio.
 - NOT VERIFIED: anything in Studio (look, real-time feel, weight, wrist spin, trail); clearance to the character's
   own head (the offline model has no Head frame); knees and legs (not keyed, idle/run stance assumed); no mesh; the geometry is a prototype assumption; the model error E was calibrated on the
@@ -360,13 +428,51 @@ NOT verified: any Studio run or screenshot; visual look, real spear model, mesh,
 modelled; the left hand never holds the shaft; the head tip against the ground only through the model ground plane;
 whether pitch -20 looks right with a real model; swing speed and feel.
 
+## Two-handed variants (#184 T10, presentation data only, offline FK evidence)
+
+The seven `hands = 2` rows (AxeDwarfBearded, AxeOrcWar, HammerDwarfGreathammer, HammerOrcMaul, HammerUndeadGravemaul,
+SpearHalberd, SwordOrcSlab) play their own pose sets with the left hand on the haft. `EldoriaCombat` passes
+`item.twoHanded` to `MeleeAnimations.typeFor`, which maps the base type through `twoHandedType` (an item alias wins; bows,
+daggers and items without a weaponType are unchanged). Step count, hitDelay, duration, markers and `resetAfter` equal the
+base type (tested), so the send time and the server are untouched. The Tool grip stays `WeaponGrips.byType[base]`.
+
+- **Left hand:** no runtime IK. The left arm is baked so that the fingers sit on the weapon axis 0.8 (axe2h, hammer2h) or
+  1.1 (spear2h) studs ahead of the right fist, or 0.5 behind it (sword2h). The offsets fit the prototype and the mesh
+  length of every row. With the left hand ahead, the torso stays turned about 45 deg to the right in the strike.
+- **Data:** 10 close Linear keys from wind-up to TrailOff, every key lists every part; generated once by an offline solver
+  that is not in the repository. Changing the torso or right arm alone takes the haft away from the left hand.
+- **Model results** (`tests/shared/WeaponGripCases.luau`, TWO-HANDED BLOCK; ground, body and head cover start to End):
+
+| Step | Left hand off the haft (max, limit 0.25) | Lowest point above ground (min 0.72) | To torso/thighs, to head (min 0.42) | Roll per frame (limit 45) | Contact elevation / azimuth (+ = left) |
+| --- | --- | --- | --- | --- | --- |
+| axe2h_1 | 0.02 | 1.39 | 0.47 / 0.46 | 9.9 | -7.6 / 14.7 |
+| axe2h_2 | 0.03 | 1.78 | 0.47 / 0.53 | 27.4 | 9.8 / 16.5 |
+| hammer2h_1 | 0.03 | 1.53 | 0.48 / 0.48 | 6.7 | -11.9 / 14.8 |
+| hammer2h_2 | 0.03 | 2.20 | 0.49 / 0.54 | 36.8 | 4.9 / 16.3 |
+| spear2h_1 | 0.01 | 2.49 | 0.49 / 0.65 | 6.9 | 4.7 / 7.0 |
+| spear2h_2 | 0.00 | 2.55 | 0.50 / 0.70 | 5.5 | 5.7 / 6.8 |
+| spear2h_3 | 0.01 | 2.41 | 0.49 / 0.72 | 14.0 | 4.5 / 13.2 |
+| sword2h_1 | 0.02 | 1.82 | 0.44 / 0.58 | 14.0 | 12.2 / 6.4 |
+| sword2h_2 | 0.06 | 1.77 | 0.43 / 0.49 | 34.8 | 13.1 / -4.4 |
+| sword2h_3 | 0.00 | 1.31 | 0.43 / 0.50 | 21.3 | -5.8 / -5.6 |
+
+- **Body margin:** the limit is E = 0.42 (the largest known model error), not 0.2 + E as for the one-handed steps: with
+  both hands on the haft the arms cannot hold the butt further out.
+- **Known overlap:** the left forearm (0.7 wide core) lies up to 0.09 .. 0.32 inside the torso or head box of the model
+  (frozen in the test).
+- **NOT verified:** any Studio run; the look and feel; avatars with other proportions than the approximated R15 rig (the
+  left hand is then off by the difference); the left hand rests at the side between swings, so it lets go of the haft
+  after TrailOff and grips again in the next wind-up; where the mesh axe heads start (WeaponDefs has no such number).
+
 ## Character joint writer (#68 PR2a, behaviour-preserving extraction)
 
-`src/client/CharacterJointWriter.luau` is the only module that writes character joint `Transform`s, so a later
-layer (the planned race posture layer of #68 PR2b, not part of this change) cannot be read as a foreign write by
-the melee swing. `EldoriaCombat` waits for the sibling module (`WaitForChild`, 10 s), creates one writer per
-character, passes it as the trailing parameter `MeleeAnimator.new(character, fireSwing, playDefault, writer)` and
-destroys it on character removal. Without the module the writer is nil and the procedural swing does not run
+`src/client/CharacterJointWriter.luau` is the only module that writes character joint `Transform`s, so another
+layer (crouch and roll, see below; later the planned race posture layer of #68 PR2b) cannot be read as a foreign
+write by the melee swing. `EldoriaCombat` waits for the sibling module (`WaitForChild`, 10 s), takes the shared
+writer from `CharacterJointWriter.forCharacter(character)` and passes it as the trailing parameter
+`MeleeAnimator.new(character, fireSwing, playDefault, writer)`. `forCharacter` returns the same writer to every
+user of a character; the module itself destroys and forgets it when the character's parent becomes nil, users
+only remove their own layers. Without the module the writer is nil and the procedural swing does not run
 (no error; authored tracks and the default slash are unaffected).
 
 - Resolution: `resolve(requests)` looks joints up by name per call (`drives()`: `Motor6D.Part1` or
@@ -384,13 +490,16 @@ destroys it on character removal. Without the module the writer is nil and the p
   `writing = false`: trail markers and the end check still tick, nothing is written). A layer may remove itself
   inside its step.
 - `removeLayer` restores synchronously: each joint no other layer still holds gets its cached baseline written
-  once (if the writer wrote it) and its state is dropped. `destroy` removes all layers and disconnects; later
+  once (if the writer wrote it) and its state is dropped. Exception: while `Humanoid.Health <= 0` nothing is written
+  or restored, so a dead body keeps its last pose; `settle(joint, value)` is the one explicit write for the death
+  hand-over (see Death ragdoll). `destroy` removes all layers and disconnects; later
   calls return nil.
 
 Evidence: `tests/shared/CharacterJointWriterCases.luau` (Lune, fake joints, fake clock, fake PreSimulation). A
 frozen copy of the pre-refactor procedural code (origin/main d479e2a) runs side by side with the refactored
 `MeleeAnimator` + writer for every sword/axe step, three Animator rewrite patterns (every frame, never,
-alternating) and three event scripts (natural end, re-swing/cancel, death/removal/destroy) with
+alternating) and three event scripts (natural end, re-swing/cancel, cancel/removal/destroy; death differs on purpose
+since the ragdoll and has its own case) with
 `MoveDirection` toggling and `EvaluationThrottled` windows, plus an AnimationConstraint rig and missing
 optional/required joints; per frame the Transform of every joint, its write count, the trail state, the
 connection count and the send/default-slash counts must be identical. Writer unit cases cover baseline capture,
@@ -402,6 +511,71 @@ The earlier procedural integration SUMMARY lines (`pass=101`-`103` in the Studio
 baseline for a re-run of this extraction: they were produced with other tool settings (`POSE_JOINTS` including
 Neck/LeftShoulder/LeftElbow, restore threshold 8 deg, see the notes at the `PROCEDURAL` flag and after the
 SUMMARY block); the committed combination (4 asserted joints, 25 deg) was first run in Studio during the held-weapon work (f6ef170, 625d086, f0a91c9; scratch place, PROCEDURAL = true, the committed 4 joints + 25 deg, two scratch-only harness edits): pass=105 fail=0.
+
+## Crouch and roll layers (visible stance, presentation only)
+
+`src/client/EldoriaMovementPose.client.luau` poses EVERY player's character on each client (Transforms do not
+replicate) from the server-published character attributes; it sends nothing and changes no gameplay value. The
+maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation assets are used.
+
+| Order | Layer | Joints | Composition |
+| --- | --- | --- | --- |
+| 50 | crouch upper | Waist, Neck, arms | `offset * below`; a melee swing (100) covers it |
+| 100 | melee swing | keyed parts | `below:Lerp(target, weight)`, unchanged |
+| 110 | crouch lower | Root, hips, knees, ankles | legs `below:Lerp(full crouch, weight)`; Root keeps rotation and X/Z of `below`, height `(1 - weight) * below.Y - drop(weight)` |
+| 150 | shield block | left shoulder, elbow, wrist | `below:Lerp(raised arm, weight)`; relative to the upper torso, so it follows the crouch |
+| 200 | roll | all | Root `offset(angle) * below`, other joints `below:Lerp(tuck, weight)` |
+
+- Crouch while `EldoriaSneaking` is true. Thigh, shin and joint offsets are measured from the character when the
+  layer starts. Hip + knee + ankle pitch is 0 and the root drop (at most 0.65 studs) comes from the same angles and
+  the same weight, so the feet stay flat on the ground. The legs blend toward the crouch instead of adding to the
+  pose below: the default idle already bends them (hip +18, knee -33, ankle +15 degrees, Root -0.09), and adding the
+  angles made the feet float 0.33 studs in Studio. Melee root twist and lunge are kept. The weight falls to 0.55 with the smoothed horizontal speed.
+- Roll once per increase of `EldoriaDodgeSeq` (first sight and stale confirmations never play). One full turn about
+  up x direction around the tucked-ball centre; forward kinematics of the part boxes lowers the centre so the lowest
+  body point stays at the ground. The direction is latched once: own character = the dash inputs, others = horizontal
+  velocity above 2 studs/s, otherwise backward.
+- Length `clamp(1.8 * EldoriaDodgeDuration, 0.4, 0.6)`, i.e. 0.45 s, about 70 % turned when the 0.25 s dash ends. The
+  roll is VISUAL ONLY and lasts longer than the 0.35 s i-frames: the end of the roll is not protected.
+- Shield block while `EldoriaBlocking` is true, for every player: the left forearm lies across the chest so that the
+  worn shield disc faces forward. The arm blends in and out with the crouch time constant (0.07 s). The offsets are tuned on
+  the block rig in Lune; the look on real avatars is not verified in Studio.
+- Health 0, character removal and leaving stop all layers; at Health 0 without restoring the upright pose. Replaced joints are resolved again; an incomplete body is
+  retried on `DescendantAdded` (debounced). Bodies without the R15 leg joints are skipped.
+- Known limits: ground contact is exact at weight 1 over an unanimated body; an axe or overhead swing still pitches the root (up to 12 degrees) and tilts the feet; at partial weight (fading, walking)
+  a walk, idle or melee pose below leaves a small offset (Lune: below 0.09 studs over the idle legs, 0.06 for the stance foot of a synthetic walking pose); a wide block shin dips slightly below the sole while crouching; a held blade is not part of the ground
+  fit; a remote dodge whose velocity has not replicated yet rolls backward or along the old velocity.
+
+Evidence: `tests/shared/MovementPoseCases.luau` (Lune): kinematics at scales 0.9/1.0/1.1, layer composition on the
+real writer, and the client script run against fakes. The 0.33 studs float over the default idle was measured in
+Studio and re-measured after the fix (one local R15 AnimationConstraint avatar, flat part floor): foot bottoms
+standing 0.02, crouched 0.02 to 0.05, crouch-walk median 0.00 and minimum -0.06 studs. One backward roll ran with the
+dash, within about 0.25 studs of the floor (measured before the fix). Not verified in Studio: remote players, other
+body scales and races, a swing while crouched, slopes, walls, death mid-roll, roll from crouch.
+
+## Death ragdoll (players)
+
+A dying player collapses from the pose it is in (standing, crouched, mid-roll) as a physics ragdoll. No animation
+assets, no gameplay change: loot, death drop and respawn stay in `hookDeath` and do not depend on handler order.
+
+- Rules: `src/shared/Eldoria/DeathRagdoll.luau`. Only the 15 R15 parts and their joints are changed (whitelist). The 14
+  AnimationConstraints except `Root` are disabled, the body's own BallSocketConstraints hold the limbs, the 15 parts
+  collide, the root part and held Tool parts do not, and linear speed is capped at 40 studs/s. Race outfit and
+  armor parts are untouched. R6, Motor6D rigs, a missing part or a missing/disabled ball socket: nothing is changed.
+- Server (`EldoriaDeathRagdoll.server.luau`): `BreakJointsOnDeath = false` and the rules above on `Humanoid.Died`; it
+  replicates to everyone, including characters that existed before the script started.
+- Client (`EldoriaDeathRagdoll.client.luau`): `Root` has no ball socket and stays enabled, but crouch and roll drive its
+  Transform. The owner releases the limbs, sets `Root.Transform` to identity and moves `HumanoidRootPart` to
+  `pelvis * C1 * C0^-1`, so the pelvis stays where it was. Other clients only clear their local `Root` offset.
+- `applyRace` returns early for a dead Humanoid, and again after the description yield: no refill, no rebuild.
+- Known limits: other clients clear the `Root` offset before the owner's moved root part arrives, so a crouched or
+  rolling remote body can jump by that offset for about one round trip. A character that dies while
+  `ApplyDescriptionResetAsync` is running may get new, enabled joints and then does not go limp.
+
+Evidence: `tests/shared/DeathRagdollCases.luau` (Lune, fake rigs) and the dead-character case in
+`CharacterJointWriterCases`. A server-side Studio spike with the same property changes collapsed and lay stable within
+1 s. NOT verified in Studio with this code: the two scripts, the owner hand-over while crouched or mid-roll, how it looks
+to a second player, race bodies and armor, slopes and walls, respawn afterwards.
 
 ## Authority: hitDelay, not the marker
 
@@ -415,12 +589,16 @@ agree.
 
 ## Cooldown rules
 
-The server drops a swing silently when it arrives less than 0.6 s after the previous accepted one (no
-`CombatResult`). `MeleeCombo` therefore gates on SEND time: a swing is sendable only when
-`sendAt >= lastSendAt + 0.6 + 0.05`. A step with a shorter `hitDelay` than the previous one cannot undercut
+The server drops a swing silently when it arrives earlier than the previous accepted one plus the cooldown of the
+weapon that swung THEN (no `CombatResult`); the weapon held now does not matter. Cooldowns: dagger 0.45 s, sword 0.6,
+axe 0.7, spear 0.85, hammer 0.95, tools without their own value 0.6 (docs/WEAPON-ITEMS.md). `MeleeCombo` therefore
+gates on SEND time and stores the earliest next send at the send itself: `readyAt = sendAt + cooldown + 0.05` with the
+item's `weaponCooldown`. After a hammer swing a dagger waits for the hammer. A step with a shorter `hitDelay` than the previous one cannot undercut
 this. A click up to 0.40 s early is buffered and fires when ready; further early clicks are ignored; unequip,
 death or character removal cancels the buffer and a pending send. The combo advances only on accepted swings
-and restarts after `resetAfter` (1.2 s sword, axe and spear, 1.3 s hammer) idle. A track longer than `min(duration, 0.6)` is sped up so it never
+and restarts after `resetAfter` (1.2 s sword, axe, spear and dagger, 1.3 s hammer) idle. That time counts from the last
+swing start, so slow weapons have a short combo window once they are ready: about 0.3 s for the hammer (ready after
+1.0 s) and the spear (0.9 s of 1.2 s). A track longer than `min(duration, cooldown)` is sped up so it never
 outlasts the cooldown (`MeleeCombo.playbackSpeed`; track length is used only once loaded, else `duration`).
 
 ## Authoring
@@ -428,7 +606,7 @@ outlasts the cooldown (`MeleeCombo.playbackSpeed`; track length is used only onc
 - R15 rig, priority `Action`, not looped. Names: `sword_1..3`, `axe_1..2`, `hammer_1..2`, `spear_1..3`, `dagger_1..3` (builder output).
 - Markers: `TrailOn` at the start of the strike, `Hit` at contact (== `hitDelay`), `TrailOff` at the end of
   the follow-through, `End` at the last keyframe; each at a keyframe time.
-- Length at most the step `duration` (0.5/0.5/0.55 sword, 0.55/0.55 axe, 0.58/0.58 hammer, 0.40/0.40/0.45 dagger) and below 0.6 s (server cooldown).
+- Length at most the step `duration` (0.5/0.5/0.55 sword, 0.55/0.55 axe, 0.58/0.58 hammer, 0.40/0.40/0.45 dagger), below 0.6 s and at most the cooldown of the weapon (0.45 s dagger; tested over all rows).
 - Poses are authored as data in `src/shared/Eldoria/MeleePoseData.luau` (joint-local Motor6D.Transform
   relative to rest, Euler order YXZ, degrees and studs; conventions and tuning notes at the top of the file).
   Each swing: neutral ready pose at 0, wind-up 0.06-0.09 s (`TrailOn`), strike 0.04-0.06 s ending at `Hit`,
@@ -697,9 +875,9 @@ Added: `WeaponGrips.byType.dagger`, `MeleePoseData.animations.dagger` (3 steps) 
      y -0.10, z -0.40, UpperTorso rx -20), overshoot 86/5/-50, settle 70/20/-40.
 - First segments are CubicV2 Out; the largest hand delta (70 deg in 0.06/0.07 s) stays inside the pop-guard bound
   (72 / 84 deg); all later segments are far below their bounds.
-- Cadence: the server cooldown 0.6 s and `MeleeCombo` (`sendAt >= lastSendAt + 0.6 + 0.05`) set the cadence, not the
-  short animation: about 0.65 s between sends. The 0.40-0.45 s swing is over well before the next send is
-  allowed, so the arm rests in the ready hold between swings (the animation is not the limiting factor).
+- Cadence: the 0.45 s dagger cooldown and `MeleeCombo` (`readyAt = sendAt + 0.45 + 0.05`) set the cadence: 0.50 s
+  between sends. The 0.40-0.45 s swings fit unscaled, with 0.07 to 0.10 s left before the next one can start, so there is
+  hardly a ready hold between fast swings (the 0.08 s fade-out after `dagger_3` is cut slightly short). How this looks is UNVERIFIED in Studio.
 - Offline FK (`tests/shared/WeaponGripCases.luau`, assumed 0.9-stud blade, tip at part-local -Z, hand grip at the
   Handle origin): at each Hit marker the blade is 16.6 / 18.5 / 10.6 deg off forward at elevation -14 / +8 / -7 deg;
   nearest torso/head box 2.02 / 2.07 / 2.09 studs at the tip (test threshold 0.5); handle roll 4.8 / 23.4 / 4.8 deg per frame
@@ -740,3 +918,31 @@ test places); replication to clients and the mesh colour/texture; the `Activate`
 exact clearances (box proxy only); that `CreateMeshPartAsync` succeeds in a live server. Runs in a place with PlaceId 0
 prove none of live permission or replication. Tests: `tests/shared/CodeWeaponVisualCases.luau` (fakes and source pins
 only, no engine).
+
+## Swing path log
+
+The client prints ONE diagnostic line per character, and again only when the path category changes (never per
+combo step, never per frame; the weapon type is not part of the change key):
+
+```
+[Eldoria] melee swing path: <category> <weaponType> | poseRev=<n> | visual=<EldoriaVisualStatus or none> | gripPitch=<deg or none>
+```
+
+- `category` is `procedural`, `authored-track` or `default-slash (<reason>)`.
+- `poseRev` is `MeleePoseData.POSE_REV`. A test pins it to a checksum of the sword, axe, hammer, dagger and spear pose
+  data; editing that data fails the test until `POSE_REV` is bumped and the checksum updated.
+- `visual` is the tool attribute `EldoriaVisualStatus`, `gripPitch` the rotation about X of `Tool.Grip` in degrees.
+- Reasons of a default slash: `no-animator-module` (MeleeAnimator did not load), `no-writer` (no joint writer),
+  `no-pose-data` (step without pose data), `joint-missing:<part>` (first missing required part), `layer-refused`
+  (the writer returned no layer), `swing-false` (the animator returned false without its own reason),
+  `no-animation-config` (weapon without animation config or procedural step).
+
+How to read it: no such line after a swing click most likely means the place runs stale scripts (code reaches a published
+place only through Rojo/Studio sync and publish); it also stays silent when the combat remotes are missing, for blocking or
+locked clicks, ranged weapons and tools without `_ItemId`. `procedural` means the writer layer started, not that joints were
+written (a throttled or missing Animator writes nothing). The checksum covers sword, axe, hammer, dagger and spear, not the
+`*2h` sets. A destroyed writer reports `joint-missing:unknown`. `default-slash (...)` means the procedural swing soft-failed to
+Roblox's default slash and names why. Code: `shared/Eldoria/MeleePathReport.luau` (pure), reports from
+`MeleeAnimator` (injectable `report` option) and the fallbacks in `EldoriaCombat.client.luau`.
+
+Status: unit-tested with fakes only. NOT verified in Studio.

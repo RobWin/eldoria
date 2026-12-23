@@ -2,8 +2,9 @@
 
 Status: **proposal for owner review. Only slice 1 (the SC-03 boot-option gate,
 section 6), slice 2 (bow and arrow data; placeholder values), slice 3a
-(Studio-only server path) and slice 3b (crossbow and ammunition data,
-Studio-only test kit; both section 9) are implemented;
+(Studio-only server path), slice 3b (crossbow and ammunition data,
+Studio-only test kit), slice 3c (pose data and visible prototypes), slice 3d (bow client; all section 9),
+B1 (arc simulation with drag, section 10) and B2 (aim compensation, section 11) are implemented;
 everything else is proposal.** It maps FR-031 (docs/PRD.md:47, owned by
 issue #9), QR-016 and the architecture decisions ADR-0005, ADR-0008, ADR-0009,
 ADR-0011 and ADR-0017 to a bow slice plan. BB-034 is the target building block; BB-045 (line 24) states that bow
@@ -20,14 +21,14 @@ bow items, arrows and other ammunition.
 | Area | State | Where |
 | --- | --- | --- |
 | Server bow logic | Complete in the vendor code but **closed by default** (slice 1): `Combat.start` creates and listens on `BowDraw` / `BowRelease` only when `options.bow == true` (strict boolean); the first start wins, a later start cannot enable it. Draw state, ownership and cooldown rules since slice 3a: section 9. | `src/shared/SurvivorCore/systems/Combat.luau` (`onBowDraw`, `onBowRelease`, `Combat.start`) |
-| Start path | `Port.startCombat` passes `bow = BowConfig.isEnabled(RunService:IsStudio())` and the ledger check `owns`, then asserts that `BowDraw`, `BowRelease` and `BowState` exist exactly when the bow is enabled (never in a live server). | `src/server/EldoriaSurvivorCorePort.luau` (`Port.startCombat`), `src/shared/Eldoria/BowConfig.luau` |
-| Client | Vendor `CombatInput` has aim/draw/arrow render but is excluded from the project mapping. No Eldoria client fires the bow remotes, so the handlers are only reachable by hand-fired remotes. | `src/shared/SurvivorCore/client/CombatInput.luau`, `default.project.json:4-6`, `EldoriaCombat.client.luau:9` |
+| Start path | `Port.startCombat` passes `bow = BowConfig.isEnabled(RunService:IsStudio())` and the ledger check `owns`, then asserts that `BowDraw`, `BowRelease`, `BowState` and `BowShot` exist exactly when the bow is enabled (never in a live server). | `src/server/EldoriaSurvivorCorePort.luau` (`Port.startCombat`), `src/shared/Eldoria/BowConfig.luau` |
+| Client | `EldoriaBow.client.luau` (slice 3d) sends `BowDraw` / `BowRelease`, shows the reticle and plays the poses. It is inert unless the bow remotes exist, that is in Studio test runs only; not run in Studio yet. Vendor `CombatInput` (aim, draw and arrow render) stays excluded from the project mapping, reference only. | `src/client/EldoriaBow.client.luau`, `src/shared/Eldoria/BowIntent.luau`, `src/shared/Eldoria/BowAim.luau`, `default.project.json:4-6` |
 | Item data | `Shortbow` (Tool, `weaponType = "bow"`) and `Arrow` (Type `Ammo`) exist since slice 2; `HuntingCrossbow` (`weaponType = "crossbow"`), `WarArrow`, `FireArrow` and `CrossbowBolt` since slice 3b. All values are placeholders. No recipe, loot, starter or shop entry grants them; only the Studio-only test kit does (section 9). No quiver item. | `src/shared/Eldoria/ItemData.luau`, `src/shared/Eldoria/BowTestKit.luau` |
 | Adapter | `weaponFields` maps the ranged weapon types (`"bow"` and `"crossbow"`, `RangedWeapon.isRanged`) to a strictly validated `weaponKind = "bow"` def, every other Tool to melee; `ammoFields` validates Ammo; `toItemDefs` registers both field sets and rejects an invalid bow or ammo def (never a melee fallback). Outside Studio nothing grants a bow and the port boots Combat with the bow closed. | `SurvivorCoreAdapter.luau:149-237`, `:535-585` |
 | Ammo ledger | Vendor `Inventory` is the single count ledger; capacity is a separate gate (`InventoryGate`) installed by the port. `Inventory.remove` is used by the bow. There is no separate Eldoria count ledger. *Gate runtime path unverified in Studio.* | `Inventory.luau:461-530`, `InventoryGate.luau:8-11`, `EldoriaSurvivorCorePort.luau:121-138` |
-| Client send path | `EldoriaCombat.client.luau` fires `CombatSwing` for any Tool with `_ItemId`; a bow would trigger the default slash. | `EldoriaCombat.client.luau:77-91` |
-| Pose driver | Melee-shaped: keyframes `{time, easing, poses}` in joint-local Euler YXZ, markers `TrailOn/Hit/TrailOff/End`, `validate` forces `Hit == hitDelay` and last key `< 0.6 s`; `evaluate` clamps outside the keys and the driver fades out after a fixed duration. No hold phase. | `MeleePoseData.luau`, `MeleePoseDriver.luau:110-187`, `docs/MELEE-ANIMATION.md` |
-| Grip | `WeaponGrips.luau` per `weaponType`; unknown types fall back to LEGACY. | `WeaponGrips.luau:21-29` |
+| Client send path | `EldoriaCombat.client.luau` fires `CombatSwing` for a Tool with `_ItemId`, except ranged Tools (`RangedWeapon.isRanged`, guard since slice 3d): no `CombatSwing`, no swing, no default slash. Their input belongs to `EldoriaBow.client.luau`. | `EldoriaCombat.client.luau` (`wireTool`), `EldoriaBow.client.luau` |
+| Pose driver | Melee-shaped: keyframes `{time, easing, poses}` in joint-local Euler YXZ, markers `TrailOn/Hit/TrailOff/End`, `validate` forces `Hit == hitDelay` and last key `< 0.6 s`; `evaluate` clamps outside the keys and the driver fades out after a fixed duration. No hold phase; the bow has its own `RangedPose` (slice 3c) on the shared maths of `PoseSample`. | `MeleePoseData.luau`, `MeleePoseDriver.luau`, `PoseSample.luau`, `RangedPose.luau`, `RangedPoseData.luau`, `docs/MELEE-ANIMATION.md` |
+| Grip | `WeaponGrips.luau` per `weaponType`, `bow` and `crossbow` since slice 3c; unknown types fall back to LEGACY. | `WeaponGrips.luau` (`byType`) |
 | Shared ability/cost/cooldown | None. `CooldownGate` is per key and not used by combat. | ADR-0009 describes the target |
 | Assets | GEAR-002 Elven yew recurve bow (684 tris, per-asset status `rebuilt-v2`, v2 `.blend` committed) and GEAR-006 crossbow are in `assets/specs/environment-library-v2.json`; no Roblox asset ID; kit-level status Candidate, rights review pending. Quiver accessories already have IDs (`roblox-asset-ids.md`). **Not wired by this note.** | `environment-library-v2.json:708-790` |
 | Tests | Slice 1 boot gate and release rejections, slice 2 `CombatSwing` drop for a bow (Lune, real `Combat.luau`, fake environment); slice 2 mapping and validation, slice 3a switch and draw hardening. | `tests/shared/CombatBowGateCases.luau`, `tests/shared/BowConfigCases.luau`, `tests/shared/BowDrawCases.luau`, `tests/shared/SurvivorCoreAdapterCases.luau`, `tests/shared/CatalogCases.luau` |
@@ -56,7 +57,7 @@ These must be closed by the server slices, in this order of risk:
    value, clamps `weaponMaxRange`/`ammoRange` to 300 studs and floors
    `weaponCooldown` at 0.35 s before a def is registered. Finite values above the limits (damage 1000, draw time 10 s, projectile speed 1000, ammo modifiers 1000) are rejected, not clamped; all limits are placeholders.
 7. **Ack** (slice 3a, unit tests only): `BowState` tells the owner drawing,
-   fired, rejected or cancelled. No client listens to it yet (slice 3d).
+   fired, rejected or cancelled. `EldoriaBow.client.luau` listens to it (slice 3d).
 8. Unverified: whether the mob damage multiplier wrapper also scales bow
    damage (`SurvivorCoreAdapter.luau:170-176`).
 
@@ -107,7 +108,8 @@ pending owner decisions.
   `ItemIcons`.
 - Ammo item fields, as read by `Combat.luau:233-241`: `ammoDamage` and `ammoDrop`
   (required, finite, > 0, <= 1000), `ammoSpeed` and `ammoRange` (optional, <= 1000; absent or 0 =
-  the bow's own value; `ammoRange` clamped to 300 studs).
+  the bow's own value; `ammoRange` clamped to 300 studs), `ammoDrag` (optional quadratic drag in
+  1/stud, 0 to 0.01, anything else rejected; absent or 0 = none; section 10).
 - Bow item fields: `weaponType = "bow"`, `Damage` (the only damage source,
   registered as `weaponDamage`), `weaponDrawTime`, `weaponProjectileSpeed`,
   `weaponMaxRange`, `weaponCooldown`, `weaponAmmo` (one single ammo item id, as
@@ -128,12 +130,15 @@ pending owner decisions.
 Principle: presentation is predicted locally and never decides an outcome.
 It goes through the shared joint writer of #68, not a second writer.
 
-- Left arm holds the bow, right hand pulls the string to the cheek. Keyframes
+- The RIGHT arm holds the bow forward, the LEFT hand pulls the string to the chin:
+  Roblox welds an equipped Tool to the right hand, so a bow in the left hand would
+  need its own weld (corrected with slice 3c; this note first said the opposite). Keyframes
   stay joint-local Euler YXZ like `MeleePoseData`; the pop guard (60 deg per
-  frame per field at 60 fps) applies unchanged.
+  frame per field at 60 fps) applies at the shortest draw time (section 9, slice 3c).
 - Sequence is **draw -> hold -> release**, separate from the melee combo
   (which is gated by a 0.6 s send window and `hitDelay`).
-- Minimal driver extension (proposal): a `ranged` sequence type with
+- Minimal driver extension (done in slice 3c as the separate module `RangedPose`, not inside
+  the melee driver): a `ranged` sequence type with
   - `draw` keys (ease in), a **hold** phase where evaluation time freezes at
     the hold key until release or cancel (the validator exempts the open-ended
     hold from the `< 0.6 s` rule; the draw keys themselves keep it),
@@ -150,7 +155,7 @@ It goes through the shared joint writer of #68, not a second writer.
   (docs/MELEE-ANIMATION.md:76), so other players would not see the draw or
   hold. See owner decision 4.
 - Client send gate: a bow Tool must not fire `CombatSwing` or the default slash
-  (`EldoriaCombat.client.luau:77-91` needs a weaponType guard); draw is sent on
+  (guard in `EldoriaCombat.client.luau` since slice 3d); draw is sent on
   press, release on release (via `Activated`/`Deactivated` or
   `UserInputService`; the vendor client uses `UserInputService`, so
   `Deactivated` is optional).
@@ -184,10 +189,10 @@ as noted. No new issue is needed.
    shots, value clamps; fake clock/RNG tests; ammo spent once through the
    canonical inventory path (confirm the gate runs: Studio test in a
    disposable place).
-4. **Presentation data and driver extension**: `ranged` sequence, hold and
+4. **Presentation data and driver extension** (done as slice 3c, Lune only): `ranged` sequence, hold and
    Release marker, bow grip, tests with frozen baselines and FK clearance.
    Pure data/driver; no server change. May start before the server slices.
-5. **Eldoria-owned bow client**: input, local arrow visual, send gate, via the
+5. **Eldoria-owned bow client** (done as slice 3d without the arrow visual, Lune only): input, local arrow visual, send gate, via the
    #68 writer; replicated presentation per owner decision 4.
 6. **Crossbow**: reuse the same path; hold has no draw cost, reload phase and
    bolts as ammo.
@@ -215,7 +220,8 @@ as noted. No new issue is needed.
 9. Where the Muzzle/`ArrowNock` attachment sits and whether the server derives
    the arrow origin from it or from the character root.
 10. Whether FastCast2 is evaluated for projectiles (REUSE-STRATEGY) or the
-    bounded vendor simulation is kept.
+    bounded vendor simulation is kept. Considered for B1 (section 10; from research reports only, the library repositories were not opened by the implementer): the own simulation is kept and no library is
+    adopted.
 
 ## 8. Blockers and limits
 
@@ -264,7 +270,14 @@ tests only; not verified in Studio. SC-03 stays open.
 - **Release**: refused unless character, Tool instance, item id and ledger still match and the cooldown is over. This
   check reads current state and does not rely on signals. The draw is consumed first, then one arrow is spent, then the
   cooldown starts. A refused release costs nothing and ends the draw.
-- **Cancellation policy**: release, death, respawn, unequip or Tool swap, disconnect and expiry all go through one
+- **Attack gate**: `BowDraw` and `BowRelease` ask the same gate as melee (`Combat.setAttackGate`, the port installs
+  `Movement.canAttack`): refused with `attack_locked` while blocking, rolling, recovering or guard broken. A release
+  refused this way ends the draw and costs nothing.
+- **Dodge**: an accepted dodge ends an open draw at once (`Combat.cancelDraw`, `cancelled` with reason `dodged`), so a
+  shot cannot be charged through a roll. A refused dodge leaves the draw alone.
+- **Shield**: block and bow share the right mouse button. Every ranged weapon (`RangedWeapon.isRanged`) must be
+  `twoHanded`, which excludes an offhand shield, so there is no extra shield rule; a test checks every item.
+- **Cancellation policy**: release, dodge, death, respawn, unequip or Tool swap, disconnect and expiry all go through one
   function that drops the draw, its listeners and timer, and the replicated attribute. A draw expires after 10 s or
   twice the bow's draw time, whichever is longer (placeholder, owner decision: how long may a player hold?).
 - **Replicated state**: character attribute `EldoriaBowDrawStart` (server time of the accepted draw), nil when not
@@ -276,9 +289,10 @@ tests only; not verified in Studio. SC-03 stays open.
   dropped: a client starts its draw animation only on `drawing` and otherwise times out locally.
 - **Not done**: request ids, a minimum draw time, aim angle limits, the nock origin, a Studio run with real signals.
 
-Tests: `tests/shared/BowConfigCases.luau` (3), `tests/shared/BowDrawCases.luau` (14) and the changed
+Tests: `tests/shared/BowConfigCases.luau` (3), `tests/shared/BowDrawCases.luau` (16) and the changed
 `tests/shared/CombatBowGateCases.luau`, all on the real `Combat.luau` with a fake clock, scheduler, signals, Tools and
-ledger (`lune run tests/run.luau`). The port wiring is covered by a source-text guard only.
+ledger (`lune run tests/run.luau`). The bow start wiring of the port is covered by a source-text guard only; the dodge
+wiring also by `tests/shared/PortMovementCases.luau` (real Port and Movement, stubbed Combat).
 
 ### Slice 3b status (data and Studio-only test kit)
 
@@ -292,16 +306,317 @@ Implemented; evidence is Lune only, nothing was run in Studio. SC-03 stays open.
 - **Ranged rule**: `RangedWeapon.isRanged` (`bow`, `crossbow`) is the one rule. The adapter sends both through the same
   strict validation and registers `weaponKind = "bow"`; `WeaponLoot.validate` rejects both as a row and as a class weight.
 - **Test kit**: `EldoriaBowTestKit.server.luau` returns at once unless `BowTestKit.shouldGrant(RunService:IsStudio())`
-  (the same `BowConfig` switch as the remotes). It grants 1 `Shortbow`, 1 `HuntingCrossbow` and 40 of each ammunition
+  (the same `BowConfig` switch as the remotes). It runs in the sandbox, the hub and all four realms
+  (`BowTestKit.grantsInRole`). It grants 1 `Shortbow`, 1 `HuntingCrossbow`, 1 `WoodenShield` (to test shield blocking, placed before the ammunition so the grid still fits) and 40 of each ammunition
   through `EldoriaGrantItem`, once per player and session when `EldoriaLoadState` reaches `Ready`; never on `Failed`
   and never on a respawn. After a death the kit lies in the ground bag; rejoin for a new one. `unavailable` is retried
   (10 tries in total, 0.5 s apart, cancelled on leave); `full` or an error skips that entry; one warning per player.
   The kit does not equip anything. It fits the 10x6 grid next to the three starter tools.
+- **Hub and realm** (owner 2026-12-22, to playtest the bow in the extraction run): `BowTestKit.grantsFor` grants there
+  only without a transit nonce (`TransitWorld.joinNonce`), so a player who arrived by teleport gets no second kit. The
+  kit travels as carried gear instead. This is not idempotency between places: every fresh join grants a new kit
+  (acceptable while save writes are OFF), and an unreadable join counts as fresh. Studio teleport is unproven; if Studio
+  cannot teleport, the nonce is always nil there and the rule is only defensive.
+- **Effects on a run**: carried gear blocks neither a gate nor a realm start (`CARRY_GEAR`). Only the sandbox run slice
+  (off as shipped) still refuses a start with the kit (`not_empty`). In a realm everything beyond the starter kit is
+  extracted, so with the kit "nothing to extract yet" does not appear; death and "Abort run" lose the kit, and the
+  return to the hub brings no new one.
+- **Hub chest**: it accepts the kit, which takes up to 7 of its 20 stacks. An arrival may exceed the capacity; until it
+  fits again, deposits answer `stash-full`.
 - **Precondition for #12**: remove the kit (`EldoriaBowTestKit.server.luau`, `BowTestKit.luau`) before save writes are
-  enabled. A saved kit would be granted again in every session.
+  enabled, in the sandbox, the hub and the realms. A saved kit would be granted again in every session.
 
-Tests: `tests/shared/BowTestKitCases.luau` (11, on the real `LoadReadiness.drive`, vendor Inventory and grid gate with a
+Tests: `tests/shared/BowTestKitCases.luau` (14, on the real `LoadReadiness.drive`, vendor Inventory and grid gate with a
 fake scheduler) and new or changed cases in `SurvivorCoreAdapterCases`, `WeaponLootCases`, `CombatBowGateCases`,
 `BowConfigCases` and `CatalogCases`. The server script itself is covered by a source-text guard only.
 
+### Slice 3c status (pose data and visible prototypes)
+
+Implemented; evidence is Lune only. **Nothing was seen in Studio.** The client that plays the pose is slice 3d.
+
+- **Prototypes**: `RangedWeaponParts` (pure, keyed by `weaponType`) lists the parts of the bow (about 4.1 studs tall, 0.65
+  deep: grip, two angled limbs, two tips, string) and the crossbow (3 long, 2.45 wide), each with position and rotation.
+  `makeToolInstance` builds them when `RangedWeapon.isRanged` is true and there is neither an approved template nor a
+  code mesh. There are no `WeaponDefs` rows, because those feed loot and catalog. The string is rigid: it does not bend
+  during a draw.
+- **Grips**: `bow` (pitch 0, `gripPosZ` 0.2) and `crossbow` (pitch 0, `gripPosZ` 1). `byType` has no roll, so limb and string
+  directions come from the part rotations.
+- **Hands**: the right arm holds the bow forward, the left hand draws from the string (key at half of the draw time) to
+  the chin. Model draw length: 1.01 studs.
+- **State machine** (`RangedPose.transition`, total over 4 states x 5 events). `pending` is a flag beside the state, set by
+  a press and cleared by the answer. "set/clear" is the flag:
+
+  | State | press | ack | release | cancel | expire |
+  | --- | --- | --- | --- | --- | --- |
+  | idle | idle, set | drawing if pending, else idle | idle, clear | idle, clear | idle, clear |
+  | drawing | ignored | ignored | releasing | idle | idle |
+  | holding | ignored | ignored | releasing | idle | idle |
+  | releasing | releasing, set | drawing if pending, else releasing | releasing, clear | idle | releasing, clear |
+
+  Time, not an event, moves drawing to holding (draw time) and releasing to idle (0.25 s): `RangedPose.settle`. The map to
+  `BowState` (slice 3d): `drawing` = ack, `cancelled` = cancel, local timeout = expire.
+- **Sampler**: `RangedPose.evaluate(weaponType, state, elapsed, drawTime, from)` returns `{ supported, samples, weight }`;
+  the samples have the `MeleePoseDriver` format. The draw time is floored at 0.05 s (also for NaN, infinite, 0 and negative
+  values). The hold is clamped at the last draw key. `from` is `RangedPose.snapshot` of the pose shown when the state
+  began: the recoil turns on top of it (so an early release is allowed and does not jump to the full draw), a cancel fades it out in
+  0.2 s. Release marker at 0, End at 0.25 s. The crossbow has its own sequence (#184 T10, see Crossbow pose below); any other type answers `supported = false`.
+- **Shared maths**: sampling and easing moved from `MeleePoseDriver` to `PoseSample`; both drivers use it. The melee case
+  files are unchanged and pass.
+- **Pop guard**: the melee guard is a test (`MeleeDriverCases`), not part of `MeleePoseData.validate`.
+  `RangedPoseData.validate` checks the same 60 degrees per frame and field between adjacent keys at the 0.05 s floor. The
+  simulated client loop (60 fps, 66 event orders, draw times 0, 0.1, 1 and 2 s) turns no joint more than 55.3 degrees in one
+  frame, and 18.3 at a 1 s draw.
+- **Body clearance** (approximate R15 boxes, frozen in `WeaponGripCases`): the string hand touches the body at most 0.013
+  studs deep. The string forearm (0.7 of the blocky width) overlaps the chest by up to 0.21, the bow forearm by up to 0.087.
+- **Crossbow pose** (#184 T10; pose data only, no timing or server change; offline FK on the approximate R15 rig, **not seen in
+  Studio**): `RangedPoseData.sequences.crossbow` has three draw keys (neutral, a lift at 0.5, the aim hold at 1) and a 0.25 s
+  recoil. The torso turns 64 degrees right, the right fist holds the stock grip (`gripPosZ` 1, untouched) and the left fingers
+  sit on the fore-end (handle z about -0.45). Aim off the straight-ahead line at the hold: 2.0 degrees, upright 1.4. The butt is
+  only 0.4 behind the fist, so it is **not shouldered**: the FK case measures it 1.05 studs from the shoulder joint and 0.45
+  off the chest, in front of the chest. The stock stays at least 0.1 from head and chest. Clearance minima (frozen, tolerance
+  0.02): hands -0.02 and -0.026 (touch), left forearm -0.044, right forearm -0.111 (box overlap, inner side). Pop guard
+  unchanged at the 0.05 s floor: both draw segments are 0.5 of the draw, so no field moves more than 60 degrees per frame
+  (an 80 degree raise needs at least 0.45). Grip, ammunition and the 2 s draw time are the item's own. Tests: 3 cases in
+  `WeaponGripCases` (crossbow), 1 pop-guard case in `RangedPoseCases`, the crossbow client case in `BowClientCases`.
+
+Tests: `tests/shared/RangedPoseCases.luau` (15), `tests/shared/RangedWeaponPartsCases.luau` (7, one runs the real server builder on
+Lune instances) and 4 new cases in `tests/shared/WeaponGripCases.luau`.
+
+**Not verified**: the look of the prototypes and of every pose; the grip on a real R15 hand; the bow wrist, which the data
+bends 60 degrees sideways at full draw; the forearm overlap above; the bow over the Animator pose while walking (the
+snapshot assumes the neutral hold); welds in the real engine. The crossbow pose is offline FK only and was not seen in Studio. Without a request id a client cannot
+tell the answer to an earlier press from the answer to the current one, and a `cancelled` for the previous shot also drops
+a new pending press (the draw is then not shown; the server state is unaffected).
+
+Acceptance notes (3c): the 0.21-stud forearm overlap is the open-ended hold pose, not a transient (0.26 at full limb
+width); retune the keys after the first Studio look. The `BowState` map above lists drawing and cancelled only: the
+server also sends `fired` (accepted shot) and `rejected` (refused request, rate limited, sometimes nothing at all), so
+the 3d client must clear a pending press on `rejected` and on a local timeout.
+### Slice 3d status (bow client, Studio test runs only)
+
+Implemented; evidence is Lune only. **Nothing was seen in Studio.** SC-03 stays open.
+
+- **Files**: `src/client/EldoriaBow.client.luau` (input, reticle, poses) and the pure modules `BowIntent` (what is sent when) and
+  `BowAim` (screen centre to world point) in `src/shared/Eldoria`.
+- **Inert without the remotes**: the script waits with `ChildAdded` (no yield, nothing loaded, no GUI, no input) until `BowDraw`,
+  `BowRelease`, `BowState` and `BowShot` (section 12) all exist. A live server never creates them, so there it only listens. It does not read
+  `BowConfig`.
+- **Scope**: active only while the held Tool's `_ItemId` is a ranged item (`RangedWeapon.isRanged`). `EldoriaCombat` returns for
+  such a Tool: no `CombatSwing`, no swing, no default slash.
+- **Input**: left mouse button down sends one `BowDraw`; button up in a confirmed draw sends exactly one `BowRelease`.
+
+  | Phase | press | button up | cancel | `drawing` | `fired`, `cancelled` | `rejected` | 1 s without answer |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | idle | `BowDraw`, requested | - | - | adopt or end | idle | idle | - |
+  | requested | nothing sent | - | - | adopt or end | idle | idle | idle |
+  | open | nothing sent | shot, closing | free release, closing | adopt or end | idle | stays open | - |
+  | closing | nothing sent | - | - | adopt or end | idle | idle | idle |
+
+  "Adopt or end" holds for every `drawing`, also a late one: with the button held and the tool usable the phase becomes open and the
+  pose starts; otherwise a `BowRelease` without a target point is sent, which the server refuses as `invalid_aim` and which
+  ends its draw without ammo or cooldown. So *tap, then press and hold before the first answer* takes over the draw of the
+  tap. The pose never starts on a press. The pending flag of the client lives in `BowIntent`; `RangedPose` gets `press` and
+  `ack` together when a draw is adopted.
+- **Known cost**: a press while the previous request is unanswered (one round trip after a shot) is not sent later; the player has
+  to press again.
+- **Cancel** (free release): unequip, Tool swap, death, respawn, window focus lost, text box focused, a free cursor (the rule of
+  `EldoriaMovement`: Alt, a visible `EldoriaCursorPanel`, touch or gamepad), `EldoriaBlocking`, and an `EldoriaActionLockUntil` in the
+  future. Checked every frame while the button is held; the button must be pressed again afterwards.
+- **Aim**: a ray through the viewport centre. The raycast starts where the ray passes the character, so nothing between camera and
+  character is hit; the own character is excluded. No hit gives the point at `weaponMaxRange`. A point that is not finite is
+  not sent (the draw then ends for free). `Humanoid.CameraOffset` is (2, 0.5, 0) while a ranged Tool is held and zero otherwise.
+  `EldoriaMovement` stays the only writer of the character's rotation.
+- **Reticle**: a dot and four thin lines, visible while a ranged Tool is held, dim while a request or draw is open and during the
+  weapon cooldown. It changes on events only.
+- **Pose**: one layer of order 100 on `CharacterJointWriter.forCharacter`, the order of the melee swing: over the crouched upper body
+  (50), under the crouch legs (110, which the bow does not key), the block arm (150) and the roll (200). A character holds
+  one Tool, so bow and melee layers do not overlap. The writer's own frame drives the pose.
+- **Other players**: `EldoriaBowDrawStart` on their character plus the `_ItemId` of their Tool; the time in the draw is
+  `GetServerTimeNow()` minus the attribute, faded in over 0.05 s. At most 8 at once within 150 studs of the camera
+  (`RangedPose.allowsRemote`). Limits: a draw refused by these bounds, or seen before the body has streamed in, is not
+  retried until the next draw; the attribute clears alike for a shot and a cancel, so a cancelled draw also shows the recoil.
+- **Crossbow**: input, reticle and, since #184 T10, its own pose (offline FK only, not seen in Studio).
+- **Arrow visual**: in flight since B3 (section 12, placeholder part). No arrow is seen on the string.
+- **Expedition run**: the test kit is granted in the sandbox only (slice 3b). A bow in an Expedition run needs the separate kit-in-run
+  change; this slice does not touch the kit.
+
+Tests: `tests/shared/BowIntentCases.luau` (10, pure rules) and `tests/shared/BowClientCases.luau` (15: the real client scripts, the real
+joint writer and pose modules on fake Instances, input and clock, plus source guards).
+
+**Not verified**: everything in the engine. In particular the camera offset (also against walls and in crouch), the reticle position
+against the real aim ray, the look of the own and of other players' draws, whether a click with an equipped Tool arrives with
+`gameProcessed = false`, the order of real deferred signals, streaming, the timing of `BowState` under real latency, and the
+hit point compared with the gravity arc.
+
+**Note for testers (first Studio test, not a broken aim)**: since B2 (section 11) the server raises the launch, so within reach the
+reticle point is where the arrow lands. Do **not** aim higher at a distance, except beyond about 291 studs. Four things can still look like broken aim:
+
+- **Short draws lob.** A tap leaves the Shortbow at 54 studs/s and reaches about 36 studs on the level. Anything farther is out of
+  reach: the arrow goes up steeply and falls short.
+- **Sky or nothing under the reticle.** The arrow flies along the camera pitch (level for a level camera), straight at the point, and drops: at full draw it lands after about 60
+  studs. A real target at about 291 studs or more is treated the same way (horizon rule, section 11).
+- **Far ground or background under the reticle.** The arrow is aimed at that far point and starts high, so it flies over a creature that
+  stands near the line of sight, also when the reticle is only just beside it (table in section 11).
+- The arms do not follow the camera pitch, and the arrow in flight is a plain placeholder part (section 12).
+
+With `Bow.AimCompensation` off the server shoots straight at the point and gravity pulls the arrow below it. Calculated for the
+Shortbow at full draw: about 3 studs at 50 studs and about 12 studs at 100 studs.
+
 Not in scope: production enablement, saving ammo (#12), trading, ammo loot and crafting, player-selectable ammo.
+
+## 10. Ballistics (B1): pure arc simulation and drag per ammo
+
+Implemented; evidence is Lune only, **nothing was run in Studio**. The bow stays Studio-only (section 9) and SC-03 stays open.
+
+**What landed**
+
+- `src/shared/SurvivorCore/systems/Ballistics.luau`: the arc loop of `Combat.simulateArrow` as a pure module. No require, no
+  Instance, no service; the raycast is passed in. It returns the raw raycast result, the impact position and the path.
+  `Combat.simulateArrow` calls it and still does the Model and Humanoid lookup. The server stays the only hit authority.
+- **Same flight as before without drag.** Fixed time step `step / speed` and the arithmetic order of the old loop. A test compares
+  impact, waypoints and every ray exactly with a copy of the old loop over 1200 random shots.
+- **Drag.** Optional ammo field `ammoDrag` (`k`, 1/stud): the speed falls by `exp(-k * distance)`. The factor is applied after each step for
+  the length of that step, so the drag itself does not depend on the step size. `SurvivorCoreAdapter.ammoFields` accepts 0 to
+  0.01 (`AMMO_MAX_DRAG`) and rejects the ammo, and the bow that needs it, for anything else.
+- **Step cap.** Drag makes a flight need more raycasts: the time step is fixed, so a slow arrow covers less per step. Measured against the
+  flat step count (`maxRange / StepSize`), straight up at 300 studs:
+
+  | Shot | Factor |
+  | --- | --- |
+  | any speed, no drag (limit `1 + sqrt(2)`) | 2.41 |
+  | Shortbow, no drag | 2.29 |
+  | HuntingCrossbow at the drag limit 0.01 | 3.44 |
+  | speed 1000 (adapter limit), gravity 80, drag 0.01 | 9.9 |
+  | worst speed for drag 0.01 | about 12 |
+
+  The cap is 16 times the flat count and at most 4800 raycasts. It is a safety stop, not a proven bound over all values the
+  validator accepts, and Config can change gravity, range and step size. Every real bow with every ammo item stays below a quarter of it, also at the drag
+  limit (tested). A flight that runs out of steps is a miss at its last position with a closed path.
+- **Bad numbers.** A non-finite input, a zero direction or a step of 0 or less is a miss at the origin without a raycast.
+
+**Values are open.** All ammo items have `ammoDrag = 0`, so no shot changes; values are chosen after a playtest. Estimates, not
+measured: about 0.001 per stud is the order of magnitude of a real arrow. The research estimate for it is 27 % less speed and 37 % more drop at
+300 studs, and next to nothing below about 80 studs. This simulation gives other figures for a level Shortbow shot at 0.001: about 5.5 % more drop at
+80 studs and about 24 % more at 300 (the gap to the research figure of 37 % is probably vertical drag, which the research estimate ignored), where the horizontal speed is 29 % lower. Use the simulation when tuning.
+
+**Lessons from other projectile libraries** (research reports only, the repositories were not opened by the implementer; no code copied, no dependency added)
+
+- FastCast2 and Vetra: taken is the idea of short raycasts joined end to end, with the drag model as data per projectile.
+  Own rules on top: no gap and no nudge between the rays, a hard limit per flight, and a simulation that is testable without the engine.
+- SwiftCast is LGPL: nothing copied.
+- Deliberately not taken: Mach-dependent drag tables and the Magnus effect (no use at bow speeds), parallel actors (one short loop per
+  accepted shot, rate-limited by the cooldown) and skipping steps by distance (LOD; it would change what is hit).
+
+**Next.** B2 is section 11. B3 (visible arrows) is section 12. Piercing and bouncing are
+not in B1; they come with B4, when something uses them.
+
+Tests: `tests/shared/BallisticsCases.luau` (14 cases). **Not verified**: real `Workspace:Raycast` behaviour, server cost, and how a shot with drag feels.
+
+## 11. Aim compensation (B2): the reticle point is where the arrow lands
+
+Implemented; evidence is Lune only, **nothing was run in Studio**. The bow stays Studio-only (section 9) and SC-03 stays open.
+
+**What landed**
+
+- `Ballistics.solveLaunch(origin, target, speed, gravity)`: pure, returns a unit direction and a status. The heading is always the
+  direct one, only the pitch is raised.
+
+  | Status | Meaning | Direction |
+  | --- | --- | --- |
+  | `exact` | an arc through the target exists | the lower of the two arcs |
+  | `out_of_range` | no launch angle reaches the target at this speed | 45 degrees + half the direct pitch: the arc that gets farthest along the line to the target; it falls short |
+  | `degenerate` | not finite, target at the origin, or negative gravity | the direct direction; it is NaN when the target is exactly at the origin or a point is not finite, so the caller must keep its own |
+
+- `Combat.onBowRelease` uses it when `Bow.AimCompensation == true` (strict boolean, default `true` in `CombatConfig`), with the same
+  speed (draw and ammo) and gravity (`ammoDrop`) as the flight. Validation, rate limit, cooldown and ammo spend are unchanged and come first. A
+  `degenerate` result keeps the direct shot and never refuses, because the arrow is already spent.
+- An aim point less than 0.01 studs from the arrow's origin has no usable direction. `Combat` then shoots along the character's `LookVector`,
+  as before B2, and does not call the solver.
+- **Horizon rule**: an aim point at 97 % of the bow's range or more (`HORIZON_FRACTION` in `Combat`) gets the direct shot, exactly as with the
+  flag off. The distance is measured from the arrow's origin (1.5 studs above the root). The range is `weaponMaxRange`, else
+  `Bow.MaxRange`, else 300; the ammo's own `ammoRange` does not count, because the client does not aim with it. For the current 300 studs the
+  limit is 291 studs. Reason: with nothing under the reticle the client sends the end of its range, 298.5 to 301.5 studs from the origin,
+  and such a shot should stay level, like a normal bow aimed at the horizon.
+- With the flag off every ray equals the B1 shot exactly (tested). The arrow starts at the same place in both cases. The client is unchanged;
+  it still sends only a point, and the server alone decides the hit.
+
+**Limits**
+
+- **Real targets at about 291 studs or more are not compensated.** The server cannot tell them from an empty view.
+- **There is a jump at the limit.** Level, full draw: a point at 290 studs starts the arrow at 22.9 degrees and is reached; a point at
+  292 studs starts it at 0 degrees and it lands after about 60 studs.
+- **`maxRange` is arc length.** `exact` ignores it. A level full-draw Shortbow shot now reaches every point the compensation still covers (the old
+  gap of 8 studs at 300 studs cannot occur any more, that shot flies direct). Weaker draws can still end early: at 80 % draw the
+  arrow passes a point at 290 studs at a distance of about 14.5 studs.
+- **Obstacles.** The arc is higher than the line of sight, so a branch or a ceiling above that line can stop the arrow.
+- **Drag is not compensated (deferred).** All ammo has `ammoDrag = 0` today. A test fails as soon as an ammo item gets drag while the flag is on;
+  drag compensation has to be added first.
+
+**Nothing under the reticle.** The horizon rule applies: at every draw the arrow starts level (0.3 degrees for a level camera 3 studs above the
+root), stays low and lands after 18 to 62 studs. The 45-degree lobs of the first B2 version are gone here.
+
+**What remains: far ground or background under the reticle.** An aim point inside 97 % of the range is still compensated, also when the
+player really meant a creature close to the line of sight. Simulated for the Shortbow aimed at flat ground (height 0) 200 studs away,
+arrow starting at 4.5 studs:
+
+| Draw | Launch pitch | Highest point | Height at 20 studs | Height at 50 studs | Flight ends at |
+| --- | --- | --- | --- | --- | --- |
+| 0 % (tap) | 44.4 | 13.4 | 13.3 | landed | 41 |
+| 25 % | 44.4 | 26.8 | 19.8 | 26.6 | 96 |
+| 50 % | 44.4 | 46.3 | 21.8 | 39.1 | 176 |
+| 75 % | 21.7 | 23.3 | 11.6 | 19.1 | 200 |
+| 100 % | 13.4 | 15.4 | 8.7 | 13.2 | 200 |
+
+Pitch in degrees, the rest in studs. In plain words: a near miss beside a creature 20 studs away, with a hill 200 studs behind it, passes
+about 9 studs above the ground at full draw and about 22 at half draw.
+
+**Decision (proposed by the implementer, not yet confirmed by the owner)**: the default stays `true`, with the horizon rule. Remaining option after a Studio test: also limit the client's point without a
+hit to a nearer distance (a later client change). That would change only the empty view, not the far ground above. Setting
+`Bow.AimCompensation` to `false` still gives the direct shot everywhere.
+
+Tests: `tests/shared/AimCompensationCases.luau` (16 cases) and the Combat case in `BallisticsCases.luau`, which runs with the flag on and off.
+**Not verified**: everything in the engine, in particular the real camera ray, the feel of the lob, and arcs under trees and roofs.
+
+## 12. Visible arrows (B3): nearby players see the flight
+
+Implemented; evidence is Lune only, **nothing was run in Studio**. The bow stays Studio-only (section 9) and SC-03 stays open.
+Presentation only: the server has decided the hit before the message is sent, and no client answers it.
+
+**Server**
+
+- Remote `BowShot`, server to client only, no handler. `Combat.start` creates it together with the other bow remotes and only when
+  `options.bow == true`. The port asserts that all four exist exactly when the bow switch is on.
+- `Combat.onBowRelease` sends it once per accepted shot and recipient, after the ammo spend, the flight and the damage, and before
+  `CombatResult`. A refused release sends none.
+- Payload `{ path, speed }`: the simulated waypoints (at most 48; a longer path is thinned out evenly, first and last point stay) and the launch
+  speed in studs/s. It names neither the shooter nor the ammo. A path that is not finite, or a speed of 0 or less, is not sent.
+- Recipients: the shooter, and every living player whose root is within `Bow.ShotBroadcastRadius` (default 250 studs; anything but a finite
+  number of 0 or more counts as 250) of the first **or** the last point. A player near the middle of a long flight only is not told.
+- The rules are the pure module `src/shared/SurvivorCore/systems/ShotBroadcast.luau`; `Combat` collects the positions and fires.
+- Known gap: the message goes out after the damage, so a player (only possible with FriendlyFire on) who dies from this arrow receives no `BowShot`.
+
+**Client**
+
+- `src/shared/Eldoria/ShotPath.luau` (pure): `validate` checks types, finite numbers, the caps and speed > 0 and copies the payload;
+  `positionAt` gives position, direction and end for a time. The speed along the path is constant and the flight takes
+  `min(length / speed, 1.5 s)`.
+- `src/client/BowArrowView.luau`: one anchored part per shot without collision, query or touch, moved on `Heartbeat` and turned along the
+  current segment. At most 16 at once; one more takes over the part of the oldest. A part is destroyed at the end of its path and by `stop()`.
+  The frame listener exists only while something flies. A shot is ignored when the camera is more than 300 studs from every waypoint
+  (checked once, at the start).
+- `EldoriaBow.client.luau` only connects the remote to the view and starts when all four remotes exist. Nothing calls `stop()` today: the
+  script lives as long as the client.
+
+**Honest gaps**
+
+- **Placeholder visual**: a thin brown box of 2.6 studs. No arrow mesh, trail, impact effect or arrow that stays in the target, and the same for
+  bolts.
+- **The hit sound comes too early.** `EldoriaAudio` plays `arrowHit` when `CombatResult` arrives, that is at the release, before the visible arrow
+  lands. Damage is applied at the release too, so a creature reacts before the arrow arrives.
+- **1.5 s cap.** A longer flight is shown faster than it is, so that it still ends at the impact. Gravity and drag do not change the
+  shown speed.
+- The shooter sees the arrow one round trip after the release. It starts above the root (the server's origin), not at the bow.
+- Recipients are chosen once: whoever walks into range later does not see that shot.
+
+Tests: `tests/shared/BowShotCases.luau` (12) and four cases in `tests/shared/BowClientCases.luau` (the real view on fake Instances, plus source
+guards). **Not verified**: everything in the engine, in particular the look and size, replication and latency, streaming, and the frame cost.

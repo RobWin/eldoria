@@ -4,7 +4,7 @@ type: "building-block"
 title: "Survival stats and nonlethal regeneration"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-20"
+updated: "2026-12-23"
 sources: ["[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: []
 tags: ["building-block","simulation","current-architecture"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Hunger and thirst tick with session-only stats; survival consequences/root boot disabled. Eldoria regen is nonlethal, no MaxHealth mutation. No durable survival-state claim.
+Hunger and thirst tick with session-only stats; survival consequences/root boot disabled. Eldoria regen is nonlethal, no MaxHealth mutation. Health refills by itself only in the hub (PlaceConfig healthRegen); in a realm and in the sandbox only items heal (BB-052), so there hunger and thirst have no effect on health. The Roblox default Health script is removed in every place. Energy regeneration (BB-053) is unchanged. No durable survival-state claim.
 
 ## Evidence and location
 

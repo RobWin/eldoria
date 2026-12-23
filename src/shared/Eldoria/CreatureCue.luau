@@ -20,6 +20,14 @@
 	  recover  windup + STRIKE .. + RECOVER      smoothstep back to zero
 	  outside  before 0, after the recover, unknown archetype or non-finite input: exactly zero
 	Presentation only; never read by the server.
+
+	SampleArm(style, elapsed, windup, restElevation) returns the X rotation in degrees of the Motor6Ds "WeaponArm"
+	(shoulder) and "WeaponWrist" of an armed humanoid. Both joint frames have the orientation of Body, positive X
+	raises forward, and the wrist turns with the arm, so
+	  blade elevation = restElevation + shoulder + wrist   (0 = level forward, 90 = up, 180 = level backward)
+	relative to Body (the pitch of the Root cue comes on top). The strike lands at the END of the wind-up, which is
+	the moment of the damage: draw 0 .. 0.6 windup, strike .. windup, hold + STRIKE, return + RECOVER.
+	Styles: "swing", "thrust" (item weapon on the wrist) and "builtin" (part weapon fixed to the arm, wrist always 0).
 ]]
 
 export type Cue = { x: number, y: number, z: number, rx: number, ry: number, rz: number }
@@ -127,6 +135,62 @@ function CreatureCue.Sample(archetype: any, elapsed: any, windup: any, out: Cue?
 		return blend(result, profile.strike, ZERO, t / CreatureCue.Recover, smoothstep)
 	end
 	return zero(result)
+end
+
+CreatureCue.DrawFraction = 0.6 -- share of the wind-up that draws the weapon back; the rest is the strike
+
+-- shoulder: joint angle; elevation: blade elevation, nil = no wrist (it then follows from the shoulder).
+type ArmPose = { shoulder: number, elevation: number? }
+local ARM_STYLES: { [string]: { draw: ArmPose, strike: ArmPose } } = {
+	swing = {
+		draw = { shoulder = 150, elevation = 160 }, -- hand overhead, blade behind
+		strike = { shoulder = 60, elevation = 0 },
+	},
+	thrust = {
+		draw = { shoulder = -40, elevation = 0 },
+		strike = { shoulder = 70, elevation = 0 },
+	},
+	-- The part weapons rest at 105 to 110 degrees (tilted back), so only a negative angle brings them forward.
+	builtin = {
+		draw = { shoulder = 40 },
+		strike = { shoulder = -50 },
+	},
+}
+
+-- Elevation in degrees of a direction in the Body frame (front = -Z, up = +Y).
+function CreatureCue.Elevation(y: number, z: number): number
+	return math.deg(math.atan2(y, -z))
+end
+
+function CreatureCue.SampleArm(style: any, elapsed: any, windup: any, restElevation: any): (number, number)
+	local profile = if type(style) == "string" then ARM_STYLES[style] else nil
+	if not profile or not isFinite(elapsed) or not isFinite(restElevation) then
+		return 0, 0
+	end
+	if elapsed <= 0 or elapsed >= CreatureCue.Duration(windup) then
+		return 0, 0
+	end
+	local w = CreatureCue.ResolveWindup(windup)
+	local drawEnd = w * CreatureCue.DrawFraction
+	local rest: ArmPose = { shoulder = 0, elevation = restElevation }
+	local from, to, s = rest, profile.draw, 0
+	if elapsed < drawEnd then
+		s = smoothstep(elapsed / drawEnd)
+	elseif elapsed < w then
+		local t = (elapsed - drawEnd) / (w - drawEnd)
+		from, to, s = profile.draw, profile.strike, t * t -- accelerates into the hit
+	elseif elapsed < w + CreatureCue.Strike then
+		from, to = profile.strike, profile.strike
+	else
+		from, to = profile.strike, rest
+		s = smoothstep((elapsed - w - CreatureCue.Strike) / CreatureCue.Recover)
+	end
+	local shoulder = from.shoulder + (to.shoulder - from.shoulder) * s
+	if profile.strike.elevation == nil then
+		return shoulder, 0
+	end
+	local a, b = from.elevation or restElevation, to.elevation or restElevation
+	return shoulder, a + (b - a) * s - restElevation - shoulder
 end
 
 return CreatureCue

@@ -61,10 +61,24 @@ local cases: { Case } = {
 			for _, c in cells do
 				slots[c.slot] = c
 			end
-			for _, name in { "head", "chest", "legs", "feet", "hands", "offhand", "ring1", "neck" } do
+			for _, name in
+				{
+					"head",
+					"chest",
+					"legs",
+					"feet",
+					"hands",
+					"offhand",
+					"ring1",
+					"neck",
+					"weapon1",
+					"weapon2",
+					"tool",
+				}
+			do
 				expect(slots[name] ~= nil, "default slot " .. name)
 			end
-			expect(slots.ring2 == nil and #cells == 8, "no ring2 by default")
+			expect(slots.ring2 == nil and #cells == 11, "no ring2 by default")
 			expect(slots.head.col == 1 and slots.head.row == 1, "head top of the left column")
 			expect(
 				slots.chest.col == 1 and slots.hands.col == 1 and slots.hands.row > slots.chest.row,
@@ -78,10 +92,20 @@ local cases: { Case } = {
 			)
 			expect(slots.legs.row == 1 and slots.feet.row > slots.legs.row, "legs then feet")
 			expect(slots.ring1.col == 2, "ring right")
+			expect(
+				slots.weapon1.col == 1 and slots.weapon2.row == slots.weapon1.row + 1 and slots.tool.col == 2,
+				"weapons left, tool right, below the armor"
+			)
+			expect(
+				slots.weapon1.label == "Weapon 1"
+					and slots.weapon2.label == "Weapon 2"
+					and slots.tool.label == "Tool",
+				"hand labels"
+			)
 			expect(slots.head.label == "Head" and slots.ring1.label == "Ring", "labels")
 			local two = s.create({ ringSlots = 2 })
 			local c2 = V.slotLayout(two)
-			expect(#c2 == 9 and byslot(c2, "ring2") ~= nil, "ring2 with ringSlots=2")
+			expect(#c2 == 12 and byslot(c2, "ring2") ~= nil, "ring2 with ringSlots=2")
 			expect(V.slotLayout(nil) ~= nil and #V.slotLayout(nil) == 0, "nil core = empty layout")
 			expect(#V.slotLayout({ SLOT_ORDER = "x" }) == 0, "bad SLOT_ORDER = empty")
 			local fake: any = { SLOT_ORDER = { "head", "trinket", "charm", "relic", "gem", "", 5 :: any } }
@@ -113,8 +137,8 @@ local cases: { Case } = {
 			local CELL, GAP, PAD, HEADER, FOOTER, FIG_GAP = 56, 6, 10, 28, 22, 8
 			local FIG_W, FIG_H = 190, 300
 			local cores = {
-				{ core = s.core, slots = 8, left = 4, right = 4 },
-				{ core = s.create({ ringSlots = 2 }), slots = 9, left = 4, right = 5 },
+				{ core = s.core, slots = 11, left = 6, right = 5 },
+				{ core = s.create({ ringSlots = 2 }), slots = 12, left = 6, right = 6 },
 			}
 			local extra = { headerH = HEADER, footerH = FOOTER, figureGap = FIG_GAP }
 			for _, entry in cores do
@@ -188,7 +212,7 @@ local cases: { Case } = {
 					math.abs(win.figure.x + win.figure.w / 2 - win.w / 2) < 1e-9,
 					name .. ": figure centred"
 				)
-				-- Height covers the taller column (5 x 56 + 4 x 6 = 304 > the 300 figure).
+				-- Height covers the taller column (6 x 56 + 5 x 6 = 366 > the 300 figure).
 				local rows = math.max(entry.left, entry.right)
 				local tallest = rows * CELL + (rows - 1) * GAP
 				expect(win.columnH == tallest, name .. ": column height " .. win.columnH)
@@ -204,16 +228,12 @@ local cases: { Case } = {
 					name .. ": width through equipPanelWidth"
 				)
 			end
-			-- The 5-cell column (the ring2 core) is the taller one: 304 > 300 pushes the height.
-			local five =
-				L.characterWindowLayout(V.slotLayout(cores[2].core), FIG_W, FIG_H, CELL, GAP, PAD, extra)
-			expect(five.w == 338 and five.h == 374 and five.columnH == 304, "338 x 374, columns 304")
-			local four =
-				L.characterWindowLayout(V.slotLayout(cores[1].core), FIG_W, FIG_H, CELL, GAP, PAD, extra)
-			expect(
-				four.columnH == 4 * CELL + 3 * GAP and four.h == 28 + 10 + 300 + 22 + 10,
-				"8 slots: figure is taller"
-			)
+			-- The 6-cell column is taller than the figure: 366 > 300 pushes the height, with and without ring2.
+			for _, entry in cores do
+				local win =
+					L.characterWindowLayout(V.slotLayout(entry.core), FIG_W, FIG_H, CELL, GAP, PAD, extra)
+				expect(win.w == 338 and win.h == 436 and win.columnH == 366, "338 x 436, columns 366")
+			end
 		end,
 	},
 	{
@@ -251,7 +271,7 @@ local cases: { Case } = {
 		run = function(s)
 			local V = s.view
 			local empty = V.slotsView(nil, s.core, s.defs, nil)
-			expect(#empty == 8, "all slots listed")
+			expect(#empty == 11, "all slots listed")
 			for _, v in empty do
 				expect(v.empty == true and v.itemId == nil and v.disabled == nil, "empty cell " .. v.slot)
 			end
@@ -268,7 +288,7 @@ local cases: { Case } = {
 			local chest = byslot(view, "chest")
 			expect(chest.empty == false and chest.name == nil and chest.armor == nil, "unknown def tolerated")
 			expect(byslot(view, "legs").empty == true, "incomplete entry dropped")
-			expect(#V.slotsView("nope", s.core, nil, nil) == 8, "bad equipment and defs do not raise")
+			expect(#V.slotsView("nope", s.core, nil, nil) == 11, "bad equipment and defs do not raise")
 			expect(#V.slotsView(nil, nil, nil, nil) == 0, "no core = no cells")
 		end,
 	},
@@ -304,14 +324,21 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "s4a isEquippable: Armor, quantity 1, not secured",
+		name = "s4a isEquippable: armor, weapons and tools, quantity 1, not secured",
 		run = function(s)
 			local V, d = s.view, s.defs
 			expect(V.isEquippable(stackOf("a", "LeatherCap"), d), "armor is equippable")
 			expect(not V.isEquippable(stackOf("a", "LeatherCap", 1, true), d), "secured is greyed out")
 			expect(not V.isEquippable(stackOf("a", "LeatherCap", 2), d), "quantity 2")
 			expect(not V.isEquippable(stackOf("a", "Wood"), d), "material")
-			expect(not V.isEquippable(stackOf("a", "WoodenSword"), d), "tool")
+			expect(V.isEquippable(stackOf("a", "OldSword"), d), "weapon")
+			expect(V.isEquippable(stackOf("a", "StoneAxe"), d), "tool")
+			expect(not V.isEquippable(stackOf("a", "OldSword", 1, true), d), "secured weapon")
+			for itemId, def in pairs(d) do
+				if def.Type == "Tool" then
+					expect(V.isEquippable(stackOf("a", itemId), d), itemId .. " has a hand slot")
+				end
+			end
 			expect(not V.isEquippable(stackOf("a", "Nope"), d), "unknown item")
 			expect(
 				not V.isEquippable(nil, d) and not V.isEquippable({}, d) and not V.isEquippable("x", d),
@@ -584,12 +611,18 @@ local cases: { Case } = {
 			expect(has("Disconnect") and has("CharacterRemoving"), "connections dropped on character removal")
 			expect(has("CharacterAdded") and has('FindFirstChildOfClass("Tool")'), "held item hook")
 			expect(
+				has("{ Disconnect = conditionClient.onChanged(redraw) }"),
+				"onChanged returns a function: wrapped for destroy()"
+			)
+			expect(
 				has("EquipmentView.slotsView") and has("EquipmentView.slotClick"),
 				"uses slotsView and slotClick"
 			)
 			expect(
-				has("EquipmentView.armorSummary") and has("EquipmentCore.create(nil)"),
-				"armor line and core"
+				has("CharacterStats.compute")
+					and has("CharacterStats.compare")
+					and has("EquipmentCore.create(nil)"),
+				"stats lines and core"
 			)
 			local waits = 0
 			for args in string.gmatch(panel, "WaitForChild%(([^)]*)%)") do
@@ -664,6 +697,64 @@ local cases: { Case } = {
 			expect(has("equipPanel.onOwnModel(model)") and has("equipPanel.place(rootFrame)"), "panel fed")
 			expect(has("lootPanel.isOpen()") and has("syncEquip()"), "panel yields to the loot window")
 			expect(not has("Enum.UserInputType"), "Enum.UserInputType is not on the enum allowlist")
+		end,
+	},
+	{
+		name = "equip from grid: weapons and tools go through the equip command; no path draws them",
+		run = function(s)
+			local function has(path: string, needle: string): boolean
+				return string.find(s.read(path), needle, 1, true) ~= nil
+			end
+			for _, path in ipairs({
+				"src/client/EldoriaInventoryGrid.luau",
+				"src/client/EldoriaClient.client.luau",
+				"src/server/EldoriaHotbar.server.luau",
+			}) do
+				for _, gone in ipairs({ "onEquipTool", "isHoldable", "EquipItem", "AssignSlot" }) do
+					expect(not has(path, gone), path .. " still has " .. gone)
+				end
+			end
+			expect(has("src/client/EldoriaInventoryGrid.luau", "EquipmentView.equipCmd"), "equip command")
+		end,
+	},
+	{
+		name = "use: isUsable is true for Consumables only",
+		run = function(s)
+			local V = s.view
+			for _, itemId in ipairs({ "Bandage", "HealingSalve", "MoonSalve", "Bread", "WaterFlask" }) do
+				expect(V.isUsable(itemId, s.defs), itemId .. " is usable")
+			end
+			for _, itemId in ipairs({ "OldSword", "StoneAxe", "Wood", "NoSuchItem" }) do
+				expect(not V.isUsable(itemId, s.defs), itemId .. " is not usable")
+			end
+			for itemId, def in pairs(s.defs) do
+				expect(V.isUsable(itemId, s.defs) == (def.Type == "Consumable"), itemId)
+			end
+			expect(not V.isUsable(nil, s.defs) and not V.isUsable("Bandage", nil), "bad input")
+		end,
+	},
+	{
+		name = "use wiring guard: right-click, Use button, onUse fires UseItemRequest, own grid only",
+		run = function(s)
+			local function has(path: string, needle: string): boolean
+				return string.find(s.read(path), needle, 1, true) ~= nil
+			end
+			local grid = "src/client/EldoriaInventoryGrid.luau"
+			expect(has(grid, "EquipmentView.isUsable(stack.itemId, ItemDefs)"), "usable check")
+			expect(has(grid, "onUse(stack.itemId)"), "right-click")
+			expect(has(grid, 'makeButton("Use"') and has(grid, "onUse(sel.itemId)"), "Use button")
+			expect(has(grid, "right-click or Use"), "hint")
+			local client = s.read("src/client/EldoriaClient.client.luau")
+			expect(
+				string.find(
+					client,
+					"onUse = function%(itemId%)%s+Remotes%.UseItemRequest:FireServer%(itemId%)"
+				) ~= nil,
+				"client callback"
+			)
+			for _, panel in ipairs({ "EldoriaLootPanel", "EldoriaEquipmentPanel" }) do
+				expect(not has("src/client/" .. panel .. ".luau", "onUse"), panel .. " cannot use items")
+			end
 		end,
 	},
 	{

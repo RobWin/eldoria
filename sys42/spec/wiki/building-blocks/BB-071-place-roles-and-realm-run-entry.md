@@ -1,0 +1,36 @@
+---
+id: BB-071
+type: building-block
+title: Place roles and realm run entry
+status: draft
+created: 2026-12-22
+updated: 2026-12-23
+sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
+related: ["[[BB-031-expedition-and-settlement-progression]]", "[[BB-015-loot-chests-and-resource-pickups]]", "[[BB-072-stash-transit-between-places]]"]
+tags: ["building-block","extraction","current-architecture"]
+parent: "[[BB-003-roblox-server-gameplay]]"
+drivers: ["[[FR-101-expedition-and-extraction-loop]]", "[[FR-103-expedition-loot-state-and-extraction-resolution]]"]
+decisions: ["[[DR-003-validate-commands-at-the-authoritative-server-boundary]]"]
+uses: ["[[BB-005-studio-owned-world-and-runtime-objects]]", "[[BB-062-player-profile-load-gate]]"]
+location: "src/shared/Eldoria/PlaceConfig.luau; src/server/RealmRules.luau; src/server/RealmEntry.luau; src/server/RealmWorld.luau; src/server/GroundProbe.luau; src/server/RealmExit.luau; src/server/ExpeditionWorld.luau; src/server/RealmPlan.luau; src/server/RealmLayout.luau; src/server/RealmEnemies.luau; src/server/CampDirector.luau; src/shared/Eldoria/ExpeditionNav.luau; src/client/EldoriaRealmExit.client.luau; src/client/EldoriaExpedition.client.luau; tools/studio/realm-layout-bake.luau; tests/shared/RealmPlanCases.luau; tests/shared/RealmLayoutCases.luau; tests/shared/CampDirectorCases.luau; tests/shared/ExpeditionNavCases.luau; tests/shared/PlaceConfigCases.luau; tests/shared/RealmRulesCases.luau; tests/shared/RealmEntryCases.luau; tests/shared/RealmExitCases.luau"
+state: current
+superseded-by:
+---
+
+# Place roles and realm run entry
+
+## Purpose / Responsibility
+
+`PlaceConfig` (pure) maps the place id and universe id to a role, hub, realm or sandbox, and says which systems that role boots. Unknown places are the sandbox. In a realm place the server computes a run layout once (starts, loot camps with bosses, extraction points; authored markers win), puts every new character on terrain at a random start (without one, near a random SpawnZone marker) and starts the gated extraction run once the player's load state is Ready. Without a usable marker the character is lifted to the terrain at its own position and no run starts. Extraction prompts exist at the extraction points of the layout (authored free ExtractionPoint markers and computed points). Camp enemies exist only while a player is near. During a run the HUD shows the nearest extraction point, or the one the player's map waypoint sits on. Worn equipment is extracted with the loot, and after a finished run the inventory takes nothing new until the teleport. A player can abort the run through a channel that damage ends, or go home when no run is active. The target expedition domain stays [[BB-031-expedition-and-settlement-progression]].
+
+## Interfaces
+
+Offers `PlaceConfig.role`, `boot`, `realmOf`, `gateDestination` and `runSliceEnabled`; the server scripts and the expedition and settlement clients read them at start. `RealmRules` (pure) chooses spawn points and samples; `RealmEntry` (injected ports) owns the order hold, stream, place, wait for load, start; `RealmWorld` reads the Studio markers and moves characters; `GroundProbe` holds the downward raycasts shared with the loot chests. `RealmPlan` (pure) computes the layout and `RealmLayout` reads the markers and memoises it for the run controller, the loot chests and the enemies. `RealmEnemies` (no services) says who stands in a camp, which player positions count and whether a camp body may be destroyed; `CampDirector` (injected ports) spawns and removes them. The player attribute `ExpeditionExtractPoints` carries the extraction points; `ExpeditionNav` (pure) picks the shown one and its arrow; the client-only attribute `EldoriaNavWaypoint` hands the map waypoint to the HUD. `tools/studio/realm-layout-bake.luau` writes the layout into a place as markers. `RealmExit` (pure) handles the one client intent, `start` or `cancel`, of the RemoteEvent `RealmExitRequest`; the abort rules are in the run controller. `ExpeditionWorld` composes them with the run controller.
+
+## Quality / Performance
+
+A respawn, death or leave during a yield abandons the old attempt and frees the held character. Spawn attempts and chest placement are bounded. At most 2 camps spawn per 1 s step. All distances and counts are placeholders. Lune tests cover the pure modules with fakes and pin the wiring as source text. Nothing was executed in Studio.
+
+## Open issues
+
+The abort lock covers damage taken, not damage dealt. The way to a realm and back is [[BB-072-stash-transit-between-places]]. Extracted loot stays in server memory until the return and is lost on leave. Extraction points are on the 2D map of the Humans realm ([[BB-002-roblox-client-presentation]]). The layout was never computed on a real realm terrain.

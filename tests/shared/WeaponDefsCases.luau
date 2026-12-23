@@ -1,17 +1,40 @@
 --!strict
 -- Tests for src/shared/Eldoria/WeaponDefs.luau (hammer, spear, dagger, sword, axe rows) and their ItemData merge.
 -- subject = { defs, registry (DefinitionRegistry), items (ItemData), adapter (SurvivorCoreAdapter), grips
--- (WeaponGrips), animations (MeleeAnimations), poses (MeleePoseData), visual (CodeWeaponVisual) }.
--- All weapon stats are placeholders; these tests pin the data shape and the interim wiring, not balance.
+-- (WeaponGrips), stats (WeaponStats), animations (MeleeAnimations), poses (MeleePoseData), visual (CodeWeaponVisual) }.
+-- All weapon stats are placeholders; these tests pin the data shape and the wiring, not balance.
 type Case = { name: string, run: (any) -> () }
 
-local TWO_HANDED: { [string]: boolean } =
-	{ HammerDwarfGreathammer = true, HammerOrcMaul = true, HammerUndeadGravemaul = true, SpearHalberd = true }
+local TWO_HANDED: { [string]: boolean } = {
+	HammerDwarfGreathammer = true,
+	HammerOrcMaul = true,
+	HammerUndeadGravemaul = true,
+	SpearHalberd = true,
+	SwordOrcSlab = true,
+	AxeOrcWar = true,
+	AxeDwarfBearded = true,
+}
 local QUALITY: { [string]: number } =
 	{ human = 1.0, elf = 0.95, dwarf = 1.10, orc = 1.10, goblin = 0.85, bandit = 0.90, undead = 1.00 }
 -- Design 7.3 target DPS ratio vs the sword baseline 16 / 0.6.
 local CLASS_DPS: { [string]: number } =
 	{ dagger = 1.10, spear = 0.90, hammer = 1.00, sword = 1.00, axe = 1.00 }
+
+-- Uploaded meshes: id and the raw loaded MeshPart.Size read in Studio.
+local UPLOADED: { [string]: { mesh: string, raw: { number } } } = {
+	DaggerGoblin = { mesh = "96535246178157", raw = { 2.148, 4.74, 39 } },
+	HammerGoblinClubhammer = { mesh = "84173325393176", raw = { 19.073, 12.6, 70 } },
+	DaggerBandit = { mesh = "113444349209013", raw = { 2.498, 6.8, 61.6 } },
+	SpearBandit = { mesh = "130059234091322", raw = { 5.026, 10.5, 134.4 } },
+	SwordUndeadGrave = { mesh = "128180145116130", raw = { 4.708, 30, 112 } },
+	HammerBanditMace = { mesh = "76557391247461", raw = { 13.2, 12.135, 84 } },
+	SpearGoblin = { mesh = "109352758757285", raw = { 7.115, 11.779, 134.4 } },
+	HammerUndeadGravemaul = { mesh = "117655431926824", raw = { 12.095, 23.644, 92.4 } },
+}
+local function uploadedMeshId(id: string): string?
+	local upload = UPLOADED[id]
+	return if upload then "rbxassetid://" .. upload.mesh else nil
+end
 
 local function check(condition: any, message: string)
 	if not condition then
@@ -35,7 +58,7 @@ end
 
 local cases: { Case } = {
 	{
-		name = "weapondefs registry loads all 46 rows with zero problems",
+		name = "weapondefs registry loads all 52 rows with zero problems",
 		run = function(s)
 			local registry = newRegistry(s)
 			local ok, problems = registry:load({ schemaVersion = 1, definitions = s.defs.rows })
@@ -44,14 +67,14 @@ local cases: { Case } = {
 				table.insert(text, tostring(p.id) .. "." .. tostring(p.field) .. ": " .. p.message)
 			end
 			check(ok and #problems == 0, "problems: " .. table.concat(text, "; "))
-			check(#registry:all() == 46, "46 definitions")
+			check(#registry:all() == 52, "52 definitions")
 		end,
 	},
 	{
 		name = "weapondefs counts, ids, names and assetKeys are unique and valid",
 		run = function(s)
 			local rows = s.defs.rows
-			check(#rows == 46, "46 rows")
+			check(#rows == 52, "52 rows")
 			local perType: { [string]: number } = {}
 			local ids: { [string]: boolean } = {}
 			local names: { [string]: boolean } = {}
@@ -71,7 +94,7 @@ local cases: { Case } = {
 				check(row.weaponType ~= "bow" and row.weaponType ~= "crossbow", "no bows in this table")
 			end
 			check(perType.hammer == 8 and perType.spear == 8 and perType.dagger == 22, "8/8/22")
-			check(perType.sword == 6 and perType.axe == 2, "6 swords, 2 axes")
+			check(perType.sword == 10 and perType.axe == 4, "10 swords, 4 axes")
 			for i = 2, #rows do
 				check(rows[i - 1].id < rows[i].id, "rows sorted by id at " .. rows[i].id)
 			end
@@ -106,7 +129,7 @@ local cases: { Case } = {
 				check(row.damageMin <= row.damageMax, "damageMin <= damageMax " .. row.id)
 				check(row.damage > 0 and row.damageMin > 0, "positive damage " .. row.id)
 				check(row.statsStatus == "placeholder-playtest-pending", "statsStatus " .. row.id)
-				check(row.meshId == nil, "no mesh is uploaded: " .. row.id)
+				check(row.meshId == uploadedMeshId(row.id), "meshId " .. row.id)
 				check(QUALITY[row.people] ~= nil, "people " .. row.id)
 				local m = row.meshSizeStuds
 				check(isFinite(m.x) and isFinite(m.y) and isFinite(m.z), "meshSizeStuds " .. row.id)
@@ -130,7 +153,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapondefs ItemData has every row with the interim damage and a footprint that fits the 10x6 grid",
+		name = "weapondefs ItemData has every row with the class-scaled damage and a footprint that fits the 10x6 grid",
 		run = function(s)
 			local seenNames: { [string]: string } = {}
 			for id, def in pairs(s.items.Items) do
@@ -141,7 +164,7 @@ local cases: { Case } = {
 			for _, row in ipairs(s.defs.rows) do
 				local def = s.items.Items[row.id]
 				check(def ~= nil, "ItemData missing " .. row.id)
-				check(def.Damage == row.damage, "Damage " .. row.id)
+				check(def.Damage == s.stats.meleeDamage(row), "Damage " .. row.id)
 				check(def.Type == "Tool", "Type " .. row.id)
 				check(def.weaponType == row.weaponType, "weaponType " .. row.id)
 				check(def.Name == row.name, "Name " .. row.id)
@@ -163,6 +186,12 @@ local cases: { Case } = {
 			check(maul.width == 2 and maul.height == 4, "two-handed hammer 2x4")
 			local mace = s.defs.placementFor(s.defs.byId.HammerBanditMace)
 			check(mace.width == 2 and mace.height == 3, "one-handed hammer 2x3")
+			for _, id in ipairs({ "AxeOrcWar", "AxeDwarfBearded", "SwordOrcSlab" }) do
+				local place = s.defs.placementFor(s.defs.byId[id])
+				check(place.width == 2 and place.height == 4, "two-handed axe and O01 2x4 " .. id)
+			end
+			local hatchet = s.defs.placementFor(s.defs.byId.AxeHumanHatchet)
+			check(hatchet.width == 2 and hatchet.height == 3, "one-handed axe 2x3")
 			local dagger = s.defs.placementFor(s.defs.byId.DaggerHuman)
 			check(dagger.width == 1 and dagger.height == 2, "dagger 1x2")
 			local spear = s.defs.placementFor(s.defs.byId.SpearHuman)
@@ -170,7 +199,7 @@ local cases: { Case } = {
 			for _, row in ipairs(s.defs.rows) do -- owner numbers, even for the short ones
 				local like = if row.weaponType == "sword"
 					then s.items.Items.IronSword
-					elseif row.weaponType == "axe" then s.items.Items.StoneAxe
+					elseif row.weaponType == "axe" and row.hands == 1 then s.items.Items.StoneAxe
 					else nil
 				if like then
 					local place = s.defs.placementFor(row)
@@ -180,17 +209,15 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapondefs adapter maps every row to melee with the interim damage, range 9 and cooldown 0.6",
+		name = "weapondefs adapter maps every row to melee with its own damage, reach and cooldown",
 		run = function(s)
-			-- Per-weapon cooldown and reach (row.cooldown, row.reach) are deliberately NOT applied yet: the server
-			-- still uses the flat Adapter.MELEE_RANGE 9 and MELEE_COOLDOWN 0.6 for every tool.
 			for _, row in ipairs(s.defs.rows) do
 				local fields, reason = s.adapter.weaponFields(s.items.Items[row.id], s.items.Items)
 				check(fields ~= nil, "weaponFields " .. row.id .. " " .. tostring(reason))
 				check(fields.weaponKind == "melee", "melee " .. row.id)
-				check(fields.weaponDamage == row.damage, "weaponDamage " .. row.id)
-				check(fields.weaponRange == 9, "range " .. row.id)
-				check(fields.weaponCooldown == 0.6, "cooldown " .. row.id)
+				check(fields.weaponDamage == s.stats.meleeDamage(row), "weaponDamage " .. row.id)
+				check(fields.weaponRange == row.reach, "range " .. row.id)
+				check(fields.weaponCooldown == row.cooldown, "cooldown " .. row.id)
 			end
 		end,
 	},
@@ -208,10 +235,30 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "weapondefs uploaded rows accept the raw mesh size measured in Studio",
+		run = function(s)
+			local count = 0
+			for id, upload in pairs(UPLOADED) do
+				local entry = s.defs.codeMeshEntry(s.defs.byId[id])
+				check(entry ~= nil, "entry " .. id)
+				check(s.visual.validateEntry(entry) == nil, "validateEntry " .. id)
+				local raw = { X = upload.raw[1], Y = upload.raw[2], Z = upload.raw[3] }
+				check(s.visual.meshSizeMatches(raw, entry), "measured raw size " .. id)
+				count += 1
+			end
+			check(count == 8, "8 uploaded rows")
+		end,
+	},
+	{
 		name = "weapondefs codeMeshEntry is nil without a mesh and valid with one, accepting stud or raw size",
 		run = function(s)
 			for _, row in ipairs(s.defs.rows) do
-				check(s.defs.codeMeshEntry(row) == nil, "no entry while meshId is nil: " .. row.id)
+				local entry = s.defs.codeMeshEntry(row)
+				if UPLOADED[row.id] then
+					check(entry ~= nil and entry.meshId == uploadedMeshId(row.id), "entry for " .. row.id)
+				else
+					check(entry == nil, "no entry while meshId is nil: " .. row.id)
+				end
 			end
 			local synthetic: any = table.clone(s.defs.byId.SpearHalberd)
 			synthetic.meshId = "rbxassetid://123"
@@ -235,7 +282,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapondefs v3 rows: grip offsets from the model specs, off-axis gripPosY only on the two axes",
+		name = "weapondefs v3 rows: grip offsets from the model specs, off-axis gripPosY only on the axes",
 		run = function(s)
 			local specs: { [string]: { number } } = { -- gripOffsetPredictedRenderedStuds z, y
 				SwordHumanArming = { 1.571, 0 },
@@ -248,6 +295,12 @@ local cases: { Case } = {
 				DaggerHumanRondel = { 0.668, 0 },
 				AxeHumanHatchet = { 1.0, 0.174 },
 				AxeOrcCleaver = { 1.479, -0.173 },
+				AxeOrcWar = { 1.55, 0.113 },
+				AxeDwarfBearded = { 1.45, 0.319 },
+				SwordOrcSlab = { 1.196, 0 },
+				SwordGoblinScrap = { 1.05, 0 },
+				SwordGoblinRusty = { 0.893, 0 },
+				SwordUndeadGrave = { 1.436, 0 },
 			}
 			for id, want in pairs(specs) do
 				local row: any = table.clone(s.defs.byId[id])

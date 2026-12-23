@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-charred-roots",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "109276936776361",
+      "state": "current"
+    }
+  ]
+}

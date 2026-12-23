@@ -1,0 +1,56 @@
+{
+  "kit": "greenvale-kit",
+  "version": 1,
+  "source": "assets/source/eldoria-greenvale-kit.blend",
+  "generator": "tools/gen/greenvale.py",
+  "validator": "tools/gen/validate_kit.py",
+  "libraryCollection": "Eldoria | Umweltbibliothek",
+  "rootPrefix": "ROOT | ",
+  "units": "1 Blender unit = 1 m, Z up, front -Y; module 16 studs = 4.48 m",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural (generated from code by tools/gen/greenvale.py; concept boards used as style reference only, nothing copied or embedded)",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "idRanges": {
+    "ENV-100..": "Greenvale kit (this file: ENV-101..110)"
+  },
+  "idRangeOwner": "greenvale",
+  "budgets": {
+    "module": [
+      100,
+      1500
+    ],
+    "hero": [
+      100,
+      3000
+    ],
+    "gear": [
+      0,
+      1500
+    ]
+  },
+  "assets": [
+    {
+      "id": "ENV-101",
+      "kind": "ENV",
+      "name": "Greenvale hedge segment",
+      "category": "environment",
+      "status": "new-greenvale-kit",
+      "owner": "tools/gen/greenvale.py (Greenvale kit)",
+      "idRangeOwner": "greenvale",
+      "provenance": "procedural",
+      "seed": "common.asset_rng('ENV-101')",
+      "budgetClass": "module",
+      "origin": "ground",
+      "maxTriangles": 1500,
+      "triangles": 980,
+      "materials": 6,
+      "dimensions": [
+        4.48,
+        1.427,
+        1.753
+      ],
+      "notes": "Clipped hedge on a low stone base; 1 module along X, flat ends.",
+      "xyTol": 0.3
+    }
+  ]
+}

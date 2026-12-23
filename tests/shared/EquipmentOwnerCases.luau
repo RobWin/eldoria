@@ -256,8 +256,8 @@ local cases: { Case } = {
 			rejects(a, b, "bad_request", "long id")
 			a, b = eq.equip(p, "nope")
 			rejects(a, b, "not_found", "unknown id")
-			a, b = eq.equip(p, sword)
-			rejects(a, b, "not_allowed", "Tool is not armor")
+			a, b = eq.equip(p, sword, "tool")
+			rejects(a, b, "not_allowed", "a weapon is no tool")
 			a, b = eq.equip(p, cap, "chest")
 			rejects(a, b, "not_allowed", "wrong slot")
 			a, b = eq.equip(p, cap, "tail")
@@ -293,6 +293,59 @@ local cases: { Case } = {
 			e.check("dead")
 			expect(e.slot("feet") == boots and e.slot("head") == nil, "state unchanged")
 			expect(e.gate.stackOf(p, cap) ~= nil, "cap still in the grid")
+		end,
+	},
+	{
+		name = "equipArrived: works without a living character, only while loaded and only into an empty slot",
+		run = function(s)
+			local e = env(s)
+			local p, eq, world = e.p, e.eq, e.world
+			local cap = e.add("LeatherCap")
+			world.alive = false
+			world.loaded = false
+			local a, b = eq.equipArrived(p, cap, "head")
+			expect(a == false and b == "unavailable", "not loaded, got " .. tostring(b))
+			world.loaded = true
+			expect(eq.equip(p, cap, "head") == false, "the player command still needs a living character")
+			a, b = eq.equipArrived(p, cap, nil)
+			expect(a == false and b == "bad_request", "a slot is required, got " .. tostring(b))
+			a, b = eq.equipArrived(p, cap, "chest")
+			expect(a == false and b == "not_allowed", "wrong slot, got " .. tostring(b))
+			e.check("refusals")
+			expect(eq.equipArrived(p, cap, "head") == true and e.slot("head") == cap, "worn")
+			e.check("equipped")
+			local helm = e.add("IronHelm")
+			a, b = eq.equipArrived(p, helm, "head")
+			expect(a == false and b == "not_allowed", "occupied, got " .. tostring(b))
+			expect(e.slot("head") == cap and e.gate.stackOf(p, helm) ~= nil, "nothing is displaced")
+			world.held = "ElderStaff"
+			local shield = e.add("WoodenShield")
+			expect(eq.equipArrived(p, shield, "offhand") == false, "the two-handed rule holds")
+			expect(e.gate.stackOf(p, shield) ~= nil, "the shield stays in the backpack")
+			e.check("end")
+		end,
+	},
+	{
+		name = "equipArrived: a starter piece makes room and goes into the grid; reconcileReplace can keep slots",
+		run = function(s)
+			local e = env(s)
+			local p, eq = e.p, e.eq
+			local sword, dagger = e.add("OldSword"), e.add("DaggerBanditBoot")
+			expect(eq.equip(p, sword, "weapon1") == true, "starter worn")
+			local ok, code = eq.equipArrived(p, dagger, "weapon1")
+			expect(ok == false and code == "not_allowed", "no starter: nothing is displaced")
+			e.world.starters.OldSword = true
+			expect(eq.equipArrived(p, dagger, "weapon1") == true and e.slot("weapon1") == dagger, "swapped")
+			expect(e.gate.stackOf(p, sword) ~= nil, "same id in the grid")
+			e.check("swap")
+			expect(eq.equip(p, sword, "weapon2") == true, "second slot")
+			local out = eq.reconcileReplace(p, { weapon2 = true })
+			expect(#out == 1 and out[1].instanceId == dagger, "only the other one leaves")
+			expect(e.slot("weapon2") == sword and e.slot("weapon1") == nil, "kept")
+			local changes = e.changes.n
+			expect(#eq.reconcileReplace(p, { weapon2 = true }) == 0 and e.changes.n == changes, "no change")
+			expect(eq.unequip(p, "weapon2") == true and e.gate.stackOf(p, sword) ~= nil, "still one item")
+			e.check("end")
 		end,
 	},
 	{
@@ -901,10 +954,10 @@ local cases: { Case } = {
 				expect(i ~= nil, "missing: " .. needle)
 				return i :: number
 			end
-			local check = at(hotbar, "Port.weaponAllowed(player, itemId)")
+			local check = at(hotbar, "Port.weaponAllowed(player, piece.itemId)")
 			expect(check < at(hotbar, "equipTool:Fire("), "check before equipTool:Fire")
 			expect(check < at(hotbar, "humanoid:EquipTool("), "check before humanoid:EquipTool")
-			expect(string.find(hotbar, "return false", check, true) ~= nil, "refusal returns false")
+			expect(string.find(hotbar, "return\n", check, true) ~= nil, "refusal returns")
 			expect(string.find(hotbar, "Two-handed weapon", 1, true), "refusal notifies")
 			local guard = at(server, "character.ChildAdded:Connect(")
 			local deferAt = at(server, "task.defer(function()")

@@ -20,7 +20,7 @@ end
 -- grid = EldoriaInventoryGrid.buildFrame (cell from UiLayout.cellSizeFor), equipment = EldoriaEquipmentPanel
 -- (size DERIVED from UiLayout.characterWindowLayout over the real EquipmentView cells, the panel's numbers
 -- below), loot = EldoriaLootPanel.buildFrame.
-local EQUIP_EXTRA = { headerH = 28, footerH = 22, figureGap = 8 } -- TITLE_H, ARMOR_H, FIGURE_GAP of the panel
+local EQUIP_EXTRA = { headerH = 28, footerH = 80, figureGap = 8 } -- TITLE_H, ARMOR_H, FIGURE_GAP of the panel
 local function equipWindow(s: any, ringTwo: boolean?): any
 	local core = if ringTwo then s.create({ ringSlots = 2 }) else s.core
 	return s.layout.characterWindowLayout(s.view.slotLayout(core), 190, 300, 56, 6, 10, EQUIP_EXTRA)

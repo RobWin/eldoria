@@ -6,13 +6,14 @@
 --
 -- ExpeditionRun stays the only run-state owner; this controller holds one run per player and the
 -- timers around it. Rules:
---   * start only with the flag on, a loaded and alive player, no worn equipment, no active run and
---     an inventory that holds nothing but the starter kit (deathDrop(...).totalDropped == 0). There
---     is no loadout snapshot (Q2); everything held at extraction counts as run loot.
+--   * start only with the flag on, a loaded and alive player and no active run. Without CARRY_GEAR (the
+--     sandbox) also no worn equipment and an inventory that holds nothing but the starter kit. A realm
+--     sets CARRY_GEAR: gear is taken along. Everything held beyond the starter kit and everything worn at
+--     extraction goes out.
 --   * extraction is a channel (bounded range checks every RANGE_CHECK_INTERVAL_SECONDS, only while
 --     channelling) followed by ONE non-yielding step: re-check, beginExtract, addRunLoot per
---     deathDrop entry, completeExtract through the stash grantor. The run stays Deployed while
---     channelling.
+--     deathDrop entry and worn piece, completeExtract through the stash grantor. The run stays Deployed
+--     while channelling.
 --   * a grantor "rejected" freezes the payload permanently, so the run is discarded and the items
 --     stay in the inventory; the player may start a fresh run once the inventory is clean again.
 --   * death: only ExpeditionRun.markDead is called here. The existing death hook stays the sole
@@ -20,6 +21,10 @@
 --   * timeout: the 60-minute clock is executed through the injected `kill` port so that the one
 --     existing death path runs. A run with a pending grant is left alone (retried on the next
 --     extract request).
+--   * abort (realm only): a channel of ABORT_CHANNEL_SECONDS that damage, death, a cancel or a leave
+--     ends. It is refused while extracting, with a grant pending or shortly after damage, and it
+--     blocks extraction. The commit is ONE non-yielding step: re-check, mark the run Dead, discard it.
+--     Nothing reaches the stash; the caller destroys what is still carried.
 --   * leaving: timers are cancelled and the run and the stash entry are dropped (memory only).
 -- Results are described as "test stash" only; nothing here is saved, durable or exactly-once.
 --
@@ -34,7 +39,8 @@
 --   ports = {
 --     projection(player) -> { [itemId] = count },
 --     isLoaded(player) -> boolean, isAlive(player) -> boolean,
---     wornCount(player) -> number,    -- worn equipment is absent from the projection
+--     wornCount(player) -> number,    -- worn equipment is absent from the projection (sandbox start)
+--     wornItems(player) -> { [slot] = itemId } or nil when unknown (then nothing is extracted)
 --     inRange(player) -> boolean,     -- at the extraction zone
 --     kill(player) -> (),             -- must throw when it cannot kill (only a throw is retried)
 --     notify(player, kind, data) -> (),
@@ -42,10 +48,19 @@
 -- }
 
 export type Result = { ok: boolean, code: string? }
-export type Info = { state: string, endsAt: number?, channelEndsAt: number? }
+export type Info = {
+	runId: string,
+	state: string,
+	endsAt: number?,
+	channelEndsAt: number?,
+	abortEndsAt: number?,
+}
 export type Controller = {
 	start: (self: Controller, player: any) -> Result,
 	requestExtract: (self: Controller, player: any) -> Result,
+	requestAbort: (self: Controller, player: any) -> Result,
+	cancelAbort: (self: Controller, player: any) -> (),
+	noteDamage: (self: Controller, player: any) -> (),
 	markDead: (self: Controller, player: any) -> Result,
 	onLeave: (self: Controller, player: any) -> (),
 	info: (self: Controller, player: any) -> Info?,
@@ -61,6 +76,8 @@ type PlayerRun = {
 	cancelTick: (() -> ())?,
 	channel: number?,
 	channelEndsAt: number?,
+	cancelAbortTimer: (() -> ())?,
+	abortEndsAt: number?, -- set = an abort channel is running
 }
 
 local RunController = {}
@@ -74,11 +91,21 @@ local OK: Result = { ok = true, code = nil }
 function RunController.new(deps: any): Controller
 	local runs: { [any]: PlayerRun } = {}
 	local lastRequest: { [any]: number } = {}
+	local lastDamage: { [any]: number } = {}
 	local channelCounter = 0
 	local ports = deps.ports
 	local config = deps.config
 
+	local function clearAbort(pr: PlayerRun)
+		if pr.cancelAbortTimer then
+			pr.cancelAbortTimer()
+			pr.cancelAbortTimer = nil
+		end
+		pr.abortEndsAt = nil
+	end
+
 	local function cancelTimers(pr: PlayerRun)
+		clearAbort(pr)
 		if pr.cancelTimeout then
 			pr.cancelTimeout()
 			pr.cancelTimeout = nil
@@ -162,7 +189,16 @@ function RunController.new(deps: any): Controller
 			return refusal("illegal_state")
 		end
 		local plan = deps.deathDrop(ports.projection(player))
-		if plan.totalDropped <= 0 then
+		local worn = ports.wornItems(player)
+		if worn == nil then
+			notify(player, "extract_cancelled", { reason = "error" })
+			return refusal("worn_unknown")
+		end
+		local drop = table.clone(plan.drop)
+		for _, itemId in pairs(worn) do
+			drop[itemId] = (drop[itemId] or 0) + 1
+		end
+		if next(drop) == nil then
 			notify(player, "extract_cancelled", { reason = "nothing_to_extract" })
 			return refusal("nothing_to_extract")
 		end
@@ -170,7 +206,7 @@ function RunController.new(deps: any): Controller
 		if not began.ok then
 			return refusal("illegal_state")
 		end
-		for _, entry in ipairs(sortedDrop(plan.drop)) do
+		for _, entry in ipairs(sortedDrop(drop)) do
 			local added = run:addRunLoot(deps.newId(), entry.itemId, entry.qty)
 			if not added.ok then
 				discard(player)
@@ -254,6 +290,34 @@ function RunController.new(deps: any): Controller
 		end)
 	end
 
+	local function endAbort(player: any, reason: string)
+		local pr = runs[player]
+		if pr ~= nil and pr.abortEndsAt ~= nil then
+			clearAbort(pr)
+			notify(player, "abort_cancelled", { reason = reason })
+		end
+	end
+
+	-- The ONE abort step. No yields between the checks and the discard.
+	local function finishAbort(player: any, pr: PlayerRun)
+		if runs[player] ~= pr or pr.abortEndsAt == nil then
+			return
+		end
+		pr.cancelAbortTimer = nil
+		local okProbe, alive = pcall(ports.isAlive, player)
+		if okProbe and not alive then
+			endAbort(player, "dead")
+			return
+		end
+		local mayEnd = okProbe and not pr.expired and not pr.run:isGrantPending()
+		if not mayEnd or not pr.run:markDead(deps.newId()).ok then
+			endAbort(player, "error")
+			return
+		end
+		discard(player)
+		notify(player, "aborted", nil)
+	end
+
 	local self: Controller = {} :: any
 
 	function self.start(_: Controller, player: any): Result
@@ -272,11 +336,13 @@ function RunController.new(deps: any): Controller
 		if not ports.isAlive(player) then
 			return refusal("dead")
 		end
-		if ports.wornCount(player) > 0 then
-			return refusal("worn_equipment")
-		end
-		if deps.deathDrop(ports.projection(player)).totalDropped > 0 then
-			return refusal("not_empty")
+		if config.CARRY_GEAR ~= true then
+			if ports.wornCount(player) > 0 then
+				return refusal("worn_equipment")
+			end
+			if deps.deathDrop(ports.projection(player)).totalDropped > 0 then
+				return refusal("not_empty")
+			end
 		end
 		local runId = deps.newId()
 		local run = deps.ExpeditionRun.new(runId, player)
@@ -292,8 +358,11 @@ function RunController.new(deps: any): Controller
 			cancelTick = nil,
 			channel = nil,
 			channelEndsAt = nil,
+			cancelAbortTimer = nil,
+			abortEndsAt = nil,
 		}
 		runs[player] = pr
+		lastDamage[player] = nil
 		pr.cancelTimeout = deps.delay(config.RUN_TIMEOUT_SECONDS, function()
 			fireTimeout(player, pr)
 		end)
@@ -311,6 +380,9 @@ function RunController.new(deps: any): Controller
 		local pr = runs[player]
 		if pr == nil then
 			return refusal("no_run")
+		end
+		if pr.abortEndsAt ~= nil then
+			return refusal("aborting")
 		end
 		if pr.run:isGrantPending() then
 			return finishExtract(player, pr)
@@ -336,6 +408,52 @@ function RunController.new(deps: any): Controller
 		notify(player, "extract_started", { channelEndsAt = pr.channelEndsAt })
 		scheduleTick(player, pr, channelCounter)
 		return OK
+	end
+
+	-- Repeating the request while the channel runs changes nothing. The caller limits the rate.
+	function self.requestAbort(_: Controller, player: any): Result
+		local pr = runs[player]
+		if pr == nil then
+			return refusal("no_run")
+		end
+		if pr.abortEndsAt ~= nil then
+			return OK
+		end
+		if pr.run:isGrantPending() then
+			return refusal("grant_pending")
+		end
+		if pr.expired then
+			return refusal("expired")
+		end
+		if pr.channel ~= nil then
+			return refusal("channelling")
+		end
+		if not ports.isAlive(player) then
+			return refusal("dead")
+		end
+		local now = deps.now()
+		local damagedAt = lastDamage[player]
+		if damagedAt ~= nil and now - damagedAt < config.ABORT_DAMAGE_LOCK_SECONDS then
+			return refusal("in_combat")
+		end
+		pr.abortEndsAt = now + config.ABORT_CHANNEL_SECONDS
+		pr.cancelAbortTimer = deps.delay(config.ABORT_CHANNEL_SECONDS, function()
+			finishAbort(player, pr)
+		end)
+		notify(player, "abort_started", { abortEndsAt = pr.abortEndsAt })
+		return OK
+	end
+
+	function self.cancelAbort(_: Controller, player: any)
+		endAbort(player, "cancelled")
+	end
+
+	-- Health of the player's character went down.
+	function self.noteDamage(_: Controller, player: any)
+		if runs[player] ~= nil then
+			lastDamage[player] = deps.now()
+			endAbort(player, "damage")
+		end
 	end
 
 	function self.markDead(_: Controller, player: any): Result
@@ -364,6 +482,7 @@ function RunController.new(deps: any): Controller
 		discard(player)
 		deps.stash:dropOwner(player)
 		lastRequest[player] = nil
+		lastDamage[player] = nil
 	end
 
 	function self.info(_: Controller, player: any): Info?
@@ -371,7 +490,13 @@ function RunController.new(deps: any): Controller
 		if pr == nil then
 			return nil
 		end
-		return { state = pr.run:getState(), endsAt = pr.endsAt, channelEndsAt = pr.channelEndsAt }
+		return {
+			runId = pr.runId,
+			state = pr.run:getState(),
+			endsAt = pr.endsAt,
+			channelEndsAt = pr.channelEndsAt,
+			abortEndsAt = pr.abortEndsAt,
+		}
 	end
 
 	function self.runCount(_: Controller): number

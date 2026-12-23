@@ -147,9 +147,9 @@ local ENDS: { End } = {
 
 local cases: { Case } = {
 	{
-		name = "Bow draw: production config creates no bow remote, Studio config creates all three",
+		name = "Bow draw: production config creates no bow remote, Studio config creates all four",
 		run = function(s)
-			local names = { "BowDraw", "BowRelease", "BowState" }
+			local names = { "BowDraw", "BowRelease", "BowState", "BowShot" }
 			local live = s.newCombat({})
 			live.module.start({ bow = s.config.isEnabled(false) })
 			local studio = s.newCombat({})
@@ -383,6 +383,51 @@ local cases: { Case } = {
 			expectShot(t, "owns")
 			local other = s.newCombat({})
 			expect(not pcall(other.module.start, { bow = true, owns = "yes" }), "owns must be a function")
+		end,
+	},
+	{
+		name = "Bow draw: a closed attack gate refuses draw and release with attack_locked, at no cost",
+		run = function(s)
+			local t = setup(s)
+			local open = false
+			t.rec.module.setAttackGate(function(player: any): any
+				return open and player == t.player
+			end)
+			t.draw()
+			expect(t.count("drawing") == 0 and t.attribute() == nil, "no draw behind the closed gate")
+			expect(t.count("rejected:attack_locked") == 1, "draw refused with a reason")
+			open = true
+			t.rec.advance(0.3)
+			t.draw()
+			expect(t.count("drawing") == 1, "draw accepted with the gate open")
+			t.rec.advance(DRAW_TIME)
+			open = false
+			t.release()
+			expectNoShot(t, "gate closed at release")
+			expect(t.count("cancelled:attack_locked") == 1, "the refused release ends the draw")
+			expect(t.count("rejected:attack_locked") == 2, "release refused with a reason")
+			expect(t.attribute() == nil and #t.rec.timers == 0, "nothing left of the draw")
+			open = true
+			t.release()
+			expectNoShot(t, "the ended draw cannot be released later")
+			expectShot(t, "gate open again")
+		end,
+	},
+	{
+		name = "Bow draw: cancelDraw (accepted dodge) ends the draw; the charge does not survive the roll",
+		run = function(s)
+			local t = setup(s)
+			t.rec.module.cancelDraw(t.player, "dodged")
+			expect(#t.states() == 0, "no draw: no effect")
+			t.draw()
+			t.rec.advance(DRAW_TIME)
+			t.rec.module.cancelDraw(t.player, "dodged")
+			expect(t.count("cancelled:dodged") == 1, "owner told")
+			expect(t.attribute() == nil and #t.rec.timers == 0, "attribute and timer cleared")
+			t.rec.advance(1)
+			t.release()
+			expectNoShot(t, "release after the roll")
+			expectShot(t, "a new draw after the roll")
 		end,
 	},
 	{

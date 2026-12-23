@@ -168,7 +168,32 @@ table.freeze(OUTFIT_TOKENS)
 
 local RACE_PREFIXES = { "Dwarf_", "Elf_", "Human_", "Orc_" }
 
-function EquipmentVisualDefs.outfitToken(name: any): string?
+-- Kit pieces that are part of the body, not clothing: they stay visible with nothing equipped.
+local RACE_FEATURES: { [string]: boolean } = {
+	Hair = true,
+	LongHair = true,
+	Topknot = true,
+	Braid = true,
+	Ears = true,
+	ElfEar = true,
+	Beard = true,
+	BeardBraid = true,
+	Brow = true,
+	Brows = true,
+	BrowRidge = true,
+	Tusk = true,
+	Tusks = true,
+}
+table.freeze(RACE_FEATURES)
+
+-- Kit pieces that stay on like underwear: clothing, never hidden (an Orc with nothing worn keeps the kilt).
+local UNDERCLOTHES: { [string]: boolean } = {
+	Orc_WarKilt = true,
+}
+table.freeze(UNDERCLOTHES)
+
+-- First word of a piece name without its race prefix ("Dwarf_BeardBraid_L" -> "BeardBraid").
+local function baseWord(name: any): string?
 	if type(name) ~= "string" or name == "" or #name > 64 then
 		return nil
 	end
@@ -179,11 +204,21 @@ function EquipmentVisualDefs.outfitToken(name: any): string?
 			break
 		end
 	end
-	local word = string.match(base, "^([^_]+)")
-	if word == nil then
-		return nil
-	end
-	return OUTFIT_TOKENS[word]
+	return string.match(base, "^([^_]+)")
+end
+
+function EquipmentVisualDefs.outfitToken(name: any): string?
+	local word = baseWord(name)
+	return if word then OUTFIT_TOKENS[word] else nil
+end
+
+function EquipmentVisualDefs.isRaceFeature(name: any): boolean
+	local word = baseWord(name)
+	return word ~= nil and RACE_FEATURES[word] == true
+end
+
+function EquipmentVisualDefs.isUnderclothes(name: any): boolean
+	return type(name) == "string" and UNDERCLOTHES[name] == true
 end
 
 function EquipmentVisualDefs.color(colorKey: any): Color?

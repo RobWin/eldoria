@@ -42,7 +42,7 @@ local cases: { Case } = {
 			assert(m.request(state, nil, config(), 0).kind == "unhandled", "nil weaponType")
 			assert(m.request(state, "sword", nil, 0).kind == "unhandled", "nil config")
 			assert(m.request(state, "sword", { steps = {} }, 0).kind == "unhandled", "no steps")
-			assert(state.step == 0 and state.lastSendAt == nil, "state untouched")
+			assert(state.step == 0 and state.readyAt == nil, "state untouched")
 		end,
 	},
 	{
@@ -179,7 +179,7 @@ local cases: { Case } = {
 			local cfg = config({ { 0, 0.5 } })
 			local state = m.newState()
 			local first = m.request(state, "axe", cfg, 0)
-			assert(near(m.nextReadyAt(state, cfg), first.sendAt + 0.65), "ready = lastSend + 0.6 + 0.05")
+			assert(near(m.nextReadyAt(state), first.sendAt + 0.65), "ready = last send + 0.6 + 0.05")
 			assert(m.request(state, "axe", cfg, 0.64).kind == "buffer", "just before ready buffers")
 			local s2 = m.newState()
 			m.request(s2, "axe", cfg, 0)
@@ -255,7 +255,7 @@ local cases: { Case } = {
 			local fired = m.flush(state, "sword", config(), d.swingAt)
 			assert(fired ~= nil and fired.sendAt >= 10.65 - 1e-9, "send honours cooldown plus jitter")
 			m.recordSend(state, 5)
-			assert(state.lastSendAt >= 10.65, "recordSend never lowers lastSendAt")
+			assert(m.nextReadyAt(state) >= 11.3 - 1e-9, "recordSend never lowers readyAt")
 		end,
 	},
 }

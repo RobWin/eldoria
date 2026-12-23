@@ -1,9 +1,9 @@
 --[[
 	Eldoria - client melee swing animator (presentation only, ModuleScript used by EldoriaCombat).
-	EldoriaCombat stays the ONE owner of Tool.Activated; it calls Animator:swing(tool, weaponType).
+	EldoriaCombat stays the ONE owner of Tool.Activated; it calls Animator:swing(tool, weaponType, cooldown).
 	This module asks MeleeCombo whether a click is accepted/buffered/rejected, plays the swing and fires
 	CombatSwing at the computed send time. The server (SurvivorCore Combat) remains the only damage authority
-	and silently drops swings inside its 0.6 s cooldown, so every send is gated by MeleeCombo.
+	and silently drops swings inside the weapon's cooldown, so every send is gated by MeleeCombo.
 
 	hitDelay (MeleeAnimations) is the single authority for WHEN CombatSwing is sent. Markers only toggle the
 	optional weapon Trail (presentation, shared/Eldoria/TrailMarkers): 'TrailOn' and 'Hit' switch it on ('Hit'
@@ -37,6 +37,7 @@ local MeleeAnimations = require(ReplicatedStorage.Eldoria.MeleeAnimations)
 local MeleeCombo = require(ReplicatedStorage.Eldoria.MeleeCombo)
 local TrailMarkers = require(ReplicatedStorage.Eldoria.TrailMarkers)
 local MeleePoseDriver = require(ReplicatedStorage.Eldoria.MeleePoseDriver)
+local MeleePathReport = require(ReplicatedStorage.Eldoria.MeleePathReport)
 
 local MeleeAnimator = {}
 MeleeAnimator.__index = MeleeAnimator
@@ -96,10 +97,24 @@ local function poseCFrame(pose)
 		* CFrame.fromEulerAnglesYXZ(math.rad(pose.rx), math.rad(pose.ry), math.rad(pose.rz))
 end
 
+-- Swing path log (docs/MELEE-ANIMATION.md): the default report prints ONE line per character and again only
+-- when the path category changes. The state is weak-keyed by character and lives here, not in the pure module.
+local pathState = setmetatable({}, { __mode = "k" })
+
+local function defaultReport(info)
+	if MeleePathReport.shouldLog(pathState, info.character, info.category) then
+		print(MeleePathReport.describe(info))
+	end
+end
+
 -- fireSwing: sends CombatSwing; playDefault(tool): adds the default "Slash" toolanim for that swing.
 -- jointWriter: the character's CharacterJointWriter (owned by the caller); nil disables the procedural swing.
-function MeleeAnimator.new(character, fireSwing, playDefault, jointWriter)
+-- options.report(info): receives every swing's path { character, category, weaponType, poseRev, visual,
+-- gripPitch } (tests inject a fake); default = defaultReport.
+function MeleeAnimator.new(character, fireSwing, playDefault, jointWriter, options)
 	return setmetatable({
+		report = options and options.report or defaultReport,
+		reported = false, -- set by _report; reset at the start of swing()
 		character = character,
 		fireSwing = fireSwing,
 		playDefault = playDefault,
@@ -147,13 +162,17 @@ function MeleeAnimator:_prepareTrail(tool)
 		return
 	end
 	local half = part.Size.Magnitude * 0.35
+	-- Blade direction in part space: -Z, or +Y on a turned template Handle (attribute set by the server).
+	local blade = if part.Name == "Handle" and tool:GetAttribute("BladeAlongHandleY")
+		then Vector3.new(0, 1, 0)
+		else Vector3.new(0, 0, -1)
 	local a0 = Instance.new("Attachment")
 	a0.Name = "EldoriaTrailTip"
-	a0.Position = Vector3.new(0, 0, -half)
+	a0.Position = blade * half
 	a0.Parent = part
 	local a1 = Instance.new("Attachment")
 	a1.Name = "EldoriaTrailBase"
-	a1.Position = Vector3.new(0, 0, half * 0.1)
+	a1.Position = blade * (-half * 0.1)
 	a1.Parent = part
 	local trail = Instance.new("Trail")
 	trail.Name = "EldoriaMeleeTrail"
@@ -210,6 +229,22 @@ function MeleeAnimator:_track(animationId)
 	return track
 end
 
+-- ===== swing path report =====
+
+-- Reports which path this swing takes. Facts of the tool (visual status, Tool.Grip pitch) are read defensively.
+function MeleeAnimator:_report(tool, weaponType, category)
+	self.reported = true
+	local visual = if tool and tool.GetAttribute then tool:GetAttribute("EldoriaVisualStatus") else nil
+	self.report({
+		character = self.character,
+		category = category,
+		weaponType = weaponType,
+		poseRev = MeleePoseDriver.POSE_REV,
+		visual = visual,
+		gripPitch = MeleePathReport.gripPitch(if tool then tool.Grip else nil),
+	})
+end
+
 -- ===== procedural swing =====
 
 -- Resolves the joints of every part the step keys through the character's joint writer (per swing, no
@@ -221,6 +256,15 @@ function MeleeAnimator:_resolveJoints(weaponType, stepIndex)
 	if not writer then
 		return nil
 	end
+	local requests = self:_jointRequests(weaponType, stepIndex)
+	if not requests then
+		return nil
+	end
+	return writer:resolve(requests)
+end
+
+-- Joint requests of a step (one per keyed part); nil when the step has no pose data.
+function MeleeAnimator:_jointRequests(weaponType, stepIndex)
 	local samples = MeleePoseDriver.evaluate(weaponType, stepIndex, 0)
 	if #samples == 0 then
 		return nil
@@ -234,7 +278,38 @@ function MeleeAnimator:_resolveJoints(weaponType, stepIndex)
 			optional = OPTIONAL_PARTS[sample.part] == true,
 		})
 	end
-	return writer:resolve(requests)
+	return requests
+end
+
+-- Why the procedural step cannot run on this character (diagnostics only): a MeleePathReport reason, or nil
+-- when joints and pose data are fine (a refused layer is then the cause).
+function MeleeAnimator:_stepFailure(weaponType, stepIndex)
+	local writer = self.jointWriter
+	if not writer then
+		return "no-writer"
+	end
+	local requests = self:_jointRequests(weaponType, stepIndex)
+	if not requests or not MeleePoseDriver.markers(weaponType, stepIndex) then
+		return "no-pose-data"
+	end
+	if writer:resolve(requests) then
+		return nil
+	end
+	local part = if writer.firstMissing then writer:firstMissing(requests) else nil
+	return MeleePathReport.jointMissing(part or "unknown")
+end
+
+-- Reason of the first procedural step that cannot run (swing() soft fail), "no-animation-config" without one.
+function MeleeAnimator:_unplayableReason(weaponType, config)
+	if not config then
+		return "no-animation-config"
+	end
+	for index, step in ipairs(config.steps) do
+		if step.procedural then
+			return self:_stepFailure(weaponType, index) or "layer-refused"
+		end
+	end
+	return "no-animation-config"
 end
 
 -- True when at least one procedural step of this config can run on the current character.
@@ -357,11 +432,18 @@ function MeleeAnimator:_start(tool, weaponType, config, decision)
 		local length = track.Length > 0 and track.Length or step.duration -- Length is 0 until loaded
 		self.currentTrack = track
 		track:Play(0.05, 1, MeleeCombo.playbackSpeed(length, step, config))
+		self:_report(tool, weaponType, MeleePathReport.AUTHORED)
 	else
 		self.currentTrack = nil
 		local started = step.procedural and self:_startProcedural(weaponType, decision.step)
 		if not started then
 			self.playDefault(tool) -- default toolslash when neither a track nor a runnable procedural swing exists
+			local reason = if step.procedural
+				then self:_stepFailure(weaponType, decision.step) or "layer-refused"
+				else "no-animation-config"
+			self:_report(tool, weaponType, MeleePathReport.category(reason))
+		else
+			self:_report(tool, weaponType, MeleePathReport.PROCEDURAL)
 		end
 	end
 	local delaySeconds = decision.sendAt - os.clock()
@@ -392,13 +474,19 @@ end
 
 -- Returns true when this module handled the click (accepted, buffered or rejected it); false when the
 -- weapon has no configured animation (or only procedural steps this body cannot play) and the caller
--- should use the original immediate behaviour.
-function MeleeAnimator:swing(tool, weaponType)
-	if self.destroyed or not MeleeAnimations.hasAnimation(weaponType) then
+-- should use the original immediate behaviour. cooldown: the item's weaponCooldown, nil for tools without one.
+function MeleeAnimator:swing(tool, weaponType, cooldown)
+	self.reported = false
+	if self.destroyed then
 		return false
 	end
-	local config = MeleeAnimations.getConfig(weaponType) -- ids resolved per swing
+	if not MeleeAnimations.hasAnimation(weaponType) then
+		self:_report(tool, weaponType, MeleePathReport.category("no-animation-config"))
+		return false
+	end
+	local config = MeleeAnimations.getConfig(weaponType, cooldown) -- ids resolved per swing
 	if not self:_playable(weaponType, config) then
+		self:_report(tool, weaponType, MeleePathReport.category(self:_unplayableReason(weaponType, config)))
 		return false
 	end
 	local now = os.clock()
@@ -413,7 +501,7 @@ function MeleeAnimator:swing(tool, weaponType)
 			if generation ~= self.generation or self.destroyed then
 				return
 			end
-			local current = MeleeAnimations.getConfig(weaponType)
+			local current = MeleeAnimations.getConfig(weaponType, cooldown)
 			local flushed, remaining = MeleeCombo.flush(self.state, weaponType, current, os.clock())
 			if remaining then
 				task.delay(remaining, attempt) -- fired early: keep the buffer and wait the rest
@@ -427,8 +515,8 @@ function MeleeAnimator:swing(tool, weaponType)
 end
 
 -- Records a CombatSwing sent outside this module (non-animated tools): server cooldown is per player.
-function MeleeAnimator:recordSend()
-	MeleeCombo.recordSend(self.state, os.clock())
+function MeleeAnimator:recordSend(cooldown)
+	MeleeCombo.recordSend(self.state, os.clock(), cooldown)
 end
 
 -- Unequip / death: drop the buffered click, the pending send, the playing track and the procedural swing.

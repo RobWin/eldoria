@@ -19,65 +19,20 @@
 --   neutral pose, so t <= 0 and t >= stepDuration return the neutral pose.
 
 local MeleePoseData = require(script.Parent.MeleePoseData)
+local PoseSample = require(script.Parent.PoseSample)
 
-export type Pose = { rx: number, ry: number, rz: number, x: number, y: number, z: number }
-export type Sample = {
-	part: string,
-	rx: number,
-	ry: number,
-	rz: number,
-	x: number,
-	y: number,
-	z: number,
-	from: Pose, -- key pose before t (full numbers, missing fields 0)
-	to: Pose, -- key pose after t (== from when clamped)
-	alpha: number, -- eased 0..1 between from and to
-}
+export type Pose = PoseSample.Pose
+export type Sample = PoseSample.Sample
 export type Markers = { TrailOn: number, Hit: number, TrailOff: number, End: number }
 
 local MeleePoseDriver = {}
 
 MeleePoseDriver.FADE_IN = 0.05
 MeleePoseDriver.FADE_OUT = 0.08
+MeleePoseDriver.POSE_REV = MeleePoseData.POSE_REV -- shown in the swing path log (MeleePathReport)
 
-local FIELDS = { "rx", "ry", "rz", "x", "y", "z" }
-
-local function finite(value: number): number
-	if value ~= value or value == math.huge or value == -math.huge then
-		return 0
-	end
-	return value
-end
-
-local function fullPose(source: any): Pose
-	local pose = { rx = 0, ry = 0, rz = 0, x = 0, y = 0, z = 0 }
-	if type(source) == "table" then
-		for _, field in ipairs(FIELDS) do
-			local value = source[field]
-			if type(value) == "number" then
-				(pose :: any)[field] = finite(value)
-			end
-		end
-	end
-	return pose
-end
-
--- Eased alpha for u in [0, 1] (clamped). Unknown styles are treated as Linear.
-function MeleePoseDriver.ease(style: string?, direction: string?, u: number): number
-	local x = math.clamp(finite(u), 0, 1)
-	if style ~= "CubicV2" then
-		return x
-	end
-	if direction == "Out" then
-		return 1 - (1 - x) ^ 3
-	elseif direction == "InOut" then
-		if x < 0.5 then
-			return 4 * x ^ 3
-		end
-		return 1 - ((-2 * x + 2) ^ 3) / 2
-	end
-	return x ^ 3 -- "In" (Roblox default direction)
-end
+-- The sampling and easing maths is shared with RangedPose (PoseSample.luau).
+MeleePoseDriver.ease = PoseSample.ease
 
 local function animation(weaponType: string?, stepIndex: number?): any
 	if type(weaponType) ~= "string" or type(stepIndex) ~= "number" then
@@ -133,57 +88,10 @@ end
 -- for a weapon/step without pose data.
 function MeleePoseDriver.evaluate(weaponType: string?, stepIndex: number?, elapsed: number): { Sample }
 	local data = animation(weaponType, stepIndex)
-	local result: { Sample } = {}
 	if not data then
-		return result
+		return {}
 	end
-	local t = finite(elapsed)
-	local keyframes = data.keyframes
-	for _, part in ipairs(MeleePoseData.partsUsed(data)) do
-		local before: any = nil
-		local after: any = nil
-		for _, keyframe in ipairs(keyframes) do
-			if keyframe.poses and (keyframe.poses :: any)[part] then
-				if keyframe.time <= t then
-					before = keyframe
-				elseif after == nil then
-					after = keyframe
-				end
-			end
-		end
-		local fromKey = before or after
-		local toKey = after or before
-		if fromKey == nil or toKey == nil then
-			continue
-		end
-		local from = fullPose(fromKey.poses[part])
-		local to = fullPose(toKey.poses[part])
-		local alpha = 0
-		if before and after then
-			local span = after.time - before.time
-			local u = if span > 0 then (t - before.time) / span else 1
-			alpha = MeleePoseDriver.ease(before.easing, before.direction, u)
-		end
-		local sample: Sample = {
-			part = part,
-			rx = 0,
-			ry = 0,
-			rz = 0,
-			x = 0,
-			y = 0,
-			z = 0,
-			from = from,
-			to = to,
-			alpha = alpha,
-		}
-		for _, field in ipairs(FIELDS) do
-			local a = (from :: any)[field]
-			local b = (to :: any)[field];
-			(sample :: any)[field] = a + (b - a) * alpha
-		end
-		table.insert(result, sample)
-	end
-	return result
+	return PoseSample.keyframes(data.keyframes, MeleePoseData.partsUsed(data), elapsed)
 end
 
 return MeleePoseDriver

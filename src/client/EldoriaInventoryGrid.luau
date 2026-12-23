@@ -19,6 +19,17 @@ Equipment (S4b): the own-inventory model goes to EldoriaEquipmentPanel (its own 
 shown with the grid unless the loot window is open). Right-click or double-click an equippable stack to
 equip it; the pending equip/unequip mark only picks the reject text (EquipmentView.rejectText).
 
+Use: right-click a usable (Consumable) stack of the own grid, or select it and press the Use button (touch).
+This goes through opts.onUse(itemId), not through `send`; the server decides. Not for bag or chest stacks.
+
+Weapons and tools are equipped like armor (right-click, double-click or the first button, "Equip"): exactly the clicked
+copy goes into a hand slot. It is drawn with the hotbar, never from the grid.
+
+Weapon condition: each stack shows the rarity and wear of its own record from WeaponConditionClient.getStack (without
+stack data from the server: the statement per itemId, see WeaponConditionView). The data arrives on its own remote and
+can lag the snapshot by 0.5 s or more; refreshConditions redraws only the decoration. A rolled weapon
+(ShieldDefs.isConditioned) without a known record shows the neutral "?" look, also before or without the load.
+
 Controls: Close button or Escape hides the panel. Click a stack to select it, T (or the Rotate button) previews a rotation, click an empty
 	cell to move there (green = fits, red = blocked), click a stack of the same item to merge, click the
 	selected stack again to deselect (with a rotate preview on: rotate in place), Q (or the Drop button)
@@ -62,6 +73,22 @@ do
 	end
 end
 
+-- Tells the rolled weapons and shields apart. Loaded here, not with the condition modules (Grid.init), so that the first redraw
+-- already names no guessed rarity.
+local ShieldDefs = nil
+do
+	local ok, defs = pcall(loadShared, "ShieldDefs")
+	if ok then
+		ShieldDefs = defs
+	else
+		warn("[InventoryGrid] weapon definitions unavailable: " .. tostring(defs))
+	end
+end
+
+local function isRolled(itemId)
+	return ShieldDefs ~= nil and ShieldDefs.isConditioned(itemId)
+end
+
 local palette = UiTheme.palette
 local REMOTE_NAME = "InventoryCommand"
 local GAP = 3
@@ -85,11 +112,13 @@ local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
 
--- opts: gui (ScreenGui), kit (UiKit), onToast(message, colorName). Returns the controller.
+-- opts: gui (ScreenGui), kit (UiKit), onToast(message, colorName), onUse(itemId).
+-- Returns the controller.
 function Grid.init(opts)
 	local gui = opts.gui
 	local kit = opts.kit
 	local onToast = opts.onToast or function() end
+	local onUse = opts.onUse or function() end
 
 	local model = UiLayout.invNewModel()
 	local bucket = UiLayout.throttleNew(THROTTLE_BURST)
@@ -98,44 +127,18 @@ function Grid.init(opts)
 	local cellSize = CELL_MAX
 	local builtCols, builtRows = 0, 0
 	local hoverCx, hoverCy = nil, nil
-	local rootFrame, content, gridFrame, hitLayer, hoverFrame, stackLayer, infoLabel, capBar, rotateBtn, dropBtn
+	local rootFrame, content, gridFrame, hitLayer, hoverFrame, stackLayer, infoLabel, capBar, useBtn, rotateBtn, dropBtn
 
 	local controller = {}
+	local destroyed = false -- set by controller.destroy(); stops a condition load that is still waiting
+	local ConditionView, ConditionClient = nil, nil -- optional; nil until loaded (see the end of init)
 	local lootPanel = nil -- EldoriaLootPanel controller (G4b); nil when it failed to load
 	local equipPanel = nil -- EldoriaEquipmentPanel controller (S4b); nil when it failed to load
 	local pending = if EquipmentView then EquipmentView.newPending() else nil -- last sent op, for reject texts
 	local clickState = { id = nil, at = 0 } -- double-click tracker (EquipmentView.isDoubleClick)
 
-	-- ----- remote lookup: FindFirstChild now, DescendantAdded later, never a blocking wait -----
-
-	local function connectRemote(r)
-		if remote or not r:IsA("RemoteEvent") then
-			return
-		end
-		remote = r
-		table.insert(
-			connections,
-			r.OnClientEvent:Connect(function(raw)
-				controller.onServerMessage(raw)
-			end)
-		)
-	end
-
-	local existing = ReplicatedStorage:FindFirstChild(REMOTE_NAME, true)
-	if existing then
-		connectRemote(existing)
-	else
-		local added
-		added = ReplicatedStorage.DescendantAdded:Connect(function(inst)
-			if inst.Name == REMOTE_NAME and inst:IsA("RemoteEvent") then
-				connectRemote(inst)
-				if remote then
-					added:Disconnect()
-				end
-			end
-		end)
-		table.insert(connections, added)
-	end
+	-- The remote is connected at the very end of init (see there): queued server events are delivered as soon as
+	-- OnClientEvent is connected, so controller.onServerMessage and everything it uses must exist by then.
 
 	-- ----- sending -----
 
@@ -157,8 +160,30 @@ function Grid.init(opts)
 		return true
 	end
 
+	-- What is certain about `count` held units of itemId (WeaponConditionView.Resolved); nil until the condition is loaded.
+	function controller.resolveCondition(itemId, count)
+		if not (ConditionView and ConditionClient) then
+			return nil
+		end
+		return ConditionView.resolve(ConditionClient.get(itemId), count, isRolled(itemId))
+	end
+
+	-- Optional sibling modules: WaitForChild against ONE shared deadline (not LOAD_TIMEOUT per module); a module
+	-- that is still absent at the deadline is skipped with a warning.
+	local siblingDeadline = os.clock() + LOAD_TIMEOUT
+	local function waitSibling(name)
+		local found = script.Parent:FindFirstChild(name)
+		if not found then
+			found = script.Parent:WaitForChild(name, math.max(0, siblingDeadline - os.clock()))
+		end
+		if not found then
+			warn("[InventoryGrid] optional module " .. name .. " not found; its panel is disabled.")
+		end
+		return found
+	end
+
 	-- The loot window shares this module's single OnClientEvent consumer and send path (G4b).
-	local lootModule = script.Parent:FindFirstChild("EldoriaLootPanel")
+	local lootModule = waitSibling("EldoriaLootPanel")
 	if lootModule then
 		local ok, result = pcall(function()
 			return require(lootModule).init({
@@ -166,6 +191,7 @@ function Grid.init(opts)
 				kit = kit,
 				onToast = onToast,
 				send = send,
+				resolveCondition = controller.resolveCondition,
 				-- closures: rootFrame does not exist yet and is rebuilt when the grid size changes
 				isOverOwnInventory = function(x, y)
 					if not (rootFrame and rootFrame.Visible) then
@@ -190,7 +216,7 @@ function Grid.init(opts)
 	end
 
 	-- The equipment panel is its own frame next to the grid; it shares `send` (S4b).
-	local equipModule = script.Parent:FindFirstChild("EldoriaEquipmentPanel")
+	local equipModule = waitSibling("EldoriaEquipmentPanel")
 	if equipModule then
 		local ok, result = pcall(function()
 			return require(equipModule).init({ gui = gui, kit = kit, onToast = onToast, send = send })
@@ -204,7 +230,7 @@ function Grid.init(opts)
 
 	-- The avatar portrait (client presentation only) is its own small frame; it is optional like the panels.
 	local portrait = nil -- EldoriaAvatarPortrait controller; nil when it failed to load
-	local portraitModule = script.Parent:FindFirstChild("EldoriaAvatarPortrait")
+	local portraitModule = waitSibling("EldoriaAvatarPortrait")
 	if portraitModule then
 		local ok, result = pcall(function()
 			return require(portraitModule).init({ gui = gui, kit = kit })
@@ -305,13 +331,40 @@ function Grid.init(opts)
 		end
 	end
 
+	local function usable(stack)
+		return stack ~= nil and EquipmentView ~= nil and EquipmentView.isUsable(stack.itemId, ItemDefs)
+	end
+
+	local function wearable(stack)
+		return stack ~= nil and EquipmentView ~= nil and EquipmentView.isEquippable(stack, ItemDefs)
+	end
+
+	-- " - Rare, Condition 20/100 (worn)" for a weapon stack with known records, otherwise "". Never throws.
+	local function conditionText(stack)
+		if not (ConditionView and ConditionClient) then
+			return ""
+		end
+		local ok, text = pcall(function()
+			local units = ConditionView.stackCount(model.stacks, stack.itemId)
+			local own, perStack = ConditionClient.getStack(stack.instanceId)
+			local records = ConditionClient.get(stack.itemId)
+			return table.concat(ConditionView.tooltipLines(records, units, perStack, own), ", ")
+		end)
+		return if ok and text ~= "" then " - " .. text else ""
+	end
+
 	local function infoForSelection()
 		local sel = UiLayout.invSelected(model)
 		if not sel then
 			return "Click an item to select it."
 		end
 		local suffix = if model.pendingRot then " (rotated preview)" else ""
-		return sel.itemId .. " x" .. tostring(sel.quantity) .. suffix
+		local hint = if usable(sel)
+			then " - right-click or Use"
+			elseif wearable(sel) then " - right-click or Equip"
+			else ""
+		-- The condition comes before the hint: the line is cut at its end.
+		return sel.itemId .. " x" .. tostring(sel.quantity) .. suffix .. conditionText(sel) .. hint
 	end
 
 	local function placeRect(frame, rect)
@@ -336,7 +389,8 @@ function Grid.init(opts)
 		hoverFrame.Visible = true
 	end
 
-	-- Rarity look per stack: instanceId -> { frame, rarity }. Rebuilt on every redraw (frames are destroyed).
+	-- Rarity look per stack: instanceId -> { frame, itemId, baseRarity, rarity, mixed }. Rebuilt on every redraw (frames
+	-- are destroyed). rarity and mixed live here because every hover change styles the stack again.
 	local stackFrames = {}
 	local hoveredStackId = nil
 
@@ -351,8 +405,13 @@ function Grid.init(opts)
 
 	local function styleStack(id)
 		local entry = stackFrames[id]
-		if entry then
-			kit.styleCell(entry.frame, entry.rarity, stackState(id), { corner = 5 })
+		if not entry then
+			return
+		end
+		if entry.mixed then
+			kit.styleMixedCell(entry.frame, stackState(id), { corner = 5 })
+		else
+			kit.styleCell(entry.frame, entry.rarity, stackState(id), { corner = 5 }) -- also clears the mixed cue
 		end
 	end
 
@@ -367,6 +426,45 @@ function Grid.init(opts)
 		end
 		if id then
 			styleStack(id)
+		end
+	end
+
+	-- Rarity override, mixed cue and wear bar for the frames that exist now.
+	local function decorateConditionsUnsafe()
+		if not (ConditionView and ConditionClient) then
+			return
+		end
+		for id, entry in pairs(stackFrames) do
+			local own, perStack = ConditionClient.getStack(id)
+			local units = ConditionView.stackCount(model.stacks, entry.itemId)
+			local records = ConditionClient.get(entry.itemId)
+			local view = ConditionView.resolve(records, units, isRolled(entry.itemId), perStack, own)
+			entry.rarity = view.rarity or entry.baseRarity
+			entry.mixed = view.mixed
+			styleStack(id)
+			local wear = view.wear
+			kit.wearBar(entry.frame, if wear then wear.fraction else nil, if wear then wear.tier else nil)
+		end
+	end
+
+	-- Cosmetic: an error in it must never skip the loot and equipment updates that follow a redraw.
+	local function decorateConditions()
+		local ok, err = pcall(decorateConditionsUnsafe)
+		if not ok then
+			warn("[InventoryGrid] weapon condition display failed: " .. tostring(err))
+		end
+	end
+
+	-- New condition data: decorate the existing frames only, so hover and selection stay as they are. The loot window
+	-- shows the same stacks in "Your inventory".
+	local function refreshConditions()
+		if not (model.hasSnapshot and rootFrame and stackLayer) then
+			return
+		end
+		decorateConditions()
+		setInfo(infoForSelection())
+		if lootPanel then
+			lootPanel.refreshOwnRarity()
 		end
 	end
 
@@ -385,7 +483,14 @@ function Grid.init(opts)
 			local corner = Instance.new("UICorner")
 			corner.CornerRadius = UDim.new(0, 5)
 			corner.Parent = f
-			stackFrames[s.instanceId] = { frame = f, rarity = kit.rarityOf(s.itemId) }
+			local rarity = kit.rarityOf(s.itemId)
+			stackFrames[s.instanceId] = {
+				frame = f,
+				itemId = s.itemId,
+				baseRarity = rarity,
+				rarity = rarity,
+				mixed = isRolled(s.itemId), -- until decorateConditions knows better
+			}
 			styleStack(s.instanceId)
 
 			-- A square icon area centred in the footprint; drawIcon needs a square container.
@@ -423,6 +528,9 @@ function Grid.init(opts)
 		end
 		showHover(nil)
 		setInfo(infoForSelection())
+		if equipPanel then
+			equipPanel.onSelection()
+		end
 		if capBar then
 			local cap = UiLayout.capacitySummary(model.stacks, model.cols, model.rows)
 			capBar.setColor(UiTheme.capacityColor(cap.level))
@@ -431,7 +539,12 @@ function Grid.init(opts)
 		if rotateBtn then
 			rotateBtn.TextTransparency = if UiLayout.invSelected(model) then 0 else 0.55
 			dropBtn.TextTransparency = rotateBtn.TextTransparency
+			local sel = UiLayout.invSelected(model)
+			local equips = wearable(sel)
+			useBtn.Text = if equips then "Equip" else "Use"
+			useBtn.TextTransparency = if usable(sel) or equips then 0 else 0.55
 		end
+		decorateConditions()
 	end
 
 	-- (Re)builds the panel frame and the empty cells when the grid size from the snapshot changes.
@@ -544,11 +657,14 @@ function Grid.init(opts)
 		hitLayer.InputBegan:Connect(function(input)
 			local kind = input.UserInputType.Name
 			if kind == "MouseButton2" then
-				-- Right-click an equippable stack: equip it (the server picks the slot).
+				-- Right-click a usable stack: use it. An equippable one: equip it (the server picks the slot).
+				-- EldoriaBlock ignores the button while this tagged panel is open, so no shield is raised.
 				local cx, cy = cellAt(input)
 				if cx ~= nil and EquipmentView then
 					local stack = UiLayout.stackAt(model.stacks, cx, cy)
-					if stack and EquipmentView.isEquippable(stack, ItemDefs) then
+					if usable(stack) then
+						onUse(stack.itemId)
+					elseif wearable(stack) then
 						local cmd = EquipmentView.equipCmd(model, stack, nil)
 						if cmd then
 							send(cmd)
@@ -570,7 +686,7 @@ function Grid.init(opts)
 				if
 					stack
 					and EquipmentView.isDoubleClick(clickState, stack.instanceId, os.clock())
-					and EquipmentView.isEquippable(stack, ItemDefs)
+					and wearable(stack)
 				then
 					local cmd = EquipmentView.equipCmd(model, stack, nil)
 					if cmd then
@@ -586,12 +702,14 @@ function Grid.init(opts)
 			redrawStacks()
 		end)
 
-		-- Buttons row.
-		local function makeButton(text, x, onClick)
+		-- Buttons row: four equal buttons across the grid width.
+		local buttonGap = 8
+		local buttonW = (gridW - 3 * buttonGap) // 4
+		local function makeButton(text, index, onClick)
 			local b = Instance.new("TextButton")
 			b.Name = text .. "Button"
-			b.Position = UDim2.fromOffset(PAD + x, TITLE_H + PAD + gridH + PAD)
-			b.Size = UDim2.fromOffset(110, BUTTON_ROW_H - 4)
+			b.Position = UDim2.fromOffset(PAD + index * (buttonW + buttonGap), TITLE_H + PAD + gridH + PAD)
+			b.Size = UDim2.fromOffset(buttonW, BUTTON_ROW_H - 4)
 			b.BackgroundColor3 = rgb(palette.panelLight)
 			b.BorderSizePixel = 0
 			b.Font = Enum.Font.GothamBold
@@ -605,13 +723,16 @@ function Grid.init(opts)
 			b.MouseButton1Click:Connect(onClick)
 			return b
 		end
-		rotateBtn = makeButton("Rotate [T]", 0, function()
+		useBtn = makeButton("Use", 0, function()
+			controller.use()
+		end)
+		rotateBtn = makeButton("Rotate [T]", 1, function()
 			controller.rotate()
 		end)
-		dropBtn = makeButton("Drop [Q]", 118, function()
+		dropBtn = makeButton("Drop [Q]", 2, function()
 			controller.drop()
 		end)
-		makeButton("Close [Esc]", 236, function()
+		makeButton("Close [Esc]", 3, function()
 			controller.setVisible(false)
 		end)
 
@@ -651,6 +772,18 @@ function Grid.init(opts)
 	function controller.rotate()
 		if UiLayout.invToggleRotate(model) then
 			redrawStacks()
+		end
+	end
+
+	function controller.use()
+		local sel = UiLayout.invSelected(model)
+		if usable(sel) then
+			onUse(sel.itemId)
+		elseif wearable(sel) then
+			local cmd = EquipmentView.equipCmd(model, sel, nil)
+			if cmd then
+				send(cmd)
+			end
 		end
 	end
 
@@ -751,6 +884,28 @@ function Grid.init(opts)
 
 	table.insert(connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncEquip))
 
+	-- Weapon condition: optional, in its own thread because WaitForChild and require may yield.
+	task.spawn(function()
+		local ok, err = pcall(function()
+			local view = loadShared("WeaponConditionView")
+			local clientModule = script.Parent:WaitForChild("WeaponConditionClient", LOAD_TIMEOUT)
+			if not clientModule then
+				error("WeaponConditionClient not found within " .. LOAD_TIMEOUT .. "s")
+			end
+			local client = require(clientModule)
+			if destroyed then
+				return -- checked after the last yield: a late load must not leave a listener behind
+			end
+			ConditionView, ConditionClient = view, client
+			-- Same shape as an RBXScriptConnection, so destroy() treats it like the others.
+			table.insert(connections, { Disconnect = client.onChanged(refreshConditions) })
+			refreshConditions()
+		end)
+		if not ok then
+			warn("[InventoryGrid] weapon condition unavailable: " .. tostring(err))
+		end
+	end)
+
 	table.insert(
 		connections,
 		UserInputService.InputBegan:Connect(function(input, processed)
@@ -767,7 +922,40 @@ function Grid.init(opts)
 		end)
 	)
 
+	-- ----- remote lookup: FindFirstChild now, DescendantAdded later, never a blocking wait -----
+	-- Last on purpose: connecting may flush queued events synchronously into controller.onServerMessage.
+
+	local function connectRemote(r)
+		if remote or not r:IsA("RemoteEvent") then
+			return
+		end
+		remote = r
+		table.insert(
+			connections,
+			r.OnClientEvent:Connect(function(raw)
+				controller.onServerMessage(raw)
+			end)
+		)
+	end
+
+	local existing = ReplicatedStorage:FindFirstChild(REMOTE_NAME, true)
+	if existing then
+		connectRemote(existing)
+	else
+		local added
+		added = ReplicatedStorage.DescendantAdded:Connect(function(inst)
+			if inst.Name == REMOTE_NAME and inst:IsA("RemoteEvent") then
+				connectRemote(inst)
+				if remote then
+					added:Disconnect()
+				end
+			end
+		end)
+		table.insert(connections, added)
+	end
+
 	function controller.destroy()
+		destroyed = true
 		for _, c in ipairs(connections) do
 			c:Disconnect()
 		end

@@ -19,6 +19,7 @@ ItemIcons.archetypes = {
 	"bread",
 	"berries",
 	"salve",
+	"bandage",
 	"hide",
 	"ore",
 	"wood",
@@ -73,8 +74,10 @@ ItemIcons.specs = {
 	CrossbowBolt = spec("generic", { 170, 140, 95 }, { 200, 205, 215 }),
 
 	-- Consumables
+	Bandage = spec("bandage", { 236, 226, 206 }, { 200, 70, 70 }),
 	HealingSalve = spec("salve", { 225, 100, 100 }, { 120, 90, 60 }),
 	MoonSalve = spec("salve", { 185, 155, 255 }, { 120, 100, 170 }),
+	RepairKit = spec("generic", { 150, 130, 105 }, { 205, 212, 225 }), -- generic until a tool icon exists
 	WaterFlask = spec("flask", { 100, 170, 235 }, { 150, 110, 70 }),
 	Bread = spec("bread", { 210, 160, 92 }, { 245, 205, 130 }),
 	Wildberries = spec("berries", { 150, 55, 115 }, { 90, 170, 80 }),
@@ -91,8 +94,10 @@ ItemIcons.specs = {
 	WoodenShield = spec("generic", { 150, 110, 65 }, { 210, 170, 110 }),
 
 	-- WeaponDefs rows (axes, daggers, hammers, spears, swords): archetype by class, tint by people
+	AxeDwarfBearded = spec("axe", { 170, 130, 90 }, { 230, 190, 150 }),
 	AxeHumanHatchet = spec("axe", { 175, 160, 140 }, { 235, 220, 200 }),
 	AxeOrcCleaver = spec("axe", { 110, 140, 90 }, { 170, 200, 150 }),
+	AxeOrcWar = spec("axe", { 110, 140, 90 }, { 170, 200, 150 }),
 	DaggerBandit = spec("blade", { 140, 100, 90 }, { 200, 160, 150 }),
 	DaggerBanditBoot = spec("blade", { 140, 100, 90 }, { 200, 160, 150 }),
 	DaggerBanditShort = spec("blade", { 140, 100, 90 }, { 200, 160, 150 }),
@@ -135,8 +140,12 @@ ItemIcons.specs = {
 	SwordDwarfShort = spec("blade", { 170, 130, 90 }, { 230, 190, 150 }),
 	SwordElfLeafBlade = spec("blade", { 150, 190, 130 }, { 210, 250, 190 }),
 	SwordElfShort = spec("blade", { 150, 190, 130 }, { 210, 250, 190 }),
+	SwordGoblinRusty = spec("blade", { 120, 170, 70 }, { 180, 230, 130 }),
+	SwordGoblinScrap = spec("blade", { 120, 170, 70 }, { 180, 230, 130 }),
 	SwordHumanArming = spec("blade", { 175, 160, 140 }, { 235, 220, 200 }),
 	SwordHumanBastard = spec("blade", { 175, 160, 140 }, { 235, 220, 200 }),
+	SwordOrcSlab = spec("blade", { 110, 140, 90 }, { 170, 200, 150 }),
+	SwordUndeadGrave = spec("blade", { 160, 175, 180 }, { 220, 235, 240 }),
 } :: { [string]: Spec }
 
 local GENERIC: Spec = spec("generic", { 150, 150, 160 }, { 220, 220, 235 })

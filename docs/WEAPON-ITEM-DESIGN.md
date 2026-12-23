@@ -1,6 +1,6 @@
 # Weapon and item design: stats, rarity, condition, tooltips, visual states
 
-Status: **Design proposal; slice 1 (data part only) is implemented, see docs/WEAPON-ITEMS.md. Nothing tested in Studio; all numbers are placeholders until playtests.** **Slice 2a-lite (session-only instances, before the carrier 2a) is implemented** with deviations from 4.2 and 4.4, noted there. Deviation from 9.1: chests and four enemy types now drop plain definition weapons (counts only; the instance record is derived later on the server) because 4.4 item 6 allows plain definitions; per-weapon reach, cooldown, minRange, guard and bonusArmor are stored as data only and NOT applied (slice 1b/1c).
+Status: **Design proposal; slice 1 (data part only) is implemented, see docs/WEAPON-ITEMS.md. Nothing tested in Studio; all numbers are placeholders until playtests.** **Slice 2a-lite (session-only instances, before the carrier 2a) is implemented** with deviations from 4.2 and 4.4, noted there; records are now kept and carried between places, and melee hits wear them (no repair). Deviation from 9.1: chests and four enemy types now drop plain definition weapons (counts only; the instance record is derived later on the server) because 4.4 item 6 allows plain definitions; **slice 1b is implemented in part** (Lune only): per-weapon reach, cooldown and the class damage index are applied to player melee; minRange, the thrust arc, guard and bonusArmor are stored as data only and NOT applied (rest of 1b, 1c).
 Date of the fact base: 2026-12-22. Design document only: no code, tests or assets were changed.
 
 ## 0. Status and how to read
@@ -79,7 +79,7 @@ Nothing here is implemented or tested unless a `[V]` line says so, and even then
 - [V src/shared/SurvivorCore/systems/Combat.luau:134-149] `applyDamage`: mobs via `Mobs.damage`; a player victim gets `IncomingDamage.apply(victim, damage, source)` (`:148`).
 - [V src/server/EldoriaServer.server.luau:349-353] `makeToolInstance` sets attributes `ItemId`, `_ItemId`, `Damage`, `HarvestBonus`. [V grep src] No code reads the `Damage` attribute.
 - [V src/server/EldoriaServer.server.luau:1818-1820] weapon use is gated by `SurvivorCorePort.weaponAllowed` ([V src/server/EldoriaSurvivorCorePort.luau:1564]).
-- No block, parry or guard mechanic exists. [V grep src] None found; the doc claims only a negative result of a text search.
+- Outdated since the shield block (docs/GAME-DESIGN.md, Combat): a frontal shield block exists; parry and weapon guards do not. Original finding: No block, parry or guard mechanic exists. [V grep src] None found; the doc claims only a negative result of a text search.
 - [V docs/MELEE-ANIMATION.md:326-327] "Keep `hitDelay` at or below about 0.15 s"; the `Hit` marker equals `hitDelay` (enforced by `MeleePoseData.validate`). [V docs/MELEE-ANIMATION.md:332-334] The server drops swings closer than 0.6 s; the client send gate is `sendAt >= lastSendAt + 0.6 + 0.05`. [V docs/COMBAT-FEEDBACK.md:43,59] damage is sent `hitDelay` seconds after the swing starts.
 
 ### 3.4 Inventory and instances
@@ -134,7 +134,7 @@ Validation at load through `DefinitionRegistry` (field specs, cross-registry ref
 
 ### 4.2 Layer 2: Owned instance (server-only)
 
-Implemented so far (slice 2a-lite, session only): `src/server/WeaponInstances.luau` holds `uid`, `itemId`, `rarity`, `damageRoll`, `condition`, `rev`, `schemaVersion`. The record is **derived** from (server salt, UserId, itemId, k) instead of using a stored counter for the `uid`; the uid contains UserId, itemId and k, never the salt. It is therefore not durable and does not follow a physical unit. `damageRoll` uses the interim range 0.85 to 1.15 of the definition damage, not `damageMin..damageMax`. Details: docs/WEAPON-ITEMS.md.
+Implemented so far (session only): `src/server/WeaponInstances.luau` holds `uid`, `itemId`, `rarity`, `damageRoll`, `condition`, `rev`, `schemaVersion`. A record is rolled once (random server salt, running number per player) and then kept through drop, stash and place changes; melee hits wear it. It is not durable. `damageRoll` uses the interim range 0.85 to 1.15 of the definition damage, not `damageMin..damageMax`. Details: docs/WEAPON-ITEMS.md.
 
 | Field | Notes |
 | --- | --- |
@@ -227,7 +227,7 @@ Owner decision new 2: every weapon has attack AND defence value.
 | Armor on armour pieces | yes, scalar per item | [V ItemData.luau:224-298] |
 | Armor mitigation formula | yes | [V EquipmentCore.luau:442-456] |
 | Shield as armor item | WoodenShield armor 8 | [V ItemData.luau:291-298] |
-| Block, parry, guard | **no** | [V grep src] |
+| Block, parry, guard | shield block only (`canBlock`, BlockRules); no parry, no weapon guard | docs/GAME-DESIGN.md, Combat |
 | Defence stat gameplay use | none beyond armor total | [V docs/UI-DESIGN.md:23-25] |
 
 ### 6.2 New values
@@ -454,7 +454,7 @@ Thresholds are placeholders.
 | Slice | Content | Depends on | Blocked by | Evidence needed |
 | --- | --- | --- | --- | --- |
 | 1 | Schema fields + per-weapon stats + server damage from definition; registry/spec tests. No instances. | none | owner decisions d and g | Lune tests (DefinitionRegistry cases, adapter cases), the AGENTS.md verification commands (`stylua --check src tests scripts`; `selene src tests/shared tests/engine`; `lune run scripts/compile-source.luau`; `luau-lsp analyze --platform=standard tests/shared`; `lune run tests/run.luau`; `rojo build default.project.json --output builds/code-snapshot.rbxl`; `rojo build tests.project.json --output builds/engine-tests.rbxl`; `lune run scripts/validate-source-inventory.luau`), plan-comment update. `make check` and `scripts/check.ps1` do not exist in this repository. |
-| 1b | Per-weapon reach/speed server change: `weaponFields` reads fields; last-swing-end rule; PvP-only `minRange` in targeting; spear thrust-arc facing check (7.4 row 10, required vendor change in Combat.luau targeting); client timing; tests. Ships with **placeholder values held in data** (definition rows), no code constants; the playtest (7.8) then tunes data only. | 1 | none (playtest tunes data after 1b) | Lune tests (cooldown swap, minRange, bounds), engine-test artifact built (build is not execution), Studio run in a disposable place. |
+| 1b (part done, Lune only: reach, cooldown, damage index, last-swing rule, client timing; **open: `minRange`, thrust arc, Studio run**). Deviations: the class index is a table in `WeaponStats.luau`, not a row field, because it is one value per class (reach and cooldown do stay in the rows); bows do not share the swing table (7.4 row 3), pinned by `CombatBowGateCases`; the client reads `weaponCooldown` from the item definition, not from a snapshot (7.4 row 7) | Per-weapon reach/speed server change: `weaponFields` reads fields; last-swing-end rule; PvP-only `minRange` in targeting; spear thrust-arc facing check (7.4 row 10, required vendor change in Combat.luau targeting); client timing; tests. Ships with **placeholder values held in data** (definition rows), no code constants; the playtest (7.8) then tunes data only. | 1 | none (playtest tunes data after 1b) | Lune tests (cooldown swap, minRange, bounds), engine-test artifact built (build is not execution), Studio run in a disposable place. |
 | 1c | Guard/block mechanic (non-directional first), shared guard component; **weapon `bonusArmor` term added to the armor total** (6.2; `totalArmor` ignores weapons today); directional follow-up needs attacker data (6.3). | 1 | design review of stamina cost | Lune tests with fake clock; disposable Studio run. |
 | 2a-lite (done, Lune only) | Session-only derived instances: rarity, damage roll, condition, damage resolver, tooltip payload. Precedes the carrier; rolling is safe before it because the records are deterministic and cannot be rerolled by drop, stash or death. | 1 | none | `tests/shared/WeaponInstancesCases.luau`; Studio run open. |
 | 2a | **Instance carrier** surviving drop/stash/death: per-unit records with `uid`, resolver hook. Must come **before rolling**, because [V EquipmentOwner.luau:460-485] strips extras on death and drops/stash count-only ([V docs/INVENTORY-DESIGN.md:175,243-244]). **Until #12, instances are session-only.** | 1 | ADR (e) accepted; design of ground-bag records | Lune tests: death drop, stash round trip, rebuild keeps uid; no duplicate on reject. |

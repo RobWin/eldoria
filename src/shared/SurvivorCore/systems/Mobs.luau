@@ -210,8 +210,10 @@ end
 -- Damage the target and fire the `mob:attack` lifecycle (Hooks + Reactions + EventBridge).
 local function landHit(s: any, target: Player, position: Vector3)
 	local hum = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
-	-- Incoming-damage hook (armor): mitigated once, when the hit resolves.
-	local dealt = IncomingDamage.apply(target, s.attackDamage, "mob")
+	-- Incoming-damage hook (i-frames, shield block, armor): mitigated once, when the hit resolves. `position` is
+	-- the victim's; the block arc needs the mob's.
+	local root = mobRoot(s.model)
+	local dealt = IncomingDamage.apply(target, s.attackDamage, "mob", root and root.Position)
 	if hum and hum.Health > 0 then
 		hum:TakeDamage(dealt)
 	end

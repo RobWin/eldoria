@@ -201,7 +201,10 @@ local cases: { Case } = {
 					path .. " names " .. OLD_PICKUP_REMOTE
 				)
 				check(not string.find(text, "EldoriaLootBridge", 1, true), path .. " names EldoriaLootBridge")
-				remotes += count(text, 'Instance.new("RemoteEvent")')
+				-- Navigation party remotes (NavigationPartyServer) are counted by NavigationCases, not here.
+				if not string.find(path, "NavigationPartyServer", 1, true) then
+					remotes += count(text, 'Instance.new("RemoteEvent")')
+				end
 				remotes += count(text, 'Instance.new("RemoteFunction")')
 				remotes += count(text, 'Instance.new("UnreliableRemoteEvent")')
 			end
@@ -214,8 +217,13 @@ local cases: { Case } = {
 				check(not string.find(text, "EldoriaLootBridge", 1, true), path .. " names EldoriaLootBridge")
 			end
 			-- G3b-2B: one of the remotes is the ONE InventoryCommand RemoteEvent in EldoriaServer. WeatherChanged was
-			-- removed with the weather state attributes; #2 added the one creation helper in EldoriaSettlement.
-			check(remotes == 4, "remote creation count is 4 (3 + settlement helper), got " .. remotes)
+			-- removed with the weather state attributes; #2 added the one creation helper in EldoriaSettlement;
+			-- the realm exit added its one intent remote in ExpeditionWorld (it grants nothing). WeaponCondition in
+			-- EldoriaServer only sends display data to the owner.
+			check(
+				remotes == 6,
+				"remote creation count is 6 (4 + settlement helper + realm exit), got " .. remotes
+			)
 			for _, path in ipairs({ PICKUPS, CHESTS }) do
 				local text = s.read(path)
 				check(
@@ -274,7 +282,7 @@ local cases: { Case } = {
 
 			local server = s.read(SERVER)
 			-- G2b-2b-3a: enemy loot places what fits and announces only the placed amount.
-			local loot = slice(server, "placed = SurvivorCorePort.addUpTo(killer, lootId, count)", "lootErr")
+			local loot = slice(server, "return SurvivorCorePort.addUpTo(killer, lootId, count)", "lootErr")
 			local okAt = string.find(loot, "if placed > 0 then", 1, true)
 			local looted = string.find(loot, '"Looted " .. placed', 1, true)
 			local full = string.find(loot, "notifyFull(killer)", 1, true)
@@ -284,11 +292,10 @@ local cases: { Case } = {
 			)
 			check(not string.find(server, "addItem(killer", 1, true), "enemy loot no longer uses addItem")
 
-			local tool = slice(server, "local function makeToolInstance(player, itemId)", "\nend\n")
-			local ledger =
-				string.find(tool, "(SurvivorCorePort.projection(player)[itemId] or 0) >= 1", 1, true)
-			local weapon = string.find(tool, "VisualAssets.GetWeapon(itemId)", 1, true)
-			check(ledger and weapon and ledger < weapon, "ledger check before GetWeapon")
+			local tool = slice(server, "local function wearFromGrid(player, itemId)", "\nend\n")
+			check(string.find(tool, "SurvivorCorePort.stackIds(player)[itemId]", 1, true), "grid units only")
+			local _, makes = string.gsub(server, "makeToolInstance", "")
+			check(makes == 3, "only the reconcile deps make Tools (definition, use, one comment)")
 
 			check(
 				string.find(

@@ -25,6 +25,9 @@ local function setup(subject, start)
 		failRestore = false,
 		removeCalls = 0,
 		heldIsTable = true,
+		slots = {} :: any,
+		log = {},
+		detach = nil :: any, -- replaces the default detach
 	}
 	local ports = {
 		held = function(_owner)
@@ -35,6 +38,7 @@ local function setup(subject, start)
 		end,
 		remove = function(_owner, itemId, count)
 			w.removeCalls += 1
+			table.insert(w.log, itemId)
 			if w.throwRemoveOn == itemId then
 				error("remove exploded")
 			end
@@ -62,6 +66,21 @@ local function setup(subject, start)
 		end,
 		warn = function(message)
 			table.insert(w.warnings, message)
+		end,
+		worn = function(_owner)
+			return w.slots and copy(w.slots) or nil
+		end,
+		detachWorn = function(_owner)
+			table.insert(w.log, "detach")
+			if w.detach then
+				w.detach()
+			else
+				w.slots = {}
+			end
+		end,
+		equipArrived = function(_owner, slot, itemId)
+			w.inv[itemId] = nil
+			w.slots[slot] = itemId
 		end,
 	}
 	w.stash = subject.new(ports)
@@ -194,6 +213,95 @@ local cases: { Case } = {
 			expect(w.stash.grantor(RUN_A, payload(RUN_A, { { lotId = "Wood", qty = 3 } })) == "committed")
 			expect(w.stash.grantor(RUN_B, payload(RUN_B, { { lotId = "Wood", qty = 4 } })) == "committed")
 			expect(w.stash:totals(7).Wood == 7 and w.inv.Wood == 3)
+		end,
+	},
+	{
+		name = "worn pieces join the lots, come off after the last grid unit and leave a hint",
+		run = function(subject)
+			local w = setup(subject, { Wood = 5, CopperRing = 1 })
+			w.slots = { ring1 = "CopperRing", ring2 = "CopperRing", head = "IronHelm" }
+			local lots = {
+				{ lotId = "CopperRing", qty = 3 },
+				{ lotId = "IronHelm", qty = 1 },
+				{ lotId = "Wood", qty = 5 },
+			}
+			expect(w.stash.grantor(RUN_A, payload(RUN_A, lots)) == "committed")
+			expect(table.concat(w.log, " ") == "CopperRing Wood detach", table.concat(w.log, " "))
+			expect(next(w.inv) == nil and next(w.slots) == nil)
+			expect(w.stash:totals(7).CopperRing == 3 and w.stash:totals(7).IronHelm == 1)
+			local hint = w.stash:equipped(7)
+			expect(hint.ring1 == "CopperRing" and hint.ring2 == "CopperRing" and hint.head == "IronHelm")
+			expect(next(w.stash:equipped(8)) == nil, "only the owner")
+			expect(w.stash.grantor(RUN_A, payload(RUN_A, lots)) == "duplicate" and #w.log == 3, "a retry")
+			w.stash:dropOwner(7)
+			expect(next(w.stash:equipped(7)) == nil)
+		end,
+	},
+	{
+		name = "the hint of a later extraction replaces the earlier one",
+		run = function(subject)
+			local w = setup(subject, {})
+			w.slots = { head = "IronHelm" }
+			expect(w.stash.grantor(RUN_A, payload(RUN_A, { { lotId = "IronHelm", qty = 1 } })) == "committed")
+			w.slots = { head = "LeatherCap" }
+			expect(
+				w.stash.grantor(RUN_B, payload(RUN_B, { { lotId = "LeatherCap", qty = 1 } })) == "committed"
+			)
+			expect(w.stash:equipped(7).head == "LeatherCap")
+		end,
+	},
+	{
+		name = "a failing grid unit leaves the worn pieces on; a stuck, partial or raising detach rolls back",
+		run = function(subject)
+			local lots = { { lotId = "IronHelm", qty = 1 }, { lotId = "Wood", qty = 5 } }
+			local function check(w, name)
+				expect(w.stash.grantor(RUN_A, payload(RUN_A, lots)) == "rejected", name)
+				expect(w.inv.Wood == 5 and w.inv.IronHelm == nil, name .. ": grid")
+				expect(w.slots.head == "IronHelm" and w.stash:count() == 0, name .. ": worn")
+				expect(#w.spilled == 0, name .. ": nothing spilled")
+			end
+			local w = setup(subject, { Wood = 5 })
+			w.slots = { head = "IronHelm" }
+			w.failRemoveOn = "Wood"
+			check(w, "grid")
+			expect(table.concat(w.log, " ") == "Wood", "never detached")
+
+			w = setup(subject, { Wood = 5 })
+			w.slots = { head = "IronHelm" }
+			w.detach = function() end
+			check(w, "stuck")
+			w.detach = function()
+				error("detach exploded")
+			end
+			check(w, "raising")
+
+			w = setup(subject, { Wood = 5 })
+			w.slots = { head = "IronHelm", feet = "TravelBoots" }
+			w.detach = function()
+				w.slots.head = nil
+			end
+			table.insert(lots, { lotId = "TravelBoots", qty = 1 })
+			check(w, "partial")
+			expect(w.slots.feet == "TravelBoots")
+		end,
+	},
+	{
+		name = "worn pieces that are unknown or named by no lot reject before anything moves",
+		run = function(subject)
+			local w = setup(subject, { Wood = 5 })
+			w.slots = { head = "IronHelm" }
+			expect(w.stash.grantor(RUN_A, payload(RUN_A, { { lotId = "Wood", qty = 5 } })) == "rejected")
+			w.slots = nil
+			expect(w.stash.grantor(RUN_A, payload(RUN_A, { { lotId = "Wood", qty = 5 } })) == "rejected")
+			expect(#w.log == 0 and w.inv.Wood == 5)
+			-- Unreadable after the detach: nothing is credited and nothing is given back twice.
+			w.slots = { head = "IronHelm" }
+			w.detach = function()
+				w.slots = nil
+			end
+			local lots = { { lotId = "IronHelm", qty = 1 }, { lotId = "Wood", qty = 5 } }
+			expect(w.stash.grantor(RUN_A, payload(RUN_A, lots)) == "rejected")
+			expect(w.inv.IronHelm == nil and w.inv.Wood == 5 and w.stash:count() == 0 and #w.warnings == 1)
 		end,
 	},
 }

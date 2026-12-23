@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-dagger-elf-thorn-v1",
+  "summary": "Elf thorn knife",
+  "category": "weapon",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "dagger",
+    "elf"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "E06",
+  "unmergedBranch": "claude/model-dagger-8f252a"
+}

@@ -1,0 +1,942 @@
+{
+  "id": "eldoria-weapon-rondel-dagger-v3",
+  "kind": "WEAPON",
+  "name": "Rondel dagger v3",
+  "category": "weapon",
+  "arsenalId": "H06",
+  "arsenalLengthStuds": 1.9,
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": null,
+  "gearIdNote": "no GEAR id assigned (none invented)",
+  "source": "assets/source/eldoria-weapon-rondel-dagger-v3.blend",
+  "sourceSha256": "1a947121cdfd2c724f941bbced0305b9c9912f3d6eb60f1f670e4eafe55598f8",
+  "generator": "tools/gen/build_dagger_set.py",
+  "generatorSha256": "fb6d440f530b8ce4850f26a55be065b3b8c2e21b6778c1d7b86ad72d75e68876",
+  "weaponBakeLibSha256": "8ddb19dc404c90f4b5a40c9bf3b23f5d11b52d5ff7af67a933f2324c627f62b1",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "generatorParams": "PARAMS['eldoria-weapon-rondel-dagger-v3'] in the generator",
+  "sharedModule": "tools/gen/weapon_bake_lib.py (frozen after the cleaver proof; dagger materials are registered by the generator, recipes derived from the library steel/bone recipes and scaled)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels (concept boards not read, rule LS-5)",
+  "libraryReference": "the library 'Paired elven daggers' is four per-material meshes holding both daggers mirrored (upgrade_existing.py ~909-921): NOT used; this dagger is rebuilt from scratch, dimensions/style only",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build convention: middle of the grip at the Blender origin)",
+  "triangles": 386,
+  "maxTriangles": 3000,
+  "triangleCapNote": "3000: weapon budget per AMENDMENTS 5 (owner to confirm)",
+  "meshSha256": "bd3d714531f9e192c124029573aa8445f6a295a4aceb70eb022bdd9c5d0fc179",
+  "geometryDeterministic": true,
+  "materialNames": [
+    "Dagger | dark steel",
+    "Dagger | dark wood",
+    "Dagger | brass"
+  ],
+  "metalness": {
+    "Dagger | dark steel": 1.0,
+    "Dagger | dark wood": 0.0,
+    "Dagger | brass": 1.0
+  },
+  "metalnessNote": "steel/brass 1, wood 0 (binary map)",
+  "albedoMedians": {
+    "Dagger | dark steel": {
+      "medianRGB": [
+        74,
+        76,
+        82
+      ],
+      "medianGray": 77,
+      "samples": 888
+    },
+    "Dagger | dark wood": {
+      "medianRGB": [
+        51,
+        37,
+        31
+      ],
+      "medianGray": 39,
+      "samples": 304
+    },
+    "Dagger | brass": {
+      "medianRGB": [
+        105,
+        83,
+        39
+      ],
+      "medianGray": 76,
+      "samples": 352
+    }
+  },
+  "albedoNote": "sampled median of the baked colour map per material (centroid + 3 interior points per triangle); steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
+  "roughness": {
+    "Dagger | dark steel": 0.46,
+    "Dagger | dark wood": 0.7,
+    "Dagger | brass": 0.42
+  },
+  "scaling": {
+    "geometricEdgeBevelM": 0.0027,
+    "bladeWidthM": 0.0706,
+    "bevelRule": "geometric edge bevel ~8-9% of the blade width, never below 0.0015 m",
+    "nodeBevelRadiusM": {
+      "Dagger | dark steel": 0.0016,
+      "Dagger | dark wood": 0.0016,
+      "Dagger | brass": 0.0014
+    },
+    "nodeBevelRule": "<= 1/8 of the blade-face width (flat-texel / sign test)",
+    "recipeScaleK": 0.4,
+    "recipeScaleNote": "metre-absolute recipe radii (soft bevel, AO distances, bump distance) x k; noise/hammer/grain frequencies / k, applied to the cleaver-sized library recipes"
+  },
+  "measure": {
+    "bboxMin": [
+      -0.0353,
+      -0.079,
+      -0.0353
+    ],
+    "bboxMax": [
+      0.0353,
+      0.453,
+      0.0353
+    ],
+    "lengthM": 0.532,
+    "lengthStuds": 1.9,
+    "guardAxisSpanM": 0.0706,
+    "thicknessM": 0.0706,
+    "trianglesPerMaterial": {
+      "Dagger | dark steel": 222,
+      "Dagger | dark wood": 76,
+      "Dagger | brass": 88
+    }
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 386,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 35,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.2699,
+    "surfaceAreaM2": 0.04347,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 2551.7,
+      "islandMin": 2398.8,
+      "islandMedian": 2530.3,
+      "islandMax": 2635.9,
+      "perMaterial": {
+        "Dagger | dark steel": 2554.7,
+        "Dagger | dark wood": 2536.3,
+        "Dagger | brass": 2575.2
+      }
+    },
+    "seamEdges": 192,
+    "seamLengthM": 3.8842,
+    "openEdges": 0
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 128,
+    "agreeX": 128,
+    "samplesY": 33,
+    "agreeYOpenGL": 33,
+    "agreeYDirectX": 0,
+    "pass": true,
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Dagger | dark steel"
+      ],
+      "samples": [
+        {
+          "material": "Dagger | dark steel",
+          "smooth": false,
+          "area": 0.0006307585281319916,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0042
+        },
+        {
+          "material": "Dagger | dark steel",
+          "smooth": false,
+          "area": 0.0006307585281319916,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0042
+        },
+        {
+          "material": "Dagger | dark steel",
+          "smooth": false,
+          "area": 0.0006307584699243307,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0042
+        },
+        {
+          "material": "Dagger | dark steel",
+          "smooth": false,
+          "area": 0.0006307584699243307,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0042
+        },
+        {
+          "material": "Dagger | dark steel",
+          "smooth": false,
+          "area": 0.0005241072503849864,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0044
+        },
+        {
+          "material": "Dagger | dark steel",
+          "smooth": false,
+          "area": 0.0005241072503849864,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0044
+        },
+        {
+          "material": "Dagger | dark steel",
+          "smooth": false,
+          "area": 0.0005241071921773255,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0044
+        },
+        {
+          "material": "Dagger | dark steel",
+          "smooth": false,
+          "area": 0.0005241071921773255,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0044
+        }
+      ],
+      "worstDeviation": 0,
+      "pass": true
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 754697,
+    "texels255": 293879,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "perMaterialTriangleCentroidMatchesTable": {
+      "Dagger | dark steel": {
+        "match": 222,
+        "of": 222
+      },
+      "Dagger | dark wood": {
+        "match": 76,
+        "of": 76
+      },
+      "Dagger | brass": {
+        "match": 88,
+        "of": 88
+      }
+    },
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "weapon_bake_lib.build_material with the dagger recipes (scratches/edge wear/AO; no emission)",
+    "noGlow": "no emissive/neon: baked colour only (honest gap vs the library neon accents)"
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "12a1e00604ac0b0e1f99bd2cfe516358dbb5d6ddd1c182687810fec0d1618431",
+      "normal": "aaec9136e07b83062fcf20dd75b2cac116eacd1fcedffddf6a4e44df09f6d118",
+      "roughness": "947d2bf503c5873b39f9de8f651f55913fa59488384e7dc76346042ed67779e2",
+      "metalness": "df86fa7ee52c3ceeae2c3e1501f5e4335ce4b23e6138face12417b26326f4edd"
+    },
+    "bakeB": {
+      "colour": "12a1e00604ac0b0e1f99bd2cfe516358dbb5d6ddd1c182687810fec0d1618431",
+      "normal": "aaec9136e07b83062fcf20dd75b2cac116eacd1fcedffddf6a4e44df09f6d118",
+      "roughness": "947d2bf503c5873b39f9de8f651f55913fa59488384e7dc76346042ed67779e2",
+      "metalness": "df86fa7ee52c3ceeae2c3e1501f5e4335ce4b23e6138face12417b26326f4edd"
+    },
+    "identical": true
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-rondel-dagger-v3/eldoria-weapon-rondel-dagger-v3_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "12a1e00604ac0b0e1f99bd2cfe516358dbb5d6ddd1c182687810fec0d1618431",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-rondel-dagger-v3/eldoria-weapon-rondel-dagger-v3_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "aaec9136e07b83062fcf20dd75b2cac116eacd1fcedffddf6a4e44df09f6d118",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-rondel-dagger-v3/eldoria-weapon-rondel-dagger-v3_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "947d2bf503c5873b39f9de8f651f55913fa59488384e7dc76346042ed67779e2",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-rondel-dagger-v3/eldoria-weapon-rondel-dagger-v3_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "df86fa7ee52c3ceeae2c3e1501f5e4335ce4b23e6138face12417b26326f4edd",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "PREDICTED, provisional: only sword/axe holds exist in game (shared Rx(-70) grip); nothing is Studio-verified for this asset",
+    "buildFrame": "thickness build X, length build Y (tip +Y), guard axis build Z, grip middle at the origin",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z')",
+    "exportedAxes": "build (x, y, z) -> exported FBX (-x, z, y): tip on raw +Z (asserted), flats +/-X",
+    "predictedRenderedAxes": "build (x, y, z) -> rendered part-local (x, z, -y): tip toward -Z, guard axis Y, flats +/-X, pommel toward +Z",
+    "tipAxisExported": "+Z",
+    "tipAxisPredictedRendered": "-Z",
+    "edgeAxisNote": "symmetric about the guard axis: the cleaver's 'edge on raw +Y' assert is disabled (check_edge_y=False); tip assert and bbox prediction stay active",
+    "gripOffsetPredictedRenderedStuds": [
+      0.0,
+      0.0,
+      0.668
+    ],
+    "gripFromPommelEndFraction": 0.148,
+    "gripNote": "PREDICTED from frames() (importer centres the part on its bbox), no gate. The melee session's dagger pitch -70 / gripPosZ 0 is their data and UNVERIFIED against this model. The brief's 0.25-0.30 x length from the pommel is NOT met: the hilt is built at natural proportions (see gripFromPommelEndFraction)"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0353,
+        -0.0353,
+        -0.079
+      ],
+      "studs": [
+        -0.126,
+        -0.126,
+        -0.282
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0353,
+        0.0353,
+        0.453
+      ],
+      "studs": [
+        0.126,
+        0.126,
+        1.618
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        0.187
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        0.668
+      ]
+    },
+    "sizeStuds": [
+      0.252,
+      0.252,
+      1.9
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          0.453
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.618
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.079
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.282
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.0725
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.259
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.068
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.243
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.068
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.243
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.187
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.668
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          0.266
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.95
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.266
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.95
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.1145
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.409
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.255
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.911
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.119
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.425
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0353,
+        -0.0353,
+        -0.453
+      ],
+      "studs": [
+        -0.126,
+        -0.126,
+        -1.618
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0353,
+        0.0353,
+        0.079
+      ],
+      "studs": [
+        0.126,
+        0.126,
+        0.282
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        -0.187
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        -0.668
+      ]
+    },
+    "sizeStuds": [
+      0.252,
+      0.252,
+      1.9
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.453
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.618
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.079
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.282
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.0725
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.259
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.068
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.243
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.068
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.243
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.187
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.668
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.266
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.95
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.266
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.95
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.1145
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.409
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.255
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.911
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.119
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.425
+        ]
+      }
+    },
+    "note": "prediction only"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-rondel-dagger-v3/eldoria-weapon-rondel-dagger-v3.fbx",
+      "sha256": "6c5b2ac8e63dfb562d5093afb510b307cbed0f758dcbe0517965874ed7181607",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Dagger | dark steel",
+          "Dagger | dark wood",
+          "Dagger | brass"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 3,
+        "rawBboxMinCm": [
+          -3.531,
+          -3.531,
+          -7.9
+        ],
+        "rawBboxMaxCm": [
+          3.531,
+          3.531,
+          45.3
+        ],
+        "rawMaxZ": 45.3,
+        "rawMaxY": 3.531,
+        "expectedHeadRawZ": 45.3,
+        "expectedEdgeRawY": 3.531,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "77f0bf774a996c3b3cacfc28160b92449befdaa6a6e66693344eaabf449850fd",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-rondel-dagger-v3/eldoria-weapon-rondel-dagger-v3-textured.fbx",
+      "sha256": "4533aafa4161c7dae1db5fd421513f7a4abff39b25507959c8d295109214a1ee",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Dagger | dark steel"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -3.531,
+          -3.531,
+          -7.9
+        ],
+        "rawBboxMaxCm": [
+          3.531,
+          3.531,
+          45.3
+        ],
+        "rawMaxZ": 45.3,
+        "rawMaxY": 3.531,
+        "expectedHeadRawZ": 45.3,
+        "expectedEdgeRawY": 3.531,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "77f0bf774a996c3b3cacfc28160b92449befdaa6a6e66693344eaabf449850fd",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "baseColoursLinear": {
+      "Dagger | dark steel": [
+        0.0685,
+        0.0762,
+        0.0931,
+        1.0
+      ],
+      "Dagger | dark wood": [
+        0.0561,
+        0.0296,
+        0.0137,
+        1.0
+      ],
+      "Dagger | brass": [
+        0.2623,
+        0.15,
+        0.0252,
+        1.0
+      ]
+    },
+    "buildPoints": {
+      "grip": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tip": [
+        0.0,
+        0.453,
+        0.0
+      ],
+      "pommelEnd": [
+        0.0,
+        -0.079,
+        0.0
+      ],
+      "guardCentre": [
+        0.0,
+        0.0725,
+        0.0
+      ],
+      "gripLowEnd": [
+        0.0,
+        -0.068,
+        0.0
+      ],
+      "gripHighEnd": [
+        0.0,
+        0.068,
+        0.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot, no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-rondel-dagger-v3/front.png",
+      "assets/previews/eldoria-weapon-rondel-dagger-v3/side.png",
+      "assets/previews/eldoria-weapon-rondel-dagger-v3/rear.png",
+      "assets/previews/eldoria-weapon-rondel-dagger-v3/three-quarter.png",
+      "assets/previews/eldoria-weapon-rondel-dagger-v3/icon-256.png",
+      "assets/previews/eldoria-weapon-rondel-dagger-v3/icon-512.png",
+      "assets/previews/eldoria-weapon-rondel-dagger-v3/flat-minus-x.png",
+      "assets/previews/eldoria-weapon-rondel-dagger-v3/three-quarter-minus-x.png",
+      "assets/previews/eldoria-weapon-rondel-dagger-v3/contact-sheet.png"
+    ],
+    "contactSheet": "assets/previews/eldoria-weapon-rondel-dagger-v3/contact-sheet.png",
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "tracked": false
+  },
+  "icon": {
+    "pose": {
+      "spin": 90.0,
+      "tilt": 38.0
+    },
+    "script": "tools/gen/render_weapon_icon.py",
+    "outputDir": "assets/previews/icons/eldoria-weapon-rondel-dagger-v3",
+    "tracked": false,
+    "uploaded": false
+  },
+  "testStatus": {
+    "mise run test:assets": "not runnable here (mise 2026.12.4 is older than the version mise.toml requires; not updated)",
+    "node --test tests/glb.test.mjs": "passed 5/5 on Node 20.17.0 (stage 2a-1 run)",
+    "stylua --check src tests scripts": "passed (dagger fix run, before the generator edit)",
+    "lune run scripts/validate-source-inventory.luau": "passed: Source inventory OK (93 Luau files)",
+    "lune run tests/run.luau": "passed: 869 passed, 0 failed",
+    "assets prepare": "skipped (it would overwrite the textured previews)"
+  },
+  "notVerified": [
+    "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "melee grip fit"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "item template"
+  ],
+  "droppedOrNotModelled": [
+    "emission / glow",
+    "blade fuller / engraving",
+    "individual wire wrap or stitch geometry"
+  ]
+}

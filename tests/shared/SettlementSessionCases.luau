@@ -22,6 +22,7 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 		removes = 0,
 		grants = 0,
 		hooks = {},
+		slots = {}, -- worn equipment { [slot] = itemId }, nil = unreadable
 		ops = 0,
 	}
 	function w.add(id: string, n: number)
@@ -51,6 +52,26 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 			w.add(id, n)
 			return true, nil
 		end,
+		worn = function()
+			return if w.slots then table.clone(w.slots) else nil
+		end,
+		detachWorn = function()
+			w.removesAtDetach = w.removes
+			if w.hooks.detach then
+				w.hooks.detach()
+			else
+				w.slots = {}
+			end
+		end,
+		-- The caller must check the slot itself: this fake would lose the old piece.
+		equipArrived = function(_, slot: string, id: string)
+			if w.hooks.equip then
+				w.hooks.equip(slot, id)
+				return
+			end
+			w.add(id, -1)
+			w.slots[slot] = id
+		end,
 		isLoaded = function()
 			return w.loaded
 		end,
@@ -62,6 +83,15 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 		end,
 		isStudio = function()
 			return w.studio
+		end,
+		stackIds = function()
+			if w.stackIds == "raise" then
+				error("no stack ids")
+			end
+			return w.stackIds
+		end,
+		lootReady = function()
+			return w.lootReady == true
 		end,
 		clock = function()
 			return w.now
@@ -432,6 +462,176 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "settlement session: views compare by content, so only a change is sent",
+		run = function(ctx)
+			local same = ctx.sessionModule.sameView
+			local w = world(ctx, { Wood = 30, Stone = 10 })
+			local before = w.session.view(PLAYER)
+			eq(same(before, w.session.view(PLAYER)), true, "two reads of one state")
+			eq(same(nil, before), false, "nothing sent yet")
+			w.add("Wood", 1)
+			local after = w.session.view(PLAYER)
+			eq(same(before, after), false, "a nested count changed")
+			eq(same(after, before), false, "either direction")
+			eq(same({ a = 1 }, { a = 1, b = 2 }), false, "extra key on the right")
+			eq(same({ a = 1, b = 2 }, { a = 1 }), false, "extra key on the left")
+		end,
+	},
+	{
+		name = "settlement session: stack ids are a sorted, bounded and optional part of the inventory list",
+		run = function(ctx)
+			local same = ctx.sessionModule.sameView
+			local w = world(ctx, { Wood = 30, Stone = 10 })
+			local plain = w.session.view(PLAYER)
+			for _, bad in
+				ipairs(
+					{ false, "raise", "junk", { Wood = {} }, { Wood = "s1" }, { Wood = { "" } } } :: { any }
+				)
+			do
+				w.stackIds = bad
+				eq(same(plain, w.session.view(PLAYER)), true, "left out: " .. tostring(bad))
+			end
+			w.stackIds = { Wood = { 7 }, Stone = { string.rep("x", 65) } }
+			eq(same(plain, w.session.view(PLAYER)), true, "bad ids")
+			w.stackIds = { Wood = table.create(65, "s") }
+			eq(same(plain, w.session.view(PLAYER)), true, "too many ids")
+
+			local ids = { "s3", "s1", "s2" }
+			w.stackIds = { Wood = ids, Herb = { "s9" } }
+			local view = w.session.view(PLAYER)
+			eq(view.depositable[2].itemId, "Wood", "second row")
+			eq(table.concat(view.depositable[2].stackIds, " "), "s1 s2 s3", "sorted")
+			eq(table.concat(ids, " "), "s3 s1 s2", "the list of the port is not changed")
+			eq(view.depositable[1].stackIds, nil, "Stone has none")
+			w.stackIds = { Wood = { "s2", "s3", "s1" } }
+			eq(same(view, w.session.view(PLAYER)), true, "another order is no change")
+			w.stackIds = { Wood = { "s1", "s2", "s4" } }
+			eq(same(view, w.session.view(PLAYER)), false, "another stack is one")
+			w.send("deposit", "Wood", 1)
+			eq(w.session.view(PLAYER).stash[1].stackIds, nil, "never on the chest side")
+
+			local server = ctx.read("src/server/EldoriaSettlement.server.luau")
+			assert(string.find(server, "Port.stackIds(player)", 1, true), "from the live grid")
+			assert(string.find(server, "not ShieldDefs.isConditioned(itemId)", 1, true), "rolled items only")
+		end,
+	},
+	{
+		name = "settlement session: delivered loot, a departure and its failure change the view",
+		run = function(ctx)
+			local same = ctx.sessionModule.sameView
+			local w = world(ctx, { Stone = 1 })
+			assert(w.session.import(PLAYER, { Wood = 5 }, "run-1", { loot = { Wood = 5 } }), "imported")
+			eq(w.stash("Wood"), 5, "waits in the chest")
+			local shown = w.session.view(PLAYER)
+
+			w.lootReady = true
+			w.session.deliverLoot(PLAYER)
+			eq(w.inv.Wood, 5, "in the backpack")
+			eq(w.stash("Wood"), 0, "out of the chest")
+			local delivered = w.session.view(PLAYER)
+			eq(same(shown, delivered), false, "an open panel gets the new state")
+
+			assert(w.session.freeze(PLAYER), "frozen")
+			eq(w.stash("Wood"), 5, "a departure packs the backpack into the chest")
+			eq(same(delivered, w.session.view(PLAYER)), false, "an open panel shows the packed chest")
+			w.session.release(PLAYER, false)
+			eq(w.inv.Wood, 5, "a failed departure gives it back")
+			eq(w.stash("Wood"), 0, "and takes it out of the chest")
+		end,
+	},
+	{
+		name = "settlement session guards: join hooks, mark-only refresh and holder order in the wiring",
+		run = function(ctx)
+			local server = ctx.read("src/server/EldoriaSettlement.server.luau")
+			local function at(needle: string, from: number?): number
+				local found = string.find(server, needle, from or 1, true)
+				assert(found, "server wiring lacks " .. needle)
+				return found
+			end
+			local function lacks(text: string, needle: string)
+				assert(not string.find(text, needle, 1, true), "unexpected in the wiring: " .. needle)
+			end
+
+			-- Every player goes through watch: joining alone would lose the loot hooks.
+			local watchAt = at("local function watch(player)\n\tsession.join(player)\n")
+			local watchBody = string.sub(server, watchAt, at("\nend\n", watchAt))
+			for _, needle in ipairs({
+				'"EldoriaStarterKit", "EldoriaLoadState"',
+				"player:GetAttributeChangedSignal(attribute):Connect(",
+				"session.deliverLoot(player)",
+			}) do
+				assert(string.find(watchBody, needle, 1, true), "watch lacks " .. needle)
+			end
+			at("Players.PlayerAdded:Connect(watch)")
+			lacks(server, "PlayerAdded:Connect(session.join)")
+			at("in ipairs(Players:GetPlayers()) do\n\twatch(player)\nend")
+			assert(at("local watched = {}") < watchAt, "declared before its users")
+			at("Players.PlayerRemoving:Connect(session.leave)")
+			at("Players.PlayerRemoving:Connect(function(player)\n\twatched[player] = nil\nend)")
+
+			-- The event fires inside the grants of a delivery: mark now, read the view later.
+			local queueAt = at("local function queueView(player)\n")
+			local queueBody = string.sub(server, queueAt, at("\nend\n", queueAt))
+			local delayAt = string.find(queueBody, "task.delay(REFRESH_DELAY, function()", 1, true)
+			local viewAt = string.find(queueBody, "session.view(player)", 1, true)
+			assert(delayAt and viewAt and delayAt < viewAt, "the view is read after the delay")
+			local _, calls = string.gsub(queueBody, "session%.", "")
+			eq(calls, 1, "session.view is the only session call in queueView")
+			for _, needle in ipairs({
+				"entry.queued",
+				"watched[player] ~= entry",
+				"sameView(entry.view, view)",
+			}) do
+				assert(string.find(queueBody, needle, 1, true), "queueView lacks " .. needle)
+			end
+			assert(
+				string.find(queueBody, '{ kind = "state", state = view }', 1, true),
+				"sends a state update"
+			)
+			assert(
+				at("local watched = {}") < queueAt and queueAt < watchAt,
+				"declared between watched and watch"
+			)
+			at("inventoryChanged.Event:Connect(queueView)")
+			assert(
+				string.find(watchBody, "session.deliverLoot(player)\n\t\t\tqueueView(player)", 1, true),
+				"loot queues"
+			)
+			at("session.release(player, travelled)\n\t\t\tqueueView(player)")
+			local importAt = at("session.join(player)\n\t\t\tqueueView(player)\n\t\t\treturn session.import(")
+			assert(importAt > at(".setHolder({"), "import queues inside the holder")
+
+			-- A departure before the holder is set answers not_ready, so it must not wait 30 s.
+			assert(
+				at(".setHolder({") < at('WaitForChild("EldoriaInventoryChanged", 30)'),
+				"the holder is set before the wait"
+			)
+		end,
+	},
+	{
+		name = "settlement session: the upgrade is affordable only with every material",
+		run = function(ctx)
+			local afford = ctx.sessionModule.canAfford
+			local function cost(wood: number, stone: number): any
+				return world(ctx, { Wood = wood, Stone = stone }).session.view(PLAYER).cost
+			end
+			eq(afford(cost(20, 10)), true, "exact amounts")
+			eq(afford(cost(21, 11)), true, "more than needed")
+			eq(afford(cost(19, 10)), false, "one wood short")
+			eq(afford(cost(20, 9)), false, "one stone short")
+			eq(afford(nil), false, "no further level")
+		end,
+	},
+	{
+		name = "settlement wiring: a part tagged SettlementChestAnchor decides the place before any fallback",
+		run = function(ctx)
+			local server = ctx.read("src/server/EldoriaSettlement.server.luau")
+			local tag = string.find(server, 'GetTagged("SettlementChestAnchor")', 1, true)
+			local fallback = string.find(server, 'WaitForChild("GreenvalePOIs"', 1, true)
+			assert(tag ~= nil and fallback ~= nil and tag < fallback, "the tag comes first, without the wait")
+		end,
+	},
+	{
 		name = "settlement session guards: wiring checks health, distance and Studio; no save calls",
 		run = function(ctx)
 			local server = ctx.read("src/server/EldoriaSettlement.server.luau")
@@ -441,6 +641,7 @@ local cases: { Case } = {
 				"return RunService:IsStudio()",
 				"Players.PlayerRemoving:Connect(session.leave)",
 				"isLoaded = Port.isLoaded",
+				'ServerStorage:WaitForChild("EldoriaInventoryChanged", 30)',
 			}) do
 				assert(string.find(server, needle, 1, true), "server wiring lacks " .. needle)
 			end
@@ -453,9 +654,148 @@ local cases: { Case } = {
 					assert(not string.find(source, needle, 1, true), path .. " names " .. needle)
 				end
 			end
+			assert(not string.find(server, "Port.onInventoryChanged", 1, true), "single Port callback taken")
 			local client = ctx.read("src/client/EldoriaSettlement.client.luau")
 			assert(string.find(client, "Testmodus: wird nicht gespeichert", 1, true), "test notice")
 			assert(string.find(client, '"EldoriaCursorPanel"', 1, true), "cursor panel tag")
+		end,
+	},
+	{
+		name = "settlement session worn: a departure takes worn pieces off last; a failed one puts them on again",
+		run = function(ctx)
+			local w = world(ctx, { Wood = 4, LeatherCap = 1 })
+			w.lootReady = true
+			w.slots = { head = "LeatherCap", feet = "TravelBoots" }
+			local stash, code, extras = w.session.freeze(PLAYER)
+			eq(code, nil, "accepted")
+			assert(stash.LeatherCap == 2 and stash.TravelBoots == 1 and stash.Wood == 4, "all packed")
+			assert(extras.loadout.LeatherCap == 2 and extras.loadout.TravelBoots == 1, "part of the loadout")
+			assert(extras.equipped.head == "LeatherCap" and extras.equipped.feet == "TravelBoots", "hint")
+			eq(w.removesAtDetach, 2, "after both grid items")
+			assert(next(w.slots) == nil and next(w.inv) == nil, "nothing stays behind")
+			w.session.release(PLAYER, false)
+			assert(w.slots.head == "LeatherCap" and w.slots.feet == "TravelBoots", "worn again")
+			assert(w.inv.LeatherCap == 1 and w.inv.Wood == 4, "the rest in the backpack")
+			eq(#w.session.view(PLAYER).stash, 0, "nothing twice")
+		end,
+	},
+	{
+		name = "settlement session worn: only worn pieces are enough to pack; travelled ones never come back",
+		run = function(ctx)
+			local w = world(ctx, {})
+			w.lootReady = true
+			w.slots = { offhand = "WoodenShield" }
+			local stash, _, extras = w.session.freeze(PLAYER)
+			assert(stash.WoodenShield == 1 and extras.equipped.offhand == "WoodenShield", "packed")
+			w.session.release(PLAYER, true)
+			w.session.deliverLoot(PLAYER)
+			assert(next(w.slots) == nil and next(w.inv) == nil, "gone")
+			eq(#w.session.view(PLAYER).stash, 0, "gone from the chest too")
+			-- And the hint does not cling to a later shield.
+			w.session.import(PLAYER, { WoodenShield = 1 }, "x", { loot = { WoodenShield = 1 } })
+			assert(w.slots.offhand == nil and w.inv.WoodenShield == 1, "a missing hint means backpack")
+		end,
+	},
+	{
+		name = "settlement session worn: a refused departure keeps or restores every worn piece",
+		run = function(ctx)
+			local function refused(name: string, prepare: (any) -> (), want: string): any
+				local w = world(ctx, { Stone = 1, Wood = 4 })
+				w.lootReady = true
+				w.slots = { head = "LeatherCap", feet = "TravelBoots" }
+				prepare(w)
+				local stash, code = w.session.freeze(PLAYER)
+				assert(stash == nil and code == want, name .. ": " .. tostring(code))
+				assert(w.inv.Stone == 1 and w.inv.Wood == 4, name .. ": backpack")
+				return w
+			end
+			local function whole(w: any): boolean
+				return w.slots.head == "LeatherCap"
+					and w.slots.feet == "TravelBoots"
+					and w.inv.LeatherCap == nil
+			end
+			local w = refused("stuck grid item", function(it)
+				it.hooks.remove = function(id: string, n: number)
+					if id == "Wood" then
+						return false
+					end
+					it.add(id, -n)
+					return true
+				end
+			end, "not_removed")
+			assert(whole(w) and w.removesAtDetach == nil, "never taken off")
+			assert(whole(refused("stuck worn piece", function(it)
+				it.hooks.detach = function() end
+			end, "not_removed")))
+			assert(whole(refused("raising detach", function(it)
+				it.hooks.detach = function()
+					error("detach down")
+				end
+			end, "not_removed")))
+			assert(whole(refused("half a detach", function(it)
+				it.hooks.detach = function()
+					it.slots.head = nil
+				end
+			end, "not_removed")))
+			local blind = refused("unreadable", function(it)
+				it.slots = nil
+			end, "not_ready")
+			eq(blind.removes, 0, "nothing was touched")
+			local lost = refused("unreadable afterwards", function(it)
+				it.hooks.detach = function()
+					it.slots = nil
+				end
+			end, "not_removed")
+			assert(lost.inv.LeatherCap == nil and #lost.warnings == 1, "unknown is never credited")
+		end,
+	},
+	{
+		name = "settlement session worn: an arrival equips into empty slots only and without a living player",
+		run = function(ctx)
+			local function arrive(prepare: (any) -> (), equipped: any): any
+				local w = world(ctx, {})
+				w.lootReady = true
+				w.alive = false
+				prepare(w)
+				local items = { LeatherCap = 1, CopperRing = 2, Wood = 2 }
+				w.session.import(PLAYER, items, "a", { loot = items, equipped = equipped })
+				return w
+			end
+			local hint = { head = "LeatherCap", ring1 = "CopperRing", ring2 = "CopperRing" }
+			local w = arrive(function() end, hint)
+			assert(w.slots.head == "LeatherCap" and w.inv.LeatherCap == nil, "worn")
+			assert(w.slots.ring1 == "CopperRing" and w.slots.ring2 == "CopperRing", "both equal rings")
+			assert(w.inv.CopperRing == nil and w.inv.Wood == 2, "nothing twice")
+			w.session.import(PLAYER, { LeatherCap = 1 }, "a", { loot = { LeatherCap = 1 }, equipped = hint })
+			eq(w.inv.LeatherCap, nil, "once per id")
+
+			w = arrive(function(it)
+				it.slots.head = "IronHelm"
+			end, hint)
+			eq(w.slots.head, "IronHelm", "an occupied slot is left alone")
+			eq(w.inv.LeatherCap, 1, "the cap is in the backpack")
+
+			w = arrive(function(it)
+				it.hooks.equip = function()
+					error("equip down")
+				end
+			end, hint)
+			assert(w.inv.LeatherCap == 1 and w.inv.CopperRing == 2, "a failed equip stays in the backpack")
+			eq(#w.session.view(PLAYER).stash, 0, "all handed out")
+
+			-- More slots than units, an item that did not arrive: the count of the loot is the limit.
+			w = arrive(function() end, { a = "LeatherCap", b = "LeatherCap", c = "IronHelm" })
+			assert(w.slots.a == "LeatherCap" and w.slots.b == nil and w.slots.c == nil, "no unit is created")
+			eq(w.inv.LeatherCap, nil, "one cap")
+
+			w = arrive(function(it)
+				it.hooks.grant = function()
+					return false, "full"
+				end
+			end, hint)
+			assert(next(w.slots) == nil and next(w.inv) == nil, "refused")
+			eq(#w.session.view(PLAYER).stash, 3, "kept in the chest")
+			eq(w.grants, 3, "each item is tried once")
 		end,
 	},
 }

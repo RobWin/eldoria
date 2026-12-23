@@ -1,0 +1,16 @@
+{
+  "id": "env-surprise-dwa-ore-outcrop",
+  "category": "environment",
+  "description": "Fixture env-surprise-dwa-ore-outcrop",
+  "dimensions": [
+    4,
+    4,
+    4
+  ],
+  "units": "studs",
+  "modules": [
+    {
+      "name": "mesh"
+    }
+  ]
+}

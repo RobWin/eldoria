@@ -1,0 +1,15 @@
+{
+  "id": "env-greenvale-crownkeep-distant",
+  "summary": null,
+  "category": "structure",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "82262504518154",
+      "state": "current"
+    }
+  ],
+  "notes": "PR 110 calls this upload stale (older version than the repo source)."
+}

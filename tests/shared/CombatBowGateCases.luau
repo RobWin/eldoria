@@ -49,6 +49,7 @@ local function expectBowClosed(rec: any, label: string)
 	expect(not has(rec.created, "BowDraw"), label .. ": BowDraw remote must not be created")
 	expect(not has(rec.created, "BowRelease"), label .. ": BowRelease remote must not be created")
 	expect(not has(rec.created, "BowState"), label .. ": BowState remote must not be created")
+	expect(not has(rec.created, "BowShot"), label .. ": BowShot remote must not be created")
 	expect(handlerCount(rec, "BowDraw") == 0, label .. ": no BowDraw handler")
 	expect(handlerCount(rec, "BowRelease") == 0, label .. ": no BowRelease handler")
 	expect(has(rec.created, "CombatResult"), label .. ": CombatResult must be created")
@@ -112,10 +113,56 @@ local cases: { Case } = {
 			rec.module.start({ bow = true })
 			expect(has(rec.created, "BowState"), "BowState is created")
 			expect(handlerCount(rec, "BowState") == 0, "BowState is server to client only")
+			expect(has(rec.created, "BowShot"), "BowShot is created at the start, before any shot")
+			expect(handlerCount(rec, "BowShot") == 0, "BowShot is server to client only")
 			expect(handlerCount(rec, "BowDraw") == 1, "one BowDraw handler")
 			expect(handlerCount(rec, "BowRelease") == 1, "one BowRelease handler")
 			expect(handlerCount(rec, "CombatSwing") == 1, "melee stays registered")
 			expect(has(rec.created, "CombatResult"), "CombatResult stays registered")
+		end,
+	},
+	{
+		name = "Combat attack gate: only exactly true lets a swing or shot through; a refusal starts no cooldown",
+		run = function(s)
+			local V3 = s.Vector3
+			local rec = s.newCombat({
+				TestSword = { id = "TestSword", weaponKind = "melee", weaponCooldown = 5 },
+				[BOW] = defs()[BOW],
+			})
+			rec.module.start({ bow = true })
+			local player, hold = newPlayer(s)
+			hold("TestSword")
+			for _, answer in ipairs({ false, "yes", 1 } :: { any }) do
+				rec.module.setAttackGate(function(): any
+					return answer
+				end)
+				fire(rec, "CombatSwing", player)
+			end
+			rec.module.setAttackGate(function(): any
+				return nil
+			end)
+			fire(rec, "CombatSwing", player)
+			rec.module.setAttackGate(function(): any
+				error("gate bug")
+			end)
+			fire(rec, "CombatSwing", player)
+			expect(resultsFrom(rec, "melee") == 0, "refused swings answer nothing")
+			hold(BOW)
+			fire(rec, "BowDraw", player)
+			rec.now += 1
+			fire(rec, "BowRelease", player, V3.new(0, 3, -20))
+			expect(bowFired(rec) == 0 and #rec.removed == 0, "refused shot spends no arrow")
+			hold("TestSword")
+			rec.module.setAttackGate(function(asked: any): any
+				return asked == player
+			end)
+			fire(rec, "CombatSwing", player)
+			expect(resultsFrom(rec, "melee") == 1, "allowed at once: no cooldown was started")
+			rec.now += 10
+			rec.module.setAttackGate(nil)
+			fire(rec, "CombatSwing", player)
+			expect(resultsFrom(rec, "melee") == 2, "no gate: allowed")
+			expect(not pcall(rec.module.setAttackGate, true), "only a function or nil")
 		end,
 	},
 	{
@@ -240,7 +287,7 @@ local cases: { Case } = {
 			fire(rec, "CombatSwing", player)
 			expect(#rec.fired == 0, "a bow swing yields no CombatResult")
 
-			-- Same instant, 60 s cooldown: accepted only if the bow swing did not set lastSwing.
+			-- Same instant, 60 s cooldown: accepted only if the bow swing did not set nextSwingAt.
 			hold(MELEE)
 			fire(rec, "CombatSwing", player)
 			expect(resultsFrom(rec, "melee") == 1 and #rec.fired == 1, "the melee swing is accepted")
@@ -262,6 +309,20 @@ local cases: { Case } = {
 			expect(#rec.removed == 1, "one spend")
 			expect(rec.removed[1].itemId == "Arrow" and rec.removed[1].qty == 1, "one Arrow")
 			expect(bowFired(rec) == 1, "one bow result")
+		end,
+	},
+	{
+		-- Shield block and bow share the right mouse button: two-handed (no offhand shield) keeps them apart.
+		name = "Combat bow gate: every ranged item is two-handed, so no shield is worn with it",
+		run = function(s)
+			local ranged = 0
+			for id, item in pairs(s.items) do
+				if s.ranged.isRanged(item.weaponType) then
+					ranged += 1
+					expect(item.twoHanded == true, id .. " is ranged and must be twoHanded")
+				end
+			end
+			expect(ranged >= 2, "Shortbow and HuntingCrossbow are checked")
 		end,
 	},
 	{
@@ -332,10 +393,14 @@ local cases: { Case } = {
 			local call = string.sub(port, startAt :: number, (startAt :: number) + 160)
 			expect(string.find(call, "bow = bowEnabled,", 1, true) ~= nil, "port must pass the switch")
 			expect(
-				string.find(call, "return Inventory.has(player, itemId)", 1, true) ~= nil,
-				"port must pass the ledger check"
+				string.find(call, "return Port.isWorn(player, itemId)", 1, true) ~= nil,
+				"port must allow a worn bow only"
 			)
 			expect(string.find(port, "present == bowEnabled", 1, true) ~= nil, "remotes checked both ways")
+			expect(
+				string.find(port, '{ "BowDraw", "BowRelease", "BowState", "BowShot" }', 1, true) ~= nil,
+				"all four bow remotes are checked"
+			)
 			expect(string.find(port, "bow = true", 1, true) == nil, "port must not hard-enable the bow")
 			expect(
 				string.find(port, "combat.start()", 1, true) == nil,
