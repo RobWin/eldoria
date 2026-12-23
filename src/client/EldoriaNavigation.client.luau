@@ -31,6 +31,7 @@ local MapView = require(script.Parent:WaitForChild("NavigationMapView"))
 local NavigationParty = require(Eldoria:WaitForChild("NavigationParty"))
 local NavigationShapes = require(script.Parent:WaitForChild("NavigationShapes"))
 local PartyConfig = require(Eldoria:WaitForChild("PartyConfig"))
+local NavigationIcons = require(Eldoria:WaitForChild("NavigationIcons"))
 local partyConfig = PartyConfig.resolve(nil)
 local PingOutbox = require(Eldoria:WaitForChild("PingOutbox"))
 
@@ -298,6 +299,10 @@ local function build()
 				sendParty({ clear = true })
 			end
 		end,
+		getWaypointIcon = function()
+			local character = player.Character
+			return NavigationIcons.assetFor(if character then character:GetAttribute("RaceId") else nil)
+		end,
 		onRequestClose = function()
 			if session ~= nil then
 				session.close()
@@ -352,6 +357,11 @@ local function build()
 						then NavigationMath.bearingTo(px, pz, ping.x, ping.z)
 						else nil
 				end
+				compass.setIcon(
+					NavigationIcons.assetFor(
+						if player.Character then player.Character:GetAttribute("RaceId") else nil
+					)
+				)
 				compass.setPings(lastHeading, pingBearings)
 			end
 			-- Distance readout (every mode, owner decision). Only reads the position when a waypoint exists.

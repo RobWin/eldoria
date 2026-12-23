@@ -116,3 +116,7 @@ quality.
 | BodyMeshes/Orc/RightUpperArm | `rbxassetid://115420251362110` |
 | BodyMeshes/Orc/RightUpperLeg | `rbxassetid://112050645397484` |
 | BodyMeshes/Orc/UpperTorso | `rbxassetid://82054028826244` |
+
+## Navigation race icons (2D, not uploaded)
+
+Source: `tools/gen/nav_icons.py` (Blender 5.3, original shapes, no external reference), output `assets/ui/nav-icons/nav-{human,elf,orc,dwarf}.png` (256x256, transparent) and `nav-race-icons.blend`; preview `assets/previews/nav-icons-sheet.png`. License: project-owned. Roblox image ids: none yet; upload needs the owner's approval, then fill `NavigationIcons.ASSETS` in `src/shared/Eldoria/NavigationIcons.luau`.

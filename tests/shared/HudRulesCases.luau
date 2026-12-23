@@ -102,6 +102,30 @@ local cases: { Case } = {
 			assert(o.submit(box, { x = 5 }, 0) ~= nil, "clock going backwards cannot block the queue")
 		end,
 	},
+	{
+		name = "navigation icons: unknown race or missing id falls back, valid ids pass, files exist",
+		run = function(s)
+			local i = s.icons
+			assert(
+				i.assetFor("Human") == nil and i.assetFor(nil) == nil and i.assetFor(5) == nil,
+				"no id yet: fallback"
+			)
+			local fake =
+				{ Human = "rbxassetid://123", Elf = "http://evil/1", Orc = "", Dwarf = "rbxassetid://12x" }
+			assert(i.assetFor("Human", fake) == "rbxassetid://123", "valid id")
+			assert(
+				i.assetFor("Elf", fake) == nil and i.assetFor("Orc", fake) == nil,
+				"malformed or empty ids rejected"
+			)
+			assert(
+				i.assetFor("Dwarf", fake) == nil and i.assetFor("Troll", fake) == nil,
+				"bad id or unknown race"
+			)
+			for _, race in ipairs({ "human", "elf", "orc", "dwarf" }) do
+				assert(#s.read("assets/ui/nav-icons/nav-" .. race .. ".png") > 1000, "icon file " .. race)
+			end
+		end,
+	},
 }
 
 return cases

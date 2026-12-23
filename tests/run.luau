@@ -1113,6 +1113,7 @@ end
 local hudSubject = {
 	rules = loadPure("src/shared/Eldoria/HudRules.luau", "HudRules"),
 	layout = uiLayout,
+	icons = loadPure("src/shared/Eldoria/NavigationIcons.luau", "NavigationIcons"),
 	outbox = loadPure("src/shared/Eldoria/PingOutbox.luau", "PingOutbox"),
 	read = fs.readFile,
 }

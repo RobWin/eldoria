@@ -111,6 +111,16 @@ function Compass.create(parent: Instance, NavigationMath, UiTheme, deps)
 	dot.BorderSizePixel = 0
 	dot.Visible = false
 	dot.Parent = root
+	-- Race icon replaces the dot when an image id is set (setIcon); same position and dimming rules.
+	local icon = Instance.new("ImageLabel")
+	icon.Name = "WaypointIcon"
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Size = UDim2.fromOffset(20, 20)
+	icon.BackgroundTransparency = 1
+	icon.ZIndex = 3
+	icon.Visible = false
+	icon.Parent = root
+	local iconId: string? = nil
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(1, 0)
 	corner.Parent = dot
@@ -165,6 +175,13 @@ function Compass.create(parent: Instance, NavigationMath, UiTheme, deps)
 		end
 	end
 
+	function self.setIcon(id: string?)
+		if id ~= iconId then
+			iconId = id
+			icon.Image = id or ""
+		end
+	end
+
 	function self.setVisible(visible: boolean)
 		root.Visible = visible
 		centre.Visible = visible
@@ -210,11 +227,18 @@ function Compass.create(parent: Instance, NavigationMath, UiTheme, deps)
 
 		if showDot and bearing ~= nil then
 			local visible, offset = NavigationMath.compassOffset(heading, bearing, HALF_FOV)
-			dot.Position = UDim2.fromScale(0.5 + offset * 0.5, 0.5)
-			dot.BackgroundTransparency = if visible then 0 else 0.6
-			dot.Visible = true
+			local shown = if iconId ~= nil then icon else dot
+			shown.Position = UDim2.fromScale(0.5 + offset * 0.5, 0.5)
+			if iconId ~= nil then
+				icon.ImageTransparency = if visible then 0 else 0.6
+			else
+				dot.BackgroundTransparency = if visible then 0 else 0.6
+			end
+			dot.Visible = iconId == nil
+			icon.Visible = iconId ~= nil
 		else
 			dot.Visible = false
+			icon.Visible = false
 		end
 	end
 

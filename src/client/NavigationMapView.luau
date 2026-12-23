@@ -196,6 +196,16 @@ function MapView.create(parent: Instance, deps)
 		pingMarkers[slot].ZIndex = 5
 	end
 	local waypointPin = marker(if rules.waypointKind == "note" then "x" else "*", 22, rgb(palette.danger))
+	-- Own waypoint: the race icon (NavigationIcons) when an image id exists, else the text pin above.
+	local waypointIcon = Instance.new("ImageLabel")
+	waypointIcon.Name = "WaypointIcon"
+	waypointIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	waypointIcon.BackgroundTransparency = 1
+	waypointIcon.Size = UDim2.fromOffset(28, 28)
+	waypointIcon.ZIndex = 4
+	waypointIcon.Visible = false
+	waypointIcon.Parent = mapImage
+	local waypointIconId = ""
 	local poiPins = {}
 	for i = 1, MAX_POI_PINS do
 		local pin = marker(".", 18, rgb(palette.accent))
@@ -256,10 +266,23 @@ function MapView.create(parent: Instance, deps)
 		end
 		local wp = state.waypoint
 		if wp ~= nil then
-			place(waypointPin, wp.x, wp.z)
-			waypointPin.Visible = true
+			local iconId = if deps.getWaypointIcon then deps.getWaypointIcon() else nil
+			if iconId ~= nil then
+				if iconId ~= waypointIconId then
+					waypointIconId = iconId
+					waypointIcon.Image = iconId
+				end
+				place(waypointIcon, wp.x, wp.z)
+				waypointIcon.Visible = true
+				waypointPin.Visible = false
+			else
+				place(waypointPin, wp.x, wp.z)
+				waypointPin.Visible = true
+				waypointIcon.Visible = false
+			end
 		else
 			waypointPin.Visible = false
+			waypointIcon.Visible = false
 		end
 		for i = 1, MAX_POI_PINS do
 			local entry = poiPins[i]
