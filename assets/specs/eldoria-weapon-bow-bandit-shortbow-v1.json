@@ -1,0 +1,682 @@
+{
+  "id": "eldoria-weapon-bow-bandit-shortbow-v1",
+  "kind": "WEAPON",
+  "name": "Bandit short bow v1",
+  "category": "weapon",
+  "arsenalId": "B09",
+  "arsenalLengthStuds": 4.0,
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + vertex colours + local FBX export; no Studio import, no upload, no src/ edits",
+  "source": "assets/source/eldoria-weapon-bow-bandit-shortbow-v1.blend",
+  "sourceSha256": "e40f47ed97beb47b5bec5e2f03b468f0cfb9843b8600b7a19c96c01c524bd46d",
+  "generator": "tools/gen/build_bow_set.py",
+  "generatorParams": "PARAMS['eldoria-weapon-bow-bandit-shortbow-v1'] in the generator",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "provenance": "procedural, own design, no concept pixels",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "mise.toml pins 5.2.5; this asset was generated with the version above",
+  "origin": "grip (centre of the hand grip at the Blender origin)",
+  "triangles": 1444,
+  "vertexCount": 744,
+  "maxTriangles": 1500,
+  "meshSha256": "bfa074a1e55e6f62a0fd9e2200b371caa3715fb50642afa6338f412aac13f4b9",
+  "geometryDeterministic": true,
+  "geometryDeterministicNote": "the generator builds twice per run and aborts on a different mesh hash (vertices, faces, material indices, colours); --hash-only repeats it in a separate process. File hashes of the .blend and FBX are not claimed to be reproducible.",
+  "lengthM": 1.12,
+  "lengthStuds": 4.0,
+  "hands": "two",
+  "gripOffsetStuds": [
+    -0.008,
+    0.268,
+    0.0
+  ],
+  "gripOffsetNote": "grip centre relative to the bbox centre, predicted-rendered axes; PREDICTED - not measured in Studio",
+  "edge": "none",
+  "edgeNote": "a bow has no cutting edge",
+  "wearOverlay": "none authored; wear is only the painted vertex-colour variation",
+  "expectedMeshSizeStuds": {
+    "exportedAxes": [
+      0.22,
+      0.717,
+      4.0
+    ],
+    "axisOrder": "FBX raw (x, y, z) = (thickness, arrow axis, limb length)",
+    "predictedRenderedAxes": [
+      0.22,
+      0.717,
+      4.0
+    ],
+    "unscaledImportWouldBeStuds": [
+      6.16,
+      20.07,
+      112.0
+    ]
+  },
+  "fbxUnitNote": "FBX units are cm (UnitScaleFactor 1, 1 stud = 28 cm). An unscaled import is 28x too large; expect expectedMeshSizeStuds after a 1/28 scale.",
+  "bbox": {
+    "buildMinM": [
+      -0.033,
+      -0.1755,
+      -0.56
+    ],
+    "buildMaxM": [
+      0.0286,
+      0.0252,
+      0.56
+    ],
+    "sizeM": [
+      0.0616,
+      0.2007,
+      1.12
+    ]
+  },
+  "frames": {
+    "build": "limbs Z (upper tip +Z), arrow toward +Y, string on -Y, arrow rest on -X, origin = grip",
+    "raw": "raw FBX = build (x, y, z) in cm: upper tip +Z, string -Y, rest -X (asserted on the file)",
+    "predictedRendered": "(-x, y, -z): upper tip on part-local -Z, string -Y, rest +X. PREDICTED - not measured in Studio"
+  },
+  "attachments": {
+    "status": "PREDICTED - not measured in Studio",
+    "inFbx": false,
+    "inBlend": true,
+    "note": "a MeshPart pivots on its bbox centre, so use fromBboxCentre for Attachment.Position. ArrowNock is the string centre and lies below the rest; stringLevelWithRest is the point on the string that keeps the arrow level.",
+    "ArrowNock": {
+      "fromGrip": {
+        "m": [
+          0.0,
+          -0.1683,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          -0.601,
+          0.0
+        ]
+      },
+      "fromBboxCentre": {
+        "m": [
+          -0.0022,
+          -0.0932,
+          0.0
+        ],
+        "studs": [
+          -0.008,
+          -0.333,
+          0.0
+        ]
+      }
+    },
+    "Muzzle": {
+      "fromGrip": {
+        "m": [
+          0.0125,
+          0.0,
+          -0.0733
+        ],
+        "studs": [
+          0.045,
+          0.0,
+          -0.262
+        ]
+      },
+      "fromBboxCentre": {
+        "m": [
+          0.0103,
+          0.0751,
+          -0.0733
+        ],
+        "studs": [
+          0.037,
+          0.268,
+          -0.262
+        ]
+      }
+    }
+  },
+  "points": {
+    "raw": {
+      "unit": "metres (x 100 = file values)",
+      "grip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0022,
+            0.0751,
+            0.0
+          ],
+          "studs": [
+            0.008,
+            0.268,
+            0.0
+          ]
+        }
+      },
+      "gripUpperEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.0559
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.2
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0022,
+            0.0751,
+            0.0559
+          ],
+          "studs": [
+            0.008,
+            0.268,
+            0.2
+          ]
+        }
+      },
+      "gripLowerEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            -0.0559
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -0.2
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0022,
+            0.0751,
+            -0.0559
+          ],
+          "studs": [
+            0.008,
+            0.268,
+            -0.2
+          ]
+        }
+      },
+      "ArrowNock": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1683,
+            0.0
+          ],
+          "studs": [
+            0.0,
+            -0.601,
+            0.0
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0022,
+            -0.0932,
+            0.0
+          ],
+          "studs": [
+            0.008,
+            -0.333,
+            0.0
+          ]
+        }
+      },
+      "Muzzle": {
+        "fromGrip": {
+          "m": [
+            -0.0125,
+            0.0,
+            0.0733
+          ],
+          "studs": [
+            -0.045,
+            0.0,
+            0.262
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0103,
+            0.0751,
+            0.0733
+          ],
+          "studs": [
+            -0.037,
+            0.268,
+            0.262
+          ]
+        }
+      },
+      "stringUpperEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1683,
+            0.5208
+          ],
+          "studs": [
+            0.0,
+            -0.601,
+            1.86
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0022,
+            -0.0932,
+            0.5208
+          ],
+          "studs": [
+            0.008,
+            -0.333,
+            1.86
+          ]
+        }
+      },
+      "stringLowerEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1683,
+            -0.5208
+          ],
+          "studs": [
+            0.0,
+            -0.601,
+            -1.86
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0022,
+            -0.0932,
+            -0.5208
+          ],
+          "studs": [
+            0.008,
+            -0.333,
+            -1.86
+          ]
+        }
+      },
+      "stringLevelWithRest": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1683,
+            0.0733
+          ],
+          "studs": [
+            0.0,
+            -0.601,
+            0.262
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0022,
+            -0.0932,
+            0.0733
+          ],
+          "studs": [
+            0.008,
+            -0.333,
+            0.262
+          ]
+        }
+      }
+    },
+    "predictedRendered": {
+      "status": "PREDICTED - not measured in Studio",
+      "grip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0022,
+            0.0751,
+            0.0
+          ],
+          "studs": [
+            -0.008,
+            0.268,
+            0.0
+          ]
+        }
+      },
+      "gripUpperEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            -0.0559
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -0.2
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0022,
+            0.0751,
+            -0.0559
+          ],
+          "studs": [
+            -0.008,
+            0.268,
+            -0.2
+          ]
+        }
+      },
+      "gripLowerEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.0559
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.2
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0022,
+            0.0751,
+            0.0559
+          ],
+          "studs": [
+            -0.008,
+            0.268,
+            0.2
+          ]
+        }
+      },
+      "ArrowNock": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1683,
+            0.0
+          ],
+          "studs": [
+            0.0,
+            -0.601,
+            0.0
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0022,
+            -0.0932,
+            0.0
+          ],
+          "studs": [
+            -0.008,
+            -0.333,
+            0.0
+          ]
+        }
+      },
+      "Muzzle": {
+        "fromGrip": {
+          "m": [
+            0.0125,
+            0.0,
+            -0.0733
+          ],
+          "studs": [
+            0.045,
+            0.0,
+            -0.262
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0103,
+            0.0751,
+            -0.0733
+          ],
+          "studs": [
+            0.037,
+            0.268,
+            -0.262
+          ]
+        }
+      },
+      "stringUpperEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1683,
+            -0.5208
+          ],
+          "studs": [
+            0.0,
+            -0.601,
+            -1.86
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0022,
+            -0.0932,
+            -0.5208
+          ],
+          "studs": [
+            -0.008,
+            -0.333,
+            -1.86
+          ]
+        }
+      },
+      "stringLowerEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1683,
+            0.5208
+          ],
+          "studs": [
+            0.0,
+            -0.601,
+            1.86
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0022,
+            -0.0932,
+            0.5208
+          ],
+          "studs": [
+            -0.008,
+            -0.333,
+            1.86
+          ]
+        }
+      },
+      "stringLevelWithRest": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.1683,
+            -0.0733
+          ],
+          "studs": [
+            0.0,
+            -0.601,
+            -0.262
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0022,
+            -0.0932,
+            -0.0733
+          ],
+          "studs": [
+            -0.008,
+            -0.333,
+            -0.262
+          ]
+        }
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "Bow | rough wood",
+      "baseColour": "#80592F",
+      "roughness": 0.85,
+      "metalness": 0.0
+    },
+    {
+      "name": "Bow | dark wood",
+      "baseColour": "#4C321F",
+      "roughness": 0.8,
+      "metalness": 0.0
+    },
+    {
+      "name": "Bow | cut wood",
+      "baseColour": "#D2A468",
+      "roughness": 0.8,
+      "metalness": 0.0
+    },
+    {
+      "name": "Bow | dark leather",
+      "baseColour": "#452A1E",
+      "roughness": 0.75,
+      "metalness": 0.0
+    },
+    {
+      "name": "Bow | hemp",
+      "baseColour": "#BBA373",
+      "roughness": 0.95,
+      "metalness": 0.0
+    }
+  ],
+  "vertexColours": {
+    "attribute": "EldoriaBake",
+    "type": "BYTE_COLOR, face corner",
+    "exportEncoding": "sRGB"
+  },
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-bow-bandit-shortbow-v1/eldoria-weapon-bow-bandit-shortbow-v1.fbx",
+      "sha256": "04877ef9d52267f2322128d309006dac2aae78d6c49fcb753c931838d2ca6284",
+      "readBack": {
+        "pass": true,
+        "models": [
+          "Handle"
+        ],
+        "geometries": 1,
+        "lclTransforms": "absent (identity)",
+        "unitScaleFactor": 1.0,
+        "fbxVersion": 7400,
+        "rawBboxMinCm": [
+          -3.304,
+          -17.55,
+          -56.0
+        ],
+        "rawBboxMaxCm": [
+          2.859,
+          2.524,
+          56.0
+        ],
+        "bboxWorstDeviationM": 0.0,
+        "triangles": 1444,
+        "rawVertexCount": 744,
+        "materials": [
+          "Bow | rough wood",
+          "Bow | dark wood",
+          "Bow | cut wood",
+          "Bow | dark leather",
+          "Bow | hemp"
+        ],
+        "colourLayers": 1,
+        "distinctColours": 261,
+        "meanVertexColourSrgb": [
+          0.516,
+          0.4039,
+          0.2666
+        ],
+        "notchRawZCm": [
+          6.837,
+          14.854
+        ],
+        "arrowRestPadMinRawXCm": -3.304,
+        "stringRawYCm": -16.833,
+        "rawVertexSha256": "7760c36546fadafb6dd6b44e768e6df568afa70fc536fb6d2a268f19590d8e0d"
+      }
+    },
+    "tracked": false
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-bow-bandit-shortbow-v1/front.png",
+      "assets/previews/eldoria-weapon-bow-bandit-shortbow-v1/side.png",
+      "assets/previews/eldoria-weapon-bow-bandit-shortbow-v1/rear.png",
+      "assets/previews/eldoria-weapon-bow-bandit-shortbow-v1/three-quarter.png",
+      "assets/previews/eldoria-weapon-bow-bandit-shortbow-v1/detail-grip.png",
+      "assets/previews/eldoria-weapon-bow-bandit-shortbow-v1/detail-nock.png"
+    ],
+    "tracked": false,
+    "renderer": "Workbench, vertex colours (local preview, not Roblox rendering)",
+    "note": "front looks along +Y and shows the string side; the bow profile is in side"
+  },
+  "notDone": [
+    "texture bake",
+    "UV map",
+    "textured FBX",
+    "icon",
+    "upload",
+    "Studio import",
+    "WeaponDefs row, Grip data or item",
+    "separate or animated string, draw deformation, arrow model",
+    "collision geometry"
+  ],
+  "notVerified": [
+    "orientation, scale, pivot and attachments in Studio",
+    "vertex colours in Roblox",
+    "grip fit in the hand"
+  ]
+}

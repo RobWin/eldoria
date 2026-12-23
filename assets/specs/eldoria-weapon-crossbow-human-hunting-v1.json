@@ -1,0 +1,877 @@
+{
+  "id": "eldoria-weapon-crossbow-human-hunting-v1",
+  "kind": "WEAPON",
+  "name": "Human hunting crossbow v1",
+  "category": "weapon",
+  "arsenalId": "H14",
+  "arsenalLengthStuds": 3.0,
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + vertex colours + local FBX export; no Studio import, no upload, no src/ edits",
+  "source": "assets/source/eldoria-weapon-crossbow-human-hunting-v1.blend",
+  "sourceSha256": "5b2ef9277e156a7264e17b696f192582dd3f70684377bc7f9ae733a545a1052e",
+  "generator": "tools/gen/build_bow_set.py",
+  "generatorParams": "PARAMS['eldoria-weapon-crossbow-human-hunting-v1'] in the generator",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "provenance": "procedural, own design, no concept pixels",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "mise.toml pins 5.2.5; this asset was generated with the version above",
+  "origin": "grip (centre of the hand grip at the Blender origin)",
+  "triangles": 1476,
+  "vertexCount": 774,
+  "maxTriangles": 1500,
+  "meshSha256": "d74075f2333fa9d8a590405dc91f11f4a93693241dadc4c2154311321d1c2aac",
+  "geometryDeterministic": true,
+  "geometryDeterministicNote": "the generator builds twice per run and aborts on a different mesh hash (vertices, faces, material indices, colours); --hash-only repeats it in a separate process. File hashes of the .blend and FBX are not claimed to be reproducible.",
+  "lengthM": 0.84,
+  "lengthStuds": 3.0,
+  "hands": "two",
+  "gripOffsetStuds": [
+    0.0,
+    0.068,
+    0.41
+  ],
+  "gripOffsetNote": "grip centre relative to the bbox centre, predicted-rendered axes; PREDICTED - not measured in Studio",
+  "edge": "none",
+  "edgeNote": "a crossbow has no cutting edge",
+  "wearOverlay": "none authored; wear is only the painted vertex-colour variation",
+  "expectedMeshSizeStuds": {
+    "exportedAxes": [
+      2.071,
+      0.482,
+      3.0
+    ],
+    "axisOrder": "FBX raw (x, y, z) = (prod width, height, stock length incl. stirrup)",
+    "predictedRenderedAxes": [
+      2.071,
+      0.482,
+      3.0
+    ],
+    "unscaledImportWouldBeStuds": [
+      58.0,
+      13.5,
+      84.0
+    ]
+  },
+  "fbxUnitNote": "FBX units are cm (UnitScaleFactor 1, 1 stud = 28 cm). An unscaled import is 28x too large; expect expectedMeshSizeStuds after a 1/28 scale.",
+  "bbox": {
+    "buildMinM": [
+      -0.29,
+      -0.0865,
+      -0.3051
+    ],
+    "buildMaxM": [
+      0.29,
+      0.0485,
+      0.5349
+    ],
+    "sizeM": [
+      0.58,
+      0.135,
+      0.84
+    ]
+  },
+  "frames": {
+    "build": "stock Z (muzzle and stirrup +Z, butt -Z), flight groove +Y, trigger -Y, prod across X, origin = grip",
+    "raw": "raw FBX = build (x, y, z) in cm: muzzle +Z, groove +Y, trigger -Y, prod X (asserted on the file)",
+    "predictedRendered": "(-x, y, -z): muzzle on part-local -Z, top +Y, i.e. the Tool forward and up directions at an identity Grip. PREDICTED - not measured in Studio"
+  },
+  "attachments": {
+    "status": "PREDICTED - not measured in Studio",
+    "inFbx": false,
+    "inBlend": true,
+    "note": "a MeshPart pivots on its bbox centre, so use fromBboxCentre for Attachment.Position. ArrowNock is the string seat of the nut (cocked position); Muzzle is above the bolt rest at the same x and y, so the bolt lies parallel to the stock. The modelled string is uncocked: stringCentre is its middle.",
+    "ArrowNock": {
+      "fromGrip": {
+        "m": [
+          0.0,
+          0.0383,
+          -0.1227
+        ],
+        "studs": [
+          0.0,
+          0.137,
+          -0.438
+        ]
+      },
+      "fromBboxCentre": {
+        "m": [
+          0.0,
+          0.0573,
+          -0.0078
+        ],
+        "studs": [
+          0.0,
+          0.205,
+          -0.028
+        ]
+      }
+    },
+    "Muzzle": {
+      "fromGrip": {
+        "m": [
+          0.0,
+          0.0383,
+          -0.4642
+        ],
+        "studs": [
+          0.0,
+          0.137,
+          -1.658
+        ]
+      },
+      "fromBboxCentre": {
+        "m": [
+          0.0,
+          0.0573,
+          -0.3493
+        ],
+        "studs": [
+          0.0,
+          0.205,
+          -1.247
+        ]
+      }
+    }
+  },
+  "points": {
+    "raw": {
+      "unit": "metres (x 100 = file values)",
+      "grip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.019,
+            -0.1149
+          ],
+          "studs": [
+            0.0,
+            0.068,
+            -0.41
+          ]
+        }
+      },
+      "gripFrontEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.04
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.143
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.019,
+            -0.0749
+          ],
+          "studs": [
+            0.0,
+            0.068,
+            -0.267
+          ]
+        }
+      },
+      "gripRearEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            -0.04
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -0.143
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.019,
+            -0.1549
+          ],
+          "studs": [
+            0.0,
+            0.068,
+            -0.553
+          ]
+        }
+      },
+      "ArrowNock": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0383,
+            0.1227
+          ],
+          "studs": [
+            0.0,
+            0.137,
+            0.438
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.0573,
+            0.0078
+          ],
+          "studs": [
+            0.0,
+            0.205,
+            0.028
+          ]
+        }
+      },
+      "Muzzle": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0383,
+            0.4642
+          ],
+          "studs": [
+            0.0,
+            0.137,
+            1.658
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.0573,
+            0.3493
+          ],
+          "studs": [
+            0.0,
+            0.205,
+            1.247
+          ]
+        }
+      },
+      "stringCentre": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0383,
+            0.3679
+          ],
+          "studs": [
+            0.0,
+            0.137,
+            1.314
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.0573,
+            0.253
+          ],
+          "studs": [
+            0.0,
+            0.205,
+            0.904
+          ]
+        }
+      },
+      "stringLeftNock": {
+        "fromGrip": {
+          "m": [
+            -0.276,
+            0.0383,
+            0.3679
+          ],
+          "studs": [
+            -0.986,
+            0.137,
+            1.314
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.276,
+            0.0573,
+            0.253
+          ],
+          "studs": [
+            -0.986,
+            0.205,
+            0.904
+          ]
+        }
+      },
+      "stringRightNock": {
+        "fromGrip": {
+          "m": [
+            0.276,
+            0.0383,
+            0.3679
+          ],
+          "studs": [
+            0.986,
+            0.137,
+            1.314
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.276,
+            0.0573,
+            0.253
+          ],
+          "studs": [
+            0.986,
+            0.205,
+            0.904
+          ]
+        }
+      },
+      "foreGrip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.013,
+            0.2701
+          ],
+          "studs": [
+            0.0,
+            -0.046,
+            0.965
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.006,
+            0.1552
+          ],
+          "studs": [
+            0.0,
+            0.022,
+            0.554
+          ]
+        }
+      },
+      "trigger": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.045,
+            0.093
+          ],
+          "studs": [
+            0.0,
+            -0.161,
+            0.332
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            -0.026,
+            -0.0219
+          ],
+          "studs": [
+            0.0,
+            -0.093,
+            -0.078
+          ]
+        }
+      },
+      "buttCentre": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.037,
+            -0.3051
+          ],
+          "studs": [
+            0.0,
+            -0.132,
+            -1.09
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            -0.018,
+            -0.42
+          ],
+          "studs": [
+            0.0,
+            -0.064,
+            -1.5
+          ]
+        }
+      }
+    },
+    "predictedRendered": {
+      "status": "PREDICTED - not measured in Studio",
+      "grip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.019,
+            0.1149
+          ],
+          "studs": [
+            0.0,
+            0.068,
+            0.41
+          ]
+        }
+      },
+      "gripFrontEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            -0.04
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -0.143
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.019,
+            0.0749
+          ],
+          "studs": [
+            0.0,
+            0.068,
+            0.267
+          ]
+        }
+      },
+      "gripRearEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.04
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.143
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.019,
+            0.1549
+          ],
+          "studs": [
+            0.0,
+            0.068,
+            0.553
+          ]
+        }
+      },
+      "ArrowNock": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0383,
+            -0.1227
+          ],
+          "studs": [
+            0.0,
+            0.137,
+            -0.438
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.0573,
+            -0.0078
+          ],
+          "studs": [
+            0.0,
+            0.205,
+            -0.028
+          ]
+        }
+      },
+      "Muzzle": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0383,
+            -0.4642
+          ],
+          "studs": [
+            0.0,
+            0.137,
+            -1.658
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.0573,
+            -0.3493
+          ],
+          "studs": [
+            0.0,
+            0.205,
+            -1.247
+          ]
+        }
+      },
+      "stringCentre": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0383,
+            -0.3679
+          ],
+          "studs": [
+            0.0,
+            0.137,
+            -1.314
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.0573,
+            -0.253
+          ],
+          "studs": [
+            0.0,
+            0.205,
+            -0.904
+          ]
+        }
+      },
+      "stringLeftNock": {
+        "fromGrip": {
+          "m": [
+            0.276,
+            0.0383,
+            -0.3679
+          ],
+          "studs": [
+            0.986,
+            0.137,
+            -1.314
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.276,
+            0.0573,
+            -0.253
+          ],
+          "studs": [
+            0.986,
+            0.205,
+            -0.904
+          ]
+        }
+      },
+      "stringRightNock": {
+        "fromGrip": {
+          "m": [
+            -0.276,
+            0.0383,
+            -0.3679
+          ],
+          "studs": [
+            -0.986,
+            0.137,
+            -1.314
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.276,
+            0.0573,
+            -0.253
+          ],
+          "studs": [
+            -0.986,
+            0.205,
+            -0.904
+          ]
+        }
+      },
+      "foreGrip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.013,
+            -0.2701
+          ],
+          "studs": [
+            0.0,
+            -0.046,
+            -0.965
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.006,
+            -0.1552
+          ],
+          "studs": [
+            0.0,
+            0.022,
+            -0.554
+          ]
+        }
+      },
+      "trigger": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.045,
+            -0.093
+          ],
+          "studs": [
+            0.0,
+            -0.161,
+            -0.332
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            -0.026,
+            0.0219
+          ],
+          "studs": [
+            0.0,
+            -0.093,
+            0.078
+          ]
+        }
+      },
+      "buttCentre": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            -0.037,
+            0.3051
+          ],
+          "studs": [
+            0.0,
+            -0.132,
+            1.09
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            -0.018,
+            0.42
+          ],
+          "studs": [
+            0.0,
+            -0.064,
+            1.5
+          ]
+        }
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "Crossbow | oiled wood",
+      "baseColour": "#7E5431",
+      "roughness": 0.6,
+      "metalness": 0.0
+    },
+    {
+      "name": "Crossbow | steel",
+      "baseColour": "#8D949C",
+      "roughness": 0.35,
+      "metalness": 1.0
+    },
+    {
+      "name": "Crossbow | dark leather",
+      "baseColour": "#3A2618",
+      "roughness": 0.75,
+      "metalness": 0.0
+    },
+    {
+      "name": "Crossbow | horn",
+      "baseColour": "#D9CFB4",
+      "roughness": 0.5,
+      "metalness": 0.0
+    },
+    {
+      "name": "Crossbow | cord",
+      "baseColour": "#C8B48A",
+      "roughness": 0.9,
+      "metalness": 0.0
+    }
+  ],
+  "vertexColours": {
+    "attribute": "EldoriaBake",
+    "type": "BYTE_COLOR, face corner",
+    "exportEncoding": "sRGB"
+  },
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-crossbow-human-hunting-v1/eldoria-weapon-crossbow-human-hunting-v1.fbx",
+      "sha256": "59bcfc4cea2f9d1d9e37f15a988861f8f2f46b69b1f78ff5ea569744d906dc78",
+      "readBack": {
+        "pass": true,
+        "models": [
+          "Handle"
+        ],
+        "geometries": 1,
+        "lclTransforms": "absent (identity)",
+        "unitScaleFactor": 1.0,
+        "fbxVersion": 7400,
+        "rawBboxMinCm": [
+          -29.0,
+          -8.65,
+          -30.51
+        ],
+        "rawBboxMaxCm": [
+          29.0,
+          4.845,
+          53.49
+        ],
+        "bboxWorstDeviationM": 0.0,
+        "triangles": 1476,
+        "rawVertexCount": 774,
+        "materials": [
+          "Crossbow | oiled wood",
+          "Crossbow | steel",
+          "Crossbow | dark leather",
+          "Crossbow | cord",
+          "Crossbow | horn"
+        ],
+        "colourLayers": 1,
+        "distinctColours": 247,
+        "meanVertexColourSrgb": [
+          0.4883,
+          0.429,
+          0.3723
+        ],
+        "wideRawZCm": [
+          36.302,
+          44.119
+        ],
+        "mirrorWorstCm": 0.0,
+        "grooveDepthCm": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ],
+        "undersideDepthCm": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "lockSteelRawYCm": [
+          -6.27,
+          -2.394
+        ],
+        "lockUndersideRawYCm": -2.5,
+        "stringRawYZCm": [
+          3.828,
+          36.79
+        ],
+        "stringAxisSpreadCm": [
+          0.0,
+          0.0,
+          0.0001
+        ],
+        "stringNockGapCm": [
+          0.029,
+          0.029
+        ],
+        "stringAboveStockCm": 0.12,
+        "rawVertexSha256": "4e575b893d72efa9ba9466d7ce4bd8020bf6d84b35d07ca1d6fba3d389be3765"
+      }
+    },
+    "tracked": false
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-crossbow-human-hunting-v1/top.png",
+      "assets/previews/eldoria-weapon-crossbow-human-hunting-v1/side.png",
+      "assets/previews/eldoria-weapon-crossbow-human-hunting-v1/muzzle.png",
+      "assets/previews/eldoria-weapon-crossbow-human-hunting-v1/rear.png",
+      "assets/previews/eldoria-weapon-crossbow-human-hunting-v1/three-quarter.png",
+      "assets/previews/eldoria-weapon-crossbow-human-hunting-v1/three-quarter-rear.png",
+      "assets/previews/eldoria-weapon-crossbow-human-hunting-v1/detail-lock.png",
+      "assets/previews/eldoria-weapon-crossbow-human-hunting-v1/detail-trigger.png",
+      "assets/previews/eldoria-weapon-crossbow-human-hunting-v1/detail-prod-tip.png",
+      "assets/previews/eldoria-weapon-crossbow-human-hunting-v1/detail-front.png"
+    ],
+    "tracked": false,
+    "renderer": "Workbench, vertex colours (local preview, not Roblox rendering)",
+    "note": "top looks down on the flight groove (muzzle up); muzzle and rear look along the stock"
+  },
+  "notDone": [
+    "texture bake",
+    "UV map",
+    "textured FBX",
+    "icon",
+    "upload",
+    "Studio import",
+    "WeaponDefs row, Grip data or item",
+    "cocked state, separate or animated string, prod flex, moving nut and trigger, bolt model",
+    "collision geometry"
+  ],
+  "notVerified": [
+    "orientation, scale, pivot and attachments in Studio",
+    "vertex colours in Roblox",
+    "grip fit in the hand"
+  ],
+  "ownerLater": [
+    "gripPitchDeg",
+    "gripPosZ",
+    "left hand (point foreGrip is only a proposal)"
+  ]
+}

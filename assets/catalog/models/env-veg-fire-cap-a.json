@@ -1,0 +1,19 @@
+{
+  "id": "env-veg-fire-cap-a",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "97646163703169",
+      "state": "current"
+    }
+  ],
+  "placed": {
+    "place": "Eldoria (draft test place)",
+    "date": "2026-12-22",
+    "evidence": "PR 115 catalog text: batches 1 and 2 inserted (assets/catalog/roblox-model-ids-provenance.md)"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-o15",
+  "summary": "Totem staff: shaman staff with bones and a skull",
+  "category": "weapon",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "staff",
+    "orc"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "O15"
+  }
+}

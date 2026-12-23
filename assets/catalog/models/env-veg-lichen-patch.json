@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-lichen-patch",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "130012718860362",
+      "state": "current"
+    }
+  ]
+}

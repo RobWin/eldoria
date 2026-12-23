@@ -53,12 +53,17 @@ The pure core lives flat at `src/server/TelemetryEvents.luau` and `src/server/Te
 
 The owner chose, in this session, to build the real `AnalyticsService` adapter next (answer "AnalyticsService-Adapter bauen"). Decision 10 is therefore widened by exactly this: a thin adapter (`TelemetryAdapter`, service and enums injected, Lune-tested with fakes), an injectable lifecycle module (`TelemetryRoot`: PlayerRemoving flush, cancellable periodic flush, BindToClose shutdown, Lune-tested with fakes) and a few-line `.server.luau` composition root that only wires them. Location stays flat in `src/server/` for the same reasons as the first amendment. Still out of scope: any gameplay event hook, the ConfigService kill switch (own slice, needs fallback/wrong-type tests and owner approval for config publishing), a `TelemetryHub` holder (no consumer yet), purchases, and persistence. The composition-root script is not executed in Lune or Studio in this slice; that stays an explicit limitation.
 
+### AMENDMENT 2026-12-22 (3) to decision 10 (scope: gameplay hooks and TelemetryHub)
+
+The owner asked, in this session, to build the telemetry and analytics data into the current code so playtests can be tested end to end ("Wenn ich bitte in den aktuellen Code einbauen, sodass das auch Ende zu Ende getestet werden kann") and answered "Ja, beides" to automatic tests plus wiring. Amendment 2 excluded gameplay event hooks and a `TelemetryHub`; this amendment widens decision 10 by exactly: a `TelemetryHub` holder (never yields, never throws, no-op while uninstalled), a pure `TelemetryGameplay` mapping from gameplay facts to telemetry calls, eight hook lines in `EldoriaServer.server.luau` placed after the authoritative commit, a Studio log line per event that reaches the adapter (`TelemetryStudioLog`), and the onboarding step 1 "Player Joined". Emitted: custom `PlayerDeath` (no cause field) and counters `EnemyKilled`, `ItemHarvested`, `ItemCrafted`, `ItemConsumed`, `LootGranted` (CustomField01 item/recipe/enemy id, CustomField02 source Grant, Enemy or StarterChest, value = amount really placed). Still out of scope: economy events, the Run funnel, `RunEnded`, `GearLost`, the death cause, ground bag pickups, the ConfigService kill switch, purchases and persistence.
+
 ## Implementation status
 
 - `TelemetryEvents` and `Telemetry` exist ([BB-060](../building-blocks/BB-060-pure-telemetry-core.md)) with Lune tests (`tests/shared/TelemetryCases.luau`).
 - `TelemetryAdapter`, `TelemetryRoot` and the composition-root script `EldoriaTelemetry.server.luau` exist ([BB-065](../building-blocks/BB-065-telemetry-analyticsservice-adapter-and-lifecycle-root.md)). The adapter and the root are Lune-tested with fakes only (`tests/shared/TelemetryAdapterCases.luau`, `tests/shared/TelemetryRootCases.luau`).
 - `EldoriaTelemetry.server.luau` has NOT been executed in Lune or Studio, and no real `AnalyticsService` call has been verified anywhere.
-- Still no gameplay event hook, no ConfigService kill switch, no `TelemetryHub`.
+- `TelemetryHub`, the pure `TelemetryGameplay` mapping, `TelemetryStudioLog` and eight gameplay hooks in `EldoriaServer.server.luau` exist ([BB-070](../building-blocks/BB-070-telemetry-gameplay-hub-and-event-mapping.md), ADR 0023 amendment 3), Lune-tested against a fake `AnalyticsService`; a Studio engine test checks the adapter's enum items (`tests/engine/TelemetryEnumTests.luau`, not run here).
+- Still no ConfigService kill switch. Server scripts not executed in Studio or a published experience.
 
 ## Alternatives considered
 
@@ -94,6 +99,6 @@ The owner chose, in this session, to build the real `AnalyticsService` adapter n
 
 ## Limitations
 
-Status of the code: the pure core (`src/server/TelemetryEvents.luau`, `src/server/Telemetry.luau`), the adapter (`src/server/TelemetryAdapter.luau`) and the lifecycle root (`src/server/TelemetryRoot.luau`) exist with Lune tests using fakes only. The composition-root script `src/server/EldoriaTelemetry.server.luau` is not executed in Lune or Studio, no real `AnalyticsService` call was verified, nothing emits events, and no alert or webhook was configured. The PRD stays authoritative per ADR-0003; the sys42 pages (BB-060, BB-065, DR-018) are draft projections.
+Status of the code: the pure core (`src/server/TelemetryEvents.luau`, `src/server/Telemetry.luau`), the adapter (`src/server/TelemetryAdapter.luau`) and the lifecycle root (`src/server/TelemetryRoot.luau`) exist with Lune tests using fakes only. The composition-root script `src/server/EldoriaTelemetry.server.luau` is not executed in Lune or Studio, no real `AnalyticsService` call was verified, the gameplay hooks (BB-070, amendment 3) are Lune-tested with fakes only and not executed in Studio, and no alert or webhook was configured. The PRD stays authoritative per ADR-0003; the sys42 pages (BB-060, BB-065, BB-070, DR-018) are draft projections.
 
 [Canonical ADR](https://github.com/RobWin/eldoria/blob/main/docs/adr/0023-observability-and-live-ops.md)

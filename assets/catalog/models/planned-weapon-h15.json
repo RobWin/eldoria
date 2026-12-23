@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-h15",
+  "summary": "Quarterstaff: iron-capped wood",
+  "category": "weapon",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "staff",
+    "human"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "H15"
+  }
+}
