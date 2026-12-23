@@ -145,7 +145,7 @@ Findings from the Roblox creator docs and staff DevForum posts. Official pages a
 
 ## Pyre and camp pieces from other kits (2026-12-23)
 
-`env-ashlands-pyre`: 15.9 x 16.1 x 12.9 studs, LOD0/1/2 408 / 272 / 132 triangles, two box proxies (log stack, post), unlit (baked ember colour). Built, `prepare` exit 0, validator ok, Cycles views reviewed; not uploaded, unchecked in Studio.
+`env-ashlands-pyre`: 15.9 x 16.1 x 12.3 studs, LOD0/1/2 408 / 272 / 132 triangles, two box proxies (log stack, post; skull and stone ring do not collide), unlit (baked ember colour). Built, `prepare` exit 0, validator ok, front, side, rear and three-quarter Cycles views reviewed after the skull fix; not uploaded, unchecked in Studio.
 
 Forge, prison cage, gibbet cage, brazier, altar, raider tent, spiked tower and an iron gate already exist as `env-surprise-orc-*` in the surprise kit (PR #216, open at the time of writing), so they are not rebuilt here.
 

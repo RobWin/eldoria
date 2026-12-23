@@ -314,7 +314,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `ITEM-002` | 1x0.2x1.4 | built | - | environment-library-v2,item | Silver moonstone amulet
 - `ITEM-003` | 1.5x1.4x1.1 | built | - | environment-library-v2,item | Wilderness ration bundle
 - `env-ashlands-banner-post` | 15x6x19.1 | uploaded | orc | ashlands,banner,post | Ashlands banner post: a tall charred pole with an iron crossbar, a red war ba...
-- `env-ashlands-pyre` | 15.9x16.1x12.9 | built | orc | ashlands,camp,pyre | Orc pyre: cross-hatched charred logs over an ember bed with a skull post, unlit
+- `env-ashlands-pyre` | 15.9x16.1x12.3 | built | orc | ashlands,camp,pyre | Orc pyre: cross-hatched charred logs over an ember bed with a skull post, unlit
 - `env-ashlands-war-drum` | 7.6x7.8x6 | uploaded | orc | ashlands,drum,war | Ashlands orc war drum: a charred wood drum with a red hide skin, iron bands,...
 
 ## weapon

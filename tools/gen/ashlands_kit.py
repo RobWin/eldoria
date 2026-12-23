@@ -1201,17 +1201,17 @@ def make_pyre():
                 C.rock(a, f"ring stone {k}", (0.55, 0.45, 0.4), [stone], loc=(2.05 * math.cos(t), 2.05 * math.sin(t), 0.14),
                        rot=(0, 0, math.degrees(t)), seed=1500 + k, detail=0, jag=0.25)
         if lod == 0:
-            skull(a, "pyre", (0.0, 0.0, 3.45), 0.34, bone, AM("basalt dark"))
+            skull(a, "pyre", (0.0, 0.0, 3.29), 0.34, bone, AM("basalt dark"))
 
     def build():
         b = Build("env-ashlands-pyre", "Ashlands Pyre", max_tris=900, xy_tol=1.0,
                   props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.2, "eldoria_pivot_note": "ground at the pyre centre; skull faces -Y"})
         lod_loop(b, make, (1, 2))
-        b.col_box("log stack", (2.4, 2.4, 1.2), (0.0, 0.0, 0.6), "mesh")
+        b.col_box("log stack", (3.0, 2.7, 1.2), (0.0, 0.0, 0.6), "mesh")
         b.col_box("post", (0.3, 0.3, 2.1), (0.0, 0.0, 2.25), "mesh")
         return b, {"description": "Ashlands orc pyre: a cross-hatched stack of charred square logs over an ember bed, a tall post with an iron crossbar and a skull, inside a ring of basalt stones; LOD0/1/2 provided. Unlit: the ember bed is baked colour, no flames.",
                    "max_triangles": 900, "generator": f"{GENERATOR} (make_pyre)", "pivot": "ground at the pyre centre",
-                   "notes": "Two box collision proxies (log stack and post); the stone ring does not collide."}
+                   "notes": "Two box collision proxies (log stack and post); the stone ring and the skull do not collide; the stack box covers the outer log ends and so is slightly generous at the corners."}
     return build
 
 
