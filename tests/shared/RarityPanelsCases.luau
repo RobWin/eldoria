@@ -186,7 +186,9 @@ end
 
 -- One fake client: services, shared modules, the real UiKit and a condition client that holds w.records.
 -- pause = true: the condition modules arrive only with w.arrive().
-local function newWorld(s: any, pause: boolean?): any
+-- queued = server messages already waiting for the InventoryCommand remote: the remote exists from the start and its
+-- OnClientEvent:Connect delivers them synchronously (like the engine does for events queued during a yield).
+local function newWorld(s: any, pause: boolean?, queued: { any }?): any
 	local w: any = { records = {}, listeners = {}, warnings = {}, sent = {}, fail = false }
 	local threads: { thread } = {}
 	w.client = {
@@ -266,7 +268,23 @@ local function newWorld(s: any, pause: boolean?): any
 			WaitForChild = function(): any
 				return folder
 			end,
-			FindFirstChild = function(): any
+			FindFirstChild = function(_: any, name: string): any
+				if queued and name == "InventoryCommand" then
+					return {
+						IsA = function(_: any, class: string): boolean
+							return class == "RemoteEvent"
+						end,
+						FireServer = function() end,
+						OnClientEvent = {
+							Connect = function(_: any, fn: any): any
+								for _, message in ipairs(queued) do
+									fn(message)
+								end
+								return { Disconnect = function() end }
+							end,
+						},
+					}
+				end
 				return nil
 			end,
 			DescendantAdded = newSignal(),
@@ -681,6 +699,40 @@ local cases: { Case } = {
 			w.update({})
 			w.bag({})
 			eq(w.ownLooks(), "?, ?", "a change while closed shows at the next open")
+		end,
+	},
+	{
+		name = "rarity panels grid: a snapshot queued for the remote is applied at connect, not lost to a nil handler",
+		run = function(s)
+			local snapshot = {
+				t = "snapshot",
+				rev = 1,
+				w = 6,
+				h = 4,
+				stacks = {
+					{
+						instanceId = "s1",
+						itemId = LEGACY,
+						quantity = 1,
+						secured = false,
+						x = 0,
+						y = 0,
+						rotated = false,
+						w = 1,
+						h = 1,
+					},
+				},
+			}
+			local w = newWorld(s, false, { snapshot })
+			local grid = w.run(GRID).init({ gui = w.gui, kit = w.kit }) -- errors with a nil onServerMessage
+			eq(grid.hasSnapshot(), true, "the queued snapshot was applied during init")
+			-- The same control without a queue: no snapshot until the server sends one.
+			local empty = newWorld(s, false)
+			eq(
+				empty.run(GRID).init({ gui = empty.gui, kit = empty.kit }).hasSnapshot(),
+				false,
+				"nothing queued"
+			)
 		end,
 	},
 	{

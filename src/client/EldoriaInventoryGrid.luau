@@ -137,36 +137,8 @@ function Grid.init(opts)
 	local pending = if EquipmentView then EquipmentView.newPending() else nil -- last sent op, for reject texts
 	local clickState = { id = nil, at = 0 } -- double-click tracker (EquipmentView.isDoubleClick)
 
-	-- ----- remote lookup: FindFirstChild now, DescendantAdded later, never a blocking wait -----
-
-	local function connectRemote(r)
-		if remote or not r:IsA("RemoteEvent") then
-			return
-		end
-		remote = r
-		table.insert(
-			connections,
-			r.OnClientEvent:Connect(function(raw)
-				controller.onServerMessage(raw)
-			end)
-		)
-	end
-
-	local existing = ReplicatedStorage:FindFirstChild(REMOTE_NAME, true)
-	if existing then
-		connectRemote(existing)
-	else
-		local added
-		added = ReplicatedStorage.DescendantAdded:Connect(function(inst)
-			if inst.Name == REMOTE_NAME and inst:IsA("RemoteEvent") then
-				connectRemote(inst)
-				if remote then
-					added:Disconnect()
-				end
-			end
-		end)
-		table.insert(connections, added)
-	end
+	-- The remote is connected at the very end of init (see there): queued server events are delivered as soon as
+	-- OnClientEvent is connected, so controller.onServerMessage and everything it uses must exist by then.
 
 	-- ----- sending -----
 
@@ -196,8 +168,22 @@ function Grid.init(opts)
 		return ConditionView.resolve(ConditionClient.get(itemId), count, isRolled(itemId))
 	end
 
+	-- Optional sibling modules: WaitForChild against ONE shared deadline (not LOAD_TIMEOUT per module); a module
+	-- that is still absent at the deadline is skipped with a warning.
+	local siblingDeadline = os.clock() + LOAD_TIMEOUT
+	local function waitSibling(name)
+		local found = script.Parent:FindFirstChild(name)
+		if not found then
+			found = script.Parent:WaitForChild(name, math.max(0, siblingDeadline - os.clock()))
+		end
+		if not found then
+			warn("[InventoryGrid] optional module " .. name .. " not found; its panel is disabled.")
+		end
+		return found
+	end
+
 	-- The loot window shares this module's single OnClientEvent consumer and send path (G4b).
-	local lootModule = script.Parent:FindFirstChild("EldoriaLootPanel")
+	local lootModule = waitSibling("EldoriaLootPanel")
 	if lootModule then
 		local ok, result = pcall(function()
 			return require(lootModule).init({
@@ -230,7 +216,7 @@ function Grid.init(opts)
 	end
 
 	-- The equipment panel is its own frame next to the grid; it shares `send` (S4b).
-	local equipModule = script.Parent:FindFirstChild("EldoriaEquipmentPanel")
+	local equipModule = waitSibling("EldoriaEquipmentPanel")
 	if equipModule then
 		local ok, result = pcall(function()
 			return require(equipModule).init({ gui = gui, kit = kit, onToast = onToast, send = send })
@@ -244,7 +230,7 @@ function Grid.init(opts)
 
 	-- The avatar portrait (client presentation only) is its own small frame; it is optional like the panels.
 	local portrait = nil -- EldoriaAvatarPortrait controller; nil when it failed to load
-	local portraitModule = script.Parent:FindFirstChild("EldoriaAvatarPortrait")
+	local portraitModule = waitSibling("EldoriaAvatarPortrait")
 	if portraitModule then
 		local ok, result = pcall(function()
 			return require(portraitModule).init({ gui = gui, kit = kit })
@@ -948,6 +934,38 @@ function Grid.init(opts)
 			end
 		end)
 	)
+
+	-- ----- remote lookup: FindFirstChild now, DescendantAdded later, never a blocking wait -----
+	-- Last on purpose: connecting may flush queued events synchronously into controller.onServerMessage.
+
+	local function connectRemote(r)
+		if remote or not r:IsA("RemoteEvent") then
+			return
+		end
+		remote = r
+		table.insert(
+			connections,
+			r.OnClientEvent:Connect(function(raw)
+				controller.onServerMessage(raw)
+			end)
+		)
+	end
+
+	local existing = ReplicatedStorage:FindFirstChild(REMOTE_NAME, true)
+	if existing then
+		connectRemote(existing)
+	else
+		local added
+		added = ReplicatedStorage.DescendantAdded:Connect(function(inst)
+			if inst.Name == REMOTE_NAME and inst:IsA("RemoteEvent") then
+				connectRemote(inst)
+				if remote then
+					added:Disconnect()
+				end
+			end
+		end)
+		table.insert(connections, added)
+	end
 
 	function controller.destroy()
 		destroyed = true
