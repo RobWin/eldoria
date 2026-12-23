@@ -1992,6 +1992,16 @@ local cases: { Case } = {
 				-- Blender longsword v3 (owner's upload): Model 70744798453707 holds the MeshPart with MeshId
 				-- 140629651417842. Only src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau references it.
 				["140629651417842"] = true, -- recorded in docs/MODEL-INVENTORY.md
+				-- 8 enemy weapon meshes (owner's upload). Only src/shared/Eldoria/WeaponDefs.luau references them;
+				-- recorded in assets/catalog/roblox-landscape-asset-ids.md.
+				["96535246178157"] = true, -- DaggerGoblin
+				["84173325393176"] = true, -- HammerGoblinClubhammer
+				["113444349209013"] = true, -- DaggerBandit
+				["130059234091322"] = true, -- SpearBandit
+				["128180145116130"] = true, -- SwordUndeadGrave
+				["76557391247461"] = true, -- HammerBanditMace
+				["109352758757285"] = true, -- SpearGoblin
+				["117655431926824"] = true, -- HammerUndeadGravemaul
 			}
 			local files = io.listAll("src")
 			assert(#files >= 100, "asset walk visited only " .. #files .. " files")

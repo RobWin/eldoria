@@ -65,7 +65,7 @@ Humanoid enemies built by `CreatureFactory` hold the visual of a weapon item ins
 | Goblin Warlord (boss) | SpearGoblin | 1 |
 | Grave Knight (boss) | HammerUndeadGravemaul | 2, the shield is removed |
 
-- The visual follows the player precedence (approved template, code mesh, prototype) and the same grip data. No row has a `meshId` yet, so all of them show prototype parts; after an upload the code mesh is used without a further change. An enemy that spawns before the mesh preload has finished keeps the prototype until it dies.
+- The visual follows the player precedence (approved template, code mesh, prototype) and the same grip data. The weapon items in this table have an uploaded `meshId` (2026-12-23), so the server is meant to use their code mesh (loading these ids is UNVERIFIED); other rows show prototype parts, and after an upload the code mesh is used without a further change. Colour, grip, scale in hand and edge direction of the uploaded meshes are UNVERIFIED in Studio (only the mesh sizes were read there). An enemy that spawns before the mesh preload has finished keeps the prototype until it dies.
 - The parts sit in the folder `HeldWeapon` of the enemy model and are welded to its `Body`, so they follow the body animation and disappear with the model. They are massless and take no part in collision, touch or queries. There is no Tool and no item attribute, so nothing can be picked up.
 - An unknown enemy or boss name, a missing row or a failed build keeps the built-in part weapon. Approved creature templates are not changed.
 - **Look only:** enemy damage, reach, attack timing and animation are unchanged, and no weapon stats apply to enemies. Drops are unchanged too: the dropped weapon is rolled separately and may differ from the held one.
@@ -86,7 +86,7 @@ Humanoid enemies built by `CreatureFactory` hold the visual of a weapon item ins
 | --- | --- | --- | --- |
 | `eldoria-weapon-hatchet-v3` (`feat/weapon-export`) | H08 | AxeHumanHatchet | not uploaded |
 | `eldoria-weapon-cleaver-v3` (`feat/weapon-export`) | O08 (id not in the spec) | AxeOrcCleaver | not uploaded |
-| `eldoria-weapon-dagger-bandit-v1` (`claude/model-dagger-8f252a`) | B11 | DaggerBandit | not uploaded |
+| `eldoria-weapon-dagger-bandit-v1` (`claude/model-dagger-8f252a`) | B11 | DaggerBandit | uploaded: code mesh `rbxassetid://113444349209013` (`WeaponDefs.luau`) |
 | `eldoria-weapon-dagger-bandit-boot-v1` (`claude/model-dagger-8f252a`) | B05 | DaggerBanditBoot | not uploaded |
 | `eldoria-weapon-dagger-bandit-short-v1` (`claude/model-dagger-8f252a`) | B12 | DaggerBanditShort | not uploaded |
 | `eldoria-weapon-dagger-bandit-stiletto-v1` (`claude/model-dagger-8f252a`) | B04 | DaggerBanditStiletto | not uploaded |
@@ -96,7 +96,7 @@ Humanoid enemies built by `CreatureFactory` hold the visual of a weapon item ins
 | `eldoria-weapon-dagger-elf-v1` (`claude/model-dagger-8f252a`) | E05 | DaggerElf | not uploaded |
 | `eldoria-weapon-dagger-elf-stiletto-v1` (`claude/model-dagger-8f252a`) | E07 | DaggerElfStiletto | not uploaded |
 | `eldoria-weapon-dagger-elf-thorn-v1` (`claude/model-dagger-8f252a`) | E06 | DaggerElfThorn | not uploaded |
-| `eldoria-weapon-dagger-goblin-v1` (`claude/model-dagger-8f252a`) | G05 | DaggerGoblin | not uploaded |
+| `eldoria-weapon-dagger-goblin-v1` (`claude/model-dagger-8f252a`) | G05 | DaggerGoblin | uploaded: code mesh `rbxassetid://96535246178157` (`WeaponDefs.luau`) |
 | `eldoria-weapon-dagger-goblin-hook-v1` (`claude/model-dagger-8f252a`) | G04 | DaggerGoblinHook | not uploaded |
 | `eldoria-weapon-dagger-goblin-shiv-v1` (`claude/model-dagger-8f252a`) | G03 | DaggerGoblinShiv | not uploaded |
 | `eldoria-weapon-dagger-human-v1` (`claude/model-dagger-8f252a`) | H16 | DaggerHuman | not uploaded |
@@ -108,18 +108,18 @@ Humanoid enemies built by `CreatureFactory` hold the visual of a weapon item ins
 | `eldoria-weapon-dagger-orc-bone-v1` (`claude/model-dagger-8f252a`) | O05 | DaggerOrcBone | not uploaded |
 | `eldoria-weapon-dagger-tusk-v1` (`claude/model-dagger-8f252a`) | O07 | DaggerTusk | not uploaded |
 | `eldoria-weapon-dagger-undead-v1` (`claude/model-dagger-8f252a`) | U04 | DaggerUndead | not uploaded |
-| `eldoria-weapon-hammer-bandit-mace-v1` (`claude/model-hammer-a63811`) | B08 | HammerBanditMace | not uploaded |
+| `eldoria-weapon-hammer-bandit-mace-v1` (`claude/model-hammer-a63811`) | B08 | HammerBanditMace | uploaded: code mesh `rbxassetid://76557391247461` (`WeaponDefs.luau`) |
 | `eldoria-weapon-hammer-dwarf-greathammer-v1` (`claude/model-hammer-a63811`) | D11 | HammerDwarfGreathammer | not uploaded |
 | `eldoria-weapon-hammer-elf-oakmace-v1` (`claude/model-hammer-a63811`) | E11 | HammerElfOakmace | not uploaded |
-| `eldoria-weapon-hammer-goblin-clubhammer-v1` (`claude/model-hammer-a63811`) | G09 | HammerGoblinClubhammer | not uploaded |
+| `eldoria-weapon-hammer-goblin-clubhammer-v1` (`claude/model-hammer-a63811`) | G09 | HammerGoblinClubhammer | uploaded: code mesh `rbxassetid://84173325393176` (`WeaponDefs.luau`) |
 | `eldoria-weapon-hammer-human-flangedmace-v1` (`claude/model-hammer-a63811`) | H11 | HammerHumanFlangedmace | not uploaded |
 | `eldoria-weapon-hammer-human-warhammer-v1` (`claude/model-hammer-a63811`) | H12 | HammerHumanWarhammer | not uploaded |
 | `eldoria-weapon-hammer-orc-maul-v1` (`claude/model-hammer-a63811`) | O12 | HammerOrcMaul | not uploaded |
-| `eldoria-weapon-hammer-undead-gravemaul-v1` (`claude/model-hammer-a63811`) | U07 | HammerUndeadGravemaul | not uploaded |
-| `eldoria-weapon-spear-bandit-v1` (`claude/model-spear-68757f`) | B10 | SpearBandit | not uploaded |
+| `eldoria-weapon-hammer-undead-gravemaul-v1` (`claude/model-hammer-a63811`) | U07 | HammerUndeadGravemaul | uploaded: code mesh `rbxassetid://117655431926824` (`WeaponDefs.luau`) |
+| `eldoria-weapon-spear-bandit-v1` (`claude/model-spear-68757f`) | B10 | SpearBandit | uploaded: code mesh `rbxassetid://130059234091322` (`WeaponDefs.luau`) |
 | `eldoria-weapon-spear-dwarf-v1` (`claude/model-spear-68757f`) | none (proposed addition) | SpearDwarf | not uploaded |
 | `eldoria-weapon-spear-elf-v1` (`claude/model-spear-68757f`) | E13 | SpearElf | not uploaded |
-| `eldoria-weapon-spear-goblin-v1` (`claude/model-spear-68757f`) | G10 | SpearGoblin | not uploaded |
+| `eldoria-weapon-spear-goblin-v1` (`claude/model-spear-68757f`) | G10 | SpearGoblin | uploaded: code mesh `rbxassetid://109352758757285` (`WeaponDefs.luau`) |
 | `eldoria-weapon-spear-halberd-v1` (`claude/model-spear-68757f`) | D13 | SpearHalberd | not uploaded |
 | `eldoria-weapon-spear-human-v1` (`claude/model-spear-68757f`) | H13 | SpearHuman | not uploaded |
 | `eldoria-weapon-spear-orc-v1` (`claude/model-spear-68757f`) | O13 | SpearOrc | not uploaded |
@@ -135,7 +135,7 @@ Humanoid enemies built by `CreatureFactory` hold the visual of a weapon item ins
 | `eldoria-weapon-orc-slab-sword-v3` (`feat/weapon-export`) | O01 | SwordOrcSlab (two-handed) | not uploaded |
 | `eldoria-weapon-goblin-scrap-sword-v3` (`feat/weapon-export`) | G01 | SwordGoblinScrap | not uploaded |
 | `eldoria-weapon-goblin-rusty-shortsword-v3` (`feat/weapon-export`) | G02 | SwordGoblinRusty | not uploaded |
-| `eldoria-weapon-undead-grave-sword-v3` (`feat/weapon-export`) | U01 | SwordUndeadGrave (spec one-and-a-half, one-handed) | not uploaded |
+| `eldoria-weapon-undead-grave-sword-v3` (`feat/weapon-export`) | U01 | SwordUndeadGrave (spec one-and-a-half, one-handed) | uploaded: code mesh `rbxassetid://128180145116130` (`WeaponDefs.luau`) |
 | `eldoria-weapon-orc-war-axe-v3` (`feat/weapon-export`) | O09 | AxeOrcWar (two-handed) | not uploaded |
 | `eldoria-weapon-dwarf-bearded-axe-v3` (`feat/weapon-export`) | D08 | AxeDwarfBearded (two-handed) | not uploaded |
 | no arsenal model | - | OldSword | prototype only |
@@ -148,8 +148,8 @@ TODO ElderStaff: the item deliberately has no `weaponType`. There is no staff po
 
 Counts are from the specs on the model branches and `docs/WEAPON-ARSENAL.md` on `feat/weapon-export`; nothing was looked at in Studio, and the model renders were not re-reviewed here.
 
-- Models built locally (spec exists, nothing uploaded except the longsword): 11 swords, 22 daggers, 4 axes, 8 hammers, 8 spears and the elder staff, plus 3 bow/crossbow models on separate branches (bow stays blocked by #12). Of the arsenal list's 100 rows, 48 are built, 3 more exist as library models (H14, E14, B09 bows) and 49 are still to design.
-- With a real uploaded mesh id: 1 (the longsword `IronSword`, code mesh). Every other weapon item uses its prototype visual until the owner uploads.
+- Models built locally (spec exists, nothing uploaded except the longsword and the 8 enemy weapons): 11 swords, 22 daggers, 4 axes, 8 hammers, 8 spears and the elder staff, plus 3 bow/crossbow models on separate branches (bow stays blocked by #12). Of the arsenal list's 100 rows, 48 are built, 3 more exist as library models (H14, E14, B09 bows) and 49 are still to design.
+- With a real uploaded mesh id (2026-12-23): 9 (the longsword `IronSword` and the 8 enemy weapons, code mesh). Every other weapon item uses its prototype visual until the owner uploads. The server sets the loaded code-mesh part to white so vertex colours show unchanged; this also affects `IronSword`. The look in Studio is UNVERIFIED.
 - Items in the game from `WeaponDefs`: 52. Every built melee model has an item now (the three bow models are separate, see above) (the six formerly missing: O01, G01, G02, U01 swords; O09, D08 axes). O01, O09 and D08 are two-handed per their specs (`hands = 2`) and U01 is one-and-a-half (one-handed here), but no real two-handed sword or axe pose exists: they use the existing sword/axe pose, so their clearance in hand is UNVERIFIED (O01 4.0 studs, O09 3.9, D08 3.7 as total lengths; per side the numbers to compare are O01 0.80 behind the grip against the sword model's 0.7, and O09 3.5 and D08 3.3 in front against the axe model's 2.4).
 - Assignment: every row maps to exactly one spec and one arsenal id (SpearDwarf has none, proposed addition). Name differences: HammerGoblinClubhammer is arsenal G09 "Rock hammer", HammerDwarfGreathammer is D11 "Rune maul", HammerBanditMace is B08 "Cudgel".
 

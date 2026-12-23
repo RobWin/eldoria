@@ -20,6 +20,22 @@ local QUALITY: { [string]: number } =
 local CLASS_DPS: { [string]: number } =
 	{ dagger = 1.10, spear = 0.90, hammer = 1.00, sword = 1.00, axe = 1.00 }
 
+-- Uploaded meshes: id and the raw loaded MeshPart.Size read in Studio.
+local UPLOADED: { [string]: { mesh: string, raw: { number } } } = {
+	DaggerGoblin = { mesh = "96535246178157", raw = { 2.148, 4.74, 39 } },
+	HammerGoblinClubhammer = { mesh = "84173325393176", raw = { 19.073, 12.6, 70 } },
+	DaggerBandit = { mesh = "113444349209013", raw = { 2.498, 6.8, 61.6 } },
+	SpearBandit = { mesh = "130059234091322", raw = { 5.026, 10.5, 134.4 } },
+	SwordUndeadGrave = { mesh = "128180145116130", raw = { 4.708, 30, 112 } },
+	HammerBanditMace = { mesh = "76557391247461", raw = { 13.2, 12.135, 84 } },
+	SpearGoblin = { mesh = "109352758757285", raw = { 7.115, 11.779, 134.4 } },
+	HammerUndeadGravemaul = { mesh = "117655431926824", raw = { 12.095, 23.644, 92.4 } },
+}
+local function uploadedMeshId(id: string): string?
+	local upload = UPLOADED[id]
+	return if upload then "rbxassetid://" .. upload.mesh else nil
+end
+
 local function check(condition: any, message: string)
 	if not condition then
 		error(message, 2)
@@ -113,7 +129,7 @@ local cases: { Case } = {
 				check(row.damageMin <= row.damageMax, "damageMin <= damageMax " .. row.id)
 				check(row.damage > 0 and row.damageMin > 0, "positive damage " .. row.id)
 				check(row.statsStatus == "placeholder-playtest-pending", "statsStatus " .. row.id)
-				check(row.meshId == nil, "no mesh is uploaded: " .. row.id)
+				check(row.meshId == uploadedMeshId(row.id), "meshId " .. row.id)
 				check(QUALITY[row.people] ~= nil, "people " .. row.id)
 				local m = row.meshSizeStuds
 				check(isFinite(m.x) and isFinite(m.y) and isFinite(m.z), "meshSizeStuds " .. row.id)
@@ -221,10 +237,30 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "weapondefs uploaded rows accept the raw mesh size measured in Studio",
+		run = function(s)
+			local count = 0
+			for id, upload in pairs(UPLOADED) do
+				local entry = s.defs.codeMeshEntry(s.defs.byId[id])
+				check(entry ~= nil, "entry " .. id)
+				check(s.visual.validateEntry(entry) == nil, "validateEntry " .. id)
+				local raw = { X = upload.raw[1], Y = upload.raw[2], Z = upload.raw[3] }
+				check(s.visual.meshSizeMatches(raw, entry), "measured raw size " .. id)
+				count += 1
+			end
+			check(count == 8, "8 uploaded rows")
+		end,
+	},
+	{
 		name = "weapondefs codeMeshEntry is nil without a mesh and valid with one, accepting stud or raw size",
 		run = function(s)
 			for _, row in ipairs(s.defs.rows) do
-				check(s.defs.codeMeshEntry(row) == nil, "no entry while meshId is nil: " .. row.id)
+				local entry = s.defs.codeMeshEntry(row)
+				if UPLOADED[row.id] then
+					check(entry ~= nil and entry.meshId == uploadedMeshId(row.id), "entry for " .. row.id)
+				else
+					check(entry == nil, "no entry while meshId is nil: " .. row.id)
+				end
 			end
 			local synthetic: any = table.clone(s.defs.byId.SpearHalberd)
 			synthetic.meshId = "rbxassetid://123"

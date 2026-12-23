@@ -4,7 +4,7 @@ type: "building-block"
 title: "Weapon tool and item visual prototypes"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-22"
+updated: "2026-12-23"
 sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
 related: []
 tags: ["building-block","equipment","current-architecture"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Sixty item-backed tool definitions: eight hand-made (Shortbow and HuntingCrossbow: placeholder values, granted only by the Studio-only bow test kit, no authored model wired) and 52 generated hammer/spear/dagger/sword/axe placeholders from WeaponDefs with prototype builds; the bow and crossbow get prototype parts from RangedWeaponParts (placeholder shapes, Lune-tested, not seen in Studio; no WeaponDefs rows); generic primitive Handle/Blade fallback unless a reviewed Tool template is supplied. INTERIM: IronSword alone may instead get a code-built Handle from the uploaded Blender longsword v3 mesh (EldoriaVisualStatus=CodeMesh) once the server preloaded it; before that, or after a failed or timed-out load, the prototype is used. Studio evidence for the prototype geometry does not cover this mesh. Humanoid enemies built by CreatureFactory hold the same visuals (EnemyWeapons maps enemy and boss names to weapon items; look only, UNVERIFIED in Studio). No distinct authored weapon mesh verified; bow, shield, armor, quiver, backpack and race-specific weapon sets are target content.
+Sixty item-backed tool definitions: eight hand-made (Shortbow and HuntingCrossbow: placeholder values, granted only by the Studio-only bow test kit, no authored model wired) and 52 generated hammer/spear/dagger/sword/axe placeholders from WeaponDefs with prototype builds; the bow and crossbow get prototype parts from RangedWeaponParts (placeholder shapes, Lune-tested, not seen in Studio; no WeaponDefs rows); generic primitive Handle/Blade fallback unless a reviewed Tool template is supplied. INTERIM: IronSword and the eight enemy weapon rows with a meshId (DaggerGoblin, HammerGoblinClubhammer, DaggerBandit, SpearBandit, SwordUndeadGrave, HammerBanditMace, SpearGoblin, HammerUndeadGravemaul) may instead get a code-built Handle from an uploaded Blender mesh (EldoriaVisualStatus=CodeMesh), for player tools and enemies, once the server preloaded it; before that, or after a failed or timed-out load, the prototype is used. Studio evidence for the prototype geometry does not cover this mesh. Humanoid enemies built by CreatureFactory hold the same visuals (EnemyWeapons maps enemy and boss names to weapon items; look only, UNVERIFIED in Studio). The enemy weapon meshes are uploaded and Approved but UNVERIFIED in Studio beyond their sizes (colour, grip, scale in hand, edge); bow, shield, armor, quiver, backpack and race-specific weapon sets are target content.
 
 | Item ID | Damage | Harvest bonus | Recipe / acquisition |
 | --- | ---: | ---: | --- |

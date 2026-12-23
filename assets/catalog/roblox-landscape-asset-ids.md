@@ -155,6 +155,23 @@ the Grass material. Use terrain material slots (`Terrain:SetMaterialSlot`) inste
 test strip (x -64..96, z 224..276) is painted with slots 23-26; the original slot indices are
 stored in `Workspace/_Test_PBRPacks/TerrainBackup`.
 
+## Enemy weapon meshes
+
+Uploaded on 2026-12-23 with the owner's approval to the owner's own account (userId 12232298137).
+Each is the vertex-colour FBX `<source folder>.fbx`. The mesh ids are set in `src/shared/Eldoria/WeaponDefs.luau`.
+Raw MeshPart sizes were read in Studio; colour, grip, scale in hand and edge direction are UNVERIFIED in Studio.
+
+| Item | Model asset ID | MeshPart mesh ID | Source | Moderation | Date |
+|---|---|---|---|---|---|
+| DaggerGoblin | `125642417276998` | `96535246178157` | `eldoria-weapon-dagger-goblin-v1` | Approved | 2026-12-23 |
+| HammerGoblinClubhammer | `113009747709249` | `84173325393176` | `eldoria-weapon-hammer-goblin-clubhammer-v1` | Approved | 2026-12-23 |
+| DaggerBandit | `128588013119381` | `113444349209013` | `eldoria-weapon-dagger-bandit-v1` | Approved | 2026-12-23 |
+| SpearBandit | `122962721141812` | `130059234091322` | `eldoria-weapon-spear-bandit-v1` | Approved | 2026-12-23 |
+| SwordUndeadGrave | `129300572612611` | `128180145116130` | `eldoria-weapon-undead-grave-sword-v3` | Approved | 2026-12-23 |
+| HammerBanditMace | `119668406863516` | `76557391247461` | `eldoria-weapon-hammer-bandit-mace-v1` | Approved | 2026-12-23 |
+| SpearGoblin | `114692217313751` | `109352758757285` | `eldoria-weapon-spear-goblin-v1` | Approved | 2026-12-23 |
+| HammerUndeadGravemaul | `77816149344940` | `117655431926824` | `eldoria-weapon-hammer-undead-gravemaul-v1` | Approved | 2026-12-23 |
+
 ## After import
 
 Check scale (1 unit = 1 stud, confirmed once), colour (flat palette colours arrive grey),
