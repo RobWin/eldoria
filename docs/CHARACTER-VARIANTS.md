@@ -44,10 +44,26 @@ Enemy mapping the owner described (design intent, not implemented):
 
 | Item | State |
 |---|---|
-| Body shapes on the orc body | planned |
-| Faces, tusks, hair, injuries | planned |
-| Clothes and armour sets | planned |
-| Assembled orc enemies (needed first: enemies of human and elf players) | planned |
+| Body shapes on the orc body (9 body types, per-part scales, enemy rigs only) | in progress (independent review pending) |
+| Faces, tusks, hair, injuries (11 heads; peg leg, hook hand, eyepatch, missing ear, scars, broken tusk/nose) | in progress (independent review pending) |
+| Clothes and armour sets (no weapons baked in) | in progress (independent review pending) |
+| Assembled orc enemies (18 variants; needed first: enemies of human and elf players) | in progress (independent review pending) |
+
+Evidence: `tools/gen/characters/orc_variants.py` + `variant_common.py`, source
+`assets/source/eldoria-characters-orc-variants-v1.blend`, spec `assets/specs/characters-orc-variants-v1.json`
+(294 modules). Line-up renders go to the ignored
+`assets/previews/characters-orc-variants-v1/`.
+
+Independent review (NOT OK): skin and lower garments poke through outer garments (skirt over thighs, sleeves at the shoulders, hair caps on the scalp), garments are fitted to the naked body and not to each other (bandolier under jerkin, belts swallowed, trousers through boots, jerkin through cloak), earrings are hidden, the scavenger eye bandage is a detached diamond that leaves the eye showing, the goatee has a stray fin. A new assembled-space QA (`variant_qa.py`) detects these. Residue counts are derived from `qa.knownFindings` by script (see the spec-derived line below; baseline in `orc_variants_baseline.txt`, anything outside it or any eye-visibility failure is an error, `--strict` makes all errors): legwear pokes are the largest group, then foot/leg/hand wraps; scalp spots remain under hair_mohawk, helm_great and hood. Beard and eyepatch pokes no longer exist. Skin under whole-part trousers and sleeves is repainted with the garment cloth by a declared object-linked override (spec: `skinOverrides` per variant), so those spots read as cloth; knees still show slits in bent poses. Elder has no mantle (mane shredded through it); scavenger lost the loose strip and claw scars. Still visible: elder hair/beard is a white slab, veteran topknot reads as a grey block, skull helm is blocky, belts are detached rings in bent poses, shaman hump hidden. Shoulder gaps on gaunt/female torsos remain as joint-ball warnings. Studio unverified.
+
+<!--SPEC-DERIVED-->
+Spec-derived numbers (script over `assets/specs/characters-orc-variants-v1.json`, qa.knownFindings): 294 modules (39 body, 194 shell, 61 accessory), 18 recipes; spec-derived known findings: 97 total = legwear pokes 36 (trousers 20, trousers_cut 6, trousers_legs 6, shorts_rag 4), foot/leg/hand wraps pokes 18, other pokes 10 (bone_ribs 1, boots 1, fur_mantle 1, greaves 2, hair_mohawk 1, helm_great 1, hood 1, sleeves 2), same-part legacy pokes 0, needle-thin faces 28 (apron 1, belt 5, belt_pouches 5, fur_mantle 2, fur_skirt 1, hair_topknot 1, helm_great 1, helm_horned 1, helm_spiked 1, hood 1, kilt 4, tunic 5), slivers 2 (helm_great 2), low-visibility trims 3 (harness 1, scar_brow 1, trousers 1).
+<!--/SPEC-DERIVED-->
+
+Known limits (first draft, not production art): blocky shapes; stair-stepped beards; hair and leather caps read
+as hard-rimmed hats; rigid kilts, manes and braids are likely to clip in motion. Skin tones and recolours are
+object material overrides, so Roblox needs per-tone meshes or an atlas. Modules such as the hook hand and peg
+foot differ from the R15 part box and must be sized from the spec. Nothing exported, uploaded or tried in Studio.
 
 ## Elves — second session
 
