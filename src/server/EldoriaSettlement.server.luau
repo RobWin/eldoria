@@ -1,0 +1,293 @@
+--[[
+	Eldoria - Settlement chest (server wiring, issue #2). SESSION-ONLY test slice: nothing is saved.
+	All rules live in ReplicatedStorage.Eldoria.SettlementSession; this script supplies the world
+	reads, the chest with its ProximityPrompt and the remotes. Items leave the inventory through the
+	SurvivorCore port and return through the one world grant bridge (ServerStorage.EldoriaGrantItem).
+	See docs/evaluation/SETTLEMENT-PLAYTEST.md.
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+-- No settlement chest in a realm: a deposit there would bypass the extraction rule.
+if not require(Eldoria:WaitForChild("PlaceConfig")).boot(game.PlaceId, game.GameId).settlementChest then
+	return
+end
+local placeBoot = require(Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
+local ItemData = require(Eldoria:WaitForChild("ItemData"))
+local Settlement = require(Eldoria:WaitForChild("Settlement"))
+local SettlementSession = require(Eldoria:WaitForChild("SettlementSession"))
+local ShieldDefs = require(Eldoria:WaitForChild("ShieldDefs"))
+local StarterTools = require(Eldoria:WaitForChild("SurvivorCoreAdapter")).STARTER_TOOLS
+local WorldGrantRules = require(Eldoria:WaitForChild("WorldGrantRules"))
+local Port = require(script.Parent.EldoriaSurvivorCorePort) -- started by EldoriaServer
+
+local PROMPT_DISTANCE = 10
+local USE_DISTANCE = 14 -- a little more than the prompt, so a step back does not break the panel
+local REFRESH_DELAY = 0.2 -- inventory changes within this time give one state update
+local CHEST_SIZE = Vector3.new(4, 2.5, 2.5)
+local FALLBACK_POSITION = Vector3.new(0, 10, 0)
+
+-- Remotes are created at runtime in their own folder (the Remotes folder is Studio-authored).
+local folder = Eldoria:FindFirstChild("SettlementRemotes")
+if not folder then
+	folder = Instance.new("Folder")
+	folder.Name = "SettlementRemotes"
+	folder.Parent = Eldoria
+end
+local function remote(name)
+	local r = folder:FindFirstChild(name)
+	if not r then
+		r = Instance.new("RemoteEvent")
+		r.Name = name
+		r.Parent = folder
+	end
+	return r
+end
+local requestRemote = remote("SettlementRequest") -- client -> server: one intent
+local updateRemote = remote("SettlementUpdate") -- server -> client: open or result, with state
+
+local grantBridge = ServerStorage:WaitForChild("EldoriaGrantItem", 30)
+if not grantBridge then
+	warn("[Eldoria] settlement: EldoriaGrantItem missing; withdrawals will be refused.")
+end
+
+local chest = nil
+
+local session = SettlementSession.new(Settlement, ItemData.Get, {
+	projection = Port.projection,
+	-- The weapon records move with the units (Port.stashRemove / Port.stashGrant).
+	remove = Port.stashRemove,
+	grant = function(player, itemId, count)
+		if not grantBridge then
+			return false, "unavailable"
+		end
+		return Port.stashGrant(player, itemId, count, function()
+			return WorldGrantRules.normalize(
+				pcall(grantBridge.Invoke, grantBridge, player, itemId, count, "stash")
+			)
+		end)
+	end,
+	-- Only items with a rolled record, so that moving other stacks does not redraw the panel.
+	stackIds = function(player)
+		local ids = Port.stackIds(player)
+		for itemId in pairs(ids) do
+			if not ShieldDefs.isConditioned(itemId) then
+				ids[itemId] = nil
+			end
+		end
+		return ids
+	end,
+	order = Port.addOrder,
+	worn = Port.wornItems,
+	detachWorn = Port.detachWorn,
+	equipArrived = Port.equipArrived,
+	exportWeapons = Port.exportWeapons,
+	importWeapons = Port.importWeapons,
+	clearWeapons = Port.clearWeapons,
+	destroyTools = function(player, itemId)
+		local function sweep(container)
+			for _, child in ipairs(if container then container:GetChildren() else {}) do
+				if child:IsA("Tool") and child:GetAttribute("ItemId") == itemId then
+					child:Destroy()
+				end
+			end
+		end
+		sweep(player.Character)
+		sweep(player:FindFirstChildOfClass("Backpack"))
+	end,
+	isLoaded = Port.isLoaded,
+	alive = function(player)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		return player.Parent == Players
+			and character ~= nil
+			and character.Parent ~= nil
+			and humanoid ~= nil
+			and humanoid.Health > 0
+	end,
+	inRange = function(player)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		return root ~= nil
+			and chest ~= nil
+			and chest.Parent ~= nil
+			and (root.Position - chest.Position).Magnitude <= USE_DISTANCE
+	end,
+	clock = os.clock,
+	-- Hub: every known item. Elsewhere the Studio list.
+	depositRule = if placeBoot.openDeposits
+		then function(itemId)
+			return ItemData.Get(itemId) ~= nil
+		end
+		else nil,
+	-- The starter kit comes again with every join, so one of each tool stays; only a surplus is stored.
+	keep = function(itemId)
+		return if table.find(StarterTools, itemId) then 1 else 0
+	end,
+	-- Set by EldoriaServer once the kit is in the inventory; arrived loot goes in after it.
+	lootReady = function(player)
+		return player:GetAttribute("EldoriaStarterKit") == true
+	end,
+	notify = function(player, text, color)
+		Eldoria.Remotes.Notify:FireClient(player, text, color)
+	end,
+	isStudio = function()
+		return RunService:IsStudio()
+	end,
+	warn = function(text)
+		warn(text)
+	end,
+})
+
+-- [player] = { view = last state sent, queued }; created only by the prompt.
+local watched = {}
+
+-- Shown numbers follow the inventory. The event can fire inside a running withdraw, so this only marks the
+-- player; the view is read later.
+local function queueView(player)
+	local entry = watched[player]
+	if entry == nil or entry.queued then
+		return
+	end
+	entry.queued = true
+	task.delay(REFRESH_DELAY, function()
+		if watched[player] ~= entry then
+			return -- left, or opened the chest again
+		end
+		entry.queued = false
+		local view = session.view(player)
+		if view == nil or SettlementSession.sameView(entry.view, view) then
+			return
+		end
+		entry.view = view
+		updateRemote:FireClient(player, { kind = "state", state = view })
+	end)
+end
+
+local function watch(player)
+	session.join(player)
+	for _, attribute in ipairs({ "EldoriaStarterKit", "EldoriaLoadState" }) do
+		player:GetAttributeChangedSignal(attribute):Connect(function()
+			session.deliverLoot(player)
+			queueView(player)
+		end)
+	end
+end
+Players.PlayerRemoving:Connect(session.leave)
+Players.PlayerRemoving:Connect(function(player)
+	watched[player] = nil
+end)
+Players.PlayerAdded:Connect(watch)
+for _, player in ipairs(Players:GetPlayers()) do
+	watch(player)
+end
+
+-- The chest content travels with the player between hub and realms (ADR 0024).
+if placeBoot.transit then
+	require(script.Parent.TransitWorld).get().setHolder({
+		freeze = session.freeze,
+		release = function(player, travelled)
+			session.release(player, travelled)
+			queueView(player)
+		end,
+		import = function(player, stash, id, extras)
+			if player.Parent ~= Players then
+				return false
+			end
+			session.join(player)
+			queueView(player)
+			return session.import(player, stash, id, extras)
+		end,
+	})
+end
+
+requestRemote.OnServerEvent:Connect(function(player, request)
+	local result = session.handle(player, request)
+	result.kind = "result"
+	if result.state and watched[player] then
+		watched[player].view = result.state
+	end
+	updateRemote:FireClient(player, result)
+end)
+
+local inventoryChanged = ServerStorage:WaitForChild("EldoriaInventoryChanged", 30)
+if inventoryChanged then
+	inventoryChanged.Event:Connect(queueView)
+else
+	warn("[Eldoria] settlement: EldoriaInventoryChanged missing; the panel updates on actions only.")
+end
+
+-- ========================= CHEST =========================
+
+-- At the part tagged SettlementChestAnchor, else beside the Studio-authored StashChest, else beside a
+-- SpawnLocation, else a fixed position.
+local function findAnchor()
+	for _, marker in CollectionService:GetTagged("SettlementChestAnchor") do
+		if marker:IsA("BasePart") and marker:IsDescendantOf(workspace) then
+			return marker.Position, marker
+		end
+	end
+	local pois = workspace:WaitForChild("GreenvalePOIs", 10)
+	local homeBase = pois and pois:WaitForChild("HomeBase", 5)
+	local stashChest = homeBase and homeBase:WaitForChild("StashChest", 5)
+	if stashChest and stashChest:IsA("PVInstance") then
+		return stashChest:GetPivot().Position + Vector3.new(7, 0, 0), stashChest
+	end
+	local spawnPart = workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+	if spawnPart then
+		return spawnPart.Position + Vector3.new(10, 0, 0), spawnPart
+	end
+	return FALLBACK_POSITION, nil
+end
+
+local function buildChest()
+	local position, anchor = findAnchor()
+	local ignore = { anchor }
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player.Character then
+			table.insert(ignore, player.Character)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = ignore
+	-- Starts only a little above the anchor, so a roof is not taken for the ground.
+	local hit = workspace:Raycast(position + Vector3.new(0, 5, 0), Vector3.new(0, -60, 0), params)
+	local ground = if hit then hit.Position else position
+
+	local part = Instance.new("Part")
+	part.Name = "SettlementChest"
+	part.Size = CHEST_SIZE
+	part.Position = ground + Vector3.new(0, CHEST_SIZE.Y / 2, 0)
+	part.Anchored = true
+	part.Material = Enum.Material.WoodPlanks
+	part.Color = Color3.fromRGB(140, 95, 50)
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Open"
+	prompt.ObjectText = "Settlement Chest"
+	prompt.HoldDuration = 0.5
+	prompt.RequiresLineOfSight = false
+	prompt.MaxActivationDistance = PROMPT_DISTANCE
+	prompt.Parent = part
+	prompt.Triggered:Connect(function(player)
+		if player.Parent ~= Players then
+			return
+		end
+		local view = session.view(player)
+		watched[player] = { view = view, queued = false }
+		updateRemote:FireClient(
+			player,
+			{ kind = "open", state = view, position = part.Position, range = USE_DISTANCE }
+		)
+	end)
+
+	chest = part
+	part.Parent = workspace
+	print("[Eldoria] Settlement chest online at " .. tostring(part.Position) .. " (session-only, not saved).")
+end
+
+buildChest()

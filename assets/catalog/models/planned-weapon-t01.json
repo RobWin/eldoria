@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-t01",
+  "summary": "Tree-trunk club: gnarled trunk club",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "hammer",
+    "ogre"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "T01"
+  }
+}

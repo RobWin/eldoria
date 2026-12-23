@@ -1,9 +1,9 @@
 --[[
 	Eldoria - client melee swing animator (presentation only, ModuleScript used by EldoriaCombat).
-	EldoriaCombat stays the ONE owner of Tool.Activated; it calls Animator:swing(tool, weaponType).
+	EldoriaCombat stays the ONE owner of Tool.Activated; it calls Animator:swing(tool, weaponType, cooldown).
 	This module asks MeleeCombo whether a click is accepted/buffered/rejected, plays the swing and fires
 	CombatSwing at the computed send time. The server (SurvivorCore Combat) remains the only damage authority
-	and silently drops swings inside its 0.6 s cooldown, so every send is gated by MeleeCombo.
+	and silently drops swings inside the weapon's cooldown, so every send is gated by MeleeCombo.
 
 	hitDelay (MeleeAnimations) is the single authority for WHEN CombatSwing is sent. Markers only toggle the
 	optional weapon Trail (presentation, shared/Eldoria/TrailMarkers): 'TrailOn' and 'Hit' switch it on ('Hit'
@@ -392,12 +392,12 @@ end
 
 -- Returns true when this module handled the click (accepted, buffered or rejected it); false when the
 -- weapon has no configured animation (or only procedural steps this body cannot play) and the caller
--- should use the original immediate behaviour.
-function MeleeAnimator:swing(tool, weaponType)
+-- should use the original immediate behaviour. cooldown: the item's weaponCooldown, nil for tools without one.
+function MeleeAnimator:swing(tool, weaponType, cooldown)
 	if self.destroyed or not MeleeAnimations.hasAnimation(weaponType) then
 		return false
 	end
-	local config = MeleeAnimations.getConfig(weaponType) -- ids resolved per swing
+	local config = MeleeAnimations.getConfig(weaponType, cooldown) -- ids resolved per swing
 	if not self:_playable(weaponType, config) then
 		return false
 	end
@@ -413,7 +413,7 @@ function MeleeAnimator:swing(tool, weaponType)
 			if generation ~= self.generation or self.destroyed then
 				return
 			end
-			local current = MeleeAnimations.getConfig(weaponType)
+			local current = MeleeAnimations.getConfig(weaponType, cooldown)
 			local flushed, remaining = MeleeCombo.flush(self.state, weaponType, current, os.clock())
 			if remaining then
 				task.delay(remaining, attempt) -- fired early: keep the buffer and wait the rest
@@ -427,8 +427,8 @@ function MeleeAnimator:swing(tool, weaponType)
 end
 
 -- Records a CombatSwing sent outside this module (non-animated tools): server cooldown is per player.
-function MeleeAnimator:recordSend()
-	MeleeCombo.recordSend(self.state, os.clock())
+function MeleeAnimator:recordSend(cooldown)
+	MeleeCombo.recordSend(self.state, os.clock(), cooldown)
 end
 
 -- Unequip / death: drop the buffered click, the pending send, the playing track and the procedural swing.

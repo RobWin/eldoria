@@ -24,8 +24,14 @@ local NavigationMath = require(Eldoria:WaitForChild("NavigationMath"))
 local NavigationRules = require(Eldoria:WaitForChild("NavigationRules"))
 local NavRealmData = require(Eldoria:WaitForChild("NavRealmData"))
 local PartyConfig = require(Eldoria:WaitForChild("PartyConfig"))
+local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
 
-local extents = NavRealmData.realms[NavRealmData.DEFAULT_REALM].extents
+local realm =
+	NavRealmData.forPlace(PlaceConfig.role(game.PlaceId, game.GameId), PlaceConfig.realmOf(game.PlaceId))
+if realm == nil then
+	return -- hub and realms without map data: no map, no pings
+end
+local extents = realm.extents
 -- Party rules are configuration (PartyConfig); a Studio-only Workspace attribute override is not wired yet.
 local config, configProblems = PartyConfig.resolve(nil)
 for _, problem in ipairs(configProblems) do

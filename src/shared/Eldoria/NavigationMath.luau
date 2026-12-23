@@ -190,4 +190,29 @@ function NavigationMath.mapToWorld(e: Extents, u: number, v: number): (number, n
 	return e.minX + u * (e.maxX - e.minX), e.minZ + v * (e.maxZ - e.minZ)
 end
 
+-- Map click snapping: the point nearest to map position (u, v) on a map of width x height pixels, if
+-- within radiusPx. Points outside the extents are never returned.
+function NavigationMath.snapToPoint(
+	e: Extents,
+	points: { any },
+	u: number,
+	v: number,
+	width: number,
+	height: number,
+	radiusPx: number
+): any
+	local best, bestDistance = nil, radiusPx
+	for _, point in ipairs(points) do
+		if NavigationMath.contains(e, point.x, point.z) then
+			local pu, pv = NavigationMath.worldToMap(e, point.x, point.z)
+			local du, dv = (pu - u) * width, (pv - v) * height
+			local d = math.sqrt(du * du + dv * dv)
+			if d <= bestDistance then
+				best, bestDistance = point, d
+			end
+		end
+	end
+	return best
+end
+
 return NavigationMath

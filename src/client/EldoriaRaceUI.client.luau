@@ -1,22 +1,45 @@
 --[[
 	Eldoria – Race Selection Screen
-	Shown once when the player joins. Choose Elf, Human, Dwarf, or Orc.
+	Choose Elf, Human, Dwarf, or Orc, in the hub or the sandbox and before a gate is used
+	(LoadReadiness.raceSelector). Sandbox: shown once, while the player has no race. Hub: shown on every
+	entry of the zone in front of a RealmGate, with a button to keep a known race. Never in a realm.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local PlaceConfig = require(ReplicatedStorage.Eldoria.PlaceConfig)
+local role = PlaceConfig.role(game.PlaceId, game.GameId)
+if role == "realm" then
+	return
+end
+
+local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
 local RaceData = require(ReplicatedStorage.Eldoria.RaceData)
 local CreatureFactory = require(ReplicatedStorage.Eldoria.CreatureFactory)
+local EquipmentVisualDefs = require(ReplicatedStorage.Eldoria.EquipmentVisualDefs)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 local player = Players.LocalPlayer
+local hub = role == "hub"
 
 local BG = Color3.fromRGB(25, 22, 18)
 local PANEL = Color3.fromRGB(40, 35, 28)
 local ACCENT = Color3.fromRGB(200, 170, 90)
 local TEXT = Color3.fromRGB(235, 228, 215)
 local TEXT_DIM = Color3.fromRGB(160, 150, 135)
+
+-- Procedural clothing parts of CreatureFactory: hidden in the game until armor is equipped.
+local PREVIEW_CLOTHING = {
+	Cloak = true,
+	Circlet = true,
+	Pauldron = true,
+	Belt = true,
+	ShoulderGuard = true,
+	FurPauldron = true,
+	IronPauldron = true,
+}
 
 -- ViewportFrames run no physics, so accessories are positioned manually.
 -- The server publishes one folder per race set (attribute Race) and stamps each
@@ -75,12 +98,28 @@ local function dressPreview(rig, raceId)
 				end
 			end
 			cloneHandle.CFrame = target
+			-- As in the game (EquipmentVisuals): only race features and underclothes show with nothing equipped.
+			if
+				not EquipmentVisualDefs.isRaceFeature(template.Name)
+				and not EquipmentVisualDefs.isUnderclothes(template.Name)
+			then
+				for _, descendant in clone:GetDescendants() do
+					if descendant:IsA("BasePart") then
+						descendant.Transparency = 1
+					end
+				end
+			end
 			clone.Parent = rig
 		end)
 		local names = template:GetAttribute("RemoveParts")
 		if placed and type(names) == "string" then
 			for name in string.gmatch(names, "[^,]+") do
-				remove[name] = true
+				if
+					EquipmentVisualDefs.isRaceFeature(template.Name)
+					or not EquipmentVisualDefs.isRaceFeature(name)
+				then
+					remove[name] = true
+				end
 			end
 		end
 	end
@@ -88,6 +127,8 @@ local function dressPreview(rig, raceId)
 	for _, child in rig:GetChildren() do
 		if child:IsA("BasePart") and remove[child.Name] then
 			child:Destroy()
+		elseif child:IsA("BasePart") and PREVIEW_CLOTHING[child.Name] then
+			child.Transparency = 1
 		end
 	end
 end
@@ -101,23 +142,10 @@ gui.Parent = player:WaitForChild("PlayerGui")
 local overlay = Instance.new("Frame")
 overlay.Size = UDim2.fromScale(1, 1)
 overlay.BackgroundColor3 = BG
-overlay.BackgroundTransparency = 0.25
+overlay.BackgroundTransparency = if hub then 0.6 else 0.25 -- the hub player sees the way out
 overlay.Visible = false
 overlay.Parent = gui
-
--- Returning players with a saved race skip the selection screen.
--- Wait briefly for the server to report whether a saved race exists.
-task.spawn(function()
-	local deadline = os.clock() + 8
-	while player:GetAttribute("HasSavedRace") == nil and os.clock() < deadline do
-		task.wait(0.1)
-	end
-	if player:GetAttribute("HasSavedRace") then
-		gui:Destroy()
-	else
-		overlay.Visible = true
-	end
-end)
+CollectionService:AddTag(overlay, "EldoriaCursorPanel") -- frees the cursor (EldoriaMovement)
 
 local title = Instance.new("TextLabel")
 title.AnchorPoint = Vector2.new(0.5, 0)
@@ -141,7 +169,10 @@ subtitle.Font = Enum.Font.Gotham
 subtitle.TextSize = 16
 subtitle.Parent = overlay
 
-local chosen = false
+local chosen = false -- sandbox: the one choice was made
+local dismissed = false -- hub: closed until the player leaves the zone
+local atGate = false
+local cards = {} -- [raceId] = { stroke, label }
 
 local raceColors = {
 	Elf = Color3.fromRGB(120, 200, 140),
@@ -252,7 +283,17 @@ for i, raceId in ipairs(order) do
 	pickLabel.TextSize = 13
 	pickLabel.Parent = card
 
+	cards[raceId] = { stroke = stroke, label = pickLabel }
+
 	card.MouseButton1Click:Connect(function()
+		if hub then
+			if not dismissed then
+				dismissed = true
+				overlay.Visible = false
+				Remotes.SelectRace:FireServer(raceId)
+			end
+			return
+		end
 		if chosen then
 			return
 		end
@@ -264,4 +305,128 @@ for i, raceId in ipairs(order) do
 		end
 		gui:Destroy()
 	end)
+end
+
+local keep = Instance.new("TextButton")
+keep.AnchorPoint = Vector2.new(0.5, 0)
+keep.Position = UDim2.new(0.5, 0, 0.5, 205)
+keep.Size = UDim2.fromOffset(260, 40)
+keep.BackgroundColor3 = PANEL
+keep.TextColor3 = ACCENT
+keep.Font = Enum.Font.GothamBold
+keep.TextSize = 16
+keep.Visible = false
+keep.Parent = overlay
+local keepCorner = Instance.new("UICorner")
+keepCorner.CornerRadius = UDim.new(0, 10)
+keepCorner.Parent = keep
+keep.MouseButton1Click:Connect(function()
+	dismissed = true -- nothing to send: the server already has this race
+	overlay.Visible = false
+end)
+
+local function markCurrent()
+	local current = player:GetAttribute(LoadReadiness.RACE_ATTRIBUTE)
+	for raceId, card in cards do
+		local isCurrent = raceId == current
+		card.label.Text = if isCurrent then "Current" else "Choose"
+		card.stroke.Thickness = if isCurrent then 5 else 2
+		card.stroke.Transparency = if isCurrent then 0 else 0.4
+	end
+	keep.Visible = hub and current ~= nil
+	if current ~= nil then
+		keep.Text = "Keep " .. RaceData.Get(current).Name
+	end
+end
+
+-- The server may report the load state, the race and a pending arrival in any order and at any time.
+local connections = {}
+
+local function refresh()
+	if chosen then
+		return -- the fade-out of the click closes the screen
+	end
+	local action = LoadReadiness.raceSelector(
+		role,
+		player:GetAttribute(LoadReadiness.ATTRIBUTE),
+		player:GetAttribute("HasSavedRace"),
+		player:GetAttribute(LoadReadiness.ARRIVAL_PENDING_ATTRIBUTE),
+		atGate,
+		player:GetAttribute(LoadReadiness.CHEST_PANEL_ATTRIBUTE)
+	)
+	markCurrent()
+	overlay.Visible = action == "show" and not dismissed
+	if action == "never" then
+		gui:Destroy()
+	end
+end
+
+gui.Destroying:Connect(function()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+end)
+for _, name in { LoadReadiness.ATTRIBUTE, "HasSavedRace", LoadReadiness.ARRIVAL_PENDING_ATTRIBUTE } do
+	table.insert(connections, player:GetAttributeChangedSignal(name):Connect(refresh))
+end
+table.insert(connections, player:GetAttributeChangedSignal(LoadReadiness.RACE_ATTRIBUTE):Connect(refresh))
+table.insert(
+	connections,
+	player:GetAttributeChangedSignal(LoadReadiness.CHEST_PANEL_ATTRIBUTE):Connect(refresh)
+)
+refresh()
+
+if not hub then
+	return
+end
+
+-- The ring shows the zone of the nearest gate (client only).
+local ring = Instance.new("CylinderHandleAdornment")
+ring.Name = "EldoriaRaceZone"
+ring.Adornee = workspace.Terrain
+ring.Height = 0.3
+ring.Color3 = ACCENT
+ring.Transparency = 0.6
+ring.Visible = false
+ring.Parent = workspace.Terrain
+
+-- The gate whose box the player is closest to, and whether that is inside the zone.
+local function nearestGate()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return nil, false
+	end
+	local nearest, inside, best = nil, false, math.huge
+	for _, gate in CollectionService:GetTagged("RealmGate") do
+		if gate:IsA("BasePart") and gate:IsDescendantOf(workspace) then
+			local at = gate.CFrame:PointToObjectSpace(root.Position)
+			local size = gate.Size
+			if LoadReadiness.atGate(at.X, at.Y, at.Z, size.X, size.Y, size.Z) then
+				inside = true
+			end
+			local distance = (gate.Position - root.Position).Magnitude
+			if distance < best then
+				nearest, best = gate, distance
+			end
+		end
+	end
+	return nearest, inside
+end
+
+while gui.Parent ~= nil do
+	local gate, inside = nearestGate()
+	ring.Visible = gate ~= nil
+	if gate then
+		local radius = LoadReadiness.RACE_ZONE_STUDS + math.max(gate.Size.X, gate.Size.Z) / 2
+		ring.Radius = radius
+		ring.InnerRadius = radius - 1.5
+		-- The adornment cylinder lies along Z; turn it flat at the foot of the gate.
+		ring.CFrame = CFrame.new(gate.Position - Vector3.new(0, gate.Size.Y / 2 - 0.3, 0))
+			* CFrame.Angles(math.rad(90), 0, 0)
+	end
+	atGate = inside
+	dismissed = LoadReadiness.zoneDismissed(dismissed, atGate)
+	refresh()
+	task.wait(0.25)
 end

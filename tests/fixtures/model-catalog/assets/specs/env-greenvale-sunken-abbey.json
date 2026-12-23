@@ -1,0 +1,498 @@
+{
+  "id": "env-greenvale-sunken-abbey",
+  "category": "environment",
+  "description": "Sunken Abbey: overgrown ruined abbey nave: ruined west gable wall with tracery window, six pointed-arch arcade bays (intact and broken), rubble cells and a flagstone floor cell.",
+  "maxTriangles": 33000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 11 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    71.5,
+    48.0,
+    41.488
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ROOT = forward-most lower corner; each MOD object pivots on its grid-cell minimum corner; nave runs along +X",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "gable-end",
+      "role": "structure",
+      "triangles": 1304,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        3,
+        3
+      ],
+      "materials": [
+        "Greenvale | trim sheet",
+        "Greenvale | stone sheet"
+      ],
+      "note": "ruined west gable wall: 3 modules wide, round-headed window with mullion and tracery ring, two buttresses",
+      "extentStuds": [
+        8.21,
+        48.0,
+        41.36
+      ]
+    },
+    {
+      "name": "arcade-0-south",
+      "role": "structure",
+      "triangles": 676,
+      "cell_origin_m": [
+        4.48,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        3
+      ],
+      "materials": [
+        "Greenvale | trim sheet",
+        "Greenvale | stone sheet"
+      ],
+      "note": "pointed-arch arcade bay, ragged but whole arch, tall wall remnant; half-piers meet the next bay on the module boundary",
+      "extentStuds": [
+        16.8,
+        7.06,
+        31.72
+      ]
+    },
+    {
+      "name": "arcade-1-south",
+      "role": "structure",
+      "triangles": 676,
+      "cell_origin_m": [
+        8.96,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        3
+      ],
+      "materials": [
+        "Greenvale | trim sheet",
+        "Greenvale | stone sheet"
+      ],
+      "note": "pointed-arch arcade bay, ragged but whole arch, tall wall remnant; half-piers meet the next bay on the module boundary",
+      "extentStuds": [
+        17.41,
+        7.39,
+        32.76
+      ]
+    },
+    {
+      "name": "arcade-2-south",
+      "role": "structure",
+      "triangles": 568,
+      "cell_origin_m": [
+        13.44,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        3
+      ],
+      "materials": [
+        "Greenvale | trim sheet",
+        "Greenvale | stone sheet"
+      ],
+      "note": "pointed-arch arcade bay, arch broken on the right, pier stub, fallen blocks; half-piers meet the next bay on the module boundary",
+      "extentStuds": [
+        16.45,
+        9.19,
+        26.27
+      ]
+    },
+    {
+      "name": "arcade-0-north",
+      "role": "structure",
+      "triangles": 676,
+      "cell_origin_m": [
+        4.48,
+        8.96,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        3
+      ],
+      "materials": [
+        "Greenvale | trim sheet",
+        "Greenvale | stone sheet"
+      ],
+      "note": "pointed-arch arcade bay, ragged but whole arch, tall wall remnant; half-piers meet the next bay on the module boundary",
+      "extentStuds": [
+        17.73,
+        7.51,
+        32.44
+      ]
+    },
+    {
+      "name": "arcade-1-north",
+      "role": "structure",
+      "triangles": 568,
+      "cell_origin_m": [
+        8.96,
+        8.96,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        3
+      ],
+      "materials": [
+        "Greenvale | trim sheet",
+        "Greenvale | stone sheet"
+      ],
+      "note": "pointed-arch arcade bay, arch broken on the right, pier stub, fallen blocks; half-piers meet the next bay on the module boundary",
+      "extentStuds": [
+        17.31,
+        9.6,
+        26.27
+      ]
+    },
+    {
+      "name": "arcade-2-north",
+      "role": "structure",
+      "triangles": 676,
+      "cell_origin_m": [
+        13.44,
+        8.96,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        3
+      ],
+      "materials": [
+        "Greenvale | trim sheet",
+        "Greenvale | stone sheet"
+      ],
+      "note": "pointed-arch arcade bay, ragged but whole arch, tall wall remnant; half-piers meet the next bay on the module boundary",
+      "extentStuds": [
+        17.94,
+        8.05,
+        33.1
+      ]
+    },
+    {
+      "name": "floor-flagstone",
+      "role": "scatter-piece",
+      "triangles": 744,
+      "cell_origin_m": [
+        4.48,
+        4.48,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "cracked flagstone nave floor cell with missing flags and grass tufts",
+      "extentStuds": [
+        16.0,
+        16.0,
+        0.8
+      ]
+    },
+    {
+      "name": "chancel-steps",
+      "role": "scatter-piece",
+      "triangles": 272,
+      "cell_origin_m": [
+        17.92,
+        4.48,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "three worn steps up to a raised chancel platform (0.92 m), weathered and mossy",
+      "extentStuds": [
+        14.69,
+        16.06,
+        4.61
+      ]
+    },
+    {
+      "name": "rubble-a",
+      "role": "scatter-piece",
+      "triangles": 840,
+      "cell_origin_m": [
+        8.96,
+        4.48,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet",
+        "Greenvale | stone sheet"
+      ],
+      "note": "fallen stone, column drum and moss tufts filling a nave cell",
+      "extentStuds": [
+        11.2,
+        14.01,
+        3.67
+      ]
+    },
+    {
+      "name": "rubble-b",
+      "role": "scatter-piece",
+      "triangles": 840,
+      "cell_origin_m": [
+        13.44,
+        4.48,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet",
+        "Greenvale | stone sheet"
+      ],
+      "note": "fallen stone, column drum and moss tufts filling a nave cell",
+      "extentStuds": [
+        14.4,
+        11.05,
+        3.67
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-greenvale-sunken-abbey-collision.glb",
+    "proxies": [
+      {
+        "name": "COL gable left",
+        "module": "gable-end",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL gable right",
+        "module": "gable-end",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL gable sill",
+        "module": "gable-end",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL gable window top",
+        "module": "gable-end",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL arcade-0-south pier L",
+        "module": "arcade-0-south",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL arcade-0-south pier R",
+        "module": "arcade-0-south",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL arcade-0-south wall above arch",
+        "module": "arcade-0-south",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL arcade-1-south pier L",
+        "module": "arcade-1-south",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL arcade-1-south pier R",
+        "module": "arcade-1-south",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL arcade-1-south wall above arch",
+        "module": "arcade-1-south",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL arcade-2-south left pier+ring",
+        "module": "arcade-2-south",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL arcade-2-south right stub",
+        "module": "arcade-2-south",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL arcade-0-north pier L",
+        "module": "arcade-0-north",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL arcade-0-north pier R",
+        "module": "arcade-0-north",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL arcade-0-north wall above arch",
+        "module": "arcade-0-north",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL arcade-1-north left pier+ring",
+        "module": "arcade-1-north",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL arcade-1-north right stub",
+        "module": "arcade-1-north",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL arcade-2-north pier L",
+        "module": "arcade-2-north",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL arcade-2-north pier R",
+        "module": "arcade-2-north",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL arcade-2-north wall above arch",
+        "module": "arcade-2-north",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor-flagstone slab",
+        "module": "floor-flagstone",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL chancel-steps step 0",
+        "module": "chancel-steps",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL chancel-steps step 1",
+        "module": "chancel-steps",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL chancel-steps step 2",
+        "module": "chancel-steps",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rubble-a pile",
+        "module": "rubble-a",
+        "fidelity": "Hull",
+        "triangles": 14
+      },
+      {
+        "name": "COL rubble-b pile",
+        "module": "rubble-b",
+        "fidelity": "Hull",
+        "triangles": 14
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Greenvale | trim sheet",
+    "Greenvale | stone sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "greenvale-trim (1024x1024, 4x4 cells of 256 px, 240 px periodic core + 8 px wrapped gutter) + greenvale-stone-trim (same layout; masonry/brick/slate cells; own material on a sibling object)",
+    "files": [
+      "assets/textures/greenvale/greenvale-trim-albedo.png",
+      "assets/textures/greenvale/greenvale-trim-normal.png",
+      "assets/textures/greenvale/greenvale-trim-roughness.png",
+      "assets/textures/greenvale/greenvale-stone-trim-albedo.png",
+      "assets/textures/greenvale/greenvale-stone-trim-normal.png",
+      "assets/textures/greenvale/greenvale-stone-trim-roughness.png"
+    ],
+    "stoneSheetFaces": {
+      "lod0": 2958
+    },
+    "splitObjects": {
+      "lod0": 9
+    },
+    "uvPeriodStuds": 16.0,
+    "texelsPerStud": 15.0,
+    "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
+    "mossSwitchedFaces": {
+      "lod0": 239
+    },
+    "provenance": "procedural: generated by tools/gen/gv_trim.py from fixed seeds (numpy FFT noise, Voronoi, analytic patterns); no photo, scan, external image, generative service, concept board or Eldoria Design Pack content was read or derived",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; SurfaceAppearance not created; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-greenvale-sunken-abbey.blend",
+  "generator": "tools/gen/greenvale_hero.py (greenvale_landmarks.build_sunken_abbey)",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Only one nave floor cell and no roof are modelled; the sunken ground, water and larger vegetation are terrain/scatter work."
+}

@@ -15,15 +15,19 @@
 	- Honest stats only: live Health/MaxHealth, race name, base walk speed (16 x RaceData.WalkSpeedMult;
 	  the multiplier is not replicated, so the shared RaceData is read), DamageMult and HarvestBonus
 	  (character attributes), Hunger/Thirst (hardcore mode only) and Energy (player attributes, '--' when missing).
-	- One "Main hand" slot with the Tool currently held. No equipment or progression rows: those systems do not exist.
+	- One "Main hand" slot with the Tool currently held; a rolled weapon shows the rarity of its best record like the
+	  hotbar, and "?" while that is unknown (WeaponConditionView). No wear bar. No equipment or
+	  progression rows: those systems do not exist.
 
 	Crafting panel (key C is bound by EldoriaClient): recipe rows with ingredient slots (owned/needed),
 	a result slot and a Craft button that is enabled only when the counts suffice. The recipe data and
-	the craft intent are the same as the old panel; onCraft(recipeId) fires the existing remote.
+	the craft intent are the same as the old panel; onCraft(recipeId) fires the existing remote. A rolled weapon would
+	show "?" in a recipe row; no recipe uses one today.
 
 	Studio rendering is UNVERIFIED.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -177,6 +181,7 @@ function CharacterSheet.init(options)
 		size = UDim2.fromOffset(UiLayout.SHEET_WIDTH, UiLayout.SHEET_HEIGHT),
 		zIndex = 5,
 	})
+	CollectionService:AddTag(sheet, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
 	local sheetClose = makeCloseButton(sheet)
 
 	local viewport = Instance.new("ViewportFrame")
@@ -300,13 +305,30 @@ function CharacterSheet.init(options)
 		end
 	end
 
+	-- Weapon condition modules; nil until loaded (or for good when they fail).
+	local conditionClient = nil
+	local conditionView = nil
+
+	-- Rarity argument of handSlot.setItem. Never throws: the rest of the sheet does not depend on it.
+	local function handRarity(itemId)
+		if conditionClient and conditionView then
+			local ok, held = pcall(function()
+				return conditionView.heldView(conditionClient.get(itemId))
+			end)
+			if ok and held and held.rarity then
+				return held.rarity
+			end
+		end
+		return kit.shownRarity(itemId)
+	end
+
 	local function renderHand()
 		local character = player.Character
 		local tool = character and character:FindFirstChildOfClass("Tool")
 		local itemId = tool and toolItemId(tool) or nil
 		local def = itemId and ItemData.Get(itemId) or nil
 		if def then
-			handSlot.setItem(itemId)
+			handSlot.setItem(itemId, handRarity(itemId))
 			handName.Text = def.Name
 		else
 			handSlot.setItem(nil)
@@ -438,6 +460,30 @@ function CharacterSheet.init(options)
 		end
 	end
 
+	-- Weapon condition: optional, in its own thread because WaitForChild and require may yield. One listener for the life
+	-- of the module (the sheet has no teardown); it is not in `connections`, so opening the sheet again adds none.
+	task.spawn(function()
+		local ok, err = pcall(function()
+			local view = loadShared("WeaponConditionView")
+			local clientModule = script.Parent:WaitForChild("WeaponConditionClient", LOAD_TIMEOUT)
+			if not clientModule then
+				error("WeaponConditionClient not found within " .. LOAD_TIMEOUT .. "s")
+			end
+			conditionClient = require(clientModule)
+			conditionView = view
+			local function refreshHand()
+				if sheetOpen then
+					renderHand()
+				end
+			end
+			conditionClient.onChanged(refreshHand)
+			refreshHand()
+		end)
+		if not ok then
+			warn("[CharacterSheet] weapon condition unavailable: " .. tostring(err))
+		end
+	end)
+
 	sheetClose.MouseButton1Click:Connect(closeSheet)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
@@ -463,6 +509,7 @@ function CharacterSheet.init(options)
 		position = UDim2.new(1, -16, 0.5, -150),
 		zIndex = 5,
 	})
+	CollectionService:AddTag(craft, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
 	local craftClose = makeCloseButton(craft)
 
 	local craftList = Instance.new("ScrollingFrame")
@@ -546,7 +593,7 @@ function CharacterSheet.init(options)
 					position = UDim2.fromOffset(x, 24),
 				})
 				slot.frame.ZIndex = 8
-				slot.setItem(itemId)
+				slot.setItem(itemId, kit.shownRarity(itemId))
 				local countLabel = makeLabel(row, {
 					name = "Count" .. index,
 					text = owned .. "/" .. need,
@@ -578,7 +625,7 @@ function CharacterSheet.init(options)
 				position = UDim2.fromOffset(resultX, 24),
 			})
 			resultSlot.frame.ZIndex = 8
-			resultSlot.setItem(recipeId)
+			resultSlot.setItem(recipeId, kit.shownRarity(recipeId))
 
 			local can = UiLayout.canCraft(recipe, inventory)
 			local craftBtn = Instance.new("TextButton")

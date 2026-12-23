@@ -4,7 +4,7 @@ Status: plan and first slice (2026-12-22), PC-first. Runtime behaviour is **unve
 
 ## 1. What exists today [repo]
 
-- No health bar exists in Eldoria code; the engine default health display is not controlled (only `Backpack` is disabled by the hotbar). Stamina (`EldoriaSprint`) and Hunger/Thirst (`EldoriaSurvival`, Hardcore only) are `UiKit.bar` rows at bottom-left, x 14. Hotbar bottom centre; Inventory/Crafting buttons bottom-left (y 14..50); notifications top centre y 12; the new compass top centre y 14..68.
+- No health bar exists in Eldoria code; the engine default health display is not controlled (only `Backpack` is disabled by the hotbar). Stamina (`EldoriaSprint`) and Hunger/Thirst (`EldoriaSurvival`, Hardcore only) are `UiKit.bar` rows at bottom-left, x 14. Hotbar bottom centre; Inventory/Crafting buttons bottom-left (y 14..50); notifications top centre y 12, 600 wide; the new compass top centre y 14..68 (notifications overlap it).
 - Conflicts found: toasts sit under the compass; the map panel top row can lie under the compass; Escape is handled by three listeners; `Tab` opens the engine player list (not disabled).
 - The vendored SurvivorCore client HUD is dormant (`startClient` never called).
 
@@ -12,7 +12,7 @@ Status: plan and first slice (2026-12-22), PC-first. Runtime behaviour is **unve
 
 | Area | Content |
 |---|---|
-| Top centre | Compass bar (hidden while the map is open), heading box, waypoint distance; toasts start **below** it (y 76) |
+| Top centre | Compass bar (hidden while the map is open), heading box, waypoint distance; toasts stay at y 12 (600 wide) and can cover the compass while shown |
 | Bottom left (above the button row) | Vitals column, bottom to top (existing offsets kept): Hardcore only **Hunger** (bread icon) and **Thirst** (flask icon), **Stamina** (foot icon, thin bar), **Health** (heart icon, bar, number) on top. Icon column 24 px, bars shifted right by it |
 | Bottom centre | Hotbar (unchanged) |
 | Centre | Kept clear (crosshair, interaction prompts) |

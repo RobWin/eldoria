@@ -1,0 +1,888 @@
+--!strict
+-- Runs the REAL src/client/EldoriaBow.client.luau and EldoriaCombat.client.luau with the real CharacterJointWriter and
+-- pose modules in a small fake client world (fake Instances, signals, input, remotes and clock; Lune's Roblox datatypes).
+-- Not engine semantics: signals fire at once, nothing replicates, the camera is a fixed value.
+-- subject = { roblox, load(path, environment), fakes = RobloxFakes, modules = { [name] = real shared module }, read }
+type Case = { name: string, run: (any) -> () }
+
+local BOW = "src/client/EldoriaBow.client.luau"
+local COMBAT = "src/client/EldoriaCombat.client.luau"
+
+local function eq(actual: any, expected: any, label: string)
+	assert(
+		actual == expected,
+		string.format("%s: expected %s, got %s", label, tostring(expected), tostring(actual))
+	)
+end
+
+local function newWorld(s: any): any
+	local roblox = s.roblox
+	local Vector3, CFrame, Enum = roblox.Vector3, roblox.CFrame, roblox.Enum
+	local clock = s.fakes.newClock(100)
+	local signal = s.fakes.newSignal
+	local world: any = { clock = clock, sent = {}, waits = {}, created = {}, casts = {}, delayed = {} }
+
+	local function instance(className: string, name: string): any
+		local children: { any } = {}
+		local attributes: { [string]: any } = {}
+		local signals: { [string]: any } = {}
+		local data: any = { ClassName = className, Name = name }
+		local inst: any = {}
+		for _, event in ipairs({
+			"ChildAdded",
+			"ChildRemoved",
+			"AncestryChanged",
+			"Died",
+			"Activated",
+			"Unequipped",
+			"OnClientEvent",
+		}) do
+			data[event] = signal()
+		end
+		data.children = children
+		function data.IsA(_: any, class: string): boolean
+			return class == className
+				or (class == "BasePart" and className == "Part")
+				or (class == "GuiObject" and className == "Frame")
+		end
+		function data.FindFirstChild(_: any, childName: string): any
+			for _, child in ipairs(children) do
+				if child.Name == childName then
+					return child
+				end
+			end
+			return nil
+		end
+		function data.WaitForChild(self: any, childName: string): any
+			table.insert(world.waits, childName)
+			local child = self:FindFirstChild(childName)
+			assert(child, "would wait for " .. childName)
+			return child
+		end
+		function data.FindFirstChildOfClass(_: any, class: string): any
+			for _, child in ipairs(children) do
+				if child.ClassName == class then
+					return child
+				end
+			end
+			return nil
+		end
+		function data.GetChildren(): { any }
+			return table.clone(children)
+		end
+		function data.GetDescendants(): { any }
+			local out = {}
+			for _, child in ipairs(children) do
+				table.insert(out, child)
+				for _, below in ipairs(child:GetDescendants()) do
+					table.insert(out, below)
+				end
+			end
+			return out
+		end
+		function data.GetAttribute(_: any, key: string): any
+			return attributes[key]
+		end
+		function data.GetAttributeChangedSignal(_: any, key: string): any
+			signals[key] = signals[key] or signal()
+			return signals[key]
+		end
+		function data.SetAttribute(self: any, key: string, value: any)
+			attributes[key] = value
+			self:GetAttributeChangedSignal(key):Fire()
+		end
+		function data.FireServer(_: any, ...: any)
+			table.insert(world.sent, { name = data.Name, args = table.pack(...) })
+		end
+		return setmetatable(inst, {
+			__index = data,
+			__newindex = function(_: any, key: string, value: any)
+				local old = data.Parent
+				data[key] = value
+				if key ~= "Parent" or old == value then
+					return
+				end
+				if old then
+					table.remove(old.children, table.find(old.children, inst) :: number)
+					old.ChildRemoved:Fire(inst)
+				end
+				if value then
+					table.insert(value.children, inst)
+					value.ChildAdded:Fire(inst)
+				end
+				data.AncestryChanged:Fire(inst, value)
+			end,
+		})
+	end
+	world.instance = instance
+
+	local workspace = instance("Workspace", "Workspace")
+	workspace.CurrentCamera = {
+		CFrame = CFrame.new(2, 5, 12),
+		ViewportSize = { X = 800, Y = 600 },
+		ViewportPointToRay = function(_: any, x: number, y: number): any
+			eq(x, 400, "screen centre x")
+			eq(y, 300, "screen centre y")
+			return { Origin = Vector3.new(2, 5, 12), Direction = Vector3.new(0, 0, -1) }
+		end,
+	}
+	function workspace.Raycast(_: any, from: any, span: any, params: any): any
+		table.insert(world.casts, { from = from, span = span, exclude = params.FilterDescendantsInstances })
+		return world.hit
+	end
+	function workspace.GetServerTimeNow(): number
+		return clock.now + 5000
+	end
+	world.workspace = workspace
+
+	-- A character with the joints of the real part list, a root, an Animator and optional extras.
+	function world.newCharacter(position: any): any
+		local character = instance("Model", "Character")
+		local root = instance("Part", "HumanoidRootPart")
+		root.Position = position or Vector3.new(0, 3, 0)
+		root.Parent = character
+		local humanoid = instance("Humanoid", "Humanoid")
+		humanoid.Health = 100
+		humanoid.CameraOffset = Vector3.zero
+		humanoid.MoveDirection = Vector3.zero
+		humanoid.Parent = character
+		local animator = instance("Animator", "Animator")
+		animator.EvaluationThrottled = false
+		animator.Parent = humanoid
+		for _, entry in ipairs(s.modules.MovementPose.PARTS) do
+			local part = instance("Part", entry.key)
+			part.Parent = character
+			local joint = instance("Motor6D", entry.joint)
+			joint.Part1 = part
+			joint.Transform = CFrame.identity
+			joint.Parent = part
+		end
+		character.Parent = workspace
+		return character
+	end
+	function world.newTool(itemId: string): any
+		local tool = instance("Tool", itemId)
+		tool:SetAttribute("_ItemId", itemId)
+		return tool
+	end
+	function world.newPlayer(name: string): any
+		local player = instance("Player", name)
+		player.CharacterAdded, player.CharacterRemoving = signal(), signal()
+		return player
+	end
+	function world.spawn(player: any, position: any): any
+		local character = world.newCharacter(position)
+		player.Character = character
+		player.CharacterAdded:Fire(character)
+		return character
+	end
+
+	local localPlayer = world.newPlayer("Me")
+	instance("PlayerGui", "PlayerGui").Parent = localPlayer
+	world.player = localPlayer
+	local list = { localPlayer }
+	local players = {
+		LocalPlayer = localPlayer,
+		PlayerAdded = signal(),
+		PlayerRemoving = signal(),
+		GetPlayers = function(): { any }
+			return table.clone(list)
+		end,
+	}
+	world.players = players
+	function world.join(name: string, position: any): (any, any)
+		local other = world.newPlayer(name)
+		table.insert(list, other)
+		players.PlayerAdded:Fire(other)
+		return other, world.spawn(other, position)
+	end
+
+	local storage = instance("ReplicatedStorage", "ReplicatedStorage")
+	world.storage = storage
+	local eldoria = instance("Folder", "Eldoria")
+	local moduleOf: { [any]: any } = {}
+	for name, module in pairs(s.modules) do
+		local node = instance("ModuleScript", name)
+		moduleOf[node] = module
+		node.Parent = eldoria
+		eldoria[name] = node
+	end
+	eldoria.Parent = storage
+	storage.Eldoria = eldoria
+	function world.addRemotes(names: { string }): any
+		local folder = storage:FindFirstChild("SurvivorCoreRemotes")
+		if not folder then
+			folder = instance("Folder", "SurvivorCoreRemotes")
+			folder.Parent = storage
+		end
+		for _, name in ipairs(names) do
+			instance("RemoteEvent", name).Parent = folder
+		end
+		return folder
+	end
+
+	local input: any =
+		{ MouseEnabled = true, last = Enum.UserInputType.MouseMovement, alt = false, textBox = nil }
+	for _, event in ipairs({ "InputBegan", "InputEnded", "WindowFocusReleased", "TextBoxFocused" }) do
+		input[event] = signal()
+	end
+	function input.GetLastInputType(): any
+		return input.last
+	end
+	function input.IsKeyDown(_: any, key: any): boolean
+		return key == Enum.KeyCode.LeftAlt and input.alt
+	end
+	function input.GetFocusedTextBox(): any
+		return input.textBox
+	end
+	world.input = input
+	world.panels = {}
+	local runService = { Heartbeat = signal(), PreSimulation = signal() }
+	world.runService = runService
+	local services: any = {
+		Players = players,
+		ReplicatedStorage = storage,
+		RunService = runService,
+		UserInputService = input,
+		Workspace = workspace,
+		CollectionService = {
+			GetTagged = function(): { any }
+				return world.panels
+			end,
+		},
+	}
+	local scripts = instance("Folder", "PlayerScripts")
+	local environment: any = {
+		game = {
+			GetService = function(_: any, name: string): any
+				return assert(services[name], "no fake service " .. name)
+			end,
+		},
+		workspace = workspace,
+		script = { Parent = scripts },
+		os = { clock = clock.read },
+		task = {
+			delay = function(seconds: number, fn: () -> ())
+				table.insert(world.delayed, { at = clock.now + seconds, fn = fn })
+			end,
+		},
+		Enum = Enum,
+		Vector3 = Vector3,
+		Vector2 = roblox.Vector2,
+		UDim2 = roblox.UDim2,
+		Color3 = roblox.Color3,
+		CFrame = CFrame,
+		RaycastParams = {
+			new = function(): any
+				return {}
+			end,
+		},
+		Instance = {
+			new = function(className: string): any
+				local inst = instance(className, className)
+				table.insert(world.created, inst)
+				return inst
+			end,
+		},
+		warn = function() end,
+	}
+	environment.require = function(node: any): any
+		return assert(moduleOf[node], "unknown module")
+	end
+	local writerNode = instance("ModuleScript", "CharacterJointWriter")
+	moduleOf[writerNode] = s.load("src/client/CharacterJointWriter.luau", environment)
+	writerNode.Parent = scripts
+	local soundNode = instance("ModuleScript", "SoundHub")
+	moduleOf[soundNode] = s.load("src/client/SoundHub.luau", environment)
+	soundNode.Parent = scripts
+	world.moduleOf, world.scripts = moduleOf, scripts
+
+	function world.run(path: string)
+		s.load(path, environment)
+	end
+	-- One rendered frame: clock, timers, input watch, joint writers.
+	function world.frame(seconds: number?)
+		clock:advance(seconds or 1 / 60)
+		for index = #world.delayed, 1, -1 do
+			if world.delayed[index].at <= clock.now then
+				local timer: any = table.remove(world.delayed, index)
+				timer.fn()
+			end
+		end
+		runService.Heartbeat:Fire(0)
+		runService.PreSimulation:Fire(0)
+	end
+	function world.button(down: boolean, processed: boolean?)
+		local event = if down then input.InputBegan else input.InputEnded
+		event:Fire({ UserInputType = Enum.UserInputType.MouseButton1 }, processed == true)
+	end
+	function world.state(state: string, reason: string?)
+		storage
+			:FindFirstChild("SurvivorCoreRemotes")
+			:FindFirstChild("BowState").OnClientEvent
+			:Fire({ state = state, reason = reason })
+	end
+	-- Names of everything sent since the last call; a BowRelease without a target is "abort".
+	function world.take(): string
+		local names = {}
+		for _, call in ipairs(world.sent) do
+			local name = call.name
+			if name == "BowRelease" then
+				name = if call.args[1] == nil then "abort" else "fire"
+			end
+			table.insert(names, name)
+		end
+		world.lastSent = world.sent[#world.sent]
+		world.sent = {}
+		return table.concat(names, " ")
+	end
+	-- True while a joint of the draw is turned away from the Animator pose.
+	function world.posed(character: any): boolean
+		return character:FindFirstChild("LeftUpperArm"):FindFirstChild("LeftShoulder").Transform
+			~= CFrame.identity
+	end
+	function world.reticle(): any
+		return localPlayer:FindFirstChild("PlayerGui"):FindFirstChild("EldoriaBowReticle")
+	end
+	return world
+end
+
+local BOW_REMOTES = { "BowDraw", "BowRelease", "BowState" }
+
+-- World with the running client, a living own character and the given item in hand.
+local function equipped(s: any, itemId: string): (any, any, any)
+	local world = newWorld(s)
+	world.addRemotes(BOW_REMOTES)
+	world.run(BOW)
+	local character = world.spawn(world.player)
+	local tool = world.newTool(itemId)
+	tool.Parent = character
+	return world, character, tool
+end
+
+local function drawing(s: any): (any, any, any)
+	local world, character, tool = equipped(s, "Shortbow")
+	world.button(true)
+	world.state("drawing")
+	for _ = 1, 30 do
+		world.frame()
+	end
+	eq(world.take(), "BowDraw", "setup: one BowDraw")
+	assert(world.posed(character), "setup: the draw is shown")
+	return world, character, tool
+end
+
+local function settle(world: any)
+	for _ = 1, 60 do
+		world.frame()
+	end
+end
+
+local cases: { Case } = {
+	{
+		name = "bow client: inert without the remotes (no wait, no input, no gui) and started by the last one",
+		run = function(s)
+			local world = newWorld(s)
+			world.run(BOW)
+			local folder = world.addRemotes({ "CombatSwing", "CombatResult", "BowDraw", "BowRelease" })
+			eq(#world.waits, 0, "nothing is waited for")
+			eq(#world.created, 0, "no gui")
+			eq(world.input.InputBegan:connectionCount(), 0, "no input")
+			eq(world.players.PlayerAdded:connectionCount(), 0, "no players")
+			eq(folder.ChildAdded:connectionCount(), 1, "one listener")
+			eq(world.storage.ChildAdded:connectionCount(), 0, "folder listener done")
+			world.addRemotes({ "BowState" })
+			eq(world.input.InputBegan:connectionCount(), 1, "started")
+			eq(folder.ChildAdded:connectionCount(), 0, "listener done")
+			world.addRemotes({ "BowState" })
+			eq(world.input.InputBegan:connectionCount(), 1, "started once")
+			-- the remotes are already there when the script starts
+			local late = newWorld(s)
+			late.addRemotes(BOW_REMOTES)
+			late.run(BOW)
+			eq(late.input.InputBegan:connectionCount(), 1, "started at once")
+			eq(
+				late.storage:FindFirstChild("SurvivorCoreRemotes").ChildAdded:connectionCount(),
+				0,
+				"no listener"
+			)
+		end,
+	},
+	{
+		name = "bow client: draw, pose on the ack only, one shot at the ray point, pose handed back",
+		run = function(s)
+			local V = s.roblox.Vector3
+			local world, character = equipped(s, "Shortbow")
+			world.button(true)
+			world.frame(0.1)
+			eq(world.take(), "BowDraw", "press")
+			eq(world.posed(character), false, "nothing shown before the ack")
+			world.state("drawing")
+			world.frame(0.5)
+			assert(world.posed(character), "drawing")
+			eq(world.runService.PreSimulation:connectionCount(), 1, "one writer drives it")
+			world.button(false)
+			eq(world.take(), "fire", "release")
+			local target = world.lastSent.args[1]
+			assert((target - V.new(2, 5, -300)).Magnitude < 1e-2, "maximum range from the character on")
+			assert((world.casts[1].from - V.new(2, 5, 0)).Magnitude < 1e-3, "starts at the character")
+			eq(world.casts[1].exclude[1], character, "own character excluded")
+			world.state("fired")
+			settle(world)
+			eq(world.posed(character), false, "back to the Animator")
+			eq(world.runService.PreSimulation:connectionCount(), 0, "no layer left")
+			eq(world.runService.Heartbeat:connectionCount(), 0, "no watch left")
+			world.hit = { Position = V.new(1, 2, -40) }
+			world.button(true)
+			world.state("drawing")
+			world.button(false)
+			eq(world.take(), "BowDraw fire", "second shot")
+			eq(world.lastSent.args[1], V.new(1, 2, -40), "hit point")
+		end,
+	},
+	{
+		name = "bow client: tap is ended for free, tap then hold takes over, an unanswered press times out",
+		run = function(s)
+			local world, character = equipped(s, "Shortbow")
+			world.button(true)
+			world.button(false)
+			world.button(true)
+			world.state("drawing")
+			world.frame(0.3)
+			assert(world.posed(character), "tap then hold is drawn")
+			world.button(false)
+			eq(world.take(), "BowDraw fire", "one draw, one release")
+			world.state("fired")
+			settle(world)
+			world.button(true)
+			world.button(false)
+			world.state("drawing")
+			eq(world.take(), "BowDraw abort", "tap")
+			world.frame()
+			eq(world.posed(character), false, "a tap shows nothing")
+			world.state("cancelled", "invalid_aim")
+			world.button(true)
+			world.button(false)
+			world.button(true)
+			world.button(false)
+			eq(world.take(), "BowDraw", "blocked while unanswered")
+			world.frame(1.1)
+			world.button(true)
+			eq(world.take(), "BowDraw", "free after the timeout")
+			world.state("rejected", "no_bow")
+			world.button(false)
+			world.button(true)
+			eq(world.take(), "BowDraw", "free after rejected")
+		end,
+	},
+	{
+		name = "bow client: unequip, death, respawn, focus loss, free cursor, block and action lock end the draw once",
+		run = function(s)
+			local ends: { [string]: (any, any, any) -> () } = {
+				unequip = function(_, _, tool)
+					tool.Parent = nil
+				end,
+				swap = function(world, character, tool)
+					tool.Parent = nil
+					world.newTool("Shortbow").Parent = character
+				end,
+				death = function(_, character)
+					local humanoid = character:FindFirstChildOfClass("Humanoid")
+					humanoid.Health = 0
+					humanoid.Died:Fire()
+				end,
+				removing = function(world, character)
+					world.player.CharacterRemoving:Fire(character)
+					character.Parent = nil
+				end,
+				respawn = function(world)
+					world.spawn(world.player)
+				end,
+				window = function(world)
+					world.input.WindowFocusReleased:Fire()
+				end,
+				textbox = function(world)
+					world.input.TextBoxFocused:Fire()
+				end,
+				alt = function(world)
+					world.input.alt = true
+				end,
+				panel = function(world)
+					local panel = world.instance("Frame", "Panel")
+					panel.Visible = true
+					world.panels = { panel }
+				end,
+				touch = function(world)
+					world.input.last = s.roblox.Enum.UserInputType.Touch
+				end,
+				block = function(_, character)
+					character:SetAttribute("EldoriaBlocking", true)
+				end,
+				lock = function(world, character)
+					character:SetAttribute("EldoriaActionLockUntil", world.workspace:GetServerTimeNow() + 5)
+				end,
+			}
+			for name, act in pairs(ends) do
+				local world, character, tool = drawing(s)
+				act(world, character, tool)
+				local sent = world.take()
+				if name == "removing" or name == "respawn" then
+					eq(sent, "abort", name .. ": at once")
+					eq(
+						world.runService.PreSimulation:connectionCount(),
+						0,
+						name .. ": old pose dropped at once"
+					)
+				end
+				world.frame()
+				eq(sent .. world.take(), "abort", name)
+				world.button(false)
+				eq(world.take(), "", name .. ": button up afterwards")
+				world.state("cancelled", name)
+				world.state("fired") -- stale
+				settle(world)
+				if name ~= "death" and name ~= "removing" then -- a dead body keeps its pose
+					eq(world.posed(character), false, name .. ": pose ended")
+				end
+				eq(world.runService.PreSimulation:connectionCount(), 0, name .. ": no layer left")
+				eq(world.runService.Heartbeat:connectionCount(), 0, name .. ": no watch left")
+				local usable = name == "swap" or name == "window" or name == "textbox"
+				world.button(true)
+				eq(world.take(), if usable then "BowDraw" else "", name .. ": next press")
+			end
+		end,
+	},
+	{
+		name = "bow client: a draw the server cancels while the button is held ends; button up sends nothing",
+		run = function(s)
+			for _, reason in ipairs({ "expired", "dodged" }) do
+				local world, character = drawing(s)
+				world.state("cancelled", reason)
+				settle(world)
+				eq(world.posed(character), false, reason .. ": pose ended")
+				eq(world.runService.PreSimulation:connectionCount(), 0, reason .. ": no layer left")
+				world.button(false)
+				eq(world.take(), "", reason .. ": no BowRelease")
+				world.button(true)
+				eq(world.take(), "BowDraw", reason .. ": next press")
+			end
+		end,
+	},
+	{
+		name = "bow client: the camera offset of the old body is reset on respawn and removal",
+		run = function(s)
+			for _, removal in ipairs({ true, false }) do
+				local world, character = equipped(s, "Shortbow")
+				local humanoid = character:FindFirstChildOfClass("Humanoid")
+				assert(humanoid.CameraOffset ~= s.roblox.Vector3.zero, "offset set")
+				if removal then
+					world.player.CharacterRemoving:Fire(character)
+				else
+					world.spawn(world.player)
+				end
+				eq(humanoid.CameraOffset, s.roblox.Vector3.zero, "removal " .. tostring(removal))
+			end
+		end,
+	},
+	{
+		name = "bow client: a repeated signal for the same remote draw does not move it forward",
+		run = function(s)
+			local world = newWorld(s)
+			world.addRemotes(BOW_REMOTES)
+			world.run(BOW)
+			local arms, bodies = {}, {}
+			for index = 1, 2 do
+				local _, character = world.join("Other" .. index)
+				world.newTool("Shortbow").Parent = character
+				character:SetAttribute("EldoriaBowDrawStart", world.workspace:GetServerTimeNow())
+				arms[index] = character:FindFirstChild("LeftUpperArm"):FindFirstChild("LeftShoulder")
+				bodies[index] = character
+			end
+			world.frame(0.3)
+			bodies[1].AncestryChanged:Fire(bodies[1], bodies[1].Parent) -- moved inside the Workspace
+			world.frame(0.1)
+			assert(world.posed(bodies[2]), "both draw")
+			eq(arms[1].Transform, arms[2].Transform, "still in step")
+		end,
+	},
+	{
+		name = "bow client: with 8 remote draws running, one of them can start again; the own draw takes no slot",
+		run = function(s)
+			local world = drawing(s) -- the own draw stays open
+			local last
+			for index = 1, 8 do
+				local _, character = world.join("A" .. index)
+				world.newTool("Shortbow").Parent = character
+				character:SetAttribute("EldoriaBowDrawStart", world.workspace:GetServerTimeNow())
+				world.frame(0.1)
+				assert(world.posed(character), "archer " .. index)
+				last = character
+			end
+			last:SetAttribute("EldoriaBowDrawStart", nil)
+			world.frame(0.05) -- in the recoil
+			last:SetAttribute("EldoriaBowDrawStart", world.workspace:GetServerTimeNow())
+			settle(world)
+			assert(world.posed(last), "next draw of a body that already has a slot")
+		end,
+	},
+	{
+		name = "bow client: a release while the cursor is free or a press handled by the UI never shoots",
+		run = function(s)
+			local world = drawing(s)
+			world.input.alt = true
+			world.button(false) -- before the next frame
+			eq(world.take(), "abort", "release with a free cursor")
+			world = equipped(s, "Shortbow")
+			world.button(true, true)
+			eq(world.take(), "", "gameProcessed")
+			world.input.textBox = {}
+			world.button(true)
+			eq(world.take(), "", "text box")
+		end,
+	},
+	{
+		name = "bow client: reticle and camera offset only with a ranged Tool; dim while drawing and cooling down",
+		run = function(s)
+			local zero = s.roblox.Vector3.zero
+			local world, character, tool = equipped(s, "Shortbow")
+			local humanoid = character:FindFirstChildOfClass("Humanoid")
+			local mark = world.reticle().children[1]
+			local clear = mark.BackgroundTransparency
+			eq(world.reticle().Enabled, true, "bow")
+			assert(humanoid.CameraOffset ~= zero, "shoulder offset")
+			world.button(true)
+			assert(mark.BackgroundTransparency > clear, "dim while drawing")
+			world.state("drawing")
+			world.button(false)
+			world.state("fired")
+			assert(mark.BackgroundTransparency > clear, "dim in the cooldown")
+			world.frame(0.4)
+			eq(mark.BackgroundTransparency, clear, "clear again")
+			tool.Parent = nil
+			eq(world.reticle().Enabled, false, "unequipped")
+			eq(humanoid.CameraOffset, zero, "offset reset")
+			world.newTool("IronSword").Parent = character
+			eq(world.reticle().Enabled, false, "sword")
+			world.take()
+			world.button(true)
+			eq(world.take(), "", "a sword draws nothing")
+			world, character = equipped(s, "Shortbow")
+			humanoid = character:FindFirstChildOfClass("Humanoid")
+			humanoid.Health = 0
+			humanoid.Died:Fire()
+			eq(world.reticle().Enabled, false, "dead")
+			eq(humanoid.CameraOffset, zero, "offset reset at death")
+		end,
+	},
+	{
+		name = "bow client: the crossbow sends the same intents, shows the reticle and its own pose on the ack, then hands it back",
+		run = function(s)
+			local world, character = equipped(s, "HuntingCrossbow")
+			eq(world.reticle().Enabled, true, "reticle")
+			world.button(true)
+			eq(world.posed(character), false, "nothing shown before the ack")
+			world.state("drawing")
+			world.frame(0.5)
+			assert(world.posed(character), "drawing shows the crossbow pose")
+			eq(world.runService.PreSimulation:connectionCount(), 1, "one writer drives it")
+			world.button(false)
+			eq(world.take(), "BowDraw fire", "intents")
+			world.state("fired")
+			settle(world)
+			eq(world.posed(character), false, "back to the Animator")
+			eq(world.runService.PreSimulation:connectionCount(), 0, "no layer left")
+		end,
+	},
+	{
+		name = "bow client: another player's draw follows the attribute through the writer, recoils and ends",
+		run = function(s)
+			local world = newWorld(s)
+			world.addRemotes(BOW_REMOTES)
+			world.run(BOW)
+			local other, character = world.join("Other")
+			local tool = world.newTool("Shortbow")
+			tool.Parent = character
+			character:SetAttribute("EldoriaBowDrawStart", world.workspace:GetServerTimeNow() - 10)
+			world.frame(0.02)
+			local arm = character:FindFirstChild("LeftUpperArm"):FindFirstChild("LeftShoulder")
+			local early = arm.Transform
+			assert(world.posed(character), "shown")
+			world.frame(0.1)
+			assert(arm.Transform ~= early, "a draw seen late is faded in")
+			local hold = arm.Transform
+			world.frame(1)
+			eq(arm.Transform, hold, "held since the server time says so")
+			eq(world.runService.Heartbeat:connectionCount(), 0, "no own loop for remote draws")
+			character:SetAttribute("EldoriaBowDrawStart", nil)
+			world.frame(0.05)
+			assert(world.posed(character), "recoil")
+			settle(world)
+			eq(world.posed(character), false, "ended")
+			eq(world.runService.PreSimulation:connectionCount(), 0, "no layer left")
+			eq(world.take(), "", "nothing is sent for others")
+			-- next draw, then the character goes away and the player leaves
+			character:SetAttribute("EldoriaBowDrawStart", world.workspace:GetServerTimeNow())
+			world.frame(0.3)
+			eq(world.runService.PreSimulation:connectionCount(), 1, "second draw")
+			character.Parent = nil
+			eq(world.runService.PreSimulation:connectionCount(), 0, "despawn")
+			world.players.PlayerRemoving:Fire(other)
+			eq(
+				character:GetAttributeChangedSignal("EldoriaBowDrawStart"):connectionCount(),
+				0,
+				"listener gone"
+			)
+		end,
+	},
+	{
+		name = "bow client: at most 8 remote draws, none beyond 150 studs, a slot is free again after leaving",
+		run = function(s)
+			local V = s.roblox.Vector3
+			local world = newWorld(s)
+			world.addRemotes(BOW_REMOTES)
+			world.run(BOW)
+			local function archer(name: string, position: any): (any, any)
+				local other, character = world.join(name, position)
+				world.newTool("Shortbow").Parent = character
+				character:SetAttribute("EldoriaBowDrawStart", world.workspace:GetServerTimeNow())
+				world.frame(0.3)
+				return other, character
+			end
+			local _, far = archer("Far", V.new(0, 0, -200))
+			eq(world.posed(far), false, "too far")
+			local first, firstCharacter = archer("A1")
+			for index = 2, 8 do
+				local _, character = archer("A" .. index)
+				assert(world.posed(character), "archer " .. index)
+			end
+			local _, ninth = archer("A9")
+			eq(world.posed(ninth), false, "ninth")
+			world.players.PlayerRemoving:Fire(first)
+			eq(world.posed(firstCharacter), false, "a leaving player gives up the pose")
+			local _, tenth = archer("A10")
+			assert(world.posed(tenth), "slot free again")
+			tenth:FindFirstChild("HumanoidRootPart").Position = V.new(0, 0, -200)
+			world.frame()
+			eq(world.posed(tenth), false, "walked away")
+			local _, eleventh = archer("A11")
+			assert(world.posed(eleventh), "eighth again")
+			eleventh.Parent = nil -- streamed out, the player stays
+			local _, twelfth = archer("A12")
+			assert(world.posed(twelfth), "a streamed-out character gives up its slot")
+		end,
+	},
+	{
+		name = "melee client: a ranged Tool neither swings nor slashes; a sword still does both",
+		run = function(s)
+			local world = newWorld(s)
+			world.addRemotes({ "CombatSwing", "CombatResult" })
+			local swings = {}
+			local animatorNode = world.instance("ModuleScript", "MeleeAnimator")
+			world.moduleOf[animatorNode] = {
+				new = function(): any
+					return {
+						swing = function(_: any, tool: any): boolean
+							table.insert(swings, tool.Name)
+							return false
+						end,
+						recordSend = function() end,
+						cancel = function() end,
+						destroy = function() end,
+					}
+				end,
+			}
+			animatorNode.Parent = world.scripts
+			world.run(COMBAT)
+			local character = world.spawn(world.player)
+			for _, itemId in ipairs({ "Shortbow", "HuntingCrossbow", "IronSword" }) do
+				local tool = world.newTool(itemId)
+				tool.Parent = character
+				tool.Activated:Fire()
+				local melee = itemId == "IronSword"
+				eq(world.take(), if melee then "CombatSwing" else "", itemId .. " sends")
+				eq(tool:FindFirstChild("toolanim") ~= nil, melee, itemId .. " slash")
+			end
+			eq(table.concat(swings, " "), "IronSword", "animator calls")
+		end,
+	},
+	{
+		name = "melee client: the held item's weaponCooldown reaches the swing and the recorded send; no reach or damage is sent",
+		run = function(s)
+			local world = newWorld(s)
+			world.addRemotes({ "CombatSwing", "CombatResult" })
+			local seen = {}
+			local animatorNode = world.instance("ModuleScript", "MeleeAnimator")
+			world.moduleOf[animatorNode] = {
+				new = function(): any
+					return {
+						swing = function(_: any, _: any, _: any, cooldown: any): boolean
+							table.insert(seen, "swing " .. tostring(cooldown))
+							return false
+						end,
+						recordSend = function(_: any, cooldown: any)
+							table.insert(seen, "send " .. tostring(cooldown))
+						end,
+						cancel = function() end,
+						destroy = function() end,
+					}
+				end,
+			}
+			animatorNode.Parent = world.scripts
+			world.run(COMBAT)
+			local character = world.spawn(world.player)
+			for _, itemId in ipairs({ "HammerOrcMaul", "DaggerHuman", "IronSword" }) do
+				local tool = world.newTool(itemId)
+				tool.Parent = character
+				tool.Activated:Fire()
+			end
+			eq(
+				table.concat(seen, ", "),
+				"swing 0.95, send 0.95, swing 0.45, send 0.45, swing nil, send nil",
+				"cooldowns"
+			)
+			assert(
+				string.find(s.read(COMBAT), "swingRemote:FireServer()", 1, true),
+				"CombatSwing carries no value"
+			)
+		end,
+	},
+	{
+		name = "bow client source guards: shared writer, no wait for the remotes, no second rotation, no melee or hit logic",
+		run = function(s)
+			local code = string.gsub(string.gsub(s.read(BOW), "%-%-%[%[.-%]%]", ""), "%-%-[^\n]*", "")
+			local function has(needle: string): boolean
+				return string.find(code, needle, 1, true) ~= nil
+			end
+			assert(has("CharacterJointWriter.forCharacter("), "shared writer")
+			for _, needle in ipairs({
+				"CharacterJointWriter.new",
+				".Transform",
+				"PreSimulation",
+				"RenderStepped",
+				"BindToRenderStep",
+				"AutoRotate",
+				"MouseBehavior",
+				"CombatSwing",
+				"CombatResult",
+				"TakeDamage",
+				"BowConfig",
+				"IsStudio",
+				":WaitForChild(REMOTES_FOLDER",
+				'WaitForChild("BowDraw',
+				'WaitForChild("BowRelease',
+				'WaitForChild("BowState',
+				"task.wait",
+			}) do
+				assert(not has(needle), "must not contain " .. needle)
+			end
+			assert(not string.find(code, "%.CFrame%s*=[^=]"), "no rotation writer")
+			-- everything outside start() runs in production and must not yield
+			local outside = string.gsub(code, "\nlocal function start%(.-\nend\n", "\n")
+			assert(#outside < #code, "start found")
+			assert(not string.find(outside, "WaitForChild", 1, true), "no wait before the start")
+			assert(not string.find(outside, "require(", 1, true), "nothing loaded before the start")
+		end,
+	},
+}
+
+return cases

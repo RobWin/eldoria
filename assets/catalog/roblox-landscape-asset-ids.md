@@ -155,6 +155,38 @@ the Grass material. Use terrain material slots (`Terrain:SetMaterialSlot`) inste
 test strip (x -64..96, z 224..276) is painted with slots 23-26; the original slot indices are
 stored in `Workspace/_Test_PBRPacks/TerrainBackup`.
 
+## Enemy weapon meshes
+
+Uploaded on 2026-12-23 with the owner's approval to the owner's own account (userId 12232298137).
+Each is the vertex-colour FBX `<source folder>.fbx`. The mesh ids are set in `src/shared/Eldoria/WeaponDefs.luau`.
+Raw MeshPart sizes were read in Studio; colour, grip, scale in hand and edge direction are UNVERIFIED in Studio.
+
+| Item | Model asset ID | MeshPart mesh ID | Source | Moderation | Date |
+|---|---|---|---|---|---|
+| DaggerGoblin | `125642417276998` | `96535246178157` | `eldoria-weapon-dagger-goblin-v1` | Approved | 2026-12-23 |
+| HammerGoblinClubhammer | `113009747709249` | `84173325393176` | `eldoria-weapon-hammer-goblin-clubhammer-v1` | Approved | 2026-12-23 |
+| DaggerBandit | `128588013119381` | `113444349209013` | `eldoria-weapon-dagger-bandit-v1` | Approved | 2026-12-23 |
+| SpearBandit | `122962721141812` | `130059234091322` | `eldoria-weapon-spear-bandit-v1` | Approved | 2026-12-23 |
+| SwordUndeadGrave | `129300572612611` | `128180145116130` | `eldoria-weapon-undead-grave-sword-v3` | Approved | 2026-12-23 |
+| HammerBanditMace | `119668406863516` | `76557391247461` | `eldoria-weapon-hammer-bandit-mace-v1` | Approved | 2026-12-23 |
+| SpearGoblin | `114692217313751` | `109352758757285` | `eldoria-weapon-spear-goblin-v1` | Approved | 2026-12-23 |
+| HammerUndeadGravemaul | `77816149344940` | `117655431926824` | `eldoria-weapon-hammer-undead-gravemaul-v1` | Approved | 2026-12-23 |
+
+## Greenvale follow-up uploads (2026-12-23)
+
+Uploaded with the owner's approval to the owner's own account (userId 12232298137) from `main` at 548e6f4
+(LOD0 GLB only). Read in Studio with `InsertService:LoadAsset` without parenting: every MeshPart is textured,
+sizes match the specs at 1 unit = 1 stud, parts arrive unanchored with `CollisionFidelity` Default.
+Nothing was placed; crypt walkability and roof seating are not tested. The earlier stump and log ids are superseded.
+
+| Model | Asset ID | Size in studs (X, Y, Z) | Moderation |
+|---|---|---|---|
+| env-greenvale-bush | `138988490275736` | 11.53 x 3.86 x 7.88 | Approved |
+| env-greenvale-stump | `118322839805865` | 6.30 x 3.04 x 6.06 | Approved |
+| env-greenvale-log | `121662082124646` | 14.61 x 3.86 x 5.17 | Approved |
+| env-greenvale-abbey-roof | `98049614549125` | 16.00 x 22.67 x 35.21 | Approved |
+| env-greenvale-abbey-crypt | `81342699236661` | 16.02 x 10.56 x 16.25 | Approved |
+
 ## After import
 
 Check scale (1 unit = 1 stud, confirmed once), colour (flat palette colours arrive grey),

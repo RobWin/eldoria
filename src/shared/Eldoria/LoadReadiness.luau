@@ -21,6 +21,12 @@ LoadReadiness.READY = "Ready"
 LoadReadiness.LOADING = "Loading"
 LoadReadiness.FAILED = "Failed"
 LoadReadiness.ATTRIBUTE = "EldoriaLoadState"
+-- True on the player while the server still waits for what travelled with them (Transit, ADR 0024).
+LoadReadiness.ARRIVAL_PENDING_ATTRIBUTE = "EldoriaArrivalPending"
+-- The race chosen in this session, published by EldoriaRaceSystem.
+LoadReadiness.RACE_ATTRIBUTE = "EldoriaRace"
+-- Distance to the box of a RealmGate part that still counts as "in front of the gate".
+LoadReadiness.RACE_ZONE_STUDS = 20
 -- The reason code a mutator answers while the player is not loaded. Not "invalid": a loot chest
 -- drops its roll on "invalid" (WorldGrantRules.chestFinish).
 LoadReadiness.refusalCode = "unavailable"
@@ -65,6 +71,72 @@ function LoadReadiness.starterKitAction(state: any, alreadyGranted: any): Action
 		return "skip"
 	end
 	return "grant"
+end
+
+export type RaceSelectorState = "never" | "wait" | "show" | "hide"
+
+-- Local player attribute set by the settlement chest panel while it is open.
+LoadReadiness.CHEST_PANEL_ATTRIBUTE = "EldoriaChestPanelOpen"
+
+-- Race selection screen. The race is chosen in the hub (or the sandbox) before a gate is used, so a
+-- realm never offers it ("never"). The sandbox asks once, while no race is known. The hub asks in front
+-- of a gate (atGate), also when a race is known, so it can be changed there. "wait" keeps it hidden: not
+-- at a gate, the profile is not loaded, or a race may still arrive with the player.
+function LoadReadiness.raceSelector(
+	role: any,
+	state: any,
+	hasSavedRace: any,
+	arrivalPending: any,
+	atGate: any,
+	chestOpen: any
+): RaceSelectorState
+	if role == "realm" or (role ~= "hub" and hasSavedRace == true) then
+		return "never"
+	end
+	if role == "hub" and chestOpen == true then
+		return "hide" -- the settlement chest panel is open; the selector returns after it closes
+	end
+	if not LoadReadiness.isReady(state) or arrivalPending == true or (role == "hub" and atGate ~= true) then
+		return "wait"
+	end
+	return "show"
+end
+
+-- x, y, z: the player in the gate's own space; sx, sy, sz: the gate's size.
+function LoadReadiness.atGate(x: number, y: number, z: number, sx: number, sy: number, sz: number): boolean
+	local dx = math.max(math.abs(x) - sx / 2, 0)
+	local dy = math.max(math.abs(y) - sy / 2, 0)
+	local dz = math.max(math.abs(z) - sz / 2, 0)
+	return math.sqrt(dx * dx + dy * dy + dz * dz) <= LoadReadiness.RACE_ZONE_STUDS
+end
+
+-- A choice closes the screen until the player has left the zone.
+function LoadReadiness.zoneDismissed(dismissed: boolean, atGate: boolean): boolean
+	return dismissed and atGate
+end
+
+export type RaceChoice = "apply" | "same" | "travelling" | "busy" | "chosen"
+
+-- The server's answer to a choice (the caller has checked realm and load state). The hub accepts a
+-- change any time except while the player travels or a race is still being applied; elsewhere the race
+-- is chosen once per session.
+function LoadReadiness.raceChoice(
+	role: any,
+	current: any,
+	chosen: any,
+	travelling: any,
+	applying: any
+): RaceChoice
+	if role ~= "hub" then
+		return if current == nil then "apply" else "chosen"
+	elseif travelling == true then
+		return "travelling"
+	elseif applying == true then
+		return "busy"
+	elseif current == chosen then
+		return "same"
+	end
+	return "apply"
 end
 
 --[[

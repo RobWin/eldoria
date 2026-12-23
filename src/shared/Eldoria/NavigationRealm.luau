@@ -24,6 +24,25 @@ NavigationRealm.CLASS_COLORS = {
 	o = { 150, 140, 120 }, -- other
 } :: { [string]: { number } }
 
+-- Terrain material name -> class char (shared by GenerateNavMap and the run-time survey); else "o".
+NavigationRealm.CLASS_OF_MATERIAL = {
+	Grass = "g",
+	LeafyGrass = "f",
+	Ground = "d",
+	Mud = "d",
+	Sand = "s",
+	Sandstone = "s",
+	Rock = "r",
+	Slate = "r",
+	Basalt = "a",
+	CrackedLava = "l",
+	Asphalt = "a",
+	Snow = "n",
+	Glacier = "n",
+	Ice = "n",
+	Water = "w",
+} :: { [string]: string }
+
 local PAPER = { 222, 205, 165 }
 local HEIGHT_INDEX: { [string]: number } = {}
 for i = 1, #NavigationRealm.HEIGHT_ALPHABET do
@@ -149,6 +168,123 @@ function NavigationRealm.fillPixels(
 			writeu8(buf, i + 3, 255)
 			i += 4
 		end
+	end
+end
+
+-- Samples the terrain into a grid. probe(x, z) returns the height and material name under a cell centre,
+-- or nil for no terrain (class "w", lowest height). pause() runs before every probe (frame budget).
+-- Also returns how many cells have terrain and the span of their centres.
+function NavigationRealm.survey(
+	extents: any,
+	width: number,
+	height: number,
+	probe: (number, number) -> (number?, string?),
+	pause: () -> ()
+): (any, any)
+	local ys, classes = {}, {}
+	local minY, maxY = math.huge, -math.huge
+	local stats: any = { cells = 0, total = width * height }
+	for row = 1, height do
+		local z = extents.minZ + (row - 0.5) / height * (extents.maxZ - extents.minZ)
+		for col = 1, width do
+			local x = extents.minX + (col - 0.5) / width * (extents.maxX - extents.minX)
+			pause()
+			local y, material = probe(x, z)
+			local i = (row - 1) * width + col
+			if y == nil then
+				classes[i] = "w"
+			else
+				ys[i] = y
+				classes[i] = NavigationRealm.CLASS_OF_MATERIAL[material or ""] or "o"
+				minY, maxY = math.min(minY, y), math.max(maxY, y)
+				stats.cells += 1
+				stats.minX, stats.maxX = math.min(stats.minX or x, x), math.max(stats.maxX or x, x)
+				stats.minZ, stats.maxZ = math.min(stats.minZ or z, z), math.max(stats.maxZ or z, z)
+			end
+		end
+	end
+	local span = math.max(maxY - minY, 1)
+	local grid = { gridWidth = width, gridHeight = height, classes = {}, heights = {} }
+	for row = 1, height do
+		local c, hs = {}, {}
+		for col = 1, width do
+			local i = (row - 1) * width + col
+			local index = if ys[i] then math.floor((ys[i] - minY) / span * 63 + 0.5) else 0
+			c[col] = classes[i]
+			hs[col] = string.sub(NavigationRealm.HEIGHT_ALPHABET, index + 1, index + 1)
+		end
+		grid.classes[row] = table.concat(c)
+		grid.heights[row] = table.concat(hs)
+	end
+	return grid, stats
+end
+
+-- A pause() for long loops: yields on the first call, then whenever `budget` seconds of the current
+-- frame are used up.
+function NavigationRealm.budgetedPause(clock: () -> number, yield: () -> (), budget: number): () -> ()
+	local began: number? = nil
+	return function()
+		if began == nil or clock() - began >= budget then
+			yield()
+			began = clock()
+		end
+	end
+end
+
+-- One string for one StringValue: "WxH", then the class rows, then the height rows.
+function NavigationRealm.encodeGrid(grid: any): string
+	local lines = { grid.gridWidth .. "x" .. grid.gridHeight }
+	for _, rows in ipairs({ grid.classes, grid.heights }) do
+		for _, row in ipairs(rows) do
+			table.insert(lines, row)
+		end
+	end
+	return table.concat(lines, "\n")
+end
+
+-- Puts an encoded grid into `realm` when the result validates; else leaves it unchanged.
+function NavigationRealm.applyGrid(realm: any, text: any, isValidExtents: (any) -> boolean): boolean
+	if type(text) ~= "string" then
+		return false
+	end
+	local lines = string.split(text, "\n")
+	local w, h = string.match(lines[1], "^(%d+)x(%d+)$")
+	local width, height = tonumber(w), tonumber(h)
+	if width == nil or height == nil or width < 1 or height < 1 or #lines ~= 1 + 2 * height then
+		return false
+	end
+	local classes, heights = {}, {}
+	for row = 1, height do
+		classes[row] = lines[1 + row]
+		heights[row] = lines[1 + height + row]
+	end
+	local candidate = table.clone(realm)
+	candidate.gridWidth, candidate.gridHeight = width, height
+	candidate.classes, candidate.heights = classes, heights
+	if not NavigationRealm.validate(candidate, isValidExtents) then
+		return false
+	end
+	realm.gridWidth, realm.gridHeight = width, height
+	realm.classes, realm.heights = classes, heights
+	return true
+end
+
+-- Returns a function(points) -> the points outside the extents that it has not returned before.
+function NavigationRealm.newOutsideReporter(
+	extents: any,
+	contains: (any, number, number) -> boolean
+): ({ any }) -> { any }
+	local seen: { [string]: boolean } = {}
+	return function(points: { any }): { any }
+		local out = {}
+		for _, point in ipairs(points) do
+			local key = point.x .. "," .. point.z
+			if not seen[key] and not contains(extents, point.x, point.z) then
+				seen[key] = true
+				table.insert(out, point)
+			end
+		end
+		return out
 	end
 end
 

@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-d03",
+  "summary": "Rune sword: rune-line inlay along the blade",
+  "category": "weapon",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "sword",
+    "dwarf"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "D03"
+  }
+}

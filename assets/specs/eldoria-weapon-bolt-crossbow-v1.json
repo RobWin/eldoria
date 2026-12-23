@@ -1,0 +1,633 @@
+{
+  "id": "eldoria-weapon-bolt-crossbow-v1",
+  "kind": "WEAPON",
+  "name": "Crossbow bolt v1",
+  "category": "ammunition",
+  "arsenalId": null,
+  "arsenalNote": "ammunition is not a row of the weapon arsenal. ItemData has one placeholder ammo item, Arrow, which matches the plain arrow; no item row was added",
+  "designLengthStuds": 1.35,
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + vertex colours + local FBX export; no Studio import, no upload, no src/ edits",
+  "source": "assets/source/eldoria-weapon-bolt-crossbow-v1.blend",
+  "sourceSha256": "3a82aaab13ae547b174f7a251a0e1e9d96d0731aa47ddf3833e2202c113490f4",
+  "generator": "tools/gen/build_bow_set.py",
+  "generatorParams": "PARAMS['eldoria-weapon-bolt-crossbow-v1'] in the generator",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "provenance": "procedural, own design, no concept pixels",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "mise.toml pins 5.2.5; this asset was generated with the version above",
+  "origin": "nock seat (the point where the string touches the projectile, at the Blender origin)",
+  "triangles": 232,
+  "vertexCount": 128,
+  "maxTriangles": 250,
+  "meshSha256": "6101369f10df7ee839544afa4ebd27cbdb824f656143593caa4c4f8ec3d74a38",
+  "geometryDeterministic": true,
+  "geometryDeterministicNote": "the generator builds twice per run and aborts on a different mesh hash (vertices, faces, material indices, colours); --hash-only repeats it in a separate process. File hashes of the .blend and FBX are not claimed to be reproducible.",
+  "lengthM": 0.378,
+  "lengthStuds": 1.35,
+  "nockOffsetStuds": [
+    0.0,
+    0.0,
+    0.675
+  ],
+  "nockOffsetNote": "nock seat relative to the bbox centre, predicted-rendered axes; PREDICTED - not measured in Studio",
+  "vanes": 2,
+  "shaftRadiusM": 0.0062,
+  "edge": "none",
+  "edgeNote": "a projectile has a point, no weapon edge; damage values are not part of the model",
+  "wearOverlay": "none authored; wear is only the painted vertex-colour variation",
+  "expectedMeshSizeStuds": {
+    "exportedAxes": [
+      0.136,
+      0.077,
+      1.35
+    ],
+    "axisOrder": "FBX raw (x, y, z) = (string direction, cock vane direction, shaft length)",
+    "predictedRenderedAxes": [
+      0.136,
+      0.077,
+      1.35
+    ],
+    "unscaledImportWouldBeStuds": [
+      3.8,
+      2.16,
+      37.8
+    ]
+  },
+  "fbxUnitNote": "FBX units are cm (UnitScaleFactor 1, 1 stud = 28 cm). An unscaled import is 28x too large; expect expectedMeshSizeStuds after a 1/28 scale.",
+  "bbox": {
+    "buildMinM": [
+      -0.019,
+      -0.0108,
+      0.0
+    ],
+    "buildMaxM": [
+      0.019,
+      0.0108,
+      0.378
+    ],
+    "sizeM": [
+      0.038,
+      0.0216,
+      0.378
+    ]
+  },
+  "frames": {
+    "build": "shaft Z (tip +Z, nock -Z), string in the nock along X, cock vane of an arrow +Y, vanes of the bolt +-X, origin = seat of the nock on the string",
+    "raw": "raw FBX = build (x, y, z) in cm: tip +Z, cock vane +Y (asserted on the file)",
+    "predictedRendered": "(-x, y, -z): tip on part-local -Z, cock vane +Y. PREDICTED - not measured in Studio"
+  },
+  "attachments": {
+    "status": "PREDICTED - not measured in Studio",
+    "inFbx": false,
+    "inBlend": true,
+    "note": "a MeshPart pivots on its bbox centre, and with three vanes that centre lies beside the shaft axis, so use all three components of fromBboxCentre. To load a weapon, put Nock on ArrowNock (short bow: on the point stringLevelWithRest) and point the tip at Muzzle; on the bows move the axis up by shaftRadiusM, because their points lie on top of the rest. On the crossbow do not move it.",
+    "Nock": {
+      "fromNock": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "fromBboxCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.189
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.675
+        ]
+      }
+    },
+    "Tip": {
+      "fromNock": {
+        "m": [
+          0.0,
+          0.0,
+          -0.378
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.35
+        ]
+      },
+      "fromBboxCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.189
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.675
+        ]
+      }
+    },
+    "shaftAxis": {
+      "passesThrough": "nock and tip",
+      "raw": {
+        "direction": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "stringDirection": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "pointFromBboxCentre": {
+          "m": [
+            0.0,
+            0.0,
+            -0.189
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -0.675
+          ]
+        }
+      },
+      "predictedRendered": {
+        "direction": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "stringDirection": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "pointFromBboxCentre": {
+          "m": [
+            0.0,
+            0.0,
+            0.189
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.675
+          ]
+        }
+      }
+    }
+  },
+  "points": {
+    "raw": {
+      "unit": "metres (x 100 = file values)",
+      "nock": {
+        "fromNock": {
+          "m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.0,
+            -0.189
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -0.675
+          ]
+        }
+      },
+      "tip": {
+        "fromNock": {
+          "m": [
+            0.0,
+            0.0,
+            0.378
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            1.35
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.0,
+            0.189
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.675
+          ]
+        }
+      },
+      "headShoulder": {
+        "fromNock": {
+          "m": [
+            0.0,
+            0.0,
+            0.3525
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            1.259
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.0,
+            0.1635
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.584
+          ]
+        }
+      },
+      "vaneRearEnd": {
+        "fromNock": {
+          "m": [
+            0.0,
+            0.0,
+            0.022
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.079
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.0,
+            -0.167
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -0.596
+          ]
+        }
+      },
+      "vaneFrontEnd": {
+        "fromNock": {
+          "m": [
+            0.0,
+            0.0,
+            0.114
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.407
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.0,
+            -0.075
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -0.268
+          ]
+        }
+      }
+    },
+    "predictedRendered": {
+      "status": "PREDICTED - not measured in Studio",
+      "nock": {
+        "fromNock": {
+          "m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.0,
+            0.189
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.675
+          ]
+        }
+      },
+      "tip": {
+        "fromNock": {
+          "m": [
+            0.0,
+            0.0,
+            -0.378
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -1.35
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.0,
+            -0.189
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -0.675
+          ]
+        }
+      },
+      "headShoulder": {
+        "fromNock": {
+          "m": [
+            0.0,
+            0.0,
+            -0.3525
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -1.259
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.0,
+            -0.1635
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -0.584
+          ]
+        }
+      },
+      "vaneRearEnd": {
+        "fromNock": {
+          "m": [
+            0.0,
+            0.0,
+            -0.022
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -0.079
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.0,
+            0.167
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.596
+          ]
+        }
+      },
+      "vaneFrontEnd": {
+        "fromNock": {
+          "m": [
+            0.0,
+            0.0,
+            -0.114
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -0.407
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.0,
+            0.075
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.268
+          ]
+        }
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "Bolt | oak wood",
+      "baseColour": "#8A6238",
+      "roughness": 0.7,
+      "metalness": 0.0
+    },
+    {
+      "name": "Bolt | steel",
+      "baseColour": "#8D949C",
+      "roughness": 0.4,
+      "metalness": 1.0
+    },
+    {
+      "name": "Bolt | leather vane",
+      "baseColour": "#6E3B26",
+      "roughness": 0.8,
+      "metalness": 0.0
+    },
+    {
+      "name": "Bolt | cord",
+      "baseColour": "#C8B48A",
+      "roughness": 0.9,
+      "metalness": 0.0
+    }
+  ],
+  "vertexColours": {
+    "attribute": "EldoriaBake",
+    "type": "BYTE_COLOR, face corner",
+    "exportEncoding": "sRGB"
+  },
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-bolt-crossbow-v1/eldoria-weapon-bolt-crossbow-v1.fbx",
+      "sha256": "fc0904044f9285116e2aa783162c210276d87bc7d8c73a7e55451d487ab502e7",
+      "readBack": {
+        "pass": true,
+        "models": [
+          "Handle"
+        ],
+        "geometries": 1,
+        "lclTransforms": "absent (identity)",
+        "unitScaleFactor": 1.0,
+        "fbxVersion": 7400,
+        "rawBboxMinCm": [
+          -1.9,
+          -1.08,
+          0.0
+        ],
+        "rawBboxMaxCm": [
+          1.9,
+          1.08,
+          37.8
+        ],
+        "bboxWorstDeviationM": 0.0,
+        "triangles": 232,
+        "rawVertexCount": 128,
+        "materials": [
+          "Bolt | oak wood",
+          "Bolt | leather vane",
+          "Bolt | cord",
+          "Bolt | steel"
+        ],
+        "colourLayers": 1,
+        "distinctColours": 102,
+        "meanVertexColourSrgb": [
+          0.5347,
+          0.4352,
+          0.3314
+        ],
+        "roleRawZCm": {
+          "wood": [
+            0.0,
+            33.8
+          ],
+          "vane": [
+            2.2,
+            11.4
+          ],
+          "wrap": [
+            11.0,
+            12.0
+          ],
+          "steel": [
+            32.2,
+            37.8
+          ]
+        },
+        "shaftRings": 4,
+        "shaftCentroidWorstCm": 0.0,
+        "shaftRadiusCm": 0.62,
+        "tipRadiusCm": 0.04,
+        "headShoulderRadiusCm": 1.08,
+        "vaneAnglesDeg": [
+          0.0,
+          180.0
+        ],
+        "vaneSymmetryWorstCm": 0.0,
+        "buttHalfWidthCm": 0.34,
+        "rawVertexSha256": "4c91e75eb3251783c37754b04b78fd31e91d424401f800cc495721bbda062410"
+      }
+    },
+    "tracked": false
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-bolt-crossbow-v1/side.png",
+      "assets/previews/eldoria-weapon-bolt-crossbow-v1/top.png",
+      "assets/previews/eldoria-weapon-bolt-crossbow-v1/rear.png",
+      "assets/previews/eldoria-weapon-bolt-crossbow-v1/three-quarter.png",
+      "assets/previews/eldoria-weapon-bolt-crossbow-v1/detail-head.png",
+      "assets/previews/eldoria-weapon-bolt-crossbow-v1/detail-head-top.png",
+      "assets/previews/eldoria-weapon-bolt-crossbow-v1/detail-fletching.png",
+      "assets/previews/eldoria-weapon-bolt-crossbow-v1/detail-nock.png"
+    ],
+    "tracked": false,
+    "renderer": "Workbench, vertex colours (local preview, not Roblox rendering)",
+    "note": "side and top show the whole length with the tip on the left; rear looks along the shaft at the nock"
+  },
+  "notDone": [
+    "texture bake",
+    "UV map",
+    "textured FBX",
+    "icon",
+    "upload",
+    "Studio import",
+    "ItemData row or ammo values",
+    "flight, trail or impact effects",
+    "collision geometry"
+  ],
+  "notVerified": [
+    "orientation, scale, pivot and attachments in Studio",
+    "vertex colours in Roblox",
+    "clearance while the bow is drawn or the projectile leaves it",
+    "readability in flight at game distance"
+  ],
+  "fit": {
+    "excludedReason": "the bowstring is left out: the crossbow string is modelled uncocked and crosses the bolt axis, and the serving of the short bow (radius 4.65 mm) and of the recurve (radius 3.75 mm, slot half-width 1.8 mm) is wider than any nock slot",
+    "padGapMaxMm": 1.0,
+    "method": "BVH face overlap, vertex-in-solid ray parity and sampled distances, each projectile part against each weapon part, in the undrawn pose (crossbow: string seat of the nut)",
+    "weapons": {
+      "eldoria-weapon-crossbow-human-hunting-v1": {
+        "pass": true,
+        "nockPoint": "ArrowNock",
+        "liftM": 0.0,
+        "axisAngleToWeaponDeg": 0.0,
+        "solidsTested": 17,
+        "partPairsTested": 102,
+        "excluded": "string",
+        "pad": "bolt rest",
+        "padGapMm": 0.483,
+        "nextNearest": [
+          {
+            "solid": "stock",
+            "part": "shaft",
+            "clearanceMm": 0.343
+          },
+          {
+            "solid": "nut 1",
+            "part": "shaft",
+            "clearanceMm": 0.834
+          },
+          {
+            "solid": "nut -1",
+            "part": "shaft",
+            "clearanceMm": 0.887
+          }
+        ]
+      }
+    }
+  }
+}

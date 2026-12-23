@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-alpine-willow-b-snow",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "snow",
+    "winter"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "114386524534455",
+      "state": "current"
+    }
+  ]
+}

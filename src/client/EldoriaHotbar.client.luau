@@ -1,7 +1,7 @@
 --[[
 	Eldoria – Quick-select hotbar (client presentation)
 	INTERIM slice toward issue #33. Keys 1-N select a slot, R / F cycle backwards / forwards
-	(E is the inventory, the mouse wheel zooms the camera), tap a slot on touch.
+	(B is the inventory, E a world prompt, the mouse wheel zooms the camera), tap a slot on touch.
 	The server owns the state; this script only sends intents and renders what the server syncs.
 	The default CoreGui Backpack is disabled because this hotbar replaces it and the server
 	auto-assigns every owned Tool; it is re-enabled if the server reports more tools than slots.
@@ -15,6 +15,10 @@
 	Fallback: if UiKit cannot load (kitFailed) the CoreGui Backpack is re-enabled, the state handler and
 	the tail never hide it again, and the 1-9 keys are not bound here, so the Backpack keeps its own
 	keys and they are not doubled. R/F cycling still works.
+
+	Weapon condition: a slot shows rarity and wear of the best owned record of its item, the one combat uses
+	(WeaponConditionView.heldView). It is optional and loaded last in its own thread. A rolled weapon without a known
+	record (also before or without that load) shows the neutral "?" look; other items keep the rarity of their definition.
 ]]
 
 local Players = game:GetService("Players")
@@ -26,6 +30,7 @@ local Workspace = game:GetService("Workspace")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local UiLayout = require(ReplicatedStorage.Eldoria.UiLayout)
+local ShieldDefs = require(ReplicatedStorage.Eldoria.ShieldDefs)
 local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
 local SURVIVAL = GameMode.rules(GameMode.CURRENT).survival
 local remotes = ReplicatedStorage.Eldoria:WaitForChild("HotbarRemotes")
@@ -85,8 +90,12 @@ local kitReady = false
 local kitFailed = false
 local tooltip = nil
 
+-- Weapon condition modules; nil until loaded (or for good when they fail).
+local conditionClient = nil
+local conditionView = nil
+
 local slots = {} -- UiKit slot objects, [index] = slot
-local shownItem = {} -- [index] = item id currently drawn in that slot (nil = empty)
+local shownItem = {} -- [index] = slotKey currently drawn in that slot (nil = empty)
 local current = { size = 0, slots = {}, selected = 0, overflow = false }
 local hovered = 0 -- slot index under the mouse, 0 = none
 
@@ -117,13 +126,47 @@ local function itemAt(index)
 	return nil
 end
 
+-- Rarity and wear of the best owned record, or nil when unknown. Never throws: input and state do not depend on it.
+local function heldOf(itemId)
+	if not (itemId and conditionClient and conditionView) then
+		return nil
+	end
+	local ok, held = pcall(function()
+		return conditionView.heldView(conditionClient.get(itemId))
+	end)
+	return if ok then held else nil
+end
+
+-- Rarity argument of slot.setItem and tooltip.setItem: the one of the best record; without it false (name none) for a
+-- rolled weapon, whose definition's rarity would be a guess, and nil (the definition) for every other item.
+local function shownRarity(itemId, held)
+	if held and held.rarity then
+		return held.rarity
+	end
+	return if ShieldDefs.isConditioned(itemId) then false else nil
+end
+
+-- What the drawing of a slot depends on: item, rarity and wear.
+local function slotKey(itemId, held)
+	if not itemId or not held then
+		return itemId
+	end
+	local wear = held.wear
+	return table.concat({
+		itemId,
+		tostring(held.rarity),
+		if wear then wear.tier .. " " .. tostring(wear.fraction) else "-",
+	}, "|")
+end
+
 local function updateTooltip()
 	if not tooltip then
 		return
 	end
 	local itemId = hovered > 0 and itemAt(hovered) or nil
 	if itemId then
-		tooltip.setItem(itemId)
+		local held = heldOf(itemId)
+		tooltip.setItem(itemId, held and held.lines, shownRarity(itemId, held))
 		tooltip.show()
 	else
 		tooltip.hide()
@@ -136,9 +179,13 @@ local function render()
 	end
 	for i, slot in ipairs(slots) do
 		local itemId = itemAt(i)
-		if shownItem[i] ~= itemId then
-			shownItem[i] = itemId
-			slot.setItem(itemId)
+		local held = heldOf(itemId)
+		local key = slotKey(itemId, held)
+		if shownItem[i] ~= key then
+			shownItem[i] = key
+			local wear = held and held.wear
+			slot.setItem(itemId, shownRarity(itemId, held))
+			UiKit.wearBar(slot.frame, wear and wear.fraction, wear and wear.tier) -- nil removes the old bar
 		end
 		slot.setSelected(current.selected == i)
 	end
@@ -302,5 +349,24 @@ task.spawn(function()
 		nameLabel.Text = ""
 		warn("[Eldoria] Hotbar UI kit unavailable, using the default Backpack: " .. tostring(err))
 		pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.Backpack, true)
+	end
+end)
+
+-- Weapon condition: optional, in its own thread because WaitForChild may yield. The hotbar has no teardown, so the
+-- listener lives as long as the script.
+task.spawn(function()
+	local ok, err = pcall(function()
+		local clientModule = script.Parent:WaitForChild("WeaponConditionClient", 10)
+		local viewModule = ReplicatedStorage.Eldoria:WaitForChild("WeaponConditionView", 10)
+		if not (clientModule and viewModule) then
+			error("modules not found within 10s")
+		end
+		conditionView = require(viewModule)
+		conditionClient = require(clientModule)
+		conditionClient.onChanged(render)
+		render()
+	end)
+	if not ok then
+		warn("[EldoriaHotbar] weapon condition unavailable: " .. tostring(err))
 	end
 end)

@@ -557,7 +557,11 @@ local cases: { Case } = {
 			local client = s.read("src/client/EldoriaNavigation.client.luau")
 			assert(has(client, "NavigationRules.forMode"), "client resolves rules through forMode")
 			assert(has(client, "EldoriaNavMode"), "client reads the server mode attribute")
-			assert(not has(client, "SetAttribute"), "client never writes the mode")
+			-- Narrowed with the run HUD hand-over: the one attribute the client writes is the waypoint.
+			assert(not has(client, 'SetAttribute("EldoriaNavMode"'), "client never writes the mode")
+			local _, writes = string.gsub(client, "SetAttribute%(", "")
+			local _, handOver = string.gsub(client, 'SetAttribute%("EldoriaNavWaypoint"', "")
+			assert(writes == 1 and handOver == 1, "client writes only the hand-over attribute")
 			assert(has(client, "NavigationPing"), "party ping goes through the NavigationPing remote")
 			assert(not has(client, "InventoryCommand"), "navigation client sends nothing else")
 			assert(
@@ -597,6 +601,212 @@ local cases: { Case } = {
 			assert(has(mapView, "mapShowsPlayer"), "map view gates the player arrow")
 			assert(has(mapView, "Active = true"), "map surface sinks mouse input")
 			assert(has(mapView, "destroy"), "map view has cleanup")
+		end,
+	},
+	{
+		name = "nav realm: each place gets its own map data; hub and realms without data get none",
+		run = function(s)
+			local d = s.data
+			assert(d.forPlace("sandbox", nil) == d.realms.greenvale, "sandbox keeps greenvale")
+			assert(d.forPlace("sandbox", "Humans") == d.realms.greenvale, "role wins over the name")
+			local humans = d.forPlace("realm", "Humans")
+			assert(humans ~= nil and humans == d.realms.humans, "Humans realm")
+			local e = humans.extents
+			assert(e.minX == -8000 and e.maxX == 8000 and e.minZ == -8000 and e.maxZ == 8000, "extents")
+			assert(humans.gridWidth == 0 and #humans.classes == 0 and #humans.pois == 0, "no baked data")
+			assert(s.realm.validate(humans, s.math.validExtents), "valid")
+			assert(d.forPlace("hub", nil) == nil, "hub")
+			assert(d.forPlace("hub", "Humans") == nil, "hub with a name")
+			for _, name in ipairs({ "Elves", "Dwarves", "Orcs" }) do
+				assert(d.forPlace("realm", name) == nil, name)
+			end
+			assert(d.forPlace("realm", nil) == nil and d.forPlace(nil, nil) == nil, "unknown")
+		end,
+	},
+	{
+		name = "nav survey: cell centres are probed, misses are water, heights span the alphabet",
+		run = function(s)
+			local asked, pauses = {}, 0
+			local extents = { minX = 0, maxX = 40, minZ = -20, maxZ = 20 }
+			local grid, stats = s.realm.survey(
+				extents,
+				4,
+				2,
+				function(x: number, z: number): (number?, string?)
+					table.insert(asked, { x, z })
+					assert(pauses == #asked, "pause comes before every ray")
+					if x == 5 then
+						return nil, nil -- no terrain
+					end
+					if x == 15 then
+						return 10, "Grass"
+					end
+					if x == 25 then
+						return 73, "Water"
+					end
+					return 10, "Plastic"
+				end,
+				function()
+					pauses += 1
+				end
+			)
+			assert(#asked == 8 and asked[1][1] == 5 and asked[1][2] == -10 and asked[8][2] == 10, "centres")
+			assert(grid.gridWidth == 4 and grid.gridHeight == 2, "size")
+			assert(grid.classes[1] == "wgwo" and grid.classes[2] == "wgwo", grid.classes[1])
+			assert(grid.heights[1] == "00_0", grid.heights[1])
+			assert(stats.cells == 6 and stats.total == 8, "cells with terrain")
+			assert(stats.minX == 15 and stats.maxX == 35 and stats.minZ == -10 and stats.maxZ == 10, "span")
+			local empty, none = s.realm.survey(extents, 2, 2, function()
+				return nil
+			end, function() end)
+			assert(empty.classes[1] == "ww" and empty.heights[2] == "00", "all missing")
+			assert(none.cells == 0 and none.minX == nil, "no span")
+		end,
+	},
+	{
+		name = "nav survey: one shared class table by material name",
+		run = function(s)
+			local classes = s.realm.CLASS_OF_MATERIAL
+			assert(classes.Water == "w" and classes.Grass == "g" and classes.LeafyGrass == "f", "names")
+			for material, class in pairs(classes) do
+				assert(type(material) == "string" and s.realm.CLASS_COLORS[class] ~= nil, material)
+			end
+			local script = s.read("scripts/studio/GenerateNavMap.luau")
+			assert(has(script, "NavigationRealm.CLASS_OF_MATERIAL"), "generator uses the shared table")
+			assert(has(script, "NavigationRealm.HEIGHT_ALPHABET"), "and the shared alphabet")
+		end,
+	},
+	{
+		name = "nav survey: the frame budget yields before the first ray and after about the budget",
+		run = function(s)
+			local now, yields = 0, 0
+			local pause = s.realm.budgetedPause(function()
+				return now
+			end, function()
+				yields += 1
+				now += 1 -- a frame passes
+			end, 0.002)
+			pause()
+			assert(yields == 1, "yields before the first ray")
+			now += 0.001
+			pause()
+			assert(yields == 1, "inside the budget")
+			now += 0.0015
+			pause()
+			assert(yields == 2, "budget used up")
+			pause()
+			assert(yields == 2, "new frame, new budget")
+		end,
+	},
+	{
+		name = "nav survey: the grid travels as one string and only a valid one is applied",
+		run = function(s)
+			local R = s.realm
+			local rows = table.create(128, string.rep("g", 128))
+			local text = R.encodeGrid({ gridWidth = 128, gridHeight = 128, classes = rows, heights = rows })
+			assert(#text < 200000, "fits a StringValue: " .. #text)
+			local target = {
+				id = "humans",
+				extents = EXT,
+				gridWidth = 0,
+				gridHeight = 0,
+				classes = {},
+				heights = {},
+				pois = {},
+			}
+			for _, bad in ipairs({ "", "nonsense", "2x2\ngg", "2x1\ng\n00", "9999x1\ng\n0", 5 } :: { any }) do
+				assert(R.applyGrid(target, bad, s.math.validExtents) == false, "rejects " .. tostring(bad))
+				assert(target.gridWidth == 0 and #target.classes == 0, "unchanged")
+			end
+			assert(R.applyGrid(target, text, s.math.validExtents), "applied")
+			assert(target.gridWidth == 128 and target.gridHeight == 128, "size")
+			assert(target.classes[128] == rows[1] and target.heights[1] == rows[1], "rows")
+		end,
+	},
+	{
+		name = "nav exits: a published point outside the map is reported once",
+		run = function(s)
+			local report = s.realm.newOutsideReporter(EXT, s.math.contains)
+			local out = report({ { x = 0, z = 0 }, { x = 600, z = 0 } })
+			assert(#out == 1 and out[1].x == 600, "outside only")
+			assert(#report({ { x = 600, z = 0 } }) == 0, "once")
+			assert(#report({ { x = 0, z = 800 } }) == 1, "another one")
+		end,
+	},
+	{
+		name = "nav exits: a click within the pixel radius snaps to the nearest exit",
+		run = function(s)
+			local m = s.math
+			local points = { { x = 0, z = 250 }, { x = 20, z = 250 }, { x = 900, z = 250 } }
+			-- EXT is 1000 x 1000; on a 500 px map one pixel is 2 studs and (0, 250) is the centre.
+			assert(m.snapToPoint(EXT, points, 0.5, 0.5, 500, 500, 10) == points[1], "on it")
+			assert(m.snapToPoint(EXT, points, 0.5 + 9 / 500, 0.5, 500, 500, 10) == points[2], "nearest")
+			assert(m.snapToPoint(EXT, points, 0.5, 0.5 + 9 / 500, 500, 500, 10) == points[1], "within 10 px")
+			assert(m.snapToPoint(EXT, points, 0.5, 0.5 + 11 / 500, 500, 500, 10) == nil, "too far")
+			assert(m.snapToPoint(EXT, points, 1, 0.5, 500, 500, 10) == nil, "outside the map: never")
+			assert(m.snapToPoint(EXT, {}, 0.5, 0.5, 500, 500, 10) == nil, "none")
+		end,
+	},
+	{
+		name = "nav guards: hub has no map; server validation and survey use the place's realm",
+		run = function(s)
+			local lookup = "NavRealmData.forPlace("
+			local client = s.read("src/client/EldoriaNavigation.client.luau")
+			local none = string.find(client, "if realm == nil then\n\treturn", 1, true)
+			local list = string.find(client, "SetCoreGuiEnabled", 1, true)
+			local gui = string.find(client, "Instance.new", 1, true)
+			assert(
+				has(client, lookup) and none ~= nil and none < (list or 0) and none < (gui or 0),
+				"client returns first"
+			)
+			local party = s.read("src/server/NavigationPartyServer.server.luau")
+			local back = string.find(party, "if realm == nil then\n\treturn", 1, true)
+			local extents = string.find(party, "realm.extents", 1, true)
+			assert(has(party, lookup) and back ~= nil and back < (extents or 0), "party server returns first")
+			assert(not has(party, "DEFAULT_REALM"), "same realm as the client")
+			local survey = s.read("src/server/NavigationSurveyServer.server.luau")
+			assert(has(survey, lookup) and has(survey, "realm.gridWidth > 0"), "a baked grid wins")
+			assert(has(survey, "GroundProbe.surfaceAt"), "terrain-only probe")
+			assert(has(survey, "budgetedPause(os.clock, task.wait, 0.002)"), "spread over frames")
+			local set = string.find(survey, "value.Value = ", 1, true)
+			local parent = string.find(survey, "value.Parent = ReplicatedStorage", 1, true)
+			assert(set ~= nil and parent ~= nil and set < parent, "value before parent")
+			assert(has(survey, "newOutsideReporter"), "warns about exits outside the map")
+			for _, banned in ipairs({
+				"RemoteEvent",
+				"LootContainer",
+				"EnemyCamp",
+				"RealmPlan",
+				"RealmLayout",
+			}) do
+				assert(not has(survey, banned), "publishes terrain only: " .. banned)
+			end
+			assert(
+				not has(s.read("src/server/NavigationServer.server.luau"), "surfaceAt"),
+				"not in the mode owner"
+			)
+			local probe = s.read("src/server/GroundProbe.luau")
+			assert(has(probe, "function GroundProbe.surfaceAt"), "probe function")
+		end,
+	},
+	{
+		name = "nav guards: exits, mouse ownership and the received terrain on the client",
+		run = function(s)
+			local view = s.read("src/client/NavigationMapView.luau")
+			assert(
+				has(view, 'CollectionService:AddTag(backdrop, "EldoriaCursorPanel")'),
+				"cursor freed by tag"
+			)
+			assert(not has(view, "MouseBehavior") and not has(view, "RenderStepped"), "one mouse owner")
+			assert(has(view, 'name.Text = "Exit"') and has(view, "snapToPoint"), "exit markers and snap")
+			assert(has(view, "function self.redraw()"), "redraw")
+			local client = s.read("src/client/EldoriaNavigation.client.luau")
+			assert(has(client, 'GetAttributeChangedSignal("ExpeditionExtractPoints")'), "parsed on change")
+			local _, parses = string.gsub(client, "ExpeditionNav%.parse%(", "")
+			assert(parses == 1, "one parse site")
+			assert(has(client, 'WaitForChild("NavigationTerrain"'), "waits for the survey")
+			assert(has(client, "NavigationRealm.applyGrid("), "validated before use")
+			assert(has(client, "not waypointOnExit()"), "no second beam at an exit")
 		end,
 	},
 }

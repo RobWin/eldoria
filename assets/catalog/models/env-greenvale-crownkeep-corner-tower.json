@@ -1,0 +1,14 @@
+{
+  "id": "env-greenvale-crownkeep-corner-tower",
+  "summary": null,
+  "category": "structure",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "125852092821928",
+      "state": "current"
+    }
+  ]
+}

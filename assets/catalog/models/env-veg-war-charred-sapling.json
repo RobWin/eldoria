@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-war-charred-sapling",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "burnt",
+    "war-damage"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "86337349061913",
+      "state": "current"
+    }
+  ]
+}

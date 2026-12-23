@@ -40,20 +40,51 @@ end
 
 local cases: { Case } = {
 	{
-		name = "meleeposes all five animations validate against the real MeleeAnimations config",
+		name = "meleeposes every animation validates against the real MeleeAnimations config",
 		run = function(s)
-			local count = 0
+			-- Expected steps per weapon type (one line per weapon: parallel weapon branches merge line by line).
+			local expected: { [string]: number } = {
+				sword = 3,
+				axe = 2,
+				hammer = 2,
+				dagger = 3,
+				spear = 3,
+				axe2h = 2,
+				hammer2h = 2,
+				spear2h = 3,
+				sword2h = 3,
+			}
+			local counts: { [string]: number } = {}
 			for weaponType, weapon in pairs(s.animations.weapons) do
+				counts[weaponType] = 0
 				for index, step in ipairs(weapon.steps) do
 					local data = s.poses.get(weaponType, index)
 					assert(data, "pose data exists for " .. weaponType .. " " .. index)
 					local errors = s.poses.validate(weaponType, index, data, step.hitDelay, step.duration)
 					assert(#errors == 0, table.concat(errors, "; "))
 					assert(step.animationId == "", "MeleeAnimations ids stay empty until the user publishes")
-					count += 1
+					counts[weaponType] += 1
 				end
+				assert(
+					#s.poses.animations[weaponType] == counts[weaponType],
+					weaponType .. ": pose data has no extra steps"
+				)
 			end
-			assert(count == 5, "sword 3 + axe 2 steps, got " .. count)
+			for weaponType, n in pairs(expected) do
+				assert(
+					counts[weaponType] == n,
+					string.format("%s %d steps, got %s", weaponType, n, tostring(counts[weaponType]))
+				)
+			end
+			for weaponType in pairs(counts) do
+				assert(expected[weaponType] ~= nil, "unexpected weapon type " .. weaponType)
+			end
+			for weaponType in pairs(s.poses.animations) do
+				assert(
+					s.animations.weapons[weaponType] ~= nil,
+					weaponType .. " pose data has a MeleeAnimations entry"
+				)
+			end
 			assert(s.poses.get("sword", 4) == nil and s.poses.get("pickaxe", 1) == nil, "no extra data")
 		end,
 	},

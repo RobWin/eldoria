@@ -501,8 +501,7 @@ local SCRIPTS: { [string]: { { any } } } = {
 	lifecycle = {
 		{ 0, "swing", 0 },
 		{ 3, "move", 1 },
-		{ 10, "health", 0 },
-		{ 14, "health", 100 },
+		{ 10, "cancel" }, -- death is no longer equal on purpose: a dead body keeps its pose (own case below)
 		{ 15, "swing", 0 },
 		{ 22, "parent", false },
 		{ 26, "parent", true },
@@ -538,8 +537,6 @@ local function applyEvent(s: any, world: any, impl: any, event: any, weaponType:
 		world.humanoid.MoveDirection = { Magnitude = event[3] }
 	elseif action == "throttle" then
 		world.animator.EvaluationThrottled = event[3]
-	elseif action == "health" then
-		world.humanoid.Health = event[3]
 	elseif action == "parent" then
 		world.character.Parent = if event[3] then {} else nil
 	end
@@ -604,7 +601,7 @@ local function differential(
 end
 
 local function eachStep(s: any, fn: (string, number) -> ())
-	for _, weaponType in ipairs({ "sword", "axe" }) do
+	for _, weaponType in ipairs({ "sword", "axe", "spear", "dagger" }) do
 		for index in ipairs(s.animations.weapons[weaponType].steps) do
 			fn(weaponType, index)
 		end
@@ -645,7 +642,7 @@ local cases: { Case } = {
 					end
 				end
 			end)
-			assert(runs == 45, "5 steps x 3 rewrite patterns x 3 scripts, got " .. runs)
+			assert(runs == 99, "11 steps x 3 rewrite patterns x 3 scripts, got " .. runs)
 			assert(writes > 1000, "the scenarios actually wrote joints (" .. writes .. ")")
 		end,
 	},
@@ -676,6 +673,59 @@ local cases: { Case } = {
 			local impl = newRefactored(s, world)
 			impl:_start(world.tool, "sword", s.animations.getConfig("sword"), { step = 1, sendAt = -1 })
 			assert(world.defaults == 1 and #world.signal.connections == 0, "default slash, no connection")
+		end,
+	},
+	{
+		name = "jointwriter melee swing gates on the cooldown of the weapon that swung, also for a buffered click after it",
+		run = function(s)
+			local world = newWorld(s.CFrame, "motor")
+			local now = 10
+			local delayed: { { at: number, run: () -> () } } = {}
+			local module = s.load("src/client/MeleeAnimator.luau", {
+				game = fakeGame(s, world.signal),
+				require = passThrough,
+				CFrame = s.CFrame,
+				os = {
+					clock = function()
+						return now
+					end,
+				},
+				task = {
+					delay = function(seconds: number, run: () -> ())
+						table.insert(delayed, { at = now + seconds, run = run })
+					end,
+				},
+			})
+			local function advance(to: number)
+				now = to
+				for i = #delayed, 1, -1 do
+					if delayed[i].at <= now + 1e-9 then
+						(table.remove(delayed, i) :: any).run()
+					end
+				end
+			end
+			local writer = loadWriterModule(s, world.signal).new(world.character)
+			local animator = module.new(world.character, world.fireSwing, world.playDefault, writer)
+			assert(animator:swing(world.tool, "hammer", 0.95), "hammer swing handled") -- sent at 10.15
+			advance(10.15)
+			assert(world.fired == 1, "hammer sent")
+			animator:cancel() -- unequip
+			assert(animator:swing(world.tool, "dagger", 0.45), "dagger click handled")
+			advance(10.8)
+			assert(world.fired == 1, "the dagger waits for the hammer cooldown")
+			animator:swing(world.tool, "dagger", 0.45) -- buffered: the send is due at 10.15 + 0.95 + 0.05
+			advance(11.05)
+			advance(11.14)
+			assert(world.fired == 1, "not before 11.15")
+			advance(11.16)
+			assert(world.fired == 2, "dagger sent once ready")
+			assert(
+				math.abs(s.combo.nextReadyAt(animator.state) - 11.65) < 1e-6,
+				"now the dagger cooldown counts"
+			)
+			animator:recordSend(0.95) -- another tool swung at 11.16
+			assert(math.abs(s.combo.nextReadyAt(animator.state) - 12.16) < 1e-6, "recorded with its cooldown")
+			animator:destroy()
 		end,
 	},
 	{
@@ -956,6 +1006,49 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "jointwriter dead character: no write and no restore, settle still writes; alive restores",
+		run = function(s)
+			for _, how in ipairs({ "remove", "destroy", "frame" }) do
+				for _, health in ipairs({ 100, 0 }) do
+					local world, writer = writerWorld(s)
+					local joint = jointNamed(world, "Root")
+					local posed = s.CFrame.new(0, -0.5, 0)
+					local skipping = false
+					local layer = writer:addLayer({
+						order = 1,
+						joints = { root = joint },
+						skip = function(): boolean
+							return skipping
+						end,
+						apply = function(): any
+							return posed
+						end,
+					})
+					world.signal:fire()
+					assert(joint.data.Transform == posed, "posed while alive")
+					world.humanoid.Health = health
+					if how == "remove" then
+						writer:removeLayer(layer)
+					elseif how == "destroy" then
+						writer:destroy()
+					else
+						skipping = true -- the hand-back path
+						world.signal:fire()
+					end
+					local expected = if health > 0 then s.CFrame.identity else posed
+					local label = how .. " at health " .. health
+					assert(joint.data.Transform == expected, label)
+					assert(joint.data.writes == (if health > 0 then 2 else 1), label .. " writes")
+					if health <= 0 then
+						writer:settle(joint, s.CFrame.identity)
+						world.signal:fire()
+						assert(joint.data.Transform == s.CFrame.identity, label .. " settled and left alone")
+					end
+				end
+			end
+		end,
+	},
+	{
 		name = "jointwriter destroy restores, disconnects and soft-fails afterwards",
 		run = function(s)
 			local CFrame = s.CFrame
@@ -981,6 +1074,44 @@ local cases: { Case } = {
 				end,
 			}) == nil, "addLayer after destroy is nil")
 			assert(writer:resolve({}) == nil, "resolve after destroy is nil")
+		end,
+	},
+	{
+		name = "jointwriter forCharacter: one shared writer per character, ended with it, new one afterwards",
+		run = function(s)
+			local world = newWorld(s.CFrame, "motor")
+			local character = world.character
+			character.AncestryChanged = newSignal()
+			local module = loadWriterModule(s, world.signal)
+			local writer = module.forCharacter(character)
+			assert(module.forCharacter(character) == writer, "same instance twice")
+			assert(#character.AncestryChanged.connections == 1, "one removal connection")
+			local other = newWorld(s.CFrame, "motor").character
+			other.AncestryChanged = newSignal()
+			assert(module.forCharacter(other) ~= writer, "one writer per character")
+			local joint = jointNamed(world, "Neck")
+			for order = 1, 2 do
+				module.forCharacter(character):addLayer({
+					order = order,
+					joints = { neck = joint },
+					apply = function(_: any, below: any)
+						return below * s.CFrame.new(0, 1, 0)
+					end,
+				})
+			end
+			world.signal:fire()
+			assert(#world.signal.connections == 1, "one frame connection for both users")
+			character.AncestryChanged:fire()
+			assert(module.forCharacter(character) == writer, "reparenting inside the world keeps it")
+			character.Parent = nil
+			character.AncestryChanged:fire()
+			assert(writer.destroyed and joint.data.Transform == s.CFrame.identity, "destroyed and restored")
+			assert(
+				#world.signal.connections == 0 and #character.AncestryChanged.connections == 0,
+				"nothing connected"
+			)
+			character.Parent = {}
+			assert(module.forCharacter(character) ~= writer, "a returning character gets a new writer")
 		end,
 	},
 }

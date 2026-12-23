@@ -669,6 +669,65 @@ function UiLayout.invApplySnapshot(model: InvModel, snap: any): boolean
 	return true
 end
 
+export type CapacitySummary = {
+	used: number,
+	total: number,
+	fraction: number,
+	level: string, -- "normal" | "warning" (>= 80%) | "full" (100%)
+	text: string, -- "12 / 60", or "FULL 60 / 60" at 100%: readable without colour
+}
+
+-- Distinct cells covered by stacks inside cols x rows: each stack's effective w x h from its x, y (so
+-- multi-cell and rotated footprints count all their cells) is clipped to the grid and every cell is counted
+-- once, so overlapping or out-of-bounds stacks cannot over-count. Bad input never throws: invalid grid size
+-- -> 0 / 0, a stack with an invalid size or position covers 0 cells. Display only; the server owns placement.
+function UiLayout.capacitySummary(stacks: any, cols: any, rows: any): CapacitySummary
+	local total = 0
+	local used = 0
+	if isCount(cols) and isCount(rows) then
+		local gridW, gridH = cols :: number, rows :: number
+		total = gridW * gridH
+		if type(stacks) == "table" then
+			local covered: { [string]: boolean } = {}
+			for _, s in ipairs(stacks) do
+				if
+					type(s) == "table"
+					and isCount(s.w)
+					and isCount(s.h)
+					and finite(s.x)
+					and finite(s.y)
+					and (s.x :: number) % 1 == 0
+					and (s.y :: number) % 1 == 0
+				then
+					local x0, y0 = s.x :: number, s.y :: number
+					for cy = math.max(y0, 0), math.min(y0 + (s.h :: number), gridH) - 1 do
+						for cx = math.max(x0, 0), math.min(x0 + (s.w :: number), gridW) - 1 do
+							local key = tostring(cx) .. "," .. tostring(cy)
+							if not covered[key] then
+								covered[key] = true
+								used += 1
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	used = math.min(used, total)
+	local fraction = if total > 0 then used / total else 0
+	local level = "normal"
+	if total > 0 and used >= total then
+		level = "full"
+	elseif fraction >= 0.8 then
+		level = "warning"
+	end
+	local text = tostring(used) .. " / " .. tostring(total)
+	if level == "full" then
+		text = "FULL " .. text
+	end
+	return { used = used, total = total, fraction = fraction, level = level, text = text }
+end
+
 function UiLayout.invSelected(model: InvModel): any?
 	if model.selectedId == nil then
 		return nil
@@ -800,6 +859,8 @@ end
 
 -- ----- loot window (G4b): pure view model; the panel only draws it and sends what it returns -----
 
+-- Bandages up to this count belong to the starter kit (HealingUse.RATION_COUNT; this module requires nothing).
+local LOOT_RATION_ITEM, LOOT_RATION_COUNT = "Bandage", 3
 local LOOT_STARTER_TOOLS: { [string]: boolean } = { OldSword = true, StoneAxe = true, StonePickaxe = true }
 
 local LOOT_REJECT_TEXT: { [string]: string } = {
@@ -911,19 +972,126 @@ function UiLayout.lootShowTakeOne(item: any): boolean
 end
 
 -- Hint line of the loot window.
-UiLayout.LOOT_TAKE_HINT = "Click: take all of a stack, Shift/right-click or [1]: take one"
+UiLayout.LOOT_TAKE_HINT = "Click or drag to inventory: take stack. Shift, right-click or [1]: take one"
 
--- Only a hint: the server decides. True when the own inventory holds nothing but starter tools.
+local function isNum(v: any): boolean
+	return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge
+end
+
+-- True once the pointer moved at least `thresholdPx` away from the press point (a click is not a drag).
+function UiLayout.dragStarted(sx: any, sy: any, x: any, y: any, thresholdPx: any): boolean
+	if not (isNum(sx) and isNum(sy) and isNum(x) and isNum(y) and isNum(thresholdPx)) or thresholdPx < 0 then
+		return false
+	end
+	local dx, dy = x - sx, y - sy
+	return dx * dx + dy * dy >= thresholdPx * thresholdPx
+end
+
+-- Point inside rect {x, y, w, h} (left/top edge inclusive, right/bottom edge exclusive).
+function UiLayout.pointInRect(x: any, y: any, rect: any): boolean
+	if not (isNum(x) and isNum(y)) or type(rect) ~= "table" then
+		return false
+	end
+	if not (isNum(rect.x) and isNum(rect.y) and isNum(rect.w) and isNum(rect.h)) then
+		return false
+	end
+	return x >= rect.x and y >= rect.y and x < rect.x + rect.w and y < rect.y + rect.h
+end
+
+-- Fallback for cellFromPoint: a point (px, py relative to the grid origin) in a gap INSIDE a multi-cell
+-- stack's drawn footprint (same rectangle as footprintRect) returns that stack's top-left cell (s.x, s.y).
+-- Gaps between different stacks or next to empty cells, bad stacks and non-finite points give nil.
+function UiLayout.stackCellFromGapPoint(
+	stacks: any,
+	cellSize: any,
+	gap: any,
+	px: any,
+	py: any
+): (number?, number?)
+	if type(stacks) ~= "table" or not (isNum(cellSize) and isNum(gap) and isNum(px) and isNum(py)) then
+		return nil, nil
+	end
+	if cellSize <= 0 or gap < 0 then
+		return nil, nil
+	end
+	for _, s in stacks do
+		if type(s) == "table" and isNum(s.x) and isNum(s.y) and isNum(s.w) and isNum(s.h) then
+			local r = UiLayout.footprintRect(s.x, s.y, s.w, s.h, cellSize, gap)
+			if UiLayout.pointInRect(px, py, r) then
+				return s.x, s.y
+			end
+		end
+	end
+	return nil, nil
+end
+
+-- lootTake for a loot entry that was dragged and released. `bagId`, `itemId` and `capturedCount` were
+-- recorded at the press; the entry index is never used because the list can be re-sent while dragging.
+-- nil unless released on the own inventory, the same bag is still open (not closing) and the entry still
+-- exists. Plain drop = whole entry (no n: the SERVER's current count is taken, not capturedCount); Shift
+-- at release = n = 1 (capturedCount must be a positive count). Delegates to lootTakeCmd.
+function UiLayout.lootDropCmd(
+	model: LootModel,
+	bagId: any,
+	itemId: any,
+	capturedCount: any,
+	droppedOnOwnInventory: any,
+	shift: any
+): any?
+	if droppedOnOwnInventory ~= true or bagId == nil or model.bagId ~= bagId or type(itemId) ~= "string" then
+		return nil
+	end
+	local index = nil
+	for i, it in ipairs(model.items) do
+		if it.itemId == itemId then
+			index = i
+			break
+		end
+	end
+	if index == nil or model.items[index].count < 1 then
+		return nil
+	end
+	if shift == true then
+		if not isCount(capturedCount) then
+			return nil
+		end
+		return UiLayout.lootTakeCmd(model, index, 1)
+	end
+	return UiLayout.lootTakeCmd(model, index, nil)
+end
+
+-- Left edge of the loot window: centred, unless the visible inventory grid (right edge `gridRight`)
+-- would overlap it; then it sits 16 px right of the grid. Always inside [0, viewW - panelW].
+function UiLayout.lootPanelX(viewW: any, panelW: any, gridRight: any, gridVisible: any): number
+	if not (isNum(viewW) and isNum(panelW)) then
+		return 0
+	end
+	local x = (viewW - panelW) / 2
+	if gridVisible == true and isNum(gridRight) and x < gridRight + 16 then
+		x = gridRight + 16
+	end
+	x = math.min(x, viewW - panelW)
+	return math.max(x, 0)
+end
+
+-- Only a hint: the server decides. True when the own inventory holds nothing but starter tools
+-- and at most the bandage ration.
 function UiLayout.lootTakeAllHint(stacks: any): boolean
 	if type(stacks) ~= "table" then
 		return false
 	end
+	local bandages = 0
 	for _, s in ipairs(stacks) do
-		if type(s) ~= "table" or not LOOT_STARTER_TOOLS[s.itemId] then
+		if type(s) ~= "table" then
+			return false
+		end
+		if s.itemId == LOOT_RATION_ITEM and isNum(s.quantity) then
+			bandages += s.quantity
+		elseif not LOOT_STARTER_TOOLS[s.itemId] then
 			return false
 		end
 	end
-	return true
+	return bandages <= LOOT_RATION_COUNT
 end
 
 function UiLayout.lootTakeAllCmd(model: LootModel): any?
@@ -1005,6 +1173,273 @@ function UiLayout.lootPack(items: any, cols: any): ({ any }, number)
 		end
 	end
 	return placed, rows
+end
+
+-- Width of the equipment panel: the inner width (columns and figure, see characterWindowLayout) plus
+-- padding on both sides. The only owner of that formula.
+function UiLayout.equipPanelWidth(dollW: any, pad: any): number
+	local d = if finite(dollW) and (dollW :: number) > 0 then dollW :: number else 0
+	local p = if finite(pad) and (pad :: number) > 0 then pad :: number else 0
+	return d + 2 * p
+end
+
+export type CharacterCellRect = {
+	slot: string,
+	col: number,
+	row: number,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+}
+export type CharacterWindow = {
+	w: number,
+	h: number,
+	figure: Rect, -- empty backdrop between the two columns (the portrait is not inside it yet)
+	footer: Rect, -- the armor line under the columns
+	columnH: number, -- height of the taller column (0 without cells)
+	cells: { CharacterCellRect },
+}
+
+-- Character window: turns the cells EquipmentView decided (slot, col, row; col 1 = left column, any
+-- other col = right column; row 1-based) into pixel rects around a central figure area. It knows no slot
+-- name: EquipmentView stays the single owner of which slot sits where. All numbers are relative to the
+-- panel's top-left. Width = pad + cell + figureGap + figureW + figureGap + cell + pad (columns symmetric
+-- around the figure); height = headerH + pad + max(figureH, taller column) + footerH + pad, so a column of
+-- five cells never leaves the panel. The shorter of figure and columns is not stretched: columns are
+-- top-aligned, the figure is centred in the body. Never throws: a malformed cell (not a table, bad slot,
+-- non-integer col or row, row < 1) or a repeated slot is dropped, two cells on the same (column, row)
+-- slide down to the next free row so nothing overlaps; bad sizes give an empty 0 x 0 layout.
+-- extra (optional): headerH (title bar, default 0), footerH (armor line, default 0), figureGap (default gap).
+function UiLayout.characterWindowLayout(
+	cells: any,
+	figureW: any,
+	figureH: any,
+	cell: any,
+	gap: any,
+	pad: any,
+	extra: any
+): CharacterWindow
+	local empty: CharacterWindow = {
+		w = 0,
+		h = 0,
+		figure = { x = 0, y = 0, w = 0, h = 0 },
+		footer = { x = 0, y = 0, w = 0, h = 0 },
+		columnH = 0,
+		cells = {},
+	}
+	local function nonNeg(v: any, default: number): number
+		if finite(v) and (v :: number) >= 0 then
+			return v :: number
+		end
+		return default
+	end
+	if not (finite(figureW) and finite(figureH) and finite(cell) and finite(gap) and finite(pad)) then
+		return empty
+	end
+	local fw, fh, c, g, p = figureW :: number, figureH :: number, cell :: number, gap :: number, pad :: number
+	if fw < 0 or fh < 0 or c <= 0 or g < 0 or p < 0 then
+		return empty
+	end
+	local opts: any = if type(extra) == "table" then extra else {}
+	local headerH = nonNeg(opts.headerH, 0)
+	local footerH = nonNeg(opts.footerH, 0)
+	local figureGap = nonNeg(opts.figureGap, g)
+
+	local accepted: { CharacterCellRect } = {}
+	local seenSlot: { [string]: boolean } = {}
+	local taken: { [string]: boolean } = {}
+	local maxRow = { 0, 0 }
+	if type(cells) == "table" then
+		for _, raw in ipairs(cells) do
+			if
+				type(raw) == "table"
+				and type(raw.slot) == "string"
+				and raw.slot ~= ""
+				and not seenSlot[raw.slot]
+				and finite(raw.col)
+				and finite(raw.row)
+				and (raw.col :: number) % 1 == 0
+				and (raw.row :: number) % 1 == 0
+				and (raw.row :: number) >= 1
+				and (raw.row :: number) <= 64
+			then
+				seenSlot[raw.slot] = true
+				local side = if (raw.col :: number) <= 1 then 1 else 2
+				local row = raw.row :: number
+				while taken[side .. ":" .. row] do
+					row += 1
+				end
+				taken[side .. ":" .. row] = true
+				maxRow[side] = math.max(maxRow[side], row)
+				table.insert(accepted, {
+					slot = raw.slot,
+					col = side,
+					row = row,
+					x = 0,
+					y = 0,
+					w = c,
+					h = c,
+				})
+			end
+		end
+	end
+	local function columnHeight(rows: number): number
+		if rows <= 0 then
+			return 0
+		end
+		return rows * c + (rows - 1) * g
+	end
+	local columnH = math.max(columnHeight(maxRow[1]), columnHeight(maxRow[2]))
+	local body = math.max(fh, columnH)
+	local top = headerH + p
+	local leftX = p
+	local figureX = p + c + figureGap
+	local rightX = figureX + fw + figureGap
+	local w = UiLayout.equipPanelWidth(2 * c + 2 * figureGap + fw, p)
+	local h = top + body + footerH + p
+	for _, r in ipairs(accepted) do
+		r.x = if r.col == 1 then leftX else rightX
+		r.y = top + (r.row - 1) * (c + g)
+	end
+	return {
+		w = w,
+		h = h,
+		figure = { x = figureX, y = top + (body - fh) / 2, w = fw, h = fh },
+		footer = { x = p, y = top + body, w = w - 2 * p, h = footerH },
+		columnH = columnH,
+		cells = accepted,
+	}
+end
+
+UiLayout.PORTRAIT_ASPECT = 0.6
+UiLayout.PORTRAIT_PREF_H = 250
+UiLayout.PORTRAIT_MIN_H = 96
+UiLayout.PORTRAIT_MIN_W = 64 -- narrower is a sliver
+UiLayout.PORTRAIT_MARGIN = 8
+UiLayout.PORTRAIT_GAP = 12
+
+local function portraitRectOk(r: any): boolean
+	return type(r) == "table"
+		and finite(r.x)
+		and finite(r.y)
+		and finite(r.w)
+		and finite(r.h)
+		and r.w >= 0
+		and r.h >= 0
+end
+
+-- Placement of the avatar portrait next to the open windows. Rects are { x, y, w, h } in screen pixels;
+-- every non-nil one is an obstacle (grid only when visible, equipment only when visible, loot only when
+-- open). Candidates in order: right of the rightmost obstacle, left of the loot window, the free band
+-- above the obstacles, the free band below. Each lies fully inside the screen with an 8 px margin and a
+-- 12 px gap to EVERY obstacle, is at least minH tall and PORTRAIT_MIN_W wide (no slivers). All fitting
+-- candidates are compared and the one with the largest area wins (ties: the earlier). Returns { x, y, w, h } or nil (portrait hidden:
+-- no obstacle, invalid input, or no room). Never overlaps an obstacle, never leaves the screen.
+function UiLayout.portraitRect(
+	viewW: any,
+	viewH: any,
+	aspect: any,
+	prefH: any,
+	minH: any,
+	gridRect: any?,
+	equipRect: any?,
+	lootRect: any?
+): Rect?
+	if not (finite(viewW) and finite(viewH) and finite(aspect) and finite(prefH) and finite(minH)) then
+		return nil
+	end
+	local vw, vh, asp, pref, minimum =
+		viewW :: number, viewH :: number, aspect :: number, prefH :: number, minH :: number
+	if vw <= 0 or vh <= 0 or asp <= 0 or pref <= 0 or minimum <= 0 then
+		return nil
+	end
+	local margin, gap = UiLayout.PORTRAIT_MARGIN, UiLayout.PORTRAIT_GAP
+	local obstacles: { Rect } = {}
+	local function addObstacle(r: any): boolean
+		if r == nil then
+			return true -- absent obstacle (window hidden)
+		end
+		if not portraitRectOk(r) then
+			return false
+		end
+		table.insert(obstacles, r :: Rect)
+		return true
+	end
+	if not (addObstacle(gridRect) and addObstacle(equipRect) and addObstacle(lootRect)) then
+		return nil
+	end
+	if #obstacles == 0 then
+		return nil
+	end
+	local left, top, right, bottom = math.huge, math.huge, -math.huge, -math.huge
+	for _, o in ipairs(obstacles) do
+		left = math.min(left, o.x)
+		top = math.min(top, o.y)
+		right = math.max(right, o.x + o.w)
+		bottom = math.max(bottom, o.y + o.h)
+	end
+	local maxW, maxH = vw - 2 * margin, vh - 2 * margin
+
+	local function accept(x: number, y: number, w: number, h: number): Rect?
+		if
+			h < minimum
+			or w <= 0
+			or x < margin
+			or y < margin
+			or x + w > vw - margin
+			or y + h > vh - margin
+		then
+			return nil
+		end
+		for _, o in ipairs(obstacles) do
+			local apart = x + w + gap <= o.x
+				or o.x + o.w + gap <= x
+				or y + h + gap <= o.y
+				or o.y + o.h + gap <= y
+			if not apart then
+				return nil
+			end
+		end
+		return { x = x, y = y, w = w, h = h }
+	end
+
+	-- Every candidate that fits is collected; the one with the LARGEST area wins (ties: the earlier).
+	local best: Rect? = nil
+	local bestArea = 0
+	local function consider(found: Rect?)
+		if found then
+			local area = found.w * found.h
+			if best == nil or area > bestArea * (1 + 1e-9) then
+				best, bestArea = found, area
+			end
+		end
+	end
+
+	-- (a) right of the rightmost obstacle, vertically centred
+	do
+		local x = right + gap
+		local h = math.min(pref, maxH, (vw - margin - x) / asp)
+		consider(accept(x, (vh - h) / 2, h * asp, h))
+	end
+	-- (b) left of the loot window
+	if lootRect ~= nil then
+		local edge = (lootRect :: Rect).x - gap
+		local h = math.min(pref, maxH, (edge - margin) / asp)
+		consider(accept(edge - h * asp, (vh - h) / 2, h * asp, h))
+	end
+	-- (c) free band above the union of the obstacles, (d) free band below
+	local centre = (left + right) / 2
+	for _, above in ipairs({ true, false }) do
+		local band = if above then top - gap - margin else vh - margin - (bottom + gap)
+		local h = math.min(pref, band, maxH, maxW / asp)
+		local w = h * asp
+		if h >= minimum then
+			local x = math.max(margin, math.min(centre - w / 2, vw - margin - w))
+			consider(accept(x, if above then top - gap - h else bottom + gap, w, h))
+		end
+	end
+	return best
 end
 
 return UiLayout

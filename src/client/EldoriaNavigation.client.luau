@@ -3,9 +3,13 @@
 	Keybind M (Input Action System: InputContext + InputAction) toggles the map; a compass bar sits at the
 	top centre. The mode comes from the SERVER as the player attribute "EldoriaNavMode"; until it arrives or
 	if it is not a known id the rules fall back to HARDCORE (fail closed). The client never writes the mode.
+	While the grid of the realm is empty it is taken from ReplicatedStorage.NavigationTerrain (server survey).
 	Waypoints are client-local presentation state for the raid (kept across respawns, validated with
 	NavigationMath.validateWaypoint). Hardcore: no own position on the map, no compass dot, no beam, no
 	distance (NavigationRules); the position is only used on map open to reveal nearby landmark names.
+	Places: map data per place (NavRealmData.forPlace); the hub and realms without data build nothing.
+	Exits: during a run the published extraction points are drawn on the map in both modes and clicks snap
+	to them; the waypoint is handed to the run HUD as the client-only attribute "EldoriaNavWaypoint".
 	Party: server-validated pings (Ctrl+click on the open map; Ctrl+right click clears yours), identity by slot
 	colour and symbol (NavigationParty.APPEARANCES). Teammate positions are only used when the mode rules allow.
 	Rebinding: set the player attribute "EldoriaNavMapKey" to an Enum.KeyCode name (default "M").
@@ -14,6 +18,7 @@
 	RenderStepped connection exists only while the compass is shown. Runtime behaviour is UNVERIFIED in Studio.
 ]]
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -34,10 +39,17 @@ local PartyConfig = require(Eldoria:WaitForChild("PartyConfig"))
 local NavigationIcons = require(Eldoria:WaitForChild("NavigationIcons"))
 local partyConfig = PartyConfig.resolve(nil)
 local PingOutbox = require(Eldoria:WaitForChild("PingOutbox"))
+local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
+local ExpeditionNav = require(Eldoria:WaitForChild("ExpeditionNav"))
+local ExpeditionConfig = require(Eldoria:WaitForChild("ExpeditionConfig"))
 
 local player = Players.LocalPlayer
 
-local realm = NavRealmData.realms[NavRealmData.DEFAULT_REALM]
+local realm =
+	NavRealmData.forPlace(PlaceConfig.role(game.PlaceId, game.GameId), PlaceConfig.realmOf(game.PlaceId))
+if realm == nil then
+	return -- hub and realms without map data: no map, no compass, player list untouched
+end
 local valid, reason = NavigationRealm.validate(realm, NavigationMath.validExtents)
 if not valid then
 	warn("[Eldoria] Navigation disabled, bad realm data: " .. tostring(reason))
@@ -65,7 +77,33 @@ local state = {
 	poiCount = 0,
 	team = team,
 	pings = pings,
+	exits = {}, -- published extraction points of the run; empty without a run
 }
+
+-- Exits are public (the server publishes all of them during a run); parsed only when they change.
+local function refreshExits()
+	state.exits = ExpeditionNav.parse(player:GetAttribute("ExpeditionExtractPoints"), function(json)
+		return HttpService:JSONDecode(json)
+	end)
+end
+local exitsChanged = player:GetAttributeChangedSignal("ExpeditionExtractPoints"):Connect(refreshExits)
+refreshExits()
+
+-- Hand-over to the run HUD (EldoriaExpedition): a client-set attribute, never replicated or read by the server.
+local function publishWaypoint()
+	player:SetAttribute("EldoriaNavWaypoint", if waypoint then Vector2.new(waypoint.x, waypoint.z) else nil)
+end
+
+local function waypointOnExit(): boolean
+	return waypoint ~= nil
+		and ExpeditionNav.onPoint(
+				state.exits,
+				waypoint.x,
+				waypoint.z,
+				ExpeditionConfig.EXTRACT_RADIUS_STUDS
+			)
+			~= nil
+end
 
 -- Party remotes arrive asynchronously (the server creates them); the client only sends intent.
 task.spawn(function()
@@ -288,6 +326,7 @@ local function build()
 			local ok, vx, vz = NavigationMath.validateWaypoint(realm.extents, x, z)
 			if ok then
 				waypoint = { x = vx, z = vz }
+				publishWaypoint()
 				if mySlot ~= nil then
 					sendParty({ x = vx, z = vz }) -- the team sees the waypoint too
 				end
@@ -295,6 +334,7 @@ local function build()
 		end,
 		onClearWaypoint = function()
 			waypoint = nil
+			publishWaypoint()
 			if mySlot ~= nil then
 				sendParty({ clear = true })
 			end
@@ -376,7 +416,8 @@ local function build()
 				compass.setDistance(nil)
 			end
 
-			if effectiveCache.showBeam and showDot and bearing ~= nil then
+			-- On an exit the run HUD already draws a beam there.
+			if effectiveCache.showBeam and showDot and bearing ~= nil and not waypointOnExit() then
 				local inView = NavigationMath.compassOffset(lastHeading, bearing, 90)
 				if inView then
 					if beam == nil then
@@ -481,6 +522,7 @@ local function build()
 	)
 
 	session = {
+		redraw = mapView.redraw,
 		close = function()
 			mapView.close()
 		end,
@@ -506,8 +548,24 @@ end
 build()
 player:GetAttributeChangedSignal("EldoriaNavMode"):Connect(build)
 
+-- No baked grid: wait for the server's terrain survey (it stays in `realm`, so mode rebuilds keep it).
+if realm.gridWidth == 0 then
+	task.spawn(function()
+		local value = ReplicatedStorage:WaitForChild("NavigationTerrain", 120)
+		if
+			value ~= nil
+			and value:IsA("StringValue")
+			and NavigationRealm.applyGrid(realm, value.Value, NavigationMath.validExtents)
+			and session ~= nil
+		then
+			session.redraw()
+		end
+	end)
+end
+
 script.Destroying:Connect(function()
 	characterAdded:Disconnect()
+	exitsChanged:Disconnect()
 	teardown()
 	gui:Destroy()
 end)

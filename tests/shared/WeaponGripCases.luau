@@ -6,7 +6,8 @@
 -- slerp, driver easing and fade-in) calibrated against Studio numbers measured before the twist/axe change
 -- (edge angles) and at f6ef170 (ground plane, axe butt clearance, handle roll per frame). The model results are
 -- not Studio evidence; see docs/MELEE-ANIMATION.md, Held-weapon grip.
--- subject = { grips = WeaponGrips, poses = MeleePoseData, read = fs.readFile }
+-- subject = { grips = WeaponGrips, poses = MeleePoseData, defs = WeaponDefs, ranged = RangedPose,
+--             parts = RangedWeaponParts, animations = MeleeAnimations, read = fs.readFile }
 type Case = { name: string, run: (any) -> () }
 type Vec = { number }
 type Mat = { { number } }
@@ -602,8 +603,14 @@ local cases: { Case } = {
 	{
 		name = "weapongrips the melee pose data has a grip for every weaponType it animates",
 		run = function(s)
+			-- A two-handed variant is held with the grip of its base type (the server knows only weaponType).
+			local baseOf: { [string]: string } = {}
+			for base, variant in pairs(s.animations.twoHandedType) do
+				baseOf[variant] = base
+				assert(s.grips.byType[variant] == nil, variant .. " has no grip row of its own")
+			end
 			for weaponType in pairs(s.poses.animations) do
-				assert(s.grips.byType[weaponType] ~= nil, weaponType .. " has a grip")
+				assert(s.grips.byType[baseOf[weaponType] or weaponType] ~= nil, weaponType .. " has a grip")
 			end
 		end,
 	},
@@ -960,6 +967,1315 @@ local cases: { Case } = {
 			end
 		end,
 	},
+	{
+		name = "weapongrips dagger: exact grip values (-70 deg, centred, gripPosZ 0)",
+		run = function(s)
+			local grip = s.grips.get("dagger")
+			assert(grip.gripPitchDeg == -70, "dagger pitch")
+			assert(
+				grip.gripPosX == 0 and grip.gripPosY == 0 and grip.gripPosZ == 0,
+				"dagger grip centred, posZ 0"
+			)
+			assert(s.grips.byType.dagger ~= s.grips.LEGACY, "dagger has its own entry")
+		end,
+	},
+	{
+		name = "weapongrips dagger model: at every Hit marker the blade points forward, tip clear of torso and head",
+		run = function(s)
+			-- Offline FK only (see the model header). ASSUMED blade: 0.9 studs, tip at part-local -Z from the hand
+			-- grip point (gripPosZ 0); no dagger model exists. Cones are stated from intent, not read off the data:
+			-- stabs (1, 3) thrust forward and level: within 25 deg of forward (-Z), elevation -25..+10 (a crouch stab
+			-- may point slightly down); the short diagonal slash (2) crosses the front: within 45 deg of forward,
+			-- elevation -25..+30. "Not into the body / not behind" = every blade is within 45 deg of forward.
+			local DAGGER_BLADE_Z = -0.9
+			local CONES = { { 25, -25, 10 }, { 45, -25, 30 }, { 25, -25, 10 } }
+			local grip = s.grips.get("dagger")
+			for step = 1, 3 do
+				local data = s.poses.get("dagger", step)
+				local hitKey = data.keyframes[3]
+				assert(math.abs(hitKey.time - data.markers.Hit) < 1e-9, data.name .. " kf3 is the Hit key")
+				local f = frames(data.keyframes, data.markers.Hit, grip.gripPitchDeg, grip.gripPosZ)
+				local blade = apply(f.handle.R, { 0, 0, -1 })
+				local off = angle(blade, { 0, 0, -1 })
+				local elevation = math.deg(math.asin(blade[2]))
+				local cone = CONES[step]
+				assert(
+					off <= cone[1],
+					string.format("%s blade %.1f deg off forward > %d", data.name, off, cone[1])
+				)
+				assert(
+					elevation >= cone[2] and elevation <= cone[3],
+					string.format("%s elevation %.1f outside %d..%d", data.name, elevation, cone[2], cone[3])
+				)
+				assert(off <= 45, data.name .. " never into the body or behind")
+				local tip = point(f.handle, { 0, 0, DAGGER_BLADE_Z })
+				local head = cmul(f.upper, T(0, 1.4, 0)) -- head box centre above the neck, generous 0.6 half size
+				local boxes = bodyBoxes(f)
+				table.insert(boxes, { head :: any, { 0.6, 0.6, 0.6 } :: any })
+				for i, box in ipairs(boxes) do
+					local clear = boxDistance(box[1], box[2], tip)
+					assert(
+						clear >= 0.5,
+						string.format("%s tip %.2f from body box %d at Hit", data.name, clear, i)
+					)
+				end
+			end
+		end,
+	},
+	{
+		name = "weapongrips dagger model: handle roll <= 45 deg/frame over every dagger step incl. recovery",
+		run = function(s)
+			local pitch = s.grips.get("dagger").gripPitchDeg
+			for step = 1, 3 do
+				local data = s.poses.get("dagger", step)
+				local roll, total = rollPerFrame(s.poses.NEUTRAL, data.keyframes, pitch)
+				assert(roll <= 45, string.format("%s roll %.1f deg/frame <= 45", data.name, roll))
+				assert(total < 90, string.format("%s total rotation %.1f < 90", data.name, total))
+			end
+		end,
+	},
+	{
+		name = "weapongrips dagger: stance limits and resting legs",
+		run = function(s)
+			for step = 1, 3 do
+				local data = s.poses.get("dagger", step)
+				for k, keyframe in ipairs(data.keyframes) do
+					for part in pairs(keyframe.poses) do
+						assert(
+							not string.find(part, "Leg") and not string.find(part, "Foot"),
+							data.name .. " keys no leg part"
+						)
+					end
+					if keyframe.neutral then
+						continue
+					end
+					local lower, upper = keyframe.poses.LowerTorso, keyframe.poses.UpperTorso
+					assert(
+						(lower.y or 0) >= -0.10 - 1e-9,
+						string.format("%s kf%d LowerTorso.y", data.name, k)
+					)
+					assert(
+						(lower.z or 0) >= -0.40 - 1e-9,
+						string.format("%s kf%d LowerTorso.z", data.name, k)
+					)
+					assert(
+						(upper.rx or 0) >= -20 and (upper.rx or 0) <= -10,
+						string.format("%s kf%d UpperTorso.rx %s", data.name, k, tostring(upper.rx))
+					)
+				end
+			end
+		end,
+	},
 }
+
+-- ---------------------------------------------------------------- hammer
+-- Model geometry: haft as the prototype axe handle
+-- (0.35 x 0.35 x 1.7, centred on the Handle, butt at z +0.85) and a head box 0.9 X x 0.9 Y x 1.1 Z at the -Z end
+-- (z -0.85 .. -1.95, centre -1.4). Hammer rows no longer use the generic 1x1x4 + 0.6x0.6x2 prototype: the server builds
+-- WeaponDefs.prototypeParts, pinned to stay inside this envelope by the case below. No mesh exists. Same model, ground plane and E
+-- as the axe case; the model has no Head/neck frame, so head-to-head clearance is NOT checked.
+local HAMMER = { haftLength = 1.7, haftWidth = 0.35, headHalf = { 0.45, 0.45, 0.55 }, headZ = -1.4 }
+local HAMMER_HEAD_SAMPLES: { Vec } = {}
+for _, x in ipairs({ -1, 0, 1 }) do
+	for _, y in ipairs({ -1, 0, 1 }) do
+		for _, z in ipairs({ -1, 0, 1 }) do
+			table.insert(HAMMER_HEAD_SAMPLES, {
+				x * HAMMER.headHalf[1],
+				y * HAMMER.headHalf[2],
+				HAMMER.headZ + z * HAMMER.headHalf[3],
+			})
+		end
+	end
+end
+-- Lowest head sample above the ground and smallest head/haft distance to the body boxes over wind-up .. End.
+local function hammerPathClearance(keyframes: any, grip: any): (number, number)
+	local times = {}
+	local from, to = keyframes[2].time, keyframes[#keyframes].time
+	for i = 0, 240 do
+		table.insert(times, from + (to - from) * i / 240)
+	end
+	for k = 2, #keyframes do
+		table.insert(times, keyframes[k].time)
+	end
+	local headFront = HAMMER.headZ + HAMMER.headHalf[3]
+	local lowest, body = math.huge, math.huge
+	for _, t in ipairs(times) do
+		local f = frames(keyframes, t, grip.gripPitchDeg, grip.gripPosZ)
+		local boxes = bodyBoxes(f)
+		local samples: { { p: Vec, r: number } } = {}
+		for _, v in ipairs(HAMMER_HEAD_SAMPLES) do
+			table.insert(samples, { p = point(f.handle, v), r = 0 })
+		end
+		for j = 0, 20 do -- haft centreline from the head to the butt
+			local z = headFront + (HAMMER.haftLength / 2 - headFront) * j / 20
+			table.insert(samples, { p = point(f.handle, { 0, 0, z }), r = HAMMER.haftWidth / 2 })
+		end
+		for _, sample in ipairs(samples) do
+			lowest = math.min(lowest, sample.p[2] - sample.r - GROUND_Y)
+			for _, box in ipairs(boxes) do
+				body = math.min(body, boxDistance(box[1], box[2], sample.p) - sample.r)
+			end
+		end
+	end
+	return lowest, body
+end
+-- World haft direction (Handle -Z) at t: elevation (deg, + up) and azimuth from forward (deg, + toward the left).
+local function hammerHaft(keyframes: any, t: number, grip: any): (number, number, Vec)
+	local d = apply(frames(keyframes, t, grip.gripPitchDeg, grip.gripPosZ).handle.R, { 0, 0, -1 })
+	return math.deg(math.asin(d[2])), math.deg(math.atan2(-d[1], -d[3])), d
+end
+
+table.insert(cases, {
+	name = "weapongrips hammer: grip as the axe, -70 deg and gripPosZ 0.55 (butt 0.3 behind the hand, ASSUMED haft)",
+	run = function(s)
+		local grip = s.grips.get("hammer")
+		assert(
+			grip.gripPitchDeg == -70 and grip.gripPosX == 0 and grip.gripPosY == 0,
+			"hammer pitch and centring"
+		)
+		assert(grip.gripPosZ == 0.55, "hammer gripPosZ 0.55")
+		assert(math.abs(HAMMER.haftLength / 2 - grip.gripPosZ - 0.3) < 1e-9, "butt ends 0.3 behind the hand")
+	end,
+})
+table.insert(cases, {
+	name = "weapongrips hammer: every prototype hammer stays inside the modelled haft and head envelope",
+	run = function(s)
+		local hammers = 0
+		for _, row in ipairs(s.defs.rows) do
+			if row.weaponType == "hammer" then
+				hammers += 1
+				local parts = s.defs.prototypeParts(row)
+				local haft, head = parts[1], parts[2]
+				assert(
+					haft.size.x == HAMMER.haftWidth
+						and haft.size.y == HAMMER.haftWidth
+						and haft.size.z == HAMMER.haftLength
+						and haft.z == 0,
+					row.id .. " haft"
+				)
+				assert(
+					head.size.x / 2 <= HAMMER.headHalf[1] and head.size.y / 2 <= HAMMER.headHalf[2],
+					row.id .. " head cross-section"
+				)
+				assert(
+					head.z - head.size.z / 2 >= HAMMER.headZ - HAMMER.headHalf[3] - 1e-9
+						and head.z + head.size.z / 2 <= HAMMER.headZ + HAMMER.headHalf[3] + 1e-9,
+					row.id .. " head span"
+				)
+			end
+		end
+		assert(hammers == 8, "eight hammers")
+	end,
+})
+table.insert(cases, {
+	name = "weapongrips getForItem: identity without an override, merges finite known fields, roll only from an override",
+	run = function(s)
+		local g = s.grips
+		local count = 0
+		for id, override in pairs(g.byItem) do
+			count += 1
+			assert(s.defs.byId[id] ~= nil, "override for unknown item " .. id)
+			for field, value in pairs(override) do
+				assert(id == "AxeOrcCleaver" and field == "gripRollDeg" and value == 180, id .. "." .. field)
+			end
+		end
+		assert(count == 1 and g.byItem.AxeOrcCleaver ~= nil, "exactly the cleaver override")
+		for _, weaponType in ipairs({ "sword", "axe", "spear", "hammer", "dagger", "unknown" }) do
+			local base, item = g.get(weaponType), g.getForItem(weaponType, "IronSword")
+			for field, value in pairs(base) do
+				assert(item[field] == value, weaponType .. "." .. field)
+			end
+			assert(item.gripRollDeg == nil, weaponType .. " has no roll")
+		end
+		local overrides = {
+			Cleaver = { gripRollDeg = 180, gripPosZ = 0.4, other = 3 },
+			Broken = { gripRollDeg = 0 / 0, gripPitchDeg = math.huge, gripPosX = "1", gripPosY = -math.huge },
+		}
+		local cleaver = g.getForItem("axe", "Cleaver", overrides)
+		assert(cleaver.gripRollDeg == 180 and cleaver.gripPosZ == 0.4, "override applied")
+		assert(cleaver.gripPitchDeg == -70 and cleaver.gripPosX == 0, "other fields from the type")
+		assert(cleaver.other == nil, "unknown field ignored")
+		local broken = g.getForItem("axe", "Broken", overrides)
+		assert(broken.gripRollDeg == nil and broken.gripPitchDeg == -70, "non-finite rejected")
+		assert(broken.gripPosX == 0 and broken.gripPosY == 0, "non-number and -inf rejected")
+		assert(g.getForItem("axe", nil, overrides).gripPosZ == 0.55, "nil item id")
+		assert(g.byType.axe.gripPosZ == 0.55, "byType not mutated")
+	end,
+})
+table.insert(cases, {
+	name = "weapongrips cleaver: the real override rolls 180 deg, the blade stays, the hatchet has no override",
+	run = function(s)
+		local g = s.grips
+		local axe, cleaver = g.get("axe"), g.getForItem("axe", "AxeOrcCleaver")
+		assert(cleaver.gripRollDeg == 180, "cleaver roll")
+		for field, value in pairs(axe) do
+			assert(cleaver[field] == value, "cleaver keeps the axe " .. field)
+		end
+		assert(g.byItem.AxeHumanHatchet == nil, "no hatchet override")
+		assert(g.getForItem("axe", "AxeHumanHatchet").gripRollDeg == nil, "hatchet has no roll")
+		-- Grip rotation R = Rz(roll) * Rx(pitch). Hand-frame vector of a handle vector v is R^-1 * v = Rx(-pitch) * Rz(-roll) * v.
+		local function inHand(grip: any, v: Vec): Vec
+			return apply(mul(rotX(-grip.gripPitchDeg), rotZ(-(grip.gripRollDeg or 0))), v)
+		end
+		local blade, plain = inHand(cleaver, { 0, 0, -1 }), inHand(axe, { 0, 0, -1 })
+		local edge, forward = inHand(cleaver, { 0, 1, 0 }), inHand(axe, { 0, -1, 0 })
+		for i = 1, 3 do
+			assert(math.abs(blade[i] - plain[i]) < 1e-12, "blade direction unchanged")
+			assert(math.abs(edge[i] - forward[i]) < 1e-12, "cleaver +Y edge lands where the -Y edge is")
+		end
+	end,
+})
+table.insert(cases, {
+	name = "weapongrips roll: Grip = T * Rz(roll) * Rx(pitch) keeps the blade direction, roll 0 is the old grip",
+	run = function(s)
+		-- Rotation part of Handle = Hand * Rx(-90) * Grip^-1 (Grip^-1 = transpose of the rotation).
+		local function transpose(m: Mat): Mat
+			return {
+				{ m[1][1], m[2][1], m[3][1] },
+				{ m[1][2], m[2][2], m[3][2] },
+				{ m[1][3], m[2][3], m[3][3] },
+			}
+		end
+		local function handleOf(gripRotation: Mat): Mat
+			return mul(rotX(-90), transpose(gripRotation))
+		end
+		for _, weaponType in ipairs({ "sword", "axe", "spear", "hammer", "dagger" }) do
+			local pitch = s.grips.get(weaponType).gripPitchDeg
+			local old = rotX(pitch)
+			local zero = mul(rotZ(0), rotX(pitch))
+			for i = 1, 3 do
+				for j = 1, 3 do
+					assert(zero[i][j] == old[i][j], weaponType .. " roll 0 is exactly the old rotation")
+				end
+			end
+			local blade = apply(handleOf(old), { 0, 0, -1 })
+			local edge = apply(handleOf(old), { 0, -1, 0 })
+			for _, roll in ipairs({ 30, 90, 180, -45 }) do
+				local rolled = handleOf(mul(rotZ(roll), rotX(pitch)))
+				local direction = apply(rolled, { 0, 0, -1 })
+				for i = 1, 3 do
+					assert(math.abs(direction[i] - blade[i]) < 1e-12, weaponType .. " blade direction moved")
+				end
+				local turned = angle(apply(rolled, { 0, -1, 0 }), edge)
+				assert(math.abs(turned - math.abs(roll)) < 1e-4, weaponType .. " edge turned by the roll")
+			end
+			-- Negative control: roll after pitch swings the blade.
+			local wrong = apply(handleOf(mul(rotX(pitch), rotZ(180))), { 0, 0, -1 })
+			assert(angle(wrong, blade) > 30, weaponType .. " the wrong order must move the blade")
+		end
+	end,
+})
+table.insert(cases, {
+	name = "weapongrips model: hammer head >= 0.3 + E above ground, head/haft >= 0.2 + E from the body, wind-up to End",
+	run = function(s)
+		local grip = s.grips.get("hammer")
+		for step = 1, 2 do
+			local data = s.poses.get("hammer", step)
+			assert(data.keyframes[#data.keyframes].time == data.markers.End, data.name .. " runs to End")
+			local lowest, body = hammerPathClearance(data.keyframes, grip)
+			assert(lowest >= 0.3 + MODEL_E, string.format("%s lowest head sample %.3f", data.name, lowest))
+			assert(body >= 0.2 + MODEL_E, string.format("%s head/haft %.3f from the body", data.name, body))
+		end
+	end,
+})
+table.insert(cases, {
+	name = "weapongrips model: hammer design targets (smash falls forward-down, side swing flat right to left, held impact)",
+	run = function(s)
+		local grip = s.grips.get("hammer")
+		-- hammer_1 overhead smash. Wind-up: head raised above the hand (haft pointing up). Contact: a falling blow,
+		-- haft forward and below horizontal (-5 .. -35 deg; lower puts the 0.9 head into the terrain, see the case
+		-- above), within 20 deg of straight ahead, head moving down (velocity mostly downward).
+		local smash = s.poses.get("hammer", 1)
+		local _, _, up = hammerHaft(smash.keyframes, smash.keyframes[2].time, grip)
+		assert(up[2] >= 0.5, string.format("hammer_1 wind-up haft y %.2f points up", up[2]))
+		local elevation, azimuth = hammerHaft(smash.keyframes, smash.markers.Hit, grip)
+		assert(
+			elevation <= -5 and elevation >= -35,
+			string.format("hammer_1 contact elevation %.1f in [-35, -5]", elevation)
+		)
+		assert(math.abs(azimuth) <= 20, string.format("hammer_1 contact azimuth %.1f", azimuth))
+		local v =
+			tipMotion(smash.keyframes, smash.markers.Hit - DT, HAMMER.headZ, grip.gripPitchDeg, grip.gripPosZ)
+		assert(
+			angle(v, { 0, -1, 0 }) <= 60,
+			string.format("hammer_1 head velocity %.1f deg from down", angle(v, { 0, -1, 0 }))
+		)
+		-- hammer_2 side swing: haft about level at contact (|elevation| <= 20), across the front (azimuth within 30),
+		-- head moving right -> left (velocity x < 0) and mostly horizontal (<= 25 deg from the ground plane).
+		local side = s.poses.get("hammer", 2)
+		local e2, a2 = hammerHaft(side.keyframes, side.markers.Hit, grip)
+		assert(math.abs(e2) <= 20, string.format("hammer_2 contact elevation %.1f", e2))
+		assert(math.abs(a2) <= 30, string.format("hammer_2 contact azimuth %.1f", a2))
+		local v2 =
+			tipMotion(side.keyframes, side.markers.Hit - DT, HAMMER.headZ, grip.gripPitchDeg, grip.gripPosZ)
+		local n2 = math.sqrt(v2[1] ^ 2 + v2[2] ^ 2 + v2[3] ^ 2)
+		assert(v2[1] < 0, "hammer_2 head moves to the left at contact")
+		assert(
+			math.deg(math.asin(math.abs(v2[2]) / n2)) <= 25,
+			string.format(
+				"hammer_2 head velocity %.1f deg off horizontal",
+				math.deg(math.asin(math.abs(v2[2]) / n2))
+			)
+		)
+		-- Weight: the strike (wind-up -> contact) turns the haft far, the impact hold (contact -> hold key) barely,
+		-- and the recovery (TrailOff -> End) is the longest of all melee steps.
+		for _, data in ipairs({ smash, side }) do
+			local _, _, w = hammerHaft(data.keyframes, data.keyframes[2].time, grip)
+			local _, _, c = hammerHaft(data.keyframes, data.keyframes[3].time, grip)
+			local _, _, h = hammerHaft(data.keyframes, data.keyframes[4].time, grip)
+			assert(angle(w, c) >= 60, string.format("%s strike turns %.1f deg", data.name, angle(w, c)))
+			assert(angle(c, h) <= 15, string.format("%s impact hold turns %.1f deg", data.name, angle(c, h)))
+			for _, other in ipairs({ s.poses.get("axe", 1), s.poses.get("axe", 2), s.poses.get("sword", 3) }) do
+				assert(
+					data.markers.End - data.markers.TrailOff > other.markers.End - other.markers.TrailOff,
+					data.name .. " recovers slower than " .. other.name
+				)
+			end
+		end
+	end,
+})
+table.insert(cases, {
+	name = "weapongrips model: hammer torso wind-up deeper than the axe, LowerTorso within the axe envelope, legs unkeyed",
+	run = function(s)
+		for step = 1, 2 do
+			local data = s.poses.get("hammer", step)
+			local axe = s.poses.get("axe", step)
+			local w, aw = data.keyframes[2].poses.UpperTorso, axe.keyframes[2].poses.UpperTorso
+			assert(
+				math.abs(w.ry or 0) > math.abs(aw.ry or 0),
+				data.name .. " counter-rotation larger than " .. axe.name
+			)
+			for k, keyframe in ipairs(data.keyframes) do
+				local lower = keyframe.poses.LowerTorso
+				assert(
+					(lower.y or 0) >= -0.1 and (lower.z or 0) >= -0.4,
+					string.format("%s kf%d LowerTorso", data.name, k)
+				)
+				for part in pairs(keyframe.poses) do
+					assert(
+						not string.find(part, "Leg") and not string.find(part, "Foot"),
+						data.name .. " keys " .. part
+					)
+				end
+			end
+		end
+	end,
+})
+table.insert(cases, {
+	name = "weapongrips model: hammer handle roll <= 45 deg/frame over the whole step incl. recovery",
+	run = function(s)
+		local pitch = s.grips.get("hammer").gripPitchDeg
+		for step = 1, 2 do
+			local data = s.poses.get("hammer", step)
+			local roll, total = rollPerFrame(s.poses.NEUTRAL, data.keyframes, pitch)
+			assert(
+				roll <= 45 and total < 90,
+				string.format("%s roll %.1f total %.1f", data.name, roll, total)
+			)
+		end
+	end,
+})
+-- ================================================================ SPEAR BLOCK (presentation data only)
+-- Offline checks for weaponType "spear" (WeaponGrips.byType.spear, MeleePoseData spear_1..3). Uses the file-local
+-- FK model above but touches NONE of its frozen results (frames/bodyBoxes/STEPS stay as they are). No Studio
+-- measurement exists for the spear: every number below comes from this model (docs/MELEE-ANIMATION.md, Spear).
+-- ASSUMED visual geometry (no spear item/model exists): shaft + head 4.8 studs along Handle Z, tip at part-local -Z,
+-- half length 2.4; the head (front 0.7) is modelled 0.15 thick (radius), the shaft 0.1.
+local SPEAR = { half = 2.4, gripZ = 2.0, pitch = -20, shaftRadius = 0.1, headRadius = 0.15, headLength = 0.7 }
+local SWORD_REACH = -SWORD_TIP_Z -- 4.4 from the fist (sword gripPosZ 0)
+-- Arm boxes (R15 default limb widths, half sizes) are UNMEASURED approximations; lower legs and feet are NOT modelled.
+-- RightHand is the only excluded part (no hand box exists; the fist holds the shaft).
+local LEFT_SHOULDER = { T(-1, 0.563, 0), T(0.5, 0.42, 0) }
+local UPPER_ARM_HALF = { 0.5, 0.584, 0.5 }
+local LOWER_ARM_HALF = { 0.5, 0.526, 0.5 }
+-- Largest allowed shaft penetration into an arm box (distance minus shaft radius, negative = inside) and the
+-- elevation window of the shaft at contact (degrees above horizontal).
+local SPEAR_ARM_FLOOR = -0.3
+local SPEAR_CONTACT_ELEVATION = { 0, 12 }
+-- FROZEN (offline FK at the current data, tolerance 0.02 for the penetration): the deepest shaft-vs-arm distance
+-- per step over every 1/60 s frame and keyframe. NOT hidden: the butt end 0.4 behind the fist lies inside the
+-- forearm box when the wrist is nearly straight. { step = { distance } }
+local SPEAR_ARM_MIN: { [number]: number } = { [1] = -0.2818, [2] = -0.2676, [3] = -0.2708 }
+-- FROZEN world blade direction (HumanoidRootPart frame, -Z of the Handle) at the wind-up key (kf2) and at the Hit
+-- key (kf3), pitch -20, tolerance TOLERANCE_DEG.
+local SPEAR_BLADE: { [number]: { [number]: Vec } } = {
+	[1] = { [2] = { -0.003799, 0.324074, -0.946024 }, [3] = { -0.051192, 0.104669, -0.993189 } },
+	[2] = { [2] = { -0.001897, 0.406422, -0.913684 }, [3] = { -0.050781, 0.173741, -0.983481 } },
+	[3] = { [2] = { 0.562356, 0.421177, -0.711594 }, [3] = { -0.206212, 0.104591, -0.972901 } },
+}
+
+local function spearFrames(keyframes: any, t: number, pitch: number, gripZ: number): { [string]: CF }
+	local f = frames(keyframes, t, pitch, gripZ)
+	local rightArm = joint(f.upper, RIG.rightShoulder, sampleCF(keyframes, "RightUpperArm", t))
+	f.rightUpperArm = rightArm
+	f.rightLowerArm = joint(rightArm, RIG.rightElbow, sampleCF(keyframes, "RightLowerArm", t))
+	local leftArm = joint(f.upper, LEFT_SHOULDER, sampleCF(keyframes, "LeftUpperArm", t))
+	f.leftLowerArm = joint(leftArm, RIG.rightElbow, sampleCF(keyframes, "LeftLowerArm", t))
+	return f
+end
+local function spearSamples(half: number): { { p: Vec, r: number } }
+	local list = {}
+	local n = math.floor(half * 20 + 0.5)
+	for i = 0, n do
+		local z = -half + i * 2 * half / n
+		table.insert(list, {
+			p = { 0, 0, z },
+			r = if z < -half + SPEAR.headLength then SPEAR.headRadius else SPEAR.shaftRadius,
+		})
+	end
+	return list
+end
+-- Smallest distances over the sampled shaft (every sample minus its radius): ground height, arm boxes, torso
+-- boxes, thigh boxes. The right lower arm and upper arm and the left lower arm are the arm boxes.
+local function spearClearance(
+	keyframes: any,
+	t: number,
+	pitch: number,
+	gripZ: number,
+	half: number
+): { [string]: number }
+	local f = spearFrames(keyframes, t, pitch, gripZ)
+	local groups: { [string]: { { any } } } = {
+		arms = {
+			{ f.rightUpperArm, UPPER_ARM_HALF },
+			{ f.rightLowerArm, LOWER_ARM_HALF },
+			{ f.leftLowerArm, LOWER_ARM_HALF },
+		},
+		torso = { { f.lower, { 1, 0.2, 0.5 } }, { f.upper, { 1, 0.8, 0.5 } } },
+		legs = { { f.rightThigh, { 0.5, 0.61, 0.5 } }, { f.leftThigh, { 0.5, 0.61, 0.5 } } },
+	}
+	local result = { ground = math.huge, arms = math.huge, torso = math.huge, legs = math.huge }
+	for _, sample in ipairs(spearSamples(half)) do
+		local p = point(f.handle, sample.p)
+		result.ground = math.min(result.ground, p[2] - sample.r - GROUND_Y)
+		for name, boxes in pairs(groups) do
+			for _, box in ipairs(boxes) do
+				result[name] = math.min(result[name], boxDistance(box[1], box[2], p) - sample.r)
+			end
+		end
+	end
+	return result
+end
+-- Minimum over every 1/60 s frame from the start to the End key (recovery included) and every keyframe time.
+local function spearMinimum(keyframes: any, pitch: number, gripZ: number, half: number): { [string]: number }
+	local times = {}
+	for k = 0, math.ceil(keyframes[#keyframes].time * 60) do
+		table.insert(times, k / 60)
+	end
+	for _, keyframe in ipairs(keyframes) do
+		table.insert(times, keyframe.time)
+	end
+	local worst = { ground = math.huge, arms = math.huge, torso = math.huge, legs = math.huge }
+	for _, t in ipairs(times) do
+		for name, value in pairs(spearClearance(keyframes, t, pitch, gripZ, half)) do
+			worst[name] = math.min(worst[name], value)
+		end
+	end
+	return worst
+end
+local function spearElevation(keyframes: any, t: number, pitch: number, gripZ: number): number
+	local blade = apply(frames(keyframes, t, pitch, gripZ).handle.R, { 0, 0, -1 })
+	return math.deg(math.asin(blade[2]))
+end
+-- Violated criteria (empty = fine) for one step with the given grip and geometry. MODEL_E is applied as a margin to
+-- the criteria that the model was calibrated for (ground >= 0.3 + E, torso and thighs >= 0.2 + E, like the axe and
+-- sword cases); the arm boxes have no Studio calibration, so they use the frozen penetration floor instead.
+local function spearViolations(data: any, pitch: number, gripZ: number, half: number): { string }
+	local list = {}
+	local worst = spearMinimum(data.keyframes, pitch, gripZ, half)
+	if worst.ground < 0.3 + MODEL_E then
+		table.insert(list, string.format("ground %.3f", worst.ground))
+	end
+	if worst.torso < 0.2 + MODEL_E then
+		table.insert(list, string.format("torso %.3f", worst.torso))
+	end
+	if worst.legs < 0.2 + MODEL_E then
+		table.insert(list, string.format("legs %.3f", worst.legs))
+	end
+	if worst.arms < SPEAR_ARM_FLOOR then
+		table.insert(list, string.format("arms %.3f", worst.arms))
+	end
+	local elevation = spearElevation(data.keyframes, data.markers.Hit, pitch, gripZ)
+	if elevation < SPEAR_CONTACT_ELEVATION[1] or elevation > SPEAR_CONTACT_ELEVATION[2] then
+		table.insert(list, string.format("contact elevation %.1f", elevation))
+	end
+	return list
+end
+
+local spearCases: { Case } = {
+	{
+		name = "weaponspear grip: pitch -20, gripPosZ 2 and the assumed 4.8 stud spear give a 0.4 butt and a 4.4 reach",
+		run = function(s)
+			local grip = s.grips.get("spear")
+			assert(
+				grip.gripPitchDeg == SPEAR.pitch and grip.gripPosZ == SPEAR.gripZ,
+				"spear pitch and gripPosZ"
+			)
+			assert(grip.gripPosX == 0 and grip.gripPosY == 0, "spear grip centred sideways")
+			assert(
+				SPEAR.gripZ <= 2 and SPEAR.half <= 2.8,
+				"assumed geometry within the module bound and 5.6 studs"
+			)
+			local overhang = SPEAR.half - grip.gripPosZ
+			local reach = SPEAR.half + grip.gripPosZ
+			assert(math.abs(overhang - 0.4) < 1e-9, "butt 0.4 behind the right fist")
+			assert(math.abs(reach - SWORD_REACH) < 1e-9, "fist-to-tip reach equals the sword 4.4")
+			assert(
+				s.grips.byType.sword.gripPosZ == 0 and s.grips.byType.axe.gripPosZ == 0.55,
+				"sword/axe untouched"
+			)
+		end,
+	},
+	{
+		name = "weaponspear FK: the neutral hold points the shaft 22 deg above horizontal, straight ahead",
+		run = function(s)
+			local data = s.poses.get("spear", 1)
+			local f = frames(data.keyframes, 0, SPEAR.pitch, SPEAR.gripZ)
+			local blade = apply(f.handle.R, { 0, 0, -1 })
+			assert(
+				math.abs(math.deg(math.asin(blade[2])) - 22) < 0.01,
+				"neutral elevation " .. math.deg(math.asin(blade[2]))
+			)
+			assert(math.abs(blade[1]) < 1e-9, "neutral shaft points straight ahead")
+			-- the formula elevation = 2 - pitch is only a hint; the number above comes from the FK chain
+		end,
+	},
+	{
+		name = "weaponspear FK: frozen world blade directions at the wind-up and Hit keys (0.05 deg)",
+		run = function(s)
+			local failures = {}
+			for step = 1, 3 do
+				local data = s.poses.get("spear", step)
+				assert(data.keyframes[3].time == data.markers.Hit, "kf3 is the Hit key")
+				for _, k in ipairs({ 2, 3 }) do
+					local f = frames(data.keyframes, data.keyframes[k].time, SPEAR.pitch, SPEAR.gripZ)
+					local err = angle(apply(f.handle.R, { 0, 0, -1 }), SPEAR_BLADE[step][k])
+					if err > TOLERANCE_DEG then
+						table.insert(failures, string.format("spear_%d kf%d off by %.3f deg", step, k, err))
+					end
+				end
+			end
+			assert(#failures == 0, table.concat(failures, "; "))
+		end,
+	},
+	{
+		name = "weaponspear model: ground >= 0.3 + E, torso and thighs >= 0.2 + E, arms within the frozen penetration, every phase",
+		run = function(s)
+			for step = 1, 3 do
+				local data = s.poses.get("spear", step)
+				local violations = spearViolations(data, SPEAR.pitch, SPEAR.gripZ, SPEAR.half)
+				assert(#violations == 0, string.format("spear_%d: %s", step, table.concat(violations, ", ")))
+				local worst = spearMinimum(data.keyframes, SPEAR.pitch, SPEAR.gripZ, SPEAR.half)
+				-- Documented, not hidden: the butt end lies inside the forearm box (arm boxes unmeasured).
+				assert(
+					math.abs(worst.arms - SPEAR_ARM_MIN[step]) <= 0.02,
+					string.format(
+						"spear_%d arm distance %.4f vs frozen %.4f",
+						step,
+						worst.arms,
+						SPEAR_ARM_MIN[step]
+					)
+				)
+				assert(worst.arms < 0, "the frozen arm number is a real penetration, not an exclusion")
+			end
+		end,
+	},
+	{
+		name = "weaponspear model: a wrong pitch or a too short gripPosZ violates the clearance/elevation assertions",
+		run = function(s)
+			for step = 1, 3 do
+				local data = s.poses.get("spear", step)
+				assert(#spearViolations(data, SPEAR.pitch, SPEAR.gripZ, SPEAR.half) == 0, "baseline passes")
+				-- shaft steep (grip of the sword): the contact elevation leaves its window
+				assert(#spearViolations(data, -70, SPEAR.gripZ, SPEAR.half) > 0, "pitch -70 must violate")
+				-- shaft pointing down (pitch 0): contact below horizontal
+				assert(#spearViolations(data, 0, SPEAR.gripZ, SPEAR.half) > 0, "pitch 0 must violate")
+				-- butt 1.9 behind the fist instead of 0.4: through the forearm and into the torso margin
+				assert(#spearViolations(data, SPEAR.pitch, 0.5, SPEAR.half) > 0, "gripPosZ 0.5 must violate")
+				-- a shaft pushed 0.6 further back also leaves the frozen penetration
+				assert(
+					#spearViolations(data, SPEAR.pitch, SPEAR.gripZ - 0.6, SPEAR.half) > 0,
+					"gripPosZ 1.4 must violate"
+				)
+			end
+		end,
+	},
+	{
+		name = "weaponspear model: handle roll <= 45 deg/frame and total rotation < 90 deg/frame, recovery included",
+		run = function(s)
+			for step = 1, 3 do
+				local data = s.poses.get("spear", step)
+				local roll, total = rollPerFrame(s.poses.NEUTRAL, data.keyframes, SPEAR.pitch)
+				assert(roll <= 45, string.format("spear_%d roll %.1f", step, roll))
+				assert(total >= roll and total < 90, string.format("spear_%d total %.1f", step, total))
+			end
+		end,
+	},
+	{
+		name = "weaponspear poses: the step forward is LowerTorso z, no leg keys, the thrust moves the fist and tip forward",
+		run = function(s)
+			for step = 1, 3 do
+				local data = s.poses.get("spear", step)
+				for k, keyframe in ipairs(data.keyframes) do
+					for part in pairs(keyframe.poses) do
+						assert(
+							not string.find(part, "Leg") and not string.find(part, "Foot"),
+							string.format("spear_%d kf%d keys %s", step, k, part)
+						)
+					end
+				end
+				local hit = data.keyframes[3].poses.LowerTorso
+				assert(
+					(hit.z or 0) <= -0.25,
+					string.format("spear_%d lunges forward with LowerTorso z", step)
+				)
+			end
+			for step = 1, 2 do -- thrusts: fist and tip travel forward (-Z) between the draw and the contact
+				local data = s.poses.get("spear", step)
+				local draw = frames(data.keyframes, data.keyframes[2].time, SPEAR.pitch, SPEAR.gripZ).handle
+				local hit = frames(data.keyframes, data.markers.Hit, SPEAR.pitch, SPEAR.gripZ).handle
+				local fist = point(hit, { 0, 0, SPEAR.gripZ })[3] - point(draw, { 0, 0, SPEAR.gripZ })[3]
+				local tip = point(hit, { 0, 0, -SPEAR.half })[3] - point(draw, { 0, 0, -SPEAR.half })[3]
+				assert(
+					fist <= -0.7 and tip <= -1.0,
+					string.format("spear_%d fist %.2f tip %.2f", step, fist, tip)
+				)
+			end
+		end,
+	},
+	{
+		name = "weaponspear scope: presentation only, the server reach stays Adapter.MELEE_RANGE = 9",
+		run = function(s)
+			local adapter = s.read("src/shared/Eldoria/SurvivorCoreAdapter.luau")
+			assert(string.find(adapter, "Adapter.MELEE_RANGE = 9", 1, true), "server melee reach pinned")
+			assert(SPEAR.half + SPEAR.gripZ < 9, "the assumed visual reach is far inside the server range")
+		end,
+	},
+}
+for _, spearCase in ipairs(spearCases) do
+	table.insert(cases, spearCase)
+end
+-- ================================================================ end of the SPEAR BLOCK
+
+-- ================================================================ BOW BLOCK (presentation data only)
+-- Offline checks for WeaponGrips bow/crossbow and the RangedPose draw on the same approximate rig (both arms, neck).
+-- Touches none of the frozen melee results. There is no Studio measurement for the bow: every number below comes from
+-- this model. The prototype string is rigid, so "on the string" means the point the drawn string would have.
+local NECK = { T(0, 0.8, 0), T(0, -0.6, 0) } -- head box centre 1.4 above the UpperTorso centre, as the dagger case
+local BOW = {
+	stringZ = 0.45, -- RangedWeaponParts bow String
+	-- Limb boxes sampled on a 5 x 5 x 9 grid. FULL is the blocky R15 limb (1 x 1
+	-- wide), which already touches the torso box while it hangs at rest; CORE is 0.7 of that width.
+	coreWidth = 0.35,
+	fullWidth = 0.5,
+}
+-- FROZEN minima over the whole draw, hold and recoil (tolerance 0.02): distance of the sampled box to the torso and head
+-- boxes, negative = inside. The forearm numbers are the inner side next to the chest and are a real overlap of the model
+-- boxes, not an exclusion; the hand is the part that travels to the chin.
+local BOW_MIN: { [string]: number } =
+	{ leftHandFull = -0.013, leftForearmCore = -0.21, rightHandFull = 0.67, rightForearmCore = -0.087 }
+
+-- FROZEN minima of the crossbow draw, hold and recoil (tolerance 0.02), same metric. The hands only touch the body (model
+-- box noise); the forearm numbers are the inner side next to the chest and are a real overlap of the model boxes.
+local CROSSBOW_MIN: { [string]: number } =
+	{ leftHandFull = -0.020, leftForearmCore = -0.044, rightHandFull = -0.026, rightForearmCore = -0.111 }
+
+local function bowFrames(s: any, weaponType: string, result: any): { [string]: CF }
+	local poses: { [string]: CF } = {}
+	for _, sample in ipairs(result.samples) do
+		local a, b = keyCF(sample.from), keyCF(sample.to)
+		local p = {}
+		for i = 1, 3 do
+			p[i] = a.p[i] + (b.p[i] - a.p[i]) * sample.alpha
+		end
+		local neutral = keyCF(s.poses.NEUTRAL[sample.part])
+		poses[sample.part] = cf(slerp(neutral.R, slerp(a.R, b.R, sample.alpha), result.weight), p)
+	end
+	local grip = s.grips.get(weaponType)
+	local lower = joint(cf(), RIG.root, cf())
+	local upper = joint(lower, RIG.waist, poses.UpperTorso)
+	local f: { [string]: CF } = { lower = lower, upper = upper }
+	f.head = joint(upper, NECK, poses.Head)
+	for _, side in ipairs({ "Right", "Left" }) do
+		local shoulder = if side == "Right" then RIG.rightShoulder else LEFT_SHOULDER
+		local arm = joint(upper, shoulder, poses[side .. "UpperArm"])
+		f[side .. "Forearm"] = joint(arm, RIG.rightElbow, poses[side .. "LowerArm"])
+		f[side .. "Hand"] = joint(f[side .. "Forearm"], RIG.rightWrist, poses[side .. "Hand"])
+	end
+	local gripCF = cmul(T(grip.gripPosX, grip.gripPosY, grip.gripPosZ), cf(rotX(grip.gripPitchDeg)))
+	f.handle = cmul(cmul(f.RightHand, RIGHT_GRIP), inv(gripCF))
+	return f
+end
+-- Smallest distance of a limb box (half width w, half length h) to the torso, waist and head boxes.
+local function limbClearance(f: { [string]: CF }, limb: string, w: number, h: number): number
+	local worst = math.huge
+	for _, x in ipairs({ -w, -w / 2, 0, w / 2, w }) do
+		for _, z in ipairs({ -w, -w / 2, 0, w / 2, w }) do
+			for i = 0, 8 do
+				local p = point(f[limb], { x, -h + 2 * h * i / 8, z })
+				worst = math.min(
+					worst,
+					boxDistance(f.upper, { 1, 0.8, 0.5 }, p),
+					boxDistance(f.lower, { 1, 0.2, 0.5 }, p),
+					boxDistance(f.head, { 0.6, 0.6, 0.6 }, p)
+				)
+			end
+		end
+	end
+	return worst
+end
+-- Left fingers (0.15 below the hand centre, as the right grip attachment) in the Handle frame.
+local function fingersInHandle(f: { [string]: CF }): Vec
+	return point(cmul(inv(f.handle), f.LeftHand), { 0, -0.15, 0 })
+end
+
+local bowCases: { Case } = {
+	{
+		name = "weaponbow grip: exact bow and crossbow values, own entries with pitch 0",
+		run = function(s)
+			local bow, crossbow = s.grips.get("bow"), s.grips.get("crossbow")
+			assert(bow.gripPitchDeg == 0 and bow.gripPosZ == 0.2, "bow pitch 0, gripPosZ 0.2")
+			assert(crossbow.gripPitchDeg == 0 and crossbow.gripPosZ == 1, "crossbow pitch 0, gripPosZ 1")
+			for _, grip in ipairs({ bow, crossbow }) do
+				assert(grip.gripPosX == 0 and grip.gripPosY == 0, "centred sideways")
+			end
+			assert(s.grips.getForItem("bow", "Shortbow").gripRollDeg == nil, "no roll: the parts are rotated")
+			assert(s.grips.getForItem("crossbow", "HuntingCrossbow").gripRollDeg == nil, "no roll")
+			assert(s.parts.byType.bow[6].name == "String", "string part")
+			assert(s.parts.byType.bow[6].position.z == BOW.stringZ, "string offset of this block")
+		end,
+	},
+	{
+		name = "weaponbow FK: neutral hold and full draw keep the bow upright and pointing straight ahead",
+		run = function(s)
+			for _, entry in ipairs({ { 0, 2.1 }, { 0.5, 0.2 }, { 1, 0.2 } } :: { { number } }) do
+				local f = bowFrames(s, "bow", s.ranged.evaluate("bow", "drawing", entry[1] * 10, 10))
+				local forward = angle(apply(f.handle.R, { 0, 0, -1 }), { 0, 0, -1 })
+				local up = angle(apply(f.handle.R, { 0, 1, 0 }), { 0, 1, 0 })
+				assert(
+					forward <= entry[2] and up <= entry[2],
+					string.format("draw %.1f: aim off %.2f, upright off %.2f", entry[1], forward, up)
+				)
+			end
+			-- between the keys the wrist and torso slerps do not cancel exactly
+			for i = 0, 40 do
+				local f = bowFrames(s, "bow", s.ranged.evaluate("bow", "drawing", i / 40 * 10, 10))
+				local off = angle(apply(f.handle.R, { 0, 0, -1 }), { 0, 0, -1 })
+				assert(off <= 12, string.format("draw %.3f aim off %.1f", i / 40, off))
+			end
+		end,
+	},
+	{
+		name = "weaponbow FK: the right hand holds the bow in front, the left hand draws the string back to the chin",
+		run = function(s)
+			local nock = bowFrames(s, "bow", s.ranged.evaluate("bow", "drawing", 5, 10))
+			local full = bowFrames(s, "bow", s.ranged.evaluate("bow", "holding", 0, 10))
+			local atNock, atFull = fingersInHandle(nock), fingersInHandle(full)
+			assert(
+				math.abs(atNock[1]) <= 0.1
+					and math.abs(atNock[2]) <= 0.1
+					and math.abs(atNock[3] - BOW.stringZ) <= 0.1,
+				string.format("nock: fingers at %.3f %.3f %.3f", atNock[1], atNock[2], atNock[3])
+			)
+			assert(
+				math.abs(atFull[1]) <= 0.15 and math.abs(atFull[2]) <= 0.15,
+				string.format("full draw: fingers off the arrow line %.3f %.3f", atFull[1], atFull[2])
+			)
+			local length = atFull[3] - BOW.stringZ
+			assert(length >= 1, string.format("draw length %.3f", length))
+			assert(point(full.handle, { 0, 0, 0 })[3] <= -2, "bow arm stretched forward")
+			-- chin: in front of the head box (front face z -0.6), at the height of its lower edge (y 1.0)
+			local fingers = point(full.LeftHand, { 0, -0.15, 0 })
+			assert(math.abs(fingers[1]) <= 0.6 and fingers[3] < -0.6 and fingers[3] > -1.2, "before the face")
+			assert(fingers[2] > 0.7 and fingers[2] < 1.3, string.format("chin height %.3f", fingers[2]))
+			-- the string hand only moves back between nock and full draw, near the arrow line
+			local previous = atNock[3]
+			for i = 21, 40 do
+				local at =
+					fingersInHandle(bowFrames(s, "bow", s.ranged.evaluate("bow", "drawing", i / 40 * 10, 10)))
+				assert(at[3] > previous, "string hand moves back")
+				assert(math.abs(at[1]) <= 0.5 and math.abs(at[2]) <= 0.3, "near the arrow line")
+				previous = at[3]
+			end
+		end,
+	},
+	{
+		name = "weaponbow model: hands clear torso and head, forearm overlap within the frozen numbers, draw to recoil",
+		run = function(s)
+			local results = {}
+			for i = 0, 60 do
+				table.insert(results, s.ranged.evaluate("bow", "drawing", i / 60 * 10, 10))
+			end
+			local from = s.ranged.snapshot(s.ranged.evaluate("bow", "holding", 0, 10))
+			for i = 0, 15 do
+				table.insert(results, s.ranged.evaluate("bow", "releasing", i / 60, 10, from))
+			end
+			local worst: { [string]: number } = {
+				leftHandFull = math.huge,
+				leftForearmCore = math.huge,
+				rightHandFull = math.huge,
+				rightForearmCore = math.huge,
+			}
+			for _, result in ipairs(results) do
+				local f = bowFrames(s, "bow", result)
+				worst.leftHandFull =
+					math.min(worst.leftHandFull, limbClearance(f, "LeftHand", BOW.fullWidth, 0.15))
+				worst.leftForearmCore =
+					math.min(worst.leftForearmCore, limbClearance(f, "LeftForearm", BOW.coreWidth, 0.526))
+				worst.rightHandFull =
+					math.min(worst.rightHandFull, limbClearance(f, "RightHand", BOW.fullWidth, 0.15))
+				worst.rightForearmCore =
+					math.min(worst.rightForearmCore, limbClearance(f, "RightForearm", BOW.coreWidth, 0.526))
+			end
+			local failures = {}
+			for name, value in pairs(worst) do
+				if math.abs(value - BOW_MIN[name]) > 0.02 then
+					table.insert(failures, string.format("%s %.4f vs %.4f", name, value, BOW_MIN[name]))
+				end
+			end
+			assert(#failures == 0, table.concat(failures, "; "))
+			assert(worst.leftHandFull >= -0.02, "the string hand at most touches the body")
+			assert(worst.leftForearmCore < 0, "the frozen forearm number is a real overlap, not an exclusion")
+		end,
+	},
+	{
+		name = "weaponcrossbow FK: aim hold keeps the stock upright and pointing straight ahead; butt 0.4 behind the fist",
+		run = function(s)
+			local grip, stock = s.grips.get("crossbow"), s.parts.byType.crossbow[1]
+			assert(
+				math.abs(stock.size.z / 2 - grip.gripPosZ - 0.4) <= 1e-9,
+				"butt 0.4 behind the fist (grip untouched)"
+			)
+			local f = bowFrames(s, "crossbow", s.ranged.evaluate("crossbow", "holding", 0, 2))
+			local forward = angle(apply(f.handle.R, { 0, 0, -1 }), { 0, 0, -1 })
+			local up = angle(apply(f.handle.R, { 0, 1, 0 }), { 0, 1, 0 })
+			assert(
+				forward <= 3 and up <= 3,
+				string.format("hold: aim off %.2f, upright off %.2f", forward, up)
+			)
+			local start = bowFrames(s, "crossbow", s.ranged.evaluate("crossbow", "drawing", 0, 2))
+			local holdFist = point(f.RightHand, { 0, -0.15, 0 })[2]
+			assert(holdFist > 0.2 and holdFist < 0.8, string.format("fist at chest height: %.3f", holdFist))
+			assert(point(start.RightHand, { 0, -0.15, 0 })[2] ~= holdFist, "the draw moves the fist")
+		end,
+	},
+	{
+		name = "weaponcrossbow FK: butt in front of the right shoulder (NOT on it), left fingers on the fore-end, weapon clear of head and chest",
+		run = function(s)
+			local f = bowFrames(s, "crossbow", s.ranged.evaluate("crossbow", "holding", 0, 2))
+			local butt = point(f.handle, { 0, 0, 1.4 })
+			local shoulder = point(f.upper, { 1, 0.563, 0 })
+			local gap = sub(butt, shoulder)
+			local distance = math.sqrt(gap[1] ^ 2 + gap[2] ^ 2 + gap[3] ^ 2)
+			-- Measured 1.05: arm lengths (0.75 + 0.76) and the butt only 0.4 behind the fist keep the butt off the shoulder.
+			assert(
+				distance >= 0.9 and distance <= 1.2,
+				string.format("butt to shoulder joint %.3f", distance)
+			)
+			local inTorso = point(inv(f.upper), butt)
+			assert(inTorso[3] < -0.6, string.format("butt in front of the chest, z %.3f", inTorso[3]))
+			assert(math.abs(inTorso[1]) < 1.1, string.format("butt over the right arm, x %.3f", inTorso[1]))
+			local chest = boxDistance(f.upper, { 1, 0.8, 0.5 }, butt)
+			assert(
+				chest >= 0.3 and chest <= 0.6,
+				string.format("butt %.3f off the chest (not shouldered)", chest)
+			)
+			-- left fingers on the fore-end: on the stock axis, a little below it, between fist and nose
+			local at = fingersInHandle(f)
+			assert(
+				math.abs(at[1]) <= 0.2 and at[2] >= -0.3 and at[2] <= 0.1 and at[3] >= -0.9 and at[3] <= -0.2,
+				string.format("left fingers at %.3f %.3f %.3f", at[1], at[2], at[3])
+			)
+			-- the stock never enters the head or chest box over the whole draw and the recoil
+			local lowest = math.huge
+			for i = 0, 40 do
+				local g = bowFrames(s, "crossbow", s.ranged.evaluate("crossbow", "drawing", i / 40 * 2, 2))
+				for _, z in ipairs({ -1.4, -0.7, 0, 0.7, 1.4 }) do
+					local p = point(g.handle, { 0, 0, z })
+					lowest = math.min(
+						lowest,
+						boxDistance(g.head, { 0.6, 0.6, 0.6 }, p),
+						boxDistance(g.upper, { 1, 0.8, 0.5 }, p)
+					)
+				end
+			end
+			assert(lowest >= 0.1, string.format("stock clearance to head and chest %.3f", lowest))
+		end,
+	},
+	{
+		name = "weaponcrossbow model: hands clear torso and head, forearm overlap within the frozen numbers, draw to recoil",
+		run = function(s)
+			local results = {}
+			for i = 0, 60 do
+				table.insert(results, s.ranged.evaluate("crossbow", "drawing", i / 60 * 2, 2))
+			end
+			local from = s.ranged.snapshot(s.ranged.evaluate("crossbow", "holding", 0, 2))
+			for i = 0, 15 do
+				table.insert(results, s.ranged.evaluate("crossbow", "releasing", i / 60, 2, from))
+			end
+			local worst: { [string]: number } = {
+				leftHandFull = math.huge,
+				leftForearmCore = math.huge,
+				rightHandFull = math.huge,
+				rightForearmCore = math.huge,
+			}
+			for _, result in ipairs(results) do
+				local f = bowFrames(s, "crossbow", result)
+				worst.leftHandFull =
+					math.min(worst.leftHandFull, limbClearance(f, "LeftHand", BOW.fullWidth, 0.15))
+				worst.leftForearmCore =
+					math.min(worst.leftForearmCore, limbClearance(f, "LeftForearm", BOW.coreWidth, 0.526))
+				worst.rightHandFull =
+					math.min(worst.rightHandFull, limbClearance(f, "RightHand", BOW.fullWidth, 0.15))
+				worst.rightForearmCore =
+					math.min(worst.rightForearmCore, limbClearance(f, "RightForearm", BOW.coreWidth, 0.526))
+			end
+			local failures = {}
+			for name, value in pairs(worst) do
+				if math.abs(value - CROSSBOW_MIN[name]) > 0.02 then
+					table.insert(failures, string.format("%s %.4f vs %.4f", name, value, CROSSBOW_MIN[name]))
+				end
+			end
+			assert(#failures == 0, table.concat(failures, "; "))
+			assert(
+				worst.leftHandFull >= -0.04 and worst.rightHandFull >= -0.04,
+				"the hands at most touch the body"
+			)
+			assert(
+				worst.rightForearmCore < 0,
+				"the frozen forearm number is a real overlap, not an exclusion"
+			)
+		end,
+	},
+}
+for _, bowCase in ipairs(bowCases) do
+	table.insert(cases, bowCase)
+end
+-- ================================================================ end of the BOW BLOCK
+
+-- ================================================================ TWO-HANDED BLOCK (presentation data only)
+-- Offline checks for axe2h, hammer2h, spear2h and sword2h (#184 T10) on the same approximate rig: the left fingers stay on
+-- the weapon axis (no runtime IK), the weapon clears ground and body. No Studio measurement exists.
+-- Coordinates of a weapon point: u = studs along the blade direction from the right fist (negative = toward the butt),
+-- y = Handle Y, x = Handle X. Each envelope covers the prototype AND the mesh of every two-handed row of the class (pinned
+-- below). leftAt: where the left fingers hold the haft. from: start of the wide head, for the axes and hammers the
+-- prototype head start (where the mesh heads start is not in WeaponDefs), for the halberd the front 1 stud (ASSUMED).
+type Envelope = {
+	base: string,
+	leftAt: number,
+	butt: number,
+	tip: number,
+	radius: number, -- haft (sword: handle)
+	from: number,
+	yMin: number,
+	yMax: number,
+	xHalf: number,
+}
+local TWO_HANDED: { [string]: Envelope } = {
+	axe2h = {
+		base = "axe",
+		leftAt = 0.8,
+		butt = -0.4,
+		tip = 3.5,
+		radius = 0.175,
+		from = 1.4,
+		yMin = -0.79,
+		yMax = 0.56,
+		xHalf = 0.225,
+	},
+	hammer2h = {
+		base = "hammer",
+		leftAt = 0.8,
+		butt = -0.55,
+		tip = 2.75,
+		radius = 0.175,
+		from = 1.4,
+		yMin = -0.45,
+		yMax = 0.45,
+		xHalf = 0.45,
+	},
+	spear2h = {
+		base = "spear",
+		leftAt = 1.1,
+		butt = -0.4,
+		tip = 4.4,
+		radius = 0.1,
+		from = 3.4,
+		yMin = -0.43,
+		yMax = 0.43,
+		xHalf = 0.12,
+	},
+	-- The wide part of the sword is the prototype guard (1.6 on Y at u 0.7 .. 1.0); the blade is inside its handle radius.
+	sword2h = {
+		base = "sword",
+		leftAt = -0.5,
+		butt = -0.81,
+		tip = 4.4,
+		radius = 0.2,
+		from = 0.7,
+		yMin = -0.8,
+		yMax = 0.8,
+		xHalf = 0.125,
+	},
+}
+local LEFT_GAP_MAX = 0.25
+-- Body clearance: MODEL_E (largest residual of the calibrated model), so a real gap is left after the worst known model
+-- error. The one-handed cases ask 0.2 more; with both hands on the haft the arms cannot reach that far out.
+local TWO_HANDED_BODY = MODEL_E
+-- World direction at contact { elevation min, max, azimuth min, max } (deg; azimuth + = left) and the direction the
+-- head travels: down for the overhead steps, left/right for the sweeps, forward for the thrusts.
+local CONTACT: { [string]: { { number } } } = {
+	axe2h = { { -25, -3, -5, 25 }, { -10, 20, 0, 30 } },
+	hammer2h = { { -35, -5, -5, 25 }, { -20, 20, 0, 30 } },
+	spear2h = { { 0, 12, -5, 20 }, { 0, 12, -5, 20 }, { 0, 12, 0, 30 } },
+	sword2h = { { -10, 20, 0, 30 }, { -10, 20, -30, 0 }, { -20, 0, -15, 15 } },
+}
+local TRAVEL: { [string]: { Vec } } = {
+	axe2h = { { 0, -1, 0 }, { -1, 0, 0 } },
+	hammer2h = { { 0, -1, 0 }, { -1, 0, 0 } },
+	spear2h = { { 0, 0, -1 }, { 0, 0, -1 }, { -1, 0, 0 } },
+	sword2h = { { -1, 0, 0 }, { 1, 0, 0 }, { 0, -1, 0 } },
+}
+
+-- FROZEN (offline FK at the current data, tolerance 0.02): smallest distance of the 0.7 wide forearm core to the torso and
+-- head boxes, wind-up .. TrailOff. Negative = a real overlap of the model boxes, documented and not hidden.
+local LEFT_FOREARM_MIN: { [string]: { number } } = {
+	axe2h = { -0.232, -0.138 },
+	hammer2h = { -0.317, -0.212 },
+	spear2h = { -0.144, -0.109, -0.086 },
+	sword2h = { -0.295, -0.223, -0.202 },
+}
+
+local function eachTwoHanded(s: any, run: (any, string, number, Envelope, any) -> ())
+	local steps = 0
+	for variant, envelope in pairs(TWO_HANDED) do
+		for index, data in ipairs(s.poses.animations[variant]) do
+			steps += 1
+			run(data, variant, index, envelope, s.grips.get(envelope.base))
+		end
+	end
+	assert(steps == 10, "ten two-handed steps")
+end
+local function twoHandedFrames(keyframes: any, t: number, grip: any): { [string]: CF }
+	local f = frames(keyframes, t, grip.gripPitchDeg, grip.gripPosZ)
+	f.head = joint(f.upper, NECK, cf()) -- box only; the keyed head turn is not modelled
+	local arm = joint(f.upper, LEFT_SHOULDER, sampleCF(keyframes, "LeftUpperArm", t))
+	f.LeftForearm = joint(arm, RIG.rightElbow, sampleCF(keyframes, "LeftLowerArm", t))
+	f.LeftHand = joint(f.LeftForearm, RIG.rightWrist, sampleCF(keyframes, "LeftHand", t))
+	return f
+end
+-- Every 1/240 s from `from` to `to` plus every keyframe in between.
+local function timesBetween(keyframes: any, from: number, to: number): { number }
+	local times = {}
+	for i = 0, math.floor((to - from) * 240) do
+		table.insert(times, from + i / 240)
+	end
+	for _, keyframe in ipairs(keyframes) do
+		if keyframe.time >= from and keyframe.time <= to then
+			table.insert(times, keyframe.time)
+		end
+	end
+	return times
+end
+-- Largest distance of the left fingers from their haft point, wind-up key .. TrailOff.
+local function leftGap(data: any, leftAt: number, grip: any): number
+	local worst = 0
+	for _, t in ipairs(timesBetween(data.keyframes, data.markers.TrailOn, data.markers.TrailOff)) do
+		local at = fingersInHandle(twoHandedFrames(data.keyframes, t, grip))
+		worst = math.max(worst, math.sqrt(at[1] ^ 2 + at[2] ^ 2 + (at[3] - (grip.gripPosZ - leftAt)) ^ 2))
+	end
+	return worst
+end
+local function envelopeSamples(e: Envelope, gripZ: number): { { p: Vec, r: number } }
+	local list = {}
+	local haftEnd = if e.base == "sword" then 0.7 else e.from
+	local n = math.ceil((e.tip - e.butt) / 0.15)
+	for i = 0, n do
+		local u = e.butt + (e.tip - e.butt) * i / n
+		-- the mesh pommel (u < -0.7) is thinner than the prototype handle; the sword blade is 0.3 wide
+		local thin = e.base == "sword" and (u < -0.7 or u > haftEnd)
+		table.insert(list, { p = { 0, 0, gripZ - u }, r = if thin then 0.15 else e.radius })
+	end
+	local to = if e.base == "sword" then 1.0 else e.tip
+	for i = 0, 4 do
+		for _, y in ipairs({ e.yMin, e.yMax }) do
+			for _, x in ipairs({ -e.xHalf, e.xHalf }) do
+				table.insert(list, { p = { x, y, gripZ - (e.from + (to - e.from) * i / 4) }, r = 0 })
+			end
+		end
+	end
+	return list
+end
+
+local twoHandedCases: { Case } = {
+	{
+		name = "weapon2h geometry: every two-handed row has a variant and fits its envelope; the left hand has haft to hold",
+		run = function(s)
+			local rows = 0
+			for _, row in ipairs(s.defs.rows) do
+				if row.hands ~= 2 then
+					continue
+				end
+				rows += 1
+				local item = s.defs.toItem(row, s.stats)
+				local variant = s.animations.typeFor(item.weaponType, row.id, item.twoHanded)
+				local e = TWO_HANDED[variant or ""]
+				assert(e ~= nil and e.base == row.weaponType, row.id .. " plays a two-handed variant")
+				local gripZ = s.grips.getForItem(row.weaponType, row.id).gripPosZ
+				-- mesh: centred on the Handle, held at (gripPosY, gripOffsetStuds)
+				local butt = -(row.lengthStuds / 2 - row.gripOffsetStuds)
+				local tip = row.lengthStuds / 2 + row.gripOffsetStuds
+				local gripY = row.gripPosY or 0
+				assert(butt >= e.butt - 1e-9 and tip <= e.tip + 1e-9, row.id .. " mesh length")
+				assert(
+					-row.widthStuds / 2 - gripY >= e.yMin and row.widthStuds / 2 - gripY <= e.yMax,
+					row.id .. " mesh width"
+				)
+				assert(e.leftAt >= butt + 0.25 and e.leftAt < tip, row.id .. " left hand on the mesh")
+				-- prototype: haft { butt, head start } from the fist
+				local back, front = 0.7, 0.7 -- sword handle 1.4, centred (pinned in the sword_3 case)
+				local parts = s.defs.prototypeParts(row)
+				if parts then
+					back = parts[1].size.z / 2 - gripZ
+					front = gripZ - (parts[2].z + parts[2].size.z / 2)
+				elseif row.weaponType == "axe" then
+					back, front = AXE.handleLength / 2 - gripZ, gripZ + AXE.handleLength / 2
+				end
+				assert(-back >= e.butt - 1e-9, row.id .. " prototype butt")
+				assert(
+					e.leftAt >= -back + 0.15 and e.leftAt <= front - 0.15,
+					string.format(
+						"%s left hand %.2f on the prototype haft %.2f .. %.2f",
+						row.id,
+						e.leftAt,
+						-back,
+						front
+					)
+				)
+			end
+			assert(rows == 7, "seven two-handed rows, got " .. rows)
+		end,
+	},
+	{
+		name = "weapon2h FK: the left hand stays within 0.25 of its haft point from the wind-up to TrailOff",
+		run = function(s)
+			eachTwoHanded(s, function(data, _, index, e, grip)
+				local gap = leftGap(data, e.leftAt, grip)
+				assert(gap <= LEFT_GAP_MAX, string.format("%s left hand %.3f off the haft", data.name, gap))
+				-- the one-handed keys of the base type fail the same metric
+				local base = leftGap(s.poses.get(e.base, index), e.leftAt, grip)
+				assert(base > 1, string.format("%s_%d one-handed gap %.2f", e.base, index, base))
+			end)
+		end,
+	},
+	{
+		name = "weapon2h model: weapon >= 0.3 + E above ground, >= E from torso, thighs and head, start to End",
+		run = function(s)
+			local failures = {}
+			eachTwoHanded(s, function(data, _, _, e, grip)
+				local samples = envelopeSamples(e, grip.gripPosZ)
+				local lowest, body, head = math.huge, math.huge, math.huge
+				for _, t in ipairs(timesBetween(data.keyframes, 0, data.markers.End)) do
+					local f = twoHandedFrames(data.keyframes, t, grip)
+					local boxes = bodyBoxes(f)
+					for _, sample in ipairs(samples) do
+						local p = point(f.handle, sample.p)
+						lowest = math.min(lowest, p[2] - sample.r - GROUND_Y)
+						for _, box in ipairs(boxes) do
+							body = math.min(body, boxDistance(box[1], box[2], p) - sample.r)
+						end
+						head = math.min(head, boxDistance(f.head, { 0.6, 0.6, 0.6 }, p) - sample.r)
+					end
+				end
+				if lowest < 0.3 + MODEL_E or body < TWO_HANDED_BODY or head < TWO_HANDED_BODY then
+					table.insert(
+						failures,
+						string.format("%s ground %.3f body %.3f head %.3f", data.name, lowest, body, head)
+					)
+				end
+			end)
+			assert(#failures == 0, table.concat(failures, "; "))
+		end,
+	},
+	{
+		name = "weapon2h model: handle roll <= 45 deg/frame and total < 90 over the whole step",
+		run = function(s)
+			eachTwoHanded(s, function(data, _, _, _, grip)
+				local roll, total = rollPerFrame(s.poses.NEUTRAL, data.keyframes, grip.gripPitchDeg)
+				assert(roll <= 45, string.format("%s roll %.1f", data.name, roll))
+				assert(total < 90, string.format("%s total %.1f", data.name, total))
+			end)
+		end,
+	},
+	{
+		name = "weapon2h model: blade direction at contact, travel of the strike and leading edge of axe and sword",
+		run = function(s)
+			local failures = {}
+			eachTwoHanded(s, function(data, variant, index, e, grip)
+				local hit = data.markers.Hit
+				local elevation, azimuth = hammerHaft(data.keyframes, hit, grip)
+				local w = CONTACT[variant][index]
+				if elevation < w[1] or elevation > w[2] or azimuth < w[3] or azimuth > w[4] then
+					table.insert(
+						failures,
+						string.format("%s contact elevation %.1f azimuth %.1f", data.name, elevation, azimuth)
+					)
+				end
+				-- head velocity just before contact (the strike segment)
+				local tipZ = grip.gripPosZ - math.min(e.tip, 3.3)
+				local v, handle = tipMotion(data.keyframes, hit - DT, tipZ, grip.gripPitchDeg, grip.gripPosZ)
+				local off = angle(v, TRAVEL[variant][index])
+				if off > 60 then
+					table.insert(failures, string.format("%s travels %.1f deg off", data.name, off))
+				end
+				if e.base == "axe" or e.base == "sword" then
+					local edge = angle(apply(handle.R, { 0, -1, 0 }), v)
+					if edge > 25 then
+						table.insert(failures, string.format("%s edge %.1f deg off", data.name, edge))
+					end
+				end
+			end)
+			assert(#failures == 0, table.concat(failures, "; "))
+		end,
+	},
+	{
+		name = "weapon2h poses: every key lists every part, legs unkeyed, LowerTorso within the one-handed envelope",
+		run = function(s)
+			eachTwoHanded(s, function(data)
+				local parts = s.poses.partsUsed(data)
+				assert(table.find(parts, "LeftHand") and #parts == 9, data.name .. " nine upper-body parts")
+				for k, keyframe in ipairs(data.keyframes) do
+					for _, part in ipairs(parts) do
+						assert(not string.find(part, "Leg") and not string.find(part, "Foot"), "no leg keys")
+						assert(keyframe.poses[part], string.format("%s kf%d misses %s", data.name, k, part))
+					end
+					local lower = keyframe.poses.LowerTorso
+					assert((lower.y or 0) >= -0.1 and (lower.z or 0) >= -0.4, data.name .. " LowerTorso")
+				end
+			end)
+		end,
+	},
+	{
+		name = "weapon2h model: the left forearm overlap with the torso and head boxes stays within the frozen numbers",
+		run = function(s)
+			local failures = {}
+			eachTwoHanded(s, function(data, variant, index, _, grip)
+				local worst = math.huge
+				for _, t in ipairs(timesBetween(data.keyframes, data.markers.TrailOn, data.markers.TrailOff)) do
+					local f = twoHandedFrames(data.keyframes, t, grip)
+					worst = math.min(worst, limbClearance(f, "LeftForearm", BOW.coreWidth, 0.526))
+				end
+				if math.abs(worst - LEFT_FOREARM_MIN[variant][index]) > 0.02 then
+					table.insert(failures, string.format("%s %.3f", data.name, worst))
+				end
+			end)
+			assert(#failures == 0, table.concat(failures, "; "))
+		end,
+	},
+}
+for _, twoHandedCase in ipairs(twoHandedCases) do
+	table.insert(cases, twoHandedCase)
+end
+-- ================================================================ end of the TWO-HANDED BLOCK
 
 return cases

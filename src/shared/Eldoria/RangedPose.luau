@@ -1,0 +1,216 @@
+--!strict
+-- Pure state machine and sampler for the bow pose (requires only RangedPoseData, PoseSample and MeleePoseData; no
+-- Roblox services). Client presentation only: the server decides draw, shot and refusal. Played by EldoriaBow.client.luau
+-- (docs/RANGED-ANIMATION.md, slice 3d).
+--
+-- STATES idle, drawing, holding, releasing; EVENTS
+--   press    local input; asks the server. Sets the flag `pending`, shows nothing (pending is a flag, not a state)
+--   ack      BowState "drawing": the server accepted. Starts the draw ONLY while pending, so an ack that arrives
+--            after a release or cancel cannot start a draw that nothing would end
+--   release  local release; allowed at any moment of the draw (the server decides whether it counts)
+--   cancel   BowState "cancelled", unequip, death, respawn: drops the draw and a pending press
+--   expire   local timeout: no answer to a press, or a draw held longer than the server keeps it
+-- TIME moves drawing -> holding and releasing -> idle (settle), not an event.
+--
+-- FOR THE CLIENT (3d): keep { state, pending, startedAt, from }. On an event call transition(); when the state changes,
+-- first take `from = snapshot(evaluate(...))` of the pose shown now, then restart the clock. evaluate(..., from) then
+-- continues from that pose without a pop. The samples and the weight have the MeleePoseDriver format: target =
+-- CFrame(from):Lerp(CFrame(to), alpha), written as below:Lerp(target, weight) through CharacterJointWriter.
+-- There is no request id: the ack of an earlier press cannot be told from the ack of the current one.
+
+local MeleePoseData = require(script.Parent.MeleePoseData)
+local PoseSample = require(script.Parent.PoseSample)
+local RangedPoseData = require(script.Parent.RangedPoseData)
+
+export type State = "idle" | "drawing" | "holding" | "releasing"
+export type Event = "press" | "ack" | "release" | "cancel" | "expire"
+export type Snapshot = { [string]: PoseSample.Pose }
+export type Result = { supported: boolean, samples: { PoseSample.Sample }, weight: number }
+export type Cell = { to: State, pending: "set" | "clear" | "keep", needsPending: boolean? }
+
+local RangedPose = {}
+
+RangedPose.MIN_DRAW_TIME = RangedPoseData.MIN_DRAW_TIME
+RangedPose.FADE_IN = 0.05 -- weight 0 -> 1 over the Animator pose at the start of a draw (as the melee swing)
+RangedPose.BLEND = 0.1 -- draw started while an old pose is still shown: seconds from that pose into the draw
+RangedPose.FADE_OUT = 0.2 -- weight 1 -> 0 of the last pose after a cancel, expire or a finished release
+
+RangedPose.REMOTE_RADIUS = 150 -- studs from the camera in which draws of other players are posed
+RangedPose.REMOTE_CAP = 8 -- how many of them at once
+
+RangedPose.STATES = { "idle", "drawing", "holding", "releasing" }
+RangedPose.EVENTS = { "press", "ack", "release", "cancel", "expire" }
+
+-- TOTAL table: every state x every event. A cell with needsPending does nothing at all without a pending press.
+RangedPose.TRANSITIONS = {
+	idle = {
+		press = { to = "idle", pending = "set" },
+		ack = { to = "drawing", pending = "clear", needsPending = true }, -- stale without a press
+		release = { to = "idle", pending = "clear" }, -- released before the answer
+		cancel = { to = "idle", pending = "clear" },
+		expire = { to = "idle", pending = "clear" },
+	},
+	drawing = {
+		press = { to = "drawing", pending = "keep" }, -- already drawing; the server refuses a second draw too
+		ack = { to = "drawing", pending = "keep" }, -- duplicate answer: no restart
+		release = { to = "releasing", pending = "clear" },
+		cancel = { to = "idle", pending = "clear" },
+		expire = { to = "idle", pending = "clear" },
+	},
+	holding = {
+		press = { to = "holding", pending = "keep" },
+		ack = { to = "holding", pending = "keep" },
+		release = { to = "releasing", pending = "clear" },
+		cancel = { to = "idle", pending = "clear" },
+		expire = { to = "idle", pending = "clear" },
+	},
+	releasing = {
+		press = { to = "releasing", pending = "set" }, -- next draw asked for during the recoil
+		ack = { to = "drawing", pending = "clear", needsPending = true },
+		release = { to = "releasing", pending = "clear" }, -- next press given up; the recoil goes on
+		cancel = { to = "idle", pending = "clear" }, -- the shot was refused: no further recoil
+		expire = { to = "releasing", pending = "clear" }, -- only the next press timed out
+	},
+} :: { [string]: { [string]: Cell } }
+
+-- New state and pending flag. An unknown event changes nothing; an unknown state counts as idle.
+function RangedPose.transition(state: any, pending: boolean, event: any): (State, boolean)
+	local current: State = if type(state) == "string" and RangedPose.TRANSITIONS[state]
+		then state :: any
+		else "idle"
+	local cell = if type(event) == "string" then RangedPose.TRANSITIONS[current][event] else nil
+	if cell == nil or (cell.needsPending and not pending) then
+		return current, pending
+	end
+	if cell.pending == "keep" then
+		return cell.to, pending
+	end
+	return cell.to, cell.pending == "set"
+end
+
+-- Whether one more draw of another player may be posed while `active` others are.
+function RangedPose.allowsRemote(active: number, distance: number): boolean
+	return active < RangedPose.REMOTE_CAP and distance <= RangedPose.REMOTE_RADIUS -- false for NaN
+end
+
+-- Never below MIN_DRAW_TIME; NaN, infinite, zero, negative and non-number values give MIN_DRAW_TIME.
+local function safeDrawTime(drawTime: any): number
+	if type(drawTime) ~= "number" then
+		return RangedPose.MIN_DRAW_TIME
+	end
+	return math.max(PoseSample.finite(drawTime), RangedPose.MIN_DRAW_TIME)
+end
+
+local function safeElapsed(elapsed: any): number
+	return if type(elapsed) == "number" then math.max(PoseSample.finite(elapsed), 0) else 0
+end
+
+-- The state after `elapsed` seconds without an event: drawing -> holding at the draw time, releasing -> idle at End.
+function RangedPose.settle(weaponType: any, state: State, elapsed: number, drawTime: number): State
+	local data = RangedPoseData.get(weaponType)
+	local t = safeElapsed(elapsed)
+	if state == "drawing" and t >= safeDrawTime(drawTime) then
+		return "holding"
+	elseif state == "releasing" and (data == nil or t >= data.release.markers.End) then
+		return "idle"
+	end
+	return state
+end
+
+-- Copy of the release markers { Release, End } (seconds from the release), or nil without pose data.
+function RangedPose.markers(weaponType: any): { Release: number, End: number }?
+	local data = RangedPoseData.get(weaponType)
+	return if data then { Release = data.release.markers.Release, End = data.release.markers.End } else nil
+end
+
+-- The pose a result shows, per part, with its weight baked in over the neutral hold (the pose under the layer is
+-- not known here; while walking it differs a little). nil when nothing is shown.
+function RangedPose.snapshot(result: Result): Snapshot?
+	if #result.samples == 0 or result.weight <= 0 then
+		return nil
+	end
+	local poses: Snapshot = {}
+	for _, sample in ipairs(result.samples) do
+		local shown = PoseSample.lerp(sample.from, sample.to, sample.alpha)
+		if result.weight < 1 then
+			local neutral = PoseSample.fullPose(MeleePoseData.NEUTRAL[sample.part])
+			shown = PoseSample.lerp(neutral, shown, result.weight)
+		end
+		poses[sample.part] = shown
+	end
+	return poses
+end
+
+-- Samples `state` at `elapsed` seconds since it began. `from` is the snapshot of the pose shown when it began: drawing
+-- blends out of it (nil: fade in over the Animator pose), releasing recoils on top of it (nil: full draw), idle fades it out
+-- (nil: nothing shown). supported is false for a weaponType without pose data (anything but bow and crossbow).
+function RangedPose.evaluate(
+	weaponType: any,
+	state: State,
+	elapsed: number,
+	drawTime: number,
+	from: Snapshot?
+): Result
+	local data = RangedPoseData.get(weaponType)
+	if data == nil then
+		return { supported = false, samples = {}, weight = 0 }
+	end
+	local t = safeElapsed(elapsed)
+	local parts = RangedPoseData.partsUsed(data)
+	local drawKeys = data.draw.keyframes
+	local samples: { PoseSample.Sample } = {}
+
+	if state == "drawing" then
+		local duration = safeDrawTime(drawTime)
+		samples = PoseSample.keyframes(drawKeys, parts, math.min(t / duration, 1))
+		if from == nil then
+			return {
+				supported = true,
+				samples = samples,
+				weight = math.clamp(t / RangedPose.FADE_IN, 0, 1),
+			}
+		end
+		local alpha = t / math.min(RangedPose.BLEND, duration)
+		if alpha < 1 then
+			for index, sample in ipairs(samples) do
+				local target = PoseSample.lerp(sample.from, sample.to, sample.alpha)
+				local start = if from[sample.part] then PoseSample.fullPose(from[sample.part]) else target
+				samples[index] = PoseSample.make(sample.part, start, target, alpha)
+			end
+		end
+		return { supported = true, samples = samples, weight = 1 }
+	elseif state == "holding" then
+		return { supported = true, samples = PoseSample.keyframes(drawKeys, parts, 1), weight = 1 }
+	elseif state == "releasing" then
+		local hold = drawKeys[#drawKeys].poses
+		for _, offset in ipairs(PoseSample.keyframes(data.release.keyframes, parts, t)) do
+			local base = PoseSample.fullPose(
+				if from and from[offset.part] then from[offset.part] else hold[offset.part]
+			)
+			table.insert(
+				samples,
+				PoseSample.make(
+					offset.part,
+					PoseSample.compose(base, offset.from),
+					PoseSample.compose(base, offset.to),
+					offset.alpha
+				)
+			)
+		end
+		return { supported = true, samples = samples, weight = 1 }
+	end
+
+	local weight = 1 - t / RangedPose.FADE_OUT
+	if from == nil or weight <= 0 then
+		return { supported = true, samples = {}, weight = 0 }
+	end
+	for _, part in ipairs(parts) do
+		if from[part] then
+			local pose = PoseSample.fullPose(from[part])
+			table.insert(samples, PoseSample.make(part, pose, pose, 0))
+		end
+	end
+	return { supported = true, samples = samples, weight = weight }
+end
+
+return RangedPose

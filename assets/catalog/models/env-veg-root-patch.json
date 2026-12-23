@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-root-patch",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "118950044912968",
+      "state": "current"
+    }
+  ]
+}

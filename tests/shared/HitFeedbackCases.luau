@@ -79,6 +79,44 @@ local cases: { Case } = {
 			assert(hit == 20, "damage works again after rebaseline")
 		end,
 	},
+	{
+		name = "hitfeedback sequenceStep: first read is a silent baseline, missing attribute is 0",
+		run = function(m)
+			local play: any, base: any = m.sequenceStep(nil, 7)
+			assert(play == false and base == 7, "streamed-in history never plays")
+			local play2: any, base2: any = m.sequenceStep(nil, nil)
+			assert(play2 == false and base2 == 0, "missing attribute reads as 0")
+			local play3: any, base3: any = m.sequenceStep(base2, 1)
+			assert(play3 == true and base3 == 1, "first event after a missing attribute plays")
+		end,
+	},
+	{
+		name = "hitfeedback sequenceStep: higher plays once, equal does not, lower resets without effect",
+		run = function(m)
+			local play: any, base: any = m.sequenceStep(3, 4)
+			assert(play == true and base == 4, "rise plays")
+			local play2: any, base2: any = m.sequenceStep(base, 4)
+			assert(play2 == false and base2 == 4, "same value plays nothing")
+			local play3: any, base3: any = m.sequenceStep(base2, 9)
+			assert(play3 == true and base3 == 9, "a jump plays one effect")
+			local play4: any, base4: any = m.sequenceStep(base3, 0)
+			assert(play4 == false and base4 == 0, "reset: no effect")
+			local play5: any, base5: any = m.sequenceStep(base4, nil)
+			assert(play5 == false and base5 == 0, "attribute removed: no effect")
+			local play6: any, base6: any = m.sequenceStep(base5, 1)
+			assert(play6 == true and base6 == 1, "plays again after the reset")
+		end,
+	},
+	{
+		name = "hitfeedback sequenceStep: junk values read as 0 and never play",
+		run = function(m)
+			local junkValues: { any } = { "5", true, 0 / 0, math.huge, -math.huge, {} }
+			for _, junk in ipairs(junkValues) do
+				local play, base = m.sequenceStep(2, junk)
+				assert(play == false and base == 0, "junk is 0: " .. tostring(junk))
+			end
+		end,
+	},
 }
 
 return cases

@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-war-snapped-silverleaf",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "burnt",
+    "war-damage"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "97533550624502",
+      "state": "current"
+    }
+  ]
+}

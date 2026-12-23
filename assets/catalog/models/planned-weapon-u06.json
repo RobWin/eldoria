@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-u06",
+  "summary": "Rotted hatchet: rotten haft, rusty head (claimed by hammer session; no spec on any local ref)",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "axe",
+    "undead"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "U06"
+  }
+}

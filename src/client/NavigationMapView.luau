@@ -1,23 +1,24 @@
 --[[
 	Eldoria navigation - map screen (client presentation, ModuleScript).
 	create(parent, deps) builds a full-screen backdrop (an Active TextButton, so map clicks never reach
-	the Tool.Activated combat path) and a map panel. The terrain image is drawn ONCE into an
+	the Tool.Activated combat path, tagged "EldoriaCursorPanel" so EldoriaMovement frees the mouse) and a
+	map panel. The terrain image is drawn once (again by redraw() when the server survey arrives) into an
 	EditableImage (WritePixelsBuffer); if AssetService:CreateEditableImage is unavailable a pooled
 	32 x 32 Frame mosaic from the same sampler is used. Markers (own arrow, waypoint, POI pins) are pooled
 	and repositioned at most every REFRESH_SECONDS while the map is open; nothing runs while it is closed.
 	Hardcore: the rules say mapShowsPlayer = false, so the arrow is never created and the player position
-	is never passed into this view. Left click sets the waypoint, right click or the button clears it.
+	is never passed into this view. Exits of a run (state.exits) are shown in both modes and a click within
+	SNAP_PIXELS of one takes its exact position. Left click sets the waypoint, right click or the button clears it.
 	deps: { NavigationMath, NavigationRealm, NavigationParty, NavigationShapes, onPing(x, z), onClearPing(), UiTheme, realm, rules, getEffective(), onSetWaypoint(x, z),
 	        onClearWaypoint(), onRequestClose(), getState() -> state, debug }
 	state: { x, z (nil in hardcore), heading (nil in hardcore), waypoint = { x, z } | nil,
 	         team = { [slot] = { x, z } } (empty in hardcore), pings = { [slot] = { x, z } },
-	         pois = { poi... }, poiCount }
+	         pois = { poi... }, poiCount, exits = { { x, y, z }... } }
 	Runtime behaviour is UNVERIFIED in Studio.
 ]]
 
 local AssetService = game:GetService("AssetService")
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
 local UserInputService = game:GetService("UserInputService")
 
 local PARTY_SLOTS = 4
@@ -26,6 +27,7 @@ local IMAGE_SIZE = 256
 local MOSAIC = 32
 local MAX_POI_PINS = 64
 local MAX_PANEL = 600
+local SNAP_PIXELS = 10 -- a left click this close to an exit marks the exit itself
 
 local MapView = {}
 
@@ -42,7 +44,6 @@ function MapView.create(parent: Instance, deps)
 	local connections = {}
 	local isOpen = false
 	local loop: thread? = nil
-	local mouseConnection: RBXScriptConnection? = nil
 
 	local backdrop = Instance.new("TextButton") -- sinks mouse input while the map is open
 	backdrop.Name = "NavigationMap"
@@ -56,6 +57,8 @@ function MapView.create(parent: Instance, deps)
 	backdrop.Modal = true -- frees the mouse in first person / mouse-lock while the map is open
 	backdrop.Visible = false
 	backdrop.Parent = parent
+	-- EldoriaMovement owns the mouse lock and releases it while a tagged GuiObject is visible.
+	CollectionService:AddTag(backdrop, "EldoriaCursorPanel")
 
 	local width = MAX_PANEL
 	local height = MAX_PANEL
@@ -75,6 +78,16 @@ function MapView.create(parent: Instance, deps)
 	frame.BorderSizePixel = 0
 	frame.Active = true
 	frame.Parent = backdrop
+	-- The panel shrinks to fit small viewports (clicks are read from AbsoluteSize, so they follow).
+	local scale = Instance.new("UIScale")
+	scale.Parent = frame
+	local function fit()
+		local camera = workspace.CurrentCamera
+		local view = camera and camera.ViewportSize or Vector2.new(1280, 720)
+		local size = frame.Size
+		scale.Scale =
+			math.clamp(math.min(view.X * 0.96 / size.X.Offset, view.Y * 0.9 / size.Y.Offset), 0.4, 1)
+	end
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = rgb(palette.border)
 	stroke.Thickness = 2
@@ -139,16 +152,28 @@ function MapView.create(parent: Instance, deps)
 		"Click: waypoint (shared with your party). Right click: clear. Ctrl+click: ping only. M, Tab or Esc: close."
 	info.Parent = frame
 
-	-- ===== terrain image (drawn once) =====
+	-- ===== terrain image (drawn once, again only when the survey arrives) =====
 	local editable = nil
+	local cells = {} -- mosaic fallback, [py * MOSAIC + px + 1]
+	local function drawImage(image)
+		local pixels = buffer.create(IMAGE_SIZE * IMAGE_SIZE * 4)
+		deps.NavigationRealm.fillPixels(realm, rules.mapStyle, pixels, IMAGE_SIZE, IMAGE_SIZE, buffer.writeu8)
+		image:WritePixelsBuffer(Vector2.zero, Vector2.new(IMAGE_SIZE, IMAGE_SIZE), pixels)
+	end
+	local function colourCells()
+		for py = 0, MOSAIC - 1 do
+			for px = 0, MOSAIC - 1 do
+				local r, g, b = deps.NavigationRealm.pixelColor(realm, rules.mapStyle, px, py, MOSAIC, MOSAIC)
+				cells[py * MOSAIC + px + 1].BackgroundColor3 = Color3.fromRGB(r, g, b)
+			end
+		end
+	end
 	local okEditable = pcall(function()
 		local image = AssetService:CreateEditableImage({ Size = Vector2.new(IMAGE_SIZE, IMAGE_SIZE) })
 		if image == nil then
 			error("no editable image")
 		end
-		local pixels = buffer.create(IMAGE_SIZE * IMAGE_SIZE * 4)
-		deps.NavigationRealm.fillPixels(realm, rules.mapStyle, pixels, IMAGE_SIZE, IMAGE_SIZE, buffer.writeu8)
-		image:WritePixelsBuffer(Vector2.zero, Vector2.new(IMAGE_SIZE, IMAGE_SIZE), pixels)
+		drawImage(image)
 		mapImage.ImageContent = Content.fromObject(image)
 		editable = image
 	end)
@@ -156,15 +181,15 @@ function MapView.create(parent: Instance, deps)
 		-- Fallback: pooled mosaic, created once.
 		for py = 0, MOSAIC - 1 do
 			for px = 0, MOSAIC - 1 do
-				local r, g, b = deps.NavigationRealm.pixelColor(realm, rules.mapStyle, px, py, MOSAIC, MOSAIC)
 				local cell = Instance.new("Frame")
 				cell.BorderSizePixel = 0
-				cell.BackgroundColor3 = Color3.fromRGB(r, g, b)
 				cell.Position = UDim2.fromScale(px / MOSAIC, py / MOSAIC)
 				cell.Size = UDim2.fromScale(1 / MOSAIC + 0.001, 1 / MOSAIC + 0.001)
 				cell.Parent = mapImage
+				cells[py * MOSAIC + px + 1] = cell
 			end
 		end
+		colourCells()
 	end
 
 	-- ===== pooled markers =====
@@ -220,6 +245,37 @@ function MapView.create(parent: Instance, deps)
 		name.TextColor3 = rgb(palette.text)
 		name.Parent = pin
 		poiPins[i] = { pin = pin, name = name }
+	end
+
+	-- Extraction points of the run: non-button ring plus label, one per published point (pool grows).
+	local exitPins = {}
+	local function exitPin(): Frame
+		local pin = Instance.new("Frame")
+		pin.AnchorPoint = Vector2.new(0.5, 0.5)
+		pin.Size = UDim2.fromOffset(14, 14)
+		pin.BackgroundTransparency = 1
+		pin.ZIndex = 2
+		pin.Parent = mapImage
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(1, 0)
+		corner.Parent = pin
+		local ring = Instance.new("UIStroke")
+		ring.Color = rgb({ 20, 110, 140 })
+		ring.Thickness = 3
+		ring.Parent = pin
+		local name = Instance.new("TextLabel")
+		name.AnchorPoint = Vector2.new(0.5, 0)
+		name.Position = UDim2.new(0.5, 0, 1, 3)
+		name.Size = UDim2.fromOffset(34, 14)
+		name.BackgroundColor3 = rgb(palette.backgroundDeep)
+		name.BackgroundTransparency = 0.3
+		name.BorderSizePixel = 0
+		name.Font = Enum.Font.GothamBold
+		name.TextSize = 12
+		name.TextColor3 = rgb(palette.text)
+		name.Text = "Exit"
+		name.Parent = pin
+		return pin
 	end
 
 	if deps.debug then
@@ -284,6 +340,15 @@ function MapView.create(parent: Instance, deps)
 			waypointPin.Visible = false
 			waypointIcon.Visible = false
 		end
+		for i, point in ipairs(state.exits) do
+			local pin = exitPins[i] or exitPin()
+			exitPins[i] = pin
+			place(pin, point.x, point.z)
+			pin.Visible = true
+		end
+		for i = #state.exits + 1, #exitPins do
+			exitPins[i].Visible = false
+		end
 		for i = 1, MAX_POI_PINS do
 			local entry = poiPins[i]
 			local poi = if i <= state.poiCount then state.pois[i] else nil
@@ -311,6 +376,11 @@ function MapView.create(parent: Instance, deps)
 		local abs, size = mapImage.AbsolutePosition, mapImage.AbsoluteSize
 		local u = (input.Position.X - abs.X) / size.X
 		local v = (input.Position.Y - abs.Y) / size.Y
+		local exit =
+			NavigationMath.snapToPoint(extents, deps.getState().exits, u, v, size.X, size.Y, SNAP_PIXELS)
+		if exit ~= nil then
+			return exit.x, exit.z
+		end
 		return NavigationMath.mapToWorld(extents, u, v)
 	end
 
@@ -354,6 +424,15 @@ function MapView.create(parent: Instance, deps)
 
 	local self = {}
 
+	-- The realm's grid changed: write the existing image or recolour the existing cells.
+	function self.redraw()
+		if editable ~= nil then
+			pcall(drawImage, editable)
+		elseif #cells > 0 then
+			colourCells()
+		end
+	end
+
 	function self.isOpen(): boolean
 		return isOpen
 	end
@@ -363,13 +442,8 @@ function MapView.create(parent: Instance, deps)
 			return
 		end
 		isOpen = true
+		fit()
 		backdrop.Visible = true
-		-- Same approach as the SurvivorCore PanelManager: first-person and shift-lock re-lock the mouse every
-		-- frame, so keep it free while the map is open. Exists only while open.
-		mouseConnection = RunService.RenderStepped:Connect(function()
-			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-			UserInputService.MouseIconEnabled = true
-		end)
 		refresh()
 		loop = task.spawn(function()
 			while isOpen do
@@ -387,13 +461,6 @@ function MapView.create(parent: Instance, deps)
 		end
 		isOpen = false
 		backdrop.Visible = false
-		if mouseConnection ~= nil then
-			mouseConnection:Disconnect()
-			mouseConnection = nil
-			if Players.LocalPlayer.CameraMode == Enum.CameraMode.LockFirstPerson then
-				UserInputService.MouseIconEnabled = false
-			end
-		end
 		if loop ~= nil and coroutine.status(loop) == "suspended" then
 			task.cancel(loop)
 		end
