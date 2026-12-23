@@ -278,6 +278,7 @@ function SpellFxWorld.new(s: any): any
 	load("src/client/SpellFx.luau", "SpellFx")
 	load("src/client/UnderwaterState.luau", "UnderwaterState")
 	load("src/client/ScreenFx.luau", "ScreenFx")
+	load("src/client/SpellFxKit.luau", "SpellFxKit")
 	load("src/client/SpellFxEmber.luau", "SpellFxEmber")
 	load("src/client/SpellFxSpells.luau", "SpellFxSpells")
 	world.Core = world.modules.SpellFxCore

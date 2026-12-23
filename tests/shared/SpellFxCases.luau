@@ -589,7 +589,11 @@ add("source: SpellFxCore owns the folder, the registry and the ONE frame connect
 end)
 
 add("source: SpellFx and SpellFxSpells own no connection, no folder and create no instance", function(s)
-	for _, path in ipairs({ "src/client/SpellFx.luau", "src/client/SpellFxSpells.luau" }) do
+	for _, path in ipairs({
+		"src/client/SpellFx.luau",
+		"src/client/SpellFxSpells.luau",
+		"src/client/SpellFxKit.luau",
+	}) do
 		local raw = s.read(path)
 		local code = strip(raw)
 		expect(string.find(raw, "--!strict", 1, true) == 1, path .. " is strict")
@@ -604,7 +608,11 @@ add("source: SpellFx and SpellFxSpells own no connection, no folder and create n
 		expect(string.find(code, "task.", 1, true) == nil, path .. " has no tasks or threads")
 		expect(string.find(code, "while ", 1, true) == nil, path .. " has no polling loops")
 		expect(string.find(code, "SpellFxCore", 1, true) ~= nil, path .. " uses the shared core")
-		expect(string.find(code, "stopAll", 1, true) ~= nil, path .. " has stopAll")
+		-- The kit only holds helpers: it has no effect of its own to stop.
+		expect(
+			path == "src/client/SpellFxKit.luau" or string.find(code, "stopAll", 1, true) ~= nil,
+			path .. " has stopAll"
+		)
 		expect(
 			string.find(code, "RenderStepped", 1, true) == nil and string.find(code, "Tween", 1, true) == nil,
 			path .. " has no render step and no tweens"
@@ -620,6 +628,13 @@ add("source: SpellFx and SpellFxSpells own no connection, no folder and create n
 		"spells never call the public SpellFx.play functions"
 	)
 	expect(string.find(spells, "playSpell", 1, true) ~= nil, "playSpell exists")
+	local kit = strip(s.read("src/client/SpellFxKit.luau"))
+	for _, name in ipairs({ "SpellFxSpells", "SpellFxEmber", "SpellFx" }) do
+		expect(
+			string.find(kit, 'WaitForChild("' .. name .. '")', 1, true) == nil,
+			"Kit requires neither Spells, Ember nor SpellFx: " .. name
+		)
+	end
 end)
 
 add("source: rings are flat beams and every new part lives in the effect's container", function(s)
@@ -645,6 +660,7 @@ add("source: nothing is created or started when a spell module is required", fun
 		{ "src/client/SpellFxCore.luau", "Core" },
 		{ "src/client/SpellFx.luau", "SpellFx" },
 		{ "src/client/SpellFxSpells.luau", "SpellFxSpells" },
+		{ "src/client/SpellFxKit.luau", "Kit" },
 	}) do
 		local path, name = entry[1], entry[2]
 		local code = strip(s.read(path))
@@ -688,6 +704,7 @@ add("source: files are registered and the effect set is documented", function(s)
 		"src/client/SpellFx.luau",
 		"src/client/SpellFxCore.luau",
 		"src/client/SpellFxSpells.luau",
+		"src/client/SpellFxKit.luau",
 		"tests/shared/SpellFxCases.luau",
 		"tests/shared/SpellSetCases.luau",
 		"tests/shared/SpellFxWorld.luau",

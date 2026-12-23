@@ -198,6 +198,7 @@ local expected = {
 	"src/client/SpellFx.luau",
 	"src/client/SpellFxCore.luau",
 	"src/client/SpellFxSpells.luau",
+	"src/client/SpellFxKit.luau",
 	"src/client/SpellFxEmber.luau",
 	"src/client/ScreenFx.luau",
 	"src/shared/Eldoria/SpellEmberDefs.luau",
