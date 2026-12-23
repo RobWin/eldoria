@@ -2062,6 +2062,23 @@ for _, case in ipairs(require("./shared/CampDefsCases")) do
 	table.insert(suites, { case = case, subject = campDefsSubject })
 end
 
+-- #131: pure, unwired camp record and the Settlement schema-1 migration.
+local campRecordSubject = {
+	CR = luau.load(
+		fs.readFile("src/server/CampRecord.luau"),
+		{ debugName = "CampRecord", injectGlobals = true }
+	)(),
+	CD = campDefsSubject.CD,
+	DR = definitionRegistry,
+	getItem = catalog.Get,
+	Settlement = settlement,
+	read = fs.readFile,
+	listAll = listAll,
+}
+for _, case in ipairs(require("./shared/CampRecordCases")) do
+	table.insert(suites, { case = case, subject = campRecordSubject })
+end
+
 -- Telemetry adapter (fake AnalyticsService and Enum) and lifecycle root (fake telemetry/players/scheduler).
 local telemetryAdapter = luau.load(fs.readFile("src/server/TelemetryAdapter.luau"), {
 	debugName = "TelemetryAdapter",

@@ -276,6 +276,8 @@ local expected = {
 	"tests/shared/TransactionJournalCases.luau",
 	"src/server/CampDefs.luau",
 	"tests/shared/CampDefsCases.luau",
+	"src/server/CampRecord.luau",
+	"tests/shared/CampRecordCases.luau",
 	"src/server/TelemetryAdapter.luau",
 	"src/server/TelemetryRoot.luau",
 	"src/server/EldoriaTelemetry.server.luau",
