@@ -782,29 +782,73 @@ def b(*names):
 
 
 LEGS = ("Trousers_Upper_Left", "Trousers_Upper_Right")
-BOOTS = ("Boot_Shaft_Left", "Boot_Shaft_Right", "Boot_Foot_Left", "Boot_Foot_Right")
+SHINS = ("Trousers_Shin_Left", "Trousers_Shin_Right")
+FEET = ("Boot_Foot_Left", "Boot_Foot_Right")
+BOOTS = ("Boot_Shaft_Left", "Boot_Shaft_Right", *FEET)
+BOOT_LEFT = ("Trousers_Shin_Left", "Boot_Shaft_Left", "Boot_Foot_Left")  # all a peg-legged man can wear below
+SLEEVES = ("Sleeve_Upper_Left", "Sleeve_Upper_Right")
+TUNIC_SLEEVES = ("TunicSleeve_Left", "TunicSleeve_Right")
+COAT_SLEEVES = ("CoatSleeve_Upper_Left", "CoatSleeve_Upper_Right", "CoatSleeve_Lower_Left",
+                "CoatSleeve_Lower_Right")
+ARM_WRAPS = ("Wraps_Arm_Left", "Wraps_Arm_Right")
+LEG_WRAPS = ("Wraps_Leg_Left", "Wraps_Leg_Right")
+PEG = ("Human_RightLowerLeg_Peg", "Human_RightFoot_Peg")
+STUMP, HOOK = "Human_LeftHand_Stump", "Human_Hook_Left"
+
+
+def recipe(body, head, tone, pieces, swaps=(), hook=False):
+    extra = (["Human_Belly_Shell"] if body == "fat" else []) + ([HOOK] if hook else [])
+    return {"body": body, "head": head, "tone": tone, "swaps": [*swaps, *([STUMP] if hook else [])],
+            "extra": extra, "pieces": b(*pieces)}
+
+
+def belly(*names):
+    return tuple(n + "_Belly" for n in names)
+
+
 SAMPLES = {
-    "fat": {"body": "fat", "head": "stubble", "tone": "fair", "swaps": [], "extra": ["Human_Belly_Shell"],
-            "pieces": b("Shirt_Torn_Belly", "Vest_Patched_Belly", "Trousers_Hips_Belly", "Belt_Leather_Belly",
-                        "Pouch_Left_Belly", "Headscarf", "Sleeve_Upper_Left", "Sleeve_Upper_Right",
-                        "Wraps_Arm_Right", "Trousers_Shin_Left", "Trousers_Shin_Right", *LEGS, *BOOTS)},
-    "strong": {"body": "strong", "head": "broken-nose", "tone": "tan", "swaps": [], "extra": [],
-               "pieces": b("Tunic_Top", "Tunic_Skirt", "Trousers_Hips", "Belt_Rope", "Pouch_Right", "Mohawk",
-                           "ArmBand_Left", "TunicSleeve_Left",
-                           "TunicSleeve_Right", "Wraps_Arm_Left", "Wraps_Arm_Right", "Trousers_Shin_Left",
-                           "Wraps_Leg_Left", "Wraps_Leg_Right", "Boot_Foot_Left", "Boot_Foot_Right",
-                           "Trousers_Shin_Right", *LEGS)},
-    "thin": {"body": "thin", "head": "plain", "tone": "medium", "swaps": [], "extra": [],
-             "pieces": b("Shirt_Torn", "Coat_Upper", "Coat_Flaps", "Trousers_Hips", "Belt_Leather", "Hood_Ragged",
-                         "Face_Mask", "CoatSleeve_Upper_Left", "CoatSleeve_Upper_Right", "CoatSleeve_Lower_Left",
-                         "CoatSleeve_Lower_Right", "Trousers_Shin_Left", "Trousers_Shin_Right", *LEGS, *BOOTS)},
-    "short-peg-hook": {"body": "short", "head": "scar", "tone": "brown",
-                       "swaps": ["Human_RightLowerLeg_Peg", "Human_RightFoot_Peg", "Human_LeftHand_Stump"],
-                       "extra": ["Human_Hook_Left"],
-                       "pieces": b("Shirt_Torn", "Vest_Patched", "Trousers_Hips", "Belt_Rope", "Pouch_Left",
-                                   "Hat_Floppy", "Eyepatch_Left", "Sleeve_Upper_Left", "Sleeve_Upper_Right",
-                                   "Sleeve_Lower_Left", "Trousers_Shin_Left", "Boot_Shaft_Left", "Boot_Foot_Left",
-                                   *LEGS)},
+    "fat-odo": recipe("fat", "stubble", "fair", (
+        *belly("Shirt_Torn", "Vest_Patched", "Trousers_Hips", "Belt_Leather", "Pouch_Left"), "Headscarf",
+        *SLEEVES, "Wraps_Arm_Right", *SHINS, *LEGS, *BOOTS)),
+    "big-bram": recipe("fat", "beard", "tan", (
+        *belly("Tunic_Top", "Tunic_Skirt", "Trousers_Hips", "Belt_Rope", "Pouch_Right"), "Hair_Ponytail",
+        *TUNIC_SLEEVES, "Wraps_Arm_Left", *SHINS, *LEGS, *BOOTS)),
+    "greasy-hamm": recipe("fat", "missing-tooth", "dark", (
+        *belly("Shirt_Torn", "Coat_Upper", "Coat_Flaps", "Trousers_Hips", "Belt_Leather"), "Hair_Messy",
+        "Eyepatch_Left", *COAT_SLEEVES, *LEGS, *BOOT_LEFT), swaps=PEG),
+    "thin-wat": recipe("thin", "plain", "medium", (
+        "Shirt_Torn", "Coat_Upper", "Coat_Flaps", "Trousers_Hips", "Belt_Leather", "Hood_Ragged", "Face_Mask",
+        *COAT_SLEEVES, *SHINS, *LEGS, *BOOTS)),
+    "nib": recipe("thin", "missing-ear", "tan", (
+        "Shirt_Torn", "Trousers_Hips", "Belt_Leather", "Pouch_Left", "ArmBand_Left", *ARM_WRAPS, *LEGS, *SHINS,
+        *LEG_WRAPS)),
+    "bull-garr": recipe("strong", "broken-nose", "tan", (
+        "Tunic_Top", "Tunic_Skirt", "Trousers_Hips", "Belt_Rope", "Pouch_Right", "Mohawk", "ArmBand_Left",
+        *TUNIC_SLEEVES, *ARM_WRAPS, *SHINS, *LEG_WRAPS, *FEET, *LEGS)),
+    "stumpy-jek": recipe("short", "scar", "brown", (
+        "Shirt_Torn", "Vest_Patched", "Trousers_Hips", "Belt_Rope", "Pouch_Left", "Eyepatch_Left",
+        *SLEEVES, "Sleeve_Lower_Left", *LEGS, *BOOT_LEFT), swaps=PEG, hook=True),
+    "old-tam": recipe("short", "beard", "fair", (
+        "Tunic_Top", "Tunic_Skirt", "Trousers_Hips", "Belt_Rope", "Hair_Messy", *SLEEVES, "Sleeve_Lower_Left",
+        *LEGS, *SHINS, *BOOTS)),
+    "long-silas": recipe("tall", "missing-ear", "fair", (
+        "Shirt_Torn", "Vest_Patched", "Trousers_Hips", "Belt_Rope", "Mohawk", *SLEEVES, *ARM_WRAPS, *LEGS,
+        *SHINS, *LEG_WRAPS, *FEET)),
+    "hook-harl": recipe("tall", "stubble", "medium", (
+        "Tunic_Top", "Tunic_Skirt", "Trousers_Hips", "Belt_Rope", "Face_Mask", "Hair_Messy", *TUNIC_SLEEVES,
+        "Wraps_Arm_Right", *LEGS, *SHINS, *BOOTS), hook=True),
+    "rusk": recipe("lean", "beard", "dark", (
+        "Tunic_Top", "Tunic_Skirt", "Trousers_Hips", "Belt_Leather", "Pouch_Left", "Hood_Ragged", *SLEEVES,
+        "Sleeve_Lower_Left", "Wraps_Arm_Right", *LEGS, *SHINS, *BOOTS)),
+    "gallows-finn": recipe("lean", "missing-tooth", "fair", (
+        "Shirt_Torn", "Vest_Patched", "Trousers_Hips", "Belt_Leather", "Pouch_Right", "Hair_Ponytail", *SLEEVES,
+        *ARM_WRAPS, *LEGS, *SHINS, *BOOTS)),
+    "crow-pell": recipe("reference", "broken-nose", "medium", (
+        "Shirt_Torn", "Coat_Upper", "Coat_Flaps", "Trousers_Hips", "Belt_Rope", "Hat_Floppy", *COAT_SLEEVES,
+        *LEGS, *SHINS, *BOOTS)),
+    "peg-orrin": recipe("reference", "stubble", "brown", (
+        "Shirt_Torn", "Vest_Patched", "Trousers_Hips", "Belt_Leather", "Mohawk", "Eyepatch_Left", *SLEEVES,
+        *ARM_WRAPS, *LEGS, "Trousers_Shin_Left", "Wraps_Leg_Left", "Boot_Foot_Left"), swaps=PEG),
 }
 
 
@@ -849,6 +893,29 @@ def build():
     return items, pieces, objs
 
 
+def recipe_errors(pieces):
+    """Recipe rules: every piece worn, belly pieces only on fat bodies, no cloth on swapped parts, no twins."""
+    errors, seen, worn = [], {}, set()
+    for name, s in SAMPLES.items():
+        fat = s["body"] == "fat"
+        if fat != ("Human_Belly_Shell" in s["extra"]):
+            errors.append(f"{name}: belly shell and fat body type must go together")
+        swapped = {n.split("_")[1] for n in s["swaps"]}
+        for piece in s["pieces"]:
+            worn.add(piece)
+            if piece.endswith("_Belly") and not fat:
+                errors.append(f"{name}: {piece} on a body without belly")
+            if fat and piece + "_Belly" in pieces:
+                errors.append(f"{name}: {piece} needs its _Belly variant")
+            if pieces[piece]["host"] in swapped:
+                errors.append(f"{name}: {piece} on a swapped part")
+        key = (s["body"], s["head"], frozenset(s["swaps"]), frozenset(s["extra"] + s["pieces"]))
+        if key in seen:
+            errors.append(f"{name}: same recipe as {seen[key]}")
+        seen[key] = name
+    return errors + [f"unused piece {n}" for n in pieces if n not in worn]
+
+
 def qa(pieces, objs):
     report = {"pieces": {}, "samples": {}, "errors": []}
     bpy.context.view_layer.update()
@@ -861,6 +928,7 @@ def qa(pieces, objs):
         report["samples"][sample] = total
         if total > MAX_BANDIT_TRIS:
             report["errors"].append(f"{sample}: {total} tris > {MAX_BANDIT_TRIS}")
+    report["errors"] += recipe_errors(pieces)
     report["errors"] += [f"absolute path {p}" for p in cc.qa_paths()]
     return report
 
@@ -919,34 +987,69 @@ def render(items, pieces, objs, out_dir, threads):
                           @ Matrix.Rotation(math.radians(25), 4, "Z"))
     shot([sheet], "pieces-", ("front",), (2000, 1500))
 
-    def line(prefix, pose=None):
-        cols = []
-        for i, sample in enumerate(SAMPLES):
+    pitch_x, pitch_z = 1.3, 2.15
+    label_mat = bpy.data.materials.new("PREVIEW | label")
+    label_mat.use_nodes = True
+    nodes = label_mat.node_tree.nodes
+    emission = nodes.new("ShaderNodeEmission")
+    emission.inputs[0].default_value = (0.85, 0.85, 0.82, 1)
+    label_mat.node_tree.links.new(emission.outputs[0], nodes["Material Output"].inputs[0])
+
+    def label(text, x, z):
+        col = bpy.data.collections.new(f"PREVIEW | label {text}")
+        bpy.context.scene.collection.children.link(col)
+        font = bpy.data.curves.new(f"label {text}", "FONT")
+        font.body, font.size, font.align_x = text, 0.13, "CENTER"
+        font.materials.append(label_mat)
+        o = bpy.data.objects.new(f"label {text}", font)
+        col.objects.link(o)
+        o.location = (x, -0.3, z - 0.18)
+        o.rotation_euler = (math.radians(90), 0, 0)
+        return col
+
+    def grid(prefix, cells, ncols, pose=None):
+        """cells: (sample, turn in degrees, label); returns the collections and the bounds of the sheet."""
+        cols, lo, hi = [], Vector((1e9, 1e9, 1e9)), Vector((-1e9, -1e9, -1e9))
+        nrows = math.ceil(len(cells) / ncols)
+        for i, (sample, angle, text) in enumerate(cells):
+            row, column = divmod(i, ncols)
+            in_row = min(ncols, len(cells) - row * ncols)
+            x, z = (column - (in_row - 1) / 2) * pitch_x, (nrows - 1 - row) * pitch_z
             body, swaps, addons, tone = sample_parts(sample)
             parts = hb.assemble(items, body, swaps=swaps, addons=addons, pose=pose)[0]
-            cols.append(hb.add_character(objs, parts, f"{prefix}{sample}", x=(i - 1.5) * 1.3, tone=tone))
-        return cols
-
-    stand = line("stand-")
-    shot(stand, "samples-", ("front",), (1800, 800))
-    # Turn each figure on the spot instead of the camera, so the four never hide each other.
-    for name, angle in (("samples-three-quarter-", 38), ("samples-rear-", 150)):
-        saved = {o: o.matrix_world.copy() for c in stand for o in c.objects}
-        for i, c in enumerate(stand):
-            pivot = Matrix.Translation(((i - 1.5) * 1.3, 0, 0))
+            col = hb.add_character(objs, parts, f"{prefix}{i} {sample}", x=x, tone=tone)
+            pivot = Matrix.Translation((x, 0, 0))
             turn = pivot @ Matrix.Rotation(math.radians(angle), 4, "Z") @ pivot.inverted()
-            for o in c.objects:
-                o.matrix_world = turn @ saved[o]
-        shot(stand, name, ("front",), (1800, 800))
-        for o, m in saved.items():
-            o.matrix_world = m
-    bent = line("bent-", pose=orc.BENT_POSE)
-    for i, c in enumerate(bent):
-        pivot = Matrix.Translation(((i - 1.5) * 1.3, 0, 0))
-        turn = pivot @ Matrix.Rotation(math.radians(38), 4, "Z") @ pivot.inverted()
-        for o in c.objects:
-            o.matrix_world = turn @ o.matrix_world
-    shot(bent, "samples-bent-", ("front",), (1800, 800))
+            for o in col.objects:  # turn on the spot, not the camera, so figures never hide each other
+                o.matrix_world = Matrix.Translation((0, 0, z)) @ turn @ o.matrix_world
+            cols += [col, label(text, x, z)]
+        orc.set_visible({c.name for c in cols})
+        bpy.context.view_layer.update()
+        for col in cols[::2]:
+            a, b_ = orc.world_bounds(col)
+            for k in range(3):
+                lo[k], hi[k] = min(lo[k], a[k]), max(hi[k], b_[k])
+        lo.z -= 0.25  # room for the lowest labels
+        lo.x, hi.x = lo.x - 0.4, hi.x + 0.4  # and for labels wider than a side view
+        return cols, lo, hi
+
+    def sheet_shot(prefix, cells, ncols, width, pose=None):
+        cols, lo, hi = grid(prefix, cells, ncols, pose)
+        height = round(width * (hi.z - lo.z) / (hi.x - lo.x))
+        orc.set_visible({c.name for c in cols})
+        files.extend(cc.render_views(out, prefix, lo, hi, views=("front",), resolution=(width, height),
+                                     threads=threads, samples=24, margin=1.05))
+
+    def title(sample):
+        return f"{sample.replace('-', ' ').title()} ({SAMPLES[sample]['body']})"
+
+    per_row = math.ceil(len(SAMPLES) / math.ceil(len(SAMPLES) / 6))
+    for prefix, angle in (("samples-", 0), ("samples-side-", 90), ("samples-rear-", 180),
+                          ("samples-three-quarter-", 38)):
+        sheet_shot(prefix, [(s, angle, title(s)) for s in SAMPLES], per_row, 2000)
+    sheet_shot("samples-bent-", [(s, 38, title(s)) for s in SAMPLES], per_row, 2000, pose=orc.BENT_POSE)
+    fats = [s for s in SAMPLES if SAMPLES[s]["body"] == "fat"]
+    sheet_shot("fat-", [(s, angle, title(s)) for angle in (0, 38, 90) for s in fats], len(fats), 1400)
     return files
 
 

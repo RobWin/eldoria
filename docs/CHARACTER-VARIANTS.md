@@ -33,12 +33,17 @@ Enemy mapping the owner described (design intent, not implemented):
 | Item | State |
 |---|---|
 | Human R15 body (preview draft; adoption still gated by CHARACTER-PIPELINE decision 2) | in progress |
-| Body shapes: thin, lean, strong, fat; short and tall | in progress |
-| Injuries: peg leg, hook hand, eyepatch, missing ear, scars, broken nose, missing tooth | in progress |
-| Faces, hair, beards, headwear | in progress |
-| Ragged clothes (bandit look) | in progress |
-| At least 12 assembled bandits with line-up render | in progress |
+| Body shapes: thin, lean, strong, fat; short and tall | built |
+| Injuries: peg leg, hook hand, eyepatch, missing ear, scars, broken nose, missing tooth | built |
+| Faces, hair, beards, headwear | built |
+| Ragged clothes (bandit look) | built |
+| At least 12 assembled bandits with line-up render | built |
 | Other human enemies (guards, soldiers, mercenaries; armour from the kits) | planned |
+
+Bandits: 14 recipes in `tools/gen/characters/human_bandit.py`, renders in
+`assets/previews/characters-human-bandits-v1/`. "built" means draft art, Blender renders looked at by the
+authoring session only (no independent review); not wired into the game, not uploaded, not studio verified.
+The human body underneath is a preview draft.
 
 ## Orcs — second session
 

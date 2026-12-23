@@ -1046,7 +1046,7 @@
     }
   ],
   "samples": {
-    "fat": {
+    "fat-odo": {
       "bodyType": "fat",
       "head": "Human_Head_Stubble",
       "skinTone": "fair",
@@ -1073,35 +1073,63 @@
       ],
       "triangles": 19048
     },
-    "strong": {
-      "bodyType": "strong",
-      "head": "Human_Head_BrokenNose",
+    "big-bram": {
+      "bodyType": "fat",
+      "head": "Human_Head_Beard",
       "skinTone": "tan",
       "swaps": [],
       "addons": [
-        "Bandit_Tunic_Top",
-        "Bandit_Tunic_Skirt",
-        "Bandit_Trousers_Hips",
-        "Bandit_Belt_Rope",
-        "Bandit_Pouch_Right",
-        "Bandit_Mohawk",
-        "Bandit_ArmBand_Left",
+        "Human_Belly_Shell",
+        "Bandit_Tunic_Top_Belly",
+        "Bandit_Tunic_Skirt_Belly",
+        "Bandit_Trousers_Hips_Belly",
+        "Bandit_Belt_Rope_Belly",
+        "Bandit_Pouch_Right_Belly",
+        "Bandit_Hair_Ponytail",
         "Bandit_TunicSleeve_Left",
         "Bandit_TunicSleeve_Right",
         "Bandit_Wraps_Arm_Left",
-        "Bandit_Wraps_Arm_Right",
         "Bandit_Trousers_Shin_Left",
-        "Bandit_Wraps_Leg_Left",
-        "Bandit_Wraps_Leg_Right",
-        "Bandit_Boot_Foot_Left",
-        "Bandit_Boot_Foot_Right",
         "Bandit_Trousers_Shin_Right",
         "Bandit_Trousers_Upper_Left",
-        "Bandit_Trousers_Upper_Right"
+        "Bandit_Trousers_Upper_Right",
+        "Bandit_Boot_Shaft_Left",
+        "Bandit_Boot_Shaft_Right",
+        "Bandit_Boot_Foot_Left",
+        "Bandit_Boot_Foot_Right"
       ],
-      "triangles": 18876
+      "triangles": 19302
     },
-    "thin": {
+    "greasy-hamm": {
+      "bodyType": "fat",
+      "head": "Human_Head_MissingTooth",
+      "skinTone": "dark",
+      "swaps": [
+        "Human_RightLowerLeg_Peg",
+        "Human_RightFoot_Peg"
+      ],
+      "addons": [
+        "Human_Belly_Shell",
+        "Bandit_Shirt_Torn_Belly",
+        "Bandit_Coat_Upper_Belly",
+        "Bandit_Coat_Flaps_Belly",
+        "Bandit_Trousers_Hips_Belly",
+        "Bandit_Belt_Leather_Belly",
+        "Bandit_Hair_Messy",
+        "Bandit_Eyepatch_Left",
+        "Bandit_CoatSleeve_Upper_Left",
+        "Bandit_CoatSleeve_Upper_Right",
+        "Bandit_CoatSleeve_Lower_Left",
+        "Bandit_CoatSleeve_Lower_Right",
+        "Bandit_Trousers_Upper_Left",
+        "Bandit_Trousers_Upper_Right",
+        "Bandit_Trousers_Shin_Left",
+        "Bandit_Boot_Shaft_Left",
+        "Bandit_Boot_Foot_Left"
+      ],
+      "triangles": 19428
+    },
+    "thin-wat": {
       "bodyType": "thin",
       "head": "Human_Head",
       "skinTone": "medium",
@@ -1129,7 +1157,57 @@
       ],
       "triangles": 19656
     },
-    "short-peg-hook": {
+    "nib": {
+      "bodyType": "thin",
+      "head": "Human_Head_MissingEar",
+      "skinTone": "tan",
+      "swaps": [],
+      "addons": [
+        "Bandit_Shirt_Torn",
+        "Bandit_Trousers_Hips",
+        "Bandit_Belt_Leather",
+        "Bandit_Pouch_Left",
+        "Bandit_ArmBand_Left",
+        "Bandit_Wraps_Arm_Left",
+        "Bandit_Wraps_Arm_Right",
+        "Bandit_Trousers_Upper_Left",
+        "Bandit_Trousers_Upper_Right",
+        "Bandit_Trousers_Shin_Left",
+        "Bandit_Trousers_Shin_Right",
+        "Bandit_Wraps_Leg_Left",
+        "Bandit_Wraps_Leg_Right"
+      ],
+      "triangles": 16200
+    },
+    "bull-garr": {
+      "bodyType": "strong",
+      "head": "Human_Head_BrokenNose",
+      "skinTone": "tan",
+      "swaps": [],
+      "addons": [
+        "Bandit_Tunic_Top",
+        "Bandit_Tunic_Skirt",
+        "Bandit_Trousers_Hips",
+        "Bandit_Belt_Rope",
+        "Bandit_Pouch_Right",
+        "Bandit_Mohawk",
+        "Bandit_ArmBand_Left",
+        "Bandit_TunicSleeve_Left",
+        "Bandit_TunicSleeve_Right",
+        "Bandit_Wraps_Arm_Left",
+        "Bandit_Wraps_Arm_Right",
+        "Bandit_Trousers_Shin_Left",
+        "Bandit_Trousers_Shin_Right",
+        "Bandit_Wraps_Leg_Left",
+        "Bandit_Wraps_Leg_Right",
+        "Bandit_Boot_Foot_Left",
+        "Bandit_Boot_Foot_Right",
+        "Bandit_Trousers_Upper_Left",
+        "Bandit_Trousers_Upper_Right"
+      ],
+      "triangles": 18876
+    },
+    "stumpy-jek": {
       "bodyType": "short",
       "head": "Human_Head_Scar",
       "skinTone": "brown",
@@ -1145,18 +1223,205 @@
         "Bandit_Trousers_Hips",
         "Bandit_Belt_Rope",
         "Bandit_Pouch_Left",
-        "Bandit_Hat_Floppy",
         "Bandit_Eyepatch_Left",
         "Bandit_Sleeve_Upper_Left",
         "Bandit_Sleeve_Upper_Right",
         "Bandit_Sleeve_Lower_Left",
+        "Bandit_Trousers_Upper_Left",
+        "Bandit_Trousers_Upper_Right",
         "Bandit_Trousers_Shin_Left",
         "Bandit_Boot_Shaft_Left",
-        "Bandit_Boot_Foot_Left",
-        "Bandit_Trousers_Upper_Left",
-        "Bandit_Trousers_Upper_Right"
+        "Bandit_Boot_Foot_Left"
       ],
-      "triangles": 18222
+      "triangles": 17194
+    },
+    "old-tam": {
+      "bodyType": "short",
+      "head": "Human_Head_Beard",
+      "skinTone": "fair",
+      "swaps": [],
+      "addons": [
+        "Bandit_Tunic_Top",
+        "Bandit_Tunic_Skirt",
+        "Bandit_Trousers_Hips",
+        "Bandit_Belt_Rope",
+        "Bandit_Hair_Messy",
+        "Bandit_Sleeve_Upper_Left",
+        "Bandit_Sleeve_Upper_Right",
+        "Bandit_Sleeve_Lower_Left",
+        "Bandit_Trousers_Upper_Left",
+        "Bandit_Trousers_Upper_Right",
+        "Bandit_Trousers_Shin_Left",
+        "Bandit_Trousers_Shin_Right",
+        "Bandit_Boot_Shaft_Left",
+        "Bandit_Boot_Shaft_Right",
+        "Bandit_Boot_Foot_Left",
+        "Bandit_Boot_Foot_Right"
+      ],
+      "triangles": 18588
+    },
+    "long-silas": {
+      "bodyType": "tall",
+      "head": "Human_Head_MissingEar",
+      "skinTone": "fair",
+      "swaps": [],
+      "addons": [
+        "Bandit_Shirt_Torn",
+        "Bandit_Vest_Patched",
+        "Bandit_Trousers_Hips",
+        "Bandit_Belt_Rope",
+        "Bandit_Mohawk",
+        "Bandit_Sleeve_Upper_Left",
+        "Bandit_Sleeve_Upper_Right",
+        "Bandit_Wraps_Arm_Left",
+        "Bandit_Wraps_Arm_Right",
+        "Bandit_Trousers_Upper_Left",
+        "Bandit_Trousers_Upper_Right",
+        "Bandit_Trousers_Shin_Left",
+        "Bandit_Trousers_Shin_Right",
+        "Bandit_Wraps_Leg_Left",
+        "Bandit_Wraps_Leg_Right",
+        "Bandit_Boot_Foot_Left",
+        "Bandit_Boot_Foot_Right"
+      ],
+      "triangles": 18856
+    },
+    "hook-harl": {
+      "bodyType": "tall",
+      "head": "Human_Head_Stubble",
+      "skinTone": "medium",
+      "swaps": [
+        "Human_LeftHand_Stump"
+      ],
+      "addons": [
+        "Human_Hook_Left",
+        "Bandit_Tunic_Top",
+        "Bandit_Tunic_Skirt",
+        "Bandit_Trousers_Hips",
+        "Bandit_Belt_Rope",
+        "Bandit_Face_Mask",
+        "Bandit_Hair_Messy",
+        "Bandit_TunicSleeve_Left",
+        "Bandit_TunicSleeve_Right",
+        "Bandit_Wraps_Arm_Right",
+        "Bandit_Trousers_Upper_Left",
+        "Bandit_Trousers_Upper_Right",
+        "Bandit_Trousers_Shin_Left",
+        "Bandit_Trousers_Shin_Right",
+        "Bandit_Boot_Shaft_Left",
+        "Bandit_Boot_Shaft_Right",
+        "Bandit_Boot_Foot_Left",
+        "Bandit_Boot_Foot_Right"
+      ],
+      "triangles": 18666
+    },
+    "rusk": {
+      "bodyType": "lean",
+      "head": "Human_Head_Beard",
+      "skinTone": "dark",
+      "swaps": [],
+      "addons": [
+        "Bandit_Tunic_Top",
+        "Bandit_Tunic_Skirt",
+        "Bandit_Trousers_Hips",
+        "Bandit_Belt_Leather",
+        "Bandit_Pouch_Left",
+        "Bandit_Hood_Ragged",
+        "Bandit_Sleeve_Upper_Left",
+        "Bandit_Sleeve_Upper_Right",
+        "Bandit_Sleeve_Lower_Left",
+        "Bandit_Wraps_Arm_Right",
+        "Bandit_Trousers_Upper_Left",
+        "Bandit_Trousers_Upper_Right",
+        "Bandit_Trousers_Shin_Left",
+        "Bandit_Trousers_Shin_Right",
+        "Bandit_Boot_Shaft_Left",
+        "Bandit_Boot_Shaft_Right",
+        "Bandit_Boot_Foot_Left",
+        "Bandit_Boot_Foot_Right"
+      ],
+      "triangles": 18594
+    },
+    "gallows-finn": {
+      "bodyType": "lean",
+      "head": "Human_Head_MissingTooth",
+      "skinTone": "fair",
+      "swaps": [],
+      "addons": [
+        "Bandit_Shirt_Torn",
+        "Bandit_Vest_Patched",
+        "Bandit_Trousers_Hips",
+        "Bandit_Belt_Leather",
+        "Bandit_Pouch_Right",
+        "Bandit_Hair_Ponytail",
+        "Bandit_Sleeve_Upper_Left",
+        "Bandit_Sleeve_Upper_Right",
+        "Bandit_Wraps_Arm_Left",
+        "Bandit_Wraps_Arm_Right",
+        "Bandit_Trousers_Upper_Left",
+        "Bandit_Trousers_Upper_Right",
+        "Bandit_Trousers_Shin_Left",
+        "Bandit_Trousers_Shin_Right",
+        "Bandit_Boot_Shaft_Left",
+        "Bandit_Boot_Shaft_Right",
+        "Bandit_Boot_Foot_Left",
+        "Bandit_Boot_Foot_Right"
+      ],
+      "triangles": 19260
+    },
+    "crow-pell": {
+      "bodyType": "reference",
+      "head": "Human_Head_BrokenNose",
+      "skinTone": "medium",
+      "swaps": [],
+      "addons": [
+        "Bandit_Shirt_Torn",
+        "Bandit_Coat_Upper",
+        "Bandit_Coat_Flaps",
+        "Bandit_Trousers_Hips",
+        "Bandit_Belt_Rope",
+        "Bandit_Hat_Floppy",
+        "Bandit_CoatSleeve_Upper_Left",
+        "Bandit_CoatSleeve_Upper_Right",
+        "Bandit_CoatSleeve_Lower_Left",
+        "Bandit_CoatSleeve_Lower_Right",
+        "Bandit_Trousers_Upper_Left",
+        "Bandit_Trousers_Upper_Right",
+        "Bandit_Trousers_Shin_Left",
+        "Bandit_Trousers_Shin_Right",
+        "Bandit_Boot_Shaft_Left",
+        "Bandit_Boot_Shaft_Right",
+        "Bandit_Boot_Foot_Left",
+        "Bandit_Boot_Foot_Right"
+      ],
+      "triangles": 19812
+    },
+    "peg-orrin": {
+      "bodyType": "reference",
+      "head": "Human_Head_Stubble",
+      "skinTone": "brown",
+      "swaps": [
+        "Human_RightLowerLeg_Peg",
+        "Human_RightFoot_Peg"
+      ],
+      "addons": [
+        "Bandit_Shirt_Torn",
+        "Bandit_Vest_Patched",
+        "Bandit_Trousers_Hips",
+        "Bandit_Belt_Leather",
+        "Bandit_Mohawk",
+        "Bandit_Eyepatch_Left",
+        "Bandit_Sleeve_Upper_Left",
+        "Bandit_Sleeve_Upper_Right",
+        "Bandit_Wraps_Arm_Left",
+        "Bandit_Wraps_Arm_Right",
+        "Bandit_Trousers_Upper_Left",
+        "Bandit_Trousers_Upper_Right",
+        "Bandit_Trousers_Shin_Left",
+        "Bandit_Wraps_Leg_Left",
+        "Bandit_Boot_Foot_Left"
+      ],
+      "triangles": 17892
     }
   },
   "unverified": [
