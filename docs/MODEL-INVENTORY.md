@@ -45,7 +45,7 @@ Source: [src/shared/Eldoria/CreatureFactory.luau](https://github.com/RobWin/eldo
 | IronSword | 22 | 0 | 3 IronOre + 1 Wood |
 | ElderStaff | 26 | 1 | 3 Elderwood + 1 Moonpetal |
 
-Generic fallback creates a primitive Handle and Blade; an approved Tool must provide MeshPart Handle and MeshId. A distinct textured mesh per weapon is not evidenced. Exception (INTERIM): IronSword can show the Blender longsword v3 built at runtime, see [Longsword v3](#longsword-v3-interim-code-mesh) below. ItemData also defines 18 materials (Wood, Stone, IronOre, Herb, WolfPelt, GoblinTrinket, Elderwood, Moonpetal, Glowcap, BoarHide, BanditCoin, BoneShard, SpiderSilk, RatTail, SlimeGel, StoneShard, ImpAsh, WyvernScale) and 2 consumables (HealingSalve 50 HP, MoonSalve 100 HP), six recipes total. These are logical definitions, not 26 independently modeled meshes.
+Generic fallback creates a primitive Handle and Blade; an approved Tool must provide MeshPart Handle and MeshId. A distinct textured mesh per weapon is not evidenced. Exception (INTERIM): IronSword can show the Blender longsword v3 built at runtime, see [Longsword v3](#longsword-v3-interim-code-mesh) below; the eight enemy weapon rows with a `meshId` in `WeaponDefs` use their uploaded meshes the same way (not seen in Studio). ItemData also defines 18 materials (Wood, Stone, IronOre, Herb, WolfPelt, GoblinTrinket, Elderwood, Moonpetal, Glowcap, BoarHide, BanditCoin, BoneShard, SpiderSilk, RatTail, SlimeGel, StoneShard, ImpAsh, WyvernScale) and 2 consumables (HealingSalve 50 HP, MoonSalve 100 HP), six recipes total. These are logical definitions, not 26 independently modeled meshes.
 
 ## World and props
 
