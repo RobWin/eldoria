@@ -53,7 +53,7 @@ def main():
     items, _pieces, objs = bandit.build()
     for name, item in items.items():  # body parts no bandit wears
         if name not in objs:
-            objs[name] = bpy.data.objects.new(name, orc.make_mesh(name, item["geo"]))
+            objs[name] = bpy.data.objects.new(name, hb.make_mesh(name, item))
     orcs = orc_geos()
     orc_meshes = {part: orc.make_mesh(orc.PREFIX + part, g) for part, g in orcs.items()}
     serial = [0]

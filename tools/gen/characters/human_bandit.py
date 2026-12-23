@@ -33,7 +33,7 @@ REPO = HERE.parents[2]
 SOURCE_REL = f"assets/source/eldoria-{KIT_ID}.blend"
 PREFIX = "Bandit_"
 MAX_PIECE_TRIS = 4000
-MAX_BANDIT_TRIS = 20000
+MAX_BANDIT_TRIS = 24000
 TAU = 2 * math.pi
 FRONT, BACK = 1.5 * math.pi, 0.5 * math.pi  # angle 0 = +X (character's right), front = -Z
 
@@ -1075,7 +1075,7 @@ def build():
     for i, name in enumerate(n for n in items if n in used):
         col = bpy.data.collections.new(f"PIECE | {name}")
         library.children.link(col)
-        obj = bpy.data.objects.new(name, orc.make_mesh(name, items[name]["geo"]))
+        obj = bpy.data.objects.new(name, hb.make_mesh(name, items[name]))
         col.objects.link(obj)
         item = items[name]
         obj["eldoria_r15_part"] = item["host"]

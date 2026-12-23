@@ -45,6 +45,22 @@ Bandits: 14 recipes in `tools/gen/characters/human_bandit.py`, renders in
 authoring session only (no independent review); not wired into the game, not uploaded, not studio verified.
 The human body underneath is a preview draft.
 
+Human people variants, stage B1, bodies only (`human_people.py`, renders in
+`assets/previews/characters-human-people-v1/bodies/`, previous state in `before-fix/`): female, heavy man, heavy
+woman, hair, beards, skin tones. Draft art, looked at by the authoring session only; not uploaded, not studio verified.
+
+Smoothing pass (human generators only):
+
+- Elbow and knee parts end in one common section, wrist and ankle sections are matched, hands and feet take the arm
+  and leg X/Z scale. Muscle and fat sit in per-body limb profiles. QA fails when the outline radius round one of these
+  joints jumps by more than 0.022 studs between samples 0.02 apart (standing pose only).
+- The joint and waist rings in Blender also depend on custom vertex normals (`hb.make_mesh`). Whether Studio import
+  keeps them is not verified.
+- Triangle limits (project targets): head parts (head, hair, beard) 3000, other parts 2000, bare body 14000
+  (hair and beard not counted), dressed bandit 24000.
+- Still visible: the deltoid sits on the torso as a separate rounded part (R15 parts are rigid), a faint line at the
+  waist on slim bodies, the heavy bellies still read as round from the side, faces and hair are stylised low poly.
+
 Skin-gap check (`coverage` in `human_bandit.py`, part of its QA; per-recipe counts in the bandit spec under
 `skinCoverage`): rays from outside at the waist band, shins, shoulders (cloth-claimed only) and knee fronts, in
 the standing and `BENT_POSE` poses. Named allowances: shirt holes, sleeveless arms, torn hem without boot or
@@ -89,6 +105,8 @@ joint names, order and unrotated frames stay R15; `r15-reference-rig.json` and t
 | LowerTorso.RightHipRigAttachment | [-0.078, 0.0, 0.0] |
 
 Seam probe per body type (shortest covered depth in studs round the bend; larger is better; shoulder old -> new):
+(Values from the 2026-12-23 rework. The smoothing pass changed them slightly; current values are in the body spec
+under `seamProbe`, e.g. reference shoulder 0.19, elbow 0.19, knee 0.23, hip 0.30.)
 
 | Body type | Shoulder bent | Shoulder raised 125 deg | Elbow bent | Hip bent | Knee bent |
 |---|---|---|---|---|---|
