@@ -1,26 +1,28 @@
 --[[
-	Eldoria - spear throw client (input intent and a dot only, docs/RANGED-ANIMATION.md section 13).
+	Eldoria - spear throw client (input intent, a dot and the flying spears, docs/RANGED-ANIMATION.md sections 13, 14).
 	Key X with a one-handed spear in the hand sends SpearThrow(point): the world point under the screen centre. The server
 	(vendor systems/Combat.luau) decides everything else, also whether the spear leaves the inventory.
 
-	INERT without the remote: SpearThrow exists only where the bow is enabled (Studio test runs). Until it is there this
-	script only listens for new children and loads nothing.
+	Spears in flight (SpearShot, throws of all nearby players and the own ones) are drawn by SpearFlightView; this script
+	only connects it, plays the hit sound where one lands and clears the view when the own character goes away.
+
+	INERT without the remotes: SpearThrow and SpearShot exist only where the bow is enabled (Studio test runs). Until
+	both are there this script only listens for new children and loads nothing.
 
 	Nothing is sent while a text box has the focus, with a free cursor (the rule of EldoriaMovement: Alt, a tagged panel,
-	no mouse) and while EldoriaBlocking or EldoriaActionLockUntil refuse attacks. No throw animation and no flying spear
-	yet. Runtime behaviour is UNVERIFIED in Studio.
+	no mouse) and while EldoriaBlocking or EldoriaActionLockUntil refuse attacks. No throw animation yet.
+	Runtime behaviour is UNVERIFIED in Studio.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local REMOTES_FOLDER = "SurvivorCoreRemotes"
-local REMOTE = "SpearThrow"
 local THROW_KEY = Enum.KeyCode.X
 local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil"
 local BLOCKING_ATTRIBUTE = "EldoriaBlocking"
 local CURSOR_TAG = "EldoriaCursorPanel"
 
-local function start(throwRemote)
+local function start(throwRemote, shotRemote)
 	local CollectionService = game:GetService("CollectionService")
 	local Players = game:GetService("Players")
 	local UserInputService = game:GetService("UserInputService")
@@ -31,6 +33,8 @@ local function start(throwRemote)
 	local ItemData = require(Eldoria:WaitForChild("ItemData"))
 	local MouseAim = require(Eldoria:WaitForChild("MouseAim"))
 	local SpearThrow = require(Eldoria:WaitForChild("SpearThrow"))
+	local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
+	local SpearFlightView = require(script.Parent:WaitForChild("SpearFlightView"))
 
 	local player = Players.LocalPlayer
 
@@ -45,6 +49,11 @@ local function start(throwRemote)
 		local itemId = tool and tool:GetAttribute("_ItemId")
 		return if itemId and SpearThrow.canThrow(ItemData.Get(itemId)) then character else nil
 	end
+
+	local flights = SpearFlightView.start(function(impact)
+		SoundHub.play("arrowHit", impact)
+	end)
+	shotRemote.OnClientEvent:Connect(flights.show)
 
 	-- ========================= Dot =========================
 
@@ -94,6 +103,7 @@ local function start(throwRemote)
 	end
 	player.CharacterAdded:Connect(onCharacter)
 	player.CharacterRemoving:Connect(function()
+		flights.clear()
 		onCharacter(nil)
 		gui.Enabled = false -- the leaving character may still be player.Character
 	end)
@@ -162,21 +172,24 @@ local function start(throwRemote)
 	end)
 end
 
--- ========================= Waiting for the remote (never yields) =========================
+-- ========================= Waiting for the remotes (never yields) =========================
 
 local function watchFolder(folder)
-	local remote = folder:FindFirstChild(REMOTE)
-	if remote then
-		start(remote)
-		return
-	end
-	local connection
-	connection = folder.ChildAdded:Connect(function(child)
-		if child.Name == REMOTE then
-			connection:Disconnect()
-			start(child)
+	local connection = nil
+	local started = false
+	local function check()
+		local throw = folder:FindFirstChild("SpearThrow")
+		local shot = folder:FindFirstChild("SpearShot")
+		if throw and shot and not started then
+			started = true
+			if connection then
+				connection:Disconnect()
+			end
+			start(throw, shot)
 		end
-	end)
+	end
+	connection = folder.ChildAdded:Connect(check)
+	check()
 end
 
 local folder = ReplicatedStorage:FindFirstChild(REMOTES_FOLDER)
