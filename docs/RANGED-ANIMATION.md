@@ -356,7 +356,7 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** The client t
   the samples have the `MeleePoseDriver` format. The draw time is floored at 0.05 s (also for NaN, infinite, 0 and negative
   values). The hold is clamped at the last draw key. `from` is `RangedPose.snapshot` of the pose shown when the state
   began: the recoil turns on top of it (so an early release is allowed and does not jump to the full draw), a cancel fades it out in
-  0.2 s. Release marker at 0, End at 0.25 s. The crossbow answers `supported = false`.
+  0.2 s. Release marker at 0, End at 0.25 s. The crossbow has its own sequence (#184 T10, see Crossbow pose below); any other type answers `supported = false`.
 - **Shared maths**: sampling and easing moved from `MeleePoseDriver` to `PoseSample`; both drivers use it. The melee case
   files are unchanged and pass.
 - **Pop guard**: the melee guard is a test (`MeleeDriverCases`), not part of `MeleePoseData.validate`.
@@ -365,13 +365,23 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** The client t
   frame, and 18.3 at a 1 s draw.
 - **Body clearance** (approximate R15 boxes, frozen in `WeaponGripCases`): the string hand touches the body at most 0.013
   studs deep. The string forearm (0.7 of the blocky width) overlaps the chest by up to 0.21, the bow forearm by up to 0.087.
+- **Crossbow pose** (#184 T10; pose data only, no timing or server change; offline FK on the approximate R15 rig, **not seen in
+  Studio**): `RangedPoseData.sequences.crossbow` has three draw keys (neutral, a lift at 0.5, the aim hold at 1) and a 0.25 s
+  recoil. The torso turns 64 degrees right, the right fist holds the stock grip (`gripPosZ` 1, untouched) and the left fingers
+  sit on the fore-end (handle z about -0.45). Aim off the straight-ahead line at the hold: 2.0 degrees, upright 1.4. The butt is
+  only 0.4 behind the fist, so it is **not shouldered**: the FK case measures it 1.05 studs from the shoulder joint and 0.45
+  off the chest, in front of the chest. The stock stays at least 0.1 from head and chest. Clearance minima (frozen, tolerance
+  0.02): hands -0.02 and -0.026 (touch), left forearm -0.044, right forearm -0.111 (box overlap, inner side). Pop guard
+  unchanged at the 0.05 s floor: both draw segments are 0.5 of the draw, so no field moves more than 60 degrees per frame
+  (an 80 degree raise needs at least 0.45). Grip, ammunition and the 2 s draw time are the item's own. Tests: 3 cases in
+  `WeaponGripCases` (crossbow), 1 pop-guard case in `RangedPoseCases`, the crossbow client case in `BowClientCases`.
 
 Tests: `tests/shared/RangedPoseCases.luau` (15), `tests/shared/RangedWeaponPartsCases.luau` (7, one runs the real server builder on
 Lune instances) and 4 new cases in `tests/shared/WeaponGripCases.luau`.
 
 **Not verified**: the look of the prototypes and of every pose; the grip on a real R15 hand; the bow wrist, which the data
 bends 60 degrees sideways at full draw; the forearm overlap above; the bow over the Animator pose while walking (the
-snapshot assumes the neutral hold); welds in the real engine. The crossbow has no pose. Without a request id a client cannot
+snapshot assumes the neutral hold); welds in the real engine. The crossbow pose is offline FK only and was not seen in Studio. Without a request id a client cannot
 tell the answer to an earlier press from the answer to the current one, and a `cancelled` for the previous shot also drops
 a new pending press (the draw is then not shown; the server state is unaffected).
 
@@ -422,7 +432,7 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** SC-03 stays 
   `GetServerTimeNow()` minus the attribute, faded in over 0.05 s. At most 8 at once within 150 studs of the camera
   (`RangedPose.allowsRemote`). Limits: a draw refused by these bounds, or seen before the body has streamed in, is not
   retried until the next draw; the attribute clears alike for a shot and a cancel, so a cancelled draw also shows the recoil.
-- **Crossbow**: input and reticle only, no pose data.
+- **Crossbow**: input, reticle and, since #184 T10, its own pose (offline FK only, not seen in Studio).
 - **Arrow visual: deferred.** No arrow is seen on the string or in flight. `CombatResult` carries the path (`{ ok, hit, path }`), but
   drawing it well needs a moving part, pooling and a look in Studio.
 - **Expedition run**: the test kit is granted in the sandbox only (slice 3b). A bow in an Expedition run needs the separate kit-in-run
