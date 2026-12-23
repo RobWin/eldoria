@@ -479,8 +479,8 @@ local cases: { Case } = {
 				"unlock must use Eldoria notify"
 			)
 
-			-- item:use is emitted only after a successful removal, exactly once (Layer 5B: one shared
-			-- call site for healing and survival items, every effect after it inside the branch).
+			-- item:use is emitted only after a successful removal: once in the food path (every effect after it
+			-- inside the branch) and once when a healing item completes (HealingService).
 			assert(
 				string.find(
 					server,
@@ -493,7 +493,7 @@ local cases: { Case } = {
 				"item:use must follow a successful removal"
 			)
 			local _, uses = string.gsub(server, "SurvivorCorePort%.itemUsed%(", "")
-			assert(uses == 1, "itemUsed must be called exactly once")
+			assert(uses == 2, "itemUsed: the food path and the completed healing item")
 			local usedAt = string.find(port, "function Port.itemUsed(player, itemId)", 1, true)
 			local usedEnd = string.find(port, "\nend\n", usedAt or 1, true)
 			assert(usedAt and usedEnd, "Port.itemUsed missing")
@@ -1786,9 +1786,11 @@ local cases: { Case } = {
 			local _, dodgeProviders = string.gsub(port, "DodgeProvider%)%.set%(", "")
 			assert(dodgeProviders == 1, "exactly one DodgeProvider install")
 			assert(
-				within(body, "Combat.setAttackGate(movement.canAttack)") < start,
+				within(body, "Combat.setAttackGate(function(player, action)") < start,
 				"attack gate before Movement.start"
 			)
+			within(body, "local mayAttack = movement.canAttack(player)")
+			within(body, "healing = itemUse ~= nil and itemUse.isUsing(player),")
 			assert(
 				within(body, 'Combat.cancelDraw(player, "dodged")') < start,
 				"dodge listener before Movement.start"

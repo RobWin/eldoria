@@ -39,7 +39,8 @@
 --   resync(player) -> ()                           push the changed inventory to the client
 --   notify(player, text, color?) -> ()
 --   transit -> Transit instance, realm only
---   grant(player, itemId, count)           realm: loadout from the travelling stash into the backpack
+--   grant(player, itemId, count)           realm: loadout from the travelling stash into the backpack; also the
+--                                          bandages of the run (RealmRation)
 --   order(basket) -> ids                   realm: delivery order of the loadout
 --   importWeapons, exportWeapons, clearWeapons   realm: the weapon records of that stash
 
@@ -50,12 +51,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local Adapter = require(Eldoria:WaitForChild("SurvivorCoreAdapter"))
 local Config = require(Eldoria:WaitForChild("ExpeditionConfig"))
+local HealingUse = require(Eldoria:WaitForChild("HealingUse"))
 local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
 local ExpeditionRun = require(script.Parent.ExpeditionRun)
 local ExpeditionStash = require(script.Parent.ExpeditionStash)
 local RealmEntry = require(script.Parent.RealmEntry)
 local RealmExit = require(script.Parent.RealmExit)
 local RealmLayout = require(script.Parent.RealmLayout)
+local RealmRation = require(script.Parent.RealmRation)
 local RealmReturn = require(script.Parent.RealmReturn)
 local RealmRules = require(script.Parent.RealmRules)
 local RealmWorld = require(script.Parent.RealmWorld)
@@ -245,6 +248,37 @@ function ExpeditionWorld.start(deps: any): Handle
 			tell = deps.notify,
 		})
 	end
+	-- Bandages of a run, after the carried gear so that it counts.
+	local ration: any = if returns
+		then RealmRation.new(HealingUse, {
+			runId = function(player: any): string?
+				local info = controller and controller:info(player)
+				return info and info.runId
+			end,
+			ready = function(player: any): boolean
+				return player:GetAttribute("EldoriaStarterKit") == true and deps.isLoaded(player)
+			end,
+			held = function(player: any): number
+				return deps.projection(player)[HealingUse.RATION_ITEM] or 0
+			end,
+			grant = function(player: any, count: number)
+				local before = deps.projection(player)[HealingUse.RATION_ITEM] or 0
+				deps.grant(player, HealingUse.RATION_ITEM, count)
+				if (deps.projection(player)[HealingUse.RATION_ITEM] or 0) > before then
+					local key = HealingUse.KEY_NAME
+					deps.notify(
+						player,
+						"Bandages packed. Press " .. key .. " to heal; health does not refill by itself.",
+						"green"
+					)
+				end
+			end,
+		})
+		else nil
+	local function supply(player: any)
+		returns.deliver(player)
+		ration.supply(player)
+	end
 	local found = if realm then realmAnchors() else studioAnchors()
 	if returns then
 		deps.transit.setHolder({
@@ -258,6 +292,7 @@ function ExpeditionWorld.start(deps: any): Handle
 				if found == nil then
 					returns.runEnded(player) -- no run is possible here: straight back
 				end
+				ration.supply(player)
 				return ok
 			end,
 		})
@@ -278,7 +313,7 @@ function ExpeditionWorld.start(deps: any): Handle
 				table.insert(
 					connections,
 					player:GetAttributeChangedSignal(attribute):Connect(function()
-						returns.deliver(player)
+						supply(player)
 					end)
 				)
 			end
@@ -383,7 +418,7 @@ function ExpeditionWorld.start(deps: any): Handle
 				end
 				local result = start(player)
 				if returns and result.ok then
-					returns.deliver(player) -- now that the run exists; a later kit or arrival is covered above
+					supply(player) -- now that the run exists; a later kit or arrival is covered above
 				end
 				return result
 			end,
@@ -418,6 +453,7 @@ function ExpeditionWorld.start(deps: any): Handle
 			inert.isLeaving = returns.isReturning
 			inert.onLeave = function(player: any)
 				returns.leave(player)
+				ration.leave(player)
 				exit.leave(player)
 				unwatch(player)
 			end
@@ -500,7 +536,9 @@ function ExpeditionWorld.start(deps: any): Handle
 		stash = stash,
 		config = config,
 		deathDrop = function(projection: any)
-			return Adapter.deathDrop(projection, Adapter.STARTER_TOOLS)
+			local plan = Adapter.deathDrop(projection, Adapter.STARTER_TOOLS)
+			-- The bandages of the run stay in the realm: neither a reason to extract nor something to collect.
+			return if realm then HealingUse.keepRation(plan) else plan
 		end,
 		now = function(): number
 			return workspace:GetServerTimeNow()
@@ -648,6 +686,7 @@ function ExpeditionWorld.start(deps: any): Handle
 		onLeave = function(player: any)
 			if returns then
 				returns.leave(player)
+				ration.leave(player)
 				exit.leave(player)
 			end
 			unwatch(player)

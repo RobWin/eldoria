@@ -106,6 +106,29 @@ In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, 
 | 18 | Take a looted weapon into a run and die. | It is lost; the chest content from before the departure is unchanged. |
 | 19 | Drop a weapon in the hub and take it again. Then go through the gate and find a new one of the same kind in a chest in the realm (the hub has no loot chests). | The retaken one has its old values; the new find has its own. |
 
+### Healing items
+
+Health does not refill by itself in a realm or in the sandbox (the scratch place above); in the hub it still does. Key `G` uses the best fitting healing item: the largest that does not overheal, else the smallest one held. The hint "[G] Heal" stands right of the health bar and counts the cooldown down. To use a particular item, open the inventory grid (`E`) and right-click it, or select it and press "Use" (the same works for food and water).
+
+| Item | Heals | Time | Recipe |
+|---|---|---|---|
+| Bandage | 25 % | 2 s | 1 Glowfern |
+| Healing Salve | 50 % | 3 s | 3 Glowfern |
+| Moon Salve | 100 % | 5 s | 2 Moonpetal, 1 Glowcap |
+
+| # | Step | Expected |
+|---|------|----------|
+| H1 | Enter a realm without bandages. | Three bandages in the backpack once the run has started, and a notice that names `G`. With two you get one, with three or more none. |
+| H2 | Lose some health, wait 30 s without healing. | Health stays where it is. Stamina refills while you stand. |
+| H3 | Press `G`, keep walking, hold Shift. | A bar with the item name and the time left; half walk speed, no sprint. After the time the health rises, one item is gone, "Used Bandage.". Sprint works again with Shift still held. |
+| H4 | Press `G` again at once. | "You can heal again in N s." (10 s after a completed use). |
+| H5 | Start a use and take a hit; attack; roll (`V`); raise the shield. One use each. | "Healing stopped: ..." with the reason, the item is still there, no cooldown. |
+| H6 | Draw a bow, press `G` while drawing, then release the mouse button. | The draw ends without a shot and the use continues. |
+| H7 | Press `G` at full health, and without any healing item. | "You are at full health." and "You carry no healing item." |
+| H8 | Start a use shortly before the extraction completes. | The use stops, the item is not consumed. |
+| H9 | Extract with only the starter kit and up to three bandages, then with five. | "you have nothing to extract yet"; with five, two reach the hub. The first three always stay behind, also when you brought them yourself. |
+| H10 | With the starter kit and up to three bandages, open a ground bag. | "Take all" is enabled. |
+
 ### Only the realm place, opened directly
 
 This works for everything except travel: start, camps, chests, HUD, extraction and the bow test kit. There is no way back; the message says the realm was not reached through the hub and the stash is kept. No race window exists in a realm, so you may have no race and no weapon tools. For fight tests, come through the hub.

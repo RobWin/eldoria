@@ -3,7 +3,7 @@
 	Two small bars (Hunger, Thirst) at the bottom left, just above the Inventory/Crafting buttons.
 	They read the player attributes the server's survival-stat system publishes (names from
 	Adapter.SURVIVAL_STATS; 100 = fed, falling toward 0). A missing or invalid attribute shows an
-	empty grey bar with "--". Hunger and thirst never kill; low values only slow healing. Fires no
+	empty grey bar with "--". Hunger and thirst never kill; low values only slow the regeneration in the hub. Fires no
 	remote. The fill divides by Adapter.SURVIVAL_MAX (via survivalFraction) because the vendor stat
 	system publishes only the value attribute, no max attribute (Layer 5B check); the server
 	registers max = SURVIVAL_MAX. Runtime behaviour and layout are UNVERIFIED in Studio.

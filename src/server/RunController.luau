@@ -48,7 +48,13 @@
 -- }
 
 export type Result = { ok: boolean, code: string? }
-export type Info = { state: string, endsAt: number?, channelEndsAt: number?, abortEndsAt: number? }
+export type Info = {
+	runId: string,
+	state: string,
+	endsAt: number?,
+	channelEndsAt: number?,
+	abortEndsAt: number?,
+}
 export type Controller = {
 	start: (self: Controller, player: any) -> Result,
 	requestExtract: (self: Controller, player: any) -> Result,
@@ -485,6 +491,7 @@ function RunController.new(deps: any): Controller
 			return nil
 		end
 		return {
+			runId = pr.runId,
 			state = pr.run:getState(),
 			endsAt = pr.endsAt,
 			channelEndsAt = pr.channelEndsAt,
