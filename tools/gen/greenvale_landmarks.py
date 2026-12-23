@@ -559,20 +559,26 @@ def _beam(a, name, y0, z0, y1, z1, x, w, mat):
 
 
 def build_abbey_roof():
-    """Roof remnant for the nave: two trusses, purlins and patches of slate. Base z=0 is at 6.4 m nave height; the plates sit on posts above the arcade walls."""
+    """Roof remnant for the nave: two trusses, purlins and patches of slate. Base z=0 is at 6.4 m nave height; the plates sit on broken stone piers above the arcade walls."""
     b = Build("env-greenvale-abbey-roof", "Greenvale Abbey Roof Remnant", max_tris=1500, xy_tol=100.0,
-              props={"eldoria_poi": "Sunken Abbey", "eldoria_origin_note": "ROOT = forward-most lower corner; z = 0 is the foot of the seat posts (6.4 m nave height)"})
+              props={"eldoria_poi": "Sunken Abbey", "eldoria_origin_note": "ROOT = forward-most lower corner; z = 0 is the foot of the clerestory piers (6.4 m nave height)"})
     a = b.a
     oak, tim, moss, slate = G("oak"), G("oak_dark"), G("moss"), S("slate")
     W, RISE, mid = D2, 3.0, D2 / 2
     # The plates sit on the arcade wall centres (nave y = MOD/2 and 2.5 MOD). Intact wall tops vary between
-    # 6.4 and 9.5 m, so the roof stands on posts from z = 0 (= 6.4 m in the nave) that are partly visible (about 1.2-1.5 m) above the walls.
+    # 6.4 and 9.5 m, so the roof stands on broken clerestory piers from z = 0 (= 6.4 m in the nave); where the wall is higher they sit inside it.
+    # Piers are 0.9 m deep, inside the 1.0 m wall (no coplanar faces).
     SEAT, Y0 = 3.2, MOD / 2
     mk = b.new_parts()
     for y in (0.0, W):
         bx(a, f"wall plate {y}", (MOD, 0.4, 0.25), tim, loc=(MOD / 2, y, 0.125))
-        for x in (0.3, MOD - 0.3):
-            bx(a, f"seat post {y} {x}", (0.3, 0.3, SEAT), tim, loc=(x, y, -SEAT / 2 + 0.05))
+        for e, x in enumerate((0.45, MOD - 0.45)):
+            z = -(SEAT - 0.05)
+            for c, (h, w, dx) in enumerate(((1.15, 0.85, 0.0), (0.95, 0.64, 0.07), (1.05, 0.76, -0.04))):
+                wx = x + (dx if e == 0 else -dx)
+                bx(a, f"pier {y} {e} {c}", (w, 0.9, h), S("ruin cracked") if c != 1 else S("mossy stone"),
+                   loc=(wx, y, z + h / 2), bevel=0.03)
+                z += h
     for i, x in enumerate((0.3, MOD - 0.3)):
         bx(a, f"tie beam {i}", (0.3, W, 0.3), tim, loc=(x, mid, 0.4))
         _beam(a, f"rafter south {i}", 0.0, 0.45, mid, RISE, x, 0.24, oak)
@@ -597,10 +603,13 @@ def build_abbey_roof():
     b.module("roof-remnant", parts, (0, 0, 0), (1, 3, 1), "structure", "two trusses with a broken rafter and slate patches; spans the nave, sits on the arcade wall tops")
     for i, x in enumerate((0.3, MOD - 0.3)):
         b.col_box(f"tie beam {i}", (0.3, W, 0.3), (x, Y0 + mid, SEAT - 0.05 + 0.4), "roof-remnant")
-    return b, {"description": "Greenvale Sunken Abbey roof remnant: oak trusses with a broken rafter, purlins and slate patches over one nave module.",
+    for y in (Y0, Y0 + W):
+        for x in (0.45, MOD - 0.45):
+            b.col_box(f"pier {y} {x}", (0.85, 0.9, SEAT - 0.05), (x, y, (SEAT - 0.05) / 2), "roof-remnant")
+    return b, {"description": "Greenvale Sunken Abbey roof remnant: oak trusses with a broken rafter, purlins and slate patches over one nave module, on broken stone clerestory piers.",
                "max_triangles": 1500, "generator": "tools/gen/greenvale_hero.py (greenvale_landmarks.build_abbey_roof)",
                "pivot": "ROOT = nave grid corner of the bay (x = bay start, y = 0), z = 0 at 6.4 m nave height",
-               "notes": "Place at nave x = a bay with intact arcades on both sides (first bay: 16 studs), y = 0, z = 6.4 m / 22.9 studs; plates then sit on the wall centres at 9.6 m on posts that show about 1.2-1.5 m above the walls. Broken bays need it left off. Seating untested in Studio."}
+               "notes": "Place at nave x = a bay with intact arcades on both sides (first bay: 16 studs), y = 0, z = 6.4 m / 22.9 studs; plates then sit on the wall centres at 9.6 m on broken stone piers that rise out of the walls. Broken bays need it left off. Seating untested in Studio."}
 
 
 def build_abbey_crypt():

@@ -68,7 +68,7 @@ Crownkeep is built as a separate kit: see [GREENVALE-CROWNKEEP-KIT.md](GREENVALE
 | `env-greenvale-stump` (oak stump) | 184 / 112 / 40 | 6.3 x 6.1 x 3.0 | hull |
 | `env-greenvale-log` (fallen log, long axis +X) | 216 / 124 / 60 | 14.6 x 5.2 x 3.9 | box |
 | `env-greenvale-wall-ruin` (wall remnant, 1 module) | 436 / 148 / 48 | 15.9 x 3.7 x 4.4 | 2 boxes |
-| `env-greenvale-abbey-roof` (roof remnant for one bay; place at nave x = bay start, y = 0, z = 22.9 studs, on posts that show about 1.2-1.5 m above the walls; no LODs) | 296 | 16.0 x 33.4 x 22.7 | 2 boxes (tie beams) |
+| `env-greenvale-abbey-roof` (roof remnant for one bay on broken stone clerestory piers; place at nave x = bay start, y = 0, z = 22.9 studs; no LODs) | 776 | 16.0 x 35.2 x 22.7 | 6 boxes (tie beams, piers) |
 | `env-greenvale-abbey-crypt` (walkable crypt chamber, 1 module; landmark piece, no LODs) | 860 | 16.0 x 16.3 x 10.6 | boxes per wall part, open doorway (1.4 x 2.0 m clear) |
 
 LOD1/LOD2 are hidden meshes in the same `.blend` (collections `<id> | LODn`) with the same seeds, exported as `<id>-lodN.glb`. Switch distances are **not decided** (needs the Studio measurement; RenderFidelity/streaming may make explicit LOD meshes unnecessary). The fence pivots at the segment start with posts at x = 0.14 and 2.38 m, so segments chain with constant post spacing.
