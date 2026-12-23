@@ -20,14 +20,14 @@
       "name": "Bandit_Shirt_Torn",
       "r15Part": "UpperTorso",
       "sizeStuds": [
-        2.0228,
-        1.7258,
-        1.2159
+        2.0227,
+        1.8058,
+        1.2167
       ],
       "centreInReferencePartStuds": [
-        0.0007,
-        -0.0319,
-        -0.0206
+        -0.0006,
+        -0.0719,
+        -0.021
       ],
       "triangles": 1012,
       "materials": [
@@ -280,14 +280,14 @@
       "name": "Bandit_Trousers_Hips",
       "r15Part": "LowerTorso",
       "sizeStuds": [
-        2.0579,
-        0.45,
-        1.2653
+        2.0484,
+        0.473,
+        1.262
       ],
       "centreInReferencePartStuds": [
         0.0,
-        -0.05,
-        -0.0112
+        -0.0385,
+        -0.0106
       ],
       "triangles": 336,
       "materials": [
@@ -298,14 +298,14 @@
       "name": "Bandit_Trousers_Hips_Belly",
       "r15Part": "LowerTorso",
       "sizeStuds": [
-        2.0593,
-        0.45,
-        1.2665
+        2.0498,
+        0.473,
+        1.2649
       ],
       "centreInReferencePartStuds": [
         0.0,
-        -0.05,
-        -0.0118
+        -0.0385,
+        -0.0121
       ],
       "triangles": 336,
       "materials": [
@@ -627,12 +627,12 @@
       "name": "Bandit_Sleeve_Upper_Left",
       "r15Part": "LeftUpperArm",
       "sizeStuds": [
-        0.8631,
+        0.8711,
         0.9632,
         0.7421
       ],
       "centreInReferencePartStuds": [
-        0.166,
+        0.17,
         0.1034,
         -0.0071
       ],
@@ -647,14 +647,14 @@
       "name": "Bandit_Sleeve_Upper_Right",
       "r15Part": "RightUpperArm",
       "sizeStuds": [
-        0.8642,
-        0.7938,
-        0.7402
+        0.8697,
+        0.8938,
+        0.74
       ],
       "centreInReferencePartStuds": [
-        -0.17,
-        0.1881,
-        0.0069
+        -0.1726,
+        0.1381,
+        0.0067
       ],
       "triangles": 336,
       "materials": [
@@ -665,14 +665,14 @@
       "name": "Bandit_TunicSleeve_Left",
       "r15Part": "LeftUpperArm",
       "sizeStuds": [
-        0.8446,
-        0.4297,
-        0.7596
+        0.8487,
+        0.5697,
+        0.7642
       ],
       "centreInReferencePartStuds": [
-        0.1654,
-        0.3702,
-        -0.0082
+        0.1635,
+        0.3002,
+        -0.0075
       ],
       "triangles": 308,
       "materials": [
@@ -683,14 +683,14 @@
       "name": "Bandit_TunicSleeve_Right",
       "r15Part": "RightUpperArm",
       "sizeStuds": [
-        0.8183,
-        0.405,
-        0.7149
+        0.8275,
+        0.545,
+        0.7138
       ],
       "centreInReferencePartStuds": [
-        -0.1545,
-        0.3825,
-        0.0044
+        -0.153,
+        0.3125,
+        0.0045
       ],
       "triangles": 308,
       "materials": [
@@ -721,14 +721,14 @@
       "name": "Bandit_CoatSleeve_Upper_Left",
       "r15Part": "LeftUpperArm",
       "sizeStuds": [
-        0.9401,
+        0.9481,
         1.065,
-        0.8083
+        0.8123
       ],
       "centreInReferencePartStuds": [
-        0.1611,
+        0.1651,
         0.0525,
-        -0.0068
+        -0.0088
       ],
       "triangles": 380,
       "materials": [
@@ -741,14 +741,14 @@
       "name": "Bandit_CoatSleeve_Upper_Right",
       "r15Part": "RightUpperArm",
       "sizeStuds": [
-        0.9536,
+        0.9616,
         1.065,
-        0.8055
+        0.8113
       ],
       "centreInReferencePartStuds": [
-        -0.1544,
+        -0.1584,
         0.0525,
-        0.0069
+        0.0079
       ],
       "triangles": 380,
       "materials": [
@@ -855,14 +855,14 @@
       "name": "Bandit_Trousers_Upper_Left",
       "r15Part": "LeftUpperLeg",
       "sizeStuds": [
-        0.9582,
-        1.225,
-        0.9287
+        0.9731,
+        1.29,
+        0.9446
       ],
       "centreInReferencePartStuds": [
-        0.0071,
-        -0.0125,
-        0.0083
+        0.0072,
+        -0.045,
+        0.0081
       ],
       "triangles": 416,
       "materials": [
@@ -875,14 +875,14 @@
       "name": "Bandit_Trousers_Upper_Right",
       "r15Part": "RightUpperLeg",
       "sizeStuds": [
-        0.9582,
-        1.225,
-        0.9294
+        0.9731,
+        1.29,
+        0.9451
       ],
       "centreInReferencePartStuds": [
-        0.0071,
-        -0.0125,
-        0.0079
+        0.0072,
+        -0.045,
+        0.0078
       ],
       "triangles": 452,
       "materials": [
@@ -896,14 +896,14 @@
       "name": "Bandit_Trousers_Shin_Left",
       "r15Part": "LeftLowerLeg",
       "sizeStuds": [
-        0.6425,
-        1.0085,
-        0.6696
+        0.6432,
+        1.0835,
+        0.67
       ],
       "centreInReferencePartStuds": [
-        -0.0003,
-        0.0907,
-        0.0287
+        -0.002,
+        0.1282,
+        0.0317
       ],
       "triangles": 332,
       "materials": [
@@ -916,14 +916,14 @@
       "name": "Bandit_Trousers_Shin_Right",
       "r15Part": "RightLowerLeg",
       "sizeStuds": [
-        0.6441,
-        0.7968,
-        0.6579
+        0.6443,
+        1.104,
+        0.6598
       ],
       "centreInReferencePartStuds": [
-        -0.001,
-        0.1966,
-        0.0343
+        -0.0004,
+        0.118,
+        0.0357
       ],
       "triangles": 288,
       "materials": [
@@ -991,14 +991,14 @@
       "name": "Bandit_Boot_Shaft_Right",
       "r15Part": "RightLowerLeg",
       "sizeStuds": [
-        0.6346,
-        0.376,
-        0.6529
+        0.6841,
+        0.446,
+        0.6983
       ],
       "centreInReferencePartStuds": [
-        0.004,
-        -0.457,
-        0.0131
+        0.0041,
+        -0.422,
+        0.0184
       ],
       "triangles": 330,
       "materials": [
@@ -1422,6 +1422,212 @@
         "Bandit_Boot_Foot_Left"
       ],
       "triangles": 17892
+    }
+  },
+  "skinCoverage": {
+    "allowances": {
+      "shirt-holes": "Shirt_Torn holes (rows 1-3 of the shirt) lie below the shoulder and above the waist window",
+      "sleeveless": "no sleeve piece on an upper arm (Nib): skin of that arm is not counted",
+      "ragged-hem": "a shin without boot shaft or leg wraps may show skin below its torn trouser hem",
+      "peg-leg": "greasy-hamm, stumpy-jek, peg-orrin: the right lower leg is a peg, not covered"
+    },
+    "bareRays": {
+      "fat-odo": {
+        "standing": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        },
+        "bent": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 3
+        }
+      },
+      "big-bram": {
+        "standing": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        },
+        "bent": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 21
+        }
+      },
+      "greasy-hamm": {
+        "standing": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        },
+        "bent": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 2
+        }
+      },
+      "thin-wat": {
+        "standing": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        },
+        "bent": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        }
+      },
+      "nib": {
+        "standing": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        },
+        "bent": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        }
+      },
+      "bull-garr": {
+        "standing": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        },
+        "bent": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 15
+        }
+      },
+      "stumpy-jek": {
+        "standing": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        },
+        "bent": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 3
+        }
+      },
+      "old-tam": {
+        "standing": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        },
+        "bent": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 3
+        }
+      },
+      "long-silas": {
+        "standing": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        },
+        "bent": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        }
+      },
+      "hook-harl": {
+        "standing": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        },
+        "bent": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 9
+        }
+      },
+      "rusk": {
+        "standing": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        },
+        "bent": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        }
+      },
+      "gallows-finn": {
+        "standing": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        },
+        "bent": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        }
+      },
+      "crow-pell": {
+        "standing": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        },
+        "bent": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        }
+      },
+      "peg-orrin": {
+        "standing": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        },
+        "bent": {
+          "waist": 0,
+          "shin": 0,
+          "knee": 0,
+          "shoulder": 0
+        }
+      }
     }
   },
   "unverified": [

@@ -45,6 +45,31 @@ Bandits: 14 recipes in `tools/gen/characters/human_bandit.py`, renders in
 authoring session only (no independent review); not wired into the game, not uploaded, not studio verified.
 The human body underneath is a preview draft.
 
+Skin-gap check (`coverage` in `human_bandit.py`, part of its QA; per-recipe counts in the bandit spec under
+`skinCoverage`): rays from outside at the waist band, shins, shoulders (cloth-claimed only) and knee fronts, in
+the standing and `BENT_POSE` poses. Named allowances: shirt holes, sleeveless arms, torn hem without boot or
+wraps, peg leg (right lower leg). QA fails on any bare ray standing (waist, shin, shoulder) or bent at the knee.
+Bent shoulder rays are recorded, not gated. Bare rays before -> after the fix:
+
+| Recipe | Waist | Shin (standing) | Shoulder (standing) | Knee (bent) | Shoulder (bent) |
+|---|---|---|---|---|---|
+| fat-odo | 0 -> 0 | 697 -> 0 | 0 -> 0 | 24 -> 0 | 4 -> 3 |
+| big-bram | 0 -> 0 | 697 -> 0 | 0 -> 0 | 24 -> 0 | 68 -> 21 |
+| greasy-hamm | 0 -> 0 | 0 -> 0 | 0 -> 0 | 13 -> 0 | 4 -> 2 |
+| thin-wat | 18 -> 0 | 697 -> 0 | 6 -> 0 | 50 -> 0 | 18 -> 0 |
+| nib | 126 -> 0 | 0 -> 0 | 0 -> 0 | 50 -> 0 | 0 -> 0 |
+| bull-garr | 0 -> 0 | 0 -> 0 | 0 -> 0 | 14 -> 0 | 60 -> 15 |
+| stumpy-jek | 144 -> 0 | 0 -> 0 | 0 -> 0 | 10 -> 0 | 5 -> 3 |
+| old-tam | 0 -> 0 | 697 -> 0 | 0 -> 0 | 19 -> 0 | 5 -> 3 |
+| long-silas | 142 -> 0 | 0 -> 0 | 2 -> 0 | 108 -> 0 | 11 -> 0 |
+| hook-harl | 0 -> 0 | 697 -> 0 | 2 -> 0 | 108 -> 0 | 59 -> 9 |
+| rusk | 0 -> 0 | 697 -> 0 | 0 -> 0 | 0 -> 0 | 1 -> 0 |
+| gallows-finn | 131 -> 0 | 697 -> 0 | 0 -> 0 | 0 -> 0 | 1 -> 0 |
+| crow-pell | 18 -> 0 | 697 -> 0 | 6 -> 0 | 0 -> 0 | 12 -> 0 |
+| peg-orrin | 130 -> 0 | 0 -> 0 | 2 -> 0 | 42 -> 0 | 10 -> 0 |
+
+The check samples fixed windows in two poses only; it says nothing about other poses, animations or Studio.
+
 ## Orcs — second session
 
 | Item | State |

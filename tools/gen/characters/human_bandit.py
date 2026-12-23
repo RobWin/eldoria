@@ -19,6 +19,7 @@ from pathlib import Path
 
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
@@ -213,7 +214,7 @@ def ragged(base, amp, seed):
 NECK_TS = [0, 0.19, 0.38, 0.56, 0.71, 0.82, 0.89, 0.945, 1.0]  # dense over the shoulder dome
 def shirt(e, fat):
     g = orc.Geo()
-    bottom = -1.0 if fat else -0.84
+    bottom = -1.0 if fat else -0.92
 
     def neck(a):
         front = math.exp(-(math.remainder(a - FRONT, TAU) / 0.30) ** 2)
@@ -308,7 +309,7 @@ def tunic_skirt(e, fat):
 def trousers_hips(e, fat):
     g = orc.Geo()
     def waist(a):
-        return 0.175 - (0.07 * math.exp(-(math.remainder(a - FRONT, TAU) / 0.9) ** 2) if fat else 0.0)
+        return 0.198 - (0.07 * math.exp(-(math.remainder(a - FRONT, TAU) / 0.9) ** 2) if fat else 0.0)
 
     w = Wrap(e, -0.20, waist, gap=0.018, th=0.022, segs=28, rows=4)
     w.add(g, MUD)
@@ -384,8 +385,9 @@ def pouch(side, size, mat, flap):
 # --------------------------------------------------------------------------- limbs
 LEG_TS = [0, 0.07, 0.18, 0.38, 0.65, 0.86, 1.0]  # dense round the knee
 SHIN_TS = [0, 0.3, 0.6, 0.8, 0.92, 1.0]
+THIGH_TS = [0, 0.02, 0.18, 0.38, 0.65, 0.86, 1.0]  # second ring just above the closed hem
 def band(y0, y1, mat, gap=0.022, th=0.024, segs=18, rows=4, rag=0.0, seed=0.0, patches=(), cap=False, ts=None,
-         flare=0.0, hems=()):
+         flare=0.0, hems=(), knee=False):
     """A sleeve / trouser leg / arm band round one limb; rag = torn lower edge."""
     def build(e, fat):
         g = orc.Geo()
@@ -394,8 +396,11 @@ def band(y0, y1, mat, gap=0.022, th=0.024, segs=18, rows=4, rag=0.0, seed=0.0, p
                  flare=(lambda a, t: flare * (1 - t) ** 2) if flare else None, ts=ts or (CAP_TS if cap else None))
         if cap:  # close over the shoulder / hip dome
             for i in range(len(w.angles)):
-                w.rad[i][-1] = 0.03
-                w.rad[i][-2] += 0.012
+                w.rad[i][-1] = 0.006 - w.gap  # no hole at the top: slanted rays would see the dome through it
+                w.rad[i][-2] += 0.02
+        if knee:  # close the thigh hem into a bag over the knee ball (no skin seen from below when bent)
+            for i in range(len(w.angles)):
+                w.rad[i][0] = 0.006 - w.gap
         w.add(g, mat)
         for i0, j0, pw, ph, pm in patches:
             w.patch(g, i0, j0, pw, ph, pm)
@@ -649,6 +654,7 @@ def floppy_hat(e, fat):
             t = j / m
             width = 0.33 + 0.05 * noise(a, 2.0)
             droop = -0.13 * t * t + 0.07 * t * math.sin(2 * a + 0.6)
+            droop += 0.22 * t * math.exp(-(math.remainder(a - FRONT, TAU) / 0.8) ** 2)  # front turned up: eyes show
             p = e.point(0.31, a, inner_r[i] + width * t)
             return p + Vector((0, droop + dy, 0))
         return point
@@ -728,9 +734,9 @@ def pieces_table():
         # arms
         "Sleeve_Upper_Left": ("LeftUpperArm", band(-0.33, 0.585, SACK, rows=7, rag=0.06, seed=1.0, cap=True,
                                                    patches=[(12, 2, 3, 2, OLIVE)])),
-        "Sleeve_Upper_Right": ("RightUpperArm", band(-0.14, 0.585, SACK, rows=6, rag=0.08, seed=4.0, cap=True)),
-        "TunicSleeve_Left": ("LeftUpperArm", band(0.20, 0.585, RUST, segs=16, rag=0.05, seed=6.0, cap=True)),
-        "TunicSleeve_Right": ("RightUpperArm", band(0.24, 0.585, RUST, segs=16, rag=0.06, seed=7.0, cap=True)),
+        "Sleeve_Upper_Right": ("RightUpperArm", band(-0.24, 0.585, SACK, rows=6, rag=0.08, seed=4.0, cap=True)),
+        "TunicSleeve_Left": ("LeftUpperArm", band(0.06, 0.585, RUST, segs=16, rag=0.05, seed=6.0, cap=True)),
+        "TunicSleeve_Right": ("RightUpperArm", band(0.10, 0.585, RUST, segs=16, rag=0.06, seed=7.0, cap=True)),
         "Sleeve_Lower_Left": ("LeftLowerArm", band(-0.34, 0.33, SACK, rag=0.05, seed=2.0, rows=5,
                                                    patches=[(8, 2, 3, 2, MUD)])),
         "CoatSleeve_Upper_Left": ("LeftUpperArm", band(-0.48, 0.585, SLATE, gap=0.05, th=0.035, rows=8, cap=True,
@@ -745,17 +751,17 @@ def pieces_table():
         "Wraps_Arm_Left": ("LeftLowerArm", wraps(-0.45, 0.02, 4, DARK, BONE)),
         "Wraps_Arm_Right": ("RightLowerArm", wraps(-0.45, 0.10, 4, DARK, LEATHER)),
         # legs
-        "Trousers_Upper_Left": ("LeftUpperLeg", band(-0.625, 0.60, MUD, segs=20, cap=True, ts=LEG_TS,
+        "Trousers_Upper_Left": ("LeftUpperLeg", band(-0.69, 0.60, MUD, segs=20, cap=True, ts=THIGH_TS, knee=True,
                                                      patches=[(13, 2, 4, 2, OLIVE)])),
-        "Trousers_Upper_Right": ("RightUpperLeg", band(-0.625, 0.60, MUD, segs=20, cap=True, ts=LEG_TS,
+        "Trousers_Upper_Right": ("RightUpperLeg", band(-0.69, 0.60, MUD, segs=20, cap=True, ts=THIGH_TS, knee=True,
                                                        patches=[(16, 5, 3, 2, SACK), (6, 3, 3, 2, SOOT)])),
-        "Trousers_Shin_Left": ("LeftLowerLeg", band(-0.34, 0.595, MUD, ts=SHIN_TS, rag=0.08, seed=2.0,
+        "Trousers_Shin_Left": ("LeftLowerLeg", band(-0.34, 0.67, MUD, ts=SHIN_TS, cap=True, rag=0.08, seed=2.0,
                                                     patches=[(12, 4, 3, 2, SLATE)])),
-        "Trousers_Shin_Right": ("RightLowerLeg", band(-0.10, 0.595, MUD, ts=SHIN_TS, rag=0.11, seed=5.0)),
+        "Trousers_Shin_Right": ("RightLowerLeg", band(-0.36, 0.67, MUD, ts=SHIN_TS, cap=True, rag=0.08, seed=5.0)),
         "Wraps_Leg_Left": ("LeftLowerLeg", wraps(-0.50, 0.12, 5, SOOT, SACK, gap=0.05)),
         "Wraps_Leg_Right": ("RightLowerLeg", wraps(-0.50, 0.0, 4, DARK, BONE, gap=0.05)),
         "Boot_Shaft_Left": ("LeftLowerLeg", boot_shaft(LEATHER, DARK, -0.20)),
-        "Boot_Shaft_Right": ("RightLowerLeg", boot_shaft(DARK, MUD, -0.33)),
+        "Boot_Shaft_Right": ("RightLowerLeg", boot_shaft(DARK, MUD, -0.26)),
         "Boot_Foot_Left": ("LeftFoot", boot_foot(LEATHER, DARK)),
         "Boot_Foot_Right": ("RightFoot", boot_foot(DARK, ROPE)),
     }
@@ -866,6 +872,123 @@ def assembled_names(name):
     return base + swaps + addons
 
 
+# --------------------------------------------------------------------------- skin coverage QA
+# Rays from outside at the windows a recipe's pieces claim to cover; a ray whose first hit is bare body counts.
+BARE = {hb.SKIN, hb.LINEN, hb.NAIL}
+ALLOWANCES = {  # intentional skin; anything else inside a window is a gap
+    "shirt-holes": "Shirt_Torn holes (rows 1-3 of the shirt) lie below the shoulder and above the waist window",
+    "sleeveless": "no sleeve piece on an upper arm (Nib): skin of that arm is not counted",
+    "ragged-hem": "a shin without boot shaft or leg wraps may show skin below its torn trouser hem",
+    "peg-leg": "greasy-hamm, stumpy-jek, peg-orrin: the right lower leg is a peg, not covered",
+}
+SHIN_HEM = {"Left": -0.26, "Right": 0.01}  # highest point of the torn hem (y0 + rag)
+TORSO_WEAR = ("Shirt_Torn", "Vest_Patched", "Coat_Upper", "Tunic_Top")
+SLEEVE_WEAR = ("Sleeve_Upper_", "TunicSleeve_", "CoatSleeve_Upper_")
+KNEE_LIMIT = 0  # bent-pose bare rays allowed per sample in the knee-front windows
+
+
+def coverage_sample(items, sample, pose, log=None):
+    """Bare-ray counts {waist, shin, knee, shoulder} of one sample in one pose."""
+    body, swaps, addons, _tone = sample_parts(sample)
+    placed, cf = hb.assemble(items, body, swaps=swaps, addons=addons, pose=pose)
+    worn = {n.removeprefix(PREFIX).removesuffix("_Belly") for n in SAMPLES[sample]["pieces"]}
+    scale = hb.BODY_TYPES[body]
+    host_item = {items[n]["host"]: items[n] for n, *_ in placed[:len(orc.PARTS)]}
+    solids = []
+    for name, m, verts, _s in placed:
+        geo = items[name]["geo"]
+        world = [m @ v for v in verts]
+        bare = [not name.startswith(PREFIX) and mat in BARE for mat in geo.mats]
+        solids.append((items[name]["host"], BVHTree.FromPolygons(world, geo.faces), bare))
+
+    def local(part, p):
+        s = scale[part]
+        rel = p - host_item[part]["centre"]
+        return cf[part] @ Vector((rel.x * s[0], rel.y * s[1], rel.z * s[2]))
+
+    def bare_hit(hosts, origin, d):
+        """(hit point, host) of the first surface if it is bare body, else None."""
+        best = None
+        for host, tree, bare in solids:
+            if host in hosts:
+                loc, _n, face, dist = tree.ray_cast(origin, d, 8.0)
+                if loc is not None and (best is None or dist < best[0]):
+                    best = (dist, loc, host, bare[face])
+        return (best[1], best[2]) if best and best[3] else None
+
+    def note(key, hit):
+        if log is not None:
+            part = hit[1]
+            q = cf[part].inverted() @ hit[0]
+            log.append((key, part, Vector(tuple(q[i] / scale[part][i] for i in range(3))) + host_item[part]["centre"]))
+        return 1
+
+    def band_rays(key, part, y0, y1, hosts, cx=0.0, cz=0.0, step=0.02, turns=72):
+        n = 0
+        for k in range(int((y1 - y0) / step) + 1):
+            y = y0 + k * step
+            axis = local(part, Vector((cx, y, cz)))
+            for i in range(turns):
+                a = TAU * (i + 0.5) / turns
+                d = cf[part].to_3x3() @ Vector((math.cos(a), 0.0, math.sin(a)))
+                hit = bare_hit(hosts, axis + d * 4.0, -d)
+                if hit:
+                    n += note(key, hit)
+        return n
+
+    out = {"waist": 0, "shin": 0, "knee": 0, "shoulder": 0}
+    if "Trousers_Hips" in worn:
+        out["waist"] = band_rays("waist", "LowerTorso", 0.0, 0.30,
+                                 {"UpperTorso", "LowerTorso", "LeftUpperLeg", "RightUpperLeg"})
+    for side, sx in (("Left", -1.0), ("Right", 1.0)):
+        upper, lower, arm = side + "UpperLeg", side + "LowerLeg", side + "UpperArm"
+        peg = side == "Right" and PEG[0] in SAMPLES[sample]["swaps"]
+        if "Trousers_Shin_" + side in worn and not peg:
+            low = -0.45 if {"Boot_Shaft_" + side, "Wraps_Leg_" + side} & worn else SHIN_HEM[side]
+            c = host_item[lower]["centre"]
+            out["shin"] += band_rays("shin", lower, low, 0.40, {lower}, c.x, c.z)
+        if "Trousers_Upper_" + side in worn:
+            joint = local(lower, orc.att(lower, side + "KneeRigAttachment"))
+            rot = [cf[upper].to_3x3(), cf[lower].to_3x3()]
+            f = sum((r @ Vector((0, 0, -1)) for r in rot), Vector()).normalized()
+            up = sum((r @ Vector((0, 1, 0)) for r in rot), Vector()).normalized()
+            right = up.cross(f).normalized()
+            for az in range(-60, 61, 5):
+                for el in range(-40, 41, 5):
+                    a, e = math.radians(az), math.radians(el)
+                    d = (f * math.cos(a) + right * math.sin(a)) * math.cos(e) + up * math.sin(e)
+                    hit = bare_hit({upper, lower}, joint + d * 3.0, -d)
+                    if hit and (hit[0] - joint).length < 0.6 and not (peg and hit[1] == lower):
+                        out["knee"] += note("knee-" + side, hit)
+        if any(w in worn for w in TORSO_WEAR):
+            sleeved = any(w + side in worn for w in SLEEVE_WEAR)
+            joint = local(arm, orc.att(arm, side + "ShoulderRigAttachment"))
+            for az in range(-90, 91, 6):
+                for el in range(0, 91, 6):
+                    a, e = math.radians(az), math.radians(el)
+                    d = cf["UpperTorso"].to_3x3() @ Vector(
+                        (sx * math.cos(e) * math.cos(a), math.sin(e), math.cos(e) * math.sin(a)))
+                    hit = bare_hit({"UpperTorso", arm}, joint + d * 3.0, -d)
+                    if hit and (hit[0] - joint).length < 0.55 and (sleeved or hit[1] != arm):
+                        out["shoulder"] += note("shoulder-" + side, hit)
+    return out
+
+
+def coverage(items):
+    return {name: {"standing": coverage_sample(items, name, None),
+                   "bent": coverage_sample(items, name, orc.BENT_POSE)} for name in SAMPLES}
+
+
+def coverage_errors(cov):
+    errors = []
+    for name, c in cov.items():
+        errors += [f"{name}: {c['standing'][k]} bare rays standing at {k}"
+                   for k in ("waist", "shin", "shoulder") if c["standing"][k]]
+        if c["bent"]["knee"] > KNEE_LIMIT:
+            errors.append(f"{name}: {c['bent']['knee']} bare rays bent at knee")
+    return errors
+
+
 # --------------------------------------------------------------------------- build, QA, specs, renders
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -916,8 +1039,8 @@ def recipe_errors(pieces):
     return errors + [f"unused piece {n}" for n in pieces if n not in worn]
 
 
-def qa(pieces, objs):
-    report = {"pieces": {}, "samples": {}, "errors": []}
+def qa(items, pieces, objs):
+    report = {"pieces": {}, "samples": {}, "coverage": coverage(items), "errors": []}
     bpy.context.view_layer.update()
     for name in pieces:
         r = cc.qa_mesh(objs[name], max_tris=MAX_PIECE_TRIS)
@@ -929,6 +1052,7 @@ def qa(pieces, objs):
         if total > MAX_BANDIT_TRIS:
             report["errors"].append(f"{sample}: {total} tris > {MAX_BANDIT_TRIS}")
     report["errors"] += recipe_errors(pieces)
+    report["errors"] += coverage_errors(report["coverage"])
     report["errors"] += [f"absolute path {p}" for p in cc.qa_paths()]
     return report
 
@@ -956,6 +1080,7 @@ def specs(pieces, report, specs_dir):
         "samples": {n: {"bodyType": s["body"], "head": hb.head_name(s["head"]), "skinTone": s["tone"],
                         "swaps": s["swaps"], "addons": s["extra"] + s["pieces"],
                         "triangles": report["samples"][n]} for n, s in SAMPLES.items()},
+        "skinCoverage": {"allowances": ALLOWANCES, "bareRays": report["coverage"]},
         "unverified": ["welding / attachment of every piece", "Studio import", "body-type scaling in Studio",
                        "clipping in real animations", "layered-clothing or accessory behaviour",
                        "Roblox limits and moderation"],
@@ -1065,10 +1190,12 @@ def main():
     if out.exists():
         raise SystemExit(f"{out} exists; refusing to overwrite (edit a copy or remove your own scratch file)")
     items, pieces, objs = build()
-    report = qa(pieces, objs)
+    report = qa(items, pieces, objs)
     for name, r in report["pieces"].items():
         print(f"QA {name:36s} tris={r['triangles']:5d}")
     print("PIECES", len(pieces), "SAMPLES", report["samples"])
+    for name, c in report["coverage"].items():
+        print(f"COVER {name:14s} standing={c['standing']} bent={c['bent']}")
     if report["errors"]:
         print("ERRORS", "; ".join(report["errors"]))
         if not args.render or out == (REPO / SOURCE_REL).resolve():
