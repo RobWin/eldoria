@@ -4,7 +4,7 @@
 	the Tool.Activated combat path, tagged "EldoriaCursorPanel" so EldoriaMovement frees the mouse) and a
 	map panel. The terrain image is drawn once (again by redraw() when the server survey arrives) into an
 	EditableImage (WritePixelsBuffer); if AssetService:CreateEditableImage is unavailable a pooled
-	32 x 32 Frame mosaic from the same sampler is used. Markers (own arrow, waypoint, POI pins) are pooled
+	64 x 64 Frame mosaic from the same sampler is used. Markers (own arrow, waypoint, POI pins) are pooled
 	and repositioned at most every REFRESH_SECONDS while the map is open; nothing runs while it is closed.
 	Hardcore: the rules say mapShowsPlayer = false, so the arrow is never created and the player position
 	is never passed into this view. Exits of a run (state.exits) are shown in both modes and a click within
@@ -23,8 +23,9 @@ local UserInputService = game:GetService("UserInputService")
 
 local PARTY_SLOTS = 4
 local REFRESH_SECONDS = 0.1
-local IMAGE_SIZE = 256
-local MOSAIC = 32
+local IMAGE_SIZE = 512 -- smooth sampling (bilinear + relief), drawn in bands of BAND_ROWS rows
+local BAND_ROWS = 64
+local MOSAIC = 64 -- fallback without EditableImage: 64 x 64 frames from the same smooth sampler
 local MAX_POI_PINS = 64
 local MAX_PANEL = 600
 local SNAP_PIXELS = 10 -- a left click this close to an exit marks the exit itself
@@ -155,10 +156,40 @@ function MapView.create(parent: Instance, deps)
 	-- ===== terrain image (drawn once, again only when the survey arrives) =====
 	local editable = nil
 	local cells = {} -- mosaic fallback, [py * MOSAIC + px + 1]
-	local function drawImage(image)
+	local drawToken = 0 -- a newer draw (redraw) cancels an older one that is still running
+	local function drawBand(image, pixels, rowFrom: number, rowTo: number)
+		deps.NavigationRealm.fillPixels(
+			realm,
+			rules.mapStyle,
+			pixels,
+			IMAGE_SIZE,
+			IMAGE_SIZE,
+			buffer.writeu8,
+			rowFrom,
+			rowTo
+		)
+		local rows = rowTo - rowFrom + 1
+		local band = buffer.create(IMAGE_SIZE * rows * 4)
+		buffer.copy(band, 0, pixels, rowFrom * IMAGE_SIZE * 4, IMAGE_SIZE * rows * 4)
+		image:WritePixelsBuffer(Vector2.new(0, rowFrom), Vector2.new(IMAGE_SIZE, rows), band)
+	end
+	-- First band at once, the rest one band per frame so opening the game never hitches.
+	local function drawImage(image, immediate: boolean?)
+		drawToken += 1
+		local token = drawToken
 		local pixels = buffer.create(IMAGE_SIZE * IMAGE_SIZE * 4)
-		deps.NavigationRealm.fillPixels(realm, rules.mapStyle, pixels, IMAGE_SIZE, IMAGE_SIZE, buffer.writeu8)
-		image:WritePixelsBuffer(Vector2.zero, Vector2.new(IMAGE_SIZE, IMAGE_SIZE), pixels)
+		drawBand(image, pixels, 0, math.min(BAND_ROWS, IMAGE_SIZE) - 1)
+		task.spawn(function()
+			for rowFrom = BAND_ROWS, IMAGE_SIZE - 1, BAND_ROWS do
+				if not immediate then
+					task.wait()
+				end
+				if token ~= drawToken or editable ~= image then
+					return
+				end
+				drawBand(image, pixels, rowFrom, math.min(rowFrom + BAND_ROWS, IMAGE_SIZE) - 1)
+			end
+		end)
 	end
 	local function colourCells()
 		for py = 0, MOSAIC - 1 do
@@ -173,9 +204,9 @@ function MapView.create(parent: Instance, deps)
 		if image == nil then
 			error("no editable image")
 		end
+		editable = image
 		drawImage(image)
 		mapImage.ImageContent = Content.fromObject(image)
-		editable = image
 	end)
 	if not okEditable then
 		-- Fallback: pooled mosaic, created once.

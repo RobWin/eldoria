@@ -358,7 +358,16 @@ local function build()
 		})
 		local lastHeading = 0
 		local compassShown = true
-		renderConnection = RunService.RenderStepped:Connect(function()
+		-- Bound just AFTER the camera script, so the heading read here is the one drawn this frame (a plain
+		-- RenderStepped connection can see last frame's camera: the bar then lags and jumps when turning fast).
+		local stepName = "EldoriaCompass"
+		RunService:UnbindFromRenderStep(stepName)
+		renderConnection = {
+			Disconnect = function()
+				RunService:UnbindFromRenderStep(stepName)
+			end,
+		}
+		RunService:BindToRenderStep(stepName, Enum.RenderPriority.Camera.Value + 1, function()
 			local camera = workspace.CurrentCamera
 			if camera == nil then
 				return
@@ -384,6 +393,11 @@ local function build()
 					showDot = bearing ~= nil
 				end
 			end
+			compass.setIcon(
+				NavigationIcons.assetFor(
+					if player.Character then player.Character:GetAttribute("RaceId") else nil
+				)
+			)
 			compass.update(lastHeading, bearing, showDot)
 			-- Party ping dots: only where the rules allow them on the compass (Normal).
 			if rules.partyPingOnCompass then
@@ -397,11 +411,6 @@ local function build()
 						then NavigationMath.bearingTo(px, pz, ping.x, ping.z)
 						else nil
 				end
-				compass.setIcon(
-					NavigationIcons.assetFor(
-						if player.Character then player.Character:GetAttribute("RaceId") else nil
-					)
-				)
 				compass.setPings(lastHeading, pingBearings)
 			end
 			-- Distance readout (every mode, owner decision). Only reads the position when a waypoint exists.
