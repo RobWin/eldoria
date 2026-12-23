@@ -1,0 +1,14 @@
+{
+  "id": "eldoria-weapon-dagger-goblin-shiv-v1",
+  "summary": "Goblin rusty shiv",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "dagger",
+    "goblin"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "G03",
+  "unmergedBranch": "claude/model-dagger-8f252a"
+}

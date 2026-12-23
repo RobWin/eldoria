@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-h09",
+  "summary": "Woodsman axe: longer haft, heavier head (claimed by hammer session; no spec on any local ref)",
+  "category": "weapon",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "axe",
+    "human"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "H09"
+  }
+}

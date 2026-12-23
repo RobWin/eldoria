@@ -73,6 +73,8 @@ local MOVING_MAGNITUDE = 0.05
 local SNEAK_ATTRIBUTE = "EldoriaSneaking" -- character attribute: the authoritative stance
 local DODGE_SEQ_ATTRIBUTE = "EldoriaDodgeSeq" -- character attribute: +1 per accepted dodge
 local DODGE_UNTIL_ATTRIBUTE = "EldoriaDodgeUntil" -- character attribute: server time the dash ends
+local BLOCK_SEQ_ATTRIBUTE = "EldoriaBlockSeq" -- character attribute: +1 per blocked hit (feedback only)
+local GUARD_BREAK_SEQ_ATTRIBUTE = "EldoriaGuardBreakSeq" -- character attribute: +1 per guard break (feedback only)
 local DODGE_DURATION_ATTRIBUTE = "EldoriaDodgeDuration" -- character attribute: configured dash length (s)
 
 local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil" -- character attribute: server time attacks are refused until
@@ -88,6 +90,8 @@ type State = {
 	sneakRequested: boolean,
 	dodge: any?, -- DodgeRules state of the current life; nil = never dodged since spawn
 	dodgeSeq: number,
+	blockSeq: number, -- like dodgeSeq: kept across respawns
+	guardBreakSeq: number,
 	blockRequested: boolean, -- the client holds the block button
 	block: any?, -- BlockRules state of the current life
 	lastEnergyUseTime: number,
@@ -275,6 +279,8 @@ local function addPlayer(player: Player)
 		sneakRequested = false,
 		dodge = nil,
 		dodgeSeq = 0,
+		blockSeq = 0,
+		guardBreakSeq = 0,
 		blockRequested = false,
 		block = nil,
 		lastEnergyUseTime = os.clock(),
@@ -404,7 +410,8 @@ end
 
 -- Eldoria change (Combat 3): true when the raised shield stops this hit (the caller then deals 0). Spends
 -- the Energy; a hit that uses it up is still blocked but breaks the guard. An unknown attacker position,
--- a hit from outside the arc or a shield that is not up yet is not blocked and changes nothing.
+-- a hit from outside the arc or a shield that is not up yet is not blocked and changes nothing. One blocked
+-- hit raises exactly one of the character attributes EldoriaBlockSeq / EldoriaGuardBreakSeq (client feedback only).
 function Movement.tryBlock(player: Player, raw: number, attackerPosition: any): boolean
 	local state = states[player]
 	local rules, blockCfg = BlockProvider.get()
@@ -432,6 +439,11 @@ function Movement.tryBlock(player: Player, raw: number, attackerPosition: any): 
 	if broke then
 		publishActionLock(character, blockCfg.breakSeconds)
 		publishBlocking(state, false)
+		state.guardBreakSeq += 1
+		character:SetAttribute(GUARD_BREAK_SEQ_ATTRIBUTE, state.guardBreakSeq)
+	else
+		state.blockSeq += 1
+		character:SetAttribute(BLOCK_SEQ_ATTRIBUTE, state.blockSeq)
 	end
 	return true
 end
@@ -585,13 +597,16 @@ function Movement.start(_options: { [string]: any }?)
 				SurvivalStats.adjust(player, "Energy", -c.Energy.SprintDrainPerSecond * step)
 				state.lastEnergyUseTime = os.clock()
 			elseif
-				not moving
-				and not swimming
+				not swimming
 				and mayRegen
+				-- Eldoria change: walking regenerates slowly, but not while sprint or block is requested
+				-- (a guard-broken held shield therefore does not recover while walking either).
+				and (not moving or (not state.sprintRequested and not state.blockRequested))
 				and not regenBlocked(player)
 				and os.clock() - state.lastEnergyUseTime >= c.Energy.RegenDelaySeconds
 			then
-				SurvivalStats.adjust(player, "Energy", c.Energy.RegenPerSecond * step)
+				local rate = if moving then c.Energy.WalkRegenPerSecond else c.Energy.RegenPerSecond
+				SurvivalStats.adjust(player, "Energy", rate * step)
 			end
 
 			-- Jump gate: no jump below MinToJump (drop JumpPower to 0).

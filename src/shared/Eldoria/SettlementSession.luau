@@ -12,11 +12,13 @@
 	  keep(itemId) -> number (optional)             units of an item that must stay in the inventory
 	  lootReady(player) -> boolean (optional)       arrived loot may go into the inventory now
 	  notify(player, text, color) (optional)
-	  destroyTools(player, itemId) (optional)       no unit of the item is left after packing or a deposit
 	  order(basket) -> ids (optional)               delivery order of arrived loot; without it alphabetical
 	  importWeapons(player, weapons), exportWeapons(player), clearWeapons(player) (optional)
 	                                                the weapon records of the chest (the wiring's remove and
 	                                                grant move them with the units)
+	  stackIds(player) -> { [itemId] = { stackId } } (optional)
+	                                                inventory cells of the items whose units each have an own rarity;
+	                                                display only, for the inventory list of the panel
 	  worn(player) -> { [slot] = itemId } or nil when unknown, detachWorn(player), equipArrived(player, slot, itemId)
 	                                                (optional, all three or none) worn equipment, which the
 	                                                projection does not show
@@ -67,6 +69,7 @@ local SettlementSession = {}
 
 SettlementSession.MIN_INTERVAL = 0.25 -- seconds between accepted requests per player
 SettlementSession.MAX_QUANTITY = 99 -- limit of one world grant call
+SettlementSession.MAX_STACK_IDS = 64 -- per item, and characters per id: the limits of the WeaponCondition message
 
 SettlementSession.STUDIO_TEST_SECURED_ITEMS = {
 	Wood = true,
@@ -243,14 +246,6 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		return copy
 	end
 
-	-- A materialised Tool goes with the last unit of its item.
-	local function sweepTools(player: any, itemId: string)
-		local left = readInventory(player) or {}
-		if (left[itemId] or 0) < 1 and port.destroyTools then
-			pcall(port.destroyTools, player, itemId)
-		end
-	end
-
 	-- Every operation returns (ok, code, lost?).
 	local function deposit(player: any, record: any, request: any, inventory: any): (boolean, string, any?)
 		local base = record.section
@@ -274,7 +269,6 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		elseif moved == 0 then
 			return false, "remove-failed"
 		end
-		sweepTools(player, request.itemId)
 		if moved == request.quantity then
 			record.section = plan.section
 			return true, "deposited"
@@ -378,6 +372,27 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		return if type(def) == "table" and type(def.Name) == "string" then def.Name else itemId
 	end
 
+	-- A sorted copy of the stack ids per item (sorted, so an unchanged state stays equal in sameView). An item with
+	-- anything unexpected in its list is left out: its row then follows the rule per itemId.
+	local function readStackIds(player: any): { [string]: { string } }
+		local ok, byItem = false, nil
+		if port.stackIds then
+			ok, byItem = pcall(port.stackIds, player)
+		end
+		local out: { [string]: { string } } = {}
+		for itemId, ids in pairs(if ok and type(byItem) == "table" then byItem else {}) do
+			local valid = type(ids) == "table" and #ids >= 1 and #ids <= SettlementSession.MAX_STACK_IDS
+			for _, id in ipairs(if valid then ids else {}) do
+				valid = valid and type(id) == "string" and #id >= 1 and #id <= SettlementSession.MAX_STACK_IDS
+			end
+			if valid then
+				out[itemId] = table.clone(ids)
+				table.sort(out[itemId])
+			end
+		end
+		return out
+	end
+
 	-- Everything the panel shows, or nil when the player is unknown or the inventory is unreadable.
 	function session.view(player: any): any?
 		local record = records[player]
@@ -403,6 +418,11 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 				depositable[itemId] = surplus
 			end
 		end
+		local depositList = sorted(depositable)
+		local stackIds = readStackIds(player)
+		for _, entry in ipairs(depositList) do
+			entry.stackIds = stackIds[entry.itemId]
+		end
 		local cost = settlement.UPGRADE_COSTS[section.workbenchLevel]
 		local costList = nil
 		if cost then
@@ -419,7 +439,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			stash = sorted(stashTotals(section)),
 			stacks = #section.stash.instances,
 			capacity = section.stash.capacity,
-			depositable = sorted(depositable),
+			depositable = depositList,
 			depositEnabled = depositsEnabled(),
 		}
 	end
@@ -834,9 +854,6 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 				return nil, "invalid"
 			end
 			record.section = result.section
-		end
-		for itemId in pairs(moved) do
-			sweepTools(player, itemId)
 		end
 		if short then
 			for itemId, n in pairs(moved) do

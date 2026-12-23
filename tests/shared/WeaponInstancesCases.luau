@@ -152,6 +152,10 @@ local function swing(s: any, resolver: any, seen: { any }?): any
 		local root = { Position = position }
 		return {
 			PrimaryPart = root,
+			GetAttribute = function(): any
+				return nil
+			end,
+			SetAttribute = function() end,
 			FindFirstChildOfClass = function(_: any, class: string): any
 				return if class == "Humanoid" then hum elseif class == "Tool" then tool else nil
 			end,
@@ -801,18 +805,18 @@ local cases: { Case } = {
 			local server, port = s.read(SERVER), s.read(PORT)
 			ordered(server, {
 				"if not SurvivorCorePort.startCombat() then",
-				"WeaponInstances.new({ itemRules = ItemRules, rows = WeaponDefs.rows })",
+				"WeaponInstances.new({ itemRules = ItemRules, rows = rows })",
 				"local function ensureWeaponInstances(player)",
-				"SurvivorCorePort.setWeaponResolver(function(player, _tool, _def, itemId)",
-				"weaponStore.swing(player, itemId)",
+				"SurvivorCorePort.setWeaponResolver(function(player, tool, _def, itemId)",
+				'weaponStore.swing(player, itemId, tool:GetAttribute("InstanceId"))',
 				"local function syncInventory(player, force)",
 				"ensureWeaponInstances(player)",
 				"Remotes.SyncInventory:FireClient(player, inv)",
-				"local function makeToolInstance(player, itemId)",
-				"if weaponRow and weaponStore and inventories[player] then",
-				"ensureWeaponInstances(player)",
-				'tool:SetAttribute("Rarity", best and best.rarity)',
-				"tool.Parent = player.Backpack",
+				"local function makeToolInstance(player, piece)",
+				"if weaponRow and weaponStore then",
+				"weaponStore.activeFor(player, itemId, piece.instanceId)",
+				'tool:SetAttribute("Rarity", active and active.rarity)',
+				'tool.Parent = player:FindFirstChildOfClass("Backpack")',
 				'getTooltipFunc.Name = "EldoriaGetWeaponTooltip"',
 				"getTooltipFunc.OnInvoke = function(player, itemId)",
 				'player:IsA("Player")',

@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-war-stump-a",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "burnt",
+    "war-damage"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "100404118021407",
+      "state": "current"
+    }
+  ]
+}

@@ -1,0 +1,983 @@
+--!strict
+-- Tests for the rarity look of rolled weapons outside grid and hotbar (docs/WEAPON-ITEMS.md "Weapon condition"):
+-- UiKit.shownRarity, the character sheet with the crafting panel, the loot window behind the real grid, and the
+-- settlement chest panel. The real modules run over the real UiKit with fake Instances and services, plus source pins.
+-- Lune only: nothing is rendered.
+-- subject = { view, theme, layout, weaponDefs, shieldDefs, inventoryProtocol, itemData, itemIcons, raceData, gameMode, adapter,
+-- equipmentCore, equipmentView, characterStats, settlementSession, read, load }.
+type Case = { name: string, run: (any) -> () }
+
+local KIT = "src/client/UiKit.luau"
+local SHEET = "src/client/EldoriaCharacterSheet.luau"
+local GRID = "src/client/EldoriaInventoryGrid.luau"
+local LOOT = "src/client/EldoriaLootPanel.luau"
+local EQUIPMENT = "src/client/EldoriaEquipmentPanel.luau"
+local SETTLEMENT = "src/client/EldoriaSettlement.client.luau"
+local DAGGER = "DaggerBanditBoot"
+local SWORD = "SwordHumanArming"
+local LEGACY = "IronSword" -- not rolled, Uncommon
+
+local function check(condition: any, message: string)
+	if not condition then
+		error(message, 2)
+	end
+end
+
+local function eq(actual: any, expected: any, message: string)
+	if actual ~= expected then
+		error(string.format("%s: expected %s, got %s", message, tostring(expected), tostring(actual)), 2)
+	end
+end
+
+local function has(text: string, needle: string): boolean
+	return string.find(text, needle, 1, true) ~= nil
+end
+
+local function count(text: string, needle: string): number
+	return #string.split(text, needle) - 1
+end
+
+local function rec(rarity: string, durability: number?, maxDurability: number?): any
+	return {
+		rarity = rarity,
+		durability = durability or 50,
+		maxDurability = maxDurability or 100,
+		broken = durability == 0,
+	}
+end
+
+-- A row of a snapshot or of the chest state.
+local function units(itemId: string, quantity: number): any
+	return { itemId, quantity } :: { any }
+end
+
+local function newSignal(): any
+	local handlers: { any } = {}
+	local signal = {}
+	function signal.Connect(_: any, fn: any): any
+		table.insert(handlers, fn)
+		return {
+			Disconnect = function()
+				local at = table.find(handlers, fn)
+				if at then
+					table.remove(handlers, at)
+				end
+			end,
+		}
+	end
+	function signal.fire(...: any)
+		for _, fn in ipairs(table.clone(handlers)) do
+			fn(...)
+		end
+	end
+	return signal
+end
+
+local SIGNALS = {
+	Activated = true,
+	CharacterAdded = true,
+	InputBegan = true,
+	InputChanged = true,
+	InputEnded = true,
+	MouseLeave = true,
+	MouseButton1Click = true,
+	MouseButton2Click = true,
+	CharacterAppearanceLoaded = true,
+	CharacterRemoving = true,
+	ChildAdded = true,
+	ChildRemoved = true,
+	DescendantAdded = true,
+}
+
+-- Fake Instance: properties, children by name, attributes, and signals that can be fired.
+local function newInstance(className: string): any
+	local children: { any } = {}
+	local props: any = {
+		ClassName = className,
+		Name = className,
+		AbsolutePosition = { X = 0, Y = 0 },
+		AbsoluteSize = { X = 0, Y = 0 },
+	}
+	local attributes: any = {}
+	local signals: any = {}
+	local inst: any = {}
+	local methods: any = {}
+	local function signal(name: string): any
+		signals[name] = signals[name] or newSignal()
+		return signals[name]
+	end
+	function methods.FindFirstChild(_: any, name: string, deep: boolean?): any
+		for _, child in ipairs(children) do
+			if child.Name == name then
+				return child
+			end
+			local found = deep and child:FindFirstChild(name, true)
+			if found then
+				return found
+			end
+		end
+		return nil
+	end
+	function methods.FindFirstChildOfClass(_: any, class: string): any
+		for _, child in ipairs(children) do
+			if child.ClassName == class then
+				return child
+			end
+		end
+		return nil
+	end
+	function methods.WaitForChild(_: any, name: string): any
+		return methods.FindFirstChild(inst, name)
+	end
+	function methods.GetChildren(): { any }
+		return table.clone(children)
+	end
+	function methods.IsA(_: any, class: string): boolean
+		return class == className
+			or (
+				class == "GuiObject"
+				and (
+					className == "Frame"
+					or className == "TextLabel"
+					or className == "TextButton"
+					or className == "ScrollingFrame"
+				)
+			)
+	end
+	function methods.GetAttribute(_: any, name: string): any
+		return attributes[name]
+	end
+	function methods.SetAttribute(_: any, name: string, value: any)
+		attributes[name] = value
+	end
+	function methods.GetPropertyChangedSignal(_: any, name: string): any
+		return signal("property " .. name)
+	end
+	function methods.GetAttributeChangedSignal(_: any, name: string): any
+		return signal("attribute " .. name)
+	end
+	function methods.Destroy()
+		inst.Parent = nil
+		props.destroyed = true
+	end
+	function methods._add(_: any, child: any)
+		table.insert(children, child)
+	end
+	function methods._remove(_: any, child: any)
+		table.remove(children, table.find(children, child) :: number)
+	end
+	return setmetatable(inst, {
+		__index = function(_: any, key: string): any
+			if methods[key] then
+				return methods[key]
+			elseif props[key] ~= nil then
+				return props[key]
+			elseif SIGNALS[key] then
+				return signal(key)
+			end
+			return methods.FindFirstChild(inst, key)
+		end,
+		__newindex = function(_: any, key: string, value: any)
+			if key == "Parent" then
+				if props.Parent then
+					props.Parent:_remove(inst)
+				end
+				if value then
+					value:_add(inst)
+				end
+			end
+			props[key] = value
+		end,
+	})
+end
+
+-- One fake client: services, shared modules, the real UiKit and a condition client that holds w.records.
+-- pause = true: the condition modules arrive only with w.arrive().
+-- queued = server messages already waiting for the InventoryCommand remote: the remote exists from the start and its
+-- OnClientEvent:Connect delivers them synchronously (like the engine does for events queued during a yield).
+local function newWorld(s: any, pause: boolean?, queued: { any }?): any
+	local w: any = { records = {}, listeners = {}, warnings = {}, sent = {}, fail = false }
+	local threads: { thread } = {}
+	w.client = {
+		get = function(itemId: string): any
+			if w.fail then
+				error("no data")
+			end
+			return w.records[itemId] or {}
+		end,
+		getStack = function(stackId: string): (any, boolean)
+			if w.stacks == nil then
+				return nil, false -- a server without stacks: the rule per itemId
+			end
+			return w.stacks[stackId], true
+		end,
+		onChanged = function(fn: any): any
+			table.insert(w.listeners, fn)
+			return function()
+				table.remove(w.listeners, table.find(w.listeners, fn) :: number)
+			end
+		end,
+	}
+	-- New data from the server.
+	function w.update(records: any)
+		w.records = records
+		for _, fn in ipairs(table.clone(w.listeners)) do
+			fn()
+		end
+	end
+
+	w.itemData = table.clone(s.itemData)
+	w.requestRemote = {
+		FireServer = function(_: any, request: any)
+			table.insert(w.sent, request)
+		end,
+	}
+	w.updateRemote = { OnClientEvent = newSignal() }
+	local remotes: any = { SettlementRequest = w.requestRemote, SettlementUpdate = w.updateRemote }
+	local modules: any = {
+		UiTheme = s.theme,
+		UiLayout = s.layout,
+		ItemIcons = s.itemIcons,
+		ItemData = w.itemData,
+		ShieldDefs = s.shieldDefs,
+		EquipmentCore = s.equipmentCore,
+		EquipmentView = s.equipmentView,
+		SlotKinds = s.slotKinds,
+		CharacterStats = s.characterStats,
+		WeaponConditionView = s.view,
+		HealingUse = {
+			describe = function(): any
+				return nil
+			end,
+		},
+		InventoryProtocol = s.inventoryProtocol,
+		RaceData = s.raceData,
+		GameMode = s.gameMode,
+		SurvivorCoreAdapter = s.adapter,
+		SettlementSession = s.settlementSession,
+		LoadReadiness = s.loadReadiness,
+		PlaceConfig = {
+			boot = function(): any
+				return { settlementChest = true }
+			end,
+		},
+		SettlementRemotes = {
+			WaitForChild = function(_: any, name: string): any
+				return remotes[name]
+			end,
+		},
+	}
+	local folder = {
+		WaitForChild = function(_: any, name: string): any
+			return modules[name]
+		end,
+	}
+	w.player = newInstance("Player")
+	w.playerGui = newInstance("PlayerGui")
+	w.playerGui.Parent = w.player
+	w.playerGui.Name = "PlayerGui"
+	w.gui = newInstance("ScreenGui")
+	w.gui.AbsoluteSize = { X = 1280, Y = 720 }
+	w.gui.Parent = w.playerGui
+	w.input = newInstance("UserInputService")
+	local services: any = {
+		ReplicatedStorage = {
+			WaitForChild = function(): any
+				return folder
+			end,
+			FindFirstChild = function(_: any, name: string): any
+				if queued and name == "InventoryCommand" then
+					return {
+						IsA = function(_: any, class: string): boolean
+							return class == "RemoteEvent"
+						end,
+						FireServer = function() end,
+						OnClientEvent = {
+							Connect = function(_: any, fn: any): any
+								for _, message in ipairs(queued) do
+									fn(message)
+								end
+								return { Disconnect = function() end }
+							end,
+						},
+					}
+				end
+				return nil
+			end,
+			DescendantAdded = newSignal(),
+		},
+		Players = { LocalPlayer = w.player },
+		UserInputService = w.input,
+		CollectionService = { AddTag = function() end },
+		RunService = { RenderStepped = newSignal() },
+		GuiService = {
+			GetGuiInset = function(): (any, any)
+				return { X = 0, Y = 0 }, { X = 0, Y = 0 }
+			end,
+		},
+		HttpService = {
+			GenerateGUID = function(): string
+				return "op" .. (#w.sent + 1)
+			end,
+		},
+		Workspace = {},
+	}
+	local clientModules: any = {}
+	local function udim2(sx: number?, ox: number?, sy: number?, oy: number?): any
+		return { X = { Scale = sx or 0, Offset = ox or 0 }, Y = { Scale = sy or 0, Offset = oy or 0 } }
+	end
+	local environment: any = {
+		game = {
+			PlaceId = 1,
+			GameId = 1,
+			GetService = function(_: any, name: string): any
+				return services[name]
+			end,
+		},
+		script = {
+			Parent = {
+				FindFirstChild = function(_: any, name: string): any
+					return clientModules[name]
+				end,
+				WaitForChild = function(_: any, name: string): any
+					if name == "WeaponConditionClient" and pause then
+						coroutine.yield()
+					end
+					return clientModules[name]
+				end,
+			},
+		},
+		require = function(module: any): any
+			return module
+		end,
+		task = {
+			spawn = function(fn: any)
+				local thread = coroutine.create(fn)
+				table.insert(threads, thread)
+				assert(coroutine.resume(thread))
+			end,
+			delay = function() end,
+			wait = function()
+				coroutine.yield()
+			end,
+		},
+		warn = function(text: string)
+			if has(text, "] weapon condition") then
+				table.insert(w.warnings, text)
+			end
+		end,
+		Instance = { new = newInstance },
+		NumberSequence = { new = function() end },
+		Color3 = {
+			new = function() end,
+			fromRGB = function(r: number, g: number, b: number): string
+				return r .. "," .. g .. "," .. b
+			end,
+		},
+		ColorSequence = { new = function() end },
+		UDim = { new = function() end },
+		Vector2 = {
+			new = function(x: number, y: number): any
+				return { X = x, Y = y }
+			end,
+		},
+		UDim2 = {
+			new = udim2,
+			fromOffset = function(x: number, y: number): any
+				return udim2(0, x, 0, y)
+			end,
+			fromScale = function(x: number, y: number): any
+				return udim2(x, 0, y, 0)
+			end,
+		},
+		Enum = setmetatable({}, {
+			__index = function(_: any, enum: string): any
+				return setmetatable({}, {
+					__index = function(_: any, item: string): string
+						return enum .. "." .. item
+					end,
+				})
+			end,
+		}),
+	}
+	function w.run(path: string): any
+		return s.load(s.read(path), environment)
+	end
+	w.kit = w.run(KIT)
+	clientModules.UiKit = w.kit
+	clientModules.WeaponConditionClient = w.client
+	clientModules.EldoriaLootPanel = w.run(LOOT)
+	-- Lets the waiting condition load go on.
+	function w.arrive()
+		pause = false
+		for _, thread in ipairs(threads) do
+			if coroutine.status(thread) == "suspended" then
+				assert(coroutine.resume(thread))
+			end
+		end
+	end
+	-- What a cell shows: "?" or the rarity name of its border.
+	function w.look(frame: any): string
+		local cue = frame:FindFirstChild("MixedCue")
+		if cue and cue.Visible then
+			return "?"
+		end
+		for name, value in pairs(s.theme.rarityColors) do
+			if table.concat(value, ",") == frame.RarityBorder.Stroke.Color then
+				return name
+			end
+		end
+		return "unknown"
+	end
+	return w
+end
+
+-- ----- character sheet -----
+
+local function newSheet(s: any, pause: boolean?): any
+	local w = newWorld(s, pause)
+	w.previews = 0
+	local character = newInstance("Model")
+	character.Clone = nil
+	w.character = setmetatable({
+		Clone = function()
+			w.previews += 1
+			return nil
+		end,
+	}, {
+		__index = character,
+		__newindex = function(_: any, key: string, value: any)
+			character[key] = value
+		end,
+	})
+	w.player.Character = w.character
+	w.sheet = w.run(SHEET).init({ gui = w.gui, kit = w.kit })
+	-- Takes a Tool in hand; nil = empty hand.
+	function w.hold(itemId: string?)
+		local old = character:FindFirstChildOfClass("Tool")
+		if old then
+			old:Destroy()
+			character.ChildRemoved.fire(old)
+		end
+		if itemId then
+			local tool = newInstance("Tool")
+			tool:SetAttribute("ItemId", itemId)
+			tool:SetAttribute("InstanceId", "g1")
+			tool.Parent = character
+			character.ChildAdded.fire(tool)
+		end
+	end
+	function w.hand(): string
+		return w.look(w.gui.CharacterSheet.Content.MainHand)
+	end
+	return w
+end
+
+-- ----- loot window behind the real grid -----
+
+local function newLoot(s: any, pause: boolean?): any
+	local w = newWorld(s, pause)
+	w.grid = w.run(GRID).init({ gui = w.gui, kit = w.kit })
+	w.rev = 0
+	-- One stack per { itemId, quantity }, as a server snapshot.
+	function w.snapshot(entries: { any })
+		w.rev += 1
+		local stacks = {}
+		for i, entry in ipairs(entries) do
+			table.insert(stacks, {
+				instanceId = "s" .. i,
+				itemId = entry[1],
+				quantity = entry[2] or 1,
+				secured = false,
+				x = i - 1,
+				y = 0,
+				rotated = false,
+				w = 1,
+				h = 1,
+			})
+		end
+		w.grid.onServerMessage({ t = "snapshot", rev = w.rev, w = 6, h = 4, stacks = stacks })
+	end
+	function w.bag(itemIds: { string })
+		w.rev += 1
+		local items = {}
+		for _, itemId in ipairs(itemIds) do
+			table.insert(items, { itemId = itemId, count = 1, w = 1, h = 1 })
+		end
+		w.grid.onServerMessage({ t = "loot", bagId = 1, rev = w.rev, items = items })
+	end
+	local function frames(parent: any, name: string): { any }
+		local out = {}
+		for _, child in ipairs(parent:GetChildren()) do
+			if child.Name == name then
+				table.insert(out, child)
+			end
+		end
+		return out
+	end
+	local function looks(list: { any }): string
+		local out = {}
+		for _, frame in ipairs(list) do
+			table.insert(out, w.look(frame))
+		end
+		return table.concat(out, ", ")
+	end
+	function w.entries(): { any }
+		return frames(w.gui.LootPanel.Container, "Entry")
+	end
+	function w.own(): { any }
+		return frames(w.gui.LootPanel.OwnGrid, "Stack")
+	end
+	function w.bagLooks(): string
+		return looks(w.entries())
+	end
+	function w.ownLooks(): string
+		return looks(w.own())
+	end
+	return w
+end
+
+-- ----- settlement chest panel -----
+
+local function newChest(s: any, pause: boolean?): any
+	local w = newWorld(s, pause)
+	w.run(SETTLEMENT)
+	local content = w.playerGui.EldoriaSettlement.SettlementPanel.Content
+	w.panel = w.playerGui.EldoriaSettlement.SettlementPanel
+	-- stash and bag = { { itemId, count, stackIds? }, ... }
+	local function state(stash: { any }, bag: { any }): any
+		local function list(entries: { any }): { any }
+			local out = {}
+			for _, entry in ipairs(entries) do
+				table.insert(out, { itemId = entry[1], count = entry[2], stackIds = entry[3] })
+			end
+			return out
+		end
+		return {
+			revision = 1,
+			workbenchLevel = 1,
+			maxLevel = 2,
+			stash = list(stash),
+			stacks = #stash,
+			capacity = 10,
+			depositable = list(bag),
+			depositEnabled = true,
+		}
+	end
+	function w.message(kind: string, stash: { any }, bag: { any })
+		w.updateRemote.OnClientEvent.fire({ kind = kind, state = state(stash, bag) })
+	end
+	local function look(list: string, itemId: string): string
+		return w.look(content[list][itemId].Slot)
+	end
+	function w.stash(itemId: string): string
+		return look("Stash", itemId)
+	end
+	function w.held(itemId: string): string
+		return look("Depositable", itemId)
+	end
+	function w.row(itemId: string): any
+		return content.Depositable[itemId]
+	end
+	return w
+end
+
+local cases: { Case } = {
+	{
+		name = "rarity panels helper: shownRarity is false for exactly the rolled weapons and shields, else nil",
+		run = function(s)
+			local kit = newWorld(s).kit
+			for _, row in ipairs(s.weaponDefs.rows) do
+				eq(kit.shownRarity(row.id), false, row.id)
+			end
+			eq(kit.shownRarity("WoodenShield"), false, "a shield is rolled too")
+			for itemId in pairs(s.itemData.Items) do
+				if not s.shieldDefs.isConditioned(itemId) then
+					eq(kit.shownRarity(itemId), nil, itemId)
+				end
+			end
+			eq(kit.shownRarity("NoSuchItem"), nil, "unknown id")
+			eq(kit.shownRarity(nil), nil, "no item")
+		end,
+	},
+	{
+		name = "rarity panels sheet: the hand shows ? until the record of its piece is known, then follows it",
+		run = function(s)
+			local w = newSheet(s, true)
+			w.records = { [DAGGER] = { rec("Epic"), rec("Rare") } }
+			w.stacks = { g0 = rec("Epic"), g1 = rec("Rare") }
+			w.hold(DAGGER)
+			w.sheet.toggleSheet()
+			eq(w.hand(), "?", "modules not loaded")
+			w.arrive()
+			eq(w.hand(), "Rare", "the arrival shows the own record, not the best one")
+			w.stacks = { g1 = rec("Epic") }
+			w.update({})
+			eq(w.hand(), "Epic", "change")
+			w.stacks = {}
+			w.update({})
+			eq(w.hand(), "?", "record gone: not the definition")
+			w.hold(LEGACY)
+			eq(w.hand(), "Uncommon", "not rolled: the definition")
+			w.hold(nil)
+			eq(w.hand(), "Common", "empty slot")
+			w.fail = true
+			w.hold(DAGGER)
+			eq(w.hand(), "?", "an error falls back")
+			eq(table.concat(w.warnings, "; "), "", "no warning")
+		end,
+	},
+	{
+		name = "rarity panels sheet: one listener however often it opens; an update touches the open hand slot only",
+		run = function(s)
+			local w = newSheet(s, true)
+			for _ = 1, 3 do
+				w.sheet.toggleSheet()
+				w.sheet.toggleSheet()
+			end
+			eq(#w.listeners, 0, "still waiting")
+			w.arrive()
+			for _ = 1, 3 do
+				w.sheet.toggleSheet()
+				w.sheet.toggleSheet()
+			end
+			eq(#w.listeners, 1, "one listener")
+			w.hold(DAGGER)
+			w.sheet.toggleSheet()
+			eq(w.hand(), "?", "open")
+			local previews = w.previews
+			w.stacks = { g1 = rec("Rare") }
+			w.update({})
+			eq(w.hand(), "Rare", "open: follows")
+			eq(w.previews, previews, "the preview is not rebuilt")
+			w.sheet.toggleSheet()
+			w.stacks = { g1 = rec("Epic") }
+			w.update({})
+			eq(w.hand(), "Rare", "closed: no work")
+			w.sheet.toggleSheet()
+			eq(w.hand(), "Epic", "the next open is up to date")
+		end,
+	},
+	{
+		name = "rarity panels crafting: a rolled ingredient or result shows ?, everything else its definition",
+		run = function(s)
+			local w = newSheet(s)
+			w.records = { [DAGGER] = { rec("Rare") } }
+			w.itemData.Recipes = {
+				[SWORD] = { Ingredients = { [DAGGER] = 1 } },
+				[LEGACY] = { Ingredients = { Wood = 1 } },
+			}
+			w.sheet.toggleCraft()
+			local recipes = w.gui.CraftingPanel.Content.Recipes
+			local rolled, plain = recipes["Recipe_" .. SWORD], recipes["Recipe_" .. LEGACY]
+			eq(w.look(rolled.Ingredient1), "?", "rolled ingredient")
+			eq(w.look(rolled.Result), "?", "rolled result")
+			eq(w.look(plain.Ingredient1), "Common", "Wood")
+			eq(w.look(plain.Result), "Uncommon", "legacy result")
+			for product, recipe in pairs(s.itemData.Recipes) do
+				-- The shield is the one rolled product: its result slot shows "?", since the craft rolls the rarity.
+				eq(
+					s.shieldDefs.isConditioned(product),
+					product == "WoodenShield",
+					"rolled product " .. product
+				)
+				for itemId in pairs(recipe.Ingredients) do
+					check(not s.shieldDefs.isConditioned(itemId), "no recipe uses one today: " .. itemId)
+				end
+			end
+		end,
+	},
+	{
+		name = "rarity panels loot: the container never names a rolled rarity; the own inventory uses the records",
+		run = function(s)
+			local w = newLoot(s, true)
+			w.records = { [DAGGER] = { rec("Rare") }, [SWORD] = { rec("Epic"), rec("Common") } }
+			w.snapshot({ { DAGGER }, { SWORD }, { SWORD }, { LEGACY }, units("Wood", 5) })
+			w.bag({ DAGGER, LEGACY, "Wood" })
+			eq(w.bagLooks(), "?, Uncommon, Common", "container")
+			eq(w.ownLooks(), "?, ?, ?, Uncommon, Common", "own, before the load")
+			w.arrive()
+			eq(w.ownLooks(), "Rare, ?, ?, Uncommon, Common", "own, loaded: two swords disagree")
+			w.bag({ DAGGER, LEGACY, "Wood" })
+			eq(w.bagLooks(), "?, Uncommon, Common", "the held record says nothing about the container")
+			eq(#w.listeners, 1, "the grid is the only listener")
+			w.grid.destroy()
+			eq(#w.listeners, 0, "and it disconnects")
+			eq(table.concat(w.warnings, "; "), "", "no warning")
+		end,
+	},
+	{
+		name = "rarity panels loot: a taken weapon shows ? until its record arrives, on the same frames",
+		run = function(s)
+			local w = newLoot(s)
+			w.snapshot({ { LEGACY } })
+			w.bag({ DAGGER, "Wood" })
+			w.snapshot({ { LEGACY }, { DAGGER } })
+			w.bag({ "Wood" })
+			eq(w.ownLooks(), "Uncommon, ?", "taken, no record yet")
+			local own, entry = w.own()[2], w.entries()[1]
+			w.update({ [DAGGER] = { rec("Rare") } })
+			eq(w.ownLooks(), "Uncommon, Rare", "record arrived")
+			check(w.own()[2] == own and w.entries()[1] == entry, "restyled, not rebuilt")
+			w.snapshot({ { DAGGER }, { DAGGER } })
+			eq(w.ownLooks(), "?, ?", "a second unit without its record")
+			w.update({ [DAGGER] = { rec("Rare"), rec("Rare") } })
+			eq(w.ownLooks(), "Rare, Rare", "both agree")
+			w.grid.onServerMessage({ t = "lootClosed", bagId = 1 })
+			w.update({})
+			w.bag({})
+			eq(w.ownLooks(), "?, ?", "a change while closed shows at the next open")
+		end,
+	},
+	{
+		name = "rarity panels grid: a snapshot queued for the remote is applied at connect, not lost to a nil handler",
+		run = function(s)
+			local snapshot = {
+				t = "snapshot",
+				rev = 1,
+				w = 6,
+				h = 4,
+				stacks = {
+					{
+						instanceId = "s1",
+						itemId = LEGACY,
+						quantity = 1,
+						secured = false,
+						x = 0,
+						y = 0,
+						rotated = false,
+						w = 1,
+						h = 1,
+					},
+				},
+			}
+			local w = newWorld(s, false, { snapshot })
+			local grid = w.run(GRID).init({ gui = w.gui, kit = w.kit }) -- errors with a nil onServerMessage
+			eq(grid.hasSnapshot(), true, "the queued snapshot was applied during init")
+			-- The same control without a queue: no snapshot until the server sends one.
+			local empty = newWorld(s, false)
+			eq(
+				empty.run(GRID).init({ gui = empty.gui, kit = empty.kit }).hasSnapshot(),
+				false,
+				"nothing queued"
+			)
+		end,
+	},
+	{
+		name = "rarity panels loot: a failing or missing resolver falls back and the controls still refresh",
+		run = function(s)
+			for _, resolver in
+				ipairs({
+					function()
+						error("broken")
+					end,
+					function()
+						return nil
+					end,
+					false,
+				} :: { any })
+			do
+				local w = newWorld(s)
+				local panel = w.run(LOOT).init({
+					gui = w.gui,
+					kit = w.kit,
+					resolveCondition = resolver or nil,
+				})
+				panel.onOwnModel({
+					stacks = {
+						{ itemId = DAGGER, quantity = 1, x = 0, y = 0, w = 1, h = 1 },
+						{ itemId = LEGACY, quantity = 1, x = 1, y = 0, w = 1, h = 1 },
+					},
+					cols = 6,
+					rows = 4,
+					hasSnapshot = true,
+				})
+				panel.onLoot({ t = "loot", bagId = 1, rev = 1, items = {} })
+				local looks = {}
+				for _, child in ipairs(w.gui.LootPanel.OwnGrid:GetChildren()) do
+					if child.Name == "Stack" then
+						table.insert(looks, w.look(child))
+					end
+				end
+				eq(table.concat(looks, ", "), "?, Uncommon", "fallback")
+				eq(w.gui.LootPanel.Status.Text, "Empty", "refreshControls ran")
+				panel.refreshOwnRarity()
+				panel.destroy()
+				panel.refreshOwnRarity()
+			end
+		end,
+	},
+	{
+		name = "rarity panels chest: the stash shows ?, the inventory list the records that hold for every unit",
+		run = function(s)
+			local w = newChest(s, true)
+			w.records = { [DAGGER] = { rec("Rare") }, [SWORD] = { rec("Epic"), rec("Common") } }
+			local stash, bag =
+				{ units(DAGGER, 1), units(LEGACY, 1) },
+				{ units(DAGGER, 1), units(SWORD, 2), units("Wood", 5) }
+			w.message("open", stash, bag)
+			eq(w.held(DAGGER), "?", "modules not loaded")
+			w.arrive()
+			eq(w.held(DAGGER), "Rare", "loaded")
+			eq(w.held(SWORD), "?", "two rarities")
+			eq(w.held("Wood"), "Common", "not rolled")
+			w.message("state", stash, bag)
+			eq(w.held(DAGGER), "Rare", "rendered again with the records")
+			eq(w.stash(DAGGER), "?", "a held record says nothing about the chest")
+			eq(w.stash(LEGACY), "Uncommon", "legacy in the chest")
+			w.fail = true
+			w.message("state", stash, bag)
+			eq(w.held(DAGGER), "?", "an error falls back")
+			for _ = 1, 3 do
+				w.message("open", stash, bag)
+			end
+			eq(#w.listeners, 1, "one listener however often it opens")
+			eq(table.concat(w.warnings, "; "), "", "no warning")
+		end,
+	},
+	{
+		name = "rarity panels chest: deposit and take show ? until the records arrive; no button is rebuilt",
+		run = function(s)
+			local w = newChest(s)
+			w.records = { [DAGGER] = { rec("Rare"), rec("Common") } }
+			w.message("open", {}, { units(DAGGER, 2) })
+			eq(w.held(DAGGER), "?", "two rarities")
+			w.message("result", { units(DAGGER, 1) }, { units(DAGGER, 1) })
+			eq(w.held(DAGGER), "?", "deposited one, the records still name two")
+			local row = w.row(DAGGER)
+			local button = row.Store
+			w.update({ [DAGGER] = { rec("Rare") } })
+			eq(w.held(DAGGER), "Rare", "records arrived")
+			eq(w.stash(DAGGER), "?", "the chest stays unknown")
+			check(w.row(DAGGER) == row and row.Store == button, "restyled, not rendered again")
+			button.Activated.fire()
+			eq(#w.sent, 1, "the button still works")
+			eq(w.sent[1].kind .. " " .. w.sent[1].itemId, "deposit " .. DAGGER, "same intent")
+			w.message("result", {}, { units(DAGGER, 1), units(SWORD, 1) })
+			eq(w.held(SWORD), "?", "taken, no record yet")
+			w.update({ [DAGGER] = { rec("Rare") }, [SWORD] = { rec("Epic") } })
+			eq(w.held(SWORD), "Epic", "then its rarity")
+		end,
+	},
+	{
+		name = "rarity panels chest: destroyed rows are forgotten and a closed panel does no work",
+		run = function(s)
+			local w = newChest(s)
+			w.message("open", {}, { units(DAGGER, 1) })
+			local old = w.row(DAGGER).Slot
+			w.message("state", {}, { units(DAGGER, 1) })
+			w.update({ [DAGGER] = { rec("Rare") } })
+			eq(w.look(old), "?", "the old slot is not touched")
+			eq(w.held(DAGGER), "Rare", "the new one is")
+			w.panel.Visible = false
+			w.update({ [DAGGER] = { rec("Epic") } })
+			eq(w.held(DAGGER), "Rare", "closed: no work")
+			w.message("open", {}, { units(DAGGER, 1) })
+			eq(w.held(DAGGER), "Epic", "the next open is up to date")
+		end,
+	},
+	{
+		name = "rarity panels equipment: the worn shield shows the record of its instance id, rings and wear bar",
+		run = function(s)
+			local w = newWorld(s)
+			w.stacks = { e1 = rec("Rare", 85, 170), g1 = rec("Epic", 220, 220) }
+			local panel = w.run(EQUIPMENT).init({ gui = w.gui, kit = w.kit })
+			local cap = { slot = "head", instanceId = "e2", itemId = "LeatherCap" }
+			local shield = { slot = "offhand", instanceId = "e1", itemId = "WoodenShield" }
+			panel.onOwnModel({ stacks = {}, equipment = { shield, cap } })
+			local function cell(slot: string): any
+				return w.gui.EquipmentPanel.Doll["Slot_" .. slot]
+			end
+			eq(w.look(cell("offhand")), "Rare", "its own record, not the best one")
+			eq(cell("offhand").WearBar.Fill.Size.X.Scale, 0.5, "half worn")
+			eq(w.look(cell("head")), "Common", "other armor: the definition")
+			check(cell("head"):FindFirstChild("WearBar") == nil, "and no bar")
+			w.stacks = { e1 = rec("Rare", 0, 170) }
+			w.update({})
+			eq(cell("offhand").WearBar.Fill.Size.X.Scale, 0, "broken: an empty bar")
+			w.stacks = {}
+			w.update({})
+			eq(w.look(cell("offhand")), "?", "no record: no guess")
+			check(cell("offhand"):FindFirstChild("WearBar") == nil, "and no bar")
+			w.stacks = nil
+			w.update({})
+			eq(w.look(cell("offhand")), "?", "a server without stacks")
+			panel.destroy()
+			eq(#w.listeners, 0, "disconnected")
+			eq(table.concat(w.warnings, "; "), "", "no warning")
+		end,
+	},
+	{
+		name = "rarity panels chest: without stack ids a worn and a carried shield show ? (the list counts the worn one)",
+		run = function(s)
+			local w = newChest(s)
+			w.records = { WoodenShield = { rec("Rare"), rec("Rare") } }
+			w.message("open", {}, { units("WoodenShield", 1) })
+			eq(w.held("WoodenShield"), "?", "two records, one carried unit")
+			w.update({ WoodenShield = { rec("Rare") } })
+			eq(w.held("WoodenShield"), "Rare", "only the carried one")
+		end,
+	},
+	{
+		name = "rarity panels chest: with stack ids a row shows the rarity its carried stacks share",
+		run = function(s)
+			local w = newChest(s)
+			w.records = { WoodenShield = { rec("Epic"), rec("Rare") }, [SWORD] = { rec("Rare") } }
+			w.stacks =
+				{ worn = rec("Epic"), g1 = rec("Rare"), a = rec("Rare"), b = rec("Rare"), c = rec("Common") }
+			local function bag(...: any): { any }
+				local shield: { any } = { "WoodenShield", 1 :: any, { "g1" } :: any }
+				local swords: { any } = { SWORD, select("#", ...) :: any, { ... } :: any }
+				return { shield, swords }
+			end
+			w.message("open", { units("WoodenShield", 1) }, bag("a", "b"))
+			eq(w.held("WoodenShield"), "Rare", "the carried one, not the better worn one")
+			eq(w.held(SWORD), "Rare", "both agree")
+			eq(w.stash("WoodenShield"), "?", "the chest side stays unknown")
+			w.message("state", {}, bag("a", "c"))
+			eq(w.held(SWORD), "?", "they disagree")
+			w.message("state", {}, bag("a", "new"))
+			eq(w.held(SWORD), "?", "one without its record")
+			local row = w.row(SWORD)
+			w.stacks.new = rec("Rare")
+			w.update({})
+			eq(w.held(SWORD), "Rare", "the record arrived")
+			check(w.row(SWORD) == row, "restyled, not rendered again")
+			w.message("state", {}, { { SWORD, 2, { "a" } } :: { any } })
+			eq(w.held(SWORD), "?", "a cell without an id is unknown")
+			w.stacks = nil
+			w.update({ [SWORD] = { rec("Common"), rec("Common") } })
+			eq(w.held(SWORD), "Common", "a server without stacks: the rule per item")
+			eq(table.concat(w.warnings, "; "), "", "no warning")
+		end,
+	},
+	{
+		name = "rarity panels wiring: one helper for the new sites, one listener per owner, no bars",
+		run = function(s)
+			local sheet, loot, chest = s.read(SHEET), s.read(LOOT), s.read(SETTLEMENT)
+			for path, text in pairs({ [SHEET] = sheet, [LOOT] = loot, [SETTLEMENT] = chest }) do
+				check(has(string.lower(text), "kit.shownrarity("), path .. " uses the helper")
+				check(not has(text, "wearBar("), path .. " draws no wear bar")
+			end
+			for _, bare in ipairs({ "setItem(itemId)", "setItem(recipeId)" }) do
+				check(not has(sheet, bare), "sheet: " .. bare .. " would show the definition")
+			end
+			check(not has(chest, "setItem(entry.itemId)"), "chest: the same")
+			eq(count(sheet, ".onChanged("), 1, "sheet: one subscription")
+			eq(count(chest, ".onChanged("), 1, "chest: one subscription")
+			check(not has(loot, "onChanged(") and not has(loot, "WeaponConditionClient"), "loot: none")
+			check(has(loot, "pcall(resolveCondition, "), "the resolver is guarded")
+			local from = string.find(chest, "local function refreshHeld()", 1, true) :: number
+			local to = string.find(chest, "\nend\n", from, true) :: number
+			check(not has(string.sub(chest, from, to), "\trender()"), "chest: restyle, no render")
+			local grid = s.read(GRID)
+			check(
+				has(grid, "resolveCondition = controller.resolveCondition,"),
+				"the grid passes its resolver"
+			)
+			check(has(grid, "lootPanel.refreshOwnRarity()"), "and forwards changes")
+		end,
+	},
+}
+
+return cases

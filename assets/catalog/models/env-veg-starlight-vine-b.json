@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-starlight-vine-b",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "129040569192343",
+      "state": "current"
+    }
+  ]
+}

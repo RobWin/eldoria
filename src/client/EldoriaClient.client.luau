@@ -1,9 +1,9 @@
 --[[
 	Eldoria – Client UI
 	Inventory panel, crafting menu, and notifications.
-	Toggle with the on-screen buttons or E (inventory) / C (crafting); K opens the character sheet
+	Toggle with the on-screen buttons or B (inventory; E belongs to world prompts) / C (crafting); K opens the character sheet
 	(EldoriaCharacterSheet, which also provides the restyled crafting panel, see UI-DESIGN.md U3).
-	G uses the best fitting healing item (HealingUse.pick); the server decides.
+	G uses the best fitting healing item (HealingUse.pick) through QuickHeal, the same path as hotbar slot 4; the server decides.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local HealingUse = require(ReplicatedStorage.Eldoria.HealingUse)
+local QuickHeal = require(script.Parent:WaitForChild("QuickHeal", 10))
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 local player = Players.LocalPlayer
@@ -230,6 +231,7 @@ end
 
 Remotes.SyncInventory.OnClientEvent:Connect(function(inv)
 	inventory = inv
+	QuickHeal.setInventory(inv)
 	refreshInventory()
 end)
 
@@ -334,6 +336,7 @@ end
 Remotes.SyncInventory.OnClientEvent:Connect(function(inv)
 	-- Listener order is not guaranteed: take the payload from the event, never from the other listener's variable.
 	inventory = inv
+	QuickHeal.setInventory(inv)
 	if craftPanel.Visible then
 		refreshCrafting()
 	end
@@ -366,7 +369,7 @@ local function makeToggleButton(text, posX)
 	return btn
 end
 
-local invButton = makeToggleButton("Inventory [E]", 14)
+local invButton = makeToggleButton("Inventory [B]", 14)
 local craftButton = makeToggleButton("Crafting [C]", 142)
 
 local invGridCtl = nil -- EldoriaInventoryGrid controller (G4a); nil until loaded
@@ -400,26 +403,31 @@ craftClose.MouseButton1Click:Connect(function()
 	craftPanel.Visible = false
 end)
 
--- Intent only, through the same remote as a click in the inventory.
-local function quickHeal()
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 then
-		return
-	end
-	local itemId = HealingUse.pick(inventory, ItemData.Items, humanoid.Health, humanoid.MaxHealth)
-	if itemId then
+-- Intent only, through the same remote as a click in the inventory. The path itself lives in QuickHeal, so the G key
+-- here and hotbar slot 4 (EldoriaHotbar) share it.
+QuickHeal.install({
+	healing = HealingUse,
+	items = ItemData.Items,
+	humanoid = function()
+		local character = player.Character
+		return character and character:FindFirstChildOfClass("Humanoid")
+	end,
+	fire = function(itemId)
 		Remotes.UseItemRequest:FireServer(itemId)
-	else
-		pushNotification("You carry no healing item.", "yellow")
-	end
+	end,
+	notify = pushNotification,
+})
+QuickHeal.setInventory(inventory)
+
+local function quickHeal()
+	QuickHeal.use()
 end
 
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.E then
+	if input.KeyCode == Enum.KeyCode.B then
 		togglePanel(invPanel)
 	end
 	if input.KeyCode == Enum.KeyCode.C then
@@ -459,7 +467,7 @@ task.spawn(function()
 end)
 
 -- G4a: the grid inventory panel. It listens for the InventoryCommand remote (not created yet) and
--- reports hasSnapshot() = false until the first valid snapshot, so E keeps the count list until then.
+-- reports hasSnapshot() = false until the first valid snapshot, so B keeps the count list until then.
 task.spawn(function()
 	local ok, result = pcall(function()
 		local UiKit = require(script.Parent:WaitForChild("UiKit", 10))
@@ -480,6 +488,12 @@ task.spawn(function()
 				invPanel.Visible = false
 				result.setVisible(true)
 			end
+		end
+		-- A queued snapshot can already have been applied during init, before the callback existed.
+		if result.hasSnapshot() then
+			local cb = result.onFirstSnapshot
+			result.onFirstSnapshot = nil
+			cb()
 		end
 	else
 		warn("[Eldoria] Grid inventory unavailable, keeping the count list: " .. tostring(result))

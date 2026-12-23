@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-d04",
+  "summary": "Cleft blade: notched heavy single edge",
+  "category": "weapon",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "sword",
+    "dwarf"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "D04"
+  }
+}

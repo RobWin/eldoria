@@ -423,12 +423,13 @@ local cases: { Case } = {
 			for _, path in ipairs(s.listAll("src/server")) do
 				local text = s.read(path)
 				-- EldoriaHotbar's QuickSelect hotbar-slot overflow and Telemetry's counter-sum overflow
-				-- are unrelated to items.
+				-- are unrelated to items; CampRecord's stash.overflow is the unwired v1 stash flag.
 				if
 					path ~= SERVER
 					and path ~= PORT
 					and not find(path, "EldoriaHotbar")
 					and not find(path, "Telemetry.luau")
+					and path ~= "src/server/CampRecord.luau"
 				then
 					check(not find(string.lower(text), "overflow"), path .. " mentions overflow")
 				end
@@ -471,11 +472,14 @@ local cases: { Case } = {
 			check(find(qos, "pcall("), "spill failures are contained")
 			-- enemy loot: addUpTo, spill at the enemy, all before the 3 s Destroy
 			local died = slice(server, "humanoid.Died:Connect(function()", "model:Destroy()")
+			local rolled =
+				find(died, "local count = EnemyRankLoot.rollCount(min, max, math.random(), lootRank)")
 			local addUpTo = find(died, "SurvivorCorePort.addUpTo(killer, lootId, count)")
 			local spill = find(died, "queueOrSpill(killer, { [lootId] = rest }, origin, model)")
 			local delay = find(died, "task.delay(3")
 			local origin = find(died, "local origin = root.Position")
 			check(addUpTo and spill and delay and origin, "enemy loot steps present")
+			check(rolled and rolled < (addUpTo :: number), "one count roll before the grant")
 			check(origin < (addUpTo :: number) and addUpTo < (spill :: number) and spill < (delay :: number))
 			check(find(died, "pcall(function()"), "loot wrapped in pcall")
 			-- G2b-2b-3b ordering: the remainder is spilled BEFORE the sync and the notifies

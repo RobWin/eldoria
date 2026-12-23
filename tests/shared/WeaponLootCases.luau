@@ -266,6 +266,8 @@ local cases: { Case } = {
 			ordered(server, {
 				"if not okLoot then",
 				"local okWeapon, weaponErr = pcall(function()",
+				"local uChance = if config.Boss",
+				"else EnemyRankLoot.scaleChanceRoll(math.random(), lootRank)",
 				"local uPick, uPeople = math.random(), math.random()",
 				"WeaponLoot.rollEnemyDrop(",
 				"config.Template,",
@@ -285,38 +287,41 @@ local cases: { Case } = {
 				"if not okWeapon then",
 				"TelemetryHub.enemyKilled(",
 			})
-			eq(select(2, string.gsub(server, "rollEnemyDrop%(", "")), 1, "one weapon roll")
+			eq(select(2, string.gsub(server, "WeaponLoot%.rollEnemyDrop%(", "")), 1, "one weapon roll")
+			eq(select(2, string.gsub(server, "ArmorLoot%.rollEnemyDrop%(", "")), 1, "one armor roll")
 		end,
 	},
 	{
-		name = "overflow tools: materialised as silent spare Tools that do not count as equipped on death",
+		name = "hand tools wiring: only the reconcile makes and destroys Tools; every sync and respawn runs it",
 		run = function(s)
 			local server = s.read(SERVER)
-			local hotbar = s.read("src/server/EldoriaHotbar.server.luau")
-			ordered(hotbar, {
-				"materialiseOverflowImpl = function(player, inv)",
-				"equipTool:Fire(player, itemId, true)",
-			})
 			ordered(server, {
-				"local function makeToolInstance(player, itemId)",
-				'tool:SetAttribute("SpareUnequipped", true)',
-				"tool.Equipped:Once(function()",
-				'tool:SetAttribute("SpareUnequipped", nil)',
-				"tool.Parent = player.Backpack",
-				"if not spareRequest then",
-				'notify(player, "Equipped "',
+				"local function syncInventory(player, force)",
+				"ensureWeaponInstances(player)",
+				"reconcileHandTools(player)",
+				"Remotes.SyncInventory:FireClient(player, inv)",
+				"make = makeToolInstance,",
+				"pcall(HandTools.reconcile, handToolDeps, player)",
+				'elseif data.Type == "Tool" then\n\t\twearFromGrid(player, itemId)',
+				"equipToolEvent.Event:Connect(function(player)",
+				"reconcileHandTools(player)",
+				"SurvivorCorePort.setEquipmentMoved(function(p, limbo)",
+				"syncInventory(p, true)",
+				"player.CharacterAdded:Connect(function(character)",
+				"reconcileHandTools(player)",
+				"hookDeath(player, character)",
 			})
-			ordered(server, {
-				"equipToolEvent.Event:Connect(function(player, itemId, spare)",
-				"spareRequest = spare == true",
-				"pcall(makeToolInstance, player, itemId)",
-				"humanoid.Died:Once(function()",
-				'child:GetAttribute("SpareUnequipped") ~= true',
-			})
+			for _, gone in ipairs({ "SpareUnequipped", "equippedIds", "destroyItemTools" }) do
+				check(not string.find(server, gone, 1, true), gone)
+			end
+			-- Loot stays in the grid: no pickup path wears anything.
+			eq(select(2, string.gsub(server, "SurvivorCorePort%.equipArrived%(", "")), 1, "starters only")
+			local grid = s.read("src/client/EldoriaInventoryGrid.luau")
+			check(not string.find(grid, "onEquipTool", 1, true), "the grid cannot draw")
 		end,
 	},
 	{
-		name = "weaponloot wiring: one chest weapon group of weight 4 on 130, resolved before the bridge; no bow in loot",
+		name = "weaponloot wiring: one chest weapon group of weight 4 on 138, resolved before the bridge; no bow in loot",
 		run = function(s)
 			local chests = s.read(CHESTS)
 			local first = string.find(chests, "local LOOT_TABLE = {", 1, true)
@@ -327,8 +332,8 @@ local cases: { Case } = {
 				total += tonumber(weight) :: number
 				entries += 1
 			end
-			eq(entries, 11, "table entries")
-			eq(total, 134, "total weight")
+			eq(entries, 12, "table entries")
+			eq(total, 142, "total weight")
 			eq(select(2, string.gsub(block, "{ WEAPON_GROUP, 1, 1, 4 }", "")), 1, "one weapon entry")
 			ordered(chests, {
 				"if entry[1] == WEAPON_GROUP then",

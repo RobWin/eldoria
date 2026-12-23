@@ -1,7 +1,7 @@
 --[[
-	Receives the owner's weapon condition (rarity and durability per itemId) and keeps the newest one. The
-	inventory grid and the hotbar read it with get(itemId) and redraw on onChanged; it draws nothing itself. Requiring
-	the module does nothing; EldoriaClient calls start().
+	Receives the owner's weapon condition (rarity, durability and damage per itemId and per stack id, in the grid or
+	worn) and keeps the newest one. The hotbar, the character sheet and the stats view read the worn piece with
+	getStack(stackId), the inventory grid also reads get(itemId). All redraw on onChanged. It draws nothing itself. Requiring the module does nothing; EldoriaClient calls start().
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -58,9 +58,19 @@ function WeaponConditionClient.start()
 	end)
 end
 
--- Copies of the best-first entries { rarity, durability, maxDurability, broken } of itemId; empty when unknown.
+-- Copies of the best-first entries { rarity, durability, maxDurability, broken, damage } of itemId; empty when unknown.
 function WeaponConditionClient.get(itemId)
 	return if state then state.get(itemId) else {}
+end
+
+-- (entry or nil, perStack): the own { rarity, durability, maxDurability, broken, damage } of a grid stack
+-- or worn piece. perStack is
+-- false before the first message and with a server that sends no stacks.
+function WeaponConditionClient.getStack(stackId)
+	if state then
+		return state.getStack(stackId)
+	end
+	return nil, false
 end
 
 -- Calls fn after every accepted update; may be called before start(). Returns the disconnect function.

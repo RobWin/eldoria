@@ -1,0 +1,213 @@
+{
+  "id": "eldoria-weapon-longsword-v1",
+  "kind": "WEAPON",
+  "name": "Human longsword (single asset)",
+  "category": "weapon",
+  "status": "candidate - not imported, not uploaded",
+  "approval": "candidate - not imported, not uploaded",
+  "owner": "tools/gen/export_weapon.py (single-asset export of the library weapon)",
+  "gearSourceId": "GEAR-001",
+  "source": "assets/source/eldoria-weapon-longsword-v1.blend",
+  "sourceLibrary": "assets/source/eldoria-environment-library-v2.blend",
+  "sourceLibrarySha256": "8e823576fcd0143abf78ca83f6c467ecc29a9d4248cc663734a11c413d6ed0bc",
+  "sourceCollection": "WEAPON | Human longsword",
+  "libraryRootLocation": [
+    0.0,
+    76.0,
+    0.0
+  ],
+  "generator": "tools/gen/export_weapon.py",
+  "exporter": "tools/gen/export_vertex_colors.py export(..., bake_space_transform=True)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (assumes Studio 3D Importer Mesh Scale Unit = Meter, unverified); raw FBX vertices are centimetres",
+  "origin": "grip",
+  "maxTriangles": 1500,
+  "triangles": 634,
+  "materials": 4,
+  "materialNames": [
+    "Neutral | steel",
+    "Neutral | leather",
+    "Neutral | gold",
+    "Greenvale | steel blue"
+  ],
+  "colour": "vertex colours from material base colours (Roblox ignores FBX material colours); no texture, no emissive material",
+  "dimensions": [
+    0.0909,
+    1.265,
+    0.408
+  ],
+  "dimensionsStuds": [
+    0.325,
+    4.518,
+    1.457
+  ],
+  "orientation": {
+    "status": "preliminary, confirmation pending (owner: melee session); Studio-unverified",
+    "bladeAxis": "-Z",
+    "roll": 0,
+    "preRotationBlender": [
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    "axes": "Blender (x, y, z) -> exported (x, z, -y)",
+    "bladeWidthAxis": "Y",
+    "flatFacesFace": "+/-X",
+    "guardGemSide": "-X",
+    "fbxNode": {
+      "lclRotation": "absent (= 0,0,0)",
+      "lclScaling": "absent (= 1,1,1)",
+      "unitScaleFactor": 1.0
+    }
+  },
+  "exportedCoordinates": {
+    "note": "exported FBX/Roblox axes; the Roblox importer centres the MeshPart on its bounding box, so the Handle pivot is bboxCentre, not the hand; Tool.Grip must use relativeToBboxCentre. Studio-unverified.",
+    "dimensions": {
+      "m": [
+        0.0909,
+        0.408,
+        1.265
+      ],
+      "studs": [
+        0.325,
+        1.457,
+        4.518
+      ]
+    },
+    "bboxMin": {
+      "m": [
+        -0.051,
+        -0.204,
+        -1.05
+      ],
+      "studs": [
+        -0.182,
+        -0.729,
+        -3.75
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0399,
+        0.204,
+        0.215
+      ],
+      "studs": [
+        0.143,
+        0.729,
+        0.768
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        -0.0055,
+        0.0,
+        -0.4175
+      ],
+      "studs": [
+        -0.02,
+        0.0,
+        -1.491
+      ]
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0055,
+          0.0,
+          0.4175
+        ],
+        "studs": [
+          0.02,
+          0.0,
+          1.491
+        ]
+      },
+      "bladeBase": {
+        "m": [
+          0.0055,
+          0.0,
+          0.2475
+        ],
+        "studs": [
+          0.02,
+          0.0,
+          0.884
+        ]
+      },
+      "bladeTip": {
+        "m": [
+          0.0055,
+          0.0,
+          -0.6325
+        ],
+        "studs": [
+          0.02,
+          0.0,
+          -2.259
+        ]
+      }
+    }
+  },
+  "gripExported": {
+    "m": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "studs": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "bladeBaseExported": {
+    "m": [
+      0.0,
+      0.0,
+      -0.17
+    ],
+    "studs": [
+      0.0,
+      0.0,
+      -0.607
+    ]
+  },
+  "bladeTipExported": {
+    "m": [
+      0.0,
+      0.0,
+      -1.05
+    ],
+    "studs": [
+      0.0,
+      0.0,
+      -3.75
+    ]
+  },
+  "bladeMarkerDefinition": "min/max along the blade axis of vertices with material 'Neutral | steel' (library z 0.17 .. 1.05 m)",
+  "exports": {
+    "fbx": "assets/export/handoff/eldoria-weapon-longsword-v1/eldoria-weapon-longsword-v1.fbx",
+    "previews": [
+      "assets/previews/eldoria-weapon-longsword-v1/front.png",
+      "assets/previews/eldoria-weapon-longsword-v1/side.png",
+      "assets/previews/eldoria-weapon-longsword-v1/rear.png",
+      "assets/previews/eldoria-weapon-longsword-v1/three-quarter.png"
+    ],
+    "tracked": false
+  }
+}

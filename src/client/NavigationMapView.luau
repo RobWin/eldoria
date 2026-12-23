@@ -24,7 +24,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local PARTY_SLOTS = 4
 local REFRESH_SECONDS = 0.1
-local IMAGE_SIZE = 256
+local IMAGE_SIZE = 512 -- smooth sampling (bilinear + relief), drawn in bands of BAND_ROWS rows
+local BAND_ROWS = 64
 local MAX_POI_PINS = 64
 local MAX_PANEL = 600
 local SNAP_PIXELS = 10 -- a left click this close to an exit marks the exit itself
@@ -176,10 +177,40 @@ function MapView.create(parent: Instance, deps)
 	local editable = nil
 	local cells = {} -- fallback: pooled Frames, one per merged run
 	local useFallback = false
-	local function drawImage(image)
+	local drawToken = 0 -- a newer draw (redraw) cancels an older one that is still running
+	local function drawBand(image, pixels, rowFrom: number, rowTo: number)
+		deps.NavigationRealm.fillPixels(
+			realm,
+			rules.mapStyle,
+			pixels,
+			IMAGE_SIZE,
+			IMAGE_SIZE,
+			buffer.writeu8,
+			rowFrom,
+			rowTo
+		)
+		local rows = rowTo - rowFrom + 1
+		local band = buffer.create(IMAGE_SIZE * rows * 4)
+		buffer.copy(band, 0, pixels, rowFrom * IMAGE_SIZE * 4, IMAGE_SIZE * rows * 4)
+		image:WritePixelsBuffer(Vector2.new(0, rowFrom), Vector2.new(IMAGE_SIZE, rows), band)
+	end
+	-- First band at once, the rest one band per frame so opening the game never hitches.
+	local function drawImage(image, immediate: boolean?)
+		drawToken += 1
+		local token = drawToken
 		local pixels = buffer.create(IMAGE_SIZE * IMAGE_SIZE * 4)
-		deps.NavigationRealm.fillPixels(realm, rules.mapStyle, pixels, IMAGE_SIZE, IMAGE_SIZE, buffer.writeu8)
-		image:WritePixelsBuffer(Vector2.zero, Vector2.new(IMAGE_SIZE, IMAGE_SIZE), pixels)
+		drawBand(image, pixels, 0, math.min(BAND_ROWS, IMAGE_SIZE) - 1)
+		task.spawn(function()
+			for rowFrom = BAND_ROWS, IMAGE_SIZE - 1, BAND_ROWS do
+				if not immediate then
+					task.wait()
+				end
+				if token ~= drawToken or editable ~= image then
+					return
+				end
+				drawBand(image, pixels, rowFrom, math.min(rowFrom + BAND_ROWS, IMAGE_SIZE) - 1)
+			end
+		end)
 	end
 	-- Fallback: merged runs of equal colour (at most FALLBACK_MAX_RUNS Frames), pooled and reused.
 	local function colourCells()
@@ -206,11 +237,15 @@ function MapView.create(parent: Instance, deps)
 		if image == nil then
 			error("no editable image")
 		end
+		editable = image
 		drawImage(image)
 		mapImage.ImageContent = Content.fromObject(image)
-		editable = image
 	end)
 	if not okEditable then
+		if editable ~= nil then
+			editable:Destroy()
+			editable = nil
+		end
 		useFallback = true
 		colourCells()
 	end
@@ -245,6 +280,16 @@ function MapView.create(parent: Instance, deps)
 		pingMarkers[slot].ZIndex = 5
 	end
 	local waypointPin = marker(if rules.waypointKind == "note" then "x" else "*", 22, rgb(palette.danger))
+	-- Own waypoint: the race icon (NavigationIcons) when an image id exists, else the text pin above.
+	local waypointIcon = Instance.new("ImageLabel")
+	waypointIcon.Name = "WaypointIcon"
+	waypointIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	waypointIcon.BackgroundTransparency = 1
+	waypointIcon.Size = UDim2.fromOffset(40, 40)
+	waypointIcon.ZIndex = 4
+	waypointIcon.Visible = false
+	waypointIcon.Parent = mapImage
+	local waypointIconId = ""
 	local poiPins = {}
 	for i = 1, MAX_POI_PINS do
 		local pin = marker(".", 18, rgb(palette.accent))
@@ -336,10 +381,25 @@ function MapView.create(parent: Instance, deps)
 		end
 		local wp = state.waypoint
 		if wp ~= nil then
-			place(waypointPin, wp.x, wp.z)
-			waypointPin.Visible = true
+			local iconId = if deps.getWaypointIcon then deps.getWaypointIcon() else nil
+			if iconId ~= nil then
+				if iconId ~= waypointIconId then
+					waypointIconId = iconId
+					waypointIcon.Image = iconId
+				end
+				place(waypointIcon, wp.x, wp.z)
+				waypointIcon.Visible = true
+				-- The text pin stays until the image has really loaded, so a waypoint is never invisible.
+				place(waypointPin, wp.x, wp.z)
+				waypointPin.Visible = not waypointIcon.IsLoaded
+			else
+				place(waypointPin, wp.x, wp.z)
+				waypointPin.Visible = true
+				waypointIcon.Visible = false
+			end
 		else
 			waypointPin.Visible = false
+			waypointIcon.Visible = false
 		end
 		for i, point in ipairs(state.exits) do
 			local pin = exitPins[i] or exitPin()
@@ -372,6 +432,8 @@ function MapView.create(parent: Instance, deps)
 		end
 		info.Text = text
 	end
+
+	table.insert(connections, waypointIcon:GetPropertyChangedSignal("IsLoaded"):Connect(refresh))
 
 	local function mapPointFromInput(input: InputObject): (number, number)
 		local abs, size = mapImage.AbsolutePosition, mapImage.AbsoluteSize

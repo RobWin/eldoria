@@ -6,6 +6,7 @@
 
 export type Stash = { [string]: number }
 export type Equipped = { [string]: string }
+-- Rolled weapons and shields; a shield has the damageRoll 1.
 export type Weapons = { [string]: { { rarity: string, damageRoll: number, durability: number } } }
 export type Record = {
 	v: number,
@@ -31,6 +32,7 @@ TransitRecord.MAX_ENTRIES = 256
 TransitRecord.MAX_COUNT = 1000000000
 TransitRecord.MAX_NONCE_LENGTH = 50
 TransitRecord.MAX_WEAPONS = 128
+TransitRecord.MAX_SHIELDS = 32 -- apart from the weapons (WeaponInstances.MAX_SHIELD_RECORDS)
 TransitRecord.MAX_EQUIPPED = 16
 local MAX_RARITY_LENGTH = 16
 local MAX_ITEM_ID_LENGTH = 64
@@ -96,8 +98,13 @@ end
 
 -- A bounded copy of the weapon field: only items of the stash, at most as many records as units (the newest), only the
 -- three fields. Bad entries are dropped (the unit arrives and rolls fresh); the field never refuses the stash.
--- What a value may be is checked by the receiving weapon store.
-function TransitRecord.weaponsOf(weapons: any, stash: Stash): Weapons?
+-- What a value may be is checked by the receiving weapon store. Shields (isShield) have their own limit: the ids are
+-- sorted, so with a shared one a full load of weapons would cut them first.
+function TransitRecord.weaponsOf(
+	weapons: any,
+	stash: Stash,
+	isShield: ((itemId: string) -> boolean)?
+): Weapons?
 	if type(weapons) ~= "table" then
 		return nil
 	end
@@ -107,15 +114,16 @@ function TransitRecord.weaponsOf(weapons: any, stash: Stash): Weapons?
 		table.insert(ids, itemId)
 	end
 	table.sort(ids)
-	local room = TransitRecord.MAX_WEAPONS
+	local room = { [false] = TransitRecord.MAX_WEAPONS, [true] = TransitRecord.MAX_SHIELDS }
 	for _, itemId in ipairs(ids) do
+		local shields = isShield ~= nil and isShield(itemId)
 		local list = weapons[itemId]
 		if type(list) == "table" then
 			local copy = {}
 			-- From the newest: the last entries are the loot or loadout.
 			for index = #list, math.max(1, #list - TransitRecord.MAX_WEAPONS + 1), -1 do
 				local entry = list[index]
-				if room <= 0 or #copy >= stash[itemId] then
+				if room[shields] <= 0 or #copy >= stash[itemId] then
 					break
 				end
 				if
@@ -130,7 +138,7 @@ function TransitRecord.weaponsOf(weapons: any, stash: Stash): Weapons?
 						damageRoll = entry.damageRoll,
 						durability = entry.durability,
 					})
-					room -= 1
+					room[shields] -= 1
 				end
 			end
 			if #copy > 0 then
@@ -183,7 +191,8 @@ end
 function TransitRecord.build(
 	fields: any,
 	isKnownItem: (string) -> boolean,
-	fitsSlot: ((itemId: string, slot: string) -> boolean)?
+	fitsSlot: ((itemId: string, slot: string) -> boolean)?,
+	isShield: ((itemId: string) -> boolean)?
 ): (Record?, string?)
 	local reason = TransitRecord.checkStash(fields.stash)
 	if reason then
@@ -206,7 +215,7 @@ function TransitRecord.build(
 		stash = table.clone(fields.stash),
 		loot = loot,
 		loadout = loadout,
-		weapons = TransitRecord.weaponsOf(fields.weapons, fields.stash),
+		weapons = TransitRecord.weaponsOf(fields.weapons, fields.stash, isShield),
 		equipped = TransitRecord.equippedOf(fields.equipped, loot or loadout, fitsSlot),
 		claimedBy = nil,
 	}

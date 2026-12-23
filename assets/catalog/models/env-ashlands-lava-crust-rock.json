@@ -1,0 +1,14 @@
+{
+  "id": "env-ashlands-lava-crust-rock",
+  "summary": null,
+  "category": "rock",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "99665057583736",
+      "state": "current"
+    }
+  ]
+}

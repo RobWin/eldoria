@@ -1,0 +1,189 @@
+{
+  "id": "characters-orc-v2",
+  "summary": null,
+  "category": "character-kit",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Mesh",
+      "id": "73539409571424",
+      "state": "current",
+      "name": "Orc_FurCollar"
+    },
+    {
+      "type": "Mesh",
+      "id": "110428645784585",
+      "state": "superseded",
+      "name": "Orc_FurCollar"
+    },
+    {
+      "type": "Mesh",
+      "id": "85810509926489",
+      "state": "current",
+      "name": "Orc_Boot_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "106030146873374",
+      "state": "superseded",
+      "name": "Orc_Boot_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "92286272983750",
+      "state": "current",
+      "name": "Orc_Boot_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "79273933102250",
+      "state": "superseded",
+      "name": "Orc_Boot_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "118611325843169",
+      "state": "current",
+      "name": "Orc_Bracer_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "118249044498631",
+      "state": "superseded",
+      "name": "Orc_Bracer_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "96158628665246",
+      "state": "current",
+      "name": "Orc_Bracer_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "129213110348599",
+      "state": "superseded",
+      "name": "Orc_Bracer_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "129452228046510",
+      "state": "current",
+      "name": "Orc_FurPauldron_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "88902182498951",
+      "state": "superseded",
+      "name": "Orc_FurPauldron_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "93199840291401",
+      "state": "current",
+      "name": "Orc_FurPauldron_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "137693955605403",
+      "state": "superseded",
+      "name": "Orc_FurPauldron_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "75921940358388",
+      "state": "current",
+      "name": "Orc_IronPauldron"
+    },
+    {
+      "type": "Mesh",
+      "id": "101471678005688",
+      "state": "superseded",
+      "name": "Orc_IronPauldron"
+    },
+    {
+      "type": "Mesh",
+      "id": "83211609204452",
+      "state": "current",
+      "name": "Orc_Belt"
+    },
+    {
+      "type": "Mesh",
+      "id": "80144582787720",
+      "state": "superseded",
+      "name": "Orc_Belt"
+    },
+    {
+      "type": "Mesh",
+      "id": "133554541419265",
+      "state": "current",
+      "name": "Orc_WarHarness"
+    },
+    {
+      "type": "Mesh",
+      "id": "136962419669357",
+      "state": "superseded",
+      "name": "Orc_WarHarness"
+    },
+    {
+      "type": "Mesh",
+      "id": "88072309838839",
+      "state": "current",
+      "name": "Orc_WarKilt"
+    },
+    {
+      "type": "Mesh",
+      "id": "113749881562781",
+      "state": "superseded",
+      "name": "Orc_WarKilt"
+    },
+    {
+      "type": "Mesh",
+      "id": "125810872550986",
+      "state": "current",
+      "name": "Orc_BrowRidge"
+    },
+    {
+      "type": "Mesh",
+      "id": "98271860232383",
+      "state": "superseded",
+      "name": "Orc_BrowRidge"
+    },
+    {
+      "type": "Mesh",
+      "id": "98269794806091",
+      "state": "current",
+      "name": "Orc_Tusks"
+    },
+    {
+      "type": "Mesh",
+      "id": "134849594186816",
+      "state": "superseded",
+      "name": "Orc_Tusks"
+    },
+    {
+      "type": "Mesh",
+      "id": "84970897403458",
+      "state": "current",
+      "name": "Orc_Braid"
+    },
+    {
+      "type": "Mesh",
+      "id": "85350917185162",
+      "state": "superseded",
+      "name": "Orc_Braid"
+    },
+    {
+      "type": "Mesh",
+      "id": "134189743782673",
+      "state": "current",
+      "name": "Orc_Topknot"
+    },
+    {
+      "type": "Mesh",
+      "id": "116577392148780",
+      "state": "superseded",
+      "name": "Orc_Topknot"
+    }
+  ]
+}

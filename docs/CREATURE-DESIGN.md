@@ -54,7 +54,7 @@ Goblin, Kobold, Bandit and Skeleton (and the bosses that reuse these templates) 
 
 The strike pose is held for 0.12 s, then the arm returns to rest in 0.30 s. `EldoriaCreatureAnim` writes `Root`, `WeaponArm` and `WeaponWrist` once per frame each. The arm joints are optional and are looked up again if they replicate late; they are reset on cull, removal and death. No remote and no server timing changed. The Grave Knight moves only the right arm.
 
-Tested offline only (joint math on the real factory and attachment code). **Not verified in Studio:** the look, and the ground and body clearance of the long weapons (spears, prototype sword, maul).
+Tested offline only (joint math on the real factory and attachment code). **Not verified in Studio:** the look, and the ground and body clearance of the long weapons (spears, prototype sword, maul). The enemy prototype sword scales to its row length (the player's stays 5.1 studs); this is by calculation only.
 
 ## Attack wind-up
 

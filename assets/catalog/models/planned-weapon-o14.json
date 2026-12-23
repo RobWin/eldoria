@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-o14",
+  "summary": "Horn bow: crude short bow with horn tips",
+  "category": "weapon",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "ranged",
+    "orc"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "O14"
+  }
+}

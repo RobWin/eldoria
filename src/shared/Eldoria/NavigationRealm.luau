@@ -149,25 +149,17 @@ function NavigationRealm.hasTerrainData(realm: any): boolean
 	return false
 end
 
--- Colour of an image pixel (0-based px, py within width x height) as r, g, b. style "terrain" or "paper".
--- An empty grid gives plain parchment.
-function NavigationRealm.pixelColor(
+-- Colour of one grid cell in the given style (shading by height included) as r, g, b.
+local function cellColor(
 	realm: any,
 	style: string,
-	px: number,
-	py: number,
-	width: number,
-	height: number
-): (number, number, number)
-	local gw, gh = realm.gridWidth, realm.gridHeight
-	if gw == 0 or gh == 0 then
-		return PAPER[1], PAPER[2], PAPER[3]
-	end
-	local col = math.min(gw, math.floor(px / width * gw) + 1)
-	local row = math.min(gh, math.floor(py / height * gh) + 1)
+	col: number,
+	row: number
+): (number, number, number, number)
 	local cls = string.sub(realm.classes[row], col, col)
 	local hv = NavigationRealm.heightValue(string.sub(realm.heights[row], col, col))
-	return colorOf(style, cls, hv)
+	local r, g, b = colorOf(style, cls, hv)
+	return r, g, b, hv
 end
 
 -- ===== fallback raster (no EditableImage): merged horizontal runs of equal colour =====
@@ -292,18 +284,93 @@ function NavigationRealm.fallbackRuns(realm: any, style: string, maxRuns: number
 	return runs, size
 end
 
+-- Per-cell colours and heights, built once per grid and style (the grid tables are replaced, never edited,
+-- so their identity tells when the cache is stale).
+local cellCache: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
+
+local function cellsFor(realm: any, style: string): any
+	local entry = cellCache[realm]
+	if
+		entry ~= nil
+		and entry.style == style
+		and entry.classes == realm.classes
+		and entry.heights == realm.heights
+	then
+		return entry
+	end
+	local gw, gh = realm.gridWidth, realm.gridHeight
+	local cr, cg, cb, ch = {}, {}, {}, {}
+	for row = 1, gh do
+		for col = 1, gw do
+			local i = (row - 1) * gw + col
+			cr[i], cg[i], cb[i], ch[i] = cellColor(realm, style, col, row)
+		end
+	end
+	entry =
+		{ style = style, classes = realm.classes, heights = realm.heights, r = cr, g = cg, b = cb, h = ch }
+	cellCache[realm] = entry
+	return entry
+end
+
+-- Bilinear sample between cell centres (u, v in 0..1 over the whole map), lit from the north-west by the
+-- slope of the heights so hills read as relief instead of flat blocks.
+local HILL_GAIN = 5
+local function sampleCells(entry: any, gw: number, gh: number, u: number, v: number): (number, number, number)
+	local fx = math.clamp(u * gw - 0.5, 0, gw - 1)
+	local fy = math.clamp(v * gh - 0.5, 0, gh - 1)
+	local x0, y0 = math.floor(fx), math.floor(fy)
+	local x1, y1 = math.min(x0 + 1, gw - 1), math.min(y0 + 1, gh - 1)
+	local tx, ty = fx - x0, fy - y0
+	local i00 = y0 * gw + x0 + 1
+	local i10 = y0 * gw + x1 + 1
+	local i01 = y1 * gw + x0 + 1
+	local i11 = y1 * gw + x1 + 1
+	local w00, w10, w01, w11 = (1 - tx) * (1 - ty), tx * (1 - ty), (1 - tx) * ty, tx * ty
+	local cr, cg, cb, ch = entry.r, entry.g, entry.b, entry.h
+	local r = cr[i00] * w00 + cr[i10] * w10 + cr[i01] * w01 + cr[i11] * w11
+	local g = cg[i00] * w00 + cg[i10] * w10 + cg[i01] * w01 + cg[i11] * w11
+	local b = cb[i00] * w00 + cb[i10] * w10 + cb[i01] * w01 + cb[i11] * w11
+	-- Slope across the four cells (east minus west, south minus north); light from the north-west.
+	local dx = (ch[i10] + ch[i11] - ch[i00] - ch[i01]) * 0.5
+	local dz = (ch[i01] + ch[i11] - ch[i00] - ch[i10]) * 0.5
+	local k = math.clamp(1 - (dx + dz) * HILL_GAIN, 0.7, 1.3)
+	return math.clamp(r * k, 0, 255), math.clamp(g * k, 0, 255), math.clamp(b * k, 0, 255)
+end
+
+-- Colour of an image pixel (0-based px, py within width x height) as r, g, b. style "terrain" or "paper".
+-- Smooth between cells (bilinear) with relief shading. An empty grid gives plain parchment.
+function NavigationRealm.pixelColor(
+	realm: any,
+	style: string,
+	px: number,
+	py: number,
+	width: number,
+	height: number
+): (number, number, number)
+	local gw, gh = realm.gridWidth, realm.gridHeight
+	if gw == 0 or gh == 0 then
+		return PAPER[1], PAPER[2], PAPER[3]
+	end
+	return sampleCells(cellsFor(realm, style), gw, gh, (px + 0.5) / width, (py + 0.5) / height)
+end
+
 -- Fills `buf` (>= width*height*4 bytes) with RGBA pixels. `buffer` library functions are injected so the
--- module stays free of globals; writeu8 is the Luau buffer.writeu8.
+-- module stays free of globals; writeu8 is the Luau buffer.writeu8. rowFrom/rowTo (0-based, inclusive)
+-- limit the work to a band of rows so a caller can spread a large image over several frames.
 function NavigationRealm.fillPixels(
 	realm: any,
 	style: string,
 	buf: any,
 	width: number,
 	height: number,
-	writeu8: (any, number, number) -> ()
+	writeu8: (any, number, number) -> (),
+	rowFrom: number?,
+	rowTo: number?
 )
-	local i = 0
-	for py = 0, height - 1 do
+	local first = math.max(rowFrom or 0, 0)
+	local last = math.min(rowTo or (height - 1), height - 1)
+	local i = first * width * 4
+	for py = first, last do
 		for px = 0, width - 1 do
 			local r, g, b = NavigationRealm.pixelColor(realm, style, px, py, width, height)
 			writeu8(buf, i, math.floor(r + 0.5))

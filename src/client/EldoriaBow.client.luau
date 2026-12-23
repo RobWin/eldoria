@@ -4,8 +4,8 @@
 	BowDraw and BowRelease(targetPoint) and never decides a hit; vendor systems/Combat.luau does. The rules for what is
 	sent are the pure module BowIntent, the aim maths BowAim, the pose RangedPose.
 
-	INERT without the remotes: BowDraw, BowRelease and BowState exist only when the server enabled the bow (Studio test
-	runs). Until all three are there this script only listens for new children and loads nothing.
+	INERT without the remotes: BowDraw, BowRelease, BowState and BowShot exist only when the server enabled the bow
+	(Studio test runs). Until all four are there this script only listens for new children and loads nothing.
 
 	A cancel (release without a target, free on the server) is sent on unequip, death, respawn, lost focus, a free
 	cursor (the rule of EldoriaMovement: Alt, a tagged panel, no mouse) and while EldoriaBlocking or
@@ -16,6 +16,7 @@
 	never run together. Joint Transforms do not replicate: other players' draws are posed here from the server's
 	character attribute EldoriaBowDrawStart, within RangedPose.REMOTE_RADIUS and REMOTE_CAP. It clears for a shot and for a
 	cancel alike, so a cancelled draw of another player also shows the recoil.
+	Arrows in flight (BowShot, shots of all nearby players) are drawn by BowArrowView; this script only connects it.
 	The crossbow has no pose data: input and reticle only. EldoriaMovement alone turns the character.
 	Runtime behaviour is UNVERIFIED in Studio. See docs/RANGED-ANIMATION.md.
 ]]
@@ -31,7 +32,7 @@ local LAYER_ORDER = 100
 local CAMERA_OFFSET = Vector3.new(2, 0.5, 0) -- over the right shoulder; value of the vendor CombatInput
 local RETICLE_CLEAR, RETICLE_DIM = 0.15, 0.6 -- transparency
 
-local function start(drawRemote, releaseRemote, stateRemote)
+local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	local CollectionService = game:GetService("CollectionService")
 	local Players = game:GetService("Players")
 	local RunService = game:GetService("RunService")
@@ -47,7 +48,9 @@ local function start(drawRemote, releaseRemote, stateRemote)
 	local RangedPose = require(Eldoria:WaitForChild("RangedPose"))
 	local RangedPoseData = require(Eldoria:WaitForChild("RangedPoseData"))
 	local RangedWeapon = require(Eldoria:WaitForChild("RangedWeapon"))
+	local BowArrowView = require(script.Parent:WaitForChild("BowArrowView"))
 	local CharacterJointWriter = require(script.Parent:WaitForChild("CharacterJointWriter"))
+	local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 
 	local player = Players.LocalPlayer
 
@@ -306,6 +309,7 @@ local function start(drawRemote, releaseRemote, stateRemote)
 			drawRemote:FireServer()
 		elseif command == "fire" then
 			releaseRemote:FireServer(aimPoint())
+			SoundHub.play("bowRelease")
 			poseEvent(current.character, "release")
 		elseif command == "abort" then
 			releaseRemote:FireServer()
@@ -432,6 +436,8 @@ local function start(drawRemote, releaseRemote, stateRemote)
 		end
 	end)
 
+	shotRemote.OnClientEvent:Connect(BowArrowView.start().show)
+
 	player.CharacterAdded:Connect(onOwnCharacter)
 	player.CharacterRemoving:Connect(function(character)
 		if character == current.character then
@@ -548,12 +554,13 @@ local function watchFolder(folder)
 		local draw = folder:FindFirstChild("BowDraw")
 		local release = folder:FindFirstChild("BowRelease")
 		local state = folder:FindFirstChild("BowState")
-		if draw and release and state and not started then
+		local shot = folder:FindFirstChild("BowShot")
+		if draw and release and state and shot and not started then
 			started = true
 			if connection then
 				connection:Disconnect()
 			end
-			start(draw, release, state)
+			start(draw, release, state, shot)
 		end
 	end
 	connection = folder.ChildAdded:Connect(check)

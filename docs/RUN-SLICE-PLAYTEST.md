@@ -69,19 +69,20 @@ Status: **prepared, NOT yet run.** Nothing of this has run in Studio. The expect
 
 ### Bow test kit (Studio only)
 
-In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, HuntingCrossbow, 40 of each ammunition; [RANGED-ANIMATION.md](RANGED-ANIMATION.md) section 9). In the Roblox client there is no kit and no working bow, so the fallback of step 1 cannot test the bow.
+In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, HuntingCrossbow, WoodenShield, one `SpearHuman` for the spear throw with key `X`, 40 of each ammunition; [RANGED-ANIMATION.md](RANGED-ANIMATION.md) section 9). In the Roblox client there is no kit and no working bow, so the fallback of step 1 cannot test the bow.
 
 - The kit goes through the gate as carried gear. An arrival by teleport grants no second one: count one bow after steps 1 and 13.
 - With the kit you always have something to extract. For the "nothing to extract yet" part of step 12, drop it first.
 - Death and "Abort run" lose the kit. Stop and play again for a new one.
+- **Testing the spear throw in the Humans realm (Studio only, UNVERIFIED):** go through the Humans gate (step 1), or open the realm place directly if the Studio teleport does not work (kit is granted there too; caveats in "Only the realm place, opened directly" below). Press `B` to open the backpack, right-click the `SpearHuman` and choose "Equip", close the backpack (the cursor must be locked: `X` is ignored while it is free), draw the spear with `1` or `2` (the hotbar slot of the worn piece), aim at an enemy within about 60 studs and press `X`. Expected: the spear flies on a short arc, damages the target through the normal damage rules and lies as a bag on the ground; take it back from the bag (it lands in the backpack, equip and draw it again). The bag, and the spear in it, disappears after 120 s. A second throw within 1.5 s does nothing, and a spear that is only in the backpack (not equipped and drawn) cannot be thrown. A refused throw shows no message and there is no animation yet. In the Roblox client (not Studio) the throw does not exist.
 
 ### Steps
 
 | # | Step | Expected |
 |---|------|----------|
 | 1 | **Decide this first.** Play in the hub in Studio, choose a race at a gate, go through the Humans gate. | You arrive in the Humans realm with the chosen race. If Studio refuses ("This Studio session cannot travel between places"), does not load the realm, or you arrive without the race, stop. Fallback: publish both places as private and run steps 2 to 14 in the Roblox client. |
-| 2 | Join the hub again. | You are in the hub. No race window while you are away from every gate. |
-| 3 | Walk to a gate. | A ring lies around the nearest gate. At about 40 studs from the gate the race window opens, with the current race marked and "Keep <race>" if one is known. |
+| 2 | Join the hub again. | You are in the hub. No race window at the spawn, only near a gate. If it opens at the spawn, record the distance from the spawn to the gate. |
+| 3 | Walk to a gate. | A ring lies around the nearest gate. At about 20 studs from the gate the race window opens, with the current race marked and "Keep <race>" if one is known. |
 | 4 | Choose a race. | The window closes and you get that race. It stays closed while you are in the zone. |
 | 5 | Leave the zone, enter again, choose another race. | The window opens again. The new race is applied and no parts of the old one remain. The starter kit is not granted twice. |
 | 6 | Leave, enter again, press "Keep <race>". | The window closes, the race is unchanged. |
@@ -106,6 +107,15 @@ In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, 
 | 18 | Take a looted weapon into a run and die. | It is lost; the chest content from before the departure is unchanged. |
 | 19 | Drop a weapon in the hub and take it again. Then go through the gate and find a new one of the same kind in a chest in the realm (the hub has no loot chests). | The retaken one has its old values; the new find has its own. |
 
+### Equipment and values
+
+| # | Step | Expected |
+|---|------|----------|
+| E1 | Choose each race, open the inventory, wear nothing. | Shirt, shorts, bare lower legs and feet (the Orc shows its war kilt instead of shirt and shorts); hair and race features stay; no armor, boots, helmet, pauldrons, cloak or belt. The race preview looks the same. |
+| E2 | Loot chests and humanoid enemies, then equip an armor piece, a shield, a ring and an amulet; take each off again. | It shows on the figure (ring and amulet barely) and disappears again; the hair returns after the helmet. |
+| E3 | Select a weapon stack; press "Equip" (also right-click and double-click). | It is in the hand, also with a full hotbar; a two-handed weapon with a shield is refused. |
+| E4 | Watch the footer while selecting and deselecting armor and weapons. | Attack and Defense change preview in green or red; no overlap at 1280x720. |
+
 ### Healing items
 
 Health does not refill by itself in a realm or in the sandbox (the scratch place above); in the hub it still does. Key `G` uses the best fitting healing item: the largest that does not overheal, else the smallest one held. The hint "[G] Heal" stands right of the health bar and counts the cooldown down. To use a particular item, open the inventory grid (`E`) and right-click it, or select it and press "Use" (the same works for food and water).
@@ -119,7 +129,7 @@ Health does not refill by itself in a realm or in the sandbox (the scratch place
 | # | Step | Expected |
 |---|------|----------|
 | H1 | Enter a realm without bandages. | Three bandages in the backpack once the run has started, and a notice that names `G`. With two you get one, with three or more none. |
-| H2 | Lose some health, wait 30 s without healing. | Health stays where it is. Stamina refills while you stand. |
+| H2 | Lose some health, wait 30 s without healing. | Health stays where it is. Stamina refills while you stand (14/s) and more slowly while you walk (6/s). |
 | H3 | Press `G`, keep walking, hold Shift. | A bar with the item name and the time left; half walk speed, no sprint. After the time the health rises, one item is gone, "Used Bandage.". Sprint works again with Shift still held. |
 | H4 | Press `G` again at once. | "You can heal again in N s." (10 s after a completed use). |
 | H5 | Start a use and take a hit; attack; roll (`V`); raise the shield. One use each. | "Healing stopped: ..." with the reason, the item is still there, no cooldown. |
