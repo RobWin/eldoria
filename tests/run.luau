@@ -2136,17 +2136,19 @@ end
 
 -- Weapon drops: pure server-only selection over the real rows, fake random numbers.
 local weaponLoot = loadPure("src/server/WeaponLoot.luau", "WeaponLoot")
+local weaponLootSubject = {
+	loot = weaponLoot,
+	ranged = rangedWeapon,
+	defs = weaponDefs,
+	items = catalog,
+	places = placeConfig,
+	read = fs.readFile,
+}
 for _, case in ipairs(require("./shared/WeaponLootCases")) do
-	table.insert(suites, {
-		case = case,
-		subject = {
-			loot = weaponLoot,
-			ranged = rangedWeapon,
-			defs = weaponDefs,
-			items = catalog,
-			read = fs.readFile,
-		},
-	})
+	table.insert(suites, { case = case, subject = weaponLootSubject })
+end
+for _, case in ipairs(require("./shared/WeaponLootRealmCases")) do
+	table.insert(suites, { case = case, subject = weaponLootSubject })
 end
 
 -- Weapon items held by enemies: the pure mapping over the real rows and rosters, plus source pins for the attachment.

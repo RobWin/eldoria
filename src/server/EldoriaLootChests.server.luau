@@ -56,6 +56,9 @@ local LOOT_TABLE = {
 	{ WEAPON_GROUP, 1, 1, 4 }, -- placeholder weight (4 of 134)
 }
 
+-- People whose weapons the chests of this realm favour; nil outside the four realms. Fixed for the server.
+local realmPeople = require(ReplicatedStorage.Eldoria.PlaceConfig).weaponPeopleOf(game.PlaceId)
+
 local function rollLoot()
 	local totalWeight = 0
 	for _, entry in ipairs(LOOT_TABLE) do
@@ -67,7 +70,7 @@ local function rollLoot()
 		acc += entry[4]
 		if roll <= acc then
 			if entry[1] == WEAPON_GROUP then
-				local weaponId = WeaponLoot.rollChestWeapon(WeaponDefs.rows, math.random())
+				local weaponId = WeaponLoot.rollChestWeapon(WeaponDefs.rows, math.random(), realmPeople)
 				if weaponId == nil then
 					break -- empty pool: fall back to the first entry below
 				end

@@ -8,9 +8,40 @@ Status: implemented as code and Lune tests; **nothing verified in Studio**. All 
 - Swords and axes are one-handed (`hands = 1`) except SwordOrcSlab (O01), AxeOrcWar (O09) and AxeDwarfBearded (D08), whose specs say two-handed (`hands = 2`, the existing `twoHanded` path as HammerDwarfGreathammer: the offhand slot is blocked). SwordHumanBastard, SwordElfLeafBlade and SwordUndeadGrave (U01) are hand-and-a-half models (the leaf-blade and grave-sword specs say `oneAndHalf`; the bastard spec has no `hands` field, the arsenal describes a long grip) and count as one-handed; there is no such class. The animation of the three two-handers stays one-handed (`EquipmentCore` reads only `twoHanded`) and uses the existing sword or axe pose: no real two-hand sword or axe pose exists, so their clearance is UNVERIFIED. Footprints are the owner numbers whatever the length: sword 2x4, one-handed axe 2x3, two-handed axe 2x4, dagger 1x2. The axes have no `HarvestBonus`.
 - Definition damage is `ItemData.Damage` (= `row.damage`: base 16 times a people factor, integer). With the instance layer (section Instances) the melee swing uses the best owned record's resolved damage and falls back to this value; the race `DamageMult` still applies afterwards, to mobs only, so tooltip `damage` excludes it. Every class has the same ratio for now because reach 9 and cooldown 0.6 s are still the same for every tool.
 - Stored as data only, NOT applied: `damageMin/Max` (per-hit design range), `cooldown`, `reach`, `minRange`, `guard`, `bonusArmor` (design 7.3). Applying them needs slice 1b (last-swing rule, client send gate, minRange) and 1c (guard).
-- Drops (server only, `src/server/WeaponLoot.luau`): Goblin and Kobold drop goblin weapons, Bandit drops bandit weapons, Skeleton drops undead weapons, 6 % per kill; chests carry one weapon group (weight 4 of 134, about 3 %). Human, elf, dwarf and orc weapons, so all axes and the human/elf/dwarf/orc swords, come **from chests only**: no enemy maps to those peoples. Goblin and undead enemies now also drop swords: a goblin pool is dagger 5, spear 3, hammer 2, sword 6 (sum 16), so each of the two goblin swords is 6/16/2 = 18.75 % of a goblin drop, and SwordUndeadGrave is 6/16 = 37.5 % of an undead drop. Inside the chest group the class weights are sword 6, dagger 5, spear 3, hammer 2, axe 2 (sum 18), each split evenly over the rows of the class: about 3.33 % per sword, 2.78 % per axe, 2.08 % per spear, 1.39 % per hammer, 1.26 % per dagger. The axe weight is low because only four axes share it. Weapons are plain definitions in inventory, loot and bags; rarity, damage roll and condition exist only as derived session instances (next section).
+- Drops (server only, `src/server/WeaponLoot.luau`): Goblin and Kobold drop goblin weapons, Bandit drops bandit and human weapons, Skeleton drops undead weapons, 6 % per kill (bosses always); chests carry one weapon group (weight 4 of 134, about 3 %). In a realm place enemies also drop, and chests favour, the weapons of that realm's people (section Loot by place). Elf, dwarf and orc weapons drop from enemies **only in their own realm**; chests can give all 52 rows wherever there are chests. The class weights hold inside one pool: a goblin pool is dagger 5, spear 3, hammer 2, sword 6 (sum 16), so each of the two goblin swords is 6/16/2 = 18.75 % of a goblin drop, and SwordUndeadGrave is 6/16 = 37.5 % of an undead drop. Inside the chest group, without a realm, the class weights are sword 6, dagger 5, spear 3, hammer 2, axe 2 (sum 18), each split evenly over the rows of the class: about 3.33 % per sword, 2.78 % per axe, 2.08 % per spear, 1.39 % per hammer, 1.26 % per dagger. The axe weight is low because only four axes share it. Weapons are plain definitions in inventory, loot and bags; rarity, damage roll and condition exist only as derived session instances (next section).
 - Hotbar: 6 slots, 3 taken by starter tools; new weapons auto-pin into free slots. Owned tools without a slot are materialised into the Backpack by `EldoriaHotbar.server` (`materialiseOverflow`) so the default Backpack UI, which the client enables on overflow, can equip them; a proper assign UI is issue #93 (UI team). Such spare tools are silent and do not count as equipped for the death rules until used once, so a never-equipped spare drops on death like other unequipped items (a two-handed spare refused by the shield guard may still count as equipped). This overflow path is NOT verified in Studio.
 - Bows and crossbows never drop (`WeaponLoot.validate` rejects both); only the Studio-only test kit grants them (docs/RANGED-ANIMATION.md section 9).
+
+## Loot by place
+
+All numbers are **placeholders** until playtests and live only in `src/server/WeaponLoot.luau` (never replicated). `PlaceConfig.weaponPeopleOf(game.PlaceId)` names the people of the place: Humans human, Elves elf, Dwarves dwarf, Orcs orc, everywhere else none.
+
+**Enemies.** Whether a weapon drops is unchanged (6 % per kill, bosses always). One extra random number, `uPeople`, then picks whose weapon it is, in this order:
+
+| Enemy | In a realm | Outside the realms (Greenvale) |
+| --- | --- | --- |
+| Goblin, Kobold | 0 to 0.35 realm people; rest goblin | goblin |
+| Skeleton | 0 to 0.35 realm people; rest undead | undead |
+| Bandit | 0 to 0.35 realm people; 0.35 to 0.75 human; rest bandit | 0 to 0.4 human; rest bandit |
+
+Each band includes its lower and excludes its upper edge. Bandits in the human realm are therefore 75 % human and 25 % bandit; in the elf, dwarf and orc realms 35 % local, 40 % human and 25 % bandit. An unusable `uPeople` or a people without rows falls back to the enemy's own people. The class weights sum to 18 only for peoples with all five classes (human, dwarf, orc); elf, goblin and undead have no axe (16), bandit has neither sword nor axe (10).
+
+**Chests.** The chest table is the same everywhere (11 entries, total 134, weapon group 4). In a realm each row of the realm people counts 4 times inside its class; the class shares (5/3/2/6/2 of 18) do not move.
+
+| Place | Chests | Own-people share of chest weapons (without the boost) | Rows in the enemy pools |
+| --- | --- | --- | --- |
+| Humans | all 52 rows | 50.4 % (20.6 %) | 28: goblin, bandit, undead, human |
+| Elves | all 52 rows | 37.5 % (13.9 %) | 35: the same 28 and elf |
+| Dwarves | all 52 rows | 47.3 % (18.8 %) | 37: the same 28 and dwarf |
+| Orcs | all 52 rows | 40.0 % (16.1 %) | 36: the same 28 and orc |
+| Greenvale (sandbox) | all 52 rows, no favourite | - | 28: goblin, bandit, undead, human |
+| Hub | no chests | - | no enemies |
+
+Over all places the enemy pools together cover all 52 rows; 24 of them (7 elf, 9 dwarf, 8 orc) only through enemies of their own realm. No single place covers all 52 through enemies alone.
+
+These are statements about the **pools**, proven by Lune tests. Which enemies a realm really has depends on its Studio camps (`RealmEnemies.roster` over the camp markers): reach in the running game is **UNVERIFIED**.
+
+Houses: a chest in a house is a Studio marker tagged `LootContainer`, and uses the same table and realm people as every other chest of the place. Kinds per marker (for example an armoury with more weapons) are a follow-up and do not exist yet.
 
 ## Instances (session only)
 
