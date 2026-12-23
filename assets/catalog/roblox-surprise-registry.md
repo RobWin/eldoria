@@ -104,3 +104,5 @@ One row per Roblox asset id. State: `in use` (placed in a place), `unused` (uplo
 | env-surprise-hum-captain-desk | `99238107036218` | 1 | unused (not yet placed) | none | 2026-12-23 |
 | env-surprise-hum-far-village | `124032686265274` | 1 | unused (not yet placed) | none | 2026-12-23 |
 | env-surprise-hum-far-chapel-hill | `72112339300074` | 1 | unused (not yet placed) | none | 2026-12-23 |
+| env-surprise-hum-inn-house | `135643904478627` | 1 | unused (not yet placed) | none | 2026-12-23 |
+| env-surprise-hum-smithy-house | `93399242108158` | 1 | unused (not yet placed) | none | 2026-12-23 |

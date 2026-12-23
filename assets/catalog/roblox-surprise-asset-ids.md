@@ -162,3 +162,12 @@ New models (revision 1):
 | env-surprise-hum-far-chapel-hill | `72112339300074` | 1 | Approved |
 
 Not uploaded: inn-house and smithy-house (new models, waiting for the owner's yes). cottage-shelf (`114995090295687`) is unused (overlaps `env-hum-int-cupboard` of the Greenvale house session).
+
+## Batch 6 (Humans enterable houses), 2026-12-23
+
+New models (rev 1, Approved), uploaded with the owner's "Ja, hochladen" from `EldoriaUpload\v3\`.
+
+| Model | Asset ID | Revision | Moderation |
+|---|---|---|---|
+| env-surprise-hum-inn-house | `135643904478627` | 1 | Approved |
+| env-surprise-hum-smithy-house | `93399242108158` | 1 | Approved |

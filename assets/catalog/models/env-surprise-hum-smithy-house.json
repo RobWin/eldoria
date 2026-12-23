@@ -10,7 +10,13 @@
     "hum-interior",
     "surprise"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "93399242108158",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat, door facing a road",
     "maxSlopeDeg": 4,
