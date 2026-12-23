@@ -168,6 +168,12 @@ Lune: `FxCases` (data, marker parsing, selection and hysteresis, flicker, voxel 
 `UnderwaterState`, source guards) and the overlay cases in `WeatherApplierCases`. Static gates and the Rojo builds are
 code-only evidence; the look and the capped frame time are in the evidence above.
 
+## Beam cost and culling
+
+Sheets are drawn as narrow strips, so one effect has 15 (waterfall), 10 (river), 16 (lava surface) or 10 (lava fall)
+Beams; with every budget full that is up to 214 Beams (the playtest had 51, one of each). Culling measures the distance
+to the marker centre: a very long river (over about 520 studs) can vanish near its ends, so split it into several markers.
+
 ## Not yet done
 
 - Not checked: the direction of `TextureSpeed`, motion in general (stills only), uncapped frame cost, streaming,
@@ -175,5 +181,5 @@ code-only evidence; the look and the capped frame time are in the evidence above
   streak textures would need an approved upload.
 - Caustics and light shafts underwater; heat haze above lava; lava crust cracks; a calm pond variant; spline rivers
   (rivers are straight ribbons per marker); shore and wall proxies; real audio muffling (AudioPlayer/AudioFader);
-  uploaded textures and sounds; realm Terrain water colours (values only documented); eye-height, bank-camera and
-  underwater screenshots from a disposable place; per-marker attribute watching (markers are static).
+  uploaded textures and sounds; realm Terrain water colours (values only documented); eye-height screenshots in a
+  real realm; per-marker attribute watching (markers are static).
