@@ -35,7 +35,7 @@ INT_REALM = {"hum": "crownguard", "elf": "silverwood", "dwa": "ironpeak", "orc":
 # ids drawn on the 8-stud interior sheet (props, containers, furniture); everything else uses the exterior sheet
 INTERIOR_NAMES = {
     "hum": {"ornate-chest", "wardrobe", "reliquary", "cottage-hearth", "inn-bar", "smithy-anvil", "barrel", "crate-stack", "cottage-bed",
-            "cottage-table", "cottage-shelf", "tavern-table", "hermit-cauldron", "prisoner-cage", "sarcophagus", "captain-desk", "weapon-rack"},
+            "cottage-table", "bandit-tent", "cottage-shelf", "tavern-table", "hermit-cauldron", "prisoner-cage", "sarcophagus", "captain-desk", "weapon-rack"},
     "dwa": {"rune-chest", "weapon-rack", "ore-crates", "hall-table", "vault-hoard", "hall-corner", "barrel", "tool-locker", "bunk",
             "kitchen-hearth"},
     "elf": {"root-table", "talan-bed", "carved-chest", "leaf-shelf"},
@@ -60,6 +60,7 @@ ALIAS_INT = {
     "steel": "metal ware", "rust": "soot iron", "brass": "metal ware", "copper": "metal ware", "gold": "metal ware",
     "stone": "floor stone", "stone dark": "floor stone", "slate": "floor stone", "slate dark": "floor stone",
     "basalt": "floor stone", "plaster": "plaster wall",
+    "tent canvas red": "fabric b", "tent canvas cream": "fabric c",
 }
 NOT_NEAREST_EXT = {"hum": {"water", "leaf", "leaf light", "leaf shade", "road"}, "elf": {"leaf litter", "blossom"},
                    "dwa": set(), "orc": {"ember", "lava crust"}}

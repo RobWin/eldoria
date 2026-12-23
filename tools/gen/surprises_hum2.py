@@ -7,7 +7,7 @@ Snap kinds: wall, floor, loot-spawn, light, prop-slot. The "Front" snap is added
 import math
 
 import common as C
-from surprises_lib import bx, make_piece, pm, rk
+from surprises_lib import bx, make_piece, pm, rk, sm
 
 
 def HM(w):
@@ -123,17 +123,18 @@ def prisoner_cage(a, rng, w):
 # ------------------------------------------------------------------ bandit tent
 def bandit_tent(a, rng, w):
     m = HM(w)
+    m["cred"], m["cgreen"] = sm("tent canvas red", "#8C2419", 0.9), sm("tent canvas cream", "#D9D2BC", 0.9)
     ang = math.degrees(math.atan2(2.2, 1.7))
     L = math.hypot(1.7, 2.2)
     for sx in (-1, 1):
-        bx(a, f"tent panel {sx}", (L, 4.0, 0.05), m["thatch"] if sx < 0 else m["red"], loc=(sx * 0.85, 0, 1.12), rot=(0, sx * ang, 0), bevel=0)
+        bx(a, f"tent panel {sx}", (L, 4.0, 0.05), m["cgreen"] if sx < 0 else m["cred"], loc=(sx * 0.85, 0, 1.12), rot=(0, sx * ang, 0), bevel=0)
     bx(a, "ridge pole", (0.08, 4.4, 0.08), m["oakd"], loc=(0, 0, 2.2), bevel=0)
     for sy in (-1, 1):
         bx(a, f"pole {sy}", (0.08, 0.08, 2.2), m["oakd"], loc=(0, sy * 2.15, 1.1), bevel=0)
     # back gable closed, front gable in two flaps with a door gap in the middle
-    C.slab(a, "back gable", [(-1.7, 0), (1.7, 0), (0, 2.2)], 0.05, m["thatch"], loc=(0, 2.0, 0.0), axis="Y")
+    C.slab(a, "back gable", [(-1.7, 0), (1.7, 0), (0, 2.2)], 0.05, m["cgreen"], loc=(0, 2.0, 0.0), axis="Y")
     for sx in (-1, 1):
-        C.slab(a, f"front flap {sx}", [(sx * 0.5, 0), (sx * 1.7, 0), (0, 2.2), (0, 1.6), (sx * 0.5, 1.55)], 0.05, m["red"], loc=(0, -2.0, 0.0), axis="Y")
+        C.slab(a, f"front flap {sx}", [(sx * 0.5, 0), (sx * 1.7, 0), (0, 2.2), (0, 1.6), (sx * 0.5, 1.55)], 0.05, m["cred"], loc=(0, -2.0, 0.0), axis="Y")
     bx(a, "ground sheet", (3.0, 3.6, 0.04), m["oakd"], loc=(0, 0, 0.03), bevel=0)
     rk(a, "bedroll", (0.6, 1.7, 0.25), m["thatch"], (-0.9, 0.2, 0.13), 1640, jag=0.05)
     bx(a, "supply crate", (0.6, 0.5, 0.5), m["oak"], loc=(0.9, 1.3, 0.27), bevel=0.02)
@@ -234,7 +235,7 @@ PIECES = [
     make_piece("prisoner-cage", "Humans prisoner cage", "Iron-barred cage with straw, bucket and a brass lock (bandit camp variant B, needs KeyRequired).", "hum", prisoner_cage,
                snaps=S(("floor", "floor", 0, 0, 0, 0), ("door", "entrance", 0, -1.0, 0, 0), ("prisoner", "prop-slot", -0.2, 0.2, 0.25, 0)),
                col=[("cage", (2.0, 2.0, 2.2), (0, 0, 1.1))], loot={"container": "cage", "tier": 2, "defaultTable": "bandit camp"}, max_tris=1500),
-    make_piece("bandit-tent", "Humans bandit tent", "Ridge tent in thatch-brown and red cloth with bedroll, crate and lamp (bandit camp, HUM-10).", "hum", bandit_tent,
+    make_piece("bandit-tent", "Humans bandit tent", "Ridge tent in cream and red canvas with bedroll, crate and lamp (bandit camp, HUM-10).", "hum", bandit_tent,
                snaps=S(("floor", "floor", 0, 0, 0, 0), ("entrance", "entrance", 0, -2.0, 0, 0), ("crate", "loot-spawn", 0.9, 1.3, 0.6, 0), ("lamp", "light", 0.9, 1.3, 0.8, 0)),
                col=[("low L", (0.7, 4.0, 0.8), (-1.35, 0, 0.4)), ("low R", (0.7, 4.0, 0.8), (1.35, 0, 0.4)), ("mid L", (0.35, 4.0, 0.7), (-0.82, 0, 1.15)), ("mid R", (0.35, 4.0, 0.7), (0.82, 0, 1.15)),
                     ("back", (3.4, 0.2, 1.5), (0, 2.0, 0.75)), ("crate", (0.65, 0.55, 0.55), (0.9, 1.3, 0.28))],

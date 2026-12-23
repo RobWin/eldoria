@@ -1,7 +1,7 @@
 {
   "id": "env-surprise-hum-bandit-tent",
   "category": "environment",
-  "description": "Ridge tent in thatch-brown and red cloth with bedroll, crate and lamp (bandit camp, HUM-10).",
+  "description": "Ridge tent in cream and red canvas with bedroll, crate and lamp (bandit camp, HUM-10).",
   "maxTriangles": 1200,
   "maxTrianglesPerMesh": 1200,
   "budgetBasis": "per-asset cap declared in the generator before measuring",
@@ -23,7 +23,7 @@
     {
       "name": "mesh",
       "role": "surprise-piece",
-      "triangles": 248,
+      "triangles": 276,
       "cell_origin_m": [
         0,
         0,
@@ -35,7 +35,7 @@
         1
       ],
       "materials": [
-        "Greenvale | trim sheet",
+        "Crownguard | interior trim sheet",
         "Greenvale | lamp glow_Neon"
       ],
       "note": "single mesh, ground pivot, front -Y",
@@ -90,41 +90,45 @@
     "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
   },
   "materials": [
-    "Greenvale | trim sheet",
+    "Crownguard | interior trim sheet",
     "Greenvale | lamp glow_Neon"
   ],
   "textures": {
     "convention": "docs/TRIM-SHEET-CONVENTION.md",
-    "sheet": "greenvale-trim (1024x1024, 4x4 cells of 256 px, 240 px periodic core + 8 px wrapped gutter), exterior sheet reused, nothing new generated",
+    "sheet": "crownguard-interior-trim (1024x1024, 4x4 cells of 256 px, 240 px periodic core + 8 px wrapped gutter), interior sheet reused, nothing new generated",
     "files": [
-      "assets/textures/greenvale/greenvale-trim-albedo.png",
-      "assets/textures/greenvale/greenvale-trim-normal.png",
-      "assets/textures/greenvale/greenvale-trim-roughness.png"
+      "assets/textures/crownguard/crownguard-interior-trim-albedo.png",
+      "assets/textures/crownguard/crownguard-interior-trim-normal.png",
+      "assets/textures/crownguard/crownguard-interior-trim-roughness.png"
     ],
     "cellMap": {
-      "barn red": {
-        "cell": "roof red",
+      "iron": {
+        "cell": "soot iron",
         "by": "alias"
       },
-      "iron": {
-        "cell": "iron",
-        "by": "nearest (dE 0)"
-      },
       "oak": {
-        "cell": "oak",
-        "by": "nearest (dE 0)"
+        "cell": "beam light",
+        "by": "alias"
       },
       "oak dark": {
-        "cell": "oak dark",
-        "by": "nearest (dE 0)"
+        "cell": "beam dark",
+        "by": "alias"
+      },
+      "tent canvas cream": {
+        "cell": "fabric c",
+        "by": "alias"
+      },
+      "tent canvas red": {
+        "cell": "fabric b",
+        "by": "alias"
       },
       "thatch": {
-        "cell": "thatch",
-        "by": "nearest (dE 0)"
+        "cell": "metal ware",
+        "by": "nearest (dE 13)"
       }
     },
-    "uvPeriodStuds": 16.0,
-    "texelsPerStud": 15.0,
+    "uvPeriodStuds": 8.0,
+    "texelsPerStud": 30.0,
     "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
     "glowFaces": {
       "lod0": 15

@@ -171,3 +171,7 @@ New models (rev 1, Approved), uploaded with the owner's "Ja, hochladen" from `El
 |---|---|---|---|
 | env-surprise-hum-inn-house | `135643904478627` | 1 | Approved |
 | env-surprise-hum-smithy-house | `93399242108158` | 1 | Approved |
+
+### Bandit tent, canvas fix (revision 3), 2026-12-23
+
+`env-surprise-hum-bandit-tent` `117457526258793` overwritten in place from `EldoriaUpload\v4\`: the tent panels use the interior sheet's canvas cells (red with gold stripe, cream) instead of stone/brick looking cells (owner feedback: texture looked like stone). Operation `5970e5ad-26b3-43de-9171-ae214a4028dd`; moderation result to be confirmed.
