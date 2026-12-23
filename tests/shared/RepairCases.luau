@@ -87,8 +87,8 @@ local function newWorld(s: any): any
 		userId = function(): number
 			return 7
 		end,
-		wornId = function(): string?
-			return w.worn
+		worn = function(): any
+			return if w.worn then { { itemId = SHIELD, instanceId = w.worn } } else {}
 		end,
 	})
 	local function projection(): any

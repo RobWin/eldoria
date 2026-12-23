@@ -1,7 +1,7 @@
 # FX kit: fire, smoke, water, lava and underwater (client presentation)
 
-Status: built, Lune-tested and tried in a disposable Studio place. Not tried in a realm place, with streaming,
-with reduced motion or on real burnt models.
+Status: built, Lune-tested and tried in a disposable Studio place. Not tried in a realm place, with streaming
+or with reduced motion. The store fire was measured on four rebuilt burnt house meshes (EditableMeshes in a disposable place; not uploaded or imported), not on real imported burnt models.
 
 Evidence (2026-12-23, playtest of `fx-demo-scene` in a disposable local place, not a realm):
 [fire and smoke](evidence/fx-kit/fire-smoke.jpg), [waterfall](evidence/fx-kit/waterfall.jpg),
@@ -58,7 +58,7 @@ with another name logs one warning and is ignored):
 
 | Prefix | Category | Effect |
 |---|---|---|
-| `FireAnchor_` | Fire | flames, embers, rising smoke, flickering PointLight |
+| `FireAnchor_` | Fire | store fire (7 emitters, see "Store fire" below) or the built-in fallback (flames, embers, smoke), flickering PointLight |
 | `SmokeAnchor_` | Smoke | rising smoke only |
 | `WaterfallAnchor_` | Waterfall | vertical sheet (3 beam layers), foam, mist and splash at the base |
 | `RiverAnchor_` | River | flat flowing sheet (2 beam layers) |
@@ -117,6 +117,49 @@ values only. Nothing in the client kit writes any Terrain property; apply them i
   x 0.35. A change rebuilds the active effects.
 - Measure with `fx-measure.luau` (average and worst frame time, counts of parts, emitters, lights, beams). See the evidence above.
 
+## Store fire (FireAnchor_*)
+
+- Look: seven emitters (smoke x2, flame ball, ground fire, torch flame, embers, glow), worst case 70 emitters
+  at 10 active Large fires. The look and emitter settings come from Creator Store model `12136850996`; only the seven
+  texture ids and the settings are copied as data (`FxDefs.fire.*.layers`, `textures.store*`). The model itself is not used.
+- Size factor Small 0.5 / Medium 1 / Large 2 on sizes, speeds, acceleration, offsetY and volume; rates and lifetimes are equal.
+  The root part `Fx_<key>` holds the PointLight; one child part per distinct (volume, offsetY) holds the emitters.
+- Fallback: `FxDefs.fire.*.fallback` (flames, embers, smoke with built-in sprites). It is used while the preload is pending or
+  failed and when the switch is off. Lights, `maxDistance`, smoke anchors and lava are unchanged.
+- Switch: workspace attribute `EldoriaFxStoreFire` (unset = on, `false` = fallback). Changing it rebuilds active Fire effects.
+- Preload: once, non-blocking, started by the first Fire marker while the attribute is not false (started later when turned
+  on). `ContentProvider:PreloadAsync` with a per-asset callback does not raise on failed assets, so "ok" needs all seven ids
+  to report `Success`; anything else (6 of 7, no callback, pcall error) is "failed" and keeps the fallback. Rules in `FxLogic`.
+  Preload must be given instances, not id strings: strings report Failure even for good images. The client creates one
+  unparented ParticleEmitter per texture id, preloads those and destroys them afterwards; ids are matched by their numeric
+  part. Texture loading was checked only in one local test place and account. Texture 14025376080 (fast fire) is not
+  approved for the requester and was removed.
+- Source: texture origin and licence are unverifiable and RELEASE-BLOCKING. Product owner approved building it in only; not rights clearance, merge or release (2026-12-23, chat).
+  Recorded in `assets/catalog/license-exceptions.json`, `assets/catalog/roblox-asset-ids.md`, `THIRD-PARTY-NOTICES.md`.
+  The JSON is declarative: no release gate reads it yet (only the guard test in `SurvivorCoreGuardCases`).
+- Cost limit: if 10 Large fires near the camera add more than 3 ms render GPU time (client `Stats.RenderGPUFrameTime`) over
+  none, lower the Fire `maxActive` to 6. Measured once, see "Store fire: measured evidence" below.
+
+## Store fire: measured evidence (2026-12-23)
+
+Conditions: local Roblox Studio playtest (not a live client), PlaceId 0, one account, viewport 1593x762, graphics quality
+Level21, FPS capped at 60. Scene: 4 burnt village house meshes (rebuilt from branch `claude/angry-einstein-b8455f` sources as
+EditableMeshes) with 32 Fire and 4 Smoke markers; the kit budget keeps only 10 fires active.
+
+- GPU frame time (`Stats.RenderGPUFrameTime`, 4 s average), close view (about 10 studs from a large fire): no fire 0.59 ms,
+  built-in kit fire 1.21 ms, store fire 0.94 ms. Camera inside flames: 0.63 / 2.66 / 1.20 ms (none / kit / store).
+- MicroProfiler `Id_Transparent` pass, close view: kit 0.60 ms, store 0.26 ms, none absent.
+- Artificial 3x clone stress (30 fires) of store fire: 1.8 ms close, 2.5 ms inside, 55-60 FPS.
+- Emitters counted: kit 34, store 74.
+- Checked: all 7 textures load (instance preload); a broken texture id (`rbxassetid://1`) in a disposable copy gives the
+  3-emitter fallback; the `EldoriaFxStoreFire=false` switch switches at runtime; far views at 100/140/175 studs reduce active
+  effects (culling); rain and night look fine; rain does not dampen fire.
+- Not measured: live client, low-end hardware, mobile, resolutions above this viewport, pop-in transition smoothness,
+  Roblox moderation status beyond successful load in this account, real origin of the textures.
+- Open findings (not fixed): (a) one house that looks "burning" needed about 10 Fire markers (spec anchors alone only look
+  smouldering), which uses the whole Fire budget of 10, so a village of burning houses needs a budget change or a
+  fewer-larger-flames house preset; (b) camera inside flames is blindingly bright.
+
 ## Underwater (OFF by default)
 
 - Active only while the workspace attribute `EldoriaFxUnderwater` is true; the module otherwise only watches that
@@ -158,8 +201,8 @@ damages, pushes or blocks anyone and the server does not read it. Place visual l
 - `fx-measure.luau`: client snippet, frame time and instance counts.
 - `tools/gen/fx_textures.py`: `py -I tools/gen/fx_textures.py` writes tileable `water_streaks.png`, `foam.png` and
   `lava_flow.png` into `assets/textures/fx/` (own work). Water and lava are used (ids in `FxDefs.textures` and
-  `assets/catalog/roblox-asset-ids.md`); the other effects use the built-in `rbxasset://textures/particles/` sprites
-  (`fire_main.dds`, `smoke_main.dds`, `sparkles_main.dds`). Sound ids in `FxDefs.sounds` are empty: only the hook
+  `assets/catalog/roblox-asset-ids.md`); fire uses the store textures (see "Store fire"); the remaining effects use the built-in `rbxasset://textures/particles/` sprites
+  (`fire_main.dds`, `smoke_main.dds`, `sparkles_main.dds`) and the fire fallback. Sound ids in `FxDefs.sounds` are empty: only the hook
   exists, no audio is created.
 
 ## Tests and evidence
@@ -177,8 +220,69 @@ edges (river and lava surface limit 260 studs), so split it into several markers
 ## Not yet done
 
 - Not checked: the direction of `TextureSpeed`, motion in general (stills only), uncapped frame cost, streaming,
-  reduced motion, a real Studio anchor placement. Water and lava use own uploaded textures; the other effects use built-in sprites.
+  reduced motion, a real Studio anchor placement. Water and lava use own uploaded textures; fire uses the store textures; the other effects and the fire fallback use built-in sprites.
 - Caustics and light shafts underwater; heat haze above lava; lava crust cracks; a calm pond variant; spline rivers
   (rivers are straight ribbons per marker); shore and wall proxies; real audio muffling (AudioPlayer/AudioFader);
   own sounds; realm Terrain water colours (values only documented); eye-height screenshots in a
   real realm; per-marker attribute watching (markers are static).
+
+## Spell visuals (mage staff, `ElderStaff`)
+
+Client presentation of the first four staff spell visuals: **charge** (a pulsing neon core ball that grows over the
+charge, three orbiting neon motes, motes gathering at the tip, core flare, halo, rising wisps, strong pulsing light),
+**projectile** (neon ball at the head, core, glow and spark emitters, a two-layer `Trail` and a light; an impact plays
+where it ends), **impact** (a 0.2 s neon flash sphere, a bright light spike that dims in 0.5 s, an expanding flat
+shock ring, stretched `VelocityParallel` sparks, spark burst, smoke puff) and **aura** (two flat `Beam` rings turning
+in opposite directions, rising motes, ground glow and a light, scaled by the radius). Rings are built from four
+`Beam` quarter arcs (`FaceCamera = false`, `LightEmission = 1`, curve size +0.5523 x radius on both ends) between `Attachment`s in
+the XZ plane, not from emitters, because a `Disc` emitter only renders camera-facing dots. Four element
+variants share one palette each: `arcane` (default, also the fallback for any unknown name), `fire`, `frost`, `nature`.
+
+**Nothing in the game calls it yet.** There is no damage, hit detection, mana, cooldown, remote or input binding here;
+the ADR-0009 ability model does not exist yet, so FR-022 and BB-034 (ranged combat, magic and ability lifecycle) stay
+open. A later ability slice calls these functions on the client from an accepted server activation.
+
+| File | Role |
+|---|---|
+| `src/shared/Eldoria/SpellFxDefs.luau` | Pure data and `validate()`: palettes, per-element effect specs, budgets, lifetimes, flight, area, reduced-motion scales |
+| `src/shared/Eldoria/SpellFxLogic.luau` | Pure rules: element fallback, sanitising, range clamp, flight time and position, rate scaling, cull hysteresis, pulse, budget eviction |
+| `src/client/SpellFx.luau` | ModuleScript (no side effect on require): the four `play*` functions, `stopAll`, `tipPosition` |
+| `tests/shared/SpellFxCases.luau` | Lune tests and source guards |
+
+```lua
+local SpellFx = require(script.Parent:WaitForChild("SpellFx")) -- from a client script under StarterPlayerScripts
+
+local tip = SpellFx.tipPosition(tool) -- Vector3?  SpellTip attachment, else -Z face of "Blade", else of "Handle"
+local charge = SpellFx.playCharge(tool, "fire") -- follows the tip; stops when the tool is gone
+charge.stop()
+SpellFx.playProjectile(tool, targetPosition, "frost", function() end) -- onArrive runs once at the end of the flight
+SpellFx.playImpact(position, "nature")
+local aura = SpellFx.playAura(rootPart, 10, "arcane") -- Vector3, CFrame or BasePart (followed, bottom of the part)
+SpellFx.stopAll() -- immediate: instances, folder and the frame connection are gone
+```
+
+`source` is a `Tool`, a `CFrame` or a `Vector3`. For a `Tool` the tip is resolved again on every update and the effect
+stops when the tool is destroyed or is no longer under a `Model` in the workspace. Every call returns a handle
+`{ stop: () -> (), isActive: () -> boolean }`; a rejected input (NaN, wrong type, culled charge/impact/aura) returns an
+inert handle and creates nothing. A projectile target beyond `flight.maxRange` (150 studs) is pulled back to the range and
+the bolt ends there. A projectile that starts beyond the cull distance has no instances but keeps its timing, so
+`onArrive` still runs. `onArrive` does not run after `stop()` or `stopAll()`.
+
+- Rules: all parts come from `FxCommon.newPart` (anchored, invisible, no collide/query/touch, no shadow) and live in
+  their own folder `workspace.EldoriaSpellFxLocal`, which `EldoriaFx` never touches (it destroys only its own
+  `EldoriaFxLocal`). The folder is created on the first play and removed when the last effect is gone.
+- Per frame: one `Heartbeat` connection exists only while an effect is active (moves bolts, follows tools and parts,
+  pulses lights, culls, expires). There are no tasks, threads or polling loops. `stop()` and expiry switch emitters and
+  the trail off and destroy the instances after `budgets[kind].fade` (at least the longest particle life).
+- Budgets (`SpellFxDefs.budgets`): at most charge 2, projectile 8, impact 10, aura 3 at once; a new effect evicts the
+  oldest of its kind. Camera cull distance 160 / 220 / 200 / 150 studs (+ hysteresis once running). Hard expiry 3 / 6 /
+  1.6 / 5 s. Projectile speed 60 studs/s.
+- Neon balls and rings are ordinary parts/beams inside the effect's own container, made by `FxCommon.newPart`
+  (anchored, `CanCollide`/`CanQuery`/`CanTouch` false, no shadow); balls are visible `Ball` parts with `Neon`
+  material. They are driven by the one Heartbeat step (no tweens, no tasks) and are destroyed by budget eviction,
+  `stop` (hidden at once, destroyed after `fade`), `stopAll` and expiry. The flash sphere and the ring end within
+  `impact.lightFade`; `validate()` checks this.
+- Reduced motion (`GuiService.ReducedMotionEnabled`): rates x0.4, burst counts x0.5, no light pulse, trail lifetime
+  x0.5; additionally no core flicker, no orbiting, the aura rings stand still and the impact flash sphere is skipped.
+- Textures: only the built-in `rbxasset://textures/particles/` sprites the FX kit already uses; no new asset ids.
+- Evidence: local Studio playtest 2026-12-23: all four effects visible and rings round after fixes; instances 0 after expiry and `stopAll`; 60 rapid impacts bounded (170 descendants); `tipPosition` tried with a fake tool. Still open: real staff with grip, reduced motion at runtime, frame cost, live client.

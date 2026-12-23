@@ -121,21 +121,28 @@ gui.Parent = player:WaitForChild("PlayerGui")
 
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
-panel.AnchorPoint = Vector2.new(0.5, 0)
-panel.Position = UDim2.new(0.5, 0, 0, 120)
-panel.Size = UDim2.fromOffset(420, 52)
+-- Small chip at the right screen edge: it must not cover the compass or the centre of the view.
+panel.AnchorPoint = Vector2.new(1, 0)
+panel.Position = UDim2.new(1, -16, 0, 96)
+panel.Size = UDim2.fromOffset(190, 40)
 panel.BackgroundColor3 = Color3.fromRGB(24, 22, 20)
-panel.BackgroundTransparency = 0.25
+panel.BackgroundTransparency = 0.55
 panel.BorderSizePixel = 0
 panel.Parent = gui
+local panelCorner = Instance.new("UICorner")
+panelCorner.CornerRadius = UDim.new(0, 6)
+panelCorner.Parent = panel
 
 local label = Instance.new("TextLabel")
 label.Name = "Text"
-label.Size = UDim2.fromScale(1, 1)
+label.Position = UDim2.fromOffset(8, 0)
+label.Size = UDim2.new(1, -16, 1, 0)
 label.BackgroundTransparency = 1
 label.TextColor3 = Color3.fromRGB(235, 228, 214)
+label.TextTransparency = 0.1
+label.TextXAlignment = Enum.TextXAlignment.Right
 label.Font = Enum.Font.GothamMedium
-label.TextSize = 15
+label.TextSize = 13
 label.TextWrapped = true
 label.Text = ""
 label.Parent = panel
@@ -153,14 +160,12 @@ local function render()
 	showMarker(point)
 	local first
 	if channelLeft ~= nil then
-		first = "Extracting: stay in the zone (" .. channelLeft .. "s)"
+		first = "Extracting " .. channelLeft .. "s - stay in the zone"
 	else
-		first = if point
-			then arrow .. " Extraction point: " .. distance .. " studs"
-			else "Run active: reach the extraction zone"
+		first = if point then arrow .. " Exit " .. distance .. " studs" else "Reach an exit"
 	end
-	local second = if runLeft ~= nil then "Run time left " .. clockText(runLeft) else ""
-	label.Text = first .. "\n" .. second .. "  |  test stash, not saved"
+	local second = if runLeft ~= nil then clockText(runLeft) .. " left" else ""
+	label.Text = first .. "\n" .. second
 	gui.Enabled = true
 end
 
