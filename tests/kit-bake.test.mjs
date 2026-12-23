@@ -135,6 +135,14 @@ test('palettes name materials: skin, hair, dye, recolour and painted skin', () =
 
 const bakeVariants = preset => listVariants(bake(withPresets([preset])))[preset.race];
 
+test('female torsos are marked, for orcs and humans, on UpperTorso only', () => {
+  const marked = c => Object.entries(c.parts).filter(([, p]) => p.female).map(([part]) => part);
+  assert.deepEqual(marked(bakeOne({id: 'x', race: 'orc', role: 'x', recipe: 'warrior_woman'})), ['UpperTorso']);
+  assert.deepEqual(marked(bakeOne({id: 'x', race: 'orc', role: 'x', recipe: 'lean_berserker'})), []);
+  assert.deepEqual(marked(bakeOne(dressed('female-tall'))), ['UpperTorso']);
+  assert.deepEqual(marked(bakeOne(dressed('heavy-man'))), []);
+});
+
 test('keys depend on mesh, variant and palette version only', () => {
   const variant = [['b', '2'], ['a', '1']];
   assert.match(variantKey('Mesh', variant), /^Mesh__[0-9a-f]{8}$/);

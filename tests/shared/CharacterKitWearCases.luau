@@ -36,6 +36,9 @@ local function character(rb: any, plan: any): any
 		p.MeshId = "rbxassetid://1"
 		p.TextureID = "rbxassetid://2"
 		p.Color = rb.Color3.fromRGB(10, 20, 30)
+		local surface = Instance.new("SurfaceAppearance")
+		surface.Name = "OriginalSurface"
+		surface.Parent = p
 		p.Parent = model
 		return p
 	end
@@ -85,6 +88,9 @@ local function library(rb: any, plans: { any }): any
 			mesh.MeshId = "mesh:" .. key
 			mesh.Color = rb.Color3.new(1, 1, 1)
 			mesh.Anchored = true
+			local surface = rb.Instance.new("SurfaceAppearance")
+			surface.Name = "surface:" .. key
+			surface.Parent = mesh
 			mesh.Parent = folder
 		end
 	end
@@ -176,6 +182,19 @@ local cases: { Case } = {
 				local part = model:FindFirstChild(name)
 				expect(part.MeshId == "mesh:" .. planned.key, name .. " mesh")
 				expect(close(part.Size, planned.size), name .. " size")
+				local surfaces = 0
+				for _, child in part:GetChildren() do
+					surfaces += if child:IsA("SurfaceAppearance") then 1 else 0
+				end
+				expect(surfaces == 1, name .. " has one SurfaceAppearance")
+				expect(
+					part:FindFirstChild("surface:" .. planned.key) ~= nil,
+					name .. " surface of the library"
+				)
+				expect(
+					folder:FindFirstChild(planned.key):FindFirstChildOfClass("SurfaceAppearance"),
+					"copied"
+				)
 				expect(
 					part.Color == subject.roblox.Color3.new(1, 1, 1) and part.TextureID == "",
 					name .. " look"
@@ -290,6 +309,20 @@ local cases: { Case } = {
 			local before = fingerprint(model)
 			local ok, reason = subject.wear.wear(model, plan, folder, fakeDeps(3, true))
 			expect(not ok and string.find(reason, "rollback incomplete", 1, true), tostring(reason))
+			expect(fingerprint(model) ~= before, "left half dressed")
+			local restored, err = subject.wear.restore(model, fakeDeps())
+			expect(restored, tostring(err))
+			expect(fingerprint(model) == before, "restore after the failed rollback")
+
+			model = character(subject.roblox, plan)
+			local deps = fakeDeps(3, true)
+			expect(not subject.wear.wear(model, plan, folder, deps), "first wear fails")
+			expect(#deps.destroying == 1, "watched although it failed")
+			expect(subject.wear.wear(model, plan, folder, deps) == false, "fails again")
+			expect(subject.wear.wear(model, plan, folder, fakeDeps()), "wear again")
+			expect(subject.wear.restore(model, fakeDeps()), "restore after wearing again")
+			expect(fingerprint(model) == before, "the first snapshot was kept")
+			expect(deps.disconnected == 1, "one connection, closed")
 
 			model = character(subject.roblox, plan)
 			expect(subject.wear.wear(model, plan, folder, fakeDeps()), "wear")
@@ -344,6 +377,69 @@ local cases: { Case } = {
 			end
 			local ok = subject.wear.wear(character(subject.roblox, plan), plan, nil, fakeDeps())
 			expect(ok == false, "no library")
+		end,
+	},
+	{
+		name = "CharacterKitWear: restore works without a Destroying connection",
+		run = function(subject)
+			local plan = planOf(subject, "human-hero")
+			local folder = library(subject.roblox, { plan })
+			local model, deps = character(subject.roblox, plan), fakeDeps(3, true)
+			local before = fingerprint(model)
+			function deps.onDestroying(): any
+				error("no signal")
+			end
+			expect(not subject.wear.wear(model, plan, folder, deps), "wear fails")
+			local ok, reason = subject.wear.restore(model, fakeDeps())
+			expect(ok and fingerprint(model) == before, tostring(reason))
+
+			-- A later wear connects after all.
+			expect(not subject.wear.wear(model, plan, folder, deps), "wear fails")
+			local good = fakeDeps()
+			expect(subject.wear.wear(model, plan, folder, good) and #good.destroying == 1, "connected")
+			expect(subject.wear.restore(model, good) and good.disconnected == 1, "and closed")
+			expect(fingerprint(model) == before, "original")
+		end,
+	},
+	{
+		name = "CharacterKitWear: a clone of a dressed character can be dressed and restored",
+		run = function(subject)
+			local first, second = planOf(subject, "human-hero"), planOf(subject, "orc-hero")
+			local folder = library(subject.roblox, { first, second })
+			local source = character(subject.roblox, first)
+			expect(subject.wear.wear(source, first, folder, fakeDeps()), "dress the source")
+			for _, failFirst in { false, true } do
+				local clone, bare = source:Clone(), source:Clone()
+				bare:FindFirstChild("CharacterKitLayers"):Destroy()
+				local dressed, before = fingerprint(clone), fingerprint(bare)
+				expect(not subject.wear.wear(clone, second, folder, fakeDeps(3)), "refused")
+				expect(fingerprint(clone) == dressed, "rollback keeps the cloned layers")
+				if failFirst then
+					expect(
+						not subject.wear.wear(clone, second, folder, fakeDeps(3, true)),
+						"incomplete rollback"
+					)
+				end
+				expect(subject.wear.wear(clone, second, folder, fakeDeps()), "wear")
+				local ok, reason = subject.wear.restore(clone, fakeDeps())
+				expect(ok, tostring(reason))
+				expect(fingerprint(clone) == before, "cloned body without the old layers")
+			end
+			expect(subject.wear.restore(source, fakeDeps()), "source")
+		end,
+	},
+	{
+		name = "CharacterKitWear: release disconnects and forgets without changing the model",
+		run = function(subject)
+			local plan = planOf(subject, "human-hero")
+			local model, deps = character(subject.roblox, plan), fakeDeps()
+			subject.wear.release(model) -- not worn: nothing happens
+			expect(subject.wear.wear(model, plan, library(subject.roblox, { plan }), deps), "wear")
+			local dressed = fingerprint(model)
+			subject.wear.release(model)
+			expect(deps.disconnected == 1 and fingerprint(model) == dressed, "only disconnected")
+			local ok, reason = subject.wear.restore(model, deps)
+			expect(not ok and reason == "no kit worn", "forgotten")
 		end,
 	},
 	{

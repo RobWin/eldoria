@@ -8,7 +8,9 @@
 	hero(race)                 -> recipe | nil, reason
 	plan(recipe, options?)     -> plan | nil, reason      options.playerSafe: only body, face, hair and underclothes
 	                              (equipment is shown by the inventory). Presets with a hook, a peg or skin painted as
-	                              cloth have no player-safe form, nor do orcs without underclothes.
+	                              cloth have no player-safe form, nor do orcs without underclothes on LowerTorso and, with
+	                              a female torso, on UpperTorso. No orc underclothes cover the UpperTorso, so female orcs
+	                              are always refused.
 	Vectors are { x, y, z } in studs, relative to the centre of the mesh. Plans share tables with the data: read only.
 ]]
 
@@ -147,6 +149,7 @@ function CharacterKit.plan(recipe: Recipe?, options: { playerSafe: boolean? }?):
 	end
 
 	local parts: { [string]: PartPlan } = {}
+	local female = false
 	for _, index in entry.parts do
 		local base = kit.bases[index]
 		if base == nil or type(base.key) ~= "string" then
@@ -169,6 +172,7 @@ function CharacterKit.plan(recipe: Recipe?, options: { playerSafe: boolean? }?):
 				return fail("bad " .. name .. " of " .. base.key)
 			end
 		end
+		female = female or base.female == true -- set on UpperTorso only
 		parts[base.part] = { key = base.key, size = base.size, attachments = base.attachments }
 	end
 	for _, part in CharacterKit.PARTS do
@@ -178,7 +182,7 @@ function CharacterKit.plan(recipe: Recipe?, options: { playerSafe: boolean? }?):
 	end
 
 	local layers: { LayerPlan } = {}
-	local covered = false
+	local covered: { [string]: boolean } = {}
 	for _, index in entry.layers do
 		local layer = kit.layers[index]
 		if layer == nil or type(layer.key) ~= "string" or type(layer.slot) ~= "string" then
@@ -191,7 +195,9 @@ function CharacterKit.plan(recipe: Recipe?, options: { playerSafe: boolean? }?):
 			return fail("bad size or offset of " .. layer.key)
 		end
 		if not playerSafe or allowed[layer.slot] then
-			covered = covered or layer.slot == "underclothes"
+			if layer.slot == "underclothes" then
+				covered[layer.part] = true
+			end
 			table.insert(layers, {
 				part = layer.part,
 				slot = layer.slot,
@@ -201,8 +207,13 @@ function CharacterKit.plan(recipe: Recipe?, options: { playerSafe: boolean? }?):
 			})
 		end
 	end
-	if playerSafe and NEEDS_UNDERCLOTHES[race] and not covered then
-		return fail("not player-safe, no underclothes")
+	if playerSafe and NEEDS_UNDERCLOTHES[race] then
+		if not covered.LowerTorso then
+			return fail("not player-safe, no underclothes on LowerTorso")
+		end
+		if female and not covered.UpperTorso then
+			return fail("not player-safe, no underclothes on UpperTorso")
+		end
 	end
 	return { id = entry.id, race = race, hipHeight = entry.hipHeight, parts = parts, layers = layers }, nil
 end

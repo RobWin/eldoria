@@ -110,6 +110,7 @@ function humanCharacter(preset, data) {
   const names = Object.fromEntries(PART_ORDER.map(p => [p, `Human_${p}`]));
   for (const swap of person.swaps) names[meshOf(swap).r15Part] = swap;
   const injured = manifest.injury[person.slots.injury].swaps ?? [];
+  const female = manifest.sexOfHeadKind[person.headKind] === 'female';
   const parts = {};
   for (const part of PART_ORDER) {
     const mesh = meshOf(names[part]), centre = mesh.centreInReferencePartStuds, attachments = {};
@@ -124,7 +125,7 @@ function humanCharacter(preset, data) {
     }
     parts[part] = {
       mesh: mesh.name, variant: variant(mesh.name, null), size: scaled(mesh.name, mesh.sizeStuds, [0, 0, 0], scales[part]), attachments,
-      ...injured.includes(mesh.name) ? {unsafe: 'injury swap'} : {},
+      ...injured.includes(mesh.name) ? {unsafe: 'injury swap'} : {}, ...female && part === 'UpperTorso' ? {female} : {},
     };
   }
 
@@ -174,7 +175,7 @@ function orcCharacter(preset, {orc: {manifest, spec}}) {
     parts[part] = {
       mesh: m.id, variant: variant(m), size: size(m),
       attachments: Object.fromEntries(Object.entries(type.scaledAttachmentsStuds[part]).map(([name, at]) => [name, scaled(`${m.id}.${name}`, at, centre, [1, 1, 1])])),
-      ...unsafe ? {unsafe} : {},
+      ...unsafe ? {unsafe} : {}, ...part === 'UpperTorso' && m.style === 'female' ? {female: true} : {},
     };
   }
   const layers = modules.filter(m => m.kind !== 'body').map(m => {
@@ -224,8 +225,8 @@ export function bake(data = load()) {
       race.presets.push({
         id: preset.id, role: preset.role, ...preset.weaponId ? {weaponId: preset.weaponId} : {}, hipHeight: hipHeight(character.parts),
         parts: PART_ORDER.map(part => {
-          const {size, attachments, unsafe} = character.parts[part];
-          return index(race.bases, {part, key: key(character.parts[part]), size, ...unsafe ? {unsafe} : {}, attachments});
+          const {size, attachments, unsafe, female} = character.parts[part];
+          return index(race.bases, {part, key: key(character.parts[part]), size, ...unsafe ? {unsafe} : {}, ...female ? {female} : {}, attachments});
         }),
         layers: character.layers.map(layer => index(race.layers, {part: layer.part, slot: layer.slot, key: key(layer), size: layer.size, offset: layer.offset})),
       });
@@ -247,6 +248,7 @@ const luau = value => {
   if (Array.isArray(value)) return `{${value.map(luau).join(',')}}`;
   if (value && typeof value === 'object') return `{${Object.entries(value).map(([k, v]) => `${k}=${luau(v)}`).join(',')}}`;
   if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  if (value === true) return 'true';
   if (typeof value === 'string') return JSON.stringify(value);
   throw new Error(`cannot write ${value}`);
 };

@@ -122,7 +122,58 @@ local cases: { Case } = {
 				expectNil(plan, reason, "not player-safe")
 			end
 			local chief, reason = kit.plan(kit.preset("orc-chieftain"), { playerSafe = true })
-			expectNil(chief, reason, "no underclothes")
+			expectNil(chief, reason, "no underclothes on LowerTorso")
+		end,
+	},
+	{
+		name = "CharacterKit: orc underclothes must cover LowerTorso and a female UpperTorso",
+		run = function(subject)
+			-- The orc hero with `edit` applied to its torso base and its underclothes layers.
+			local function safePlan(edit: (any, { any }) -> ()): (any, string?)
+				local data = deepCopy(subject.data)
+				local orc = data.races.orc
+				for _, entry in orc.presets do
+					if entry.id == orc.hero then
+						local under, torso = {}, nil
+						for _, index in entry.layers do
+							if orc.layers[index].slot == "underclothes" then
+								table.insert(under, orc.layers[index])
+							end
+						end
+						for _, index in entry.parts do
+							if orc.bases[index].part == "UpperTorso" then
+								torso = orc.bases[index]
+							end
+						end
+						expect(torso ~= nil and #under >= 2, "orc hero wears rag shorts")
+						edit(torso, under)
+					end
+				end
+				local kit = subject.load(data)
+				return kit.plan(kit.hero("orc"), { playerSafe = true })
+			end
+			expect(safePlan(function() end) ~= nil, "hero as baked")
+			local legsOnly, why = safePlan(function(_torso, under)
+				for _, layer in under do
+					if layer.part == "LowerTorso" then
+						layer.part = "LeftUpperLeg"
+					end
+				end
+			end)
+			expectNil(legsOnly, why, "no underclothes on LowerTorso")
+			local female, reason = safePlan(function(torso)
+				torso.female = true
+			end)
+			expectNil(female, reason, "no underclothes on UpperTorso")
+			local covered = safePlan(function(torso, under)
+				torso.female = true
+				for _, layer in under do
+					if layer.part == "LeftUpperLeg" then
+						layer.part = "UpperTorso"
+					end
+				end
+			end)
+			expect(covered ~= nil, "covered female torso")
 		end,
 	},
 	{

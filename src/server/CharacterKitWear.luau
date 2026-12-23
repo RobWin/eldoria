@@ -5,11 +5,15 @@
 
 	wear(model, plan, libraryFolder, deps?)      -> ok, reason
 	restore(model, deps?)                        -> ok, reason
+	release(model)                               forgets the model as it is (no restore possible afterwards)
 	dressNpc(model, race, role, seed, deps?)     -> ok, reason
 
 	libraryFolder: ServerStorage.EldoriaAssets.KitMeshes.<Race>, MeshParts named by plan key, attribute
 	ReviewStatus = "Approved". Every part and mesh is resolved before the first change; a failure during the change puts
-	back the state before the call. Reapplying keeps the snapshot of the original body, so restore always returns to it.
+	back the state before the call. When that fails too, the snapshot stays, so restore can be tried again. Reapplying keeps
+	the snapshot of the original body, so restore always returns to it.
+	A clone of a dressed model has kit layers but no snapshot: its look counts as the original, but the first successful
+	wear() destroys those layers for good and restore does not bring them back.
 	The Humanoid's automatic scaling is off while a kit is worn; body scale values are not touched. Joints: attachments
 	are moved directly, a Motor6D that uses them gets the same C0/C1 (rotation kept), the rig is never rebuilt.
 	Accessories, Shirt and Pants are the caller's business, and tools must be equipped after dressing (grip welds).
@@ -28,7 +32,8 @@ export type Deps = {
 	libraryFor: ((folderName: string) -> any)?,
 }
 
--- [model] = { state = snapshot of the original body, connection }. Strong keys, cleared by Destroying.
+-- [model] = { state = snapshot of the original body, connection? }. Strong keys, cleared by Destroying or release():
+-- the connection's callback holds the model, so weak keys would never be collected.
 local worn: { [any]: any } = {}
 
 local function applyMesh(deps: Deps?, target: any, source: any)
@@ -60,7 +65,17 @@ local function layerFolders(model: any): { any }
 	return found
 end
 
--- Copies what ApplyMesh and the kit change besides Size, attachments and joints.
+local function surfacesOf(part: any): { any }
+	local found = {}
+	for _, child in part:GetChildren() do
+		if child:IsA("SurfaceAppearance") then
+			table.insert(found, child)
+		end
+	end
+	return found
+end
+
+-- Copies what ApplyMesh and the kit change besides Size, attachments, joints and SurfaceAppearance.
 local function copyLook(deps: Deps?, target: any, source: any)
 	applyMesh(deps, target, source)
 	target.TextureID = source.TextureID
@@ -78,6 +93,7 @@ local function snapshot(model: any, humanoid: any, targets: { [string]: any }): 
 		attachments = {},
 		motors = {},
 		decals = {},
+		surfaces = {}, -- the clones below lose their children
 		folders = layerFolders(model),
 	}
 	for name, part in targets do
@@ -85,6 +101,9 @@ local function snapshot(model: any, humanoid: any, targets: { [string]: any }): 
 		assert(clone ~= nil, "cannot clone " .. name)
 		clone:ClearAllChildren()
 		table.insert(state.parts, { part = part, original = clone, size = part.Size })
+		for _, surface in surfacesOf(part) do
+			table.insert(state.surfaces, { surface = surface, parent = part })
+		end
 		for _, child in part:GetChildren() do
 			if child:IsA("Attachment") then
 				table.insert(state.attachments, { attachment = child, cframe = child.CFrame })
@@ -119,6 +138,24 @@ local function revert(model: any, state: any, deps: Deps?): string?
 				folder:Destroy()
 			end)
 		end
+	end
+	local own = {}
+	for _, saved in state.surfaces do
+		own[saved.surface] = true
+	end
+	for _, saved in state.parts do
+		for _, surface in surfacesOf(saved.part) do
+			if not own[surface] then
+				try(function()
+					surface:Destroy()
+				end)
+			end
+		end
+	end
+	for _, saved in state.surfaces do
+		try(function()
+			saved.surface.Parent = saved.parent
+		end)
 	end
 	for _, saved in state.parts do
 		try(function()
@@ -187,9 +224,15 @@ local function dress(
 	deps: Deps?
 )
 	humanoid.AutomaticScalingEnabled = false -- otherwise the engine rescales the sizes set below
+	for _, saved in state.surfaces do
+		saved.surface.Parent = nil -- never destroyed: a rollback or restore needs it
+	end
 	for name, part in plan.parts do
 		local target = targets[name]
 		copyLook(deps, target, sources[part.key])
+		for _, surface in surfacesOf(sources[part.key]) do
+			surface:Clone().Parent = target
+		end
 		target.Size = toVector(part.size)
 		for attachmentName, at in part.attachments do
 			local attachment = target:FindFirstChild(attachmentName)
@@ -290,29 +333,49 @@ function CharacterKitWear.wear(model: any, plan: any, libraryFolder: any, deps: 
 	if not saved then
 		return false, "snapshot failed: " .. tostring(state)
 	end
+	local entry = worn[model] or { state = state, connection = nil :: any }
+	local function connect()
+		if entry.connection == nil then
+			entry.connection = onDestroying(deps, model, function()
+				worn[model] = nil
+			end)
+		end
+	end
 	local ok, err = pcall(function()
 		dress(model, humanoid, targets, sources, plan, state, deps)
-		if worn[model] == nil then
-			worn[model] = {
-				state = state,
-				connection = onDestroying(deps, model, function()
-					worn[model] = nil
-				end),
-			}
-		end
+		connect()
 	end)
 	if not ok then
 		local reason = "kit not applied: " .. tostring(err)
 		local revertError = revert(model, state, deps)
 		if revertError ~= nil then
 			reason ..= " (rollback incomplete: " .. revertError .. ")"
+			worn[model] = entry -- the only way back to the original
+			pcall(connect)
 		end
 		return false, reason
 	end
-	for _, old in state.folders do
-		old:Destroy()
+	worn[model] = entry
+	-- Older layer folders are gone from here on, so the snapshot must not list them.
+	for _, folders in { state.folders, entry.state.folders } do
+		for _, old in folders do
+			old:Destroy()
+		end
 	end
+	entry.state.folders = {}
 	return true, nil
+end
+
+-- Forgets the model without changing it: for a caller that keeps the look, or drops the model without destroying it.
+function CharacterKitWear.release(model: any)
+	local entry = worn[model]
+	if entry == nil then
+		return
+	end
+	worn[model] = nil
+	if entry.connection ~= nil then
+		entry.connection:Disconnect()
+	end
 end
 
 -- Back to the body before the first wear(). After an error the snapshot is kept, so restore can be tried again.
@@ -325,8 +388,7 @@ function CharacterKitWear.restore(model: any, deps: Deps?): (boolean, string?)
 	if err ~= nil then
 		return false, "restore incomplete: " .. err
 	end
-	worn[model] = nil
-	entry.connection:Disconnect()
+	CharacterKitWear.release(model)
 	return true, nil
 end
 
