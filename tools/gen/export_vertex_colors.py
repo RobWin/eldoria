@@ -61,7 +61,9 @@ def bake(obj):
     return tmp
 
 
-def export(objs, path):
+def export(objs, path, bake_space_transform=False):
+    """bake_space_transform=True bakes the axis conversion into the vertices (the FBX
+    Model then carries no Lcl Rotation/Scaling); the default keeps the old behaviour."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temps = []
@@ -76,6 +78,7 @@ def export(objs, path):
             filepath=str(path), use_selection=True, apply_unit_scale=True, global_scale=1.0,
             axis_forward="-Z", axis_up="Y", add_leaf_bones=False, object_types={"MESH"},
             path_mode="STRIP", embed_textures=False, use_mesh_modifiers=True, colors_type="SRGB",
+            bake_space_transform=bake_space_transform,
         )
     finally:
         for t in temps:

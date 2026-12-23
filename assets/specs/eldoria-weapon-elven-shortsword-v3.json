@@ -1,0 +1,1014 @@
+{
+  "id": "eldoria-weapon-elven-shortsword-v3",
+  "kind": "WEAPON",
+  "name": "Elven shortsword v3",
+  "category": "weapon",
+  "arsenalId": "E02",
+  "arsenalLengthStuds": 3.1,
+  "itemId": "elven_shortsword",
+  "weaponType": "sword",
+  "lengthStuds": 3.1,
+  "hands": "one",
+  "gripOffsetStuds": [
+    0.0,
+    0.0,
+    1.139
+  ],
+  "edge": "-Y",
+  "wearOverlay": "silver guard/pommel and pale steel blade tarnish/edge wear, green wrap wear. UNVERIFIED, spec field only",
+  "agreedKeysNote": "itemId, weaponType, lengthStuds, hands (one|two|oneAndHalf), gripOffsetStuds, edge ('+Y'|'-Y', rendered frame; '-Y' = neutral for a double-edged blade), wearOverlay: key names from a message of the combat-animation session; NO repo evidence yet. Values are UNVERIFIED: lengthStuds is measure() of the built mesh (gate +/-0.05 vs the arsenal target), gripOffsetStuds is the frames() prediction (informational, importer-centred rendered frame), hands/edge/wearOverlay are design intent; nothing is Studio-measured",
+  "length": {
+    "studs": 3.1,
+    "metres": 0.868,
+    "source": "measure() of the built mesh, not typed",
+    "targetStuds": 3.1,
+    "toleranceStuds": 0.05
+  },
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": null,
+  "gearIdNote": "no GEAR id assigned (none invented)",
+  "source": "assets/source/eldoria-weapon-elven-shortsword-v3.blend",
+  "sourceSha256": "8dc72289f7b9c501eaee8c98317f375774def14380d104147d4a5129345efaf0",
+  "generator": "tools/gen/build_sword_set_v2.py",
+  "generatorSha256": "49edc2e61058a0b841e589568cfa68772ec73a4593de3667b9285fe31e5ee00e",
+  "paramFile": "tools/gen/sword_params_v2/elven_shortsword.py",
+  "paramFileSha256": "b61efaa1548ac3699afad1151b4a1109f8125b40763e1b9d16d69a565b299c0a",
+  "weaponBakeLibSha256": "8ddb19dc404c90f4b5a40c9bf3b23f5d11b52d5ff7af67a933f2324c627f62b1",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "sharedModule": "tools/gen/weapon_bake_lib.py (not edited; sword materials are registered by the param file via the generator, recipes derived from the library steel/iron/hide recipes and scaled)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels (concept boards not read, rule LS-5)",
+  "libraryReference": "none (rebuilt from scratch; proportions from docs/WEAPON-ARSENAL.md)",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build convention: middle of the lead-hand grip at the Blender origin)",
+  "triangles": 944,
+  "maxTriangles": 3000,
+  "triangleCapNote": "3000: weapon budget per AMENDMENTS 5 (owner to confirm)",
+  "meshSha256": "206323cbd727e224a676935294e19f82409b17954e61d08f540888d859f37306",
+  "geometryDeterministic": true,
+  "materialNames": [
+    "Sword | steel",
+    "Sword | silver",
+    "Sword | leather"
+  ],
+  "metalness": {
+    "Sword | steel": 1.0,
+    "Sword | silver": 1.0,
+    "Sword | leather": 0.0
+  },
+  "metalnessNote": "steel/iron/brass 1, leather 0 (binary map)",
+  "albedoMedians": {
+    "Sword | steel": {
+      "medianRGB": [
+        123,
+        128,
+        136
+      ],
+      "medianGray": 129,
+      "samples": 520
+    },
+    "Sword | silver": {
+      "medianRGB": [
+        129,
+        133,
+        140
+      ],
+      "medianGray": 134,
+      "samples": 2952
+    },
+    "Sword | leather": {
+      "medianRGB": [
+        36,
+        54,
+        32
+      ],
+      "medianGray": 41,
+      "samples": 304
+    }
+  },
+  "albedoNote": "sampled median of the baked colour map per material (centroid + 3 interior points per triangle); steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
+  "roughness": {
+    "Sword | steel": 0.36,
+    "Sword | silver": 0.34,
+    "Sword | leather": 0.78
+  },
+  "scaling": {
+    "bladeSection": "hex",
+    "bladeParams": {
+      "section": "hex",
+      "y0": 0.136,
+      "tip": 0.868,
+      "bevelFrac": 0.3,
+      "half": [
+        [
+          0.0,
+          0.009
+        ],
+        [
+          0.08,
+          0.0098
+        ],
+        [
+          0.18,
+          0.015
+        ],
+        [
+          0.3,
+          0.02
+        ],
+        [
+          0.4,
+          0.0222
+        ],
+        [
+          0.46,
+          0.0228
+        ],
+        [
+          0.54,
+          0.0216
+        ],
+        [
+          0.62,
+          0.0178
+        ],
+        [
+          0.69,
+          0.0122
+        ],
+        [
+          0.715,
+          0.0062
+        ]
+      ],
+      "thick": [
+        [
+          0.0,
+          0.0036
+        ],
+        [
+          0.4,
+          0.0033
+        ],
+        [
+          0.72,
+          0.0022
+        ]
+      ]
+    },
+    "nodeBevelRadiusM": {
+      "Sword | steel": 0.0024,
+      "Sword | silver": 0.0022,
+      "Sword | leather": 0.0016
+    },
+    "nodeBevelRule": "~0.0022-0.0025 m on metal; blade face width >= 8x bevel (weapon_bake_lib.py:360 / flat-texel)",
+    "recipeScaleK": 0.8,
+    "recipeScaleNote": "metre-absolute recipe radii x k; noise/hammer/grain frequencies / k"
+  },
+  "measure": {
+    "bboxMin": [
+      -0.0134,
+      -0.115,
+      -0.0703
+    ],
+    "bboxMax": [
+      0.0134,
+      0.753,
+      0.0703
+    ],
+    "lengthM": 0.868,
+    "lengthStuds": 3.1,
+    "guardAxisSpanM": 0.1407,
+    "thicknessM": 0.0268,
+    "trianglesPerMaterial": {
+      "Sword | steel": 130,
+      "Sword | silver": 738,
+      "Sword | leather": 76
+    }
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 944,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 29,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.1944,
+    "surfaceAreaM2": 0.06936,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 1714.1,
+      "islandMin": 1524.3,
+      "islandMedian": 1666.1,
+      "islandMax": 1768.1,
+      "perMaterial": {
+        "Sword | steel": 1725.9,
+        "Sword | silver": 1686.7,
+        "Sword | leather": 1664.7
+      }
+    },
+    "seamEdges": 302,
+    "seamLengthM": 4.1998,
+    "openEdges": 0
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 82,
+    "agreeX": 81,
+    "samplesY": 86,
+    "agreeYOpenGL": 86,
+    "agreeYDirectX": 0,
+    "pass": true,
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Sword | steel"
+      ],
+      "samples": [
+        {
+          "material": "Sword | steel",
+          "smooth": false,
+          "area": 0.0016800005687400699,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0093
+        },
+        {
+          "material": "Sword | steel",
+          "smooth": false,
+          "area": 0.0016800005687400699,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0093
+        },
+        {
+          "material": "Sword | steel",
+          "smooth": false,
+          "area": 0.001554000424221158,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0104
+        },
+        {
+          "material": "Sword | steel",
+          "smooth": false,
+          "area": 0.001554000424221158,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0104
+        },
+        {
+          "material": "Sword | steel",
+          "smooth": false,
+          "area": 0.0014000004157423973,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0093
+        },
+        {
+          "material": "Sword | steel",
+          "smooth": false,
+          "area": 0.0014000004157423973,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0093
+        },
+        {
+          "material": "Sword | steel",
+          "smooth": false,
+          "area": 0.0012768072774633765,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0106
+        },
+        {
+          "material": "Sword | steel",
+          "smooth": false,
+          "area": 0.0012768072774633765,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0106
+        }
+      ],
+      "worstDeviation": 0,
+      "pass": true
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 816839,
+    "texels255": 231737,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "perMaterialTriangleCentroidMatchesTable": {
+      "Sword | steel": {
+        "match": 130,
+        "of": 130
+      },
+      "Sword | silver": {
+        "match": 738,
+        "of": 738
+      },
+      "Sword | leather": {
+        "match": 76,
+        "of": 76
+      }
+    },
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "weapon_bake_lib.build_material with the sword recipes (scratches/edge wear/AO; no emission)",
+    "noGlow": "no emissive/neon: baked colour only"
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "c7e424b0f831061092e923cee48ab75126fd0478968b51eb5fed2b8f94cdf3dd",
+      "normal": "074f72f9b799ddb27ca1a1dace4725289bcf7682c3712f5780e88487566a6c33",
+      "roughness": "f393fb28b9afed7ff3cdf099235a894171aeadc2909c5688ebc35e48d5cbae91",
+      "metalness": "ee93a4a9372bf768f57c485a1b5d1198857f1e63423e8d2966917b982b2fdeb3"
+    },
+    "bakeB": {
+      "colour": "c7e424b0f831061092e923cee48ab75126fd0478968b51eb5fed2b8f94cdf3dd",
+      "normal": "074f72f9b799ddb27ca1a1dace4725289bcf7682c3712f5780e88487566a6c33",
+      "roughness": "f393fb28b9afed7ff3cdf099235a894171aeadc2909c5688ebc35e48d5cbae91",
+      "metalness": "ee93a4a9372bf768f57c485a1b5d1198857f1e63423e8d2966917b982b2fdeb3"
+    },
+    "identical": true
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-elven-shortsword-v3/eldoria-weapon-elven-shortsword-v3_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "c7e424b0f831061092e923cee48ab75126fd0478968b51eb5fed2b8f94cdf3dd",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-elven-shortsword-v3/eldoria-weapon-elven-shortsword-v3_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "074f72f9b799ddb27ca1a1dace4725289bcf7682c3712f5780e88487566a6c33",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-elven-shortsword-v3/eldoria-weapon-elven-shortsword-v3_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "f393fb28b9afed7ff3cdf099235a894171aeadc2909c5688ebc35e48d5cbae91",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-elven-shortsword-v3/eldoria-weapon-elven-shortsword-v3_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "ee93a4a9372bf768f57c485a1b5d1198857f1e63423e8d2966917b982b2fdeb3",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "PREDICTED, provisional: only sword/axe holds exist in game (shared Rx(-70) grip); nothing is Studio-verified for this asset",
+    "buildFrame": "thickness build X, length build Y (tip +Y), guard axis build Z, grip middle at the origin",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z')",
+    "exportedAxes": "build (x, y, z) -> exported FBX (-x, z, y): tip on raw +Z (asserted), flats +/-X",
+    "predictedRenderedAxes": "build (x, y, z) -> rendered part-local (x, z, -y): tip toward -Z, guard axis Y, flats +/-X, pommel toward +Z",
+    "tipAxisExported": "+Z",
+    "tipAxisPredictedRendered": "-Z",
+    "edgeAxisNote": "symmetric about the guard axis: 'edge on raw +Y' assert disabled (check_edge_y=False); tip assert and bbox prediction stay active",
+    "gripOffsetPredictedRenderedStuds": [
+      0.0,
+      0.0,
+      1.139
+    ],
+    "gripFromPommelEndFraction": 0.132,
+    "gripNote": "informational prediction from frames() (importer centres the part on its bbox), no gate; the melee session's data is UNVERIFIED against this model"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0134,
+        -0.0703,
+        -0.115
+      ],
+      "studs": [
+        -0.048,
+        -0.251,
+        -0.411
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0134,
+        0.0703,
+        0.753
+      ],
+      "studs": [
+        0.048,
+        0.251,
+        2.689
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        0.319
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        1.139
+      ]
+    },
+    "sizeStuds": [
+      0.096,
+      0.502,
+      3.1
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          0.753
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.689
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.115
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.411
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.021
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.075
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.085
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.304
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.0125
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.045
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.319
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.139
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          0.434
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.55
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.434
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.55
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.298
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.064
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.404
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.443
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.3065
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.095
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0134,
+        -0.0703,
+        -0.753
+      ],
+      "studs": [
+        -0.048,
+        -0.251,
+        -2.689
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0134,
+        0.0703,
+        0.115
+      ],
+      "studs": [
+        0.048,
+        0.251,
+        0.411
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        -0.319
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        -1.139
+      ]
+    },
+    "sizeStuds": [
+      0.096,
+      0.502,
+      3.1
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.753
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.689
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.115
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.411
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.021
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.075
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.085
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.304
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.0125
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.045
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.319
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.139
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.434
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.55
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.434
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.55
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.298
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.064
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.404
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.443
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.3065
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.095
+        ]
+      }
+    },
+    "note": "prediction only"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-elven-shortsword-v3/eldoria-weapon-elven-shortsword-v3.fbx",
+      "sha256": "8c9313c1b3209b75bd68c857bfb594e877b9d4c7a6a3e1b1fa55e0d6ad4850ea",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Sword | steel",
+          "Sword | silver",
+          "Sword | leather"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 3,
+        "rawBboxMinCm": [
+          -1.338,
+          -7.033,
+          -11.5
+        ],
+        "rawBboxMaxCm": [
+          1.338,
+          7.033,
+          75.3
+        ],
+        "rawMaxZ": 75.3,
+        "rawMaxY": 7.033,
+        "expectedHeadRawZ": 75.3,
+        "expectedEdgeRawY": 7.033,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "66c2614fffeb2f26e3990cb94dd3c12e9f55cceeb430c4084a513d628229b0a2",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-elven-shortsword-v3/eldoria-weapon-elven-shortsword-v3-textured.fbx",
+      "sha256": "76fb5d53ce0627963a7f61c26a89ac2bd91725e82ebd4277e5164f083034673b",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Sword | steel"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -1.338,
+          -7.033,
+          -11.5
+        ],
+        "rawBboxMaxCm": [
+          1.338,
+          7.033,
+          75.3
+        ],
+        "rawMaxZ": 75.3,
+        "rawMaxY": 7.033,
+        "expectedHeadRawZ": 75.3,
+        "expectedEdgeRawY": 7.033,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "66c2614fffeb2f26e3990cb94dd3c12e9f55cceeb430c4084a513d628229b0a2",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "baseColoursLinear": {
+      "Sword | steel": [
+        0.2159,
+        0.2384,
+        0.2705,
+        1.0
+      ],
+      "Sword | silver": [
+        0.2623,
+        0.2789,
+        0.305,
+        1.0
+      ],
+      "Sword | leather": [
+        0.0331,
+        0.0802,
+        0.0252,
+        1.0
+      ]
+    },
+    "buildPoints": {
+      "grip": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tip": [
+        0.0,
+        0.753,
+        0.0
+      ],
+      "pommelEnd": [
+        0.0,
+        -0.115,
+        0.0
+      ],
+      "guardCentre": [
+        0.0,
+        0.021,
+        0.0
+      ],
+      "gripLowEnd": [
+        0.0,
+        -0.085,
+        0.0
+      ],
+      "gripHighEnd": [
+        0.0,
+        0.0125,
+        0.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot, no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-elven-shortsword-v3/front.png",
+      "assets/previews/eldoria-weapon-elven-shortsword-v3/side.png",
+      "assets/previews/eldoria-weapon-elven-shortsword-v3/rear.png",
+      "assets/previews/eldoria-weapon-elven-shortsword-v3/three-quarter.png",
+      "assets/previews/eldoria-weapon-elven-shortsword-v3/icon-256.png",
+      "assets/previews/eldoria-weapon-elven-shortsword-v3/icon-512.png",
+      "assets/previews/eldoria-weapon-elven-shortsword-v3/flat-minus-x.png",
+      "assets/previews/eldoria-weapon-elven-shortsword-v3/three-quarter-minus-x.png",
+      "assets/previews/eldoria-weapon-elven-shortsword-v3/contact-sheet.png"
+    ],
+    "contactSheet": "assets/previews/eldoria-weapon-elven-shortsword-v3/contact-sheet.png",
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "tracked": false
+  },
+  "icon": {
+    "pose": {
+      "spin": 90.0,
+      "tilt": 38.0
+    },
+    "script": "tools/gen/render_weapon_icon.py",
+    "outputDir": "assets/previews/icons/eldoria-weapon-elven-shortsword-v3",
+    "tracked": false,
+    "uploaded": false
+  },
+  "testStatus": "batch S1 pre-run checks (commands actually run, results): stylua --check src tests scripts = exit 0; lune run scripts/validate-source-inventory.luau = Source inventory OK (93 Luau files); lune run tests/run.luau = 869 passed, 0 failed; node --test tests/glb.test.mjs = 5 pass, 0 fail. mise run test:assets was NOT run (not runnable: mise too old). Not run: luau-lsp analyze, selene, rojo build, native Studio tests (no src/ change).",
+  "notVerified": [
+    "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "melee grip fit"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "item template"
+  ],
+  "droppedOrNotModelled": [
+    "emission / glow",
+    "engraving"
+  ]
+}
