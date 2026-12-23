@@ -80,8 +80,8 @@ In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, 
 | # | Step | Expected |
 |---|------|----------|
 | 1 | **Decide this first.** Play in the hub in Studio, choose a race at a gate, go through the Humans gate. | You arrive in the Humans realm with the chosen race. If Studio refuses ("This Studio session cannot travel between places"), does not load the realm, or you arrive without the race, stop. Fallback: publish both places as private and run steps 2 to 14 in the Roblox client. |
-| 2 | Join the hub again. | You are in the hub. No race window while you are away from every gate. |
-| 3 | Walk to a gate. | A ring lies around the nearest gate. At about 40 studs from the gate the race window opens, with the current race marked and "Keep <race>" if one is known. |
+| 2 | Join the hub again. | You are in the hub. No race window at the spawn, only near a gate. If it opens at the spawn, record the distance from the spawn to the gate. |
+| 3 | Walk to a gate. | A ring lies around the nearest gate. At about 20 studs from the gate the race window opens, with the current race marked and "Keep <race>" if one is known. |
 | 4 | Choose a race. | The window closes and you get that race. It stays closed while you are in the zone. |
 | 5 | Leave the zone, enter again, choose another race. | The window opens again. The new race is applied and no parts of the old one remain. The starter kit is not granted twice. |
 | 6 | Leave, enter again, press "Keep <race>". | The window closes, the race is unchanged. |

@@ -1119,6 +1119,20 @@ local cases: { Case } = {
 			w.advance(2)
 			assert(not hub.transit.isTravelling(player), "taken back after 150 s")
 
+			-- Studio loads a realm for 2 to 3 minutes: it gets longer, still within the record's life.
+			eq(ctx.Transit.STUDIO_TELEPORT_WATCHDOG_SECONDS, 240, "in Studio")
+			assert(
+				ctx.Transit.STUDIO_TELEPORT_WATCHDOG_SECONDS + 30 < ctx.Record.TTL_SECONDS,
+				"Studio: within the record's life"
+			)
+			w, hub, player = hubWithWood(ctx)
+			hub.inStudio = true
+			hub.depart(player)
+			w.advance(239)
+			assert(hub.transit.isTravelling(player), "still loading in Studio")
+			w.advance(2)
+			assert(not hub.transit.isTravelling(player), "taken back after 240 s")
+
 			-- The call never returns: the short watchdog stays.
 			w, hub, player = hubWithWood(ctx)
 			hub.teleportMode = "hang"
