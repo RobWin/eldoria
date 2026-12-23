@@ -1,0 +1,177 @@
+{
+  "id": "characters-elf-v2",
+  "summary": null,
+  "category": "character-kit",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Mesh",
+      "id": "103300168902207",
+      "state": "current",
+      "name": "Elf_Belt"
+    },
+    {
+      "type": "Mesh",
+      "id": "102992791878219",
+      "state": "superseded",
+      "name": "Elf_Belt"
+    },
+    {
+      "type": "Mesh",
+      "id": "108573152008548",
+      "state": "current",
+      "name": "Elf_Circlet"
+    },
+    {
+      "type": "Mesh",
+      "id": "101696963430127",
+      "state": "superseded",
+      "name": "Elf_Circlet"
+    },
+    {
+      "type": "Mesh",
+      "id": "77077923444182",
+      "state": "current",
+      "name": "Elf_Quiver"
+    },
+    {
+      "type": "Mesh",
+      "id": "79741510860487",
+      "state": "superseded",
+      "name": "Elf_Quiver"
+    },
+    {
+      "type": "Mesh",
+      "id": "85380197844695",
+      "state": "current",
+      "name": "Elf_Boot_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "90651148177765",
+      "state": "superseded",
+      "name": "Elf_Boot_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "96409283222065",
+      "state": "current",
+      "name": "Elf_Boot_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "131145445458097",
+      "state": "superseded",
+      "name": "Elf_Boot_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "76256051649287",
+      "state": "current",
+      "name": "Elf_Bracer_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "116462976287225",
+      "state": "superseded",
+      "name": "Elf_Bracer_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "71252793370666",
+      "state": "current",
+      "name": "Elf_Bracer_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "133506569751154",
+      "state": "superseded",
+      "name": "Elf_Bracer_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "74507349919296",
+      "state": "current",
+      "name": "Elf_Pauldron_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "97652436684250",
+      "state": "superseded",
+      "name": "Elf_Pauldron_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "81193529284448",
+      "state": "current",
+      "name": "Elf_Pauldron_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "138887408194609",
+      "state": "superseded",
+      "name": "Elf_Pauldron_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "120440796714214",
+      "state": "current",
+      "name": "Elf_Cloak"
+    },
+    {
+      "type": "Mesh",
+      "id": "85485209724226",
+      "state": "superseded",
+      "name": "Elf_Cloak"
+    },
+    {
+      "type": "Mesh",
+      "id": "98450759918943",
+      "state": "current",
+      "name": "Elf_Mantle"
+    },
+    {
+      "type": "Mesh",
+      "id": "132984814822351",
+      "state": "superseded",
+      "name": "Elf_Mantle"
+    },
+    {
+      "type": "Mesh",
+      "id": "72769334549770",
+      "state": "current",
+      "name": "Elf_Tunic"
+    },
+    {
+      "type": "Mesh",
+      "id": "128826710204417",
+      "state": "superseded",
+      "name": "Elf_Tunic"
+    },
+    {
+      "type": "Mesh",
+      "id": "133199228611921",
+      "state": "current",
+      "name": "Elf_Ears"
+    },
+    {
+      "type": "Mesh",
+      "id": "106832389604007",
+      "state": "superseded",
+      "name": "Elf_Ears"
+    },
+    {
+      "type": "Mesh",
+      "id": "78436366261939",
+      "state": "current",
+      "name": "Elf_Hair_Long"
+    },
+    {
+      "type": "Mesh",
+      "id": "93300977558977",
+      "state": "superseded",
+      "name": "Elf_Hair_Long"
+    }
+  ]
+}

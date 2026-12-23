@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-giant-mushroom-b",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "82044669100220",
+      "state": "current"
+    }
+  ]
+}

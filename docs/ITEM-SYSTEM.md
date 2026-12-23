@@ -1,6 +1,6 @@
 # Item system: rarity, wear, repair and charged enchantments
 
-Status: pure rule module with Lune tests. Nothing is wired: no persistence, no UI, no inventory, combat, loot or shop integration, and nothing has been run in Studio. All numbers below are balancing hypotheses, not tuned values.
+Status: pure rule module with Lune tests. Wired only through the session-only weapon instances (`src/server/WeaponInstances.luau`, docs/WEAPON-ITEMS.md "Instances"): rarity roll, new condition, stat scaling and value. No persistence, UI, wear, repair, enchantment or shop integration, and nothing has been run in Studio. All numbers below are balancing hypotheses, not tuned values.
 
 Module: `src/server/ItemRules.luau` (server-side so drop weights never replicate to clients; `--!strict`, no requires, like `PolicyGate`). Cases: `tests/shared/ItemRulesCases.luau`, Lune only (not mapped into `tests.project.json`).
 
@@ -49,4 +49,4 @@ Fixed-outcome repair kits or recharge crystals could be sold later; never random
 
 ## Not implemented
 
-No persistence, UI, remotes, loot tables, new item definitions, wiring into inventory, combat or shop, Blender models, or Studio verification.
+No persistence, UI, remotes, wear or repair events, wiring of `ItemRules` into inventory or shop, Blender models, or Studio verification. Note: 52 plain weapon definitions (hammer, spear, dagger, sword, axe) now exist as ItemData items and drop from some enemies and chests (docs/WEAPON-ITEMS.md); the inventory still holds plain counts. Melee damage uses a derived session-only record per owned unit (rolled rarity, damage, full condition); a durable per-unit carrier, wear and affixes are open (slice 2a and later).

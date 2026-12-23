@@ -1,8 +1,10 @@
 --!strict
--- Held-weapon grip for the PROTOTYPE melee tools built in EldoriaServer.makeToolInstance (no Roblox
+-- Held-weapon grip for the PROTOTYPE tools built in EldoriaServer.makeToolInstance (no Roblox
 -- services, no CFrame, numbers only). Client presentation of the hold; no gameplay rule depends on it.
 --
--- The server composes Tool.Grip = CFrame.new(gripPosX, gripPosY, gripPosZ) * CFrame.Angles(rad(gripPitchDeg), 0, 0).
+-- The server composes Tool.Grip = CFrame.new(gripPosX, gripPosY, gripPosZ) * CFrame.Angles(0, 0, rad(gripRollDeg or 0))
+-- * CFrame.Angles(rad(gripPitchDeg), 0, 0). The roll stands BEFORE the pitch: it turns the weapon about its long axis and
+-- keeps the blade direction. Roll exists only in per-item overrides (byItem), never in byType or LEGACY.
 -- Measured rule (Studio scratch, R15): Handle = RightHand * Rx(-90) * Grip^-1, so the blade tilts
 -- gripPitchDeg + 90 degrees from the hand's vertical: -50 -> ~40 deg forward, -70 -> ~20 deg forward.
 -- gripPosZ > 0 moves the handle forward in the hand: the hand grips Handle-local z = gripPosZ (behind the centre),
@@ -11,6 +13,13 @@
 -- MeleePoseData's RightHand keys are compensated for these pitches (see docs/MELEE-ANIMATION.md).
 
 export type Grip = { gripPitchDeg: number, gripPosX: number, gripPosY: number, gripPosZ: number }
+export type ItemGrip = {
+	gripPitchDeg: number,
+	gripPosX: number,
+	gripPosY: number,
+	gripPosZ: number,
+	gripRollDeg: number?,
+}
 
 local WeaponGrips = {}
 
@@ -26,6 +35,23 @@ WeaponGrips.byType = {
 	-- Consequence: the left hand (about 1.1 behind the right hand in Studio at f6ef170/625d086) is off the handle;
 	-- owner decision: the axe is one-handed (sword balance keys for the left arm, no IK), see docs/MELEE-ANIMATION.md. Studio at 625d086 (one run, frozen frames): no penetration, head 0.73-0.78 above terrain at axe_1 contact/overshoot/settle, handle 0.44 minimum from the right thigh.
 	axe = { gripPitchDeg = -70, gripPosX = 0, gripPosY = 0, gripPosZ = 0.55 },
+	-- SPEAR. Prototype geometry (WeaponDefs.prototypeParts): shaft + head 4.8 studs along Handle Z (half length 2.4, tip at -Z). gripPosZ 2.0 (the module bound
+	-- is 2) leaves the butt 0.4 behind the fist (2.4 - 2.0) and the fist-to-tip reach 4.4 (= sword). Pitch -20:
+	-- shaft 22 deg above horizontal in the neutral hold (elevation = 2 - pitch there, tilt from vertical = 70).
+	-- Offline FK only, see docs/MELEE-ANIMATION.md, Spear.
+	spear = { gripPitchDeg = -20, gripPosX = 0, gripPosY = 0, gripPosZ = 2 },
+	-- Warhammer: same rule and offset as the axe; offline FK with the 1.7 prototype haft keeps the butt
+	-- 0.3 behind the hand and clear of the body (tests/shared/WeaponGripCases.luau). Not seen in Studio.
+	hammer = { gripPitchDeg = -70, gripPosX = 0, gripPosY = 0, gripPosZ = 0.55 },
+	-- Short blade: same pitch as the sword, centred; the code-mesh path ignores gripPosZ (see EldoriaServer).
+	dagger = { gripPitchDeg = -70, gripPosX = 0, gripPosY = 0, gripPosZ = 0 },
+	-- Ranged (geometry: RangedWeaponParts, part rotations instead of a roll). Pitch 0: the Handle axes equal the hand
+	-- turned by Rx(-90), so with the arm held forward the weapon points forward and the bow stands upright.
+	-- Bow gripPosZ 0.2: the fist wraps the grip from behind and the string (z 0.45) stays 0.25 behind the hand centre,
+	-- about at the wrist joint. Crossbow gripPosZ 1: butt (half length 1.4) 0.4 behind the fist, as the spear.
+	-- Offline FK only, not seen in Studio.
+	bow = { gripPitchDeg = 0, gripPosX = 0, gripPosY = 0, gripPosZ = 0.2 },
+	crossbow = { gripPitchDeg = 0, gripPosX = 0, gripPosY = 0, gripPosZ = 1 },
 } :: { [string]: Grip }
 
 -- Copy of the grip for weaponType; any other value (nil, unknown, non-string) returns a copy of LEGACY.
@@ -38,6 +64,32 @@ function WeaponGrips.get(weaponType: any): Grip
 		gripPosY = grip.gripPosY,
 		gripPosZ = grip.gripPosZ,
 	}
+end
+
+-- Per-item overrides keyed by item id: any subset of the grip fields plus gripRollDeg. The cleaver model
+-- has its edge on Handle +Y (the existing axe and hatchet models are -Y, the edge that faces forward; the sword and dagger specs name no edge axis), so it is rolled half a turn. PREDICTED from
+-- the model spec, not seen in Studio.
+WeaponGrips.byItem = {
+	AxeOrcCleaver = { gripRollDeg = 180 },
+} :: { [string]: { [string]: number } }
+
+local OVERRIDE_FIELDS = { "gripPitchDeg", "gripPosX", "gripPosY", "gripPosZ", "gripRollDeg" }
+
+-- get(weaponType) with the item's override merged over it. `overrides` replaces byItem (tests). Non-finite or
+-- non-number values are ignored. gripRollDeg is nil unless an override sets it.
+function WeaponGrips.getForItem(weaponType: any, itemId: any, overrides: { [string]: any }?): ItemGrip
+	local grip: any = WeaponGrips.get(weaponType)
+	local source: { [string]: any } = overrides or WeaponGrips.byItem
+	local override = if type(itemId) == "string" then source[itemId] else nil
+	if type(override) == "table" then
+		for _, field in ipairs(OVERRIDE_FIELDS) do
+			local value = override[field]
+			if type(value) == "number" and value == value and math.abs(value) ~= math.huge then
+				grip[field] = value
+			end
+		end
+	end
+	return grip
 end
 
 return WeaponGrips

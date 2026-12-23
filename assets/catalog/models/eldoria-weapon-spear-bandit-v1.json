@@ -1,0 +1,24 @@
+{
+  "id": "eldoria-weapon-spear-bandit-v1",
+  "summary": "Bandit spear",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "bandit",
+    "spear"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "122962721141812",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "130059234091322",
+      "state": "current"
+    }
+  ],
+  "specMissing": true,
+  "arsenalId": "B10"
+}

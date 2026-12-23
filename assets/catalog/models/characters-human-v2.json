@@ -1,0 +1,381 @@
+{
+  "id": "characters-human-v2",
+  "summary": null,
+  "category": "character-kit",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Mesh",
+      "id": "83712435003883",
+      "state": "current",
+      "name": "BeltPouch_Mage"
+    },
+    {
+      "type": "Mesh",
+      "id": "137181887692433",
+      "state": "superseded",
+      "name": "BeltPouch_Mage"
+    },
+    {
+      "type": "Mesh",
+      "id": "107389500477756",
+      "state": "current",
+      "name": "Belt"
+    },
+    {
+      "type": "Mesh",
+      "id": "121744443333212",
+      "state": "superseded",
+      "name": "Belt"
+    },
+    {
+      "type": "Mesh",
+      "id": "138804877640372",
+      "state": "current",
+      "name": "Goggles_Smith"
+    },
+    {
+      "type": "Mesh",
+      "id": "105644529460983",
+      "state": "superseded",
+      "name": "Goggles_Smith"
+    },
+    {
+      "type": "Mesh",
+      "id": "76198985993728",
+      "state": "current",
+      "name": "Quiver"
+    },
+    {
+      "type": "Mesh",
+      "id": "120122442949838",
+      "state": "superseded",
+      "name": "Quiver"
+    },
+    {
+      "type": "Mesh",
+      "id": "107742244052635",
+      "state": "current",
+      "name": "ToolBelt_Builder"
+    },
+    {
+      "type": "Mesh",
+      "id": "100353861313321",
+      "state": "superseded",
+      "name": "ToolBelt_Builder"
+    },
+    {
+      "type": "Mesh",
+      "id": "94780422330653",
+      "state": "current",
+      "name": "Boot_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "79755793068567",
+      "state": "superseded",
+      "name": "Boot_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "113425882968098",
+      "state": "current",
+      "name": "Boot_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "76065837060589",
+      "state": "superseded",
+      "name": "Boot_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "125198836139714",
+      "state": "current",
+      "name": "Bracer_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "74609079885345",
+      "state": "superseded",
+      "name": "Bracer_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "73048935820289",
+      "state": "current",
+      "name": "Bracer_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "87739111731939",
+      "state": "superseded",
+      "name": "Bracer_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "75808186846067",
+      "state": "current",
+      "name": "ChestPlate"
+    },
+    {
+      "type": "Mesh",
+      "id": "119759786049139",
+      "state": "superseded",
+      "name": "ChestPlate"
+    },
+    {
+      "type": "Mesh",
+      "id": "79455646005935",
+      "state": "current",
+      "name": "ShoulderPlate_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "72817793473110",
+      "state": "superseded",
+      "name": "ShoulderPlate_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "92725524015155",
+      "state": "current",
+      "name": "ShoulderPlate_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "73565452161903",
+      "state": "superseded",
+      "name": "ShoulderPlate_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "94862044245399",
+      "state": "current",
+      "name": "Tassets"
+    },
+    {
+      "type": "Mesh",
+      "id": "78467302280492",
+      "state": "superseded",
+      "name": "Tassets"
+    },
+    {
+      "type": "Mesh",
+      "id": "128519934196514",
+      "state": "current",
+      "name": "Apron_Smith"
+    },
+    {
+      "type": "Mesh",
+      "id": "95642359087061",
+      "state": "superseded",
+      "name": "Apron_Smith"
+    },
+    {
+      "type": "Mesh",
+      "id": "102003827370831",
+      "state": "current",
+      "name": "BootLeather_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "101730325418182",
+      "state": "superseded",
+      "name": "BootLeather_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "122829927197191",
+      "state": "current",
+      "name": "BootLeather_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "123155293274585",
+      "state": "superseded",
+      "name": "BootLeather_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "83958774646293",
+      "state": "current",
+      "name": "BracerLeather_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "100049097446521",
+      "state": "superseded",
+      "name": "BracerLeather_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "87061947721468",
+      "state": "current",
+      "name": "BracerLeather_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "111151669610620",
+      "state": "superseded",
+      "name": "BracerLeather_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "132573870220524",
+      "state": "current",
+      "name": "Cap_Builder"
+    },
+    {
+      "type": "Mesh",
+      "id": "124793742406197",
+      "state": "superseded",
+      "name": "Cap_Builder"
+    },
+    {
+      "type": "Mesh",
+      "id": "109220389076664",
+      "state": "current",
+      "name": "Cape"
+    },
+    {
+      "type": "Mesh",
+      "id": "92762982899707",
+      "state": "superseded",
+      "name": "Cape"
+    },
+    {
+      "type": "Mesh",
+      "id": "92829045696876",
+      "state": "current",
+      "name": "Hat_Mage"
+    },
+    {
+      "type": "Mesh",
+      "id": "81130754513402",
+      "state": "superseded",
+      "name": "Hat_Mage"
+    },
+    {
+      "type": "Mesh",
+      "id": "108427309793773",
+      "state": "current",
+      "name": "Hood_Ranger"
+    },
+    {
+      "type": "Mesh",
+      "id": "114009806991618",
+      "state": "superseded",
+      "name": "Hood_Ranger"
+    },
+    {
+      "type": "Mesh",
+      "id": "90103126503282",
+      "state": "current",
+      "name": "Jerkin_Leather"
+    },
+    {
+      "type": "Mesh",
+      "id": "113921991513535",
+      "state": "superseded",
+      "name": "Jerkin_Leather"
+    },
+    {
+      "type": "Mesh",
+      "id": "133016762374219",
+      "state": "current",
+      "name": "Mantle_Ranger"
+    },
+    {
+      "type": "Mesh",
+      "id": "104554299686017",
+      "state": "superseded",
+      "name": "Mantle_Ranger"
+    },
+    {
+      "type": "Mesh",
+      "id": "122334314830823",
+      "state": "current",
+      "name": "Robe_Mage"
+    },
+    {
+      "type": "Mesh",
+      "id": "123844820134873",
+      "state": "superseded",
+      "name": "Robe_Mage"
+    },
+    {
+      "type": "Mesh",
+      "id": "113677854604821",
+      "state": "current",
+      "name": "Scarf"
+    },
+    {
+      "type": "Mesh",
+      "id": "79663141559638",
+      "state": "superseded",
+      "name": "Scarf"
+    },
+    {
+      "type": "Mesh",
+      "id": "124309627375353",
+      "state": "current",
+      "name": "Tabard"
+    },
+    {
+      "type": "Mesh",
+      "id": "98631528122356",
+      "state": "superseded",
+      "name": "Tabard"
+    },
+    {
+      "type": "Mesh",
+      "id": "111742998513928",
+      "state": "current",
+      "name": "Brows_Stern"
+    },
+    {
+      "type": "Mesh",
+      "id": "112352011434968",
+      "state": "superseded",
+      "name": "Brows_Stern"
+    },
+    {
+      "type": "Mesh",
+      "id": "131496602005557",
+      "state": "current",
+      "name": "Hair_Braid"
+    },
+    {
+      "type": "Mesh",
+      "id": "117009238753570",
+      "state": "superseded",
+      "name": "Hair_Braid"
+    },
+    {
+      "type": "Mesh",
+      "id": "104706858675503",
+      "state": "current",
+      "name": "Hair_Short"
+    },
+    {
+      "type": "Mesh",
+      "id": "111102793652693",
+      "state": "superseded",
+      "name": "Hair_Short"
+    },
+    {
+      "type": "Mesh",
+      "id": "100941009855925",
+      "state": "current",
+      "name": "Hair_Swept"
+    },
+    {
+      "type": "Mesh",
+      "id": "98439309745882",
+      "state": "superseded",
+      "name": "Hair_Swept"
+    }
+  ]
+}

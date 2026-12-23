@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-d14",
+  "summary": "Heavy crossbow: iron prod, thick stock",
+  "category": "weapon",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "ranged",
+    "dwarf"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "D14"
+  }
+}

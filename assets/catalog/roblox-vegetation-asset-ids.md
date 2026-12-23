@@ -1,0 +1,78 @@
+# Vegetation kit: in-place updates, 2026-12-22
+
+Existing assets (owner userId 12232298137, test place only) were updated in place with the Open Cloud Update Asset route `PATCH /assets/v1/assets/{assetId}` (multipart `fileContent`, request `{"assetId": ...}`). IDs unchanged, revision 1 -> 2, all `moderationState: Approved`, `state: Active`. Source file for each update: `C:\Users\Anwender\Documents\EldoriaUpload\env-veg-<name>-v3.glb` (LOD0, same pivot, scale and orientation as the previous export; changes: smooth calm bark on the trim sheets, oak crowns and leaf/bark variation, ember cracks on charred bark). The asset `displayName` was not changed, so some still carry `-v2`.
+
+Registry (in use = placed by the realm sessions; 'unused' marks superseded assets). The first table was produced from `docs/VEGETATION-UPLOAD-IDS-2026-12-22.md` (main checkout, by the coordinator session).
+
+| name | assetId | revision | update operationId | moderation | status | last update |
+|---|---|---|---|---|---|---|
+| env-veg-oak-a | 71152783196400 | 2 | ee307fc6-19a9-4bf7-bc40-7d6f6a59b0b2 | Approved | in use | 2026-12-22 |
+| env-veg-birch-a | 129679881052829 | 2 | af670850-db0e-4a59-bb3f-f6fad37318c2 | Approved | in use | 2026-12-22 |
+| env-veg-birch-b | 135583723115694 | 2 | 9406bc69-04ee-46dd-870a-0a725084a967 | Approved | in use | 2026-12-22 |
+| env-veg-blossom-tree | 70787150811350 | 2 | 88729d4a-3db1-4cd4-8b2e-bf642fc7edda | Approved | in use | 2026-12-22 |
+| env-veg-dead-tree-a | 93341784974299 | 2 | 49267f2b-fd17-4808-9b9e-15e8bf970331 | Approved | in use | 2026-12-22 |
+| env-veg-dead-tree-b | 114282149489962 | 2 | 337736e3-7307-4c65-8978-e3450fb83c96 | Approved | in use | 2026-12-22 |
+| env-veg-frost-birch | 84156095878910 | 2 | ee71c15e-4391-4a8f-a728-a3ad840b8544 | Approved | in use | 2026-12-22 |
+| env-veg-fruit-tree | 110723801177972 | 2 | 6dedaee9-4057-4779-9776-18b6c7de4649 | Approved | in use | 2026-12-22 |
+| env-veg-giant-lumen-tree | 81915899308946 | 2 | 2247d711-f056-433b-8985-449251287096 | Approved | in use | 2026-12-22 |
+| env-veg-heart-tree | 126664797988556 | 2 | 677880a2-cc16-41c8-9d1c-e445f0bb3704 | Approved | in use | 2026-12-22 |
+| env-veg-lumen-blossom-tree | 105423281913391 | 2 | 081fb492-1526-4d16-868a-c91a47abaad0 | Approved | in use | 2026-12-22 |
+| env-veg-maple-autumn-a | 117026509217400 | 2 | 4e7ade64-bc20-4f70-b367-27f046790df7 | Approved | in use | 2026-12-22 |
+| env-veg-maple-autumn-b | 101160841179536 | 2 | 9c06f46b-2cc7-42fe-bab9-b2aa1db7ad14 | Approved | in use | 2026-12-22 |
+| env-veg-moon-willow | 77461567673126 | 2 | c4ae6fea-7201-43bf-b205-1bba4d87a554 | Approved | in use | 2026-12-22 |
+| env-veg-mountain-pine-b-snow | 123108135662085 | 2 | 8eaeec1e-4c1e-43cf-a8a3-fef46c0cc2bf | Approved | in use | 2026-12-22 |
+| env-veg-mountain-pine-b | 71065461204513 | 2 | 628e37e3-14d5-483c-b1dc-1183a1d332a2 | Approved | in use | 2026-12-22 |
+| env-veg-oak-ancient | 78255882957280 | 2 | 2f0818da-ec61-40c5-beb5-bf98bc84b1cb | Approved | in use | 2026-12-22 |
+| env-veg-oak-b | 84763767374937 | 2 | 3b26637c-e57b-4774-94f9-1e2ec0037d97 | Approved | in use | 2026-12-22 |
+| env-veg-oak-c | 89767004886408 | 2 | c937320a-6f12-410a-8a52-b0eacbacadc5 | Approved | in use | 2026-12-22 |
+| env-veg-sapling-birch | 97626488463583 | 2 | 09e9f5fc-7462-4296-85e3-aa6f4272dfbb | Approved | in use | 2026-12-22 |
+| env-veg-sapling-oak | 89353851397133 | 2 | e96fc601-480f-4380-88b3-13719340180c | Approved | in use | 2026-12-22 |
+| env-veg-sapling-pine | 119640681139593 | 2 | edc193df-cb98-427c-b00e-beaf5ac0bcce | Approved | in use | 2026-12-22 |
+| env-veg-sapling-silver | 82440355551680 | 2 | 7590db52-25c7-4ade-a7c4-1b7512f87bf8 | Approved | in use | 2026-12-22 |
+| env-veg-sapling-spruce | 97095987696226 | 2 | 4d2c5ccd-525c-4c4f-ad63-9190fb88c680 | Approved | in use | 2026-12-22 |
+| env-veg-scorched-oak | 77786905536418 | 2 | 8aa4e454-49d7-4240-9fa4-41f7987cbad2 | Approved | in use | 2026-12-22 |
+| env-veg-silverleaf-tree-a | 130379500669815 | 2 | a022286f-7539-48e2-8a5e-6f7813ea811e | Approved | in use | 2026-12-22 |
+| env-veg-silverleaf-tree-b | 88077414425771 | 2 | cdef8edd-9704-474c-a616-ac3029bd8e5e | Approved | in use | 2026-12-22 |
+| env-veg-spruce-large | 108531999537579 | 2 | 0bfc14ee-054f-4256-93bb-3ec529f29c53 | Approved | in use | 2026-12-22 |
+| env-veg-spruce-small-snow | 117571669929327 | 2 | 5b62a610-8374-43f7-b5c6-1065347a5cbb | Approved | in use | 2026-12-22 |
+| env-veg-thorn-tree | 89978883700284 | 2 | ca09eecf-6f82-4341-af2c-f593d40bb634 | Approved | in use | 2026-12-22 |
+| env-veg-willow | 128738432623794 | 2 | dcc085cf-80c7-4b4e-886d-5736734aad8f | Approved | in use | 2026-12-22 |
+
+## New assets created in the same run
+
+Six trees were missing from the first upload table, so they were uploaded as new Models (revision 1, Approved, Active) from their `-v3` files:
+
+| name | assetId | operationId | moderation | status |
+|---|---|---|---|---|
+| env-veg-charred-tree-a | 74857771764059 | 182810b4-3c00-4db5-8f01-f570d37b7a9b | Approved | in use |
+| env-veg-charred-tree-b | 107545225049079 | 2241464f-4264-4301-9015-ad801bd03456 | Approved | in use |
+| env-veg-mountain-pine-a | 129100687071861 | 96e56b01-5fa6-477e-b418-e38a86c4bfe6 | Approved | in use |
+| env-veg-mountain-pine-a-snow | 89191129989951 | 259386e3-06eb-4b26-ae47-4f67d35b5b4e | Approved | in use |
+| env-veg-spruce-large-snow | 93515199518268 | 8df71193-6ab0-4d5d-8b85-023b83c8e886 | Approved | in use |
+| env-veg-spruce-small | 109783917366855 | c1318bbe-9362-4753-969b-e4aaa0ddcc5a | Approved | in use |
+
+(The first attempt for charred-tree-a failed with a Studio connection error before anything was sent; the retry created the asset once.)
+
+## Bark texture sets (Image assets, uploaded 2026-12-22)
+
+Tileable 480x480 RGB, no alpha; use as SurfaceAppearance ColorMap / NormalMap / RoughnessMap. Revision 1, all Approved, Active. Later changes are made in place (same id).
+
+| name | assetId | operationId | moderation | status |
+|---|---|---|---|---|
+| env-veg-bark-oak-albedo | 118675635122722 | 558e2447-59d8-4274-8248-1aeeb3879e3e | Approved | in use (unplaced) |
+| env-veg-bark-oak-normal | 81285513735738 | 23b4f73b-9650-4bf8-ba30-aa862e4cb247 | Approved | in use (unplaced) |
+| env-veg-bark-oak-roughness | 130815918885708 | acf4f5ee-204c-4a75-9c4a-f799f4cbc8ea | Approved | in use (unplaced) |
+| env-veg-bark-birch-albedo | 78091045543471 | d57f92cc-af93-41ac-8a7d-a906140e96ea | Approved | in use (unplaced) |
+| env-veg-bark-birch-normal | 89958391938944 | 8242a49d-aad4-4c63-9966-627cd63ee6f0 | Approved | in use (unplaced) |
+| env-veg-bark-birch-roughness | 130581338719099 | a903dc3c-f9f0-45ad-811d-233c70c569cf | Approved | in use (unplaced) |
+| env-veg-bark-pine-albedo | 84145583012109 | e6506b1f-73e8-40fc-a1f1-b1bfc92c02aa | Approved | in use (unplaced) |
+| env-veg-bark-pine-normal | 74873073989813 | 99e257db-6950-48d4-b1dd-2e007f0fc30a | Approved | in use (unplaced) |
+| env-veg-bark-pine-roughness | 135983577608647 | 0f51f612-377f-45ae-bb15-029a2102a451 | Approved | in use (unplaced) |
+| env-veg-bark-orc-albedo | 118518493957800 | ae110cd0-9279-49b3-8a9a-2cff30ba2d48 | Approved | in use (unplaced) |
+| env-veg-bark-orc-normal | 90406263523091 | 86daa973-0908-4449-b46e-bad742fe0981 | Approved | in use (unplaced) |
+| env-veg-bark-orc-roughness | 85585922542283 | 8b76edbb-af86-4c1f-bb52-fb310ab70d5b | Approved | in use (unplaced) |
+| env-veg-bark-elven-albedo | 112571209306371 | cf11bf32-e2b4-401b-93b8-ad555450f0bb | Approved | in use (unplaced) |
+| env-veg-bark-elven-normal | 121733155528459 | 01bf8f5f-daec-461b-b34e-707668eca0f7 | Approved | in use (unplaced) |
+| env-veg-bark-elven-roughness | 90799192105170 | 338a4bba-ddcf-4b3b-a2c7-11f8e10b5de1 | Approved | in use (unplaced) |
+
+Non-tree pieces were not re-uploaded; their GLBs embed the trim sheets, whose bark cells changed, so they differ slightly from the uploaded revision but do not need an update for gameplay.

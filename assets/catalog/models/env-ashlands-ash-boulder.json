@@ -1,0 +1,14 @@
+{
+  "id": "env-ashlands-ash-boulder",
+  "summary": null,
+  "category": "rock",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "126641173786148",
+      "state": "current"
+    }
+  ]
+}

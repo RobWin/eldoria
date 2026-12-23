@@ -6,7 +6,11 @@
 	           driven from walk speed (root position delta), the server-set AttackStamp attribute and
 	           Humanoid health. Missing joints are skipped.
 	  "Body":  CreatureFactory enemies; one Motor6D "Root" (HumanoidRootPart -> Body) driven by the
-	           universal attack cue CreatureCue from AttackStamp, AttackWindup and AttackArchetype.
+	           universal attack cue CreatureCue (AttackStamp, AttackWindup, AttackArchetype) composed with
+	           CreatureMotion idle, walk, hit flinch and death topple into one Transform write per frame;
+	           a dead "Body" creature stays tracked and down until the model is removed.
+	           Armed humanoids also swing the weapon arm: Motor6Ds "WeaponArm" (shoulder) and "WeaponWrist"
+	           (item weapon in the fist), angles from CreatureCue.SampleArm, one write each per frame.
 	Motor6D.Transform does not replicate, so every client drives it locally from the replicated state.
 	One RunService.PreSimulation connection writes the Transforms (the Animator also writes them).
 	Presentation only; the server stays authoritative. Runtime behaviour is UNVERIFIED in Studio.
@@ -17,6 +21,7 @@ local RunService = game:GetService("RunService")
 
 local CreaturePose = require(ReplicatedStorage.Eldoria.CreaturePose)
 local CreatureCue = require(ReplicatedStorage.Eldoria.CreatureCue)
+local CreatureMotion = require(ReplicatedStorage.Eldoria.CreatureMotion)
 
 local RIG_PARTS = "Parts"
 local RIG_BODY = "Body"
@@ -31,6 +36,9 @@ local CULL_DISTANCE = 150
 local RESOLVE_RETRY = 1
 local JOINT_BACKOFF_MAX = 8 -- seconds; joint-name lookups back off 1, 2, 4, 8 s and then hold at 8 s
 local BODY_JOINT = "Root"
+local ARM_JOINT = "WeaponArm"
+local WRIST_JOINT = "WeaponWrist"
+local SWING_ATTRIBUTE = "WeaponSwing" -- set by the server only for an item weapon on WeaponWrist
 
 type State = {
 	model: Model,
@@ -43,6 +51,9 @@ type State = {
 	humanoid: Humanoid?,
 	motors: { Motor6D? },
 	bodyMotor: Motor6D?,
+	armMotor: Motor6D?,
+	wristMotor: Motor6D?,
+	restElevation: number,
 	posed: boolean,
 	cue: CreatureCue.Cue,
 	missing: boolean,
@@ -52,6 +63,9 @@ type State = {
 	moveBlend: number,
 	idleTime: number,
 	pose: CreaturePose.Pose,
+	motion: CreatureMotion.State,
+	motionKind: string,
+	motionOut: CreatureMotion.Cue,
 }
 
 local states: { State } = {}
@@ -76,6 +90,54 @@ local function resolveBodyMotor(state: State): boolean
 	return false
 end
 
+local function liveMotor(motor: Motor6D?): Motor6D?
+	return if motor and motor.Parent then motor else nil
+end
+
+local function findMotor(model: Model, name: string): Motor6D?
+	local found = model:FindFirstChild(name, true)
+	return if found and found:IsA("Motor6D") then found else nil
+end
+
+-- Optional joints of armed humanoids. They may replicate later than Root, so a missing one is looked up again with
+-- the same backoff as the Parts joints; it never blocks the body cue. Returns whether nothing is left to look up.
+local function resolveArmMotors(state: State): boolean
+	local model = state.model
+	state.armMotor = liveMotor(state.armMotor)
+	state.wristMotor = liveMotor(state.wristMotor)
+	local function complete(): boolean
+		return state.armMotor ~= nil
+			and (state.wristMotor ~= nil or model:GetAttribute(SWING_ATTRIBUTE) == nil)
+	end
+	if complete() then
+		return true
+	end
+	if state.jointSkip > 0 then
+		state.jointSkip -= 1
+		return false
+	end
+	state.armMotor = state.armMotor or findMotor(model, ARM_JOINT)
+	if not state.wristMotor then
+		local wrist = findMotor(model, WRIST_JOINT)
+		if wrist then
+			state.wristMotor = wrist
+			-- The weapon points along -Z of its Handle; C1 is the grip, so this is its direction at rest.
+			local blade = wrist.C1:VectorToObjectSpace(Vector3.new(0, 0, -1))
+			state.restElevation = CreatureCue.Elevation(blade.Y, blade.Z)
+		end
+	end
+	if complete() then
+		state.jointBackoff = RESOLVE_RETRY
+		return true
+	end
+	if state.jointBackoff >= JOINT_BACKOFF_MAX then
+		return true -- unarmed creature: the search is bounded, give up after the longest wait
+	end
+	state.jointSkip = math.floor(state.jointBackoff / RESOLVE_RETRY) - 1
+	state.jointBackoff = math.min(JOINT_BACKOFF_MAX, state.jointBackoff * 2)
+	return false
+end
+
 local function resolve(state: State)
 	local model = state.model
 	if not state.root then
@@ -86,7 +148,9 @@ local function resolve(state: State)
 	end
 	local stillMissing = false
 	if state.style == RIG_BODY then
-		stillMissing = not resolveBodyMotor(state)
+		local bodyFound = resolveBodyMotor(state)
+		local armsFound = resolveArmMotors(state)
+		stillMissing = not (bodyFound and armsFound)
 	else
 		local joints = state.joints
 		-- Back off only the joint-name lookups, and only once root and humanoid exist (late
@@ -130,6 +194,13 @@ local function resetTransforms(state: State)
 		local motor = state.bodyMotor
 		if motor and motor.Parent then
 			motor.Transform = CFrame.identity
+		end
+		local armMotor, wristMotor = liveMotor(state.armMotor), liveMotor(state.wristMotor)
+		if armMotor then
+			armMotor.Transform = CFrame.identity
+		end
+		if wristMotor then
+			wristMotor.Transform = CFrame.identity
 		end
 		state.posed = false
 		return
@@ -177,6 +248,9 @@ local function track(child: Instance)
 		humanoid = nil,
 		motors = {},
 		bodyMotor = nil,
+		armMotor = nil,
+		wristMotor = nil,
+		restElevation = 0,
 		posed = false,
 		cue = { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0 },
 		missing = true,
@@ -186,6 +260,12 @@ local function track(child: Instance)
 		moveBlend = 0,
 		idleTime = math.random() * 10,
 		pose = {},
+		motion = CreatureMotion.NewState(math.random() * 10),
+		motionKind = CreatureMotion.KindFor(
+			child:GetAttribute("EnemyType"),
+			child:GetAttribute("AttackArchetype")
+		),
+		motionOut = { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0 },
 	}
 	byModel[child] = state
 	table.insert(states, state)
@@ -211,37 +291,71 @@ local function watch(child: Instance)
 	end
 end
 
--- "Body" rig: the universal attack cue on the single Root joint; identity outside the cue.
-local function stepBody(state: State, root: BasePart, cameraPos: Vector3?, now: number)
+-- "Body" rig: idle, walk, hit and death (CreatureMotion) composed with the attack cue (CreatureCue)
+-- into exactly one Root.Transform write per frame. A dead creature stays tracked until it is removed.
+local function stepBody(state: State, root: BasePart, cameraPos: Vector3?, now: number, dt: number)
 	local motor = state.bodyMotor
 	if not motor or motor.Parent == nil then
 		state.posed = false
 		state.missing = true -- re-resolve lazily on the next retry
 		return
 	end
-	-- Culled creatures go back to the rest pose instead of freezing mid-cue.
-	if cameraPos and (root.Position - cameraPos).Magnitude > CULL_DISTANCE then
+	-- Speed from the root position delta (XZ only); tracked even while culled so there is no spike.
+	local position = root.Position
+	local last = state.lastPos
+	state.lastPos = position
+	local speed = 0
+	if last then
+		local dx, dz = position.X - last.X, position.Z - last.Z
+		speed = math.sqrt(dx * dx + dz * dz) / dt
+		if speed < SPEED_DEADBAND then
+			speed = 0
+		elseif speed > SPEED_MAX then
+			speed = SPEED_MAX
+		end
+	end
+	-- Culled creatures go back to the rest pose instead of freezing mid-motion.
+	if cameraPos and (position - cameraPos).Magnitude > CULL_DISTANCE then
 		if state.posed then
 			resetTransforms(state)
 		end
 		return
 	end
 	local model = state.model
+	local humanoid = state.humanoid
+	local health = if humanoid then humanoid.Health else nil
+	local armMotor, wristMotor = liveMotor(state.armMotor), liveMotor(state.wristMotor)
+	if (state.armMotor and not armMotor) or (state.wristMotor and not wristMotor) then
+		state.missing = true -- a joint was replaced: look it up again
+	end
+	local shoulder, wrist = 0, 0
+	local attackCue: CreatureCue.Cue? = nil
 	local stamp = model:GetAttribute("AttackStamp")
 	local windup = model:GetAttribute("AttackWindup")
 	if type(stamp) == "number" then
 		local elapsed = now - stamp
 		if elapsed >= 0 and elapsed < CreatureCue.Duration(windup) then
-			local c = CreatureCue.Sample(model:GetAttribute("AttackArchetype"), elapsed, windup, state.cue)
-			motor.Transform = CFrame.new(c.x, c.y, c.z)
-				* CFrame.Angles(math.rad(c.rx), math.rad(c.ry), math.rad(c.rz))
-			state.posed = true
-			return
+			attackCue = CreatureCue.Sample(model:GetAttribute("AttackArchetype"), elapsed, windup, state.cue)
+			-- A dead creature lets the arm hang. An item weapon waits for its wrist joint.
+			local alive = health == nil or health > 0
+			local style = model:GetAttribute(SWING_ATTRIBUTE)
+			if alive and armMotor and (style == nil or wristMotor) then
+				shoulder, wrist =
+					CreatureCue.SampleArm(style or "builtin", elapsed, windup, state.restElevation)
+			end
 		end
 	end
-	if state.posed then
-		resetTransforms(state)
+	local c =
+		CreatureMotion.Step(state.motion, state.motionKind, dt, speed, health, attackCue, state.motionOut)
+	motor.Transform = CFrame.new(c.x, c.y, c.z)
+		* CFrame.Angles(math.rad(c.rx), math.rad(c.ry), math.rad(c.rz))
+	if armMotor then
+		armMotor.Transform = CFrame.Angles(math.rad(shoulder), 0, 0)
 	end
+	if wristMotor then
+		wristMotor.Transform = CFrame.Angles(math.rad(wrist), 0, 0)
+	end
+	state.posed = true
 end
 
 -- "Parts" rig (Goblin): walk, idle and the attack swing on the CreaturePose joints.
@@ -317,7 +431,9 @@ local function step(dt: number)
 		local state = states[index]
 		local model = state.model
 		local humanoid = state.humanoid
-		if model.Parent == nil or (humanoid and humanoid.Health <= 0) then
+		local dead = humanoid ~= nil and humanoid.Health <= 0
+		-- "Body" rigs keep the dead state tracked (death topple) until the model is removed.
+		if model.Parent == nil or (dead and state.style ~= RIG_BODY) then
 			byModel[model] = nil
 			table.remove(states, index)
 			resetTransforms(state)
@@ -338,7 +454,7 @@ local function step(dt: number)
 		end
 
 		if state.style == RIG_BODY then
-			stepBody(state, root, cameraPos, now)
+			stepBody(state, root, cameraPos, now, dt)
 		else
 			stepParts(state, root, cameraPos, now, dt)
 		end
