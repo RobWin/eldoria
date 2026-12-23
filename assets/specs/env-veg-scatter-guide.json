@@ -5990,6 +5990,88 @@
       "collision": "none (foliage never collides)",
       "notes": "War damage set: scatter irregularly around razed buildings and battle sites; combine with ash patches."
     },
+    "env-veg-war-branch-pile": {
+      "group": "ground",
+      "sheet": "ash",
+      "role": "accent",
+      "realms": [
+        "human"
+      ],
+      "biome": "burnt villages, razed houses",
+      "densityPer100x100": [
+        1,
+        6
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "ash, scorched earth, rubble, burnt grass",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-veg-war-stump-a",
+        "env-veg-war-stump-b",
+        "env-veg-war-snapped-tree-a",
+        "env-veg-war-snapped-tree-b"
+      ],
+      "baseDimensionsStuds": [
+        7.1,
+        6.89,
+        1.991
+      ],
+      "baseHeightStuds": 1.991,
+      "heightRangeStuds": [
+        1.6,
+        2.6
+      ],
+      "trianglesLod0": 370,
+      "trianglesLod1": 300,
+      "trianglesLod2": 160,
+      "collision": "none (foliage never collides)",
+      "notes": "War damage set: scatter irregularly around razed buildings and battle sites; combine with ash patches."
+    },
+    "env-veg-war-burnt-bush": {
+      "group": "shrubs",
+      "sheet": "ash",
+      "role": "barrier",
+      "realms": [
+        "human"
+      ],
+      "biome": "burnt gardens and village edges",
+      "densityPer100x100": [
+        1,
+        6
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "ash, scorched earth, rubble, burnt grass",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-veg-war-stump-a",
+        "env-veg-war-stump-b",
+        "env-veg-war-snapped-tree-a",
+        "env-veg-war-snapped-tree-b"
+      ],
+      "baseDimensionsStuds": [
+        10.65,
+        11.669,
+        5.194
+      ],
+      "baseHeightStuds": 5.194,
+      "heightRangeStuds": [
+        4.2,
+        6.8
+      ],
+      "trianglesLod0": 698,
+      "trianglesLod1": 452,
+      "trianglesLod2": 200,
+      "collision": "none (foliage never collides)",
+      "notes": "War damage set: scatter irregularly around razed buildings and battle sites; combine with ash patches."
+    },
     "env-veg-war-burnt-crops": {
       "group": "ground",
       "sheet": "ash",
@@ -6031,6 +6113,47 @@
       "collision": "none (foliage never collides)",
       "notes": "War damage set: scatter irregularly around razed buildings and battle sites; combine with ash patches."
     },
+    "env-veg-war-burnt-crops-b": {
+      "group": "ground",
+      "sheet": "ash",
+      "role": "accent",
+      "realms": [
+        "human"
+      ],
+      "biome": "burnt farmland around villages",
+      "densityPer100x100": [
+        1,
+        6
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "ash, scorched earth, rubble, burnt grass",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-veg-war-stump-a",
+        "env-veg-war-stump-b",
+        "env-veg-war-snapped-tree-a",
+        "env-veg-war-snapped-tree-b"
+      ],
+      "baseDimensionsStuds": [
+        9.987,
+        6.989,
+        1.194
+      ],
+      "baseHeightStuds": 1.194,
+      "heightRangeStuds": [
+        1.0,
+        1.6
+      ],
+      "trianglesLod0": 288,
+      "trianglesLod1": 288,
+      "trianglesLod2": 144,
+      "collision": "none (foliage never collides)",
+      "notes": "War damage set: scatter irregularly around razed buildings and battle sites; combine with ash patches."
+    },
     "env-veg-war-burnt-hedge": {
       "group": "shrubs",
       "sheet": "ash",
@@ -6069,6 +6192,88 @@
       "trianglesLod0": 878,
       "trianglesLod1": 548,
       "trianglesLod2": 240,
+      "collision": "none (foliage never collides)",
+      "notes": "War damage set: scatter irregularly around razed buildings and battle sites; combine with ash patches."
+    },
+    "env-veg-war-charred-sapling": {
+      "group": "trees",
+      "sheet": "ash",
+      "role": "accent",
+      "realms": [
+        "human"
+      ],
+      "biome": "burnt villages, orchards, forest edge",
+      "densityPer100x100": [
+        1,
+        6
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "ash, scorched earth, rubble, burnt grass",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-veg-war-stump-a",
+        "env-veg-war-stump-b",
+        "env-veg-war-snapped-tree-a",
+        "env-veg-war-snapped-tree-b"
+      ],
+      "baseDimensionsStuds": [
+        3.958,
+        3.472,
+        11.89
+      ],
+      "baseHeightStuds": 11.89,
+      "heightRangeStuds": [
+        9.5,
+        15.5
+      ],
+      "trianglesLod0": 398,
+      "trianglesLod1": 282,
+      "trianglesLod2": 177,
+      "collision": "none (foliage never collides)",
+      "notes": "War damage set: scatter irregularly around razed buildings and battle sites; combine with ash patches."
+    },
+    "env-veg-war-charred-sapling-b": {
+      "group": "trees",
+      "sheet": "ash",
+      "role": "accent",
+      "realms": [
+        "human"
+      ],
+      "biome": "burnt villages, orchards, forest edge",
+      "densityPer100x100": [
+        1,
+        6
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "ash, scorched earth, rubble, burnt grass",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-veg-war-stump-a",
+        "env-veg-war-stump-b",
+        "env-veg-war-snapped-tree-a",
+        "env-veg-war-snapped-tree-b"
+      ],
+      "baseDimensionsStuds": [
+        3.769,
+        3.438,
+        7.999
+      ],
+      "baseHeightStuds": 7.999,
+      "heightRangeStuds": [
+        6.4,
+        10.4
+      ],
+      "trianglesLod0": 373,
+      "trianglesLod1": 267,
+      "trianglesLod2": 177,
       "collision": "none (foliage never collides)",
       "notes": "War damage set: scatter irregularly around razed buildings and battle sites; combine with ash patches."
     },
@@ -6154,6 +6359,47 @@
       "collision": "none (foliage never collides)",
       "notes": "War damage set: scatter irregularly around razed buildings and battle sites; combine with ash patches."
     },
+    "env-veg-war-fallen-log-c": {
+      "group": "ground",
+      "sheet": "ash",
+      "role": "accent",
+      "realms": [
+        "human"
+      ],
+      "biome": "burnt villages, battlefields",
+      "densityPer100x100": [
+        1,
+        6
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "ash, scorched earth, rubble, burnt grass",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-veg-war-stump-a",
+        "env-veg-war-stump-b",
+        "env-veg-war-snapped-tree-a",
+        "env-veg-war-snapped-tree-b"
+      ],
+      "baseDimensionsStuds": [
+        24.207,
+        15.871,
+        3.876
+      ],
+      "baseHeightStuds": 3.876,
+      "heightRangeStuds": [
+        3.1,
+        5.0
+      ],
+      "trianglesLod0": 329,
+      "trianglesLod1": 224,
+      "trianglesLod2": 80,
+      "collision": "none (foliage never collides)",
+      "notes": "War damage set: scatter irregularly around razed buildings and battle sites; combine with ash patches."
+    },
     "env-veg-war-fallen-log-dwarf": {
       "group": "ground",
       "sheet": "frost",
@@ -6231,6 +6477,47 @@
       "trianglesLod0": 281,
       "trianglesLod1": 197,
       "trianglesLod2": 72,
+      "collision": "none (foliage never collides)",
+      "notes": "War damage set: scatter irregularly around razed buildings and battle sites; combine with ash patches."
+    },
+    "env-veg-war-scorched-grass": {
+      "group": "ground",
+      "sheet": "ash",
+      "role": "accent",
+      "realms": [
+        "human"
+      ],
+      "biome": "burnt meadows, camp sites, village edges",
+      "densityPer100x100": [
+        1,
+        6
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "ash, scorched earth, rubble, burnt grass",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-veg-war-stump-a",
+        "env-veg-war-stump-b",
+        "env-veg-war-snapped-tree-a",
+        "env-veg-war-snapped-tree-b"
+      ],
+      "baseDimensionsStuds": [
+        17.899,
+        16.57,
+        0.496
+      ],
+      "baseHeightStuds": 0.496,
+      "heightRangeStuds": [
+        0.4,
+        0.6
+      ],
+      "trianglesLod0": 180,
+      "trianglesLod1": 140,
+      "trianglesLod2": 40,
       "collision": "none (foliage never collides)",
       "notes": "War damage set: scatter irregularly around razed buildings and battle sites; combine with ash patches."
     },
@@ -6596,6 +6883,47 @@
       "trianglesLod0": 700,
       "trianglesLod1": 700,
       "trianglesLod2": 350,
+      "collision": "none (foliage never collides)",
+      "notes": "War damage set: scatter irregularly around razed buildings and battle sites; combine with ash patches."
+    },
+    "env-veg-war-trampled-crops-b": {
+      "group": "ground",
+      "sheet": "base",
+      "role": "accent",
+      "realms": [
+        "human"
+      ],
+      "biome": "raided farmland",
+      "densityPer100x100": [
+        1,
+        6
+      ],
+      "scaleRange": [
+        0.8,
+        1.3
+      ],
+      "maxSlopeDeg": 40,
+      "ground": "ash, scorched earth, rubble, burnt grass",
+      "minSpacingStuds": 6,
+      "clusterWith": [
+        "env-veg-war-stump-a",
+        "env-veg-war-stump-b",
+        "env-veg-war-snapped-tree-a",
+        "env-veg-war-snapped-tree-b"
+      ],
+      "baseDimensionsStuds": [
+        12.359,
+        8.85,
+        1.764
+      ],
+      "baseHeightStuds": 1.764,
+      "heightRangeStuds": [
+        1.4,
+        2.3
+      ],
+      "trianglesLod0": 480,
+      "trianglesLod1": 480,
+      "trianglesLod2": 240,
       "collision": "none (foliage never collides)",
       "notes": "War damage set: scatter irregularly around razed buildings and battle sites; combine with ash patches."
     },

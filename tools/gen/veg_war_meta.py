@@ -22,6 +22,14 @@ ITEMS = [
  ("burnt-crops", "ground", H_, "burnt farmland around villages", "Rows of burnt crop stubble.", HX, ["blade stem"]),
  ("trampled-crops", "ground", H_, "raided farmland, battlefields", "Rows of trampled, flattened crops (green-brown).", {"sheet": "base"}, ["blade stem"]),
  ("burnt-hedge", "shrubs", H_, "burnt villages, garden hedges", "Burnt hedge: 2.4 m long row of blackened stems with few dry leaves.", HX, ["bark dead", "leaf light", "leaf oak"]),
+ ("charred-sapling", "trees", H_, "burnt villages, orchards, forest edge", "Charred sapling: thin burnt young trunk about 1.9 m, torn top.", HX, ["bark birch"]),
+ ("charred-sapling-b", "trees", H_, "burnt villages, orchards, forest edge", "Charred sapling B: short leaning burnt trunk about 1.3 m.", HX, ["bark oak"]),
+ ("fallen-log-c", "ground", H_, "burnt villages, battlefields", "Big burnt fallen oak log, 6.2 m, thick with limb stubs.", HX, ["bark oak"]),
+ ("branch-pile", "ground", H_, "burnt villages, razed houses", "Heap of charred branches about 2 m wide.", HX, ["bark dead", "litter"]),
+ ("scorched-grass", "ground", H_, "burnt meadows, camp sites, village edges", "Brown scorched ground patch with burnt sticks, about 5 m wide.", HX, ["litter"]),
+ ("burnt-crops-b", "ground", H_, "burnt farmland around villages", "Shorter rows of burnt crop stubble.", HX, ["blade stem"]),
+ ("trampled-crops-b", "ground", H_, "raided farmland", "Shorter rows of trampled crops.", {"sheet": "base"}, ["blade stem"]),
+ ("burnt-bush", "shrubs", H_, "burnt gardens and village edges", "Burnt bush: blackened stems, few dry leaves, about 1.2 m.", HX, ["bark dead", "leaf light", "leaf oak"]),
 ]
 for id_, group, realm, biome, desc, extra, cells in ITEMS:
     ids = [i[0] for i in ITEMS if i[2] == realm and i[0] != id_][:4]

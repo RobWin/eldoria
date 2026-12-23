@@ -139,6 +139,20 @@ def render_crops(vm, lod, seed, rows, per, burnt):
                 P.blade(vm, base, d, rnd.uniform(0.35, 0.7), 0.05, rnd.uniform(0.85, 1.0), jit(rnd, W, 0.1, 0.8), "blade stem", P.BLADE_R, 3)
 
 
+def render_pile(vm, lod, seed, n, L, soot):
+    """Heap of charred branches and brush left after the fire."""
+    rnd = random.Random(seed)
+    for i in range(n if lod < 2 else max(3, n // 2)):
+        a = rnd.uniform(0, 6.283)
+        z = 0.16 + 0.09 * (i % 4)
+        c = V((rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3), z))
+        d0 = 0
+        d = V((math.cos(a), math.sin(a), rnd.uniform(0.0, 0.12))).normalized()
+        ln = L * rnd.uniform(0.55, 1.0)
+        tube(vm, [c - d * ln * 0.5, c, c + d * ln * 0.5 + V((0, 0, 0.05))], [0.05, 0.045, 0.02], 5 if lod == 0 else 4, "bark dead", 1.8, hexlin("#4A4644"), None, tip=True)
+    P.mound(vm, V((0, 0, -0.02)), L * 0.55, 0.06, rnd, "litter", (0, 0, 1, 1), soot, 0, 0.15)
+
+
 def registry():
     R = {}
     add = lambda s: R.__setitem__(s["id"], s)
@@ -168,4 +182,13 @@ def registry():
     add(_spec(E + "trampled-crops", "Trampled Field Rows", "human", "base", lambda vm, lod: render_crops(vm, lod, 2043, 5, 14, False), 2600, 2043, 1.5, 0.05))
     hp = dict(seed=2051, stems=11, spread=2.4, h=0.9, R=0.45, stem_r=0.035, cells=["leaf light", "leaf oak"], tints=[W, W], nleaves=8, leaf_len=0.3, squash=0.6, bark="bark dead")
     add(_spec(E + "burnt-hedge", "Burnt Hedge", "human", "ash", lambda vm, lod: SH.render_bush(vm, hp, lod), 2400, 2051, 3.0, 0.1))
+    add(_spec(E + "charred-sapling", "Charred Sapling", "human", "ash", lambda vm, lod, p=dict(seed=2061, h=1.9, tr0=0.1, splinters=3, stubs=1, roots=4, lean=0.4, bark="bark birch", tint="#3E3A38"): TR.with_foot(render_broken)(vm, p, lod), 1200, 2061, 3.0, 0.2))
+    add(_spec(E + "charred-sapling-b", "Charred Sapling B", "human", "ash", lambda vm, lod, p=dict(seed=2063, h=1.3, tr0=0.08, splinters=2, stubs=1, roots=4, lean=-0.6, bark="bark oak"): TR.with_foot(render_broken)(vm, p, lod), 1200, 2063, 3.0, 0.2))
+    add(_spec(E + "fallen-log-c", "Burnt Fallen Log C (big)", "human", "ash", lambda vm, lod: render_log(vm, dict(seed=2029, len=6.2, r=0.55, stubs=4, bark="bark oak"), lod), 2200, 2029, 2.0, 0.1))
+    add(_spec(E + "branch-pile", "Charred Branch Pile", "human", "ash", lambda vm, lod: render_pile(vm, lod, 2071, 14, 1.8, (0.45, 0.42, 0.4)), 1600, 2071, 1.5, 0.05))
+    add(_spec(E + "scorched-grass", "Scorched Grass Patch", "human", "ash", lambda vm, lod: render_ash_patch(vm, lod, 2073, 2.6, (0.38, 0.33, 0.24)), 1400, 2073, 1.5, 0.05))
+    add(_spec(E + "burnt-crops-b", "Burnt Crop Rows B", "human", "ash", lambda vm, lod: render_crops(vm, lod, 2045, 4, 12, True), 2200, 2045, 1.5, 0.05))
+    add(_spec(E + "trampled-crops-b", "Trampled Field Rows B", "human", "base", lambda vm, lod: render_crops(vm, lod, 2047, 4, 12, False), 2200, 2047, 1.5, 0.05))
+    hp2 = dict(seed=2053, stems=9, spread=1.6, h=1.2, R=0.4, stem_r=0.04, cells=["leaf light", "leaf oak"], tints=[W, W], nleaves=5, leaf_len=0.3, squash=0.7, bark="bark dead")
+    add(_spec(E + "burnt-bush", "Burnt Bush", "human", "ash", lambda vm, lod: SH.render_bush(vm, hp2, lod), 2000, 2053, 3.0, 0.1))
     return R
