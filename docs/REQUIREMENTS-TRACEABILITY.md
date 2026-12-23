@@ -43,6 +43,7 @@ Every open issue has a numbered implementation checklist. FR-101–121 and FR-12
 | [#38](https://github.com/RobWin/eldoria/issues/38) | FR-138 | FR-024 | QR-004, QR-008, QR-012 | [SOL-009](SOLUTION-STRATEGY.md#sol-009) | [Checklist](https://github.com/RobWin/eldoria/issues/38#issuecomment-7882799037) |
 | [#39](https://github.com/RobWin/eldoria/issues/39) | FR-139 | FR-025 | QR-007, QR-013, QR-014 | [SOL-010](SOLUTION-STRATEGY.md#sol-010) | [Checklist](https://github.com/RobWin/eldoria/issues/39#issuecomment-7883113819) |
 | [#40](https://github.com/RobWin/eldoria/issues/40) | FR-140 | FR-025 | QR-007, QR-013, QR-014 | [SOL-010](SOLUTION-STRATEGY.md#sol-010) | [Checklist](https://github.com/RobWin/eldoria/issues/40#issuecomment-7883114219) |
+| [#224](https://github.com/RobWin/eldoria/issues/224) | (FR to be assigned) | FR to be assigned (candidate FR-002: it covers enemies in connected regions but says nothing about enemy races, roles or ranks) | QR-001, QR-002 | [SOL-002](SOLUTION-STRATEGY.md#sol-002), [ADR 0006](adr/0006-separate-data-driven-content-from-runtime-identity.md); BB to be assigned (candidate BB-012) (see [ENEMY-RANKS-DESIGN](ENEMY-RANKS-DESIGN.md); slice 1 pure and unwired) | [Checklist](https://github.com/RobWin/eldoria/issues/224#issuecomment-7990005325) |
 
 FR-001 is a coverage gap; no completion is inferred from the existing snapshot. See [PRD](PRD.md), [quality goals](QUALITY-GOALS.md) and [Systems42 index](../sys42/spec/index.md). Update the existing issue comment after each verified implementation slice.
 

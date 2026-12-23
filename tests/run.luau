@@ -2297,6 +2297,15 @@ for _, case in ipairs(require("./shared/ArmorLootCases")) do
 	})
 end
 
+-- Enemy stat rules (#224): pure server-only module against the real adapter's template list.
+local enemyStats = loadPure("src/server/EnemyStats.luau", "EnemyStats")
+for _, case in ipairs(require("./shared/EnemyStatsCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { stats = enemyStats, adapter = survivorCoreAdapter, enemies = campSubject.enemies },
+	})
+end
+
 -- Character values of the stats view: the real equipment core, adapter and item defs.
 local characterStats = loadPure("src/shared/Eldoria/CharacterStats.luau", "CharacterStats")
 for _, case in ipairs(require("./shared/CharacterStatsCases")) do
