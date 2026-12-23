@@ -1,6 +1,6 @@
 # FX kit: fire, smoke, water, lava and underwater (client presentation)
 
-Status: built, Lune-tested and tried once in a disposable Studio place. Not tried in a realm place, with streaming,
+Status: built, Lune-tested and tried in a disposable Studio place. Not tried in a realm place, with streaming,
 with reduced motion or on real burnt models.
 
 Evidence (2026-12-23, playtest of `fx-demo-scene` in a disposable local place, not a realm):

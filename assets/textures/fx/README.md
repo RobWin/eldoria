@@ -5,7 +5,7 @@ Procedurally generated, seamlessly tiling PNG textures for the FX kit (waterfall
 | File | Content | Channels | Intended use |
 |---|---|---|---|
 | `water_streaks.png` | white streaks, alpha carries the pattern, running down the image (a Beam maps the image width across the sheet) | RGBA | Beam texture of water layers, tinted by the Beam colour |
-| `foam.png` | soft white blotches, alpha carries the pattern | RGBA | Beam foam layer, foam particles |
+| `foam.png` | soft white blotches, alpha carries the pattern | RGBA | foam particles at the waterfall base |
 | `lava_flow.png` | black, red, orange and yellow veins | RGB | Beam texture of lava layers |
 
 ## Provenance and rights
