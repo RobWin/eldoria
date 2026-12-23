@@ -236,6 +236,7 @@ local function newWorld(s: any, pause: boolean?): any
 		GameMode = s.gameMode,
 		SurvivorCoreAdapter = s.adapter,
 		SettlementSession = s.settlementSession,
+		LoadReadiness = s.loadReadiness,
 		PlaceConfig = {
 			boot = function(): any
 				return { settlementChest = true }
