@@ -57,11 +57,12 @@ Owned state (profile section `camp`, schema version tracked separately from inve
 camp = {
   schema = 1, revision = n,
   level = 1,
-  stash = { tierId, tabs = { [i] = { w, h, instances = { {instanceId, itemId, x, y, rot, qty} } } } },
-  upgrades = { ["camp.workbench.1"] = { at = opId } },
+  stash = { tierId, capacity, overflow?, instances = { {instanceId, itemId, quantity, secured} } },  -- implemented (#131); grid tabs (w, h, x, y, rot) come later
+  upgrades = { ["camp.workbench.1"] = { source = "settlement-v1" } },                                  -- implemented (#131); later upgrades record their opId
   placed = { [slotId] = { furnitureId } },
   land = { [plotId] = { acquiredBy = "earn"|"receipt", receiptId?, placedBuild = {...} } },
   ledger = { last N opIds -> outcome }   -- idempotency, bounded
+  legacy = { section, stash }            -- unknown v1 fields, restored on the way back (#131)
 }
 ```
 Rules: definition IDs never double as instance IDs (ADR 0006); instance IDs `stash-<opId>-<n>`; no visual Instance is durable identity; `Settlement` is migrated into `camp.stash` (single stash authority, no second store - #2/#24).
