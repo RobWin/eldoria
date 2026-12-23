@@ -10,7 +10,13 @@
     "far-lod",
     "surprise"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "72112339300074",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "beyond 400 studs on the horizon, CanCollide=false",
     "maxSlopeDeg": 10,

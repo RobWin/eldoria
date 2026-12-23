@@ -126,3 +126,39 @@ New models, uploaded with the owner's "Ja" in chat on 2026-12-23 from `EldoriaUp
 | env-surprise-hum-hermit-cauldron | `108379572795839` | 1 | `c0c473b8-fbf0-4a1b-9b45-8f5b6449e9a4` | Approved |
 | env-surprise-hum-prisoner-cage | `130702655523811` | 1 | `83dbdb4d-f275-45fb-b260-927708ae708f` | Approved |
 | env-surprise-hum-bandit-tent | `117457526258793` | 1 | `0198285c-742f-441f-9ae2-7d6748d34ac2` | Approved |
+
+## Batch 5 (Humans), polish overwrite and last new pieces, 2026-12-23
+
+Revision 2 = planted build (parts anchored to the ground, floating parts supported, enterable hut, closed tent), uploaded in place with the owner's standing "Alle Optimierungen in bestehenden Modellen dürfen die alten Modelle einfach überschreiben" and the "Ja" for the twelve batch-4 pieces. Files from `EldoriaUpload\v3\`. All Approved. The 18 existing ids keep their asset id; rows of batch 1 and 4 above show the earlier revision.
+
+| Model | Asset ID | Revision | Moderation |
+|---|---|---|---|
+| env-surprise-hum-bandit-watch | `76330483596288` | 2 | Approved |
+| env-surprise-hum-cellar-hatch | `79165147123331` | 2 | Approved |
+| env-surprise-hum-cottage-hearth | `72283006398780` | 2 | Approved |
+| env-surprise-hum-crate-stack | `70942158292372` | 2 | Approved |
+| env-surprise-hum-crypt-entrance | `129013348286190` | 2 | Approved |
+| env-surprise-hum-giant-ribcage | `136279421780249` | 2 | Approved |
+| env-surprise-hum-hermit-hut | `136023839825485` | 2 | Approved |
+| env-surprise-hum-old-well | `71301730259935` | 2 | Approved |
+| env-surprise-hum-ruin-chapel | `117549302549333` | 2 | Approved |
+| env-surprise-hum-shipwreck | `97709798180571` | 2 | Approved |
+| env-surprise-hum-smithy-anvil | `102502431340539` | 2 | Approved |
+| env-surprise-hum-standing-stones | `105879529827881` | 2 | Approved |
+| env-surprise-hum-wayshrine | `88980860034901` | 2 | Approved |
+| env-surprise-hum-inn-bar | `100275803762488` | 2 | Approved |
+| env-surprise-hum-bandit-tent | `117457526258793` | 2 | Approved |
+| env-surprise-hum-cottage-table | `76127253818243` | 2 | Approved |
+| env-surprise-hum-hermit-cauldron | `108379572795839` | 2 | Approved |
+| env-surprise-hum-prisoner-cage | `130702655523811` | 2 | Approved |
+
+New models (revision 1):
+
+| Model | Asset ID | Revision | Moderation |
+|---|---|---|---|
+| env-surprise-hum-sarcophagus | `135081592335166` | 1 | Approved |
+| env-surprise-hum-captain-desk | `99238107036218` | 1 | Approved |
+| env-surprise-hum-far-village | `124032686265274` | 1 | Approved |
+| env-surprise-hum-far-chapel-hill | `72112339300074` | 1 | Approved |
+
+Not uploaded: inn-house and smithy-house (new models, waiting for the owner's yes). cottage-shelf (`114995090295687`) is unused (overlaps `env-hum-int-cupboard` of the Greenvale house session).

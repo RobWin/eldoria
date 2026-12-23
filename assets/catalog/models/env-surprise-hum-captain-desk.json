@@ -10,7 +10,13 @@
     "prop",
     "surprise"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "99238107036218",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "interior floor, back against a wall",
     "maxSlopeDeg": 3,

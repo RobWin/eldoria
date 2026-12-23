@@ -22,5 +22,6 @@
     "maxSlopeDeg": 3,
     "clearanceStuds": 2,
     "density": "1-4 per room"
-  }
+  },
+  "notes": "duplicate of env-hum-int-cupboard (Greenvale house session); uploaded but not to be placed"
 }
