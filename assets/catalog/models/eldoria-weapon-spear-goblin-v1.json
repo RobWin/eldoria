@@ -1,0 +1,23 @@
+{
+  "id": "eldoria-weapon-spear-goblin-v1",
+  "summary": "Goblin spear",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "goblin",
+    "spear"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "114692217313751",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "109352758757285",
+      "state": "current"
+    }
+  ],
+  "specMissing": true
+}

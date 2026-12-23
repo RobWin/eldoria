@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-mushroom-glow",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "136732612487303",
+      "state": "current"
+    }
+  ]
+}

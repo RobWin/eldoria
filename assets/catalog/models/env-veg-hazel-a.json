@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-hazel-a",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "77656641765159",
+      "state": "current"
+    }
+  ]
+}

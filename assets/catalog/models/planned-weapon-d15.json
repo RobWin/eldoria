@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-d15",
+  "summary": "Runic staff: iron-shod, rune bands",
+  "category": "weapon",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "staff",
+    "dwarf"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "D15"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-grass-tuft-c",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "116740158667918",
+      "state": "current"
+    }
+  ]
+}

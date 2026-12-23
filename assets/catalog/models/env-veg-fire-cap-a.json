@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-fire-cap-a",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "97646163703169",
+      "state": "current"
+    }
+  ]
+}

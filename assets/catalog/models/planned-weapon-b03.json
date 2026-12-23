@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-b03",
+  "summary": "Duelling blade: slim blade, cup guard",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "sword",
+    "bandit"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "B03"
+  }
+}

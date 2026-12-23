@@ -1,0 +1,23 @@
+{
+  "id": "eldoria-weapon-dagger-goblin-v1",
+  "summary": "Goblin dagger",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "goblin",
+    "dagger"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "125642417276998",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "96535246178157",
+      "state": "current"
+    }
+  ],
+  "specMissing": true
+}

@@ -1,0 +1,23 @@
+{
+  "id": "eldoria-weapon-hammer-goblin-clubhammer-v1",
+  "summary": "Goblin clubhammer",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "goblin",
+    "hammer"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "113009747709249",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "84173325393176",
+      "state": "current"
+    }
+  ],
+  "specMissing": true
+}

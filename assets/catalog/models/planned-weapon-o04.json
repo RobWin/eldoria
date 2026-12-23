@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-o04",
+  "summary": "Hookblade: hook at the tip",
+  "category": "weapon",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "sword",
+    "orc"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "O04"
+  }
+}

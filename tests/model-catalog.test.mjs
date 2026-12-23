@@ -1,0 +1,160 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {ROOT, adaptSpec, buildCatalog, find, isCurrent, loadBacklog, loadSidecars, loadSpecs, renderMarkdown, statusOf, validateSidecar} from '../tools/model-catalog.mjs';
+import {seed} from '../tools/model-catalog-seed.mjs';
+
+const specs = loadSpecs();
+const sidecars = loadSidecars().map(s => ({...s.data, file: s.file}));
+const catalog = buildCatalog();
+const byId = Object.fromEntries(catalog.map(r => [r.id, r]));
+const state = (model, id) => byId[model].ids.find(i => i.id === id)?.state;
+
+test('sidecars match the schema', () => {
+  assert.deepEqual(loadSidecars().flatMap(s => validateSidecar(s.data, s.file)), []);
+});
+
+test('model ids and Roblox ids are unique', () => {
+  assert.equal(new Set(sidecars.map(s => s.id.toLowerCase())).size, sidecars.length);
+  const roblox = sidecars.flatMap(s => s.ids.map(i => i.id));
+  assert.deepEqual(roblox.filter((id, i) => roblox.indexOf(id) !== i), []);
+});
+
+test('every Roblox id appears in an assets/catalog table', () => {
+  const dir = path.join(ROOT, 'assets', 'catalog');
+  const text = fs.readdirSync(dir).filter(f => f.endsWith('.md')).map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+  const known = new Set(text.match(/\d{6,}/g));
+  assert.deepEqual(sidecars.flatMap(s => s.ids.filter(i => !known.has(i.id)).map(i => `${s.id} ${i.id}`)), []);
+});
+
+test('each spec model is in exactly one of sidecar or backlog, and backlog ids exist', () => {
+  const have = new Set(sidecars.map(s => s.id)), backlog = loadBacklog();
+  assert.deepEqual(Object.keys(specs).filter(id => have.has(id) === backlog.includes(id)), []);
+  assert.deepEqual(backlog.filter(id => !specs[id]), []);
+});
+
+test('excluded specs are not models and each character kit is one entry', () => {
+  for (const id of ['demo-crate', 'r15-reference-rig', 'env-veg-scatter-guide', 'characters-orc-v2-attachments']) assert.ok(!specs[id] && !byId[id], id);
+  assert.ok(byId['characters-human-v2'].pieces.length > 1);
+});
+
+test('sizes are named studs with a source; kit metres are converted', () => {
+  for (const r of catalog) {
+    assert.deepEqual(Object.keys(r.size), ['widthStuds', 'depthStuds', 'heightStuds', 'source'], r.id);
+  }
+  const kit = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'specs', 'greenvale-kit.json'))).assets[0];
+  assert.equal(byId[kit.id].size.heightStuds, Math.round(kit.dimensions[2] / 0.28 * 1000) / 1000);
+  assert.equal(byId['env-veg-oak-a'].size.heightStuds, specs['env-veg-oak-a'].size.heightStuds);
+});
+
+test('unknown spec shapes fail loudly', () => {
+  assert.throws(() => adaptSpec('mystery', {id: 'mystery', dimensions: [1, 2, 3]}), /unknown spec shape/);
+  assert.throws(() => adaptSpec('w', {id: 'w', kind: 'WEAPON'}), /no known size field/);
+});
+
+test('status is derived, approval text is ignored', () => {
+  const s = {ids: []};
+  assert.equal(statusOf(s, undefined), 'planned');
+  assert.equal(statusOf(s, {approval: 'approved'}), 'built');
+  assert.equal(statusOf({ids: [{type: 'Image', id: '1', state: 'current'}]}, {}), 'built');
+  assert.equal(statusOf({ids: [{type: 'Mesh', id: '1', state: 'superseded'}]}, {}), 'built');
+  assert.equal(statusOf({ids: [{type: 'Mesh', id: '1', state: 'current'}]}, {}), 'uploaded');
+  assert.equal(statusOf({ids: [], placed: {evidence: 'x'}}, {}), 'placed');
+});
+
+test('main ids are current and PR 115 ids of the same name are superseded', () => {
+  assert.equal(state('env-veg-oak-a', '71152783196400'), 'current');
+  assert.equal(state('env-veg-oak-a', '109794747040773'), 'superseded');
+  const dir = path.join(ROOT, 'assets', 'catalog');
+  const rows = file => [...fs.readFileSync(path.join(dir, file), 'utf8').matchAll(/^\| (?:env-veg-)?([a-z0-9-]+) \| `?(\d+)`? \|/gm)].map(m => [m[1], m[2]]);
+  const main = new Map(rows('roblox-vegetation-asset-ids.md'));
+  const differing = rows('roblox-model-ids-provenance.md').filter(([name, id]) => main.has(name) && main.get(name) !== id);
+  assert.equal(differing.length, 17);
+  for (const [name, id] of differing) {
+    assert.equal(state(`env-veg-${name}`, id), 'superseded', name);
+    assert.equal(state(`env-veg-${name}`, main.get(name)), 'current', name);
+  }
+});
+
+test('names shared by the Ashlands and vegetation kits stay apart', () => {
+  assert.equal(state('env-ashlands-dead-tree-a', '134863513797453'), 'current');
+  assert.equal(state('env-veg-dead-tree-a', '93341784974299'), 'current');
+  assert.equal(state('env-veg-dead-tree-a', '134863513797453'), undefined);
+});
+
+test('PR 110 v3 uploads supersede the older main uploads', () => {
+  for (const [model, v3, old] of [
+    ['env-greenvale-sunken-abbey', '91422259373103', '71838423532512'],
+    ['env-greenvale-willowmill', '125789794255765', '91419017468959'],
+    ['env-greenvale-fence-wood', '113484080560627', '87116552935586'],
+  ]) {
+    assert.equal(state(model, v3), 'current', model);
+    assert.equal(state(model, old), 'superseded', model);
+  }
+});
+
+test('every model has at most one current Model id unless the sidecar explains it', () => {
+  const many = catalog.filter(r => r.ids.filter(i => i.type === 'Model' && i.state === 'current' && !i.name).length > 1);
+  assert.deepEqual(many.map(r => r.id), ['eldoria-weapon-longsword-v3']);
+});
+
+test('sidecar beats spec beats scatter guide', () => {
+  const oak = byId['env-veg-oak-a'];
+  assert.equal(oak.summary, specs['env-veg-oak-a'].summary);
+  assert.equal(oak.summarySource, 'spec description');
+  assert.ok(oak.placement.ground && oak.placement.goesWith);
+  assert.equal(byId['eldoria-weapon-dagger-goblin-v1'].summarySource, 'sidecar');
+});
+
+test('models without a spec are flagged, and planned weapons are not already built', () => {
+  assert.equal(byId['eldoria-weapon-dagger-goblin-v1'].specMissing, true);
+  const built = new Set(Object.keys(specs).filter(id => id.startsWith('eldoria-weapon-'))
+    .map(id => JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'specs', `${id}.json`))).arsenalId));
+  const planned = sidecars.filter(s => s.planned);
+  assert.ok(planned.length > 0);
+  assert.deepEqual(planned.filter(s => built.has(s.planned.arsenalId)).map(s => s.id), []);
+});
+
+test('find filters combine', () => {
+  const hits = find(catalog, {category: 'weapon', realm: 'elf', status: 'planned'});
+  assert.ok(hits.length > 0 && hits.every(r => r.category === 'weapon' && r.realms.includes('elf') && r.status === 'planned'));
+  assert.equal(find(catalog, {id: 'env-veg-oak-a'}).length, 1);
+  assert.throws(() => find(catalog, {colour: 'red'}), /unknown filter/);
+});
+
+test('docs/MODEL-CATALOG.md is current (line endings ignored)', () => {
+  assert.ok(isCurrent(), 'run node tools/model-catalog.mjs generate');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'model-catalog-'));
+  try {
+    for (const dir of ['assets/specs', 'assets/catalog', 'docs']) fs.cpSync(path.join(ROOT, dir), path.join(tmp, dir), {recursive: true});
+    const file = path.join(tmp, 'docs', 'MODEL-CATALOG.md');
+    fs.writeFileSync(file, renderMarkdown(catalog).replace(/\n/g, '\r\n'));
+    assert.ok(isCurrent(tmp));
+    fs.appendFileSync(file, 'stale\n');
+    assert.ok(!isCurrent(tmp));
+  } finally {
+    fs.rmSync(tmp, {recursive: true, force: true});
+  }
+});
+
+test('seed reproduces missing sidecars, reports unknown names and never overwrites', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'model-catalog-'));
+  try {
+    for (const dir of ['assets/specs', 'assets/catalog', 'docs']) fs.cpSync(path.join(ROOT, dir), path.join(tmp, dir), {recursive: true});
+    const models = path.join(tmp, 'assets', 'catalog', 'models');
+    const edited = path.join(models, 'env-veg-oak-a.json');
+    fs.writeFileSync(edited, 'hand written');
+    fs.rmSync(path.join(models, 'env-veg-birch-a.json'));
+    const first = seed(tmp, specs);
+    assert.deepEqual(first, {created: ['env-veg-birch-a'], unmatched: []});
+    assert.equal(fs.readFileSync(edited, 'utf8'), 'hand written');
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(models, 'env-veg-birch-a.json'))), JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'catalog', 'models', 'env-veg-birch-a.json'))));
+    assert.deepEqual(seed(tmp, specs).created, []);
+    fs.appendFileSync(path.join(tmp, 'assets', 'catalog', 'roblox-vegetation-asset-ids.md'), '\n## New rows\n\n| env-veg-unheard-of | 123456789 |\n');
+    assert.match(seed(tmp, specs).unmatched.join(), /env-veg-unheard-of/);
+  } finally {
+    fs.rmSync(tmp, {recursive: true, force: true});
+  }
+});

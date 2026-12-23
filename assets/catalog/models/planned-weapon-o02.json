@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-o02",
+  "summary": "Notched scimitar: curved blade with notches",
+  "category": "weapon",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "sword",
+    "orc"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "O02"
+  }
+}

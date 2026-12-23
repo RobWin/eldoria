@@ -1,0 +1,177 @@
+{
+  "id": "characters-dwarf-v2",
+  "summary": null,
+  "category": "character-kit",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Mesh",
+      "id": "139080164092496",
+      "state": "current",
+      "name": "Dwarf_Goggles"
+    },
+    {
+      "type": "Mesh",
+      "id": "123936007351205",
+      "state": "superseded",
+      "name": "Dwarf_Goggles"
+    },
+    {
+      "type": "Mesh",
+      "id": "99113834172736",
+      "state": "current",
+      "name": "Dwarf_Boot_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "74860911142866",
+      "state": "superseded",
+      "name": "Dwarf_Boot_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "124340481149378",
+      "state": "current",
+      "name": "Dwarf_Boot_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "106533522927741",
+      "state": "superseded",
+      "name": "Dwarf_Boot_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "72348423690746",
+      "state": "current",
+      "name": "Dwarf_Bracer_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "119058539552964",
+      "state": "superseded",
+      "name": "Dwarf_Bracer_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "129335858385492",
+      "state": "current",
+      "name": "Dwarf_Bracer_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "104598400495591",
+      "state": "superseded",
+      "name": "Dwarf_Bracer_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "100158587769882",
+      "state": "current",
+      "name": "Dwarf_Chestplate"
+    },
+    {
+      "type": "Mesh",
+      "id": "108774905310903",
+      "state": "superseded",
+      "name": "Dwarf_Chestplate"
+    },
+    {
+      "type": "Mesh",
+      "id": "133035535689116",
+      "state": "current",
+      "name": "Dwarf_Pauldron_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "123539883107234",
+      "state": "superseded",
+      "name": "Dwarf_Pauldron_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "86559953017558",
+      "state": "current",
+      "name": "Dwarf_Pauldron_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "135253561428500",
+      "state": "superseded",
+      "name": "Dwarf_Pauldron_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "70973528191147",
+      "state": "current",
+      "name": "Dwarf_Apron"
+    },
+    {
+      "type": "Mesh",
+      "id": "109857160185627",
+      "state": "superseded",
+      "name": "Dwarf_Apron"
+    },
+    {
+      "type": "Mesh",
+      "id": "95593746876125",
+      "state": "current",
+      "name": "Dwarf_Belt"
+    },
+    {
+      "type": "Mesh",
+      "id": "132480547701889",
+      "state": "superseded",
+      "name": "Dwarf_Belt"
+    },
+    {
+      "type": "Mesh",
+      "id": "129136553514795",
+      "state": "current",
+      "name": "Dwarf_BeardBraid_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "76488620579380",
+      "state": "superseded",
+      "name": "Dwarf_BeardBraid_L"
+    },
+    {
+      "type": "Mesh",
+      "id": "111347661081904",
+      "state": "current",
+      "name": "Dwarf_BeardBraid_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "115965589658735",
+      "state": "superseded",
+      "name": "Dwarf_BeardBraid_R"
+    },
+    {
+      "type": "Mesh",
+      "id": "78656875011880",
+      "state": "current",
+      "name": "Dwarf_Beard"
+    },
+    {
+      "type": "Mesh",
+      "id": "90000398017027",
+      "state": "superseded",
+      "name": "Dwarf_Beard"
+    },
+    {
+      "type": "Mesh",
+      "id": "138797536960877",
+      "state": "current",
+      "name": "Dwarf_Helmet"
+    },
+    {
+      "type": "Mesh",
+      "id": "97642386299530",
+      "state": "superseded",
+      "name": "Dwarf_Helmet"
+    }
+  ]
+}

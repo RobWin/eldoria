@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-foxglove",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "106341015196005",
+      "state": "current"
+    }
+  ]
+}
