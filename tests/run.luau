@@ -2285,6 +2285,32 @@ end
 transitSubject.weapons = weaponInstances.new({ itemRules = itemRules, rows = weaponDefs.rows })
 transitSubject.equipmentCore = equipmentCore
 
+-- Armor drops: pure server-only selection over the real item defs.
+for _, case in ipairs(require("./shared/ArmorLootCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			loot = loadPure("src/server/ArmorLoot.luau", "ArmorLoot"),
+			items = catalog.Items,
+			read = fs.readFile,
+		},
+	})
+end
+
+-- Character values of the stats view: the real equipment core, adapter and item defs.
+local characterStats = loadPure("src/shared/Eldoria/CharacterStats.luau", "CharacterStats")
+for _, case in ipairs(require("./shared/CharacterStatsCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			stats = characterStats,
+			core = equipmentCore,
+			adapter = survivorCoreAdapter,
+			items = catalog.Items,
+		},
+	})
+end
+
 -- Loot chest placement (pure, fake probes): no chest floats on a canopy, roof or slope.
 local chestPlacement = loadPure("src/shared/Eldoria/ChestPlacement.luau", "ChestPlacement")
 for _, case in ipairs(require("./shared/ChestPlacementCases")) do
@@ -2369,6 +2395,20 @@ local healingSubject = {
 }
 for _, case in ipairs(require("./shared/HealingCases")) do
 	table.insert(suites, { case = case, subject = healingSubject })
+end
+
+-- Hotbar Equip intent: the real server script against fake remotes, bridges, Port and Tools.
+local hotbarEquipSubject = {
+	modules = {
+		ItemData = catalog,
+		QuickSelect = quickSelect,
+		CooldownGate = cooldownGate,
+	},
+	fakes = robloxFakes,
+	load = healingSubject.load,
+}
+for _, case in ipairs(require("./shared/HotbarEquipCases")) do
+	table.insert(suites, { case = case, subject = hotbarEquipSubject })
 end
 
 local passed, failed = 0, 0

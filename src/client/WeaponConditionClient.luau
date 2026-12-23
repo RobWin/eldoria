@@ -1,7 +1,7 @@
 --[[
-	Receives the owner's weapon condition (rarity and durability per itemId) and keeps the newest one. The
-	inventory grid and the hotbar read it with get(itemId) and redraw on onChanged; it draws nothing itself. Requiring
-	the module does nothing; EldoriaClient calls start().
+	Receives the owner's weapon condition (rarity, durability and damage per itemId) and keeps the newest one. The
+	inventory grid and the hotbar read it with get(itemId) and redraw on onChanged; the stats view beside the inventory
+	uses the damage. It draws nothing itself. Requiring the module does nothing; EldoriaClient calls start().
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -58,7 +58,7 @@ function WeaponConditionClient.start()
 	end)
 end
 
--- Copies of the best-first entries { rarity, durability, maxDurability, broken } of itemId; empty when unknown.
+-- Copies of the best-first entries { rarity, durability, maxDurability, broken, damage } of itemId; empty when unknown.
 function WeaponConditionClient.get(itemId)
 	return if state then state.get(itemId) else {}
 end

@@ -45,6 +45,7 @@ local function rec(rarity: string, durability: number, maxDurability: number, br
 		durability = durability,
 		maxDurability = maxDurability,
 		broken = broken == true,
+		damage = 10,
 	}
 end
 

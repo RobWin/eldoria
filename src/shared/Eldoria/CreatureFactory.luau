@@ -197,9 +197,10 @@ function CreatureFactory.ApplyRaceAppearance(character, raceId)
 		return
 	end
 
-	-- Tunic: recolor torso to cloth color, legs to leather boots color
+	-- Underclothes: shirt and shorts in cloth color, lower legs and feet bare (skin)
 	torso.Color = look.Cloth
 	for _, legName in ipairs({
+		"LowerTorso",
 		"LeftUpperLeg",
 		"RightUpperLeg",
 		"LeftLowerLeg",
@@ -209,7 +210,7 @@ function CreatureFactory.ApplyRaceAppearance(character, raceId)
 	}) do
 		local leg = character:FindFirstChild(legName)
 		if leg then
-			leg.Color = (legName:find("Foot") and look.Leather) or look.Cloth
+			leg.Color = (legName:find("LowerLeg") or legName:find("Foot")) and look.Skin or look.Cloth
 		end
 	end
 	for _, armName in ipairs({

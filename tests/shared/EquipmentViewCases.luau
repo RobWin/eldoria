@@ -584,12 +584,18 @@ local cases: { Case } = {
 			expect(has("Disconnect") and has("CharacterRemoving"), "connections dropped on character removal")
 			expect(has("CharacterAdded") and has('FindFirstChildOfClass("Tool")'), "held item hook")
 			expect(
+				has("{ Disconnect = conditionClient.onChanged(redraw) }"),
+				"onChanged returns a function: wrapped for destroy()"
+			)
+			expect(
 				has("EquipmentView.slotsView") and has("EquipmentView.slotClick"),
 				"uses slotsView and slotClick"
 			)
 			expect(
-				has("EquipmentView.armorSummary") and has("EquipmentCore.create(nil)"),
-				"armor line and core"
+				has("CharacterStats.compute")
+					and has("CharacterStats.compare")
+					and has("EquipmentCore.create(nil)"),
+				"stats lines and core"
 			)
 			local waits = 0
 			for args in string.gmatch(panel, "WaitForChild%(([^)]*)%)") do
@@ -664,6 +670,31 @@ local cases: { Case } = {
 			expect(has("equipPanel.onOwnModel(model)") and has("equipPanel.place(rootFrame)"), "panel fed")
 			expect(has("lootPanel.isOpen()") and has("syncEquip()"), "panel yields to the loot window")
 			expect(not has("Enum.UserInputType"), "Enum.UserInputType is not on the enum allowlist")
+		end,
+	},
+	{
+		name = "equip from grid: tools are holdable; the hotbar compares the item in hand and commits on success",
+		run = function(s)
+			for itemId, def in pairs(s.defs) do
+				expect(s.view.isHoldable(itemId, s.defs) == (def.Type == "Tool"), itemId)
+			end
+			local function has(path: string, needle: string): boolean
+				return string.find(s.read(path), needle, 1, true) ~= nil
+			end
+			local server = "src/server/EldoriaHotbar.server.luau"
+			expect(
+				has(
+					server,
+					"if QuickSelect.selectedItem(nextState) ~= QuickSelect.selectedItem(state) or drifted then"
+				),
+				"item"
+			)
+			expect(has(server, "if applyEquip(player, QuickSelect.selectedItem(nextState)) then"), "commit")
+			expect(has(server, 'handle(player, { kind = "Equip", itemId = itemId })'), "intent")
+			expect(has(server, "#itemId <= 64"), "bounded id")
+			local grid = "src/client/EldoriaInventoryGrid.luau"
+			expect(has(grid, "onEquipTool(stack.itemId)") and has(grid, "onEquipTool(sel.itemId)"), "grid")
+			expect(has("src/client/EldoriaClient.client.luau", 'FindFirstChild("EquipItem")'), "client")
 		end,
 	},
 	{
