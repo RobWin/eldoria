@@ -14,7 +14,8 @@
 	  damageMin/Max    per-hit design range round(16 * quality * classDamageMult * [0.85, 1.15]); DATA ONLY.
 	  cooldown, reach, minRange, guard, bonusArmor: design section 7.3 values; DATA ONLY, not applied.
 	                   The server still uses reach 9 and cooldown 0.6 for every tool (SurvivorCoreAdapter.weaponFields).
-	  meshId           nil on purpose: nothing is uploaded. A row with a meshId yields a CodeWeaponMeshes-style entry.
+	  meshId           only on rows whose mesh is uploaded (catalog: assets/catalog/roblox-landscape-asset-ids.md),
+	                   nil elsewhere. A row with a meshId yields a CodeWeaponMeshes-style entry.
 	  meshSizeStuds    the manifest expectedMeshSizeStuds (x thickness, y width axis, z length). The raw loaded
 	                   MeshSize is 28x that when the FBX is imported unscaled, so codeMeshEntry also exposes the stud
 	                   size as expectedMeshSizeAlt; a loader must accept either (sizeMatches below).
@@ -203,6 +204,7 @@ WeaponDefs.rows = {
 		edge = "blade",
 		thicknessStuds = 0.089,
 		widthStuds = 0.243,
+		meshId = "rbxassetid://113444349209013",
 		meshSizeStuds = { x = 0.089, y = 0.243, z = 2.2 },
 		baseDurability = 60,
 		baseValue = 25,
@@ -453,6 +455,7 @@ WeaponDefs.rows = {
 		edge = "blade",
 		thicknessStuds = 0.077,
 		widthStuds = 0.169,
+		meshId = "rbxassetid://96535246178157",
 		meshSizeStuds = { x = 0.077, y = 0.169, z = 1.393 },
 		baseDurability = 60,
 		baseValue = 25,
@@ -753,6 +756,7 @@ WeaponDefs.rows = {
 		edge = "blunt",
 		thicknessStuds = 0.471,
 		widthStuds = 0.433,
+		meshId = "rbxassetid://76557391247461",
 		meshSizeStuds = { x = 0.471, y = 0.433, z = 3.0 },
 		baseDurability = 90,
 		baseValue = 45,
@@ -828,6 +832,7 @@ WeaponDefs.rows = {
 		edge = "blunt",
 		thicknessStuds = 0.681,
 		widthStuds = 0.45,
+		meshId = "rbxassetid://84173325393176",
 		meshSizeStuds = { x = 0.681, y = 0.45, z = 2.5 },
 		baseDurability = 90,
 		baseValue = 45,
@@ -928,6 +933,7 @@ WeaponDefs.rows = {
 		edge = "blunt",
 		thicknessStuds = 0.432,
 		widthStuds = 0.844,
+		meshId = "rbxassetid://117655431926824",
 		meshSizeStuds = { x = 0.432, y = 0.844, z = 3.3 },
 		baseDurability = 90,
 		baseValue = 54,
@@ -953,6 +959,7 @@ WeaponDefs.rows = {
 		edge = "point",
 		thicknessStuds = 0.179,
 		widthStuds = 0.375,
+		meshId = "rbxassetid://130059234091322",
 		meshSizeStuds = { x = 0.179, y = 0.375, z = 4.8 },
 		baseDurability = 70,
 		baseValue = 35,
@@ -1028,6 +1035,7 @@ WeaponDefs.rows = {
 		edge = "point",
 		thicknessStuds = 0.254,
 		widthStuds = 0.421,
+		meshId = "rbxassetid://109352758757285",
 		meshSizeStuds = { x = 0.254, y = 0.421, z = 4.8 },
 		baseDurability = 70,
 		baseValue = 35,
@@ -1378,6 +1386,7 @@ WeaponDefs.rows = {
 		edge = "blade",
 		thicknessStuds = 0.168,
 		widthStuds = 1.071,
+		meshId = "rbxassetid://128180145116130",
 		meshSizeStuds = { x = 0.168, y = 1.071, z = 4.0 },
 		baseDurability = 100,
 		baseValue = 50,

@@ -409,7 +409,7 @@ local WeaponGrips = require(ReplicatedStorage.Eldoria.WeaponGrips)
 -- this composition root; it returns immediately and never delays onPlayerAdded. Tools made before it finishes
 -- (or after a failure) use the prototype parts. See docs/MELEE-ANIMATION.md, "v3 longsword, code mesh path".
 local CodeWeaponVisual = require(script.Parent.CodeWeaponVisual)
--- WeaponDefs rows with an uploaded mesh (none today) join a COPY of the data table; its own entries win.
+-- WeaponDefs rows with an uploaded mesh join a COPY of the data table; its own entries win.
 local codeWeaponData = table.clone(require(ServerStorage.EldoriaAssets.CodeWeaponMeshes))
 for _, row in ipairs(WeaponDefs.rows) do
 	local meshEntry = WeaponDefs.codeMeshEntry(row)
@@ -420,7 +420,9 @@ end
 local CodeWeapons = CodeWeaponVisual.new({
 	data = codeWeaponData,
 	createMeshPart = function(meshId)
-		return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(meshId))
+		local part = game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(meshId))
+		part.Color = Color3.new(1, 1, 1) -- vertex colours are multiplied by the part colour (default grey)
+		return part
 	end,
 	spawn = task.spawn,
 	delay = task.delay,

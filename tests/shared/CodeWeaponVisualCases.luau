@@ -287,6 +287,10 @@ local cases: { Case } = {
 			)
 			check(string.find(root, "WeaponDefs.codeMeshEntry(row)", 1, true), "rows with a mesh join")
 			check(string.find(root, "data = codeWeaponData,", 1, true), "merged table injected")
+			check(
+				string.find(root, "part.Color = Color3.new(1, 1, 1)", 1, true),
+				"white part keeps vertex colours"
+			)
 		end,
 	},
 	{
