@@ -275,6 +275,7 @@ function SpellFxWorld.new(s: any): any
 		"SpellBoltDefs",
 		"SpellGroundDefs",
 		"SpellWardDefs",
+		"SpellHealDefs",
 		"ScreenFxLogic",
 	}) do
 		load("src/shared/Eldoria/" .. name .. ".luau", "Eldoria/" .. name)
@@ -289,6 +290,7 @@ function SpellFxWorld.new(s: any): any
 	load("src/client/SpellFxBolts.luau", "SpellFxBolts")
 	load("src/client/SpellFxGround.luau", "SpellFxGround")
 	load("src/client/SpellFxWards.luau", "SpellFxWards")
+	load("src/client/SpellFxHeals.luau", "SpellFxHeals")
 	load("src/client/SpellFxSpells.luau", "SpellFxSpells")
 	world.Core = world.modules.SpellFxCore
 	world.SpellFx = world.modules.SpellFx
@@ -301,6 +303,7 @@ function SpellFxWorld.new(s: any): any
 	world.Bolts = world.modules["Eldoria/SpellBoltDefs"]
 	world.Ground = world.modules["Eldoria/SpellGroundDefs"]
 	world.Wards = world.modules["Eldoria/SpellWardDefs"]
+	world.Heals = world.modules["Eldoria/SpellHealDefs"]
 	world.ScreenLogic = world.modules["Eldoria/ScreenFxLogic"]
 	world.Underwater = world.modules.UnderwaterState
 	world.lighting = lighting

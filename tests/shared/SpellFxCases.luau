@@ -664,6 +664,7 @@ add("source: nothing is created or started when a spell module is required", fun
 		{ "src/client/SpellFxBolts.luau", "SpellFxBolts" },
 		{ "src/client/SpellFxGround.luau", "SpellFxGround" },
 		{ "src/client/SpellFxWards.luau", "SpellFxWards" },
+		{ "src/client/SpellFxHeals.luau", "SpellFxHeals" },
 		{ "src/client/SpellFxEmber.luau", "SpellFxEmber" },
 	}) do
 		local path, name = entry[1], entry[2]

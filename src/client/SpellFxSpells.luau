@@ -24,6 +24,7 @@
 --   light_thread               : from, target (Tool | BasePart | Model | Vector3 | CFrame each)
 --   dew_blessing               : target (BasePart | Model | Vector3 | CFrame)
 --   grove_bloom                : targets { BasePart | Model | Vector3 | CFrame }, radius?
+--                                dew_blessing, silver_pool, grove_bloom also: from? (the caster tip, cast build-up only)
 -- Anything unusable (unknown id, NaN, a start beyond the camera distance clamp, a rejected budget request) returns an
 -- inert handle and creates nothing. A projectile spell beyond the distance clamp keeps only its timing (onArrive).
 
@@ -39,6 +40,7 @@ local Ember = require(script.Parent:WaitForChild("SpellFxEmber"))
 local Bolts = require(script.Parent:WaitForChild("SpellFxBolts"))
 local Ground = require(script.Parent:WaitForChild("SpellFxGround"))
 local Wards = require(script.Parent:WaitForChild("SpellFxWards"))
+local Heals = require(script.Parent:WaitForChild("SpellFxHeals"))
 local Kit = require(script.Parent:WaitForChild("SpellFxKit"))
 
 export type Handle = {
@@ -48,9 +50,7 @@ export type Handle = {
 	finish: (() -> ())?,
 }
 
-type Rgb = Defs.Rgb
 type Build = Kit.Build
-type Late = Kit.Late
 
 type Setup = {
 	position: Vector3,
@@ -59,22 +59,7 @@ type Setup = {
 	build: (b: Build) -> (),
 }
 
-local V3 = Vector3.new
-local NEON = Enum.Material.Neon
-local BALL = Enum.PartType.Ball
-local BLOCK = Enum.PartType.Block
-local CYLINDER = Enum.PartType.Cylinder
-local PI = math.pi
-
--- Colours of the non-glowing materials (everything glowing comes from the element palette).
-local WATER: Rgb = { r = 0.46, g = 0.62, b = 0.78 }
-local WATER_CORE: Rgb = { r = 0.68, g = 0.8, b = 0.92 }
--- Ground layers sit ONE deliberate lift above the floor: Core.RING_LIFT (0.15). Rings, spikes, vine feet and the pool
--- discs share it; nothing adds a second lift on top.
-local GROUND_LIFT = Core.RING_LIFT
-
-local v3, mix = Kit.v3, Kit.mix
-local controlLight, run, recentFlash = Kit.controlLight, Kit.run, Kit.recentFlash
+local v3 = Kit.v3
 
 -- Projectile spells (ember_lance: SpellFxEmber, moon_crescent: SpellFxBolts) -------------------------------------------
 
@@ -264,7 +249,17 @@ local function prepareWard(
 	}
 end
 
--- light_thread --------------------------------------------------------------------------------------------------------
+-- light_thread, dew_blessing, silver_pool and grove_bloom: SpellFxHeals ----------------------------------------------------------
+
+-- An optional `from` (Tool | CFrame | Vector3: the caster tip) adds the cast build-up of dew_blessing, silver_pool and
+-- grove_bloom; unusable = no tip, the spell still plays. light_thread requires `from` (the beam starts at the tip).
+local function optionalTip(ctx: any): (Vector3?, (() -> Vector3?)?)
+	if ctx.from ~= nil then
+		local tip, tipCurrent = Core.trackSource(ctx.from)
+		return tip, tipCurrent
+	end
+	return nil, nil
+end
 
 local function prepareLightThread(ctx: any, spell: any): Setup?
 	local from = Core.resolveAnchor(ctx.from, false)
@@ -283,57 +278,16 @@ local function prepareLightThread(ctx: any, spell: any): Setup?
 			return (from.lost ~= nil and from.lost()) or (to.lost ~= nil and to.lost())
 		end,
 		build = function(b: Build)
-			local entry, pal, el = b.entry, b.pal, b.el
-			local a, c = followPosition(from, entry), followPosition(to, nil)
-			local host = Core.addPart(entry, "ThreadAnchor", CFrame.new(from.position), V3(0.5, 0.5, 0.5))
-			local soft = Core.addBeamLine(entry, "Soft", host, p.width * 2.2, pal.glow, pal.core, 0.72)
-			local core = Core.addBeamLine(entry, "Core", host, p.width * 0.55, pal.core, pal.accent, 0.12)
-			for _, line in ipairs({ soft, core }) do
-				line.beam.Segments = 14
-			end
-			local motes: { Part } = {}
-			for i = 1, p.motes do
-				table.insert(
-					motes,
-					Core.addSolid(entry, "Mote" .. i, BALL, NEON, pal.core, CFrame.new(), V3(0.2, 0.2, 0.2))
-				)
-			end
-			local glow = Core.addPart(entry, "AllyGlow", CFrame.new(to.position), V3(2, 0.4, 2))
-			Core.addEmitter(entry, "AllyMotes", el.aura.motes, glow, b.rate * 0.35, 0, 0.5)
-			local light = controlLight(b, glow, el.aura.light, 0.4)
-			local ended = false
-			run(b, function(now, age, phase, u)
-				local p0, p1 = a(), c()
-				if (p1 - p0).Magnitude > p.maxRange * 1.4 and not ended then
-					ended = true
-					entry.expiresAt = math.min(entry.expiresAt, now + 0.2)
-				end
-				local reach = if phase == "connect" then Layout.easeOut(u) else 1
-				local retreat = if phase == "release" then Layout.smooth(u) else 0
-				local s, e = p0:Lerp(p1, retreat), p0:Lerp(p1, reach)
-				soft.from.WorldPosition, soft.to.WorldPosition = s, e
-				core.from.WorldPosition, core.to.WorldPosition = s, e
-				local sway = (if b.calm then 0.4 else 1.2 + 0.5 * math.sin(age * 2.3)) * (1 - retreat)
-				for _, line in ipairs({ soft, core }) do
-					line.beam.CurveSize0, line.beam.CurveSize1 = sway, -sway
-				end
-				local width = (1 + 0.12 * math.sin(age * 5 * b.motion)) * (1 - retreat)
-				soft.beam.Width0, soft.beam.Width1 = p.width * 2.2 * width, p.width * 2.2 * width
-				core.beam.Width0, core.beam.Width1 = p.width * 0.55 * width, p.width * 0.55 * width
-				glow.CFrame = CFrame.new(p1 - V3(0, 1.4, 0))
-				for i, mote in ipairs(motes) do
-					local t = (age * 0.55 * b.motion + (i - 1) / #motes) % 1
-					local pos = s:Lerp(e, t)
-						+ V3(0, math.sin(t * PI) * sway * 0.6 + 0.1 * math.sin(age * 4 + i), 0)
-					Core.placeOrb(entry, mote, pos, 0.24, if phase == "release" and u > 0.6 then 1 else 0.2)
-				end
-				light.base = el.aura.light.brightness * 0.5 * reach * (1 - retreat)
-			end)
+			Heals.thread(b, {
+				position = from.position,
+				target = to.position,
+				a = followPosition(from, b.entry),
+				c = followPosition(to, nil),
+				maxRange = p.maxRange,
+			})
 		end,
 	}
 end
-
--- dew_blessing --------------------------------------------------------------------------------------------------------
 
 local function prepareDewBlessing(ctx: any, spell: any): Setup?
 	local anchor = Core.resolveAnchor(ctx.target, true)
@@ -341,173 +295,21 @@ local function prepareDewBlessing(ctx: any, spell: any): Setup?
 		return nil
 	end
 	local p = spell.params
+	local tip, tipCurrent = optionalTip(ctx)
 	return {
 		position = anchor.position,
 		lost = anchor.lost,
 		build = function(b: Build)
-			local entry, pal, el = b.entry, b.pal, b.el
-			local where = followPosition(anchor, entry)
-			local host = Core.addPart(
-				entry,
-				"DewCenter",
-				CFrame.new(anchor.position),
-				V3(p.radius * 2, 0.4, p.radius * 2)
-			)
-			local drops: { Part } = {}
-			for i = 1, p.drops do
-				table.insert(
-					drops,
-					Core.addSolid(
-						entry,
-						"Drop" .. i,
-						BALL,
-						NEON,
-						if i % 3 == 0 then pal.core else pal.accent,
-						CFrame.new(),
-						V3(0.2, 0.2, 0.2)
-					)
-				)
-			end
-			local ring = Core.addRing(
-				entry,
-				"DewRing",
-				anchor.position + Core.RING_LIFT,
-				p.radius,
-				0.22,
-				el.aura.rings.inner
-			)
-			local mote = Core.addEmitter(entry, "Motes", el.aura.motes, host, b.rate * 0.3, 0, 0.45)
-			local light = controlLight(b, host, el.aura.light, 0.35)
-			local baseRate = mote.Rate
-			run(b, function(_now, age, phase, u)
-				local center = where()
-				host.CFrame = CFrame.new(center)
-				ring.part.CFrame = CFrame.new(center + Core.RING_LIFT)
-					* CFrame.Angles(0, age * 0.6 * b.motion, 0)
-				local active = if phase == "begin" then u elseif phase == "hold" then 1 else 1 - u
-				Core.setRingRadius(
-					ring,
-					p.radius * (0.4 + 0.6 * Layout.easeOut(if phase == "begin" then u else 1))
-				)
-				Core.setRingTransparency(ring, Core.lerp(0.55, 1, if phase == "end" then u else 0))
-				mote.Rate = baseRate * active
-				light.base = el.aura.light.brightness * 0.35 * active
-				for i, drop in ipairs(drops) do
-					if (i - 1) / #drops > active then
-						drop.Transparency = 1
-					else
-						local pos, scale =
-							Layout.dropState(i, #drops, age * b.motion, p.life, p.height, p.radius)
-						Core.placeSolid(
-							entry,
-							drop,
-							CFrame.new(center + v3(pos)),
-							V3(0.42 * scale, 0.42 * scale, 0.42 * scale), -- a Ball renders at its smallest axis
-							0.1
-						)
-					end
-				end
-			end)
+			Heals.dew(b, {
+				position = anchor.position,
+				where = followPosition(anchor, b.entry),
+				radius = p.radius,
+				height = p.height,
+				tip = tip,
+				tipCurrent = tipCurrent,
+			})
 		end,
 	}
-end
-
--- silver_pool ---------------------------------------------------------------------------------------------------------
-
-local function buildSilverPool(b: Build, anchor: Core.Anchor, radius: number)
-	local entry, pal, el = b.entry, b.pal, b.el
-	local p = b.spell.params
-	local where = followPosition(anchor, entry)
-	local ground = anchor.position
-	local host = Core.addPart(entry, "PoolField", CFrame.new(ground), V3(radius * 2, 0.4, radius * 2))
-	local flat = CFrame.Angles(0, 0, PI / 2) -- a Cylinder part stands on its X axis; lay it down
-	local water = Enum.Material.Glass -- lit, not glowing: calm water instead of a bright slab
-	local disc = Core.addSolid(
-		entry,
-		"PoolDisc",
-		CYLINDER,
-		water,
-		mix(pal.glow, WATER, 0.6),
-		CFrame.new(ground) * flat,
-		V3(0.1, 1, 1)
-	)
-	local core = Core.addSolid(
-		entry,
-		"PoolCore",
-		CYLINDER,
-		water,
-		mix(pal.core, WATER_CORE, 0.6),
-		CFrame.new(ground) * flat,
-		V3(0.1, 1, 1)
-	)
-	local rim = Core.addRing(entry, "PoolRim", ground + Core.RING_LIFT, radius, 0.35, el.aura.rings.outer)
-	local rippleA =
-		Core.addRing(entry, "RippleA", ground + Core.RING_LIFT, radius * 0.2, 0.22, el.aura.rings.inner)
-	local rippleB =
-		Core.addRing(entry, "RippleB", ground + Core.RING_LIFT, radius * 0.2, 0.22, el.aura.rings.inner)
-	local hitRing =
-		Core.addRing(entry, "HitRipple", ground + Core.RING_LIFT, radius * 0.2, 0.4, el.aura.rings.outer)
-	Core.setRingTransparency(hitRing, 1)
-	local motes = Core.addEmitter(
-		entry,
-		"Motes",
-		el.aura.motes,
-		host,
-		b.rate * 0.7 * Logic.areaRateScale(radius, Defs.area.refRadius, "area"),
-		0,
-		1
-	)
-	local baseRate = motes.Rate
-	local light = controlLight(b, host, el.aura.light, radius / Defs.area.refRadius)
-	local hitSeen = -1e9
-	local hitStart = -1e9
-	run(b, function(now, age, phase, u)
-		local center = where()
-		local lift = center + Core.RING_LIFT
-		host.CFrame = CFrame.new(center)
-		local fill = if phase == "fill" then Layout.easeOut(u) else 1
-		local drain = if phase == "drain" then Layout.smooth(u) else 0
-		local size = radius * 2 * math.max(0.02, fill * (1 - 0.6 * drain))
-		local flash = recentFlash(b, now, 0.5)
-		if b.hitAt ~= hitSeen then
-			hitSeen = b.hitAt
-			hitStart = now
-		end
-		Core.placeSolid(
-			entry,
-			disc,
-			CFrame.new(center + V3(0, GROUND_LIFT.Y - 0.05, 0)) * flat,
-			V3(0.1, size, size),
-			Core.lerp(0.55 - 0.15 * flash, 1, drain)
-		)
-		Core.placeSolid(
-			entry,
-			core,
-			CFrame.new(center + V3(0, GROUND_LIFT.Y - 0.01, 0)) * flat,
-			V3(0.1, size * 0.6, size * 0.6),
-			Core.lerp(0.7 - 0.12 * flash, 1, drain)
-		)
-		rim.part.CFrame = CFrame.new(lift)
-		Core.setRingRadius(rim, math.max(0.2, radius * fill * (1 - 0.6 * drain)))
-		Core.setRingTransparency(rim, Core.lerp(0.5, 1, drain)) -- a soft rim
-		local first, second = Layout.ripples(age * b.motion, p.ripplePeriod)
-		for i, ripple in ipairs({ rippleA, rippleB }) do
-			local t = if i == 1 then first else second
-			ripple.part.CFrame = CFrame.new(lift)
-			Core.setRingRadius(ripple, math.max(0.2, radius * (0.15 + 0.8 * t) * fill))
-			Core.setRingTransparency(ripple, Core.lerp(0.55, 1, math.max(t, drain)))
-		end
-		local since = now - hitStart
-		hitRing.part.CFrame = CFrame.new(lift)
-		if since >= 0 and since < 0.7 then
-			Core.setRingRadius(hitRing, radius * (0.1 + 0.9 * (since / 0.7)))
-			Core.setRingTransparency(hitRing, Core.lerp(0.1, 1, since / 0.7))
-		else
-			Core.setRingTransparency(hitRing, 1)
-		end
-		motes.Rate = baseRate * (1 - drain) * fill
-		light.base = el.aura.light.brightness * 0.25 * fill * (1 - drain) * (1 + 0.4 * flash)
-	end)
 end
 
 local function prepareSilverPool(ctx: any, spell: any): Setup?
@@ -517,16 +319,21 @@ local function prepareSilverPool(ctx: any, spell: any): Setup?
 	end
 	local p = spell.params
 	local radius = Logic.sanitize(ctx.radius, p.minRadius, p.maxRadius, p.radius)
+	local tip, tipCurrent = optionalTip(ctx)
 	return {
 		position = anchor.position,
 		lost = anchor.lost,
 		build = function(b: Build)
-			buildSilverPool(b, anchor, radius)
+			Heals.pool(b, {
+				position = anchor.position,
+				where = followPosition(anchor, b.entry),
+				radius = radius,
+				tip = tip,
+				tipCurrent = tipCurrent,
+			})
 		end,
 	}
 end
-
--- grove_bloom ---------------------------------------------------------------------------------------------------------
 
 local function prepareGroveBloom(ctx: any, spell: any): Setup?
 	if type(ctx.targets) ~= "table" then
@@ -547,9 +354,9 @@ local function prepareGroveBloom(ctx: any, spell: any): Setup?
 		return nil
 	end
 	local radius = Logic.sanitize(ctx.radius, 1.2, 5, p.radius)
-	local first = anchors[1]
+	local tip, tipCurrent = optionalTip(ctx)
 	return {
-		position = first.position,
+		position = anchors[1].position,
 		lost = function()
 			for _, anchor in ipairs(anchors) do
 				if anchor.lost == nil or not anchor.lost() then
@@ -559,101 +366,14 @@ local function prepareGroveBloom(ctx: any, spell: any): Setup?
 			return true
 		end,
 		build = function(b: Build)
-			local entry, pal, el = b.entry, b.pal, b.el
-			local allies = {}
-			for index, anchor in ipairs(anchors) do
-				local where = followPosition(anchor, nil)
-				local ring = Core.addRing(
-					entry,
-					"BloomRing" .. index,
-					anchor.position + Core.RING_LIFT,
-					radius * 0.3,
-					0.28,
-					el.aura.rings.outer
+			local allies: { any } = {}
+			for _, anchor in ipairs(anchors) do
+				table.insert(
+					allies,
+					{ position = anchor.position, where = followPosition(anchor, nil), lost = anchor.lost }
 				)
-				local petals: { Part } = {}
-				for i = 1, p.petals do
-					table.insert(
-						petals,
-						Core.addSolid(
-							entry,
-							"Petal" .. index .. "_" .. i,
-							BLOCK,
-							NEON,
-							if i % 2 == 0 then pal.accent else pal.core,
-							CFrame.new(),
-							V3(0.2, 0.2, 0.2)
-						)
-					)
-				end
-				local rise: { Part } = {}
-				for i = 1, p.motes do
-					table.insert(
-						rise,
-						Core.addSolid(
-							entry,
-							"BloomMote" .. index .. "_" .. i,
-							BALL,
-							NEON,
-							pal.core,
-							CFrame.new(),
-							V3(0.2, 0.2, 0.2)
-						)
-					)
-				end
-				table.insert(allies, { where = where, ring = ring, petals = petals, motes = rise })
 			end
-			local lightHost = Core.addPart(entry, "BloomLight", CFrame.new(first.position), V3(0.5, 0.5, 0.5))
-			local light = controlLight(b, lightHost, el.aura.light, 0.4)
-			run(b, function(_now, age, phase, u)
-				local open = if phase == "open" then Layout.easeOut(u) else 1
-				local close = if phase == "close" then Layout.smooth(u) else 0
-				for index, ally in ipairs(allies) do
-					local center = ally.where()
-					if index == 1 then
-						entry.position = center
-						lightHost.CFrame = CFrame.new(center + V3(0, 1, 0))
-					end
-					ally.ring.part.CFrame = CFrame.new(center + Core.RING_LIFT)
-						* CFrame.Angles(0, age * 0.5 * b.motion, 0)
-					Core.setRingRadius(
-						ally.ring,
-						math.max(0.2, radius * (0.3 + 0.7 * open) * (1 - 0.5 * close))
-					)
-					Core.setRingTransparency(ally.ring, Core.lerp(0.2, 1, close))
-					local tilt = Core.lerp(1.35, 0.3, open) + close * 0.9
-					for i, petal in ipairs(ally.petals) do
-						local angle = (i - 1) * 2 * PI / #ally.petals + age * 0.3 * b.motion
-						local pos = center
-							+ V3(
-								math.cos(angle) * radius * 0.42,
-								0.25 + 0.3 * open,
-								math.sin(angle) * radius * 0.42
-							)
-						local cf = CFrame.lookAt(pos, pos + V3(math.cos(angle), 0, math.sin(angle)))
-							* CFrame.Angles(-tilt, 0, 0)
-						Core.placeSolid(
-							entry,
-							petal,
-							cf,
-							V3(0.55, 0.05, 1.05 * (1 - 0.6 * close)),
-							Core.lerp(0.3, 1, close)
-						)
-					end
-					for i, mote in ipairs(ally.motes) do
-						local pos, scale = Layout.dropState(
-							i,
-							#ally.motes,
-							age * b.motion + index * 0.3,
-							1.9,
-							3.2,
-							radius * 0.5
-						)
-						Core.placeOrb(entry, mote, center + v3(pos), 0.2 * scale * open * (1 - close), 0.2)
-					end
-				end
-				light.base = el.aura.light.brightness * 0.4 * open * (1 - close)
-			end)
+			Heals.bloom(b, { allies = allies, radius = radius, tip = tip, tipCurrent = tipCurrent })
 		end,
 	}
 end

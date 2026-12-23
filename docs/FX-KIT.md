@@ -330,10 +330,10 @@ layers (rings, spikes, vine feet, pool discs) share one lift of 0.15 studs.
 | `rime_ring` | mage defence frost | `center`, `radius?`, `from?` | own rig `SpellFxWards`: expanding frost disc and rings, 12 ice spikes with glowing cores and side shards (point up, lifted 0.15 off the floor), a burst at every base, one shake |
 | `bark_mantle` | druid defence nature | `target`, `radius?`, `from?` | own rig `SpellFxWards`: 5 bark plates with sap between waist and shoulders, leaf flecks, fireflies, a faint green veil; `hit()` jolts and throws leaves and chips (rate limited); plates fall away |
 | `leaf_wall` | druid defence nature | `center`, `radius?`, `from?` | own rig `SpellFxWards`: swirling wall of thin neon leaf blocks and flecks (no leaf sprite), stems at the rim, fireflies, a faint veil, a rising pulse ring |
-| `light_thread` | mage heal arcane | `from`, `target` | soft curved beam with travelling motes, glow at the ally |
-| `dew_blessing` | druid heal nature | `target` | 10 green droplets (0.42 stud balls) rising on the target over time |
-| `silver_pool` | druid heal moon | `center`, `radius?` | calm translucent silver-blue water disc (Glass, low glare) with a soft rim and ripples; `hit()` adds a ripple |
-| `grove_bloom` | druid heal nature | `targets` (max 5), `radius?` | bloom ring, opening petals and motes on each ally |
+| `light_thread` | mage heal arcane | `from`, `target` | own rig `SpellFxHeals`: a braided beam (soft halo, two crossing strands, a bright core) from the tip to the ally, motes riding it, twinkles, a landing ripple and a rising ring at the ally; both ends follow |
+| `dew_blessing` | druid heal nature | `target`, `from?` | own rig `SpellFxHeals`: 10 glowing dew drops, a soft disc and rings at the feet, a rising ring, orbiting motes and slow leaves; optional cast build-up at the tip; follows the target |
+| `silver_pool` | druid heal moon | `center`, `radius?`, `from?` | own rig `SpellFxHeals`: calm glassy silver-blue disc (Glass, low glare) with a bright core, a soft rim, ripples, floating moon petals and rising motes; `hit()` throws droplets and a ripple at a struck point (rate limited); drains at the end |
+| `grove_bloom` | druid heal nature | `targets` (max 5), `radius?`, `from?` | own rig `SpellFxHeals`: a flower opens at every ally (two petal layers, pistil, leaves, ring, motes, pollen), one colour pulse per cast; a target that disappears closes only its own flower |
 
 Rules: one spell is one registry entry with internal phases (no nested `SpellFx.play*` calls). Budget: at most 4 effects
 and 24 cost points in total per owner/overall (`SpellCatalog.limits`); when full, the owner's oldest goes first, then the
@@ -395,6 +395,16 @@ The four defence spells have their own rig in `src/client/SpellFxWards.luau` (da
 - `prism_ward` and `bark_mantle` take a `target`: their hosts, lights and motes follow it. They alone offer `hit()`: a visible reaction (panes or plates flash and jolt, a ripple ring runs, bursts at a random struck point) at most once per `SpellWardDefs.hit.<kind>.minInterval` (0.25 s); hits before the formation and during the ending are ignored. The hit bursts are counted in the particle bound as many copies as the interval allows alive together (`SpellWardDefs.worstBudget`), tested with a hit on every frame at the largest radius.
 - `rime_ring` stays at its ground point (read once), `leaf_wall` follows its anchor like before; neither has `hit()`.
 - Caps: particle bound 230, 230, 230 and 290 (costs 4, 4, 4 and 5: 248, 248, 248 and 310); parts at most 44, 64, 48 and 80; one light each. Reduced motion: no shake, no colour pulse, no flash sprites, fewer motes and flecks, slower orbits. Tests `SpellWardCases` (Lune fake world). Not tried in Studio: sprite look, spike and plate sizes, veil strength and screen effects are numbers to tune there.
+
+## Heal rigs: light_thread, dew_blessing, silver_pool and grove_bloom (`SpellFxHeals`)
+
+The four heals have their own rig in `src/client/SpellFxHeals.luau` (data and validation in `src/shared/Eldoria/SpellHealDefs.luau`), built like the ward rigs: the prepare entry points stay in `SpellFxSpells` and hand the rig plain data (`thread`: `{ position, target, a, c, maxRange }`; `dew`/`pool`: `{ position, where, radius, tip?, tipCurrent? }`; `bloom`: `{ allies, radius, tip?, tipCurrent? }`); `SpellFxHeals` requires only `SpellFxCore`, `SpellFxKit`, `ScreenFx` and the defs, never another rig. Sprites are the ember engine allowlist, checked by `SpellHealDefs.validate` with the shared `SpellEmberDefs.emitterProblems`. Public API, phases and budget costs are unchanged.
+
+- Calm but rich: layered engine textures, rising motes, soft rings and ripples, blooming petals and leaves. One gentle colour pulse per cast (never one per target), never a shake, no opaque dome.
+- Cast build-up at the caster tip (`from`: Tool, CFrame or Vector3): sparks sucked in, a swelling core and a thread of light to the target, released with one flash. `light_thread` requires `from` (the beam starts at the tip and both ends follow); for `dew_blessing`, `silver_pool` and `grove_bloom` it is optional, a missing or unusable one still plays (the sparks then gather at the target). Targets are followed.
+- `silver_pool` keeps `hit()`: droplets, a flash and a ripple at a random struck point at most once per `SpellHealDefs.hit.pool.minInterval` (0.25 s), counted in the particle bound as many copies as the interval allows (`worstBudget`); hits before the formation and during the drain are ignored.
+- `grove_bloom` builds one flower per ally (at most `Catalog.limits.maxTargets`); the emitters hosted on `ally` are counted once per ally. A target that disappears closes only its own flower (it stops following and fades in 0.5 s), the cast ends when every target is gone.
+- Caps: particle bound 170, 170, 230 and 290 (costs 3, 3, 4 and 5: 186, 186, 248 and 310); parts at most 40, 48, 64 and 130 (five allies); one light each. Tests count the real instances (`tests/shared/SpellHealCases.luau`), at the largest radius, with five and more targets, and under reduced motion (no pulse, no flash sprites, fewer motes).
 
 ## Particle caps and SpellFxKit
 

@@ -246,7 +246,14 @@ add(
 		for _, name in ipairs({ "SpellFxCore", "SpellFxKit", "ScreenFx" }) do
 			expect(string.find(code, 'WaitForChild("' .. name .. '")', 1, true) ~= nil, "requires " .. name)
 		end
-		for _, name in ipairs({ "SpellFxSpells", "SpellFxEmber", "SpellFxBolts", "SpellFxGround", "SpellFx" }) do
+		for _, name in ipairs({
+			"SpellFxSpells",
+			"SpellFxEmber",
+			"SpellFxBolts",
+			"SpellFxGround",
+			"SpellFxHeals",
+			"SpellFx",
+		}) do
 			expect(
 				string.find(code, 'WaitForChild("' .. name .. '")', 1, true) == nil,
 				"must not require " .. name
