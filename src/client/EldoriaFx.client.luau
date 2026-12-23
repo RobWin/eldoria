@@ -11,6 +11,7 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -40,6 +41,7 @@ type Marker = {
 	category: string,
 	size: string,
 	handle: any?,
+	look: string?,
 }
 
 local markers: { [Instance]: Marker } = {}
@@ -56,6 +58,14 @@ local loopThread: thread? = nil
 local warnedNames: { [string]: boolean } = {}
 local connections: { RBXScriptConnection } = {}
 local running = true
+local preloadState = "pending" -- pending | ok | failed (store fire textures)
+local preloadStarted = false
+local preloadThread: thread? = nil
+local fireSeen = false
+
+local function fireLook(): string
+	return FxLogic.fireLook(preloadState, workspace:GetAttribute(FxDefs.ATTR_STORE_FIRE))
+end
 
 local function isReduced(): boolean
 	local ok, value = pcall(function()
@@ -156,6 +166,7 @@ local function createEffect(marker: Marker)
 		size = marker.size,
 		cframe = cframe,
 		extent = extentOf(instance),
+		look = if marker.category == "Fire" then fireLook() else nil,
 	}
 	local factory = if marker.category == "Fire" or marker.category == "Smoke"
 		then FireSmoke.create
@@ -174,6 +185,7 @@ local function createEffect(marker: Marker)
 		return
 	end
 	marker.handle = result
+	marker.look = info.look
 	activeCount += 1
 	if result.light ~= nil then
 		lighted[result] = true
@@ -227,6 +239,52 @@ local function tick()
 	end
 end
 
+-- The fire look changed (attribute or preload result): rebuild the active Fire effects; tick() recreates them
+-- because their keys leave `selected` here.
+local function refreshFire()
+	local look = fireLook()
+	local changed = false
+	for _, marker in pairs(markers) do
+		if marker.category == "Fire" and marker.handle ~= nil and marker.look ~= look then
+			destroyEffect(marker)
+			selected[marker.key] = nil
+			changed = true
+		end
+	end
+	if changed and running and markerCount > 0 then
+		pcall(tick)
+	end
+end
+
+-- One non-blocking preload of the store fire textures, started by the first Fire marker.
+local function ensurePreload()
+	if preloadStarted or not fireSeen or not running then
+		return
+	end
+	if workspace:GetAttribute(FxDefs.ATTR_STORE_FIRE) == false then
+		return
+	end
+	preloadStarted = true
+	preloadThread = task.spawn(function()
+		local ids: { string } = {}
+		for _, key in ipairs(FxDefs.storeTextureKeys) do
+			table.insert(ids, FxDefs.textures[key])
+		end
+		local statuses: { [string]: string } = {}
+		local callOk = pcall(function()
+			ContentProvider:PreloadAsync(ids, function(contentId: string, status: Enum.AssetFetchStatus)
+				statuses[contentId] = status.Name
+			end)
+		end)
+		preloadThread = nil
+		if not running then
+			return
+		end
+		preloadState = FxLogic.preloadResult(callOk, ids, statuses)
+		refreshFire()
+	end)
+end
+
 local function startLoop()
 	if loopThread ~= nil or not running then
 		return
@@ -270,6 +328,10 @@ local function register(instance: Instance)
 	markers[instance] = marker
 	markerByKey[marker.key] = marker
 	markerCount += 1
+	if marker.category == "Fire" then
+		fireSeen = true
+		ensurePreload()
+	end
 	startLoop()
 end
 
@@ -309,6 +371,15 @@ if okSignal then
 	)
 end
 
+-- Store fire switch: unset or true = on, false = built-in sprites. Turning it on starts the preload if needed.
+table.insert(
+	connections,
+	workspace:GetAttributeChangedSignal(FxDefs.ATTR_STORE_FIRE):Connect(function()
+		ensurePreload()
+		refreshFire()
+	end)
+)
+
 -- Off by default: the module only watches the workspace attribute EldoriaFxUnderwater.
 local underwater = Underwater.start({
 	defs = FxDefs,
@@ -327,6 +398,10 @@ script.Destroying:Once(function()
 	if loopThread ~= nil then
 		pcall(task.cancel, loopThread)
 		loopThread = nil
+	end
+	if preloadThread ~= nil then
+		pcall(task.cancel, preloadThread)
+		preloadThread = nil
 	end
 	destroyAll()
 	if flickerConnection ~= nil then

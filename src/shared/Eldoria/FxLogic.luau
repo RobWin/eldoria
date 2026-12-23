@@ -211,6 +211,29 @@ function FxLogic.stepAlpha(alpha: number, target: number, dt: number, fadeIn: nu
 	return nextAlpha
 end
 
+-- Store fire preload: the PreloadAsync callback reports one status name per asset. "ok" only when EVERY expected
+-- id reported "Success"; a pcall error, a missing callback or any other status is "failed".
+function FxLogic.preloadResult(callOk: boolean, expected: { string }, statuses: { [string]: any }): string
+	if not callOk or #expected == 0 then
+		return "failed"
+	end
+	for _, id in ipairs(expected) do
+		if statuses[id] ~= "Success" then
+			return "failed"
+		end
+	end
+	return "ok"
+end
+
+-- Which fire look to build: "store" only when the preload is "ok" and the attribute is not false; pending,
+-- failed and an off switch use the built-in "fallback".
+function FxLogic.fireLook(preload: string, attribute: any): string
+	if attribute == false or preload ~= "ok" then
+		return "fallback"
+	end
+	return "store"
+end
+
 function FxLogic.lerp(from: number, to: number, alpha: number): number
 	return from + (to - from) * alpha
 end

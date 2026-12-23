@@ -58,7 +58,7 @@ with another name logs one warning and is ignored):
 
 | Prefix | Category | Effect |
 |---|---|---|
-| `FireAnchor_` | Fire | flames, embers, rising smoke, flickering PointLight |
+| `FireAnchor_` | Fire | store fire (8 emitters, see "Store fire" below) or the built-in fallback (flames, embers, smoke), flickering PointLight |
 | `SmokeAnchor_` | Smoke | rising smoke only |
 | `WaterfallAnchor_` | Waterfall | vertical sheet (3 beam layers), foam, mist and splash at the base |
 | `RiverAnchor_` | River | flat flowing sheet (2 beam layers) |
@@ -116,6 +116,25 @@ values only. Nothing in the client kit writes any Terrain property; apply them i
 - Reduced motion (`GuiService.ReducedMotionEnabled`, read under pcall): no flicker, particle rates x 0.4, flow speed
   x 0.35. A change rebuilds the active effects.
 - Measure with `fx-measure.luau` (average and worst frame time, counts of parts, emitters, lights, beams). See the evidence above.
+
+## Store fire (FireAnchor_*)
+
+- Look: eight emitters (smoke x2, flame ball, ground fire, fast fire, torch flame, embers, glow), worst case 80 emitters
+  at 10 active Large fires. The look and emitter settings come from Creator Store model `12136850996`; only the eight
+  texture ids and the settings are copied as data (`FxDefs.fire.*.layers`, `textures.store*`). The model itself is not used.
+- Size factor Small 0.5 / Medium 1 / Large 2 on sizes, speeds, acceleration, offsetY and volume; rates and lifetimes are equal.
+  The root part `Fx_<key>` holds the PointLight; one child part per distinct (volume, offsetY) holds the emitters.
+- Fallback: `FxDefs.fire.*.fallback` (flames, embers, smoke with built-in sprites). It is used while the preload is pending or
+  failed and when the switch is off. Lights, `maxDistance`, smoke anchors and lava are unchanged.
+- Switch: workspace attribute `EldoriaFxStoreFire` (unset = on, `false` = fallback). Changing it rebuilds active Fire effects.
+- Preload: once, non-blocking, started by the first Fire marker while the attribute is not false (started later when turned
+  on). `ContentProvider:PreloadAsync` with a per-asset callback does not raise on failed assets, so "ok" needs all eight ids
+  to report `Success`; anything else (7 of 8, no callback, pcall error) is "failed" and keeps the fallback. Rules in `FxLogic`.
+- Source: texture origin and licence are unverifiable and RELEASE-BLOCKING. Approved by the product owner on 2026-12-23 in chat.
+  Recorded in `assets/catalog/license-exceptions.json`, `assets/catalog/roblox-asset-ids.md`, `THIRD-PARTY-NOTICES.md`.
+  The JSON is declarative: no release gate reads it yet (only the guard test in `SurvivorCoreGuardCases`).
+- Cost limit: if 10 Large fires near the camera add more than 3 ms render GPU time (client `Stats.RenderGPUFrameTime`) over
+  none, lower the Fire `maxActive` to 6. Not measured yet.
 
 ## Underwater (OFF by default)
 

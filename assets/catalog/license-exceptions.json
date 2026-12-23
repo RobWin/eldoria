@@ -1,0 +1,77 @@
+{
+  "_note": "Declarative record of assets used under an unverified origin. No release gate reads it yet. Every entry is release-blocking.",
+  "assets": {
+    "11414939890": {
+      "owner": "RobWin",
+      "uploader": "science6uru",
+      "use": "FxDefs store fire layer smokeThick (Creator Store model 12136850996)",
+      "rationale": "slimmed store fire chosen for look; texture origin unverifiable",
+      "approval": "product owner, 2026-12-23, given in chat",
+      "expiry": "before any public release",
+      "releaseBlocking": true
+    },
+    "11414936089": {
+      "owner": "RobWin",
+      "uploader": "science6uru",
+      "use": "FxDefs store fire layer smokeFaint (Creator Store model 12136850996)",
+      "rationale": "slimmed store fire chosen for look; texture origin unverifiable",
+      "approval": "product owner, 2026-12-23, given in chat",
+      "expiry": "before any public release",
+      "releaseBlocking": true
+    },
+    "11489199156": {
+      "owner": "RobWin",
+      "uploader": "science6uru",
+      "use": "FxDefs store fire layer flameBall (Creator Store model 12136850996)",
+      "rationale": "slimmed store fire chosen for look; texture origin unverifiable",
+      "approval": "product owner, 2026-12-23, given in chat",
+      "expiry": "before any public release",
+      "releaseBlocking": true
+    },
+    "11490546802": {
+      "owner": "RobWin",
+      "uploader": "science6uru",
+      "use": "FxDefs store fire layer groundFire (Creator Store model 12136850996)",
+      "rationale": "slimmed store fire chosen for look; texture origin unverifiable",
+      "approval": "product owner, 2026-12-23, given in chat",
+      "expiry": "before any public release",
+      "releaseBlocking": true
+    },
+    "14025376080": {
+      "owner": "RobWin",
+      "uploader": "science6uru",
+      "use": "FxDefs store fire layer fastFire (Creator Store model 12136850996)",
+      "rationale": "slimmed store fire chosen for look; texture origin unverifiable",
+      "approval": "product owner, 2026-12-23, given in chat",
+      "expiry": "before any public release",
+      "releaseBlocking": true
+    },
+    "14202464705": {
+      "owner": "RobWin",
+      "uploader": "science6uru",
+      "use": "FxDefs store fire layer torchFlame (Creator Store model 12136850996)",
+      "rationale": "slimmed store fire chosen for look; texture origin unverifiable",
+      "approval": "product owner, 2026-12-23, given in chat",
+      "expiry": "before any public release",
+      "releaseBlocking": true
+    },
+    "18856103258": {
+      "owner": "RobWin",
+      "uploader": "o_oYouSussy",
+      "use": "FxDefs store fire layer embers (Creator Store model 12136850996)",
+      "rationale": "slimmed store fire chosen for look; texture origin unverifiable",
+      "approval": "product owner, 2026-12-23, given in chat",
+      "expiry": "before any public release",
+      "releaseBlocking": true
+    },
+    "251657030": {
+      "owner": "RobWin",
+      "uploader": "SnipzTheAmazing",
+      "use": "FxDefs store fire layer glow (Creator Store model 12136850996)",
+      "rationale": "slimmed store fire chosen for look; texture origin unverifiable",
+      "approval": "product owner, 2026-12-23, given in chat",
+      "expiry": "before any public release",
+      "releaseBlocking": true
+    }
+  }
+}
