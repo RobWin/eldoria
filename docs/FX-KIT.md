@@ -1,7 +1,7 @@
 # FX kit: fire, smoke, water, lava and underwater (client presentation)
 
-Status: built, Lune-tested and tried in a disposable Studio place. Not tried in a realm place, with streaming,
-with reduced motion or on real burnt models.
+Status: built, Lune-tested and tried in a disposable Studio place. Not tried in a realm place, with streaming
+or with reduced motion. The store fire was measured on four rebuilt burnt house meshes (EditableMeshes in a disposable place; not uploaded or imported), not on real imported burnt models.
 
 Evidence (2026-12-23, playtest of `fx-demo-scene` in a disposable local place, not a realm):
 [fire and smoke](evidence/fx-kit/fire-smoke.jpg), [waterfall](evidence/fx-kit/waterfall.jpg),
@@ -134,7 +134,7 @@ values only. Nothing in the client kit writes any Terrain property; apply them i
   unparented ParticleEmitter per texture id, preloads those and destroys them afterwards; ids are matched by their numeric
   part. Texture loading was checked only in one local test place and account. Texture 14025376080 (fast fire) is not
   approved for the requester and was removed.
-- Source: texture origin and licence are unverifiable and RELEASE-BLOCKING. Approved by the product owner on 2026-12-23 in chat.
+- Source: texture origin and licence are unverifiable and RELEASE-BLOCKING. Product owner approved building it in only; not rights clearance, merge or release (2026-12-23, chat).
   Recorded in `assets/catalog/license-exceptions.json`, `assets/catalog/roblox-asset-ids.md`, `THIRD-PARTY-NOTICES.md`.
   The JSON is declarative: no release gate reads it yet (only the guard test in `SurvivorCoreGuardCases`).
 - Cost limit: if 10 Large fires near the camera add more than 3 ms render GPU time (client `Stats.RenderGPUFrameTime`) over
@@ -201,8 +201,8 @@ damages, pushes or blocks anyone and the server does not read it. Place visual l
 - `fx-measure.luau`: client snippet, frame time and instance counts.
 - `tools/gen/fx_textures.py`: `py -I tools/gen/fx_textures.py` writes tileable `water_streaks.png`, `foam.png` and
   `lava_flow.png` into `assets/textures/fx/` (own work). Water and lava are used (ids in `FxDefs.textures` and
-  `assets/catalog/roblox-asset-ids.md`); the other effects use the built-in `rbxasset://textures/particles/` sprites
-  (`fire_main.dds`, `smoke_main.dds`, `sparkles_main.dds`). Sound ids in `FxDefs.sounds` are empty: only the hook
+  `assets/catalog/roblox-asset-ids.md`); fire uses the store textures (see "Store fire"); the remaining effects use the built-in `rbxasset://textures/particles/` sprites
+  (`fire_main.dds`, `smoke_main.dds`, `sparkles_main.dds`) and the fire fallback. Sound ids in `FxDefs.sounds` are empty: only the hook
   exists, no audio is created.
 
 ## Tests and evidence
@@ -220,7 +220,7 @@ edges (river and lava surface limit 260 studs), so split it into several markers
 ## Not yet done
 
 - Not checked: the direction of `TextureSpeed`, motion in general (stills only), uncapped frame cost, streaming,
-  reduced motion, a real Studio anchor placement. Water and lava use own uploaded textures; the other effects use built-in sprites.
+  reduced motion, a real Studio anchor placement. Water and lava use own uploaded textures; fire uses the store textures; the other effects and the fire fallback use built-in sprites.
 - Caustics and light shafts underwater; heat haze above lava; lava crust cracks; a calm pond variant; spline rivers
   (rivers are straight ribbons per marker); shore and wall proxies; real audio muffling (AudioPlayer/AudioFader);
   own sounds; realm Terrain water colours (values only documented); eye-height screenshots in a

@@ -104,7 +104,6 @@ FxDefs.textures = {
 	storeEmbers = "rbxassetid://18856103258",
 	storeGlow = "rbxassetid://251657030",
 } :: { [string]: string }
--- Sound hook: empty ids mean no sound is created.
 FxDefs.storeTextureKeys = table.freeze({
 	"storeSmokeThick",
 	"storeSmokeFaint",
@@ -114,6 +113,7 @@ FxDefs.storeTextureKeys = table.freeze({
 	"storeEmbers",
 	"storeGlow",
 })
+-- Sound hook: empty ids mean no sound is created.
 FxDefs.sounds = { fire = "", waterfall = "", river = "", lava = "", underwater = "" } :: { [string]: string }
 
 -- Reduced motion (GuiService.ReducedMotionEnabled): no flicker, fewer particles, slower flow.

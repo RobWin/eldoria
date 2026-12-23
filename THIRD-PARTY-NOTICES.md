@@ -36,7 +36,7 @@ owner's approval as `rbxassetid://130784236609312` (water streaks) and
 Seven texture ids (`11414939890`, `11414936089`, `11489199156`, `11490546802`, `14202464705`,
 `18856103258`, `251657030`) and emitter settings are taken from Creator Store model `12136850996` (uploaders science6uru,
 o_oYouSussy, SnipzTheAmazing), referenced by id only; no file is in this repository. Origin and licence are unverifiable.
-Approved by the product owner on 2026-12-23 in chat; must be resolved before any public release
+Product owner approved building it in only (2026-12-23, chat); not rights clearance, merge or release. Must be resolved before any public release
 (`assets/catalog/license-exceptions.json`, `assets/catalog/roblox-asset-ids.md`).
 
 ## Audio
