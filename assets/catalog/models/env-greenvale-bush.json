@@ -4,5 +4,10 @@
   "category": "vegetation",
   "realms": [],
   "tags": [],
-  "ids": []
+  "ids": [],
+  "notes": "source textured 2026-12-22 (red berries on the trim sheet); not uploaded. Front, side, rear and three-quarter renders reviewed 2026-12-23 by Claude (kit session).",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 30
+  }
 }
