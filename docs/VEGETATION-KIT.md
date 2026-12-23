@@ -49,3 +49,20 @@ Every `env-veg-*` spec carries a `collision` block (`export`, `proxies`, `note`)
 | Saplings, shrubs, bushes, flowers, grasses, ferns, reeds, mushrooms, lily pads, moss, litter, snow piles, thorn and crystal props | none | no proxy; set `CanCollide = false`, `CanQuery = false` and `CanTouch = false` on import (decoration) |
 
 The kit has no boulders, fallen logs or stumps. Those pieces belong to the realm sets of the other sessions (`env-greenvale-*`, `env-ashlands-*`); their rule is: rocks and boulders get a Hull proxy, logs and stumps a Box or Hull proxy, and a spec without `collision.export` for such a piece is a defect. Giant mushrooms and bone thorns are visual only by choice; add a blocker part by hand where a barrier is needed.
+
+## Building growth set (`env-veg-bldg-*`, 17 pieces)
+
+Vegetation that makes houses, castles and ruins sit in the landscape instead of on it. Generator `tools/gen/veg_bldg.py`, metadata `tools/gen/veg_bldg_meta.py`.
+Wall pieces lie in the wall plane y = 0 and grow toward -Y (place with the wall's yaw, never mirror); strips run along +X and are 4.5 m (16 studs) long so they can be tiled with about 0.3 m overlap.
+
+| Piece | Use |
+|---|---|
+| ivy-wall-a, ivy-wall-b (tall 8 m), rose-wall, vine-curtain | climbers and hanging vines on house, tower and castle walls |
+| moss-strip-a, moss-strip-b (creeps 1.3 m up), grass-fringe, wall-weeds | foundations and wall feet |
+| shrub-row | three foundation shrubs against a wall |
+| roof-moss-a, roof-moss-b | patches on old roofs (tilt to the pitch) |
+| starvine-wall-large, moss-strip-elf | elf realm (lumen sheet) |
+| frost-creeper-wall, frost-moss-strip | dwarf realm (frost sheet) |
+| ash-creeper-wall, ash-weeds-strip | orc realm (ash sheet) |
+
+Support audit: 0 floating parts. Status: built; not uploaded, not placed.
