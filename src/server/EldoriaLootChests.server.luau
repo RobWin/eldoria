@@ -19,6 +19,7 @@ local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
 local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
 local WeaponLoot = require(script.Parent.WeaponLoot)
+local ArmorLoot = require(script.Parent.ArmorLoot)
 local ChestPlacement = require(ReplicatedStorage.Eldoria.ChestPlacement)
 local GroundProbe = require(script.Parent.GroundProbe)
 local RealmLayout = require(script.Parent.RealmLayout)
@@ -40,6 +41,8 @@ local CHEST_COOLDOWN = 180
 
 -- Not an item id: the one table entry that WeaponLoot.rollChestWeapon resolves to a weapon.
 local WEAPON_GROUP = "@weapon"
+-- Likewise for ArmorLoot.rollChest.
+local ARMOR_GROUP = "@armor"
 
 -- Weighted loot table: {itemId, min, max, weight}
 local LOOT_TABLE = {
@@ -53,7 +56,8 @@ local LOOT_TABLE = {
 	{ "Moonpetal", 1, 2, 8 },
 	{ "Glowcap", 1, 2, 8 },
 	{ "MoonSalve", 1, 1, 4 },
-	{ WEAPON_GROUP, 1, 1, 4 }, -- placeholder weight (4 of 134)
+	{ WEAPON_GROUP, 1, 1, 4 }, -- placeholder weight (4 of 142)
+	{ ARMOR_GROUP, 1, 1, 8 }, -- placeholder weight (8 of 142)
 }
 
 -- People whose weapons the chests of this realm favour; nil outside the four realms. Fixed for the server.
@@ -75,6 +79,12 @@ local function rollLoot()
 					break -- empty pool: fall back to the first entry below
 				end
 				return weaponId, 1
+			elseif entry[1] == ARMOR_GROUP then
+				local armorId = ArmorLoot.rollChest(math.random())
+				if armorId == nil then
+					break
+				end
+				return armorId, 1
 			end
 			return entry[1], math.random(entry[2], entry[3])
 		end

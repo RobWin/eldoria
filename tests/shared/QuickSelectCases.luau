@@ -24,6 +24,29 @@ end
 
 local cases: { Case } = {
 	{
+		name = "quickselect equip: pinned slot, free slot, full bar, already selected, not owned",
+		run = function(qs)
+			local s = qs.new(2)
+			s = ok(qs, s, { kind = "Equip", itemId = "sword1" })
+			assert(s.slots[1] == "sword1" and s.selected == 1, "free slot")
+			s = ok(qs, s, { kind = "Equip", itemId = "sword2" })
+			assert(s.slots[2] == "sword2" and s.selected == 2, "next free slot")
+			s = ok(qs, s, { kind = "Equip", itemId = "sword1" })
+			assert(s.selected == 1 and s.slots[1] == "sword1", "pinned: select it")
+			local same = ok(qs, s, { kind = "Equip", itemId = "sword1" })
+			assert(same == s, "already selected: unchanged, never holstered")
+			local replaced = ok(qs, s, { kind = "Equip", itemId = "potion1" })
+			assert(replaced.slots[1] == "potion1" and replaced.selected == 1, "full: replace the selected")
+			assert(qs.selectedItem(replaced) ~= qs.selectedItem(s), "same slot, new item")
+			local idle = qs.clearSelection(s)
+			local last = ok(qs, idle, { kind = "Equip", itemId = "potion1" })
+			assert(last.slots[2] == "potion1" and last.selected == 2, "full, nothing selected: last slot")
+			rejected(qs, s, { kind = "Equip", itemId = "stolen" }, "not-owned")
+			rejected(qs, s, { kind = "Equip", itemId = string.rep("x", 65) }, "not-owned")
+			rejected(qs, s, { kind = "Equip", itemId = 5 }, "not-owned")
+		end,
+	},
+	{
 		name = "quickselect assign validates slot and ownership",
 		run = function(qs)
 			local s = qs.new(3)

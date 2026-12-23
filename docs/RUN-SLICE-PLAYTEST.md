@@ -106,6 +106,15 @@ In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, 
 | 18 | Take a looted weapon into a run and die. | It is lost; the chest content from before the departure is unchanged. |
 | 19 | Drop a weapon in the hub and take it again. Then go through the gate and find a new one of the same kind in a chest in the realm (the hub has no loot chests). | The retaken one has its old values; the new find has its own. |
 
+### Equipment and values
+
+| # | Step | Expected |
+|---|------|----------|
+| E1 | Choose each race, open the inventory, wear nothing. | Shirt, shorts, bare lower legs and feet (the Orc shows its war kilt instead of shirt and shorts); hair and race features stay; no armor, boots, helmet, pauldrons, cloak or belt. The race preview looks the same. |
+| E2 | Loot chests and humanoid enemies, then equip an armor piece, a shield, a ring and an amulet; take each off again. | It shows on the figure (ring and amulet barely) and disappears again; the hair returns after the helmet. |
+| E3 | Select a weapon stack; press "Equip" (also right-click and double-click). | It is in the hand, also with a full hotbar; a two-handed weapon with a shield is refused. |
+| E4 | Watch the footer while selecting and deselecting armor and weapons. | Attack and Defense change preview in green or red; no overlap at 1280x720. |
+
 ### Healing items
 
 Health does not refill by itself in a realm or in the sandbox (the scratch place above); in the hub it still does. Key `G` uses the best fitting healing item: the largest that does not overheal, else the smallest one held. The hint "[G] Heal" stands right of the health bar and counts the cooldown down. To use a particular item, open the inventory grid (`E`) and right-click it, or select it and press "Use" (the same works for food and water).

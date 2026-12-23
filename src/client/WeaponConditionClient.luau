@@ -1,6 +1,6 @@
 --[[
-	Receives the owner's weapon condition (rarity and durability per itemId) and keeps the newest one. No UI: issue #93
-	reads it with get(itemId). Requiring the module does nothing; EldoriaClient calls start().
+	Receives the owner's weapon condition (rarity, durability and damage per itemId) and keeps the newest one. No own
+	UI: readers use get(itemId) and onChanged(fn) (the stats view; more for issue #93). Requiring the module does nothing; EldoriaClient calls start().
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +12,7 @@ local WeaponConditionClient = {}
 
 local started = false
 local state = nil
+local listeners = {} -- [connection] = callback
 
 -- Connects once; further calls do nothing. Never yields. After a missing remote it may be called again.
 function WeaponConditionClient.start()
@@ -30,7 +31,11 @@ function WeaponConditionClient.start()
 			remote.OnClientEvent:Connect(function(raw)
 				local message, reason = Protocol.validate(raw)
 				if message then
-					state.apply(message)
+					if state.apply(message) then
+						for _, callback in pairs(listeners) do
+							pcall(callback)
+						end
+					end
 				else
 					warn("[Eldoria] weapon condition ignored: " .. tostring(reason))
 				end
@@ -43,7 +48,17 @@ function WeaponConditionClient.start()
 	end)
 end
 
--- Copies of the best-first entries { rarity, durability, maxDurability, broken } of itemId; empty when unknown.
+-- Calls callback after every newer message. Returns a connection with Disconnect().
+function WeaponConditionClient.onChanged(callback)
+	local connection = {}
+	function connection.Disconnect()
+		listeners[connection] = nil
+	end
+	listeners[connection] = callback
+	return connection
+end
+
+-- Copies of the best-first entries { rarity, durability, maxDurability, broken, damage } of itemId; empty when unknown.
 function WeaponConditionClient.get(itemId)
 	return if state then state.get(itemId) else {}
 end

@@ -26,6 +26,7 @@ local Remotes = ReplicatedStorage.Eldoria.Remotes
 local TelemetryHub = require(script.Parent.TelemetryHub)
 local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
 local WeaponLoot = require(script.Parent.WeaponLoot)
+local ArmorLoot = require(script.Parent.ArmorLoot)
 local EnemyWeapons = require(script.Parent.EnemyWeapons)
 local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
 local RangedWeaponParts = require(ReplicatedStorage.Eldoria.RangedWeaponParts)
@@ -48,6 +49,16 @@ do
 	if #problems > 0 then
 		warn("[Eldoria] weapon drops disabled: " .. table.concat(problems, "; "))
 		weaponDropRows = {}
+	end
+end
+
+-- Armor drops are disabled (reported) instead of granting invalid content.
+local armorDropsOk = true
+do
+	local problems = ArmorLoot.validate(ItemData.Items)
+	if #problems > 0 then
+		warn("[Eldoria] armor drops disabled: " .. table.concat(problems, "; "))
+		armorDropsOk = false
 	end
 end
 
@@ -1323,6 +1334,10 @@ local function makeEnemy(config, position)
 					weaponRealmPeople,
 					uPeople
 				)
+				-- No weapon: a separate armor roll with its own random numbers (not the boss uChance).
+				if weaponId == nil and armorDropsOk then
+					weaponId = ArmorLoot.rollEnemyDrop(config.Template, math.random(), math.random())
+				end
 				if weaponId == nil then
 					return
 				end

@@ -1,15 +1,21 @@
 --!strict
 --[[
-	Weapon condition message (server -> owning client only, RemoteEvent "WeaponCondition"): rarity and durability of the
-	held weapon records per itemId. Pure; the only require is the rarity list of UiTheme. docs/WEAPON-ITEMS.md
-	"Weapon condition". Both directions work on a whitelist: uid, serial, roll and damage never enter a message.
+	Weapon condition message (server -> owning client only, RemoteEvent "WeaponCondition"): rarity, durability and
+	effective damage of the held weapon records per itemId. Pure; the only require is the rarity list of UiTheme. docs/WEAPON-ITEMS.md
+	"Weapon condition". Both directions work on a whitelist: uid, serial and roll never enter a message.
 
 	The lists are per itemId and best-first. Entry i is NOT inventory stack i.
 ]]
 
 local UiTheme = require(script.Parent.UiTheme)
 
-export type Entry = { rarity: string, durability: number, maxDurability: number, broken: boolean }
+export type Entry = {
+	rarity: string,
+	durability: number,
+	maxDurability: number,
+	broken: boolean,
+	damage: number, -- server-computed (rarity and wear applied), integer
+}
 export type Items = { [string]: { Entry } }
 export type Message = { t: string, rev: number, items: Items }
 
@@ -22,7 +28,7 @@ WeaponConditionProtocol.MAX_DURABILITY = 1000000000
 WeaponConditionProtocol.MAX_REV = 9007199254740991
 
 local MAX_ENTRIES = WeaponConditionProtocol.MAX_ENTRIES
-local ENTRY_FIELDS = { rarity = true, durability = true, maxDurability = true, broken = true }
+local ENTRY_FIELDS = { rarity = true, durability = true, maxDurability = true, broken = true, damage = true }
 local MESSAGE_FIELDS = { t = true, rev = true, items = true }
 
 -- Rolled weapons are Common..Epic; Legendary (named definitions only) is not part of this message.
@@ -51,7 +57,7 @@ local function onlyFields(value: any, allowed: { [string]: boolean }): boolean
 	return true
 end
 
--- A plain copy of the four public fields, or nil when one of them is not allowed.
+-- A plain copy of the five public fields, or nil when one of them is not allowed.
 local function copyEntry(raw: any): Entry?
 	if
 		type(raw) ~= "table"
@@ -60,6 +66,8 @@ local function copyEntry(raw: any): Entry?
 		or not inRange(raw.maxDurability, 0, WeaponConditionProtocol.MAX_DURABILITY)
 		or not inRange(raw.durability, 0, raw.maxDurability)
 		or type(raw.broken) ~= "boolean"
+		or not inRange(raw.damage, 0, WeaponConditionProtocol.MAX_DURABILITY)
+		or raw.damage % 1 ~= 0
 	then
 		return nil
 	end
@@ -68,6 +76,7 @@ local function copyEntry(raw: any): Entry?
 		durability = raw.durability,
 		maxDurability = raw.maxDurability,
 		broken = raw.broken,
+		damage = raw.damage,
 	}
 end
 
@@ -181,6 +190,7 @@ function WeaponConditionProtocol.samePayload(a: Message, b: Message): boolean
 				or entry.durability ~= twin.durability
 				or entry.maxDurability ~= twin.maxDurability
 				or entry.broken ~= twin.broken
+				or entry.damage ~= twin.damage
 			then
 				return false
 			end

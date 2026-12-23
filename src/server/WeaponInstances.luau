@@ -674,8 +674,8 @@ function WeaponInstances.new(deps: any): (any, { string })
 		end
 
 		--[[
-			Rarity and condition of the HELD records per itemId, best-first (the bestFor order, equals by lower serial).
-			Copied plain values: no uid, serial, roll or damage. A list may be shorter than the number of owned units
+			Rarity, condition and effective damage (api.resolve) of the HELD records per itemId, best-first (the bestFor order, equals by lower serial).
+			Copied plain values: no uid, serial or roll. A list may be shorter than the number of owned units
 			(cap), and entry i is not inventory stack i.
 		]]
 		function store.conditionsFor(player: any): { [string]: { any } }
@@ -692,11 +692,13 @@ function WeaponInstances.new(deps: any): (any, { string })
 					end)
 					local list = {}
 					for _, record in ipairs(records) do
+						local resolved = api.resolve(record, getDef(record.itemId))
 						table.insert(list, {
 							rarity = record.rarity,
 							durability = record.condition.durability,
 							maxDurability = record.condition.maxDurability,
 							broken = isBroken(record),
+							damage = if resolved then resolved.damage else 0,
 						})
 					end
 					out[itemId] = list

@@ -2397,6 +2397,44 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "worn: ring and amulet worn plus a spare of each round trip; no unit gained or lost",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.slots = { ring1 = "CopperRing", neck = "WardAmulet" }
+			hub.inv.CopperRing = 1
+			hub.inv.WardAmulet = 1
+			local function owned(server: any, id: string): number
+				local n = server.inv[id] or 0
+				for _, worn in pairs(server.slots) do
+					if worn == id then
+						n += 1
+					end
+				end
+				return n
+			end
+			local realm, traveller = go(ctx, w, hub, player)
+			for _, id in { "CopperRing", "WardAmulet" } do
+				eq(owned(realm, id), 2, "realm: " .. id)
+			end
+			assert(
+				realm.slots.ring1 == "CopperRing" and realm.slots.neck == "WardAmulet",
+				"worn in the realm"
+			)
+			local run = expeditionRun(ctx, w, realm, traveller)
+			assert(run.controller:start(traveller).ok, "start")
+			w.advance(2)
+			assert(run.controller:requestExtract(traveller).ok, "extract")
+			w.advance(20)
+			local hub2, back = home(ctx, w, realm, traveller)
+			assert(hub2.slots.ring1 == "CopperRing" and hub2.slots.neck == "WardAmulet", "worn at home")
+			for _, id in { "CopperRing", "WardAmulet" } do
+				eq(owned(hub2, id), 2, "home: " .. id)
+				eq(hub2.inv[id], 1, "spare in the grid: " .. id)
+			end
+			eq(#hub2.session.view(back).stash, 1, "only the wood is in the chest")
+		end,
+	},
+	{
 		name = "worn: an equal item in the chest stays there on every arrival",
 		run = function(ctx)
 			local w, hub, player = hubWithWood(ctx)
