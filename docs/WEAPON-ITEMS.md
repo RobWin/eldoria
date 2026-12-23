@@ -14,17 +14,21 @@ Status: implemented as code and Lune tests; **nothing verified in Studio**. All 
 
 ## Instances (session only)
 
-`src/server/WeaponInstances.luau` (pure, `ItemRules` and the rows injected) gives every owned unit of the 52 `WeaponDefs` items a server-side record `{ uid, itemId, rarity, damageRoll, condition, rev, schemaVersion }`. Legacy tools (IronSword, OldSword, WoodenSword, StoneAxe, pickaxe, staff) and the bow have none. Saves are off: records are lost when the server ends.
+`src/server/WeaponInstances.luau` (pure, `ItemRules` and the rows injected) keeps a server-side record `{ uid, itemId, rarity, damageRoll, condition, rev, schemaVersion }` for every owned unit of the 52 `WeaponDefs` items. Legacy tools (IronSword, OldSword, WoodenSword, StoneAxe, pickaxe, staff) and the bow have none. Saves are off: "forever" means the session, including every place change.
 
 - **Rarity:** ordinary weights Common 60, Uncommon 25, Rare 11, Epic 3.5, Legendary 0. The table is checked at start; a bad one disables the whole layer (warning, definition damage) and never reaches `ItemRules.rollRarity`. If the roller still returned Legendary: one reroll, then Epic.
 - **Damage:** `damageRoll` is an integer in [round(0.85 D), round(1.15 D)], D = `ItemData.Damage`. This is an interim range for the fixed 0.6 s cooldown; the row fields `damageMin/Max` are still not used. Effective damage = `max(1, round(scaledStat(damageRoll, rarity) * effectiveStatMult(condition)))`.
-- **Determinism rule:** a record depends only on (salt, UserId, itemId, k), and the pool of an item is exactly k = 1..owned count. When the count drops the highest k goes first; when it rises again the same record returns. Drop and retake, death, respawn, rejoining and a move between hub and realm therefore cannot reroll. k counts units held, not physical pieces: holding another number of one item can change its best roll. The salt is a fixed server-only constant (`WeaponInstances.SALT`, readable in the source, acceptable while nothing is saved or traded) and is not in the uid (`wi-<UserId>-<itemId>-<k>`), a log or an attribute.
-- **Best record:** the held weapon uses the best owned record of its itemId (rarity, then `damageRoll`, then lower k), because only one Tool per itemId is materialised.
-- **Cap:** 64 records per player, ranked by itemId and k, independent of the pickup order. Units beyond it have no record and use the definition damage.
+- **Records, not derivation:** a record is rolled once, from a random server salt and a running number per player (uid `wi-<UserId>-<itemId>-<n>`; the salt never leaves the server). Per player the store keeps three places: **held** (the inventory), **stash** (settlement chest, extraction stash, travelling stash) and **loose** (left the inventory in this place: dropped, died; at most 64, oldest out first). When fewer units are held the worst records go to loose (broken first, then lowest rarity and roll); when more are held they come back from loose, newest first, so drop and retake cannot reroll and wear stays.
+- **New finds:** chests, pickups, enemy loot, crafting and quest rewards roll a new record (`Port.newFind`), even while a dropped one lies in loose. Bag pickups, rollbacks and refunds take from loose first. A weapon picked up by another player rolls anew for them.
+- **Stash and travel:** depositing, extracting and the departure packing move records into the stash (`Port.stashRemove`); taking out of the chest or the arrival delivery brings the newest ones back (`Port.stashGrant`). Between places they travel as rarity, damage roll and durability (ADR 0024).
+- **Wear:** each landed melee hit wears the record that swung by `ItemRules.WEAR.hit`. Broken (durability 0) halves the damage; the weapon is never destroyed and there is no repair yet. The owner is told once at 25 % and once when it breaks. Harvest tools and legacy tools do not wear.
+- **Best record:** the held weapon uses the best owned record of its itemId (unbroken first, then rarity, `damageRoll`, earlier roll), because only one Tool per itemId is materialised.
+- **Notice:** a new weapon and one coming out of the stash is named with rarity, damage and durability ("Rare Dagger, damage 21, 78/102"); there is no other display yet.
+- **Cap:** 64 records per player (held plus stash) for new rolls; it never removes a record. Units beyond it use the definition damage. Records arriving from another place may reach 128.
 - **Combat:** the server installs the resolver through `SurvivorCorePort.setWeaponResolver` into `Combat.setWeaponResolver`. Only melee damage changes; range and cooldown do not. A missing, throwing or out-of-range result (outside 1..10000) keeps the definition damage.
 - **Tool attribute `Rarity`:** display only, set when the Tool is made; it is not refreshed if a better unit is picked up while the Tool exists. The resolver never reads it.
 
-Limits: which physical unit leaves is not tracked, so dropping "the bad one" always drops the highest k. Two pickups at the same k share one roll in a session, and another player who picks up a dropped weapon gets a roll of their own. No persistence, wear events, repair, affixes, Rare+ names or visual states. The broken multiplier (x0.5) exists but nothing wears weapons yet; the determinism rule recreates records fresh, so wear needs the instance carrier (slice 2a) first. The generator is a game roll, not cryptography.
+Limits: which physical unit leaves is not tracked, so dropping "the bad one" always drops the worst record. Records do not follow a ground bag to another player: who picks it up gets a fresh roll, and the old records stay with the previous owner's loose list. No persistence, repair, affixes, Rare+ names or visual states. The generator is a game roll, not cryptography.
 
 ### Tooltip payload (contract for issue #93)
 
@@ -47,6 +51,26 @@ Approved Studio template > code mesh (`CodeWeaponMeshes` + `WeaponDefs.codeMeshE
 
 Per-item grip roll: `WeaponGrips.byItem` has one entry, `AxeOrcCleaver = { gripRollDeg = 180 }`, because the cleaver model has its edge on +Y while the hatchet edge is on -Y (the forward edge) and needs none. Animation aliases: `MeleeAnimations.itemAnimationType` (empty). Four models (hatchet, cleaver, war axe, bearded axe) have a grip off the mesh centre line: `gripPosY` (hatchet +0.174, cleaver -0.173 studs) goes through `codeMeshEntry` into `Tool.Grip`; it does not affect prototypes. All grip offsets and the edge direction are predictions from the model specs.
 
+## Enemy weapons (T8)
+
+Humanoid enemies built by `CreatureFactory` hold the visual of a weapon item instead of the built-in part weapon, in every place that spawns them. `src/server/EnemyWeapons.luau` (pure) holds the mapping; `attachEnemyWeapon` in `EldoriaServer` builds and welds the parts.
+
+| Enemy | Weapon item | Hands |
+| --- | --- | --- |
+| Goblin | DaggerGoblin | 1 |
+| Kobold | HammerGoblinClubhammer | 1 |
+| Bandit | DaggerBandit or SpearBandit, fixed by the rounded spawn position | 1 |
+| Skeleton | SwordUndeadGrave | 1 |
+| Bandit Captain (boss) | HammerBanditMace | 1 |
+| Goblin Warlord (boss) | SpearGoblin | 1 |
+| Grave Knight (boss) | HammerUndeadGravemaul | 2, the shield is removed |
+
+- The visual follows the player precedence (approved template, code mesh, prototype) and the same grip data. The weapon items in this table have an uploaded `meshId` (2026-12-23), so the server is meant to use their code mesh (loading these ids is UNVERIFIED); other rows show prototype parts, and after an upload the code mesh is used without a further change. Colour, grip, scale in hand and edge direction of the uploaded meshes are UNVERIFIED in Studio (only the mesh sizes were read there). An enemy that spawns before the mesh preload has finished keeps the prototype until it dies.
+- The parts sit in the folder `HeldWeapon` of the enemy model and are welded to its `Body`, so they follow the body animation and disappear with the model. They are massless and take no part in collision, touch or queries. There is no Tool and no item attribute, so nothing can be picked up.
+- An unknown enemy or boss name, a missing row or a failed build keeps the built-in part weapon. Approved creature templates are not changed.
+- **Look only:** enemy damage, reach, attack timing and animation are unchanged, and no weapon stats apply to enemies. Drops are unchanged too: the dropped weapon is rolled separately and may differ from the held one.
+- **Not verified in Studio:** the grip alignment in the hanging fist, the look during the lunge, the sizes (the prototype sword is 5.1 studs long, the spears 4.8) and clearance to the ground and body.
+
 ## How to add the asset id after the upload
 
 1. Upload the **vertex-colour FBX** (`<id>.fbx`), not the `-textured.fbx`: the code-mesh path sets no `SurfaceAppearance`, so a textured-only mesh would look uncoloured. For the textured FBX use an Approved Studio template instead. Uploads are permanent and need the owner's own import.
@@ -62,7 +86,7 @@ Per-item grip roll: `WeaponGrips.byItem` has one entry, `AxeOrcCleaver = { gripR
 | --- | --- | --- | --- |
 | `eldoria-weapon-hatchet-v3` (`feat/weapon-export`) | H08 | AxeHumanHatchet | not uploaded |
 | `eldoria-weapon-cleaver-v3` (`feat/weapon-export`) | O08 (id not in the spec) | AxeOrcCleaver | not uploaded |
-| `eldoria-weapon-dagger-bandit-v1` (`claude/model-dagger-8f252a`) | B11 | DaggerBandit | not uploaded |
+| `eldoria-weapon-dagger-bandit-v1` (`claude/model-dagger-8f252a`) | B11 | DaggerBandit | uploaded: code mesh `rbxassetid://113444349209013` (`WeaponDefs.luau`) |
 | `eldoria-weapon-dagger-bandit-boot-v1` (`claude/model-dagger-8f252a`) | B05 | DaggerBanditBoot | not uploaded |
 | `eldoria-weapon-dagger-bandit-short-v1` (`claude/model-dagger-8f252a`) | B12 | DaggerBanditShort | not uploaded |
 | `eldoria-weapon-dagger-bandit-stiletto-v1` (`claude/model-dagger-8f252a`) | B04 | DaggerBanditStiletto | not uploaded |
@@ -72,7 +96,7 @@ Per-item grip roll: `WeaponGrips.byItem` has one entry, `AxeOrcCleaver = { gripR
 | `eldoria-weapon-dagger-elf-v1` (`claude/model-dagger-8f252a`) | E05 | DaggerElf | not uploaded |
 | `eldoria-weapon-dagger-elf-stiletto-v1` (`claude/model-dagger-8f252a`) | E07 | DaggerElfStiletto | not uploaded |
 | `eldoria-weapon-dagger-elf-thorn-v1` (`claude/model-dagger-8f252a`) | E06 | DaggerElfThorn | not uploaded |
-| `eldoria-weapon-dagger-goblin-v1` (`claude/model-dagger-8f252a`) | G05 | DaggerGoblin | not uploaded |
+| `eldoria-weapon-dagger-goblin-v1` (`claude/model-dagger-8f252a`) | G05 | DaggerGoblin | uploaded: code mesh `rbxassetid://96535246178157` (`WeaponDefs.luau`) |
 | `eldoria-weapon-dagger-goblin-hook-v1` (`claude/model-dagger-8f252a`) | G04 | DaggerGoblinHook | not uploaded |
 | `eldoria-weapon-dagger-goblin-shiv-v1` (`claude/model-dagger-8f252a`) | G03 | DaggerGoblinShiv | not uploaded |
 | `eldoria-weapon-dagger-human-v1` (`claude/model-dagger-8f252a`) | H16 | DaggerHuman | not uploaded |
@@ -84,18 +108,18 @@ Per-item grip roll: `WeaponGrips.byItem` has one entry, `AxeOrcCleaver = { gripR
 | `eldoria-weapon-dagger-orc-bone-v1` (`claude/model-dagger-8f252a`) | O05 | DaggerOrcBone | not uploaded |
 | `eldoria-weapon-dagger-tusk-v1` (`claude/model-dagger-8f252a`) | O07 | DaggerTusk | not uploaded |
 | `eldoria-weapon-dagger-undead-v1` (`claude/model-dagger-8f252a`) | U04 | DaggerUndead | not uploaded |
-| `eldoria-weapon-hammer-bandit-mace-v1` (`claude/model-hammer-a63811`) | B08 | HammerBanditMace | not uploaded |
+| `eldoria-weapon-hammer-bandit-mace-v1` (`claude/model-hammer-a63811`) | B08 | HammerBanditMace | uploaded: code mesh `rbxassetid://76557391247461` (`WeaponDefs.luau`) |
 | `eldoria-weapon-hammer-dwarf-greathammer-v1` (`claude/model-hammer-a63811`) | D11 | HammerDwarfGreathammer | not uploaded |
 | `eldoria-weapon-hammer-elf-oakmace-v1` (`claude/model-hammer-a63811`) | E11 | HammerElfOakmace | not uploaded |
-| `eldoria-weapon-hammer-goblin-clubhammer-v1` (`claude/model-hammer-a63811`) | G09 | HammerGoblinClubhammer | not uploaded |
+| `eldoria-weapon-hammer-goblin-clubhammer-v1` (`claude/model-hammer-a63811`) | G09 | HammerGoblinClubhammer | uploaded: code mesh `rbxassetid://84173325393176` (`WeaponDefs.luau`) |
 | `eldoria-weapon-hammer-human-flangedmace-v1` (`claude/model-hammer-a63811`) | H11 | HammerHumanFlangedmace | not uploaded |
 | `eldoria-weapon-hammer-human-warhammer-v1` (`claude/model-hammer-a63811`) | H12 | HammerHumanWarhammer | not uploaded |
 | `eldoria-weapon-hammer-orc-maul-v1` (`claude/model-hammer-a63811`) | O12 | HammerOrcMaul | not uploaded |
-| `eldoria-weapon-hammer-undead-gravemaul-v1` (`claude/model-hammer-a63811`) | U07 | HammerUndeadGravemaul | not uploaded |
-| `eldoria-weapon-spear-bandit-v1` (`claude/model-spear-68757f`) | B10 | SpearBandit | not uploaded |
+| `eldoria-weapon-hammer-undead-gravemaul-v1` (`claude/model-hammer-a63811`) | U07 | HammerUndeadGravemaul | uploaded: code mesh `rbxassetid://117655431926824` (`WeaponDefs.luau`) |
+| `eldoria-weapon-spear-bandit-v1` (`claude/model-spear-68757f`) | B10 | SpearBandit | uploaded: code mesh `rbxassetid://130059234091322` (`WeaponDefs.luau`) |
 | `eldoria-weapon-spear-dwarf-v1` (`claude/model-spear-68757f`) | none (proposed addition) | SpearDwarf | not uploaded |
 | `eldoria-weapon-spear-elf-v1` (`claude/model-spear-68757f`) | E13 | SpearElf | not uploaded |
-| `eldoria-weapon-spear-goblin-v1` (`claude/model-spear-68757f`) | G10 | SpearGoblin | not uploaded |
+| `eldoria-weapon-spear-goblin-v1` (`claude/model-spear-68757f`) | G10 | SpearGoblin | uploaded: code mesh `rbxassetid://109352758757285` (`WeaponDefs.luau`) |
 | `eldoria-weapon-spear-halberd-v1` (`claude/model-spear-68757f`) | D13 | SpearHalberd | not uploaded |
 | `eldoria-weapon-spear-human-v1` (`claude/model-spear-68757f`) | H13 | SpearHuman | not uploaded |
 | `eldoria-weapon-spear-orc-v1` (`claude/model-spear-68757f`) | O13 | SpearOrc | not uploaded |
@@ -111,7 +135,7 @@ Per-item grip roll: `WeaponGrips.byItem` has one entry, `AxeOrcCleaver = { gripR
 | `eldoria-weapon-orc-slab-sword-v3` (`feat/weapon-export`) | O01 | SwordOrcSlab (two-handed) | not uploaded |
 | `eldoria-weapon-goblin-scrap-sword-v3` (`feat/weapon-export`) | G01 | SwordGoblinScrap | not uploaded |
 | `eldoria-weapon-goblin-rusty-shortsword-v3` (`feat/weapon-export`) | G02 | SwordGoblinRusty | not uploaded |
-| `eldoria-weapon-undead-grave-sword-v3` (`feat/weapon-export`) | U01 | SwordUndeadGrave (spec one-and-a-half, one-handed) | not uploaded |
+| `eldoria-weapon-undead-grave-sword-v3` (`feat/weapon-export`) | U01 | SwordUndeadGrave (spec one-and-a-half, one-handed) | uploaded: code mesh `rbxassetid://128180145116130` (`WeaponDefs.luau`) |
 | `eldoria-weapon-orc-war-axe-v3` (`feat/weapon-export`) | O09 | AxeOrcWar (two-handed) | not uploaded |
 | `eldoria-weapon-dwarf-bearded-axe-v3` (`feat/weapon-export`) | D08 | AxeDwarfBearded (two-handed) | not uploaded |
 | no arsenal model | - | OldSword | prototype only |
@@ -124,8 +148,8 @@ TODO ElderStaff: the item deliberately has no `weaponType`. There is no staff po
 
 Counts are from the specs on the model branches and `docs/WEAPON-ARSENAL.md` on `feat/weapon-export`; nothing was looked at in Studio, and the model renders were not re-reviewed here.
 
-- Models built locally (spec exists, nothing uploaded except the longsword): 11 swords, 22 daggers, 4 axes, 8 hammers, 8 spears and the elder staff, plus 3 bow/crossbow models on separate branches (bow stays blocked by #12). Of the arsenal list's 100 rows, 48 are built, 3 more exist as library models (H14, E14, B09 bows) and 49 are still to design.
-- With a real uploaded mesh id: 1 (the longsword `IronSword`, code mesh). Every other weapon item uses its prototype visual until the owner uploads.
+- Models built locally (spec exists, nothing uploaded except the longsword and the 8 enemy weapons): 11 swords, 22 daggers, 4 axes, 8 hammers, 8 spears and the elder staff, plus 3 bow/crossbow models on separate branches (bow stays blocked by #12). Of the arsenal list's 100 rows, 48 are built, 3 more exist as library models (H14, E14, B09 bows) and 49 are still to design.
+- With a real uploaded mesh id (2026-12-23): 9 (the longsword `IronSword` and the 8 enemy weapons, code mesh). Every other weapon item uses its prototype visual until the owner uploads. The server sets the loaded code-mesh part to white so vertex colours show unchanged; this also affects `IronSword`. The look in Studio is UNVERIFIED.
 - Items in the game from `WeaponDefs`: 52. Every built melee model has an item now (the three bow models are separate, see above) (the six formerly missing: O01, G01, G02, U01 swords; O09, D08 axes). O01, O09 and D08 are two-handed per their specs (`hands = 2`) and U01 is one-and-a-half (one-handed here), but no real two-handed sword or axe pose exists: they use the existing sword/axe pose, so their clearance in hand is UNVERIFIED (O01 4.0 studs, O09 3.9, D08 3.7 as total lengths; per side the numbers to compare are O01 0.80 behind the grip against the sword model's 0.7, and O09 3.5 and D08 3.3 in front against the axe model's 2.4).
 - Assignment: every row maps to exactly one spec and one arsenal id (SpearDwarf has none, proposed addition). Name differences: HammerGoblinClubhammer is arsenal G09 "Rock hammer", HammerDwarfGreathammer is D11 "Rune maul", HammerBanditMace is B08 "Cudgel".
 

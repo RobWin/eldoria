@@ -6,6 +6,7 @@
 
 	One grant per player and server session, started by the load state (Ready), never by a spawn: a death
 	drains the kit into a ground bag, so a per-spawn grant or a ledger count would hand out a second kit.
+	Hub and realm: a player who arrived by teleport carries a transit nonce and gets no second kit there.
 	REMOVE the kit before issue #12 enables save writes: a saved kit would be granted again every session.
 ]]
 
@@ -48,10 +49,20 @@ function BowTestKit.shouldGrant(isStudio: boolean): boolean
 	return BowConfig.isEnabled(isStudio)
 end
 
--- Not in the hub or a realm: there the kit counts as carried items, so a realm run or a gate would
--- refuse the player with "not_empty".
+-- role = PlaceConfig.role; joinNonce = TransitWorld.joinNonce(player), nil for a fresh join.
+-- Carried gear blocks neither a hub gate nor a realm run (CARRY_GEAR). Only the sandbox run slice (off as
+-- shipped) refuses a start with the kit in the inventory ("not_empty").
+-- The nonce only avoids a second kit after a teleport; it is no idempotency between places.
+function BowTestKit.grantsFor(role: any, joinNonce: any): boolean
+	if role == "sandbox" then
+		return true
+	end
+	return (role == "hub" or role == "realm") and joinNonce == nil
+end
+
+-- Whether the kit runs in this place at all (a fresh join gets it).
 function BowTestKit.grantsInRole(role: any): boolean
-	return role == "sandbox"
+	return BowTestKit.grantsFor(role, nil)
 end
 
 function BowTestKit.newGranter(deps: Deps)

@@ -6,7 +6,8 @@
 -- slerp, driver easing and fade-in) calibrated against Studio numbers measured before the twist/axe change
 -- (edge angles) and at f6ef170 (ground plane, axe butt clearance, handle roll per frame). The model results are
 -- not Studio evidence; see docs/MELEE-ANIMATION.md, Held-weapon grip.
--- subject = { grips = WeaponGrips, poses = MeleePoseData, defs = WeaponDefs, read = fs.readFile }
+-- subject = { grips = WeaponGrips, poses = MeleePoseData, defs = WeaponDefs, ranged = RangedPose,
+--             parts = RangedWeaponParts, read = fs.readFile }
 type Case = { name: string, run: (any) -> () }
 type Vec = { number }
 type Mat = { { number } }
@@ -1649,5 +1650,186 @@ for _, spearCase in ipairs(spearCases) do
 	table.insert(cases, spearCase)
 end
 -- ================================================================ end of the SPEAR BLOCK
+
+-- ================================================================ BOW BLOCK (presentation data only)
+-- Offline checks for WeaponGrips bow/crossbow and the RangedPose draw on the same approximate rig (both arms, neck).
+-- Touches none of the frozen melee results. There is no Studio measurement for the bow: every number below comes from
+-- this model. The prototype string is rigid, so "on the string" means the point the drawn string would have.
+local NECK = { T(0, 0.8, 0), T(0, -0.6, 0) } -- head box centre 1.4 above the UpperTorso centre, as the dagger case
+local BOW = {
+	stringZ = 0.45, -- RangedWeaponParts bow String
+	-- Limb boxes sampled on a 5 x 5 x 9 grid. FULL is the blocky R15 limb (1 x 1
+	-- wide), which already touches the torso box while it hangs at rest; CORE is 0.7 of that width.
+	coreWidth = 0.35,
+	fullWidth = 0.5,
+}
+-- FROZEN minima over the whole draw, hold and recoil (tolerance 0.02): distance of the sampled box to the torso and head
+-- boxes, negative = inside. The forearm numbers are the inner side next to the chest and are a real overlap of the model
+-- boxes, not an exclusion; the hand is the part that travels to the chin.
+local BOW_MIN: { [string]: number } =
+	{ leftHandFull = -0.013, leftForearmCore = -0.21, rightHandFull = 0.67, rightForearmCore = -0.087 }
+
+local function bowFrames(s: any, result: any): { [string]: CF }
+	local poses: { [string]: CF } = {}
+	for _, sample in ipairs(result.samples) do
+		local a, b = keyCF(sample.from), keyCF(sample.to)
+		local p = {}
+		for i = 1, 3 do
+			p[i] = a.p[i] + (b.p[i] - a.p[i]) * sample.alpha
+		end
+		local neutral = keyCF(s.poses.NEUTRAL[sample.part])
+		poses[sample.part] = cf(slerp(neutral.R, slerp(a.R, b.R, sample.alpha), result.weight), p)
+	end
+	local grip = s.grips.get("bow")
+	local lower = joint(cf(), RIG.root, cf())
+	local upper = joint(lower, RIG.waist, poses.UpperTorso)
+	local f: { [string]: CF } = { lower = lower, upper = upper }
+	f.head = joint(upper, NECK, poses.Head)
+	for _, side in ipairs({ "Right", "Left" }) do
+		local shoulder = if side == "Right" then RIG.rightShoulder else LEFT_SHOULDER
+		local arm = joint(upper, shoulder, poses[side .. "UpperArm"])
+		f[side .. "Forearm"] = joint(arm, RIG.rightElbow, poses[side .. "LowerArm"])
+		f[side .. "Hand"] = joint(f[side .. "Forearm"], RIG.rightWrist, poses[side .. "Hand"])
+	end
+	local gripCF = cmul(T(grip.gripPosX, grip.gripPosY, grip.gripPosZ), cf(rotX(grip.gripPitchDeg)))
+	f.handle = cmul(cmul(f.RightHand, RIGHT_GRIP), inv(gripCF))
+	return f
+end
+-- Smallest distance of a limb box (half width w, half length h) to the torso, waist and head boxes.
+local function limbClearance(f: { [string]: CF }, limb: string, w: number, h: number): number
+	local worst = math.huge
+	for _, x in ipairs({ -w, -w / 2, 0, w / 2, w }) do
+		for _, z in ipairs({ -w, -w / 2, 0, w / 2, w }) do
+			for i = 0, 8 do
+				local p = point(f[limb], { x, -h + 2 * h * i / 8, z })
+				worst = math.min(
+					worst,
+					boxDistance(f.upper, { 1, 0.8, 0.5 }, p),
+					boxDistance(f.lower, { 1, 0.2, 0.5 }, p),
+					boxDistance(f.head, { 0.6, 0.6, 0.6 }, p)
+				)
+			end
+		end
+	end
+	return worst
+end
+-- Left fingers (0.15 below the hand centre, as the right grip attachment) in the Handle frame.
+local function fingersInHandle(f: { [string]: CF }): Vec
+	return point(cmul(inv(f.handle), f.LeftHand), { 0, -0.15, 0 })
+end
+
+local bowCases: { Case } = {
+	{
+		name = "weaponbow grip: exact bow and crossbow values, own entries with pitch 0",
+		run = function(s)
+			local bow, crossbow = s.grips.get("bow"), s.grips.get("crossbow")
+			assert(bow.gripPitchDeg == 0 and bow.gripPosZ == 0.2, "bow pitch 0, gripPosZ 0.2")
+			assert(crossbow.gripPitchDeg == 0 and crossbow.gripPosZ == 1, "crossbow pitch 0, gripPosZ 1")
+			for _, grip in ipairs({ bow, crossbow }) do
+				assert(grip.gripPosX == 0 and grip.gripPosY == 0, "centred sideways")
+			end
+			assert(s.grips.getForItem("bow", "Shortbow").gripRollDeg == nil, "no roll: the parts are rotated")
+			assert(s.grips.getForItem("crossbow", "HuntingCrossbow").gripRollDeg == nil, "no roll")
+			assert(s.parts.byType.bow[6].name == "String", "string part")
+			assert(s.parts.byType.bow[6].position.z == BOW.stringZ, "string offset of this block")
+		end,
+	},
+	{
+		name = "weaponbow FK: neutral hold and full draw keep the bow upright and pointing straight ahead",
+		run = function(s)
+			for _, entry in ipairs({ { 0, 2.1 }, { 0.5, 0.2 }, { 1, 0.2 } } :: { { number } }) do
+				local f = bowFrames(s, s.ranged.evaluate("bow", "drawing", entry[1] * 10, 10))
+				local forward = angle(apply(f.handle.R, { 0, 0, -1 }), { 0, 0, -1 })
+				local up = angle(apply(f.handle.R, { 0, 1, 0 }), { 0, 1, 0 })
+				assert(
+					forward <= entry[2] and up <= entry[2],
+					string.format("draw %.1f: aim off %.2f, upright off %.2f", entry[1], forward, up)
+				)
+			end
+			-- between the keys the wrist and torso slerps do not cancel exactly
+			for i = 0, 40 do
+				local f = bowFrames(s, s.ranged.evaluate("bow", "drawing", i / 40 * 10, 10))
+				local off = angle(apply(f.handle.R, { 0, 0, -1 }), { 0, 0, -1 })
+				assert(off <= 12, string.format("draw %.3f aim off %.1f", i / 40, off))
+			end
+		end,
+	},
+	{
+		name = "weaponbow FK: the right hand holds the bow in front, the left hand draws the string back to the chin",
+		run = function(s)
+			local nock = bowFrames(s, s.ranged.evaluate("bow", "drawing", 5, 10))
+			local full = bowFrames(s, s.ranged.evaluate("bow", "holding", 0, 10))
+			local atNock, atFull = fingersInHandle(nock), fingersInHandle(full)
+			assert(
+				math.abs(atNock[1]) <= 0.1
+					and math.abs(atNock[2]) <= 0.1
+					and math.abs(atNock[3] - BOW.stringZ) <= 0.1,
+				string.format("nock: fingers at %.3f %.3f %.3f", atNock[1], atNock[2], atNock[3])
+			)
+			assert(
+				math.abs(atFull[1]) <= 0.15 and math.abs(atFull[2]) <= 0.15,
+				string.format("full draw: fingers off the arrow line %.3f %.3f", atFull[1], atFull[2])
+			)
+			local length = atFull[3] - BOW.stringZ
+			assert(length >= 1, string.format("draw length %.3f", length))
+			assert(point(full.handle, { 0, 0, 0 })[3] <= -2, "bow arm stretched forward")
+			-- chin: in front of the head box (front face z -0.6), at the height of its lower edge (y 1.0)
+			local fingers = point(full.LeftHand, { 0, -0.15, 0 })
+			assert(math.abs(fingers[1]) <= 0.6 and fingers[3] < -0.6 and fingers[3] > -1.2, "before the face")
+			assert(fingers[2] > 0.7 and fingers[2] < 1.3, string.format("chin height %.3f", fingers[2]))
+			-- the string hand only moves back between nock and full draw, near the arrow line
+			local previous = atNock[3]
+			for i = 21, 40 do
+				local at = fingersInHandle(bowFrames(s, s.ranged.evaluate("bow", "drawing", i / 40 * 10, 10)))
+				assert(at[3] > previous, "string hand moves back")
+				assert(math.abs(at[1]) <= 0.5 and math.abs(at[2]) <= 0.3, "near the arrow line")
+				previous = at[3]
+			end
+		end,
+	},
+	{
+		name = "weaponbow model: hands clear torso and head, forearm overlap within the frozen numbers, draw to recoil",
+		run = function(s)
+			local results = {}
+			for i = 0, 60 do
+				table.insert(results, s.ranged.evaluate("bow", "drawing", i / 60 * 10, 10))
+			end
+			local from = s.ranged.snapshot(s.ranged.evaluate("bow", "holding", 0, 10))
+			for i = 0, 15 do
+				table.insert(results, s.ranged.evaluate("bow", "releasing", i / 60, 10, from))
+			end
+			local worst: { [string]: number } = {
+				leftHandFull = math.huge,
+				leftForearmCore = math.huge,
+				rightHandFull = math.huge,
+				rightForearmCore = math.huge,
+			}
+			for _, result in ipairs(results) do
+				local f = bowFrames(s, result)
+				worst.leftHandFull =
+					math.min(worst.leftHandFull, limbClearance(f, "LeftHand", BOW.fullWidth, 0.15))
+				worst.leftForearmCore =
+					math.min(worst.leftForearmCore, limbClearance(f, "LeftForearm", BOW.coreWidth, 0.526))
+				worst.rightHandFull =
+					math.min(worst.rightHandFull, limbClearance(f, "RightHand", BOW.fullWidth, 0.15))
+				worst.rightForearmCore =
+					math.min(worst.rightForearmCore, limbClearance(f, "RightForearm", BOW.coreWidth, 0.526))
+			end
+			local failures = {}
+			for name, value in pairs(worst) do
+				if math.abs(value - BOW_MIN[name]) > 0.02 then
+					table.insert(failures, string.format("%s %.4f vs %.4f", name, value, BOW_MIN[name]))
+				end
+			end
+			assert(#failures == 0, table.concat(failures, "; "))
+			assert(worst.leftHandFull >= -0.02, "the string hand at most touches the body")
+			assert(worst.leftForearmCore < 0, "the frozen forearm number is a real overlap, not an exclusion")
+		end,
+	},
+}
+for _, bowCase in ipairs(bowCases) do
+	table.insert(cases, bowCase)
+end
+-- ================================================================ end of the BOW BLOCK
 
 return cases

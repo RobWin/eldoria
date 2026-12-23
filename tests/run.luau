@@ -88,14 +88,20 @@ for _, case in ipairs(require("./shared/MeleePoseDataCases")) do
 end
 
 -- Procedural melee driver: MeleePoseDriver samples the real MeleePoseData (its require of
--- script.Parent.MeleePoseData is served from the environment), plus MeleeAnimations rules and source guards.
+-- script.Parent.MeleePoseData and PoseSample are served from the environment), plus MeleeAnimations rules and source
+-- guards. The require allow-list of the driver is exact.
 local poseDataMarker = {}
+local poseSampleMarker = {}
+local poseSample = loadPure("src/shared/Eldoria/PoseSample.luau", "PoseSample")
 local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDriver.luau"), {
 	debugName = "MeleePoseDriver",
 	environment = {
-		script = { Parent = { MeleePoseData = poseDataMarker } },
+		script = { Parent = { MeleePoseData = poseDataMarker, PoseSample = poseSampleMarker } },
 		require = function(target: any): any
-			assert(target == poseDataMarker, "MeleePoseDriver may only require MeleePoseData")
+			if target == poseSampleMarker then
+				return poseSample
+			end
+			assert(target == poseDataMarker, "MeleePoseDriver may only require MeleePoseData and PoseSample")
 			return meleePoseSubject.poses
 		end,
 	},
@@ -116,6 +122,65 @@ end
 -- model checks against MeleePoseData. MeleePoseDriver must not require it (see the require guard above).
 -- `read` pins the prototype tool geometry constants in the server source.
 local weaponGrips = loadPure("src/shared/Eldoria/WeaponGrips.luau", "WeaponGrips")
+-- Ranged pose data and state machine with the real shared modules (exact require lists: a missing name errors).
+local function loadWith(path: string, name: string, modules: { [string]: any }): any
+	return luau.load(fs.readFile(path), {
+		debugName = name,
+		environment = {
+			script = { Parent = modules },
+			require = function(module: any): any
+				assert(module ~= nil, name .. " requires a module outside its allow-list")
+				return module
+			end,
+		},
+		injectGlobals = true,
+	})()
+end
+local rangedPoseData = loadWith(
+	"src/shared/Eldoria/RangedPoseData.luau",
+	"RangedPoseData",
+	{ MeleePoseData = meleePoseSubject.poses, PoseSample = poseSample }
+)
+local rangedPose = loadWith("src/shared/Eldoria/RangedPose.luau", "RangedPose", {
+	MeleePoseData = meleePoseSubject.poses,
+	PoseSample = poseSample,
+	RangedPoseData = rangedPoseData,
+})
+local rangedParts = loadPure("src/shared/Eldoria/RangedWeaponParts.luau", "RangedWeaponParts")
+for _, case in ipairs(require("./shared/RangedPoseCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			pose = rangedPose,
+			data = rangedPoseData,
+			sample = poseSample,
+			driver = meleePoseDriver,
+			melee = meleePoseSubject.poses,
+			CFrame = roblox.CFrame,
+			read = fs.readFile,
+		},
+	})
+end
+for _, case in ipairs(require("./shared/RangedWeaponPartsCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			parts = rangedParts,
+			grips = weaponGrips,
+			ranged = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
+			defs = weaponDefs,
+			items = catalog.Items,
+			read = fs.readFile,
+			roblox = roblox,
+			compile = function(source: string, environment: any): any
+				return luau.load(
+					source,
+					{ debugName = "buildRangedParts", environment = environment, injectGlobals = true }
+				)()
+			end,
+		},
+	})
+end
 for _, case in ipairs(require("./shared/WeaponGripCases")) do
 	table.insert(suites, {
 		case = case,
@@ -123,6 +188,8 @@ for _, case in ipairs(require("./shared/WeaponGripCases")) do
 			grips = weaponGrips,
 			poses = meleePoseSubject.poses,
 			defs = weaponDefs,
+			ranged = rangedPose,
+			parts = rangedParts,
 			read = fs.readFile,
 		},
 	})
@@ -277,6 +344,218 @@ local raceData = luau.load(fs.readFile("src/shared/Eldoria/RaceData.luau"), {
 })()
 for _, case in ipairs(require("./shared/MovementCases")) do
 	table.insert(suites, { case = case, subject = { adapter = survivorCoreAdapter, races = raceData } })
+end
+
+-- Movement 2a (pure): sneak, hit-slow and limp rules (fake clock).
+local movementModifiers = luau.load(fs.readFile("src/shared/Eldoria/MovementModifiers.luau"), {
+	debugName = "MovementModifiers",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/MovementModifiersCases")) do
+	table.insert(suites, { case = case, subject = { modifiers = movementModifiers, read = fs.readFile } })
+end
+-- Movement 2b (pure): dodge cost, cooldown and i-frames (fake clock) plus the vendor DodgeProvider slot.
+local dodgeRules = luau.load(fs.readFile("src/shared/Eldoria/DodgeRules.luau"), {
+	debugName = "DodgeRules",
+	injectGlobals = true,
+})()
+local dodgeProviderSource = fs.readFile("src/shared/SurvivorCore/systems/DodgeProvider.luau")
+for _, case in ipairs(require("./shared/DodgeRulesCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			rules = dodgeRules,
+			loadProvider = function()
+				return luau.load(dodgeProviderSource, { debugName = "DodgeProvider", injectGlobals = true })()
+			end,
+			read = fs.readFile,
+		},
+	})
+end
+-- Movement 2b client slice (pure): dash direction and duration.
+-- Combat 3 (pure): shield block rules, the vendor BlockProvider slot and the EldoriaBlock client.
+local blockProviderSource = fs.readFile("src/shared/SurvivorCore/systems/BlockProvider.luau")
+for _, case in ipairs(require("./shared/BlockRulesCases")) do
+	local function load(path: string, environment: any?): any
+		return luau.load(fs.readFile(path), {
+			debugName = path,
+			environment = environment or {},
+			injectGlobals = true,
+		})()
+	end
+	table.insert(suites, {
+		case = case,
+		subject = {
+			rules = load("src/shared/Eldoria/BlockRules.luau"),
+			loadProvider = function()
+				return luau.load(blockProviderSource, { debugName = "BlockProvider", injectGlobals = true })()
+			end,
+			read = fs.readFile,
+			fakes = require("./shared/RobloxFakes"),
+			load = load,
+		},
+	})
+end
+local dodgeDash = luau.load(fs.readFile("src/shared/Eldoria/DodgeDash.luau"), {
+	debugName = "DodgeDash",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/DodgeDashCases")) do
+	table.insert(suites, { case = case, subject = { dash = dodgeDash, read = fs.readFile } })
+end
+-- Visible crouch and roll: pure pose maths (Lune CFrame), layer composition on the real writer and the client
+-- script run against fakes.
+local movementPose =
+	jointWriterSubject.load("src/shared/Eldoria/MovementPose.luau", { CFrame = roblox.CFrame })
+for _, case in ipairs(require("./shared/MovementPoseCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			pose = movementPose,
+			dash = dodgeDash,
+			CFrame = roblox.CFrame,
+			load = jointWriterSubject.load,
+			read = fs.readFile,
+		},
+	})
+end
+-- Bow client (slice 3d): the pure input and aim rules, then the real client scripts against a fake client world.
+local bowIntent = loadPure("src/shared/Eldoria/BowIntent.luau", "BowIntent")
+local bowAim = loadPure("src/shared/Eldoria/BowAim.luau", "BowAim")
+for _, case in ipairs(require("./shared/BowIntentCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { intent = bowIntent, aim = bowAim, pose = rangedPose, Vector3 = roblox.Vector3 },
+	})
+end
+for _, case in ipairs(require("./shared/BowClientCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			roblox = roblox,
+			load = jointWriterSubject.load,
+			fakes = require("./shared/RobloxFakes"),
+			read = fs.readFile,
+			modules = {
+				BowAim = bowAim,
+				BowIntent = bowIntent,
+				ItemData = catalog,
+				MeleeAnimations = meleePoseSubject.animations,
+				MouseAim = mouseAim,
+				MovementPose = movementPose,
+				RangedPose = rangedPose,
+				RangedPoseData = rangedPoseData,
+				RangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
+			},
+		},
+	})
+end
+-- Death ragdoll: pure rules on fake rigs, the server and client scripts against fakes, the applyRace death guard.
+for _, case in ipairs(require("./shared/DeathRagdollCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			ragdoll = jointWriterSubject.load(
+				"src/shared/Eldoria/DeathRagdoll.luau",
+				{ Vector3 = roblox.Vector3 }
+			),
+			pose = movementPose,
+			CFrame = roblox.CFrame,
+			Vector3 = roblox.Vector3,
+			load = jointWriterSubject.load,
+			loadText = function(text: string, environment: any): any
+				return luau.load(text, { environment = environment, injectGlobals = true })()
+			end,
+			read = fs.readFile,
+		},
+	})
+end
+-- Movement 2a vendor SpeedModifier slot (fail open), loaded fresh per case.
+local speedModifierSource = fs.readFile("src/shared/SurvivorCore/systems/SpeedModifier.luau")
+for _, case in ipairs(require("./shared/SpeedModifierCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			load = function()
+				return luau.load(speedModifierSource, { debugName = "SpeedModifier", injectGlobals = true })()
+			end,
+			read = fs.readFile,
+		},
+	})
+end
+-- Movement 2a/2b BEHAVIOUR: the REAL vendor Movement.luau loaded against tests/shared/RobloxFakes (fake game,
+-- Heartbeat, remotes, clock) with the real LoadGate/SpeedModifier/DodgeProvider/DodgeRules, fresh per case.
+local robloxFakes = require("./shared/RobloxFakes")
+for _, case in ipairs(require("./shared/MovementBehaviourCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			fakes = robloxFakes,
+			load = function(path: string, environment: any?): any
+				return luau.load(fs.readFile(path), {
+					debugName = path,
+					environment = environment or {},
+					injectGlobals = true,
+				})()
+			end,
+		},
+	})
+end
+-- Port BEHAVIOUR slice 1: the REAL EldoriaSurvivorCorePort with its real Eldoria modules, the real vendor
+-- Inventory/Crafting and the real EquipmentOwner against RobloxFakes (one shared Registries fake), fresh per case.
+for _, case in ipairs(require("./shared/PortBehaviourCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			fakes = robloxFakes,
+			Color3 = roblox.Color3,
+			load = function(path: string, environment: any?): any
+				return luau.load(fs.readFile(path), {
+					debugName = path,
+					environment = environment or {},
+					injectGlobals = true,
+				})()
+			end,
+		},
+	})
+end
+-- Port BEHAVIOUR slice 2: startMovement, the single IncomingDamage hook (i-frames + armor) and hit-slow Hooks
+-- against the real Port start chain with start-only fakes for Mobs/Combat/Harvesting/Progression/Achievements/Quests.
+for _, case in ipairs(require("./shared/PortMovementCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			fakes = robloxFakes,
+			Vector3 = roblox.Vector3,
+			Color3 = roblox.Color3,
+			load = function(path: string, environment: any?): any
+				return luau.load(fs.readFile(path), {
+					debugName = path,
+					environment = environment or {},
+					injectGlobals = true,
+				})()
+			end,
+		},
+	})
+end
+
+-- Port HARVEST behaviour: Port.startHarvesting/adoptNode/harvest with the real vendor Harvesting and Inventory.
+for _, case in ipairs(require("./shared/HarvestBehaviourCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			read = fs.readFile,
+			fakes = robloxFakes,
+			Color3 = roblox.Color3,
+			load = function(path: string, environment: any?): any
+				return luau.load(fs.readFile(path), {
+					debugName = path,
+					environment = environment or {},
+					injectGlobals = true,
+				})()
+			end,
+		},
+	})
 end
 
 -- Race motion data (pure, presentation tuning only): validate/getProfile against the real RaceData keys.
@@ -1014,6 +1293,7 @@ for _, case in ipairs(require("./shared/CombatBowGateCases")) do
 			listAll = listAll,
 			adapter = survivorCoreAdapter,
 			items = catalog.Items,
+			ranged = rangedWeapon,
 		},
 	})
 end
@@ -1474,6 +1754,13 @@ local runController = luau.load(fs.readFile("src/server/RunController.luau"), {
 	debugName = "RunController",
 	injectGlobals = true,
 })()
+transitSubject.RunController = runController
+transitSubject.ExpeditionRun = expeditionRun
+transitSubject.ExpeditionStash = expeditionStash
+transitSubject.ExpeditionConfig = expeditionConfig
+transitSubject.deathDrop = function(projection)
+	return survivorCoreAdapter.deathDrop(projection, survivorCoreAdapter.STARTER_TOOLS)
+end
 for _, case in ipairs(require("./shared/ExpeditionStashCases")) do
 	table.insert(suites, { case = case, subject = expeditionStash })
 end
@@ -1538,6 +1825,8 @@ for _, case in ipairs(require("./shared/BowTestKitCases")) do
 	table.insert(suites, {
 		case = case,
 		subject = {
+			places = placeConfig,
+			travel = loadPure("src/server/TravelRules.luau", "TravelRules"),
 			kit = bowTestKit,
 			ranged = rangedWeapon,
 			readiness = loadReadiness,
@@ -1860,6 +2149,20 @@ for _, case in ipairs(require("./shared/WeaponLootCases")) do
 	})
 end
 
+-- Weapon items held by enemies: the pure mapping over the real rows and rosters, plus source pins for the attachment.
+for _, case in ipairs(require("./shared/EnemyWeaponsCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			weapons = loadPure("src/server/EnemyWeapons.luau", "EnemyWeapons"),
+			enemies = campSubject.enemies,
+			defs = weaponDefs,
+			items = catalog,
+			read = fs.readFile,
+		},
+	})
+end
+
 -- Session-only weapon instances: pure rolls and store over the real rows, plus the damage hook in the real Combat.
 local weaponInstances = loadPure("src/server/WeaponInstances.luau", "WeaponInstances")
 for _, case in ipairs(require("./shared/WeaponInstancesCases")) do
@@ -1877,6 +2180,9 @@ for _, case in ipairs(require("./shared/WeaponInstancesCases")) do
 		},
 	})
 end
+
+-- The gear cases of TransitCases use the real weapon store and run controller.
+transitSubject.weapons = weaponInstances.new({ itemRules = itemRules, rows = weaponDefs.rows })
 
 -- Loot chest placement (pure, fake probes): no chest floats on a canopy, roof or slope.
 local chestPlacement = loadPure("src/shared/Eldoria/ChestPlacement.luau", "ChestPlacement")

@@ -1,0 +1,1147 @@
+{
+  "id": "eldoria-weapon-hatchet-v3",
+  "kind": "WEAPON",
+  "name": "Hatchet v3",
+  "category": "weapon",
+  "arsenalId": "H08",
+  "arsenalLengthStuds": 2.8,
+  "length": {
+    "studs": 2.8,
+    "metres": 0.784,
+    "source": "measure() of the built mesh, not typed",
+    "targetStuds": 2.8,
+    "toleranceStuds": 0.05
+  },
+  "hands": 1,
+  "wearOverlay": {
+    "note": "steel head (cheeks, bit, beard) would carry rust/edge wear; wood haft grime/wear; leather grip band wear. UNVERIFIED, spec field only, no overlay implemented",
+    "status": "UNVERIFIED / not implemented: spec field only (owner requirement); base maps are baked with rust=False; the UV layout is single-layer, so a runtime tint or overlay is possible"
+  },
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": null,
+  "gearIdNote": "no GEAR id assigned (none invented)",
+  "source": "assets/source/eldoria-weapon-hatchet-v3.blend",
+  "sourceSha256": "3e948cb1c9264ebff55024c8c00a7efc6c3bb804a594d627c35c805237c5143a",
+  "generator": "tools/gen/build_axe_set.py",
+  "generatorSha256": "fd365e6a5d5f29da2ff659b6345ba18ddb9453d077f3547dd28a4d503ebe44ba",
+  "paramFile": "tools/gen/axe_params/hatchet.py",
+  "paramFileSha256": "fd14ebf3dd2ac4b1ff5c68cdd840e9be8fde490386840e1b34761a5732b79cf8",
+  "weaponBakeLibSha256": "8ddb19dc404c90f4b5a40c9bf3b23f5d11b52d5ff7af67a933f2324c627f62b1",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "sharedModule": "tools/gen/weapon_bake_lib.py (unedited in this stage; axe materials are registered by the param file via the generator, recipes derived from the library steel/bone/hide recipes and scaled)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels (concept boards not read, rule LS-5)",
+  "libraryReference": "none (rebuilt from scratch; proportions from docs/WEAPON-ARSENAL.md)",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build origin 0.40 studs from the butt end, inside the leather grip band)",
+  "triangles": 352,
+  "maxTriangles": 3000,
+  "triangleCapNote": "3000: weapon budget per AMENDMENTS 5 (owner to confirm)",
+  "meshSha256": "4a20150117df2bf7077d6bd755373f373f4d194a5410ce5b4134a1f8b96b03fb",
+  "geometryDeterministic": true,
+  "materialNames": [
+    "Axe | steel",
+    "Axe | wood",
+    "Axe | leather"
+  ],
+  "metalness": {
+    "Axe | steel": 1.0,
+    "Axe | wood": 0.0,
+    "Axe | leather": 0.0
+  },
+  "metalnessNote": "steel/iron 1, wood/leather 0 (binary map)",
+  "albedoMedians": {
+    "Axe | wood": {
+      "medianRGB": [
+        108,
+        82,
+        59
+      ],
+      "medianGray": 83,
+      "samples": 864
+    },
+    "Axe | leather": {
+      "medianRGB": [
+        46,
+        32,
+        29
+      ],
+      "medianGray": 36,
+      "samples": 304
+    },
+    "Axe | steel": {
+      "medianRGB": [
+        110,
+        113,
+        121
+      ],
+      "medianGray": 114,
+      "samples": 240
+    }
+  },
+  "albedoNote": "sampled median of the baked colour map per material (centroid + 3 interior points per triangle); steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
+  "roughness": {
+    "Axe | steel": 0.42,
+    "Axe | wood": 0.72,
+    "Axe | leather": 0.78
+  },
+  "scaling": {
+    "headStations": {
+      "yc": 0.72,
+      "stations": [
+        [
+          -0.026,
+          0.02,
+          -0.02,
+          0.017
+        ],
+        [
+          -0.005,
+          0.021,
+          -0.021,
+          0.017
+        ],
+        [
+          0.02,
+          0.023,
+          -0.026,
+          0.017
+        ],
+        [
+          0.06,
+          0.032,
+          -0.042,
+          0.01092
+        ],
+        [
+          0.1,
+          0.046,
+          -0.062,
+          0.00484
+        ],
+        [
+          0.112,
+          0.05,
+          -0.07,
+          0.00302
+        ],
+        [
+          0.1185,
+          0.04,
+          -0.052,
+          0.0012
+        ],
+        [
+          0.1235,
+          0.016,
+          -0.022,
+          0.0005
+        ]
+      ]
+    },
+    "haft": {
+      "sides": 10,
+      "xscale": 0.8,
+      "profile": [
+        [
+          0.0,
+          0.015
+        ],
+        [
+          0.004,
+          0.017
+        ],
+        [
+          0.02,
+          0.0185
+        ],
+        [
+          0.045,
+          0.0165
+        ],
+        [
+          0.12,
+          0.014
+        ],
+        [
+          0.4,
+          0.0136
+        ],
+        [
+          0.6,
+          0.0148
+        ],
+        [
+          0.66,
+          0.0163
+        ],
+        [
+          0.71,
+          0.0165
+        ],
+        [
+          0.781,
+          0.016
+        ],
+        [
+          0.784,
+          0.0135
+        ]
+      ]
+    },
+    "bands": [
+      [
+        "grip",
+        0.04,
+        0.19,
+        0.0012
+      ]
+    ],
+    "gripBand": [
+      0.04,
+      0.19
+    ],
+    "nodeBevelRadiusM": {
+      "Axe | steel": 0.0024,
+      "Axe | wood": 0.0018,
+      "Axe | leather": 0.0016
+    },
+    "nodeBevelRule": "~0.0022-0.0025 m on steel; head cheek face width >= 8x bevel (weapon_bake_lib.py:360 / flat-texel); the honed bevel faces are narrower by design (not flat-texel candidates)",
+    "headMaterial": "flat=True without hammer/grain (weapon_bake_lib.py:444), planar cheeks (thickness depends on the bit-axis distance only)",
+    "recipeScaleK": 0.6,
+    "recipeScaleNote": "metre-absolute recipe radii x k; noise/grain frequencies / k",
+    "textureDensityNote": "texel density is a result (uv.texelDensityPxPerM), not a gate, for axes"
+  },
+  "measure": {
+    "bboxMin": [
+      -0.017,
+      -0.112,
+      -0.1235
+    ],
+    "bboxMax": [
+      0.017,
+      0.672,
+      0.026
+    ],
+    "lengthM": 0.784,
+    "lengthStuds": 2.8,
+    "bitAxisSpanM": 0.1495,
+    "bitAxisSpanStuds": 0.534,
+    "thicknessM": 0.034,
+    "trianglesPerMaterial": {
+      "Axe | wood": 216,
+      "Axe | leather": 76,
+      "Axe | steel": 60
+    }
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 352,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 18,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.1605,
+    "surfaceAreaM2": 0.11052,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 1234.1,
+      "islandMin": 1169.2,
+      "islandMedian": 1263.1,
+      "islandMax": 1283.6,
+      "perMaterial": {
+        "Axe | wood": 1218.3,
+        "Axe | leather": 1223.0,
+        "Axe | steel": 1273.4
+      }
+    },
+    "seamEdges": 129,
+    "seamLengthM": 5.0761,
+    "openEdges": 0
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 23,
+    "agreeX": 23,
+    "samplesY": 24,
+    "agreeYOpenGL": 24,
+    "agreeYDirectX": 0,
+    "pass": true,
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Axe | steel"
+      ],
+      "samples": [
+        {
+          "material": "Axe | steel",
+          "smooth": false,
+          "area": 0.0021848096512258053,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0256
+        },
+        {
+          "material": "Axe | steel",
+          "smooth": false,
+          "area": 0.0021848096512258053,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0256
+        },
+        {
+          "material": "Axe | steel",
+          "smooth": false,
+          "area": 0.0014969994081184268,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0233
+        },
+        {
+          "material": "Axe | steel",
+          "smooth": false,
+          "area": 0.0014969994081184268,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0233
+        },
+        {
+          "material": "Axe | steel",
+          "smooth": false,
+          "area": 0.001496999291703105,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0229
+        },
+        {
+          "material": "Axe | steel",
+          "smooth": false,
+          "area": 0.001496999291703105,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0229
+        },
+        {
+          "material": "Axe | steel",
+          "smooth": false,
+          "area": 0.000991255627013743,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0135
+        },
+        {
+          "material": "Axe | steel",
+          "smooth": false,
+          "area": 0.000991255510598421,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0135
+        }
+      ],
+      "worstDeviation": 0,
+      "pass": true
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 988623,
+    "texels255": 59953,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "perMaterialTriangleCentroidMatchesTable": {
+      "Axe | wood": {
+        "match": 216,
+        "of": 216
+      },
+      "Axe | leather": {
+        "match": 76,
+        "of": 76
+      },
+      "Axe | steel": {
+        "match": 60,
+        "of": 60
+      }
+    },
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "weapon_bake_lib.build_material with the axe recipes (scratches/edge wear/AO; rust=False; no emission)",
+    "noGlow": "no emissive/neon: baked colour only"
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "a4836f6ccefe7216776d4507832dc7725f831edf99d1ea3d7282a5b8940ef21b",
+      "normal": "31c477c4b6b86788dfec69e43668d7ad0f43f674269603dfc213359319fa038d",
+      "roughness": "b15afccdadd530b6ec9cde1fd47e6c324bcdddcac665bb47e2be2d47869261b1",
+      "metalness": "9f23bc15e7ab76ad9a255a7296473a01b55f865c82fd593ba97cdfa603fd7bed"
+    },
+    "bakeB": {
+      "colour": "a4836f6ccefe7216776d4507832dc7725f831edf99d1ea3d7282a5b8940ef21b",
+      "normal": "31c477c4b6b86788dfec69e43668d7ad0f43f674269603dfc213359319fa038d",
+      "roughness": "b15afccdadd530b6ec9cde1fd47e6c324bcdddcac665bb47e2be2d47869261b1",
+      "metalness": "9f23bc15e7ab76ad9a255a7296473a01b55f865c82fd593ba97cdfa603fd7bed"
+    },
+    "identical": true
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-hatchet-v3/eldoria-weapon-hatchet-v3_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "a4836f6ccefe7216776d4507832dc7725f831edf99d1ea3d7282a5b8940ef21b",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-hatchet-v3/eldoria-weapon-hatchet-v3_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "31c477c4b6b86788dfec69e43668d7ad0f43f674269603dfc213359319fa038d",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-hatchet-v3/eldoria-weapon-hatchet-v3_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "b15afccdadd530b6ec9cde1fd47e6c324bcdddcac665bb47e2be2d47869261b1",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-hatchet-v3/eldoria-weapon-hatchet-v3_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "9f23bc15e7ab76ad9a255a7296473a01b55f865c82fd593ba97cdfa603fd7bed",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "PREDICTED, provisional: only sword/axe holds exist in game (shared Rx(-70) grip); nothing is Studio-verified for this asset",
+    "buildFrame": "thickness build X, haft length build Y (head end +Y, butt at -Y), bit axis build Z, grip band at the origin",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z')",
+    "exportedAxes": "build (x, y, z) -> exported FBX (-x, z, y): head end on raw +Z, edge on raw -Y, flats on raw +/-X (head end by the lib assert; edge by the core-local edge_check)",
+    "predictedRenderedAxes": "build (x, y, z) -> rendered part-local (x, z, -y): working end toward -Z, bit axis Y, flats +/-X, butt toward +Z",
+    "headAxisExported": "+Z",
+    "headAxisPredictedRendered": "-Z",
+    "edgeSign": -1,
+    "edgeAxisExported": "-Y",
+    "edgeAxisPredictedRendered": "-Y",
+    "edgeFlankStatus": "PREDICTED: docs/MELEE-ANIMATION.md:100-103 and :226 give Handle -Y as the forward edge; which flank leads in the game hold is not measured. Axe swings have no edge-lead measurement (MELEE-ANIMATION.md:244-245) and the bit protrusion vs the 0.01 ground margin (:239-240) is UNVERIFIED",
+    "cleaverNote": "the cleaver v3 edge is on +Y (cleaver spec); this axe uses -Y. Open question, not regenerated",
+    "gripOffsetPredictedRenderedStuds": [
+      0.0,
+      0.174,
+      1.0
+    ],
+    "gripFromButtEndStuds": 0.4,
+    "gripNote": "informational prediction from frames() (importer centres the part on its bbox), no gate; the hand sits about 0.3-0.4 studs from the butt (WeaponGrips.luau body contact); the melee session's data is UNVERIFIED against this model"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.017,
+        -0.1235,
+        -0.112
+      ],
+      "studs": [
+        -0.061,
+        -0.441,
+        -0.4
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.017,
+        0.026,
+        0.672
+      ],
+      "studs": [
+        0.061,
+        0.093,
+        2.4
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        -0.0487,
+        0.28
+      ],
+      "studs": [
+        0.0,
+        -0.174,
+        1.0
+      ]
+    },
+    "sizeStuds": [
+      0.121,
+      0.534,
+      2.8
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "buttEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.112
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.4
+        ]
+      },
+      "haftTop": {
+        "m": [
+          0.0,
+          0.0,
+          0.672
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.4
+        ]
+      },
+      "eyeCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.608
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.171
+        ]
+      },
+      "edgeMid": {
+        "m": [
+          0.0,
+          -0.1235,
+          0.608
+        ],
+        "studs": [
+          0.0,
+          -0.441,
+          2.171
+        ]
+      },
+      "gripBandLow": {
+        "m": [
+          0.0,
+          0.0,
+          -0.072
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.257
+        ]
+      },
+      "gripBandHigh": {
+        "m": [
+          0.0,
+          0.0,
+          0.078
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.279
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0487,
+          -0.28
+        ],
+        "studs": [
+          0.0,
+          0.174,
+          -1.0
+        ]
+      },
+      "buttEnd": {
+        "m": [
+          0.0,
+          0.0487,
+          -0.392
+        ],
+        "studs": [
+          0.0,
+          0.174,
+          -1.4
+        ]
+      },
+      "haftTop": {
+        "m": [
+          0.0,
+          0.0487,
+          0.392
+        ],
+        "studs": [
+          0.0,
+          0.174,
+          1.4
+        ]
+      },
+      "eyeCentre": {
+        "m": [
+          0.0,
+          0.0487,
+          0.328
+        ],
+        "studs": [
+          0.0,
+          0.174,
+          1.171
+        ]
+      },
+      "edgeMid": {
+        "m": [
+          0.0,
+          -0.0747,
+          0.328
+        ],
+        "studs": [
+          0.0,
+          -0.267,
+          1.171
+        ]
+      },
+      "gripBandLow": {
+        "m": [
+          0.0,
+          0.0487,
+          -0.352
+        ],
+        "studs": [
+          0.0,
+          0.174,
+          -1.257
+        ]
+      },
+      "gripBandHigh": {
+        "m": [
+          0.0,
+          0.0487,
+          -0.202
+        ],
+        "studs": [
+          0.0,
+          0.174,
+          -0.721
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.017,
+        -0.1235,
+        -0.672
+      ],
+      "studs": [
+        -0.061,
+        -0.441,
+        -2.4
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.017,
+        0.026,
+        0.112
+      ],
+      "studs": [
+        0.061,
+        0.093,
+        0.4
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        -0.0487,
+        -0.28
+      ],
+      "studs": [
+        0.0,
+        -0.174,
+        -1.0
+      ]
+    },
+    "sizeStuds": [
+      0.121,
+      0.534,
+      2.8
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "buttEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.112
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.4
+        ]
+      },
+      "haftTop": {
+        "m": [
+          0.0,
+          0.0,
+          -0.672
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.4
+        ]
+      },
+      "eyeCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.608
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.171
+        ]
+      },
+      "edgeMid": {
+        "m": [
+          0.0,
+          -0.1235,
+          -0.608
+        ],
+        "studs": [
+          0.0,
+          -0.441,
+          -2.171
+        ]
+      },
+      "gripBandLow": {
+        "m": [
+          0.0,
+          0.0,
+          0.072
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.257
+        ]
+      },
+      "gripBandHigh": {
+        "m": [
+          0.0,
+          0.0,
+          -0.078
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.279
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0487,
+          0.28
+        ],
+        "studs": [
+          0.0,
+          0.174,
+          1.0
+        ]
+      },
+      "buttEnd": {
+        "m": [
+          0.0,
+          0.0487,
+          0.392
+        ],
+        "studs": [
+          0.0,
+          0.174,
+          1.4
+        ]
+      },
+      "haftTop": {
+        "m": [
+          0.0,
+          0.0487,
+          -0.392
+        ],
+        "studs": [
+          0.0,
+          0.174,
+          -1.4
+        ]
+      },
+      "eyeCentre": {
+        "m": [
+          0.0,
+          0.0487,
+          -0.328
+        ],
+        "studs": [
+          0.0,
+          0.174,
+          -1.171
+        ]
+      },
+      "edgeMid": {
+        "m": [
+          0.0,
+          -0.0747,
+          -0.328
+        ],
+        "studs": [
+          0.0,
+          -0.267,
+          -1.171
+        ]
+      },
+      "gripBandLow": {
+        "m": [
+          0.0,
+          0.0487,
+          0.352
+        ],
+        "studs": [
+          0.0,
+          0.174,
+          1.257
+        ]
+      },
+      "gripBandHigh": {
+        "m": [
+          0.0,
+          0.0487,
+          0.202
+        ],
+        "studs": [
+          0.0,
+          0.174,
+          0.721
+        ]
+      }
+    },
+    "note": "prediction only"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-hatchet-v3/eldoria-weapon-hatchet-v3.fbx",
+      "sha256": "ca55931c3cf1615118c07a549400ed391c090fdf5aa97e774cf19c7213c45b19",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Axe | steel",
+          "Axe | wood",
+          "Axe | leather"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 3,
+        "rawBboxMinCm": [
+          -1.7,
+          -12.35,
+          -11.2
+        ],
+        "rawBboxMaxCm": [
+          1.7,
+          2.6,
+          67.2
+        ],
+        "rawMaxZ": 67.2,
+        "rawMaxY": 2.6,
+        "expectedHeadRawZ": 67.2,
+        "expectedEdgeRawY": -12.35,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "f8ad7604b85bdf25394556a9f366d9c7fb8c0c494be3c42c0fedbe661d7b7602",
+        "errors": [],
+        "pass": true,
+        "edgeLocal": {
+          "edgeSign": -1,
+          "rawMinY": -12.35,
+          "rawMaxY": 2.6,
+          "expectedEdgeRawY": -12.35,
+          "errors": [],
+          "pass": true
+        }
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-hatchet-v3/eldoria-weapon-hatchet-v3-textured.fbx",
+      "sha256": "45eccf609ca859ba26ac23731a3909374a5b9f213a6dd3106e276f964bf05763",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Axe | steel"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -1.7,
+          -12.35,
+          -11.2
+        ],
+        "rawBboxMaxCm": [
+          1.7,
+          2.6,
+          67.2
+        ],
+        "rawMaxZ": 67.2,
+        "rawMaxY": 2.6,
+        "expectedHeadRawZ": 67.2,
+        "expectedEdgeRawY": -12.35,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "f8ad7604b85bdf25394556a9f366d9c7fb8c0c494be3c42c0fedbe661d7b7602",
+        "errors": [],
+        "pass": true,
+        "edgeLocal": {
+          "edgeSign": -1,
+          "rawMinY": -12.35,
+          "rawMaxY": 2.6,
+          "expectedEdgeRawY": -12.35,
+          "errors": [],
+          "pass": true
+        }
+      }
+    },
+    "baseColoursLinear": {
+      "Axe | steel": [
+        0.1812,
+        0.1946,
+        0.2195,
+        1.0
+      ],
+      "Axe | wood": [
+        0.2623,
+        0.1441,
+        0.0561,
+        1.0
+      ],
+      "Axe | leather": [
+        0.0423,
+        0.0194,
+        0.0091,
+        1.0
+      ]
+    },
+    "buildPoints": {
+      "grip": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "buttEnd": [
+        0.0,
+        -0.112,
+        0.0
+      ],
+      "haftTop": [
+        0.0,
+        0.672,
+        0.0
+      ],
+      "eyeCentre": [
+        0.0,
+        0.608,
+        0.0
+      ],
+      "edgeMid": [
+        0.0,
+        0.608,
+        -0.1235
+      ],
+      "gripBandLow": [
+        0.0,
+        -0.072,
+        0.0
+      ],
+      "gripBandHigh": [
+        0.0,
+        0.078,
+        0.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot, no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-hatchet-v3/front.png",
+      "assets/previews/eldoria-weapon-hatchet-v3/side.png",
+      "assets/previews/eldoria-weapon-hatchet-v3/rear.png",
+      "assets/previews/eldoria-weapon-hatchet-v3/three-quarter.png",
+      "assets/previews/eldoria-weapon-hatchet-v3/icon-256.png",
+      "assets/previews/eldoria-weapon-hatchet-v3/icon-512.png",
+      "assets/previews/eldoria-weapon-hatchet-v3/flat-minus-x.png",
+      "assets/previews/eldoria-weapon-hatchet-v3/three-quarter-minus-x.png",
+      "assets/previews/eldoria-weapon-hatchet-v3/bit-side-minus-z.png",
+      "assets/previews/eldoria-weapon-hatchet-v3/contact-sheet.png"
+    ],
+    "contactSheet": "assets/previews/eldoria-weapon-hatchet-v3/contact-sheet.png",
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "tracked": false
+  },
+  "icon": {
+    "pose": {
+      "spin": 90.0,
+      "tilt": 38.0
+    },
+    "script": "tools/gen/render_weapon_icon.py",
+    "outputDir": "assets/previews/icons/eldoria-weapon-hatchet-v3",
+    "tracked": false,
+    "uploaded": false
+  },
+  "testStatus": {
+    "mise run test:assets": "not runnable here (mise 2026.12.4 is older than the version mise.toml requires; not updated)",
+    "node --test tests/glb.test.mjs": "passed 5/5 on Node 20.17.0 (stage 3c run)",
+    "stylua --check src tests scripts": "passed (stage 3c run, before the final bake)",
+    "lune run scripts/validate-source-inventory.luau": "passed: Source inventory OK (93 Luau files)",
+    "lune run tests/run.luau": "passed: 869 passed, 0 failed",
+    "assets prepare": "skipped (it would overwrite the textured previews)"
+  },
+  "notVerified": [
+    "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "melee grip fit",
+    "edge flank and bit protrusion against the ground margin"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "item template"
+  ],
+  "droppedOrNotModelled": [
+    "emission / glow",
+    "engraving / maker's mark",
+    "wedge / eye fused with the haft (the haft runs through the head as a separate overlapping shell)",
+    "individual stitch geometry",
+    "rust / wear (spec field wearOverlay only)"
+  ]
+}

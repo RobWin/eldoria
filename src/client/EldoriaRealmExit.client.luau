@@ -26,7 +26,7 @@ local exitRemote = Eldoria:WaitForChild("RealmExitRequest")
 
 local TOGGLE_KEY = Enum.KeyCode.H
 local REFRESH_SECONDS = 0.25
-local LOST = "Lost: everything beyond your starter kit, worn gear and all loot of this run."
+local LOST = "Lost: all you carry or wear beyond the starter kit, also gear you brought, and this run's loot."
 local KEPT =
 	"Kept: your settlement chest, with the loot you extracted. It is not saved: leaving the game loses it."
 

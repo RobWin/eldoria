@@ -141,7 +141,7 @@ end
 
 local cases: { Case } = {
 	{
-		name = "SC adapter turns the six ItemData recipes into strict hand-station recipe defs",
+		name = "SC adapter turns the seven ItemData recipes into strict hand-station recipe defs",
 		run = function(ctx)
 			local A = ctx.adapter
 			local snapshot = {}
@@ -151,7 +151,7 @@ local cases: { Case } = {
 			end
 			local defs, rejected = A.toRecipeDefs(ctx.recipes, ctx.items)
 			assert(#rejected == 0, "an ItemData recipe was rejected")
-			assert(#defs == 6, "expected six recipe defs, got " .. #defs)
+			assert(#defs == 7, "expected seven recipe defs, got " .. #defs)
 			local itemDefs = A.toItemDefs(ctx.items)
 			local known: { [string]: boolean } = {}
 			for _, d in ipairs(itemDefs) do

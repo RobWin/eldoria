@@ -15,6 +15,8 @@ Status: **prepared, NOT yet run.** Nothing in this document is evidence. It tell
 3. Compare `ReplicatedStorage.Eldoria.ExpeditionConfig`, `ServerScriptService` `RunController`, `ExpeditionWorld`, `ExpeditionStash` and the client `EldoriaExpedition` with the commit (sizes and a few lines).
 4. In the Studio command bar, in Edit mode, run `tools/studio/run-slice-setup.luau`. It sets the flag on (scratch copy only) and creates `ExpeditionStart` (blue) and `ExpeditionExtract` (green) near the spawn.
 
+The scratch place is a sandbox: in Studio every join also gets the bow test kit ([RANGED-ANIMATION.md](RANGED-ANIMATION.md) section 9), and a start is refused until it is dropped too.
+
 ## Checks, one client (Play)
 
 Record screenshots and the exact output lines. Mark each as PASS, FAIL or NOT RUN.
@@ -65,6 +67,14 @@ Status: **prepared, NOT yet run.** Nothing of this has run in Studio. The expect
 - Experience Settings > Security > "Allow Mesh / Image APIs". Without it, published places show the map terrain only as a coarse 32 x 32 mosaic.
 - Game Settings > Security > Studio access to API services: probably needed for the profile load and MemoryStore. With it, Studio can read the universe's real DataStores (saves are OFF). Use a test account.
 
+### Bow test kit (Studio only)
+
+In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, HuntingCrossbow, 40 of each ammunition; [RANGED-ANIMATION.md](RANGED-ANIMATION.md) section 9). In the Roblox client there is no kit and no working bow, so the fallback of step 1 cannot test the bow.
+
+- The kit goes through the gate as carried gear. An arrival by teleport grants no second one: count one bow after steps 1 and 13.
+- With the kit you always have something to extract. For the "nothing to extract yet" part of step 12, drop it first.
+- Death and "Abort run" lose the kit. Stop and play again for a new one.
+
 ### Steps
 
 | # | Step | Expected |
@@ -75,7 +85,7 @@ Status: **prepared, NOT yet run.** Nothing of this has run in Studio. The expect
 | 4 | Choose a race. | The window closes and you get that race. It stays closed while you are in the zone. |
 | 5 | Leave the zone, enter again, choose another race. | The window opens again. The new race is applied and no parts of the old one remain. The starter kit is not granted twice. |
 | 6 | Leave, enter again, press "Keep <race>". | The window closes, the race is unchanged. |
-| 7 | With only the starter kit carried and nothing worn, hold the gate prompt "Enter (solo)" for 1 s. Put everything else into the settlement chest first. | You travel to an own Humans realm server. Without a race: "Choose your race in front of the gate first". |
+| 7 | With nothing worn, hold the gate prompt "Enter (solo)" for 1 s. Items may stay in the backpack. | You travel to an own Humans realm server; the backpack goes along. Without a race: "Choose your race in front of the gate first". Wearing something: "Take off your equipment first". |
 | 8 | Arrive. Note the server output. | You stand on dry terrain at one of up to 20 starts, with the chosen race, and a run starts. No enemy within 60 studs. One line `[RealmLayout] N starts, N camps (N boss), N extraction points, N problems in N s`, plus one warning per problem. Record the line and all warnings. |
 | 9 | Look at the HUD and turn the camera. | Arrow and distance to the nearest extraction point, a light beam with a disc there, and the run time (60:00). The arrow updates every 0.5 s. The arrow shows the nearest exit by straight line, so water may be in between; then use another way or report the start. |
 | 9a | Open the map with M, close it, open it with Tab. Note the server output line `[NavigationSurvey] ...` and any warning about an extraction point outside the map. | The cursor is free while the map is open. The terrain appears (parchment first if the survey is still running). Every extraction point of the run is a ring labelled "Exit" inside the map. |
@@ -84,17 +94,21 @@ Status: **prepared, NOT yet run.** Nothing of this has run in Studio. The expect
 | 9d | Check for overlaps at the top of the screen while a notification shows: compass, notification, run panel; and the progress of "Abort run" / extraction. | Record what covers what. Notifications can cover the compass while shown; the run panel stays readable. |
 | 10 | Walk to a camp (enemies appear within 350 studs). Find a boss camp. Fight. | Up to 4 enemies per camp. A boss has an outline and a health bar (Bandit Captain, Goblin Warlord or Grave Knight) and drops a weapon when killed. A killed enemy does not come back for 600 s. |
 | 11 | Open a chest at a camp (hold 0.8 s). | A chest stands at the guarded containers. It opens even while guards live, and refills after 180 s. |
-| 12 | With at least one looted item, follow the arrow to an extraction point. Use "Extract" (hold 0.5 s) and stay within 12 studs for 5 s. | "Extracting: stay inside the zone". After 5 s "Extracted: your loot comes with you to the hub (not saved)". Leaving the zone cancels it. With nothing looted you get "Extraction cancelled: you have nothing to extract yet" after the 5 s; use "Abort run" to leave. |
+| 12 | With at least one looted item, follow the arrow to an extraction point. Use "Extract" (hold 0.5 s) and stay within 12 studs for 5 s. | "Extracting: stay inside the zone". After 5 s "Extracted: your loot and gear come with you to the hub (not saved)". Leaving the zone cancels it. With nothing looted you get "Extraction cancelled: you have nothing to extract yet" after the 5 s; use "Abort run" to leave. |
 | 12a | Before extracting, put on a piece of armor or a shield and use "Extract". Then take it off and extract. Also put it on during the 5 s. | "Take off your equipment first", the run goes on; a piece put on during the channel cancels it with the same reason. |
-| 12b | Note rarity and damage of a looted weapon. Right after "Extracted", open a chest, walk into a bag and take from it, and harvest. | Nothing is taken: the chest stays closed with its content, bags and nodes keep theirs. |
-| 13 | Wait. | About 4 s later you travel back to the hub. You have your race. The extracted loot is in your backpack ("Your loot is in your backpack."), what does not fit is in the settlement chest with what it held before. A looted weapon shows the same rarity and damage if you hold as many of that item as in the realm. |
+| 12b | Note the notice of a looted weapon ("Rare Dagger, damage 21, 78/102"). Right after "Extracted", open a chest, walk into a bag and take from it, and harvest. | Nothing is taken: the chest stays closed with its content, bags and nodes keep theirs. |
+| 13 | Wait. | About 4 s later you travel back to the hub. You have your race. The extracted loot is in your backpack ("Your items are in your backpack."), what does not fit is in the settlement chest with what it held before. A looted weapon is announced with the same rarity, damage and durability. |
 | 13a | Store the loot and a surplus starter tool, if you have one, in the chest. Try to store your last one. | The surplus is accepted, the last one is not offered. |
-| 14 | Go through the gate again. Collect something, press "Abort run" (key H), confirm, do not take damage. | A 10 s countdown. It cannot start within 10 s after damage, and damage cancels it. Then you return to the hub; the run loot and carried extras are gone, the chest content is unchanged. |
+| 14 | Go through the gate again. Collect something, press "Abort run" (key H), confirm, do not take damage. | A 10 s countdown. It cannot start within 10 s after damage, and damage cancels it. Then you return to the hub; the run loot and everything carried beyond the starter kit are gone, the chest content is unchanged. |
 | 15 | Start another run, collect something, die. | A ground bag drops in the realm, the run ends, and you return to the hub with the chest content from before. The dropped items do not come with you. |
+| 16 | **Second run with a looted weapon.** After 13, keep the weapon in the backpack and go through the gate again. | It is in your backpack in the realm, announced with the same rarity and damage. A run starts although you carry it. |
+| 17 | Hit enemies with it, many times, then extract. | Its durability sinks by one per landed hit (seen in the notice on return); at 25 % "badly worn", at 0 "broken" and half damage. It is never destroyed. |
+| 18 | Take a looted weapon into a run and die. | It is lost; the chest content from before the departure is unchanged. |
+| 19 | Drop a weapon in the hub and take it again. Then go through the gate and find a new one of the same kind in a chest in the realm (the hub has no loot chests). | The retaken one has its old values; the new find has its own. |
 
 ### Only the realm place, opened directly
 
-This works for everything except travel: start, camps, chests, HUD and extraction. There is no way back; the message says the realm was not reached through the hub and the stash is kept. No race window exists in a realm, so you may have no race and no weapon tools. For fight tests, come through the hub.
+This works for everything except travel: start, camps, chests, HUD, extraction and the bow test kit. There is no way back; the message says the realm was not reached through the hub and the stash is kept. No race window exists in a realm, so you may have no race and no weapon tools. For fight tests, come through the hub.
 
 ### Known gaps
 

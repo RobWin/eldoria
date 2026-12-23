@@ -6,6 +6,7 @@
 	See docs/evaluation/SETTLEMENT-PLAYTEST.md.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -26,6 +27,7 @@ local Port = require(script.Parent.EldoriaSurvivorCorePort) -- started by Eldori
 
 local PROMPT_DISTANCE = 10
 local USE_DISTANCE = 14 -- a little more than the prompt, so a step back does not break the panel
+local REFRESH_DELAY = 0.2 -- inventory changes within this time give one state update
 local CHEST_SIZE = Vector3.new(4, 2.5, 2.5)
 local FALLBACK_POSITION = Vector3.new(0, 10, 0)
 
@@ -57,12 +59,32 @@ local chest = nil
 
 local session = SettlementSession.new(Settlement, ItemData.Get, {
 	projection = Port.projection,
-	remove = Port.remove,
+	-- The weapon records move with the units (Port.stashRemove / Port.stashGrant).
+	remove = Port.stashRemove,
 	grant = function(player, itemId, count)
 		if not grantBridge then
 			return false, "unavailable"
 		end
-		return WorldGrantRules.normalize(pcall(grantBridge.Invoke, grantBridge, player, itemId, count))
+		return Port.stashGrant(player, itemId, count, function()
+			return WorldGrantRules.normalize(
+				pcall(grantBridge.Invoke, grantBridge, player, itemId, count, "stash")
+			)
+		end)
+	end,
+	order = Port.addOrder,
+	exportWeapons = Port.exportWeapons,
+	importWeapons = Port.importWeapons,
+	clearWeapons = Port.clearWeapons,
+	destroyTools = function(player, itemId)
+		local function sweep(container)
+			for _, child in ipairs(if container then container:GetChildren() else {}) do
+				if child:IsA("Tool") and child:GetAttribute("ItemId") == itemId then
+					child:Destroy()
+				end
+			end
+		end
+		sweep(player.Character)
+		sweep(player:FindFirstChildOfClass("Backpack"))
 	end,
 	isLoaded = Port.isLoaded,
 	alive = function(player)
@@ -107,6 +129,9 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 	end,
 })
 
+-- [player] = { view = last state sent, queued }; created only by the prompt.
+local watched = {}
+
 local function watch(player)
 	session.join(player)
 	for _, attribute in ipairs({ "EldoriaStarterKit", "EldoriaLoadState" }) do
@@ -116,6 +141,9 @@ local function watch(player)
 	end
 end
 Players.PlayerRemoving:Connect(session.leave)
+Players.PlayerRemoving:Connect(function(player)
+	watched[player] = nil
+end)
 Players.PlayerAdded:Connect(watch)
 for _, player in ipairs(Players:GetPlayers()) do
 	watch(player)
@@ -126,12 +154,12 @@ if placeBoot.transit then
 	require(script.Parent.TransitWorld).get().setHolder({
 		freeze = session.freeze,
 		release = session.release,
-		import = function(player, stash, id, loot)
+		import = function(player, stash, id, extras)
 			if player.Parent ~= Players then
 				return false
 			end
 			session.join(player)
-			return session.import(player, stash, id, loot)
+			return session.import(player, stash, id, extras)
 		end,
 	})
 end
@@ -139,13 +167,49 @@ end
 requestRemote.OnServerEvent:Connect(function(player, request)
 	local result = session.handle(player, request)
 	result.kind = "result"
+	if result.state and watched[player] then
+		watched[player].view = result.state
+	end
 	updateRemote:FireClient(player, result)
 end)
 
+-- Shown numbers follow the inventory. The event can fire inside a running withdraw, so the handler
+-- only marks the player; the view is read later.
+local inventoryChanged = ServerStorage:WaitForChild("EldoriaInventoryChanged", 30)
+if inventoryChanged then
+	inventoryChanged.Event:Connect(function(player)
+		local entry = watched[player]
+		if entry == nil or entry.queued then
+			return
+		end
+		entry.queued = true
+		task.delay(REFRESH_DELAY, function()
+			if watched[player] ~= entry then
+				return -- left, or opened the chest again
+			end
+			entry.queued = false
+			local view = session.view(player)
+			if view == nil or SettlementSession.sameView(entry.view, view) then
+				return
+			end
+			entry.view = view
+			updateRemote:FireClient(player, { kind = "state", state = view })
+		end)
+	end)
+else
+	warn("[Eldoria] settlement: EldoriaInventoryChanged missing; the panel updates on actions only.")
+end
+
 -- ========================= CHEST =========================
 
--- Beside the Studio-authored StashChest, else beside a SpawnLocation, else a fixed position.
+-- At the part tagged SettlementChestAnchor, else beside the Studio-authored StashChest, else beside a
+-- SpawnLocation, else a fixed position.
 local function findAnchor()
+	for _, marker in CollectionService:GetTagged("SettlementChestAnchor") do
+		if marker:IsA("BasePart") and marker:IsDescendantOf(workspace) then
+			return marker.Position, marker
+		end
+	end
 	local pois = workspace:WaitForChild("GreenvalePOIs", 10)
 	local homeBase = pois and pois:WaitForChild("HomeBase", 5)
 	local stashChest = homeBase and homeBase:WaitForChild("StashChest", 5)
@@ -189,7 +253,15 @@ local function buildChest()
 	prompt.MaxActivationDistance = PROMPT_DISTANCE
 	prompt.Parent = part
 	prompt.Triggered:Connect(function(player)
-		updateRemote:FireClient(player, { kind = "open", state = session.view(player) })
+		if player.Parent ~= Players then
+			return
+		end
+		local view = session.view(player)
+		watched[player] = { view = view, queued = false }
+		updateRemote:FireClient(
+			player,
+			{ kind = "open", state = view, position = part.Position, range = USE_DISTANCE }
+		)
 	end)
 
 	chest = part

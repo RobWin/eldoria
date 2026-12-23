@@ -341,17 +341,83 @@ local cases: { Case } = {
 			expect(has(port, "return not (ok and open == true)"), "an unanswerable gate is closed")
 			local server = s.read("src/server/EldoriaServer.server.luau")
 			expect(
-				has(server, "setGrantGate(function(p)\n\treturn not expeditionWorld.isLeaving(p)\nend)"),
+				has(
+					server,
+					"setGrantGate(function(p)\n\treturn not expeditionWorld.isLeaving(p) and not (hubTransit and hubTransit.isTravelling(p))\nend)"
+				),
 				"the gate follows the return"
 			)
+		end,
+	},
+	{
+		name = "gear wiring: records move with the chest and the extraction, world finds are new, wear is hooked",
+		run = function(s)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			for _, needle in ipairs({
+				"SurvivorCorePort.setWeaponRecords(weaponStore)",
+				"SurvivorCorePort.onCombatHit(function(ctx)",
+				"weaponStore.wearHit(ctx)",
+				'if source == "stash" then',
+				"return SurvivorCorePort.stashRemove(p, itemId, count) == true",
+				"SurvivorCorePort.unstash(p, itemId, count)",
+				"return SurvivorCorePort.addUpTo(p, itemId, count)",
+				"importWeapons = SurvivorCorePort.importWeapons,",
+				"exportWeapons = SurvivorCorePort.exportWeapons,",
+				"clearWeapons = SurvivorCorePort.clearWeapons,",
+				"order = SurvivorCorePort.addOrder,",
+				"SurvivorCorePort.stashGrant(p, itemId, count, function()\n\t\t\treturn SurvivorCorePort.addUpTo(",
+				-- K2a plus: a hub player who is travelling takes nothing more either.
+				'if placeBoot.role == "hub" then require(script.Parent.TransitWorld).get() else nil',
+				"not (hubTransit and hubTransit.isTravelling(p))",
+			}) do
+				expect(has(server, needle), needle)
+			end
+			local dropAt =
+				string.find(server, "local weaponPlaced = SurvivorCorePort.newFind(killer", 1, true)
+			expect(dropAt ~= nil, "an enemy weapon drop is a new find")
+			local chest = s.read("src/server/EldoriaSettlement.server.luau")
+			for _, needle in ipairs({
+				"remove = Port.stashRemove,",
+				"exportWeapons = Port.exportWeapons,",
+				"importWeapons = Port.importWeapons,",
+				"clearWeapons = Port.clearWeapons,",
+				"destroyTools = function(player, itemId)",
+				"order = Port.addOrder,",
+				"Port.stashGrant(player, itemId, count, function()",
+			}) do
+				expect(has(chest, needle), needle)
+			end
+			expect(has(chest, 'pcall(grantBridge.Invoke, grantBridge, player, itemId, count, "stash")'))
+			local world = s.read("src/server/ExpeditionWorld.luau")
+			expect(has(world, 'player:GetAttribute("EldoriaStarterKit") == true'), "after the kit")
+			expect(has(world, "config.CARRY_GEAR = realm"), "the sandbox keeps the empty start")
+			for _, needle in ipairs({
+				'return player:GetAttribute("EldoriaStarterKit") == true\n\t\t\t\t\tand controller ~= nil\n\t\t\t\t\tand controller:info(player) ~= nil',
+				"local result = start(player)\n\t\t\t\tif returns and result.ok then\n\t\t\t\t\treturns.deliver(player)",
+				"returns.deliver(player)\n\t\t\t\t\tend)",
+				"local ok = returns.import(player, items, id, extras)",
+				"importWeapons = deps.importWeapons,",
+				"exportWeapons = deps.exportWeapons,",
+				"clearWeapons = deps.clearWeapons,",
+				"grant = deps.grant,",
+				"order = deps.order,",
+			}) do
+				expect(has(world, needle), needle)
+			end
+			local port = s.read("src/server/EldoriaSurvivorCorePort.luau")
+			expect(has(port, 'require(root.foundation.Hooks).on("combat:hit", fn)'))
+			expect(has(port, "return gate.addOrder(basket)"), "delivery order")
+			expect(has(port, "local placed = Port.newFind(player, function()"), "quest rewards are finds")
 		end,
 	},
 	{
 		name = "weapon salt and map scale wiring",
 		run = function(s)
 			local server = s.read("src/server/EldoriaServer.server.luau")
-			expect(has(server, "rules.newStore(WeaponInstances.SALT, ItemData.Get)"), "one salt everywhere")
-			expect(not has(server, "Random.new()\n\t\t-- 53"), "no per-server salt")
+			expect(
+				has(server, "rules.newStore(Random.new():NextInteger(1, 2147483647), ItemData.Get, {"),
+				"a random server salt: records travel, they are not derived again"
+			)
 			local map = s.read("src/client/NavigationMapView.luau")
 			expect(has(map, 'Instance.new("UIScale")'), "the panel scales")
 			expect(has(map, "fit()\n\t\tbackdrop.Visible = true"), "fitted on every opening")

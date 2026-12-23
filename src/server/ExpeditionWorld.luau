@@ -38,6 +38,9 @@
 --   resync(player) -> ()                           push the changed inventory to the client
 --   notify(player, text, color?) -> ()
 --   transit -> Transit instance, realm only
+--   grant(player, itemId, count)           realm: loadout from the travelling stash into the backpack
+--   order(basket) -> ids                   realm: delivery order of the loadout
+--   importWeapons, exportWeapons, clearWeapons   realm: the weapon records of that stash
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -204,6 +207,7 @@ function ExpeditionWorld.start(deps: any): Handle
 	local realm = deps.role == "realm"
 	local stash: any = nil
 	local returns: any = nil
+	local controller: any = nil -- stays nil where no run is possible
 	if realm and deps.transit then
 		returns = RealmReturn.new({
 			extracted = function(player: any): { [string]: number }
@@ -218,6 +222,18 @@ function ExpeditionWorld.start(deps: any): Handle
 				return deps.transit.canTeleport(player)
 			end,
 			isLoaded = deps.isLoaded,
+			projection = deps.projection,
+			grant = deps.grant,
+			order = deps.order,
+			-- Only into a run: without one (no spawn, refused start) "Return to hub" would lose the loadout.
+			lootReady = function(player: any): boolean
+				return player:GetAttribute("EldoriaStarterKit") == true
+					and controller ~= nil
+					and controller:info(player) ~= nil
+			end,
+			importWeapons = deps.importWeapons,
+			exportWeapons = deps.exportWeapons,
+			clearWeapons = deps.clearWeapons,
 			depart = function(player: any): (boolean, string)
 				return deps.transit.depart(player, PlaceConfig.HUB_PLACE_ID, { persistent = true })
 			end,
@@ -230,8 +246,11 @@ function ExpeditionWorld.start(deps: any): Handle
 		deps.transit.setHolder({
 			freeze = returns.freeze,
 			release = returns.release,
-			import = function(player: any, items: any, id: string): boolean
-				local ok = returns.import(player, items, id)
+			import = function(player: any, items: any, id: string, extras: any): boolean
+				if found == nil then
+					extras = if extras then { weapons = extras.weapons } else nil -- nothing is handed out
+				end
+				local ok = returns.import(player, items, id, extras)
 				if found == nil then
 					returns.runEnded(player) -- no run is possible here: straight back
 				end
@@ -240,7 +259,6 @@ function ExpeditionWorld.start(deps: any): Handle
 		})
 	end
 	local connections: { RBXScriptConnection } = {}
-	local controller: any = nil -- stays nil where no run is possible
 
 	local function tellRefusal(player: any, code: string)
 		deps.notify(player, REFUSAL_TEXT[code] or "Not possible right now", "yellow")
@@ -250,6 +268,21 @@ function ExpeditionWorld.start(deps: any): Handle
 	-- even from a realm without usable markers.
 	local exit: any = nil
 	if returns then
+		-- The loadout follows the starter kit and the run, never before the join default inventory.
+		local function watchKit(player: any)
+			for _, attribute in ipairs({ "EldoriaStarterKit", "EldoriaLoadState" }) do
+				table.insert(
+					connections,
+					player:GetAttributeChangedSignal(attribute):Connect(function()
+						returns.deliver(player)
+					end)
+				)
+			end
+		end
+		table.insert(connections, Players.PlayerAdded:Connect(watchKit))
+		for _, player in ipairs(Players:GetPlayers()) do
+			watchKit(player)
+		end
 		exit = RealmExit.new({
 			now = os.clock,
 			isLoaded = deps.isLoaded,
@@ -344,7 +377,11 @@ function ExpeditionWorld.start(deps: any): Handle
 				if returns and returns.isReturning(player) then
 					return { ok = false, code = "returning" }
 				end
-				return start(player)
+				local result = start(player)
+				if returns and result.ok then
+					returns.deliver(player) -- now that the run exists; a later kit or arrival is covered above
+				end
+				return result
 			end,
 			delay = cancellableDelay,
 			refused = tellRefusal,
@@ -387,6 +424,7 @@ function ExpeditionWorld.start(deps: any): Handle
 	-- The controller sees the effective switch; the shipped constant stays false.
 	local config: any = table.clone(Config)
 	config.ENABLED = true
+	config.CARRY_GEAR = realm
 	table.freeze(config)
 
 	-- Every extraction point of this place as JSON [[x, y, z], ...], for the direction display and a map.
@@ -501,7 +539,7 @@ function ExpeditionWorld.start(deps: any): Handle
 					text(
 						player,
 						if returns
-							then "Extracted: your loot comes with you to the hub (not saved)"
+							then "Extracted: your loot and gear come with you to the hub (not saved)"
 							else "Extracted to the TEST stash (not saved, lost when you leave)",
 						"green"
 					)
@@ -510,14 +548,20 @@ function ExpeditionWorld.start(deps: any): Handle
 					text(player, "Extraction failed: your items stay with you", "red")
 					deps.resync(player)
 				elseif kind == "dead" then
-					text(player, "Your run has ended", "red")
+					text(
+						player,
+						if returns
+							then "Your run has ended: everything you carried beyond the starter kit is lost"
+							else "Your run has ended",
+						"red"
+					)
 				elseif kind == "abort_started" then
 					text(player, "Leaving the run: stay unharmed", "yellow")
 				elseif kind == "abort_cancelled" then
 					local reason = if type(data) == "table" then data.reason else nil
 					text(player, "Abort cancelled: " .. (ABORT_CANCEL_TEXT[reason] or "try again"), "yellow")
 				elseif kind == "aborted" then
-					text(player, "Run aborted: the loot of this run is lost", "red")
+					text(player, "Run aborted: your loot and the gear you carried are lost", "red")
 				elseif kind == "timeout_kill_failed" then
 					warn("[Expedition] timeout kill failed for " .. player.Name .. "; retrying")
 				end

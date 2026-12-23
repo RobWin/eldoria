@@ -6,9 +6,9 @@
 --
 -- ExpeditionRun stays the only run-state owner; this controller holds one run per player and the
 -- timers around it. Rules:
---   * start only with the flag on, a loaded and alive player, no worn equipment, no active run and
---     an inventory that holds nothing but the starter kit (deathDrop(...).totalDropped == 0). There
---     is no loadout snapshot (Q2); everything held at extraction counts as run loot.
+--   * start only with the flag on, a loaded and alive player and no active run. Without CARRY_GEAR (the
+--     sandbox) also no worn equipment and an inventory that holds nothing but the starter kit. A realm
+--     sets CARRY_GEAR: gear is taken along. Everything held beyond the starter kit at extraction goes out.
 --   * extraction is a channel (bounded range checks every RANGE_CHECK_INTERVAL_SECONDS, only while
 --     channelling) followed by ONE non-yielding step: re-check, beginExtract, addRunLoot per
 --     deathDrop entry, completeExtract through the stash grantor. The run stays Deployed while
@@ -323,11 +323,13 @@ function RunController.new(deps: any): Controller
 		if not ports.isAlive(player) then
 			return refusal("dead")
 		end
-		if ports.wornCount(player) > 0 then
-			return refusal("worn_equipment")
-		end
-		if deps.deathDrop(ports.projection(player)).totalDropped > 0 then
-			return refusal("not_empty")
+		if config.CARRY_GEAR ~= true then
+			if ports.wornCount(player) > 0 then
+				return refusal("worn_equipment")
+			end
+			if deps.deathDrop(ports.projection(player)).totalDropped > 0 then
+				return refusal("not_empty")
+			end
 		end
 		local runId = deps.newId()
 		local run = deps.ExpeditionRun.new(runId, player)
