@@ -170,3 +170,4 @@ add("leaf-litter-b", H, "greenvale autumn glades, under maples", "Leaf litter pa
     (4, 18), (0.8, 1.5), 35, "forest floor, grass margins", ["maple-autumn-a", "maple-autumn-b", "mushroom-brown"], "groundcover", 4, "Under autumn maples.", cells=["litter", "leaf maple"])
 
 import veg_realm_meta  # noqa: E402,F401  (realm sets register themselves)
+import veg_war_meta  # noqa: E402,F401

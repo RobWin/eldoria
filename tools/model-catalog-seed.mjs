@@ -208,7 +208,7 @@ export function collectIds(catalogDir, specs) {
   }
   for (const {section, cells} of read('roblox-vegetation-asset-ids.md')) {
     if (SHARED_SECTIONS.test(section) || !digits(cells[1])) continue;
-    const target = model(cells[0], 'roblox-vegetation-asset-ids.md', VEG_NAME_MAP);
+    const target = specs[cells[0]] ? cells[0] : model(cells[0], 'roblox-vegetation-asset-ids.md', VEG_NAME_MAP);
     if (!target) continue;
     add(target, {type: 'Model', id: digits(cells[1]), state: 'current'});
     main[target] = true;

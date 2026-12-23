@@ -194,9 +194,21 @@ local cases: { Case } = {
 			local startAt = string.find(movement, "movement.start()", 1, true)
 			local blockAt = string.find(
 				movement,
-				"if movement.tryBlock(player, raw, attackerPosition) then\n\t\t\t\treturn 0\n",
+				"if movement.tryBlock(player, raw, attackerPosition) then\n",
 				hookAt,
 				true
+			)
+			-- The shield wear in between is in a pcall and has no way out of its own: the block always ends in return 0.
+			local blockEnd = string.find(
+				movement,
+				"\n\t\t\t\treturn 0\n\t\t\tend\n\t\t\treturn armorMitigation(player, raw)",
+				blockAt,
+				true
+			)
+			expect(blockEnd ~= nil, "a blocked hit returns 0")
+			expect(
+				count(string.sub(movement, blockAt :: number, blockEnd :: number), "return") == 0,
+				"no other return in the block branch"
 			)
 			expect(
 				dodgeAt ~= nil

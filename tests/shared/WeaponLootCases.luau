@@ -266,6 +266,8 @@ local cases: { Case } = {
 			ordered(server, {
 				"if not okLoot then",
 				"local okWeapon, weaponErr = pcall(function()",
+				"local uChance = if config.Boss",
+				"else EnemyRankLoot.scaleChanceRoll(math.random(), lootRank)",
 				"local uPick, uPeople = math.random(), math.random()",
 				"WeaponLoot.rollEnemyDrop(",
 				"config.Template,",

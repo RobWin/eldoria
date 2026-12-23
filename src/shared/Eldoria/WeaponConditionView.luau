@@ -66,7 +66,7 @@ end
 
 -- With perStack: the own record of the stack, or mixed for a rolled item without one. Otherwise (other callers, or a
 -- server without stacks) what is certain about every stack of the itemId. mixed = no rarity can be named: the records
--- do not agree or do not cover every unit, or a rolled item (WeaponDefs.isRolled) has none. Without records an item
+-- do not agree or do not cover every unit, or a rolled item (ShieldDefs.isConditioned) has none. Without records an item
 -- that is not rolled gets mixed = false: the rarity of its definition is right.
 function WeaponConditionView.resolve(
 	records: { Record },
@@ -98,6 +98,34 @@ function WeaponConditionView.resolve(
 	end
 	local wear = if stackCount == 1 and #records == 1 then wearOf(records[1]) else nil
 	return { rarity = rarity, wear = wear, mixed = rarity == nil }
+end
+
+-- One row that stands for several stacks of an itemId (settlement chest panel): the rarity all of them share by their
+-- own records. getStack = WeaponConditionClient.getStack. Nil when that cannot be asked (no stack ids, or a server
+-- without stacks): the caller then uses resolve. No wear.
+function WeaponConditionView.resolveStacks(
+	stackIds: any,
+	stackCount: number,
+	isRolled: boolean,
+	getStack: (string) -> (Record?, boolean)
+): Resolved?
+	if type(stackIds) ~= "table" or #stackIds == 0 then
+		return nil
+	end
+	local shared: string? = nil
+	local agree = #stackIds >= stackCount -- a cell without an id is unknown
+	for i, stackId in ipairs(stackIds) do
+		local own, perStack = getStack(stackId)
+		if not perStack then
+			return nil
+		end
+		local rarity = WeaponConditionView.resolve({}, 1, isRolled, true, own).rarity
+		if i == 1 then
+			shared = rarity
+		end
+		agree = agree and rarity ~= nil and rarity == shared
+	end
+	return { rarity = if agree then shared else nil, wear = nil, mixed = not agree }
 end
 
 -- The hotbar shows the best record: it is the one combat uses. Nil when nothing is known.

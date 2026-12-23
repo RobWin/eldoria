@@ -3,7 +3,10 @@
   "summary": null,
   "category": "vegetation",
   "realms": [],
-  "tags": [],
+  "tags": [
+    "snow",
+    "winter"
+  ],
   "ids": [
     {
       "type": "Model",

@@ -151,3 +151,10 @@ g("bone-thorns", "props", "bone-thorns", O, "orc camps, bone fields, ashlands", 
   "Orc camp dressing; visual only, add a blocker part for barriers.", cells=["palette", "bark dead"], extra={"sheet": "ash"})
 g("sapling-pine", "trees", "sapling-pine", D, "ironpeak understory, tree line", "Mountain pine sapling, about 2.8 m.", (3, 14), (0.7, 1.4), 40, "rock soil, gravel, forest floor", ["mountain-pine-a", "frost-fern", "snow-grass-a"], "understory", 8,
   "Near adult pines.", cells=["bark conifer", "needles"], extra={"sheet": "frost"})
+
+# ------------------------------------------------------------ snow variants
+g("frost-birch-snow", "trees", "frost-birch-snow", D, "ironpeak valleys above the snow line, cold passes", "Frost birch with frosted pale leaves and a clean snow drift at the foot, about 5.5 m tall.",
+  (2, 8), (0.8, 1.2), 30, "snow, gravel", ["frost-birch", "snow-pile-a", "snow-grass-a", "mountain-pine-a-snow"], "canopy", 12, "Swap for frost-birch in snow areas.", cells=["bark birch", "leaf light", "palette"], extra={"sheet": "frost"})
+for k in ("a", "b"):
+    g(f"alpine-willow-{k}-snow", "shrubs", f"alpine-willow-{k}-snow", D, "ironpeak snow slopes, stream gullies", f"Alpine willow shrub {k.upper()} with frosted leaves and a snow drift at its base.", (3, 12), (0.8, 1.3), 40, "snow, rock, gravel",
+      ["snow-pile-a", "edelweiss", "snow-grass-b"], "understory", 6, "Swap for alpine-willow in snow areas.", cells=["leaf oak", "leaf light", "bark dead", "palette"], extra={"sheet": "frost"})

@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-war-burnt-crops-b",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "burnt",
+    "war-damage"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "132612825210206",
+      "state": "current"
+    }
+  ]
+}
