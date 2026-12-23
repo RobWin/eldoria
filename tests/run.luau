@@ -15,6 +15,17 @@ local weaponStats = luau.load(fs.readFile("src/shared/Eldoria/WeaponStats.luau")
 	debugName = "WeaponStats",
 	injectGlobals = true,
 })()
+local shieldDefs = luau.load(fs.readFile("src/shared/Eldoria/ShieldDefs.luau"), {
+	debugName = "ShieldDefs",
+	environment = {
+		script = { Parent = { WeaponDefs = weaponDefs } },
+		require = function(module: any): any
+			assert(module == weaponDefs, "ShieldDefs may only require WeaponDefs")
+			return module
+		end,
+	},
+	injectGlobals = true,
+})()
 local catalog = luau.load(fs.readFile("src/shared/Eldoria/ItemData.luau"), {
 	debugName = "ItemData",
 	environment = {
@@ -534,10 +545,21 @@ for _, case in ipairs(require("./shared/PortMovementCases")) do
 			fakes = robloxFakes,
 			Vector3 = roblox.Vector3,
 			Color3 = roblox.Color3,
+			weaponDefs = weaponDefs,
+			shieldDefs = shieldDefs,
+			items = catalog,
+			read = fs.readFile,
 			load = function(path: string, environment: any?): any
 				return luau.load(fs.readFile(path), {
 					debugName = path,
 					environment = environment or {},
+					injectGlobals = true,
+				})()
+			end,
+			compile = function(source: string, environment: any): any
+				return luau.load(source, {
+					debugName = "shield wiring",
+					environment = environment,
 					injectGlobals = true,
 				})()
 			end,
@@ -2323,6 +2345,7 @@ local weaponConditionViewSubject = {
 	layout = uiLayout,
 	instances = weaponInstances,
 	weaponDefs = weaponDefs,
+	shieldDefs = shieldDefs,
 	inventoryProtocol = inventoryProtocol,
 	read = fs.readFile,
 	load = weaponConditionSubject.load,
@@ -2361,11 +2384,15 @@ local rarityPanelsSubject = {
 	theme = uiTheme,
 	layout = uiLayout,
 	weaponDefs = weaponDefs,
+	shieldDefs = shieldDefs,
 	inventoryProtocol = inventoryProtocol,
 	itemData = catalog,
 	itemIcons = itemIcons,
 	raceData = raceData,
 	gameMode = gameMode,
+	equipmentCore = equipmentCore,
+	equipmentView = equipmentView,
+	characterStats = loadPure("src/shared/Eldoria/CharacterStats.luau", "CharacterStats"),
 	adapter = survivorCoreAdapter,
 	settlementSession = settlementSession,
 	loadReadiness = loadReadiness,
@@ -2374,6 +2401,24 @@ local rarityPanelsSubject = {
 }
 for _, case in ipairs(require("./shared/RarityPanelsCases")) do
 	table.insert(suites, { case = case, subject = rarityPanelsSubject })
+end
+
+-- Shields in the weapon record store: rows, mint, wear, broken gate, worn pin, stash and transit.
+for _, case in ipairs(require("./shared/ShieldConditionCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			instances = weaponInstances,
+			rules = itemRules,
+			weaponDefs = weaponDefs,
+			shieldDefs = shieldDefs,
+			items = catalog,
+			protocol = weaponConditionProtocol,
+			transit = loadPure("src/server/TransitRecord.luau", "TransitRecord"),
+			read = fs.readFile,
+			load = weaponConditionSubject.load,
+		},
+	})
 end
 
 -- The gear cases of TransitCases use the real weapon store and run controller.

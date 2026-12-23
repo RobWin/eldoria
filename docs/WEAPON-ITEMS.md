@@ -64,7 +64,7 @@ Houses: a chest in a house is a Studio marker tagged `LootContainer`, and uses t
 
 ## Instances (session only)
 
-`src/server/WeaponInstances.luau` (pure, `ItemRules` and the rows injected) keeps a server-side record `{ uid, itemId, rarity, damageRoll, condition, rev, schemaVersion }` for every owned unit of the 52 `WeaponDefs` items. Legacy tools (IronSword, OldSword, WoodenSword, StoneAxe, pickaxe, staff) and the bow have none. Saves are off: "forever" means the session, including every place change.
+`src/server/WeaponInstances.luau` (pure, `ItemRules` and the rows injected) keeps a server-side record `{ uid, itemId, rarity, damageRoll, condition, rev, schemaVersion }` for every owned unit of the 52 `WeaponDefs` items and of the shields (section Shields). Legacy tools (IronSword, OldSword, WoodenSword, StoneAxe, pickaxe, staff) and the bow have none. Saves are off: "forever" means the session, including every place change.
 
 - **Rarity:** ordinary weights Common 60, Uncommon 25, Rare 11, Epic 3.5, Legendary 0. The table is checked at start; a bad one disables the whole layer (warning, definition damage) and never reaches `ItemRules.rollRarity`. If the roller still returned Legendary: one reroll, then Epic.
 - **Damage:** `damageRoll` is an integer in [round(0.85 D), round(1.15 D)], D = `ItemData.Damage` (with the class index already in it, so it is applied once); the row fields `damageMin/Max` are not used. Effective damage = `max(1, round(scaledStat(damageRoll, rarity) * effectiveStatMult(condition)))`.
@@ -83,9 +83,24 @@ Houses: a chest in a house is a Studio marker tagged `LootContainer`, and uses t
 
 Limits: the choice of a cell matters only for dropping; crafting, depositing and equipping work per itemId. Records do not follow a ground bag to another player: who picks it up gets a fresh roll, and the old records stay with the previous owner's loose list. No persistence, repair, affixes, Rare+ names or visual states. The generator is a game roll, not cryptography.
 
+### Shields
+
+Status: code and Lune tests; **UNVERIFIED in Studio**. A shield uses the weapon records above, not a second system: `src/shared/Eldoria/ShieldDefs.luau` holds one row per shield (today only `WoodenShield`), and the server gives the store the 52 weapon rows plus these. The shield rows are not in `WeaponDefs.rows`, so weapon loot, melee stats and the weapon counts are unchanged.
+
+- **Rarity and durability:** the ordinary weights of the weapons (Common to Epic); maximum = `baseDurability` x the rarity factor of `ItemRules` (Common 100, Uncommon 130, Rare 170, Epic 220). The base 100 and the `baseValue` 20 are **placeholders** (`statsStatus`). Rarity changes only the durability; armor and block rules are the same for every rarity.
+- **No damage:** a shield row has no `damage`. The record carries the fixed `damageRoll` 1 (the travel record needs one), notice and tooltip payload name no damage, and the `WeaponCondition` message, whose format is unchanged, says 0.
+- **When a record is made:** with the unit, like a weapon (craft, chest, armor drop), not at equipping.
+- **Wear:** every successful block of a hit with damage costs `ItemRules.WEAR.blocked` = 2, whatever the damage. A block that breaks the guard costs the same, because `Movement.tryBlock` does not tell the two apart. Dodged, unblocked and zero-damage hits do not wear, and neither does the armor of the shield. A failure while wearing or telling the owner never turns the block into damage.
+- **Broken (0):** the block that breaks the shield still counts; from then on the server lowers it and refuses to raise it. It stays an item, still gives its armor and can be worn. The owner is told once at 25 % ("Your shield is almost broken") and once at 0 ("Your shield broke").
+- **Worn shield:** it lies outside the grid, so only the projection that `EldoriaServer` gives the store adds it (never `Port.projection`). Equipping keeps the instance id, so the record stays bound and nothing is reset. While a shield is worn, no removal takes its record; the other removals take the worst of the rest, and between shields of one rarity the more worn one counts as worse.
+- **Journey:** `Port.detachWorn` stashes exactly the record of the worn shield; chest, extraction, travel and hardcore death then follow the rules of the weapons.
+- **Without a record** (beyond the cap of 64, which weapons and shields share, or with the layer disabled) a shield blocks as before and never wears.
+- **Display:** like weapons, with `ShieldDefs.isConditioned` as the one question of all panels. The equipment panel shows rarity rings and wear bar of the worn piece by its instance id. In the crafting panel the result shows "?", because crafting rolls the rarity. Settlement chest panel: its data per itemId includes the worn shield, so one worn and one carried shield show "?" (accepted). If the worn one has a record and the single carried one has none (cap), the row shows the rarity of the worn one. "Best: ..." in the grid info line of a shield names the best one owned; a block always uses the worn one.
+- **No repair:** nothing repairs weapons or shields. `ItemRules.applyRepair` is a tested rule without a caller; a broken shield has to be replaced.
+
 ### Tooltip payload (contract for issue #93)
 
-The server BindableFunction `EldoriaGetWeaponTooltip` in ServerStorage, invoked with `(player, itemId)`, returns the best record as a plain table, or nil (not owned, not a `WeaponDefs` item, beyond the cap). This tooltip payload has no remote; issue #93 decides its transport. Only rarity and durability already reach the owning client, see "Weapon condition" below.
+The server BindableFunction `EldoriaGetWeaponTooltip` in ServerStorage, invoked with `(player, itemId)`, returns the best record as a plain table, or nil (not owned, not a `WeaponDefs` or `ShieldDefs` item, beyond the cap); a shield has no damage fields and no `hands`, `people` or `lengthStuds`. This tooltip payload has no remote; issue #93 decides its transport. Only rarity and durability already reach the owning client, see "Weapon condition" below.
 
 | Field | Meaning |
 | --- | --- |
@@ -116,7 +131,7 @@ The two damage numbers differ on purpose for now: the hotbar tooltip (`UiKit`) s
 
 **Display** (pure rules in `WeaponConditionView`; Lune only, Studio rendering is UNVERIFIED):
 
-- **Grid, rarity:** each weapon cell shows the rarity of its own record. A rolled weapon (`WeaponDefs.isRolled`) without a record gets the neutral look (neutral rings and a "?"), never the rarity of its definition: that would be a guess. Items that are not rolled (legacy IronSword, resources) keep the rarity of their definition.
+- **Grid, rarity:** each weapon cell shows the rarity of its own record. A rolled weapon or shield (`ShieldDefs.isConditioned`) without a record gets the neutral look (neutral rings and a "?"), never the rarity of its definition: that would be a guess. Items that are not rolled (legacy IronSword, resources) keep the rarity of their definition.
 - **Grid, wear:** a bar at the bottom of every weapon cell with a record.
 - **Grid, info line:** rarity and condition of the selected cell ("Common, Condition 20/100 (worn)"). With more than one unit of the itemId it adds "Best: Epic": a hit uses the best record, whichever cell is selected or was used to equip.
 - **Grid with a server that sends no `stacks`:** the former rule per itemId. The border names a rarity only when there are as many records as units and all share one rarity; the bar needs exactly one unit and one record; the info line gives the rarity counts ("Rare x1, Common x2").
@@ -125,7 +140,7 @@ The two damage numbers differ on purpose for now: the hotbar tooltip (`UiKit`) s
 - **Character sheet, main hand** (`EldoriaCharacterSheet`): the rarity of the best record, like the hotbar; "?" without a record.
 - **Loot window, "Your inventory", and chest panel, inventory list** (`EldoriaLootPanel`, `EldoriaSettlement`): the rule of the grid (`WeaponConditionView.resolve`), with the units of the itemId shown there. The loot window gets the answer from the grid and has no listener of its own. After a take or a deposit a rolled weapon shows "?" until the records arrive.
 - **Always "?" for a rolled weapon:** the contents of a loot container and the chest rows, because the message covers held weapons only; and crafting ingredients and results (no recipe uses a rolled weapon today).
-- **No wear bars** in the sheet, the loot window, the chest panel and the crafting panel: only grid and hotbar draw them. The equipment panel has no weapon slot.
+- **No wear bars** in the sheet, the loot window, the chest panel and the crafting panel: only grid, hotbar and the equipment panel (worn shield) draw them.
 - **Not checked:** labels in the world (pickups, billboards) that are made outside `src/client`.
 - **Tiers:** new from 90 %, worn up to 25 % (the share of the owner warning), used between, broken from the flag. The thresholds are **placeholders** until playtests.
 - **Delay:** the condition travels separately and at most every 0.5 s, so it can lag the inventory snapshot by 0.5 s or more. Because stack ids are not used again, a new cell shows the "?" meanwhile and never the data of another one; after a removal that is not a drop a surviving cell can briefly show its former record.
@@ -267,7 +282,7 @@ Daggers and spears are complete for every people. The biggest holes: no axe buil
 
 ## Not verified
 
-Everything Studio-side: the balance and feel of reach, cooldown and damage per class, look and grip in hand, welds, swing poses, live drops, spill bags, chests, instance damage in a live fight, the records per grid cell (drop, retake, deposit, death), the `Rarity` attribute, the tooltip bridge, the `WeaponCondition` remote and its display on grid, hotbar, character sheet, loot window and chest panel, mesh loading, body clearance of long daggers and wide spear heads.
+Everything Studio-side: the balance and feel of reach, cooldown and damage per class, look and grip in hand, welds, swing poses, live drops, spill bags, chests, instance damage in a live fight, shield wear, the broken shield and its display on the equipment panel, the records per grid cell (drop, retake, deposit, death), the `Rarity` attribute, the tooltip bridge, the `WeaponCondition` remote and its display on grid, hotbar, character sheet, loot window and chest panel, mesh loading, body clearance of long daggers and wide spear heads.
 
 **Clearance is UNVERIFIED** also for SwordHumanBastard (0.77 behind the grip) and SwordElfLeafBlade (0.73), while the sword model covers 0.7. **Cleaver clearance is UNVERIFIED**: its mesh (4.471 studs) reaches about 3.71 studs in front of and 0.76 behind the grip point, while the offline axe clearance model covers only 2.4 in front and 0.3 behind. With the unchanged axe poses the mesh may touch the ground or the body; check it in Studio before the upload is used. The hatchet mesh (2.4 in front, 0.4 behind) is 0.1 longer behind the hand than the model; the wider heads are not modelled either.
 

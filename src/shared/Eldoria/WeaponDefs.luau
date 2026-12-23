@@ -1401,7 +1401,7 @@ for _, row in ipairs(WeaponDefs.rows) do
 end
 
 -- True when the units of the item are rolled (WeaponInstances): their rarity is independent of the definition, so
--- without a condition record no rarity may be shown. The one predicate of the inventory grid and the hotbar.
+-- without a condition record no rarity may be shown. The displays ask ShieldDefs.isConditioned, which adds the shields.
 function WeaponDefs.isRolled(itemId: string?): boolean
 	return itemId ~= nil and WeaponDefs.byId[itemId] ~= nil
 end

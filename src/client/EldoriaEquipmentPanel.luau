@@ -18,7 +18,8 @@
 	intent and nothing changes locally until the next server snapshot. Click a slot with an
 	equippable item selected in the grid to equip it there, or click a worn slot to take it off.
 	Footer: attack, defense, health, stamina and speed. An armor piece or weapon selected in the grid shows
-	what it would change (green / red). Weapon damage arrives with WeaponConditionClient.
+	what it would change (green / red). Weapon damage arrives with WeaponConditionClient, and so do the rarity and wear
+	of the worn shield (by its instance id); without its record the cell shows the neutral "?".
 
 	Held weapon: the same rule as the server (the Tool in the character and its ItemId attribute) drives the
 	two-handed hint that dims the offhand cell. The hooks are dropped when the character is removed.
@@ -52,6 +53,8 @@ local UiTheme = loadShared("UiTheme")
 local CharacterStats = loadShared("CharacterStats")
 local Adapter = loadShared("SurvivorCoreAdapter")
 local RaceData = loadShared("RaceData")
+local ShieldDefs = loadShared("ShieldDefs")
+local ConditionView = loadShared("WeaponConditionView")
 local CollectionService = game:GetService("CollectionService")
 
 local palette = UiTheme.palette
@@ -236,8 +239,25 @@ function Panel.init(opts)
 				corner.CornerRadius = UDim.new(0, 5)
 				corner.Parent = b
 				-- Empty cells use 'normal' (white, plain); only the blocked offhand is 'locked' (faint, thin).
-				local rarity = if v.empty or v.itemId == nil then "Common" else kit.rarityOf(v.itemId)
-				kit.styleCell(b, rarity, if dim then "locked" else "normal", { corner = 5 })
+				local cellState = if dim then "locked" else "normal"
+				if v.empty or v.itemId == nil then
+					kit.styleCell(b, "Common", cellState, { corner = 5 })
+				else
+					local own, perStack = nil, false
+					if conditionClient then
+						own, perStack = conditionClient.getStack(v.instanceId)
+					end
+					local view =
+						ConditionView.resolve({}, 1, ShieldDefs.isConditioned(v.itemId), perStack, own)
+					if view.mixed then
+						kit.styleMixedCell(b, cellState, { corner = 5 })
+					else
+						kit.styleCell(b, view.rarity or kit.rarityOf(v.itemId), cellState, { corner = 5 })
+					end
+					if view.wear then
+						kit.wearBar(b, view.wear.fraction, view.wear.tier)
+					end
+				end
 				local slot = v.slot
 				b.MouseButton1Click:Connect(function()
 					controller.clickSlot(slot)
