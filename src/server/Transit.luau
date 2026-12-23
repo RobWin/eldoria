@@ -22,6 +22,7 @@
 --   clock() -> epoch seconds, delay(seconds, fn) -> cancel, spawn(fn), sleep(seconds), newId() -> string,
 --   serverId, placeId, userId(player) -> number, isPresent(player) -> boolean,
 --   canTeleport(player) -> boolean, isStudio() -> boolean (the store is then probed before a departure),
+--   fitsSlot(itemId, slot) -> boolean (may the item sit in that equipment slot; without it no hint travels),
 --   isKnownItem(id), isValidRace(id), getRace(player) -> string?, notify(player, text, color), warn(text),
 --   setArrivalPending(player, pending)    true from the start of arrive until the claim is resolved
 --   applyRace(player, race)               a travelled race that came after arrive had returned
@@ -29,8 +30,9 @@
 -- holder (setHolder), none of these may yield:
 --   freeze(player) -> (stash?, code?, extras?)
 --                                         copy of the content, which cannot change until release; extras =
---                                         { loot?, loadout?, weapons? }: the freshly extracted part, the part
---                                         carried at the gate and the weapon records
+--                                         { loot?, loadout?, weapons?, equipped? }: the freshly extracted part, the
+--                                         part carried at the gate, the weapon records and which units of
+--                                         that part were worn
 --   release(player, travelled)            unfreeze; travelled = the content now belongs elsewhere
 --   import(player, stash, id, extras?) -> boolean  adds an arrived stash, at most once per id
 
@@ -246,7 +248,8 @@ function Transit.new(deps: any): any
 			loot = trip.extras and trip.extras.loot,
 			loadout = trip.extras and trip.extras.loadout,
 			weapons = trip.extras and trip.extras.weapons,
-		}, deps.isKnownItem)
+			equipped = trip.extras and trip.extras.equipped,
+		}, deps.isKnownItem, deps.fitsSlot)
 	end
 
 	local function armWatchdog(player: any, trip: Trip, number: number, seconds: number)
@@ -486,10 +489,12 @@ function Transit.new(deps: any): any
 			local copy = TransitRecord.lootOf(field, record.stash)
 			return if copy then (TransitRecord.partition(copy, deps.isKnownItem)) else nil
 		end
+		local loot, loadout = part(record.loot), part(record.loadout)
 		local extras = {
-			loot = part(record.loot),
-			loadout = part(record.loadout),
+			loot = loot,
+			loadout = loadout,
 			weapons = TransitRecord.weaponsOf(record.weapons, known),
+			equipped = TransitRecord.equippedOf(record.equipped, loot or loadout, deps.fitsSlot),
 		}
 		deliver(player, known, nonce, if next(extras) then extras else nil)
 		entry.status = status

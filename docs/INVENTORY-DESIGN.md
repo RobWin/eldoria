@@ -237,6 +237,12 @@ Status: data and pure rules only. No server, protocol, gate, GridOwner, vendor, 
 - `EldoriaServer` backstop (clients can equip Backpack Tools themselves): `Character.ChildAdded` for a Tool with an `ItemId` the rule forbids -> `task.defer`, re-check parent and rule, `humanoid:UnequipTools()`, notice at most once per second per player. Disconnected on `CharacterRemoving` and `PlayerRemoving`. No new remotes, still two BindableFunctions.
 - Remaining blocker: no persistence of equipped items (a). Studio UNVERIFIED.
 
+## Equipment between places (2026-12-23, implemented, Lune tests and text guards only; Studio UNVERIFIED)
+- Worn pieces travel between hub and realm and are worn on arrival ([ADR 0024](adr/0024-temporary-transit-store-between-places.md)). This is not persistence: blocker (a) stays.
+- `Port.wornItems(p)` answers `{ [slot] = itemId }`, or `nil` when it cannot be read. `Port.detachWorn(p)` takes every piece off at once (`reconcileReplace`) without needing a free cell; the caller owns the pieces. `Port.equipArrived(p, slot, itemId)` puts one backpack unit into an empty slot through `owner.equipArrived`, which is `equip` without the living-character rule. No client command reaches these three.
+- Taking pieces off does not change the inventory projection, so each of these changes calls the callback of `Port.setEquipmentMoved`; `EldoriaServer` then forces the snapshot. The owner's `onChanged` refreshes the visible armor.
+- Per-instance extras of armor do not travel (a warning is logged). No code writes such extras today; when wear or enchantments for armor arrive, the transit record must carry them.
+
 ## Equipment S3: armor on incoming damage (implemented, Lune tests and text guards only; Studio UNVERIFIED)
 - **Scope**: armor reduces ONLY damage a player RECEIVES. `Mobs.landHit` (mob hits, also after a wind-up, mitigated when the hit resolves) and `Combat.applyDamage` for a player victim (PvP) call the vendor hook `systems/IncomingDamage.apply(player, raw, source)`; ctx and EventBridge payloads carry `damage` (dealt) and `rawDamage`. NOT mitigated: damage dealt to mobs (`Mobs.damage`, `Adapter.wrapDamage`), `SurvivalConsequences`, `startCombat`. A hit goes through the hook once.
 - **Hook**: `IncomingDamage` is require-free; no hook is identity. `set(fn|nil)` (anything else raises); `apply` returns raw for invalid raw, nil player or no hook, runs the hook under `pcall` (it must not yield), returns raw on error or a non-finite/non-number result and clamps a valid result to `[0, raw]`.

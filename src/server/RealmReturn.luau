@@ -6,13 +6,16 @@
 --
 -- Loadout: the part of the arrived stash that the player carried at the gate. It goes into the backpack
 -- once, as soon as lootReady says so (the kit is there and a run exists) and before any return; only what
--- the inventory shows as arrived leaves the stash, the rest stays in it.
+-- the inventory shows as arrived leaves the stash, the rest stays in it. Units that were worn at the gate go
+-- first and straight into their empty slots; one that cannot be put on stays in the backpack.
 --
 -- ports (only depart may yield):
 --   extracted(player) -> { [itemId] = count }   totals of the ExpeditionStash
 --   projection(player), grant(player, itemId, count), lootReady(player)   optional, loadout delivery
 --   importWeapons(player, weapons), exportWeapons(player), clearWeapons(player)   optional
 --   order(basket) -> ids (optional)             delivery order; without it alphabetical
+--   equipped(player) -> { [slot] = itemId }     optional, which of the extracted units were worn
+--   worn(player) -> { [slot] = itemId } or nil, equipArrived(player, slot, itemId)   optional, worn equipment
 --   dropExtracted(player) -> ()
 --   canTravel(player) -> boolean                false in a Studio realm that was opened directly
 --   isLoaded(player) -> boolean                 load state Ready; no departure before that
@@ -33,6 +36,7 @@ function RealmReturn.new(ports: any): any
 	local imported: { [any]: { [string]: boolean } } = {}
 	local returning: { [any]: { cancel: (() -> ())?, told: boolean? } } = {}
 	local loadout: { [any]: Stash } = {} -- still to be put into the backpack
+	local equipped: { [any]: { [string]: string } } = {} -- [slot] = item id: which of it goes into a slot
 
 	local function add(into: Stash, from: Stash)
 		for itemId, count in pairs(from) do
@@ -50,18 +54,72 @@ function RealmReturn.new(ports: any): any
 		add(stash, arrived[player] or {})
 		add(stash, loot)
 		local weapons = if ports.exportWeapons then ports.exportWeapons(player) else nil
-		return stash, nil, { loot = if next(loot) then loot else nil, weapons = weapons }
+		local worn = if ports.equipped then ports.equipped(player) else {}
+		return stash,
+			nil,
+			{
+				loot = if next(loot) then loot else nil,
+				weapons = weapons,
+				equipped = if next(worn) then worn else nil,
+			}
 	end
 
 	function self.release(player: any, travelled: boolean)
 		if travelled then
 			arrived[player] = nil
 			loadout[player] = nil
+			equipped[player] = nil
 			ports.dropExtracted(player)
 			if ports.clearWeapons then
 				ports.clearWeapons(player)
 			end
 		end
+	end
+
+	-- Moves up to `wanted` units out of the stash into the backpack. Returns the units that arrived.
+	local function hand(player: any, itemId: string, wanted: number): number
+		local stash = arrived[player]
+		local count = math.min(wanted, stash and stash[itemId] or 0)
+		if count <= 0 then
+			return 0
+		end
+		local before = ports.projection(player)[itemId] or 0
+		local ok, err = pcall(ports.grant, player, itemId, count)
+		local moved = math.clamp((ports.projection(player)[itemId] or 0) - before, 0, count)
+		stash[itemId] = if stash[itemId] > moved then stash[itemId] - moved else nil
+		if not ok then
+			ports.tell(player, "Part of your gear could not be handed out: " .. tostring(err), "red")
+		end
+		return moved
+	end
+
+	-- The units that were worn: into the backpack one by one and from there into their empty slots. `rest` loses
+	-- them; a refused item is taken off it completely. Returns true when a unit was refused.
+	local function handWorn(player: any, slots: { [string]: string }, rest: Stash): boolean
+		if ports.worn == nil then
+			return false
+		end
+		local names: { string } = {}
+		for slot in pairs(slots) do
+			table.insert(names, slot)
+		end
+		table.sort(names)
+		local refused = false
+		for _, slot in ipairs(names) do
+			local itemId = slots[slot]
+			local worn = ports.worn(player)
+			if worn == nil or worn[slot] ~= nil or (rest[itemId] or 0) < 1 then
+				continue
+			end
+			if hand(player, itemId, 1) == 1 then
+				rest[itemId] -= 1
+				pcall(ports.equipArrived, player, slot, itemId)
+			else
+				rest[itemId] = 0
+				refused = true
+			end
+		end
+		return refused
 	end
 
 	-- Puts the loadout into the backpack. Call after anything that may make the player ready.
@@ -73,7 +131,9 @@ function RealmReturn.new(ports: any): any
 		if not (ports.lootReady(player) and ports.isLoaded(player)) then
 			return
 		end
+		local slots = equipped[player] or {}
 		loadout[player] = nil -- tried once: nothing can deliver it a second time
+		equipped[player] = nil
 		-- The inventory's own order (large first) keeps the grid from fragmenting.
 		local ordered, ids = false, nil
 		if ports.order then
@@ -86,19 +146,13 @@ function RealmReturn.new(ports: any): any
 			end
 			table.sort(ids)
 		end
-		local short = false
+		local rest = table.clone(wanted)
+		local short = handWorn(player, slots, rest)
 		for _, itemId in ipairs(ids) do
 			local stash = arrived[player]
-			local count = math.min(wanted[itemId], stash and stash[itemId] or 0)
-			if count > 0 then
-				local before = ports.projection(player)[itemId] or 0
-				local ok, err = pcall(ports.grant, player, itemId, count)
-				local moved = math.clamp((ports.projection(player)[itemId] or 0) - before, 0, count)
-				stash[itemId] = if stash[itemId] > moved then stash[itemId] - moved else nil
-				short = short or moved < count
-				if not ok then
-					ports.tell(player, "Part of your gear could not be handed out: " .. tostring(err), "red")
-				end
+			local count = math.min(rest[itemId], stash and stash[itemId] or 0)
+			if hand(player, itemId, count) < count then
+				short = true
 			end
 		end
 		if short then
@@ -123,6 +177,10 @@ function RealmReturn.new(ports: any): any
 			if extras and extras.loadout then
 				loadout[player] = loadout[player] or {}
 				add(loadout[player], extras.loadout)
+				equipped[player] = equipped[player] or {}
+				for slot, itemId in pairs(extras.equipped or {}) do
+					equipped[player][slot] = itemId
+				end
 			end
 		end
 		self.deliver(player)
@@ -192,6 +250,7 @@ function RealmReturn.new(ports: any): any
 		arrived[player] = nil
 		imported[player] = nil
 		loadout[player] = nil
+		equipped[player] = nil
 	end
 
 	return self

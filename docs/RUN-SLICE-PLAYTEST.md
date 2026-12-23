@@ -49,7 +49,7 @@ Needed for any claim about concurrency; a single client cannot close #3.
 
 - A pass means: the listed behaviour was observed once in this scratch place at this commit.
 - It does not mean: durable, saved, exactly-once across servers or restarts, crash recovery (#12), or anything about the live game.
-- Item loss paths that are known limits: extraction is refused while equipment is worn, the stash has no withdrawal and is lost on leave, a fresh player must drop the join-default items before a start.
+- Item loss paths that are known limits: the stash has no withdrawal (worn equipment goes into it at extraction, too) and is lost on leave, a fresh player must drop the join-default items before a start.
 
 ## Record
 
@@ -85,7 +85,7 @@ In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, 
 | 4 | Choose a race. | The window closes and you get that race. It stays closed while you are in the zone. |
 | 5 | Leave the zone, enter again, choose another race. | The window opens again. The new race is applied and no parts of the old one remain. The starter kit is not granted twice. |
 | 6 | Leave, enter again, press "Keep <race>". | The window closes, the race is unchanged. |
-| 7 | With nothing worn, hold the gate prompt "Enter (solo)" for 1 s. Items may stay in the backpack. | You travel to an own Humans realm server; the backpack goes along. Without a race: "Choose your race in front of the gate first". Wearing something: "Take off your equipment first". |
+| 7 | Put on a shield and a piece of armor, then hold the gate prompt "Enter (solo)" for 1 s. Items may stay in the backpack. | You travel to an own Humans realm server; the backpack goes along, and the equipment is worn again in the realm (equipment panel, visible armor, the shield blocks). Without a race: "Choose your race in front of the gate first". |
 | 8 | Arrive. Note the server output. | You stand on dry terrain at one of up to 20 starts, with the chosen race, and a run starts. No enemy within 60 studs. One line `[RealmLayout] N starts, N camps (N boss), N extraction points, N problems in N s`, plus one warning per problem. Record the line and all warnings. |
 | 9 | Look at the HUD and turn the camera. | Arrow and distance to the nearest extraction point, a light beam with a disc there, and the run time (60:00). The arrow updates every 0.5 s. The arrow shows the nearest exit by straight line, so water may be in between; then use another way or report the start. |
 | 9a | Open the map with M, close it, open it with Tab. Note the server output line `[NavigationSurvey] ...` and any warning about an extraction point outside the map. | The cursor is free while the map is open. The terrain appears (parchment first if the survey is still running). Every extraction point of the run is a ring labelled "Exit" inside the map. |
@@ -95,12 +95,12 @@ In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, 
 | 10 | Walk to a camp (enemies appear within 350 studs). Find a boss camp. Fight. | Up to 4 enemies per camp. A boss has an outline and a health bar (Bandit Captain, Goblin Warlord or Grave Knight) and drops a weapon when killed. A killed enemy does not come back for 600 s. |
 | 11 | Open a chest at a camp (hold 0.8 s). | A chest stands at the guarded containers. It opens even while guards live, and refills after 180 s. |
 | 12 | With at least one looted item, follow the arrow to an extraction point. Use "Extract" (hold 0.5 s) and stay within 12 studs for 5 s. | "Extracting: stay inside the zone". After 5 s "Extracted: your loot and gear come with you to the hub (not saved)". Leaving the zone cancels it. With nothing looted you get "Extraction cancelled: you have nothing to extract yet" after the 5 s; use "Abort run" to leave. |
-| 12a | Before extracting, put on a piece of armor or a shield and use "Extract". Then take it off and extract. Also put it on during the 5 s. | "Take off your equipment first", the run goes on; a piece put on during the channel cancels it with the same reason. |
+| 12a | Keep the equipment on for the extraction of step 12. In another run extract with nothing but worn equipment. | The extraction is accepted. Back in the hub the same pieces are worn, none of them is also in the backpack or the chest. |
 | 12b | Note the notice of a looted weapon ("Rare Dagger, damage 21, 78/102"). Right after "Extracted", open a chest, walk into a bag and take from it, and harvest. | Nothing is taken: the chest stays closed with its content, bags and nodes keep theirs. |
 | 13 | Wait. | About 4 s later you travel back to the hub. You have your race. The extracted loot is in your backpack ("Your items are in your backpack."), what does not fit is in the settlement chest with what it held before. A looted weapon is announced with the same rarity, damage and durability. |
 | 13a | Store the loot and a surplus starter tool, if you have one, in the chest. Try to store your last one. | The surplus is accepted, the last one is not offered. |
-| 14 | Go through the gate again. Collect something, press "Abort run" (key H), confirm, do not take damage. | A 10 s countdown. It cannot start within 10 s after damage, and damage cancels it. Then you return to the hub; the run loot and everything carried beyond the starter kit are gone, the chest content is unchanged. |
-| 15 | Start another run, collect something, die. | A ground bag drops in the realm, the run ends, and you return to the hub with the chest content from before. The dropped items do not come with you. |
+| 14 | Go through the gate again. Collect something, press "Abort run" (key H), confirm, do not take damage. | A 10 s countdown. It cannot start within 10 s after damage, and damage cancels it. Then you return to the hub; the run loot, the worn equipment and everything carried beyond the starter kit are gone, the chest content is unchanged. |
+| 15 | Start another run, collect something, die. | A ground bag drops in the realm, the run ends, and you return to the hub with the chest content from before. The dropped items and the worn equipment do not come with you. |
 | 16 | **Second run with a looted weapon.** After 13, keep the weapon in the backpack and go through the gate again. | It is in your backpack in the realm, announced with the same rarity and damage. A run starts although you carry it. |
 | 17 | Hit enemies with it, many times, then extract. | Its durability sinks by one per landed hit (seen in the notice on return); at 25 % "badly worn", at 0 "broken" and half damage. It is never destroyed. |
 | 18 | Take a looted weapon into a run and die. | It is lost; the chest content from before the departure is unchanged. |

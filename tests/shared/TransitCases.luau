@@ -158,6 +158,10 @@ local function newServer(ctx: any, w: any, placeId: number, serverId: string): a
 		isKnownItem = function(itemId: string)
 			return ctx.items.Get(itemId) ~= nil
 		end,
+		fitsSlot = function(itemId: string, slot: string)
+			local core = ctx.equipmentCore.create({ ringSlots = 2 })
+			return (core.canEquip(core.new(), ctx.items.Items, { instanceId = "x", itemId = itemId }, slot))
+		end,
 		isValidRace = function(race: string)
 			return race == "Elf"
 		end,
@@ -200,9 +204,20 @@ local function harnessOrder(s: any, basket: any): { string }
 	return ids
 end
 
+-- Port.equipArrived: one unit of the backpack goes into the slot, or stays where it is.
+local function equipFake(s: any, slot: string, id: string)
+	assert(s.slots[slot] == nil and (s.inv[id] or 0) >= 1, "only a carried unit into an empty slot")
+	if s.refuseEquip then
+		return
+	end
+	s.inv[id] = if s.inv[id] > 1 then s.inv[id] - 1 else nil
+	s.slots[slot] = id
+end
+
 local function newHub(ctx: any, w: any, serverId: string?): any
 	local s = newServer(ctx, w, HUB, serverId or "hub1")
 	s.inv = {}
+	s.slots = {} -- worn equipment
 	s.grants = {} -- every grant call, "3xWood"
 	s.refuse = {} -- [itemId] = refusal code
 	s.store = ctx.weapons.newStore(SALT, ctx.items.Get, {
@@ -226,6 +241,15 @@ local function newHub(ctx: any, w: any, serverId: string?): any
 				s.inv[id] = if left > 0 then left else nil
 				return true
 			end)
+		end,
+		worn = function()
+			return if s.slots then table.clone(s.slots) else nil
+		end,
+		equipArrived = function(_: any, slot: string, id: string)
+			equipFake(s, slot, id)
+		end,
+		detachWorn = function()
+			s.slots = {}
 		end,
 		order = function(basket: any)
 			return harnessOrder(s, basket)
@@ -362,6 +386,7 @@ local function newRealm(ctx: any, w: any, serverId: string?): any
 	local s = newServer(ctx, w, ELVES, serverId or "realm1")
 	s.extracted = {}
 	s.inv = {}
+	s.slots = {}
 	s.lootReady = true
 	s.store = ctx.weapons.newStore(SALT + 1, ctx.items.Get, {
 		projection = function()
@@ -374,6 +399,15 @@ local function newRealm(ctx: any, w: any, serverId: string?): any
 	s.returns = ctx.RealmReturn.new({
 		extracted = function(player: any)
 			return if s.expedition then s.expedition:totals(player) else s.extracted[player] or {}
+		end,
+		worn = function()
+			return if s.slots then table.clone(s.slots) else nil
+		end,
+		equipArrived = function(_: any, slot: string, id: string)
+			equipFake(s, slot, id)
+		end,
+		equipped = function(player: any)
+			return if s.expedition then s.expedition:equipped(player) else {}
 		end,
 		dropExtracted = function(player: any)
 			s.extracted[player] = nil
@@ -557,6 +591,15 @@ local function expeditionRun(ctx: any, w: any, realm: any, player: any): any
 		end,
 		spill = function() end,
 		warn = function() end,
+		worn = function()
+			return table.clone(realm.slots)
+		end,
+		detachWorn = function()
+			realm.slots = {}
+		end,
+		equipArrived = function(_: any, slot: string, id: string)
+			equipFake(realm, slot, id)
+		end,
 	})
 	local ids = 0
 	local config = table.clone(ctx.ExpeditionConfig)
@@ -597,6 +640,9 @@ local function expeditionRun(ctx: any, w: any, realm: any, player: any): any
 			end,
 			wornCount = function()
 				return 0
+			end,
+			wornItems = function()
+				return table.clone(realm.slots)
 			end,
 			inRange = function()
 				return true
@@ -2302,6 +2348,212 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "worn: equipment travels hub to realm to hub and is worn on each arrival; death and abort lose it",
+		run = function(ctx)
+			local outfit =
+				{ head = "LeatherCap", offhand = "WoodenShield", ring1 = "CopperRing", ring2 = "CopperRing" }
+			for _, outcome in ipairs({ "extract", "death", "abort" }) do
+				for _, extra in ipairs({ 0, 3 }) do -- 0 = nothing but the worn pieces
+					local name = outcome .. " with " .. extra .. " more items"
+					local w, hub, player = hubWithWood(ctx)
+					hub.slots = table.clone(outfit)
+					hub.inv.CopperRing = if extra > 0 then extra else nil
+					assert(hub.depart(player), name .. ": the gate accepts worn equipment")
+					assert(next(hub.slots) == nil and next(hub.inv) == nil, name .. ": nothing stays behind")
+					local record = w.store[tostring(USER)]
+					eq(record.loadout.CopperRing, 2 + extra, name .. ": ordinary units")
+					local realm = newRealm(ctx, w)
+					local traveller = moveTo(hub, realm, player)
+					arrive(w, realm, traveller, hub.lastNonce())
+					for slot, id in pairs(outfit) do
+						eq(realm.slots[slot], id, name .. ": worn in the realm: " .. slot)
+					end
+					eq(realm.inv.CopperRing or 0, extra, name .. ": the rest is carried")
+					eq(realm.inv.LeatherCap, nil, name .. ": not twice")
+					eq(realm.returns.freeze(traveller).CopperRing, nil, name .. ": out of the stash")
+
+					local run = expeditionRun(ctx, w, realm, traveller)
+					assert(run.controller:start(traveller).ok, name .. ": start")
+					w.advance(2)
+					if outcome == "extract" then
+						assert(run.controller:requestExtract(traveller).ok, name)
+					elseif outcome == "death" then
+						run.die()
+					else
+						assert(run.controller:requestAbort(traveller).ok, name)
+					end
+					w.advance(20)
+					local hub2, back = home(ctx, w, realm, traveller)
+					local kept = outcome == "extract"
+					for slot, id in pairs(outfit) do
+						eq(hub2.slots[slot], if kept then id else nil, name .. ": back home: " .. slot)
+					end
+					eq(hub2.inv.CopperRing or 0, if kept then extra else 0, name .. ": backpack")
+					eq(hub2.inv.LeatherCap, nil, name .. ": no second cap")
+					eq(#hub2.session.view(back).stash, 1, name .. ": only the wood is in the chest")
+					eq(hub2.wood(back), 30, name .. ": the chest is unchanged")
+				end
+			end
+		end,
+	},
+	{
+		name = "worn: an equal item in the chest stays there on every arrival",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			assert(hub.session.import(player, { LeatherCap = 1 }, "chest cap"), "seed")
+			hub.lootReady = true
+			hub.slots = { head = "LeatherCap" }
+			local function inChest(server: any, who: any): number
+				for _, entry in ipairs(server.session.view(who).stash) do
+					if entry.itemId == "LeatherCap" then
+						return entry.count
+					end
+				end
+				return 0
+			end
+			hub.teleportMode = "throw"
+			hub.depart(player)
+			w.advance(10)
+			assert(hub.slots.head == "LeatherCap" and hub.inv.LeatherCap == nil, "failed departure")
+			eq(inChest(hub, player), 1, "failed departure: chest")
+			hub.teleportMode = "ok"
+			local realm, traveller = go(ctx, w, hub, player)
+			assert(realm.slots.head == "LeatherCap" and realm.inv.LeatherCap == nil, "realm")
+			eq(realm.returns.freeze(traveller).LeatherCap, 1, "realm: stash")
+			local run = expeditionRun(ctx, w, realm, traveller)
+			assert(run.controller:start(traveller).ok, "start")
+			w.advance(2)
+			assert(run.controller:requestExtract(traveller).ok, "extract")
+			w.advance(20)
+			local hub2, back = home(ctx, w, realm, traveller)
+			assert(hub2.slots.head == "LeatherCap" and hub2.inv.LeatherCap == nil, "home")
+			eq(inChest(hub2, back), 1, "home: chest")
+		end,
+	},
+	{
+		name = "worn: every failed departure puts the equipment on again, a retried one takes it along once",
+		run = function(ctx)
+			for _, fault in ipairs({ "store", "teleport", "late" }) do
+				local w, hub, player = hubWithWood(ctx)
+				hub.lootReady = true
+				hub.slots = { head = "LeatherCap" }
+				if fault == "store" then
+					w.faults = { "error" }
+				elseif fault == "teleport" then
+					hub.teleportMode = "throw"
+				end
+				hub.depart(player)
+				if fault == "late" then
+					eq(hub.slots.head, nil, "off while the teleport is open")
+				end
+				w.advance(ctx.Transit.TELEPORT_WATCHDOG_SECONDS + 10)
+				eq(hub.slots.head, "LeatherCap", fault .. ": worn again")
+				eq(hub.inv.LeatherCap, nil, fault .. ": once")
+				eq(#hub.session.view(player).stash, 1, fault .. ": not in the chest")
+				hub.teleportMode = "ok"
+				local realm, traveller = go(ctx, w, hub, player)
+				eq(realm.slots.head, "LeatherCap", fault .. ": second try")
+				eq(realm.returns.freeze(traveller).LeatherCap, nil, fault .. ": once")
+			end
+		end,
+	},
+	{
+		name = "worn: a failed return is retried with the hint; a stash claimed elsewhere drops it",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.slots = { head = "LeatherCap" }
+			local realm, traveller = go(ctx, w, hub, player)
+			local run = expeditionRun(ctx, w, realm, traveller)
+			assert(run.controller:start(traveller).ok, "start")
+			w.advance(2)
+			assert(run.controller:requestExtract(traveller).ok, "extract")
+			realm.teleportMode = "throw"
+			w.advance(12)
+			eq(#realm.sent, 0, "the teleport failed")
+			realm.teleportMode = "ok"
+			w.advance(40)
+			local hub2 = home(ctx, w, realm, traveller)
+			eq(hub2.slots.head, "LeatherCap", "worn in the hub")
+
+			-- Claimed elsewhere while the player stays: the realm keeps neither the units nor the hint.
+			realm.returns.release(traveller, true)
+			local stash, _, extras = realm.returns.freeze(traveller)
+			assert(next(stash) == nil and extras.loot == nil and extras.equipped == nil, "nothing left")
+		end,
+	},
+	{
+		name = "worn: a missing or bad hint only means backpack and never creates an item",
+		run = function(ctx)
+			local R = ctx.Record
+			local function fits(id: string, slot: string): boolean
+				local core = ctx.equipmentCore
+				return (core.canEquip(core.new(), ctx.items.Items, { instanceId = "x", itemId = id }, slot))
+			end
+			local carried = { LeatherCap = 1, CopperRing = 1, Wood = 5 }
+			eq(R.equippedOf({ head = "LeatherCap" }, carried, fits).head, "LeatherCap", "good")
+			eq(R.equippedOf({ head = "LeatherCap" }, carried, nil), nil, "no rule, no hint")
+			eq(R.equippedOf({ head = "LeatherCap" }, nil, fits), nil, "nothing carried")
+			local both = R.equippedOf({ ring1 = "CopperRing", ring2 = "CopperRing" }, carried, function()
+				return true
+			end)
+			assert(both.ring1 == "CopperRing" and both.ring2 == nil, "counted over all slots")
+			local crowd = {}
+			for i = 1, R.MAX_EQUIPPED + 1 do
+				crowd["s" .. i] = "LeatherCap"
+			end
+			for name, bad in
+				pairs({
+					text = "head",
+					number = { head = 1 },
+					key = { [1] = "LeatherCap" },
+					slot = { tail = "LeatherCap" },
+					misfit = { chest = "LeatherCap" },
+					notArmor = { head = "Wood" },
+					absent = { head = "IronHelm" },
+					unknown = { head = "NoSuchItem" },
+					crowd = crowd,
+					none = false,
+				} :: { [string]: any })
+			do
+				eq(R.equippedOf(bad, carried, fits), nil, name)
+				local w, hub, player = hubWithWood(ctx)
+				hub.slots = { head = "LeatherCap" }
+				hub.depart(player)
+				w.store[tostring(USER)].equipped = if bad == false then nil else bad
+				local realm = newRealm(ctx, w)
+				local traveller = moveTo(hub, realm, player)
+				eq(
+					arrive(w, realm, traveller, hub.lastNonce())().status,
+					"claimed",
+					name .. ": the stash arrives"
+				)
+				eq(next(realm.slots), nil, name .. ": nothing is worn")
+				assert(realm.inv.LeatherCap == 1 and realm.inv.IronHelm == nil, name .. ": backpack")
+			end
+		end,
+	},
+	{
+		name = "worn: without room the piece stays in the travelling stash, a refused equip in the backpack",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.slots = { head = "LeatherCap", feet = "TravelBoots" }
+			local realm, traveller = go(ctx, w, hub, player, function(server)
+				server.room = 0
+			end)
+			assert(next(realm.slots) == nil and next(realm.inv) == nil, "no room")
+			eq(realm.returns.freeze(traveller).LeatherCap, 1, "kept")
+			assert(has(realm.notes[#realm.notes], "Not all of your gear fits"), "told")
+
+			w, hub, player = hubWithWood(ctx)
+			hub.slots = { head = "LeatherCap", feet = "TravelBoots" }
+			realm, traveller = go(ctx, w, hub, player, function(server)
+				server.refuseEquip = true
+			end)
+			assert(realm.inv.LeatherCap == 1 and realm.inv.TravelBoots == 1, "backpack")
+			eq(realm.returns.freeze(traveller).LeatherCap, nil, "once")
+		end,
+	},
+	{
 		name = "travel rules: gate distance and every reason to refuse a departure",
 		run = function(ctx)
 			local T = ctx.TravelRules
@@ -2314,7 +2566,6 @@ local cases: { Case } = {
 				distance = 3,
 				range = 10,
 				race = "Elf",
-				worn = 0,
 			}
 			eq(T.departureRefusal(facts), nil, "allowed")
 			for code, change in
@@ -2324,7 +2575,6 @@ local cases: { Case } = {
 					dead = { "alive", false } :: { any },
 					out_of_range = { "distance", 11 } :: { any },
 					no_race = { "race" },
-					worn_equipment = { "worn", 1 } :: { any },
 				} :: any)
 			do
 				local bad: any = table.clone(facts)

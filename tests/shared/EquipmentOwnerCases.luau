@@ -296,6 +296,36 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "equipArrived: works without a living character, only while loaded and only into an empty slot",
+		run = function(s)
+			local e = env(s)
+			local p, eq, world = e.p, e.eq, e.world
+			local cap = e.add("LeatherCap")
+			world.alive = false
+			world.loaded = false
+			local a, b = eq.equipArrived(p, cap, "head")
+			expect(a == false and b == "unavailable", "not loaded, got " .. tostring(b))
+			world.loaded = true
+			expect(eq.equip(p, cap, "head") == false, "the player command still needs a living character")
+			a, b = eq.equipArrived(p, cap, nil)
+			expect(a == false and b == "bad_request", "a slot is required, got " .. tostring(b))
+			a, b = eq.equipArrived(p, cap, "chest")
+			expect(a == false and b == "not_allowed", "wrong slot, got " .. tostring(b))
+			e.check("refusals")
+			expect(eq.equipArrived(p, cap, "head") == true and e.slot("head") == cap, "worn")
+			e.check("equipped")
+			local helm = e.add("IronHelm")
+			a, b = eq.equipArrived(p, helm, "head")
+			expect(a == false and b == "not_allowed", "occupied, got " .. tostring(b))
+			expect(e.slot("head") == cap and e.gate.stackOf(p, helm) ~= nil, "nothing is displaced")
+			world.held = "ElderStaff"
+			local shield = e.add("WoodenShield")
+			expect(eq.equipArrived(p, shield, "offhand") == false, "the two-handed rule holds")
+			expect(e.gate.stackOf(p, shield) ~= nil, "the shield stays in the backpack")
+			e.check("end")
+		end,
+	},
+	{
 		name = "S2b-2a secured stack refused with not_allowed before anything moves",
 		run = function(s)
 			local e = env(s, {

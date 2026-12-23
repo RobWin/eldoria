@@ -23,6 +23,7 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 		grants = 0,
 		destroyed = {},
 		hooks = {},
+		slots = {}, -- worn equipment { [slot] = itemId }, nil = unreadable
 		ops = 0,
 	}
 	function w.add(id: string, n: number)
@@ -51,6 +52,26 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 			end
 			w.add(id, n)
 			return true, nil
+		end,
+		worn = function()
+			return if w.slots then table.clone(w.slots) else nil
+		end,
+		detachWorn = function()
+			w.removesAtDetach = w.removes
+			if w.hooks.detach then
+				w.hooks.detach()
+			else
+				w.slots = {}
+			end
+		end,
+		-- The caller must check the slot itself: this fake would lose the old piece.
+		equipArrived = function(_, slot: string, id: string)
+			if w.hooks.equip then
+				w.hooks.equip(slot, id)
+				return
+			end
+			w.add(id, -1)
+			w.slots[slot] = id
 		end,
 		destroyTools = function(_, id: string)
 			table.insert(w.destroyed, id)
@@ -587,6 +608,144 @@ local cases: { Case } = {
 			w = world(ctx, { Stone = 2 })
 			assert(w.session.freeze(PLAYER), "departure")
 			eq(table.concat(w.destroyed, " "), "Stone", "departure")
+		end,
+	},
+	{
+		name = "settlement session worn: a departure takes worn pieces off last; a failed one puts them on again",
+		run = function(ctx)
+			local w = world(ctx, { Wood = 4, LeatherCap = 1 })
+			w.lootReady = true
+			w.slots = { head = "LeatherCap", feet = "TravelBoots" }
+			local stash, code, extras = w.session.freeze(PLAYER)
+			eq(code, nil, "accepted")
+			assert(stash.LeatherCap == 2 and stash.TravelBoots == 1 and stash.Wood == 4, "all packed")
+			assert(extras.loadout.LeatherCap == 2 and extras.loadout.TravelBoots == 1, "part of the loadout")
+			assert(extras.equipped.head == "LeatherCap" and extras.equipped.feet == "TravelBoots", "hint")
+			eq(w.removesAtDetach, 2, "after both grid items")
+			assert(next(w.slots) == nil and next(w.inv) == nil, "nothing stays behind")
+			w.session.release(PLAYER, false)
+			assert(w.slots.head == "LeatherCap" and w.slots.feet == "TravelBoots", "worn again")
+			assert(w.inv.LeatherCap == 1 and w.inv.Wood == 4, "the rest in the backpack")
+			eq(#w.session.view(PLAYER).stash, 0, "nothing twice")
+		end,
+	},
+	{
+		name = "settlement session worn: only worn pieces are enough to pack; travelled ones never come back",
+		run = function(ctx)
+			local w = world(ctx, {})
+			w.lootReady = true
+			w.slots = { offhand = "WoodenShield" }
+			local stash, _, extras = w.session.freeze(PLAYER)
+			assert(stash.WoodenShield == 1 and extras.equipped.offhand == "WoodenShield", "packed")
+			w.session.release(PLAYER, true)
+			w.session.deliverLoot(PLAYER)
+			assert(next(w.slots) == nil and next(w.inv) == nil, "gone")
+			eq(#w.session.view(PLAYER).stash, 0, "gone from the chest too")
+			-- And the hint does not cling to a later shield.
+			w.session.import(PLAYER, { WoodenShield = 1 }, "x", { loot = { WoodenShield = 1 } })
+			assert(w.slots.offhand == nil and w.inv.WoodenShield == 1, "a missing hint means backpack")
+		end,
+	},
+	{
+		name = "settlement session worn: a refused departure keeps or restores every worn piece",
+		run = function(ctx)
+			local function refused(name: string, prepare: (any) -> (), want: string): any
+				local w = world(ctx, { Stone = 1, Wood = 4 })
+				w.lootReady = true
+				w.slots = { head = "LeatherCap", feet = "TravelBoots" }
+				prepare(w)
+				local stash, code = w.session.freeze(PLAYER)
+				assert(stash == nil and code == want, name .. ": " .. tostring(code))
+				assert(w.inv.Stone == 1 and w.inv.Wood == 4, name .. ": backpack")
+				return w
+			end
+			local function whole(w: any): boolean
+				return w.slots.head == "LeatherCap"
+					and w.slots.feet == "TravelBoots"
+					and w.inv.LeatherCap == nil
+			end
+			local w = refused("stuck grid item", function(it)
+				it.hooks.remove = function(id: string, n: number)
+					if id == "Wood" then
+						return false
+					end
+					it.add(id, -n)
+					return true
+				end
+			end, "not_removed")
+			assert(whole(w) and w.removesAtDetach == nil, "never taken off")
+			assert(whole(refused("stuck worn piece", function(it)
+				it.hooks.detach = function() end
+			end, "not_removed")))
+			assert(whole(refused("raising detach", function(it)
+				it.hooks.detach = function()
+					error("detach down")
+				end
+			end, "not_removed")))
+			assert(whole(refused("half a detach", function(it)
+				it.hooks.detach = function()
+					it.slots.head = nil
+				end
+			end, "not_removed")))
+			local blind = refused("unreadable", function(it)
+				it.slots = nil
+			end, "not_ready")
+			eq(blind.removes, 0, "nothing was touched")
+			local lost = refused("unreadable afterwards", function(it)
+				it.hooks.detach = function()
+					it.slots = nil
+				end
+			end, "not_removed")
+			assert(lost.inv.LeatherCap == nil and #lost.warnings == 1, "unknown is never credited")
+		end,
+	},
+	{
+		name = "settlement session worn: an arrival equips into empty slots only and without a living player",
+		run = function(ctx)
+			local function arrive(prepare: (any) -> (), equipped: any): any
+				local w = world(ctx, {})
+				w.lootReady = true
+				w.alive = false
+				prepare(w)
+				local items = { LeatherCap = 1, CopperRing = 2, Wood = 2 }
+				w.session.import(PLAYER, items, "a", { loot = items, equipped = equipped })
+				return w
+			end
+			local hint = { head = "LeatherCap", ring1 = "CopperRing", ring2 = "CopperRing" }
+			local w = arrive(function() end, hint)
+			assert(w.slots.head == "LeatherCap" and w.inv.LeatherCap == nil, "worn")
+			assert(w.slots.ring1 == "CopperRing" and w.slots.ring2 == "CopperRing", "both equal rings")
+			assert(w.inv.CopperRing == nil and w.inv.Wood == 2, "nothing twice")
+			w.session.import(PLAYER, { LeatherCap = 1 }, "a", { loot = { LeatherCap = 1 }, equipped = hint })
+			eq(w.inv.LeatherCap, nil, "once per id")
+
+			w = arrive(function(it)
+				it.slots.head = "IronHelm"
+			end, hint)
+			eq(w.slots.head, "IronHelm", "an occupied slot is left alone")
+			eq(w.inv.LeatherCap, 1, "the cap is in the backpack")
+
+			w = arrive(function(it)
+				it.hooks.equip = function()
+					error("equip down")
+				end
+			end, hint)
+			assert(w.inv.LeatherCap == 1 and w.inv.CopperRing == 2, "a failed equip stays in the backpack")
+			eq(#w.session.view(PLAYER).stash, 0, "all handed out")
+
+			-- More slots than units, an item that did not arrive: the count of the loot is the limit.
+			w = arrive(function() end, { a = "LeatherCap", b = "LeatherCap", c = "IronHelm" })
+			assert(w.slots.a == "LeatherCap" and w.slots.b == nil and w.slots.c == nil, "no unit is created")
+			eq(w.inv.LeatherCap, nil, "one cap")
+
+			w = arrive(function(it)
+				it.hooks.grant = function()
+					return false, "full"
+				end
+			end, hint)
+			assert(next(w.slots) == nil and next(w.inv) == nil, "refused")
+			eq(#w.session.view(PLAYER).stash, 3, "kept in the chest")
+			eq(w.grants, 3, "each item is tried once")
 		end,
 	},
 }
