@@ -72,6 +72,9 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 		end)
 	end,
 	order = Port.addOrder,
+	worn = Port.wornItems,
+	detachWorn = Port.detachWorn,
+	equipArrived = Port.equipArrived,
 	exportWeapons = Port.exportWeapons,
 	importWeapons = Port.importWeapons,
 	clearWeapons = Port.clearWeapons,

@@ -1843,6 +1843,85 @@ function Port.equip(player, instanceId, slot)
 	return ok, code, takeLimboBasket(player)
 end
 
+--[[
+	Equipment on a journey (ADR 0024). Synchronous, no yields, server only: no command reaches these.
+	  Port.wornItems(player) -> { [slot] = itemId }, or nil when the worn pieces cannot be read (unknown is never
+	      "nothing worn").
+	  Port.detachWorn(player): takes every worn piece out of its slot at once, or changes nothing. It needs no
+	      free cell; the caller owns the pieces that disappeared from Port.wornItems.
+	  Port.equipArrived(player, slot, itemId) -> boolean: puts one unit of the backpack into an empty slot, also
+	      without a living character. On false the unit stays in the backpack.
+	Port.projection does not show a detached piece, so each change runs the callback of Port.setEquipmentMoved,
+	which forces the client snapshot and spills `limbo` ({ [itemId] = count }, normally empty).
+]]
+local equipmentMoved = nil
+
+function Port.setEquipmentMoved(fn)
+	equipmentMoved = fn
+end
+
+local function reportMoved(player, limbo)
+	if equipmentMoved == nil then
+		return
+	end
+	local ok, err = pcall(equipmentMoved, player, limbo)
+	if not ok then
+		warn("[Eldoria] equipment change not published: " .. tostring(err))
+	end
+end
+
+function Port.wornItems(player)
+	if equipment == nil then
+		return {}
+	end
+	local okView, list = pcall(equipment.view, player)
+	if not okView or type(list) ~= "table" then
+		return nil
+	end
+	local worn = {}
+	for _, piece in ipairs(list) do
+		worn[piece.slot] = piece.itemId
+	end
+	return worn
+end
+
+function Port.detachWorn(player)
+	if equipment == nil or not ready(player) or not Port.isLoaded(player) then
+		return
+	end
+	local ok, pieces = pcall(equipment.reconcileReplace, player)
+	if not ok then
+		warn("[Eldoria] worn equipment not detached: " .. tostring(pieces))
+		return
+	end
+	for _, piece in ipairs(pieces) do
+		if type(piece.extras) == "table" and next(piece.extras) ~= nil then
+			warn("[Eldoria] worn " .. tostring(piece.itemId) .. " travels without its extras")
+		end
+	end
+	if #pieces > 0 then
+		reportMoved(player, {})
+	end
+end
+
+function Port.equipArrived(player, slot, itemId)
+	if not ready(player) or equipment == nil then
+		return false
+	end
+	local ok = false
+	for _, stack in ipairs(gate.view(player).stacks) do
+		if stack.itemId == itemId then
+			ok = equipment.equipArrived(player, stack.instanceId, slot) == true
+			break
+		end
+	end
+	local limbo = takeLimboBasket(player)
+	if ok or next(limbo) ~= nil then
+		reportMoved(player, limbo)
+	end
+	return ok
+end
+
 function Port.unequip(player, slot)
 	if not ready(player) or equipment == nil then
 		return false, "unavailable", {}

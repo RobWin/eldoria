@@ -192,7 +192,7 @@ local function started(s: any, contents: { [string]: number }?, gameMode: string
 	expect(h.port.startCrafting() == true, "Port.startCrafting failed: " .. table.concat(h.warnings, " | "))
 	expect(h.port.startEquipment({
 		isAlive = function()
-			return true
+			return h.dead ~= true
 		end,
 		heldWeaponId = function()
 			return nil
@@ -562,6 +562,46 @@ local cases: { Case } = {
 					state .. ": the refused drain must not have taken the worn armor: " .. serialize(later)
 				)
 			end
+		end,
+	},
+	{
+		name = "PortBehaviour: worn equipment comes off with a full grid and goes on again without a living player",
+		run = function(s: any)
+			local h = started(s, { LeatherCap = 1, CopperRing = 1 })
+			local p = h.player
+			setState(p, "Ready")
+			local moves = {}
+			h.port.setEquipmentMoved(function(who: any, limbo: any)
+				expect(who == p and next(limbo) == nil, "who, and nothing to spill")
+				table.insert(moves, h.port.revision(p))
+			end)
+			expect(h.port.equip(p, firstStack(h, "LeatherCap").instanceId, "head") == true, "cap")
+			expect(h.port.equip(p, firstStack(h, "CopperRing").instanceId, "ring1") == true, "ring")
+			expect(#moves == 0, "player commands are published by their own handler")
+			expect(h.port.addUpTo(p, "Wood", h.port.fitCount(p, "Wood")) > 0, "fill the grid")
+			expect(h.port.fitCount(p, "CopperRing") == 0, "no free cell")
+			local grid = serialize(h.port.projection(p))
+			setState(p, "Loading")
+			h.port.detachWorn(p)
+			expect(h.port.wornItems(p).head == "LeatherCap" and #moves == 0, "not while loading")
+			setState(p, "Ready")
+			local rev = h.port.revision(p)
+			h.port.detachWorn(p)
+			expect(next(h.port.wornItems(p)) == nil and h.port.wornCount(p) == 0, "all off")
+			expect(serialize(h.port.projection(p)) == grid, "the projection does not show it")
+			expect(#moves == 1 and moves[1] > rev, "so it is published once, with a new revision")
+			h.port.detachWorn(p)
+			expect(#moves == 1, "nothing worn, nothing published")
+
+			h.dead = true
+			expect(h.port.equipArrived(p, "head", "LeatherCap") == false, "nothing to put on")
+			expect(#moves == 1 and next(h.port.wornItems(p)) == nil, "and nothing is created")
+			expect(h.port.remove(p, "Wood", 10) and h.port.add(p, "CopperRing", 2), "two equal rings")
+			expect(h.port.equipArrived(p, "ring1", "CopperRing") == true, "without a living character")
+			expect(h.port.wornItems(p).ring1 == "CopperRing" and qty(h, "CopperRing") == 1, "one unit moved")
+			expect(#moves == 2, "published")
+			expect(h.port.equipArrived(p, "ring1", "CopperRing") == false, "the slot is taken")
+			expect(qty(h, "CopperRing") == 1 and #moves == 2, "unchanged")
 		end,
 	},
 	{

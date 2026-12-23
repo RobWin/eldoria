@@ -2183,6 +2183,7 @@ end
 
 -- The gear cases of TransitCases use the real weapon store and run controller.
 transitSubject.weapons = weaponInstances.new({ itemRules = itemRules, rows = weaponDefs.rows })
+transitSubject.equipmentCore = equipmentCore
 
 -- Loot chest placement (pure, fake probes): no chest floats on a canopy, roof or slope.
 local chestPlacement = loadPure("src/shared/Eldoria/ChestPlacement.luau", "ChestPlacement")

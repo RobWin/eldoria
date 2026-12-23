@@ -11,7 +11,7 @@ function TravelRules.boxDistance(x: number, y: number, z: number, sx: number, sy
 	return math.sqrt(dx * dx + dy * dy + dz * dz)
 end
 
--- facts: destination, loaded, alive, distance, range, race, worn.
+-- facts: destination, loaded, alive, distance, range, race.
 -- nil = may leave the hub, else the refusal code.
 function TravelRules.departureRefusal(facts: any): string?
 	if facts.destination == nil then
@@ -24,8 +24,6 @@ function TravelRules.departureRefusal(facts: any): string?
 		return "out_of_range"
 	elseif facts.race == nil then
 		return "no_race"
-	elseif facts.worn ~= 0 then
-		return "worn_equipment"
 	end
 	return nil
 end
@@ -42,8 +40,7 @@ TravelRules.MESSAGES = table.freeze({
 	dead = "You cannot do that right now",
 	out_of_range = "Move closer to the gate",
 	no_race = "Choose your race in front of the gate first",
-	worn_equipment = "Take off your equipment first (you can carry it in your backpack)",
-	not_removed = "Your backpack could not be packed; nothing was sent",
+	not_removed = "Your backpack and equipment could not be packed; nothing was sent",
 	travelling = "You are already travelling",
 	arriving = "Your settlement chest is still on its way",
 	busy = "Please wait a moment",

@@ -33,6 +33,7 @@
 --   restore(player, itemId, count) -> boolean      add-back, false when it does not fit
 --   spill(player, itemId, count) -> ()             last resort, becomes a ground bag
 --   wornCount(player) -> number                    worn equipment pieces
+--   wornItems(player), detachWorn(player), equipArrived(player, slot, itemId)   worn equipment on a journey
 --   destroyTools(player, itemId) -> ()             materialized Tools of an item
 --   discardCarried(player) -> ()                   destroys everything beyond the starter kit, no bag
 --   resync(player) -> ()                           push the changed inventory to the client
@@ -92,7 +93,6 @@ local REFUSAL_TEXT: { [string]: string } = {
 	not_loaded = "Your inventory is still loading",
 	dead = "You cannot do that right now",
 	worn_equipment = "Take off your equipment before starting a run",
-	worn_at_extract = "Take off your equipment first",
 	not_empty = "Drop everything except your starter kit before starting a run",
 	no_run = "Start a run first",
 	channelling = "Already extracting",
@@ -117,7 +117,6 @@ local ABORT_CANCEL_TEXT: { [string]: string } = {
 
 local CANCEL_TEXT: { [string]: string } = {
 	out_of_range = "you left the zone",
-	worn_equipment = "take off your equipment first",
 	nothing_to_extract = "you have nothing to extract yet",
 	error = "something went wrong",
 }
@@ -213,6 +212,11 @@ function ExpeditionWorld.start(deps: any): Handle
 			extracted = function(player: any): { [string]: number }
 				return if stash then stash:totals(player) else {}
 			end,
+			equipped = function(player: any): { [string]: string }
+				return if stash then stash:equipped(player) else {}
+			end,
+			worn = deps.wornItems,
+			equipArrived = deps.equipArrived,
 			dropExtracted = function(player: any)
 				if stash then
 					stash:dropOwner(player)
@@ -482,6 +486,9 @@ function ExpeditionWorld.start(deps: any): Handle
 		warn = function(message: string)
 			warn(message)
 		end,
+		worn = deps.wornItems,
+		detachWorn = deps.detachWorn,
+		equipArrived = deps.equipArrived,
 	})
 
 	local function text(player: any, message: string, color: string?)
@@ -516,6 +523,7 @@ function ExpeditionWorld.start(deps: any): Handle
 			wornCount = function(player: any): number
 				return deps.wornCount(player)
 			end,
+			wornItems = deps.wornItems,
 			inRange = function(player: any): boolean
 				local position = rootPosition(player)
 				return position ~= nil and anchors.inRange(position)

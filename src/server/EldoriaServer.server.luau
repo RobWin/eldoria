@@ -2191,6 +2191,9 @@ expeditionWorld = require(script.Parent.ExpeditionWorld).start({
 	wornCount = function(p)
 		return SurvivorCorePort.wornCount(p)
 	end,
+	wornItems = SurvivorCorePort.wornItems,
+	detachWorn = SurvivorCorePort.detachWorn,
+	equipArrived = SurvivorCorePort.equipArrived,
 	-- Loadout of an arrival: as much as fits goes into the backpack, the records with it.
 	grant = function(p, itemId, count)
 		SurvivorCorePort.stashGrant(p, itemId, count, function()
@@ -2216,9 +2219,6 @@ if placeBoot.role == "hub" then
 	require(script.Parent.HubGates).start({
 		isLoaded = function(p)
 			return SurvivorCorePort.isLoaded(p)
-		end,
-		wornCount = function(p)
-			return SurvivorCorePort.wornCount(p)
 		end,
 		notify = notify,
 	})
@@ -2271,6 +2271,17 @@ if
 then
 	warn("[Eldoria] equipment unavailable: equip and unequip will answer 'unavailable'.")
 end
+-- Equipment that left for a journey or came back from one: the projection does not show it, so the snapshot is
+-- forced. `limbo` is normally empty.
+SurvivorCorePort.setEquipmentMoved(function(p, limbo)
+	if next(limbo) ~= nil then
+		queueOrSpill(p, limbo, nil, nil)
+	end
+	if inventories[p] then
+		inventories[p] = SurvivorCorePort.projection(p)
+		syncInventory(p, true)
+	end
+end)
 
 local inventoryCommands = InventoryCommands.new({
 	protocol = InventoryProtocol,

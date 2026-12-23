@@ -1,9 +1,11 @@
 --!strict
 -- Pure rules of the temporary transit record (ADR 0024): what a player's stash looks like while it
--- crosses from one place to another. No Roblox services. Worn equipment is never in it; carried items are
--- packed into the stash before a departure and marked as `loadout`. The record is written only by servers; the client sees the nonce, never the content.
+-- crosses from one place to another. No Roblox services. Carried items and worn equipment are packed into
+-- the stash before a departure and marked as `loadout`; `equipped` only says which of those units were worn.
+-- The record is written only by servers; the client sees the nonce, never the content.
 
 export type Stash = { [string]: number }
+export type Equipped = { [string]: string }
 export type Weapons = { [string]: { { rarity: string, damageRoll: number, durability: number } } }
 export type Record = {
 	v: number,
@@ -16,6 +18,7 @@ export type Record = {
 	loot: Stash?, -- the part of the stash that was extracted just now (goes to the backpack in the hub)
 	loadout: Stash?, -- the part that was carried at the gate (goes to the backpack in a realm)
 	weapons: Weapons?, -- per item the records of the stashed units, oldest first; loot or loadout are the last
+	equipped: Equipped?, -- [slot] = item id: units of the loot or loadout that were worn (a hint, never extra units)
 	claimedBy: string?, -- set = tombstone, never claimable again
 }
 export type Expected = { userId: number, placeId: number, nonce: string, now: number }
@@ -28,8 +31,10 @@ TransitRecord.MAX_ENTRIES = 256
 TransitRecord.MAX_COUNT = 1000000000
 TransitRecord.MAX_NONCE_LENGTH = 50
 TransitRecord.MAX_WEAPONS = 128
+TransitRecord.MAX_EQUIPPED = 16
 local MAX_RARITY_LENGTH = 16
 local MAX_ITEM_ID_LENGTH = 64
+local MAX_SLOT_LENGTH = 16
 
 local function isInteger(value: any, min: number, max: number): boolean
 	return type(value) == "number" and value == value and value >= min and value <= max and value % 1 == 0
@@ -136,8 +141,50 @@ function TransitRecord.weaponsOf(weapons: any, stash: Stash): Weapons?
 	return if next(out) then out else nil
 end
 
+-- A copy of the equipped hint: per slot only an item that fits it, and over all slots at most the units that
+-- `carried` (the loot or loadout) holds. Bad entries are dropped (that unit goes to the backpack); the field
+-- never refuses the stash and never adds a unit. Without `fitsSlot` nothing is accepted.
+function TransitRecord.equippedOf(
+	equipped: any,
+	carried: Stash?,
+	fitsSlot: ((itemId: string, slot: string) -> boolean)?
+): Equipped?
+	if type(equipped) ~= "table" or carried == nil or fitsSlot == nil then
+		return nil
+	end
+	local slots: { string } = {}
+	local entries = 0
+	for slot in pairs(equipped) do
+		entries += 1
+		if entries > TransitRecord.MAX_EQUIPPED then
+			return nil
+		end
+		if type(slot) == "string" and #slot <= MAX_SLOT_LENGTH then
+			table.insert(slots, slot)
+		end
+	end
+	table.sort(slots)
+	local out: Equipped = {}
+	local used: Stash = {}
+	for _, slot in ipairs(slots) do
+		local itemId = equipped[slot]
+		if type(itemId) == "string" then
+			local count = (used[itemId] or 0) + 1
+			if count <= (carried[itemId] or 0) and fitsSlot(itemId, slot) then
+				used[itemId] = count
+				out[slot] = itemId
+			end
+		end
+	end
+	return if next(out) then out else nil
+end
+
 -- Builds a fresh record with its own copy of the stash, or (nil, reason). Unknown items are refused.
-function TransitRecord.build(fields: any, isKnownItem: (string) -> boolean): (Record?, string?)
+function TransitRecord.build(
+	fields: any,
+	isKnownItem: (string) -> boolean,
+	fitsSlot: ((itemId: string, slot: string) -> boolean)?
+): (Record?, string?)
 	local reason = TransitRecord.checkStash(fields.stash)
 	if reason then
 		return nil, reason
@@ -147,6 +194,8 @@ function TransitRecord.build(fields: any, isKnownItem: (string) -> boolean): (Re
 			return nil, "unknown item " .. itemId
 		end
 	end
+	local loot = TransitRecord.lootOf(fields.loot, fields.stash)
+	local loadout = TransitRecord.lootOf(fields.loadout, fields.stash)
 	local record: Record = {
 		v = TransitRecord.VERSION,
 		userId = fields.userId,
@@ -155,9 +204,10 @@ function TransitRecord.build(fields: any, isKnownItem: (string) -> boolean): (Re
 		issuedAt = fields.issuedAt,
 		race = fields.race,
 		stash = table.clone(fields.stash),
-		loot = TransitRecord.lootOf(fields.loot, fields.stash),
-		loadout = TransitRecord.lootOf(fields.loadout, fields.stash),
+		loot = loot,
+		loadout = loadout,
 		weapons = TransitRecord.weaponsOf(fields.weapons, fields.stash),
+		equipped = TransitRecord.equippedOf(fields.equipped, loot or loadout, fitsSlot),
 		claimedBy = nil,
 	}
 	reason = checkShape(record)
