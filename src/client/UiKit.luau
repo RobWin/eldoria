@@ -145,6 +145,7 @@ end
 
 -- ZIndex layers inside a cell: above an opaque Inner (2), below the hotbar Hit layer (9).
 local Z_BORDER, Z_GLOW, Z_SELECTED, Z_PIP = 3, 4, 5, 6
+local Z_WEAR = 7
 
 local function ensureChild(parent, className, name, props)
 	local child = parent:FindFirstChild(name)
@@ -231,7 +232,77 @@ function UiKit.styleCell(frame, rarity, state, opts)
 			pip.Visible = false
 		end
 	end
+	local mixedCue = frame:FindFirstChild("MixedCue")
+	if mixedCue then
+		mixedCue.Visible = false -- a named rarity replaces the mixed look (styleMixedCell shows it again)
+	end
 	return style
+end
+
+-- Cell of an item whose rarity cannot be named (units of different rarity, or a rolled weapon without a known record):
+-- neutral metal rings and a "?" in the pip corner, so it reads as neither Common nor any other rarity. Same states and
+-- opts as styleCell; a later styleCell call removes the look completely.
+function UiKit.styleMixedCell(frame, state, opts)
+	UiKit.styleCell(frame, "Common", state, opts) -- ring geometry and state only; the colours follow
+	for _, name in ipairs({ "RarityBorder", "RarityGlow" }) do
+		frame[name].Stroke.Color = color(palette.border)
+	end
+	local cue = frame:FindFirstChild("MixedCue")
+	if not cue then
+		cue = label(frame, {
+			name = "MixedCue",
+			text = "?",
+			font = UiTheme.fonts.bold,
+			textSize = 13,
+			color = palette.text,
+			xAlign = Enum.TextXAlignment.Center,
+			size = UDim2.fromOffset(12, 14),
+			position = UDim2.new(1, -4, 0, 3),
+			anchor = Vector2.new(1, 0),
+			zIndex = Z_PIP,
+		})
+		cue.TextStrokeTransparency = 0.4
+	end
+	cue.Visible = true
+end
+
+-- Fill colour per wear tier (WeaponConditionView). The length carries the wear too; broken is an empty red track.
+local WEAR_RGB = {
+	new = palette.success,
+	used = palette.energy,
+	worn = palette.hunger,
+	broken = palette.danger,
+}
+
+-- Thin durability bar along the bottom of a cell, inside its rings. Replaces the bar drawn before (child "WearBar");
+-- fraction nil only removes it. No connections.
+function UiKit.wearBar(parent, fraction, tier)
+	local old = parent:FindFirstChild("WearBar")
+	if old then
+		old:Destroy()
+	end
+	if fraction == nil then
+		return nil
+	end
+	local track = make("Frame", {
+		Name = "WearBar",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 7, 1, -7),
+		Size = UDim2.new(1, -14, 0, 4),
+		BackgroundColor3 = color(if tier == "broken" then darken(palette.danger, 0.35) else BLACK),
+		BorderSizePixel = 0,
+		Active = false,
+		ZIndex = Z_WEAR,
+	}, parent)
+	make("Frame", {
+		Name = "Fill",
+		Size = UDim2.fromScale(UiLayout.clampFraction(fraction), 1),
+		BackgroundColor3 = color(WEAR_RGB[tier] or WEAR_RGB.used),
+		BorderSizePixel = 0,
+		Active = false,
+		ZIndex = Z_WEAR,
+	}, track)
+	return track
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -839,6 +910,7 @@ end
 
 -- props: parent, name, size, position, layoutOrder, keyLabel.
 -- Returns { frame, setItem(itemId, rarity), setCount, setSelected, setCooldown, setKeyLabel, destroy }.
+-- setItem rarity: nil = the rarity of the definition, a rarity name = that one, false = unknown (the mixed look).
 function UiKit.slot(props)
 	props = props or {}
 	local frame = make("Frame", {
@@ -929,10 +1001,14 @@ function UiKit.slot(props)
 	local slot = { frame = frame }
 
 	-- Rarity rings and pips: state comes from selection and whether the slot holds an item.
-	local slotRarity, hasItem, isSelected = "Common", false, false
+	local slotRarity, isMixed, hasItem, isSelected = "Common", false, false, false
 	local function restyle()
 		local state = if isSelected then "selected" elseif hasItem then "normal" else "locked"
-		UiKit.styleCell(frame, slotRarity, state, { corner = sizes.cornerSlot })
+		if isMixed then
+			UiKit.styleMixedCell(frame, state, { corner = sizes.cornerSlot })
+		else
+			UiKit.styleCell(frame, slotRarity, state, { corner = sizes.cornerSlot })
+		end
 	end
 	restyle()
 
@@ -943,7 +1019,7 @@ function UiKit.slot(props)
 					child:Destroy()
 				end
 			end
-			hasItem, slotRarity = false, "Common"
+			hasItem, slotRarity, isMixed = false, "Common", false
 			restyle()
 			countLabel.Visible = false
 			return
@@ -953,7 +1029,7 @@ function UiKit.slot(props)
 			local def = ItemData.Get(itemId)
 			rarity = def and def.rarity
 		end
-		hasItem, slotRarity = true, rarity
+		hasItem, slotRarity, isMixed = true, rarity or "Common", rarity == false
 		restyle()
 	end
 
@@ -992,7 +1068,8 @@ end
 ---------------------------------------------------------------------------------------------------
 
 -- props: parent (a ScreenGui or Frame), width. Returns
--- { frame, setItem(itemId, extraLines), moveTo(x, y, viewW, viewH), show, hide, destroy }.
+-- { frame, setItem(itemId, extraLines, rarity), moveTo(x, y, viewW, viewH), show, hide, destroy }.
+-- setItem rarity: nil = the rarity of the definition, a rarity name = that one, false = unknown or mixed (none is named).
 -- moveTo coordinates are in the parent's space (the caller accounts for the GUI inset).
 function UiKit.tooltip(props)
 	props = props or {}
@@ -1045,7 +1122,7 @@ function UiKit.tooltip(props)
 
 	local tip = { frame = frame }
 
-	function tip.setItem(itemId, extraLines)
+	function tip.setItem(itemId, extraLines, rarity)
 		local def = ItemData.Get(itemId)
 		if not def then
 			nameLine.Text = tostring(itemId)
@@ -1057,10 +1134,12 @@ function UiKit.tooltip(props)
 			stroke.Color = color(palette.border)
 			return
 		end
-		local rarityRgb = UiTheme.rarityColor(def.rarity)
+		if rarity == nil then
+			rarity = def.rarity or "Common"
+		end
 		nameLine.Text = def.Name or tostring(itemId)
-		nameLine.TextColor3 = color(UiTheme.rarityTextColor(def.rarity))
-		typeLine.Text = (def.rarity or "Common") .. " " .. (def.Type or "")
+		nameLine.TextColor3 = color(if rarity then UiTheme.rarityTextColor(rarity) else palette.text)
+		typeLine.Text = (if rarity then rarity .. " " else "") .. (def.Type or "")
 		descLine.Text = def.Description or ""
 		local stats = {}
 		if def.Damage then
@@ -1083,7 +1162,7 @@ function UiKit.tooltip(props)
 		end
 		statsLine.Text = table.concat(stats, "\n")
 		statsLine.Visible = #stats > 0
-		stroke.Color = color(rarityRgb)
+		stroke.Color = color(if rarity then UiTheme.rarityColor(rarity) else palette.border)
 	end
 
 	function tip.moveTo(x, y, viewW, viewH)
