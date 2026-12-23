@@ -116,3 +116,18 @@ quality.
 | BodyMeshes/Orc/RightUpperArm | `rbxassetid://115420251362110` |
 | BodyMeshes/Orc/RightUpperLeg | `rbxassetid://112050645397484` |
 | BodyMeshes/Orc/UpperTorso | `rbxassetid://82054028826244` |
+
+## Rotating skies
+
+Skybox textures (six faces each) taken from Creator Store sky models and used by `src/shared/Eldoria/SkyDefs.luau`
+(client `SkyApplier`, pools in `docs/ZONE-MOOD-WEATHER.md`). Only the six `Skybox*` textures are used; no sun, moon
+or CelestialBodies values. Licence for all four: Creator Store free model; the origin of the images themselves is
+not verifiable. `Original` has no texture ids (the place's own Sky is restored). `Epoch` is catalogued but in no
+pool. A test (`tests/shared/SkyCases.luau`) checks that every model id in SkyDefs has a row here with all six faces.
+
+| Name | Model id | Creator | Faces (Bk, Dn, Ft, Lf, Rt, Up) | Source | Licence |
+|---|---|---|---|---|---|
+| Morning | `15536039403` | The Gangster Group (with cheese gaming), group 8691824 | `15535934988`, `15535938129`, `15535947049`, `15535940609`, `15535950697`, `15535948838` | https://create.roblox.com/store/asset/15536039403 | Creator Store free model, image origin not verifiable |
+| Sunset ("Sunset Sky 2") | `15502909197` | The Gangster Group (with cheese gaming), group 8691824 | `15502892381`, `15502893468`, `15502891255`, `15502892833`, `15502891930`, `15502893103` | https://create.roblox.com/store/asset/15502909197 | Creator Store free model, image origin not verifiable |
+| Gloomy ("gloomy sky") | `342698420` | Bavarium, user 16528425 | `342688990`, `342689035`, `342689185`, `342689065`, `342689089`, `342689126` | https://create.roblox.com/store/asset/342698420 | Creator Store free model, image origin not verifiable |
+| Epoch | `75444278559944` | Spetument, user 30447238 | `84484851579895`, `94870482217003`, `105801051497873`, `121839593485448`, `88521201497458`, `96144369779261` | https://create.roblox.com/store/asset/75444278559944 | Creator Store free model, image origin not verifiable |

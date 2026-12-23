@@ -27,6 +27,26 @@ End values equal the old table (tested field by field, plus the Brightness formu
 
 Lune tests (`tests/shared/WeatherDefsCases`, `MoodBlendCases`, `WeatherServiceCases`, `WeatherApplierCases`), stylua, selene, compile-source, luau-lsp analyze, both `rojo build` commands and the source inventory. See the delivery report for output.
 
+## Rotating skies
+
+Each server picks a skybox from a weighted pool and publishes it as the attribute `SkyId` on the same `WeatherState` instance, so every client of that server shows the same sky. Content: `src/shared/Eldoria/SkyDefs.luau` (validated by the injected `DefinitionRegistry`; invalid content only skips the sky, weather keeps running on server and client). Texture ids, creators and licences: "Rotating skies" in `assets/catalog/roblox-asset-ids.md`. Only the six `Skybox*` textures are used; no sun, moon or CelestialBodies values.
+
+| Pool | Place | Base sky weights | Rain sky |
+| --- | --- | --- | --- |
+| Humans | human realm, sandbox/unknown place | Morning 50, Original 25, Sunset 25 | Gloomy |
+| Hub | hub | Morning 50, Original 25, Sunset 25 | Gloomy |
+| Elves | elf realm | Sunset 50, Morning 50 | none (base stays) |
+| Dwarves | dwarf realm | Morning 60, Gloomy 40 | none |
+| Orcs | orc realm | Gloomy 1 | none |
+
+`Original` has no faces: the client restores the place's own Sky. `Epoch` is defined but in no pool and never a rain sky (build rejects it).
+
+Swap rule (`WeatherService`, own `Random`, so the weather sequence for a seed is unchanged): a base sky is picked at start. On each weather rotation, if at least 600 s passed since the last base roll and the previous or new state rains (`precipitationRate > 0`), the base is re-rolled. The wanted sky is the pool's rain sky while it rains, else the base. Leaving rain publishes the change at once; entering rain publishes it after the 10 s transition (clouds closed); a rotation with no rain on either side never swaps. The sky step runs under `pcall` after the next rotation is scheduled, so a failing sky step cannot stop the weather.
+
+Ownership: server `WeatherService` writes `SkyId` only; client `SkyApplier` is the only writer of the `Skybox*` properties (a source-text test scans `src`). It captures the place Sky's six values once before its first write, preloads the six textures via `ContentProvider:PreloadAsync` (in `task.spawn`) before writing, lets the latest request win, and applies anyway after a preload error or 15 s. It creates a Sky only after 30 s without finding one and only for a non-Original sky; Original removes a Sky it created.
+
+Limits: no crossfade (single write); day skies are also shown at night; painted suns may clash with the real sun. No Studio visual check was done. Open check: each sky at noon and midnight in Clear and Rain, cloud masking, and texture loading (including a late joiner).
+
 ## Known gaps
 
 - No native Studio test of the applier or of the composition roots (no harness). The manual check is only partial (see "Studio check result"): it ran in the shared draft place "Eldoria", not in a disposable copy (a deviation from AGENTS.md); step 5 (second client / late joiner) is still open; frame times were taken only in Studio (capped at 60 FPS) and QR-017 is not measured.
