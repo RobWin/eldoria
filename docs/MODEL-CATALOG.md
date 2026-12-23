@@ -19,7 +19,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 
 | Category | planned | built | uploaded | placed | total |
 |---|---:|---:|---:|---:|---:|
-| vegetation | 0 | 31 | 110 | 59 | 200 |
+| vegetation | 0 | 14 | 127 | 59 | 200 |
 | rock | 0 | 5 | 10 | 5 | 20 |
 | terrain | 0 | 9 | 0 | 0 | 9 |
 | structure | 0 | 33 | 13 | 8 | 54 |
@@ -30,13 +30,13 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 | character-kit | 0 | 1 | 4 | 0 | 5 |
 | character-body | 0 | 1 | 1 | 0 | 2 |
 | creature | 0 | 2 | 0 | 0 | 2 |
-| **all** | 47 | 174 | 149 | 72 | 442 |
+| **all** | 47 | 157 | 166 | 72 | 442 |
 
 ## Gaps
 
 - **missing summary** (0): none
 - **missing placement or usage** (253): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
-- **missing Model/Mesh id (planned included)** (221): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing Model/Mesh id (planned included)** (204): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
 - **categories without a planned list** (10): vegetation, rock, terrain, structure, prop, ammunition, accessory, character-kit, character-body, creature
 
 ## vegetation
@@ -77,23 +77,23 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `env-veg-berry-bush-c` | 13.1x12.2x8.6 | uploaded | human | berry,bush,shrub,vegetation | Berry bush C (about 1.6 m, orange berries in triplets).
 - `env-veg-birch-a` | 20.1x22.5x34.2 | placed | human | birch,canopy,tree,vegetation | Birch A: slender white trunk, hanging light-green foliage tufts.
 - `env-veg-birch-b` | 29x30x29 | placed | human | birch,canopy,tree,vegetation | Birch B: slender white trunk, hanging light-green foliage tufts.
-- `env-veg-bldg-ash-creeper-wall` | 20.8x2.2x13.3 | built | orc | ash,bldg,building-growth,creeper | Ash creeper panel, dead brown vines with sparse dry leaves; faces -Y.
-- `env-veg-bldg-ash-weeds-strip` | 16.5x1.9x1 | built | orc | ash,bldg,building-growth,foundation | Dry weed strip 4.5 m, grey-brown blades; runs along +X.
-- `env-veg-bldg-frost-creeper-wall` | 21.6x2.2x14.6 | built | dwarf | bldg,building-growth,creeper,frost | Frost creeper panel, 4.5 m wide, thin grey-green leaves, half of the stem bar...
-- `env-veg-bldg-frost-moss-strip` | 18.9x5.1x2.9 | built | dwarf | bldg,building-growth,foundation,frost | Frost lichen strip 4.5 m, creeps 0.8 m up the wall; runs along +X.
-- `env-veg-bldg-grass-fringe` | 16.7x2.7x1.5 | built | human | bldg,building-growth,foundation,fringe | Grass fringe along a foundation, 4.5 m long, tufts of mixed height; runs alon...
-- `env-veg-bldg-ivy-wall-a` | 21.8x2.1x15.9 | built | human | bldg,building-growth,ground,ivy | Large ivy wall panel, 4.5 m wide and 4.5 m high, six climbing vines with bran...
-- `env-veg-bldg-ivy-wall-b` | 25.5x2.2x29.1 | built | human | bldg,building-growth,ground,ivy | Tall ivy panel, 3 m wide and 8 m high, for towers and castle walls; faces -Y.
-- `env-veg-bldg-moss-strip-a` | 17.5x4.6x1 | built | human | bldg,building-growth,foundation,ground | Foundation moss strip, 4.5 m long, low mounds and a few blades; runs along +X.
-- `env-veg-bldg-moss-strip-b` | 18.4x4.9x4.8 | built | human | bldg,building-growth,foundation,ground | Foundation moss that creeps 1.3 m up the wall; 4.5 m long, runs along +X.
-- `env-veg-bldg-moss-strip-elf` | 18.3x4.5x3.9 | built | elf | bldg,building-growth,elf,foundation | Glowing moss strip 4.5 m, creeps 1 m up the wall; runs along +X.
-- `env-veg-bldg-roof-moss-a` | 6.3x5.2x1 | built | human | bldg,building-growth,ground,groundcover | Roof moss patch about 3 m wide with a few grass tufts; lies flat, tilt to the...
-- `env-veg-bldg-roof-moss-b` | 10.6x9.8x0.6 | built | human | bldg,building-growth,ground,groundcover | Larger roof moss patch about 4.5 m wide; lies flat, tilt to the roof pitch.
-- `env-veg-bldg-rose-wall` | 18.7x2.2x11.6 | built | human | bldg,building-growth,ground,rose | Climbing rose panel, 3.5 m square, pink blossoms among light leaves; faces -Y.
-- `env-veg-bldg-shrub-row` | 20.8x11.6x5.6 | built | human | barrier,bldg,building-growth,foundation | Row of three foundation shrubs about 1 m high, 4.8 m long, pushed against the...
-- `env-veg-bldg-starvine-wall-large` | 19.2x2.2x14.4 | built | elf | bldg,building-growth,ground,large | Large starlight vine panel, 4.5 m, pale glowing leaves and small blossoms; fa...
-- `env-veg-bldg-vine-curtain` | 15x0.3x14.6 | built | human | bldg,building-growth,curtain,ground | Hanging vine curtain: a ledge band at 4 m with eleven strands down to the gro...
-- `env-veg-bldg-wall-weeds` | 16.1x2.3x1.7 | built | human | bldg,building-growth,foundation,ground | Weeds and small white flowers at the foot of a wall, 4.5 m long; runs along +X.
+- `env-veg-bldg-ash-creeper-wall` | 20.8x2.2x13.3 | uploaded | orc | ash,bldg,building-growth,creeper | Ash creeper panel, dead brown vines with sparse dry leaves; faces -Y.
+- `env-veg-bldg-ash-weeds-strip` | 16.5x1.9x1 | uploaded | orc | ash,bldg,building-growth,foundation | Dry weed strip 4.5 m, grey-brown blades; runs along +X.
+- `env-veg-bldg-frost-creeper-wall` | 21.6x2.2x14.6 | uploaded | dwarf | bldg,building-growth,creeper,frost | Frost creeper panel, 4.5 m wide, thin grey-green leaves, half of the stem bar...
+- `env-veg-bldg-frost-moss-strip` | 18.9x5.1x2.9 | uploaded | dwarf | bldg,building-growth,foundation,frost | Frost lichen strip 4.5 m, creeps 0.8 m up the wall; runs along +X.
+- `env-veg-bldg-grass-fringe` | 16.7x2.7x1.5 | uploaded | human | bldg,building-growth,foundation,fringe | Grass fringe along a foundation, 4.5 m long, tufts of mixed height; runs alon...
+- `env-veg-bldg-ivy-wall-a` | 21.8x2.1x15.9 | uploaded | human | bldg,building-growth,ground,ivy | Large ivy wall panel, 4.5 m wide and 4.5 m high, six climbing vines with bran...
+- `env-veg-bldg-ivy-wall-b` | 25.5x2.2x29.1 | uploaded | human | bldg,building-growth,ground,ivy | Tall ivy panel, 3 m wide and 8 m high, for towers and castle walls; faces -Y.
+- `env-veg-bldg-moss-strip-a` | 17.5x4.6x1 | uploaded | human | bldg,building-growth,foundation,ground | Foundation moss strip, 4.5 m long, low mounds and a few blades; runs along +X.
+- `env-veg-bldg-moss-strip-b` | 18.4x4.9x4.8 | uploaded | human | bldg,building-growth,foundation,ground | Foundation moss that creeps 1.3 m up the wall; 4.5 m long, runs along +X.
+- `env-veg-bldg-moss-strip-elf` | 18.3x4.5x3.9 | uploaded | elf | bldg,building-growth,elf,foundation | Glowing moss strip 4.5 m, creeps 1 m up the wall; runs along +X.
+- `env-veg-bldg-roof-moss-a` | 6.3x5.2x1 | uploaded | human | bldg,building-growth,ground,groundcover | Roof moss patch about 3 m wide with a few grass tufts; lies flat, tilt to the...
+- `env-veg-bldg-roof-moss-b` | 10.6x9.8x0.6 | uploaded | human | bldg,building-growth,ground,groundcover | Larger roof moss patch about 4.5 m wide; lies flat, tilt to the roof pitch.
+- `env-veg-bldg-rose-wall` | 18.7x2.2x11.6 | uploaded | human | bldg,building-growth,ground,rose | Climbing rose panel, 3.5 m square, pink blossoms among light leaves; faces -Y.
+- `env-veg-bldg-shrub-row` | 20.8x11.6x5.6 | uploaded | human | barrier,bldg,building-growth,foundation | Row of three foundation shrubs about 1 m high, 4.8 m long, pushed against the...
+- `env-veg-bldg-starvine-wall-large` | 19.2x2.2x14.4 | uploaded | elf | bldg,building-growth,ground,large | Large starlight vine panel, 4.5 m, pale glowing leaves and small blossoms; fa...
+- `env-veg-bldg-vine-curtain` | 15x0.3x14.6 | uploaded | human | bldg,building-growth,curtain,ground | Hanging vine curtain: a ledge band at 4 m with eleven strands down to the gro...
+- `env-veg-bldg-wall-weeds` | 16.1x2.3x1.7 | uploaded | human | bldg,building-growth,foundation,ground | Weeds and small white flowers at the foot of a wall, 4.5 m long; runs along +X.
 - `env-veg-blossom-tree` | 21.8x23.2x18.7 | placed | elf | accent,blossom,tree,vegetation | Blossom tree: pink and white petal polygons over a few green leaves.
 - `env-veg-bluebell` | 7.8x6.9x2.1 | placed | human | bluebell,flower,forest-floor,vegetation | Bluebell patch: arching stems with five blue bells each and strap leaves.
 - `env-veg-bone-thorns` | 8.2x7.5x7.9 | uploaded | orc | accent,bone,prop,thorn | Bone thorn spikes: a cluster of pale bone-grey spikes on a dark mound (no col...

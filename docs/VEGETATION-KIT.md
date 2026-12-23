@@ -65,4 +65,4 @@ Wall pieces lie in the wall plane y = 0 and grow toward -Y (place with the wall'
 | frost-creeper-wall, frost-moss-strip | dwarf realm (frost sheet) |
 | ash-creeper-wall, ash-weeds-strip | orc realm (ash sheet) |
 
-Support audit: 0 floating parts. Status: built; not uploaded, not placed.
+Support audit: 0 floating parts. Status: uploaded (private, owner account, 2026-12-23); not placed or walk-tested.

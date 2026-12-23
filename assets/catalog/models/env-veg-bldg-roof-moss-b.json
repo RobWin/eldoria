@@ -7,5 +7,11 @@
     "building-growth",
     "roof"
   ],
-  "ids": []
+  "ids": [
+    {
+      "type": "Model",
+      "id": "117955900697634",
+      "state": "current"
+    }
+  ]
 }

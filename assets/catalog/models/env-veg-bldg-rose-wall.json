@@ -7,5 +7,11 @@
     "building-growth",
     "wall-mounted"
   ],
-  "ids": []
+  "ids": [
+    {
+      "type": "Model",
+      "id": "131348202295569",
+      "state": "current"
+    }
+  ]
 }
