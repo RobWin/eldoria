@@ -15,7 +15,8 @@ local ItemData = {}
 --   Melee Tools from WeaponDefs carry weaponRange (studs) and weaponCooldown (s); a hand-made melee Tool has neither
 --   and keeps the SurvivorCoreAdapter defaults (9 studs, 0.6 s).
 -- Ammo fields: ammoDamage and ammoDrop (multipliers, > 0, required), ammoSpeed (multiplier) and ammoRange (studs,
---   <= 300); the last two are optional, absent or 0 = use the bow's own value.
+--   <= 300); the last two are optional, absent or 0 = use the bow's own value. ammoDrag (quadratic drag in 1/stud,
+--   0 to 0.01) is optional, absent or 0 = no drag.
 -- Healing Consumables carry healFraction (share of MaxHealth) and healSeconds (channel) instead of HealAmount
 --   (HealingUse, HealingService); HealAmount is the instant heal of food and water.
 -- Required Tool field equipSlot: "weapon" (slots weapon1, weapon2) or "tool" (slot tool), see EquipmentCore. It is
@@ -242,6 +243,7 @@ ItemData.Items = {
 		Color = Color3.fromRGB(190, 160, 110),
 		ammoDamage = 1,
 		ammoDrop = 1,
+		ammoDrag = 0, -- placeholder
 		Description = "A plain wooden arrow for a bow.",
 	},
 	WarArrow = {
@@ -250,6 +252,7 @@ ItemData.Items = {
 		Color = Color3.fromRGB(150, 150, 160),
 		ammoDamage = 1.5, -- placeholder
 		ammoDrop = 1, -- placeholder
+		ammoDrag = 0, -- placeholder
 		Description = "A heavy arrow with a steel head.",
 	},
 	FireArrow = {
@@ -258,6 +261,7 @@ ItemData.Items = {
 		Color = Color3.fromRGB(230, 120, 50),
 		ammoDamage = 1.25, -- placeholder
 		ammoDrop = 1, -- placeholder
+		ammoDrag = 0, -- placeholder
 		Description = "An arrow wrapped in pitch-soaked cloth.",
 	},
 	CrossbowBolt = {
@@ -266,6 +270,7 @@ ItemData.Items = {
 		Color = Color3.fromRGB(170, 140, 95),
 		ammoDamage = 1, -- placeholder
 		ammoDrop = 1, -- placeholder
+		ammoDrag = 0, -- placeholder
 		Description = "A short, stout bolt for a crossbow.",
 	},
 
