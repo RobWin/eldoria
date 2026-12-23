@@ -21,7 +21,7 @@ bow items, arrows and other ammunition.
 | Area | State | Where |
 | --- | --- | --- |
 | Server bow logic | Complete in the vendor code but **closed by default** (slice 1): `Combat.start` creates and listens on `BowDraw` / `BowRelease` only when `options.bow == true` (strict boolean); the first start wins, a later start cannot enable it. Draw state, ownership and cooldown rules since slice 3a: section 9. | `src/shared/SurvivorCore/systems/Combat.luau` (`onBowDraw`, `onBowRelease`, `Combat.start`) |
-| Start path | `Port.startCombat` passes `bow = BowConfig.isEnabled(RunService:IsStudio())` and the ledger check `owns`, then asserts that `BowDraw`, `BowRelease` and `BowState` exist exactly when the bow is enabled (never in a live server). | `src/server/EldoriaSurvivorCorePort.luau` (`Port.startCombat`), `src/shared/Eldoria/BowConfig.luau` |
+| Start path | `Port.startCombat` passes `bow = BowConfig.isEnabled(RunService:IsStudio())` and the ledger check `owns`, then asserts that `BowDraw`, `BowRelease`, `BowState` and `BowShot` exist exactly when the bow is enabled (never in a live server). | `src/server/EldoriaSurvivorCorePort.luau` (`Port.startCombat`), `src/shared/Eldoria/BowConfig.luau` |
 | Client | `EldoriaBow.client.luau` (slice 3d) sends `BowDraw` / `BowRelease`, shows the reticle and plays the poses. It is inert unless the bow remotes exist, that is in Studio test runs only; not run in Studio yet. Vendor `CombatInput` (aim, draw and arrow render) stays excluded from the project mapping, reference only. | `src/client/EldoriaBow.client.luau`, `src/shared/Eldoria/BowIntent.luau`, `src/shared/Eldoria/BowAim.luau`, `default.project.json:4-6` |
 | Item data | `Shortbow` (Tool, `weaponType = "bow"`) and `Arrow` (Type `Ammo`) exist since slice 2; `HuntingCrossbow` (`weaponType = "crossbow"`), `WarArrow`, `FireArrow` and `CrossbowBolt` since slice 3b. All values are placeholders. No recipe, loot, starter or shop entry grants them; only the Studio-only test kit does (section 9). No quiver item. | `src/shared/Eldoria/ItemData.luau`, `src/shared/Eldoria/BowTestKit.luau` |
 | Adapter | `weaponFields` maps the ranged weapon types (`"bow"` and `"crossbow"`, `RangedWeapon.isRanged`) to a strictly validated `weaponKind = "bow"` def, every other Tool to melee; `ammoFields` validates Ammo; `toItemDefs` registers both field sets and rejects an invalid bow or ammo def (never a melee fallback). Outside Studio nothing grants a bow and the port boots Combat with the bow closed. | `SurvivorCoreAdapter.luau:149-237`, `:535-585` |
@@ -399,7 +399,7 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** SC-03 stays 
 - **Files**: `src/client/EldoriaBow.client.luau` (input, reticle, poses) and the pure modules `BowIntent` (what is sent when) and
   `BowAim` (screen centre to world point) in `src/shared/Eldoria`.
 - **Inert without the remotes**: the script waits with `ChildAdded` (no yield, nothing loaded, no GUI, no input) until `BowDraw`,
-  `BowRelease` and `BowState` all exist. A live server never creates them, so there it only listens. It does not read
+  `BowRelease`, `BowState` and `BowShot` (section 12) all exist. A live server never creates them, so there it only listens. It does not read
   `BowConfig`.
 - **Scope**: active only while the held Tool's `_ItemId` is a ranged item (`RangedWeapon.isRanged`). `EldoriaCombat` returns for
   such a Tool: no `CombatSwing`, no swing, no default slash.
@@ -436,8 +436,7 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** SC-03 stays 
   (`RangedPose.allowsRemote`). Limits: a draw refused by these bounds, or seen before the body has streamed in, is not
   retried until the next draw; the attribute clears alike for a shot and a cancel, so a cancelled draw also shows the recoil.
 - **Crossbow**: input, reticle and, since #184 T10, its own pose (offline FK only, not seen in Studio).
-- **Arrow visual: deferred.** No arrow is seen on the string or in flight. `CombatResult` carries the path (`{ ok, hit, path }`), but
-  drawing it well needs a moving part, pooling and a look in Studio.
+- **Arrow visual**: in flight since B3 (section 12, placeholder part). No arrow is seen on the string.
 - **Expedition run**: the test kit is granted in the sandbox only (slice 3b). A bow in an Expedition run needs the separate kit-in-run
   change; this slice does not touch the kit.
 
@@ -458,7 +457,7 @@ reticle point is where the arrow lands. Do **not** aim higher at a distance, exc
   studs. A real target at about 291 studs or more is treated the same way (horizon rule, section 11).
 - **Far ground or background under the reticle.** The arrow is aimed at that far point and starts high, so it flies over a creature that
   stands near the line of sight, also when the reticle is only just beside it (table in section 11).
-- The arms do not follow the camera pitch and no arrow is visible.
+- The arms do not follow the camera pitch, and the arrow in flight is a plain placeholder part (section 12).
 
 With `Bow.AimCompensation` off the server shoots straight at the point and gravity pulls the arrow below it. Calculated for the
 Shortbow at full draw: about 3 studs at 50 studs and about 12 studs at 100 studs.
@@ -508,8 +507,8 @@ measured: about 0.001 per stud is the order of magnitude of a real arrow. The re
 - Deliberately not taken: Mach-dependent drag tables and the Magnus effect (no use at bow speeds), parallel actors (one short loop per
   accepted shot, rate-limited by the cooldown) and skipping steps by distance (LOD; it would change what is hit).
 
-**Next.** B2 is section 11. B3 is planned as a separate slice with its own plan check. Position at a given time, piercing and bouncing are
-not in B1; they come with B3 and B4, when something uses them.
+**Next.** B2 is section 11. B3 (visible arrows) is section 12. Piercing and bouncing are
+not in B1; they come with B4, when something uses them.
 
 Tests: `tests/shared/BallisticsCases.luau` (14 cases). **Not verified**: real `Workspace:Raycast` behaviour, server cost, and how a shot with drag feels.
 
@@ -577,3 +576,47 @@ hit to a nearer distance (a later client change). That would change only the emp
 
 Tests: `tests/shared/AimCompensationCases.luau` (16 cases) and the Combat case in `BallisticsCases.luau`, which runs with the flag on and off.
 **Not verified**: everything in the engine, in particular the real camera ray, the feel of the lob, and arcs under trees and roofs.
+
+## 12. Visible arrows (B3): nearby players see the flight
+
+Implemented; evidence is Lune only, **nothing was run in Studio**. The bow stays Studio-only (section 9) and SC-03 stays open.
+Presentation only: the server has decided the hit before the message is sent, and no client answers it.
+
+**Server**
+
+- Remote `BowShot`, server to client only, no handler. `Combat.start` creates it together with the other bow remotes and only when
+  `options.bow == true`. The port asserts that all four exist exactly when the bow switch is on.
+- `Combat.onBowRelease` sends it once per accepted shot and recipient, after the ammo spend, the flight and the damage, and before
+  `CombatResult`. A refused release sends none.
+- Payload `{ path, speed }`: the simulated waypoints (at most 48; a longer path is thinned out evenly, first and last point stay) and the launch
+  speed in studs/s. It names neither the shooter nor the ammo. A path that is not finite, or a speed of 0 or less, is not sent.
+- Recipients: the shooter, and every living player whose root is within `Bow.ShotBroadcastRadius` (default 250 studs; anything but a finite
+  number of 0 or more counts as 250) of the first **or** the last point. A player near the middle of a long flight only is not told.
+- The rules are the pure module `src/shared/SurvivorCore/systems/ShotBroadcast.luau`; `Combat` collects the positions and fires.
+- Known gap: the message goes out after the damage, so a player (only possible with FriendlyFire on) who dies from this arrow receives no `BowShot`.
+
+**Client**
+
+- `src/shared/Eldoria/ShotPath.luau` (pure): `validate` checks types, finite numbers, the caps and speed > 0 and copies the payload;
+  `positionAt` gives position, direction and end for a time. The speed along the path is constant and the flight takes
+  `min(length / speed, 1.5 s)`.
+- `src/client/BowArrowView.luau`: one anchored part per shot without collision, query or touch, moved on `Heartbeat` and turned along the
+  current segment. At most 16 at once; one more takes over the part of the oldest. A part is destroyed at the end of its path and by `stop()`.
+  The frame listener exists only while something flies. A shot is ignored when the camera is more than 300 studs from every waypoint
+  (checked once, at the start).
+- `EldoriaBow.client.luau` only connects the remote to the view and starts when all four remotes exist. Nothing calls `stop()` today: the
+  script lives as long as the client.
+
+**Honest gaps**
+
+- **Placeholder visual**: a thin brown box of 2.6 studs. No arrow mesh, trail, impact effect or arrow that stays in the target, and the same for
+  bolts.
+- **The hit sound comes too early.** `EldoriaAudio` plays `arrowHit` when `CombatResult` arrives, that is at the release, before the visible arrow
+  lands. Damage is applied at the release too, so a creature reacts before the arrow arrives.
+- **1.5 s cap.** A longer flight is shown faster than it is, so that it still ends at the impact. Gravity and drag do not change the
+  shown speed.
+- The shooter sees the arrow one round trip after the release. It starts above the root (the server's origin), not at the bow.
+- Recipients are chosen once: whoever walks into range later does not see that shot.
+
+Tests: `tests/shared/BowShotCases.luau` (12) and four cases in `tests/shared/BowClientCases.luau` (the real view on fake Instances, plus source
+guards). **Not verified**: everything in the engine, in particular the look and size, replication and latency, streaming, and the frame cost.
