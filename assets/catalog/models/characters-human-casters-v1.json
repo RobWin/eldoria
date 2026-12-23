@@ -1,0 +1,9 @@
+{
+  "id": "characters-human-casters-v1",
+  "summary": "Modular human casters, slice 1 (men only): the dark sorcerer pieces of the mage kit as options of a seeded composer (tools/caster-compose.mjs): robe, cloak, over-sleeves, cowl, belt, white beard, recolours, on the male body types that pass the mage gates. Draft, unverified in Studio.",
+  "category": "character-body",
+  "realms": [],
+  "tags": ["mage", "caster", "composer"],
+  "ids": [],
+  "parts": "assets/characters/human-casters.parts.json"
+}

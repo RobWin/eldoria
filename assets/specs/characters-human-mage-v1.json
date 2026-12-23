@@ -11,32 +11,40 @@
   "placement": "addon convention of the body kit: offset from host mesh = (piece centre - host mesh centre) * bodyType scaleXYZ; piece Size = sizeStuds * scaleXYZ",
   "bodyTypes": {
     "showcase": "tall",
-    "note": "the kit is fitted, measured and QA'd on the body type 'tall' (assemble takes one body type; the gaunt look comes from a narrow cut, not from a second type). Pieces carry the host scale of any type; other types (reference, thin, lean, strong, short) are NOT re-measured; no belly variants (fat not supported)"
+    "gated": {
+      "tall": true,
+      "reference": false,
+      "thin": true,
+      "lean": false,
+      "strong": false,
+      "short": false
+    },
+    "note": "the kit is fitted on the body type 'tall' and QA'd on it with every gate fatal; the other male body types (reference, thin, lean, strong, short) run the same gates and are only recorded (see characters-human-casters-v1, qa). Pieces carry the host scale of any type; no belly variants (fat not supported)"
   },
   "budgets": {
     "maxTrianglesPerPiece": 4000,
     "maxTrianglesMagePieces": 8800,
-    "maxTrianglesCharacter": 20000,
+    "maxTrianglesCharacter": 24000,
     "note": "project targets, not verified Roblox limits"
   },
   "triangles": {
     "magePieces": 8702,
-    "bodyPlainHead": 11068,
-    "assembledCharacter": 19770
+    "bodyPlainHead": 12940,
+    "assembledCharacter": 21642
   },
   "pieces": [
     {
       "name": "Mage_Robe_Torso",
       "r15Part": "UpperTorso",
       "sizeStuds": [
-        1.8449,
+        1.7565,
         1.752,
-        1.1659
+        1.1611
       ],
       "centreInReferencePartStuds": [
         0.0001,
         -0.054,
-        -0.0311
+        -0.0297
       ],
       "triangles": 808,
       "materials": [
@@ -51,12 +59,12 @@
       "sizeStuds": [
         2.5189,
         4.6083,
-        2.7057
+        2.7017
       ],
       "centreInReferencePartStuds": [
         0.0341,
         -0.9142,
-        0.6824
+        0.6844
       ],
       "triangles": 1176,
       "materials": [
@@ -67,14 +75,14 @@
       "name": "Mage_Robe_Skirt",
       "r15Part": "LowerTorso",
       "sizeStuds": [
-        1.9594,
+        1.9595,
         2.4023,
-        1.2436
+        1.2432
       ],
       "centreInReferencePartStuds": [
         -0.0011,
         -1.0811,
-        0.0483
+        0.0482
       ],
       "triangles": 912,
       "materials": [
@@ -89,7 +97,7 @@
       "name": "Mage_Belt_Sash",
       "r15Part": "LowerTorso",
       "sizeStuds": [
-        1.8241,
+        1.824,
         1.115,
         1.3163
       ],
@@ -113,12 +121,12 @@
       "sizeStuds": [
         1.2604,
         1.96,
-        1.5898
+        1.5907
       ],
       "centreInReferencePartStuds": [
         0.0,
         0.16,
-        0.1086
+        0.1088
       ],
       "triangles": 830,
       "materials": [
@@ -132,14 +140,14 @@
       "name": "Mage_Beard_Long",
       "r15Part": "Head",
       "sizeStuds": [
-        1.0131,
+        1.0134,
         2.3651,
-        0.8813
+        0.8815
       ],
       "centreInReferencePartStuds": [
         0.0002,
         -1.1676,
-        -0.6067
+        -0.6066
       ],
       "triangles": 508,
       "materials": [
@@ -151,14 +159,14 @@
       "name": "Mage_Moustache",
       "r15Part": "Head",
       "sizeStuds": [
-        0.5448,
-        0.2328,
-        0.1934
+        0.5449,
+        0.233,
+        0.192
       ],
       "centreInReferencePartStuds": [
-        0.0,
-        -0.1795,
-        -0.4178
+        -0.0,
+        -0.1796,
+        -0.4186
       ],
       "triangles": 60,
       "materials": [
@@ -170,13 +178,13 @@
       "r15Part": "Head",
       "sizeStuds": [
         0.7778,
-        0.1399,
-        0.2015
+        0.1396,
+        0.1991
       ],
       "centreInReferencePartStuds": [
-        -0.0,
-        0.1972,
-        -0.4612
+        0.0,
+        0.1974,
+        -0.4625
       ],
       "triangles": 72,
       "materials": [
@@ -187,14 +195,14 @@
       "name": "Mage_Hair_Sides",
       "r15Part": "Head",
       "sizeStuds": [
-        1.1085,
+        1.1065,
         0.64,
-        0.4413
+        0.4433
       ],
       "centreInReferencePartStuds": [
         -0.0,
         0.02,
-        -0.0656
+        -0.0666
       ],
       "triangles": 88,
       "materials": [
@@ -206,14 +214,14 @@
       "name": "Mage_Sleeve_Upper_Left",
       "r15Part": "LeftUpperArm",
       "sizeStuds": [
-        0.7417,
+        0.7159,
         1.085,
-        0.6438
+        0.6371
       ],
       "centreInReferencePartStuds": [
-        -0.014,
+        -0.0289,
         0.0425,
-        -0.0011
+        -0.0024
       ],
       "triangles": 408,
       "materials": [
@@ -225,14 +233,14 @@
       "name": "Mage_Sleeve_Over_Left",
       "r15Part": "LeftUpperArm",
       "sizeStuds": [
-        0.7679,
+        0.7708,
         0.92,
-        1.0722
+        1.0726
       ],
       "centreInReferencePartStuds": [
-        -0.3683,
+        -0.3699,
         -0.01,
-        0.0306
+        0.031
       ],
       "triangles": 316,
       "materials": [
@@ -243,14 +251,14 @@
       "name": "Mage_Sleeve_Drape_Left",
       "r15Part": "LeftLowerArm",
       "sizeStuds": [
-        0.964,
+        0.9599,
         1.59,
-        1.0027
+        0.9989
       ],
       "centreInReferencePartStuds": [
-        -0.1427,
+        -0.1448,
         -0.465,
-        0.1609
+        0.1627
       ],
       "triangles": 544,
       "materials": [
@@ -263,14 +271,14 @@
       "name": "Mage_Robe_Under_Upper_Left",
       "r15Part": "LeftUpperLeg",
       "sizeStuds": [
-        0.9774,
+        0.9531,
         1.32,
-        0.9777
+        0.9667
       ],
       "centreInReferencePartStuds": [
         -0.0004,
         -0.06,
-        0.0129
+        0.0135
       ],
       "triangles": 288,
       "materials": [
@@ -281,14 +289,14 @@
       "name": "Mage_Robe_Under_Lower_Left",
       "r15Part": "LeftLowerLeg",
       "sizeStuds": [
-        0.7446,
+        0.7405,
         1.27,
-        0.7611
+        0.7531
       ],
       "centreInReferencePartStuds": [
         -0.0005,
         0.025,
-        0.0289
+        0.0257
       ],
       "triangles": 312,
       "materials": [
@@ -318,14 +326,14 @@
       "name": "Mage_Sleeve_Upper_Right",
       "r15Part": "RightUpperArm",
       "sizeStuds": [
-        0.7417,
+        0.7159,
         1.085,
-        0.6441
+        0.6378
       ],
       "centreInReferencePartStuds": [
-        0.014,
+        0.0289,
         0.0425,
-        0.0006
+        -0.0022
       ],
       "triangles": 408,
       "materials": [
@@ -337,14 +345,14 @@
       "name": "Mage_Sleeve_Over_Right",
       "r15Part": "RightUpperArm",
       "sizeStuds": [
-        0.7742,
+        0.776,
         0.92,
-        1.1235
+        1.1209
       ],
       "centreInReferencePartStuds": [
-        0.3706,
+        0.3716,
         -0.01,
-        0.0037
+        0.0025
       ],
       "triangles": 316,
       "materials": [
@@ -355,14 +363,14 @@
       "name": "Mage_Sleeve_Drape_Right",
       "r15Part": "RightLowerArm",
       "sizeStuds": [
-        0.964,
-        1.59,
-        1.0027
+        0.9591,
+        1.51,
+        0.9977
       ],
       "centreInReferencePartStuds": [
-        0.1427,
-        -0.465,
-        0.1609
+        0.1452,
+        -0.425,
+        0.1634
       ],
       "triangles": 544,
       "materials": [
@@ -375,14 +383,14 @@
       "name": "Mage_Robe_Under_Upper_Right",
       "r15Part": "RightUpperLeg",
       "sizeStuds": [
-        0.9774,
+        0.9531,
         1.32,
-        0.9779
+        0.9667
       ],
       "centreInReferencePartStuds": [
-        -0.0004,
+        -0.0003,
         -0.06,
-        0.0129
+        0.0135
       ],
       "triangles": 288,
       "materials": [
@@ -393,14 +401,14 @@
       "name": "Mage_Robe_Under_Lower_Right",
       "r15Part": "RightLowerLeg",
       "sizeStuds": [
-        0.7446,
+        0.7405,
         1.27,
-        0.7611
+        0.7531
       ],
       "centreInReferencePartStuds": [
         -0.0005,
         0.025,
-        0.0289
+        0.0257
       ],
       "triangles": 312,
       "materials": [
@@ -541,7 +549,7 @@
         "Mage_Robe_Under_Lower_Right",
         "Mage_Slipper_Right"
       ],
-      "triangles": 19770
+      "triangles": 21642
     }
   },
   "staff": {
@@ -590,7 +598,7 @@
         "wristDeg": 28,
         "headGap": 0.211,
         "headNearest": "Mage_Beard_Long",
-        "bodyGap": 0.094,
+        "bodyGap": 0.095,
         "bodyNearest": "Mage_Robe_Skirt"
       },
       "hold": {
@@ -684,32 +692,32 @@
       "neutral": {
         "Left:front": 0.0,
         "Left:front-outer": 0.0,
-        "Left:outer": 0.294,
-        "Left:above-front": 0.326,
+        "Left:outer": 0.311,
+        "Left:above-front": 0.399,
         "Right:front": 0.0,
         "Right:front-outer": 0.0,
-        "Right:outer": 0.229,
-        "Right:above-front": 0.106
+        "Right:outer": 0.006,
+        "Right:above-front": 0.0
       },
       "hold": {
         "Left:front": 0.0,
         "Left:front-outer": 0.0,
-        "Left:outer": 0.362,
-        "Left:above-front": 0.237,
+        "Left:outer": 0.377,
+        "Left:above-front": 0.275,
         "Right:front": 0.0,
         "Right:front-outer": 0.0,
-        "Right:outer": 0.271,
+        "Right:outer": 0.0,
         "Right:above-front": 0.0
       },
       "cast": {
         "Left:front": 0.0,
         "Left:front-outer": 0.0,
-        "Left:outer": 0.331,
-        "Left:above-front": 0.292,
-        "Right:front": 0.067,
+        "Left:outer": 0.323,
+        "Left:above-front": 0.375,
+        "Right:front": 0.0,
         "Right:front-outer": 0.0,
         "Right:outer": 0.0,
-        "Right:above-front": 0.237
+        "Right:above-front": 0.093
       }
     }
   },
@@ -726,12 +734,12 @@
       "hoodRimMaxStepM": 0.036,
       "openingEdgeMaxSlope": 0.91,
       "openingEdgeMaxStepM": 0.053,
-      "crownWidthTop4cmM": 0.136,
+      "crownWidthTop4cmM": 0.137,
       "heightM": 1.788,
       "crownTopDepthM": 0.171,
-      "hoodWidthAt10cmBelowTopM": 0.273,
+      "hoodWidthAt10cmBelowTopM": 0.276,
       "hoodWidthMaxM": 0.311,
-      "shoulderBlockWidthM": 0.879,
+      "shoulderBlockWidthM": 0.881,
       "cloakHalfWidthM": 0.326,
       "cloakShoulderMaxStepM": 0.027,
       "skirtWidthM": 0.521,
@@ -748,22 +756,22 @@
     },
     "values": {
       "neutral": {
-        "front": 0.826,
-        "left30": 0.828,
-        "right30": 0.827,
-        "above15": 0.799
+        "front": 0.881,
+        "left30": 0.821,
+        "right30": 0.819,
+        "above15": 0.791
       },
       "nod": {
-        "front": 0.87,
-        "left30": 0.833,
-        "right30": 0.833,
-        "above15": 0.723
+        "front": 0.878,
+        "left30": 0.832,
+        "right30": 0.832,
+        "above15": 0.748
       },
       "turn": {
-        "front": 0.883,
-        "left30": 0.819,
-        "right30": 0.795,
-        "above15": 0.813
+        "front": 0.9,
+        "left30": 0.775,
+        "right30": 0.837,
+        "above15": 0.787
       }
     }
   },
@@ -863,12 +871,12 @@
       "cast": 0
     }
   },
-  "meshSha256": "d77f21cbc008ebdfdc481eb4e3a0a9df8ee8ce8e351aa58f370c44dc13819fca",
+  "meshSha256": "73b3e270d0e89ff5874d269c8ecde1cbd429735bfd185ec77716d5c984eaac45",
   "knownWeaknesses": [
     "Rigid cloth on rigid parts: robe skirt, cloak and sleeve tails do not deform. Runs, jumps and arm raises beyond the checked poses (neutral carry, hold, cast, bent, relaxed) clip; the cloak clears the sleeves only in those poses.",
     "The staff is carried, never planted: its foot floats 0.14 m (neutral), 0.27 m (hold) and 0.53 m (cast) above the ground, because the grip is 0.68 m above the foot and a straight tall-body arm holds it at 0.64 m. A grip about 0.85 m above the foot is a follow-up on the staff asset (not done). The wrist is bent up to 30 degrees. The staff metrics (foot, orb) use the measured numbers of the archmage staff v1, whose .blend is on another branch (commit 52aaa5d), not on this one; the previews use that staff extracted from the commit.",
     "The sleeve cuff tails are rigid on the forearm: they hang below the wrist only with the arm down; with a raised arm they point away along the forearm and read as a flat paddle-like flap. The outer view of the hand is partly hidden by the tail (about 20 to 40 percent of visible hand vertices); front and front-outer views are gated.",
-    "Only the body type 'tall' is fitted and measured. The shoulder block is as wide as the body's arms (0.88 m incl. the over-sleeves, aspect 2.03): a narrower shoulder line needs a narrower body type, so the tall narrow read comes from the hood, the narrow skirt and the long beard; the torso is not really hollow and 'imposing' still depends on the Studio boss scale.",
+    "Fitted on the body type 'tall'; reference, lean, strong and short FAIL the gates (a beard vertex inside the cloak, a ledge or overlap of the cloak with the over-sleeve on strong, the staff foot below the ground on short; see characters-human-casters-v1 qa), thin passes. The shoulder block is as wide as the body's arms (0.88 m incl. the over-sleeves, aspect 2.03): a narrower shoulder line needs a narrower body type, so the tall narrow read comes from the hood, the narrow skirt and the long beard; the torso is not really hollow and 'imposing' still depends on the Studio boss scale.",
     "The shoulders are a cowl-cape yoke plus one loose ash over-sleeve per arm (UpperArm host, open on the torso side, bell hem with torn tongues). The over-sleeves are a petal on the outer shoulder and upper arm, not a full sleeve: from the front part of the charcoal sleeve still shows, because a wider reach swings into the robe in the cast and bent poses (gated by face overlap). They read as a winged shoulder cape; the shoulder block grew to about 0.88 m. The torn hem is a column sawtooth (faceted). The charcoal Sleeve_Upper itself already overlaps Robe_Torso at the shoulder (not gated).",
     "The hood is a soft cowl whose crown slumps back; seen from the side it can still read as a tall cap, and its top cap is a faceted lens. The face opening is a smooth arch cut node by node (no stair steps; gated by slope). It hides the forehead above the circlet and the face is plain (no wrinkles).",
     "The staff asset of PR #255 (gold rings, blue orb) clashes with the dark palette of this kit (staff recolour not done), and its foot floats above the ground in every pose (see the staff numbers).",

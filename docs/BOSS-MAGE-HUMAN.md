@@ -6,7 +6,7 @@ Files: generator `tools/gen/characters/human_mage.py`, source `assets/source/eld
 
 ## Pieces (triangles)
 
-Everything is fitted, measured and QA'd on body type `tall` (11,068 body tris with the plain head). Round 5 replaced the battlemented hood with a soft cowl and added one loose ash over-sleeve per arm.
+Everything is fitted, measured and QA'd on body type `tall` (12,940 body tris with the plain head since the rounder #261 body; it was 11,068). The other male body types run the same gates since the caster kit slice (see `docs/CASTER-KIT.md`): thin passes, reference, lean, strong and short fail. Round 5 replaced the battlemented hood with a soft cowl and added one loose ash over-sleeve per arm.
 
 | Piece | Host | Tris |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Everything is fitted, measured and QA'd on body type `tall` (11,068 body tris wi
 | Robe_Under_Lower_Right | RightLowerLeg | 312 |
 | Slipper_Right | RightFoot | 100 |
 
-Ledger: before round 5 the mage was 8,588 of 8,800. The two over-sleeves cost 632; paid by the cloak (1,624 to 1,176: the shoulder window without cloth) and the hood (900 to 830). Mage pieces **8,702** (budget 8,800, 98 headroom, each <= 4,000), body 11,068 + pieces = **19,770** assembled (budget 20,000; MAX_* constants unchanged). Sleeve_Drape = loose forearm tube (elbow to wrist, hand free) plus a rigid cuff tail at the outer-back side below the hand. There is no pouch, tome, amulet or bell sleeve.
+Ledger: before round 5 the mage was 8,588 of 8,800. The two over-sleeves cost 632; paid by the cloak (1,624 to 1,176: the shoulder window without cloth) and the hood (900 to 830). Mage pieces **8,702** (budget 8,800, 98 headroom, each <= 4,000), body 12,940 + pieces = **21,642** assembled. The character budget was raised from 20,000 to **24,000** (the human kit limit `maxTriangles` of the people manifest) because the #261 body grew by 1,872 triangles; the mage piece budget stays 8,800 and each piece 4,000. Right cuff: the right `Sleeve_Drape` now ends higher (`CUFF_Y` Right -0.46 instead of -0.54 forearm studs, its tail starts 0.04 above it) so the front view of the staff hand is not covered by cloth in the cast pose (it was 8 percent, gate 7); the mesh hash changed with it. Sleeve_Drape = loose forearm tube (elbow to wrist, hand free) plus a rigid cuff tail at the outer-back side below the hand. There is no pouch, tome, amulet or bell sleeve.
 
 ## Look and palette
 
@@ -80,13 +80,17 @@ Studio import and welding of every piece, body-type scaling in Studio, fit in re
 - Rigid cloth on rigid parts: robe skirt, cloak and sleeve tails do not deform. Runs, jumps and arm raises beyond the checked poses (neutral carry, hold, cast, bent, relaxed) clip; the cloak clears the sleeves only in those poses.
 - The staff is carried, never planted: its foot floats 0.14 m (neutral), 0.27 m (hold) and 0.53 m (cast) above the ground, because the grip is 0.68 m above the foot and a straight tall-body arm holds it at 0.64 m. A grip about 0.85 m above the foot is a follow-up on the staff asset (not done). The wrist is bent up to 30 degrees. The staff metrics (foot, orb) use the measured numbers of the archmage staff v1, whose .blend is on another branch (commit 52aaa5d), not on this one; the previews use that staff extracted from the commit.
 - The sleeve cuff tails are rigid on the forearm: they hang below the wrist only with the arm down; with a raised arm they point away along the forearm and read as a flat paddle-like flap. The outer view of the hand is partly hidden by the tail (about 20 to 40 percent of visible hand vertices); front and front-outer views are gated.
-- Only the body type 'tall' is fitted and measured. The shoulder block (about 0.88 m with the over-sleeves) is wider than the body alone: a narrower shoulder line needs a narrower body type or smaller over-sleeves, so the tall narrow read comes from the cowl, the narrow skirt and the long beard; the torso is not really hollow and 'imposing' still depends on the Studio boss scale.
+- Fitted on 'tall'; thin passes the same gates, reference/lean (a beard vertex inside the cloak when the head nods or turns), strong (beard and over-sleeve against the cloak, cloak ledge) and short (staff foot below the ground) fail; see `characters-human-casters-v1` `qa`. The shoulder block (about 0.88 m with the over-sleeves) is wider than the body alone: a narrower shoulder line needs a narrower body type or smaller over-sleeves, so the tall narrow read comes from the cowl, the narrow skirt and the long beard; the torso is not really hollow and 'imposing' still depends on the Studio boss scale.
 - Shoulders: the over-sleeves are a petal on the outer shoulder and upper arm, not a full sleeve. Part of the charcoal sleeve still shows from the front, because a wider reach swings into the robe in cast and bent (face-overlap gate). They read as a winged shoulder cape. The charcoal Sleeve_Upper itself already overlaps Robe_Torso at the shoulder (not gated). The torn hem is a faceted column sawtooth.
 - The hood is a soft cowl with a slumped crown; from the side it can still read as a tall cap, and from the back it is a straight-walled column with a rounded top (helmet-like), and its top cap is a faceted lens. Contact sheet and head close-ups were judged by eye only.
 - No fat-body variants (belly pokes through the robe); slippers are plain closed shells (skin may poke through the toes; the skin-coverage QA does not test feet).
 - The beard, moustache, brows and side hair are rigid pieces on the Head part: clear of the robe only up to a head nod of 8 degrees and a turn of 20 degrees (checked). The face is the plain body head (no wrinkles, no sunken cheeks); age and gauntness come from the brows, the grey skin tone and the beard only.
 - Faceted shells (12 to 36 columns): smooth shading only softens it. Colours are by material only; the exported FBX carries them as vertex colours, which are not verified in Studio.
 - The staff gold rings and blue orb of the PR #255 staff clash with the dark palette of this kit (staff recolour not done); the staff foot floats above the ground in every pose.
+
+## Caster kit
+
+`human_mage.py` also writes `assets/specs/characters-human-casters-v1.json` and has `--recipes FILE --render DIR`; the pieces are reused as options of a seeded composer, see `docs/CASTER-KIT.md`. The one extra mesh is `Mage_Beard_LongMoustache` (beard and moustache merged, exported to `casters/`, not part of the 21 pieces).
 
 ## Open follow-ups
 

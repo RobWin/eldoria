@@ -16,17 +16,27 @@ Run with Blender's bundled Python (trusted script, writes files):
       without staff (contact-sheet.png only when all four poses and 16 views were rendered).
   --export DIR     one vertex-coloured FBX per piece (tools/gen/export_vertex_colors.py), the .blend is not written
   --pieces-sheet   with --render: also the flat piece sheet
+  --recipes FILE --render DIR
+      renders composed casters (recipes of tools/caster-compose.mjs compose/select) to DIR/casters/ (no QA, no files
+      other than the previews); with --export also: the combined beard FBX in DIR/casters/
+
+The same run (a write run) also writes assets/specs/characters-human-casters-v1.json: the compose-compatible spec of
+the caster kit (tools/caster-compose.mjs, assets/characters/human-casters.manifest.json). It reuses these pieces; it
+has no pieces of its own except the merged beard+moustache mesh Mage_Beard_LongMoustache (a beard option is one mesh).
 
 Every piece is an addon of one R15 host part (human_body.assemble places it and applies the host's body-type
 scale), exactly like human_bandit.py. Cloth is a closed shell wrapped round the body mesh of its host by ray casts
 (human_bandit.Wrap / Envelope / grid_shell are imported read-only). No belly variants: the kit is meant for the
-reference, thin, lean, strong, tall and short body types; a fat body needs its own variants (not built).
+reference, thin, lean, strong, tall and short body types; a fat body needs its own variants (not built). Fitted for
+`tall`; every one of the six male body types is gated with the same checks (see body_gates) and recorded in the
+casters spec; only the types that pass are offered by the caster manifest.
 Glow (gem, rune trim) is a plain bright vertex-colour material: no Neon, no particles.
 Boss scale: assemble has no uniform scale; a boss is a uniform Studio-side scale of body + staff (e.g. 1.4x).
 Draft art; welding, scaling and fit are unverified in Studio. Deterministic, no randomness.
 """
 import argparse
 import hashlib
+import json
 import math
 import sys
 from pathlib import Path
@@ -50,7 +60,11 @@ SOURCE_REL = f"assets/source/eldoria-{KIT_ID}.blend"
 PREFIX = "Mage_"
 MAX_PIECE_TRIS = 4000
 MAX_MAGE_TRIS = 8800  # all mage pieces together (beard, hair and brows included)
-MAX_CHARACTER_TRIS = 20000  # body (11,068, plain head) + all pieces, assembled
+# body (12,940 with the plain head since the rounder #261 body; it was 11,068) + all mage pieces, assembled. The old
+# limit of 20,000 no longer held (21,642); 24,000 is the human kit limit of the people manifest (maxTriangles), the
+# mage pieces stay under MAX_MAGE_TRIS. Project target, not a verified Roblox limit.
+MAX_CHARACTER_TRIS = 24000
+BODY_ORDER = ("tall", "reference", "thin", "lean", "strong", "short")  # the six male body types; "tall" is the fatal one
 TAU = 2 * math.pi
 FRONT, BACK = hbd.FRONT, hbd.BACK
 Wrap, Envelope, grid_shell, cord, ragged, noise = hbd.Wrap, hbd.Envelope, hbd.grid_shell, hbd.cord, hbd.ragged, hbd.noise
@@ -66,6 +80,18 @@ cc.PALETTE["Human_Skin_Aged"] = (AGED_SKIN, 0.0, 0.62)
 for _n, _rgb in _COLOURS.items():
     cc.PALETTE[PREFIX + _n] = (_rgb, 0.5 if _n == "Iron" else 0.0, 0.5 if _n == "Iron" else 0.85)
 (CHARCOAL, SOOT, ASH, WINE, BONE, IRON, GLOW, RUNE, HWHITE, HSILVER) = (PREFIX + n for n in _COLOURS)
+# Recolours of the caster manifest (tools/caster-compose.mjs): extra cloth colours that no piece carries, only the
+# palette so a recipe's dye map can name them (they are not in the mesh hash, which uses the materials pieces use).
+DYE_COLOURS = {
+    "Slate": (58, 66, 80), "Plum": (72, 36, 60), "Moss": (50, 62, 44), "Umber": (84, 58, 40), "Navy": (34, 42, 72),
+    "Mist": (140, 142, 146), "Linen": (176, 166, 146),
+}
+for _n, _rgb in DYE_COLOURS.items():
+    cc.PALETTE[PREFIX + _n] = (_rgb, 0.0, 0.85)
+# hair colour of the plain head's own brows and pupils (same values as the people kit; recipes name them)
+HAIR_COLOURS = {"brown": (66, 42, 26), "black": (26, 21, 19), "grey": (128, 124, 120), "white": (208, 204, 196)}
+for _n, _rgb in HAIR_COLOURS.items():
+    cc.PALETTE[f"Human_Hair_{_n.title()}"] = (_rgb, 0.0, 0.8)
 
 NOD_POSE = {"Neck": (-8, 0, 0)}  # head pitched down (Motor6D Transform, degrees); the beard is checked in it
 TURN_POSE = {"Neck": (0, 20, 0)}  # and turned
@@ -464,6 +490,8 @@ def sleeve_upper(side):
     return build
 
 
+CUFF_Y = {"Left": -0.54, "Right": -0.46}  # forearm-frame height of the sleeve hem: the right one ends higher so the staff hand stays free
+RIGHT_TAIL = 1.0  # length of the right cuff tail below the wrist relative to the left
 OVER_ARC_FRONT, OVER_ARC_BACK = 1.3, 1.6  # reach round the arm from the outside at the hem (rad); torso side open
 OVER_ARC_TOP = 0.6  # and at the cap over the joint: the cloth narrows to a petal on the outer shoulder
 OVER_TOP, OVER_GAP, OVER_TH, OVER_CLEAR = 0.45, 0.075, 0.026, 0.035  # top: over the dome of the shoulder joint
@@ -528,10 +556,12 @@ def sleeve_drape(side):
     centre = BACK + (outer - BACK) * 0.40  # behind the outside of the forearm: the outer view of the hand stays free
     sgn = 1.0 if side == "Right" else -1.0  # angle step towards the back
     hems = [-1.02, -1.16, -1.08, -1.26, -1.10, -1.20, -0.98]  # uneven torn hem, longest towards the back
+    tail_top = CUFF_Y[side] + 0.04  # the cuff tail starts just above the sleeve hem
+    hems = [tail_top + (h + 0.50) * (RIGHT_TAIL if side == "Right" else 1.0) for h in hems]
 
     def build(e, fat):
         g = orc.Geo()
-        w = Wrap(e, -0.54, 0.33, gap=0.03, th=0.028, segs=18, hang=True, ts=[0, 0.07, 0.3, 0.55, 0.78, 0.95, 1.0],
+        w = Wrap(e, CUFF_Y[side], 0.33, gap=0.03, th=0.028, segs=18, hang=True, ts=[0, 0.07, 0.3, 0.55, 0.78, 0.95, 1.0],
                  flare=lambda a, t: 0.05 * (1 - t) ** 2.2)
         for i in range(len(w.angles)):
             w.rad[i][-1] = 0.006 - w.gap  # closed over the elbow
@@ -546,7 +576,7 @@ def sleeve_drape(side):
 
         def prof(a, t):
             hem = hems[index[round(a, 6)]]
-            return 0.34 + 0.30 * (1 - t) ** 1.5, hem + (-0.50 - hem) * t
+            return 0.34 + 0.30 * (1 - t) ** 1.5, hem + (tail_top - hem) * t
 
         f1 = len(g.faces)
         sheet_shell(g, e, angs, [0, 0.22, 0.5, 0.78, 1.0], prof, 0.03, False,
@@ -861,6 +891,42 @@ def make_pieces(items):
     return out
 
 
+# One-mesh combinations for the caster manifest (a beard option is one mesh): the same geometry as the listed pieces,
+# merged in the host frame. Not a kit piece (not in the 21 FBX of the kit, not in the mesh hash, not in the mage
+# triangle budget): it is exported next to them in casters/ and listed in the casters spec only.
+COMPOSITES = {PREFIX + "Beard_LongMoustache": ("Beard_Long", "Moustache")}
+
+
+def composite_objects(items, objs):
+    """Objects of the composites (own collection, not in the kit .blend): for exports and recipe renders."""
+    col = bpy.data.collections.new("Eldoria | Menschen Magier composites")
+    bpy.context.scene.collection.children.link(col)
+    for name in COMPOSITES:
+        if name not in objs:
+            objs[name] = bpy.data.objects.new(name, orc.make_mesh(name, items[name]["geo"]))
+            col.objects.link(objs[name])
+    return col
+
+
+def make_composites(pieces):
+    out = {}
+    for name, parts in COMPOSITES.items():
+        g = orc.Geo()
+        hosts = {pieces[PREFIX + p]["host"] for p in parts}
+        assert len(hosts) == 1, f"{name}: parts on different hosts"
+        for p in parts:
+            src = pieces[PREFIX + p]
+            base, f0 = len(g.verts), len(g.faces)
+            g.verts += [v + src["centre"] for v in src["geo"].verts]
+            g.faces += [[base + i for i in f] for f in src["geo"].faces]
+            g.mats += src["geo"].mats
+            g.islands += [(a + f0, b + f0) for a, b in src["geo"].islands]
+        size, centre = hb.recentre(g)
+        out[name] = {"geo": g, "size": size, "centre": centre, "host": hosts.pop(), "fit": None,
+                     "mergedFrom": [PREFIX + p for p in parts]}
+    return out
+
+
 SHOWCASE = {"body": "tall", "head": "plain", "tone": "aged"}
 PIECE_NAMES = [PREFIX + n for n in pieces_table()]
 
@@ -876,6 +942,66 @@ SHIN_GAP = {}  # (area) -> reason it is allowed to show skin; none today
 
 
 DEBUG = []
+WINDOW = {}  # (body, repr(pose)) -> number of top-down rays inside the shoulder-top window (the size behind the bare count)
+# Top-down shoulder window (studs, Y up): the skin of the UpperTorso and both UpperArms within CAP_STUDS (measured along
+# the part's own Y axis) of the top of that part, i.e. the shoulder tops and the neck base, probed on a grid of
+# STEP_STUDS from above. The neck column (lowest NECK_BAND studs of the bare head, plus NECK_MARGIN) is excluded; the
+# head covers it from above anyway, so a bare head (hat none) does not fail. UpperTorso and UpperArm skin count together.
+CAP_STUDS, STEP_STUDS, NECK_BAND, NECK_MARGIN = 0.6, 0.02, 0.5, 0.05
+SHOULDER_HOSTS = ("UpperTorso", "LeftUpperArm", "RightUpperArm")
+
+
+def shoulder_top_sample(items, pose, placed, cf, solids):
+    """Rays from above over the shoulder tops: returns (bare count, window size). A ray counts when the window skin
+    is what a viewer from above sees first (no cloth or other body part over it)."""
+    wverts, wfaces, fcap, neck = [], [], [], []
+    for name, m, verts, _s in placed:
+        host = items[name]["host"]
+        if name.startswith(PREFIX):
+            continue
+        if host == "Head":
+            low = min((m @ v).y for v in verts)
+            neck += [m @ v for v in verts if (m @ v).y <= low + NECK_BAND]
+        if host not in SHOULDER_HOSTS:
+            continue
+        top = max(v.y for v in verts)
+        geo = items[name]["geo"]
+        base = len(wverts)
+        wverts += [m @ v for v in verts]
+        inv = m.inverted()
+        for k, f in enumerate(geo.faces):
+            if geo.mats[k] in BARE:
+                wfaces.append([base + i for i in f])
+                fcap.append((inv, top - CAP_STUDS))
+    tree = BVHTree.FromPolygons(wverts, wfaces)
+    cx = sum(v.x for v in neck) / len(neck)
+    cz = sum(v.z for v in neck) / len(neck)
+    radius = max(math.hypot(v.x - cx, v.z - cz) for v in neck) + NECK_MARGIN
+    xs, zs = [v.x for v in wverts], [v.z for v in wverts]
+    y_top = max(v.y for v in wverts) + 3.0
+    down = Vector((0.0, -1.0, 0.0))
+    bare = window = 0
+    nx = int((max(xs) - min(xs)) / STEP_STUDS) + 1
+    nz = int((max(zs) - min(zs)) / STEP_STUDS) + 1
+    for i in range(nx):
+        for j in range(nz):
+            x, z = min(xs) + i * STEP_STUDS, min(zs) + j * STEP_STUDS
+            if math.hypot(x - cx, z - cz) < radius:
+                continue
+            origin = Vector((x, y_top, z))
+            loc, _n, face, wdist = tree.ray_cast(origin, down, 9.0)
+            if loc is None or (fcap[face][0] @ loc).y < fcap[face][1]:
+                continue
+            window += 1
+            best = None
+            for host, solid, is_bare, cloth in solids:
+                hit, _n2, f2, dist = solid.ray_cast(origin, down, 9.0)
+                if hit is not None and (best is None or dist < best[0]):
+                    best = (dist, is_bare[f2], host)
+            if best and best[1] and best[2] in SHOULDER_HOSTS and abs(best[0] - wdist) < 0.02:
+                bare += 1
+                DEBUG.append(("shoulder-top", best[2], round(x, 2), round(z, 2), pose is not None))
+    return bare, window
 
 
 def coverage_sample(items, pose):
@@ -913,6 +1039,7 @@ def coverage_sample(items, pose):
                     DEBUG.append((area, part + '>' + best[2], round(y, 2), round(math.degrees(a)), pose is not None))
         out[area] = out.get(area, 0) + n
 
+    out["shoulder-top"], WINDOW[(body, repr(pose))] = shoulder_top_sample(items, pose, placed, cf, solids)
     count("torso", "UpperTorso", -0.7, 0.7)
     count("hips", "LowerTorso", -0.1, 0.15)
     for side in ("Left", "Right"):
@@ -1262,6 +1389,115 @@ def brow_cover(items, pieces):
     return shown, total
 
 
+def body_gates(items, body):
+    """Every gate that needs the assembled character (all mage pieces worn), for one of the male body types.
+    SHOWCASE["body"] is set to it meanwhile. Returns the measured values and the list of gate errors."""
+    was = SHOWCASE["body"]
+    SHOWCASE["body"] = body
+    try:
+        r = {"errors": []}
+        r["coverage"] = {label: coverage_sample(items, pose) for label, pose in POSES.items()}
+        for pose, areas in r["coverage"].items():
+            r["errors"] += [f"{n} bare rays at {a} ({pose})" for a, n in areas.items() if n > COVERAGE_LIMIT[pose]]
+        r["clearance"] = {}
+        for piece, label, pose, others in CLEARANCE:
+            hits = clearance(items, piece, pose, others)
+            r["clearance"][f"{piece}:{label}"] = hits
+            r["errors"] += [f"{piece} ({label}) has {n} vertices inside {o}" for o, n in hits.items()
+                            if n > CLEARANCE_LIMIT]
+        r["contact"] = {}
+        for piece, others, poses in CONTACT:
+            for label, pose in poses:
+                for o, c in contact(items, piece, others, pose).items():
+                    r["contact"][f"{piece}|{o}:{label}"] = c
+                    r["errors"] += [f"{piece} vs {o} ({label}): {k} = {n}" for k, n in c.items()
+                                    if n > (FACE_OVERLAP_LIMIT if k == "faceOverlaps" else CLEARANCE_LIMIT)]
+        r["staff"] = {label: staff_metrics(items, pose) for label, pose in STAFF_POSES.items()}
+        for label, m in r["staff"].items():
+            if m["footHeight"] < 0:
+                r["errors"].append(f"staff foot below ground in {label} ({m['footHeight']} m)")
+            if m["headGap"] < STAFF_HEAD_MIN:
+                r["errors"].append(f"staff within {m['headGap']} m of {m['headNearest']} in {label}")
+            if abs(m["wristDeg"]) > 30:
+                r["errors"].append(f"wrist {m['wristDeg']} degrees in {label}")
+        r["handCloth"] = {label: hand_visibility(items, pose) for label, pose in STAFF_POSES.items()}
+        for label, views in r["handCloth"].items():
+            r["errors"] += [f"{k} hand covered by cloth {v:.0%} in {label}" for k, v in views.items()
+                            if v is not None and v > HAND_COVER_LIMIT and k.split(":")[1] in ("front", "front-outer")]
+        r["faceVisible"] = {label: face_visibility(items, pose) for label, pose in (("neutral", None), ("nod", NOD_POSE),
+                                                                                    ("turn", TURN_POSE))}
+        for label, views in r["faceVisible"].items():
+            r["errors"] += [f"face visible {v:.0%} from {k} ({label}) < {FACE_MIN[k]:.0%}" for k, v in views.items()
+                            if v is not None and v < FACE_MIN[k]]
+        r["silhouette"] = silhouette(items)
+        sil = r["silhouette"]
+        if sil["crownWidthTop4cmM"] < CROWN_TOP_MIN:
+            r["errors"].append(f"hood crown only {sil['crownWidthTop4cmM']} m wide in its top 4 cm (a point)")
+        if sil["hoodRimMaxStepM"] > HOOD_RIM_STEP_MAX:
+            r["errors"].append(f"hood outline step {sil['hoodRimMaxStepM']} m per 2 cm")
+        if sil["openingEdgeMaxSlope"] > OPENING_SLOPE_MAX:
+            r["errors"].append(f"face opening edge slope {sil['openingEdgeMaxSlope']} (stair step)")
+        if sil["cloakShoulderMaxStepM"] > CLOAK_STEP_MAX:
+            r["errors"].append(f"cloak shoulder ledge {sil['cloakShoulderMaxStepM']} m per 2 cm")
+        r["hemAboveSole"] = hem_height(items)
+        if r["hemAboveSole"] < 0:
+            r["errors"].append(f"cloth hem {r['hemAboveSole']} m below the soles")
+        return r
+    finally:
+        SHOWCASE["body"] = was
+
+
+# Optional pieces of the caster manifest (outer, hat, belt): every combination is gated for bare skin, because a
+# removed cloak, hood or sash must not open a window in the other cloth (the gates above run with all pieces worn).
+OUTER_OPTIONS = {"cloak-ragged": ("Cloak", "Sleeve_Over_Left", "Sleeve_Over_Right"),
+                 "over-sleeves": ("Sleeve_Over_Left", "Sleeve_Over_Right"), "none": ()}
+HAT_OPTIONS = {"cowl": ("Cowl_Hood",), "none": ()}
+BELT_OPTIONS = {"sash": ("Belt_Sash",), "none": ()}
+OPTIONAL = {n for o in (OUTER_OPTIONS, HAT_OPTIONS, BELT_OPTIONS) for v in o.values() for n in v}
+
+
+def variant_gates(items, body):
+    """Bare-ray counts of every outer x hat x belt combination in all poses, and the lowest cloth above the soles."""
+    was, full = SHOWCASE["body"], list(PIECE_NAMES)
+    SHOWCASE["body"] = body
+    out = {}
+    try:
+        for outer, worn_outer in OUTER_OPTIONS.items():
+            for hat, worn_hat in HAT_OPTIONS.items():
+                for belt, worn_belt in BELT_OPTIONS.items():
+                    gone = {PREFIX + n for n in OPTIONAL} - {PREFIX + n for n in worn_outer + worn_hat + worn_belt}
+                    PIECE_NAMES[:] = [n for n in full if n not in gone]
+                    cover = {label: coverage_sample(items, pose) for label, pose in POSES.items()}
+                    errors = [f"{n} bare rays at {a} ({pose})" for pose, areas in cover.items() for a, n in areas.items()
+                              if n > COVERAGE_LIMIT[pose]]
+                    hem = hem_height(items)
+                    if hem < 0:
+                        errors.append(f"cloth hem {hem} m below the soles")
+                    out[f"outer={outer} hat={hat} belt={belt}"] = {"bareRays": sum(sum(a.values()) for a in cover.values()),
+                                                                  "hemAboveSoleM": hem, "errors": errors}
+    finally:
+        PIECE_NAMES[:] = full
+        SHOWCASE["body"] = was
+    return out
+
+
+def body_summary(r, variants):
+    """Compact per-body record for the casters spec (the measured numbers behind pass or fail)."""
+    hand = [v for views in r["handCloth"].values() for k, v in views.items()
+            if v is not None and k.split(":")[1] in ("front", "front-outer")]
+    errors = r["errors"] + [f"[{k}] {e}" for k, v in variants.items() for e in v["errors"]]
+    return {"pass": not errors, "errors": errors, "hemAboveSoleM": r["hemAboveSole"],
+            "bareRaysAllPoses": sum(sum(a.values()) for a in r["coverage"].values()),
+            "clearanceHits": sum(sum(h.values()) for h in r["clearance"].values()),
+            "contactNonZero": sum(1 for c in r["contact"].values() if any(c.values())),
+            "handCoverFrontMax": max(hand, default=0.0),
+            "faceVisibleMin": {k: min(v[k] for v in r["faceVisible"].values() if v[k] is not None) for k in FACE_MIN},
+            "staffFootHeightM": {k: m["footHeight"] for k, m in r["staff"].items()},
+            "staffHeadGapMinM": min(m["headGap"] for m in r["staff"].values()),
+            "heightM": r["silhouette"]["heightM"], "shoulderBlockWidthM": r["silhouette"]["shoulderBlockWidthM"],
+            "variantsGated": len(variants), "variantBareRays": sum(v["bareRays"] for v in variants.values())}
+
+
 def qa(items, pieces, objs):
     report = {"pieces": {}, "errors": [], "warnings": []}
     bpy.context.view_layer.update()
@@ -1279,52 +1515,16 @@ def qa(items, pieces, objs):
     report["characterTriangles"] = body + mage
     if body + mage > MAX_CHARACTER_TRIS:
         report["errors"].append(f"assembled character {body + mage} tris > {MAX_CHARACTER_TRIS}")
-    report["coverage"] = {label: coverage_sample(items, pose) for label, pose in POSES.items()}
-    for pose, areas in report["coverage"].items():
-        report["errors"] += [f"{n} bare rays at {a} ({pose})" for a, n in areas.items() if n > COVERAGE_LIMIT[pose]]
-    report["clearance"] = {}
-    for piece, label, pose, others in CLEARANCE:
-        hits = clearance(items, piece, pose, others)
-        report["clearance"][f"{piece}:{label}"] = hits
-        report["errors"] += [f"{piece} ({label}) has {n} vertices inside {o}" for o, n in hits.items()
-                             if n > CLEARANCE_LIMIT]
-    report["contact"] = {}
-    for piece, others, poses in CONTACT:
-        for label, pose in poses:
-            for o, r in contact(items, piece, others, pose).items():
-                report["contact"][f"{piece}|{o}:{label}"] = r
-                report["errors"] += [f"{piece} vs {o} ({label}): {k} = {n}" for k, n in r.items()
-                                     if n > (FACE_OVERLAP_LIMIT if k == "faceOverlaps" else CLEARANCE_LIMIT)]
-    report["staff"] = {label: staff_metrics(items, pose) for label, pose in STAFF_POSES.items()}
-    for label, r in report["staff"].items():
-        if r["footHeight"] < 0:
-            report["errors"].append(f"staff foot below ground in {label} ({r['footHeight']} m)")
-        if r["headGap"] < STAFF_HEAD_MIN:
-            report["errors"].append(f"staff within {r['headGap']} m of {r['headNearest']} in {label}")
-        if abs(r["wristDeg"]) > 30:
-            report["errors"].append(f"wrist {r['wristDeg']} degrees in {label}")
-    report["handCloth"] = {label: hand_visibility(items, pose) for label, pose in STAFF_POSES.items()}
-    for label, views in report["handCloth"].items():
-        report["errors"] += [f"{k} hand covered by cloth {v:.0%} in {label}" for k, v in views.items()
-                             if v is not None and v > HAND_COVER_LIMIT and k.split(":")[1] in ("front", "front-outer")]
-    report["faceVisible"] = {label: face_visibility(items, pose) for label, pose in (("neutral", None), ("nod", NOD_POSE),
-                                                                              ("turn", TURN_POSE))}
-    for label, views in report["faceVisible"].items():
-        report["errors"] += [f"face visible {v:.0%} from {k} ({label}) < {FACE_MIN[k]:.0%}" for k, v in views.items()
-                             if v is not None and v < FACE_MIN[k]]
-    report["silhouette"] = silhouette(items)
-    sil = report["silhouette"]
-    if sil["crownWidthTop4cmM"] < CROWN_TOP_MIN:
-        report["errors"].append(f"hood crown only {sil['crownWidthTop4cmM']} m wide in its top 4 cm (a point)")
-    if sil["hoodRimMaxStepM"] > HOOD_RIM_STEP_MAX:
-        report["errors"].append(f"hood outline step {sil['hoodRimMaxStepM']} m per 2 cm")
-    if sil["openingEdgeMaxSlope"] > OPENING_SLOPE_MAX:
-        report["errors"].append(f"face opening edge slope {sil['openingEdgeMaxSlope']} (stair step)")
-    if sil["cloakShoulderMaxStepM"] > CLOAK_STEP_MAX:
-        report["errors"].append(f"cloak shoulder ledge {sil['cloakShoulderMaxStepM']} m per 2 cm")
-    report["hemAboveSole"] = hem_height(items)
-    if report["hemAboveSole"] < 0:
-        report["errors"].append(f"cloth hem {report['hemAboveSole']} m below the soles")
+    # the showcase body type is fatal; the other male body types are measured with the same gates and recorded
+    report["bodies"] = {}
+    for body_type in BODY_ORDER:
+        gates = body_gates(items, body_type)
+        variants = variant_gates(items, body_type)
+        report["bodies"][body_type] = body_summary(gates, variants)
+        if body_type == SHOWCASE["body"]:
+            report.update({k: gates[k] for k in ("coverage", "clearance", "contact", "staff", "handCloth", "faceVisible",
+                                                 "silhouette", "hemAboveSole")})
+            report["errors"] += gates["errors"] + report["bodies"][body_type]["errors"][len(gates["errors"]):]
     shown, total = brow_cover(items, pieces)
     report["browsUncovered"] = {"brownBrowFaces": total, "notCovered": shown}
     if shown:
@@ -1360,6 +1560,7 @@ def build(only_showcase=False):
     items = hb.make_geos()
     pieces = make_pieces(items)
     items.update(pieces)
+    items.update(make_composites(pieces))
     used = set(showcase_names())
     library = bpy.data.collections.new("Eldoria | Menschen Magier")
     scene.collection.children.link(library)
@@ -1388,7 +1589,9 @@ KNOWN_WEAKNESSES = [
     "The sleeve cuff tails are rigid on the forearm: they hang below the wrist only with the arm down; with a raised arm "
     "they point away along the forearm and read as a flat paddle-like flap. The outer view of the hand is partly hidden "
     "by the tail (about 20 to 40 percent of visible hand vertices); front and front-outer views are gated.",
-    "Only the body type 'tall' is fitted and measured. The shoulder block is as wide as the body's arms (0.88 m incl. the over-sleeves, "
+    "Fitted on the body type 'tall'; reference, lean, strong and short FAIL the gates (a beard vertex inside the cloak, "
+    "a ledge or overlap of the cloak with the over-sleeve on strong, the staff foot below the ground on short; see "
+    "characters-human-casters-v1 qa), thin passes. The shoulder block is as wide as the body's arms (0.88 m incl. the over-sleeves, "
     "aspect 2.03): a narrower shoulder line needs a narrower body type, so the tall narrow read comes from the hood, "
     "the narrow skirt and the long beard; the torso is not really hollow and 'imposing' still depends on the Studio boss "
     "scale.",
@@ -1429,10 +1632,11 @@ def specs(pieces, report, specs_dir, staff_info):
         "placement": "addon convention of the body kit: offset from host mesh = (piece centre - host mesh centre) "
                      "* bodyType scaleXYZ; piece Size = sizeStuds * scaleXYZ",
         "bodyTypes": {"showcase": SHOWCASE["body"],
-                      "note": "the kit is fitted, measured and QA'd on the body type 'tall' (assemble takes one body type; "
-                              "the gaunt look comes from a narrow cut, not from a second type). Pieces carry the host "
-                              "scale of any type; other types (reference, thin, lean, strong, short) are NOT re-measured; "
-                              "no belly variants (fat not supported)"},
+                      "gated": {b: r["pass"] for b, r in report["bodies"].items()},
+                      "note": "the kit is fitted on the body type 'tall' and QA'd on it with every gate fatal; the other "
+                              "male body types (reference, thin, lean, strong, short) run the same gates and are only "
+                              "recorded (see characters-human-casters-v1, qa). Pieces carry the host scale of any "
+                              "type; no belly variants (fat not supported)"},
         "budgets": {"maxTrianglesPerPiece": MAX_PIECE_TRIS, "maxTrianglesMagePieces": MAX_MAGE_TRIS,
                     "maxTrianglesCharacter": MAX_CHARACTER_TRIS,
                     "note": "project targets, not verified Roblox limits"},
@@ -1488,6 +1692,55 @@ def specs(pieces, report, specs_dir, staff_info):
                         "vertex colours of the exported FBX in Studio (glow reads as bright colour only)",
                         "layered-clothing or accessory behaviour", "Roblox limits and moderation",
                         "staff attachment in a real Tool/Motor6D chain (previews use the rig JSON frames)"],
+    })
+
+
+CASTERS_ID = "characters-human-casters-v1"
+
+
+def casters_spec(items, pieces, objs, report, specs_dir):
+    """Compose-compatible spec of the caster kit (same shape as characters-human-people-v1: meshes, fits per body
+    family, headFits per head kind, triangles by mesh name incl. the base body and head names)."""
+    def rnd(v):
+        return [round(x + 0.0, 4) for x in v]
+
+    composite_objects(items, objs)
+    names = {**{n: p for n, p in pieces.items()}, **{n: items[n] for n in COMPOSITES}}
+    tris = {n: report["pieces"][n]["triangles"] for n in pieces}
+    tris.update({n: cc.triangle_count(objs[n]) for n in COMPOSITES})
+    base = {n: cc.triangle_count(objs[n]) for n in showcase_names() if not n.startswith(PREFIX)}
+    meshes = [{"name": n, "r15Part": p["host"], "sizeStuds": rnd(p["size"]), "centreInReferencePartStuds": rnd(p["centre"]),
+               "triangles": tris[n]} for n, p in names.items()]
+    fits = {"male": {n[len(PREFIX):]: n for n, p in pieces.items() if p["host"] != "Head"}}
+    head_fits = {"man": {n[len(PREFIX):]: n for n, p in names.items() if p["host"] == "Head"}}
+    passing = [b for b in BODY_ORDER if report["bodies"][b]["pass"]]
+    failing = {b: report["bodies"][b]["errors"] for b in BODY_ORDER if not report["bodies"][b]["pass"]}
+    cc.write_json(Path(specs_dir) / f"{CASTERS_ID}.json", {
+        "id": CASTERS_ID, "category": "character-body", "race": "Human",
+        "description": "Caster kit slice 1 (human men): the dark sorcerer pieces of the mage kit as options of a seeded "
+                       "composer (robe, cloak with over-sleeves, cowl, belt, slippers, white beard with or without "
+                       "moustache, side hair, recolours) on the plain head, on the male body types that pass the mage "
+                       "gates. DRAFT generator output, unverified in Studio.",
+        "source": SOURCE_REL, "generator": "tools/gen/characters/human_mage.py",
+        "provenance": "procedural (generated by the script above; no external mesh or texture)",
+        "baseSpec": f"assets/specs/{KIT_ID}.json", "requires": "characters-human-body-v1 (limbs, plain head, pivot offsets)",
+        "budgets": {"maxTrianglesPerPiece": MAX_PIECE_TRIS, "maxTrianglesMagePieces": MAX_MAGE_TRIS,
+                    "maxTrianglesCharacter": MAX_CHARACTER_TRIS, "note": "project targets, not verified Roblox limits"},
+        "bodyTypes": {"gated": list(BODY_ORDER), "passing": passing, "failing": list(failing),
+                      "note": "the same gates as the mage (hem above soles, bare-skin coverage in six poses, clearance and "
+                              "contact between pieces, staff, hand cover, face visibility, silhouette) per male body "
+                              "type, plus bare-skin coverage of every outer x hat x belt combination"},
+        "qa": report["bodies"],
+        "meshes": meshes, "fits": fits, "headFits": head_fits,
+        "triangles": {**base, **tris},
+        "composites": {n: {"mergedFrom": items[n]["mergedFrom"], "note": "merged geometry, exported in casters/ only"}
+                       for n in COMPOSITES},
+        "meshSha256": report["meshSha256"],
+        "unverified": ["Studio import", "body-type scaling in Studio", "animations",
+                       "clipping in motion (rigid cloth on rigid parts)", "vertex colours of the exported FBX in Studio",
+                       "Roblox limits and moderation",
+                       *[f"body type {b} fails the gates: {'; '.join(e[:3])}" + (" ..." if len(e) > 3 else "")
+                         for b, e in failing.items()]],
     })
 
 
@@ -1651,6 +1904,48 @@ def render_pieces(items, pieces, objs, out_dir, threads):
                            threads=threads, samples=24, margin=1.04)
 
 
+def render_recipes(items, objs, file, out_dir, threads, per_sheet=4):
+    """Sheets of composed casters (recipes of tools/caster-compose.mjs): front, three-quarter, side and back, per_sheet
+    people on one sheet. Recolours come from the recipe's dye map, the plain head's hair colour from hairColour."""
+    recipes = json.loads(Path(file).read_text(encoding="utf-8"))["recipes"]
+    composite_objects(items, objs)
+    for name in ("Eldoria | Menschen Magier", "Eldoria | Menschen Magier composites"):
+        bpy.context.scene.collection.children[name].hide_render = True
+    out = Path(out_dir)
+    written = []
+    for chunk in range(0, len(recipes), per_sheet):
+        batch = recipes[chunk:chunk + per_sheet]
+        for view, turn in (("front", 0), ("three-quarter", 38), ("side", 90), ("back", 180)):
+            cols = []
+            for i, r in enumerate(batch):
+                placed = hb.assemble(items, r["body"], swaps=r["swaps"], addons=r["addons"])[0]
+                col = hb.add_character(objs, placed, f"{view}-{r['id']}", tone=r["tone"])
+                move = Matrix.Translation((i * 1.6, 0, 0)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
+                hair = f"Human_Hair_{r['hairColour'].title()}"
+                for o, (name, *_rest) in zip(col.objects, placed):
+                    o.matrix_world = move @ o.matrix_world
+                    remap = r["dye"].get(name, {})
+                    for slot in o.material_slots:
+                        m = slot.material.name if slot.material else None
+                        target = hair if m == hb.HAIR else remap.get(m)
+                        if target:
+                            slot.link = "OBJECT"
+                            slot.material = cc.material(target)
+                cols.append(col)
+            orc.set_visible({c.name for c in cols})
+            bpy.context.view_layer.update()
+            boxes = [orc.world_bounds(c) for c in cols]
+            lo = Vector(tuple(min(b[0][k] for b in boxes) for k in range(3)))
+            hi = Vector(tuple(max(b[1][k] for b in boxes) for k in range(3)))
+            lo.z, hi.z = min(lo.z, 0.0), max(hi.z, 2.0)
+            written += cc.render_views(out, f"casters-{chunk // per_sheet + 1}-{view}-", lo, hi, views=("front",),
+                                       resolution=(2000, 1000), threads=threads, samples=24, margin=1.04)
+            for c in cols:
+                for o in list(c.objects):
+                    bpy.data.objects.remove(o)
+    return written
+
+
 # --------------------------------------------------------------------------- main
 def export_fbx(objs, pieces, out_dir):
     import export_vertex_colors as evc  # tools/gen/export_vertex_colors.py (vertex colours from material colours)
@@ -1661,6 +1956,18 @@ def export_fbx(objs, pieces, out_dir):
         path = out / f"{name}.fbx"
         evc.export([objs[name]], path)
         done.append(path)
+    return done
+
+
+def export_composites(items, objs, out_dir):
+    import export_vertex_colors as evc
+    out = Path(out_dir).resolve() / "casters"
+    out.mkdir(parents=True, exist_ok=True)
+    composite_objects(items, objs)
+    done = []
+    for name in COMPOSITES:
+        evc.export([objs[name]], out / f"{name}.fbx")
+        done.append(out / f"{name}.fbx")
     return done
 
 
@@ -1680,12 +1987,22 @@ def main():
     p.add_argument("--heads", action="store_true", help="with --showcase --render: only the head close-ups")
     p.add_argument("--hash-only", action="store_true")
     p.add_argument("--debug-cover", action="store_true")
+    p.add_argument("--recipes", default=None, help="composed casters (tools/caster-compose.mjs) to render into --render/casters")
     args = p.parse_args(argv)
     out = Path(args.out).resolve()
-    writes = not (args.showcase or args.export or args.hash_only)
+    writes = not (args.showcase or args.export or args.hash_only or args.recipes)
     if writes and out.exists():
         raise SystemExit(f"{out} exists; refusing to overwrite (edit a copy or remove your own scratch file)")
     items, pieces, objs = build()
+    if args.recipes:
+        if not args.render:
+            raise SystemExit("--recipes needs --render DIR")
+        for f in render_recipes(items, objs, args.recipes, Path(args.render).resolve() / "casters", args.threads):
+            print("RENDER", f)
+        if args.export:
+            for f in export_composites(items, objs, args.export):
+                print("EXPORT", f)
+        return
     report = qa(items, pieces, objs)
     for name, r in report["pieces"].items():
         print(f"QA {name:30s} tris={r['triangles']:5d} mats={r['materials']}")
@@ -1700,6 +2017,10 @@ def main():
             bad.setdefault(pair, []).append(f"{pose}={v['pieceInOther']}/{v['otherInPiece']}/{v['faceOverlaps']}")
     print("CONTACT (pieceInOther/otherInPiece/faceOverlaps, non-zero only)", bad or "all zero")
     print("BROWS", report["browsUncovered"])
+    for body_type, r in report["bodies"].items():
+        print("BODY", body_type, "PASS" if r["pass"] else "FAIL", {k: v for k, v in r.items() if k not in ("pass", "errors")})
+        for e in r["errors"]:
+            print("  BODYERR", body_type, e)
     for k in ("staff", "handCloth", "faceVisible", "silhouette", "hemAboveSole"):
         print(k.upper(), report[k])
     if args.debug_cover:
@@ -1721,12 +2042,16 @@ def main():
         out.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(out), relative_remap=True, compress=True)
         print(f"SAVED {out}")
+        casters_spec(items, pieces, objs, report, args.specs)
+        print("CASTERS-SPEC", ", ".join(b for b in BODY_ORDER if report["bodies"][b]["pass"]))
         specs(pieces, report, args.specs, {"previewStaff": "assets/source/eldoria-weapon-staff-human-archmage-v1.blend (commit 52aaa5d, not on this branch)",
                                            "grip": "RightGripAttachment of RightHand (-90 deg X), see doc"})
     if args.export:
         if report["errors"]:
             raise SystemExit("QA failed; no export")
         for f in export_fbx(objs, pieces, args.export):
+            print("EXPORT", f)
+        for f in export_composites(items, objs, args.export):
             print("EXPORT", f)
     if args.hash_only:
         return
