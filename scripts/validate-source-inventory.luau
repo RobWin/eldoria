@@ -282,6 +282,8 @@ local expected = {
 	"tests/shared/TransactionCoreHardeningCases.luau",
 	"src/server/TransactionJournal.luau",
 	"tests/shared/TransactionJournalCases.luau",
+	"src/server/CampDefs.luau",
+	"tests/shared/CampDefsCases.luau",
 	"src/server/TelemetryAdapter.luau",
 	"src/server/TelemetryRoot.luau",
 	"src/server/EldoriaTelemetry.server.luau",

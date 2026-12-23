@@ -30,7 +30,7 @@ Source quality is weak: primary wikis blocked fetches, so most facts come from t
 5. Dupes recur for months in shipped games: idempotent operations, audit log, stash-wide invariant checks and rollback from day one.
 
 ## 2. Existing facts the plan must respect **[Y]** (from repo mapping)
-- Nothing for stash, shop or hub is wired at runtime: `Settlement`, `PolicyGate`, `ProductCatalog`, `ReceiptLedger`, `ProfileStore`, `TransactionCore` are required by no runtime script. Persistence is read-only; store `EldoriaPlayerData_v1` has no schema version.
+- Shop and persistence are not wired at runtime: `PolicyGate`, `ProductCatalog`, `ReceiptLedger`, `ProfileStore`, `TransactionCore` are required by no runtime script. `Settlement` is wired session-only (nothing saved) through `src/server/EldoriaSettlement.server.luau`. Persistence is read-only; store `EldoriaPlayerData_v1` has no schema version.
 - `Settlement` (SchemaVersion 1): `{revision, workbenchLevel 1..3, stash{capacity=20 stacks, instances[{instanceId,itemId,quantity,secured}]}, ledger<=32}`; deposit/withdraw/upgrade take `(inv, section, req, catalog, policy)`; deposit blocked unless `policy.securedItems`.
 - Grid inventory (ADR 0022): 10x6, all-or-nothing gate; stash currently counts stacks, not footprints.
 - Monetization: ADR 0018 nothing sellable, `PolicyGate` fail-closed, `ProductCatalog`, `ReceiptLedger` (pure). No MarketplaceService/ProcessReceipt code.

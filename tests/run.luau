@@ -2082,6 +2082,19 @@ for _, case in ipairs(require("./shared/TransactionJournalCases")) do
 	})
 end
 
+-- #130: pure, unwired camp definitions (stash tiers, upgrades, furniture, land plots) against real ItemData.
+local campDefsSubject = {
+	CD = luau.load(fs.readFile("src/server/CampDefs.luau"), { debugName = "CampDefs", injectGlobals = true })(),
+	DR = definitionRegistry,
+	getItem = catalog.Get,
+	Settlement = settlement,
+	read = fs.readFile,
+	listAll = listAll,
+}
+for _, case in ipairs(require("./shared/CampDefsCases")) do
+	table.insert(suites, { case = case, subject = campDefsSubject })
+end
+
 -- Telemetry adapter (fake AnalyticsService and Enum) and lifecycle root (fake telemetry/players/scheduler).
 local telemetryAdapter = luau.load(fs.readFile("src/server/TelemetryAdapter.luau"), {
 	debugName = "TelemetryAdapter",
