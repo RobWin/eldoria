@@ -10,6 +10,9 @@
         "WeaponDefs": {
           "$path": "src/shared/Eldoria/WeaponDefs.luau"
         },
+        "WeaponStats": {
+          "$path": "src/shared/Eldoria/WeaponStats.luau"
+        },
         "$className": "Folder"
       }
     },

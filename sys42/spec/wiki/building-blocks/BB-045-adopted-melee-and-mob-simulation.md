@@ -4,7 +4,7 @@ type: "building-block"
 title: "Adopted melee and mob simulation"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-22"
+updated: "2026-12-23"
 sources: ["[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: []
 tags: ["building-block","combat","current-architecture"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Port.startCombat starts Mobs and Combat; validates living character, held Tool, server cooldown, range and line of sight. Damage wrapper applies race scaling and loot attribution. Current melee nearest-target resolution does not itself verify canonical inventory ownership; bow handlers exist in Combat but bow capability is not adopted: Port.startCombat enables it only in Studio (BowConfig), so a live server has no BowDraw/BowRelease/BowState. The ranged weapon types bow and crossbow (RangedWeapon) both register as vendor kind bow. Bow pose data and its state machine exist in src/shared/Eldoria (RangedPoseData, RangedPose; presentation only, Lune-tested). The bow client src/client/EldoriaBow.client.luau (rules in BowIntent and BowAim) sends BowDraw/BowRelease intents and plays the pose; it is inert without the bow remotes, Lune-tested and not run in Studio. SC-03 stays open: bow remotes gated by config; owned identity + stale-draw enforced in unit tests only; not verified in Studio. Old melee handler removed; Eldoria retains loot authority. Verify target selection, ownership, remote allowlist and lifecycle in Studio.
+Port.startCombat starts Mobs and Combat; validates living character, held Tool, server cooldown, range and line of sight. Melee reach and cooldown are per weapon; the weapon that swung sets the earliest next swing, so a weapon swap neither shortens nor lengthens the wait (bow shots keep a separate cooldown; Lune-tested, not run in Studio). Damage wrapper applies race scaling and loot attribution. Current melee nearest-target resolution does not itself verify canonical inventory ownership; bow handlers exist in Combat but bow capability is not adopted: Port.startCombat enables it only in Studio (BowConfig), so a live server has no BowDraw/BowRelease/BowState. The ranged weapon types bow and crossbow (RangedWeapon) both register as vendor kind bow. Bow pose data and its state machine exist in src/shared/Eldoria (RangedPoseData, RangedPose; presentation only, Lune-tested). The bow client src/client/EldoriaBow.client.luau (rules in BowIntent and BowAim) sends BowDraw/BowRelease intents and plays the pose; it is inert without the bow remotes, Lune-tested and not run in Studio. SC-03 stays open: bow remotes gated by config; owned identity + stale-draw enforced in unit tests only; not verified in Studio. Old melee handler removed; Eldoria retains loot authority. Verify target selection, ownership, remote allowlist and lifecycle in Studio.
 
 ## Evidence and location
 

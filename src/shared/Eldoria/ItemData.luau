@@ -12,6 +12,8 @@ local ItemData = {}
 --   for both, never melee). Bow fields, all
 --   required and validated there: Damage, weaponDrawTime (s), weaponProjectileSpeed (studs/s), weaponMaxRange
 --   (studs, <= 300), weaponCooldown (s), weaponAmmo (ONE id of a Type "Ammo" item).
+--   Melee Tools from WeaponDefs carry weaponRange (studs) and weaponCooldown (s); a hand-made melee Tool has neither
+--   and keeps the SurvivorCoreAdapter defaults (9 studs, 0.6 s).
 -- Ammo fields: ammoDamage and ammoDrop (multipliers, > 0, required), ammoSpeed (multiplier) and ammoRange (studs,
 --   <= 300); the last two are optional, absent or 0 = use the bow's own value.
 -- Healing Consumables carry healFraction (share of MaxHealth) and healSeconds (channel) instead of HealAmount
@@ -471,8 +473,9 @@ ItemData.EquipFootprint = {
 -- Hammer, spear, dagger, sword and axe rows (src/shared/Eldoria/WeaponDefs.luau, placeholder stats). Merged here so every
 -- consumer keeps reading ItemData.Items; Color comes from the people, the footprint from placementFor.
 local WeaponDefs = require(script.Parent.WeaponDefs)
+local WeaponStats = require(script.Parent.WeaponStats)
 for _, row in ipairs(WeaponDefs.rows) do
-	local def = WeaponDefs.toItem(row)
+	local def = WeaponDefs.toItem(row, WeaponStats)
 	local rgb = WeaponDefs.PEOPLE_COLORS[row.people]
 	def.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
 	ItemData.Items[row.id] = def
