@@ -4,8 +4,14 @@
   "category": "vegetation",
   "realms": [],
   "tags": [],
-  "ids": [],
-  "notes": "source textured 2026-12-22 (red berries on the trim sheet); not uploaded. Front, side, rear and three-quarter renders reviewed 2026-12-23 by Claude (kit session).",
+  "ids": [
+    {
+      "type": "Model",
+      "id": "138988490275736",
+      "state": "current"
+    }
+  ],
+  "notes": "source textured 2026-12-22 (red berries on the trim sheet). Front, side, rear and three-quarter renders reviewed 2026-12-23 by Claude (kit session). Uploaded 2026-12-23 (main 548e6f4); size read in Studio without placing: 11.53 x 3.86 x 7.88 studs; textured, parts unanchored, CollisionFidelity Default.",
   "placement": {
     "ground": "flat or gentle slope",
     "maxSlopeDeg": 30

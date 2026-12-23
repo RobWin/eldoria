@@ -292,6 +292,9 @@ local function newWorld(s: any): any
 	local writerNode = instance("ModuleScript", "CharacterJointWriter")
 	moduleOf[writerNode] = s.load("src/client/CharacterJointWriter.luau", environment)
 	writerNode.Parent = scripts
+	local soundNode = instance("ModuleScript", "SoundHub")
+	moduleOf[soundNode] = s.load("src/client/SoundHub.luau", environment)
+	soundNode.Parent = scripts
 	world.moduleOf, world.scripts = moduleOf, scripts
 
 	function world.run(path: string)

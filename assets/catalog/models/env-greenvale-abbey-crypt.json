@@ -6,12 +6,18 @@
   "tags": [
     "ruin"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "81342699236661",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat",
     "goesWith": [
       "env-greenvale-sunken-abbey"
     ]
   },
-  "notes": "Stand on flat ground; the door faces -Y; floor top is 0.36 studs. Front, side, rear and three-quarter renders reviewed 2026-12-23 by Claude (kit session). Not imported, uploaded, placed or walk-tested. Collision: one box per wall part, doorway open. Pivot: forward-most lower corner of the cell, front -Y."
+  "notes": "Stand on flat ground; the door faces -Y; floor top is 0.36 studs. Front, side, rear and three-quarter renders reviewed 2026-12-23 by Claude (kit session). Not placed or walk-tested. Collision: one box per wall part, doorway open. Pivot: forward-most lower corner of the cell, front -Y. Uploaded 2026-12-23 (main 548e6f4); size read in Studio without placing: 16.02 x 10.56 x 16.25 studs; textured, parts unanchored, CollisionFidelity Default."
 }

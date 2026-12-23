@@ -23,7 +23,7 @@ local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
 local SettlementSession = require(Eldoria:WaitForChild("SettlementSession"))
 local UiTheme = require(Eldoria:WaitForChild("UiTheme"))
-local WeaponDefs = require(Eldoria:WaitForChild("WeaponDefs"))
+local ShieldDefs = require(Eldoria:WaitForChild("ShieldDefs"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 local remotes = Eldoria:WaitForChild("SettlementRemotes")
 local requestRemote = remotes:WaitForChild("SettlementRequest")
@@ -218,7 +218,7 @@ local heldSlots = {} -- { slot, itemId, count } per row of the inventory list; r
 local function heldRarity(itemId, count)
 	if conditionClient and conditionView then
 		local ok, view = pcall(function()
-			return conditionView.resolve(conditionClient.get(itemId), count, WeaponDefs.isRolled(itemId))
+			return conditionView.resolve(conditionClient.get(itemId), count, ShieldDefs.isConditioned(itemId))
 		end)
 		if ok then
 			return view.rarity or (if view.mixed then false else nil)
