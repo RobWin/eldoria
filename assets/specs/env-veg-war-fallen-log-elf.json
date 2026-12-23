@@ -7,7 +7,7 @@
   "maxTrianglesPerMesh": 1800,
   "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
-    15.837,
+    15.53,
     10.217,
     3.072
   ],
@@ -48,7 +48,7 @@
       ],
       "note": "single mesh, ground pivot",
       "extentStuds": [
-        15.84,
+        15.53,
         10.22,
         3.07
       ]

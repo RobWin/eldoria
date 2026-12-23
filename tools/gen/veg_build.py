@@ -45,6 +45,9 @@ def main():
         except SystemExit as e:
             print("FAILED", id_, e)
             failed.append(id_)
+    for r in VL.ANCHOR_REPORT:
+        if r[1]:
+            print("ANCHOR", *r)
     print("DONE", len(ids) - len(failed), "ok", "FAILED:", failed)
     if failed:
         sys.exit(1)

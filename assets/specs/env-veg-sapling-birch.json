@@ -7,9 +7,9 @@
   "maxTrianglesPerMesh": 1200,
   "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
   "dimensions": [
-    9.245,
-    9.705,
-    12.561
+    9.116,
+    9.532,
+    12.505
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud (answered for the Greenvale GLBs, see docs/GREENVALE-STUDIO-IMPORT-TEST.md).",
   "scale": {
@@ -48,9 +48,9 @@
       ],
       "note": "single mesh, ground pivot",
       "extentStuds": [
-        9.25,
-        9.7,
-        12.56
+        9.12,
+        9.53,
+        12.5
       ]
     }
   ],
