@@ -150,6 +150,7 @@ local expected = {
 	"src/shared/SurvivorCore/systems/AttackWindup.luau",
 	"src/shared/SurvivorCore/systems/Ballistics.luau",
 	"tests/shared/BallisticsCases.luau",
+	"tests/shared/AimCompensationCases.luau",
 	"src/shared/SurvivorCore/systems/IncomingDamage.luau",
 	"src/shared/SurvivorCore/systems/LoadGate.luau",
 	"src/shared/SurvivorCore/systems/SpeedModifier.luau",
