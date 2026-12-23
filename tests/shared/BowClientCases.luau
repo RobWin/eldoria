@@ -285,6 +285,7 @@ local function newWorld(s: any): any
 			end,
 		},
 		warn = function() end,
+		print = function() end,
 	}
 	environment.require = function(node: any): any
 		return assert(moduleOf[node], "unknown module")

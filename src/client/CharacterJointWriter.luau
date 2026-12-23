@@ -114,6 +114,20 @@ function CharacterJointWriter:resolve(requests)
 	return joints
 end
 
+-- Diagnostics only: the part name of the first required request whose joint is missing, nil when none is
+-- (or after destroy). Same lookup as resolve; no state.
+function CharacterJointWriter:firstMissing(requests)
+	if self.destroyed then
+		return nil
+	end
+	for _, request in ipairs(requests) do
+		if not request.optional and not (request.joint and self:jointFor(request.part, request.joint)) then
+			return request.part
+		end
+	end
+	return nil
+end
+
 function CharacterJointWriter:_disconnect()
 	if self.connection then
 		self.connection:Disconnect()

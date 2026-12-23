@@ -857,3 +857,31 @@ test places); replication to clients and the mesh colour/texture; the `Activate`
 exact clearances (box proxy only); that `CreateMeshPartAsync` succeeds in a live server. Runs in a place with PlaceId 0
 prove none of live permission or replication. Tests: `tests/shared/CodeWeaponVisualCases.luau` (fakes and source pins
 only, no engine).
+
+## Swing path log
+
+The client prints ONE diagnostic line per character, and again only when the path category changes (never per
+combo step, never per frame; the weapon type is not part of the change key):
+
+```
+[Eldoria] melee swing path: <category> <weaponType> | poseRev=<n> | visual=<EldoriaVisualStatus or none> | gripPitch=<deg or none>
+```
+
+- `category` is `procedural`, `authored-track` or `default-slash (<reason>)`.
+- `poseRev` is `MeleePoseData.POSE_REV`. A test pins it to a checksum of the sword, axe, hammer, dagger and spear pose
+  data; editing that data fails the test until `POSE_REV` is bumped and the checksum updated.
+- `visual` is the tool attribute `EldoriaVisualStatus`, `gripPitch` the rotation about X of `Tool.Grip` in degrees.
+- Reasons of a default slash: `no-animator-module` (MeleeAnimator did not load), `no-writer` (no joint writer),
+  `no-pose-data` (step without pose data), `joint-missing:<part>` (first missing required part), `layer-refused`
+  (the writer returned no layer), `swing-false` (the animator returned false without its own reason),
+  `no-animation-config` (weapon without animation config or procedural step).
+
+How to read it: no such line after a swing click most likely means the place runs stale scripts (code reaches a published
+place only through Rojo/Studio sync and publish); it also stays silent when the combat remotes are missing, for blocking or
+locked clicks, ranged weapons and tools without `_ItemId`. `procedural` means the writer layer started, not that joints were
+written (a throttled or missing Animator writes nothing). The checksum covers sword, axe, hammer, dagger and spear, not the
+`*2h` sets. A destroyed writer reports `joint-missing:unknown`. `default-slash (...)` means the procedural swing soft-failed to
+Roblox's default slash and names why. Code: `shared/Eldoria/MeleePathReport.luau` (pure), reports from
+`MeleeAnimator` (injectable `report` option) and the fallbacks in `EldoriaCombat.client.luau`.
+
+Status: unit-tested with fakes only. NOT verified in Studio.
