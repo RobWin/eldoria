@@ -2181,6 +2181,41 @@ for _, case in ipairs(require("./shared/WeaponInstancesCases")) do
 	})
 end
 
+-- Weapon condition for the owning client: message, outbox, client state and wiring pins. The protocol may only
+-- require UiTheme.
+local uiThemeMarker = {}
+local weaponConditionProtocol = luau.load(fs.readFile("src/shared/Eldoria/WeaponConditionProtocol.luau"), {
+	debugName = "WeaponConditionProtocol",
+	environment = {
+		script = { Parent = { UiTheme = uiThemeMarker } },
+		require = function(target: any): any
+			assert(target == uiThemeMarker, "WeaponConditionProtocol may only require UiTheme")
+			return uiTheme
+		end,
+	},
+	injectGlobals = true,
+})()
+local weaponConditionSubject = {
+	protocol = weaponConditionProtocol,
+	outbox = loadPure("src/shared/Eldoria/WeaponConditionOutbox.luau", "WeaponConditionOutbox"),
+	state = loadPure("src/shared/Eldoria/WeaponConditionState.luau", "WeaponConditionState"),
+	instances = weaponInstances,
+	rules = itemRules,
+	defs = weaponDefs,
+	items = catalog,
+	read = fs.readFile,
+	load = function(source: string, environment: any): any
+		return luau.load(source, {
+			debugName = "weapon condition wiring",
+			environment = environment,
+			injectGlobals = true,
+		})()
+	end,
+}
+for _, case in ipairs(require("./shared/WeaponConditionCases")) do
+	table.insert(suites, { case = case, subject = weaponConditionSubject })
+end
+
 -- The gear cases of TransitCases use the real weapon store and run controller.
 transitSubject.weapons = weaponInstances.new({ itemRules = itemRules, rows = weaponDefs.rows })
 

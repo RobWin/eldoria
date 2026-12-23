@@ -673,6 +673,38 @@ function WeaponInstances.new(deps: any): (any, { string })
 			return api.best(store.recordsFor(player, itemId))
 		end
 
+		--[[
+			Rarity and condition of the HELD records per itemId, best-first (the bestFor order, equals by lower serial).
+			Copied plain values: no uid, serial, roll or damage. A list may be shorter than the number of owned units
+			(cap), and entry i is not inventory stack i.
+		]]
+		function store.conditionsFor(player: any): { [string]: { any } }
+			local pools = players[player]
+			local out: { [string]: { any } } = {}
+			for itemId, pool in pairs(if pools then pools.items else {}) do
+				if #pool.held > 0 then
+					local records = table.clone(pool.held)
+					table.sort(records, function(a, b)
+						if better(a, b) then
+							return true
+						end
+						return not better(b, a) and serialOf(a) < serialOf(b)
+					end)
+					local list = {}
+					for _, record in ipairs(records) do
+						table.insert(list, {
+							rarity = record.rarity,
+							durability = record.condition.durability,
+							maxDurability = record.condition.maxDurability,
+							broken = isBroken(record),
+						})
+					end
+					out[itemId] = list
+				end
+			end
+			return out
+		end
+
 		-- The record a melee swing uses; remembered, so that the wear of its hit lands on the same weapon.
 		function store.swing(player: any, itemId: string): Record?
 			local record = store.bestFor(player, itemId)

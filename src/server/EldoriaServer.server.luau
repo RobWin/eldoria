@@ -30,6 +30,8 @@ local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
 local RangedWeaponParts = require(ReplicatedStorage.Eldoria.RangedWeaponParts)
 local ItemRules = require(script.Parent.ItemRules)
 local WeaponInstances = require(script.Parent.WeaponInstances)
+local WeaponConditionProtocol = require(ReplicatedStorage.Eldoria.WeaponConditionProtocol)
+local WeaponConditionOutbox = require(ReplicatedStorage.Eldoria.WeaponConditionOutbox)
 
 -- Rows that enemies may drop. Invalid content disables weapon drops (reported) instead of granting it.
 local weaponDropRows = WeaponDefs.rows
@@ -96,6 +98,55 @@ do
 	end
 end
 
+-- Rarity and durability of the held weapons for their owner (docs/WEAPON-ITEMS.md "Weapon condition"). Display data
+-- only. The remote is created further down, right after InventoryCommand; until then a send counts as failed.
+local weaponConditionRemote = nil
+local weaponConditionTasks = {} -- [player] = thread of the next flush, at most one
+local weaponConditions = WeaponConditionOutbox.new({
+	clock = os.clock,
+	build = function(player, rev)
+		return WeaponConditionProtocol.encode(weaponStore.conditionsFor(player), rev)
+	end,
+	send = function(player, message)
+		local remote = weaponConditionRemote
+		return remote ~= nil and pcall(function()
+			remote:FireClient(player, message)
+		end)
+	end,
+	same = WeaponConditionProtocol.samePayload,
+	empty = WeaponConditionProtocol.encode({}, 0),
+})
+
+local function cancelWeaponConditionTask(player)
+	local thread = weaponConditionTasks[player]
+	weaponConditionTasks[player] = nil
+	if thread then
+		task.cancel(thread)
+	end
+end
+
+local function scheduleWeaponConditions(player)
+	cancelWeaponConditionTask(player)
+	local seconds = weaponConditions.delay(player, os.clock())
+	if seconds then
+		weaponConditionTasks[player] = task.delay(seconds, function()
+			weaponConditionTasks[player] = nil -- this thread; it must not cancel itself
+			if weaponConditions.flush(player) == "gave-up" then
+				warn("[Eldoria] weapon condition not sent to " .. player.Name)
+			end
+			scheduleWeaponConditions(player)
+		end)
+	end
+end
+
+-- Only for a player with a live inventory: nothing is scheduled again after the leave cleanup.
+local function markWeaponConditions(player)
+	if weaponStore and inventories[player] then
+		weaponConditions.markDirty(player)
+		scheduleWeaponConditions(player)
+	end
+end
+
 -- Records follow the live inventory. Never throws (it runs inside every inventory sync).
 local function ensureWeaponInstances(player)
 	if weaponStore == nil then
@@ -105,6 +156,8 @@ local function ensureWeaponInstances(player)
 	if not ok then
 		warn("[Eldoria] weapon instances failed for " .. player.Name .. ": " .. tostring(err))
 	end
+	-- On every call: a deposit or withdrawal moved its records already, so align itself changes nothing then.
+	markWeaponConditions(player)
 end
 
 -- Melee damage of the best owned instance of the held item; nil = definition damage. Server state only: neither the
@@ -310,6 +363,7 @@ if
 	weaponStore
 	and not SurvivorCorePort.onCombatHit(function(ctx)
 		local notice, record = weaponStore.wearHit(ctx)
+		markWeaponConditions(ctx.attacker) -- also without a notice: an ordinary hit wears too
 		if notice then
 			local name = ItemData.Get(record.itemId).Name
 			notify(
@@ -2366,6 +2420,17 @@ end)
 commandRemote.Parent = ReplicatedStorage
 inventoryCommandRemote = commandRemote
 
+-- Weapon condition: server -> owner only, no OnServerEvent. A second remote keeps the InventoryCommand snapshot as is.
+do
+	local remote = Instance.new("RemoteEvent")
+	remote.Name = "WeaponCondition"
+	remote.Parent = ReplicatedStorage
+	weaponConditionRemote = remote
+	for player in pairs(inventories) do -- loaded before the remote existed
+		markWeaponConditions(player)
+	end
+end
+
 -- S2b-2c backstop for the reverse two-handed rule: a client can equip a Backpack Tool itself, so a
 -- Tool with an ItemId that enters the character while the rule forbids it is unequipped again.
 -- Event-driven (ChildAdded), no polling; the reparent is deferred (never inside ChildAdded).
@@ -2459,6 +2524,8 @@ Players.PlayerRemoving:Connect(function(player)
 	if weaponStore then
 		weaponStore.releasePlayer(player)
 	end
+	cancelWeaponConditionTask(player)
+	weaponConditions.release(player)
 	inventoryCommands.forget(player)
 	lastPushedRev[player] = nil
 	chestOpened[player.UserId] = nil

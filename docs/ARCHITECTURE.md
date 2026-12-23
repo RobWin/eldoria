@@ -85,7 +85,7 @@ The Systems42 ARC42 view now projects the block hierarchy and dependencies from 
 | BB-015 | Loot chests and resource pickups | current | src/server/EldoriaLootChests.server.luau; src/shared/Eldoria/ChestPlacement.luau; src/server/GroundProbe.luau; src/server/EldoriaPickups.server.luau |
 | BB-016 | Player persistence baseline | current | src/server/EldoriaPersistence.server.luau |
 | BB-017 | Day night and weather (server composition root) | current | src/server/EldoriaDayNight.server.luau; src/server/WeatherService.luau |
-| BB-018 | Item and recipe model | current | src/shared/Eldoria/ItemData.luau |
+| BB-018 | Item and recipe model (with the session-only weapon records and their owner-only `WeaponCondition` message: rarity and durability per itemId, no UI; Lune tests, UNVERIFIED in Studio) | current | src/shared/Eldoria/ItemData.luau; src/server/WeaponInstances.luau; src/shared/Eldoria/WeaponConditionProtocol.luau; src/shared/Eldoria/WeaponConditionOutbox.luau; src/shared/Eldoria/WeaponConditionState.luau; src/client/WeaponConditionClient.luau |
 | BB-019 | Remote and bindable contracts | current | ReplicatedStorage.Eldoria.Remotes; ServerStorage bindable events |
 | BB-020 | Race data model | current | src/shared/Eldoria/RaceData.luau |
 | BB-021 | Playable character visual prototypes | current | src/shared/Eldoria/CreatureFactory.luau: ApplyRaceAppearance; EldoriaArtDirection.luau |
