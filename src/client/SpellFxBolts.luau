@@ -38,70 +38,6 @@ local SpellFxBolts = {}
 
 local v3, unit, mix = Kit.v3, Kit.unit, Kit.mix
 
--- Soft impact solids and ring shared by both rigs: flash orb (not under reduced motion), two faint expanding shells, one
--- flat ring, all driven by update(secondsSinceImpact). Nothing here is an opaque dome: the shells start at 0.8+ transparency.
-type Impact = { update: (since: number) -> (), hide: () -> () }
-
-local function newImpact(b: Kit.Build, kind: string, at: Vector3, spec: any, namePrefix: string): Impact
-	local entry = b.entry
-	local tl = BoltDefs.timeline[kind]
-	local flashOrb: Part? = if b.calm
-		then nil
-		else Core.addOrb(entry, namePrefix .. "FlashOrb", at, spec.shells.flash)
-	local inner = Core.addOrb(entry, namePrefix .. "ShellInner", at, spec.shells.inner)
-	local outer = Core.addOrb(entry, namePrefix .. "ShellOuter", at, spec.shells.outer)
-	local rs, sizes = spec.ring, spec.shellSizes
-	local ring = Core.addRing(entry, namePrefix .. "Ring", at + Core.RING_LIFT, rs.radius0, rs.width, rs)
-	Core.setRingTransparency(ring, 1)
-	local function hide()
-		inner.Transparency = 1
-		outer.Transparency = 1
-		Core.setRingTransparency(ring, 1)
-		if flashOrb ~= nil then
-			flashOrb.Transparency = 1
-		end
-	end
-	return {
-		hide = hide,
-		update = function(since: number)
-			local flash = flashOrb
-			if flash ~= nil then
-				local u = since / tl.hotFlash
-				if u < 1 then
-					Core.placeOrb(entry, flash, at, Core.lerp(5, 9, u), Core.lerp(0.5, 0.88, u))
-				else
-					flash.Transparency = 1
-				end
-			end
-			local u1 = math.clamp(since / tl.shellInner, 0, 1)
-			if u1 < 1 then
-				local size = Core.lerp(sizes.inner0, sizes.inner1, Layout.easeOutCubic(u1))
-				Core.placeOrb(entry, inner, at, size, Core.lerp(0.8, 1, u1))
-			else
-				inner.Transparency = 1
-			end
-			local u2 = math.clamp(since / tl.shellOuter, 0, 1)
-			if u2 < 1 then
-				local size = Core.lerp(sizes.outer0, sizes.outer1, Layout.easeOutCubic(u2))
-				Core.placeOrb(entry, outer, at, size, Core.lerp(0.9, 1, u2))
-			else
-				outer.Transparency = 1
-			end
-			local u3 = math.clamp(since / tl.ring, 0, 1)
-			if u3 < 1 then
-				Core.setRingRadius(ring, Core.lerp(rs.radius0, rs.radius1, Layout.easeOutCubic(u3)))
-				Core.setRingTransparency(ring, Core.lerp(0.1, 1, u3 ^ 0.6))
-				for _, beam in ipairs(ring.beams) do
-					local w = rs.width * (1 - 0.6 * u3)
-					beam.Width0, beam.Width1 = w, w
-				end
-			else
-				Core.setRingTransparency(ring, 1)
-			end
-		end,
-	}
-end
-
 -- storm_thread --------------------------------------------------------------------------------------------------------
 
 type Fork = { lines: { Core.BeamLine }, leg: number }
@@ -190,7 +126,7 @@ function SpellFxBolts.storm(b: Kit.Build, d: any)
 		)
 	end
 	local halo = Core.addSolid(entry, "StormHalo", BALL, NEON, b.pal.glow, CFrame.new(), V3(0.2, 0.2, 0.2))
-	local impact = newImpact(b, "storm", goal, spec, "Storm")
+	local impact = Kit.newImpact(b, tl, goal, spec, "Storm")
 	local releaseFlash: Part? = if calm
 		then nil
 		else Core.addOrb(entry, "StormReleaseFlash", d.position, spec.shells.flash)
@@ -521,7 +457,7 @@ function SpellFxBolts.moon(b: Kit.Build, d: any)
 		end
 	end
 
-	local impact = newImpact(b, "moon", goal, spec, "Moon")
+	local impact = Kit.newImpact(b, tl, goal, spec, "Moon")
 
 	-- Timeline ----------------------------------------------------------------------------------------------------------------
 	local from: Vector3 = d.start

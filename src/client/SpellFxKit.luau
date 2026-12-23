@@ -189,6 +189,70 @@ local function screenImpact(b: Build, key: any, shake: any, colour: any, at: Vec
 	ScreenFx.pulse(key, look, colour.peak, colour.attack, colour.duration, at, colour.near, colour.far)
 end
 
+-- Soft impact solids and ring shared by the own rigs: flash orb (not under reduced motion), two faint expanding shells,
+-- one flat ring, all driven by update(secondsSinceImpact). Nothing here is an opaque dome: the shells start at 0.8+
+-- transparency. tl = { hotFlash, shellInner, shellOuter, ring } seconds; spec = { shells, shellSizes, ring } colours/sizes.
+export type Impact = { update: (since: number) -> (), hide: () -> () }
+
+local function newImpact(b: Build, tl: any, at: Vector3, spec: any, namePrefix: string): Impact
+	local entry = b.entry
+	local flashOrb: Part? = if b.calm
+		then nil
+		else Core.addOrb(entry, namePrefix .. "FlashOrb", at, spec.shells.flash)
+	local inner = Core.addOrb(entry, namePrefix .. "ShellInner", at, spec.shells.inner)
+	local outer = Core.addOrb(entry, namePrefix .. "ShellOuter", at, spec.shells.outer)
+	local rs, sizes = spec.ring, spec.shellSizes
+	local ring = Core.addRing(entry, namePrefix .. "Ring", at + Core.RING_LIFT, rs.radius0, rs.width, rs)
+	Core.setRingTransparency(ring, 1)
+	local function hide()
+		inner.Transparency = 1
+		outer.Transparency = 1
+		Core.setRingTransparency(ring, 1)
+		if flashOrb ~= nil then
+			flashOrb.Transparency = 1
+		end
+	end
+	return {
+		hide = hide,
+		update = function(since: number)
+			local flash = flashOrb
+			if flash ~= nil then
+				local u = since / tl.hotFlash
+				if u < 1 then
+					Core.placeOrb(entry, flash, at, Core.lerp(5, 9, u), Core.lerp(0.5, 0.88, u))
+				else
+					flash.Transparency = 1
+				end
+			end
+			local u1 = math.clamp(since / tl.shellInner, 0, 1)
+			if u1 < 1 then
+				local size = Core.lerp(sizes.inner0, sizes.inner1, Layout.easeOutCubic(u1))
+				Core.placeOrb(entry, inner, at, size, Core.lerp(0.8, 1, u1))
+			else
+				inner.Transparency = 1
+			end
+			local u2 = math.clamp(since / tl.shellOuter, 0, 1)
+			if u2 < 1 then
+				local size = Core.lerp(sizes.outer0, sizes.outer1, Layout.easeOutCubic(u2))
+				Core.placeOrb(entry, outer, at, size, Core.lerp(0.9, 1, u2))
+			else
+				outer.Transparency = 1
+			end
+			local u3 = math.clamp(since / tl.ring, 0, 1)
+			if u3 < 1 then
+				Core.setRingRadius(ring, Core.lerp(rs.radius0, rs.radius1, Layout.easeOutCubic(u3)))
+				Core.setRingTransparency(ring, Core.lerp(0.1, 1, u3 ^ 0.6))
+				for _, beam in ipairs(ring.beams) do
+					local w = rs.width * (1 - 0.6 * u3)
+					beam.Width0, beam.Width1 = w, w
+				end
+			else
+				Core.setRingTransparency(ring, 1)
+			end
+		end,
+	}
+end
+
 -- Spell light intensity: `peak` ramps in over the first `ramp` of the unit time u (0..1).
 local function ramp(u: number, from: number, to: number): number
 	return math.clamp((u - from) / math.max(1e-6, to - from), 0, 1)
@@ -200,6 +264,7 @@ local Kit = {
 	setRate = setRate,
 	emitLate = emitLate,
 	screenImpact = screenImpact,
+	newImpact = newImpact,
 	ramp = ramp,
 	v3 = v3,
 	mix = mix,

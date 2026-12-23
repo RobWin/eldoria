@@ -18,6 +18,7 @@
 --                                ember_lance only: groundY? number (finite, at or below the target: ground rune rings, scorch, debris floor; without it muzzle sigils, no scorch)
 --   storm_thread               : from (Tool | CFrame | Vector3 | BasePart | Model), points { Vector3 | CFrame }
 --   shard_rain, thorn_grasp, rime_ring, leaf_wall, silver_pool : center (Vector3 | CFrame | BasePart | Model), radius?
+--                                shard_rain, thorn_grasp also: from? (Tool | CFrame | Vector3: the caster tip, cast build-up only)
 --   prism_ward, bark_mantle    : target (BasePart | Model | Vector3 | CFrame), radius?   -> hit()
 --   light_thread               : from, target (Tool | BasePart | Model | Vector3 | CFrame each)
 --   dew_blessing               : target (BasePart | Model | Vector3 | CFrame)
@@ -35,6 +36,7 @@ local Layout = require(Eldoria:WaitForChild("SpellLayout"))
 local Core = require(script.Parent:WaitForChild("SpellFxCore"))
 local Ember = require(script.Parent:WaitForChild("SpellFxEmber"))
 local Bolts = require(script.Parent:WaitForChild("SpellFxBolts"))
+local Ground = require(script.Parent:WaitForChild("SpellFxGround"))
 local Kit = require(script.Parent:WaitForChild("SpellFxKit"))
 
 export type Handle = {
@@ -74,10 +76,9 @@ local WATER_CORE: Rgb = { r = 0.68, g = 0.8, b = 0.92 }
 -- Ground layers sit ONE deliberate lift above the floor: Core.RING_LIFT (0.15). Rings, spikes, vine feet and the pool
 -- discs share it; nothing adds a second lift on top.
 local GROUND_LIFT = Core.RING_LIFT
-local VINE: Rgb = { r = 0.16, g = 0.42, b = 0.16 }
 
 local v3, mix, late, fire = Kit.v3, Kit.mix, Kit.late, Kit.fire
-local controlLight, wobble, run, recentFlash = Kit.controlLight, Kit.wobble, Kit.run, Kit.recentFlash
+local controlLight, run, recentFlash = Kit.controlLight, Kit.run, Kit.recentFlash
 
 -- Projectile spells (ember_lance: SpellFxEmber, moon_crescent: SpellFxBolts) -------------------------------------------
 
@@ -174,238 +175,39 @@ local function prepareStorm(ctx: any, spell: any): Setup?
 	}
 end
 
--- shard_rain ----------------------------------------------------------------------------------------------------------
+-- shard_rain and thorn_grasp: SpellFxGround ---------------------------------------------------------------------------------
 
-local function prepareShardRain(ctx: any, spell: any): Setup?
+-- center + radius as before; an optional `from` (Tool | CFrame | Vector3) adds the cast build-up at the caster's tip.
+local function prepareGround(
+	ctx: any,
+	spell: any,
+	rig: (b: Build, d: any) -> () -- the own rig of the spell (SpellFxGround.shard, SpellFxGround.thorn)
+): Setup?
 	local anchor = Core.resolveAnchor(ctx.center, true)
 	if anchor == nil then
 		return nil
 	end
 	local p = spell.params
 	local radius = Logic.sanitize(ctx.radius, p.minRadius, p.maxRadius, p.radius)
+	local tip: Vector3?, tipCurrent: (() -> Vector3?)? = nil, nil
+	if ctx.from ~= nil then
+		tip, tipCurrent = Core.trackSource(ctx.from) -- unusable = no build-up, the area spell itself still plays
+	end
 	return {
 		position = anchor.position,
 		lost = anchor.lost,
 		build = function(b: Build)
-			local entry, el = b.entry, b.el
-			local ground = anchor.position
-			local host =
-				Core.addPart(entry, "ShardField", CFrame.new(ground), V3(radius * 2, 0.4, radius * 2))
-			local fall = b.spans[2]
-			local shards = Layout.shardSchedule(
-				p.shards,
-				radius,
-				math.max(0.1, fall.finish - fall.start - p.fallTime),
-				b.rng
-			)
-			local parts: { Part } = {}
-			local impacts: { Late } = {}
-			for i = 1, #shards do
-				local shard = Core.addSolid(
-					entry,
-					"Shard" .. i,
-					WEDGE,
-					Enum.Material.Ice,
-					if i % 3 == 0 then ICE_PALE else ICE,
-					CFrame.new(),
-					V3(0.2, 0.2, 0.2)
-				)
-				table.insert(parts, shard)
-				table.insert(impacts, late(b, "Impact", el.impact.sparks, shard, 0.45, nil))
-			end
-			local ringSpec = el.aura.rings.outer
-			local ring =
-				Core.addRing(entry, "Telegraph", ground + Core.RING_LIFT, radius * 0.3, 0.4, ringSpec)
-			local inner = Core.addRing(
-				entry,
-				"TelegraphInner",
-				ground + Core.RING_LIFT,
-				radius * 0.2,
-				0.25,
-				el.aura.rings.inner
-			)
-			Core.addEmitter(
-				entry,
-				"Mist",
-				el.aura.ground,
-				host,
-				b.rate * Logic.areaRateScale(radius, Defs.area.refRadius, "area"),
-				0,
-				radius / Defs.area.refRadius
-			)
-			local light = controlLight(b, host, el.aura.light, radius / Defs.area.refRadius)
-			local landed: { [number]: boolean } = {}
-			run(b, function(_now, age, phase, u)
-				local telegraph = if phase == "telegraph" then Layout.easeOut(u) else 1
-				local gone = if phase == "melt" then Layout.smooth(u) else 0
-				local r = Core.lerp(0.3, 1, telegraph) * radius
-				Core.setRingRadius(ring, r)
-				Core.setRingRadius(inner, r * 0.66)
-				Core.setRingTransparency(ring, Core.lerp(0.45 - 0.35 * telegraph, 1, gone))
-				Core.setRingTransparency(inner, Core.lerp(0.6, 1, math.max(gone, 1 - telegraph)))
-				ring.part.CFrame = CFrame.new(ground + Core.RING_LIFT) * CFrame.Angles(0, age * 0.5, 0)
-				light.base = el.aura.light.brightness * 0.8 * (1 - gone) * (0.4 + 0.6 * telegraph)
-				local tf = if phase == "telegraph" then -1 else age - fall.start
-				for i, shard in ipairs(shards) do
-					local part = parts[i]
-					local height = Layout.shardHeight(tf, shard.landAt, p.fallTime, p.height)
-					if height == nil then
-						part.Transparency = 1
-					else
-						if height <= 0 and not landed[i] then
-							landed[i] = true
-							fire(b, impacts[i], 1)
-						end
-						local sunk = if height <= 0 then 0.35 else 0
-						local len = p.length * (1 - 0.7 * gone)
-						-- a wedge turned upside down: the point faces the ground
-						local cf = CFrame.new(
-							ground + GROUND_LIFT + V3(shard.x, height + len * (0.5 - sunk), shard.z)
-						) * CFrame.Angles(0, shard.spin, 0) * CFrame.Angles(
-							shard.tilt,
-							0,
-							shard.tilt * 0.6
-						) * CFrame.Angles(0, 0, PI)
-						Core.placeSolid(
-							entry,
-							part,
-							cf,
-							V3(0.18 * (1 - 0.6 * gone), len, 0.42 * (1 - 0.6 * gone)),
-							0.3 + 0.7 * gone
-						)
-					end
-				end
-			end)
+			rig(b, { ground = anchor.position, radius = radius, tip = tip, tipCurrent = tipCurrent })
 		end,
 	}
 end
 
--- thorn_grasp ---------------------------------------------------------------------------------------------------------
+local function prepareShardRain(ctx: any, spell: any): Setup?
+	return prepareGround(ctx, spell, Ground.shard)
+end
 
 local function prepareThornGrasp(ctx: any, spell: any): Setup?
-	local anchor = Core.resolveAnchor(ctx.center, true)
-	if anchor == nil then
-		return nil
-	end
-	local p = spell.params
-	local radius = Logic.sanitize(ctx.radius, p.minRadius, p.maxRadius, p.radius)
-	return {
-		position = anchor.position,
-		lost = anchor.lost,
-		build = function(b: Build)
-			local entry, pal, el = b.entry, b.pal, b.el
-			local ground = anchor.position
-			local segCount = 4
-			local vines = {}
-			local dust: { Late } = {}
-			for v = 1, p.vines do
-				local angle = (v - 1) * 2 * PI / p.vines
-				local segments =
-					Layout.vineSegments(segCount, p.height * (0.8 + 0.4 * ((v * 0.37) % 1)), 0.45)
-				local parts: { Part } = {}
-				local thorns: { Part } = {}
-				for s = 1, segCount do
-					table.insert(
-						parts,
-						Core.addSolid(
-							entry,
-							"Vine" .. v .. "_" .. s,
-							BLOCK,
-							Enum.Material.Grass,
-							mix(VINE, pal.deep, (s - 1) / 6),
-							CFrame.new(),
-							V3(0.2, 0.2, 0.2)
-						)
-					)
-					if s % 2 == 1 then
-						table.insert(
-							thorns,
-							Core.addSolid(
-								entry,
-								"Thorn" .. v .. "_" .. s,
-								BLOCK,
-								NEON,
-								pal.accent,
-								CFrame.new(),
-								V3(0.1, 0.1, 0.1)
-							)
-						)
-					end
-				end
-				table.insert(dust, late(b, "Soil", el.impact.puff, parts[1], 0.45, 0.2))
-				table.insert(vines, { angle = angle, segments = segments, parts = parts, thorns = thorns })
-			end
-			local host =
-				Core.addPart(entry, "ThornField", CFrame.new(ground), V3(radius * 2, 0.4, radius * 2))
-			Core.addEmitter(
-				entry,
-				"Motes",
-				el.aura.motes,
-				host,
-				b.rate * 0.5 * Logic.areaRateScale(radius, Defs.area.refRadius, "area"),
-				0,
-				1
-			)
-			local light = controlLight(b, host, el.aura.light, radius / Defs.area.refRadius)
-			local erupted: { [number]: boolean } = {}
-			run(b, function(now, _age, phase, u)
-				local gm = if phase == "erupt" then u elseif phase == "hold" then 1 else 1 - Layout.smooth(u)
-				light.base = el.aura.light.brightness * 0.6 * gm
-				for v, vine in ipairs(vines) do
-					local g = if phase == "erupt"
-						then Layout.staggered(u, v, #vines, 0.5)
-						elseif phase == "hold" then 1
-						else 1 - Layout.staggered(u, v, #vines, 0.4)
-					if g > 0.05 and not erupted[v] then
-						erupted[v] = true
-						fire(b, dust[v], 0.6)
-					end
-					local outward = V3(math.cos(vine.angle), 0, math.sin(vine.angle))
-					local side = V3(-outward.Z, 0, outward.X)
-					local base = ground + GROUND_LIFT + outward * radius * 0.65
-					local sway = wobble(b, now, v, 0.25) * g
-					local function at(x: number, y: number): Vector3
-						return base + outward * (x + sway * y * 0.15) + V3(0, y, 0)
-					end
-					local thornIndex = 0
-					for s, segment in ipairs(vine.segments) do
-						local part = vine.parts[s]
-						local f = Layout.segmentGrowth(g, s, #vine.segments)
-						if f <= 0.02 then
-							part.Transparency = 1
-						else
-							local p0 = at(segment.x0, segment.y0)
-							local p1 = p0 + (at(segment.x1, segment.y1) - p0) * f
-							Core.placeSolid(
-								entry,
-								part,
-								CFrame.lookAt((p0 + p1) / 2, p1),
-								V3(segment.width, segment.width, math.max(0.05, segment.length * f)),
-								0
-							)
-						end
-						if s % 2 == 1 then
-							thornIndex += 1
-							local thorn = vine.thorns[thornIndex]
-							if f < 1 then
-								thorn.Transparency = 1
-							else
-								local mid = (at(segment.x0, segment.y0) + at(segment.x1, segment.y1)) / 2
-								local dir = side * (if thornIndex % 2 == 0 then 1 else -1)
-								Core.placeSolid(
-									entry,
-									thorn,
-									CFrame.lookAt(mid + dir * 0.18, mid + dir * 0.9 + V3(0, 0.2, 0)),
-									V3(0.12, 0.12, 0.7),
-									0.1
-								)
-							end
-						end
-					end
-				end
-			end)
-		end,
-	}
+	return prepareGround(ctx, spell, Ground.thorn)
 end
 
 -- prism_ward and bark_mantle: plates orbiting a target ------------------------------------------------------------------
