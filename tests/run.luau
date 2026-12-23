@@ -2312,6 +2312,15 @@ for _, case in ipairs(require("./shared/EnemyStatsCases")) do
 	})
 end
 
+-- Enemy nameplate and boss bar rules (#224 slice 3), against the server trait ids and the real HUD layout.
+local nameplateRules = loadPure("src/shared/Eldoria/EnemyNameplateRules.luau", "EnemyNameplateRules")
+for _, case in ipairs(require("./shared/EnemyNameplateCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { rules = nameplateRules, stats = enemyStats, layout = uiLayout, read = fs.readFile },
+	})
+end
+
 -- Character values of the stats view: the real equipment core, adapter and item defs.
 local characterStats = loadPure("src/shared/Eldoria/CharacterStats.luau", "CharacterStats")
 for _, case in ipairs(require("./shared/CharacterStatsCases")) do
