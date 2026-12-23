@@ -1,0 +1,69 @@
+# Character variant portfolio (progress tracker)
+
+Owner request (2026-12-23): build a large modular portfolio of humans, orcs, elves and dwarves (bodies, faces,
+hair, body shapes, injuries, clothes, armour, weapons). The variants serve as enemies and later as equipment for
+the player's own character. Bandits are ordinary humans in ragged clothes without armour.
+
+Enemy mapping the owner described (design intent, not implemented):
+
+| Player race | Enemies |
+|---|---|
+| Orc | Humans |
+| Human | Orcs |
+| Elf | Orcs |
+| Dwarf | Elves and Orcs |
+
+## How to keep this file
+
+- One section per race. A session edits **only its own section**, so parallel branches do not conflict.
+- States: `planned`, `in progress`, `built` (Blender only, renders reviewed), `accepted` (independent review),
+  `uploaded`, `studio verified`. Never claim a later state without evidence (commit, render, asset id).
+- Sources only: nothing is uploaded or wired into the game without the owner's approval.
+
+## Existing before this portfolio
+
+| What | State |
+|---|---|
+| Accessory kits human/elf/dwarf/orc (`tools/gen/characters/*.py`) | uploaded 2026-12-20, not studio verified |
+| Orc full body, 15 R15 parts (`orc_body.py`) | uploaded draft, not studio verified |
+| Weapons (`docs/WEAPON-ARSENAL.md`) | own tracker there |
+
+## Humans (incl. bandits) — session "Zugriff auf Blender-MCP", branch `feat/humanoid-enemy-models`
+
+| Item | State |
+|---|---|
+| Human R15 body (preview draft; adoption still gated by CHARACTER-PIPELINE decision 2) | in progress |
+| Body shapes: thin, lean, strong, fat; short and tall | built |
+| Injuries: peg leg, hook hand, eyepatch, missing ear, scars, broken nose, missing tooth | built |
+| Faces, hair, beards, headwear | built |
+| Ragged clothes (bandit look) | built |
+| At least 12 assembled bandits with line-up render | built |
+| Other human enemies (guards, soldiers, mercenaries; armour from the kits) | planned |
+
+Bandits: 14 recipes in `tools/gen/characters/human_bandit.py`, renders in
+`assets/previews/characters-human-bandits-v1/`. "built" means draft art, Blender renders looked at by the
+authoring session only (no independent review); not wired into the game, not uploaded, not studio verified.
+The human body underneath is a preview draft.
+
+## Orcs — second session
+
+| Item | State |
+|---|---|
+| Body shapes on the orc body | planned |
+| Faces, tusks, hair, injuries | planned |
+| Clothes and armour sets | planned |
+| Assembled orc enemies (needed first: enemies of human and elf players) | planned |
+
+## Elves — second session
+
+| Item | State |
+|---|---|
+| Elf body, shapes, faces, hair | planned |
+| Clothes, armour, assembled variants | planned |
+
+## Dwarves — second session
+
+| Item | State |
+|---|---|
+| Dwarf body, shapes, faces, beards | planned |
+| Clothes, armour, assembled variants | planned |

@@ -584,6 +584,10 @@ local cases: { Case } = {
 			expect(has("Disconnect") and has("CharacterRemoving"), "connections dropped on character removal")
 			expect(has("CharacterAdded") and has('FindFirstChildOfClass("Tool")'), "held item hook")
 			expect(
+				has("{ Disconnect = conditionClient.onChanged(redraw) }"),
+				"onChanged returns a function: wrapped for destroy()"
+			)
+			expect(
 				has("EquipmentView.slotsView") and has("EquipmentView.slotClick"),
 				"uses slotsView and slotClick"
 			)

@@ -395,7 +395,8 @@ function Panel.init(opts)
 	end
 
 	if conditionClient then
-		table.insert(connections, conditionClient.onChanged(redraw))
+		-- onChanged returns a disconnect function; wrapped so destroy() treats it like the other connections.
+		table.insert(connections, { Disconnect = conditionClient.onChanged(redraw) })
 	end
 
 	-- ----- actions -----

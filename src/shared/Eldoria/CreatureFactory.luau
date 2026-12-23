@@ -89,12 +89,34 @@ local function addFace(head, cf, eyeColor, opts)
 end
 
 -- Welds every visual part to the animatable Body (flat star of WeldConstraints); the invisible root
--- and the Body itself are skipped (Body is joined to the root by the "Root" Motor6D).
+-- and the Body itself are skipped (Body is joined to the root by the "Root" Motor6D), and so is every part that
+-- joinWeaponArm has already jointed: a rigid weld to Body would lock the weapon arm.
 local function weldAll(model, root, body)
 	for _, p in ipairs(model:GetDescendants()) do
 		if p:IsA("BasePart") and p ~= root and p ~= body then
-			weldTo(body, p)
+			if not p:FindFirstChildOfClass("Motor6D") and not p:FindFirstChildOfClass("WeldConstraint") then
+				weldTo(body, p)
+			end
 		end
+	end
+end
+
+-- Joins the weapon arm to Body by the Motor6D "WeaponArm" (parented to the arm) and welds the built-in weapon parts
+-- to the arm. The pivot is the upper end of the arm. The joint frame has the orientation of Body (C1 absorbs the
+-- 90 degree roll of the arm cylinder), so a positive X rotation of Transform raises the hanging arm forward (-Z).
+-- Rest pose (Transform = identity) = the frames set by the builder. rig: see buildSmallHumanoid.
+local function joinWeaponArm(body, rig)
+	local arm = rig.arm
+	local shoulder = body.CFrame:ToObjectSpace(arm.CFrame).Position + Vector3.new(0, arm.Size.X / 2, 0)
+	local joint = Instance.new("Motor6D")
+	joint.Name = "WeaponArm"
+	joint.Part0 = body
+	joint.Part1 = arm
+	joint.C0 = CFrame.new(shoulder)
+	joint.C1 = arm.CFrame:Inverse() * body.CFrame * joint.C0
+	joint.Parent = arm
+	for _, weaponPart in ipairs(rig.weaponParts) do
+		weldTo(arm, weaponPart)
 	end
 end
 
@@ -485,6 +507,10 @@ end
 
 local function buildSmallHumanoid(model, root, cfg)
 	-- cfg: Skin, Cloth, Armor, HeadSize, EyeColor, plus feature flags
+	-- Returns the head and, only with cfg.Weapon, the weapon rig { arm = right (+X) arm, weaponParts = { part } };
+	-- the template passes the rig on to BuildEnemy.
+	local rightArm
+	local weaponParts = {}
 	root.Color = cfg.Cloth
 	root.Material = cfg.ClothMaterial or Enum.Material.Fabric
 	local headCF = root.CFrame * CFrame.new(0, root.Size.Y / 2 + cfg.HeadSize.Y / 2 - 0.15, 0)
@@ -500,7 +526,7 @@ local function buildSmallHumanoid(model, root, cfg)
 	addFace(head, headCF, cfg.EyeColor or Color3.fromRGB(45, 40, 38), { Mouth = cfg.Mouth })
 	-- Arms
 	for _, side in ipairs({ -1, 1 }) do
-		part({
+		rightArm = part({ -- the last side is the right one
 			Name = "Arm",
 			Shape = "Cylinder",
 			Size = Vector3.new(0.45, 0.45, root.Size.Y * 0.8),
@@ -553,57 +579,72 @@ local function buildSmallHumanoid(model, root, cfg)
 		})
 	end
 	if cfg.Weapon == "Dagger" then
-		part({
-			Name = "Dagger",
-			Size = Vector3.new(0.12, 0.8, 0.25),
-			Color = Color3.fromRGB(120, 110, 95),
-			Material = Enum.Material.Metal,
-			CFrame = root.CFrame
-				* CFrame.new(root.Size.X / 2 + 0.55, -0.1, -0.5)
-				* CFrame.Angles(math.rad(15), 0, 0),
-			Parent = model,
-		})
+		table.insert(
+			weaponParts,
+			part({
+				Name = "Dagger",
+				Size = Vector3.new(0.12, 0.8, 0.25),
+				Color = Color3.fromRGB(120, 110, 95),
+				Material = Enum.Material.Metal,
+				CFrame = root.CFrame
+					* CFrame.new(root.Size.X / 2 + 0.55, -0.1, -0.5)
+					* CFrame.Angles(math.rad(15), 0, 0),
+				Parent = model,
+			})
+		)
 	elseif cfg.Weapon == "Sword" then
-		part({
-			Name = "SwordBlade",
-			Size = Vector3.new(0.16, 1.4, 0.4),
-			Color = Color3.fromRGB(150, 155, 160),
-			Material = Enum.Material.Metal,
-			CFrame = root.CFrame
-				* CFrame.new(root.Size.X / 2 + 0.6, 0.3, -0.5)
-				* CFrame.Angles(math.rad(20), 0, 0),
-			Parent = model,
-		})
-		part({
-			Name = "SwordHilt",
-			Size = Vector3.new(0.3, 0.35, 0.12),
-			Color = Color3.fromRGB(70, 55, 40),
-			Material = Enum.Material.Wood,
-			CFrame = root.CFrame * CFrame.new(root.Size.X / 2 + 0.6, -0.45, -0.5),
-			Parent = model,
-		})
+		table.insert(
+			weaponParts,
+			part({
+				Name = "SwordBlade",
+				Size = Vector3.new(0.16, 1.4, 0.4),
+				Color = Color3.fromRGB(150, 155, 160),
+				Material = Enum.Material.Metal,
+				CFrame = root.CFrame
+					* CFrame.new(root.Size.X / 2 + 0.6, 0.3, -0.5)
+					* CFrame.Angles(math.rad(20), 0, 0),
+				Parent = model,
+			})
+		)
+		table.insert(
+			weaponParts,
+			part({
+				Name = "SwordHilt",
+				Size = Vector3.new(0.3, 0.35, 0.12),
+				Color = Color3.fromRGB(70, 55, 40),
+				Material = Enum.Material.Wood,
+				CFrame = root.CFrame * CFrame.new(root.Size.X / 2 + 0.6, -0.45, -0.5),
+				Parent = model,
+			})
+		)
 	elseif cfg.Weapon == "Pickaxe" then
-		part({
-			Name = "PickHandle",
-			Shape = "Cylinder",
-			Size = Vector3.new(0.14, 0.14, 1.2),
-			Color = Color3.fromRGB(100, 75, 50),
-			Material = Enum.Material.Wood,
-			CFrame = root.CFrame
-				* CFrame.new(root.Size.X / 2 + 0.55, 0, -0.4)
-				* CFrame.Angles(0, 0, math.rad(35)),
-			Parent = model,
-		})
-		part({
-			Name = "PickHead",
-			Size = Vector3.new(0.5, 0.16, 0.16),
-			Color = Color3.fromRGB(120, 118, 115),
-			Material = Enum.Material.Metal,
-			CFrame = root.CFrame
-				* CFrame.new(root.Size.X / 2 + 0.55, 0.6, -0.4)
-				* CFrame.Angles(0, 0, math.rad(35)),
-			Parent = model,
-		})
+		table.insert(
+			weaponParts,
+			part({
+				Name = "PickHandle",
+				Shape = "Cylinder",
+				Size = Vector3.new(0.14, 0.14, 1.2),
+				Color = Color3.fromRGB(100, 75, 50),
+				Material = Enum.Material.Wood,
+				CFrame = root.CFrame
+					* CFrame.new(root.Size.X / 2 + 0.55, 0, -0.4)
+					* CFrame.Angles(0, 0, math.rad(35)),
+				Parent = model,
+			})
+		)
+		table.insert(
+			weaponParts,
+			part({
+				Name = "PickHead",
+				Size = Vector3.new(0.5, 0.16, 0.16),
+				Color = Color3.fromRGB(120, 118, 115),
+				Material = Enum.Material.Metal,
+				CFrame = root.CFrame
+					* CFrame.new(root.Size.X / 2 + 0.55, 0.6, -0.4)
+					* CFrame.Angles(0, 0, math.rad(35)),
+				Parent = model,
+			})
+		)
 	end
 	if cfg.Shield then
 		part({
@@ -618,7 +659,7 @@ local function buildSmallHumanoid(model, root, cfg)
 			Parent = model,
 		})
 	end
-	return head
+	return head, if cfg.Weapon then { arm = rightArm, weaponParts = weaponParts } else nil
 end
 
 -- ========================= ENEMY TEMPLATES =========================
@@ -668,7 +709,7 @@ ENEMY_TEMPLATES.Goblin = {
 	HipHeight = 1.4,
 	Build = function(model, root, variant)
 		local skin = variant == "Olive" and Color3.fromRGB(110, 125, 75) or Color3.fromRGB(95, 130, 70)
-		buildSmallHumanoid(model, root, {
+		local _, weaponRig = buildSmallHumanoid(model, root, {
 			Skin = skin,
 			Cloth = Color3.fromRGB(96, 82, 58),
 			LegLength = 1.4,
@@ -679,6 +720,7 @@ ENEMY_TEMPLATES.Goblin = {
 			Weapon = "Dagger",
 			Shield = true,
 		})
+		return weaponRig
 	end,
 }
 
@@ -687,7 +729,7 @@ ENEMY_TEMPLATES.Bandit = {
 	HipHeight = 2.0,
 	Build = function(model, root, variant)
 		local hoodColor = variant == "Gray" and Color3.fromRGB(85, 85, 88) or Color3.fromRGB(92, 74, 52)
-		buildSmallHumanoid(model, root, {
+		local _, weaponRig = buildSmallHumanoid(model, root, {
 			Skin = Color3.fromRGB(224, 188, 155),
 			Cloth = Color3.fromRGB(84, 70, 52),
 			LegLength = 2.0,
@@ -696,6 +738,7 @@ ENEMY_TEMPLATES.Bandit = {
 			HoodColor = hoodColor,
 			Weapon = "Sword",
 		})
+		return weaponRig
 	end,
 }
 
@@ -706,7 +749,7 @@ ENEMY_TEMPLATES.Skeleton = {
 		local bone = variant == "Bleached" and Color3.fromRGB(228, 224, 210) or Color3.fromRGB(205, 198, 180)
 		root.Color = bone
 		root.Material = Enum.Material.SmoothPlastic
-		buildSmallHumanoid(model, root, {
+		local _, weaponRig = buildSmallHumanoid(model, root, {
 			Skin = bone,
 			Cloth = bone,
 			ClothMaterial = Enum.Material.SmoothPlastic,
@@ -728,6 +771,7 @@ ENEMY_TEMPLATES.Skeleton = {
 				Parent = model,
 			})
 		end
+		return weaponRig
 	end,
 }
 
@@ -971,7 +1015,7 @@ ENEMY_TEMPLATES.Kobold = {
 	HipHeight = 1.3,
 	Build = function(model, root, variant)
 		local scales = variant == "Green" and Color3.fromRGB(100, 135, 85) or Color3.fromRGB(125, 100, 70)
-		local _head = buildSmallHumanoid(model, root, {
+		local _, weaponRig = buildSmallHumanoid(model, root, {
 			Skin = scales,
 			Cloth = Color3.fromRGB(98, 84, 58),
 			LegLength = 1.3,
@@ -993,6 +1037,7 @@ ENEMY_TEMPLATES.Kobold = {
 				* CFrame.Angles(math.rad(60), 0, 0),
 			Parent = model,
 		})
+		return weaponRig
 	end,
 }
 
@@ -1245,7 +1290,7 @@ function CreatureFactory.BuildEnemy(typeId, variant, position)
 	root.CFrame = CFrame.new(position + Vector3.new(0, template.HipHeight + template.RootSize.Y / 2, 0))
 	root.Parent = model
 
-	template.Build(model, root, variantName)
+	local weaponRig = template.Build(model, root, variantName) -- nil for creatures without a weapon
 
 	-- Animatable body: the visible torso becomes "Body", a clone of the built root (shape, colour,
 	-- material, transparency and children such as the FireImp ember emitter move with it). The
@@ -1274,6 +1319,9 @@ function CreatureFactory.BuildEnemy(typeId, variant, position)
 	motor.C1 = pivot
 	motor.Parent = body
 
+	if weaponRig then
+		joinWeaponArm(body, weaponRig)
+	end
 	weldAll(model, root, body)
 
 	local humanoid = Instance.new("Humanoid")

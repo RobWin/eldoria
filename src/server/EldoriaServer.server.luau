@@ -1078,6 +1078,7 @@ end
 
 -- Puts a weapon item into the right fist of a factory-built enemy (docs/WEAPON-ITEMS.md, Enemy weapons). Look only:
 -- no Tool, no item attribute, not pickable. On any failure the enemy keeps its built-in part weapon.
+-- Returns the swing style when the weapon hangs on the movable weapon arm, else nil.
 local function attachEnemyWeapon(model, root, config, position)
 	local body = model:FindFirstChild("Body")
 	local itemId, twoHanded = EnemyWeapons.pick(
@@ -1088,8 +1089,10 @@ local function attachEnemyWeapon(model, root, config, position)
 		position.Z
 	)
 	if not body or not itemId then
-		return
+		return nil
 	end
+	local shoulder = model:FindFirstChild("WeaponArm", true) -- Motor6D Body -> right arm (CreatureFactory)
+	local arm = shoulder and shoulder.Part1
 	local holder = Instance.new("Folder")
 	holder.Name = "HeldWeapon"
 	local ok, err = pcall(function()
@@ -1118,16 +1121,27 @@ local function attachEnemyWeapon(model, root, config, position)
 				part.CanTouch = false
 			end
 		end
-		-- To the animated Body, not to the invisible HumanoidRootPart.
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = body
-		weld.Part1 = handle
-		weld.Parent = handle
+		if arm then
+			-- The joint frame is the fist with the orientation of Body, so the weapon turns about the fist.
+			local wrist = Instance.new("Motor6D")
+			wrist.Name = "WeaponWrist"
+			wrist.Part0 = arm
+			wrist.Part1 = handle
+			wrist.C0 = arm.CFrame:Inverse() * fist
+			wrist.C1 = grip
+			wrist.Parent = handle
+		else
+			-- To the animated Body, not to the invisible HumanoidRootPart.
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = body
+			weld.Part1 = handle
+			weld.Parent = handle
+		end
 	end)
 	if not ok then
 		holder:Destroy()
 		warn("[Eldoria] enemy weapon " .. itemId .. " not attached: " .. tostring(err))
-		return
+		return nil
 	end
 	holder.Parent = model
 	for _, part in ipairs(model:GetChildren()) do
@@ -1138,6 +1152,7 @@ local function attachEnemyWeapon(model, root, config, position)
 			part:Destroy()
 		end
 	end
+	return if arm then EnemyWeapons.swingStyle(WeaponDefs.byId[itemId].weaponType) else nil
 end
 
 local function makeEnemy(config, position)
@@ -1189,7 +1204,9 @@ local function makeEnemy(config, position)
 	end
 
 	if not template then
-		attachEnemyWeapon(model, root, config, position)
+		local swingStyle = attachEnemyWeapon(model, root, config, position)
+		-- Read by the client (EldoriaCreatureAnim); nil = built-in weapon, moved by the shoulder only.
+		model:SetAttribute("WeaponSwing", swingStyle)
 	end
 
 	humanoid.MaxHealth = config.Health

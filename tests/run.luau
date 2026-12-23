@@ -2165,6 +2165,41 @@ for _, case in ipairs(require("./shared/EnemyWeaponsCases")) do
 	})
 end
 
+-- Weapon arm swing: the pure curve, and the real factory and attachment code on Lune's Roblox Instances.
+local armSwingSubject = {
+	cue = creatureCue,
+	factory = luau.load(fs.readFile("src/shared/Eldoria/CreatureFactory.luau"), {
+		debugName = "CreatureFactory",
+		environment = {
+			Instance = roblox.Instance,
+			Vector3 = roblox.Vector3,
+			CFrame = roblox.CFrame,
+			Color3 = roblox.Color3,
+			Enum = roblox.Enum,
+			NumberRange = roblox.NumberRange,
+			NumberSequence = roblox.NumberSequence,
+			NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
+			ColorSequence = roblox.ColorSequence,
+		},
+		injectGlobals = true,
+	})(),
+	weapons = loadPure("src/server/EnemyWeapons.luau", "EnemyWeapons"),
+	defs = weaponDefs,
+	grips = loadPure("src/shared/Eldoria/WeaponGrips.luau", "WeaponGrips"),
+	roblox = roblox,
+	read = fs.readFile,
+	load = function(source: string, environment: any): any
+		return luau.load(source, {
+			debugName = "attachEnemyWeapon",
+			environment = environment,
+			injectGlobals = true,
+		})()
+	end,
+}
+for _, case in ipairs(require("./shared/EnemyArmSwingCases")) do
+	table.insert(suites, { case = case, subject = armSwingSubject })
+end
+
 -- Session-only weapon instances: pure rolls and store over the real rows, plus the damage hook in the real Combat.
 local weaponInstances = loadPure("src/server/WeaponInstances.luau", "WeaponInstances")
 for _, case in ipairs(require("./shared/WeaponInstancesCases")) do
@@ -2216,6 +2251,33 @@ local weaponConditionSubject = {
 }
 for _, case in ipairs(require("./shared/WeaponConditionCases")) do
 	table.insert(suites, { case = case, subject = weaponConditionSubject })
+end
+
+-- Display of the weapon condition on the grid and the hotbar. The view may only require UiTheme.
+local weaponConditionViewSubject = {
+	view = luau.load(fs.readFile("src/shared/Eldoria/WeaponConditionView.luau"), {
+		debugName = "WeaponConditionView",
+		environment = {
+			script = { Parent = { UiTheme = uiThemeMarker } },
+			require = function(target: any): any
+				assert(target == uiThemeMarker, "WeaponConditionView may only require UiTheme")
+				return uiTheme
+			end,
+		},
+		injectGlobals = true,
+	})(),
+	state = weaponConditionSubject.state,
+	protocol = weaponConditionProtocol,
+	theme = uiTheme,
+	layout = uiLayout,
+	instances = weaponInstances,
+	weaponDefs = weaponDefs,
+	inventoryProtocol = inventoryProtocol,
+	read = fs.readFile,
+	load = weaponConditionSubject.load,
+}
+for _, case in ipairs(require("./shared/WeaponConditionViewCases")) do
+	table.insert(suites, { case = case, subject = weaponConditionViewSubject })
 end
 
 -- The gear cases of TransitCases use the real weapon store and run controller.

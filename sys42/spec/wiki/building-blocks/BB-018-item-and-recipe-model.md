@@ -12,7 +12,7 @@ parent: "[[BB-004-shared-definitions-and-procedural-models]]"
 drivers: ["[[FR-005-identify-and-own-equipment]]","[[FR-006-use-equipment-with-meaningful-lifecycles]]","[[FR-007-earn-gold-and-craft-equipment]]","[[FR-015-define-spatial-item-metadata-and-migrate-inventories]]","[[FR-038-craft-items-with-explicit-recipe-inputs]]","[[QR-001-conserve-items-and-gold]]"]
 decisions: []
 uses: []
-location: "src/shared/Eldoria/ItemData.luau; src/server/WeaponInstances.luau; src/shared/Eldoria/WeaponConditionProtocol.luau; src/shared/Eldoria/WeaponConditionOutbox.luau; src/shared/Eldoria/WeaponConditionState.luau; src/client/WeaponConditionClient.luau"
+location: "src/shared/Eldoria/ItemData.luau; src/server/WeaponInstances.luau; src/shared/Eldoria/WeaponConditionProtocol.luau; src/shared/Eldoria/WeaponConditionOutbox.luau; src/shared/Eldoria/WeaponConditionState.luau; src/shared/Eldoria/WeaponConditionView.luau; src/client/WeaponConditionClient.luau"
 state: "current"
 superseded-by: 
 ---
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-96 item definitions: 18 materials, 60 tools (8 hand-made, 52 generated weapon rows in WeaponDefs), 5 consumables, 9 armor pieces, 4 ammunition; 7 recipes (WoodenShield from 6 Wood is the first craftable armor piece; its `canBlock` flag allows the shield block, BB-053). The Shortbow, the HuntingCrossbow and the ammunition (Arrow, WarArrow, FireArrow, CrossbowBolt; type Ammo) have placeholder values: no recipe, loot, starter or shop source grants them, only the Studio-only bow test kit (src/server/EldoriaBowTestKit.server.luau, Lune only, not run in Studio). No bow fires WarArrow or FireArrow yet. Type keys Material/Tool/Consumable/Armor/Ammo, color, descriptions, damage/harvest/healing. No persisted unique item instances, grid metadata, rarity schema or durability/charge fields in the item model yet; the server keeps session-only rarity, damage and condition records for the 52 weapon rows, carried between places and worn by melee hits (src/server/WeaponInstances.luau). The owning client receives rarity and durability of the held records per itemId, not per inventory stack (WeaponCondition message; Lune-tested, not run in Studio); no UI shows them yet, so FR-039 stays open.
+96 item definitions: 18 materials, 60 tools (8 hand-made, 52 generated weapon rows in WeaponDefs), 5 consumables, 9 armor pieces, 4 ammunition; 7 recipes (WoodenShield from 6 Wood is the first craftable armor piece; its `canBlock` flag allows the shield block, BB-053). The Shortbow, the HuntingCrossbow and the ammunition (Arrow, WarArrow, FireArrow, CrossbowBolt; type Ammo) have placeholder values: no recipe, loot, starter or shop source grants them, only the Studio-only bow test kit (src/server/EldoriaBowTestKit.server.luau, Lune only, not run in Studio). No bow fires WarArrow or FireArrow yet. Type keys Material/Tool/Consumable/Armor/Ammo, color, descriptions, damage/harvest/healing. No persisted unique item instances, grid metadata, rarity schema or durability/charge fields in the item model yet; the server keeps session-only rarity, damage and condition records for the 52 weapon rows, carried between places and worn by melee hits (src/server/WeaponInstances.luau). The owning client receives rarity, durability and rolled damage of the held records per itemId, not per inventory stack (WeaponCondition message). The inventory grid shows a rarity only when it holds for every unit of the item and the wear only for a single unit; the hotbar shows the best record (src/shared/Eldoria/WeaponConditionView.luau). Lune-tested, not run in Studio; magical charges are not shown, so FR-039 stays open.
 
 ## Interfaces
 
@@ -30,7 +30,7 @@ No additional static block dependency is recorded.
 ## Evidence and location
 
 - Architecture state: **current**. Current means present in tracked source or configured workflow, not fully runtime-tested.
-- Location: src/shared/Eldoria/ItemData.luau; src/server/WeaponInstances.luau; src/shared/Eldoria/WeaponConditionProtocol.luau; src/shared/Eldoria/WeaponConditionOutbox.luau; src/shared/Eldoria/WeaponConditionState.luau; src/client/WeaponConditionClient.luau.
+- Location: src/shared/Eldoria/ItemData.luau; src/server/WeaponInstances.luau; src/shared/Eldoria/WeaponConditionProtocol.luau; src/shared/Eldoria/WeaponConditionOutbox.luau; src/shared/Eldoria/WeaponConditionState.luau; src/shared/Eldoria/WeaponConditionView.luau; src/client/WeaponConditionClient.luau.
 - Audit baseline: [commit d3fdf90](https://github.com/RobWin/eldoria/commit/d3fdf90c4118fa7faee6189aa9e214b0d6516c51).
 
 ## Quality / Performance
