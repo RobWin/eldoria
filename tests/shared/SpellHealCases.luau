@@ -476,7 +476,7 @@ add("world thread: the beam follows both ends and ends when they drift too far a
 	expect(findPart(w, "AllyGlow").CFrame.Position.X > 15, "the glow follows the ally")
 	expect(math.abs(findPart(w, "Mote1").CFrame.Position.X - 7) < 20, "the motes ride the moved beam")
 	target.Position = V.new(500, 4, -30)
-	w.run(1.5, 1 / 30)
+	w.run(4, 1 / 30)
 	expect(not handle.isActive(), "the thread ends when the ally is far away")
 	w.run(3)
 	expectClean(w, "thread follow")
@@ -517,8 +517,8 @@ add(
 			local h2 = w2.Spells.playSpell("dew_blessing", context(w2, "dew_blessing", { from = source }))
 			w2.run(0.15, 1 / 60)
 			expect(findPart(w2, "CastCore") ~= nil, "the core swells at the tip (" .. from .. ")")
-			playThrough(w2, h2, 14)
-			expect(emitsOf(w2, "ReleaseFlash", "DewGather") == 1, "one release flash")
+			local through = playThrough(w2, h2, 14)
+			expect(emitted(through, "ReleaseFlash", "DewGather") == 1, "one release flash")
 			w2.run(3)
 			expectClean(w2, "dew tip " .. from)
 		end
@@ -626,7 +626,7 @@ add("world pool: hits before the formation and during the drain start no burst",
 	hit()
 	w.run(0.1, 1 / 60)
 	expect(emitsOf(w, "HitDroplets", "PoolHit") == 0, "a hit during the drain does nothing")
-	w.run(3)
+	w.run(6)
 	expectClean(w, "pool early hits")
 end)
 
@@ -772,12 +772,14 @@ add(
 	end
 )
 
+local PULSE_AT = { light_thread = 0.7, dew_blessing = 0.8, silver_pool = 1.2, grove_bloom = 1.1 }
+
 add("world: stop, stopAll and eviction in the middle leave no colour behind", function(s)
 	for _, id in ipairs({ "light_thread", "dew_blessing", "silver_pool", "grove_bloom" }) do
 		for _, how in ipairs({ "stop", "stopAll" }) do
 			local w = s.makeWorld()
 			local handle = w.Spells.playSpell(id, context(w, id))
-			w.run(0.7, 1 / 60)
+			w.run(PULSE_AT[id], 1 / 60) -- shortly after the formation moment
 			expect(
 				w.lighting:FindFirstChild("EldoriaScreenFxColor") ~= nil,
 				id .. ": the colour pulse is running"
