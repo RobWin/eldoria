@@ -307,7 +307,7 @@ Implemented; evidence is Lune only, nothing was run in Studio. SC-03 stays open.
   strict validation and registers `weaponKind = "bow"`; `WeaponLoot.validate` rejects both as a row and as a class weight.
 - **Test kit**: `EldoriaBowTestKit.server.luau` returns at once unless `BowTestKit.shouldGrant(RunService:IsStudio())`
   (the same `BowConfig` switch as the remotes). It runs in the sandbox, the hub and all four realms
-  (`BowTestKit.grantsInRole`). It grants 1 `Shortbow`, 1 `HuntingCrossbow`, 1 `WoodenShield` (to test shield blocking, placed before the ammunition so the grid still fits) and 40 of each ammunition
+  (`BowTestKit.grantsInRole`). It grants 1 `Shortbow`, 1 `HuntingCrossbow`, 1 `WoodenShield` (to test shield blocking, placed before the ammunition so the grid still fits), 1 `SpearHuman` (to test the spear throw, section 13; added with the throw) and 40 of each ammunition
   through `EldoriaGrantItem`, once per player and session when `EldoriaLoadState` reaches `Ready`; never on `Failed`
   and never on a respawn. After a death the kit lies in the ground bag; rejoin for a new one. `unavailable` is retried
   (10 tries in total, 0.5 s apart, cancelled on leave); `full` or an error skips that entry; one warning per player.
@@ -321,7 +321,7 @@ Implemented; evidence is Lune only, nothing was run in Studio. SC-03 stays open.
   (off as shipped) still refuses a start with the kit (`not_empty`). In a realm everything beyond the starter kit is
   extracted, so with the kit "nothing to extract yet" does not appear; death and "Abort run" lose the kit, and the
   return to the hub brings no new one.
-- **Hub chest**: it accepts the kit, which takes up to 7 of its 20 stacks. An arrival may exceed the capacity; until it
+- **Hub chest**: it accepts the kit, which takes up to 8 of its 20 stacks. An arrival may exceed the capacity; until it
   fits again, deposits answer `stash-full`.
 - **Precondition for #12**: remove the kit (`EldoriaBowTestKit.server.luau`, `BowTestKit.luau`) before save writes are
   enabled, in the sandbox, the hub and the realms. A saved kit would be granted again in every session.
@@ -672,6 +672,8 @@ Without ground within 60 studs below, nothing is thrown away (`not_thrown`). The
 - at most **3** drop bags per owner and **40** bags in all; beyond that the throw is refused before the flight. Bags of ordinary drops count too.
 - a bag disappears after **120 s**, and the spear with it.
 - anyone may take it. For **another player** the spear gets a fresh roll; the thrower gets the thrown record back (docs/WEAPON-ITEMS.md), into the backpack; it has to be equipped again.
+
+**Test it (Studio only).** The Studio-only test kit grants one `SpearHuman` (it is no loot-only item: the chests also roll spears, but rarely). Open the backpack with `B`, right-click the spear and choose "Equip", close the backpack, draw it with `1` or `2`, aim at a mob and press `X` (the cursor must be locked); the spear flies, damages the target and lies in a bag for 120 s; take it from the bag and equip it again. In a live server there is no `SpearThrow` remote and `X` does nothing.
 
 **Not in T1**: a throw animation, a flying or stuck spear, a sound, a message for a refused throw (the reason is only in `CombatResult`), a different damage type.
 The melee client does not know the 1.5 s: a click in that time shows a swing that the server drops.
