@@ -2280,6 +2280,26 @@ for _, case in ipairs(require("./shared/WeaponConditionViewCases")) do
 	table.insert(suites, { case = case, subject = weaponConditionViewSubject })
 end
 
+-- The rarity look of rolled weapons on the character sheet, the loot window and the settlement chest panel.
+local rarityPanelsSubject = {
+	view = weaponConditionViewSubject.view,
+	theme = uiTheme,
+	layout = uiLayout,
+	weaponDefs = weaponDefs,
+	inventoryProtocol = inventoryProtocol,
+	itemData = catalog,
+	itemIcons = itemIcons,
+	raceData = raceData,
+	gameMode = gameMode,
+	adapter = survivorCoreAdapter,
+	settlementSession = settlementSession,
+	read = fs.readFile,
+	load = weaponConditionSubject.load,
+}
+for _, case in ipairs(require("./shared/RarityPanelsCases")) do
+	table.insert(suites, { case = case, subject = rarityPanelsSubject })
+end
+
 -- The gear cases of TransitCases use the real weapon store and run controller.
 transitSubject.weapons = weaponInstances.new({ itemRules = itemRules, rows = weaponDefs.rows })
 transitSubject.equipmentCore = equipmentCore
