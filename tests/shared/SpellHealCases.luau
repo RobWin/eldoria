@@ -772,6 +772,46 @@ add(
 	end
 )
 
+add(
+	"world: every heal has helical ribbons (trails), a fountain burst and a glow core; reduced motion keeps one ribbon",
+	function(s)
+		local rows = {
+			{ "light_thread", "AllyRibbon", "AllyCore", "AllyGlow" },
+			{ "dew_blessing", "DewRibbon", "DewCore", "DewCenter" },
+			{ "silver_pool", "PoolRibbon", "PoolGlowCore", "PoolCenter" },
+			{ "grove_bloom", "BloomRibbon1_", "Pistil1", "BloomAlly1" },
+		}
+		for _, row in ipairs(rows) do
+			local id, ribbon, core, host = row[1], row[2], row[3], row[4]
+			for _, reduced in ipairs({ false, true }) do
+				local w = s.makeWorld()
+				w.gui.ReducedMotionEnabled = reduced
+				local handle = w.Spells.playSpell(id, context(w, id))
+				local seen = newSeen()
+				advance(w, seen, 2.2)
+				local trail = w.folder():FindFirstChild(ribbon .. "1Trail", true)
+				expect(trail ~= nil and trail:IsA("Trail"), id .. " has a ribbon trail")
+				expect(trail.Enabled, id .. " ribbon trail runs while the heal holds")
+				expect(findPart(w, ribbon .. "1").Transparency == 1, id .. " the carrier is invisible")
+				expect(findPart(w, core) ~= nil, id .. " has a glow core")
+				expect(
+					(w.folder():FindFirstChild(ribbon .. "2Trail", true) ~= nil) == not reduced,
+					id .. " several ribbons, one under reduced motion"
+				)
+				expect(emitted(seen, "FormFountain", host) >= 1, id .. " a fountain of glints at the release")
+				local fountain = w.folder():FindFirstChild("FormFountain", true)
+				expect(
+					fountain ~= nil and fountain.Speed.Max >= 7,
+					id .. " the fountain glints fly upward fast"
+				)
+				playThrough(w, handle, 20, nil, seen)
+				w.run(3)
+				expectClean(w, id .. " ribbons cleaned up")
+			end
+		end
+	end
+)
+
 local PULSE_AT = { light_thread = 0.7, dew_blessing = 0.8, silver_pool = 1.2, grove_bloom = 1.1 }
 
 add("world: stop, stopAll and eviction in the middle leave no colour behind", function(s)

@@ -83,7 +83,7 @@ end
 local function placePillar(pillar: Pillar, foot: Vector3, height: number, alpha: number)
 	local a = math.clamp(alpha, 0, 1)
 	for index, line in ipairs({ pillar.wide, pillar.narrow }) do
-		local base = if index == 1 then 0.62 else 0.45
+		local base = if index == 1 then 0.4 else 0.22
 		local k = Core.lerp(1, base, a)
 		line.from.WorldPosition = foot
 		line.to.WorldPosition = foot + V3(0, height, 0)
@@ -93,6 +93,64 @@ local function placePillar(pillar: Pillar, foot: Vector3, height: number, alpha:
 			NumberSequenceKeypoint.new(0.7, math.min(1, Core.lerp(k, 1, 0.55))),
 			NumberSequenceKeypoint.new(1, 1),
 		})
+	end
+end
+
+-- Helical ribbons: a small invisible carrier Part with a Trail spirals up around a centre. The trail is switched off for one
+-- frame whenever the carrier wraps to the bottom or the centre jumps (teleport, respawn), so nothing streaks across.
+type Ribbon = { part: Part, trail: Trail, lastH: number, lastCentre: Vector3? }
+
+local function addRibbons(
+	b: Kit.Build,
+	entry: Core.Entry,
+	name: string,
+	count: number,
+	c0: any,
+	c1: any,
+	width: number
+): { Ribbon }
+	local list: { Ribbon } = {}
+	for i = 1, (if b.calm then 1 else count) do -- reduced motion: one ribbon
+		local part = Core.addPart(entry, name .. i, CFrame.new(), TINY)
+		part.Transparency = 1
+		local spec = {
+			width = width,
+			lifetime = 0.8,
+			lightEmission = 1,
+			color0 = c0,
+			color1 = c1,
+			transparency0 = 0.05,
+			transparency1 = 1,
+		}
+		local trail = Core.newTrail(part, name .. i .. "Trail", spec, 0, 1, entry)
+		trail.Enabled = false
+		list[i] = { part = part, trail = trail, lastH = 0, lastCentre = nil }
+	end
+	return list
+end
+
+-- strength 0..1 (below 0.05 the ribbons are off); height in studs; one turn and a half per rise.
+local function placeRibbons(
+	entry: Core.Entry,
+	b: Kit.Build,
+	ribbons: { Ribbon },
+	centre: Vector3,
+	radius: number,
+	height: number,
+	age: number,
+	strength: number
+)
+	local count = #ribbons
+	for i, ribbon in ipairs(ribbons) do
+		local h = (age * 0.5 * b.motion + (i - 1) / count) % 1
+		local angle = age * 2.4 * b.motion + (i - 1) * TAU / count + h * TAU * 1.5
+		local r = radius * (0.7 + 0.3 * math.sin(h * PI))
+		local last = ribbon.lastCentre
+		local jumped = h < ribbon.lastH or (last ~= nil and (centre - last).Magnitude > 5)
+		ribbon.lastH, ribbon.lastCentre = h, centre
+		ribbon.part.CFrame =
+			CFrame.new(centre + V3(math.cos(angle) * r, 0.2 + h * height, math.sin(angle) * r))
+		ribbon.trail.Enabled = entry.visible and strength > 0.05 and not jumped
 	end
 end
 
@@ -245,10 +303,10 @@ function SpellFxHeals.thread(b: Kit.Build, d: any)
 	local light = Kit.controlLight(b, ally, spec.lights.ally, 0.5)
 
 	-- Layers: a braid of soft halo, two crossing strands and a core; motes riding it; a landing ripple; a rising ring -----
-	local halo = Core.addBeamLine(entry, "Halo", host, p.width * 2.6, cs.halo, cs.core, 0.82)
-	local strandA = Core.addBeamLine(entry, "StrandA", host, p.width * 0.5, cs.strand, cs.core, 0.3)
-	local strandB = Core.addBeamLine(entry, "StrandB", host, p.width * 0.5, cs.core, cs.strand, 0.3)
-	local core = Core.addBeamLine(entry, "Core", host, p.width * 0.45, cs.core, cs.strand, 0.08)
+	local halo = Core.addBeamLine(entry, "Halo", host, p.width * 3.4, cs.halo, cs.core, 0.82)
+	local strandA = Core.addBeamLine(entry, "StrandA", host, p.width * 0.8, cs.strand, cs.core, 0.2)
+	local strandB = Core.addBeamLine(entry, "StrandB", host, p.width * 0.8, cs.core, cs.strand, 0.2)
+	local core = Core.addBeamLine(entry, "Core", host, p.width * 0.65, cs.core, cs.strand, 0.05)
 	local lines = { halo, strandA, strandB, core }
 	for _, line in ipairs(lines) do
 		line.beam.Segments = 14
@@ -257,6 +315,8 @@ function SpellFxHeals.thread(b: Kit.Build, d: any)
 	for i = 1, (if b.calm then 4 else spec.layers.motes) do
 		motes[i] = Core.addOrb(entry, "Mote" .. i, start, cs.mote)
 	end
+	local ribbons = addRibbons(b, entry, "AllyRibbon", 3, cs.mote, cs.strand, 0.42)
+	local allyCore = Core.addOrb(entry, "AllyCore", start, cs.halo)
 	local landing = newRipple(b, "AllyRipple", d.target, 0.6, 3.4, 0.7, cs)
 	local rise = Core.addRing(entry, "AllyRise", d.target, 1, 0.2, ringSpec(cs.ring, cs.mote))
 	Core.setRingTransparency(rise, 1)
@@ -303,10 +363,10 @@ function SpellFxHeals.thread(b: Kit.Build, d: any)
 		strandB.beam.CurveSize0, strandB.beam.CurveSize1 = -sway - swing, sway + swing
 		core.beam.CurveSize0, core.beam.CurveSize1 = 0, 0
 		local width = (1 + 0.12 * math.sin(age * 5 * b.motion)) * (1 - retreat) * math.min(1, 0.3 + build)
-		halo.beam.Width0, halo.beam.Width1 = p.width * 2.6 * width, p.width * 2.6 * width
-		strandA.beam.Width0, strandA.beam.Width1 = p.width * 0.5 * width, p.width * 0.5 * width
-		strandB.beam.Width0, strandB.beam.Width1 = p.width * 0.5 * width, p.width * 0.5 * width
-		core.beam.Width0, core.beam.Width1 = p.width * 0.45 * width, p.width * 0.45 * width
+		halo.beam.Width0, halo.beam.Width1 = p.width * 3.4 * width, p.width * 3.4 * width
+		strandA.beam.Width0, strandA.beam.Width1 = p.width * 0.8 * width, p.width * 0.8 * width
+		strandB.beam.Width0, strandB.beam.Width1 = p.width * 0.8 * width, p.width * 0.8 * width
+		core.beam.Width0, core.beam.Width1 = p.width * 0.65 * width, p.width * 0.65 * width
 
 		-- motes ride the beam on a gentle spiral
 		local dir = e - s
@@ -321,7 +381,7 @@ function SpellFxHeals.thread(b: Kit.Build, d: any)
 			local pos = s:Lerp(e, t)
 				+ side * swirl
 				+ V3(0, math.sin(t * PI) * sway * 0.5 + 0.1 * math.sin(age * 4 + i), 0)
-			local size = 0.2 + 0.1 * math.sin(age * 5 + i * 2)
+			local size = 0.38 + 0.12 * math.sin(age * 5 + i * 2)
 			local hidden = formedAt == nil and reach < 0.15
 			Core.placeOrb(
 				entry,
@@ -331,6 +391,15 @@ function SpellFxHeals.thread(b: Kit.Build, d: any)
 				if (retreat > 0.6) or hidden then 1 else 0.25 + 0.15 * math.sin(age * 4 + i)
 			)
 		end
+		local held = if formedAt ~= nil and not ended then 1 else 0
+		placeRibbons(entry, b, ribbons, feet, 1.5, 4, age, held * (1 - retreat))
+		Core.placeOrb(
+			entry,
+			allyCore,
+			p1 - V3(0, 0.2, 0),
+			(2.2 + 0.3 * math.sin(age * 3 * b.motion)) * math.min(1, reach),
+			if formedAt ~= nil then Core.lerp(0.82, 1, retreat) else 1
+		)
 		if formedAt ~= nil then
 			landing.update(now, feet)
 			local cycle = (age * b.motion / spec.layers.pulsePeriod) % 1
@@ -343,7 +412,7 @@ function SpellFxHeals.thread(b: Kit.Build, d: any)
 			end
 		end
 		light.base = spec.lights.ally.brightness
-			* 0.5
+			* 0.9
 			* reach
 			* (1 - retreat)
 			* (if formedAt ~= nil then 1 else 0.3)
@@ -410,7 +479,9 @@ function SpellFxHeals.dew(b: Kit.Build, d: any)
 		)
 	end
 	local disc = Core.addSolid(entry, "DewDisc", CYLINDER, NEON, cs.halo, CFrame.new(), TINY)
-	local pillar = addPillar(entry, "DewPillar", body, math.max(2.5, radius * 1.1), PILLAR_DEW, cs.ring)
+	local pillar = addPillar(entry, "DewPillar", body, math.max(3, radius * 1.5), PILLAR_DEW, cs.ring)
+	local ribbons = addRibbons(b, entry, "DewRibbon", 3, PILLAR_DEW, cs.mote, 0.45)
+	local bodyCore = Core.addOrb(entry, "DewCore", start, cs.halo)
 	local ring = Core.addRing(entry, "DewRing", start + LIFT, radius, 0.22, b.el.aura.rings.inner)
 	local rise = Core.addRing(entry, "DewRise", start, radius * 0.9, 0.16, ringSpec(cs.ring, cs.mote))
 	Core.setRingTransparency(ring, 1)
@@ -462,8 +533,8 @@ function SpellFxHeals.dew(b: Kit.Build, d: any)
 				entry,
 				mote,
 				centre + V3(math.cos(a) * r, y, math.sin(a) * r),
-				0.4,
-				Core.lerp(1, 0.5 + 0.15 * math.sin(age * 3 + i * 2), active)
+				0.65,
+				Core.lerp(1, 0.4 + 0.15 * math.sin(age * 3 + i * 2), active)
 			)
 		end
 		for i, leaf in ipairs(leaves) do
@@ -502,7 +573,24 @@ function SpellFxHeals.dew(b: Kit.Build, d: any)
 			formRing.update(now, centre)
 		end
 		placePillar(pillar, centre, height * 1.2, active * Layout.smooth(math.min(1, build)))
-		light.base = spec.lights.body.brightness * 0.4 * active
+		placeRibbons(
+			entry,
+			b,
+			ribbons,
+			centre,
+			radius * 0.55,
+			height * 0.95,
+			age,
+			if ended then 0 else active
+		)
+		Core.placeOrb(
+			entry,
+			bodyCore,
+			centre + V3(0, 1.2, 0),
+			(2.4 + 0.4 * math.sin(age * 2.6 * b.motion)) * active,
+			Core.lerp(1, 0.8, active)
+		)
+		light.base = spec.lights.body.brightness * 0.8 * active
 	end)
 end
 
@@ -557,7 +645,7 @@ function SpellFxHeals.pool(b: Kit.Build, d: any)
 		CFrame.new(),
 		TINY
 	)
-	local pillar = addPillar(entry, "PoolPillar", field, math.max(3, radius * 0.7), SILVER_BLUE, cs.water)
+	local pillar = addPillar(entry, "PoolPillar", field, math.max(3.5, radius * 0.9), SILVER_BLUE, cs.water)
 	local rim = Core.addRing(entry, "PoolRim", ground + LIFT, radius, 0.35, b.el.aura.rings.outer)
 	local rippleA = Core.addRing(entry, "RippleA", ground + LIFT, radius * 0.2, 0.22, b.el.aura.rings.inner)
 	local rippleB = Core.addRing(entry, "RippleB", ground + LIFT, radius * 0.2, 0.22, b.el.aura.rings.inner)
@@ -581,6 +669,8 @@ function SpellFxHeals.pool(b: Kit.Build, d: any)
 	for i = 1, (if b.calm then 3 else spec.layers.motes) do
 		motes[i] = Core.addOrb(entry, "PoolMote" .. i, ground, cs.mote)
 	end
+	local ribbons = addRibbons(b, entry, "PoolRibbon", 3, cs.mote, SILVER_BLUE, 0.5)
+	local poolCore = Core.addOrb(entry, "PoolGlowCore", ground, Kit.mix(cs.water, SILVER_BLUE, 0.5))
 
 	local formedAt: number? = nil
 	local ended = false
@@ -682,12 +772,29 @@ function SpellFxHeals.pool(b: Kit.Build, d: any)
 				entry,
 				mote,
 				centre + V3(math.cos(a) * r, 0.3 + y, math.sin(a) * r),
-				0.32,
+				0.55,
 				if formedAt == nil then 1 else Core.lerp(0.2 + 0.7 * (y / 3) ^ 2, 1, drain)
 			)
 		end
-		placePillar(pillar, centre, 6, fill * (1 - drain) * visible)
-		light.base = spec.lights.field.brightness * 0.25 * fill * (1 - drain) * (1 + 0.4 * flash)
+		placePillar(pillar, centre, 7, fill * (1 - drain) * visible)
+		placeRibbons(
+			entry,
+			b,
+			ribbons,
+			centre,
+			math.max(1.5, radius * 0.5),
+			5,
+			age,
+			fill * (1 - drain) * visible
+		)
+		Core.placeOrb(
+			entry,
+			poolCore,
+			centre + V3(0, 0.9, 0),
+			math.min(radius * 0.6, 3.2) * fill * (1 - drain),
+			Core.lerp(0.84 - 0.1 * flash, 1, math.max(drain, 1 - visible))
+		)
+		light.base = spec.lights.field.brightness * 0.6 * fill * (1 - drain) * (1 + 0.4 * flash)
 	end)
 end
 
@@ -731,7 +838,7 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 		)
 		Core.setRingTransparency(ring, 1)
 		local pillar =
-			addPillar(entry, "BloomPillar" .. index, host, math.max(2, radius * 0.5), PILLAR_BLOOM, GOLDEN)
+			addPillar(entry, "BloomPillar" .. index, host, math.max(2.5, radius * 0.7), PILLAR_BLOOM, GOLDEN)
 		local ripple =
 			newRipple(b, "BloomRipple" .. index, anchor.position, radius * 0.4, radius * 2.2, 0.8, cs)
 		local petals: { Part } = {}
@@ -770,6 +877,7 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 				TINY
 			)
 		end
+		local ribbons = addRibbons(b, entry, "BloomRibbon" .. index .. "_", 2, GOLDEN, PILLAR_BLOOM, 0.4)
 		local pistil = Core.addOrb(entry, "Pistil" .. index, anchor.position, cs.pistil)
 		local rising: { Part } = {}
 		for i = 1, p.motes do
@@ -786,6 +894,7 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 			inner = inner,
 			leaves = leaves,
 			pistil = pistil,
+			ribbons = ribbons,
 			rising = rising,
 			lostAt = nil :: number?,
 			last = anchor.position,
@@ -844,7 +953,17 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 			Core.setRingRadius(ally.ring, math.max(0.2, radius * (0.3 + 0.7 * open) * (1 - 0.5 * closing)))
 			Core.setRingTransparency(ally.ring, Core.lerp(Core.lerp(1, 0.25, open), 1, closing))
 			ally.ripple.update(now, center)
-			placePillar(ally.pillar, center, 5, if formedAt ~= nil then open * (1 - closing) else 0)
+			placePillar(ally.pillar, center, 6, if formedAt ~= nil then open * (1 - closing) else 0)
+			placeRibbons(
+				entry,
+				b,
+				ally.ribbons,
+				center,
+				1.3,
+				4.5,
+				age + index * 0.37,
+				if formedAt ~= nil and ally.lostAt == nil then open * (1 - closing) else 0
+			)
 
 			local count = #ally.petals
 			for i, petal in ipairs(ally.petals) do
@@ -888,7 +1007,7 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 				entry,
 				ally.pistil,
 				center + V3(0, 0.35 + 0.1 * open, 0),
-				0.32 * open * (1 + 0.15 * math.sin(age * 3 * b.motion + index)),
+				0.6 * open * (1 + 0.15 * math.sin(age * 3 * b.motion + index)),
 				Core.lerp(1, 0.2, open) * (1 - closing) + closing
 			)
 			local leafCount = #ally.leaves
@@ -913,10 +1032,10 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 			for i, mote in ipairs(ally.rising) do
 				local pos, scale =
 					Layout.dropState(i, #ally.rising, age * b.motion + index * 0.3, 1.9, 3.2, radius * 0.5)
-				Core.placeOrb(entry, mote, center + Kit.v3(pos), 0.32 * scale * open * (1 - closing), 0.2)
+				Core.placeOrb(entry, mote, center + Kit.v3(pos), 0.5 * scale * open * (1 - closing), 0.15)
 			end
 		end
-		light.base = spec.lights.body.brightness * 0.4 * open * (1 - close)
+		light.base = spec.lights.body.brightness * 0.8 * open * (1 - close)
 	end)
 end
 
