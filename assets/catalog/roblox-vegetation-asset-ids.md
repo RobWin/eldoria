@@ -76,3 +76,26 @@ Tileable 480x480 RGB, no alpha; use as SurfaceAppearance ColorMap / NormalMap / 
 | env-veg-bark-elven-roughness | 90799192105170 | 338a4bba-ddcf-4b3b-a2c7-11f8e10b5de1 | Approved | in use (unplaced) |
 
 Non-tree pieces were not re-uploaded; their GLBs embed the trim sheets, whose bark cells changed, so they differ slightly from the uploaded revision but do not need an update for gameplay.
+
+## War damage set, new Model assets, 2026-12-23 (owner userId 12232298137, all revision 1, Approved/Active)
+
+| name | assetId |
+|---|---|
+| env-veg-war-stump-a | 100404118021407 |
+| env-veg-war-stump-b | 107416448766089 |
+| env-veg-war-snapped-tree-a | 73138591712569 |
+| env-veg-war-snapped-tree-b | 114350655721928 |
+| env-veg-war-snapped-spruce | 124178639389605 |
+| env-veg-war-stump-dwarf | 129231314583873 |
+| env-veg-war-snapped-silverleaf | 97533550624502 |
+| env-veg-war-stump-elf | 112114877731033 |
+| env-veg-war-fallen-log-a | 123963808483452 |
+| env-veg-war-fallen-log-b | 101861332402506 |
+| env-veg-war-fallen-log-dwarf | 105442902145925 |
+| env-veg-war-fallen-log-elf | 81005046341528 |
+| env-veg-war-ash-patch | 72498574454093 |
+| env-veg-war-ash-patch-dwarf | 118804385524877 |
+| env-veg-war-ash-patch-elf | 139534617208746 |
+| env-veg-war-burnt-crops | 82020721697422 |
+| env-veg-war-trampled-crops | 108395684041369 |
+| env-veg-war-burnt-hedge | 140098684378759 |
