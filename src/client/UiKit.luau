@@ -33,6 +33,7 @@ local ItemIcons = loadShared("ItemIcons")
 local UiLayout = loadShared("UiLayout")
 local ItemData = loadShared("ItemData")
 local HealingUse = loadShared("HealingUse")
+local WeaponDefs = loadShared("WeaponDefs") -- ItemData requires it too
 
 local UiKit = {}
 
@@ -141,6 +142,12 @@ function UiKit.rarityOf(itemId)
 		return def.rarity
 	end
 	return "Common"
+end
+
+-- Rarity argument of slot.setItem for an item without a condition record: false (unknown, the mixed look) for a rolled
+-- weapon, whose definition's rarity would be a guess, and nil (the definition) for every other item.
+function UiKit.shownRarity(itemId)
+	return if WeaponDefs.isRolled(itemId) then false else nil
 end
 
 -- ZIndex layers inside a cell: above an opaque Inner (2), below the hotbar Hit layer (9).
