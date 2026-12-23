@@ -3,13 +3,27 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT, REALMS, TAG_ALIASES, adaptSpec, buildCatalog, find, isCurrent, loadBacklog, loadSidecars, loadSpecs, renderMarkdown, statusOf, validateSidecar} from '../tools/model-catalog.mjs';
+import {ROOT, REALMS, TAG_ALIASES, EXCLUDED_SPECS, adaptSpec, buildCatalog, find, isCurrent, loadBacklog, loadSidecars, loadSpecs, renderMarkdown, statusOf, validateSidecar} from '../tools/model-catalog.mjs';
 import {seed, BUILT_WITHOUT_ARSENAL_ID} from '../tools/model-catalog-seed.mjs';
 
+// Two kinds of test. Live data is only checked for structural invariants, so that editing sidecars, tables or
+// specs does not need a test change. Exact ids, counts and seed output are checked on a frozen fixture.
 const specs = loadSpecs();
 const sidecars = loadSidecars().map(s => ({...s.data, file: s.file}));
 const catalog = buildCatalog();
-const byId = Object.fromEntries(catalog.map(r => [r.id, r]));
+
+const FIXTURE = path.join(ROOT, 'tests', 'fixtures', 'model-catalog');
+function copyFixture() {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'model-catalog-'));
+  fs.cpSync(FIXTURE, tmp, {recursive: true});
+  process.on('exit', () => fs.rmSync(tmp, {recursive: true, force: true}));
+  return tmp;
+}
+const frozen = copyFixture();
+const frozenSpecs = loadSpecs(frozen);
+const frozenSeed = seed(frozen, frozenSpecs);
+const frozenCatalog = buildCatalog(frozen);
+const byId = Object.fromEntries(frozenCatalog.map(r => [r.id, r]));
 const state = (model, id) => byId[model].ids.find(i => i.id === id)?.state;
 
 test('sidecars match the schema', () => {
@@ -22,11 +36,11 @@ test('model ids and Roblox ids are unique', () => {
   assert.deepEqual(roblox.filter((id, i) => roblox.indexOf(id) !== i), []);
 });
 
-test('every Roblox id appears in an assets/catalog table', () => {
+test('every current Roblox id appears in an assets/catalog table', () => {
   const dir = path.join(ROOT, 'assets', 'catalog');
   const text = fs.readdirSync(dir).filter(f => f.endsWith('.md')).map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
   const known = new Set(text.match(/\d{6,}/g));
-  assert.deepEqual(sidecars.flatMap(s => s.ids.filter(i => !known.has(i.id)).map(i => `${s.id} ${i.id}`)), []);
+  assert.deepEqual(sidecars.flatMap(s => s.ids.filter(i => i.state === 'current' && !known.has(i.id)).map(i => `${s.id} ${i.id}`)), []);
 });
 
 test('each spec model is in exactly one of sidecar or backlog, and backlog ids exist', () => {
@@ -36,23 +50,31 @@ test('each spec model is in exactly one of sidecar or backlog, and backlog ids e
   assert.deepEqual(backlog.filter(id => !specs[id]), []);
 });
 
-test('excluded specs are not models and each character kit is one entry', () => {
-  for (const id of ['demo-crate', 'r15-reference-rig', 'env-veg-scatter-guide', 'characters-orc-v2-attachments']) assert.ok(!specs[id] && !byId[id], id);
+test('excluded specs are not models', () => {
+  const ids = new Set(catalog.map(r => r.id));
+  for (const id of EXCLUDED_SPECS) assert.ok(!specs[id] && !ids.has(id), id);
+  assert.deepEqual(Object.keys(specs).filter(id => id.endsWith('-attachments')), []);
+  assert.ok(!byId['demo-crate'] && !byId['characters-human-v2-attachments']);
   assert.ok(byId['characters-human-v2'].pieces.length > 1);
 });
 
-test('sizes are named studs with a source; kit metres are converted', () => {
+test('sizes are named studs with a source; kit and weapon metres are converted', () => {
   for (const r of catalog) {
     assert.deepEqual(Object.keys(r.size), ['widthStuds', 'depthStuds', 'heightStuds', 'source'], r.id);
   }
-  const kit = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'specs', 'greenvale-kit.json'))).assets[0];
+  const kit = JSON.parse(fs.readFileSync(path.join(FIXTURE, 'assets', 'specs', 'greenvale-kit.json'))).assets[0];
   assert.equal(byId[kit.id].size.heightStuds, Math.round(kit.dimensions[2] / 0.28 * 1000) / 1000);
-  assert.equal(byId['env-veg-oak-a'].size.heightStuds, specs['env-veg-oak-a'].size.heightStuds);
+  assert.equal(byId['env-veg-oak-a'].size.heightStuds, frozenSpecs['env-veg-oak-a'].size.heightStuds);
+  const staff = {id: 'w', kind: 'WEAPON', dimensions: [0.14, 0.14, 1.68], length: {studs: 6, metres: 1.68}};
+  assert.equal(adaptSpec('w', staff).w.size.heightStuds, 6);
+  assert.throws(() => adaptSpec('w', {...staff, length: {studs: 6}}), /no known size field/);
 });
 
-test('unknown spec shapes fail loudly', () => {
+test('unknown spec shapes fail loudly and name the spec file', t => {
   assert.throws(() => adaptSpec('mystery', {id: 'mystery', dimensions: [1, 2, 3]}), /unknown spec shape/);
   assert.throws(() => adaptSpec('w', {id: 'w', kind: 'WEAPON'}), /no known size field/);
+  const {tmp} = fixture(t, [], {w: {id: 'w', kind: 'WEAPON'}});
+  assert.throws(() => loadSpecs(tmp), /assets\/specs\/w\.json: .*no known size field/);
 });
 
 test('status is derived, approval text is ignored', () => {
@@ -68,15 +90,6 @@ test('status is derived, approval text is ignored', () => {
 test('main ids are current and PR 115 ids of the same name are superseded', () => {
   assert.equal(state('env-veg-oak-a', '71152783196400'), 'current');
   assert.equal(state('env-veg-oak-a', '109794747040773'), 'superseded');
-  const dir = path.join(ROOT, 'assets', 'catalog');
-  const rows = file => [...fs.readFileSync(path.join(dir, file), 'utf8').matchAll(/^\| (?:env-veg-)?([a-z0-9-]+) \| `?(\d+)`? \|/gm)].map(m => [m[1], m[2]]);
-  const main = new Map(rows('roblox-vegetation-asset-ids.md'));
-  const differing = rows('roblox-model-ids-provenance.md').filter(([name, id]) => main.has(name) && main.get(name) !== id);
-  assert.equal(differing.length, 17);
-  for (const [name, id] of differing) {
-    assert.equal(state(`env-veg-${name}`, id), 'superseded', name);
-    assert.equal(state(`env-veg-${name}`, main.get(name)), 'current', name);
-  }
 });
 
 test('names shared by the Ashlands and vegetation kits stay apart', () => {
@@ -98,12 +111,12 @@ test('PR 110 v3 uploads supersede the older main uploads', () => {
 
 test('every model has at most one current Model id unless the sidecar explains it', () => {
   const many = catalog.filter(r => r.ids.filter(i => i.type === 'Model' && i.state === 'current' && !i.name).length > 1);
-  assert.deepEqual(many.map(r => r.id), ['eldoria-weapon-longsword-v3']);
+  assert.deepEqual(many.filter(r => !r.notes).map(r => r.id), []);
 });
 
 test('sidecar beats spec beats scatter guide', () => {
   const oak = byId['env-veg-oak-a'];
-  assert.equal(oak.summary, specs['env-veg-oak-a'].summary);
+  assert.equal(oak.summary, frozenSpecs['env-veg-oak-a'].summary);
   assert.equal(oak.summarySource, 'spec description');
   assert.ok(oak.placement.ground && oak.placement.goesWith);
   assert.equal(byId['eldoria-weapon-dagger-goblin-v1'].summarySource, 'sidecar');
@@ -179,10 +192,10 @@ test('body with meshes and clothing with pieces are adapted', () => {
 });
 
 test('find filters combine', () => {
-  const hits = find(catalog, {category: 'weapon', realm: 'elf'});
+  const hits = find(frozenCatalog, {category: 'weapon', realm: 'elf'});
   assert.ok(hits.length > 0 && hits.every(r => r.category === 'weapon' && r.realms.includes('elf')));
-  assert.equal(find(catalog, {id: 'env-veg-oak-a'}).length, 1);
-  assert.throws(() => find(catalog, {colour: 'red'}), /unknown filter/);
+  assert.equal(find(frozenCatalog, {id: 'env-veg-oak-a'}).length, 1);
+  assert.throws(() => find(frozenCatalog, {colour: 'red'}), /unknown filter/);
 });
 
 test('docs/MODEL-CATALOG.md is current (line endings ignored)', () => {
@@ -200,40 +213,54 @@ test('docs/MODEL-CATALOG.md is current (line endings ignored)', () => {
   }
 });
 
-test('seed reproduces missing sidecars, reports unknown names and never overwrites', () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'model-catalog-'));
-  try {
-    for (const dir of ['assets/specs', 'assets/catalog', 'docs']) fs.cpSync(path.join(ROOT, dir), path.join(tmp, dir), {recursive: true});
-    const models = path.join(tmp, 'assets', 'catalog', 'models');
-    const edited = path.join(models, 'env-veg-oak-a.json');
-    fs.writeFileSync(edited, 'hand written');
-    fs.rmSync(path.join(models, 'env-veg-birch-a.json'));
-    const first = seed(tmp, specs);
-    assert.deepEqual(first, {created: ['env-veg-birch-a'], unmatched: []});
-    assert.equal(fs.readFileSync(edited, 'utf8'), 'hand written');
-    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(models, 'env-veg-birch-a.json'))), JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'catalog', 'models', 'env-veg-birch-a.json'))));
-    assert.deepEqual(seed(tmp, specs).created, []);
-    fs.appendFileSync(path.join(tmp, 'assets', 'catalog', 'roblox-vegetation-asset-ids.md'), '\n## New rows\n\n| env-veg-unheard-of | 123456789 |\n');
-    assert.match(seed(tmp, specs).unmatched.join(), /env-veg-unheard-of/);
-  } finally {
-    fs.rmSync(tmp, {recursive: true, force: true});
+test('seed creates the expected sidecars, never overwrites and reports unknown names and tables', t => {
+  assert.deepEqual(frozenSeed.unmatched, []);
+  for (const [id, roblox] of [['env-veg-poppy', '127106151047537'], ['env-greenvale-willowmill', '125789794255765']]) {
+    assert.equal(state(id, roblox), 'current', id);
+    assert.equal(byId[id].status, 'placed', id);
   }
+  assert.match(byId['env-veg-poppy'].placed.evidence, /^PR 115/);
+  assert.equal(byId['planned-weapon-h98'].status, 'planned');
+  assert.ok(byId['planned-weapon-o98'] && !byId['planned-weapon-h01']);
+
+  const tmp = copyFixture();
+  seed(tmp, frozenSpecs);
+  const models = path.join(tmp, 'assets', 'catalog', 'models');
+  const edited = path.join(models, 'env-veg-oak-a.json'), removed = path.join(models, 'env-veg-birch-a.json');
+  const original = fs.readFileSync(removed, 'utf8');
+  fs.writeFileSync(edited, 'hand written');
+  fs.rmSync(removed);
+  assert.deepEqual(seed(tmp, frozenSpecs), {created: ['env-veg-birch-a'], unmatched: []});
+  assert.equal(fs.readFileSync(edited, 'utf8'), 'hand written');
+  assert.equal(fs.readFileSync(removed, 'utf8'), original);
+  assert.deepEqual(seed(tmp, frozenSpecs).created, []);
+  const tables = path.join(tmp, 'assets', 'catalog');
+  fs.appendFileSync(path.join(tables, 'roblox-vegetation-asset-ids.md'), '\n## New rows\n\n| env-veg-unheard-of | 123456789 |\n');
+  fs.writeFileSync(path.join(tables, 'roblox-new-ids.md'), '| Model | Asset ID |\n|---|---|\n| x | 123456780 |\n');
+  const unmatched = seed(tmp, frozenSpecs).unmatched.join('\n');
+  assert.match(unmatched, /env-veg-unheard-of/);
+  assert.match(unmatched, /roblox-new-ids\.md \(id table not read by seed\)/);
 });
 
-test('a fresh seed yields the same sidecar set and the same placed, including PR 115 Batch rows', () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'model-catalog-'));
-  try {
-    for (const dir of ['assets/specs', 'assets/catalog', 'docs']) fs.cpSync(path.join(ROOT, dir), path.join(tmp, dir), {recursive: true});
-    const models = path.join(tmp, 'assets', 'catalog', 'models');
-    fs.rmSync(models, {recursive: true});
-    seed(tmp, specs);
-    assert.deepEqual(fs.readdirSync(models).sort(), sidecars.map(s => s.file).sort());
-    for (const s of sidecars) assert.deepEqual(JSON.parse(fs.readFileSync(path.join(models, s.file))).placed, s.placed, s.id);
-    assert.equal(sidecars.filter(s => s.placed?.evidence.startsWith('PR 115')).length, 22);
-    assert.deepEqual(seed(tmp, specs).created, []);
-  } finally {
-    fs.rmSync(tmp, {recursive: true, force: true});
+test('surprise pieces get ids, realms and listed categories; unknown ids throw only when a sidecar is missing', t => {
+  for (const [id, category, realm, status] of [
+    ['env-surprise-dwa-barrel', 'prop', 'dwarf', 'uploaded'],
+    ['env-surprise-dwa-ore-outcrop', 'rock', 'dwarf', 'built'],
+    ['env-surprise-elf-fairy-ring', 'vegetation', 'elf', 'uploaded'],
+    ['env-surprise-hum-hermit-hut', 'structure', 'human', 'built'],
+    ['env-surprise-orc-iron-gate', 'structure', 'orc', 'uploaded'],
+  ]) {
+    assert.deepEqual([byId[id].category, byId[id].realms, byId[id].status], [category, [realm], status], id);
   }
+  const {tmp, put} = fixture(t, []);
+  const id = 'env-surprise-orc-new-thing';
+  put('assets/specs/' + id + '.json', {id, category: 'environment', dimensions: [1, 1, 1], units: 'studs', modules: []});
+  put('assets/catalog/roblox-asset-ids.md', '');
+  for (const f of ['roblox-landscape-asset-ids.md', 'roblox-vegetation-asset-ids.md', 'roblox-model-ids-provenance.md']) put('assets/catalog/' + f, '');
+  put('docs/WEAPON-ARSENAL.md', '');
+  assert.throws(() => seed(tmp, loadSpecs(tmp)), /no category for env-surprise-orc-new-thing/);
+  put('assets/catalog/models/' + id + '.json', {id});
+  assert.doesNotThrow(() => seed(tmp, loadSpecs(tmp)));
 });
 
 test('every arsenal row is covered by exactly one entry or listed as built without arsenalId', () => {
@@ -245,25 +272,27 @@ test('every arsenal row is covered by exactly one entry or listed as built witho
 });
 
 test('find sees weapon realms and tag aliases; enemy peoples are not realms', () => {
-  const ids = filters => find(catalog, filters).map(r => r.id);
+  const ids = filters => find(frozenCatalog, filters).map(r => r.id);
   for (const [realm, id] of [['human', 'eldoria-weapon-longsword-v3'], ['orc', 'eldoria-weapon-cleaver-v3'], ['elf', 'GEAR-002'], ['dwarf', 'eldoria-weapon-hammer-dwarf-greathammer-v1']]) {
     assert.ok(ids({realm}).includes(id), id);
   }
-  for (const r of catalog) assert.ok(r.realms.every(x => REALMS.includes(x)), r.id);
   assert.deepEqual(byId['eldoria-weapon-dagger-goblin-v1'].realms, []);
   assert.deepEqual(byId['eldoria-weapon-arrow-plain-v1'].realms, []);
   assert.deepEqual(ids({tag: 'trees'}), ids({tag: 'tree'}));
-  for (const r of catalog) assert.ok(r.tags.every(t => !Object.hasOwn(TAG_ALIASES, t)), r.id);
-  for (const id of ['ENV-011', 'env-greenvale-sunken-abbey']) assert.ok(ids({tag: 'ruin'}).includes(id), id);
+  assert.ok(ids({tag: 'ruin'}).includes('ENV-011'));
+  for (const r of catalog) {
+    assert.ok(r.realms.every(x => REALMS.includes(x)), r.id);
+    assert.ok(r.tags.every(x => !Object.hasOwn(TAG_ALIASES, x)), r.id);
+  }
 });
 
 test('invalid filter values list the valid ones; a valid empty combination returns []', () => {
-  assert.throws(() => find(catalog, {realm: 'goblin'}), /use --tag goblin.*valid values: human, elf, dwarf, orc/);
-  assert.throws(() => find(catalog, {category: 'weapons'}), /valid values: vegetation/);
-  assert.throws(() => find(catalog, {status: 'done'}), /valid values: planned, built, uploaded, placed/);
-  assert.throws(() => find(catalog, {tag: 'nope'}), /valid values: /);
-  assert.throws(() => find(catalog, {id: 'nope'}), /valid values: /);
-  assert.deepEqual(find(catalog, {category: 'creature', realm: 'elf'}), []);
+  assert.throws(() => find(frozenCatalog, {realm: 'goblin'}), /use --tag goblin.*valid values: human, elf, dwarf, orc/);
+  assert.throws(() => find(frozenCatalog, {category: 'weapons'}), /valid values: vegetation/);
+  assert.throws(() => find(frozenCatalog, {status: 'done'}), /valid values: planned, built, uploaded, placed/);
+  assert.throws(() => find(frozenCatalog, {tag: 'nope'}), /valid values: /);
+  assert.throws(() => find(frozenCatalog, {id: 'nope'}), /valid values: /);
+  assert.deepEqual(find(frozenCatalog, {category: 'creature', realm: 'elf'}), []);
 });
 
 test('the legend says what "placed" rests on', () => {

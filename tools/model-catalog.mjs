@@ -18,7 +18,7 @@ const REALM_WORDS = {human: 'human', elf: 'elf', elven: 'elf', dwarf: 'dwarf', d
 // Spellings folded into one tag, for stored and queried tags alike.
 export const TAG_ALIASES = {trees: 'tree', shrubs: 'shrub', flowers: 'flower', roots: 'root', thorns: 'thorn', rocks: 'rock', bandits: 'bandit', ruins: 'ruin', props: 'prop', elven: 'elf', dwarven: 'dwarf'};
 const canonicalTag = t => Object.hasOwn(TAG_ALIASES, t) ? TAG_ALIASES[t] : t;
-export const EXCLUDED_SPECS = ['demo-crate', 'r15-reference-rig', 'env-veg-scatter-guide'];
+export const EXCLUDED_SPECS = ['demo-crate', 'r15-reference-rig', 'env-veg-scatter-guide', 'ui-icons'];
 // Weapon specs that carry no size field at all; every other weapon spec must have one.
 const NO_DIMENSIONS = ['eldoria-weapon-longsword-v2-textured'];
 const SIDECAR_KEYS = ['id', 'summary', 'category', 'realms', 'tags', 'ids', 'supersededBy', 'placement', 'usage', 'planned', 'specMissing', 'arsenalId', 'unmergedBranch', 'placed', 'importCorrection', 'notes'];
@@ -42,6 +42,8 @@ function weaponSize(j) {
   if (isVec(m?.bboxMin) && isVec(m?.bboxMax)) return fromMetres(m.bboxMax.map((v, i) => v - m.bboxMin[i]), 'spec measure bbox, build frame Blender Z-up');
   const fbx = j.exports?.vertexColourFbx?.check;
   if (isVec(fbx?.rawBboxMinCm) && isVec(fbx?.rawBboxMaxCm)) return fromMetres(fbx.rawBboxMaxCm.map((v, i) => (v - fbx.rawBboxMinCm[i]) / 100), 'spec FBX raw bbox, export frame');
+  // `dimensions` carries no unit; it is read as metres only when its longest side equals the stated length.
+  if (isVec(j.dimensions) && Math.abs(Math.max(...j.dimensions) - j.length?.metres) < 0.01) return fromMetres(j.dimensions, 'spec dimensions, build frame Blender Z-up');
   if (NO_DIMENSIONS.includes(j.id)) return unknownSize();
   throw new Error(`${j.id}: weapon spec has no known size field`);
 }
@@ -129,7 +131,7 @@ export function loadSpecs(root = ROOT, skipped) {
     try {
       records = adaptSpec(name, json);
     } catch (error) {
-      if (!skipped) throw error;
+      if (!skipped) throw new Error(`assets/specs/${file}: ${error.message}`, {cause: error});
       console.warn(`warning: skipped assets/specs/${file}: ${error.message}`);
       for (const id of [name, ...Array.isArray(json.assets) ? json.assets.map(a => a.id) : []]) skipped.add(id);
       continue;

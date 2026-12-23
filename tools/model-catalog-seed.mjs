@@ -86,6 +86,29 @@ export const BUILT_WITHOUT_ARSENAL_ID = {H01: 'eldoria-weapon-longsword-v3', O08
 const ids = (prefix, list) => list.split(' ').map(n => prefix + n);
 const CATEGORY_OF = {};
 const assign = (category, list) => { for (const id of list) CATEGORY_OF[id] = category; };
+// Surprise kit: every id is listed; a new piece throws until it is added here.
+const surprise = (realm, list) => ids(`env-surprise-${realm}-`, list);
+assign('rock', [...surprise('dwa', 'collapsed-rubble ore-outcrop'), ...surprise('orc', 'obsidian-ring')]);
+assign('vegetation', surprise('elf', 'fairy-ring'));
+assign('structure', [
+  ...surprise('dwa', 'chain-lift chasm-bridge chasm-bridge-broken cliff-facade cliff-hut forge-furnace forge-ruin gate-portal gate-recess hall-column hall-corner hall-wall ice-cave-mouth king-statue mine-shaft-entrance rock-stair switchback-landing terrace-ledge vault-door'),
+  ...surprise('elf', 'canopy-platform crystal-vault-door glow-cave-mouth hollow-tree-door moon-shrine root-portal rope-bridge ruined-moon-arch'),
+  ...surprise('hum', 'bandit-tent bandit-watch cellar-hatch crypt-entrance far-chapel-hill far-village hermit-hut old-well ruin-chapel rune-dais shipwreck standing-stones wayshrine'),
+  ...surprise('orc', 'ash-cave-mouth iron-gate raider-tent scaffold-lift spiked-tower'),
+]);
+assign('structure', surprise('dwa', 'frozen-wreck'));
+assign('prop', [
+  ...surprise('dwa', 'barrel bunk great-throne hall-table kitchen-hearth mine-cart ore-crates rune-chest rune-stone tool-locker vault-hoard vent-face weapon-rack'),
+  ...surprise('elf', 'carved-chest leaf-shelf root-table spirit-totem talan-bed'),
+  ...surprise('hum', 'barrel captain-desk cottage-bed cottage-hearth cottage-shelf cottage-table crate-stack giant-ribcage haystack hermit-cauldron inn-bar ornate-chest prisoner-cage reliquary sarcophagus smithy-anvil tavern-table wardrobe weapon-rack'),
+  ...surprise('orc', 'armoury-rack barrel bone-pit burnt-wagon catapult fire-altar forge-pit giant-skull gibbet-cage loot-chest prison-cage siege-ram skull-totem war-brazier war-table'),
+]);
+const SURPRISE_REALMS = {dwa: 'dwarf', elf: 'elf', hum: 'human', orc: 'orc'};
+const surpriseRealms = id => {
+  const realm = SURPRISE_REALMS[/^env-surprise-([a-z]+)-/.exec(id)?.[1]];
+  return realm ? [realm] : [];
+};
+
 const env = list => list.split(' ').map(n => `ENV-${n}`);
 assign('terrain', [...env('001 002 003 004 022 401 208'), 'env-ashlands-lava-bank', 'env-ashlands-volcano-rim']);
 assign('vegetation', env('005 016 025 033 101 102 107 206 201 210 308 410'));
@@ -124,6 +147,7 @@ function tables(text) {
 const digits = cell => /^`?(?:rbxassetid:\/\/)?(\d{6,})`?$/.exec(cell ?? '')?.[1];
 
 // Sections whose ids are shared textures or third-party packs and belong to no single model.
+const ID_TABLES = ['roblox-asset-ids.md', 'roblox-landscape-asset-ids.md', 'roblox-vegetation-asset-ids.md', 'roblox-model-ids-provenance.md', 'roblox-surprise-asset-ids.md'];
 const SHARED_SECTIONS = /^(Greenvale exterior trim sheet|Third-party test packs|Bark texture sets)/;
 
 export function collectIds(catalogDir, specs) {
@@ -191,6 +215,19 @@ export function collectIds(catalogDir, specs) {
     if (cells.includes('in use')) placed[target] = {place: 'Eldoria (test place)', date: '2026-12-22', evidence: "assets/catalog/roblox-vegetation-asset-ids.md: status 'in use' (placed by the realm sessions); not re-checked"};
   }
 
+  // Surprise kit: the table names are the spec ids. In-place revisions keep their id.
+  if (fs.existsSync(path.join(catalogDir, 'roblox-surprise-asset-ids.md'))) {
+    for (const {cells} of read('roblox-surprise-asset-ids.md')) {
+      const [name] = cells, id = digits(cells[1]);
+      if (!id) continue;
+      if (!specs[name]) { unmatched.push(`${name} (roblox-surprise-asset-ids.md)`); continue; }
+      add(name, {type: 'Model', id, state: 'current'});
+    }
+  }
+  for (const file of fs.readdirSync(catalogDir).filter(f => f.endsWith('.md') && !ID_TABLES.includes(f)).sort()) {
+    if (read(file).some(r => r.cells.some(digits))) unmatched.push(`${file} (id table not read by seed)`);
+  }
+
   // 3. unmerged sources. main wins, except the PR 110 v3 rebuilds, which replace main's older uploads.
   const rows = read('roblox-model-ids-provenance.md').filter(r => digits(r.cells[1]));
   const revised = new Set(rows.filter(r => r.cells[0].endsWith('-v2')).map(r => r.cells[0].slice(0, -3)));
@@ -248,7 +285,8 @@ export function seed(root, specs) {
     ...(notes[id] ? {notes: notes[id]} : {}),
   });
   for (const id of Object.keys(specs)) {
-    if (!backlog.includes(id)) write({id, summary: null, category: categoryOf(id, specs[id]), realms: [], tags: [], ids: byModel[id] ?? [], ...extras(id)});
+    // categoryOf throws on unknown ids, so it is asked only when the sidecar is missing.
+    if (!backlog.includes(id) && !fs.existsSync(path.join(dir, `${id}.json`))) write({id, summary: null, category: categoryOf(id, specs[id]), realms: surpriseRealms(id), tags: [], ids: byModel[id] ?? [], ...extras(id)});
   }
   for (const [id, [category, tags, summary, realms = [], extra = {}]] of Object.entries(SPEC_MISSING)) {
     if (!specs[id]) write({id, summary, category, realms, tags, ids: byModel[id] ?? [], specMissing: true, ...extra, ...extras(id)});
