@@ -1875,6 +1875,7 @@ end)
 if placeBoot.role == "realm" then
 	local RealmEnemies = require(script.Parent.RealmEnemies)
 	local CampDirector = require(script.Parent.CampDirector)
+	local CampGuards = require(script.Parent.CampGuards)
 	local archetypes = {
 		Goblin = GOBLIN,
 		Kobold = KOBOLD,
@@ -1900,7 +1901,15 @@ if placeBoot.role == "realm" then
 			end
 		end,
 		now = os.clock,
+		guardGivenUp = function(guard)
+			warn(
+				"[Eldoria] guard camp "
+					.. guard
+					.. ": an enemy cannot be created, the loot may open without it"
+			)
+		end,
 	})
+	CampGuards.register(director.cleared) -- the loot chests ask it before they open
 	local running = true
 	script.Destroying:Connect(function()
 		running = false
