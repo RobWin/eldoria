@@ -658,7 +658,12 @@ end
 
 -- Prototype sword: grip, cross-guard and blade (blade points along -Z, the default tool forward).
 -- Shared by the player Tool and the enemy weapon (`tool` is the container of the parts).
-local function buildPrototypeSword(tool, data)
+-- lengthStuds nil = the fixed 5.1 build (player); the enemy weapon passes its row length (WeaponDefs.swordPrototype).
+local function buildPrototypeSword(tool, data, lengthStuds)
+	local geometry = WeaponDefs.swordPrototype(lengthStuds)
+	local function vectorOf(p)
+		return Vector3.new(p.size.x, p.size.y, p.size.z)
+	end
 	local function part(name, size, color, material)
 		local p = Instance.new("Part")
 		p.Name = name
@@ -670,13 +675,13 @@ local function buildPrototypeSword(tool, data)
 		p.Parent = tool
 		return p
 	end
-	local handle = part("Handle", Vector3.new(0.4, 0.4, 1.4), Color3.fromRGB(90, 60, 40), Enum.Material.Wood)
+	local handle = part("Handle", vectorOf(geometry.handle), Color3.fromRGB(90, 60, 40), Enum.Material.Wood)
 	local pieces = {
 		-- Edge axis = Handle Y (Handle -Y faces forward at idle); flats face +-X. See docs/MELEE-ANIMATION.md.
-		{ part("Guard", Vector3.new(0.25, 1.6, 0.3), data.Color, Enum.Material.Metal), -0.85 },
+		{ part("Guard", vectorOf(geometry.guard), data.Color, Enum.Material.Metal), geometry.guard.z },
 		{
-			part("Blade", Vector3.new(0.12, 0.3, 3.4), Color3.fromRGB(220, 220, 230), Enum.Material.Metal),
-			-2.7,
+			part("Blade", vectorOf(geometry.blade), Color3.fromRGB(220, 220, 230), Enum.Material.Metal),
+			geometry.blade.z,
 		},
 	}
 	for _, entry in ipairs(pieces) do
@@ -1208,7 +1213,7 @@ local function buildEnemyWeapon(holder, itemId)
 	local row, data = WeaponDefs.byId[itemId], ItemData.Get(itemId)
 	local parts = WeaponDefs.prototypeParts(row)
 	if row.weaponType == "sword" then
-		buildPrototypeSword(holder, data)
+		buildPrototypeSword(holder, data, row.lengthStuds)
 	elseif parts then
 		buildPrototypeParts(holder, parts, data.Color)
 	else
