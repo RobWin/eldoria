@@ -1,6 +1,6 @@
 # Enemy races, roles and ranks (issue #224)
 
-Status: slices 1 to 3. `src/server/EnemyStats.luau` is a pure, server-only module; `makeEnemy` in `src/server/EldoriaServer.server.luau` applies it to every spawned enemy, and `src/client/EldoriaEnemyNameplate.client.luau` shows names and the boss bar. Loot by rank (slice 4) is not built. All numbers, traits, template mappings and boss entries below are **proposals/placeholders** for playtests (#184). No Studio run.
+Status: slices 1 to 4. `src/server/EnemyStats.luau` is a pure, server-only module; `makeEnemy` in `src/server/EldoriaServer.server.luau` applies it to every spawned enemy, and `src/client/EldoriaEnemyNameplate.client.luau` shows names and the boss bar. `src/server/EnemyRankLoot.luau` raises loot by rank. All numbers, traits, template mappings and boss entries below are **proposals/placeholders** for playtests (#184). No Studio run.
 
 ## Formula
 
@@ -90,6 +90,23 @@ Keys are the 14 `config.Template` ids (`Adapter.ENEMY_TEMPLATES`). Bandit is Hum
 - Studio rendering and behaviour are unverified. That the default Humanoid name tag would otherwise appear is assumed, not observed.
 - Open: the boss bar is not hidden while the character sheet or another centred panel is open (it only has a lower DisplayOrder).
 
+## Loot by rank (slice 4)
+
+Rules: `src/server/EnemyRankLoot.luau` (pure, server-only). Rank changes the amount and the chance of the existing rolls; there are no new items, tables or rolls.
+
+| Rank | Count bonus | Chance scale | Weapon chance (base 6 %) | Armor chance if no weapon dropped (base 5 %) |
+| --- | --- | --- | --- | --- |
+| Normal | 0 | 1 | 6 % | 5 % |
+| Veteran | +1 | 1.5 | 9 % | 7.5 % |
+| Elite | +2 | 3 | 18 % | 15 % |
+| Boss | +4 | 3 | always | never rolled (the weapon always drops) |
+
+- Count: the roll in [LootMin, LootMax] plus the bonus, at most 50. For the same random number the count rises strictly with rank.
+- Chance: the server passes `u / scale` as `uChance` to the unchanged `WeaponLoot.rollEnemyDrop` and `ArmorLoot.rollEnemyDrop`. Only templates that already drop weapons or armor are affected. Bosses keep `uChance` 0 for the weapon, so the boss scale has no effect today.
+- The rank comes from the stats the server resolved at spawn, never from the replicated `Rank` attribute.
+- Fail closed: an unknown rank counts as bonus 0 and scale 1; an invalid random number gives LootMin and no weapon or armor; an invalid loot range grants no loot item and warns. `validate` runs at server start; on problems it warns and every enemy drops with bonus 0 and scale 1.
+- Unchanged: only the last damager (stamped by the server) gets loot, once per enemy; what does not fit is spilled as a ground bag.
+
 ## Research note
 
 Short notes on approaches of other games. Every row comes from web search summaries; the pages were never fetched, and no game was played. All rows are therefore **unverified**.
@@ -104,7 +121,10 @@ Short notes on approaches of other games. Every row comes from web search summar
 ## Open
 
 - Trait list, boss set, goblin/kobold race, per-race value limits.
-- Slice 4: loot by rank.
+- Loot balance (#184): enemies that drop a single item (LootMin = LootMax = 1) give three at Elite; the three bosses give 5 to 7 (Bandit Captain) or 5 to 6 (Goblin Warlord, Grave Knight) of their loot item.
+- Elite spots can be farmed: the rank is fixed per spawn point, so the same place gives an Elite after every respawn (#184).
+- Loot by rank is not persisted until #12.
+- Slice 4 has not run in Studio; only Lune tests and source pins.
 - Studio playtest of slice 2 (#184): nothing has run in Studio.
 - No cleanup test for despawn or disconnect. The existing enemy cleanup and the older `HealthChanged` connections in `makeEnemy` are unchanged and not retested in Studio.
 - `warnedEnemyStats` is bounded: it is keyed by enemy name.

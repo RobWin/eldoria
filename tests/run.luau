@@ -2312,6 +2312,25 @@ for _, case in ipairs(require("./shared/EnemyStatsCases")) do
 	})
 end
 
+-- Loot by rank (#224 slice 4): pure server-only module against the real rank list and the unchanged drop gates.
+for _, case in ipairs(require("./shared/EnemyRankLootCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			-- A fresh module per case: some cases break the table on purpose.
+			load = function()
+				return loadPure("src/server/EnemyRankLoot.luau", "EnemyRankLoot")
+			end,
+			stats = enemyStats,
+			weapon = loadPure("src/server/WeaponLoot.luau", "WeaponLoot"),
+			armor = loadPure("src/server/ArmorLoot.luau", "ArmorLoot"),
+			rows = weaponDefs.rows,
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
+
 -- Enemy nameplate and boss bar rules (#224 slice 3), against the server trait ids and the real HUD layout.
 local nameplateRules = loadPure("src/shared/Eldoria/EnemyNameplateRules.luau", "EnemyNameplateRules")
 for _, case in ipairs(require("./shared/EnemyNameplateCases")) do
