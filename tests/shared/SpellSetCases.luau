@@ -773,6 +773,50 @@ add("spells: an unequipped tool ends the wind-up follow but the bolt still arriv
 	expectClean(w, "tool bolt")
 end)
 
+add(
+	"spells: a held staff resolves as an anchor (Tool is a Model, but checked first) and drives light_thread/storm_thread",
+	function(s)
+		local w = s.makeWorld()
+		local V = w.Vector3
+		local tool = w.newTool(V.new(0, 5, -20))
+		expect(tool:IsA("Model") and tool:IsA("Tool"), "the fake Tool is a Model like in Roblox")
+		local anchor = w.Core.resolveAnchor(tool, false)
+		expect(anchor ~= nil, "a held Tool is a usable anchor")
+		expect(anchor ~= nil and (anchor.position - V.new(0, 5, -22)).Magnitude < 1e-4, "at the staff tip")
+		expect(
+			anchor ~= nil and anchor.current ~= nil and anchor.lost ~= nil,
+			"followed and with a lost check"
+		)
+		local target = w.newPart(V.new(10, 4, -30))
+		local heal = w.Spells.playSpell("light_thread", { from = tool, target = target })
+		expect(heal.isActive(), "light_thread plays from a staff")
+		local storm = w.Spells.playSpell("storm_thread", {
+			from = tool,
+			points = { V.new(10, 6, -35), V.new(-5, 4, -45) },
+			seed = 4,
+		})
+		expect(storm.isActive(), "storm_thread plays from a staff")
+		w.run(0.3)
+		w.Spells.stopAll()
+		w.run(6)
+		expectClean(w, "staff anchors")
+	end
+)
+
+add("spells: a staff lying in the workspace is not held (Workspace is a Model too)", function(s)
+	local w = s.makeWorld()
+	local V = w.Vector3
+	local tool = w.newDroppedTool(V.new(0, 5, -20))
+	expect(tool.Parent == w.workspace, "dropped directly into the workspace")
+	expect(w.Core.resolveAnchor(tool, false) == nil, "a dropped Tool is no anchor")
+	expect(w.Core.trackSource(tool) == nil, "a dropped Tool is no charge source")
+	local held = w.newTool(V.new(0, 5, -20))
+	local anchor = w.Core.resolveAnchor(held, false)
+	expect(anchor ~= nil and anchor.lost ~= nil and not anchor.lost(), "a held Tool is alive")
+	held.Parent = w.workspace
+	expect(anchor ~= nil and anchor.lost ~= nil and anchor.lost(), "dropping it ends the follow")
+end)
+
 add("spells: followed targets that are destroyed end the effect without errors", function(s)
 	local w = s.makeWorld()
 	local part = w.newPart(w.Vector3.new(0, 4, -30))

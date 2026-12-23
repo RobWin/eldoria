@@ -68,8 +68,10 @@ function SpellFxWorld.new(s: any): any
 	end
 	function methods.IsA(self: any, class: string): boolean
 		local own = data[self].props.ClassName
+		-- Like Roblox: Tool and Workspace inherit from Model.
 		return class == own
 			or class == "Instance"
+			or (class == "Model" and (own == "Tool" or own == "Workspace"))
 			or (class == "BasePart" and (own == "Part" or own == "MeshPart"))
 			or (class == "PVInstance" and (own == "Model" or own == "Part"))
 	end
@@ -443,6 +445,15 @@ function SpellFxWorld.new(s: any): any
 		handle.CFrame = roblox.CFrame.new(position)
 		handle.Size = roblox.Vector3.new(1, 1, 4)
 		handle.Parent = tool
+		return tool
+	end
+
+	-- A Tool lying directly in the workspace (dropped, not held by any character).
+	function world.newDroppedTool(position: any): any
+		local tool = world.newTool(position)
+		local holder = tool.Parent
+		tool.Parent = workspace
+		holder:Destroy()
 		return tool
 	end
 

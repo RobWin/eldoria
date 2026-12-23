@@ -157,9 +157,21 @@ function Core.tipPosition(tool: any): Vector3?
 end
 
 local function toolAlive(tool: Instance): boolean
-	return tool.Parent ~= nil
-		and tool:IsDescendantOf(Workspace)
-		and tool:FindFirstAncestorWhichIsA("Model") ~= nil
+	if tool.Parent == nil or not tool:IsDescendantOf(Workspace) then
+		return false
+	end
+	-- Workspace is a Model too: only a real character/model between the tool and Workspace counts as "held".
+	local parent = tool.Parent
+	for _ = 1, 64 do
+		if parent == nil or parent == Workspace then
+			return false
+		end
+		if parent:IsA("Model") then
+			return true
+		end
+		parent = parent.Parent
+	end
+	return false
 end
 
 -- Resolves a charge/projectile source to (position now, per-frame position, lost check). nil = unusable source.
@@ -215,17 +227,18 @@ function Core.resolveAnchor(value: any, ground: boolean): Anchor?
 		local drop: number? = nil
 		if value:IsA("BasePart") then
 			part = value
-		elseif value:IsA("Model") then
-			part = value.PrimaryPart
-			if ground and part ~= nil then
-				drop = soleOffset(value, part)
-			end
 		elseif value:IsA("Tool") then
+			-- Tool inherits from Model in Roblox and has no PrimaryPart: check it BEFORE the Model branch.
 			local start, current, lost = Core.trackSource(value)
 			if start == nil then
 				return nil
 			end
 			return { position = start, current = current, lost = lost }
+		elseif value:IsA("Model") then
+			part = value.PrimaryPart
+			if ground and part ~= nil then
+				drop = soleOffset(value, part)
+			end
 		end
 		if part == nil then
 			return nil
