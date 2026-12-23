@@ -52,11 +52,11 @@ Studio visual check (2026-12-23, throwaway `rojo build` place with baseplate, de
 - Morning, Sunset and Gloomy textures loaded and swapped; noon Clear is readable with each.
 - Morning at midnight: the day sky is darkened to a near-black starry sky, not visibly a day sky.
 - Rain with Gloomy: the sky is almost fully covered, so a swap at that moment would be hidden.
-- Gloomy shows thin dark seam lines where the cube faces meet (also in Rain); Morning and Sunset showed none in the view checked.
+- The first Gloomy sky (model 342698420) showed thin dark seam lines where the cube faces meet (also in Rain), so it was replaced by "Stormy Cloudy Sky" (model 18703352112, a single Sky object, no scripts). The replacement showed no seams at noon towards all four side corners, straight up and straight east; at midnight it darkens to a starry sky and in Rain it is covered. The bottom face is hidden by the ground and was not inspected. Midnight and Rain were checked in one direction each. Morning and Sunset showed no seams in the view checked.
 - Sunset has a painted sun near the horizon that does not match the real sun at noon.
 - The coloured band at the horizon also appears with Original, so it comes from the empty test place, not the skies.
 
-Not checked: Sunset and Gloomy at midnight, Morning and Sunset in Rain, the realm places' own lighting, the swap seen live, a late joiner, and Epoch (in no pool).
+Not checked: Sunset at midnight, Morning and Sunset in Rain, the realm places' own lighting, the swap seen live, a late joiner, and Epoch (in no pool).
 
 ## Known gaps
 
