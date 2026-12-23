@@ -23,6 +23,14 @@ local Remotes = ReplicatedStorage.Eldoria.Remotes
 local player = Players.LocalPlayer
 local hub = role == "hub"
 
+local Loc = require(ReplicatedStorage.Eldoria.Loc)
+local function t(key: string, args: any?): string
+	return Loc.format(key, args, player.LocaleId) or key
+end
+local function raceText(raceId: string, field: string, fallback: string): string
+	return Loc.format("race." .. raceId .. "." .. field, nil, player.LocaleId) or fallback
+end
+
 local BG = Color3.fromRGB(25, 22, 18)
 local PANEL = Color3.fromRGB(40, 35, 28)
 local ACCENT = Color3.fromRGB(200, 170, 90)
@@ -138,7 +146,7 @@ title.AnchorPoint = Vector2.new(0.5, 0)
 title.Position = UDim2.fromScale(0.5, 0)
 title.Size = UDim2.fromOffset(600, 50)
 title.BackgroundTransparency = 1
-title.Text = "Choose Your Path"
+title.Text = t("race.title")
 title.TextColor3 = ACCENT
 title.Font = Enum.Font.GothamBold
 title.TextSize = 36
@@ -149,7 +157,7 @@ subtitle.AnchorPoint = Vector2.new(0.5, 0)
 subtitle.Position = UDim2.new(0.5, 0, 0, 52)
 subtitle.Size = UDim2.fromOffset(600, 24)
 subtitle.BackgroundTransparency = 1
-subtitle.Text = "Who walks the realms of Eldoria?"
+subtitle.Text = t("race.subtitle")
 subtitle.TextColor3 = TEXT_DIM
 subtitle.Font = Enum.Font.Gotham
 subtitle.TextSize = 16
@@ -225,7 +233,7 @@ for i, raceId in ipairs(order) do
 	placeholder.Name = "Placeholder"
 	placeholder.Size = UDim2.fromScale(1, 1)
 	placeholder.BackgroundTransparency = 1
-	placeholder.Text = "Loading preview"
+	placeholder.Text = t("race.preview_loading")
 	placeholder.TextColor3 = TEXT_DIM
 	placeholder.Font = Enum.Font.Gotham
 	placeholder.TextSize = 14
@@ -259,7 +267,7 @@ for i, raceId in ipairs(order) do
 			placeholder:Destroy()
 		else
 			-- One task per card, so this warns once per race. The card stays selectable.
-			placeholder.Text = "Preview unavailable"
+			placeholder.Text = t("race.preview_unavailable")
 			warn("[RaceUI] preview unavailable for " .. raceId .. (if ok then "" else ": " .. tostring(rig)))
 		end
 	end)
@@ -268,7 +276,7 @@ for i, raceId in ipairs(order) do
 	nameLabel.Position = UDim2.fromOffset(10, 356)
 	nameLabel.Size = UDim2.new(1, -20, 0, 26)
 	nameLabel.BackgroundTransparency = 1
-	nameLabel.Text = race.Name
+	nameLabel.Text = raceText(raceId, "name", race.Name)
 	nameLabel.TextColor3 = TEXT
 	nameLabel.Font = Enum.Font.GothamBold
 	nameLabel.TextSize = 20
@@ -278,7 +286,7 @@ for i, raceId in ipairs(order) do
 	descLabel.Position = UDim2.fromOffset(12, 384)
 	descLabel.Size = UDim2.new(1, -24, 0, 40)
 	descLabel.BackgroundTransparency = 1
-	descLabel.Text = race.Description
+	descLabel.Text = raceText(raceId, "description", race.Description)
 	descLabel.TextColor3 = TEXT_DIM
 	descLabel.Font = Enum.Font.Gotham
 	descLabel.TextSize = 13
@@ -290,7 +298,7 @@ for i, raceId in ipairs(order) do
 	pickLabel.Position = UDim2.new(0.5, 0, 1, -10)
 	pickLabel.Size = UDim2.new(1, -20, 0, 20)
 	pickLabel.BackgroundTransparency = 1
-	pickLabel.Text = "Choose"
+	pickLabel.Text = t("race.choose")
 	pickLabel.TextColor3 = ACCENT
 	pickLabel.Font = Enum.Font.GothamBold
 	pickLabel.TextSize = 13
@@ -342,13 +350,13 @@ local function markCurrent()
 	local current = player:GetAttribute(LoadReadiness.RACE_ATTRIBUTE)
 	for raceId, card in cards do
 		local isCurrent = raceId == current
-		card.label.Text = if isCurrent then "Current" else "Choose"
+		card.label.Text = if isCurrent then t("race.current") else t("race.choose")
 		card.stroke.Thickness = if isCurrent then 5 else 2
 		card.stroke.Transparency = if isCurrent then 0 else 0.4
 	end
 	keep.Visible = hub and current ~= nil
 	if current ~= nil then
-		keep.Text = "Keep " .. RaceData.Get(current).Name
+		keep.Text = t("race.keep", { name = raceText(current, "name", RaceData.Get(current).Name) })
 	end
 end
 

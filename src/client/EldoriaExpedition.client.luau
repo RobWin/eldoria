@@ -25,6 +25,10 @@ end
 
 local ExpeditionNav = require(Eldoria:WaitForChild("ExpeditionNav"))
 local player = Players.LocalPlayer
+local Loc = require(Eldoria:WaitForChild("Loc"))
+local function t(key: string, args: any?): string
+	return Loc.format(key, args, player.LocaleId) or key
+end
 
 local function secondsLeft(deadline)
 	if type(deadline) ~= "number" then
@@ -197,7 +201,7 @@ local function buildMarker(point)
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)
 	text.BackgroundTransparency = 1
-	text.Text = "Extraction"
+	text.Text = t("hud.extraction")
 	text.TextColor3 = CYAN
 	text.TextStrokeTransparency = 0.4
 	text.Font = Enum.Font.GothamBold
@@ -278,14 +282,14 @@ local function render()
 	showMarker(point)
 	local first
 	if channelLeft ~= nil then
-		first = "Extracting: stay in the zone (" .. channelLeft .. "s)"
+		first = t("hud.extracting", { seconds = channelLeft })
 	else
 		first = if point
-			then arrow .. " Extraction point: " .. distance .. " studs"
-			else "Run active: reach the extraction zone"
+			then t("hud.extraction_point", { arrow = arrow, distance = distance })
+			else t("hud.reach_zone")
 	end
-	local second = if runLeft ~= nil then "Run time left " .. clockText(runLeft) else ""
-	label.Text = first .. "\n" .. second .. "  |  test stash, not saved"
+	local second = if runLeft ~= nil then t("hud.time_left", { time = clockText(runLeft) }) else ""
+	label.Text = first .. "\n" .. second .. "  |  " .. t("hud.test_stash")
 	gui.Enabled = true
 end
 

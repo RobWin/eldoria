@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local HealingUse = require(ReplicatedStorage.Eldoria.HealingUse)
+local Loc = require(ReplicatedStorage.Eldoria.Loc)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 local player = Players.LocalPlayer
@@ -86,8 +87,14 @@ local function pushNotification(message, colorName)
 	end)
 end
 
+local unknownKeys: { [string]: boolean } = {}
 Remotes.Notify.OnClientEvent:Connect(function(message, colorName)
-	pushNotification(message, colorName)
+	local shown, unknown = Loc.resolve(message, player.LocaleId)
+	if unknown and not unknownKeys[unknown] then
+		unknownKeys[unknown] = true
+		warn("[Loc] unknown message key: " .. unknown)
+	end
+	pushNotification(shown, colorName)
 end)
 
 -- ========================= PANEL HELPERS =========================

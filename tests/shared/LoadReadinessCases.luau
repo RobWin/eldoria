@@ -448,7 +448,7 @@ local cases: { Case } = {
 			check(has(client, "LoadReadiness.atGate("), "shared zone test")
 			check(has(client, 'CollectionService:GetTagged("RealmGate")'), "the gates define the zone")
 			check(has(client, 'CollectionService:AddTag(overlay, "EldoriaCursorPanel")'), "cursor freed")
-			check(has(client, '"Keep "'), "keep button")
+			check(has(client, 't("race.keep"'), "keep button")
 			check(not has(client, "FireServer(current"), "keeping sends nothing")
 			check(has(client, "player:GetAttributeChangedSignal(name):Connect(refresh)"), "reacts to changes")
 			check(
