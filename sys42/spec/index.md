@@ -300,3 +300,4 @@
 - [[BB-068-client-weather-and-mood-applier]]
 - [[BB-069-mouse-aim-movement-and-cursor-panels]]
 - [[BB-073-client-fx-kit-fire-water-lava-underwater]]
+- [[BB-075-camp-definitions]]
