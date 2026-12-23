@@ -287,7 +287,11 @@ local function newPanel(s: any, pause: string?, missing: boolean?): any
 			FindFirstChild = function(): any
 				return nil
 			end,
-			WaitForChild = function(): any
+			-- Only the condition client is awaited (and may pause); the optional sibling panels are absent here.
+			WaitForChild = function(_: any, name: string): any
+				if name ~= "WeaponConditionClient" then
+					return nil
+				end
 				if pause == "wait" then
 					coroutine.yield()
 				end
