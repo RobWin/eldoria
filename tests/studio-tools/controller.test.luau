@@ -166,4 +166,35 @@ check(
 	samplers == 2 and applied[#applied].plan.ground == 77
 )
 
+-- busy guard, services.sampleHeight during apply, record.notes in the status
+local seenInApply, busyInApply, secondOk, removeBlocked = nil, nil, nil, nil
+local c3
+local def3 = fake("busy", "none")
+def3.apply = function(plan: any, services: any)
+	seenInApply = services.sampleHeight and services.sampleHeight(0, 0)
+	busyInApply = c3.busy
+	secondOk = c3:generate()
+	removeBlocked = not c3:removeLast()
+	return { summary = "fertig", notes = { "a", "b" } }
+end
+local services3 = Support.services(Support.fakeTerrain(), function()
+	return 5
+end)
+c3 = S.Controller.new({ def3 }, services3)
+local okBusy = c3:generate()
+check("generate works", okBusy)
+check("sampleHeight is available to apply during a run", seenInApply == 5)
+check("controller is busy during apply", busyInApply == true)
+check("a second generate during a run is refused", secondOk == false)
+check("remove during a run is refused", removeBlocked == true)
+check(
+	"busy is cleared afterwards and sampleHeight restored",
+	c3.busy == false and services3.sampleHeight ~= nil
+)
+check(
+	"notes appear under the summary",
+	string.find(c3.status, "- a", 1, true) ~= nil and string.find(c3.status, "- b", 1, true) ~= nil
+)
+check("only one entry on the stack", #c3.stack == 1)
+
 finish()

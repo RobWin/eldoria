@@ -15,6 +15,7 @@ export type Entry = { id: string, title: string, record: any, summary: string }
 
 function Controller.new(modules: { Registry.Module }, services: any)
 	local self = setmetatable({
+		busy = false,
 		modules = modules,
 		byId = {} :: { [string]: Registry.Module },
 		services = services,
@@ -95,6 +96,9 @@ function Controller.clearInput(self: any)
 end
 
 function Controller.canGenerate(self: any): (boolean, string)
+	if self.busy then
+		return false, "Läuft noch: bitte warten"
+	end
 	if self.current == nil then
 		return false, "Kein Modul geladen"
 	end
@@ -128,10 +132,17 @@ function Controller.generate(self: any): (boolean, string)
 	local services = self.services
 	-- a fresh ground sampler per run: its cache must not outlive the terrain it read
 	local sample = if services.newSampler then services.newSampler() else services.sampleHeight
+	-- apply() and remove() yield (terrain chunks, asset loading): a second click must not start another run meanwhile
+	self.busy = true
+	local before = services.sampleHeight
+	services.sampleHeight = sample -- apply() may sample the ground too (door steps etc.)
+	changed(self)
 	local ok, result = step(self, def.title, function()
 		local plan = def.plan(params, input, sample)
 		return def.apply(plan, services)
 	end)
+	services.sampleHeight = before
+	self.busy = false
 	if not ok then
 		local msg = def.title .. ": " .. tostring(result)
 		setStatus(self, msg)
@@ -140,6 +151,20 @@ function Controller.generate(self: any): (boolean, string)
 	local summary = if type(result) == "table" and type(result.summary) == "string"
 		then result.summary
 		else "erzeugt"
+	-- optional record.notes (list of strings, e.g. placeholder reasons) are shown under the summary
+	if type(result) == "table" and type(result.notes) == "table" then
+		local lines = {}
+		for i, note in result.notes do
+			if i > 6 then
+				table.insert(lines, ("… und %d weitere Hinweise"):format(#result.notes - 6))
+				break
+			end
+			table.insert(lines, "- " .. tostring(note))
+		end
+		if #lines > 0 then
+			summary ..= "\n" .. table.concat(lines, "\n")
+		end
+	end
 	table.insert(self.stack, { id = def.id, title = def.title, record = result, summary = summary })
 	local msg = def.title .. ": " .. summary
 	setStatus(self, msg)
@@ -147,7 +172,7 @@ function Controller.generate(self: any): (boolean, string)
 end
 
 function Controller.canRemove(self: any): boolean
-	return #self.stack > 0
+	return #self.stack > 0 and not self.busy
 end
 
 -- Removes the most recently generated thing (any module), without touching terrain that existed before.
@@ -157,10 +182,17 @@ function Controller.removeLast(self: any): (boolean, string)
 		setStatus(self, "Nichts zu entfernen")
 		return false, "Nichts zu entfernen"
 	end
+	if self.busy then
+		setStatus(self, "Läuft noch: bitte warten")
+		return false, "Läuft noch: bitte warten"
+	end
 	local def = self.byId[entry.id]
+	self.busy = true
+	changed(self)
 	local ok, result = step(self, entry.title .. " entfernen", function()
 		return def.remove(entry.record, self.services)
 	end)
+	self.busy = false
 	if not ok then
 		local msg = entry.title .. " entfernen fehlgeschlagen: " .. tostring(result)
 		setStatus(self, msg)

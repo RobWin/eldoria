@@ -31,6 +31,8 @@ end
 local services = {
 	Terrain = terrain,
 	Workspace = Workspace,
+	ServerStorage = game:GetService("ServerStorage"),
+	AssetService = game:GetService("AssetService"),
 	makeRegion = function(x0, y0, z0, x1, y1, z1)
 		return Region3.new(Vector3.new(x0, y0, z0), Vector3.new(x1, y1, z1))
 	end,
@@ -357,7 +359,7 @@ local function render()
 	if text == "" and not can then
 		text = why
 	end
-	label(text, "StatusLabel", 54)
+	label(text, "StatusLabel", 110)
 end
 
 controller:onChange(function()

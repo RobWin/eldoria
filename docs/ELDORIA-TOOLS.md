@@ -73,6 +73,17 @@ Regeln für Terrain-Module: schreiben nur über `TerrainIO.paint` (sichert jedes
 `TerrainIO.restore`; Voxel nur auf dem 4-Studs-Raster; Instanzen unter `Workspace.EldoriaTools/<id>` anlegen und im
 `record` merken, damit `remove` sie wieder löscht.
 
+## Was die Hülle den Modulen bietet (Stand 2026-12-23)
+
+- `services.ServerStorage`, `services.AssetService` (Module dürfen auch `game:GetService` nutzen).
+- `services.sampleHeight(x, z)` gilt während `apply` (derselbe Voxel-Sampler wie bei `plan`), `newSampler()` liefert pro Lauf einen frischen.
+- **Doppelklick-Schutz:** Während `generate`/`remove` läuft (beide warten auf Terrain und Assets), sind Erzeugen und Entfernen gesperrt (`controller.busy`).
+- `record.notes` (Liste von Texten, z. B. Gründe für Platzhalter) erscheint unter der Zusammenfassung.
+- Module ohne eigenes Undo (z. B. mapedge) zeichnen die Hülle trotzdem in einem Undo-Schritt auf; Strg+Z und „Entfernen“ nicht mischen, zuerst Entfernen.
+- Entfernen läuft immer vom Neuesten zum Ältesten.
+
+Offen / nicht geprüft: Ob `require("./river")` in `lake`/`valley` auch innerhalb des geladenen Plugins funktioniert (nur zwischen Geschwister-ModuleScripts im Platz und in Lune geprüft), und ob `TerrainIO.restore` Wasser (LiquidOccupancy) unter einem darüber gebauten Berg erhält: `paint`/`restore` schreiben nur Feststoff-Kanäle; ein Studio-Test dazu fehlt noch.
+
 ## Berg-Modul
 
 Parameter: Höhe (Gipfel in Studs, wird auf die Zielhöhe kalibriert), Breite (Rand, auf Vielfache von 8 gerundet),
