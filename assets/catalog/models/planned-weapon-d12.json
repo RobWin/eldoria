@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-d12",
+  "summary": "Forge hammer: smith's hammer, short haft",
+  "category": "weapon",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "hammer",
+    "dwarf"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "D12"
+  }
+}

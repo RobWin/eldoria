@@ -1,0 +1,14 @@
+{
+  "id": "env-ashlands-dead-tree-b",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "98206554930051",
+      "state": "current"
+    }
+  ]
+}

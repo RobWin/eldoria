@@ -81,6 +81,24 @@ function Combat.setWeaponResolver(fn: ((player: any, tool: any, def: any, itemId
 	weaponResolver = fn
 end
 
+-- Optional attack gate (Eldoria: roll recovery, shield block). fn(player, action) must answer exactly true; an error
+-- refuses. A refused attack changes nothing (no cooldown starts), except that a refused bow release ends its
+-- draw. Asked for a "swing", a bow "draw" and a bow "release". nil = no gate.
+local attackGate: ((player: any, action: string) -> any)? = nil
+
+function Combat.setAttackGate(fn: ((player: any, action: string) -> any)?)
+	assert(fn == nil or type(fn) == "function", "Combat.setAttackGate expects a function or nil")
+	attackGate = fn
+end
+
+local function gateAllows(player: Player, action: string): boolean
+	if attackGate == nil then
+		return true
+	end
+	local ok, allowed = pcall(attackGate, player, action)
+	return ok and allowed == true
+end
+
 local function resolveMeleeDamage(player: Player, tool: any, def: any, itemId: string): number
 	local base = tonumber(def.weaponDamage) or 10
 	if weaponResolver == nil then
@@ -193,9 +211,11 @@ local function applyDamage(
 	if Mobs.isMob(model) then
 		Mobs.damage(model, damage, attacker)
 	else
-		-- Incoming-damage hook (armor) applies only to a player victim, once.
+		-- Incoming-damage hook (i-frames, shield block, armor) applies only to a player victim, once.
 		local victim = Players:GetPlayerFromCharacter(model)
-		dealt = if victim then IncomingDamage.apply(victim, damage, source) else damage
+		local attackerRoot = playerRoot(attacker)
+		local from = attackerRoot and attackerRoot.Position
+		dealt = if victim then IncomingDamage.apply(victim, damage, source, from) else damage
 		hum:TakeDamage(dealt)
 	end
 	fireHit(attacker, model, weapon, source, dealt, hum, damage)
@@ -249,7 +269,7 @@ local function findMeleeTarget(attacker: Player, range: number): (Humanoid?, Mod
 end
 
 local function onMeleeSwing(player: Player)
-	if not isAlive(player) then
+	if not isAlive(player) or not gateAllows(player, "swing") then
 		return
 	end
 	local def, itemId, tool = equippedWeapon(player, "melee")
@@ -378,6 +398,11 @@ local function clearDraw(player: Player, reason: string, released: boolean?)
 	end
 end
 
+-- Ends an open draw from outside (the Port: an accepted dodge). Costs nothing; no draw = no effect.
+function Combat.cancelDraw(player: Player, reason: string)
+	clearDraw(player, reason)
+end
+
 local function ownsBow(player: Player, tool: any, itemId: string): boolean
 	-- No tool.Name fallback here: the server-set _ItemId must name the item the ledger is asked for.
 	if tool:GetAttribute("_ItemId") ~= itemId then
@@ -475,6 +500,10 @@ local function onBowDraw(player: Player)
 		rejectBow(player, "dead")
 		return
 	end
+	if not gateAllows(player, "draw") then
+		rejectBow(player, "attack_locked")
+		return
+	end
 	local def, itemId, tool = equippedWeapon(player, "bow")
 	if not def then
 		rejectBow(player, "no_bow")
@@ -499,6 +528,10 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 
 	if not isAlive(player) then
 		refuse("dead")
+		return
+	end
+	if not gateAllows(player, "release") then
+		refuse("attack_locked")
 		return
 	end
 	if typeof(targetPoint) ~= "Vector3" or not isSanePoint(targetPoint) then

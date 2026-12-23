@@ -27,7 +27,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "BowConfig: frozen, and only the port reads it",
+		name = "BowConfig: frozen, and only the port and the test kit rules read it",
 		run = function(s)
 			expect(table.isfrozen(s.config), "the switch cannot be changed at runtime")
 			local readers = {}
@@ -41,11 +41,14 @@ local cases: { Case } = {
 					table.insert(readers, normal)
 				end
 			end
-			expect(#readers == 1, "one reader, got " .. table.concat(readers, ", "))
+			table.sort(readers)
+			local list = table.concat(readers, ", ")
+			expect(#readers == 2, "two readers, got " .. list)
 			expect(
-				string.find(readers[1], "src/server/EldoriaSurvivorCorePort.luau", 1, true) ~= nil,
-				"the reader is the server port"
+				string.find(list, "src/server/EldoriaSurvivorCorePort.luau", 1, true) ~= nil,
+				"server port"
 			)
+			expect(string.find(list, "src/shared/Eldoria/BowTestKit.luau", 1, true) ~= nil, "test kit rules")
 		end,
 	},
 }

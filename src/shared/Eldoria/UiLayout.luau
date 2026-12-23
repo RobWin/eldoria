@@ -110,6 +110,9 @@ UiLayout.NEEDS_BAR_HEIGHT = 16
 UiLayout.NEEDS_GAP = 4
 UiLayout.STAMINA_GAP = 4 -- between the Hunger/Thirst block and the stamina bar
 UiLayout.STAMINA_BAR_HEIGHT = 12
+UiLayout.ICON_COL = 24 -- icon column left of every vitals bar (heart, foot, ...)
+UiLayout.HEALTH_BAR_HEIGHT = 16
+UiLayout.HEALTH_GAP = 6 -- between the stamina bar and the health bar above it
 
 export type Block = { left: number, right: number, bottom: number, top: number }
 
@@ -137,6 +140,7 @@ function UiLayout.hud(
 	needsBottom: number,
 	needsHeight: number,
 	staminaBottom: number,
+	healthBottom: number,
 	blocks: { [string]: Block },
 }
 	local n = math.max(1, math.floor(if finite(count) then count else 1))
@@ -147,6 +151,8 @@ function UiLayout.hud(
 	-- Hunger/Thirst block: absent (height 0, stamina sits at NEEDS_BOTTOM) unless survival is on.
 	local needsHeight = if survival then 2 * UiLayout.NEEDS_BAR_HEIGHT + UiLayout.NEEDS_GAP else 0
 	local staminaBottom = UiLayout.NEEDS_BOTTOM + (if survival then needsHeight + UiLayout.STAMINA_GAP else 0)
+	local healthBottom = staminaBottom + UiLayout.STAMINA_BAR_HEIGHT + UiLayout.HEALTH_GAP
+	local vitalsRight = UiLayout.HUD_LEFT + UiLayout.ICON_COL + UiLayout.NEEDS_BAR_WIDTH
 	local centre = w / 2
 	local blocks: { [string]: Block } = {
 		buttons = {
@@ -157,15 +163,21 @@ function UiLayout.hud(
 		},
 		needs = {
 			left = UiLayout.HUD_LEFT,
-			right = UiLayout.HUD_LEFT + UiLayout.NEEDS_BAR_WIDTH,
+			right = vitalsRight,
 			bottom = UiLayout.NEEDS_BOTTOM,
 			top = UiLayout.NEEDS_BOTTOM + needsHeight,
 		},
 		stamina = {
 			left = UiLayout.HUD_LEFT,
-			right = UiLayout.HUD_LEFT + UiLayout.NEEDS_BAR_WIDTH,
+			right = vitalsRight,
 			bottom = staminaBottom,
 			top = staminaBottom + UiLayout.STAMINA_BAR_HEIGHT,
+		},
+		health = {
+			left = UiLayout.HUD_LEFT,
+			right = vitalsRight,
+			bottom = healthBottom,
+			top = healthBottom + UiLayout.HEALTH_BAR_HEIGHT,
 		},
 		hotbar = {
 			left = centre - hotbarW / 2,
@@ -188,6 +200,7 @@ function UiLayout.hud(
 		needsBottom = UiLayout.NEEDS_BOTTOM,
 		needsHeight = needsHeight,
 		staminaBottom = staminaBottom,
+		healthBottom = healthBottom,
 		blocks = blocks,
 	}
 end
@@ -846,6 +859,8 @@ end
 
 -- ----- loot window (G4b): pure view model; the panel only draws it and sends what it returns -----
 
+-- Bandages up to this count belong to the starter kit (HealingUse.RATION_COUNT; this module requires nothing).
+local LOOT_RATION_ITEM, LOOT_RATION_COUNT = "Bandage", 3
 local LOOT_STARTER_TOOLS: { [string]: boolean } = { OldSword = true, StoneAxe = true, StonePickaxe = true }
 
 local LOOT_REJECT_TEXT: { [string]: string } = {
@@ -1059,17 +1074,24 @@ function UiLayout.lootPanelX(viewW: any, panelW: any, gridRight: any, gridVisibl
 	return math.max(x, 0)
 end
 
--- Only a hint: the server decides. True when the own inventory holds nothing but starter tools.
+-- Only a hint: the server decides. True when the own inventory holds nothing but starter tools
+-- and at most the bandage ration.
 function UiLayout.lootTakeAllHint(stacks: any): boolean
 	if type(stacks) ~= "table" then
 		return false
 	end
+	local bandages = 0
 	for _, s in ipairs(stacks) do
-		if type(s) ~= "table" or not LOOT_STARTER_TOOLS[s.itemId] then
+		if type(s) ~= "table" then
+			return false
+		end
+		if s.itemId == LOOT_RATION_ITEM and isNum(s.quantity) then
+			bandages += s.quantity
+		elseif not LOOT_STARTER_TOOLS[s.itemId] then
 			return false
 		end
 	end
-	return true
+	return bandages <= LOOT_RATION_COUNT
 end
 
 function UiLayout.lootTakeAllCmd(model: LootModel): any?

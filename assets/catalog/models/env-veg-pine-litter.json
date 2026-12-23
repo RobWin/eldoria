@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-pine-litter",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "107653080484297",
+      "state": "current"
+    }
+  ]
+}

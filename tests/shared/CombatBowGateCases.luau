@@ -119,6 +119,50 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Combat attack gate: only exactly true lets a swing or shot through; a refusal starts no cooldown",
+		run = function(s)
+			local V3 = s.Vector3
+			local rec = s.newCombat({
+				TestSword = { id = "TestSword", weaponKind = "melee", weaponCooldown = 5 },
+				[BOW] = defs()[BOW],
+			})
+			rec.module.start({ bow = true })
+			local player, hold = newPlayer(s)
+			hold("TestSword")
+			for _, answer in ipairs({ false, "yes", 1 } :: { any }) do
+				rec.module.setAttackGate(function(): any
+					return answer
+				end)
+				fire(rec, "CombatSwing", player)
+			end
+			rec.module.setAttackGate(function(): any
+				return nil
+			end)
+			fire(rec, "CombatSwing", player)
+			rec.module.setAttackGate(function(): any
+				error("gate bug")
+			end)
+			fire(rec, "CombatSwing", player)
+			expect(resultsFrom(rec, "melee") == 0, "refused swings answer nothing")
+			hold(BOW)
+			fire(rec, "BowDraw", player)
+			rec.now += 1
+			fire(rec, "BowRelease", player, V3.new(0, 3, -20))
+			expect(bowFired(rec) == 0 and #rec.removed == 0, "refused shot spends no arrow")
+			hold("TestSword")
+			rec.module.setAttackGate(function(asked: any): any
+				return asked == player
+			end)
+			fire(rec, "CombatSwing", player)
+			expect(resultsFrom(rec, "melee") == 1, "allowed at once: no cooldown was started")
+			rec.now += 10
+			rec.module.setAttackGate(nil)
+			fire(rec, "CombatSwing", player)
+			expect(resultsFrom(rec, "melee") == 2, "no gate: allowed")
+			expect(not pcall(rec.module.setAttackGate, true), "only a function or nil")
+		end,
+	},
+	{
 		name = "Combat bow gate: non-boolean truthy bow options stay closed",
 		run = function(s)
 			for _, value in ipairs({ "true", 1, "yes" } :: { any }) do
@@ -265,9 +309,24 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Combat bow gate: bow and arrow are unreachable (no starter, loot, pickup or shop source)",
+		-- Shield block and bow share the right mouse button: two-handed (no offhand shield) keeps them apart.
+		name = "Combat bow gate: every ranged item is two-handed, so no shield is worn with it",
+		run = function(s)
+			local ranged = 0
+			for id, item in pairs(s.items) do
+				if s.ranged.isRanged(item.weaponType) then
+					ranged += 1
+					expect(item.twoHanded == true, id .. " is ranged and must be twoHanded")
+				end
+			end
+			expect(ranged >= 2, "Shortbow and HuntingCrossbow are checked")
+		end,
+	},
+	{
+		name = "Combat bow gate: bows and ammo have no source but the Studio test kit (no starter, loot, pickup or shop)",
 		run = function(s)
 			local scanned = 0
+			local ids = { "Shortbow", "HuntingCrossbow", "Arrow", "WarArrow", "FireArrow", "CrossbowBolt" }
 			-- Server and shared code only: the client cannot grant, and its UI parts use the word "Arrow".
 			local paths: { string } = {}
 			for _, root in ipairs({ "src/server", "src/server_storage", "src/shared/Eldoria" }) do
@@ -281,10 +340,12 @@ local cases: { Case } = {
 					string.find(normal, "%.luau$")
 					and not string.find(normal, "Eldoria/ItemData.luau", 1, true)
 					and not string.find(normal, "Eldoria/ItemIcons.luau", 1, true)
+					-- The Studio-only kit list; its guard and its only reader are pinned in BowTestKitCases.
+					and not string.find(normal, "Eldoria/BowTestKit.luau", 1, true)
 				then
 					scanned += 1
 					local source = s.read(path)
-					for _, id in ipairs({ "Shortbow", "Arrow" }) do
+					for _, id in ipairs(ids) do
 						expect(
 							string.find(source, "%f[%w_]" .. id .. "%f[^%w_]") == nil,
 							normal .. " names " .. id
@@ -294,8 +355,23 @@ local cases: { Case } = {
 			end
 			expect(scanned > 50, "the scan covers the source tree, got " .. scanned)
 			for _, id in ipairs(s.adapter.STARTER_TOOLS) do
-				expect(id ~= "Shortbow" and id ~= "Arrow", "not a starter tool")
+				expect(table.find(ids, id) == nil, "not a starter tool")
 			end
+		end,
+	},
+	{
+		name = "Combat bow gate: the ItemData HuntingCrossbow fires as a bow and spends one CrossbowBolt",
+		run = function(s)
+			local rec = s.newCombat(registryDefs(s))
+			rec.module.start({ bow = true })
+			local player, hold = newPlayer(s)
+			hold("HuntingCrossbow")
+			fire(rec, "BowDraw", player)
+			rec.now += 2
+			fire(rec, "BowRelease", player, s.Vector3.new(0, 3, -30), 1)
+			expect(#rec.removed == 1, "one spend")
+			expect(rec.removed[1].itemId == "CrossbowBolt" and rec.removed[1].qty == 1, "one bolt")
+			expect(bowFired(rec) == 1, "one bow result")
 		end,
 	},
 	{

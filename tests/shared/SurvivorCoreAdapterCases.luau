@@ -141,7 +141,7 @@ end
 
 local cases: { Case } = {
 	{
-		name = "SC adapter turns the six ItemData recipes into strict hand-station recipe defs",
+		name = "SC adapter turns the eight ItemData recipes into strict hand-station recipe defs",
 		run = function(ctx)
 			local A = ctx.adapter
 			local snapshot = {}
@@ -151,7 +151,7 @@ local cases: { Case } = {
 			end
 			local defs, rejected = A.toRecipeDefs(ctx.recipes, ctx.items)
 			assert(#rejected == 0, "an ItemData recipe was rejected")
-			assert(#defs == 6, "expected six recipe defs, got " .. #defs)
+			assert(#defs == 8, "expected eight recipe defs, got " .. #defs)
 			local itemDefs = A.toItemDefs(ctx.items)
 			local known: { [string]: boolean } = {}
 			for _, d in ipairs(itemDefs) do
@@ -434,7 +434,7 @@ local cases: { Case } = {
 	},
 	-- ===== Layer 2: combat mapping (pure) =====
 	{
-		name = "SC weapon mapping makes every non-bow ItemData Tool a melee weapon and nothing else",
+		name = "SC weapon mapping makes every non-ranged ItemData Tool a melee weapon and nothing else",
 		run = function(ctx)
 			local A = ctx.adapter
 			assert((A :: any).combatEnabled == nil, "flag helper combatEnabled must be gone")
@@ -442,7 +442,7 @@ local cases: { Case } = {
 			local tools = 0
 			for _, def in ipairs(defs) do
 				local source = ctx.items[def.id]
-				if source.weaponType == "bow" then
+				if source.weaponType == "bow" or source.weaponType == "crossbow" then
 					assert(def.weaponKind == "bow" and def.weaponRange == nil, def.id .. " is not a bow")
 				elseif source.Type == "Tool" then
 					tools += 1
@@ -490,6 +490,47 @@ local cases: { Case } = {
 			for _, prefix in ipairs({ "gathers_", "uses_", "crafts_" }) do
 				assert(vocab[prefix .. "Arrow"] == nil and vocab[prefix .. "Shortbow"] == nil, prefix)
 			end
+		end,
+	},
+	{
+		name = "SC crossbow mapping: real HuntingCrossbow and the new ammo register, vendor kind stays bow",
+		run = function(ctx)
+			local A = ctx.adapter
+			local defs = A.toItemDefs(ctx.items)
+			local crossbow, bow = findDef(defs, "HuntingCrossbow"), findDef(defs, "Shortbow")
+			assert(crossbow.weaponKind == "bow" and crossbow.weaponRange == nil, "vendor kind is bow")
+			assert(crossbow.weaponType == nil, "no vendor weaponType field")
+			assert(crossbow.weaponDamage == 18 and crossbow.weaponDrawTime == 2, "damage and draw time")
+			assert(crossbow.weaponAmmo == "CrossbowBolt" and bow.weaponAmmo == "Arrow", "own ammo ids")
+			for _, id in ipairs({ "WarArrow", "FireArrow", "CrossbowBolt" }) do
+				local ammo = findDef(defs, id)
+				assert(ammo.ammoDamage > 0 and ammo.ammoDrop > 0, id .. " modifiers")
+				assert(ammo.weaponKind == nil and ammo.eldoriaType == "Ammo", id .. " is no weapon")
+			end
+		end,
+	},
+	{
+		name = "SC crossbow mapping uses the strict bow validation: missing, unknown or non-ammo weaponAmmo rejected",
+		run = function(ctx)
+			local A = ctx.adapter
+			local function crossbowItems(): any
+				local items = bowItems()
+				items.Bow.weaponType = "crossbow"
+				return items
+			end
+			local defs, rejected = A.toItemDefs(crossbowItems())
+			assert(#rejected == 0 and findDef(defs, "Bow").weaponKind == "bow", "valid crossbow accepted")
+			local missing = crossbowItems()
+			missing.Bow.weaponAmmo = nil
+			expectRejected(A, missing, { Bow = "invalid-bow-ammo" }, "missing ammo")
+			for _, bad in ipairs({ "Ghost", "Wood", "Bow" }) do
+				local items = crossbowItems()
+				items.Bow.weaponAmmo = bad
+				expectRejected(A, items, { Bow = "unusable-bow-ammo" }, "weaponAmmo = " .. bad)
+			end
+			local slow = crossbowItems()
+			slow.Bow.weaponDrawTime = nil
+			expectRejected(A, slow, { Bow = "invalid-bow-draw-time" }, "missing draw time")
 		end,
 	},
 	{

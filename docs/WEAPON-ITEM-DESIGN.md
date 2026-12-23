@@ -1,6 +1,6 @@
 # Weapon and item design: stats, rarity, condition, tooltips, visual states
 
-Status: **Design proposal; slice 1 (data part only) is implemented, see docs/WEAPON-ITEMS.md. Nothing tested in Studio; all numbers are placeholders until playtests.** **Slice 2a-lite (session-only instances, before the carrier 2a) is implemented** with deviations from 4.2 and 4.4, noted there. Deviation from 9.1: chests and four enemy types now drop plain definition weapons (counts only; the instance record is derived later on the server) because 4.4 item 6 allows plain definitions; per-weapon reach, cooldown, minRange, guard and bonusArmor are stored as data only and NOT applied (slice 1b/1c).
+Status: **Design proposal; slice 1 (data part only) is implemented, see docs/WEAPON-ITEMS.md. Nothing tested in Studio; all numbers are placeholders until playtests.** **Slice 2a-lite (session-only instances, before the carrier 2a) is implemented** with deviations from 4.2 and 4.4, noted there; records are now kept and carried between places, and melee hits wear them (no repair). Deviation from 9.1: chests and four enemy types now drop plain definition weapons (counts only; the instance record is derived later on the server) because 4.4 item 6 allows plain definitions; per-weapon reach, cooldown, minRange, guard and bonusArmor are stored as data only and NOT applied (slice 1b/1c).
 Date of the fact base: 2026-12-22. Design document only: no code, tests or assets were changed.
 
 ## 0. Status and how to read
@@ -51,8 +51,8 @@ Nothing here is implemented or tested unless a `[V]` line says so, and even then
 
 | Fact | Evidence |
 | --- | --- |
-| Schema comment: Type is Material, Tool, Consumable, Armor or Ammo; Tool field `weaponType` is "sword" or "axe" (only picks the client melee animation) or "bow" (registers `weaponKind = "bow"`, data only, unreachable, placeholder values: docs/RANGED-ANIMATION.md slice 2); `twoHanded` blocks the offhand. | [V src/shared/Eldoria/ItemData.luau:8-15] |
-| Tools: OldSword (Damage 10), WoodenSword (12), StoneAxe (8, axe), StonePickaxe (7), IronSword (22), ElderStaff (26, twoHanded), Shortbow (10, bow, twoHanded, 2x4 placeholder footprint, unreachable). Seven tool definitions in total. | [V src/shared/Eldoria/ItemData.luau:133,166,175,187], [V sys42 BB-018:24 "7 tools"] |
+| Schema comment: Type is Material, Tool, Consumable, Armor or Ammo; Tool field `weaponType` is "sword" or "axe" (only picks the client melee animation) or the ranged "bow" / "crossbow" (both register `weaponKind = "bow"`; placeholder values, granted only by the Studio test kit: docs/RANGED-ANIMATION.md section 9, slice 3b); `twoHanded` blocks the offhand. | [V src/shared/Eldoria/ItemData.luau:8-15] |
+| Tools: OldSword (Damage 10), WoodenSword (12), StoneAxe (8, axe), StonePickaxe (7), IronSword (22), ElderStaff (26, twoHanded), Shortbow (10, bow, twoHanded, 2x4 placeholder footprint), HuntingCrossbow (18, crossbow, twoHanded, 3x2 placeholder footprint); both only through the Studio test kit. Eight hand-made tool definitions in total. Ammunition (placeholders, stack 99): Arrow, WarArrow, FireArrow, CrossbowBolt; no bow fires WarArrow or FireArrow yet. | [V src/shared/Eldoria/ItemData.luau:133,166,175,187], [V sys42 BB-018:24 "8 hand-made"] |
 | Armor includes WoodenShield (offhand, armor 8). | [V src/shared/Eldoria/ItemData.luau:291-298] |
 | `rarity` is a label only; only "Uncommon" and "Rare" are assigned to some definitions; default is "Common", `tradeable` true, `maxStack` 20, tools stack 1. | [V src/shared/Eldoria/ItemData.luau:50,57,64,113,120,162,171,183,191,233,274,283,314-322] |
 | No durability, condition or instance fields exist on definitions. | [V src/shared/Eldoria/ItemData.luau:312-323 defaults; no such field] |
@@ -79,7 +79,7 @@ Nothing here is implemented or tested unless a `[V]` line says so, and even then
 - [V src/shared/SurvivorCore/systems/Combat.luau:134-149] `applyDamage`: mobs via `Mobs.damage`; a player victim gets `IncomingDamage.apply(victim, damage, source)` (`:148`).
 - [V src/server/EldoriaServer.server.luau:349-353] `makeToolInstance` sets attributes `ItemId`, `_ItemId`, `Damage`, `HarvestBonus`. [V grep src] No code reads the `Damage` attribute.
 - [V src/server/EldoriaServer.server.luau:1818-1820] weapon use is gated by `SurvivorCorePort.weaponAllowed` ([V src/server/EldoriaSurvivorCorePort.luau:1564]).
-- No block, parry or guard mechanic exists. [V grep src] None found; the doc claims only a negative result of a text search.
+- Outdated since the shield block (docs/GAME-DESIGN.md, Combat): a frontal shield block exists; parry and weapon guards do not. Original finding: No block, parry or guard mechanic exists. [V grep src] None found; the doc claims only a negative result of a text search.
 - [V docs/MELEE-ANIMATION.md:326-327] "Keep `hitDelay` at or below about 0.15 s"; the `Hit` marker equals `hitDelay` (enforced by `MeleePoseData.validate`). [V docs/MELEE-ANIMATION.md:332-334] The server drops swings closer than 0.6 s; the client send gate is `sendAt >= lastSendAt + 0.6 + 0.05`. [V docs/COMBAT-FEEDBACK.md:43,59] damage is sent `hitDelay` seconds after the swing starts.
 
 ### 3.4 Inventory and instances
@@ -134,7 +134,7 @@ Validation at load through `DefinitionRegistry` (field specs, cross-registry ref
 
 ### 4.2 Layer 2: Owned instance (server-only)
 
-Implemented so far (slice 2a-lite, session only): `src/server/WeaponInstances.luau` holds `uid`, `itemId`, `rarity`, `damageRoll`, `condition`, `rev`, `schemaVersion`. The record is **derived** from (server salt, UserId, itemId, k) instead of using a stored counter for the `uid`; the uid contains UserId, itemId and k, never the salt. It is therefore not durable and does not follow a physical unit. `damageRoll` uses the interim range 0.85 to 1.15 of the definition damage, not `damageMin..damageMax`. Details: docs/WEAPON-ITEMS.md.
+Implemented so far (session only): `src/server/WeaponInstances.luau` holds `uid`, `itemId`, `rarity`, `damageRoll`, `condition`, `rev`, `schemaVersion`. A record is rolled once (random server salt, running number per player) and then kept through drop, stash and place changes; melee hits wear it. It is not durable. `damageRoll` uses the interim range 0.85 to 1.15 of the definition damage, not `damageMin..damageMax`. Details: docs/WEAPON-ITEMS.md.
 
 | Field | Notes |
 | --- | --- |
@@ -227,7 +227,7 @@ Owner decision new 2: every weapon has attack AND defence value.
 | Armor on armour pieces | yes, scalar per item | [V ItemData.luau:224-298] |
 | Armor mitigation formula | yes | [V EquipmentCore.luau:442-456] |
 | Shield as armor item | WoodenShield armor 8 | [V ItemData.luau:291-298] |
-| Block, parry, guard | **no** | [V grep src] |
+| Block, parry, guard | shield block only (`canBlock`, BlockRules); no parry, no weapon guard | docs/GAME-DESIGN.md, Combat |
 | Defence stat gameplay use | none beyond armor total | [V docs/UI-DESIGN.md:23-25] |
 
 ### 6.2 New values

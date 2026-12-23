@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-h04",
+  "summary": "Rapier: thin long blade, swept hilt",
+  "category": "weapon",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "sword",
+    "human"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "H04"
+  }
+}

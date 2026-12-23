@@ -1,7 +1,8 @@
 --!strict
 -- Studio-only switch of the bow path (docs/RANGED-ANIMATION.md sections 6 and 9, slice 3a). Pure, no services.
 --
--- Read by the SERVER only (Port.startCombat). The module is replicated like every shared module, but a
+-- Read by the SERVER only (Port.startCombat and the Studio-only test kit). The module is replicated like
+-- every shared module, but a
 -- client must not treat it as authority: whether the bow works is decided by the server alone, and no
 -- attribute or ReplicatedStorage value can turn it on.
 --

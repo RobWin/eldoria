@@ -1,0 +1,19 @@
+{
+  "id": "env-veg-mountain-pine-b",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "71065461204513",
+      "state": "current"
+    }
+  ],
+  "placed": {
+    "place": "Eldoria (test place)",
+    "date": "2026-12-22",
+    "evidence": "assets/catalog/roblox-vegetation-asset-ids.md: status 'in use' (placed by the realm sessions); not re-checked"
+  }
+}

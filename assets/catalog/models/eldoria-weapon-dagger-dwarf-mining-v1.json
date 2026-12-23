@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-dagger-dwarf-mining-v1",
+  "summary": "Dwarf mining knife",
+  "category": "weapon",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dagger",
+    "dwarf"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "D06",
+  "unmergedBranch": "claude/model-dagger-8f252a"
+}

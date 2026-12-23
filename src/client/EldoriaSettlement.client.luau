@@ -2,18 +2,27 @@
 	Eldoria - Settlement chest panel (client presentation, issue #2). Session-only test slice.
 	Opened by the server when the SettlementChest prompt is used. Sends intents only; every number
 	shown comes from the server state, and every request is checked again on the server.
+	Rarity: a rolled weapon in the chest shows "?" (its record is not sent); the inventory list names a rarity only when
+	it holds for every unit (WeaponConditionView.resolve). No wear bars.
 	Buttons use Activated, so mouse, touch and gamepad selection all work.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+-- A realm server creates no SettlementRemotes; waiting for them would never end.
+if not require(Eldoria:WaitForChild("PlaceConfig")).boot(game.PlaceId, game.GameId).settlementChest then
+	return
+end
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
+local SettlementSession = require(Eldoria:WaitForChild("SettlementSession"))
 local UiTheme = require(Eldoria:WaitForChild("UiTheme"))
+local WeaponDefs = require(Eldoria:WaitForChild("WeaponDefs"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 local remotes = Eldoria:WaitForChild("SettlementRemotes")
 local requestRemote = remotes:WaitForChild("SettlementRequest")
@@ -23,10 +32,12 @@ local WIDTH, HEIGHT = 600, 460
 local ROW_HEIGHT = 48
 local MAX_PER_REQUEST = 99
 local REPLY_TIMEOUT = 5
+local WATCH_INTERVAL = 0.2 -- seconds; the watch loop runs only while the panel is open
 local AMOUNTS =
 	{ { label = "1", value = 1 }, { label = "10", value = 10 }, { label = "All", value = MAX_PER_REQUEST } }
 
 local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
 local palette = UiTheme.palette
 local color = UiKit.color
 
@@ -39,7 +50,7 @@ gui.Name = "EldoriaSettlement"
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 20
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Parent = player:WaitForChild("PlayerGui")
+gui.Parent = playerGui
 
 local panel, content = UiKit.panel({
 	parent = gui,
@@ -58,7 +69,9 @@ scale.Parent = panel
 local function fit()
 	local camera = Workspace.CurrentCamera
 	local view = camera and camera.ViewportSize or Vector2.new(1280, 720)
-	scale.Scale = math.clamp(math.min(view.X * 0.96 / WIDTH, view.Y * 0.9 / HEIGHT), 0.4, 1)
+	local topLeft, bottomRight = GuiService:GetGuiInset()
+	local height = view.Y - topLeft.Y - bottomRight.Y -- the ScreenGui starts below the top bar
+	scale.Scale = math.clamp(math.min(view.X * 0.96 / WIDTH, height * 0.9 / HEIGHT), 0.4, 1)
 end
 
 local function text(parent, name, position, size, value, textSize, rgb)
@@ -156,7 +169,7 @@ local function applyEnabled()
 		b.TextTransparency = if free then 0 else 0.5
 	end
 	if upgradeButton then
-		local usable = free and state ~= nil and state.cost ~= nil
+		local usable = free and state ~= nil and SettlementSession.canAfford(state.cost)
 		upgradeButton.Active = usable
 		upgradeButton.AutoButtonColor = usable
 		upgradeButton.TextTransparency = if usable then 0 else 0.5
@@ -195,11 +208,43 @@ local function send(kind, itemId, quantity)
 	end)
 end
 
+-- Weapon condition modules; nil until loaded (or for good when they fail).
+local conditionClient = nil
+local conditionView = nil
+local heldSlots = {} -- { slot, itemId, count } per row of the inventory list; rebuilt by fill
+
+-- Rarity argument of slot.setItem for `count` held units. Never throws: the panel works without the condition.
+local function heldRarity(itemId, count)
+	if conditionClient and conditionView then
+		local ok, view = pcall(function()
+			return conditionView.resolve(conditionClient.get(itemId), count, WeaponDefs.isRolled(itemId))
+		end)
+		if ok then
+			return view.rarity or (if view.mixed then false else nil)
+		end
+	end
+	return UiKit.shownRarity(itemId)
+end
+
+-- New condition data: restyle the existing slots. Never render(): it would destroy a button during a click.
+local function refreshHeld()
+	if not panel.Visible then
+		return -- the next open renders
+	end
+	for _, held in ipairs(heldSlots) do
+		held.slot.setItem(held.itemId, heldRarity(held.itemId, held.count))
+	end
+end
+
 local function fill(frame, entries, actionLabel, kind, emptyText)
 	for _, child in ipairs(frame:GetChildren()) do
 		if child:IsA("GuiObject") then
 			child:Destroy()
 		end
+	end
+	local isHeld = kind == "deposit" -- the inventory list; the other one is the chest
+	if isHeld then
+		heldSlots = {}
 	end
 	if #entries == 0 then
 		text(frame, "Empty", UDim2.new(), UDim2.new(1, -12, 0, 40), emptyText, 13, palette.textDim)
@@ -213,7 +258,12 @@ local function fill(frame, entries, actionLabel, kind, emptyText)
 		row.Parent = frame
 		local slot =
 			UiKit.slot({ parent = row, size = UDim2.fromOffset(44, 44), position = UDim2.fromOffset(2, 2) })
-		slot.setItem(entry.itemId)
+		if isHeld then
+			slot.setItem(entry.itemId, heldRarity(entry.itemId, entry.count))
+			table.insert(heldSlots, { slot = slot, itemId = entry.itemId, count = entry.count })
+		else
+			slot.setItem(entry.itemId, UiKit.shownRarity(entry.itemId))
+		end
 		local def = ItemData.Get(entry.itemId)
 		text(
 			row,
@@ -277,6 +327,40 @@ local function close()
 	panel.Visible = false
 end
 
+-- The grid destroys and recreates its frame on a resize, so it is looked up by name every time.
+local function inventoryOpen()
+	local frame = playerGui:FindFirstChild("InventoryGridPanel", true)
+	return frame ~= nil and frame:IsA("GuiObject") and frame.Visible
+end
+
+local chestPosition, chestRange = nil, nil
+local inventoryWasOpen = false
+local watching = false
+
+-- Closes the panel when the player leaves the chest or opens the inventory.
+local function watch()
+	inventoryWasOpen = inventoryOpen()
+	if watching then
+		return
+	end
+	watching = true
+	task.spawn(function()
+		while panel.Visible do
+			local open = inventoryOpen()
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			local away = chestPosition ~= nil
+				and (root == nil or (root.Position - chestPosition).Magnitude > chestRange)
+			if away or (open and not inventoryWasOpen) then
+				close()
+				break
+			end
+			inventoryWasOpen = open
+			task.wait(WATCH_INTERVAL)
+		end
+		watching = false
+	end)
+end
+
 button(content, "Close", UDim2.new(1, -92, 0, 6), UDim2.fromOffset(80, 36), "Close", close)
 upgradeButton = button(
 	content,
@@ -285,7 +369,7 @@ upgradeButton = button(
 	UDim2.fromOffset(140, 42),
 	"Upgrade",
 	function()
-		if state and state.cost then
+		if state and SettlementSession.canAfford(state.cost) then
 			send("upgrade")
 		end
 	end
@@ -319,6 +403,14 @@ updateRemote.OnClientEvent:Connect(function(update)
 		render()
 		showMessage(if state then "" else "Your inventory is not loaded yet.", false)
 		panel.Visible = true
+		chestPosition, chestRange = update.position, update.range
+		watch()
+	elseif update.kind == "state" then
+		-- The inventory changed. The request in flight and the message stay as they are.
+		if panel.Visible and update.state then
+			state = update.state
+			render()
+		end
 	elseif update.kind == "result" then
 		if update.opId == pendingId then
 			pendingId = nil
@@ -333,3 +425,22 @@ end)
 
 player.CharacterRemoving:Connect(close)
 render()
+
+-- Weapon condition: optional, in its own thread because WaitForChild and require may yield. The panel has no teardown,
+-- so the one listener lives as long as the script.
+task.spawn(function()
+	local ok, err = pcall(function()
+		local clientModule = script.Parent:WaitForChild("WeaponConditionClient", 10)
+		local viewModule = Eldoria:WaitForChild("WeaponConditionView", 10)
+		if not (clientModule and viewModule) then
+			error("modules not found within 10s")
+		end
+		conditionView = require(viewModule)
+		conditionClient = require(clientModule)
+		conditionClient.onChanged(refreshHeld)
+		refreshHeld()
+	end)
+	if not ok then
+		warn("[EldoriaSettlement] weapon condition unavailable: " .. tostring(err))
+	end
+end)
