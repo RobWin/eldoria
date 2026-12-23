@@ -45,7 +45,18 @@ Swap rule (`WeatherService`, own `Random`, so the weather sequence for a seed is
 
 Ownership: server `WeatherService` writes `SkyId` only; client `SkyApplier` is the only writer of the `Skybox*` properties (a source-text test scans `src`). It captures the place Sky's six values once before its first write, preloads the six textures via `ContentProvider:PreloadAsync` (in `task.spawn`) before writing, lets the latest request win, and applies anyway after a preload error or 15 s. It creates a Sky only after 30 s without finding one and only for a non-Original sky; Original removes a Sky it created.
 
-Limits: no crossfade (single write); day skies are also shown at night; painted suns may clash with the real sun. No Studio visual check was done. Open check: each sky at noon and midnight in Clear and Rain, cloud masking, and texture loading (including a late joiner).
+Limits: no crossfade (single write); day skies are also shown at night; painted suns may clash with the real sun. 
+
+Studio visual check (2026-12-23, throwaway `rojo build` place with baseplate, default Sky and Atmosphere; sandbox role; SkyId and weather forced via attributes, one client, one camera spot):
+
+- Morning, Sunset and Gloomy textures loaded and swapped; noon Clear is readable with each.
+- Morning at midnight: the day sky is darkened to a near-black starry sky, not visibly a day sky.
+- Rain with Gloomy: the sky is almost fully covered, so a swap at that moment would be hidden.
+- Gloomy shows thin dark seam lines where the cube faces meet (also in Rain); Morning and Sunset showed none in the view checked.
+- Sunset has a painted sun near the horizon that does not match the real sun at noon.
+- The coloured band at the horizon also appears with Original, so it comes from the empty test place, not the skies.
+
+Not checked: Sunset and Gloomy at midnight, Morning and Sunset in Rain, the realm places' own lighting, the swap seen live, a late joiner, and Epoch (in no pool).
 
 ## Known gaps
 
