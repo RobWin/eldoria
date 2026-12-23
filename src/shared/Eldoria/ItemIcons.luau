@@ -19,6 +19,7 @@ ItemIcons.archetypes = {
 	"bread",
 	"berries",
 	"salve",
+	"bandage",
 	"hide",
 	"ore",
 	"wood",
@@ -73,6 +74,7 @@ ItemIcons.specs = {
 	CrossbowBolt = spec("generic", { 170, 140, 95 }, { 200, 205, 215 }),
 
 	-- Consumables
+	Bandage = spec("bandage", { 236, 226, 206 }, { 200, 70, 70 }),
 	HealingSalve = spec("salve", { 225, 100, 100 }, { 120, 90, 60 }),
 	MoonSalve = spec("salve", { 185, 155, 255 }, { 120, 100, 170 }),
 	WaterFlask = spec("flask", { 100, 170, 235 }, { 150, 110, 70 }),

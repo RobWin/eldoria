@@ -4,7 +4,7 @@ type: building-block
 title: Place roles and realm run entry
 status: draft
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
 related: ["[[BB-031-expedition-and-settlement-progression]]", "[[BB-015-loot-chests-and-resource-pickups]]", "[[BB-072-stash-transit-between-places]]"]
 tags: ["building-block","extraction","current-architecture"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-`PlaceConfig` (pure) maps the place id and universe id to a role, hub, realm or sandbox, and says which systems that role boots. Unknown places are the sandbox. In a realm place the server computes a run layout once (starts, loot camps with bosses, extraction points; authored markers win), puts every new character on terrain at a random start (without one, near a random SpawnZone marker) and starts the gated extraction run once the player's load state is Ready. Without a usable marker the character is lifted to the terrain at its own position and no run starts. Extraction prompts exist at the extraction points of the layout (authored free ExtractionPoint markers and computed points). Camp enemies exist only while a player is near. During a run the HUD shows the nearest extraction point, or the one the player's map waypoint sits on, with a client-side ring marker (neon segments on the terrain, posts, beam, label). Extraction is refused while equipment is worn, and after a finished run the inventory takes nothing new until the teleport. A player can abort the run through a channel that damage ends, or go home when no run is active. The target expedition domain stays [[BB-031-expedition-and-settlement-progression]].
+`PlaceConfig` (pure) maps the place id and universe id to a role, hub, realm or sandbox, and says which systems that role boots. Unknown places are the sandbox. In a realm place the server computes a run layout once (starts, loot camps with bosses, extraction points; authored markers win), puts every new character on terrain at a random start (without one, near a random SpawnZone marker) and starts the gated extraction run once the player's load state is Ready. Without a usable marker the character is lifted to the terrain at its own position and no run starts. Extraction prompts exist at the extraction points of the layout (authored free ExtractionPoint markers and computed points). Camp enemies exist only while a player is near. During a run the HUD shows the nearest extraction point, or the one the player's map waypoint sits on, with a client-side ring marker (neon segments on the terrain, posts, beam, label). Worn equipment is extracted with the loot, and after a finished run the inventory takes nothing new until the teleport. A player can abort the run through a channel that damage ends, or go home when no run is active. The target expedition domain stays [[BB-031-expedition-and-settlement-progression]].
 
 ## Interfaces
 

@@ -7,13 +7,14 @@
 --
 -- `grantor` is the ExpeditionRun grantor (grantKey = runId, payload = { runId, ownerId, lots }):
 --   * a runId already stashed -> "duplicate" (nothing is touched again);
---   * every lot is pre-checked against the held counts, then removed one lot at a time through
---     `ports.remove`; any failure rolls the removed lots back (`ports.restore`, `ports.spill` when
+--   * every lot is pre-checked against the held counts plus the worn equipment, then the grid units are
+--     removed one lot at a time through `ports.remove`, and the worn pieces come off last, all at once
+--     (`ports.detachWorn`). The entry remembers their slots. A worn piece that no lot names is "rejected"; any failure rolls the removed lots back (`ports.restore`, `ports.spill` when
 --     the add-back does not fit) and answers "rejected";
 --   * a throw anywhere is caught: the same rollback runs and the answer is "rejected". The grantor
 --     never answers "unknown", so ExpeditionRun never gets stuck in grantPending.
 --
--- ports (all required, all synchronous and non-yielding):
+-- ports (required except worn, detachWorn and equipArrived, all synchronous and non-yielding):
 --   held(ownerId) -> { [itemId] = count }          live inventory projection
 --   remove(ownerId, itemId, count) -> boolean      removes exactly `count`, false when it cannot.
 --                                                  It must be atomic: a port that mutates and then
@@ -22,6 +23,9 @@
 --   restore(ownerId, itemId, count) -> boolean     adds back, false when it does not fit
 --   spill(ownerId, itemId, count) -> ()            last resort for what could not be restored
 --   warn(message) -> ()
+--   worn(ownerId) -> { [slot] = itemId } or nil    worn pieces, which `held` does not contain; nil = unknown
+--   detachWorn(ownerId) -> ()                      takes all of them off or changes nothing; judged by `worn`
+--   equipArrived(ownerId, slot, itemId) -> ()      puts a restored piece back on (rollback)
 
 export type Lot = { lotId: string, qty: number }
 export type Payload = { runId: string, ownerId: any, lots: { Lot } }
@@ -31,12 +35,17 @@ export type Ports = {
 	restore: (ownerId: any, itemId: string, count: number) -> boolean,
 	spill: (ownerId: any, itemId: string, count: number) -> (),
 	warn: (message: string) -> (),
+	worn: ((ownerId: any) -> any)?,
+	detachWorn: ((ownerId: any) -> ())?,
+	equipArrived: ((ownerId: any, slot: string, itemId: string) -> any)?,
 }
-export type Entry = { runId: string, ownerId: any, lots: { Lot } }
+export type Equipped = { [string]: string }
+export type Entry = { runId: string, ownerId: any, lots: { Lot }, equipped: Equipped, order: number }
 export type Stash = {
 	grantor: (grantKey: any, payload: any) -> string,
 	get: (self: Stash, runId: string) -> Entry?,
 	totals: (self: Stash, ownerId: any) -> { [string]: number },
+	equipped: (self: Stash, ownerId: any) -> Equipped,
 	dropOwner: (self: Stash, ownerId: any) -> (),
 	count: (self: Stash) -> number,
 }
@@ -64,6 +73,7 @@ end
 
 function ExpeditionStash.new(ports: Ports): Stash
 	local entries: { [string]: Entry } = {}
+	local commits = 0
 
 	local function rollback(ownerId: any, removed: { Lot })
 		for _, lot in ipairs(removed) do
@@ -82,6 +92,38 @@ function ExpeditionStash.new(ports: Ports): Stash
 		end
 	end
 
+	local function wornOf(ownerId: any): Equipped?
+		if ports.worn == nil then
+			return {}
+		end
+		local ok, worn = pcall(ports.worn, ownerId)
+		return if ok and type(worn) == "table" then worn else nil
+	end
+
+	-- Takes every worn piece off. When only some of them came off, those go back and the answer is false.
+	local function takeWorn(ownerId: any, worn: Equipped): boolean
+		if next(worn) == nil then
+			return true
+		end
+		pcall(ports.detachWorn :: any, ownerId)
+		local left = wornOf(ownerId)
+		if left == nil then
+			-- Unknown: giving anything back could duplicate it.
+			pcall(ports.warn, "[ExpeditionStash] worn equipment unreadable after the removal, not credited")
+			return false
+		end
+		local complete = next(left) == nil
+		if not complete then
+			for slot, itemId in pairs(worn) do
+				if left[slot] == nil then
+					rollback(ownerId, { { lotId = itemId, qty = 1 } })
+					pcall(ports.equipArrived :: any, ownerId, slot, itemId)
+				end
+			end
+		end
+		return complete
+	end
+
 	local self: Stash = {} :: any
 
 	function self.grantor(grantKey: any, payload: any): string
@@ -95,23 +137,47 @@ function ExpeditionStash.new(ports: Ports): Stash
 		local ownerId = payload.ownerId
 		local lots = payload.lots :: { Lot }
 		local removed: { Lot } = {}
+		local equipped: Equipped = {}
 		local ok, answer = pcall(function(): string
 			local held = ports.held(ownerId)
-			if type(held) ~= "table" then
+			local worn = wornOf(ownerId)
+			if type(held) ~= "table" or worn == nil then
 				return "rejected"
 			end
+			local pieces: { [string]: number } = {} -- worn units that no lot has claimed yet
+			for _, itemId in pairs(worn) do
+				pieces[itemId] = (pieces[itemId] or 0) + 1
+			end
+			local grid: { Lot } = {}
 			for _, lot in ipairs(lots) do
-				local have = held[lot.lotId]
-				if type(have) ~= "number" or have < lot.qty then
+				local fromSlots = math.min(pieces[lot.lotId] or 0, lot.qty)
+				if fromSlots > 0 then
+					pieces[lot.lotId] -= fromSlots
+				end
+				local qty = lot.qty - fromSlots
+				if qty > 0 then
+					local have = held[lot.lotId]
+					if type(have) ~= "number" or have < qty then
+						return "rejected"
+					end
+					table.insert(grid, { lotId = lot.lotId, qty = qty })
+				end
+			end
+			for _, count in pairs(pieces) do
+				if count > 0 then
 					return "rejected"
 				end
 			end
-			for _, lot in ipairs(lots) do
+			for _, lot in ipairs(grid) do
 				if ports.remove(ownerId, lot.lotId, lot.qty) ~= true then
 					return "rejected"
 				end
 				table.insert(removed, lot)
 			end
+			if not takeWorn(ownerId, worn) then
+				return "rejected"
+			end
+			equipped = table.clone(worn)
 			return "committed"
 		end)
 		if not ok or answer ~= "committed" then
@@ -122,7 +188,14 @@ function ExpeditionStash.new(ports: Ports): Stash
 		for _, lot in ipairs(lots) do
 			table.insert(stored, table.freeze({ lotId = lot.lotId, qty = lot.qty }) :: any)
 		end
-		entries[key] = table.freeze({ runId = key, ownerId = ownerId, lots = table.freeze(stored) }) :: any
+		commits += 1
+		entries[key] = table.freeze({
+			runId = key,
+			ownerId = ownerId,
+			lots = table.freeze(stored),
+			equipped = table.freeze(equipped),
+			order = commits,
+		}) :: any
 		return "committed"
 	end
 
@@ -140,6 +213,17 @@ function ExpeditionStash.new(ports: Ports): Stash
 			end
 		end
 		return sums
+	end
+
+	-- What the owner wore at the latest extraction: a hint for units that `totals` already contains.
+	function self.equipped(_: Stash, ownerId: any): { [string]: string }
+		local latest: Entry? = nil
+		for _, entry in pairs(entries) do
+			if entry.ownerId == ownerId and (latest == nil or entry.order > latest.order) then
+				latest = entry
+			end
+		end
+		return if latest then table.clone(latest.equipped) else {}
 	end
 
 	function self.dropOwner(_: Stash, ownerId: any)

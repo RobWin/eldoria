@@ -3,6 +3,7 @@
 	Inventory panel, crafting menu, and notifications.
 	Toggle with the on-screen buttons or E (inventory) / C (crafting); K opens the character sheet
 	(EldoriaCharacterSheet, which also provides the restyled crafting panel, see UI-DESIGN.md U3).
+	G uses the best fitting healing item (HealingUse.pick); the server decides.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -11,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
+local HealingUse = require(ReplicatedStorage.Eldoria.HealingUse)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 local player = Players.LocalPlayer
@@ -163,7 +165,9 @@ invInfo.TextWrapped = true
 invInfo.Font = Enum.Font.Gotham
 invInfo.TextSize = 12
 invInfo.TextXAlignment = Enum.TextXAlignment.Left
-invInfo.Text = "Click an item: tools equip, consumables are used."
+invInfo.Text = "Click an item: tools equip, consumables are used. ["
+	.. HealingUse.KEY_NAME
+	.. "] uses a healing item."
 invInfo.Parent = invPanel
 
 local function refreshInventory()
@@ -396,6 +400,21 @@ craftClose.MouseButton1Click:Connect(function()
 	craftPanel.Visible = false
 end)
 
+-- Intent only, through the same remote as a click in the inventory.
+local function quickHeal()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	local itemId = HealingUse.pick(inventory, ItemData.Items, humanoid.Health, humanoid.MaxHealth)
+	if itemId then
+		Remotes.UseItemRequest:FireServer(itemId)
+	else
+		pushNotification("You carry no healing item.", "yellow")
+	end
+end
+
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
@@ -405,6 +424,9 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 	if input.KeyCode == Enum.KeyCode.C then
 		togglePanel(craftPanel)
+	end
+	if input.KeyCode == Enum.KeyCode[HealingUse.KEY_NAME] then
+		quickHeal()
 	end
 end)
 
@@ -442,7 +464,14 @@ task.spawn(function()
 	local ok, result = pcall(function()
 		local UiKit = require(script.Parent:WaitForChild("UiKit", 10))
 		local Grid = require(script.Parent:WaitForChild("EldoriaInventoryGrid", 10))
-		return Grid.init({ gui = gui, kit = UiKit, onToast = pushNotification })
+		return Grid.init({
+			gui = gui,
+			kit = UiKit,
+			onToast = pushNotification,
+			onUse = function(itemId)
+				Remotes.UseItemRequest:FireServer(itemId)
+			end,
+		})
 	end)
 	if ok and result then
 		invGridCtl = result
@@ -454,6 +483,16 @@ task.spawn(function()
 		end
 	else
 		warn("[Eldoria] Grid inventory unavailable, keeping the count list: " .. tostring(result))
+	end
+end)
+
+-- Weapon condition data (shown by the inventory grid and the hotbar). start() waits for its remote in its own thread.
+task.spawn(function()
+	local ok, err = pcall(function()
+		require(script.Parent:WaitForChild("WeaponConditionClient", 10)).start()
+	end)
+	if not ok then
+		warn("[Eldoria] weapon condition client unavailable: " .. tostring(err))
 	end
 end)
 

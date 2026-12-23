@@ -446,6 +446,72 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Healing use: attack and accepted dodge end it through the Port, a refused one or a release does not",
+		run = function(s: any)
+			local h = harness(s)
+			expect(h.port.canAct({}) == false, "nobody can act before startMovement")
+			h.startChain()
+			h.startMovement()
+			local player = h.join("Healer")
+			local cancelled = {}
+			h.port.setItemUse({
+				isUsing = function()
+					return true
+				end,
+				cancel = function(who: any, reason: string)
+					expect(who == player, "the own use")
+					table.insert(cancelled, reason)
+				end,
+			})
+			local function log(): string
+				return table.concat(cancelled, ",")
+			end
+			expect(h.port.canAct(player) == true, "free to act")
+			expect(h.attackGate(player, "release") == true and log() == "", "a release is no new attack")
+			expect(h.attackGate(player, "swing") == true and log() == "attack", "swing: " .. log())
+			expect(h.attackGate(player, "draw") == true and log() == "attack,attack", "draw")
+			h.energy[player] = 0
+			h.dodge(player)
+			expect(log() == "attack,attack", "a refused dodge changes nothing")
+			h.energy[player] = 100
+			h.dodge(player)
+			expect(log() == "attack,attack,dodge", "dodge: " .. log())
+			expect(h.port.canAct(player) == false, "no use while rolling")
+			expect(h.attackGate(player, "swing") == false, "refused")
+			expect(log() == "attack,attack,dodge", "a refused attack changes nothing")
+			h.port.cancelDraw(player, "healing")
+			expect(h.cancelledDraws[#h.cancelledDraws].reason == "healing", "the use ends a draw")
+		end,
+	},
+	{
+		name = "Healing use: walks at half speed, sprint is suppressed and comes back; a raised shield refuses it",
+		run = function(s: any)
+			local h = started(s)
+			local player, humanoid = h.shielded(s, "Walker")
+			local using = false
+			h.port.setItemUse({
+				isUsing = function()
+					return using
+				end,
+				cancel = function() end,
+			})
+			humanoid:setMoving(true)
+			h.remotes:FindFirstChild("SprintIntent"):Fire(player, true)
+			h.tick()
+			local sprint = humanoid.WalkSpeed
+			using = true
+			h.tick()
+			local walk = humanoid.WalkSpeed
+			expect(near(walk, 8), "half of 16, got " .. walk)
+			using = false
+			h.tick()
+			expect(sprint > 16 and humanoid.WalkSpeed == sprint, "the held key sprints again")
+			h.block(player, true)
+			h.tick(3)
+			expect(h.port.canAct(player) == false, "blocking")
+		end,
+	},
+	{
 		name = "PortMovement: only an accepted dodge cancels the dodger's bow draw, once",
 		run = function(s: any)
 			local h = started(s)

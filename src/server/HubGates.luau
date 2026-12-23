@@ -17,8 +17,8 @@ local RANGE_SLACK = 6 -- a step back while the prompt is held
 
 local HubGates = {}
 
--- deps: isLoaded(player), wornCount(player), notify(player, text, color). Items in the backpack beyond the
--- starter kit are packed into the settlement chest at departure (SettlementSession.freeze).
+-- deps: isLoaded(player), notify(player, text, color). Items in the backpack beyond the starter kit and
+-- the worn equipment are packed into the settlement chest at departure (SettlementSession.freeze).
 function HubGates.start(deps: any)
 	local transit = TransitWorld.get()
 
@@ -40,7 +40,6 @@ function HubGates.start(deps: any)
 			distance = distance,
 			range = prompt.MaxActivationDistance + RANGE_SLACK,
 			race = TransitWorld.raceOf(player),
-			worn = deps.wornCount(player),
 		})
 		if code == nil then
 			local accepted, reason = transit.depart(player, destination, { reserve = true })

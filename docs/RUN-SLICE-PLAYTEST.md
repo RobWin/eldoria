@@ -49,7 +49,7 @@ Needed for any claim about concurrency; a single client cannot close #3.
 
 - A pass means: the listed behaviour was observed once in this scratch place at this commit.
 - It does not mean: durable, saved, exactly-once across servers or restarts, crash recovery (#12), or anything about the live game.
-- Item loss paths that are known limits: extraction is refused while equipment is worn, the stash has no withdrawal and is lost on leave, a fresh player must drop the join-default items before a start.
+- Item loss paths that are known limits: the stash has no withdrawal (worn equipment goes into it at extraction, too) and is lost on leave, a fresh player must drop the join-default items before a start.
 
 ## Record
 
@@ -85,7 +85,7 @@ In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, 
 | 4 | Choose a race. | The window closes and you get that race. It stays closed while you are in the zone. |
 | 5 | Leave the zone, enter again, choose another race. | The window opens again. The new race is applied and no parts of the old one remain. The starter kit is not granted twice. |
 | 6 | Leave, enter again, press "Keep <race>". | The window closes, the race is unchanged. |
-| 7 | With nothing worn, hold the gate prompt "Enter (solo)" for 1 s. Items may stay in the backpack. | You travel to an own Humans realm server; the backpack goes along. Without a race: "Choose your race in front of the gate first". Wearing something: "Take off your equipment first". |
+| 7 | Put on a shield and a piece of armor, then hold the gate prompt "Enter (solo)" for 1 s. Items may stay in the backpack. | You travel to an own Humans realm server; the backpack goes along, and the equipment is worn again in the realm (equipment panel, visible armor, the shield blocks). Without a race: "Choose your race in front of the gate first". |
 | 8 | Arrive. Note the server output. | You stand on dry terrain at one of up to 20 starts, with the chosen race, and a run starts. No enemy within 60 studs. One line `[RealmLayout] N starts, N camps (N boss), N extraction points, N problems in N s`, plus one warning per problem. Record the line and all warnings. |
 | 9 | Look at the HUD and turn the camera. | Arrow and distance to the nearest extraction point, a thin light beam there with a ring of neon segments on the ground (radius 12 studs, following the terrain; ground hits more than 8 studs from the point height are ignored, so segments on very steep slopes stay flat), four wooden posts with cyan pennants and the label "Extraction", and the run time (60:00). The arrow updates every 0.5 s. The arrow shows the nearest exit by straight line, so water may be in between; then use another way or report the start. |
 | 9a | Open the map with M, close it, open it with Tab. Note the server output line `[NavigationSurvey] ...` and any warning about an extraction point outside the map. | The cursor is free while the map is open. The terrain appears (parchment first if the survey is still running). Every extraction point of the run is a ring labelled "Exit" inside the map. |
@@ -95,16 +95,39 @@ In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, 
 | 10 | Walk to a camp (enemies appear within 350 studs). Find a boss camp. Fight. | Up to 4 enemies per camp. A boss has an outline and a health bar (Bandit Captain, Goblin Warlord or Grave Knight) and drops a weapon when killed. A killed enemy does not come back for 600 s. |
 | 11 | Open a chest at a camp (hold 0.8 s). | A chest stands at the guarded containers. It opens even while guards live, and refills after 180 s. |
 | 12 | With at least one looted item, follow the arrow to an extraction point. Use "Extract" (hold 0.5 s) and stay within 12 studs for 5 s. | "Extracting: stay inside the zone". After 5 s "Extracted: your loot and gear come with you to the hub (not saved)". Leaving the zone cancels it. With nothing looted you get "Extraction cancelled: you have nothing to extract yet" after the 5 s; use "Abort run" to leave. |
-| 12a | Before extracting, put on a piece of armor or a shield and use "Extract". Then take it off and extract. Also put it on during the 5 s. | "Take off your equipment first", the run goes on; a piece put on during the channel cancels it with the same reason. |
+| 12a | Keep the equipment on for the extraction of step 12. In another run extract with nothing but worn equipment. | The extraction is accepted. Back in the hub the same pieces are worn, none of them is also in the backpack or the chest. |
 | 12b | Note the notice of a looted weapon ("Rare Dagger, damage 21, 78/102"). Right after "Extracted", open a chest, walk into a bag and take from it, and harvest. | Nothing is taken: the chest stays closed with its content, bags and nodes keep theirs. |
 | 13 | Wait. | About 4 s later you travel back to the hub. You have your race. The extracted loot is in your backpack ("Your items are in your backpack."), what does not fit is in the settlement chest with what it held before. A looted weapon is announced with the same rarity, damage and durability. |
 | 13a | Store the loot and a surplus starter tool, if you have one, in the chest. Try to store your last one. | The surplus is accepted, the last one is not offered. |
-| 14 | Go through the gate again. Collect something, press "Abort run" (key H), confirm, do not take damage. | A 10 s countdown. It cannot start within 10 s after damage, and damage cancels it. Then you return to the hub; the run loot and everything carried beyond the starter kit are gone, the chest content is unchanged. |
-| 15 | Start another run, collect something, die. | A ground bag drops in the realm, the run ends, and you return to the hub with the chest content from before. The dropped items do not come with you. |
+| 14 | Go through the gate again. Collect something, press "Abort run" (key H), confirm, do not take damage. | A 10 s countdown. It cannot start within 10 s after damage, and damage cancels it. Then you return to the hub; the run loot, the worn equipment and everything carried beyond the starter kit are gone, the chest content is unchanged. |
+| 15 | Start another run, collect something, die. | A ground bag drops in the realm, the run ends, and you return to the hub with the chest content from before. The dropped items and the worn equipment do not come with you. |
 | 16 | **Second run with a looted weapon.** After 13, keep the weapon in the backpack and go through the gate again. | It is in your backpack in the realm, announced with the same rarity and damage. A run starts although you carry it. |
 | 17 | Hit enemies with it, many times, then extract. | Its durability sinks by one per landed hit (seen in the notice on return); at 25 % "badly worn", at 0 "broken" and half damage. It is never destroyed. |
 | 18 | Take a looted weapon into a run and die. | It is lost; the chest content from before the departure is unchanged. |
 | 19 | Drop a weapon in the hub and take it again. Then go through the gate and find a new one of the same kind in a chest in the realm (the hub has no loot chests). | The retaken one has its old values; the new find has its own. |
+
+### Healing items
+
+Health does not refill by itself in a realm or in the sandbox (the scratch place above); in the hub it still does. Key `G` uses the best fitting healing item: the largest that does not overheal, else the smallest one held. The hint "[G] Heal" stands right of the health bar and counts the cooldown down. To use a particular item, open the inventory grid (`E`) and right-click it, or select it and press "Use" (the same works for food and water).
+
+| Item | Heals | Time | Recipe |
+|---|---|---|---|
+| Bandage | 25 % | 2 s | 1 Glowfern |
+| Healing Salve | 50 % | 3 s | 3 Glowfern |
+| Moon Salve | 100 % | 5 s | 2 Moonpetal, 1 Glowcap |
+
+| # | Step | Expected |
+|---|------|----------|
+| H1 | Enter a realm without bandages. | Three bandages in the backpack once the run has started, and a notice that names `G`. With two you get one, with three or more none. |
+| H2 | Lose some health, wait 30 s without healing. | Health stays where it is. Stamina refills while you stand. |
+| H3 | Press `G`, keep walking, hold Shift. | A bar with the item name and the time left; half walk speed, no sprint. After the time the health rises, one item is gone, "Used Bandage.". Sprint works again with Shift still held. |
+| H4 | Press `G` again at once. | "You can heal again in N s." (10 s after a completed use). |
+| H5 | Start a use and take a hit; attack; roll (`V`); raise the shield. One use each. | "Healing stopped: ..." with the reason, the item is still there, no cooldown. |
+| H6 | Draw a bow, press `G` while drawing, then release the mouse button. | The draw ends without a shot and the use continues. |
+| H7 | Press `G` at full health, and without any healing item. | "You are at full health." and "You carry no healing item." |
+| H8 | Start a use shortly before the extraction completes. | The use stops, the item is not consumed. |
+| H9 | Extract with only the starter kit and up to three bandages, then with five. | "you have nothing to extract yet"; with five, two reach the hub. The first three always stay behind, also when you brought them yourself. |
+| H10 | With the starter kit and up to three bandages, open a ground bag. | "Take all" is enabled. |
 
 ### Only the realm place, opened directly
 

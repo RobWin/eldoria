@@ -54,7 +54,7 @@ Pure data and pure functions only: no server code, remote, UI or equipment syste
 | OldSword, WoodenSword, IronSword | 2×4 (rotatable) | 1 |
 | StoneAxe, StonePickaxe | 2×3 (rotatable) | 1 |
 | ElderStaff | 1×4 (rotatable) | 1 |
-| HealingSalve, MoonSalve | 1×1 | 5 |
+| Bandage, HealingSalve, MoonSalve | 1×1 | 5 |
 | WaterFlask | 1×2 | 1 |
 | Bread, Wildberries | 1×1 | 10 |
 | Wood, Elderwood | 1×2 | 10 |
@@ -237,6 +237,12 @@ Status: data and pure rules only. No server, protocol, gate, GridOwner, vendor, 
 - `EldoriaServer` backstop (clients can equip Backpack Tools themselves): `Character.ChildAdded` for a Tool with an `ItemId` the rule forbids -> `task.defer`, re-check parent and rule, `humanoid:UnequipTools()`, notice at most once per second per player. Disconnected on `CharacterRemoving` and `PlayerRemoving`. No new remotes, still two BindableFunctions.
 - Remaining blocker: no persistence of equipped items (a). Studio UNVERIFIED.
 
+## Equipment between places (2026-12-23, implemented, Lune tests and text guards only; Studio UNVERIFIED)
+- Worn pieces travel between hub and realm and are worn on arrival ([ADR 0024](adr/0024-temporary-transit-store-between-places.md)). This is not persistence: blocker (a) stays.
+- `Port.wornItems(p)` answers `{ [slot] = itemId }`, or `nil` when it cannot be read. `Port.detachWorn(p)` takes every piece off at once (`reconcileReplace`) without needing a free cell; the caller owns the pieces. `Port.equipArrived(p, slot, itemId)` puts one backpack unit into an empty slot through `owner.equipArrived`, which is `equip` without the living-character rule. No client command reaches these three.
+- Taking pieces off does not change the inventory projection, so each of these changes calls the callback of `Port.setEquipmentMoved`; `EldoriaServer` then forces the snapshot. The owner's `onChanged` refreshes the visible armor.
+- Per-instance extras of armor do not travel (a warning is logged). No code writes such extras today; when wear or enchantments for armor arrive, the transit record must carry them.
+
 ## Equipment S3: armor on incoming damage (implemented, Lune tests and text guards only; Studio UNVERIFIED)
 - **Scope**: armor reduces ONLY damage a player RECEIVES. `Mobs.landHit` (mob hits, also after a wind-up, mitigated when the hit resolves) and `Combat.applyDamage` for a player victim (PvP) call the vendor hook `systems/IncomingDamage.apply(player, raw, source)`; ctx and EventBridge payloads carry `damage` (dealt) and `rawDamage`. NOT mitigated: damage dealt to mobs (`Mobs.damage`, `Adapter.wrapDamage`), `SurvivalConsequences`, `startCombat`. A hit goes through the hook once.
 - **Hook**: `IncomingDamage` is require-free; no hook is identity. `set(fn|nil)` (anything else raises); `apply` returns raw for invalid raw, nil player or no hook, runs the hook under `pcall` (it must not yield), returns raw on error or a non-finite/non-number result and clamps a valid result to `[0, raw]`.
@@ -257,7 +263,7 @@ Runtime side effects of S1 (no wiring, but visible): the 9 Armor definitions are
 ## Equipment panel S4b (implemented, Lune tests and text guards only; Studio UNVERIFIED)
 - **Files**: `src/client/EldoriaEquipmentPanel.luau` (its own frame, loaded by `EldoriaInventoryGrid` with `FindFirstChild` + `pcall`, shares the grid's `send`) and the pure `src/shared/Eldoria/EquipmentView.luau`. The panel has no remote of its own; the grid stays the only `OnClientEvent` consumer and feeds the panel its model after every applied snapshot.
 - **Avatar portrait**: `src/client/EldoriaAvatarPortrait.luau` (a ViewportFrame clone of the own character, created by `EldoriaInventoryGrid` with the same guarded require) is docked into the figure area of the character window while that window is shown, otherwise (loot open) placed beside the grid and windows by the pure `UiLayout.portraitRect` (Studio rendering UNVERIFIED); presentation only, no server or protocol change. See [UI-DESIGN](UI-DESIGN.md) "Avatar portrait".
-- **Controls**: select a stack in the grid, then click a matching doll slot to equip there; click a worn slot to unequip; right-click an equippable stack to equip it (the server picks the slot); double-click an equippable stack (0.35 s window, `EquipmentView.isDoubleClick`) to equip it, without the select/deselect click. Single click on a stack is unchanged. There is no drag and drop yet.
+- **Controls**: select a stack in the grid, then click a matching doll slot to equip there; click a worn slot to unequip; right-click an equippable stack to equip it (the server picks the slot); double-click an equippable stack (0.35 s window, `EquipmentView.isDoubleClick`) to equip it, without the select/deselect click. Single click on a stack is unchanged. There is no drag and drop yet. **Use**: right-click a Consumable stack in the own grid, or select it and press **Use** (for touch), to send `UseItemRequest` (`EquipmentView.isUsable`; no double-click, Tools excluded, not offered for bag or chest stacks); the server decides.
 - **Offhand**: with a two-handed weapon in hand (the character's Tool and its `ItemId` attribute, as on the server) the offhand cell is dimmed; clicking it shows a toast and sends nothing.
 - **Armor line**: "Armor N (-X% est.)". It is an estimate: wear and rarity multipliers are not in the snapshot, so only base numbers count; the server's real mitigation can differ.
 - **Reject texts**: every sent op marks `EquipmentView.pendingMark`; a snapshot clears it; `rejectText` picks the loot text while the loot window is open, the equip text while an equip/unequip is pending, else the generic text. `stale` stays silent.
