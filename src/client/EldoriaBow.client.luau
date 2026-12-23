@@ -48,6 +48,7 @@ local function start(drawRemote, releaseRemote, stateRemote)
 	local RangedPoseData = require(Eldoria:WaitForChild("RangedPoseData"))
 	local RangedWeapon = require(Eldoria:WaitForChild("RangedWeapon"))
 	local CharacterJointWriter = require(script.Parent:WaitForChild("CharacterJointWriter"))
+	local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 
 	local player = Players.LocalPlayer
 
@@ -306,6 +307,7 @@ local function start(drawRemote, releaseRemote, stateRemote)
 			drawRemote:FireServer()
 		elseif command == "fire" then
 			releaseRemote:FireServer(aimPoint())
+			SoundHub.play("bowRelease")
 			poseEvent(current.character, "release")
 		elseif command == "abort" then
 			releaseRemote:FireServer()

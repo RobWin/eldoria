@@ -27,6 +27,7 @@ end
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local MeleeAnimations = require(ReplicatedStorage.Eldoria.MeleeAnimations)
 local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
+local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 -- The sibling ModuleScript may not exist yet when this script starts (load-order race seen in the
 -- integration run: "MeleeAnimator is not a valid member of PlayerScripts"). Wait for it; without
 -- it fall back to the pre-controller path (default slash, immediate send).
@@ -62,6 +63,7 @@ end
 
 local function fireSwing()
 	swingRemote:FireServer()
+	SoundHub.play("swing")
 end
 
 -- Mirror of the server's attack gate (the server decides; this only avoids a swing it would refuse).
