@@ -213,12 +213,21 @@ end
 
 -- Store fire preload: the PreloadAsync callback reports one status name per asset. "ok" only when EVERY expected
 -- id reported "Success"; a pcall error, a missing callback or any other status is "failed".
+-- Ids are matched by their numeric part, because the callback may report another URL form than rbxassetid://N.
+function FxLogic.assetKey(id: string): string
+	return string.match(id, "(%d+)%s*$") or id
+end
+
 function FxLogic.preloadResult(callOk: boolean, expected: { string }, statuses: { [string]: any }): string
 	if not callOk or #expected == 0 then
 		return "failed"
 	end
+	local byKey: { [string]: any } = {}
+	for id, status in pairs(statuses) do
+		byKey[FxLogic.assetKey(id)] = status
+	end
 	for _, id in ipairs(expected) do
-		if statuses[id] ~= "Success" then
+		if byKey[FxLogic.assetKey(id)] ~= "Success" then
 			return "failed"
 		end
 	end

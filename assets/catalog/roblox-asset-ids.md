@@ -135,7 +135,7 @@ Moderation: the water and lava ids (and the unused foam id) loaded in a Studio p
 ## Store fire textures (third-party, origin unverifiable, RELEASE-BLOCKING)
 
 Look and emitter settings of Creator Store model `12136850996` (uploader o_oYouSussy; the model itself is a source only and is not used).
-Only the eight texture ids and the emitter settings are copied, as data in `FxDefs` (`textures.store*`, `fire.*.layers`). The texture
+Only the seven texture ids and the emitter settings are copied, as data in `FxDefs` (`textures.store*`, `fire.*.layers`). The texture
 origin and licence cannot be verified; no file is in this repository. The product owner approved the use on 2026-12-23 in chat,
 knowing this. Recorded in `assets/catalog/license-exceptions.json`; this must be resolved (replace the textures or verify the
 rights) before any public release. Switch: workspace attribute `EldoriaFxStoreFire` = false falls back to the built-in sprites.
@@ -146,7 +146,7 @@ rights) before any public release. Switch: workspace attribute `EldoriaFxStoreFi
 | `smokeFaint` | `rbxassetid://11414936089` | science6uru | FireAnchor_* store fire layer 2 |
 | `flameBall` | `rbxassetid://11489199156` | science6uru | FireAnchor_* store fire layer 3 |
 | `groundFire` | `rbxassetid://11490546802` | science6uru | FireAnchor_* store fire layer 4 |
-| `fastFire` | `rbxassetid://14025376080` | science6uru | FireAnchor_* store fire layer 5 |
-| `torchFlame` | `rbxassetid://14202464705` | science6uru | FireAnchor_* store fire layer 6 |
-| `embers` | `rbxassetid://18856103258` | o_oYouSussy | FireAnchor_* store fire layer 7 |
-| `glow` | `rbxassetid://251657030` | SnipzTheAmazing | FireAnchor_* store fire layer 8 |
+| `fastFire` | `rbxassetid://14025376080` | science6uru | NOT USABLE: not approved for the requester; removed from the store fire |
+| `torchFlame` | `rbxassetid://14202464705` | science6uru | FireAnchor_* store fire layer 5 |
+| `embers` | `rbxassetid://18856103258` | o_oYouSussy | FireAnchor_* store fire layer 6 |
+| `glow` | `rbxassetid://251657030` | SnipzTheAmazing | FireAnchor_* store fire layer 7 |

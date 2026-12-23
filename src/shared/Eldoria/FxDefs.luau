@@ -44,7 +44,7 @@ export type EmitterSpec = {
 }
 export type LightSpec = { range: number, brightness: number, color: Rgb, flicker: number }
 export type FireSpec = {
-	layers: { EmitterSpec }, -- store fire, 1..8 emitters
+	layers: { EmitterSpec }, -- store fire, 1..7 emitters
 	fallback: { flames: EmitterSpec, embers: EmitterSpec, smoke: EmitterSpec }, -- built-in sprites
 	light: LightSpec,
 	maxDistance: number,
@@ -100,7 +100,6 @@ FxDefs.textures = {
 	storeSmokeFaint = "rbxassetid://11414936089",
 	storeFlameBall = "rbxassetid://11489199156",
 	storeGroundFire = "rbxassetid://11490546802",
-	storeFastFire = "rbxassetid://14025376080",
 	storeTorchFlame = "rbxassetid://14202464705",
 	storeEmbers = "rbxassetid://18856103258",
 	storeGlow = "rbxassetid://251657030",
@@ -111,7 +110,6 @@ FxDefs.storeTextureKeys = table.freeze({
 	"storeSmokeFaint",
 	"storeFlameBall",
 	"storeGroundFire",
-	"storeFastFire",
 	"storeTorchFlame",
 	"storeEmbers",
 	"storeGlow",
@@ -346,7 +344,6 @@ local function storeLayers(f: number): { EmitterSpec }
 			squash = 0.1,
 		}),
 		groundLayer("GroundFire", "storeGroundFire", {}),
-		groundLayer("FastFire", "storeFastFire", { size = { 0, 0, 1, 4.372 } }),
 		groundLayer("TorchFlame", "storeTorchFlame", { speed = 6, size = { 0, 0, 1, 7.541 }, squash = 0.1 }),
 		storeLayer("Embers", "storeEmbers", f, {
 			rate = 10,
@@ -907,8 +904,8 @@ function FxDefs.validate(defs: any?): { string }
 		if fire == nil then
 			table.insert(problems, "fire." .. size .. " missing")
 		else
-			if type(fire.layers) ~= "table" or #fire.layers < 1 or #fire.layers > 8 then
-				table.insert(problems, "fire." .. size .. ".layers needs 1..8 emitters")
+			if type(fire.layers) ~= "table" or #fire.layers < 1 or #fire.layers > 7 then
+				table.insert(problems, "fire." .. size .. ".layers needs 1..7 emitters")
 			else
 				for index, layerSpec in ipairs(fire.layers) do
 					checkEmitter(problems, "fire." .. size .. ".layers[" .. index .. "]", layerSpec)

@@ -33,7 +33,7 @@ owner's approval as `rbxassetid://130784236609312` (water streaks) and
 
 ## FX kit store fire textures (third-party, origin unverifiable, RELEASE-BLOCKING)
 
-Eight texture ids (`11414939890`, `11414936089`, `11489199156`, `11490546802`, `14025376080`, `14202464705`,
+Seven texture ids (`11414939890`, `11414936089`, `11489199156`, `11490546802`, `14202464705`,
 `18856103258`, `251657030`) and emitter settings are taken from Creator Store model `12136850996` (uploaders science6uru,
 o_oYouSussy, SnipzTheAmazing), referenced by id only; no file is in this repository. Origin and licence are unverifiable.
 Approved by the product owner on 2026-12-23 in chat; must be resolved before any public release

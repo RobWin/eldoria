@@ -58,7 +58,7 @@ with another name logs one warning and is ignored):
 
 | Prefix | Category | Effect |
 |---|---|---|
-| `FireAnchor_` | Fire | store fire (8 emitters, see "Store fire" below) or the built-in fallback (flames, embers, smoke), flickering PointLight |
+| `FireAnchor_` | Fire | store fire (7 emitters, see "Store fire" below) or the built-in fallback (flames, embers, smoke), flickering PointLight |
 | `SmokeAnchor_` | Smoke | rising smoke only |
 | `WaterfallAnchor_` | Waterfall | vertical sheet (3 beam layers), foam, mist and splash at the base |
 | `RiverAnchor_` | River | flat flowing sheet (2 beam layers) |
@@ -119,8 +119,8 @@ values only. Nothing in the client kit writes any Terrain property; apply them i
 
 ## Store fire (FireAnchor_*)
 
-- Look: eight emitters (smoke x2, flame ball, ground fire, fast fire, torch flame, embers, glow), worst case 80 emitters
-  at 10 active Large fires. The look and emitter settings come from Creator Store model `12136850996`; only the eight
+- Look: seven emitters (smoke x2, flame ball, ground fire, torch flame, embers, glow), worst case 70 emitters
+  at 10 active Large fires. The look and emitter settings come from Creator Store model `12136850996`; only the seven
   texture ids and the settings are copied as data (`FxDefs.fire.*.layers`, `textures.store*`). The model itself is not used.
 - Size factor Small 0.5 / Medium 1 / Large 2 on sizes, speeds, acceleration, offsetY and volume; rates and lifetimes are equal.
   The root part `Fx_<key>` holds the PointLight; one child part per distinct (volume, offsetY) holds the emitters.
@@ -128,8 +128,12 @@ values only. Nothing in the client kit writes any Terrain property; apply them i
   failed and when the switch is off. Lights, `maxDistance`, smoke anchors and lava are unchanged.
 - Switch: workspace attribute `EldoriaFxStoreFire` (unset = on, `false` = fallback). Changing it rebuilds active Fire effects.
 - Preload: once, non-blocking, started by the first Fire marker while the attribute is not false (started later when turned
-  on). `ContentProvider:PreloadAsync` with a per-asset callback does not raise on failed assets, so "ok" needs all eight ids
-  to report `Success`; anything else (7 of 8, no callback, pcall error) is "failed" and keeps the fallback. Rules in `FxLogic`.
+  on). `ContentProvider:PreloadAsync` with a per-asset callback does not raise on failed assets, so "ok" needs all seven ids
+  to report `Success`; anything else (6 of 7, no callback, pcall error) is "failed" and keeps the fallback. Rules in `FxLogic`.
+  Preload must be given instances, not id strings: strings report Failure even for good images. The client creates one
+  unparented ParticleEmitter per texture id, preloads those and destroys them afterwards; ids are matched by their numeric
+  part. Texture loading was checked only in one local test place and account. Texture 14025376080 (fast fire) is not
+  approved for the requester and was removed.
 - Source: texture origin and licence are unverifiable and RELEASE-BLOCKING. Approved by the product owner on 2026-12-23 in chat.
   Recorded in `assets/catalog/license-exceptions.json`, `assets/catalog/roblox-asset-ids.md`, `THIRD-PARTY-NOTICES.md`.
   The JSON is declarative: no release gate reads it yet (only the guard test in `SurvivorCoreGuardCases`).

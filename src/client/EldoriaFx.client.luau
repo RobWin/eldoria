@@ -256,6 +256,16 @@ local function refreshFire()
 	end
 end
 
+local preloadEmitters: { Instance } = {}
+
+local function destroyPreloadEmitters()
+	local list = preloadEmitters
+	preloadEmitters = {}
+	for _, emitter in ipairs(list) do
+		emitter:Destroy()
+	end
+end
+
 -- One non-blocking preload of the store fire textures, started by the first Fire marker.
 local function ensurePreload()
 	if preloadStarted or not fireSeen or not running then
@@ -270,12 +280,22 @@ local function ensurePreload()
 		for _, key in ipairs(FxDefs.storeTextureKeys) do
 			table.insert(ids, FxDefs.textures[key])
 		end
+		-- PreloadAsync reports Failure for id strings; it needs instances with the content set.
+		for _, id in ipairs(ids) do
+			local emitter = Instance.new("ParticleEmitter")
+			emitter.Texture = id
+			table.insert(preloadEmitters, emitter)
+		end
 		local statuses: { [string]: string } = {}
 		local callOk = pcall(function()
-			ContentProvider:PreloadAsync(ids, function(contentId: string, status: Enum.AssetFetchStatus)
-				statuses[contentId] = status.Name
-			end)
+			ContentProvider:PreloadAsync(
+				preloadEmitters,
+				function(contentId: string, status: Enum.AssetFetchStatus)
+					statuses[contentId] = status.Name
+				end
+			)
 		end)
+		destroyPreloadEmitters()
 		preloadThread = nil
 		if not running then
 			return
@@ -403,6 +423,7 @@ script.Destroying:Once(function()
 		pcall(task.cancel, preloadThread)
 		preloadThread = nil
 	end
+	destroyPreloadEmitters()
 	destroyAll()
 	if flickerConnection ~= nil then
 		flickerConnection:Disconnect()

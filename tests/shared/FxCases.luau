@@ -645,25 +645,25 @@ add("source: rain is suppressed under water and the applier root wires the overl
 	expect(string.find(root, "UnderwaterState.onChanged", 1, true) ~= nil, "update while the blend changes")
 end)
 
-add("store fire: eight layers per size, eight distinct store textures, valid data", function(s)
+add("store fire: seven layers per size, seven distinct store textures, valid data", function(s)
 	local d = s.defs
 	expect(#d.validate() == 0, "defaults valid")
-	expect(#d.storeTextureKeys == 8, "eight store texture keys")
+	expect(#d.storeTextureKeys == 7, "seven store texture keys")
 	local seen = {}
 	for _, key in ipairs(d.storeTextureKeys) do
 		expect(d.textures[key] ~= nil and seen[d.textures[key]] == nil, "distinct texture " .. key)
 		seen[d.textures[key]] = true
 	end
 	for _, size in ipairs({ "Small", "Medium", "Large" }) do
-		expect(#d.fire[size].layers == 8, size .. " has 8 layers")
+		expect(#d.fire[size].layers == 7, size .. " has 7 layers")
 		expect(d.fire[size].fallback.flames ~= nil, size .. " fallback")
 	end
 	expect(
-		d.fire.Medium.layers[1].volume.x == 0.001 and d.fire.Medium.layers[7].offsetY == 1.7,
+		d.fire.Medium.layers[1].volume.x == 0.001 and d.fire.Medium.layers[6].offsetY == 1.7,
 		"medium data"
 	)
 	expect(
-		near(d.fire.Large.layers[7].offsetY, 3.4) and near(d.fire.Small.layers[7].offsetY, 0.85),
+		near(d.fire.Large.layers[6].offsetY, 3.4) and near(d.fire.Small.layers[6].offsetY, 0.85),
 		"offsetY scales"
 	)
 	expect(d.fire.Medium.layers[4].rate == d.fire.Large.layers[4].rate, "rates do not scale")
@@ -683,10 +683,10 @@ add("store fire: validate rejects bad layers and optional fields", function(s)
 		d.fire.Medium.layers = {}
 	end, "fire.Medium.layers", "no layers")
 	rejects(function(d)
-		for _ = 1, 3 do
+		for _ = 1, 2 do
 			table.insert(d.fire.Medium.layers, d.fire.Medium.layers[1])
 		end
-	end, "fire.Medium.layers", "nine layers")
+	end, "fire.Medium.layers", "eight layers")
 	rejects(function(d)
 		d.fire.Medium.fallback = nil
 	end, "fire.Medium.fallback", "missing fallback")
@@ -718,11 +718,11 @@ add("store fire: validate rejects bad layers and optional fields", function(s)
 		d.fire.Medium.layers[4].flipbook.framerate.min = 40
 	end, "layers[4].flipbook.framerate", "framerate min above max")
 	rejects(function(d)
-		d.fire.Medium.layers[7].volume.y = 0
-	end, "layers[7].volume", "volume zero")
+		d.fire.Medium.layers[6].volume.y = 0
+	end, "layers[6].volume", "volume zero")
 	rejects(function(d)
-		d.fire.Medium.layers[7].offsetY = math.huge
-	end, "layers[7].offsetY", "offsetY infinite")
+		d.fire.Medium.layers[6].offsetY = math.huge
+	end, "layers[6].offsetY", "offsetY infinite")
 	rejects(function(d)
 		d.fire.Medium.layers[1].timeScale = -1
 	end, "layers[1].timeScale", "negative timeScale")
@@ -734,9 +734,9 @@ add("store fire: validate rejects bad layers and optional fields", function(s)
 	end, "layers[1].lockedToPart", "lockedToPart type")
 end)
 
-add("store fire: preload aggregation needs all eight Success", function(s)
+add("store fire: preload aggregation needs all seven Success", function(s)
 	local ids = {}
-	for index = 1, 8 do
+	for index = 1, 7 do
 		table.insert(ids, "rbxassetid://" .. index)
 	end
 	local function statuses(count: number): { [string]: string }
@@ -746,14 +746,22 @@ add("store fire: preload aggregation needs all eight Success", function(s)
 		end
 		return result
 	end
-	expect(s.logic.preloadResult(true, ids, statuses(8)) == "ok", "all eight")
-	expect(s.logic.preloadResult(true, ids, statuses(7)) == "failed", "seven of eight")
-	local failedOne = statuses(8)
+	expect(s.logic.preloadResult(true, ids, statuses(7)) == "ok", "all seven")
+	expect(s.logic.preloadResult(true, ids, statuses(6)) == "failed", "six of seven")
+	local failedOne = statuses(7)
 	failedOne[ids[3]] = "Failure"
 	expect(s.logic.preloadResult(true, ids, failedOne) == "failed", "one failure")
 	expect(s.logic.preloadResult(true, ids, {}) == "failed", "callback never called")
-	expect(s.logic.preloadResult(false, ids, statuses(8)) == "failed", "pcall error")
+	expect(s.logic.preloadResult(false, ids, statuses(7)) == "failed", "pcall error")
 	expect(s.logic.preloadResult(true, {}, {}) == "failed", "no expected ids")
+	local urlForm = {}
+	for index = 1, 7 do
+		urlForm["http://www.roblox.com/asset/?id=" .. index] = "Success"
+	end
+	expect(s.logic.preloadResult(true, ids, urlForm) == "ok", "URL form matches by numeric id")
+	urlForm["http://www.roblox.com/asset/?id=4"] = "Failure"
+	expect(s.logic.preloadResult(true, ids, urlForm) == "failed", "URL form failure")
+	expect(s.logic.assetKey("rbxassetid://12") == "12", "asset key")
 end)
 
 add("store fire: look decision (pending, ok, failed, attribute)", function(s)
