@@ -5,9 +5,9 @@ The pinned Rokit toolchain drives CI on PRs and main. [CI run 50600016855](https
 
 | Layer | Command / facility | Scope and evidence |
 | --- | --- | --- |
-| Format | `stylua --check src tests scripts` | All source, tests and scripts; failure blocks CI |
-| Lint | `selene src tests/shared tests/engine` | Roblox code and shared/engine tests; warnings fixed, not suppressed |
-| Compile | `lune run scripts/compile-source.luau` | All Luau in src/tests compiles without executing gameplay |
+| Format | `stylua --check src tests scripts tools/studio/smoke` | All source, tests, scripts and the smoke test; failure blocks CI |
+| Lint | `selene src tests/shared tests/engine tools/studio/smoke` | Roblox code, shared/engine tests and the smoke test; warnings fixed, not suppressed |
+| Compile | `lune run scripts/compile-source.luau` | All Luau in src, tests and tools/studio/smoke compiles without executing gameplay |
 | Type | `luau-lsp analyze --platform=standard tests/shared` | Strict portable test contract now; expand to pure gameplay modules, then full Studio-aware source baseline in #39 |
 | Unit | `lune run tests/run.luau` | Real ItemData loaded with Lune Color3; catalog IDs, item values and recipe references/quantities; nonzero exit on failure/zero tests |
 | Melee pose data (unit) | `lune run tests/run.luau` (`tests/shared/MeleePoseDataCases.luau`, 14 cases; `tests/shared/MeleeDriverCases.luau`, 12 cases) | All five R15 swing animations in `MeleePoseData.luau` validate against the real `MeleeAnimations` hitDelay/duration (parts, monotonic times, first keyframe at 0, finite numbers, Linear/CubicV2 easing only, marker keyframes and order, Hit == hitDelay, Hit < TrailOff, End == last keyframe, length < 0.6, neutral first/last pose), negative cases, the linear sampler and the `TrailMarkers` state machine. The procedural driver `MeleePoseDriver` equals the sampler at keyframe times, is neutral at the ends, continuous at 60 fps, NaN-free, has a monotone blend weight and matching markers; `procedural` flags match the pose data; authored id wins; source guards for the client driver, combat contract and server grip/blade weld. The suite totals 203 cases. Static only: the look of the poses and the live procedural swing was observed in one Studio round (docs/MELEE-ANIMATION.md), not iterated visually |
@@ -54,6 +54,20 @@ Status:
 Run `rokit install`, create builds directory, then run the checks above. For engine tests, open **builds/engine-tests.rbxl** in Roblox Studio (not the original game), start a Studio playtest and inspect the TestService result. The test place contains only the catalog, the telemetry enum test module and the single runner (RunCatalogTests, the only caller of RunTestsAsync), with no production persistence or live shop. The native runner asserts passed count and zero failures; do not treat a successful build as native test execution. Extend shared cases whenever possible.
 
 For multiplayer/E2E use StudioTestService with an isolated place and synthetic players: prepare, gather, craft, equip, fight, loot, extract, stash, trade, reconnect; add disconnect and competing operations. Record screenshots/device and exact results. Evaluate StudioTestService automation and [Open Cloud Luau Execution](https://create.roblox.com/docs/cloud/reference/features/luau-execution) in #39; actual cloud execution requires a dedicated test universe/version and scoped credentials. No automatic production publication. Jest Roblox is optional if advanced mocking/test features justify it; native TestService and Lune are the initial test framework, not three overlapping test stacks.
+
+## Studio smoke test
+
+An end-to-end run of the real client and server in an offline scratch place. CI only generates and builds the place; the run itself needs Roblox Studio.
+
+1. `lune run scripts/build-smoke-project.luau` writes `smoke.project.json` (git-ignored): `default.project.json` plus the remotes, asset folders, floor and spawn that otherwise exist only in Studio, plus the scripts in `tools/studio/smoke/`.
+2. `rojo build smoke.project.json --output builds/smoke.rbxl`
+3. Open `builds/smoke.rbxl` in Studio. Never publish it: the scripts refuse to run unless `PlaceId` and `GameId` are 0. Do not connect Rojo live sync.
+4. Press **Play** (one player, viewport about 1200 x 700 or larger) and leave mouse and keyboard alone. A run takes about a minute or two.
+5. Read the output: `[SMOKE] PASS <name>` or `[SMOKE] FAIL <name>: <why>` per check, then `[SMOKE] SUMMARY pass=N fail=M expected=E`. The run is good only with `fail=0` and `pass=E`; a missing summary is a failure. A failed step can make later steps fail, so start with the first one.
+
+Steps: profile ready, race chosen by a click on the card, starter kit, granted test items, inventory and equipment panel with B, helm, chest armor and weapon equipped by double-click and taken off again (server state and stats text), no health refill, a heal with G interrupted by damage, a completed heal, and no script errors on client or server (warnings are not counted). The input comes from `UserInputService:CreateVirtualInput()`. The server half only grants items, sets health and reads state. When a step is added, change `EXPECTED_CHECKS` in `SmokeConfig.luau`.
+
+Not covered: a real server and its latency, saved data, teleport and hub or realm roles, MemoryStore, extraction, combat physics and enemies (the place has no Terrain, so none spawn), several players, touch and gamepad, how things look, and whether another window covers a clicked control.
 
 ## Rules for every gameplay story
 
