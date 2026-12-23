@@ -100,7 +100,8 @@ local function wireTool(tool)
 			return -- no swing and no slash: EldoriaBow owns the input of ranged tools
 		end
 		local animator = animators[player.Character]
-		local animationType = MeleeAnimations.typeFor(item and item.weaponType, itemId)
+		local animationType =
+			MeleeAnimations.typeFor(item and item.weaponType, itemId, item and item.twoHanded)
 		if animator and animator:swing(tool, animationType) then
 			return
 		end

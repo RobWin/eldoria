@@ -49,6 +49,10 @@ local cases: { Case } = {
 				hammer = 2,
 				dagger = 3,
 				spear = 3,
+				axe2h = 2,
+				hammer2h = 2,
+				spear2h = 3,
+				sword2h = 3,
 			}
 			local counts: { [string]: number } = {}
 			for weaponType, weapon in pairs(s.animations.weapons) do

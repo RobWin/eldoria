@@ -41,7 +41,7 @@ Magic staff (cast gesture, held stance): scope and open decisions in [CASTING-AN
 - `src/client/EldoriaCombat.client.luau`: the one `Tool.Activated` listener; takes the character's shared writer
   (`CharacterJointWriter.forCharacter`) and injects it into `MeleeAnimator.new` (otherwise unchanged).
 - `ItemData.weaponType` (`sword` or `axe`) selects the config; pickaxe, staff and others have none and keep `toolslash`.
-  `MeleeAnimations`, `MeleePoseData` and `WeaponGrips` also define `hammer`, `spear` and `dagger`, and 52 placeholder items (swords and axes included; the two-handed SwordOrcSlab, AxeOrcWar and AxeDwarfBearded use the one-handed sword/axe pose, clearance UNVERIFIED) now carry them (`WeaponDefs`, docs/WEAPON-ITEMS.md; prototype builds until a mesh id exists; see Warhammer, Spear and Dagger below).
+  `MeleeAnimations`, `MeleePoseData` and `WeaponGrips` also define `hammer`, `spear` and `dagger`, and 52 placeholder items (swords and axes included; items with `twoHanded` play the variants `axe2h`, `hammer2h`, `spear2h`, `sword2h`, see Two-handed variants) now carry them (`WeaponDefs`, docs/WEAPON-ITEMS.md; prototype builds until a mesh id exists; see Warhammer, Spear and Dagger below).
 
 ## Procedural driver (runtime default)
 
@@ -359,6 +359,42 @@ NOT verified: any Studio run or screenshot; visual look, real spear model, mesh,
 `makeToolInstance` branch); arm box sizes (default R15 widths assumed, unmeasured); lower legs and feet are not
 modelled; the left hand never holds the shaft; the head tip against the ground only through the model ground plane;
 whether pitch -20 looks right with a real model; swing speed and feel.
+
+## Two-handed variants (#184 T10, presentation data only, offline FK evidence)
+
+The seven `hands = 2` rows (AxeDwarfBearded, AxeOrcWar, HammerDwarfGreathammer, HammerOrcMaul, HammerUndeadGravemaul,
+SpearHalberd, SwordOrcSlab) play their own pose sets with the left hand on the haft. `EldoriaCombat` passes
+`item.twoHanded` to `MeleeAnimations.typeFor`, which maps the base type through `twoHandedType` (an item alias wins; bows,
+daggers and items without a weaponType are unchanged). Step count, hitDelay, duration, markers and `resetAfter` equal the
+base type (tested), so the send time and the server are untouched. The Tool grip stays `WeaponGrips.byType[base]`.
+
+- **Left hand:** no runtime IK. The left arm is baked so that the fingers sit on the weapon axis 0.8 (axe2h, hammer2h) or
+  1.1 (spear2h) studs ahead of the right fist, or 0.5 behind it (sword2h). The offsets fit the prototype and the mesh
+  length of every row. With the left hand ahead, the torso stays turned about 45 deg to the right in the strike.
+- **Data:** 10 close Linear keys from wind-up to TrailOff, every key lists every part; generated once by an offline solver
+  that is not in the repository. Changing the torso or right arm alone takes the haft away from the left hand.
+- **Model results** (`tests/shared/WeaponGripCases.luau`, TWO-HANDED BLOCK; ground, body and head cover start to End):
+
+| Step | Left hand off the haft (max, limit 0.25) | Lowest point above ground (min 0.72) | To torso/thighs, to head (min 0.42) | Roll per frame (limit 45) | Contact elevation / azimuth (+ = left) |
+| --- | --- | --- | --- | --- | --- |
+| axe2h_1 | 0.02 | 1.39 | 0.47 / 0.46 | 9.9 | -7.6 / 14.7 |
+| axe2h_2 | 0.03 | 1.78 | 0.47 / 0.53 | 27.4 | 9.8 / 16.5 |
+| hammer2h_1 | 0.03 | 1.53 | 0.48 / 0.48 | 6.7 | -11.9 / 14.8 |
+| hammer2h_2 | 0.03 | 2.20 | 0.49 / 0.54 | 36.8 | 4.9 / 16.3 |
+| spear2h_1 | 0.01 | 2.49 | 0.49 / 0.65 | 6.9 | 4.7 / 7.0 |
+| spear2h_2 | 0.00 | 2.55 | 0.50 / 0.70 | 5.5 | 5.7 / 6.8 |
+| spear2h_3 | 0.01 | 2.41 | 0.49 / 0.72 | 14.0 | 4.5 / 13.2 |
+| sword2h_1 | 0.02 | 1.82 | 0.44 / 0.58 | 14.0 | 12.2 / 6.4 |
+| sword2h_2 | 0.06 | 1.77 | 0.43 / 0.49 | 34.8 | 13.1 / -4.4 |
+| sword2h_3 | 0.00 | 1.31 | 0.43 / 0.50 | 21.3 | -5.8 / -5.6 |
+
+- **Body margin:** the limit is E = 0.42 (the largest known model error), not 0.2 + E as for the one-handed steps: with
+  both hands on the haft the arms cannot hold the butt further out.
+- **Known overlap:** the left forearm (0.7 wide core) lies up to 0.09 .. 0.32 inside the torso or head box of the model
+  (frozen in the test).
+- **NOT verified:** any Studio run; the look and feel; avatars with other proportions than the approximated R15 rig (the
+  left hand is then off by the difference); the left hand rests at the side between swings, so it lets go of the haft
+  after TrailOff and grips again in the next wind-up; where the mesh axe heads start (WeaponDefs has no such number).
 
 ## Character joint writer (#68 PR2a, behaviour-preserving extraction)
 
