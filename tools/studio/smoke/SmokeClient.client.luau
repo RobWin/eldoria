@@ -397,8 +397,8 @@ end)
 
 step("double-click wears a weapon from the inventory, not in the hand", function()
 	doubleClickStack(GRID_WEAPON)
-	local state = waitForServer(5, GRID_WEAPON .. " worn on the server", function(state)
-		return wornIn(state, "weapon2") == GRID_WEAPON and countOf(state, GRID_WEAPON) == 0
+	local state = waitForServer(5, GRID_WEAPON .. " worn on the server", function(candidate)
+		return wornIn(candidate, "weapon2") == GRID_WEAPON and countOf(candidate, GRID_WEAPON) == 0
 	end)
 	expect(state.held == nil, "a weapon is in hand")
 end)
