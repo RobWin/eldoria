@@ -302,7 +302,7 @@ function Port.startCombat()
 			end,
 		})
 		local combatRemotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
-		for _, name in ipairs({ "BowDraw", "BowRelease", "BowState" }) do
+		for _, name in ipairs({ "BowDraw", "BowRelease", "BowState", "BowShot" }) do
 			local present = combatRemotes ~= nil and combatRemotes:FindFirstChild(name) ~= nil
 			assert(
 				present == bowEnabled,

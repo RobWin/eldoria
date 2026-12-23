@@ -457,6 +457,7 @@ end
 -- Bow client (slice 3d): the pure input and aim rules, then the real client scripts against a fake client world.
 local bowIntent = loadPure("src/shared/Eldoria/BowIntent.luau", "BowIntent")
 local bowAim = loadPure("src/shared/Eldoria/BowAim.luau", "BowAim")
+local shotPath = loadPure("src/shared/Eldoria/ShotPath.luau", "ShotPath")
 for _, case in ipairs(require("./shared/BowIntentCases")) do
 	table.insert(suites, {
 		case = case,
@@ -483,6 +484,7 @@ for _, case in ipairs(require("./shared/BowClientCases")) do
 				RangedPose = rangedPose,
 				RangedPoseData = rangedPoseData,
 				RangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
+				ShotPath = shotPath,
 			},
 		},
 	})
@@ -1132,6 +1134,7 @@ local ballistics = luau.load(fs.readFile("src/shared/SurvivorCore/systems/Ballis
 	environment = { Vector3 = roblox.Vector3 },
 	injectGlobals = true,
 })()
+local shotBroadcast = loadPure("src/shared/SurvivorCore/systems/ShotBroadcast.luau", "ShotBroadcast")
 local function newCombat(defs: { [string]: any })
 	local function node(path)
 		return setmetatable({ _path = path }, {
@@ -1161,6 +1164,7 @@ local function newCombat(defs: { [string]: any })
 		playerRemoving = newSignal(),
 		raycasts = 0,
 		onRaycast = nil :: ((from: any, segment: any) -> any)?, -- answers a raycast (default: no hit)
+		players = {} :: { any }, -- Players:GetPlayers (default: nobody, so no BowShot is sent)
 		mobs = {} :: { any }, -- models Mobs.getActive returns
 		damaged = {} :: { { model: any, damage: number, player: any } },
 		-- The "Combat" Config section's Bow part; a test may change it (same values as the vendor defaults, checked
@@ -1173,6 +1177,7 @@ local function newCombat(defs: { [string]: any })
 			MaxRange = 300,
 			ProjectileSpeed = 180,
 			AimCompensation = true,
+			ShotBroadcastRadius = 250,
 		} :: { [string]: any },
 		module = nil :: any,
 		advance = nil :: any,
@@ -1198,6 +1203,7 @@ local function newCombat(defs: { [string]: any })
 			end,
 		},
 		["systems/Ballistics"] = ballistics,
+		["systems/ShotBroadcast"] = shotBroadcast,
 		["systems/LoadGate"] = {
 			allows = function()
 				return rec.loaded
@@ -1260,7 +1266,7 @@ local function newCombat(defs: { [string]: any })
 	local fakeServices = {
 		Players = {
 			GetPlayers = function()
-				return {}
+				return rec.players
 			end,
 			GetPlayerFromCharacter = function()
 				return nil
@@ -1419,6 +1425,22 @@ for _, case in ipairs(require("./shared/AimCompensationCases")) do
 			newArcher = newArcher,
 			Vector3 = roblox.Vector3,
 			items = catalog.Items,
+			read = fs.readFile,
+		},
+	})
+end
+
+-- B3: visible shots: the pure vendor ShotBroadcast, its use by the same real Combat.luau, and the pure client ShotPath.
+for _, case in ipairs(require("./shared/BowShotCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			broadcast = shotBroadcast,
+			path = shotPath,
+			defaults = combatDefaults,
+			newCombat = newCombat,
+			newArcher = newArcher,
+			Vector3 = roblox.Vector3,
 			read = fs.readFile,
 		},
 	})
