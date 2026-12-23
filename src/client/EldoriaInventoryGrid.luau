@@ -25,9 +25,10 @@ This goes through opts.onUse(itemId), not through `send`; the server decides. No
 Wield: right-click, double-click or the first button ("Equip") on a Tool stack calls opts.onEquipTool(itemId).
 The server equips per itemId, not the clicked copy. The same button equips a selected armor piece.
 
-Weapon condition: stacks show rarity and wear from WeaponConditionClient (per itemId, see WeaponConditionView). The
-data arrives on its own remote and can lag the snapshot by 0.5 s or more; refreshConditions redraws only the decoration.
-A rolled weapon (WeaponDefs.isRolled) without a known record shows the neutral "?" look, also before or without the load.
+Weapon condition: each stack shows the rarity and wear of its own record from WeaponConditionClient.getStack (without
+stack data from the server: the statement per itemId, see WeaponConditionView). The data arrives on its own remote and
+can lag the snapshot by 0.5 s or more; refreshConditions redraws only the decoration. A rolled weapon
+(WeaponDefs.isRolled) without a known record shows the neutral "?" look, also before or without the load.
 
 Controls: Close button or Escape hides the panel. Click a stack to select it, T (or the Rotate button) previews a rotation, click an empty
 	cell to move there (green = fits, red = blocked), click a stack of the same item to merge, click the
@@ -137,36 +138,8 @@ function Grid.init(opts)
 	local pending = if EquipmentView then EquipmentView.newPending() else nil -- last sent op, for reject texts
 	local clickState = { id = nil, at = 0 } -- double-click tracker (EquipmentView.isDoubleClick)
 
-	-- ----- remote lookup: FindFirstChild now, DescendantAdded later, never a blocking wait -----
-
-	local function connectRemote(r)
-		if remote or not r:IsA("RemoteEvent") then
-			return
-		end
-		remote = r
-		table.insert(
-			connections,
-			r.OnClientEvent:Connect(function(raw)
-				controller.onServerMessage(raw)
-			end)
-		)
-	end
-
-	local existing = ReplicatedStorage:FindFirstChild(REMOTE_NAME, true)
-	if existing then
-		connectRemote(existing)
-	else
-		local added
-		added = ReplicatedStorage.DescendantAdded:Connect(function(inst)
-			if inst.Name == REMOTE_NAME and inst:IsA("RemoteEvent") then
-				connectRemote(inst)
-				if remote then
-					added:Disconnect()
-				end
-			end
-		end)
-		table.insert(connections, added)
-	end
+	-- The remote is connected at the very end of init (see there): queued server events are delivered as soon as
+	-- OnClientEvent is connected, so controller.onServerMessage and everything it uses must exist by then.
 
 	-- ----- sending -----
 
@@ -196,8 +169,22 @@ function Grid.init(opts)
 		return ConditionView.resolve(ConditionClient.get(itemId), count, isRolled(itemId))
 	end
 
+	-- Optional sibling modules: WaitForChild against ONE shared deadline (not LOAD_TIMEOUT per module); a module
+	-- that is still absent at the deadline is skipped with a warning.
+	local siblingDeadline = os.clock() + LOAD_TIMEOUT
+	local function waitSibling(name)
+		local found = script.Parent:FindFirstChild(name)
+		if not found then
+			found = script.Parent:WaitForChild(name, math.max(0, siblingDeadline - os.clock()))
+		end
+		if not found then
+			warn("[InventoryGrid] optional module " .. name .. " not found; its panel is disabled.")
+		end
+		return found
+	end
+
 	-- The loot window shares this module's single OnClientEvent consumer and send path (G4b).
-	local lootModule = script.Parent:FindFirstChild("EldoriaLootPanel")
+	local lootModule = waitSibling("EldoriaLootPanel")
 	if lootModule then
 		local ok, result = pcall(function()
 			return require(lootModule).init({
@@ -230,7 +217,7 @@ function Grid.init(opts)
 	end
 
 	-- The equipment panel is its own frame next to the grid; it shares `send` (S4b).
-	local equipModule = script.Parent:FindFirstChild("EldoriaEquipmentPanel")
+	local equipModule = waitSibling("EldoriaEquipmentPanel")
 	if equipModule then
 		local ok, result = pcall(function()
 			return require(equipModule).init({ gui = gui, kit = kit, onToast = onToast, send = send })
@@ -244,7 +231,7 @@ function Grid.init(opts)
 
 	-- The avatar portrait (client presentation only) is its own small frame; it is optional like the panels.
 	local portrait = nil -- EldoriaAvatarPortrait controller; nil when it failed to load
-	local portraitModule = script.Parent:FindFirstChild("EldoriaAvatarPortrait")
+	local portraitModule = waitSibling("EldoriaAvatarPortrait")
 	if portraitModule then
 		local ok, result = pcall(function()
 			return require(portraitModule).init({ gui = gui, kit = kit })
@@ -357,14 +344,16 @@ function Grid.init(opts)
 		return stack ~= nil and EquipmentView ~= nil and EquipmentView.isEquippable(stack, ItemDefs)
 	end
 
-	-- " - Rare x1, Condition 20/100 (worn)" for a weapon with known records, otherwise "". Never throws.
-	local function conditionText(itemId)
+	-- " - Rare, Condition 20/100 (worn), Best: Epic" for a weapon stack with known records, otherwise "". Never throws.
+	local function conditionText(stack)
 		if not (ConditionView and ConditionClient) then
 			return ""
 		end
 		local ok, text = pcall(function()
-			local units = ConditionView.stackCount(model.stacks, itemId)
-			return table.concat(ConditionView.tooltipLines(ConditionClient.get(itemId), units), ", ")
+			local units = ConditionView.stackCount(model.stacks, stack.itemId)
+			local own, perStack = ConditionClient.getStack(stack.instanceId)
+			local records = ConditionClient.get(stack.itemId)
+			return table.concat(ConditionView.tooltipLines(records, units, perStack, own), ", ")
 		end)
 		return if ok and text ~= "" then " - " .. text else ""
 	end
@@ -380,7 +369,7 @@ function Grid.init(opts)
 			elseif holdable(sel) or wearable(sel) then " - right-click or Equip"
 			else ""
 		-- The condition comes before the hint: the line is cut at its end.
-		return sel.itemId .. " x" .. tostring(sel.quantity) .. suffix .. conditionText(sel.itemId) .. hint
+		return sel.itemId .. " x" .. tostring(sel.quantity) .. suffix .. conditionText(sel) .. hint
 	end
 
 	local function placeRect(frame, rect)
@@ -450,14 +439,11 @@ function Grid.init(opts)
 		if not (ConditionView and ConditionClient) then
 			return
 		end
-		local resolved = {} -- per itemId: all stacks of one item get the same statement
 		for id, entry in pairs(stackFrames) do
-			local view = resolved[entry.itemId]
-			if not view then
-				local units = ConditionView.stackCount(model.stacks, entry.itemId)
-				view = ConditionView.resolve(ConditionClient.get(entry.itemId), units, isRolled(entry.itemId))
-				resolved[entry.itemId] = view
-			end
+			local own, perStack = ConditionClient.getStack(id)
+			local units = ConditionView.stackCount(model.stacks, entry.itemId)
+			local records = ConditionClient.get(entry.itemId)
+			local view = ConditionView.resolve(records, units, isRolled(entry.itemId), perStack, own)
 			entry.rarity = view.rarity or entry.baseRarity
 			entry.mixed = view.mixed
 			styleStack(id)
@@ -948,6 +934,38 @@ function Grid.init(opts)
 			end
 		end)
 	)
+
+	-- ----- remote lookup: FindFirstChild now, DescendantAdded later, never a blocking wait -----
+	-- Last on purpose: connecting may flush queued events synchronously into controller.onServerMessage.
+
+	local function connectRemote(r)
+		if remote or not r:IsA("RemoteEvent") then
+			return
+		end
+		remote = r
+		table.insert(
+			connections,
+			r.OnClientEvent:Connect(function(raw)
+				controller.onServerMessage(raw)
+			end)
+		)
+	end
+
+	local existing = ReplicatedStorage:FindFirstChild(REMOTE_NAME, true)
+	if existing then
+		connectRemote(existing)
+	else
+		local added
+		added = ReplicatedStorage.DescendantAdded:Connect(function(inst)
+			if inst.Name == REMOTE_NAME and inst:IsA("RemoteEvent") then
+				connectRemote(inst)
+				if remote then
+					added:Disconnect()
+				end
+			end
+		end)
+		table.insert(connections, added)
+	end
 
 	function controller.destroy()
 		destroyed = true

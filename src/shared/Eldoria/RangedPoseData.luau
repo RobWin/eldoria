@@ -1,8 +1,14 @@
 --!strict
--- Bow draw / hold / release as pure pose DATA (requires only the pure MeleePoseData and PoseSample). Presentation only;
+-- Bow and crossbow draw / hold / release as pure pose DATA (requires only the pure MeleePoseData and PoseSample). Presentation only;
 -- no gameplay rule reads it. RangedPose samples it. Part names, Euler order YXZ, degrees/studs, the easing of the LEAVING
 -- keyframe and `neutral` are the MeleePoseData conventions. STATUS: offline forward kinematics on an approximate R15 rig
--- (tests/shared/WeaponGripCases.luau, bow block); never seen in Studio.
+-- (tests/shared/WeaponGripCases.luau, bow block, bow and crossbow); never seen in Studio.
+--
+-- CROSSBOW: the same Tool-in-the-right-hand rule. The right fist holds the stock grip (WeaponGrips gripPosZ 1, the butt
+-- only 0.4 behind the fist), the torso turns right (left shoulder forward) and the left hand holds the fore-end. The
+-- arms are tuned, the grip is not. The butt does NOT touch the shoulder: arm lengths and that 0.4 keep it about 1 stud
+-- in front of the shoulder joint (measured by the FK case, not claimed to be shouldered). Pose only; the draw time stays
+-- the item's own (2 s), the pop guard stays at the 0.05 s floor, so every segment is at least 0.5 of the draw.
 --
 -- HANDS: the Roblox Tool is welded to the RIGHT hand, so the right arm holds the bow forward and the LEFT hand draws
 -- the string. The upper body turns left (the bow shoulder forward), the head turns back to the target. RightHand keys
@@ -118,6 +124,78 @@ local bow = {
 	},
 }
 
+local crossbow = {
+	name = "crossbow",
+	description = "torso turned right, right fist on the stock grip, butt near the shoulder, left hand on the fore-end",
+	draw = {
+		keyframes = {
+			{ time = 0, easing = "Linear", neutral = true },
+			{ -- lift: both arms come up and the torso starts to turn
+				time = 0.5,
+				easing = "Linear",
+				poses = {
+					UpperTorso = { rx = 3, ry = -28 },
+					Head = { rx = -3, ry = 28 },
+					RightUpperArm = { rx = 58, ry = 10, rz = 12 },
+					RightLowerArm = { rx = -46 },
+					RightHand = { rx = 37, ry = -13, rz = -23 },
+					LeftUpperArm = { rx = 24, ry = -35, rz = -18 },
+					LeftLowerArm = { rx = 2 },
+					LeftHand = { rx = 1, ry = 1, rz = -8 },
+				},
+			},
+			{ -- aim hold: butt in front of the right shoulder, left hand on the fore-end
+				time = 1,
+				hold = true,
+				poses = {
+					UpperTorso = { rx = 7, ry = -64 },
+					Head = { rx = -7, ry = 64 },
+					RightUpperArm = { rx = 110, ry = 26, rz = -17 },
+					RightLowerArm = { rx = -98 },
+					RightHand = { rx = 70, ry = -29, rz = -49 },
+					LeftUpperArm = { rx = 48, ry = -69, rz = -36 },
+					LeftLowerArm = { rx = 5 },
+					LeftHand = { rx = 2, ry = 3, rz = -18 },
+				},
+			},
+		},
+	},
+	release = {
+		markers = { Release = 0, End = 0.25 },
+		keyframes = {
+			{ time = 0, easing = "CubicV2", direction = "Out", neutral = true },
+			{ -- recoil: the stock kicks back into the shoulder
+				time = 0.06,
+				easing = "CubicV2",
+				direction = "InOut",
+				poses = {
+					UpperTorso = { rx = -2, ry = 3 },
+					Head = { rx = 2, ry = -3 },
+					RightUpperArm = { rx = -3 },
+					RightLowerArm = { rx = 2 },
+					RightHand = { rx = -3 },
+					LeftUpperArm = { rx = -2 },
+					LeftLowerArm = { rx = -2 },
+					LeftHand = { rx = 2 },
+				},
+			},
+			{ -- settle, half of the kick; RangedPose then fades to idle
+				time = 0.25,
+				poses = {
+					UpperTorso = { rx = -1, ry = 1.5 },
+					Head = { rx = 1, ry = -1.5 },
+					RightUpperArm = { rx = -1.5 },
+					RightLowerArm = { rx = 1 },
+					RightHand = { rx = -1.5 },
+					LeftUpperArm = { rx = -1 },
+					LeftLowerArm = { rx = -1 },
+					LeftHand = { rx = 1 },
+				},
+			},
+		},
+	},
+}
+
 local ZERO = PoseSample.fullPose(nil)
 
 -- Every part the draw keys, sorted (the release may key only these).
@@ -140,9 +218,10 @@ function RangedPoseData.expand(data: any): any
 	return data
 end
 
--- No crossbow entry: RangedPose answers "unsupported" for it.
+-- Other weapon types have no entry: RangedPose answers "unsupported" for them.
 RangedPoseData.sequences = {
 	bow = RangedPoseData.expand(bow),
+	crossbow = RangedPoseData.expand(crossbow),
 } :: { [string]: any }
 
 function RangedPoseData.get(weaponType: any): any

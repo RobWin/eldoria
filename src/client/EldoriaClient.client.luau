@@ -489,6 +489,12 @@ task.spawn(function()
 				result.setVisible(true)
 			end
 		end
+		-- A queued snapshot can already have been applied during init, before the callback existed.
+		if result.hasSnapshot() then
+			local cb = result.onFirstSnapshot
+			result.onFirstSnapshot = nil
+			cb()
+		end
 	else
 		warn("[Eldoria] Grid inventory unavailable, keeping the count list: " .. tostring(result))
 	end

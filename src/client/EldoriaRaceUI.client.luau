@@ -351,7 +351,8 @@ local function refresh()
 		player:GetAttribute(LoadReadiness.ATTRIBUTE),
 		player:GetAttribute("HasSavedRace"),
 		player:GetAttribute(LoadReadiness.ARRIVAL_PENDING_ATTRIBUTE),
-		atGate
+		atGate,
+		player:GetAttribute(LoadReadiness.CHEST_PANEL_ATTRIBUTE)
 	)
 	markCurrent()
 	overlay.Visible = action == "show" and not dismissed
@@ -369,6 +370,10 @@ for _, name in { LoadReadiness.ATTRIBUTE, "HasSavedRace", LoadReadiness.ARRIVAL_
 	table.insert(connections, player:GetAttributeChangedSignal(name):Connect(refresh))
 end
 table.insert(connections, player:GetAttributeChangedSignal(LoadReadiness.RACE_ATTRIBUTE):Connect(refresh))
+table.insert(
+	connections,
+	player:GetAttributeChangedSignal(LoadReadiness.CHEST_PANEL_ATTRIBUTE):Connect(refresh)
+)
 refresh()
 
 if not hub then

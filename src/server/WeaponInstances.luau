@@ -9,13 +9,17 @@
 	salt and a running number per player, and then moves between these lists, so drop/retake cannot reroll and wear
 	stays on the weapon. docs/WEAPON-ITEMS.md "Instances (session only)".
 
+	Bindings: each held record can be bound to one inventory stack (grid stack id -> uid), so the owner sees the rarity
+	and wear of each cell. A binding dies with its stack and is NOT a durable identity (#12 owns that). Combat does not
+	read it: a hit uses the best record.
+
 	Generator: 32-bit murmur3-style mixing on (salt, userId, itemId bytes, k, stream). bit32 is part of the Luau standard
 	library (Lune and Roblox); products are split into 16-bit halves so they stay exact below 2^53. It is a game roll,
 	not cryptography. Changing it changes every roll (golden test).
 
-	Damage: damageRoll is an integer in [round(0.85 D), round(1.15 D)], D = the definition Damage. This is an INTERIM
-	range for the fixed 0.6 s cooldown; the rows' damageMin/damageMax (design ranges for per-class cooldowns) are not
-	used until those cooldowns apply. Rarity and wear are applied in resolve(), never stored in the roll.
+	Damage: damageRoll is an integer in [round(0.85 D), round(1.15 D)], D = ItemData.Damage of the item, which already
+	contains the class damage index (WeaponStats; not row.damage, so it is never applied twice). The rows'
+	damageMin/damageMax are not used. Rarity and wear are applied in resolve(), never stored in the roll.
 ]]
 
 export type Record = {
@@ -34,7 +38,11 @@ export type Resolved = {
 	maxDurability: number,
 	broken: boolean,
 }
-type Pool = { held: { Record }, stash: { Record } }
+type Pool = {
+	held: { Record },
+	stash: { Record },
+	bound: { [string]: string }, -- inventory stack id -> uid of a held record
+}
 type PlayerPools = { userId: number, items: { [string]: Pool }, loose: { Record } }
 
 local WeaponInstances = {}
@@ -177,7 +185,8 @@ function WeaponInstances.new(deps: any): (any, { string })
 		return rarity
 	end
 
-	-- `def` (optional) supplies the damage base; without it the row damage is used (ItemData copies it).
+	-- `def` (the ItemData definition) supplies the damage base, and every production caller passes it. Without it the
+	-- range is the one of row.damage, the base WITHOUT the class index: right for swords only.
 	function api.validate(record: any, def: any?): (boolean, { string })
 		if type(record) ~= "table" then
 			return false, { "record is not a table" }
@@ -353,9 +362,11 @@ function WeaponInstances.new(deps: any): (any, { string })
 	--[[
 		Per-session store. getDef(itemId) -> the ItemData definition. `player` is only a table key.
 		host (optional for the pure record calls, needed by found/stashRemoval/stashGrant), none may yield:
-		  projection(player) -> { [itemId] = count }   the live inventory
+		  projection(player) -> { [itemId] = count }, { [itemId] = { stackId } }?
+		                                              the live inventory; without stack ids nothing is bound
 		  userId(player) -> number
 		  announce(player, record) (optional)          a new weapon was rolled, or one came out of the stash
+		  bindingsChanged(player) (optional)          another record belongs to a stack now
 		  warn(message) (optional)
 		Every operation that moves records first aligns `held` with the live inventory; nothing relies on the
 		deferred inventory sync.
@@ -386,7 +397,7 @@ function WeaponInstances.new(deps: any): (any, { string })
 		local function poolOf(pools: PlayerPools, itemId: string): Pool
 			local pool = pools.items[itemId]
 			if pool == nil then
-				pool = { held = {}, stash = {} }
+				pool = { held = {}, stash = {}, bound = {} }
 				pools.items[itemId] = pool
 			end
 			return pool
@@ -412,7 +423,8 @@ function WeaponInstances.new(deps: any): (any, { string })
 			end
 		end
 
-		-- The newest loose record of itemId.
+		-- The newest loose record of itemId. After several drops the first one retaken can be another weapon than the
+		-- one in that bag: a bag stores counts only.
 		local function takeLoose(pools: PlayerPools, itemId: string): Record?
 			for i = #pools.loose, 1, -1 do
 				if pools.loose[i].itemId == itemId then
@@ -435,6 +447,63 @@ function WeaponInstances.new(deps: any): (any, { string })
 				end
 			end
 			return if at then table.remove(list, at) else nil
+		end
+
+		-- A copy in the bestFor order, equals by the lower serial.
+		local function bestFirst(list: { Record }): { Record }
+			local records = table.clone(list)
+			table.sort(records, function(a, b)
+				if better(a, b) then
+					return true
+				end
+				return not better(b, a) and serialOf(a) < serialOf(b)
+			end)
+			return records
+		end
+
+		--[[
+			Binds the held records of a pool to its stacks. A binding stays while its stack and its record are there; the
+			other stacks take the unbound records best-first, in string order of the ids. Unpinned removals take the
+			highest id first (GridInventory.removeQuantity) and the worst record, so after a load both mostly meet.
+			A stack without a record (cap) stays unbound. Returns whether anything changed.
+		]]
+		local function rebind(pool: Pool, stackIds: { string }): boolean
+			local ids = table.clone(stackIds)
+			table.sort(ids)
+			local free: { [string]: boolean } = {}
+			for _, record in ipairs(pool.held) do
+				free[record.uid] = true
+			end
+			local bound: { [string]: string } = {}
+			for _, id in ipairs(ids) do
+				local uid = pool.bound[id]
+				if uid and free[uid] then
+					bound[id] = uid
+					free[uid] = nil
+				end
+			end
+			local unbound = {}
+			for _, record in ipairs(bestFirst(pool.held)) do
+				if free[record.uid] then
+					table.insert(unbound, record.uid)
+				end
+			end
+			local at = 1
+			for _, id in ipairs(ids) do
+				if bound[id] == nil and unbound[at] then
+					bound[id] = unbound[at]
+					at += 1
+				end
+			end
+			local changed = false
+			for id, uid in pairs(bound) do
+				changed = changed or pool.bound[id] ~= uid
+			end
+			for id in pairs(pool.bound) do
+				changed = changed or bound[id] == nil
+			end
+			pool.bound = bound
+			return changed
 		end
 
 		-- Makes the held records of itemId match ownedCount. Ids outside the rows are ignored (legacy tools).
@@ -483,7 +552,18 @@ function WeaponInstances.new(deps: any): (any, { string })
 
 		function store.align(player: any)
 			local h = host :: any
-			store.ensureOwned(player, h.userId(player), h.projection(player))
+			local counts, stackIds = h.projection(player)
+			store.ensureOwned(player, h.userId(player), counts)
+			local pools = players[player]
+			local changed = false
+			for itemId, pool in pairs(if pools then pools.items else {}) do
+				if rebind(pool, stackIds and stackIds[itemId] or {}) then
+					changed = true
+				end
+			end
+			if changed and h.bindingsChanged then
+				pcall(h.bindingsChanged, player)
+			end
 		end
 
 		-- A failure of the records must never make a finished inventory step look failed (that would duplicate
@@ -531,6 +611,40 @@ function WeaponInstances.new(deps: any): (any, { string })
 					table.insert(pool.stash, record)
 				end
 			end
+			safeAlign(player) -- the surviving stacks get the records that stayed
+			assert(results[1], tostring(results[2]))
+			return table.unpack(results, 2, results.n)
+		end
+
+		-- The record bound to stackId goes to loose. The binding itself ends in the next align, which reports the change.
+		local function releaseBound(player: any, stackId: string)
+			local pools = players[player]
+			for _, pool in pairs(if pools then pools.items else {}) do
+				local uid = pool.bound[stackId]
+				for i, record in ipairs(pool.held) do
+					if record.uid == uid then
+						toLoose(pools :: PlayerPools, table.remove(pool.held, i) :: Record)
+						return
+					end
+				end
+			end
+		end
+
+		--[[
+			Runs the removal of one whole stack (the drop of a chosen cell): its own record leaves, not the worst one.
+			`remove` returns true first when the stack is gone; only then the record goes to loose. Record errors are only
+			reported: the caller must get the result of a finished removal, or the item would be lost.
+		]]
+		function store.releaseStack(player: any, stackId: string, remove: () -> ...any): ...any
+			safeAlign(player)
+			local results = table.pack(pcall(remove))
+			if results[1] and results[2] == true then
+				local ok, err = pcall(releaseBound, player, stackId)
+				if not ok and host and host.warn then
+					pcall(host.warn, "weapon record not released: " .. tostring(err))
+				end
+			end
+			safeAlign(player)
 			assert(results[1], tostring(results[2]))
 			return table.unpack(results, 2, results.n)
 		end
@@ -683,15 +797,8 @@ function WeaponInstances.new(deps: any): (any, { string })
 			local out: { [string]: { any } } = {}
 			for itemId, pool in pairs(if pools then pools.items else {}) do
 				if #pool.held > 0 then
-					local records = table.clone(pool.held)
-					table.sort(records, function(a, b)
-						if better(a, b) then
-							return true
-						end
-						return not better(b, a) and serialOf(a) < serialOf(b)
-					end)
 					local list = {}
-					for _, record in ipairs(records) do
+					for _, record in ipairs(bestFirst(pool.held)) do
 						local resolved = api.resolve(record, getDef(record.itemId))
 						table.insert(list, {
 							rarity = record.rarity,
@@ -702,6 +809,31 @@ function WeaponInstances.new(deps: any): (any, { string })
 						})
 					end
 					out[itemId] = list
+				end
+			end
+			return out
+		end
+
+		-- Rarity and condition per inventory stack id, as copied plain values without the uid. A stack that has no
+		-- record is missing.
+		function store.stacksFor(player: any): { [string]: any }
+			local pools = players[player]
+			local out: { [string]: any } = {}
+			for _, pool in pairs(if pools then pools.items else {}) do
+				local byUid: { [string]: Record } = {}
+				for _, record in ipairs(pool.held) do
+					byUid[record.uid] = record
+				end
+				for stackId, uid in pairs(pool.bound) do
+					local record = byUid[uid]
+					if record then
+						out[stackId] = {
+							rarity = record.rarity,
+							durability = record.condition.durability,
+							maxDurability = record.condition.maxDurability,
+							broken = isBroken(record),
+						}
+					end
 				end
 			end
 			return out
