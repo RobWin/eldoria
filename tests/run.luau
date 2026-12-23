@@ -2530,6 +2530,21 @@ for _, case in ipairs(require("./shared/HotbarEquipCases")) do
 	table.insert(suites, { case = case, subject = hotbarEquipSubject })
 end
 
+-- Audio: cue content, scene decisions and the client player with a fake backend.
+local soundSubject = {
+	DR = loadPure("src/shared/Eldoria/DefinitionRegistry.luau", "DefinitionRegistry"),
+	SD = loadPure("src/shared/Eldoria/SoundDefs.luau", "SoundDefs"),
+	Director = loadPure("src/shared/Eldoria/SoundDirector.luau", "SoundDirector"),
+	Player = loadPure("src/client/SoundPlayer.luau", "SoundPlayer"),
+	newHub = function()
+		return loadPure("src/client/SoundHub.luau", "SoundHub")
+	end,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/SoundCases")) do
+	table.insert(suites, { case = case, subject = soundSubject })
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case
