@@ -437,6 +437,31 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "race selector: hub hides while the chest panel is open; other roles unaffected",
+		run = function(s)
+			local r = s.rules
+			check(r.CHEST_PANEL_ATTRIBUTE == "EldoriaChestPanelOpen", "attribute name")
+			for _, saved in ipairs({ true, false }) do
+				check(r.raceSelector("hub", "Ready", saved, false, true, true) == "hide", "open: hidden")
+				check(r.raceSelector("hub", "Ready", saved, false, true, false) == "show", "closed: back")
+				check(r.raceSelector("hub", "Ready", saved, false, true, nil) == "show", "unset: shown")
+			end
+			check(r.raceSelector("sandbox", "Ready", false, false, nil, true) == "show", "sandbox unaffected")
+			check(r.raceSelector("sandbox", "Ready", true, false, nil, true) == "never", "sandbox known race")
+			check(r.raceSelector("realm", "Ready", false, false, true, true) == "never", "realm unaffected")
+			local client = s.read("src/client/EldoriaSettlement.client.luau")
+			check(
+				has(client, "player:SetAttribute(LoadReadiness.CHEST_PANEL_ATTRIBUTE, open)"),
+				"panel sets it"
+			)
+			local _, direct = string.gsub(client, "panel%.Visible = ", "")
+			check(direct == 1, "only the helper assigns Visible")
+			local ui = s.read("src/client/EldoriaRaceUI.client.luau")
+			check(has(ui, "player:GetAttribute(LoadReadiness.CHEST_PANEL_ATTRIBUTE)"), "overlay reads it")
+			check(has(ui, "GetAttributeChangedSignal(LoadReadiness.CHEST_PANEL_ATTRIBUTE)"), "overlay reacts")
+		end,
+	},
+	{
 		name = "race selector wiring: the client follows the attributes; the server refuses a choice in a realm",
 		run = function(s)
 			local client = s.read("src/client/EldoriaRaceUI.client.luau")

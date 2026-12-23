@@ -672,17 +672,22 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "bow client: the crossbow sends the same intents and shows the reticle but no pose",
+		name = "bow client: the crossbow sends the same intents, shows the reticle and its own pose on the ack, then hands it back",
 		run = function(s)
 			local world, character = equipped(s, "HuntingCrossbow")
 			eq(world.reticle().Enabled, true, "reticle")
 			world.button(true)
+			eq(world.posed(character), false, "nothing shown before the ack")
 			world.state("drawing")
 			world.frame(0.5)
-			eq(world.posed(character), false, "no pose data")
-			eq(world.runService.PreSimulation:connectionCount(), 0, "no layer")
+			assert(world.posed(character), "drawing shows the crossbow pose")
+			eq(world.runService.PreSimulation:connectionCount(), 1, "one writer drives it")
 			world.button(false)
 			eq(world.take(), "BowDraw fire", "intents")
+			world.state("fired")
+			settle(world)
+			eq(world.posed(character), false, "back to the Animator")
+			eq(world.runService.PreSimulation:connectionCount(), 0, "no layer left")
 		end,
 	},
 	{
