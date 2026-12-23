@@ -1,0 +1,24 @@
+{
+  "id": "env-surprise-hum-far-village",
+  "summary": "Far-LOD horizon silhouette of a village: eight houses, a chapel with spire, well and fence, no collision (use beyond 400 studs).",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "far",
+    "far-lod",
+    "surprise"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "beyond 400 studs on the horizon, CanCollide=false",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 0,
+    "density": "1 per horizon view",
+    "avoidWith": [
+      "env-surprise-hum-inn-house",
+      "env-surprise-hum-smithy-house"
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "env-surprise-hum-giant-ribcage",
+  "summary": "Giant skeleton: skull, spine and eight pairs of arched ribs, scattered vertebrae (HUM-04).",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "hum-04",
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "136279421780249",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "open grass, flat",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 12,
+    "density": "1 per site",
+    "avoidWith": [
+      "env-surprise-hum-bandit-tent"
+    ]
+  }
+}

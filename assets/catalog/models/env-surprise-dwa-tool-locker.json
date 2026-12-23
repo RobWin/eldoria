@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-tool-locker",
+  "summary": "Iron locker with slate doors, brass bands, rune dash and a pick on the wall: loot container 'locker', tier mid.",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "interior-prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "87049607578004",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "interior floor",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room"
+  }
+}

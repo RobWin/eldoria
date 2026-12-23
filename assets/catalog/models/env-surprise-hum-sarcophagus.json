@@ -1,0 +1,23 @@
+{
+  "id": "env-surprise-hum-sarcophagus",
+  "summary": "Stone coffin on a plinth with a carved cross lid, grave candle and rubble (barrow crypt, HUM-03).",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "interior",
+    "prop",
+    "surprise"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "interior floor",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room",
+    "goesWith": [
+      "env-surprise-hum-crypt-entrance"
+    ]
+  }
+}

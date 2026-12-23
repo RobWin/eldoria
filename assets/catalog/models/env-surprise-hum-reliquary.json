@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-hum-reliquary",
+  "summary": "Stone-based chapel reliquary with brass-roofed shrine box, candles and donation slot.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "interior",
+    "prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "108391357866630",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "interior floor, back against a wall",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room"
+  }
+}
