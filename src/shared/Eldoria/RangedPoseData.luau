@@ -1,0 +1,333 @@
+--!strict
+-- Bow draw / hold / release as pure pose DATA (requires only the pure MeleePoseData and PoseSample). Presentation only;
+-- no gameplay rule reads it. RangedPose samples it. Part names, Euler order YXZ, degrees/studs, the easing of the LEAVING
+-- keyframe and `neutral` are the MeleePoseData conventions. STATUS: offline forward kinematics on an approximate R15 rig
+-- (tests/shared/WeaponGripCases.luau, bow block); never seen in Studio and played by no client yet (slice 3d).
+--
+-- HANDS: the Roblox Tool is welded to the RIGHT hand, so the right arm holds the bow forward and the LEFT hand draws
+-- the string. The upper body turns left (the bow shoulder forward), the head turns back to the target. RightHand keys
+-- keep the bow upright and pointing straight ahead (they undo shoulder, elbow and torso turn).
+--
+-- FORMAT (one sequence per weaponType)
+-- - draw.keyframes: `time` is the FRACTION of the draw time, 0..1. The first key is the neutral hold, the last one
+--   (time 1, `hold = true`) is the full draw where evaluation freezes until release or cancel (open-ended).
+-- - release: seconds from the release. `keyframes` are joint-local OFFSETS turned on top of the pose shown at the
+--   release (CFrame(pose) * rotation(offset)), so an early release recoils from where the arms are. First key all
+--   zero. markers: Release = 0 (start of the recoil; arrow visual and sound), End = last key.
+--
+-- POP GUARD: the melee 60 degrees per frame and field at 60 fps lives in tests/shared/MeleeDriverCases.luau and depends on
+-- the real step times. A draw has no fixed length, so validate() applies the same bound to the SHORTEST draw time
+-- RangedPose plays (MIN_DRAW_TIME); every longer draw is slower.
+
+local MeleePoseData = require(script.Parent.MeleePoseData)
+local PoseSample = require(script.Parent.PoseSample)
+
+local RangedPoseData = {}
+
+RangedPoseData.MIN_DRAW_TIME = 0.05 -- seconds; RangedPose floors every draw time here
+RangedPoseData.MAX_STEP = 60 -- degrees (or studs) per frame and field
+RangedPoseData.FPS = 60
+RangedPoseData.MAX_ANGLE = 180
+RangedPoseData.MAX_OFFSET = 1 -- studs
+RangedPoseData.MAX_RELEASE = 0.4 -- seconds; the shortest server cooldown is 0.35 plus the round trip
+RangedPoseData.MARKERS = { "Release", "End" }
+
+local bow = {
+	name = "bow",
+	description = "right arm holds the bow forward, left hand draws the string back to the chin",
+	draw = {
+		keyframes = {
+			{ time = 0, easing = "Linear", neutral = true },
+			{ -- lift: the left arm swings out sideways first, so the hand clears the hip and chest
+				time = 0.25,
+				easing = "Linear",
+				poses = {
+					UpperTorso = { ry = -4 },
+					Head = { ry = 4 },
+					RightUpperArm = { rx = 82, ry = 29, rz = 3 },
+					RightLowerArm = { rx = 8 },
+					RightHand = { rx = 1, ry = -0.25, rz = 22 },
+					LeftUpperArm = { rx = 36, ry = -41, rz = -42 },
+					LeftLowerArm = { rx = 2 },
+					LeftHand = { rx = 11, ry = -4 },
+				},
+			},
+			{ -- nock: bow in front, left hand on the string at rest
+				time = 0.5,
+				easing = "Linear",
+				poses = {
+					UpperTorso = { ry = -8 },
+					Head = { ry = 8 },
+					RightUpperArm = { rx = 85, ry = 58, rz = 6 },
+					RightLowerArm = { rx = 3 },
+					RightHand = { rx = 2, ry = -0.5, rz = 44 },
+					LeftUpperArm = { rx = 71, ry = -78, rz = -24 },
+					LeftLowerArm = { rx = 16 },
+					LeftHand = { rx = 22, ry = -8 },
+				},
+			},
+			{ -- full draw: bow arm straight, left hand in front of the chin, elbow out to the left
+				time = 1,
+				hold = true,
+				poses = {
+					UpperTorso = { ry = 55 },
+					Head = { ry = -55 },
+					RightUpperArm = { rx = 90, ry = 47, rz = 42 },
+					RightLowerArm = {},
+					RightHand = { rz = 60 },
+					LeftUpperArm = { rx = 57, ry = -129, rz = -61 },
+					LeftLowerArm = { rx = 17 },
+					LeftHand = { rx = -4, ry = 27 },
+				},
+			},
+		},
+	},
+	release = {
+		markers = { Release = 0, End = 0.25 },
+		keyframes = {
+			{ time = 0, easing = "CubicV2", direction = "Out", neutral = true },
+			{ -- kick: the string hand springs open and back, the bow arm lifts a little
+				time = 0.07,
+				easing = "CubicV2",
+				direction = "InOut",
+				poses = {
+					UpperTorso = { ry = 4 },
+					Head = { ry = -4 },
+					RightUpperArm = { rx = 4 },
+					RightLowerArm = { rx = 2 },
+					RightHand = { rx = 3 },
+					LeftUpperArm = { rz = -6 },
+					LeftLowerArm = { rx = -10 },
+					LeftHand = { rx = -18 },
+				},
+			},
+			{ -- settle, half of the kick; RangedPose then fades to idle
+				time = 0.25,
+				poses = {
+					UpperTorso = { ry = 2 },
+					Head = { ry = -2 },
+					RightUpperArm = { rx = 1 },
+					RightLowerArm = { rx = 1 },
+					RightHand = { rx = 1 },
+					LeftUpperArm = { rz = -3 },
+					LeftLowerArm = { rx = -5 },
+					LeftHand = { rx = -9 },
+				},
+			},
+		},
+	},
+}
+
+local ZERO = PoseSample.fullPose(nil)
+
+-- Every part the draw keys, sorted (the release may key only these).
+function RangedPoseData.partsUsed(data: any): { string }
+	return MeleePoseData.partsUsed(data.draw)
+end
+
+-- Expands `neutral` keys: the neutral hold for the draw, zero offsets for the release. Idempotent.
+function RangedPoseData.expand(data: any): any
+	MeleePoseData.expand(data.draw)
+	for _, keyframe in ipairs(data.release.keyframes) do
+		if keyframe.neutral then
+			local poses = {}
+			for _, part in ipairs(RangedPoseData.partsUsed(data)) do
+				poses[part] = {}
+			end
+			keyframe.poses = poses
+		end
+	end
+	return data
+end
+
+-- No crossbow entry: RangedPose answers "unsupported" for it.
+RangedPoseData.sequences = {
+	bow = RangedPoseData.expand(bow),
+} :: { [string]: any }
+
+function RangedPoseData.get(weaponType: any): any
+	return if type(weaponType) == "string" then RangedPoseData.sequences[weaponType] else nil
+end
+
+local function isFinite(value: any): boolean
+	return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
+end
+
+local function matches(pose: any, expected: any): boolean
+	local a, b = PoseSample.fullPose(pose), PoseSample.fullPose(expected)
+	for _, field in ipairs(PoseSample.FIELDS) do
+		if math.abs((a :: any)[field] - (b :: any)[field]) > 1e-6 then
+			return false
+		end
+	end
+	return true
+end
+
+-- Checks one sequence; returns a list of error strings (empty when valid). Does not mutate `data`.
+function RangedPoseData.validate(weaponType: string, data: any): { string }
+	local errors: { string } = {}
+	local function fail(message: string, ...: any)
+		table.insert(errors, tostring(weaponType) .. ": " .. string.format(message, ...))
+	end
+	local draw = type(data) == "table" and data.draw
+	local release = type(data) == "table" and data.release
+	if
+		type(draw) ~= "table"
+		or type(release) ~= "table"
+		or type(draw.keyframes) ~= "table"
+		or type(release.keyframes) ~= "table"
+		or type(release.markers) ~= "table"
+	then
+		fail("needs draw.keyframes, release.keyframes and release.markers")
+		return errors
+	end
+
+	-- secondsPerUnit: how long one unit of key time lasts in the fastest playback.
+	local function checkKeys(label: string, keyframes: { any }, secondsPerUnit: number)
+		if #keyframes < 2 then
+			fail("%s needs at least two keyframes", label)
+			return
+		end
+		local sound = true
+		local previous = -math.huge
+		for index, keyframe in ipairs(keyframes) do
+			if not isFinite(keyframe.time) then
+				fail("%s key %d time is not a finite number", label, index)
+				sound = false
+			else
+				if keyframe.time <= previous then
+					fail("%s key %d time is not strictly increasing", label, index)
+					sound = false
+				end
+				previous = keyframe.time
+			end
+			if keyframe.easing ~= nil and not table.find(MeleePoseData.EASING_STYLES, keyframe.easing) then
+				fail("%s key %d easing %s is not supported", label, index, tostring(keyframe.easing))
+			end
+			if
+				keyframe.direction ~= nil
+				and not table.find(MeleePoseData.EASING_DIRECTIONS, keyframe.direction)
+			then
+				fail("%s key %d direction %s is not supported", label, index, tostring(keyframe.direction))
+			end
+			if type(keyframe.poses) ~= "table" then
+				fail("%s key %d has no poses", label, index)
+				sound = false
+				continue
+			end
+			for part, pose in pairs(keyframe.poses) do
+				if type(part) ~= "string" or MeleePoseData.PARENT[part] == nil then
+					fail("%s key %d: unknown R15 part name %s", label, index, tostring(part))
+				end
+				if type(pose) ~= "table" then
+					fail("%s key %d %s: pose is not a table", label, index, tostring(part))
+					sound = false
+					continue
+				end
+				for field, value in pairs(pose) do
+					local limit = if field == "rx"
+							or field == "ry"
+							or field == "rz"
+						then RangedPoseData.MAX_ANGLE
+						else RangedPoseData.MAX_OFFSET
+					if not table.find(PoseSample.FIELDS, field) then
+						fail("%s key %d %s: unknown field %s", label, index, tostring(part), tostring(field))
+					elseif not isFinite(value) then
+						fail("%s key %d %s.%s is not a finite number", label, index, tostring(part), field)
+						sound = false
+					elseif math.abs(value) > limit then
+						fail("%s key %d %s.%s exceeds %g", label, index, tostring(part), field, limit)
+					end
+				end
+			end
+		end
+		if keyframes[1].time ~= 0 then
+			fail("%s first key must be at time 0", label)
+		end
+		if not sound then
+			return
+		end
+		-- Every key names the same parts, so each field moves only between adjacent keys.
+		for index = 2, #keyframes do
+			local a, b = keyframes[index - 1], keyframes[index]
+			for part in pairs(b.poses) do
+				if a.poses[part] == nil then
+					fail("%s key %d does not key %s", label, index - 1, tostring(part))
+				end
+			end
+			local frames = (b.time - a.time) * secondsPerUnit * RangedPoseData.FPS
+			for part, pose in pairs(a.poses) do
+				if b.poses[part] == nil then
+					fail("%s key %d does not key %s", label, index, tostring(part))
+					continue
+				end
+				local from, to = PoseSample.fullPose(pose), PoseSample.fullPose(b.poses[part])
+				for _, field in ipairs(PoseSample.FIELDS) do
+					local delta = math.abs((to :: any)[field] - (from :: any)[field])
+					local step = PoseSample.maxSlope(a.easing) * delta / frames
+					if step > RangedPoseData.MAX_STEP + 1e-6 then
+						fail(
+							"%s key %d %s.%s moves %.1f per frame (guard %d)",
+							label,
+							index,
+							tostring(part),
+							field,
+							step,
+							RangedPoseData.MAX_STEP
+						)
+					end
+				end
+			end
+		end
+	end
+	checkKeys("draw", draw.keyframes, RangedPoseData.MIN_DRAW_TIME)
+	checkKeys("release", release.keyframes, 1)
+
+	-- Neutral start of the draw, hold on its last key only.
+	local first, last = draw.keyframes[1], draw.keyframes[#draw.keyframes]
+	if type(first) == "table" and type(first.poses) == "table" then
+		for _, part in ipairs(RangedPoseData.partsUsed(data)) do
+			if not matches(first.poses[part], MeleePoseData.NEUTRAL[part]) then
+				fail("draw key 1 %s is not the neutral value", part)
+			end
+		end
+	end
+	for index, keyframe in ipairs(draw.keyframes) do
+		if (keyframe.hold == true) ~= (index == #draw.keyframes) then
+			fail("draw key %d: hold must be set on the last key and only there", index)
+		end
+	end
+	if last and last.time ~= 1 then
+		fail("draw hold key must be at time 1")
+	end
+
+	-- Release: starts at the pose of the release moment (zero offset), Release at 0, End on the last key.
+	local kick, settle = release.keyframes[1], release.keyframes[#release.keyframes]
+	if type(kick) == "table" and type(kick.poses) == "table" then
+		for part, pose in pairs(kick.poses) do
+			if not matches(pose, ZERO) then
+				fail("release key 1 %s must be a zero offset", tostring(part))
+			end
+			if last and type(last.poses) == "table" and last.poses[part] == nil then
+				fail("release keys %s, which the draw does not key", tostring(part))
+			end
+		end
+	end
+	if release.markers.Release ~= 0 then
+		fail("marker Release must be at time 0")
+	end
+	if settle and release.markers.End ~= settle.time then
+		fail("marker End must equal the last release key")
+	end
+	if settle and isFinite(settle.time) and settle.time > RangedPoseData.MAX_RELEASE then
+		fail("release is longer than %.2f", RangedPoseData.MAX_RELEASE)
+	end
+	for name in pairs(release.markers) do
+		if not table.find(RangedPoseData.MARKERS, name) then
+			fail("unknown marker %s", tostring(name))
+		end
+	end
+	return errors
+end
+
+return RangedPoseData

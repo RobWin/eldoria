@@ -1,5 +1,5 @@
 --!strict
--- Held-weapon grip for the PROTOTYPE melee tools built in EldoriaServer.makeToolInstance (no Roblox
+-- Held-weapon grip for the PROTOTYPE tools built in EldoriaServer.makeToolInstance (no Roblox
 -- services, no CFrame, numbers only). Client presentation of the hold; no gameplay rule depends on it.
 --
 -- The server composes Tool.Grip = CFrame.new(gripPosX, gripPosY, gripPosZ) * CFrame.Angles(0, 0, rad(gripRollDeg or 0))
@@ -45,6 +45,13 @@ WeaponGrips.byType = {
 	hammer = { gripPitchDeg = -70, gripPosX = 0, gripPosY = 0, gripPosZ = 0.55 },
 	-- Short blade: same pitch as the sword, centred; the code-mesh path ignores gripPosZ (see EldoriaServer).
 	dagger = { gripPitchDeg = -70, gripPosX = 0, gripPosY = 0, gripPosZ = 0 },
+	-- Ranged (geometry: RangedWeaponParts, part rotations instead of a roll). Pitch 0: the Handle axes equal the hand
+	-- turned by Rx(-90), so with the arm held forward the weapon points forward and the bow stands upright.
+	-- Bow gripPosZ 0.2: the fist wraps the grip from behind and the string (z 0.45) stays 0.25 behind the hand centre,
+	-- about at the wrist joint. Crossbow gripPosZ 1: butt (half length 1.4) 0.4 behind the fist, as the spear.
+	-- Offline FK only, not seen in Studio.
+	bow = { gripPitchDeg = 0, gripPosX = 0, gripPosY = 0, gripPosZ = 0.2 },
+	crossbow = { gripPitchDeg = 0, gripPosX = 0, gripPosY = 0, gripPosZ = 1 },
 } :: { [string]: Grip }
 
 -- Copy of the grip for weaponType; any other value (nil, unknown, non-string) returns a copy of LEGACY.

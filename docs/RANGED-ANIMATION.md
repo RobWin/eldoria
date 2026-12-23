@@ -2,8 +2,8 @@
 
 Status: **proposal for owner review. Only slice 1 (the SC-03 boot-option gate,
 section 6), slice 2 (bow and arrow data; placeholder values), slice 3a
-(Studio-only server path) and slice 3b (crossbow and ammunition data,
-Studio-only test kit; both section 9) are implemented;
+(Studio-only server path), slice 3b (crossbow and ammunition data,
+Studio-only test kit) and slice 3c (pose data and visible prototypes, played by no client; all section 9) are implemented;
 everything else is proposal.** It maps FR-031 (docs/PRD.md:47, owned by
 issue #9), QR-016 and the architecture decisions ADR-0005, ADR-0008, ADR-0009,
 ADR-0011 and ADR-0017 to a bow slice plan. BB-034 is the target building block; BB-045 (line 24) states that bow
@@ -26,8 +26,8 @@ bow items, arrows and other ammunition.
 | Adapter | `weaponFields` maps the ranged weapon types (`"bow"` and `"crossbow"`, `RangedWeapon.isRanged`) to a strictly validated `weaponKind = "bow"` def, every other Tool to melee; `ammoFields` validates Ammo; `toItemDefs` registers both field sets and rejects an invalid bow or ammo def (never a melee fallback). Outside Studio nothing grants a bow and the port boots Combat with the bow closed. | `SurvivorCoreAdapter.luau:149-237`, `:535-585` |
 | Ammo ledger | Vendor `Inventory` is the single count ledger; capacity is a separate gate (`InventoryGate`) installed by the port. `Inventory.remove` is used by the bow. There is no separate Eldoria count ledger. *Gate runtime path unverified in Studio.* | `Inventory.luau:461-530`, `InventoryGate.luau:8-11`, `EldoriaSurvivorCorePort.luau:121-138` |
 | Client send path | `EldoriaCombat.client.luau` fires `CombatSwing` for any Tool with `_ItemId`; a bow would trigger the default slash. | `EldoriaCombat.client.luau:77-91` |
-| Pose driver | Melee-shaped: keyframes `{time, easing, poses}` in joint-local Euler YXZ, markers `TrailOn/Hit/TrailOff/End`, `validate` forces `Hit == hitDelay` and last key `< 0.6 s`; `evaluate` clamps outside the keys and the driver fades out after a fixed duration. No hold phase. | `MeleePoseData.luau`, `MeleePoseDriver.luau:110-187`, `docs/MELEE-ANIMATION.md` |
-| Grip | `WeaponGrips.luau` per `weaponType`; unknown types fall back to LEGACY. | `WeaponGrips.luau:21-29` |
+| Pose driver | Melee-shaped: keyframes `{time, easing, poses}` in joint-local Euler YXZ, markers `TrailOn/Hit/TrailOff/End`, `validate` forces `Hit == hitDelay` and last key `< 0.6 s`; `evaluate` clamps outside the keys and the driver fades out after a fixed duration. No hold phase; the bow has its own `RangedPose` (slice 3c) on the shared maths of `PoseSample`. | `MeleePoseData.luau`, `MeleePoseDriver.luau`, `PoseSample.luau`, `RangedPose.luau`, `RangedPoseData.luau`, `docs/MELEE-ANIMATION.md` |
+| Grip | `WeaponGrips.luau` per `weaponType`, `bow` and `crossbow` since slice 3c; unknown types fall back to LEGACY. | `WeaponGrips.luau` (`byType`) |
 | Shared ability/cost/cooldown | None. `CooldownGate` is per key and not used by combat. | ADR-0009 describes the target |
 | Assets | GEAR-002 Elven yew recurve bow (684 tris, per-asset status `rebuilt-v2`, v2 `.blend` committed) and GEAR-006 crossbow are in `assets/specs/environment-library-v2.json`; no Roblox asset ID; kit-level status Candidate, rights review pending. Quiver accessories already have IDs (`roblox-asset-ids.md`). **Not wired by this note.** | `environment-library-v2.json:708-790` |
 | Tests | Slice 1 boot gate and release rejections, slice 2 `CombatSwing` drop for a bow (Lune, real `Combat.luau`, fake environment); slice 2 mapping and validation, slice 3a switch and draw hardening. | `tests/shared/CombatBowGateCases.luau`, `tests/shared/BowConfigCases.luau`, `tests/shared/BowDrawCases.luau`, `tests/shared/SurvivorCoreAdapterCases.luau`, `tests/shared/CatalogCases.luau` |
@@ -128,12 +128,15 @@ pending owner decisions.
 Principle: presentation is predicted locally and never decides an outcome.
 It goes through the shared joint writer of #68, not a second writer.
 
-- Left arm holds the bow, right hand pulls the string to the cheek. Keyframes
+- The RIGHT arm holds the bow forward, the LEFT hand pulls the string to the chin:
+  Roblox welds an equipped Tool to the right hand, so a bow in the left hand would
+  need its own weld (corrected with slice 3c; this note first said the opposite). Keyframes
   stay joint-local Euler YXZ like `MeleePoseData`; the pop guard (60 deg per
-  frame per field at 60 fps) applies unchanged.
+  frame per field at 60 fps) applies at the shortest draw time (section 9, slice 3c).
 - Sequence is **draw -> hold -> release**, separate from the melee combo
   (which is gated by a 0.6 s send window and `hitDelay`).
-- Minimal driver extension (proposal): a `ranged` sequence type with
+- Minimal driver extension (done in slice 3c as the separate module `RangedPose`, not inside
+  the melee driver): a `ranged` sequence type with
   - `draw` keys (ease in), a **hold** phase where evaluation time freezes at
     the hold key until release or cancel (the validator exempts the open-ended
     hold from the `< 0.6 s` rule; the draw keys themselves keep it),
@@ -184,7 +187,7 @@ as noted. No new issue is needed.
    shots, value clamps; fake clock/RNG tests; ammo spent once through the
    canonical inventory path (confirm the gate runs: Studio test in a
    disposable place).
-4. **Presentation data and driver extension**: `ranged` sequence, hold and
+4. **Presentation data and driver extension** (done as slice 3c, Lune only): `ranged` sequence, hold and
    Release marker, bow grip, tests with frozen baselines and FK clearance.
    Pure data/driver; no server change. May start before the server slices.
 5. **Eldoria-owned bow client**: input, local arrow visual, send gate, via the
@@ -313,4 +316,56 @@ Tests: `tests/shared/BowTestKitCases.luau` (12, on the real `LoadReadiness.drive
 fake scheduler) and new or changed cases in `SurvivorCoreAdapterCases`, `WeaponLootCases`, `CombatBowGateCases`,
 `BowConfigCases` and `CatalogCases`. The server script itself is covered by a source-text guard only.
 
+### Slice 3c status (pose data and visible prototypes)
+
+Implemented; evidence is Lune only. **Nothing was seen in Studio, and no client plays the draw pose until slice 3d.**
+
+- **Prototypes**: `RangedWeaponParts` (pure, keyed by `weaponType`) lists the parts of the bow (about 4.1 studs tall, 0.65
+  deep: grip, two angled limbs, two tips, string) and the crossbow (3 long, 2.45 wide), each with position and rotation.
+  `makeToolInstance` builds them when `RangedWeapon.isRanged` is true and there is neither an approved template nor a
+  code mesh. There are no `WeaponDefs` rows, because those feed loot and catalog. The string is rigid: it does not bend
+  during a draw.
+- **Grips**: `bow` (pitch 0, `gripPosZ` 0.2) and `crossbow` (pitch 0, `gripPosZ` 1). `byType` has no roll, so limb and string
+  directions come from the part rotations.
+- **Hands**: the right arm holds the bow forward, the left hand draws from the string (key at half of the draw time) to
+  the chin. Model draw length: 1.01 studs.
+- **State machine** (`RangedPose.transition`, total over 4 states x 5 events). `pending` is a flag beside the state, set by
+  a press and cleared by the answer. "set/clear" is the flag:
+
+  | State | press | ack | release | cancel | expire |
+  | --- | --- | --- | --- | --- | --- |
+  | idle | idle, set | drawing if pending, else idle | idle, clear | idle, clear | idle, clear |
+  | drawing | ignored | ignored | releasing | idle | idle |
+  | holding | ignored | ignored | releasing | idle | idle |
+  | releasing | releasing, set | drawing if pending, else releasing | releasing, clear | idle | releasing, clear |
+
+  Time, not an event, moves drawing to holding (draw time) and releasing to idle (0.25 s): `RangedPose.settle`. The map to
+  `BowState` (slice 3d): `drawing` = ack, `cancelled` = cancel, local timeout = expire.
+- **Sampler**: `RangedPose.evaluate(weaponType, state, elapsed, drawTime, from)` returns `{ supported, samples, weight }`;
+  the samples have the `MeleePoseDriver` format. The draw time is floored at 0.05 s (also for NaN, infinite, 0 and negative
+  values). The hold is clamped at the last draw key. `from` is `RangedPose.snapshot` of the pose shown when the state
+  began: the recoil turns on top of it (so an early release is allowed and does not jump to the full draw), a cancel fades it out in
+  0.2 s. Release marker at 0, End at 0.25 s. The crossbow answers `supported = false`.
+- **Shared maths**: sampling and easing moved from `MeleePoseDriver` to `PoseSample`; both drivers use it. The melee case
+  files are unchanged and pass.
+- **Pop guard**: the melee guard is a test (`MeleeDriverCases`), not part of `MeleePoseData.validate`.
+  `RangedPoseData.validate` checks the same 60 degrees per frame and field between adjacent keys at the 0.05 s floor. The
+  simulated client loop (60 fps, 66 event orders, draw times 0, 0.1, 1 and 2 s) turns no joint more than 55.3 degrees in one
+  frame, and 18.3 at a 1 s draw.
+- **Body clearance** (approximate R15 boxes, frozen in `WeaponGripCases`): the string hand touches the body at most 0.013
+  studs deep. The string forearm (0.7 of the blocky width) overlaps the chest by up to 0.21, the bow forearm by up to 0.087.
+
+Tests: `tests/shared/RangedPoseCases.luau` (15), `tests/shared/RangedWeaponPartsCases.luau` (7, one runs the real server builder on
+Lune instances) and 4 new cases in `tests/shared/WeaponGripCases.luau`.
+
+**Not verified**: the look of the prototypes and of every pose; the grip on a real R15 hand; the bow wrist, which the data
+bends 60 degrees sideways at full draw; the forearm overlap above; the bow over the Animator pose while walking (the
+snapshot assumes the neutral hold); welds in the real engine. The crossbow has no pose. Without a request id a client cannot
+tell the answer to an earlier press from the answer to the current one, and a `cancelled` for the previous shot also drops
+a new pending press (the draw is then not shown; the server state is unaffected).
+
+Acceptance notes (3c): the 0.21-stud forearm overlap is the open-ended hold pose, not a transient (0.26 at full limb
+width); retune the keys after the first Studio look. The `BowState` map above lists drawing and cancelled only: the
+server also sends `fired` (accepted shot) and `rejected` (refused request, rate limited, sometimes nothing at all), so
+the 3d client must clear a pending press on `rejected` and on a local timeout.
 Not in scope: production enablement, saving ammo (#12), trading, ammo loot and crafting, player-selectable ammo.

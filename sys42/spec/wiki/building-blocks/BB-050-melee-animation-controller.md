@@ -4,7 +4,7 @@ type: "building-block"
 title: "Melee animation controller"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-20"
+updated: "2026-12-22"
 sources: ["[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: []
 tags: ["building-block","combat","current-architecture"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Presentation and input timing; server cooldown remains authority. PR #57 records scratch-place integration reruns with placeholder animations; real animations, fallback branch and ~32ms timing margin still open. No production animation IDs confirmed.
+Presentation and input timing; server cooldown remains authority. PR #57 records scratch-place integration reruns with placeholder animations; real animations, fallback branch and ~32ms timing margin still open. No production animation IDs confirmed. The keyframe sampling of MeleePoseDriver lives in src/shared/Eldoria/PoseSample.luau, shared with the bow pose (RangedPose, not played yet).
 
 ## Evidence and location
 
