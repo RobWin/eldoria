@@ -42,18 +42,24 @@
 	      answers 'unavailable'.
 	  equipArrived(p, instanceId, slot) -> true | false, code
 	      SERVER ONLY, for equipment that comes back from a journey: equip without the isAlive rule, and
-	      only into an EMPTY slot (else 'not_allowed'), so it never displaces a piece.
+	      only into an EMPTY slot or one that holds a starter piece, which then goes into the grid (else
+	      'not_allowed').
 	  unequip(p, slot) -> true | false, code
 	      planUnequip ('empty' -> 'not_found'), insertEntry first ('full'), then the state write, then
 	      touch. A raise after the insert takes the piece back out of the grid; if that fails the
 	      piece leaves the slot, and when the grid was unreadable it is parked in limbo.
+	  takeWorn(p, instanceId) -> true, nil, { itemId, count = 1, extras = {} } | false, code
+	      SERVER ONLY (a thrown weapon): exactly this worn piece leaves the slots and goes nowhere, the same
+	      contract as grants.dropStack; the caller owns the basket. Refused before any change: not loaded
+	      ('unavailable'), not worn ('not_found'), a starter piece or one with extras ('not_allowed').
 	  deathDrop(p) -> { [itemId] = count }
 	      deathOutcome(mode(), state, isStarter): normal keeps everything (empty basket); hardcore
 	      removes the non-starter pieces from the state and returns them. Idempotent, works while dead.
 	      Extras are stripped with a warning (bags store only { [itemId] = count }). Touches the gate
 	      when the state changed.
 	  view(p) -> { { slot, instanceId, itemId } } in SLOT_ORDER (snapshot payload, no extras)
-	  reconcileReplace(p) -> { { slot, instanceId, itemId, extras } } every piece removed from the
+	  reconcileReplace(p, keepSlots?) -> { { slot, instanceId, itemId, extras } } every piece removed
+	      (those in keepSlots, { [slot] = true }, stay worn and are not returned) from the
 	      state (the state is cleared, all or nothing). Port.replace spills them; Port.detachWorn
 	      hands them to a departure or an extraction. Never silently lost.
 	  limbo(p) -> copies of the limbo entries; takeLimbo(p) -> the entries, cleared on read
@@ -71,10 +77,11 @@ export type Owner = {
 	equip: (player: any, instanceId: any, slot: any) -> (boolean, string?),
 	equipArrived: (player: any, instanceId: any, slot: any) -> (boolean, string?),
 	unequip: (player: any, slot: any) -> (boolean, string?),
+	takeWorn: (player: any, instanceId: any) -> (boolean, string?, any),
 	weaponAllowed: (player: any, itemId: any) -> (boolean, string?),
 	deathDrop: (player: any) -> { [string]: number },
 	view: (player: any) -> { { slot: string, instanceId: string, itemId: string } },
-	reconcileReplace: (player: any) -> { any },
+	reconcileReplace: (player: any, keepSlots: any?) -> { any },
 	limbo: (player: any) -> { any },
 	takeLimbo: (player: any) -> { any },
 	totalArmor: (player: any) -> number,
@@ -292,7 +299,9 @@ function EquipmentOwner.new(deps: any): Owner
 		if arrived then
 			if type(slot) ~= "string" then
 				return false, "bad_request"
-			elseif stateOf(player).slots[slot] ~= nil then
+			end
+			local occupant = stateOf(player).slots[slot]
+			if occupant ~= nil and isStarter(occupant) ~= true then
 				return false, "not_allowed"
 			end
 		elseif isAlive(player) ~= true then
@@ -452,6 +461,31 @@ function EquipmentOwner.new(deps: any): Owner
 		return false, "unavailable"
 	end
 
+	function owner.takeWorn(player: any, instanceId: any): (boolean, string?, any)
+		if isLoaded(player) ~= true then
+			return false, "unavailable", nil
+		end
+		local state = stateOf(player)
+		for slot, entry in state.slots do
+			if entry.instanceId == instanceId then
+				-- Anything but a clear "no" counts as a starter piece. A bag stores counts only, so extras cannot leave.
+				local okStarter, starter = pcall(isStarter, entry)
+				if not okStarter or starter ~= false or hasExtras(entry) then
+					return false, "not_allowed", nil
+				end
+				local basket = { itemId = entry.itemId, count = 1, extras = {} }
+				local plan = core.planUnequip(state, slot)
+				if type(plan) ~= "table" then
+					return false, "unavailable", nil
+				end
+				states[player] = plan.state
+				touch(player)
+				return true, nil, basket
+			end
+		end
+		return false, "not_found", nil
+	end
+
 	-- S2b-2c reverse two-handed rule: a held Tool whose def is two-handed is refused while an offhand
 	-- item is worn. Read-only, synchronous; an error or a non-string id allows (with a warning) so a
 	-- fault here never blocks play and changes no durable value.
@@ -533,8 +567,10 @@ function EquipmentOwner.new(deps: any): Owner
 		return out
 	end
 
-	function owner.reconcileReplace(player: any): { any }
+	function owner.reconcileReplace(player: any, keepSlots: any?): { any }
 		local out: { any } = {}
+		local keep: any = keepSlots or {}
+		local kept: any = {}
 		local state = states[player]
 		if state == nil then
 			return out
@@ -542,7 +578,10 @@ function EquipmentOwner.new(deps: any): Owner
 		local seen: { [string]: boolean } = {}
 		for _, slot in core.SLOT_ORDER do
 			local entry = state.slots[slot]
-			if entry ~= nil then
+			if entry ~= nil and keep[slot] then
+				seen[slot] = true
+				kept[slot] = entry
+			elseif entry ~= nil then
 				seen[slot] = true
 				table.insert(out, {
 					slot = slot,
@@ -563,7 +602,7 @@ function EquipmentOwner.new(deps: any): Owner
 				})
 			end
 		end
-		states[player] = nil
+		states[player] = if next(kept) ~= nil then { slots = kept } else nil
 		if #out > 0 then
 			touch(player)
 		end

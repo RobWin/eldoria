@@ -69,11 +69,12 @@ Status: **prepared, NOT yet run.** Nothing of this has run in Studio. The expect
 
 ### Bow test kit (Studio only)
 
-In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, HuntingCrossbow, 40 of each ammunition; [RANGED-ANIMATION.md](RANGED-ANIMATION.md) section 9). In the Roblox client there is no kit and no working bow, so the fallback of step 1 cannot test the bow.
+In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, HuntingCrossbow, WoodenShield, one `SpearHuman` for the spear throw with key `X`, 40 of each ammunition; [RANGED-ANIMATION.md](RANGED-ANIMATION.md) section 9). In the Roblox client there is no kit and no working bow, so the fallback of step 1 cannot test the bow.
 
 - The kit goes through the gate as carried gear. An arrival by teleport grants no second one: count one bow after steps 1 and 13.
 - With the kit you always have something to extract. For the "nothing to extract yet" part of step 12, drop it first.
 - Death and "Abort run" lose the kit. Stop and play again for a new one.
+- **Testing the spear throw in the Humans realm (Studio only, UNVERIFIED):** go through the Humans gate (step 1), or open the realm place directly if the Studio teleport does not work (kit is granted there too; caveats in "Only the realm place, opened directly" below). Press `B` to open the backpack, right-click the `SpearHuman` and choose "Equip", close the backpack (the cursor must be locked: `X` is ignored while it is free), draw the spear with `1` or `2` (the hotbar slot of the worn piece), aim at an enemy within about 60 studs and press `X`. Expected: the spear flies on a short arc, damages the target through the normal damage rules and lies as a bag on the ground; take it back from the bag (it lands in the backpack, equip and draw it again). The bag, and the spear in it, disappears after 120 s. A second throw within 1.5 s does nothing, and a spear that is only in the backpack (not equipped and drawn) cannot be thrown. A refused throw shows no message and there is no animation yet. In the Roblox client (not Studio) the throw does not exist.
 
 ### Steps
 
@@ -128,7 +129,7 @@ Health does not refill by itself in a realm or in the sandbox (the scratch place
 | # | Step | Expected |
 |---|------|----------|
 | H1 | Enter a realm without bandages. | Three bandages in the backpack once the run has started, and a notice that names `G`. With two you get one, with three or more none. |
-| H2 | Lose some health, wait 30 s without healing. | Health stays where it is. Stamina refills while you stand. |
+| H2 | Lose some health, wait 30 s without healing. | Health stays where it is. Stamina refills while you stand (14/s) and more slowly while you walk (6/s). |
 | H3 | Press `G`, keep walking, hold Shift. | A bar with the item name and the time left; half walk speed, no sprint. After the time the health rises, one item is gone, "Used Bandage.". Sprint works again with Shift still held. |
 | H4 | Press `G` again at once. | "You can heal again in N s." (10 s after a completed use). |
 | H5 | Start a use and take a hit; attack; roll (`V`); raise the shield. One use each. | "Healing stopped: ..." with the reason, the item is still there, no cooldown. |
