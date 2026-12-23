@@ -1239,6 +1239,8 @@ local function makeEnemy(config, position)
 	humanoid.MaxHealth = config.Health
 	humanoid.Health = config.Health
 	humanoid.WalkSpeed = config.WalkSpeed
+	-- No default name tag: the client nameplate (EldoriaEnemyNameplate) shows names by rank.
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 
 	model:SetAttribute("Damage", config.Damage)
 	model:SetAttribute("Defence", config.Defence) -- read by the Mobs.damage wrapper of the port
@@ -1277,17 +1279,6 @@ local function makeEnemy(config, position)
 	local fillCorner = Instance.new("UICorner")
 	fillCorner.CornerRadius = UDim.new(1, 0)
 	fillCorner.Parent = fill
-	local nameLabel = Instance.new("TextLabel")
-	nameLabel.AnchorPoint = Vector2.new(0.5, 1)
-	nameLabel.Position = UDim2.new(0.5, 0, 0, -4)
-	nameLabel.Size = UDim2.fromOffset(120, 14)
-	nameLabel.BackgroundTransparency = 1
-	nameLabel.Text = config.Name
-	nameLabel.TextColor3 = Color3.fromRGB(235, 228, 215)
-	nameLabel.Font = Enum.Font.GothamBold
-	nameLabel.TextSize = 12
-	nameLabel.TextStrokeTransparency = 0.5
-	nameLabel.Parent = bar
 
 	humanoid.HealthChanged:Connect(function(health)
 		fill.Size = UDim2.fromScale(math.max(health / humanoid.MaxHealth, 0), 1)

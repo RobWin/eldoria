@@ -1,6 +1,6 @@
 # Enemy races, roles and ranks (issue #224)
 
-Status: slices 1 and 2. `src/server/EnemyStats.luau` is a pure, server-only module; `makeEnemy` in `src/server/EldoriaServer.server.luau` applies it to every spawned enemy. Client UI (slice 3) and loot by rank (slice 4) are not built. All numbers, traits, template mappings and boss entries below are **proposals/placeholders** for playtests (#184). No Studio run.
+Status: slices 1 to 3. `src/server/EnemyStats.luau` is a pure, server-only module; `makeEnemy` in `src/server/EldoriaServer.server.luau` applies it to every spawned enemy, and `src/client/EldoriaEnemyNameplate.client.luau` shows names and the boss bar. Loot by rank (slice 4) is not built. All numbers, traits, template mappings and boss entries below are **proposals/placeholders** for playtests (#184). No Studio run.
 
 ## Formula
 
@@ -77,9 +77,18 @@ Keys are the 14 `config.Template` ids (`Adapter.ENEMY_TEMPLATES`). Bandit is Hum
 ## Server wiring (slice 2)
 
 - `makeEnemy` calls `EnemyStats.applyTo(config, seed)` before it builds the model and passes the returned copy on (Humanoid, adapter attributes, SurvivorCore Mobs). The shared archetype is not changed. An error spawns nothing and warns once per enemy name.
-- Model attributes set on the server: `Rank`, `DisplayName`, `Traits` (comma-separated ids), `Defence`. They replicate, so clients can read them; no client uses them yet.
+- Model attributes set on the server: `Rank`, `DisplayName`, `Traits` (comma-separated ids), `Defence`. They replicate; the nameplate client (slice 3) reads the first three.
 - Defence is applied in one place: `Adapter.resolveHit` behind the port's `Mobs.damage` wrapper, after the race `DamageMult`, for every source, with `EquipmentCore.mitigate` (default config). The result is not rounded. Formula limit: 60 points take 30 percent.
 - The `combat:hit` hook still reports the damage before `DamageMult` and defence.
+
+## Name and boss UI (slice 3)
+
+- Rules: `src/shared/Eldoria/EnemyNameplateRules.luau` (pure). Client: `src/client/EldoriaEnemyNameplate.client.luau`, read-only, reads the model attributes `Rank`, `DisplayName`, `Traits`; no remotes.
+- Look-at: a camera ray through the screen centre about 10 times a second, own character excluded. Normal shows nothing; Veteran the name; Elite a yellow name and trait line; Boss an orange name and traits. Range 25 studs, measured from the character.
+- The nameplate is a BillboardGui above the health bar. The boss bar is in a ScreenGui at the bottom centre, lower edge 156 px above the bottom, at most 600 px wide. It shows the nearest living boss within 80 studs that is damaged or was hit in the last 8 seconds (80 and 8 are proposals). A boss that has not been hit yet shows no bar; a damaged boss that is idle keeps it while it is within 80 studs. The client polls at 10 Hz.
+- Server: the name label on the `HealthBar` billboard is removed (the bar stays) and enemy humanoids use `DisplayDistanceType = None`.
+- Studio rendering and behaviour are unverified. That the default Humanoid name tag would otherwise appear is assumed, not observed.
+- Open: the boss bar is not hidden while the character sheet or another centred panel is open (it only has a lower DisplayOrder).
 
 ## Research note
 
@@ -95,7 +104,7 @@ Short notes on approaches of other games. Every row comes from web search summar
 ## Open
 
 - Trait list, boss set, goblin/kobold race, per-race value limits.
-- Slices 3 and 4: name and boss UI, loot by rank.
+- Slice 4: loot by rank.
 - Studio playtest of slice 2 (#184): nothing has run in Studio.
 - No cleanup test for despawn or disconnect. The existing enemy cleanup and the older `HealthChanged` connections in `makeEnemy` are unchanged and not retested in Studio.
 - `warnedEnemyStats` is bounded: it is keyed by enemy name.
