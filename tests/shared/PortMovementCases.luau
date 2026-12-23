@@ -303,7 +303,7 @@ local function harness(s: any, opts: any?): any
 					return nil
 				end,
 				mode = function()
-					return "normal"
+					return h.mode or "normal"
 				end,
 				isStarter = function()
 					return false
@@ -428,6 +428,54 @@ local function withRecords(s: any, h: any)
 		records[1].rarity = rarity
 		records[1].condition = (h.rules.newCondition(rarity, s.shieldDefs.byId.WoodenShield.baseDurability))
 		records[1].condition.durability = durability
+	end
+end
+
+-- The real RepairService and UseItemRequest handler of EldoriaServer on the Port and store of withRecords.
+local function withRepair(s: any, h: any, player: any)
+	local server = s.read("src/server/EldoriaServer.server.luau")
+	local from = string.find(server, "local repair = require(script.Parent.RepairService).new({", 1, true)
+	local to = from and string.find(server, "\n-- ===", from, true)
+	expect(from and to, "repair slice")
+	local inventories: any = { [player] = {} }
+	local handler: any = nil
+	local repair = s.compile(string.sub(server, from :: number, to :: number) .. "\nreturn repair", {
+		require = function(): any
+			return s.load("src/server/RepairService.luau")
+		end,
+		script = { Parent = {} },
+		weaponStore = h.store,
+		SurvivorCorePort = h.port,
+		ItemData = s.items,
+		HealingUse = {},
+		healing = {},
+		inventories = inventories,
+		syncInventory = function()
+			h.store.align(player)
+		end,
+		markWeaponConditions = function()
+			h.marks += 1
+		end,
+		TelemetryHub = { consumed = function() end },
+		notify = function(_player: any, text: string)
+			table.insert(h.notices, text)
+		end,
+		Remotes = {
+			UseItemRequest = {
+				OnServerEvent = {
+					Connect = function(_: any, fn: any)
+						handler = fn
+					end,
+				},
+			},
+		},
+	})
+	repair.setAwayCheck(function(): boolean
+		return false
+	end)
+	function h.useKit()
+		inventories[player] = h.port.projection(player)
+		handler(player, "RepairKit")
 	end
 end
 
@@ -1127,6 +1175,100 @@ local cases: { Case } = {
 			h.store.align(player)
 			expect(h.shield(player) == "Common 0", "equipping does not repair")
 			expect(#h.notices == 1, "no second notice")
+		end,
+	},
+	{
+		name = "Shield repair: a crafted kit makes the broken shield block again; refused while blocking",
+		run = function(s: any)
+			local h = started(s)
+			withRecords(s, h)
+			local player, humanoid, character = h.shielded(s, "Guard")
+			withRepair(s, h, player)
+			h.forge(player, "Common", 1)
+			expect(h.port.add(player, "Wood", 4) and h.port.add(player, "IronOre", 2), "materials")
+			for _ = 1, 2 do
+				local ok, code = h.port.craft(player, "RepairKit")
+				expect(ok == true, "craft: " .. tostring(code))
+			end
+			expect(h.port.projection(player).RepairKit == 2, "two kits")
+			h.block(player, true)
+			h.clock:advance(0.2)
+			table.clear(h.notices)
+			h.useKit()
+			expect(table.concat(h.notices, "|") == "You cannot repair right now.", "raised shield")
+			expect(h.shield(player) == "Common 1", "not repaired")
+			expect(h.port.projection(player).RepairKit == 2, "kit kept")
+			expect(h.hit(s, player, 5, 0) == 0 and h.shield(player) == "Common 0", "breaks")
+			h.tick()
+			h.block(player, false)
+			h.clock:advance(2)
+			h.block(player, true)
+			h.tick(5)
+			expect(character:GetAttribute("EldoriaBlocking") ~= true, "broken: cannot be raised")
+			h.block(player, false)
+			table.clear(h.notices)
+			local health = humanoid.Health
+			local id = h.port.wornOffhand(player).instanceId
+			h.useKit()
+			expect(
+				table.concat(h.notices, "|") == "Repaired Wooden Shield (+50 durability)",
+				"told: " .. table.concat(h.notices, "|")
+			)
+			expect(h.shield(player) == "Common 50", "half of the maximum")
+			expect(h.port.wornOffhand(player).instanceId == id, "still worn, same instance")
+			expect(h.port.projection(player).RepairKit == 1 and humanoid.Health == health, "one kit, no heal")
+			h.clock:advance(2)
+			h.block(player, true)
+			h.clock:advance(0.2)
+			h.tick()
+			expect(character:GetAttribute("EldoriaBlocking") == true, "raised again")
+			expect(h.hit(s, player, 5, 0) == 0 and h.shield(player) == "Common 48", "blocks and wears")
+		end,
+	},
+	{
+		name = "Shield death: hardcore drops the worn shield with its record like the weapons; normal keeps it worn",
+		run = function(s: any)
+			for _, mode in ipairs({ "hardcore", "normal" }) do
+				local h = started(s)
+				h.mode = mode
+				withRecords(s, h)
+				local player = h.shielded(s, "Guard")
+				h.forge(player, "Epic", 123)
+				h.port.newFind(player, function()
+					return h.port.add(player, "DaggerBanditBoot", 1)
+				end)
+				h.store.align(player)
+				local dagger = h.store.recordsFor(player, "DaggerBanditBoot")[1]
+				dagger.condition.durability = 7
+				local drained = h.port.drainForDeath(player, {}, nil)
+				h.store.align(player) -- the inventory sync after the death
+				expect(drained.DaggerBanditBoot == 1, mode .. ": the weapon drops")
+				expect(#h.store.recordsFor(player, "DaggerBanditBoot") == 0, mode .. ": its record left")
+				if mode == "normal" then
+					expect(drained.WoodenShield == nil, "normal: not in the bag")
+					expect(h.shield(player) == "Epic 123", "normal: worn with its record")
+				else
+					expect(drained.WoodenShield == 1, "hardcore: exactly one in the bag")
+					expect(h.port.wornOffhand(player) == nil, "hardcore: not worn any more")
+					expect(#h.store.recordsFor(player, "WoodenShield") == 0, "hardcore: its record left")
+					expect(h.port.exportWeapons(player) == nil, "hardcore: nothing in the stash")
+				end
+				-- The bag is picked up again: the same records come back, once each.
+				expect(h.port.addBasket(player, drained) == true, mode .. ": bag")
+				h.store.align(player)
+				local shields = h.store.recordsFor(player, "WoodenShield")
+				expect(#shields == 1 and shields[1].rarity == "Epic", mode .. ": one shield record")
+				expect(shields[1].condition.durability == 123, mode .. ": with its wear")
+				local daggers = h.store.recordsFor(player, "DaggerBanditBoot")
+				expect(#daggers == 1 and daggers[1].uid == dagger.uid, mode .. ": the same dagger")
+				expect(daggers[1].condition.durability == 7, mode .. ": with its wear")
+				-- A second shield finds nothing left in loose: the record was not doubled.
+				expect(h.port.add(player, "WoodenShield", 1) == true, mode .. ": second shield")
+				h.store.align(player)
+				local uids = h.store.recordsFor(player, "WoodenShield")
+				expect(#uids == 2 and uids[1].uid ~= uids[2].uid, mode .. ": two different records")
+				expect(uids[2].condition.durability ~= 123, mode .. ": the second one is new")
+			end
 		end,
 	},
 	{

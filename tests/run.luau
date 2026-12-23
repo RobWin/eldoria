@@ -2415,8 +2415,10 @@ for _, case in ipairs(require("./shared/ShieldConditionCases")) do
 			items = catalog,
 			protocol = weaponConditionProtocol,
 			transit = loadPure("src/server/TransitRecord.luau", "TransitRecord"),
+			settlement = settlement,
 			read = fs.readFile,
 			load = weaponConditionSubject.load,
+			list = listLuau,
 		},
 	})
 end
@@ -2578,6 +2580,25 @@ local healingSubject = {
 }
 for _, case in ipairs(require("./shared/HealingCases")) do
 	table.insert(suites, { case = case, subject = healingSubject })
+end
+
+-- Repair kits: the store rule, the service and the server wiring.
+for _, case in ipairs(require("./shared/RepairCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			service = loadPure("src/server/RepairService.luau", "RepairService"),
+			instances = weaponInstances,
+			rules = itemRules,
+			weaponDefs = weaponDefs,
+			shieldDefs = shieldDefs,
+			catalog = catalog,
+			healing = healingSubject.Rules,
+			read = fs.readFile,
+			load = weaponConditionSubject.load,
+			list = listLuau,
+		},
+	})
 end
 
 -- Hotbar Equip intent: the real server script against fake remotes, bridges, Port and Tools.

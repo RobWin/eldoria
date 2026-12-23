@@ -18,6 +18,7 @@ local ItemData = require(Eldoria:WaitForChild("ItemData")) :: any
 local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
 local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
 local RaceData = require(Eldoria:WaitForChild("RaceData")) :: any
+local ShieldDefs = require(Eldoria:WaitForChild("ShieldDefs"))
 local Transit = require(script.Parent.Transit)
 local TransitRecord = require(script.Parent.TransitRecord)
 local TravelRules = require(script.Parent.TravelRules)
@@ -94,6 +95,9 @@ function TransitWorld.get(): any
 		fitsSlot = function(itemId: string, slot: string): boolean
 			local entry = { instanceId = "hint", itemId = itemId }
 			return (EquipmentCore.canEquip(EquipmentCore.new(), ItemData.Items, entry, slot))
+		end,
+		isShield = function(itemId: string): boolean
+			return ShieldDefs.byId[itemId] ~= nil
 		end,
 		isValidRace = function(race: string): boolean
 			return RaceData.Get(race) ~= nil

@@ -480,7 +480,7 @@ local cases: { Case } = {
 			)
 
 			-- item:use is emitted only after a successful removal: once in the food path (every effect after it
-			-- inside the branch) and once when a healing item completes (HealingService).
+			-- inside the branch), once when a healing item completes (HealingService) and once after a repair.
 			assert(
 				string.find(
 					server,
@@ -493,7 +493,7 @@ local cases: { Case } = {
 				"item:use must follow a successful removal"
 			)
 			local _, uses = string.gsub(server, "SurvivorCorePort%.itemUsed%(", "")
-			assert(uses == 2, "itemUsed: the food path and the completed healing item")
+			assert(uses == 3, "itemUsed: the food path, the completed healing item and the repair kit")
 			local usedAt = string.find(port, "function Port.itemUsed(player, itemId)", 1, true)
 			local usedEnd = string.find(port, "\nend\n", usedAt or 1, true)
 			assert(usedAt and usedEnd, "Port.itemUsed missing")

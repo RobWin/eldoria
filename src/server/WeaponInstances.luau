@@ -54,11 +54,15 @@ WeaponInstances.SCHEMA_VERSION = 1
 WeaponInstances.MAX_RECORDS_PER_PLAYER = 64 -- held plus stashed; beyond it no NEW record is rolled
 WeaponInstances.MAX_LOOSE_PER_PLAYER = 64 -- oldest out first
 WeaponInstances.MAX_IMPORT_PER_PLAYER = 128 -- records that already exist elsewhere may exceed the cap
+-- Shields have their own budget for each of the three limits above, so weapons can never use it up: 7 in the grid, 1
+-- worn, 20 in the settlement chest (Settlement.STASH_CAPACITY), plus a margin.
+WeaponInstances.MAX_SHIELD_RECORDS = 32
 WeaponInstances.LOW_DURABILITY = 0.25 -- share of the maximum at which the owner is warned
 
 local CAP = WeaponInstances.MAX_RECORDS_PER_PLAYER
 local LOOSE_CAP = WeaponInstances.MAX_LOOSE_PER_PLAYER
 local IMPORT_CAP = WeaponInstances.MAX_IMPORT_PER_PLAYER
+local SHIELD_CAP = WeaponInstances.MAX_SHIELD_RECORDS
 local TOP_ORDINARY = "Epic"
 local FORBIDDEN = "Legendary"
 local U32 = 4294967296
@@ -433,10 +437,17 @@ function WeaponInstances.new(deps: any): (any, { string })
 			return pool
 		end
 
-		local function count(pools: PlayerPools, list: string): number
+		local function isShield(itemId: string): boolean
+			return isDamageFree(rowById[itemId])
+		end
+
+		-- Records in one list of all pools, of the shields or of the weapons.
+		local function count(pools: PlayerPools, list: string, shields: boolean): number
 			local n = 0
-			for _, pool in pairs(pools.items) do
-				n += #(pool :: any)[list]
+			for itemId, pool in pairs(pools.items) do
+				if isShield(itemId) == shields then
+					n += #(pool :: any)[list]
+				end
 			end
 			return n
 		end
@@ -448,8 +459,16 @@ function WeaponInstances.new(deps: any): (any, { string })
 
 		local function toLoose(pools: PlayerPools, record: Record)
 			table.insert(pools.loose, record)
-			if #pools.loose > LOOSE_CAP then
-				table.remove(pools.loose, 1)
+			local shields = isShield(record.itemId)
+			local n, oldest = 0, nil
+			for i, other in ipairs(pools.loose) do
+				if isShield(other.itemId) == shields then
+					n += 1
+					oldest = oldest or i
+				end
+			end
+			if oldest and n > (if shields then SHIELD_CAP else LOOSE_CAP) then
+				table.remove(pools.loose, oldest)
 			end
 		end
 
@@ -565,6 +584,8 @@ function WeaponInstances.new(deps: any): (any, { string })
 			pools = poolsOf(player, userId)
 			local pool = poolOf(pools :: PlayerPools, itemId)
 			local held = pool.held
+			local shields = isDamageFree(row)
+			local cap = if shields then SHIELD_CAP else CAP
 			while #held > wanted do
 				local record = takeWorst(player, pool)
 				if record == nil then
@@ -576,7 +597,7 @@ function WeaponInstances.new(deps: any): (any, { string })
 				local record = if finding[player] then nil else takeLoose(pools :: PlayerPools, itemId)
 				if record == nil then
 					local p = pools :: PlayerPools
-					if count(p, "held") + count(p, "stash") >= CAP then
+					if count(p, "held", shields) + count(p, "stash", shields) >= cap then
 						break -- refused: this unit uses the definition damage
 					end
 					record = api.deriveRecord(row, getDef(itemId), salt, p.userId, nextSerial(p.userId))
@@ -808,23 +829,28 @@ function WeaponInstances.new(deps: any): (any, { string })
 			return if api.validate(record, getDef(row.id)) then record else nil
 		end
 
-		-- Appends arrived entries to the stash. Bad entries are dropped: that unit rolls fresh later.
+		-- Appends arrived entries to the stash, weapons and shields each up to their own limit. Bad entries are dropped:
+		-- that unit rolls fresh later.
 		function store.importStash(player: any, weapons: any)
 			if type(weapons) ~= "table" then
 				return
 			end
 			local pools = poolsOf(player, (host :: any).userId(player))
-			local room = IMPORT_CAP - count(pools, "stash")
+			local room = {
+				[false] = IMPORT_CAP - count(pools, "stash", false),
+				[true] = SHIELD_CAP - count(pools, "stash", true),
+			}
 			for _, row in ipairs(deps.rows) do
 				local list = weapons[row.id]
 				if type(list) == "table" then
+					local shields = isDamageFree(row)
 					for _, entry in ipairs(list) do
-						if room <= 0 then
-							return
+						if room[shields] <= 0 then
+							break
 						end
 						local record = restored(row, pools.userId, entry)
 						if record then
-							room -= 1
+							room[shields] -= 1
 							table.insert(poolOf(pools, row.id).stash, record)
 						end
 					end
@@ -962,6 +988,75 @@ function WeaponInstances.new(deps: any): (any, { string })
 				pcall(host.shieldWorn, player, notice, record)
 			end
 			return notice
+		end
+
+		--[[
+			What a repair kit works on: the damaged record with the lowest share of its durability among all weapons in the
+			inventory (each cell is one record, so a broken duplicate that bestFor hides counts too) and the WORN shield.
+			A carried shield, the stash and loose records never. Equal shares: weapon before shield, then itemId, then the
+			earlier roll. Nil when nothing is damaged.
+		]]
+		local function repairTarget(player: any): Record?
+			local function precedes(a: Record, b: Record): boolean
+				local x, y = a.condition, b.condition
+				local left, right = x.durability * y.maxDurability, y.durability * x.maxDurability
+				if left ~= right then
+					return left < right
+				end
+				local shieldA, shieldB = isShield(a.itemId), isShield(b.itemId)
+				if shieldA ~= shieldB then
+					return shieldB
+				elseif a.itemId ~= b.itemId then
+					return a.itemId < b.itemId
+				end
+				return serialOf(a) < serialOf(b)
+			end
+			local pools = players[player]
+			local wornId = if host and host.wornId then host.wornId(player) else nil
+			local target: Record? = nil
+			for itemId, pool in pairs(if pools then pools.items else {}) do
+				local wornUid = if wornId then pool.bound[wornId] else nil
+				for _, record in ipairs(pool.held) do
+					if
+						record.condition.durability < record.condition.maxDurability
+						and (not isShield(itemId) or record.uid == wornUid)
+						and (target == nil or precedes(record, target))
+					then
+						target = record
+					end
+				end
+			end
+			return target
+		end
+
+		--[[
+			One repair kit. consume() removes exactly one kit and returns true, or changes nothing; it must not yield.
+			The repair is computed on a copy first, so a refusal costs no kit and a paid kit always repairs. Returns the
+			record and the restored durability, or nil plus "nothing" (nothing damaged), "not-consumed" or a rule code.
+		]]
+		function store.repair(player: any, consume: () -> boolean): (Record?, any)
+			store.align(player)
+			local record = repairTarget(player)
+			if record == nil then
+				return nil, "nothing"
+			end
+			local before = record.condition
+			local baseValue = rowById[record.itemId].baseValue
+			local quote, quoteCode = itemRules.repairQuote(before, "kit", baseValue)
+			if quote == nil then
+				return nil, quoteCode
+			end
+			-- Every change bumps rev, so it names the operation; uid plus rev could pass the 64 characters of an op id.
+			local op = { id = string.format("repair-%.0f", before.rev), rev = before.rev }
+			local repaired, ok, code, effect = itemRules.applyRepair(before, quote, baseValue, op)
+			if not ok or code == "replayed" or effect == nil or effect.kits ~= 1 then
+				return nil, code or "failed"
+			end
+			if consume() ~= true then
+				return nil, "not-consumed"
+			end
+			record.condition = repaired
+			return record, effect.restored
 		end
 
 		-- Whether the record bound to stackId is broken; false without a record. Cheap: asked every tick while blocking.

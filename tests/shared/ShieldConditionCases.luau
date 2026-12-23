@@ -2,7 +2,7 @@
 -- Tests for shields in the weapon record store (docs/WEAPON-ITEMS.md "Shields"): rows, mint, wear per block, the broken
 -- question, the pin of the worn record, stash and transit, and source pins. Fake inventory and salts; the block itself
 -- runs in PortMovementCases on the real Port. Lune only, no Studio.
--- subject = { instances, rules, weaponDefs, shieldDefs, items, protocol, transit, read, load }.
+-- subject = { instances, rules, weaponDefs, shieldDefs, items, protocol, transit, settlement, read, load, list }.
 type Case = { name: string, run: (any) -> () }
 
 local SERVER = "src/server/EldoriaServer.server.luau"
@@ -252,12 +252,12 @@ local cases: { Case } = {
 			eq(w.store.isStackBroken({}, SHIELD, a), false, "unknown player")
 
 			local full = newWorld(s)
-			for _ = 1, s.instances.MAX_RECORDS_PER_PLAYER do
-				full.give(DAGGER)
+			for _ = 1, s.instances.MAX_SHIELD_RECORDS do
+				full.give(SHIELD)
 			end
 			local id = full.give(SHIELD)
 			full.equip(id)
-			eq(full.look(id), "-", "past the cap, which weapons and shields share")
+			eq(full.look(id), "-", "past the cap of the shields")
 			for _ = 1, 200 do
 				full.store.wearBlock(full.player, SHIELD, id)
 			end
@@ -349,8 +349,8 @@ local cases: { Case } = {
 
 			local full = newWorld(s)
 			local carried = full.give(SHIELD)
-			for _ = 2, s.instances.MAX_RECORDS_PER_PLAYER do
-				full.give(DAGGER)
+			for _ = 2, s.instances.MAX_SHIELD_RECORDS do
+				full.give(SHIELD)
 			end
 			local worn = full.give(SHIELD)
 			full.equip(worn)
@@ -413,7 +413,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "shield wiring: worn piece only in the store host, wear in a pcall, notices, no repair",
+		name = "shield wiring: worn piece only in the store host, wear in a pcall, notices",
 		run = function(s)
 			local server, port = s.read(SERVER), s.read(PORT)
 			for _, name in ipairs({ "function Port.projection(", "function Port.stackIds(" }) do
@@ -444,8 +444,165 @@ local cases: { Case } = {
 			end
 			eq(told.marks, 3, "every block marks the owner")
 			eq(table.concat(told, " | "), "Your shield is almost broken | Your shield broke", "texts")
-			check(not string.find(server, "applyRepair", 1, true), "no repair is wired")
-			check(not string.find(port, "applyRepair", 1, true), "no repair is wired")
+			-- The one caller of the repair rule is WeaponInstances.repair (RepairCases pins it over all of src).
+			local store = s.read("src/server/WeaponInstances.luau")
+			eq(select(2, string.gsub(store, "%.applyRepair%(", "")), 1, "single call site")
+			check(not string.find(server .. port, "applyRepair", 1, true), "none outside the store")
+		end,
+	},
+	{
+		name = "shield budget: 64 weapons leave the shields their records, and the other way round",
+		run = function(s)
+			local w = newWorld(s)
+			for _ = 1, s.instances.MAX_RECORDS_PER_PLAYER + 1 do
+				w.give(DAGGER)
+			end
+			eq(#w.store.recordsFor(w.player, DAGGER), 64, "weapon cap")
+			local id = w.give(SHIELD)
+			check(w.look(id) ~= "-", "a shield still gets its record")
+			for _ = 2, s.instances.MAX_SHIELD_RECORDS + 5 do
+				w.give(SHIELD)
+			end
+			eq(#w.store.recordsFor(w.player, SHIELD), 32, "shield cap")
+
+			local shields = newWorld(s)
+			for _ = 1, s.instances.MAX_SHIELD_RECORDS do
+				shields.give(SHIELD)
+			end
+			check(shields.look(shields.give(DAGGER)) ~= "-", "shields take nothing from the weapons")
+		end,
+	},
+	{
+		name = "shield budget: a full settlement chest, a full grid and a worn shield all have records",
+		run = function(s)
+			local w = newWorld(s)
+			local chest = s.settlement.STASH_CAPACITY
+			check(s.instances.MAX_SHIELD_RECORDS >= chest + 7 + 1, "the cap covers chest, grid and worn")
+			for _ = 1, chest do
+				local id = w.give(SHIELD)
+				w.store.stashRemoval(w.player, SHIELD, function()
+					w.grid[id] = nil
+				end)
+			end
+			local ids = {}
+			for i = 1, 8 do
+				ids[i] = w.give(SHIELD)
+			end
+			w.equip(ids[1])
+			eq(#w.store.stashFor(w.player, SHIELD), chest, "chest")
+			for _, id in ipairs(ids) do
+				check(w.look(id) ~= "-", "carried or worn " .. id)
+			end
+		end,
+	},
+	{
+		name = "shield budget: loose records are bounded per class and do not push each other out",
+		run = function(s)
+			local w = newWorld(s)
+			local id = w.give(SHIELD)
+			w.forge(id, "Epic", 123)
+			w.grid[id] = nil
+			w.sync()
+			for _ = 1, s.instances.MAX_LOOSE_PER_PLAYER + 10 do
+				local dagger = w.give(DAGGER)
+				w.grid[dagger] = nil
+				w.sync()
+			end
+			w.grid.back = SHIELD
+			w.sync()
+			eq(w.look("back"), "Epic 123/220", "74 dropped weapons did not evict it")
+
+			w.grid.back = nil
+			w.sync()
+			for _ = 1, s.instances.MAX_SHIELD_RECORDS do
+				local other = w.give(SHIELD)
+				w.forge(other, "Common", 1)
+				w.grid[other] = nil
+				w.sync()
+			end
+			-- 32 loose shields: the Epic one was the oldest and is gone; a retake of 33 rolls nothing above the cap.
+			for i = 1, s.instances.MAX_SHIELD_RECORDS + 1 do
+				w.grid["r" .. i] = SHIELD
+			end
+			w.sync()
+			local records = w.store.recordsFor(w.player, SHIELD)
+			eq(#records, 32, "bounded")
+			for _, record in ipairs(records) do
+				eq(record.condition.durability, 1, "the oldest was evicted")
+			end
+		end,
+	},
+	{
+		name = "shield budget: import and travel record cut weapons and shields apart",
+		run = function(s)
+			local function entries(n: number, roll: number): { any }
+				local list = {}
+				for i = 1, n do
+					list[i] = { rarity = "Common", damageRoll = roll, durability = 1 + i % 40 }
+				end
+				return list
+			end
+			local roll = s.items.Get(DAGGER).Damage
+			eq(s.transit.MAX_WEAPONS, s.instances.MAX_IMPORT_PER_PLAYER, "same weapon limit")
+			eq(s.transit.MAX_SHIELDS, s.instances.MAX_SHIELD_RECORDS, "same shield limit")
+			local weapons = { [DAGGER] = entries(200, roll), [SHIELD] = entries(50, 1) }
+			local record = s.transit.build(
+				{
+					userId = 7,
+					nonce = "n",
+					destinationPlaceId = 5,
+					issuedAt = 1,
+					stash = { [DAGGER] = 200, [SHIELD] = 50 },
+					weapons = weapons,
+				},
+				function()
+					return true
+				end,
+				nil,
+				function(itemId: string)
+					return s.shieldDefs.byId[itemId] ~= nil
+				end
+			)
+			eq(#record.weapons[DAGGER] .. " " .. #record.weapons[SHIELD], "128 32", "the record")
+			eq(record.weapons[SHIELD][32].durability, weapons[SHIELD][50].durability, "the newest stay")
+
+			local w = newWorld(s)
+			for _ = 1, 2 do
+				w.store.importStash(w.player, weapons)
+				eq(#w.store.stashFor(w.player, DAGGER), 128, "imported weapons")
+				eq(#w.store.stashFor(w.player, SHIELD), 32, "imported shields")
+			end
+			for _, path in ipairs({ "src/server/Transit.luau", "src/server/TransitWorld.luau" }) do
+				check(string.find(s.read(path), "isShield", 1, true), path .. " passes the shield check")
+			end
+			eq(
+				select(2, string.gsub(s.read("src/server/Transit.luau"), "deps%.isShield%)", "")),
+				2,
+				"both ways"
+			)
+		end,
+	},
+	{
+		name = "shield numbers: durability and wear per block each have one source",
+		run = function(s)
+			eq(s.shieldDefs.byId[SHIELD].baseDurability, 100, "base")
+			eq(s.rules.WEAR.blocked, 2, "wear per block")
+			local base, wear = {}, {}
+			for _, path in ipairs(s.list("src")) do
+				local text = s.read(path)
+				if
+					string.find(text, "baseDurability = %d") and not string.find(path, "WeaponDefs", 1, true)
+				then
+					table.insert(base, path)
+				end
+				if string.find(text, "blocked = %d") then
+					table.insert(wear, path)
+				end
+			end
+			eq(table.concat(base, " "), "src/shared/Eldoria/ShieldDefs.luau", "durability")
+			eq(table.concat(wear, " "), "src/server/ItemRules.luau", "wear")
+			local store = s.read("src/server/WeaponInstances.luau")
+			check(string.find(store, "wear(record, itemRules.WEAR.blocked)", 1, true), "read from the rules")
 		end,
 	},
 }
