@@ -186,15 +186,38 @@ function Core.trackSource(source: any): (Vector3?, (() -> Vector3?)?, (() -> boo
 	return fixed, nil, nil
 end
 
+-- Distance from a character root to the soles, read ONCE from the foot parts (R15 feet, R6-like legs) when the anchor is
+-- resolved: the lowest foot wins, so a swinging leg does not matter and the value never changes per frame (the ring does
+-- not bob with the walk animation). nil = no usable foot (then the bottom of the root part is used).
+local FOOT_NAMES = { "LeftFoot", "RightFoot", "Left Leg", "Right Leg" }
+
+local function soleOffset(model: Instance, root: BasePart): number?
+	local best: number? = nil
+	for _, name in ipairs(FOOT_NAMES) do
+		local foot = model:FindFirstChild(name)
+		if foot ~= nil and foot:IsA("BasePart") then
+			local drop = root.Position.Y - (foot.Position.Y - foot.Size.Y / 2)
+			if drop == drop and drop > 0 and drop < 12 and (best == nil or drop > best) then
+				best = drop
+			end
+		end
+	end
+	return best
+end
+
 -- Anchor of a spell: Vector3/CFrame (fixed), BasePart or Model with a PrimaryPart (followed; `ground` = bottom of the
--- part instead of its centre) or a Tool (tip). nil = unusable.
+-- part instead of its centre, for a Model the soles of its feet) or a Tool (tip). nil = unusable.
 function Core.resolveAnchor(value: any, ground: boolean): Anchor?
 	if typeof(value) == "Instance" then
 		local part: BasePart? = nil
+		local drop: number? = nil
 		if value:IsA("BasePart") then
 			part = value
 		elseif value:IsA("Model") then
 			part = value.PrimaryPart
+			if ground and part ~= nil then
+				drop = soleOffset(value, part)
+			end
 		elseif value:IsA("Tool") then
 			local start, current, lost = Core.trackSource(value)
 			if start == nil then
@@ -206,10 +229,11 @@ function Core.resolveAnchor(value: any, ground: boolean): Anchor?
 			return nil
 		end
 		local followed: BasePart = part
+		local solePart: number? = drop
 		local function where(): Vector3?
 			local p = followed.Position
 			if ground then
-				p -= Vector3.new(0, followed.Size.Y / 2, 0)
+				p -= Vector3.new(0, solePart or followed.Size.Y / 2, 0)
 			end
 			return Core.cleanPosition(p)
 		end

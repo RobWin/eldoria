@@ -71,11 +71,21 @@ local NEON = Enum.Material.Neon
 local BALL = Enum.PartType.Ball
 local BLOCK = Enum.PartType.Block
 local CYLINDER = Enum.PartType.Cylinder
+local WEDGE = Enum.PartType.Wedge
 local PI = math.pi
 
 -- Colours of the non-glowing materials (everything glowing comes from the element palette).
-local BARK: Rgb = { r = 0.42, g = 0.28, b = 0.16 }
-local BARK_DARK: Rgb = { r = 0.3, g = 0.2, b = 0.12 }
+local BARK: Rgb = { r = 0.66, g = 0.46, b = 0.26 }
+local BARK_DARK: Rgb = { r = 0.52, g = 0.36, b = 0.2 }
+local MOSS: Rgb = { r = 0.36, g = 0.52, b = 0.2 }
+local ICE: Rgb = { r = 0.6, g = 0.8, b = 0.95 }
+local ICE_PALE: Rgb = { r = 0.78, g = 0.9, b = 0.98 }
+local WATER: Rgb = { r = 0.46, g = 0.62, b = 0.78 }
+local WATER_CORE: Rgb = { r = 0.68, g = 0.8, b = 0.92 }
+local SILVER: Rgb = { r = 0.7, g = 0.76, b = 0.88 }
+-- Ground layers sit ONE deliberate lift above the floor: Core.RING_LIFT (0.15). Rings, spikes, vine feet and the pool
+-- discs share it; nothing adds a second lift on top.
+local GROUND_LIFT = Core.RING_LIFT
 local VINE: Rgb = { r = 0.16, g = 0.42, b = 0.16 }
 
 local function v3(v: Layout.Vec): Vector3
@@ -366,7 +376,8 @@ local function emberShape(b: Build, _body: Part): Shape
 	}
 end
 
--- moon_crescent: a silver crescent of blocks in the plane across the flight, spinning about the flight axis.
+-- moon_crescent: a silver crescent of blocks lying in the plane that contains the flight axis, convex edge leading, no
+-- spin (the catalogue `spin` is unused).
 local function crescentShape(b: Build, _body: Part): Shape
 	local entry, pal = b.entry, b.pal
 	local p = b.spell.params
@@ -380,18 +391,18 @@ local function crescentShape(b: Build, _body: Part): Shape
 				"Crescent" .. i,
 				BLOCK,
 				NEON,
-				if i % 2 == 0 then pal.core else mix(pal.core, pal.glow, 0.4),
+				if i % 2 == 0 then mix(pal.core, SILVER, 0.5) else mix(pal.glow, SILVER, 0.5),
 				CFrame.new(),
 				V3(0.2, 0.2, 0.2)
 			)
 		)
 	end
 	local halo = Core.addSolid(entry, "CrescentHalo", BALL, NEON, pal.glow, CFrame.new(), V3(0.2, 0.2, 0.2))
-	local spin = if b.calm then 0 else p.spin
 	return {
-		place = function(cf: CFrame, grow: number, _now: number, age: number)
+		place = function(cf: CFrame, grow: number, _now: number, _age: number)
 			local g = math.max(0.1, grow)
-			local turned = cf * CFrame.Angles(0, 0, age * spin)
+			-- local +Y of the layout (the convex centre of the arc) points along the flight (-Z of cf)
+			local turned = cf * CFrame.Angles(-PI / 2, 0, 0)
 			for i, block in ipairs(blocks) do
 				Core.placeSolid(
 					entry,
@@ -400,10 +411,10 @@ local function crescentShape(b: Build, _body: Part): Shape
 						* CFrame.new(block.x * g, block.y * g - p.radius * 0.4 * g, 0)
 						* CFrame.Angles(0, 0, -block.angle),
 					V3(block.length * g, block.width * g, 0.28),
-					0.15
+					0.45
 				)
 			end
-			Core.placeOrb(entry, halo, cf.Position, 1.8 * g, 0.9)
+			Core.placeOrb(entry, halo, cf.Position, 1.4 * g, 0.95)
 		end,
 		hide = function()
 			halo.Transparency = 1
@@ -415,7 +426,7 @@ local function crescentShape(b: Build, _body: Part): Shape
 end
 
 local function prepareEmber(ctx: any, spell: any): Setup?
-	return prepareProjectile(ctx, spell, emberShape, 1.35, 1.3, 1.6)
+	return prepareProjectile(ctx, spell, emberShape, 1.8, 1.8, 1.8)
 end
 
 local function prepareCrescent(ctx: any, spell: any): Setup?
@@ -542,7 +553,7 @@ local function prepareShardRain(ctx: any, spell: any): Setup?
 		position = anchor.position,
 		lost = anchor.lost,
 		build = function(b: Build)
-			local entry, pal, el = b.entry, b.pal, b.el
+			local entry, el = b.entry, b.el
 			local ground = anchor.position
 			local host =
 				Core.addPart(entry, "ShardField", CFrame.new(ground), V3(radius * 2, 0.4, radius * 2))
@@ -559,9 +570,9 @@ local function prepareShardRain(ctx: any, spell: any): Setup?
 				local shard = Core.addSolid(
 					entry,
 					"Shard" .. i,
-					BLOCK,
-					NEON,
-					if i % 3 == 0 then pal.core else pal.accent,
+					WEDGE,
+					Enum.Material.Ice,
+					if i % 3 == 0 then ICE_PALE else ICE,
 					CFrame.new(),
 					V3(0.2, 0.2, 0.2)
 				)
@@ -613,15 +624,20 @@ local function prepareShardRain(ctx: any, spell: any): Setup?
 						end
 						local sunk = if height <= 0 then 0.35 else 0
 						local len = p.length * (1 - 0.7 * gone)
-						local cf = CFrame.new(ground + V3(shard.x, height + len * (0.5 - sunk), shard.z))
-							* CFrame.Angles(0, shard.spin, 0)
-							* CFrame.Angles(shard.tilt, 0, shard.tilt * 0.6)
+						-- a wedge turned upside down: the point faces the ground
+						local cf = CFrame.new(
+							ground + GROUND_LIFT + V3(shard.x, height + len * (0.5 - sunk), shard.z)
+						) * CFrame.Angles(0, shard.spin, 0) * CFrame.Angles(
+							shard.tilt,
+							0,
+							shard.tilt * 0.6
+						) * CFrame.Angles(0, 0, PI)
 						Core.placeSolid(
 							entry,
 							part,
 							cf,
-							V3(0.3 * (1 - 0.6 * gone), len, 0.3 * (1 - 0.6 * gone)),
-							0.25 + 0.75 * gone
+							V3(0.18 * (1 - 0.6 * gone), len, 0.42 * (1 - 0.6 * gone)),
+							0.3 + 0.7 * gone
 						)
 					end
 				end
@@ -712,7 +728,7 @@ local function prepareThornGrasp(ctx: any, spell: any): Setup?
 					end
 					local outward = V3(math.cos(vine.angle), 0, math.sin(vine.angle))
 					local side = V3(-outward.Z, 0, outward.X)
-					local base = ground + outward * radius * 0.65
+					local base = ground + GROUND_LIFT + outward * radius * 0.65
 					local sway = wobble(b, now, v, 0.25) * g
 					local function at(x: number, y: number): Vector3
 						return base + outward * (x + sway * y * 0.15) + V3(0, y, 0)
@@ -879,7 +895,7 @@ local function buildBarkMantle(b: Build, anchor: Core.Anchor, radius: number)
 				"Plate" .. i,
 				BLOCK,
 				Enum.Material.Wood,
-				if i % 2 == 0 then BARK else BARK_DARK,
+				if i % 3 == 0 then MOSS elseif i % 2 == 0 then BARK else BARK_DARK,
 				CFrame.new(),
 				V3(0.2, 0.2, 0.2)
 			)
@@ -919,12 +935,13 @@ local function buildBarkMantle(b: Build, anchor: Core.Anchor, radius: number)
 				1
 			)
 			local motion, fade = Vector3.zero, 0
-			local drop = (1 - growU) * -2.5
+			local drop = (1 - growU) * -1.5
 			if phase == "break" then
 				local m, _spin, f = Layout.breakMotion(i, #plates, u, radius * 0.9)
-				motion, fade = v3(m) + V3(0, -u * u * 3, 0), f
+				motion, fade = v3(m) + V3(0, -u * u * 1.4, 0), f
 			end
-			local pos = center + V3(offset.x, offset.y * 0.8 + drop, offset.z) + motion
+			-- the plates ride from the waist up to the shoulders (the anchor sits at hip height)
+			local pos = center + V3(offset.x, offset.y * 0.8 + 0.9 + drop, offset.z) + motion
 			local face = CFrame.lookAt(pos, pos + V3(math.cos(angle), 0, math.sin(angle)))
 			local roll = (if i % 2 == 0 then 0.2 else -0.15) + fade * 1.4
 			local transparency = if phase == "grow" then Core.lerp(1, 0, Layout.smooth(u)) else fade
@@ -959,7 +976,7 @@ local function prepareRimeRing(ctx: any, spell: any): Setup?
 		position = anchor.position,
 		lost = anchor.lost,
 		build = function(b: Build)
-			local entry, pal, el = b.entry, b.pal, b.el
+			local entry, el = b.entry, b.el
 			local ground = anchor.position
 			local host = Core.addPart(entry, "RimeField", CFrame.new(ground), V3(radius * 2, 0.4, radius * 2))
 			local ring = Core.addRing(
@@ -985,9 +1002,9 @@ local function prepareRimeRing(ctx: any, spell: any): Setup?
 					Core.addSolid(
 						entry,
 						"Spike" .. i,
-						BLOCK,
-						NEON,
-						if i % 2 == 0 then pal.core else pal.accent,
+						WEDGE,
+						Enum.Material.Ice,
+						if i % 2 == 0 then ICE_PALE else ICE,
 						CFrame.new(),
 						V3(0.2, 0.2, 0.2)
 					)
@@ -1026,17 +1043,17 @@ local function prepareRimeRing(ctx: any, spell: any): Setup?
 				for i, spike in ipairs(spikes) do
 					local angle = (i - 1) * 2 * PI / #spikes + age * 0.2 * b.motion
 					local height = (1.3 + 1.1 * ((i * 0.47) % 1)) * grow * (1 - 0.85 * gone)
-					local pos = ground + V3(math.cos(angle) * r, height / 2, math.sin(angle) * r)
-					local cf = CFrame.lookAt(
-						pos,
-						pos + V3(math.cos(angle), 0, math.sin(angle)) * 0.2 + V3(0, 1, 0)
-					) * CFrame.Angles(PI / 2, 0, 0)
+					local pos = ground
+						+ GROUND_LIFT
+						+ V3(math.cos(angle) * r, height / 2, math.sin(angle) * r)
+					-- an upright wedge (local +Y stays up, the point is at the top), leaning a little outward
+					local cf = CFrame.new(pos) * CFrame.Angles(0, -angle, 0) * CFrame.Angles(0, 0, -0.18)
 					Core.placeSolid(
 						entry,
 						spike,
-						cf * CFrame.Angles(0.22, 0, 0),
-						V3(0.34, math.max(0.1, height), 0.34),
-						Core.lerp(0.3, 1, gone)
+						cf,
+						V3(0.4, math.max(0.1, height), 0.3),
+						Core.lerp(0.25, 1, gone)
 					)
 				end
 			end)
@@ -1254,8 +1271,8 @@ local function prepareDewBlessing(ctx: any, spell: any): Setup?
 							entry,
 							drop,
 							CFrame.new(center + v3(pos)),
-							V3(0.2 * scale, 0.36 * scale, 0.2 * scale),
-							0.2
+							V3(0.42 * scale, 0.42 * scale, 0.42 * scale), -- a Ball renders at its smallest axis
+							0.1
 						)
 					end
 				end
@@ -1273,10 +1290,25 @@ local function buildSilverPool(b: Build, anchor: Core.Anchor, radius: number)
 	local ground = anchor.position
 	local host = Core.addPart(entry, "PoolField", CFrame.new(ground), V3(radius * 2, 0.4, radius * 2))
 	local flat = CFrame.Angles(0, 0, PI / 2) -- a Cylinder part stands on its X axis; lay it down
-	local disc =
-		Core.addSolid(entry, "PoolDisc", CYLINDER, NEON, pal.glow, CFrame.new(ground) * flat, V3(0.1, 1, 1))
-	local core =
-		Core.addSolid(entry, "PoolCore", CYLINDER, NEON, pal.core, CFrame.new(ground) * flat, V3(0.1, 1, 1))
+	local water = Enum.Material.Glass -- lit, not glowing: calm water instead of a bright slab
+	local disc = Core.addSolid(
+		entry,
+		"PoolDisc",
+		CYLINDER,
+		water,
+		mix(pal.glow, WATER, 0.6),
+		CFrame.new(ground) * flat,
+		V3(0.1, 1, 1)
+	)
+	local core = Core.addSolid(
+		entry,
+		"PoolCore",
+		CYLINDER,
+		water,
+		mix(pal.core, WATER_CORE, 0.6),
+		CFrame.new(ground) * flat,
+		V3(0.1, 1, 1)
+	)
 	local rim = Core.addRing(entry, "PoolRim", ground + Core.RING_LIFT, radius, 0.35, el.aura.rings.outer)
 	local rippleA =
 		Core.addRing(entry, "RippleA", ground + Core.RING_LIFT, radius * 0.2, 0.22, el.aura.rings.inner)
@@ -1313,26 +1345,26 @@ local function buildSilverPool(b: Build, anchor: Core.Anchor, radius: number)
 		Core.placeSolid(
 			entry,
 			disc,
-			CFrame.new(center + V3(0, 0.1, 0)) * flat,
+			CFrame.new(center + V3(0, GROUND_LIFT.Y - 0.05, 0)) * flat,
 			V3(0.1, size, size),
-			Core.lerp(0.6 - 0.25 * flash, 1, drain)
+			Core.lerp(0.55 - 0.15 * flash, 1, drain)
 		)
 		Core.placeSolid(
 			entry,
 			core,
-			CFrame.new(center + V3(0, 0.14, 0)) * flat,
+			CFrame.new(center + V3(0, GROUND_LIFT.Y - 0.01, 0)) * flat,
 			V3(0.1, size * 0.6, size * 0.6),
-			Core.lerp(0.78 - 0.2 * flash, 1, drain)
+			Core.lerp(0.7 - 0.12 * flash, 1, drain)
 		)
 		rim.part.CFrame = CFrame.new(lift)
 		Core.setRingRadius(rim, math.max(0.2, radius * fill * (1 - 0.6 * drain)))
-		Core.setRingTransparency(rim, Core.lerp(0.1, 1, drain))
+		Core.setRingTransparency(rim, Core.lerp(0.5, 1, drain)) -- a soft rim
 		local first, second = Layout.ripples(age * b.motion, p.ripplePeriod)
 		for i, ripple in ipairs({ rippleA, rippleB }) do
 			local t = if i == 1 then first else second
 			ripple.part.CFrame = CFrame.new(lift)
 			Core.setRingRadius(ripple, math.max(0.2, radius * (0.15 + 0.8 * t) * fill))
-			Core.setRingTransparency(ripple, Core.lerp(0.35, 1, math.max(t, drain)))
+			Core.setRingTransparency(ripple, Core.lerp(0.55, 1, math.max(t, drain)))
 		end
 		local since = now - hitStart
 		hitRing.part.CFrame = CFrame.new(lift)
@@ -1343,7 +1375,7 @@ local function buildSilverPool(b: Build, anchor: Core.Anchor, radius: number)
 			Core.setRingTransparency(hitRing, 1)
 		end
 		motes.Rate = baseRate * (1 - drain) * fill
-		light.base = el.aura.light.brightness * 0.55 * fill * (1 - drain) * (1 + 0.5 * flash)
+		light.base = el.aura.light.brightness * 0.25 * fill * (1 - drain) * (1 + 0.4 * flash)
 	end)
 end
 

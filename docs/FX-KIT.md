@@ -314,22 +314,25 @@ Spells.stopAll()
 `playSpell(id, context)` returns `{ stop, isActive, hit?, finish? }`; unknown ids, NaN, an unusable anchor, a rejected
 budget request, or a start beyond the camera distance clamp (130 studs; not for projectiles) return an inert handle.
 Common context fields: `owner` (budget owner, default the local player), `duration` (shorter run, never above the
-catalogue), `seed`. Anchors accept Vector3, CFrame, BasePart or a Model (PrimaryPart; followed), `from` also a Tool (tip).
+catalogue), `seed`. Anchors accept Vector3, CFrame, BasePart or a Model (PrimaryPart; followed), `from` also a Tool (tip). Ground anchors of a
+Model sit at the soles: root Y minus the root-to-sole distance read once from `LeftFoot`/`RightFoot` (or `Left Leg`/`Right Leg`) when the
+spell starts (lowest foot, never per frame, so rings do not bob with the walk); no feet: the bottom of the PrimaryPart. Ground
+layers (rings, spikes, vine feet, pool discs) share one lift of 0.15 studs.
 
 | id | group / category / element | context fields | look |
 |---|---|---|---|
-| `ember_lance` | mage attack fire | `from`, `to`, `onArrive?` | 0.95 s wind-up, stepped neon lance with fins, slow flight, big burst |
+| `ember_lance` | mage attack fire | `from`, `to`, `onArrive?` | 0.95 s wind-up, thick 5 stud stepped neon lance with fins, slow flight, bigger burst (7 solids) |
 | `storm_thread` | mage attack storm | `from`, `points` (max 5) | jagged double beam hopping across the points, re-jittered every 0.07 s |
-| `shard_rain` | mage attack frost | `center`, `radius?` | ground telegraph rings, ice shards fall one by one, small impacts, melt |
-| `moon_crescent` | druid attack moon | `from`, `to`, `onArrive?` | spinning crescent of silver blocks, short wind-up, small burst |
+| `shard_rain` | mage attack frost | `center`, `radius?` | ground telegraph rings, pale blue pointed ice wedges (Ice material, 14 parts, point down) fall one by one, small impacts, melt |
+| `moon_crescent` | druid attack moon | `from`, `to`, `onArrive?` | silver-blue crescent of 7 blocks + halo lying in the plane of the flight, convex edge leading, no spin, short wind-up, small burst |
 | `thorn_grasp` | druid attack nature | `center`, `radius?` | thorned vines erupt around the point, hold, retreat |
 | `prism_ward` | mage defence arcane | `target`, `radius?` | orbiting faceted panes; `hit()` flashes; break outro |
-| `rime_ring` | mage defence frost | `center`, `radius?` | expanding ground ring with frost spikes on the rim |
-| `bark_mantle` | druid defence nature | `target`, `radius?` | bark plates around the body; `hit()` jolts; plates fall away |
+| `rime_ring` | mage defence frost | `center`, `radius?` | expanding ground ring with 12 upright pointed ice wedges (point up, lifted 0.15 off the floor) on the rim |
+| `bark_mantle` | druid defence nature | `target`, `radius?` | 5 warm brown bark plates (some moss green) between waist and shoulders; `hit()` jolts; plates fall away |
 | `leaf_wall` | druid defence nature | `center`, `radius?` | swirling wall of thin neon leaf blocks (no leaf sprite) |
 | `light_thread` | mage heal arcane | `from`, `target` | soft curved beam with travelling motes, glow at the ally |
-| `dew_blessing` | druid heal nature | `target` | green droplets rising on the target over time |
-| `silver_pool` | druid heal moon | `center`, `radius?` | glowing disc with ripples; `hit()` adds a ripple |
+| `dew_blessing` | druid heal nature | `target` | 10 green droplets (0.42 stud balls) rising on the target over time |
+| `silver_pool` | druid heal moon | `center`, `radius?` | calm translucent silver-blue water disc (Glass, low glare) with a soft rim and ripples; `hit()` adds a ripple |
 | `grove_bloom` | druid heal nature | `targets` (max 5), `radius?` | bloom ring, opening petals and motes on each ally |
 
 Rules: one spell is one registry entry with internal phases (no nested `SpellFx.play*` calls). Budget: at most 4 effects
@@ -343,6 +346,6 @@ cannot cause a second impact. Reduced motion: lower rates and bursts, no flash s
 **Verified:** Lune tests run the real client modules against a fake world (`tests/shared/SpellFxWorld.luau`): every spell
 through all phases (normal and reduced motion), stop at any time, no leaked instance, one connection only while active, no
 write to destroyed instances, budget, virtual projectiles. **Not verified:** how any of it looks in Studio (silhouette,
-readability at 15-40 studs at dusk, glare, part orientation of crescent, vines, spikes, panes and leaves), real
+readability at 15-40 studs at dusk, glare, the new colours and Ice/Glass materials, part orientation of crescent (convex edge forward), ice wedges, vines, panes and leaves, ring height on a real R15 character, plates reaching the shoulders), real
 particle counts, frame cost, the client modules under the Roblox type checker (no definitions file available offline) and
 any live client.

@@ -1014,4 +1014,66 @@ add("spells: a long run with many starts stays bounded", function(s)
 	expect(peak < 4000, "instances stayed bounded (" .. peak .. ")")
 end)
 
+add("anchors: a character's ground anchor sits at the soles, stable while the feet animate", function(s)
+	local w = s.makeWorld()
+	local V = w.Vector3
+	local feet =
+		{ { name = "LeftFoot", dy = -2.5, height = 1 }, { name = "RightFoot", dy = -2.2, height = 1 } }
+	local model = w.newModel(V.new(0, 3, -30), feet)
+	local anchor = w.Core.resolveAnchor(model, true)
+	expect(
+		anchor ~= nil and near(anchor.position.Y, 0),
+		"the lowest foot sole is the floor (root 3, lowest foot bottom 0)"
+	)
+	-- animate: the feet swing, the anchor must not follow them
+	for _, child in ipairs(model:GetChildren()) do
+		if child.Name == "LeftFoot" then
+			child.Position = V.new(0, 1.4, -30)
+		elseif child.Name == "RightFoot" then
+			child.Position = V.new(0, 0.5, -30)
+		end
+	end
+	expect(near(anchor.current().Y, 0), "no per-frame foot height: the offset was read once")
+	model.PrimaryPart.Position = V.new(4, 3.2, -30)
+	expect(near(anchor.current().Y, 0.2, 1e-4) and near(anchor.current().X, 4), "the anchor follows the root")
+	local centre = w.Core.resolveAnchor(model, false)
+	expect(
+		centre ~= nil and near(centre.position.Y, 3.2, 1e-4),
+		"a non-ground anchor stays at the root centre"
+	)
+end)
+
+add("anchors: no feet fall back to the root part's bottom, one removed foot still works", function(s)
+	local w = s.makeWorld()
+	local V = w.Vector3
+	local bare = w.newModel(V.new(0, 3, -30))
+	local anchor = w.Core.resolveAnchor(bare, true)
+	expect(anchor ~= nil and near(anchor.position.Y, 2), "today's PrimaryPart bottom (size 2)")
+	local one = w.newModel(V.new(0, 3, -30), { { name = "RightFoot", dy = -2.5, height = 1 } })
+	local single = w.Core.resolveAnchor(one, true)
+	expect(single ~= nil and near(single.position.Y, 0), "the remaining foot is used")
+	local legs = w.newModel(V.new(0, 3, -30), { { name = "Left Leg", dy = -2, height = 2 } })
+	local rig = w.Core.resolveAnchor(legs, true)
+	expect(rig ~= nil and near(rig.position.Y, 0), "R6-like legs count as feet")
+	local part = w.newPart(V.new(0, 4, -30))
+	local bottom = w.Core.resolveAnchor(part, true)
+	expect(bottom ~= nil and near(bottom.position.Y, 3.0), "a plain part keeps its bottom")
+end)
+
+add("spells: ground layers are lifted once and the set plays with feet-anchored characters", function(s)
+	local w = s.makeWorld()
+	local V = w.Vector3
+	local feet =
+		{ { name = "LeftFoot", dy = -2.5, height = 1 }, { name = "RightFoot", dy = -2.5, height = 1 } }
+	for _, id in ipairs({ "rime_ring", "shard_rain", "silver_pool", "dew_blessing", "bark_mantle" }) do
+		local model = w.newModel(V.new(0, 3, -30), feet)
+		local ctx: { [string]: any } = { center = model, target = model }
+		local handle = w.Spells.playSpell(id, ctx)
+		expect(handle.isActive(), id .. " accepts a character")
+		runToEnd(w, handle, 14)
+		w.run(3)
+		expectClean(w, id)
+	end
+end)
+
 return cases

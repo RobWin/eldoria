@@ -320,7 +320,8 @@ function SpellFxWorld.new(s: any): any
 	end
 
 	-- A Model with a PrimaryPart (a character stand-in).
-	function world.newModel(position: any): any
+	-- `feet` (optional): { { name = "LeftFoot", dy = -2.5, height = 1 }, ... } foot parts, dy = centre relative to the root.
+	function world.newModel(position: any, feet: { any }?): any
 		local model = newInstance("Model", true)
 		model.Name = "TestModel"
 		model.Parent = workspace
@@ -330,6 +331,13 @@ function SpellFxWorld.new(s: any): any
 		root.Size = roblox.Vector3.new(2, 2, 1)
 		root.Parent = model
 		model.PrimaryPart = root
+		for _, spec in ipairs(feet or {}) do
+			local foot = newInstance("Part", true)
+			foot.Name = spec.name
+			foot.Position = roblox.Vector3.new(position.X, position.Y + spec.dy, position.Z)
+			foot.Size = roblox.Vector3.new(1, spec.height, 1)
+			foot.Parent = model
+		end
 		return model
 	end
 

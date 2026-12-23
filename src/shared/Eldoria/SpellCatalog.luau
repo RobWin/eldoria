@@ -90,7 +90,7 @@ SpellCatalog.spells = {
 		"fire",
 		7,
 		{ phase("windup", 0.95), phase("flight"), phase("burst", 1.0) },
-		{ speed = 34, maxRange = 120, minFlight = 0.15, length = 3.6, width = 0.5, burstScale = 1.3 },
+		{ speed = 34, maxRange = 120, minFlight = 0.15, length = 5, width = 0.8, burstScale = 1.3 },
 		"projectile",
 		5
 	),
@@ -118,7 +118,7 @@ SpellCatalog.spells = {
 		"area",
 		5
 	),
-	-- Crescent-shaped silver projectile spinning about its flight axis.
+	-- Crescent-shaped silver projectile flying convex edge first; `spin` is unused (the visual does not rotate).
 	moon_crescent = spell(
 		"moon_crescent",
 		"druid",
