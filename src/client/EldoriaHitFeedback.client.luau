@@ -15,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 
 local CooldownGate = require(ReplicatedStorage.Eldoria.CooldownGate)
 local HitFeedback = require(ReplicatedStorage.Eldoria.HitFeedback)
+local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 
 -- ========================= TUNING =========================
 local CONFIG = {
@@ -42,10 +43,7 @@ local CONFIG = {
 	SHAKE_MAX_PEAK = 0.6, -- studs at intensity 1
 	HITSTOP_DURATION = 0.06,
 	HITSTOP_MIN_GAP = 0.2,
-	SOUND_VOLUME = 0.6,
 }
--- Hook for licensed sound asset ids (none yet; skipped when empty): { enemyHit = {...}, selfHit = {...} }
-local SOUND_IDS: { [string]: { string } } = {}
 -- ==========================================================
 
 local player = Players.LocalPlayer
@@ -99,22 +97,8 @@ local function flash(adornee: Instance, color: Color3)
 	-- All slots busy: skip (cap on concurrency).
 end
 
--- ---------- sound hook ----------
-local function playSound(kind: string, parent: Instance)
-	local ids = SOUND_IDS[kind]
-	if not ids or #ids == 0 then
-		return
-	end
-	local sound = Instance.new("Sound")
-	sound.SoundId = ids[math.random(1, #ids)]
-	sound.Volume = CONFIG.SOUND_VOLUME
-	sound.Parent = parent
-	sound:Play()
-	Debris:AddItem(sound, 3)
-end
-
 -- ---------- damage number + particle burst ----------
-local function spawnNumberAndBurst(position: Vector3, damage: number, color: Color3, kind: string)
+local function spawnNumberAndBurst(position: Vector3, damage: number, color: Color3)
 	local anchor = Instance.new("Part")
 	anchor.Name = "HitFXAnchor"
 	anchor.Anchored = true
@@ -167,7 +151,6 @@ local function spawnNumberAndBurst(position: Vector3, damage: number, color: Col
 	emitter.Parent = anchor
 	emitter:Emit(CONFIG.PARTICLE_COUNT)
 
-	playSound(kind, anchor)
 	Debris:AddItem(anchor, CONFIG.NUMBER_LIFETIME + 0.2)
 end
 
@@ -318,12 +301,8 @@ local function onDamage(entry, damage: number)
 	local intensity = HitFeedback.intensity(damage, entry.humanoid.MaxHealth)
 	local color = isSelf and CONFIG.SELF_NUMBER_COLOR or CONFIG.ENEMY_NUMBER_COLOR
 	flash(model, isSelf and CONFIG.SELF_FLASH_COLOR or CONFIG.ENEMY_FLASH_COLOR)
-	spawnNumberAndBurst(
-		root.Position + Vector3.new(0, CONFIG.NUMBER_HEIGHT, 0),
-		damage,
-		color,
-		isSelf and "selfHit" or "enemyHit"
-	)
+	spawnNumberAndBurst(root.Position + Vector3.new(0, CONFIG.NUMBER_HEIGHT, 0), damage, color)
+	SoundHub.play(if isSelf then "hitSelf" else "hitEnemy", root.Position)
 	if isSelf then
 		selfHitScreenFx(intensity)
 	end
