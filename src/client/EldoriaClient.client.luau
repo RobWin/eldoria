@@ -486,4 +486,14 @@ task.spawn(function()
 	end
 end)
 
+-- Weapon condition data (no UI yet, issue #93). start() waits for its remote in its own thread.
+task.spawn(function()
+	local ok, err = pcall(function()
+		require(script.Parent:WaitForChild("WeaponConditionClient", 10)).start()
+	end)
+	if not ok then
+		warn("[Eldoria] weapon condition client unavailable: " .. tostring(err))
+	end
+end)
+
 pushNotification("Welcome to Eldoria! Harvest resources, craft gear, and explore.", "yellow")

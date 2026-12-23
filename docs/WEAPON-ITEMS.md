@@ -23,7 +23,7 @@ Status: implemented as code and Lune tests; **nothing verified in Studio**. All 
 - **Stash and travel:** depositing, extracting and the departure packing move records into the stash (`Port.stashRemove`); taking out of the chest or the arrival delivery brings the newest ones back (`Port.stashGrant`). Between places they travel as rarity, damage roll and durability (ADR 0024).
 - **Wear:** each landed melee hit wears the record that swung by `ItemRules.WEAR.hit`. Broken (durability 0) halves the damage; the weapon is never destroyed and there is no repair yet. The owner is told once at 25 % and once when it breaks. Harvest tools and legacy tools do not wear.
 - **Best record:** the held weapon uses the best owned record of its itemId (unbroken first, then rarity, `damageRoll`, earlier roll), because only one Tool per itemId is materialised.
-- **Notice:** a new weapon and one coming out of the stash is named with rarity, damage and durability ("Rare Dagger, damage 21, 78/102"); there is no other display yet.
+- **Notice:** a new weapon and one coming out of the stash is named with rarity, damage and durability ("Rare Dagger, damage 21, 78/102"); there is no other display yet (the data for one is sent, see "Weapon condition").
 - **Cap:** 64 records per player (held plus stash) for new rolls; it never removes a record. Units beyond it use the definition damage. Records arriving from another place may reach 128.
 - **Combat:** the server installs the resolver through `SurvivorCorePort.setWeaponResolver` into `Combat.setWeaponResolver`. Only melee damage changes; range and cooldown do not. A missing, throwing or out-of-range result (outside 1..10000) keeps the definition damage.
 - **Tool attribute `Rarity`:** display only, set when the Tool is made; it is not refreshed if a better unit is picked up while the Tool exists. The resolver never reads it.
@@ -32,7 +32,7 @@ Limits: which physical unit leaves is not tracked, so dropping "the bad one" alw
 
 ### Tooltip payload (contract for issue #93)
 
-The server BindableFunction `EldoriaGetWeaponTooltip` in ServerStorage, invoked with `(player, itemId)`, returns the best record as a plain table, or nil (not owned, not a `WeaponDefs` item, beyond the cap). There is no remote; issue #93 decides the transport.
+The server BindableFunction `EldoriaGetWeaponTooltip` in ServerStorage, invoked with `(player, itemId)`, returns the best record as a plain table, or nil (not owned, not a `WeaponDefs` item, beyond the cap). This tooltip payload has no remote; issue #93 decides its transport. Only rarity and durability already reach the owning client, see "Weapon condition" below.
 
 | Field | Meaning |
 | --- | --- |
@@ -44,6 +44,19 @@ The server BindableFunction `EldoriaGetWeaponTooltip` in ServerStorage, invoked 
 | `durability`, `maxDurability`, `broken` | condition |
 | `value` | `ItemRules.value(baseValue, condition)` |
 | `statsStatus` | `placeholder-playtest-pending` |
+
+### Weapon condition (server to owner, data only)
+
+The RemoteEvent `WeaponCondition` (created by `EldoriaServer`, right after `InventoryCommand`) sends each player the rarity and durability of the own **held** weapons. It is display data for issue #93: no UI, border or tooltip uses it yet, there is no client-to-server message, and nothing is saved.
+
+`{ t = "weaponCondition", rev, items = { [itemId] = { { rarity, durability, maxDurability, broken }, ... } } }`
+
+- **Content:** `WeaponInstances.conditionsFor(player)`: copies, best first (the best-record order above, equals by the earlier roll). Stash and loose records are not included; uid, serial, roll and damage are never sent.
+- **Limits:** at most 64 entries per item and in total. The server cuts best first (unbroken, then rarity), so a player with more weapons gets a shorter list. `WeaponConditionProtocol.validate` on the client rejects a whole message with a bad type, number, rarity (only Common to Epic), size or an unknown field.
+- **When:** every inventory sync and every landed hit marks the player dirty (`WeaponConditionOutbox`); at most one send per 0.5 s with the state at that moment, and none when nothing changed. A list that becomes empty is sent once as an empty update. A failed send is retried three times (after 1, 2 and 4 s), then again at the next change.
+- **Client:** `WeaponConditionClient.get(itemId)` returns copies of the newest list; an older or repeated `rev` is ignored and each update replaces everything. There is no change signal yet.
+
+**Limitation: the list is per itemId, not per stack.** The inventory stacks (`InventoryCommand` snapshot) do not know which record they hold, and the list can be shorter than the number of units. Never map entry i to stack i. A border or worn state per stack first needs a stable identity of the owned item; until then only a statement per itemId is correct, for example the best one (entry 1), which is also the record the held weapon uses.
 
 ## Visuals and precedence
 
@@ -181,7 +194,7 @@ Daggers and spears are complete for every people. The biggest holes: no axe buil
 
 ## Not verified
 
-Everything Studio-side: look and grip in hand, welds, swing poses, live drops, spill bags, chests, instance damage in a live fight, the `Rarity` attribute, the tooltip bridge, mesh loading, body clearance of long daggers and wide spear heads.
+Everything Studio-side: look and grip in hand, welds, swing poses, live drops, spill bags, chests, instance damage in a live fight, the `Rarity` attribute, the tooltip bridge, the `WeaponCondition` remote, mesh loading, body clearance of long daggers and wide spear heads.
 
 **Clearance is UNVERIFIED** also for SwordHumanBastard (0.77 behind the grip) and SwordElfLeafBlade (0.73), while the sword model covers 0.7. **Cleaver clearance is UNVERIFIED**: its mesh (4.471 studs) reaches about 3.71 studs in front of and 0.76 behind the grip point, while the offline axe clearance model covers only 2.4 in front and 0.3 behind. With the unchanged axe poses the mesh may touch the ground or the body; check it in Studio before the upload is used. The hatchet mesh (2.4 in front, 0.4 behind) is 0.1 longer behind the hand than the model; the wider heads are not modelled either.
 
