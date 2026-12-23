@@ -1142,6 +1142,7 @@ function UiKit.tooltip(props)
 		typeLine.Text = (if rarity then rarity .. " " else "") .. (def.Type or "")
 		descLine.Text = def.Description or ""
 		local stats = {}
+		-- Definition damage, not the rolled one: the stats view shows that (docs/WEAPON-ITEMS.md).
 		if def.Damage then
 			table.insert(stats, "Damage: " .. def.Damage)
 		end

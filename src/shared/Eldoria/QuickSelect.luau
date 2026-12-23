@@ -18,6 +18,7 @@ export type Action =
 	| { kind: "Select", slot: number }
 	| { kind: "Cycle", direction: number }
 	| { kind: "Swap", a: number, b: number }
+	| { kind: "Equip", itemId: string }
 
 -- Authoritative ownership check supplied by the caller (server inventory).
 export type Context = { owns: (itemId: string) -> boolean }
@@ -25,6 +26,7 @@ export type Context = { owns: (itemId: string) -> boolean }
 local QuickSelect = {}
 
 QuickSelect.DEFAULT_SIZE = 6
+local MAX_ITEM_ID = 64
 
 function QuickSelect.new(size: number?): State
 	local count = size or QuickSelect.DEFAULT_SIZE
@@ -137,6 +139,39 @@ function QuickSelect.reduce(state: State, action: Action, ctx: Context): (State,
 			nextState.selected = nil
 		end
 		nextState.slots[a.slot] = a.itemId
+		return nextState, true, nil
+	elseif kind == "Equip" then
+		-- Wield an item from the inventory: its pinned slot, else a free one, else the selected, else the last.
+		local a = action :: any
+		if
+			type(a.itemId) ~= "string"
+			or a.itemId == ""
+			or #a.itemId > MAX_ITEM_ID
+			or not ctx.owns(a.itemId)
+		then
+			return state, false, "not-owned"
+		end
+		local target: number? = nil
+		for slot, id in state.slots do
+			if id == a.itemId then
+				target = slot
+			end
+		end
+		if target ~= nil and target == state.selected then
+			return state, true, nil -- already selected: never holsters (the server re-equips a drifted Tool)
+		end
+		if target == nil then
+			for slot = 1, state.size do
+				if state.slots[slot] == nil then
+					target = slot
+					break
+				end
+			end
+		end
+		local chosen: number = target or state.selected or state.size
+		local nextState = copy(state)
+		nextState.slots[chosen] = a.itemId
+		nextState.selected = chosen
 		return nextState, true, nil
 	elseif kind == "Clear" then
 		local a = action :: any

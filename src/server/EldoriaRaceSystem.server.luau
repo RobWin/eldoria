@@ -11,6 +11,7 @@ local RaceData = require(ReplicatedStorage.Eldoria.RaceData)
 local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
 local PlaceConfig = require(ReplicatedStorage.Eldoria.PlaceConfig)
 local CreatureFactory = require(ReplicatedStorage.Eldoria.CreatureFactory)
+local EquipmentVisualDefs = require(ReplicatedStorage.Eldoria.EquipmentVisualDefs)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 local VisualAssets = require(ServerStorage.EldoriaAssets.AssetLibrary)
 
@@ -182,7 +183,12 @@ local function applyOutfit(character, raceId)
 	for _, piece in result.applied do
 		local names = resolveRemovals(raceId, piece.Name, piece.Folder, piece.Replaces)
 		for _, name in names do
-			replaced[name] = true
+			-- A helmet must not remove the hair: the helmet is hidden until armor is equipped.
+			if
+				EquipmentVisualDefs.isRaceFeature(piece.Name) or not EquipmentVisualDefs.isRaceFeature(name)
+			then
+				replaced[name] = true
+			end
 		end
 	end
 	for _, child in character:GetChildren() do

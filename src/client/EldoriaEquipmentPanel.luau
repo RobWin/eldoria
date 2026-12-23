@@ -13,11 +13,12 @@
 	right column. EquipmentView owns which slot sits in which column and row; UiLayout.characterWindowLayout
 	turns that into pixels and the panel size (one layout for build, redraw, place and rect).
 
-	Presentation only: cells, names, the dimmed offhand and the armor line come from the pure
-	EquipmentView functions (slotsView, slotClick, armorSummary); a click sends an equip or unequip
+	Presentation only: cells, names and the dimmed offhand come from the pure EquipmentView functions
+	(slotsView, slotClick), the values in the footer from CharacterStats; a click sends an equip or unequip
 	intent and nothing changes locally until the next server snapshot. Click a slot with an
 	equippable item selected in the grid to equip it there, or click a worn slot to take it off.
-	The armor line is an ESTIMATE (base numbers only, wear and rarity are not replicated).
+	Footer: attack, defense, health, stamina and speed. An armor piece or weapon selected in the grid shows
+	what it would change (green / red). Weapon damage arrives with WeaponConditionClient.
 
 	Held weapon: the same rule as the server (the Tool in the character and its ItemId attribute) drives the
 	two-handed hint that dims the offhand cell. The hooks are dropped when the character is removed.
@@ -48,6 +49,9 @@ local EquipmentCore = loadShared("EquipmentCore")
 local ItemData = loadShared("ItemData")
 local UiLayout = loadShared("UiLayout")
 local UiTheme = loadShared("UiTheme")
+local CharacterStats = loadShared("CharacterStats")
+local Adapter = loadShared("SurvivorCoreAdapter")
+local RaceData = loadShared("RaceData")
 local CollectionService = game:GetService("CollectionService")
 
 local palette = UiTheme.palette
@@ -56,7 +60,7 @@ local CELL = 56
 local GAP = 6
 local PAD = 10
 local TITLE_H = 28
-local ARMOR_H = 22
+local ARMOR_H = 80 -- footer: five value lines
 local SIDE_GAP = 12 -- space between the grid frame and this panel
 local FIGURE_W, FIGURE_H = 190, 300 -- central figure area (an empty backdrop in slice 3a)
 local FIGURE_GAP = 8 -- space between a cell column and the figure
@@ -99,7 +103,19 @@ function Panel.init(opts)
 	local ownModel = nil -- the grid's view model (a live table; read at click time)
 	local heldItemId = nil
 	local shown = false
-	local rootFrame, cellLayer, armorLabel, figureHostFrame
+	local rootFrame, cellLayer, statsLabel, figureHostFrame
+	local currentCharacter = nil
+
+	local conditionClient = nil -- WeaponConditionClient; without it attack uses the plain definition
+	local conditionModule = script.Parent:FindFirstChild("WeaponConditionClient")
+	if conditionModule then
+		local ok, result = pcall(require, conditionModule)
+		if ok then
+			conditionClient = result
+		else
+			warn("[EquipmentPanel] weapon condition unavailable: " .. tostring(result))
+		end
+	end
 
 	local controller = {}
 
@@ -114,6 +130,74 @@ function Panel.init(opts)
 			return ownModel.equipment
 		end
 		return {}
+	end
+
+	-- ----- values -----
+
+	local function statsContext()
+		local humanoid = currentCharacter and currentCharacter:FindFirstChildOfClass("Humanoid")
+		local raceId = currentCharacter and currentCharacter:GetAttribute("RaceId")
+		local race = if type(raceId) == "string" then RaceData.Get(raceId) else nil
+		return {
+			core = core,
+			adapter = Adapter,
+			defs = ItemData.Items,
+			equipment = equipmentList(),
+			heldItemId = heldItemId,
+			conditions = conditionClient and conditionClient.get,
+			damageMult = currentCharacter and currentCharacter:GetAttribute("DamageMult"),
+			maxHealth = humanoid and humanoid.MaxHealth,
+			walkSpeedMult = if race then race.WalkSpeedMult else 1,
+		}
+	end
+
+	local function selectedItemId()
+		if not ownModel or not ownModel.selectedId or type(ownModel.stacks) ~= "table" then
+			return nil
+		end
+		for _, stack in ipairs(ownModel.stacks) do
+			if stack.instanceId == ownModel.selectedId then
+				return stack.itemId
+			end
+		end
+		return nil
+	end
+
+	local function number(value)
+		if not value then
+			return "-"
+		end
+		return tostring(math.floor(value * 10 + 0.5) / 10)
+	end
+
+	local function change(delta)
+		if not delta or delta == 0 then
+			return ""
+		end
+		local color = rgb(if delta > 0 then palette.success else palette.danger):ToHex()
+		return string.format(
+			' <font color="#%s">%s%s</font>',
+			color,
+			if delta > 0 then "+" else "",
+			number(delta)
+		)
+	end
+
+	local function statsText()
+		local ctx = statsContext()
+		local stats = CharacterStats.compute(ctx)
+		local delta = CharacterStats.compare(ctx, selectedItemId()) or {}
+		return table.concat({
+			"Attack " .. number(stats.attack) .. change(delta.attack),
+			string.format(
+				"Defense %s (-%d%%)",
+				number(stats.defense),
+				math.floor(stats.reduction * 100 + 0.5)
+			) .. change(delta.defense),
+			"Health " .. number(stats.health),
+			"Stamina " .. number(stats.stamina),
+			"Speed " .. number(stats.speed),
+		}, "\n")
 	end
 
 	-- ----- drawing (event-driven: snapshot, held item change; at most nine cells) -----
@@ -158,9 +242,7 @@ function Panel.init(opts)
 				b.Parent = cellLayer
 			end
 		end
-		local summary = EquipmentView.armorSummary(equipment, core, ItemData.Items)
-		local pct = math.floor(summary.reduction * 100 + 0.5)
-		armorLabel.Text = string.format("Armor %d (-%d%% est.)", math.floor(summary.total + 0.5), pct)
+		statsLabel.Text = statsText()
 	end
 
 	-- Figure backdrop (slice 3a) plus the transparent preview host (slice 3b): a top-to-bottom gradient and a vignette
@@ -236,17 +318,18 @@ function Panel.init(opts)
 		cellLayer.Size = UDim2.fromOffset(layout.w, layout.h)
 		cellLayer.Parent = rootFrame
 
-		armorLabel = Instance.new("TextLabel")
-		armorLabel.Name = "Armor"
-		armorLabel.BackgroundTransparency = 1
-		armorLabel.Position = UDim2.fromOffset(layout.footer.x, layout.footer.y)
-		armorLabel.Size = UDim2.fromOffset(layout.footer.w, layout.footer.h)
-		armorLabel.Font = Enum.Font.Gotham
-		armorLabel.TextSize = 12
-		armorLabel.TextColor3 = rgb(palette.textDim)
-		armorLabel.TextXAlignment = Enum.TextXAlignment.Center
-		armorLabel.Text = ""
-		armorLabel.Parent = rootFrame
+		statsLabel = Instance.new("TextLabel")
+		statsLabel.Name = "Stats"
+		statsLabel.BackgroundTransparency = 1
+		statsLabel.Position = UDim2.fromOffset(layout.footer.x, layout.footer.y)
+		statsLabel.Size = UDim2.fromOffset(layout.footer.w, layout.footer.h)
+		statsLabel.Font = Enum.Font.Gotham
+		statsLabel.TextSize = 12
+		statsLabel.TextColor3 = rgb(palette.textDim)
+		statsLabel.TextXAlignment = Enum.TextXAlignment.Center
+		statsLabel.Text = ""
+		statsLabel.RichText = true
+		statsLabel.Parent = rootFrame
 	end
 
 	build()
@@ -271,13 +354,24 @@ function Panel.init(opts)
 			c:Disconnect()
 		end
 		charConnections = {}
+		currentCharacter = nil
 	end
 
 	local function hookCharacter(character)
 		unhookCharacter()
+		currentCharacter = character
+		local watched = nil -- the Humanoid whose MaxHealth is connected
 		local function recompute()
 			heldItemId = heldOf(character)
+			local humanoid = character:FindFirstChildOfClass("Humanoid")
+			if humanoid and humanoid ~= watched then
+				watched = humanoid
+				table.insert(charConnections, humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(redraw))
+			end
 			redraw()
+		end
+		for _, attribute in ipairs({ "RaceId", "DamageMult" }) do
+			table.insert(charConnections, character:GetAttributeChangedSignal(attribute):Connect(redraw))
 		end
 		table.insert(charConnections, character.ChildAdded:Connect(recompute))
 		table.insert(charConnections, character.ChildRemoved:Connect(recompute))
@@ -298,6 +392,11 @@ function Panel.init(opts)
 		if player.Character then
 			hookCharacter(player.Character)
 		end
+	end
+
+	if conditionClient then
+		-- onChanged returns a disconnect function; wrapped so destroy() treats it like the other connections.
+		table.insert(connections, { Disconnect = conditionClient.onChanged(redraw) })
 	end
 
 	-- ----- actions -----
@@ -325,6 +424,11 @@ function Panel.init(opts)
 	-- invModel: the grid's view model (a live table: selection and equipment are read from it).
 	function controller.onOwnModel(invModel)
 		ownModel = invModel
+		redraw()
+	end
+
+	-- The grid selection changed (select or deselect): redraw the preview of the change.
+	function controller.onSelection()
 		redraw()
 	end
 
