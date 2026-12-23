@@ -86,10 +86,13 @@ def make_piece(pid, title, desc, realm3, fn, max_tris=3000, col=None, solid=True
                          "eldoria_pivot_note": pivot_note})
         b.a.root["eldoria_solid"] = solid
         PASSABLE[asset_id] = {"passable": list(passable or []), "nocol": list(nocol or [])}
-        if snaps or loot:
+        all_snaps = list(snaps or [])
+        if not any(sp[0] == "Front" for sp in all_snaps):
+            all_snaps.insert(0, ("Front", "front", 0.0, -1.0, 0.0, 0))   # convention: the front faces -Y
+        if all_snaps or loot:
             k = 1.0 / 0.28                       # metres -> studs (the spec and the GLB are in studs)
             pts = [{"name": n, "kind": kd, "posStuds": [round(x * k, 2), round(y * k, 2), round(z * k, 2)], "yawDeg": yaw}
-                   for (n, kd, x, y, z, yaw) in (snaps or [])]
+                   for (n, kd, x, y, z, yaw) in all_snaps]
             SNAPS[asset_id] = {"snapPoints": pts, "loot": loot}
             b.a.root["eldoria_snap_points"] = json.dumps(pts)
             if loot:

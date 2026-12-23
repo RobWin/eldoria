@@ -91,18 +91,6 @@
         "module": "mesh",
         "fidelity": "Box",
         "triangles": 12
-      },
-      {
-        "name": "COL auto 5",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL auto 6",
-        "module": "mesh",
-        "fidelity": "Box",
-        "triangles": 12
       }
     ],
     "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
@@ -225,45 +213,17 @@
         "fidelity": "Box",
         "centerStuds": [
           -5.36,
-          -0.89,
-          1.79
-        ],
-        "sizeStuds": [
-          3.57,
-          1.79,
-          3.57
-        ]
-      },
-      {
-        "name": "COL auto 3",
-        "fidelity": "Box",
-        "centerStuds": [
-          -3.57,
-          0.89,
+          0.0,
           2.68
         ],
         "sizeStuds": [
           3.57,
-          1.79,
+          3.57,
           1.79
         ]
       },
       {
-        "name": "COL auto 4",
-        "fidelity": "Box",
-        "centerStuds": [
-          -6.25,
-          0.89,
-          1.79
-        ],
-        "sizeStuds": [
-          1.79,
-          1.79,
-          3.57
-        ]
-      },
-      {
-        "name": "COL auto 5",
+        "name": "COL auto 3",
         "fidelity": "Box",
         "centerStuds": [
           0.89,
@@ -277,12 +237,12 @@
         ]
       },
       {
-        "name": "COL auto 6",
+        "name": "COL auto 4",
         "fidelity": "Box",
         "centerStuds": [
-          -4.46,
           -2.68,
-          0.89
+          0.89,
+          2.68
         ],
         "sizeStuds": [
           1.79,
@@ -298,11 +258,21 @@
       "spike tips, ropes, chains, hanging decor",
       "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)"
     ],
-    "autoProxies": 7,
-    "surfaceCoverage": 0.976,
+    "autoProxies": 5,
+    "surfaceCoverage": 0.943,
     "coverageNote": "share of visible solid surface area within 0.35 m of a proxy box (area-weighted samples); low values mean decoration or thin parts, not gaps in walkable space"
   },
   "snapPoints": [
+    {
+      "name": "Front",
+      "kind": "front",
+      "posStuds": [
+        0.0,
+        -3.57,
+        0.0
+      ],
+      "yawDeg": 0
+    },
     {
       "name": "wall",
       "kind": "wall",

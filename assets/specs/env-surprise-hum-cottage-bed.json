@@ -142,6 +142,16 @@
   },
   "snapPoints": [
     {
+      "name": "Front",
+      "kind": "front",
+      "posStuds": [
+        0.0,
+        -3.57,
+        0.0
+      ],
+      "yawDeg": 0
+    },
+    {
       "name": "wall",
       "kind": "wall",
       "posStuds": [
