@@ -88,6 +88,7 @@ local expected = {
 	"src/client/WeaponConditionClient.luau",
 	"tests/shared/WeaponConditionCases.luau",
 	"tests/shared/WeaponConditionViewCases.luau",
+	"tests/shared/WeaponBindingCases.luau",
 	"src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau",
 	"src/server/InventoryCommands.luau",
 	"src/server/EquipmentOwner.luau",

@@ -9,6 +9,7 @@ local WeaponConditionState = {}
 function WeaponConditionState.new()
 	local rev = 0
 	local items: { [string]: { any } } = {}
+	local stacks: { [string]: any }? = nil
 	local listeners: { { fn: () -> () } } = {}
 	local state = {}
 
@@ -19,6 +20,7 @@ function WeaponConditionState.new()
 		end
 		rev = message.rev
 		items = message.items
+		stacks = message.stacks
 		for _, listener in ipairs(table.clone(listeners)) do
 			if table.find(listeners, listener) then
 				listener.fn()
@@ -47,6 +49,16 @@ function WeaponConditionState.new()
 			table.insert(out, table.clone(entry))
 		end
 		return out
+	end
+
+	-- A copy of the entry of one inventory stack (nil when it has none), and whether the server tells it per stack at
+	-- all: false means that only get(itemId) can be used.
+	function state.getStack(stackId: string): (any, boolean)
+		if stacks == nil then
+			return nil, false
+		end
+		local entry = stacks[stackId]
+		return if entry then table.clone(entry) else nil, true
 	end
 
 	return state

@@ -248,6 +248,9 @@ local function newPanel(s: any, pause: string?, missing: boolean?): any
 		get = function(itemId: string): any
 			return p.records[itemId] or {}
 		end,
+		getStack = function(): (any, boolean)
+			return nil, false -- a server without stacks: the rule per itemId
+		end,
 		onChanged = function(fn: any): any
 			table.insert(p.listeners, fn)
 			return function()
@@ -344,7 +347,8 @@ local function newPanel(s: any, pause: string?, missing: boolean?): any
 	return p
 end
 
--- The decoration block of the grid with a recording kit. g.records[itemId] is what the client knows.
+-- The decoration block of the grid with a recording kit. g.records[itemId] is what the client knows; g.stacks[stackId]
+-- likewise, nil = a server without stacks.
 local function newGrid(s: any): any
 	local g: any = { records = {}, log = {}, bars = {}, warnings = 0, fail = false, info = nil }
 	g.model = { hasSnapshot = true, selectedId = nil, stacks = {} }
@@ -369,6 +373,12 @@ return {
 					error("no data")
 				end
 				return g.records[itemId] or {}
+			end,
+			getStack = function(stackId: string): (any, boolean)
+				if g.stacks == nil then
+					return nil, false
+				end
+				return g.stacks[stackId], true
 			end,
 		},
 		kit = {
@@ -908,6 +918,70 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "weapon condition grid: with stacks each cell shows its own record, ? without one, no stale cell",
+		run = function(s)
+			local g = newGrid(s)
+			g.records = { [DAGGER] = { rec("Epic", 9, 10), rec("Common", 2, 10) } }
+			g.stacks = { a = rec("Common", 2, 10), b = rec("Epic", 9, 10), gone = rec("Rare", 1, 4) }
+			local drawn: { { any } } =
+				{ { "a", DAGGER }, { "b", DAGGER }, { "c", DAGGER }, { "d", "Wood", 7 }, { "e", LEGACY } }
+			g.draw(drawn)
+			eq(g.log.a, "Common normal", "a")
+			eq(g.log.b, "Epic normal", "b")
+			eq(g.log.c, "mixed normal", "a rolled weapon that the message does not name")
+			eq(g.log.d, "Common normal", "not rolled: the definition")
+			eq(g.log.e, "Common normal", "legacy: the definition")
+			eq(g.bars.a, "0.2 worn", "a bar although there are several units")
+			eq(g.bars.b, "0.9 new", "bar of b")
+			check(not g.bars.c and not g.bars.d and not g.bars.e, "no other bars")
+			g.stacks = nil
+			g.api.refresh()
+			eq(g.log.a, "mixed normal", "without stacks: the rule per itemId")
+			eq(g.bars.a, nil, "and no bar")
+			eq(g.warnings, 0, "no error")
+		end,
+	},
+	{
+		name = "weapon condition grid: the info text is about the selected stack and names the best of several",
+		run = function(s)
+			local stacks: any = { a = rec("Common", 2, 10), b = rec("Epic", 9, 10) }
+			local model: any = {
+				stacks = {
+					{ instanceId = "a", itemId = DAGGER, quantity = 1 },
+					{ instanceId = "b", itemId = DAGGER, quantity = 1 },
+				},
+			}
+			local perStack = true
+			local source = s.read(GRID)
+			local text = s.load(
+				slice(source, "local function conditionText(stack)", "\tlocal function infoForSelection()")
+					.. "\nreturn conditionText",
+				{
+					model = model,
+					ConditionView = s.view,
+					ConditionClient = {
+						get = function(): any
+							return { rec("Epic", 9, 10), rec("Common", 2, 10) }
+						end,
+						getStack = function(id: string): (any, boolean)
+							return if perStack then stacks[id] else nil, perStack
+						end,
+					},
+				}
+			)
+			local a, b = model.stacks[1], model.stacks[2]
+			eq(text(a), " - Common, Condition 2/10 (worn), Best: Epic", "the worn one")
+			eq(text(b), " - Epic, Condition 9/10 (new), Best: Epic", "the best one, still two units")
+			stacks.a = nil
+			eq(text(a), " - Best: Epic", "no record: only what a hit uses")
+			perStack = false
+			eq(text(a), " - Epic x1, Common x1", "without stacks: the counts of the itemId")
+			perStack = true
+			table.remove(model.stacks, 1)
+			eq(text(b), " - Epic, Condition 9/10 (new)", "a single unit")
+		end,
+	},
+	{
 		name = "weapon condition grid: refresh is a no-op without snapshot or layer; an error is contained",
 		run = function(s)
 			local g = newGrid(s)
@@ -994,7 +1068,7 @@ local cases: { Case } = {
 			local destroy = slice(grid, "function controller.destroy()", "\n\tend\n")
 			check(has(destroy, "ipairs(connections)") and has(destroy, "c:Disconnect()"), "teardown")
 			local info = slice(grid, "\tlocal function infoForSelection()", "\n\tend\n")
-			check(has(info, "conditionText(sel.itemId) .. hint"), "the condition comes before the hint")
+			check(has(info, "conditionText(sel) .. hint"), "the condition comes before the hint")
 			check(has(grid, "ConditionView.tooltipLines("), "info text from the view")
 		end,
 	},
