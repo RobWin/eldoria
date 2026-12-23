@@ -27002,6 +27002,1912 @@
         "Bandit_FolkBark",
         "Bandit_FolkStorm"
       ]
+    },
+    {
+      "name": "People_Armour_Pauldron_Left_male",
+      "r15Part": "LeftUpperArm",
+      "sizeStuds": [
+        0.5844,
+        1.1108,
+        0.9368
+      ],
+      "centreInReferencePartStuds": [
+        -0.1415,
+        0.1428,
+        0.015
+      ],
+      "rigAttachments": {
+        "LeftShoulderRigAttachment": [
+          0.05,
+          0.39,
+          0.0
+        ],
+        "LeftShoulderAttachment": [
+          0.0,
+          0.621,
+          0.0
+        ],
+        "LeftElbowRigAttachment": [
+          -0.1,
+          -0.4,
+          0.0
+        ]
+      },
+      "triangles": 762,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Pauldron_Right_male",
+      "r15Part": "RightUpperArm",
+      "sizeStuds": [
+        0.5844,
+        1.1108,
+        0.9368
+      ],
+      "centreInReferencePartStuds": [
+        0.1415,
+        0.1428,
+        0.015
+      ],
+      "rigAttachments": {
+        "RightShoulderRigAttachment": [
+          -0.05,
+          0.39,
+          0.0
+        ],
+        "RightShoulderAttachment": [
+          0.0,
+          0.621,
+          0.0
+        ],
+        "RightElbowRigAttachment": [
+          0.1,
+          -0.4,
+          0.0
+        ]
+      },
+      "triangles": 762,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Bracer_Left_male",
+      "r15Part": "LeftLowerArm",
+      "sizeStuds": [
+        0.6506,
+        0.6326,
+        0.6353
+      ],
+      "centreInReferencePartStuds": [
+        -0.0074,
+        -0.1276,
+        -0.0007
+      ],
+      "rigAttachments": {
+        "LeftElbowRigAttachment": [
+          0.0,
+          0.275,
+          0.0
+        ],
+        "LeftWristRigAttachment": [
+          0.0,
+          -0.532,
+          0.0
+        ]
+      },
+      "triangles": 328,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Bracer_Right_male",
+      "r15Part": "RightLowerArm",
+      "sizeStuds": [
+        0.6506,
+        0.6326,
+        0.6353
+      ],
+      "centreInReferencePartStuds": [
+        0.0074,
+        -0.1276,
+        -0.0007
+      ],
+      "rigAttachments": {
+        "RightElbowRigAttachment": [
+          0.0,
+          0.275,
+          0.0
+        ],
+        "RightWristRigAttachment": [
+          0.0,
+          -0.532,
+          0.0
+        ]
+      },
+      "triangles": 328,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Pauldron_Left_female",
+      "r15Part": "LeftUpperArm",
+      "sizeStuds": [
+        0.581,
+        1.1108,
+        0.9296
+      ],
+      "centreInReferencePartStuds": [
+        -0.1407,
+        0.1428,
+        0.0149
+      ],
+      "rigAttachments": {
+        "LeftShoulderRigAttachment": [
+          0.05,
+          0.39,
+          0.0
+        ],
+        "LeftShoulderAttachment": [
+          0.0,
+          0.621,
+          0.0
+        ],
+        "LeftElbowRigAttachment": [
+          -0.1,
+          -0.4,
+          0.0
+        ]
+      },
+      "triangles": 762,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Pauldron_Right_female",
+      "r15Part": "RightUpperArm",
+      "sizeStuds": [
+        0.581,
+        1.1108,
+        0.9296
+      ],
+      "centreInReferencePartStuds": [
+        0.1407,
+        0.1428,
+        0.0149
+      ],
+      "rigAttachments": {
+        "RightShoulderRigAttachment": [
+          -0.05,
+          0.39,
+          0.0
+        ],
+        "RightShoulderAttachment": [
+          0.0,
+          0.621,
+          0.0
+        ],
+        "RightElbowRigAttachment": [
+          0.1,
+          -0.4,
+          0.0
+        ]
+      },
+      "triangles": 762,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Bracer_Left_female",
+      "r15Part": "LeftLowerArm",
+      "sizeStuds": [
+        0.6475,
+        0.6325,
+        0.6322
+      ],
+      "centreInReferencePartStuds": [
+        -0.0076,
+        -0.1276,
+        -0.0007
+      ],
+      "rigAttachments": {
+        "LeftElbowRigAttachment": [
+          0.0,
+          0.275,
+          0.0
+        ],
+        "LeftWristRigAttachment": [
+          0.0,
+          -0.532,
+          0.0
+        ]
+      },
+      "triangles": 328,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Bracer_Right_female",
+      "r15Part": "RightLowerArm",
+      "sizeStuds": [
+        0.6475,
+        0.6325,
+        0.6322
+      ],
+      "centreInReferencePartStuds": [
+        0.0076,
+        -0.1276,
+        -0.0007
+      ],
+      "rigAttachments": {
+        "RightElbowRigAttachment": [
+          0.0,
+          0.275,
+          0.0
+        ],
+        "RightWristRigAttachment": [
+          0.0,
+          -0.532,
+          0.0
+        ]
+      },
+      "triangles": 328,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Pauldron_Left_heavy-man",
+      "r15Part": "LeftUpperArm",
+      "sizeStuds": [
+        0.6116,
+        1.1109,
+        0.9877
+      ],
+      "centreInReferencePartStuds": [
+        -0.1491,
+        0.1428,
+        0.016
+      ],
+      "rigAttachments": {
+        "LeftShoulderRigAttachment": [
+          0.05,
+          0.39,
+          0.0
+        ],
+        "LeftShoulderAttachment": [
+          0.0,
+          0.621,
+          0.0
+        ],
+        "LeftElbowRigAttachment": [
+          -0.1,
+          -0.4,
+          0.0
+        ]
+      },
+      "triangles": 762,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Pauldron_Right_heavy-man",
+      "r15Part": "RightUpperArm",
+      "sizeStuds": [
+        0.6116,
+        1.1109,
+        0.9877
+      ],
+      "centreInReferencePartStuds": [
+        0.1491,
+        0.1428,
+        0.016
+      ],
+      "rigAttachments": {
+        "RightShoulderRigAttachment": [
+          -0.05,
+          0.39,
+          0.0
+        ],
+        "RightShoulderAttachment": [
+          0.0,
+          0.621,
+          0.0
+        ],
+        "RightElbowRigAttachment": [
+          0.1,
+          -0.4,
+          0.0
+        ]
+      },
+      "triangles": 762,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Bracer_Left_heavy-man",
+      "r15Part": "LeftLowerArm",
+      "sizeStuds": [
+        0.6837,
+        0.6328,
+        0.6683
+      ],
+      "centreInReferencePartStuds": [
+        -0.0072,
+        -0.1274,
+        -0.0006
+      ],
+      "rigAttachments": {
+        "LeftElbowRigAttachment": [
+          0.0,
+          0.275,
+          0.0
+        ],
+        "LeftWristRigAttachment": [
+          0.0,
+          -0.532,
+          0.0
+        ]
+      },
+      "triangles": 328,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Bracer_Right_heavy-man",
+      "r15Part": "RightLowerArm",
+      "sizeStuds": [
+        0.6837,
+        0.6328,
+        0.6683
+      ],
+      "centreInReferencePartStuds": [
+        0.0072,
+        -0.1274,
+        -0.0006
+      ],
+      "rigAttachments": {
+        "RightElbowRigAttachment": [
+          0.0,
+          0.275,
+          0.0
+        ],
+        "RightWristRigAttachment": [
+          0.0,
+          -0.532,
+          0.0
+        ]
+      },
+      "triangles": 328,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Pauldron_Left_heavy-woman",
+      "r15Part": "LeftUpperArm",
+      "sizeStuds": [
+        0.6228,
+        1.111,
+        1.0059
+      ],
+      "centreInReferencePartStuds": [
+        -0.1525,
+        0.1428,
+        0.0163
+      ],
+      "rigAttachments": {
+        "LeftShoulderRigAttachment": [
+          0.05,
+          0.39,
+          0.0
+        ],
+        "LeftShoulderAttachment": [
+          0.0,
+          0.621,
+          0.0
+        ],
+        "LeftElbowRigAttachment": [
+          -0.1,
+          -0.4,
+          0.0
+        ]
+      },
+      "triangles": 762,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Pauldron_Right_heavy-woman",
+      "r15Part": "RightUpperArm",
+      "sizeStuds": [
+        0.6228,
+        1.111,
+        1.0059
+      ],
+      "centreInReferencePartStuds": [
+        0.1525,
+        0.1428,
+        0.0163
+      ],
+      "rigAttachments": {
+        "RightShoulderRigAttachment": [
+          -0.05,
+          0.39,
+          0.0
+        ],
+        "RightShoulderAttachment": [
+          0.0,
+          0.621,
+          0.0
+        ],
+        "RightElbowRigAttachment": [
+          0.1,
+          -0.4,
+          0.0
+        ]
+      },
+      "triangles": 762,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Bracer_Left_heavy-woman",
+      "r15Part": "LeftLowerArm",
+      "sizeStuds": [
+        0.6837,
+        0.6328,
+        0.6683
+      ],
+      "centreInReferencePartStuds": [
+        -0.0072,
+        -0.1274,
+        -0.0006
+      ],
+      "rigAttachments": {
+        "LeftElbowRigAttachment": [
+          0.0,
+          0.275,
+          0.0
+        ],
+        "LeftWristRigAttachment": [
+          0.0,
+          -0.532,
+          0.0
+        ]
+      },
+      "triangles": 328,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Bracer_Right_heavy-woman",
+      "r15Part": "RightLowerArm",
+      "sizeStuds": [
+        0.6837,
+        0.6328,
+        0.6683
+      ],
+      "centreInReferencePartStuds": [
+        0.0072,
+        -0.1274,
+        -0.0006
+      ],
+      "rigAttachments": {
+        "RightElbowRigAttachment": [
+          0.0,
+          0.275,
+          0.0
+        ],
+        "RightWristRigAttachment": [
+          0.0,
+          -0.532,
+          0.0
+        ]
+      },
+      "triangles": 328,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Gauntlet_Left",
+      "r15Part": "LeftHand",
+      "sizeStuds": [
+        0.6536,
+        0.6419,
+        0.6529
+      ],
+      "centreInReferencePartStuds": [
+        0.0018,
+        -0.0571,
+        -0.0019
+      ],
+      "rigAttachments": {
+        "LeftWristRigAttachment": [
+          0.0,
+          0.132,
+          0.0
+        ],
+        "LeftGripAttachment": [
+          0.0,
+          -0.158,
+          0.0,
+          -90.0,
+          0.0,
+          0.0
+        ]
+      },
+      "triangles": 510,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Gauntlet_Right",
+      "r15Part": "RightHand",
+      "sizeStuds": [
+        0.6536,
+        0.6419,
+        0.6529
+      ],
+      "centreInReferencePartStuds": [
+        -0.0018,
+        -0.0571,
+        -0.0019
+      ],
+      "rigAttachments": {
+        "RightWristRigAttachment": [
+          0.0,
+          0.132,
+          0.0
+        ],
+        "RightGripAttachment": [
+          0.0,
+          -0.158,
+          0.0,
+          -90.0,
+          0.0,
+          0.0
+        ]
+      },
+      "triangles": 510,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Sabaton_Left",
+      "r15Part": "LeftFoot",
+      "sizeStuds": [
+        0.565,
+        0.3796,
+        1.0055
+      ],
+      "centreInReferencePartStuds": [
+        -0.0119,
+        0.0218,
+        -0.2028
+      ],
+      "rigAttachments": {
+        "LeftAnkleRigAttachment": [
+          0.0,
+          0.106,
+          0.0
+        ],
+        "LeftFootAttachment": [
+          0.018,
+          -0.16,
+          -0.05
+        ]
+      },
+      "triangles": 220,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Sabaton_Right",
+      "r15Part": "RightFoot",
+      "sizeStuds": [
+        0.565,
+        0.3796,
+        1.0055
+      ],
+      "centreInReferencePartStuds": [
+        0.0119,
+        0.0218,
+        -0.2028
+      ],
+      "rigAttachments": {
+        "RightAnkleRigAttachment": [
+          0.0,
+          0.106,
+          0.0
+        ],
+        "RightFootAttachment": [
+          -0.018,
+          -0.16,
+          -0.05
+        ]
+      },
+      "triangles": 220,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Greave_Left_male",
+      "r15Part": "LeftLowerLeg",
+      "sizeStuds": [
+        0.7397,
+        0.9125,
+        0.8099
+      ],
+      "centreInReferencePartStuds": [
+        0.0001,
+        -0.1076,
+        -0.0082
+      ],
+      "rigAttachments": {
+        "LeftKneeRigAttachment": [
+          0.0,
+          0.413,
+          0.0
+        ],
+        "LeftAnkleRigAttachment": [
+          0.0,
+          -0.596,
+          0.0
+        ]
+      },
+      "triangles": 540,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Greave_Right_male",
+      "r15Part": "RightLowerLeg",
+      "sizeStuds": [
+        0.7397,
+        0.9125,
+        0.8099
+      ],
+      "centreInReferencePartStuds": [
+        -0.0001,
+        -0.1076,
+        -0.0082
+      ],
+      "rigAttachments": {
+        "RightKneeRigAttachment": [
+          0.0,
+          0.413,
+          0.0
+        ],
+        "RightAnkleRigAttachment": [
+          0.0,
+          -0.596,
+          0.0
+        ]
+      },
+      "triangles": 540,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Cuisse_Left_male",
+      "r15Part": "LeftUpperLeg",
+      "sizeStuds": [
+        0.9339,
+        1.0014,
+        0.8415
+      ],
+      "centreInReferencePartStuds": [
+        -0.054,
+        -0.0877,
+        -0.0659
+      ],
+      "rigAttachments": {
+        "LeftHipRigAttachment": [
+          0.0,
+          0.471,
+          0.0
+        ],
+        "LeftKneeRigAttachment": [
+          0.0,
+          -0.449,
+          0.0
+        ]
+      },
+      "triangles": 838,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Cuisse_Right_male",
+      "r15Part": "RightUpperLeg",
+      "sizeStuds": [
+        0.9339,
+        1.0014,
+        0.8415
+      ],
+      "centreInReferencePartStuds": [
+        0.054,
+        -0.0877,
+        -0.0659
+      ],
+      "rigAttachments": {
+        "RightHipRigAttachment": [
+          0.0,
+          0.471,
+          0.0
+        ],
+        "RightKneeRigAttachment": [
+          0.0,
+          -0.449,
+          0.0
+        ]
+      },
+      "triangles": 838,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Greave_Left_female",
+      "r15Part": "LeftLowerLeg",
+      "sizeStuds": [
+        0.7397,
+        0.9125,
+        0.8099
+      ],
+      "centreInReferencePartStuds": [
+        0.0001,
+        -0.1076,
+        -0.0082
+      ],
+      "rigAttachments": {
+        "LeftKneeRigAttachment": [
+          0.0,
+          0.413,
+          0.0
+        ],
+        "LeftAnkleRigAttachment": [
+          0.0,
+          -0.596,
+          0.0
+        ]
+      },
+      "triangles": 540,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Greave_Right_female",
+      "r15Part": "RightLowerLeg",
+      "sizeStuds": [
+        0.7397,
+        0.9125,
+        0.8099
+      ],
+      "centreInReferencePartStuds": [
+        -0.0001,
+        -0.1076,
+        -0.0082
+      ],
+      "rigAttachments": {
+        "RightKneeRigAttachment": [
+          0.0,
+          0.413,
+          0.0
+        ],
+        "RightAnkleRigAttachment": [
+          0.0,
+          -0.596,
+          0.0
+        ]
+      },
+      "triangles": 540,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Cuisse_Left_female",
+      "r15Part": "LeftUpperLeg",
+      "sizeStuds": [
+        1.0108,
+        1.0015,
+        0.9058
+      ],
+      "centreInReferencePartStuds": [
+        -0.06,
+        -0.0877,
+        -0.0676
+      ],
+      "rigAttachments": {
+        "LeftHipRigAttachment": [
+          0.0,
+          0.471,
+          0.0
+        ],
+        "LeftKneeRigAttachment": [
+          0.0,
+          -0.449,
+          0.0
+        ]
+      },
+      "triangles": 838,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Cuisse_Right_female",
+      "r15Part": "RightUpperLeg",
+      "sizeStuds": [
+        1.0108,
+        1.0015,
+        0.9058
+      ],
+      "centreInReferencePartStuds": [
+        0.06,
+        -0.0877,
+        -0.0676
+      ],
+      "rigAttachments": {
+        "RightHipRigAttachment": [
+          0.0,
+          0.471,
+          0.0
+        ],
+        "RightKneeRigAttachment": [
+          0.0,
+          -0.449,
+          0.0
+        ]
+      },
+      "triangles": 838,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Greave_Left_heavy-man",
+      "r15Part": "LeftLowerLeg",
+      "sizeStuds": [
+        0.7829,
+        0.9128,
+        0.8334
+      ],
+      "centreInReferencePartStuds": [
+        -0.0005,
+        -0.1075,
+        0.0035
+      ],
+      "rigAttachments": {
+        "LeftKneeRigAttachment": [
+          0.0,
+          0.413,
+          0.0
+        ],
+        "LeftAnkleRigAttachment": [
+          0.0,
+          -0.596,
+          0.0
+        ]
+      },
+      "triangles": 540,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Greave_Right_heavy-man",
+      "r15Part": "RightLowerLeg",
+      "sizeStuds": [
+        0.7829,
+        0.9128,
+        0.8334
+      ],
+      "centreInReferencePartStuds": [
+        0.0005,
+        -0.1075,
+        0.0035
+      ],
+      "rigAttachments": {
+        "RightKneeRigAttachment": [
+          0.0,
+          0.413,
+          0.0
+        ],
+        "RightAnkleRigAttachment": [
+          0.0,
+          -0.596,
+          0.0
+        ]
+      },
+      "triangles": 540,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Cuisse_Left_heavy-man",
+      "r15Part": "LeftUpperLeg",
+      "sizeStuds": [
+        1.0517,
+        1.0016,
+        0.9424
+      ],
+      "centreInReferencePartStuds": [
+        -0.0618,
+        -0.0876,
+        -0.0706
+      ],
+      "rigAttachments": {
+        "LeftHipRigAttachment": [
+          0.0,
+          0.471,
+          0.0
+        ],
+        "LeftKneeRigAttachment": [
+          0.0,
+          -0.449,
+          0.0
+        ]
+      },
+      "triangles": 838,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Cuisse_Right_heavy-man",
+      "r15Part": "RightUpperLeg",
+      "sizeStuds": [
+        1.0517,
+        1.0016,
+        0.9424
+      ],
+      "centreInReferencePartStuds": [
+        0.0618,
+        -0.0876,
+        -0.0706
+      ],
+      "rigAttachments": {
+        "RightHipRigAttachment": [
+          0.0,
+          0.471,
+          0.0
+        ],
+        "RightKneeRigAttachment": [
+          0.0,
+          -0.449,
+          0.0
+        ]
+      },
+      "triangles": 838,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Greave_Left_heavy-woman",
+      "r15Part": "LeftLowerLeg",
+      "sizeStuds": [
+        0.7654,
+        0.9126,
+        0.824
+      ],
+      "centreInReferencePartStuds": [
+        -0.0004,
+        -0.1075,
+        -0.0012
+      ],
+      "rigAttachments": {
+        "LeftKneeRigAttachment": [
+          0.0,
+          0.413,
+          0.0
+        ],
+        "LeftAnkleRigAttachment": [
+          0.0,
+          -0.596,
+          0.0
+        ]
+      },
+      "triangles": 540,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Greave_Right_heavy-woman",
+      "r15Part": "RightLowerLeg",
+      "sizeStuds": [
+        0.7654,
+        0.9126,
+        0.824
+      ],
+      "centreInReferencePartStuds": [
+        0.0004,
+        -0.1075,
+        -0.0012
+      ],
+      "rigAttachments": {
+        "RightKneeRigAttachment": [
+          0.0,
+          0.413,
+          0.0
+        ],
+        "RightAnkleRigAttachment": [
+          0.0,
+          -0.596,
+          0.0
+        ]
+      },
+      "triangles": 540,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Cuisse_Left_heavy-woman",
+      "r15Part": "LeftUpperLeg",
+      "sizeStuds": [
+        1.0721,
+        1.0016,
+        0.9606
+      ],
+      "centreInReferencePartStuds": [
+        -0.0627,
+        -0.0876,
+        -0.0721
+      ],
+      "rigAttachments": {
+        "LeftHipRigAttachment": [
+          0.0,
+          0.471,
+          0.0
+        ],
+        "LeftKneeRigAttachment": [
+          0.0,
+          -0.449,
+          0.0
+        ]
+      },
+      "triangles": 838,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Cuisse_Right_heavy-woman",
+      "r15Part": "RightUpperLeg",
+      "sizeStuds": [
+        1.0721,
+        1.0016,
+        0.9606
+      ],
+      "centreInReferencePartStuds": [
+        0.0627,
+        -0.0876,
+        -0.0721
+      ],
+      "rigAttachments": {
+        "RightHipRigAttachment": [
+          0.0,
+          0.471,
+          0.0
+        ],
+        "RightKneeRigAttachment": [
+          0.0,
+          -0.449,
+          0.0
+        ]
+      },
+      "triangles": 838,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Fauld_male",
+      "r15Part": "LowerTorso",
+      "sizeStuds": [
+        2.037,
+        0.4842,
+        1.6145
+      ],
+      "centreInReferencePartStuds": [
+        0.0003,
+        0.04,
+        -0.0034
+      ],
+      "rigAttachments": {
+        "WaistRigAttachment": [
+          0.0,
+          0.2,
+          0.0
+        ],
+        "RootRigAttachment": [
+          0.0,
+          -0.2,
+          0.0
+        ],
+        "WaistCenterAttachment": [
+          0.0,
+          -0.2,
+          0.0
+        ],
+        "WaistFrontAttachment": [
+          0.0,
+          -0.2,
+          -0.502
+        ],
+        "WaistBackAttachment": [
+          0.0,
+          -0.2,
+          0.502
+        ],
+        "LeftHipRigAttachment": [
+          -0.42,
+          -0.2,
+          0.0
+        ],
+        "RightHipRigAttachment": [
+          0.42,
+          -0.2,
+          0.0
+        ]
+      },
+      "triangles": 712,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Chest_male",
+      "r15Part": "UpperTorso",
+      "sizeStuds": [
+        1.8554,
+        1.7154,
+        1.7068
+      ],
+      "centreInReferencePartStuds": [
+        -0.0004,
+        0.0903,
+        -0.0561
+      ],
+      "rigAttachments": {
+        "NeckRigAttachment": [
+          0.0,
+          0.849,
+          0.0
+        ],
+        "NeckAttachment": [
+          0.0,
+          0.849,
+          0.0
+        ],
+        "LeftShoulderRigAttachment": [
+          -0.88,
+          0.42,
+          0.0
+        ],
+        "RightShoulderRigAttachment": [
+          0.88,
+          0.42,
+          0.0
+        ],
+        "LeftCollarAttachment": [
+          -0.972,
+          0.849,
+          0.0
+        ],
+        "RightCollarAttachment": [
+          0.972,
+          0.849,
+          0.0
+        ],
+        "BodyFrontAttachment": [
+          0.0,
+          -0.212,
+          -0.502
+        ],
+        "BodyBackAttachment": [
+          0.0,
+          -0.212,
+          0.502
+        ],
+        "WaistRigAttachment": [
+          0.0,
+          -0.849,
+          0.0
+        ]
+      },
+      "triangles": 1768,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Fauld_fat",
+      "r15Part": "LowerTorso",
+      "sizeStuds": [
+        2.037,
+        0.4842,
+        1.6715
+      ],
+      "centreInReferencePartStuds": [
+        0.0003,
+        0.04,
+        -0.0132
+      ],
+      "rigAttachments": {
+        "WaistRigAttachment": [
+          0.0,
+          0.2,
+          0.0
+        ],
+        "RootRigAttachment": [
+          0.0,
+          -0.2,
+          0.0
+        ],
+        "WaistCenterAttachment": [
+          0.0,
+          -0.2,
+          0.0
+        ],
+        "WaistFrontAttachment": [
+          0.0,
+          -0.2,
+          -0.502
+        ],
+        "WaistBackAttachment": [
+          0.0,
+          -0.2,
+          0.502
+        ],
+        "LeftHipRigAttachment": [
+          -0.42,
+          -0.2,
+          0.0
+        ],
+        "RightHipRigAttachment": [
+          0.42,
+          -0.2,
+          0.0
+        ]
+      },
+      "triangles": 712,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Chest_fat",
+      "r15Part": "UpperTorso",
+      "sizeStuds": [
+        1.8602,
+        1.7211,
+        1.7616
+      ],
+      "centreInReferencePartStuds": [
+        -0.0015,
+        0.0875,
+        -0.0575
+      ],
+      "rigAttachments": {
+        "NeckRigAttachment": [
+          0.0,
+          0.849,
+          0.0
+        ],
+        "NeckAttachment": [
+          0.0,
+          0.849,
+          0.0
+        ],
+        "LeftShoulderRigAttachment": [
+          -0.88,
+          0.42,
+          0.0
+        ],
+        "RightShoulderRigAttachment": [
+          0.88,
+          0.42,
+          0.0
+        ],
+        "LeftCollarAttachment": [
+          -0.972,
+          0.849,
+          0.0
+        ],
+        "RightCollarAttachment": [
+          0.972,
+          0.849,
+          0.0
+        ],
+        "BodyFrontAttachment": [
+          0.0,
+          -0.212,
+          -0.502
+        ],
+        "BodyBackAttachment": [
+          0.0,
+          -0.212,
+          0.502
+        ],
+        "WaistRigAttachment": [
+          0.0,
+          -0.849,
+          0.0
+        ]
+      },
+      "triangles": 1768,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Fauld_female",
+      "r15Part": "LowerTorso",
+      "sizeStuds": [
+        2.1249,
+        0.4842,
+        1.7481
+      ],
+      "centreInReferencePartStuds": [
+        0.0002,
+        0.04,
+        0.0243
+      ],
+      "rigAttachments": {
+        "WaistRigAttachment": [
+          0.0,
+          0.2,
+          0.0
+        ],
+        "RootRigAttachment": [
+          0.0,
+          -0.2,
+          0.0
+        ],
+        "WaistCenterAttachment": [
+          0.0,
+          -0.2,
+          0.0
+        ],
+        "WaistFrontAttachment": [
+          0.0,
+          -0.2,
+          -0.502
+        ],
+        "WaistBackAttachment": [
+          0.0,
+          -0.2,
+          0.502
+        ],
+        "LeftHipRigAttachment": [
+          -0.42,
+          -0.2,
+          0.0
+        ],
+        "RightHipRigAttachment": [
+          0.42,
+          -0.2,
+          0.0
+        ]
+      },
+      "triangles": 712,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Chest_female",
+      "r15Part": "UpperTorso",
+      "sizeStuds": [
+        2.081,
+        1.6962,
+        1.8982
+      ],
+      "centreInReferencePartStuds": [
+        0.0002,
+        0.0999,
+        -0.0177
+      ],
+      "rigAttachments": {
+        "NeckRigAttachment": [
+          0.0,
+          0.849,
+          0.0
+        ],
+        "NeckAttachment": [
+          0.0,
+          0.849,
+          0.0
+        ],
+        "LeftShoulderRigAttachment": [
+          -0.88,
+          0.42,
+          0.0
+        ],
+        "RightShoulderRigAttachment": [
+          0.88,
+          0.42,
+          0.0
+        ],
+        "LeftCollarAttachment": [
+          -0.972,
+          0.849,
+          0.0
+        ],
+        "RightCollarAttachment": [
+          0.972,
+          0.849,
+          0.0
+        ],
+        "BodyFrontAttachment": [
+          0.0,
+          -0.212,
+          -0.502
+        ],
+        "BodyBackAttachment": [
+          0.0,
+          -0.212,
+          0.502
+        ],
+        "WaistRigAttachment": [
+          0.0,
+          -0.849,
+          0.0
+        ]
+      },
+      "triangles": 1768,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Fauld_heavy-man",
+      "r15Part": "LowerTorso",
+      "sizeStuds": [
+        2.1688,
+        0.4842,
+        1.8932
+      ],
+      "centreInReferencePartStuds": [
+        0.0002,
+        0.04,
+        -0.0667
+      ],
+      "rigAttachments": {
+        "WaistRigAttachment": [
+          0.0,
+          0.2,
+          0.0
+        ],
+        "RootRigAttachment": [
+          0.0,
+          -0.2,
+          0.0
+        ],
+        "WaistCenterAttachment": [
+          0.0,
+          -0.2,
+          0.0
+        ],
+        "WaistFrontAttachment": [
+          0.0,
+          -0.2,
+          -0.502
+        ],
+        "WaistBackAttachment": [
+          0.0,
+          -0.2,
+          0.502
+        ],
+        "LeftHipRigAttachment": [
+          -0.42,
+          -0.2,
+          0.0
+        ],
+        "RightHipRigAttachment": [
+          0.42,
+          -0.2,
+          0.0
+        ]
+      },
+      "triangles": 712,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Chest_heavy-man",
+      "r15Part": "UpperTorso",
+      "sizeStuds": [
+        2.0621,
+        1.7226,
+        1.9984
+      ],
+      "centreInReferencePartStuds": [
+        0.0015,
+        0.0867,
+        -0.101
+      ],
+      "rigAttachments": {
+        "NeckRigAttachment": [
+          0.0,
+          0.849,
+          0.0
+        ],
+        "NeckAttachment": [
+          0.0,
+          0.849,
+          0.0
+        ],
+        "LeftShoulderRigAttachment": [
+          -0.88,
+          0.42,
+          0.0
+        ],
+        "RightShoulderRigAttachment": [
+          0.88,
+          0.42,
+          0.0
+        ],
+        "LeftCollarAttachment": [
+          -0.972,
+          0.849,
+          0.0
+        ],
+        "RightCollarAttachment": [
+          0.972,
+          0.849,
+          0.0
+        ],
+        "BodyFrontAttachment": [
+          0.0,
+          -0.212,
+          -0.502
+        ],
+        "BodyBackAttachment": [
+          0.0,
+          -0.212,
+          0.502
+        ],
+        "WaistRigAttachment": [
+          0.0,
+          -0.849,
+          0.0
+        ]
+      },
+      "triangles": 1768,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Fauld_heavy-woman",
+      "r15Part": "LowerTorso",
+      "sizeStuds": [
+        2.1908,
+        0.4842,
+        2.0043
+      ],
+      "centreInReferencePartStuds": [
+        0.0002,
+        0.04,
+        -0.0257
+      ],
+      "rigAttachments": {
+        "WaistRigAttachment": [
+          0.0,
+          0.2,
+          0.0
+        ],
+        "RootRigAttachment": [
+          0.0,
+          -0.2,
+          0.0
+        ],
+        "WaistCenterAttachment": [
+          0.0,
+          -0.2,
+          0.0
+        ],
+        "WaistFrontAttachment": [
+          0.0,
+          -0.2,
+          -0.502
+        ],
+        "WaistBackAttachment": [
+          0.0,
+          -0.2,
+          0.502
+        ],
+        "LeftHipRigAttachment": [
+          -0.42,
+          -0.2,
+          0.0
+        ],
+        "RightHipRigAttachment": [
+          0.42,
+          -0.2,
+          0.0
+        ]
+      },
+      "triangles": 712,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Chest_heavy-woman",
+      "r15Part": "UpperTorso",
+      "sizeStuds": [
+        2.2243,
+        1.7022,
+        2.1353
+      ],
+      "centreInReferencePartStuds": [
+        0.0037,
+        0.0969,
+        -0.0593
+      ],
+      "rigAttachments": {
+        "NeckRigAttachment": [
+          0.0,
+          0.849,
+          0.0
+        ],
+        "NeckAttachment": [
+          0.0,
+          0.849,
+          0.0
+        ],
+        "LeftShoulderRigAttachment": [
+          -0.88,
+          0.42,
+          0.0
+        ],
+        "RightShoulderRigAttachment": [
+          0.88,
+          0.42,
+          0.0
+        ],
+        "LeftCollarAttachment": [
+          -0.972,
+          0.849,
+          0.0
+        ],
+        "RightCollarAttachment": [
+          0.972,
+          0.849,
+          0.0
+        ],
+        "BodyFrontAttachment": [
+          0.0,
+          -0.212,
+          -0.502
+        ],
+        "BodyBackAttachment": [
+          0.0,
+          -0.212,
+          0.502
+        ],
+        "WaistRigAttachment": [
+          0.0,
+          -0.849,
+          0.0
+        ]
+      },
+      "triangles": 1768,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_head-man",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.1209,
+        1.0497,
+        1.2437
+      ],
+      "centreInReferencePartStuds": [
+        -0.0011,
+        0.2102,
+        0.0096
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 1016,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_head-woman",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.1209,
+        1.0491,
+        1.2339
+      ],
+      "centreInReferencePartStuds": [
+        -0.0011,
+        0.2104,
+        0.0145
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 1016,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_head-heavy-man",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.1457,
+        1.0499,
+        1.2441
+      ],
+      "centreInReferencePartStuds": [
+        0.0004,
+        0.21,
+        0.0094
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 1016,
+      "materials": [
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_head-heavy-woman",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.1209,
+        1.049,
+        1.2339
+      ],
+      "centreInReferencePartStuds": [
+        -0.0011,
+        0.2105,
+        0.0145
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 1016,
+      "materials": [
+        "Armour_Metal"
+      ]
     }
   ],
   "fits": {
@@ -27039,6 +28945,20 @@
       "Boot_Shaft_Right": "Bandit_Boot_Shaft_Right",
       "Boot_Foot_Left": "Bandit_Boot_Foot_Left",
       "Boot_Foot_Right": "Bandit_Boot_Foot_Right",
+      "Armour_Chest": "People_Armour_Chest_male",
+      "Armour_Fauld": "People_Armour_Fauld_male",
+      "Armour_Pauldron_Left": "People_Armour_Pauldron_Left_male",
+      "Armour_Bracer_Left": "People_Armour_Bracer_Left_male",
+      "Armour_Gauntlet_Left": "People_Armour_Gauntlet_Left",
+      "Armour_Cuisse_Left": "People_Armour_Cuisse_Left_male",
+      "Armour_Greave_Left": "People_Armour_Greave_Left_male",
+      "Armour_Sabaton_Left": "People_Armour_Sabaton_Left",
+      "Armour_Pauldron_Right": "People_Armour_Pauldron_Right_male",
+      "Armour_Bracer_Right": "People_Armour_Bracer_Right_male",
+      "Armour_Gauntlet_Right": "People_Armour_Gauntlet_Right",
+      "Armour_Cuisse_Right": "People_Armour_Cuisse_Right_male",
+      "Armour_Greave_Right": "People_Armour_Greave_Right_male",
+      "Armour_Sabaton_Right": "People_Armour_Sabaton_Right",
       "Folk_Horse_Tunic": "People_Folk_Horse_Tunic_male",
       "Folk_Horse_Coat": "People_Folk_Horse_Coat_male",
       "Folk_Horse_Belt": "People_Folk_Horse_Belt_male",
@@ -27159,6 +29079,20 @@
       "Boot_Shaft_Right": "Bandit_Boot_Shaft_Right",
       "Boot_Foot_Left": "Bandit_Boot_Foot_Left",
       "Boot_Foot_Right": "Bandit_Boot_Foot_Right",
+      "Armour_Chest": "People_Armour_Chest_fat",
+      "Armour_Fauld": "People_Armour_Fauld_fat",
+      "Armour_Pauldron_Left": "People_Armour_Pauldron_Left_male",
+      "Armour_Bracer_Left": "People_Armour_Bracer_Left_male",
+      "Armour_Gauntlet_Left": "People_Armour_Gauntlet_Left",
+      "Armour_Cuisse_Left": "People_Armour_Cuisse_Left_male",
+      "Armour_Greave_Left": "People_Armour_Greave_Left_male",
+      "Armour_Sabaton_Left": "People_Armour_Sabaton_Left",
+      "Armour_Pauldron_Right": "People_Armour_Pauldron_Right_male",
+      "Armour_Bracer_Right": "People_Armour_Bracer_Right_male",
+      "Armour_Gauntlet_Right": "People_Armour_Gauntlet_Right",
+      "Armour_Cuisse_Right": "People_Armour_Cuisse_Right_male",
+      "Armour_Greave_Right": "People_Armour_Greave_Right_male",
+      "Armour_Sabaton_Right": "People_Armour_Sabaton_Right",
       "Folk_Horse_Tunic": "People_Folk_Horse_Tunic_fat",
       "Folk_Horse_Coat": "People_Folk_Horse_Coat_fat",
       "Folk_Horse_Belt": "People_Folk_Horse_Belt_fat",
@@ -27279,6 +29213,20 @@
       "Boot_Shaft_Right": "Bandit_Boot_Shaft_Right_female",
       "Boot_Foot_Left": "Bandit_Boot_Foot_Left_female",
       "Boot_Foot_Right": "Bandit_Boot_Foot_Right_female",
+      "Armour_Chest": "People_Armour_Chest_female",
+      "Armour_Fauld": "People_Armour_Fauld_female",
+      "Armour_Pauldron_Left": "People_Armour_Pauldron_Left_female",
+      "Armour_Bracer_Left": "People_Armour_Bracer_Left_female",
+      "Armour_Gauntlet_Left": "People_Armour_Gauntlet_Left",
+      "Armour_Cuisse_Left": "People_Armour_Cuisse_Left_female",
+      "Armour_Greave_Left": "People_Armour_Greave_Left_female",
+      "Armour_Sabaton_Left": "People_Armour_Sabaton_Left",
+      "Armour_Pauldron_Right": "People_Armour_Pauldron_Right_female",
+      "Armour_Bracer_Right": "People_Armour_Bracer_Right_female",
+      "Armour_Gauntlet_Right": "People_Armour_Gauntlet_Right",
+      "Armour_Cuisse_Right": "People_Armour_Cuisse_Right_female",
+      "Armour_Greave_Right": "People_Armour_Greave_Right_female",
+      "Armour_Sabaton_Right": "People_Armour_Sabaton_Right",
       "Folk_Horse_Tunic": "People_Folk_Horse_Tunic_female",
       "Folk_Horse_Coat": "People_Folk_Horse_Coat_female",
       "Folk_Horse_Belt": "People_Folk_Horse_Belt_female",
@@ -27399,6 +29347,20 @@
       "Boot_Shaft_Right": "Bandit_Boot_Shaft_Right_heavy-man",
       "Boot_Foot_Left": "Bandit_Boot_Foot_Left_heavy-man",
       "Boot_Foot_Right": "Bandit_Boot_Foot_Right_heavy-man",
+      "Armour_Chest": "People_Armour_Chest_heavy-man",
+      "Armour_Fauld": "People_Armour_Fauld_heavy-man",
+      "Armour_Pauldron_Left": "People_Armour_Pauldron_Left_heavy-man",
+      "Armour_Bracer_Left": "People_Armour_Bracer_Left_heavy-man",
+      "Armour_Gauntlet_Left": "People_Armour_Gauntlet_Left",
+      "Armour_Cuisse_Left": "People_Armour_Cuisse_Left_heavy-man",
+      "Armour_Greave_Left": "People_Armour_Greave_Left_heavy-man",
+      "Armour_Sabaton_Left": "People_Armour_Sabaton_Left",
+      "Armour_Pauldron_Right": "People_Armour_Pauldron_Right_heavy-man",
+      "Armour_Bracer_Right": "People_Armour_Bracer_Right_heavy-man",
+      "Armour_Gauntlet_Right": "People_Armour_Gauntlet_Right",
+      "Armour_Cuisse_Right": "People_Armour_Cuisse_Right_heavy-man",
+      "Armour_Greave_Right": "People_Armour_Greave_Right_heavy-man",
+      "Armour_Sabaton_Right": "People_Armour_Sabaton_Right",
       "Folk_Horse_Tunic": "People_Folk_Horse_Tunic_heavy-man",
       "Folk_Horse_Coat": "People_Folk_Horse_Coat_heavy-man",
       "Folk_Horse_Belt": "People_Folk_Horse_Belt_heavy-man",
@@ -27519,6 +29481,20 @@
       "Boot_Shaft_Right": "Bandit_Boot_Shaft_Right_heavy-woman",
       "Boot_Foot_Left": "Bandit_Boot_Foot_Left_heavy-woman",
       "Boot_Foot_Right": "Bandit_Boot_Foot_Right_heavy-woman",
+      "Armour_Chest": "People_Armour_Chest_heavy-woman",
+      "Armour_Fauld": "People_Armour_Fauld_heavy-woman",
+      "Armour_Pauldron_Left": "People_Armour_Pauldron_Left_heavy-woman",
+      "Armour_Bracer_Left": "People_Armour_Bracer_Left_heavy-woman",
+      "Armour_Gauntlet_Left": "People_Armour_Gauntlet_Left",
+      "Armour_Cuisse_Left": "People_Armour_Cuisse_Left_heavy-woman",
+      "Armour_Greave_Left": "People_Armour_Greave_Left_heavy-woman",
+      "Armour_Sabaton_Left": "People_Armour_Sabaton_Left",
+      "Armour_Pauldron_Right": "People_Armour_Pauldron_Right_heavy-woman",
+      "Armour_Bracer_Right": "People_Armour_Bracer_Right_heavy-woman",
+      "Armour_Gauntlet_Right": "People_Armour_Gauntlet_Right",
+      "Armour_Cuisse_Right": "People_Armour_Cuisse_Right_heavy-woman",
+      "Armour_Greave_Right": "People_Armour_Greave_Right_heavy-woman",
+      "Armour_Sabaton_Right": "People_Armour_Sabaton_Right",
       "Folk_Horse_Tunic": "People_Folk_Horse_Tunic_heavy-woman",
       "Folk_Horse_Coat": "People_Folk_Horse_Coat_heavy-woman",
       "Folk_Horse_Belt": "People_Folk_Horse_Belt_heavy-woman",
@@ -27616,6 +29592,7 @@
       "Face_Mask": "Bandit_Face_Mask",
       "Hat_Floppy": "Bandit_Hat_Floppy",
       "Eyepatch_Left": "Bandit_Eyepatch_Left",
+      "Armour_Helm": "People_Armour_Helm_head-man",
       "Folk_Village_Hood": "People_Folk_Village_Hood_head-man",
       "Folk_Ranger_Hood": "People_Folk_Ranger_Hood_head-man"
     },
@@ -27628,6 +29605,7 @@
       "Face_Mask": "Bandit_Face_Mask_head-woman",
       "Hat_Floppy": "Bandit_Hat_Floppy_head-woman",
       "Eyepatch_Left": "Bandit_Eyepatch_Left_head-woman",
+      "Armour_Helm": "People_Armour_Helm_head-woman",
       "Folk_Village_Hood": "People_Folk_Village_Hood_head-woman",
       "Folk_Ranger_Hood": "People_Folk_Ranger_Hood_head-woman"
     },
@@ -27640,6 +29618,7 @@
       "Face_Mask": "Bandit_Face_Mask_head-heavy-man",
       "Hat_Floppy": "Bandit_Hat_Floppy_head-heavy-man",
       "Eyepatch_Left": "Bandit_Eyepatch_Left_head-heavy-man",
+      "Armour_Helm": "People_Armour_Helm_head-heavy-man",
       "Folk_Village_Hood": "People_Folk_Village_Hood_head-heavy-man",
       "Folk_Ranger_Hood": "People_Folk_Ranger_Hood_head-heavy-man"
     },
@@ -27652,6 +29631,7 @@
       "Face_Mask": "Bandit_Face_Mask_head-heavy-woman",
       "Hat_Floppy": "Bandit_Hat_Floppy_head-heavy-woman",
       "Eyepatch_Left": "Bandit_Eyepatch_Left_head-heavy-woman",
+      "Armour_Helm": "People_Armour_Helm_head-heavy-woman",
       "Folk_Village_Hood": "People_Folk_Village_Hood_head-heavy-woman",
       "Folk_Ranger_Hood": "People_Folk_Ranger_Hood_head-heavy-woman"
     }
@@ -28370,7 +30350,57 @@
     "People_Folk_Village_Hood_head-heavy-man": 840,
     "People_Folk_Ranger_Hood_head-heavy-man": 840,
     "People_Folk_Village_Hood_head-heavy-woman": 840,
-    "People_Folk_Ranger_Hood_head-heavy-woman": 840
+    "People_Folk_Ranger_Hood_head-heavy-woman": 840,
+    "People_Armour_Pauldron_Left_male": 762,
+    "People_Armour_Pauldron_Right_male": 762,
+    "People_Armour_Bracer_Left_male": 328,
+    "People_Armour_Bracer_Right_male": 328,
+    "People_Armour_Pauldron_Left_female": 762,
+    "People_Armour_Pauldron_Right_female": 762,
+    "People_Armour_Bracer_Left_female": 328,
+    "People_Armour_Bracer_Right_female": 328,
+    "People_Armour_Pauldron_Left_heavy-man": 762,
+    "People_Armour_Pauldron_Right_heavy-man": 762,
+    "People_Armour_Bracer_Left_heavy-man": 328,
+    "People_Armour_Bracer_Right_heavy-man": 328,
+    "People_Armour_Pauldron_Left_heavy-woman": 762,
+    "People_Armour_Pauldron_Right_heavy-woman": 762,
+    "People_Armour_Bracer_Left_heavy-woman": 328,
+    "People_Armour_Bracer_Right_heavy-woman": 328,
+    "People_Armour_Gauntlet_Left": 510,
+    "People_Armour_Gauntlet_Right": 510,
+    "People_Armour_Sabaton_Left": 220,
+    "People_Armour_Sabaton_Right": 220,
+    "People_Armour_Greave_Left_male": 540,
+    "People_Armour_Greave_Right_male": 540,
+    "People_Armour_Cuisse_Left_male": 838,
+    "People_Armour_Cuisse_Right_male": 838,
+    "People_Armour_Greave_Left_female": 540,
+    "People_Armour_Greave_Right_female": 540,
+    "People_Armour_Cuisse_Left_female": 838,
+    "People_Armour_Cuisse_Right_female": 838,
+    "People_Armour_Greave_Left_heavy-man": 540,
+    "People_Armour_Greave_Right_heavy-man": 540,
+    "People_Armour_Cuisse_Left_heavy-man": 838,
+    "People_Armour_Cuisse_Right_heavy-man": 838,
+    "People_Armour_Greave_Left_heavy-woman": 540,
+    "People_Armour_Greave_Right_heavy-woman": 540,
+    "People_Armour_Cuisse_Left_heavy-woman": 838,
+    "People_Armour_Cuisse_Right_heavy-woman": 838,
+    "People_Armour_Fauld_male": 712,
+    "People_Armour_Chest_male": 1768,
+    "People_Armour_Fauld_fat": 712,
+    "People_Armour_Chest_fat": 1768,
+    "People_Armour_Fauld_female": 712,
+    "People_Armour_Chest_female": 1768,
+    "People_Armour_Fauld_heavy-man": 712,
+    "People_Armour_Chest_heavy-man": 1768,
+    "People_Armour_Fauld_heavy-woman": 712,
+    "People_Armour_Chest_heavy-woman": 1768,
+    "People_Armour_Helm_head-man": 1016,
+    "People_Armour_Helm_head-woman": 1016,
+    "People_Armour_Helm_head-heavy-man": 1016,
+    "People_Armour_Helm_head-heavy-woman": 1016
   },
   "fitQa": {
     "coverage": {
@@ -29127,6 +31157,7 @@
       "man/Face_Mask": 0,
       "man/Hat_Floppy": 0,
       "man/Eyepatch_Left": 2,
+      "man/Armour_Helm": 0,
       "man/Folk_Village_Hood": 0,
       "man/Folk_Ranger_Hood": 0,
       "woman/Hair_Messy": 0,
@@ -29137,6 +31168,7 @@
       "woman/Face_Mask": 0,
       "woman/Hat_Floppy": 0,
       "woman/Eyepatch_Left": 2,
+      "woman/Armour_Helm": 0,
       "woman/Folk_Village_Hood": 0,
       "woman/Folk_Ranger_Hood": 0,
       "heavy-man/Hair_Messy": 0,
@@ -29147,6 +31179,7 @@
       "heavy-man/Face_Mask": 0,
       "heavy-man/Hat_Floppy": 0,
       "heavy-man/Eyepatch_Left": 2,
+      "heavy-man/Armour_Helm": 0,
       "heavy-man/Folk_Village_Hood": 0,
       "heavy-man/Folk_Ranger_Hood": 0,
       "heavy-woman/Hair_Messy": 0,
@@ -29157,6 +31190,7 @@
       "heavy-woman/Face_Mask": 0,
       "heavy-woman/Hat_Floppy": 0,
       "heavy-woman/Eyepatch_Left": 2,
+      "heavy-woman/Armour_Helm": 0,
       "heavy-woman/Folk_Village_Hood": 0,
       "heavy-woman/Folk_Ranger_Hood": 0
     },
@@ -32566,6 +34600,3105 @@
           "limit": 6
         }
       ]
+    },
+    "armour": {
+      "meshes": {
+        "People_Armour_Pauldron_Left_male": 762,
+        "People_Armour_Pauldron_Right_male": 762,
+        "People_Armour_Bracer_Left_male": 328,
+        "People_Armour_Bracer_Right_male": 328,
+        "People_Armour_Pauldron_Left_female": 762,
+        "People_Armour_Pauldron_Right_female": 762,
+        "People_Armour_Bracer_Left_female": 328,
+        "People_Armour_Bracer_Right_female": 328,
+        "People_Armour_Pauldron_Left_heavy-man": 762,
+        "People_Armour_Pauldron_Right_heavy-man": 762,
+        "People_Armour_Bracer_Left_heavy-man": 328,
+        "People_Armour_Bracer_Right_heavy-man": 328,
+        "People_Armour_Pauldron_Left_heavy-woman": 762,
+        "People_Armour_Pauldron_Right_heavy-woman": 762,
+        "People_Armour_Bracer_Left_heavy-woman": 328,
+        "People_Armour_Bracer_Right_heavy-woman": 328,
+        "People_Armour_Gauntlet_Left": 510,
+        "People_Armour_Gauntlet_Right": 510,
+        "People_Armour_Sabaton_Left": 220,
+        "People_Armour_Sabaton_Right": 220,
+        "People_Armour_Greave_Left_male": 540,
+        "People_Armour_Greave_Right_male": 540,
+        "People_Armour_Cuisse_Left_male": 838,
+        "People_Armour_Cuisse_Right_male": 838,
+        "People_Armour_Greave_Left_female": 540,
+        "People_Armour_Greave_Right_female": 540,
+        "People_Armour_Cuisse_Left_female": 838,
+        "People_Armour_Cuisse_Right_female": 838,
+        "People_Armour_Greave_Left_heavy-man": 540,
+        "People_Armour_Greave_Right_heavy-man": 540,
+        "People_Armour_Cuisse_Left_heavy-man": 838,
+        "People_Armour_Cuisse_Right_heavy-man": 838,
+        "People_Armour_Greave_Left_heavy-woman": 540,
+        "People_Armour_Greave_Right_heavy-woman": 540,
+        "People_Armour_Cuisse_Left_heavy-woman": 838,
+        "People_Armour_Cuisse_Right_heavy-woman": 838,
+        "People_Armour_Fauld_male": 712,
+        "People_Armour_Chest_male": 1768,
+        "People_Armour_Fauld_fat": 712,
+        "People_Armour_Chest_fat": 1768,
+        "People_Armour_Fauld_female": 712,
+        "People_Armour_Chest_female": 1768,
+        "People_Armour_Fauld_heavy-man": 712,
+        "People_Armour_Chest_heavy-man": 1768,
+        "People_Armour_Fauld_heavy-woman": 712,
+        "People_Armour_Chest_heavy-woman": 1768,
+        "People_Armour_Helm_head-man": 1016,
+        "People_Armour_Helm_head-woman": 1016,
+        "People_Armour_Helm_head-heavy-man": 1016,
+        "People_Armour_Helm_head-heavy-woman": 1016
+      },
+      "set": {
+        "reference": 9892,
+        "thin": 9892,
+        "lean": 9892,
+        "strong": 9892,
+        "short": 9892,
+        "tall": 9892,
+        "fat": 9892,
+        "female": 9892,
+        "female-thin": 9892,
+        "female-tall": 9892,
+        "female-short": 9892,
+        "heavy-man": 9892,
+        "heavy-woman": 9892
+      },
+      "poke": {
+        "reference": {
+          "People_Armour_Chest_male": 0,
+          "People_Armour_Fauld_male": 0,
+          "People_Armour_Pauldron_Left_male": 0,
+          "People_Armour_Bracer_Left_male": 0,
+          "People_Armour_Gauntlet_Left": 0,
+          "People_Armour_Cuisse_Left_male": 0,
+          "People_Armour_Greave_Left_male": 0,
+          "People_Armour_Sabaton_Left": 0,
+          "People_Armour_Pauldron_Right_male": 0,
+          "People_Armour_Bracer_Right_male": 0,
+          "People_Armour_Gauntlet_Right": 0,
+          "People_Armour_Cuisse_Right_male": 0,
+          "People_Armour_Greave_Right_male": 0,
+          "People_Armour_Sabaton_Right": 0,
+          "People_Armour_Helm_head-man": 0
+        },
+        "thin": {
+          "People_Armour_Chest_male": 0,
+          "People_Armour_Fauld_male": 0,
+          "People_Armour_Pauldron_Left_male": 0,
+          "People_Armour_Bracer_Left_male": 0,
+          "People_Armour_Gauntlet_Left": 0,
+          "People_Armour_Cuisse_Left_male": 0,
+          "People_Armour_Greave_Left_male": 0,
+          "People_Armour_Sabaton_Left": 0,
+          "People_Armour_Pauldron_Right_male": 0,
+          "People_Armour_Bracer_Right_male": 0,
+          "People_Armour_Gauntlet_Right": 0,
+          "People_Armour_Cuisse_Right_male": 0,
+          "People_Armour_Greave_Right_male": 0,
+          "People_Armour_Sabaton_Right": 0,
+          "People_Armour_Helm_head-man": 0
+        },
+        "lean": {
+          "People_Armour_Chest_male": 0,
+          "People_Armour_Fauld_male": 0,
+          "People_Armour_Pauldron_Left_male": 0,
+          "People_Armour_Bracer_Left_male": 0,
+          "People_Armour_Gauntlet_Left": 0,
+          "People_Armour_Cuisse_Left_male": 0,
+          "People_Armour_Greave_Left_male": 0,
+          "People_Armour_Sabaton_Left": 0,
+          "People_Armour_Pauldron_Right_male": 0,
+          "People_Armour_Bracer_Right_male": 0,
+          "People_Armour_Gauntlet_Right": 0,
+          "People_Armour_Cuisse_Right_male": 0,
+          "People_Armour_Greave_Right_male": 0,
+          "People_Armour_Sabaton_Right": 0,
+          "People_Armour_Helm_head-man": 0
+        },
+        "strong": {
+          "People_Armour_Chest_male": 0,
+          "People_Armour_Fauld_male": 0,
+          "People_Armour_Pauldron_Left_male": 0,
+          "People_Armour_Bracer_Left_male": 0,
+          "People_Armour_Gauntlet_Left": 0,
+          "People_Armour_Cuisse_Left_male": 0,
+          "People_Armour_Greave_Left_male": 0,
+          "People_Armour_Sabaton_Left": 0,
+          "People_Armour_Pauldron_Right_male": 0,
+          "People_Armour_Bracer_Right_male": 0,
+          "People_Armour_Gauntlet_Right": 0,
+          "People_Armour_Cuisse_Right_male": 0,
+          "People_Armour_Greave_Right_male": 0,
+          "People_Armour_Sabaton_Right": 0,
+          "People_Armour_Helm_head-man": 0
+        },
+        "short": {
+          "People_Armour_Chest_male": 0,
+          "People_Armour_Fauld_male": 0,
+          "People_Armour_Pauldron_Left_male": 0,
+          "People_Armour_Bracer_Left_male": 0,
+          "People_Armour_Gauntlet_Left": 0,
+          "People_Armour_Cuisse_Left_male": 0,
+          "People_Armour_Greave_Left_male": 0,
+          "People_Armour_Sabaton_Left": 0,
+          "People_Armour_Pauldron_Right_male": 0,
+          "People_Armour_Bracer_Right_male": 0,
+          "People_Armour_Gauntlet_Right": 0,
+          "People_Armour_Cuisse_Right_male": 0,
+          "People_Armour_Greave_Right_male": 0,
+          "People_Armour_Sabaton_Right": 0,
+          "People_Armour_Helm_head-man": 0
+        },
+        "tall": {
+          "People_Armour_Chest_male": 0,
+          "People_Armour_Fauld_male": 0,
+          "People_Armour_Pauldron_Left_male": 0,
+          "People_Armour_Bracer_Left_male": 0,
+          "People_Armour_Gauntlet_Left": 0,
+          "People_Armour_Cuisse_Left_male": 0,
+          "People_Armour_Greave_Left_male": 0,
+          "People_Armour_Sabaton_Left": 0,
+          "People_Armour_Pauldron_Right_male": 0,
+          "People_Armour_Bracer_Right_male": 0,
+          "People_Armour_Gauntlet_Right": 0,
+          "People_Armour_Cuisse_Right_male": 0,
+          "People_Armour_Greave_Right_male": 0,
+          "People_Armour_Sabaton_Right": 0,
+          "People_Armour_Helm_head-man": 0
+        },
+        "fat": {
+          "People_Armour_Chest_fat": 0,
+          "People_Armour_Fauld_fat": 0,
+          "People_Armour_Pauldron_Left_male": 0,
+          "People_Armour_Bracer_Left_male": 0,
+          "People_Armour_Gauntlet_Left": 0,
+          "People_Armour_Cuisse_Left_male": 0,
+          "People_Armour_Greave_Left_male": 0,
+          "People_Armour_Sabaton_Left": 0,
+          "People_Armour_Pauldron_Right_male": 0,
+          "People_Armour_Bracer_Right_male": 0,
+          "People_Armour_Gauntlet_Right": 0,
+          "People_Armour_Cuisse_Right_male": 0,
+          "People_Armour_Greave_Right_male": 0,
+          "People_Armour_Sabaton_Right": 0,
+          "People_Armour_Helm_head-man": 0
+        },
+        "female": {
+          "People_Armour_Chest_female": 0,
+          "People_Armour_Fauld_female": 0,
+          "People_Armour_Pauldron_Left_female": 0,
+          "People_Armour_Bracer_Left_female": 0,
+          "People_Armour_Gauntlet_Left": 0,
+          "People_Armour_Cuisse_Left_female": 0,
+          "People_Armour_Greave_Left_female": 0,
+          "People_Armour_Sabaton_Left": 0,
+          "People_Armour_Pauldron_Right_female": 0,
+          "People_Armour_Bracer_Right_female": 0,
+          "People_Armour_Gauntlet_Right": 0,
+          "People_Armour_Cuisse_Right_female": 0,
+          "People_Armour_Greave_Right_female": 0,
+          "People_Armour_Sabaton_Right": 0,
+          "People_Armour_Helm_head-woman": 0
+        },
+        "female-thin": {
+          "People_Armour_Chest_female": 0,
+          "People_Armour_Fauld_female": 0,
+          "People_Armour_Pauldron_Left_female": 0,
+          "People_Armour_Bracer_Left_female": 0,
+          "People_Armour_Gauntlet_Left": 0,
+          "People_Armour_Cuisse_Left_female": 0,
+          "People_Armour_Greave_Left_female": 0,
+          "People_Armour_Sabaton_Left": 1,
+          "People_Armour_Pauldron_Right_female": 0,
+          "People_Armour_Bracer_Right_female": 0,
+          "People_Armour_Gauntlet_Right": 0,
+          "People_Armour_Cuisse_Right_female": 0,
+          "People_Armour_Greave_Right_female": 0,
+          "People_Armour_Sabaton_Right": 1,
+          "People_Armour_Helm_head-woman": 0
+        },
+        "female-tall": {
+          "People_Armour_Chest_female": 0,
+          "People_Armour_Fauld_female": 0,
+          "People_Armour_Pauldron_Left_female": 0,
+          "People_Armour_Bracer_Left_female": 0,
+          "People_Armour_Gauntlet_Left": 0,
+          "People_Armour_Cuisse_Left_female": 0,
+          "People_Armour_Greave_Left_female": 0,
+          "People_Armour_Sabaton_Left": 0,
+          "People_Armour_Pauldron_Right_female": 0,
+          "People_Armour_Bracer_Right_female": 0,
+          "People_Armour_Gauntlet_Right": 0,
+          "People_Armour_Cuisse_Right_female": 0,
+          "People_Armour_Greave_Right_female": 0,
+          "People_Armour_Sabaton_Right": 0,
+          "People_Armour_Helm_head-woman": 0
+        },
+        "female-short": {
+          "People_Armour_Chest_female": 0,
+          "People_Armour_Fauld_female": 0,
+          "People_Armour_Pauldron_Left_female": 0,
+          "People_Armour_Bracer_Left_female": 0,
+          "People_Armour_Gauntlet_Left": 0,
+          "People_Armour_Cuisse_Left_female": 0,
+          "People_Armour_Greave_Left_female": 0,
+          "People_Armour_Sabaton_Left": 0,
+          "People_Armour_Pauldron_Right_female": 0,
+          "People_Armour_Bracer_Right_female": 0,
+          "People_Armour_Gauntlet_Right": 0,
+          "People_Armour_Cuisse_Right_female": 0,
+          "People_Armour_Greave_Right_female": 0,
+          "People_Armour_Sabaton_Right": 0,
+          "People_Armour_Helm_head-woman": 0
+        },
+        "heavy-man": {
+          "People_Armour_Chest_heavy-man": 0,
+          "People_Armour_Fauld_heavy-man": 0,
+          "People_Armour_Pauldron_Left_heavy-man": 0,
+          "People_Armour_Bracer_Left_heavy-man": 0,
+          "People_Armour_Gauntlet_Left": 0,
+          "People_Armour_Cuisse_Left_heavy-man": 0,
+          "People_Armour_Greave_Left_heavy-man": 0,
+          "People_Armour_Sabaton_Left": 0,
+          "People_Armour_Pauldron_Right_heavy-man": 0,
+          "People_Armour_Bracer_Right_heavy-man": 0,
+          "People_Armour_Gauntlet_Right": 0,
+          "People_Armour_Cuisse_Right_heavy-man": 0,
+          "People_Armour_Greave_Right_heavy-man": 0,
+          "People_Armour_Sabaton_Right": 0,
+          "People_Armour_Helm_head-heavy-man": 0
+        },
+        "heavy-woman": {
+          "People_Armour_Chest_heavy-woman": 0,
+          "People_Armour_Fauld_heavy-woman": 0,
+          "People_Armour_Pauldron_Left_heavy-woman": 0,
+          "People_Armour_Bracer_Left_heavy-woman": 0,
+          "People_Armour_Gauntlet_Left": 0,
+          "People_Armour_Cuisse_Left_heavy-woman": 0,
+          "People_Armour_Greave_Left_heavy-woman": 0,
+          "People_Armour_Sabaton_Left": 0,
+          "People_Armour_Pauldron_Right_heavy-woman": 0,
+          "People_Armour_Bracer_Right_heavy-woman": 0,
+          "People_Armour_Gauntlet_Right": 0,
+          "People_Armour_Cuisse_Right_heavy-woman": 0,
+          "People_Armour_Greave_Right_heavy-woman": 0,
+          "People_Armour_Sabaton_Right": 0,
+          "People_Armour_Helm_head-heavy-woman": 0
+        }
+      },
+      "buried": {
+        "reference": {
+          "People_Armour_Chest_male": {
+            "standing": 0.08,
+            "bent": 0.046,
+            "raised": 0.022,
+            "stride": 0.065
+          },
+          "People_Armour_Fauld_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Pauldron_Left_male": {
+            "standing": 0.0,
+            "bent": 0.014,
+            "raised": 0.108,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Left_male": {
+            "standing": 0.071,
+            "bent": 0.024,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Left": {
+            "standing": 0.098,
+            "bent": 0.026,
+            "raised": 0.026,
+            "stride": 0.026
+          },
+          "People_Armour_Cuisse_Left_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Left_male": {
+            "standing": 0.0,
+            "bent": 0.016,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Left": {
+            "standing": 0.079,
+            "bent": 0.071,
+            "raised": 0.079,
+            "stride": 0.068
+          },
+          "People_Armour_Pauldron_Right_male": {
+            "standing": 0.0,
+            "bent": 0.023,
+            "raised": 0.114,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Right_male": {
+            "standing": 0.071,
+            "bent": 0.017,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Right": {
+            "standing": 0.1,
+            "bent": 0.026,
+            "raised": 0.026,
+            "stride": 0.026
+          },
+          "People_Armour_Cuisse_Right_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Right_male": {
+            "standing": 0.0,
+            "bent": 0.016,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Right": {
+            "standing": 0.077,
+            "bent": 0.063,
+            "raised": 0.077,
+            "stride": 0.078
+          },
+          "People_Armour_Helm_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          }
+        },
+        "thin": {
+          "People_Armour_Chest_male": {
+            "standing": 0.077,
+            "bent": 0.054,
+            "raised": 0.04,
+            "stride": 0.073
+          },
+          "People_Armour_Fauld_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Pauldron_Left_male": {
+            "standing": 0.0,
+            "bent": 0.01,
+            "raised": 0.105,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Left_male": {
+            "standing": 0.041,
+            "bent": 0.006,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Left": {
+            "standing": 0.094,
+            "bent": 0.023,
+            "raised": 0.024,
+            "stride": 0.024
+          },
+          "People_Armour_Cuisse_Left_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Left_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Left": {
+            "standing": 0.074,
+            "bent": 0.065,
+            "raised": 0.074,
+            "stride": 0.067
+          },
+          "People_Armour_Pauldron_Right_male": {
+            "standing": 0.0,
+            "bent": 0.025,
+            "raised": 0.119,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Right_male": {
+            "standing": 0.041,
+            "bent": 0.009,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Right": {
+            "standing": 0.094,
+            "bent": 0.023,
+            "raised": 0.024,
+            "stride": 0.023
+          },
+          "People_Armour_Cuisse_Right_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Right_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Right": {
+            "standing": 0.072,
+            "bent": 0.059,
+            "raised": 0.072,
+            "stride": 0.064
+          },
+          "People_Armour_Helm_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          }
+        },
+        "lean": {
+          "People_Armour_Chest_male": {
+            "standing": 0.079,
+            "bent": 0.035,
+            "raised": 0.022,
+            "stride": 0.071
+          },
+          "People_Armour_Fauld_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Pauldron_Left_male": {
+            "standing": 0.0,
+            "bent": 0.012,
+            "raised": 0.121,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Left_male": {
+            "standing": 0.071,
+            "bent": 0.01,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Left": {
+            "standing": 0.094,
+            "bent": 0.024,
+            "raised": 0.024,
+            "stride": 0.024
+          },
+          "People_Armour_Cuisse_Left_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Left_male": {
+            "standing": 0.0,
+            "bent": 0.005,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Left": {
+            "standing": 0.067,
+            "bent": 0.068,
+            "raised": 0.067,
+            "stride": 0.069
+          },
+          "People_Armour_Pauldron_Right_male": {
+            "standing": 0.0,
+            "bent": 0.019,
+            "raised": 0.128,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Right_male": {
+            "standing": 0.071,
+            "bent": 0.01,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Right": {
+            "standing": 0.096,
+            "bent": 0.024,
+            "raised": 0.024,
+            "stride": 0.024
+          },
+          "People_Armour_Cuisse_Right_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Right_male": {
+            "standing": 0.0,
+            "bent": 0.004,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Right": {
+            "standing": 0.068,
+            "bent": 0.066,
+            "raised": 0.068,
+            "stride": 0.068
+          },
+          "People_Armour_Helm_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          }
+        },
+        "strong": {
+          "People_Armour_Chest_male": {
+            "standing": 0.09,
+            "bent": 0.053,
+            "raised": 0.041,
+            "stride": 0.079
+          },
+          "People_Armour_Fauld_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Pauldron_Left_male": {
+            "standing": 0.0,
+            "bent": 0.015,
+            "raised": 0.072,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Left_male": {
+            "standing": 0.014,
+            "bent": 0.055,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Left": {
+            "standing": 0.091,
+            "bent": 0.028,
+            "raised": 0.028,
+            "stride": 0.028
+          },
+          "People_Armour_Cuisse_Left_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Left_male": {
+            "standing": 0.0,
+            "bent": 0.028,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Left": {
+            "standing": 0.082,
+            "bent": 0.066,
+            "raised": 0.082,
+            "stride": 0.065
+          },
+          "People_Armour_Pauldron_Right_male": {
+            "standing": 0.0,
+            "bent": 0.011,
+            "raised": 0.077,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Right_male": {
+            "standing": 0.015,
+            "bent": 0.056,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Right": {
+            "standing": 0.092,
+            "bent": 0.028,
+            "raised": 0.028,
+            "stride": 0.028
+          },
+          "People_Armour_Cuisse_Right_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Right_male": {
+            "standing": 0.0,
+            "bent": 0.028,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Right": {
+            "standing": 0.081,
+            "bent": 0.066,
+            "raised": 0.081,
+            "stride": 0.083
+          },
+          "People_Armour_Helm_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          }
+        },
+        "short": {
+          "People_Armour_Chest_male": {
+            "standing": 0.079,
+            "bent": 0.057,
+            "raised": 0.022,
+            "stride": 0.058
+          },
+          "People_Armour_Fauld_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Pauldron_Left_male": {
+            "standing": 0.0,
+            "bent": 0.014,
+            "raised": 0.105,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Left_male": {
+            "standing": 0.071,
+            "bent": 0.026,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Left": {
+            "standing": 0.096,
+            "bent": 0.026,
+            "raised": 0.027,
+            "stride": 0.026
+          },
+          "People_Armour_Cuisse_Left_male": {
+            "standing": 0.003,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Left_male": {
+            "standing": 0.0,
+            "bent": 0.036,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Left": {
+            "standing": 0.065,
+            "bent": 0.072,
+            "raised": 0.065,
+            "stride": 0.073
+          },
+          "People_Armour_Pauldron_Right_male": {
+            "standing": 0.0,
+            "bent": 0.015,
+            "raised": 0.096,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Right_male": {
+            "standing": 0.071,
+            "bent": 0.026,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Right": {
+            "standing": 0.097,
+            "bent": 0.026,
+            "raised": 0.027,
+            "stride": 0.027
+          },
+          "People_Armour_Cuisse_Right_male": {
+            "standing": 0.003,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Right_male": {
+            "standing": 0.0,
+            "bent": 0.036,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Right": {
+            "standing": 0.08,
+            "bent": 0.071,
+            "raised": 0.08,
+            "stride": 0.08
+          },
+          "People_Armour_Helm_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          }
+        },
+        "tall": {
+          "People_Armour_Chest_male": {
+            "standing": 0.079,
+            "bent": 0.05,
+            "raised": 0.036,
+            "stride": 0.081
+          },
+          "People_Armour_Fauld_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Pauldron_Left_male": {
+            "standing": 0.0,
+            "bent": 0.015,
+            "raised": 0.131,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Left_male": {
+            "standing": 0.017,
+            "bent": 0.012,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Left": {
+            "standing": 0.095,
+            "bent": 0.026,
+            "raised": 0.023,
+            "stride": 0.023
+          },
+          "People_Armour_Cuisse_Left_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Left_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Left": {
+            "standing": 0.063,
+            "bent": 0.062,
+            "raised": 0.063,
+            "stride": 0.068
+          },
+          "People_Armour_Pauldron_Right_male": {
+            "standing": 0.0,
+            "bent": 0.024,
+            "raised": 0.147,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Right_male": {
+            "standing": 0.017,
+            "bent": 0.012,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Right": {
+            "standing": 0.096,
+            "bent": 0.023,
+            "raised": 0.023,
+            "stride": 0.023
+          },
+          "People_Armour_Cuisse_Right_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Right_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Right": {
+            "standing": 0.062,
+            "bent": 0.067,
+            "raised": 0.062,
+            "stride": 0.068
+          },
+          "People_Armour_Helm_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          }
+        },
+        "fat": {
+          "People_Armour_Chest_fat": {
+            "standing": 0.085,
+            "bent": 0.058,
+            "raised": 0.022,
+            "stride": 0.069
+          },
+          "People_Armour_Fauld_fat": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Pauldron_Left_male": {
+            "standing": 0.0,
+            "bent": 0.013,
+            "raised": 0.086,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Left_male": {
+            "standing": 0.023,
+            "bent": 0.057,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Left": {
+            "standing": 0.101,
+            "bent": 0.029,
+            "raised": 0.028,
+            "stride": 0.029
+          },
+          "People_Armour_Cuisse_Left_male": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Left_male": {
+            "standing": 0.0,
+            "bent": 0.026,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Left": {
+            "standing": 0.073,
+            "bent": 0.073,
+            "raised": 0.073,
+            "stride": 0.067
+          },
+          "People_Armour_Pauldron_Right_male": {
+            "standing": 0.0,
+            "bent": 0.016,
+            "raised": 0.077,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Right_male": {
+            "standing": 0.022,
+            "bent": 0.055,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Right": {
+            "standing": 0.103,
+            "bent": 0.029,
+            "raised": 0.029,
+            "stride": 0.037
+          },
+          "People_Armour_Cuisse_Right_male": {
+            "standing": 0.003,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Right_male": {
+            "standing": 0.0,
+            "bent": 0.026,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Right": {
+            "standing": 0.084,
+            "bent": 0.072,
+            "raised": 0.084,
+            "stride": 0.084
+          },
+          "People_Armour_Helm_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          }
+        },
+        "female": {
+          "People_Armour_Chest_female": {
+            "standing": 0.099,
+            "bent": 0.043,
+            "raised": 0.031,
+            "stride": 0.082
+          },
+          "People_Armour_Fauld_female": {
+            "standing": 0.034,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.001
+          },
+          "People_Armour_Pauldron_Left_female": {
+            "standing": 0.0,
+            "bent": 0.01,
+            "raised": 0.121,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Left_female": {
+            "standing": 0.112,
+            "bent": 0.01,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Left": {
+            "standing": 0.136,
+            "bent": 0.024,
+            "raised": 0.024,
+            "stride": 0.024
+          },
+          "People_Armour_Cuisse_Left_female": {
+            "standing": 0.049,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.004
+          },
+          "People_Armour_Greave_Left_female": {
+            "standing": 0.0,
+            "bent": 0.013,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Left": {
+            "standing": 0.07,
+            "bent": 0.063,
+            "raised": 0.07,
+            "stride": 0.064
+          },
+          "People_Armour_Pauldron_Right_female": {
+            "standing": 0.0,
+            "bent": 0.025,
+            "raised": 0.113,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Right_female": {
+            "standing": 0.112,
+            "bent": 0.013,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Right": {
+            "standing": 0.137,
+            "bent": 0.024,
+            "raised": 0.024,
+            "stride": 0.038
+          },
+          "People_Armour_Cuisse_Right_female": {
+            "standing": 0.048,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Right_female": {
+            "standing": 0.0,
+            "bent": 0.013,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Right": {
+            "standing": 0.078,
+            "bent": 0.07,
+            "raised": 0.078,
+            "stride": 0.069
+          },
+          "People_Armour_Helm_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          }
+        },
+        "female-thin": {
+          "People_Armour_Chest_female": {
+            "standing": 0.103,
+            "bent": 0.03,
+            "raised": 0.021,
+            "stride": 0.053
+          },
+          "People_Armour_Fauld_female": {
+            "standing": 0.043,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Pauldron_Left_female": {
+            "standing": 0.0,
+            "bent": 0.008,
+            "raised": 0.16,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Left_female": {
+            "standing": 0.112,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Left": {
+            "standing": 0.138,
+            "bent": 0.021,
+            "raised": 0.021,
+            "stride": 0.021
+          },
+          "People_Armour_Cuisse_Left_female": {
+            "standing": 0.046,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.002
+          },
+          "People_Armour_Greave_Left_female": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Left": {
+            "standing": 0.072,
+            "bent": 0.065,
+            "raised": 0.072,
+            "stride": 0.067
+          },
+          "People_Armour_Pauldron_Right_female": {
+            "standing": 0.0,
+            "bent": 0.048,
+            "raised": 0.143,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Right_female": {
+            "standing": 0.112,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Right": {
+            "standing": 0.138,
+            "bent": 0.021,
+            "raised": 0.021,
+            "stride": 0.021
+          },
+          "People_Armour_Cuisse_Right_female": {
+            "standing": 0.048,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Right_female": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Right": {
+            "standing": 0.072,
+            "bent": 0.065,
+            "raised": 0.072,
+            "stride": 0.065
+          },
+          "People_Armour_Helm_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          }
+        },
+        "female-tall": {
+          "People_Armour_Chest_female": {
+            "standing": 0.102,
+            "bent": 0.031,
+            "raised": 0.021,
+            "stride": 0.055
+          },
+          "People_Armour_Fauld_female": {
+            "standing": 0.045,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Pauldron_Left_female": {
+            "standing": 0.0,
+            "bent": 0.007,
+            "raised": 0.145,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Left_female": {
+            "standing": 0.174,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Left": {
+            "standing": 0.111,
+            "bent": 0.022,
+            "raised": 0.022,
+            "stride": 0.022
+          },
+          "People_Armour_Cuisse_Left_female": {
+            "standing": 0.027,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.004
+          },
+          "People_Armour_Greave_Left_female": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Left": {
+            "standing": 0.068,
+            "bent": 0.066,
+            "raised": 0.068,
+            "stride": 0.067
+          },
+          "People_Armour_Pauldron_Right_female": {
+            "standing": 0.0,
+            "bent": 0.05,
+            "raised": 0.144,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Right_female": {
+            "standing": 0.206,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Gauntlet_Right": {
+            "standing": 0.11,
+            "bent": 0.022,
+            "raised": 0.022,
+            "stride": 0.022
+          },
+          "People_Armour_Cuisse_Right_female": {
+            "standing": 0.027,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Right_female": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Right": {
+            "standing": 0.074,
+            "bent": 0.067,
+            "raised": 0.074,
+            "stride": 0.074
+          },
+          "People_Armour_Helm_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          }
+        },
+        "female-short": {
+          "People_Armour_Chest_female": {
+            "standing": 0.104,
+            "bent": 0.038,
+            "raised": 0.022,
+            "stride": 0.086
+          },
+          "People_Armour_Fauld_female": {
+            "standing": 0.036,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Pauldron_Left_female": {
+            "standing": 0.0,
+            "bent": 0.009,
+            "raised": 0.126,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Left_female": {
+            "standing": 0.113,
+            "bent": 0.011,
+            "raised": 0.0,
+            "stride": 0.006
+          },
+          "People_Armour_Gauntlet_Left": {
+            "standing": 0.136,
+            "bent": 0.024,
+            "raised": 0.025,
+            "stride": 0.032
+          },
+          "People_Armour_Cuisse_Left_female": {
+            "standing": 0.063,
+            "bent": 0.005,
+            "raised": 0.0,
+            "stride": 0.002
+          },
+          "People_Armour_Greave_Left_female": {
+            "standing": 0.0,
+            "bent": 0.028,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Left": {
+            "standing": 0.08,
+            "bent": 0.072,
+            "raised": 0.08,
+            "stride": 0.063
+          },
+          "People_Armour_Pauldron_Right_female": {
+            "standing": 0.0,
+            "bent": 0.027,
+            "raised": 0.12,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Right_female": {
+            "standing": 0.113,
+            "bent": 0.014,
+            "raised": 0.0,
+            "stride": 0.029
+          },
+          "People_Armour_Gauntlet_Right": {
+            "standing": 0.137,
+            "bent": 0.025,
+            "raised": 0.025,
+            "stride": 0.054
+          },
+          "People_Armour_Cuisse_Right_female": {
+            "standing": 0.063,
+            "bent": 0.002,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Right_female": {
+            "standing": 0.0,
+            "bent": 0.028,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Right": {
+            "standing": 0.08,
+            "bent": 0.071,
+            "raised": 0.08,
+            "stride": 0.079
+          },
+          "People_Armour_Helm_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          }
+        },
+        "heavy-man": {
+          "People_Armour_Chest_heavy-man": {
+            "standing": 0.13,
+            "bent": 0.057,
+            "raised": 0.033,
+            "stride": 0.123
+          },
+          "People_Armour_Fauld_heavy-man": {
+            "standing": 0.026,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.012
+          },
+          "People_Armour_Pauldron_Left_heavy-man": {
+            "standing": 0.0,
+            "bent": 0.025,
+            "raised": 0.08,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Left_heavy-man": {
+            "standing": 0.201,
+            "bent": 0.057,
+            "raised": 0.0,
+            "stride": 0.186
+          },
+          "People_Armour_Gauntlet_Left": {
+            "standing": 0.097,
+            "bent": 0.028,
+            "raised": 0.028,
+            "stride": 0.036
+          },
+          "People_Armour_Cuisse_Left_heavy-man": {
+            "standing": 0.075,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Left_heavy-man": {
+            "standing": 0.0,
+            "bent": 0.061,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Left": {
+            "standing": 0.088,
+            "bent": 0.075,
+            "raised": 0.088,
+            "stride": 0.075
+          },
+          "People_Armour_Pauldron_Right_heavy-man": {
+            "standing": 0.0,
+            "bent": 0.011,
+            "raised": 0.072,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Right_heavy-man": {
+            "standing": 0.237,
+            "bent": 0.055,
+            "raised": 0.0,
+            "stride": 0.091
+          },
+          "People_Armour_Gauntlet_Right": {
+            "standing": 0.099,
+            "bent": 0.028,
+            "raised": 0.029,
+            "stride": 0.037
+          },
+          "People_Armour_Cuisse_Right_heavy-man": {
+            "standing": 0.075,
+            "bent": 0.002,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Right_heavy-man": {
+            "standing": 0.0,
+            "bent": 0.063,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Right": {
+            "standing": 0.067,
+            "bent": 0.066,
+            "raised": 0.067,
+            "stride": 0.066
+          },
+          "People_Armour_Helm_head-heavy-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          }
+        },
+        "heavy-woman": {
+          "People_Armour_Chest_heavy-woman": {
+            "standing": 0.136,
+            "bent": 0.05,
+            "raised": 0.018,
+            "stride": 0.12
+          },
+          "People_Armour_Fauld_heavy-woman": {
+            "standing": 0.002,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.014
+          },
+          "People_Armour_Pauldron_Left_heavy-woman": {
+            "standing": 0.0,
+            "bent": 0.013,
+            "raised": 0.08,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Left_heavy-woman": {
+            "standing": 0.268,
+            "bent": 0.055,
+            "raised": 0.0,
+            "stride": 0.22
+          },
+          "People_Armour_Gauntlet_Left": {
+            "standing": 0.114,
+            "bent": 0.027,
+            "raised": 0.027,
+            "stride": 0.077
+          },
+          "People_Armour_Cuisse_Left_heavy-woman": {
+            "standing": 0.078,
+            "bent": 0.002,
+            "raised": 0.0,
+            "stride": 0.005
+          },
+          "People_Armour_Greave_Left_heavy-woman": {
+            "standing": 0.0,
+            "bent": 0.036,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Left": {
+            "standing": 0.073,
+            "bent": 0.074,
+            "raised": 0.073,
+            "stride": 0.073
+          },
+          "People_Armour_Pauldron_Right_heavy-woman": {
+            "standing": 0.0,
+            "bent": 0.009,
+            "raised": 0.082,
+            "stride": 0.0
+          },
+          "People_Armour_Bracer_Right_heavy-woman": {
+            "standing": 0.265,
+            "bent": 0.055,
+            "raised": 0.0,
+            "stride": 0.098
+          },
+          "People_Armour_Gauntlet_Right": {
+            "standing": 0.118,
+            "bent": 0.027,
+            "raised": 0.027,
+            "stride": 0.045
+          },
+          "People_Armour_Cuisse_Right_heavy-woman": {
+            "standing": 0.078,
+            "bent": 0.013,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Greave_Right_heavy-woman": {
+            "standing": 0.0,
+            "bent": 0.036,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Sabaton_Right": {
+            "standing": 0.082,
+            "bent": 0.074,
+            "raised": 0.082,
+            "stride": 0.073
+          },
+          "People_Armour_Helm_head-heavy-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          }
+        }
+      },
+      "pairs": {
+        "reference": {
+          "cuisse/fauld Left: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.034,
+            "raised": 0.0,
+            "stride": 0.01
+          },
+          "cuisse/fauld Left: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.007,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.034,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.007,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Bracer in Gauntlet": {
+            "standing": 0.078,
+            "bent": 0.078,
+            "raised": 0.091,
+            "stride": 0.078
+          },
+          "gauntlet/bracer Right: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Right: Bracer in Gauntlet": {
+            "standing": 0.078,
+            "bent": 0.084,
+            "raised": 0.091,
+            "stride": 0.078
+          },
+          "pauldron/cuirass Left: Pauldron in Chest": {
+            "standing": 0.0,
+            "bent": 0.024,
+            "raised": 0.131,
+            "stride": 0.007
+          },
+          "pauldron/cuirass Left: Chest in Pauldron": {
+            "standing": 0.0,
+            "bent": 0.01,
+            "raised": 0.026,
+            "stride": 0.016
+          },
+          "pauldron/cuirass Right: Pauldron in Chest": {
+            "standing": 0.0,
+            "bent": 0.017,
+            "raised": 0.13,
+            "stride": 0.007
+          },
+          "pauldron/cuirass Right: Chest in Pauldron": {
+            "standing": 0.0,
+            "bent": 0.016,
+            "raised": 0.025,
+            "stride": 0.01
+          },
+          "knee/greave Left: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Left: Greave in Cuisse": {
+            "standing": 0.021,
+            "bent": 0.002,
+            "raised": 0.021,
+            "stride": 0.004
+          },
+          "knee/greave Right: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Right: Greave in Cuisse": {
+            "standing": 0.021,
+            "bent": 0.002,
+            "raised": 0.021,
+            "stride": 0.0
+          }
+        },
+        "thin": {
+          "cuisse/fauld Left: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.016,
+            "raised": 0.0,
+            "stride": 0.006
+          },
+          "cuisse/fauld Left: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.006,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.018,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.004,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Bracer in Gauntlet": {
+            "standing": 0.069,
+            "bent": 0.069,
+            "raised": 0.083,
+            "stride": 0.069
+          },
+          "gauntlet/bracer Right: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Right: Bracer in Gauntlet": {
+            "standing": 0.069,
+            "bent": 0.074,
+            "raised": 0.083,
+            "stride": 0.069
+          },
+          "pauldron/cuirass Left: Pauldron in Chest": {
+            "standing": 0.0,
+            "bent": 0.035,
+            "raised": 0.144,
+            "stride": 0.007
+          },
+          "pauldron/cuirass Left: Chest in Pauldron": {
+            "standing": 0.0,
+            "bent": 0.009,
+            "raised": 0.016,
+            "stride": 0.01
+          },
+          "pauldron/cuirass Right: Pauldron in Chest": {
+            "standing": 0.0,
+            "bent": 0.026,
+            "raised": 0.143,
+            "stride": 0.007
+          },
+          "pauldron/cuirass Right: Chest in Pauldron": {
+            "standing": 0.0,
+            "bent": 0.015,
+            "raised": 0.015,
+            "stride": 0.01
+          },
+          "knee/greave Left: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Left: Greave in Cuisse": {
+            "standing": 0.019,
+            "bent": 0.0,
+            "raised": 0.019,
+            "stride": 0.006
+          },
+          "knee/greave Right: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Right: Greave in Cuisse": {
+            "standing": 0.019,
+            "bent": 0.0,
+            "raised": 0.019,
+            "stride": 0.002
+          }
+        },
+        "lean": {
+          "cuisse/fauld Left: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.021,
+            "raised": 0.0,
+            "stride": 0.008
+          },
+          "cuisse/fauld Left: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.006,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.028,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.006,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Bracer in Gauntlet": {
+            "standing": 0.073,
+            "bent": 0.073,
+            "raised": 0.083,
+            "stride": 0.073
+          },
+          "gauntlet/bracer Right: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Right: Bracer in Gauntlet": {
+            "standing": 0.073,
+            "bent": 0.076,
+            "raised": 0.083,
+            "stride": 0.073
+          },
+          "pauldron/cuirass Left: Pauldron in Chest": {
+            "standing": 0.0,
+            "bent": 0.024,
+            "raised": 0.142,
+            "stride": 0.007
+          },
+          "pauldron/cuirass Left: Chest in Pauldron": {
+            "standing": 0.0,
+            "bent": 0.01,
+            "raised": 0.022,
+            "stride": 0.011
+          },
+          "pauldron/cuirass Right: Pauldron in Chest": {
+            "standing": 0.0,
+            "bent": 0.022,
+            "raised": 0.141,
+            "stride": 0.007
+          },
+          "pauldron/cuirass Right: Chest in Pauldron": {
+            "standing": 0.0,
+            "bent": 0.016,
+            "raised": 0.021,
+            "stride": 0.01
+          },
+          "knee/greave Left: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Left: Greave in Cuisse": {
+            "standing": 0.02,
+            "bent": 0.0,
+            "raised": 0.02,
+            "stride": 0.006
+          },
+          "knee/greave Right: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Right: Greave in Cuisse": {
+            "standing": 0.02,
+            "bent": 0.0,
+            "raised": 0.02,
+            "stride": 0.0
+          }
+        },
+        "strong": {
+          "cuisse/fauld Left: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.094,
+            "raised": 0.0,
+            "stride": 0.013
+          },
+          "cuisse/fauld Left: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.007,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.109,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.007,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Bracer in Gauntlet": {
+            "standing": 0.087,
+            "bent": 0.086,
+            "raised": 0.098,
+            "stride": 0.086
+          },
+          "gauntlet/bracer Right: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Right: Bracer in Gauntlet": {
+            "standing": 0.09,
+            "bent": 0.095,
+            "raised": 0.102,
+            "stride": 0.089
+          },
+          "pauldron/cuirass Left: Pauldron in Chest": {
+            "standing": 0.0,
+            "bent": 0.007,
+            "raised": 0.114,
+            "stride": 0.006
+          },
+          "pauldron/cuirass Left: Chest in Pauldron": {
+            "standing": 0.0,
+            "bent": 0.016,
+            "raised": 0.026,
+            "stride": 0.005
+          },
+          "pauldron/cuirass Right: Pauldron in Chest": {
+            "standing": 0.0,
+            "bent": 0.024,
+            "raised": 0.113,
+            "stride": 0.006
+          },
+          "pauldron/cuirass Right: Chest in Pauldron": {
+            "standing": 0.0,
+            "bent": 0.016,
+            "raised": 0.025,
+            "stride": 0.006
+          },
+          "knee/greave Left: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Left: Greave in Cuisse": {
+            "standing": 0.021,
+            "bent": 0.007,
+            "raised": 0.021,
+            "stride": 0.002
+          },
+          "knee/greave Right: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Right: Greave in Cuisse": {
+            "standing": 0.021,
+            "bent": 0.007,
+            "raised": 0.021,
+            "stride": 0.0
+          }
+        },
+        "short": {
+          "cuisse/fauld Left: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.115,
+            "raised": 0.0,
+            "stride": 0.013
+          },
+          "cuisse/fauld Left: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.007,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.131,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.007,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Bracer in Gauntlet": {
+            "standing": 0.084,
+            "bent": 0.084,
+            "raised": 0.098,
+            "stride": 0.084
+          },
+          "gauntlet/bracer Right: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Right: Bracer in Gauntlet": {
+            "standing": 0.084,
+            "bent": 0.084,
+            "raised": 0.098,
+            "stride": 0.084
+          },
+          "pauldron/cuirass Left: Pauldron in Chest": {
+            "standing": 0.0,
+            "bent": 0.008,
+            "raised": 0.117,
+            "stride": 0.006
+          },
+          "pauldron/cuirass Left: Chest in Pauldron": {
+            "standing": 0.0,
+            "bent": 0.016,
+            "raised": 0.027,
+            "stride": 0.016
+          },
+          "pauldron/cuirass Right: Pauldron in Chest": {
+            "standing": 0.0,
+            "bent": 0.017,
+            "raised": 0.123,
+            "stride": 0.007
+          },
+          "pauldron/cuirass Right: Chest in Pauldron": {
+            "standing": 0.0,
+            "bent": 0.017,
+            "raised": 0.026,
+            "stride": 0.01
+          },
+          "knee/greave Left: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Left: Greave in Cuisse": {
+            "standing": 0.022,
+            "bent": 0.007,
+            "raised": 0.022,
+            "stride": 0.003
+          },
+          "knee/greave Right: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Right: Greave in Cuisse": {
+            "standing": 0.022,
+            "bent": 0.007,
+            "raised": 0.022,
+            "stride": 0.0
+          }
+        },
+        "tall": {
+          "cuisse/fauld Left: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.018,
+            "raised": 0.0,
+            "stride": 0.006
+          },
+          "cuisse/fauld Left: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.006,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.023,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.004,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Bracer in Gauntlet": {
+            "standing": 0.106,
+            "bent": 0.105,
+            "raised": 0.079,
+            "stride": 0.073
+          },
+          "gauntlet/bracer Right: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Right: Bracer in Gauntlet": {
+            "standing": 0.106,
+            "bent": 0.088,
+            "raised": 0.079,
+            "stride": 0.105
+          },
+          "pauldron/cuirass Left: Pauldron in Chest": {
+            "standing": 0.0,
+            "bent": 0.024,
+            "raised": 0.139,
+            "stride": 0.007
+          },
+          "pauldron/cuirass Left: Chest in Pauldron": {
+            "standing": 0.0,
+            "bent": 0.01,
+            "raised": 0.022,
+            "stride": 0.011
+          },
+          "pauldron/cuirass Right: Pauldron in Chest": {
+            "standing": 0.0,
+            "bent": 0.021,
+            "raised": 0.137,
+            "stride": 0.007
+          },
+          "pauldron/cuirass Right: Chest in Pauldron": {
+            "standing": 0.0,
+            "bent": 0.016,
+            "raised": 0.021,
+            "stride": 0.01
+          },
+          "knee/greave Left: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Left: Greave in Cuisse": {
+            "standing": 0.019,
+            "bent": 0.0,
+            "raised": 0.019,
+            "stride": 0.006
+          },
+          "knee/greave Right: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Right: Greave in Cuisse": {
+            "standing": 0.019,
+            "bent": 0.0,
+            "raised": 0.019,
+            "stride": 0.002
+          }
+        },
+        "fat": {
+          "cuisse/fauld Left: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.115,
+            "raised": 0.0,
+            "stride": 0.014
+          },
+          "cuisse/fauld Left: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.007,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.13,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.007,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Bracer in Gauntlet": {
+            "standing": 0.092,
+            "bent": 0.089,
+            "raised": 0.101,
+            "stride": 0.089
+          },
+          "gauntlet/bracer Right: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Right: Bracer in Gauntlet": {
+            "standing": 0.092,
+            "bent": 0.108,
+            "raised": 0.101,
+            "stride": 0.092
+          },
+          "pauldron/cuirass Left: Pauldron in Chest": {
+            "standing": 0.0,
+            "bent": 0.01,
+            "raised": 0.114,
+            "stride": 0.006
+          },
+          "pauldron/cuirass Left: Chest in Pauldron": {
+            "standing": 0.0,
+            "bent": 0.011,
+            "raised": 0.026,
+            "stride": 0.011
+          },
+          "pauldron/cuirass Right: Pauldron in Chest": {
+            "standing": 0.0,
+            "bent": 0.018,
+            "raised": 0.112,
+            "stride": 0.006
+          },
+          "pauldron/cuirass Right: Chest in Pauldron": {
+            "standing": 0.0,
+            "bent": 0.016,
+            "raised": 0.025,
+            "stride": 0.005
+          },
+          "knee/greave Left: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Left: Greave in Cuisse": {
+            "standing": 0.024,
+            "bent": 0.007,
+            "raised": 0.024,
+            "stride": 0.0
+          },
+          "knee/greave Right: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Right: Greave in Cuisse": {
+            "standing": 0.024,
+            "bent": 0.007,
+            "raised": 0.024,
+            "stride": 0.0
+          }
+        },
+        "female": {
+          "cuisse/fauld Left: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.034,
+            "raised": 0.0,
+            "stride": 0.011
+          },
+          "cuisse/fauld Left: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.002,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.033,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Bracer in Gauntlet": {
+            "standing": 0.072,
+            "bent": 0.072,
+            "raised": 0.088,
+            "stride": 0.072
+          },
+          "gauntlet/bracer Right: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Right: Bracer in Gauntlet": {
+            "standing": 0.072,
+            "bent": 0.074,
+            "raised": 0.088,
+            "stride": 0.072
+          },
+          "pauldron/cuirass Left: Pauldron in Chest": {
+            "standing": 0.007,
+            "bent": 0.036,
+            "raised": 0.142,
+            "stride": 0.011
+          },
+          "pauldron/cuirass Left: Chest in Pauldron": {
+            "standing": 0.011,
+            "bent": 0.011,
+            "raised": 0.023,
+            "stride": 0.011
+          },
+          "pauldron/cuirass Right: Pauldron in Chest": {
+            "standing": 0.006,
+            "bent": 0.022,
+            "raised": 0.14,
+            "stride": 0.008
+          },
+          "pauldron/cuirass Right: Chest in Pauldron": {
+            "standing": 0.009,
+            "bent": 0.017,
+            "raised": 0.025,
+            "stride": 0.011
+          },
+          "knee/greave Left: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Left: Greave in Cuisse": {
+            "standing": 0.02,
+            "bent": 0.0,
+            "raised": 0.02,
+            "stride": 0.006
+          },
+          "knee/greave Right: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Right: Greave in Cuisse": {
+            "standing": 0.02,
+            "bent": 0.0,
+            "raised": 0.02,
+            "stride": 0.0
+          }
+        },
+        "female-thin": {
+          "cuisse/fauld Left: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.024,
+            "raised": 0.0,
+            "stride": 0.006
+          },
+          "cuisse/fauld Left: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.002,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.022,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.002,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Bracer in Gauntlet": {
+            "standing": 0.064,
+            "bent": 0.064,
+            "raised": 0.072,
+            "stride": 0.064
+          },
+          "gauntlet/bracer Right: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Right: Bracer in Gauntlet": {
+            "standing": 0.064,
+            "bent": 0.068,
+            "raised": 0.072,
+            "stride": 0.064
+          },
+          "pauldron/cuirass Left: Pauldron in Chest": {
+            "standing": 0.004,
+            "bent": 0.037,
+            "raised": 0.155,
+            "stride": 0.009
+          },
+          "pauldron/cuirass Left: Chest in Pauldron": {
+            "standing": 0.011,
+            "bent": 0.01,
+            "raised": 0.013,
+            "stride": 0.011
+          },
+          "pauldron/cuirass Right: Pauldron in Chest": {
+            "standing": 0.002,
+            "bent": 0.034,
+            "raised": 0.154,
+            "stride": 0.007
+          },
+          "pauldron/cuirass Right: Chest in Pauldron": {
+            "standing": 0.006,
+            "bent": 0.017,
+            "raised": 0.014,
+            "stride": 0.015
+          },
+          "knee/greave Left: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Left: Greave in Cuisse": {
+            "standing": 0.019,
+            "bent": 0.0,
+            "raised": 0.019,
+            "stride": 0.007
+          },
+          "knee/greave Right: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Right: Greave in Cuisse": {
+            "standing": 0.019,
+            "bent": 0.0,
+            "raised": 0.019,
+            "stride": 0.002
+          }
+        },
+        "female-tall": {
+          "cuisse/fauld Left: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.022,
+            "raised": 0.0,
+            "stride": 0.006
+          },
+          "cuisse/fauld Left: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.002,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.022,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.002,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Bracer in Gauntlet": {
+            "standing": 0.065,
+            "bent": 0.065,
+            "raised": 0.073,
+            "stride": 0.065
+          },
+          "gauntlet/bracer Right: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Right: Bracer in Gauntlet": {
+            "standing": 0.065,
+            "bent": 0.067,
+            "raised": 0.073,
+            "stride": 0.065
+          },
+          "pauldron/cuirass Left: Pauldron in Chest": {
+            "standing": 0.004,
+            "bent": 0.037,
+            "raised": 0.147,
+            "stride": 0.009
+          },
+          "pauldron/cuirass Left: Chest in Pauldron": {
+            "standing": 0.011,
+            "bent": 0.011,
+            "raised": 0.013,
+            "stride": 0.015
+          },
+          "pauldron/cuirass Right: Pauldron in Chest": {
+            "standing": 0.004,
+            "bent": 0.029,
+            "raised": 0.147,
+            "stride": 0.007
+          },
+          "pauldron/cuirass Right: Chest in Pauldron": {
+            "standing": 0.006,
+            "bent": 0.017,
+            "raised": 0.019,
+            "stride": 0.015
+          },
+          "knee/greave Left: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Left: Greave in Cuisse": {
+            "standing": 0.019,
+            "bent": 0.0,
+            "raised": 0.019,
+            "stride": 0.006
+          },
+          "knee/greave Right: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Right: Greave in Cuisse": {
+            "standing": 0.019,
+            "bent": 0.0,
+            "raised": 0.019,
+            "stride": 0.002
+          }
+        },
+        "female-short": {
+          "cuisse/fauld Left: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.128,
+            "raised": 0.0,
+            "stride": 0.013
+          },
+          "cuisse/fauld Left: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.002,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.129,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Bracer in Gauntlet": {
+            "standing": 0.077,
+            "bent": 0.077,
+            "raised": 0.092,
+            "stride": 0.077
+          },
+          "gauntlet/bracer Right: Gauntlet in Bracer": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Right: Bracer in Gauntlet": {
+            "standing": 0.077,
+            "bent": 0.077,
+            "raised": 0.092,
+            "stride": 0.077
+          },
+          "pauldron/cuirass Left: Pauldron in Chest": {
+            "standing": 0.007,
+            "bent": 0.025,
+            "raised": 0.134,
+            "stride": 0.008
+          },
+          "pauldron/cuirass Left: Chest in Pauldron": {
+            "standing": 0.011,
+            "bent": 0.01,
+            "raised": 0.025,
+            "stride": 0.012
+          },
+          "pauldron/cuirass Right: Pauldron in Chest": {
+            "standing": 0.004,
+            "bent": 0.023,
+            "raised": 0.133,
+            "stride": 0.008
+          },
+          "pauldron/cuirass Right: Chest in Pauldron": {
+            "standing": 0.006,
+            "bent": 0.017,
+            "raised": 0.025,
+            "stride": 0.011
+          },
+          "knee/greave Left: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Left: Greave in Cuisse": {
+            "standing": 0.021,
+            "bent": 0.007,
+            "raised": 0.021,
+            "stride": 0.002
+          },
+          "knee/greave Right: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Right: Greave in Cuisse": {
+            "standing": 0.021,
+            "bent": 0.007,
+            "raised": 0.021,
+            "stride": 0.0
+          }
+        },
+        "heavy-man": {
+          "cuisse/fauld Left: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.167,
+            "raised": 0.0,
+            "stride": 0.018
+          },
+          "cuisse/fauld Left: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.168,
+            "raised": 0.0,
+            "stride": 0.008
+          },
+          "cuisse/fauld Right: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Gauntlet in Bracer": {
+            "standing": 0.016,
+            "bent": 0.01,
+            "raised": 0.007,
+            "stride": 0.013
+          },
+          "gauntlet/bracer Left: Bracer in Gauntlet": {
+            "standing": 0.088,
+            "bent": 0.088,
+            "raised": 0.132,
+            "stride": 0.088
+          },
+          "gauntlet/bracer Right: Gauntlet in Bracer": {
+            "standing": 0.016,
+            "bent": 0.013,
+            "raised": 0.008,
+            "stride": 0.008
+          },
+          "gauntlet/bracer Right: Bracer in Gauntlet": {
+            "standing": 0.088,
+            "bent": 0.12,
+            "raised": 0.132,
+            "stride": 0.088
+          },
+          "pauldron/cuirass Left: Pauldron in Chest": {
+            "standing": 0.0,
+            "bent": 0.062,
+            "raised": 0.109,
+            "stride": 0.01
+          },
+          "pauldron/cuirass Left: Chest in Pauldron": {
+            "standing": 0.0,
+            "bent": 0.015,
+            "raised": 0.026,
+            "stride": 0.01
+          },
+          "pauldron/cuirass Right: Pauldron in Chest": {
+            "standing": 0.0,
+            "bent": 0.015,
+            "raised": 0.106,
+            "stride": 0.008
+          },
+          "pauldron/cuirass Right: Chest in Pauldron": {
+            "standing": 0.0,
+            "bent": 0.014,
+            "raised": 0.026,
+            "stride": 0.005
+          },
+          "knee/greave Left: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Left: Greave in Cuisse": {
+            "standing": 0.022,
+            "bent": 0.017,
+            "raised": 0.022,
+            "stride": 0.0
+          },
+          "knee/greave Right: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Right: Greave in Cuisse": {
+            "standing": 0.022,
+            "bent": 0.017,
+            "raised": 0.022,
+            "stride": 0.0
+          }
+        },
+        "heavy-woman": {
+          "cuisse/fauld Left: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.15,
+            "raised": 0.0,
+            "stride": 0.014
+          },
+          "cuisse/fauld Left: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "cuisse/fauld Right: Cuisse in Fauld": {
+            "standing": 0.0,
+            "bent": 0.151,
+            "raised": 0.0,
+            "stride": 0.002
+          },
+          "cuisse/fauld Right: Fauld in Cuisse": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Gauntlet in Bracer": {
+            "standing": 0.011,
+            "bent": 0.01,
+            "raised": 0.013,
+            "stride": 0.0
+          },
+          "gauntlet/bracer Left: Bracer in Gauntlet": {
+            "standing": 0.08,
+            "bent": 0.08,
+            "raised": 0.097,
+            "stride": 0.08
+          },
+          "gauntlet/bracer Right: Gauntlet in Bracer": {
+            "standing": 0.011,
+            "bent": 0.013,
+            "raised": 0.013,
+            "stride": 0.003
+          },
+          "gauntlet/bracer Right: Bracer in Gauntlet": {
+            "standing": 0.08,
+            "bent": 0.08,
+            "raised": 0.097,
+            "stride": 0.113
+          },
+          "pauldron/cuirass Left: Pauldron in Chest": {
+            "standing": 0.0,
+            "bent": 0.009,
+            "raised": 0.109,
+            "stride": 0.004
+          },
+          "pauldron/cuirass Left: Chest in Pauldron": {
+            "standing": 0.0,
+            "bent": 0.009,
+            "raised": 0.023,
+            "stride": 0.005
+          },
+          "pauldron/cuirass Right: Pauldron in Chest": {
+            "standing": 0.0,
+            "bent": 0.008,
+            "raised": 0.1,
+            "stride": 0.004
+          },
+          "pauldron/cuirass Right: Chest in Pauldron": {
+            "standing": 0.0,
+            "bent": 0.011,
+            "raised": 0.023,
+            "stride": 0.0
+          },
+          "knee/greave Left: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Left: Greave in Cuisse": {
+            "standing": 0.021,
+            "bent": 0.007,
+            "raised": 0.021,
+            "stride": 0.002
+          },
+          "knee/greave Right: Cuisse in Greave": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "knee/greave Right: Greave in Cuisse": {
+            "standing": 0.021,
+            "bent": 0.007,
+            "raised": 0.021,
+            "stride": 0.0
+          }
+        }
+      },
+      "beards": {
+        "reference": {
+          "stubble-short": 0.0,
+          "boxed": 0.0,
+          "full": 0.0,
+          "goatee": 0.0,
+          "moustache": 0.0
+        },
+        "thin": {
+          "stubble-short": 0.0,
+          "boxed": 0.0,
+          "full": 0.0,
+          "goatee": 0.0,
+          "moustache": 0.0
+        },
+        "lean": {
+          "stubble-short": 0.0,
+          "boxed": 0.0,
+          "full": 0.0,
+          "goatee": 0.0,
+          "moustache": 0.0
+        },
+        "strong": {
+          "stubble-short": 0.0,
+          "boxed": 0.0,
+          "full": 0.0,
+          "goatee": 0.0,
+          "moustache": 0.0
+        },
+        "short": {
+          "stubble-short": 0.0,
+          "boxed": 0.0,
+          "full": 0.0,
+          "goatee": 0.0,
+          "moustache": 0.0
+        },
+        "tall": {
+          "stubble-short": 0.0,
+          "boxed": 0.0,
+          "full": 0.0,
+          "goatee": 0.0,
+          "moustache": 0.0
+        },
+        "fat": {
+          "stubble-short": 0.0,
+          "boxed": 0.0,
+          "full": 0.0,
+          "goatee": 0.0,
+          "moustache": 0.0
+        },
+        "heavy-man": {
+          "stubble-short": 0.0,
+          "boxed": 0.0,
+          "full": 0.0,
+          "goatee": 0.0,
+          "moustache": 0.0
+        }
+      },
+      "beardsRejected": {
+        "reference": {
+          "long": 0.142,
+          "very-long": 0.293
+        },
+        "thin": {
+          "long": 0.091,
+          "very-long": 0.23
+        },
+        "lean": {
+          "long": 0.142,
+          "very-long": 0.285
+        },
+        "strong": {
+          "long": 0.154,
+          "very-long": 0.296
+        },
+        "short": {
+          "long": 0.152,
+          "very-long": 0.294
+        },
+        "tall": {
+          "long": 0.136,
+          "very-long": 0.278
+        },
+        "fat": {
+          "long": 0.155,
+          "very-long": 0.297
+        },
+        "heavy-man": {
+          "long": 0.17,
+          "very-long": 0.287
+        }
+      },
+      "nonVacuity": {
+        "reference/People_Armour_Chest_male": {
+          "poke": 1100,
+          "buried": 0.308
+        },
+        "reference/People_Armour_Fauld_male": {
+          "poke": 358,
+          "buried": 0.409
+        },
+        "reference/People_Armour_Pauldron_Left_male": {
+          "poke": 1359,
+          "buried": 0.863
+        },
+        "reference/People_Armour_Bracer_Left_male": {
+          "poke": 735,
+          "buried": 1.0
+        },
+        "reference/People_Armour_Gauntlet_Left": {
+          "poke": 609,
+          "buried": 1.0
+        },
+        "reference/People_Armour_Cuisse_Left_male": {
+          "poke": 608,
+          "buried": 0.93
+        },
+        "reference/People_Armour_Greave_Left_male": {
+          "poke": 966,
+          "buried": 0.831
+        },
+        "reference/People_Armour_Sabaton_Left": {
+          "poke": 509,
+          "buried": 0.899
+        },
+        "reference/People_Armour_Pauldron_Right_male": {
+          "poke": 1315,
+          "buried": 0.832
+        },
+        "reference/People_Armour_Bracer_Right_male": {
+          "poke": 269,
+          "buried": 1.0
+        },
+        "reference/People_Armour_Gauntlet_Right": {
+          "poke": 607,
+          "buried": 1.0
+        },
+        "reference/People_Armour_Cuisse_Right_male": {
+          "poke": 596,
+          "buried": 0.92
+        },
+        "reference/People_Armour_Greave_Right_male": {
+          "poke": 1001,
+          "buried": 0.878
+        },
+        "reference/People_Armour_Sabaton_Right": {
+          "poke": 510,
+          "buried": 0.887
+        },
+        "reference/People_Armour_Helm_head-man": {
+          "poke": 1272,
+          "buried": 0.778
+        },
+        "reference/cuisse/fauld Left: Cuisse in Fauld": 0.568,
+        "reference/cuisse/fauld Left: Fauld in Cuisse": 0.182,
+        "reference/cuisse/fauld Right: Cuisse in Fauld": 0.589,
+        "reference/cuisse/fauld Right: Fauld in Cuisse": 0.162,
+        "reference/gauntlet/bracer Left: Gauntlet in Bracer": 0.785,
+        "reference/gauntlet/bracer Left: Bracer in Gauntlet": 0.25,
+        "reference/gauntlet/bracer Right: Gauntlet in Bracer": 0.653,
+        "reference/gauntlet/bracer Right: Bracer in Gauntlet": 0.25,
+        "reference/pauldron/cuirass Left: Pauldron in Chest": 0.968,
+        "reference/pauldron/cuirass Left: Chest in Pauldron": 0.091,
+        "reference/pauldron/cuirass Right: Pauldron in Chest": 1.0,
+        "reference/pauldron/cuirass Right: Chest in Pauldron": 0.093,
+        "reference/knee/greave Left: Cuisse in Greave": 0.408,
+        "reference/knee/greave Left: Greave in Cuisse": 0.279,
+        "reference/knee/greave Right: Cuisse in Greave": 0.409,
+        "reference/knee/greave Right: Greave in Cuisse": 0.28,
+        "reference/beard stubble-short": 1.0,
+        "reference/beard boxed": 1.0,
+        "reference/beard full": 1.0,
+        "reference/beard goatee": 1.0,
+        "reference/beard moustache": 1.0,
+        "female/People_Armour_Chest_female": {
+          "poke": 1142,
+          "buried": 0.289
+        },
+        "female/People_Armour_Fauld_female": {
+          "poke": 305,
+          "buried": 0.395
+        },
+        "female/People_Armour_Pauldron_Left_female": {
+          "poke": 1355,
+          "buried": 0.939
+        },
+        "female/People_Armour_Bracer_Left_female": {
+          "poke": 699,
+          "buried": 1.0
+        },
+        "female/People_Armour_Gauntlet_Left": {
+          "poke": 567,
+          "buried": 1.0
+        },
+        "female/People_Armour_Cuisse_Left_female": {
+          "poke": 582,
+          "buried": 0.894
+        },
+        "female/People_Armour_Greave_Left_female": {
+          "poke": 928,
+          "buried": 0.985
+        },
+        "female/People_Armour_Sabaton_Left": {
+          "poke": 463,
+          "buried": 0.957
+        },
+        "female/People_Armour_Pauldron_Right_female": {
+          "poke": 1294,
+          "buried": 0.913
+        },
+        "female/People_Armour_Bracer_Right_female": {
+          "poke": 237,
+          "buried": 1.0
+        },
+        "female/People_Armour_Gauntlet_Right": {
+          "poke": 567,
+          "buried": 1.0
+        },
+        "female/People_Armour_Cuisse_Right_female": {
+          "poke": 575,
+          "buried": 0.907
+        },
+        "female/People_Armour_Greave_Right_female": {
+          "poke": 962,
+          "buried": 0.964
+        },
+        "female/People_Armour_Sabaton_Right": {
+          "poke": 461,
+          "buried": 0.952
+        },
+        "female/People_Armour_Helm_head-woman": {
+          "poke": 1327,
+          "buried": 0.725
+        },
+        "female/cuisse/fauld Left: Cuisse in Fauld": 0.584,
+        "female/cuisse/fauld Left: Fauld in Cuisse": 0.188,
+        "female/cuisse/fauld Right: Cuisse in Fauld": 0.585,
+        "female/cuisse/fauld Right: Fauld in Cuisse": 0.169,
+        "female/gauntlet/bracer Left: Gauntlet in Bracer": 0.757,
+        "female/gauntlet/bracer Left: Bracer in Gauntlet": 0.25,
+        "female/gauntlet/bracer Right: Gauntlet in Bracer": 0.749,
+        "female/gauntlet/bracer Right: Bracer in Gauntlet": 0.25,
+        "female/pauldron/cuirass Left: Pauldron in Chest": 1.0,
+        "female/pauldron/cuirass Left: Chest in Pauldron": 0.07,
+        "female/pauldron/cuirass Right: Pauldron in Chest": 0.998,
+        "female/pauldron/cuirass Right: Chest in Pauldron": 0.074,
+        "female/knee/greave Left: Cuisse in Greave": 0.388,
+        "female/knee/greave Left: Greave in Cuisse": 0.334,
+        "female/knee/greave Right: Cuisse in Greave": 0.408,
+        "female/knee/greave Right: Greave in Cuisse": 0.316,
+        "heavy-man/People_Armour_Chest_heavy-man": {
+          "poke": 450,
+          "buried": 0.284
+        },
+        "heavy-man/People_Armour_Fauld_heavy-man": {
+          "poke": 95,
+          "buried": 0.442
+        },
+        "heavy-man/People_Armour_Pauldron_Left_heavy-man": {
+          "poke": 1161,
+          "buried": 0.984
+        },
+        "heavy-man/People_Armour_Bracer_Left_heavy-man": {
+          "poke": 702,
+          "buried": 1.0
+        },
+        "heavy-man/People_Armour_Gauntlet_Left": {
+          "poke": 609,
+          "buried": 1.0
+        },
+        "heavy-man/People_Armour_Cuisse_Left_heavy-man": {
+          "poke": 391,
+          "buried": 0.992
+        },
+        "heavy-man/People_Armour_Greave_Left_heavy-man": {
+          "poke": 884,
+          "buried": 1.0
+        },
+        "heavy-man/People_Armour_Sabaton_Left": {
+          "poke": 468,
+          "buried": 1.0
+        },
+        "heavy-man/People_Armour_Pauldron_Right_heavy-man": {
+          "poke": 1147,
+          "buried": 1.0
+        },
+        "heavy-man/People_Armour_Bracer_Right_heavy-man": {
+          "poke": 301,
+          "buried": 1.0
+        },
+        "heavy-man/People_Armour_Gauntlet_Right": {
+          "poke": 609,
+          "buried": 1.0
+        },
+        "heavy-man/People_Armour_Cuisse_Right_heavy-man": {
+          "poke": 366,
+          "buried": 0.992
+        },
+        "heavy-man/People_Armour_Greave_Right_heavy-man": {
+          "poke": 913,
+          "buried": 1.0
+        },
+        "heavy-man/People_Armour_Sabaton_Right": {
+          "poke": 472,
+          "buried": 1.0
+        },
+        "heavy-man/People_Armour_Helm_head-heavy-man": {
+          "poke": 1212,
+          "buried": 1.0
+        },
+        "heavy-man/cuisse/fauld Left: Cuisse in Fauld": 0.603,
+        "heavy-man/cuisse/fauld Left: Fauld in Cuisse": 0.182,
+        "heavy-man/cuisse/fauld Right: Cuisse in Fauld": 0.617,
+        "heavy-man/cuisse/fauld Right: Fauld in Cuisse": 0.167,
+        "heavy-man/gauntlet/bracer Left: Gauntlet in Bracer": 0.799,
+        "heavy-man/gauntlet/bracer Left: Bracer in Gauntlet": 0.232,
+        "heavy-man/gauntlet/bracer Right: Gauntlet in Bracer": 0.649,
+        "heavy-man/gauntlet/bracer Right: Bracer in Gauntlet": 0.232,
+        "heavy-man/pauldron/cuirass Left: Pauldron in Chest": 0.99,
+        "heavy-man/pauldron/cuirass Left: Chest in Pauldron": 0.082,
+        "heavy-man/pauldron/cuirass Right: Pauldron in Chest": 0.993,
+        "heavy-man/pauldron/cuirass Right: Chest in Pauldron": 0.079,
+        "heavy-man/knee/greave Left: Cuisse in Greave": 0.404,
+        "heavy-man/knee/greave Left: Greave in Cuisse": 0.293,
+        "heavy-man/knee/greave Right: Cuisse in Greave": 0.39,
+        "heavy-man/knee/greave Right: Greave in Cuisse": 0.293,
+        "heavy-man/beard stubble-short": 1.0,
+        "heavy-man/beard boxed": 1.0,
+        "heavy-man/beard full": 1.0,
+        "heavy-man/beard goatee": 1.0,
+        "heavy-man/beard moustache": 1.0,
+        "pivot gate, bodies failing on a shifted helm": 7
+      }
     }
   },
   "unverified": [

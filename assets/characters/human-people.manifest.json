@@ -128,7 +128,9 @@
     "FolkMoss": "cloth",
     "FolkBark": "cloth",
     "FolkStorm": "cloth",
-    "FolkFur": "trim"
+    "FolkFur": "trim",
+    "Armour_Metal": "metal",
+    "Armour_Leather": "leather"
   },
   "rarities": {
     "Common": "plain",
@@ -136,6 +138,10 @@
     "Rare": "fine",
     "Epic": "ornate",
     "Legendary": "heirloom"
+  },
+  "armourColours": {
+    "top": "Slate",
+    "legwear": "SlateDark"
   },
   "cultures": {
     "default": [
@@ -474,6 +480,10 @@
         "Folk_Ranger_Boot_Right",
         "Folk_Ranger_Foot_Right",
         "Folk_Horse_Wraps_Right"
+      ],
+      "rejects": [
+        "shins.steel_greaves",
+        "footwear.steel_sabatons"
       ]
     },
     "hook-hand": {
@@ -486,6 +496,9 @@
       ],
       "addons": [
         "Human_Hook_Left"
+      ],
+      "rejects": [
+        "gloves.steel_gauntlets"
       ]
     }
   },
@@ -732,7 +745,162 @@
       "hidesBeard": true
     }
   },
+  "headgear": {
+    "none": {},
+    "steel_helm": {
+      "pieces": [
+        "Armour_Helm"
+      ],
+      "hidesHair": true,
+      "hidesBeard": false,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    }
+  },
+  "armour": {
+    "none": {},
+    "steel_cuirass": {
+      "pieces": [
+        "Armour_Chest"
+      ],
+      "tops": [
+        "shirt"
+      ],
+      "excludes": [
+        "outer"
+      ],
+      "rejects": [
+        "beard.long",
+        "beard.very-long"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    }
+  },
+  "pelvis": {
+    "none": {},
+    "steel_fauld": {
+      "pieces": [
+        "Armour_Fauld"
+      ],
+      "tops": [
+        "shirt"
+      ],
+      "excludes": [
+        "outer",
+        "belt",
+        "pouch"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    }
+  },
+  "pauldrons": {
+    "none": {},
+    "steel_pauldrons": {
+      "pieces": [
+        "Armour_Pauldron_Left",
+        "Armour_Pauldron_Right"
+      ],
+      "excludes": [
+        "outer",
+        "arms"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    }
+  },
+  "bracers": {
+    "none": {},
+    "steel_bracers": {
+      "pieces": [
+        "Armour_Bracer_Left",
+        "Armour_Bracer_Right"
+      ],
+      "excludes": [
+        "outer",
+        "arms"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    }
+  },
+  "gloves": {
+    "none": {},
+    "steel_gauntlets": {
+      "pieces": [
+        "Armour_Gauntlet_Left",
+        "Armour_Gauntlet_Right"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    }
+  },
+  "kneeguards": {
+    "none": {},
+    "steel_cuisses": {
+      "pieces": [
+        "Armour_Cuisse_Left",
+        "Armour_Cuisse_Right"
+      ],
+      "tops": [
+        "shirt"
+      ],
+      "excludes": [
+        "outer",
+        "pouch"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    }
+  },
+  "shins": {
+    "none": {},
+    "steel_greaves": {
+      "pieces": [
+        "Armour_Greave_Left",
+        "Armour_Greave_Right"
+      ],
+      "footwear": [
+        "shoes",
+        "steel_sabatons"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    }
+  },
   "footwear": {
+    "steel_sabatons": {
+      "pickOnly": true,
+      "pieces": [
+        "Armour_Sabaton_Left",
+        "Armour_Sabaton_Right"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
     "boots": [
       "Boot_Shaft_Left",
       "Boot_Shaft_Right",
