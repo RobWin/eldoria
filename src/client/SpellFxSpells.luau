@@ -34,6 +34,7 @@ local Catalog = require(Eldoria:WaitForChild("SpellCatalog"))
 local Layout = require(Eldoria:WaitForChild("SpellLayout"))
 local Core = require(script.Parent:WaitForChild("SpellFxCore"))
 local Ember = require(script.Parent:WaitForChild("SpellFxEmber"))
+local Bolts = require(script.Parent:WaitForChild("SpellFxBolts"))
 local Kit = require(script.Parent:WaitForChild("SpellFxKit"))
 
 export type Handle = {
@@ -70,70 +71,15 @@ local ICE: Rgb = { r = 0.6, g = 0.8, b = 0.95 }
 local ICE_PALE: Rgb = { r = 0.78, g = 0.9, b = 0.98 }
 local WATER: Rgb = { r = 0.46, g = 0.62, b = 0.78 }
 local WATER_CORE: Rgb = { r = 0.68, g = 0.8, b = 0.92 }
-local SILVER: Rgb = { r = 0.7, g = 0.76, b = 0.88 }
 -- Ground layers sit ONE deliberate lift above the floor: Core.RING_LIFT (0.15). Rings, spikes, vine feet and the pool
 -- discs share it; nothing adds a second lift on top.
 local GROUND_LIFT = Core.RING_LIFT
 local VINE: Rgb = { r = 0.16, g = 0.42, b = 0.16 }
 
-local v3, mix, unit, late, fire = Kit.v3, Kit.mix, Kit.unit, Kit.late, Kit.fire
+local v3, mix, late, fire = Kit.v3, Kit.mix, Kit.late, Kit.fire
 local controlLight, wobble, run, recentFlash = Kit.controlLight, Kit.wobble, Kit.run, Kit.recentFlash
 
--- Big burst at the end of a projectile spell: stretched sparks, burst, smoke, shock disc, restrained flash sphere,
--- flat ring and a dimming light. Built hidden up front, fired by fire(), driven by update(secondsSinceFire).
-type Burst = { fire: () -> (), update: (since: number) -> () }
-
-local function newBurst(b: Build, at: Vector3, sizeScale: number, countScale: number): Burst
-	local entry = b.entry
-	local spec = b.el.impact
-	local part = Core.addPart(entry, "SpellBurst", CFrame.new(at), V3(2.4, 2.4, 2.4))
-	local puffs: { Late } = {}
-	for _, key in ipairs({ "flash", "burst", "puff", "sparks", "shock" }) do
-		table.insert(puffs, late(b, key, spec[key], part, sizeScale, if key == "flash" then 0.45 else nil))
-	end
-	local lightState = controlLight(b, part, spec.light, sizeScale)
-	local ringSpec = spec.ring
-	local ring = Core.addRing(
-		entry,
-		"BurstRing",
-		at + Core.RING_LIFT,
-		ringSpec.radius0 * sizeScale,
-		ringSpec.width * 0.8,
-		ringSpec
-	)
-	Core.setRingTransparency(ring, 1)
-	local flashSpec = spec.flashSphere
-	local flash: Part? = if b.calm then nil else Core.addOrb(entry, "BurstFlash", at, flashSpec.color)
-	return {
-		fire = function()
-			for _, puff in ipairs(puffs) do
-				fire(b, puff, countScale)
-			end
-		end,
-		update = function(since: number)
-			local ball = flash
-			if ball ~= nil then
-				local u = math.clamp(since / flashSpec.life, 0, 1)
-				Core.placeOrb(
-					entry,
-					ball,
-					at,
-					Core.lerp(flashSpec.size0, flashSpec.size1, u) * sizeScale * 0.8,
-					if u >= 1 then 1 else Core.lerp(0.7, 1, u * u)
-				)
-			end
-			local u = math.clamp(since / ringSpec.life, 0, 1)
-			Core.setRingRadius(
-				ring,
-				Core.lerp(ringSpec.radius0, ringSpec.radius1, 1 - (1 - u) * (1 - u)) * sizeScale
-			)
-			Core.setRingTransparency(ring, Core.lerp(0.15, 1, u * u))
-			lightState.base = spec.light.brightness * 0.8 * Logic.fadeFactor(since, spec.lightFade)
-		end,
-	}
-end
-
--- Projectile spells (ember_lance, moon_crescent) ---------------------------------------------------------------------
+-- Projectile spells (ember_lance: SpellFxEmber, moon_crescent: SpellFxBolts) -------------------------------------------
 
 type Flight = {
 	start: Vector3,
@@ -143,98 +89,11 @@ type Flight = {
 	flight: number,
 	groundY: number?, -- ember_lance only: the ground height of the caller's context (scorch, rune rings, debris floor)
 }
-type Shape = {
-	place: (cf: CFrame, grow: number, now: number, age: number) -> (),
-	hide: () -> (),
-}
-
--- Shared body of the two projectile spells: wind-up at the (followed) start, flight, then the burst at the goal.
-local function projectileRig(
-	b: Build,
-	d: Flight,
-	makeShape: (b: Build, body: Part) -> Shape,
-	burstSize: number,
-	burstCount: number,
-	trailWidth: number
-)
-	local entry, el = b.entry, b.el
-	local projectile = el.projectile
-	local body = Core.addPart(entry, "SpellBody", CFrame.new(d.start), V3(0.8, 0.8, 0.8))
-	local shape = makeShape(b, body)
-	Core.addEmitter(entry, "Glow", projectile.glow, body, b.rate * 0.6, b.burst, 0.8)
-	Core.addEmitter(entry, "Sparks", projectile.sparks, body, b.rate * 0.7, b.burst, 1)
-	local trails: { Trail } = {}
-	for _, key in ipairs({ "trailOuter", "trailInner" }) do
-		local trailSpec: any = table.clone(projectile[key])
-		trailSpec.width *= trailWidth
-		table.insert(trails, Core.newTrail(body, key, trailSpec, 0, b.trail, entry))
-	end
-	local bodyLight = controlLight(b, body, projectile.light, 1)
-	local gatherPart = Core.addPart(entry, "Gather", CFrame.new(d.start), V3(3.2, 3.2, 3.2))
-	local gathers = {
-		Core.addEmitter(entry, "GatherMotes", el.charge.motes, gatherPart, b.rate, 0, 1),
-		Core.addEmitter(entry, "GatherWisps", el.charge.wisps, gatherPart, b.rate * 0.6, 0, 1),
-	}
-	local burst = newBurst(b, d.goal, burstSize, burstCount)
-	local from = d.start
-	local facing = unit(d.goal - d.start, V3(0, 0, -1))
-	local arrivedAt: number? = nil
-	local gathering = true
-	run(b, function(now, age, phase, u)
-		if phase == "windup" then
-			local tip = if d.current ~= nil then d.current() else nil
-			if tip ~= nil then
-				from = tip
-			end
-			facing = unit(d.goal - from, facing)
-			entry.position = from
-			gatherPart.CFrame = CFrame.new(from)
-			local cf = CFrame.lookAt(from, from + facing)
-			body.CFrame = cf
-			shape.place(cf, Layout.easeOut(u), now, age)
-			bodyLight.base = projectile.light.brightness * 0.7 * Layout.easeOut(u)
-		elseif phase == "flight" then
-			if gathering then
-				gathering = false
-				for _, emitter in ipairs(gathers) do
-					emitter.Rate = 0
-				end
-			end
-			local elapsed = age - d.windup
-			local at = v3(Logic.flightPosition(Core.toVec(from), Core.toVec(d.goal), elapsed, d.flight))
-			entry.position = at
-			local cf = CFrame.lookAt(at, at + facing)
-			body.CFrame = cf
-			shape.place(cf, 1, now, age)
-			bodyLight.base = projectile.light.brightness
-		else
-			local first = arrivedAt == nil
-			if first then
-				arrivedAt = now
-				shape.hide()
-				for _, trail in ipairs(trails) do
-					trail.Enabled = false
-				end
-				bodyLight.base = 0
-				entry.position = d.goal
-				burst.fire()
-			end
-			burst.update(now - (arrivedAt :: number))
-			if first then
-				b.arrive() -- last: the callback may stop() or recast, which destroys this entry's instances
-			end
-		end
-	end)
-end
 
 local function prepareProjectile(
 	ctx: any,
 	spell: any,
-	makeShape: ((b: Build, body: Part) -> Shape)?, -- required unless a rig is given
-	burstSize: number,
-	burstCount: number,
-	trailWidth: number,
-	rig: ((b: Build, d: Flight) -> ())? -- own rig instead of projectileRig (ember_lance)
+	rig: (b: Build, d: Flight) -> () -- the own rig of the spell (SpellFxEmber.rig, SpellFxBolts.moon)
 ): Setup?
 	local start, current = Core.trackSource(ctx.from)
 	local aim = Core.cleanPosition(ctx.to)
@@ -257,7 +116,7 @@ local function prepareProjectile(
 	}
 	-- Optional ground context: a finite height at or below the goal (no raycast here; the caller knows its ground).
 	local ground = ctx.groundY
-	if rig ~= nil and type(ground) == "number" and ground == ground and math.abs(ground) < 1e5 then
+	if type(ground) == "number" and ground == ground and math.abs(ground) < 1e5 then
 		if ground <= d.goal.Y + 2 then
 			d.groundY = ground
 		end
@@ -267,71 +126,17 @@ local function prepareProjectile(
 		lost = nil, -- a bolt in flight does not depend on the tool (the wind-up just stops following it)
 		flight = flight,
 		build = function(b: Build)
-			if rig ~= nil then
-				rig(b, d)
-			elseif makeShape ~= nil then
-				projectileRig(b, d, makeShape, burstSize, burstCount, trailWidth)
-			end
-		end,
-	}
-end
-
--- moon_crescent: a silver crescent of blocks lying in the plane that contains the flight axis, convex edge leading, no
--- spin (the catalogue `spin` is unused).
-local function crescentShape(b: Build, _body: Part): Shape
-	local entry, pal = b.entry, b.pal
-	local p = b.spell.params
-	local blocks = Layout.crescentBlocks(p.radius, p.arcDegrees, p.blocks, 0.5)
-	local parts: { Part } = {}
-	for i = 1, #blocks do
-		table.insert(
-			parts,
-			Core.addSolid(
-				entry,
-				"Crescent" .. i,
-				BLOCK,
-				NEON,
-				if i % 2 == 0 then mix(pal.core, SILVER, 0.5) else mix(pal.glow, SILVER, 0.5),
-				CFrame.new(),
-				V3(0.2, 0.2, 0.2)
-			)
-		)
-	end
-	local halo = Core.addSolid(entry, "CrescentHalo", BALL, NEON, pal.glow, CFrame.new(), V3(0.2, 0.2, 0.2))
-	return {
-		place = function(cf: CFrame, grow: number, _now: number, _age: number)
-			local g = math.max(0.1, grow)
-			-- local +Y of the layout (the convex centre of the arc) points along the flight (-Z of cf)
-			local turned = cf * CFrame.Angles(-PI / 2, 0, 0)
-			for i, block in ipairs(blocks) do
-				Core.placeSolid(
-					entry,
-					parts[i],
-					turned
-						* CFrame.new(block.x * g, block.y * g - p.radius * 0.4 * g, 0)
-						* CFrame.Angles(0, 0, -block.angle),
-					V3(block.length * g, block.width * g, 0.28),
-					0.45
-				)
-			end
-			Core.placeOrb(entry, halo, cf.Position, 1.4 * g, 0.95)
-		end,
-		hide = function()
-			halo.Transparency = 1
-			for _, part in ipairs(parts) do
-				part.Transparency = 1
-			end
+			rig(b, d)
 		end,
 	}
 end
 
 local function prepareEmber(ctx: any, spell: any): Setup?
-	-- Its own rig (SpellFxEmber): no shape and no shared burst; the numbers are unused with a rig.
-	return prepareProjectile(ctx, spell, nil, 1.8, 1.8, 1.8, Ember.rig)
+	return prepareProjectile(ctx, spell, Ember.rig)
 end
 
 local function prepareCrescent(ctx: any, spell: any): Setup?
-	return prepareProjectile(ctx, spell, crescentShape, 0.7, 0.6, 1.8, nil)
+	return prepareProjectile(ctx, spell, Bolts.moon)
 end
 
 -- storm_thread --------------------------------------------------------------------------------------------------------
@@ -361,82 +166,10 @@ local function prepareStorm(ctx: any, spell: any): Setup?
 		position = anchor.position,
 		lost = anchor.lost,
 		build = function(b: Build)
-			local entry, pal = b.entry, b.pal
-			local legs, segs = #path - 1, p.segmentsPerLeg
-			local count = legs * segs
-			local host = Core.addPart(entry, "StormAnchor", CFrame.new(anchor.position), V3(0.5, 0.5, 0.5))
-			local outer, inner = {}, {}
-			for i = 1, count do
-				outer[i] = Core.addBeamLine(entry, "Outer" .. i, host, p.width, pal.glow, pal.accent, 0.3)
-				inner[i] =
-					Core.addBeamLine(entry, "Inner" .. i, host, p.width * 0.36, pal.core, pal.core, 0.05)
-			end
-			local nodes: { Part } = {}
-			local sparks: { Late } = {}
-			for i = 1, #path do
-				local node = Core.addSolid(
-					entry,
-					"Node" .. i,
-					BALL,
-					NEON,
-					pal.core,
-					CFrame.new(v3(path[i])),
-					V3(0.2, 0.2, 0.2)
-				)
-				table.insert(nodes, node)
-				table.insert(sparks, late(b, "Sparks", b.el.impact.sparks, node, 0.5, nil))
-			end
-			local light = controlLight(b, host, b.el.projectile.light, 1.1)
-			local interval = p.interval * (if b.calm then 2.5 else 1)
-			local jag: { Layout.Vec } = {}
-			local lastJitter = -1e9
-			local struck = false
-			run(b, function(now, _age, phase, u)
-				if anchor.current ~= nil then
-					local tip = anchor.current()
-					if tip ~= nil then
-						path[1] = Core.toVec(tip)
-						entry.position = tip
-					end
-				end
-				local jittered = now - lastJitter >= interval
-				if jittered then
-					lastJitter = now
-					jag = Layout.jaggedPath(path, segs, p.amplitude, b.rng)
-					for i = 1, count do
-						local a, c = v3(jag[i]), v3(jag[i + 1])
-						outer[i].from.WorldPosition = a
-						outer[i].to.WorldPosition = c
-						inner[i].from.WorldPosition = a
-						inner[i].to.WorldPosition = c
-					end
-				end
-				local shown = if phase == "strike" then Layout.easeOut(u) else 1
-				local fade = if phase == "fade" then 1 - Layout.smooth(u) else 1
-				local reach = math.ceil(count * shown)
-				for i = 1, count do
-					local width = if i <= reach then p.width * Layout.taper(i, count) * fade else 0
-					outer[i].beam.Width0, outer[i].beam.Width1 = width, width
-					inner[i].beam.Width0, inner[i].beam.Width1 = width * 0.36, width * 0.36
-				end
-				for i, node in ipairs(nodes) do
-					local reached = (i - 1) / math.max(1, #nodes - 1) <= shown
-					Core.placeOrb(
-						entry,
-						node,
-						v3(jag[(i - 1) * segs + 1] or path[i]),
-						if reached then p.nodeSize * fade else 0.05,
-						if reached then 0.35 else 1
-					)
-				end
-				if phase ~= "strike" and not struck then
-					struck = true
-					for _, puff in ipairs(sparks) do
-						fire(b, puff, 0.35)
-					end
-				end
-				light.base = 1.5 * shown * fade
-			end)
+			Bolts.storm(
+				b,
+				{ path = path, current = anchor.current, segs = p.segmentsPerLeg, position = anchor.position }
+			)
 		end,
 	}
 end
@@ -1573,13 +1306,19 @@ function SpellFxSpells.playSpell(id: any, context: any?): Handle
 		end
 	end
 	-- Ends the flexible hold early so the outro (break, fade, retreat) plays now. Not for projectiles.
-	if not arrivesOnTime and spell.phases[2].seconds == nil then
+	local holdIndex = 0
+	for index, item in ipairs(spell.phases) do
+		if item.seconds == nil then
+			holdIndex = index
+		end
+	end
+	if not arrivesOnTime and holdIndex > 0 then
 		result.finish = function()
 			if entry.removed or entry.state ~= "active" then
 				return
 			end
-			local hold = spans[2].name
-			local elapsed = math.max(os.clock() - entry.startedAt, spans[2].start)
+			local hold = spans[holdIndex].name
+			local elapsed = math.max(os.clock() - entry.startedAt, spans[holdIndex].start)
 			build.spans = Layout.shorten(build.spans, hold, elapsed)
 			entry.expiresAt = math.min(entry.expiresAt, entry.startedAt + Layout.totalTime(build.spans) + 0.3)
 		end

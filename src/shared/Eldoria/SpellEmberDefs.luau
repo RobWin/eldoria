@@ -674,6 +674,76 @@ function EmberDefs.particleBudget(spec: any): number
 	return sum
 end
 
+-- The shared emitter data helpers (SpellBoltDefs builds its specs with them instead of copying them).
+EmberDefs.helpers = {
+	e = e,
+	seq = seq,
+	cseq = cseq,
+	range = range,
+	vec = vec,
+	finite = finite,
+	sequenceProblem = sequenceProblem,
+}
+
+-- Appends the problems of one emitter item { name, phase, host, spec } (phases and hosts = the allowed names). Shared by
+-- the ember and the bolt specs: same texture keys (EmberDefs.textures), same numeric bounds.
+function EmberDefs.emitterProblems(
+	item: any,
+	phases: { string },
+	hosts: { string },
+	limits: any,
+	problems: { string }
+)
+	local where = "emitters." .. tostring(item.name)
+	local s = item.spec
+	if not table.find(phases, item.phase) then
+		table.insert(problems, where .. ": unknown phase")
+	end
+	if not table.find(hosts, item.host) then
+		table.insert(problems, where .. ": unknown host")
+	end
+	if type(s.texture) ~= "string" or EmberDefs.textures[s.texture] == nil then
+		table.insert(problems, where .. ": unknown texture key")
+	end
+	for _, field in ipairs({ "rate", "size0", "size1", "spread", "lightEmission", "lightInfluence" }) do
+		if not finite(s[field]) or s[field] < 0 then
+			table.insert(problems, where .. "." .. field .. " must be a finite number >= 0")
+		end
+	end
+	if not finite(s.lifetime and s.lifetime.max) or s.lifetime.max > limits.maxParticleLife then
+		table.insert(problems, where .. ": lifetime above the particle cap")
+	elseif s.lifetime.min > s.lifetime.max or s.lifetime.min <= 0 then
+		table.insert(problems, where .. ": lifetime range")
+	end
+	if (s.rate or 0) == 0 and (s.burst or 0) == 0 then
+		table.insert(problems, where .. " emits nothing")
+	end
+	if s.burst ~= nil and (not finite(s.burst) or s.burst < 0 or s.burst > 100) then
+		table.insert(problems, where .. ".burst must be in 0..100")
+	end
+	if s.drag ~= nil and (not finite(s.drag) or s.drag < 0 or s.drag > 20) then
+		table.insert(problems, where .. ".drag must be in 0..20")
+	end
+	if s.zOffset ~= nil and (not finite(s.zOffset) or math.abs(s.zOffset) > 10) then
+		table.insert(problems, where .. ".zOffset must be in -10..10")
+	end
+	if s.direction ~= nil and s.direction ~= "Back" and s.direction ~= "Top" then
+		table.insert(problems, where .. ".direction must be Back or Top")
+	end
+	if s.squash ~= nil and (not finite(s.squash) or s.squash < -4 or s.squash > 4) then
+		table.insert(problems, where .. ".squash must be in -4..4")
+	end
+	if s.sizeKeys ~= nil and sequenceProblem(s.sizeKeys, "value") then
+		table.insert(problems, where .. ".sizeKeys is invalid")
+	end
+	if s.transparencyKeys ~= nil and sequenceProblem(s.transparencyKeys, "value") then
+		table.insert(problems, where .. ".transparencyKeys is invalid")
+	end
+	if s.colorKeys ~= nil and sequenceProblem(s.colorKeys, "color") then
+		table.insert(problems, where .. ".colorKeys is invalid")
+	end
+end
+
 -- The latest time (seconds after the impact) any timeline item ends.
 function EmberDefs.timelineEnd(): number
 	local latest = 0
@@ -712,54 +782,7 @@ function EmberDefs.validate(spec: any): { string }
 		table.insert(problems, "more lights than the cap")
 	end
 	for _, item in ipairs(spec.emitters) do
-		local where = "emitters." .. tostring(item.name)
-		local s = item.spec
-		if not table.find(EmberDefs.PHASES, item.phase) then
-			table.insert(problems, where .. ": unknown phase")
-		end
-		if not table.find(EmberDefs.HOSTS, item.host) then
-			table.insert(problems, where .. ": unknown host")
-		end
-		if type(s.texture) ~= "string" or EmberDefs.textures[s.texture] == nil then
-			table.insert(problems, where .. ": unknown texture key")
-		end
-		for _, field in ipairs({ "rate", "size0", "size1", "spread", "lightEmission", "lightInfluence" }) do
-			if not finite(s[field]) or s[field] < 0 then
-				table.insert(problems, where .. "." .. field .. " must be a finite number >= 0")
-			end
-		end
-		if not finite(s.lifetime and s.lifetime.max) or s.lifetime.max > limits.maxParticleLife then
-			table.insert(problems, where .. ": lifetime above the particle cap")
-		elseif s.lifetime.min > s.lifetime.max or s.lifetime.min <= 0 then
-			table.insert(problems, where .. ": lifetime range")
-		end
-		if (s.rate or 0) == 0 and (s.burst or 0) == 0 then
-			table.insert(problems, where .. " emits nothing")
-		end
-		if s.burst ~= nil and (not finite(s.burst) or s.burst < 0 or s.burst > 100) then
-			table.insert(problems, where .. ".burst must be in 0..100")
-		end
-		if s.drag ~= nil and (not finite(s.drag) or s.drag < 0 or s.drag > 20) then
-			table.insert(problems, where .. ".drag must be in 0..20")
-		end
-		if s.zOffset ~= nil and (not finite(s.zOffset) or math.abs(s.zOffset) > 10) then
-			table.insert(problems, where .. ".zOffset must be in -10..10")
-		end
-		if s.direction ~= nil and s.direction ~= "Back" and s.direction ~= "Top" then
-			table.insert(problems, where .. ".direction must be Back or Top")
-		end
-		if s.squash ~= nil and (not finite(s.squash) or s.squash < -4 or s.squash > 4) then
-			table.insert(problems, where .. ".squash must be in -4..4")
-		end
-		if s.sizeKeys ~= nil and sequenceProblem(s.sizeKeys, "value") then
-			table.insert(problems, where .. ".sizeKeys is invalid")
-		end
-		if s.transparencyKeys ~= nil and sequenceProblem(s.transparencyKeys, "value") then
-			table.insert(problems, where .. ".transparencyKeys is invalid")
-		end
-		if s.colorKeys ~= nil and sequenceProblem(s.colorKeys, "color") then
-			table.insert(problems, where .. ".colorKeys is invalid")
-		end
+		EmberDefs.emitterProblems(item, EmberDefs.PHASES, EmberDefs.HOSTS, limits, problems)
 	end
 	if EmberDefs.particleBudget(spec) > limits.maxParticles then
 		table.insert(problems, "particle budget above the cap")

@@ -95,14 +95,15 @@ SpellCatalog.spells = {
 		"projectile",
 		8 -- three lances fill the budget (24)
 	),
-	-- Jagged storm beam hopping across the given points, re-jittered several times a second.
+	-- Storm beam: 0.3 s charge at the caster's tip, then jagged bolts hopping across the given points, re-jittered several
+	-- times a second, with forks, crackle and a flash at every hop.
 	storm_thread = spell(
 		"storm_thread",
 		"mage",
 		"attack",
 		"storm",
-		2,
-		{ phase("strike", 0.12), phase("hold"), phase("fade", 0.35) },
+		2.3,
+		{ phase("charge", 0.3), phase("strike", 0.12), phase("hold"), phase("fade", 0.35) },
 		{ segmentsPerLeg = 4, amplitude = 0.9, interval = 0.07, width = 0.6, nodeSize = 0.5, reach = 120 },
 		"beam",
 		4

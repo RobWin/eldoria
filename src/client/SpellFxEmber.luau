@@ -1,7 +1,7 @@
 --!strict
 -- The ember_lance rig (client presentation only, VISUAL ONLY): cast, release, flight and impact of the fire lance.
 -- Data is in SpellEmberDefs, the one registry/folder/Heartbeat in SpellFxCore, the shared shake and colour pulse in
--- ScreenFx. moon_crescent keeps SpellFxSpells.projectileRig. This module owns no connection and no folder; every
+-- ScreenFx. moon_crescent and storm_thread use SpellFxBolts; the shared emitter, rate, screen helpers live in SpellFxKit. This module owns no connection and no folder; every
 -- instance it creates is registered in the entry, so every cleanup path destroys it. Nothing runs on require.
 --
 --   cast     (windup)  : a core ball grows with overshoot, motes are sucked in, two counter-rotating rune rings turn
@@ -20,6 +20,7 @@ local Layout = require(Eldoria:WaitForChild("SpellLayout"))
 local EmberDefs = require(Eldoria:WaitForChild("SpellEmberDefs"))
 local Core = require(script.Parent:WaitForChild("SpellFxCore"))
 local ScreenFx = require(script.Parent:WaitForChild("ScreenFx"))
+local Kit = require(script.Parent:WaitForChild("SpellFxKit"))
 
 local V3 = Vector3.new
 local NEON = Enum.Material.Neon
@@ -28,8 +29,6 @@ local BLOCK = Enum.PartType.Block
 local CYLINDER = Enum.PartType.Cylinder
 local PI = math.pi
 
-type RateEmitter = { emitter: ParticleEmitter, base: number }
-type LateEmitter = { name: string, emitter: ParticleEmitter, count: number, rate: number }
 type Ribbon = { a: Attachment, c: Attachment }
 type Piece =
 	{ part: Part, pos: Vector3, vel: Vector3, axis: Vector3, spin: number, life: number, size: number }
@@ -43,9 +42,7 @@ local function unit(v: Vector3, fallback: Vector3): Vector3
 	return fallback
 end
 
-local function color3(c: { r: number, g: number, b: number }): Color3
-	return Color3.new(c.r, c.g, c.b)
-end
+local color3 = Kit.color3
 
 -- d = { start, current?, goal, windup, flight, groundY? }; b = the Build of SpellFxSpells (entry, spell, pal, el, rate,
 -- burst, pulse, trail, motion, calm, spans, rng, arrive).
@@ -69,47 +66,16 @@ function SpellFxEmber.rig(b: any, d: any)
 	local gatherPart = Core.addPart(entry, "Gather", CFrame.new(d.start), V3(5.5, 5.5, 5.5))
 	local anchor = Core.addPart(entry, "EmberImpact", CFrame.new(goal), V3(2.5, 2.5, 2.5))
 	local hosts: { [string]: Part } = { body = body, gather = gatherPart, impact = anchor }
-	local cast: { RateEmitter } = {}
-	local flameOn: { RateEmitter } = {}
-	local released: { LateEmitter } = {}
-	local impacts: { LateEmitter } = {}
-	for _, item in ipairs(spec.emitters) do
-		local copy: any = table.clone(item.spec)
-		if item.phase == "cast" or item.phase == "flight" then
-			local emitter =
-				Core.addEmitter(entry, item.name, copy, hosts[item.host], b.rate, 0, 1, EmberDefs.textures)
-			emitter.Rate = 0
-			local list = if item.phase == "cast" then cast else flameOn
-			table.insert(list, { emitter = emitter, base = copy.rate * b.rate })
-		else
-			local count, rate = copy.burst or 0, copy.rate or 0
-			copy.burst = nil
-			copy.rate = 0
-			local emitter =
-				Core.addEmitter(entry, item.name, copy, hosts[item.host], 1, 1, 1, EmberDefs.textures)
-			local list = if item.phase == "release" then released else impacts
-			table.insert(list, { name = item.name, emitter = emitter, count = count, rate = rate * b.rate })
-		end
+	local groups = Kit.buildEmitters(b, spec.emitters, hosts, EmberDefs.textures, { "cast", "flight" })
+	local cast: { Kit.RateEmitter } = groups.rate.cast or {}
+	local flameOn: { Kit.RateEmitter } = groups.rate.flight or {}
+	local released: { Kit.LateEmitter } = groups.late.release or {}
+	local impacts: { Kit.LateEmitter } = groups.late.impact or {}
+	local FLASHES = { "HotFlash", "FlashSprites", "RecoilFlash" }
+	local function emitAll(list: { Kit.LateEmitter })
+		Kit.emitLate(b, list, 1, FLASHES)
 	end
-	local function emitAll(list: { LateEmitter })
-		for _, late in ipairs(list) do
-			local skip = calm
-				and (late.name == "HotFlash" or late.name == "FlashSprites" or late.name == "RecoilFlash")
-			if not skip then
-				if late.count > 0 then
-					late.emitter:Emit(math.max(1, math.floor(late.count * b.burst + 0.5)))
-				end
-				if late.rate > 0 then
-					late.emitter.Rate = late.rate
-				end
-			end
-		end
-	end
-	local function setRate(list: { RateEmitter }, factor: number)
-		for _, item in ipairs(list) do
-			item.emitter.Rate = item.base * factor
-		end
-	end
+	local setRate = Kit.setRate
 
 	-- Lights (cap 2): one moves with the lance, one sits at the impact ---------------------------------------------------
 	local _, bodyState = Core.addLight(entry, "SpellLight", spec.lights.body, body, b.pulse, 1, nil)
@@ -301,8 +267,8 @@ function SpellFxEmber.rig(b: any, d: any)
 		end
 	end
 
-	local linger: LateEmitter? = nil
-	local column: LateEmitter? = nil
+	local linger: Kit.LateEmitter? = nil
+	local column: Kit.LateEmitter? = nil
 	for _, late in ipairs(impacts) do
 		if late.name == "FireLinger" then
 			linger = late
@@ -378,10 +344,10 @@ function SpellFxEmber.rig(b: any, d: any)
 			end
 		end
 		if linger ~= nil and since >= tl.lingerFire then
-			(linger :: LateEmitter).emitter.Rate = 0
+			(linger :: Kit.LateEmitter).emitter.Rate = 0
 		end
 		if column ~= nil and since >= tl.smokeColumn then
-			(column :: LateEmitter).emitter.Rate = 0
+			(column :: Kit.LateEmitter).emitter.Rate = 0
 		end
 		impactState.base = spec.lights.impact.brightness * Logic.fadeFactor(since, tl.light)
 	end
@@ -448,17 +414,7 @@ function SpellFxEmber.rig(b: any, d: any)
 				entry.position = goal
 				launchDebris()
 				emitAll(impacts)
-				if not calm then
-					local s, c = EmberDefs.shake.impact, EmberDefs.colour
-					ScreenFx.shake(key, s.peak, s.duration, goal, s.near, s.far)
-					local look: ScreenFx.Look = {
-						tint = color3(c.tint),
-						brightness = c.brightness,
-						contrast = c.contrast,
-						saturation = c.saturation,
-					}
-					ScreenFx.pulse(key, look, c.peak, c.attack, c.duration, goal, c.near, c.far)
-				end
+				Kit.screenImpact(b, key, EmberDefs.shake.impact, EmberDefs.colour, goal)
 			end
 			updateImpact(now - (arrivedAt :: number), frame)
 			if first then

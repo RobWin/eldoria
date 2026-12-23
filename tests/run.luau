@@ -1725,6 +1725,7 @@ end
 -- The ember_lance visual: pure data and screen-effect rules, source guards and the REAL ScreenFx/SpellFxEmber in the fake world.
 local emberSubject = {
 	ember = loadPure("src/shared/Eldoria/SpellEmberDefs.luau", "SpellEmberDefs"),
+	bolts = loadPure("src/shared/Eldoria/SpellBoltDefs.luau", "SpellBoltDefs"),
 	screen = loadPure("src/shared/Eldoria/ScreenFxLogic.luau", "ScreenFxLogic"),
 	hitFeedback = hitFeedback,
 	catalog = spellSetSubject.catalog,
@@ -1733,6 +1734,9 @@ local emberSubject = {
 	read = fs.readFile,
 }
 for _, case in ipairs(require("./shared/SpellEmberCases")) do
+	table.insert(suites, { case = case, subject = emberSubject })
+end
+for _, case in ipairs(require("./shared/SpellBoltCases")) do
 	table.insert(suites, { case = case, subject = emberSubject })
 end
 

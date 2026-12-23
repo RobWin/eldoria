@@ -315,10 +315,10 @@ add(
 		local spells = strip(s.read("src/client/SpellFxSpells.luau"))
 		expect(string.find(spells, "Ember.rig", 1, true) ~= nil, "ember_lance has its own rig")
 		expect(
-			string.find(spells, "projectileRig(b, d, makeShape, burstSize, burstCount, trailWidth)", 1, true)
-				~= nil,
-			"moon keeps the shared rig"
+			string.find(spells, "prepareProjectile(ctx, spell, Bolts.moon)", 1, true) ~= nil,
+			"moon_crescent has its own rig (SpellFxBolts), the old shared rig is gone"
 		)
+		expect(string.find(spells, "projectileRig", 1, true) == nil, "no shared projectile rig is left")
 	end
 )
 
@@ -708,22 +708,27 @@ add(
 	end
 )
 
-add("world: moon_crescent and the other spells keep their own look", function(s)
-	local w = s.makeWorld()
-	local V = w.Vector3
-	w.Spells.playSpell("moon_crescent", { from = V.new(0, 5, -30), to = V.new(30, 5, -60) })
-	w.run(0.2)
-	expect(
-		findPart(w, "SpellBurst") ~= nil and findPart(w, "Crescent1") ~= nil,
-		"crescent keeps the shared rig"
-	)
-	expect(
-		findPart(w, "EmberImpact") == nil and (w.created.EmberImpact or 0) == 0,
-		"and none of the ember parts"
-	)
-	w.run(8)
-	expectClean(w, "crescent")
-end)
+add(
+	"world: moon_crescent keeps its silver crescent look, now with its own rig and none of the ember parts",
+	function(s)
+		local w = s.makeWorld()
+		local V = w.Vector3
+		w.Spells.playSpell("moon_crescent", { from = V.new(0, 5, -30), to = V.new(30, 5, -60) })
+		w.run(0.2)
+		expect(
+			findPart(w, "MoonImpact") ~= nil and findPart(w, "Crescent1") ~= nil,
+			"crescent keeps its crescent blocks and has its own impact host"
+		)
+		expect(
+			findPart(w, "EmberImpact") == nil
+				and (w.created.EmberImpact or 0) == 0
+				and findPart(w, "SpellBurst") == nil,
+			"and none of the ember parts or the old shared burst"
+		)
+		w.run(8)
+		expectClean(w, "crescent")
+	end
+)
 
 -- Screen effect slots and the lance without a recoil shake --------------------------------------------------------------
 

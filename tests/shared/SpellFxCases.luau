@@ -661,6 +661,8 @@ add("source: nothing is created or started when a spell module is required", fun
 		{ "src/client/SpellFx.luau", "SpellFx" },
 		{ "src/client/SpellFxSpells.luau", "SpellFxSpells" },
 		{ "src/client/SpellFxKit.luau", "Kit" },
+		{ "src/client/SpellFxBolts.luau", "SpellFxBolts" },
+		{ "src/client/SpellFxEmber.luau", "SpellFxEmber" },
 	}) do
 		local path, name = entry[1], entry[2]
 		local code = strip(s.read(path))
