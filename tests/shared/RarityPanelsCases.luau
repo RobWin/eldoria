@@ -196,6 +196,9 @@ local function newWorld(s: any, pause: boolean?): any
 			end
 			return w.records[itemId] or {}
 		end,
+		getStack = function(): (any, boolean)
+			return nil, false -- a server without stacks: the rule per itemId
+		end,
 		onChanged = function(fn: any): any
 			table.insert(w.listeners, fn)
 			return function()
