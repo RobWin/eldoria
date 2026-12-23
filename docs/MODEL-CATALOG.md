@@ -26,17 +26,17 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 | prop | 0 | 24 | 2 | 0 | 26 |
 | weapon | 47 | 58 | 9 | 0 | 114 |
 | ammunition | 0 | 4 | 0 | 0 | 4 |
-| accessory | 0 | 3 | 0 | 0 | 3 |
+| accessory | 0 | 6 | 0 | 0 | 6 |
 | character-kit | 0 | 1 | 4 | 0 | 5 |
 | character-body | 0 | 1 | 1 | 0 | 2 |
 | creature | 0 | 2 | 0 | 0 | 2 |
-| **all** | 47 | 155 | 115 | 74 | 391 |
+| **all** | 47 | 158 | 115 | 74 | 394 |
 
 ## Gaps
 
 - **missing summary** (0): none
-- **missing placement or usage** (251): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
-- **missing Model/Mesh id (planned included)** (202): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing placement or usage** (254): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing Model/Mesh id (planned included)** (205): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
 - **categories without a planned list** (10): vegetation, rock, terrain, structure, prop, ammunition, accessory, character-kit, character-body, creature
 
 ## vegetation
@@ -441,6 +441,9 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 
 ## accessory
 
+- `eldoria-accessory-quiver-elf-empty-v1` | 2.1x2.1x1.7 | built | elf | accessory,elf,empty,quiver | Elf quiver, empty v1
+- `eldoria-accessory-quiver-elf-few-v1` | 2.2x2.1x2 | built | elf | accessory,elf,few,quiver | Elf quiver, few v1
+- `eldoria-accessory-quiver-elf-full-v1` | 2.1x2.1x2.1 | built | elf | accessory,elf,full,quiver | Elf quiver, full v1
 - `eldoria-accessory-quiver-human-empty-v1` | 2x2x1.7 | built | human | accessory,empty,human,quiver | Human quiver, empty v1
 - `eldoria-accessory-quiver-human-few-v1` | 2.1x2x2.1 | built | human | accessory,few,human,quiver | Human quiver, few v1
 - `eldoria-accessory-quiver-human-full-v1` | 2.1x2x2.1 | built | human | accessory,full,human,quiver | Human quiver, full v1
