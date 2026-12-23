@@ -1181,6 +1181,40 @@ def build_volcano_cone():
                         "LOD1/LOD2 are coarser samples of the same function per module (no merged far proxy)."}
 
 
+def make_pyre():
+    def make(a, lod):
+        char, ember, iron, bone, stone = AM("char wood"), AM("ember orange"), AM("iron"), AM("bone"), AM("basalt")
+        # four cross-hatched layers of square logs, each layer resting on the one below
+        for layer, (length, off) in enumerate(((3.0, 0.85), (2.7, 0.75), (2.4, 0.65), (2.0, 0.5))):
+            z = 0.15 + 0.3 * layer
+            for k, side in enumerate((-1, 1)):
+                size = (length, 0.3, 0.3) if layer % 2 == 0 else (0.3, length, 0.3)
+                loc = (0.0, side * off, z) if layer % 2 == 0 else (side * off, 0.0, z)
+                B(a, f"log {layer}{k}", size, char, loc)
+        B(a, "ember bed", (0.9, 1.1, 0.1), ember, (0.0, 0.0, 0.05))
+        B(a, "post", (0.22, 0.22, 3.2), char, (0.0, 0.0, 1.6))
+        B(a, "post crossbar", (1.1, 0.14, 0.14), iron, (0.0, -0.17, 2.6))
+        if lod < 2:
+            n = 10 if lod == 0 else 7
+            for k in range(n):
+                t = 2 * math.pi * k / n + 0.2
+                C.rock(a, f"ring stone {k}", (0.55, 0.45, 0.4), [stone], loc=(2.05 * math.cos(t), 2.05 * math.sin(t), 0.14),
+                       rot=(0, 0, math.degrees(t)), seed=1500 + k, detail=0, jag=0.25)
+        if lod == 0:
+            skull(a, "pyre", (0.0, 0.0, 3.45), 0.34, bone, AM("basalt dark"))
+
+    def build():
+        b = Build("env-ashlands-pyre", "Ashlands Pyre", max_tris=900, xy_tol=1.0,
+                  props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.2, "eldoria_pivot_note": "ground at the pyre centre; skull faces -Y"})
+        lod_loop(b, make, (1, 2))
+        b.col_box("log stack", (2.4, 2.4, 1.2), (0.0, 0.0, 0.6), "mesh")
+        b.col_box("post", (0.3, 0.3, 2.1), (0.0, 0.0, 2.25), "mesh")
+        return b, {"description": "Ashlands orc pyre: a cross-hatched stack of charred square logs over an ember bed, a tall post with an iron crossbar and a skull, inside a ring of basalt stones; LOD0/1/2 provided. Unlit: the ember bed is baked colour, no flames.",
+                   "max_triangles": 900, "generator": f"{GENERATOR} (make_pyre)", "pivot": "ground at the pyre centre",
+                   "notes": "Two box collision proxies (log stack and post); the stone ring does not collide."}
+    return build
+
+
 BUILDERS = {
     "env-ashlands-war-gate": build_war_gate,
     "env-ashlands-obsidian-spire": build_obsidian_spire,
@@ -1197,6 +1231,7 @@ BUILDERS = {
     "env-ashlands-lava-bank": make_lava_bank(),
     "env-ashlands-volcano-rim": make_volcano_rim(),
     "env-ashlands-volcano-cone": build_volcano_cone,
+    "env-ashlands-pyre": make_pyre(),
 }
 
 
@@ -1281,6 +1316,9 @@ def make_landmark_lods(b, ratios=(0.4, 0.15)):
             la.objects.append(lo)
 
 
+NOT_UPLOADED_NEW = ("env-ashlands-volcano-cone", "env-ashlands-pyre")
+
+
 class _SpecJson:
     """Stand-in for the `json` module inside gv_lib while it writes the spec: patches the Greenvale-specific text
     (provenance, textures, units note) in the dict BEFORE it is serialised, so the spec file is written once, correct."""
@@ -1299,7 +1337,7 @@ class _SpecJson:
             obj["units"] = ("studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). Studio default GLB import reads 1 file unit as "
                             "1 stud: 1 unit = 1 stud confirmed once for default GLB import, see docs/GREENVALE-STUDIO-IMPORT-TEST.md (one test, one asset family); not yet repeated for Ashlands.")
             obj["approval"] = "candidate - blockout quality; upload state in the catalog, Studio import checks (docs/ASHLANDS-STUDIO-IMPORT-TEST.md) not recorded"
-            if obj.get("id") == "env-ashlands-volcano-cone":
+            if obj.get("id") in NOT_UPLOADED_NEW:
                 obj["approval"] = "candidate - blockout quality; not uploaded, not imported, not checked in Roblox Studio"
             obj["glowStatus"] = ("open: ember look is baked as colour in the trim sheet (cells 'lava crust' and 'ember orange'); "
                                  "emissive (SurfaceAppearance EmissiveMask / Neon) is a later step; Roblox docs researched 2026-12-21, findings in docs/ASHLANDS-KIT.md; build after the Studio import test")
@@ -1317,7 +1355,7 @@ class _SpecJson:
                 "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
                 "studioStatus": ("upload state: see assets/catalog/roblox-landscape-asset-ids.md (LOD0 of twelve Ashlands ids uploaded, moderation Approved; lava-bank and volcano-rim not uploaded); no Studio import measurements are recorded in this repository; SurfaceAppearance result and vertex-colour use in Studio unverified here; flat-colour materials import as default grey, so the sheet is required"),
             }
-            if isinstance(obj, dict) and obj.get("id") == "env-ashlands-volcano-cone":
+            if isinstance(obj, dict) and obj.get("id") in NOT_UPLOADED_NEW:
                 obj["textures"]["studioStatus"] = "not uploaded; SurfaceAppearance, seams and collision unverified in Studio"
         return json.dumps(obj, **kw)
 

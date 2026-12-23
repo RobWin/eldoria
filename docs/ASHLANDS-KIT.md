@@ -143,13 +143,19 @@ Findings from the Roblox creator docs and staff DevForum posts. Official pages a
 
 `env-ashlands-volcano-cone`: about 115 x 114 x 60 studs (x, depth, height), ROOT at the corner of an 8 x 8 cell footprint. Nine modules, each under 64 studs: four base quadrants (z 0 to 8.96 m), four rim quadrants (from 8.96 m) and a lava lake disc. All quadrants sample one function of (column, height), so LOD0 seams share vertex positions. LOD0 2352 triangles, LOD1 816, LOD2 564; no merged far proxy. Collision: 216 thin convex hulls (two columns x one height band) plus the lake, so the crater stays open; measured with radial rays on the LOD0 flank, the hulls stand up to about 2.3 studs outside the mesh (95th percentile 0.7); at the crest the hulls fill the notches and stand up to about 3.7 studs above the visible rim. 217 collision parts is a performance cost to check in Studio. Built, `prepare` exit 0, validator ok, `node --test` 5/5; Cycles previews reviewed. Limits: the lava gully is a straight line on the front; ash patches appear where up-facing faces switch to the ash cell; LOD seams between neighbouring modules of different LOD levels can step; walkability, seams and the look in Studio are unchecked; glow is baked colour; not uploaded.
 
+## Pyre and camp pieces from other kits (2026-12-23)
+
+`env-ashlands-pyre`: 15.9 x 16.1 x 12.9 studs, LOD0/1/2 408 / 272 / 132 triangles, two box proxies (log stack, post), unlit (baked ember colour). Built, `prepare` exit 0, validator ok, Cycles views reviewed; not uploaded, unchecked in Studio.
+
+Forge, prison cage, gibbet cage, brazier, altar, raider tent, spiked tower and an iron gate already exist as `env-surprise-orc-*` in the surprise kit (PR #216, open at the time of writing), so they are not rebuilt here.
+
 ## Missing for the orc camp (status 2026-12-21)
 
 Built and uploaded: war gate, hide tent, war drum, banner post, bone-spike fence, obsidian spire and shards, basalt columns, ash boulder, lava-crust rock, dead trees. Lava bank and volcano rim are built but not uploaded yet. Still missing for a believable camp:
 
 - **Palisade end and corner pieces**, a **corner tower** and **gate-span variants** (closed portcullis, broken), and a wall **stair/ramp** (already in the priority-2 row above).
 - **Main tent / longhouse with a walkable interior and loot spots**: the hide tent is a visual cone, not enterable (the extraction design wants enterable buildings, see the project notes); this needs a modular interior kit and a separate collision plan.
-- **Forge / smithy** (anvil, bellows, quench trough), **prisoner cage**, **pyre** (scheduled for a later emissive pass), plus smaller dressing: weapon racks, hide racks, crates and barrels, torches and braziers as standalone props, ground-cover (ash and bone patches).
+- Forge and prisoner cage: covered by the surprise kit (above). Still open: smaller dressing such as hide racks, crates, torches and ground cover, where the surprise kit does not already have them.
 - Curved/corner rim pieces. The **volcano cone** is built (see the section above), not uploaded.
 
 ## Remaining / owner decisions needed
