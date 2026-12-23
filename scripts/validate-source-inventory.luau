@@ -74,6 +74,7 @@ local expected = {
 	"tests/shared/WeaponLootRealmCases.luau",
 	"src/server/EnemyWeapons.luau",
 	"tests/shared/EnemyWeaponsCases.luau",
+	"tests/shared/EnemyArmSwingCases.luau",
 	"src/server/WeaponInstances.luau",
 	"tests/shared/WeaponInstancesCases.luau",
 	"src/shared/Eldoria/WeaponConditionProtocol.luau",

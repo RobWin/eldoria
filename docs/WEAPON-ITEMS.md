@@ -97,7 +97,7 @@ Per-item grip roll: `WeaponGrips.byItem` has one entry, `AxeOrcCleaver = { gripR
 
 ## Enemy weapons (T8)
 
-Humanoid enemies built by `CreatureFactory` hold the visual of a weapon item instead of the built-in part weapon, in every place that spawns them. `src/server/EnemyWeapons.luau` (pure) holds the mapping; `attachEnemyWeapon` in `EldoriaServer` builds and welds the parts.
+Humanoid enemies built by `CreatureFactory` hold the visual of a weapon item instead of the built-in part weapon, in every place that spawns them. `src/server/EnemyWeapons.luau` (pure) holds the mapping; `attachEnemyWeapon` in `EldoriaServer` builds the parts and joins them to the weapon arm.
 
 | Enemy | Weapon item | Hands |
 | --- | --- | --- |
@@ -110,10 +110,11 @@ Humanoid enemies built by `CreatureFactory` hold the visual of a weapon item ins
 | Grave Knight (boss) | HammerUndeadGravemaul | 2, the shield is removed |
 
 - The visual follows the player precedence (approved template, code mesh, prototype) and the same grip data. The weapon items in this table have an uploaded `meshId` (2026-12-23), so the server is meant to use their code mesh (loading these ids is UNVERIFIED); other rows show prototype parts, and after an upload the code mesh is used without a further change. Colour, grip, scale in hand and edge direction of the uploaded meshes are UNVERIFIED in Studio (only the mesh sizes were read there). An enemy that spawns before the mesh preload has finished keeps the prototype until it dies.
-- The parts sit in the folder `HeldWeapon` of the enemy model and are welded to its `Body`, so they follow the body animation and disappear with the model. They are massless and take no part in collision, touch or queries. There is no Tool and no item attribute, so nothing can be picked up.
+- The parts sit in the folder `HeldWeapon` of the enemy model. The Handle is joined to the right arm by the Motor6D `WeaponWrist` (`C0` = the fist, `C1` = the weapon grip), so the weapon follows the body and arm animation, turns about the fist and disappears with the model. A model without the `WeaponArm` joint gets the former weld to `Body`. They are massless and take no part in collision, touch or queries. There is no Tool and no item attribute, so nothing can be picked up.
 - An unknown enemy or boss name, a missing row or a failed build keeps the built-in part weapon. Approved creature templates are not changed.
-- **Look only:** enemy damage, reach, attack timing and animation are unchanged, and no weapon stats apply to enemies. Drops are unchanged too: the dropped weapon is rolled separately and may differ from the held one.
-- **Not verified in Studio:** the grip alignment in the hanging fist, the look during the lunge, the sizes (the prototype sword is 5.1 studs long, the spears 4.8) and clearance to the ground and body.
+- **Arm swing:** the enemy swings the weapon arm in an attack. The model attribute `WeaponSwing` selects the movement (`EnemyWeapons.swingStyle`): `thrust` for spears, `swing` for everything else. The Grave Knight swings the two-handed maul with the right arm only. Angles and timing: `docs/CREATURE-DESIGN.md`, Weapon arm swing.
+- **Look only:** enemy damage, reach and attack timing are unchanged, and no weapon stats apply to enemies. Drops are unchanged too: the dropped weapon is rolled separately and may differ from the held one.
+- **Not verified in Studio:** the grip alignment in the hanging fist, the look of the arm swing and the lunge, the sizes (the prototype sword is 5.1 studs long, the spears 4.8) and clearance of the long weapons to the ground and body during the swing.
 
 ## How to add the asset id after the upload
 
