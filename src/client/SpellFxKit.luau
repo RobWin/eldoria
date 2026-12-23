@@ -109,7 +109,15 @@ end
 -- Emitter groups of the own rigs (ember_lance, storm_thread, moon_crescent) ------------------------------------------
 
 export type RateEmitter = { emitter: ParticleEmitter, base: number }
-export type LateEmitter = { name: string, emitter: ParticleEmitter, count: number, rate: number }
+-- `legacy` (entries of the legacy group): count and rate were reserved in full by Core at build time and are already scaled
+-- to the shared particle account, so emitLate fires them as they are (a burst scaled to 0 stays 0).
+export type LateEmitter = {
+	name: string,
+	emitter: ParticleEmitter,
+	count: number,
+	rate: number,
+	legacy: boolean,
+}
 export type Groups = {
 	rate: { [string]: { RateEmitter } }, -- by phase: continuous emitters, off (Rate 0) until setRate
 	late: { [string]: { LateEmitter } }, -- by phase: bursts (and a late rate) fired by emitLate
@@ -133,11 +141,25 @@ local function buildEmitters(
 		local copy: any = table.clone(item.spec)
 		local host = hosts[item.host]
 		if table.find(ratePhases, item.phase) ~= nil then
-			local emitter = Core.addEmitter(b.entry, item.name, copy, host, b.rate, 0, 1, textures)
+			local emitter, factor = Core.addEmitter(b.entry, item.name, copy, host, b.rate, 0, 1, textures)
 			emitter.Rate = 0
 			local list = groups.rate[item.phase] or {}
 			groups.rate[item.phase] = list
-			table.insert(list, { emitter = emitter, base = copy.rate * b.rate })
+			-- factor < 1: the legacy particle account scaled this emitter down at build time (setRate keeps that scale).
+			table.insert(list, { emitter = emitter, base = copy.rate * b.rate * factor })
+		elseif b.entry.group == "legacy" then
+			-- Legacy: reserve the full rate and the burst now (Core scales both to the shared account), fire them later.
+			local emitter, factor, count =
+				Core.addEmitter(b.entry, item.name, copy, host, b.rate, b.burst, 1, textures, true)
+			local list = groups.late[item.phase] or {}
+			groups.late[item.phase] = list
+			table.insert(list, {
+				name = item.name,
+				emitter = emitter,
+				count = count,
+				rate = (copy.rate or 0) * b.rate * factor,
+				legacy = true,
+			})
 		else
 			local count, rate = copy.burst or 0, copy.rate or 0
 			copy.burst = nil
@@ -145,7 +167,13 @@ local function buildEmitters(
 			local emitter = Core.addEmitter(b.entry, item.name, copy, host, 1, 1, 1, textures)
 			local list = groups.late[item.phase] or {}
 			groups.late[item.phase] = list
-			table.insert(list, { name = item.name, emitter = emitter, count = count, rate = rate * b.rate })
+			table.insert(list, {
+				name = item.name,
+				emitter = emitter,
+				count = count,
+				rate = rate * b.rate,
+				legacy = false,
+			})
 		end
 	end
 	return groups
@@ -163,7 +191,12 @@ local function emitLate(b: Build, list: { LateEmitter }?, scale: number, flashes
 	for _, item in ipairs(list or {}) do
 		local skip = b.calm and flashes ~= nil and table.find(flashes, item.name) ~= nil
 		if not skip then
-			if item.count > 0 then
+			if item.legacy then
+				local n = math.floor(item.count * scale + 0.5)
+				if n > 0 then
+					item.emitter:Emit(n)
+				end
+			elseif item.count > 0 then
 				item.emitter:Emit(math.max(1, math.floor(item.count * b.burst * scale + 0.5)))
 			end
 			if item.rate > 0 then

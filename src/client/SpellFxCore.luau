@@ -694,28 +694,36 @@ function Core.addEmitter(
 	rateScale: number,
 	burstScale: number,
 	sizeScale: number,
-	textures: { [string]: string }? -- sprite keys of the spec; default SpellFxDefs.textures
-): ParticleEmitter
+	textures: { [string]: string }?, -- sprite keys of the spec; default SpellFxDefs.textures
+	deferred: boolean? -- true: reserve the full rate and the burst (x spec.fires, default 1) but start silent (rate 0, no Emit)
+): (ParticleEmitter, number, number)
 	-- Legacy effects share a total of Defs.maxLegacyParticles: the rate and burst of a new emitter are scaled so that the
 	-- active upper bound (rate * longest life + burst, summed) never exceeds it. A burst that scales to 0 is not emitted.
+	-- Returns the emitter, the factor applied to the rate and burst (1 for spells and when it fits) and the burst count
+	-- to fire (already scaled; a deferred emitter leaves the firing to the caller).
 	local burstCount = if spec.burst ~= nil and spec.burst > 0
 		then math.floor(spec.burst * burstScale + 0.5)
 		else 0
+	local factor = 1
 	if entry.group == "legacy" then
 		local life = spec.lifetime.max
-		local wanted = (spec.rate or 0) * rateScale * life + burstCount
+		local fires = if deferred == true then (spec.fires or 1) else 1
+		local wanted = (spec.rate or 0) * rateScale * life + burstCount * fires
 		local room = math.max(0, Defs.maxLegacyParticles - Core.legacyParticles(entry) - entry.particles)
 		if wanted > room then
-			local factor = if wanted > 0 then room / wanted else 0
+			factor = if wanted > 0 then room / wanted else 0
 			rateScale *= factor
 			burstCount = math.floor(burstCount * factor)
-			wanted = (spec.rate or 0) * rateScale * life + burstCount
+			wanted = (spec.rate or 0) * rateScale * life + burstCount * fires
 		end
 		entry.particles += wanted
 	elseif spec.burst ~= nil and spec.burst > 0 then
 		burstCount = math.max(1, burstCount) -- spell group: one accepted burst always shows; bounded by 62 * cost
 	end
 	local emitter = FxCommon.newEmitter(name, spec, textures or Defs.textures, rateScale, parent)
+	if deferred == true then
+		emitter.Rate = 0
+	end
 	if sizeScale ~= 1 then
 		emitter.Size = NumberSequence.new(spec.size0 * sizeScale, spec.size1 * sizeScale)
 	end
@@ -739,11 +747,11 @@ function Core.addEmitter(
 	elseif spec.shapeStyle == "Volume" then
 		emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
 	end
-	if burstCount > 0 then
+	if burstCount > 0 and deferred ~= true then
 		emitter:Emit(burstCount)
 	end
 	table.insert(entry.toggles, emitter)
-	return emitter
+	return emitter, factor, burstCount
 end
 
 function Core.addLight(

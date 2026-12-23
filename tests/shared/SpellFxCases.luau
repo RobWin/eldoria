@@ -593,6 +593,7 @@ add("source: SpellFx and SpellFxSpells own no connection, no folder and create n
 		"src/client/SpellFx.luau",
 		"src/client/SpellFxSpells.luau",
 		"src/client/SpellFxKit.luau",
+		"src/client/SpellFxStaff.luau",
 	}) do
 		local raw = s.read(path)
 		local code = strip(raw)
@@ -608,9 +609,11 @@ add("source: SpellFx and SpellFxSpells own no connection, no folder and create n
 		expect(string.find(code, "task.", 1, true) == nil, path .. " has no tasks or threads")
 		expect(string.find(code, "while ", 1, true) == nil, path .. " has no polling loops")
 		expect(string.find(code, "SpellFxCore", 1, true) ~= nil, path .. " uses the shared core")
-		-- The kit only holds helpers: it has no effect of its own to stop.
+		-- The kit and the staff rig hold helpers/rigs only: the registry (SpellFxCore) and SpellFx own stopAll.
 		expect(
-			path == "src/client/SpellFxKit.luau" or string.find(code, "stopAll", 1, true) ~= nil,
+			path == "src/client/SpellFxKit.luau"
+				or path == "src/client/SpellFxStaff.luau"
+				or string.find(code, "stopAll", 1, true) ~= nil,
 			path .. " has stopAll"
 		)
 		expect(
@@ -665,6 +668,7 @@ add("source: nothing is created or started when a spell module is required", fun
 		{ "src/client/SpellFxGround.luau", "SpellFxGround" },
 		{ "src/client/SpellFxWards.luau", "SpellFxWards" },
 		{ "src/client/SpellFxHeals.luau", "SpellFxHeals" },
+		{ "src/client/SpellFxStaff.luau", "SpellFxStaff" },
 		{ "src/client/SpellFxEmber.luau", "SpellFxEmber" },
 	}) do
 		local path, name = entry[1], entry[2]
@@ -710,6 +714,7 @@ add("source: files are registered and the effect set is documented", function(s)
 		"src/client/SpellFxCore.luau",
 		"src/client/SpellFxSpells.luau",
 		"src/client/SpellFxKit.luau",
+		"src/client/SpellFxStaff.luau",
 		"tests/shared/SpellFxCases.luau",
 		"tests/shared/SpellSetCases.luau",
 		"tests/shared/SpellFxWorld.luau",

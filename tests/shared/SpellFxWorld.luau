@@ -1,5 +1,5 @@
 --!strict
--- Fake client world that runs the REAL src/client/SpellFxCore.luau, SpellFx.luau and SpellFxSpells.luau (and the real
+-- Fake client world that runs the REAL src/client/SpellFxCore.luau, SpellFx.luau, SpellFxStaff.luau and SpellFxSpells.luau (and the real
 -- shared spell modules and FxCommon) in Lune: fake Instances with parents, descendants, Destroy and write-after-destroy
 -- counting, a fake Heartbeat signal, a fake clock (os.clock), fake services and Lune's Roblox datatypes.
 -- Not engine semantics: no rendering, no particles, no physics; it proves that the code runs through every phase,
@@ -276,16 +276,18 @@ function SpellFxWorld.new(s: any): any
 		"SpellGroundDefs",
 		"SpellWardDefs",
 		"SpellHealDefs",
+		"SpellStaffDefs",
 		"ScreenFxLogic",
 	}) do
 		load("src/shared/Eldoria/" .. name .. ".luau", "Eldoria/" .. name)
 	end
 	load("src/client/Fx/FxCommon.luau", "Fx/FxCommon")
 	load("src/client/SpellFxCore.luau", "SpellFxCore")
-	load("src/client/SpellFx.luau", "SpellFx")
 	load("src/client/UnderwaterState.luau", "UnderwaterState")
 	load("src/client/ScreenFx.luau", "ScreenFx")
 	load("src/client/SpellFxKit.luau", "SpellFxKit")
+	load("src/client/SpellFxStaff.luau", "SpellFxStaff")
+	load("src/client/SpellFx.luau", "SpellFx")
 	load("src/client/SpellFxEmber.luau", "SpellFxEmber")
 	load("src/client/SpellFxBolts.luau", "SpellFxBolts")
 	load("src/client/SpellFxGround.luau", "SpellFxGround")
@@ -304,6 +306,8 @@ function SpellFxWorld.new(s: any): any
 	world.Ground = world.modules["Eldoria/SpellGroundDefs"]
 	world.Wards = world.modules["Eldoria/SpellWardDefs"]
 	world.Heals = world.modules["Eldoria/SpellHealDefs"]
+	world.Staff = world.modules["Eldoria/SpellStaffDefs"]
+	world.StaffRig = world.modules.SpellFxStaff
 	world.ScreenLogic = world.modules["Eldoria/ScreenFxLogic"]
 	world.Underwater = world.modules.UnderwaterState
 	world.lighting = lighting
