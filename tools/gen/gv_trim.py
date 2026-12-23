@@ -1046,7 +1046,11 @@ def process_objects(objs, asset_id, report):
                     cell = CELLS.index("moss")
                     stats["moss_switched"] += 1
             f[cl] = cell
-            _assign_uv(f, uv, cell, n)
+            axis = BARK_AXIS.get(asset_id)
+            if axis and nm_cell == "oak dark" and abs(n.dot(Vector(axis))) < 0.7:
+                _assign_bark_uv(f, uv, cell, n, axis)
+            else:
+                _assign_uv(f, uv, cell, n)
             stats["faces"] += 1
         _vertex_colors(o, bm, bvh, dirs)
         bm.transform(o.matrix_world.inverted())
@@ -1163,6 +1167,37 @@ def _cut(bm):
     if big:
         bmesh.ops.triangulate(bm, faces=big)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+
+
+# assets whose 'oak dark' side faces are bark: grain (v) follows the trunk axis and u stays inside one plank of the
+# timber cell, so its plank seams never appear as rings or stripes on the trunk.
+BARK_AXIS = {"env-greenvale-stump": (0.0, 0.0, 1.0), "env-greenvale-log": (1.0, 0.0, 0.0)}
+PLANK_PX = CORE // 8
+
+
+def _assign_bark_uv(f, uv, cell, n, axis):
+    from mathutils import Vector
+    ax = Vector(axis)
+    c = f.calc_center_median()
+    if ax.z > 0.5 and math.hypot(c.x, c.y) > 0.6:
+        ax = Vector((c.x, c.y, 0.0)).normalized()      # stump root flares: grain runs outwards
+    t = ax.cross(n)
+    t = t.normalized() if t.length > 1e-4 else n.orthogonal().normalized()
+    K = 1.0 / PERIOD_M
+    us = [l.vert.co.dot(t) * K * CORE for l in f.loops]
+    vs = [l.vert.co.dot(ax) * K for l in f.loops]
+    lo, span = min(us), max(us) - min(us)
+    room = PLANK_PX - 8
+    k = min(1.0, room / span) if span > 0 else 1.0
+    h = int(abs(c.x * 71.0 + c.y * 37.0 + c.z * 53.0) * 10.0)
+    start = (h % 8) * PLANK_PX + 4 + (room - span * k) / 2
+    mn, mx = min(vs), max(vs)
+    s_v = 1.0 / (mx - mn) if mx - mn > 1.0 else 1.0
+    col, row = cell % 4, cell // 4
+    for l, u, v in zip(f.loops, us, vs):
+        px = col * CELL + GUTTER + start + (u - lo) * k
+        py = row * CELL + GUTTER + (1.0 - (v - mn) * s_v) * CORE if s_v != 1.0 else row * CELL + GUTTER + (1.0 - (v - mn)) * CORE
+        l[uv].uv = (px / SHEET, 1.0 - py / SHEET)
 
 
 def _assign_uv(f, uv, cell, n):

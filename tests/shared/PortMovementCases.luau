@@ -24,6 +24,7 @@ local ELDORIA = {
 	"SurvivorCoreAdapter",
 	"BowConfig",
 	"WeaponDefs", -- before ItemData, which requires it and merges its rows
+	"WeaponStats", -- before ItemData, which passes it to WeaponDefs.toItem
 	"ItemData",
 	"AchievementDefs",
 	"QuestDefs",

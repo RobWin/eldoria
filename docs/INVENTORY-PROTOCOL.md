@@ -32,7 +32,7 @@ Any missing, wrong-typed, NaN, infinite, negative, non-integer, oversized or boo
 - `{t="lootClosed", bagId}`.
 The client checks every message with `validateServerMessage` (shape and bounded sizes).
 
-Per-instance weapon data (rarity, durability) is not part of this protocol: it travels on the separate server-to-owner remote `WeaponCondition`, per itemId and with its own revision, and must not be matched to stacks by position. It can lag the snapshot by 0.5 s or more; the grid shows it per itemId ([WEAPON-ITEMS](WEAPON-ITEMS.md), "Weapon condition").
+Per-instance weapon data (rarity, durability) is not part of this protocol: it travels on the separate server-to-owner remote `WeaponCondition` with its own revision: a list per itemId, which must not be matched to stacks by position, and `stacks`, keyed by the `instanceId` of the snapshot, which the grid shows. It can lag the snapshot by 0.5 s or more ([WEAPON-ITEMS](WEAPON-ITEMS.md), "Weapon condition").
 
 ## Reject codes (closed set)
 `bad_request, stale, rate_limited, not_found, no_room, not_allowed, full, busy, out_of_range, unavailable`.

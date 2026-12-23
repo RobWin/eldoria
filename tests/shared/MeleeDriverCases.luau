@@ -461,7 +461,7 @@ local cases: { Case } = {
 				"stop removes the layer (writer restores)"
 			)
 			local swingBody =
-				string.match(animator, "function MeleeAnimator:swing%(tool, weaponType%).-\nend")
+				string.match(animator, "function MeleeAnimator:swing%(tool, weaponType, cooldown%).-\nend")
 			assert(
 				swingBody and contains(swingBody, "_playable(weaponType, config)"),
 				"soft fail before the combo"
@@ -471,9 +471,9 @@ local cases: { Case } = {
 			assert(
 				contains(
 					combat,
-					"local animationType =\n\t\t\tMeleeAnimations.typeFor(item and item.weaponType, itemId, item and item.twoHanded)\n\t\tif animator and animator:swing(tool, animationType) then"
+					"local animationType =\n\t\t\tMeleeAnimations.typeFor(item and item.weaponType, itemId, item and item.twoHanded)\n\t\tif animator and animator:swing(tool, animationType, cooldown) then"
 				),
-				"combat still delegates to swing, with the item-aware animation type"
+				"combat still delegates to swing, with the item-aware animation type and the item cooldown"
 			)
 			assert(
 				contains(combat, "playDefaultSlash(tool)\n\t\tif animator then"),

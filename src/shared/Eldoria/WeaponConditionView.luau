@@ -4,7 +4,9 @@
 	of UiTheme. docs/WEAPON-ITEMS.md "Weapon condition".
 
 	records = the best-first list of ONE itemId (WeaponConditionClient.get); stackCount = units of that itemId in the
-	inventory stacks. Entry i is NOT stack i, so a statement about a stack is made only when it holds for every unit.
+	inventory stacks. Entry i is NOT stack i, so from the list a statement about a stack is made only when it holds for
+	every unit.
+	perStack, own = what WeaponConditionClient.getStack says about ONE stack: with perStack the stack shows its own record.
 ]]
 
 local UiTheme = require(script.Parent.UiTheme)
@@ -62,10 +64,25 @@ function WeaponConditionView.stackCount(stacks: { any }, itemId: string): number
 	return total
 end
 
--- What is certain about every stack of the itemId. mixed = no rarity can be named: the records do not agree or do not
--- cover every unit, or a rolled item (WeaponDefs.isRolled) has none. Without records an item that is not rolled gets
--- mixed = false: the rarity of its definition is right.
-function WeaponConditionView.resolve(records: { Record }, stackCount: number, isRolled: boolean): Resolved
+-- With perStack: the own record of the stack, or mixed for a rolled item without one. Otherwise (other callers, or a
+-- server without stacks) what is certain about every stack of the itemId. mixed = no rarity can be named: the records
+-- do not agree or do not cover every unit, or a rolled item (WeaponDefs.isRolled) has none. Without records an item
+-- that is not rolled gets mixed = false: the rarity of its definition is right.
+function WeaponConditionView.resolve(
+	records: { Record },
+	stackCount: number,
+	isRolled: boolean,
+	perStack: boolean?,
+	own: Record?
+): Resolved
+	if perStack then
+		local ownRarity = if own and known[own.rarity] then own.rarity else nil
+		return {
+			rarity = ownRarity,
+			wear = if own then wearOf(own) else nil,
+			mixed = ownRarity == nil and (own ~= nil or isRolled),
+		}
+	end
 	if #records == 0 then
 		return { rarity = nil, wear = nil, mixed = isRolled }
 	end
@@ -105,9 +122,31 @@ function WeaponConditionView.heldView(records: { Record }): Held?
 	}
 end
 
--- Rarity counts of the itemId ("Rare x1, Common x2", best rarity first; never a statement about one cell) and, for a
--- single unit, its condition.
-function WeaponConditionView.tooltipLines(records: { Record }, stackCount: number): { string }
+-- With perStack: rarity and condition of the selected stack and, when there are more units, the best rarity ("Best:
+-- Epic"), because a hit uses the best record. Otherwise the rarity counts of the itemId ("Rare x1, Common x2", best
+-- rarity first; never a statement about one cell) and, for a single unit, its condition.
+function WeaponConditionView.tooltipLines(
+	records: { Record },
+	stackCount: number,
+	perStack: boolean?,
+	own: Record?
+): { string }
+	if perStack then
+		local stackLines = {}
+		if own then
+			if known[own.rarity] then
+				table.insert(stackLines, own.rarity)
+			end
+			local text = wearText(own)
+			if text then
+				table.insert(stackLines, "Condition " .. text)
+			end
+		end
+		if stackCount > 1 and records[1] and known[records[1].rarity] then
+			table.insert(stackLines, "Best: " .. records[1].rarity)
+		end
+		return stackLines
+	end
 	local counts: { [string]: number } = {}
 	for _, record in ipairs(records) do
 		counts[record.rarity] = (counts[record.rarity] or 0) + 1

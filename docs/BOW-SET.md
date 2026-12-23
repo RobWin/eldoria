@@ -1,9 +1,9 @@
-# Bow set (2 bows, 1 crossbow, 3 arrows, 1 bolt, 3 quivers, local only)
+# Bow set (2 bows, 1 crossbow, 3 arrows, 1 bolt, 6 quivers, local only)
 
 Status: candidate models built locally. Nothing is uploaded, imported in Studio or wired into `src/`. Generator:
 `tools/gen/build_bow_set.py` (one parameter table per asset id, one set of hooks per family: builder, file checks,
-render shots, spec texts); the quivers have their own, see [Quiver](#quiver-human--bandit-3-fill-levels). Specs:
-`assets/specs/<id>.json`.
+render shots, spec texts); the quivers have their own, see [human](#quiver-human--bandit-3-fill-levels) and
+[elf](#elf-quiver-3-fill-levels). Specs: `assets/specs/<id>.json`.
 
 | id | people | arsenal id | length | triangles (cap) | size x, y, z (studs) |
 |---|---|---|---|---|---|
@@ -154,6 +154,57 @@ quiver would exceed.
 
 Regenerate with the command below and `build_quiver_set.py`; `--only`, `--force` and `--hash-only` work the same way.
 `--lineup [old Quiver FBX]` renders the comparison to `assets/previews/eldoria-accessory-quiver-human/`.
+
+### Elf quiver (3 fill levels)
+
+Same generator (`tools/gen/build_quiver_set.py`, one table per people), same file convention, fill rule and shared-body
+rule as the human set. Built locally, **not uploaded, not wired** into the characters or the HUD.
+
+| id | arrows in the mesh | triangles (cap) | size x, y (up), z (studs) | `handleAttachmentPositionStuds` |
+|---|---|---|---|---|
+| `eldoria-accessory-quiver-elf-empty-v1` | 0 | 472 (500) | 2.149, 1.742, 2.105 | 0.0490, -0.0972, 0.1407 |
+| `eldoria-accessory-quiver-elf-few-v1` | 5 | 752 (800) | 2.160, 2.045, 2.125 | 0.0433, -0.2486, 0.1306 |
+| `eldoria-accessory-quiver-elf-full-v1` | 12 | 1144 (1200) | 2.149, 2.067, 2.128 | 0.0490, -0.2598, 0.1289 |
+
+A slim eight-sided bark tube with a straight axis, a belly, a waist and a flared mouth; silver rim and pointed silver base,
+a gold band, a gold leaf with two small side leaves on the back, a dark strap with a leaf-shaped gold buckle, and arrows
+with silver shafts and pale feathers (cock vane pale green). Five materials with the names and colours of the elf kit
+palette. Without the strap it is 1.59 studs high when empty and 2.05-2.07 with arrows (old `Elf_Quiver`: 1.94, measured on
+its git-ignored export `assets/export/handoff/elf-accessories/Elf_Quiver.fbx`). `elf.py` still enforces 900 triangles per
+small accessory and 6,000 per set (5,932 used) on its own kit; the full quiver would exceed both.
+
+- **Depth and radius are measured, not styled.** Every build loads the real `Elf_Cloak`, `Elf_Hair_Long`, `Elf_Tunic`,
+  `Elf_Mantle`, `Elf_Pauldron_R`, `Elf_Belt` and `Elf_Bracer_L` read-only from
+  `assets/source/eldoria-characters-elf-v2.blend` and aborts if tube, trim or arrows come closer than 5 mm to any of them.
+  The old position (centre y 1.08, radius 0.22) cuts the hair sheet. That case is also the control: if it does not cut,
+  the build stops, because the check would be blind. `--sweep` prints distance over depth and size:
+
+  | tube radius (belly) | y 1.08 | y 1.12 | y 1.14 | y 1.16 | smallest y with 5 mm (0.01 steps) |
+  |---|---|---|---|---|---|
+  | 0.200 | cut | 7.2 mm | 12.5 mm | 17.6 mm | 1.12 |
+  | **0.206** | cut | 4.9 mm | **10.2 mm** | 15.6 mm | 1.13 |
+  | 0.220 | cut | cut | 4.8 mm | 10.1 mm | 1.15 |
+
+  Chosen: centre (-0.30, 1.14, 3.20), radius 0.206 at the belly and 0.262 at the mouth.
+- **Smallest distances of tube, trim and arrows** (full variant): hair sheet 10.2 mm (rim), tunic shell 10.8 mm (rim; the
+  shell has thin points behind the neck), hair tips 14.6 mm, cloak collar 19.9 mm, cloak emblem 35.9 mm (base), cloak panel
+  47.4 mm, cloak pins 55.5 mm, rest of the hair 58.4 mm, belt and tunic flaps over 90 mm, right pauldron 120 mm.
+- **Strap**: lies on the tunic and under the cloak, over the right shoulder between tunic and hair, and passes below the
+  hanging mantle leaves. It does not cut the tunic, but the gap is only 1.1 mm (trims) to 1.5 mm (shell). The distance to
+  the bare R15 `UpperTorso` box is at least 16.6 mm (at least 10 mm is required), the tube is 103 mm away.
+- **Known cuts, not fixed** (every build measures them; any other cut aborts):
+  - `Elf_Cloak`: both lugs go through the cloak panel (the tube hangs outside, the strap inside), and the strap cuts the
+    lower edge of the cloak collar by about 0.013 studs.
+  - `Elf_Mantle`: the strap cuts the leaf on the right shoulder by about 0.02 studs.
+  - `Elf_Bracer_L`: with the arm hanging down the strap runs through the inside of the cuff by about 0.025 studs.
+- **Side**: leans 20 degrees toward the right shoulder, like the old `Elf_Quiver`.
+- **No jump when swapping**: body and strap are bit-identical in the three elf meshes; with one common offset they would
+  jump by up to 0.16 studs, so use the value of each variant.
+- **Fallback**: `Elf_Quiver` (`rbxassetid://77077923444182`) stays unchanged.
+- **Not checked**: anything in Studio, animation, raised arms, a swinging cloak or hair, `Elf_Ears`, `Elf_Circlet` and the
+  boots. The tube stands about 0.2 studs off the cloak, so the two lugs are visible from the side.
+
+Lineup: `--people elf --lineup [old Elf_Quiver FBX]`, written to `assets/previews/eldoria-accessory-quiver-elf/`.
 
 ## Axes of the bows
 
