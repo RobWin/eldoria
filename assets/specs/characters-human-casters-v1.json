@@ -59,17 +59,33 @@
       "heightM": 1.788,
       "shoulderBlockWidthM": 0.881,
       "variantsGated": 12,
+      "variantNames": [
+        "outer=cloak-ragged hat=cowl belt=none",
+        "outer=cloak-ragged hat=cowl belt=sash",
+        "outer=cloak-ragged hat=none belt=none",
+        "outer=cloak-ragged hat=none belt=sash",
+        "outer=none hat=cowl belt=none",
+        "outer=none hat=cowl belt=sash",
+        "outer=none hat=none belt=none",
+        "outer=none hat=none belt=sash",
+        "outer=over-sleeves hat=cowl belt=none",
+        "outer=over-sleeves hat=cowl belt=sash",
+        "outer=over-sleeves hat=none belt=none",
+        "outer=over-sleeves hat=none belt=sash"
+      ],
       "variantBareRays": 0
     },
     "reference": {
       "pass": false,
       "errors": [
+        "Cloak (carry) has 1 vertices inside Sleeve_Upper_Right",
+        "Beard_Long (neutral) has 2 vertices inside Sleeve_Upper_Right",
         "Beard_Long (nod) has 1 vertices inside Cloak",
         "Beard_Long (turn) has 1 vertices inside Cloak"
       ],
       "hemAboveSoleM": 0.0304,
       "bareRaysAllPoses": 0,
-      "clearanceHits": 2,
+      "clearanceHits": 5,
       "contactNonZero": 0,
       "handCoverFrontMax": 0.0,
       "faceVisibleMin": {
@@ -87,6 +103,20 @@
       "heightM": 1.633,
       "shoulderBlockWidthM": 0.794,
       "variantsGated": 12,
+      "variantNames": [
+        "outer=cloak-ragged hat=cowl belt=none",
+        "outer=cloak-ragged hat=cowl belt=sash",
+        "outer=cloak-ragged hat=none belt=none",
+        "outer=cloak-ragged hat=none belt=sash",
+        "outer=none hat=cowl belt=none",
+        "outer=none hat=cowl belt=sash",
+        "outer=none hat=none belt=none",
+        "outer=none hat=none belt=sash",
+        "outer=over-sleeves hat=cowl belt=none",
+        "outer=over-sleeves hat=cowl belt=sash",
+        "outer=over-sleeves hat=none belt=none",
+        "outer=over-sleeves hat=none belt=sash"
+      ],
       "variantBareRays": 0
     },
     "thin": {
@@ -112,16 +142,31 @@
       "heightM": 1.621,
       "shoulderBlockWidthM": 0.65,
       "variantsGated": 12,
+      "variantNames": [
+        "outer=cloak-ragged hat=cowl belt=none",
+        "outer=cloak-ragged hat=cowl belt=sash",
+        "outer=cloak-ragged hat=none belt=none",
+        "outer=cloak-ragged hat=none belt=sash",
+        "outer=none hat=cowl belt=none",
+        "outer=none hat=cowl belt=sash",
+        "outer=none hat=none belt=none",
+        "outer=none hat=none belt=sash",
+        "outer=over-sleeves hat=cowl belt=none",
+        "outer=over-sleeves hat=cowl belt=sash",
+        "outer=over-sleeves hat=none belt=none",
+        "outer=over-sleeves hat=none belt=sash"
+      ],
       "variantBareRays": 0
     },
     "lean": {
       "pass": false,
       "errors": [
+        "Beard_Long (nod) has 1 vertices inside Sleeve_Upper_Right",
         "Beard_Long (turn) has 1 vertices inside Cloak"
       ],
       "hemAboveSoleM": 0.0304,
       "bareRaysAllPoses": 0,
-      "clearanceHits": 1,
+      "clearanceHits": 2,
       "contactNonZero": 0,
       "handCoverFrontMax": 0.0,
       "faceVisibleMin": {
@@ -139,6 +184,20 @@
       "heightM": 1.633,
       "shoulderBlockWidthM": 0.724,
       "variantsGated": 12,
+      "variantNames": [
+        "outer=cloak-ragged hat=cowl belt=none",
+        "outer=cloak-ragged hat=cowl belt=sash",
+        "outer=cloak-ragged hat=none belt=none",
+        "outer=cloak-ragged hat=none belt=sash",
+        "outer=none hat=cowl belt=none",
+        "outer=none hat=cowl belt=sash",
+        "outer=none hat=none belt=none",
+        "outer=none hat=none belt=sash",
+        "outer=over-sleeves hat=cowl belt=none",
+        "outer=over-sleeves hat=cowl belt=sash",
+        "outer=over-sleeves hat=none belt=none",
+        "outer=over-sleeves hat=none belt=sash"
+      ],
       "variantBareRays": 0
     },
     "strong": {
@@ -146,6 +205,7 @@
       "errors": [
         "Beard_Long (neutral) has 3 vertices inside Cloak",
         "Beard_Long (nod) has 4 vertices inside Cloak",
+        "Beard_Long (nod) has 2 vertices inside Sleeve_Upper_Right",
         "Beard_Long (turn) has 8 vertices inside Cloak",
         "Sleeve_Over_Right vs Cloak (bent): pieceInOther = 1",
         "Sleeve_Over_Right vs Cloak (bent): faceOverlaps = 8",
@@ -153,7 +213,7 @@
       ],
       "hemAboveSoleM": 0.0188,
       "bareRaysAllPoses": 0,
-      "clearanceHits": 15,
+      "clearanceHits": 17,
       "contactNonZero": 1,
       "handCoverFrontMax": 0.0,
       "faceVisibleMin": {
@@ -171,16 +231,31 @@
       "heightM": 1.645,
       "shoulderBlockWidthM": 0.933,
       "variantsGated": 12,
+      "variantNames": [
+        "outer=cloak-ragged hat=cowl belt=none",
+        "outer=cloak-ragged hat=cowl belt=sash",
+        "outer=cloak-ragged hat=none belt=none",
+        "outer=cloak-ragged hat=none belt=sash",
+        "outer=none hat=cowl belt=none",
+        "outer=none hat=cowl belt=sash",
+        "outer=none hat=none belt=none",
+        "outer=none hat=none belt=sash",
+        "outer=over-sleeves hat=cowl belt=none",
+        "outer=over-sleeves hat=cowl belt=sash",
+        "outer=over-sleeves hat=none belt=none",
+        "outer=over-sleeves hat=none belt=sash"
+      ],
       "variantBareRays": 0
     },
     "short": {
       "pass": false,
       "errors": [
+        "Beard_Long (nod) has 1 vertices inside Sleeve_Upper_Right",
         "staff foot below ground in neutral (-0.086 m)"
       ],
       "hemAboveSoleM": 0.0025,
       "bareRaysAllPoses": 0,
-      "clearanceHits": 0,
+      "clearanceHits": 1,
       "contactNonZero": 0,
       "handCoverFrontMax": 0.0,
       "faceVisibleMin": {
@@ -198,6 +273,20 @@
       "heightM": 1.421,
       "shoulderBlockWidthM": 0.462,
       "variantsGated": 12,
+      "variantNames": [
+        "outer=cloak-ragged hat=cowl belt=none",
+        "outer=cloak-ragged hat=cowl belt=sash",
+        "outer=cloak-ragged hat=none belt=none",
+        "outer=cloak-ragged hat=none belt=sash",
+        "outer=none hat=cowl belt=none",
+        "outer=none hat=cowl belt=sash",
+        "outer=none hat=none belt=none",
+        "outer=none hat=none belt=sash",
+        "outer=over-sleeves hat=cowl belt=none",
+        "outer=over-sleeves hat=cowl belt=sash",
+        "outer=over-sleeves hat=none belt=none",
+        "outer=over-sleeves hat=none belt=sash"
+      ],
       "variantBareRays": 0
     }
   },
@@ -341,13 +430,13 @@
       "name": "Mage_Sleeve_Upper_Left",
       "r15Part": "LeftUpperArm",
       "sizeStuds": [
-        0.7159,
-        1.085,
+        0.6996,
+        1.1706,
         0.6371
       ],
       "centreInReferencePartStuds": [
-        -0.0289,
-        0.0425,
+        -0.0371,
+        0.0853,
         -0.0024
       ],
       "triangles": 408
@@ -431,13 +520,13 @@
       "name": "Mage_Sleeve_Upper_Right",
       "r15Part": "RightUpperArm",
       "sizeStuds": [
-        0.7159,
-        1.085,
+        0.6996,
+        1.1838,
         0.6378
       ],
       "centreInReferencePartStuds": [
-        0.0289,
-        0.0425,
+        0.0371,
+        0.0919,
         -0.0022
       ],
       "triangles": 408
@@ -611,7 +700,7 @@
       "note": "merged geometry, exported in casters/ only"
     }
   },
-  "meshSha256": "73b3e270d0e89ff5874d269c8ecde1cbd429735bfd185ec77716d5c984eaac45",
+  "meshSha256": "fbe53d69967c584d20cdba81f35566d92bc69b0c855c6950f24245aa286d0415",
   "unverified": [
     "Studio import",
     "body-type scaling in Studio",
@@ -619,9 +708,9 @@
     "clipping in motion (rigid cloth on rigid parts)",
     "vertex colours of the exported FBX in Studio",
     "Roblox limits and moderation",
-    "body type reference fails the gates: Beard_Long (nod) has 1 vertices inside Cloak; Beard_Long (turn) has 1 vertices inside Cloak",
-    "body type lean fails the gates: Beard_Long (turn) has 1 vertices inside Cloak",
-    "body type strong fails the gates: Beard_Long (neutral) has 3 vertices inside Cloak; Beard_Long (nod) has 4 vertices inside Cloak; Beard_Long (turn) has 8 vertices inside Cloak ...",
-    "body type short fails the gates: staff foot below ground in neutral (-0.086 m)"
+    "body type reference fails the gates: Cloak (carry) has 1 vertices inside Sleeve_Upper_Right; Beard_Long (neutral) has 2 vertices inside Sleeve_Upper_Right; Beard_Long (nod) has 1 vertices inside Cloak ...",
+    "body type lean fails the gates: Beard_Long (nod) has 1 vertices inside Sleeve_Upper_Right; Beard_Long (turn) has 1 vertices inside Cloak",
+    "body type strong fails the gates: Beard_Long (neutral) has 3 vertices inside Cloak; Beard_Long (nod) has 4 vertices inside Cloak; Beard_Long (nod) has 2 vertices inside Sleeve_Upper_Right ...",
+    "body type short fails the gates: Beard_Long (nod) has 1 vertices inside Sleeve_Upper_Right; staff foot below ground in neutral (-0.086 m)"
   ]
 }

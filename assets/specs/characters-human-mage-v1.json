@@ -214,13 +214,13 @@
       "name": "Mage_Sleeve_Upper_Left",
       "r15Part": "LeftUpperArm",
       "sizeStuds": [
-        0.7159,
-        1.085,
+        0.6996,
+        1.1706,
         0.6371
       ],
       "centreInReferencePartStuds": [
-        -0.0289,
-        0.0425,
+        -0.0371,
+        0.0853,
         -0.0024
       ],
       "triangles": 408,
@@ -326,13 +326,13 @@
       "name": "Mage_Sleeve_Upper_Right",
       "r15Part": "RightUpperArm",
       "sizeStuds": [
-        0.7159,
-        1.085,
+        0.6996,
+        1.1838,
         0.6378
       ],
       "centreInReferencePartStuds": [
-        0.0289,
-        0.0425,
+        0.0371,
+        0.0919,
         -0.0022
       ],
       "triangles": 408,
@@ -814,6 +814,7 @@
     "note": "bare-body rays at the windows the pieces claim to cover (torso, hips, arms, legs)",
     "bareRays": {
       "standing": {
+        "shoulder-top": 0,
         "torso": 0,
         "hips": 0,
         "upper-arm": 0,
@@ -822,6 +823,7 @@
         "shin": 0
       },
       "relaxed": {
+        "shoulder-top": 0,
         "torso": 0,
         "hips": 0,
         "upper-arm": 0,
@@ -830,6 +832,7 @@
         "shin": 0
       },
       "bent": {
+        "shoulder-top": 0,
         "torso": 0,
         "hips": 0,
         "upper-arm": 0,
@@ -838,6 +841,7 @@
         "shin": 0
       },
       "carry": {
+        "shoulder-top": 0,
         "torso": 0,
         "hips": 0,
         "upper-arm": 0,
@@ -846,6 +850,7 @@
         "shin": 0
       },
       "hold": {
+        "shoulder-top": 0,
         "torso": 0,
         "hips": 0,
         "upper-arm": 0,
@@ -854,6 +859,7 @@
         "shin": 0
       },
       "cast": {
+        "shoulder-top": 0,
         "torso": 0,
         "hips": 0,
         "upper-arm": 0,
@@ -871,18 +877,20 @@
       "cast": 0
     }
   },
-  "meshSha256": "73b3e270d0e89ff5874d269c8ecde1cbd429735bfd185ec77716d5c984eaac45",
+  "meshSha256": "fbe53d69967c584d20cdba81f35566d92bc69b0c855c6950f24245aa286d0415",
   "knownWeaknesses": [
     "Rigid cloth on rigid parts: robe skirt, cloak and sleeve tails do not deform. Runs, jumps and arm raises beyond the checked poses (neutral carry, hold, cast, bent, relaxed) clip; the cloak clears the sleeves only in those poses.",
     "The staff is carried, never planted: its foot floats 0.14 m (neutral), 0.27 m (hold) and 0.53 m (cast) above the ground, because the grip is 0.68 m above the foot and a straight tall-body arm holds it at 0.64 m. A grip about 0.85 m above the foot is a follow-up on the staff asset (not done). The wrist is bent up to 30 degrees. The staff metrics (foot, orb) use the measured numbers of the archmage staff v1, whose .blend is on another branch (commit 52aaa5d), not on this one; the previews use that staff extracted from the commit.",
     "The sleeve cuff tails are rigid on the forearm: they hang below the wrist only with the arm down; with a raised arm they point away along the forearm and read as a flat paddle-like flap. The outer view of the hand is partly hidden by the tail (about 20 to 40 percent of visible hand vertices); front and front-outer views are gated.",
-    "Fitted on the body type 'tall'; reference, lean, strong and short FAIL the gates (a beard vertex inside the cloak, a ledge or overlap of the cloak with the over-sleeve on strong, the staff foot below the ground on short; see characters-human-casters-v1 qa), thin passes. The shoulder block is as wide as the body's arms (0.88 m incl. the over-sleeves, aspect 2.03): a narrower shoulder line needs a narrower body type, so the tall narrow read comes from the hood, the narrow skirt and the long beard; the torso is not really hollow and 'imposing' still depends on the Studio boss scale.",
-    "The shoulders are a cowl-cape yoke plus one loose ash over-sleeve per arm (UpperArm host, open on the torso side, bell hem with torn tongues). The over-sleeves are a petal on the outer shoulder and upper arm, not a full sleeve: from the front part of the charcoal sleeve still shows, because a wider reach swings into the robe in the cast and bent poses (gated by face overlap). They read as a winged shoulder cape; the shoulder block grew to about 0.88 m. The torn hem is a column sawtooth (faceted). The charcoal Sleeve_Upper itself already overlaps Robe_Torso at the shoulder (not gated).",
+    "Fitted on the body type 'tall'; reference, lean, strong and short FAIL the gates (beard vertices inside the cloak or the raised sleeve cap, a ledge or overlap of the cloak with the over-sleeve on strong, the staff foot below the ground on short; see characters-human-casters-v1 qa), thin passes. The shoulder block is as wide as the body's arms (0.88 m incl. the over-sleeves, aspect 2.03): a narrower shoulder line needs a narrower body type, so the tall narrow read comes from the hood, the narrow skirt and the long beard; the torso is not really hollow and 'imposing' still depends on the Studio boss scale.",
+    "The shoulders are a cowl-cape yoke plus one loose ash over-sleeve per arm (UpperArm host, open on the torso side, bell hem with torn tongues). The over-sleeves are a petal on the outer shoulder and upper arm, not a full sleeve: from the front part of the charcoal sleeve still shows, because a wider reach swings into the robe in the cast and bent poses (gated by face overlap). They read as a winged shoulder cape; the shoulder block grew to about 0.88 m. The torn hem is a column sawtooth (faceted). The charcoal Sleeve_Upper itself overlaps Robe_Torso at the shoulder (not gated; tall standing, left sleeve: 7 sleeve vertices inside the robe, 12 robe vertices inside the sleeve, 121 crossing triangle pairs; before the fit 10, 11 and 115). Its cap used to close on the arm axis below the skin dome, which peaks off the axis towards the torso, and left a bare-skin slit of about 1.4 x 5.6 cm per side between the robe yoke and the cap; the cap is now fitted over the dome (fit_dome) with the same triangles. Shoulder tops are covered by real cloth in all six poses on every offered body, but a rigid dome still clips in poses that were not checked.",
     "The hood is a soft cowl whose crown slumps back; seen from the side it can still read as a tall cap, and its top cap is a faceted lens. The face opening is a smooth arch cut node by node (no stair steps; gated by slope). It hides the forehead above the circlet and the face is plain (no wrinkles).",
     "The staff asset of PR #255 (gold rings, blue orb) clashes with the dark palette of this kit (staff recolour not done), and its foot floats above the ground in every pose (see the staff numbers).",
     "No fat-body variants (belly pokes through the robe); slippers are plain closed shells (skin may poke through the toes; the skin-coverage QA does not test feet).",
     "The beard, moustache, brows and side hair are rigid pieces on the Head part: clear of the robe only up to a head nod of 8 degrees and a turn of 20 degrees (checked). The face is the plain body head (no wrinkles, no sunken cheeks); age and gauntness come from the brows, the grey skin tone and the beard only.",
-    "Faceted shells (12 to 36 columns): smooth shading only softens it. Colours are by material only; the exported FBX carries them as vertex colours, which are not verified in Studio."
+    "Faceted shells (12 to 36 columns): smooth shading only softens it. Colours are by material only; the exported FBX carries them as vertex colours, which are not verified in Studio.",
+    "The raised Sleeve_Upper cap (shoulder seam fix) is a rounded bump with a pinched apex, visible in the shoulder close-ups; it is a stopgap that makes the shoulder tops cloth-covered, not a designed pauldron or sleeve head. The shoulder fix also pushed beard and cloak vertices into Sleeve_Upper_Right on reference, lean, short and strong (more failures than before, see the casters qa).",
+    "The cloak is still the weakest piece: a rigid collar cap with a long back sheet, not the soft flowing mantle of the owner's reference images (wide drape over both arms, open front, long irregular hem). A redesign needs a torso yoke plus an overlapping bell panel per UpperArm and a higher piece budget (documented cap, planned as step B)."
   ],
   "notVerified": [
     "welding / attachment of every piece",

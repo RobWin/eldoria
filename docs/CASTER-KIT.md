@@ -30,10 +30,12 @@ Each of the six male body types runs the mage gates (hem above soles, bare-skin 
 | --- | --- | --- |
 | tall | pass | fitted body; height 1.788 m, shoulders 0.881 m |
 | thin | pass | height 1.621 m, shoulders 0.650 m, hem 0.027 m above the soles |
-| reference | FAIL | 1 beard vertex inside the cloak when the head nods or turns |
-| lean | FAIL | 1 beard vertex inside the cloak with the head turned |
+| reference | FAIL | beard vertices inside the cloak (nod 1, turn 1) and inside Sleeve_Upper_Right (neutral 2), 1 cloak vertex inside Sleeve_Upper_Right (carry); before the seam fix it failed with 1 beard vertex only |
+| lean | FAIL | 1 beard vertex inside the cloak (turn) and 1 inside Sleeve_Upper_Right (nod) |
 | strong | FAIL | beard vertices inside the cloak (3 to 8), right over-sleeve crosses the cloak (bent), cloak shoulder ledge 0.073 m |
-| short | FAIL | staff foot 0.086 m below the ground in the neutral pose |
+| short | FAIL | staff foot 0.086 m below the ground in the neutral pose, 1 beard vertex inside Sleeve_Upper_Right (nod) |
+
+Shoulder-top seam: earlier measurements of this table (and PR #253's branch, which has the older geometry) had a bare-skin slit of about 1.4 x 5.6 cm per side at the shoulder tops of every body and variant (top-down rays, tall: standing 70, relaxed 11, bent 19, carry 35, hold 36, cast 3). The Sleeve_Upper cap now covers the skin dome (see `docs/BOSS-MAGE-HUMAN.md`, "Shoulder-top seam"): 0 bare rays in all six poses at step 0.02 on all six bodies. tall and thin still pass every gate; the other four still fail. The raised sleeve cap is itself a cause of some of the failures: it pushed beard and cloak vertices into Sleeve_Upper_Right on reference, lean, short and strong (clearance hits on reference 2 -> 5), see the table; a 0.02 lift would have failed tall as well (see the doc). Staff foot and cloak ledge are older failures. The generator writes the gated variant names (`qa.<body>.variantNames`) and a test compares them with the manifest options both ways.
 
 Failures are recorded, not fixed or relaxed. The staff gates are mage gates: composed casters carry no staff.
 
@@ -51,7 +53,7 @@ Counted from the manifest: 2 bodies x 3 outer x 2 hat x 2 belt x 2 hair x 3 bear
 - White heavy brows and white hair are always worn or fixed: apprentices look like bald young men with an old man's brows. Hair colour is a single option because the pieces carry their own.
 - Under-robe and robe are recoloured independently; the trim, lining and belt stay the same.
 - Rigid cloth on rigid parts (see the mage weaknesses); only the checked poses are clip-free.
-- Only 2 of 6 body types pass; reference is the one most likely to fix with a small beard change (1 vertex).
+- Only 2 of 6 body types pass; the four failures are beard, sleeve cap, staff foot and cloak ledge issues (table above); none is repaired.
 - Previews were judged by eye on one contact sheet of 7 casters (front, three-quarter, side, back).
 
 ## Planned slices (not built)

@@ -27,6 +27,20 @@ test('only body types that passed the mage gates are offered', () => {
   assert.deepEqual([...Object.keys(manifest.bodies), ...spec.bodyTypes.failing].sort(), [...spec.bodyTypes.gated].sort());
 });
 
+test('the gated outer x hat x belt variants of the spec are exactly the options of the manifest', () => {
+  const expected = [];
+  for (const outer of Object.keys(manifest.outer)) for (const hat of Object.keys(manifest.hat)) for (const belt of Object.keys(manifest.belt)) {
+    expected.push(`outer=${outer} hat=${hat} belt=${belt}`);
+  }
+  assert.ok(expected.length > 1);
+  for (const body of Object.keys(manifest.bodies)) {
+    const gated = spec.qa[body].variantNames;
+    assert.equal(spec.qa[body].variantsGated, gated.length, body);
+    for (const name of expected) assert.ok(gated.includes(name), `${body}: manifest option ${name} was not gated`);
+    for (const name of gated) assert.ok(expected.includes(name), `${body}: gated ${name} is not a manifest option`);
+  }
+});
+
 test('200 seeds: valid, within budget, every mesh known, rules hold', () => {
   const roles = new Set();
   for (let seed = 1; seed <= 200; seed++) {

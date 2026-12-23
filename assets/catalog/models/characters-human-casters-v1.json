@@ -3,7 +3,17 @@
   "summary": "Modular human casters, slice 1 (men only): the dark sorcerer pieces of the mage kit as options of a seeded composer (tools/caster-compose.mjs): robe, cloak, over-sleeves, cowl, belt, white beard, recolours, on the male body types that pass the mage gates. Draft, unverified in Studio.",
   "category": "character-body",
   "realms": [],
-  "tags": ["mage", "caster", "composer"],
+  "tags": [
+    "mage",
+    "caster",
+    "composer"
+  ],
   "ids": [],
-  "parts": "assets/characters/human-casters.parts.json"
+  "parts": "assets/characters/human-casters.parts.json",
+  "usage": {
+    "characters": [
+      "human male casters (apprentice, wandering mage, dark sorcerer, archmage boss) on the tall and thin body types, composed by tools/caster-compose.mjs (planned, not wired into the game)"
+    ]
+  },
+  "notes": "Collision: none defined (visual parts only). Front -Y in Blender, pivot per piece in the spec. Shoulder-top seam fixed 2026-12-23 (Sleeve_Upper cap fitted over the arm skin dome; 0 bare top-down rays in six poses, see docs/BOSS-MAGE-HUMAN.md). Renders reviewed 2026-12-23 by Claude (kit session): partial review, not every render was opened. Viewed: mage contact sheet (front, side, rear, three-quarter in neutral, hold, cast, relaxed), shoulder close-ups (bare-outer top and three-quarter high, worn three-quarter high), caster sheets (sheet 1 front and three-quarter, sheet 2 front). Not opened: the other shoulder close-ups and the remaining caster sheets. Result: no skin at the shoulder tops in the viewed renders. Known look issues: the sleeve cap is a rounded bump with a pinched apex; the cloak still reads as a rigid collar cap with a long back sheet, not a soft flowing mantle. Not exported to Studio, uploaded, placed or walk-tested. Validation is the generator QA (not validate_kit.py)."
 }

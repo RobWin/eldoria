@@ -468,14 +468,69 @@ def under_lower(e, fat):
 
 # --------------------------------------------------------------------------- arms
 UPPER_TS = [0, 0.04, 0.3, 0.58, 0.8, 0.93, 1.0]
+UPPER_TOP = 0.585  # nominal apex height of the cap (arm frame); fit_dome raises it where the skin dome is higher
+DOME_ROWS = 3  # rows under the apex that are fitted over the shoulder dome and offset along the surface normal
+DOME_MARGIN = 0.006  # studs: the inner surface of the cap stays this far above the skin of the arm, measured vertically (a larger lift reaches the nodding beard)
+
+
+class DomeWrap(Wrap):
+    """A Wrap whose top rows are offset along the profile normal (the cap keeps its thickness where it runs flat)
+    and fitted over the skin dome (fit_dome)."""
+
+    def point(self, i, j, extra):
+        ys, rad = self.ys[i], self.rad[i]
+        out = Vector((1.0, 0.0))
+        if j > self.nv - DOME_ROWS:
+            lo, hi = max(j - 1, 0), min(j + 1, self.nv)
+            out = Vector((ys[hi] - ys[lo], max(rad[lo] - rad[hi], 0.0))).normalized()
+        return self.env.point(ys[j] + extra * out.y, self.angles[i], rad[j] + extra * out.x)
+
+
+def skin_top(env, x, z):
+    """Height of the highest skin surface of the envelope's meshes over (x, z), or None."""
+    best = None
+    for t in env.trees:
+        hit = t.ray_cast(Vector((x, 9.0, z)), Vector((0.0, -1.0, 0.0)))[0]
+        if hit is not None and (best is None or hit.y > best):
+            best = hit.y
+    return best
+
+
+def fit_dome(w):
+    """Raise the dome rows of a closed wrap until the inner surface of every cell clears the skin below it by
+    DOME_MARGIN (samples on a 5 x 5 grid per cell). The skin dome of the upper arm peaks off the arm axis, towards the
+    torso; a cap that closes on the axis leaves that flank bare. Rows only go up, never down, and stay ordered."""
+    for _ in range(8):
+        moved = False
+        for i in range(w.nu):
+            i2 = (i + 1) % w.nu
+            for j in range(max(w.nv - DOME_ROWS, 0), w.nv):
+                c = [w.point(i, j, w.gap), w.point(i2, j, w.gap), w.point(i, j + 1, w.gap), w.point(i2, j + 1, w.gap)]
+                short = 0.0
+                for u in (0.0, 0.25, 0.5, 0.75, 1.0):
+                    for v in (0.0, 0.25, 0.5, 0.75, 1.0):
+                        q = (c[0] * (1 - u) + c[1] * u) * (1 - v) + (c[2] * (1 - u) + c[3] * u) * v
+                        h = skin_top(w.env, q.x, q.z)
+                        if h is not None:
+                            short = max(short, h + DOME_MARGIN - q.y)
+                if short > 1e-4:
+                    for ii, jj in ((i, j), (i2, j), (i, j + 1), (i2, j + 1)):
+                        w.ys[ii][jj] += short
+                    moved = True
+        for ys in w.ys:
+            for j in range(1, len(ys)):
+                ys[j] = max(ys[j], ys[j - 1] + 0.004)
+        if not moved:
+            break
 
 
 def upper_wrap(e):
-    w = Wrap(e, -0.50, 0.585, gap=0.03, th=0.028, segs=18, ts=UPPER_TS, flare=lambda a, t: 0.02 * (1 - t) ** 2)
+    w = DomeWrap(e, -0.50, UPPER_TOP, gap=0.03, th=0.028, segs=18, ts=UPPER_TS, flare=lambda a, t: 0.02 * (1 - t) ** 2)
     for i in range(len(w.angles)):
         w.rad[i][-1] = 0.006 - w.gap  # cap over the shoulder
         w.rad[i][-2] += 0.02
         w.rad[i][0] = 0.006 - w.gap  # bag over the elbow
+    fit_dome(w)
     return w
 
 
@@ -1495,7 +1550,7 @@ def body_summary(r, variants):
             "staffFootHeightM": {k: m["footHeight"] for k, m in r["staff"].items()},
             "staffHeadGapMinM": min(m["headGap"] for m in r["staff"].values()),
             "heightM": r["silhouette"]["heightM"], "shoulderBlockWidthM": r["silhouette"]["shoulderBlockWidthM"],
-            "variantsGated": len(variants), "variantBareRays": sum(v["bareRays"] for v in variants.values())}
+            "variantsGated": len(variants), "variantNames": sorted(variants), "variantBareRays": sum(v["bareRays"] for v in variants.values())}
 
 
 def qa(items, pieces, objs):
@@ -1589,7 +1644,7 @@ KNOWN_WEAKNESSES = [
     "The sleeve cuff tails are rigid on the forearm: they hang below the wrist only with the arm down; with a raised arm "
     "they point away along the forearm and read as a flat paddle-like flap. The outer view of the hand is partly hidden "
     "by the tail (about 20 to 40 percent of visible hand vertices); front and front-outer views are gated.",
-    "Fitted on the body type 'tall'; reference, lean, strong and short FAIL the gates (a beard vertex inside the cloak, "
+    "Fitted on the body type 'tall'; reference, lean, strong and short FAIL the gates (beard vertices inside the cloak or the raised sleeve cap, "
     "a ledge or overlap of the cloak with the over-sleeve on strong, the staff foot below the ground on short; see "
     "characters-human-casters-v1 qa), thin passes. The shoulder block is as wide as the body's arms (0.88 m incl. the over-sleeves, "
     "aspect 2.03): a narrower shoulder line needs a narrower body type, so the tall narrow read comes from the hood, "
@@ -1599,8 +1654,12 @@ KNOWN_WEAKNESSES = [
     "bell hem with torn tongues). The over-sleeves are a petal on the outer shoulder and upper arm, not a full sleeve: "
     "from the front part of the charcoal sleeve still shows, because a wider reach swings into the robe in the cast and "
     "bent poses (gated by face overlap). They read as a winged shoulder cape; the shoulder block grew to about 0.88 m. "
-    "The torn hem is a column sawtooth (faceted). The charcoal Sleeve_Upper itself already overlaps Robe_Torso at the "
-    "shoulder (not gated).",
+    "The torn hem is a column sawtooth (faceted). The charcoal Sleeve_Upper itself overlaps Robe_Torso at the "
+    "shoulder (not gated; tall standing, left sleeve: 7 sleeve vertices inside the robe, 12 robe vertices inside the "
+    "sleeve, 121 crossing triangle pairs; before the fit 10, 11 and 115). Its cap used to close on the arm axis below the skin dome, which peaks off "
+    "the axis towards the torso, and left a bare-skin slit of about 1.4 x 5.6 cm per side between the robe yoke and the "
+    "cap; the cap is now fitted over the dome (fit_dome) with the same triangles. Shoulder tops are covered by real "
+    "cloth in all six poses on every offered body, but a rigid dome still clips in poses that were not checked.",
     "The hood is a soft cowl whose crown slumps back; seen from the side it can still read as a tall cap, and its top "
     "cap is a faceted lens. The face opening is a smooth arch cut node by node (no stair steps; gated by slope). It "
     "hides the forehead above the circlet and the face is plain (no wrinkles).",
@@ -1613,6 +1672,14 @@ KNOWN_WEAKNESSES = [
     "age and gauntness come from the brows, the grey skin tone and the beard only.",
     "Faceted shells (12 to 36 columns): smooth shading only softens it. Colours are by material only; the exported FBX "
     "carries them as vertex colours, which are not verified in Studio.",
+    "The raised Sleeve_Upper cap (shoulder seam fix) is a rounded bump with a pinched apex, visible in the shoulder"
+    " close-ups; it is a stopgap that makes the shoulder tops cloth-covered, not a designed pauldron or sleeve "
+    "head. The shoulder fix also pushed beard and cloak vertices into Sleeve_Upper_Right on reference, lean, short "
+    "and strong (more failures than before, see the casters qa).",
+    "The cloak is still the weakest piece: a rigid collar cap with a long back sheet, not the soft flowing mantle "
+    "of the owner's reference images (wide drape over both arms, open front, long irregular hem). A redesign needs "
+    "a torso yoke plus an overlapping bell panel per UpperArm and a higher piece budget (documented cap, planned as"
+    " step B)."
 ]
 
 
