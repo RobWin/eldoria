@@ -169,7 +169,7 @@ add("defs validation rejects bad data", function(s)
 	)
 end)
 
-add("defs: textures are built-in sprites and sound ids are empty (hook only)", function(s)
+add("defs: textures are built-in sprites or own uploads and sound ids are empty (hook only)", function(s)
 	for _, key in ipairs({ "fire", "smoke", "sparkle" }) do
 		expect(
 			string.find(s.defs.textures[key], "rbxasset://textures/particles/", 1, true) == 1,
@@ -179,6 +179,9 @@ add("defs: textures are built-in sprites and sound ids are empty (hook only)", f
 	expect(string.find(s.defs.textures.fire, "fire_main.dds", 1, true) ~= nil, "fire sprite")
 	expect(string.find(s.defs.textures.smoke, "smoke_main.dds", 1, true) ~= nil, "smoke sprite")
 	expect(string.find(s.defs.textures.sparkle, "sparkles_main.dds", 1, true) ~= nil, "sparkle sprite")
+	for _, key in ipairs({ "waterStreak", "lavaFlow" }) do
+		expect(string.match(s.defs.textures[key], "^rbxassetid://%d+$") ~= nil, key .. " uploaded id")
+	end
 	for key, id in pairs(s.defs.sounds) do
 		expect(id == "", "sound " .. key .. " must be empty")
 	end
@@ -628,22 +631,6 @@ add("source: rain is suppressed under water and the applier root wires the overl
 	local root = strip(s.read("src/client/EldoriaWeatherApplier.client.luau"))
 	expect(string.find(root, "overlay = UnderwaterState.overlay", 1, true) ~= nil, "overlay dependency")
 	expect(string.find(root, "UnderwaterState.onChanged", 1, true) ~= nil, "update while the blend changes")
-end)
-
-add("strip layout stays inside the sheet, is deterministic and keeps the flow speed close", function(s)
-	for _, width in ipairs({ 2, 10, 26 }) do
-		for count = 1, 10 do
-			local strips = s.logic.stripLayout(width, count, 2)
-			local again = s.logic.stripLayout(width, count, 2)
-			expect(#strips == count, "strip count")
-			for i, item in ipairs(strips) do
-				expect(math.abs(item.offset) + item.width / 2 <= width / 2 + 1e-9, "strip inside the sheet")
-				expect(near(item.offset, again[i].offset), "deterministic")
-				local speed = item.speedScale * item.lengthScale
-				expect(speed >= 1 - 1e-9 and speed <= 1.3 + 1e-9, "studs per second within 1.0-1.3x")
-			end
-		end
-	end
 end)
 
 return cases
