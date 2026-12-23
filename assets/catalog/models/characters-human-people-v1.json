@@ -4,5 +4,6 @@
   "category": "character-body",
   "realms": [],
   "tags": [],
-  "ids": []
+  "ids": [],
+  "parts": "assets/characters/human-people.parts.json"
 }
