@@ -16,6 +16,7 @@ export const PRESETS = 'assets/characters/kit-presets.json';
 export const OUTPUT = 'src/shared/Eldoria/CharacterKitData.luau';
 export const PALETTE_VERSION = 1; // raise it when the colour behind a material name changes: every key changes
 export const MAX_VARIANTS = 250; // per race
+const HIP_TOLERANCE = 2e-4; // studs, both sides are rounded to four digits
 export const MAX_CHARACTERS = 190000; // a Studio script holds less than 200000
 
 const readJson = file => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'));
@@ -58,10 +59,10 @@ export function hipHeight(parts) {
 // ---------------------------------------------------------------- human
 const HAIR_WITH_BAND = ['ponytail', 'topknot', 'braids', 'under-tail', 'under-braid']; // Human_Leather bands (human_people.py)
 
-// Materials of a human mesh. Meshes of the people spec carry none: garments take them from their base piece (as
-// kit-parts.mjs does), heads, hair and limbs follow human_people.py. Naming a material a mesh does not use is harmless.
+// Materials of a human mesh. Culture clothes (Folk_) state their own in the people spec; its other meshes carry none:
+// garments take them from their base piece (as kit-parts.mjs does), heads, hair and limbs follow human_people.py. Naming a material a mesh does not use is harmless.
 export function humanMaterials(mesh, piece, {human, body}) {
-  const own = body.meshes.find(m => m.name === mesh);
+  const own = [...human.spec.meshes, ...body.meshes].find(m => m.name === mesh && m.materials);
   if (own) return own.materials;
   if (piece) {
     const name = fill(human.manifest.names.basePiece, {piece});
@@ -102,7 +103,7 @@ function humanCharacter(preset, data) {
     if (found.length !== 1) throw new Error(`${found.length ? 'ambiguous' : 'unresolved'} mesh ${name}`);
     return found[0];
   };
-  const scales = spec.bodyTypes[person.body] ?? body.bodyTypes[person.body]?.scaleXYZ;
+  const scales = spec.bodyTypes[person.body];
   if (!scales) throw new Error(`no scales for body ${person.body}`);
   const variant = (mesh, piece) => humanMaterials(mesh, piece, data).map(m => [m, humanMaterial(person, mesh, m)]);
 
@@ -115,9 +116,11 @@ function humanCharacter(preset, data) {
     for (const [name, at] of Object.entries(rig.parts[part].attachments)) {
       const offset = body.rigPivotOffsets.offsets[`${part}.${name}`] ?? [0, 0, 0];
       const moved = [0, 1, 2].map(i => at[i] + offset[i]);
-      const stated = mesh.rigAttachments?.[name];
+      // Joints come from the spec of the mesh, everything else (grips, feet, hats) from the reference rig.
+      const stated = mesh.rigAttachments?.[name], joint = name.endsWith('RigAttachment');
+      if (joint && !stated) throw new Error(`${mesh.name}: no ${name}`);
       if (stated && !near(moved, stated, 1e-3)) throw new Error(`${mesh.name}.${name}: rig and spec disagree`);
-      attachments[name] = scaled(`${mesh.name}.${name}`, moved, centre, scales[part]);
+      attachments[name] = scaled(`${mesh.name}.${name}`, joint ? stated : moved, centre, scales[part]);
     }
     parts[part] = {
       mesh: mesh.name, variant: variant(mesh.name, null), size: scaled(mesh.name, mesh.sizeStuds, [0, 0, 0], scales[part]), attachments,
@@ -140,7 +143,9 @@ function humanCharacter(preset, data) {
       offset: scaled(name, mesh.centreInReferencePartStuds, meshOf(names[part]).centreInReferencePartStuds, scales[part]),
     };
   });
-  return {bodyType: person.body, parts, layers, crossCheck: [body, spec]};
+  const height = hipHeight(parts), stated = spec.hipHeightStuds[person.body];
+  if (!(Math.abs(height - stated) <= HIP_TOLERANCE)) throw new Error(`hip height ${height} of ${person.body}, the spec says ${stated}`);
+  return {parts, layers};
 }
 
 // ---------------------------------------------------------------- orc
@@ -180,28 +185,10 @@ function orcCharacter(preset, {orc: {manifest, spec}}) {
     return {part, slot, mesh: m.id, variant: variant(m), size: size(m),
       offset: scaled(m.id, m.bboxCentreInPartStuds, bodies[part].bboxCentreInPartStuds, type.scalesByPart[part])};
   });
-  return {bodyType: recipe.bodyType, parts, layers, crossCheck: [spec]};
+  return {parts, layers};
 }
 
 // ---------------------------------------------------------------- bake
-// No spec has this block yet. Expected shape: rigByBodyType[bodyType][mesh] = {sizeStuds?, attachments?}, already
-// scaled and relative to the mesh centre. It only confirms the formulas above, it never replaces them.
-function checkRigBlock({bodyType, parts, crossCheck}) {
-  const blocks = crossCheck.map(spec => spec.rigByBodyType).filter(Boolean);
-  if (!blocks.length) return;
-  let compared = 0;
-  for (const {mesh, size, attachments} of Object.values(parts)) {
-    for (const stated of blocks.map(block => block[bodyType]?.[mesh]).filter(Boolean)) {
-      for (const [name, value, own] of [['sizeStuds', stated.sizeStuds, size], ...Object.entries(stated.attachments ?? {}).map(([n, v]) => [n, v, attachments[n]])]) {
-        if (!value) continue;
-        if (!own || !near(value, own, 2e-3)) throw new Error(`rigByBodyType disagrees on ${bodyType}/${mesh}.${name}`);
-        compared++;
-      }
-    }
-  }
-  if (!compared) throw new Error(`rigByBodyType has nothing to compare for ${bodyType}`);
-}
-
 export function variantKey(mesh, variant, version = PALETTE_VERSION) {
   const sorted = [...variant].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   return `${mesh}__${crypto.createHash('sha256').update(JSON.stringify([version, sorted])).digest('hex').slice(0, 8)}`;
@@ -222,7 +209,6 @@ export function bake(data = load()) {
       const character = RACES[preset.race](preset, data);
       const missing = PART_ORDER.filter(p => !character.parts[p]);
       if (missing.length) throw new Error(`no body mesh on ${missing}`);
-      checkRigBlock(character);
       const key = ({mesh, variant}) => {
         const k = variantKey(mesh, variant), materials = Object.fromEntries(variant);
         if (race.variants.has(k) && JSON.stringify(race.variants.get(k).materials) !== JSON.stringify(materials)) throw new Error(`hash collision on ${k}`);

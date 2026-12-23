@@ -186,7 +186,7 @@ module (hair_crop, hair_wild, scar_claw) are not listed.
 Rules and quirks of this file (`tests/orc-parts.test.mjs` pins them, except the id-scheme note):
 
 - One option per slot per r15Part: a recipe never holds two parts of one slot on the same r15Part. This covers per-leg legwear, per-shoulder pauldrons and mixed body pieces. The `body` slot stays single: `body.<style>` parts each carry a style's pieces, and a recipe picks one piece per r15Part (base hand or hook hand, never both). Every recipe has exactly one body mesh on each of the 15 r15Parts, and obeys `excludes`.
-- Ambiguous meshes: 16 keys (part, r15Part, bodyType, bodyStyle) hold two meshes, differing in the layers worn or the torso underneath. `meshFor` in `tools/kit-parts.mjs` picks the wrong one for 18 of the 555 recipe modules (8 recipes). The exact ids come from `spec.recipes[].moduleIds`, not from `orcPreset` picks or from `meshFor`.
+- Ambiguous meshes: 16 keys (part, r15Part, bodyType, bodyStyle) hold two meshes, differing in the layers worn or the torso underneath. `meshFor` in `tools/kit-parts.mjs` called without its `mesh` argument picks the wrong one for 18 of the 555 recipe modules (8 recipes). The exact ids come from `spec.recipes[].moduleIds`; `orcPreset` picks carry them as `mesh`.
 - Hook and peg need no extra field: a pick is invalid when no mesh exists for the chosen bodyStyle (`PEG_BAD`, `HOOK_BAD` in `orc_variants.py`, around lines 1529 and 1683). The banned styles have no hook or peg mesh on the affected r15Parts.
 - `sex` is style intent: "any" for every non-body part, "female" only for the female body parts. Meshes decide availability.
 - Two id schemes: `orcPreset` and `orcKit` use category ids (`clothes.jerkin`), this file uses slot ids (`top.jerkin`). Map via the spec style's `parts` slots and the manifest `slotOf`.
@@ -231,7 +231,7 @@ points at it. Kit fields: `kit`, `race`, `maxTriangles` (per kit, from the manif
 | `itemId` | optional link into `src/shared/Eldoria/ItemData.luau`; no stat values are copied into the kit |
 
 The orc variant spec reads into the same shape through `orcKit` / `orcPreset` in `tools/kit-parts.mjs` (read-only,
-mesh ids without the content signature, recipes as presets with every pick explicit); the orc parts file is described in the Orcs section.
+mesh refs keep the `~signature`, recipes as presets with every pick explicit); the orc parts file is described in the Orcs section.
 
 `compose` (seeded) and `select` (explicit ids, also `node tools/human-compose.mjs select --pick body.female ...`) run
 the same rule function; recipes carry `recipeVersion`. `select` rejects anything a rule would change, including an
@@ -241,8 +241,8 @@ The `dropOrder` targets (a belt of "none") can be picked too, so every seeded pe
 **Planned, unverified in Studio:** tier and wear. Only `select` accepts them and nothing renders them; the rarity to
 material set mapping is a placeholder. Rarity belongs to the item instance. Only NPC recipes store wear; a player's
 wear is derived from `durability / maxDurability` (`wearFromDurability`) and never stored. The `itemId` links are a
-proposed visual mapping. **Planned:** per-slot random substreams come with the next `recipeVersion` (B2b-2); until
-then the draw order must not change (`tests/fixtures/human-compose/seeds-0-999.jsonl`).
+proposed visual mapping. Every slot draws from its own random substream (`recipeVersion` 4);
+`tests/fixtures/human-compose/seeds-0-999.sha256` guards the resulting recipes.
 
 ### Runtime kit
 
@@ -284,3 +284,83 @@ Pants stay on the character: a caller has to deal with them, and equip tools aft
 |---|---|
 | Dwarf body, shapes, faces, beards | planned |
 | Clothes, armour, assembled variants | planned |
+
+## Human body types and exported rig data (draft, not verified in Studio)
+
+13 body types (`bodies` in the people manifest): reference, thin, lean, strong, fat, short, tall, female, heavy-man,
+heavy-woman, and since `recipeVersion` 4 female-thin, female-tall, female-short. The last three are scale tables only
+(female table times the male type's ratio to reference, per part) and wear the female meshes.
+
+Rule for a consumer, with `scale = bodyTypes[type][r15Part]` from `assets/specs/characters-human-people-v1.json`:
+
+- MeshPart `Size = sizeStuds * scale`;
+- attachment relative to the mesh centre `= (rigAttachment - centreInReferencePartStuds) * scale`;
+- `Human_` meshes (hands, feet, peg, stump) take `sizeStuds`, `centreInReferencePartStuds` and `rigAttachments` from
+  `characters-human-body-v1.json`, scaled with the people spec's `bodyTypes`. That older spec lacks `LeftGripAttachment`,
+  `LeftFootAttachment` and the `(-90, 0, 0)` rotation of `RightGripAttachment`: keep the reference rig's values for those;
+- `hipHeightStuds[type]` gives the hip height, assuming the HumanoidRootPart's `RootRigAttachment` on its bottom face.
+
+The generator checks this rule against its own assembly (tolerance 0.001 stud). Nothing is verified in Studio.
+
+## Human culture clothes (draft, not verified in Studio)
+
+Original designs; films and series are a mood reference only, no emblems. The composer draws the culture first
+(`cultureGroups` in the people manifest). `lowfolk` is the earlier look (old `common`/`bandit` values are now tags).
+
+| culture | silhouette (signature pieces are always worn) | palette | tells it apart from the front |
+|---|---|---|---|
+| horsefolk | flared split riding coat to above the knee, leather shoulder yoke with fur, braid trim, wrapped shins | green, straw, rust | brown yoke, wavy hem, wrapped shins |
+| stonecity | straight long coat, tall collar, short shoulder capelet, broad sash | deep blue; white and grey as trim only | collar above the chin line, all blue, grey sash |
+| village | loose smock with rolled sleeves, full apron (bib and skirt), hood or headscarf | earth brown, linen, ochre | pale apron, bare forearms |
+| rangers | hip-length layered jerkin, hood up, fur-collared mantle with clasp, long asymmetric cloak, cross-straps | moss, bark, storm grey | hood and mantle, no coat skirt |
+
+Compared on one sheet with the same two bodies: `assets/previews/characters-human-people-v1/cultures/lineup-*.png`
+(local renders, not committed). Weakest pair: stonecity and horsefolk share the knee-coat outline; collar, sash,
+colour and shin wraps separate them.
+
+Long garments are split: the hip band is rigid on LowerTorso, two overlapping halves below it are rigid on the
+UpperLegs, so there is no open slit. Shoulder caps are rigid on the UpperArms.
+
+Meshes come from `tools/gen/characters/human_outfits.py`, fitted to five body families; at most 2000 triangles per
+piece (head pieces 3000). A person may use at most `maxTriangles` = 30000; culture pieces are never dropped.
+Every slot draws from its own seed stream (`recipeVersion` 4). Seeds 0..999 are pinned by sha256.
+
+Gates (`qa_folk`, every body type of the manifest, each with a counter-check):
+
+- cloak (rangers) and every long hem end above the knee;
+- cloak: at most 6 leg vertices through it standing, bent, raised or in a stride; arm vertices 0 standing, at most
+  50 posed;
+- thigh halves: at most 6 vertices of the own shin or of the other leg beyond them in any of the four poses;
+- hip seam: at most 6 of 384 rays reach the trousers through the coat (standing) or skin through coat and trousers
+  (posed).
+
+Over-limit cases waived by the `knownFlaws` table in `assets/characters/human-people.manifest.json` (the only list;
+measured values are repeated in the people spec under `fitQa.folk.knownFlaws`). Only measured thigh-half and hip-seam
+counts can be waived, each up to its ceiling; a case above it, an unlisted case over the normal limit of 6, or a listed
+case back within the limit fails the generator, and "check vacuous" errors cannot be waived. These civilian garments
+are deferred by the owner and were not retuned:
+
+| Body types | Garment, pose | Measured (normal limit 6) |
+|---|---|---|
+| thin, tall | Horse_Panel, bent | shin 8, other leg 10 vertices |
+| thin, tall | Village_Panel, stride | 7-9 vertices |
+| female-thin, female-tall | Horse_Panel, bent | 16-29 vertices |
+| female-thin, female-tall | Stone_Panel, bent | 30-39 vertices |
+| female-thin, female-tall | Village_Panel, stride | 8-9 vertices |
+| female-short | Ranger hip seam, standing | 26 of 384 rays |
+
+These counts are measurements; the local renders under `assets/previews/characters-human-people-v1/female-types/` do not
+show the penetrations clearly.
+
+Other known flaws (draft art, not verified in Studio or with real animations):
+
+- the rigid ranger cloak does not give way to a swung arm and shows little from the front;
+- sitting and running are not checked; thigh halves tip and show their inner side in the bent pose, and the band
+  shows as a ledge above them;
+- cloak against the thigh halves, mantle and caps against hair and hood, and pouches or arm wraps against the
+  culture clothes are not checked;
+- raised arms separate the shoulder caps from the mantle;
+- female bodies can show a small patch of smock through the apron bib;
+- bare-skin coverage (rolled sleeves included) is not sampled for culture outfits;
+- the trouser layer check is only meaningful where its counter-check is non-zero;
+- arm wraps, armbands and pouches are shared by several cultures and do not identify one.

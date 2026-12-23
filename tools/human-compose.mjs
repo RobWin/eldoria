@@ -6,6 +6,7 @@
 // node tools/human-compose.mjs stats [--count 1000]
 // node tools/human-compose.mjs parts [--check]
 // The recipes file is rendered by tools/gen/characters/human_people.py --recipes. No dependencies.
+import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
@@ -41,7 +42,12 @@ function pick(random, options, weightOf = () => 1) {
 // The one rule function of compose and select. `choose(slot, options, weightOf)` decides every slot; the order of
 // the calls is the draw order of a seed, so changing it changes every composed person.
 function assemble(choose, colourOf, {manifest, spec}, {fit}) {
-  const {names} = manifest;
+  const {names, cultureGroups} = manifest;
+  const culture = choose('culture', Object.keys(cultureGroups), o => cultureGroups[o].weight, [], 'lowfolk');
+  const group = cultureGroups[culture].slots;
+  const claimed = slot => Object.values(cultureGroups).flatMap(g => g.slots?.[slot] ?? []).filter(o => o !== 'none' && !manifest.sharedOptions[slot]?.includes(o));
+  // What a culture may wear in a slot: its own options; lowfolk wears everything no culture claims.
+  const options = slot => (group ? group[slot] ?? ['none'] : Object.keys(manifest[slot]).filter(o => !claimed(slot).includes(o)));
   const body = choose('body', Object.keys(manifest.bodies));
   const {family, headKind} = manifest.bodies[body];
   const tone = choose('skin', manifest.skin);
@@ -52,28 +58,28 @@ function assemble(choose, colourOf, {manifest, spec}, {fit}) {
   };
   const injury = choose('injury', Object.keys(manifest.injury).filter(allowed), o => manifest.injury[o].weight ?? 1);
   const s = {injury};
-  s.top = choose('top', Object.keys(manifest.top));
-  s.outer = choose('outer', Object.keys(manifest.outer).filter(o => !manifest.outer[o].tops || manifest.outer[o].tops.includes(s.top)));
-  const outerDef = manifest.outer[s.outer];
+  s.top = choose('top', options('top'));
+  s.outer = choose('outer', options('outer').filter(o => !manifest.outer[o]?.tops || manifest.outer[o].tops.includes(s.top)));
+  const outerDef = manifest.outer[s.outer] ?? {};
   s.sleeves = outerDef.replacesSleeves ? 'outer' : choose('sleeves', Object.keys(manifest.sleeves[s.top]));
-  s.arms = outerDef.blocks?.includes('arms') ? 'none' : choose('arms', Object.keys(manifest.arms));
-  for (const slot of ['legwear', 'hat', 'mask', 'footwear', 'belt', 'pouch']) s[slot] = choose(slot, Object.keys(manifest[slot]));
+  s.arms = outerDef.blocks?.includes('arms') ? 'none' : choose('arms', options('arms'));
+  for (const slot of ['legwear', 'legwraps', 'overlay', 'hat', 'mask', 'footwear', 'belt', 'pouch']) s[slot] = choose(slot, options(slot));
 
   const injuryDef = manifest.injury[injury];
   s.face = injuryDef.face ?? choose('face', manifest.face[headKind]);
   // Under an open hat or headscarf the chosen style is replaced by its under-hat piece (never dropped for budget).
-  const underHat = manifest.hat[s.hat].underHat;
-  s.hair = manifest.hat[s.hat].hidesHair ? 'none' : choose('hair', manifest.hairStyle[headKind], undefined, underHat ? Object.keys(manifest.underHat[headKind]) : []);
+  const underHat = manifest.hat[s.hat]?.underHat;
+  s.hair = manifest.hat[s.hat]?.hidesHair ? 'none' : choose('hair', manifest.hairStyle[headKind], undefined, underHat ? Object.keys(manifest.underHat[headKind]) : []);
   if (underHat && !Object.hasOwn(manifest.underHat[headKind], s.hair)) {
     const under = Object.entries(manifest.underHat[headKind]).find(([, styles]) => styles.includes(s.hair));
     if (!under) throw new Error(`no under-hat piece for ${headKind}/${s.hair}`);
     s.hair = under[0];
   }
   // A face with a beard of its own excludes a beard, a mask covers one.
-  s.beard = manifest.mask[s.mask].hidesBeard || manifest.faceExcludes[s.face]?.includes('beard') ? 'none' : choose('beard', manifest.beard[headKind]);
+  s.beard = manifest.mask[s.mask]?.hidesBeard || manifest.faceExcludes[s.face]?.includes('beard') ? 'none' : choose('beard', manifest.beard[headKind]);
 
   const colour = (slot, option) => {
-    const rule = slot === 'legwear' ? manifest.dye.legwear : manifest.dye[slot][option];
+    const rule = slot === 'legwear' ? manifest.dye.legwear[option] ?? manifest.dye.legwear : manifest.dye[slot][option];
     if (!rule) return null;
     const picked = colourOf(slot, rule.colours);
     return picked && {material: fill(names.dye, {name: rule.material}), colour: fill(names.dye, {name: picked})};
@@ -99,7 +105,7 @@ function assemble(choose, colourOf, {manifest, spec}, {fit}) {
     };
     add('top');
     add('sleeves', 'top');
-    for (const slot of ['legwear', 'outer', 'arms', 'footwear', 'belt', 'pouch', 'hat', 'mask', 'injury', 'hair', 'beard']) add(slot);
+    for (const slot of ['legwear', 'legwraps', 'overlay', 'outer', 'arms', 'footwear', 'belt', 'pouch', 'hat', 'mask', 'injury', 'hair', 'beard']) add(slot);
     return {addons, dye};
   };
   const triangles = addons => {
@@ -114,7 +120,7 @@ function assemble(choose, colourOf, {manifest, spec}, {fit}) {
 
   // Over budget: drop the optional pieces, one after the other (seeded people only; explicit picks are rejected).
   let built = build();
-  for (const drop of fit ? manifest.dropOrder : []) {
+  for (const drop of fit && !group ? manifest.dropOrder : []) { // culture clothes are never dropped
     if (triangles(built.addons) <= manifest.maxTriangles) break;
     if (drop.from !== undefined && s[drop.slot] !== drop.from) continue;
     s[drop.slot] = drop.to;
@@ -122,10 +128,10 @@ function assemble(choose, colourOf, {manifest, spec}, {fit}) {
     if (drop.from !== undefined) dyes[drop.slot] = null;
     built = build();
   }
-  const {face, hair, beard, top, sleeves, legwear, outer, arms, hat, mask, footwear, belt, pouch} = s;
+  const {face, hair, beard, top, sleeves, legwear, legwraps, overlay, outer, arms, hat, mask, footwear, belt, pouch} = s;
   return {
-    body, family, headKind, tone, hairColour,
-    slots: {face, injury, hair, beard, top, sleeves, legwear, outer, arms, hat, mask, footwear, belt, pouch},
+    culture, body, family, headKind, tone, hairColour,
+    slots: {face, injury, hair, beard, top, sleeves, legwear, legwraps, overlay, outer, arms, hat, mask, footwear, belt, pouch},
     swaps, addons: built.addons, dye: built.dye, triangles: triangles(built.addons),
   };
 }
@@ -136,17 +142,22 @@ function withinLimit({triangles}, {maxTriangles}) {
 
 export function compose(seed, data = load()) {
   const {manifest} = data;
-  const random = prng(seed);
-  const role = pick(random, Object.keys(manifest.roles), r => manifest.roles[r].weight);
-  const weights = manifest.roles[role].weights;
+  // One stream per slot: a change to one slot's options leaves the draws of the others alone.
+  const stream = name => prng(createHash('sha256').update(`${seed}:${name}`).digest().readUInt32LE(0));
+  let role = pick(stream('role'), Object.keys(manifest.roles), r => manifest.roles[r].weight);
   const weightKey = slot => (slot === 'hair' ? 'hairStyle' : slot);
-  const choose = (slot, options, fallback = () => 1) => pick(random, options, o => weights[weightKey(slot)]?.[o] ?? fallback(o));
-  const person = assemble(choose, (slot, colours) => pick(random, colours), data, {fit: true});
+  let plain = false;
+  const choose = (slot, options, fallback = () => 1) => {
+    const chosen = pick(stream(slot), options, o => (plain && slot !== 'injury' ? undefined : manifest.roles[role].weights[weightKey(slot)]?.[o]) ?? fallback(o));
+    if (slot === 'culture' && chosen !== 'lowfolk') [role, plain] = ['commoner', true]; // roles are a lowfolk matter
+    return chosen;
+  };
+  const person = assemble(choose, (slot, colours) => pick(stream(`colour.${slot}`), colours), data, {fit: true});
   withinLimit(person, manifest);
   return {recipeVersion: manifest.recipeVersion, id: `person-${seed}`, seed, role, ...person};
 }
 
-const PICK_SLOTS = ['body', 'skin', 'hairColour', 'injury', 'top', 'outer', 'sleeves', 'arms', 'legwear', 'hat', 'mask', 'footwear', 'belt', 'pouch', 'face', 'hair', 'beard'];
+const PICK_SLOTS = ['culture', 'legwraps', 'overlay', 'body', 'skin', 'hairColour', 'injury', 'top', 'outer', 'sleeves', 'arms', 'legwear', 'hat', 'mask', 'footwear', 'belt', 'pouch', 'face', 'hair', 'beard'];
 
 // A person from explicit part ids ("slot.option", sleeves "sleeves.<top>-<option>"). A slot without a pick is "none"
 // or its only option. Anything a rule would change is rejected, never silently dropped. Tier and wear are planned
@@ -166,8 +177,8 @@ export function select({picks = [], colours = {}, tier = {}, wear = {}, kind = '
     if (!sleeveTop) throw new Error(`unknown part sleeves.${chosen.sleeves}`);
     chosen.sleeves = chosen.sleeves.slice(sleeveTop.length + 1);
   }
-  const choose = (slot, options, weightOf, extra = []) => {
-    const want = chosen[slot];
+  const choose = (slot, options, weightOf, extra = [], fallback) => {
+    const want = chosen[slot] ?? fallback;
     if (want !== undefined) {
       const dropped = want === 'none' && manifest.dropOrder.some(d => d.slot === slot && d.to === want);
       if (dropped || options.includes(want) || extra.includes(want)) return want;
@@ -189,7 +200,7 @@ export function select({picks = [], colours = {}, tier = {}, wear = {}, kind = '
   const {slots} = person;
   if (sleeveTop && sleeveTop !== slots.top) throw new Error(`sleeves.${sleeveTop}-${chosen.sleeves} requires top.${sleeveTop}`);
   for (const [slot, want] of Object.entries(chosen)) {
-    const got = {body: person.body, skin: person.tone, hairColour: person.hairColour}[slot] ?? slots[slot];
+    const got = {culture: person.culture, body: person.body, skin: person.tone, hairColour: person.hairColour}[slot] ?? slots[slot];
     const replaced = slot === 'hair' && manifest.underHat[person.headKind][got]?.includes(want);
     if (got !== want && !replaced) throw new Error(`${slot}.${want} is ruled out by the other picks`);
   }
@@ -219,7 +230,7 @@ export function select({picks = [], colours = {}, tier = {}, wear = {}, kind = '
 export function picksOf(recipe, data = load()) {
   const {manifest} = data;
   const {slots} = recipe;
-  const picks = [`body.${recipe.body}`, `skin.${recipe.tone}`, `hairColour.${recipe.hairColour}`,
+  const picks = [`culture.${recipe.culture}`, `body.${recipe.body}`, `skin.${recipe.tone}`, `hairColour.${recipe.hairColour}`,
     ...Object.entries(slots).filter(([slot, o]) => !(slot === 'sleeves' && o === 'outer')).map(([slot, o]) => partId(slot, o, slots))];
   const colours = {};
   for (const slot of ['top', 'legwear', 'outer', 'hat', 'mask']) {

@@ -722,6 +722,13 @@ def make_geos():
 
 
 # --------------------------------------------------------------------------- assembly
+def pivot_of(items, name, attachment, scale):
+    """Attachment of mesh `name`, relative to its centre, under the scale table: the pivot assemble() uses."""
+    part = items[name]["host"]
+    rel = att(part, attachment) - items[name]["centre"]
+    return Vector(tuple(rel[i] * scale[part][i] for i in range(3)))
+
+
 def assemble(items, body="reference", swaps=(), addons=(), pose=None):
     """Pose one character. swaps: variant names replacing their host part; returns (name, world CFrame,
     stud verts, scale) per piece and the part CFrames. body None = the unscaled library meshes."""
@@ -732,8 +739,7 @@ def assemble(items, body="reference", swaps=(), addons=(), pose=None):
         names[items[n]["host"]] = n
 
     def pivot(part, a):
-        rel = att(part, a) - items[names[part]]["centre"]
-        return Vector(tuple(rel[i] * scale[part][i] for i in range(3)))
+        return pivot_of(items, names[part], a, scale)
 
     cf = {"LowerTorso": Matrix.Identity(4)}
     for joint, p0, p1, a in orc.JOINTS:

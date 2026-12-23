@@ -31,8 +31,8 @@ export function buildParts(data) {
   const uniq = list => [...new Set(list)];
 
   // Material slots of a fitted mesh come from its base piece.
-  const materialSlots = piece => {
-    const source = base[fill(names.basePiece, {piece})];
+  const materialSlots = (piece, mesh) => {
+    const source = base[fill(names.basePiece, {piece})] ?? spec.meshes.find(m => m.name === mesh && m.materials);
     if (!source) throw new Error(`${piece}: no base piece, so no materials`);
     return uniq(source.materials.map(material => {
       const name = material.slice(fill(names.dye, {name: ''}).length);
@@ -47,11 +47,21 @@ export function buildParts(data) {
     if (!Number.isFinite(spec.triangles[mesh])) throw new Error(`no triangle count for ${mesh}`);
     const r15Part = hosts[mesh] ?? base[fill(names.basePiece, {piece})]?.r15Part ?? mesh.split('_').find(w => PART_ORDER.includes(w)) ?? null;
     const onHead = r15Part === 'Head';
-    const slots = piece ? materialSlots(piece) : [];
+    const slots = piece ? materialSlots(piece, mesh) : [];
     return {mesh, r15Part, bodyType: onHead ? '*' : family, bodyStyle: onHead ? headKind : '*', triangles: spec.triangles[mesh],
       ...slots.length ? {materialSlots: slots} : {}};
   };
 
+  // Shared parts (body, face, hair, ...) belong to every culture; clothes to the group that claims them.
+  const groups = Object.entries(manifest.cultureGroups);
+  const culturesOf = (slot, id) => {
+    const option = id.slice(slot.length + 1);
+    const claims = o => (slot === 'sleeves' ? option.startsWith(`${o}-`) : o === option);
+    const own = option === 'none' ? [] : groups.filter(([, g]) => g.slots?.[slot === 'sleeves' ? 'top' : slot]?.some(claims)).map(([n]) => n);
+    if (manifest.sharedOptions[slot]?.includes(option)) return [...manifest.cultures.default, ...own];
+    if (own.length) return own;
+    return ['body', 'face', 'hair', 'beard', 'injury'].includes(slot) ? groups.map(([n]) => n) : manifest.cultures.default;
+  };
   const parts = [];
   const add = (id, slot, fits, meshesFor, {requires = [], excludes = [], recolour = []} = {}) => {
     const meshes = [], families = [], kinds = [];
@@ -69,7 +79,7 @@ export function buildParts(data) {
     const materials = uniq(meshes.flatMap(m => m.materialSlots ?? []));
     parts.push({
       id, race: manifest.race, sex: sexes.length === 1 ? sexes[0] : 'any', bodyFamily: uniq(families), slot,
-      cultures: manifest.cultures.parts[id] ?? manifest.cultures.default, tags: manifest.tags[id] ?? [],
+      cultures: culturesOf(slot, id), tags: manifest.tags[id] ?? manifest.defaultTags,
       requires, excludes, status: 'built',
       ...materials.length ? {materialSlots: materials} : {}, tiers: materials.length ? Object.keys(manifest.rarities) : [],
       ...recolour.length ? {recolour} : {},
@@ -113,8 +123,8 @@ export function buildParts(data) {
       add(`sleeves.${top}-${option}`, 'sleeves', all, worn('sleeves', option, {top}), {requires: [`top.${top}`]});
     }
   }
-  const dyeOf = (slot, option) => (slot === 'legwear' ? manifest.dye.legwear : manifest.dye[slot]?.[option])?.colours;
-  for (const slot of ['top', 'legwear', 'outer', 'arms', 'hat', 'mask', 'footwear', 'belt', 'pouch']) {
+  const dyeOf = (slot, option) => (slot === 'legwear' ? manifest.dye.legwear[option] ?? manifest.dye.legwear : manifest.dye[slot]?.[option])?.colours;
+  for (const slot of ['top', 'legwear', 'legwraps', 'overlay', 'outer', 'arms', 'hat', 'mask', 'footwear', 'belt', 'pouch']) {
     for (const [option, def] of Object.entries(manifest[slot])) {
       if (option === 'none') continue;
       add(`${slot}.${option}`, slot, all, worn(slot, option), {
@@ -138,22 +148,21 @@ export const renderParts = data => {
 };
 
 // Exact bodyType / bodyStyle wins over "*". bodyStyles maps r15Part to the chosen body style.
-export function meshFor(part, r15Part, bodyType, bodyStyle) {
+export function meshFor(part, r15Part, bodyType, bodyStyle, mesh) {
   const score = m => (m.bodyType === bodyType ? 2 : 0) + (m.bodyStyle === bodyStyle ? 1 : 0);
-  const fits = part.meshes.filter(m => m.r15Part === r15Part && [bodyType, '*'].includes(m.bodyType) && [bodyStyle, '*'].includes(m.bodyStyle));
+  const fits = part.meshes.filter(m => (mesh === undefined || m.mesh === mesh) && m.r15Part === r15Part && [bodyType, '*'].includes(m.bodyType) && [bodyStyle, '*'].includes(m.bodyStyle));
   return fits.sort((a, b) => score(b) - score(a))[0] ?? null;
 }
 
-// Read-only adapter of the orc variant spec: one part per style, mesh ids without their content signature.
+// Read-only adapter of the orc variant spec: one part per style. Part ids are unsigned; mesh refs keep the content signature.
 export function orcKit(spec) {
-  const stable = id => id.replace(/~[0-9a-f]+$/, '');
   const parts = new Map();
   for (const m of spec.modules) {
     const body = m.kind === 'body';
     const def = body ? {category: 'body', excludesSlots: []} : spec.styles[m.style];
     const id = body ? `body.${m.style}` : `${def.category}.${m.style}`;
     if (!parts.has(id)) parts.set(id, {id, race: spec.race.toLowerCase(), slot: def.category, excludes: def.excludesSlots.map(s => `slot:${s}`), status: 'built', meshes: []});
-    parts.get(id).meshes.push({mesh: stable(m.id), r15Part: m.r15Part, slot: m.slot, bodyType: m.fittedForBodyType ?? '*', bodyStyle: body ? m.style : m.bodyStyle ?? '*', triangles: m.triangles});
+    parts.get(id).meshes.push({mesh: m.id, r15Part: m.r15Part, slot: m.slot, bodyType: m.fittedForBodyType ?? '*', bodyStyle: body ? m.style : m.bodyStyle ?? '*', triangles: m.triangles});
   }
   return {kit: 'orc-variants', race: spec.race.toLowerCase(), maxTriangles: spec.budgets.maxCharacterTriangles, skinTones: Object.keys(spec.skinTones), parts: [...parts.values()]};
 }
@@ -161,10 +170,11 @@ export function orcKit(spec) {
 // An orc recipe as a named preset: every pick explicit.
 export function orcPreset(spec, recipe) {
   const byId = new Map(spec.modules.map(m => [m.id, m]));
+  // Several modules of one style can share (r15Part, bodyType, bodyStyle), so a preset names the mesh.
   const picks = recipe.moduleIds.map(id => {
     const m = byId.get(id);
     if (!m) throw new Error(`${recipe.id}: unknown module ${id}`);
-    return {part: m.kind === 'body' ? `body.${m.style}` : `${spec.styles[m.style].category}.${m.style}`, r15Part: m.r15Part};
+    return {part: m.kind === 'body' ? `body.${m.style}` : `${spec.styles[m.style].category}.${m.style}`, r15Part: m.r15Part, mesh: m.id};
   });
   return {name: recipe.id, bodyType: recipe.bodyType, bodyStyles: recipe.bodyStyles, skinTone: recipe.skinTone, recolour: recipe.recolor, picks};
 }

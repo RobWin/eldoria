@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
 import {MAX_CHARACTERS, MAX_VARIANTS, OUTPUT, bake, hipHeight, humanMaterials, listVariants, load, render, variantKey} from '../tools/kit-bake.mjs';
+import {compose, picksOf} from '../tools/human-compose.mjs';
 
 const data = load();
 const baked = bake(data);
@@ -33,6 +34,9 @@ const bakeOne = preset => {
   const one = parse(render(bake(withPresets([preset]))));
   return character(preset.race, preset.id, one);
 };
+
+const spec = data.human.spec, bodyTypes = Object.keys(data.human.manifest.bodies);
+const dressed = (body, over) => ({id: 'x', race: 'human', role: 'commoner', picks: [`body.${body}`, 'skin.tan', 'hairColour.brown', 'face.plain', 'hat.hood', 'top.shirt', 'legwear.trousers', 'footwear.boots', 'belt.leather'], ...over});
 
 test('data file is current, deterministic and small enough', () => {
   assert.equal(fs.readFileSync(new URL(`../${OUTPUT}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'), text, 'run node tools/kit-bake.mjs');
@@ -105,8 +109,7 @@ test('hip height: reference rig, and short, tall and huge bodies against the gen
   for (const [id, body] of [['human-commoner-short', 'short'], ['human-hero', 'reference']]) {
     assert.ok(Math.abs(character('human', id).hipHeight - leg(body)) < 1e-3, body);
   }
-  const tall = bakeOne({id: 'x', race: 'human', role: 'bandit-thug', seed: 11});
-  assert.ok(Math.abs(tall.hipHeight - leg('tall')) < 1e-3, 'tall');
+  assert.ok(Math.abs(bakeOne(dressed('tall')).hipHeight - leg('tall')) < 1e-3, 'tall');
 });
 
 test('palettes name materials: skin, hair, dye, recolour and painted skin', () => {
@@ -157,7 +160,7 @@ test('bad presets fail', () => {
   fails([hero, hero], /unique id/);
   fails({...hero, seed: 1}, /either a seed or picks/);
   fails({...hero, role: 'knight'}, /unknown role/);
-  fails({id: 'a', race: 'human', role: 'commoner', seed: 1}, /is a bandit-thug/);
+  fails({id: 'a', race: 'human', role: 'bandit-thug', seed: 1}, /is a commoner/);
   fails({...hero, weaponId: 'Spoon'}, /unknown weapon/);
   fails({...orc, recipe: 'nobody'}, /unknown orc recipe/);
   fails({...orc, race: 'elf'}, /unknown race/);
@@ -172,11 +175,49 @@ test('too many variants fail with the counts', () => {
   assert.throws(() => bake(withPresets(presets)), /more than 250 mesh variants.*"presets":18,"variants":\d+/);
 });
 
-test('a rigByBodyType block is a cross-check only', () => {
-  const orc = {id: 'o', race: 'orc', role: 'x', recipe: 'peg_raider'};
-  const withBlock = block => () => bake(withPresets([orc], {orc: {...data.orc, spec: {...orcSpec, rigByBodyType: block}}}));
-  const foot = at => ({normal: {'body.LeftFoot.peg': {sizeStuds: [0.4339, 0.312, 0.4181], attachments: {LeftAnkleRigAttachment: at}}}});
-  assert.equal(render(withBlock(foot([0, 0.106, -0.0229]))()), render(bake(withPresets([orc]))));
-  assert.throws(withBlock(foot([0, 0.2, 0])), /rigByBodyType disagrees/);
-  assert.throws(withBlock({}), /nothing to compare/);
+test('joints read from the specs equal the rig plus pivot offsets on every body type', () => {
+  assert.equal(bodyTypes.length, 13);
+  const offsets = data.body.rigPivotOffsets.offsets;
+  for (const type of bodyTypes) {
+    const {parts} = bakeOne(dressed(type));
+    for (const [part, {key, attachments}] of Object.entries(parts)) {
+      const name = key.split('__')[0], mesh = [...spec.meshes, ...data.body.meshes].find(m => m.name === name);
+      assert.deepEqual(Object.keys(attachments).sort(), Object.keys(data.rig.parts[part].attachments).sort(), `${type} ${name}`);
+      for (const [joint, at] of Object.entries(attachments)) {
+        const rig = data.rig.parts[part].attachments[joint], offset = offsets[`${part}.${joint}`] ?? [0, 0, 0];
+        close(at, [0, 1, 2].map(i => (rig[i] + offset[i] - mesh.centreInReferencePartStuds[i]) * spec.bodyTypes[type][part][i]), `${type} ${name}.${joint}`, 1.5e-4);
+      }
+    }
+  }
+  // Written by the baker before the people spec had attachments.
+  const {attachments} = character('human', 'human-commoner-woman').parts.UpperTorso;
+  assert.deepEqual(attachments.LeftShoulderRigAttachment, [-0.792, 0.4358, 0.0126]);
+  assert.deepEqual(attachments.WaistRigAttachment, [0, -0.7824, 0.0126]);
+});
+
+test('a joint or hip height the specs do not confirm fails', () => {
+  const people = over => ({human: {...data.human, spec: {...spec, ...over}}});
+  const torso = rigAttachments => people({meshes: spec.meshes.map(m => (m.name === 'People_UpperTorso_female' ? {...m, rigAttachments} : m))});
+  const fails = (over, message) => assert.throws(() => bake(withPresets([dressed('female')], over)), message);
+  fails(torso(undefined), /People_UpperTorso_female: no NeckRigAttachment/);
+  fails(torso({...spec.meshes.find(m => m.name === 'People_UpperTorso_female').rigAttachments, NeckRigAttachment: [0, 0.9, 0]}), /rig and spec disagree/);
+  fails(people({hipHeightStuds: {...spec.hipHeightStuds, female: spec.hipHeightStuds.female + 1e-3}}), /hip height .* of female/);
+  fails(people({hipHeightStuds: {}}), /hip height .* of female/);
+});
+
+test('one person per culture: clothes take the materials their mesh states', () => {
+  for (const culture of Object.keys(data.human.manifest.cultureGroups)) {
+    let seed = 1;
+    while (compose(seed, data.human).culture !== culture) seed++;
+    const person = compose(seed, data.human), {picks, colours} = picksOf(person, data.human);
+    const preset = {id: 'x', race: 'human', role: person.role, picks, colours};
+    const {layers} = bakeOne(preset), folk = Object.values(bakeVariants(preset)).filter(v => v.mesh.startsWith('People_Folk_'));
+    assert.equal(layers.length, person.addons.length, culture);
+    assert.equal(folk.length, new Set(person.addons.filter(m => m.startsWith('People_Folk_'))).size, culture);
+    assert.equal(folk.length > 0, culture !== 'lowfolk', culture);
+    for (const {mesh, materials} of folk) {
+      const own = spec.meshes.find(m => m.name === mesh).materials;
+      assert.deepEqual(materials, Object.fromEntries(own.map(m => [m, person.dye[mesh]?.[m] ?? m])), mesh);
+    }
+  }
 });
