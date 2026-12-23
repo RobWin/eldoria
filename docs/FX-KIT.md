@@ -7,7 +7,7 @@ Evidence (2026-12-23, playtest of `fx-demo-scene` in a disposable local place, n
 [fire and smoke](evidence/fx-kit/fire-smoke.jpg), [waterfall](evidence/fx-kit/waterfall.jpg),
 [lava and river](evidence/fx-kit/lava-river.jpg), [underwater](evidence/fx-kit/underwater.jpg).
 Frame time at Studio's 60 FPS cap, 10 s each: with the effects 16.67 ms average / 18.87 ms worst, markers untagged
-16.67 / 18.56 ms (5 lights, 51 beams, 20 emitters, 10 parts). The cap hides any headroom cost; uncapped CPU/GPU cost
+16.67 / 18.56 ms (5 lights, 51 beams of an earlier strip version, 20 emitters, 10 parts). The cap hides any headroom cost; uncapped CPU/GPU cost
 is NOT measured. Underwater fog, tint, blur, reverb and the restore on switch-off were checked with an Atmosphere.
 
 ## Mapping
@@ -35,7 +35,7 @@ is NOT measured. Underwater fog, tint, blur, reverb and the restore on switch-of
 | `src/client/Fx/FireSmoke.luau`, `FlowSheet.luau`, `Underwater.luau`, `FxCommon.luau` | Effect factories, underwater look, shared part/emitter factories |
 | `src/client/UnderwaterState.luau` | Alpha and fog shared by the underwater module, the applier root and the rain emitter |
 | `tools/studio/fx-anchor-place.luau`, `fx-demo-scene.luau`, `fx-measure.luau` | Studio helpers (not shipped, not mapped by Rojo) |
-| `tools/gen/fx_textures.py`, `assets/textures/fx/` | Procedural tileable textures (not uploaded) |
+| `tools/gen/fx_textures.py`, `assets/textures/fx/` | Procedural tileable textures (uploaded, ids in `assets/catalog/roblox-asset-ids.md`) |
 | `tests/shared/FxCases.luau`, `tests/shared/WeatherApplierCases.luau` | Lune tests |
 
 ## Using it in a realm session
@@ -157,10 +157,10 @@ damages, pushes or blocks anyone and the server does not read it. Place visual l
   camera positions in its header comment.
 - `fx-measure.luau`: client snippet, frame time and instance counts.
 - `tools/gen/fx_textures.py`: `py -I tools/gen/fx_textures.py` writes tileable `water_streaks.png`, `foam.png` and
-  `lava_flow.png` into `assets/textures/fx/` (own work, not uploaded). `FxDefs` keeps the built-in
-  `rbxasset://textures/particles/` sprites (`fire_main.dds`, `smoke_main.dds`, `sparkles_main.dds`) until an upload to a
-  test place is approved by the owner; then the ids go into `FxDefs.textures` and the asset catalog. Sound ids in
-  `FxDefs.sounds` are empty: only the hook exists, no audio is created.
+  `lava_flow.png` into `assets/textures/fx/` (own work). They are uploaded (ids in `FxDefs.textures` and
+  `assets/catalog/roblox-asset-ids.md`); the other effects use the built-in `rbxasset://textures/particles/` sprites
+  (`fire_main.dds`, `smoke_main.dds`, `sparkles_main.dds`). Sound ids in `FxDefs.sounds` are empty: only the hook
+  exists, no audio is created.
 
 ## Tests and evidence
 
@@ -170,16 +170,15 @@ code-only evidence; the look and the capped frame time are in the evidence above
 
 ## Beam cost and culling
 
-Sheets are drawn as narrow strips, so one effect has 15 (waterfall), 10 (river), 16 (lava surface) or 10 (lava fall)
-Beams; with every budget full that is up to 214 Beams (the playtest had 51, one of each). Culling measures the distance
-to the marker centre: a very long river (over about 520 studs) can vanish near its ends, so split it into several markers.
+One effect has 3 (waterfall) or 2 (river, lava surface, lava fall) Beams; with every budget full that is at most 38.
+Culling measures the distance to the marker centre: a very long river or a very large lava lake can vanish near its
+edges (river and lava surface limit 260 studs), so split it into several markers.
 
 ## Not yet done
 
 - Not checked: the direction of `TextureSpeed`, motion in general (stills only), uncapped frame cost, streaming,
-  reduced motion, a real Studio anchor placement. Built-in sprites still look soft as water and lava; the generated
-  streak textures would need an approved upload.
+  reduced motion, a real Studio anchor placement. Water and lava use own uploaded textures; the other effects use built-in sprites.
 - Caustics and light shafts underwater; heat haze above lava; lava crust cracks; a calm pond variant; spline rivers
   (rivers are straight ribbons per marker); shore and wall proxies; real audio muffling (AudioPlayer/AudioFader);
-  uploaded textures and sounds; realm Terrain water colours (values only documented); eye-height screenshots in a
+  own sounds; realm Terrain water colours (values only documented); eye-height screenshots in a
   real realm; per-marker attribute watching (markers are static).

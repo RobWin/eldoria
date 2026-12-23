@@ -2004,6 +2004,11 @@ local cases: { Case } = {
 				["76557391247461"] = true, -- HammerBanditMace
 				["109352758757285"] = true, -- SpearGoblin
 				["117655431926824"] = true, -- HammerUndeadGravemaul
+				-- FX kit textures (own procedural work, tools/gen/fx_textures.py), only in FxDefs.luau;
+				-- recorded in assets/catalog/roblox-asset-ids.md and THIRD-PARTY-NOTICES.md.
+				["130784236609312"] = true, -- water_streaks
+				["107732567271508"] = true, -- foam
+				["124667894175275"] = true, -- lava_flow
 			}
 			local files = io.listAll("src")
 			assert(#files >= 100, "asset walk visited only " .. #files .. " files")

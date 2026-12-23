@@ -1,7 +1,7 @@
 --!strict
 -- FX kit data (fire, smoke, waterfall, river, lava, underwater). Pure data plus validation: no requires, no
 -- engine globals, loadable under Lune. Colours are { r, g, b } in 0..1. Texture ids are data and default to
--- the built-in rbxasset://textures/particles/ sprites until uploaded textures are approved. Sound ids are
+-- built-in rbxasset://textures/particles/ sprites except foam, waterStreak and lavaFlow (own uploads, asset catalog). Sound ids are
 -- empty on purpose: only the hook exists. Presentation only; the server never reads this module.
 -- Read docs/FX-KIT.md for the marker convention and the budgets.
 
@@ -56,16 +56,16 @@ FxDefs.PREFIXES = table.freeze({
 FxDefs.REALMS = table.freeze({ "Humans", "Elves", "Dwarves", "Orcs" })
 FxDefs.DEFAULT_REALM = "Humans" -- hub and unknown places
 
--- Texture ids. Built-in sprites only; swap a value here once an uploaded texture is approved.
+-- Texture ids. foam, waterStreak and lavaFlow are own uploads (assets/textures/fx, assets/catalog/roblox-asset-ids.md).
 FxDefs.textures = {
 	fire = "rbxasset://textures/particles/fire_main.dds",
 	smoke = "rbxasset://textures/particles/smoke_main.dds",
 	sparkle = "rbxasset://textures/particles/sparkles_main.dds",
-	foam = "rbxasset://textures/particles/smoke_main.dds",
+	foam = "rbxassetid://107732567271508",
 	mist = "rbxasset://textures/particles/smoke_main.dds",
 	bubble = "rbxasset://textures/particles/sparkles_main.dds",
-	waterStreak = "rbxasset://textures/particles/smoke_main.dds",
-	lavaFlow = "rbxasset://textures/particles/fire_main.dds",
+	waterStreak = "rbxassetid://130784236609312",
+	lavaFlow = "rbxassetid://124667894175275",
 } :: { [string]: string }
 -- Sound hook: empty ids mean no sound is created.
 FxDefs.sounds = { fire = "", waterfall = "", river = "", lava = "", underwater = "" } :: { [string]: string }
@@ -211,8 +211,6 @@ export type FlowSpec = {
 	kind: string, -- "water" | "lava"
 	vertical: boolean, -- true: falls straight down, length = marker height
 	edgeFade: number, -- fraction of the length that fades in and out
-	-- Narrow strips side by side per layer: one wide Beam of a round built-in sprite reads as blobs, strips as streaks.
-	strips: number,
 	layers: { Layer },
 	foam: EmitterSpec?,
 	mist: EmitterSpec?,
@@ -266,11 +264,10 @@ FxDefs.waterfall = {
 	kind = "water",
 	vertical = true,
 	edgeFade = 0.08,
-	strips = 5,
 	layers = {
-		layer("shallow", "waterStreak", 0.15, 1.9, 16, 1.0, 0.1),
-		layer("foam", "waterStreak", 0.4, 2.7, 9, 0.85, 0.15),
-		layer("deep", "waterStreak", 0.45, 1.3, 22, 0.7, 0),
+		layer("shallow", "waterStreak", 0.15, 1.69, 18, 1.0, 0.1),
+		layer("foam", "waterStreak", 0.4, 2.03, 12, 0.85, 0.15),
+		layer("deep", "waterStreak", 0.45, 1.1, 26, 0.7, 0),
 	},
 	foam = baseEmitter("foam", 18, 2.5, 5),
 	mist = baseEmitter("mist", 10, 5, 12),
@@ -281,10 +278,9 @@ FxDefs.river = {
 	kind = "water",
 	vertical = false,
 	edgeFade = 0.1,
-	strips = 5,
 	layers = {
-		layer("shallow", "waterStreak", 0.2, 0.8, 14, 1.0, 0.05),
-		layer("foam", "waterStreak", 0.5, 1.3, 8, 0.7, 0.1),
+		layer("shallow", "waterStreak", 0.2, 0.7, 16, 1.0, 0.05),
+		layer("foam", "waterStreak", 0.5, 0.95, 11, 0.7, 0.1),
 	},
 } :: FlowSpec
 
@@ -292,10 +288,9 @@ FxDefs.lavaSurface = {
 	kind = "lava",
 	vertical = false,
 	edgeFade = 0.06,
-	strips = 8,
 	layers = {
-		layer("core", "lavaFlow", 0.05, 0.25, 18, 1.0, 0.9),
-		layer("edge", "lavaFlow", 0.35, 0.45, 11, 0.8, 0.7),
+		layer("core", "lavaFlow", 0.05, 0.2, 22, 1.0, 0.9),
+		layer("edge", "lavaFlow", 0.35, 0.33, 15, 0.8, 0.7),
 	},
 	glow = { range = 28, brightness = 2.2, color = rgb(1.0, 0.45, 0.12), flicker = 0.15 },
 	embers = embers(2),
@@ -306,9 +301,8 @@ FxDefs.lavaFall = {
 	kind = "lava",
 	vertical = true,
 	edgeFade = 0.05,
-	strips = 5,
 	layers = {
-		layer("core", "lavaFlow", 0.05, 0.9, 16, 1.0, 0.9),
+		layer("core", "lavaFlow", 0.05, 1.03, 14, 1.0, 0.9),
 		layer("edge", "lavaFlow", 0.35, 1.5, 9, 0.75, 0.7),
 	},
 	glow = { range = 32, brightness = 2.4, color = rgb(1.0, 0.45, 0.12), flicker = 0.15 },
@@ -620,9 +614,6 @@ function FxDefs.validate(defs: any?): { string }
 					table.insert(problems, at .. ".transparency must be in 0..1")
 				end
 			end
-		end
-		if not finite(flow.strips) or flow.strips % 1 ~= 0 or flow.strips < 1 or flow.strips > 10 then
-			table.insert(problems, where .. ".strips must be an integer in 1..10")
 		end
 		for _, emitter in ipairs({ "foam", "mist", "splash", "embers", "smoke" }) do
 			if flow[emitter] ~= nil then
