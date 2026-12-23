@@ -1211,7 +1211,7 @@ def make_pyre():
         b.col_box("post", (0.3, 0.3, 2.1), (0.0, 0.0, 2.25), "mesh")
         return b, {"description": "Ashlands orc pyre: a cross-hatched stack of charred square logs over an ember bed, a tall post with an iron crossbar and a skull, inside a ring of basalt stones; LOD0/1/2 provided. Unlit: the ember bed is baked colour, no flames.",
                    "max_triangles": 900, "generator": f"{GENERATOR} (make_pyre)", "pivot": "ground at the pyre centre",
-                   "notes": "Two box collision proxies (log stack and post); the stone ring and the skull do not collide; the stack box covers the outer log ends and so is slightly generous at the corners."}
+                   "notes": "Two box collision proxies (log stack and post); the stone ring does not collide and the post box reaches only the lower half of the skull; the stack box covers the outer log ends and so is slightly generous at the corners."}
     return build
 
 
