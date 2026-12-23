@@ -51,6 +51,15 @@ A cue without ids is silent. All cues have a first set from the Creator Store, c
 3. Lines become cues with `range`, like any other sound; the text stays available as subtitle.
 4. Short combat grunts come from recorded packs rather than speech models.
 
+The owner already runs [Speaches](https://github.com/speaches-ai/speaches), a local speech server with an
+OpenAI-compatible endpoint (`/v1/audio/speech`). Checked on paper only (2026-12-23), nobody has listened yet:
+
+- Its documented speech engines are Kokoro and Piper. Both pick from fixed voices; neither builds one from a description.
+- English: Kokoro offers several male and female British and American voices, enough for the three test characters.
+- German: Kokoro has none. Piper has a few, mostly low quality tiers; `thorsten` (CC0 dataset) is the only one with a high tier.
+- So Speaches covers English test lines without a new install. Distinct German characters still need step 2.
+- Check the model card licence of every Piper voice before a line ships.
+
 ## Known gaps
 
 - Nothing ran in Studio: wiring, volume, distance curve and crossfades are unheard.
