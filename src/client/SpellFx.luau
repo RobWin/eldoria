@@ -501,7 +501,7 @@ local function setRingRadius(ring: Ring, radius: number)
 	end
 	for _, beam in ipairs(ring.beams) do
 		beam.CurveSize0 = RING_CURVE * radius
-		beam.CurveSize1 = -RING_CURVE * radius
+		beam.CurveSize1 = RING_CURVE * radius
 	end
 end
 
@@ -581,7 +581,7 @@ function SpellFx.playCharge(source: any, element: any?): Handle
 			local age = now - entry.startedAt
 			local grown = math.clamp(age / orbSpec.grow, 0, 1)
 			local pulse = Logic.pulse(now, entry.id + 11, orbSpec.pulse * pulseScale)
-			placeOrb(entry, core, entry.position, lerp(orbSpec.size0, orbSpec.size1, grown) * pulse, 0)
+			placeOrb(entry, core, entry.position, lerp(orbSpec.size0, orbSpec.size1, grown) * pulse, 0.2)
 			local turn = if calm then 0 else age * orbitSpec.speed
 			for index, mote in ipairs(motes) do
 				local a = turn + (index - 1) * (2 * math.pi / math.max(1, #motes))
@@ -766,7 +766,7 @@ function SpellFx.playProjectile(from: any, to: any, element: any?, onArrive: (()
 		addLight(entry, "SpellLight", spec.light, head, pulseScale, 1, nil)
 		local orbSpec = spec.orb
 		local ball = addOrb(entry, "HeadBall", start, orbSpec.color)
-		placeOrb(entry, ball, start, orbSpec.size0, 0)
+		placeOrb(entry, ball, start, orbSpec.size0, 0.2)
 		entry.step = function(now: number): boolean
 			local elapsed = now - entry.startedAt
 			local at = fromVec(Logic.flightPosition(toVec(start), toVec(goal), elapsed, duration))
@@ -777,7 +777,7 @@ function SpellFx.playProjectile(from: any, to: any, element: any?, onArrive: (()
 				ball,
 				at,
 				orbSpec.size0 * Logic.pulse(now, entry.id + 5, orbSpec.pulse * pulseScale),
-				0
+				0.2
 			)
 			if elapsed >= duration then
 				arrive()

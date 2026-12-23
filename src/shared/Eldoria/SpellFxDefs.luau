@@ -156,9 +156,9 @@ local function buildCharge(p: { [string]: Rgb }): any
 	return {
 		shapeSize = 3.2, -- studs: the sphere the motes gather from
 		-- Neon core ball: grows from size0 to size1 over `grow` seconds, then flickers by `pulse` (fraction).
-		orb = { size0 = 0.45, size1 = 1.7, grow = 1.2, pulse = 0.22, color = p.core },
+		orb = { size0 = 0.3, size1 = 0.85, grow = 1.2, pulse = 0.22, color = p.glow },
 		-- A few neon motes circling the core: radius studs, speed rad/s, size studs.
-		orbit = { count = 3, radius = 1.6, speed = 4.5, size = 0.22, color = p.accent },
+		orbit = { count = 3, radius = 1.6, speed = 4.5, size = 0.22, color = p.glow },
 		motes = em({
 			texture = "sparkle",
 			rate = 38,
@@ -215,7 +215,7 @@ end
 local function buildProjectile(p: { [string]: Rgb }): any
 	return {
 		headSize = 0.8,
-		orb = { size0 = 0.8, size1 = 0.8, grow = 0.01, pulse = 0.14, color = p.core }, -- neon ball at the head
+		orb = { size0 = 0.8, size1 = 0.8, grow = 0.01, pulse = 0.14, color = p.glow }, -- neon ball at the head
 		core = em({
 			texture = "sparkle",
 			rate = 42,
@@ -276,7 +276,7 @@ local function buildImpact(p: { [string]: Rgb }): any
 	return {
 		lightFade = 0.5, -- seconds the flash light takes to go out; the sphere and the ring must end before it
 		-- Neon sphere that expands from size0 to size1 and fades out in `life` seconds.
-		flashSphere = { size0 = 0.8, size1 = 7.5, life = 0.2, transparency0 = 0.05, color = p.core },
+		flashSphere = { size0 = 0.5, size1 = 4.5, life = 0.2, transparency0 = 0.45, color = p.glow },
 		-- Flat expanding ring of beams: radius0 -> radius1 in `life` seconds, fading out.
 		ring = { radius0 = 0.6, radius1 = 8.5, life = 0.45, width = 0.5, color0 = p.core, color1 = p.glow },
 		sparks = em({
@@ -345,7 +345,7 @@ local function buildImpact(p: { [string]: Rgb }): any
 			shape = "Disc",
 			shapeStyle = "Surface",
 		}),
-		light = { range = 24, brightness = 5.6, color = p.core, flicker = 0 },
+		light = { range = 24, brightness = 2.2, color = p.glow, flicker = 0 },
 	}
 end
 

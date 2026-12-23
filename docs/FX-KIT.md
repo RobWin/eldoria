@@ -191,7 +191,7 @@ charge, three orbiting neon motes, motes gathering at the tip, core flare, halo,
 where it ends), **impact** (a 0.2 s neon flash sphere, a bright light spike that dims in 0.5 s, an expanding flat
 shock ring, stretched `VelocityParallel` sparks, spark burst, smoke puff) and **aura** (two flat `Beam` rings turning
 in opposite directions, rising motes, ground glow and a light, scaled by the radius). Rings are built from four
-`Beam` quarter arcs (`FaceCamera = false`, `LightEmission = 1`, curve size 0.5523 x radius) between `Attachment`s in
+`Beam` quarter arcs (`FaceCamera = false`, `LightEmission = 1`, curve size +0.5523 x radius on both ends) between `Attachment`s in
 the XZ plane, not from emitters, because a `Disc` emitter only renders camera-facing dots. Four element
 variants share one palette each: `arcane` (default, also the fallback for any unknown name), `fire`, `frost`, `nature`.
 
