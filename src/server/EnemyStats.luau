@@ -1,6 +1,7 @@
 --!strict
 --[[
-	Pure enemy stat rules (issue #224, slice 1): race x role x rank x seeded spread. Server-only and unwired.
+	Pure enemy stat rules (issue #224): race x role x rank x seeded spread. Server-only; makeEnemy in
+	EldoriaServer applies them to every spawned enemy (applyTo).
 	Every number, trait, template mapping and boss entry is a PROPOSAL to be tuned (docs/ENEMY-RANKS-DESIGN.md).
 	Defence is only a value in EquipmentCore armor points; damage reduction stays with EquipmentCore.mitigate.
 	Functions that can reject return (value, ok, code); nothing is defaulted for an unknown id.
@@ -33,7 +34,9 @@ EnemyStats.Ranks = {
 	Normal = { health = 1, damage = 1, traits = 0, boss = false },
 	Veteran = { health = 1.3, damage = 1, traits = 0, boss = false },
 	Elite = { health = 1.8, damage = 1.25, traits = 1, boss = false },
-	Boss = { health = 4, damage = 1.4, traits = 2, boss = true },
+	-- A boss config already holds its final numbers: resolve ignores race, role and trait factors for its health
+	-- and damage, and race and role factors for its speed.
+	Boss = { health = 1, damage = 1, traits = 2, boss = true },
 }
 
 EnemyStats.Traits = {
@@ -128,6 +131,15 @@ function EnemyStats.unit(seed: number, stream: number): number
 	return finish(h) / U32
 end
 
+local function hashPair(a: number, b: number): number
+	local h = 0x9747B28C
+	for _, n in ipairs({ a, b }) do
+		h = absorb(h, n)
+		h = absorb(h, math.floor(n / U32))
+	end
+	return finish(h)
+end
+
 function EnemyStats.seedFor(campSeed: any, enemyIndex: any): (number?, boolean, string?)
 	if not isInt(campSeed) then
 		return nil, false, "bad_camp_seed"
@@ -135,12 +147,15 @@ function EnemyStats.seedFor(campSeed: any, enemyIndex: any): (number?, boolean, 
 	if not isInt(enemyIndex) or enemyIndex < 1 then
 		return nil, false, "bad_enemy_index"
 	end
-	local h = 0x9747B28C
-	for _, n in ipairs({ campSeed, enemyIndex }) do
-		h = absorb(h, n)
-		h = absorb(h, math.floor(n / U32))
+	return hashPair(campSeed, enemyIndex), true, nil
+end
+
+-- Seed of a spawn point; the caller floors the coordinates. Any integers, also negative ones and zero.
+function EnemyStats.seedForPosition(x: any, z: any): (number?, boolean, string?)
+	if not isInt(x) or not isInt(z) then
+		return nil, false, "bad_position"
 	end
-	return finish(h), true, nil
+	return hashPair(x, z), true, nil
 end
 
 function EnemyStats.rolls(seed: number): { number }
@@ -277,6 +292,13 @@ function EnemyStats.resolve(base: any, spec: any, rolls: any): (any, boolean, st
 		factor.speed *= trait.speed
 		factor.defence += trait.defence
 	end
+	if rank.boss then
+		-- The base is final: tough and fierce do nothing here, swift and armored still count.
+		factor.health, factor.damage, factor.speed = 1, 1, 1
+		for _, id in ipairs(traits) do
+			factor.speed *= (EnemyStats.Traits :: any)[id].speed
+		end
+	end
 
 	local function spread(u: number): number
 		return 1 - EnemyStats.SPREAD + 2 * EnemyStats.SPREAD * u
@@ -315,6 +337,54 @@ function EnemyStats.resolve(base: any, spec: any, rolls: any): (any, boolean, st
 	},
 		true,
 		nil
+end
+
+local function bossNamed(name: any, template: any): any
+	for _, boss in pairs(EnemyStats.Bosses) do
+		if boss.name == name and boss.template == template then
+			return boss
+		end
+	end
+	return nil
+end
+
+--[[
+	The enemy config of one spawn: a copy with the resolved Health, Damage, WalkSpeed and Defence, and the resolve
+	result. The given config (a shared archetype) is never changed. config.Boss fixes the Boss rank and the traits
+	of its Bosses entry; every other enemy rolls its rank from the seed.
+]]
+function EnemyStats.applyTo(config: any, seed: any): ({ config: any, stats: any }?, boolean, string?)
+	if type(config) ~= "table" then
+		return nil, false, "bad_base"
+	end
+	if not isInt(seed) then
+		return nil, false, "bad_seed"
+	end
+	local template = lookup(EnemyStats.Templates, config.Template)
+	if not template then
+		return nil, false, "unknown_template"
+	end
+	local spec: any = { race = template.race, role = template.role }
+	if config.Boss then
+		local boss = bossNamed(config.Name, config.Template)
+		if not boss then
+			return nil, false, "unknown_boss"
+		end
+		spec.rank = "Boss"
+		spec.traits = boss.traits
+	else
+		spec.rank = EnemyStats.rankRoll(EnemyStats.unit(seed, EnemyStats.RANK_STREAM))
+	end
+	local stats, ok, code = EnemyStats.resolve(config, spec, EnemyStats.rolls(seed))
+	if not ok then
+		return nil, false, code
+	end
+	local copy = table.clone(config)
+	copy.Health = stats.Health
+	copy.Damage = stats.Damage
+	copy.WalkSpeed = stats.WalkSpeed
+	copy.Defence = stats.Defence
+	return { config = copy, stats = stats }, true, nil
 end
 
 return EnemyStats

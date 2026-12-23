@@ -1,12 +1,12 @@
 # Enemy races, roles and ranks (issue #224)
 
-Status: slice 1 only. `src/server/EnemyStats.luau` is a pure, server-only module that nothing requires yet. All numbers, traits, template mappings and boss entries below are **proposals/placeholders** for playtests (#184). No Studio run.
+Status: slices 1 and 2. `src/server/EnemyStats.luau` is a pure, server-only module; `makeEnemy` in `src/server/EldoriaServer.server.luau` applies it to every spawned enemy. Client UI (slice 3) and loot by rank (slice 4) are not built. All numbers, traits, template mappings and boss entries below are **proposals/placeholders** for playtests (#184). No Studio run.
 
 ## Formula
 
-Value = base x race x role x rank x traits x seeded spread (uniform +-10 percent on health, damage, speed, defence).
+Value = base x race x role x rank x traits x seeded spread (uniform +-10 percent on health, damage, speed, defence). Bosses differ, see below.
 
-Defence is in EquipmentCore armor points: (base Defence, 0 if absent, + race + role + trait points) x spread. Slice 2 reduces damage with `EquipmentCore.mitigate`; this module has no mitigation rule.
+Defence is in EquipmentCore armor points: (base Defence, 0 if absent, + race + role + trait points) x spread. Damage is reduced with `EquipmentCore.mitigate` (see Server wiring); this module has no mitigation rule.
 
 | Race | Health | Damage | Speed | Defence points |
 | --- | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ Defence is in EquipmentCore armor points: (base Defence, 0 if absent, + race + r
 | Normal | 1 | 1 | 0 | 80 |
 | Veteran | 1.3 | 1 | 0 | 15 |
 | Elite | 1.8 | 1.25 | 1 | 5 |
-| Boss | 4 | 1.4 | 2 | never rolled (placed) |
+| Boss | 1 (final base) | 1 (final base) | 2 | never rolled (placed) |
 
 | Trait id | Effect |
 | --- | --- |
@@ -42,12 +42,14 @@ Defence is in EquipmentCore armor points: (base Defence, 0 if absent, + race + r
 | goblin_warlord | Goblin | Goblin Warlord | fierce, swift |
 | grave_knight | Skeleton | Grave Knight | tough, armored |
 
+**Boss rule.** The health, damage and walk speed of a boss config (`RealmEnemies` BOSSES over its archetype) are already the final base. Race, role and rank factors do not apply to them; only the spread and the absolute limits do. The defence points of race, role and traits still count. So `tough` and `fierce` are no-ops for bosses (names only), while `swift` (speed) and `armored` (defence) work. Example: Bandit Captain 270 health and 18 damage, each +-10 percent, damage then rounded (16 to 20).
+
 The boss ids are a proposal: bosses are keyed by display name today (`RealmEnemies`). Whether these three bosses stay is an open owner question.
 
 ## Identity
 
 - The existing `config.Template` ids are the stable enemy type ids.
-- `(campSeed, enemyIndex)` is only a proposed stat slot, not the identity of a live instance: no camp seed exists in code yet, the 32-bit hash may collide, and a respawn reuses the pair.
+- `(campSeed, enemyIndex)` is only a proposed stat slot, not the identity of a live instance: no camp seed exists in code. The same holds for the position seed in use: the 32-bit hash may collide, and a respawn reuses it.
 
 ## Templates
 
@@ -66,11 +68,18 @@ Keys are the 14 `config.Template` ids (`Adapter.ENEMY_TEMPLATES`). Bandit is Hum
 - Only these global value limits exist; whether races need their own limits is an open owner question.
 - Health, damage and defence are whole numbers; speed has two decimals.
 - The health cap can flatten Elite spread for tough combinations; tune in playtests.
-- Today's `RealmEnemies` bosses have 4.5x to 6x base health. Boss 4x will not reproduce them; slice 2 must decide.
+- Bosses are not built from a health factor: the `RealmEnemies` numbers (4.5x to 6x of the archetype) stay the base, see Boss rule.
 
 ## Seed
 
-`seedFor(campSeed, enemyIndex)` gives a 32-bit seed; `rolls(seed)` gives six numbers (four spread, two trait picks); `unit(seed, RANK_STREAM)` feeds `rankRoll`. The server must own the camp seed. Who picks it is slice 2.
+`seedFor(campSeed, enemyIndex)` gives a 32-bit seed; `rolls(seed)` gives six numbers (four spread, two trait picks); `unit(seed, RANK_STREAM)` feeds `rankRoll`. `seedFor` has no caller in the game: spawns use `seedForPosition(floor(x), floor(z))`, which takes any integers. So a spawn point always gives the same rank and values, also after a respawn and in every server.
+
+## Server wiring (slice 2)
+
+- `makeEnemy` calls `EnemyStats.applyTo(config, seed)` before it builds the model and passes the returned copy on (Humanoid, adapter attributes, SurvivorCore Mobs). The shared archetype is not changed. An error spawns nothing and warns once per enemy name.
+- Model attributes set on the server: `Rank`, `DisplayName`, `Traits` (comma-separated ids), `Defence`. They replicate, so clients can read them; no client uses them yet.
+- Defence is applied in one place: `Adapter.resolveHit` behind the port's `Mobs.damage` wrapper, after the race `DamageMult`, for every source, with `EquipmentCore.mitigate` (default config). The result is not rounded. Formula limit: 60 points take 30 percent.
+- The `combat:hit` hook still reports the damage before `DamageMult` and defence.
 
 ## Research note
 
@@ -86,4 +95,8 @@ Short notes on approaches of other games. Every row comes from web search summar
 ## Open
 
 - Trait list, boss set, goblin/kobold race, per-race value limits.
-- Slices 2-4: server wiring and defence, name and boss UI, loot by rank. Check reuse against #18 and #40 before slice 2.
+- Slices 3 and 4: name and boss UI, loot by rank.
+- Studio playtest of slice 2 (#184): nothing has run in Studio.
+- No cleanup test for despawn or disconnect. The existing enemy cleanup and the older `HealthChanged` connections in `makeEnemy` are unchanged and not retested in Studio.
+- `warnedEnemyStats` is bounded: it is keyed by enemy name.
+- `BowRelease` receives a `clientAlpha` that is unused.

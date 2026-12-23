@@ -53,6 +53,7 @@ local InventoryGate = require(Eldoria:WaitForChild("InventoryGate"))
 local InventoryGrants = require(Eldoria:WaitForChild("InventoryGrants"))
 local InventoryProtocol = require(Eldoria:WaitForChild("InventoryProtocol"))
 local EnemyAttackProfiles = require(Eldoria:WaitForChild("EnemyAttackProfiles"))
+local EquipmentCore = require(Eldoria:WaitForChild("EquipmentCore"))
 local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
 local MovementModifiers = require(Eldoria:WaitForChild("MovementModifiers"))
 local DodgeRules = require(Eldoria:WaitForChild("DodgeRules"))
@@ -237,6 +238,10 @@ local damageProbe = {
 	stamp = function(model, userId)
 		model:SetAttribute("LastDamagerUserId", userId)
 	end,
+	defence = function(model)
+		return typeof(model) == "Instance" and model:GetAttribute("Defence") or nil
+	end,
+	mitigate = EquipmentCore.mitigate, -- the armor formula of the players, default config
 }
 
 --[[
@@ -255,7 +260,8 @@ local damageProbe = {
 	the shared module table with Adapter.wrapDamage (pure, idempotent; done in the port, the vendor
 	Mobs/Combat files are Eldoria code since adoption (ADR-0017) and have been changed since, e.g.
 	the IncomingDamage hook and the SC-03 bow boot option) that
-	  1. applies the attacker's race DamageMult character attribute (Adapter.scaleDamage), and
+	  1. applies the attacker's race DamageMult character attribute (Adapter.scaleDamage), then the enemy's
+	     Defence attribute (EquipmentCore.mitigate), and
 	  2. stamps LastDamagerUserId on the enemy BEFORE the Humanoid takes damage, so Eldoria's own
 	     Died handler credits loot to the right player (Eldoria stays loot authority; there is
 	     no XP or level system: Layer 3c Progression only translates events into counters).
@@ -1774,7 +1780,6 @@ function Port.startEquipment(worldDeps)
 	local ok, err = pcall(function()
 		assert(type(worldDeps) == "table", "worldDeps required")
 		local EquipmentOwner = require(script.Parent.EquipmentOwner)
-		local EquipmentCore = require(Eldoria:WaitForChild("EquipmentCore"))
 		local core = EquipmentCore.create(nil)
 		equipment = EquipmentOwner.new({
 			grants = grants,
