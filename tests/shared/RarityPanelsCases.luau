@@ -242,6 +242,7 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?): any
 		ShieldDefs = s.shieldDefs,
 		EquipmentCore = s.equipmentCore,
 		EquipmentView = s.equipmentView,
+		SlotKinds = s.slotKinds,
 		CharacterStats = s.characterStats,
 		WeaponConditionView = s.view,
 		HealingUse = {
@@ -461,6 +462,7 @@ local function newSheet(s: any, pause: boolean?): any
 		if itemId then
 			local tool = newInstance("Tool")
 			tool:SetAttribute("ItemId", itemId)
+			tool:SetAttribute("InstanceId", "g1")
 			tool.Parent = character
 			character.ChildAdded.fire(tool)
 		end
@@ -599,17 +601,20 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "rarity panels sheet: the hand shows ? until the best record is known, then follows it",
+		name = "rarity panels sheet: the hand shows ? until the record of its piece is known, then follows it",
 		run = function(s)
 			local w = newSheet(s, true)
-			w.records = { [DAGGER] = { rec("Rare"), rec("Common") } }
+			w.records = { [DAGGER] = { rec("Epic"), rec("Rare") } }
+			w.stacks = { g0 = rec("Epic"), g1 = rec("Rare") }
 			w.hold(DAGGER)
 			w.sheet.toggleSheet()
 			eq(w.hand(), "?", "modules not loaded")
 			w.arrive()
-			eq(w.hand(), "Rare", "the arrival shows the best record, like the hotbar")
-			w.update({ [DAGGER] = { rec("Epic") } })
+			eq(w.hand(), "Rare", "the arrival shows the own record, not the best one")
+			w.stacks = { g1 = rec("Epic") }
+			w.update({})
 			eq(w.hand(), "Epic", "change")
+			w.stacks = {}
 			w.update({})
 			eq(w.hand(), "?", "record gone: not the definition")
 			w.hold(LEGACY)
@@ -641,11 +646,13 @@ local cases: { Case } = {
 			w.sheet.toggleSheet()
 			eq(w.hand(), "?", "open")
 			local previews = w.previews
-			w.update({ [DAGGER] = { rec("Rare") } })
+			w.stacks = { g1 = rec("Rare") }
+			w.update({})
 			eq(w.hand(), "Rare", "open: follows")
 			eq(w.previews, previews, "the preview is not rebuilt")
 			w.sheet.toggleSheet()
-			w.update({ [DAGGER] = { rec("Epic") } })
+			w.stacks = { g1 = rec("Epic") }
+			w.update({})
 			eq(w.hand(), "Rare", "closed: no work")
 			w.sheet.toggleSheet()
 			eq(w.hand(), "Epic", "the next open is up to date")

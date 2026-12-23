@@ -100,9 +100,15 @@ unnatural, and the StoneAxe butt clipped belly/thigh.
   only: the prototype sword branch, and the generic prototype branch gated by `weaponType ~= nil` (pickaxe and
   staff still get no Grip). The type grip has no roll; a per-item override (`WeaponGrips.byItem`, read by `WeaponGrips.getForItem`) may add `gripRollDeg`, composed as `CFrame.new(pos) * CFrame.Angles(0, 0, roll) * CFrame.Angles(pitch, 0, 0)` so the roll does not swing the blade (only entry: `AxeOrcCleaver`, roll 180, because its model edge is on +Y). The code-mesh branch takes its position from the mesh entry (`gripPosZ`, optional `gripPosY`), not from `WeaponGrips`. `MeleeAnimations.itemAnimationType` (empty) + `typeFor` aliases an item to another animation set. Hammer, spear, dagger, sword and axe items now exist in `WeaponDefs` (46 placeholder items) and use prototype builds until a mesh id is entered; none of this is verified in Studio. `MeleePoseDriver` does not require it.
 - Hold contract of the Approved-template branch (`VisualAssets.GetWeapon`, unchanged): the template's own
-  `Tool.Grip` is kept as authored and `WeaponGrips` is NOT applied. An imported weapon must therefore bring a Grip
+  `Tool.Grip` is kept as authored and `WeaponGrips` is NOT applied (one exception, next bullet). An imported weapon must therefore bring a Grip
   that puts its blade along the Handle's -Z with the same tilt rule (pitch + 90 from the hand's vertical) and the
   butt clear of the body, otherwise the compensated swing keys below point it elsewhere.
+- Exception for the existing sword templates (`WeaponGrips.uprightTemplateTurn`): only for `OldSword` and `IronSword`,
+  and only when the authored Grip rotation is Rx(+90) (within about 1 deg), the player Tool gets
+  `Grip = CFrame.new(authoredPosition) * Ry(-90) * Rx(sword pitch + 90)`, so a blade along Handle +Y is held like the
+  prototype's, flats facing +-X and Handle +X forward. The Tool carries `BladeAlongHandleY` and `MeleeAnimator` lays
+  the trail along that axis. Enemy weapons keep the authored Grip. The templates' mesh axes are inferred from the
+  authored Grip and size and are NOT yet verified in Studio.
 - Edge axis contract: the edge axis is the Handle axis perpendicular to both the blade axis (-Z) and the flat
   normal. Prototype sword: Handle Y (blade 0.12 X x 0.3 Y x 3.4 Z, guard 0.25 X x 1.6 Y x 0.3 Z; before this change
   the edge was Handle X). Handle -Y is the edge that faces forward at idle. Blender imports (blade along -Z, flats

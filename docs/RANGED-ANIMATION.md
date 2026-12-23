@@ -3,7 +3,8 @@
 Status: **proposal for owner review. Only slice 1 (the SC-03 boot-option gate,
 section 6), slice 2 (bow and arrow data; placeholder values), slice 3a
 (Studio-only server path), slice 3b (crossbow and ammunition data,
-Studio-only test kit), slice 3c (pose data and visible prototypes) and slice 3d (bow client; all section 9) are implemented;
+Studio-only test kit), slice 3c (pose data and visible prototypes), slice 3d (bow client; all section 9),
+B1 (arc simulation with drag, section 10) and B2 (aim compensation, section 11) are implemented;
 everything else is proposal.** It maps FR-031 (docs/PRD.md:47, owned by
 issue #9), QR-016 and the architecture decisions ADR-0005, ADR-0008, ADR-0009,
 ADR-0011 and ADR-0017 to a bow slice plan. BB-034 is the target building block; BB-045 (line 24) states that bow
@@ -107,7 +108,8 @@ pending owner decisions.
   `ItemIcons`.
 - Ammo item fields, as read by `Combat.luau:233-241`: `ammoDamage` and `ammoDrop`
   (required, finite, > 0, <= 1000), `ammoSpeed` and `ammoRange` (optional, <= 1000; absent or 0 =
-  the bow's own value; `ammoRange` clamped to 300 studs).
+  the bow's own value; `ammoRange` clamped to 300 studs), `ammoDrag` (optional quadratic drag in
+  1/stud, 0 to 0.01, anything else rejected; absent or 0 = none; section 10).
 - Bow item fields: `weaponType = "bow"`, `Damage` (the only damage source,
   registered as `weaponDamage`), `weaponDrawTime`, `weaponProjectileSpeed`,
   `weaponMaxRange`, `weaponCooldown`, `weaponAmmo` (one single ammo item id, as
@@ -218,7 +220,8 @@ as noted. No new issue is needed.
 9. Where the Muzzle/`ArrowNock` attachment sits and whether the server derives
    the arrow origin from it or from the character root.
 10. Whether FastCast2 is evaluated for projectiles (REUSE-STRATEGY) or the
-    bounded vendor simulation is kept.
+    bounded vendor simulation is kept. Considered for B1 (section 10; from research reports only, the library repositories were not opened by the implementer): the own simulation is kept and no library is
+    adopted.
 
 ## 8. Blockers and limits
 
@@ -446,9 +449,131 @@ against the real aim ray, the look of the own and of other players' draws, wheth
 `gameProcessed = false`, the order of real deferred signals, streaming, the timing of `BowState` under real latency, and the
 hit point compared with the gravity arc.
 
-**Note for testers (first Studio test, not a broken aim)**: the server shoots straight at the reticle point and gravity pulls the
-arrow below it. Calculated for the Shortbow at full draw (speed 180, gravity 80, `0.5 * g * (distance / speed)^2`): about 3 studs
-at 50 studs and about 12 studs at 100 studs; an earlier release is slower and drops more. The arms do not follow the camera
-pitch and no arrow is visible, so a miss below the reticle can look like broken aim. Aim higher at a distance.
+**Note for testers (first Studio test, not a broken aim)**: since B2 (section 11) the server raises the launch, so within reach the
+reticle point is where the arrow lands. Do **not** aim higher at a distance, except beyond about 291 studs. Four things can still look like broken aim:
+
+- **Short draws lob.** A tap leaves the Shortbow at 54 studs/s and reaches about 36 studs on the level. Anything farther is out of
+  reach: the arrow goes up steeply and falls short.
+- **Sky or nothing under the reticle.** The arrow flies along the camera pitch (level for a level camera), straight at the point, and drops: at full draw it lands after about 60
+  studs. A real target at about 291 studs or more is treated the same way (horizon rule, section 11).
+- **Far ground or background under the reticle.** The arrow is aimed at that far point and starts high, so it flies over a creature that
+  stands near the line of sight, also when the reticle is only just beside it (table in section 11).
+- The arms do not follow the camera pitch and no arrow is visible.
+
+With `Bow.AimCompensation` off the server shoots straight at the point and gravity pulls the arrow below it. Calculated for the
+Shortbow at full draw: about 3 studs at 50 studs and about 12 studs at 100 studs.
 
 Not in scope: production enablement, saving ammo (#12), trading, ammo loot and crafting, player-selectable ammo.
+
+## 10. Ballistics (B1): pure arc simulation and drag per ammo
+
+Implemented; evidence is Lune only, **nothing was run in Studio**. The bow stays Studio-only (section 9) and SC-03 stays open.
+
+**What landed**
+
+- `src/shared/SurvivorCore/systems/Ballistics.luau`: the arc loop of `Combat.simulateArrow` as a pure module. No require, no
+  Instance, no service; the raycast is passed in. It returns the raw raycast result, the impact position and the path.
+  `Combat.simulateArrow` calls it and still does the Model and Humanoid lookup. The server stays the only hit authority.
+- **Same flight as before without drag.** Fixed time step `step / speed` and the arithmetic order of the old loop. A test compares
+  impact, waypoints and every ray exactly with a copy of the old loop over 1200 random shots.
+- **Drag.** Optional ammo field `ammoDrag` (`k`, 1/stud): the speed falls by `exp(-k * distance)`. The factor is applied after each step for
+  the length of that step, so the drag itself does not depend on the step size. `SurvivorCoreAdapter.ammoFields` accepts 0 to
+  0.01 (`AMMO_MAX_DRAG`) and rejects the ammo, and the bow that needs it, for anything else.
+- **Step cap.** Drag makes a flight need more raycasts: the time step is fixed, so a slow arrow covers less per step. Measured against the
+  flat step count (`maxRange / StepSize`), straight up at 300 studs:
+
+  | Shot | Factor |
+  | --- | --- |
+  | any speed, no drag (limit `1 + sqrt(2)`) | 2.41 |
+  | Shortbow, no drag | 2.29 |
+  | HuntingCrossbow at the drag limit 0.01 | 3.44 |
+  | speed 1000 (adapter limit), gravity 80, drag 0.01 | 9.9 |
+  | worst speed for drag 0.01 | about 12 |
+
+  The cap is 16 times the flat count and at most 4800 raycasts. It is a safety stop, not a proven bound over all values the
+  validator accepts, and Config can change gravity, range and step size. Every real bow with every ammo item stays below a quarter of it, also at the drag
+  limit (tested). A flight that runs out of steps is a miss at its last position with a closed path.
+- **Bad numbers.** A non-finite input, a zero direction or a step of 0 or less is a miss at the origin without a raycast.
+
+**Values are open.** All ammo items have `ammoDrag = 0`, so no shot changes; values are chosen after a playtest. Estimates, not
+measured: about 0.001 per stud is the order of magnitude of a real arrow. The research estimate for it is 27 % less speed and 37 % more drop at
+300 studs, and next to nothing below about 80 studs. This simulation gives other figures for a level Shortbow shot at 0.001: about 5.5 % more drop at
+80 studs and about 24 % more at 300 (the gap to the research figure of 37 % is probably vertical drag, which the research estimate ignored), where the horizontal speed is 29 % lower. Use the simulation when tuning.
+
+**Lessons from other projectile libraries** (research reports only, the repositories were not opened by the implementer; no code copied, no dependency added)
+
+- FastCast2 and Vetra: taken is the idea of short raycasts joined end to end, with the drag model as data per projectile.
+  Own rules on top: no gap and no nudge between the rays, a hard limit per flight, and a simulation that is testable without the engine.
+- SwiftCast is LGPL: nothing copied.
+- Deliberately not taken: Mach-dependent drag tables and the Magnus effect (no use at bow speeds), parallel actors (one short loop per
+  accepted shot, rate-limited by the cooldown) and skipping steps by distance (LOD; it would change what is hit).
+
+**Next.** B2 is section 11. B3 is planned as a separate slice with its own plan check. Position at a given time, piercing and bouncing are
+not in B1; they come with B3 and B4, when something uses them.
+
+Tests: `tests/shared/BallisticsCases.luau` (14 cases). **Not verified**: real `Workspace:Raycast` behaviour, server cost, and how a shot with drag feels.
+
+## 11. Aim compensation (B2): the reticle point is where the arrow lands
+
+Implemented; evidence is Lune only, **nothing was run in Studio**. The bow stays Studio-only (section 9) and SC-03 stays open.
+
+**What landed**
+
+- `Ballistics.solveLaunch(origin, target, speed, gravity)`: pure, returns a unit direction and a status. The heading is always the
+  direct one, only the pitch is raised.
+
+  | Status | Meaning | Direction |
+  | --- | --- | --- |
+  | `exact` | an arc through the target exists | the lower of the two arcs |
+  | `out_of_range` | no launch angle reaches the target at this speed | 45 degrees + half the direct pitch: the arc that gets farthest along the line to the target; it falls short |
+  | `degenerate` | not finite, target at the origin, or negative gravity | the direct direction; it is NaN when the target is exactly at the origin or a point is not finite, so the caller must keep its own |
+
+- `Combat.onBowRelease` uses it when `Bow.AimCompensation == true` (strict boolean, default `true` in `CombatConfig`), with the same
+  speed (draw and ammo) and gravity (`ammoDrop`) as the flight. Validation, rate limit, cooldown and ammo spend are unchanged and come first. A
+  `degenerate` result keeps the direct shot and never refuses, because the arrow is already spent.
+- An aim point less than 0.01 studs from the arrow's origin has no usable direction. `Combat` then shoots along the character's `LookVector`,
+  as before B2, and does not call the solver.
+- **Horizon rule**: an aim point at 97 % of the bow's range or more (`HORIZON_FRACTION` in `Combat`) gets the direct shot, exactly as with the
+  flag off. The distance is measured from the arrow's origin (1.5 studs above the root). The range is `weaponMaxRange`, else
+  `Bow.MaxRange`, else 300; the ammo's own `ammoRange` does not count, because the client does not aim with it. For the current 300 studs the
+  limit is 291 studs. Reason: with nothing under the reticle the client sends the end of its range, 298.5 to 301.5 studs from the origin,
+  and such a shot should stay level, like a normal bow aimed at the horizon.
+- With the flag off every ray equals the B1 shot exactly (tested). The arrow starts at the same place in both cases. The client is unchanged;
+  it still sends only a point, and the server alone decides the hit.
+
+**Limits**
+
+- **Real targets at about 291 studs or more are not compensated.** The server cannot tell them from an empty view.
+- **There is a jump at the limit.** Level, full draw: a point at 290 studs starts the arrow at 22.9 degrees and is reached; a point at
+  292 studs starts it at 0 degrees and it lands after about 60 studs.
+- **`maxRange` is arc length.** `exact` ignores it. A level full-draw Shortbow shot now reaches every point the compensation still covers (the old
+  gap of 8 studs at 300 studs cannot occur any more, that shot flies direct). Weaker draws can still end early: at 80 % draw the
+  arrow passes a point at 290 studs at a distance of about 14.5 studs.
+- **Obstacles.** The arc is higher than the line of sight, so a branch or a ceiling above that line can stop the arrow.
+- **Drag is not compensated (deferred).** All ammo has `ammoDrag = 0` today. A test fails as soon as an ammo item gets drag while the flag is on;
+  drag compensation has to be added first.
+
+**Nothing under the reticle.** The horizon rule applies: at every draw the arrow starts level (0.3 degrees for a level camera 3 studs above the
+root), stays low and lands after 18 to 62 studs. The 45-degree lobs of the first B2 version are gone here.
+
+**What remains: far ground or background under the reticle.** An aim point inside 97 % of the range is still compensated, also when the
+player really meant a creature close to the line of sight. Simulated for the Shortbow aimed at flat ground (height 0) 200 studs away,
+arrow starting at 4.5 studs:
+
+| Draw | Launch pitch | Highest point | Height at 20 studs | Height at 50 studs | Flight ends at |
+| --- | --- | --- | --- | --- | --- |
+| 0 % (tap) | 44.4 | 13.4 | 13.3 | landed | 41 |
+| 25 % | 44.4 | 26.8 | 19.8 | 26.6 | 96 |
+| 50 % | 44.4 | 46.3 | 21.8 | 39.1 | 176 |
+| 75 % | 21.7 | 23.3 | 11.6 | 19.1 | 200 |
+| 100 % | 13.4 | 15.4 | 8.7 | 13.2 | 200 |
+
+Pitch in degrees, the rest in studs. In plain words: a near miss beside a creature 20 studs away, with a hill 200 studs behind it, passes
+about 9 studs above the ground at full draw and about 22 at half draw.
+
+**Decision (proposed by the implementer, not yet confirmed by the owner)**: the default stays `true`, with the horizon rule. Remaining option after a Studio test: also limit the client's point without a
+hit to a nearer distance (a later client change). That would change only the empty view, not the far ground above. Setting
+`Bow.AimCompensation` to `false` still gives the direct shot everywhere.
+
+Tests: `tests/shared/AimCompensationCases.luau` (16 cases) and the Combat case in `BallisticsCases.luau`, which runs with the flag on and off.
+**Not verified**: everything in the engine, in particular the real camera ray, the feel of the lob, and arcs under trees and roofs.

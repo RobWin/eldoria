@@ -101,5 +101,7 @@ assert(not string.find(text, "smoke", 1, true), SOURCE .. " must not contain the
 local project = serde.decode("json", text)
 project.name = nil
 merge(project, overlay, "project")
+-- The Studio-only bow test kit fills the backpack, so the smoke test's item grants would be refused as full.
+table.insert(project.globIgnorePaths, "src/server/EldoriaBowTestKit.server.luau")
 fs.writeFile(TARGET, serde.encode("json", project, true) .. "\n")
 print("Wrote " .. TARGET)

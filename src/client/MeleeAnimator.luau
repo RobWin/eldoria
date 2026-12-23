@@ -162,13 +162,17 @@ function MeleeAnimator:_prepareTrail(tool)
 		return
 	end
 	local half = part.Size.Magnitude * 0.35
+	-- Blade direction in part space: -Z, or +Y on a turned template Handle (attribute set by the server).
+	local blade = if part.Name == "Handle" and tool:GetAttribute("BladeAlongHandleY")
+		then Vector3.new(0, 1, 0)
+		else Vector3.new(0, 0, -1)
 	local a0 = Instance.new("Attachment")
 	a0.Name = "EldoriaTrailTip"
-	a0.Position = Vector3.new(0, 0, -half)
+	a0.Position = blade * half
 	a0.Parent = part
 	local a1 = Instance.new("Attachment")
 	a1.Name = "EldoriaTrailBase"
-	a1.Position = Vector3.new(0, 0, half * 0.1)
+	a1.Position = blade * (-half * 0.1)
 	a1.Parent = part
 	local trail = Instance.new("Trail")
 	trail.Name = "EldoriaMeleeTrail"
