@@ -530,13 +530,36 @@ local cases: { Case } = {
 			at("Players.PlayerRemoving:Connect(function(player)\n\twatched[player] = nil\nend)")
 
 			-- The event fires inside the grants of a delivery: mark now, read the view later.
-			local handlerAt = at("inventoryChanged.Event:Connect(function(player)")
-			local handler = string.sub(server, handlerAt, at("\n\tend)\n", handlerAt))
-			local delayAt = string.find(handler, "task.delay(REFRESH_DELAY, function()", 1, true)
-			local viewAt = string.find(handler, "session.view(player)", 1, true)
+			local queueAt = at("local function queueView(player)\n")
+			local queueBody = string.sub(server, queueAt, at("\nend\n", queueAt))
+			local delayAt = string.find(queueBody, "task.delay(REFRESH_DELAY, function()", 1, true)
+			local viewAt = string.find(queueBody, "session.view(player)", 1, true)
 			assert(delayAt and viewAt and delayAt < viewAt, "the view is read after the delay")
-			local _, calls = string.gsub(handler, "session%.", "")
-			eq(calls, 1, "session.view is the only session call in the handler")
+			local _, calls = string.gsub(queueBody, "session%.", "")
+			eq(calls, 1, "session.view is the only session call in queueView")
+			for _, needle in ipairs({
+				"entry.queued",
+				"watched[player] ~= entry",
+				"sameView(entry.view, view)",
+			}) do
+				assert(string.find(queueBody, needle, 1, true), "queueView lacks " .. needle)
+			end
+			assert(
+				string.find(queueBody, '{ kind = "state", state = view }', 1, true),
+				"sends a state update"
+			)
+			assert(
+				at("local watched = {}") < queueAt and queueAt < watchAt,
+				"declared between watched and watch"
+			)
+			at("inventoryChanged.Event:Connect(queueView)")
+			assert(
+				string.find(watchBody, "session.deliverLoot(player)\n\t\t\tqueueView(player)", 1, true),
+				"loot queues"
+			)
+			at("session.release(player, travelled)\n\t\t\tqueueView(player)")
+			local importAt = at("session.join(player)\n\t\t\tqueueView(player)\n\t\t\treturn session.import(")
+			assert(importAt > at(".setHolder({"), "import queues inside the holder")
 
 			-- A departure before the holder is set answers not_ready, so it must not wait 30 s.
 			assert(

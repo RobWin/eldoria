@@ -2306,6 +2306,7 @@ local rarityPanelsSubject = {
 	gameMode = gameMode,
 	adapter = survivorCoreAdapter,
 	settlementSession = settlementSession,
+	loadReadiness = loadReadiness,
 	read = fs.readFile,
 	load = weaponConditionSubject.load,
 }
