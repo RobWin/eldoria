@@ -51,8 +51,8 @@ Weapon condition: for the 52 rolled weapons the grid and the hotbar replace the 
 ## Planned slices
 
 - U2 (done in code): hotbar on UiKit slots; Hunger/Thirst and stamina on UiKit bars. See the HUD section.
-- U3 (done in code): character sheet on K and the crafting (C) restyle. See the U3 section. The sheet is on K, not E: E stays the inventory until G4 replaces that panel.
-- The E inventory panel (still the old one), the EldoriaClient toggle buttons, EldoriaQuests and EldoriaAchievements are not restyled yet.
+- U3 (done in code): character sheet on K and the crafting (C) restyle. See the U3 section. The sheet is on K. The inventory is on B since 2026-12-23: E is the key of every world prompt, and with the prompt off screen E opened the inventory instead.
+- The B inventory panel (still the old one), the EldoriaClient toggle buttons, EldoriaQuests and EldoriaAchievements are not restyled yet.
 
 ## Live HUD (U2)
 
@@ -86,7 +86,7 @@ Status: implemented in `src/client/EldoriaCharacterSheet.luau`, wired from `Eldo
 - One "Main hand" slot shows the Tool the character is holding (the server sets the `ItemId` attribute on every tool; a unique name match is the fallback), with icon and rarity border.
 - Not shown, and why: the equipment slots live in their own panel, not on this sheet; no level or XP (those systems do not exist; see "Intentionally not shown").
 - Crafting panel: a `UiKit.panel` on the right with one row per recipe (sorted by name through `UiLayout.recipeOrder`): ingredient slots with `owned/needed` counts (green when enough, red when not), a result slot and a Craft button. `UiLayout.canCraft` decides whether the button is active, and a click is ignored otherwise. Recipe data (`ItemData.Recipes`), the craft remote and the inventory payload (`SyncInventory`, `{[itemId] = count}`) are the same as before. The server still validates every craft.
-- Fallback: `EldoriaClient` registers all listeners, buttons and the E/C handlers synchronously as before, then loads `UiKit` and the module in a `task.spawn` (`WaitForChild(name, 10)` + `pcall(require)`). On failure it warns, sets `kitFailed` and the old crafting panel stays in use; K then does nothing. The E inventory panel is the old one and is not touched (G4 replaces it).
+- Fallback: `EldoriaClient` registers all listeners, buttons and the B/C handlers synchronously as before, then loads `UiKit` and the module in a `task.spawn` (`WaitForChild(name, 10)` + `pcall(require)`). On failure it warns, sets `kitFailed` and the old crafting panel stays in use; K then does nothing. The E inventory panel is the old one and is not touched (G4 replaces it).
 - Vendor `src/shared/SurvivorCore/client/CharacterSheet.luau` is deliberately not reused (reuse gate, [REUSE-STRATEGY](REUSE-STRATEGY.md)): it is dormant (never booted by Eldoria), depends on the vendor panel manager, which Eldoria does not run, and displays stats Eldoria does not have. UiKit is used instead, so there is one panel style and no second UI framework.
 - Tests: `tests/shared/CharacterSheetCases.luau` covers `statLines`, `sheetRect` (no overlap with any HUD block at 1280 and 1920 px, small and non-finite views), `viewportCameraDistance`, `recipeOrder` and `canCraft` edge cases, plus source guards (no RunService/per-frame events, no remote calls in the module, K and not the L key, sanitising strings, sync-before-async order in EldoriaClient). The class/enum allowlist scan in `UiKitCases` now also covers `EldoriaClient` and the new module (ViewportFrame, Camera, ScrollingFrame and UIGridLayout were added deliberately).
 
@@ -104,7 +104,7 @@ Rendered icons would need explicit owner approval and asset-catalog entries (ids
 
 ## G4a grid inventory (note)
 
-`src/client/EldoriaInventoryGrid.luau` is the E-key grid panel (10 x 6 cells from the server snapshot, UiKit panel and code-drawn icons, cell size from `UiLayout.cellSizeFor`, 51 px and a 557 x 429 panel at 1280 x 720). Layout maths and the view model live in `UiLayout`; see the G4a block in [INVENTORY-DESIGN](INVENTORY-DESIGN.md). The old count list stays the E panel until a valid snapshot arrives. Studio rendering is unverified.
+`src/client/EldoriaInventoryGrid.luau` is the B-key grid panel (10 x 6 cells from the server snapshot, UiKit panel and code-drawn icons, cell size from `UiLayout.cellSizeFor`, 51 px and a 557 x 429 panel at 1280 x 720). Layout maths and the view model live in `UiLayout`; see the G4a block in [INVENTORY-DESIGN](INVENTORY-DESIGN.md). The old count list stays the E panel until a valid snapshot arrives. Studio rendering is unverified.
 
 Capacity bar (slice 2, in code, not run in Studio): the info row under the buttons shares its fixed height (no panel growth) between the selection hint on the left and a 130 x 16 `UiKit.bar` on the right. `UiLayout.capacitySummary(stacks, cols, rows)` counts the cells covered by the stacks' effective footprints (multi-cell and rotated stacks count all their cells) against cols x rows and returns used, total, fraction and a level: normal, warning from 80%, full at 100%. `UiTheme.capacityColors` gives the fill (green, amber, red). The text reads `12 / 60`, and `FULL 60 / 60` at 100%, so the level never depends on colour alone. It is redrawn only with the inventory redraw (no loop, no tween, no new connection). Deliberately not shown: currency, weight or gold (the game has no such data), and no server value (it is derived from the snapshot already drawn). Studio rendering is unverified.
 

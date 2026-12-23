@@ -114,6 +114,45 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "realmplan extraction: computed points stay on the map, authored ones are kept where they are",
+		run = function(p)
+			local limit = { minX = -7000, maxX = 7000, minZ = -7000, maxZ = 7000 }
+			local function outside(plan: any): number
+				local count = 0
+				for _, point in ipairs(plan.extraction) do
+					local edge = 7000 - p.EXTRACT_MAP_MARGIN
+					if not point.authored and (math.abs(point.x) > edge or math.abs(point.z) > edge) then
+						count += 1
+					end
+				end
+				return count
+			end
+			-- Starts at the edges, where a ring around the start crosses the border.
+			local starts = { { x = -6500, y = 10, z = 0 }, { x = 0, y = 10, z = -6500 } }
+			local free = p.build(input({ containers = {}, starts = starts }), probes())
+			expect(outside(free) > 0, "without bounds a point lies off the map")
+			local authored = { { x = 7500, y = 10, z = 7500 } }
+			local plan = p.build(
+				input({ containers = {}, starts = starts, bounds = limit, extraction = authored }),
+				probes()
+			)
+			expect(outside(plan) == 0, "all computed points on the map")
+			local kept = false
+			for _, point in ipairs(plan.extraction) do
+				kept = kept or (point.authored and point.x == 7500)
+			end
+			expect(kept, "authored point kept")
+			for _, start in ipairs(starts) do
+				local near = 0
+				for _, point in ipairs(plan.extraction) do
+					local d = dist(start, point)
+					near += if d >= p.EXTRACT_MIN and d <= p.EXTRACT_MAX then 1 else 0
+				end
+				expect(near >= 2, "still two ways out: " .. near)
+			end
+		end,
+	},
+	{
 		name = "realmplan is predefined: same map, same plan, whatever the order of the markers",
 		run = function(p)
 			local shuffled = villages()

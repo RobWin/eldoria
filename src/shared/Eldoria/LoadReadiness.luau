@@ -26,7 +26,7 @@ LoadReadiness.ARRIVAL_PENDING_ATTRIBUTE = "EldoriaArrivalPending"
 -- The race chosen in this session, published by EldoriaRaceSystem.
 LoadReadiness.RACE_ATTRIBUTE = "EldoriaRace"
 -- Distance to the box of a RealmGate part that still counts as "in front of the gate".
-LoadReadiness.RACE_ZONE_STUDS = 40
+LoadReadiness.RACE_ZONE_STUDS = 20
 -- The reason code a mutator answers while the player is not loaded. Not "invalid": a loot chest
 -- drops its roll on "invalid" (WorldGrantRules.chestFinish).
 LoadReadiness.refusalCode = "unavailable"

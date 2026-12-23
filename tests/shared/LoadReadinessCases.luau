@@ -475,15 +475,15 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "race zone: the box of a gate plus 40 studs",
+		name = "race zone: the box of a gate plus 20 studs",
 		run = function(s)
 			local r = s.rules
-			check(r.RACE_ZONE_STUDS == 40, "zone size")
+			check(r.RACE_ZONE_STUDS == 20, "zone size")
 			check(r.atGate(0, 0, 0, 10, 20, 2), "inside")
-			check(r.atGate(45, 0, 0, 10, 20, 2), "40 studs beside the side face")
-			check(not r.atGate(45.1, 0, 0, 10, 20, 2), "further")
-			check(r.atGate(0, 0, -41, 10, 20, 2), "40 studs in front")
-			check(not r.atGate(35, 0, 31, 10, 20, 2), "corners are round")
+			check(r.atGate(25, 0, 0, 10, 20, 2), "20 studs beside the side face")
+			check(not r.atGate(25.1, 0, 0, 10, 20, 2), "further")
+			check(r.atGate(0, 0, -21, 10, 20, 2), "20 studs in front")
+			check(not r.atGate(20, 0, 16, 10, 20, 2), "corners are round")
 		end,
 	},
 	{
