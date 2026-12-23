@@ -56,6 +56,9 @@ type Draw = {
 	connections: { any },
 	timer: any,
 }
+-- On the character: +1 per ACCEPTED melee swing, so that other clients can show it (display only). Wraps to 1, never 0.
+local SWING_SEQ_ATTRIBUTE = "EldoriaSwingSeq"
+local SWING_SEQ_MAX = 2 ^ 30
 local BOW_DRAW_ATTRIBUTE = "EldoriaBowDrawStart" -- on the character: server time of the accepted draw (display only)
 local BOW_DRAW_MIN_INTERVAL = 0.1 -- seconds between processed BowDraw requests per player
 local BOW_REJECT_MIN_INTERVAL = 0.25 -- seconds between BowState rejects per player
@@ -326,6 +329,8 @@ local function onMeleeSwing(player: Player)
 		return
 	end
 	nextSwingAt[player] = now + cooldown
+	local character = player.Character :: any
+	character:SetAttribute(SWING_SEQ_ATTRIBUTE, (character:GetAttribute(SWING_SEQ_ATTRIBUTE) or 0) % SWING_SEQ_MAX + 1)
 
 	local range = tonumber(def.weaponRange) or tonumber(cfg.MeleeRange) or 8
 	local damage = resolveMeleeDamage(player, tool, def, itemId)
