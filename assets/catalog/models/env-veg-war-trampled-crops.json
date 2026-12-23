@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-war-trampled-crops",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "burnt",
+    "war-damage"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "108395684041369",
+      "state": "current"
+    }
+  ]
+}
