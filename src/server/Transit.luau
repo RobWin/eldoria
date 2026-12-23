@@ -69,6 +69,8 @@ local Transit = {}
 Transit.WATCHDOG_SECONDS = 30 -- until teleport.send has returned
 -- After an accepted teleport the player may still be loading. Stays well below TransitRecord.TTL_SECONDS.
 Transit.TELEPORT_WATCHDOG_SECONDS = 150
+-- Studio needs 2 to 3 minutes to load the Humans realm; a retry in that time would start the load again.
+Transit.STUDIO_TELEPORT_WATCHDOG_SECONDS = 240
 Transit.DEPART_COOLDOWN_SECONDS = 2
 Transit.ARRIVAL_ATTEMPTS = 4
 Transit.EXPIRY_MARGIN_SECONDS = 30 -- clock difference between two servers
@@ -296,7 +298,14 @@ function Transit.new(deps: any): any
 			fail(player, trip, number, tostring(err))
 		elseif isActive(player, trip, number) and trip.state == "teleporting" then
 			-- Not after a failure during the yield: the timer then belongs to the retry.
-			armWatchdog(player, trip, number, Transit.TELEPORT_WATCHDOG_SECONDS)
+			armWatchdog(
+				player,
+				trip,
+				number,
+				if deps.isStudio()
+					then Transit.STUDIO_TELEPORT_WATCHDOG_SECONDS
+					else Transit.TELEPORT_WATCHDOG_SECONDS
+			)
 		end
 	end
 

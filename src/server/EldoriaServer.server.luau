@@ -103,14 +103,20 @@ local inventories = {} -- [player] = {itemId = count}
 -- every weapon then keeps its definition damage.
 local weaponRules, weaponStore = nil, nil
 local announceWeapon = nil -- assigned below, after notify
+local weaponBindingsChanged = nil -- assigned below, after markWeaponConditions
 do
 	local rules, problems = WeaponInstances.new({ itemRules = ItemRules, rows = WeaponDefs.rows })
 	if rules then
 		weaponRules = rules
 		weaponStore = rules.newStore(Random.new():NextInteger(1, 2147483647), ItemData.Get, {
-			projection = SurvivorCorePort.projection,
+			projection = function(player)
+				return SurvivorCorePort.projection(player), SurvivorCorePort.stackIds(player)
+			end,
 			userId = function(player)
 				return player.UserId
+			end,
+			bindingsChanged = function(player)
+				weaponBindingsChanged(player)
 			end,
 			announce = function(player, record)
 				announceWeapon(player, record)
@@ -132,7 +138,11 @@ local weaponConditionTasks = {} -- [player] = thread of the next flush, at most 
 local weaponConditions = WeaponConditionOutbox.new({
 	clock = os.clock,
 	build = function(player, rev)
-		return WeaponConditionProtocol.encode(weaponStore.conditionsFor(player), rev)
+		return WeaponConditionProtocol.encode(
+			weaponStore.conditionsFor(player),
+			rev,
+			weaponStore.stacksFor(player)
+		)
 	end,
 	send = function(player, message)
 		local remote = weaponConditionRemote
@@ -141,7 +151,7 @@ local weaponConditions = WeaponConditionOutbox.new({
 		end)
 	end,
 	same = WeaponConditionProtocol.samePayload,
-	empty = WeaponConditionProtocol.encode({}, 0),
+	empty = WeaponConditionProtocol.encode({}, 0, {}),
 })
 
 local function cancelWeaponConditionTask(player)
@@ -173,6 +183,9 @@ local function markWeaponConditions(player)
 		scheduleWeaponConditions(player)
 	end
 end
+
+-- Also for a store step that no inventory sync follows.
+weaponBindingsChanged = markWeaponConditions
 
 -- Records follow the live inventory. Never throws (it runs inside every inventory sync).
 local function ensureWeaponInstances(player)

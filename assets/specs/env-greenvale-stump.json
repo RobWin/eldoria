@@ -23,7 +23,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 232,
+      "triangles": 184,
       "cell_origin_m": [
         0,
         0,
@@ -47,11 +47,11 @@
   ],
   "lods": {
     "lod1": {
-      "triangles": 104,
+      "triangles": 112,
       "export": "assets/export/env-greenvale-stump-lod1.glb"
     },
     "lod2": {
-      "triangles": 32,
+      "triangles": 40,
       "export": "assets/export/env-greenvale-stump-lod2.glb"
     }
   },
@@ -62,7 +62,7 @@
         "name": "COL stump hull",
         "module": "mesh",
         "fidelity": "Hull",
-        "triangles": 76
+        "triangles": 92
       }
     ],
     "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"

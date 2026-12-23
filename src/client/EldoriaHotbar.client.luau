@@ -1,7 +1,7 @@
 --[[
 	Eldoria – Quick-select hotbar (client presentation)
 	INTERIM slice toward issue #33. Keys 1-N select a slot, R / F cycle backwards / forwards
-	(E is the inventory, the mouse wheel zooms the camera), tap a slot on touch.
+	(B is the inventory, E a world prompt, the mouse wheel zooms the camera), tap a slot on touch.
 	The server owns the state; this script only sends intents and renders what the server syncs.
 	The default CoreGui Backpack is disabled because this hotbar replaces it and the server
 	auto-assigns every owned Tool; it is re-enabled if the server reports more tools than slots.

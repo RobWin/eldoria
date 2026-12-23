@@ -35,6 +35,9 @@ local function world(options: any?): any
 	function w.freeExtractionPoints()
 		return o.extraction or {}
 	end
+	function w.mapBounds()
+		return o.bounds
+	end
 	function w.spawnZones()
 		return o.zones or {}
 	end
@@ -88,6 +91,21 @@ local cases: { Case } = {
 			local out = layout.zones(plan, zones)
 			expect(#out == 1 and out[1].x == 40 and out[1].z == 50 and out[1].radius == 0, "exact point")
 			expect(layout.zones({ starts = {} }, zones) == zones, "no starts: the SpawnZones as before")
+		end,
+	},
+	{
+		name = "realm layout: the map of a realm place limits the computed extraction points",
+		run = function(s)
+			local bounds = { minX = -1600, maxX = 1600, minZ = -1600, maxZ = 1600 }
+			local plan = s.load(world({ starts = { marker(1000, 0) }, bounds = bounds })).get()
+			expect(#plan.extraction >= 2, "points " .. #plan.extraction)
+			for _, point in ipairs(plan.extraction) do
+				expect(math.abs(point.x) <= 1500 and math.abs(point.z) <= 1500, "on the map")
+			end
+			local humans = s.loadWorld(nil, 75514499572181).mapBounds()
+			expect(humans and humans.maxX == 8000, "Humans realm")
+			expect(s.loadWorld(nil, 88476492267325).mapBounds() == nil, "hub")
+			expect(s.loadWorld(nil, 0).mapBounds() == nil, "sandbox or scratch file: no limit")
 		end,
 	},
 	{

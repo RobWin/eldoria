@@ -123,7 +123,7 @@ function Adapter.isValidId(itemId: any): boolean
 end
 
 -- Layer 2 melee constants, carried over from the former Eldoria melee handler (removed):
--- 9 studs reach, Damage attribute default 5, 0.6 s swing cooldown.
+-- 9 studs reach, Damage attribute default 5, 0.6 s swing cooldown. Defaults of tools without their own values.
 Adapter.MELEE_RANGE = 9
 Adapter.MELEE_COOLDOWN = 0.6
 Adapter.DEFAULT_TOOL_DAMAGE = 5
@@ -227,6 +227,8 @@ end
 -- the ranged weaponTypes ("bow", "crossbow"; RangedWeapon.isRanged): those are a strict bow def (weaponKind
 -- "bow", the only ranged kind Combat knows) or nil plus a reason, NEVER a melee fallback. `items`
 -- (ItemData.Items) is only needed for ranged weapons.
+-- Reach and cooldown come from the item (WeaponDefs rows, already clamped by WeaponStats); hand-made tools have none
+-- and keep MELEE_RANGE / MELEE_COOLDOWN.
 -- No toolType: ToolEquip is not booted; Eldoria's makeToolInstance keeps creating the Tool.
 function Adapter.weaponFields(def: EldoriaDef?, items: { [any]: EldoriaDef }?): (WeaponFields?, string?)
 	if type(def) ~= "table" or def.Type ~= "Tool" then
@@ -242,8 +244,10 @@ function Adapter.weaponFields(def: EldoriaDef?, items: { [any]: EldoriaDef }?): 
 	return {
 		weaponKind = "melee",
 		weaponDamage = damage,
-		weaponRange = Adapter.MELEE_RANGE,
-		weaponCooldown = Adapter.MELEE_COOLDOWN,
+		weaponRange = if isPositive(def.weaponRange) then def.weaponRange else Adapter.MELEE_RANGE,
+		weaponCooldown = if isPositive(def.weaponCooldown)
+			then def.weaponCooldown
+			else Adapter.MELEE_COOLDOWN,
 	},
 		nil
 end

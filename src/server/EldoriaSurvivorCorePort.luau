@@ -764,6 +764,19 @@ function Port.projection(player)
 	return Adapter.projectSlots(Inventory.getSlots(player))
 end
 
+-- Eldoria itemId -> stack ids of the live grid (gate.view order); empty without an inventory. For the weapon records.
+function Port.stackIds(player)
+	local out = {}
+	if gate == nil or ledgers[player] == nil then
+		return out
+	end
+	for _, stack in ipairs(gate.view(player).stacks) do
+		out[stack.itemId] = out[stack.itemId] or {}
+		table.insert(out[stack.itemId], stack.instanceId)
+	end
+	return out
+end
+
 --[[
 	Layer 4A: central inventory sync. SurvivorCore systems that mutate an inventory by themselves
 	(quest rewards next, later loot bags / trade) must reach Eldoria's client inventory view.
@@ -1741,7 +1754,14 @@ function Port.dropStack(player, instanceId, n)
 	if not Port.isLoaded(player) then
 		return false, LoadReadiness.refusalCode, nil
 	end
-	return grants.dropStack(player, instanceId, n)
+	local function drop()
+		return grants.dropStack(player, instanceId, n)
+	end
+	-- The only pinned weapon removal: the record of exactly this stack leaves with it.
+	if weaponRecords == nil then
+		return drop()
+	end
+	return weaponRecords.releaseStack(player, instanceId, drop)
 end
 
 function Port.restoreDropped(player, basket)

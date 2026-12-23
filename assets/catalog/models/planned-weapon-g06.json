@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-g06",
+  "summary": "Notched hatchet: chipped head, cord binding (claimed by hammer session; no spec on any local ref)",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "axe",
+    "goblin"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "G06"
+  }
+}

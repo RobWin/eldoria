@@ -108,6 +108,7 @@ function Panel.init(opts)
 
 	local conditionClient = nil -- WeaponConditionClient; without it attack uses the plain definition
 	local conditionModule = script.Parent:FindFirstChild("WeaponConditionClient")
+		or script.Parent:WaitForChild("WeaponConditionClient", LOAD_TIMEOUT)
 	if conditionModule then
 		local ok, result = pcall(require, conditionModule)
 		if ok then
@@ -115,6 +116,8 @@ function Panel.init(opts)
 		else
 			warn("[EquipmentPanel] weapon condition unavailable: " .. tostring(result))
 		end
+	else
+		warn("[EquipmentPanel] WeaponConditionClient not found; attack uses the plain definition.")
 	end
 
 	local controller = {}

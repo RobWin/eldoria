@@ -1,8 +1,8 @@
 --!strict
 -- Tests for src/shared/Eldoria/WeaponDefs.luau (hammer, spear, dagger, sword, axe rows) and their ItemData merge.
 -- subject = { defs, registry (DefinitionRegistry), items (ItemData), adapter (SurvivorCoreAdapter), grips
--- (WeaponGrips), animations (MeleeAnimations), poses (MeleePoseData), visual (CodeWeaponVisual) }.
--- All weapon stats are placeholders; these tests pin the data shape and the interim wiring, not balance.
+-- (WeaponGrips), stats (WeaponStats), animations (MeleeAnimations), poses (MeleePoseData), visual (CodeWeaponVisual) }.
+-- All weapon stats are placeholders; these tests pin the data shape and the wiring, not balance.
 type Case = { name: string, run: (any) -> () }
 
 local TWO_HANDED: { [string]: boolean } = {
@@ -153,7 +153,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapondefs ItemData has every row with the interim damage and a footprint that fits the 10x6 grid",
+		name = "weapondefs ItemData has every row with the class-scaled damage and a footprint that fits the 10x6 grid",
 		run = function(s)
 			local seenNames: { [string]: string } = {}
 			for id, def in pairs(s.items.Items) do
@@ -164,7 +164,7 @@ local cases: { Case } = {
 			for _, row in ipairs(s.defs.rows) do
 				local def = s.items.Items[row.id]
 				check(def ~= nil, "ItemData missing " .. row.id)
-				check(def.Damage == row.damage, "Damage " .. row.id)
+				check(def.Damage == s.stats.meleeDamage(row), "Damage " .. row.id)
 				check(def.Type == "Tool", "Type " .. row.id)
 				check(def.weaponType == row.weaponType, "weaponType " .. row.id)
 				check(def.Name == row.name, "Name " .. row.id)
@@ -209,17 +209,15 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapondefs adapter maps every row to melee with the interim damage, range 9 and cooldown 0.6",
+		name = "weapondefs adapter maps every row to melee with its own damage, reach and cooldown",
 		run = function(s)
-			-- Per-weapon cooldown and reach (row.cooldown, row.reach) are deliberately NOT applied yet: the server
-			-- still uses the flat Adapter.MELEE_RANGE 9 and MELEE_COOLDOWN 0.6 for every tool.
 			for _, row in ipairs(s.defs.rows) do
 				local fields, reason = s.adapter.weaponFields(s.items.Items[row.id], s.items.Items)
 				check(fields ~= nil, "weaponFields " .. row.id .. " " .. tostring(reason))
 				check(fields.weaponKind == "melee", "melee " .. row.id)
-				check(fields.weaponDamage == row.damage, "weaponDamage " .. row.id)
-				check(fields.weaponRange == 9, "range " .. row.id)
-				check(fields.weaponCooldown == 0.6, "cooldown " .. row.id)
+				check(fields.weaponDamage == s.stats.meleeDamage(row), "weaponDamage " .. row.id)
+				check(fields.weaponRange == row.reach, "range " .. row.id)
+				check(fields.weaponCooldown == row.cooldown, "cooldown " .. row.id)
 			end
 		end,
 	},

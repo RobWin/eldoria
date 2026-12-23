@@ -1,0 +1,16 @@
+{
+  "id": "env-surprise-orc-iron-gate",
+  "category": "environment",
+  "description": "Fixture env-surprise-orc-iron-gate",
+  "dimensions": [
+    4,
+    4,
+    4
+  ],
+  "units": "studs",
+  "modules": [
+    {
+      "name": "mesh"
+    }
+  ]
+}

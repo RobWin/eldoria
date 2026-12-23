@@ -14,7 +14,7 @@ Es wird nichts gespeichert. Truheninhalt und Werkbankstufe gelten nur, solange d
 **Voraussetzungen und bekannte Effekte:**
 
 - Das Profil muss laden. In einem veröffentlichten Cloud-Place ohne Studio-API-Zugriff schlägt `GetAsync` fehl, der Ladezustand wird `Failed` und jede Aktion meldet "not loaded". Eine lokale, unveröffentlichte Datei verwenden oder den API-Zugriff aktivieren.
-- An der Truhe nimmt der Prompt die Taste `E` an sich. Abseits der Truhe öffnet `E` das Inventar, auch bei noch offenem Truhenfenster; das Truhenfenster schließt sich dann.
+- An der Truhe nimmt der Prompt die Taste `E` an sich. Das Inventar öffnet `B`, auch bei noch offenem Truhenfenster; das Truhenfenster schließt sich dann.
 - Ist das Inventar schon offen, wenn die Truhe geöffnet wird, bleibt das Truhenfenster offen und überlappt das Inventar.
 
 ## Schritte

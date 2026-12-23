@@ -1,7 +1,7 @@
 --[[
 	Eldoria – Client UI
 	Inventory panel, crafting menu, and notifications.
-	Toggle with the on-screen buttons or E (inventory) / C (crafting); K opens the character sheet
+	Toggle with the on-screen buttons or B (inventory; E belongs to world prompts) / C (crafting); K opens the character sheet
 	(EldoriaCharacterSheet, which also provides the restyled crafting panel, see UI-DESIGN.md U3).
 	G uses the best fitting healing item (HealingUse.pick); the server decides.
 ]]
@@ -366,7 +366,7 @@ local function makeToggleButton(text, posX)
 	return btn
 end
 
-local invButton = makeToggleButton("Inventory [E]", 14)
+local invButton = makeToggleButton("Inventory [B]", 14)
 local craftButton = makeToggleButton("Crafting [C]", 142)
 
 local invGridCtl = nil -- EldoriaInventoryGrid controller (G4a); nil until loaded
@@ -419,7 +419,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.E then
+	if input.KeyCode == Enum.KeyCode.B then
 		togglePanel(invPanel)
 	end
 	if input.KeyCode == Enum.KeyCode.C then
@@ -459,7 +459,7 @@ task.spawn(function()
 end)
 
 -- G4a: the grid inventory panel. It listens for the InventoryCommand remote (not created yet) and
--- reports hasSnapshot() = false until the first valid snapshot, so E keeps the count list until then.
+-- reports hasSnapshot() = false until the first valid snapshot, so B keeps the count list until then.
 task.spawn(function()
 	local ok, result = pcall(function()
 		local UiKit = require(script.Parent:WaitForChild("UiKit", 10))
@@ -488,6 +488,12 @@ task.spawn(function()
 				invPanel.Visible = false
 				result.setVisible(true)
 			end
+		end
+		-- A queued snapshot can already have been applied during init, before the callback existed.
+		if result.hasSnapshot() then
+			local cb = result.onFirstSnapshot
+			result.onFirstSnapshot = nil
+			cb()
 		end
 	else
 		warn("[Eldoria] Grid inventory unavailable, keeping the count list: " .. tostring(result))
