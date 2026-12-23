@@ -257,7 +257,7 @@ function MapView.create(parent: Instance, deps)
 	waypointIcon.Name = "WaypointIcon"
 	waypointIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 	waypointIcon.BackgroundTransparency = 1
-	waypointIcon.Size = UDim2.fromOffset(28, 28)
+	waypointIcon.Size = UDim2.fromOffset(40, 40)
 	waypointIcon.ZIndex = 4
 	waypointIcon.Visible = false
 	waypointIcon.Parent = mapImage
@@ -361,7 +361,9 @@ function MapView.create(parent: Instance, deps)
 				end
 				place(waypointIcon, wp.x, wp.z)
 				waypointIcon.Visible = true
-				waypointPin.Visible = false
+				-- The text pin stays until the image has really loaded, so a waypoint is never invisible.
+				place(waypointPin, wp.x, wp.z)
+				waypointPin.Visible = not waypointIcon.IsLoaded
 			else
 				place(waypointPin, wp.x, wp.z)
 				waypointPin.Visible = true
@@ -402,6 +404,8 @@ function MapView.create(parent: Instance, deps)
 		end
 		info.Text = text
 	end
+
+	table.insert(connections, waypointIcon:GetPropertyChangedSignal("IsLoaded"):Connect(refresh))
 
 	local function mapPointFromInput(input: InputObject): (number, number)
 		local abs, size = mapImage.AbsolutePosition, mapImage.AbsoluteSize
