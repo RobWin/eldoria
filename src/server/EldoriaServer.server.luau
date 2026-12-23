@@ -29,6 +29,7 @@ local WeaponLoot = require(script.Parent.WeaponLoot)
 local ArmorLoot = require(script.Parent.ArmorLoot)
 local EnemyWeapons = require(script.Parent.EnemyWeapons)
 local EnemyStats = require(script.Parent.EnemyStats)
+local EnemyRankLoot = require(script.Parent.EnemyRankLoot)
 local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
 local RangedWeaponParts = require(ReplicatedStorage.Eldoria.RangedWeaponParts)
 local ItemRules = require(script.Parent.ItemRules)
@@ -60,6 +61,16 @@ do
 	if #problems > 0 then
 		warn("[Eldoria] armor drops disabled: " .. table.concat(problems, "; "))
 		armorDropsOk = false
+	end
+end
+
+-- Invalid rank loot data (reported) makes every enemy drop like a rank without bonus and scale.
+local rankLootOk = true
+do
+	local problems = EnemyRankLoot.validate(EnemyStats.Ranks)
+	if #problems > 0 then
+		warn("[Eldoria] loot by rank disabled: " .. table.concat(problems, "; "))
+		rankLootOk = false
 	end
 end
 
@@ -1306,6 +1317,8 @@ local function makeEnemy(config, position)
 		end
 	end)
 
+	-- The rank the server resolved, never the replicated Rank attribute. nil = no bonus, scale 1.
+	local lootRank = if rankLootOk then applied.stats.rank else nil
 	local looted = false
 	humanoid.Died:Connect(function()
 		-- Loot stays Eldoria's authority; grant it exactly once.
@@ -1328,7 +1341,8 @@ local function makeEnemy(config, position)
 				local lootId = model:GetAttribute("Loot")
 				local min = model:GetAttribute("LootMin") or 1
 				local max = model:GetAttribute("LootMax") or 1
-				local count = math.random(min, max)
+				local count = EnemyRankLoot.rollCount(min, max, math.random(), lootRank)
+				assert(count > 0, "invalid loot range")
 				local origin = root.Position
 				local placed = 0
 				if type(lootId) == "string" then
@@ -1363,7 +1377,10 @@ local function makeEnemy(config, position)
 			end
 			-- Separate weapon roll (server-only odds, WeaponLoot): same place / spill / sync / notify order as above.
 			local okWeapon, weaponErr = pcall(function()
-				local uChance = if config.Boss then 0 else math.random() -- a boss always drops its weapon
+				-- a boss always drops its weapon
+				local uChance = if config.Boss
+					then 0
+					else EnemyRankLoot.scaleChanceRoll(math.random(), lootRank)
 				local uPick, uPeople = math.random(), math.random()
 				local weaponId = WeaponLoot.rollEnemyDrop(
 					config.Template,
@@ -1375,7 +1392,8 @@ local function makeEnemy(config, position)
 				)
 				-- No weapon: a separate armor roll with its own random numbers (not the boss uChance).
 				if weaponId == nil and armorDropsOk then
-					weaponId = ArmorLoot.rollEnemyDrop(config.Template, math.random(), math.random())
+					local uArmor = EnemyRankLoot.scaleChanceRoll(math.random(), lootRank)
+					weaponId = ArmorLoot.rollEnemyDrop(config.Template, uArmor, math.random())
 				end
 				if weaponId == nil then
 					return

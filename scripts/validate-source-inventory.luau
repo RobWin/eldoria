@@ -82,6 +82,8 @@ local expected = {
 	"tests/shared/ArmorLootCases.luau",
 	"src/server/EnemyStats.luau",
 	"tests/shared/EnemyStatsCases.luau",
+	"src/server/EnemyRankLoot.luau",
+	"tests/shared/EnemyRankLootCases.luau",
 	"src/shared/Eldoria/EnemyNameplateRules.luau",
 	"src/client/EldoriaEnemyNameplate.client.luau",
 	"tests/shared/EnemyNameplateCases.luau",
