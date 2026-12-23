@@ -6,8 +6,8 @@
 type Case = { name: string, run: (any) -> () }
 
 -- Pinned pair: when the pose data of the listed weapons changes, bump MeleePoseData.POSE_REV and update both.
-local PINNED_POSE_REV = 1
-local PINNED_CHECKSUM = "1d51ee79"
+local PINNED_POSE_REV = 2
+local PINNED_CHECKSUM = "921a72c2"
 local CHECKED_WEAPONS = { "sword", "axe", "hammer", "dagger", "spear" } -- sword = sword_1..sword_3
 
 local function contains(haystack: string, needle: string): boolean
