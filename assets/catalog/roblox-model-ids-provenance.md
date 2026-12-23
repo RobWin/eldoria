@@ -186,8 +186,8 @@ Nothing here was checked against Roblox. If the source pull requests merge, thei
 | rock-e | `78410780581983` |
 | rock-f | `86772221372155` |
 | rock-g | `80796878784193` |
-| stump | `72443671792126` |
-| log | `76452079567687` |
+| stump | `72443671792126` (superseded) |
+| log | `76452079567687` (superseded 2026-12-23) |
 | wall-ruin | `126178886567925` |
 | fence-wood | `113484080560627` |
 | fence-rail | `74552763285318` |
