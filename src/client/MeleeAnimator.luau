@@ -336,6 +336,13 @@ function MeleeAnimator:_stopProcedural()
 	self:_setTrail(false)
 end
 
+function MeleeAnimator:_moving(humanoid)
+	if self.isMoving then
+		return self.isMoving()
+	end
+	return humanoid ~= nil and humanoid.MoveDirection.Magnitude > 0
+end
+
 -- Layer step, every PreSimulation (also while the Animator is EvaluationThrottled, then writing = false):
 -- stop checks, trail markers, end; when writing, this frame's weight and per-part targets for apply.
 function MeleeAnimator:_proceduralFrame(run, writing)
@@ -366,11 +373,7 @@ function MeleeAnimator:_proceduralFrame(run, writing)
 	end
 	run.weight =
 		MeleePoseDriver.weight(elapsed, run.duration, MeleePoseDriver.FADE_IN, MeleePoseDriver.FADE_OUT)
-	if self.isMoving then
-		run.moving = self.isMoving()
-	else
-		run.moving = humanoid.MoveDirection.Magnitude > 0
-	end
+	run.moving = self:_moving(humanoid)
 	local targets = {}
 	for _, sample in ipairs(MeleePoseDriver.evaluate(run.weaponType, run.stepIndex, elapsed)) do
 		if run.joints[sample.part] then
@@ -398,13 +401,14 @@ function MeleeAnimator:_startProcedural(weaponType, stepIndex)
 		joints = joints,
 		layer = nil,
 		weight = 0,
-		moving = false,
+		moving = self:_moving(self.character:FindFirstChildOfClass("Humanoid")),
 		targets = {},
 	}
 	self.procedural = run
 	run.layer = self.jointWriter:addLayer({
 		order = MELEE_LAYER_ORDER,
 		joints = joints,
+		swing = run, -- weaponType and moving: a crouch below becomes shallower for deep swings
 		step = function(writing)
 			self:_proceduralFrame(run, writing)
 		end,

@@ -6,7 +6,8 @@
 	to the server and no gameplay value is changed. Joint Transforms do not replicate, so each client poses all
 	characters itself through the one CharacterJointWriter per character (forCharacter).
 
-	Layers: crouch upper body (order 50, under the melee swing), crouch root and legs (110, over it),
+	Layers: crouch upper body (order 50, under the melee swing), crouch root and legs (110, over it; solved once per
+	frame in the step of the upper layer, sneak walk from the replicated root velocity, shallower during a deep swing),
 	block arm (150), roll (200). The pose maths is in shared/Eldoria/MovementPose; bodies are measured each time a layer starts.
 	The roll is VISUAL ONLY: it lasts 0.4 - 0.6 s, longer than the 0.35 s i-frames and the 0.25 s dash.
 	Death stops the layers without restoring the upright pose (writer rule); EldoriaDeathRagdoll takes over.
@@ -32,7 +33,6 @@ local SEQ_ATTRIBUTE = "EldoriaDodgeSeq"
 local UNTIL_ATTRIBUTE = "EldoriaDodgeUntil"
 local DURATION_ATTRIBUTE = "EldoriaDodgeDuration"
 local WEIGHT_TIME = 0.07 -- smoothing time constants, seconds
-local SPEED_TIME = 0.1
 local RETRY_DELAY = 0.25
 
 local requests = {}
@@ -171,7 +171,7 @@ local function awaitBody(session)
 	end)
 end
 
-local function crouchFrame(session, crouch)
+local function crouchFrame(session, crouch, writing)
 	if session.crouch ~= crouch then
 		return
 	end
@@ -184,25 +184,29 @@ local function crouchFrame(session, crouch)
 	end
 	if not intact(character, crouch.body) then
 		stopCrouch(session)
-		startCrouch(session, crouch.weight)
+		startCrouch(session, crouch.weight, crouch.gait)
 		return
 	end
 	local now = os.clock()
 	local dt = now - crouch.clock
 	crouch.clock = now
-	local velocity = root.AssemblyLinearVelocity
-	local speed = math.sqrt(velocity.X * velocity.X + velocity.Z * velocity.Z)
-	crouch.speed = MovementPose.approach(crouch.speed, speed, dt, SPEED_TIME)
 	local sneaking = character:GetAttribute(SNEAK_ATTRIBUTE) == true
-	local target = MovementPose.crouchTarget(sneaking, crouch.speed)
-	crouch.weight = MovementPose.approach(crouch.weight, target, dt, WEIGHT_TIME)
+	crouch.weight = MovementPose.approach(crouch.weight, if sneaking then 1 else 0, dt, WEIGHT_TIME)
 	if not sneaking and crouch.weight <= 0 then
 		stopCrouch(session)
 		return
 	end
+	local velocity, look = root.AssemblyLinearVelocity, root.CFrame.LookVector
+	local move = MovementPose.toRootSpace({ x = velocity.X, z = velocity.Z }, { x = look.X, z = look.Z })
+	local rig, gait = crouch.body.rig, crouch.gait
+	MovementPose.stepRaise(gait, crouch.body.writer:swing(), dt)
+	MovementPose.stepGait(rig, gait, move.x, velocity.Y, move.z, dt, session.roll ~= nil)
+	if writing then
+		crouch.pose = MovementPose.solveCrouch(rig, crouch.weight, gait)
+	end
 end
 
-function startCrouch(session, weight)
+function startCrouch(session, weight, gait)
 	local character = session.character
 	if session.crouch or not character.Parent or character:GetAttribute(SNEAK_ATTRIBUTE) ~= true then
 		releaseRetry(session)
@@ -219,17 +223,18 @@ function startCrouch(session, weight)
 		awaitBody(session)
 		return
 	end
-	local crouch = { body = body, weight = weight, speed = 0, clock = os.clock() }
+	local crouch = { body = body, weight = weight, gait = gait or MovementPose.newGait(), clock = os.clock() }
+	crouch.pose = MovementPose.solveCrouch(body.rig, weight, crouch.gait)
 	session.crouch = crouch
 	releaseRetry(session)
 	local function apply(key, below)
-		return MovementPose.applyCrouch(body.rig, crouch.weight, key, below)
+		return MovementPose.applyCrouch(crouch.pose, key, below)
 	end
 	crouch.upper = body.writer:addLayer({
 		order = MovementPose.UPPER_ORDER,
 		joints = subset(body.joints, false),
-		step = function()
-			crouchFrame(session, crouch)
+		step = function(writing)
+			crouchFrame(session, crouch, writing)
 		end,
 		apply = apply,
 	})
@@ -314,8 +319,9 @@ local function rollFrame(session, roll)
 		stopRoll(session)
 		return
 	end
-	local crouchWeight = if session.crouch then session.crouch.weight else 0
-	roll.frame = MovementPose.roll(roll.body.rig, t, roll.direction, crouchWeight)
+	-- The crouch layer steps first (lower order), so this is the pose it puts below the roll in this frame.
+	local below = if session.crouch then session.crouch.pose else nil
+	roll.frame = MovementPose.roll(roll.body.rig, t, roll.direction, below)
 end
 
 -- World direction of the dash: the same inputs as EldoriaDodge for the own character, velocity for the others.
@@ -356,7 +362,7 @@ local function startRoll(session)
 		startedAt = os.clock(),
 		duration = MovementPose.rollDuration(published),
 		direction = latchDirection(session, humanoid, root), -- once per dodge
-		frame = MovementPose.roll(body.rig, 0, { x = 0, z = -1 }, 0),
+		frame = MovementPose.roll(body.rig, 0, { x = 0, z = -1 }, nil),
 	}
 	session.roll = roll
 	roll.layer = body.writer:addLayer({
