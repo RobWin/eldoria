@@ -417,7 +417,7 @@ function SpellFxWards.bark(b: Kit.Build, d: any)
 		flecks[i] = Core.addSolid(
 			entry,
 			"Fleck" .. i,
-			BLOCK,
+			CYLINDER,
 			Enum.Material.Grass,
 			if i % 2 == 0 then cs.leaf else cs.moss,
 			CFrame.new(),
@@ -511,8 +511,8 @@ function SpellFxWards.bark(b: Kit.Build, d: any)
 			Core.placeSolid(
 				entry,
 				fleck,
-				CFrame.new(pos) * CFrame.Angles(age * 1.4 + i, a, 0.6 * math.sin(age * 2 + i)),
-				V3(0.5, 0.05, 0.3),
+				CFrame.new(pos) * CFrame.Angles(age * 1.4 + i, a, 0.6 * math.sin(age * 2 + i)) * FLAT,
+				V3(0.05, 0.4, 0.7),
 				Core.lerp(1, 0.1, grow) * (1 - gone) + gone
 			)
 		end
@@ -744,7 +744,7 @@ function SpellFxWards.leaf(b: Kit.Build, d: any)
 		leaves[i] = Core.addSolid(
 			entry,
 			"Leaf" .. i,
-			BLOCK,
+			CYLINDER,
 			NEON,
 			Kit.mix(colour, b.pal.deep, 0.25),
 			CFrame.new(),
@@ -756,7 +756,7 @@ function SpellFxWards.leaf(b: Kit.Build, d: any)
 		flecks[i] = Core.addSolid(
 			entry,
 			"Fleck" .. i,
-			BLOCK,
+			CYLINDER,
 			Enum.Material.Grass,
 			if i % 2 == 0 then cs.leaf else cs.leafDark,
 			CFrame.new(),
@@ -817,7 +817,13 @@ function SpellFxWards.leaf(b: Kit.Build, d: any)
 			local cf = CFrame.new(at)
 				* CFrame.Angles(0, -angle + PI / 2, 0)
 				* CFrame.Angles(roll * 0.4 * b.motion, 0, 0.5 * math.sin(roll * b.motion))
-			Core.placeSolid(entry, leaf, cf, V3(0.75, 0.05, 0.4), Core.lerp(Core.lerp(1, 0.3, grow), 1, gone))
+			Core.placeSolid(
+				entry,
+				leaf,
+				cf * FLAT,
+				V3(0.05, 0.55, 1.0),
+				Core.lerp(Core.lerp(1, 0.3, grow), 1, gone)
+			)
 		end
 		for i, fleck in ipairs(flecks) do
 			local lane = (i - 1) / #flecks
@@ -828,8 +834,9 @@ function SpellFxWards.leaf(b: Kit.Build, d: any)
 				entry,
 				fleck,
 				CFrame.new(centre + V3(math.cos(a) * r, y - gone * gone * 1.5, math.sin(a) * r))
-					* CFrame.Angles(age + i, a, 0.4),
-				V3(0.45, 0.05, 0.28),
+					* CFrame.Angles(age + i, a, 0.4)
+					* FLAT,
+				V3(0.05, 0.4, 0.7),
 				Core.lerp(Core.lerp(1, 0.15, grow), 1, gone)
 			)
 		end

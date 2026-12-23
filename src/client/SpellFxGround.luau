@@ -184,7 +184,7 @@ function SpellFxGround.shard(b: Kit.Build, d: any)
 			body,
 			CFrame.new(cloudAt) * CFrame.Angles(0, spin, 0),
 			V3(width, spec.cloud.thickness * cloudK + 0.2, width),
-			1 - 0.14 * cloudK
+			1 - 0.05 * cloudK -- very faint: the soft particle cloud carries the look
 		)
 		for i, puff in ipairs(puffs) do
 			local angle = spin * 2 + (i - 1) * 2 * PI / #puffs
@@ -196,7 +196,7 @@ function SpellFxGround.shard(b: Kit.Build, d: any)
 				cloudAt
 					+ V3(math.cos(angle) * reach, 0.6 * math.sin(angle * 1.7 + i), math.sin(angle) * reach),
 				size,
-				0.78 + 0.12 * math.sin(age * 2 + i)
+				0.93 + 0.04 * math.sin(age * 2 + i)
 			)
 		end
 		cloudLight.base = spec.lights.cloud.brightness * cloudK
@@ -598,7 +598,7 @@ function SpellFxGround.thorn(b: Kit.Build, d: any)
 									vine.angle + 0.6 * dir.Z,
 									0.5 * (if leafIndex % 2 == 0 then 1 else -1)
 								),
-							V3(1.1 * k, 0.06, 0.6 * k),
+							V3(1.65 * k, 0.09, 0.9 * k),
 							0.05 + 0.5 * crumble
 						)
 					end
