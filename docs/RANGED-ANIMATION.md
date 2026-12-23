@@ -241,7 +241,7 @@ Decisions relayed from the owner:
   canonical inventory, session-only while save writes are OFF, #12). One fixed ammo id per bow (`weaponAmmo`), so
   no player-selectable ammo state yet. No grid rebuild.
 - **Quiver**: own quiver models with three fill levels (empty, few arrows, full) per people; the fill level follows
-  the arrow count (selection rule in the quiver spec). The existing `Quiver`/`Elf_Quiver` accessories stay as fallback.
+  the arrow count (selection rule in the quiver spec). The existing `Quiver`/`Elf_Quiver` accessories stay as fallback for human and elf; the dwarf and orc quivers have no fallback asset (slice 3e must handle that).
 - **Reachability**: the bow becomes reachable ONLY in Studio/test configuration, never in production: a server-side
   guard (`RunService:IsStudio()` plus an explicit constant, default off for published places) decides the
   `Combat.start({ bow = ... })` flag and the test grant. No upload, no production place.

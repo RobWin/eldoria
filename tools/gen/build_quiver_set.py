@@ -1,4 +1,4 @@
-"""Quiver sets for human / bandit and elf: per people one body with strap and three fill levels (empty, few, full).
+"""Quiver sets for human / bandit, elf, dwarf and orc: per people one body with strap and three fill levels (empty, few, full).
 
 Local build only: no upload, no Studio, no src/ edits, not wired into the character kits. Runs inside Blender's bundled
 Python:
@@ -9,7 +9,7 @@ Python:
   --force          overwrite an existing .blend and spec (refused otherwise); needs --only
   --hash-only      build in memory, compare the mesh hashes with the spec, write nothing
   --lineup [FBX]   only render the owner lineup; FBX = optional export of the old quiver to compare with
-  --people P       whose set --lineup shows: human (default) or elf
+  --people P       whose set --lineup shows: human (default), elf, dwarf or orc
   --sweep          print the clearance of the elf quiver to the real elf kit over depth and size, write nothing
 
 Frames (this is the accessory convention of tools/gen/characters, NOT the weapon convention of build_bow_set.py)
@@ -18,6 +18,11 @@ Frames (this is the accessory convention of tools/gen/characters, NOT the weapon
   FBX       as chars_common.export_fbx: vertices in metres plus the exporter's -90 degree X rotation and scale 100 on
             the model; the effective file coordinates are (x, z, -y) in cm.
   Roblox    chars_common.blender_to_roblox: (-x, z, y), character faces -Z. PREDICTED, not measured in Studio.
+  worn kit  human and elf are fitted in the approximate block frame of chars_common, unchanged. Dwarf and orc are fitted in
+            the measured frame (rig_frame, assets/specs/r15-reference-rig.json): same BodyBackAttachment, but the torso top
+            is 1.061 studs above it instead of 0.8, so neck, shoulder and head pieces sit 0.21 to 0.26 studs higher.
+  scale     everything is built UNSCALED, like tools/gen/characters/orc.py. EldoriaRaceSystem scales the orc at runtime
+            (BODY_SCALES: width 1.25, depth 1.15, height 1.1, head 0.92); the dwarf has no entry there.
 
 The body (tube, trim, strap, buckle) comes from one shared builder and is joined first, so its vertices, faces and colours
 are bit-identical in all three meshes of a people. The arrows only move the bounding box, and a MeshPart pivots on the
@@ -169,6 +174,125 @@ SETS.update({
         (0.120, 270, 0.186, 268, 6, 0.025), (0.120, 315, 0.182, 318, -9, 0.070), (0.048, 20, 0.075, 30, 18, 0.045),
         (0.048, 110, 0.080, 118, -16, 0.100), (0.048, 200, 0.075, 212, 12, 0.055), (0.048, 290, 0.080, 296, -8, 0.085)]},
 })
+# ---- dwarf and orc: fitted to the worn kits in the MEASURED R15 frame (see rig_frame). Both carry the quiver on one girth
+# strap that runs under both arms, because pauldrons, collar and head leave no room for a strap over the shoulder.
+DWARF_BODY = {
+    "seed": 61,
+    "sides": 12,
+    "centre": (-0.13, 1.075, 3.10),
+    "leanDeg": 16.0,
+    "outer": [(-0.66, 0.262), (-0.10, 0.278), (0.66, 0.300)],  # t, radius: stout, slightly conical iron tube
+    "mouth": (0.66, 0.300), "inner": (0.66, 0.262), "floor": (0.20, 0.215), "minWall": 0.020,
+    "rim": [(0.256, 0.590), (0.330, 0.580), (0.352, 0.620), (0.345, 0.710), (0.318, 0.730), (0.256, 0.730)],  # radius, t
+    "base": [(-0.735, 0.150), (-0.715, 0.235), (-0.670, 0.292), (-0.560, 0.292), (-0.535, 0.270)],  # t, radius
+    "bands": {"upper": [(0.270, 0.420), (0.314, 0.410), (0.324, 0.450), (0.322, 0.500), (0.270, 0.510)],
+              "lower": [(0.252, -0.400), (0.290, -0.410), (0.300, -0.370), (0.302, -0.320), (0.258, -0.310)]},
+    "bandRivets": {"upper": (0.458, 0.323), "lower": (-0.360, 0.301), "rim": (0.665, 0.349)}, "rivetCount": 8,  # t, radius
+    "ribs": {"angles": (28, 152, 208, 332), "t": (-0.55, 0.60), "halfWidth": 0.034, "rise": 0.030},
+    "plate": {"t": 0.045, "half": (0.158, 0.285), "corner": 0.075, "back": 0.236, "frame": 0.318, "stone": 0.338, "rune": 0.354,
+              "runeSize": 0.34, "runeWidth": 0.040},
+    # iron carrier plate on the cuirass over its back ridge: centre, half width, half depth, half height
+    "carrier": {"centre": (-0.08, 0.710, 3.300), "half": (0.360, 0.026, 0.350), "corner": 0.09},
+    "carrierRivets": [(-0.285, 0.285), (0.285, 0.285), (-0.285, -0.285), (0.285, -0.285)],
+    "lugs": {"upper": ((-0.150, 0.722, 3.420), (0.115, 0.070), 0.300), "lower": ((-0.075, 0.722, 2.990), (0.115, 0.070), -0.150)},
+    "strapWidth": 0.21, "strapThick": 0.040,
+    # inner face and outward normal, from the carrier round the right side, the chest (behind the beard) and the left side
+    "strap": [
+        ((-0.330, 0.660, 3.400), (0, 1, 0)), ((-0.920, 0.640, 3.400), (0, 1, 0)), ((-1.050, 0.570, 3.400), (-1, 1, 0)),
+        ((-1.092, 0.440, 3.400), (-1, 0.2, 0)), ((-1.092, -0.440, 3.400), (-1, -0.2, 0)), ((-1.050, -0.570, 3.400), (-1, -1, 0)),
+        ((-0.920, -0.628, 3.400), (0, -1, 0)), ((0.920, -0.628, 3.400), (0, -1, 0)), ((1.050, -0.570, 3.400), (1, -1, 0)),
+        ((1.092, -0.440, 3.400), (1, -0.2, 0)), ((1.092, 0.440, 3.400), (1, 0.2, 0)), ((1.050, 0.570, 3.400), (1, 1, 0)),
+        ((0.920, 0.640, 3.400), (0, 1, 0)), ((0.170, 0.660, 3.400), (0, 1, 0)),
+    ],
+    "buckleSegment": (6, 0.90),
+    "buckle": {"outer": (0.140, 0.100), "inner": (0.106, 0.064), "sink": 0.012, "rise": 0.026},
+    "strapRivets": [(6, 0.16), (6, 0.07), (0, 0.55), (12, 0.45)],  # segment, position
+}
+DWARF_ARROW = {
+    "topLengthM": 0.2850,
+    "nockEnd": -0.0055, "nockCollar": 0.0150, "radius": 0.0050, "nockRadius": 0.0064,  # thick war shafts, iron nock collar
+    "vane": [(0.0190, 0.0014), (0.0230, 0.0170), (0.0800, 0.0170), (0.1010, 0.0014)],  # short, square cut
+    "vaneHalf": 0.0009,
+    "cockTint": (1.45, 0.62, 0.14),  # amber paint on the cock vane
+    "wallMarginStuds": 0.008,
+}
+ORC_BODY = {
+    "seed": 83,
+    "sides": 14,
+    "centre": (0.22, 1.300, 3.03),
+    "leanDeg": 12.0,
+    "pitchDeg": 11.0,  # the mouth stands farther from the back than the foot, so the tops clear the fur collar
+    # t, radius: sagging hide sack, no straight line
+    "outer": [(-0.755, 0.110), (-0.700, 0.205), (-0.580, 0.272), (-0.360, 0.304), (-0.120, 0.294), (0.120, 0.270),
+              (0.340, 0.262), (0.520, 0.276), (0.660, 0.304)],
+    "mouth": (0.660, 0.304), "inner": (0.660, 0.266), "floor": (0.200, 0.215), "minWall": 0.020,
+    "rim": [(0.258, 0.620), (0.318, 0.612), (0.342, 0.650), (0.338, 0.700), (0.306, 0.724), (0.258, 0.710)],  # radius, t
+    "ruff": {"t": 0.545, "radius": 0.292, "minor": 0.072, "major": 20, "jag": 0.62, "droop": 1.0},
+    "hoops": {"upper": [(0.248, 0.300), (0.286, 0.292), (0.296, 0.335), (0.288, 0.378), (0.248, 0.370)],
+              "lower": [(0.286, -0.420), (0.318, -0.428), (0.328, -0.385), (0.324, -0.340), (0.286, -0.332)]},
+    "hoopRivets": {"upper": (0.335, 0.295), "lower": (-0.384, 0.327)}, "rivetCount": 7,
+    "ribs": [(28, 1.0), (152, 0.94), (-22, 0.90), (202, 0.96)],  # angle, length factor
+    "rib": {"t": (-0.560, 0.500), "radius": (0.022, 0.040, 0.043, 0.036, 0.024, 0.006), "lift": 0.018, "sides": 6},
+    "claw": [((0.0, 0.05, -0.690), 0.085), ((0.02, 0.075, -0.790), 0.064), ((0.045, 0.135, -0.870), 0.036), ((0.065, 0.205, -0.915), 0.005)],
+    "skull": {"at": (0.0, 0.335, -0.020), "half": (0.135, 0.105, 0.128)},
+    # stitched seam of the sack: angle and heights
+    "stitches": {"angle": 118, "t": (-0.260, -0.170, -0.080, 0.010, 0.100, 0.190), "half": (0.050, 0.010, 0.013)},
+    "carrier": {"centre": (0.19, 0.725, 3.190), "half": (0.330, 0.040, 0.400)},  # rounded hide pad on the harness
+    "lugs": {"upper": ((0.155, 0.735, 3.420), (0.090, 0.075), 0.200), "lower": ((0.235, 0.735, 2.930), (0.090, 0.080), -0.200)},
+    "strapWidth": 0.13, "strapThick": 0.036,
+    # sagging girth strap: sides between bracer cuff and shoulder fur, front below the skull boss of the harness
+    "strap": [
+        ((-0.080, 0.692, 3.400), (0, 1, 0)), ((-0.640, 0.688, 3.405), (0, 1, 0)), ((-0.930, 0.625, 3.405), (-0.2, 1, 0)),
+        ((-1.074, 0.585, 3.405), (-1, 1, 0)), ((-1.090, 0.420, 3.405), (-1, 0.2, 0)), ((-1.090, -0.420, 3.405), (-1, -0.2, 0)),
+        ((-1.074, -0.585, 3.395), (-1, -1, 0)), ((-0.930, -0.625, 3.350), (-0.1, -1, 0)), ((-0.450, -0.692, 2.975), (0, -1, 0)),
+        ((-0.130, -0.692, 2.765), (0, -1, 0)), ((0.130, -0.692, 2.765), (0, -1, 0)), ((0.450, -0.692, 2.975), (0, -1, 0)),
+        ((0.930, -0.625, 3.350), (0.1, -1, 0)), ((1.074, -0.585, 3.395), (1, -1, 0)), ((1.090, -0.420, 3.405), (1, -0.2, 0)),
+        ((1.090, 0.420, 3.405), (1, 0.2, 0)), ((1.074, 0.585, 3.405), (1, 1, 0)), ((0.930, 0.625, 3.405), (0.2, 1, 0)),
+        ((0.640, 0.688, 3.405), (0, 1, 0)), ((0.460, 0.692, 3.400), (0, 1, 0)),
+    ],
+    "buckleSegment": (11, 0.36),
+    "toggle": [(-0.150, 0.006), (-0.110, 0.030), (-0.030, 0.024), (0.030, 0.024), (0.110, 0.030), (0.150, 0.006)],  # along, radius
+}
+ORC_ARROW = {
+    "topLengthM": 0.2850,
+    "nockEnd": -0.0055, "nockCollar": 0.0150, "radius": 0.0048, "nockRadius": 0.0066,
+    "vane": [(0.0170, 0.0014), (0.0360, 0.0178), (0.0620, 0.0110), (0.1010, 0.0014)],  # ragged: high shoulder, torn tail
+    "vaneHalf": 0.0010,
+    "cockTint": (0.62, 0.075, 0.075),  # dried red
+    "wallMarginStuds": 0.008,
+}
+SETS.update({
+    "eldoria-accessory-quiver-dwarf-empty-v1": {"people": "dwarf", "fill": "empty", "maxTris": 2300, "arrows": []},
+    "eldoria-accessory-quiver-dwarf-few-v1": {"people": "dwarf", "fill": "few", "maxTris": 2600, "arrows": [
+        (0.090, 200, 0.194, 172, 20, 0.020), (0.110, 118, 0.180, 106, 75, 0.060), (0.070, 330, 0.194, 20, 45, 0.030),
+        (0.110, 250, 0.185, 262, 5, 0.050), (0.030, 60, 0.060, 330, 100, 0.080)]},
+    "eldoria-accessory-quiver-dwarf-full-v1": {"people": "dwarf", "fill": "full", "maxTris": 3000, "arrows": [
+        (0.155, 0, 0.206, 4, 8, 0.030), (0.155, 45, 0.204, 46, -10, 0.075), (0.150, 90, 0.206, 92, 14, 0.020),
+        (0.155, 135, 0.202, 134, -6, 0.055), (0.155, 180, 0.206, 184, 10, 0.035), (0.150, 225, 0.204, 226, -14, 0.080),
+        (0.155, 270, 0.206, 268, 6, 0.025), (0.155, 315, 0.202, 318, -9, 0.065), (0.060, 20, 0.082, 30, 18, 0.045),
+        (0.060, 110, 0.086, 118, -16, 0.080), (0.060, 200, 0.082, 212, 12, 0.055), (0.060, 290, 0.086, 296, -8, 0.075)]},
+    "eldoria-accessory-quiver-orc-empty-v1": {"people": "orc", "fill": "empty", "maxTris": 2900, "arrows": []},
+    "eldoria-accessory-quiver-orc-few-v1": {"people": "orc", "fill": "few", "maxTris": 3200, "arrows": [
+        (0.110, 205, 0.196, 165, 25, 0.030), (0.100, 110, 0.190, 98, 80, 0.070), (0.080, 320, 0.196, 28, 40, 0.020),
+        (0.105, 245, 0.150, 280, 10, 0.055), (0.030, 70, 0.080, 320, 95, 0.080)]},
+    "eldoria-accessory-quiver-orc-full-v1": {"people": "orc", "fill": "full", "maxTris": 3600, "arrows": [
+        (0.150, 0, 0.208, 6, 12, 0.020), (0.155, 45, 0.200, 44, -14, 0.080), (0.145, 90, 0.208, 94, 20, 0.040),
+        (0.155, 135, 0.200, 132, -10, 0.060), (0.150, 180, 0.208, 186, 16, 0.025), (0.150, 225, 0.198, 224, -18, 0.080),
+        (0.150, 270, 0.196, 266, 9, 0.050), (0.155, 315, 0.204, 320, -12, 0.075), (0.060, 25, 0.088, 36, 22, 0.030),
+        (0.060, 115, 0.080, 124, -20, 0.080), (0.060, 205, 0.090, 216, 15, 0.060), (0.060, 295, 0.082, 300, -11, 0.080)]},
+})
+DWARF_MATERIALS = {  # iron, bronze and leather: names, colours, roughness and metalness of tools/gen/characters/dwarf.py
+    "iron": ("Dwarf_Iron", "#42444C", 0.55, 0.35), "bronze": ("Dwarf_Bronze", "#B67436", 0.45, 0.45),
+    "leather": ("Dwarf_LeatherDark", "#3A261A", 0.75),
+    "wood": ("Quiver | dwarf arrow wood", "#8A6236", 0.75), "vane": ("Quiver | grey goose feather", "#B9B6AC", 0.85),
+}
+ORC_MATERIALS = {  # names, colours, roughness and metalness of tools/gen/characters/orc.py
+    "hide": ("Orc_Hide", "#60402A", 0.8), "dark": ("Orc_HideDark", "#38271D", 0.8), "rust": ("Orc_Rust", "#8A4424", 0.8, 0.15),
+    "bone": ("Orc_Bone", "#DACCAA", 0.7), "fur": ("Orc_Fur", "#AA9C84", 0.95),
+}
+# Colours that are only vertex paint on one of the five materials (sRGB of the kit palettes)
+AMBER, STONE_GREY, IRON_EDGE = "#FFA42C", "#7E7C76", "#70727C"
+EMBER, ORC_IRON, ORC_CORD = "#FF701A", "#4A484C", "#A08A62"
 MATERIALS = {
     "leather": ("Quiver | brown leather", "#80532F", 0.75), "dark": ("Quiver | dark leather", "#4A2E1C", 0.8),
     "brass": ("Quiver | brass", "#C9A043", 0.45, 1.0),
@@ -182,6 +306,7 @@ ELF_MATERIALS = {  # names, colours and roughness of the palette in tools/gen/ch
 }
 # The worn elf kit the elf quiver has to live with: read-only, see outfit()
 ELF_OUTFIT = "assets/source/eldoria-characters-elf-v2.blend"
+RIG = "assets/specs/r15-reference-rig.json"
 OUTFIT_MARGIN_M = 0.005
 OLD_ELF_TUBE = {"centre": (-0.30, 1.08, 3.20), "radius": 0.22, "halfLength": 0.75}  # elf.py quiver(); known to cut the hair
 r, vec, both = B.r, B.vec, B.both
@@ -190,7 +315,31 @@ r, vec, both = B.r, B.vec, B.both
 # ---------------------------------------------------------------- frames
 def tube_matrix(body):
     """Tube frame (studs, z along the axis toward the opening) -> design frame (studs)."""
-    return Matrix.Translation(Vector(body["centre"])) @ Matrix.Rotation(-math.radians(body["leanDeg"]), 4, "Y")
+    m = Matrix.Translation(Vector(body["centre"])) @ Matrix.Rotation(-math.radians(body["leanDeg"]), 4, "Y")
+    return m @ Matrix.Rotation(-math.radians(body["pitchDeg"]), 4, "X") if "pitchDeg" in body else m
+
+
+def rig_frame():
+    """(parts, attachments) like the tables of chars_common, but from the measured rig. BodyBackAttachment keeps its place."""
+    rig = json.loads((REPO / RIG).read_text(encoding="utf-8"))["parts"]
+    local = lambda part, name: Vector((-rig[part]["attachments"][name][0], rig[part]["attachments"][name][2],  # noqa: E731
+                                       rig[part]["attachments"][name][1]))  # Roblox axes -> Blender axes
+    centre = {BODY_PART: ORIGIN - local(BODY_PART, ATTACHMENT)}
+    joints = [(BODY_PART, "Head", "Neck"), (BODY_PART, "LowerTorso", "Waist")]
+    for s in ("Left", "Right"):
+        joints += [(BODY_PART, f"{s}UpperArm", f"{s}Shoulder"), (f"{s}UpperArm", f"{s}LowerArm", f"{s}Elbow"),
+                   (f"{s}LowerArm", f"{s}Hand", f"{s}Wrist"), ("LowerTorso", f"{s}UpperLeg", f"{s}Hip"),
+                   (f"{s}UpperLeg", f"{s}LowerLeg", f"{s}Knee"), (f"{s}LowerLeg", f"{s}Foot", f"{s}Ankle")]
+    for a, c, name in joints:
+        centre[c] = centre[a] + local(a, f"{name}RigAttachment") - local(c, f"{name}RigAttachment")
+    parts = {n: (tuple(centre[n]), (q["size"][0], q["size"][2], q["size"][1])) for n, q in rig.items()}
+    points = {name: (n, tuple(centre[n] + local(n, name))) for n, q in rig.items() for name in q["attachments"]
+              if not name.endswith("RigAttachment")}
+    return parts, points
+
+
+APPROX = (cc.R15_PARTS, cc.R15_ATTACHMENTS)
+MEASURED = rig_frame()
 
 
 def to_build(p):
@@ -446,7 +595,258 @@ def build_arrow(b, i, row):
         a = 0.5 * math.pi + 2 * math.pi * k / 3
         u, v = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
         b.add(f"arrow {i} vane {k}", B.skin([[u * q + v * s * A["vaneHalf"] + Vector((0, 0, z)) for z, q in A["vane"]]
-                                             for s in (-1, 1)]), "vane", M, smooth=False)
+                                             for s in (-1, 1)]), b.style.get("vane", "vane"), M, smooth=False)
+
+
+# ---------------------------------------------------------------- dwarf and orc parts
+def tube_point(angle, radius, t):
+    a = math.radians(angle)
+    return Vector((radius * math.cos(a), radius * math.sin(a), t))
+
+
+def knob(at, out, size, rise, n=6):
+    """Domed rivet: a ring sunk into the surface, a smaller ring and a closed top. at = point on the surface."""
+    out = out.normalized()
+    side = out.orthogonal().normalized()
+    up = out.cross(side)
+    return B.skin([[at + out * h + (side * math.cos(a) + up * math.sin(a)) * q for a in (2 * math.pi * k / n for k in range(n))]
+                   for h, q in ((-0.012, size), (rise * 0.35, size), (rise, size * 0.45))])
+
+
+def knobs(rows):
+    """Several separate rivets in one part: rows of knob arguments."""
+    bm = bmesh.new()
+    for row in rows:
+        one = knob(*row)
+        me = bpy.data.meshes.new("tmp")
+        one.to_mesh(me)
+        one.free()
+        bm.from_mesh(me)
+        bpy.data.meshes.remove(me)
+    return bm
+
+
+def horn(rows, n=6):
+    """Closed curved spike: rows of (point, radius), rings perpendicular to the path."""
+    pts = [Vector(p) for p, _ in rows]
+    side, rings = None, []
+    for i, (p, (_, q)) in enumerate(zip(pts, rows)):
+        t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        side = t.orthogonal().normalized() if side is None else (side - t * side.dot(t)).normalized()
+        up = t.cross(side)
+        rings.append([p + (side * math.cos(a) + up * math.sin(a)) * q for a in (2 * math.pi * k / n for k in range(n))])
+    return B.skin(rings)
+
+
+def blob(centre, half, n=10, levels=(-0.96, -0.72, -0.28, 0.24, 0.68, 0.95), shape=None):
+    """Closed ellipsoid, rings along z; shape(level) -> (width, depth, y shift) changes a ring."""
+    c, rings = Vector(centre), []
+    for v in levels:
+        q = math.sqrt(1 - v * v)
+        sx, sy, dy = shape(v) if shape else (1, 1, 0)
+        rings.append([c + Vector((half[0] * q * sx * math.cos(a), half[1] * (q * sy * math.sin(a) + dy), half[2] * v))
+                      for a in (2 * math.pi * (k + 0.5) / n for k in range(n))])
+    return B.skin(rings)
+
+
+def cut_corners(hx, hz, c):
+    """Octagonal outline, counter-clockwise in (x, z)."""
+    return [(-hx + c, -hz), (hx - c, -hz), (hx, -hz + c), (hx, hz - c), (hx - c, hz), (-hx + c, hz), (-hx, hz - c), (-hx, -hz + c)]
+
+
+def slab(outline, centre, rows):
+    """Chamfered plate facing +Y: rows of (y, scale of the outline)."""
+    c = Vector(centre)
+    return B.skin([[c + Vector((x * s, y, z * s)) for x, z in outline] for y, s in rows])
+
+
+def round_lug(P, at, half, t, n=8):
+    """Rounded block from the carrier to the side of the tube that faces the back; it follows the turned tube."""
+    M = tube_matrix(P)
+    far = M @ tube_point(270, radius_at(P["outer"], t) * math.cos(math.pi / P["sides"]) - 0.012, t)
+    x, z, turn = Vector((1, 0, 0)), Vector((0, 0, 1)), M.to_3x3()
+    ang = [2 * math.pi * (k + 0.5) / n for k in range(n)]
+    ell = lambda e, q: math.copysign(abs(e) ** 0.6, e) * q  # noqa: E731  rounded rectangle
+    ring_at = lambda o, u, v, s: [o + u * ell(math.cos(a), half[0] * s) + v * ell(math.sin(a), half[1] * s) for a in ang]  # noqa: E731
+    near = Vector(at)
+    return B.skin([ring_at(near, x, z, 1.12), ring_at(near.lerp(far, 0.45), x, z, 0.94), ring_at(far, turn @ x, turn @ z, 0.92)])
+
+
+def strap_skin(P, fr):
+    """Closed strap band with a slightly narrower outer face."""
+    w, h = P["strapWidth"] / 2, P["strapThick"]
+    return B.skin([[p - d * w, p + d * w, p + d * (w - 0.010) + m * h, p - d * (w - 0.010) + m * h] for p, _, d, m in fr])
+
+
+def strap_point(P, fr, seg, f):
+    a, c = fr[seg], fr[seg + 1]
+    n = a[3].lerp(c[3], f).normalized()
+    return a[0].lerp(c[0], f) + n * P["strapThick"], n
+
+
+# strokes of the dwarf rune, as RUNE_STROKES in tools/gen/characters/dwarf.py: x, z, length (unit size), tilt in degrees
+RUNE = [(0.0, 0.0, 1.0, 0.0), (-0.16, 0.24, 0.46, -32.0), (0.16, 0.24, 0.46, 32.0), (-0.13, -0.3, 0.34, 40.0), (0.13, -0.3, 0.34, -40.0)]
+
+
+def dwarf_body(b):
+    P = b.style["body"]
+    T, I, n = tube_matrix(P), Matrix.Identity(4), P["sides"]
+    outer = len(P["outer"])
+    b.add("tube", B.skin([ring(*q, n) for q in (*P["outer"], P["inner"], P["floor"])], lambda i, k: 0 if i < outer else 1),
+          ("iron", "leather"), T)
+    b.add("rim", lathe_ring(P["rim"], n), "bronze", T, angle=35)
+    b.add("base", B.skin([ring(*q, n) for q in P["base"]]), "bronze", T, angle=35)
+    for key, profile in P["bands"].items():
+        b.add(f"band {key}", lathe_ring(profile, n), "bronze", T, angle=35)
+    q = P["ribs"]
+    for i, a in enumerate(q["angles"]):
+        out, rows = tube_point(a, 1, 0), []
+        along = Vector((-out.y, out.x, 0))
+        for t in (q["t"][0], P["outer"][1][0], q["t"][1]):
+            at = radius_at(P["outer"], t) * math.cos(math.pi / n)
+            rows.append([out * (at - 0.008) - along * q["halfWidth"] + Vector((0, 0, t)), out * (at - 0.008) + along * q["halfWidth"] + Vector((0, 0, t)),
+                         out * (at + q["rise"]) + along * q["halfWidth"] * 0.6 + Vector((0, 0, t)),
+                         out * (at + q["rise"]) - along * q["halfWidth"] * 0.6 + Vector((0, 0, t))])
+        b.add(f"rib {i}", B.skin(rows), "iron", T, smooth=False)
+    step = 360 / P["rivetCount"]
+    for key, (t, q) in P["bandRivets"].items():
+        # the rivets sit on the middle of a face or on an edge: the polygon radius of that angle
+        rows = []
+        for k in range(P["rivetCount"]):
+            a = (k + 0.5) * step
+            off = (a - 360 / n * 0.5) % (360 / n) - 180 / n
+            at = q * math.cos(math.pi / n) / math.cos(math.radians(off))
+            rows.append((tube_point(a, at, t), tube_point(a, 1, 0), 0.030, 0.026))
+        b.add(f"rivets {key}", knobs(rows), "iron", T, angle=50)
+
+    q = P["plate"]
+    shape = cut_corners(*q["half"], q["corner"])
+    b.add("plate", slab(shape, (0, 0, q["t"]), [(q["back"], 1.0), (q["frame"] - 0.018, 1.0), (q["frame"], 0.90)]), "bronze", T, smooth=False)
+    b.add("plate stone", slab(shape, (0, 0, q["t"]), [(q["frame"] - 0.010, 0.78), (q["stone"] - 0.006, 0.78), (q["stone"], 0.72)]), "iron", T,
+          smooth=False)
+    size, w = q["runeSize"], q["runeWidth"] / 2
+    for i, (dx, dz, length, tilt) in enumerate(RUNE):
+        a = math.radians(tilt)
+        u, v = Vector((math.sin(a), 0, math.cos(a))), Vector((math.cos(a), 0, -math.sin(a)))
+        c = Vector((dx * size, 0, q["t"] + dz * size))
+        deep = q["rune"] - 0.0015 * i  # no two strokes share a plane
+        b.add(f"rune {i}", B.skin([[c + v * s * w + u * e * length * size / 2 + Vector((0, y, 0)) for s, e in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                                   for y in (q["stone"] - 0.008, deep)]), "bronze", T, smooth=False)
+
+    q = P["carrier"]
+    hx, hy, hz = q["half"]
+    b.add("carrier", slab(cut_corners(hx, hz, q["corner"]), q["centre"], [(-hy, 1.0), (hy - 0.012, 1.0), (hy, 0.955)]), "iron", I, smooth=False)
+    c = Vector(q["centre"]) + Vector((0, hy, 0))
+    b.add("carrier rivets", knobs([(c + Vector((x, 0, z)), Vector((0, 1, 0)), 0.036, 0.030) for x, z in P["carrierRivets"]]), "bronze", I, angle=50)
+    for key, row in P["lugs"].items():
+        b.add(f"lug {key}", round_lug(P, *row), "bronze", I, angle=50)
+
+    h, fr = P["strapThick"], strap_frames(P)
+    b.add("strap", strap_skin(P, fr), "leather", I, angle=30)
+    b.add("strap rivets", knobs([(*strap_point(P, fr, *q), 0.034, 0.022) for q in P["strapRivets"]]), "bronze", I, angle=50)
+    o, t, d, m = buckle_frame(P, fr)
+    q = P["buckle"]
+    lo, hi, loops = h - q["sink"], h + q["rise"], []
+    for (x0, y0), (x1, y1) in zip(cut_corners(*q["inner"], 0.022), cut_corners(*q["outer"], 0.036)):
+        a, c = o + d * x0 + t * y0, o + d * x1 + t * y1
+        e = a.lerp(c, 0.75)
+        loops.append([a + m * lo, c + m * lo, c + m * (hi - 0.010), e + m * hi, a + m * hi])
+    b.add("buckle", closed_loops(loops), "bronze", I, smooth=False)
+    b.add("buckle tongue", B.skin(frame_box(o + m * (h + 0.012) + t * 0.004, [d, m, t], (0.016, 0.018, 0.088))), "iron", I, smooth=False)
+    tail = [(-0.080, 0.080, 0.0), (-0.165, 0.076, 0.002), (-0.210, 0.030, 0.002)]  # ends before the beard
+    b.add("strap end", B.skin([[o + t * s + d * x * hw + m * (h - 0.008 + lift + y) for x, y in ((-1, 0), (1, 0), (1, 0.018), (-1, 0.018))]
+                               for s, hw, lift in tail]), "leather", I, smooth=False)
+
+
+def fur_ruff(q):
+    """Closed tufted ring round the tube, as fur_ring in tools/gen/characters/orc.py: every second step bulges and droops."""
+    loops = []
+    for i in range(q["major"]):
+        tuft = i % 2 == 0
+        vary = 1 + 0.35 * noise.noise(Vector((i * 1.7, 3.1, 0.4)))
+        loop = []
+        for k in range(6):
+            e = 2 * math.pi * k / 6
+            c, s = math.cos(e), math.sin(e)
+            out = q["minor"] * c * (1 + q["jag"] * vary if tuft and c > 0.2 else 1)
+            z = q["minor"] * s - (q["droop"] * vary * q["minor"] if tuft and s < 0.3 and c > -0.2 else 0)
+            loop.append(tube_point(360 * i / q["major"], q["radius"] + out, q["t"] + z))
+        loops.append(loop)
+    return closed_loops(loops)
+
+
+def orc_body(b):
+    P = b.style["body"]
+    T, I, n = tube_matrix(P), Matrix.Identity(4), P["sides"]
+    outer = len(P["outer"])
+    b.add("tube", B.skin([ring(*q, n) for q in (*P["outer"], P["inner"], P["floor"])], lambda i, k: 0 if i < outer else 1),
+          ("hide", "dark"), T, angle=60)
+    b.add("rim", lathe_ring(P["rim"], n), "bone", T, angle=60)
+    b.add("ruff", fur_ruff(P["ruff"]), "fur", T, angle=80)
+    for key, profile in P["hoops"].items():
+        b.add(f"hoop {key}", lathe_ring(profile, n), "rust", T, angle=40)
+        t, q = P["hoopRivets"][key]
+        step = 360 / P["rivetCount"]
+        b.add(f"rivets {key}", knobs([(tube_point((k + 0.3) * step, q * math.cos(math.pi / n), t), tube_point((k + 0.3) * step, 1, 0), 0.032, 0.038)
+                                      for k in range(P["rivetCount"])]), "rust", T, angle=50)
+    q = P["rib"]
+    m = len(q["radius"])
+    for i, (a, share) in enumerate(P["ribs"]):
+        rows = []
+        for k, w in enumerate(q["radius"]):
+            f = k / (m - 1)
+            t = q["t"][0] + (q["t"][1] - q["t"][0]) * share * f
+            bow = 10 * math.sin(math.pi * f) * (1 if a < 90 else -1)  # the ribs bend toward the middle of the back
+            rows.append((tube_point(a + bow, radius_at(P["outer"], t) + q["lift"] + 0.030 * f * f, t), w))
+        b.add(f"rib {i}", horn(rows, q["sides"]), "bone", T, angle=70)
+    b.add("claw", horn(P["claw"], 7), "bone", T, angle=70)
+    # small horned skull, grown round: cranium, snout, eyes (ember paint), horns, teeth
+    q = P["skull"]
+    at, half = Vector(q["at"]), Vector(q["half"])
+    b.add("skull", blob(at, half, 10, shape=lambda v: (1.0 + 0.10 * v, 1.0, 0.0)), "bone", T, angle=80)
+    b.add("skull snout", blob(at + Vector((0, 0.045, -0.105)), (0.078, 0.080, 0.088), 8, (-0.94, -0.45, 0.2, 0.75, 0.97)), "bone", T, angle=80)
+    for s in (-1, 1):
+        eye = at + Vector((0.052 * s, 0.093, -0.012))
+        b.add(f"skull eye {s:+d}", knob(eye, Vector((0.35 * s, 1, -0.1)), 0.030, 0.014, 6), "bone", T, angle=60)
+        b.add(f"skull horn {s:+d}", horn([(at + Vector(v), w) for v, w in (
+            ((0.095 * s, 0.010, 0.065), 0.034), ((0.165 * s, 0.022, 0.095), 0.028), ((0.215 * s, 0.030, 0.155), 0.018), ((0.222 * s, 0.034, 0.235), 0.004))], 6),
+              "bone", T, angle=70)
+        b.add(f"skull fang {s:+d}", horn([(at + Vector(v), w) for v, w in (
+            ((0.036 * s, 0.078, -0.150), 0.018), ((0.042 * s, 0.096, -0.196), 0.013), ((0.040 * s, 0.104, -0.236), 0.003))], 5), "bone", T, angle=70)
+    q = P["stitches"]
+    out = tube_point(q["angle"], 1, 0)
+    along, z = Vector((-out.y, out.x, 0)), Vector((0, 0, 1))
+    for i, t in enumerate(q["t"]):
+        tilt = math.radians(24 if i % 2 else -16)
+        u = along * math.cos(tilt) + z * math.sin(tilt)
+        c = out * (radius_at(P["outer"], t) * 0.99 - 0.001) + z * t
+        b.add(f"stitch {i}", B.skin(frame_box(c, [z * math.cos(tilt) - along * math.sin(tilt), out, u], (q["half"][2], q["half"][1] + 0.006, q["half"][0]))),
+              "dark", T, smooth=False)
+
+    q = P["carrier"]
+    c, (hx, hy, hz) = Vector(q["centre"]), q["half"]
+    pad = []
+    for k in range(16):  # rounded, slightly uneven hide pad
+        a = 2 * math.pi * k / 16
+        w = 1 + 0.07 * noise.noise(Vector((math.cos(a) * 2, math.sin(a) * 2, P["seed"])))
+        pad.append((math.copysign(abs(math.cos(a)) ** 0.65, math.cos(a)) * hx * w, math.copysign(abs(math.sin(a)) ** 0.65, math.sin(a)) * hz * w))
+    b.add("carrier", slab(pad, c, [(-hy, 0.97), (0.0, 1.0), (hy * 0.65, 0.97), (hy, 0.86)]), "hide", I, angle=50)
+    for key, row in P["lugs"].items():
+        b.add(f"lug {key}", round_lug(P, *row, n=10), "dark", I, angle=60)
+
+    h, fr = P["strapThick"], strap_frames(P)
+    b.add("strap", strap_skin(P, fr), "dark", I, angle=30)
+    o, t, d, m = buckle_frame(P, fr)
+    b.add("toggle", horn([(o + m * (h + 0.018) + d * s, w) for s, w in P["toggle"]], 8), "bone", I, angle=60)
+    for i, s in enumerate((-0.032, 0.032)):  # two turns of cord that hold the toggle
+        w = P["strapWidth"] / 2 + 0.010
+        loops = [[o + t * (s + e) + d * x + m * y for x, y in sec] for e, sec in (
+            (-0.014, [(-w, -0.006), (w, -0.006), (w, h + 0.012), (0.04, h + 0.050), (-0.04, h + 0.050), (-w, h + 0.012)]),
+            (0.014, [(-w, -0.006), (w, -0.006), (w, h + 0.012), (0.04, h + 0.050), (-0.04, h + 0.050), (-w, h + 0.012)]))]
+        b.add(f"cord {i}", B.skin(loops), "hide", I, smooth=False)
+    tail = [(0.050, 0.050, 0.0), (0.200, 0.040, 0.004), (0.300, 0.012, 0.006)]
+    b.add("strap end", B.skin([[o + t * s + d * x * hw + m * (h - 0.008 + lift + y) for x, y in ((-1, 0), (1, 0), (1, 0.026), (-1, 0.026))]
+                               for s, hw, lift in tail]), "hide", I, smooth=False)
 
 
 # ---------------------------------------------------------------- colour
@@ -516,6 +916,93 @@ def elf_colour(name, kind, p, mid):
     return f * g
 
 
+def as_paint(target, material):
+    """Factor that turns the colour of a material into another palette colour (vertex paint, no extra material)."""
+    return Vector([t / m for t, m in zip(C.rgb(target), C.rgb(material[1]))])
+
+
+def dwarf_colour(name, kind, p, mid):
+    M, seed = DWARF_MATERIALS, DWARF_BODY["seed"]
+    f = Vector((1, 1, 1))
+    if name.startswith("arrow"):
+        g = 0.96 + 0.20 * noise.noise(Vector((p.x * 90, p.y * 90, p.z * 60 + seed)))
+        if kind == "wood":
+            return as_paint(IRON_EDGE, M["wood"]) * g if mid.z < DWARF_ARROW["nockCollar"] else f * g * (0.40 if p.z > 0.2 else 1.0)
+        if name.endswith("vane 0"):
+            f = Vector(DWARF_ARROW["cockTint"])
+        return f * g * (1.02 if math.hypot(p.x, p.y) > 0.0084 else 0.72)
+    if name.startswith("rune"):
+        return as_paint(AMBER, M["bronze"])
+    g = 0.98 + 0.22 * noise.noise(Vector((p.x * 9 + seed, p.y * 9, p.z * 6)))
+    if name == "tube":
+        if kind == "leather":
+            return f * (0.12 if p.z < DWARF_BODY["floor"][0] + 0.01 else 0.75)
+        g = 0.88 + 0.40 * noise.noise(Vector((p.x * 7 + seed, p.y * 7, p.z * 5)))  # uneven forged iron, darker at the foot
+        return f * g * (0.72 if p.z < -0.5 else 1.0)
+    if name.startswith("rib "):
+        return as_paint(IRON_EDGE, M["iron"]) * g * 0.72
+    if name.startswith("rivets") or name == "buckle tongue":
+        return as_paint(IRON_EDGE, M["iron"]) * g * 1.10
+    if name == "plate stone":
+        return as_paint(STONE_GREY, M["iron"]) * g * 0.72
+    if name == "carrier":
+        return f * g * 1.10
+    if kind == "bronze":
+        if name == "rim":
+            g *= 1.10 if p.z > 0.72 else 0.82
+        elif name in ("base", "band upper", "band lower") or name.startswith("lug"):
+            g *= 0.80
+        elif name == "plate":
+            g *= 1.05 if p.y > DWARF_BODY["plate"]["frame"] - 0.002 else 0.62
+    elif name == "strap end":
+        g *= 1.45
+    return f * g
+
+
+def orc_colour(name, kind, p, mid):
+    M, seed = ORC_MATERIALS, ORC_BODY["seed"]
+    f = Vector((1, 1, 1))
+    if name.startswith("arrow"):
+        g = 0.94 + 0.30 * noise.noise(Vector((p.x * 90, p.y * 90, p.z * 60 + seed)))
+        if kind == "hide":
+            return f * g * (0.45 if mid.z < ORC_ARROW["nockCollar"] else (0.45 if p.z > 0.2 else 1.30))
+        f = Vector(ORC_ARROW["cockTint"]) if name.endswith("vane 0") else f * 0.80
+        return f * g * (1.05 if math.hypot(p.x, p.y) > 0.0084 else 0.62)
+    if name.startswith("skull eye"):
+        return as_paint(EMBER, M["bone"])
+    g = 0.96 + 0.40 * noise.noise(Vector((p.x * 7 + seed, p.y * 7, p.z * 5)))
+    if name == "tube":
+        if kind == "dark":
+            return f * (0.12 if p.z < ORC_BODY["floor"][0] + 0.01 else 0.85)
+        return f * g * (0.62 if p.z < -0.6 else 0.95)
+    if kind == "rust":  # iron and rust in patches, only as paint
+        w = min(1.0, max(0.0, 0.5 + 1.7 * noise.noise(Vector((p.x * 6, p.y * 6 + seed, p.z * 9)))))
+        if name.startswith("rivets"):
+            w = 0.0
+        return f.lerp(as_paint(ORC_IRON, M["rust"]), 1 - w) * (0.95 + 0.2 * noise.noise(p * 15))
+    if kind == "bone":
+        g = 0.92 + 0.24 * noise.noise(Vector((p.x * 8 + seed, p.y * 8, p.z * 5)))
+        if name.startswith("rib "):
+            f = Vector((1, 0.94, 0.84)) * (0.72 if p.z < -0.45 else 1.0)
+        elif name == "rim":
+            f = Vector((1, 0.93, 0.80)) * (0.92 if p.z > 0.69 else 0.66)
+        elif name == "claw":
+            f *= 0.45 if p.z > -0.76 else 0.9
+        elif name in ("skull", "skull snout"):
+            f *= 0.88 if p.y > 0.36 else 0.62
+        return f * g
+    if kind == "fur":
+        q = math.hypot(p.x, p.y)
+        return f * (0.52 if q < 0.31 else (0.78 if q < 0.36 else 1.02)) * (0.90 + 0.45 * noise.noise(Vector((p.x * 12, p.y * 12, seed))))
+    if name.startswith("stitch"):
+        return as_paint(ORC_CORD, M["dark"]) * g
+    if name == "strap end" or name.startswith("cord"):
+        return f * g * 1.35
+    if name == "carrier":
+        return f * g * 0.78
+    return f * g
+
+
 def paint(me, spans, style):
     ca = me.color_attributes.new(B.COLOR_ATTR, "BYTE_COLOR", "CORNER")
     keys = {v[0]: k for k, v in style["materials"].items()}
@@ -568,8 +1055,8 @@ def touching(a, c):
 def check_connected(S, style):
     """Every solid of the body hangs on the tube; the strap is held at both ends."""
     err, P = [], style["body"]
-    need = [("strap", "lug upper"), ("strap", "lug lower"), ("lug upper", "tube"), ("lug lower", "tube"),
-            ("buckle", "strap"), ("strap end", "strap"), *style["moreContacts"]]
+    need = [*style.get("contacts", (("strap", "lug upper"), ("strap", "lug lower"), ("lug upper", "tube"), ("lug lower", "tube"),
+                                    ("buckle", "strap"), ("strap end", "strap"))), *style["moreContacts"]]
     err += [f"{a} does not touch {c}" for a, c in need if not touching(S[a], S[c])]
     body = [n for n in S if not n.startswith("arrow")]
     seen, todo = {"tube"}, ["tube"]
@@ -609,7 +1096,7 @@ def check_arrows(S, want, style):
     shafts = [n for n in S if n.startswith("arrow") and n.endswith("shaft")]
     if len(shafts) != want:
         err.append(f"{len(shafts)} arrows, expected {want}")
-    t0, t1 = P["floor"][0], P["rim"][2][1]
+    t0, t1 = P["floor"][0], max(t for _, t in P["rim"])
     c = math.cos(math.pi / P["sides"])
     wall = min(P["rim"][0][0], P["inner"][1]) * c
     worst, leans, rise = 1e9, [], []
@@ -685,7 +1172,8 @@ def dense(solid, step=0.02):
 def check_torso(S, style):
     """No part cuts or enters the UpperTorso box grown by the cloth margin (exact face test); distances are sampled."""
     err, near = [], {}
-    centre, size = cc.R15_PARTS[BODY_PART]
+    rig = style.get("frame", APPROX)[0]
+    centre, size = rig[BODY_PART]
     grown = box_solid(centre, size, CLOTH_M / STUD)
     for n, s in S.items():
         if touching(s, grown):
@@ -693,7 +1181,7 @@ def check_torso(S, style):
         pts = dense(s)
         near[n] = min(box_distance(p, centre, size) for p in pts)
         for other in ("LowerTorso", "Head"):
-            q = cc.R15_PARTS[other]
+            q = rig[other]
             if touching(s, box_solid(*q)):
                 err.append(f"{n} cuts the {other} box")
     if len(near) != len(S) or not near:
@@ -706,12 +1194,15 @@ def check_torso(S, style):
              "back": [(p.y - h[1]) for p in pts if p.y > h[1] and abs(p.x) < h[0] and abs(p.z - c.z) < h[2]],
              "overRightShoulder": [(p.z - c.z - h[2]) for p in pts if p.z > c.z + h[2] and p.x < 0 and abs(p.y) < h[1]],
              "leftSide": [(p.x - h[0]) for p in pts if p.x > h[0] and abs(p.y) < h[1]]}
+    if style.get("strapPath") == "girth":  # round the chest under both arms, nothing over the shoulder
+        sides.pop("overRightShoulder")
+        sides["rightSide"] = [(-p.x - h[0]) for p in pts if p.x < -h[0] and abs(p.y) < h[1]]
     err += [f"the strap does not pass the torso at {k}" for k, q in sides.items() if not q]
     sides = {k: min(q, default=0.0) for k, q in sides.items()}
     body = {n: q for n, q in near.items() if not n.startswith("arrow")}
     out = {
         "pass": not err, "box": {"part": BODY_PART, "centreStuds": vec(centre), "sizeStuds": vec(size),
-                                 "source": "chars_common.R15_PARTS (approximate block R15, not measured in Studio)"},
+                                 "source": style.get("torsoSource", "chars_common.R15_PARTS (approximate block R15, not measured in Studio)")},
         "clothMarginM": CLOTH_M, "clothMarginStuds": r(CLOTH_M / STUD), "minDistance": both_mm(min(near.values())),
         "nearestPart": min(near, key=near.get), "strapGap": {k: both_mm(v) for k, v in sides.items()},
         "quiverGap": both_mm(min(q for n, q in body.items() if n in style["tubeParts"])),
@@ -746,8 +1237,8 @@ def jerkin_check(S, style):
                                "checked by the build"}
 
 
-# ---------------------------------------------------------------- the worn elf kit
-_OUTFIT = {}
+# ---------------------------------------------------------------- the worn kits (elf, dwarf, orc)
+_OUTFIT = {}  # people -> pieces, raw meshes, control
 
 
 def triangles(faces):
@@ -821,28 +1312,97 @@ def island_name(kit, mats, lo, hi):
     return {"Elf_Mantle": "mantle", "Elf_Pauldron_R": "right pauldron", "Elf_Belt": "belt", "Elf_Bracer_L": "left bracer"}[kit]
 
 
-OUTFIT_PIECES = {"cloak panel": 1, "cloak collar": 1, "cloak pins": 2, "cloak emblem": 3, "hair sheet": 1, "hair tips": 3,
-                 "hair cap, curtains and locks": 7, "tunic shell": 1, "tunic flaps and trims": 9, "mantle": 9,
-                 "right pauldron": 6, "belt": 6, "left bracer": 5}
-OUTFIT_KIT = {"Elf_Cloak": "BodyBackAttachment", "Elf_Hair_Long": "HairAttachment", "Elf_Tunic": "BodyFrontAttachment",
-              "Elf_Mantle": "NeckAttachment", "Elf_Pauldron_R": "RightShoulderAttachment", "Elf_Belt": "WaistFrontAttachment",
-              "Elf_Bracer_L": "LeftGripAttachment"}
+def dwarf_island(kit, mats, lo, hi):
+    if kit == "Dwarf_Chestplate":
+        if lo.y > 0.5:
+            return "back ridge"
+        if mats == {"Dwarf_Iron"}:
+            return "cuirass shell"
+        return "mail skirt" if hi.z < 2.45 else "cuirass bands" if hi.x - lo.x > 2 else "cuirass plates and emblem"
+    if kit == "Dwarf_Helmet":
+        return "hair under the helmet" if mats == {"Dwarf_Beard"} else "helmet"
+    return {"Dwarf_Goggles": "goggles", "Dwarf_Beard": "beard", "Dwarf_BeardBraid_L": "beard braids", "Dwarf_BeardBraid_R": "beard braids",
+            "Dwarf_Pauldron_L": "left pauldron", "Dwarf_Pauldron_R": "right pauldron", "Dwarf_Apron": "apron", "Dwarf_Belt": "belt",
+            "Dwarf_Bracer_L": "left bracer", "Dwarf_Bracer_R": "right bracer"}[kit]
 
 
-def outfit():
-    """{piece: [Solid]} of the real elf accessories in design studs. The .blend is only read; every loaded datablock is
+def orc_island(kit, mats, lo, hi):
+    if kit == "Orc_WarHarness":
+        if mats == {"Orc_Hide"}:
+            return "harness vest and rags"
+        if mats == {"Orc_Leather"}:
+            return "harness straps"
+        return "harness rivets" if lo.z > 3.8 else "harness boss and skull"
+    if kit == "Orc_FurCollar":
+        return "tooth necklace" if mats == {"Orc_Bone"} else "fur collar"
+    return {"Orc_Topknot": "topknot", "Orc_Braid": "braid", "Orc_Tusks": "tusks", "Orc_BrowRidge": "brow ridge",
+            "Orc_FurPauldron_L": "left fur pauldron", "Orc_FurPauldron_R": "right fur pauldron", "Orc_IronPauldron": "iron pauldron",
+            "Orc_WarKilt": "war kilt", "Orc_Belt": "belt", "Orc_Bracer_L": "left bracer", "Orc_Bracer_R": "right bracer"}[kit]
+
+
+# One worn kit per people: file, accessories with their attachment, piece names with the expected number of closed islands,
+# frame the pieces are placed in, and the strap contacts that are known. Any other cut aborts the build. Boots are left out.
+OUTFITS = {
+    "elf": {
+        "source": ELF_OUTFIT, "prefix": "Elf_", "island": island_name, "frame": APPROX,
+        "pieces": {"cloak panel": 1, "cloak collar": 1, "cloak pins": 2, "cloak emblem": 3, "hair sheet": 1, "hair tips": 3,
+                   "hair cap, curtains and locks": 7, "tunic shell": 1, "tunic flaps and trims": 9, "mantle": 9,
+                   "right pauldron": 6, "belt": 6, "left bracer": 5},
+        "kit": {"Elf_Cloak": "BodyBackAttachment", "Elf_Hair_Long": "HairAttachment", "Elf_Tunic": "BodyFrontAttachment",
+                "Elf_Mantle": "NeckAttachment", "Elf_Pauldron_R": "RightShoulderAttachment", "Elf_Belt": "WaistFrontAttachment",
+                "Elf_Bracer_L": "LeftGripAttachment"},
+        "known": {("lug upper", "cloak panel"), ("lug lower", "cloak panel"), ("strap", "cloak collar"), ("strap", "mantle"),
+                  ("strap", "left bracer")}},
+    "dwarf": {
+        "source": "assets/source/eldoria-characters-dwarf-v2.blend", "prefix": "Dwarf_", "island": dwarf_island, "frame": MEASURED,
+        "pieces": {"helmet": 24, "hair under the helmet": 1, "goggles": 8, "beard": 16, "beard braids": 20, "left pauldron": 15,
+                   "right pauldron": 15, "cuirass shell": 1, "cuirass bands": 2, "cuirass plates and emblem": 15, "back ridge": 1,
+                   "mail skirt": 2, "apron": 9, "belt": 18, "left bracer": 11, "right bracer": 11},
+        "kit": {"Dwarf_Helmet": "HairAttachment", "Dwarf_Goggles": "HatAttachment", "Dwarf_Beard": "FaceFrontAttachment",
+                "Dwarf_BeardBraid_L": "FaceFrontAttachment", "Dwarf_BeardBraid_R": "FaceFrontAttachment",
+                "Dwarf_Pauldron_L": "LeftShoulderAttachment", "Dwarf_Pauldron_R": "RightShoulderAttachment",
+                "Dwarf_Chestplate": "BodyFrontAttachment", "Dwarf_Apron": "WaistFrontAttachment", "Dwarf_Belt": "WaistFrontAttachment",
+                "Dwarf_Bracer_L": "LeftGripAttachment", "Dwarf_Bracer_R": "RightGripAttachment"},
+        "known": set(),
+        # probes that must cut: the quiver tube pushed against the back ridge, and a small box at the height the shoulder
+        # piece only reaches in the measured frame (it must be free when the piece sits at the approximate height)
+        "control": {"tube": {"centre": (-0.13, 0.80, 3.10), "radius": 0.262, "halfLength": 0.66}, "tubeCuts": "back ridge",
+                    "box": {"centre": (-1.35, 0.0, 4.77), "size": (0.10, 0.10, 0.06)}, "boxCuts": "right pauldron",
+                    "attachment": "RightShoulderAttachment"}},
+    "orc": {
+        "source": "assets/source/eldoria-characters-orc-v2.blend", "prefix": "Orc_", "island": orc_island, "frame": MEASURED,
+        "pieces": {"topknot": 18, "braid": 12, "tusks": 5, "brow ridge": 5, "fur collar": 2, "tooth necklace": 7,
+                   "left fur pauldron": 7, "right fur pauldron": 7, "iron pauldron": 15, "harness vest and rags": 11,
+                   "harness straps": 4, "harness rivets": 4, "harness boss and skull": 10, "war kilt": 15, "belt": 14,
+                   "left bracer": 10, "right bracer": 10},
+        "kit": {"Orc_Topknot": "HairAttachment", "Orc_Braid": "HairAttachment", "Orc_Tusks": "FaceFrontAttachment",
+                "Orc_BrowRidge": "FaceFrontAttachment", "Orc_FurCollar": "NeckAttachment",
+                "Orc_FurPauldron_L": "LeftShoulderAttachment", "Orc_FurPauldron_R": "RightShoulderAttachment",
+                "Orc_IronPauldron": "RightShoulderAttachment", "Orc_WarHarness": "BodyFrontAttachment", "Orc_WarKilt": "WaistFrontAttachment",
+                "Orc_Belt": "WaistFrontAttachment", "Orc_Bracer_L": "LeftGripAttachment", "Orc_Bracer_R": "RightGripAttachment"},
+        "known": set(),
+        "control": {"tube": {"centre": (0.22, 0.95, 3.35), "radius": 0.28, "halfLength": 0.66}, "tubeCuts": "fur collar",
+                    "box": {"centre": (0.0, 0.84, 4.40), "size": (0.20, 0.10, 0.06)}, "boxCuts": "fur collar",
+                    "attachment": "NeckAttachment"}},
+}
+
+
+def outfit(people="elf"):
+    """{piece: [Solid]} of the real kit accessories in design studs. The .blend is only read; every loaded datablock is
     removed again, so nothing of it can reach a saved quiver file. Loaded once per process, must run before Build()."""
-    if _OUTFIT:
-        return _OUTFIT["pieces"]
+    if people in _OUTFIT:
+        return _OUTFIT[people]["pieces"]
+    O = OUTFITS[people]
     before = set(bpy.data.user_map())
-    with bpy.data.libraries.load(str(REPO / ELF_OUTFIT), link=False) as (_, dst):
-        dst.objects = list(OUTFIT_KIT)
+    with bpy.data.libraries.load(str(REPO / O["source"]), link=False) as (_, dst):
+        dst.objects = list(O["kit"])
     pieces, raw = {}, []
-    for o, (kit, att) in zip(dst.objects, OUTFIT_KIT.items()):
-        at, me = Vector(cc.R15_ATTACHMENTS[att][1]), o.data
+    for o, (kit, att) in zip(dst.objects, O["kit"].items()):
+        # every kit is authored at the approximate attachment; its mesh is relative to it, so it can sit in either frame
+        authored, at, me = Vector(cc.R15_ATTACHMENTS[att][1]), Vector(O["frame"][1][att][1]), o.data
         root = o.parent.matrix_basis
-        if o.name != kit or o.matrix_basis != Matrix.Identity(4) or (root.translation / STUD - at).length > 1e-4:
-            raise SystemExit(f"{ELF_OUTFIT}: {kit} is not in the frame of its {att}")
+        if o.name != kit or o.matrix_basis != Matrix.Identity(4) or (root.translation / STUD - authored).length > 1e-4:
+            raise SystemExit(f"{O['source']}: {kit} is not in the frame of its {att}")
         vs = [v.co / STUD + at for v in me.vertices]  # metres relative to the attachment -> design studs
         me.calc_loop_triangles()
         group = list(range(len(vs)))
@@ -861,15 +1421,15 @@ def outfit():
         for tris in islands.values():
             mats = {me.materials[q.material_index].name.split(".")[0] for q in tris}  # ".001" if the scene has that name
             lo, hi = bounds([vs[i] for q in tris for i in q.vertices])
-            pieces.setdefault(island_name(kit, mats, lo, hi), []).append(Solid(vs, [tuple(q.vertices) for q in tris]))
+            pieces.setdefault(O["island"](kit, mats, lo, hi), []).append(Solid(vs, [tuple(q.vertices) for q in tris]))
         raw.append((kit, [tuple(to_build(v)) for v in vs], [tuple(f.vertices) for f in me.polygons],
                     [tuple(me.materials[f.material_index].diffuse_color[:3]) for f in me.polygons]))
     bpy.data.batch_remove(set(bpy.data.user_map()) - before)
-    left = [n for n in (*bpy.data.objects.keys(), *bpy.data.meshes.keys()) if n.startswith(("Elf_", "ROOT | Elf_"))]
+    left = [n for n in (*bpy.data.objects.keys(), *bpy.data.meshes.keys()) if n.startswith((O["prefix"], f"ROOT | {O['prefix']}"))]
     got = {k: len(v) for k, v in pieces.items()}
-    if left or got != OUTFIT_PIECES:
-        raise SystemExit(f"{ELF_OUTFIT}: pieces {got}, expected {OUTFIT_PIECES}; left over {left}")
-    _OUTFIT.update(pieces=pieces, raw=raw, control=blind_control(pieces))
+    if left or got != O["pieces"]:
+        raise SystemExit(f"{O['source']}: pieces {got}, expected {O['pieces']}; left over {left}")
+    _OUTFIT[people] = {"pieces": pieces, "raw": raw, "control": blind_control(pieces) if people == "elf" else probe_control(people, pieces)}
     return pieces
 
 
@@ -895,14 +1455,33 @@ def blind_control(pieces):
             "distance of the deepest tube point to the nearest hair surface"}
 
 
-# strap parts and the kit pieces they may cut. Anything else aborts the build.
-ELF_KNOWN_CUTS = {("lug upper", "cloak panel"), ("lug lower", "cloak panel"), ("strap", "cloak collar"), ("strap", "mantle"),
-                  ("strap", "left bracer")}
+def probe_control(people, pieces):
+    """Two probes in the frame of the kit that must be detected, and one shifted copy that must not: it shows the difference
+    between the measured and the approximate frame. The build aborts otherwise."""
+    O, Q = OUTFITS[people], OUTFITS[people]["control"]
+    m, n = tube_matrix({**PEOPLE[people]["body"], "centre": Q["tube"]["centre"]}), PEOPLE[people]["body"]["sides"]
+    vs = [m @ q for t in (-Q["tube"]["halfLength"], Q["tube"]["halfLength"]) for q in ring(t, Q["tube"]["radius"], n)]
+    tube = Solid(vs, triangles([*[(k, (k + 1) % n, (k + 1) % n + n, k + n) for k in range(n)], tuple(range(n)), tuple(range(n, 2 * n))]))
+    hits = sum(abs(cuts(tube, q)) for q in pieces[Q["tubeCuts"]])
+    shift = Vector(O["frame"][1][Q["attachment"]][1]) - Vector(cc.R15_ATTACHMENTS[Q["attachment"]][1])
+
+    def box_hits(offset):
+        bvs, faces = box_solid(Vector(Q["box"]["centre"]) + offset, Q["box"]["size"])
+        return sum(abs(cuts(Solid(bvs, triangles(faces)), q)) for q in pieces[Q["boxCuts"]])
+
+    here, there = box_hits(Vector()), box_hits(shift)
+    if hits <= 0 or here <= 0 or there:
+        raise SystemExit(f"the {people} outfit check is blind or in the wrong frame: tube probe {hits}, box probe {here}, shifted box {there}")
+    return {"tubeProbe": {"centreStuds": vec(Q["tube"]["centre"]), "radiusStuds": Q["tube"]["radius"], "cuts": Q["tubeCuts"], "facePairs": hits},
+            "frameProbe": {"centreStuds": vec(Q["box"]["centre"]), "sizeStuds": vec(Q["box"]["size"]), "cuts": Q["boxCuts"], "facePairs": here,
+                           "facePairsIfThePieceSatInTheApproximateFrame": there, "frameShiftStuds": vec(shift)},
+            "note": "both probes must cut and the shifted one must not; the build aborts otherwise. Same frame as the fit check"}
 
 
 def check_outfit(S, style):
     """Tube, trim and arrows keep the margin to every piece; strap parts may only cut what is listed as known."""
-    pieces, err = outfit(), []
+    people = style["outfit"]
+    pieces, err, O = outfit(people), [], OUTFITS[people]
     parts = {n: Solid(vs, triangles(fs)) for n, (vs, fs) in S.items()}
     carried = [n for n in parts if n not in style["strapParts"]]
     need, near, known, strap = OUTFIT_MARGIN_M / STUD, {}, {}, {}
@@ -913,7 +1492,7 @@ def check_outfit(S, style):
             hit = {n: k for n, k in hit.items() if k}
             for n, k in hit.items():
                 known.setdefault(piece, {})[n] = k
-                if (n, piece) not in ELF_KNOWN_CUTS:
+                if (n, piece) not in O["known"]:
                     err.append(f"{n} cuts the {piece} ({k} face pairs)")
             if names:
                 table[piece] = (0.0, max(hit, key=hit.get)) if hit else nearest([(n, parts[n], q) for n in names for q in solids])
@@ -922,12 +1501,12 @@ def check_outfit(S, style):
     show = lambda t: {k: {**both_mm(g), "part": n} for k, (g, n) in t.items()}  # noqa: E731
     worst = min(near, key=lambda k: near[k][0])
     return err, {
-        "pass": not err, "source": ELF_OUTFIT, "sourceSha256": B.sha256(REPO / ELF_OUTFIT), "kit": list(OUTFIT_KIT),
+        "pass": not err, "source": O["source"], "sourceSha256": B.sha256(REPO / O["source"]), "kit": list(O["kit"]),
         "tubeCentreStuds": vec(style["body"]["centre"]), "tubeRadiusStuds": max(q for _, q in style["body"]["outer"][:-1]),
         "mouthRadiusStuds": style["body"]["mouth"][1],
         "marginM": OUTFIT_MARGIN_M, "marginStuds": r(need), "minDistance": {**both_mm(near[worst][0]), "to": worst, "part": near[worst][1]},
         "tubeTrimAndArrows": show(near), "strapAndLugs": show(strap), "strapFacePairsCut": known,
-        "positiveControl": _OUTFIT["control"],
+        "positiveControl": _OUTFIT[people]["control"], **({"frame": style["frameNote"]} if "frameNote" in style else {}),
         "method": "triangles of the saved kit .blend at rest pose, read-only; exact mesh distance, 0 = cut"}
 
 
@@ -989,7 +1568,7 @@ PEOPLE = {
         }},
     "elf": {
         "label": "Elf", "body": ELF_BODY, "arrow": ELF_ARROW, "materials": ELF_MATERIALS, "shaft": "silver", "colour": elf_colour,
-        "build": elf_body, "prepare": outfit, "fitChecks": [("wall", check_wall), ("outfit", check_outfit)], "params": "ELF_BODY, ELF_ARROW",
+        "build": elf_body, "outfit": "elf", "fitChecks": [("wall", check_wall), ("outfit", check_outfit)], "params": "ELF_BODY, ELF_ARROW",
         "moreContacts": [("leaf", "tube"), ("leaflet -1", "tube"), ("leaflet +1", "tube"), ("buckle rib", "buckle")],
         "tubeParts": ("tube", "rim", "base", "band"),
         "strapParts": ("strap", "strap end", "buckle", "buckle rib", "lug upper", "lug lower"),
@@ -1020,13 +1599,86 @@ PEOPLE = {
             "worn": "worn-* show the block dummy with the real cloak, hair, tunic, mantle, right pauldron, belt and left bracer",
         }},
 }
+# What dwarf and orc have in common: measured frame, girth strap, more pictures, no old quiver to compare with or fall back to.
+MEASURED_STYLE = {
+    "frame": MEASURED, "strapPath": "girth", "frontView": True, "wornScale": 1.62, "viewScale": 0.82, "lineupStep": 1.72,
+    "torsoSource": f"{RIG} (default R15 at scale 1.0, read in Studio on 2026-12-20; design frame with BodyBackAttachment at "
+                   "(0, 0.5, 3.2))",
+    "frameNote": f"kit pieces placed at the attachments of {RIG}, parts joined by their RigAttachments; the elf set still uses "
+                 "the approximate table of chars_common",
+    "contacts": (("strap", "carrier"), ("lug upper", "carrier"), ("lug lower", "carrier"), ("lug upper", "tube"), ("lug lower", "tube"),
+                 ("strap end", "strap")),
+    "fitChecks": [("wall", check_wall), ("outfit", check_outfit)],
+}
+MEASURED_SPEC = {
+    "oldHeight": None, "oldName": None, "fitKeys": {"torsoFit": "torso", "outfitFit": "outfit", "tubeWall": "wall"},
+    "armNote": "on both sides the strap runs under the arm, where the block R15 has no gap between arm and torso, so it lies inside "
+               "the arm boxes and is covered while the arms hang down",
+    "rigOpen": "the measured rig is the default R15 at scale 1.0; other body types are not checked",
+}
+PEOPLE["dwarf"] = {
+    **MEASURED_STYLE, "label": "Dwarf", "outfit": "dwarf", "body": DWARF_BODY, "arrow": DWARF_ARROW, "materials": DWARF_MATERIALS,
+    "shaft": "wood", "colour": dwarf_colour, "build": dwarf_body, "params": "DWARF_BODY, DWARF_ARROW",
+    "moreContacts": [("buckle", "strap"), ("buckle tongue", "buckle"), ("rim", "tube"), ("base", "tube"), ("plate", "tube"), ("plate stone", "plate"),
+                     *[(f"rune {i}", "plate stone") for i in range(5)]],
+    "tubeParts": ("tube", "rim", "base", "band upper", "band lower"),
+    "strapParts": ("strap", "strap rivets", "strap end", "buckle", "buckle tongue", "lug upper", "lug lower", "carrier", "carrier rivets"),
+    "torsoNote": "the gap is taken up by Dwarf_Chestplate; without the cuirass the strap stands off the bare torso by strapGap",
+    "spec": {
+        **MEASURED_SPEC, "race": "dwarf",
+        "provenance": "procedural, own design, no concept pixels; palette and rune strokes of tools/gen/characters/dwarf.py",
+        "budget": "dwarf.py enforces the older 900 (small accessory) on its own kit; this quiver is above that number and is not part of "
+                  "that kit.",
+        "oldHeightNote": "there is no older dwarf quiver", "orientationLike": "accessories of the Eisenwaechter kit",
+        "differsFrom": "same side as the human and elf sets of this generator, less lean (16 instead of 20 degrees) so the tops stay "
+                       "between helmet and pauldron",
+        "fallback": {"accessory": None, "assetId": None, "note": "none: the dwarf kit has no quiver; until these models are uploaded and "
+                                                                 "approved a dwarf shows no quiver"},
+        "knownCuts": {"status": "none with the Eisenwaechter kit at rest pose; measured by every build on the real kit meshes, any cut "
+                                "aborts the build",
+                      "note": "the girth strap avoids the pauldrons, which leave no room for a strap over the shoulder"},
+        "fitOpen": "fit during animation, with raised arms or with other chest armor; outfitFit covers the rest pose of the Eisenwaechter "
+                   "kit without boots only",
+        "worn": "worn-* show the block dummy at measured size with the real Eisenwaechter kit without boots",
+        "notVerified": ["head pieces (helmet with hair, goggles, beard) move with the head, the quiver with the torso: a turned or tilted "
+                        "head is not checked", "the dwarf has no BODY_SCALES entry; if one is added, the fit has to be measured again"],
+    }}
+PEOPLE["orc"] = {
+    **MEASURED_STYLE, "label": "Orc", "outfit": "orc", "body": ORC_BODY, "arrow": ORC_ARROW, "materials": ORC_MATERIALS,
+    "shaft": "hide", "vane": "fur", "colour": orc_colour, "build": orc_body, "params": "ORC_BODY, ORC_ARROW",
+    "moreContacts": [("toggle", "cord 0"), ("toggle", "cord 1"), ("cord 0", "strap"), ("cord 1", "strap"), ("rim", "tube"), ("ruff", "tube"),
+                     ("claw", "tube"), ("skull", "tube"), ("skull snout", "skull"), *[(f"rib {i}", "hoop lower") for i in range(4)],
+                     *[(f"stitch {i}", "tube") for i in range(6)]],
+    "tubeParts": ("tube", "rim", "ruff", "hoop upper", "hoop lower", "claw"),
+    "strapParts": ("strap", "strap end", "toggle", "cord 0", "cord 1", "lug upper", "lug lower", "carrier"),
+    "torsoNote": "the gap is taken up by Orc_WarHarness; without the harness the strap stands off the bare torso by strapGap",
+    "spec": {
+        **MEASURED_SPEC, "race": "orc",
+        "provenance": "procedural, own design, no concept pixels; palette and fur ring idea of tools/gen/characters/orc.py",
+        "budget": "orc.py enforces the older 900 (small accessory) on its own kit; this quiver is above that number and is not part of "
+                  "that kit.",
+        "oldHeightNote": "there is no older orc quiver", "orientationLike": "accessories of the Aschenkrieger kit",
+        "differsFrom": "same side as the other sets of this generator, but it hangs left of the middle, leans only 12 degrees and tips "
+                       "11 degrees backwards, because the braid hangs on the right and the fur collar stands out behind the neck",
+        "fallback": {"accessory": None, "assetId": None, "note": "none: the orc kit has no quiver; until these models are uploaded and "
+                                                                 "approved an orc shows no quiver"},
+        "knownCuts": {"status": "none with the Aschenkrieger kit at rest pose and scale 1.0; measured by every build on the real kit meshes, "
+                                "any cut aborts the build",
+                      "note": "braid, fur collar and iron pauldron are avoided by place, lean and tip of the tube and by the girth strap"},
+        "fitOpen": "fit during animation, with raised arms, with a swinging braid or with other chest armor; outfitFit covers the rest pose "
+                   "of the Aschenkrieger kit without boots only",
+        "worn": "worn-* show the block dummy at measured size and scale 1.0 with the real Aschenkrieger kit without boots",
+        "notVerified": ["the non-uniform orc scaling at runtime (BODY_SCALES in EldoriaRaceSystem: width 1.25, depth 1.15, height 1.1, head "
+                        "0.92): the model and the fit are unscaled", "head pieces (topknot, braid) scale and move with the head, the quiver "
+                        "with the torso: their shift against each other is not checked", "the custom orc body meshes (orc_body.py)"],
+    }}
 
 
 # ---------------------------------------------------------------- build
 def build(aid, hook=None):
     """Fresh scene -> (asset, Handle, info). hook(Build) may change the parts before the checks (negative tests)."""
-    if "prepare" in PEOPLE[SETS[aid]["people"]]:
-        PEOPLE[SETS[aid]["people"]]["prepare"]()
+    if "outfit" in PEOPLE[SETS[aid]["people"]]:
+        outfit(PEOPLE[SETS[aid]["people"]]["outfit"])
     b = Build(aid)
     build_body(b)
     body_parts = len(b.parts)
@@ -1170,9 +1822,14 @@ def flat_colour(o, rgb=None):
     me.color_attributes.active_color = ca
 
 
-def dummy_objects():
+def dummy_objects(style):
     """R15 block dummy of chars_common in the .blend frame. Preview scene only, never saved or exported."""
-    col = cc.build_r15_dummy(bpy.context.scene.collection)
+    keep = cc.R15_PARTS
+    cc.R15_PARTS = style.get("frame", APPROX)[0]
+    try:
+        col = cc.build_r15_dummy(bpy.context.scene.collection)
+    finally:
+        cc.R15_PARTS = keep
     out = [o for o in col.objects if o.type == "MESH"]
     for o in out:
         o.data.transform(Matrix.Translation(-ORIGIN * STUD))
@@ -1225,10 +1882,10 @@ def shoot(objects, shots, outdir):
     return out
 
 
-def outfit_objects():
-    """The real elf accessories as plain preview meshes (base colours). Preview scene only, after the .blend was saved."""
+def outfit_objects(style):
+    """The real kit accessories as plain preview meshes (base colours). Preview scene only, after the .blend was saved."""
     out = []
-    for name, vs, fs, cols in _OUTFIT.get("raw", ()):
+    for name, vs, fs, cols in _OUTFIT.get(style.get("outfit"), {}).get("raw", ()):
         me = bpy.data.meshes.new(f"QA | {name}")
         me.from_pydata(vs, [], fs)
         ca = me.color_attributes.new(B.COLOR_ATTR, "BYTE_COLOR", "CORNER")
@@ -1239,36 +1896,42 @@ def outfit_objects():
 
 
 def render(handle, outdir, lo, hi, style):
-    dummy, body = dummy_objects(), style["body"]
-    worn = outfit_objects() if "prepare" in style else []
+    dummy, body = dummy_objects(style), style["body"]
+    worn = outfit_objects(style)
+    zoom = style.get("wornScale", 1.02)  # metres across the picture of the worn views
     mid, axis = (lo + hi) / 2, (tube_matrix(body).to_3x3() @ Vector((0, 0, 1))).normalized()
     tube = to_build(tube_matrix(body) @ Vector((0, 0, 0.35)))
     mouth = to_build(tube_matrix(body) @ Vector((0, 0, body["mouth"][0])))
-    chest = to_build((0.0, -0.6, 3.3))
+    chest = to_build((0.0, -0.6, 3.3)) if "viewScale" not in style else to_build(buckle_frame(body, strap_frames(body))[0])
+    near = style.get("viewScale", 0.68)
     sq = (900, 900)
     limbs = [o for o in dummy if BODY_PART not in o.name] + worn
     dummy += worn
-    more = [("worn-side", (-1, 0, 0), to_build((0, 0.3, 3.6)), 1.02, None, sq, []),
+    more = [("worn-side", (-1, 0, 0), to_build((0, 0.3, 3.6)), zoom, None, sq, []),
             ("worn-above", (-0.25, 0.8, 1), to_build((0, 0.4, 3.7)), 0.80, None, sq, [])] if worn else []
+    if style.get("frontView"):
+        more.append(("front", (0, -1, 0), mid, near, None, sq, dummy))
     return shoot([handle, *dummy], [
-        ("back", (0, 1, 0), mid, 0.68, None, sq, dummy),
-        ("side", (-1, 0, 0), mid, 0.68, None, sq, dummy),
-        ("three-quarter", (-0.65, 1, 0.45), mid, 0.68, None, sq, dummy),
+        ("back", (0, 1, 0), mid, near, None, sq, dummy),
+        ("side", (-1, 0, 0), mid, near, None, sq, dummy),
+        ("three-quarter", (-0.65, 1, 0.45), mid, near, None, sq, dummy),
         ("top-down", axis + Vector((0, 0.12, 0)), mouth, 0.30, (0, -1, 0), sq, dummy),
         ("detail-opening", (-0.35, 1, 0.9), tube, 0.36, None, sq, dummy),
-        ("strap-loop", (0.75, -1, 0.5), mid, 0.72, None, sq, dummy),
+        ("strap-loop", (0.75, -1, 0.5), mid, max(near, 0.72), None, sq, dummy),
         ("detail-buckle", (0.15, -1, 0.15), chest, 0.26, None, sq, dummy),
-        ("torso-fit-front", (0.9, -1, 0.55), mid, 0.80, None, sq, limbs),
-        ("torso-fit-side", (1, 0, 0), mid, 0.68, None, sq, limbs),
-        ("worn-back", (0.0, 1, 0.1), to_build((0, 0, 3.6)), 1.02, None, sq, []),
-        ("worn-three-quarter", (-0.7, 1, 0.4), to_build((0, 0, 3.6)), 1.02, None, sq, []),
-        ("worn-front", (0.3, -1, 0.15), to_build((0, 0, 3.6)), 1.02, None, sq, []), *more], outdir)
+        ("torso-fit-front", (0.9, -1, 0.55), mid, max(near, 0.80), None, sq, limbs),
+        ("torso-fit-side", (1, 0, 0), mid, near, None, sq, limbs),
+        ("worn-back", (0.0, 1, 0.1), to_build((0, 0, 3.6)), zoom, None, sq, []),
+        ("worn-three-quarter", (-0.7, 1, 0.4), to_build((0, 0, 3.6)), zoom, None, sq, []),
+        ("worn-front", (0.3, -1, 0.15), to_build((0, 0, 3.6)), zoom, None, sq, []), *more], outdir)
 
 
 def lineup(old, people):
     """empty | few | full (| old Quiver) from behind, alone and on the dummy, all placed by the same attachment."""
     if old and not Path(old).is_file():
         raise SystemExit("the FBX given to --lineup does not exist")
+    if old and not PEOPLE[people]["spec"]["oldName"]:
+        raise SystemExit(f"there is no old {people} quiver to compare with")
     meshes = []
     for aid in ids_of(people):
         _, h, _ = build(aid)
@@ -1293,7 +1956,8 @@ def lineup(old, people):
         flat_colour(o)
         o.name = f"old {PEOPLE[people]['spec']['oldName']}"
         base.append(o)
-    dummy, out = [*dummy_objects(), *outfit_objects()], REPO / f"assets/previews/eldoria-accessory-quiver-{people}"
+    style = PEOPLE[people]
+    dummy, out = [*dummy_objects(style), *outfit_objects(style)], REPO / f"assets/previews/eldoria-accessory-quiver-{people}"
 
     def stage(step, worn):
         objects, bodies = [], []
@@ -1311,8 +1975,9 @@ def lineup(old, people):
     wide = len(base) * 0.72 * 1.02
     files = shoot([*objects, *labels], [("lineup-back", (0, 1, 0.12), (0, 0, 0.02), wide, None, (2000, 760), []),
                                         ("lineup-above", (0, 1, 0.8), (0, 0, 0.04), wide, None, (2000, 700), labels)], out)
-    objects, bodies = stage(1.22, True)
-    files += shoot([*objects, *bodies], [("lineup-worn", (0, 1, 0.12), (0, 0, 0.12), len(base) * 1.22, None, (2000, 620), [])], out)
+    step = style.get("lineupStep", 1.22)
+    objects, bodies = stage(step, True)
+    files += shoot([*objects, *bodies], [("lineup-worn", (0, 1, 0.12), (0, 0, 0.12), len(base) * step, None, (2000, 620), [])], out)
     for f in files:
         print(f"LINEUP {f}")
 
@@ -1324,7 +1989,7 @@ def write_spec(path, aid, d):
     body, arrow, X = style["body"], style["arrow"], style["spec"]
     size, centre = hi - lo, (lo + hi) / 2
     axis = tube_matrix(body).to_3x3() @ Vector((0, 0, 1))
-    pcentre = Vector(cc.R15_PARTS[BODY_PART][0])
+    pcentre = Vector(style.get("frame", APPROX)[0][BODY_PART][0])
     to_rbx = lambda v: Vector(cc.blender_to_roblox(tuple(v)))  # noqa: E731
     size_rbx = vec([abs(c) for c in to_rbx(size / STUD)], 3)
     rule = [{**q, "id": a} for q in FILL_RULE["rule"] for a in ids_of(P["people"]) if SETS[a]["fill"] == q["fill"]]
@@ -1366,15 +2031,15 @@ def write_spec(path, aid, d):
             "file": "vertices in metres with Lcl Rotation (-90, 0, 0) and Lcl Scaling 100, as every existing character "
                     "accessory; effective (x, z, -y) in cm (asserted on the file)",
             "predictedRoblox": f"(-x, z, y): up +Y, character faces -Z, character left -X. {PRED}",
-            "orientation": f"identity rotation between Handle and attachment, like the existing {X['oldName']}",
+            "orientation": "identity rotation between Handle and attachment, like the existing " + (X["oldName"] or X["orientationLike"]),
             "studioImport": "3D Importer, Mesh Scale Unit = Meter, as docs/CHARACTER-PIPELINE.md; if the import is turned by "
                             "180 degrees, negate x and z of the offset"},
-        "side": {"leansToward": "character's right shoulder", "leanDeg": body["leanDeg"], "buildAxis": vec(axis),
+        "side": {"leansToward": "character's right shoulder", "leanDeg": body["leanDeg"], **({"pitchDeg": body["pitchDeg"]} if "pitchDeg" in body else {}), "buildAxis": vec(axis),
                  "predictedRobloxAxis": vec(to_rbx(axis)),
                  "reason": "a right-handed archer reaches over the right shoulder",
                  "differsFrom": X["differsFrom"]},
         **{k: d["fit"][v] for k, v in X["fitKeys"].items()}, "knownAccessoryCuts": X["knownCuts"], "contacts": d["fit"]["contacts"],
-        "armNote": "on the left side the strap runs under the arm, where the block R15 has no gap between arm and torso, so it "
+        "armNote": X.get("armNote") or "on the left side the strap runs under the arm, where the block R15 has no gap between arm and torso, so it "
                    "lies inside the arm box and is covered while the arm hangs down",
         "arrows": {**d["fit"]["arrows"], "topLengthM": arrow["topLengthM"], "shareOfPlainArrow": r(arrow["topLengthM"] / 0.756, 2),
                    "trianglesEach": 56, "note": "only the top with nock and vanes exists; it stands in the floor of the opening. No "
@@ -1392,7 +2057,8 @@ def write_spec(path, aid, d):
         "notDone": ["UV map", "texture bake", "textured FBX", "icon", "upload", "Studio import", "wiring into characters or HUD "
                     "(slice 3e)", "arrow models for war or fire arrows in the quiver"],
         "notVerified": ["scale, orientation, pivot and offset in Studio", "vertex colours in Roblox",
-                        "the real R15 rig (the torso box is approximate)", X["fitOpen"], "readability at game distance"],
+                        X.get("rigOpen", "the real R15 rig (the torso box is approximate)"), X["fitOpen"], "readability at game distance",
+                        *X.get("notVerified", [])],
     }
     path.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
