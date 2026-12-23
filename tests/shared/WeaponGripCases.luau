@@ -3132,22 +3132,40 @@ table.insert(cases, {
 -- Offline checks for weaponType "staff" (WeaponGrips.byType.staff, MeleePoseData staff_cast). Uses the file-local FK model
 -- and spearFrames above; touches NONE of the frozen sword/axe results. Every number is the OFFLINE FK model, NOT
 -- Studio-verified (docs/CASTING-ANIMATION.md). The pose is generic per weaponType, so it is checked against a RANGE of
--- staff geometries sharing ONE byType.staff pitch. UNTUNED, no asserts yet: only the debug print below, thresholds are provisional:
--- both shaft ends and every sample >= 0.3 + E above the ground, >= 0.2 + E from the torso and thigh boxes, >= 0.5 from a
--- generous head box, arm-box penetration >= -0.3 (uncalibrated boxes: the numbers are frozen and reported, not hidden).
--- Sampled every 1/60 s from t = 0 to End plus every keyframe time (the neutral first and last frames included).
+-- staff geometries sharing ONE byType.staff pitch.
+-- FIXED before the tuning, NEVER relaxed (change the pose or the grip, not these):
+-- - Ground: every shaft sample >= 0.3 + MODEL_E above the ground.
+-- - Torso boxes and thigh boxes: >= 0.2 + MODEL_E. Head box (generous): >= 0.5. Arm boxes: >= -0.3 (uncalibrated boxes).
+-- - Grip exemption: samples whose centre is within 0.5 stud of the fist skip the rightLowerArm box ONLY; every other arm
+--   box applies to them. The minimum WITHOUT the exemption is still printed ("raw"), not hidden.
+-- - Cast intent: staff head elevation >= 75 deg through the channel hold (raise key to TrailOn); at Hit elevation
+--   20..45 deg and azimuth within 25 deg of forward; head tip travel from TrailOn to Hit >= 2 studs (every shape).
+-- - Shapes: built elder staff 2.21 / 3.79 (butt / head), elf spec 2.03 / 3.57, total lengths 4..6 with butt 1.4..2.3,
+--   shaft radius 0.25; the thick radius 0.4 applies to the head section only (outermost 1.2 studs of the head end);
+--   prototype ElderStaff (only this one uses byType gripPosZ: code-mesh shapes ignore it).
+-- - Samples every 1/60 s from t = 0 to End plus every keyframe time (the neutral first and last frames included).
+-- - Timing: hitDelay == Hit == 0.15, End 0.5, TrailOn 0.06..0.09, Hit - TrailOn 0.04..0.06; every key field moves less
+--   than 60 deg per 1/60 s frame; LowerTorso keys are translation only.
+-- STATUS: REPORT ONLY, the pose is UNTUNED and nothing below asserts. Butt 2.3 is infeasible in the fixed neutral frame
+-- (t = 0): the ground needs pitch >= -76 or <= -100, the thigh box needs <= -83, the prototype forearm needs >= -96.
+-- The largest feasible butt there is about 2.26 (pitch -84 .. -82.5). Needs a decision on the shape list or the neutral pose.
 -- Shaft model: spheres of the given radius along the Handle Z axis; an end box face is approximated by the sphere of
--- the half width (not the box corner, which reaches 1.41 x further).
+-- the half width (not the box corner, which reaches 1.41 x further). Legs below the knee and the left upper arm are not
+-- modelled.
 local STAFF_GROUND = 0.3 + MODEL_E
 local STAFF_BODY = 0.2 + MODEL_E
 local STAFF_HEAD = 0.5
 local STAFF_ARM_FLOOR = -0.3
+local STAFF_GRIP_EXEMPT = 0.5
+local STAFF_CHANNEL_ELEVATION = 75
+local STAFF_HIT_ELEVATION = { 20, 45 }
+local STAFF_HIT_AZIMUTH = 25
+local STAFF_TIP_TRAVEL = 2
+local STAFF_POP = 60
 type StaffShape = {
-	at: any?,
 	name: string,
-	grip: boolean,
-	butt: number,
-	head: number,
+	prototype: boolean, -- gripped at byType gripPosZ; every other shape at Handle z 0
+	head: number, -- Handle -z of the head tip
 	samples: { { p: Vec, r: number } },
 }
 -- The prototype ElderStaff as built by EldoriaServer.makeToolInstance (generic branch, no isAxe): Handle 1 x 1 x 4
@@ -3156,114 +3174,83 @@ type StaffShape = {
 local function prototypeStaffSamples(): { { p: Vec, r: number } }
 	local list = {}
 	for i = 0, 40 do
-		local z = 2 - 4 * i / 40
-		table.insert(list, { p = { 0, 0, z }, r = 0.5 })
+		table.insert(list, { p = { 0, 0, 2 - 4 * i / 40 }, r = 0.5 })
 	end
 	for i = 1, 20 do
 		table.insert(list, { p = { 0, 0, -2 - 2 * i / 20 }, r = 0.3 })
 	end
 	return list
 end
--- A code-mesh style staff: shaft from `butt` behind the fist to `head` ahead of it (gripPosZ 0 in the Handle frame).
-local function meshStaffSamples(butt: number, head: number, radius: number): { { p: Vec, r: number } }
+-- A code-mesh style staff: shaft from `butt` behind the fist to `head` ahead of it (gripPosZ 0 in the Handle frame);
+-- the outermost 1.2 studs of the head end have headRadius.
+local function meshStaff(name: string, butt: number, head: number, headRadius: number?): StaffShape
 	local list = {}
 	local n = math.floor((butt + head) * 20 + 0.5)
 	for i = 0, n do
-		table.insert(list, { p = { 0, 0, butt - (butt + head) * i / n }, r = radius })
+		local z = butt - (butt + head) * i / n
+		table.insert(list, { p = { 0, 0, z }, r = if z <= 1.2 - head then headRadius or 0.25 else 0.25 })
 	end
-	return list
+	return { name = name, prototype = false, head = head, samples = list }
 end
-local STAFF_MESH_RADIUS = 0.25 -- the built elder staff: about 0.07 m = 0.25 stud
 local STAFF_SHAPES: { StaffShape } = {
-	{
-		name = "built model 2.21/3.79",
-		grip = false,
-		butt = 2.21,
-		head = 3.79,
-		samples = meshStaffSamples(2.21, 3.79, STAFF_MESH_RADIUS),
-	},
-	{
-		name = "total 4 butt 1.4",
-		grip = false,
-		butt = 1.4,
-		head = 2.6,
-		samples = meshStaffSamples(1.4, 2.6, STAFF_MESH_RADIUS),
-	},
-	{
-		name = "total 4 butt 2.3",
-		grip = false,
-		butt = 2.3,
-		head = 1.7,
-		samples = meshStaffSamples(2.3, 1.7, STAFF_MESH_RADIUS),
-	},
-	{
-		name = "total 5 butt 1.85",
-		grip = false,
-		butt = 1.85,
-		head = 3.15,
-		samples = meshStaffSamples(1.85, 3.15, STAFF_MESH_RADIUS),
-	},
-	{
-		name = "total 6 butt 1.4",
-		grip = false,
-		butt = 1.4,
-		head = 4.6,
-		samples = meshStaffSamples(1.4, 4.6, STAFF_MESH_RADIUS),
-	},
-	{
-		name = "total 6 butt 2.3",
-		grip = false,
-		butt = 2.3,
-		head = 3.7,
-		samples = meshStaffSamples(2.3, 3.7, STAFF_MESH_RADIUS),
-	},
-	{
-		name = "total 6 thick 0.4",
-		grip = false,
-		butt = 2.21,
-		head = 3.79,
-		samples = meshStaffSamples(2.21, 3.79, 0.4),
-	},
-	{ name = "prototype ElderStaff", grip = true, butt = 0, head = 0, samples = prototypeStaffSamples() },
+	meshStaff("built elder 2.21/3.79", 2.21, 3.79),
+	meshStaff("built elder, thick head", 2.21, 3.79, 0.4),
+	meshStaff("elf spec 2.03/3.57", 2.03, 3.57),
+	meshStaff("elf spec, thick head", 2.03, 3.57, 0.4),
+	meshStaff("total 4 butt 1.4", 1.4, 2.6),
+	meshStaff("total 4 butt 2.3", 2.3, 1.7),
+	meshStaff("total 5 butt 1.85", 1.85, 3.15),
+	meshStaff("total 6 butt 1.4", 1.4, 4.6),
+	meshStaff("total 6 butt 2.3", 2.3, 3.7),
+	{ name = "prototype ElderStaff", prototype = true, head = 4, samples = prototypeStaffSamples() },
 }
-local function staffMinimum(
-	keyframes: any,
-	pitch: number,
-	gripZ: number,
-	shape: StaffShape
-): { [string]: number }
+local STAFF_LIMITS: { { any } } = {
+	{ "ground", STAFF_GROUND },
+	{ "torso", STAFF_BODY },
+	{ "legs", STAFF_BODY },
+	{ "head", STAFF_HEAD },
+	{ "arms", STAFF_ARM_FLOOR },
+}
+local function staffTimes(keyframes: any): { number }
 	local times = {}
-	for k = 0, math.ceil(keyframes[#keyframes].time * 60) do
+	for k = 0, math.floor(keyframes[#keyframes].time * 60 + 1e-6) do
 		table.insert(times, k / 60)
 	end
 	for _, keyframe in ipairs(keyframes) do
 		table.insert(times, keyframe.time)
 	end
-	local worst =
-		{ ground = math.huge, torso = math.huge, legs = math.huge, head = math.huge, arms = math.huge }
-	local at: any = {}
-	shape.at = at
-	for _, t in ipairs(times) do
-		local f = spearFrames(keyframes, t, pitch, if shape.grip then gripZ else 0)
-		local groups: { [string]: { { any } } } = {
-			arms = {
-				{ f.rightUpperArm, UPPER_ARM_HALF },
-				{ f.rightLowerArm, LOWER_ARM_HALF },
-				{ f.leftLowerArm, LOWER_ARM_HALF },
-			},
-			torso = { { f.lower, { 1, 0.2, 0.5 } }, { f.upper, { 1, 0.8, 0.5 } } },
-			legs = { { f.rightThigh, { 0.5, 0.61, 0.5 } }, { f.leftThigh, { 0.5, 0.61, 0.5 } } },
-			head = { { cmul(f.upper, T(0, 1.4, 0)), { 0.6, 0.6, 0.6 } } },
+	return times
+end
+-- Smallest distance per constraint; armsRaw = arms without the grip exemption (reported, no limit).
+local function staffMinimum(keyframes: any, grip: any, shape: StaffShape, only: number?): { [string]: number }
+	local worst = {}
+	for _, name in ipairs({ "ground", "torso", "legs", "head", "arms", "armsRaw" }) do
+		worst[name] = math.huge
+	end
+	local gripZ = if shape.prototype then grip.gripPosZ else 0
+	for _, t in ipairs(if only then { only } else staffTimes(keyframes)) do
+		local f = spearFrames(keyframes, t, grip.gripPitchDeg, gripZ)
+		local boxes: { { any } } = {
+			{ "arms", f.rightUpperArm, UPPER_ARM_HALF },
+			{ "arms", f.rightLowerArm, LOWER_ARM_HALF, true },
+			{ "arms", f.leftLowerArm, LOWER_ARM_HALF },
+			{ "torso", f.lower, { 1, 0.2, 0.5 } },
+			{ "torso", f.upper, { 1, 0.8, 0.5 } },
+			{ "legs", f.rightThigh, { 0.5, 0.61, 0.5 } },
+			{ "legs", f.leftThigh, { 0.5, 0.61, 0.5 } },
+			{ "head", cmul(f.upper, T(0, 1.4, 0)), { 0.6, 0.6, 0.6 } },
 		}
 		for _, sample in ipairs(shape.samples) do
 			local p = point(f.handle, sample.p)
+			local inGrip = math.abs(sample.p[3] - gripZ) <= STAFF_GRIP_EXEMPT
 			worst.ground = math.min(worst.ground, p[2] - sample.r - GROUND_Y)
-			for name, boxes in pairs(groups) do
-				for _, box in ipairs(boxes) do
-					local d = boxDistance(box[1], box[2], p) - sample.r
-					if d < worst[name] then
-						at[name] = t
-					end
+			for _, box in ipairs(boxes) do
+				local name = box[1]
+				local d = boxDistance(box[2], box[3], p) - sample.r
+				if name == "arms" then
+					worst.armsRaw = math.min(worst.armsRaw, d)
+				end
+				if not (box[4] and inGrip) then
 					worst[name] = math.min(worst[name], d)
 				end
 			end
@@ -3271,96 +3258,117 @@ local function staffMinimum(
 	end
 	return worst
 end
-local STAFF_DEBUG = true
-if STAFF_DEBUG then
-	table.insert(cases, {
-		name = "staff debug report",
-		run = function(s)
-			local grip = s.grips.get("staff")
-			local data = s.poses.get("staff", 1)
-			local sum = {
-				ground = math.huge,
-				torso = math.huge,
-				legs = math.huge,
-				head = math.huge,
-				arms = math.huge,
-			}
-			for _, shape in ipairs(STAFF_SHAPES) do
-				local w = staffMinimum(data.keyframes, grip.gripPitchDeg, grip.gripPosZ, shape)
-				print(
-					string.format(
-						"STAFF %-24s ground %.3f torso %.3f legs %.3f head %.3f arms %.3f",
-						shape.name,
-						w.ground,
-						w.torso,
-						w.legs,
-						w.head,
-						w.arms
-					)
-				)
-				for name, value in pairs(w) do
-					sum[name] = math.min(sum[name], value)
-				end
-				print(
-					string.format(
-						"      at torso %.3f legs %.3f head %.3f arms %.3f",
-						shape.at.torso,
-						shape.at.legs,
-						shape.at.head,
-						shape.at.arms
-					)
-				)
-			end
-			print(
-				string.format(
-					"SUM ground %.3f (>=%.2f) torso %.3f legs %.3f (>=%.2f) head %.3f (>=%.2f) arms %.3f (>=%.2f)",
-					sum.ground,
-					STAFF_GROUND,
-					sum.torso,
-					sum.legs,
-					STAFF_BODY,
-					sum.head,
-					STAFF_HEAD,
-					sum.arms,
-					STAFF_ARM_FLOOR
-				)
-			)
-			for _, k in ipairs({ 1, 2, 3, 4, 5, 6 }) do
-				local kf = data.keyframes[k]
-				local f = frames(data.keyframes, kf.time, grip.gripPitchDeg, 0)
-				local d = apply(f.handle.R, { 0, 0, -1 })
-				local hb = frames(data.keyframes, kf.time, grip.gripPitchDeg, 0).handle
-				local pf, pb, ph =
-					point(hb, { 0, 0, 0 }), point(hb, { 0, 0, 2.21 }), point(hb, { 0, 0, -3.79 })
-				print(
-					string.format(
-						"STAFF   fist %.2f %.2f %.2f butt %.2f %.2f %.2f head %.2f %.2f %.2f ground y %.2f",
-						pf[1],
-						pf[2],
-						pf[3],
-						pb[1],
-						pb[2],
-						pb[3],
-						ph[1],
-						ph[2],
-						ph[3],
-						GROUND_Y
-					)
-				)
-				print(
-					string.format(
-						"STAFF kf%d t=%.2f dir %.3f %.3f %.3f elev %.1f",
-						k,
-						kf.time,
-						d[1],
-						d[2],
-						d[3],
-						math.deg(math.asin(d[2]))
-					)
-				)
-			end
-		end,
-	})
+-- Staff direction (butt to head) at time t: elevation above horizontal, azimuth from forward (+ = left), degrees.
+local function staffAim(keyframes: any, grip: any, t: number): (number, number)
+	local d = apply(frames(keyframes, t, grip.gripPitchDeg, 0).handle.R, { 0, 0, -1 })
+	return math.deg(math.asin(math.clamp(d[2], -1, 1))), math.deg(math.atan2(-d[1], -d[3]))
 end
+local function staffTipTravel(data: any, grip: any, shape: StaffShape): number
+	local gripZ = if shape.prototype then grip.gripPosZ else 0
+	local tip = { 0, 0, -shape.head }
+	local a = point(frames(data.keyframes, data.markers.TrailOn, grip.gripPitchDeg, gripZ).handle, tip)
+	local b = point(frames(data.keyframes, data.markers.Hit, grip.gripPitchDeg, gripZ).handle, tip)
+	local d = sub(b, a)
+	return math.sqrt(d[1] ^ 2 + d[2] ^ 2 + d[3] ^ 2)
+end
+-- Lowest elevation of the channel hold: raise key (keyframe 2) to TrailOn.
+local function staffChannelElevation(data: any, grip: any): number
+	local from, to = data.keyframes[2].time, data.markers.TrailOn
+	local lowest = math.huge
+	for i = 0, 10 do
+		lowest = math.min(lowest, (staffAim(data.keyframes, grip, from + (to - from) * i / 10)))
+	end
+	return lowest
+end
+-- Largest eased change of one rotation field (degrees) within one 1/60 s frame.
+local function staffPop(keyframes: any): number
+	local worst = 0
+	for k = 2, #keyframes do
+		local a, b = keyframes[k - 1], keyframes[k]
+		local span = b.time - a.time
+		for part, pose in pairs(b.poses) do
+			local from = a.poses[part] or {}
+			for _, field in ipairs({ "rx", "ry", "rz" }) do
+				local delta = math.abs((pose[field] or 0) - (from[field] or 0))
+				for i = 0, 40 do
+					local u = i / 40
+					local step = ease(a.easing, a.direction, u + 1 / 60 / span)
+						- ease(a.easing, a.direction, u)
+					worst = math.max(worst, delta * step)
+				end
+			end
+		end
+	end
+	return worst
+end
+local function staffIntentViolations(data: any, grip: any): { string }
+	local list = {}
+	local function check(ok: boolean, text: string, value: number)
+		if not ok then
+			table.insert(list, string.format("%s %.3f", text, value))
+		end
+	end
+	local channel = staffChannelElevation(data, grip)
+	check(channel >= STAFF_CHANNEL_ELEVATION, "channel elevation", channel)
+	local elevation, azimuth = staffAim(data.keyframes, grip, data.markers.Hit)
+	check(
+		elevation >= STAFF_HIT_ELEVATION[1] and elevation <= STAFF_HIT_ELEVATION[2],
+		"Hit elevation",
+		elevation
+	)
+	check(math.abs(azimuth) <= STAFF_HIT_AZIMUTH, "Hit azimuth", azimuth)
+	for _, shape in ipairs(STAFF_SHAPES) do
+		local travel = staffTipTravel(data, grip, shape)
+		check(travel >= STAFF_TIP_TRAVEL, "tip travel " .. shape.name, travel)
+	end
+	return list
+end
+local function staffClearanceViolations(keyframes: any, grip: any): ({ string }, { [string]: number })
+	local list, sum = {}, {}
+	for _, shape in ipairs(STAFF_SHAPES) do
+		local worst = staffMinimum(keyframes, grip, shape)
+		for name, value in pairs(worst) do
+			sum[name] = math.min(sum[name] or math.huge, value)
+		end
+		for _, limit in ipairs(STAFF_LIMITS) do
+			if worst[limit[1]] < limit[2] then
+				table.insert(list, string.format("%s %s %.3f", shape.name, limit[1], worst[limit[1]]))
+			end
+		end
+	end
+	return list, sum
+end
+table.insert(cases, {
+	name = "staff offline report (prints only, no thresholds asserted: see STATUS in the STAFF BLOCK)",
+	run = function(s)
+		local grip = s.grips.get("staff")
+		local data = s.poses.get("staff", 1)
+		local clearance, sum = staffClearanceViolations(data.keyframes, grip)
+		local intent = staffIntentViolations(data, grip)
+		local elevation, azimuth = staffAim(data.keyframes, grip, data.markers.Hit)
+		print(
+			string.format(
+				"STAFF min ground %.3f torso %.3f legs %.3f head %.3f arms %.3f (raw %.3f)",
+				sum.ground,
+				sum.torso,
+				sum.legs,
+				sum.head,
+				sum.arms,
+				sum.armsRaw
+			)
+		)
+		print(
+			string.format(
+				"STAFF channel elevation %.1f, Hit elevation %.1f azimuth %.1f, largest step %.1f deg/frame (< %d)",
+				staffChannelElevation(data, grip),
+				elevation,
+				azimuth,
+				staffPop(data.keyframes),
+				STAFF_POP
+			)
+		)
+		print(string.format("STAFF open: %d clearance, %d intent", #clearance, #intent))
+	end,
+})
 
 return cases
