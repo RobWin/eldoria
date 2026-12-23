@@ -4,7 +4,7 @@ Status: **proposal for owner review. Only slice 1 (the SC-03 boot-option gate,
 section 6), slice 2 (bow and arrow data; placeholder values), slice 3a
 (Studio-only server path), slice 3b (crossbow and ammunition data,
 Studio-only test kit), slice 3c (pose data and visible prototypes), slice 3d (bow client; all section 9),
-B1 (arc simulation with drag, section 10) and B2 (aim compensation, section 11) are implemented;
+B1 (arc simulation with drag, section 10), B2 (aim compensation, section 11), B3 (visible arrows, section 12) and T1 (thrown spears, section 13) are implemented;
 everything else is proposal.** It maps FR-031 (docs/PRD.md:47, owned by
 issue #9), QR-016 and the architecture decisions ADR-0005, ADR-0008, ADR-0009,
 ADR-0011 and ADR-0017 to a bow slice plan. BB-034 is the target building block; BB-045 (line 24) states that bow
@@ -620,3 +620,64 @@ Presentation only: the server has decided the hit before the message is sent, an
 
 Tests: `tests/shared/BowShotCases.luau` (12) and four cases in `tests/shared/BowClientCases.luau` (the real view on fake Instances, plus source
 guards). **Not verified**: everything in the engine, in particular the look and size, replication and latency, streaming, and the frame cost.
+
+## 13. Thrown spears (T1): throwing a one-handed spear
+
+Implemented; evidence is Lune only, **nothing was run in Studio**. SC-03 stays open. Requirements FR-030, FR-031 and FR-033; decisions ADR 0005,
+0009, 0010, 0021 and 0022. Owner wish: throw a spear that is held in the hand.
+
+**Gate.** The same Studio-only switch as the bow: `Port.startCombat` passes `throw = bowEnabled`, and `Combat.start` creates the `SpearThrow` remote only
+for `throw == true` (strict). A live server has no such remote until #12, SC-03 and SC-07 allow it. The port asserts that the remote exists exactly when
+the switch is on.
+
+**Who decides what**
+
+- **Client** (`src/client/EldoriaSpearThrow.client.luau`): key `X` with a one-handed spear in the hand sends one point, the world point under the screen centre
+  (`BowAim`, up to the aim range). It is silent with a text box focused, a free cursor, a raised shield or an action lock, and inert without the remote.
+  A dot marks the screen centre while such a spear is held.
+- **Combat** (`onSpearThrow`): attempt rate, living character, finite point, held Tool by `_ItemId` and worn item (`Port.isWorn`), swing time,
+  the plan of the provider, and last the attack gate (action `throw`). The flight uses `Ballistics.solveLaunch` and `simulate` with the horizon rule of section 11 for the aim range. The target rule is that of the arrow: mobs,
+  other players only with `FriendlyFire` (off). The damage goes through `applyDamage` with source `throw`.
+- **Provider** (`EldoriaServer`, installed with `Port.setThrowProvider`; without it every throw is refused). `prepare` changes no inventory: it checks the item
+  (`SpearThrow.canThrow`), leaving or travelling, the **worn piece the held Tool stands for** (`HandTools.matches`: slot and stack id) and the bag limits, and takes
+  the damage from the record of exactly that piece (`WeaponInstances` `swing`). `commit` grounds the impact and drops that piece through
+  `InventoryCommands.dropWornAt` and `Port.dropWorn`, the same code as the drop command, with its limits, its restore and its reports.
+
+**Worn spears only.** A weapon in the hand is a worn piece (slot `weapon1` or `weapon2`), not a stack of the backpack. Only the one in the hand is thrown: a better spare in the
+backpack or a second worn spear stays, and a Tool that no longer matches its slot is refused (`not_owned`). After a throw the hand is empty; nothing is equipped from the backpack.
+
+**Order and costs.** A refusal before the flight costs nothing: no swing time, and a healing use goes on, because the attack gate that ends it is asked last. An accepted throw starts the swing time that melee also uses, so a throw is no extra attack between two
+swings. Then comes the flight, then the spear leaves its slot, and only then the damage. A failed commit costs the swing time and has ended a healing use,
+but deals no damage. Without ground the spear stays in the hand. When only the bag could not be made, the spear goes back into the **backpack**, not into the hand, and is spilled as a ground bag when the backpack is full.
+A repeated request meets the swing time and after it needs another spear in the hand. There is **no** operation id and **no** exactly-once or durability claim: inventory, bags and
+records are session state, and the drop keeps its known "UNKNOWN loss" case.
+
+**Placeholders** (`src/shared/Eldoria/SpearThrow.luau`, owner decision pending, no playtest)
+
+| Value | Number |
+| --- | --- |
+| Damage | 1.0 x the melee damage of that spear (rarity, roll and wear included) |
+| Swing time after a throw | 1.5 s |
+| Speed, gravity | 90 studs/s, 80 studs/s^2 |
+| Aim range | 60 studs; farther points (from 97 %) fly direct |
+| Arc cap | 120 studs |
+| Processed requests | one per 0.1 s |
+
+The two-handed halberd cannot be thrown.
+
+**Where the spear lands.** It lies in an ordinary drop bag on the ground below the impact; the search starts one stud back along the flight, so a spear that hits a wall lands in front of it.
+The search ignores the thrower, the creature that was hit and other bags; another creature under the impact can still count as ground.
+Without ground within 60 studs below, nothing is thrown away (`not_thrown`). The limits are those of every drop bag (ADR 0021):
+
+- at most **3** drop bags per owner and **40** bags in all; beyond that the throw is refused before the flight. Bags of ordinary drops count too.
+- a bag disappears after **120 s**, and the spear with it.
+- anyone may take it. For **another player** the spear gets a fresh roll; the thrower gets the thrown record back (docs/WEAPON-ITEMS.md), into the backpack; it has to be equipped again.
+
+**Not in T1**: a throw animation, a flying or stuck spear, a sound, a message for a refused throw (the reason is only in `CombatResult`), a different damage type.
+The melee client does not know the 1.5 s: a click in that time shows a swing that the server drops.
+
+Tests: `tests/shared/SpearThrowCases.luau` (22), and cases of the throw or the worn drop in `EquipmentOwnerCases`, `InventoryCommandsCases`, `WeaponBindingCases`,
+`PortMovementCases` and `BowClientCases`.
+
+**Not verified** (all of it needs Studio): real raycasts, the place of the bag on slopes, stairs, water and roofs, the feel of the aim without a shoulder camera, whether key `X`
+arrives with `gameProcessed = false`, how the Tool leaves the hand and the hotbar refreshes after a throw, and everything under real latency.

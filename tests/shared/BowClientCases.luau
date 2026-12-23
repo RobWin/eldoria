@@ -8,6 +8,7 @@ type Case = { name: string, run: (any) -> () }
 local BOW = "src/client/EldoriaBow.client.luau"
 local COMBAT = "src/client/EldoriaCombat.client.luau"
 local ARROW_VIEW = "src/client/BowArrowView.luau"
+local THROW = "src/client/EldoriaSpearThrow.client.luau"
 
 local function eq(actual: any, expected: any, label: string)
 	assert(
@@ -359,6 +360,24 @@ local function newWorld(s: any): any
 end
 
 local BOW_REMOTES = { "BowDraw", "BowRelease", "BowState", "BowShot" }
+
+-- World with the running spear client, a living own character and the given item in hand.
+local function throwing(s: any, itemId: string): (any, any, any)
+	local world = newWorld(s)
+	world.addRemotes({ "SpearThrow" })
+	world.run(THROW)
+	local character = world.spawn(world.player)
+	local tool = world.newTool(itemId)
+	tool.Parent = character
+	function world.key(name: string?, processed: boolean?)
+		local code = s.roblox.Enum.KeyCode[name or "X"]
+		world.input.InputBegan:Fire({ KeyCode = code }, processed == true)
+	end
+	function world.dot(): boolean
+		return world.player:FindFirstChild("PlayerGui"):FindFirstChild("EldoriaSpearDot").Enabled
+	end
+	return world, character, tool
+end
 
 -- World with the running client, a living own character and the given item in hand.
 local function equipped(s: any, itemId: string): (any, any, any)
@@ -998,6 +1017,120 @@ local cases: { Case } = {
 			local _, writes = string.gsub(code, "%.CFrame%s*=[^=]", "")
 			eq(writes, 1, "one CFrame write")
 			assert(has("shot.part.CFrame = "), "and it is the placeholder part")
+		end,
+	},
+	{
+		name = "spear client: inert until the SpearThrow remote exists, then started once",
+		run = function(s)
+			local world = newWorld(s)
+			world.run(THROW)
+			local folder = world.addRemotes({ "CombatSwing", "CombatResult" })
+			eq(#world.waits, 0, "nothing is waited for")
+			eq(#world.created, 0, "no gui")
+			eq(world.input.InputBegan:connectionCount(), 0, "no input")
+			world.addRemotes({ "SpearThrow" })
+			eq(world.input.InputBegan:connectionCount(), 1, "started")
+			eq(folder.ChildAdded:connectionCount(), 0, "listener done")
+			local late = newWorld(s)
+			late.addRemotes({ "SpearThrow" })
+			late.run(THROW)
+			eq(late.input.InputBegan:connectionCount(), 1, "started at once")
+		end,
+	},
+	{
+		name = "spear client: X sends one request with only the aim point: the hit, else 60 studs ahead",
+		run = function(s)
+			local V = s.roblox.Vector3
+			local world, character = throwing(s, "SpearHuman")
+			world.key("Z")
+			world.button(true)
+			eq(world.take(), "", "other input")
+			world.key()
+			eq(world.take(), "SpearThrow", "one request")
+			eq(world.lastSent.args.n, 1, "one argument")
+			assert((world.lastSent.args[1] - V.new(2, 5, -60)).Magnitude < 1e-2, "end of the aim range")
+			eq(world.casts[1].exclude[1], character, "own character excluded")
+			world.hit = { Position = V.new(1, 2, -20) }
+			world.key()
+			eq(world.take(), "SpearThrow", "again")
+			eq(world.lastSent.args[1], V.new(1, 2, -20), "hit point")
+		end,
+	},
+	{
+		name = "spear client: silent for UI input, text box, free cursor, block, action lock, death and other weapons",
+		run = function(s)
+			local world, character, tool = throwing(s, "SpearHuman")
+			world.key("X", true)
+			eq(world.take(), "", "gameProcessed")
+			local function silent(label: string, on: () -> (), off: () -> ())
+				on()
+				world.key()
+				eq(world.take(), "", label)
+				off()
+				world.key()
+				eq(world.take(), "SpearThrow", label .. " over")
+			end
+			silent("text box", function()
+				world.input.textBox = {}
+			end, function()
+				world.input.textBox = nil
+			end)
+			silent("Alt", function()
+				world.input.alt = true
+			end, function()
+				world.input.alt = false
+			end)
+			silent("block", function()
+				character:SetAttribute("EldoriaBlocking", true)
+			end, function()
+				character:SetAttribute("EldoriaBlocking", nil)
+			end)
+			silent("action lock", function()
+				character:SetAttribute("EldoriaActionLockUntil", world.clock.now + 5001)
+			end, function()
+				world.clock:advance(2)
+			end)
+			eq(world.dot(), true, "dot with a spear")
+			silent("unequipped", function()
+				tool.Parent = nil
+				eq(world.dot(), false, "no dot")
+			end, function()
+				tool.Parent = character
+				eq(world.dot(), true, "dot again")
+			end)
+			local humanoid = character:FindFirstChildOfClass("Humanoid")
+			humanoid.Health = 0
+			humanoid.Died:Fire()
+			world.key()
+			eq(world.take(), "", "dead")
+			eq(world.dot(), false, "no dot when dead")
+			for _, id in ipairs({ "SpearHalberd", "SwordHumanArming", "Shortbow" }) do
+				local other = throwing(s, id)
+				other.key()
+				eq(other.take(), "", id)
+				eq(other.dot(), false, id .. ": no dot")
+			end
+		end,
+	},
+	{
+		name = "spear client source guards: intent only, no yield before the start",
+		run = function(s)
+			local code = string.gsub(string.gsub(s.read(THROW), "%-%-%[%[.-%]%]", ""), "%-%-[^\n]*", "")
+			for _, needle in ipairs({
+				"CombatSwing",
+				"CombatResult",
+				"TakeDamage",
+				"BowConfig",
+				"IsStudio",
+				"MouseBehavior",
+				"task.wait",
+			}) do
+				assert(not string.find(code, needle, 1, true), "must not contain " .. needle)
+			end
+			local outside = string.gsub(code, "\nlocal function start%(.-\nend\n", "\n")
+			assert(#outside < #code, "start found")
+			assert(not string.find(outside, "WaitForChild", 1, true), "no wait before the start")
+			assert(not string.find(outside, "require(", 1, true), "nothing loaded before the start")
 		end,
 	},
 	{

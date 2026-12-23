@@ -485,6 +485,7 @@ for _, case in ipairs(require("./shared/BowClientCases")) do
 				RangedPoseData = rangedPoseData,
 				RangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
 				ShotPath = shotPath,
+				SpearThrow = loadPure("src/shared/Eldoria/SpearThrow.luau", "SpearThrow"),
 			},
 		},
 	})
@@ -1167,6 +1168,10 @@ local function newCombat(defs: { [string]: any })
 		players = {} :: { any }, -- Players:GetPlayers (default: nobody, so no BowShot is sent)
 		mobs = {} :: { any }, -- models Mobs.getActive returns
 		damaged = {} :: { { model: any, damage: number, player: any } },
+		hooks = {} :: { { name: string, ctx: any } }, -- Hooks.run calls
+		incoming = {} :: { { victim: any, damage: number, source: any } }, -- IncomingDamage.apply calls
+		playerOf = {} :: { [any]: any }, -- character -> player, for Players:GetPlayerFromCharacter
+		friendlyFire = false,
 		-- The "Combat" Config section's Bow part; a test may change it (same values as the vendor defaults, checked
 		-- by AimCompensationCases).
 		bowConfig = {
@@ -1210,7 +1215,8 @@ local function newCombat(defs: { [string]: any })
 			end,
 		},
 		["systems/IncomingDamage"] = {
-			apply = function(_, damage)
+			apply = function(victim, damage, source)
+				table.insert(rec.incoming, { victim = victim, damage = damage, source = source })
 				return damage
 			end,
 		},
@@ -1226,7 +1232,11 @@ local function newCombat(defs: { [string]: any })
 				return rec.removeResult
 			end,
 		},
-		["foundation/Hooks"] = { run = noop },
+		["foundation/Hooks"] = {
+			run = function(name, ctx)
+				table.insert(rec.hooks, { name = name, ctx = ctx })
+			end,
+		},
 		["foundation/EventBridge"] = { fire = noop },
 		["shared/Remotes"] = {
 			event = function(name: string)
@@ -1255,7 +1265,7 @@ local function newCombat(defs: { [string]: any })
 			get = function()
 				return {
 					RequireLineOfSight = true,
-					FriendlyFire = false,
+					FriendlyFire = rec.friendlyFire,
 					MeleeCooldown = 0.6,
 					MeleeRange = 8,
 					Bow = rec.bowConfig,
@@ -1268,8 +1278,8 @@ local function newCombat(defs: { [string]: any })
 			GetPlayers = function()
 				return rec.players
 			end,
-			GetPlayerFromCharacter = function()
-				return nil
+			GetPlayerFromCharacter = function(_, character)
+				return rec.playerOf[character]
 			end,
 			PlayerRemoving = rec.playerRemoving,
 		},
@@ -1545,6 +1555,8 @@ for _, case in ipairs(require("./shared/InventoryCommandsCases")) do
 			grants = inventoryGrants,
 			protocol = inventoryProtocol,
 			items = catalog.Items,
+			equip = loadPure("src/server/EquipmentOwner.luau", "EquipmentOwner"),
+			equipCore = loadPure("src/shared/Eldoria/EquipmentCore.luau", "EquipmentCore"),
 			newVendor = newVendor,
 			read = fs.readFile,
 			listAll = listAll,
@@ -2411,6 +2423,47 @@ for _, case in ipairs(require("./shared/WeaponInstancesCases")) do
 			Vector3 = roblox.Vector3,
 			read = fs.readFile,
 			listAll = listAll,
+		},
+	})
+end
+
+-- Thrown spears: the pure rules, the real Combat.luau, and one world of real vendor Inventory, grid, grants,
+-- equipment, weapon records, ground bags and InventoryCommands joined by code cut out of the Port and EldoriaServer.
+local spearThrow = loadPure("src/shared/Eldoria/SpearThrow.luau", "SpearThrow")
+for _, case in ipairs(require("./shared/SpearThrowCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			spear = spearThrow,
+			newCombat = newCombat,
+			newArcher = newArcher,
+			newVendor = newVendor,
+			Vector3 = roblox.Vector3,
+			adapter = survivorCoreAdapter,
+			items = catalog,
+			gate = inventoryGate,
+			owner = gridOwner,
+			grid = gridInventoryForOwner,
+			grants = inventoryGrants,
+			commands = inventoryCommands,
+			service = groundBagService,
+			core = groundBagCore,
+			protocol = inventoryProtocol,
+			instances = weaponInstances,
+			rules = itemRules,
+			defs = weaponDefs,
+			equip = equipmentOwner,
+			equipCore = equipmentCore,
+			hands = loadPure("src/server/HandTools.luau", "HandTools"),
+			read = fs.readFile,
+			listAll = listAll,
+			load = function(source: string, environment: any): any
+				return luau.load(source, {
+					debugName = "SpearThrowProvider",
+					environment = environment,
+					injectGlobals = true,
+				})()
+			end,
 		},
 	})
 end

@@ -1061,10 +1061,30 @@ local cases: { Case } = {
 					and string.find(server, "local AXE_HEAD_Z = -1.35", 1, true),
 				"model geometry matches the server prototype axe"
 			)
+			local sword = s.defs.swordPrototype(nil)
 			assert(
-				string.find(server, "Vector3.new(0.12, 0.3, 3.4)", 1, true) ~= nil
-					and string.find(server, 'part("Guard", Vector3.new(0.25, 1.6, 0.3)', 1, true) ~= nil,
+				sword.blade.size.x == 0.12
+					and sword.blade.size.y == 0.3
+					and sword.blade.size.z == 3.4
+					and sword.guard.size.x == 0.25
+					and sword.guard.size.y == 1.6
+					and sword.guard.size.z == 0.3,
 				"prototype sword edge on Handle Y (blade 0.12 X x 0.3 Y, guard 1.6 on Y)"
+			)
+			assert(
+				string.find(server, "WeaponDefs.swordPrototype(lengthStuds)", 1, true) ~= nil
+					and string.find(server, "Vector3.new(p.size.x, p.size.y, p.size.z)", 1, true) ~= nil
+					and string.find(server, "vectorOf(geometry.handle)", 1, true) ~= nil
+					and string.find(server, "vectorOf(geometry.guard), data.Color", 1, true) ~= nil
+					and string.find(server, "geometry.guard.z }", 1, true) ~= nil
+					and string.find(
+						server,
+						"vectorOf(geometry.blade), Color3.fromRGB(220, 220, 230)",
+						1,
+						true
+					) ~= nil
+					and string.find(server, "geometry.blade.z,", 1, true) ~= nil,
+				"the server builds the sword from WeaponDefs.swordPrototype (axes and both offsets mapped as is)"
 			)
 			local grip = s.grips.get("axe")
 			local tipZ = -(AXE.handleLength / 2 + AXE.headLength)
@@ -1125,17 +1145,35 @@ local cases: { Case } = {
 		name = "weapongrips model: frozen retuned sword_3 blade, guard and pommel clear the ground and body, contact elevation -15",
 		run = function(s)
 			local server = s.read("src/server/EldoriaServer.server.luau")
+			local sword = s.defs.swordPrototype(nil)
 			assert(
-				string.find(server, 'part("Handle", Vector3.new(0.4, 0.4, 1.4)', 1, true) ~= nil
+				sword.handle.size.x == 0.4
+					and sword.handle.size.y == 0.4
+					and sword.handle.size.z == 1.4
+					and sword.guard.size.x == 0.25
+					and sword.guard.size.y == 1.6
+					and sword.guard.size.z == 0.3
+					and sword.guard.z == -0.85
+					and sword.blade.size.x == 0.12
+					and sword.blade.size.y == 0.3
+					and sword.blade.size.z == 3.4
+					and sword.blade.z == -2.7,
+				"sample geometry matches the default prototype sword (handle, guard at -0.85, blade at -2.7)"
+			)
+			assert(
+				string.find(server, "WeaponDefs.swordPrototype(lengthStuds)", 1, true) ~= nil
+					and string.find(server, "Vector3.new(p.size.x, p.size.y, p.size.z)", 1, true) ~= nil
+					and string.find(server, "vectorOf(geometry.handle)", 1, true) ~= nil
+					and string.find(server, "vectorOf(geometry.guard), data.Color", 1, true) ~= nil
+					and string.find(server, "geometry.guard.z }", 1, true) ~= nil
 					and string.find(
 						server,
-						'part("Guard", Vector3.new(0.25, 1.6, 0.3), data.Color, Enum.Material.Metal), -0.85',
+						"vectorOf(geometry.blade), Color3.fromRGB(220, 220, 230)",
 						1,
 						true
 					) ~= nil
-					and string.find(server, "Vector3.new(0.12, 0.3, 3.4)", 1, true) ~= nil
-					and string.find(server, "-2.7,", 1, true) ~= nil,
-				"sample geometry matches the server prototype sword (handle, guard at -0.85, blade at -2.7)"
+					and string.find(server, "geometry.blade.z,", 1, true) ~= nil,
+				"the server builds the sword from WeaponDefs.swordPrototype (axes and both offsets mapped as is)"
 			)
 			-- E = MODEL_E (0.42 >= max(largest calibrated residual, 0.1)): the same E as the axe case.
 			local e = MODEL_E -- 0.42 >= max(calibratedResidual, 0.1), same E as the axe case (no threshold lowering)

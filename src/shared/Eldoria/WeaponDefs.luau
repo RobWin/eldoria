@@ -1494,12 +1494,43 @@ end
 
 export type PrototypePart = { name: string, size: Vec3, z: number, tint: string }
 
+export type SwordPart = { size: { x: number, y: number, z: number }, z: number }
+export type SwordPrototype = { handle: SwordPart, guard: SwordPart, blade: SwordPart }
+
+local SWORD_DEFAULT_LENGTH = 5.1
+local SWORD_MIN_LENGTH = 1.0
+local SWORD_MIN_GUARD_WIDTH = 0.5
+
+-- Meshless prototype sword geometry (z = part centre along Handle Z, blade to -Z, grip at the handle centre).
+-- nil, non-number, non-finite or <= 0: the fixed 5.1 build (the player sword). A valid length is clamped to
+-- [1.0, 5.1] and scales every z size/offset and the guard width by k = L / 5.1; the handle and blade x/y stay.
+function WeaponDefs.swordPrototype(lengthStuds: number?): SwordPrototype
+	local k = 1
+	if
+		type(lengthStuds) == "number"
+		and lengthStuds == lengthStuds
+		and lengthStuds > 0
+		and lengthStuds < math.huge
+	then
+		k = math.clamp(lengthStuds, SWORD_MIN_LENGTH, SWORD_DEFAULT_LENGTH) / SWORD_DEFAULT_LENGTH
+	end
+	return {
+		handle = { size = { x = 0.4, y = 0.4, z = 1.4 * k }, z = 0 },
+		guard = {
+			size = { x = 0.25, y = math.max(1.6 * k, SWORD_MIN_GUARD_WIDTH), z = 0.3 * k },
+			z = -0.85 * k,
+		},
+		blade = { size = { x = 0.12, y = 0.3, z = 3.4 * k }, z = -2.7 * k },
+	}
+end
+
 local PROTOTYPE_HAFT = 1.7 -- hammer haft, as the prototype axe handle (WeaponGrips hammer gripPosZ 0.55)
 
 -- Placeholder part geometry while a row has no mesh, for EldoriaServer.makeToolInstance. Part 1 is the Handle at z = 0;
 -- z is the part centre along Handle Z (the weapon points to -Z), x = thickness, y = width/edge axis. tint: "people" |
 -- "wood" | "metal". The hold comes from WeaponGrips.byType, never from gripOffsetStuds. nil for
--- sword and axe: makeToolInstance keeps its fixed inline builds for them (sword 5.1 studs, axe 2.7), whatever lengthStuds is.
+-- sword and axe: the sword comes from WeaponDefs.swordPrototype (fixed 5.1 studs for the player, scaled to the row
+-- length for enemies); the axe keeps its fixed inline build (2.7) in makeToolInstance, whatever lengthStuds is.
 function WeaponDefs.prototypeParts(row: Row): { PrototypePart }?
 	local length = row.lengthStuds
 	if row.weaponType == "spear" then

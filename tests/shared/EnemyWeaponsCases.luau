@@ -285,9 +285,15 @@ local cases: { Case } = {
 			at(build, "Vector3.new(codeEntry.size.x, codeEntry.size.y, codeEntry.size.z)")
 			at(build, "WeaponGrips.getForItem(codeEntry.weaponType, itemId)")
 			at(build, "prototypeGrip(row.weaponType, itemId)")
-			at(build, "buildPrototypeSword(holder, data)")
+			at(build, "buildPrototypeSword(holder, data, row.lengthStuds)")
 			local tool = slice(server, "local function makeToolInstance(player, piece)", "\nend\n")
 			at(tool, "buildPrototypeSword(tool, data)")
+			check(
+				not string.find(tool, "buildPrototypeSword(tool, data,", 1, true),
+				"the player sword passes no length (fixed 5.1 build)"
+			)
+			local swordFn = slice(server, "local function buildPrototypeSword(", "\nend\n")
+			at(swordFn, "WeaponDefs.swordPrototype(lengthStuds)")
 
 			local both = build .. slice(server, "local function attachEnemyWeapon(", "\nend\n")
 			for _, needle in ipairs({
