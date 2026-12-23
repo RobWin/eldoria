@@ -107,9 +107,10 @@ local cases: { Case } = {
 		run = function(s)
 			local i = s.icons
 			assert(
-				i.assetFor("Human") == nil and i.assetFor(nil) == nil and i.assetFor(5) == nil,
-				"no id yet: fallback"
+				i.assetFor("Human") ~= nil and i.assetFor("Troll") == nil,
+				"uploaded ids valid, unknown race falls back"
 			)
+			assert(i.assetFor(nil) == nil and i.assetFor(5) == nil, "bad race values fall back")
 			local fake =
 				{ Human = "rbxassetid://123", Elf = "http://evil/1", Orc = "", Dwarf = "rbxassetid://12x" }
 			assert(i.assetFor("Human", fake) == "rbxassetid://123", "valid id")
