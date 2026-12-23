@@ -286,6 +286,14 @@ ItemData.Items = {
 		healSeconds = 5,
 		Description = "Restores all of your health. Brewed from Moonpetals.",
 	},
+	-- Restores half of the maximum durability of one weapon or of the worn shield (RepairService, docs/WEAPON-ITEMS.md
+	-- "Repair"). No healing field: it never restores health. PLACEHOLDER stack limit and recipe until playtests.
+	RepairKit = {
+		Name = "Repair Kit",
+		Type = "Consumable",
+		Color = Color3.fromRGB(150, 130, 105),
+		Description = "Repairs your most worn weapon or your worn shield by up to half its durability.",
+	},
 	-- Layer 5B placeholder food/water (Hunger/Thirst amounts live in SurvivalDefs; no recipes).
 	WaterFlask = {
 		Name = "Water Flask",
@@ -400,6 +408,7 @@ ItemData.Recipes = {
 	HealingSalve = { Ingredients = { Herb = 3 } },
 	ElderStaff = { Ingredients = { Elderwood = 3, Moonpetal = 1 } },
 	MoonSalve = { Ingredients = { Moonpetal = 2, Glowcap = 1 } },
+	RepairKit = { Ingredients = { Wood = 2, IronOre = 1 } }, -- PLACEHOLDER cost, cheaper than a new shield
 }
 
 -- Inventory metadata defaults (issue #8 / #27). Applied in one place so every item,
@@ -430,6 +439,7 @@ ItemData.Placement = {
 	Bandage = { maxStack = 5 },
 	HealingSalve = { maxStack = 5 },
 	MoonSalve = { maxStack = 5 },
+	RepairKit = { maxStack = 5 },
 	WaterFlask = { width = 1, height = 2, maxStack = 1 },
 	Bread = { maxStack = 10 },
 	Wildberries = { maxStack = 10 },

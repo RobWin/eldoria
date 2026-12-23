@@ -91,7 +91,16 @@ def crystals(vm, lod, seed, sw, n, R, hmin, hmax, radk=1.0):
 def snow_pile(vm, lod, seed):
     rnd = random.Random(seed)
     for x, y, Rr, h in ((0.0, 0.0, 1.1, 0.45), (0.9, 0.3, 0.65, 0.3), (-0.7, 0.5, 0.6, 0.28)):
-        P.mound(vm, V((x, y, -0.03)), Rr, h, rnd, "needles", (0, 0.5, 1, 1.0), W, 1 if lod < 2 else 0, 0.12)
+        P.mound(vm, V((x, y, -0.03)), Rr, h, rnd, "palette", T.swatch(4, 11), W, 1 if lod < 2 else 0, 0.12)
+
+
+def snow_base(vm, lod, seed, R, h):
+    """Clean white drift around the foot of a tree or shrub (flat snow swatch of the frost palette)."""
+    rnd = random.Random(seed)
+    P.mound(vm, V((0, 0, -0.02)), R, h, rnd, "palette", T.swatch(4, 11), W, 1 if lod < 2 else 0, 0.14)
+    for i in range(2 if lod < 2 else 1):
+        a = rnd.uniform(0, 6.28)
+        P.mound(vm, V((math.cos(a) * R * 0.7, math.sin(a) * R * 0.7, -0.02)), R * 0.45, h * 0.6, rnd, "palette", T.swatch(4, 11), W, 0, 0.14)
 
 
 # ------------------------------------------------------------------ registry
@@ -147,6 +156,9 @@ def registry():
                        tints=[W], nleaves=44, leaf_len=0.55, core=0.62, squash=0.85, bark="bark birch", subs=0, roots=4, wobble=0.3, hang=0.2, lean=(1.0, 0.4, 0),
                        mid_clusters=False)
     add(_spec(f"{E}frost-birch", "Frost Birch", "dwarf", "frost", lambda vm, lod: TR.render_broadleaf(vm, fb, lod), 3600, fb["seed"], 4.5, 0.2, collide=TR.trunk_hull(fb)))
+    fbs = dict(fb, tints=[(0.88, 0.94, 1.12)], nleaves=26, seed=fb["seed"] + 1, snow=True)
+    add(_spec(f"{E}frost-birch-snow", "Frost Birch (snow)", "dwarf", "frost", lambda vm, lod: TR.render_broadleaf(vm, fbs, lod), 3800, fbs["seed"], 4.5, 0.2,
+              collide=TR.trunk_hull(fbs)))
     for k, (R_, h, spread, seed, colr, mounds, spikes) in {"a": (0.8, 0.34, 0.9, 1501, 4, 2, 36), "b": (0.95, 0.4, 1.0, 1503, 5, 3, 28)}.items():
         p = dict(seed=seed, R=R_, h=h, spread=spread, color=colr, mounds=mounds, spikes=spikes)
         add(_spec(f"{E}frost-heather-{k}", f"Frost Heather {k.upper()}", "dwarf", "frost", lambda vm, lod, p=p: SH.render_heather(vm, p, lod), 2200, seed, max(2.0, spread * 0.8), 0.12))
@@ -154,6 +166,11 @@ def registry():
         p = dict(seed=seed, stems=7, spread=spread, h=h, R=h * 0.55, stem_r=0.03, cells=["leaf oak", "leaf light"], tints=[W, W], nleaves=30, leaf_len=0.3, squash=0.8,
                  round=True, leaf_w=0.8, bark="bark dead")
         add(_spec(f"{E}alpine-willow-{k}", f"Alpine Willow Shrub {k.upper()}", "dwarf", "frost", lambda vm, lod, p=p: SH.render_bush(vm, p, lod), 2600, seed, max(2.0, spread * 0.8), 0.12))
+    for k, (h, spread, seed) in {"a": (0.7, 0.8, 1511), "b": (1.1, 1.1, 1513)}.items():
+        p = dict(seed=seed + 7, stems=7, spread=spread, h=h, R=h * 0.55, stem_r=0.03, cells=["leaf oak", "leaf light"], tints=[(0.9, 0.95, 1.1), (0.95, 0.98, 1.1)], nleaves=22,
+                 leaf_len=0.3, squash=0.8, round=True, leaf_w=0.8, bark="bark dead")
+        add(_spec(f"{E}alpine-willow-{k}-snow", f"Alpine Willow Shrub {k.upper()} (snow)", "dwarf", "frost",
+                  lambda vm, lod, p=p, k=k, spread=spread: (SH.render_bush(vm, p, lod), snow_base(vm, lod, 2421 + ord(k), spread * 0.9, 0.16))[0], 2800, seed + 7, max(2.0, spread * 0.8), 0.12))
     add(_spec(f"{E}edelweiss", "Edelweiss Patch", "dwarf", "frost",
               lambda vm, lod: bloom_patch(vm, lod, 1521, 8, 0.5, 0.16, 0.3, 9, 0.065, 0.02, 0.15, [0], 8, "diamond", 0.05, "leaf long", W, leaves=3), 2800, 1521, 1.2, 0.1, 1.6))
     add(_spec(f"{E}gentian", "Gentian Patch", "dwarf", "frost",
@@ -173,6 +190,7 @@ def registry():
     for k, p in {"a": dict(seed=331, h=7.5, tr0=0.5, tr1=0.13, nlimbs=7, fork=0.42, rise=52, limb_len=3.0, crown_R=2.2, nleaves=74, leaf_len=0.72, squash=0.7, lean=(0.9, 0.3, 0)),
                  "b": dict(seed=337, h=10.0, tr0=0.42, tr1=0.12, nlimbs=8, fork=0.46, rise=58, limb_len=2.6, crown_R=1.9, nleaves=66, leaf_len=0.68, squash=0.74, lean=(-0.9, 0.6, 0))}.items():
         q = TR.oak_params(cells=["leaf oak", "leaf light"], tints=[W, W], bark="bark oak", **p)
+        q["foot_n"] = 0 if k == "b" else 3
         add(_spec(f"{E}silverleaf-tree-{k}", f"Silverleaf Tree {k.upper()}", "elf", "lumen", lambda vm, lod, q=q: TR.render_broadleaf(vm, q, lod), 3800, q["seed"], 4.5, 0.2,
                   collide=TR.trunk_hull(q)))
     mw = dict(TR.WILLOW, seed=341, tints=[W])

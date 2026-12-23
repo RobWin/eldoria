@@ -412,6 +412,14 @@ function Port.clearWeapons(player)
 	end
 end
 
+-- One successful block: the record of the worn shield wears (nothing without a record).
+local function wearShield(player)
+	local piece = weaponRecords and Port.wornOffhand(player)
+	if piece then
+		weaponRecords.wearBlock(player, piece.itemId, piece.instanceId)
+	end
+end
+
 -- Every landed hit of the vendor Combat (its "combat:hit" hook).
 function Port.onCombatHit(fn)
 	if not combatStarted or type(fn) ~= "function" then
@@ -1362,6 +1370,13 @@ function Port.startMovement()
 				return 0
 			end
 			if movement.tryBlock(player, raw, attackerPosition) then
+				-- The blocked hit deals 0 whatever happens here: a raise would make IncomingDamage deal the raw damage.
+				if type(raw) == "number" and raw > 0 then
+					local okWear, wearErr = pcall(wearShield, player)
+					if not okWear then
+						warn("[Eldoria] shield wear failed: " .. tostring(wearErr))
+					end
+				end
 				return 0
 			end
 			return armorMitigation(player, raw)
@@ -1737,6 +1752,20 @@ function Port.wornCount(player)
 	return #list
 end
 
+-- The worn offhand piece { slot, instanceId, itemId } or nil. For the weapon records only: Port.projection and
+-- Port.stackIds never contain it.
+function Port.wornOffhand(player)
+	if equipment == nil then
+		return nil
+	end
+	for _, piece in ipairs(equipment.view(player)) do
+		if piece.slot == "offhand" then
+			return piece
+		end
+	end
+	return nil
+end
+
 function Port.layout(player, op)
 	if not ready(player) then
 		return false, "unavailable"
@@ -1837,13 +1866,17 @@ function Port.startEquipment(worldDeps)
 			if not ready(p) or owned == nil then
 				return false
 			end
-			for _, piece in ipairs(owned.view(p)) do
-				local def = ItemData.Items[piece.itemId]
-				if piece.slot == "offhand" and def ~= nil and def.canBlock == true then
-					return true
-				end
+			local piece = Port.wornOffhand(p)
+			local def = piece and ItemData.Items[piece.itemId]
+			if def == nil or def.canBlock ~= true then
+				return false
 			end
-			return false
+			if weaponRecords == nil then
+				return true
+			end
+			-- A broken shield does not block. A failing lookup counts as not broken.
+			local okBroken, broken = pcall(weaponRecords.isStackBroken, p, piece.itemId, piece.instanceId)
+			return not (okBroken and broken)
 		end
 	end)
 	if not ok then
@@ -1949,10 +1982,26 @@ function Port.detachWorn(player)
 	if equipment == nil or not ready(player) or not Port.isLoaded(player) then
 		return
 	end
-	local ok, pieces = pcall(equipment.reconcileReplace, player)
-	if not ok then
-		warn("[Eldoria] worn equipment not detached: " .. tostring(pieces))
-		return
+	local pieces = nil -- the detached pieces; nil until the owner answered
+	local function detach()
+		local ok, result = pcall(equipment.reconcileReplace, player)
+		if ok then
+			pieces = result
+		else
+			pieces = {}
+			warn("[Eldoria] worn equipment not detached: " .. tostring(result))
+		end
+	end
+	local okOffhand, offhand = pcall(Port.wornOffhand, player)
+	if weaponRecords ~= nil and okOffhand and offhand ~= nil then
+		-- The record of exactly this shield goes to the stash with it. A record error never stops the journey.
+		local ok, err = pcall(weaponRecords.stashRemoval, player, offhand.itemId, detach, offhand.instanceId)
+		if not ok then
+			warn("[Eldoria] record of the worn shield not moved: " .. tostring(err))
+		end
+	end
+	if pieces == nil then
+		detach()
 	end
 	for _, piece in ipairs(pieces) do
 		if type(piece.extras) == "table" and next(piece.extras) ~= nil then

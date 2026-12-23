@@ -6,12 +6,18 @@
   "tags": [
     "ruin"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "98049614549125",
+      "state": "current"
+    }
+  ],
   "placement": {
     "goesWith": [
       "env-greenvale-sunken-abbey"
     ],
     "ground": "flat"
   },
-  "notes": "Place at nave x = bay start (first bay 16 studs), y = 0, z = 22.9 studs; only on bays whose arcades are intact on both sides. Front, side, rear and three-quarter renders reviewed 2026-12-23 by Claude (kit session). Not imported, uploaded, placed or walk-tested. Collision: boxes for tie beams and piers. Pivot: nave grid corner, front -Y."
+  "notes": "Place at nave x = bay start (first bay 16 studs), y = 0, z = 22.9 studs; only on bays whose arcades are intact on both sides. Front, side, rear and three-quarter renders reviewed 2026-12-23 by Claude (kit session). Not placed or walk-tested. Collision: boxes for tie beams and piers. Pivot: nave grid corner, front -Y. Uploaded 2026-12-23 (main 548e6f4); size read in Studio without placing: 16.00 x 22.67 x 35.21 studs; textured, parts unanchored, CollisionFidelity Default."
 }

@@ -606,6 +606,131 @@ def _scale(vm, spec):
             v.co *= k
 
 
+ANCHOR_TOL = 0.014          # metres, same contact tolerance as the support audit (tools/audit_support.py)
+ANCHOR_REPORT = []
+
+
+def anchor_islands(vm, name="", tol=ANCHOR_TOL):
+    """Support pass: every connected piece of the mesh must touch the ground or another supported piece.
+
+    Pieces (islands of welded vertices) that hang in the air (leaf cards, berries, petals, twigs set slightly off their
+    support) are moved the shortest way onto the nearest supported piece (down to 0.4 x the contact tolerance), nearest first,
+    so chains settle from the ground up. The largest shift is reported in ANCHOR_REPORT."""
+    from mathutils.bvhtree import BVHTree
+    bm = vm.bm
+    bm.verts.index_update()
+    bm.verts.ensure_lookup_table()
+    n = len(bm.verts)
+    if not n:
+        return 0
+    par = list(range(n))
+
+    def find(a):
+        while par[a] != a:
+            par[a] = par[par[a]]
+            a = par[a]
+        return a
+    key = {}
+    for v in bm.verts:
+        k = (round(v.co.x, 4), round(v.co.y, 4), round(v.co.z, 4))
+        j = key.setdefault(k, v.index)
+        if j != v.index:
+            par[find(v.index)] = find(j)
+    for f in bm.faces:
+        r = find(f.verts[0].index)
+        for v in f.verts[1:]:
+            par[find(v.index)] = r
+    isl = {}
+    for v in bm.verts:
+        isl.setdefault(find(v.index), []).append(v.index)
+    faces = {}
+    for f in bm.faces:
+        faces.setdefault(find(f.verts[0].index), []).append(f)
+    ground = {r for r, vs in isl.items() if min(bm.verts[i].co.z for i in vs) <= tol}
+    todo = {r for r in isl if r not in ground and r in faces}
+    support = set(ground)
+    moved, worst, shifts = 0, 0.0, []
+
+    def bvh_of(roots):
+        pts, polys, idx = [], [], {}
+        for r in roots:
+            for f in faces.get(r, ()):
+                poly = []
+                for v in f.verts:
+                    if v.index not in idx:
+                        idx[v.index] = len(pts)
+                        pts.append(v.co.copy())
+                    poly.append(idx[v.index])
+                polys.append(tuple(poly))
+        if not polys:
+            return None, {}
+        owner = {}
+        k = 0
+        for r in roots:
+            for f in faces.get(r, ()):
+                owner[k] = r
+                k += 1
+        return BVHTree.FromPolygons(pts, polys, all_triangles=False), owner
+
+    def samples(r):
+        out = []
+        seen = set()
+        for f in faces.get(r, ()):
+            for e in f.edges:
+                if e.index in seen:
+                    continue
+                seen.add(e.index)
+                p, q = e.verts[0].co, e.verts[1].co
+                m = min(10, max(1, int((q - p).length / 0.03)))
+                for t in range(m + 1):
+                    out.append(p.lerp(q, t / m))
+        return out
+    bm.edges.index_update()
+    guard = 0
+    while todo and guard < 400:
+        guard += 1
+        tree, _own = bvh_of(support)
+        if tree is None:
+            break
+        ttree, town = bvh_of(todo)
+        touched = {town[b] for _a, b in tree.overlap(ttree)}
+        if touched:                       # triangles intersect: already in contact, settle without moving
+            for r in touched:
+                todo.discard(r)
+                support.add(r)
+            continue
+        best = {}
+        for r in todo:
+            bd, bv = None, None
+            for p in samples(r):
+                loc, _n, _fi, d = tree.find_nearest(p)
+                if loc is not None and (bd is None or d < bd):
+                    bd, bv = d, loc - p
+            if bd is not None:
+                best[r] = (bd, bv)
+        if not best:
+            break
+        dmin = min(d for d, _ in best.values())
+        lim = max(dmin * 2.0, 0.06)
+        done = [r for r, (d, _) in best.items() if d <= lim]
+        for r in done:
+            d, vec = best[r]
+            if d > tol * 0.8:
+                shift = vec * (1.0 - tol * 0.4 / d)
+                lo = min(bm.verts[i].co.z for i in isl[r])
+                if lo + shift.z < -0.01:            # never sink a piece below the ground line
+                    shift.z = -0.01 - lo
+                for i in isl[r]:
+                    bm.verts[i].co += shift
+                moved += 1
+                worst = max(worst, shift.length)
+                shifts.append(shift.length)
+            todo.discard(r)
+            support.add(r)
+    ANCHOR_REPORT.append((name, moved, round(worst, 3), len(isl), len(ground), guard, sum(1 for x in shifts if x > 0.1)))
+    return moved
+
+
 def build_asset(spec):
     """spec: dict(id, name, realm, max_tris, make(vm, lod) -> None, lods=(1,2), col(b)->None, extra...)."""
     T.use(spec.get("sheet", "base"))
@@ -614,6 +739,7 @@ def build_asset(spec):
     vm = VM(spec.get("seed", 1))
     spec["make"](vm, 0)
     _scale(vm, spec)
+    anchor_islands(vm, spec["id"])
     obj = emit(b.a, vm, "MOD mesh")
     b.module("mesh", [obj], (0, 0, 0), (1, 1, 1), "scatter-piece", "single mesh, ground pivot")
     for n in spec.get("lods", (1, 2)):
@@ -621,6 +747,7 @@ def build_asset(spec):
         vl = VM(spec.get("seed", 1))
         spec["make"](vl, n)
         _scale(vl, spec)
+        anchor_islands(vl, f"{spec['id']} LOD{n}")
         o = emit(la, vl, f"LOD{n}")
         o.hide_render = True
         o["eldoria_lod"] = n
