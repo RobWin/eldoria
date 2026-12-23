@@ -1,0 +1,8 @@
+{
+  "id": "characters-human-mage-v1",
+  "summary": "Human archmage clothing kit: robe, bell sleeves, hood, mantle, cape, belt with tome, amulet (boss candidate)",
+  "category": "character-kit",
+  "realms": ["human"],
+  "tags": ["mage", "boss", "robe"],
+  "ids": []
+}
