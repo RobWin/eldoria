@@ -25,7 +25,7 @@ In effect for player melee swings since slice 1b (part). `src/shared/Eldoria/Wea
 | Spear | 11 | 0.85 | 1.275 | -11.8 to -9.2 % |
 
 - The spread inside a class comes from rounding the damage to an integer; a test keeps all 52 rows within 15 %.
-- Reach is clamped to 3..12 studs and the cooldown to 0.35..1.2 s; missing or non-finite values become 9 and 0.6. No current row is clamped. Hand-made tools (IronSword, OldSword, WoodenSword, StoneAxe, pickaxe, staff) carry neither field and keep 9 studs and 0.6 s.
+- Reach is clamped to 3..12 studs and the cooldown to 0.35..1.2 s; missing or non-finite values become 9 and 0.6. No current row is clamped. Hand-made tools (IronSword, OldSword, WoodenSword, StoneAxe, pickaxe, ElderStaff) carry neither field and keep 9 studs and 0.6 s.
 - **Server:** `SurvivorCoreAdapter.weaponFields` registers the item fields; `Combat.onMeleeSwing` checks the reach and sets `now + cooldown` of the weapon that swung as the earliest next swing. Changing the weapon neither shortens nor lengthens that wait, a swing without a hit counts too, and a respawn keeps it. The remote `CombatSwing` carries no value.
 - **Bows keep their own timer** (`lastShot`): a swing does not delay the next shot, nor a shot the next swing, as before. This deviates from design 7.4 row 3 (shared table) on purpose: a bow swing must not start the melee cooldown (`CombatBowGateCases`).
 - **Client:** `EldoriaCombat` passes the same `weaponCooldown` to the send gate (docs/MELEE-ANIMATION.md, Cooldown rules). The client does not use the reach at all.
@@ -248,7 +248,7 @@ Humanoid enemies built by `CreatureFactory` hold the visual of a weapon item ins
 | `eldoria-weapon-arming-sword-v3` (`feat/weapon-export`) | H02 | SwordHumanArming | not uploaded |
 | `eldoria-weapon-bastard-sword-v3` (`feat/weapon-export`) | H03 | SwordHumanBastard | not uploaded |
 | `eldoria-weapon-longsword-v3` (`feat/weapon-export`) | H01 | IronSword | uploaded: code mesh `rbxassetid://140629651417842` (`CodeWeaponMeshes.luau`, no WeaponDefs row) |
-| `eldoria-weapon-staff-elder-v1` (`claude/model-staff-ad0a66`) | none in the spec | ElderStaff | not uploaded; TODO, see below |
+| `eldoria-weapon-staff-elder-v1` (`claude/model-staff-ad0a66`) | none in the spec | ElderStaff | not uploaded; code-mesh path unbuilt, see below |
 | `eldoria-weapon-orc-slab-sword-v3` (`feat/weapon-export`) | O01 | SwordOrcSlab (two-handed) | not uploaded |
 | `eldoria-weapon-goblin-scrap-sword-v3` (`feat/weapon-export`) | G01 | SwordGoblinScrap | not uploaded |
 | `eldoria-weapon-goblin-rusty-shortsword-v3` (`feat/weapon-export`) | G02 | SwordGoblinRusty | not uploaded |
@@ -259,7 +259,7 @@ Humanoid enemies built by `CreatureFactory` hold the visual of a weapon item ins
 | no arsenal model | - | WoodenSword | prototype only |
 | no arsenal model | - | StoneAxe | prototype only |
 
-TODO ElderStaff: the item deliberately has no `weaponType`. There is no staff pose, grip or melee animation data, so `weaponType = "staff"` must not be set before that data exists. Until then the model has no code-mesh path (an entry needs a `weaponType`).
+ElderStaff has `weaponType = "staff"` (presentation only: generic cast pose, grip and 0.15 s send delay, tuned offline, not Studio-verified; see CASTING-ANIMATION.md). TODO: the model still has no code-mesh path (an entry needs a mesh id and stays unbuilt).
 
 ## Coverage and gaps (checked 2026-12-22)
 
