@@ -41,6 +41,7 @@ local expected = {
 	"src/shared/Eldoria/WeaponGrips.luau",
 	"src/shared/Eldoria/TrailMarkers.luau",
 	"src/shared/Eldoria/MeleePoseDriver.luau",
+	"src/shared/Eldoria/MeleePathReport.luau",
 	"src/shared/Eldoria/PoseSample.luau",
 	"src/client/MeleeAnimator.luau",
 	"src/client/CharacterJointWriter.luau",
