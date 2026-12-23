@@ -100,6 +100,7 @@ swings never change it; no new remote), and each client re-simulates the swing l
   are skipped by root velocity (above 2 studs/s), not `MoveDirection`.
 - Evidence: `tests/shared/SwingObserverCases.luau` (Lune, fakes). NOT verified in Studio: replication latency of the
   attribute, the joint writer on remote characters, Animator throttling of remote characters, the look.
+- Staff: ElderStaff (`weaponType "staff"`, which has a config in `MeleeAnimations.weapons`) goes through the "weapon type as in EldoriaCombat" loop in `SwingObserverCases` (compared with `MeleeAnimations.typeFor`; no ElderStaff-specific assertion), so observers replicate the staff cast; not Studio-verified.
 
 Hitstop (`EldoriaHitFeedback`) pauses `Action` tracks only,
 so it is a no-op for procedural swings (left as is).
@@ -961,7 +962,7 @@ combo step, never per frame; the weapon type is not part of the change key):
 How to read it: no such line after a swing click most likely means the place runs stale scripts (code reaches a published
 place only through Rojo/Studio sync and publish); it also stays silent when the combat remotes are missing, for blocking or
 locked clicks, ranged weapons and tools without `_ItemId`. `procedural` means the writer layer started, not that joints were
-written (a throttled or missing Animator writes nothing). The checksum covers sword, axe, hammer, dagger and spear, not the
+written (a throttled or missing Animator writes nothing). The checksum covers sword, axe, hammer, dagger, spear and staff, not the
 `*2h` sets. A destroyed writer reports `joint-missing:unknown`. `default-slash (...)` means the procedural swing soft-failed to
 Roblox's default slash and names why. Code: `shared/Eldoria/MeleePathReport.luau` (pure), reports from
 `MeleeAnimator` (injectable `report` option) and the fallbacks in `EldoriaCombat.client.luau`.
