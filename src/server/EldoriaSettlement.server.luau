@@ -89,20 +89,6 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 	exportWeapons = Port.exportWeapons,
 	importWeapons = Port.importWeapons,
 	clearWeapons = Port.clearWeapons,
-	destroyTools = function(player, itemId)
-		if Port.ownedCount(player, itemId) > 0 then
-			return -- the session sees the grid only; this unit is worn
-		end
-		local function sweep(container)
-			for _, child in ipairs(if container then container:GetChildren() else {}) do
-				if child:IsA("Tool") and child:GetAttribute("ItemId") == itemId then
-					child:Destroy()
-				end
-			end
-		end
-		sweep(player.Character)
-		sweep(player:FindFirstChildOfClass("Backpack"))
-	end,
 	isLoaded = Port.isLoaded,
 	alive = function(player)
 		local character = player.Character

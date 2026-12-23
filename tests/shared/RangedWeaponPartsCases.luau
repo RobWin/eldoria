@@ -266,7 +266,7 @@ local cases: { Case } = {
 		name = "rangedparts server: ranged branch needs no template, comes after the code mesh, melee branches kept",
 		run = function(s)
 			local server = s.read(SERVER)
-			local tool = string.match(server, "local function makeToolInstance%(player, itemId%).-\nend\n")
+			local tool = string.match(server, "local function makeToolInstance%(player, piece%).-\nend\n")
 			assert(tool, "makeToolInstance")
 			local function at(needle: string): number
 				local position = string.find(tool, needle, 1, true)

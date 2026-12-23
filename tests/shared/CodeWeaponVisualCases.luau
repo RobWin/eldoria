@@ -306,19 +306,19 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "makeToolInstance: precedence, ledger first, no yielding call, exclusive grip (source pins)",
+		name = "makeToolInstance: precedence, no yielding call, exclusive grip (source pins)",
 		run = function(s)
 			local server = s.read(SERVER)
-			local tool = slice(server, "local function makeToolInstance(player, itemId)", "\nend\n")
-			local ledger = string.find(tool, "SurvivorCorePort.ownedCount(player, itemId) >= 1", 1, true)
-			local dup = string.find(tool, "local existing = player.Character", 1, true)
+			local tool = slice(server, "local function makeToolInstance(player, piece)", "\nend\n")
 			local template = string.find(tool, "VisualAssets.GetWeapon(itemId)", 1, true)
 			local codeAt = string.find(tool, "CodeWeapons.get(itemId)", 1, true)
-			check(ledger and dup and template and codeAt, "all gates present")
-			check(
-				ledger < dup and dup < template and template < codeAt,
-				"ledger, duplicate, template, then code mesh"
-			)
+			check(template and codeAt and template < codeAt, "template, then code mesh")
+			for _, needle in ipairs({
+				"tool:SetAttribute(HandTools.SLOT_ATTRIBUTE, piece.slot)",
+				"tool:SetAttribute(HandTools.INSTANCE_ATTRIBUTE, piece.instanceId)",
+			}) do
+				check(string.find(tool, needle, 1, true), needle)
+			end
 			check(
 				string.find(
 					tool,

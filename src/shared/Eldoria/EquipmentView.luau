@@ -31,19 +31,22 @@ local PENDING_TTL = 5 -- seconds an equip/unequip waits for its answer before it
 
 -- Character window: two columns (col 1 left, col 2 right) around the figure, WoW style. The pair is
 -- { col, order }: order only ranks a slot inside its column; slotLayout turns the ranks into dense rows, so
--- a core without ring2 leaves no gap. Default core (8 slots): left head, neck, chest, hands; right legs,
--- feet, ring1, offhand (4 + 4). With ring2 (9 slots) the right column has 5. UiLayout.characterWindowLayout
+-- a core without ring2 leaves no gap. Default core (11 slots): left head, neck, chest, hands, weapon1, weapon2; right
+-- legs, feet, ring1, offhand, tool (6 + 5). With ring2 both columns have 6. UiLayout.characterWindowLayout
 -- turns these cells into pixels; it knows no slot name. col/row are 1-based.
 local KNOWN_CELLS: { [string]: { number } } = {
 	head = { 1, 1 },
 	neck = { 1, 2 },
 	chest = { 1, 3 },
 	hands = { 1, 4 },
+	weapon1 = { 1, 5 },
+	weapon2 = { 1, 6 },
 	legs = { 2, 1 },
 	feet = { 2, 2 },
 	ring1 = { 2, 3 },
 	ring2 = { 2, 4 },
 	offhand = { 2, 5 },
+	tool = { 2, 6 },
 }
 local LABELS: { [string]: string } = {
 	head = "Head",
@@ -55,11 +58,14 @@ local LABELS: { [string]: string } = {
 	ring2 = "Ring 2",
 	legs = "Legs",
 	feet = "Feet",
+	weapon1 = "Weapon 1",
+	weapon2 = "Weapon 2",
+	tool = "Tool",
 }
 local COLS = 2
 local FALLBACK_ORDER = 100 -- unknown slots rank after every known one, in core order
 EquipmentView.COLS = COLS
-EquipmentView.ROWS = 5 -- tallest column of the known slots (default core 4, with ring2 5)
+EquipmentView.ROWS = 6 -- tallest column of the known slots
 EquipmentView.PENDING_TTL = PENDING_TTL
 
 local function finite(v: any): boolean
@@ -80,8 +86,7 @@ end
 
 -- Cells for the core's slots: two columns, rows dense from 1 (ring2 exists only with ringSlots = 2 in the
 -- core). An unknown slot goes to the columns alternately (left first), after the known ones, in core order.
--- Sorted by row, then col. Duplicate, empty or non-string slots are dropped. The core's HAND_SLOTS (weapons and
--- tool) are left out: the character window does not draw them yet.
+-- Sorted by row, then col. Duplicate, empty or non-string slots are dropped.
 function EquipmentView.slotLayout(core: any): { Cell }
 	local order: { any } = {}
 	if type(core) == "table" and type(core.SLOT_ORDER) == "table" then
@@ -92,11 +97,6 @@ function EquipmentView.slotLayout(core: any): { Cell }
 		columns[c] = {}
 	end
 	local seen: { [string]: boolean } = {}
-	if type(core) == "table" and type(core.HAND_SLOTS) == "table" then
-		for _, slot in core.HAND_SLOTS do
-			seen[slot] = true
-		end
-	end
 	local unknown = 0
 	for _, slot in order do
 		if idOk(slot) and not seen[slot] then
@@ -223,25 +223,22 @@ function EquipmentView.slotsView(equipment: any, core: any, defs: any, heldItemI
 	return out
 end
 
--- An inventory stack that may be equipped: an Armor def with an equipSlot, quantity 1, not secured.
+-- An inventory stack that may be equipped: armor, a weapon or a tool with an equipSlot, quantity 1, not secured.
 function EquipmentView.isEquippable(stack: any, defs: any): boolean
 	if type(stack) ~= "table" or stack.secured == true or stack.quantity ~= 1 then
 		return false
 	end
 	local def = defOf(defs, stack.itemId)
-	return def ~= nil and def.Type == "Armor" and type(def.equipSlot) == "string" and def.equipSlot ~= ""
+	return def ~= nil
+		and (def.Type == "Armor" or def.Type == "Tool")
+		and type(def.equipSlot) == "string"
+		and def.equipSlot ~= ""
 end
 
--- An item the grid offers to use: Consumables only (Tools are equipped through the hotbar, not used here).
+-- An item the grid offers to use: Consumables only (everything else is equipped).
 function EquipmentView.isUsable(itemId: any, defs: any): boolean
 	local def = defOf(defs, itemId)
 	return def ~= nil and def.Type == "Consumable"
-end
-
--- An item the grid offers to take in hand (the server wields it through the hotbar).
-function EquipmentView.isHoldable(itemId: any, defs: any): boolean
-	local def = defOf(defs, itemId)
-	return def ~= nil and def.Type == "Tool"
 end
 
 -- Commands (shape of InventoryProtocol equip / unequip). nil when anything is unusable.

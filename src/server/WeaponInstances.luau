@@ -909,6 +909,17 @@ function WeaponInstances.new(deps: any): (any, { string })
 			return api.best(store.recordsFor(player, itemId))
 		end
 
+		local function entryOf(record: Record): any
+			local resolved = api.resolve(record, getDef(record.itemId))
+			return {
+				rarity = record.rarity,
+				durability = record.condition.durability,
+				maxDurability = record.condition.maxDurability,
+				broken = isBroken(record),
+				damage = if resolved then resolved.damage else 0,
+			}
+		end
+
 		--[[
 			Rarity, condition and effective damage (api.resolve) of the HELD records per itemId, best-first (the bestFor order, equals by lower serial).
 			Copied plain values: no uid, serial or roll. A list may be shorter than the number of owned units
@@ -921,14 +932,7 @@ function WeaponInstances.new(deps: any): (any, { string })
 				if #pool.held > 0 then
 					local list = {}
 					for _, record in ipairs(bestFirst(pool.held)) do
-						local resolved = api.resolve(record, getDef(record.itemId))
-						table.insert(list, {
-							rarity = record.rarity,
-							durability = record.condition.durability,
-							maxDurability = record.condition.maxDurability,
-							broken = isBroken(record),
-							damage = if resolved then resolved.damage else 0,
-						})
+						table.insert(list, entryOf(record))
 					end
 					out[itemId] = list
 				end
@@ -936,8 +940,8 @@ function WeaponInstances.new(deps: any): (any, { string })
 			return out
 		end
 
-		-- Rarity and condition per inventory stack id, as copied plain values without the uid. A stack that has no
-		-- record is missing.
+		-- Rarity, condition and effective damage per stack id (grid and worn), as copied plain values without the uid. A
+		-- stack that has no record is missing.
 		function store.stacksFor(player: any): { [string]: any }
 			local pools = players[player]
 			local out: { [string]: any } = {}
@@ -949,33 +953,29 @@ function WeaponInstances.new(deps: any): (any, { string })
 				for stackId, uid in pairs(pool.bound) do
 					local record = byUid[uid]
 					if record then
-						out[stackId] = {
-							rarity = record.rarity,
-							durability = record.condition.durability,
-							maxDurability = record.condition.maxDurability,
-							broken = isBroken(record),
-						}
+						out[stackId] = entryOf(record)
 					end
 				end
 			end
 			return out
 		end
 
-		-- The record in use when itemId is in the hand: that of the worn piece (the first in slot order), else the best one
-		-- of the backpack. Nil for a worn piece without a record: it never borrows one from the backpack.
-		function store.activeFor(player: any, itemId: string): Record?
+		-- The record in use when itemId is in the hand: that of the worn piece stackId, which tells two worn weapons of one
+		-- item apart. Without a stackId (displays) that of the first worn one, else the best one of the backpack. Nil for a
+		-- piece without a record or one that is not worn: it never borrows another record.
+		function store.activeFor(player: any, itemId: string, stackId: string?): Record?
 			local ok, pieces = pcall(wornPieces, player)
 			for _, piece in ipairs(if ok then pieces else {}) do
-				if piece.itemId == itemId then
+				if piece.itemId == itemId and (stackId == nil or piece.instanceId == stackId) then
 					return boundRecord(player, itemId, piece.instanceId)
 				end
 			end
-			return store.bestFor(player, itemId)
+			return if stackId == nil then store.bestFor(player, itemId) else nil
 		end
 
 		-- The record a melee swing uses; remembered, so that the wear of its hit lands on the same weapon.
-		function store.swing(player: any, itemId: string): Record?
-			local record = store.activeFor(player, itemId)
+		function store.swing(player: any, itemId: string, stackId: string?): Record?
+			local record = store.activeFor(player, itemId, stackId)
 			swung[player] = if record then { itemId = itemId, record = record } else nil
 			return record
 		end

@@ -230,7 +230,7 @@ local cases: { Case } = {
 			at(build, "WeaponGrips.getForItem(codeEntry.weaponType, itemId)")
 			at(build, "prototypeGrip(row.weaponType, itemId)")
 			at(build, "buildPrototypeSword(holder, data)")
-			local tool = slice(server, "local function makeToolInstance(player, itemId)", "\nend\n")
+			local tool = slice(server, "local function makeToolInstance(player, piece)", "\nend\n")
 			at(tool, "buildPrototypeSword(tool, data)")
 
 			local both = build .. slice(server, "local function attachEnemyWeapon(", "\nend\n")

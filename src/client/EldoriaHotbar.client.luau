@@ -1,10 +1,10 @@
 --[[
 	Eldoria – Quick-select hotbar (client presentation)
-	INTERIM slice toward issue #33. Keys 1-N select a slot, R / F cycle backwards / forwards
+	Slice of issue #33. Keys 1-N select a slot, R / F cycle backwards / forwards
 	(B is the inventory, E a world prompt, the mouse wheel zooms the camera), tap a slot on touch.
+	Slots 1-3 show the worn weapons and the worn tool, 4 and 5 are empty placeholders the server never selects.
 	The server owns the state; this script only sends intents and renders what the server syncs.
-	The default CoreGui Backpack is disabled because this hotbar replaces it and the server
-	auto-assigns every owned Tool; it is re-enabled if the server reports more tools than slots.
+	The default CoreGui Backpack is disabled because this hotbar replaces it.
 
 	Restyle (UI slice U2): slots are UiKit slots (code-drawn icon, rarity border, key label, selected
 	highlight) with a transparent TextButton on top for clicks and a hover tooltip. The payload has
@@ -16,7 +16,7 @@
 	the tail never hide it again, and the 1-9 keys are not bound here, so the Backpack keeps its own
 	keys and they are not doubled. R/F cycling still works.
 
-	Weapon condition: a slot shows rarity and wear of the best owned record of its item, the one combat uses
+	Weapon condition: a slot shows rarity and wear of exactly the worn piece in it, the record combat uses
 	(WeaponConditionView.heldView). It is optional and loaded last in its own thread. A rolled weapon without a known
 	record (also before or without that load) shows the neutral "?" look; other items keep the rarity of their definition.
 ]]
@@ -96,7 +96,7 @@ local conditionView = nil
 
 local slots = {} -- UiKit slot objects, [index] = slot
 local shownItem = {} -- [index] = slotKey currently drawn in that slot (nil = empty)
-local current = { size = 0, slots = {}, selected = 0, overflow = false }
+local current = { size = 0, slots = {}, ids = {}, selected = 0 }
 local hovered = 0 -- slot index under the mouse, 0 = none
 
 local function viewportSize()
@@ -126,18 +126,18 @@ local function itemAt(index)
 	return nil
 end
 
--- Rarity and wear of the best owned record, or nil when unknown. Never throws: input and state do not depend on it.
-local function heldOf(itemId)
-	if not (itemId and conditionClient and conditionView) then
+-- Rarity and wear of the worn piece in a slot, or nil when unknown. Never throws: input and state do not depend on it.
+local function heldOf(index)
+	if not (itemAt(index) and conditionClient and conditionView) then
 		return nil
 	end
 	local ok, held = pcall(function()
-		return conditionView.heldView(conditionClient.get(itemId))
+		return conditionView.heldView((conditionClient.getStack(current.ids[index])))
 	end)
 	return if ok then held else nil
 end
 
--- Rarity argument of slot.setItem and tooltip.setItem: the one of the best record; without it false (name none) for a
+-- Rarity argument of slot.setItem and tooltip.setItem: the one of its record; without it false (name none) for a
 -- rolled weapon, whose definition's rarity would be a guess, and nil (the definition) for every other item.
 local function shownRarity(itemId, held)
 	if held and held.rarity then
@@ -165,7 +165,7 @@ local function updateTooltip()
 	end
 	local itemId = hovered > 0 and itemAt(hovered) or nil
 	if itemId then
-		local held = heldOf(itemId)
+		local held = heldOf(hovered)
 		tooltip.setItem(itemId, held and held.lines, shownRarity(itemId, held))
 		tooltip.show()
 	else
@@ -179,7 +179,7 @@ local function render()
 	end
 	for i, slot in ipairs(slots) do
 		local itemId = itemAt(i)
-		local held = heldOf(itemId)
+		local held = heldOf(i)
 		local key = slotKey(itemId, held)
 		if shownItem[i] ~= key then
 			shownItem[i] = key
@@ -264,7 +264,12 @@ local function rebuild()
 end
 
 stateRemote.OnClientEvent:Connect(function(newState)
-	if type(newState) ~= "table" or type(newState.slots) ~= "table" or type(newState.size) ~= "number" then
+	if
+		type(newState) ~= "table"
+		or type(newState.slots) ~= "table"
+		or type(newState.ids) ~= "table"
+		or type(newState.size) ~= "number"
+	then
 		return
 	end
 	local resized = newState.size ~= current.size
@@ -274,10 +279,6 @@ stateRemote.OnClientEvent:Connect(function(newState)
 		if not ok then
 			warn("[EldoriaHotbar] rebuild failed: " .. tostring(err))
 		end
-	end
-	-- Hide the default Backpack only while every tool fits on the hotbar (never in fallback mode).
-	if not kitFailed then
-		pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.Backpack, newState.overflow == true)
 	end
 	render()
 end)
@@ -315,7 +316,7 @@ Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
 	layoutBar()
 end)
 
--- The default Backpack stays hidden until the server confirms there is no overflow.
+-- The hotbar replaces the default Backpack; only a failed UiKit brings it back.
 if not kitFailed then
 	pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.Backpack, false)
 end

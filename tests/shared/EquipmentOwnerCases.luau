@@ -954,10 +954,10 @@ local cases: { Case } = {
 				expect(i ~= nil, "missing: " .. needle)
 				return i :: number
 			end
-			local check = at(hotbar, "Port.weaponAllowed(player, itemId)")
+			local check = at(hotbar, "Port.weaponAllowed(player, piece.itemId)")
 			expect(check < at(hotbar, "equipTool:Fire("), "check before equipTool:Fire")
 			expect(check < at(hotbar, "humanoid:EquipTool("), "check before humanoid:EquipTool")
-			expect(string.find(hotbar, "return false", check, true) ~= nil, "refusal returns false")
+			expect(string.find(hotbar, "return\n", check, true) ~= nil, "refusal returns")
 			expect(string.find(hotbar, "Two-handed weapon", 1, true), "refusal notifies")
 			local guard = at(server, "character.ChildAdded:Connect(")
 			local deferAt = at(server, "task.defer(function()")

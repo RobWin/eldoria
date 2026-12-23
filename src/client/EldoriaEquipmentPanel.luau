@@ -19,7 +19,7 @@
 	equippable item selected in the grid to equip it there, or click a worn slot to take it off.
 	Footer: attack, defense, health, stamina and speed. An armor piece or weapon selected in the grid shows
 	what it would change (green / red). Weapon damage arrives with WeaponConditionClient, and so do the rarity and wear
-	of the worn shield (by its instance id); without its record the cell shows the neutral "?".
+	of the worn weapons and shield (by instance id); without its record the cell shows the neutral "?".
 
 	Held weapon: the same rule as the server (the Tool in the character and its ItemId attribute) drives the
 	two-handed hint that dims the offhand cell. The hooks are dropped when the character is removed.
@@ -104,7 +104,7 @@ function Panel.init(opts)
 	local connections = {} -- init-time connections (CharacterAdded, CharacterRemoving)
 	local charConnections = {} -- per character (ChildAdded, ChildRemoved)
 	local ownModel = nil -- the grid's view model (a live table; read at click time)
-	local heldItemId = nil
+	local heldItemId, heldInstanceId = nil, nil
 	local shown = false
 	local rootFrame, cellLayer, statsLabel, figureHostFrame
 	local currentCharacter = nil
@@ -150,23 +150,27 @@ function Panel.init(opts)
 			defs = ItemData.Items,
 			equipment = equipmentList(),
 			heldItemId = heldItemId,
-			conditions = conditionClient and conditionClient.get,
+			heldInstanceId = heldInstanceId,
+			condition = conditionClient and function(instanceId)
+				return (conditionClient.getStack(instanceId))
+			end,
 			damageMult = currentCharacter and currentCharacter:GetAttribute("DamageMult"),
 			maxHealth = humanoid and humanoid.MaxHealth,
 			walkSpeedMult = if race then race.WalkSpeedMult else 1,
 		}
 	end
 
-	local function selectedItemId()
+	-- Item id and stack id of the stack selected in the grid.
+	local function selectedStack()
 		if not ownModel or not ownModel.selectedId or type(ownModel.stacks) ~= "table" then
-			return nil
+			return nil, nil
 		end
 		for _, stack in ipairs(ownModel.stacks) do
 			if stack.instanceId == ownModel.selectedId then
-				return stack.itemId
+				return stack.itemId, stack.instanceId
 			end
 		end
-		return nil
+		return nil, nil
 	end
 
 	local function number(value)
@@ -192,7 +196,7 @@ function Panel.init(opts)
 	local function statsText()
 		local ctx = statsContext()
 		local stats = CharacterStats.compute(ctx)
-		local delta = CharacterStats.compare(ctx, selectedItemId()) or {}
+		local delta = CharacterStats.compare(ctx, selectedStack()) or {}
 		return table.concat({
 			"Attack " .. number(stats.attack) .. change(delta.attack),
 			string.format(
@@ -206,7 +210,7 @@ function Panel.init(opts)
 		}, "\n")
 	end
 
-	-- ----- drawing (event-driven: snapshot, held item change; at most nine cells) -----
+	-- ----- drawing (event-driven: snapshot, held item change; at most twelve cells) -----
 
 	local function redraw()
 		if not rootFrame then
@@ -362,14 +366,11 @@ function Panel.init(opts)
 
 	local function heldOf(character)
 		local tool = character and character:FindFirstChildOfClass("Tool")
-		if not tool then
-			return nil
-		end
-		local id = tool:GetAttribute("ItemId")
+		local id = tool and tool:GetAttribute("ItemId")
 		if type(id) == "string" then
-			return id
+			return id, tool:GetAttribute("InstanceId")
 		end
-		return nil
+		return nil, nil
 	end
 
 	local function unhookCharacter()
@@ -385,7 +386,7 @@ function Panel.init(opts)
 		currentCharacter = character
 		local watched = nil -- the Humanoid whose MaxHealth is connected
 		local function recompute()
-			heldItemId = heldOf(character)
+			heldItemId, heldInstanceId = heldOf(character)
 			local humanoid = character:FindFirstChildOfClass("Humanoid")
 			if humanoid and humanoid ~= watched then
 				watched = humanoid
@@ -408,7 +409,7 @@ function Panel.init(opts)
 			connections,
 			player.CharacterRemoving:Connect(function()
 				unhookCharacter()
-				heldItemId = nil
+				heldItemId, heldInstanceId = nil, nil
 				redraw()
 			end)
 		)

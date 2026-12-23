@@ -31,7 +31,8 @@ local player = Players.LocalPlayer
 local STEP_TIMEOUT = 60 -- backstop; every wait below has its own shorter limit
 local RACE = "Human"
 local HELM, CHEST = "LeatherCap", "LeatherJerkin"
-local WEAPON = "OldSword" -- starter kit
+local WEAPON = "OldSword" -- starter kit, worn in weapon1
+local GRID_WEAPON = "IronSword"
 local HEAL_ITEM = "HealingSalve"
 local HEALTH_AFTER_HIT = 40
 local INTERRUPT_DAMAGE = 10
@@ -286,6 +287,11 @@ task.spawn(function()
 	end
 end)
 
+-- VirtualInput refuses the number keys (bound to a CoreGui action), so click the slot.
+local function clickHotbar(slot)
+	click(descendant("EldoriaHotbar", "Slot" .. slot, "Hit"), "hotbar slot " .. slot)
+end
+
 -- ----- run: keep Config.EXPECTED_CHECKS equal to the number of steps -----
 
 local camera = Workspace.CurrentCamera
@@ -331,16 +337,18 @@ step("click on the race card chooses the race", function()
 	end)
 end)
 
-step("starter kit is in the inventory", function()
+step("starter sword and axe are worn, the pickaxe is in the inventory", function()
 	waitForServer(15, "starter tools", function(state)
-		return countOf(state, WEAPON) == 1
-			and countOf(state, "StoneAxe") == 1
+		return wornIn(state, "weapon1") == WEAPON
+			and wornIn(state, "tool") == "StoneAxe"
+			and countOf(state, WEAPON) == 0
+			and countOf(state, "StoneAxe") == 0
 			and countOf(state, "StonePickaxe") == 1
 	end)
 end)
 
 step("test items are granted", function()
-	for _, itemId in { HELM, CHEST, HEAL_ITEM } do
+	for _, itemId in { HELM, CHEST, HEAL_ITEM, GRID_WEAPON } do
 		local before = countOf(server("state"), itemId)
 		server("grant", itemId, 1)
 		local after = countOf(server("state"), itemId)
@@ -387,9 +395,17 @@ step("stats text shows the worn armor", function()
 	waitForStat("Defense", ItemData.Get(HELM).armor + ItemData.Get(CHEST).armor)
 end)
 
-step("double-click takes the weapon in hand", function()
+step("double-click wears a weapon from the inventory, not in the hand", function()
+	doubleClickStack(GRID_WEAPON)
+	local state = waitForServer(5, GRID_WEAPON .. " worn on the server", function(state)
+		return wornIn(state, "weapon2") == GRID_WEAPON and countOf(state, GRID_WEAPON) == 0
+	end)
+	expect(state.held == nil, "a weapon is in hand")
+end)
+
+step("click on hotbar slot 1 draws the worn weapon", function()
 	expect(server("state").held == nil, "a weapon is already in hand")
-	doubleClickStack(WEAPON)
+	clickHotbar(1)
 	waitForServer(5, WEAPON .. " in hand on the server", function(state)
 		return state.held == WEAPON
 	end)
@@ -414,8 +430,7 @@ step("click on the hotbar slot puts the weapon away", function()
 	local slot = waitFor(3, "selected hotbar slot", function()
 		return selectedSlot > 0 and selectedSlot
 	end)
-	-- VirtualInput refuses the number keys (bound to a CoreGui action), so click the slot.
-	click(descendant("EldoriaHotbar", "Slot" .. slot, "Hit"), "hotbar slot " .. slot)
+	clickHotbar(slot)
 	waitForServer(5, "empty hand on the server", function(state)
 		return state.held == nil
 	end)

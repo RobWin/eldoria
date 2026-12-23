@@ -199,6 +199,7 @@ local function entry(rarity: any, durability: any, maxDurability: any): any
 		durability = durability,
 		maxDurability = maxDurability,
 		broken = durability == 0,
+		damage = 7,
 	}
 end
 
@@ -511,7 +512,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapon binding: only the own stacks, gone after leaving; no uid, serial, roll or damage",
+		name = "weapon binding: only the own stacks, gone after leaving; no uid, serial or roll",
 		run = function(s)
 			local a, b = { id = 1 }, { id = 2 }
 			local ids: any = { [a] = { [DAGGER] = { "g1" } }, [b] = { [SWORD] = { "g2" } } }
@@ -533,7 +534,8 @@ local cases: { Case } = {
 			check(own.g1 and not own.g2, "a")
 			check(store.stacksFor(b).g2 and not store.stacksFor(b).g1, "b")
 			eq(next(store.stacksFor({})), nil, "an unknown player")
-			local allowed = { rarity = true, durability = true, maxDurability = true, broken = true }
+			local allowed =
+				{ rarity = true, durability = true, maxDurability = true, broken = true, damage = true }
 			local sent = s.protocol.encode(store.conditionsFor(a), 1, own)
 			for _, e in ipairs({ own.g1, sent.stacks.g1 }) do
 				for key in pairs(e) do
@@ -572,7 +574,7 @@ local cases: { Case } = {
 			bad("long id", { [string.rep("g", 65)] = good })
 			check(P.validate(message({ [string.rep("g", 64)] = good })), "64 characters fit")
 			bad("entry is no table", { g1 = 5 })
-			for _, key in ipairs({ "damage", "uid", "serial", "damageRoll", "itemId" }) do
+			for _, key in ipairs({ "uid", "serial", "damageRoll", "itemId" }) do
 				bad("field " .. key, changed(key, 1))
 			end
 			bad("array part", changed(1, 1))
@@ -582,6 +584,8 @@ local cases: { Case } = {
 			bad("NaN", changed("durability", 0 / 0))
 			bad("infinite", changed("maxDurability", math.huge))
 			bad("broken as number", changed("broken", 1))
+			bad("no damage", changed("damage", nil))
+			bad("half damage", changed("damage", 1.5))
 			local many: any = {}
 			for i = 1, 64 do
 				many["g" .. i] = good

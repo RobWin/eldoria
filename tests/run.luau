@@ -2601,10 +2601,10 @@ for _, case in ipairs(require("./shared/RepairCases")) do
 	})
 end
 
--- Hotbar Equip intent: the real server script against fake remotes, bridges, Port and Tools.
+-- Hotbar slot intents: the real server script and HandTools against fake remotes, bridges, Port and Tools.
 local hotbarEquipSubject = {
 	modules = {
-		ItemData = catalog,
+		HandTools = loadPure("src/server/HandTools.luau", "HandTools"),
 		QuickSelect = quickSelect,
 		CooldownGate = cooldownGate,
 	},

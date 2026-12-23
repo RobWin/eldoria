@@ -123,8 +123,7 @@ local cases: { Case } = {
 				check(d.toolType == nil, "no toolType " .. id)
 			end
 			local hotbar = s.read("src/server/EldoriaHotbar.server.luau")
-			check(string.find(hotbar, 'data.Type == "Tool" and count > 0', 1, true), "hotbar owned filter")
-			check(string.find(hotbar, 'data ~= nil and data.Type == "Tool"', 1, true), "hotbar owns filter")
+			check(string.find(hotbar, "QuickSelect.view(Port.wornPieces(player)", 1, true), "worn hand slots")
 			local server = s.read("src/server/EldoriaServer.server.luau")
 			check(string.find(server, 'not data or data.Type ~= "Tool"', 1, true), "makeToolInstance guard")
 			check(string.find(server, 'elseif data.Type == "Tool" then', 1, true), "UseItem Tool branch")

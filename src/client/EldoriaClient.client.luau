@@ -471,14 +471,6 @@ task.spawn(function()
 			onUse = function(itemId)
 				Remotes.UseItemRequest:FireServer(itemId)
 			end,
-			-- Intent only; the hotbar script (server) creates this remote and decides.
-			onEquipTool = function(itemId)
-				local hotbar = game:GetService("ReplicatedStorage").Eldoria:FindFirstChild("HotbarRemotes")
-				local remote = hotbar and hotbar:FindFirstChild("EquipItem")
-				if remote then
-					remote:FireServer(itemId)
-				end
-			end,
 		})
 	end)
 	if ok and result then

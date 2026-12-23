@@ -342,6 +342,8 @@ Adapter.DISABLED_INVENTORY_REMOTES = {
 
 -- Starter kit tools granted when a player commits to a race (EldoriaServer).
 Adapter.STARTER_TOOLS = { "OldSword", "StoneAxe", "StonePickaxe" }
+-- Hand slots the kit is put on in; the pickaxe stays in the grid (one tool slot).
+Adapter.STARTER_SLOTS = { weapon1 = "OldSword", tool = "StoneAxe" }
 
 -- Starter-kit top-up: for each tool, the amount missing to reach quantity 1 in `held`
 -- (an itemId -> count projection). Invalid or missing counts count as 0. Tools already held

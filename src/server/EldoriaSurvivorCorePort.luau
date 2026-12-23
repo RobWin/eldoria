@@ -293,12 +293,12 @@ function Port.startCombat()
 
 		mobs.start()
 		-- SC-03 (docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md): the bow remotes exist only in
-		-- Studio (docs/RANGED-ANIMATION.md section 9). `owns` asks the same ledger Port.remove spends from.
+		-- Studio (docs/RANGED-ANIMATION.md section 9). Only a worn bow can be drawn.
 		local bowEnabled = BowConfig.isEnabled(RunService:IsStudio())
 		combat.start({
 			bow = bowEnabled,
 			owns = function(player, itemId)
-				return Inventory.has(player, itemId) or Port.isWorn(player, itemId)
+				return Port.isWorn(player, itemId)
 			end,
 		})
 		local combatRemotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
@@ -1629,8 +1629,6 @@ function Port.addUpTo(player, itemId, n)
 	return math.clamp(math.floor(after - before), 0, n)
 end
 
-local MAX_EQUIPPED_IDS = 32
-
 -- The worn part of a death: { [itemId] = count } of the pieces that dropped, whose weapon records leave with them.
 local function dropWorn(player)
 	if equipment == nil then
@@ -1669,12 +1667,10 @@ end
 
 -- L7b-1 (ADR 0021): removes the death drop from the live inventory and returns the basket of what
 -- was really removed. Only getSlots items are touched; Eldoria does not use the vendor equipment
--- slots. A Tool materialized into Backpack/Character keeps its ledger entry, so the caller (L7b-2
--- death hook) passes equippedIds = ItemIds of those Tools: each keeps min(held, 1), like the
--- starters. starters nil -> Adapter.STARTER_TOOLS (an explicit {} stays empty). equippedIds is
--- optional; only ids passing Adapter.isValidId count, at most MAX_EQUIPPED_IDS of them.
--- A piece that stays worn is the kept unit of its item: no second one stays in the grid.
-function Port.drainForDeath(player, starters, equippedIds)
+-- slots. starters nil -> Adapter.STARTER_TOOLS (an explicit {} stays empty).
+-- Only worn pieces have Tools, so what is in the hand is judged with them and protects nothing in the grid. A piece that
+-- stays worn is the kept unit of its item: no second one stays in the grid.
+function Port.drainForDeath(player, starters)
 	if not started or Inventory == nil or ledgers[player] == nil then
 		return {}
 	end
@@ -1707,18 +1703,6 @@ function Port.drainForDeath(player, starters, equippedIds)
 				addKeep(v)
 			elseif type(k) == "string" and v == true then
 				addKeep(k)
-			end
-		end
-	end
-	if type(equippedIds) == "table" then
-		local taken = 0
-		for _, id in ipairs(equippedIds) do
-			if taken >= MAX_EQUIPPED_IDS then
-				break
-			end
-			if Adapter.isValidId(id) then
-				taken += 1
-				addKeep(id)
 			end
 		end
 	end
@@ -2015,8 +1999,7 @@ end
 	      holds a starter tool (which goes into the backpack), also without a living character. On false the unit
 	      stays in the backpack.
 	Port.projection does not show a detached piece, so each change runs the callback of Port.setEquipmentMoved,
-	which forces the client snapshot, spills `limbo` ({ [itemId] = count }, normally empty) and gets the item ids of
-	the detached pieces, whose Tools must go.
+	which forces the client snapshot, lets the Tools follow and spills `limbo` ({ [itemId] = count }, normally empty).
 ]]
 local equipmentMoved = nil
 
@@ -2024,11 +2007,11 @@ function Port.setEquipmentMoved(fn)
 	equipmentMoved = fn
 end
 
-local function reportMoved(player, limbo, detached)
+local function reportMoved(player, limbo)
 	if equipmentMoved == nil then
 		return
 	end
-	local ok, err = pcall(equipmentMoved, player, limbo, detached)
+	local ok, err = pcall(equipmentMoved, player, limbo)
 	if not ok then
 		warn("[Eldoria] equipment change not published: " .. tostring(err))
 	end
@@ -2104,15 +2087,13 @@ function Port.detachWorn(player)
 	if pieces == nil then
 		detach()
 	end
-	local detached = {}
 	for _, piece in ipairs(pieces) do
-		table.insert(detached, piece.itemId)
 		if type(piece.extras) == "table" and next(piece.extras) ~= nil then
 			warn("[Eldoria] worn " .. tostring(piece.itemId) .. " travels without its extras")
 		end
 	end
 	if #pieces > 0 then
-		reportMoved(player, {}, detached)
+		reportMoved(player, {})
 	end
 end
 
@@ -2129,7 +2110,7 @@ function Port.equipArrived(player, slot, itemId)
 	end
 	local limbo = takeLimboBasket(player)
 	if ok or next(limbo) ~= nil then
-		reportMoved(player, limbo, {})
+		reportMoved(player, limbo)
 	end
 	return ok
 end

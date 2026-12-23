@@ -19,7 +19,8 @@ local function context(s: any, over: any): any
 		defs = s.items,
 		equipment = {},
 		heldItemId = nil,
-		conditions = nil,
+		heldInstanceId = nil,
+		condition = nil,
 		damageMult = 1.25,
 		maxHealth = 100,
 		walkSpeedMult = 1.25,
@@ -48,15 +49,20 @@ local cases: { Case } = {
 	{
 		name = "character stats: the held record's damage wins; missing condition data uses the definition",
 		run = function(s)
-			local held = { heldItemId = "OldSword", damageMult = 1 }
-			held.conditions = function(): { any }
-				return { { damage = 31 }, { damage = 9 } }
+			local held: any = { heldItemId = "OldSword", heldInstanceId = "g2", damageMult = 1 }
+			local entries: any = { g1 = { damage = 31 }, g2 = { damage = 9 } }
+			held.condition = function(id: string): any
+				return entries[id]
 			end
-			eq(s.stats.compute(context(s, held)).attack, 31, "best entry")
-			held.conditions = function(): { any }
-				return {}
-			end
-			eq(s.stats.compute(context(s, held)).attack, s.items.OldSword.Damage, "no entries")
+			eq(s.stats.compute(context(s, held)).attack, 9, "the worn piece, not the best one")
+			eq(s.stats.compare(context(s, held), "OldSword", "g1").attack, 22, "the selected stack")
+			eq(
+				s.stats.compare(context(s, held), "OldSword", "g3").attack,
+				s.items.OldSword.Damage - 9,
+				"a stack without a record"
+			)
+			entries.g2 = nil
+			eq(s.stats.compute(context(s, held)).attack, s.items.OldSword.Damage, "no entry")
 		end,
 	},
 	{
