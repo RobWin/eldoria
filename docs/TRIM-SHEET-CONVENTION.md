@@ -55,22 +55,49 @@ Tunables are module constants in `gv_trim.py` (`PERIOD_STUDS`, `CUT_FACTOR`, `MI
 | Millhouse triangles | 2576 flat; 4706 with an 8-stud period (0.5-period cut rule); 4008 (8 studs, cut > 1.5 periods); 3316 (16 studs, cut > 1 period); **2904** with the shipped rule (16 studs, > 1.5 periods, width >= 1 m) |
 | Landmark totals LOD0 | Willowmill 4504 -> 4848; Kingsbridge 4672 -> 5272 (ramps 592 -> 888/872); Sunken Abbey 6796 -> 6824 (after merging the kits second pass; 6572 -> 6600 before it) | Later additions (mill-yard, filler deck, footing, floor, chancel steps) lift the assembled totals to Willowmill 5972, Kingsbridge 6064, Sunken Abbey 7840.
 | Scatter | oaks, rocks: unchanged (no cuts) |
-| Moss-switched faces LOD0 | Willowmill 65, Kingsbridge 107, Sunken Abbey 193 (stone-sheet build; the earlier single-sheet build had 85 / 131 / 328) |
+| Moss-switched faces LOD0 | Willowmill 111, Kingsbridge 151, Sunken Abbey 239 (current stone-sheet build, as in the specs; the earlier single-sheet build had 85 / 131 / 328) |
 | GLB size (embedded maps) | v1 about 4.1-4.8 MB; v2 (landmark base GLBs about 6.3-6.7 MB; about 12.5 MB for willowmill, kingsbridge and sunken-abbey once both sheets are embedded, see the stone sheet section) each with textures (generated, ignored by Git) |
 
 ## Stone sheet (second exterior sheet, applied to willowmill, kingsbridge, sunken-abbey)
 
-Roblox caps PBR maps at 1024, so more masonry variants cannot be appended to the 4x4 sheet; `greenvale-stone-trim` (same layout: 1024, 4x4 cells of 256 px, 240 px core + 8 px wrapped gutter, 16-stud period, albedo/normal/roughness, seeds from 7000, `check_gutters` asserted) holds 16 cells. The first sheet and its UVs are unchanged (its PNGs are byte-identical). Cells, in order: ashlar large, rubble small, mossy stone, castle dark, limestone, plinth, brick, ruin cracked, slate, cobble, sandstone, dressed, brick dark, tile aged, rubble ruin, stone soot. Brick is stylised (about 19 cm courses, chunky at 15 px/stud). Slate, cobble, brick dark and tile aged are generated but not yet used by a building.
+Roblox caps PBR maps at 1024, so more masonry variants cannot be appended to the 4x4 sheet; `greenvale-stone-trim` (same layout: 1024, 4x4 cells of 256 px, 240 px core + 8 px wrapped gutter, 16-stud period, albedo/normal/roughness, seeds from 7000, `check_gutters` asserted) holds 16 cells. The first sheet and its UVs are unchanged (its PNGs are byte-identical). Cells, in order: ashlar large, rubble small, mossy stone, castle dark, limestone, plinth, brick, ruin cracked, slate, cobble, sandstone, dressed, brick dark, tile aged, rubble ruin, stone soot. Brick is stylised (about 19 cm courses, chunky at 15 px/stud). Cobble now paves the Kingsbridge roadway (deck and ramps); slate, brick dark and tile aged are generated but not yet used by a building.
 
 - Palette-material names `Greenvale | <cell name>` (made in the generator with `greenvale_landmarks.S(name)`) map to this sheet (`gv_trim.STONE_CELL_OF`); all other names still map to the first sheet. Moss switching on upward and damp faces (to the first sheet's moss) applies to ashlar large, rubble small, castle dark, limestone, plinth, sandstone, dressed, ruin cracked, rubble ruin and stone soot, at a lower rate than `stone` (30 % / 15 % against 45 % / 22 %); mossy stone and brick never switch.
 - **One material per mesh stays true (rules 5 and 8):** `gv_lib.split_trim_sheet` runs after both QA passes, just before saving, and moves the stone-sheet faces of an object into a sibling object named `<object> | stone` with the same pivot, transform, parent, collections and custom properties. The split boundary is an open edge by construction, which is why it must follow QA. Consequence: a module with both sheets becomes two MeshParts with the same pivot. Not verified in Studio.
 - Assignment: Willowmill storey rubble small, plinth/steps plinth, chimney brick, quoins dressed, race kerb mossy stone; Kingsbridge parapets and barrels ashlar large, piers/cutwaters plinth, ramps rubble small, pilasters limestone, copings dressed; Abbey gable castle dark with ashlar buttresses and plinth bases, arcades ruin cracked or mossy stone, fallen blocks rubble ruin/stone soot, columns sandstone.
-- Size: about 2.15 / 2.79 / 0.90 MB of PNG; base GLBs of the three buildings grow to about 12.5 MB because both sheets are embedded. Roughness is clipped at 255 on about 3 % of the stone sheet's pixels (dark cells), not tuned.
+- Size: about 2.15 / 2.79 / 0.90 MB of PNG; base GLBs of the three buildings grow to about 12.5 MB because both sheets are embedded. Roughness is clipped at 255 on about 0.9 % of the stone sheet's pixels (offset 0.22 instead of the 0.14 of the other two sheets, whose uploaded images stay unchanged).
 - Provenance and licence are as for the first sheet (procedural, numpy FFT noise, Voronoi and analytic patterns; no external image, generative service, concept board or Design Pack content).
 
 ## Interior sheet (separate, not applied yet)
 
 `assets/textures/greenvale/greenvale-interior-trim-{albedo,normal,roughness}.png`, generated by `gv_trim.py -- --interior` (same 1024 / 4x4 / 240 px core + 8 px gutter, same rules, own cell list `INTERIOR_CELLS`, own material when used). Cells: floor oak, floor dark (boards with staggered joints and nail heads), plaster warm, plaster cool, beam oak, beam dark (grain along u, drying checks), flagstone, flagstone dark, panelling (three raised panels), ceiling planks, fabric red / blue / green (plain weave with gold trim stripes, for banners), rug weave (diamond lattice), leather, soot iron. **Planned period: 8 studs (2.24 m, 30 px/stud)** for interiors because rooms are small (a 16-stud module repeats twice); 15 px/stud is too soft for walkable close-ups. No interior geometry exists yet, so `gv_lib` does not apply it; whoever builds the interiors must add a `TRIM_IDS`-style opt-in with `PERIOD_STUDS = 8` for that sheet and check the triangle cost of cutting. Same provenance and licence rules as the exterior sheet (code, fixed seeds, nothing external, nothing from the concept boards or Design Pack).
+
+## Realm trim sheets (modular kit)
+
+`tools/gen/realm_trim.py` generates one exterior and one interior sheet per realm for the modular kit (`env-mod`), following this convention and section 8 of `docs/MODULAR-KIT-SPEC.md` (owned by the modular-kit work; not on this branch yet): `assets/textures/<realm>/<realm>-trim-{albedo,normal,roughness}.png` and `<realm>-interior-trim-*.png` (24 PNGs, about 42 MB). Exterior period 16 studs, interior period 8 studs (a UV property of the consumer). It is one parameterised module instead of four `<realm>_trim.py` files; it reuses `gv_trim` functions unchanged and takes basalt, ash, lava, ember, bone and red cloth from `ashlands_trim` (same seeds, lava crust 2185). Seeds of the other cells: 11000 + 1000 x realm index (alphabetical: blacktusk 0, crownguard 1, ironpeak 2, silverwood 3; +500 interior) + 37 x cell. Humans may use the existing `greenvale-interior-trim` instead of `crownguard-interior-trim` where its cells fit.
+
+Regenerate: `blender --background --factory-startup --python tools/gen/realm_trim.py -- [--realm <key>] [--exterior|--interior]`. Lookup for consumers: `realm_trim.cell_index(realm, label, interior)` and `material_name(realm, interior)` (`<Realm> | trim sheet`, `<Realm> | interior trim sheet`).
+
+| Cell | crownguard | blacktusk | silverwood | ironpeak | interior (all realms) |
+| --- | --- | --- | --- | --- | --- |
+| 0 | ashlar grey | basalt blocks | ivory ashlar | grey ashlar | floor planks |
+| 1 | ashlar dark | basalt rough | ivory ornament | ashlar dark | floor stone |
+| 2 | plaster cream | basalt ash | gold inlay | slate grey blue | plaster wall |
+| 3 | oak | raw plank | birch timber | oak dark | beam dark |
+| 4 | oak dark | plank weathered | warm plank | timber light | beam light |
+| 5 | slate blue | plank roof red | leaf shingle green | slate dark | panelling |
+| 6 | slate grey | hide | leaf shingle light | rune plate | ceiling planks |
+| 7 | shutter blue | lashing rope | root bark | gold band | fabric a |
+| 8 | gold trim | log bark | bark dark | iron forged | fabric b |
+| 9 | iron | red cloth | moss vine | brass copper | fabric c |
+| 10 | canvas blue | bone | crystal teal | raw rock | rug |
+| 11 | canvas red | iron dull | banner green | banner navy | leather |
+| 12 | banner blue | packed earth | gold leaf trim | snow | soot iron |
+| 13 | cobble | ash light | ornament paving | flagstone | shelf wood |
+| 14 | gravel | ember | leaf litter | soot | tabletop |
+| 15 | moss | lava crust | blossom | ember amber | metal ware |
+
+Provenance: procedural only (numpy noise, Voronoi, analytic patterns; rune strokes and rosettes are invented patterns); no photo, scan, external image, generative service, concept board or Design Pack content. Not done: no Blender material or UV wiring (the module generators own that), no Studio import or upload, glow cells are baked colour (nothing emissive), no metalness map. Roughness clips at 255 on 0.3 to 2.9 % of pixels.
 
 ## Adopting it for a new realm (Crownkeep, Ashlands)
 

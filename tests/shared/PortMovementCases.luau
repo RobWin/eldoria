@@ -14,7 +14,8 @@
 -- onInventoryChanged, quests, survival) runs against these fakes before startMovement.
 -- NOT covered: real vendor Mobs/Combat hit resolution (the hooks are fired directly with vendor-shaped ctx),
 -- engine Humanoid/TakeDamage, replication, Studio runtime.
--- subject = { fakes = RobloxFakes, load(path, env?) -> module, Color3 }
+-- subject = { fakes = RobloxFakes, load(path, env?) -> module, compile(source, env) -> result, read, Color3, Vector3,
+--   weaponDefs, shieldDefs, items (ItemData; both only for the shield wear cases) }
 type Case = { name: string, run: (any) -> () }
 
 local PORT = "src/server/EldoriaSurvivorCorePort.luau"
@@ -362,6 +363,72 @@ local function harness(s: any, opts: any?): any
 		return player, humanoid, character
 	end
 	return h
+end
+
+--[[
+	The real weapon record store on the Port, wired by the blocks cut out of EldoriaServer. h.store; h.notices;
+	h.shield(player) -> "rarity durability" of the worn shield; h.forge sets it.
+]]
+local function withRecords(s: any, h: any)
+	local server = s.read("src/server/EldoriaServer.server.luau")
+	local function slice(first: string, last: string): string
+		local from = string.find(server, first, 1, true)
+		expect(from, "missing " .. first)
+		local to = string.find(server, last, from, true)
+		expect(to, "missing " .. last)
+		return string.sub(server, from :: number, (to :: number) - 1)
+	end
+	h.notices, h.marks = {}, 0
+	h.rules = s.load("src/server/ItemRules.luau")
+	h.store = s.compile(
+		slice("local weaponRules, weaponStore = nil, nil", "-- Rarity and durability of the held weapons")
+			.. "weaponBindingsChanged = markWeaponConditions\nannounceWeapon = function() end\n"
+			.. slice("shieldWorn = function(player, notice, _record)\n\tmark", "\n-- ")
+			.. "\nreturn weaponStore",
+		{
+			WeaponInstances = s.load("src/server/WeaponInstances.luau"),
+			ItemRules = h.rules,
+			WeaponDefs = s.weaponDefs,
+			ShieldDefs = s.shieldDefs,
+			ItemData = s.items,
+			SurvivorCorePort = h.port,
+			Random = {
+				new = function(): any
+					return {
+						NextInteger = function(): number
+							return 987654321
+						end,
+					}
+				end,
+			},
+			warn = function(text: string)
+				table.insert(h.warnings, text)
+			end,
+			markWeaponConditions = function()
+				h.marks += 1
+			end,
+			notify = function(_player: any, text: string)
+				if h.notifyRaises then
+					error("no remote")
+				end
+				table.insert(h.notices, text)
+			end,
+		}
+	)
+	function h.shield(player: any): string
+		local worn = h.port.wornOffhand(player)
+		local entry = worn and h.store.stacksFor(player)[worn.instanceId]
+		return if entry then entry.rarity .. " " .. entry.durability else "-"
+	end
+	-- Only while the player owns one shield.
+	function h.forge(player: any, rarity: string, durability: number)
+		h.store.align(player)
+		local records = h.store.recordsFor(player, "WoodenShield")
+		expect(#records == 1, "one record, got " .. #records)
+		records[1].rarity = rarity
+		records[1].condition = (h.rules.newCondition(rarity, s.shieldDefs.byId.WoodenShield.baseDurability))
+		records[1].condition.durability = durability
+	end
 end
 
 local function started(s: any): any
@@ -928,6 +995,203 @@ local cases: { Case } = {
 			h.dodge(player)
 			local energy = h.energy[player]
 			expect(h.hit(s, player, 50, 0) == 0 and h.energy[player] == energy, "i-frames cost nothing extra")
+		end,
+	},
+	{
+		name = "Shield feedback: a blocked hit raises only EldoriaBlockSeq, once per hit",
+		run = function(s: any)
+			local h = started(s)
+			local player, _, character = h.shielded(s, "Guard")
+			expect(character:GetAttribute("EldoriaBlockSeq") == nil, "nothing before a block")
+			h.block(player, true)
+			h.clock:advance(0.2)
+			expect(h.hit(s, player, 5, 0) == 0, "blocked")
+			expect(character:GetAttribute("EldoriaBlockSeq") == 1, "one block, seq 1")
+			expect(character:GetAttribute("EldoriaGuardBreakSeq") == nil, "no break seq")
+			expect(h.hit(s, player, 5, 30) == 0, "blocked again")
+			expect(character:GetAttribute("EldoriaBlockSeq") == 2, "seq 2")
+			expect(character:GetAttribute("EldoriaGuardBreakSeq") == nil, "still no break seq")
+		end,
+	},
+	{
+		name = "Shield feedback: a guard break raises only EldoriaGuardBreakSeq",
+		run = function(s: any)
+			local h = started(s)
+			local player, _, character = h.shielded(s, "Guard")
+			h.block(player, true)
+			h.clock:advance(0.2)
+			h.energy[player] = 30
+			expect(h.hit(s, player, 30, 0) == 0, "the breaking hit is blocked")
+			expect(character:GetAttribute("EldoriaGuardBreakSeq") == 1, "break seq 1")
+			expect(character:GetAttribute("EldoriaBlockSeq") == nil, "no block seq for the breaking hit")
+			expect(h.hit(s, player, 5, 0) > 0, "shield down, hit lands")
+			expect(
+				character:GetAttribute("EldoriaGuardBreakSeq") == 1
+					and character:GetAttribute("EldoriaBlockSeq") == nil,
+				"an unblocked hit raises nothing"
+			)
+		end,
+	},
+	{
+		name = "Shield feedback: rear hits, hits during the raise time and dodged hits raise neither",
+		run = function(s: any)
+			local h = started(s)
+			local player, _, character = h.shielded(s, "Guard")
+			local function neither(label: string)
+				expect(
+					character:GetAttribute("EldoriaBlockSeq") == nil
+						and character:GetAttribute("EldoriaGuardBreakSeq") == nil,
+					label
+				)
+			end
+			h.block(player, true)
+			h.clock:advance(0.05)
+			expect(h.hit(s, player, 5, 0) > 0, "raise time: the hit lands")
+			neither("raise time")
+			h.clock:advance(0.2)
+			expect(h.hit(s, player, 5, 180) > 0, "rear: the hit lands")
+			expect(h.hit(s, player, 5, 90) > 0, "side: the hit lands")
+			neither("rear and side")
+			h.dodge(player)
+			expect(h.hit(s, player, 50, 0) == 0, "i-frames")
+			neither("dodged")
+		end,
+	},
+	{
+		name = "Shield feedback: the counters survive a respawn like the dodge counter",
+		run = function(s: any)
+			local F = s.fakes
+			local h = started(s)
+			local player, _, character = h.shielded(s, "Guard")
+			h.block(player, true)
+			h.clock:advance(0.2)
+			expect(h.hit(s, player, 5, 0) == 0, "blocked")
+			expect(character:GetAttribute("EldoriaBlockSeq") == 1, "seq 1")
+			local fresh = F.newCharacter(F.newHumanoid())
+			h.players:spawn(player, fresh)
+			h.face(s, fresh)
+			expect(fresh:GetAttribute("EldoriaBlockSeq") == nil, "new character starts without the attribute")
+			h.block(player, true)
+			h.tick(5)
+			expect(fresh:GetAttribute("EldoriaBlocking") == true, "raised again")
+			expect(h.hit(s, player, 5, 0) == 0, "blocked in the new life")
+			expect(fresh:GetAttribute("EldoriaBlockSeq") == 2, "the counter continues across lives")
+		end,
+	},
+	{
+		name = "Shield wear: only a blocked hit with damage wears, 2 each; the notices come once",
+		run = function(s: any)
+			local h = started(s)
+			withRecords(s, h)
+			local player = h.shielded(s, "Guard")
+			h.forge(player, "Common", 28)
+			expect(h.hit(s, player, 5, 0) > 0, "shield down")
+			h.block(player, true)
+			expect(h.hit(s, player, 5, 0) > 0, "raise time")
+			h.clock:advance(0.2)
+			expect(h.hit(s, player, 5, 180) > 0, "rear")
+			expect(h.hit(s, player, 0, 0) == 0, "raw 0")
+			expect(h.shield(player) == "Common 28", "none of these wears: " .. h.shield(player))
+			expect(h.hit(s, player, 5, 0) == 0 and h.shield(player) == "Common 26", "first block")
+			expect(#h.notices == 0, "no notice yet")
+			expect(h.hit(s, player, 5, 0) == 0 and h.shield(player) == "Common 24", "second block")
+			expect(h.hit(s, player, 5, 0) == 0 and h.shield(player) == "Common 22", "third block")
+			expect(table.concat(h.notices, "|") == "Your shield is almost broken", "low once")
+			h.dodge(player)
+			expect(h.hit(s, player, 50, 0) == 0 and h.shield(player) == "Common 22", "i-frames do not wear")
+		end,
+	},
+	{
+		name = "Shield wear: the breaking block still counts, then the shield is lowered and cannot be raised",
+		run = function(s: any)
+			local h = started(s)
+			withRecords(s, h)
+			local player, _, character = h.shielded(s, "Guard")
+			h.forge(player, "Common", 1)
+			h.block(player, true)
+			h.clock:advance(0.2)
+			expect(h.hit(s, player, 5, 0) == 0, "the breaking block deals nothing")
+			expect(h.shield(player) == "Common 0", "clamped at 0")
+			expect(table.concat(h.notices, "|") == "Your shield broke", "told once")
+			h.tick()
+			expect(character:GetAttribute("EldoriaBlocking") == false, "the tick lowers it")
+			h.block(player, false)
+			h.clock:advance(2)
+			h.block(player, true)
+			h.tick(5)
+			expect(character:GetAttribute("EldoriaBlocking") ~= true, "not raised again")
+			expect(h.hit(s, player, 5, 0) > 0, "the next hit lands")
+			expect(h.port.unequip(player, "offhand") == true, "taken off")
+			local id = h.port.gridSnapshot(player).stacks[1].instanceId
+			expect(h.port.equip(player, id, nil) == true, "and on again")
+			h.store.align(player)
+			expect(h.shield(player) == "Common 0", "equipping does not repair")
+			expect(#h.notices == 1, "no second notice")
+		end,
+	},
+	{
+		name = "Shield wear: a failing store or notice never turns a blocked hit into damage",
+		run = function(s: any)
+			local h = started(s)
+			withRecords(s, h)
+			local player = h.shielded(s, "Guard")
+			h.forge(player, "Common", 26)
+			h.block(player, true)
+			h.clock:advance(0.2)
+			h.notifyRaises = true
+			expect(h.hit(s, player, 5, 0) == 0, "raising notice")
+			expect(h.shield(player) == "Common 24", "worn")
+			local boom = function()
+				error("boom")
+			end
+			h.port.setWeaponRecords({ wearBlock = boom, isStackBroken = boom })
+			expect(h.hit(s, player, 5, 0) == 0, "raising store: still blocked, still 0")
+			expect(string.find(table.concat(h.warnings, "|"), "shield wear failed", 1, true), "reported")
+		end,
+	},
+	{
+		name = "Shield records: craft mints one, detachWorn stashes exactly the worn one, the projection stays bare",
+		run = function(s: any)
+			local h = started(s)
+			withRecords(s, h)
+			local player = h.shielded(s, "Guard")
+			h.forge(player, "Epic", 200)
+			expect(h.port.add(player, "Wood", 6) == true, "wood")
+			expect(h.port.craft(player, "WoodenShield") == true, "craft")
+			expect(#h.store.recordsFor(player, "WoodenShield") == 2, "the crafted one has a record")
+			expect(h.port.projection(player).WoodenShield == 1, "Port.projection: the carried one only")
+			expect(#h.port.stackIds(player).WoodenShield == 1, "Port.stackIds: the same")
+			local id = h.port.stackIds(player).WoodenShield[1]
+			local carried = h.store.stacksFor(player)[id].rarity
+			h.port.detachWorn(player)
+			expect(h.port.wornOffhand(player) == nil, "detached")
+			local stash = h.port.exportWeapons(player).WoodenShield
+			expect(
+				#stash == 1 and stash[1].rarity == "Epic" and stash[1].durability == 200,
+				"the worn record"
+			)
+			expect(h.store.stacksFor(player)[id].rarity == carried, "the carried one keeps its own")
+			h.port.detachWorn(player)
+			expect(#h.port.exportWeapons(player).WoodenShield == 1, "nothing worn: nothing moves")
+		end,
+	},
+	{
+		name = "Shield records: detachWorn still detaches when the record store raises",
+		run = function(s: any)
+			local h = started(s)
+			withRecords(s, h)
+			local player = h.shielded(s, "Guard")
+			local moved = 0
+			h.port.setEquipmentMoved(function()
+				moved += 1
+			end)
+			h.port.setWeaponRecords({
+				stashRemoval = function()
+					error("boom")
+				end,
+			})
+			h.port.detachWorn(player)
+			expect(h.port.wornOffhand(player) == nil and moved == 1, "detached and reported once")
 		end,
 	},
 	{

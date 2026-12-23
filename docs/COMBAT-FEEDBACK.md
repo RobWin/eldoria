@@ -24,7 +24,7 @@ connections are disconnected when the model leaves the DataModel (enemies are de
   `BindToRenderStep` after the Camera priority; bound only while active, no persistent offsets.
 - Hitstop: when `CombatResult` reports `source == "melee"` and `hit == true`, the local player's playing
   tracks with `AnimationPriority.Action` are set to speed 0 for about 0.06 s and then restored.
-- Sounds: `SOUND_IDS = {}` hook (`enemyHit`, `selfHit`), skipped while empty.
+- Sounds: cues `hitEnemy` and `hitSelf` through `SoundHub` ([AUDIO](AUDIO.md)), silent while they have no ids.
 
 ## Tuning
 
@@ -41,7 +41,7 @@ shake duration and min/max peak (studs), hitstop duration and minimum gap.
   `MeleePoseDriver` (ran in Studio, see `docs/MELEE-ANIMATION.md`), and the user may build and publish it in Studio (`docs/MELEE-ANIMATION.md`).
   The weapon trail is on from `TrailOn` (or `Hit`, fallback) to `TrailOff`/`End`/track stop; `Hit` sits at
   `hitDelay`. Nothing here replaces the animations; their look is unverified.
-- (b) Hit sounds need licensed asset ids; record them in the asset catalog and fill `SOUND_IDS`.
+- (b) Hit sounds need licensed asset ids; see [AUDIO](AUDIO.md#adding-a-sound).
 - (c) The enemy attack animation cue (FR-032 / QR-016, `docs/PRD.md` lines 48 and 92) is now partly covered
   (not yet verified in a Studio playtest): attacks have a server wind-up (`mob:windup`, `mob:whiff`), factory
   enemies get a `Body` part on a `Root` Motor6D with a client-side body cue, and the Goblin has a client-side
@@ -83,3 +83,19 @@ unpatched: 106/1 without latency, 104/0 twice with latency) did not fail the P3 
 anomaly and the limits are in
 [MELEE-ANIMATION.md](MELEE-ANIMATION.md#results-observed-commit-405e866-scratch-place-one-player). The removal of
 the strict buffered-gap assertion is not re-run.
+
+## Shield block feedback
+
+Server: `Movement.tryBlock` raises exactly one character attribute per blocked hit, after the Energy is
+absorbed: `EldoriaBlockSeq` (+1, normal block) or `EldoriaGuardBreakSeq` (+1, the hit that breaks the guard;
+the break raises only this one). Rear and side hits, hits during the 0.15 s raise time and dodged hits (i-frames)
+are not blocked and raise neither. The counters live in the per-player movement state like `dodgeSeq`, so they
+continue across respawns. The Port IncomingDamage hook, `resolveHit` and `Mobs.damage` are unchanged.
+
+Client (`EldoriaHitFeedback.client.luau`, decision in `HitFeedback.sequenceStep`): per character and per
+attribute a baseline is kept (missing = 0, first read never plays, a lower value resets without effect). A
+rise plays one effect at the shield (left forearm): a short spark plus `rbxasset://sounds/action_jump_land.mp3`.
+A guard break uses another colour, a bigger burst and a lower `PlaybackSpeed`. Anchor, emitter and sound are
+removed by `Debris`; connections are dropped when the character leaves. No remote, no client input, no upload.
+The look and sound are UNVERIFIED in Studio. The Studio-only test kit now also grants one `WoodenShield`
+(see `docs/RANGED-ANIMATION.md`, slice 3b).

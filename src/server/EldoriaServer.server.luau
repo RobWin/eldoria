@@ -25,9 +25,12 @@ local Remotes = ReplicatedStorage.Eldoria.Remotes
 -- Telemetry hooks (issue #19, ADR 0023 amendment 3): called only AFTER the committed outcome; the hub never yields or throws.
 local TelemetryHub = require(script.Parent.TelemetryHub)
 local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
+local ShieldDefs = require(ReplicatedStorage.Eldoria.ShieldDefs)
 local WeaponLoot = require(script.Parent.WeaponLoot)
 local ArmorLoot = require(script.Parent.ArmorLoot)
 local EnemyWeapons = require(script.Parent.EnemyWeapons)
+local EnemyStats = require(script.Parent.EnemyStats)
+local EnemyRankLoot = require(script.Parent.EnemyRankLoot)
 local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
 local RangedWeaponParts = require(ReplicatedStorage.Eldoria.RangedWeaponParts)
 local ItemRules = require(script.Parent.ItemRules)
@@ -62,6 +65,16 @@ do
 	end
 end
 
+-- Invalid rank loot data (reported) makes every enemy drop like a rank without bonus and scale.
+local rankLootOk = true
+do
+	local problems = EnemyRankLoot.validate(EnemyStats.Ranks)
+	if #problems > 0 then
+		warn("[Eldoria] loot by rank disabled: " .. table.concat(problems, "; "))
+		rankLootOk = false
+	end
+end
+
 -- SurvivorCore is the permanent path: inventories[player] is a projection of the SurvivorCore
 -- inventory (Layer 1), and SurvivorCore Mobs + Combat are the only melee and enemy-AI authority
 -- (Layer 2), SurvivorCore Crafting is the crafting authority (Layer 3a) and SurvivorCore
@@ -87,18 +100,40 @@ end
 local inventories = {} -- [player] = {itemId = count}
 
 -- Session-only weapon instances (docs/WEAPON-ITEMS.md): one record (rolled rarity and damage, wear) per owned
--- WeaponDefs unit, rolled with a random server salt and then kept. Bad rarity weights disable the layer (reported);
--- every weapon then keeps its definition damage.
+-- WeaponDefs or ShieldDefs unit, rolled with a random server salt and then kept. Bad rarity weights disable the layer
+-- (reported); every weapon then keeps its definition damage and shields never wear.
 local weaponRules, weaponStore = nil, nil
 local announceWeapon = nil -- assigned below, after notify
 local weaponBindingsChanged = nil -- assigned below, after markWeaponConditions
+local shieldWorn = nil -- assigned below, after notify
 do
-	local rules, problems = WeaponInstances.new({ itemRules = ItemRules, rows = WeaponDefs.rows })
+	local rows = table.clone(WeaponDefs.rows)
+	for _, row in ipairs(ShieldDefs.rows) do
+		table.insert(rows, row)
+	end
+	local rules, problems = WeaponInstances.new({ itemRules = ItemRules, rows = rows })
 	if rules then
 		weaponRules = rules
 		weaponStore = rules.newStore(Random.new():NextInteger(1, 2147483647), ItemData.Get, {
+			-- With the worn shield, which neither Port function contains: its record stays bound to the instance id,
+			-- which equip and unequip keep.
 			projection = function(player)
-				return SurvivorCorePort.projection(player), SurvivorCorePort.stackIds(player)
+				local counts, stackIds =
+					SurvivorCorePort.projection(player), SurvivorCorePort.stackIds(player)
+				local worn = SurvivorCorePort.wornOffhand(player)
+				if worn then
+					counts[worn.itemId] = (counts[worn.itemId] or 0) + 1
+					stackIds[worn.itemId] = stackIds[worn.itemId] or {}
+					table.insert(stackIds[worn.itemId], worn.instanceId)
+				end
+				return counts, stackIds
+			end,
+			wornId = function(player)
+				local worn = SurvivorCorePort.wornOffhand(player)
+				return worn and worn.instanceId
+			end,
+			shieldWorn = function(player, notice, record)
+				shieldWorn(player, notice, record)
 			end,
 			userId = function(player)
 				return player.UserId
@@ -205,7 +240,8 @@ end
 -- Tooltip payload of the best owned instance (plain data) or nil. Server only; the client transport is issue #93.
 local function getTooltip(player, itemId)
 	local record = weaponStore and weaponStore.bestFor(player, itemId)
-	return record and weaponRules.tooltip(record, ItemData.Get(itemId), WeaponDefs.byId[itemId])
+	local row = WeaponDefs.byId[itemId] or ShieldDefs.byId[itemId]
+	return record and weaponRules.tooltip(record, ItemData.Get(itemId), row)
 end
 local chestOpened = {} -- [userId] = true
 
@@ -410,6 +446,18 @@ if
 	end)
 then
 	warn("[Eldoria] weapon wear not installed: weapons do not wear.")
+end
+
+-- After every block that wore the worn shield (called by the weapon store); `notice` once per crossed threshold.
+shieldWorn = function(player, notice, _record)
+	markWeaponConditions(player)
+	if notice then
+		notify(
+			player,
+			if notice == "broken" then "Your shield broke" else "Your shield is almost broken",
+			"yellow"
+		)
+	end
 end
 
 -- "Inventory full" through the existing Notify remote, at most once per player per 2 s.
@@ -1023,6 +1071,7 @@ end
 
 local CreatureFactory = require(ReplicatedStorage.Eldoria.CreatureFactory)
 local warnedMissingTemplates = {} -- [templateName] = true
+local warnedEnemyStats = {} -- [enemy name] = true
 
 -- Spawn positions are authored at y = 1; the real ground is the Terrain surface below x,z.
 -- Include-only Terrain, so roofs, canopies, enemies and characters are never the ground.
@@ -1176,6 +1225,18 @@ local function makeEnemy(config, position)
 		return nil, false, true
 	end
 	position = Vector3.new(position.X, groundY, position.Z)
+	-- Rank and values of this spawn point (EnemyStats). From here on `config` is a copy; the archetype is shared.
+	local seed = EnemyStats.seedForPosition(math.floor(position.X), math.floor(position.Z))
+	local applied, _, statsProblem = EnemyStats.applyTo(config, seed)
+	if not applied then
+		local enemyName = tostring(config.Name)
+		if not warnedEnemyStats[enemyName] then
+			warnedEnemyStats[enemyName] = true
+			warn("[Eldoria] No enemy stats for " .. enemyName .. ": " .. tostring(statsProblem))
+		end
+		return nil
+	end
+	config = applied.config
 	-- Visuals come from the CreatureFactory (Art Direction compliant);
 	-- stats and behavior stay here, fully separate from appearance.
 	local template = VisualAssets.GetCreature(config.Template, config.Variant)
@@ -1225,8 +1286,14 @@ local function makeEnemy(config, position)
 	humanoid.MaxHealth = config.Health
 	humanoid.Health = config.Health
 	humanoid.WalkSpeed = config.WalkSpeed
+	-- No default name tag: the client nameplate (EldoriaEnemyNameplate) shows names by rank.
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 
 	model:SetAttribute("Damage", config.Damage)
+	model:SetAttribute("Defence", config.Defence) -- read by the Mobs.damage wrapper of the port
+	model:SetAttribute("Rank", applied.stats.rank)
+	model:SetAttribute("DisplayName", config.Name)
+	model:SetAttribute("Traits", table.concat(applied.stats.traits, ","))
 	model:SetAttribute("AggroRange", config.AggroRange)
 	model:SetAttribute("AttackRange", 5)
 	model:SetAttribute("Loot", config.Loot)
@@ -1259,17 +1326,6 @@ local function makeEnemy(config, position)
 	local fillCorner = Instance.new("UICorner")
 	fillCorner.CornerRadius = UDim.new(1, 0)
 	fillCorner.Parent = fill
-	local nameLabel = Instance.new("TextLabel")
-	nameLabel.AnchorPoint = Vector2.new(0.5, 1)
-	nameLabel.Position = UDim2.new(0.5, 0, 0, -4)
-	nameLabel.Size = UDim2.fromOffset(120, 14)
-	nameLabel.BackgroundTransparency = 1
-	nameLabel.Text = config.Name
-	nameLabel.TextColor3 = Color3.fromRGB(235, 228, 215)
-	nameLabel.Font = Enum.Font.GothamBold
-	nameLabel.TextSize = 12
-	nameLabel.TextStrokeTransparency = 0.5
-	nameLabel.Parent = bar
 
 	humanoid.HealthChanged:Connect(function(health)
 		fill.Size = UDim2.fromScale(math.max(health / humanoid.MaxHealth, 0), 1)
@@ -1297,6 +1353,8 @@ local function makeEnemy(config, position)
 		end
 	end)
 
+	-- The rank the server resolved, never the replicated Rank attribute. nil = no bonus, scale 1.
+	local lootRank = if rankLootOk then applied.stats.rank else nil
 	local looted = false
 	humanoid.Died:Connect(function()
 		-- Loot stays Eldoria's authority; grant it exactly once.
@@ -1319,7 +1377,8 @@ local function makeEnemy(config, position)
 				local lootId = model:GetAttribute("Loot")
 				local min = model:GetAttribute("LootMin") or 1
 				local max = model:GetAttribute("LootMax") or 1
-				local count = math.random(min, max)
+				local count = EnemyRankLoot.rollCount(min, max, math.random(), lootRank)
+				assert(count > 0, "invalid loot range")
 				local origin = root.Position
 				local placed = 0
 				if type(lootId) == "string" then
@@ -1354,7 +1413,10 @@ local function makeEnemy(config, position)
 			end
 			-- Separate weapon roll (server-only odds, WeaponLoot): same place / spill / sync / notify order as above.
 			local okWeapon, weaponErr = pcall(function()
-				local uChance = if config.Boss then 0 else math.random() -- a boss always drops its weapon
+				-- a boss always drops its weapon
+				local uChance = if config.Boss
+					then 0
+					else EnemyRankLoot.scaleChanceRoll(math.random(), lootRank)
 				local uPick, uPeople = math.random(), math.random()
 				local weaponId = WeaponLoot.rollEnemyDrop(
 					config.Template,
@@ -1366,7 +1428,8 @@ local function makeEnemy(config, position)
 				)
 				-- No weapon: a separate armor roll with its own random numbers (not the boss uChance).
 				if weaponId == nil and armorDropsOk then
-					weaponId = ArmorLoot.rollEnemyDrop(config.Template, math.random(), math.random())
+					local uArmor = EnemyRankLoot.scaleChanceRoll(math.random(), lootRank)
+					weaponId = ArmorLoot.rollEnemyDrop(config.Template, uArmor, math.random())
 				end
 				if weaponId == nil then
 					return

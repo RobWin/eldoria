@@ -15,6 +15,17 @@ local weaponStats = luau.load(fs.readFile("src/shared/Eldoria/WeaponStats.luau")
 	debugName = "WeaponStats",
 	injectGlobals = true,
 })()
+local shieldDefs = luau.load(fs.readFile("src/shared/Eldoria/ShieldDefs.luau"), {
+	debugName = "ShieldDefs",
+	environment = {
+		script = { Parent = { WeaponDefs = weaponDefs } },
+		require = function(module: any): any
+			assert(module == weaponDefs, "ShieldDefs may only require WeaponDefs")
+			return module
+		end,
+	},
+	injectGlobals = true,
+})()
 local catalog = luau.load(fs.readFile("src/shared/Eldoria/ItemData.luau"), {
 	debugName = "ItemData",
 	environment = {
@@ -534,10 +545,21 @@ for _, case in ipairs(require("./shared/PortMovementCases")) do
 			fakes = robloxFakes,
 			Vector3 = roblox.Vector3,
 			Color3 = roblox.Color3,
+			weaponDefs = weaponDefs,
+			shieldDefs = shieldDefs,
+			items = catalog,
+			read = fs.readFile,
 			load = function(path: string, environment: any?): any
 				return luau.load(fs.readFile(path), {
 					debugName = path,
 					environment = environment or {},
+					injectGlobals = true,
+				})()
+			end,
+			compile = function(source: string, environment: any): any
+				return luau.load(source, {
+					debugName = "shield wiring",
+					environment = environment,
 					injectGlobals = true,
 				})()
 			end,
@@ -2323,6 +2345,7 @@ local weaponConditionViewSubject = {
 	layout = uiLayout,
 	instances = weaponInstances,
 	weaponDefs = weaponDefs,
+	shieldDefs = shieldDefs,
 	inventoryProtocol = inventoryProtocol,
 	read = fs.readFile,
 	load = weaponConditionSubject.load,
@@ -2361,11 +2384,15 @@ local rarityPanelsSubject = {
 	theme = uiTheme,
 	layout = uiLayout,
 	weaponDefs = weaponDefs,
+	shieldDefs = shieldDefs,
 	inventoryProtocol = inventoryProtocol,
 	itemData = catalog,
 	itemIcons = itemIcons,
 	raceData = raceData,
 	gameMode = gameMode,
+	equipmentCore = equipmentCore,
+	equipmentView = equipmentView,
+	characterStats = loadPure("src/shared/Eldoria/CharacterStats.luau", "CharacterStats"),
 	adapter = survivorCoreAdapter,
 	settlementSession = settlementSession,
 	loadReadiness = loadReadiness,
@@ -2374,6 +2401,24 @@ local rarityPanelsSubject = {
 }
 for _, case in ipairs(require("./shared/RarityPanelsCases")) do
 	table.insert(suites, { case = case, subject = rarityPanelsSubject })
+end
+
+-- Shields in the weapon record store: rows, mint, wear, broken gate, worn pin, stash and transit.
+for _, case in ipairs(require("./shared/ShieldConditionCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			instances = weaponInstances,
+			rules = itemRules,
+			weaponDefs = weaponDefs,
+			shieldDefs = shieldDefs,
+			items = catalog,
+			protocol = weaponConditionProtocol,
+			transit = loadPure("src/server/TransitRecord.luau", "TransitRecord"),
+			read = fs.readFile,
+			load = weaponConditionSubject.load,
+		},
+	})
 end
 
 -- The gear cases of TransitCases use the real weapon store and run controller.
@@ -2389,6 +2434,49 @@ for _, case in ipairs(require("./shared/ArmorLootCases")) do
 			items = catalog.Items,
 			read = fs.readFile,
 		},
+	})
+end
+
+-- Enemy stat rules (#224): pure server-only module against the real adapter's template list.
+local enemyStats = loadPure("src/server/EnemyStats.luau", "EnemyStats")
+for _, case in ipairs(require("./shared/EnemyStatsCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			stats = enemyStats,
+			adapter = survivorCoreAdapter,
+			enemies = campSubject.enemies,
+			core = equipmentCore,
+			read = fs.readFile,
+		},
+	})
+end
+
+-- Loot by rank (#224 slice 4): pure server-only module against the real rank list and the unchanged drop gates.
+for _, case in ipairs(require("./shared/EnemyRankLootCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			-- A fresh module per case: some cases break the table on purpose.
+			load = function()
+				return loadPure("src/server/EnemyRankLoot.luau", "EnemyRankLoot")
+			end,
+			stats = enemyStats,
+			weapon = loadPure("src/server/WeaponLoot.luau", "WeaponLoot"),
+			armor = loadPure("src/server/ArmorLoot.luau", "ArmorLoot"),
+			rows = weaponDefs.rows,
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
+
+-- Enemy nameplate and boss bar rules (#224 slice 3), against the server trait ids and the real HUD layout.
+local nameplateRules = loadPure("src/shared/Eldoria/EnemyNameplateRules.luau", "EnemyNameplateRules")
+for _, case in ipairs(require("./shared/EnemyNameplateCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { rules = nameplateRules, stats = enemyStats, layout = uiLayout, read = fs.readFile },
 	})
 end
 
@@ -2504,6 +2592,21 @@ local hotbarEquipSubject = {
 }
 for _, case in ipairs(require("./shared/HotbarEquipCases")) do
 	table.insert(suites, { case = case, subject = hotbarEquipSubject })
+end
+
+-- Audio: cue content, scene decisions and the client player with a fake backend.
+local soundSubject = {
+	DR = loadPure("src/shared/Eldoria/DefinitionRegistry.luau", "DefinitionRegistry"),
+	SD = loadPure("src/shared/Eldoria/SoundDefs.luau", "SoundDefs"),
+	Director = loadPure("src/shared/Eldoria/SoundDirector.luau", "SoundDirector"),
+	Player = loadPure("src/client/SoundPlayer.luau", "SoundPlayer"),
+	newHub = function()
+		return loadPure("src/client/SoundHub.luau", "SoundHub")
+	end,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/SoundCases")) do
+	table.insert(suites, { case = case, subject = soundSubject })
 end
 
 local passed, failed = 0, 0

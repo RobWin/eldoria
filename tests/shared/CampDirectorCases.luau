@@ -273,7 +273,12 @@ local cases: { Case } = {
 			expect(has(block, "if RealmEnemies.mayDestroy(model) then"))
 			expect(has(block, "script.Destroying:Connect(") and has(block, "director.shutdown()"))
 			expect(has(block, "task.wait(1)") and not has(block, "expeditionWorld"), "independent of a run")
-			expect(has(server, "local uChance = if config.Boss then 0 else math.random()"))
+			expect(
+				string.find(
+					server,
+					"local uChance = if config%.Boss%s+then 0%s+else EnemyRankLoot%.scaleChanceRoll%(math%.random%(%), lootRank%)\n"
+				) ~= nil
+			)
 			expect(has(server, "if config.Boss then") and has(server, 'Instance.new("Highlight")'))
 		end,
 	},
