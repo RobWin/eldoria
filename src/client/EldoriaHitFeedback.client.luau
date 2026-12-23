@@ -434,7 +434,7 @@ local SHIELD = {
 		count = 8,
 		speed = NumberRange.new(5, 10),
 		size = 0.3,
-		playbackSpeed = 1.25,
+		cue = "shieldBlock",
 	},
 	BREAK = {
 		attribute = "EldoriaGuardBreakSeq",
@@ -442,10 +442,8 @@ local SHIELD = {
 		count = 24,
 		speed = NumberRange.new(8, 18),
 		size = 0.6,
-		playbackSpeed = 0.6,
+		cue = "shieldBreak",
 	},
-	SOUND_ID = "rbxasset://sounds/action_jump_land.mp3",
-	SOUND_VOLUME = 0.7,
 	LIFETIME = 0.5,
 	FORWARD = 1.2, -- studs in front of the shield part
 }
@@ -487,14 +485,8 @@ local function shieldEffect(character: Model, style)
 	emitter.Parent = anchor
 	emitter:Emit(style.count)
 
-	local sound = Instance.new("Sound")
-	sound.SoundId = SHIELD.SOUND_ID
-	sound.Volume = SHIELD.SOUND_VOLUME
-	sound.PlaybackSpeed = style.playbackSpeed
-	sound.RollOffMaxDistance = 80
-	sound.Parent = anchor
-	sound:Play()
-	Debris:AddItem(anchor, SHIELD.LIFETIME + 1) -- removes the anchor with its emitter and sound
+	SoundHub.play(style.cue, anchor.Position)
+	Debris:AddItem(anchor, SHIELD.LIFETIME + 1) -- removes the anchor with its emitter
 end
 
 local shieldWatched: { [Model]: { RBXScriptConnection } } = {}
