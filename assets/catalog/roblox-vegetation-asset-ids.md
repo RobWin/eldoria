@@ -105,3 +105,16 @@ Non-tree pieces were not re-uploaded; their GLBs embed the trim sheets, whose ba
 37 existing tree models were updated in place (same assetIds, PATCH, new revision 2 or 3, all Approved/Active) with the soft foot (moss, litter or snow skirt at the trunk base): oak-a/b/c, oak-ancient, birch-a/b, maple-autumn-a/b, blossom-tree, fruit-tree, spruce-small, spruce-small-snow, spruce-large, spruce-large-snow, willow, dead-tree-a/b, sapling-oak/birch/spruce/silver/pine, charred-tree-a/b, scorched-oak, thorn-tree, mountain-pine-a/-a-snow/-b/-b-snow, frost-birch, silverleaf-tree-a/b, moon-willow, lumen-blossom-tree, heart-tree, giant-lumen-tree. Some displayNames still carry a `-v2` suffix (not changed by PATCH). Source files: `<id>-v4.glb` in the shared upload folder.
 
 New: env-veg-frost-birch-snow = 97614232330241 (revision 1).
+
+## War damage set, part 2 (human realm, uploaded 2026-12-23, private, Approved)
+
+| Asset | Roblox asset ID |
+| --- | --- |
+| env-veg-war-charred-sapling | 86337349061913 |
+| env-veg-war-charred-sapling-b | 126579773551856 |
+| env-veg-war-fallen-log-c | 77798765275221 |
+| env-veg-war-branch-pile | 133623443115760 |
+| env-veg-war-scorched-grass | 76305164763967 |
+| env-veg-war-burnt-crops-b | 132612825210206 |
+| env-veg-war-trampled-crops-b | 74702742633937 |
+| env-veg-war-burnt-bush | 132545723725797 |
