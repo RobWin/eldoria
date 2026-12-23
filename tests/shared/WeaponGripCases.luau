@@ -2332,7 +2332,7 @@ table.insert(cases, {
 	name = "sword template: other items and other authored rotations keep the authored Grip",
 	run = function(s)
 		local upright = components(rotX(90))
-		for _, itemId in ipairs({ "StoneAxe", "SteelSword", "", 5 }) do
+		for _, itemId in ipairs({ "StoneAxe", "SteelSword", "", 5 } :: { any }) do
 			assert(
 				s.grips.uprightTemplateTurn("sword", itemId, upright) == nil,
 				"wrong id " .. tostring(itemId)
