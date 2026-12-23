@@ -1,5 +1,7 @@
-"""Archmage clothing kit for the modular human body (human_body.py): robe, bell sleeves, cowl, flowing cloak, belt, tome, plus the old
-wizard's long white beard, moustache, brows and side hair.
+"""Dark old-sorcerer clothing kit for the modular human body (human_body.py), fitted to the body type `tall`: slim
+charcoal robe, narrow skirt, long draped sleeves with hanging cuff tails, ash-grey cowl-cape (wine-red lining) with two
+front panels and a long back cloak, a tall unpointed hood with a notched crown and a small iron circlet with bone
+spikes, belt, plus the sorcerer's long narrow white beard, moustache, angled heavy brows and side hair.
 
 Run with Blender's bundled Python (trusted script, writes files):
 
@@ -18,7 +20,7 @@ Every piece is an addon of one R15 host part (human_body.assemble places it and 
 scale), exactly like human_bandit.py. Cloth is a closed shell wrapped round the body mesh of its host by ray casts
 (human_bandit.Wrap / Envelope / grid_shell are imported read-only). No belly variants: the kit is meant for the
 reference, thin, lean, strong, tall and short body types; a fat body needs its own variants (not built).
-Glow (gem, rune trim, tome rune) is a plain bright vertex-colour material: no Neon, no particles.
+Glow (gem, rune trim) is a plain bright vertex-colour material: no Neon, no particles.
 Boss scale: assemble has no uniform scale; a boss is a uniform Studio-side scale of body + staff (e.g. 1.4x).
 Draft art; welding, scaling and fit are unverified in Studio. Deterministic, no randomness.
 """
@@ -47,30 +49,38 @@ SOURCE_REL = f"assets/source/eldoria-{KIT_ID}.blend"
 PREFIX = "Mage_"
 MAX_PIECE_TRIS = 4000
 MAX_MAGE_TRIS = 8800  # all mage pieces together (beard, hair and brows included)
-MAX_CHARACTER_TRIS = 20000  # body (11,172) + all pieces, assembled
+MAX_CHARACTER_TRIS = 20000  # body (11,068, plain head) + all pieces, assembled
 TAU = 2 * math.pi
 FRONT, BACK = hbd.FRONT, hbd.BACK
 Wrap, Envelope, grid_shell, cord, ragged, noise = hbd.Wrap, hbd.Envelope, hbd.grid_shell, hbd.cord, hbd.ragged, hbd.noise
 
 _COLOURS = {
-    "Midnight": (26, 34, 88), "Violet": (74, 40, 126), "VioletDeep": (38, 22, 70), "Gold": (222, 176, 70),
-    "Ivory": (236, 228, 204), "Glow": (178, 250, 255), "Rune": (96, 226, 255), "Leather": (66, 44, 36),
-    "HairWhite": (240, 240, 236), "HairSilver": (206, 210, 220), "HairShade": (168, 174, 190),
-    "VioletShade": (58, 30, 104),
+    "Charcoal": (46, 40, 38), "Soot": (26, 22, 22), "Ash": (108, 108, 104), "Wine": (96, 26, 38),
+    "Bone": (164, 154, 130), "Iron": (64, 66, 72), "Glow": (168, 238, 196), "Rune": (96, 214, 150),
+    "Leather": (66, 44, 36), "HairWhite": (222, 222, 216), "HairSilver": (176, 180, 188),
 }
-AGED_SKIN = (214, 172, 146)  # paler, slightly greyed fair skin of an old man; material Human_Skin_Aged (tone "aged")
+AGED_SKIN = (150, 134, 122)  # greyer, darker aged skin; material Human_Skin_Aged (tone "aged")
 cc.PALETTE["Human_Skin_Aged"] = (AGED_SKIN, 0.0, 0.62)
 for _n, _rgb in _COLOURS.items():
-    cc.PALETTE[PREFIX + _n] = (_rgb, 0.4 if _n == "Gold" else 0.0, 0.45 if _n == "Gold" else 0.85)
-(MIDNIGHT, VIOLET, VIOLETDEEP, GOLD, IVORY, GLOW, RUNE, LEATHER, HWHITE, HSILVER, HSHADE,
- VSHADE) = (
-    PREFIX + n for n in _COLOURS)
+    cc.PALETTE[PREFIX + _n] = (_rgb, 0.5 if _n == "Iron" else 0.0, 0.5 if _n == "Iron" else 0.85)
+(CHARCOAL, SOOT, ASH, WINE, BONE, IRON, GLOW, RUNE, LEATHER, HWHITE, HSILVER) = (PREFIX + n for n in _COLOURS)
 
 NOD_POSE = {"Neck": (-8, 0, 0)}  # head pitched down (Motor6D Transform, degrees); the beard is checked in it
 TURN_POSE = {"Neck": (0, 20, 0)}  # and turned
-HOLD_POSE = {"RightShoulder": (25, 0, 0), "RightElbow": (55, 0, 0), "RightWrist": (10, 0, 0),
-             "LeftShoulder": (10, 0, 0), "LeftElbow": (25, 0, 0)}
-STAFF_DEFAULT_LENGTH = 1.7  # metres, placeholder cylinder
+# Staff poses (Motor6D Transform, degrees). The staff is CARRIED, never planted: with the arm straight the grip is
+# 0.64 m above the ground on the tall body but 0.68 m above the staff foot, so the foot would be below the floor.
+# Wrist <= 30 degrees; shoulder + elbow + wrist about 90 degrees stands the staff upright (it points along the hand's -Z).
+CARRY_POSE = {"RightShoulder": (6, 0, 2), "RightElbow": (45, 0, 0), "RightWrist": (28, 0, 0),
+              "LeftShoulder": (8, 0, -14), "LeftElbow": (20, 0, 0)}  # neutral: staff carried upright in the hand
+HOLD_POSE = {"RightShoulder": (20, 0, 0), "RightElbow": (60, 0, 0), "RightWrist": (10, 0, 0),
+             "LeftShoulder": (12, 0, -14), "LeftElbow": (30, 0, 0)}  # carried upright, arm bent
+CAST_POSE = {"RightShoulder": (30, -70, 26), "RightElbow": (10, 0, 0), "RightWrist": (-30, 0, 0),
+             "LeftShoulder": (8, 0, -16), "LeftElbow": (25, 0, 0)}  # staff held out to the side and forward
+STAFF_POSES = {"neutral": CARRY_POSE, "hold": HOLD_POSE, "cast": CAST_POSE}
+STAFF_DEFAULT_LENGTH = 1.82  # metres, placeholder cylinder (the archmage staff: foot -0.68 .. top +1.14 from the grip)
+# archmage staff v1 in the grip frame (metres, +Z along the staff), measured on its mesh: shaft radius 0.03, orb at the top
+STAFF_FOOT, STAFF_TOP, STAFF_SHAFT_R, STAFF_ORB_Z, STAFF_ORB_R = -0.68, 1.14, 0.03, 1.0, 0.16
+STAFF_HEAD_MIN = 0.02  # metres: gate, the staff (shaft or orb) stays this far from head, hood, beard and hair
 
 
 # --------------------------------------------------------------------------- small helpers
@@ -177,9 +187,34 @@ def ellipse_r(a, rx, rz):
 V_TS = [0, 0.1, 0.32, 0.52, 0.68, 0.82, 0.92, 1.0]  # dense over the shoulder dome
 
 
+def robe_wrap(e):
+    return Wrap(e, -0.93, 0.80, gap=0.03, th=0.026, segs=30, ts=V_TS, snug=True)
+
+
+def robe_outer(w):
+    """Outer radius of the robe shell at (angle, y), bilinear over its grid (the cowl-cape lies on it)."""
+    n = len(w.angles)
+
+    def at(a, y):
+        f = (a % TAU) / TAU * n
+        i0 = int(f) % n
+        i1, fu = (i0 + 1) % n, f - int(f)
+
+        def col(i):
+            ys, rad = w.ys[i], w.rad[i]
+            if y >= ys[-1]:
+                return rad[-1]
+            for j in range(len(ys) - 1):
+                if y <= ys[j + 1]:
+                    return rad[j] + (rad[j + 1] - rad[j]) * max(y - ys[j], 0.0) / (ys[j + 1] - ys[j])
+            return rad[-1]
+        return col(i0) * (1 - fu) + col(i1) * fu + w.gap + w.th
+    return at
+
+
 def robe_torso(e, fat):
     g = orc.Geo()
-    w = Wrap(e, -0.93, 0.80, gap=0.04, th=0.03, segs=30, ts=V_TS, snug=True, hang=True)
+    w = robe_wrap(e)
     c = w.col(FRONT)
 
     def half(j):
@@ -190,20 +225,20 @@ def robe_torso(e, fat):
     def colour(i, j):
         di = min((i - c) % w.nu, (c - i - 1) % w.nu)
         if di < half(j):
-            return IVORY
-        return VIOLET if j == 0 else MIDNIGHT
+            return BONE
+        return WINE if j == 0 else CHARCOAL
     w.add(g, colour)
     for side in (-1, 1):  # gold edge of the V and of the placket
         pts = [w.point((c + side * half(j)) % w.nu, j, w.gap + w.th + 0.004) for j in range(w.nv, 0, -1)
                if half(j) > 0]
         if len(pts) > 1:
-            cord(g, pts, 0.016, GOLD, segs=3)
-    cord(g, [w.point(i, w.nv, w.gap + w.th) for i in range(w.nu)], 0.022, GOLD, segs=3, closed=True,
+            cord(g, pts, 0.016, BONE, segs=3)
+    cord(g, [w.point(i, w.nv, w.gap + w.th) for i in range(w.nu)], 0.022, BONE, segs=3, closed=True,
          flat_axis=(0, 1, 0))
     return g
 
 
-# --------------------------------------------------------------------------- cloak
+# --------------------------------------------------------------------------- cowl-cape and back cloak
 def tab(table, x):
     """Piecewise-linear lookup in a table of (x, value) with ascending x, clamped at both ends."""
     if x <= table[0][0]:
@@ -219,17 +254,27 @@ def smooth(x):
     return x * x * (3 - 2 * x)
 
 
-CLOAK_NU = 30  # columns (u = 0 left front edge .. 1 right front edge, round the back)
+CLOAK_NU = 36  # columns (u = 0 right front edge .. 1 left front edge, round the back)
+CLOAK_ROWS = 10
 CLOAK_FOLDS = 8.0  # fold ridges round the arc
-# radius tables by height y (ascending): half width over the shoulders/arms, depth at the front and at the back.
-# Above y 0.97 they form the soft standing collar (it flares a little and is tallest behind the head).
-CLOAK_RX = [(-3.5, 2.15), (-1.0, 2.15), (-0.6, 1.98), (0.0, 1.90), (0.40, 1.88), (0.64, 1.80), (0.74, 1.70), (0.84, 1.40),
-            (0.97, 0.90), (1.2, 0.95), (1.6, 1.08)]
-CLOAK_RZF = [(-3.5, 0.82), (0.3, 0.82), (0.84, 0.80), (0.97, 0.80), (1.6, 0.92)]
-CLOAK_RZB = [(-3.5, 1.85), (-3.0, 1.60), (-2.5, 1.28), (-2.0, 1.08), (-1.0, 0.96), (0.3, 0.90), (0.6, 0.86),
-             (0.97, 0.86), (1.6, 1.00)]
-# hem height by angular distance from the back: long behind, swept up at the sides
-CLOAK_HEM = [(0.0, -3.0), (0.4, -2.95), (0.8, -2.45), (1.1, -1.6), (1.4, -1.05), (1.8, -0.8)]
+# radius tables by height y (ascending) in the upper-torso frame: half width over the shoulders and arms, depth at
+# the front (hugs the chest) and at the back. The shoulder line slopes from the neck ring (y 0.80) over the arm caps.
+CLOAK_RX = [(-3.5, 1.50), (-2.0, 1.46), (-1.0, 1.38), (0.0, 1.27), (0.35, 1.25), (0.5, 1.27), (0.62, 1.24),
+            (0.70, 1.12), (0.76, 0.98), (0.82, 0.88), (0.90, 0.80), (1.2, 0.84), (1.6, 0.96)]
+CLOAK_RZF = [(-3.5, 0.50), (-0.6, 0.46), (0.3, 0.46), (0.7, 0.52), (0.8, 0.64), (1.6, 0.80)]
+CLOAK_RZB = [(-3.5, 1.85), (-3.0, 1.60), (-2.5, 1.28), (-2.0, 1.08), (-1.0, 0.98), (0.3, 0.92), (0.6, 0.88),
+             (0.97, 0.88), (1.6, 1.00)]
+# half angle of the open front (chest V: the beard and the placket show)
+CLOAK_GAP = [(-1.0, 0.60), (0.0, 0.56), (0.8, 0.52)]
+# hem height by angular distance d from the front: two hanging front panels of uneven length (the right one is
+# longer), a short shoulder drape over the upper arms, then the long back cloak
+CLOAK_HEM_R = [(0.3, -0.62), (0.95, -0.58), (1.03, 0.20), (1.2, 0.64), (1.45, 0.72), (1.70, 0.74), (1.90, 0.50), (2.05, -0.10),
+               (2.30, -1.3), (2.55, -2.45), (2.9, -2.95), (3.15, -3.0)]
+CLOAK_HEM_L = [(0.3, -0.30), (0.95, -0.22), (1.03, 0.28), (1.2, 0.62), (1.55, 0.64), (1.80, 0.60), (2.05, -0.06),
+               (2.30, -1.2), (2.55, -2.35), (2.9, -2.9), (3.15, -3.0)]
+CLOAK_FRAY = [0.0, -0.14, -0.30, -0.10, -0.22, -0.04, -0.26]  # torn hem: tongues of uneven length
+CLOAK_TOP = [(0.0, 0.72), (1.0, 0.74), (1.6, 0.80), (2.4, 0.84), (3.15, 0.84)]
+CLOAK_COLLAR = 0.55  # soft standing collar behind the head, on top of CLOAK_TOP
 
 
 def fold_u(u, y):
@@ -242,11 +287,17 @@ def fold_depth(u):
     return 0.70 + 0.30 * math.sin(TAU * 3 * u + 0.4)  # ridges differ in depth
 
 
-def open_half(y, right):
-    """Half angle of the open front at height y: narrow at the neck, sweeping back behind the arms below the
-    shoulders (the right front edge farther back than the left one)."""
-    s = smooth((0.55 - y) / 0.80)
-    return 0.80 + (1.26 if right else 1.14) * s
+def cloak_gap(y):
+    return tab(CLOAK_GAP, y)
+
+
+def cloak_a(u, y):
+    gh = cloak_gap(y)
+    return FRONT + gh + (TAU - 2 * gh) * u
+
+
+def front_dist(a):
+    return abs(math.remainder(a - FRONT, TAU))
 
 
 def cloak_radius(a, y):
@@ -258,41 +309,49 @@ def cloak_radius(a, y):
 
 
 def cloak_hem(u):
-    a = FRONT + open_half(-2.0, False) + (TAU - open_half(-2.0, False) - open_half(-2.0, True)) * u
-    d = dist_to(a, BACK)
-    return tab(CLOAK_HEM, d) + 0.16 * (fold_u(u, -1.5) - 0.5) * smooth(d / 0.8)
+    a = cloak_a(u, -0.3)
+    rem = math.remainder(a - FRONT, TAU)  # > 0: the character's right (+X) side
+    d = abs(rem)
+    k = round(u * CLOAK_NU)
+    base = tab(CLOAK_HEM_R if rem > 0 else CLOAK_HEM_L, d)
+    return base + CLOAK_FRAY[k % len(CLOAK_FRAY)] * (0.6 + 0.4 * smooth((d - 0.3) / 0.6))
 
 
 def cloak_top(u):
-    a = FRONT + open_half(1.0, False) + (TAU - open_half(1.0, False) - open_half(1.0, True)) * u
-    return 1.05 + 0.42 * smooth(1.0 - dist_to(a, BACK) / 1.5)
+    a = cloak_a(u, 0.8)
+    d = front_dist(a)
+    return tab(CLOAK_TOP, d) + CLOAK_COLLAR * smooth(1.0 - (math.pi - d) / 1.25)
 
 
 def cloak_levels(u):
-    """Heights of the grid rows of column u, hem first."""
+    """Heights of the grid rows of column u, hem first; the rows crowd towards the top (the shoulder)."""
     hem, top = cloak_hem(u), cloak_top(u)
-    fixed = [-0.22, 0.12, 0.40, 0.64, 0.74, 0.84, 0.97]
-    low = [hem, hem + (-0.22 - hem) * 0.30, hem + (-0.22 - hem) * 0.62]
-    return low + fixed + [top]
+    n = CLOAK_ROWS
+    return [top - (top - hem) * ((n - k) / n) ** 1.35 for k in range(n + 1)]
+
+
+def fold_amp(y, d):
+    """Fold depth: deep behind, subtle on the front panels that lie on the chest."""
+    return (0.44 * smooth((1.0 - y) / 1.5) + 0.03) * (0.30 + 0.70 * smooth((d - 0.9) / 0.8))
 
 
 def cloak(e, fat):
-    """One flowing cloak with a soft standing collar: hangs from the neck, rounds the shoulders only over the torso
-    and the shoulder joint, falls behind and outside the arms in fold ridges to the ankles with a deep wavy hem; the
-    front is open and its edges sweep back from the neck so the chest and beard stay free."""
+    """Cowl-cape with a long back cloak, one closed cloth: a soft standing collar behind the head, rounded sloping
+    shoulders that drape over the upper arms, two hanging front panels of uneven length (torn hem) on the chest
+    either side of an open V, and the long back cloak (fold ridges, wavy torn hem) behind and outside the arms."""
     g = orc.Geo()
+    robe_surface = robe_outer(robe_wrap(e))
     nu = CLOAK_NU
     us = [i / nu for i in range(nu + 1)]
-    nv = len(cloak_levels(0.0)) - 1
+    nv = CLOAK_ROWS
     inner, outer = [], []
     for u in us:
-        ys = cloak_levels(u)
         pts = []
-        for y in ys:
-            a = FRONT + open_half(y, False) + (TAU - open_half(y, False) - open_half(y, True)) * u
-            amp = (0.44 * smooth((1.0 - y) / 1.5) + 0.03) * fold_depth(u)
-            bump = 0.11 * smooth((y - 0.5) / 0.2) * (1 - smooth((y - 0.9) / 0.1)) * smooth(min(u, 1 - u) / 0.35)  # ridges lift the shoulder cloth
-            pts.append((a, y + bump * fold_depth(u) * fold_u(u, 0.3), cloak_radius(a, y) + amp * fold_u(u, y)))
+        for y in cloak_levels(u):
+            a = cloak_a(u, y)
+            d = front_dist(a)
+            r = max(cloak_radius(a, y), robe_surface(a, y) + 0.015)
+            pts.append((a, y, r + fold_amp(y, d) * fold_depth(u) * fold_u(u, y)))
         irow, orow = [], []
         for j, (a, y, r) in enumerate(pts):
             _a0, y0, r0 = pts[max(j - 1, 0)]
@@ -305,12 +364,12 @@ def cloak(e, fat):
         outer.append(orow)
 
     # one colour: the folds are geometry, not paint (no trim, no painted bands)
-    grid_shell(g, nu, nv, False, lambda i, j: outer[i][j], lambda i, j: inner[i][j], None, VIOLET)
+    grid_shell(g, nu, nv, False, lambda i, j: outer[i][j], lambda i, j: inner[i][j], None, ASH)
     return g
 
 
 # --------------------------------------------------------------------------- hips and legs
-SKIRT_GAP, SKIRT_TH = 0.12, 0.03
+SKIRT_GAP, SKIRT_TH = 0.045, 0.03
 SKIRT_TS = [0, 0.08, 0.19, 0.33, 0.50, 0.70, 0.88, 1.0]
 SLIT_Y = -0.45  # the front opens below this y (lower torso frame)
 
@@ -320,7 +379,7 @@ def skirt_wrap(e):
         return -2.20 + 0.07 * noise(a * 2.0, 4.0)
 
     return Wrap(e, hem, 0.12, gap=SKIRT_GAP, th=SKIRT_TH, segs=36, hang=True, ts=SKIRT_TS,
-                flare=lambda a, t: 0.60 * (1 - t) ** 2.4)
+                flare=lambda a, t: 0.07 * (1 - t) ** 2.2)
 
 
 def robe_skirt(e, fat):
@@ -335,15 +394,15 @@ def robe_skirt(e, fat):
         return i in slit and w.ys[i][j + 1] <= SLIT_Y + 0.05
 
     f0 = len(g.faces)
-    w.add(g, lambda i, j: VIOLET if j == 0 else MIDNIGHT, cells=lambda i, j: not open_cell(i, j))
-    lining(g, f0, e, VIOLETDEEP)
+    w.add(g, lambda i, j: WINE if j == 0 else CHARCOAL, cells=lambda i, j: not open_cell(i, j))
+    lining(g, f0, e, SOOT)
     jt = min(j for j in range(w.nv) if w.ys[c % w.nu][j + 1] > SLIT_Y + 0.05)  # first closed row at the front
     edge_l, edge_r = (c - k) % w.nu, (c + k) % w.nu
     for i in (edge_l, c + k):
-        cord(g, [w.point(i % w.nu, j, w.gap + w.th + 0.004) for j in range(jt, -1, -1)], 0.024, GOLD, segs=3)
-    cord(g, [w.point((c - k + d) % w.nu, jt, w.gap + w.th + 0.004) for d in range(2 * k + 1)], 0.024, GOLD, segs=3)
+        cord(g, [w.point(i % w.nu, j, w.gap + w.th + 0.004) for j in range(jt, -1, -1)], 0.024, BONE, segs=3)
+    cord(g, [w.point((c - k + d) % w.nu, jt, w.gap + w.th + 0.004) for d in range(2 * k + 1)], 0.024, BONE, segs=3)
     cord(g, [w.point((c + k + d) % w.nu, 0, w.gap + w.th + 0.003) for d in range(w.nu - 2 * k + 1)], 0.024,
-         GOLD, segs=3)
+         BONE, segs=3)
     runes(g, w, 1, [i for i in range(w.nu) if i % 2 == 0 and i not in slit and (i - 1) % w.nu not in slit],
           scale=1.15)
     return g
@@ -356,7 +415,7 @@ def under_upper(e, fat):
         w.rad[i][-1] = 0.006 - w.gap  # closed over the hip
         w.rad[i][-2] += 0.02
         w.rad[i][0] = 0.006 - w.gap  # and a bag over the knee
-    w.add(g, VIOLETDEEP)
+    w.add(g, SOOT)
     return g
 
 
@@ -366,8 +425,8 @@ def under_lower(e, fat):
     for i in range(len(w.angles)):
         w.rad[i][-1] = 0.006 - w.gap
         w.rad[i][-2] += 0.02
-    w.add(g, VIOLETDEEP)
-    cord(g, [w.point(i, 0, w.gap + w.th) for i in range(w.nu)], 0.02, GOLD, segs=3, closed=True,
+    w.add(g, SOOT)
+    cord(g, [w.point(i, 0, w.gap + w.th) for i in range(w.nu)], 0.02, BONE, segs=3, closed=True,
          flat_axis=(0, 1, 0))
     return g
 
@@ -376,39 +435,50 @@ def under_lower(e, fat):
 def sleeve_upper(side):
     def build(e, fat):
         g = orc.Geo()
-        w = Wrap(e, -0.50, 0.585, gap=0.05, th=0.034, segs=18, ts=[0, 0.04, 0.3, 0.58, 0.8, 0.93, 1.0],
-                 flare=lambda a, t: 0.05 * (1 - t) ** 2)
+        w = Wrap(e, -0.50, 0.585, gap=0.03, th=0.028, segs=18, ts=[0, 0.04, 0.3, 0.58, 0.8, 0.93, 1.0],
+                 flare=lambda a, t: 0.02 * (1 - t) ** 2)
         for i in range(len(w.angles)):
             w.rad[i][-1] = 0.006 - w.gap  # cap over the shoulder
             w.rad[i][-2] += 0.02
             w.rad[i][0] = 0.006 - w.gap  # bag over the elbow
-        w.add(g, lambda i, j: VIOLET if j == 0 else MIDNIGHT)
-        cord(g, [w.point(i, 1, w.gap + w.th) for i in range(w.nu)], 0.02, GOLD, segs=3, closed=True,
+        w.add(g, CHARCOAL)
+        cord(g, [w.point(i, 1, w.gap + w.th) for i in range(w.nu)], 0.02, BONE, segs=3, closed=True,
              flat_axis=(0, 1, 0))
         return g
     return build
 
 
-def sleeve_bell(side):
+def sleeve_drape(side):
+    """Long draped sleeve of the forearm: loose over the forearm from the elbow to the wrist (the hand stays free),
+    with a hanging cuff tail that falls from the wrist at the outer-back side of the forearm, below the hand."""
     outer = 0.0 if side == "Right" else math.pi
+    centre = BACK + (outer - BACK) * 0.40  # behind the outside of the forearm: the outer view of the hand stays free
+    sgn = 1.0 if side == "Right" else -1.0  # angle step towards the back
+    hems = [-1.02, -1.16, -1.08, -1.26, -1.10, -1.20, -0.98]  # uneven torn hem, longest towards the back
 
     def build(e, fat):
         g = orc.Geo()
-
-        def hem(a):
-            return -0.64 - 0.16 * gauss(dist_to(a, outer), 1.1) + 0.02 * noise(a * 2, 5.0)
-
-        w = Wrap(e, hem, 0.33, gap=0.05, th=0.03, segs=24, hang=True, ts=[0, 0.1, 0.26, 0.48, 0.74, 0.96, 1.0],
-                 flare=lambda a, t: 0.40 * (1 - t) ** 2.2)
+        w = Wrap(e, -0.54, 0.33, gap=0.03, th=0.028, segs=18, hang=True, ts=[0, 0.07, 0.3, 0.55, 0.78, 0.95, 1.0],
+                 flare=lambda a, t: 0.05 * (1 - t) ** 2.2)
         for i in range(len(w.angles)):
             w.rad[i][-1] = 0.006 - w.gap  # closed over the elbow
             w.rad[i][-2] += 0.02
         f0 = len(g.faces)
-        w.add(g, lambda i, j: VIOLET if j == 0 else MIDNIGHT)
-        lining(g, f0, e, IVORY)
-        cord(g, [w.point(i, 0, w.gap + w.th) for i in range(w.nu)], 0.024, GOLD, segs=3, closed=True,
+        w.add(g, lambda i, j: WINE if j == 0 else CHARCOAL)
+        lining(g, f0, e, WINE)
+        cord(g, [w.point(i, 0, w.gap + w.th) for i in range(w.nu)], 0.022, BONE, segs=3, closed=True,
              flat_axis=(0, 1, 0))
-        runes(g, w, 1, range(0, w.nu, 3), scale=1.1)
+        angs = [centre + sgn * (k - 3) * 0.2 for k in range(len(hems))]
+        index = {round(a, 6): k for k, a in enumerate(angs)}
+
+        def prof(a, t):
+            hem = hems[index[round(a, 6)]]
+            return 0.34 + 0.30 * (1 - t) ** 1.5, hem + (-0.50 - hem) * t
+
+        f1 = len(g.faces)
+        sheet_shell(g, e, angs, [0, 0.22, 0.5, 0.78, 1.0], prof, 0.03, False,
+                    lambda i, j: WINE if j == 0 else CHARCOAL)
+        lining(g, f1, e, WINE)
         return g
     return build
 
@@ -436,19 +506,37 @@ def slipper(e, fat):
         for i in range(segs):
             a, b = j * segs + i, j * segs + (i + 1) % segs
             faces.append([b, a, p] if rev else [a, b, p])
-    g.add(verts, faces, VIOLETDEEP)
+    g.add(verts, faces, SOOT)
     return g
 
 
 # --------------------------------------------------------------------------- head
-HOOD_Y0, HOOD_Y1, HOOD_CAP = -0.62, 1.62, 0.50
-HOOD_YS = [-0.62, -0.30, 0.0, 0.26, 0.46, 0.60, 0.82, 1.12, 1.62]
+HOOD_Y0, HOOD_Y1, HOOD_CAP = -0.62, 1.16, 0.50
+HOOD_YS = [-0.62, -0.30, 0.0, 0.26, 0.46, 0.60, 0.88, 1.16]
 OPEN_TOPS = {0: 0.46, 1: 0.45, 2: 0.30, 3: 0.10, 4: -0.15}  # face opening arch: y of the top edge by cells from the front
+CROWN_TOOTH = 0.26  # studs: height of the crown teeth above the notches
+CROWN_TAPER = 0.34  # the walls above the head narrow by this share towards the crown
+
+
+def crown_tooth(i, c, nu):
+    """True for the columns of a crown tooth: a tooth centred on the front, then pairs, a notch at the back."""
+    m = min((i - c) % nu, (c - i - 1) % nu)  # cells from the front centre line
+    return (m + 1) % 4 < 2
+
+
+def spike(g, c, out, up, mat, base=0.04, height=0.2):
+    """Small four-sided bone spike (6 triangles) standing on c, leaning a little outwards."""
+    c, out, up = Vector(c), Vector(out), Vector(up)
+    tan = up.cross(out).normalized()
+    ring = [c + tan * base + out * base, c - tan * base + out * base, c - tan * base - out * base,
+            c + tan * base - out * base]
+    solid(g, ring + [c + up * height + out * 0.03], [[0, 1, 2, 3], [0, 4, 1], [1, 4, 2], [2, 4, 3], [3, 4, 0]], mat)
 
 
 def cowl_hood(e, fat):
-    """Hood up: one skin from the neck drape over the skull into a tall point that leans back; the face is open
-    under a stepped arch; a gold circlet with a brow gem."""
+    """Hood up: a tall deep cowl from the neck drape over the skull into a straight-walled crown with a notched
+    (crenellated) rim and a flat top, NO point; the face is open under a stepped arch with a wine-red lining; a small
+    dark iron circlet with three bone spikes sits over the brow."""
     g = orc.Geo()
 
     def hem(a):
@@ -462,8 +550,12 @@ def cowl_hood(e, fat):
         base = w.rad[i][j0]
         for j in range(j0 + 1, w.nv + 1):
             s = min((w.ys[i][j] - w.ys[i][j0]) / (HOOD_Y1 - w.ys[i][j0]), 1.0)
-            w.rad[i][j] = max(base * (1 - s) ** 0.85 - w.gap * s, 0.006 - w.gap)
+            w.rad[i][j] = base * (1 - CROWN_TAPER * s)
     c = w.col(FRONT)
+    notch_y = [w.ys[i][-1] for i in range(w.nu)]
+    for i in range(w.nu):  # the crown teeth: the top row of the toothed columns stands higher
+        if crown_tooth(i, c, w.nu):
+            w.ys[i][-1] += CROWN_TOOTH
 
     def top_of(i):
         di = min((i - c) % w.nu, (c - i - 1) % w.nu)
@@ -486,26 +578,34 @@ def cowl_hood(e, fat):
             lo, hi = w.ys[i][n_d - 1] + 0.05, w.ys[i][n_d + 1] - 0.04
             w.ys[i][n_d] = min(max(w.ys[i][n_d] + 0.16 - 0.08 * k, lo), hi)
     f0 = len(g.faces)
-    w.add(g, lambda i, j: VIOLET if j == 0 else MIDNIGHT, cells=lambda i, j: (i, j) not in open_cells)
-    lining(g, f0, e, VIOLETDEEP)
-    for v in g.verts:  # the point leans back
-        if v.y > HOOD_CAP:
-            s = (v.y - HOOD_CAP) / (HOOD_Y1 - HOOD_CAP)
-            v.z += 0.85 * s ** 2.2
-    # thin cloth edge (same violet as the hood trim colour, no gold) round the face opening along the cell edges
+    w.add(g, CHARCOAL, cells=lambda i, j: (i, j) not in open_cells)
+    lining(g, f0, e, WINE)
+    # flat top plate between the notches (a closed prism: the crown wall is open at the top)
+    top = min(notch_y) - 0.02
+    ring_hi = [e.point(top, a, w.rad[i][-1] + w.gap + 0.5 * w.th) for i, a in enumerate(w.angles)]
+    ring_lo = [e.point(top - 0.09, a, w.rad[i][-1] + w.gap + 0.5 * w.th) for i, a in enumerate(w.angles)]
+    nn = len(ring_hi)
+    hub_hi, hub_lo = Vector((e.cx, top + 0.03, e.cz)), Vector((e.cx, top - 0.09, e.cz))
+    verts = ring_hi + ring_lo + [hub_hi, hub_lo]
+    faces = [[i, (i + 1) % nn, 2 * nn] for i in range(nn)] + [[nn + (i + 1) % nn, nn + i, 2 * nn + 1] for i in range(nn)]
+    faces += [[i, nn + i, nn + (i + 1) % nn, (i + 1) % nn] for i in range(nn)]
+    solid(g, verts, faces, CHARCOAL)
+    # thin wine-red cloth edge round the face opening along the cell edges
     path = [(c - K, 0)]
     for d in range(K - 1, -1, -1):
         path += [(c - 1 - d, n[d]), (c - d, n[d])]
     for d in range(1, K):
         path += [(c + d, n[d - 1]), (c + d, n[d])]
     path += [(c + K, n[K - 1]), (c + K, 0)]
-    cord(g, [w.point(i % w.nu, j, w.gap + w.th + 0.004) for i, j in path], 0.014, VIOLET, segs=3)
-    h = n
-    jt = max(h.values())
+    cord(g, [w.point(i % w.nu, j, w.gap + w.th + 0.004) for i, j in path], 0.014, WINE, segs=3)
+    jt = max(n.values())
     ring = [w.point(i, jt, w.gap + w.th + 0.012) for i in range(w.nu)]
-    cord(g, ring, 0.028, GOLD, segs=3, closed=True, flat_axis=(0, 1, 0))
-    gem = w.point(c, jt, w.gap + w.th + 0.05)
-    diamond(g, gem, Vector((0.075, 0, 0)), Vector((0, 0.11, 0)), Vector((0, 0, -0.05)), GLOW)
+    cord(g, ring, 0.026, IRON, segs=3, closed=True, flat_axis=(0, 1, 0))
+    for d in (-0.5, 0.0, 0.5):  # three small bone spikes on the front of the circlet
+        k = w.col(FRONT + d)
+        base = w.point(k, jt, w.gap + w.th + 0.004)
+        out = Vector((base.x - e.cx, 0.0, base.z - e.cz)).normalized()
+        spike(g, base, out, Vector((0, 1, 0)), BONE, height=0.22 if d == 0 else 0.16)
     return g
 
 
@@ -524,15 +624,15 @@ HEAD_CZ = 0.03  # the head envelope axis (human_bandit.envelopes)
 # beard inner surface z at the front by height: hangs forward of the chest (nod clearance), tip well in front
 BEARD_Z_IN = [(-2.0, -0.93), (-1.4, -0.88), (-1.0, -0.84), (-0.7, -0.725), (-0.45, -0.54), (-0.3, -0.495)]
 BEARD_TOP = [(0.0, -0.235), (0.3, -0.235), (0.55, -0.19), (0.9, -0.06), (1.2, 0.03), (1.3, 0.05)]
-BEARD_ARC, BEARD_GAP = 1.3, 0.005
+BEARD_ARC, BEARD_GAP = 1.15, 0.005
 
 
 def front_d(a):
     return abs(math.remainder(a - FRONT, TAU))
 
 
-BEARD_BOTTOM = [(0.0, -2.0), (0.085, -1.97), (0.25, -1.62), (0.4, -1.3), (0.5, -1.1), (0.6, -0.92), (0.7, -0.62),
-                (0.8, -0.5), (1.0, -0.42), (1.25, -0.34), (1.3, -0.32)]
+BEARD_BOTTOM = [(0.0, -2.4), (0.07, -2.3), (0.18, -1.92), (0.3, -1.55), (0.4, -1.22), (0.5, -0.97), (0.62, -0.74),
+                (0.78, -0.56), (0.95, -0.44), (1.15, -0.34)]
 
 
 def beard_bottom(d):
@@ -572,8 +672,8 @@ def beard_long(e, fat):
         d = abs(dd)
         return e.point(y, a, beard_inner(y, d, max(e.radius(y, a, 0.05, 0.1), 0.3)) + BEARD_GAP + beard_th(y, d) + push)
 
-    for dd, y1, wd, mat in ((0.0, -2.0, 0.06, HWHITE), (0.17, -1.74, 0.052, HSILVER), (-0.17, -1.82, 0.052, HSILVER),
-                            (0.36, -1.40, 0.048, HWHITE), (-0.36, -1.32, 0.048, HWHITE)):
+    for dd, y1, wd, mat in ((0.0, -2.35, 0.055, HWHITE), (0.13, -1.85, 0.048, HSILVER), (-0.13, -1.9, 0.048, HSILVER),
+                            (0.27, -1.4, 0.045, HWHITE), (-0.27, -1.34, 0.045, HWHITE)):
         pts = []
         for k in range(4):
             u = k / 3
@@ -595,9 +695,9 @@ def brows_white(e, fat):
     """Bushy white brows lying over the plain head's brown ones (QA checks that none of the brown shows)."""
     g = orc.Geo()
     for s in (-1, 1):
-        pts = [Vector((x * s, y, skin_z(e, x * s, y) - 0.012))
-               for x, y in ((0.03, 0.19), (0.12, 0.216), (0.22, 0.228), (0.31, 0.202), (0.375, 0.17))]
-        cord(g, pts, [0.036, 0.042, 0.04, 0.034, 0.008], HWHITE, segs=3, flat=0.55, flat_axis=(0, 0, 1))
+        pts = [Vector((x * s, y, skin_z(e, x * s, y) - 0.014))
+               for x, y in ((0.03, 0.166), (0.11, 0.19), (0.19, 0.218), (0.27, 0.222), (0.325, 0.22), (0.385, 0.216))]
+        cord(g, pts, [0.044, 0.052, 0.054, 0.05, 0.04, 0.01], HWHITE, segs=3, flat=0.6, flat_axis=(0, 0, 1))
     return g
 
 
@@ -613,7 +713,7 @@ def hair_sides(e, fat):
         ys, rad = [], []
         for a in angs:
             lo = tab(HAIR_LOW, front_d(a))
-            col = [lo + (0.40 - lo) * t for t in ts]
+            col = [lo + (0.34 - lo) * t for t in ts]
             ys.append(col)
             rad.append([max(e.radius(y, a, 0.06, 0.15), 0.28) for y in col])
         grid_shell(g, cols, len(ts) - 1, False, lambda i, j: e.point(ys[i][j], angs[i], rad[i][j] + 0.057),
@@ -627,70 +727,22 @@ def belt_ring(e, y, gap, n=20):
     return [e.point(y, a, e.radius(y, a, 0.08, TAU / n) + gap) for a in (TAU * i / n for i in range(n))]
 
 
-BELT_Y, BELT_GAP = 0.06, 0.20
+BELT_Y, BELT_GAP = 0.06, 0.12
 
 
 def belt_sash(e, fat):
     g = orc.Geo()
     ring = belt_ring(e, BELT_Y, BELT_GAP)
-    hbd.strap(g, ring, e, 0.085, 0.045, VIOLETDEEP)
-    hbd.strap(g, [p + Vector((0, 0.0, 0.0)) for p in belt_ring(e, BELT_Y, BELT_GAP + 0.03)], e, 0.022, 0.03, GOLD)
+    hbd.strap(g, ring, e, 0.085, 0.045, SOOT)
     c = e.point(BELT_Y, FRONT, e.radius(BELT_Y, FRONT, 0.08, 0.1) + BELT_GAP + 0.06)
-    orc.ellipsoid(g, c, (0.16, 0.14, 0.04), GOLD, u=10, v=5, e=2.6)
+    orc.ellipsoid(g, c, (0.16, 0.14, 0.04), IRON, u=10, v=5, e=2.6)
     diamond(g, c + Vector((0, 0, -0.04)), Vector((0.07, 0, 0)), Vector((0, 0.09, 0)), Vector((0, 0, 0.02)), GLOW)
     for dx, l in ((-0.09, 0.78), (0.10, 0.62)):  # two sash tails with gold tips
         base = c + Vector((dx, -0.1, -0.03))
         cord(g, [base, base + Vector((dx * 0.4, -l * 0.5, -0.07)), base + Vector((dx * 0.6, -l, -0.04))],
-             [0.06, 0.06, 0.05], VIOLET, segs=4, flat=0.35, flat_axis=(0, 0, 1))
+             [0.06, 0.06, 0.05], WINE, segs=4, flat=0.35, flat_axis=(0, 0, 1))
         end = base + Vector((dx * 0.6, -l - 0.025, -0.04))
-        diamond(g, end, Vector((0.055, 0, 0)), Vector((0, 0.07, 0)), Vector((0, 0, 0.03)), GOLD)
-    return g
-
-
-def pouch_right(e, fat):
-    g = orc.Geo()
-    a = FRONT + 0.95
-    y = -0.12
-    r = max(e.radius(yy, a, 0.1, 0.3) for yy in (y - 0.15, y, y + 0.15)) + 0.30
-    c = e.point(y, a, r)
-    turn = math.degrees(math.atan2(math.cos(a), math.sin(a)))
-    size = (0.15, 0.19, 0.09)
-    orc.ellipsoid(g, c, size, LEATHER, rot=(0, turn, 0), u=8, v=5, e=3.2)
-    orc.ellipsoid(g, c + Vector((0, size[1] * 0.6, 0)), (size[0] * 1.1, size[1] * 0.45, size[2] * 1.15), VIOLETDEEP,
-                  rot=(0, turn, 0), u=8, v=4, e=3.2)
-    out = Vector((math.cos(a), 0, math.sin(a)))
-    diamond(g, c + out * size[2] * 1.2 + Vector((0, size[1] * 0.35, 0)), Vector((0.03, 0, 0)), Vector((0, 0.045, 0)),
-            out * 0.014, GOLD)
-    top = e.point(BELT_Y - 0.02, a, e.radius(BELT_Y, a, 0.1, 0.3) + BELT_GAP + 0.02)
-    cord(g, [top, c + Vector((0, size[1] + 0.02, 0))], 0.03, LEATHER, segs=4)
-    return g
-
-
-def tome_left(e, fat):
-    """Spellbook on a short chain at the left hip: violet cover, ivory pages, gold corners, a glowing rune."""
-    g = orc.Geo()
-    a = math.pi
-    y = -0.70
-    r = e.radius(y, a, 0.1, 0.3) + 0.44
-    c = e.point(y, a, r)
-    turn = Matrix.Rotation(math.radians(-38), 3, "Y")  # the cover faces forward and out
-    out = turn @ Vector((-1, 0, 0))
-    up = Vector((0, 1, 0))
-    fwd = turn @ Vector((0, 0, -1))
-    hh, hw, th = 0.50, 0.36, 0.15  # half height, half width, half thickness
-    slab(g, c + out * (th - 0.03), out * 0.03, up * hh, fwd * hw, VIOLETDEEP)  # outer cover
-    slab(g, c - out * (th - 0.03), out * 0.03, up * hh, fwd * hw, VIOLETDEEP)  # inner cover
-    slab(g, c + fwd * 0.02, out * (th - 0.065), up * (hh - 0.035), fwd * (hw - 0.03), IVORY)  # pages
-    slab(g, c - fwd * (hw - 0.01), out * th, up * hh, fwd * 0.045, VIOLET)  # spine
-    for sy in (-1, 1):  # gold corners on the open side
-        for sz in (1,):
-            slab(g, c + up * sy * (hh - 0.04) + fwd * (hw * sz - 0.0), out * (th + 0.012), up * 0.08, fwd * 0.055,
-                 GOLD)
-    cover = c + out * (th + 0.004)
-    diamond(g, cover, Vector((0, 0, 0.0)) + fwd * 0.13, up * 0.17, out * 0.016, GLOW)  # glowing rune
-    diamond(g, cover + up * 0.0, fwd * 0.05, up * 0.07, out * 0.02, GOLD)
-    top = e.point(BELT_Y - 0.02, a, e.radius(BELT_Y, a, 0.1, 0.3) + BELT_GAP + 0.02)
-    cord(g, [top, top + (c + up * hh - top) * 0.5 + out * 0.04, c + up * (hh + 0.02) + fwd * 0.12], 0.016, GOLD, segs=3)
+        diamond(g, end, Vector((0.055, 0, 0)), Vector((0, 0.07, 0)), Vector((0, 0, 0.03)), BONE)
     return g
 
 
@@ -701,8 +753,6 @@ def pieces_table():
         "Cloak": (cloak, "UpperTorso"),
         "Robe_Skirt": (robe_skirt, "LowerTorso"),
         "Belt_Sash": (belt_sash, "LowerTorso"),
-        "Pouch_Right": (pouch_right, "LowerTorso"),
-        "Tome_Left": (tome_left, "LowerTorso"),
         "Cowl_Hood": (cowl_hood, "Head"),
         "Beard_Long": (beard_long, "Head"),
         "Moustache": (moustache, "Head"),
@@ -711,7 +761,7 @@ def pieces_table():
     }
     for side in ("Left", "Right"):
         t[f"Sleeve_Upper_{side}"] = (sleeve_upper(side), f"{side}UpperArm")
-        t[f"Sleeve_Bell_{side}"] = (sleeve_bell(side), f"{side}LowerArm")
+        t[f"Sleeve_Drape_{side}"] = (sleeve_drape(side), f"{side}LowerArm")
         t[f"Robe_Under_Upper_{side}"] = (under_upper, f"{side}UpperLeg")
         t[f"Robe_Under_Lower_{side}"] = (under_lower, f"{side}LowerLeg")
         t[f"Slipper_{side}"] = (slipper, f"{side}Foot")
@@ -728,7 +778,7 @@ def make_pieces(items):
     return out
 
 
-SHOWCASE = {"body": "reference", "head": "plain", "tone": "aged"}
+SHOWCASE = {"body": "tall", "head": "plain", "tone": "aged"}
 PIECE_NAMES = [PREFIX + n for n in pieces_table()]
 
 
@@ -790,18 +840,32 @@ def coverage_sample(items, pose):
     return out
 
 
-COVERAGE_LIMIT = {"standing": 0, "bent": 0}
-BODYWEAR = ("Robe_Torso", "Sleeve_Upper_Left", "Sleeve_Upper_Right", "Sleeve_Bell_Left",
-            "Sleeve_Bell_Right", "Robe_Skirt", "Belt_Sash", "Tome_Left", "Pouch_Right", "Cowl_Hood")
+# every pose the coverage rays and the clearance checks use (label -> Motor6D Transform dict or None)
+# the rig's straight-down pose presses the forearm into the thigh tube (1 vertex); the relaxed rest has the arms 14 degrees off
+RELAX_POSE = {"LeftShoulder": (0, 0, -14), "RightShoulder": (0, 0, 14)}
+POSES = {"standing": None, "relaxed": RELAX_POSE, "bent": orc.BENT_POSE, "carry": CARRY_POSE, "hold": HOLD_POSE, "cast": CAST_POSE}
+COVERAGE_LIMIT = {label: 0 for label in POSES}
+BODYWEAR = ("Robe_Torso", "Sleeve_Upper_Left", "Sleeve_Upper_Right", "Sleeve_Drape_Left",
+            "Sleeve_Drape_Right", "Robe_Skirt", "Belt_Sash", "Cowl_Hood")
+SLEEVES = ("Sleeve_Upper_Left", "Sleeve_Upper_Right", "Sleeve_Drape_Left", "Sleeve_Drape_Right")
+UNDER = ("Robe_Under_Upper_Left", "Robe_Under_Upper_Right", "Robe_Under_Lower_Left", "Robe_Under_Lower_Right")
+TORSO_WEAR = ("Robe_Torso", "Robe_Skirt", "Belt_Sash")
 # (piece, pose label, pose, pieces it must not penetrate); the beard is checked nodded and turned as well
 CLEARANCE = (
     ("Cloak", "neutral", None, BODYWEAR),
-    ("Cloak", "hold", HOLD_POSE, ("Sleeve_Upper_Left", "Sleeve_Upper_Right", "Sleeve_Bell_Left", "Sleeve_Bell_Right")),
+    ("Cowl_Hood", "neutral", None, ("Cloak",)),
+    ("Cloak", "carry", CARRY_POSE, SLEEVES),
+    ("Cloak", "hold", HOLD_POSE, SLEEVES),
+    ("Cloak", "cast", CAST_POSE, SLEEVES),
     ("Beard_Long", "neutral", None, BODYWEAR + ("Cloak",)),
     ("Beard_Long", "nod", NOD_POSE, BODYWEAR + ("Cloak",)),
     ("Beard_Long", "turn", TURN_POSE, BODYWEAR + ("Cloak",)),
     ("Hair_Sides", "neutral", None, ("Robe_Torso", "Cloak", "Cowl_Hood")),
+) + tuple(
+    (f"Sleeve_Drape_{side}", label, pose, UNDER + TORSO_WEAR + (() if label == "bent" else ("Cloak",)))
+    for side in ("Left", "Right") for label, pose in POSES.items() if label != "standing"
 )
+HAND_COVER_LIMIT = 0.07  # share of visible hand vertices cloth may hide (front, front-outer, outer views)
 CLEARANCE_LIMIT = 0  # vertices of the piece inside another closed shell
 
 
@@ -826,6 +890,172 @@ def clearance(items, piece, pose, others):
             if sol.inside(v):
                 hits[o] = hits.get(o, 0) + 1
     return hits
+
+
+def world_pieces(items, pose):
+    """Assembled showcase character in a pose: placed pieces and part frames."""
+    return hb.assemble(items, SHOWCASE["body"], swaps=[hb.head_name(SHOWCASE["head"])], addons=PIECE_NAMES, pose=pose)
+
+
+def seg_dist(p, a, b):
+    ab = b - a
+    t = min(max((p - a).dot(ab) / ab.dot(ab), 0.0), 1.0)
+    return (p - (a + ab * t)).length
+
+
+HEAD_SET = ("Human_Head", PREFIX + "Cowl_Hood", PREFIX + "Beard_Long", PREFIX + "Hair_Sides", PREFIX + "Moustache",
+            PREFIX + "Brows_White")
+HOLDERS = ("Human_RightHand", "Human_RightLowerArm", PREFIX + "Sleeve_Drape_Right")
+
+
+def staff_metrics(items, pose):
+    """Staff carried in the right hand (grip frame of the rig, archmage staff v1 measured in STAFF_*): foot height,
+    tilt, wrist angle, the smallest gap between the staff (shaft + orb) and the head/hood/beard/hair, and to the rest
+    of the character (metres, Blender axes, z up)."""
+    placed, cf = world_pieces(items, pose)
+    frame = staff_frame(items, cf, SHOWCASE["body"])
+    axis = frame.to_3x3() @ Vector((0, 0, 1))
+    grip = frame.translation
+    foot, top = grip + axis * STAFF_FOOT, grip + axis * STAFF_TOP
+    orb = grip + axis * STAFF_ORB_Z
+    head_gap, body_gap = (9.0, ""), (9.0, "")
+    for name, m, verts, _s in placed:
+        if name in HOLDERS:
+            continue
+        pts = [orc.to_blender(m @ v) for v in verts]
+        gap = min(min(seg_dist(p, foot, top) - STAFF_SHAFT_R, (p - orb).length - STAFF_ORB_R) for p in pts)
+        if name in HEAD_SET:
+            head_gap = min(head_gap, (gap, name))
+        elif gap < body_gap[0]:
+            body_gap = (gap, name)
+    wrist = (pose or {}).get("RightWrist", (0, 0, 0))[0]
+    return {"gripHeight": round(grip.z, 3), "footHeight": round(foot.z, 3), "topHeight": round(top.z, 3),
+            "tiltFromVerticalDeg": round(math.degrees(math.acos(max(-1.0, min(1.0, axis.z)))), 1),
+            "wristDeg": wrist, "headGap": round(head_gap[0], 3), "headNearest": head_gap[1],
+            "bodyGap": round(body_gap[0], 3), "bodyNearest": body_gap[1]}
+
+
+HAND_VIEWS = {"front": (0.0, 0.0, -1.0), "front-outer": (0.7071, 0.0, -0.7071), "outer": (1.0, 0.0, 0.0),
+              "above-front": (0.0, 0.7071, -0.7071)}  # Roblox world axes, mirrored for the left hand
+
+
+def hand_visibility(items, pose):
+    """Share of the visible hand vertices (fingers, thumb, palm) that a ray from the front, the front-outer side, the
+    outer side and above-front hits CLOTH first, per hand and view. Hand self-occlusion does not count."""
+    placed, _cf = world_pieces(items, pose)
+    cloth, hands = [], {}
+    for name, m, verts, _s in placed:
+        world = [m @ v for v in verts]
+        if name.startswith(PREFIX):
+            cloth.append(BVHTree.FromPolygons(world, items[name]["geo"].faces))
+        elif name in ("Human_LeftHand", "Human_RightHand"):
+            hands[name[6:-4]] = (world, BVHTree.FromPolygons(world, items[name]["geo"].faces))
+    out = {}
+    for side, (world, own) in hands.items():
+        for view, d in HAND_VIEWS.items():
+            d = Vector((d[0] * (1 if side == "Right" else -1), d[1], d[2]))
+            seen = covered = 0
+            for v in world:
+                o = v + d * 3.0
+                hit = own.ray_cast(o, -d, 6.0)
+                if hit[0] is None or (o - hit[0]).length < 3.0 - 0.02:  # the hand itself hides this vertex
+                    continue
+                seen += 1
+                if any((lambda h: h[0] is not None and h[3] < 3.0 - 0.02)(t.ray_cast(o, -d, 6.0)) for t in cloth):
+                    covered += 1
+            out[f"{side}:{view}"] = round(covered / seen, 3) if seen else None
+    return out
+
+
+FACE_VIEWS = {"front": (0.0, -1.0, 0.0), "left30": (-0.5, -0.866, 0.0), "right30": (0.5, -0.866, 0.0),
+              "above15": (0.0, -0.966, 0.259)}  # direction from the face to the camera, Blender axes (front = -y)
+FACE_MIN = {"front": 0.8, "left30": 0.75, "right30": 0.75, "above15": 0.65}
+FACE_BLOCKERS = ("Cowl_Hood", "Cloak", "Hair_Sides", "Beard_Long")  # the white brows and moustache are the face's own
+
+
+def face_visibility(items, pose):
+    """Share of the front-facing face-skin faces of the plain head (eyes and cheek band: brow height down to 8.5 cm
+    below it, |x| < 11 cm) that a ray from the camera reaches before hood, cloak, hair or beard, per view."""
+    placed, _cf = world_pieces(items, pose)
+    blockers, head = [], None
+    for name, m, verts, _s in placed:
+        world = [orc.to_blender(m @ v) for v in verts]
+        if name.startswith(PREFIX) and name[len(PREFIX):] in FACE_BLOCKERS:
+            blockers.append(BVHTree.FromPolygons(world, items[name]["geo"].faces))
+        elif name == "Human_Head":
+            head = (world, items[name]["geo"])
+    world, geo = head
+    cents, brow = [], []
+    for f, mat in zip(geo.faces, geo.mats):
+        pts = [world[i] for i in f]
+        c = sum(pts, Vector()) / len(pts)
+        n = (pts[1] - pts[0]).cross(pts[2] - pts[0]).normalized()
+        if mat == hb.HAIR and sum((geo.verts[i].y for i in f)) / len(f) + items["Human_Head"]["centre"].y >= 0.15:
+            brow.append(c.z)
+        cents.append((c, n, mat))
+    bz = sum(brow) / len(brow)
+    out = {}
+    face = [(c, n) for c, n, mat in cents if bz - 0.085 <= c.z <= bz + 0.03 and abs(c.x) < 0.11]
+    for view, d in FACE_VIEWS.items():
+        d = Vector(d)
+        seen = tot = 0
+        for c, n in face:
+            if abs(n.dot(d)) < 0.2 and n.dot(d) < 0.0:
+                continue
+            if n.dot(d) < 0.2:
+                continue
+            tot += 1
+            o = c + d * 3.0
+            if not any((lambda h: h[0] is not None and h[3] < 3.0 - 0.004)(t.ray_cast(o, -d, 6.0)) for t in blockers):
+                seen += 1
+        out[view] = round(seen / tot, 3) if tot else None
+    return out
+
+
+def silhouette(items):
+    """Standing, neutral: metres of the assembled showcase character (mage pieces + body, Blender axes)."""
+    placed, _cf = world_pieces(items, None)
+    pts = {}
+    for name, m, verts, _s in placed:
+        pts[name] = [orc.to_blender(m @ v) for v in verts]
+    sole = min(v.z for n, vs in pts.items() if n.startswith("Human_") for v in vs)
+    hood = pts[PREFIX + "Cowl_Hood"]
+    top = max(v.z for v in hood)
+
+    def ext(vs, axis=0):
+        return (max(v[axis] for v in vs) - min(v[axis] for v in vs)) if vs else 0.0
+    crown = [v for v in hood if v.z >= top - 0.03]
+    below = [v for v in hood if abs(v.z - (top - 0.10)) <= 0.03]
+    shoulder = [v for n in ("Cloak", "Robe_Torso", "Sleeve_Upper_Left", "Sleeve_Upper_Right")
+                for v in pts[PREFIX + n] if v.z >= 1.0]
+    cloak = pts[PREFIX + "Cloak"]
+    xmax = max(v.x for v in cloak if v.z >= 1.0)
+    bins = {}
+    for v in cloak:
+        if v.z >= 1.0 and v.x >= 0.12:
+            k = int(v.x / 0.02)
+            bins[k] = max(bins.get(k, -9.0), v.z)
+    ks = sorted(bins)
+    steps = [abs(bins[a] - bins[b]) for a, b in zip(ks, ks[1:]) if b == a + 1 and b * 0.02 <= xmax - 0.03]
+    sw = ext(shoulder)
+    return {"heightM": round(top - sole, 3), "crownTopWidthM": round(ext(crown), 3),
+            "crownTopDepthM": round(ext(crown, 1), 3), "hoodWidthAt10cmBelowTopM": round(ext(below), 3),
+            "hoodWidthMaxM": round(ext(hood), 3), "shoulderBlockWidthM": round(sw, 3),
+            "cloakHalfWidthM": round(xmax, 3), "cloakShoulderMaxStepM": round(max(steps, default=0.0), 3),
+            "skirtWidthM": round(ext(pts[PREFIX + "Robe_Skirt"]), 3),
+            "aspectHeightOverShoulder": round((top - sole) / sw, 2)}
+
+
+CROWN_TOP_MIN = 0.12  # m: width of the hood in its top 3 cm (a point would be a few cm)
+CLOAK_STEP_MAX = 0.05  # m per 2 cm along x: the cloak's shoulder line has no ledge (slope below 68 degrees)
+
+
+def hem_height(items):
+    """Lowest cloth vertex minus the lowest sole vertex (studs of the body frame, metres): must not be negative."""
+    placed, _cf = world_pieces(items, None)
+    sole = min(orc.to_blender(m @ v).z for name, m, verts, _s in placed if name.startswith("Human_") for v in verts)
+    cloth = min(orc.to_blender(m @ v).z for name, m, verts, _s in placed if name.startswith(PREFIX) and "Slipper" not in name for v in verts)
+    return round(cloth - sole, 4)
 
 
 def brow_cover(items, pieces):
@@ -879,7 +1109,7 @@ def qa(items, pieces, objs):
     report["characterTriangles"] = body + mage
     if body + mage > MAX_CHARACTER_TRIS:
         report["errors"].append(f"assembled character {body + mage} tris > {MAX_CHARACTER_TRIS}")
-    report["coverage"] = {"standing": coverage_sample(items, None), "bent": coverage_sample(items, orc.BENT_POSE)}
+    report["coverage"] = {label: coverage_sample(items, pose) for label, pose in POSES.items()}
     for pose, areas in report["coverage"].items():
         report["errors"] += [f"{n} bare rays at {a} ({pose})" for a, n in areas.items() if n > COVERAGE_LIMIT[pose]]
     report["clearance"] = {}
@@ -888,6 +1118,32 @@ def qa(items, pieces, objs):
         report["clearance"][f"{piece}:{label}"] = hits
         report["errors"] += [f"{piece} ({label}) has {n} vertices inside {o}" for o, n in hits.items()
                              if n > CLEARANCE_LIMIT]
+    report["staff"] = {label: staff_metrics(items, pose) for label, pose in STAFF_POSES.items()}
+    for label, r in report["staff"].items():
+        if r["footHeight"] < 0:
+            report["errors"].append(f"staff foot below ground in {label} ({r['footHeight']} m)")
+        if r["headGap"] < STAFF_HEAD_MIN:
+            report["errors"].append(f"staff within {r['headGap']} m of {r['headNearest']} in {label}")
+        if abs(r["wristDeg"]) > 30:
+            report["errors"].append(f"wrist {r['wristDeg']} degrees in {label}")
+    report["handCloth"] = {label: hand_visibility(items, pose) for label, pose in STAFF_POSES.items()}
+    for label, views in report["handCloth"].items():
+        report["errors"] += [f"{k} hand covered by cloth {v:.0%} in {label}" for k, v in views.items()
+                             if v is not None and v > HAND_COVER_LIMIT and k.split(":")[1] in ("front", "front-outer")]
+    report["faceVisible"] = {label: face_visibility(items, pose) for label, pose in (("neutral", None), ("nod", NOD_POSE),
+                                                                              ("turn", TURN_POSE))}
+    for label, views in report["faceVisible"].items():
+        report["errors"] += [f"face visible {v:.0%} from {k} ({label}) < {FACE_MIN[k]:.0%}" for k, v in views.items()
+                             if v is not None and v < FACE_MIN[k]]
+    report["silhouette"] = silhouette(items)
+    sil = report["silhouette"]
+    if sil["crownTopWidthM"] < CROWN_TOP_MIN:
+        report["errors"].append(f"hood crown only {sil['crownTopWidthM']} m wide (a point)")
+    if sil["cloakShoulderMaxStepM"] > CLOAK_STEP_MAX:
+        report["errors"].append(f"cloak shoulder ledge {sil['cloakShoulderMaxStepM']} m per 2 cm")
+    report["hemAboveSole"] = hem_height(items)
+    if report["hemAboveSole"] < 0:
+        report["errors"].append(f"cloth hem {report['hemAboveSole']} m below the soles")
     shown, total = brow_cover(items, pieces)
     report["browsUncovered"] = {"brownBrowFaces": total, "notCovered": shown}
     if shown:
@@ -899,6 +1155,10 @@ def qa(items, pieces, objs):
 
 def mesh_hash(pieces):
     h = hashlib.sha256()
+    used = sorted({m for pc in pieces.values() for m in pc["geo"].mats} | {"Human_Skin_Aged"})
+    for m in used:  # the palette is part of the hash: a colour change changes it
+        rgb, metal, rough = cc.PALETTE[m]
+        h.update(f"{m}:{rgb[0]},{rgb[1]},{rgb[2]},{metal},{rough};".encode())
     for name in sorted(pieces):
         g = pieces[name]["geo"]
         h.update(name.encode())
@@ -937,31 +1197,33 @@ def build(only_showcase=False):
 
 
 KNOWN_WEAKNESSES = [
-    "Rigid cloth on rigid parts: robe skirt and cloak do not deform. Runs, jumps and large arm raises clip (a "
-    "raised arm goes through the cloak; shins swung backward more than the bent test pose touch the back of the "
-    "skirt).",
-    "The skirt is outer-robe only: the legs and the front are covered by separate leg tubes that move with the "
-    "legs, so in a wide stride the under-robe tubes show between the open skirt edges (intended 'open robe' read).",
-    "No fat-body variants: the belly shell pokes through the robe; the kit targets reference, thin, lean, strong, "
-    "tall and short.",
-    "Slippers are plain closed shells over the foot (no sole detail, no toe curl); they are the roughest piece.",
-    "The beard, moustache, brows and side hair are rigid pieces on the Head part: the beard hangs forward of the "
-    "chest and is clear of the robe only up to a head nod of 8 degrees and a turn of 20 degrees (checked); a deeper "
-    "nod pushes its lower end into the robe. The face is the plain body head (bald, no wrinkles; age is the aged "
-    "skin tone, white brows and beard).",
-    "The cloak (30 columns, 8 fold ridges, one colour, no trim) reads as flowing cloth from the back and side but is "
-    "still the stiffest from the front and three-quarter: the sleeve caps fix a gentle shoulder line, so the shoulders "
-    "look like a rounded capelet or soft pauldron; below them it falls only behind and outside the arms (the front "
-    "is open to the hem); folds are faceted. It clears the sleeves in the neutral and hold poses only; an arm raised "
-    "further clips. The beard hides the robe's ivory placket and its V trim.",
-    "The hood's face opening is a stepped arch (5 cells per side) with a thin violet cloth edge; with the gold circlet "
-    "it can still read as a cap or helmet from the front.",
-    "Bell sleeves are closed at the elbow (bag) and fixed in shape; the hand sits at the sleeve mouth, so the staff "
-    "grip overlaps the sleeve hem when the wrist bends a lot.",
-    "Faceted shells (12 to 24 columns): smooth shading only softens it; silhouettes are low-poly polygons.",
-    "Colours are by material only; the exported FBX carries them as vertex colours, which are not verified in Studio.",
-    "Skin-coloured spots can poke through the slipper toes (seen in neutral-front and hold-three-quarter previews); the skin-coverage QA does not test feet.",
-    "The ivory chest placket is stair-stepped (faceted).",
+    "Rigid cloth on rigid parts: robe skirt, cloak and sleeve tails do not deform. Runs, jumps and arm raises beyond the "
+    "checked poses (neutral carry, hold, cast, bent, relaxed) clip; the cloak clears the sleeves only in those poses.",
+    "The staff is carried, never planted: its foot floats 0.14 m (neutral), 0.27 m (hold) and 0.53 m (cast) above the "
+    "ground, because the grip is 0.68 m above the foot and a straight tall-body arm holds it at 0.64 m. A grip about "
+    "0.85 m above the foot is a follow-up on the staff asset (not done). The wrist is bent up to 30 degrees. The staff "
+    "metrics (foot, orb) use the measured numbers of the archmage staff v1, whose .blend is on another branch (commit 52aaa5d), not on this one; the "
+    "previews use that staff extracted from the commit.",
+    "The sleeve cuff tails are rigid on the forearm: they hang below the wrist only with the arm down; with a raised arm "
+    "they point away along the forearm and read as a flat paddle-like flap. The outer view of the hand is partly hidden "
+    "by the tail (about 20 to 40 percent of visible hand vertices); front and front-outer views are gated.",
+    "Only the body type 'tall' is fitted and measured. The shoulder block is as wide as the body's arms (about 0.72 m "
+    "with the cloak): a narrower shoulder line needs a narrower body type, so the tall narrow read comes from the hood, "
+    "the narrow skirt and the long beard; the torso is not really hollow and 'imposing' still depends on the Studio boss "
+    "scale.",
+    "The cloak shoulder is a thin cap with a torn edge over the sleeve top: no flat slab (steepest step 0.03 m per 2 cm "
+    "is gated), but a short vertical cut remains where it ends over the upper arm, and it cannot hang lower because the "
+    "arms move through it in the hold and cast poses. The torn hem is a column sawtooth (faceted).",
+    "The hood is a straight-walled tall cowl with a notched crown: from the side it reads as a crown or a rook, not as a "
+    "soft hood; its top plate and the wine lining show between the teeth. The face opening is a stepped visor-like arch "
+    "(face gate: at least 80 percent of the eye and cheek band visible from the front, the beard hides the rest).",
+    "No fat-body variants (belly pokes through the robe); slippers are plain closed shells (skin may poke through the "
+    "toes; the skin-coverage QA does not test feet).",
+    "The beard, moustache, brows and side hair are rigid pieces on the Head part: clear of the robe only up to a head nod "
+    "of 8 degrees and a turn of 20 degrees (checked). The face is the plain body head (no wrinkles, no sunken cheeks); "
+    "age and gauntness come from the brows, the grey skin tone and the beard only.",
+    "Faceted shells (12 to 36 columns): smooth shading only softens it. Colours are by material only; the exported FBX "
+    "carries them as vertex colours, which are not verified in Studio.",
 ]
 
 
@@ -971,8 +1233,8 @@ def specs(pieces, report, specs_dir, staff_info):
 
     cc.write_json(Path(specs_dir) / f"{KIT_ID}.json", {
         "id": KIT_ID, "category": "character-clothing", "race": "Human", "baseBody": hb.KIT_ID,
-        "description": "Old, wise archmage clothing kit (robe, bell sleeves, cowl, one flowing cloak with a soft standing collar, belt with "
-                       "pouch and tome, long white beard, moustache, white brows and side hair) as closed shells, one "
+        "description": "Dark old-sorcerer clothing kit fitted to the tall body (charcoal slim robe, narrow skirt, draped sleeves with cuff tails, ash-grey cowl-cape with wine lining, front panels and long back cloak, "
+                       "tall unpointed hood with notched crown and iron circlet with bone spikes, belt, long narrow white beard, moustache, angled white brows and side hair) as closed shells, one "
                        "R15 host part each. Wear it on the plain head with skin tone 'aged'. Boss use: a Studio-side "
                        "uniform scale of body + staff. DRAFT generator output, unverified in Studio.",
         "source": SOURCE_REL, "generator": "tools/gen/characters/human_mage.py",
@@ -980,7 +1242,11 @@ def specs(pieces, report, specs_dir, staff_info):
         "frame": "host reference part frame, studs, Roblox axes (front -Z, left -X)",
         "placement": "addon convention of the body kit: offset from host mesh = (piece centre - host mesh centre) "
                      "* bodyType scaleXYZ; piece Size = sizeStuds * scaleXYZ",
-        "bodyTypes": "reference, thin, lean, strong, tall, short; no belly variants (fat body type not supported)",
+        "bodyTypes": {"showcase": SHOWCASE["body"],
+                      "note": "the kit is fitted, measured and QA'd on the body type 'tall' (assemble takes one body type; "
+                              "the gaunt look comes from a narrow cut, not from a second type). Pieces carry the host "
+                              "scale of any type; other types (reference, thin, lean, strong, short) are NOT re-measured; "
+                              "no belly variants (fat not supported)"},
         "budgets": {"maxTrianglesPerPiece": MAX_PIECE_TRIS, "maxTrianglesMagePieces": MAX_MAGE_TRIS,
                     "maxTrianglesCharacter": MAX_CHARACTER_TRIS,
                     "note": "project targets, not verified Roblox limits"},
@@ -999,7 +1265,27 @@ def specs(pieces, report, specs_dir, staff_info):
         "samples": {"archmage": {"bodyType": SHOWCASE["body"], "head": hb.head_name(SHOWCASE["head"]),
                                  "skinTone": SHOWCASE["tone"], "swaps": [hb.head_name(SHOWCASE["head"])],
                                  "addons": PIECE_NAMES, "triangles": report["characterTriangles"]}},
-        "staff": staff_info,
+        "staff": {**staff_info, "model": {"footFromGripM": STAFF_FOOT, "topFromGripM": STAFF_TOP,
+                                         "shaftRadiusM": STAFF_SHAFT_R, "orbCentreM": STAFF_ORB_Z,
+                                         "orbRadiusM": STAFF_ORB_R},
+                  "poses": {k: {"joints": v, **report["staff"][k]} for k, v in STAFF_POSES.items()},
+                  "gates": {"footHeightMin": 0.0, "headGapMinM": STAFF_HEAD_MIN, "wristMaxDeg": 30},
+                  "note": "the staff is CARRIED, not planted: its foot floats above the ground in every pose (grip is "
+                          "0.68 m above the foot; on the tall body a straight arm puts the grip at 0.64 m). A grip about "
+                          "0.85 m above the foot is a follow-up on the staff asset and not done"},
+        "handCoverByCloth": {"note": "share of visible hand vertices a ray from the view hits cloth first; gated "
+                                     "front and front-outer", "limit": HAND_COVER_LIMIT, "values": report["handCloth"]},
+        "hemAboveSolesM": report["hemAboveSole"],
+        "silhouette": {"note": "standing neutral, metres, Blender axes; crown width = x extent of the hood vertices in "
+                               "its top 3 cm (a point would be a few cm); cloak step = largest height change of the "
+                               "cloak top between neighbouring 2 cm bins of x on the shoulder", "limits": {
+                                   "crownTopWidthMinM": CROWN_TOP_MIN, "cloakShoulderStepMaxM": CLOAK_STEP_MAX},
+                       "values": report["silhouette"]},
+        "faceVisibility": {"note": "share of the front-facing eye and cheek band faces of the plain head (brow height "
+                                   "down 8.5 cm, |x| < 11 cm) not hidden by hood, cloak, hair or beard from the camera "
+                                   "direction (Blender axes, front -y)", "minimum": FACE_MIN, "values": report["faceVisible"]},
+        "palette": {"note": "charcoal/black-brown robe, ash-grey cloak with wine-red lining, tarnished bone and dark "
+                           "iron trim, cold sickly glow accents; the mesh hash includes these RGB values"},
         "boss": {"scale": "not built. assemble has no uniform scale. A boss is the assembled character plus the "
                           "staff scaled uniformly in Studio (for example 1.4x); gameplay hitbox and animation "
                           "rate are separate decisions."},
@@ -1021,10 +1307,10 @@ def specs(pieces, report, specs_dir, staff_info):
 
 # --------------------------------------------------------------------------- staff and showcase
 def staff_placeholder(length=STAFF_DEFAULT_LENGTH):
-    """Z-up metres, origin 0.45 m above the foot: a plain cylinder with the grip at the origin."""
+    """Z-up metres, origin 0.68 m above the foot: a plain cylinder with the grip at the origin."""
     col = bpy.data.collections.new("STAFF | placeholder")
     bpy.context.scene.collection.children.link(col)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.02, depth=length, location=(0, 0, length / 2 - 0.45))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.02, depth=length, location=(0, 0, length / 2 + STAFF_FOOT))
     o = bpy.context.active_object
     for c in o.users_collection:
         c.objects.unlink(o)
@@ -1101,8 +1387,8 @@ def paste_sheet(files, out_path, ncols, cell):
 def showcase(items, objs, staff_col, out_dir, threads, views=None, poses=None, res=(620, 940)):
     out = Path(out_dir)
     files = []
-    chars = {"neutral": None, "bent": orc.BENT_POSE, "hold": HOLD_POSE}
-    chosen = poses or list(chars)
+    chars = {**STAFF_POSES, "bent": orc.BENT_POSE}  # the bent test pose has no staff (clothing clearance only)
+    chosen = poses or list(STAFF_POSES)
     names = showcase_names()
     tris = None
     for label in chosen:
@@ -1110,11 +1396,12 @@ def showcase(items, objs, staff_col, out_dir, threads, views=None, poses=None, r
         placed, cf = hb.assemble(items, SHOWCASE["body"], swaps=[hb.head_name(SHOWCASE["head"])], addons=PIECE_NAMES,
                                  pose=pose)
         char = hb.add_character(objs, placed, f"mage-{label}", tone=SHOWCASE["tone"])
-        staff = clone_staff(staff_col, f"staff-{label}", staff_frame(items, cf))
-        orc.set_visible({char.name, staff.name})
+        staff = None if label == "bent" else clone_staff(staff_col, f"staff-{label}",
+                                                         staff_frame(items, cf, SHOWCASE["body"]))
+        orc.set_visible({char.name} | ({staff.name} if staff else set()))
         bpy.context.view_layer.update()
         a, b = orc.world_bounds(char)
-        a2, b2 = orc.world_bounds(staff)
+        a2, b2 = orc.world_bounds(staff) if staff else (a, b)
         lo = Vector(tuple(min(a[i], a2[i]) for i in range(3)))
         hi = Vector(tuple(max(b[i], b2[i]) for i in range(3)))
         # one common frame for all poses so the figure keeps its size across the sheet (metres)
@@ -1221,6 +1508,8 @@ def main():
     print("COVER", report["coverage"])
     print("CLEAR", report["clearance"])
     print("BROWS", report["browsUncovered"])
+    for k in ("staff", "handCloth", "faceVisible", "silhouette", "hemAboveSole"):
+        print(k.upper(), report[k])
     if args.debug_cover:
         from collections import defaultdict
         agg = defaultdict(list)
@@ -1240,7 +1529,7 @@ def main():
         out.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(out), relative_remap=True, compress=True)
         print(f"SAVED {out}")
-        specs(pieces, report, args.specs, {"previewStaff": "assets/source/eldoria-weapon-staff-elf-moonwood-v1.blend",
+        specs(pieces, report, args.specs, {"previewStaff": "assets/source/eldoria-weapon-staff-human-archmage-v1.blend (commit 52aaa5d, not on this branch)",
                                            "grip": "RightGripAttachment of RightHand (-90 deg X), see doc"})
     if args.export:
         if report["errors"]:

@@ -1,6 +1,6 @@
 {
   "id": "characters-human-mage-v1",
-  "summary": "Old wise human archmage clothing kit: robe, bell sleeves, hood, flowing cloak, belt with tome, long white beard, moustache, white brows and side hair (boss candidate; use skin tone aged)",
+  "summary": "Dark gaunt old-sorcerer clothing kit fitted to the tall human body: charcoal robe, narrow skirt, draped sleeves with cuff tails, tall unpointed hood with notched crown and iron circlet with bone spikes, ash-grey cowl-cape with wine lining, front panels and long back cloak, belt, long narrow white beard, angled brows (boss candidate; use skin tone aged)",
   "category": "character-kit",
   "realms": [
     "human"
@@ -11,7 +11,10 @@
     "robe",
     "beard",
     "cloak",
-    "old-man"
+    "old-man",
+    "dark",
+    "gaunt",
+    "sorcerer"
   ],
   "ids": []
 }
