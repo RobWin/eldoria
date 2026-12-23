@@ -18,8 +18,9 @@
 --                                ember_lance only: groundY? number (finite, at or below the target: ground rune rings, scorch, debris floor; without it muzzle sigils, no scorch)
 --   storm_thread               : from (Tool | CFrame | Vector3 | BasePart | Model), points { Vector3 | CFrame }
 --   shard_rain, thorn_grasp, rime_ring, leaf_wall, silver_pool : center (Vector3 | CFrame | BasePart | Model), radius?
---                                shard_rain, thorn_grasp also: from? (Tool | CFrame | Vector3: the caster tip, cast build-up only)
---   prism_ward, bark_mantle    : target (BasePart | Model | Vector3 | CFrame), radius?   -> hit()
+--                                shard_rain, thorn_grasp, rime_ring, leaf_wall, prism_ward, bark_mantle also: from? (Tool | CFrame | Vector3:
+--                                the caster tip, cast build-up only; unusable = no build-up, the spell still plays)
+--   prism_ward, bark_mantle    : target (BasePart | Model | Vector3 | CFrame), radius?   -> hit() (rate limited reaction)
 --   light_thread               : from, target (Tool | BasePart | Model | Vector3 | CFrame each)
 --   dew_blessing               : target (BasePart | Model | Vector3 | CFrame)
 --   grove_bloom                : targets { BasePart | Model | Vector3 | CFrame }, radius?
@@ -37,6 +38,7 @@ local Core = require(script.Parent:WaitForChild("SpellFxCore"))
 local Ember = require(script.Parent:WaitForChild("SpellFxEmber"))
 local Bolts = require(script.Parent:WaitForChild("SpellFxBolts"))
 local Ground = require(script.Parent:WaitForChild("SpellFxGround"))
+local Wards = require(script.Parent:WaitForChild("SpellFxWards"))
 local Kit = require(script.Parent:WaitForChild("SpellFxKit"))
 
 export type Handle = {
@@ -62,22 +64,16 @@ local NEON = Enum.Material.Neon
 local BALL = Enum.PartType.Ball
 local BLOCK = Enum.PartType.Block
 local CYLINDER = Enum.PartType.Cylinder
-local WEDGE = Enum.PartType.Wedge
 local PI = math.pi
 
 -- Colours of the non-glowing materials (everything glowing comes from the element palette).
-local BARK: Rgb = { r = 0.66, g = 0.46, b = 0.26 }
-local BARK_DARK: Rgb = { r = 0.52, g = 0.36, b = 0.2 }
-local MOSS: Rgb = { r = 0.36, g = 0.52, b = 0.2 }
-local ICE: Rgb = { r = 0.6, g = 0.8, b = 0.95 }
-local ICE_PALE: Rgb = { r = 0.78, g = 0.9, b = 0.98 }
 local WATER: Rgb = { r = 0.46, g = 0.62, b = 0.78 }
 local WATER_CORE: Rgb = { r = 0.68, g = 0.8, b = 0.92 }
 -- Ground layers sit ONE deliberate lift above the floor: Core.RING_LIFT (0.15). Rings, spikes, vine feet and the pool
 -- discs share it; nothing adds a second lift on top.
 local GROUND_LIFT = Core.RING_LIFT
 
-local v3, mix, late, fire = Kit.v3, Kit.mix, Kit.late, Kit.fire
+local v3, mix = Kit.v3, Kit.mix
 local controlLight, run, recentFlash = Kit.controlLight, Kit.run, Kit.recentFlash
 
 -- Projectile spells (ember_lance: SpellFxEmber, moon_crescent: SpellFxBolts) -------------------------------------------
@@ -210,29 +206,6 @@ local function prepareThornGrasp(ctx: any, spell: any): Setup?
 	return prepareGround(ctx, spell, Ground.thorn)
 end
 
--- prism_ward and bark_mantle: plates orbiting a target ------------------------------------------------------------------
-
--- target + radius shared by the two shields.
-local function prepareShield(
-	ctx: any,
-	spell: any,
-	build: (b: Build, anchor: Core.Anchor, radius: number) -> ()
-): Setup?
-	local anchor = Core.resolveAnchor(ctx.target, false)
-	if anchor == nil then
-		return nil
-	end
-	local p = spell.params
-	local radius = Logic.sanitize(ctx.radius, p.minRadius, p.maxRadius, p.radius)
-	return {
-		position = anchor.position,
-		lost = anchor.lost,
-		build = function(b: Build)
-			build(b, anchor, radius)
-		end,
-	}
-end
-
 local function followPosition(anchor: Core.Anchor, entry: Core.Entry?): () -> Vector3
 	local last = anchor.position
 	return function(): Vector3
@@ -249,322 +222,44 @@ local function followPosition(anchor: Core.Anchor, entry: Core.Entry?): () -> Ve
 	end
 end
 
-local function buildPrismWard(b: Build, anchor: Core.Anchor, radius: number)
-	local entry, pal, el = b.entry, b.pal, b.el
-	local p = b.spell.params
-	local where = followPosition(anchor, entry)
-	local host = Core.addPart(entry, "WardCenter", CFrame.new(anchor.position), V3(0.5, 0.5, 0.5))
-	local panes: { Part } = {}
-	for i = 1, p.panes do
-		table.insert(
-			panes,
-			Core.addSolid(
-				entry,
-				"Pane" .. i,
-				BLOCK,
-				NEON,
-				if i % 2 == 0 then pal.glow else pal.accent,
-				CFrame.new(),
-				V3(0.2, 0.2, 0.2)
-			)
-		)
-	end
-	local sparks = late(b, "Break", el.impact.sparks, host, 0.7, 0.2)
-	local flare = late(b, "HitSparkle", el.impact.burst, host, 0.5, 0.2)
-	local light = controlLight(b, host, el.aura.light, 0.5)
-	local broke = false
-	local hitSeen = -1e9
-	run(b, function(now, _age, phase, u)
-		local center = where()
-		host.CFrame = CFrame.new(center)
-		local flash = recentFlash(b, now, 0.4)
-		if b.hitAt ~= hitSeen then
-			hitSeen = b.hitAt
-			fire(b, flare, 1)
-		end
-		light.base = el.aura.light.brightness
-			* (if phase == "break" then 0.6 * (1 - u) else 0.45 + 0.9 * flash)
-		if phase == "break" and not broke then
-			broke = true
-			fire(b, sparks, 1)
-		end
-		local formU = if phase == "form" then u else 1
-		local time = now - entry.startedAt
-		for i, pane in ipairs(panes) do
-			local offset, angle = Layout.orbitPane(i, #panes, time, radius, p.speed * b.motion, formU)
-			local motion, spin, fade = Vector3.zero, 0, 0
-			if phase == "break" then
-				local m, s, f = Layout.breakMotion(i, #panes, u, radius * 1.6)
-				motion, spin, fade = v3(m), s, f
-			end
-			local pos = center + v3(offset) + motion
-			local facing = CFrame.lookAt(pos, pos + V3(math.cos(angle), 0, math.sin(angle)))
-			local tilt = (if i % 2 == 0 then 0.28 else -0.22) + spin
-			local grow = (0.35 + 0.65 * Layout.easeOut(formU)) * (1 + 0.1 * flash)
-			local transparency = Core.lerp(0.55 - 0.28 * flash, 1, fade)
-			if phase == "form" then
-				transparency = Core.lerp(1, transparency, Layout.smooth(u))
-			end
-			Core.placeSolid(
-				entry,
-				pane,
-				facing * CFrame.Angles(tilt, 0, tilt * 0.5),
-				V3(1.5 * grow, 2.1 * grow, 0.08),
-				transparency
-			)
-		end
-	end)
-end
+-- prism_ward, bark_mantle, rime_ring and leaf_wall: SpellFxWards -------------------------------------------------------------
 
-local function buildBarkMantle(b: Build, anchor: Core.Anchor, radius: number)
-	local entry, pal, el = b.entry, b.pal, b.el
-	local p = b.spell.params
-	local where = followPosition(anchor, entry)
-	local host = Core.addPart(entry, "MantleCenter", CFrame.new(anchor.position), V3(0.5, 0.5, 0.5))
-	local plates: { Part } = {}
-	local sap: { Part } = {}
-	for i = 1, p.plates do
-		table.insert(
-			plates,
-			Core.addSolid(
-				entry,
-				"Plate" .. i,
-				BLOCK,
-				Enum.Material.Wood,
-				if i % 3 == 0 then MOSS elseif i % 2 == 0 then BARK else BARK_DARK,
-				CFrame.new(),
-				V3(0.2, 0.2, 0.2)
-			)
-		)
-		table.insert(
-			sap,
-			Core.addSolid(entry, "Sap" .. i, BALL, NEON, pal.accent, CFrame.new(), V3(0.2, 0.2, 0.2))
-		)
-	end
-	local leaves = late(b, "Leaves", el.aura.motes, host, 0.9, 0.1)
-	local dustBreak = late(b, "BreakDust", el.impact.puff, host, 0.5, 0.35)
-	local light = controlLight(b, host, el.aura.light, 0.4)
-	local broke = false
-	local hitSeen = -1e9
-	run(b, function(now, _age, phase, u)
-		local center = where()
-		host.CFrame = CFrame.new(center)
-		local flash = recentFlash(b, now, 0.35)
-		if b.hitAt ~= hitSeen then
-			hitSeen = b.hitAt
-			leaves.emitter:Emit(8)
-		end
-		if phase == "break" and not broke then
-			broke = true
-			fire(b, dustBreak, 1)
-		end
-		light.base = el.aura.light.brightness * 0.35 * (if phase == "break" then 1 - u else 1)
-		local growU = if phase == "grow" then Layout.easeOut(u) else 1
-		local time = now - entry.startedAt
-		for i = 1, #plates do
-			local offset, angle = Layout.orbitPane(
-				i,
-				#plates,
-				time,
-				radius * (0.3 + 0.7 * growU) + 0.35 * flash,
-				p.speed * b.motion,
-				1
-			)
-			local motion, fade = Vector3.zero, 0
-			local drop = (1 - growU) * -1.5
-			if phase == "break" then
-				local m, _spin, f = Layout.breakMotion(i, #plates, u, radius * 0.9)
-				motion, fade = v3(m) + V3(0, -u * u * 1.4, 0), f
-			end
-			-- the plates ride from the waist up to the shoulders (the anchor sits at hip height)
-			local pos = center + V3(offset.x, offset.y * 0.8 + 0.9 + drop, offset.z) + motion
-			local face = CFrame.lookAt(pos, pos + V3(math.cos(angle), 0, math.sin(angle)))
-			local roll = (if i % 2 == 0 then 0.2 else -0.15) + fade * 1.4
-			local transparency = if phase == "grow" then Core.lerp(1, 0, Layout.smooth(u)) else fade
-			Core.placeSolid(
-				entry,
-				plates[i],
-				face * CFrame.Angles(0.12, 0, roll),
-				V3(1.15, 1.6, 0.36),
-				transparency
-			)
-			Core.placeOrb(
-				entry,
-				sap[i],
-				(face * CFrame.new(0, 0.15, -0.22)).Position,
-				0.2 * (1 + flash),
-				Core.lerp(0.25, 1, fade)
-			)
-		end
-	end)
-end
-
--- rime_ring -----------------------------------------------------------------------------------------------------------
-
-local function prepareRimeRing(ctx: any, spell: any): Setup?
-	local anchor = Core.resolveAnchor(ctx.center, true)
+-- prism_ward and bark_mantle take a `target` (hosts, lights and motes follow it), the area wards a `center` on the ground
+-- (leaf_wall follows its anchor, rime_ring stays at the point where it was cast). Radius as before; an optional `from`
+-- (Tool | CFrame | Vector3: the caster tip) adds the cast build-up (an unusable `from` is ignored, the ward still plays).
+local function prepareWard(
+	ctx: any,
+	spell: any,
+	field: string, -- "target" (centre of the part) or "center" (ground under it)
+	follow: boolean,
+	rig: (b: Build, d: any) -> () -- the own rig of the spell (SpellFxWards.prism, bark, rime, leaf)
+): Setup?
+	local anchor = Core.resolveAnchor(ctx[field], field == "center")
 	if anchor == nil then
 		return nil
 	end
 	local p = spell.params
 	local radius = Logic.sanitize(ctx.radius, p.minRadius, p.maxRadius, p.radius)
-	return {
-		position = anchor.position,
-		lost = anchor.lost,
-		build = function(b: Build)
-			local entry, el = b.entry, b.el
-			local ground = anchor.position
-			local host = Core.addPart(entry, "RimeField", CFrame.new(ground), V3(radius * 2, 0.4, radius * 2))
-			local ring = Core.addRing(
-				entry,
-				"RimeRing",
-				ground + Core.RING_LIFT,
-				radius * 0.1,
-				0.55,
-				el.aura.rings.outer
-			)
-			local inner = Core.addRing(
-				entry,
-				"RimeInner",
-				ground + Core.RING_LIFT,
-				radius * 0.1,
-				0.3,
-				el.aura.rings.inner
-			)
-			local spikes: { Part } = {}
-			for i = 1, p.spikes do
-				table.insert(
-					spikes,
-					Core.addSolid(
-						entry,
-						"Spike" .. i,
-						WEDGE,
-						Enum.Material.Ice,
-						if i % 2 == 0 then ICE_PALE else ICE,
-						CFrame.new(),
-						V3(0.2, 0.2, 0.2)
-					)
-				)
-			end
-			local frost = late(b, "Frost", el.impact.shock, host, radius / 8, nil)
-			local mist = Core.addEmitter(
-				entry,
-				"Mist",
-				el.aura.ground,
-				host,
-				b.rate * Logic.areaRateScale(radius, Defs.area.refRadius, "area"),
-				0,
-				radius / Defs.area.refRadius
-			)
-			local light = controlLight(b, host, el.aura.light, radius / Defs.area.refRadius)
-			local fired = false
-			run(b, function(_now, age, phase, u)
-				local grow = if phase == "expand" then Layout.easeOut(u) else 1
-				local gone = if phase == "fade" then Layout.smooth(u) else 0
-				if not fired then
-					fired = true
-					fire(b, frost, 1.2)
-				end
-				mist.Rate = if phase == "fade" then 0 else mist.Rate
-				local r = radius * grow
-				Core.setRingRadius(ring, math.max(0.2, r))
-				Core.setRingRadius(inner, math.max(0.2, r * 0.7))
-				Core.setRingTransparency(ring, Core.lerp(0.05, 1, gone))
-				Core.setRingTransparency(inner, Core.lerp(0.3, 1, gone))
-				ring.part.CFrame = CFrame.new(ground + Core.RING_LIFT)
-					* CFrame.Angles(0, age * 0.2 * b.motion, 0)
-				inner.part.CFrame = CFrame.new(ground + Core.RING_LIFT)
-					* CFrame.Angles(0, -age * 0.35 * b.motion, 0)
-				light.base = el.aura.light.brightness * 0.8 * (1 - gone) * (0.3 + 0.7 * grow)
-				for i, spike in ipairs(spikes) do
-					local angle = (i - 1) * 2 * PI / #spikes + age * 0.2 * b.motion
-					local height = (1.3 + 1.1 * ((i * 0.47) % 1)) * grow * (1 - 0.85 * gone)
-					local pos = ground
-						+ GROUND_LIFT
-						+ V3(math.cos(angle) * r, height / 2, math.sin(angle) * r)
-					-- an upright wedge (local +Y stays up, the point is at the top), leaning a little outward
-					local cf = CFrame.new(pos) * CFrame.Angles(0, -angle, 0) * CFrame.Angles(0, 0, -0.18)
-					Core.placeSolid(
-						entry,
-						spike,
-						cf,
-						V3(0.4, math.max(0.1, height), 0.3),
-						Core.lerp(0.25, 1, gone)
-					)
-				end
-			end)
-		end,
-	}
-end
-
--- leaf_wall -----------------------------------------------------------------------------------------------------------
-
-local function prepareLeafWall(ctx: any, spell: any): Setup?
-	local anchor = Core.resolveAnchor(ctx.center, true)
-	if anchor == nil then
-		return nil
+	local tip: Vector3?, tipCurrent: (() -> Vector3?)? = nil, nil
+	if ctx.from ~= nil then
+		tip, tipCurrent = Core.trackSource(ctx.from)
 	end
-	local p = spell.params
-	local radius = Logic.sanitize(ctx.radius, p.minRadius, p.maxRadius, p.radius)
 	return {
 		position = anchor.position,
 		lost = anchor.lost,
 		build = function(b: Build)
-			local entry, pal, el = b.entry, b.pal, b.el
-			local where = followPosition(anchor, entry)
-			local host =
-				Core.addPart(entry, "LeafField", CFrame.new(anchor.position), V3(radius * 2, 0.4, radius * 2))
-			local leaves: { Part } = {}
-			for i = 1, p.leaves do
-				local color = mix(pal.glow, pal.accent, ((i * 0.31) % 1))
-				table.insert(
-					leaves,
-					Core.addSolid(
-						entry,
-						"Leaf" .. i,
-						BLOCK,
-						NEON,
-						mix(color, pal.deep, 0.25),
-						CFrame.new(),
-						V3(0.2, 0.2, 0.2)
-					)
-				)
-			end
-			local base = Core.addRing(
-				entry,
-				"WallBase",
-				anchor.position + Core.RING_LIFT,
-				radius,
-				0.3,
-				el.aura.rings.outer
-			)
-			Core.addEmitter(
-				entry,
-				"Motes",
-				el.aura.motes,
-				host,
-				b.rate * 0.6 * Logic.areaRateScale(radius, Defs.area.refRadius, "area"),
-				0,
-				1
-			)
-			local light = controlLight(b, host, el.aura.light, radius / Defs.area.refRadius)
-			run(b, function(_now, age, phase, u)
-				local center = where()
-				host.CFrame = CFrame.new(center)
-				base.part.CFrame = CFrame.new(center + Core.RING_LIFT)
-				local risen = if phase == "rise" then Layout.easeOut(u) else 1
-				local gone = if phase == "fade" then Layout.smooth(u) else 0
-				Core.setRingTransparency(base, Core.lerp(0.3, 1, math.max(gone, 1 - risen)))
-				light.base = el.aura.light.brightness * 0.5 * (1 - gone) * risen
-				for i, leaf in ipairs(leaves) do
-					local pos, angle, roll =
-						Layout.leafState(i, #leaves, age, radius, p.height, p.speed * b.motion, risen)
-					local cf = CFrame.new(center + v3(pos))
-						* CFrame.Angles(0, -angle + PI / 2, 0)
-						* CFrame.Angles(roll * 0.4 * b.motion, 0, 0.5 * math.sin(roll * b.motion))
-					Core.placeSolid(entry, leaf, cf, V3(0.75, 0.05, 0.4), Core.lerp(0.3, 1, gone))
+			local where = if follow
+				then followPosition(anchor, b.entry)
+				else function(): Vector3
+					return anchor.position
 				end
-			end)
+			rig(b, {
+				position = anchor.position,
+				where = where,
+				radius = radius,
+				tip = tip,
+				tipCurrent = tipCurrent,
+			})
 		end,
 	}
 end
@@ -972,13 +667,17 @@ local PREPARE: { [string]: (any, any) -> Setup? } = {
 	moon_crescent = prepareCrescent,
 	thorn_grasp = prepareThornGrasp,
 	prism_ward = function(ctx: any, spell: any): Setup?
-		return prepareShield(ctx, spell, buildPrismWard)
+		return prepareWard(ctx, spell, "target", true, Wards.prism)
 	end,
-	rime_ring = prepareRimeRing,
+	rime_ring = function(ctx: any, spell: any): Setup?
+		return prepareWard(ctx, spell, "center", false, Wards.rime)
+	end,
 	bark_mantle = function(ctx: any, spell: any): Setup?
-		return prepareShield(ctx, spell, buildBarkMantle)
+		return prepareWard(ctx, spell, "target", true, Wards.bark)
 	end,
-	leaf_wall = prepareLeafWall,
+	leaf_wall = function(ctx: any, spell: any): Setup?
+		return prepareWard(ctx, spell, "center", true, Wards.leaf)
+	end,
 	light_thread = prepareLightThread,
 	dew_blessing = prepareDewBlessing,
 	silver_pool = prepareSilverPool,

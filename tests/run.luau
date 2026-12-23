@@ -1727,6 +1727,7 @@ local emberSubject = {
 	ember = loadPure("src/shared/Eldoria/SpellEmberDefs.luau", "SpellEmberDefs"),
 	bolts = loadPure("src/shared/Eldoria/SpellBoltDefs.luau", "SpellBoltDefs"),
 	ground = loadPure("src/shared/Eldoria/SpellGroundDefs.luau", "SpellGroundDefs"),
+	wards = loadPure("src/shared/Eldoria/SpellWardDefs.luau", "SpellWardDefs"),
 
 	screen = loadPure("src/shared/Eldoria/ScreenFxLogic.luau", "ScreenFxLogic"),
 	hitFeedback = hitFeedback,
@@ -1739,6 +1740,9 @@ for _, case in ipairs(require("./shared/SpellEmberCases")) do
 	table.insert(suites, { case = case, subject = emberSubject })
 end
 for _, case in ipairs(require("./shared/SpellGroundCases")) do
+	table.insert(suites, { case = case, subject = emberSubject })
+end
+for _, case in ipairs(require("./shared/SpellWardCases")) do
 	table.insert(suites, { case = case, subject = emberSubject })
 end
 for _, case in ipairs(require("./shared/SpellBoltCases")) do
