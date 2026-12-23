@@ -1,0 +1,14 @@
+{
+  "id": "eldoria-weapon-dagger-bandit-stiletto-v1",
+  "summary": "Bandit stiletto",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "dagger",
+    "bandit"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "B04",
+  "unmergedBranch": "claude/model-dagger-8f252a"
+}

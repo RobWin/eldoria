@@ -1,0 +1,725 @@
+{
+  "id": "eldoria-weapon-longsword-v3",
+  "kind": "WEAPON",
+  "name": "Human longsword v3 (hero candidate)",
+  "category": "weapon",
+  "status": "candidate - not uploaded",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural rebuild + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": "GEAR-001",
+  "source": "assets/source/eldoria-weapon-longsword-v3.blend",
+  "sourceSha256": "f93f99df8199e224ff10e44193cbbf49732ae8248b75ce306f972fdde565fad5",
+  "generator": "tools/gen/build_longsword_v3.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels",
+  "provenanceNote": "geometry tables and Blender node recipes only, no external images; the concept boards were looked at for judging the style only (rule LS-5), never used as input or copied",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build convention: hand grip at the Blender origin)",
+  "triangles": 1096,
+  "maxTriangles": 1500,
+  "meshSha256": "8aac20d517e5f4f14c2bf596c50e79a46ccb584dfb4b08b28ff8eb8f4fc027b0",
+  "geometryDeterministic": true,
+  "materialNames": [
+    "Neutral | steel",
+    "Neutral | leather",
+    "Neutral | gold",
+    "Greenvale | steel blue"
+  ],
+  "metalness": {
+    "Neutral | steel": 1.0,
+    "Neutral | leather": 0.0,
+    "Neutral | gold": 1.0,
+    "Greenvale | steel blue": 0.0
+  },
+  "silhouetteVsV1": {
+    "v1": {
+      "bladeWidthM": 0.096,
+      "bladeThicknessM": 0.024,
+      "guardSpanM": 0.408,
+      "lengthM": 1.265,
+      "bboxMin": [
+        -0.051,
+        -0.215,
+        -0.204
+      ],
+      "bboxMax": [
+        0.0399,
+        1.05,
+        0.204
+      ],
+      "triangles": 634
+    },
+    "v3": {
+      "bladeWidthM": 0.132,
+      "bladeThicknessM": 0.022,
+      "guardSpanM": 0.4478,
+      "lengthM": 1.315,
+      "bboxMin": [
+        -0.0475,
+        -0.24,
+        -0.2239
+      ],
+      "bboxMax": [
+        0.0475,
+        1.075,
+        0.2239
+      ]
+    },
+    "bladeWidthChangePct": 37.5,
+    "guardSpanChangePct": 9.8,
+    "lengthChangePct": 4.0
+  },
+  "droppedToFitBudget": [
+    "grip ridge / wrap geometry (helical wrap and ridges are in the normal + colour maps only, B9)",
+    "engraving and scroll ornament as geometry (normal + colour maps on gold only)",
+    "rivets / pins on the guard block and the curled guard-end finials as separate knobs",
+    "a second gem pair on the guard arms"
+  ],
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 1096,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 99,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.4492,
+    "surfaceAreaM2": 0.40014,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 1085.0,
+      "islandMin": 879.5,
+      "islandMedian": 1039.7,
+      "islandMax": 1133.9,
+      "perMaterial": {
+        "Neutral | steel": 1101.5,
+        "Neutral | gold": 1063.3,
+        "Greenvale | steel blue": 1081.0,
+        "Neutral | leather": 1075.8
+      }
+    },
+    "seamEdges": 456,
+    "seamLengthM": 11.9446,
+    "openEdges": 0
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; the Bevel node tilts the normal towards the neighbour face, so sign(R-128) must match neighbourNormal.T and sign(G-128) must match neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 668,
+    "agreeX": 640,
+    "samplesY": 655,
+    "agreeYOpenGL": 624,
+    "agreeYDirectX": 31,
+    "pass": true,
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest steel/gold triangles that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "steel": [
+        {
+          "material": "Neutral | steel",
+          "smooth": false,
+          "area": 0.0034320156555622816,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0114
+        },
+        {
+          "material": "Neutral | steel",
+          "smooth": false,
+          "area": 0.0034320156555622816,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0114
+        },
+        {
+          "material": "Neutral | steel",
+          "smooth": false,
+          "area": 0.003432015422731638,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0114
+        },
+        {
+          "material": "Neutral | steel",
+          "smooth": false,
+          "area": 0.003432015422731638,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0114
+        },
+        {
+          "material": "Neutral | steel",
+          "smooth": false,
+          "area": 0.003328020917251706,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0111
+        },
+        {
+          "material": "Neutral | steel",
+          "smooth": false,
+          "area": 0.003328020917251706,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0111
+        },
+        {
+          "material": "Neutral | steel",
+          "smooth": false,
+          "area": 0.0033280206844210625,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0111
+        },
+        {
+          "material": "Neutral | steel",
+          "smooth": false,
+          "area": 0.0033280206844210625,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0111
+        }
+      ],
+      "gold": [
+        {
+          "material": "Neutral | gold",
+          "smooth": false,
+          "area": 0.0021160002797842026,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0137
+        },
+        {
+          "material": "Neutral | gold",
+          "smooth": false,
+          "area": 0.0021160002797842026,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0137
+        },
+        {
+          "material": "Neutral | gold",
+          "smooth": false,
+          "area": 0.0008704001666046679,
+          "texel": [
+            130,
+            132,
+            255
+          ],
+          "creaseDistM": 0.0138
+        },
+        {
+          "material": "Neutral | gold",
+          "smooth": false,
+          "area": 0.0008704001666046679,
+          "texel": [
+            131,
+            132,
+            255
+          ],
+          "creaseDistM": 0.0138
+        }
+      ],
+      "steelWorstDeviation": 0,
+      "pass": true
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 535405,
+    "texels255": 513171,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "own v3 bake materials (tools/gen/build_longsword_v3.py build_v3_material); bake, UV, checks and previews imported unedited from tools/gen/bake_weapon_textures.py",
+    "surface": [
+      "gold engraving (Voronoi arc ornament + emblem rays) in colour, roughness and normal (gold only)",
+      "blade scratches in colour and roughness only (steel normal stays flat)",
+      "painted warm key / cool shadow and wide-AO gradient in the colour map",
+      "soft gold edge wear from a 10 mm Bevel-node gradient instead of a narrow outline"
+    ]
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "c15a44e8bdb0ed67ce2345e15365a7179078d29c65d8371fa82ca8c024552c4d",
+      "normal": "aaca8fb5b62eeca0aea7f76d0b773cb64c117c6ebced0e43e73196abd32e6eb5",
+      "roughness": "6922107648ae4d2030c90e5a7bff35b0fedcdd2576cb3d040e866b811d4b666b",
+      "metalness": "db5af3051dd4b2b7f7e23139782617d604c2c42a9efe57412c143676ca01851b"
+    },
+    "bakeB": {
+      "colour": "c15a44e8bdb0ed67ce2345e15365a7179078d29c65d8371fa82ca8c024552c4d",
+      "normal": "aaca8fb5b62eeca0aea7f76d0b773cb64c117c6ebced0e43e73196abd32e6eb5",
+      "roughness": "6922107648ae4d2030c90e5a7bff35b0fedcdd2576cb3d040e866b811d4b666b",
+      "metalness": "db5af3051dd4b2b7f7e23139782617d604c2c42a9efe57412c143676ca01851b"
+    },
+    "identical": true
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-longsword-v3/eldoria-weapon-longsword-v3_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "c15a44e8bdb0ed67ce2345e15365a7179078d29c65d8371fa82ca8c024552c4d",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-longsword-v3/eldoria-weapon-longsword-v3_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "aaca8fb5b62eeca0aea7f76d0b773cb64c117c6ebced0e43e73196abd32e6eb5",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-longsword-v3/eldoria-weapon-longsword-v3_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "6922107648ae4d2030c90e5a7bff35b0fedcdd2576cb3d040e866b811d4b666b",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-longsword-v3/eldoria-weapon-longsword-v3_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "db5af3051dd4b2b7f7e23139782617d604c2c42a9efe57412c143676ca01851b",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "predicted from the v1 Studio measurement, not yet verified for v3",
+    "blendFrame": "blade Blender +Y, width Z, thickness X (same as v1/v2)",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), (x, y, z) -> (-x, -y, z)",
+    "exportedAxes": "Blender (x, y, z) -> exported FBX (-x, z, y); blade on exported +Z",
+    "studioImporterMeasured": "v1 (asset 127547414040683): importer renders X and Z mirrored (180 degrees about Y) and reads cm as studs (28x)",
+    "predictedRenderedAxes": "Blender (x, y, z) -> rendered part-local (x, z, -y); blade tip on -Z, flat faces +/-X, width along Y",
+    "emblemAndGems": "identical on both faces (+/-X); no side dependence",
+    "bladeAxisExported": "+Z",
+    "bladeAxisPredictedRendered": "-Z"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0475,
+        -0.2239,
+        -0.24
+      ],
+      "studs": [
+        -0.17,
+        -0.8,
+        -0.857
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0475,
+        0.2239,
+        1.075
+      ],
+      "studs": [
+        0.17,
+        0.8,
+        3.839
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        0.4175
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        1.491
+      ]
+    },
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "bladeBase": {
+        "m": [
+          0.0,
+          0.0,
+          0.165
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.589
+        ]
+      },
+      "bladeTip": {
+        "m": [
+          0.0,
+          0.0,
+          1.075
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          3.839
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.4175
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.491
+        ]
+      },
+      "bladeBase": {
+        "m": [
+          0.0,
+          0.0,
+          -0.2525
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.902
+        ]
+      },
+      "bladeTip": {
+        "m": [
+          0.0,
+          0.0,
+          0.6575
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.348
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0475,
+        -0.2239,
+        -1.075
+      ],
+      "studs": [
+        -0.17,
+        -0.8,
+        -3.839
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0475,
+        0.2239,
+        0.24
+      ],
+      "studs": [
+        0.17,
+        0.8,
+        0.857
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        -0.4175
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        -1.491
+      ]
+    },
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "bladeBase": {
+        "m": [
+          0.0,
+          0.0,
+          -0.165
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.589
+        ]
+      },
+      "bladeTip": {
+        "m": [
+          0.0,
+          0.0,
+          -1.075
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -3.839
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.4175
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.491
+        ]
+      },
+      "bladeBase": {
+        "m": [
+          0.0,
+          0.0,
+          0.2525
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.902
+        ]
+      },
+      "bladeTip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.6575
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.348
+        ]
+      }
+    },
+    "note": "the importer centres the MeshPart on its bbox; Grip offsets use relativeToBboxCentre. Prediction, not Studio-verified for v3."
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-longsword-v3/eldoria-weapon-longsword-v3.fbx",
+      "sha256": "adc30729f87d43de0d67b4ec978f941cf317fcec65696cbd3a338778c89d9479",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Neutral | steel",
+          "Neutral | leather",
+          "Neutral | gold",
+          "Greenvale | steel blue"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 4,
+        "rawBboxMinCm": [
+          -4.75,
+          -22.391,
+          -24.0
+        ],
+        "rawBboxMaxCm": [
+          4.75,
+          22.391,
+          107.5
+        ],
+        "rawMaxZ": 107.5,
+        "expectedTipRawZ": 107.5,
+        "bboxWorstDeviationM": 7e-06,
+        "rawVertexSha256": "f2400f11bb53e49f3a76e11a7c01a8efa84d026edb6063899efecb5ede1d690d",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-longsword-v3/eldoria-weapon-longsword-v3-textured.fbx",
+      "sha256": "54240aaa138ce4d39b86ae392dcca02d06eaf4cff2100f989042873d71205b33",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Neutral | steel"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -4.75,
+          -22.391,
+          -24.0
+        ],
+        "rawBboxMaxCm": [
+          4.75,
+          22.391,
+          107.5
+        ],
+        "rawMaxZ": 107.5,
+        "expectedTipRawZ": 107.5,
+        "bboxWorstDeviationM": 7e-06,
+        "rawVertexSha256": "f2400f11bb53e49f3a76e11a7c01a8efa84d026edb6063899efecb5ede1d690d",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "baseColoursLinear": {
+      "Neutral | steel": [
+        0.4678,
+        0.5271,
+        0.5972,
+        1.0
+      ],
+      "Neutral | leather": [
+        0.15,
+        0.0578,
+        0.0222,
+        1.0
+      ],
+      "Neutral | gold": [
+        0.6939,
+        0.3712,
+        0.0529,
+        1.0
+      ],
+      "Greenvale | steel blue": [
+        0.0284,
+        0.1329,
+        0.6308,
+        1.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot ('Neutral | steel' name kept), no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-longsword-v3/front.png",
+      "assets/previews/eldoria-weapon-longsword-v3/side.png",
+      "assets/previews/eldoria-weapon-longsword-v3/rear.png",
+      "assets/previews/eldoria-weapon-longsword-v3/three-quarter.png",
+      "assets/previews/eldoria-weapon-longsword-v3/icon-256.png",
+      "assets/previews/eldoria-weapon-longsword-v3/icon-512.png"
+    ],
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "tracked": false
+  },
+  "notVerified": [
+    "Studio import / rendering of either v3 FBX (orientation, scale, pivot)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "vertex colours vs SurfaceAppearance on the textured FBX"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "mise run assets prepare (would overwrite the textured previews)"
+  ]
+}

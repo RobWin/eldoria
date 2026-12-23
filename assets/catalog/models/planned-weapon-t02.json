@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-t02",
+  "summary": "Giant's cleaver: huge slab cleaver",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "axe",
+    "ogre"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "T02"
+  }
+}

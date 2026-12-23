@@ -1,0 +1,1026 @@
+{
+  "id": "eldoria-weapon-dwarf-broadsword-v3",
+  "kind": "WEAPON",
+  "name": "Dwarf broad sword v3",
+  "category": "weapon",
+  "arsenalId": "D01",
+  "arsenalLengthStuds": 3.3,
+  "itemId": "dwarf_broadsword",
+  "weaponType": "sword",
+  "lengthStuds": 3.3,
+  "hands": "one",
+  "gripOffsetStuds": [
+    0.0,
+    0.0,
+    1.293
+  ],
+  "edge": "-Y",
+  "wearOverlay": "dark iron blade and guard would carry rust/edge wear, bronze pommel tarnish, leather grip wear. UNVERIFIED, spec field only, no overlay implemented (single-layer UV, base maps baked clean)",
+  "agreedKeysNote": "itemId, weaponType, lengthStuds, hands (one|two|oneAndHalf), gripOffsetStuds, edge ('+Y'|'-Y', rendered frame; '-Y' = neutral for a double-edged blade), wearOverlay: key names from a message of the combat-animation session; NO repo evidence yet. Values are UNVERIFIED: lengthStuds is measure() of the built mesh (gate +/-0.05 vs the arsenal target), gripOffsetStuds is the frames() prediction (informational, importer-centred rendered frame), hands/edge/wearOverlay are design intent; nothing is Studio-measured",
+  "length": {
+    "studs": 3.3,
+    "metres": 0.924,
+    "source": "measure() of the built mesh, not typed",
+    "targetStuds": 3.3,
+    "toleranceStuds": 0.05
+  },
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": null,
+  "gearIdNote": "no GEAR id assigned (none invented)",
+  "source": "assets/source/eldoria-weapon-dwarf-broadsword-v3.blend",
+  "sourceSha256": "f716506af442aab1114262d764a6e1310fb446e77fb7e00d0a1f71cb1730911b",
+  "generator": "tools/gen/build_sword_set_v2.py",
+  "generatorSha256": "49edc2e61058a0b841e589568cfa68772ec73a4593de3667b9285fe31e5ee00e",
+  "paramFile": "tools/gen/sword_params_v2/dwarf_broadsword.py",
+  "paramFileSha256": "ee24954748e1ddd6396b59e47cd6f5739669b19ae7c0e0ac92649baf78837027",
+  "weaponBakeLibSha256": "8ddb19dc404c90f4b5a40c9bf3b23f5d11b52d5ff7af67a933f2324c627f62b1",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "sharedModule": "tools/gen/weapon_bake_lib.py (not edited; sword materials are registered by the param file via the generator, recipes derived from the library steel/iron/hide recipes and scaled)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels (concept boards not read, rule LS-5)",
+  "libraryReference": "none (rebuilt from scratch; proportions from docs/WEAPON-ARSENAL.md)",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build convention: middle of the lead-hand grip at the Blender origin)",
+  "triangles": 384,
+  "maxTriangles": 3000,
+  "triangleCapNote": "3000: weapon budget per AMENDMENTS 5 (owner to confirm)",
+  "meshSha256": "250863fdba2dd447c6770243a6bcb00774c4d85bbc38b6a443a75bc7a7a5da94",
+  "geometryDeterministic": true,
+  "materialNames": [
+    "Sword | dark iron",
+    "Sword | guard iron",
+    "Sword | bronze",
+    "Sword | leather"
+  ],
+  "metalness": {
+    "Sword | dark iron": 1.0,
+    "Sword | guard iron": 1.0,
+    "Sword | bronze": 1.0,
+    "Sword | leather": 0.0
+  },
+  "metalnessNote": "steel/iron/brass 1, leather 0 (binary map)",
+  "albedoMedians": {
+    "Sword | dark iron": {
+      "medianRGB": [
+        67,
+        64,
+        62
+      ],
+      "medianGray": 64,
+      "samples": 328
+    },
+    "Sword | guard iron": {
+      "medianRGB": [
+        60,
+        58,
+        56
+      ],
+      "medianGray": 58,
+      "samples": 432
+    },
+    "Sword | leather": {
+      "medianRGB": [
+        42,
+        29,
+        28
+      ],
+      "medianGray": 33,
+      "samples": 304
+    },
+    "Sword | bronze": {
+      "medianRGB": [
+        122,
+        95,
+        56
+      ],
+      "medianGray": 91,
+      "samples": 472
+    }
+  },
+  "albedoNote": "sampled median of the baked colour map per material (centroid + 3 interior points per triangle); steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
+  "roughness": {
+    "Sword | dark iron": 0.42,
+    "Sword | guard iron": 0.48,
+    "Sword | bronze": 0.4,
+    "Sword | leather": 0.78
+  },
+  "scaling": {
+    "bladeSection": "hex",
+    "bladeParams": {
+      "section": "hex",
+      "y0": 0.152,
+      "tip": 0.924,
+      "bevelFrac": 0.3,
+      "half": [
+        [
+          0.0,
+          0.034
+        ],
+        [
+          0.3,
+          0.04
+        ],
+        [
+          0.5,
+          0.038
+        ],
+        [
+          0.6,
+          0.031
+        ],
+        [
+          0.66,
+          0.018
+        ],
+        [
+          0.72,
+          0.0085
+        ]
+      ],
+      "thick": [
+        [
+          0.0,
+          0.005
+        ],
+        [
+          0.5,
+          0.0046
+        ],
+        [
+          0.75,
+          0.003
+        ]
+      ]
+    },
+    "nodeBevelRadiusM": {
+      "Sword | dark iron": 0.0024,
+      "Sword | guard iron": 0.0022,
+      "Sword | bronze": 0.0022,
+      "Sword | leather": 0.0016
+    },
+    "nodeBevelRule": "~0.0022-0.0025 m on metal; blade face width >= 8x bevel (weapon_bake_lib.py:360 / flat-texel)",
+    "recipeScaleK": 0.85,
+    "recipeScaleNote": "metre-absolute recipe radii x k; noise/hammer/grain frequencies / k"
+  },
+  "measure": {
+    "bboxMin": [
+      -0.0193,
+      -0.1,
+      -0.082
+    ],
+    "bboxMax": [
+      0.0193,
+      0.824,
+      0.082
+    ],
+    "lengthM": 0.924,
+    "lengthStuds": 3.3,
+    "guardAxisSpanM": 0.164,
+    "thicknessM": 0.0387,
+    "trianglesPerMaterial": {
+      "Sword | dark iron": 82,
+      "Sword | guard iron": 108,
+      "Sword | leather": 76,
+      "Sword | bronze": 118
+    }
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 384,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 23,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.2849,
+    "surfaceAreaM2": 0.13149,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 1507.3,
+      "islandMin": 1348.0,
+      "islandMedian": 1512.0,
+      "islandMax": 1538.4,
+      "perMaterial": {
+        "Sword | dark iron": 1516.4,
+        "Sword | guard iron": 1512.1,
+        "Sword | leather": 1443.3,
+        "Sword | bronze": 1395.1
+      }
+    },
+    "seamEdges": 150,
+    "seamLengthM": 3.9766,
+    "openEdges": 0
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 56,
+    "agreeX": 56,
+    "samplesY": 90,
+    "agreeYOpenGL": 88,
+    "agreeYDirectX": 2,
+    "pass": true,
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Sword | dark iron"
+      ],
+      "samples": [
+        {
+          "material": "Sword | dark iron",
+          "smooth": false,
+          "area": 0.008400003425776958,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0187
+        },
+        {
+          "material": "Sword | dark iron",
+          "smooth": false,
+          "area": 0.008400003425776958,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0187
+        },
+        {
+          "material": "Sword | dark iron",
+          "smooth": false,
+          "area": 0.007140002679079771,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0159
+        },
+        {
+          "material": "Sword | dark iron",
+          "smooth": false,
+          "area": 0.007140002679079771,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0159
+        },
+        {
+          "material": "Sword | dark iron",
+          "smooth": false,
+          "area": 0.0056000021286308765,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0187
+        },
+        {
+          "material": "Sword | dark iron",
+          "smooth": false,
+          "area": 0.0056000021286308765,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0187
+        },
+        {
+          "material": "Sword | dark iron",
+          "smooth": false,
+          "area": 0.005320001393556595,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0177
+        },
+        {
+          "material": "Sword | dark iron",
+          "smooth": false,
+          "area": 0.005320001393556595,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0177
+        }
+      ],
+      "worstDeviation": 0,
+      "pass": true
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 728425,
+    "texels255": 320151,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "perMaterialTriangleCentroidMatchesTable": {
+      "Sword | dark iron": {
+        "match": 82,
+        "of": 82
+      },
+      "Sword | guard iron": {
+        "match": 108,
+        "of": 108
+      },
+      "Sword | leather": {
+        "match": 76,
+        "of": 76
+      },
+      "Sword | bronze": {
+        "match": 118,
+        "of": 118
+      }
+    },
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "weapon_bake_lib.build_material with the sword recipes (scratches/edge wear/AO; no emission)",
+    "noGlow": "no emissive/neon: baked colour only"
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "cc6682841d88ea7e7533806a79fcc0211d2cc92e68b7bd6d1228a54b30c2493b",
+      "normal": "87cf546732f14dc8b2604345c5505e4e28de8f9a36fc19d192981360d72e9cb9",
+      "roughness": "4c1a0990585bb1ab4e6b4dd6c0ffa331ea6b427bacdce7e63e5fada007d72684",
+      "metalness": "fc61d827aa6cb36c6ac422c2780fe5e6b32a59d75d537d2b40e13dec34ca49ad"
+    },
+    "bakeB": {
+      "colour": "cc6682841d88ea7e7533806a79fcc0211d2cc92e68b7bd6d1228a54b30c2493b",
+      "normal": "87cf546732f14dc8b2604345c5505e4e28de8f9a36fc19d192981360d72e9cb9",
+      "roughness": "4c1a0990585bb1ab4e6b4dd6c0ffa331ea6b427bacdce7e63e5fada007d72684",
+      "metalness": "fc61d827aa6cb36c6ac422c2780fe5e6b32a59d75d537d2b40e13dec34ca49ad"
+    },
+    "identical": true
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-dwarf-broadsword-v3/eldoria-weapon-dwarf-broadsword-v3_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "cc6682841d88ea7e7533806a79fcc0211d2cc92e68b7bd6d1228a54b30c2493b",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-dwarf-broadsword-v3/eldoria-weapon-dwarf-broadsword-v3_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "87cf546732f14dc8b2604345c5505e4e28de8f9a36fc19d192981360d72e9cb9",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-dwarf-broadsword-v3/eldoria-weapon-dwarf-broadsword-v3_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "4c1a0990585bb1ab4e6b4dd6c0ffa331ea6b427bacdce7e63e5fada007d72684",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-dwarf-broadsword-v3/eldoria-weapon-dwarf-broadsword-v3_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "fc61d827aa6cb36c6ac422c2780fe5e6b32a59d75d537d2b40e13dec34ca49ad",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "PREDICTED, provisional: only sword/axe holds exist in game (shared Rx(-70) grip); nothing is Studio-verified for this asset",
+    "buildFrame": "thickness build X, length build Y (tip +Y), guard axis build Z, grip middle at the origin",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z')",
+    "exportedAxes": "build (x, y, z) -> exported FBX (-x, z, y): tip on raw +Z (asserted), flats +/-X",
+    "predictedRenderedAxes": "build (x, y, z) -> rendered part-local (x, z, -y): tip toward -Z, guard axis Y, flats +/-X, pommel toward +Z",
+    "tipAxisExported": "+Z",
+    "tipAxisPredictedRendered": "-Z",
+    "edgeAxisNote": "symmetric about the guard axis: 'edge on raw +Y' assert disabled (check_edge_y=False); tip assert and bbox prediction stay active",
+    "gripOffsetPredictedRenderedStuds": [
+      0.0,
+      0.0,
+      1.293
+    ],
+    "gripFromPommelEndFraction": 0.108,
+    "gripNote": "informational prediction from frames() (importer centres the part on its bbox), no gate; the melee session's data is UNVERIFIED against this model"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0193,
+        -0.082,
+        -0.1
+      ],
+      "studs": [
+        -0.069,
+        -0.293,
+        -0.357
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0193,
+        0.082,
+        0.824
+      ],
+      "studs": [
+        0.069,
+        0.293,
+        2.943
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        0.362
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        1.293
+      ]
+    },
+    "sizeStuds": [
+      0.138,
+      0.586,
+      3.3
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          0.824
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.943
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.1
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.357
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.052
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.186
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.068
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.243
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.04
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.143
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.362
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.293
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          0.462
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.65
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.462
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.65
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.31
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.107
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.43
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.536
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.322
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.15
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0193,
+        -0.082,
+        -0.824
+      ],
+      "studs": [
+        -0.069,
+        -0.293,
+        -2.943
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0193,
+        0.082,
+        0.1
+      ],
+      "studs": [
+        0.069,
+        0.293,
+        0.357
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        -0.362
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        -1.293
+      ]
+    },
+    "sizeStuds": [
+      0.138,
+      0.586,
+      3.3
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.824
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.943
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.1
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.357
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.052
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.186
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.068
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.243
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.04
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.143
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.362
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.293
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.462
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.65
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.462
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.65
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.31
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.107
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.43
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.536
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.322
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.15
+        ]
+      }
+    },
+    "note": "prediction only"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-dwarf-broadsword-v3/eldoria-weapon-dwarf-broadsword-v3.fbx",
+      "sha256": "e8c07bf8a550870b0139ac7a1669517f9b63c08dbe73a76f5a6723f93ff4688f",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Sword | dark iron",
+          "Sword | guard iron",
+          "Sword | bronze",
+          "Sword | leather"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 4,
+        "rawBboxMinCm": [
+          -1.933,
+          -8.2,
+          -10.0
+        ],
+        "rawBboxMaxCm": [
+          1.933,
+          8.2,
+          82.4
+        ],
+        "rawMaxZ": 82.4,
+        "rawMaxY": 8.2,
+        "expectedHeadRawZ": 82.4,
+        "expectedEdgeRawY": 8.2,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "92925005827b8a367eaa8ebbdc583970e8d9f8bfd030752007e5c9da481401c9",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-dwarf-broadsword-v3/eldoria-weapon-dwarf-broadsword-v3-textured.fbx",
+      "sha256": "b24ebf0ab9be29c4352d2ce0153b0f9e1e423dc7ecbbe4258b110e0b6c49d692",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Sword | dark iron"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -1.933,
+          -8.2,
+          -10.0
+        ],
+        "rawBboxMaxCm": [
+          1.933,
+          8.2,
+          82.4
+        ],
+        "rawMaxZ": 82.4,
+        "rawMaxY": 8.2,
+        "expectedHeadRawZ": 82.4,
+        "expectedEdgeRawY": 8.2,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "92925005827b8a367eaa8ebbdc583970e8d9f8bfd030752007e5c9da481401c9",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "baseColoursLinear": {
+      "Sword | dark iron": [
+        0.0685,
+        0.0612,
+        0.0561,
+        1.0
+      ],
+      "Sword | guard iron": [
+        0.0482,
+        0.0437,
+        0.0409,
+        1.0
+      ],
+      "Sword | bronze": [
+        0.2542,
+        0.1441,
+        0.0423,
+        1.0
+      ],
+      "Sword | leather": [
+        0.0423,
+        0.0194,
+        0.0091,
+        1.0
+      ]
+    },
+    "buildPoints": {
+      "grip": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tip": [
+        0.0,
+        0.824,
+        0.0
+      ],
+      "pommelEnd": [
+        0.0,
+        -0.1,
+        0.0
+      ],
+      "guardCentre": [
+        0.0,
+        0.052,
+        0.0
+      ],
+      "gripLowEnd": [
+        0.0,
+        -0.068,
+        0.0
+      ],
+      "gripHighEnd": [
+        0.0,
+        0.04,
+        0.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot, no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-dwarf-broadsword-v3/front.png",
+      "assets/previews/eldoria-weapon-dwarf-broadsword-v3/side.png",
+      "assets/previews/eldoria-weapon-dwarf-broadsword-v3/rear.png",
+      "assets/previews/eldoria-weapon-dwarf-broadsword-v3/three-quarter.png",
+      "assets/previews/eldoria-weapon-dwarf-broadsword-v3/icon-256.png",
+      "assets/previews/eldoria-weapon-dwarf-broadsword-v3/icon-512.png",
+      "assets/previews/eldoria-weapon-dwarf-broadsword-v3/flat-minus-x.png",
+      "assets/previews/eldoria-weapon-dwarf-broadsword-v3/three-quarter-minus-x.png",
+      "assets/previews/eldoria-weapon-dwarf-broadsword-v3/contact-sheet.png"
+    ],
+    "contactSheet": "assets/previews/eldoria-weapon-dwarf-broadsword-v3/contact-sheet.png",
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "tracked": false
+  },
+  "icon": {
+    "pose": {
+      "spin": 90.0,
+      "tilt": 38.0
+    },
+    "script": "tools/gen/render_weapon_icon.py",
+    "outputDir": "assets/previews/icons/eldoria-weapon-dwarf-broadsword-v3",
+    "tracked": false,
+    "uploaded": false
+  },
+  "testStatus": "batch S1 pre-run checks (commands actually run, results): stylua --check src tests scripts = exit 0; lune run scripts/validate-source-inventory.luau = Source inventory OK (93 Luau files); lune run tests/run.luau = 869 passed, 0 failed; node --test tests/glb.test.mjs = 5 pass, 0 fail. mise run test:assets was NOT run (not runnable: mise too old). Not run: luau-lsp analyze, selene, rojo build, native Studio tests (no src/ change).",
+  "notVerified": [
+    "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "melee grip fit"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "item template"
+  ],
+  "droppedOrNotModelled": [
+    "rune inlay (not expressible: the core has one material per role and no inlay feature; dropped, not a stop)",
+    "emission / glow",
+    "engraving",
+    "individual wrap or stitch geometry"
+  ]
+}

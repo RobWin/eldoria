@@ -1,0 +1,14 @@
+{
+  "id": "env-ashlands-war-gate",
+  "summary": null,
+  "category": "structure",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "134570997991751",
+      "state": "current"
+    }
+  ]
+}

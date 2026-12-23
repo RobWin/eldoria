@@ -1,0 +1,14 @@
+{
+  "id": "eldoria-weapon-spear-wraith-v1",
+  "summary": "Wraith spear",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "spear",
+    "undead"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "U09",
+  "unmergedBranch": "claude/model-spear-68757f"
+}

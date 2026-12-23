@@ -1,20 +1,25 @@
 --[[
 	Eldoria – Weather Effects (Client)
-	Shows rain particles that follow the camera during Rain and Storm weather.
+	Shows rain particles that follow the camera while the replicated weather state has precipitation.
+	Rates come from WeatherDefs; the per-frame hook is connected only while it is raining.
 ]]
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local _player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
-local weatherRemote =
-	ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("Remotes"):WaitForChild("WeatherChanged", 10)
-if not weatherRemote then
+local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+local DefinitionRegistry = require(Eldoria:WaitForChild("DefinitionRegistry"))
+local WeatherDefs = require(Eldoria:WaitForChild("WeatherDefs"))
+local MoodBlend = require(Eldoria:WaitForChild("MoodBlend"))
+
+local weather = WeatherDefs.build(DefinitionRegistry)
+local stateInstance = Eldoria:WaitForChild(WeatherDefs.STATE_INSTANCE, 30)
+if weather == nil or stateInstance == nil then
 	return
 end
+local ATTR = WeatherDefs.ATTR
 
 -- Invisible rain cloud that hovers above the camera
 local rainPart = Instance.new("Part")
@@ -38,29 +43,54 @@ emitter.Color = ColorSequence.new(Color3.fromRGB(190, 210, 235))
 emitter.Acceleration = Vector3.new(0, -30, 0)
 emitter.LightInfluence = 1
 emitter.Parent = rainPart
-rainPart.Parent = camera
 
--- Keep the rain cloud above the camera
-RunService.RenderStepped:Connect(function()
-	if emitter.Rate > 0 and rainPart.Parent then
-		rainPart.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, 60, 0))
+local stepConnection: RBXScriptConnection? = nil
+local detachToken = 0
+
+local function followCamera()
+	rainPart.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, 60, 0))
+end
+
+local function setRate(rate: number)
+	detachToken += 1
+	if rate > 0 then
+		if rainPart.Parent == nil then
+			rainPart.Parent = camera
+		end
+		followCamera()
+		if stepConnection == nil then
+			stepConnection = RunService.RenderStepped:Connect(followCamera)
+		end
+		emitter.Rate = rate
+		return
 	end
-end)
-
-local RATES = { Rain = 350, Storm = 700 }
-
-weatherRemote.OnClientEvent:Connect(function(stateId)
-	local rate = RATES[stateId] or 0
-	if rate > 0 and rainPart.Parent == nil then
-		rainPart.Parent = camera
+	emitter.Rate = 0
+	if stepConnection then
+		stepConnection:Disconnect()
+		stepConnection = nil
 	end
-	emitter.Rate = rate
-	if rate == 0 then
-		-- Detach once the last drops have fallen out
-		task.delay(2, function()
-			if emitter.Rate == 0 then
-				rainPart.Parent = nil
-			end
-		end)
+	-- Detach once the last drops have fallen out
+	local token = detachToken
+	task.delay(2, function()
+		if token == detachToken then
+			rainPart.Parent = nil
+		end
+	end)
+end
+
+local function refresh()
+	local resolved = MoodBlend.resolveState({
+		state = stateInstance:GetAttribute(ATTR.state),
+	}, weather.byId, WeatherDefs.DEFAULT_ID, WeatherDefs.TRANSITION_SECONDS, 0)
+	setRate(weather.byId[resolved.state].precipitationRate)
+end
+
+stateInstance:GetAttributeChangedSignal(ATTR.state):Connect(refresh)
+refresh()
+
+script.Destroying:Once(function()
+	if stepConnection then
+		stepConnection:Disconnect()
+		stepConnection = nil
 	end
 end)

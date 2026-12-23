@@ -22,7 +22,10 @@ export type Entry = {
 	meshId: string,
 	size: { x: number, y: number, z: number },
 	expectedMeshSize: { x: number, y: number, z: number },
+	-- Second accepted loaded size (e.g. already in studs). All axes must match the SAME size, never a mix.
+	expectedMeshSizeAlt: { x: number, y: number, z: number }?,
 	ratioTolerance: number,
+	gripPosY: number?, -- off-axis grip, nil = 0
 	gripPosZ: number,
 	weaponType: string,
 }
@@ -51,6 +54,9 @@ function CodeWeaponVisual.validateEntry(entry: any): string?
 	if not vec3Ok(entry.expectedMeshSize) then
 		return "expectedMeshSize must be positive finite x/y/z"
 	end
+	if entry.expectedMeshSizeAlt ~= nil and not vec3Ok(entry.expectedMeshSizeAlt) then
+		return "expectedMeshSizeAlt must be nil or positive finite x/y/z"
+	end
 	if not finitePositive(entry.ratioTolerance) or entry.ratioTolerance >= 1 then
 		return "ratioTolerance must be in (0, 1)"
 	end
@@ -61,13 +67,28 @@ function CodeWeaponVisual.validateEntry(entry: any): string?
 	then
 		return "gripPosZ must be a finite number"
 	end
+	local posY = entry.gripPosY
+	if posY ~= nil and (type(posY) ~= "number" or posY ~= posY or math.abs(posY) == math.huge) then
+		return "gripPosY must be nil or a finite number"
+	end
 	if type(entry.weaponType) ~= "string" or entry.weaponType == "" then
 		return "weaponType must be a non-empty string"
 	end
 	return nil
 end
 
--- meshSize: anything with numeric X/Y/Z (Vector3). True when every axis is within tolerance of expected.
+local function withinAll(sx: number, sy: number, sz: number, e: any, tolerance: number): boolean
+	for _, pair in ipairs({ { sx, e.x }, { sy, e.y }, { sz, e.z } }) do
+		local ratio = pair[1] / pair[2]
+		if ratio ~= ratio or math.abs(ratio - 1) > tolerance then
+			return false
+		end
+	end
+	return true
+end
+
+-- meshSize: anything with numeric X/Y/Z (Vector3). True when every axis is within tolerance of expectedMeshSize, or
+-- every axis is within tolerance of the optional expectedMeshSizeAlt.
 function CodeWeaponVisual.meshSizeMatches(meshSize: any, entry: Entry): boolean
 	if meshSize == nil then
 		return false
@@ -78,14 +99,11 @@ function CodeWeaponVisual.meshSizeMatches(meshSize: any, entry: Entry): boolean
 	if not okRead or type(sx) ~= "number" or type(sy) ~= "number" or type(sz) ~= "number" then
 		return false
 	end
-	local e = entry.expectedMeshSize
-	for _, pair in ipairs({ { sx, e.x }, { sy, e.y }, { sz, e.z } }) do
-		local ratio = pair[1] / pair[2]
-		if ratio ~= ratio or math.abs(ratio - 1) > entry.ratioTolerance then
-			return false
-		end
+	if withinAll(sx, sy, sz, entry.expectedMeshSize, entry.ratioTolerance) then
+		return true
 	end
-	return true
+	local alt = entry.expectedMeshSizeAlt
+	return alt ~= nil and withinAll(sx, sy, sz, alt, entry.ratioTolerance)
 end
 
 function CodeWeaponVisual.new(deps: any)

@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-t05",
+  "summary": "Ogre spear: whole sapling with a stone head",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "spear",
+    "ogre"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "T05"
+  }
+}

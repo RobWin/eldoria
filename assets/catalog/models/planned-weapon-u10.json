@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-u10",
+  "summary": "Lich staff: skull-topped staff",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "staff",
+    "undead"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "U10"
+  }
+}

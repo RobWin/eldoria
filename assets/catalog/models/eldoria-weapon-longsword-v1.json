@@ -1,0 +1,15 @@
+{
+  "id": "eldoria-weapon-longsword-v1",
+  "summary": null,
+  "category": "weapon",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "127547414040683",
+      "state": "superseded"
+    }
+  ],
+  "supersededBy": "eldoria-weapon-longsword-v3"
+}

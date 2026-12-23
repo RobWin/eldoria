@@ -9,6 +9,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
+-- Hard-coded Greenvale coordinates: none in the hub and the realms.
+if not require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId).pickups then
+	return
+end
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
 local Remotes = ReplicatedStorage.Eldoria.Remotes

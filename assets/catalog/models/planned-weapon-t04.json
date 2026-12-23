@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-t04",
+  "summary": "Bone-shard sword: oversized crude blade",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "sword",
+    "ogre"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "T04"
+  }
+}
