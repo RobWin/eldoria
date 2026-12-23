@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-spear-orc-v1",
+  "summary": "Orc barbed spear; built on branch claude/model-spear-68757f, unmerged",
+  "category": "weapon",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "spear",
+    "orc"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "O13",
+  "unmergedBranch": "claude/model-spear-68757f"
+}

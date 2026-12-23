@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-dagger-elf-v1",
+  "summary": "Elf leaf dagger; built on branch claude/model-dagger-8f252a, unmerged",
+  "category": "weapon",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "dagger",
+    "elf"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "E05",
+  "unmergedBranch": "claude/model-dagger-8f252a"
+}

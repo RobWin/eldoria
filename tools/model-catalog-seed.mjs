@@ -28,17 +28,60 @@ export const NAME_MAP = {
 const VEG = ('alpine-cushion alpine-willow-a alpine-willow-b ash-fern ash-grass-a ash-grass-b ash-grass-c ash-scrub-a ash-scrub-b berry-bush-a berry-bush-b berry-bush-c birch-a birch-b blossom-tree bluebell bone-thorns bramble-a bramble-b bramble-c buttercup cattails charred-roots charred-tree-a charred-tree-b cinder-litter clover-patch daisy dead-tree-a dead-tree-b edelweiss ember-bloom ember-crust ember-crystal ember-reeds ember-thorn-a ember-thorn-b ember-thorn-c fern-a fern-b fern-c fire-cap-a fire-cap-b fire-poppy foxglove frost-birch frost-fern frost-heather-a frost-heather-b fruit-tree gentian giant-lumen-tree giant-mushroom-a giant-mushroom-b giant-mushroom-stone glow-fern glow-moss grass-tuft-a grass-tuft-b grass-tuft-c hazel-a hazel-b hazel-c heart-tree heather-a heather-b heather-c holly-a holly-b holly-c ice-crystal-a ice-crystal-b ivy-a ivy-b lavender leaf-litter-a leaf-litter-b lichen-patch lily-pads lumen-blossom-tree lumen-hazel maple-autumn-a maple-autumn-b moon-lily-pads moon-willow moonbell moonstone-crystal moss-patch mountain-pine-a mountain-pine-a-snow mountain-pine-b mountain-pine-b-snow mushroom-brown mushroom-cluster mushroom-glow mushroom-red oak-a oak-ancient oak-b oak-c petal-litter pine-litter poppy reeds root-patch sapling-birch sapling-oak sapling-pine sapling-silver sapling-spruce scorched-oak silver-grass-a silver-grass-b silver-reeds silver-roots silverleaf-tree-a silverleaf-tree-b snow-grass-a snow-grass-b snow-pile-a snow-pile-b spirit-lily spore-cap-a spore-cap-b spruce-large spruce-large-snow spruce-small spruce-small-snow starberry-bush-a starberry-bush-b starflower starlight-vine-a starlight-vine-b stone-cap sunflower tall-grass thorn-tree wildmix-a wildmix-b willow').split(' ');
 export const VEG_NAME_MAP = Object.fromEntries(VEG.flatMap(n => [n, `env-veg-${n}`, `${n}-v2`].map(alias => [alias, `env-veg-${n}`])));
 
-// Ids without a spec on this branch.
+const RACES = {H: 'human', E: 'elf', D: 'dwarf', O: 'orc'};
+const PEOPLE = {...RACES, G: 'goblin', B: 'bandit', U: 'undead', T: 'ogre', L: 'legendary'};
+
+// Ids without a spec on this branch: [category, tags, summary, realms, extra sidecar keys].
 const SPEC_MISSING = {
-  'eldoria-weapon-dagger-goblin-v1': ['weapon', ['goblin', 'dagger'], 'Goblin dagger'],
-  'eldoria-weapon-dagger-bandit-v1': ['weapon', ['bandit', 'dagger'], 'Bandit dagger'],
-  'eldoria-weapon-hammer-goblin-clubhammer-v1': ['weapon', ['goblin', 'hammer'], 'Goblin clubhammer'],
-  'eldoria-weapon-hammer-bandit-mace-v1': ['weapon', ['bandit', 'hammer'], 'Bandit mace'],
-  'eldoria-weapon-hammer-undead-gravemaul-v1': ['weapon', ['undead', 'hammer'], 'Undead gravemaul'],
-  'eldoria-weapon-spear-bandit-v1': ['weapon', ['bandit', 'spear'], 'Bandit spear'],
-  'eldoria-weapon-spear-goblin-v1': ['weapon', ['goblin', 'spear'], 'Goblin spear'],
+  'eldoria-weapon-dagger-goblin-v1': ['weapon', ['goblin', 'dagger'], 'Goblin dagger', [], {arsenalId: 'G05'}],
+  'eldoria-weapon-dagger-bandit-v1': ['weapon', ['bandit', 'dagger'], 'Bandit dagger', [], {arsenalId: 'B11'}],
+  'eldoria-weapon-hammer-goblin-clubhammer-v1': ['weapon', ['goblin', 'hammer'], 'Goblin clubhammer', [], {arsenalId: 'G09'}],
+  'eldoria-weapon-hammer-bandit-mace-v1': ['weapon', ['bandit', 'hammer'], 'Bandit mace', [], {arsenalId: 'B08'}],
+  'eldoria-weapon-hammer-undead-gravemaul-v1': ['weapon', ['undead', 'hammer'], 'Undead gravemaul', [], {arsenalId: 'U07'}],
+  'eldoria-weapon-spear-bandit-v1': ['weapon', ['bandit', 'spear'], 'Bandit spear', [], {arsenalId: 'B10'}],
+  'eldoria-weapon-spear-goblin-v1': ['weapon', ['goblin', 'spear'], 'Goblin spear', [], {arsenalId: 'G10'}],
   'env-greenvale-house-walkable': ['structure', ['house', 'walkable'], 'Walkable Greenvale house prototype (6 visual modules, separate collision model)', ['human']],
 };
+
+// Weapons with a spec only on an unmerged local branch: [id part, arsenal row, type, name, branch].
+const UNMERGED = [
+  ['dagger-bandit-boot', 'B05', 'dagger', 'Bandit boot knife', 'claude/model-dagger-8f252a'],
+  ['dagger-bandit-short', 'B12', 'dagger', 'Bandit short working knife', 'claude/model-dagger-8f252a'],
+  ['dagger-bandit-stiletto', 'B04', 'dagger', 'Bandit stiletto', 'claude/model-dagger-8f252a'],
+  ['dagger-dwarf-chisel', 'D07', 'dagger', 'Dwarf chisel dagger', 'claude/model-dagger-8f252a'],
+  ['dagger-dwarf-mining', 'D06', 'dagger', 'Dwarf mining knife', 'claude/model-dagger-8f252a'],
+  ['dagger-dwarf', 'D05', 'dagger', 'Dwarf rune dagger', 'claude/model-dagger-8f252a'],
+  ['dagger-elf-stiletto', 'E07', 'dagger', 'Elf silk stiletto', 'claude/model-dagger-8f252a'],
+  ['dagger-elf-thorn', 'E06', 'dagger', 'Elf thorn knife', 'claude/model-dagger-8f252a'],
+  ['dagger-elf', 'E05', 'dagger', 'Elf leaf dagger', 'claude/model-dagger-8f252a'],
+  ['dagger-goblin-hook', 'G04', 'dagger', 'Goblin hook knife', 'claude/model-dagger-8f252a'],
+  ['dagger-goblin-shiv', 'G03', 'dagger', 'Goblin rusty shiv', 'claude/model-dagger-8f252a'],
+  ['dagger-human-short', 'H17', 'dagger', 'Human short baselard dagger', 'claude/model-dagger-8f252a'],
+  ['dagger-human-throwing', 'H07', 'dagger', 'Human throwing knife', 'claude/model-dagger-8f252a'],
+  ['dagger-human', 'H16', 'dagger', 'Human baselard dagger', 'claude/model-dagger-8f252a'],
+  ['dagger-orc-bone', 'O05', 'dagger', 'Orc bone knife', 'claude/model-dagger-8f252a'],
+  ['dagger-orc', 'O06', 'dagger', 'Orc jagged dirk', 'claude/model-dagger-8f252a'],
+  ['dagger-tusk', 'O07', 'dagger', 'Tusk dagger', 'claude/model-dagger-8f252a'],
+  ['dagger-undead', 'U04', 'dagger', 'Undead grave dagger', 'claude/model-dagger-8f252a'],
+  ['hammer-dwarf-greathammer', 'D11', 'hammer', 'Dwarf greathammer', 'claude/model-hammer-a63811'],
+  ['hammer-elf-oakmace', 'E11', 'hammer', 'Elf oak mace', 'claude/model-hammer-a63811'],
+  ['hammer-human-flangedmace', 'H11', 'hammer', 'Human flanged mace', 'claude/model-hammer-a63811'],
+  ['hammer-human-warhammer', 'H12', 'hammer', 'Human warhammer', 'claude/model-hammer-a63811'],
+  ['hammer-orc-maul', 'O12', 'hammer', 'Orc maul', 'claude/model-hammer-a63811'],
+  ['spear-halberd', 'D13', 'spear', 'Dwarf halberd', 'claude/model-spear-68757f'],
+  ['spear-elf', 'E13', 'spear', 'Elven spear', 'claude/model-spear-68757f'],
+  ['spear-human', 'H13', 'spear', 'Human spear', 'claude/model-spear-68757f'],
+  ['spear-orc', 'O13', 'spear', 'Orc barbed spear', 'claude/model-spear-68757f'],
+  ['spear-wraith', 'U09', 'spear', 'Wraith spear', 'claude/model-spear-68757f'],
+  ['staff-dwarf-runic', 'D15', 'staff', 'Dwarven runic staff', 'claude/model-staff-dwarf'],
+];
+for (const [part, row, type, name, branch] of UNMERGED) {
+  SPEC_MISSING[`eldoria-weapon-${part}-v1`] = ['weapon', [type, PEOPLE[row[0]]], `${name}; built on branch ${branch}, unmerged`,
+    RACES[row[0]] ? [RACES[row[0]]] : [], {arsenalId: row, unmergedBranch: branch}];
+}
+
+// Arsenal rows built as a spec that carries no arsenalId.
+export const BUILT_WITHOUT_ARSENAL_ID = {H01: 'eldoria-weapon-longsword-v3', O08: 'eldoria-weapon-cleaver-v3'};
 
 const ids = (prefix, list) => list.split(' ').map(n => prefix + n);
 const CATEGORY_OF = {};
@@ -164,29 +207,25 @@ export function collectIds(catalogDir, specs) {
     const known = byModel[target]?.some(i => i.id === id);
     const state = known ? 'current' : main[target] || revised.has(name) ? 'superseded' : 'current';
     add(target, {type: 'Model', id, state});
-    if (state === 'current' && /batch [12]\b/.test(section)) placed[target] ??= {place: 'Eldoria (draft test place)', date: '2026-12-22', evidence: 'PR 115 catalog text: batches 1 and 2 inserted (assets/catalog/roblox-model-ids-provenance.md)'};
+    if (state === 'current' && /batch [12]\b/i.test(section)) placed[target] ??= {place: 'Eldoria (draft test place)', date: '2026-12-22', evidence: 'PR 115 catalog text: batches 1 and 2 inserted (assets/catalog/roblox-model-ids-provenance.md)'};
   }
   for (const id of ['env-greenvale-crownkeep-wall-breach', 'env-greenvale-crownkeep-distant']) notes[id] = 'PR 110 calls this upload stale (older version than the repo source).';
   notes['eldoria-weapon-longsword-v3'] = 'Model 70744798453707 duplicates 124338075600887; its mesh id is the one used by CodeWeaponMeshes.';
   return {byModel, unmatched, placed, notes};
 }
 
-// Planned weapons: arsenal rows in state "new" that no spec covers. Hammer and spear rows are only taken for
-// ogre and legendary weapons: other H/P rows may already be built by sessions whose ids do not map to rows.
+// Planned weapons: arsenal rows in state "new" or "hammer session" that nothing built covers.
 export function plannedWeapons(markdown, builtArsenalIds) {
   const out = [];
   for (const line of markdown.replace(/\r/g, '').split('\n')) {
     const c = line.startsWith('|') ? line.slice(1, -1).split('|').map(x => x.trim()) : [];
     const [row, name, type, notes, , , state] = c;
-    if (!/^[HEDOGBUTL]\d\d$/.test(row ?? '') || state !== 'new' || builtArsenalIds.has(row)) continue;
-    if ((type === 'H' || type === 'P') && !/^[TL]/.test(row)) continue;
-    out.push({row, name, type, notes});
+    if (!/^[HEDOGBUTL]\d\d$/.test(row ?? '') || !['new', 'hammer session'].includes(state) || builtArsenalIds.has(row)) continue;
+    out.push({row, name, type, notes: state === 'new' ? notes : `${notes} (claimed by hammer session; no spec on any local ref)`});
   }
   return out;
 }
 
-const RACES = {H: 'human', E: 'elf', D: 'dwarf', O: 'orc'};
-const PEOPLE = {...RACES, G: 'goblin', B: 'bandit', U: 'undead', T: 'ogre', L: 'legendary'};
 const TYPES = {S: 'sword', D: 'dagger', A: 'axe', H: 'hammer', P: 'spear', B: 'ranged', T: 'staff'};
 
 export function seed(root, specs) {
@@ -211,11 +250,11 @@ export function seed(root, specs) {
   for (const id of Object.keys(specs)) {
     if (!backlog.includes(id)) write({id, summary: null, category: categoryOf(id), realms: [], tags: [], ids: byModel[id] ?? [], ...extras(id)});
   }
-  for (const [id, [category, tags, summary, realms = []]] of Object.entries(SPEC_MISSING)) {
-    if (!specs[id]) write({id, summary, category, realms, tags, ids: byModel[id] ?? [], specMissing: true, ...extras(id)});
+  for (const [id, [category, tags, summary, realms = [], extra = {}]] of Object.entries(SPEC_MISSING)) {
+    if (!specs[id]) write({id, summary, category, realms, tags, ids: byModel[id] ?? [], specMissing: true, ...extra, ...extras(id)});
   }
   for (const id of Object.keys(byModel)) if (!specs[id] && !SPEC_MISSING[id]) unmatched.push(`${id} (mapped, but no spec and not listed as specMissing)`);
-  const built = new Set();
+  const built = new Set([...Object.keys(BUILT_WITHOUT_ARSENAL_ID), ...Object.values(SPEC_MISSING).map(v => v[4]?.arsenalId)]);
   for (const file of fs.readdirSync(path.join(root, 'assets', 'specs'))) {
     if (file.startsWith('eldoria-weapon-')) built.add(JSON.parse(fs.readFileSync(path.join(root, 'assets', 'specs', file), 'utf8')).arsenalId);
   }

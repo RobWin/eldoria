@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-spear-human-v1",
+  "summary": "Human spear; built on branch claude/model-spear-68757f, unmerged",
+  "category": "weapon",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "spear",
+    "human"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "H13",
+  "unmergedBranch": "claude/model-spear-68757f"
+}

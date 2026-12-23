@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-staff-dwarf-runic-v1",
+  "summary": "Dwarven runic staff; built on branch claude/model-staff-dwarf, unmerged",
+  "category": "weapon",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "staff",
+    "dwarf"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "D15",
+  "unmergedBranch": "claude/model-staff-dwarf"
+}

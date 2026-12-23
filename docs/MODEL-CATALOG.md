@@ -12,30 +12,31 @@ How to use it:
   this file lists 3D models (specs, uploaded ids, planned ones).
 
 Line format: `id` | size W x D x H in studs | status | realms | tags | summary. Sizes use the source frame named in `find` output;
-`?` is unknown. Status is derived: planned, built (spec exists), uploaded (current Model or Mesh id), placed (sidecar evidence).
+`?` is unknown. Status is derived: planned, built (spec exists, or built on an unmerged branch, marked "unmerged"), uploaded
+(current Model or Mesh id), placed (sidecar evidence). "placed" rests on catalogue text, not on a Studio check.
 
 ## Counts by status
 
 | Category | planned | built | uploaded | placed | total |
 |---|---:|---:|---:|---:|---:|
-| vegetation | 0 | 15 | 99 | 40 | 154 |
-| rock | 0 | 5 | 11 | 4 | 20 |
+| vegetation | 0 | 15 | 78 | 61 | 154 |
+| rock | 0 | 5 | 10 | 5 | 20 |
 | terrain | 0 | 9 | 0 | 0 | 9 |
 | structure | 0 | 33 | 11 | 8 | 52 |
 | prop | 0 | 24 | 2 | 0 | 26 |
-| weapon | 33 | 29 | 9 | 0 | 71 |
+| weapon | 47 | 58 | 9 | 0 | 114 |
 | ammunition | 0 | 4 | 0 | 0 | 4 |
 | accessory | 0 | 3 | 0 | 0 | 3 |
 | character-kit | 0 | 0 | 4 | 0 | 4 |
 | character-body | 0 | 0 | 1 | 0 | 1 |
 | creature | 0 | 2 | 0 | 0 | 2 |
-| **all** | 33 | 124 | 137 | 52 | 346 |
+| **all** | 47 | 153 | 115 | 74 | 389 |
 
 ## Gaps
 
 - **missing summary** (0): none
-- **missing placement or usage** (206): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
-- **missing Model/Mesh id (planned included)** (157): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing placement or usage** (249): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing Model/Mesh id (planned included)** (200): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
 - **categories without a planned list** (10): vegetation, rock, terrain, structure, prop, ammunition, accessory, character-kit, character-body, creature
 
 ## vegetation
@@ -60,140 +61,140 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `env-greenvale-oak-a` | 37.1x36.8x35.2 | built | human | greenvale,oak | Greenvale Greenvale Oak A: broad spreading crown, about 10 m tall; LOD0/1/2 p...
 - `env-greenvale-oak-b` | 31.3x27.5x42.9 | built | human | greenvale,oak | Greenvale Greenvale Oak B: taller, narrower crown with a leaning trunk and a...
 - `env-greenvale-stump` | 6.3x6.1x3 | placed | human | greenvale,stump | Greenvale oak stump with five root flares and a moss tuft; LOD0/1/2 provided.
-- `env-veg-alpine-cushion` | 8.2x6.2x1 | uploaded | dwarf | alpine,cushion,flowers,groundcover | Alpine cushion plants: three lichen-green mounds with tiny white and yellow f...
-- `env-veg-alpine-willow-a` | 6.7x7.1x3.6 | uploaded | dwarf | alpine,shrub,shrubs,vegetation | Alpine willow shrub A (0.7 m): dense low shrub of small round leaves.
-- `env-veg-alpine-willow-b` | 9.3x8.8x5.4 | uploaded | dwarf | alpine,shrub,shrubs,vegetation | Alpine willow shrub B (1.1 m): dense low shrub of small round leaves.
+- `env-veg-alpine-cushion` | 8.2x6.2x1 | uploaded | dwarf | alpine,cushion,flower,groundcover | Alpine cushion plants: three lichen-green mounds with tiny white and yellow f...
+- `env-veg-alpine-willow-a` | 6.7x7.1x3.6 | uploaded | dwarf | alpine,shrub,vegetation,willow | Alpine willow shrub A (0.7 m): dense low shrub of small round leaves.
+- `env-veg-alpine-willow-b` | 9.3x8.8x5.4 | uploaded | dwarf | alpine,shrub,vegetation,willow | Alpine willow shrub B (1.1 m): dense low shrub of small round leaves.
 - `env-veg-ash-fern` | 5.9x5.9x1.1 | uploaded | orc | ash,fern,ground,understory | Withered fern: dry grey-brown fronds.
 - `env-veg-ash-grass-a` | 3.1x3.1x2.2 | uploaded | orc | ash,grass,ground,groundcover | Ash grass A: medium dry blades, grey-brown.
 - `env-veg-ash-grass-b` | 2.7x2.9x2.4 | uploaded | orc | ash,grass,ground,groundcover | Ash grass B: short tuft with seed heads, grey-brown.
 - `env-veg-ash-grass-c` | 5.3x5.8x2.5 | uploaded | orc | ash,grass,ground,groundcover | Ash grass C: long lazy blades, grey-brown.
-- `env-veg-ash-scrub-a` | 8.6x9.4x5.2 | uploaded | orc | ash,scrub,shrub,shrubs | Ash scrub A (about 1 m): grey stems with dry yellow-brown leaves.
-- `env-veg-ash-scrub-b` | 11.9x12.4x8 | uploaded | orc | ash,scrub,shrub,shrubs | Ash scrub B (about 1.6 m): grey stems with dry yellow-brown leaves.
-- `env-veg-berry-bush-a` | 6.7x8.7x5.3 | uploaded | human | berry,bush,shrub,shrubs | Berry bush A (about 1 m, red berries in triplets).
-- `env-veg-berry-bush-b` | 9.9x9.8x6.9 | uploaded | human | berry,bush,shrub,shrubs | Berry bush B (about 1.3 m, blue-black berries in triplets).
-- `env-veg-berry-bush-c` | 13.5x12.5x8.6 | uploaded | human | berry,bush,shrub,shrubs | Berry bush C (about 1.6 m, orange berries in triplets).
-- `env-veg-birch-a` | 21.3x22.9x34.2 | placed | human | birch,canopy,trees,vegetation | Birch A: slender white trunk, hanging light-green foliage tufts.
-- `env-veg-birch-b` | 30.7x31.6x29 | placed | human | birch,canopy,trees,vegetation | Birch B: slender white trunk, hanging light-green foliage tufts.
-- `env-veg-blossom-tree` | 22.8x25x18.9 | placed | elf | accent,blossom,tree,trees | Blossom tree: pink and white petal polygons over a few green leaves.
-- `env-veg-bluebell` | 7.8x6.9x2.1 | uploaded | human | bluebell,flowers,forest-floor,vegetation | Bluebell patch: arching stems with five blue bells each and strap leaves.
-- `env-veg-bone-thorns` | 8.2x7.5x7.9 | uploaded | orc | accent,bone,props,thorns | Bone thorn spikes: a cluster of pale bone-grey spikes on a dark mound (no col...
-- `env-veg-bramble-a` | 7.4x6.6x4.2 | uploaded | human | barrier,bramble,shrubs,vegetation | Bramble A (arching canes to 0.9 m): leaf clusters, white flowers and blackber...
-- `env-veg-bramble-b` | 11.7x10.9x5.6 | uploaded | human | barrier,bramble,shrubs,vegetation | Bramble B (arching canes to 1.3 m): leaf clusters, white flowers and blackber...
-- `env-veg-bramble-c` | 13.3x12.1x6.7 | uploaded | human | barrier,bramble,shrubs,vegetation | Bramble C (arching canes to 1.7 m): leaf clusters, white flowers and blackber...
-- `env-veg-buttercup` | 7.5x7.6x1.8 | uploaded | human | buttercup,flowers,meadow,vegetation | Buttercup patch: nine small yellow cups on short stems.
+- `env-veg-ash-scrub-a` | 8.6x9.4x5.2 | placed | orc | ash,scrub,shrub,vegetation | Ash scrub A (about 1 m): grey stems with dry yellow-brown leaves.
+- `env-veg-ash-scrub-b` | 11.9x12.4x8 | uploaded | orc | ash,scrub,shrub,vegetation | Ash scrub B (about 1.6 m): grey stems with dry yellow-brown leaves.
+- `env-veg-berry-bush-a` | 6.7x8.7x5.3 | placed | human | berry,bush,shrub,vegetation | Berry bush A (about 1 m, red berries in triplets).
+- `env-veg-berry-bush-b` | 9.9x9.8x6.9 | uploaded | human | berry,bush,shrub,vegetation | Berry bush B (about 1.3 m, blue-black berries in triplets).
+- `env-veg-berry-bush-c` | 13.5x12.5x8.6 | uploaded | human | berry,bush,shrub,vegetation | Berry bush C (about 1.6 m, orange berries in triplets).
+- `env-veg-birch-a` | 21.3x22.9x34.2 | placed | human | birch,canopy,tree,vegetation | Birch A: slender white trunk, hanging light-green foliage tufts.
+- `env-veg-birch-b` | 30.7x31.6x29 | placed | human | birch,canopy,tree,vegetation | Birch B: slender white trunk, hanging light-green foliage tufts.
+- `env-veg-blossom-tree` | 22.8x25x18.9 | placed | elf | accent,blossom,tree,vegetation | Blossom tree: pink and white petal polygons over a few green leaves.
+- `env-veg-bluebell` | 7.8x6.9x2.1 | placed | human | bluebell,flower,forest-floor,vegetation | Bluebell patch: arching stems with five blue bells each and strap leaves.
+- `env-veg-bone-thorns` | 8.2x7.5x7.9 | uploaded | orc | accent,bone,prop,thorn | Bone thorn spikes: a cluster of pale bone-grey spikes on a dark mound (no col...
+- `env-veg-bramble-a` | 7.4x6.6x4.2 | uploaded | human | barrier,bramble,shrub,vegetation | Bramble A (arching canes to 0.9 m): leaf clusters, white flowers and blackber...
+- `env-veg-bramble-b` | 11.7x10.9x5.6 | uploaded | human | barrier,bramble,shrub,vegetation | Bramble B (arching canes to 1.3 m): leaf clusters, white flowers and blackber...
+- `env-veg-bramble-c` | 13.3x12.1x6.7 | uploaded | human | barrier,bramble,shrub,vegetation | Bramble C (arching canes to 1.7 m): leaf clusters, white flowers and blackber...
+- `env-veg-buttercup` | 7.5x7.6x1.8 | uploaded | human | buttercup,flower,meadow,vegetation | Buttercup patch: nine small yellow cups on short stems.
 - `env-veg-cattails` | 6.4x6.3x7.7 | uploaded | human | cattails,ground,shoreline,vegetation | Cattails: stems with brown heads and long leaves.
-- `env-veg-charred-roots` | 10.9x12.3x1.5 | uploaded | orc | accent,charred,ground,roots | Charred root patch: six exposed roots with ember cracks.
-- `env-veg-charred-tree-a` | 20x14.7x32.4 | placed | orc | accent,charred,tree,trees | Charred tree A: tall burnt trunk with broken limbs, about 8 m, glowing ember...
-- `env-veg-charred-tree-b` | 18.9x15.2x21.9 | placed | orc | accent,charred,tree,trees | Charred tree B: short broken trunk with splintered crown, about 4.5 m.
+- `env-veg-charred-roots` | 10.9x12.3x1.5 | uploaded | orc | accent,charred,ground,root | Charred root patch: six exposed roots with ember cracks.
+- `env-veg-charred-tree-a` | 20x14.7x32.4 | placed | orc | accent,charred,tree,vegetation | Charred tree A: tall burnt trunk with broken limbs, about 8 m, glowing ember...
+- `env-veg-charred-tree-b` | 18.9x15.2x21.9 | placed | orc | accent,charred,tree,vegetation | Charred tree B: short broken trunk with splintered crown, about 4.5 m.
 - `env-veg-cinder-litter` | 8.8x7.8x0.2 | uploaded | orc | cinder,ground,groundcover,litter | Cinder litter: ash disc with scattered cinder leaves.
 - `env-veg-clover-patch` | 7.4x7.1x1 | uploaded | human | clover,ground,groundcover,patch | Clover patch: low moss mat with trifoliate leaves and small white heads.
-- `env-veg-daisy` | 6.2x6.7x2.5 | uploaded | human | daisy,flowers,meadow,vegetation | Daisy patch: seven plants with white-petalled yellow-eyed heads and leaf rose...
-- `env-veg-dead-tree-a` | 17.9x22x28.8 | placed | orc | accent,dead,tree,trees | Gnarled dead tree A: bleached bark, twisting trunk and broken branches.
-- `env-veg-dead-tree-b` | 21.3x21.6x23.1 | placed | orc | accent,dead,tree,trees | Gnarled dead tree B: bleached bark, twisting trunk and broken branches.
-- `env-veg-edelweiss` | 5.6x5.9x1.8 | uploaded | dwarf | accent,edelweiss,flowers,vegetation | Edelweiss patch: cream star flowers with yellow centres.
-- `env-veg-ember-bloom` | 6x5.3x2.4 | uploaded | orc | accent,bloom,ember,flowers | Ember bloom patch: orange and gold six-petal flowers on dark stems.
+- `env-veg-daisy` | 6.2x6.7x2.5 | placed | human | daisy,flower,meadow,vegetation | Daisy patch: seven plants with white-petalled yellow-eyed heads and leaf rose...
+- `env-veg-dead-tree-a` | 17.9x22x28.8 | placed | orc | accent,dead,tree,vegetation | Gnarled dead tree A: bleached bark, twisting trunk and broken branches.
+- `env-veg-dead-tree-b` | 21.3x21.6x23.1 | placed | orc | accent,dead,tree,vegetation | Gnarled dead tree B: bleached bark, twisting trunk and broken branches.
+- `env-veg-edelweiss` | 5.6x5.9x1.8 | placed | dwarf | accent,edelweiss,flower,vegetation | Edelweiss patch: cream star flowers with yellow centres.
+- `env-veg-ember-bloom` | 6x5.3x2.4 | uploaded | orc | accent,bloom,ember,flower | Ember bloom patch: orange and gold six-petal flowers on dark stems.
 - `env-veg-ember-crust` | 10.9x10.3x0.6 | uploaded | orc | crust,ember,ground,groundcover | Ember crust patch: low dark mounds with glowing cracks.
 - `env-veg-ember-reeds` | 9.4x9.5x5.6 | uploaded | orc | ember,ground,reeds,shoreline | Ember reeds: dry dark strap leaves for lava margins and ash marsh.
-- `env-veg-ember-thorn-a` | 7.9x7.8x4.1 | uploaded | orc | barrier,ember,shrubs,thorn | Ember thorn A (canes to 0.9 m): thorny canes, sparse dry leaves, ember pods a...
-- `env-veg-ember-thorn-b` | 11.1x11.3x5.2 | uploaded | orc | barrier,ember,shrubs,thorn | Ember thorn B (canes to 1.3 m): thorny canes, sparse dry leaves, ember pods a...
-- `env-veg-ember-thorn-c` | 12.3x13.2x6.8 | uploaded | orc | barrier,ember,shrubs,thorn | Ember thorn C (canes to 1.7 m): thorny canes, sparse dry leaves, ember pods a...
+- `env-veg-ember-thorn-a` | 7.9x7.8x4.1 | placed | orc | barrier,ember,shrub,thorn | Ember thorn A (canes to 0.9 m): thorny canes, sparse dry leaves, ember pods a...
+- `env-veg-ember-thorn-b` | 11.1x11.3x5.2 | uploaded | orc | barrier,ember,shrub,thorn | Ember thorn B (canes to 1.3 m): thorny canes, sparse dry leaves, ember pods a...
+- `env-veg-ember-thorn-c` | 12.3x13.2x6.8 | uploaded | orc | barrier,ember,shrub,thorn | Ember thorn C (canes to 1.7 m): thorny canes, sparse dry leaves, ember pods a...
 - `env-veg-fern-a` | 6x7.1x1.6 | uploaded | human | fern,ground,understory,vegetation | Fern A: broad spreading lady fern.
 - `env-veg-fern-b` | 8.2x7.7x3.3 | uploaded | human | fern,ground,understory,vegetation | Fern B: upright sword fern.
 - `env-veg-fern-c` | 5.6x5.1x0.7 | uploaded | human | fern,ground,understory,vegetation | Fern C: low bracken-like fern with large leaflets.
-- `env-veg-fire-cap-a` | 5x4.7x1.8 | uploaded | orc | accent,cap,fire,ground | Fire cap mushrooms: glowing ember caps with bright spots on charcoal stems.
+- `env-veg-fire-cap-a` | 5x4.7x1.8 | placed | orc | accent,cap,fire,ground | Fire cap mushrooms: glowing ember caps with bright spots on charcoal stems.
 - `env-veg-fire-cap-b` | 5x4.5x1.8 | uploaded | orc | accent,cap,fire,ground | Fire cap mushrooms: red, brown and grey caps on a crust tuft.
-- `env-veg-fire-poppy` | 5.1x6x2.6 | uploaded | orc | accent,fire,flowers,poppy | Fire poppy patch: red and dark-red cups over dry leaves.
-- `env-veg-foxglove` | 4.8x5.5x6.6 | uploaded | human | accent,flowers,foxglove,vegetation | Foxglove spikes about 1.2 m tall with magenta bells and leaf rosettes.
-- `env-veg-frost-birch` | 18.8x19.5x25.5 | placed | dwarf | birch,canopy,frost,trees | Frost birch: pale silver trunk with sparse grey-green leaves, about 5.5 m tall.
+- `env-veg-fire-poppy` | 5.1x6x2.6 | uploaded | orc | accent,fire,flower,poppy | Fire poppy patch: red and dark-red cups over dry leaves.
+- `env-veg-foxglove` | 4.8x5.5x6.6 | placed | human | accent,flower,foxglove,vegetation | Foxglove spikes about 1.2 m tall with magenta bells and leaf rosettes.
+- `env-veg-frost-birch` | 18.8x19.5x25.5 | placed | dwarf | birch,canopy,frost,tree | Frost birch: pale silver trunk with sparse grey-green leaves, about 5.5 m tall.
 - `env-veg-frost-fern` | 5.3x5.7x1.3 | uploaded | dwarf | fern,frost,ground,understory | Frost fern: pale blue-green fronds with rime.
-- `env-veg-frost-heather-a` | 5.4x5.3x1.6 | uploaded | dwarf | frost,groundcover,heather,shrubs | Frost heather A (purple): low rimed mat with spikes of tiny bells.
-- `env-veg-frost-heather-b` | 6.3x7x1.7 | uploaded | dwarf | frost,groundcover,heather,shrubs | Frost heather B (pink): low rimed mat with spikes of tiny bells.
-- `env-veg-fruit-tree` | 25.9x26.1x17.2 | placed | human | fruit,orchard,tree,trees | Apple tree with red apples (20 triangles each).
-- `env-veg-gentian` | 6.4x6.3x1.6 | uploaded | dwarf | flowers,gentian,meadow,vegetation | Gentian patch: deep-blue upright cups on short stems.
+- `env-veg-frost-heather-a` | 5.4x5.3x1.6 | placed | dwarf | frost,groundcover,heather,shrub | Frost heather A (purple): low rimed mat with spikes of tiny bells.
+- `env-veg-frost-heather-b` | 6.3x7x1.7 | uploaded | dwarf | frost,groundcover,heather,shrub | Frost heather B (pink): low rimed mat with spikes of tiny bells.
+- `env-veg-fruit-tree` | 25.9x26.1x17.2 | placed | human | fruit,orchard,tree,vegetation | Apple tree with red apples (20 triangles each).
+- `env-veg-gentian` | 6.4x6.3x1.6 | uploaded | dwarf | flower,gentian,meadow,vegetation | Gentian patch: deep-blue upright cups on short stems.
 - `env-veg-giant-lumen-tree` | 74.5x68.9x77.3 | placed | elf | giant,landmark,lumen,tree | Giant lumen tree, about 75 studs: huge fluted silver trunk, buttress roots an...
 - `env-veg-giant-mushroom-a` | 19.9x12.2x11.2 | uploaded | elf | accent,giant,ground,mushroom | Giant spore mushrooms (cyan): three glowing caps up to about 12 studs tall.
 - `env-veg-giant-mushroom-b` | 19.9x12x11.2 | uploaded | elf | accent,giant,ground,mushroom | Giant spore mushrooms (violet): three glowing caps up to about 12 studs tall.
 - `env-veg-giant-mushroom-stone` | 19.8x12.6x11.2 | uploaded | dwarf | accent,giant,ground,mushroom | Giant stone cap mushrooms: three brown and tan caps up to about 12 studs tall.
-- `env-veg-glow-fern` | 6.1x6.4x1.6 | uploaded | elf | fern,glow,ground,understory | Glow fern: luminous mint fronds.
+- `env-veg-glow-fern` | 6.1x6.4x1.6 | placed | elf | fern,glow,ground,understory | Glow fern: luminous mint fronds.
 - `env-veg-glow-moss` | 10.9x10.3x0.6 | uploaded | elf | glow,ground,groundcover,moss | Glow moss patch: luminous teal mounds.
-- `env-veg-grass-tuft-a` | 2.7x3.5x2.2 | uploaded | human | grass,ground,groundcover,tuft | Grass tuft A: medium blades, slight curl.
+- `env-veg-grass-tuft-a` | 2.7x3.5x2.2 | placed | human | grass,ground,groundcover,tuft | Grass tuft A: medium blades, slight curl.
 - `env-veg-grass-tuft-b` | 2.9x2.9x2.4 | uploaded | human | grass,ground,groundcover,tuft | Grass tuft B: short dense tuft with seed heads.
 - `env-veg-grass-tuft-c` | 4.4x5x2.4 | uploaded | human | grass,ground,groundcover,tuft | Grass tuft C: long lazy blades.
-- `env-veg-hazel-a` | 12.8x11.8x10.5 | uploaded | human | hazel,shrubs,understory,vegetation | Hazel A (about 2.2 m): arching stems, large round leaves, yellow catkins.
-- `env-veg-hazel-b` | 14.6x17.1x13.4 | uploaded | human | hazel,shrubs,understory,vegetation | Hazel B (about 2.9 m): arching stems, large round leaves, yellow catkins.
-- `env-veg-hazel-c` | 19.6x20.3x17.3 | uploaded | human | hazel,shrubs,understory,vegetation | Hazel C (about 3.6 m): arching stems, large round leaves, yellow catkins.
-- `env-veg-heart-tree` | 31.5x32x29.2 | placed | elf | heart,landmark,tree,trees | Heart tree: pale bark and rose-gold star leaves.
-- `env-veg-heather-a` | 5.2x5.4x1.7 | uploaded | dwarf | groundcover,heather,shrubs,vegetation | Heather A (purple): low mat of wiry stems with spikes of tiny bells.
-- `env-veg-heather-b` | 6.4x7.5x1.9 | uploaded | dwarf | groundcover,heather,shrubs,vegetation | Heather B (pink): low mat of wiry stems with spikes of tiny bells.
-- `env-veg-heather-c` | 4.5x4.5x1.4 | uploaded | dwarf | groundcover,heather,shrubs,vegetation | Heather C (lavender): low mat of wiry stems with spikes of tiny bells.
-- `env-veg-holly-a` | 9.6x8.6x7.6 | uploaded | human | holly,shrub,shrubs,vegetation | Holly A (about 1.6 m): dense dark glossy leaves and red berries.
-- `env-veg-holly-b` | 12.8x12.1x11.4 | uploaded | human | holly,shrub,shrubs,vegetation | Holly B (about 2.3 m): dense dark glossy leaves and red berries.
-- `env-veg-holly-c` | 18.3x16.1x16.3 | uploaded | human | holly,shrub,shrubs,vegetation | Holly C (about 3.2 m): dense dark glossy leaves and red berries.
+- `env-veg-hazel-a` | 12.8x11.8x10.5 | placed | human | hazel,shrub,understory,vegetation | Hazel A (about 2.2 m): arching stems, large round leaves, yellow catkins.
+- `env-veg-hazel-b` | 14.6x17.1x13.4 | uploaded | human | hazel,shrub,understory,vegetation | Hazel B (about 2.9 m): arching stems, large round leaves, yellow catkins.
+- `env-veg-hazel-c` | 19.6x20.3x17.3 | uploaded | human | hazel,shrub,understory,vegetation | Hazel C (about 3.6 m): arching stems, large round leaves, yellow catkins.
+- `env-veg-heart-tree` | 31.5x32x29.2 | placed | elf | heart,landmark,tree,vegetation | Heart tree: pale bark and rose-gold star leaves.
+- `env-veg-heather-a` | 5.2x5.4x1.7 | placed | dwarf | groundcover,heather,shrub,vegetation | Heather A (purple): low mat of wiry stems with spikes of tiny bells.
+- `env-veg-heather-b` | 6.4x7.5x1.9 | uploaded | dwarf | groundcover,heather,shrub,vegetation | Heather B (pink): low mat of wiry stems with spikes of tiny bells.
+- `env-veg-heather-c` | 4.5x4.5x1.4 | uploaded | dwarf | groundcover,heather,shrub,vegetation | Heather C (lavender): low mat of wiry stems with spikes of tiny bells.
+- `env-veg-holly-a` | 9.6x8.6x7.6 | uploaded | human | holly,shrub,vegetation | Holly A (about 1.6 m): dense dark glossy leaves and red berries.
+- `env-veg-holly-b` | 12.8x12.1x11.4 | uploaded | human | holly,shrub,vegetation | Holly B (about 2.3 m): dense dark glossy leaves and red berries.
+- `env-veg-holly-c` | 18.3x16.1x16.3 | uploaded | human | holly,shrub,vegetation | Holly C (about 3.2 m): dense dark glossy leaves and red berries.
 - `env-veg-ivy-a` | 7.9x0.1x9.9 | uploaded | human | ground,ivy,vegetation,wall-dressing | Ivy wall panel: four climbing vines with leaves, 2.5 m high, facing -Y.
 - `env-veg-ivy-b` | 9.3x0.3x7.8 | uploaded | human | ground,ivy,vegetation,wall-dressing | Ivy hanging vines: five draping strands from a ledge at 2 m, facing -Y.
-- `env-veg-lavender` | 4.7x2.2x3.8 | uploaded | human | flowers,garden,lavender,vegetation | Lavender clump: two mounds of grey-green leaves and purple flower spikes.
+- `env-veg-lavender` | 4.7x2.2x3.8 | placed | human | flower,garden,lavender,vegetation | Lavender clump: two mounds of grey-green leaves and purple flower spikes.
 - `env-veg-leaf-litter-a` | 9.1x8.8x0.2 | uploaded | human | ground,groundcover,leaf,litter | Leaf litter patch (oak): soil disc with 46 brown and ochre leaves.
 - `env-veg-leaf-litter-b` | 8.8x9.5x0.4 | uploaded | human | ground,groundcover,leaf,litter | Leaf litter patch (maple): soil disc with orange and red maple leaves.
 - `env-veg-lichen-patch` | 10.9x10.3x0.6 | uploaded | dwarf | ground,groundcover,lichen,patch | Lichen patch: low grey-green mounds.
-- `env-veg-lily-pads` | 11.2x12.4x0.6 | uploaded | human | ground,lily,pads,vegetation | Lily pads (6) with two white blossoms; sits at water level (z = 0).
+- `env-veg-lily-pads` | 11.2x12.4x0.6 | placed | human | ground,lily,pads,vegetation | Lily pads (6) with two white blossoms; sits at water level (z = 0).
 - `env-veg-lumen-blossom-tree` | 27.1x28x19.6 | placed | elf | accent,blossom,lumen,tree | Lumen blossom tree: cyan, pink and white petals over an amethyst trunk.
-- `env-veg-lumen-hazel` | 14.3x15.4x12.2 | uploaded | elf | hazel,lumen,shrubs,understory | Lumen hazel: arching stems with large mint leaves and gold catkins.
-- `env-veg-maple-autumn-a` | 29.6x32.4x27.9 | placed | human | autumn,canopy,maple,trees | Autumn maple orange: palmate leaf polygons in autumn colours.
-- `env-veg-maple-autumn-b` | 28.8x31.5x28.5 | placed | human | autumn,canopy,maple,trees | Autumn maple red: palmate leaf polygons in autumn colours.
+- `env-veg-lumen-hazel` | 14.3x15.4x12.2 | uploaded | elf | hazel,lumen,shrub,understory | Lumen hazel: arching stems with large mint leaves and gold catkins.
+- `env-veg-maple-autumn-a` | 29.6x32.4x27.9 | placed | human | autumn,canopy,maple,tree | Autumn maple orange: palmate leaf polygons in autumn colours.
+- `env-veg-maple-autumn-b` | 28.8x31.5x28.5 | placed | human | autumn,canopy,maple,tree | Autumn maple red: palmate leaf polygons in autumn colours.
 - `env-veg-moon-lily-pads` | 11x10.4x0.6 | uploaded | elf | ground,lily,moon,pads | Moon lily pads (6) with two glowing blossoms; sits at water level.
-- `env-veg-moon-willow` | 43.3x35.6x27.5 | placed | elf | moon,shoreline,trees,vegetation | Moon willow: silver trunk with mint glowing curtains.
-- `env-veg-moonbell` | 6x6.6x2.2 | uploaded | elf | flowers,forest-floor,moonbell,vegetation | Moonbell patch: arching stems with glowing cyan and violet bells.
+- `env-veg-moon-willow` | 43.3x35.6x27.5 | placed | elf | moon,shoreline,tree,vegetation | Moon willow: silver trunk with mint glowing curtains.
+- `env-veg-moonbell` | 6x6.6x2.2 | uploaded | elf | flower,forest-floor,moonbell,vegetation | Moonbell patch: arching stems with glowing cyan and violet bells.
 - `env-veg-moss-patch` | 10.9x10.3x0.6 | uploaded | human | ground,groundcover,moss,patch | Moss patch: four overlapping low mounds with a moss/clover texture.
-- `env-veg-mountain-pine-a` | 26.8x26.6x32.4 | placed | dwarf | canopy,mountain,pine,trees | Mountain pine A, about 7.5 m, wide and low: layered boughs on a red-brown trunk.
+- `env-veg-mountain-pine-a` | 26.8x26.6x32.4 | placed | dwarf | canopy,mountain,pine,tree | Mountain pine A, about 7.5 m, wide and low: layered boughs on a red-brown trunk.
 - `env-veg-mountain-pine-a-snow` | 26.8x26.6x32.4 | placed | dwarf | canopy,mountain,pine,snow | Mountain pine A, about 7.5 m, wide and low, snow-laden boughs: layered boughs...
-- `env-veg-mountain-pine-b` | 22.9x22.2x43.6 | placed | dwarf | canopy,mountain,pine,trees | Mountain pine B, about 11 m, tall and layered: layered boughs on a red-brown...
+- `env-veg-mountain-pine-b` | 22.9x22.2x43.6 | placed | dwarf | canopy,mountain,pine,tree | Mountain pine B, about 11 m, tall and layered: layered boughs on a red-brown...
 - `env-veg-mountain-pine-b-snow` | 22.9x22.2x43.6 | placed | dwarf | canopy,mountain,pine,snow | Mountain pine B, about 11 m, tall and layered, snow-laden boughs: layered bou...
 - `env-veg-mushroom-brown` | 4.7x4.3x1.8 | uploaded | human | accent,brown,ground,mushroom | Brown mushrooms: three caps.
 - `env-veg-mushroom-cluster` | 4.3x5.6x1.1 | uploaded | human | accent,cluster,ground,mushroom | Mushroom cluster: nine small tan and brown caps on a moss tuft.
-- `env-veg-mushroom-glow` | 5x4.9x1.8 | uploaded | elf | accent,glow,ground,mushroom | Glowing elven mushrooms: pale cyan caps with bright spots (emissive mask prov...
-- `env-veg-mushroom-red` | 5.4x3.9x2.2 | uploaded | human | accent,ground,mushroom,red | Red spotted mushrooms: three caps of different sizes.
-- `env-veg-oak-a` | 37x32.1x33.9 | placed | human | canopy,oak,trees,vegetation | Broadleaf oak A: broad spreading crown, about 10 m tall; layered leaf-polygon...
-- `env-veg-oak-ancient` | 58.2x50.7x57.6 | placed | human | ancient,landmark,oak,trees | Ancient oak landmark, about 60 studs tall: massive fluted trunk, buttress roo...
-- `env-veg-oak-b` | 28.7x30.6x41.5 | placed | human | canopy,oak,trees,vegetation | Broadleaf oak B: tall narrow crown on a leaning trunk, about 12 m tall; layer...
-- `env-veg-oak-c` | 45.8x40.3x34.4 | placed | human | canopy,oak,trees,vegetation | Broadleaf oak C: twin-leader wind-bent crown, about 10 m tall; layered leaf-p...
+- `env-veg-mushroom-glow` | 5x4.9x1.8 | placed | elf | accent,glow,ground,mushroom | Glowing elven mushrooms: pale cyan caps with bright spots (emissive mask prov...
+- `env-veg-mushroom-red` | 5.4x3.9x2.2 | placed | human | accent,ground,mushroom,red | Red spotted mushrooms: three caps of different sizes.
+- `env-veg-oak-a` | 37x32.1x33.9 | placed | human | canopy,oak,tree,vegetation | Broadleaf oak A: broad spreading crown, about 10 m tall; layered leaf-polygon...
+- `env-veg-oak-ancient` | 58.2x50.7x57.6 | placed | human | ancient,landmark,oak,tree | Ancient oak landmark, about 60 studs tall: massive fluted trunk, buttress roo...
+- `env-veg-oak-b` | 28.7x30.6x41.5 | placed | human | canopy,oak,tree,vegetation | Broadleaf oak B: tall narrow crown on a leaning trunk, about 12 m tall; layer...
+- `env-veg-oak-c` | 45.8x40.3x34.4 | placed | human | canopy,oak,tree,vegetation | Broadleaf oak C: twin-leader wind-bent crown, about 10 m tall; layered leaf-p...
 - `env-veg-petal-litter` | 8.6x8.3x0.2 | uploaded | elf | ground,groundcover,litter,petal | Petal litter: pale pink disc with fallen leaves.
 - `env-veg-pine-litter` | 9.2x8.1x0.2 | uploaded | dwarf | ground,groundcover,litter,pine | Pine litter: grey-brown disc with fallen leaves.
-- `env-veg-poppy` | 7.6x7.3x3.8 | uploaded | human | flowers,meadow,poppy,vegetation | Poppy patch: six red cupped flowers on thin stems, some buds.
-- `env-veg-reeds` | 12.3x8.4x7.6 | uploaded | human | ground,reeds,shoreline,vegetation | Reeds up to 2.7 m with strap leaves.
+- `env-veg-poppy` | 7.6x7.3x3.8 | placed | human | flower,meadow,poppy,vegetation | Poppy patch: six red cupped flowers on thin stems, some buds.
+- `env-veg-reeds` | 12.3x8.4x7.6 | placed | human | ground,reeds,shoreline,vegetation | Reeds up to 2.7 m with strap leaves.
 - `env-veg-root-patch` | 10.9x12.3x1.5 | uploaded | human | accent,ground,patch,root | Root patch: six sinuous exposed roots with a moss mound.
-- `env-veg-sapling-birch` | 9.2x9.7x12.4 | placed | human | birch,sapling,trees,understory | Birch sapling for understory, roughly 2.5 m tall.
-- `env-veg-sapling-oak` | 7.8x8.8x11.1 | placed | human | oak,sapling,trees,understory | Oak sapling for understory, roughly 2.5 m tall.
-- `env-veg-sapling-pine` | 7.4x6.8x13.1 | placed | dwarf | pine,sapling,trees,understory | Mountain pine sapling, about 2.8 m.
-- `env-veg-sapling-silver` | 9.5x8.6x12.7 | placed | elf | sapling,silver,trees,understory | Silverleaf sapling, about 2.6 m.
-- `env-veg-sapling-spruce` | 8.3x8x11.3 | placed | dwarf | sapling,spruce,trees,understory | Spruce sapling for understory, roughly 2.5 m tall.
-- `env-veg-scorched-oak` | 34.6x39.2x31.3 | placed | orc | canopy,oak,scorched,trees | Scorched oak: spreading crown with a few dry brown leaves over a blackened tr...
+- `env-veg-sapling-birch` | 9.2x9.7x12.4 | placed | human | birch,sapling,tree,understory | Birch sapling for understory, roughly 2.5 m tall.
+- `env-veg-sapling-oak` | 7.8x8.8x11.1 | placed | human | oak,sapling,tree,understory | Oak sapling for understory, roughly 2.5 m tall.
+- `env-veg-sapling-pine` | 7.4x6.8x13.1 | placed | dwarf | pine,sapling,tree,understory | Mountain pine sapling, about 2.8 m.
+- `env-veg-sapling-silver` | 9.5x8.6x12.7 | placed | elf | sapling,silver,tree,understory | Silverleaf sapling, about 2.6 m.
+- `env-veg-sapling-spruce` | 8.3x8x11.3 | placed | dwarf | sapling,spruce,tree,understory | Spruce sapling for understory, roughly 2.5 m tall.
+- `env-veg-scorched-oak` | 34.6x39.2x31.3 | placed | orc | canopy,oak,scorched,tree | Scorched oak: spreading crown with a few dry brown leaves over a blackened tr...
 - `env-veg-silver-grass-a` | 3.1x3.2x2.3 | uploaded | elf | grass,ground,groundcover,silver | Silver grass A: medium silver blades with sparkles.
 - `env-veg-silver-grass-b` | 4.1x4.7x4.6 | uploaded | elf | grass,ground,groundcover,silver | Silver grass B: tall arching blades with sparkles.
 - `env-veg-silver-reeds` | 8.7x11.8x10.8 | uploaded | elf | ground,reeds,shoreline,silver | Silver reeds up to about 3 m with pale strap leaves.
-- `env-veg-silver-roots` | 10.9x12.3x1.5 | uploaded | elf | accent,ground,roots,silver | Silver root patch: six exposed silver roots with a moss mound.
-- `env-veg-silverleaf-tree-a` | 32x38.1x37.4 | placed | elf | canopy,silverleaf,tree,trees | Silverleaf tree A (about 8.5 m, round crown): pale silver bark, teal and mint...
-- `env-veg-silverleaf-tree-b` | 30.3x31x45.5 | placed | elf | canopy,silverleaf,tree,trees | Silverleaf tree B (about 11 m, slender): pale silver bark, teal and mint leav...
+- `env-veg-silver-roots` | 10.9x12.3x1.5 | uploaded | elf | accent,ground,root,silver | Silver root patch: six exposed silver roots with a moss mound.
+- `env-veg-silverleaf-tree-a` | 32x38.1x37.4 | placed | elf | canopy,silverleaf,tree,vegetation | Silverleaf tree A (about 8.5 m, round crown): pale silver bark, teal and mint...
+- `env-veg-silverleaf-tree-b` | 30.3x31x45.5 | placed | elf | canopy,silverleaf,tree,vegetation | Silverleaf tree B (about 11 m, slender): pale silver bark, teal and mint leav...
 - `env-veg-snow-grass-a` | 2.7x2.6x3.1 | uploaded | dwarf | grass,ground,groundcover,snow | Snow grass A: short dense frost tuft, pale blue-green with rime.
 - `env-veg-snow-grass-b` | 4.2x4.5x2.6 | uploaded | dwarf | grass,ground,groundcover,snow | Snow grass B: taller windswept tuft, pale blue-green with rime.
-- `env-veg-spirit-lily` | 3.3x4.6x4.4 | uploaded | elf | accent,flowers,lily,spirit | Spirit lily: three tall six-petal lilies, about 1.3 m with leaves.
+- `env-veg-spirit-lily` | 3.3x4.6x4.4 | uploaded | elf | accent,flower,lily,spirit | Spirit lily: three tall six-petal lilies, about 1.3 m with leaves.
 - `env-veg-spore-cap-a` | 5x5.1x1.8 | uploaded | elf | accent,cap,ground,spore | Spore cap mushrooms: glowing cyan and violet caps.
 - `env-veg-spore-cap-b` | 5x4.7x1.8 | uploaded | elf | accent,cap,ground,spore | Spore cap mushrooms: magenta, gold and mint glowing caps.
-- `env-veg-spruce-large` | 27.3x28x60.2 | placed | dwarf | canopy,large,spruce,trees | Spruce, about 15.5 m, green needles: drooping spiky boughs in closed layers,...
+- `env-veg-spruce-large` | 27.3x28x60.2 | placed | dwarf | canopy,large,spruce,tree | Spruce, about 15.5 m, green needles: drooping spiky boughs in closed layers,...
 - `env-veg-spruce-large-snow` | 27.3x28x60.2 | placed | dwarf | canopy,large,snow,spruce | Spruce, about 15.5 m, snow-dusted needles: drooping spiky boughs in closed la...
-- `env-veg-spruce-small` | 17.7x18.8x33.8 | placed | dwarf | canopy,small,spruce,trees | Spruce, about 8.5 m, green needles: drooping spiky boughs in closed layers, v...
+- `env-veg-spruce-small` | 17.7x18.8x33.8 | placed | dwarf | canopy,small,spruce,tree | Spruce, about 8.5 m, green needles: drooping spiky boughs in closed layers, v...
 - `env-veg-spruce-small-snow` | 17.7x18.8x33.8 | placed | dwarf | canopy,small,snow,spruce | Spruce, about 8.5 m, snow-dusted needles: drooping spiky boughs in closed lay...
-- `env-veg-starberry-bush-a` | 9.3x7.2x5.7 | uploaded | elf | bush,shrub,shrubs,starberry | Starberry bush A: dark glossy leaves with cyan glowing berries.
-- `env-veg-starberry-bush-b` | 12.6x12x7.7 | uploaded | elf | bush,shrub,shrubs,starberry | Starberry bush B: dark glossy leaves with violet glowing berries.
-- `env-veg-starflower` | 6x7.5x2.4 | uploaded | elf | flowers,meadow,starflower,vegetation | Starflower patch: eleven-petal daisy-like blooms in white, pink and violet.
+- `env-veg-starberry-bush-a` | 9.3x7.2x5.7 | uploaded | elf | bush,shrub,starberry,vegetation | Starberry bush A: dark glossy leaves with cyan glowing berries.
+- `env-veg-starberry-bush-b` | 12.6x12x7.7 | uploaded | elf | bush,shrub,starberry,vegetation | Starberry bush B: dark glossy leaves with violet glowing berries.
+- `env-veg-starflower` | 6x7.5x2.4 | placed | elf | flower,meadow,starflower,vegetation | Starflower patch: eleven-petal daisy-like blooms in white, pink and violet.
 - `env-veg-starlight-vine-a` | 7.6x0.1x9.9 | uploaded | elf | ground,starlight,vegetation,vine | Starlight vine (wall panel, four vines, 2.5 m): mint leaves on silver stems,...
 - `env-veg-starlight-vine-b` | 9x0.3x7.8 | uploaded | elf | ground,starlight,vegetation,vine | Starlight vine (hanging vines from a ledge at 2 m): mint leaves on silver ste...
 - `env-veg-stone-cap` | 5x4.5x1.8 | uploaded | dwarf | accent,cap,ground,stone | Stone cap mushrooms: pale, brown and red caps.
-- `env-veg-sunflower` | 3.2x4.2x6.5 | uploaded | human | accent,flowers,sunflower,vegetation | Sunflower trio about 1.7 m tall with tilted heads.
-- `env-veg-tall-grass` | 6.1x6.3x7 | uploaded | human | grass,ground,groundcover,tall | Tall grass clump with seed heads, about 1.2 m.
-- `env-veg-thorn-tree` | 33.9x34.1x24.7 | placed | orc | accent,thorn,tree,trees | Thorn tree: twisted trunk of dark purple bark with a few ember-red star leaves.
-- `env-veg-wildmix-a` | 11.7x13.6x2.7 | uploaded | human | flowers,meadow,vegetation,wildmix | Wildflower meadow patch A: daisy, buttercup, bluebell and poppy plus blades.
-- `env-veg-wildmix-b` | 11.7x11.7x2.7 | uploaded | human | flowers,meadow,vegetation,wildmix | Wildflower meadow patch B: buttercup, daisy and poppy plus blades.
-- `env-veg-willow` | 34x37.1x27.2 | placed | human | shoreline,trees,vegetation,willow | Weeping willow: leaning trunk, dome crown and hanging leaf curtains.
+- `env-veg-sunflower` | 3.2x4.2x6.5 | uploaded | human | accent,flower,sunflower,vegetation | Sunflower trio about 1.7 m tall with tilted heads.
+- `env-veg-tall-grass` | 6.1x6.3x7 | placed | human | grass,ground,groundcover,tall | Tall grass clump with seed heads, about 1.2 m.
+- `env-veg-thorn-tree` | 33.9x34.1x24.7 | placed | orc | accent,thorn,tree,vegetation | Thorn tree: twisted trunk of dark purple bark with a few ember-red star leaves.
+- `env-veg-wildmix-a` | 11.7x13.6x2.7 | uploaded | human | flower,meadow,vegetation,wildmix | Wildflower meadow patch A: daisy, buttercup, bluebell and poppy plus blades.
+- `env-veg-wildmix-b` | 11.7x11.7x2.7 | uploaded | human | flower,meadow,vegetation,wildmix | Wildflower meadow patch B: buttercup, daisy and poppy plus blades.
+- `env-veg-willow` | 34x37.1x27.2 | placed | human | shoreline,tree,vegetation,willow | Weeping willow: leaning trunk, dome crown and hanging leaf curtains.
 
 ## rock
 
@@ -211,12 +212,12 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `env-greenvale-rock-e` | 22.1x13.2x8 | placed | human | greenvale,rock | Greenvale Greenvale Cliff Slab: large tilted cliff slab with a rubble block,...
 - `env-greenvale-rock-f` | 10.1x7.9x5.9 | placed | human | greenvale,rock | Greenvale Greenvale Split Boulder: boulder split into two halves with a gap,...
 - `env-greenvale-rock-g` | 16.8x5.6x0.9 | placed | human | greenvale,rock | Greenvale Greenvale Stepping Stones: four flat stepping stones in a gently cu...
-- `env-veg-ember-crystal` | 6.6x6.5x4.7 | uploaded | orc | accent,crystal,ember,props | Ember crystal cluster: orange, gold and amber crystals on a dark rock mound.
-- `env-veg-ice-crystal-a` | 7x6.4x4.1 | uploaded | dwarf | accent,crystal,ice,props | Ice crystal cluster A: pointed hexagonal crystals (pale ice blue and sky blue...
-- `env-veg-ice-crystal-b` | 6.8x6.3x4.3 | uploaded | dwarf | accent,crystal,ice,props | Ice crystal cluster B: pointed hexagonal crystals (sky blue, deep blue and ic...
-- `env-veg-moonstone-crystal` | 6.3x6.5x4.4 | uploaded | elf | accent,crystal,moonstone,props | Moonstone crystal cluster: cyan, violet and pink crystals on a mossy mound.
-- `env-veg-snow-pile-a` | 19.6x14.3x3.5 | uploaded | dwarf | groundcover,pile,props,snow | Snow pile A: three overlapping rounded drifts.
-- `env-veg-snow-pile-b` | 19.2x13.9x3.3 | uploaded | dwarf | groundcover,pile,props,snow | Snow pile B: three overlapping rounded drifts.
+- `env-veg-ember-crystal` | 6.6x6.5x4.7 | uploaded | orc | accent,crystal,ember,prop | Ember crystal cluster: orange, gold and amber crystals on a dark rock mound.
+- `env-veg-ice-crystal-a` | 7x6.4x4.1 | uploaded | dwarf | accent,crystal,ice,prop | Ice crystal cluster A: pointed hexagonal crystals (pale ice blue and sky blue...
+- `env-veg-ice-crystal-b` | 6.8x6.3x4.3 | uploaded | dwarf | accent,crystal,ice,prop | Ice crystal cluster B: pointed hexagonal crystals (sky blue, deep blue and ic...
+- `env-veg-moonstone-crystal` | 6.3x6.5x4.4 | uploaded | elf | accent,crystal,moonstone,prop | Moonstone crystal cluster: cyan, violet and pink crystals on a mossy mound.
+- `env-veg-snow-pile-a` | 19.6x14.3x3.5 | placed | dwarf | groundcover,pile,prop,snow | Snow pile A: three overlapping rounded drifts.
+- `env-veg-snow-pile-b` | 19.2x13.9x3.3 | uploaded | dwarf | groundcover,pile,prop,snow | Snow pile B: three overlapping rounded drifts.
 
 ## terrain
 
@@ -237,7 +238,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `ENV-008` | 16.4x17x48.4 | built | - | environment-library-v2 | Round watchtower
 - `ENV-009` | 16x5.4x21.5 | built | - | environment-library-v2 | Castle curtain wall
 - `ENV-010` | 26.7x19.6x24.8 | built | - | environment-library-v2 | Greenvale timber cottage
-- `ENV-011` | 12.7x6.1x10.6 | built | - | environment-library-v2 | Overgrown ruin arch
+- `ENV-011` | 12.7x6.1x10.6 | built | - | environment-library-v2,ruin | Overgrown ruin arch
 - `ENV-012` | 9.3x7.5x9.2 | built | - | environment-library-v2 | Ancient rune shrine
 - `ENV-013` | 24.1x18.9x17.4 | built | - | environment-library-v2 | Ironpeak mine entrance
 - `ENV-017` | 8.1x6.9x11.7 | built | - | environment-library-v2 | Village stone well
@@ -281,7 +282,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `env-greenvale-fence-wood` | 16x1x4.9 | placed | human | fence,greenvale,wood | Greenvale wooden picket fence, one 16-stud module, snaps end to end; LOD0/1/2...
 - `env-greenvale-house-walkable` | ?x?x? | placed (no spec) | human | greenvale,house,walkable | Walkable Greenvale house prototype (6 visual modules, separate collision model)
 - `env-greenvale-kingsbridge` | 176.2x56.3x28.3 | placed | human | greenvale,kingsbridge | Kingsbridge: modular stone arch bridge (approach ramps, 2-module segmental ar...
-- `env-greenvale-sunken-abbey` | 71.5x48x41.5 | placed | human | abbey,greenvale,sunken | Sunken Abbey: overgrown ruined abbey nave: ruined west gable wall with tracer...
+- `env-greenvale-sunken-abbey` | 71.5x48x41.5 | placed | human | abbey,greenvale,ruin,sunken | Sunken Abbey: overgrown ruined abbey nave: ruined west gable wall with tracer...
 - `env-greenvale-wall-ruin` | 15.9x3.7x4.4 | placed | human | greenvale,ruin,wall | Greenvale ruined stone wall remnant, one 16-stud module, three courses that b...
 - `env-greenvale-willowmill` | 82.2x52.2x32.1 | placed | human | greenvale,willowmill | Willowmill: timber-frame water mill (millhouse, static overshot wheel, headra...
 
@@ -316,56 +317,95 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 
 ## weapon
 
-- `GEAR-001` | 1.5x0.3x4.5 | built | - | environment-library-v2,gear,weapon | Human longsword
-- `GEAR-002` | 0.7x0.2x5.3 | built | - | environment-library-v2,gear,weapon | Elven yew recurve bow
-- `GEAR-003` | 1.7x0.7x5.2 | built | - | environment-library-v2,gear,weapon | Dwarven rune warhammer
-- `GEAR-004` | 1.2x0.4x4.5 | built | - | environment-library-v2,gear,weapon | Orc iron cleaver
-- `GEAR-005` | 3.1x1x3.1 | built | - | environment-library-v2,gear,weapon | Human heraldic round shield
-- `GEAR-006` | 2.5x0.7x3.9 | built | - | environment-library-v2,gear,weapon | Human hunting crossbow
+- `GEAR-001` | 1.5x0.3x4.5 | built | human | environment-library-v2,gear,weapon | Human longsword
+- `GEAR-002` | 0.7x0.2x5.3 | built | elf | environment-library-v2,gear,weapon | Elven yew recurve bow
+- `GEAR-003` | 1.7x0.7x5.2 | built | dwarf | environment-library-v2,gear,weapon | Dwarven rune warhammer
+- `GEAR-004` | 1.2x0.4x4.5 | built | orc | environment-library-v2,gear,weapon | Orc iron cleaver
+- `GEAR-005` | 3.1x1x3.1 | built | human | environment-library-v2,gear,weapon | Human heraldic round shield
+- `GEAR-006` | 2.5x0.7x3.9 | built | human | environment-library-v2,gear,weapon | Human hunting crossbow
 - `GEAR-007` | 0.6x0.6x7.1 | built | - | environment-library-v2,gear,weapon | Arcane amethyst staff
-- `GEAR-008` | 1x0.1x1.8 | built | - | environment-library-v2,gear,weapon | Paired elven daggers
+- `GEAR-008` | 1x0.1x1.8 | built | elf | environment-library-v2,gear,weapon | Paired elven daggers
 - `eldoria-weapon-arming-sword-v3` | 0.1x3.7x0.6 | built | human | arming,human,sword,weapon | Arming sword v3
 - `eldoria-weapon-bastard-sword-v3` | 0.1x4.3x0.8 | built | human | bastard,human,sword,weapon | Bastard sword v3
 - `eldoria-weapon-bow-bandit-shortbow-v1` | 0.2x0.7x4 | built | - | bandit,bow,shortbow,weapon | Bandit short bow v1
 - `eldoria-weapon-bow-elf-yewrecurve-v1` | 0.2x0.7x5 | built | elf | bow,elf,weapon,yewrecurve | Elven yew recurve bow v1
-- `eldoria-weapon-cleaver-v3` | 0.5x4.5x1.2 | built | - | cleaver,weapon | Orc iron cleaver v3
+- `eldoria-weapon-cleaver-v3` | 0.5x4.5x1.2 | built | orc | cleaver,weapon | Orc iron cleaver v3
 - `eldoria-weapon-crossbow-human-hunting-v1` | 2.1x0.5x3 | built | human | crossbow,human,hunting,weapon | Human hunting crossbow v1
+- `eldoria-weapon-dagger-bandit-boot-v1` | ?x?x? | built (unmerged) | - | bandit,boot,dagger,weapon | Bandit boot knife; built on branch claude/model-dagger-8f252a, unmerged
+- `eldoria-weapon-dagger-bandit-short-v1` | ?x?x? | built (unmerged) | - | bandit,dagger,short,weapon | Bandit short working knife; built on branch claude/model-dagger-8f252a, unmerged
+- `eldoria-weapon-dagger-bandit-stiletto-v1` | ?x?x? | built (unmerged) | - | bandit,dagger,stiletto,weapon | Bandit stiletto; built on branch claude/model-dagger-8f252a, unmerged
 - `eldoria-weapon-dagger-bandit-v1` | ?x?x? | uploaded (no spec) | - | bandit,dagger,weapon | Bandit dagger
+- `eldoria-weapon-dagger-dwarf-chisel-v1` | ?x?x? | built (unmerged) | dwarf | chisel,dagger,dwarf,weapon | Dwarf chisel dagger; built on branch claude/model-dagger-8f252a, unmerged
+- `eldoria-weapon-dagger-dwarf-mining-v1` | ?x?x? | built (unmerged) | dwarf | dagger,dwarf,mining,weapon | Dwarf mining knife; built on branch claude/model-dagger-8f252a, unmerged
+- `eldoria-weapon-dagger-dwarf-v1` | ?x?x? | built (unmerged) | dwarf | dagger,dwarf,weapon | Dwarf rune dagger; built on branch claude/model-dagger-8f252a, unmerged
+- `eldoria-weapon-dagger-elf-stiletto-v1` | ?x?x? | built (unmerged) | elf | dagger,elf,stiletto,weapon | Elf silk stiletto; built on branch claude/model-dagger-8f252a, unmerged
+- `eldoria-weapon-dagger-elf-thorn-v1` | ?x?x? | built (unmerged) | elf | dagger,elf,thorn,weapon | Elf thorn knife; built on branch claude/model-dagger-8f252a, unmerged
+- `eldoria-weapon-dagger-elf-v1` | ?x?x? | built (unmerged) | elf | dagger,elf,weapon | Elf leaf dagger; built on branch claude/model-dagger-8f252a, unmerged
+- `eldoria-weapon-dagger-goblin-hook-v1` | ?x?x? | built (unmerged) | - | dagger,goblin,hook,weapon | Goblin hook knife; built on branch claude/model-dagger-8f252a, unmerged
+- `eldoria-weapon-dagger-goblin-shiv-v1` | ?x?x? | built (unmerged) | - | dagger,goblin,shiv,weapon | Goblin rusty shiv; built on branch claude/model-dagger-8f252a, unmerged
 - `eldoria-weapon-dagger-goblin-v1` | ?x?x? | uploaded (no spec) | - | dagger,goblin,weapon | Goblin dagger
+- `eldoria-weapon-dagger-human-short-v1` | ?x?x? | built (unmerged) | human | dagger,human,short,weapon | Human short baselard dagger; built on branch claude/model-dagger-8f252a, unme...
+- `eldoria-weapon-dagger-human-throwing-v1` | ?x?x? | built (unmerged) | human | dagger,human,throwing,weapon | Human throwing knife; built on branch claude/model-dagger-8f252a, unmerged
+- `eldoria-weapon-dagger-human-v1` | ?x?x? | built (unmerged) | human | dagger,human,weapon | Human baselard dagger; built on branch claude/model-dagger-8f252a, unmerged
+- `eldoria-weapon-dagger-orc-bone-v1` | ?x?x? | built (unmerged) | orc | bone,dagger,orc,weapon | Orc bone knife; built on branch claude/model-dagger-8f252a, unmerged
+- `eldoria-weapon-dagger-orc-v1` | ?x?x? | built (unmerged) | orc | dagger,orc,weapon | Orc jagged dirk; built on branch claude/model-dagger-8f252a, unmerged
+- `eldoria-weapon-dagger-tusk-v1` | ?x?x? | built (unmerged) | orc | dagger,orc,tusk,weapon | Tusk dagger; built on branch claude/model-dagger-8f252a, unmerged
+- `eldoria-weapon-dagger-undead-v1` | ?x?x? | built (unmerged) | - | dagger,undead,weapon | Undead grave dagger; built on branch claude/model-dagger-8f252a, unmerged
 - `eldoria-weapon-dwarf-bearded-axe-v3` | 0.1x3.7x0.9 | built | dwarf | axe,bearded,dwarf,weapon | Dwarf bearded axe v3
 - `eldoria-weapon-dwarf-broadsword-v3` | 0.1x3.3x0.6 | built | dwarf | broadsword,dwarf,sword,weapon | Dwarf broad sword v3
 - `eldoria-weapon-dwarf-shortsword-v3` | 0.2x2.9x0.5 | built | dwarf | dwarf,shortsword,sword,weapon | Dwarf short sword v3
-- `eldoria-weapon-elven-shortsword-v3` | 0.1x3.1x0.5 | built | elf | elf,elven,shortsword,sword | Elven shortsword v3
+- `eldoria-weapon-elven-shortsword-v3` | 0.1x3.1x0.5 | built | elf | elf,shortsword,sword,weapon | Elven shortsword v3
 - `eldoria-weapon-goblin-rusty-shortsword-v3` | 0.1x2.4x0.4 | built | - | goblin,rusty,shortsword,sword | Goblin rusty shortsword v3
 - `eldoria-weapon-goblin-scrap-sword-v3` | 0.2x2.6x0.4 | built | - | goblin,scrap,sword,weapon | Goblin scrap sword v3
 - `eldoria-weapon-hammer-bandit-mace-v1` | ?x?x? | uploaded (no spec) | - | bandit,hammer,mace,weapon | Bandit mace
+- `eldoria-weapon-hammer-dwarf-greathammer-v1` | ?x?x? | built (unmerged) | dwarf | dwarf,greathammer,hammer,weapon | Dwarf greathammer; built on branch claude/model-hammer-a63811, unmerged
+- `eldoria-weapon-hammer-elf-oakmace-v1` | ?x?x? | built (unmerged) | elf | elf,hammer,oakmace,weapon | Elf oak mace; built on branch claude/model-hammer-a63811, unmerged
 - `eldoria-weapon-hammer-goblin-clubhammer-v1` | ?x?x? | uploaded (no spec) | - | clubhammer,goblin,hammer,weapon | Goblin clubhammer
+- `eldoria-weapon-hammer-human-flangedmace-v1` | ?x?x? | built (unmerged) | human | flangedmace,hammer,human,weapon | Human flanged mace; built on branch claude/model-hammer-a63811, unmerged
+- `eldoria-weapon-hammer-human-warhammer-v1` | ?x?x? | built (unmerged) | human | hammer,human,warhammer,weapon | Human warhammer; built on branch claude/model-hammer-a63811, unmerged
+- `eldoria-weapon-hammer-orc-maul-v1` | ?x?x? | built (unmerged) | orc | hammer,maul,orc,weapon | Orc maul; built on branch claude/model-hammer-a63811, unmerged
 - `eldoria-weapon-hammer-undead-gravemaul-v1` | ?x?x? | uploaded (no spec) | - | gravemaul,hammer,undead,weapon | Undead gravemaul
 - `eldoria-weapon-hatchet-v3` | 0.1x2.8x0.5 | built | human | hatchet,human,weapon | Hatchet v3
 - `eldoria-weapon-hunting-dagger-v3` | 0.1x1.9x0.4 | built | human | dagger,human,hunting,weapon | Hunting dagger v3
 - `eldoria-weapon-leaf-blade-sword-v3` | 0.1x4.3x0.7 | built | elf | blade,elf,leaf,sword | Leaf-blade sword v3
-- `eldoria-weapon-longsword-v1` | 0.3x4.5x1.5 | built | - | longsword,weapon | Human longsword (single asset)
-- `eldoria-weapon-longsword-v2-textured` | ?x?x? | built | - | longsword,textured,weapon | Human longsword, textured (texture pilot T1)
-- `eldoria-weapon-longsword-v3` | 0.3x1.6x4.7 | uploaded | - | longsword,weapon | Human longsword v3 (hero candidate)
+- `eldoria-weapon-longsword-v1` | 0.3x4.5x1.5 | built | human | longsword,weapon | Human longsword (single asset)
+- `eldoria-weapon-longsword-v2-textured` | ?x?x? | built | human | longsword,textured,weapon | Human longsword, textured (texture pilot T1)
+- `eldoria-weapon-longsword-v3` | 0.3x1.6x4.7 | uploaded | human | longsword,weapon | Human longsword v3 (hero candidate)
 - `eldoria-weapon-orc-slab-sword-v3` | 0.2x4x0.3 | built | orc | orc,slab,sword,weapon | Orc slab sword v3
 - `eldoria-weapon-orc-war-axe-v3` | 0.2x3.9x1.3 | built | orc | axe,orc,war,weapon | Orc war axe v3
 - `eldoria-weapon-rondel-dagger-v3` | 0.3x1.9x0.3 | built | human | dagger,human,rondel,weapon | Rondel dagger v3
 - `eldoria-weapon-spear-bandit-v1` | ?x?x? | uploaded (no spec) | - | bandit,spear,weapon | Bandit spear
+- `eldoria-weapon-spear-elf-v1` | ?x?x? | built (unmerged) | elf | elf,spear,weapon | Elven spear; built on branch claude/model-spear-68757f, unmerged
 - `eldoria-weapon-spear-goblin-v1` | ?x?x? | uploaded (no spec) | - | goblin,spear,weapon | Goblin spear
+- `eldoria-weapon-spear-halberd-v1` | ?x?x? | built (unmerged) | dwarf | dwarf,halberd,spear,weapon | Dwarf halberd; built on branch claude/model-spear-68757f, unmerged
+- `eldoria-weapon-spear-human-v1` | ?x?x? | built (unmerged) | human | human,spear,weapon | Human spear; built on branch claude/model-spear-68757f, unmerged
+- `eldoria-weapon-spear-orc-v1` | ?x?x? | built (unmerged) | orc | orc,spear,weapon | Orc barbed spear; built on branch claude/model-spear-68757f, unmerged
+- `eldoria-weapon-spear-wraith-v1` | ?x?x? | built (unmerged) | - | spear,undead,weapon,wraith | Wraith spear; built on branch claude/model-spear-68757f, unmerged
+- `eldoria-weapon-staff-dwarf-runic-v1` | ?x?x? | built (unmerged) | dwarf | dwarf,runic,staff,weapon | Dwarven runic staff; built on branch claude/model-staff-dwarf, unmerged
 - `eldoria-weapon-staff-elf-moonwood-v1` | 0.4x0.4x5.6 | built | elf | elf,moonwood,staff,weapon | Elven moonwood staff v1
 - `eldoria-weapon-undead-grave-sword-v3` | 0.2x4x1.1 | uploaded | - | grave,sword,undead,weapon | Rusted grave sword v3
 - `planned-weapon-b01` | ?x?x? | planned | - | bandit,sword,weapon | Cutlass: curved blade, shell guard, wood grip
 - `planned-weapon-b02` | ?x?x? | planned | - | bandit,sword,weapon | Notched shortsword: cheap blade with chips, wrapped grip
 - `planned-weapon-b03` | ?x?x? | planned | - | bandit,sword,weapon | Duelling blade: slim blade, cup guard
+- `planned-weapon-b06` | ?x?x? | planned | - | axe,bandit,weapon | Cleaving axe: wide cheap head, long haft, burn marks (claimed by hammer sessi...
+- `planned-weapon-b07` | ?x?x? | planned | - | axe,bandit,weapon | Hand axe: small head (claimed by hammer session; no spec on any local ref)
 - `planned-weapon-d03` | ?x?x? | planned | dwarf | dwarf,sword,weapon | Rune sword: rune-line inlay along the blade
 - `planned-weapon-d04` | ?x?x? | planned | dwarf | dwarf,sword,weapon | Cleft blade: notched heavy single edge
+- `planned-weapon-d09` | ?x?x? | planned | dwarf | axe,dwarf,weapon | Double-bit axe: two symmetric blades, short haft (claimed by hammer session;...
 - `planned-weapon-d10` | ?x?x? | planned | dwarf | axe,dwarf,weapon | Great bearded axe: oversized head, long haft
+- `planned-weapon-d12` | ?x?x? | planned | dwarf | dwarf,hammer,weapon | Forge hammer: smith's hammer, short haft
 - `planned-weapon-d14` | ?x?x? | planned | dwarf | dwarf,ranged,weapon | Heavy crossbow: iron prod, thick stock
-- `planned-weapon-d15` | ?x?x? | planned | dwarf | dwarf,staff,weapon | Runic staff: iron-shod, rune bands
 - `planned-weapon-e03` | ?x?x? | planned | elf | elf,sword,weapon | Moon sabre: gently curved blade, open basket guard
 - `planned-weapon-e04` | ?x?x? | planned | elf | elf,sword,weapon | Ranger's blade: straight narrow blade, leaf-carved hilt
+- `planned-weapon-e08` | ?x?x? | planned | elf | axe,elf,weapon | Elven hatchet: light crescent head, carved pale haft (claimed by hammer sessi...
+- `planned-weapon-e09` | ?x?x? | planned | elf | axe,elf,weapon | Crescent axe: moon-shaped head (claimed by hammer session; no spec on any loc...
 - `planned-weapon-e10` | ?x?x? | planned | elf | axe,elf,weapon | Glade axe: leaf-shaped head, long haft
+- `planned-weapon-e12` | ?x?x? | planned | elf | elf,hammer,weapon | Briar club: thorny wooden club
+- `planned-weapon-g06` | ?x?x? | planned | - | axe,goblin,weapon | Notched hatchet: chipped head, cord binding (claimed by hammer session; no sp...
+- `planned-weapon-g07` | ?x?x? | planned | - | axe,goblin,weapon | Kitchen cleaver: stolen cleaver, dented (claimed by hammer session; no spec o...
+- `planned-weapon-g08` | ?x?x? | planned | - | goblin,hammer,weapon | Nail club: club with nails
 - `planned-weapon-h04` | ?x?x? | planned | human | human,sword,weapon | Rapier: thin long blade, swept hilt
+- `planned-weapon-h09` | ?x?x? | planned | human | axe,human,weapon | Woodsman axe: longer haft, heavier head (claimed by hammer session; no spec o...
 - `planned-weapon-h10` | ?x?x? | planned | human | axe,human,weapon | Battle axe: broad crescent head, banded haft
 - `planned-weapon-h15` | ?x?x? | planned | human | human,staff,weapon | Quarterstaff: iron-capped wood
 - `planned-weapon-l01` | ?x?x? | planned | - | legendary,sword,weapon | Ember greatsword: blade with glowing ember cracks, flame-shaped fuller (Fire)
@@ -377,6 +417,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `planned-weapon-o03` | ?x?x? | planned | orc | orc,sword,weapon | Jagged blade: serrated edge, bone grip
 - `planned-weapon-o04` | ?x?x? | planned | orc | orc,sword,weapon | Hookblade: hook at the tip
 - `planned-weapon-o10` | ?x?x? | planned | orc | axe,orc,weapon | Skull axe: head with a skull relief
+- `planned-weapon-o11` | ?x?x? | planned | orc | hammer,orc,weapon | Spiked club: club with iron spikes
 - `planned-weapon-o14` | ?x?x? | planned | orc | orc,ranged,weapon | Horn bow: crude short bow with horn tips
 - `planned-weapon-o15` | ?x?x? | planned | orc | orc,staff,weapon | Totem staff: shaman staff with bones and a skull
 - `planned-weapon-t01` | ?x?x? | planned | - | hammer,ogre,weapon | Tree-trunk club: gnarled trunk club
@@ -386,6 +427,9 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `planned-weapon-t05` | ?x?x? | planned | - | ogre,spear,weapon | Ogre spear: whole sapling with a stone head
 - `planned-weapon-u02` | ?x?x? | planned | - | sword,undead,weapon | Cursed bone blade: blade of bone with cracks
 - `planned-weapon-u03` | ?x?x? | planned | - | sword,undead,weapon | Broken longsword: snapped blade, jagged break
+- `planned-weapon-u05` | ?x?x? | planned | - | axe,undead,weapon | Executioner's axe: broad flat head, long haft (claimed by hammer session; no...
+- `planned-weapon-u06` | ?x?x? | planned | - | axe,undead,weapon | Rotted hatchet: rotten haft, rusty head (claimed by hammer session; no spec o...
+- `planned-weapon-u08` | ?x?x? | planned | - | hammer,undead,weapon | Bone club: club from a large bone
 - `planned-weapon-u10` | ?x?x? | planned | - | staff,undead,weapon | Lich staff: skull-topped staff
 
 ## ammunition
@@ -397,9 +441,9 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 
 ## accessory
 
-- `eldoria-accessory-quiver-human-empty-v1` | 2x2x1.7 | built | - | accessory,empty,human,quiver | Human quiver, empty v1
-- `eldoria-accessory-quiver-human-few-v1` | 2.1x2x2.1 | built | - | accessory,few,human,quiver | Human quiver, few v1
-- `eldoria-accessory-quiver-human-full-v1` | 2.1x2x2.1 | built | - | accessory,full,human,quiver | Human quiver, full v1
+- `eldoria-accessory-quiver-human-empty-v1` | 2x2x1.7 | built | human | accessory,empty,human,quiver | Human quiver, empty v1
+- `eldoria-accessory-quiver-human-few-v1` | 2.1x2x2.1 | built | human | accessory,few,human,quiver | Human quiver, few v1
+- `eldoria-accessory-quiver-human-full-v1` | 2.1x2x2.1 | built | human | accessory,full,human,quiver | Human quiver, full v1
 
 ## character-kit
 

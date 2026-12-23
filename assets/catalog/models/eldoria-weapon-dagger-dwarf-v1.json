@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-dagger-dwarf-v1",
+  "summary": "Dwarf rune dagger; built on branch claude/model-dagger-8f252a, unmerged",
+  "category": "weapon",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dagger",
+    "dwarf"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "D05",
+  "unmergedBranch": "claude/model-dagger-8f252a"
+}

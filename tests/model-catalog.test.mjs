@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT, adaptSpec, buildCatalog, find, isCurrent, loadBacklog, loadSidecars, loadSpecs, renderMarkdown, statusOf, validateSidecar} from '../tools/model-catalog.mjs';
-import {seed} from '../tools/model-catalog-seed.mjs';
+import {ROOT, REALMS, TAG_ALIASES, adaptSpec, buildCatalog, find, isCurrent, loadBacklog, loadSidecars, loadSpecs, renderMarkdown, statusOf, validateSidecar} from '../tools/model-catalog.mjs';
+import {seed, BUILT_WITHOUT_ARSENAL_ID} from '../tools/model-catalog-seed.mjs';
 
 const specs = loadSpecs();
 const sidecars = loadSidecars().map(s => ({...s.data, file: s.file}));
@@ -157,4 +157,60 @@ test('seed reproduces missing sidecars, reports unknown names and never overwrit
   } finally {
     fs.rmSync(tmp, {recursive: true, force: true});
   }
+});
+
+test('a fresh seed yields the same sidecar set and the same placed, including PR 115 Batch rows', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'model-catalog-'));
+  try {
+    for (const dir of ['assets/specs', 'assets/catalog', 'docs']) fs.cpSync(path.join(ROOT, dir), path.join(tmp, dir), {recursive: true});
+    const models = path.join(tmp, 'assets', 'catalog', 'models');
+    fs.rmSync(models, {recursive: true});
+    seed(tmp, specs);
+    assert.deepEqual(fs.readdirSync(models).sort(), sidecars.map(s => s.file).sort());
+    for (const s of sidecars) assert.deepEqual(JSON.parse(fs.readFileSync(path.join(models, s.file))).placed, s.placed, s.id);
+    assert.equal(sidecars.filter(s => s.placed?.evidence.startsWith('PR 115')).length, 22);
+    assert.deepEqual(seed(tmp, specs).created, []);
+  } finally {
+    fs.rmSync(tmp, {recursive: true, force: true});
+  }
+});
+
+test('every arsenal row is covered by exactly one entry or listed as built without arsenalId', () => {
+  const rows = [...fs.readFileSync(path.join(ROOT, 'docs', 'WEAPON-ARSENAL.md'), 'utf8').matchAll(/^\| ([HEDOGBUTL]\d\d) \|/gm)].map(m => m[1]);
+  assert.ok(rows.length >= 100);
+  const covered = row => catalog.filter(r => r.arsenalId === row).length;
+  assert.deepEqual(rows.filter(row => covered(row) !== (BUILT_WITHOUT_ARSENAL_ID[row] ? 0 : 1)), []);
+  for (const id of Object.values(BUILT_WITHOUT_ARSENAL_ID)) assert.ok(specs[id], id);
+  const unmerged = byId['eldoria-weapon-hammer-human-warhammer-v1'];
+  assert.equal(unmerged.status, 'built');
+  assert.match(unmerged.summary, /built on branch claude\/model-hammer-a63811, unmerged/);
+  assert.match(renderMarkdown([unmerged]), /built \(unmerged\)/);
+  assert.equal(byId['planned-weapon-h09'].status, 'planned');
+  assert.match(byId['planned-weapon-h09'].summary, /claimed by hammer session/);
+});
+
+test('find sees weapon realms and tag aliases; enemy peoples are not realms', () => {
+  const ids = filters => find(catalog, filters).map(r => r.id);
+  for (const [realm, id] of [['human', 'eldoria-weapon-longsword-v3'], ['orc', 'eldoria-weapon-cleaver-v3'], ['elf', 'GEAR-002'], ['dwarf', 'eldoria-weapon-hammer-dwarf-greathammer-v1']]) {
+    assert.ok(ids({realm}).includes(id), id);
+  }
+  for (const r of catalog) assert.ok(r.realms.every(x => REALMS.includes(x)), r.id);
+  assert.deepEqual(byId['eldoria-weapon-dagger-goblin-v1'].realms, []);
+  assert.deepEqual(byId['eldoria-weapon-arrow-plain-v1'].realms, []);
+  assert.deepEqual(ids({tag: 'trees'}), ids({tag: 'tree'}));
+  for (const r of catalog) assert.ok(r.tags.every(t => !Object.hasOwn(TAG_ALIASES, t)), r.id);
+  for (const id of ['ENV-011', 'env-greenvale-sunken-abbey']) assert.ok(ids({tag: 'ruin'}).includes(id), id);
+});
+
+test('invalid filter values list the valid ones; a valid empty combination returns []', () => {
+  assert.throws(() => find(catalog, {realm: 'goblin'}), /use --tag goblin.*valid values: human, elf, dwarf, orc/);
+  assert.throws(() => find(catalog, {category: 'weapons'}), /valid values: vegetation/);
+  assert.throws(() => find(catalog, {status: 'done'}), /valid values: planned, built, uploaded, placed/);
+  assert.throws(() => find(catalog, {tag: 'nope'}), /valid values: /);
+  assert.throws(() => find(catalog, {id: 'nope'}), /valid values: /);
+  assert.deepEqual(find(catalog, {category: 'creature', realm: 'elf'}), []);
+});
+
+test('the legend says what "placed" rests on', () => {
+  assert.match(renderMarkdown(catalog), /"placed" rests on catalogue text, not on a Studio check/);
 });

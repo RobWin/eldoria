@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-dagger-orc-v1",
+  "summary": "Orc jagged dirk; built on branch claude/model-dagger-8f252a, unmerged",
+  "category": "weapon",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "dagger",
+    "orc"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "O06",
+  "unmergedBranch": "claude/model-dagger-8f252a"
+}

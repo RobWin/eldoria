@@ -1,0 +1,14 @@
+{
+  "id": "eldoria-weapon-dagger-goblin-hook-v1",
+  "summary": "Goblin hook knife; built on branch claude/model-dagger-8f252a, unmerged",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "dagger",
+    "goblin"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "G04",
+  "unmergedBranch": "claude/model-dagger-8f252a"
+}

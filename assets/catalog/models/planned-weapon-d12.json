@@ -1,17 +1,17 @@
 {
-  "id": "planned-weapon-d15",
-  "summary": "Runic staff: iron-shod, rune bands",
+  "id": "planned-weapon-d12",
+  "summary": "Forge hammer: smith's hammer, short haft",
   "category": "weapon",
   "realms": [
     "dwarf"
   ],
   "tags": [
-    "staff",
+    "hammer",
     "dwarf"
   ],
   "ids": [],
   "planned": {
     "source": "docs/WEAPON-ARSENAL.md",
-    "arsenalId": "D15"
+    "arsenalId": "D12"
   }
 }

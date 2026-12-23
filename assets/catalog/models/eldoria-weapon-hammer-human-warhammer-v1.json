@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-hammer-human-warhammer-v1",
+  "summary": "Human warhammer; built on branch claude/model-hammer-a63811, unmerged",
+  "category": "weapon",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "hammer",
+    "human"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "H12",
+  "unmergedBranch": "claude/model-hammer-a63811"
+}

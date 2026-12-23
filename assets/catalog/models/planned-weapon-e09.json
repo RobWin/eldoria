@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-e09",
+  "summary": "Crescent axe: moon-shaped head (claimed by hammer session; no spec on any local ref)",
+  "category": "weapon",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "axe",
+    "elf"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "E09"
+  }
+}

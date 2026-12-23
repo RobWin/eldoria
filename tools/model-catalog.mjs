@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
-import {seed} from './model-catalog-seed.mjs';
+import {seed, BUILT_WITHOUT_ARSENAL_ID} from './model-catalog-seed.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const STUD_M = 0.28;
@@ -12,10 +12,16 @@ export const CATEGORIES = ['vegetation', 'rock', 'terrain', 'structure', 'prop',
 export const STATUSES = ['planned', 'built', 'uploaded', 'placed'];
 export const ID_TYPES = ['Model', 'Mesh', 'Image'];
 export const ID_STATES = ['current', 'superseded'];
+// Playable peoples. Enemy peoples (goblin, bandit, undead, ogre) and legendary are tags, never realms.
+export const REALMS = ['human', 'elf', 'dwarf', 'orc'];
+const REALM_WORDS = {human: 'human', elf: 'elf', elven: 'elf', dwarf: 'dwarf', dwarven: 'dwarf', orc: 'orc'};
+// Spellings folded into one tag, for stored and queried tags alike.
+export const TAG_ALIASES = {trees: 'tree', shrubs: 'shrub', flowers: 'flower', roots: 'root', thorns: 'thorn', rocks: 'rock', ruins: 'ruin', props: 'prop', elven: 'elf', dwarven: 'dwarf'};
+const canonicalTag = t => Object.hasOwn(TAG_ALIASES, t) ? TAG_ALIASES[t] : t;
 export const EXCLUDED_SPECS = ['demo-crate', 'r15-reference-rig', 'env-veg-scatter-guide'];
 // Weapon specs that carry no size field at all; every other weapon spec must have one.
 const NO_DIMENSIONS = ['eldoria-weapon-longsword-v2-textured'];
-const SIDECAR_KEYS = ['id', 'summary', 'category', 'realms', 'tags', 'ids', 'supersededBy', 'placement', 'usage', 'planned', 'specMissing', 'placed', 'importCorrection', 'notes'];
+const SIDECAR_KEYS = ['id', 'summary', 'category', 'realms', 'tags', 'ids', 'supersededBy', 'placement', 'usage', 'planned', 'specMissing', 'arsenalId', 'unmergedBranch', 'placed', 'importCorrection', 'notes'];
 const PLACEMENT_KEYS = ['ground', 'maxSlopeDeg', 'clearanceStuds', 'goesWith', 'avoidWith', 'density'];
 const RACE_BY_LETTER = {H: 'human', E: 'elf', D: 'dwarf', O: 'orc'};
 const PEOPLE_BY_LETTER = {...RACE_BY_LETTER, G: 'goblin', B: 'bandit', U: 'undead', T: 'ogre', L: 'legendary'};
@@ -48,7 +54,7 @@ export function adaptSpec(name, j) {
     return Object.fromEntries(j.assets.map(a => {
       if (!/^(ENV|GEAR|ITEM)-\d+$/.test(a.id) || !isVec(a.dimensions)) throw new Error(`${name}: unknown kit entry ${a.id}`);
       return [a.id, {
-        spec: `assets/specs/${name}.json`, summary: a.notes ? `${a.name}. ${a.notes}` : a.name, summarySource: a.notes ? 'spec name+notes' : 'spec name',
+        spec: `assets/specs/${name}.json`, nameText: a.name, summary: a.notes ? `${a.name}. ${a.notes}` : a.name, summarySource: a.notes ? 'spec name+notes' : 'spec name',
         realms: KIT_REALMS[name] ? [KIT_REALMS[name]] : [], tags: [...a.kind === 'ENV' ? [] : [a.kind.toLowerCase()], name],
         size: fromMetres(a.dimensions, 'kit dimensions, Blender Z-up'),
         front: /front -Y/.test(j.units) ? '-Y in Blender' : 'unknown', pivot: a.origin ?? 'unknown', collision: 'unknown',
@@ -57,7 +63,7 @@ export function adaptSpec(name, j) {
     }));
   }
   const id = name;
-  const base = {spec: `assets/specs/${name}.json`, summary: j.description ?? j.name ?? null, summarySource: j.description ? 'spec description' : j.name ? 'spec name' : 'none', realms: [], tags: [], front: 'unknown', pivot: 'unknown', collision: 'unknown', modules: 'unknown'};
+  const base = {spec: `assets/specs/${name}.json`, nameText: [j.name, j.race, j.realm].filter(Boolean).join(' '), summary: j.description ?? j.name ?? null, summarySource: j.description ? 'spec description' : j.name ? 'spec name' : 'none', realms: [], tags: [], front: 'unknown', pivot: 'unknown', collision: 'unknown', modules: 'unknown'};
   if (j.id !== id) throw new Error(`${name}: unknown spec shape (no matching id field)`);
   if (j.category === 'environment' && isVec(j.dimensions) && /^studs/.test(j.units) && Array.isArray(j.modules)) {
     const realm = j.realm ?? (id.startsWith('env-greenvale-') ? 'human' : id.startsWith('env-ashlands-') ? 'orc' : null);
@@ -70,7 +76,7 @@ export function adaptSpec(name, j) {
     const letter = /^[A-Z]/.exec(j.arsenalId ?? '')?.[0];
     const length = j.lengthStuds ?? j.length?.studs ?? j.measure?.lengthStuds ?? j.arsenalLengthStuds ?? j.designLengthStuds ?? null;
     const unscaled = j.expectedMeshSize?.unscaledImportWouldBeStuds ?? j.expectedMeshSizeStuds?.unscaledImportWouldBeStuds;
-    return {[id]: {...base, realms: RACE_BY_LETTER[letter] ? [RACE_BY_LETTER[letter]] : [],
+    return {[id]: {...base, ...(letter ? {arsenalId: j.arsenalId} : {}), realms: RACE_BY_LETTER[letter] ? [RACE_BY_LETTER[letter]] : [],
       tags: [j.weaponType, PEOPLE_BY_LETTER[letter], j.kind.toLowerCase()].filter(Boolean),
       size: weaponSize(j), lengthStuds: length, pivot: j.origin ?? 'unknown',
       front: j.orientation?.status ?? 'unknown',
@@ -133,6 +139,8 @@ export function validateSidecar(s, file) {
     if (!ID_TYPES.includes(i.type) || !ID_STATES.includes(i.state) || !/^\d+$/.test(i.id)) bad(`bad id entry ${JSON.stringify(i)}`);
     for (const k of Object.keys(i)) if (!['type', 'id', 'state', 'name'].includes(k)) bad(`unknown id key ${k}`);
   }
+  if (s.arsenalId !== undefined && !/^[HEDOGBUTL]\d\d$/.test(s.arsenalId)) bad('arsenalId must be an arsenal row');
+  if (s.unmergedBranch !== undefined && !(s.specMissing && typeof s.unmergedBranch === 'string' && s.unmergedBranch)) bad('unmergedBranch needs specMissing and a branch name');
   if (s.placement) for (const k of Object.keys(s.placement)) if (!PLACEMENT_KEYS.includes(k)) bad(`unknown placement key ${k}`);
   if (s.usage) for (const k of Object.keys(s.usage)) if (!['weapons', 'characters'].includes(k)) bad(`unknown usage key ${k}`);
   if (s.placed && !(s.placed.place && /^\d{4}-\d{2}-\d{2}$/.test(s.placed.date) && s.placed.evidence)) bad('placed needs place, date, evidence');
@@ -143,10 +151,18 @@ export function validateSidecar(s, file) {
 export function statusOf(sidecar, spec) {
   if (sidecar.placed?.evidence) return 'placed';
   if (sidecar.ids.some(i => i.state === 'current' && i.type !== 'Image')) return 'uploaded';
-  return spec ? 'built' : 'planned';
+  return spec || sidecar.unmergedBranch ? 'built' : 'planned';
 }
 
 const nameTags = id => id.toLowerCase().split('-').filter(t => !/^(env|veg|eldoria|planned|[a-z]|[a-z]?\d+)$/.test(t));
+
+// A weapon without a realm takes it from its arsenal row; without a row, from a playable people named in the id or spec.
+function weaponRealms(id, arsenalId, spec) {
+  const row = arsenalId ?? Object.keys(BUILT_WITHOUT_ARSENAL_ID).find(k => BUILT_WITHOUT_ARSENAL_ID[k] === id);
+  if (row) return RACE_BY_LETTER[row[0]] ? [RACE_BY_LETTER[row[0]]] : [];
+  const words = `${id} ${spec?.nameText ?? ''}`.toLowerCase().split(/[^a-z]+/);
+  return [...new Set(words.filter(w => Object.hasOwn(REALM_WORDS, w)).map(w => REALM_WORDS[w]))];
+}
 
 // Merge order: sidecar over spec over scatter guide.
 export function buildCatalog(root = ROOT) {
@@ -159,12 +175,15 @@ export function buildCatalog(root = ROOT) {
     if (spec && (s.planned || s.specMissing)) throw new Error(`${s.id}: has a spec, remove planned/specMissing`);
     const guidePlacement = g && {ground: g.ground, maxSlopeDeg: g.maxSlopeDeg, clearanceStuds: g.minSpacingStuds, goesWith: g.clusterWith, density: {per100x100: g.densityPer100x100}};
     const summary = s.summary ?? spec?.summary ?? g?.notes ?? null;
-    const realms = s.realms.length ? s.realms : spec?.realms.length ? spec.realms : g?.realms ?? [];
+    const arsenalId = s.arsenalId ?? s.planned?.arsenalId ?? spec?.arsenalId;
+    let realms = s.realms.length ? s.realms : spec?.realms.length ? spec.realms : g?.realms ?? [];
+    if (!realms.length && ['weapon', 'ammunition', 'accessory'].includes(s.category)) realms = weaponRealms(s.id, arsenalId, spec);
     return {
       id: s.id, category: s.category, status: statusOf(s, spec), summary,
       summarySource: s.summary ? 'sidecar' : spec?.summary ? spec.summarySource : g?.notes ? 'guide notes' : 'none',
       realms,
-      tags: [...new Set([...s.tags, ...spec?.tags ?? [], ...g ? [g.group, g.role] : [], ...nameTags(s.id)].filter(Boolean))].sort(),
+      ...(arsenalId ? {arsenalId} : {}),
+      tags: [...new Set([...s.tags, ...spec?.tags ?? [], ...g ? [g.group, g.role] : [], ...nameTags(s.id)].filter(Boolean).map(canonicalTag))].sort(),
       spec: spec?.spec ?? null,
       size: spec?.size ?? unknownSize(),
       ...(spec?.lengthStuds ? {lengthStuds: spec.lengthStuds} : {}),
@@ -175,7 +194,7 @@ export function buildCatalog(root = ROOT) {
       usage: s.usage ?? null,
       importCorrection: s.importCorrection ?? null,
       ...(spec?.importNote ? {importNote: spec.importNote} : {}),
-      ...Object.fromEntries(['supersededBy', 'planned', 'specMissing', 'placed', 'notes'].filter(k => s[k] !== undefined).map(k => [k, s[k]])),
+      ...Object.fromEntries(['supersededBy', 'planned', 'specMissing', 'unmergedBranch', 'placed', 'notes'].filter(k => s[k] !== undefined).map(k => [k, s[k]])),
     };
   }).sort((a, b) => a.id < b.id ? -1 : 1);
 }
@@ -211,7 +230,8 @@ How to use it:
   this file lists 3D models (specs, uploaded ids, planned ones).
 
 Line format: \`id\` | size W x D x H in studs | status | realms | tags | summary. Sizes use the source frame named in \`find\` output;
-\`?\` is unknown. Status is derived: planned, built (spec exists), uploaded (current Model or Mesh id), placed (sidecar evidence).
+\`?\` is unknown. Status is derived: planned, built (spec exists, or built on an unmerged branch, marked "unmerged"), uploaded
+(current Model or Mesh id), placed (sidecar evidence). "placed" rests on catalogue text, not on a Studio check.
 `];
   out.push('## Counts by status\n', '| Category | ' + STATUSES.join(' | ') + ' | total |', '|---|' + '---:|'.repeat(STATUSES.length + 1));
   const count = (rows, s) => rows.filter(r => r.status === s).length;
@@ -229,7 +249,7 @@ Line format: \`id\` | size W x D x H in studs | status | realms | tags | summary
     out.push('', `## ${c}`, '');
     for (const r of rows) {
       const s = r.size;
-      out.push(`- \`${r.id}\` | ${dim(s.widthStuds)}x${dim(s.depthStuds)}x${dim(s.heightStuds)} | ${r.status}${r.specMissing ? ' (no spec)' : ''} | ${r.realms.join(',') || '-'} | ${r.tags.slice(0, 4).join(',') || '-'} | ${r.summary ? short(r.summary) : '(no summary)'}`);
+      out.push(`- \`${r.id}\` | ${dim(s.widthStuds)}x${dim(s.depthStuds)}x${dim(s.heightStuds)} | ${r.status}${r.unmergedBranch ? ' (unmerged)' : r.specMissing ? ' (no spec)' : ''} | ${r.realms.join(',') || '-'} | ${r.tags.slice(0, 4).join(',') || '-'} | ${r.summary ? short(r.summary) : '(no summary)'}`);
     }
   }
   return out.join('\n') + '\n';
@@ -237,8 +257,14 @@ Line format: \`id\` | size W x D x H in studs | status | realms | tags | summary
 
 export function find(catalog, filters) {
   const match = {realm: (r, v) => r.realms.includes(v), category: (r, v) => r.category === v, tag: (r, v) => r.tags.includes(v), status: (r, v) => r.status === v, id: (r, v) => r.id === v};
-  const entries = Object.entries(filters);
-  for (const [k] of entries) if (!match[k]) throw new Error(`unknown filter --${k}`);
+  const valid = {realm: REALMS, category: CATEGORIES, status: STATUSES, tag: [...new Set(catalog.flatMap(r => r.tags))].sort(), id: catalog.map(r => r.id)};
+  const entries = Object.entries(filters).map(([k, v]) => [k, k === 'tag' ? canonicalTag(v) : v]);
+  for (const [k, v] of entries) {
+    if (!Object.hasOwn(match, k)) throw new Error(`unknown filter --${k}; valid filters: ${Object.keys(match).map(f => `--${f}`).join(', ')}`);
+    if (valid[k].includes(v)) continue;
+    const hint = k === 'realm' && valid.tag.includes(canonicalTag(v)) ? ` (${v} is not a realm, use --tag ${v})` : '';
+    throw new Error(`unknown ${k} ${v}${hint}; valid values: ${valid[k].join(', ')}`);
+  }
   return catalog.filter(r => entries.every(([k, v]) => match[k](r, v)));
 }
 
