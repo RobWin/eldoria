@@ -3,7 +3,8 @@
 	non-durable). Client presentation only and READ-ONLY: it reads the player attributes the server
 	publishes (ExpeditionState, ExpeditionEndsAt, ExpeditionChannelEndsAt, ExpeditionExtractPoints;
 	deadlines are server time) and fires no remote. The nearest extraction point, or the one under the
-	map waypoint, gets an arrow and a local beam with a disc of the zone's size (client parts, so streaming cannot remove them). No
+	map waypoint, gets an arrow and a local marker of the zone's size: a ring of neon segments on the terrain, four
+	posts with pennants, a thin beam and an "Extraction" label (client parts, so streaming cannot remove them). No
 	attribute means no run, and then nothing is shown. The result of a run reaches the player through
 	the existing notifications. Runtime behaviour and layout are UNVERIFIED in Studio.
 ]]
@@ -68,15 +69,38 @@ local function waypoint()
 end
 
 local BEAM_HEIGHT = 400
-local marker = nil -- { disc, beam }
+local RING_SEGMENTS = 32
+local POST_COUNT = 4
+local POST_HEIGHT = 7
+local GROUND_WINDOW = 8 -- a terrain hit counts only within this many studs of the published point.y
+local CYAN = Color3.fromRGB(110, 220, 255)
+local marker = nil -- { point, folder, grounded = { { x, z, place(y), done } } }
 
-local function markerPart(name, size, transparency)
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Include
+groundParams.FilterDescendantsInstances = { workspace.Terrain }
+groundParams.IgnoreWater = true
+
+-- Terrain surface height under (x, z) within the window around nearY, else nil (terrain not streamed
+-- in yet, or a hit far from the published point such as a cliff above or a lake bed below a pier).
+local function terrainY(x, z, nearY)
+	local hit = workspace:Raycast(
+		Vector3.new(x, nearY + GROUND_WINDOW * 4, z),
+		Vector3.new(0, -GROUND_WINDOW * 8, 0),
+		groundParams
+	)
+	if hit and math.abs(hit.Position.Y - nearY) <= GROUND_WINDOW then
+		return hit.Position.Y
+	end
+	return nil
+end
+
+local function markerPart(name, size, color, material, transparency)
 	local part = Instance.new("Part")
 	part.Name = name
-	part.Shape = Enum.PartType.Cylinder
 	part.Size = size
-	part.Color = Color3.fromRGB(110, 220, 255)
-	part.Material = Enum.Material.Neon
+	part.Color = color
+	part.Material = material
 	part.Transparency = transparency
 	part.Anchored = true
 	part.CanCollide = false
@@ -86,29 +110,130 @@ local function markerPart(name, size, transparency)
 	return part
 end
 
--- point == nil removes the marker.
+local function clearMarker()
+	if marker then
+		marker.folder:Destroy()
+		marker = nil
+	end
+end
+
+-- Builds the marker once for a point: a ring of neon segments on the ground, four wooden posts with a
+-- cyan pennant, a thin beam and a label. Heights are fixed up later by retryGround.
+local function buildMarker(point)
+	local folder = Instance.new("Folder")
+	folder.Name = "ExtractionMarker"
+	local grounded = {}
+	local function track(x, z, place)
+		local entry = { x = x, z = z, place = place, done = false }
+		place(point.y, false) -- until the terrain answers: the published height
+		table.insert(grounded, entry)
+	end
+
+	-- Each segment runs from one ring vertex to the next. A vertex is raycast once and serves the two
+	-- segments that meet there; a segment follows the slope as its vertices answer.
+	local ring = ExpeditionNav.ringLayout(Config.EXTRACT_RADIUS_STUDS, RING_SEGMENTS)
+	local segments, heights = {}, {}
+	local function orient(i)
+		local station = ring[i]
+		-- A vertex that has not answered sits at the published height, so the ring stays closed.
+		local ay, by = heights[i] or point.y, heights[i % #ring + 1] or point.y
+		local a = Vector3.new(point.x + station.dx, ay + 0.25, point.z + station.dz)
+		local b = Vector3.new(point.x + station.ex, by + 0.25, point.z + station.ez)
+		segments[i].Size = Vector3.new(0.7, 0.3, (b - a).Magnitude + 0.15)
+		segments[i].CFrame = CFrame.lookAt((a + b) / 2, b)
+	end
+	for i in ring do
+		segments[i] =
+			markerPart("ExtractionRing" .. i, Vector3.new(0.7, 0.3, 1), CYAN, Enum.Material.Neon, 0.35)
+		segments[i].Parent = folder
+	end
+	for i, station in ring do
+		track(point.x + station.dx, point.z + station.dz, function(y, answered)
+			if answered then
+				heights[i] = y
+			end
+			orient(i)
+			orient((i - 2) % #ring + 1)
+		end)
+	end
+
+	for i, station in ExpeditionNav.ringLayout(Config.EXTRACT_RADIUS_STUDS, POST_COUNT) do
+		local post = markerPart(
+			"ExtractionPost" .. i,
+			Vector3.new(0.7, POST_HEIGHT, 0.7),
+			Color3.fromRGB(110, 78, 48),
+			Enum.Material.Wood,
+			0
+		)
+		local pennant =
+			markerPart("ExtractionPennant" .. i, Vector3.new(2.6, 1.4, 0.1), CYAN, Enum.Material.Neon, 0.2)
+		post.Parent = folder
+		pennant.Parent = folder
+		local x, z = point.x + station.dx, point.z + station.dz
+		track(x, z, function(y)
+			post.CFrame = CFrame.new(x, y + POST_HEIGHT / 2, z)
+			pennant.CFrame = CFrame.new(x, y + POST_HEIGHT - 0.9, z)
+				* CFrame.Angles(0, station.yaw, 0)
+				* CFrame.new(1.5, 0, 0)
+		end)
+	end
+
+	-- A cylinder lies along X; stand it up.
+	local beam = markerPart("ExtractionBeam", Vector3.new(BEAM_HEIGHT, 1, 1), CYAN, Enum.Material.Neon, 0.8)
+	beam.Shape = Enum.PartType.Cylinder
+	beam.CFrame = CFrame.new(point.x, point.y + BEAM_HEIGHT / 2, point.z) * CFrame.Angles(0, 0, math.rad(90))
+	beam.Parent = folder
+
+	local anchor = markerPart("ExtractionLabel", Vector3.new(1, 1, 1), CYAN, Enum.Material.Plastic, 1)
+	anchor.Position = Vector3.new(point.x, point.y + POST_HEIGHT + 4, point.z)
+	anchor.Parent = folder
+	local billboard = Instance.new("BillboardGui")
+	billboard.Size = UDim2.fromOffset(140, 30)
+	billboard.AlwaysOnTop = false -- hidden behind terrain and walls
+	billboard.StudsOffset = Vector3.new(0, 0, 1.5) -- toward the camera, in front of the beam
+	billboard.MaxDistance = 600
+	billboard.Adornee = anchor
+	billboard.Parent = anchor
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.Text = "Extraction"
+	text.TextColor3 = CYAN
+	text.TextStrokeTransparency = 0.4
+	text.Font = Enum.Font.GothamBold
+	text.TextSize = 18
+	text.Parent = billboard
+
+	folder.Parent = workspace
+	marker = { point = point, folder = folder, grounded = grounded }
+end
+
+-- Re-raycasts the stations whose terrain has not answered yet (it may stream in late); no attempt limit.
+local function retryGround()
+	for _, entry in marker.grounded do
+		if not entry.done then
+			local y = terrainY(entry.x, entry.z, marker.point.y)
+			if y ~= nil then
+				entry.done = true
+				entry.place(y, true)
+			end
+		end
+	end
+end
+
+-- point == nil removes the marker; the same point keeps it (only the ground retry runs).
 local function showMarker(point)
 	if point == nil then
-		if marker then
-			marker.disc:Destroy()
-			marker.beam:Destroy()
-			marker = nil
-		end
+		clearMarker()
 		return
 	end
-	if marker == nil then
-		local diameter = Config.EXTRACT_RADIUS_STUDS * 2
-		marker = {
-			disc = markerPart("ExtractionDisc", Vector3.new(0.4, diameter, diameter), 0.6),
-			beam = markerPart("ExtractionBeam", Vector3.new(BEAM_HEIGHT, 2, 2), 0.5),
-		}
-		marker.disc.Parent = workspace
-		marker.beam.Parent = workspace
+	if marker and (marker.point.x ~= point.x or marker.point.y ~= point.y or marker.point.z ~= point.z) then
+		clearMarker()
 	end
-	-- A cylinder lies along X; stand it up.
-	local upright = CFrame.Angles(0, 0, math.rad(90))
-	marker.disc.CFrame = CFrame.new(point.x, point.y + 0.2, point.z) * upright
-	marker.beam.CFrame = CFrame.new(point.x, point.y + BEAM_HEIGHT / 2, point.z) * upright
+	if marker == nil then
+		buildMarker(point)
+	end
+	retryGround()
 end
 
 local gui = Instance.new("ScreenGui")
@@ -164,6 +289,7 @@ local function render()
 	gui.Enabled = true
 end
 
+local connections = {}
 for _, name in ipairs({
 	"ExpeditionState",
 	"ExpeditionEndsAt",
@@ -171,8 +297,16 @@ for _, name in ipairs({
 	"ExpeditionExtractPoints",
 	"EldoriaNavWaypoint",
 }) do
-	player:GetAttributeChangedSignal(name):Connect(render)
+	table.insert(connections, player:GetAttributeChangedSignal(name):Connect(render))
 end
+
+-- The world parts belong to this script's GUI: they go with it.
+gui.Destroying:Connect(function()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	clearMarker()
+end)
 
 -- One lightweight tick for the visible countdown; nothing runs while no run is active.
 task.spawn(function()

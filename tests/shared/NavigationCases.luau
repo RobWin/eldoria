@@ -338,6 +338,154 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "nav realm fallback: equal neighbours merge into one run, rows never merge",
+		run = function(s)
+			local runs = s.realm.mergeRuns({ "a", "a", "b", "a", "a", "a", "a", "b", "b" }, 3)
+			-- row 0: a a b ; row 1: a a a ; row 2: a b b
+			assert(#runs == 5, "5 runs, got " .. #runs)
+			assert(runs[1].x == 0 and runs[1].y == 0 and runs[1].len == 2 and runs[1].value == "a", "run 1")
+			assert(runs[2].x == 2 and runs[2].len == 1 and runs[2].value == "b", "run 2")
+			assert(runs[3].y == 1 and runs[3].len == 3, "full row is one run")
+			assert(runs[4].y == 2 and runs[4].len == 1 and runs[5].len == 2, "last row")
+		end,
+	},
+	{
+		name = "nav realm: hasTerrainData is false for an empty or terrain-less grid",
+		run = function(s)
+			local R = s.realm
+			assert(
+				not R.hasTerrainData({ gridWidth = 0, gridHeight = 0, classes = {}, heights = {} }),
+				"empty"
+			)
+			local none = { gridWidth = 2, gridHeight = 2, classes = { "ww", "ww" }, heights = { "00", "00" } }
+			assert(not R.hasTerrainData(none), "water at the lowest height everywhere: no terrain")
+			local land = { gridWidth = 2, gridHeight = 2, classes = { "ww", "wg" }, heights = { "00", "00" } }
+			assert(R.hasTerrainData(land), "one land cell is terrain")
+			local relief =
+				{ gridWidth = 2, gridHeight = 2, classes = { "ww", "ww" }, heights = { "00", "05" } }
+			assert(R.hasTerrainData(relief), "water with relief is terrain")
+		end,
+	},
+	{
+		name = "nav realm fallback: despeckle removes isolated cells only and keeps 1-wide lines",
+		run = function(s)
+			local size = 7
+			local cls = {}
+			for i = 1, size * size do
+				cls[i] = "g"
+			end
+			cls[3 * size + 3 + 1] = "f" -- isolated speck at x=3,y=3
+			-- a river one cell wide (x=1, y=1..5), a diagonal road, both of class "w" / "d"
+			for y = 1, 5 do
+				cls[y * size + 1 + 1] = "w"
+			end
+			for k = 2, 5 do
+				cls[k * size + k + 1 + 1] = "d" -- diagonal from (3,2)...(6,5) clipped by border
+			end
+			local out = s.realm.despeckle(cls, size)
+			assert(out[3 * size + 3 + 1] == "g", "speck replaced by its surroundings")
+			for y = 1, 5 do
+				assert(out[y * size + 1 + 1] == "w", "river cell survives at y=" .. y)
+			end
+			for k = 2, 4 do
+				assert(out[k * size + k + 1 + 1] == "d", "diagonal road cell survives at " .. k)
+			end
+			assert(cls[3 * size + 3 + 1] == "f", "input untouched")
+		end,
+	},
+	{
+		name = "nav realm fallback: bounded Frame count; a noisy 128 grid falls back to 64 x 64",
+		run = function(s)
+			local R = s.realm
+			local alphabet = R.HEIGHT_ALPHABET
+			local classChars = { "g", "f", "s", "d", "r", "n", "a", "l", "w", "o" }
+			local seed = 7
+			local function pick(n: number): number -- deterministic LCG, 1..n
+				seed = (seed * 1103515245 + 12345) % 2147483648
+				return seed // 65536 % n + 1
+			end
+			local realm = { gridWidth = 128, gridHeight = 128, classes = {}, heights = {} }
+			for row = 1, 128 do
+				local c, h = {}, {}
+				for col = 1, 128 do
+					c[col] = classChars[pick(#classChars)]
+					local i = pick(64)
+					h[col] = string.sub(alphabet, i, i)
+				end
+				realm.classes[row] = table.concat(c)
+				realm.heights[row] = table.concat(h)
+			end
+			local runs, size = R.fallbackRuns(realm, "terrain")
+			assert(size == 64, "noise exceeds the cap, 64 x 64 used, got " .. size)
+			assert(#runs <= R.FALLBACK_MAX_RUNS, "at most 4096 Frames, got " .. #runs)
+			local cells = 0
+			for _, run in runs do
+				cells += run.len
+				assert(
+					run.x >= 0 and run.x + run.len <= size and run.y >= 0 and run.y < size,
+					"inside the raster"
+				)
+			end
+			assert(cells == size * size, "every cell covered exactly once")
+			-- an explicit cap forces the same fallback on a calm grid
+			local calm = { gridWidth = 128, gridHeight = 128, classes = {}, heights = {} }
+			for row = 1, 128 do
+				calm.classes[row] = string.rep("g", 128)
+				calm.heights[row] = string.rep("0", 128)
+			end
+			local calmRuns, calmSize = R.fallbackRuns(calm, "terrain")
+			assert(calmSize == 128 and #calmRuns == 128, "calm grid: 128 x 128, one run per row")
+			local _, forced = R.fallbackRuns(calm, "terrain", 100)
+			assert(forced == 64, "cap exceeded gives 64 x 64")
+		end,
+	},
+	{
+		name = "nav realm fallback: height is banded to 8 shades so slopes still merge; roads survive",
+		run = function(s)
+			local R = s.realm
+			local realm = { gridWidth = 128, gridHeight = 4, classes = {}, heights = {} }
+			for row = 1, 4 do
+				local c, h = {}, {}
+				for col = 1, 128 do
+					c[col] = "g"
+					local i = math.floor((col - 1) / 2) + 1 -- 64 height steps across the row
+					h[col] = string.sub(R.HEIGHT_ALPHABET, i, i)
+				end
+				realm.classes[row] = table.concat(c)
+				realm.heights[row] = table.concat(h)
+			end
+			local runs, size = R.fallbackRuns(realm, "terrain")
+			assert(size == 128, "stays 128")
+			-- the 4 grid rows spread over 128 raster rows: 8 shades per raster row at most
+			local perRow = {}
+			for _, run in runs do
+				perRow[run.y] = (perRow[run.y] or 0) + 1
+			end
+			for y = 0, 127 do
+				assert(perRow[y] <= 8, "at most 8 runs per row, row " .. y .. " has " .. tostring(perRow[y]))
+			end
+			-- a 1-wide road through grass keeps its own colour
+			local road = { gridWidth = 128, gridHeight = 128, classes = {}, heights = {} }
+			for row = 1, 128 do
+				local c = {}
+				for col = 1, 128 do
+					c[col] = if col == 64 then "d" else "g"
+				end
+				road.classes[row] = table.concat(c)
+				road.heights[row] = string.rep("0", 128)
+			end
+			local roadRuns = R.fallbackRuns(road, "terrain")
+			local dirt = R.CLASS_COLORS.d
+			local found = 0
+			for _, run in roadRuns do
+				if run.len == 1 and run.x == 63 and math.abs(run.r - dirt[1] * 0.75) < 2 then
+					found += 1
+				end
+			end
+			assert(found == 128, "the road is present in all 128 rows, found " .. found)
+		end,
+	},
+	{
 		name = "nav realm: discovery uses capped radius, is idempotent; Hardcore hides known POIs until discovered",
 		run = function(s)
 			local realm = {

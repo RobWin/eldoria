@@ -3,8 +3,9 @@
 	create(parent, deps) builds a full-screen backdrop (an Active TextButton, so map clicks never reach
 	the Tool.Activated combat path, tagged "EldoriaCursorPanel" so EldoriaMovement frees the mouse) and a
 	map panel. The terrain image is drawn once (again by redraw() when the server survey arrives) into an
-	EditableImage (WritePixelsBuffer); if AssetService:CreateEditableImage is unavailable a pooled
-	32 x 32 Frame mosaic from the same sampler is used. Markers (own arrow, waypoint, POI pins) are pooled
+	EditableImage (WritePixelsBuffer); if AssetService:CreateEditableImage is unavailable pooled Frames
+	are used: up to 128 x 128 cells, merged into horizontal runs of equal colour (height in 8 shades,
+	isolated class specks removed; at most 4096 Frames, else a 64 x 64 raster), see NavigationRealm.fallbackRuns. Markers (own arrow, waypoint, POI pins) are pooled
 	and repositioned at most every REFRESH_SECONDS while the map is open; nothing runs while it is closed.
 	Hardcore: the rules say mapShowsPlayer = false, so the arrow is never created and the player position
 	is never passed into this view. Exits of a run (state.exits) are shown in both modes and a click within
@@ -24,7 +25,6 @@ local UserInputService = game:GetService("UserInputService")
 local PARTY_SLOTS = 4
 local REFRESH_SECONDS = 0.1
 local IMAGE_SIZE = 256
-local MOSAIC = 32
 local MAX_POI_PINS = 64
 local MAX_PANEL = 600
 local SNAP_PIXELS = 10 -- a left click this close to an exit marks the exit itself
@@ -152,20 +152,53 @@ function MapView.create(parent: Instance, deps)
 		"Click: waypoint (shared with your party). Right click: clear. Ctrl+click: ping only. M, Tab or Esc: close."
 	info.Parent = frame
 
+	-- Not Active: clicks on the map still reach the image below.
+	local noData = Instance.new("TextLabel")
+	noData.Name = "NoTerrain"
+	noData.AnchorPoint = Vector2.new(0.5, 0.5)
+	noData.Position = UDim2.fromScale(0.5, 0.5)
+	noData.Size = UDim2.fromOffset(220, 28)
+	noData.BackgroundColor3 = rgb(palette.backgroundDeep)
+	noData.BackgroundTransparency = 0.2
+	noData.BorderSizePixel = 0
+	noData.Font = Enum.Font.GothamBold
+	noData.TextSize = 14
+	noData.TextColor3 = rgb(palette.text)
+	noData.Text = "No terrain data yet"
+	noData.ZIndex = 4
+	noData.Visible = false
+	noData.Parent = mapImage
+	local function showNoData()
+		noData.Visible = not deps.NavigationRealm.hasTerrainData(realm)
+	end
+
 	-- ===== terrain image (drawn once, again only when the survey arrives) =====
 	local editable = nil
-	local cells = {} -- mosaic fallback, [py * MOSAIC + px + 1]
+	local cells = {} -- fallback: pooled Frames, one per merged run
+	local useFallback = false
 	local function drawImage(image)
 		local pixels = buffer.create(IMAGE_SIZE * IMAGE_SIZE * 4)
 		deps.NavigationRealm.fillPixels(realm, rules.mapStyle, pixels, IMAGE_SIZE, IMAGE_SIZE, buffer.writeu8)
 		image:WritePixelsBuffer(Vector2.zero, Vector2.new(IMAGE_SIZE, IMAGE_SIZE), pixels)
 	end
+	-- Fallback: merged runs of equal colour (at most FALLBACK_MAX_RUNS Frames), pooled and reused.
 	local function colourCells()
-		for py = 0, MOSAIC - 1 do
-			for px = 0, MOSAIC - 1 do
-				local r, g, b = deps.NavigationRealm.pixelColor(realm, rules.mapStyle, px, py, MOSAIC, MOSAIC)
-				cells[py * MOSAIC + px + 1].BackgroundColor3 = Color3.fromRGB(r, g, b)
+		local runs, size = deps.NavigationRealm.fallbackRuns(realm, rules.mapStyle)
+		for i, run in ipairs(runs) do
+			local cell = cells[i]
+			if cell == nil then
+				cell = Instance.new("Frame")
+				cell.BorderSizePixel = 0
+				cell.Parent = mapImage
+				cells[i] = cell
 			end
+			cell.Position = UDim2.fromScale(run.x / size, run.y / size)
+			cell.Size = UDim2.fromScale(run.len / size + 0.001, 1 / size + 0.001)
+			cell.BackgroundColor3 = Color3.fromRGB(run.r, run.g, run.b)
+			cell.Visible = true
+		end
+		for i = #runs + 1, #cells do
+			cells[i].Visible = false
 		end
 	end
 	local okEditable = pcall(function()
@@ -178,19 +211,10 @@ function MapView.create(parent: Instance, deps)
 		editable = image
 	end)
 	if not okEditable then
-		-- Fallback: pooled mosaic, created once.
-		for py = 0, MOSAIC - 1 do
-			for px = 0, MOSAIC - 1 do
-				local cell = Instance.new("Frame")
-				cell.BorderSizePixel = 0
-				cell.Position = UDim2.fromScale(px / MOSAIC, py / MOSAIC)
-				cell.Size = UDim2.fromScale(1 / MOSAIC + 0.001, 1 / MOSAIC + 0.001)
-				cell.Parent = mapImage
-				cells[py * MOSAIC + px + 1] = cell
-			end
-		end
+		useFallback = true
 		colourCells()
 	end
+	showNoData()
 
 	-- ===== pooled markers =====
 	local function marker(text: string, size: number, color): TextLabel
@@ -405,9 +429,10 @@ function MapView.create(parent: Instance, deps)
 	function self.redraw()
 		if editable ~= nil then
 			pcall(drawImage, editable)
-		elseif #cells > 0 then
+		elseif useFallback then
 			colourCells()
 		end
+		showNoData()
 	end
 
 	function self.isOpen(): boolean
