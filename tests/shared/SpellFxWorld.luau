@@ -1,0 +1,355 @@
+--!strict
+-- Fake client world that runs the REAL src/client/SpellFxCore.luau, SpellFx.luau and SpellFxSpells.luau (and the real
+-- shared spell modules and FxCommon) in Lune: fake Instances with parents, descendants, Destroy and write-after-destroy
+-- counting, a fake Heartbeat signal, a fake clock (os.clock), fake services and Lune's Roblox datatypes.
+-- Not engine semantics: no rendering, no particles, no physics; it proves that the code runs through every phase,
+-- creates only what it destroys, writes nothing to destroyed parts and keeps one connection while active.
+-- new(s) with s = { roblox, fakes = RobloxFakes, load(path, environment) -> module } returns the world table.
+local SpellFxWorld = {}
+
+local function newToken(key: string, modules: { [string]: any }): any
+	local token: any = { _key = key }
+	token.WaitForChild = function(_self: any, name: string): any
+		return newToken(if key == "" then name else key .. "/" .. name, modules)
+	end
+	return token
+end
+
+function SpellFxWorld.new(s: any): any
+	local roblox = s.roblox
+	local fakes = s.fakes
+	local clock = fakes.newClock(1000)
+	local heartbeat = fakes.newSignal()
+	local world: any = {
+		clock = clock,
+		heartbeat = heartbeat,
+		warnings = {} :: { string },
+		destroyedWrites = 0,
+		created = {} :: { [string]: number }, -- instances created per Name (also destroyed ones)
+		emitted = 0,
+		modules = {} :: { [string]: any },
+	}
+	local data: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
+	local live: { [any]: boolean } = {}
+
+	local function isInstance(value: any): boolean
+		return type(value) == "table" and data[value] ~= nil
+	end
+
+	local function setParent(inst: any, newParent: any)
+		local d = data[inst]
+		local old = d.props.Parent
+		if old ~= nil and data[old] ~= nil then
+			local index = table.find(data[old].children, inst)
+			if index then
+				table.remove(data[old].children, index)
+			end
+		end
+		d.props.Parent = newParent
+		if newParent ~= nil and data[newParent] ~= nil then
+			table.insert(data[newParent].children, inst)
+		end
+	end
+
+	local methods: any = {}
+	function methods.Destroy(self: any)
+		local d = data[self]
+		if d.destroyed then
+			return
+		end
+		d.destroyed = true
+		for _, child in ipairs(table.clone(d.children)) do
+			child:Destroy()
+		end
+		setParent(self, nil)
+		live[self] = nil
+	end
+	function methods.IsA(self: any, class: string): boolean
+		local own = data[self].props.ClassName
+		return class == own
+			or class == "Instance"
+			or (class == "BasePart" and (own == "Part" or own == "MeshPart"))
+			or (class == "PVInstance" and (own == "Model" or own == "Part"))
+	end
+	function methods.FindFirstChild(self: any, name: string, recursive: boolean?): any
+		for _, child in ipairs(data[self].children) do
+			if data[child].props.Name == name then
+				return child
+			end
+			if recursive == true then
+				local found = child:FindFirstChild(name, true)
+				if found ~= nil then
+					return found
+				end
+			end
+		end
+		return nil
+	end
+	function methods.GetChildren(self: any): { any }
+		return table.clone(data[self].children)
+	end
+	function methods.GetDescendants(self: any): { any }
+		local out: { any } = {}
+		for _, child in ipairs(data[self].children) do
+			table.insert(out, child)
+			for _, deeper in ipairs(child:GetDescendants()) do
+				table.insert(out, deeper)
+			end
+		end
+		return out
+	end
+	function methods.IsDescendantOf(self: any, ancestor: any): boolean
+		local at = data[self].props.Parent
+		while at ~= nil do
+			if at == ancestor then
+				return true
+			end
+			at = data[at].props.Parent
+		end
+		return false
+	end
+	function methods.FindFirstAncestorWhichIsA(self: any, class: string): any
+		local at = data[self].props.Parent
+		while at ~= nil do
+			if at:IsA(class) then
+				return at
+			end
+			at = data[at].props.Parent
+		end
+		return nil
+	end
+	function methods.Emit(_self: any, count: number)
+		world.emitted += count
+	end
+
+	local function newInstance(class: string, fixture: boolean?): any
+		local d: any = {
+			props = { ClassName = class, Name = class },
+			children = {},
+			destroyed = false,
+			fixture = fixture == true,
+		}
+		local inst: any = {}
+		data[inst] = d
+		setmetatable(inst, {
+			__index = function(_, key: string): any
+				local value = d.props[key]
+				if value ~= nil then
+					return value
+				end
+				return methods[key]
+			end,
+			__newindex = function(_, key: string, value: any)
+				if d.destroyed then
+					world.destroyedWrites += 1
+				end
+				if key == "Parent" then
+					setParent(inst, value)
+				else
+					d.props[key] = value
+				end
+			end,
+		})
+		live[inst] = true
+		return inst
+	end
+
+	local instanceApi: any = {
+		new = function(class: string): any
+			local inst = newInstance(class)
+			-- Counted by the class name until the code names it (the first write of Name is counted below).
+			world.created[class] = (world.created[class] or 0) + 1
+			local d = data[inst]
+			local base = getmetatable(inst)
+			local oldNewIndex = base.__newindex
+			base.__newindex = function(t: any, key: string, value: any)
+				if key == "Name" and d.props.Name == class and not d.named then
+					d.named = true
+					world.created[value] = (world.created[value] or 0) + 1
+				end
+				oldNewIndex(t, key, value)
+			end
+			return inst
+		end,
+	}
+	world.newInstance = instanceApi.new
+
+	local workspace = newInstance("Workspace", true)
+	workspace.Name = "Workspace"
+	local camera = newInstance("Camera", true)
+	camera.CFrame = roblox.CFrame.new(roblox.Vector3.new(0, 10, 0))
+	workspace.CurrentCamera = camera
+	world.workspace = workspace
+	world.camera = camera
+
+	local guiService: any = { ReducedMotionEnabled = false }
+	local players: any = { LocalPlayer = { UserId = 1 } }
+	local runService: any = { Heartbeat = heartbeat }
+	local replicated: any = newToken("", world.modules)
+	local services: any = {
+		GuiService = guiService,
+		Players = players,
+		ReplicatedStorage = replicated,
+		RunService = runService,
+		Workspace = workspace,
+	}
+	world.gui = guiService
+	local fakeGame: any = {
+		GetService = function(_self: any, name: string): any
+			return services[name]
+		end,
+	}
+	-- Spec's `Random`: a small deterministic generator with NextNumber.
+	local random: any = {
+		new = function(seed: number): any
+			local state = (seed % 2147483646) + 1
+			return {
+				NextNumber = function(_self: any): number
+					state = (state * 48271) % 2147483647
+					return state / 2147483647
+				end,
+			}
+		end,
+	}
+	local enum: any = roblox.Enum
+	local environment: any = {
+		game = fakeGame,
+		Instance = instanceApi,
+		Random = random,
+		Enum = enum,
+		Vector3 = roblox.Vector3,
+		Vector2 = roblox.Vector2,
+		CFrame = roblox.CFrame,
+		Color3 = roblox.Color3,
+		NumberSequence = roblox.NumberSequence,
+		NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
+		ColorSequence = roblox.ColorSequence,
+		NumberRange = roblox.NumberRange,
+		os = { clock = clock.read, time = os.time },
+		typeof = function(value: any): string
+			if isInstance(value) then
+				return "Instance"
+			end
+			return typeof(value)
+		end,
+		warn = function(message: string)
+			table.insert(world.warnings, message)
+		end,
+		require = function(token: any): any
+			local module = world.modules[token._key]
+			assert(module ~= nil, "unknown module: " .. tostring(token._key))
+			return module
+		end,
+	}
+
+	local function load(path: string, key: string, scriptKey: string?)
+		local env = table.clone(environment)
+		env.script = { Parent = newToken(scriptKey or "", world.modules) }
+		world.modules[key] = s.load(path, env)
+	end
+	for _, name in ipairs({ "SpellFxDefs", "SpellFxLogic", "SpellCatalog", "SpellLayout", "SpellBudget" }) do
+		load("src/shared/Eldoria/" .. name .. ".luau", "Eldoria/" .. name)
+	end
+	load("src/client/Fx/FxCommon.luau", "Fx/FxCommon")
+	load("src/client/SpellFxCore.luau", "SpellFxCore")
+	load("src/client/SpellFx.luau", "SpellFx")
+	load("src/client/SpellFxSpells.luau", "SpellFxSpells")
+	world.Core = world.modules.SpellFxCore
+	world.SpellFx = world.modules.SpellFx
+	world.Spells = world.modules.SpellFxSpells
+	world.Catalog = world.modules["Eldoria/SpellCatalog"]
+	world.Defs = world.modules["Eldoria/SpellFxDefs"]
+	world.Vector3 = roblox.Vector3
+	world.CFrame = roblox.CFrame
+
+	-- Test helpers ---------------------------------------------------------------------------------------------------
+
+	-- One frame: the clock moves on, then the fake Heartbeat fires.
+	function world.step(dt: number)
+		clock:advance(dt)
+		heartbeat:Fire(dt)
+	end
+
+	-- Runs frames of `dt` seconds until `seconds` have passed.
+	function world.run(seconds: number, dt: number?)
+		local step = dt or (1 / 30)
+		local passed = 0
+		while passed < seconds do
+			world.step(step)
+			passed += step
+		end
+	end
+
+	-- Live (not destroyed) instances the code under test created (test fixtures are not counted), parented or not.
+	function world.effectInstances(): number
+		local n = 0
+		for inst in pairs(live) do
+			if not data[inst].fixture then
+				n += 1
+			end
+		end
+		return n
+	end
+
+	function world.folder(): any
+		return workspace:FindFirstChild(world.Defs.FOLDER_NAME)
+	end
+
+	function world.folderCount(): number
+		local n = 0
+		for _, child in ipairs(workspace:GetChildren()) do
+			if child.Name == world.Defs.FOLDER_NAME then
+				n += 1
+			end
+		end
+		return n
+	end
+
+	function world.connections(): number
+		return heartbeat:connectionCount()
+	end
+
+	-- A part in the world (followed anchors): Position and Size are plain fields.
+	function world.newPart(position: any, size: any?): any
+		local part = newInstance("Part", true)
+		part.Name = "TestPart"
+		part.Position = position
+		part.Size = size or roblox.Vector3.new(2, 2, 1)
+		part.Parent = workspace
+		return part
+	end
+
+	-- A Model with a PrimaryPart (a character stand-in).
+	function world.newModel(position: any): any
+		local model = newInstance("Model", true)
+		model.Name = "TestModel"
+		model.Parent = workspace
+		local root = newInstance("Part", true)
+		root.Name = "Root"
+		root.Position = position
+		root.Size = roblox.Vector3.new(2, 2, 1)
+		root.Parent = model
+		model.PrimaryPart = root
+		return model
+	end
+
+	-- A Tool in a Model in the workspace whose Handle (1x1x4, at `position`) gives the tip.
+	function world.newTool(position: any): any
+		local model = newInstance("Model", true)
+		model.Name = "ToolHolder"
+		model.Parent = workspace
+		local tool = newInstance("Tool", true)
+		tool.Name = "TestTool"
+		tool.Parent = model
+		local handle = newInstance("Part", true)
+		handle.Name = "Handle"
+		handle.CFrame = roblox.CFrame.new(position)
+		handle.Size = roblox.Vector3.new(1, 1, 4)
+		handle.Parent = tool
+		return tool
+	end
+
+	return world
+end
+
+return SpellFxWorld

@@ -236,7 +236,7 @@ shock ring, stretched `VelocityParallel` sparks, spark burst, smoke puff) and **
 in opposite directions, rising motes, ground glow and a light, scaled by the radius). Rings are built from four
 `Beam` quarter arcs (`FaceCamera = false`, `LightEmission = 1`, curve size +0.5523 x radius on both ends) between `Attachment`s in
 the XZ plane, not from emitters, because a `Disc` emitter only renders camera-facing dots. Four element
-variants share one palette each: `arcane` (default, also the fallback for any unknown name), `fire`, `frost`, `nature`.
+variants share one palette each: `arcane` (default, also the fallback for any unknown name), `fire`, `frost`, `nature`, `moon`, `storm`.
 
 **Nothing in the game calls it yet.** There is no damage, hit detection, mana, cooldown, remote or input binding here;
 the ADR-0009 ability model does not exist yet, so FR-022 and BB-034 (ranged combat, magic and ability lifecycle) stay
@@ -246,7 +246,7 @@ open. A later ability slice calls these functions on the client from an accepted
 |---|---|
 | `src/shared/Eldoria/SpellFxDefs.luau` | Pure data and `validate()`: palettes, per-element effect specs, budgets, lifetimes, flight, area, reduced-motion scales |
 | `src/shared/Eldoria/SpellFxLogic.luau` | Pure rules: element fallback, sanitising, range clamp, flight time and position, rate scaling, cull hysteresis, pulse, budget eviction |
-| `src/client/SpellFx.luau` | ModuleScript (no side effect on require): the four `play*` functions, `stopAll`, `tipPosition` |
+| `src/client/SpellFx.luau` | ModuleScript (no side effect on require): the four `play*` functions, `stopAll`, `tipPosition`; uses `SpellFxCore` (see "Spell set") |
 | `tests/shared/SpellFxCases.luau` | Lune tests and source guards |
 
 ```lua
@@ -286,3 +286,63 @@ the bolt ends there. A projectile that starts beyond the cull distance has no in
   x0.5; additionally no core flicker, no orbiting, the aura rings stand still and the impact flash sphere is skipped.
 - Textures: only the built-in `rbxasset://textures/particles/` sprites the FX kit already uses; no new asset ids.
 - Evidence: local Studio playtest 2026-12-23: all four effects visible and rings round after fixes; instances 0 after expiry and `stopAll`; 60 rapid impacts bounded (170 descendants); `tipPosition` tried with a fake tool. Still open: real staff with grip, reduced motion at runtime, frame cost, live client.
+
+## Spell set (13 catalogue visuals, `SpellFxSpells`)
+
+Client-only visuals of 13 spells, inspired by the genre only (own look, no copied names or visuals). **Visual only:**
+no damage, mana, cooldown, targeting rule, remote or input lives in this code; the real spells belong to issue #34 /
+FR-134 and the UI owns every display name (the catalogue holds stable English ids only).
+Nothing in the game calls it yet.
+
+Structure: `SpellFxCore` is the ONE owner of the registry of running effects, the folder `workspace.EldoriaSpellFxLocal`,
+the single Heartbeat connection (alive only while something is active), budgets, cleanup and the part, beam, emitter, light
+and trail helpers. `SpellFx` (charge, projectile, impact, aura; API unchanged) and `SpellFxSpells` use it and own no
+connection and no instance. `SpellCatalog` (shared data: id, group mage/druid, category attack/defence/heal, element,
+duration, phase timings, parameters, budget kind and cost), `SpellLayout` (pure timeline and layout maths) and
+`SpellBudget` (pure admission rule) are loadable under Lune. The palette gained two elements, `moon` (silver-lavender,
+pale gold accent) and `storm` (electric yellow, cyan-white sparks); there are now six elements.
+
+```lua
+local Spells = require(script.Parent:WaitForChild("SpellFxSpells"))
+local h = Spells.playSpell("prism_ward", { owner = userId, target = character })
+h.hit() -- shields and the pool only
+h.finish() -- play the outro now (spells with a flexible hold phase)
+h.stop() -- removes everything immediately
+Spells.stopAll()
+```
+
+`playSpell(id, context)` returns `{ stop, isActive, hit?, finish? }`; unknown ids, NaN, an unusable anchor, a rejected
+budget request, or a start beyond the camera distance clamp (130 studs; not for projectiles) return an inert handle.
+Common context fields: `owner` (budget owner, default the local player), `duration` (shorter run, never above the
+catalogue), `seed`. Anchors accept Vector3, CFrame, BasePart or a Model (PrimaryPart; followed), `from` also a Tool (tip).
+
+| id | group / category / element | context fields | look |
+|---|---|---|---|
+| `ember_lance` | mage attack fire | `from`, `to`, `onArrive?` | 0.95 s wind-up, stepped neon lance with fins, slow flight, big burst |
+| `storm_thread` | mage attack storm | `from`, `points` (max 5) | jagged double beam hopping across the points, re-jittered every 0.07 s |
+| `shard_rain` | mage attack frost | `center`, `radius?` | ground telegraph rings, ice shards fall one by one, small impacts, melt |
+| `moon_crescent` | druid attack moon | `from`, `to`, `onArrive?` | spinning crescent of silver blocks, short wind-up, small burst |
+| `thorn_grasp` | druid attack nature | `center`, `radius?` | thorned vines erupt around the point, hold, retreat |
+| `prism_ward` | mage defence arcane | `target`, `radius?` | orbiting faceted panes; `hit()` flashes; break outro |
+| `rime_ring` | mage defence frost | `center`, `radius?` | expanding ground ring with frost spikes on the rim |
+| `bark_mantle` | druid defence nature | `target`, `radius?` | bark plates around the body; `hit()` jolts; plates fall away |
+| `leaf_wall` | druid defence nature | `center`, `radius?` | swirling wall of thin neon leaf blocks (no leaf sprite) |
+| `light_thread` | mage heal arcane | `from`, `target` | soft curved beam with travelling motes, glow at the ally |
+| `dew_blessing` | druid heal nature | `target` | green droplets rising on the target over time |
+| `silver_pool` | druid heal moon | `center`, `radius?` | glowing disc with ripples; `hit()` adds a ripple |
+| `grove_bloom` | druid heal nature | `targets` (max 5), `radius?` | bloom ring, opening petals and motes on each ally |
+
+Rules: one spell is one registry entry with internal phases (no nested `SpellFx.play*` calls). Budget: at most 4 effects
+and 24 cost points in total per owner/overall (`SpellCatalog.limits`); when full, the owner's oldest goes first, then the
+oldest of the owner with the most; the local player's effects are never evicted for someone else's (the request is
+rejected instead). An evicted or distance-culled projectile goes "virtual": no instances, `onArrive` still fires once
+(capped by `SpellFxDefs.virtualCap`; beyond it the oldest arrives early). The same fix applies to `SpellFx.playProjectile`:
+an evicted bolt keeps its `onArrive`, and the arrival state is cleared before the callback runs, so a yielding callback
+cannot cause a second impact. Reduced motion: lower rates and bursts, no flash spheres, slower orbit and swirl.
+
+**Verified:** Lune tests run the real client modules against a fake world (`tests/shared/SpellFxWorld.luau`): every spell
+through all phases (normal and reduced motion), stop at any time, no leaked instance, one connection only while active, no
+write to destroyed instances, budget, virtual projectiles. **Not verified:** how any of it looks in Studio (silhouette,
+readability at 15-40 studs at dusk, glare, part orientation of crescent, vines, spikes, panes and leaves), real
+particle counts, frame cost, the client modules under the Roblox type checker (no definitions file available offline) and
+any live client.

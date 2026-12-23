@@ -1703,6 +1703,25 @@ for _, case in ipairs(require("./shared/SpellFxCases")) do
 	table.insert(suites, { case = case, subject = spellFxSubject })
 end
 
+-- The 13 spell visuals: pure catalogue, layout and budget rules, then the REAL client modules against a fake world.
+local spellSetSubject = {
+	catalog = loadPure("src/shared/Eldoria/SpellCatalog.luau", "SpellCatalog"),
+	layout = loadPure("src/shared/Eldoria/SpellLayout.luau", "SpellLayout"),
+	budget = loadPure("src/shared/Eldoria/SpellBudget.luau", "SpellBudget"),
+	defs = spellFxSubject.defs,
+	logic = spellFxSubject.logic,
+	makeWorld = function()
+		return require("./shared/SpellFxWorld").new({
+			roblox = roblox,
+			fakes = require("./shared/RobloxFakes"),
+			load = jointWriterSubject.load,
+		})
+	end,
+}
+for _, case in ipairs(require("./shared/SpellSetCases")) do
+	table.insert(suites, { case = case, subject = spellSetSubject })
+end
+
 -- Pure expedition run state machine; fake grantor only, nothing wired (#3 slice 1).
 local expeditionRun = luau.load(fs.readFile("src/server/ExpeditionRun.luau"), {
 	debugName = "ExpeditionRun",
