@@ -40,6 +40,8 @@ local expected = {
 	"src/client/CharacterJointWriter.luau",
 	"src/shared/Eldoria/ItemData.luau",
 	"src/shared/Eldoria/WeaponDefs.luau",
+	"src/shared/Eldoria/WeaponStats.luau",
+	"tests/shared/WeaponStatsCases.luau",
 	"src/shared/Eldoria/RaceData.luau",
 	"src/shared/Eldoria/RaceMotion.luau",
 	"src/shared/Eldoria/CreatureFactory.luau",

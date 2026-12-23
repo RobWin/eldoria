@@ -43,7 +43,7 @@ The vendored SurvivorCore Inventory system is the permanent inventory authority 
 - `canResumeV1Writes(blobBefore, projection)` decides, fail closed, whether writing a projection would lose anything. It is tested, but it does not resume writes at runtime.
 - The default SurvivorCore capacity (5 slots, stack 1 without `stack`) would lose items. A negative test documents this.
 - The client panel, the interim hotbar and Tool creation consume the projection unchanged. `QuickSelect`, `GridInventory` and `InventorySchema` stay as they are for now.
-- Layer 2 (permanent): Tool defs carry melee weapon fields (`weaponKind = "melee"`, damage from ItemData, range 9, cooldown 0.6), except ranged Tools (`weaponType` `"bow"` or `"crossbow"`, `RangedWeapon.isRanged`), which route to `weaponKind = "bow"` (placeholder Shortbow and HuntingCrossbow, granted only by the Studio test kit) and `makeToolInstance` always stamps `_ItemId` on the Tool. Inventory quantities are unaffected.
+- Layer 2 (permanent): Tool defs carry melee weapon fields (`weaponKind = "melee"`, damage from ItemData; range and cooldown of the item for `WeaponDefs` weapons, else 9 and 0.6), except ranged Tools (`weaponType` `"bow"` or `"crossbow"`, `RangedWeapon.isRanged`), which route to `weaponKind = "bow"` (placeholder Shortbow and HuntingCrossbow, granted only by the Studio test kit) and `makeToolInstance` always stamps `_ItemId` on the Tool. Inventory quantities are unaffected.
 See [the migration plan](evaluation/SURVIVORCORE-MIGRATION-PLAN.md). The former flag-ON state was playtested and accepted; the flag removal has not been run in Studio.
 
 ## G1 spatial footprints (pure model, NOT wired)

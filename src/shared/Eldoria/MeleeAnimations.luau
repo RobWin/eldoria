@@ -10,8 +10,8 @@
 -- with neither keeps the default toolslash, hitDelay 0 and an immediate send. `procedural = true` must be
 -- set exactly for the steps that have MeleePoseData (tested).
 -- hitDelay is the single authority for WHEN CombatSwing is sent; keep it at or below ~0.15 s; it equals the
--- pose data's Hit marker (MeleePoseData.validate). duration is the intended length and must stay below the
--- 0.6 s server cooldown.
+-- pose data's Hit marker (MeleePoseData.validate). duration is the intended length and must not exceed the
+-- cooldown of any weapon that plays the step (tested over all WeaponDefs rows).
 
 export type Step = {
 	animationId: string,
@@ -48,7 +48,8 @@ MeleeAnimations.weapons = {
 		},
 	},
 	-- Warhammer/mace. hitDelay stays 0.15 like the axe; the heavier feel comes
-	-- from the pose data (deeper wind-up, held impact, slow recovery), not from a later send.
+	-- from the pose data (deeper wind-up, held impact, slow recovery), not from a later send. The 0.95 s cooldown leaves
+	-- about 0.3 s after the next swing is ready before resetAfter restarts the combo.
 	hammer = {
 		resetAfter = 1.3,
 		steps = {
@@ -56,7 +57,7 @@ MeleeAnimations.weapons = {
 			{ animationId = "", hitDelay = 0.15, duration = 0.58, procedural = true },
 		},
 	},
-	-- Short quick steps (stab, short diagonal slash, lunging stab); cadence is still gated by the 0.6 s cooldown.
+	-- Short quick steps (stab, short diagonal slash, lunging stab); they fit the 0.45 s dagger cooldown unscaled.
 	dagger = {
 		resetAfter = 1.2,
 		steps = {
@@ -151,8 +152,9 @@ end
 
 -- Effective config for one swing (fresh table). A step with an animation id or the procedural flag keeps its
 -- hitDelay; a step with neither has hitDelay 0 and the default toolslash. animationIds[i] ~= "" wins over
--- steps[i].procedural in MeleeAnimator. Returns nil for unknown weapon types.
-function MeleeAnimations.getConfig(weaponType: string?)
+-- steps[i].procedural in MeleeAnimator. `cooldown` is the item's weaponCooldown (nil = the MeleeCombo default).
+-- Returns nil for unknown weapon types.
+function MeleeAnimations.getConfig(weaponType: string?, cooldown: number?)
 	local weapon = weaponType and MeleeAnimations.weapons[weaponType]
 	if not weapon then
 		return nil
@@ -167,7 +169,7 @@ function MeleeAnimations.getConfig(weaponType: string?)
 			procedural = step.procedural == true,
 		}
 	end
-	return { steps = steps, animationIds = ids, resetAfter = weapon.resetAfter }
+	return { steps = steps, animationIds = ids, resetAfter = weapon.resetAfter, cooldown = cooldown }
 end
 
 return MeleeAnimations
