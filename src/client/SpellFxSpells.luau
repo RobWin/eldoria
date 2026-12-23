@@ -315,7 +315,7 @@ end
 local function prepareProjectile(
 	ctx: any,
 	spell: any,
-	makeShape: (b: Build, body: Part) -> Shape,
+	makeShape: ((b: Build, body: Part) -> Shape)?, -- required unless a rig is given
 	burstSize: number,
 	burstCount: number,
 	trailWidth: number,
@@ -354,48 +354,8 @@ local function prepareProjectile(
 		build = function(b: Build)
 			if rig ~= nil then
 				rig(b, d)
-			else
+			elseif makeShape ~= nil then
 				projectileRig(b, d, makeShape, burstSize, burstCount, trailWidth)
-			end
-		end,
-	}
-end
-
--- ember_lance: a long stepped lance of fire with fins, forming slowly, heavy trail, big burst.
-local function emberShape(b: Build, _body: Part): Shape
-	local entry, pal = b.entry, b.pal
-	local p = b.spell.params
-	local w, len = p.width, p.length
-	local function block(name: string, color: Rgb): Part
-		return Core.addSolid(entry, name, BLOCK, NEON, color, CFrame.new(), V3(0.2, 0.2, 0.2))
-	end
-	local core, shell = block("LanceCore", pal.core), block("LanceShell", pal.glow)
-	local tips =
-		{ block("LanceTip1", pal.core), block("LanceTip2", pal.core), block("LanceTip3", pal.accent) }
-	local finA, finB = block("LanceFinA", pal.accent), block("LanceFinB", pal.accent)
-	return {
-		place = function(cf: CFrame, grow: number, _now: number, _age: number)
-			local l = len * math.max(0.05, grow)
-			local g = math.max(0.1, grow)
-			Core.placeSolid(entry, core, cf, V3(w * 0.42 * g, w * 0.42 * g, l), 0.15)
-			Core.placeSolid(entry, shell, cf * CFrame.new(0, 0, l * 0.05), V3(w * g, w * g, l * 0.85), 0.62)
-			local steps = { { 0.62, 0.16, 0.08 }, { 0.36, 0.14, 0.23 }, { 0.16, 0.12, 0.36 } }
-			for i, step in ipairs(steps) do
-				Core.placeSolid(
-					entry,
-					tips[i],
-					cf * CFrame.new(0, 0, -(l / 2 + l * step[3])),
-					V3(w * step[1] * g, w * step[1] * g, l * step[2]),
-					0.2
-				)
-			end
-			local back = cf * CFrame.new(0, 0, l / 2 - l * 0.1)
-			Core.placeSolid(entry, finA, back, V3(w * 2.2 * g, 0.06, l * 0.18), 0.35)
-			Core.placeSolid(entry, finB, back, V3(0.06, w * 2.2 * g, l * 0.18), 0.35)
-		end,
-		hide = function()
-			for _, part in ipairs({ core, shell, tips[1], tips[2], tips[3], finA, finB }) do
-				part.Transparency = 1
 			end
 		end,
 	}
@@ -451,8 +411,8 @@ local function crescentShape(b: Build, _body: Part): Shape
 end
 
 local function prepareEmber(ctx: any, spell: any): Setup?
-	-- Its own rig (SpellFxEmber); emberShape and the shared burst stay for moon_crescent's family only.
-	return prepareProjectile(ctx, spell, emberShape, 1.8, 1.8, 1.8, Ember.rig)
+	-- Its own rig (SpellFxEmber): no shape and no shared burst; the numbers are unused with a rig.
+	return prepareProjectile(ctx, spell, nil, 1.8, 1.8, 1.8, Ember.rig)
 end
 
 local function prepareCrescent(ctx: any, spell: any): Setup?
