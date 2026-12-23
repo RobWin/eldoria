@@ -240,7 +240,8 @@ end)
 
 add("layout: timeline spans, phaseAt, shorten and resolveTotal", function(s)
 	local l = s.layout
-	local phases = { { name = "form", seconds = 0.5 }, { name = "hold" }, { name = "break", seconds = 1 } }
+	local phases: { any } =
+		{ { name = "form", seconds = 0.5 }, { name = "hold" }, { name = "break", seconds = 1 } }
 	local spans = l.timeline(phases, 10)
 	expect(spans ~= nil and #spans == 3, "three spans")
 	expect(near(spans[2].start, 0.5) and near(spans[2].finish, 9), "the flexible phase takes the rest")
@@ -281,16 +282,17 @@ add("layout: flight seconds, point cleaning and the finite helpers", function(s)
 		near(l.flightSeconds(0 / 0, 34, 0.15, 120), 0.15) and near(l.flightSeconds(5, 0, 0.15, 120), 0.15),
 		"bad numbers"
 	)
-	local points = l.cleanPoints({
+	local raw: { any } = {
 		{ x = 0, y = 0, z = 0 },
 		{ x = 0, y = 0, z = 0.1 },
 		{ x = 5, y = 0, z = 0 },
 		{ x = 0 / 0, y = 0, z = 0 },
 		{ x = 1, y = 2 },
-		"x",
 		{ x = 9, y = 0, z = 0 },
 		{ x = 12, y = 0, z = 0 },
-	}, 3, 0.5)
+		"x",
+	}
+	local points = l.cleanPoints(raw, 3, 0.5)
 	expect(#points == 3, "capped at the maximum, invalid and duplicate points dropped")
 	expect(points[2].x == 5 and points[3].x == 9, "order kept")
 	expect(#l.cleanPoints(nil, 3, 0.5) == 0 and #l.cleanPoints(5, 3, 0.5) == 0, "non-table input")
