@@ -565,7 +565,9 @@ local CodeWeapons = CodeWeaponVisual.new({
 })
 CodeWeapons.preload()
 
--- Prototype tools only (approved templates keep their authored Grip); data in WeaponGrips.luau.
+-- Prototype tools; data in WeaponGrips.luau. Approved templates keep their authored Grip, except the OldSword and
+-- IronSword templates with an Rx(+90) Grip (WeaponGrips.uprightTemplateTurn; their mesh axes are inferred from that
+-- Grip, not verified in Studio).
 -- Roll goes BEFORE pitch: Handle = Hand * Rx(-90) * Grip^-1, so this order turns the weapon about its own long axis
 -- and leaves the blade direction alone; roll after pitch would swing the blade.
 local function gripRotation(grip)
@@ -783,6 +785,15 @@ local function makeToolInstance(player, piece)
 		handle.CanCollide = false
 		handle.CanTouch = false
 		handle.CanQuery = false
+		local authored = tool.Grip
+		local turn =
+			WeaponGrips.uprightTemplateTurn(data.weaponType, itemId, { select(4, authored:GetComponents()) })
+		if turn then
+			tool.Grip = CFrame.new(authored.Position)
+				* CFrame.Angles(0, math.rad(turn.yawDeg), 0)
+				* CFrame.Angles(math.rad(turn.pitchDeg), 0, 0)
+			tool:SetAttribute("BladeAlongHandleY", true) -- MeleeAnimator lays the trail along the blade
+		end
 	end
 
 	tool.Parent = player:FindFirstChildOfClass("Backpack")

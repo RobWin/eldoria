@@ -60,7 +60,7 @@ For multiplayer/E2E use StudioTestService with an isolated place and synthetic p
 
 An end-to-end run of the real client and server in an offline scratch place. CI only generates and builds the place; the run itself needs Roblox Studio.
 
-1. `lune run scripts/build-smoke-project.luau` writes `smoke.project.json` (git-ignored): `default.project.json` plus the remotes, asset folders, floor and spawn that otherwise exist only in Studio, plus the scripts in `tools/studio/smoke/`.
+1. `lune run scripts/build-smoke-project.luau` writes `smoke.project.json` (git-ignored): `default.project.json` plus the remotes, asset folders, floor and spawn that otherwise exist only in Studio, plus the scripts in `tools/studio/smoke/`. It leaves out `src/server/EldoriaBowTestKit.server.luau`, which would fill the backpack and make the item grants fail as full.
 2. `rojo build smoke.project.json --output builds/smoke.rbxl`
 3. Open `builds/smoke.rbxl` in Studio. Never publish it: the scripts refuse to run unless `PlaceId` and `GameId` are 0. Do not connect Rojo live sync.
 4. Press **Play** (one player, viewport about 1200 x 700 or larger) and leave mouse and keyboard alone. A run takes about a minute or two.

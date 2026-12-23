@@ -288,8 +288,8 @@ local cases: { Case } = {
 				"template > code mesh > prototypes, ranged before the generic block"
 			)
 			-- Every Grip write of the server script, whatever the variable is called: code mesh, sword,
-			-- spear/hammer/dagger, generic (pinned in MeleeDriverCases) and the ranged builder.
-			assert(select(2, string.gsub(server, "%.Grip%s*=[^=]", "")) == 5, "exactly five Grip writes")
+			-- spear/hammer/dagger, generic, the sword template turn (pinned in MeleeDriverCases) and the ranged builder.
+			assert(select(2, string.gsub(server, "%.Grip%s*=[^=]", "")) == 6, "exactly six Grip writes")
 			assert(select(2, string.gsub(server, "buildRangedParts%(", "")) == 2, "builder called only once")
 		end,
 	},

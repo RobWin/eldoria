@@ -2278,4 +2278,87 @@ for _, twoHandedCase in ipairs(twoHandedCases) do
 end
 -- ================================================================ end of the TWO-HANDED BLOCK
 
+-- SWORD TEMPLATE BLOCK: approved templates authored with Grip rotation Rx(+90), blade along Handle +Y.
+local function components(m: Mat): Vec
+	return { m[1][1], m[1][2], m[1][3], m[2][1], m[2][2], m[2][3], m[3][1], m[3][2], m[3][3] }
+end
+-- Handle rotation in hand space: Rx(-90) * Grip^-1 (the inverse of a rotation is its transpose).
+local function handleInHand(grip: Mat): Mat
+	local inverse: Mat = {}
+	for i = 1, 3 do
+		inverse[i] = { grip[1][i], grip[2][i], grip[3][i] }
+	end
+	return mul(rotX(-90), inverse)
+end
+local function direction(m: Mat, v: Vec): Vec
+	local r: Vec = {}
+	for i = 1, 3 do
+		r[i] = m[i][1] * v[1] + m[i][2] * v[2] + m[i][3] * v[3]
+	end
+	return r
+end
+local function sameDirection(a: Vec, b: Vec): boolean
+	return math.abs(a[1] - b[1]) < 1e-9 and math.abs(a[2] - b[2]) < 1e-9 and math.abs(a[3] - b[3]) < 1e-9
+end
+
+table.insert(cases, {
+	name = "sword template: turned Grip holds blade, flats and edge like the prototype sword",
+	run = function(s)
+		for _, itemId in ipairs({ "OldSword", "IronSword" }) do
+			local turn = s.grips.uprightTemplateTurn("sword", itemId, components(rotX(90)))
+			assert(turn, itemId .. " is turned")
+			assert(turn.yawDeg == -90 and turn.pitchDeg == 20, itemId .. " angles")
+			local held = handleInHand(mul(rotY(turn.yawDeg), rotX(turn.pitchDeg)))
+			local prototype = handleInHand(rotX(s.grips.getForItem("sword", itemId).gripPitchDeg))
+			assert(sameDirection(direction(held, { 0, 1, 0 }), direction(prototype, { 0, 0, -1 })), "blade")
+			-- Template flats are Handle +-Z (thin axis), prototype flats Handle +-X: both face the hand's +-X.
+			assert(sameDirection(direction(held, { 0, 0, 1 }), direction(prototype, { 1, 0, 0 })), "flats")
+			assert(math.abs(math.abs(direction(held, { 0, 0, 1 })[1]) - 1) < 1e-9, "flats face +-X")
+			-- Handle -Y is the prototype edge that faces forward.
+			assert(
+				sameDirection(direction(held, { 1, 0, 0 }), direction(prototype, { 0, -1, 0 })),
+				"forward edge"
+			)
+			-- The reverse composition order swings the blade sideways.
+			local reversed = handleInHand(mul(rotX(turn.pitchDeg), rotY(turn.yawDeg)))
+			assert(
+				not sameDirection(direction(reversed, { 0, 1, 0 }), direction(prototype, { 0, 0, -1 })),
+				"reversed order swings the blade"
+			)
+		end
+	end,
+})
+table.insert(cases, {
+	name = "sword template: other items and other authored rotations keep the authored Grip",
+	run = function(s)
+		local upright = components(rotX(90))
+		for _, itemId in ipairs({ "StoneAxe", "SteelSword", "", 5 }) do
+			assert(
+				s.grips.uprightTemplateTurn("sword", itemId, upright) == nil,
+				"wrong id " .. tostring(itemId)
+			)
+		end
+		local others = { rotX(0), rotX(-70), rotX(-90), rotX(87), rotY(90), mul(rotY(90), rotX(90)) }
+		for index, other in ipairs(others) do
+			assert(
+				s.grips.uprightTemplateTurn("sword", "IronSword", components(other)) == nil,
+				"rotation " .. index
+			)
+		end
+		assert(s.grips.uprightTemplateTurn("sword", "IronSword", components(rotX(90.5))) ~= nil, "tolerance")
+		assert(s.grips.uprightTemplateTurn("sword", "IronSword", {}) == nil, "no components")
+		local server = s.read("src/server/EldoriaServer.server.luau")
+		assert(
+			string.find(
+				server,
+				"tool.Grip = CFrame.new(authored.Position)\n\t\t\t\t* CFrame.Angles(0, math.rad(turn.yawDeg), 0)\n\t\t\t\t* CFrame.Angles(math.rad(turn.pitchDeg), 0, 0)",
+				1,
+				true
+			),
+			"server keeps the authored position and composes yaw before pitch"
+		)
+	end,
+})
+-- ================================================================ end of the SWORD TEMPLATE BLOCK
+
 return cases
