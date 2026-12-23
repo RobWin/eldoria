@@ -337,7 +337,9 @@ function Panel.init(opts)
 				b.TextYAlignment = Enum.TextYAlignment.Center
 				b.TextColor3 = rgb(if v.empty then palette.textDim else palette.text)
 				b.TextTransparency = if dim then 0.6 else 0
-				b.Text = if v.empty then v.label else (v.name or v.itemId or v.label)
+				-- Empty cells keep their slot label as text; an item is drawn like in the inventory grid (icon plus a
+				-- small name label), so the button text stays empty.
+				b.Text = if v.empty or v.itemId == nil then v.label else ""
 				local corner = Instance.new("UICorner")
 				corner.CornerRadius = UDim.new(0, 5)
 				corner.Parent = b
@@ -360,6 +362,41 @@ function Panel.init(opts)
 					if view.wear then
 						kit.wearBar(b, view.wear.fraction, view.wear.tier)
 					end
+				end
+				if v.itemId ~= nil and not v.empty then
+					-- Same icon as the inventory grid. Z 2 (below kind bar, kind icon, rings and wear bar); a square box
+					-- under the name line and above the wear bar; neither object takes clicks (Active false).
+					local side = math.max(c.h - 24, 16)
+					local iconBox = Instance.new("Frame")
+					iconBox.Name = "Icon"
+					iconBox.AnchorPoint = Vector2.new(0.5, 0)
+					iconBox.Position = UDim2.new(0.5, 0, 0, 11)
+					iconBox.Size = UDim2.fromOffset(side, side)
+					iconBox.BackgroundTransparency = 1
+					iconBox.BorderSizePixel = 0
+					iconBox.Active = false
+					iconBox.ZIndex = 2
+					iconBox.Parent = b
+					if not pcall(kit.drawIcon, iconBox, v.itemId) then
+						iconBox:Destroy()
+					end
+					local nameLabel = Instance.new("TextLabel")
+					nameLabel.Name = "ItemName"
+					nameLabel.Position = UDim2.fromOffset(4, 1)
+					nameLabel.Size = UDim2.new(1, -26, 0, 11)
+					nameLabel.BackgroundTransparency = 1
+					nameLabel.Active = false
+					nameLabel.Font = Enum.Font.GothamBold
+					nameLabel.TextSize = 9
+					nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+					nameLabel.TextWrapped = false
+					nameLabel.ClipsDescendants = true
+					nameLabel.TextColor3 = rgb(palette.text)
+					nameLabel.TextStrokeTransparency = 0.5
+					nameLabel.TextTransparency = if dim then 0.6 else 0
+					nameLabel.Text = v.name or v.itemId
+					nameLabel.ZIndex = 5
+					nameLabel.Parent = b
 				end
 				local slot = v.slot
 				markKind(b, slot, v.empty or v.itemId == nil, fits[slot] == true and not dim)

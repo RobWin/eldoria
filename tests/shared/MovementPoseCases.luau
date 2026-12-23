@@ -1,7 +1,7 @@
 --!strict
 -- Visible crouch and dodge roll: pure maths of src/shared/Eldoria/MovementPose.luau (checked with an own forward
 -- kinematics on an R15-sized box body), layer composition on the real CharacterJointWriter, and the client script
--- EldoriaMovementPose run against fakes. subject = { pose, dash, CFrame, load(path, env), read }
+-- EldoriaMovementPose run against fakes. subject = { pose, visualDefs, dash, CFrame, load(path, env), read }
 type Case = { name: string, run: (any) -> () }
 
 local SCALES = { 0.9, 1, 1.1 }
@@ -119,6 +119,20 @@ local function sameFrame(a: any, b: any, tolerance: number): boolean
 		end
 	end
 	return true
+end
+
+-- The WoodenShield disc as EquipmentVisuals welds it to the limb: C0 = offset x limb size, then the part rotation.
+local function shieldWeld(s: any, body: any): any
+	local spec = s.visualDefs.get("WoodenShield")
+	local p = spec.parts[1]
+	expect(p.attachTo == "LeftLowerArm", "shield sits on the left forearm")
+	local size = body.LeftLowerArm
+	local c0 = s.CFrame.new(p.offset.x * size.width, p.offset.y * size.height, p.offset.z * size.depth)
+	local rot = p.rotation
+	if rot then
+		c0 = c0 * s.CFrame.Angles(math.rad(rot.x), math.rad(rot.y), math.rad(rot.z))
+	end
+	return c0
 end
 
 -- ===== fakes =====
@@ -739,10 +753,9 @@ local cases: { Case } = {
 						end
 					end
 					local frames = kinematics(s, body, transforms)
-					-- Shield centre and normal as welded by EquipmentVisualDefs.WoodenShield, seen from the torso.
-					local shield = frames.UpperTorso:Inverse()
-						* frames.LeftLowerArm
-						* CFrame.new(0, 0, -0.7 * scale)
+					-- Shield centre and normal as welded by EquipmentVisualDefs.WoodenShield (offset x limb size, then
+					-- its rotation; the cylinder axis is the part's X), seen from the torso.
+					local shield = frames.UpperTorso:Inverse() * frames.LeftLowerArm * shieldWeld(s, body)
 					expect(math.abs(shield.X) < 0.6 * scale, "in front of the body, x " .. shield.X)
 					expect(shield.Y > 0 and shield.Y < 0.8 * scale, "chest height, y " .. shield.Y)
 					expect(shield.Z < -0.6 * scale, "ahead of the chest, z " .. shield.Z)
@@ -753,6 +766,36 @@ local cases: { Case } = {
 			local below = CFrame.new(0, 0.1, 0)
 			expect(sameFrame(pose.applyBlock(0, "LeftUpperArm", below), below, 1e-6), "weight 0 = below")
 			expect(sameFrame(pose.applyBlock(0 / 0, "LeftUpperArm", below), below, 1e-6), "NaN weight")
+		end,
+	},
+	{
+		name = "MovementPose: the shield disc normal faces forward at rest and while blocking (not sideways like a thin stick)",
+		run = function(s)
+			local CFrame = s.CFrame
+			for _, scale in ipairs(SCALES) do
+				local body = measured(CFrame, scale)
+				local rest = kinematics(s, body, {})
+				local restShield = rest.UpperTorso:Inverse() * rest.LeftLowerArm * shieldWeld(s, body)
+				local restNormal = restShield:VectorToWorldSpace(CFrame.new(1, 0, 0).Position)
+				expect(
+					math.abs(restNormal.Z) > 0.99,
+					"at rest the disc normal is the look axis, z " .. restNormal.Z
+				)
+				expect(math.abs(restNormal.X) < 0.01, "not sideways at rest, x " .. restNormal.X)
+				local restForearm = rest.UpperTorso:Inverse() * rest.LeftLowerArm
+				expect(restShield.Z < restForearm.Z - 0.3 * scale, "disc sits in front of the forearm")
+				local transforms = {}
+				for key in pairs(BODY) do
+					transforms[key] = s.pose.applyBlock(1, key, CFrame.identity)
+				end
+				local frames = kinematics(s, body, transforms)
+				local blocking = frames.UpperTorso:Inverse() * frames.LeftLowerArm * shieldWeld(s, body)
+				local normal = blocking:VectorToWorldSpace(CFrame.new(1, 0, 0).Position)
+				expect(
+					math.abs(normal.Z) > 0.99,
+					"blocking: the disc normal is the look axis, z " .. normal.Z
+				)
+			end
 		end,
 	},
 	{
