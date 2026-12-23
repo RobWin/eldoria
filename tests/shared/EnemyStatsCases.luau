@@ -1,5 +1,6 @@
 --!strict
--- Tests for src/server/EnemyStats.luau (server-only, unwired). Subject: { stats, adapter, enemies }.
+-- Tests for src/server/EnemyStats.luau, its wiring in makeEnemy (source pins) and the defence step of
+-- Adapter.wrapDamage. Subject: { stats, adapter, enemies, core, read }. No Studio execution.
 type Case = { name: string, run: (any) -> () }
 
 local function check(condition: any, message: string)
@@ -38,7 +39,286 @@ local function combinations(s: any, visit: (string, string, string) -> ())
 	end
 end
 
+-- The archetypes of EldoriaServer by Template, read from the source.
+local function archetypes(s: any): { [string]: any }
+	local out = {}
+	local server = s.read("src/server/EldoriaServer.server.luau")
+	local pattern =
+		'Template = "(%w+)",\n\tName = "([^"]+)",\n\tHealth = (%d+),\n\tDamage = (%d+),\n\tWalkSpeed = (%d+),'
+	for template, name, health, damage, speed in string.gmatch(server, pattern) do
+		out[template] = {
+			Template = template,
+			Name = name,
+			Health = tonumber(health),
+			Damage = tonumber(damage),
+			WalkSpeed = tonumber(speed),
+		}
+	end
+	return out
+end
+
+-- Wraps a recording raw damage function `wraps` times with the real EquipmentCore formula and returns the
+-- damage that reaches it. A player source is { userId, mult }.
+local function dealt(s: any, amount: number, defence: any, source: any, wraps: number?): number
+	local received = -1
+	local calls = 0
+	local fn: any = function(_model: any, value: number, _source: any)
+		received = value
+		calls += 1
+	end
+	for _ = 1, wraps or 1 do
+		fn = s.adapter.wrapDamage(fn, {
+			playerUserId = function(from: any): number?
+				return from and from.userId
+			end,
+			damageMult = function(from: any): any
+				return from.mult
+			end,
+			isAlive = function(): boolean
+				return true
+			end,
+			stamp = function() end,
+			defence = function(model: any): any
+				return model.Defence
+			end,
+			mitigate = s.core.mitigate,
+		})
+	end
+	fn({ Defence = defence }, amount, source)
+	check(calls == 1, "one raw damage call")
+	return received
+end
+
 local cases: { Case } = {
+	{
+		name = "enemystats: seedForPosition takes negative and zero integers and rejects the rest",
+		run = function(s)
+			local seen: { [number]: boolean } = {}
+			for _, at in
+				{ { 0, 0 }, { -1, 0 }, { 0, -1 }, { 1, 0 }, { 0, 1 }, { -140, -730 }, { -730, -140 } }
+			do
+				local seed, ok = s.stats.seedForPosition(at[1], at[2])
+				check(ok and seed % 1 == 0 and seed >= 0 and seed < 4294967296, "32-bit seed")
+				check(seed == s.stats.seedForPosition(at[1], at[2]), "deterministic")
+				check(not seen[seed], "distinct seeds")
+				seen[seed] = true
+			end
+			for _, bad in { 0.5, 0 / 0, math.huge, "1" :: any } do
+				local seed, ok, code = s.stats.seedForPosition(bad, 0)
+				check(seed == nil and not ok and code == "bad_position", "x")
+				seed, ok, code = s.stats.seedForPosition(0, bad)
+				check(seed == nil and not ok and code == "bad_position", "z")
+			end
+		end,
+	},
+	{
+		name = "enemystats: a boss keeps its configured numbers, only the spread applies",
+		run = function(s)
+			local list = archetypes(s)
+			local bosses = {}
+			for i = 1, 3 do
+				bosses[i] = { x = i, z = 0, boss = true, spawns = { { x = i, y = 0, z = 0 } } }
+			end
+			local captain = nil
+			for _, camp in ipairs(s.enemies.roster(bosses)) do
+				local config = s.enemies.config(list, camp.enemies[1])
+				if config.Name == "Bandit Captain" then
+					captain = config
+				end
+				local swift = if config.Name == "Goblin Warlord" then 1.1 else 1
+				for seed = 1, 200 do
+					local applied, ok, code = s.stats.applyTo(config, seed)
+					check(ok, tostring(code))
+					local stats = applied.stats
+					check(stats.rank == "Boss" and #stats.traits == 2, "boss rank and traits")
+					check(close(stats.raw.Health, config.Health * stats.spread.Health), "health factor 1")
+					check(close(stats.raw.Damage, config.Damage * stats.spread.Damage), "damage factor 1")
+					check(
+						close(stats.raw.WalkSpeed, config.WalkSpeed * swift * stats.spread.WalkSpeed),
+						"speed only by swift"
+					)
+				end
+			end
+			check(captain and captain.Health == 270 and captain.Damage == 18, "captain base")
+			for seed = 1, 200 do
+				local applied = s.stats.applyTo(captain, seed)
+				check(applied.config.Health >= 243 and applied.config.Health <= 297, "270 +-10%")
+				local raw = applied.stats.raw.Damage
+				check(raw >= 16.2 and raw <= 19.8, "18 +-10%")
+				check(math.abs(applied.config.Damage - raw) <= 0.5, "whole number")
+				check(applied.config.Defence >= 4 and applied.config.Defence <= 6, "human defence points")
+			end
+		end,
+	},
+	{
+		name = "enemystats: applyTo copies the archetype, rolls the rank by seed and rejects unknown enemies",
+		run = function(s)
+			local bandit = archetypes(s).Bandit
+			local before = table.clone(bandit)
+			local ranks: { [string]: boolean } = {}
+			for seed = 1, 300 do
+				local applied, ok = s.stats.applyTo(bandit, seed)
+				check(ok and applied.config ~= bandit, "copy")
+				check(applied.config.Name == "Bandit" and applied.config.Template == "Bandit", "other fields")
+				for _, stat in STATS do
+					check(applied.config[stat] == applied.stats[stat], stat)
+				end
+				check(applied.stats.rank == s.stats.applyTo(bandit, seed).stats.rank, "same seed, same rank")
+				ranks[applied.stats.rank] = true
+			end
+			check(ranks.Normal and ranks.Veteran and ranks.Elite and not ranks.Boss, "rolled ranks")
+			for key, value in pairs(before) do
+				check(bandit[key] == value, "archetype changed: " .. key)
+			end
+			check(bandit.Defence == nil, "archetype got a Defence")
+
+			local function rejected(code: string, config: any, seed: any)
+				local value, ok, got = s.stats.applyTo(config, seed)
+				check(value == nil and ok == false and got == code, `want {code}, got {got}`)
+			end
+			local function with(field: string, value: any): any
+				local config: any = table.clone(bandit)
+				config[field] = value
+				return config
+			end
+			rejected("bad_base", nil, 1)
+			rejected("bad_seed", bandit, nil)
+			rejected("bad_base", with("Health", 0 / 0), 1)
+			rejected("unknown_template", with("Template", "Dragon"), 1)
+			rejected("unknown_boss", with("Boss", true), 1)
+		end,
+	},
+	{
+		name = "enemystats: every enemy of the camp rosters resolves from its floored position",
+		run = function(s)
+			local list = archetypes(s)
+			local camps = {}
+			for i = 1, 30 do -- all packs with all pack sizes; every fifth camp has a boss
+				local spawns = {}
+				for n = 1, 4 do
+					spawns[n] = { x = -200.7 + i * 13.3, y = 5, z = 90.4 - n * 40.6 }
+				end
+				camps[i] = { x = i, z = 0, boss = i % 5 == 0, spawns = spawns }
+			end
+			local count, bosses = 0, 0
+			for _, camp in ipairs(s.enemies.roster(camps)) do
+				for _, enemy in ipairs(camp.enemies) do
+					local seed = s.stats.seedForPosition(math.floor(enemy.x), math.floor(enemy.z))
+					local applied, ok, code = s.stats.applyTo(s.enemies.config(list, enemy), seed)
+					check(ok, `{enemy.kind}: {code}`)
+					check((applied.stats.rank == "Boss") == (enemy.boss ~= nil), "boss rank only for bosses")
+					count += 1
+					bosses += if enemy.boss then 1 else 0
+				end
+			end
+			check(count >= 60 and bosses == 6, `{count} enemies, {bosses} bosses`)
+			for _, id in ipairs(s.adapter.ENEMY_TEMPLATES) do
+				local _, ok, code = s.stats.applyTo(list[id], 1)
+				check(ok, `{id}: {code}`)
+			end
+		end,
+	},
+	{
+		name = "enemy defence: reduces every source once, after the race multiplier, with the armor formula",
+		run = function(s)
+			local orc = { userId = 1, mult = 1.25 }
+			for _, wraps in { 1, 2 } do
+				check(close(dealt(s, 10, 25, orc, wraps), s.core.mitigate(13, 25)), "after DamageMult, once")
+				check(close(dealt(s, 10, 25, nil, wraps), s.core.mitigate(10, 25)), "source without a player")
+			end
+			check(dealt(s, 10, 25, orc) < 13, "damage is reduced")
+			for _, none in { 0, -5, 0 / 0, math.huge, "20" :: any } do
+				check(dealt(s, 10, none, orc) == 13, "no reduction for " .. tostring(none))
+			end
+			check(dealt(s, 10, nil, orc) == 13, "no Defence attribute")
+			local least = 1 - s.core.MAX_REDUCTION
+			check(dealt(s, 100, 1e12, nil) >= 100 * least - 1e-6, "huge defence is capped")
+			for _, bad in { 0 / 0, -10 } do
+				check(dealt(s, bad, 25, nil) == 0, "invalid damage never deals or heals")
+			end
+		end,
+	},
+	{
+		name = "enemystats wiring: makeEnemy applies a copy before building, clients send no damage (source pins)",
+		run = function(s)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			local from = string.find(server, "local function makeEnemy(config, position)", 1, true) :: number
+			local make = string.sub(server, from, string.find(server, "\nend\n", from, true) :: number)
+			local last = 0
+			for _, needle in
+				{
+					"EnemyStats.seedForPosition(math.floor(position.X), math.floor(position.Z))",
+					"EnemyStats.applyTo(config, seed)",
+					"if not warnedEnemyStats[enemyName] then",
+					"config = applied.config",
+					"VisualAssets.GetCreature(",
+					"humanoid.MaxHealth = config.Health",
+					'model:SetAttribute("Defence", config.Defence)',
+					'model:SetAttribute("Rank", applied.stats.rank)',
+					'model:SetAttribute("DisplayName", config.Name)',
+					'model:SetAttribute("Traits", table.concat(applied.stats.traits, ","))',
+					"SurvivorCorePort.adoptEnemy(model, config)",
+				}
+			do
+				local at = string.find(make, needle, 1, true)
+				check(at and at > last, "missing or out of order: " .. needle)
+				last = at :: number
+			end
+			local port = s.read("src/server/EldoriaSurvivorCorePort.luau")
+			check(string.find(port, 'model:GetAttribute("Defence")', 1, true), "probe reads Defence")
+			check(string.find(port, "mitigate = EquipmentCore.mitigate,", 1, true), "probe reuses mitigate")
+			local combat = s.read("src/shared/SurvivorCore/systems/Combat.luau")
+			check(
+				string.find(
+					combat,
+					'Remotes.event("CombatSwing").OnServerEvent:Connect(function(player)\n\t\tonMeleeSwing(player)\n\tend)',
+					1,
+					true
+				),
+				"CombatSwing takes only the player"
+			)
+		end,
+	},
+	{
+		name = "enemy stats wiring adds no connections or tasks",
+		run = function(s)
+			-- Plain-text pin, comments included. A span runs from `first` to the next `last`; a missing anchor fails.
+			local function span(path: string, first: string?, last: string?): string
+				local source = s.read(path)
+				if not first or not last then
+					return source
+				end
+				local from = string.find(source, first, 1, true)
+				check(from, `anchor not found in {path}: {first}`)
+				local _, to = string.find(source, last, from :: number, true)
+				check(to, `anchor not found in {path}: {last}`)
+				return string.sub(source, from :: number, to)
+			end
+			local spans = {
+				EnemyStats = span("src/server/EnemyStats.luau"),
+				makeEnemy = span(
+					"src/server/EldoriaServer.server.luau",
+					"EnemyStats.seedForPosition",
+					"VisualAssets.GetCreature("
+				),
+				damageProbe = span(
+					"src/server/EldoriaSurvivorCorePort.luau",
+					"local damageProbe = {",
+					"\n}\n"
+				),
+				resolveHit = span(
+					"src/shared/Eldoria/SurvivorCoreAdapter.luau",
+					"function Adapter.resolveHit(",
+					"\nend\n"
+				),
+			}
+			for name, text in pairs(spans) do
+				for _, needle in { ":Connect(", "task.", "spawn(", "coroutine." } do
+					check(not string.find(text, needle, 1, true), `{name} contains {needle}`)
+				end
+			end
+		end,
+	},
 	{
 		name = "enemystats: every race x role x rank stays within spread, caps and limits",
 		run = function(s)
@@ -126,7 +406,7 @@ local cases: { Case } = {
 			)
 			check(fast.raw.WalkSpeed > 14 * 1.15 and close(fast.WalkSpeed, 14 * 1.15), "speed cap 15%")
 			local boss, bossOk = s.stats.resolve(
-				{ Health = 1000, Damage = 100, WalkSpeed = 30, Defence = 100 },
+				{ Health = 2000, Damage = 100, WalkSpeed = 30, Defence = 100 },
 				{ race = "Orc", role = "brawler", rank = "Boss" },
 				high
 			)
@@ -299,7 +579,7 @@ local cases: { Case } = {
 			check((base :: any).Defence == nil, "no Defence added")
 			check(spec.traits == traits and traits[1] == "tough" and #traits == 2, "spec")
 			check(rolls[1] == 0.1 and rolls[5] == 0.5 and #rolls == 6, "rolls")
-			check(s.stats.Races.Human.health == 1 and s.stats.Ranks.Boss.health == 4, "tables")
+			check(s.stats.Races.Human.health == 1 and s.stats.Ranks.Elite.health == 1.8, "tables")
 		end,
 	},
 	{

@@ -28,6 +28,7 @@ local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
 local WeaponLoot = require(script.Parent.WeaponLoot)
 local ArmorLoot = require(script.Parent.ArmorLoot)
 local EnemyWeapons = require(script.Parent.EnemyWeapons)
+local EnemyStats = require(script.Parent.EnemyStats)
 local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
 local RangedWeaponParts = require(ReplicatedStorage.Eldoria.RangedWeaponParts)
 local ItemRules = require(script.Parent.ItemRules)
@@ -1023,6 +1024,7 @@ end
 
 local CreatureFactory = require(ReplicatedStorage.Eldoria.CreatureFactory)
 local warnedMissingTemplates = {} -- [templateName] = true
+local warnedEnemyStats = {} -- [enemy name] = true
 
 -- Spawn positions are authored at y = 1; the real ground is the Terrain surface below x,z.
 -- Include-only Terrain, so roofs, canopies, enemies and characters are never the ground.
@@ -1176,6 +1178,18 @@ local function makeEnemy(config, position)
 		return nil, false, true
 	end
 	position = Vector3.new(position.X, groundY, position.Z)
+	-- Rank and values of this spawn point (EnemyStats). From here on `config` is a copy; the archetype is shared.
+	local seed = EnemyStats.seedForPosition(math.floor(position.X), math.floor(position.Z))
+	local applied, _, statsProblem = EnemyStats.applyTo(config, seed)
+	if not applied then
+		local enemyName = tostring(config.Name)
+		if not warnedEnemyStats[enemyName] then
+			warnedEnemyStats[enemyName] = true
+			warn("[Eldoria] No enemy stats for " .. enemyName .. ": " .. tostring(statsProblem))
+		end
+		return nil
+	end
+	config = applied.config
 	-- Visuals come from the CreatureFactory (Art Direction compliant);
 	-- stats and behavior stay here, fully separate from appearance.
 	local template = VisualAssets.GetCreature(config.Template, config.Variant)
@@ -1227,6 +1241,10 @@ local function makeEnemy(config, position)
 	humanoid.WalkSpeed = config.WalkSpeed
 
 	model:SetAttribute("Damage", config.Damage)
+	model:SetAttribute("Defence", config.Defence) -- read by the Mobs.damage wrapper of the port
+	model:SetAttribute("Rank", applied.stats.rank)
+	model:SetAttribute("DisplayName", config.Name)
+	model:SetAttribute("Traits", table.concat(applied.stats.traits, ","))
 	model:SetAttribute("AggroRange", config.AggroRange)
 	model:SetAttribute("AttackRange", 5)
 	model:SetAttribute("Loot", config.Loot)

@@ -2397,7 +2397,13 @@ local enemyStats = loadPure("src/server/EnemyStats.luau", "EnemyStats")
 for _, case in ipairs(require("./shared/EnemyStatsCases")) do
 	table.insert(suites, {
 		case = case,
-		subject = { stats = enemyStats, adapter = survivorCoreAdapter, enemies = campSubject.enemies },
+		subject = {
+			stats = enemyStats,
+			adapter = survivorCoreAdapter,
+			enemies = campSubject.enemies,
+			core = equipmentCore,
+			read = fs.readFile,
+		},
 	})
 end
 
