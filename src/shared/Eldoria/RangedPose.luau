@@ -1,7 +1,7 @@
 --!strict
 -- Pure state machine and sampler for the bow pose (requires only RangedPoseData, PoseSample and MeleePoseData; no
--- Roblox services). Client presentation only: the server decides draw, shot and refusal. Nothing calls this yet; the
--- client is slice 3d (docs/RANGED-ANIMATION.md).
+-- Roblox services). Client presentation only: the server decides draw, shot and refusal. Played by EldoriaBow.client.luau
+-- (docs/RANGED-ANIMATION.md, slice 3d).
 --
 -- STATES idle, drawing, holding, releasing; EVENTS
 --   press    local input; asks the server. Sets the flag `pending`, shows nothing (pending is a flag, not a state)
@@ -34,6 +34,9 @@ RangedPose.MIN_DRAW_TIME = RangedPoseData.MIN_DRAW_TIME
 RangedPose.FADE_IN = 0.05 -- weight 0 -> 1 over the Animator pose at the start of a draw (as the melee swing)
 RangedPose.BLEND = 0.1 -- draw started while an old pose is still shown: seconds from that pose into the draw
 RangedPose.FADE_OUT = 0.2 -- weight 1 -> 0 of the last pose after a cancel, expire or a finished release
+
+RangedPose.REMOTE_RADIUS = 150 -- studs from the camera in which draws of other players are posed
+RangedPose.REMOTE_CAP = 8 -- how many of them at once
 
 RangedPose.STATES = { "idle", "drawing", "holding", "releasing" }
 RangedPose.EVENTS = { "press", "ack", "release", "cancel", "expire" }
@@ -83,6 +86,11 @@ function RangedPose.transition(state: any, pending: boolean, event: any): (State
 		return cell.to, pending
 	end
 	return cell.to, cell.pending == "set"
+end
+
+-- Whether one more draw of another player may be posed while `active` others are.
+function RangedPose.allowsRemote(active: number, distance: number): boolean
+	return active < RangedPose.REMOTE_CAP and distance <= RangedPose.REMOTE_RADIUS -- false for NaN
 end
 
 -- Never below MIN_DRAW_TIME; NaN, infinite, zero, negative and non-number values give MIN_DRAW_TIME.

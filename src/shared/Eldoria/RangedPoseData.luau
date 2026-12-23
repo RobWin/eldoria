@@ -2,7 +2,7 @@
 -- Bow draw / hold / release as pure pose DATA (requires only the pure MeleePoseData and PoseSample). Presentation only;
 -- no gameplay rule reads it. RangedPose samples it. Part names, Euler order YXZ, degrees/studs, the easing of the LEAVING
 -- keyframe and `neutral` are the MeleePoseData conventions. STATUS: offline forward kinematics on an approximate R15 rig
--- (tests/shared/WeaponGripCases.luau, bow block); never seen in Studio and played by no client yet (slice 3d).
+-- (tests/shared/WeaponGripCases.luau, bow block); never seen in Studio.
 --
 -- HANDS: the Roblox Tool is welded to the RIGHT hand, so the right arm holds the bow forward and the LEFT hand draws
 -- the string. The upper body turns left (the bow shoulder forward), the head turns back to the target. RightHand keys

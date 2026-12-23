@@ -1,6 +1,6 @@
 --!strict
 -- Tests for the bow pose: RangedPoseData (validation), RangedPose (state machine, sampler) and PoseSample (maths shared
--- with MeleePoseDriver). Offline numbers only: nothing here was seen in Studio and no client plays the pose yet (3d).
+-- with MeleePoseDriver). Offline numbers only: nothing here was seen in Studio. The client: BowClientCases.
 -- Hand/string positions and body clearance are checked in WeaponGripCases (bow block).
 -- subject = { pose = RangedPose, data = RangedPoseData, sample = PoseSample, driver = MeleePoseDriver,
 --             melee = MeleePoseData, CFrame (Lune's Roblox datatype), read = fs.readFile }
@@ -699,7 +699,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "rangedpose source guards: pure modules, exact requires, nothing plays the pose yet (3d)",
+		name = "rangedpose source guards: pure modules, exact requires, the melee client does not play it",
 		run = function(s)
 			local allowed = {
 				["src/shared/Eldoria/PoseSample.luau"] = {},
@@ -726,7 +726,10 @@ local cases: { Case } = {
 				"src/client/MeleeAnimator.luau",
 				"src/client/EldoriaCombat.client.luau",
 			}) do
-				assert(not string.find(s.read(path), "RangedPose", 1, true), path .. " is unchanged by 3c")
+				assert(
+					not string.find(s.read(path), "RangedPose", 1, true),
+					path .. " leaves the bow pose to EldoriaBow"
+				)
 			end
 		end,
 	},
