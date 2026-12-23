@@ -71,6 +71,7 @@ local expected = {
 	"src/server/CodeWeaponVisual.luau",
 	"src/server/WeaponLoot.luau",
 	"tests/shared/WeaponLootCases.luau",
+	"tests/shared/WeaponLootRealmCases.luau",
 	"src/server/EnemyWeapons.luau",
 	"tests/shared/EnemyWeaponsCases.luau",
 	"src/server/WeaponInstances.luau",

@@ -83,6 +83,15 @@ function PlaceConfig.realmOf(placeId: any): string?
 	return nil
 end
 
+local WEAPON_PEOPLE: { [string]: string } =
+	table.freeze({ Humans = "human", Elves = "elf", Dwarves = "dwarf", Orcs = "orc" })
+
+-- People (WeaponDefs row.people) whose weapons a realm place favours, or nil outside the four realms.
+function PlaceConfig.weaponPeopleOf(placeId: any): string?
+	local realm = PlaceConfig.realmOf(placeId)
+	return if realm ~= nil then WEAPON_PEOPLE[realm] else nil
+end
+
 -- Destination of a hub gate from its two authored attributes: the place id only when it is the one
 -- listed for that realm name, else nil.
 function PlaceConfig.gateDestination(realm: any, placeId: any): number?

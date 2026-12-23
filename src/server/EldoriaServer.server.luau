@@ -33,11 +33,14 @@ local WeaponInstances = require(script.Parent.WeaponInstances)
 
 -- Rows that enemies may drop. Invalid content disables weapon drops (reported) instead of granting it.
 local weaponDropRows = WeaponDefs.rows
+-- People whose weapons this realm favours; nil outside the four realms.
+local weaponRealmPeople = require(ReplicatedStorage.Eldoria.PlaceConfig).weaponPeopleOf(game.PlaceId)
 do
 	local problems = WeaponLoot.validate(WeaponDefs.rows, RangedWeapon.isRanged, {
 		itemExists = function(itemId)
 			return ItemData.Get(itemId) ~= nil
 		end,
+		realmPools = true,
 	})
 	if #problems > 0 then
 		warn("[Eldoria] weapon drops disabled: " .. table.concat(problems, "; "))
@@ -1182,8 +1185,15 @@ local function makeEnemy(config, position)
 			-- Separate weapon roll (server-only odds, WeaponLoot): same place / spill / sync / notify order as above.
 			local okWeapon, weaponErr = pcall(function()
 				local uChance = if config.Boss then 0 else math.random() -- a boss always drops its weapon
-				local weaponId =
-					WeaponLoot.rollEnemyDrop(config.Template, weaponDropRows, uChance, math.random())
+				local uPick, uPeople = math.random(), math.random()
+				local weaponId = WeaponLoot.rollEnemyDrop(
+					config.Template,
+					weaponDropRows,
+					uChance,
+					uPick,
+					weaponRealmPeople,
+					uPeople
+				)
 				if weaponId == nil then
 					return
 				end
