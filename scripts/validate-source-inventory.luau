@@ -148,6 +148,8 @@ local expected = {
 	"src/client/EldoriaCreatureAnim.client.luau",
 	"src/shared/Eldoria/EnemyAttackProfiles.luau",
 	"src/shared/SurvivorCore/systems/AttackWindup.luau",
+	"src/shared/SurvivorCore/systems/Ballistics.luau",
+	"tests/shared/BallisticsCases.luau",
 	"src/shared/SurvivorCore/systems/IncomingDamage.luau",
 	"src/shared/SurvivorCore/systems/LoadGate.luau",
 	"src/shared/SurvivorCore/systems/SpeedModifier.luau",

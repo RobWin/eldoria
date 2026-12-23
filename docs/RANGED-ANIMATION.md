@@ -3,7 +3,8 @@
 Status: **proposal for owner review. Only slice 1 (the SC-03 boot-option gate,
 section 6), slice 2 (bow and arrow data; placeholder values), slice 3a
 (Studio-only server path), slice 3b (crossbow and ammunition data,
-Studio-only test kit), slice 3c (pose data and visible prototypes) and slice 3d (bow client; all section 9) are implemented;
+Studio-only test kit), slice 3c (pose data and visible prototypes), slice 3d (bow client; all section 9) and
+B1 (arc simulation with drag, section 10) are implemented;
 everything else is proposal.** It maps FR-031 (docs/PRD.md:47, owned by
 issue #9), QR-016 and the architecture decisions ADR-0005, ADR-0008, ADR-0009,
 ADR-0011 and ADR-0017 to a bow slice plan. BB-034 is the target building block; BB-045 (line 24) states that bow
@@ -107,7 +108,8 @@ pending owner decisions.
   `ItemIcons`.
 - Ammo item fields, as read by `Combat.luau:233-241`: `ammoDamage` and `ammoDrop`
   (required, finite, > 0, <= 1000), `ammoSpeed` and `ammoRange` (optional, <= 1000; absent or 0 =
-  the bow's own value; `ammoRange` clamped to 300 studs).
+  the bow's own value; `ammoRange` clamped to 300 studs), `ammoDrag` (optional quadratic drag in
+  1/stud, 0 to 0.01, anything else rejected; absent or 0 = none; section 10).
 - Bow item fields: `weaponType = "bow"`, `Damage` (the only damage source,
   registered as `weaponDamage`), `weaponDrawTime`, `weaponProjectileSpeed`,
   `weaponMaxRange`, `weaponCooldown`, `weaponAmmo` (one single ammo item id, as
@@ -218,7 +220,8 @@ as noted. No new issue is needed.
 9. Where the Muzzle/`ArrowNock` attachment sits and whether the server derives
    the arrow origin from it or from the character root.
 10. Whether FastCast2 is evaluated for projectiles (REUSE-STRATEGY) or the
-    bounded vendor simulation is kept.
+    bounded vendor simulation is kept. Considered for B1 (section 10; from research reports only, the library repositories were not opened by the implementer): the own simulation is kept and no library is
+    adopted.
 
 ## 8. Blockers and limits
 
@@ -452,3 +455,51 @@ at 50 studs and about 12 studs at 100 studs; an earlier release is slower and dr
 pitch and no arrow is visible, so a miss below the reticle can look like broken aim. Aim higher at a distance.
 
 Not in scope: production enablement, saving ammo (#12), trading, ammo loot and crafting, player-selectable ammo.
+
+## 10. Ballistics (B1): pure arc simulation and drag per ammo
+
+Implemented; evidence is Lune only, **nothing was run in Studio**. The bow stays Studio-only (section 9) and SC-03 stays open.
+
+**What landed**
+
+- `src/shared/SurvivorCore/systems/Ballistics.luau`: the arc loop of `Combat.simulateArrow` as a pure module. No require, no
+  Instance, no service; the raycast is passed in. It returns the raw raycast result, the impact position and the path.
+  `Combat.simulateArrow` calls it and still does the Model and Humanoid lookup. The server stays the only hit authority.
+- **Same flight as before without drag.** Fixed time step `step / speed` and the arithmetic order of the old loop. A test compares
+  impact, waypoints and every ray exactly with a copy of the old loop over 1200 random shots.
+- **Drag.** Optional ammo field `ammoDrag` (`k`, 1/stud): the speed falls by `exp(-k * distance)`. The factor is applied after each step for
+  the length of that step, so the drag itself does not depend on the step size. `SurvivorCoreAdapter.ammoFields` accepts 0 to
+  0.01 (`AMMO_MAX_DRAG`) and rejects the ammo, and the bow that needs it, for anything else.
+- **Step cap.** Drag makes a flight need more raycasts: the time step is fixed, so a slow arrow covers less per step. Measured against the
+  flat step count (`maxRange / StepSize`), straight up at 300 studs:
+
+  | Shot | Factor |
+  | --- | --- |
+  | any speed, no drag (limit `1 + sqrt(2)`) | 2.41 |
+  | Shortbow, no drag | 2.29 |
+  | HuntingCrossbow at the drag limit 0.01 | 3.44 |
+  | speed 1000 (adapter limit), gravity 80, drag 0.01 | 9.9 |
+  | worst speed for drag 0.01 | about 12 |
+
+  The cap is 16 times the flat count and at most 4800 raycasts. It is a safety stop, not a proven bound over all values the
+  validator accepts, and Config can change gravity, range and step size. Every real bow with every ammo item stays below a quarter of it, also at the drag
+  limit (tested). A flight that runs out of steps is a miss at its last position with a closed path.
+- **Bad numbers.** A non-finite input, a zero direction or a step of 0 or less is a miss at the origin without a raycast.
+
+**Values are open.** All ammo items have `ammoDrag = 0`, so no shot changes; values are chosen after a playtest. Estimates, not
+measured: about 0.001 per stud is the order of magnitude of a real arrow. The research estimate for it is 27 % less speed and 37 % more drop at
+300 studs, and next to nothing below about 80 studs. This simulation gives other figures for a level Shortbow shot at 0.001: about 5.5 % more drop at
+80 studs and about 24 % more at 300 (the gap to the research figure of 37 % is probably vertical drag, which the research estimate ignored), where the horizontal speed is 29 % lower. Use the simulation when tuning.
+
+**Lessons from other projectile libraries** (research reports only, the repositories were not opened by the implementer; no code copied, no dependency added)
+
+- FastCast2 and Vetra: taken is the idea of short raycasts joined end to end, with the drag model as data per projectile.
+  Own rules on top: no gap and no nudge between the rays, a hard limit per flight, and a simulation that is testable without the engine.
+- SwiftCast is LGPL: nothing copied.
+- Deliberately not taken: Mach-dependent drag tables and the Magnus effect (no use at bow speeds), parallel actors (one short loop per
+  accepted shot, rate-limited by the cooldown) and skipping steps by distance (LOD; it would change what is hit).
+
+**Next.** B2 and B3 are planned as separate slices with their own plan check. Position at a given time, piercing and bouncing are
+not in B1; they come with B3 and B4, when something uses them.
+
+Tests: `tests/shared/BallisticsCases.luau` (14 cases). **Not verified**: real `Workspace:Raycast` behaviour, server cost, and how a shot with drag feels.
