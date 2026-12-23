@@ -43,7 +43,8 @@ type Entry = {
 	visible: boolean,
 	position: Vector3,
 	parts: { Instance },
-	toggles: { Instance }, -- emitters, trails and lights that have an Enabled property
+	toggles: { Instance }, -- emitters, trails, beams and lights that have an Enabled property
+	orbs: { Part }, -- visible neon balls (hidden with the toggles; every orb is a member of `parts`)
 	lights: { LightState },
 	lost: (() -> boolean)?,
 	step: ((now: number, dt: number) -> boolean)?, -- true = finished on its own
@@ -185,6 +186,7 @@ local function destroyEntry(entry: Entry)
 	end
 	table.clear(entry.parts)
 	table.clear(entry.toggles)
+	table.clear(entry.orbs)
 	table.clear(entry.lights)
 	entry.step = nil
 	entry.lost = nil
@@ -206,6 +208,11 @@ end
 local function setToggles(entry: Entry, enabled: boolean)
 	for _, instance in ipairs(entry.toggles) do
 		(instance :: any).Enabled = enabled
+	end
+	if not enabled then
+		for _, orb in ipairs(entry.orbs) do
+			orb.Transparency = 1 -- the per-frame step shows it again when the effect is visible
+		end
 	end
 end
 
@@ -240,6 +247,7 @@ local function newEntry(kind: string, position: Vector3): Entry
 		position = position,
 		parts = {},
 		toggles = {},
+		orbs = {},
 		lights = {},
 		lost = nil,
 		step = nil,
@@ -398,6 +406,12 @@ local function addEmitter(
 	if sizeScale ~= 1 then
 		emitter.Size = NumberSequence.new(spec.size0 * sizeScale, spec.size1 * sizeScale)
 	end
+	if spec.orientation == "VelocityParallel" then
+		emitter.Orientation = Enum.ParticleOrientation.VelocityParallel
+		if spec.squash ~= nil then
+			emitter.Squash = NumberSequence.new(spec.squash)
+		end
+	end
 	if spec.shape == "Sphere" then
 		emitter.Shape = Enum.ParticleEmitterShape.Sphere
 		emitter.ShapeInOut = if spec.inward == true
@@ -442,6 +456,98 @@ local function baseCFrame(position: Vector3): CFrame
 	return CFrame.new(position)
 end
 
+-- Neon ball (a visible Ball part inside the effect's own container, so every cleanup path destroys it).
+local function addOrb(entry: Entry, name: string, position: Vector3, color: any): Part
+	local part = addPart(entry, name, baseCFrame(position), Vector3.new(0.1, 0.1, 0.1))
+	part.Shape = Enum.PartType.Ball
+	part.Material = Enum.Material.Neon
+	part.Color = FxCommon.color(color)
+	part.Transparency = 1
+	table.insert(entry.orbs, part)
+	return part
+end
+
+local function placeOrb(entry: Entry, part: Part, position: Vector3, size: number, transparency: number)
+	part.Size = Vector3.new(size, size, size)
+	part.CFrame = baseCFrame(position)
+	part.Transparency = if entry.visible then transparency else 1
+end
+
+local function lerp(a: number, b: number, t: number): number
+	return a + (b - a) * t
+end
+
+-- Flat ring of RING_ARCS Beams (quarter arcs). The attachments sit on a circle in the part's XZ plane, X axis along
+-- the tangent (the beam curve axis) and Y axis up, FaceCamera is off, so the ribbon lies on the ground. The part is
+-- rotated to spin the ring; setRingRadius moves the attachments to grow or shrink it. If the ribbon shows edge-on in
+-- Studio, change only ringAttachmentCFrame.
+local RING_ARCS = 4
+local RING_CURVE = 4 / 3 * math.tan(math.pi / (2 * RING_ARCS)) -- control handle length / radius of a quarter arc
+
+local RING_LIFT = Vector3.new(0, 0.15, 0) -- ground rings float a little above the surface (no z-fighting)
+
+type Ring = { part: Part, attachments: { Attachment }, beams: { Beam } }
+
+local function ringAttachmentCFrame(index: number, radius: number): CFrame
+	local angle = (index - 1) * (2 * math.pi / RING_ARCS)
+	local position = Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+	local tangent = Vector3.new(-math.sin(angle), 0, math.cos(angle))
+	return CFrame.fromMatrix(position, tangent, Vector3.yAxis)
+end
+
+local function setRingRadius(ring: Ring, radius: number)
+	for index, attachment in ipairs(ring.attachments) do
+		attachment.CFrame = ringAttachmentCFrame(index, radius)
+	end
+	for _, beam in ipairs(ring.beams) do
+		beam.CurveSize0 = RING_CURVE * radius
+		beam.CurveSize1 = -RING_CURVE * radius
+	end
+end
+
+local function addRing(
+	entry: Entry,
+	name: string,
+	origin: Vector3,
+	radius: number,
+	width: number,
+	spec: any
+): Ring
+	local part = addPart(entry, name, baseCFrame(origin), Vector3.new(0.2, 0.2, 0.2))
+	local ring: Ring = { part = part, attachments = {}, beams = {} }
+	for index = 1, RING_ARCS do
+		local attachment = Instance.new("Attachment")
+		attachment.Name = "Point" .. index
+		attachment.Parent = part
+		table.insert(ring.attachments, attachment)
+	end
+	for index = 1, RING_ARCS do
+		local beam = Instance.new("Beam")
+		beam.Name = "Arc" .. index
+		beam.Attachment0 = ring.attachments[index]
+		beam.Attachment1 = ring.attachments[index % RING_ARCS + 1]
+		beam.FaceCamera = false
+		beam.Segments = 14
+		beam.LightEmission = 1
+		beam.LightInfluence = 0
+		beam.Width0 = width
+		beam.Width1 = width
+		beam.Color = ColorSequence.new(FxCommon.color(spec.color0), FxCommon.color(spec.color1))
+		beam.Transparency = NumberSequence.new(spec.transparency or 0)
+		beam.Parent = part
+		table.insert(ring.beams, beam)
+		table.insert(entry.toggles, beam)
+	end
+	setRingRadius(ring, radius)
+	return ring
+end
+
+local function setRingTransparency(ring: Ring, transparency: number)
+	for _, beam in ipairs(ring.beams) do
+		beam.Transparency = NumberSequence.new(transparency)
+	end
+end
+
 function SpellFx.playCharge(source: any, element: any?): Handle
 	local start, current, lost = trackSource(source)
 	if start == nil then
@@ -464,14 +570,39 @@ function SpellFx.playCharge(source: any, element: any?): Handle
 		addEmitter(entry, "Halo", spec.halo, part, rateScale, burstScale, 1)
 		addEmitter(entry, "Wisps", spec.wisps, part, rateScale, burstScale, 1)
 		addLight(entry, "SpellLight", spec.light, part, pulseScale, 1, nil)
-		entry.step = function(): boolean
+		local calm = pulseScale <= 0 -- reduced motion: no pulsing, no orbiting
+		local orbSpec, orbitSpec = spec.orb, spec.orbit
+		local core = addOrb(entry, "CoreBall", start, orbSpec.color)
+		local motes: { Part } = {}
+		for index = 1, orbitSpec.count do
+			table.insert(motes, addOrb(entry, "OrbitMote" .. index, start, orbitSpec.color))
+		end
+		local function update(now: number)
+			local age = now - entry.startedAt
+			local grown = math.clamp(age / orbSpec.grow, 0, 1)
+			local pulse = Logic.pulse(now, entry.id + 11, orbSpec.pulse * pulseScale)
+			placeOrb(entry, core, entry.position, lerp(orbSpec.size0, orbSpec.size1, grown) * pulse, 0)
+			local turn = if calm then 0 else age * orbitSpec.speed
+			for index, mote in ipairs(motes) do
+				local a = turn + (index - 1) * (2 * math.pi / math.max(1, #motes))
+				local offset = Vector3.new(
+					math.cos(a) * orbitSpec.radius,
+					math.sin(a * 1.7 + index) * orbitSpec.radius * 0.45,
+					math.sin(a) * orbitSpec.radius
+				)
+				placeOrb(entry, mote, entry.position + offset, orbitSpec.size, 0.1)
+			end
+		end
+		update(entry.startedAt)
+		entry.step = function(now: number): boolean
 			if current ~= nil then
-				local now = current()
-				if now ~= nil then
-					entry.position = now
-					part.CFrame = baseCFrame(now)
+				local tip = current()
+				if tip ~= nil then
+					entry.position = tip
+					part.CFrame = baseCFrame(tip)
 				end
 			end
+			update(now)
 			return false
 		end
 	end)
@@ -498,9 +629,37 @@ function SpellFx.playImpact(position: any, element: any?): Handle
 		addEmitter(entry, "Burst", spec.burst, part, rateScale, burstScale, 1)
 		addEmitter(entry, "Puff", spec.puff, part, rateScale, burstScale, 1)
 		addEmitter(entry, "Shock", spec.shock, part, rateScale, burstScale, 1)
+		addEmitter(entry, "Sparks", spec.sparks, part, rateScale, burstScale, 1)
 		addLight(entry, "SpellLight", spec.light, part, pulseScale, 1, spec.lightFade)
+		local calm = pulseScale <= 0 -- reduced motion: no flash sphere
+		local flashSpec, ringSpec = spec.flashSphere, spec.ring
+		local flash: Part? = if calm then nil else addOrb(entry, "FlashBall", at, flashSpec.color)
+		local ring = addRing(
+			entry,
+			"ShockRing",
+			at + Vector3.new(0, 0.15, 0),
+			ringSpec.radius0,
+			ringSpec.width,
+			ringSpec
+		)
 		entry.step = function(now: number): boolean
-			return now - entry.startedAt >= spec.lightFade
+			local age = now - entry.startedAt
+			local ball = flash
+			if ball ~= nil then
+				local u = math.clamp(age / flashSpec.life, 0, 1)
+				placeOrb(
+					entry,
+					ball,
+					at,
+					lerp(flashSpec.size0, flashSpec.size1, u),
+					if u >= 1 then 1 else lerp(flashSpec.transparency0, 1, u * u)
+				)
+			end
+			local u = math.clamp(age / ringSpec.life, 0, 1)
+			local eased = 1 - (1 - u) * (1 - u)
+			setRingRadius(ring, lerp(ringSpec.radius0, ringSpec.radius1, eased))
+			setRingTransparency(ring, lerp(0, 1, u * u))
+			return age >= spec.lightFade
 		end
 	end)
 	if not ok then
@@ -605,11 +764,21 @@ function SpellFx.playProjectile(from: any, to: any, element: any?, onArrive: (()
 		newTrail(head, "TrailOuter", spec.trailOuter, 0, trailScale, entry)
 		newTrail(head, "TrailInner", spec.trailInner, 0, trailScale, entry)
 		addLight(entry, "SpellLight", spec.light, head, pulseScale, 1, nil)
+		local orbSpec = spec.orb
+		local ball = addOrb(entry, "HeadBall", start, orbSpec.color)
+		placeOrb(entry, ball, start, orbSpec.size0, 0)
 		entry.step = function(now: number): boolean
 			local elapsed = now - entry.startedAt
 			local at = fromVec(Logic.flightPosition(toVec(start), toVec(goal), elapsed, duration))
 			entry.position = at
 			head.CFrame = CFrame.lookAt(at, at + facing)
+			placeOrb(
+				entry,
+				ball,
+				at,
+				orbSpec.size0 * Logic.pulse(now, entry.id + 5, orbSpec.pulse * pulseScale),
+				0
+			)
 			if elapsed >= duration then
 				arrive()
 				return true
@@ -672,12 +841,31 @@ function SpellFx.playAura(center: any, radius: any?, element: any?): Handle
 			)
 		end
 		addLight(entry, "SpellLight", spec.light, emitterPart, pulseScale, sizeScale, nil)
-		entry.step = function(): boolean
+		local calm = pulseScale <= 0 -- reduced motion: the rings stand still
+		local rings: { { ring: Ring, speed: number } } = {}
+		for _, key in ipairs({ "outer", "inner" }) do
+			local ringSpec = spec.rings[key]
+			local ring = addRing(
+				entry,
+				"GroundRing_" .. key,
+				origin + RING_LIFT,
+				r * ringSpec.radius,
+				ringSpec.width,
+				ringSpec
+			)
+			table.insert(rings, { ring = ring, speed = if calm then 0 else ringSpec.speed })
+		end
+		entry.step = function(now: number): boolean
 			local followed = part
 			if followed ~= nil then
-				local now = followed.Position - Vector3.new(0, followed.Size.Y / 2, 0)
-				entry.position = now
-				emitterPart.CFrame = baseCFrame(now)
+				local ground = followed.Position - Vector3.new(0, followed.Size.Y / 2, 0)
+				entry.position = ground
+				emitterPart.CFrame = baseCFrame(ground)
+			end
+			local age = now - entry.startedAt
+			for _, item in ipairs(rings) do
+				item.ring.part.CFrame = baseCFrame(entry.position + RING_LIFT)
+					* CFrame.Angles(0, age * item.speed, 0)
 			end
 			return false
 		end

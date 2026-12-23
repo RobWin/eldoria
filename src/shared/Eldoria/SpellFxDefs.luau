@@ -30,7 +30,10 @@ export type EmitterSpec = {
 	inward: boolean?, -- Sphere only: particles start on the shell and move to the centre
 	rateScaling: string?, -- aura only: "none" | "radius" | "area"
 	sizeScalesWithRadius: boolean?, -- aura only
+	orientation: string?, -- nil (FacingCamera) | "VelocityParallel" (stretched sparks)
+	squash: number?, -- ParticleEmitter.Squash, used with VelocityParallel
 }
+export type OrbSpec = { size0: number, size1: number, grow: number, pulse: number, color: Rgb } -- neon core ball
 export type LightSpec = { range: number, brightness: number, color: Rgb, flicker: number }
 export type TrailSpec = {
 	width: number,
@@ -144,12 +147,18 @@ local function em(o: any): EmitterSpec
 		inward = o.inward,
 		rateScaling = o.rateScaling,
 		sizeScalesWithRadius = o.sizeScalesWithRadius,
+		orientation = o.orientation,
+		squash = o.squash,
 	}
 end
 
 local function buildCharge(p: { [string]: Rgb }): any
 	return {
 		shapeSize = 3.2, -- studs: the sphere the motes gather from
+		-- Neon core ball: grows from size0 to size1 over `grow` seconds, then flickers by `pulse` (fraction).
+		orb = { size0 = 0.45, size1 = 1.7, grow = 1.2, pulse = 0.22, color = p.core },
+		-- A few neon motes circling the core: radius studs, speed rad/s, size studs.
+		orbit = { count = 3, radius = 1.6, speed = 4.5, size = 0.22, color = p.accent },
 		motes = em({
 			texture = "sparkle",
 			rate = 38,
@@ -199,13 +208,14 @@ local function buildCharge(p: { [string]: Rgb }): any
 			color1 = p.accent,
 			accel = vec(0, 1.4, 0),
 		}),
-		light = { range = 10, brightness = 1.7, color = p.glow, flicker = 0.25 },
+		light = { range = 14, brightness = 3.6, color = p.glow, flicker = 0.3 },
 	}
 end
 
 local function buildProjectile(p: { [string]: Rgb }): any
 	return {
 		headSize = 0.8,
+		orb = { size0 = 0.8, size1 = 0.8, grow = 0.01, pulse = 0.14, color = p.core }, -- neon ball at the head
 		core = em({
 			texture = "sparkle",
 			rate = 42,
@@ -264,7 +274,26 @@ end
 
 local function buildImpact(p: { [string]: Rgb }): any
 	return {
-		lightFade = 0.5, -- seconds the flash light takes to go out
+		lightFade = 0.5, -- seconds the flash light takes to go out; the sphere and the ring must end before it
+		-- Neon sphere that expands from size0 to size1 and fades out in `life` seconds.
+		flashSphere = { size0 = 0.8, size1 = 7.5, life = 0.2, transparency0 = 0.05, color = p.core },
+		-- Flat expanding ring of beams: radius0 -> radius1 in `life` seconds, fading out.
+		ring = { radius0 = 0.6, radius1 = 8.5, life = 0.45, width = 0.5, color0 = p.core, color1 = p.glow },
+		sparks = em({
+			texture = "sparkle",
+			burst = 28,
+			lifetime = range(0.22, 0.5),
+			speed = range(24, 42),
+			spread = 180,
+			size0 = 0.9,
+			size1 = 0.15,
+			transparency0 = 0,
+			color0 = p.core,
+			color1 = p.accent,
+			accel = vec(0, -14, 0),
+			orientation = "VelocityParallel",
+			squash = 1.2,
+		}),
 		flash = em({
 			texture = "sparkle",
 			burst = 5,
@@ -316,12 +345,32 @@ local function buildImpact(p: { [string]: Rgb }): any
 			shape = "Disc",
 			shapeStyle = "Surface",
 		}),
-		light = { range = 18, brightness = 3.2, color = p.glow, flicker = 0 },
+		light = { range = 24, brightness = 5.6, color = p.core, flicker = 0 },
 	}
 end
 
 local function buildAura(p: { [string]: Rgb }): any
 	return {
+		-- Ground rings built from Beams (flat, no camera facing). radius is a factor of the aura radius; speed is rad/s
+		-- (negative = counter-clockwise); the inner ring turns the other way.
+		rings = {
+			outer = {
+				radius = 1,
+				width = 0.4,
+				speed = 0.45,
+				transparency = 0.05,
+				color0 = p.accent,
+				color1 = p.glow,
+			},
+			inner = {
+				radius = 0.66,
+				width = 0.26,
+				speed = -0.8,
+				transparency = 0.15,
+				color0 = p.core,
+				color1 = p.accent,
+			},
+		},
 		ring = em({
 			texture = "sparkle",
 			rate = 56,
@@ -367,7 +416,7 @@ local function buildAura(p: { [string]: Rgb }): any
 			rateScaling = "area",
 			sizeScalesWithRadius = true,
 		}),
-		light = { range = 16, brightness = 1.3, color = p.glow, flicker = 0.2 },
+		light = { range = 18, brightness = 2.4, color = p.glow, flicker = 0.2 },
 	}
 end
 
@@ -451,6 +500,16 @@ local function checkEmitter(problems: { string }, where: string, spec: any, text
 	if spec.shapeStyle ~= nil and spec.shapeStyle ~= "Volume" and spec.shapeStyle ~= "Surface" then
 		table.insert(problems, where .. ".shapeStyle must be Volume or Surface")
 	end
+	if
+		spec.orientation ~= nil
+		and spec.orientation ~= "FacingCamera"
+		and spec.orientation ~= "VelocityParallel"
+	then
+		table.insert(problems, where .. ".orientation must be FacingCamera or VelocityParallel")
+	end
+	if spec.squash ~= nil and (not finite(spec.squash) or spec.squash < -4 or spec.squash > 4) then
+		table.insert(problems, where .. ".squash must be a finite number in -4..4")
+	end
 	if spec.inward ~= nil and spec.shape ~= "Sphere" then
 		table.insert(problems, where .. ".inward needs shape Sphere")
 	end
@@ -475,6 +534,37 @@ local function checkLight(problems: { string }, where: string, light: any)
 		table.insert(problems, where .. ".flicker must be in 0..1")
 	end
 	checkRgb(problems, where .. ".color", light.color)
+end
+
+local function checkNumbers(
+	problems: { string },
+	where: string,
+	spec: any,
+	fields: { string },
+	min: number,
+	max: number
+)
+	if type(spec) ~= "table" then
+		table.insert(problems, where .. ": missing")
+		return
+	end
+	for _, field in ipairs(fields) do
+		local value = spec[field]
+		if not finite(value) or value < min or value > max then
+			table.insert(
+				problems,
+				where .. "." .. field .. " must be a finite number in " .. min .. ".." .. max
+			)
+		end
+	end
+end
+
+local function checkColours(problems: { string }, where: string, spec: any, fields: { string })
+	if type(spec) == "table" then
+		for _, field in ipairs(fields) do
+			checkRgb(problems, where .. "." .. field, spec[field])
+		end
+	end
 end
 
 local function checkTrail(problems: { string }, where: string, trail: any)
@@ -632,6 +722,20 @@ function SpellFxDefs.validate(defs: any?): { string }
 					checkEmitter(problems, at .. ".charge." .. name, charge[name], d.textures)
 				end
 				checkLight(problems, at .. ".charge.light", charge.light)
+				checkNumbers(problems, at .. ".charge.orb", charge.orb, { "size0", "size1" }, 0.05, 12)
+				checkNumbers(problems, at .. ".charge.orb", charge.orb, { "grow" }, 0.01, 5)
+				checkNumbers(problems, at .. ".charge.orb", charge.orb, { "pulse" }, 0, 0.9)
+				checkColours(problems, at .. ".charge.orb", charge.orb, { "color" })
+				checkNumbers(problems, at .. ".charge.orbit", charge.orbit, { "count" }, 0, 6)
+				checkNumbers(
+					problems,
+					at .. ".charge.orbit",
+					charge.orbit,
+					{ "radius", "speed", "size" },
+					0.05,
+					12
+				)
+				checkColours(problems, at .. ".charge.orbit", charge.orbit, { "color" })
 				if not finite(charge.shapeSize) or charge.shapeSize <= 0 then
 					table.insert(problems, at .. ".charge.shapeSize must be > 0")
 				end
@@ -643,12 +747,23 @@ function SpellFxDefs.validate(defs: any?): { string }
 				checkTrail(problems, at .. ".projectile.trailOuter", projectile.trailOuter)
 				checkTrail(problems, at .. ".projectile.trailInner", projectile.trailInner)
 				checkLight(problems, at .. ".projectile.light", projectile.light)
+				checkNumbers(
+					problems,
+					at .. ".projectile.orb",
+					projectile.orb,
+					{ "size0", "size1" },
+					0.05,
+					12
+				)
+				checkNumbers(problems, at .. ".projectile.orb", projectile.orb, { "grow" }, 0.01, 5)
+				checkNumbers(problems, at .. ".projectile.orb", projectile.orb, { "pulse" }, 0, 0.9)
+				checkColours(problems, at .. ".projectile.orb", projectile.orb, { "color" })
 				if not finite(projectile.headSize) or projectile.headSize <= 0 then
 					table.insert(problems, at .. ".projectile.headSize must be > 0")
 				end
 			end
 			if impact ~= nil then
-				for _, name in ipairs({ "flash", "burst", "puff", "shock" }) do
+				for _, name in ipairs({ "flash", "burst", "puff", "shock", "sparks" }) do
 					checkEmitter(problems, at .. ".impact." .. name, impact[name], d.textures)
 					if type(impact[name]) == "table" and (impact[name].burst or 0) <= 0 then
 						table.insert(problems, at .. ".impact." .. name .. " must be a burst emitter")
@@ -658,12 +773,56 @@ function SpellFxDefs.validate(defs: any?): { string }
 				if not finite(impact.lightFade) or impact.lightFade <= 0 then
 					table.insert(problems, at .. ".impact.lightFade must be > 0")
 				end
+				local fadeLimit = if finite(impact.lightFade) then impact.lightFade else 0
+				checkNumbers(
+					problems,
+					at .. ".impact.flashSphere",
+					impact.flashSphere,
+					{ "size0", "size1" },
+					0.05,
+					14
+				)
+				checkNumbers(
+					problems,
+					at .. ".impact.flashSphere",
+					impact.flashSphere,
+					{ "transparency0" },
+					0,
+					1
+				)
+				checkNumbers(
+					problems,
+					at .. ".impact.flashSphere",
+					impact.flashSphere,
+					{ "life" },
+					0.01,
+					fadeLimit
+				)
+				checkColours(problems, at .. ".impact.flashSphere", impact.flashSphere, { "color" })
+				checkNumbers(
+					problems,
+					at .. ".impact.ring",
+					impact.ring,
+					{ "radius0", "radius1", "width" },
+					0.05,
+					30
+				)
+				checkNumbers(problems, at .. ".impact.ring", impact.ring, { "life" }, 0.01, fadeLimit)
+				checkColours(problems, at .. ".impact.ring", impact.ring, { "color0", "color1" })
 			end
 			if aura ~= nil then
 				for _, name in ipairs({ "ring", "motes", "ground" }) do
 					checkEmitter(problems, at .. ".aura." .. name, aura[name], d.textures)
 				end
 				checkLight(problems, at .. ".aura.light", aura.light)
+				for _, name in ipairs({ "outer", "inner" }) do
+					local ring = if type(aura.rings) == "table" then aura.rings[name] else nil
+					local where = at .. ".aura.rings." .. name
+					checkNumbers(problems, where, ring, { "radius", "width" }, 0.05, 2)
+					checkNumbers(problems, where, ring, { "speed" }, -6, 6)
+					checkNumbers(problems, where, ring, { "transparency" }, 0, 1)
+					checkColours(problems, where, ring, { "color0", "color1" })
+				end
 			end
 		end
 	end

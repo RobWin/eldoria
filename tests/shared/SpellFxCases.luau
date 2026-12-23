@@ -77,9 +77,23 @@ add("defs: every layer exists (layered emitters, trails, lights)", function(s)
 		for _, name in ipairs({ "core", "glow", "sparks", "trailOuter", "trailInner" }) do
 			expect(set.projectile[name] ~= nil, "projectile." .. name)
 		end
-		for _, name in ipairs({ "flash", "burst", "puff", "shock" }) do
+		for _, name in ipairs({ "flash", "burst", "puff", "shock", "sparks" }) do
 			expect(set.impact[name] ~= nil, "impact." .. name)
 		end
+		expect(set.impact.flashSphere ~= nil and set.impact.ring ~= nil, "impact flash sphere and beam ring")
+		expect(set.impact.sparks.orientation == "VelocityParallel", "impact sparks are stretched")
+		expect(set.charge.orb ~= nil and set.charge.orbit.count >= 1, "charge core ball and orbiting motes")
+		expect(set.projectile.orb ~= nil, "projectile head ball")
+		expect(set.aura.rings.outer ~= nil and set.aura.rings.inner ~= nil, "aura has two beam rings")
+		expect(
+			set.aura.rings.outer.speed * set.aura.rings.inner.speed < 0,
+			"the aura rings turn in opposite directions"
+		)
+		expect(
+			set.impact.flashSphere.life <= set.impact.lightFade
+				and set.impact.ring.life <= set.impact.lightFade,
+			"flash sphere and ring end with the impact"
+		)
 		for _, name in ipairs({ "ring", "motes", "ground" }) do
 			expect(set.aura[name] ~= nil, "aura." .. name)
 		end
@@ -223,6 +237,42 @@ add("defs: validate catches broken data", function(s)
 			"fade must cover"
 		),
 		"fade shorter than particles"
+	)
+	expect(
+		has(
+			mutate(function(d)
+				d.effects.fire.impact.ring.life = 5
+			end),
+			"impact.ring"
+		),
+		"ring outlasting the impact"
+	)
+	expect(
+		has(
+			mutate(function(d)
+				d.effects.frost.aura.rings.inner = nil
+			end),
+			"aura.rings.inner"
+		),
+		"missing aura ring"
+	)
+	expect(
+		has(
+			mutate(function(d)
+				d.effects.arcane.charge.orb.size1 = 0 / 0
+			end),
+			"charge.orb"
+		),
+		"NaN orb size"
+	)
+	expect(
+		has(
+			mutate(function(d)
+				d.effects.arcane.impact.sparks.orientation = "Sideways"
+			end),
+			"orientation"
+		),
+		"bad orientation"
 	)
 	expect(
 		has(
@@ -476,6 +526,21 @@ add("source: SpellFx is presentation only, in its own folder, with one frame con
 	}) do
 		expect(string.find(code, needle, 1, true) == nil, "SpellFx must not contain " .. needle)
 	end
+end)
+
+add("source: rings are flat beams and every new part lives in the effect's container", function(s)
+	local code = strip(s.read("src/client/SpellFx.luau"))
+	expect(string.find(code, 'Instance.new("Beam")', 1, true) ~= nil, "rings are built from Beams")
+	expect(string.find(code, "FaceCamera = false", 1, true) ~= nil, "ring beams do not face the camera")
+	expect(string.find(code, "LightEmission = 1", 1, true) ~= nil, "ring beams glow")
+	expect(string.find(code, "Enum.Material.Neon", 1, true) ~= nil, "neon core balls")
+	expect(string.find(code, "Enum.ParticleOrientation.VelocityParallel", 1, true) ~= nil, "stretched sparks")
+	expect(
+		string.find(code, "TweenService", 1, true) == nil and string.find(code, "Tween", 1, true) == nil,
+		"no tweens"
+	)
+	expect(count(code, "addPart%(") >= 6, "balls and rings are made by addPart (FxCommon.newPart)")
+	expect(count(code, "Instance%.new%(") == 6, "only folder, ring/trail attachments, beam and trail")
 end)
 
 add("source: nothing is created or started when the module is required", function(s)

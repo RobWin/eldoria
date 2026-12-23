@@ -185,10 +185,14 @@ edges (river and lava surface limit 260 studs), so split it into several markers
 
 ## Spell visuals (mage staff, `ElderStaff`)
 
-Client presentation of the first four staff spell visuals: **charge** (motes gather at the tip, core flare, halo,
-rising wisps, pulsing light), **projectile** (glowing head with core, glow and spark emitters, a two-layer `Trail`
-and a light; an impact plays where it ends), **impact** (flash, spark burst, smoke puff, shock ring, light that
-dims in 0.5 s) and **aura** (ground ring, rising motes, ground glow and a light, scaled by the radius). Four element
+Client presentation of the first four staff spell visuals: **charge** (a pulsing neon core ball that grows over the
+charge, three orbiting neon motes, motes gathering at the tip, core flare, halo, rising wisps, strong pulsing light),
+**projectile** (neon ball at the head, core, glow and spark emitters, a two-layer `Trail` and a light; an impact plays
+where it ends), **impact** (a 0.2 s neon flash sphere, a bright light spike that dims in 0.5 s, an expanding flat
+shock ring, stretched `VelocityParallel` sparks, spark burst, smoke puff) and **aura** (two flat `Beam` rings turning
+in opposite directions, rising motes, ground glow and a light, scaled by the radius). Rings are built from four
+`Beam` quarter arcs (`FaceCamera = false`, `LightEmission = 1`, curve size 0.5523 x radius) between `Attachment`s in
+the XZ plane, not from emitters, because a `Disc` emitter only renders camera-facing dots. Four element
 variants share one palette each: `arcane` (default, also the fallback for any unknown name), `fire`, `frost`, `nature`.
 
 **Nothing in the game calls it yet.** There is no damage, hit detection, mana, cooldown, remote or input binding here;
@@ -230,9 +234,17 @@ the bolt ends there. A projectile that starts beyond the cull distance has no in
 - Budgets (`SpellFxDefs.budgets`): at most charge 2, projectile 8, impact 10, aura 3 at once; a new effect evicts the
   oldest of its kind. Camera cull distance 160 / 220 / 200 / 150 studs (+ hysteresis once running). Hard expiry 3 / 6 /
   1.6 / 5 s. Projectile speed 60 studs/s.
-- Reduced motion (`GuiService.ReducedMotionEnabled`): rates x0.4, burst counts x0.5, no light pulse, trail lifetime x0.5.
+- Neon balls and rings are ordinary parts/beams inside the effect's own container, made by `FxCommon.newPart`
+  (anchored, `CanCollide`/`CanQuery`/`CanTouch` false, no shadow); balls are visible `Ball` parts with `Neon`
+  material. They are driven by the one Heartbeat step (no tweens, no tasks) and are destroyed by budget eviction,
+  `stop` (hidden at once, destroyed after `fade`), `stopAll` and expiry. The flash sphere and the ring end within
+  `impact.lightFade`; `validate()` checks this.
+- Reduced motion (`GuiService.ReducedMotionEnabled`): rates x0.4, burst counts x0.5, no light pulse, trail lifetime
+  x0.5; additionally no core flicker, no orbiting, the aura rings stand still and the impact flash sphere is skipped.
 - Textures: only the built-in `rbxasset://textures/particles/` sprites the FX kit already uses; no new asset ids.
 - Evidence so far: Lune tests (defs validation incl. negative cases, pure rules, source guards) and static gates only.
-  NOT checked: the look in Studio, the orientation of the `Disc` emitter shape (the aura ring and the impact shock ring
-  assume the disc lies flat in the part's XZ plane), motion, frame cost, a real `Tool` in hand with the real grip, reduced
+  NOT checked: the look in Studio after the ring/ball rework (the earlier dusk preview showed the emitter ring
+  invisible, which caused it), whether the beam ribbon lies flat with attachment X = tangent and Y = up (if it shows
+  edge-on, only `ringAttachmentCFrame` in `SpellFx.luau` needs changing), the direction of `Squash` on the stretched
+  sparks, motion, frame cost, a real `Tool` in hand with the real grip, reduced
   motion, evicted handles under load. Screenshots and a capped/uncapped measurement are still to do.
