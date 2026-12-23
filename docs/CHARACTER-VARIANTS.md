@@ -218,7 +218,7 @@ The `dropOrder` targets (a belt of "none") can be picked too, so every seeded pe
 **Planned, unverified in Studio:** tier and wear. Only `select` accepts them and nothing renders them; the rarity to
 material set mapping is a placeholder. Rarity belongs to the item instance. Only NPC recipes store wear; a player's
 wear is derived from `durability / maxDurability` (`wearFromDurability`) and never stored. The `itemId` links are a
-proposed visual mapping. Every slot draws from its own random substream (`recipeVersion` 3);
+proposed visual mapping. Every slot draws from its own random substream (`recipeVersion` 4);
 `tests/fixtures/human-compose/seeds-0-999.sha256` guards the resulting recipes.
 
 ## Dwarves — second session
@@ -227,6 +227,23 @@ proposed visual mapping. Every slot draws from its own random substream (`recipe
 |---|---|
 | Dwarf body, shapes, faces, beards | planned |
 | Clothes, armour, assembled variants | planned |
+
+## Human body types and exported rig data (draft, not verified in Studio)
+
+13 body types (`bodies` in the people manifest): reference, thin, lean, strong, fat, short, tall, female, heavy-man,
+heavy-woman, and since `recipeVersion` 4 female-thin, female-tall, female-short. The last three are scale tables only
+(female table times the male type's ratio to reference, per part) and wear the female meshes.
+
+Rule for a consumer, with `scale = bodyTypes[type][r15Part]` from `assets/specs/characters-human-people-v1.json`:
+
+- MeshPart `Size = sizeStuds * scale`;
+- attachment relative to the mesh centre `= (rigAttachment - centreInReferencePartStuds) * scale`;
+- `Human_` meshes (hands, feet, peg, stump) take `sizeStuds`, `centreInReferencePartStuds` and `rigAttachments` from
+  `characters-human-body-v1.json`, scaled with the people spec's `bodyTypes`. That older spec lacks `LeftGripAttachment`,
+  `LeftFootAttachment` and the `(-90, 0, 0)` rotation of `RightGripAttachment`: keep the reference rig's values for those;
+- `hipHeightStuds[type]` gives the hip height, assuming the HumanoidRootPart's `RootRigAttachment` on its bottom face.
+
+The generator checks this rule against its own assembly (tolerance 0.001 stud). Nothing is verified in Studio.
 
 ## Human culture clothes (draft, not verified in Studio)
 
@@ -249,9 +266,9 @@ UpperLegs, so there is no open slit. Shoulder caps are rigid on the UpperArms.
 
 Meshes come from `tools/gen/characters/human_outfits.py`, fitted to five body families; at most 2000 triangles per
 piece (head pieces 3000). A person may use at most `maxTriangles` = 30000; culture pieces are never dropped.
-Every slot draws from its own seed stream (`recipeVersion` 3). Seeds 0..999 are pinned by sha256.
+Every slot draws from its own seed stream (`recipeVersion` 4). Seeds 0..999 are pinned by sha256.
 
-Gates (`qa_folk`, five body families, each with a counter-check):
+Gates (`qa_folk`, every body type of the manifest, each with a counter-check):
 
 - cloak (rangers) and every long hem end above the knee;
 - cloak: at most 6 leg vertices through it standing, bent, raised or in a stride; arm vertices 0 standing, at most
@@ -260,7 +277,25 @@ Gates (`qa_folk`, five body families, each with a counter-check):
 - hip seam: at most 6 of 384 rays reach the trousers through the coat (standing) or skin through coat and trousers
   (posed).
 
-Known flaws (draft art, not verified in Studio or with real animations):
+Over-limit cases waived by the `knownFlaws` table in `assets/characters/human-people.manifest.json` (the only list;
+measured values are repeated in the people spec under `fitQa.folk.knownFlaws`). Only measured thigh-half and hip-seam
+counts can be waived, each up to its ceiling; a case above it, an unlisted case over the normal limit of 6, or a listed
+case back within the limit fails the generator, and "check vacuous" errors cannot be waived. These civilian garments
+are deferred by the owner and were not retuned:
+
+| Body types | Garment, pose | Measured (normal limit 6) |
+|---|---|---|
+| thin, tall | Horse_Panel, bent | shin 8, other leg 10 vertices |
+| thin, tall | Village_Panel, stride | 7-9 vertices |
+| female-thin, female-tall | Horse_Panel, bent | 16-29 vertices |
+| female-thin, female-tall | Stone_Panel, bent | 30-39 vertices |
+| female-thin, female-tall | Village_Panel, stride | 8-9 vertices |
+| female-short | Ranger hip seam, standing | 26 of 384 rays |
+
+These counts are measurements; the local renders under `assets/previews/characters-human-people-v1/female-types/` do not
+show the penetrations clearly.
+
+Other known flaws (draft art, not verified in Studio or with real animations):
 
 - the rigid ranger cloak does not give way to a swung arm and shows little from the front;
 - sitting and running are not checked; thigh halves tip and show their inner side in the bent pose, and the band
