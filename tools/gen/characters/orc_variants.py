@@ -410,6 +410,10 @@ def raw_geo(part, style):
     return g.mirrored_x() if side == "R" else g
 
 
+# (generic part, style) pairs whose raw geometry is already in fitted part-local studs (e.g. hero hands); empty by default
+PREFITTED = set()
+
+
 def build_fits():
     """One fit transform per R15 part from the BASE orc part (orc_body builders, mirrored for the right side)."""
     fits = {}
@@ -1698,7 +1702,9 @@ class Library:
     def body(self, part, style):
         mid = f"body.{part}.{style}"
         if mid not in self.modules:
-            geo = self.fits[part].apply(raw_geo(part, style))
+            geo = raw_geo(part, style)
+            if (vc.split_part(part)[0], style) not in PREFITTED:
+                geo = self.fits[part].apply(geo)
             self.modules[mid] = vc.Module(mid, "body", part, f"{part}.body", style, geo, base_style=style)
         return self.modules[mid]
 

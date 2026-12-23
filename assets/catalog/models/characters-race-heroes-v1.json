@@ -1,0 +1,10 @@
+{
+  "id": "characters-race-heroes-v1",
+  "summary": "Selectable hero presets on the R15 rig. Slice 1: the orc war-leader (hero_orc_v1, two-handed axe class, weaponId AxeOrcWar); the weapon is not part of the model. First draft.",
+  "category": "character-kit",
+  "realms": ["orc"],
+  "tags": ["orc", "hero", "r15", "modular", "selectable"],
+  "usage": {"characters": ["selectable orc hero preset (planned)"]},
+  "notes": "Collision: none defined (visual parts only). Front -Y in Blender, pivot per module in the spec. Hands are hands.py grip-pose hands at scale 1 (right = hand_geo output, left = its mirror), no weapon baked in, arms in neutral rig pose. Strict generator QA, orc_variants_baseline.txt not used; No accepted findings; 4 joint-ball warnings remain in qa.jointBallWarnings (wrists and shoulders partly uncovered). Draft art: armour still reads as rings and boxes. Front and three-quarter renders reviewed 2026-12-23; side, rear and face not reviewed after the last rebuild. Not wired into the game; not exported, uploaded or tried in Studio.",
+  "ids": []
+}

@@ -1,0 +1,3780 @@
+{
+  "id": "characters-race-heroes-v1",
+  "category": "character-variants",
+  "race": "Orc",
+  "description": "Selectable hero presets on the 15-part R15 rig (slice 1: orc war-leader). Each preset is a recipe of the orc variant module kit plus role, weaponClass and weaponId; the weapon is not part of the model. DRAFT generator output, not production art; unverified in Studio.",
+  "source": "assets/source/eldoria-race-heroes-v1.blend",
+  "generator": "tools/gen/characters/heroes.py (+ orc_variants.py, variant_common.py, hands.py)",
+  "provenance": "procedural (no external mesh or texture); body from orc_body.py via orc_variants.py, hands from hands.py",
+  "referenceRig": "assets/specs/r15-reference-rig.json (measured in Studio 2026-12-20)",
+  "units": {
+    "blender": "metre",
+    "studM": 0.28,
+    "specs": "studs, Roblox axes (X wide, Y up, Z depth, front -Z)"
+  },
+  "forwardAxisBlender": "-Y",
+  "fitTransform": {
+    "note": "ONE fixed per-part transform (v' = (v - centre) * scale) derived from the BASE orc part and applied unchanged to every variant of that part and to the shells sculpted on it; variants are NOT re-fitted, so their bounding boxes differ from the part Size (see bboxSizeStuds / bboxCentreOffsetStuds per module).",
+    "parts": {
+      "Head": {
+        "scale": [
+          1.0399,
+          1.0,
+          1.0228
+        ],
+        "shift": [
+          0.0,
+          0.0,
+          0.0176
+        ]
+      },
+      "UpperTorso": {
+        "scale": [
+          1.0038,
+          0.9725,
+          1.0141
+        ],
+        "shift": [
+          0.0,
+          -0.024,
+          0.005
+        ]
+      },
+      "LowerTorso": {
+        "scale": [
+          1.0056,
+          1.0,
+          1.0245
+        ],
+        "shift": [
+          0.0,
+          0.0,
+          -0.01
+        ]
+      },
+      "LeftUpperArm": {
+        "scale": [
+          1.001,
+          1.0,
+          1.002
+        ],
+        "shift": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "LeftLowerArm": {
+        "scale": [
+          1.001,
+          1.0,
+          1.002
+        ],
+        "shift": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "LeftHand": {
+        "scale": [
+          1.049,
+          0.9937,
+          1.0448
+        ],
+        "shift": [
+          0.001,
+          0.001,
+          0.012
+        ]
+      },
+      "RightUpperArm": {
+        "scale": [
+          1.001,
+          1.0,
+          1.002
+        ],
+        "shift": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "RightLowerArm": {
+        "scale": [
+          1.001,
+          1.0,
+          1.002
+        ],
+        "shift": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "RightHand": {
+        "scale": [
+          1.049,
+          0.9937,
+          1.0448
+        ],
+        "shift": [
+          -0.001,
+          0.001,
+          0.012
+        ]
+      },
+      "LeftUpperLeg": {
+        "scale": [
+          1.003,
+          1.0,
+          1.0188
+        ],
+        "shift": [
+          0.0,
+          0.0,
+          -0.0075
+        ]
+      },
+      "LeftLowerLeg": {
+        "scale": [
+          1.0344,
+          1.0,
+          1.0231
+        ],
+        "shift": [
+          0.0,
+          0.0,
+          0.0045
+        ]
+      },
+      "LeftFoot": {
+        "scale": [
+          1.009,
+          1.0,
+          0.995
+        ],
+        "shift": [
+          0.0,
+          0.0,
+          0.023
+        ]
+      },
+      "RightUpperLeg": {
+        "scale": [
+          1.003,
+          1.0,
+          1.0188
+        ],
+        "shift": [
+          0.0,
+          0.0,
+          -0.0075
+        ]
+      },
+      "RightLowerLeg": {
+        "scale": [
+          1.0344,
+          1.0,
+          1.0231
+        ],
+        "shift": [
+          0.0,
+          0.0,
+          0.0045
+        ]
+      },
+      "RightFoot": {
+        "scale": [
+          1.009,
+          1.0,
+          0.995
+        ],
+        "shift": [
+          0.0,
+          0.0,
+          0.023
+        ]
+      }
+    }
+  },
+  "meshOrigin": "body modules: part centre; shells/accessories: the measured rig attachment named per module (position only, attachment rotations are not applied)",
+  "colouring": "by material only; skin tones and recolours are object-linked material overrides on shared mesh data (a per-tone mesh copy or an atlas is needed before Roblox shows them)",
+  "budgets": {
+    "maxBodyPartTriangles": 2000,
+    "maxShellTriangles": 1500,
+    "maxAccessoryTriangles": 4000,
+    "maxCharacterTriangles": 30000,
+    "maxMaterialsPerMesh": 6,
+    "note": "project targets, not verified Roblox limits"
+  },
+  "bodyTypes": {
+    "hero_orc": {
+      "scalesByPart": {
+        "Head": [
+          1.04,
+          1.02,
+          1.04
+        ],
+        "UpperTorso": [
+          1.14,
+          1.06,
+          1.1
+        ],
+        "LowerTorso": [
+          1.1,
+          1.0,
+          1.08
+        ],
+        "LeftUpperArm": [
+          1.18,
+          1.04,
+          1.18
+        ],
+        "LeftLowerArm": [
+          1.06,
+          1.04,
+          1.06
+        ],
+        "LeftHand": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "RightUpperArm": [
+          1.18,
+          1.04,
+          1.18
+        ],
+        "RightLowerArm": [
+          1.06,
+          1.04,
+          1.06
+        ],
+        "RightHand": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "LeftUpperLeg": [
+          1.12,
+          1.04,
+          1.12
+        ],
+        "LeftLowerLeg": [
+          1.08,
+          1.04,
+          1.08
+        ],
+        "LeftFoot": [
+          1.08,
+          1.0,
+          1.1
+        ],
+        "RightUpperLeg": [
+          1.12,
+          1.04,
+          1.12
+        ],
+        "RightLowerLeg": [
+          1.08,
+          1.04,
+          1.08
+        ],
+        "RightFoot": [
+          1.08,
+          1.0,
+          1.1
+        ]
+      },
+      "scaledSizesStuds": {
+        "Head": [
+          1.2054,
+          1.2056,
+          1.2074
+        ],
+        "UpperTorso": [
+          2.215,
+          1.7999,
+          1.1044
+        ],
+        "LowerTorso": [
+          2.1901,
+          0.401,
+          1.0843
+        ],
+        "LeftUpperArm": [
+          1.1812,
+          1.2917,
+          1.1824
+        ],
+        "LeftLowerArm": [
+          1.0611,
+          1.1627,
+          1.0621
+        ],
+        "LeftHand": [
+          0.984,
+          0.316,
+          1.028
+        ],
+        "RightUpperArm": [
+          1.1812,
+          1.2917,
+          1.1824
+        ],
+        "RightLowerArm": [
+          1.0611,
+          1.1627,
+          1.0621
+        ],
+        "RightHand": [
+          0.984,
+          0.316,
+          1.028
+        ],
+        "LeftUpperLeg": [
+          1.1122,
+          1.4175,
+          1.0898
+        ],
+        "LeftLowerLeg": [
+          1.0724,
+          1.353,
+          1.0508
+        ],
+        "LeftFoot": [
+          1.0897,
+          0.312,
+          1.1011
+        ],
+        "RightUpperLeg": [
+          1.1122,
+          1.4175,
+          1.0898
+        ],
+        "RightLowerLeg": [
+          1.0724,
+          1.353,
+          1.0508
+        ],
+        "RightFoot": [
+          1.0897,
+          0.312,
+          1.1011
+        ]
+      },
+      "scaledAttachmentsStuds": {
+        "Head": {
+          "HatAttachment": [
+            0.0,
+            0.6018,
+            0.0
+          ],
+          "HairAttachment": [
+            0.0,
+            0.6018,
+            0.0
+          ],
+          "FaceFrontAttachment": [
+            0.0,
+            0.0,
+            -0.6042
+          ],
+          "FaceCenterAttachment": [
+            0.0,
+            -0.0938,
+            0.0
+          ],
+          "NeckRigAttachment": [
+            0.0,
+            -0.5875,
+            0.0
+          ]
+        },
+        "UpperTorso": {
+          "NeckRigAttachment": [
+            0.0,
+            0.8999,
+            0.0
+          ],
+          "NeckAttachment": [
+            0.0,
+            0.8999,
+            0.0
+          ],
+          "LeftShoulderRigAttachment": [
+            -1.1081,
+            0.6339,
+            0.0
+          ],
+          "RightShoulderRigAttachment": [
+            1.1081,
+            0.6339,
+            0.0
+          ],
+          "LeftCollarAttachment": [
+            -1.1081,
+            0.8999,
+            0.0
+          ],
+          "RightCollarAttachment": [
+            1.1081,
+            0.8999,
+            0.0
+          ],
+          "BodyFrontAttachment": [
+            0.0,
+            -0.2247,
+            -0.5522
+          ],
+          "BodyBackAttachment": [
+            0.0,
+            -0.2247,
+            0.5522
+          ],
+          "WaistRigAttachment": [
+            0.0,
+            -0.8999,
+            0.0
+          ]
+        },
+        "LowerTorso": {
+          "WaistRigAttachment": [
+            0.0,
+            0.2,
+            0.0
+          ],
+          "RootRigAttachment": [
+            0.0,
+            -0.2,
+            0.0
+          ],
+          "WaistCenterAttachment": [
+            0.0,
+            -0.2,
+            0.0
+          ],
+          "WaistFrontAttachment": [
+            0.0,
+            -0.2,
+            -0.5422
+          ],
+          "WaistBackAttachment": [
+            0.0,
+            -0.2,
+            0.5422
+          ],
+          "LeftHipRigAttachment": [
+            -0.5478,
+            -0.2,
+            0.0
+          ],
+          "RightHipRigAttachment": [
+            0.5478,
+            -0.2,
+            0.0
+          ]
+        },
+        "LeftUpperArm": {
+          "LeftShoulderRigAttachment": [
+            0.5912,
+            0.4358,
+            0.0
+          ],
+          "LeftShoulderAttachment": [
+            0.0,
+            0.6458,
+            0.0
+          ],
+          "LeftElbowRigAttachment": [
+            0.0,
+            -0.3692,
+            0.0
+          ]
+        },
+        "LeftLowerArm": {
+          "LeftElbowRigAttachment": [
+            0.0,
+            0.286,
+            0.0
+          ],
+          "LeftWristRigAttachment": [
+            0.0,
+            -0.5533,
+            0.0
+          ]
+        },
+        "LeftHand": {
+          "LeftWristRigAttachment": [
+            0.0,
+            0.132,
+            0.0
+          ],
+          "LeftGripAttachment": [
+            0.0,
+            -0.158,
+            0.0
+          ]
+        },
+        "RightUpperArm": {
+          "RightShoulderRigAttachment": [
+            -0.5912,
+            0.4358,
+            0.0
+          ],
+          "RightShoulderAttachment": [
+            0.0,
+            0.6458,
+            0.0
+          ],
+          "RightElbowRigAttachment": [
+            0.0,
+            -0.3692,
+            0.0
+          ]
+        },
+        "RightLowerArm": {
+          "RightElbowRigAttachment": [
+            0.0,
+            0.286,
+            0.0
+          ],
+          "RightWristRigAttachment": [
+            0.0,
+            -0.5533,
+            0.0
+          ]
+        },
+        "RightHand": {
+          "RightWristRigAttachment": [
+            0.0,
+            0.132,
+            0.0
+          ],
+          "RightGripAttachment": [
+            0.0,
+            -0.158,
+            0.0
+          ]
+        },
+        "LeftUpperLeg": {
+          "LeftHipRigAttachment": [
+            0.0,
+            0.4898,
+            0.0
+          ],
+          "LeftKneeRigAttachment": [
+            0.0,
+            -0.467,
+            0.0
+          ]
+        },
+        "LeftLowerLeg": {
+          "LeftKneeRigAttachment": [
+            0.0,
+            0.4295,
+            0.0
+          ],
+          "LeftAnkleRigAttachment": [
+            0.0,
+            -0.6198,
+            0.0
+          ]
+        },
+        "LeftFoot": {
+          "LeftAnkleRigAttachment": [
+            0.0,
+            0.106,
+            0.0
+          ],
+          "LeftFootAttachment": [
+            0.0194,
+            -0.16,
+            -0.055
+          ]
+        },
+        "RightUpperLeg": {
+          "RightHipRigAttachment": [
+            0.0,
+            0.4898,
+            0.0
+          ],
+          "RightKneeRigAttachment": [
+            0.0,
+            -0.467,
+            0.0
+          ]
+        },
+        "RightLowerLeg": {
+          "RightKneeRigAttachment": [
+            0.0,
+            0.4295,
+            0.0
+          ],
+          "RightAnkleRigAttachment": [
+            0.0,
+            -0.6198,
+            0.0
+          ]
+        },
+        "RightFoot": {
+          "RightAnkleRigAttachment": [
+            0.0,
+            0.106,
+            0.0
+          ],
+          "RightFootAttachment": [
+            -0.0194,
+            -0.16,
+            -0.055
+          ]
+        }
+      },
+      "partOriginsStuds": {
+        "Head": [
+          0.0,
+          2.5874,
+          0.0
+        ],
+        "UpperTorso": [
+          0.0,
+          1.0999,
+          0.0
+        ],
+        "LowerTorso": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "LeftUpperArm": [
+          -1.6993,
+          1.2981,
+          0.0
+        ],
+        "LeftLowerArm": [
+          -1.6993,
+          0.6429,
+          0.0
+        ],
+        "LeftHand": [
+          -1.6993,
+          -0.0424,
+          0.0
+        ],
+        "RightUpperArm": [
+          1.6993,
+          1.2981,
+          0.0
+        ],
+        "RightLowerArm": [
+          1.6993,
+          0.6429,
+          0.0
+        ],
+        "RightHand": [
+          1.6993,
+          -0.0424,
+          0.0
+        ],
+        "LeftUpperLeg": [
+          -0.5478,
+          -0.6898,
+          0.0
+        ],
+        "LeftLowerLeg": [
+          -0.5478,
+          -1.5863,
+          0.0
+        ],
+        "LeftFoot": [
+          -0.5478,
+          -2.3122,
+          0.0
+        ],
+        "RightUpperLeg": [
+          0.5478,
+          -0.6898,
+          0.0
+        ],
+        "RightLowerLeg": [
+          0.5478,
+          -1.5863,
+          0.0
+        ],
+        "RightFoot": [
+          0.5478,
+          -2.3122,
+          0.0
+        ]
+      },
+      "approxStandingHeightStuds": 5.658
+    }
+  },
+  "bodyTypeNote": "Per-part scale tables for ENEMY RIGS only; they differ from the player's Humanoid BODY_SCALES. Child origin = parent origin + S_parent*parentAttachment - S_child*childAttachment. Studio fit (MeshPart sizes, hitbox, animation) is UNVERIFIED.",
+  "skinTones": {
+    "olive": {
+      "skin": [
+        104,
+        130,
+        70
+      ],
+      "skinDark": [
+        66,
+        88,
+        46
+      ]
+    }
+  },
+  "slotsPerCharacter": 15,
+  "styles": {
+    "boots": {
+      "category": "clothes",
+      "kind": "shell",
+      "description": "leather boots with fur cuff",
+      "excludesSlots": [],
+      "parts": {
+        "LowerLeg": {
+          "slot": "LowerLeg.footwear",
+          "attachment": "{S}KneeRigAttachment"
+        },
+        "Foot": {
+          "slot": "Foot.footwear",
+          "attachment": "{S}FootAttachment"
+        }
+      }
+    },
+    "hero_belt": {
+      "category": "trophy",
+      "kind": "shell",
+      "description": "wide belt, large buckle, skull trophies",
+      "excludesSlots": [],
+      "parts": {
+        "LowerTorso": {
+          "slot": "LowerTorso.belt",
+          "attachment": "WaistCenterAttachment"
+        }
+      }
+    },
+    "hero_bracers": {
+      "category": "armour",
+      "kind": "shell",
+      "description": "tapered iron bracers",
+      "excludesSlots": [],
+      "parts": {
+        "LowerArm": {
+          "slot": "LowerArm.armour",
+          "attachment": "{S}ElbowRigAttachment"
+        }
+      }
+    },
+    "hero_greaves": {
+      "category": "armour",
+      "kind": "shell",
+      "description": "iron shin plates over the boots",
+      "excludesSlots": [],
+      "parts": {
+        "LowerLeg": {
+          "slot": "LowerLeg.armour",
+          "attachment": "{S}KneeRigAttachment"
+        }
+      }
+    },
+    "hero_harness": {
+      "category": "armour",
+      "kind": "shell",
+      "description": "diagonal leather straps with a ring",
+      "excludesSlots": [],
+      "parts": {
+        "UpperTorso": {
+          "slot": "UpperTorso.sash",
+          "attachment": "BodyFrontAttachment"
+        }
+      }
+    },
+    "hero_helm": {
+      "category": "armour",
+      "kind": "shell",
+      "description": "war-leader crested iron helm",
+      "excludesSlots": [
+        "Head.hair"
+      ],
+      "parts": {
+        "Head": {
+          "slot": "Head.headgear",
+          "attachment": "HatAttachment"
+        }
+      }
+    },
+    "hero_kilt": {
+      "category": "clothes",
+      "kind": "shell",
+      "description": "war kilt with a straight trimmed hem",
+      "excludesSlots": [],
+      "parts": {
+        "LowerTorso": {
+          "slot": "LowerTorso.legwear",
+          "attachment": "WaistCenterAttachment"
+        }
+      }
+    },
+    "hero_legs": {
+      "category": "clothes",
+      "kind": "shell",
+      "description": "loose trousers with clearance",
+      "excludesSlots": [],
+      "parts": {
+        "UpperLeg": {
+          "slot": "UpperLeg.legwear",
+          "attachment": "{S}HipRigAttachment"
+        },
+        "LowerLeg": {
+          "slot": "LowerLeg.legwear",
+          "attachment": "{S}KneeRigAttachment"
+        }
+      }
+    },
+    "hero_mantle": {
+      "category": "clothes",
+      "kind": "shell",
+      "description": "fur mantle over the shoulders (extra clearance)",
+      "excludesSlots": [],
+      "parts": {
+        "UpperTorso": {
+          "slot": "UpperTorso.cape",
+          "attachment": "NeckAttachment"
+        }
+      }
+    },
+    "hero_pauldron": {
+      "category": "armour",
+      "kind": "shell",
+      "description": "one oversized riveted iron pauldron with a bone horn",
+      "excludesSlots": [],
+      "parts": {
+        "UpperArm": {
+          "slot": "UpperArm.armour",
+          "attachment": "{S}ShoulderAttachment"
+        }
+      }
+    },
+    "hero_plate": {
+      "category": "armour",
+      "kind": "shell",
+      "description": "cuirass with lower lame, shaped edges and rivets",
+      "excludesSlots": [],
+      "parts": {
+        "UpperTorso": {
+          "slot": "UpperTorso.armour",
+          "attachment": "BodyFrontAttachment"
+        }
+      }
+    },
+    "hero_tassets": {
+      "category": "armour",
+      "kind": "shell",
+      "description": "hanging iron tassets over the kilt",
+      "excludesSlots": [],
+      "parts": {
+        "LowerTorso": {
+          "slot": "LowerTorso.armour",
+          "attachment": "WaistCenterAttachment"
+        }
+      }
+    },
+    "necklace_bone": {
+      "category": "trophy",
+      "kind": "accessory",
+      "description": "tooth necklace",
+      "excludesSlots": [],
+      "parts": {
+        "UpperTorso": {
+          "slot": "UpperTorso.neck",
+          "attachment": "NeckAttachment"
+        }
+      }
+    },
+    "tusks_short": {
+      "category": "tusks",
+      "kind": "accessory",
+      "description": "short tusks",
+      "excludesSlots": [],
+      "parts": {
+        "Head": {
+          "slot": "Head.tusks",
+          "attachment": "FaceFrontAttachment"
+        }
+      }
+    }
+  },
+  "modules": [
+    {
+      "id": "body.Head.brute",
+      "kind": "body",
+      "r15Part": "Head",
+      "slot": "Head.body",
+      "style": "brute",
+      "bodyStyle": "brute",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 1752,
+      "materials": [
+        "Orc_Body_Skin",
+        "Orc_Body_SkinDark",
+        "Orc_Body_Mouth",
+        "Orc_Body_Bone",
+        "Orc_Body_Eye"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        1.1914,
+        1.182,
+        1.1763
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0,
+        -0.0077
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0,
+        -0.0077
+      ],
+      "partSizeStuds": [
+        1.159,
+        1.182,
+        1.161
+      ],
+      "meshOriginNote": "part centre"
+    },
+    {
+      "id": "body.LeftFoot.base",
+      "kind": "body",
+      "r15Part": "LeftFoot",
+      "slot": "LeftFoot.body",
+      "style": "base",
+      "bodyStyle": "base",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 612,
+      "materials": [
+        "Orc_Body_Skin",
+        "Orc_Body_Nail"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        1.009,
+        0.312,
+        1.001
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "partSizeStuds": [
+        1.009,
+        0.312,
+        1.001
+      ],
+      "meshOriginNote": "part centre"
+    },
+    {
+      "id": "body.LeftHand.hero_grip",
+      "kind": "body",
+      "r15Part": "LeftHand",
+      "slot": "LeftHand.body",
+      "style": "hero_grip",
+      "bodyStyle": "hero_grip",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 1890,
+      "materials": [
+        "Orc_Body_Skin",
+        "Orc_Body_Nail"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.6085,
+        0.6764,
+        0.8311
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0158,
+        -0.1463,
+        -0.0942
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0158,
+        -0.1463,
+        -0.0942
+      ],
+      "partSizeStuds": [
+        0.984,
+        0.316,
+        1.028
+      ],
+      "meshOriginNote": "part centre"
+    },
+    {
+      "id": "body.LeftLowerArm.base",
+      "kind": "body",
+      "r15Part": "LeftLowerArm",
+      "slot": "LeftLowerArm.body",
+      "style": "base",
+      "bodyStyle": "base",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 648,
+      "materials": [
+        "Orc_Body_Skin"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        1.001,
+        1.118,
+        1.002
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "partSizeStuds": [
+        1.001,
+        1.118,
+        1.002
+      ],
+      "meshOriginNote": "part centre"
+    },
+    {
+      "id": "body.LeftLowerLeg.base",
+      "kind": "body",
+      "r15Part": "LeftLowerLeg",
+      "slot": "LeftLowerLeg.body",
+      "style": "base",
+      "bodyStyle": "base",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 624,
+      "materials": [
+        "Orc_Body_Skin"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.993,
+        1.301,
+        0.973
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.301,
+        0.973
+      ],
+      "meshOriginNote": "part centre"
+    },
+    {
+      "id": "body.LeftUpperArm.base",
+      "kind": "body",
+      "r15Part": "LeftUpperArm",
+      "slot": "LeftUpperArm.body",
+      "style": "base",
+      "bodyStyle": "base",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 744,
+      "materials": [
+        "Orc_Body_Skin"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        1.001,
+        1.242,
+        1.002
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "partSizeStuds": [
+        1.001,
+        1.242,
+        1.002
+      ],
+      "meshOriginNote": "part centre"
+    },
+    {
+      "id": "body.LeftUpperLeg.base",
+      "kind": "body",
+      "r15Part": "LeftUpperLeg",
+      "slot": "LeftUpperLeg.body",
+      "style": "base",
+      "bodyStyle": "base",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 676,
+      "materials": [
+        "Orc_Body_Skin"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.993,
+        1.363,
+        0.973
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.363,
+        0.973
+      ],
+      "meshOriginNote": "part centre"
+    },
+    {
+      "id": "body.LowerTorso.base",
+      "kind": "body",
+      "r15Part": "LowerTorso",
+      "slot": "LowerTorso.body",
+      "style": "base",
+      "bodyStyle": "base",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 560,
+      "materials": [
+        "Orc_Body_Skin"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        1.991,
+        0.401,
+        1.004
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "partSizeStuds": [
+        1.991,
+        0.401,
+        1.004
+      ],
+      "meshOriginNote": "part centre"
+    },
+    {
+      "id": "body.RightFoot.base",
+      "kind": "body",
+      "r15Part": "RightFoot",
+      "slot": "RightFoot.body",
+      "style": "base",
+      "bodyStyle": "base",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 612,
+      "materials": [
+        "Orc_Body_Skin",
+        "Orc_Body_Nail"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        1.009,
+        0.312,
+        1.001
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "partSizeStuds": [
+        1.009,
+        0.312,
+        1.001
+      ],
+      "meshOriginNote": "part centre"
+    },
+    {
+      "id": "body.RightHand.hero_grip",
+      "kind": "body",
+      "r15Part": "RightHand",
+      "slot": "RightHand.body",
+      "style": "hero_grip",
+      "bodyStyle": "hero_grip",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 1890,
+      "materials": [
+        "Orc_Body_Skin",
+        "Orc_Body_Nail"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.6085,
+        0.6764,
+        0.8311
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0158,
+        -0.1463,
+        -0.0942
+      ],
+      "bboxCentreInPartStuds": [
+        0.0158,
+        -0.1463,
+        -0.0942
+      ],
+      "partSizeStuds": [
+        0.984,
+        0.316,
+        1.028
+      ],
+      "meshOriginNote": "part centre"
+    },
+    {
+      "id": "body.RightLowerArm.base",
+      "kind": "body",
+      "r15Part": "RightLowerArm",
+      "slot": "RightLowerArm.body",
+      "style": "base",
+      "bodyStyle": "base",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 648,
+      "materials": [
+        "Orc_Body_Skin"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        1.001,
+        1.118,
+        1.002
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "partSizeStuds": [
+        1.001,
+        1.118,
+        1.002
+      ],
+      "meshOriginNote": "part centre"
+    },
+    {
+      "id": "body.RightLowerLeg.base",
+      "kind": "body",
+      "r15Part": "RightLowerLeg",
+      "slot": "RightLowerLeg.body",
+      "style": "base",
+      "bodyStyle": "base",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 624,
+      "materials": [
+        "Orc_Body_Skin"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.993,
+        1.301,
+        0.973
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.301,
+        0.973
+      ],
+      "meshOriginNote": "part centre"
+    },
+    {
+      "id": "body.RightUpperArm.base",
+      "kind": "body",
+      "r15Part": "RightUpperArm",
+      "slot": "RightUpperArm.body",
+      "style": "base",
+      "bodyStyle": "base",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 744,
+      "materials": [
+        "Orc_Body_Skin"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        1.001,
+        1.242,
+        1.002
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "partSizeStuds": [
+        1.001,
+        1.242,
+        1.002
+      ],
+      "meshOriginNote": "part centre"
+    },
+    {
+      "id": "body.RightUpperLeg.base",
+      "kind": "body",
+      "r15Part": "RightUpperLeg",
+      "slot": "RightUpperLeg.body",
+      "style": "base",
+      "bodyStyle": "base",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 676,
+      "materials": [
+        "Orc_Body_Skin"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.993,
+        1.363,
+        0.973
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.363,
+        0.973
+      ],
+      "meshOriginNote": "part centre"
+    },
+    {
+      "id": "body.UpperTorso.brute",
+      "kind": "body",
+      "r15Part": "UpperTorso",
+      "slot": "UpperTorso.body",
+      "style": "brute",
+      "bodyStyle": "brute",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 1296,
+      "materials": [
+        "Orc_Body_Skin"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        2.2368,
+        1.7642,
+        1.1532
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0331,
+        -0.0149
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0331,
+        -0.0149
+      ],
+      "partSizeStuds": [
+        1.943,
+        1.698,
+        1.004
+      ],
+      "meshOriginNote": "part centre"
+    },
+    {
+      "id": "boots.LeftFoot.base@hero_orc~323b08",
+      "kind": "shell",
+      "r15Part": "LeftFoot",
+      "slot": "LeftFoot.footwear",
+      "style": "boots",
+      "bodyStyle": "base",
+      "attachment": "LeftFootAttachment",
+      "attachmentPositionStuds": [
+        0.018,
+        -0.16,
+        -0.05
+      ],
+      "triangles": 616,
+      "materials": [
+        "OrcV_Leather",
+        "OrcV_LeatherDark"
+      ],
+      "layersWorn": [
+        "hero_legs.LeftLowerLeg.base@hero_orc~f2595c"
+      ],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.156,
+            0.12
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.2297,
+        0.316,
+        1.2567
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0181,
+        0.122,
+        0.0269
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0001,
+        -0.038,
+        -0.0231
+      ],
+      "partSizeStuds": [
+        1.009,
+        0.312,
+        1.001
+      ],
+      "meshOriginNote": "measured rig attachment LeftFootAttachment"
+    },
+    {
+      "id": "boots.LeftLowerLeg.base@hero_orc~05d8af",
+      "kind": "shell",
+      "r15Part": "LeftLowerLeg",
+      "slot": "LeftLowerLeg.footwear",
+      "style": "boots",
+      "bodyStyle": "base",
+      "attachment": "LeftKneeRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.413,
+        0.0
+      ],
+      "triangles": 648,
+      "materials": [
+        "OrcV_Leather",
+        "OrcV_Fur_Dark"
+      ],
+      "layersWorn": [
+        "hero_legs.LeftLowerLeg.base@hero_orc~f2595c",
+        "hero_legs.LeftUpperLeg.base@hero_orc~ed217b"
+      ],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.64,
+            -0.02
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.4759,
+        0.66,
+        1.4713
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.723,
+        0.0137
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        -0.31,
+        0.0137
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.301,
+        0.973
+      ],
+      "meshOriginNote": "measured rig attachment LeftKneeRigAttachment"
+    },
+    {
+      "id": "boots.RightFoot.base@hero_orc~eb28a3",
+      "kind": "shell",
+      "r15Part": "RightFoot",
+      "slot": "RightFoot.footwear",
+      "style": "boots",
+      "bodyStyle": "base",
+      "attachment": "RightFootAttachment",
+      "attachmentPositionStuds": [
+        -0.018,
+        -0.16,
+        -0.05
+      ],
+      "triangles": 616,
+      "materials": [
+        "OrcV_Leather",
+        "OrcV_LeatherDark"
+      ],
+      "layersWorn": [
+        "hero_legs.RightLowerLeg.base@hero_orc~376cc7"
+      ],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.156,
+            0.12
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.2297,
+        0.316,
+        1.2567
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0179,
+        0.122,
+        0.0269
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0001,
+        -0.038,
+        -0.0231
+      ],
+      "partSizeStuds": [
+        1.009,
+        0.312,
+        1.001
+      ],
+      "meshOriginNote": "measured rig attachment RightFootAttachment"
+    },
+    {
+      "id": "boots.RightLowerLeg.base@hero_orc~c7ea6f",
+      "kind": "shell",
+      "r15Part": "RightLowerLeg",
+      "slot": "RightLowerLeg.footwear",
+      "style": "boots",
+      "bodyStyle": "base",
+      "attachment": "RightKneeRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.413,
+        0.0
+      ],
+      "triangles": 648,
+      "materials": [
+        "OrcV_Leather",
+        "OrcV_Fur_Dark"
+      ],
+      "layersWorn": [
+        "hero_legs.RightLowerLeg.base@hero_orc~376cc7",
+        "hero_legs.RightUpperLeg.base@hero_orc~810a0c"
+      ],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.64,
+            -0.02
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.4759,
+        0.66,
+        1.4713
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.723,
+        0.0137
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        -0.31,
+        0.0137
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.301,
+        0.973
+      ],
+      "meshOriginNote": "measured rig attachment RightKneeRigAttachment"
+    },
+    {
+      "id": "hero_belt.LowerTorso.base@hero_orc~1a38c4",
+      "kind": "shell",
+      "r15Part": "LowerTorso",
+      "slot": "LowerTorso.belt",
+      "style": "hero_belt",
+      "bodyStyle": "base",
+      "attachment": "WaistCenterAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        -0.2,
+        0.0
+      ],
+      "triangles": 888,
+      "materials": [
+        "OrcV_Leather",
+        "OrcV_Gold",
+        "OrcV_IronDark",
+        "OrcV_Bone",
+        "OrcV_Paint_Black"
+      ],
+      "layersWorn": [
+        "hero_kilt.LowerTorso.base@hero_orc~e08c89",
+        "hero_legs.LeftUpperLeg.base@hero_orc~ed217b",
+        "hero_legs.RightUpperLeg.base@hero_orc~810a0c",
+        "hero_plate.UpperTorso.brute@hero_orc~bc9bdc",
+        "hero_tassets.LowerTorso.base@hero_orc~90f907"
+      ],
+      "fitPass": {
+        "iterations": 1,
+        "initialPokes": 11,
+        "remaining": 0,
+        "maxPush": 0.12476048360039205
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.17,
+            0.16
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        2.3273,
+        0.755,
+        1.7092
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0925,
+        -0.0222
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        -0.1075,
+        -0.0222
+      ],
+      "partSizeStuds": [
+        1.991,
+        0.401,
+        1.004
+      ],
+      "meshOriginNote": "measured rig attachment WaistCenterAttachment"
+    },
+    {
+      "id": "hero_bracers.LeftLowerArm.base@hero_orc~37bdaa",
+      "kind": "shell",
+      "r15Part": "LeftLowerArm",
+      "slot": "LeftLowerArm.armour",
+      "style": "hero_bracers",
+      "bodyStyle": "base",
+      "attachment": "LeftElbowRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.275,
+        0.0
+      ],
+      "triangles": 512,
+      "materials": [
+        "OrcV_Iron",
+        "OrcV_IronDark"
+      ],
+      "layersWorn": [],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.46,
+            0.14
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.1854,
+        0.63,
+        1.1754
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.45,
+        0.0
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        -0.175,
+        0.0
+      ],
+      "partSizeStuds": [
+        1.001,
+        1.118,
+        1.002
+      ],
+      "meshOriginNote": "measured rig attachment LeftElbowRigAttachment"
+    },
+    {
+      "id": "hero_bracers.RightLowerArm.base@hero_orc~cddcc2",
+      "kind": "shell",
+      "r15Part": "RightLowerArm",
+      "slot": "RightLowerArm.armour",
+      "style": "hero_bracers",
+      "bodyStyle": "base",
+      "attachment": "RightElbowRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.275,
+        0.0
+      ],
+      "triangles": 512,
+      "materials": [
+        "OrcV_Iron",
+        "OrcV_IronDark"
+      ],
+      "layersWorn": [],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.46,
+            0.14
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.1854,
+        0.63,
+        1.1754
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.45,
+        0.0
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        -0.175,
+        0.0
+      ],
+      "partSizeStuds": [
+        1.001,
+        1.118,
+        1.002
+      ],
+      "meshOriginNote": "measured rig attachment RightElbowRigAttachment"
+    },
+    {
+      "id": "hero_greaves.LeftLowerLeg.base@hero_orc~bef6e0",
+      "kind": "shell",
+      "r15Part": "LeftLowerLeg",
+      "slot": "LeftLowerLeg.armour",
+      "style": "hero_greaves",
+      "bodyStyle": "base",
+      "attachment": "LeftKneeRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.413,
+        0.0
+      ],
+      "triangles": 136,
+      "materials": [
+        "OrcV_Iron"
+      ],
+      "layersWorn": [
+        "boots.LeftFoot.base@hero_orc~323b08",
+        "boots.LeftLowerLeg.base@hero_orc~05d8af",
+        "hero_legs.LeftLowerLeg.base@hero_orc~f2595c",
+        "hero_legs.LeftUpperLeg.base@hero_orc~ed217b"
+      ],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            0.24,
+            0.58
+          ],
+          "arcDeg": [
+            -60,
+            60
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.1848,
+        0.34,
+        0.4007
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0,
+        -0.003,
+        -0.4767
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0,
+        0.41,
+        -0.4767
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.301,
+        0.973
+      ],
+      "meshOriginNote": "measured rig attachment LeftKneeRigAttachment"
+    },
+    {
+      "id": "hero_greaves.RightLowerLeg.base@hero_orc~b1d3af",
+      "kind": "shell",
+      "r15Part": "RightLowerLeg",
+      "slot": "RightLowerLeg.armour",
+      "style": "hero_greaves",
+      "bodyStyle": "base",
+      "attachment": "RightKneeRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.413,
+        0.0
+      ],
+      "triangles": 136,
+      "materials": [
+        "OrcV_Iron"
+      ],
+      "layersWorn": [
+        "boots.RightFoot.base@hero_orc~eb28a3",
+        "boots.RightLowerLeg.base@hero_orc~c7ea6f",
+        "hero_legs.RightLowerLeg.base@hero_orc~376cc7",
+        "hero_legs.RightUpperLeg.base@hero_orc~810a0c"
+      ],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            0.24,
+            0.58
+          ],
+          "arcDeg": [
+            -60,
+            60
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.1848,
+        0.34,
+        0.4007
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0,
+        -0.003,
+        -0.4767
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0,
+        0.41,
+        -0.4767
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.301,
+        0.973
+      ],
+      "meshOriginNote": "measured rig attachment RightKneeRigAttachment"
+    },
+    {
+      "id": "hero_harness.UpperTorso.brute@hero_orc~5f3d22",
+      "kind": "shell",
+      "r15Part": "UpperTorso",
+      "slot": "UpperTorso.sash",
+      "style": "hero_harness",
+      "bodyStyle": "brute",
+      "attachment": "BodyFrontAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        -0.212,
+        -0.502
+      ],
+      "triangles": 340,
+      "materials": [
+        "OrcV_LeatherDark",
+        "OrcV_IronDark"
+      ],
+      "layersWorn": [
+        "hero_kilt.LowerTorso.base@hero_orc~e08c89",
+        "hero_pauldron.LeftUpperArm.base@hero_orc~5e0fce",
+        "hero_plate.UpperTorso.brute@hero_orc~bc9bdc",
+        "hero_tassets.LowerTorso.base@hero_orc~90f907"
+      ],
+      "fitPass": {
+        "iterations": 4,
+        "initialPokes": 9,
+        "remaining": 0,
+        "maxPush": 0.12670177373049124
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [],
+      "bboxSizeStuds": [
+        2.1422,
+        0.9704,
+        0.4331
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0166,
+        0.0077,
+        -0.1235
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0166,
+        -0.2043,
+        -0.6255
+      ],
+      "partSizeStuds": [
+        1.943,
+        1.698,
+        1.004
+      ],
+      "meshOriginNote": "measured rig attachment BodyFrontAttachment"
+    },
+    {
+      "id": "hero_helm.Head.brute@hero_orc~970a5d",
+      "kind": "shell",
+      "r15Part": "Head",
+      "slot": "Head.headgear",
+      "style": "hero_helm",
+      "bodyStyle": "brute",
+      "attachment": "HatAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.59,
+        0.0
+      ],
+      "triangles": 1308,
+      "materials": [
+        "OrcV_Iron",
+        "OrcV_IronDark",
+        "OrcV_Bone"
+      ],
+      "layersWorn": [
+        "hero_plate.UpperTorso.brute@hero_orc~bc9bdc"
+      ],
+      "fitPass": {
+        "iterations": 3,
+        "initialPokes": 3,
+        "remaining": 0,
+        "maxPush": 0.1263480241808559
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            0.2,
+            0.555
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        },
+        {
+          "yRange": [
+            0.18,
+            0.32
+          ],
+          "arcDeg": [
+            -66,
+            -6
+          ],
+          "hasOpenings": false,
+          "checked": true
+        },
+        {
+          "yRange": [
+            0.18,
+            0.32
+          ],
+          "arcDeg": [
+            6,
+            66
+          ],
+          "hasOpenings": false,
+          "checked": true
+        },
+        {
+          "yRange": [
+            -0.3,
+            0.27
+          ],
+          "arcDeg": [
+            62,
+            298
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.4128,
+        1.46,
+        1.3877
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.16,
+        -0.023
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.43,
+        -0.023
+      ],
+      "partSizeStuds": [
+        1.159,
+        1.182,
+        1.161
+      ],
+      "meshOriginNote": "measured rig attachment HatAttachment"
+    },
+    {
+      "id": "hero_kilt.LowerTorso.base@hero_orc~e08c89",
+      "kind": "shell",
+      "r15Part": "LowerTorso",
+      "slot": "LowerTorso.legwear",
+      "style": "hero_kilt",
+      "bodyStyle": "base",
+      "attachment": "WaistCenterAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        -0.2,
+        0.0
+      ],
+      "triangles": 1256,
+      "materials": [
+        "OrcV_Cloth_Red",
+        "OrcV_LeatherDark"
+      ],
+      "layersWorn": [],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.72,
+            0.18
+          ],
+          "arcDeg": [
+            -70,
+            70
+          ],
+          "hasOpenings": false,
+          "checked": true
+        },
+        {
+          "yRange": [
+            -0.72,
+            0.18
+          ],
+          "arcDeg": [
+            110,
+            250
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        2.3538,
+        0.94,
+        1.64
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.07,
+        0.0
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        -0.27,
+        0.0
+      ],
+      "partSizeStuds": [
+        1.991,
+        0.401,
+        1.004
+      ],
+      "meshOriginNote": "measured rig attachment WaistCenterAttachment"
+    },
+    {
+      "id": "hero_legs.LeftLowerLeg.base@hero_orc~f2595c",
+      "kind": "shell",
+      "r15Part": "LeftLowerLeg",
+      "slot": "LeftLowerLeg.legwear",
+      "style": "hero_legs",
+      "bodyStyle": "base",
+      "attachment": "LeftKneeRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.413,
+        0.0
+      ],
+      "triangles": 432,
+      "materials": [
+        "OrcV_Cloth_Dark"
+      ],
+      "layersWorn": [],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.6,
+            0.64
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.1817,
+        1.24,
+        1.1928
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0,
+        -0.393,
+        0.0091
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0,
+        0.02,
+        0.0091
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.301,
+        0.973
+      ],
+      "meshOriginNote": "measured rig attachment LeftKneeRigAttachment"
+    },
+    {
+      "id": "hero_legs.LeftUpperLeg.base@hero_orc~ed217b",
+      "kind": "shell",
+      "r15Part": "LeftUpperLeg",
+      "slot": "LeftUpperLeg.legwear",
+      "style": "hero_legs",
+      "bodyStyle": "base",
+      "attachment": "LeftHipRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.471,
+        0.0
+      ],
+      "triangles": 360,
+      "materials": [
+        "OrcV_Cloth_Dark"
+      ],
+      "layersWorn": [],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.66,
+            0.22
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.1683,
+        0.88,
+        1.169
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.691,
+        -0.0009
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        -0.22,
+        -0.0009
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.363,
+        0.973
+      ],
+      "meshOriginNote": "measured rig attachment LeftHipRigAttachment"
+    },
+    {
+      "id": "hero_legs.RightLowerLeg.base@hero_orc~376cc7",
+      "kind": "shell",
+      "r15Part": "RightLowerLeg",
+      "slot": "RightLowerLeg.legwear",
+      "style": "hero_legs",
+      "bodyStyle": "base",
+      "attachment": "RightKneeRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.413,
+        0.0
+      ],
+      "triangles": 432,
+      "materials": [
+        "OrcV_Cloth_Dark"
+      ],
+      "layersWorn": [],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.6,
+            0.64
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.1817,
+        1.24,
+        1.1928
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0,
+        -0.393,
+        0.0091
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0,
+        0.02,
+        0.0091
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.301,
+        0.973
+      ],
+      "meshOriginNote": "measured rig attachment RightKneeRigAttachment"
+    },
+    {
+      "id": "hero_legs.RightUpperLeg.base@hero_orc~810a0c",
+      "kind": "shell",
+      "r15Part": "RightUpperLeg",
+      "slot": "RightUpperLeg.legwear",
+      "style": "hero_legs",
+      "bodyStyle": "base",
+      "attachment": "RightHipRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.471,
+        0.0
+      ],
+      "triangles": 360,
+      "materials": [
+        "OrcV_Cloth_Dark"
+      ],
+      "layersWorn": [],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.66,
+            0.22
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.1683,
+        0.88,
+        1.169
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.691,
+        -0.0009
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        -0.22,
+        -0.0009
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.363,
+        0.973
+      ],
+      "meshOriginNote": "measured rig attachment RightHipRigAttachment"
+    },
+    {
+      "id": "hero_mantle.UpperTorso.brute@hero_orc~c76260",
+      "kind": "shell",
+      "r15Part": "UpperTorso",
+      "slot": "UpperTorso.cape",
+      "style": "hero_mantle",
+      "bodyStyle": "brute",
+      "attachment": "NeckAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.849,
+        0.0
+      ],
+      "triangles": 1352,
+      "materials": [
+        "OrcV_Fur_Dark",
+        "OrcV_Fur_Grey"
+      ],
+      "layersWorn": [
+        "hero_belt.LowerTorso.base@hero_orc~1a38c4",
+        "hero_harness.UpperTorso.brute@hero_orc~5f3d22",
+        "hero_helm.Head.brute@hero_orc~970a5d",
+        "hero_kilt.LowerTorso.base@hero_orc~e08c89",
+        "hero_pauldron.LeftUpperArm.base@hero_orc~5e0fce",
+        "hero_plate.UpperTorso.brute@hero_orc~bc9bdc",
+        "hero_tassets.LowerTorso.base@hero_orc~90f907"
+      ],
+      "fitPass": {
+        "iterations": 3,
+        "initialPokes": 5,
+        "remaining": 0,
+        "maxPush": 0.13128417060574987
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            0.16,
+            0.52
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        2.7292,
+        0.7044,
+        2.2879
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0007,
+        -0.5412,
+        -0.0417
+      ],
+      "bboxCentreInPartStuds": [
+        0.0007,
+        0.3078,
+        -0.0417
+      ],
+      "partSizeStuds": [
+        1.943,
+        1.698,
+        1.004
+      ],
+      "meshOriginNote": "measured rig attachment NeckAttachment"
+    },
+    {
+      "id": "hero_pauldron.LeftUpperArm.base@hero_orc~5e0fce",
+      "kind": "shell",
+      "r15Part": "LeftUpperArm",
+      "slot": "LeftUpperArm.armour",
+      "style": "hero_pauldron",
+      "bodyStyle": "base",
+      "attachment": "LeftShoulderAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.621,
+        0.0
+      ],
+      "triangles": 1360,
+      "materials": [
+        "OrcV_Iron",
+        "OrcV_IronDark",
+        "OrcV_Bone"
+      ],
+      "layersWorn": [],
+      "fitPass": {
+        "iterations": 6,
+        "initialPokes": 5,
+        "remaining": 0,
+        "maxPush": 0.1270637855207925
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            0.22,
+            0.64
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        },
+        {
+          "yRange": [
+            -0.02,
+            0.34
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        },
+        {
+          "yRange": [
+            -0.26,
+            0.1
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.9217,
+        1.3898,
+        1.7949
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0621,
+        -0.2161,
+        -0.0042
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0621,
+        0.4049,
+        -0.0042
+      ],
+      "partSizeStuds": [
+        1.001,
+        1.242,
+        1.002
+      ],
+      "meshOriginNote": "measured rig attachment LeftShoulderAttachment"
+    },
+    {
+      "id": "hero_plate.UpperTorso.brute@hero_orc~bc9bdc",
+      "kind": "shell",
+      "r15Part": "UpperTorso",
+      "slot": "UpperTorso.armour",
+      "style": "hero_plate",
+      "bodyStyle": "brute",
+      "attachment": "BodyFrontAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        -0.212,
+        -0.502
+      ],
+      "triangles": 1360,
+      "materials": [
+        "OrcV_Iron",
+        "OrcV_IronDark"
+      ],
+      "layersWorn": [
+        "hero_kilt.LowerTorso.base@hero_orc~e08c89"
+      ],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.84,
+            0.14
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": true,
+          "checked": true
+        },
+        {
+          "yRange": [
+            -0.18,
+            0.5
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": true,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        2.3792,
+        1.34,
+        1.5363
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.042,
+        0.4602
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        -0.17,
+        -0.0418
+      ],
+      "partSizeStuds": [
+        1.943,
+        1.698,
+        1.004
+      ],
+      "meshOriginNote": "measured rig attachment BodyFrontAttachment"
+    },
+    {
+      "id": "hero_tassets.LowerTorso.base@hero_orc~90f907",
+      "kind": "shell",
+      "r15Part": "LowerTorso",
+      "slot": "LowerTorso.armour",
+      "style": "hero_tassets",
+      "bodyStyle": "base",
+      "attachment": "WaistCenterAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        -0.2,
+        0.0
+      ],
+      "triangles": 300,
+      "materials": [
+        "OrcV_Iron"
+      ],
+      "layersWorn": [
+        "hero_kilt.LowerTorso.base@hero_orc~e08c89",
+        "hero_legs.LeftUpperLeg.base@hero_orc~ed217b",
+        "hero_legs.RightUpperLeg.base@hero_orc~810a0c"
+      ],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.62,
+            -0.22
+          ],
+          "arcDeg": [
+            -66,
+            -26
+          ],
+          "hasOpenings": false,
+          "checked": true
+        },
+        {
+          "yRange": [
+            -0.62,
+            -0.22
+          ],
+          "arcDeg": [
+            -19,
+            19
+          ],
+          "hasOpenings": false,
+          "checked": true
+        },
+        {
+          "yRange": [
+            -0.62,
+            -0.22
+          ],
+          "arcDeg": [
+            26,
+            66
+          ],
+          "hasOpenings": false,
+          "checked": true
+        },
+        {
+          "yRange": [
+            -0.54,
+            -0.22
+          ],
+          "arcDeg": [
+            62,
+            100
+          ],
+          "hasOpenings": false,
+          "checked": true
+        },
+        {
+          "yRange": [
+            -0.54,
+            -0.22
+          ],
+          "arcDeg": [
+            -100,
+            -62
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        2.5009,
+        0.4,
+        1.1758
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.22,
+        -0.3705
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        -0.42,
+        -0.3705
+      ],
+      "partSizeStuds": [
+        1.991,
+        0.401,
+        1.004
+      ],
+      "meshOriginNote": "measured rig attachment WaistCenterAttachment"
+    },
+    {
+      "id": "necklace_bone.UpperTorso.brute@hero_orc~277b76",
+      "kind": "accessory",
+      "r15Part": "UpperTorso",
+      "slot": "UpperTorso.neck",
+      "style": "necklace_bone",
+      "bodyStyle": "brute",
+      "attachment": "NeckAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.849,
+        0.0
+      ],
+      "triangles": 340,
+      "materials": [
+        "OrcV_Cord",
+        "OrcV_Bone"
+      ],
+      "layersWorn": [
+        "hero_belt.LowerTorso.base@hero_orc~1a38c4",
+        "hero_harness.UpperTorso.brute@hero_orc~5f3d22",
+        "hero_helm.Head.brute@hero_orc~970a5d",
+        "hero_kilt.LowerTorso.base@hero_orc~e08c89",
+        "hero_mantle.UpperTorso.brute@hero_orc~c76260",
+        "hero_pauldron.LeftUpperArm.base@hero_orc~5e0fce",
+        "hero_plate.UpperTorso.brute@hero_orc~bc9bdc",
+        "hero_tassets.LowerTorso.base@hero_orc~90f907"
+      ],
+      "fitPass": null,
+      "fittedForBodyType": "hero_orc",
+      "coverage": [],
+      "bboxSizeStuds": [
+        2.3999,
+        0.7393,
+        1.658
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0018,
+        -0.3993,
+        -0.342
+      ],
+      "bboxCentreInPartStuds": [
+        0.0018,
+        0.4497,
+        -0.342
+      ],
+      "partSizeStuds": [
+        1.943,
+        1.698,
+        1.004
+      ],
+      "meshOriginNote": "measured rig attachment NeckAttachment"
+    },
+    {
+      "id": "tusks_short.Head.brute@hero_orc~fb8327",
+      "kind": "accessory",
+      "r15Part": "Head",
+      "slot": "Head.tusks",
+      "style": "tusks_short",
+      "bodyStyle": "brute",
+      "attachment": "FaceFrontAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.0,
+        -0.581
+      ],
+      "triangles": 280,
+      "materials": [
+        "OrcV_Bone"
+      ],
+      "layersWorn": [],
+      "fitPass": null,
+      "fittedForBodyType": "hero_orc",
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.705,
+        0.3467,
+        0.2034
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.077,
+        0.0604
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        -0.077,
+        -0.5206
+      ],
+      "partSizeStuds": [
+        1.159,
+        1.182,
+        1.161
+      ],
+      "meshOriginNote": "measured rig attachment FaceFrontAttachment"
+    }
+  ],
+  "recipes": [
+    {
+      "id": "hero_orc_v1",
+      "name": "Orc war-leader",
+      "bodyType": "hero_orc",
+      "skinTone": "olive",
+      "recolor": {
+        "OrcV_Iron": "OrcV_Hero_Iron",
+        "OrcV_IronDark": "OrcV_Hero_IronBlack",
+        "OrcV_Cloth_Dark": "OrcV_LeatherDark",
+        "OrcV_Cloth_Red": "OrcV_Leather",
+        "OrcV_Gold": "OrcV_Bronze",
+        "OrcV_Cloth_Rag": "OrcV_LeatherTan",
+        "OrcV_Hair_Red": "OrcV_Hair_Black",
+        "OrcV_Hair_Grey": "OrcV_Hair_Black",
+        "OrcV_Fur_Grey": "OrcV_Fur_Tawny"
+      },
+      "bodyStyles": {
+        "Head": "brute",
+        "UpperTorso": "brute",
+        "LowerTorso": "base",
+        "LeftUpperArm": "base",
+        "LeftLowerArm": "base",
+        "LeftHand": "hero_grip",
+        "RightUpperArm": "base",
+        "RightLowerArm": "base",
+        "RightHand": "hero_grip",
+        "LeftUpperLeg": "base",
+        "LeftLowerLeg": "base",
+        "LeftFoot": "base",
+        "RightUpperLeg": "base",
+        "RightLowerLeg": "base",
+        "RightFoot": "base"
+      },
+      "moduleIds": [
+        "body.Head.brute",
+        "body.UpperTorso.brute",
+        "body.LowerTorso.base",
+        "body.LeftUpperArm.base",
+        "body.LeftLowerArm.base",
+        "body.LeftHand.hero_grip",
+        "body.RightUpperArm.base",
+        "body.RightLowerArm.base",
+        "body.RightHand.hero_grip",
+        "body.LeftUpperLeg.base",
+        "body.LeftLowerLeg.base",
+        "body.LeftFoot.base",
+        "body.RightUpperLeg.base",
+        "body.RightLowerLeg.base",
+        "body.RightFoot.base",
+        "hero_helm.Head.brute@hero_orc~970a5d",
+        "tusks_short.Head.brute@hero_orc~fb8327",
+        "necklace_bone.UpperTorso.brute@hero_orc~277b76",
+        "hero_mantle.UpperTorso.brute@hero_orc~c76260",
+        "hero_plate.UpperTorso.brute@hero_orc~bc9bdc",
+        "hero_harness.UpperTorso.brute@hero_orc~5f3d22",
+        "hero_pauldron.LeftUpperArm.base@hero_orc~5e0fce",
+        "hero_bracers.LeftLowerArm.base@hero_orc~37bdaa",
+        "hero_bracers.RightLowerArm.base@hero_orc~cddcc2",
+        "hero_kilt.LowerTorso.base@hero_orc~e08c89",
+        "hero_tassets.LowerTorso.base@hero_orc~90f907",
+        "hero_belt.LowerTorso.base@hero_orc~1a38c4",
+        "hero_legs.LeftUpperLeg.base@hero_orc~ed217b",
+        "hero_legs.RightUpperLeg.base@hero_orc~810a0c",
+        "hero_legs.LeftLowerLeg.base@hero_orc~f2595c",
+        "hero_legs.RightLowerLeg.base@hero_orc~376cc7",
+        "hero_greaves.LeftLowerLeg.base@hero_orc~bef6e0",
+        "hero_greaves.RightLowerLeg.base@hero_orc~b1d3af",
+        "boots.LeftLowerLeg.base@hero_orc~05d8af",
+        "boots.RightLowerLeg.base@hero_orc~c7ea6f",
+        "boots.LeftFoot.base@hero_orc~323b08",
+        "boots.RightFoot.base@hero_orc~eb28a3"
+      ],
+      "triangles": 28188,
+      "trianglesByPart": {
+        "Head": 3340,
+        "UpperTorso": 4688,
+        "LowerTorso": 3004,
+        "LeftUpperArm": 2104,
+        "LeftLowerArm": 1160,
+        "LeftHand": 1890,
+        "RightUpperArm": 744,
+        "RightLowerArm": 1160,
+        "RightHand": 1890,
+        "LeftUpperLeg": 1036,
+        "LeftLowerLeg": 1840,
+        "LeftFoot": 1228,
+        "RightUpperLeg": 1036,
+        "RightLowerLeg": 1840,
+        "RightFoot": 1228
+      },
+      "heightStuds": 6.279,
+      "layoutIndex": 0,
+      "skinOverrides": {},
+      "role": "hero",
+      "weaponClass": "axe",
+      "weaponId": "AxeOrcWar",
+      "twoHanded": true,
+      "weaponInModel": false,
+      "hands": {
+        "pose": "grip",
+        "generator": "hands.py hand_geo",
+        "scaleApplied": [
+          1,
+          1,
+          1
+        ],
+        "fit": "bypassed (orc_variants.PREFITTED)",
+        "right": "hand_geo output unchanged",
+        "left": "mirrored_x of the right hand",
+        "skinMaterial": "Orc_Body_Skin (mapped to the preset skin tone)"
+      },
+      "attachments": {
+        "weaponGrip": {
+          "Left": [
+            0.0,
+            -0.158,
+            0.0
+          ],
+          "Right": [
+            0.0,
+            -0.158,
+            0.0
+          ]
+        },
+        "weaponGripNote": "WeaponGrips axe grip, hand-local; the weapon is attached at runtime",
+        "moduleAttachments": {
+          "hero_helm.Head.brute@hero_orc~970a5d": "HatAttachment",
+          "tusks_short.Head.brute@hero_orc~fb8327": "FaceFrontAttachment",
+          "necklace_bone.UpperTorso.brute@hero_orc~277b76": "NeckAttachment",
+          "hero_mantle.UpperTorso.brute@hero_orc~c76260": "NeckAttachment",
+          "hero_plate.UpperTorso.brute@hero_orc~bc9bdc": "BodyFrontAttachment",
+          "hero_harness.UpperTorso.brute@hero_orc~5f3d22": "BodyFrontAttachment",
+          "hero_pauldron.LeftUpperArm.base@hero_orc~5e0fce": "LeftShoulderAttachment",
+          "hero_bracers.LeftLowerArm.base@hero_orc~37bdaa": "LeftElbowRigAttachment",
+          "hero_bracers.RightLowerArm.base@hero_orc~cddcc2": "RightElbowRigAttachment",
+          "hero_kilt.LowerTorso.base@hero_orc~e08c89": "WaistCenterAttachment",
+          "hero_tassets.LowerTorso.base@hero_orc~90f907": "WaistCenterAttachment",
+          "hero_belt.LowerTorso.base@hero_orc~1a38c4": "WaistCenterAttachment",
+          "hero_legs.LeftUpperLeg.base@hero_orc~ed217b": "LeftHipRigAttachment",
+          "hero_legs.RightUpperLeg.base@hero_orc~810a0c": "RightHipRigAttachment",
+          "hero_legs.LeftLowerLeg.base@hero_orc~f2595c": "LeftKneeRigAttachment",
+          "hero_legs.RightLowerLeg.base@hero_orc~376cc7": "RightKneeRigAttachment",
+          "hero_greaves.LeftLowerLeg.base@hero_orc~bef6e0": "LeftKneeRigAttachment",
+          "hero_greaves.RightLowerLeg.base@hero_orc~b1d3af": "RightKneeRigAttachment",
+          "boots.LeftLowerLeg.base@hero_orc~05d8af": "LeftKneeRigAttachment",
+          "boots.RightLowerLeg.base@hero_orc~c7ea6f": "RightKneeRigAttachment",
+          "boots.LeftFoot.base@hero_orc~323b08": "LeftFootAttachment",
+          "boots.RightFoot.base@hero_orc~eb28a3": "RightFootAttachment"
+        }
+      },
+      "sizes": {
+        "heightStuds": 6.279,
+        "bboxSizeStuds": [
+          5.2339,
+          2.5167,
+          6.2788
+        ],
+        "bodyTypeScalesByPart": {
+          "Head": [
+            1.04,
+            1.02,
+            1.04
+          ],
+          "UpperTorso": [
+            1.14,
+            1.06,
+            1.1
+          ],
+          "LowerTorso": [
+            1.1,
+            1.0,
+            1.08
+          ],
+          "LeftUpperArm": [
+            1.18,
+            1.04,
+            1.18
+          ],
+          "LeftLowerArm": [
+            1.06,
+            1.04,
+            1.06
+          ],
+          "LeftHand": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "RightUpperArm": [
+            1.18,
+            1.04,
+            1.18
+          ],
+          "RightLowerArm": [
+            1.06,
+            1.04,
+            1.06
+          ],
+          "RightHand": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "LeftUpperLeg": [
+            1.12,
+            1.04,
+            1.12
+          ],
+          "LeftLowerLeg": [
+            1.08,
+            1.04,
+            1.08
+          ],
+          "LeftFoot": [
+            1.08,
+            1.0,
+            1.1
+          ],
+          "RightUpperLeg": [
+            1.12,
+            1.04,
+            1.12
+          ],
+          "RightLowerLeg": [
+            1.08,
+            1.04,
+            1.08
+          ],
+          "RightFoot": [
+            1.08,
+            1.0,
+            1.1
+          ]
+        }
+      },
+      "colours": {
+        "skinTone": {
+          "name": "olive",
+          "skin": [
+            104,
+            130,
+            70
+          ],
+          "skinDark": [
+            66,
+            88,
+            46
+          ]
+        },
+        "recolor": {
+          "OrcV_Iron": {
+            "to": "OrcV_Hero_Iron",
+            "srgb": [
+              66,
+              68,
+              76
+            ]
+          },
+          "OrcV_IronDark": {
+            "to": "OrcV_Hero_IronBlack",
+            "srgb": [
+              34,
+              35,
+              40
+            ]
+          },
+          "OrcV_Cloth_Dark": {
+            "to": "OrcV_LeatherDark",
+            "srgb": [
+              56,
+              38,
+              28
+            ]
+          },
+          "OrcV_Cloth_Red": {
+            "to": "OrcV_Leather",
+            "srgb": [
+              98,
+              64,
+              40
+            ]
+          },
+          "OrcV_Gold": {
+            "to": "OrcV_Bronze",
+            "srgb": [
+              150,
+              110,
+              56
+            ]
+          },
+          "OrcV_Cloth_Rag": {
+            "to": "OrcV_LeatherTan",
+            "srgb": [
+              142,
+              104,
+              64
+            ]
+          },
+          "OrcV_Hair_Red": {
+            "to": "OrcV_Hair_Black",
+            "srgb": [
+              28,
+              24,
+              24
+            ]
+          },
+          "OrcV_Hair_Grey": {
+            "to": "OrcV_Hair_Black",
+            "srgb": [
+              28,
+              24,
+              24
+            ]
+          },
+          "OrcV_Fur_Grey": {
+            "to": "OrcV_Fur_Tawny",
+            "srgb": [
+              152,
+              110,
+              62
+            ]
+          }
+        },
+        "materialsUsed": [
+          "OrcV_Bone",
+          "OrcV_Bronze",
+          "OrcV_Cord",
+          "OrcV_Fur_Dark",
+          "OrcV_Fur_Tawny",
+          "OrcV_Hero_Iron",
+          "OrcV_Hero_IronBlack",
+          "OrcV_Leather",
+          "OrcV_LeatherDark",
+          "OrcV_Paint_Black",
+          "OrcV_SkinDark_olive",
+          "OrcV_Skin_olive",
+          "Orc_Body_Bone",
+          "Orc_Body_Eye",
+          "Orc_Body_Mouth",
+          "Orc_Body_Nail"
+        ]
+      }
+    }
+  ],
+  "qa": {
+    "strict": true,
+    "baselineNotUsed": "orc_variants_baseline.txt is not consulted for heroes; every finding is an error",
+    "moduleErrors": [],
+    "acceptedFindings": [],
+    "acceptedFindingsNote": "none: every QA finding is an error",
+    "pokeCheck": {
+      "hero_orc_v1": [
+        {
+          "module": "hero_helm.Head.brute@hero_orc~970a5d",
+          "checkedVertices": 93,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "hero_mantle.UpperTorso.brute@hero_orc~c76260",
+          "checkedVertices": 92,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "hero_plate.UpperTorso.brute@hero_orc~bc9bdc",
+          "checkedVertices": 152,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "hero_pauldron.LeftUpperArm.base@hero_orc~5e0fce",
+          "checkedVertices": 221,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "hero_bracers.LeftLowerArm.base@hero_orc~37bdaa",
+          "checkedVertices": 67,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "hero_bracers.RightLowerArm.base@hero_orc~cddcc2",
+          "checkedVertices": 67,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "hero_kilt.LowerTorso.base@hero_orc~e08c89",
+          "checkedVertices": 128,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "hero_tassets.LowerTorso.base@hero_orc~90f907",
+          "checkedVertices": 0,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "hero_belt.LowerTorso.base@hero_orc~1a38c4",
+          "checkedVertices": 48,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "hero_legs.LeftUpperLeg.base@hero_orc~ed217b",
+          "checkedVertices": 137,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "hero_legs.RightUpperLeg.base@hero_orc~810a0c",
+          "checkedVertices": 137,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "hero_legs.LeftLowerLeg.base@hero_orc~f2595c",
+          "checkedVertices": 198,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "hero_legs.RightLowerLeg.base@hero_orc~376cc7",
+          "checkedVertices": 198,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "hero_greaves.LeftLowerLeg.base@hero_orc~bef6e0",
+          "checkedVertices": 9,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "hero_greaves.RightLowerLeg.base@hero_orc~b1d3af",
+          "checkedVertices": 9,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "boots.LeftLowerLeg.base@hero_orc~05d8af",
+          "checkedVertices": 67,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "boots.RightLowerLeg.base@hero_orc~c7ea6f",
+          "checkedVertices": 67,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "boots.LeftFoot.base@hero_orc~323b08",
+          "checkedVertices": 248,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "boots.RightFoot.base@hero_orc~eb28a3",
+          "checkedVertices": 248,
+          "poking": 0,
+          "worstStuds": 0.0
+        }
+      ]
+    },
+    "layerQa": {
+      "hero_orc_v1": {
+        "pokes": [],
+        "verified": {
+          "hero_helm.Head.brute@hero_orc~970a5d": {
+            "verified": 158,
+            "tested": 172
+          },
+          "hero_mantle.UpperTorso.brute@hero_orc~c76260": {
+            "verified": 108,
+            "tested": 548
+          },
+          "hero_plate.UpperTorso.brute@hero_orc~bc9bdc": {
+            "verified": 93,
+            "tested": 177
+          },
+          "hero_harness.UpperTorso.brute@hero_orc~5f3d22": {
+            "verified": 74,
+            "tested": 1062
+          },
+          "hero_pauldron.LeftUpperArm.base@hero_orc~5e0fce": {
+            "verified": 207,
+            "tested": 514
+          },
+          "hero_bracers.LeftLowerArm.base@hero_orc~37bdaa": {
+            "verified": 60,
+            "tested": 124
+          },
+          "hero_bracers.RightLowerArm.base@hero_orc~cddcc2": {
+            "verified": 62,
+            "tested": 124
+          },
+          "hero_kilt.LowerTorso.base@hero_orc~e08c89": {
+            "verified": 119,
+            "tested": 304
+          },
+          "hero_tassets.LowerTorso.base@hero_orc~90f907": {
+            "verified": 47,
+            "tested": 120
+          },
+          "hero_belt.LowerTorso.base@hero_orc~1a38c4": {
+            "verified": 82,
+            "tested": 464
+          },
+          "hero_legs.LeftUpperLeg.base@hero_orc~ed217b": {
+            "verified": 108,
+            "tested": 285
+          },
+          "hero_legs.RightUpperLeg.base@hero_orc~810a0c": {
+            "verified": 108,
+            "tested": 285
+          },
+          "hero_legs.LeftLowerLeg.base@hero_orc~f2595c": {
+            "verified": 176,
+            "tested": 381
+          },
+          "hero_legs.RightLowerLeg.base@hero_orc~376cc7": {
+            "verified": 176,
+            "tested": 381
+          },
+          "hero_greaves.LeftLowerLeg.base@hero_orc~bef6e0": {
+            "verified": 5,
+            "tested": 97
+          },
+          "hero_greaves.RightLowerLeg.base@hero_orc~b1d3af": {
+            "verified": 5,
+            "tested": 97
+          },
+          "boots.LeftLowerLeg.base@hero_orc~05d8af": {
+            "verified": 43,
+            "tested": 216
+          },
+          "boots.RightLowerLeg.base@hero_orc~c7ea6f": {
+            "verified": 43,
+            "tested": 216
+          },
+          "boots.LeftFoot.base@hero_orc~323b08": {
+            "verified": 216,
+            "tested": 312
+          },
+          "boots.RightFoot.base@hero_orc~eb28a3": {
+            "verified": 212,
+            "tested": 312
+          }
+        },
+        "visible": {
+          "hero_helm.Head.brute@hero_orc~970a5d": {
+            "fraction": 0.646,
+            "area": 10.943,
+            "required": 0.2
+          },
+          "tusks_short.Head.brute@hero_orc~fb8327": {
+            "fraction": 0.727,
+            "area": 0.171,
+            "required": 0.25
+          },
+          "necklace_bone.UpperTorso.brute@hero_orc~277b76": {
+            "fraction": 0.794,
+            "area": 0.7,
+            "required": 0.25
+          },
+          "hero_mantle.UpperTorso.brute@hero_orc~c76260": {
+            "fraction": 0.617,
+            "area": 18.102,
+            "required": 0.2
+          },
+          "hero_plate.UpperTorso.brute@hero_orc~bc9bdc": {
+            "fraction": 0.325,
+            "area": 13.79,
+            "required": 0.2
+          },
+          "hero_harness.UpperTorso.brute@hero_orc~5f3d22": {
+            "fraction": 0.582,
+            "area": 2.294,
+            "required": 0.5
+          },
+          "hero_pauldron.LeftUpperArm.base@hero_orc~5e0fce": {
+            "fraction": 0.526,
+            "area": 26.734,
+            "required": 0.2
+          },
+          "hero_bracers.LeftLowerArm.base@hero_orc~37bdaa": {
+            "fraction": 0.593,
+            "area": 4.226,
+            "required": 0.2
+          },
+          "hero_bracers.RightLowerArm.base@hero_orc~cddcc2": {
+            "fraction": 0.593,
+            "area": 4.226,
+            "required": 0.2
+          },
+          "hero_kilt.LowerTorso.base@hero_orc~e08c89": {
+            "fraction": 0.304,
+            "area": 13.975,
+            "required": 0.01
+          },
+          "hero_tassets.LowerTorso.base@hero_orc~90f907": {
+            "fraction": 0.599,
+            "area": 3.479,
+            "required": 0.01
+          },
+          "hero_belt.LowerTorso.base@hero_orc~1a38c4": {
+            "fraction": 0.539,
+            "area": 5.232,
+            "required": 0.5
+          },
+          "hero_legs.LeftUpperLeg.base@hero_orc~ed217b": {
+            "fraction": 0.303,
+            "area": 4.09,
+            "required": 0.2
+          },
+          "hero_legs.RightUpperLeg.base@hero_orc~810a0c": {
+            "fraction": 0.303,
+            "area": 4.09,
+            "required": 0.2
+          },
+          "hero_legs.LeftLowerLeg.base@hero_orc~f2595c": {
+            "fraction": 0.386,
+            "area": 5.013,
+            "required": 0.2
+          },
+          "hero_legs.RightLowerLeg.base@hero_orc~376cc7": {
+            "fraction": 0.386,
+            "area": 5.013,
+            "required": 0.2
+          },
+          "hero_greaves.LeftLowerLeg.base@hero_orc~bef6e0": {
+            "fraction": 0.577,
+            "area": 0.856,
+            "required": 0.2
+          },
+          "hero_greaves.RightLowerLeg.base@hero_orc~b1d3af": {
+            "fraction": 0.577,
+            "area": 0.856,
+            "required": 0.2
+          },
+          "boots.LeftLowerLeg.base@hero_orc~05d8af": {
+            "fraction": 0.547,
+            "area": 5.661,
+            "required": 0.15
+          },
+          "boots.RightLowerLeg.base@hero_orc~c7ea6f": {
+            "fraction": 0.547,
+            "area": 5.661,
+            "required": 0.15
+          },
+          "boots.LeftFoot.base@hero_orc~323b08": {
+            "fraction": 0.632,
+            "area": 5.08,
+            "required": 0.2
+          },
+          "boots.RightFoot.base@hero_orc~eb28a3": {
+            "fraction": 0.632,
+            "area": 5.08,
+            "required": 0.2
+          }
+        },
+        "eyes": {
+          "L": {
+            "visibleFraction": 0.903,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 0.903,
+            "covered": false
+          }
+        }
+      }
+    },
+    "pokeToleranceStuds": 0.03,
+    "jointBalls": [
+      {
+        "part": "LeftHand",
+        "attachment": "LeftWristRigAttachment",
+        "radius": 0.2,
+        "xStretch": 1.0,
+        "mode": "half-Y",
+        "samples": 76,
+        "outside": 41,
+        "module": "body.LeftHand.hero_grip"
+      },
+      {
+        "part": "RightHand",
+        "attachment": "RightWristRigAttachment",
+        "radius": 0.2,
+        "xStretch": 1.0,
+        "mode": "half-Y",
+        "samples": 76,
+        "outside": 37,
+        "module": "body.RightHand.hero_grip"
+      },
+      {
+        "part": "UpperTorso",
+        "attachment": "LeftShoulderRigAttachment",
+        "radius": 0.15,
+        "xStretch": 1.0,
+        "mode": "half+X",
+        "samples": 76,
+        "outside": 15,
+        "module": "body.UpperTorso.brute"
+      },
+      {
+        "part": "UpperTorso",
+        "attachment": "RightShoulderRigAttachment",
+        "radius": 0.15,
+        "xStretch": 1.0,
+        "mode": "half-X",
+        "samples": 76,
+        "outside": 15,
+        "module": "body.UpperTorso.brute"
+      },
+      {
+        "part": "UpperTorso",
+        "attachment": "WaistRigAttachment",
+        "radius": 0.2,
+        "xStretch": 1.0,
+        "mode": "half+Y",
+        "samples": 76,
+        "outside": 0,
+        "module": "body.UpperTorso.brute"
+      },
+      {
+        "part": "UpperTorso",
+        "attachment": "NeckRigAttachment",
+        "radius": 0.2,
+        "xStretch": 1.0,
+        "mode": "half-Y",
+        "samples": 76,
+        "outside": 0,
+        "module": "body.UpperTorso.brute"
+      }
+    ],
+    "jointBallWarnings": [
+      "body.LeftHand.hero_grip: half joint ball at LeftWristRigAttachment partly uncovered (41/76)",
+      "body.RightHand.hero_grip: half joint ball at RightWristRigAttachment partly uncovered (37/76)",
+      "body.UpperTorso.brute: half joint ball at LeftShoulderRigAttachment partly uncovered (15/76)",
+      "body.UpperTorso.brute: half joint ball at RightShoulderRigAttachment partly uncovered (15/76)"
+    ],
+    "handQa": {
+      "race": "orc",
+      "pose": "grip",
+      "errors": [],
+      "warnings": [],
+      "gripEnclosure": {
+        "fingerWrapDeg": [
+          164.1,
+          170.6,
+          165.8,
+          154.6
+        ],
+        "thresholdDeg": 150.0
+      }
+    },
+    "triangleTotals": {
+      "hero_orc_v1": 28188
+    }
+  },
+  "unverified": [
+    "Studio import / ApplyMesh and MeshPart sizing for modules whose bbox differs from the part Size",
+    "enemy-rig animation seams and hitboxes",
+    "per-tone atlas or mesh copies",
+    "Roblox triangle and moderation limits",
+    "rigid kilts/skirts/hair clipping during animation",
+    "weapon attachment: grip pose assumes the WeaponGrips pitch -70 axe grip, never tried with a Tool in Studio",
+    "arm pose: neutral rig pose, the arms do not hold a weapon in the model"
+  ]
+}
