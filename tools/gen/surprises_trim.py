@@ -34,7 +34,8 @@ INT_REALM = {"hum": "crownguard", "elf": "silverwood", "dwa": "ironpeak", "orc":
 
 # ids drawn on the 8-stud interior sheet (props, containers, furniture); everything else uses the exterior sheet
 INTERIOR_NAMES = {
-    "hum": {"ornate-chest", "wardrobe", "reliquary", "cottage-hearth", "inn-bar", "smithy-anvil", "barrel", "crate-stack", "cottage-bed"},
+    "hum": {"ornate-chest", "wardrobe", "reliquary", "cottage-hearth", "inn-bar", "smithy-anvil", "barrel", "crate-stack", "cottage-bed",
+            "cottage-table", "cottage-shelf", "tavern-table", "hermit-cauldron", "prisoner-cage", "sarcophagus", "captain-desk", "weapon-rack"},
     "dwa": {"rune-chest", "weapon-rack", "ore-crates", "hall-table", "vault-hoard", "hall-corner", "barrel", "tool-locker", "bunk",
             "kitchen-hearth"},
     "elf": {"root-table", "talan-bed", "carved-chest", "leaf-shelf"},
@@ -496,8 +497,10 @@ class _SpecJson:
                 "passable": [{"name": x["name"], "centerStuds": f([(x["lo"][i] + x["hi"][i]) / 2 for i in range(3)]),
                               "sizeStuds": f([x["hi"][i] - x["lo"][i] for i in range(3)]), "blockedBy": x["blockedBy"]} for x in self.col["free"]],
                 "nonCollidable": ["banners, cloth, drapes", "flames and glow meshes (sibling '| glow' objects)", "spike tips, ropes, chains, hanging decor",
-                                  "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)"] + self.col["nocol"],
+                                  "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)"] + self.col["nocol"]
+                + (["WHOLE MODEL is a far-LOD silhouette: CanCollide=false and CanQuery=false, only the footprint proxy is a fallback"] if self.col.get("farLod") else []),
                 "autoProxies": self.col.get("autoAdded", 0),
+                "farLod": bool(self.col.get("farLod")),
                 "surfaceCoverage": round(self.col["coverage"], 3),
                 "coverageNote": "share of visible solid surface area within 0.35 m of a proxy box (area-weighted samples); low values mean decoration or thin parts, not gaps in walkable space",
             }
@@ -515,7 +518,9 @@ def finalize(b, extra, previews=True, replace=False):
     sheet = sheet_for(b.id)
     state = {}
     col = collision_analysis(b)
-    if col["coverage"] < 0.7:
+    far = b.id.split("-", 3)[3].startswith("far-")      # far-LOD horizon silhouette: never collides, no auto proxies
+    col["farLod"] = far
+    if col["coverage"] < 0.7 and not far:
         added = auto_fill(b, col)
         col = collision_analysis(b)
         col["autoAdded"] = added

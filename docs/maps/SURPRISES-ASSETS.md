@@ -6,32 +6,44 @@ Units: GLB numbers are studs (1 unit = 1 stud = 0.28 m); front -Y; ground z = 0;
 Status of every row: **uploaded to Roblox (blockout), not inserted into a place, not checked in Studio**. `GLB check` is the basic structural validator only (no UV/topology/art QA).
 Every piece is on its realm trim sheet (docs/maps/SURPRISES-CONCEPT.md section 13); glow faces stay flat in a sibling mesh. Collision: `collisionSpec` in every spec (proxy boxes/hulls with centre and size in studs, clearance volumes that stay open, non-collidable parts, surface coverage); proxies are the separate meshes in `assets/export/<id>-collision.glb`, checked by `mise run assets prepare <id>` and `mise run test:assets`. Previews (ignored by Git, regenerate with `mise run assets prepare <id>`): `assets/previews/<id>/{front,side,back,three-quarter}.png`.
 
-Total: 90 pieces.
+Total: 102 pieces.
 
 ## Humans (Greenvale sheet)
 
 | Asset id | Tris | Dimensions (studs X x Y x Z) | Trim sheet | Snap pts | Collision (proxies / openings / coverage) | GLB check | Previews | Roblox asset id |
 |---|---|---|---|---|---|---|---|---|
-| `env-surprise-hum-bandit-watch` | 548 | 20.7 x 20.6 x 21.9 | greenvale-trim | 0 | 13 (0 hull) / open: none / 0.93 | ok | yes | `76330483596288` |
-| `env-surprise-hum-barrel` | 244 | 3.4 x 3.3 x 3.9 | crownguard-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes | `88358448063486` |
-| `env-surprise-hum-cellar-hatch` | 872 | 22.8 x 12.1 x 8.5 | greenvale-trim | 0 | 13 (0 hull) / open: none / 0.96 | ok | yes | `79165147123331` |
-| `env-surprise-hum-cottage-bed` | 312 | 4.6 x 9.5 x 4.1 | crownguard-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes | `126913576010819` |
-| `env-surprise-hum-cottage-hearth` | 484 | 11.4 x 6.2 x 15.9 | crownguard-interior-trim | 4 | 1 (0 hull) / open: none / 0.74 | ok | yes | `72283006398780` |
-| `env-surprise-hum-crate-stack` | 208 | 7.2 x 4.0 x 5.5 | crownguard-interior-trim | 2 | 1 (0 hull) / open: none / 1.00 | ok | yes | `70942158292372` |
-| `env-surprise-hum-crypt-entrance` | 872 | 29.4 x 39.6 x 17.0 | greenvale-trim | 0 | 2 (0 hull) / open: none / 0.74 | ok | yes | `129013348286190` |
-| `env-surprise-hum-giant-ribcage` | 1444 | 28.9 x 55.1 x 19.1 | greenvale-trim | 0 | 13 (0 hull) / open: none / 0.58 | ok | yes | `136279421780249` |
-| `env-surprise-hum-hermit-hut` | 772 | 20.3 x 19.9 x 15.8 | greenvale-trim | 0 | 1 (0 hull) / open: none / 0.89 | ok | yes | `136023839825485` |
-| `env-surprise-hum-inn-bar` | 716 | 13.6 x 10.2 x 7.1 | crownguard-interior-trim | 5 | 2 (0 hull) / open: none / 0.77 | ok | yes | `100275803762488` |
-| `env-surprise-hum-old-well` | 728 | 14.6 x 14.4 x 15.6 | greenvale-trim | 0 | 13 (0 hull) / open: none / 0.96 | ok | yes | `71301730259935` |
-| `env-surprise-hum-ornate-chest` | 316 | 4.8 x 3.0 x 3.7 | crownguard-interior-trim | 0 | 1 (0 hull) / open: none / 1.00 | ok | yes | `106934974660042` |
-| `env-surprise-hum-reliquary` | 264 | 4.3 x 3.1 x 7.7 | crownguard-interior-trim | 0 | 4 (0 hull) / open: none / 1.00 | ok | yes | `108391357866630` |
-| `env-surprise-hum-ruin-chapel` | 1690 | 25.9 x 37.9 x 26.0 | greenvale-trim | 0 | 6 (0 hull) / open: door arch, nave aisle / 0.83 | ok | yes | `117549302549333` |
-| `env-surprise-hum-rune-dais` | 532 | 18.5 x 18.5 x 6.2 | greenvale-trim | 0 | 1 (0 hull) / open: none / 0.95 | ok | yes | `91410852959166` |
-| `env-surprise-hum-shipwreck` | 1504 | 23.0 x 58.1 x 21.4 | greenvale-trim | 0 | 13 (0 hull) / open: none / 0.73 | ok | yes | `97709798180571` |
-| `env-surprise-hum-smithy-anvil` | 576 | 13.1 x 8.6 x 12.7 | crownguard-interior-trim | 4 | 9 (0 hull) / open: none / 0.98 | ok | yes | `102502431340539` |
-| `env-surprise-hum-standing-stones` | 324 | 37.7 x 38.3 x 18.0 | greenvale-trim | 0 | 13 (0 hull) / open: none / 0.84 | ok | yes | `105879529827881` |
-| `env-surprise-hum-wardrobe` | 256 | 7.3 x 3.5 x 8.9 | crownguard-interior-trim | 0 | 1 (0 hull) / open: none / 1.00 | ok | yes | `125376593027352` |
-| `env-surprise-hum-wayshrine` | 496 | 8.4 x 7.0 x 10.0 | greenvale-trim | 0 | 1 (0 hull) / open: none / 0.99 | ok | yes | `88980860034901` |
+| `env-surprise-hum-bandit-tent` | 188 | 12.3 x 15.7 x 8.2 | greenvale-trim | 5 | 12 (0 hull) / open: tent lane / 0.71 | ok | yes | not uploaded |
+| `env-surprise-hum-bandit-watch` | 548 | 20.7 x 20.6 x 21.9 | greenvale-trim | 1 | 13 (0 hull) / open: none / 0.92 | ok | yes | `76330483596288` |
+| `env-surprise-hum-barrel` | 244 | 3.4 x 3.3 x 3.9 | crownguard-interior-trim | 3 | 1 (0 hull) / open: none / 1.00 | ok | yes | `88358448063486` |
+| `env-surprise-hum-captain-desk` | 436 | 9.9 x 8.3 x 4.5 | crownguard-interior-trim | 5 | 3 (0 hull) / open: none / 0.97 | ok | yes | not uploaded |
+| `env-surprise-hum-cellar-hatch` | 872 | 22.8 x 12.1 x 8.5 | greenvale-trim | 1 | 13 (0 hull) / open: none / 0.95 | ok | yes | `79165147123331` |
+| `env-surprise-hum-cottage-bed` | 312 | 4.6 x 9.5 x 4.1 | crownguard-interior-trim | 3 | 1 (0 hull) / open: none / 1.00 | ok | yes | `126913576010819` |
+| `env-surprise-hum-cottage-hearth` | 484 | 11.4 x 6.2 x 15.9 | crownguard-interior-trim | 5 | 1 (0 hull) / open: none / 0.74 | ok | yes | `72283006398780` |
+| `env-surprise-hum-cottage-shelf` | 552 | 5.0 x 1.4 x 7.3 | crownguard-interior-trim | 3 | 1 (0 hull) / open: none / 1.00 | ok | yes | not uploaded |
+| `env-surprise-hum-cottage-table` | 336 | 6.1 x 6.2 x 3.7 | crownguard-interior-trim | 4 | 3 (0 hull) / open: none / 1.00 | ok | yes | not uploaded |
+| `env-surprise-hum-crate-stack` | 208 | 7.2 x 4.0 x 5.5 | crownguard-interior-trim | 3 | 1 (0 hull) / open: none / 1.00 | ok | yes | `70942158292372` |
+| `env-surprise-hum-crypt-entrance` | 872 | 29.4 x 39.6 x 17.0 | greenvale-trim | 1 | 2 (0 hull) / open: none / 0.74 | ok | yes | `129013348286190` |
+| `env-surprise-hum-far-chapel-hill` | 142 | 47.0 x 39.2 x 39.4 | greenvale-trim | 2 | 1 (0 hull) / open: none / 0.22 | ok | yes | not uploaded |
+| `env-surprise-hum-far-village` | 260 | 57.1 x 55.8 x 33.6 | greenvale-trim | 2 | 1 (0 hull) / open: none / 0.23 | ok | yes | not uploaded |
+| `env-surprise-hum-giant-ribcage` | 1444 | 28.9 x 55.1 x 19.1 | greenvale-trim | 1 | 13 (0 hull) / open: none / 0.58 | ok | yes | `136279421780249` |
+| `env-surprise-hum-haystack` | 108 | 13.7 x 8.2 x 9.8 | greenvale-trim | 3 | 1 (0 hull) / open: none / 0.83 | ok | yes | not uploaded |
+| `env-surprise-hum-hermit-cauldron` | 476 | 7.5 x 7.8 x 7.1 | crownguard-interior-trim | 5 | 4 (0 hull) / open: rack lane / 0.83 | ok | yes | not uploaded |
+| `env-surprise-hum-hermit-hut` | 772 | 20.3 x 19.9 x 15.8 | greenvale-trim | 1 | 1 (0 hull) / open: none / 0.89 | ok | yes | `136023839825485` |
+| `env-surprise-hum-inn-bar` | 716 | 13.6 x 10.2 x 7.1 | crownguard-interior-trim | 6 | 2 (0 hull) / open: none / 0.77 | ok | yes | `100275803762488` |
+| `env-surprise-hum-old-well` | 728 | 14.6 x 14.4 x 15.6 | greenvale-trim | 1 | 12 (0 hull) / open: none / 0.95 | ok | yes | `71301730259935` |
+| `env-surprise-hum-ornate-chest` | 316 | 4.8 x 3.0 x 3.7 | crownguard-interior-trim | 1 | 1 (0 hull) / open: none / 1.00 | ok | yes | `106934974660042` |
+| `env-surprise-hum-prisoner-cage` | 588 | 7.1 x 7.2 x 7.5 | crownguard-interior-trim | 4 | 1 (0 hull) / open: none / 1.00 | ok | yes | not uploaded |
+| `env-surprise-hum-reliquary` | 264 | 4.3 x 3.1 x 7.7 | crownguard-interior-trim | 1 | 4 (0 hull) / open: none / 1.00 | ok | yes | `108391357866630` |
+| `env-surprise-hum-ruin-chapel` | 1690 | 25.9 x 37.9 x 26.0 | greenvale-trim | 1 | 6 (0 hull) / open: door arch, nave aisle / 0.83 | ok | yes | `117549302549333` |
+| `env-surprise-hum-rune-dais` | 532 | 18.5 x 18.5 x 6.2 | greenvale-trim | 1 | 1 (0 hull) / open: none / 0.95 | ok | yes | `91410852959166` |
+| `env-surprise-hum-sarcophagus` | 256 | 7.1 x 9.2 x 4.1 | crownguard-interior-trim | 4 | 2 (0 hull) / open: none / 1.00 | ok | yes | not uploaded |
+| `env-surprise-hum-shipwreck` | 1504 | 23.0 x 58.1 x 21.4 | greenvale-trim | 1 | 13 (0 hull) / open: none / 0.73 | ok | yes | `97709798180571` |
+| `env-surprise-hum-smithy-anvil` | 576 | 13.1 x 8.6 x 12.7 | crownguard-interior-trim | 5 | 7 (0 hull) / open: none / 0.94 | ok | yes | `102502431340539` |
+| `env-surprise-hum-standing-stones` | 324 | 37.7 x 38.3 x 18.0 | greenvale-trim | 1 | 13 (0 hull) / open: none / 0.84 | ok | yes | `105879529827881` |
+| `env-surprise-hum-tavern-table` | 424 | 8.3 x 9.0 x 3.6 | crownguard-interior-trim | 4 | 1 (0 hull) / open: none / 0.95 | ok | yes | not uploaded |
+| `env-surprise-hum-wardrobe` | 256 | 7.3 x 3.5 x 8.9 | crownguard-interior-trim | 1 | 1 (0 hull) / open: none / 1.00 | ok | yes | `125376593027352` |
+| `env-surprise-hum-wayshrine` | 496 | 8.4 x 7.0 x 10.0 | greenvale-trim | 1 | 1 (0 hull) / open: none / 0.99 | ok | yes | `88980860034901` |
+| `env-surprise-hum-weapon-rack` | 282 | 7.5 x 2.1 x 8.5 | crownguard-interior-trim | 3 | 1 (0 hull) / open: none / 1.00 | ok | yes | not uploaded |
 
 ## Elves (Silverwood sheet)
 

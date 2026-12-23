@@ -16,7 +16,7 @@ export function checkCollisionSpec(spec, { collisionGlbExists = true } = {}) {
   for (const o of cs.passable ?? []) {
     if ((o.blockedBy ?? []).length) issues.push(`${id}: opening ${o.name} is blocked by ${o.blockedBy.join(', ')}`);
   }
-  if (!(cs.surfaceCoverage >= 0.25)) issues.push(`${id}: surfaceCoverage ${cs.surfaceCoverage} < 0.25 (proxies miss most of the visible solid)`);
+  if (!cs.farLod && !(cs.surfaceCoverage >= 0.25)) issues.push(`${id}: surfaceCoverage ${cs.surfaceCoverage} < 0.25 (proxies miss most of the visible solid)`);
   if (!collisionGlbExists) issues.push(`${id}: assets/export/${id}-collision.glb missing`);
   return issues;
 }
