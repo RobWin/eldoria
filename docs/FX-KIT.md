@@ -138,7 +138,27 @@ values only. Nothing in the client kit writes any Terrain property; apply them i
   Recorded in `assets/catalog/license-exceptions.json`, `assets/catalog/roblox-asset-ids.md`, `THIRD-PARTY-NOTICES.md`.
   The JSON is declarative: no release gate reads it yet (only the guard test in `SurvivorCoreGuardCases`).
 - Cost limit: if 10 Large fires near the camera add more than 3 ms render GPU time (client `Stats.RenderGPUFrameTime`) over
-  none, lower the Fire `maxActive` to 6. Not measured yet.
+  none, lower the Fire `maxActive` to 6. Measured once, see "Store fire: measured evidence" below.
+
+## Store fire: measured evidence (2026-12-23)
+
+Conditions: local Roblox Studio playtest (not a live client), PlaceId 0, one account, viewport 1593x762, graphics quality
+Level21, FPS capped at 60. Scene: 4 burnt village house meshes (rebuilt from branch `claude/angry-einstein-b8455f` sources as
+EditableMeshes) with 32 Fire and 4 Smoke markers; the kit budget keeps only 10 fires active.
+
+- GPU frame time (`Stats.RenderGPUFrameTime`, 4 s average), close view (about 10 studs from a large fire): no fire 0.59 ms,
+  built-in kit fire 1.21 ms, store fire 0.94 ms. Camera inside flames: 0.63 / 2.66 / 1.20 ms (none / kit / store).
+- MicroProfiler `Id_Transparent` pass, close view: kit 0.60 ms, store 0.26 ms, none absent.
+- Artificial 3x clone stress (30 fires) of store fire: 1.8 ms close, 2.5 ms inside, 55-60 FPS.
+- Emitters counted: kit 34, store 74.
+- Checked: all 7 textures load (instance preload); a broken texture id (`rbxassetid://1`) in a disposable copy gives the
+  3-emitter fallback; the `EldoriaFxStoreFire=false` switch switches at runtime; far views at 100/140/175 studs reduce active
+  effects (culling); rain and night look fine; rain does not dampen fire.
+- Not measured: live client, low-end hardware, mobile, resolutions above this viewport, pop-in transition smoothness,
+  Roblox moderation status beyond successful load in this account, real origin of the textures.
+- Open findings (not fixed): (a) one house that looks "burning" needed about 10 Fire markers (spec anchors alone only look
+  smouldering), which uses the whole Fire budget of 10, so a village of burning houses needs a budget change or a
+  fewer-larger-flames house preset; (b) camera inside flames is blindingly bright.
 
 ## Underwater (OFF by default)
 
