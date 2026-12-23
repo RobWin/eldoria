@@ -15,6 +15,7 @@
 --   seed      number  seed for the random layout (storm_thread, shard_rain); default time based
 -- per spell id (see docs/FX-KIT.md for the table):
 --   ember_lance, moon_crescent : from (Tool | CFrame | Vector3), to (Vector3 | CFrame), onArrive? () -> ()
+--                                ember_lance only: groundY? number (finite, at or below the target: ground rune rings, scorch, debris floor; without it muzzle sigils, no scorch)
 --   storm_thread               : from (Tool | CFrame | Vector3 | BasePart | Model), points { Vector3 | CFrame }
 --   shard_rain, thorn_grasp, rime_ring, leaf_wall, silver_pool : center (Vector3 | CFrame | BasePart | Model), radius?
 --   prism_ward, bark_mantle    : target (BasePart | Model | Vector3 | CFrame), radius?   -> hit()
@@ -32,6 +33,7 @@ local Logic = require(Eldoria:WaitForChild("SpellFxLogic"))
 local Catalog = require(Eldoria:WaitForChild("SpellCatalog"))
 local Layout = require(Eldoria:WaitForChild("SpellLayout"))
 local Core = require(script.Parent:WaitForChild("SpellFxCore"))
+local Ember = require(script.Parent:WaitForChild("SpellFxEmber"))
 
 export type Handle = {
 	stop: () -> (),
@@ -218,7 +220,14 @@ end
 
 -- Projectile spells (ember_lance, moon_crescent) ---------------------------------------------------------------------
 
-type Flight = { start: Vector3, current: (() -> Vector3?)?, goal: Vector3, windup: number, flight: number }
+type Flight = {
+	start: Vector3,
+	current: (() -> Vector3?)?,
+	goal: Vector3,
+	windup: number,
+	flight: number,
+	groundY: number?, -- ember_lance only: the ground height of the caller's context (scorch, rune rings, debris floor)
+}
 type Shape = {
 	place: (cf: CFrame, grow: number, now: number, age: number) -> (),
 	hide: () -> (),
@@ -309,7 +318,8 @@ local function prepareProjectile(
 	makeShape: (b: Build, body: Part) -> Shape,
 	burstSize: number,
 	burstCount: number,
-	trailWidth: number
+	trailWidth: number,
+	rig: ((b: Build, d: Flight) -> ())? -- own rig instead of projectileRig (ember_lance)
 ): Setup?
 	local start, current = Core.trackSource(ctx.from)
 	local aim = Core.cleanPosition(ctx.to)
@@ -328,13 +338,25 @@ local function prepareProjectile(
 		goal = Core.fromVec(target),
 		windup = spell.phases[1].seconds,
 		flight = flight,
+		groundY = nil,
 	}
+	-- Optional ground context: a finite height at or below the goal (no raycast here; the caller knows its ground).
+	local ground = ctx.groundY
+	if rig ~= nil and type(ground) == "number" and ground == ground and math.abs(ground) < 1e5 then
+		if ground <= d.goal.Y + 2 then
+			d.groundY = ground
+		end
+	end
 	return {
 		position = start,
 		lost = nil, -- a bolt in flight does not depend on the tool (the wind-up just stops following it)
 		flight = flight,
 		build = function(b: Build)
-			projectileRig(b, d, makeShape, burstSize, burstCount, trailWidth)
+			if rig ~= nil then
+				rig(b, d)
+			else
+				projectileRig(b, d, makeShape, burstSize, burstCount, trailWidth)
+			end
 		end,
 	}
 end
@@ -429,11 +451,12 @@ local function crescentShape(b: Build, _body: Part): Shape
 end
 
 local function prepareEmber(ctx: any, spell: any): Setup?
-	return prepareProjectile(ctx, spell, emberShape, 1.8, 1.8, 1.8)
+	-- Its own rig (SpellFxEmber); emberShape and the shared burst stay for moon_crescent's family only.
+	return prepareProjectile(ctx, spell, emberShape, 1.8, 1.8, 1.8, Ember.rig)
 end
 
 local function prepareCrescent(ctx: any, spell: any): Setup?
-	return prepareProjectile(ctx, spell, crescentShape, 0.7, 0.6, 1.8)
+	return prepareProjectile(ctx, spell, crescentShape, 0.7, 0.6, 1.8, nil)
 end
 
 -- storm_thread --------------------------------------------------------------------------------------------------------

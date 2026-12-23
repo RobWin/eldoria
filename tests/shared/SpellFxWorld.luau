@@ -5,6 +5,7 @@
 -- Not engine semantics: no rendering, no particles, no physics; it proves that the code runs through every phase,
 -- creates only what it destroys, writes nothing to destroyed parts and keeps one connection while active.
 -- new(s) with s = { roblox, fakes = RobloxFakes, load(path, environment) -> module } returns the world table.
+-- Also runs the real ScreenFx (render step, shake, colour pulse), SpellFxEmber, UnderwaterState and the pure ScreenFxLogic and SpellEmberDefs.
 local SpellFxWorld = {}
 
 local function newToken(key: string, modules: { [string]: any }): any
@@ -184,10 +185,23 @@ function SpellFxWorld.new(s: any): any
 
 	local guiService: any = { ReducedMotionEnabled = false }
 	local players: any = { LocalPlayer = { UserId = 1 } }
-	local runService: any = { Heartbeat = heartbeat }
+	local lighting = newInstance("Lighting", true)
+	local binds: { [string]: any } = {}
+	world.binds = binds
+	local runService: any = {
+		Heartbeat = heartbeat,
+		BindToRenderStep = function(_self: any, name: string, priority: number, fn: () -> ())
+			assert(binds[name] == nil, "render step bound twice: " .. name)
+			binds[name] = { priority = priority, fn = fn }
+		end,
+		UnbindFromRenderStep = function(_self: any, name: string)
+			binds[name] = nil
+		end,
+	}
 	local replicated: any = newToken("", world.modules)
 	local services: any = {
 		GuiService = guiService,
+		Lighting = lighting,
 		Players = players,
 		ReplicatedStorage = replicated,
 		RunService = runService,
@@ -224,6 +238,7 @@ function SpellFxWorld.new(s: any): any
 		NumberSequence = roblox.NumberSequence,
 		NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
 		ColorSequence = roblox.ColorSequence,
+		ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
 		NumberRange = roblox.NumberRange,
 		os = { clock = clock.read, time = os.time },
 		typeof = function(value: any): string
@@ -247,27 +262,56 @@ function SpellFxWorld.new(s: any): any
 		env.script = { Parent = newToken(scriptKey or "", world.modules) }
 		world.modules[key] = s.load(path, env)
 	end
-	for _, name in ipairs({ "SpellFxDefs", "SpellFxLogic", "SpellCatalog", "SpellLayout", "SpellBudget" }) do
+	for _, name in ipairs({
+		"SpellFxDefs",
+		"SpellFxLogic",
+		"SpellCatalog",
+		"SpellLayout",
+		"SpellBudget",
+		"SpellEmberDefs",
+		"ScreenFxLogic",
+	}) do
 		load("src/shared/Eldoria/" .. name .. ".luau", "Eldoria/" .. name)
 	end
 	load("src/client/Fx/FxCommon.luau", "Fx/FxCommon")
 	load("src/client/SpellFxCore.luau", "SpellFxCore")
 	load("src/client/SpellFx.luau", "SpellFx")
+	load("src/client/UnderwaterState.luau", "UnderwaterState")
+	load("src/client/ScreenFx.luau", "ScreenFx")
+	load("src/client/SpellFxEmber.luau", "SpellFxEmber")
 	load("src/client/SpellFxSpells.luau", "SpellFxSpells")
 	world.Core = world.modules.SpellFxCore
 	world.SpellFx = world.modules.SpellFx
 	world.Spells = world.modules.SpellFxSpells
 	world.Catalog = world.modules["Eldoria/SpellCatalog"]
 	world.Defs = world.modules["Eldoria/SpellFxDefs"]
+	world.ScreenFx = world.modules.ScreenFx
+	world.Underwater = world.modules.UnderwaterState
+	world.lighting = lighting
 	world.Vector3 = roblox.Vector3
 	world.CFrame = roblox.CFrame
 
 	-- Test helpers ---------------------------------------------------------------------------------------------------
 
-	-- One frame: the clock moves on, then the fake Heartbeat fires.
+	-- The bound render steps in priority order (the engine runs them after Heartbeat input and camera; fake order only).
+	function world.render()
+		local list: { any } = {}
+		for _, bind in pairs(binds) do
+			table.insert(list, bind)
+		end
+		table.sort(list, function(a: any, b: any): boolean
+			return a.priority < b.priority
+		end)
+		for _, bind in ipairs(list) do
+			bind.fn()
+		end
+	end
+
+	-- One frame: the clock moves on, the fake Heartbeat fires, then the render steps run.
 	function world.step(dt: number)
 		clock:advance(dt)
 		heartbeat:Fire(dt)
+		world.render()
 	end
 
 	-- Runs frames of `dt` seconds until `seconds` have passed.

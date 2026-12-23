@@ -82,17 +82,17 @@ SpellCatalog.IDS = table.freeze({
 })
 
 SpellCatalog.spells = {
-	-- Heavy fire lance: long wind-up in front of the caster, slow flight, big burst.
+	-- Heavy fire lance: 0.55 s cast with rune rings, fast flight (80 studs/s), 2.8 s burst (fire, smoke, debris, shake).
 	ember_lance = spell(
 		"ember_lance",
 		"mage",
 		"attack",
 		"fire",
-		7,
-		{ phase("windup", 0.95), phase("flight"), phase("burst", 1.0) },
-		{ speed = 34, maxRange = 120, minFlight = 0.15, length = 5, width = 0.8 },
+		5.5,
+		{ phase("windup", 0.55), phase("flight"), phase("burst", 2.8) },
+		{ speed = 80, maxRange = 120, minFlight = 0.15, length = 8, width = 0.9 },
 		"projectile",
-		5
+		8 -- three lances fill the budget (24)
 	),
 	-- Jagged storm beam hopping across the given points, re-jittered several times a second.
 	storm_thread = spell(

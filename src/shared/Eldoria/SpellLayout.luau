@@ -33,6 +33,18 @@ function SpellLayout.easeOut(t: number): number
 	return 1 - (1 - u) * (1 - u)
 end
 
+function SpellLayout.easeOutCubic(t: number): number
+	local u = 1 - SpellLayout.clamp01(t)
+	return 1 - u * u * u
+end
+
+-- Overshoots 1 on the way (about 1.1) and settles on 1: a growing core that pops.
+function SpellLayout.easeOutBack(t: number): number
+	local u = SpellLayout.clamp01(t) - 1
+	local c1 = 1.70158
+	return 1 + (c1 + 1) * u * u * u + c1 * u * u
+end
+
 function SpellLayout.smooth(t: number): number
 	local u = SpellLayout.clamp01(t)
 	return u * u * (3 - 2 * u)

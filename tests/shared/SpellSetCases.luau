@@ -884,8 +884,9 @@ add("spells: the virtual cap makes the oldest virtual bolt arrive early", functi
 	local V = w.Vector3
 	local cap = w.Defs.virtualCap
 	local arrived = 0
-	local total = 4 + cap + 3
-	-- every owner fits one lance (cost 5) until the total limit (24) is full; each further request evicts the oldest
+	local fits = math.floor(w.Catalog.limits.maxTotalCost / w.Catalog.spells.ember_lance.budget.cost) -- 3 lances at cost 8
+	local total = fits + cap + 3
+	-- every owner fits one lance (cost 8) until the total limit (24) is full; each further request evicts the oldest
 	-- lance, which turns virtual; beyond the cap the oldest virtual one arrives early
 	for owner = 2, total + 1 do
 		w.Spells.playSpell("ember_lance", {
@@ -898,7 +899,7 @@ add("spells: the virtual cap makes the oldest virtual bolt arrive early", functi
 		})
 	end
 	expect(arrived == 3, "three bolts arrived early (" .. arrived .. ")")
-	expect(w.Core.activeCount() <= 4 + cap, "live plus virtual entries stay within bounds")
+	expect(w.Core.activeCount() <= fits + cap, "live plus virtual entries stay within bounds")
 	w.run(10)
 	expect(arrived == total, "every callback ran exactly once (" .. arrived .. " of " .. total .. ")")
 	expectClean(w, "virtual cap")

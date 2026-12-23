@@ -48,6 +48,7 @@ export type Entry = {
 	toggles: { Instance }, -- emitters, trails, beams and lights that have an Enabled property
 	orbs: { Part }, -- visible solid parts (hidden with the toggles; every one is a member of `parts`)
 	lights: { LightState },
+	cleanups: { () -> () }, -- run once on EVERY exit (release, eviction, destroy): screen shake and colour pulse resets
 	lost: (() -> boolean)?,
 	step: ((now: number, dt: number) -> boolean)?, -- true = finished on its own
 	virtualStep: ((now: number, dt: number) -> boolean)?, -- replaces `step` when the entry is evicted (timing only)
@@ -273,11 +274,30 @@ local function dropHeartbeatAndFolder()
 	end
 end
 
+-- Registers work that must happen when the entry stops being visible by ANY route (release, eviction, destroy).
+function Core.addCleanup(entry: Entry, fn: () -> ())
+	table.insert(entry.cleanups, fn)
+end
+
+-- Runs and forgets the cleanups (each one once, a failing one cannot block the others or the cleanup that follows).
+function Core.runCleanups(entry: Entry)
+	local list = table.clone(entry.cleanups)
+	table.clear(entry.cleanups)
+	for _, fn in ipairs(list) do
+		local ok, err = pcall(fn)
+		if not ok then
+			warn("[Eldoria] SpellFx cleanup failed: " .. tostring(err))
+		end
+	end
+end
+local runCleanups = Core.runCleanups
+
 function Core.destroyEntry(entry: Entry)
 	if entry.removed then
 		return
 	end
 	entry.removed = true
+	runCleanups(entry)
 	local at = table.find(active, entry)
 	if at ~= nil then
 		table.remove(active, at)
@@ -320,6 +340,7 @@ function Core.release(entry: Entry, now: number)
 	entry.state = "fading"
 	entry.stoppedAt = now
 	entry.destroyAt = now + entry.fade
+	runCleanups(entry)
 	setToggles(entry, false)
 	for _, state in ipairs(entry.lights) do
 		state.light.Enabled = true -- keep the dimming light visible while it fades out
@@ -366,6 +387,7 @@ function Core.newEntry(kind: string, position: Vector3, options: EntryOptions?):
 		toggles = {},
 		orbs = {},
 		lights = {},
+		cleanups = {},
 		lost = nil,
 		step = nil,
 		virtualStep = nil,
@@ -459,6 +481,7 @@ function Core.evict(entry: Entry)
 	if entry.removed then
 		return
 	end
+	runCleanups(entry) -- the bolt goes on as timing only: no shake, no colour pulse
 	for _, instance in ipairs(entry.parts) do
 		instance:Destroy()
 	end
@@ -652,9 +675,10 @@ function Core.addEmitter(
 	parent: Instance,
 	rateScale: number,
 	burstScale: number,
-	sizeScale: number
+	sizeScale: number,
+	textures: { [string]: string }? -- sprite keys of the spec; default SpellFxDefs.textures
 ): ParticleEmitter
-	local emitter = FxCommon.newEmitter(name, spec, Defs.textures, rateScale, parent)
+	local emitter = FxCommon.newEmitter(name, spec, textures or Defs.textures, rateScale, parent)
 	if sizeScale ~= 1 then
 		emitter.Size = NumberSequence.new(spec.size0 * sizeScale, spec.size1 * sizeScale)
 	end
