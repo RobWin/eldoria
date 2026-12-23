@@ -552,6 +552,119 @@ def abbey_gable(b, x0):
     b.col_box("gable window top", (TH, 4.0, 2.5), (x0 + xw, 6.72, 9.2 + 0.4), "gable-end")
 
 
+def _beam(a, name, y0, z0, y1, z1, x, w, mat):
+    """Timber from (y0, z0) to (y1, z1) in the plane x, cross section w x w."""
+    dy, dz = y1 - y0, z1 - z0
+    bx(a, name, (w, math.hypot(dy, dz), w), mat, loc=(x, (y0 + y1) / 2, (z0 + z1) / 2), rot=(math.degrees(math.atan2(dz, dy)), 0, 0))
+
+
+def build_abbey_roof():
+    """Roof remnant for the nave: two trusses, purlins and patches of slate. Base z=0 is at 6.4 m nave height; the plates sit on broken stone piers above the arcade walls."""
+    b = Build("env-greenvale-abbey-roof", "Greenvale Abbey Roof Remnant", max_tris=1500, xy_tol=100.0,
+              props={"eldoria_poi": "Sunken Abbey", "eldoria_origin_note": "ROOT = forward-most lower corner; z = 0 is the foot of the clerestory piers (6.4 m nave height)"})
+    a = b.a
+    oak, tim, moss, slate = G("oak"), G("oak_dark"), G("moss"), S("slate")
+    W, RISE, mid = D2, 3.0, D2 / 2
+    # The plates sit on the arcade wall centres (nave y = MOD/2 and 2.5 MOD). Intact wall tops vary between
+    # 6.4 and 9.5 m, so the roof stands on broken clerestory piers from z = 0 (= 6.4 m in the nave); where the wall is higher they sit inside it.
+    # Piers are 0.9 m deep, inside the 1.0 m wall (no coplanar faces).
+    SEAT, Y0 = 3.2, MOD / 2
+    mk = b.new_parts()
+    for y in (0.0, W):
+        bx(a, f"wall plate {y}", (MOD, 0.4, 0.25), tim, loc=(MOD / 2, y, 0.125))
+        for e, x in enumerate((0.45, MOD - 0.45)):
+            z = -(SEAT - 0.05)
+            for c, (h, w, dx) in enumerate(((1.15, 0.85, 0.0), (0.95, 0.64, 0.07), (1.05, 0.76, -0.04))):
+                wx = x + (dx if e == 0 else -dx)
+                bx(a, f"pier {y} {e} {c}", (w, 0.9, h), S("ruin cracked") if c != 1 else S("mossy stone"),
+                   loc=(wx, y, z + h / 2), bevel=0.03)
+                z += h
+    for i, x in enumerate((0.3, MOD - 0.3)):
+        bx(a, f"tie beam {i}", (0.3, W, 0.3), tim, loc=(x, mid, 0.4))
+        _beam(a, f"rafter south {i}", 0.0, 0.45, mid, RISE, x, 0.24, oak)
+        if i == 0:
+            _beam(a, f"rafter north {i}", mid, RISE, W, 0.45, x, 0.24, oak)
+        else:   # broken rafter: only the upper half remains
+            _beam(a, f"rafter north {i}", mid, RISE, mid + 1.9, RISE - 1.15, x, 0.24, oak)
+        bx(a, f"king post {i}", (0.22, 0.22, RISE - 0.5), tim, loc=(x, mid, 0.5 + (RISE - 0.5) / 2))
+    bx(a, "ridge", (MOD, 0.2, 0.2), tim, loc=(MOD / 2, mid, RISE))
+    pitch = math.degrees(math.atan2(RISE - 0.45, mid))
+    for j, f in enumerate((0.33, 0.66)):
+        bx(a, f"purlin s{j}", (MOD, 0.16, 0.16), oak, loc=(MOD / 2, mid * f, 0.45 + (RISE - 0.45) * f + 0.16))
+    bx(a, "purlin n", (MOD * 0.55, 0.16, 0.16), oak, loc=(MOD * 0.28, W - mid * 0.66, 0.45 + (RISE - 0.45) * 0.66 + 0.16))
+    slope = math.hypot(mid, RISE - 0.45)
+    # slate patches lie on the south slope; (x centre, fraction up the slope, width, length)
+    for k, (x, f, wx, ln) in enumerate(((0.85, 0.2, 1.7, 1.9), (2.5, 0.2, 1.5, 1.5), (0.9, 0.55, 1.6, 1.4), (1.3, 0.83, 1.1, 1.1), (3.75, 0.14, 0.9, 1.0))):
+        y, z = mid * f, 0.45 + (RISE - 0.45) * f + 0.3
+        bx(a, f"slate patch {k}", (wx, min(ln, slope), 0.08), slate, loc=(x, y, z + 0.008 * k), rot=(pitch, 0, 0))
+    C.rock(a, "moss on slate", (1.1, 0.8, 0.14), moss, loc=(1.0, mid * 0.33, 0.45 + (RISE - 0.45) * 0.33 + 0.38), seed=1301, detail=0, jag=0.2, flat_bottom=True)
+    parts = b.parts_since(mk)
+    shift(parts, (0, Y0, SEAT - 0.05))
+    b.module("roof-remnant", parts, (0, 0, 0), (1, 3, 1), "structure", "two trusses with a broken rafter and slate patches; spans the nave, sits on the arcade wall tops")
+    for i, x in enumerate((0.3, MOD - 0.3)):
+        b.col_box(f"tie beam {i}", (0.3, W, 0.3), (x, Y0 + mid, SEAT - 0.05 + 0.4), "roof-remnant")
+    for y in (Y0, Y0 + W):
+        for x in (0.45, MOD - 0.45):
+            b.col_box(f"pier {y} {x}", (0.85, 0.9, SEAT - 0.05), (x, y, (SEAT - 0.05) / 2), "roof-remnant")
+    return b, {"description": "Greenvale Sunken Abbey roof remnant: oak trusses with a broken rafter, purlins and slate patches over one nave module, on broken stone clerestory piers.",
+               "max_triangles": 1500, "generator": "tools/gen/greenvale_hero.py (greenvale_landmarks.build_abbey_roof)",
+               "pivot": "ROOT = nave grid corner of the bay (x = bay start, y = 0), z = 0 at 6.4 m nave height",
+               "notes": "Place at nave x = a bay with intact arcades on both sides (first bay: 16 studs), y = 0, z = 6.4 m / 22.9 studs; plates then sit on the wall centres at 9.6 m on broken stone piers that rise out of the walls. Broken bays need it left off. Seating untested in Studio."}
+
+
+def build_abbey_crypt():
+    """Walkable half-ruined crypt chamber on one module; built above ground, entrance faces -Y."""
+    b = Build("env-greenvale-abbey-crypt", "Greenvale Abbey Crypt", max_tris=3000, xy_tol=100.0,
+              props={"eldoria_poi": "Sunken Abbey", "eldoria_ground_embed": 0.0,
+                     "eldoria_origin_note": "ROOT = forward-most lower corner; door in the -Y wall, floor top at 0.1 m"})
+    a = b.a
+    st, dk, moss = G("stone"), G("stone_dark"), G("moss")
+    mass, trimst = S("ruin cracked"), S("dressed")
+    T_, H, DW, DH = 0.45, 2.6, 1.4, 2.1
+    mk = b.new_parts()
+    cols = []
+
+    def wall(name, size, loc, mat):
+        bx(a, name, size, mat, loc=loc, bevel=0.02)
+        cols.append((name, size, loc))
+
+    bx(a, "floor", (MOD, MOD, 0.1), dk, loc=(MOD / 2, MOD / 2, 0.05), bevel=0)
+    cols.append(("floor", (MOD, MOD, 0.1), (MOD / 2, MOD / 2, 0.05)))
+    wall("wall back", (MOD, T_, H), (MOD / 2, MOD - T_ / 2, H / 2), mass)
+    wall("wall left", (T_, MOD - 2 * T_, H), (T_ / 2, MOD / 2, H / 2), mass)
+    wall("wall right low", (T_, MOD - 2 * T_, 1.6), (MOD - T_ / 2, MOD / 2, 0.8), mass)
+    bx(a, "wall right remnant", (T_, 1.5, 1.0), mass, loc=(MOD - T_ / 2, MOD - T_ - 0.75, 2.1), bevel=0.02)
+    cols.append(("wall right remnant", (T_, 1.5, 1.0), (MOD - T_ / 2, MOD - T_ - 0.75, 2.1)))
+    jw = (MOD - DW) / 2
+    wall("jamb left", (jw, T_, H), (jw / 2, T_ / 2, H / 2), mass)
+    wall("jamb right", (jw, T_, H), (MOD - jw / 2, T_ / 2, H / 2), mass)
+    wall("lintel", (DW, T_, H - DH), (MOD / 2, T_ / 2, DH + (H - DH) / 2), trimst)
+    for s_ in (-1, 1):
+        bx(a, f"door frame {s_}", (0.18, T_ + 0.1, DH), trimst, loc=(MOD / 2 + s_ * (DW / 2 + 0.09), T_ / 2, DH / 2), bevel=0.02)
+    bx(a, "door hood", (DW + 0.6, T_ + 0.14, 0.2), trimst, loc=(MOD / 2, T_ / 2, DH + 0.1), bevel=0.02)
+    # half-ruined ceiling: back half intact, a broken strip towards the left wall
+    ceil_back = ((MOD, 2.3, 0.28), (MOD / 2, MOD - 1.15, H + 0.14))
+    ceil_left = ((1.3, MOD - 2.3, 0.28), (0.65, (MOD - 2.3) / 2, H + 0.14))
+    wall("ceiling back", ceil_back[0], ceil_back[1], dk)
+    wall("ceiling left", ceil_left[0], ceil_left[1], dk)
+    for k, x in enumerate((0.9, 2.24, 3.6)):
+        bx(a, f"rib {k}", (0.24, 2.3, 0.18), trimst, loc=(x, MOD - 1.15, H - 0.09), bevel=0.02)
+    wall("sarcophagus", (1.9, 0.9, 0.7), (MOD / 2, MOD - 1.3, 0.45), st)
+    bx(a, "sarcophagus lid", (2.05, 1.0, 0.16), trimst, loc=(MOD / 2 + 0.06, MOD - 1.32, 0.88), rot=(0, 0, 4), bevel=0.03)
+    for k, (x, y, z, sc) in enumerate(((MOD - 0.9, 0.9, 0.3, 0.55), (MOD - 0.75, 1.5, 0.22, 0.4), (MOD - 0.85, 2.3, 0.22, 0.45))):
+        C.rock(a, f"rubble {k}", (sc * 1.3, sc, sc * 0.8), S("rubble ruin"), loc=(x, y, z), seed=1320 + k, detail=0, jag=0.15)
+    for k, (size, loc) in enumerate((((1.6, 1.2, 0.14), (1.2, MOD - 0.9, H + 0.3)), ((0.6, 1.4, 0.12), (0.3, 1.0, H + 0.3)))):
+        C.rock(a, f"moss {k}", size, moss, loc=loc, seed=1330 + k, detail=0, jag=0.2, flat_bottom=True)
+    parts = b.parts_since(mk)
+    b.module("crypt-chamber", parts, (0, 0, 0), (1, 1, 1), "structure", "walkable crypt: doorway 1.4 x 2.0 m, sarcophagus, half-fallen ceiling")
+    for name, size, loc in cols:
+        b.col_box(name, size, loc, "crypt-chamber")
+    return b, {"description": "Greenvale Sunken Abbey crypt: walkable half-ruined stone chamber with doorway, ribbed ceiling remnant and a sarcophagus.",
+               "max_triangles": 3000, "generator": "tools/gen/greenvale_hero.py (greenvale_landmarks.build_abbey_crypt)",
+               "pivot": "ROOT = forward-most lower corner of the 16-stud module; door faces -Y",
+               "notes": "Box collision per wall part with an open doorway; loot placement and lighting are Studio work. Walkability untested in Studio."}
+
+
 def abbey_floor(b, x0, y0, label="floor-flagstone"):
     a = b.a
     st, dk, moss, leaf = G("stone"), G("stone_dark"), G("moss"), G("leaf")
