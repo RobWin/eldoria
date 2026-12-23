@@ -16,7 +16,7 @@ export const ID_STATES = ['current', 'superseded'];
 export const REALMS = ['human', 'elf', 'dwarf', 'orc'];
 const REALM_WORDS = {human: 'human', elf: 'elf', elven: 'elf', dwarf: 'dwarf', dwarven: 'dwarf', orc: 'orc'};
 // Spellings folded into one tag, for stored and queried tags alike.
-export const TAG_ALIASES = {trees: 'tree', shrubs: 'shrub', flowers: 'flower', roots: 'root', thorns: 'thorn', rocks: 'rock', ruins: 'ruin', props: 'prop', elven: 'elf', dwarven: 'dwarf'};
+export const TAG_ALIASES = {trees: 'tree', shrubs: 'shrub', flowers: 'flower', roots: 'root', thorns: 'thorn', rocks: 'rock', bandits: 'bandit', ruins: 'ruin', props: 'prop', elven: 'elf', dwarven: 'dwarf'};
 const canonicalTag = t => Object.hasOwn(TAG_ALIASES, t) ? TAG_ALIASES[t] : t;
 export const EXCLUDED_SPECS = ['demo-crate', 'r15-reference-rig', 'env-veg-scatter-guide'];
 // Weapon specs that carry no size field at all; every other weapon spec must have one.
@@ -45,6 +45,15 @@ function weaponSize(j) {
   if (NO_DIMENSIONS.includes(j.id)) return unknownSize();
   throw new Error(`${j.id}: weapon spec has no known size field`);
 }
+
+// Blender forward axis if the spec names one, else the Roblox-axes front from its units or frame text.
+const frontOf = j => {
+  if (j.forwardAxisBlender) return `${j.forwardAxisBlender} in Blender`;
+  const axis = /front (-?[XYZ])/.exec(`${j.units?.specs ?? ''} ${typeof j.frame === 'string' ? j.frame : ''}`)?.[1];
+  return axis ? `${axis} in Roblox axes` : 'unknown';
+};
+// part sizes are already in Roblox axes (X wide, Y up, Z depth)
+const r15Piece = (name, s) => ({name, size: size(s[0], s[2], s[1], 'spec sizeStuds, Roblox axes')});
 
 // One adapter per spec shape. Returns {specId: record}. Unknown shapes throw.
 export function adaptSpec(name, j) {
@@ -84,14 +93,18 @@ export function adaptSpec(name, j) {
   }
   if (j.category === 'character-accessory-kit' && Array.isArray(j.accessories)) {
     return {[id]: {...base, realms: j.race ? [String(j.race).toLowerCase()] : [], tags: j.sets ? Object.keys(j.sets) : [], size: unknownSize(),
-      front: `${j.forwardAxisBlender} in Blender`, pivot: 'per piece: R15 attachment',
+      front: frontOf(j), pivot: 'per piece: R15 attachment',
       pieces: j.accessories.map(a => ({name: a.name, attachment: a.attachment, bodyPart: a.bodyPart, size: size(...a.dimensionsStuds, 'spec dimensionsStuds, Blender Z-up')}))}};
   }
-  if (j.category === 'character-body' && Array.isArray(j.parts)) {
+  if (j.category === 'character-body' && (Array.isArray(j.parts) || Array.isArray(j.meshes))) {
     return {[id]: {...base, realms: j.race ? [String(j.race).toLowerCase()] : [], tags: ['r15-body'], size: unknownSize(),
-      front: `${j.forwardAxisBlender} in Blender`, pivot: j.meshOrigin ?? 'unknown',
-      // part sizes are already in Roblox axes (X wide, Y up, Z depth)
-      pieces: j.parts.map(p => ({name: p.r15Part, size: size(p.sizeStuds[0], p.sizeStuds[2], p.sizeStuds[1], 'spec sizeStuds, Roblox axes')}))}};
+      front: frontOf(j), pivot: j.meshOrigin ?? 'unknown',
+      pieces: (j.parts ?? j.meshes).map(p => r15Piece(p.name && j.meshes ? p.name : p.r15Part, p.sizeStuds))}};
+  }
+  if (j.category === 'character-clothing' && Array.isArray(j.pieces)) {
+    // Enemy peoples are tags, never realms: clothing of the bandits has none although the body is human.
+    return {[id]: {...base, realms: j.race && !/bandit/.test(id) ? [String(j.race).toLowerCase()] : [], tags: ['clothing'], size: unknownSize(),
+      front: frontOf(j), pivot: 'per piece: host R15 part', pieces: j.pieces.map(p => r15Piece(p.name, p.sizeStuds))}};
   }
   if (j.category === 'creature' && Array.isArray(j.parts)) {
     const b = j.bboxStuds?.size; // Roblox axes: y is up
@@ -105,12 +118,23 @@ export function adaptSpec(name, j) {
   throw new Error(`${name}: unknown spec shape`);
 }
 
-export function loadSpecs(root = ROOT) {
+// With `skipped` (a Set), a spec of unknown shape is warned about and its ids collected instead of throwing.
+export function loadSpecs(root = ROOT, skipped) {
   const dir = path.join(root, 'assets', 'specs'), out = {};
   for (const file of jsonFiles(dir)) {
     const name = file.slice(0, -5);
     if (EXCLUDED_SPECS.includes(name) || name.endsWith('-attachments')) continue;
-    for (const [id, record] of Object.entries(adaptSpec(name, readJson(path.join(dir, file))))) {
+    const json = readJson(path.join(dir, file));
+    let records;
+    try {
+      records = adaptSpec(name, json);
+    } catch (error) {
+      if (!skipped) throw error;
+      console.warn(`warning: skipped assets/specs/${file}: ${error.message}`);
+      for (const id of [name, ...Array.isArray(json.assets) ? json.assets.map(a => a.id) : []]) skipped.add(id);
+      continue;
+    }
+    for (const [id, record] of Object.entries(records)) {
       if (out[id]) throw new Error(`duplicate spec id ${id}`);
       out[id] = record;
     }
@@ -165,14 +189,23 @@ function weaponRealms(id, arsenalId, spec) {
 }
 
 // Merge order: sidecar over spec over scatter guide.
-export function buildCatalog(root = ROOT) {
-  const specs = loadSpecs(root), guide = loadGuide(root);
-  return loadSidecars(root).map(({file, data: s}) => {
+export function buildCatalog(root = ROOT, {lenient = false} = {}) {
+  const skipped = new Set(), specs = loadSpecs(root, lenient ? skipped : undefined), guide = loadGuide(root);
+  const sidecars = loadSidecars(root);
+  // A planned weapon and its new spec have different ids, so they are matched by arsenal row.
+  for (const {file, data: s} of sidecars.filter(x => x.data.planned)) {
+    const row = s.arsenalId ?? s.planned.arsenalId;
+    const built = row && Object.keys(specs).find(id => id !== s.id && id.startsWith('eldoria-weapon-') && specs[id].arsenalId === row);
+    if (built) throw new Error(`arsenal row ${row} has a spec (${built}): delete assets/catalog/models/${file}`);
+  }
+  return sidecars.filter(x => !skipped.has(x.data.id)).map(({file, data: s}) => {
     const errors = validateSidecar(s, file);
     if (errors.length) throw new Error(errors.join('\n'));
     const spec = specs[s.id], g = guide[s.id];
     if (!spec && !s.planned && !s.specMissing) throw new Error(`${s.id}: no spec, and neither planned nor specMissing`);
-    if (spec && (s.planned || s.specMissing)) throw new Error(`${s.id}: has a spec, remove planned/specMissing`);
+    if (spec && s.planned) throw new Error(`${s.id}: has a spec, remove planned`);
+    const stale = spec ? ['specMissing', 'unmergedBranch'].filter(k => s[k] !== undefined) : [];
+    if (stale.length) console.warn(`warning: ${s.id}: has a spec, ignoring ${stale.join(' and ')} in assets/catalog/models/${file}`);
     const guidePlacement = g && {ground: g.ground, maxSlopeDeg: g.maxSlopeDeg, clearanceStuds: g.minSpacingStuds, goesWith: g.clusterWith, density: {per100x100: g.densityPer100x100}};
     const summary = s.summary ?? spec?.summary ?? g?.notes ?? null;
     const arsenalId = s.arsenalId ?? s.planned?.arsenalId ?? spec?.arsenalId;
@@ -194,7 +227,7 @@ export function buildCatalog(root = ROOT) {
       usage: s.usage ?? null,
       importCorrection: s.importCorrection ?? null,
       ...(spec?.importNote ? {importNote: spec.importNote} : {}),
-      ...Object.fromEntries(['supersededBy', 'planned', 'specMissing', 'unmergedBranch', 'placed', 'notes'].filter(k => s[k] !== undefined).map(k => [k, s[k]])),
+      ...Object.fromEntries(['supersededBy', 'planned', 'specMissing', 'unmergedBranch', 'placed', 'notes'].filter(k => s[k] !== undefined && !stale.includes(k)).map(k => [k, s[k]])),
     };
   }).sort((a, b) => a.id < b.id ? -1 : 1);
 }
@@ -230,7 +263,7 @@ How to use it:
   this file lists 3D models (specs, uploaded ids, planned ones).
 
 Line format: \`id\` | size W x D x H in studs | status | realms | tags | summary. Sizes use the source frame named in \`find\` output;
-\`?\` is unknown. Status is derived: planned, built (spec exists, or built on an unmerged branch, marked "unmerged"), uploaded
+\`?\` is unknown. Status is derived: planned, built (spec exists, or, while there is none, built on an unmerged branch, marked "unmerged"), uploaded
 (current Model or Mesh id), placed (sidecar evidence). "placed" rests on catalogue text, not on a Studio check.
 `];
   out.push('## Counts by status\n', '| Category | ' + STATUSES.join(' | ') + ' | total |', '|---|' + '---:|'.repeat(STATUSES.length + 1));
@@ -249,7 +282,7 @@ Line format: \`id\` | size W x D x H in studs | status | realms | tags | summary
     out.push('', `## ${c}`, '');
     for (const r of rows) {
       const s = r.size;
-      out.push(`- \`${r.id}\` | ${dim(s.widthStuds)}x${dim(s.depthStuds)}x${dim(s.heightStuds)} | ${r.status}${r.unmergedBranch ? ' (unmerged)' : r.specMissing ? ' (no spec)' : ''} | ${r.realms.join(',') || '-'} | ${r.tags.slice(0, 4).join(',') || '-'} | ${r.summary ? short(r.summary) : '(no summary)'}`);
+      out.push(`- \`${r.id}\` | ${dim(s.widthStuds)}x${dim(s.depthStuds)}x${dim(s.heightStuds)} | ${r.status}${r.unmergedBranch ? ` (built on branch ${r.unmergedBranch}, unmerged)` : r.specMissing ? ' (no spec)' : ''} | ${r.realms.join(',') || '-'} | ${r.tags.slice(0, 4).join(',') || '-'} | ${r.summary ? short(r.summary) : '(no summary)'}`);
     }
   }
   return out.join('\n') + '\n';
@@ -290,7 +323,7 @@ function main([command, ...args]) {
       if (!args[i].startsWith('--') || args[i + 1] === undefined) throw new Error('find takes --filter value pairs');
       filters[args[i].slice(2)] = args[i + 1];
     }
-    console.log(JSON.stringify(find(buildCatalog(), filters), null, 2));
+    console.log(JSON.stringify(find(buildCatalog(ROOT, {lenient: true}), filters), null, 2));
   } else if (command === 'seed' && !args.length) {
     const {created, unmatched} = seed(ROOT, loadSpecs(ROOT));
     console.log(`created ${created.length} sidecars`);

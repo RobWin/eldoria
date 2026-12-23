@@ -76,7 +76,7 @@ const UNMERGED = [
   ['staff-dwarf-runic', 'D15', 'staff', 'Dwarven runic staff', 'claude/model-staff-dwarf'],
 ];
 for (const [part, row, type, name, branch] of UNMERGED) {
-  SPEC_MISSING[`eldoria-weapon-${part}-v1`] = ['weapon', [type, PEOPLE[row[0]]], `${name}; built on branch ${branch}, unmerged`,
+  SPEC_MISSING[`eldoria-weapon-${part}-v1`] = ['weapon', [type, PEOPLE[row[0]]], name,
     RACES[row[0]] ? [RACES[row[0]]] : [], {arsenalId: row, unmergedBranch: branch}];
 }
 
@@ -99,14 +99,14 @@ assign('vegetation', [...ids('env-greenvale-', 'bush fern log oak-a oak-b stump'
 assign('structure', [...ids('env-ashlands-', 'bone-spike-fence hide-tent war-gate'), ...ids('env-greenvale-', 'fence-broken fence-rail fence-wood kingsbridge sunken-abbey wall-ruin willowmill')]);
 assign('prop', ids('env-ashlands-', 'banner-post war-drum'));
 
-function categoryOf(id) {
+function categoryOf(id, spec) {
   if (CATEGORY_OF[id]) return CATEGORY_OF[id];
   if (id.startsWith('env-veg-')) return 'vegetation';
   if (id.startsWith('env-greenvale-crownkeep-')) return 'structure';
   if (id.startsWith('eldoria-accessory-')) return 'accessory';
   if (/^eldoria-weapon-(arrow|bolt)-/.test(id)) return 'ammunition';
   if (id.startsWith('eldoria-weapon-')) return 'weapon';
-  if (id === 'characters-orc-body-v2') return 'character-body';
+  if (spec.tags.includes('r15-body')) return 'character-body';
   if (id.startsWith('characters-')) return 'character-kit';
   if (id.startsWith('creatures-')) return 'creature';
   throw new Error(`seed: no category for ${id}`);
@@ -136,7 +136,7 @@ export function collectIds(catalogDir, specs) {
   };
   const read = file => tables(fs.readFileSync(path.join(catalogDir, file), 'utf8'));
   const pieceOwner = {};
-  for (const [id, spec] of Object.entries(specs)) for (const p of spec.pieces ?? []) if (spec.tags && id.startsWith('characters-')) pieceOwner[id === 'characters-orc-body-v2' ? `BodyMeshes/Orc/${p.name}` : p.name] = id;
+  for (const [id, spec] of Object.entries(specs)) for (const p of spec.pieces ?? []) if (spec.tags && id.startsWith('characters-')) pieceOwner[spec.tags.includes('r15-body') ? `BodyMeshes/${spec.realms[0]?.replace(/^./, c => c.toUpperCase())}/${p.name}` : p.name] = id;
 
   // 1. character kits
   for (const {cells} of read('roblox-asset-ids.md')) {
@@ -248,7 +248,7 @@ export function seed(root, specs) {
     ...(notes[id] ? {notes: notes[id]} : {}),
   });
   for (const id of Object.keys(specs)) {
-    if (!backlog.includes(id)) write({id, summary: null, category: categoryOf(id), realms: [], tags: [], ids: byModel[id] ?? [], ...extras(id)});
+    if (!backlog.includes(id)) write({id, summary: null, category: categoryOf(id, specs[id]), realms: [], tags: [], ids: byModel[id] ?? [], ...extras(id)});
   }
   for (const [id, [category, tags, summary, realms = [], extra = {}]] of Object.entries(SPEC_MISSING)) {
     if (!specs[id]) write({id, summary, category, realms, tags, ids: byModel[id] ?? [], specMissing: true, ...extra, ...extras(id)});

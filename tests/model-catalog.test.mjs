@@ -31,7 +31,8 @@ test('every Roblox id appears in an assets/catalog table', () => {
 
 test('each spec model is in exactly one of sidecar or backlog, and backlog ids exist', () => {
   const have = new Set(sidecars.map(s => s.id)), backlog = loadBacklog();
-  assert.deepEqual(Object.keys(specs).filter(id => have.has(id) === backlog.includes(id)), []);
+  assert.deepEqual(Object.keys(specs).filter(id => have.has(id) === backlog.includes(id)), [],
+    'run node tools/model-catalog.mjs seed, then node tools/model-catalog.mjs generate (or fix models-backlog.json)');
   assert.deepEqual(backlog.filter(id => !specs[id]), []);
 });
 
@@ -108,18 +109,78 @@ test('sidecar beats spec beats scatter guide', () => {
   assert.equal(byId['eldoria-weapon-dagger-goblin-v1'].summarySource, 'sidecar');
 });
 
-test('models without a spec are flagged, and planned weapons are not already built', () => {
-  assert.equal(byId['eldoria-weapon-dagger-goblin-v1'].specMissing, true);
-  const built = new Set(Object.keys(specs).filter(id => id.startsWith('eldoria-weapon-'))
-    .map(id => JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'specs', `${id}.json`))).arsenalId));
-  const planned = sidecars.filter(s => s.planned);
-  assert.ok(planned.length > 0);
-  assert.deepEqual(planned.filter(s => built.has(s.planned.arsenalId)).map(s => s.id), []);
+// Synthetic catalogue root, so these assertions do not depend on which specs are merged today.
+function fixture(t, sidecarList, specList = {}) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'model-catalog-'));
+  t.after(() => fs.rmSync(tmp, {recursive: true, force: true}));
+  const put = (file, data) => {
+    fs.mkdirSync(path.dirname(path.join(tmp, file)), {recursive: true});
+    fs.writeFileSync(path.join(tmp, file), JSON.stringify(data));
+  };
+  put('assets/specs/env-veg-scatter-guide.json', {assets: {}});
+  for (const s of sidecarList) put(`assets/catalog/models/${s.id}.json`, {summary: s.id, category: 'weapon', realms: [], tags: [], ids: [], ...s});
+  for (const [id, spec] of Object.entries(specList)) put(`assets/specs/${id}.json`, spec);
+  return {tmp, put};
+}
+const weaponSpec = (id, arsenalId) => ({id, arsenalId, kind: 'WEAPON', weaponType: 'hammer', dimensionsStuds: [1, 1, 3]});
+const flagged = {id: 'eldoria-weapon-test-v1', arsenalId: 'H99', specMissing: true, unmergedBranch: 'claude/test'};
+const planned = {id: 'planned-weapon-h98', planned: {source: 'test', arsenalId: 'H98'}};
+
+test('models without a spec are flagged and rendered as unmerged', t => {
+  const {tmp} = fixture(t, [flagged, {id: 'eldoria-weapon-bare-v1', specMissing: true}, planned]);
+  const rows = Object.fromEntries(buildCatalog(tmp).map(r => [r.id, r]));
+  assert.equal(rows[flagged.id].status, 'built');
+  assert.equal(rows[flagged.id].specMissing, true);
+  assert.equal(rows['eldoria-weapon-bare-v1'].status, 'planned');
+  assert.equal(rows[planned.id].status, 'planned');
+  assert.match(renderMarkdown([rows[flagged.id]]), /built \(built on branch claude\/test, unmerged\)/);
+});
+
+test('a spec for a flagged sidecar makes it built, with a warning and no unmerged text', t => {
+  const {tmp, put} = fixture(t, [flagged]);
+  put(`assets/specs/${flagged.id}.json`, weaponSpec(flagged.id, 'H99'));
+  const warn = t.mock.method(console, 'warn', () => {});
+  const [r] = buildCatalog(tmp);
+  assert.equal(r.status, 'built');
+  assert.ok(!('specMissing' in r) && !('unmergedBranch' in r));
+  assert.doesNotMatch(renderMarkdown([r]).split('## weapon')[1], /unmerged|no spec/);
+  assert.match(warn.mock.calls[0].arguments[0], /ignoring specMissing and unmergedBranch/);
+});
+
+test('planned sidecars collide with specs by id and by arsenal row', t => {
+  const same = fixture(t, [planned], {[planned.id]: weaponSpec(planned.id)});
+  assert.throws(() => buildCatalog(same.tmp), /has a spec, remove planned/);
+  const id = 'eldoria-weapon-new-v1';
+  const row = fixture(t, [planned, {id}], {[id]: weaponSpec(id, 'H98')});
+  assert.throws(() => buildCatalog(row.tmp), /delete assets\/catalog\/models\/planned-weapon-h98\.json/);
+});
+
+test('lenient mode skips unknown spec shapes and their sidecars, strict mode throws', t => {
+  const {tmp} = fixture(t, [{id: 'mystery'}, {id: 'ENV-999'}, planned], {
+    mystery: {id: 'mystery'},
+    'odd-kit': {kit: 'odd', units: 'feet', assets: [{id: 'ENV-999'}]},
+  });
+  assert.throws(() => buildCatalog(tmp), /kit units|unknown spec shape/);
+  const warn = t.mock.method(console, 'warn', () => {});
+  assert.deepEqual(buildCatalog(tmp, {lenient: true}).map(r => r.id), [planned.id]);
+  assert.equal(warn.mock.callCount(), 2);
+});
+
+test('body with meshes and clothing with pieces are adapted', () => {
+  const units = {specs: 'studs, Roblox axes (front -Z)'};
+  const body = adaptSpec('b', {id: 'b', category: 'character-body', race: 'Human', units, meshes: [{name: 'N', r15Part: 'Head', sizeStuds: [1, 2, 3]}]}).b;
+  assert.equal(body.front, '-Z in Roblox axes');
+  assert.equal(body.pieces[0].size.heightStuds, 2);
+  const cloth = adaptSpec('c-bandits', {id: 'c-bandits', category: 'character-clothing', race: 'Human', pieces: [{name: 'P', sizeStuds: [1, 2, 3]}]})['c-bandits'];
+  assert.equal(cloth.front, 'unknown');
+  assert.deepEqual(cloth.realms, []);
+  assert.equal(byId['characters-human-body-v1'].category, 'character-body');
+  assert.equal(byId['characters-human-bandits-v1'].category, 'character-kit');
 });
 
 test('find filters combine', () => {
-  const hits = find(catalog, {category: 'weapon', realm: 'elf', status: 'planned'});
-  assert.ok(hits.length > 0 && hits.every(r => r.category === 'weapon' && r.realms.includes('elf') && r.status === 'planned'));
+  const hits = find(catalog, {category: 'weapon', realm: 'elf'});
+  assert.ok(hits.length > 0 && hits.every(r => r.category === 'weapon' && r.realms.includes('elf')));
   assert.equal(find(catalog, {id: 'env-veg-oak-a'}).length, 1);
   assert.throws(() => find(catalog, {colour: 'red'}), /unknown filter/);
 });
@@ -181,12 +242,6 @@ test('every arsenal row is covered by exactly one entry or listed as built witho
   const covered = row => catalog.filter(r => r.arsenalId === row).length;
   assert.deepEqual(rows.filter(row => covered(row) !== (BUILT_WITHOUT_ARSENAL_ID[row] ? 0 : 1)), []);
   for (const id of Object.values(BUILT_WITHOUT_ARSENAL_ID)) assert.ok(specs[id], id);
-  const unmerged = byId['eldoria-weapon-hammer-human-warhammer-v1'];
-  assert.equal(unmerged.status, 'built');
-  assert.match(unmerged.summary, /built on branch claude\/model-hammer-a63811, unmerged/);
-  assert.match(renderMarkdown([unmerged]), /built \(unmerged\)/);
-  assert.equal(byId['planned-weapon-h09'].status, 'planned');
-  assert.match(byId['planned-weapon-h09'].summary, /claimed by hammer session/);
 });
 
 test('find sees weapon realms and tag aliases; enemy peoples are not realms', () => {

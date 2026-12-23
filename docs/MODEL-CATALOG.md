@@ -12,7 +12,7 @@ How to use it:
   this file lists 3D models (specs, uploaded ids, planned ones).
 
 Line format: `id` | size W x D x H in studs | status | realms | tags | summary. Sizes use the source frame named in `find` output;
-`?` is unknown. Status is derived: planned, built (spec exists, or built on an unmerged branch, marked "unmerged"), uploaded
+`?` is unknown. Status is derived: planned, built (spec exists, or, while there is none, built on an unmerged branch, marked "unmerged"), uploaded
 (current Model or Mesh id), placed (sidecar evidence). "placed" rests on catalogue text, not on a Studio check.
 
 ## Counts by status
@@ -27,16 +27,16 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 | weapon | 47 | 58 | 9 | 0 | 114 |
 | ammunition | 0 | 4 | 0 | 0 | 4 |
 | accessory | 0 | 3 | 0 | 0 | 3 |
-| character-kit | 0 | 0 | 4 | 0 | 4 |
-| character-body | 0 | 0 | 1 | 0 | 1 |
+| character-kit | 0 | 1 | 4 | 0 | 5 |
+| character-body | 0 | 1 | 1 | 0 | 2 |
 | creature | 0 | 2 | 0 | 0 | 2 |
-| **all** | 47 | 153 | 115 | 74 | 389 |
+| **all** | 47 | 155 | 115 | 74 | 391 |
 
 ## Gaps
 
 - **missing summary** (0): none
-- **missing placement or usage** (249): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
-- **missing Model/Mesh id (planned included)** (200): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing placement or usage** (251): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing Model/Mesh id (planned included)** (202): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
 - **categories without a planned list** (10): vegetation, rock, terrain, structure, prop, ammunition, accessory, character-kit, character-body, creature
 
 ## vegetation
@@ -331,26 +331,26 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `eldoria-weapon-bow-elf-yewrecurve-v1` | 0.2x0.7x5 | built | elf | bow,elf,weapon,yewrecurve | Elven yew recurve bow v1
 - `eldoria-weapon-cleaver-v3` | 0.5x4.5x1.2 | built | orc | cleaver,weapon | Orc iron cleaver v3
 - `eldoria-weapon-crossbow-human-hunting-v1` | 2.1x0.5x3 | built | human | crossbow,human,hunting,weapon | Human hunting crossbow v1
-- `eldoria-weapon-dagger-bandit-boot-v1` | ?x?x? | built (unmerged) | - | bandit,boot,dagger,weapon | Bandit boot knife; built on branch claude/model-dagger-8f252a, unmerged
-- `eldoria-weapon-dagger-bandit-short-v1` | ?x?x? | built (unmerged) | - | bandit,dagger,short,weapon | Bandit short working knife; built on branch claude/model-dagger-8f252a, unmerged
-- `eldoria-weapon-dagger-bandit-stiletto-v1` | ?x?x? | built (unmerged) | - | bandit,dagger,stiletto,weapon | Bandit stiletto; built on branch claude/model-dagger-8f252a, unmerged
+- `eldoria-weapon-dagger-bandit-boot-v1` | ?x?x? | built (built on branch claude/model-dagger-8f252a, unmerged) | - | bandit,boot,dagger,weapon | Bandit boot knife
+- `eldoria-weapon-dagger-bandit-short-v1` | ?x?x? | built (built on branch claude/model-dagger-8f252a, unmerged) | - | bandit,dagger,short,weapon | Bandit short working knife
+- `eldoria-weapon-dagger-bandit-stiletto-v1` | ?x?x? | built (built on branch claude/model-dagger-8f252a, unmerged) | - | bandit,dagger,stiletto,weapon | Bandit stiletto
 - `eldoria-weapon-dagger-bandit-v1` | ?x?x? | uploaded (no spec) | - | bandit,dagger,weapon | Bandit dagger
-- `eldoria-weapon-dagger-dwarf-chisel-v1` | ?x?x? | built (unmerged) | dwarf | chisel,dagger,dwarf,weapon | Dwarf chisel dagger; built on branch claude/model-dagger-8f252a, unmerged
-- `eldoria-weapon-dagger-dwarf-mining-v1` | ?x?x? | built (unmerged) | dwarf | dagger,dwarf,mining,weapon | Dwarf mining knife; built on branch claude/model-dagger-8f252a, unmerged
-- `eldoria-weapon-dagger-dwarf-v1` | ?x?x? | built (unmerged) | dwarf | dagger,dwarf,weapon | Dwarf rune dagger; built on branch claude/model-dagger-8f252a, unmerged
-- `eldoria-weapon-dagger-elf-stiletto-v1` | ?x?x? | built (unmerged) | elf | dagger,elf,stiletto,weapon | Elf silk stiletto; built on branch claude/model-dagger-8f252a, unmerged
-- `eldoria-weapon-dagger-elf-thorn-v1` | ?x?x? | built (unmerged) | elf | dagger,elf,thorn,weapon | Elf thorn knife; built on branch claude/model-dagger-8f252a, unmerged
-- `eldoria-weapon-dagger-elf-v1` | ?x?x? | built (unmerged) | elf | dagger,elf,weapon | Elf leaf dagger; built on branch claude/model-dagger-8f252a, unmerged
-- `eldoria-weapon-dagger-goblin-hook-v1` | ?x?x? | built (unmerged) | - | dagger,goblin,hook,weapon | Goblin hook knife; built on branch claude/model-dagger-8f252a, unmerged
-- `eldoria-weapon-dagger-goblin-shiv-v1` | ?x?x? | built (unmerged) | - | dagger,goblin,shiv,weapon | Goblin rusty shiv; built on branch claude/model-dagger-8f252a, unmerged
+- `eldoria-weapon-dagger-dwarf-chisel-v1` | ?x?x? | built (built on branch claude/model-dagger-8f252a, unmerged) | dwarf | chisel,dagger,dwarf,weapon | Dwarf chisel dagger
+- `eldoria-weapon-dagger-dwarf-mining-v1` | ?x?x? | built (built on branch claude/model-dagger-8f252a, unmerged) | dwarf | dagger,dwarf,mining,weapon | Dwarf mining knife
+- `eldoria-weapon-dagger-dwarf-v1` | ?x?x? | built (built on branch claude/model-dagger-8f252a, unmerged) | dwarf | dagger,dwarf,weapon | Dwarf rune dagger
+- `eldoria-weapon-dagger-elf-stiletto-v1` | ?x?x? | built (built on branch claude/model-dagger-8f252a, unmerged) | elf | dagger,elf,stiletto,weapon | Elf silk stiletto
+- `eldoria-weapon-dagger-elf-thorn-v1` | ?x?x? | built (built on branch claude/model-dagger-8f252a, unmerged) | elf | dagger,elf,thorn,weapon | Elf thorn knife
+- `eldoria-weapon-dagger-elf-v1` | ?x?x? | built (built on branch claude/model-dagger-8f252a, unmerged) | elf | dagger,elf,weapon | Elf leaf dagger
+- `eldoria-weapon-dagger-goblin-hook-v1` | ?x?x? | built (built on branch claude/model-dagger-8f252a, unmerged) | - | dagger,goblin,hook,weapon | Goblin hook knife
+- `eldoria-weapon-dagger-goblin-shiv-v1` | ?x?x? | built (built on branch claude/model-dagger-8f252a, unmerged) | - | dagger,goblin,shiv,weapon | Goblin rusty shiv
 - `eldoria-weapon-dagger-goblin-v1` | ?x?x? | uploaded (no spec) | - | dagger,goblin,weapon | Goblin dagger
-- `eldoria-weapon-dagger-human-short-v1` | ?x?x? | built (unmerged) | human | dagger,human,short,weapon | Human short baselard dagger; built on branch claude/model-dagger-8f252a, unme...
-- `eldoria-weapon-dagger-human-throwing-v1` | ?x?x? | built (unmerged) | human | dagger,human,throwing,weapon | Human throwing knife; built on branch claude/model-dagger-8f252a, unmerged
-- `eldoria-weapon-dagger-human-v1` | ?x?x? | built (unmerged) | human | dagger,human,weapon | Human baselard dagger; built on branch claude/model-dagger-8f252a, unmerged
-- `eldoria-weapon-dagger-orc-bone-v1` | ?x?x? | built (unmerged) | orc | bone,dagger,orc,weapon | Orc bone knife; built on branch claude/model-dagger-8f252a, unmerged
-- `eldoria-weapon-dagger-orc-v1` | ?x?x? | built (unmerged) | orc | dagger,orc,weapon | Orc jagged dirk; built on branch claude/model-dagger-8f252a, unmerged
-- `eldoria-weapon-dagger-tusk-v1` | ?x?x? | built (unmerged) | orc | dagger,orc,tusk,weapon | Tusk dagger; built on branch claude/model-dagger-8f252a, unmerged
-- `eldoria-weapon-dagger-undead-v1` | ?x?x? | built (unmerged) | - | dagger,undead,weapon | Undead grave dagger; built on branch claude/model-dagger-8f252a, unmerged
+- `eldoria-weapon-dagger-human-short-v1` | ?x?x? | built (built on branch claude/model-dagger-8f252a, unmerged) | human | dagger,human,short,weapon | Human short baselard dagger
+- `eldoria-weapon-dagger-human-throwing-v1` | ?x?x? | built (built on branch claude/model-dagger-8f252a, unmerged) | human | dagger,human,throwing,weapon | Human throwing knife
+- `eldoria-weapon-dagger-human-v1` | ?x?x? | built (built on branch claude/model-dagger-8f252a, unmerged) | human | dagger,human,weapon | Human baselard dagger
+- `eldoria-weapon-dagger-orc-bone-v1` | ?x?x? | built (built on branch claude/model-dagger-8f252a, unmerged) | orc | bone,dagger,orc,weapon | Orc bone knife
+- `eldoria-weapon-dagger-orc-v1` | ?x?x? | built (built on branch claude/model-dagger-8f252a, unmerged) | orc | dagger,orc,weapon | Orc jagged dirk
+- `eldoria-weapon-dagger-tusk-v1` | ?x?x? | built (built on branch claude/model-dagger-8f252a, unmerged) | orc | dagger,orc,tusk,weapon | Tusk dagger
+- `eldoria-weapon-dagger-undead-v1` | ?x?x? | built (built on branch claude/model-dagger-8f252a, unmerged) | - | dagger,undead,weapon | Undead grave dagger
 - `eldoria-weapon-dwarf-bearded-axe-v3` | 0.1x3.7x0.9 | built | dwarf | axe,bearded,dwarf,weapon | Dwarf bearded axe v3
 - `eldoria-weapon-dwarf-broadsword-v3` | 0.1x3.3x0.6 | built | dwarf | broadsword,dwarf,sword,weapon | Dwarf broad sword v3
 - `eldoria-weapon-dwarf-shortsword-v3` | 0.2x2.9x0.5 | built | dwarf | dwarf,shortsword,sword,weapon | Dwarf short sword v3
@@ -358,12 +358,12 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `eldoria-weapon-goblin-rusty-shortsword-v3` | 0.1x2.4x0.4 | built | - | goblin,rusty,shortsword,sword | Goblin rusty shortsword v3
 - `eldoria-weapon-goblin-scrap-sword-v3` | 0.2x2.6x0.4 | built | - | goblin,scrap,sword,weapon | Goblin scrap sword v3
 - `eldoria-weapon-hammer-bandit-mace-v1` | ?x?x? | uploaded (no spec) | - | bandit,hammer,mace,weapon | Bandit mace
-- `eldoria-weapon-hammer-dwarf-greathammer-v1` | ?x?x? | built (unmerged) | dwarf | dwarf,greathammer,hammer,weapon | Dwarf greathammer; built on branch claude/model-hammer-a63811, unmerged
-- `eldoria-weapon-hammer-elf-oakmace-v1` | ?x?x? | built (unmerged) | elf | elf,hammer,oakmace,weapon | Elf oak mace; built on branch claude/model-hammer-a63811, unmerged
+- `eldoria-weapon-hammer-dwarf-greathammer-v1` | ?x?x? | built (built on branch claude/model-hammer-a63811, unmerged) | dwarf | dwarf,greathammer,hammer,weapon | Dwarf greathammer
+- `eldoria-weapon-hammer-elf-oakmace-v1` | ?x?x? | built (built on branch claude/model-hammer-a63811, unmerged) | elf | elf,hammer,oakmace,weapon | Elf oak mace
 - `eldoria-weapon-hammer-goblin-clubhammer-v1` | ?x?x? | uploaded (no spec) | - | clubhammer,goblin,hammer,weapon | Goblin clubhammer
-- `eldoria-weapon-hammer-human-flangedmace-v1` | ?x?x? | built (unmerged) | human | flangedmace,hammer,human,weapon | Human flanged mace; built on branch claude/model-hammer-a63811, unmerged
-- `eldoria-weapon-hammer-human-warhammer-v1` | ?x?x? | built (unmerged) | human | hammer,human,warhammer,weapon | Human warhammer; built on branch claude/model-hammer-a63811, unmerged
-- `eldoria-weapon-hammer-orc-maul-v1` | ?x?x? | built (unmerged) | orc | hammer,maul,orc,weapon | Orc maul; built on branch claude/model-hammer-a63811, unmerged
+- `eldoria-weapon-hammer-human-flangedmace-v1` | ?x?x? | built (built on branch claude/model-hammer-a63811, unmerged) | human | flangedmace,hammer,human,weapon | Human flanged mace
+- `eldoria-weapon-hammer-human-warhammer-v1` | ?x?x? | built (built on branch claude/model-hammer-a63811, unmerged) | human | hammer,human,warhammer,weapon | Human warhammer
+- `eldoria-weapon-hammer-orc-maul-v1` | ?x?x? | built (built on branch claude/model-hammer-a63811, unmerged) | orc | hammer,maul,orc,weapon | Orc maul
 - `eldoria-weapon-hammer-undead-gravemaul-v1` | ?x?x? | uploaded (no spec) | - | gravemaul,hammer,undead,weapon | Undead gravemaul
 - `eldoria-weapon-hatchet-v3` | 0.1x2.8x0.5 | built | human | hatchet,human,weapon | Hatchet v3
 - `eldoria-weapon-hunting-dagger-v3` | 0.1x1.9x0.4 | built | human | dagger,human,hunting,weapon | Hunting dagger v3
@@ -375,13 +375,13 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `eldoria-weapon-orc-war-axe-v3` | 0.2x3.9x1.3 | built | orc | axe,orc,war,weapon | Orc war axe v3
 - `eldoria-weapon-rondel-dagger-v3` | 0.3x1.9x0.3 | built | human | dagger,human,rondel,weapon | Rondel dagger v3
 - `eldoria-weapon-spear-bandit-v1` | ?x?x? | uploaded (no spec) | - | bandit,spear,weapon | Bandit spear
-- `eldoria-weapon-spear-elf-v1` | ?x?x? | built (unmerged) | elf | elf,spear,weapon | Elven spear; built on branch claude/model-spear-68757f, unmerged
+- `eldoria-weapon-spear-elf-v1` | ?x?x? | built (built on branch claude/model-spear-68757f, unmerged) | elf | elf,spear,weapon | Elven spear
 - `eldoria-weapon-spear-goblin-v1` | ?x?x? | uploaded (no spec) | - | goblin,spear,weapon | Goblin spear
-- `eldoria-weapon-spear-halberd-v1` | ?x?x? | built (unmerged) | dwarf | dwarf,halberd,spear,weapon | Dwarf halberd; built on branch claude/model-spear-68757f, unmerged
-- `eldoria-weapon-spear-human-v1` | ?x?x? | built (unmerged) | human | human,spear,weapon | Human spear; built on branch claude/model-spear-68757f, unmerged
-- `eldoria-weapon-spear-orc-v1` | ?x?x? | built (unmerged) | orc | orc,spear,weapon | Orc barbed spear; built on branch claude/model-spear-68757f, unmerged
-- `eldoria-weapon-spear-wraith-v1` | ?x?x? | built (unmerged) | - | spear,undead,weapon,wraith | Wraith spear; built on branch claude/model-spear-68757f, unmerged
-- `eldoria-weapon-staff-dwarf-runic-v1` | ?x?x? | built (unmerged) | dwarf | dwarf,runic,staff,weapon | Dwarven runic staff; built on branch claude/model-staff-dwarf, unmerged
+- `eldoria-weapon-spear-halberd-v1` | ?x?x? | built (built on branch claude/model-spear-68757f, unmerged) | dwarf | dwarf,halberd,spear,weapon | Dwarf halberd
+- `eldoria-weapon-spear-human-v1` | ?x?x? | built (built on branch claude/model-spear-68757f, unmerged) | human | human,spear,weapon | Human spear
+- `eldoria-weapon-spear-orc-v1` | ?x?x? | built (built on branch claude/model-spear-68757f, unmerged) | orc | orc,spear,weapon | Orc barbed spear
+- `eldoria-weapon-spear-wraith-v1` | ?x?x? | built (built on branch claude/model-spear-68757f, unmerged) | - | spear,undead,weapon,wraith | Wraith spear
+- `eldoria-weapon-staff-dwarf-runic-v1` | ?x?x? | built (built on branch claude/model-staff-dwarf, unmerged) | dwarf | dwarf,runic,staff,weapon | Dwarven runic staff
 - `eldoria-weapon-staff-elf-moonwood-v1` | 0.4x0.4x5.6 | built | elf | elf,moonwood,staff,weapon | Elven moonwood staff v1
 - `eldoria-weapon-undead-grave-sword-v3` | 0.2x4x1.1 | uploaded | - | grave,sword,undead,weapon | Rusted grave sword v3
 - `planned-weapon-b01` | ?x?x? | planned | - | bandit,sword,weapon | Cutlass: curved blade, shell guard, wood grip
@@ -449,11 +449,13 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 
 - `characters-dwarf-v2` | ?x?x? | uploaded | dwarf | Eisenwaechter,characters,dwarf | Stage 2 Dwarf accessory kit 'Eisenwaechter' for the standard R15 avatar (rigi...
 - `characters-elf-v2` | ?x?x? | uploaded | elf | Silberwacht,characters,elf | Stage 2 Elf accessory kit 'Silberwacht' for the standard R15 avatar (rigid ac...
+- `characters-human-bandits-v1` | ?x?x? | built | - | bandit,characters,clothing,human | Bandit clothing (no armour) as closed shells, one R15 host part each. DRAFT g...
 - `characters-human-v2` | ?x?x? | uploaded | human | Baumeister,Krieger,Magier,Schmied | Stage 1 Human accessory kit for the standard R15 avatar (rigid accessories, f...
 - `characters-orc-v2` | ?x?x? | uploaded | orc | Aschenkrieger,characters,orc | Stage 2 Orc accessory kit 'Aschenkrieger' (Ashlands) for the standard R15 ava...
 
 ## character-body
 
+- `characters-human-body-v1` | ?x?x? | built | human | body,characters,human,r15-body | Modular human body: 15 R15-named meshes, head/injury variants, body-type scal...
 - `characters-orc-body-v2` | ?x?x? | uploaded | orc | body,characters,orc,r15-body | Stage 3 trial: Orc full body as 15 rigid R15 body-part meshes (replace the vi...
 
 ## creature
