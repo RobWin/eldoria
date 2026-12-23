@@ -1,0 +1,24 @@
+{
+  "id": "env-veg-maple-autumn-a",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "117026509217400",
+      "state": "current"
+    },
+    {
+      "type": "Model",
+      "id": "107869356940346",
+      "state": "superseded"
+    }
+  ],
+  "placed": {
+    "place": "Eldoria (test place)",
+    "date": "2026-12-22",
+    "evidence": "assets/catalog/roblox-vegetation-asset-ids.md: status 'in use' (placed by the realm sessions); not re-checked"
+  }
+}

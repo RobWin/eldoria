@@ -29,17 +29,21 @@ local MAX_ID = 64 -- mirrors InventoryProtocol.MAX_ID_LENGTH
 local MAX_REV = 9007199254740991 -- mirrors InventoryProtocol.MAX_REV
 local PENDING_TTL = 5 -- seconds an equip/unequip waits for its answer before its reject text is not used
 
--- Paperdoll: 3 columns x 5 rows. col/row are 1-based.
+-- Character window: two columns (col 1 left, col 2 right) around the figure, WoW style. The pair is
+-- { col, order }: order only ranks a slot inside its column; slotLayout turns the ranks into dense rows, so
+-- a core without ring2 leaves no gap. Default core (8 slots): left head, neck, chest, hands; right legs,
+-- feet, ring1, offhand (4 + 4). With ring2 (9 slots) the right column has 5. UiLayout.characterWindowLayout
+-- turns these cells into pixels; it knows no slot name. col/row are 1-based.
 local KNOWN_CELLS: { [string]: { number } } = {
-	head = { 2, 1 },
+	head = { 1, 1 },
 	neck = { 1, 2 },
-	hands = { 1, 3 },
-	chest = { 2, 3 },
-	offhand = { 3, 3 },
-	ring1 = { 1, 4 },
-	legs = { 2, 4 },
-	ring2 = { 3, 4 },
-	feet = { 2, 5 },
+	chest = { 1, 3 },
+	hands = { 1, 4 },
+	legs = { 2, 1 },
+	feet = { 2, 2 },
+	ring1 = { 2, 3 },
+	ring2 = { 2, 4 },
+	offhand = { 2, 5 },
 }
 local LABELS: { [string]: string } = {
 	head = "Head",
@@ -52,10 +56,10 @@ local LABELS: { [string]: string } = {
 	legs = "Legs",
 	feet = "Feet",
 }
-local COLS = 3
-local FALLBACK_ROW = 6 -- unknown slots fill rows from here, in core order, COLS per row
+local COLS = 2
+local FALLBACK_ORDER = 100 -- unknown slots rank after every known one, in core order
 EquipmentView.COLS = COLS
-EquipmentView.ROWS = 5
+EquipmentView.ROWS = 5 -- tallest column of the known slots (default core 4, with ring2 5)
 EquipmentView.PENDING_TTL = PENDING_TTL
 
 local function finite(v: any): boolean
@@ -74,14 +78,18 @@ local function title(slot: string): string
 	return LABELS[slot] or (string.upper(string.sub(slot, 1, 1)) .. string.sub(slot, 2))
 end
 
--- Fixed cells for the core's slots, in paperdoll order (row, then col). ring2 exists only with
--- ringSlots = 2 in the core; an unknown slot gets a deterministic fallback cell below the doll.
+-- Cells for the core's slots: two columns, rows dense from 1 (ring2 exists only with ringSlots = 2 in the
+-- core). An unknown slot goes to the columns alternately (left first), after the known ones, in core order.
+-- Sorted by row, then col. Duplicate, empty or non-string slots are dropped.
 function EquipmentView.slotLayout(core: any): { Cell }
 	local order: { any } = {}
 	if type(core) == "table" and type(core.SLOT_ORDER) == "table" then
 		order = core.SLOT_ORDER
 	end
-	local cells: { Cell } = {}
+	local columns: { { { slot: string, rank: number } } } = {}
+	for c = 1, COLS do
+		columns[c] = {}
+	end
 	local seen: { [string]: boolean } = {}
 	local unknown = 0
 	for _, slot in order do
@@ -89,16 +97,20 @@ function EquipmentView.slotLayout(core: any): { Cell }
 			seen[slot] = true
 			local known = KNOWN_CELLS[slot]
 			if known ~= nil then
-				table.insert(cells, { slot = slot, col = known[1], row = known[2], label = title(slot) })
+				table.insert(columns[known[1]], { slot = slot, rank = known[2] })
 			else
-				table.insert(cells, {
-					slot = slot,
-					col = 1 + unknown % COLS,
-					row = FALLBACK_ROW + unknown // COLS,
-					label = title(slot),
-				})
+				table.insert(columns[1 + unknown % COLS], { slot = slot, rank = FALLBACK_ORDER + unknown })
 				unknown += 1
 			end
+		end
+	end
+	local cells: { Cell } = {}
+	for c, column in columns do
+		table.sort(column, function(a, b)
+			return a.rank < b.rank
+		end)
+		for r, entry in column do
+			table.insert(cells, { slot = entry.slot, col = c, row = r, label = title(entry.slot) })
 		end
 	end
 	table.sort(cells, function(a, b)
@@ -212,6 +224,18 @@ function EquipmentView.isEquippable(stack: any, defs: any): boolean
 	end
 	local def = defOf(defs, stack.itemId)
 	return def ~= nil and def.Type == "Armor" and type(def.equipSlot) == "string" and def.equipSlot ~= ""
+end
+
+-- An item the grid offers to use: Consumables only (Tools are equipped through the hotbar, not used here).
+function EquipmentView.isUsable(itemId: any, defs: any): boolean
+	local def = defOf(defs, itemId)
+	return def ~= nil and def.Type == "Consumable"
+end
+
+-- An item the grid offers to take in hand (the server wields it through the hotbar).
+function EquipmentView.isHoldable(itemId: any, defs: any): boolean
+	local def = defOf(defs, itemId)
+	return def ~= nil and def.Type == "Tool"
 end
 
 -- Commands (shape of InventoryProtocol equip / unequip). nil when anything is unusable.

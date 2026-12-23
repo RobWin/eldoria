@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-e10",
+  "summary": "Glade axe: leaf-shaped head, long haft",
+  "category": "weapon",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "axe",
+    "elf"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "E10"
+  }
+}

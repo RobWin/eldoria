@@ -19,7 +19,9 @@
 	  3. resolves build/hide lists (EquipmentVisualResolver) against the hideable race pieces,
 	  4. builds one Model Armor_<slot> per worn slot off-tree (parts welded with Weld to the R15 limbs,
 	     C0 = offset x the limb's CURRENT Size; missing limbs are skipped) and parents the folder once,
-	  5. hides matching race pieces ONLY by Transparency = 1 (never destroyed). Hideable: direct
+	  5. hides matching race pieces, and every hideable piece that is not a race feature
+	     (EldoriaHiddenBy = "base": the character wears only what is equipped; underclothes are never hidden), ONLY by
+	     Transparency = 1 (never destroyed). Hideable: direct
 	     children named in REMOVABLE_PARTS (copy of EldoriaRaceSystem) and Accessories with the
 	     attribute EldoriaOutfit (all their BaseParts).
 	Rebuild triggers: markDirty (owner state write), CharacterAdded (respawn with existing equipment)
@@ -171,7 +173,14 @@ function EquipmentVisuals.apply(character: any, list: any, defs: any, resolver: 
 		hideBy[h.token] = h.bySlot
 	end
 	for _, piece in pieces do
+		if defs.isUnderclothes(piece.name) then
+			continue -- neither an item token nor the base rule hides underclothes
+		end
 		local bySlot = piece.token and hideBy[piece.token]
+		-- Underclothes: kit clothing and armor never show by themselves, only race features do.
+		if bySlot == nil and not defs.isRaceFeature(piece.name) then
+			bySlot = "base"
+		end
 		if bySlot ~= nil then
 			for _, part in piece.parts do
 				if part:GetAttribute("EldoriaHiddenBy") == nil then

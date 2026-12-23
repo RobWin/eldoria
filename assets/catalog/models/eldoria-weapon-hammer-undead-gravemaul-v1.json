@@ -1,0 +1,24 @@
+{
+  "id": "eldoria-weapon-hammer-undead-gravemaul-v1",
+  "summary": "Undead gravemaul",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "undead",
+    "hammer"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "77816149344940",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "117655431926824",
+      "state": "current"
+    }
+  ],
+  "specMissing": true,
+  "arsenalId": "U07"
+}

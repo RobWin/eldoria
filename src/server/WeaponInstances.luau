@@ -1,0 +1,753 @@
+--!strict
+--[[
+	Weapon instances, SESSION ONLY: rolled rarity, damage and condition for the WeaponDefs rows. Pure and server-only
+	(ADR-0006: weights and the salt never replicate). No Roblox globals, no requires: ItemRules and the rows are
+	injected. No persistence, no wear events, no UI. docs/WEAPON-ITEMS.md "Instances (session only)".
+
+	The store keeps REAL records: per player and item the units held, the units in the settlement/extraction stash, and
+	one list of records that left the inventory in this place (`loose`). A record is rolled once, from a random server
+	salt and a running number per player, and then moves between these lists, so drop/retake cannot reroll and wear
+	stays on the weapon. docs/WEAPON-ITEMS.md "Instances (session only)".
+
+	Generator: 32-bit murmur3-style mixing on (salt, userId, itemId bytes, k, stream). bit32 is part of the Luau standard
+	library (Lune and Roblox); products are split into 16-bit halves so they stay exact below 2^53. It is a game roll,
+	not cryptography. Changing it changes every roll (golden test).
+
+	Damage: damageRoll is an integer in [round(0.85 D), round(1.15 D)], D = the definition Damage. This is an INTERIM
+	range for the fixed 0.6 s cooldown; the rows' damageMin/damageMax (design ranges for per-class cooldowns) are not
+	used until those cooldowns apply. Rarity and wear are applied in resolve(), never stored in the roll.
+]]
+
+export type Record = {
+	uid: string,
+	itemId: string,
+	rarity: string, -- the only stored rarity; condition.rarity must equal it
+	damageRoll: number,
+	condition: any, -- ItemRules.Condition
+	rev: number,
+	schemaVersion: number,
+}
+export type Resolved = {
+	damage: number,
+	rarity: string,
+	durability: number,
+	maxDurability: number,
+	broken: boolean,
+}
+type Pool = { held: { Record }, stash: { Record } }
+type PlayerPools = { userId: number, items: { [string]: Pool }, loose: { Record } }
+
+local WeaponInstances = {}
+
+-- Common, Uncommon, Rare, Epic, Legendary (ItemRules order). Legendary comes from named definitions only.
+WeaponInstances.ORDINARY_RARITY_WEIGHTS = { 60, 25, 11, 3.5, 0 }
+WeaponInstances.SCHEMA_VERSION = 1
+WeaponInstances.MAX_RECORDS_PER_PLAYER = 64 -- held plus stashed; beyond it no NEW record is rolled
+WeaponInstances.MAX_LOOSE_PER_PLAYER = 64 -- oldest out first
+WeaponInstances.MAX_IMPORT_PER_PLAYER = 128 -- records that already exist elsewhere may exceed the cap
+WeaponInstances.LOW_DURABILITY = 0.25 -- share of the maximum at which the owner is warned
+
+local CAP = WeaponInstances.MAX_RECORDS_PER_PLAYER
+local LOOSE_CAP = WeaponInstances.MAX_LOOSE_PER_PLAYER
+local IMPORT_CAP = WeaponInstances.MAX_IMPORT_PER_PLAYER
+local TOP_ORDINARY = "Epic"
+local FORBIDDEN = "Legendary"
+local U32 = 4294967296
+local STREAM_RARITY = 1
+local STREAM_DAMAGE = 2
+
+local function isFinite(n: any): boolean
+	return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge
+end
+
+local function isInt(n: any): boolean
+	return isFinite(n) and n % 1 == 0 and math.abs(n) < 9007199254740992
+end
+
+local function mul32(a: number, b: number): number
+	local high = math.floor(a / 65536)
+	local low = a % 65536
+	return (((high * b) % 65536) * 65536 + low * b) % U32
+end
+
+local function finish(h: number): number
+	h = bit32.bxor(h, bit32.rshift(h, 16))
+	h = mul32(h, 0x85EBCA6B)
+	h = bit32.bxor(h, bit32.rshift(h, 13))
+	h = mul32(h, 0xC2B2AE35)
+	return bit32.bxor(h, bit32.rshift(h, 16))
+end
+
+local function absorb(h: number, word: number): number
+	return (mul32(finish(bit32.bxor(h, word % U32)), 5) + 0xE6546B64) % U32
+end
+
+-- u in [0, 1) for one named stream. Integers may use the full 53 bits (and be negative: Studio test users).
+function WeaponInstances.unit(salt: number, userId: number, itemId: string, k: number, stream: number): number
+	local h = 0x9747B28C
+	for _, n in ipairs({ salt, userId }) do
+		h = absorb(h, n)
+		h = absorb(h, math.floor(n / U32))
+	end
+	for i = 1, #itemId do
+		h = absorb(h, string.byte(itemId, i))
+	end
+	h = absorb(h, #itemId)
+	h = absorb(h, k)
+	h = absorb(h, stream)
+	return finish(h) / U32
+end
+
+-- Problems as text; an empty list means the table may be used for ordinary rolls.
+function WeaponInstances.validateWeights(weights: any): { string }
+	if type(weights) ~= "table" then
+		return { "rarity weights must be a table" }
+	end
+	local problems: { string } = {}
+	local entries = 0
+	for _ in pairs(weights) do
+		entries += 1
+	end
+	if entries ~= 5 or #weights ~= 5 then
+		table.insert(problems, "rarity weights must have exactly five entries")
+		return problems
+	end
+	local sum = 0
+	for i = 1, 5 do
+		local weight = weights[i]
+		if not isFinite(weight) or weight < 0 then
+			table.insert(problems, "rarity weight " .. i .. " must be finite and non-negative")
+		else
+			sum += weight
+		end
+	end
+	if weights[5] ~= 0 then
+		table.insert(problems, "the Legendary weight must be 0 for ordinary rolls")
+	end
+	if not isFinite(sum) or sum <= 0 then
+		table.insert(problems, "the sum of the rarity weights must be positive and finite")
+	end
+	return problems
+end
+
+-- Interim roll range for a definition damage (integer, see the header); nil for a bad damage.
+function WeaponInstances.rollRange(damage: any): (number?, number?)
+	if not isInt(damage) or damage < 1 then
+		return nil, nil
+	end
+	return math.floor((85 * damage + 50) / 100), math.floor((115 * damage + 50) / 100)
+end
+
+--[[
+	deps = { itemRules = ItemRules, rows = WeaponDefs.rows, weights? (default ORDINARY_RARITY_WEIGHTS) }.
+	Returns the api, or nil plus the problems: a bad weight table never reaches ItemRules.rollRarity, which would
+	otherwise fall back to its defaults WITH Legendary.
+]]
+function WeaponInstances.new(deps: any): (any, { string })
+	local itemRules = deps.itemRules
+	local source = if deps.weights == nil then WeaponInstances.ORDINARY_RARITY_WEIGHTS else deps.weights
+	local problems = WeaponInstances.validateWeights(source)
+	if #problems > 0 then
+		return nil, problems
+	end
+	local weights = table.clone(source)
+
+	local rowById: { [string]: any } = {}
+	local rank: { [string]: number } = {}
+	for _, row in ipairs(deps.rows) do
+		rowById[row.id] = row
+	end
+	for index, entry in ipairs(itemRules.Rarities) do
+		rank[entry.name] = index
+	end
+
+	local api = {}
+
+	-- One ordinary roll. The weights already exclude Legendary; if the roller still returns it: reroll once with a u
+	-- derived from the first one, then settle for Epic.
+	function api.rollRarity(u: number): string
+		local rarity = itemRules.rollRarity(u, weights)
+		if rarity == FORBIDDEN then
+			local derived = if isFinite(u) then (u * 7919 + 0.5) % 1 else 0
+			rarity = itemRules.rollRarity(derived, weights)
+		end
+		if rarity == FORBIDDEN then
+			return TOP_ORDINARY
+		end
+		return rarity
+	end
+
+	-- `def` (optional) supplies the damage base; without it the row damage is used (ItemData copies it).
+	function api.validate(record: any, def: any?): (boolean, { string })
+		if type(record) ~= "table" then
+			return false, { "record is not a table" }
+		end
+		local errors: { string } = {}
+		local row = if type(record.itemId) == "string" then rowById[record.itemId] else nil
+		if row == nil then
+			table.insert(errors, "unknown itemId")
+		else
+			local prefix, k = string.match(tostring(record.uid), "^wi%-%-?%d+%-(.+)%-(%d+)$")
+			if type(record.uid) ~= "string" or prefix ~= record.itemId or (tonumber(k) or 0) < 1 then
+				table.insert(errors, "malformed uid")
+			end
+			local low, high = WeaponInstances.rollRange(if def ~= nil then def.Damage else row.damage)
+			if low == nil or high == nil then
+				table.insert(errors, "definition damage must be an integer >= 1")
+			elseif not isInt(record.damageRoll) or record.damageRoll < low or record.damageRoll > high then
+				table.insert(errors, "damageRoll out of range")
+			end
+		end
+		if rank[record.rarity] == nil then
+			table.insert(errors, "unknown rarity")
+		end
+		if not isInt(record.rev) or record.rev < 1 then
+			table.insert(errors, "rev must be an integer >= 1")
+		end
+		if record.schemaVersion ~= WeaponInstances.SCHEMA_VERSION then
+			table.insert(errors, "unknown schemaVersion")
+		end
+		local okCondition, conditionErrors = itemRules.validate(record.condition)
+		if not okCondition then
+			for _, message in ipairs(conditionErrors) do
+				table.insert(errors, "condition: " .. message)
+			end
+		else
+			if record.condition.rarity ~= record.rarity then
+				table.insert(errors, "condition rarity differs from the record rarity")
+			end
+			if
+				row ~= nil
+				and record.condition.maxDurability
+					~= itemRules.maxDurability(row.baseDurability, record.rarity)
+			then
+				table.insert(errors, "maxDurability does not match the definition")
+			end
+		end
+		return #errors == 0, errors
+	end
+
+	-- The record of unit k; nil plus a reason when the inputs or the definition are unusable.
+	function api.deriveRecord(row: any, def: any, salt: number, userId: number, k: number): (Record?, string?)
+		if type(row) ~= "table" or rowById[row.id] ~= row or type(def) ~= "table" then
+			return nil, "unknown-definition"
+		end
+		if not isInt(salt) or not isInt(userId) or not isInt(k) or k < 1 then
+			return nil, "invalid-input"
+		end
+		local low, high = WeaponInstances.rollRange(def.Damage)
+		if low == nil or high == nil then
+			return nil, "invalid-damage"
+		end
+		local rarity = api.rollRarity(WeaponInstances.unit(salt, userId, row.id, k, STREAM_RARITY))
+		local condition, code = itemRules.newCondition(rarity, row.baseDurability)
+		if condition == nil then
+			return nil, code
+		end
+		local u = WeaponInstances.unit(salt, userId, row.id, k, STREAM_DAMAGE)
+		local record: Record = {
+			uid = string.format("wi-%.0f-%s-%.0f", userId, row.id, k),
+			itemId = row.id,
+			rarity = rarity,
+			damageRoll = low + math.floor(u * (high - low + 1)),
+			condition = condition,
+			rev = 1,
+			schemaVersion = WeaponInstances.SCHEMA_VERSION,
+		}
+		local ok, errors = api.validate(record, def)
+		if not ok then
+			return nil, table.concat(errors, "; ")
+		end
+		return record, nil
+	end
+
+	-- Effective values, or nil for an invalid record (the caller then uses the plain definition).
+	function api.resolve(record: any, def: any): Resolved?
+		if type(def) ~= "table" or not api.validate(record, def) then
+			return nil
+		end
+		local condition = record.condition
+		local scaled = itemRules.scaledStat(record.damageRoll, record.rarity)
+		return {
+			damage = math.max(1, math.floor(scaled * itemRules.effectiveStatMult(condition) + 0.5)),
+			rarity = record.rarity,
+			durability = condition.durability,
+			maxDurability = condition.maxDurability,
+			broken = itemRules.isBroken(condition),
+		}
+	end
+
+	local function isBroken(record: Record): boolean
+		return itemRules.isBroken(record.condition)
+	end
+
+	-- Unbroken before broken, then higher rarity, then higher damageRoll; false for equals.
+	local function better(a: Record, b: Record): boolean
+		if isBroken(a) ~= isBroken(b) then
+			return isBroken(b)
+		end
+		local ra, rb = rank[a.rarity] or 0, rank[b.rarity] or 0
+		return ra > rb or (ra == rb and a.damageRoll > b.damageRoll)
+	end
+
+	-- The first of equals wins, so a k-ordered array prefers the lower k.
+	function api.best(records: { Record }): Record?
+		local best: Record? = nil
+		for _, record in ipairs(records) do
+			if best == nil or better(record, best) then
+				best = record
+			end
+		end
+		return best
+	end
+
+	-- Plain display payload (contract for issue #93, docs/WEAPON-ITEMS.md). No salt, weights or seed.
+	-- damageMin/damageMax are the interim roll range before rarity and wear; `damage` is the effective value.
+	function api.tooltip(record: any, def: any, row: any): { [string]: any }?
+		local resolved = api.resolve(record, def)
+		if resolved == nil or type(row) ~= "table" or row.id ~= record.itemId then
+			return nil
+		end
+		local low, high = WeaponInstances.rollRange(def.Damage)
+		return {
+			uid = record.uid,
+			itemId = record.itemId,
+			name = def.Name,
+			rarity = resolved.rarity,
+			weaponType = row.weaponType,
+			hands = row.hands,
+			damage = resolved.damage,
+			damageRoll = record.damageRoll,
+			damageMin = low,
+			damageMax = high,
+			durability = resolved.durability,
+			maxDurability = resolved.maxDurability,
+			broken = resolved.broken,
+			value = (itemRules.value(row.baseValue, record.condition)),
+			lengthStuds = row.lengthStuds,
+			people = row.people,
+			statsStatus = row.statsStatus,
+		}
+	end
+
+	-- Plain sentence for the owner: "Rare Dagger, damage 21, 78/102".
+	function api.describe(record: any, def: any): string?
+		local resolved = api.resolve(record, def)
+		if resolved == nil then
+			return nil
+		end
+		return string.format(
+			"%s %s, damage %d, %d/%d",
+			resolved.rarity,
+			def.Name,
+			resolved.damage,
+			resolved.durability,
+			resolved.maxDurability
+		)
+	end
+
+	local function serialOf(record: Record): number
+		return tonumber(string.match(record.uid, "(%d+)$")) or 0
+	end
+
+	--[[
+		Per-session store. getDef(itemId) -> the ItemData definition. `player` is only a table key.
+		host (optional for the pure record calls, needed by found/stashRemoval/stashGrant), none may yield:
+		  projection(player) -> { [itemId] = count }   the live inventory
+		  userId(player) -> number
+		  announce(player, record) (optional)          a new weapon was rolled, or one came out of the stash
+		  warn(message) (optional)
+		Every operation that moves records first aligns `held` with the live inventory; nothing relies on the
+		deferred inventory sync.
+	]]
+	function api.newStore(salt: number, getDef: (itemId: string) -> any, host: any?): any
+		assert(isInt(salt), "WeaponInstances: the salt must be an integer")
+		local players: { [any]: PlayerPools } = {}
+		local serials: { [number]: number } = {} -- per user; kept over a leave, so a number is never used twice
+		local finding: { [any]: boolean } = {} -- set while a world source grants: nothing comes back from loose
+		local swung: { [any]: { itemId: string, record: Record } } = {}
+		local store = {}
+
+		local function announce(player: any, record: Record)
+			if host and host.announce then
+				pcall(host.announce, player, record)
+			end
+		end
+
+		local function poolsOf(player: any, userId: number): PlayerPools
+			local pools = players[player]
+			if pools == nil then
+				pools = { userId = userId, items = {}, loose = {} }
+				players[player] = pools
+			end
+			return pools
+		end
+
+		local function poolOf(pools: PlayerPools, itemId: string): Pool
+			local pool = pools.items[itemId]
+			if pool == nil then
+				pool = { held = {}, stash = {} }
+				pools.items[itemId] = pool
+			end
+			return pool
+		end
+
+		local function count(pools: PlayerPools, list: string): number
+			local n = 0
+			for _, pool in pairs(pools.items) do
+				n += #(pool :: any)[list]
+			end
+			return n
+		end
+
+		local function nextSerial(userId: number): number
+			serials[userId] = (serials[userId] or 0) + 1
+			return serials[userId]
+		end
+
+		local function toLoose(pools: PlayerPools, record: Record)
+			table.insert(pools.loose, record)
+			if #pools.loose > LOOSE_CAP then
+				table.remove(pools.loose, 1)
+			end
+		end
+
+		-- The newest loose record of itemId.
+		local function takeLoose(pools: PlayerPools, itemId: string): Record?
+			for i = #pools.loose, 1, -1 do
+				if pools.loose[i].itemId == itemId then
+					return table.remove(pools.loose, i)
+				end
+			end
+			return nil
+		end
+
+		local function takeWorst(list: { Record }): Record?
+			local at = nil
+			for i, record in ipairs(list) do
+				local worst = if at then list[at] else nil
+				if
+					worst == nil
+					or better(worst, record)
+					or (not better(record, worst) and serialOf(record) > serialOf(worst))
+				then
+					at = i
+				end
+			end
+			return if at then table.remove(list, at) else nil
+		end
+
+		-- Makes the held records of itemId match ownedCount. Ids outside the rows are ignored (legacy tools).
+		function store.ensureForOwned(player: any, userId: number, itemId: string, ownedCount: any)
+			local row = rowById[itemId]
+			if row == nil or not isInt(userId) then
+				return
+			end
+			local wanted = if isFinite(ownedCount)
+				then math.clamp(math.floor(ownedCount), 0, IMPORT_CAP)
+				else 0
+			local pools = players[player]
+			if pools == nil and wanted == 0 then
+				return
+			end
+			pools = poolsOf(player, userId)
+			local held = poolOf(pools :: PlayerPools, itemId).held
+			while #held > wanted do
+				toLoose(pools :: PlayerPools, takeWorst(held) :: Record)
+			end
+			while #held < wanted do
+				local record = if finding[player] then nil else takeLoose(pools :: PlayerPools, itemId)
+				if record == nil then
+					local p = pools :: PlayerPools
+					if count(p, "held") + count(p, "stash") >= CAP then
+						break -- refused: this unit uses the definition damage
+					end
+					record = api.deriveRecord(row, getDef(itemId), salt, p.userId, nextSerial(p.userId))
+					if record == nil then
+						break
+					end
+					table.insert(held, record)
+					announce(player, record)
+				else
+					table.insert(held, record)
+				end
+			end
+		end
+
+		-- Every row at once from an { [itemId] = count } projection (missing = 0).
+		function store.ensureOwned(player: any, userId: number, counts: { [string]: number })
+			for _, row in ipairs(deps.rows) do
+				store.ensureForOwned(player, userId, row.id, counts[row.id] or 0)
+			end
+		end
+
+		function store.align(player: any)
+			local h = host :: any
+			store.ensureOwned(player, h.userId(player), h.projection(player))
+		end
+
+		-- A failure of the records must never make a finished inventory step look failed (that would duplicate
+		-- items at the caller), so it is only reported.
+		local function safeAlign(player: any)
+			local ok, err = pcall(store.align, player)
+			if not ok and host and host.warn then
+				pcall(host.warn, "weapon records not aligned: " .. tostring(err))
+			end
+		end
+
+		local function held(player: any, itemId: string): number
+			local n = (host :: any).projection(player)[itemId]
+			return if type(n) == "number" then n else 0
+		end
+
+		-- Runs a grant from a world source: what it adds is rolled NEW. Returns the grant's results.
+		function store.found(player: any, grant: () -> ...any): ...any
+			safeAlign(player)
+			finding[player] = true
+			local results = table.pack(pcall(grant))
+			safeAlign(player)
+			finding[player] = nil
+			assert(results[1], tostring(results[2]))
+			return table.unpack(results, 2, results.n)
+		end
+
+		-- Runs a removal towards the stash: the records of what disappeared go along, worst first.
+		function store.stashRemoval(player: any, itemId: string, remove: () -> ...any): ...any
+			if rowById[itemId] == nil then
+				return remove()
+			end
+			store.align(player)
+			local before = held(player, itemId)
+			local results = table.pack(pcall(remove))
+			local moved = before - held(player, itemId)
+			local pools = players[player]
+			local pool = pools and pools.items[itemId]
+			if pool then
+				for _ = 1, moved do
+					local record = takeWorst(pool.held)
+					if record == nil then
+						break
+					end
+					table.insert(pool.stash, record)
+				end
+			end
+			assert(results[1], tostring(results[2]))
+			return table.unpack(results, 2, results.n)
+		end
+
+		-- Runs a grant of up to n units out of the stash: the newest n stashed records lie on top of loose while
+		-- it runs; those that did not arrive go back.
+		function store.stashGrant(player: any, itemId: string, n: number, grant: () -> ...any): ...any
+			if rowById[itemId] == nil then
+				return grant()
+			end
+			store.align(player)
+			local pools = poolsOf(player, (host :: any).userId(player))
+			local pool = poolOf(pools, itemId)
+			local moved: { Record } = {}
+			local first = math.max(1, #pool.stash - n + 1)
+			while #pool.stash >= first do
+				local record = table.remove(pool.stash, first) :: Record
+				table.insert(moved, record)
+				toLoose(pools, record)
+			end
+			local results = table.pack(pcall(grant))
+			safeAlign(player)
+			for _, record in ipairs(moved) do
+				local at = table.find(pools.loose, record)
+				if at then
+					table.remove(pools.loose, at)
+					table.insert(pool.stash, record)
+				elseif table.find(pool.held, record) then
+					announce(player, record)
+				end
+			end
+			assert(results[1], tostring(results[2]))
+			return table.unpack(results, 2, results.n)
+		end
+
+		-- The newest n stashed units leave the stash without reaching the inventory (they become a ground bag).
+		function store.unstash(player: any, itemId: string, n: number)
+			local pools = players[player]
+			local pool = pools and pools.items[itemId]
+			if pools and pool then
+				for _ = 1, math.min(n, #pool.stash) do
+					toLoose(pools, table.remove(pool.stash) :: Record)
+				end
+			end
+		end
+
+		-- { [itemId] = { { rarity, damageRoll, durability }, ... } } of the stash, oldest first; nil when empty.
+		function store.exportStash(player: any): { [string]: { any } }?
+			local pools = players[player]
+			local out: { [string]: { any } } = {}
+			for itemId, pool in pairs(if pools then pools.items else {}) do
+				if #pool.stash > 0 then
+					local list = {}
+					for _, record in ipairs(pool.stash) do
+						table.insert(list, {
+							rarity = record.rarity,
+							damageRoll = record.damageRoll,
+							durability = record.condition.durability,
+						})
+					end
+					out[itemId] = list
+				end
+			end
+			return if next(out) then out else nil
+		end
+
+		-- A record from an arrived entry, or nil when anything in it is not allowed.
+		local function restored(row: any, userId: number, entry: any): Record?
+			if type(entry) ~= "table" or rank[entry.rarity] == nil or not isInt(entry.durability) then
+				return nil
+			end
+			local condition = itemRules.newCondition(entry.rarity, row.baseDurability)
+			if condition == nil or entry.durability < 0 or entry.durability > condition.maxDurability then
+				return nil
+			end
+			condition.durability = entry.durability
+			local record: Record = {
+				uid = string.format("wi-%.0f-%s-%.0f", userId, row.id, nextSerial(userId)),
+				itemId = row.id,
+				rarity = entry.rarity,
+				damageRoll = entry.damageRoll,
+				condition = condition,
+				rev = 1,
+				schemaVersion = WeaponInstances.SCHEMA_VERSION,
+			}
+			return if api.validate(record, getDef(row.id)) then record else nil
+		end
+
+		-- Appends arrived entries to the stash. Bad entries are dropped: that unit rolls fresh later.
+		function store.importStash(player: any, weapons: any)
+			if type(weapons) ~= "table" then
+				return
+			end
+			local pools = poolsOf(player, (host :: any).userId(player))
+			local room = IMPORT_CAP - count(pools, "stash")
+			for _, row in ipairs(deps.rows) do
+				local list = weapons[row.id]
+				if type(list) == "table" then
+					for _, entry in ipairs(list) do
+						if room <= 0 then
+							return
+						end
+						local record = restored(row, pools.userId, entry)
+						if record then
+							room -= 1
+							table.insert(poolOf(pools, row.id).stash, record)
+						end
+					end
+				end
+			end
+		end
+
+		function store.clearStash(player: any)
+			local pools = players[player]
+			for _, pool in pairs(if pools then pools.items else {}) do
+				table.clear(pool.stash)
+			end
+		end
+
+		local function listOf(player: any, itemId: string, list: string): { Record }
+			local pools = players[player]
+			local pool = pools and pools.items[itemId]
+			return if pool then table.clone((pool :: any)[list]) else {}
+		end
+
+		-- The held records in roll order (a new array), empty when there are none.
+		function store.recordsFor(player: any, itemId: string): { Record }
+			local records = listOf(player, itemId, "held")
+			table.sort(records, function(a, b)
+				return serialOf(a) < serialOf(b)
+			end)
+			return records
+		end
+
+		function store.stashFor(player: any, itemId: string): { Record }
+			return listOf(player, itemId, "stash")
+		end
+
+		function store.bestFor(player: any, itemId: string): Record?
+			return api.best(store.recordsFor(player, itemId))
+		end
+
+		--[[
+			Rarity, condition and effective damage (api.resolve) of the HELD records per itemId, best-first (the bestFor order, equals by lower serial).
+			Copied plain values: no uid, serial or roll. A list may be shorter than the number of owned units
+			(cap), and entry i is not inventory stack i.
+		]]
+		function store.conditionsFor(player: any): { [string]: { any } }
+			local pools = players[player]
+			local out: { [string]: { any } } = {}
+			for itemId, pool in pairs(if pools then pools.items else {}) do
+				if #pool.held > 0 then
+					local records = table.clone(pool.held)
+					table.sort(records, function(a, b)
+						if better(a, b) then
+							return true
+						end
+						return not better(b, a) and serialOf(a) < serialOf(b)
+					end)
+					local list = {}
+					for _, record in ipairs(records) do
+						local resolved = api.resolve(record, getDef(record.itemId))
+						table.insert(list, {
+							rarity = record.rarity,
+							durability = record.condition.durability,
+							maxDurability = record.condition.maxDurability,
+							broken = isBroken(record),
+							damage = if resolved then resolved.damage else 0,
+						})
+					end
+					out[itemId] = list
+				end
+			end
+			return out
+		end
+
+		-- The record a melee swing uses; remembered, so that the wear of its hit lands on the same weapon.
+		function store.swing(player: any, itemId: string): Record?
+			local record = store.bestFor(player, itemId)
+			swung[player] = if record then { itemId = itemId, record = record } else nil
+			return record
+		end
+
+		-- The vendor "combat:hit" context. Returns ("low" | "broken", record) when a threshold was just crossed.
+		function store.wearHit(ctx: any): (string?, Record?)
+			local swing = if type(ctx) == "table" then swung[ctx.attacker] else nil
+			if
+				swing == nil
+				or ctx.source ~= "melee"
+				or ctx.weapon ~= swing.itemId
+				or not (isFinite(ctx.damage) and ctx.damage > 0)
+			then
+				return nil, nil
+			end
+			local record = swing.record
+			local before = record.condition.durability
+			local condition = itemRules.applyWear(record.condition, itemRules.WEAR.hit)
+			record.condition = condition
+			local after, low = condition.durability, condition.maxDurability * WeaponInstances.LOW_DURABILITY
+			if after == 0 and before > 0 then
+				return "broken", record
+			elseif after <= low and before > low then
+				return "low", record
+			end
+			return nil, nil
+		end
+
+		function store.releasePlayer(player: any)
+			players[player] = nil
+			finding[player] = nil
+			swung[player] = nil
+		end
+
+		return store
+	end
+
+	return api, {}
+end
+
+return WeaponInstances

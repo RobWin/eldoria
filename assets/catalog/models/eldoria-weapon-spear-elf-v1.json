@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-spear-elf-v1",
+  "summary": "Elven spear",
+  "category": "weapon",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "spear",
+    "elf"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "E13",
+  "unmergedBranch": "claude/model-spear-68757f"
+}

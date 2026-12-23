@@ -36,7 +36,7 @@ shake duration and min/max peak (studs), hitstop duration and minimum gap.
 
 - Presentation is derived from health drops, so damage over time and non-melee damage also trigger it.
   Heals and MaxHealth changes do not.
-- (a) Real R15 attack animations do not exist yet. Pose data for the five sword/axe swings is in
+- (a) Real R15 attack animations do not exist yet. Pose data for the seven sword/axe/hammer swings is in
   `src/shared/Eldoria/MeleePoseData.luau`; at runtime the client plays it procedurally through
   `MeleePoseDriver` (ran in Studio, see `docs/MELEE-ANIMATION.md`), and the user may build and publish it in Studio (`docs/MELEE-ANIMATION.md`).
   The weapon trail is on from `TrailOn` (or `Hit`, fallback) to `TrailOff`/`End`/track stop; `Hit` sits at
@@ -55,7 +55,7 @@ shake duration and min/max peak (studs), hitstop duration and minimum gap.
 
 ## Alignment with melee animations (BB-045)
 
-When a sword or axe swing animation is configured (`docs/MELEE-ANIMATION.md`), `CombatSwing` is sent
+When a sword, axe or hammer swing animation is configured (`docs/MELEE-ANIMATION.md`), `CombatSwing` is sent
 `hitDelay` seconds after the swing starts (at most about 0.15 s windup) instead of on the click. The server
 therefore applies damage, and the health drop that drives the flash, numbers and hitstop here is observed
 slightly after the click, near the animation's strike frame, so feedback lines up with the visible hit.

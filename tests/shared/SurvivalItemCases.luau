@@ -186,9 +186,9 @@ local cases: { Case } = {
 			assert(not A.wouldHaveEffect(stew, bread, FULL, 99.5, 100), "less than a point of health")
 			assert(not A.wouldHaveEffect(stew, bread, FULL, 0, 100), "dead")
 			assert(not A.wouldHaveEffect(stew, bread, FULL, 0 / 0, 100), "NaN health")
-			-- Pure healing consumables keep their existing behaviour (always usable while alive).
-			assert(A.wouldHaveEffect(items.HealingSalve, nil, FULL, 100, 100), "salve unchanged")
-			assert(A.wouldHaveEffect(items.MoonSalve, nil, {}, 1, 100), "moon salve unchanged")
+			-- Healing items never reach this predicate on the server (HealingUse branch); it still answers true.
+			assert(A.wouldHaveEffect(items.HealingSalve, nil, FULL, 100, 100), "salve")
+			assert(A.wouldHaveEffect(items.MoonSalve, nil, {}, 1, 100), "moon salve")
 			-- Non-consumables never.
 			assert(not A.wouldHaveEffect(items.Wood, nil, FULL, 10, 100), "material")
 			assert(not A.wouldHaveEffect(items.OldSword, bread, FULL, 10, 100), "tool")

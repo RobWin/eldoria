@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-u08",
+  "summary": "Bone club: club from a large bone",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "hammer",
+    "undead"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "U08"
+  }
+}
