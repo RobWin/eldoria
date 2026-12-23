@@ -390,8 +390,8 @@ local cases: { Case } = {
 			local call = string.sub(port, startAt :: number, (startAt :: number) + 160)
 			expect(string.find(call, "bow = bowEnabled,", 1, true) ~= nil, "port must pass the switch")
 			expect(
-				string.find(call, "return Inventory.has(player, itemId)", 1, true) ~= nil,
-				"port must pass the ledger check"
+				string.find(call, "return Port.isWorn(player, itemId)", 1, true) ~= nil,
+				"port must allow a worn bow only"
 			)
 			expect(string.find(port, "present == bowEnabled", 1, true) ~= nil, "remotes checked both ways")
 			expect(string.find(port, "bow = true", 1, true) == nil, "port must not hard-enable the bow")

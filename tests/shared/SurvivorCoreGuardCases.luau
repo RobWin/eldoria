@@ -581,7 +581,7 @@ local cases: { Case } = {
 			assert(
 				string.find(
 					server,
-					"Adapter.starterTopUp(inventories[player], Adapter.STARTER_TOOLS)",
+					"Adapter.starterTopUp(SurvivorCorePort.owned(player), Adapter.STARTER_TOOLS)",
 					1,
 					true
 				),
@@ -2008,7 +2008,36 @@ local cases: { Case } = {
 				-- recorded in assets/catalog/roblox-asset-ids.md and THIRD-PARTY-NOTICES.md.
 				["130784236609312"] = true, -- water_streaks
 				["124667894175275"] = true, -- lava_flow
+				-- Store fire textures (Creator Store model 12136850996), only in FxDefs.luau. Origin unverifiable;
+				-- release-blocking exceptions in assets/catalog/license-exceptions.json (checked below).
+				["11414939890"] = true,
+				["11414936089"] = true,
+				["11489199156"] = true,
+				["11490546802"] = true,
+				["14202464705"] = true,
+				["18856103258"] = true,
+				["251657030"] = true,
 			}
+			local exceptions = io.decodeJson(io.read("assets/catalog/license-exceptions.json"))
+			for _, id in ipairs({
+				"11414939890",
+				"11414936089",
+				"11489199156",
+				"11490546802",
+				"14202464705",
+				"18856103258",
+				"251657030",
+			}) do
+				local entry = exceptions.assets[id]
+				assert(entry ~= nil, id .. " needs a license exception entry")
+				for _, field in ipairs({ "owner", "rationale", "approval", "expiry" }) do
+					assert(
+						type(entry[field]) == "string" and entry[field] ~= "",
+						id .. " exception needs " .. field
+					)
+				end
+				assert(entry.releaseBlocking == true, id .. " exception must be releaseBlocking")
+			end
 			local files = io.listAll("src")
 			assert(#files >= 100, "asset walk visited only " .. #files .. " files")
 			local seen = {}

@@ -15,7 +15,7 @@
 	deps:
 	  core            Eldoria.GroundBagCore (normalize, planEviction, ttlFor, applyPickup)
 	  addUpTo(player, itemId, n) -> placed count
-	  drainForDeath(player, starters, equippedIds) -> basket
+	  drainForDeath(player, starters) -> basket
 	  notify(player, text)
 	  resync(player)
 	  now() -> seconds
@@ -408,12 +408,12 @@ function GroundBagService:spawnBag(
 	return true, cut, bagId
 end
 
--- Death hook. Drains everything except the starter kit and the materialized Tools, spawns one body
+-- Death hook. Drains everything except the starter kit and what stays worn, spawns one body
 -- container and always resyncs once. A failed spawn or cut entries are rolled back into the
 -- inventory with addUpTo; anything that does not fit is reported (never claimed lost-free).
-function GroundBagService:onDeath(player: any, equippedIds: any, deathPosition: any)
+function GroundBagService:onDeath(player: any, deathPosition: any)
 	local deps = self.deps
-	local okDrain, drained = pcall(deps.drainForDeath, player, nil, equippedIds)
+	local okDrain, drained = pcall(deps.drainForDeath, player, nil)
 	if not okDrain or type(drained) ~= "table" then
 		self:_warn("[GroundBag] drain failed: " .. tostring(drained))
 		pcall(deps.resync, player)

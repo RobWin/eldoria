@@ -2,6 +2,8 @@
 
 **Status:** Accepted (owner decision, 2026-12-21). L7b-1 implemented the pure core; L7b-2 adds the server service and the player death hook (Lune tests only, not run in Studio).
 
+**Amendment (2026-12-23):** only worn weapons and tools have a Tool now (docs/INVENTORY-DESIGN.md, "Weapon and tool slots, slice B"), so the `equippedIds` described below are gone: `Port.drainForDeath(player, starters)`, and the death hook collects no Tools. Worn pieces follow `deathRules`.
+
 ## Context
 SurvivorCore Layer 7a planned to adapt the vendored `LootBags` system for the death drop. Reading it again, little of it survives Eldoria's rules: `clearAll`/equipment handling, `restoreEquip`, all `Remotes.*` uses, the bag template, the `Progression.map('player:died')` mapping and the `Enabled == false` branch would each have to be cut or rewritten. The owner also wants thrown-out items and rewards that do not fit to land on the ground, so one mechanism must serve three sources.
 

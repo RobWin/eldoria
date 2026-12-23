@@ -505,10 +505,11 @@ local cases: { Case } = {
 				"exactly the sword, the spear/hammer/dagger and the gated melee prototype set the grip"
 			)
 			-- Deliberate: a fourth write is the INTERIM code-mesh branch (CodeWeaponVisual, IronSword v3). It reads the
-			-- pitch from WeaponGrips and is pinned in CodeWeaponVisualCases; approved templates still keep their grip.
+			-- pitch from WeaponGrips and is pinned in CodeWeaponVisualCases. A fifth write turns the Grip of an approved
+			-- OldSword/IronSword template authored with Rx(+90) (WeaponGripCases); other templates keep their grip.
 			assert(
-				select(2, string.gsub(server, "tool%.Grip =", "")) == 4,
-				"no other Grip write (approved templates keep their authored grip; code-mesh branch is the fourth)"
+				select(2, string.gsub(server, "tool%.Grip =", "")) == 5,
+				"no other Grip write (code-mesh branch is the fourth, the gated sword template turn the fifth)"
 			)
 			assert(
 				contains(server, "gripRotation(WeaponGrips.getForItem(codeEntry.weaponType, itemId))"),

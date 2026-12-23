@@ -224,9 +224,27 @@ local jointWriterSubject = {
 	animations = meleePoseSubject.animations,
 	trail = meleePoseSubject.trail,
 	combo = meleeCombo,
+	pathReport = loadPure("src/shared/Eldoria/MeleePathReport.luau", "MeleePathReport"),
 }
 for _, case in ipairs(require("./shared/CharacterJointWriterCases")) do
 	table.insert(suites, { case = case, subject = jointWriterSubject })
+end
+
+-- Swing path log: pure line/limiter, MeleeAnimator reports (fakes), combat source pins, pose data pin.
+for _, case in ipairs(require("./shared/MeleePathReportCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			report = jointWriterSubject.pathReport,
+			poses = meleePoseSubject.poses,
+			animations = meleePoseSubject.animations,
+			driver = meleePoseDriver,
+			combo = meleeCombo,
+			trail = meleePoseSubject.trail,
+			load = jointWriterSubject.load,
+			read = fs.readFile,
+		},
+	})
 end
 
 for _, case in ipairs(require("./shared/InventorySchemaCases")) do
@@ -458,6 +476,8 @@ for _, case in ipairs(require("./shared/BowClientCases")) do
 				BowIntent = bowIntent,
 				ItemData = catalog,
 				MeleeAnimations = meleePoseSubject.animations,
+				MeleePathReport = jointWriterSubject.pathReport,
+				MeleePoseData = meleePoseSubject.poses,
 				MouseAim = mouseAim,
 				MovementPose = movementPose,
 				RangedPose = rangedPose,
@@ -2464,6 +2484,7 @@ local rarityPanelsSubject = {
 	gameMode = gameMode,
 	equipmentCore = equipmentCore,
 	equipmentView = equipmentView,
+	slotKinds = loadPure("src/shared/Eldoria/SlotKinds.luau", "SlotKinds"),
 	characterStats = loadPure("src/shared/Eldoria/CharacterStats.luau", "CharacterStats"),
 	adapter = survivorCoreAdapter,
 	settlementSession = settlementSession,
@@ -2673,10 +2694,10 @@ for _, case in ipairs(require("./shared/RepairCases")) do
 	})
 end
 
--- Hotbar Equip intent: the real server script against fake remotes, bridges, Port and Tools.
+-- Hotbar slot intents: the real server script and HandTools against fake remotes, bridges, Port and Tools.
 local hotbarEquipSubject = {
 	modules = {
-		ItemData = catalog,
+		HandTools = loadPure("src/server/HandTools.luau", "HandTools"),
 		QuickSelect = quickSelect,
 		CooldownGate = cooldownGate,
 	},
@@ -2685,6 +2706,29 @@ local hotbarEquipSubject = {
 }
 for _, case in ipairs(require("./shared/HotbarEquipCases")) do
 	table.insert(suites, { case = case, subject = hotbarEquipSubject })
+end
+
+-- Hotbar slots 4 (healing) and 5 (mana), slot kinds, panel highlight and the equipment server minors.
+local hotbarSlotsSubject = {
+	Kinds = loadPure("src/shared/Eldoria/SlotKinds.luau", "SlotKinds"),
+	Healing = healingSubject.Rules,
+	View = equipmentView,
+	Core = equipmentCore,
+	defs = catalog.Items,
+	HandTools = hotbarEquipSubject.modules.HandTools,
+	loadHudIcons = function(env: any)
+		return luau.load(
+			fs.readFile("src/client/HudIcons.luau"),
+			{ debugName = "HudIcons", environment = env, injectGlobals = true }
+		)()
+	end,
+	loadQuickHeal = function()
+		return loadPure("src/client/QuickHeal.luau", "QuickHeal")
+	end,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/HotbarSlotsCases")) do
+	table.insert(suites, { case = case, subject = hotbarSlotsSubject })
 end
 
 -- Audio: cue content, scene decisions and the client player with a fake backend.
