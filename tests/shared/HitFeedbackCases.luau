@@ -79,6 +79,43 @@ local cases: { Case } = {
 			assert(hit == 20, "damage works again after rebaseline")
 		end,
 	},
+	{
+		name = "hitfeedback sequenceStep: first read is a silent baseline, missing attribute is 0",
+		run = function(m)
+			local play, base = m.sequenceStep(nil, 7)
+			assert(play == false and base == 7, "streamed-in history never plays")
+			play, base = m.sequenceStep(nil, nil)
+			assert(play == false and base == 0, "missing attribute reads as 0")
+			play, base = m.sequenceStep(base, 1)
+			assert(play == true and base == 1, "first event after a missing attribute plays")
+		end,
+	},
+	{
+		name = "hitfeedback sequenceStep: higher plays once, equal does not, lower resets without effect",
+		run = function(m)
+			local play, base = m.sequenceStep(3, 4)
+			assert(play == true and base == 4, "rise plays")
+			play, base = m.sequenceStep(base, 4)
+			assert(play == false and base == 4, "same value plays nothing")
+			play, base = m.sequenceStep(base, 9)
+			assert(play == true and base == 9, "a jump plays one effect")
+			play, base = m.sequenceStep(base, 0)
+			assert(play == false and base == 0, "reset: no effect")
+			play, base = m.sequenceStep(base, nil)
+			assert(play == false and base == 0, "attribute removed: no effect")
+			play, base = m.sequenceStep(base, 1)
+			assert(play == true and base == 1, "plays again after the reset")
+		end,
+	},
+	{
+		name = "hitfeedback sequenceStep: junk values read as 0 and never play",
+		run = function(m)
+			for _, junk in ipairs({ "5", true, 0 / 0, math.huge, -math.huge, {} }) do
+				local play, base = m.sequenceStep(2, junk)
+				assert(play == false and base == 0, "junk is 0: " .. tostring(junk))
+			end
+		end,
+	},
 }
 
 return cases

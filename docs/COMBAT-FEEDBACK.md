@@ -83,3 +83,19 @@ unpatched: 106/1 without latency, 104/0 twice with latency) did not fail the P3 
 anomaly and the limits are in
 [MELEE-ANIMATION.md](MELEE-ANIMATION.md#results-observed-commit-405e866-scratch-place-one-player). The removal of
 the strict buffered-gap assertion is not re-run.
+
+## Shield block feedback
+
+Server: `Movement.tryBlock` raises exactly one character attribute per blocked hit, after the Energy is
+absorbed: `EldoriaBlockSeq` (+1, normal block) or `EldoriaGuardBreakSeq` (+1, the hit that breaks the guard;
+the break raises only this one). Rear and side hits, hits during the 0.15 s raise time and dodged hits (i-frames)
+are not blocked and raise neither. The counters live in the per-player movement state like `dodgeSeq`, so they
+continue across respawns. The Port IncomingDamage hook, `resolveHit` and `Mobs.damage` are unchanged.
+
+Client (`EldoriaHitFeedback.client.luau`, decision in `HitFeedback.sequenceStep`): per character and per
+attribute a baseline is kept (missing = 0, first read never plays, a lower value resets without effect). A
+rise plays one effect at the shield (left forearm): a short spark plus `rbxasset://sounds/action_jump_land.mp3`.
+A guard break uses another colour, a bigger burst and a lower `PlaybackSpeed`. Anchor, emitter and sound are
+removed by `Debris`; connections are dropped when the character leaves. No remote, no client input, no upload.
+The look and sound are UNVERIFIED in Studio. The Studio-only test kit now also grants one `WoodenShield`
+(see `docs/RANGED-ANIMATION.md`, slice 3b).
