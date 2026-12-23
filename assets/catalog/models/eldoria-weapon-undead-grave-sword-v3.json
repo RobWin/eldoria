@@ -1,0 +1,19 @@
+{
+  "id": "eldoria-weapon-undead-grave-sword-v3",
+  "summary": null,
+  "category": "weapon",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "129300572612611",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "128180145116130",
+      "state": "current"
+    }
+  ]
+}

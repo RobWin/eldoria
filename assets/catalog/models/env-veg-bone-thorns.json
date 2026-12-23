@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-bone-thorns",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "72980431270767",
+      "state": "current"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-l01",
+  "summary": "Ember greatsword: blade with glowing ember cracks, flame-shaped fuller (Fire)",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "sword",
+    "legendary"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "L01"
+  }
+}

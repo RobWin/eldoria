@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-snow-grass-b",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "134300398302067",
+      "state": "current"
+    }
+  ]
+}

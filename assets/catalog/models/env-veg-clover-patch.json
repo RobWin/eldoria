@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-clover-patch",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "99391474881212",
+      "state": "current"
+    }
+  ]
+}

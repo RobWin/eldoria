@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-g08",
+  "summary": "Nail club: club with nails",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "hammer",
+    "goblin"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "G08"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-dagger-human-throwing-v1",
+  "summary": "Human throwing knife",
+  "category": "weapon",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "dagger",
+    "human"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "H07",
+  "unmergedBranch": "claude/model-dagger-8f252a"
+}
