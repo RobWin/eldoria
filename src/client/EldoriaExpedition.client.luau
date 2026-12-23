@@ -26,6 +26,7 @@ end
 local ExpeditionNav = require(Eldoria:WaitForChild("ExpeditionNav"))
 local player = Players.LocalPlayer
 local Loc = require(Eldoria:WaitForChild("Loc"))
+local UiLayout = require(Eldoria:WaitForChild("UiLayout"))
 local function t(key: string, args: any?): string
 	return Loc.format(key, args, player.LocaleId) or key
 end
@@ -244,15 +245,14 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "EldoriaExpedition"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 gui.Enabled = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
 panel.AnchorPoint = Vector2.new(0.5, 0)
-panel.Position = UDim2.new(0.5, 0, 0, 120)
-panel.Size = UDim2.fromOffset(420, 52)
+panel.Position = UDim2.new(0.5, 0, 0, UiLayout.RUN_PANEL_TOP)
+panel.Size = UDim2.fromOffset(420, UiLayout.RUN_PANEL_HEIGHT)
 panel.BackgroundColor3 = Color3.fromRGB(24, 22, 20)
 panel.BackgroundTransparency = 0.25
 panel.BorderSizePixel = 0

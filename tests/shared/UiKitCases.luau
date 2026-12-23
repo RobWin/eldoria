@@ -584,6 +584,33 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "uikit top stack: notifications start below the panel that shows",
+		run = function(s)
+			local L = s.layout
+			assert(L.notificationTop(false, false) == L.NOTIFY_TOP, "idle: at the top")
+			assert(
+				L.notificationTop(true, false) >= L.RUN_PANEL_TOP + L.RUN_PANEL_HEIGHT,
+				"below the run panel"
+			)
+			assert(
+				L.EXIT_PROGRESS_TOP >= L.RUN_PANEL_TOP + L.RUN_PANEL_HEIGHT - 1,
+				"progress below the panel"
+			)
+			assert(
+				L.notificationTop(true, true) >= L.EXIT_PROGRESS_TOP + L.EXIT_PROGRESS_HEIGHT,
+				"below both"
+			)
+			for path, needle in pairs({
+				["src/client/EldoriaExpedition.client.luau"] = "UiLayout.RUN_PANEL_TOP)",
+				["src/client/EldoriaExpeditionHud.client.luau"] = "UiLayout.RUN_PANEL_TOP)",
+				["src/client/EldoriaRealmExit.client.luau"] = "UiLayout.EXIT_PROGRESS_TOP)",
+				["src/client/EldoriaClient.client.luau"] = "UiLayout.notificationTop(",
+			}) do
+				assert(has(s.read(path), needle), path)
+			end
+		end,
+	},
+	{
 		name = "uikit hud source guards: HUD files load UiKit safely and add no remotes",
 		run = function(s)
 			local hotbar = s.read("src/client/EldoriaHotbar.client.luau")

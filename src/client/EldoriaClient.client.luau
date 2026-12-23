@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local HealingUse = require(ReplicatedStorage.Eldoria.HealingUse)
 local Loc = require(ReplicatedStorage.Eldoria.Loc)
+local UiLayout = require(ReplicatedStorage.Eldoria.UiLayout)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 local player = Players.LocalPlayer
@@ -48,6 +49,16 @@ notifyLayout.SortOrder = Enum.SortOrder.LayoutOrder
 notifyLayout.Padding = UDim.new(0, 6)
 notifyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 notifyLayout.Parent = notifyFrame
+
+-- Below the run panel or the abort progress while one of them shows.
+local function placeNotifications()
+	local runActive = type(player:GetAttribute("ExpeditionState")) == "string"
+	local aborting = type(player:GetAttribute("ExpeditionAbortEndsAt")) == "number"
+	notifyFrame.Position = UDim2.new(0.5, 0, 0, UiLayout.notificationTop(runActive, aborting))
+end
+player:GetAttributeChangedSignal("ExpeditionState"):Connect(placeNotifications)
+player:GetAttributeChangedSignal("ExpeditionAbortEndsAt"):Connect(placeNotifications)
+placeNotifications()
 
 local COLOR_MAP = {
 	green = Color3.fromRGB(120, 200, 110),
