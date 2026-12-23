@@ -2004,6 +2004,12 @@ local cases: { Case } = {
 				-- Blender longsword v3 (owner's upload): Model 70744798453707 holds the MeshPart with MeshId
 				-- 140629651417842. Only src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau references it.
 				["140629651417842"] = true, -- recorded in docs/MODEL-INVENTORY.md
+				-- Navigation race icons (owner upload 2026-12-23, Blender renders): src/shared/Eldoria/NavigationIcons.luau.
+				["112726368403657"] = true, -- Human, assets/catalog/roblox-asset-ids.md
+				["89609658122449"] = true, -- Elf
+				["100663803934310"] = true, -- Orc
+				["103642693639453"] = true, -- Dwarf
+
 				-- 8 enemy weapon meshes (owner's upload). Only src/shared/Eldoria/WeaponDefs.luau references them;
 				-- recorded in assets/catalog/roblox-landscape-asset-ids.md.
 				["96535246178157"] = true, -- DaggerGoblin
