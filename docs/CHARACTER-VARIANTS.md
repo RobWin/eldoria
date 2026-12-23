@@ -244,6 +244,40 @@ wear is derived from `durability / maxDurability` (`wearFromDurability`) and nev
 proposed visual mapping. **Planned:** per-slot random substreams come with the next `recipeVersion` (B2b-2); until
 then the draw order must not change (`tests/fixtures/human-compose/seeds-0-999.jsonl`).
 
+### Runtime kit
+
+Game-side code so R15 characters can wear composed people and orcs. **Nothing calls it yet**: race system, equipment
+visuals, spawner and race preview are unchanged, and no mesh library exists.
+
+| File | Role |
+|---|---|
+| `assets/characters/kit-presets.json` | preset list: `id` (stable), `race`, `role`, then `seed` or `picks`/`colours` (human, through `human-compose.mjs`) or `recipe` (orc), optional `weaponId` (WeaponDefs); `heroes` names one preset per race |
+| `tools/kit-bake.mjs` | resolves every mesh, computes sizes, attachment positions, layer offsets and hip height, writes the data file |
+| `src/shared/Eldoria/CharacterKitData.luau` | generated, do not edit |
+| `src/shared/Eldoria/CharacterKit.luau` | pure: `recipe(race, seed, role?)`, `preset(id)`, `hero(race)`, `plan(recipe, {playerSafe?})` |
+| `src/server/CharacterKitWear.luau` | `wear(model, plan, libraryFolder)`, `restore(model)`, `dressNpc(model, race, role, seed)` |
+
+Bake: edit the preset list, run `node tools/kit-bake.mjs` (`--check` fails when the file is stale;
+`tests/kit-bake.test.mjs` checks that too). At most 250 mesh variants per race and 190000 characters: above that the
+script fails with the counts; remove whole presets, never single meshes. Human presets are commoners and bandits only,
+because the composer has no other roles yet; so the human hero is a commoner without a hat.
+
+Library: `ServerStorage.EldoriaAssets.KitMeshes.Human` and `.Orc`, each a Folder with the attribute
+`ReviewStatus = "Approved"` holding one MeshPart per key. A key is `<mesh>__<8 hex digits>`: the spec mesh name (orc: the full
+module id) and a hash of its material names after skin tone, hair colour, dye, recolour and painted skin.
+`node tools/kit-bake.mjs --variants FILE` lists, per key, the mesh and which material becomes which. Raise
+`PALETTE_VERSION` in the script when the colour behind a material name changes. MeshPart colour, material and texture are
+taken from the library part.
+
+`playerSafe` keeps the body, face (for orcs tusks and face marks), hair, beard and underclothes, and drops every other
+slot. It returns nil with a reason for presets with a hook or a peg, for skin painted as cloth, and for orcs without a
+loincloth or rag shorts (the orc body has no painted underclothes), so only few orc presets suit a player.
+
+Unverified in Studio: ApplyMesh with these meshes and sizes, joints after moving attachments and Motor6Ds, layer welds
+in motion, HipHeight (derived from the leg chain and the foot mesh; boot soles and foot wraps reach up to about 0.06 studs lower),
+switching the Humanoid's automatic scaling off and on again. The tests use a fake ApplyMesh. Accessories, Shirt and
+Pants stay on the character: a caller has to deal with them, and equip tools after dressing.
+
 ## Dwarves — second session
 
 | Item | State |

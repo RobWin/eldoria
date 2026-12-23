@@ -310,6 +310,11 @@ local expected = {
 	"tests/shared/RealmLayoutCases.luau",
 	"tests/shared/CampDirectorCases.luau",
 	"tests/shared/ExpeditionNavCases.luau",
+	"src/shared/Eldoria/CharacterKitData.luau",
+	"src/shared/Eldoria/CharacterKit.luau",
+	"src/server/CharacterKitWear.luau",
+	"tests/shared/CharacterKitCases.luau",
+	"tests/shared/CharacterKitWearCases.luau",
 }
 
 local missing = {}

@@ -1,0 +1,29 @@
+{
+  "note": "Character presets baked by tools/kit-bake.mjs. Human: a composer seed or explicit picks (tools/human-compose.mjs); orc: a recipe id of the orc variant spec. Ids are stable: never reuse one for another look.",
+  "heroes": {"human": "human-hero", "orc": "orc-hero"},
+  "presets": [
+    {"id": "human-hero", "race": "human", "role": "commoner", "picks": ["body.reference", "skin.tan", "hairColour.brown", "face.plain", "hair.swept", "beard.boxed", "top.shirt", "sleeves.shirt-short", "legwear.trousers", "outer.vest", "footwear.boots", "belt.leather"]},
+    {"id": "human-commoner-woman", "race": "human", "role": "commoner", "seed": 101},
+    {"id": "human-commoner-short", "race": "human", "role": "commoner", "seed": 15},
+    {"id": "human-commoner-stout", "race": "human", "role": "commoner", "seed": 99},
+    {"id": "human-commoner-peg", "race": "human", "role": "commoner", "seed": 19},
+    {"id": "human-commoner-long-hair", "race": "human", "role": "commoner", "seed": 12},
+    {"id": "human-thug-hook", "race": "human", "role": "bandit-thug", "seed": 1},
+    {"id": "human-thug-bearded", "race": "human", "role": "bandit-thug", "seed": 47},
+    {"id": "human-thug-fat", "race": "human", "role": "bandit-thug", "seed": 112},
+    {"id": "human-thug-woman", "race": "human", "role": "bandit-thug", "seed": 26},
+    {"id": "human-lurker-hood", "race": "human", "role": "bandit-lurker", "seed": 3},
+    {"id": "human-lurker-scar", "race": "human", "role": "bandit-lurker", "seed": 83},
+    {"id": "human-captain-scarf", "race": "human", "role": "bandit-captain", "seed": 43},
+    {"id": "human-captain-coat", "race": "human", "role": "bandit-captain", "seed": 67},
+    {"id": "orc-hero", "race": "orc", "role": "berserker", "recipe": "lean_berserker"},
+    {"id": "orc-runt", "race": "orc", "role": "raider", "recipe": "runt_scrapper"},
+    {"id": "orc-hook-raider", "race": "orc", "role": "raider", "recipe": "hook_raider"},
+    {"id": "orc-peg-raider", "race": "orc", "role": "raider", "recipe": "peg_raider"},
+    {"id": "orc-brute", "race": "orc", "role": "brute", "recipe": "brute_crusher"},
+    {"id": "orc-fat-butcher", "race": "orc", "role": "brute", "recipe": "fat_butcher"},
+    {"id": "orc-scout", "race": "orc", "role": "scout", "recipe": "hooded_scout"},
+    {"id": "orc-shaman", "race": "orc", "role": "shaman", "recipe": "shaman_hunch"},
+    {"id": "orc-chieftain", "race": "orc", "role": "chieftain", "recipe": "chieftain"}
+  ]
+}
