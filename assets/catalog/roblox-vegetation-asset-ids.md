@@ -118,3 +118,12 @@ New: env-veg-frost-birch-snow = 97614232330241 (revision 1).
 | env-veg-war-burnt-crops-b | 132612825210206 |
 | env-veg-war-trampled-crops-b | 74702742633937 |
 | env-veg-war-burnt-bush | 132545723725797 |
+
+## Support fix (no floating parts), 2026-12-23
+
+67 models were overwritten in place (PATCH, same asset ids, new revision, all Approved/Active; spot-checked): every model that the support audit had flagged, listed with ids in the side-session note veg-float-overwrite-list.md. Source files `<id>-v5.glb` in the shared upload folder. New Model assets (revision 1, Approved):
+
+| name | assetId |
+|---|---|
+| env-veg-alpine-willow-a-snow | 82488730356073 |
+| env-veg-alpine-willow-b-snow | 114386524534455 |

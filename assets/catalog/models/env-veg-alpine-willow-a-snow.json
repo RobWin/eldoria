@@ -7,5 +7,11 @@
     "snow",
     "winter"
   ],
-  "ids": []
+  "ids": [
+    {
+      "type": "Model",
+      "id": "82488730356073",
+      "state": "current"
+    }
+  ]
 }

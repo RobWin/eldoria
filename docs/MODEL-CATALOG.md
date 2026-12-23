@@ -19,7 +19,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 
 | Category | planned | built | uploaded | placed | total |
 |---|---:|---:|---:|---:|---:|
-| vegetation | 0 | 17 | 105 | 61 | 183 |
+| vegetation | 0 | 15 | 107 | 61 | 183 |
 | rock | 0 | 5 | 10 | 5 | 20 |
 | terrain | 0 | 9 | 0 | 0 | 9 |
 | structure | 0 | 35 | 11 | 8 | 54 |
@@ -30,13 +30,13 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 | character-kit | 0 | 1 | 4 | 0 | 5 |
 | character-body | 0 | 1 | 1 | 0 | 2 |
 | creature | 0 | 2 | 0 | 0 | 2 |
-| **all** | 47 | 162 | 142 | 74 | 425 |
+| **all** | 47 | 160 | 144 | 74 | 425 |
 
 ## Gaps
 
 - **missing summary** (0): none
 - **missing placement or usage** (253): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
-- **missing Model/Mesh id (planned included)** (209): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing Model/Mesh id (planned included)** (207): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
 - **categories without a planned list** (10): vegetation, rock, terrain, structure, prop, ammunition, accessory, character-kit, character-body, creature
 
 ## vegetation
@@ -63,9 +63,9 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `env-greenvale-stump` | 6.3x6.1x3 | placed | human | greenvale,stump | Greenvale oak stump with five root flares and a moss tuft; LOD0/1/2 provided.
 - `env-veg-alpine-cushion` | 8.2x6.2x1 | uploaded | dwarf | alpine,cushion,flower,groundcover | Alpine cushion plants: three lichen-green mounds with tiny white and yellow f...
 - `env-veg-alpine-willow-a` | 6.7x7.1x3.6 | uploaded | dwarf | alpine,shrub,vegetation,willow | Alpine willow shrub A (0.7 m): dense low shrub of small round leaves.
-- `env-veg-alpine-willow-a-snow` | 5.6x6x3.8 | built | dwarf | alpine,shrub,snow,understory | Alpine willow shrub A with frosted leaves and a snow drift at its base.
+- `env-veg-alpine-willow-a-snow` | 5.6x6x3.8 | uploaded | dwarf | alpine,shrub,snow,understory | Alpine willow shrub A with frosted leaves and a snow drift at its base.
 - `env-veg-alpine-willow-b` | 9.3x8.8x5.4 | uploaded | dwarf | alpine,shrub,vegetation,willow | Alpine willow shrub B (1.1 m): dense low shrub of small round leaves.
-- `env-veg-alpine-willow-b-snow` | 8.2x9.2x5.4 | built | dwarf | alpine,shrub,snow,understory | Alpine willow shrub B with frosted leaves and a snow drift at its base.
+- `env-veg-alpine-willow-b-snow` | 8.2x9.2x5.4 | uploaded | dwarf | alpine,shrub,snow,understory | Alpine willow shrub B with frosted leaves and a snow drift at its base.
 - `env-veg-ash-fern` | 5.9x5.9x1.1 | uploaded | orc | ash,fern,ground,understory | Withered fern: dry grey-brown fronds.
 - `env-veg-ash-grass-a` | 3.1x3.1x2.2 | uploaded | orc | ash,grass,ground,groundcover | Ash grass A: medium dry blades, grey-brown.
 - `env-veg-ash-grass-b` | 2.7x2.9x2.4 | uploaded | orc | ash,grass,ground,groundcover | Ash grass B: short tuft with seed heads, grey-brown.
