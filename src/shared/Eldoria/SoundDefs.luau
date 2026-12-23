@@ -43,7 +43,7 @@ function SoundDefs.spec(): any
 	}
 end
 
-local function effect(id: string, volume: number, minGap: number, range: number?): any
+local function effect(id: string, volume: number, minGap: number, ids: { string }, range: number?): any
 	return {
 		id = id,
 		bus = "effects",
@@ -53,11 +53,11 @@ local function effect(id: string, volume: number, minGap: number, range: number?
 		maxVoices = 4,
 		range = range,
 		loop = false,
-		ids = {},
+		ids = ids,
 	}
 end
 
-local function loop(id: string, bus: string, volume: number): any
+local function loop(id: string, bus: string, volume: number, ids: { string }): any
 	return {
 		id = id,
 		bus = bus,
@@ -66,7 +66,7 @@ local function loop(id: string, bus: string, volume: number): any
 		minGap = 0,
 		maxVoices = 1,
 		loop = true,
-		ids = {},
+		ids = ids,
 	}
 end
 
@@ -74,21 +74,32 @@ function SoundDefs.content(): any
 	return {
 		schemaVersion = SoundDefs.SCHEMA_VERSION,
 		definitions = {
-			effect("hitEnemy", 0.8, 0.04, 90),
-			effect("hitSelf", 0.9, 0.15),
-			effect("swing", 0.5, 0.1),
-			effect("bowRelease", 0.6, 0.1),
-			effect("enemyAttack", 0.8, 0.1, 80),
-			effect("chestOpen", 0.8, 0.2, 60),
-			effect("extractStart", 0.8, 1),
-			effect("extractSuccess", 1, 1),
-			effect("extractCancel", 0.8, 1),
-			loop("ambienceDay", "ambience", 1),
-			loop("ambienceNight", "ambience", 1),
-			loop("ambienceRain", "ambience", 1),
-			loop("musicHub", "music", 1),
-			loop("musicRealm", "music", 0.8),
-			loop("musicCombat", "music", 1),
+			effect(
+				"hitEnemy",
+				0.8,
+				0.04,
+				{ "rbxassetid://9113514914", "rbxassetid://9116197520", "rbxassetid://9116197517" },
+				90
+			),
+			effect("hitSelf", 0.9, 0.15, { "rbxassetid://9113503354" }),
+			effect(
+				"swing",
+				0.5,
+				0.1,
+				{ "rbxassetid://9119749931", "rbxassetid://9119750131", "rbxassetid://9119749263" }
+			),
+			effect("bowRelease", 0.6, 0.1, { "rbxassetid://9113166993" }),
+			effect("enemyAttack", 0.8, 0.1, { "rbxassetid://9119691969" }, 80),
+			effect("chestOpen", 0.8, 0.2, { "rbxassetid://9120833127" }, 60),
+			effect("extractStart", 0.8, 1, { "rbxassetid://9113804189" }),
+			effect("extractSuccess", 1, 1, { "rbxassetid://83315768373322" }),
+			effect("extractCancel", 0.8, 1, { "rbxassetid://9114352428" }),
+			loop("ambienceDay", "ambience", 1, { "rbxassetid://9112749254" }),
+			loop("ambienceNight", "ambience", 1, { "rbxassetid://9112826701" }),
+			loop("ambienceRain", "ambience", 1, { "rbxassetid://9112794265" }),
+			loop("musicHub", "music", 1, { "rbxassetid://1843396925" }),
+			loop("musicRealm", "music", 0.8, { "rbxassetid://1843397025" }),
+			loop("musicCombat", "music", 1, { "rbxassetid://1843361046" }),
 		},
 	}
 end

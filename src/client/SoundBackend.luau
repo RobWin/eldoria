@@ -8,7 +8,7 @@ local TweenService = game:GetService("TweenService")
 
 local GROUP = "Eldoria"
 local FULL_VOLUME_STUDS = 8
-local ONE_SHOT_LIMIT = 15 -- seconds; frees a voice whose asset never loads and so never ends
+local ONE_SHOT_LIMIT = 20 -- seconds; frees a voice whose asset never loads and so never ends
 
 local SoundBackend = {}
 

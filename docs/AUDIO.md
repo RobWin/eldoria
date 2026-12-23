@@ -40,7 +40,16 @@ Native Roblox audio objects (`AudioPlayer`, `Wire`, `AudioEmitter`, `AudioListen
 3. Add the catalog row, then `"rbxassetid://<id>"` to the `ids` of the cue. Up to 6 variants per cue.
 4. `lune run tests/run.luau` fails when an id has no complete row.
 
-A cue without ids is silent. That is the state of all cues until sounds are chosen.
+A cue without ids is silent. All cues have a first set from the Creator Store, chosen by description and not yet heard.
+
+## Voices (plan, nothing built)
+
+1. Playtest: no spoken lines.
+2. Then three test characters (gate guard, merchant, bandit captain) with Qwen3-TTS VoiceDesign on the owner's PC
+   (Apache-2.0, German and English, voices from a text description, no cloned person). Clean up in Audacity,
+   export as OGG, the owner uploads. Catalog licence `Own`, with model, version and prompt.
+3. Lines become cues with `range`, like any other sound; the text stays available as subtitle.
+4. Short combat grunts come from recorded packs rather than speech models.
 
 ## Known gaps
 

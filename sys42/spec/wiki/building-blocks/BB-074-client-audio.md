@@ -33,4 +33,4 @@ Per-cue rate and voice limits, one loop per channel, one scene check per second 
 
 ## Open issues
 
-Not run in Studio. No asset ids are chosen yet, so every cue is silent. See docs/AUDIO.md.
+Not run in Studio. The first Creator Store sounds were chosen by description and not heard. See docs/AUDIO.md.
