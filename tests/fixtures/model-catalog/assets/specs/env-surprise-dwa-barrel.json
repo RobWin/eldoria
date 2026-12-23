@@ -1,0 +1,16 @@
+{
+  "id": "env-surprise-dwa-barrel",
+  "category": "environment",
+  "description": "Fixture env-surprise-dwa-barrel",
+  "dimensions": [
+    4,
+    4,
+    4
+  ],
+  "units": "studs",
+  "modules": [
+    {
+      "name": "mesh"
+    }
+  ]
+}

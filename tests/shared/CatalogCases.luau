@@ -43,7 +43,9 @@ local cases: { Case } = {
 				elseif item.Type == "Consumable" then
 					local heal = item.HealAmount
 					local fraction, seconds = item.healFraction, item.healSeconds
-					if fraction ~= nil then
+					if id == "RepairKit" then
+						assert(heal == nil and fraction == nil and seconds == nil, "a repair kit never heals")
+					elseif fraction ~= nil then
 						assert(heal == nil, "one kind of healing only: " .. id)
 						assert(fraction > 0 and fraction <= 1, "Invalid healFraction: " .. id)
 						assert(seconds ~= nil and seconds > 0 and seconds < 60, "Invalid healSeconds: " .. id)
@@ -157,7 +159,7 @@ local cases: { Case } = {
 				assert(def.maxStack >= 1 and def.maxStack % 1 == 0, "maxStack " .. id)
 				assert(def.Type ~= "Tool" or def.maxStack == 1, "tool never stacks " .. id)
 			end
-			assert(count == 97, "97 item ids, got " .. count)
+			assert(count == 98, "98 item ids, got " .. count)
 			local expected: { [string]: { number } } = {
 				OldSword = { 2, 4, 1 },
 				WoodenSword = { 2, 4, 1 },
@@ -168,6 +170,7 @@ local cases: { Case } = {
 				Bandage = { 1, 1, 5 },
 				HealingSalve = { 1, 1, 5 },
 				MoonSalve = { 1, 1, 5 },
+				RepairKit = { 1, 1, 5 }, -- placeholder stack
 				WaterFlask = { 1, 2, 1 },
 				Bread = { 1, 1, 10 },
 				Wildberries = { 1, 1, 10 },

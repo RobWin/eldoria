@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-frost-birch-snow",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "snow",
+    "winter"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "97614232330241",
+      "state": "current"
+    }
+  ]
+}

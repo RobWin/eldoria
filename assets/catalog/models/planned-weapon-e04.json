@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-e04",
+  "summary": "Ranger's blade: straight narrow blade, leaf-carved hilt",
+  "category": "weapon",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "sword",
+    "elf"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "E04"
+  }
+}

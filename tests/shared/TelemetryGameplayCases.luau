@@ -456,9 +456,9 @@ local cases: { Case } = {
 			}) do
 				eq(count(server, hook), 1, "hook once: " .. hook)
 			end
-			-- Food at once, a healing item when its use completes.
-			eq(count(server, "TelemetryHub.consumed(player, itemId)"), 2, "consumed hooks")
-			eq(count(server, "TelemetryHub."), 10, "no other hub use (ten hooks)")
+			-- Food at once, a healing item when its use completes, a repair kit after the repair.
+			eq(count(server, "TelemetryHub.consumed(player, itemId)"), 3, "consumed hooks")
+			eq(count(server, "TelemetryHub."), 11, "no other hub use (eleven hooks)")
 			-- The harvest handler lives in ResourceNodeService; the server only injects the hook.
 			ordered(s.read("src/server/ResourceNodeService.luau"), {
 				"local hit, granted, code = deps.harvest(node, player)",
@@ -507,7 +507,7 @@ local cases: { Case } = {
 				"chestOpened[player.UserId] = true",
 			}, "starter chest")
 			ordered(server, {
-				"groundBags:onDeath(player, equippedIds, pos)",
+				"groundBags:onDeath(player, pos)",
 				"if not okHook then",
 				"TelemetryHub.died(player)",
 			}, "death")

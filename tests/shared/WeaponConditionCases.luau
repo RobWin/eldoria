@@ -57,6 +57,7 @@ local function entry(rarity: any, durability: any, maxDurability: any): any
 		durability = durability,
 		maxDurability = maxDurability,
 		broken = durability == 0,
+		damage = 10,
 	}
 end
 
@@ -195,7 +196,15 @@ local cases: { Case } = {
 			badEntry("broken as number", function(e)
 				e.broken = 0
 			end)
-			for _, field in ipairs({ "uid", "serial", "damageRoll", "damage", "x" }) do
+			for _, n in ipairs({ 0 / 0, math.huge, -1, 2.5, "10", false } :: { any }) do
+				badEntry("damage " .. tostring(n), function(e)
+					e.damage = n
+				end)
+			end
+			badEntry("missing damage", function(e)
+				e.damage = nil
+			end)
+			for _, field in ipairs({ "uid", "serial", "damageRoll", "x" }) do
 				badEntry("extra field " .. field, function(e)
 					e[field] = 1
 				end)
@@ -352,12 +361,16 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapon condition payload: plain copies without uid, serial, roll or damage",
+		name = "weapon condition payload: plain copies with the resolved damage, without uid, serial or roll",
 		run = function(s)
 			local w, player = newWorld(s), { id = 1 }
 			w.set(player, { [DAGGER] = 1 })
 			local before = w.store.bestFor(player, DAGGER).condition.durability
-			local allowed = { rarity = true, durability = true, maxDurability = true, broken = true }
+			local allowed =
+				{ rarity = true, durability = true, maxDurability = true, broken = true, damage = true }
+			local api = s.instances.new({ itemRules = s.rules, rows = s.defs.rows })
+			local resolved = api.resolve(w.store.bestFor(player, DAGGER), s.items.Get(DAGGER))
+			eq(w.store.conditionsFor(player)[DAGGER][1].damage, resolved.damage, "damage equals resolve()")
 			for _, list in ipairs({ w.store.conditionsFor(player)[DAGGER], w.payload(player).items[DAGGER] }) do
 				for key in pairs(list[1]) do
 					check(allowed[key], "leaks " .. tostring(key))

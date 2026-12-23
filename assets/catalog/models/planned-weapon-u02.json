@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-u02",
+  "summary": "Cursed bone blade: blade of bone with cracks",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "sword",
+    "undead"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "U02"
+  }
+}

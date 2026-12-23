@@ -49,17 +49,25 @@ local cases: { Case } = {
 	{
 		name = "enemyweapons: every mapped id is a WeaponDefs row and an item",
 		run = function(s)
+			local seen: { [string]: boolean } = {}
 			local ids = {}
-			for _, choices in pairs(s.weapons.BY_TEMPLATE) do
-				check(#choices > 0, "no empty choice list")
-				for _, id in ipairs(choices) do
+			local function add(id: string)
+				if not seen[id] then
+					seen[id] = true
 					table.insert(ids, id)
 				end
 			end
-			for _, id in pairs(s.weapons.BY_BOSS) do
-				table.insert(ids, id)
+			for _, choices in pairs(s.weapons.BY_TEMPLATE) do
+				check(#choices > 0, "no empty choice list")
+				for _, id in ipairs(choices) do
+					add(id)
+				end
 			end
-			check(#ids == 8, "five archetype and three boss weapons")
+			for _, id in pairs(s.weapons.BY_BOSS) do
+				add(id)
+			end
+			-- 12 distinct template ids + 3 boss ids, SpearGoblin is in both.
+			check(#ids == 14, "fourteen distinct weapons, got " .. #ids)
 			for _, id in ipairs(ids) do
 				local row = s.defs.byId[id]
 				check(row and s.items.Get(id), id .. " exists")
@@ -73,13 +81,12 @@ local cases: { Case } = {
 	{
 		name = "enemyweapons: the mapping covers every humanoid archetype and every boss of the realm rosters",
 		run = function(s)
-			local expected = {
-				Goblin = "DaggerGoblin",
-				Kobold = "HammerGoblinClubhammer",
-				Skeleton = "SwordUndeadGrave",
-			}
-			for kind, id in pairs(expected) do
-				check(s.weapons.pick(s.defs.byId, kind, nil, 12, 34) == id, kind .. " holds " .. id)
+			for kind, choices in pairs(s.weapons.BY_TEMPLATE) do
+				local id = s.weapons.pick(s.defs.byId, kind, nil, 12, 34)
+				check(
+					id ~= nil and table.find(choices, id) ~= nil,
+					kind .. " holds one of its listed weapons"
+				)
 			end
 			local bosses, kinds = {}, {}
 			for _, enemy in ipairs(rosterEnemies(s)) do
@@ -105,31 +112,80 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "enemyweapons: the bandit weapon is fixed per spawn and both weapons occur",
+		name = "enemyweapons: the authored Greenvale spawns pick these weapons and no kind holds one weapon only",
 		run = function(s)
-			local function pick(x: number, z: number): string
-				local id = s.weapons.pick(s.defs.byId, "Bandit", nil, x, z)
-				check(id == "DaggerBandit" or id == "SpearBandit", "a bandit weapon")
-				check(id == s.weapons.pick(s.defs.byId, "Bandit", nil, x, z), "deterministic")
-				check(id == s.weapons.pick(s.defs.byId, "Bandit", nil, x + 0.2, z - 0.2), "rounded position")
-				return id
-			end
-			local seen: { [string]: boolean } = {}
-			for _, p in ipairs({ { 330, -230 }, { 370, -270 }, { 310, -290 } }) do -- the Greenvale bandits
-				seen[pick(p[1], p[2])] = true
-			end
-			check(seen.DaggerBandit and seen.SpearBandit, "both weapons among the three Greenvale bandits")
-			-- Even coordinates only, as authored spawns often are: a parity rule would give one weapon.
-			local spears, total = 0, 0
-			for x = -1000, 1000, 50 do
-				for z = -1000, 1000, 50 do
-					total += 1
-					if pick(x, z) == "SpearBandit" then
-						spears += 1
+			-- Spawn positions of src/server/EldoriaServer.server.luau, "Spawn definitions" (goblin camp 420 + offset x,
+			-- 338 + offset z; kobolds; Old Watchtower bandits; Moon Temple skeletons). The lists are ordered for this.
+			local authored: { [string]: { { any } } } = {
+				Goblin = {
+					{ 420, 338, "DaggerGoblinHook" },
+					{ 430, 344, "SpearGoblin" },
+					{ 412, 348, "SwordGoblinRusty" },
+					{ 425, 329, "DaggerGoblin" },
+				},
+				Kobold = { { 400, 345, "HammerGoblinClubhammer" }, { 435, 315, "DaggerGoblinShiv" } },
+				Bandit = {
+					{ 330, -230, "DaggerBanditShort" },
+					{ 370, -270, "DaggerBandit" },
+					{ 310, -290, "SpearBandit" },
+				},
+				Skeleton = {
+					{ -140, -730, "SwordUndeadGrave" },
+					{ -170, -770, "SpearWraith" },
+					{ -120, -760, "DaggerUndead" },
+				},
+			}
+			for kind, spawns in pairs(authored) do
+				local distinct: { [string]: boolean } = {}
+				local count = 0
+				for _, spawn in ipairs(spawns) do
+					local id = s.weapons.pick(s.defs.byId, kind, nil, spawn[1], spawn[2])
+					check(
+						id == spawn[3],
+						kind .. " at " .. spawn[1] .. "," .. spawn[2] .. " holds " .. spawn[3]
+					)
+					check(id == s.weapons.pick(s.defs.byId, kind, nil, spawn[1], spawn[2]), "deterministic")
+					check(
+						id == s.weapons.pick(s.defs.byId, kind, nil, spawn[1] + 0.2, spawn[2] - 0.2),
+						"rounded position"
+					)
+					if not distinct[id] then
+						distinct[id] = true
+						count += 1
 					end
 				end
+				check(count == #spawns, kind .. ": every authored spawn holds a different weapon")
 			end
-			check(spears > total * 0.4 and spears < total * 0.6, "roughly half: " .. spears .. "/" .. total)
+		end,
+	},
+	{
+		name = "enemyweapons: over a grid of spawns every listed weapon occurs, none outside the list, three classes for goblins and skeletons",
+		run = function(s)
+			for kind, choices in pairs(s.weapons.BY_TEMPLATE) do
+				local seen: { [string]: boolean } = {}
+				local classes: { [string]: boolean } = {}
+				-- Grids with steps of 35 and 50 (authored spawns are mostly multiples of ten: a parity rule would give one weapon).
+				for step = 7, 10, 3 do
+					for x = -500, 500, step * 5 do
+						for z = -500, 500, step * 5 do
+							local id = s.weapons.pick(s.defs.byId, kind, nil, x, z)
+							check(id ~= nil and table.find(choices, id) ~= nil, kind .. ": a listed weapon")
+							seen[id :: string] = true
+							classes[s.defs.byId[id :: string].weaponType] = true
+						end
+					end
+				end
+				for _, id in ipairs(choices) do
+					check(seen[id], kind .. ": " .. id .. " occurs over the grid")
+				end
+				if kind == "Goblin" or kind == "Skeleton" then
+					local n = 0
+					for _ in pairs(classes) do
+						n += 1
+					end
+					check(n >= 3, kind .. ": at least three weapon classes, got " .. n)
+				end
+			end
 		end,
 	},
 	{
@@ -229,9 +285,15 @@ local cases: { Case } = {
 			at(build, "Vector3.new(codeEntry.size.x, codeEntry.size.y, codeEntry.size.z)")
 			at(build, "WeaponGrips.getForItem(codeEntry.weaponType, itemId)")
 			at(build, "prototypeGrip(row.weaponType, itemId)")
-			at(build, "buildPrototypeSword(holder, data)")
-			local tool = slice(server, "local function makeToolInstance(player, itemId)", "\nend\n")
+			at(build, "buildPrototypeSword(holder, data, row.lengthStuds)")
+			local tool = slice(server, "local function makeToolInstance(player, piece)", "\nend\n")
 			at(tool, "buildPrototypeSword(tool, data)")
+			check(
+				not string.find(tool, "buildPrototypeSword(tool, data,", 1, true),
+				"the player sword passes no length (fixed 5.1 build)"
+			)
+			local swordFn = slice(server, "local function buildPrototypeSword(", "\nend\n")
+			at(swordFn, "WeaponDefs.swordPrototype(lengthStuds)")
 
 			local both = build .. slice(server, "local function attachEnemyWeapon(", "\nend\n")
 			for _, needle in ipairs({

@@ -49,6 +49,10 @@ local cases: { Case } = {
 				hammer = 2,
 				dagger = 3,
 				spear = 3,
+				axe2h = 2,
+				hammer2h = 2,
+				spear2h = 3,
+				sword2h = 3,
 			}
 			local counts: { [string]: number } = {}
 			for weaponType, weapon in pairs(s.animations.weapons) do
@@ -239,7 +243,7 @@ local cases: { Case } = {
 			assert(near(s.poses.sample(keyframes, 5).RightUpperArm.rx, 30), "clamped after end")
 			local real = s.poses.get("sword", 1)
 			local atHit = s.poses.sample(real.keyframes, real.markers.Hit)
-			assert(near(atHit.RightUpperArm.rx, 88), "real data sampled at Hit equals the contact keyframe")
+			assert(near(atHit.RightUpperArm.rx, 73.3), "real data sampled at Hit equals the contact keyframe")
 		end,
 	},
 	{

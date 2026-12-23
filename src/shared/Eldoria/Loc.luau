@@ -131,19 +131,15 @@ local CATALOG: { [string]: { [string]: string } } = {
 	},
 
 	["hud.extracting"] = {
-		en = "Extracting: stay in the zone ({seconds}s)",
-		de = "Extraktion: Bleib in der Zone ({seconds} s)",
+		en = "Extracting {seconds}s - stay in the zone",
+		de = "Extraktion {seconds} s - bleib in der Zone",
 	},
 	["hud.extraction_point"] = {
-		en = "{arrow} Extraction point: {distance} studs",
-		de = "{arrow} Extraktionspunkt: {distance} Studs",
+		en = "{arrow} Exit {distance} studs",
+		de = "{arrow} Ausgang {distance} Studs",
 	},
-	["hud.reach_zone"] = {
-		en = "Run active: reach the extraction zone",
-		de = "Expedition läuft: Erreiche die Extraktionszone",
-	},
-	["hud.time_left"] = { en = "Run time left {time}", de = "Restzeit {time}" },
-	["hud.test_stash"] = { en = "test stash, not saved", de = "Testlager, nicht gespeichert" },
+	["hud.reach_zone"] = { en = "Reach an exit", de = "Erreiche einen Ausgang" },
+	["hud.time_left"] = { en = "{time} left", de = "noch {time}" },
 	["hud.extraction"] = { en = "Extraction", de = "Extraktion" },
 }
 Loc.CATALOG = CATALOG

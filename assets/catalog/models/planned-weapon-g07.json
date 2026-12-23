@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-g07",
+  "summary": "Kitchen cleaver: stolen cleaver, dented (claimed by hammer session; no spec on any local ref)",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "axe",
+    "goblin"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "G07"
+  }
+}

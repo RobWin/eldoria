@@ -1,0 +1,14 @@
+{
+  "id": "env-greenvale-crownkeep-rampart-stair",
+  "summary": null,
+  "category": "structure",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "116409685471661",
+      "state": "current"
+    }
+  ]
+}

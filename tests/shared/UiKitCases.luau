@@ -29,7 +29,7 @@ local cases: { Case } = {
 			for id in pairs(s.icons.specs) do
 				assert(s.items[id] ~= nil, "icon for unknown item " .. id)
 			end
-			assert(count(s.icons.specs) == 97, "expected 97 icon specs, got " .. count(s.icons.specs))
+			assert(count(s.icons.specs) == 98, "expected 98 icon specs, got " .. count(s.icons.specs))
 		end,
 	},
 	{
@@ -601,7 +601,6 @@ local cases: { Case } = {
 				"below both"
 			)
 			for path, needle in pairs({
-				["src/client/EldoriaExpedition.client.luau"] = "UiLayout.RUN_PANEL_TOP)",
 				["src/client/EldoriaExpeditionHud.client.luau"] = "UiLayout.RUN_PANEL_TOP)",
 				["src/client/EldoriaRealmExit.client.luau"] = "UiLayout.EXIT_PROGRESS_TOP)",
 				["src/client/EldoriaClient.client.luau"] = "UiLayout.notificationTop(",
@@ -633,7 +632,10 @@ local cases: { Case } = {
 			end
 			assert(has(hotbar, "task.spawn("), "hotbar loads UiKit asynchronously")
 			assert(has(hotbar, 'Instance.new("TextButton")'), "hotbar slot has a TextButton overlay")
-			assert(has(hotbar, "selectRemote:FireServer(i)"), "overlay keeps the select intent")
+			assert(
+				has(hotbar, "pressSlot(i)") and has(hotbar, "selectRemote:FireServer(index)"),
+				"overlay keeps the select intent (through pressSlot)"
+			)
 			assert(has(hotbar, "kitFailed"), "hotbar has a fallback flag")
 			assert(has(hotbar, "Enum.CoreGuiType.Backpack, true"), "fallback re-enables the Backpack")
 			assert(has(hotbar, "if not kitFailed then"), "Backpack hiding and 1-9 keys honour kitFailed")

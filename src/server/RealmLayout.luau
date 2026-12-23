@@ -45,6 +45,7 @@ local function readInput(): RealmPlan.Input
 		camps = camps,
 		extraction = extraction,
 		fallbackStarts = fallback,
+		bounds = RealmWorld.mapBounds(),
 	}
 end
 

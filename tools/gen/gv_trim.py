@@ -378,7 +378,7 @@ RVAR = {"stone": 0.12, "stone dark": 0.12, "rock": 0.12, "plaster": 0.09, "iron"
         "roof red": 0.10, "moss": 0.07, "road": 0.09, "shutter blue": 0.06}
 
 
-def _build(cells, builders, strength, micro, rvar, seed0):
+def _build(cells, builders, strength, micro, rvar, seed0, rough_off=0.14):
     alb = np.zeros((SHEET, SHEET, 3))
     rough = np.zeros((SHEET, SHEET))
     nrm = np.zeros((SHEET, SHEET, 3))
@@ -388,7 +388,7 @@ def _build(cells, builders, strength, micro, rvar, seed0):
         h = _clip(h + micro.get(name, 0.02) * pnoise(sd + 500, 0.7))
         rn = pnoise(sd + 501, 0.9)
         lum = a.mean(-1)
-        r = _clip(ROUGH[name] - 0.14 + 0.22 * (0.5 - h) + rvar.get(name, 0.06) * rn + 0.16 * (0.5 - lum))
+        r = _clip(ROUGH[name] - rough_off + 0.22 * (0.5 - h) + rvar.get(name, 0.06) * rn + 0.16 * (0.5 - lum))
         a, h, r = _pad(a), _pad(h), _pad(r)
         gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 0.5
         gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 0.5     # d/d(row); v points up = -row
@@ -870,7 +870,8 @@ STONE_RVAR.update({"slate": 0.14, "dressed": 0.08, "mossy stone": 0.14})
 
 
 def build_stone_sheet():
-    return _build(STONE_CELLS, STONE_BUILDERS, STONE_STRENGTH, STONE_MICRO, STONE_RVAR, 7000)
+    # rough_off 0.22 (first sheet and interior keep 0.14, their uploaded images must not change): fewer pixels clipped at 255
+    return _build(STONE_CELLS, STONE_BUILDERS, STONE_STRENGTH, STONE_MICRO, STONE_RVAR, 7000, rough_off=0.22)
 
 
 
@@ -1046,7 +1047,11 @@ def process_objects(objs, asset_id, report):
                     cell = CELLS.index("moss")
                     stats["moss_switched"] += 1
             f[cl] = cell
-            _assign_uv(f, uv, cell, n)
+            axis = BARK_AXIS.get(asset_id)
+            if axis and nm_cell == "oak dark" and abs(n.dot(Vector(axis))) < 0.7:
+                _assign_bark_uv(f, uv, cell, n, axis)
+            else:
+                _assign_uv(f, uv, cell, n)
             stats["faces"] += 1
         _vertex_colors(o, bm, bvh, dirs)
         bm.transform(o.matrix_world.inverted())
@@ -1163,6 +1168,37 @@ def _cut(bm):
     if big:
         bmesh.ops.triangulate(bm, faces=big)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+
+
+# assets whose 'oak dark' side faces are bark: grain (v) follows the trunk axis and u stays inside one plank of the
+# timber cell, so its plank seams never appear as rings or stripes on the trunk.
+BARK_AXIS = {"env-greenvale-stump": (0.0, 0.0, 1.0), "env-greenvale-log": (1.0, 0.0, 0.0)}
+PLANK_PX = CORE // 8
+
+
+def _assign_bark_uv(f, uv, cell, n, axis):
+    from mathutils import Vector
+    ax = Vector(axis)
+    c = f.calc_center_median()
+    if ax.z > 0.5 and math.hypot(c.x, c.y) > 0.6:
+        ax = Vector((c.x, c.y, 0.0)).normalized()      # stump root flares: grain runs outwards
+    t = ax.cross(n)
+    t = t.normalized() if t.length > 1e-4 else n.orthogonal().normalized()
+    K = 1.0 / PERIOD_M
+    us = [l.vert.co.dot(t) * K * CORE for l in f.loops]
+    vs = [l.vert.co.dot(ax) * K for l in f.loops]
+    lo, span = min(us), max(us) - min(us)
+    room = PLANK_PX - 8
+    k = min(1.0, room / span) if span > 0 else 1.0
+    h = int(abs(c.x * 71.0 + c.y * 37.0 + c.z * 53.0) * 10.0)
+    start = (h % 8) * PLANK_PX + 4 + (room - span * k) / 2
+    mn, mx = min(vs), max(vs)
+    s_v = 1.0 / (mx - mn) if mx - mn > 1.0 else 1.0
+    col, row = cell % 4, cell // 4
+    for l, u, v in zip(f.loops, us, vs):
+        px = col * CELL + GUTTER + start + (u - lo) * k
+        py = row * CELL + GUTTER + (1.0 - (v - mn) * s_v) * CORE if s_v != 1.0 else row * CELL + GUTTER + (1.0 - (v - mn)) * CORE
+        l[uv].uv = (px / SHEET, 1.0 - py / SHEET)
 
 
 def _assign_uv(f, uv, cell, n):

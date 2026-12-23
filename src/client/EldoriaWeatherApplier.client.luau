@@ -14,6 +14,7 @@ local WeatherDefs = require(Eldoria:WaitForChild("WeatherDefs"))
 local ZoneMoodDefs = require(Eldoria:WaitForChild("ZoneMoodDefs"))
 local MoodBlend = require(Eldoria:WaitForChild("MoodBlend"))
 local WeatherApplier = require(script.Parent:WaitForChild("WeatherApplier"))
+local UnderwaterState = require(script.Parent:WaitForChild("UnderwaterState"))
 
 local weather, weatherProblems = WeatherDefs.build(DefinitionRegistry)
 local zones, zoneProblems = ZoneMoodDefs.build(DefinitionRegistry)
@@ -65,6 +66,8 @@ local applier = WeatherApplier.start({
 		end
 		return Lighting
 	end,
+	-- Fog overlay of the optional underwater FX (nil while dry or while the FX switch is off).
+	overlay = UnderwaterState.overlay,
 	connectStep = function(step)
 		local connection = RunService.Heartbeat:Connect(step)
 		return function()
@@ -76,6 +79,12 @@ local applier = WeatherApplier.start({
 	end,
 })
 
+-- While the underwater blend changes, apply every step instead of waiting for the next 10 Hz tick.
+local disconnectOverlay = UnderwaterState.onChanged(function()
+	applier:update()
+end)
+
 script.Destroying:Once(function()
+	disconnectOverlay()
 	applier:stop()
 end)

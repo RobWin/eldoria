@@ -61,6 +61,7 @@ export type ScDef = {
 	ammoDrop: number?,
 	ammoSpeed: number?,
 	ammoRange: number?,
+	ammoDrag: number?,
 }
 export type WeaponFields = {
 	weaponKind: string,
@@ -79,6 +80,7 @@ export type AmmoFields = {
 	ammoDrop: number,
 	ammoSpeed: number?,
 	ammoRange: number?,
+	ammoDrag: number?,
 }
 export type Slot = { slot: number, itemId: string, qty: number }
 export type Overflow = { itemId: string, qty: number, reason: string }
@@ -123,7 +125,7 @@ function Adapter.isValidId(itemId: any): boolean
 end
 
 -- Layer 2 melee constants, carried over from the former Eldoria melee handler (removed):
--- 9 studs reach, Damage attribute default 5, 0.6 s swing cooldown.
+-- 9 studs reach, Damage attribute default 5, 0.6 s swing cooldown. Defaults of tools without their own values.
 Adapter.MELEE_RANGE = 9
 Adapter.MELEE_COOLDOWN = 0.6
 Adapter.DEFAULT_TOOL_DAMAGE = 5
@@ -143,6 +145,9 @@ Adapter.BOW_MAX_DAMAGE = 1000
 Adapter.BOW_MAX_DRAW_TIME = 10
 Adapter.BOW_MAX_PROJECTILE_SPEED = 1000
 Adapter.AMMO_MAX_MODIFIER = 1000
+-- Quadratic drag in 1/stud. The step cap of the vendor Ballistics module is derived from this bound and from
+-- BOW_MAX_RANGE: change them together.
+Adapter.AMMO_MAX_DRAG = 0.01
 
 local function isPositive(n: any): boolean
 	return type(n) == "number" and n == n and n > 0 and n ~= math.huge
@@ -157,9 +162,14 @@ local function isOptionalModifier(n: any): boolean
 	return n == nil or n == 0 or isBounded(n, Adapter.AMMO_MAX_MODIFIER)
 end
 
+-- Optional ammo drag: absent or a number from 0 (none) to AMMO_MAX_DRAG. NaN fails both comparisons.
+local function isOptionalDrag(n: any): boolean
+	return n == nil or (type(n) == "number" and n >= 0 and n <= Adapter.AMMO_MAX_DRAG)
+end
+
 -- ItemData Type "Ammo" def -> the ammo modifiers Combat.arrowMods reads, or nil plus a reason. STRICT:
 -- ammoDamage and ammoDrop must be finite, > 0 and <= AMMO_MAX_MODIFIER; ammoSpeed and ammoRange may be absent or 0. ammoRange is
--- clamped because the vendor uses it INSTEAD of the bow's own (clamped) range. Pure.
+-- clamped because the vendor uses it INSTEAD of the bow's own (clamped) range. ammoDrag may be absent. Pure.
 function Adapter.ammoFields(def: EldoriaDef?): (AmmoFields?, string?)
 	if type(def) ~= "table" or def.Type ~= "Ammo" then
 		return nil, "not-ammo"
@@ -176,11 +186,15 @@ function Adapter.ammoFields(def: EldoriaDef?): (AmmoFields?, string?)
 	if not isOptionalModifier(def.ammoRange) then
 		return nil, "invalid-ammo-range"
 	end
+	if not isOptionalDrag(def.ammoDrag) then
+		return nil, "invalid-ammo-drag"
+	end
 	return {
 		ammoDamage = def.ammoDamage,
 		ammoDrop = def.ammoDrop,
 		ammoSpeed = def.ammoSpeed,
 		ammoRange = if def.ammoRange ~= nil then math.min(def.ammoRange, Adapter.BOW_MAX_RANGE) else nil,
+		ammoDrag = def.ammoDrag,
 	},
 		nil
 end
@@ -227,6 +241,8 @@ end
 -- the ranged weaponTypes ("bow", "crossbow"; RangedWeapon.isRanged): those are a strict bow def (weaponKind
 -- "bow", the only ranged kind Combat knows) or nil plus a reason, NEVER a melee fallback. `items`
 -- (ItemData.Items) is only needed for ranged weapons.
+-- Reach and cooldown come from the item (WeaponDefs rows, already clamped by WeaponStats); hand-made tools have none
+-- and keep MELEE_RANGE / MELEE_COOLDOWN.
 -- No toolType: ToolEquip is not booted; Eldoria's makeToolInstance keeps creating the Tool.
 function Adapter.weaponFields(def: EldoriaDef?, items: { [any]: EldoriaDef }?): (WeaponFields?, string?)
 	if type(def) ~= "table" or def.Type ~= "Tool" then
@@ -242,8 +258,10 @@ function Adapter.weaponFields(def: EldoriaDef?, items: { [any]: EldoriaDef }?): 
 	return {
 		weaponKind = "melee",
 		weaponDamage = damage,
-		weaponRange = Adapter.MELEE_RANGE,
-		weaponCooldown = Adapter.MELEE_COOLDOWN,
+		weaponRange = if isPositive(def.weaponRange) then def.weaponRange else Adapter.MELEE_RANGE,
+		weaponCooldown = if isPositive(def.weaponCooldown)
+			then def.weaponCooldown
+			else Adapter.MELEE_COOLDOWN,
 	},
 		nil
 end
@@ -261,13 +279,14 @@ end
 --[[
 	Mobs.damage wrapper (Layer 2). SurvivorCore has no damage hook, so the port replaces Mobs.damage
 	on the shared module table with wrapDamage(raw, probe). The wrapper:
-	  1. scales the amount by the attacker's race DamageMult (scaleDamage) for Player sources only;
+	  1. scales the amount by the attacker's race DamageMult (scaleDamage) for Player sources only, then
+	     reduces it by the target's defence (every source; probe.mitigate is EquipmentCore.mitigate);
 	  2. stamps LastDamagerUserId BEFORE the raw damage call, only for a living target hit by a
 	     Player source (Eldoria's Died handler credits loot from that attribute);
 	  3. forwards model, scaled amount and source unchanged otherwise.
 	The probe abstracts the Roblox reads/writes so the logic is Lune-testable with fakes.
 	wrapDamage is idempotent: wrapping an already wrapped function returns it unchanged, so a
-	retried Port.startCombat cannot apply the multiplier twice.
+	retried Port.startCombat cannot apply the multiplier or the defence twice.
 ]]
 export type DamageProbe = {
 	-- UserId when `source` is a Player, otherwise nil.
@@ -278,6 +297,10 @@ export type DamageProbe = {
 	isAlive: (model: any) -> boolean,
 	-- Writes LastDamagerUserId on the target model.
 	stamp: (model: any, userId: number) -> (),
+	-- The target's Defence attribute in armor points (any value; mitigate validates it).
+	defence: (model: any) -> any,
+	-- Damage left after that many armor points.
+	mitigate: (damage: number, defence: any) -> number,
 }
 
 local wrappedDamage: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
@@ -289,11 +312,12 @@ end
 -- Pure decision for one hit: returns the amount to forward and the UserId to stamp (or nil).
 function Adapter.resolveHit(model: any, amount: number, source: any, probe: DamageProbe): (number, number?)
 	local userId = probe.playerUserId(source)
-	if userId == nil then
-		return amount, nil
+	local stampId = nil
+	if userId ~= nil then
+		stampId = if probe.isAlive(model) then userId else nil
+		amount = Adapter.scaleDamage(amount, probe.damageMult(source))
 	end
-	local stampId = if probe.isAlive(model) then userId else nil
-	return Adapter.scaleDamage(amount, probe.damageMult(source)), stampId
+	return probe.mitigate(amount, probe.defence(model)), stampId
 end
 
 function Adapter.wrapDamage(rawDamage: any, probe: DamageProbe): any
@@ -332,6 +356,8 @@ Adapter.DISABLED_INVENTORY_REMOTES = {
 
 -- Starter kit tools granted when a player commits to a race (EldoriaServer).
 Adapter.STARTER_TOOLS = { "OldSword", "StoneAxe", "StonePickaxe" }
+-- Hand slots the kit is put on in; the pickaxe stays in the grid (one tool slot).
+Adapter.STARTER_SLOTS = { weapon1 = "OldSword", tool = "StoneAxe" }
 
 -- Starter-kit top-up: for each tool, the amount missing to reach quantity 1 in `held`
 -- (an itemId -> count projection). Invalid or missing counts count as 0. Tools already held
@@ -585,6 +611,7 @@ function Adapter.toItemDefs(items: { [any]: EldoriaDef }): ({ ScDef }, { Quarant
 				scDef.ammoDrop = ammo.ammoDrop
 				scDef.ammoSpeed = ammo.ammoSpeed
 				scDef.ammoRange = ammo.ammoRange
+				scDef.ammoDrag = ammo.ammoDrag
 			end
 		end
 		if reason ~= nil then
@@ -1905,7 +1932,10 @@ Adapter.MOVEMENT_STAT_NAMES = { Energy = true }
 --                         forces UseJumpPower = true; 50 is close to the default JumpHeight 7.2.
 --   JumpCost 0, MinToJump 0 = jumping is free and never disabled (vendor 10/10 would gate jumps).
 --   SprintDrainPerSecond 16, RegenPerSecond 14, RegenDelaySeconds 0.75 = vendor values
---                         (about 6 s of sprint from full; regen only while standing still).
+--                         (about 6 s of sprint from full).
+--   WalkRegenPerSecond 6 = Eldoria addition: Energy regenerates at 6/s while walking (not sprinting,
+--                         not blocking, not swimming) and at 14/s while standing still, both after the
+--                         regen delay. Runtime behaviour is UNVERIFIED in Studio.
 --   Max 100             = ENERGY_MAX (the registered Energy max).
 Adapter.MOVEMENT_CONFIG = {
 	Energy = {
@@ -1913,6 +1943,7 @@ Adapter.MOVEMENT_CONFIG = {
 		SprintDrainPerSecond = 16,
 		JumpCost = 0,
 		RegenPerSecond = 14,
+		WalkRegenPerSecond = 6,
 		RegenDelaySeconds = 0.75,
 		MinToJump = 0,
 	},
@@ -2048,6 +2079,7 @@ local MOVEMENT_CONFIG_BOUNDS: { [string]: { [string]: { number } } } = {
 		SprintDrainPerSecond = { 1, 100 },
 		JumpCost = { 0, 10 },
 		RegenPerSecond = { 1, 100 },
+		WalkRegenPerSecond = { 0, 100 },
 		RegenDelaySeconds = { 0, 10 },
 		MinToJump = { 0, 10 },
 	},

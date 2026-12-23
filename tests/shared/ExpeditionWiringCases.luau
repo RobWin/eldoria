@@ -136,7 +136,7 @@ local cases: { Case } = {
 		name = "expedition wiring: the death hook drains first and only then records the death",
 		run = function(s)
 			local server = s.read("src/server/EldoriaServer.server.luau")
-			local drainAt = string.find(server, "groundBags:onDeath(player, equippedIds, pos)", 1, true)
+			local drainAt = string.find(server, "groundBags:onDeath(player, pos)", 1, true)
 			local runAt = string.find(server, "expeditionWorld.markDead", 1, true)
 			local teleAt = string.find(server, "TelemetryHub.died(player)", 1, true)
 			expect(drainAt ~= nil and runAt ~= nil and teleAt ~= nil)
@@ -203,10 +203,7 @@ local cases: { Case } = {
 					and has(hud, "ExpeditionEndsAt")
 					and has(hud, "ExpeditionChannelEndsAt")
 			)
-			expect(has(hud, 't("hud.test_stash")'), "the HUD never calls the stash durable")
-			local catalog = s.read("src/shared/Eldoria/Loc.luau")
-			expect(has(catalog, 'en = "test stash, not saved"'), "en: not durable")
-			expect(has(catalog, 'de = "Testlager, nicht gespeichert"'), "de: not durable")
+			expect(not has(hud, "saved") and not has(hud, "durable"), "the HUD never calls the stash durable")
 			local port = s.read("src/server/EldoriaSurvivorCorePort.luau")
 			local fnAt = string.find(port, "function Port.wornCount(player)", 1, true)
 			expect(fnAt ~= nil)
@@ -384,7 +381,6 @@ local cases: { Case } = {
 				"exportWeapons = Port.exportWeapons,",
 				"importWeapons = Port.importWeapons,",
 				"clearWeapons = Port.clearWeapons,",
-				"destroyTools = function(player, itemId)",
 				"order = Port.addOrder,",
 				"Port.stashGrant(player, itemId, count, function()",
 			}) do
@@ -475,11 +471,11 @@ local cases: { Case } = {
 
 			local server = s.read("src/server/EldoriaServer.server.luau")
 			local leavingAt = string.find(server, "expeditionWorld.isLeaving(player)", 1, true)
-			local bagAt = string.find(server, "groundBags:onDeath(player, equippedIds, pos)", 1, true)
+			local bagAt = string.find(server, "groundBags:onDeath(player, pos)", 1, true)
 			expect(leavingAt ~= nil and leavingAt < bagAt, "no ground bag on the way home")
 			local fnAt = string.find(server, "discardCarried = function(player)", 1, true)
 			local body = string.sub(server, fnAt, (string.find(server, "\nend\n", fnAt, true)))
-			expect(has(body, "SurvivorCorePort.drainForDeath(player, nil, nil)"), "the starter kit stays")
+			expect(has(body, "SurvivorCorePort.drainForDeath(player, nil)"), "the starter kit stays")
 			expect(not has(body, "groundBags") and not has(body, "queueOrSpill"), "destroyed, no bag")
 
 			local client = s.read("src/client/EldoriaRealmExit.client.luau")

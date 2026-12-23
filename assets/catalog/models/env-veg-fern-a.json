@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-fern-a",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "107779797942188",
+      "state": "current"
+    }
+  ]
+}

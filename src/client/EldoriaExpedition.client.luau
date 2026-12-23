@@ -1,6 +1,6 @@
 --[[
 	Eldoria – expedition HUD for the gated extraction-run TEST slice (EXPEDITION-DESIGN 5a, interim,
-	non-durable). Client presentation only and READ-ONLY: it reads the player attributes the server
+	not persisted). Client presentation only and READ-ONLY: it reads the player attributes the server
 	publishes (ExpeditionState, ExpeditionEndsAt, ExpeditionChannelEndsAt, ExpeditionExtractPoints;
 	deadlines are server time) and fires no remote. The nearest extraction point, or the one under the
 	map waypoint, gets an arrow and a local marker of the zone's size: a ring of neon segments on the terrain, four
@@ -26,7 +26,6 @@ end
 local ExpeditionNav = require(Eldoria:WaitForChild("ExpeditionNav"))
 local player = Players.LocalPlayer
 local Loc = require(Eldoria:WaitForChild("Loc"))
-local UiLayout = require(Eldoria:WaitForChild("UiLayout"))
 local function t(key: string, args: any?): string
 	return Loc.format(key, args, player.LocaleId) or key
 end
@@ -245,26 +244,34 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "EldoriaExpedition"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 gui.Enabled = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
-panel.AnchorPoint = Vector2.new(0.5, 0)
-panel.Position = UDim2.new(0.5, 0, 0, UiLayout.RUN_PANEL_TOP)
-panel.Size = UDim2.fromOffset(420, UiLayout.RUN_PANEL_HEIGHT)
+-- Small chip at the right screen edge: it must not cover the compass or the centre of the view.
+panel.AnchorPoint = Vector2.new(1, 0)
+panel.Position = UDim2.new(1, -16, 0, 96)
+panel.Size = UDim2.fromOffset(190, 40)
 panel.BackgroundColor3 = Color3.fromRGB(24, 22, 20)
-panel.BackgroundTransparency = 0.25
+panel.BackgroundTransparency = 0.55
 panel.BorderSizePixel = 0
 panel.Parent = gui
+local panelCorner = Instance.new("UICorner")
+panelCorner.CornerRadius = UDim.new(0, 6)
+panelCorner.Parent = panel
 
 local label = Instance.new("TextLabel")
 label.Name = "Text"
-label.Size = UDim2.fromScale(1, 1)
+label.Position = UDim2.fromOffset(8, 0)
+label.Size = UDim2.new(1, -16, 1, 0)
 label.BackgroundTransparency = 1
 label.TextColor3 = Color3.fromRGB(235, 228, 214)
+label.TextTransparency = 0.1
+label.TextXAlignment = Enum.TextXAlignment.Right
 label.Font = Enum.Font.GothamMedium
-label.TextSize = 15
+label.TextSize = 13
 label.TextWrapped = true
 label.Text = ""
 label.Parent = panel
@@ -289,7 +296,7 @@ local function render()
 			else t("hud.reach_zone")
 	end
 	local second = if runLeft ~= nil then t("hud.time_left", { time = clockText(runLeft) }) else ""
-	label.Text = first .. "\n" .. second .. "  |  " .. t("hud.test_stash")
+	label.Text = first .. "\n" .. second
 	gui.Enabled = true
 end
 

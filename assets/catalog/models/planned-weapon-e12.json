@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-e12",
+  "summary": "Briar club: thorny wooden club",
+  "category": "weapon",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "hammer",
+    "elf"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "E12"
+  }
+}

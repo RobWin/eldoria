@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-dagger-dwarf-chisel-v1",
+  "summary": "Dwarf chisel dagger",
+  "category": "weapon",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dagger",
+    "dwarf"
+  ],
+  "ids": [],
+  "specMissing": true,
+  "arsenalId": "D07",
+  "unmergedBranch": "claude/model-dagger-8f252a"
+}

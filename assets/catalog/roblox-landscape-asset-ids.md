@@ -172,6 +172,21 @@ Raw MeshPart sizes were read in Studio; colour, grip, scale in hand and edge dir
 | SpearGoblin | `114692217313751` | `109352758757285` | `eldoria-weapon-spear-goblin-v1` | Approved | 2026-12-23 |
 | HammerUndeadGravemaul | `77816149344940` | `117655431926824` | `eldoria-weapon-hammer-undead-gravemaul-v1` | Approved | 2026-12-23 |
 
+## Greenvale follow-up uploads (2026-12-23)
+
+Uploaded with the owner's approval to the owner's own account (userId 12232298137) from `main` at 548e6f4
+(LOD0 GLB only). Read in Studio with `InsertService:LoadAsset` without parenting: every MeshPart is textured,
+sizes match the specs at 1 unit = 1 stud, parts arrive unanchored with `CollisionFidelity` Default.
+Nothing was placed; crypt walkability and roof seating are not tested. The earlier stump and log ids are superseded.
+
+| Model | Asset ID | Size in studs (X, Y, Z) | Moderation |
+|---|---|---|---|
+| env-greenvale-bush | `138988490275736` | 11.53 x 3.86 x 7.88 | Approved |
+| env-greenvale-stump | `118322839805865` | 6.30 x 3.04 x 6.06 | Approved |
+| env-greenvale-log | `121662082124646` | 14.61 x 3.86 x 5.17 | Approved |
+| env-greenvale-abbey-roof | `98049614549125` | 16.00 x 22.67 x 35.21 | Approved |
+| env-greenvale-abbey-crypt | `81342699236661` | 16.02 x 10.56 x 16.25 | Approved |
+
 ## After import
 
 Check scale (1 unit = 1 stud, confirmed once), colour (flat palette colours arrive grey),

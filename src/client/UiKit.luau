@@ -33,6 +33,7 @@ local ItemIcons = loadShared("ItemIcons")
 local UiLayout = loadShared("UiLayout")
 local ItemData = loadShared("ItemData")
 local HealingUse = loadShared("HealingUse")
+local ShieldDefs = loadShared("ShieldDefs")
 
 local UiKit = {}
 
@@ -141,6 +142,12 @@ function UiKit.rarityOf(itemId)
 		return def.rarity
 	end
 	return "Common"
+end
+
+-- Rarity argument of slot.setItem for an item without a condition record: false (unknown, the mixed look) for a rolled
+-- weapon or shield, whose definition's rarity would be a guess, and nil (the definition) for every other item.
+function UiKit.shownRarity(itemId)
+	return if ShieldDefs.isConditioned(itemId) then false else nil
 end
 
 -- ZIndex layers inside a cell: above an opaque Inner (2), below the hotbar Hit layer (9).
@@ -1142,6 +1149,7 @@ function UiKit.tooltip(props)
 		typeLine.Text = (if rarity then rarity .. " " else "") .. (def.Type or "")
 		descLine.Text = def.Description or ""
 		local stats = {}
+		-- Definition damage, not the rolled one: the stats view shows that (docs/WEAPON-ITEMS.md).
 		if def.Damage then
 			table.insert(stats, "Damage: " .. def.Damage)
 		end

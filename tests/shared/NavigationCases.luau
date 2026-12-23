@@ -486,6 +486,38 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "nav realm: pixel colours blend smoothly between cells, band fill equals full fill, cache follows grid changes",
+		run = function(s)
+			local R = s.realm
+			local realm = { gridWidth = 2, gridHeight = 1, classes = { "gw" }, heights = { "00" } }
+			local _, _, bLeft = R.pixelColor(realm, "terrain", 0, 0, 64, 1)
+			local _, _, bMid = R.pixelColor(realm, "terrain", 32, 0, 64, 1)
+			local _, _, bRight = R.pixelColor(realm, "terrain", 63, 0, 64, 1)
+			assert(bLeft < bMid and bMid < bRight, "water/grass border is a gradient, not a step")
+			local prev = -1
+			for px = 0, 63 do
+				local r = R.pixelColor(realm, "terrain", px, 0, 64, 1)
+				assert(prev < 0 or math.abs(r - prev) < 12, "no hard jump between neighbouring pixels")
+				prev = r
+			end
+			local full = buffer.create(8 * 8 * 4)
+			R.fillPixels(realm, "terrain", full, 8, 8, buffer.writeu8)
+			local band = buffer.create(8 * 8 * 4)
+			R.fillPixels(realm, "terrain", band, 8, 8, buffer.writeu8, 0, 3)
+			R.fillPixels(realm, "terrain", band, 8, 8, buffer.writeu8, 4, 7)
+			assert(buffer.tostring(full) == buffer.tostring(band), "two bands give the same image")
+			local hill = { gridWidth = 2, gridHeight = 2, classes = { "gg", "gg" }, heights = { "00", "zz" } }
+			local flat = { gridWidth = 2, gridHeight = 2, classes = { "gg", "gg" }, heights = { "00", "00" } }
+			local hr = R.pixelColor(hill, "terrain", 8, 8, 16, 16)
+			local fr = R.pixelColor(flat, "terrain", 8, 8, 16, 16)
+			assert(hr ~= fr, "slopes change the shading")
+			local before = R.pixelColor(realm, "terrain", 0, 0, 64, 1)
+			realm.classes = { "rr" }
+			local after = R.pixelColor(realm, "terrain", 0, 0, 64, 1)
+			assert(before ~= after, "replaced grid is not served from the old cache")
+		end,
+	},
+	{
 		name = "nav realm: discovery uses capped radius, is idempotent; Hardcore hides known POIs until discovered",
 		run = function(s)
 			local realm = {
@@ -935,6 +967,30 @@ local cases: { Case } = {
 			)
 			local probe = s.read("src/server/GroundProbe.luau")
 			assert(has(probe, "function GroundProbe.surfaceAt"), "probe function")
+		end,
+	},
+	{
+		name = "nav guards: compass keeps one fixed frame per tick, runs after the camera, always draws the waypoint dot",
+		run = function(s)
+			local compass = s.read("src/client/NavigationCompass.luau")
+			assert(has(compass, "local SLOTS = 360 // TICK_STEP"), "one slot per tick angle")
+			assert(not has(compass, "visibleTicks"), "ticks are not reassigned to pool entries while turning")
+			assert(
+				has(compass, "dot.Visible = iconId == nil or not icon.IsLoaded"),
+				"dot is the icon fallback"
+			)
+			local client = s.read("src/client/EldoriaNavigation.client.luau")
+			assert(
+				has(client, "BindToRenderStep(stepName, Enum.RenderPriority.Camera.Value + 1")
+					and has(client, "UnbindFromRenderStep(stepName)"),
+				"compass reads the camera after the camera script"
+			)
+			local setIcon = string.find(client, "compass.setIcon(", 1, true)
+			local update = string.find(client, "compass.update(", 1, true)
+			assert(
+				setIcon ~= nil and update ~= nil and setIcon < update,
+				"icon is set before the bar updates"
+			)
 		end,
 	},
 	{

@@ -61,7 +61,6 @@ cc.PALETTE.update({
     "Human_Lip": ((162, 90, 80), 0.0, 0.55),
     "Human_Mouth": ((58, 24, 22), 0.0, 0.6),
     "Human_Tooth": ((224, 208, 170), 0.0, 0.45),
-    "Human_Stubble": ((146, 112, 94), 0.0, 0.8),
     "Human_Nail": ((190, 128, 108), 0.0, 0.45),
     "Human_Linen": ((132, 116, 90), 0.0, 0.9),
     "Human_Wood": ((112, 76, 42), 0.0, 0.75),
@@ -74,6 +73,17 @@ SKIN_TONES = {
 }
 for _tone, _rgb in SKIN_TONES.items():
     cc.PALETTE[f"Human_Skin_{_tone.title()}"] = (_rgb, 0.0, 0.62)
+
+
+def _stubble(skin):
+    """Stubble is the skin shaded towards hair colour, so it never reads as a pale or dark band."""
+    return tuple(round(0.8 * c + 0.2 * h) for c, h in zip(skin, (56, 46, 44)))
+
+
+STUBBLE_TONES = {tone: _stubble(rgb) for tone, rgb in SKIN_TONES.items()}
+cc.PALETTE["Human_Stubble"] = (STUBBLE_TONES["medium"], 0.0, 0.8)
+for _tone, _rgb in STUBBLE_TONES.items():
+    cc.PALETTE[f"Human_Stubble_{_tone.title()}"] = (_rgb, 0.0, 0.8)
 SKIN, HAIR, WHITE, LIP, MOUTH, TOOTH = ("Human_Skin", "Human_Hair", "Human_EyeWhite", "Human_Lip",
                                         "Human_Mouth", "Human_Tooth")
 STUBBLE, NAIL, LINEN, WOOD, LEATHER, IRON = ("Human_Stubble", "Human_Nail", "Human_Linen", "Human_Wood",
@@ -204,7 +214,8 @@ def build_head(kind="plain"):
     stub = None
     if kind == "stubble":
         def stub(c):
-            jaw = c.z < 0.10 and c.y < -0.11
+            # Chin and a jaw line rising to sideburns; the soft tone keeps the edge quiet.
+            jaw = c.z < 0.10 and (c.y < -0.17 or (c.y < -0.11 and abs(c.x) > 0.30))  # rises toward the ears
             return STUBBLE if jaw else None
     tube(g, [(-0.405, 0.135, 0.390, -0.16), (-0.375, 0.235, 0.455, 0.00), (-0.285, 0.345, 0.455, 0.17),
              (-0.170, 0.405, 0.455, 0.31), (-0.040, 0.440, 0.460, 0.45), (0.100, 0.458, 0.468, 0.52),
@@ -663,9 +674,10 @@ def add_character(objs, pieces, label, x=0.0, tone=None):
                           @ Matrix.Diagonal((s[0], s[2], s[1], 1.0)))  # Blender axes: (X, Z, Y)
         if tone:
             for slot in o.material_slots:
-                if slot.material and slot.material.name == SKIN:
+                if slot.material and slot.material.name in (SKIN, STUBBLE):
+                    swapped = f"{slot.material.name}_{tone.title()}"
                     slot.link = "OBJECT"
-                    slot.material = cc.material(f"Human_Skin_{tone.title()}")
+                    slot.material = cc.material(swapped)
     return col
 
 
@@ -801,6 +813,7 @@ def specs(items, report, specs_dir):
                  "rigAttachments and points are all given in it",
         "colouring": "by material only",
         "skinTonesSrgb": {k: list(v) for k, v in SKIN_TONES.items()},
+        "stubbleTonesSrgb": {k: list(v) for k, v in STUBBLE_TONES.items()},  # Human_Stubble follows the skin tone
         "bodyTypes": {
             name: {"usage": "NPC/preview draft",
                    "addons": [PREFIX + "Belly_Shell"] if name == "fat" else [],
