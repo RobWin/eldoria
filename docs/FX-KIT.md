@@ -182,3 +182,57 @@ edges (river and lava surface limit 260 studs), so split it into several markers
   (rivers are straight ribbons per marker); shore and wall proxies; real audio muffling (AudioPlayer/AudioFader);
   own sounds; realm Terrain water colours (values only documented); eye-height screenshots in a
   real realm; per-marker attribute watching (markers are static).
+
+## Spell visuals (mage staff, `ElderStaff`)
+
+Client presentation of the first four staff spell visuals: **charge** (motes gather at the tip, core flare, halo,
+rising wisps, pulsing light), **projectile** (glowing head with core, glow and spark emitters, a two-layer `Trail`
+and a light; an impact plays where it ends), **impact** (flash, spark burst, smoke puff, shock ring, light that
+dims in 0.5 s) and **aura** (ground ring, rising motes, ground glow and a light, scaled by the radius). Four element
+variants share one palette each: `arcane` (default, also the fallback for any unknown name), `fire`, `frost`, `nature`.
+
+**Nothing in the game calls it yet.** There is no damage, hit detection, mana, cooldown, remote or input binding here;
+the ADR-0009 ability model does not exist yet, so FR-022 and BB-034 (ranged combat, magic and ability lifecycle) stay
+open. A later ability slice calls these functions on the client from an accepted server activation.
+
+| File | Role |
+|---|---|
+| `src/shared/Eldoria/SpellFxDefs.luau` | Pure data and `validate()`: palettes, per-element effect specs, budgets, lifetimes, flight, area, reduced-motion scales |
+| `src/shared/Eldoria/SpellFxLogic.luau` | Pure rules: element fallback, sanitising, range clamp, flight time and position, rate scaling, cull hysteresis, pulse, budget eviction |
+| `src/client/SpellFx.luau` | ModuleScript (no side effect on require): the four `play*` functions, `stopAll`, `tipPosition` |
+| `tests/shared/SpellFxCases.luau` | Lune tests and source guards |
+
+```lua
+local SpellFx = require(script.Parent:WaitForChild("SpellFx")) -- from a client script under StarterPlayerScripts
+
+local tip = SpellFx.tipPosition(tool) -- Vector3?  SpellTip attachment, else -Z face of "Blade", else of "Handle"
+local charge = SpellFx.playCharge(tool, "fire") -- follows the tip; stops when the tool is gone
+charge.stop()
+SpellFx.playProjectile(tool, targetPosition, "frost", function() end) -- onArrive runs once at the end of the flight
+SpellFx.playImpact(position, "nature")
+local aura = SpellFx.playAura(rootPart, 10, "arcane") -- Vector3, CFrame or BasePart (followed, bottom of the part)
+SpellFx.stopAll() -- immediate: instances, folder and the frame connection are gone
+```
+
+`source` is a `Tool`, a `CFrame` or a `Vector3`. For a `Tool` the tip is resolved again on every update and the effect
+stops when the tool is destroyed or is no longer under a `Model` in the workspace. Every call returns a handle
+`{ stop: () -> (), isActive: () -> boolean }`; a rejected input (NaN, wrong type, culled charge/impact/aura) returns an
+inert handle and creates nothing. A projectile target beyond `flight.maxRange` (150 studs) is pulled back to the range and
+the bolt ends there. A projectile that starts beyond the cull distance has no instances but keeps its timing, so
+`onArrive` still runs. `onArrive` does not run after `stop()` or `stopAll()`.
+
+- Rules: all parts come from `FxCommon.newPart` (anchored, invisible, no collide/query/touch, no shadow) and live in
+  their own folder `workspace.EldoriaSpellFxLocal`, which `EldoriaFx` never touches (it destroys only its own
+  `EldoriaFxLocal`). The folder is created on the first play and removed when the last effect is gone.
+- Per frame: one `Heartbeat` connection exists only while an effect is active (moves bolts, follows tools and parts,
+  pulses lights, culls, expires). There are no tasks, threads or polling loops. `stop()` and expiry switch emitters and
+  the trail off and destroy the instances after `budgets[kind].fade` (at least the longest particle life).
+- Budgets (`SpellFxDefs.budgets`): at most charge 2, projectile 8, impact 10, aura 3 at once; a new effect evicts the
+  oldest of its kind. Camera cull distance 160 / 220 / 200 / 150 studs (+ hysteresis once running). Hard expiry 3 / 6 /
+  1.6 / 5 s. Projectile speed 60 studs/s.
+- Reduced motion (`GuiService.ReducedMotionEnabled`): rates x0.4, burst counts x0.5, no light pulse, trail lifetime x0.5.
+- Textures: only the built-in `rbxasset://textures/particles/` sprites the FX kit already uses; no new asset ids.
+- Evidence so far: Lune tests (defs validation incl. negative cases, pure rules, source guards) and static gates only.
+  NOT checked: the look in Studio, the orientation of the `Disc` emitter shape (the aura ring and the impact shock ring
+  assume the disc lies flat in the part's XZ plane), motion, frame cost, a real `Tool` in hand with the real grip, reduced
+  motion, evicted handles under load. Screenshots and a capped/uncapped measurement are still to do.
