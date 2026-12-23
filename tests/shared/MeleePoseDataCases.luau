@@ -48,6 +48,7 @@ local cases: { Case } = {
 				axe = 2,
 				hammer = 2,
 				dagger = 3,
+				staff = 1,
 				spear = 3,
 				axe2h = 2,
 				hammer2h = 2,

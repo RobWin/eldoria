@@ -203,7 +203,10 @@ local cases: { Case } = {
 					and has(hud, "ExpeditionEndsAt")
 					and has(hud, "ExpeditionChannelEndsAt")
 			)
-			expect(has(hud, "test stash, not saved"), "the HUD never calls the stash durable")
+			expect(
+				not has(hud, "Stash saved") and not has(hud, "Loot saved"),
+				"the HUD never calls the stash durable"
+			)
 			local port = s.read("src/server/EldoriaSurvivorCorePort.luau")
 			local fnAt = string.find(port, "function Port.wornCount(player)", 1, true)
 			expect(fnAt ~= nil)

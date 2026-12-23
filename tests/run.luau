@@ -1456,6 +1456,45 @@ for _, case in ipairs(require("./shared/BowShotCases")) do
 	})
 end
 
+-- Swings of other players: the pure rules, the counter in the same real Combat.luau, MeleeAnimator:playRemote and the
+-- real observer client script with fakes.
+local swingObserver = jointWriterSubject.load("src/shared/Eldoria/SwingObserver.luau", {
+	script = {
+		Parent = {
+			MeleeAnimations = meleePoseSubject.animations,
+			MeleeCombo = meleeCombo,
+			RangedWeapon = rangedWeapon,
+		},
+	},
+	require = function(module: any): any
+		return module
+	end,
+})
+for _, case in ipairs(require("./shared/SwingObserverCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			observer = swingObserver,
+			newCombat = newCombat,
+			newArcher = newArcher,
+			fakes = require("./shared/RobloxFakes"),
+			load = jointWriterSubject.load,
+			read = fs.readFile,
+			roblox = roblox,
+			modules = {
+				ItemData = catalog,
+				MeleeAnimations = meleePoseSubject.animations,
+				MeleeCombo = meleeCombo,
+				MeleePathReport = jointWriterSubject.pathReport,
+				MeleePoseDriver = meleePoseDriver,
+				MovementPose = movementPose,
+				SwingObserver = swingObserver,
+				TrailMarkers = meleePoseSubject.trail,
+			},
+		},
+	})
+end
+
 -- G2b-2b-1: pure grant logic of the Port (InventoryGrants) on the REAL vendor Inventory + Crafting.
 local inventoryGrants = luau.load(fs.readFile("src/shared/Eldoria/InventoryGrants.luau"), {
 	debugName = "InventoryGrants",
@@ -2738,6 +2777,7 @@ end
 local hudSubject = {
 	rules = loadPure("src/shared/Eldoria/HudRules.luau", "HudRules"),
 	layout = uiLayout,
+	icons = loadPure("src/shared/Eldoria/NavigationIcons.luau", "NavigationIcons"),
 	outbox = loadPure("src/shared/Eldoria/PingOutbox.luau", "PingOutbox"),
 	read = fs.readFile,
 }

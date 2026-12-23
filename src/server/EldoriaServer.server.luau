@@ -778,8 +778,8 @@ local function makeToolInstance(player, piece)
 		weld.Part0 = handle
 		weld.Part1 = tip
 		weld.Parent = tip
-		-- Melee prototypes (ItemData.weaponType set: sword/axe) tilt the blade up-forward like the sword;
-		-- pickaxe and staff have no weaponType and keep the default grip.
+		-- Melee prototypes (ItemData.weaponType set) tilt the blade up-forward like the sword;
+		-- the pickaxe has no weaponType and keeps the default grip; the staff uses the "staff" grip.
 		if data.weaponType ~= nil then
 			tool.Grip = prototypeGrip(data.weaponType, itemId)
 		end

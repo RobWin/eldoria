@@ -23,10 +23,11 @@
 	With nothing usable for a weapon type, swing() returns false and EldoriaCombat keeps the original behaviour
 	(default "Slash" toolanim, immediate send).
 
-	Client-written joint Transforms are NOT replicated: other players see nothing of the procedural swing
-	(only published animations replicate). EldoriaHitFeedback's hitstop pauses Action tracks only, so it is a
-	no-op for procedural swings. The combo/send path was verified against the real SurvivorCore in a scratch
-	place with placeholder animations (see docs/MELEE-ANIMATION.md); the procedural driver was run in Studio
+	Client-written joint Transforms are NOT replicated (only published animations are). Other players see the
+	procedural swing because their client plays it itself: EldoriaSwingObserver calls playRemote on an animator of
+	its own per remote character, which neither sends nor asks MeleeCombo.
+	EldoriaHitFeedback's hitstop pauses Action tracks only, so it is a no-op for procedural swings.
+	The combo/send path was verified against the real SurvivorCore in a scratch place with placeholder animations (see docs/MELEE-ANIMATION.md); the procedural driver was run in Studio
 	scratch places on 2026-12-20/21 (observed: swing, unequip/death mid-swing, 20 consecutive swings; the
 	Animator-then-driver order inside a swing could not be isolated).
 ]]
@@ -111,9 +112,11 @@ end
 -- jointWriter: the character's CharacterJointWriter (owned by the caller); nil disables the procedural swing.
 -- options.report(info): receives every swing's path { character, category, weaponType, poseRev, visual,
 -- gripPitch } (tests inject a fake); default = defaultReport.
+-- options.isMoving(): whether the character walks (remote characters: root velocity); default = MoveDirection.
 function MeleeAnimator.new(character, fireSwing, playDefault, jointWriter, options)
 	return setmetatable({
 		report = options and options.report or defaultReport,
+		isMoving = options and options.isMoving,
 		reported = false, -- set by _report; reset at the start of swing()
 		character = character,
 		fireSwing = fireSwing,
@@ -363,7 +366,11 @@ function MeleeAnimator:_proceduralFrame(run, writing)
 	end
 	run.weight =
 		MeleePoseDriver.weight(elapsed, run.duration, MeleePoseDriver.FADE_IN, MeleePoseDriver.FADE_OUT)
-	run.moving = humanoid.MoveDirection.Magnitude > 0
+	if self.isMoving then
+		run.moving = self.isMoving()
+	else
+		run.moving = humanoid.MoveDirection.Magnitude > 0
+	end
 	local targets = {}
 	for _, sample in ipairs(MeleePoseDriver.evaluate(run.weaponType, run.stepIndex, elapsed)) do
 		if run.joints[sample.part] then
@@ -512,6 +519,20 @@ function MeleeAnimator:swing(tool, weaponType, cooldown)
 		task.delay(math.max(0, decision.swingAt - now), attempt)
 	end
 	return true
+end
+
+-- Swing of another player's character (EldoriaSwingObserver): plays the procedural step at once, replacing a
+-- running one. The server already accepted it, so no MeleeCombo gate, no send, no default slash and no report.
+-- jointWriter: the character's current writer (a streamed-out character loses its old one). Returns false when
+-- the step cannot run on this body.
+function MeleeAnimator:playRemote(tool, weaponType, stepIndex, jointWriter)
+	if self.destroyed then
+		return false
+	end
+	self:_stopProcedural() -- on the writer it was started with
+	self.jointWriter = jointWriter
+	self:_prepareTrail(tool)
+	return self:_startProcedural(weaponType, stepIndex)
 end
 
 -- Records a CombatSwing sent outside this module (non-animated tools): server cooldown is per player.
