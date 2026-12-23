@@ -66,6 +66,7 @@ Weapon condition: for the 52 rolled weapons the grid and the hotbar replace the 
 | Health bar | 116-132, x 14-218 (heart icon, number) | EldoriaHealth (see docs/HUD-DESIGN.md) |
 | Hotbar | 12 to 12+slot, centred (slot 54 PC, 64 touch, shrinks to 32) | EldoriaHotbar |
 | Selected-item name | slot+18 to slot+38 (6 px above the hotbar), 300x20 | EldoriaHotbar |
+| Boss health bar | 156-206, centred at the bottom, at most 600 wide | EldoriaEnemyNameplate |
 
 The table is the hardcore-mode layout (`survival = true`). In normal mode (the default, ADR 0020) there are no Hunger/Thirst bars: `EldoriaSurvival` creates no ScreenGui, the needs block has height 0, and the stamina bar sits at 58-70 (`NEEDS_BOTTOM`). `UiLayout.statLines(fields, survival)` and `UiLayout.sheetRect(viewW, viewH, survival)` follow the same flag; the character sheet leaves out the Hunger and Thirst rows and their attribute watchers in normal mode. Both layouts are covered by Lune tests.
 

@@ -2392,6 +2392,49 @@ for _, case in ipairs(require("./shared/ArmorLootCases")) do
 	})
 end
 
+-- Enemy stat rules (#224): pure server-only module against the real adapter's template list.
+local enemyStats = loadPure("src/server/EnemyStats.luau", "EnemyStats")
+for _, case in ipairs(require("./shared/EnemyStatsCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			stats = enemyStats,
+			adapter = survivorCoreAdapter,
+			enemies = campSubject.enemies,
+			core = equipmentCore,
+			read = fs.readFile,
+		},
+	})
+end
+
+-- Loot by rank (#224 slice 4): pure server-only module against the real rank list and the unchanged drop gates.
+for _, case in ipairs(require("./shared/EnemyRankLootCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			-- A fresh module per case: some cases break the table on purpose.
+			load = function()
+				return loadPure("src/server/EnemyRankLoot.luau", "EnemyRankLoot")
+			end,
+			stats = enemyStats,
+			weapon = loadPure("src/server/WeaponLoot.luau", "WeaponLoot"),
+			armor = loadPure("src/server/ArmorLoot.luau", "ArmorLoot"),
+			rows = weaponDefs.rows,
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
+
+-- Enemy nameplate and boss bar rules (#224 slice 3), against the server trait ids and the real HUD layout.
+local nameplateRules = loadPure("src/shared/Eldoria/EnemyNameplateRules.luau", "EnemyNameplateRules")
+for _, case in ipairs(require("./shared/EnemyNameplateCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { rules = nameplateRules, stats = enemyStats, layout = uiLayout, read = fs.readFile },
+	})
+end
+
 -- Character values of the stats view: the real equipment core, adapter and item defs.
 local characterStats = loadPure("src/shared/Eldoria/CharacterStats.luau", "CharacterStats")
 for _, case in ipairs(require("./shared/CharacterStatsCases")) do
@@ -2504,6 +2547,21 @@ local hotbarEquipSubject = {
 }
 for _, case in ipairs(require("./shared/HotbarEquipCases")) do
 	table.insert(suites, { case = case, subject = hotbarEquipSubject })
+end
+
+-- Audio: cue content, scene decisions and the client player with a fake backend.
+local soundSubject = {
+	DR = loadPure("src/shared/Eldoria/DefinitionRegistry.luau", "DefinitionRegistry"),
+	SD = loadPure("src/shared/Eldoria/SoundDefs.luau", "SoundDefs"),
+	Director = loadPure("src/shared/Eldoria/SoundDirector.luau", "SoundDirector"),
+	Player = loadPure("src/client/SoundPlayer.luau", "SoundPlayer"),
+	newHub = function()
+		return loadPure("src/client/SoundHub.luau", "SoundHub")
+	end,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/SoundCases")) do
+	table.insert(suites, { case = case, subject = soundSubject })
 end
 
 local passed, failed = 0, 0

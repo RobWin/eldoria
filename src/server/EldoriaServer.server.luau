@@ -28,6 +28,8 @@ local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
 local WeaponLoot = require(script.Parent.WeaponLoot)
 local ArmorLoot = require(script.Parent.ArmorLoot)
 local EnemyWeapons = require(script.Parent.EnemyWeapons)
+local EnemyStats = require(script.Parent.EnemyStats)
+local EnemyRankLoot = require(script.Parent.EnemyRankLoot)
 local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
 local RangedWeaponParts = require(ReplicatedStorage.Eldoria.RangedWeaponParts)
 local ItemRules = require(script.Parent.ItemRules)
@@ -59,6 +61,16 @@ do
 	if #problems > 0 then
 		warn("[Eldoria] armor drops disabled: " .. table.concat(problems, "; "))
 		armorDropsOk = false
+	end
+end
+
+-- Invalid rank loot data (reported) makes every enemy drop like a rank without bonus and scale.
+local rankLootOk = true
+do
+	local problems = EnemyRankLoot.validate(EnemyStats.Ranks)
+	if #problems > 0 then
+		warn("[Eldoria] loot by rank disabled: " .. table.concat(problems, "; "))
+		rankLootOk = false
 	end
 end
 
@@ -1023,6 +1035,7 @@ end
 
 local CreatureFactory = require(ReplicatedStorage.Eldoria.CreatureFactory)
 local warnedMissingTemplates = {} -- [templateName] = true
+local warnedEnemyStats = {} -- [enemy name] = true
 
 -- Spawn positions are authored at y = 1; the real ground is the Terrain surface below x,z.
 -- Include-only Terrain, so roofs, canopies, enemies and characters are never the ground.
@@ -1176,6 +1189,18 @@ local function makeEnemy(config, position)
 		return nil, false, true
 	end
 	position = Vector3.new(position.X, groundY, position.Z)
+	-- Rank and values of this spawn point (EnemyStats). From here on `config` is a copy; the archetype is shared.
+	local seed = EnemyStats.seedForPosition(math.floor(position.X), math.floor(position.Z))
+	local applied, _, statsProblem = EnemyStats.applyTo(config, seed)
+	if not applied then
+		local enemyName = tostring(config.Name)
+		if not warnedEnemyStats[enemyName] then
+			warnedEnemyStats[enemyName] = true
+			warn("[Eldoria] No enemy stats for " .. enemyName .. ": " .. tostring(statsProblem))
+		end
+		return nil
+	end
+	config = applied.config
 	-- Visuals come from the CreatureFactory (Art Direction compliant);
 	-- stats and behavior stay here, fully separate from appearance.
 	local template = VisualAssets.GetCreature(config.Template, config.Variant)
@@ -1225,8 +1250,14 @@ local function makeEnemy(config, position)
 	humanoid.MaxHealth = config.Health
 	humanoid.Health = config.Health
 	humanoid.WalkSpeed = config.WalkSpeed
+	-- No default name tag: the client nameplate (EldoriaEnemyNameplate) shows names by rank.
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 
 	model:SetAttribute("Damage", config.Damage)
+	model:SetAttribute("Defence", config.Defence) -- read by the Mobs.damage wrapper of the port
+	model:SetAttribute("Rank", applied.stats.rank)
+	model:SetAttribute("DisplayName", config.Name)
+	model:SetAttribute("Traits", table.concat(applied.stats.traits, ","))
 	model:SetAttribute("AggroRange", config.AggroRange)
 	model:SetAttribute("AttackRange", 5)
 	model:SetAttribute("Loot", config.Loot)
@@ -1259,17 +1290,6 @@ local function makeEnemy(config, position)
 	local fillCorner = Instance.new("UICorner")
 	fillCorner.CornerRadius = UDim.new(1, 0)
 	fillCorner.Parent = fill
-	local nameLabel = Instance.new("TextLabel")
-	nameLabel.AnchorPoint = Vector2.new(0.5, 1)
-	nameLabel.Position = UDim2.new(0.5, 0, 0, -4)
-	nameLabel.Size = UDim2.fromOffset(120, 14)
-	nameLabel.BackgroundTransparency = 1
-	nameLabel.Text = config.Name
-	nameLabel.TextColor3 = Color3.fromRGB(235, 228, 215)
-	nameLabel.Font = Enum.Font.GothamBold
-	nameLabel.TextSize = 12
-	nameLabel.TextStrokeTransparency = 0.5
-	nameLabel.Parent = bar
 
 	humanoid.HealthChanged:Connect(function(health)
 		fill.Size = UDim2.fromScale(math.max(health / humanoid.MaxHealth, 0), 1)
@@ -1297,6 +1317,8 @@ local function makeEnemy(config, position)
 		end
 	end)
 
+	-- The rank the server resolved, never the replicated Rank attribute. nil = no bonus, scale 1.
+	local lootRank = if rankLootOk then applied.stats.rank else nil
 	local looted = false
 	humanoid.Died:Connect(function()
 		-- Loot stays Eldoria's authority; grant it exactly once.
@@ -1319,7 +1341,8 @@ local function makeEnemy(config, position)
 				local lootId = model:GetAttribute("Loot")
 				local min = model:GetAttribute("LootMin") or 1
 				local max = model:GetAttribute("LootMax") or 1
-				local count = math.random(min, max)
+				local count = EnemyRankLoot.rollCount(min, max, math.random(), lootRank)
+				assert(count > 0, "invalid loot range")
 				local origin = root.Position
 				local placed = 0
 				if type(lootId) == "string" then
@@ -1354,7 +1377,10 @@ local function makeEnemy(config, position)
 			end
 			-- Separate weapon roll (server-only odds, WeaponLoot): same place / spill / sync / notify order as above.
 			local okWeapon, weaponErr = pcall(function()
-				local uChance = if config.Boss then 0 else math.random() -- a boss always drops its weapon
+				-- a boss always drops its weapon
+				local uChance = if config.Boss
+					then 0
+					else EnemyRankLoot.scaleChanceRoll(math.random(), lootRank)
 				local uPick, uPeople = math.random(), math.random()
 				local weaponId = WeaponLoot.rollEnemyDrop(
 					config.Template,
@@ -1366,7 +1392,8 @@ local function makeEnemy(config, position)
 				)
 				-- No weapon: a separate armor roll with its own random numbers (not the boss uChance).
 				if weaponId == nil and armorDropsOk then
-					weaponId = ArmorLoot.rollEnemyDrop(config.Template, math.random(), math.random())
+					local uArmor = EnemyRankLoot.scaleChanceRoll(math.random(), lootRank)
+					weaponId = ArmorLoot.rollEnemyDrop(config.Template, uArmor, math.random())
 				end
 				if weaponId == nil then
 					return

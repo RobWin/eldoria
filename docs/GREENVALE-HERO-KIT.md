@@ -91,7 +91,7 @@ This is **blockout-plus, not production art**:
 
 Better than the flat kit, still not production art. The only measured facts are in the table of [TRIM-SHEET-CONVENTION.md](TRIM-SHEET-CONVENTION.md); the judgement below is from looking at 640 px previews, not from Studio.
 - *Willowmill:* the roof now reads as red scalloped tile courses, the ground storey as ashlar with moss at the base and on ledges, the jetty as plaster with timber and blue shutters. Weak: tile and stone courses are large (rows of 2 studs at 15 px/stud, soft close up), the roof tile pattern is uniform, plaster is nearly flat, the east gable is still blank, no stains or props.
-- *Kingsbridge:* masonry courses and gravel road read, moss gathers on copings and the ramps. It is still a thin, regular, grey form from the front; the same stone tile everywhere gives a repeating look on the long ramps.
+- *Kingsbridge:* masonry courses and the cobbled roadway read, moss gathers on copings and the ramps. It is still a thin, regular, grey form from the front; the same stone tile everywhere gives a repeating look on the long ramps.
 - *Sunken Abbey:* the strongest gain (ashlar plus much moss on tops reads as a ruin). Moss switching is blocky by construction (whole faces switch) and the ivy blobs are unchanged flat shapes.
 - *Oaks:* leaf cells give the crown a clustered-leaf pattern and the trunk a bark streak; the faceted blob silhouette and lack of branching are unchanged. *Rocks:* the natural-rock cell replaced masonry (the first attempt put brick courses on boulders and looked wrong); per-triangle UV frames make small seams on organic shapes.
 - Edge wear and AO from the vertex colour are subtle (darkening only) and cannot be judged until Studio shows whether the colour is applied.

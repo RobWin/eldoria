@@ -730,6 +730,12 @@ local cases: { Case } = {
 					model.stamped = userId
 					table.insert(log, "stamp")
 				end,
+				defence = function()
+					return nil
+				end,
+				mitigate = function(amount)
+					return amount
+				end,
 			}
 			local function raw(model, amount, source)
 				table.insert(log, "raw")
@@ -789,6 +795,12 @@ local cases: { Case } = {
 					return true
 				end,
 				stamp = function() end,
+				defence = function()
+					return nil
+				end,
+				mitigate = function(amount)
+					return amount
+				end,
 			}
 			local received = nil
 			local function raw(_model, amount)

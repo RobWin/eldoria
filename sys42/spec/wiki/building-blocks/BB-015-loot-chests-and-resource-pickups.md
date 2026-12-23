@@ -12,7 +12,7 @@ parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[FR-002-explore-connected-fantasy-regions]]","[[FR-018-transfer-loot-and-store-owned-items]]","[[FR-029-discover-optional-landmarks-and-rewards]]","[[FR-033-separate-carried-loot-from-secured-property]]","[[QR-001-conserve-items-and-gold]]","[[QR-005-reject-unauthorized-gameplay-mutations]]"]
 decisions: []
 uses: ["[[BB-013-legacy-inventory-and-equipment]]","[[BB-018-item-and-recipe-model]]","[[BB-019-remote-and-bindable-contracts]]","[[BB-005-studio-owned-world-and-runtime-objects]]"]
-location: "src/server/EldoriaLootChests.server.luau; src/server/WeaponLoot.luau; src/server/ArmorLoot.luau; src/server/EldoriaPickups.server.luau; src/shared/Eldoria/ChestPlacement.luau; src/server/GroundProbe.luau"
+location: "src/server/EldoriaLootChests.server.luau; src/server/WeaponLoot.luau; src/server/ArmorLoot.luau; src/server/EnemyRankLoot.luau; src/server/EldoriaPickups.server.luau; src/shared/Eldoria/ChestPlacement.luau; src/server/GroundProbe.luau"
 state: "current"
 superseded-by: 
 ---
@@ -30,7 +30,7 @@ Static dependencies are listed in the native white-box projection.
 ## Evidence and location
 
 - Architecture state: **current**. Current means present in tracked source or configured workflow, not fully runtime-tested.
-- Location: src/server/EldoriaLootChests.server.luau; src/server/WeaponLoot.luau; src/server/ArmorLoot.luau; src/server/EldoriaPickups.server.luau; src/shared/Eldoria/ChestPlacement.luau; src/server/GroundProbe.luau.
+- Location: src/server/EldoriaLootChests.server.luau; src/server/WeaponLoot.luau; src/server/ArmorLoot.luau; src/server/EnemyRankLoot.luau; src/server/EldoriaPickups.server.luau; src/shared/Eldoria/ChestPlacement.luau; src/server/GroundProbe.luau.
 - Audit baseline: [commit d3fdf90](https://github.com/RobWin/eldoria/commit/d3fdf90c4118fa7faee6189aa9e214b0d6516c51).
 
 ## Quality / Performance

@@ -931,6 +931,87 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Shield feedback: a blocked hit raises only EldoriaBlockSeq, once per hit",
+		run = function(s: any)
+			local h = started(s)
+			local player, _, character = h.shielded(s, "Guard")
+			expect(character:GetAttribute("EldoriaBlockSeq") == nil, "nothing before a block")
+			h.block(player, true)
+			h.clock:advance(0.2)
+			expect(h.hit(s, player, 5, 0) == 0, "blocked")
+			expect(character:GetAttribute("EldoriaBlockSeq") == 1, "one block, seq 1")
+			expect(character:GetAttribute("EldoriaGuardBreakSeq") == nil, "no break seq")
+			expect(h.hit(s, player, 5, 30) == 0, "blocked again")
+			expect(character:GetAttribute("EldoriaBlockSeq") == 2, "seq 2")
+			expect(character:GetAttribute("EldoriaGuardBreakSeq") == nil, "still no break seq")
+		end,
+	},
+	{
+		name = "Shield feedback: a guard break raises only EldoriaGuardBreakSeq",
+		run = function(s: any)
+			local h = started(s)
+			local player, _, character = h.shielded(s, "Guard")
+			h.block(player, true)
+			h.clock:advance(0.2)
+			h.energy[player] = 30
+			expect(h.hit(s, player, 30, 0) == 0, "the breaking hit is blocked")
+			expect(character:GetAttribute("EldoriaGuardBreakSeq") == 1, "break seq 1")
+			expect(character:GetAttribute("EldoriaBlockSeq") == nil, "no block seq for the breaking hit")
+			expect(h.hit(s, player, 5, 0) > 0, "shield down, hit lands")
+			expect(
+				character:GetAttribute("EldoriaGuardBreakSeq") == 1
+					and character:GetAttribute("EldoriaBlockSeq") == nil,
+				"an unblocked hit raises nothing"
+			)
+		end,
+	},
+	{
+		name = "Shield feedback: rear hits, hits during the raise time and dodged hits raise neither",
+		run = function(s: any)
+			local h = started(s)
+			local player, _, character = h.shielded(s, "Guard")
+			local function neither(label: string)
+				expect(
+					character:GetAttribute("EldoriaBlockSeq") == nil
+						and character:GetAttribute("EldoriaGuardBreakSeq") == nil,
+					label
+				)
+			end
+			h.block(player, true)
+			h.clock:advance(0.05)
+			expect(h.hit(s, player, 5, 0) > 0, "raise time: the hit lands")
+			neither("raise time")
+			h.clock:advance(0.2)
+			expect(h.hit(s, player, 5, 180) > 0, "rear: the hit lands")
+			expect(h.hit(s, player, 5, 90) > 0, "side: the hit lands")
+			neither("rear and side")
+			h.dodge(player)
+			expect(h.hit(s, player, 50, 0) == 0, "i-frames")
+			neither("dodged")
+		end,
+	},
+	{
+		name = "Shield feedback: the counters survive a respawn like the dodge counter",
+		run = function(s: any)
+			local F = s.fakes
+			local h = started(s)
+			local player, _, character = h.shielded(s, "Guard")
+			h.block(player, true)
+			h.clock:advance(0.2)
+			expect(h.hit(s, player, 5, 0) == 0, "blocked")
+			expect(character:GetAttribute("EldoriaBlockSeq") == 1, "seq 1")
+			local fresh = F.newCharacter(F.newHumanoid())
+			h.players:spawn(player, fresh)
+			h.face(s, fresh)
+			expect(fresh:GetAttribute("EldoriaBlockSeq") == nil, "new character starts without the attribute")
+			h.block(player, true)
+			h.tick(5)
+			expect(fresh:GetAttribute("EldoriaBlocking") == true, "raised again")
+			expect(h.hit(s, player, 5, 0) == 0, "blocked in the new life")
+			expect(fresh:GetAttribute("EldoriaBlockSeq") == 2, "the counter continues across lives")
+		end,
+	},
+	{
 		name = "PortMovement: respawn clears the hit-slow (control player stays slowed)",
 		run = function(s: any)
 			local h = started(s)

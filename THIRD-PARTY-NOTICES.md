@@ -24,3 +24,8 @@
   into the idempotent `ProfileStore.Start()`; `ProfileStore.New` errors until `Start()` ran; `Start` added to the
   type and API comment. Any later modification must be a separate commit, keep the modification notice in the
   file and record its diff. The Apache-2.0 licence text must stay with every copy or substantial portion.
+
+## Audio
+
+- Sounds and music are Roblox Creator Store assets by Pro Sound Effects and APM Music, referenced by id only; no audio
+  file is in this repository. Titles, authors and links: `assets/catalog/roblox-audio-asset-ids.md`.
