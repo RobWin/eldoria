@@ -66,6 +66,238 @@ local function bladeDirection(poses: any, gripPitchDeg: number): Vec
 	return apply(m, { 0, 0, -1 })
 end
 
+-- FROZEN OLD sword_1..3: the complete keyframes before the sword cuts (MeleePoseData at POSE_REV 1). Every calibration
+-- against Studio numbers and the frozen blade/edge baselines below run on these literals, never on the current keys; the
+-- current keys are checked in the SWORD CUT BLOCK. Do not update them.
+local function frozenNeutral(time: number, easing: string, direction: string): any
+	return {
+		time = time,
+		easing = easing,
+		direction = direction,
+		neutral = true,
+		poses = {
+			LowerTorso = {},
+			UpperTorso = {},
+			Head = {},
+			RightUpperArm = { rx = 79 },
+			RightLowerArm = { rx = 13 },
+			RightHand = {},
+			LeftUpperArm = {},
+			LeftLowerArm = {},
+		},
+	}
+end
+local OLD_SWORD: { any } = {
+	{
+		name = "sword_1",
+		description = "horizontal slash right to left",
+		markers = { TrailOn = 0.07, Hit = 0.12, TrailOff = 0.25, End = 0.44 },
+		keyframes = {
+			frozenNeutral(0, "CubicV2", "Out"),
+			{
+				time = 0.07,
+				easing = "Linear",
+				poses = {
+					LowerTorso = { ry = -10, y = -0.015 },
+					UpperTorso = { rx = 5, ry = -35 },
+					Head = { ry = 30 },
+					RightUpperArm = { rx = 95, ry = -60 },
+					RightLowerArm = { rx = 60 },
+					RightHand = { rx = -54.92, ry = -57.86, rz = -24.4 },
+					LeftUpperArm = { rx = 40, ry = 30 },
+					LeftLowerArm = { rx = 40 },
+				},
+			},
+			{
+				time = 0.12,
+				easing = "CubicV2",
+				direction = "Out",
+				poses = {
+					LowerTorso = { ry = 10, y = -0.036, z = -0.25 },
+					UpperTorso = { rx = -8, ry = 22 },
+					Head = { ry = -14 },
+					RightUpperArm = { rx = 88 },
+					RightLowerArm = { rx = 10 },
+					RightHand = { rx = -59.77, ry = -65.16, rz = -3.94 },
+					LeftUpperArm = { rx = 20, rz = -35 },
+					LeftLowerArm = { rx = 20 },
+				},
+			},
+			{
+				time = 0.17,
+				easing = "CubicV2",
+				direction = "InOut",
+				poses = {
+					LowerTorso = { ry = 18, y = -0.042, z = -0.3 },
+					UpperTorso = { rx = -10, ry = 40 },
+					Head = { ry = -26 },
+					RightUpperArm = { rx = 82, ry = 30 },
+					RightLowerArm = { rx = 15 },
+					RightHand = { rx = -45.14, ry = -63.26, rz = -23.37 },
+					LeftUpperArm = { rx = 15, rz = -40 },
+					LeftLowerArm = { rx = 25 },
+				},
+			},
+			{
+				time = 0.25,
+				easing = "CubicV2",
+				direction = "InOut",
+				poses = {
+					LowerTorso = { ry = 14, y = -0.03, z = -0.22 },
+					UpperTorso = { rx = -6, ry = 34 },
+					Head = { ry = -22 },
+					RightUpperArm = { rx = 78, ry = 25 },
+					RightLowerArm = { rx = 20 },
+					RightHand = { rx = -60.8, ry = -59.87, rz = -19.72 },
+					LeftUpperArm = { rx = 15, rz = -30 },
+					LeftLowerArm = { rx = 25 },
+				},
+			},
+			frozenNeutral(0.44, "Linear", "In"),
+		},
+	},
+	{
+		name = "sword_2",
+		description = "backhand slash left to right",
+		markers = { TrailOn = 0.06, Hit = 0.1, TrailOff = 0.23, End = 0.42 },
+		keyframes = {
+			frozenNeutral(0, "Linear", "In"),
+			{
+				time = 0.06,
+				easing = "Linear",
+				poses = {
+					LowerTorso = { ry = 12 },
+					UpperTorso = { rx = 4, ry = 40 },
+					Head = { ry = -30 },
+					RightUpperArm = { rx = 95, ry = 60 },
+					RightLowerArm = { rx = 70 },
+					RightHand = { rx = -73.21, ry = 89.17, rz = -0.37 },
+					LeftUpperArm = { rx = 10, rz = -10 },
+					LeftLowerArm = { rx = 30 },
+				},
+			},
+			{
+				time = 0.1,
+				easing = "CubicV2",
+				direction = "Out",
+				poses = {
+					LowerTorso = { ry = -10, y = -0.03, z = -0.2 },
+					UpperTorso = { rx = -6, ry = -26 },
+					Head = { ry = 18 },
+					RightUpperArm = { rx = 90, ry = 19 },
+					RightLowerArm = { rx = 10 },
+					RightHand = { rx = -69.9, ry = 84.52, rz = 5.83 },
+					LeftUpperArm = { rx = 25, rz = -30 },
+					LeftLowerArm = { rx = 20 },
+				},
+			},
+			{
+				time = 0.15,
+				easing = "CubicV2",
+				direction = "InOut",
+				poses = {
+					LowerTorso = { ry = -16, y = -0.036, z = -0.25 },
+					UpperTorso = { rx = -8, ry = -40 },
+					Head = { ry = 28 },
+					RightUpperArm = { rx = 85 },
+					RightLowerArm = { rx = 15 },
+					RightHand = { rx = -72.95, ry = 100.7, rz = -7.18 },
+					LeftUpperArm = { rx = 30, rz = -35 },
+					LeftLowerArm = { rx = 25 },
+				},
+			},
+			{
+				time = 0.23,
+				easing = "CubicV2",
+				direction = "InOut",
+				poses = {
+					LowerTorso = { ry = -12, y = -0.024, z = -0.18 },
+					UpperTorso = { rx = -5, ry = -34 },
+					Head = { ry = 22 },
+					RightUpperArm = { rx = 80, ry = -16 },
+					RightLowerArm = { rx = 18 },
+					RightHand = { rx = -68.86, ry = 71.49, rz = 19.75 },
+					LeftUpperArm = { rx = 25, rz = -25 },
+					LeftLowerArm = { rx = 25 },
+				},
+			},
+			frozenNeutral(0.42, "Linear", "In"),
+		},
+	},
+	{
+		name = "sword_3",
+		description = "overhead finisher",
+		markers = { TrailOn = 0.09, Hit = 0.15, TrailOff = 0.3, End = 0.52 },
+		keyframes = {
+			frozenNeutral(0, "CubicV2", "Out"),
+			{
+				time = 0.09,
+				easing = "Linear",
+				poses = {
+					LowerTorso = { rx = 4, y = 0.015 },
+					UpperTorso = { rx = 12, ry = -10 },
+					Head = { rx = -8 },
+					RightUpperArm = { rx = 165, ry = -10 },
+					RightLowerArm = { rx = 45 },
+					RightHand = { rx = -64.51, ry = -7.93, rz = 16.58 },
+					LeftUpperArm = { rx = 80, ry = 15 },
+					LeftLowerArm = { rx = 40 },
+				},
+			},
+			{
+				time = 0.15,
+				easing = "CubicV2",
+				direction = "Out",
+				poses = {
+					LowerTorso = { rx = -8, y = -0.075, z = -0.35 },
+					UpperTorso = { rx = -22, ry = 3 },
+					Head = { rx = 10 },
+					RightUpperArm = { rx = 80, rz = 20 },
+					RightLowerArm = { rx = 10 },
+					RightHand = { rx = -57.2, ry = -4.97, rz = -15 },
+					LeftUpperArm = { rx = 60, ry = 20 },
+					LeftLowerArm = { rx = 20 },
+				},
+			},
+			{
+				time = 0.21,
+				easing = "CubicV2",
+				direction = "InOut",
+				poses = {
+					LowerTorso = { rx = -10, y = -0.09, z = -0.4 },
+					UpperTorso = { rx = -28, ry = 4 },
+					Head = { rx = 14 },
+					RightUpperArm = { rx = 75, rz = 20 },
+					RightLowerArm = { rx = 10 },
+					RightHand = { rx = -29.91, ry = -2.08, rz = -15 },
+					LeftUpperArm = { rx = 45, ry = 20 },
+					LeftLowerArm = { rx = 20 },
+				},
+			},
+			{
+				time = 0.3,
+				easing = "CubicV2",
+				direction = "InOut",
+				poses = {
+					LowerTorso = { rx = -8, y = -0.072, z = -0.32 },
+					UpperTorso = { rx = -24, ry = 3 },
+					Head = { rx = 12 },
+					RightUpperArm = { rx = 75, rz = 20 },
+					RightLowerArm = { rx = 14 },
+					RightHand = { rx = -41.9, ry = 2.5, rz = -15 },
+					LeftUpperArm = { rx = 45, ry = 15 },
+					LeftLowerArm = { rx = 25 },
+				},
+			},
+			frozenNeutral(0.52, "Linear", "In"),
+		},
+	},
+}
+-- Pose data of a calibration step: the frozen old sword steps, the current data of the other weapons.
+local function calibrationStep(s: any, weaponType: string, step: number): any
+	return if weaponType == "sword" then OLD_SWORD[step] else s.poses.get(weaponType, step)
+end
+
 -- FROZEN BASELINE: blade direction per non-neutral keyframe of the keys tuned in Studio with the -50 deg
 -- grip (MeleePoseData at a555240, before the -70 compensation), computed with bladeDirection(poses, -50).
 -- Do not regenerate from the current data: that would make the test compare the data with itself.
@@ -162,9 +394,9 @@ local PRE_TWIST_SWORD2 = {
 		[5] = { rx = -63 },
 	} :: { [number]: any },
 }
--- Current sword_2 keyframes with the pre-twist hand keys and first-segment easing (all other parts unchanged).
-local function preTwistSword2(data: any): any
-	local keyframes = table.clone(data.keyframes)
+-- Frozen old sword_2 keyframes with the pre-twist hand keys and first-segment easing (all other parts unchanged).
+local function preTwistSword2(): any
+	local keyframes = table.clone(OLD_SWORD[2].keyframes)
 	local first = table.clone(keyframes[1])
 	first.easing = PRE_TWIST_SWORD2.firstEasing
 	first.direction = PRE_TWIST_SWORD2.firstDirection
@@ -191,9 +423,9 @@ local OLD_SWORD3_BASELINE: { [number]: Vec } = {
 	[4] = { 0.056023, 0.175220, -0.982934 },
 	[5] = { 0.021658, 0.126798, -0.991692 },
 }
--- Current sword_3 keyframes with the old kf3-kf5 arm and hand keys (all other parts unchanged).
-local function oldSword3(data: any): any
-	local keyframes = table.clone(data.keyframes)
+-- Frozen old sword_3 keyframes with the pre-retune kf3-kf5 arm and hand keys (all other parts unchanged).
+local function oldSword3(): any
+	local keyframes = table.clone(OLD_SWORD[3].keyframes)
 	for k, parts in pairs(OLD_SWORD3) do
 		local keyframe = table.clone(keyframes[k])
 		keyframe.poses = table.clone(keyframe.poses)
@@ -447,14 +679,14 @@ end
 local function calibratedResidual(s: any): number
 	local worst = 0
 	for _, m in ipairs(MEASURED_GROUND) do
-		local data = s.poses.get(m[1], m[2])
+		local data = calibrationStep(s, m[1], m[2])
 		local t = data.keyframes[m[3]].time
 		local height
 		if m[1] == "axe" then
 			local f = frames(f6Axe1(data), t, -70, F6_AXE.gripZ)
 			height = point(f.handle, { 0, 0, -(F6_AXE.handleLength / 2 + AXE.headLength) })[2] - GROUND_Y
 		else
-			height = point(frames(oldSword3(data), t, -70, 0).handle, { 0, 0, SWORD_TIP_Z })[2] - GROUND_Y
+			height = point(frames(oldSword3(), t, -70, 0).handle, { 0, 0, SWORD_TIP_Z })[2] - GROUND_Y
 		end
 		local residual = math.abs(height - m[4])
 		assert(residual <= 0.05, string.format("%s_%d kf%d %.3f vs %.2f", m[1], m[2], m[3], height, m[4]))
@@ -557,7 +789,7 @@ local cases: { Case } = {
 	{
 		name = "weapongrips unknown, nil and non-string types keep the legacy -50 deg grip without error",
 		run = function(s)
-			for _, weaponType in ipairs({ "pickaxe", "staff", "", "Sword" }) do
+			for _, weaponType in ipairs({ "pickaxe", "", "Sword" }) do
 				local grip = s.grips.get(weaponType)
 				assert(grip.gripPitchDeg == -50, tostring(weaponType) .. " legacy pitch")
 				assert(grip.gripPosX == 0 and grip.gripPosY == 0 and grip.gripPosZ == 0, "legacy offset")
@@ -615,12 +847,12 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapongrips FK: new keys with the new grip keep the tuned -50 deg blade direction per key",
+		name = "weapongrips FK: compensated keys (sword frozen) with the new grip keep the tuned -50 deg blade direction per key",
 		run = function(s)
 			local checked = 0
 			local failures = {}
 			for _, step in ipairs(STEPS) do
-				local data = s.poses.get(step[1], step[2])
+				local data = calibrationStep(s, step[1], step[2])
 				local pitch = s.grips.get(step[1]).gripPitchDeg
 				local baseline = BASELINE[data.name]
 				assert(baseline, data.name .. " has a baseline")
@@ -664,12 +896,12 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapongrips edge twist: sword_1/sword_2 forward edge (-Y) matches the frozen pre-twist s * Handle X",
+		name = "weapongrips edge twist: frozen sword_1/sword_2 forward edge (-Y) matches the frozen pre-twist s * Handle X",
 		run = function(s)
 			local checked = 0
 			local failures = {}
 			for _, name in ipairs(TWISTED_STEPS) do
-				local data = s.poses.get("sword", tonumber(string.sub(name, -1)) :: number)
+				local data = OLD_SWORD[tonumber(string.sub(name, -1)) :: number]
 				local pitch = s.grips.get("sword").gripPitchDeg
 				local baseline = EDGE_BASELINE[data.name]
 				assert(EDGE_SIGN[data.name] ~= nil, data.name .. " has a sign")
@@ -706,9 +938,9 @@ local cases: { Case } = {
 		name = "weapongrips edge twist: the frozen pre-twist sword_2 keys reproduce both frozen baselines",
 		run = function(s)
 			-- Ties PRE_TWIST_SWORD2 (used by the calibration cases) to the frozen blade and edge vectors.
-			local data = s.poses.get("sword", 2)
+			local data = OLD_SWORD[2]
 			local pitch = s.grips.get("sword").gripPitchDeg
-			local old = preTwistSword2(data)
+			local old = preTwistSword2()
 			for k = 2, 5 do
 				local poses = old[k].poses
 				local edge = handleAxis(poses, pitch, { EDGE_SIGN.sword_2, 0, 0 })
@@ -725,7 +957,7 @@ local cases: { Case } = {
 				old[1].easing == "CubicV2" and old[1].direction == "Out",
 				"pre-twist first segment CubicV2 Out"
 			)
-			assert(data.keyframes[1].easing == "Linear", "current sword_2 first segment Linear")
+			assert(data.keyframes[1].easing == "Linear", "twisted sword_2 first segment Linear")
 		end,
 	},
 	{
@@ -733,16 +965,16 @@ local cases: { Case } = {
 		run = function(s)
 			-- Measured BEFORE the change: edge (old Handle X) vs tip velocity at contact sword_1 8.2, sword_2 19.0,
 			-- sword_3 76.8 deg; idle Handle +Y about (0.06, 0.33, 0.94). The twist maps old X to -s * new Y and keeps
-			-- the tip path (slerp(A Q, B Q) = slerp(A, B) Q), so the current sword_1 keys measure the old
+			-- the tip path (slerp(A Q, B Q) = slerp(A, B) Q), so the frozen twisted sword_1 keys measure the old
 			-- edge on Handle Y. sword_2 runs on the FROZEN pre-twist data (its first segment easing changed too, so
 			-- the current tip path differs); sword_3 is untwisted (Handle X) and runs on the FROZEN OLD kf3-kf5 keys.
 			local pitch = s.grips.get("sword").gripPitchDeg
 			local measured = { 8.2, 19.0, 76.8 }
 			for index = 1, 3 do
-				local data = s.poses.get("sword", index)
+				local data = OLD_SWORD[index]
 				local keyframes = if index == 2
-					then preTwistSword2(data)
-					elseif index == 3 then oldSword3(data)
+					then preTwistSword2()
+					elseif index == 3 then oldSword3()
 					else data.keyframes
 				local velocity, handle = tipMotion(keyframes, data.markers.Hit, SWORD_TIP_Z, pitch, 0)
 				local oldEdge = apply(handle.R, if index == 1 then { 0, 1, 0 } else { 1, 0, 0 })
@@ -776,8 +1008,8 @@ local cases: { Case } = {
 			-- deg; the sampling phase alone moves the model 0-7 deg.
 			local calibrated = { 27.8, 42.4 }
 			for index = 1, 2 do
-				local data = s.poses.get("sword", index)
-				local keyframes = if index == 2 then preTwistSword2(data) else data.keyframes
+				local data = OLD_SWORD[index]
+				local keyframes = if index == 2 then preTwistSword2() else data.keyframes
 				local roll, total = rollPerFrame(s.poses.NEUTRAL, keyframes, pitch)
 				assert(
 					math.abs(roll - calibrated[index]) <= 2,
@@ -788,10 +1020,10 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapongrips model: twisted sword_2 handle roll <= 45 deg/frame over the whole step incl. recovery",
+		name = "weapongrips model: frozen twisted sword_2 handle roll <= 45 deg/frame over the whole step incl. recovery",
 		run = function(s)
 			local pitch = s.grips.get("sword").gripPitchDeg
-			local data = s.poses.get("sword", 2)
+			local data = OLD_SWORD[2]
 			assert(data.keyframes[#data.keyframes].time == data.markers.End, "frames run to the End marker")
 			local roll, total = rollPerFrame(s.poses.NEUTRAL, data.keyframes, pitch)
 			assert(roll <= 45, string.format("sword_2 roll %.1f deg/frame <= 45", roll))
@@ -829,10 +1061,30 @@ local cases: { Case } = {
 					and string.find(server, "local AXE_HEAD_Z = -1.35", 1, true),
 				"model geometry matches the server prototype axe"
 			)
+			local sword = s.defs.swordPrototype(nil)
 			assert(
-				string.find(server, "Vector3.new(0.12, 0.3, 3.4)", 1, true) ~= nil
-					and string.find(server, 'part("Guard", Vector3.new(0.25, 1.6, 0.3)', 1, true) ~= nil,
+				sword.blade.size.x == 0.12
+					and sword.blade.size.y == 0.3
+					and sword.blade.size.z == 3.4
+					and sword.guard.size.x == 0.25
+					and sword.guard.size.y == 1.6
+					and sword.guard.size.z == 0.3,
 				"prototype sword edge on Handle Y (blade 0.12 X x 0.3 Y, guard 1.6 on Y)"
+			)
+			assert(
+				string.find(server, "WeaponDefs.swordPrototype(lengthStuds)", 1, true) ~= nil
+					and string.find(server, "Vector3.new(p.size.x, p.size.y, p.size.z)", 1, true) ~= nil
+					and string.find(server, "vectorOf(geometry.handle)", 1, true) ~= nil
+					and string.find(server, "vectorOf(geometry.guard), data.Color", 1, true) ~= nil
+					and string.find(server, "geometry.guard.z }", 1, true) ~= nil
+					and string.find(
+						server,
+						"vectorOf(geometry.blade), Color3.fromRGB(220, 220, 230)",
+						1,
+						true
+					) ~= nil
+					and string.find(server, "geometry.blade.z,", 1, true) ~= nil,
+				"the server builds the sword from WeaponDefs.swordPrototype (axes and both offsets mapped as is)"
 			)
 			local grip = s.grips.get("axe")
 			local tipZ = -(AXE.handleLength / 2 + AXE.headLength)
@@ -877,39 +1129,56 @@ local cases: { Case } = {
 		name = "weapongrips sword_3: the frozen old kf3-kf5 keys reproduce the old frozen blade vectors",
 		run = function(s)
 			-- Ties OLD_SWORD3 (used by the calibration cases) to the pre-retune BASELINE vectors.
-			local data = s.poses.get("sword", 3)
 			local pitch = s.grips.get("sword").gripPitchDeg
-			local old = oldSword3(data)
+			local old = oldSword3()
 			for k = 3, 5 do
 				local err = angle(bladeDirection(old[k].poses, pitch), OLD_SWORD3_BASELINE[k])
 				assert(err <= TOLERANCE_DEG, string.format("old sword_3 kf%d off by %.3f deg", k, err))
 				assert(
 					angle(OLD_SWORD3_BASELINE[k], BASELINE.sword_3[k]) > 15,
-					"the current baseline is the retuned one"
+					"BASELINE holds the retuned keys"
 				)
 			end
 		end,
 	},
 	{
-		name = "weapongrips model: sword_3 blade, guard and pommel clear the ground and body, contact elevation -15",
+		name = "weapongrips model: frozen retuned sword_3 blade, guard and pommel clear the ground and body, contact elevation -15",
 		run = function(s)
 			local server = s.read("src/server/EldoriaServer.server.luau")
+			local sword = s.defs.swordPrototype(nil)
 			assert(
-				string.find(server, 'part("Handle", Vector3.new(0.4, 0.4, 1.4)', 1, true) ~= nil
+				sword.handle.size.x == 0.4
+					and sword.handle.size.y == 0.4
+					and sword.handle.size.z == 1.4
+					and sword.guard.size.x == 0.25
+					and sword.guard.size.y == 1.6
+					and sword.guard.size.z == 0.3
+					and sword.guard.z == -0.85
+					and sword.blade.size.x == 0.12
+					and sword.blade.size.y == 0.3
+					and sword.blade.size.z == 3.4
+					and sword.blade.z == -2.7,
+				"sample geometry matches the default prototype sword (handle, guard at -0.85, blade at -2.7)"
+			)
+			assert(
+				string.find(server, "WeaponDefs.swordPrototype(lengthStuds)", 1, true) ~= nil
+					and string.find(server, "Vector3.new(p.size.x, p.size.y, p.size.z)", 1, true) ~= nil
+					and string.find(server, "vectorOf(geometry.handle)", 1, true) ~= nil
+					and string.find(server, "vectorOf(geometry.guard), data.Color", 1, true) ~= nil
+					and string.find(server, "geometry.guard.z }", 1, true) ~= nil
 					and string.find(
 						server,
-						'part("Guard", Vector3.new(0.25, 1.6, 0.3), data.Color, Enum.Material.Metal), -0.85',
+						"vectorOf(geometry.blade), Color3.fromRGB(220, 220, 230)",
 						1,
 						true
 					) ~= nil
-					and string.find(server, "Vector3.new(0.12, 0.3, 3.4)", 1, true) ~= nil
-					and string.find(server, "-2.7,", 1, true) ~= nil,
-				"sample geometry matches the server prototype sword (handle, guard at -0.85, blade at -2.7)"
+					and string.find(server, "geometry.blade.z,", 1, true) ~= nil,
+				"the server builds the sword from WeaponDefs.swordPrototype (axes and both offsets mapped as is)"
 			)
 			-- E = MODEL_E (0.42 >= max(largest calibrated residual, 0.1)): the same E as the axe case.
 			local e = MODEL_E -- 0.42 >= max(calibratedResidual, 0.1), same E as the axe case (no threshold lowering)
 			local pitch = s.grips.get("sword").gripPitchDeg
-			local data = s.poses.get("sword", 3)
+			local data = OLD_SWORD[3]
 			-- unchanged wind-up key and neutral End hold alone meet the targets (outside the kf3-kf5 retune)
 			for _, k in ipairs({ 2, #data.keyframes }) do
 				local lowest, body = swordClearance(data.keyframes, data.keyframes[k].time, pitch)
@@ -925,7 +1194,7 @@ local cases: { Case } = {
 			)
 			assert(body >= 0.2 + e, string.format("sword_3 sample %.3f from the body < %.3f", body, 0.2 + e))
 			-- the frozen old keys fail the same metric (their tip was 0.66 below the terrain in Studio)
-			local oldLowest = swordPathClearance(oldSword3(data), pitch)
+			local oldLowest = swordPathClearance(oldSword3(), pitch)
 			assert(
 				oldLowest < 0,
 				string.format("old sword_3 keys lowest %.3f must be below the ground", oldLowest)
@@ -2278,6 +2547,504 @@ for _, twoHandedCase in ipairs(twoHandedCases) do
 end
 -- ================================================================ end of the TWO-HANDED BLOCK
 
+-- ================================================================ SWORD CUT BLOCK (sword_1..3 since POSE_REV 2)
+-- Owner playtest: the old steps pointed the sword forward instead of cutting down. Offline checks of the new keys on the
+-- approximate rig, standing and walking (the client skips LowerTorso while the character moves). Poses are blended over the
+-- neutral hold with the driver fade-in, as on the client. No Studio measurement of these keys exists.
+local CUT_DT = 1 / 60
+local CUT_PARTS = {
+	"LowerTorso",
+	"UpperTorso",
+	"RightUpperArm",
+	"RightLowerArm",
+	"RightHand",
+	"LeftUpperArm",
+	"LeftLowerArm",
+}
+type CutSample = { p: Vec, r: number, blade: boolean, pommel: boolean }
+type CutClearance = {
+	ground: number,
+	torso: number,
+	thighs: number,
+	head: number,
+	rightArm: number,
+	leftArm: number,
+	pommel: number,
+}
+type CutGeometry = { tip: number, samples: { CutSample } }
+
+-- Sword in fist coordinates (blade along -Z). blade = { from, to, half width on Y, half thickness on X }.
+local function cutGeometry(
+	tip: number,
+	blade: { number },
+	guard: { number },
+	handle: { { number } }
+): CutGeometry
+	local samples: { CutSample } = {}
+	local function add(x: number, y: number, z: number, r: number, isBlade: boolean, isPommel: boolean)
+		table.insert(samples, { p = { x, y, z }, r = r, blade = isBlade, pommel = isPommel })
+	end
+	for i = 0, 17 do
+		for _, y in ipairs({ -blade[3], blade[3] }) do
+			for _, x in ipairs({ -blade[4], blade[4] }) do
+				add(x, y, -(blade[1] + (blade[2] - blade[1]) * i / 17), 0, true, false)
+			end
+		end
+	end
+	add(0, 0, -tip, 0, true, false)
+	for _, z in ipairs({ guard[1], guard[2] }) do
+		for _, y in ipairs({ -0.8, 0.8 }) do
+			for _, x in ipairs({ -guard[3], guard[3] }) do
+				add(x, y, -z, 0, false, false)
+			end
+		end
+	end
+	for _, h in ipairs(handle) do
+		add(0, 0, h[1], h[2], false, h[3] == 1)
+	end
+	return { tip = tip, samples = samples }
+end
+-- Prototype: the geometry of SWORD_SAMPLES (pinned against the server source in the sword_3 case above).
+local CUT_PROTOTYPE = cutGeometry(
+	4.4,
+	{ 1.0, 4.4, 0.15, 0.06 },
+	{ 0.7, 1.0, 0.125 },
+	{ { 0, 0.2 }, { 0.175, 0.2 }, { 0.35, 0.2 }, { 0.525, 0.2 }, { 0.7, 0.2, 1 } }
+)
+-- IronSword mesh (CodeWeaponMeshes: length 4.696, gripPosZ 1.491; cross-sections from tools/gen/build_longsword_v3.py at
+-- 1 / 0.28 studs per metre): tip 3.839 ahead of the fist, pommel apex 0.857 behind it.
+local CUT_MESH = cutGeometry(
+	3.839,
+	{ 0.65, 3.5, 0.236, 0.04 },
+	{ 0.46, 0.65, 0.093 },
+	{ { 0, 0.0875 }, { 0.15, 0.0875 }, { 0.3, 0.0875 }, { 0.45, 0.0875 }, { 0.66, 0.16, 1 }, { 0.857, 0, 1 } }
+)
+
+local function cutFrames(neutralPoses: any, keyframes: any, t: number, walking: boolean): { [string]: CF }
+	local w = math.clamp(t / FADE_IN, 0, 1)
+	local pose: { [string]: CF } = {}
+	for _, part in ipairs(CUT_PARTS) do
+		local below, target = keyCF(neutralPoses[part]), sampleCF(keyframes, part, t)
+		local p = {}
+		for i = 1, 3 do
+			p[i] = below.p[i] + (target.p[i] - below.p[i]) * w
+		end
+		pose[part] = cf(slerp(below.R, target.R, w), p)
+	end
+	local lower = joint(cf(), RIG.root, if walking then cf() else pose.LowerTorso)
+	local upper = joint(lower, RIG.waist, pose.UpperTorso)
+	local arm = joint(upper, RIG.rightShoulder, pose.RightUpperArm)
+	local fore = joint(arm, RIG.rightElbow, pose.RightLowerArm)
+	local hand = joint(fore, RIG.rightWrist, pose.RightHand)
+	local leftArm = joint(upper, LEFT_SHOULDER, pose.LeftUpperArm)
+	local flex = cf(rotX(IDLE_HIP_FLEX))
+	return {
+		lower = lower,
+		upper = upper,
+		head = joint(upper, NECK, cf()), -- box only, the keyed head turn is not modelled
+		rightUpperArm = arm,
+		rightLowerArm = fore,
+		hand = hand,
+		sword = cmul(cmul(hand, RIGHT_GRIP), cf(rotX(70))), -- fist frame of the -70 deg grip, blade along -Z
+		leftUpperArm = leftArm,
+		leftLowerArm = joint(leftArm, RIG.rightElbow, pose.LeftLowerArm),
+		rightThigh = cmul(cmul(cmul(lower, RIG.rightHip[1]), flex), inv(RIG.rightHip[2])),
+		leftThigh = cmul(cmul(cmul(lower, RIG.leftHip[1]), flex), inv(RIG.leftHip[2])),
+	}
+end
+-- Separate from bodyBoxes on purpose (the axe, hammer, dagger and two-handed cases iterate that one). The right arm holds
+-- the sword, so only the blade is tested against it.
+local CUT_BOXES: { { any } } = {
+	{ "lower", "torso", { 1, 0.2, 0.5 } },
+	{ "upper", "torso", { 1, 0.8, 0.5 } },
+	{ "rightThigh", "thighs", { 0.5, 0.61, 0.5 } },
+	{ "leftThigh", "thighs", { 0.5, 0.61, 0.5 } },
+	{ "head", "head", { 0.6, 0.6, 0.6 } },
+	{ "rightUpperArm", "rightArm", UPPER_ARM_HALF },
+	{ "rightLowerArm", "rightArm", LOWER_ARM_HALF },
+	{ "leftUpperArm", "leftArm", UPPER_ARM_HALF },
+	{ "leftLowerArm", "leftArm", LOWER_ARM_HALF },
+}
+-- Smallest distances from the start to End (every 1/120 s plus every keyframe; the neutral hold is included).
+local function cutClearance(
+	neutralPoses: any,
+	keyframes: any,
+	walking: boolean,
+	geometry: CutGeometry
+): CutClearance
+	local worst: any = {}
+	for _, name in ipairs({ "ground", "torso", "thighs", "head", "rightArm", "leftArm", "pommel" }) do
+		worst[name] = math.huge
+	end
+	local times = {}
+	local last = keyframes[#keyframes].time
+	for i = 0, math.floor(last * 120) do
+		table.insert(times, i / 120)
+	end
+	for _, keyframe in ipairs(keyframes) do
+		table.insert(times, keyframe.time)
+	end
+	for _, t in ipairs(times) do
+		local f = cutFrames(neutralPoses, keyframes, t, walking)
+		for _, sample in ipairs(geometry.samples) do
+			worst.ground = math.min(worst.ground, point(f.sword, sample.p)[2] - sample.r - GROUND_Y)
+		end
+		for _, box in ipairs(CUT_BOXES) do
+			local group, h = box[2], box[3]
+			local inBox = cmul(inv(f[box[1]]), f.sword)
+			for _, sample in ipairs(geometry.samples) do
+				if group == "rightArm" and not sample.blade then
+					continue
+				end
+				local l = point(inBox, sample.p)
+				local x, y, z = math.abs(l[1]) - h[1], math.abs(l[2]) - h[2], math.abs(l[3]) - h[3]
+				local d = math.sqrt(math.max(x, 0) ^ 2 + math.max(y, 0) ^ 2 + math.max(z, 0) ^ 2)
+					+ math.min(math.max(x, y, z), 0)
+					- sample.r
+				worst[group] = math.min(worst[group], d)
+				if group == "torso" and sample.pommel then
+					worst.pommel = math.min(worst.pommel, d)
+				end
+			end
+		end
+	end
+	return worst
+end
+
+local function cutElevation(blade: Vec): number
+	return math.deg(math.asin(math.clamp(blade[2], -1, 1)))
+end
+-- Elevation carried on through the vertical: 90 = straight up, more = tilted back behind the head.
+local function cutSignedElevation(blade: Vec): number
+	local elevation = cutElevation(blade)
+	return if blade[3] <= 0 then elevation else 180 - elevation
+end
+local function cutAzimuth(blade: Vec): number -- from forward, + = left
+	return math.deg(math.atan2(-blade[1], -blade[3]))
+end
+local CUT_SIDE = { -1, 1 } -- world X sign of the tip travel: sword_1 to the left, sword_2 to the right
+
+-- Every design number of one step. `below` / `lateral` / `edge` hold the one-sided values { Hit - DT, Hit + DT }.
+local function cutMetrics(neutralPoses: any, data: any, walking: boolean): any
+	local keyframes, hit, off = data.keyframes, data.markers.Hit, data.markers.TrailOff
+	local function state(t: number): (Vec, Vec, { [string]: CF })
+		local f = cutFrames(neutralPoses, keyframes, t, walking)
+		return point(f.sword, { 0, 0, SWORD_TIP_Z }), apply(f.sword.R, { 0, 0, -1 }), f
+	end
+	local m: any = { below = {}, lateral = {}, sagittal = {}, edge = {} }
+	local tip, blade, contact = state(hit)
+	local edge = apply(contact.sword.R, { 0, -1, 0 })
+	local velocities = { sub(tip, (state(hit - CUT_DT))), sub((state(hit + CUT_DT)), tip) }
+	for i, v in ipairs(velocities) do
+		local n = math.sqrt(v[1] ^ 2 + v[2] ^ 2 + v[3] ^ 2)
+		m.below[i] = -math.deg(math.asin(v[2] / n))
+		m.lateral[i] = v[1] / CUT_DT
+		m.sagittal[i] = math.deg(math.asin(math.abs(v[1]) / n))
+		m.edge[i] = angle(edge, v)
+	end
+	m.edgeAtContact = angle(edge, sub((state(hit + DT)), (state(hit - DT))))
+	m.elevation, m.azimuth, m.tipAtHit = cutElevation(blade), cutAzimuth(blade), tip[2] - GROUND_Y
+	m.handAtHit = contact.sword.p[2] - GROUND_Y
+	local offTip, offBlade = state(off)
+	m.offElevation, m.offAzimuth, m.tipAtOff =
+		cutElevation(offBlade), cutAzimuth(offBlade), offTip[2] - GROUND_Y
+	local _, windUp = state(data.markers.TrailOn)
+	m.windUpElevation = cutSignedElevation(windUp)
+	-- Hit .. TrailOff: rebound above the running minimum and the near-level-forward dwell
+	m.tipRebound, m.elevationRebound, m.dwell = 0, 0, 0
+	local lowTip, lowElevation = math.huge, math.huge
+	local n = math.floor((off - hit) * 960 + 0.5)
+	for i = 0, n do
+		local p, b = state(hit + (off - hit) * i / n)
+		local elevation = cutElevation(b)
+		lowTip, lowElevation = math.min(lowTip, p[2]), math.min(lowElevation, elevation)
+		m.tipRebound = math.max(m.tipRebound, p[2] - lowTip)
+		m.elevationRebound = math.max(m.elevationRebound, elevation - lowElevation)
+		if i < n and math.abs(elevation) < 15 and math.abs(cutAzimuth(b)) < 30 then
+			m.dwell += (off - hit) / n
+		end
+	end
+	-- 0 .. Hit: time with the blade raised (plain elevation, stricter than the signed one)
+	m.raised = 0
+	n = math.floor(hit * 960 + 0.5)
+	for i = 0, n - 1 do
+		local _, b = state(hit * (i + 0.5) / n)
+		if cutElevation(b) >= 60 then
+			m.raised += hit / n
+		end
+	end
+	-- whole step at 60 Hz: handle roll; wrist bend at 240 Hz (hand long axis against the forearm)
+	m.roll, m.total, m.bend = 0, 0, 0
+	local _, _, previous = state(-CUT_DT)
+	for k = 0, math.ceil(data.markers.End * 60) do
+		local _, _, f = state(k * CUT_DT)
+		local q = quat(mul(inv(previous.sword).R, f.sword.R))
+		local w, z = math.abs(q[1]), if q[1] < 0 then -q[4] else q[4]
+		m.roll = math.max(m.roll, math.abs(math.deg(2 * math.atan2(z, w))))
+		m.total = math.max(m.total, math.deg(2 * math.acos(math.clamp(w, -1, 1))))
+		previous = f
+	end
+	for k = 0, math.ceil(data.markers.End * 240) do
+		local _, _, f = state(k / 240)
+		m.bend = math.max(m.bend, angle(apply(f.hand.R, { 0, 1, 0 }), apply(f.rightLowerArm.R, { 0, 1, 0 })))
+	end
+	return m
+end
+
+-- Names of the violated direction criteria (sorted list plus set), nothing when the step cuts as designed.
+local function cutViolations(m: any, index: number, walking: boolean): { [string]: string }
+	local found: { [string]: string } = {}
+	local function check(name: string, ok: boolean, text: string)
+		if not ok and not found[name] then
+			found[name] = text
+		end
+	end
+	for i = 1, 2 do
+		local text = string.format("%.1f below, lateral %.1f/s", m.below[i], m.lateral[i])
+		if index == 3 then
+			check("direction", m.below[i] >= 50 and m.sagittal[i] <= 20, text)
+		else
+			check(
+				"direction",
+				m.below[i] >= 30 and m.below[i] <= 60 and m.lateral[i] * CUT_SIDE[index] > 0,
+				text
+			)
+		end
+		check("edge", m.edge[i] <= 25, string.format("one-sided %.1f", m.edge[i]))
+	end
+	check("edge", m.edgeAtContact <= 25, string.format("%.1f", m.edgeAtContact))
+	check("drop", m.tipAtHit - m.tipAtOff >= 0.3, string.format("%.2f", m.tipAtHit - m.tipAtOff))
+	-- The elevation limit is 5 deg; the tip height gets a stricter 0.1 studs (5 deg of the 4.4 reach would be 0.38).
+	check(
+		"rebound",
+		m.elevationRebound <= 5 and m.tipRebound <= 0.1,
+		string.format("%.1f deg, tip %.2f", m.elevationRebound, m.tipRebound)
+	)
+	check("raised", m.raised >= 0.03, string.format("%.3f s", m.raised))
+	check("wind-up", m.windUpElevation >= 90 and m.windUpElevation <= 150, tostring(m.windUpElevation))
+	check("dwell", m.dwell <= 0.05, string.format("%.3f s", m.dwell))
+	if index == 3 and not walking then
+		check("contact", m.elevation >= -10 and m.elevation <= 15, string.format("%.1f", m.elevation))
+		check("end", m.offElevation >= -22 and m.offElevation <= -16, string.format("%.1f", m.offElevation))
+		check("end", m.tipAtOff >= 0.3 + MODEL_E, string.format("tip %.2f", m.tipAtOff))
+	end
+	check("roll", m.roll <= 45 and m.total < 90, string.format("%.1f / %.1f", m.roll, m.total))
+	check("wrist", m.bend <= 70, string.format("%.1f", m.bend))
+	return found
+end
+local function cutList(found: { [string]: string }): string
+	local list = {}
+	for name, text in pairs(found) do
+		table.insert(list, name .. " " .. text)
+	end
+	table.sort(list)
+	return table.concat(list, ", ")
+end
+-- Copy of a step whose keyframe `k` has the fields of `part` changed.
+local function cutMutation(data: any, k: number, part: string, change: { [string]: number }): any
+	local keyframes = table.clone(data.keyframes)
+	keyframes[k] = table.clone(keyframes[k])
+	keyframes[k].poses = table.clone(keyframes[k].poses)
+	local pose = table.clone(keyframes[k].poses[part])
+	for field, value in pairs(change) do
+		pose[field] = value
+	end
+	keyframes[k].poses[part] = pose
+	return { name = data.name, markers = data.markers, keyframes = keyframes }
+end
+-- FROZEN targets of the new keys, standing (model, tolerance 1 deg): signed wind-up elevation, contact elevation and
+-- azimuth, TrailOff elevation and azimuth (azimuth + = left).
+local CUT_TARGETS: { { number } } = {
+	{ 113.1, 18.7, 17.6, -19.9, 62.6 },
+	{ 101.2, 8.3, -11.6, -22.0, -62.1 },
+	{ 138.5, 12.0, 10.3, -17.0, 14.8 },
+}
+
+table.insert(cases, {
+	name = "sword cut: steps keep times, markers, easing, neutral ends and the left-arm balance keys of the old steps",
+	run = function(s)
+		for index = 1, 3 do
+			local data, old = s.poses.get("sword", index), OLD_SWORD[index]
+			assert(#data.keyframes == #old.keyframes, data.name .. " keyframe count")
+			for name, time in pairs(old.markers) do
+				assert(data.markers[name] == time, data.name .. " marker " .. name)
+			end
+			for k, keyframe in ipairs(old.keyframes) do
+				local new = data.keyframes[k]
+				assert(
+					new.time == keyframe.time
+						and new.easing == keyframe.easing
+						and new.direction == keyframe.direction
+						and new.neutral == keyframe.neutral,
+					string.format("%s kf%d timing", data.name, k)
+				)
+				for _, part in ipairs({ "LeftUpperArm", "LeftLowerArm" }) do
+					for _, field in ipairs(s.poses.POSE_FIELDS) do
+						assert(
+							(new.poses[part][field] or 0) == (keyframe.poses[part][field] or 0),
+							string.format("%s kf%d %s.%s", data.name, k, part, field)
+						)
+					end
+				end
+				for part in pairs(new.poses) do
+					assert(not string.find(part, "Leg") and not string.find(part, "Foot"), "no leg keys")
+				end
+				local lower = new.poses.LowerTorso
+				assert((lower.y or 0) >= -0.1 and (lower.z or 0) >= -0.4, data.name .. " LowerTorso")
+			end
+		end
+	end,
+})
+table.insert(cases, {
+	name = "sword cut model: diagonal down-left, diagonal down-right and overhead, standing and walking",
+	run = function(s)
+		local failures = {}
+		for index = 1, 3 do
+			local data = s.poses.get("sword", index)
+			for _, walking in ipairs({ false, true }) do
+				local m = cutMetrics(s.poses.NEUTRAL, data, walking)
+				local found = cutViolations(m, index, walking)
+				if next(found) then
+					table.insert(
+						failures,
+						string.format(
+							"%s %s: %s",
+							data.name,
+							if walking then "walking" else "standing",
+							cutList(found)
+						)
+					)
+				end
+				if not walking then
+					local got = { m.windUpElevation, m.elevation, m.azimuth, m.offElevation, m.offAzimuth }
+					for i, target in ipairs(CUT_TARGETS[index]) do
+						if math.abs(got[i] - target) > 1 then
+							table.insert(
+								failures,
+								string.format("%s target %d: %.1f vs %.1f", data.name, i, got[i], target)
+							)
+						end
+					end
+				end
+			end
+		end
+		assert(#failures == 0, table.concat(failures, "; "))
+	end,
+})
+table.insert(cases, {
+	name = "sword cut model: the frozen old steps fail: sword_1/2 direction, sword_3 rebound",
+	run = function(s)
+		for index, name in ipairs({ "direction", "direction", "rebound" }) do
+			local found = cutViolations(cutMetrics(s.poses.NEUTRAL, OLD_SWORD[index], false), index, false)
+			assert(
+				found[name] ~= nil,
+				string.format("old sword_%d must fail %s: %s", index, name, cutList(found))
+			)
+		end
+	end,
+})
+table.insert(cases, {
+	name = "sword cut model: mutated keys are caught by the named criterion",
+	run = function(s)
+		local mutations: { { any } } = {
+			{ 1, 5, "RightHand", { rx = -21.5 }, "rebound" }, -- blade lifted again at the settle key
+			{ 1, 4, "RightUpperArm", { rx = 85 }, "direction" }, -- arm stays up after the contact
+			{ 2, 5, "RightHand", { rx = -35.5 }, "rebound" },
+			{ 2, 3, "RightHand", { ry = 0 }, "edge" }, -- without the twist the flat side leads
+			{ 3, 5, "RightHand", { rx = -46.9 }, "rebound" },
+			{ 3, 4, "RightHand", { rx = -50 }, "dwell" }, -- blade stays level and forward
+		}
+		for _, x in ipairs(mutations) do
+			local data = cutMutation(s.poses.get("sword", x[1]), x[2], x[3], x[4])
+			local found = cutViolations(cutMetrics(s.poses.NEUTRAL, data, false), x[1], false)
+			assert(
+				found[x[5]] ~= nil,
+				string.format("sword_%d kf%d %s must fail %s: %s", x[1], x[2], x[3], x[5], cutList(found))
+			)
+		end
+		-- the old contact, overshoot and settle keys inside the new steps
+		for index = 1, 3 do
+			local data = s.poses.get("sword", index)
+			local keyframes = table.clone(data.keyframes)
+			for k = 3, 5 do
+				keyframes[k] = OLD_SWORD[index].keyframes[k]
+			end
+			local mixed = { name = data.name, markers = data.markers, keyframes = keyframes }
+			local found = cutViolations(cutMetrics(s.poses.NEUTRAL, mixed, false), index, false)
+			assert(found.rebound ~= nil, data.name .. " with the old strike keys: " .. cutList(found))
+		end
+	end,
+})
+table.insert(cases, {
+	name = "sword cut model: prototype clears ground >= 0.3 + E, torso and thighs >= 0.2 + E, head and arms >= E",
+	run = function(s)
+		local failures = {}
+		for index = 1, 3 do
+			local data = s.poses.get("sword", index)
+			for _, walking in ipairs({ false, true }) do
+				local c = cutClearance(s.poses.NEUTRAL, data.keyframes, walking, CUT_PROTOTYPE)
+				if
+					c.ground < 0.3 + MODEL_E
+					or c.torso < 0.2 + MODEL_E -- includes the pommel
+					or c.thighs < 0.2 + MODEL_E
+					or c.head < MODEL_E
+					or c.rightArm < MODEL_E
+					or c.leftArm < MODEL_E
+				then
+					table.insert(
+						failures,
+						string.format(
+							"%s walking=%s ground %.2f torso %.2f (pommel %.2f) thighs %.2f head %.2f arms %.2f %.2f",
+							data.name,
+							tostring(walking),
+							c.ground,
+							c.torso,
+							c.pommel,
+							c.thighs,
+							c.head,
+							c.rightArm,
+							c.leftArm
+						)
+					)
+				end
+			end
+		end
+		assert(#failures == 0, table.concat(failures, "; "))
+	end,
+})
+table.insert(cases, {
+	name = "sword cut model: the IronSword mesh keeps the nearest body part, the pommel and the arms at least as far as with the old keys",
+	run = function(s)
+		local size = "size = { x = 0.339, y = 1.599, z = 4.696 }"
+		local source = s.read("src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau")
+		assert(
+			string.find(source, size, 1, true) and string.find(source, "gripPosZ = 1.491", 1, true),
+			"mesh geometry matches CodeWeaponMeshes"
+		)
+		assert(math.abs(4.696 / 2 + 1.491 - CUT_MESH.tip) < 1e-9, "tip 3.839 ahead of the fist")
+		for index = 1, 3 do
+			local data = s.poses.get("sword", index)
+			for _, walking in ipairs({ false, true }) do
+				local new = cutClearance(s.poses.NEUTRAL, data.keyframes, walking, CUT_MESH)
+				local old = cutClearance(s.poses.NEUTRAL, OLD_SWORD[index].keyframes, walking, CUT_MESH)
+				local body = math.min(new.torso, new.thighs, new.head)
+				local oldBody = math.min(old.torso, old.thighs, old.head)
+				local label = string.format("%s walking=%s", data.name, tostring(walking))
+				assert(body >= oldBody, string.format("%s body %.2f vs old %.2f", label, body, oldBody))
+				assert(new.pommel >= old.pommel, label .. " pommel to the torso")
+				-- The right-arm minimum is the shared neutral hold, equal in both.
+				assert(
+					new.rightArm >= old.rightArm - 1e-9 and new.leftArm >= old.leftArm,
+					string.format("%s arms %.2f %.2f", label, new.rightArm, new.leftArm)
+				)
+				-- A downward cut ends lower than the old flat slash by design: absolute limit, not old vs new.
+				assert(new.ground >= 0.3 + MODEL_E, string.format("%s ground %.2f", label, new.ground))
+			end
+		end
+	end,
+})
+-- ================================================================ end of the SWORD CUT BLOCK
+
 -- SWORD TEMPLATE BLOCK: approved templates authored with Grip rotation Rx(+90), blade along Handle +Y.
 local function components(m: Mat): Vec
 	return { m[1][1], m[1][2], m[1][3], m[2][1], m[2][2], m[2][3], m[3][1], m[3][2], m[3][3] }
@@ -2360,5 +3127,295 @@ table.insert(cases, {
 	end,
 })
 -- ================================================================ end of the SWORD TEMPLATE BLOCK
+
+-- ================================================================ STAFF BLOCK (presentation data only)
+-- Offline checks for weaponType "staff" (WeaponGrips.byType.staff, MeleePoseData staff_cast). Uses the file-local FK model
+-- and spearFrames above; touches NONE of the frozen sword/axe results. Every number is the OFFLINE FK model, NOT
+-- Studio-verified (docs/CASTING-ANIMATION.md). The pose is generic per weaponType, so it is checked against a RANGE of
+-- staff geometries sharing ONE byType.staff pitch.
+-- THRESHOLDS, declared before the tuning. One of them changed after its first declaration: the ground floor was
+-- 0.3 + MODEL_E for every shape, which no neutral hold can meet for a butt above about 2.26. The repo owner approved "a
+-- smaller ground margin for long butts"; the VALUE 0.1 and the 2.25 limit are the agent's choice. That change and the real
+-- model shapes were made before the final tuning; from here on change the pose or the grip, not these numbers.
+-- - Ground: every shaft sample >= 0.3 + MODEL_E above the ground for butt <= 2.25, >= 0.1 + MODEL_E for butt > 2.25.
+--   Ceiling: about butt 2.45 in the neutral hold; a longer butt needs another grip or neutral pose.
+-- - Torso boxes and thigh boxes: >= 0.2 + MODEL_E. Head box (generous): >= 0.5. Arm boxes: >= -0.3 (uncalibrated boxes).
+-- - Grip exemption: samples whose centre is within 0.5 stud of the fist skip the rightLowerArm box ONLY; every other arm
+--   box applies to them. The minimum WITHOUT the exemption is still computed ("armsRaw") and named in the failure text.
+-- - Cast intent: staff head elevation >= 75 deg through the channel hold (raise key to TrailOn); at Hit elevation
+--   20..45 deg and azimuth within 25 deg of forward; head tip travel from TrailOn to Hit >= 2 studs (every shape).
+-- - Shapes (butt / head in studs from the fist), shaft radius 0.25. Real models, read from the spec and the generator:
+--     elder 2.21 / 3.79      origin/claude/model-staff-ad0a66 da5614c
+--     elf 2.03 / 3.57        origin/claude/model-staff-elf dff879c
+--     dwarf 2.35 / 2.65      origin/claude/model-staff-dwarf 352ec09
+--     archmage 2.43 / 4.07   origin/claude/model-staff-archmage 52aaa5d
+--   Head radius = max(0.4, radial reach of the head from the grip axis) over the outermost 1.2 studs of the head end. The
+--   first three reach at most 0.35 (bounding box corner), so 0.4. The archmage head reaches 0.158 m = 0.5643 studs (barb
+--   tip: 0.138 + 0.040 * cos 60 in the generator; prongs and rings stay below), so 0.565 over its outer 1.6 studs.
+--   Generic: total lengths 4..6 with butt 1.4..2.3. Prototype ElderStaff (only this one uses byType gripPosZ: code-mesh
+--   shapes ignore it). All values hold at model scale 1; a scaled boss needs its own check.
+-- - Samples every 1/60 s from t = 0 to End plus every keyframe time (the neutral first and last frames included).
+-- - Timing: hitDelay == Hit == 0.15, End 0.5, TrailOn 0.06..0.09, Hit - TrailOn 0.04..0.06; every key field moves less
+--   than 60 deg per 1/60 s frame; LowerTorso keys are translation only.
+-- Shaft model: spheres of the given radius along the Handle Z axis; an end box face is approximated by the sphere of
+-- the half width (not the box corner, which reaches 1.41 x further). Legs below the knee and the left upper arm are not
+-- modelled.
+local STAFF_GROUND = 0.3 + MODEL_E
+local STAFF_GROUND_LONG = 0.1 + MODEL_E
+local STAFF_LONG_BUTT = 2.25
+local STAFF_BODY = 0.2 + MODEL_E
+local STAFF_HEAD = 0.5
+local STAFF_ARM_FLOOR = -0.3
+local STAFF_GRIP_EXEMPT = 0.5
+local STAFF_CHANNEL_ELEVATION = 75
+local STAFF_HIT_ELEVATION = { 20, 45 }
+local STAFF_HIT_AZIMUTH = 25
+local STAFF_TIP_TRAVEL = 2
+local STAFF_POP = 60
+type StaffShape = {
+	name: string,
+	prototype: boolean, -- gripped at byType gripPosZ; every other shape at Handle z 0
+	butt: number, -- studs behind the fist (selects the ground floor)
+	head: number, -- Handle -z of the head tip
+	samples: { { p: Vec, r: number } },
+}
+-- The prototype ElderStaff as built by EldoriaServer.makeToolInstance (generic branch, no isAxe): Handle 1 x 1 x 4
+-- centred on the Handle origin (z -2 .. +2, half width 0.5), Blade 0.6 x 0.6 x 2 welded at z -3 (z -4 .. -2, half width
+-- 0.3), head toward -Z. The hand grips Handle z = gripPosZ (read from byType.staff, prototype only).
+local function prototypeStaffSamples(): { { p: Vec, r: number } }
+	local list = {}
+	for i = 0, 40 do
+		table.insert(list, { p = { 0, 0, 2 - 4 * i / 40 }, r = 0.5 })
+	end
+	for i = 1, 20 do
+		table.insert(list, { p = { 0, 0, -2 - 2 * i / 20 }, r = 0.3 })
+	end
+	return list
+end
+-- A code-mesh style staff: shaft from `butt` behind the fist to `head` ahead of it (gripPosZ 0 in the Handle frame);
+-- the outermost headLength studs (default 1.2) of the head end have headRadius.
+local function meshStaff(
+	name: string,
+	butt: number,
+	head: number,
+	headRadius: number?,
+	headLength: number?
+): StaffShape
+	local list = {}
+	local n = math.floor((butt + head) * 20 + 0.5)
+	for i = 0, n do
+		local z = butt - (butt + head) * i / n
+		table.insert(
+			list,
+			{ p = { 0, 0, z }, r = if z <= (headLength or 1.2) - head then headRadius or 0.25 else 0.25 }
+		)
+	end
+	return { name = name, prototype = false, butt = butt, head = head, samples = list }
+end
+local STAFF_SHAPES: { StaffShape } = {
+	meshStaff("built elder 2.21/3.79", 2.21, 3.79),
+	meshStaff("built elder, thick head", 2.21, 3.79, 0.4),
+	meshStaff("elf spec 2.03/3.57", 2.03, 3.57),
+	meshStaff("elf spec, thick head", 2.03, 3.57, 0.4),
+	meshStaff("dwarf 2.35/2.65", 2.35, 2.65, 0.4),
+	meshStaff("archmage 2.43/4.07", 2.43, 4.07, 0.565, 1.6),
+	meshStaff("total 4 butt 1.4", 1.4, 2.6),
+	meshStaff("total 4 butt 2.3", 2.3, 1.7),
+	meshStaff("total 5 butt 1.85", 1.85, 3.15),
+	meshStaff("total 6 butt 1.4", 1.4, 4.6),
+	meshStaff("total 6 butt 2.3", 2.3, 3.7),
+	{
+		name = "prototype ElderStaff",
+		prototype = true,
+		butt = 0.5,
+		head = 4,
+		samples = prototypeStaffSamples(),
+	},
+}
+local STAFF_LIMITS: { { any } } = { -- the ground floor depends on the butt: staffLimit
+	{ "ground", STAFF_GROUND },
+	{ "torso", STAFF_BODY },
+	{ "legs", STAFF_BODY },
+	{ "head", STAFF_HEAD },
+	{ "arms", STAFF_ARM_FLOOR },
+}
+local function staffLimit(shape: StaffShape, limit: { any }): number
+	if limit[1] == "ground" and shape.butt > STAFF_LONG_BUTT then
+		return STAFF_GROUND_LONG
+	end
+	return limit[2]
+end
+local function staffTimes(keyframes: any): { number }
+	local times = {}
+	for k = 0, math.floor(keyframes[#keyframes].time * 60 + 1e-6) do
+		table.insert(times, k / 60)
+	end
+	for _, keyframe in ipairs(keyframes) do
+		table.insert(times, keyframe.time)
+	end
+	return times
+end
+-- Smallest distance per constraint; armsRaw = arms without the grip exemption (reported, no limit).
+local function staffMinimum(keyframes: any, grip: any, shape: StaffShape, only: number?): { [string]: number }
+	local worst = {}
+	for _, name in ipairs({ "ground", "torso", "legs", "head", "arms", "armsRaw" }) do
+		worst[name] = math.huge
+	end
+	local gripZ = if shape.prototype then grip.gripPosZ else 0
+	for _, t in ipairs(if only then { only } else staffTimes(keyframes)) do
+		local f = spearFrames(keyframes, t, grip.gripPitchDeg, gripZ)
+		local boxes: { { any } } = {
+			{ "arms", f.rightUpperArm, UPPER_ARM_HALF },
+			{ "arms", f.rightLowerArm, LOWER_ARM_HALF, true },
+			{ "arms", f.leftLowerArm, LOWER_ARM_HALF },
+			{ "torso", f.lower, { 1, 0.2, 0.5 } },
+			{ "torso", f.upper, { 1, 0.8, 0.5 } },
+			{ "legs", f.rightThigh, { 0.5, 0.61, 0.5 } },
+			{ "legs", f.leftThigh, { 0.5, 0.61, 0.5 } },
+			{ "head", cmul(f.upper, T(0, 1.4, 0)), { 0.6, 0.6, 0.6 } },
+		}
+		for _, sample in ipairs(shape.samples) do
+			local p = point(f.handle, sample.p)
+			local inGrip = math.abs(sample.p[3] - gripZ) <= STAFF_GRIP_EXEMPT
+			worst.ground = math.min(worst.ground, p[2] - sample.r - GROUND_Y)
+			for _, box in ipairs(boxes) do
+				local name = box[1]
+				local d = boxDistance(box[2], box[3], p) - sample.r
+				if name == "arms" then
+					worst.armsRaw = math.min(worst.armsRaw, d)
+				end
+				if not (box[4] and inGrip) then
+					worst[name] = math.min(worst[name], d)
+				end
+			end
+		end
+	end
+	return worst
+end
+-- Staff direction (butt to head) at time t: elevation above horizontal, azimuth from forward (+ = left), degrees.
+local function staffAim(keyframes: any, grip: any, t: number): (number, number)
+	local d = apply(frames(keyframes, t, grip.gripPitchDeg, 0).handle.R, { 0, 0, -1 })
+	return math.deg(math.asin(math.clamp(d[2], -1, 1))), math.deg(math.atan2(-d[1], -d[3]))
+end
+local function staffTipTravel(data: any, grip: any, shape: StaffShape): number
+	local gripZ = if shape.prototype then grip.gripPosZ else 0
+	local tip = { 0, 0, -shape.head }
+	local a = point(frames(data.keyframes, data.markers.TrailOn, grip.gripPitchDeg, gripZ).handle, tip)
+	local b = point(frames(data.keyframes, data.markers.Hit, grip.gripPitchDeg, gripZ).handle, tip)
+	local d = sub(b, a)
+	return math.sqrt(d[1] ^ 2 + d[2] ^ 2 + d[3] ^ 2)
+end
+-- Lowest elevation of the channel hold: raise key (keyframe 2) to TrailOn.
+local function staffChannelElevation(data: any, grip: any): number
+	local from, to = data.keyframes[2].time, data.markers.TrailOn
+	local lowest = math.huge
+	for i = 0, 10 do
+		lowest = math.min(lowest, (staffAim(data.keyframes, grip, from + (to - from) * i / 10)))
+	end
+	return lowest
+end
+-- Largest eased change of one rotation field (degrees) within one 1/60 s frame.
+local function staffPop(keyframes: any): number
+	local worst = 0
+	for k = 2, #keyframes do
+		local a, b = keyframes[k - 1], keyframes[k]
+		local span = b.time - a.time
+		for part, pose in pairs(b.poses) do
+			local from = a.poses[part] or {}
+			for _, field in ipairs({ "rx", "ry", "rz" }) do
+				local delta = math.abs((pose[field] or 0) - (from[field] or 0))
+				for i = 0, 40 do
+					local u = i / 40
+					local step = ease(a.easing, a.direction, u + 1 / 60 / span)
+						- ease(a.easing, a.direction, u)
+					worst = math.max(worst, delta * step)
+				end
+			end
+		end
+	end
+	return worst
+end
+local function staffIntentViolations(data: any, grip: any): { string }
+	local list = {}
+	local function check(ok: boolean, text: string, value: number)
+		if not ok then
+			table.insert(list, string.format("%s %.3f", text, value))
+		end
+	end
+	local channel = staffChannelElevation(data, grip)
+	check(channel >= STAFF_CHANNEL_ELEVATION, "channel elevation", channel)
+	local elevation, azimuth = staffAim(data.keyframes, grip, data.markers.Hit)
+	check(
+		elevation >= STAFF_HIT_ELEVATION[1] and elevation <= STAFF_HIT_ELEVATION[2],
+		"Hit elevation",
+		elevation
+	)
+	check(math.abs(azimuth) <= STAFF_HIT_AZIMUTH, "Hit azimuth", azimuth)
+	for _, shape in ipairs(STAFF_SHAPES) do
+		local travel = staffTipTravel(data, grip, shape)
+		check(travel >= STAFF_TIP_TRAVEL, "tip travel " .. shape.name, travel)
+	end
+	return list
+end
+local function staffClearanceViolations(keyframes: any, grip: any): ({ string }, { [string]: number })
+	local list, sum = {}, {}
+	for _, shape in ipairs(STAFF_SHAPES) do
+		local worst = staffMinimum(keyframes, grip, shape)
+		for name, value in pairs(worst) do
+			sum[name] = math.min(sum[name] or math.huge, value)
+		end
+		for _, limit in ipairs(STAFF_LIMITS) do
+			if worst[limit[1]] < staffLimit(shape, limit) then
+				table.insert(list, string.format("%s %s %.3f", shape.name, limit[1], worst[limit[1]]))
+			end
+		end
+	end
+	return list, sum
+end
+table.insert(cases, {
+	name = "staff timing: hitDelay == Hit == 0.15, End 0.5, neutral ends, marker windows, pop guard, root translation only",
+	run = function(s)
+		local data = s.poses.get("staff", 1)
+		local markers, keyframes = data.markers, data.keyframes
+		local step = s.animations.weapons.staff.steps[1]
+		assert(step.hitDelay == 0.15 and markers.Hit == 0.15, "hitDelay == Hit == 0.15")
+		assert(markers.End == 0.5 and keyframes[#keyframes].time == 0.5, "End 0.5")
+		assert(
+			keyframes[1].time == 0 and keyframes[1].neutral and keyframes[#keyframes].neutral,
+			"neutral ends"
+		)
+		assert(markers.TrailOn >= 0.06 and markers.TrailOn <= 0.09, "TrailOn window")
+		local lead = markers.Hit - markers.TrailOn
+		assert(lead >= 0.04 - 1e-9 and lead <= 0.06 + 1e-9, string.format("Hit - TrailOn %.3f", lead))
+		local pop = staffPop(keyframes)
+		assert(pop < STAFF_POP, string.format("largest step %.1f deg/frame", pop))
+		for _, keyframe in ipairs(keyframes) do
+			local root = keyframe.poses.LowerTorso or {}
+			for _, field in ipairs({ "rx", "ry", "rz" }) do
+				assert((root[field] or 0) == 0, "LowerTorso keys are translation only")
+			end
+		end
+	end,
+})
+table.insert(cases, {
+	name = "staff clearance: every shape keeps ground, torso, legs, head and arm floors over the whole cast (offline FK)",
+	run = function(s)
+		local grip = s.grips.get("staff")
+		local keyframes = s.poses.get("staff", 1).keyframes
+		local list, sum = staffClearanceViolations(keyframes, grip)
+		assert(#list == 0, string.format("%s (armsRaw %.3f)", table.concat(list, "; "), sum.armsRaw))
+		-- Control: the former -68 deg pitch must fail, otherwise the check measures nothing.
+		local former = table.clone(grip)
+		former.gripPitchDeg = -68
+		assert(#staffClearanceViolations(keyframes, former) > 0, "the former pitch is rejected")
+	end,
+})
+table.insert(cases, {
+	name = "staff cast intent: head up in the channel, forward-up at Hit, visible tip travel (offline FK)",
+	run = function(s)
+		local list = staffIntentViolations(s.poses.get("staff", 1), s.grips.get("staff"))
+		assert(#list == 0, table.concat(list, "; "))
+	end,
+})
 
 return cases

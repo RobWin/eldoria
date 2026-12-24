@@ -214,6 +214,9 @@ local function harness(s: any, opts: any?): any
 	vendor["systems/Combat"].setAttackGate = function(fn: any)
 		h.attackGate = fn
 	end
+	vendor["systems/Combat"].setThrowProvider = function(provider: any)
+		h.throwProvider = provider
+	end
 	h.cancelledDraws = {}
 	vendor["systems/Combat"].cancelDraw = function(player: any, reason: any)
 		table.insert(h.cancelledDraws, { player = player, reason = reason })
@@ -705,6 +708,84 @@ local cases: { Case } = {
 					way .. ": " .. h.tools()
 				)
 			end
+		end,
+	},
+	{
+		name = "Port.dropWorn: exactly the named piece and its record leave; a better grid spare stays, the Tool goes with the sync",
+		run = function(s: any)
+			local SPEAR = "SpearHuman"
+			local h = handPlace(s, { [SPEAR] = 3 })
+			local p = h.p
+			withTools(s, h)
+			local ok, code, basket = h.port.dropWorn(p, h.port.stackIds(p)[SPEAR][1])
+			expect(ok == false and code == "not_found" and basket == nil, "a grid spear is not worn")
+			local first, second = h.wear(SPEAR, "weapon1"), h.wear(SPEAR, "weapon2")
+			h.sync()
+			local spare = h.port.stackIds(p)[SPEAR][1]
+			local wanted, other = h.store.activeFor(p, SPEAR, second), h.store.activeFor(p, SPEAR, first)
+			for _, record in ipairs(h.store.recordsFor(p, SPEAR)) do
+				local rarity = if record == wanted or record == other then "Common" else "Epic"
+				record.rarity, record.condition = rarity, (h.rules.newCondition(rarity, 60))
+			end
+			wanted.condition.durability, other.condition.durability = 5, 6
+			local best = h.store.bestFor(p, SPEAR)
+			expect(best ~= wanted and best ~= other, "the spare in the grid is the best one")
+			-- A full backpack does not matter: nothing goes into the grid.
+			for _ = 1, 64 do -- until no spear fits
+				h.port.add(p, "OldSword", 1)
+				h.port.add(p, "Bread", s.items.Items.Bread.maxStack)
+			end
+			expect(h.port.add(p, SPEAR, 1) == false, "full")
+			local grid = h.port.projection(p)
+			p:SetAttribute("EldoriaLoadState", "Loading")
+			ok, code = h.port.dropWorn(p, second)
+			expect(ok == false and code == "unavailable", "not loaded, got " .. tostring(code))
+			p:SetAttribute("EldoriaLoadState", "Ready")
+			ok, code = h.port.dropWorn(p, h.port.wornPieces(p)[1].instanceId .. "x")
+			expect(ok == false and code == "not_found", "unknown id")
+			local worn = "weapon1=" .. SPEAR .. " weapon2=" .. SPEAR
+			expect(h.slots() == worn and h.store.activeFor(p, SPEAR, second) == wanted, "refusals keep all")
+			ok, code, basket = h.port.dropWorn(p, second)
+			expect(ok == true and basket.itemId == SPEAR and basket.count == 1, "taken: " .. tostring(code))
+			expect(h.slots() == "weapon1=" .. SPEAR, h.slots())
+			for id, n in pairs(grid) do
+				expect(h.port.projection(p)[id] == n, "the grid is untouched: " .. id)
+			end
+			local held = h.store.recordsFor(p, SPEAR)
+			expect(#held == 2 and not table.find(held, wanted), "exactly its record left")
+			expect(h.store.activeFor(p, SPEAR, first) == other and h.durability(spare) ~= nil, "others bound")
+			expect(h.tools() == "weapon1=" .. first .. " weapon2=" .. second, "the Tool waits for the sync")
+			h.sync()
+			expect(h.tools() == "weapon1=" .. first, "and goes with it: " .. h.tools())
+			-- Taken up again it is the same record, now in the grid.
+			while not h.port.add(p, SPEAR, 1) do
+				expect(h.port.remove(p, "OldSword", 1), "more room")
+			end
+			expect(h.port.projection(p)[SPEAR] == 2, "one spear came back")
+			h.sync()
+			expect(table.find(h.store.recordsFor(p, SPEAR), wanted) ~= nil, "back from loose")
+			expect(wanted.condition.durability == 5 and h.slots() == "weapon1=" .. SPEAR, "worn as before")
+		end,
+	},
+	{
+		name = "Port.dropWorn: works without a record store, answers unavailable without equipment, keeps the starter kit",
+		run = function(s: any)
+			local h = started(s)
+			local p = h.join("Bare")
+			p:SetAttribute("EldoriaLoadState", "Loading")
+			h.port.replace(p, { SpearHuman = 1, OldSword = 1 })
+			p:SetAttribute("EldoriaLoadState", "Ready")
+			local ids = h.port.stackIds(p)
+			local ok, code = h.port.dropWorn(p, ids.SpearHuman[1])
+			expect(ok == false and code == "unavailable", "no equipment owner")
+			h.startEquipment()
+			expect(h.port.equip(p, ids.SpearHuman[1], "weapon1") == true, "spear")
+			expect(h.port.equip(p, ids.OldSword[1], "weapon2") == true, "sword")
+			ok, code = h.port.dropWorn(p, ids.OldSword[1])
+			expect(ok == false and code == "not_allowed", "starter piece, got " .. tostring(code))
+			local taken, _, basket = h.port.dropWorn(p, ids.SpearHuman[1])
+			expect(taken == true and basket.itemId == "SpearHuman", "taken")
+			expect(#h.port.wornPieces(p) == 1 and h.port.ownedCount(p, "SpearHuman") == 0, "gone")
 		end,
 	},
 	{
@@ -1212,8 +1293,12 @@ local cases: { Case } = {
 			h.dodge(player)
 			expect(log() == "attack,attack,dodge", "dodge: " .. log())
 			expect(h.port.canAct(player) == false, "no use while rolling")
+			expect(h.attackGate(player, "throw") == false, "no throw while rolling")
 			expect(h.attackGate(player, "swing") == false, "refused")
 			expect(log() == "attack,attack,dodge", "a refused attack changes nothing")
+			h.clock:advance(2)
+			expect(h.attackGate(player, "throw") == true, "throw")
+			expect(log() == "attack,attack,dodge,attack", "an accepted throw ends it: " .. log())
 			h.port.cancelDraw(player, "healing")
 			expect(h.cancelledDraws[#h.cancelledDraws].reason == "healing", "the use ends a draw")
 		end,
@@ -1311,6 +1396,18 @@ local cases: { Case } = {
 			expect(near(h.mult(player, humanoid), HIT_SLOW), "still slowed at 0.5 s")
 			h.clock:advance(0.11)
 			expect(near(h.mult(player, humanoid), 1), "back to 1 after 0.6 s")
+		end,
+	},
+	{
+		name = "PortMovement: setThrowProvider reaches Combat only after startCombat and only with a table",
+		run = function(s)
+			local h = harness(s)
+			local provider = {}
+			expect(h.port.setThrowProvider(provider) == false, "before the start")
+			h.startChain()
+			expect(h.port.setThrowProvider(nil) == false and h.throwProvider == nil, "no table")
+			expect(h.port.setThrowProvider(provider) == true, "installed")
+			expect(h.throwProvider == provider, "the same provider")
 		end,
 	},
 	{

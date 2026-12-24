@@ -165,7 +165,8 @@ end
 -- Pips 0..4 by rarity and a 3x3 block of adjacent cells (gap 2) with mixed rarities and states.
 caption(content, "3x3 adjacent cells, gap 2: the rings stay inside each cell", 700, 470, 260)
 local mixed = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Rare", "Epic", "Common", "Legendary" }
-local mixedStates = { "normal", "normal", "hover", "selected", "normal", "locked", "normal", "normal", "normal" }
+local mixedStates =
+	{ "normal", "normal", "hover", "selected", "normal", "locked", "normal", "normal", "normal" }
 for i = 1, 9 do
 	local col = (i - 1) % 3
 	local row = (i - 1) // 3

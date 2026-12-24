@@ -4,7 +4,7 @@ Status: **proposal for owner review. Only slice 1 (the SC-03 boot-option gate,
 section 6), slice 2 (bow and arrow data; placeholder values), slice 3a
 (Studio-only server path), slice 3b (crossbow and ammunition data,
 Studio-only test kit), slice 3c (pose data and visible prototypes), slice 3d (bow client; all section 9),
-B1 (arc simulation with drag, section 10) and B2 (aim compensation, section 11) are implemented;
+B1 (arc simulation with drag, section 10), B2 (aim compensation, section 11), B3 (visible arrows, section 12), T1 (thrown spears, section 13) and T2a (visible spears, section 14) are implemented;
 everything else is proposal.** It maps FR-031 (docs/PRD.md:47, owned by
 issue #9), QR-016 and the architecture decisions ADR-0005, ADR-0008, ADR-0009,
 ADR-0011 and ADR-0017 to a bow slice plan. BB-034 is the target building block; BB-045 (line 24) states that bow
@@ -21,7 +21,7 @@ bow items, arrows and other ammunition.
 | Area | State | Where |
 | --- | --- | --- |
 | Server bow logic | Complete in the vendor code but **closed by default** (slice 1): `Combat.start` creates and listens on `BowDraw` / `BowRelease` only when `options.bow == true` (strict boolean); the first start wins, a later start cannot enable it. Draw state, ownership and cooldown rules since slice 3a: section 9. | `src/shared/SurvivorCore/systems/Combat.luau` (`onBowDraw`, `onBowRelease`, `Combat.start`) |
-| Start path | `Port.startCombat` passes `bow = BowConfig.isEnabled(RunService:IsStudio())` and the ledger check `owns`, then asserts that `BowDraw`, `BowRelease` and `BowState` exist exactly when the bow is enabled (never in a live server). | `src/server/EldoriaSurvivorCorePort.luau` (`Port.startCombat`), `src/shared/Eldoria/BowConfig.luau` |
+| Start path | `Port.startCombat` passes `bow = BowConfig.isEnabled(RunService:IsStudio())` and the ledger check `owns`, then asserts that `BowDraw`, `BowRelease`, `BowState` and `BowShot` exist exactly when the bow is enabled (never in a live server). | `src/server/EldoriaSurvivorCorePort.luau` (`Port.startCombat`), `src/shared/Eldoria/BowConfig.luau` |
 | Client | `EldoriaBow.client.luau` (slice 3d) sends `BowDraw` / `BowRelease`, shows the reticle and plays the poses. It is inert unless the bow remotes exist, that is in Studio test runs only; not run in Studio yet. Vendor `CombatInput` (aim, draw and arrow render) stays excluded from the project mapping, reference only. | `src/client/EldoriaBow.client.luau`, `src/shared/Eldoria/BowIntent.luau`, `src/shared/Eldoria/BowAim.luau`, `default.project.json:4-6` |
 | Item data | `Shortbow` (Tool, `weaponType = "bow"`) and `Arrow` (Type `Ammo`) exist since slice 2; `HuntingCrossbow` (`weaponType = "crossbow"`), `WarArrow`, `FireArrow` and `CrossbowBolt` since slice 3b. All values are placeholders. No recipe, loot, starter or shop entry grants them; only the Studio-only test kit does (section 9). No quiver item. | `src/shared/Eldoria/ItemData.luau`, `src/shared/Eldoria/BowTestKit.luau` |
 | Adapter | `weaponFields` maps the ranged weapon types (`"bow"` and `"crossbow"`, `RangedWeapon.isRanged`) to a strictly validated `weaponKind = "bow"` def, every other Tool to melee; `ammoFields` validates Ammo; `toItemDefs` registers both field sets and rejects an invalid bow or ammo def (never a melee fallback). Outside Studio nothing grants a bow and the port boots Combat with the bow closed. | `SurvivorCoreAdapter.luau:149-237`, `:535-585` |
@@ -241,7 +241,7 @@ Decisions relayed from the owner:
   canonical inventory, session-only while save writes are OFF, #12). One fixed ammo id per bow (`weaponAmmo`), so
   no player-selectable ammo state yet. No grid rebuild.
 - **Quiver**: own quiver models with three fill levels (empty, few arrows, full) per people; the fill level follows
-  the arrow count (selection rule in the quiver spec). The existing `Quiver`/`Elf_Quiver` accessories stay as fallback.
+  the arrow count (selection rule in the quiver spec). The existing `Quiver`/`Elf_Quiver` accessories stay as fallback for human and elf; the dwarf and orc quivers have no fallback asset (slice 3e must handle that).
 - **Reachability**: the bow becomes reachable ONLY in Studio/test configuration, never in production: a server-side
   guard (`RunService:IsStudio()` plus an explicit constant, default off for published places) decides the
   `Combat.start({ bow = ... })` flag and the test grant. No upload, no production place.
@@ -307,7 +307,7 @@ Implemented; evidence is Lune only, nothing was run in Studio. SC-03 stays open.
   strict validation and registers `weaponKind = "bow"`; `WeaponLoot.validate` rejects both as a row and as a class weight.
 - **Test kit**: `EldoriaBowTestKit.server.luau` returns at once unless `BowTestKit.shouldGrant(RunService:IsStudio())`
   (the same `BowConfig` switch as the remotes). It runs in the sandbox, the hub and all four realms
-  (`BowTestKit.grantsInRole`). It grants 1 `Shortbow`, 1 `HuntingCrossbow`, 1 `WoodenShield` (to test shield blocking, placed before the ammunition so the grid still fits) and 40 of each ammunition
+  (`BowTestKit.grantsInRole`). It grants 1 `Shortbow`, 1 `HuntingCrossbow`, 1 `WoodenShield` (to test shield blocking, placed before the ammunition so the grid still fits), 1 `SpearHuman` (to test the spear throw, section 13; added with the throw) and 40 of each ammunition
   through `EldoriaGrantItem`, once per player and session when `EldoriaLoadState` reaches `Ready`; never on `Failed`
   and never on a respawn. After a death the kit lies in the ground bag; rejoin for a new one. `unavailable` is retried
   (10 tries in total, 0.5 s apart, cancelled on leave); `full` or an error skips that entry; one warning per player.
@@ -321,7 +321,7 @@ Implemented; evidence is Lune only, nothing was run in Studio. SC-03 stays open.
   (off as shipped) still refuses a start with the kit (`not_empty`). In a realm everything beyond the starter kit is
   extracted, so with the kit "nothing to extract yet" does not appear; death and "Abort run" lose the kit, and the
   return to the hub brings no new one.
-- **Hub chest**: it accepts the kit, which takes up to 7 of its 20 stacks. An arrival may exceed the capacity; until it
+- **Hub chest**: it accepts the kit, which takes up to 8 of its 20 stacks. An arrival may exceed the capacity; until it
   fits again, deposits answer `stash-full`.
 - **Precondition for #12**: remove the kit (`EldoriaBowTestKit.server.luau`, `BowTestKit.luau`) before save writes are
   enabled, in the sandbox, the hub and the realms. A saved kit would be granted again in every session.
@@ -399,7 +399,7 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** SC-03 stays 
 - **Files**: `src/client/EldoriaBow.client.luau` (input, reticle, poses) and the pure modules `BowIntent` (what is sent when) and
   `BowAim` (screen centre to world point) in `src/shared/Eldoria`.
 - **Inert without the remotes**: the script waits with `ChildAdded` (no yield, nothing loaded, no GUI, no input) until `BowDraw`,
-  `BowRelease` and `BowState` all exist. A live server never creates them, so there it only listens. It does not read
+  `BowRelease`, `BowState` and `BowShot` (section 12) all exist. A live server never creates them, so there it only listens. It does not read
   `BowConfig`.
 - **Scope**: active only while the held Tool's `_ItemId` is a ranged item (`RangedWeapon.isRanged`). `EldoriaCombat` returns for
   such a Tool: no `CombatSwing`, no swing, no default slash.
@@ -436,8 +436,7 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** SC-03 stays 
   (`RangedPose.allowsRemote`). Limits: a draw refused by these bounds, or seen before the body has streamed in, is not
   retried until the next draw; the attribute clears alike for a shot and a cancel, so a cancelled draw also shows the recoil.
 - **Crossbow**: input, reticle and, since #184 T10, its own pose (offline FK only, not seen in Studio).
-- **Arrow visual: deferred.** No arrow is seen on the string or in flight. `CombatResult` carries the path (`{ ok, hit, path }`), but
-  drawing it well needs a moving part, pooling and a look in Studio.
+- **Arrow visual**: in flight since B3 (section 12, placeholder part). No arrow is seen on the string.
 - **Expedition run**: the test kit is granted in the sandbox only (slice 3b). A bow in an Expedition run needs the separate kit-in-run
   change; this slice does not touch the kit.
 
@@ -458,7 +457,7 @@ reticle point is where the arrow lands. Do **not** aim higher at a distance, exc
   studs. A real target at about 291 studs or more is treated the same way (horizon rule, section 11).
 - **Far ground or background under the reticle.** The arrow is aimed at that far point and starts high, so it flies over a creature that
   stands near the line of sight, also when the reticle is only just beside it (table in section 11).
-- The arms do not follow the camera pitch and no arrow is visible.
+- The arms do not follow the camera pitch, and the arrow in flight is a plain placeholder part (section 12).
 
 With `Bow.AimCompensation` off the server shoots straight at the point and gravity pulls the arrow below it. Calculated for the
 Shortbow at full draw: about 3 studs at 50 studs and about 12 studs at 100 studs.
@@ -508,8 +507,8 @@ measured: about 0.001 per stud is the order of magnitude of a real arrow. The re
 - Deliberately not taken: Mach-dependent drag tables and the Magnus effect (no use at bow speeds), parallel actors (one short loop per
   accepted shot, rate-limited by the cooldown) and skipping steps by distance (LOD; it would change what is hit).
 
-**Next.** B2 is section 11. B3 is planned as a separate slice with its own plan check. Position at a given time, piercing and bouncing are
-not in B1; they come with B3 and B4, when something uses them.
+**Next.** B2 is section 11. B3 (visible arrows) is section 12. Piercing and bouncing are
+not in B1; they come with B4, when something uses them.
 
 Tests: `tests/shared/BallisticsCases.luau` (14 cases). **Not verified**: real `Workspace:Raycast` behaviour, server cost, and how a shot with drag feels.
 
@@ -577,3 +576,153 @@ hit to a nearer distance (a later client change). That would change only the emp
 
 Tests: `tests/shared/AimCompensationCases.luau` (16 cases) and the Combat case in `BallisticsCases.luau`, which runs with the flag on and off.
 **Not verified**: everything in the engine, in particular the real camera ray, the feel of the lob, and arcs under trees and roofs.
+
+## 12. Visible arrows (B3): nearby players see the flight
+
+Implemented; evidence is Lune only, **nothing was run in Studio**. The bow stays Studio-only (section 9) and SC-03 stays open.
+Presentation only: the server has decided the hit before the message is sent, and no client answers it.
+
+**Server**
+
+- Remote `BowShot`, server to client only, no handler. `Combat.start` creates it together with the other bow remotes and only when
+  `options.bow == true`. The port asserts that all four exist exactly when the bow switch is on.
+- `Combat.onBowRelease` sends it once per accepted shot and recipient, after the ammo spend, the flight and the damage, and before
+  `CombatResult`. A refused release sends none.
+- Payload `{ path, speed }`: the simulated waypoints (at most 48; a longer path is thinned out evenly, first and last point stay) and the launch
+  speed in studs/s. It names neither the shooter nor the ammo. A path that is not finite, or a speed of 0 or less, is not sent.
+- Recipients: the shooter, and every living player whose root is within `Bow.ShotBroadcastRadius` (default 250 studs; anything but a finite
+  number of 0 or more counts as 250) of the first **or** the last point. A player near the middle of a long flight only is not told.
+- The rules are the pure module `src/shared/SurvivorCore/systems/ShotBroadcast.luau`; `Combat` collects the positions and fires.
+- Known gap: the message goes out after the damage, so a player (only possible with FriendlyFire on) who dies from this arrow receives no `BowShot`.
+
+**Client**
+
+- `src/shared/Eldoria/ShotPath.luau` (pure): `validate` checks types, finite numbers, the caps and speed > 0 and copies the payload;
+  `positionAt` gives position, direction and end for a time. The speed along the path is constant and the flight takes
+  `min(length / speed, 1.5 s)`.
+- `src/client/BowArrowView.luau`: one anchored part per shot without collision, query or touch, moved on `Heartbeat` and turned along the
+  current segment. At most 16 at once; one more takes over the part of the oldest. A part is destroyed at the end of its path and by `stop()`.
+  The frame listener exists only while something flies. A shot is ignored when the camera is more than 300 studs from every waypoint
+  (checked once, at the start).
+- `EldoriaBow.client.luau` only connects the remote to the view and starts when all four remotes exist. Nothing calls `stop()` today: the
+  script lives as long as the client.
+
+**Honest gaps**
+
+- **Placeholder visual**: a thin brown box of 2.6 studs. No arrow mesh, trail, impact effect or arrow that stays in the target, and the same for
+  bolts.
+- **The hit sound comes too early.** `EldoriaAudio` plays `arrowHit` when `CombatResult` arrives, that is at the release, before the visible arrow
+  lands. Damage is applied at the release too, so a creature reacts before the arrow arrives.
+- **1.5 s cap.** A longer flight is shown faster than it is, so that it still ends at the impact. Gravity and drag do not change the
+  shown speed.
+- The shooter sees the arrow one round trip after the release. It starts above the root (the server's origin), not at the bow.
+- Recipients are chosen once: whoever walks into range later does not see that shot.
+
+Tests: `tests/shared/BowShotCases.luau` (12) and four cases in `tests/shared/BowClientCases.luau` (the real view on fake Instances, plus source
+guards). **Not verified**: everything in the engine, in particular the look and size, replication and latency, streaming, and the frame cost.
+
+## 13. Thrown spears (T1): throwing a one-handed spear
+
+Implemented; evidence is Lune only, **nothing was run in Studio**. SC-03 stays open. Requirements FR-030, FR-031 and FR-033; decisions ADR 0005,
+0009, 0010, 0021 and 0022. Owner wish: throw a spear that is held in the hand.
+
+**Gate.** The same Studio-only switch as the bow: `Port.startCombat` passes `throw = bowEnabled`, and `Combat.start` creates the `SpearThrow` remote only
+for `throw == true` (strict), together with `SpearShot` (section 14). A live server has no such remote until #12, SC-03 and SC-07 allow it. The port asserts that both exist exactly when
+the switch is on.
+
+**Who decides what**
+
+- **Client** (`src/client/EldoriaSpearThrow.client.luau`): key `X` with a one-handed spear in the hand sends one point, the world point under the screen centre
+  (`BowAim`, up to the aim range). It is silent with a text box focused, a free cursor, a raised shield or an action lock, and inert without both remotes.
+  A dot marks the screen centre while such a spear is held.
+- **Combat** (`onSpearThrow`): attempt rate, living character, finite point, held Tool by `_ItemId` and worn item (`Port.isWorn`), swing time,
+  the plan of the provider, and last the attack gate (action `throw`). The flight uses `Ballistics.solveLaunch` and `simulate` with the horizon rule of section 11 for the aim range. The target rule is that of the arrow: mobs,
+  other players only with `FriendlyFire` (off). The damage goes through `applyDamage` with source `throw`.
+- **Provider** (`EldoriaServer`, installed with `Port.setThrowProvider`; without it every throw is refused). `prepare` changes no inventory: it checks the item
+  (`SpearThrow.canThrow`), leaving or travelling, the **worn piece the held Tool stands for** (`HandTools.matches`: slot and stack id) and the bag limits, and takes
+  the damage from the record of exactly that piece (`WeaponInstances` `swing`). `commit` grounds the impact and drops that piece through
+  `InventoryCommands.dropWornAt` and `Port.dropWorn`, the same code as the drop command, with its limits, its restore and its reports.
+
+**Worn spears only.** A weapon in the hand is a worn piece (slot `weapon1` or `weapon2`), not a stack of the backpack. Only the one in the hand is thrown: a better spare in the
+backpack or a second worn spear stays, and a Tool that no longer matches its slot is refused (`not_owned`). After a throw the hand is empty; nothing is equipped from the backpack.
+
+**Order and costs.** A refusal before the flight costs nothing: no swing time, and a healing use goes on, because the attack gate that ends it is asked last. An accepted throw starts the swing time that melee also uses, so a throw is no extra attack between two
+swings. Then comes the flight, then the spear leaves its slot, and only then the damage. A failed commit costs the swing time and has ended a healing use,
+but deals no damage. Without ground the spear stays in the hand. When only the bag could not be made, the spear goes back into the **backpack**, not into the hand, and is spilled as a ground bag when the backpack is full.
+A repeated request meets the swing time and after it needs another spear in the hand. There is **no** operation id and **no** exactly-once or durability claim: inventory, bags and
+records are session state, and the drop keeps its known "UNKNOWN loss" case.
+
+**Placeholders** (`src/shared/Eldoria/SpearThrow.luau`, owner decision pending, no playtest)
+
+| Value | Number |
+| --- | --- |
+| Damage | 1.0 x the melee damage of that spear (rarity, roll and wear included) |
+| Swing time after a throw | 1.5 s |
+| Speed, gravity | 90 studs/s, 80 studs/s^2 |
+| Aim range | 60 studs; farther points (from 97 %) fly direct |
+| Arc cap | 120 studs |
+| Processed requests | one per 0.1 s |
+
+The two-handed halberd cannot be thrown.
+
+**Where the spear lands.** It lies in an ordinary drop bag on the ground below the impact; the search starts one stud back along the flight, so a spear that hits a wall lands in front of it.
+The search ignores the thrower, the creature that was hit and other bags; another creature under the impact can still count as ground.
+Without ground within 60 studs below, nothing is thrown away (`not_thrown`). The limits are those of every drop bag (ADR 0021):
+
+- at most **3** drop bags per owner and **40** bags in all; beyond that the throw is refused before the flight. Bags of ordinary drops count too.
+- a bag disappears after **120 s**, and the spear with it.
+- anyone may take it. For **another player** the spear gets a fresh roll; the thrower gets the thrown record back (docs/WEAPON-ITEMS.md), into the backpack; it has to be equipped again.
+
+**Test it (Studio only).** The Studio-only test kit grants one `SpearHuman` (it is no loot-only item: the chests also roll spears, but rarely). Open the backpack with `B`, right-click the spear and choose "Equip", close the backpack, draw it with `1` or `2`, aim at a mob and press `X` (the cursor must be locked); the spear flies, damages the target and lies in a bag for 120 s; take it from the bag and equip it again. In a live server there is no `SpearThrow` remote and `X` does nothing.
+
+**Not in T1**: a throw animation, the visible flight and its impact sound (added by T2a, section 14), a stuck spear (open owner decision, section 14), a message for a refused throw (the reason is only in `CombatResult`), a different damage type.
+The melee client does not know the 1.5 s: a click in that time shows a swing that the server drops.
+
+Tests: `tests/shared/SpearThrowCases.luau` (22 of its 24; the other two belong to section 14), and cases of the throw or the worn drop in `EquipmentOwnerCases`, `InventoryCommandsCases`, `WeaponBindingCases`,
+`PortMovementCases` and `BowClientCases`.
+
+**Not verified** (all of it needs Studio): real raycasts, the place of the bag on slopes, stairs, water and roofs, the feel of the aim without a shoulder camera, whether key `X`
+arrives with `gameProcessed = false`, how the Tool leaves the hand and the hotbar refreshes after a throw, and everything under real latency.
+
+## 14. Visible spears (T2a): nearby players see the flight
+
+Implemented; evidence is Lune only, **nothing was run in Studio**. The same mechanism as the arrows of section 12, and the same Studio-only switch as the
+throw. Presentation only: the server has decided everything before the message is sent, and no client answers it or sends a cosmetic event.
+
+**Server**
+
+- Remote `SpearShot`, server to client only, no handler. `Combat.start` creates it together with `SpearThrow` and only for `throw == true`. The port asserts
+  that it exists exactly when the switch is on.
+- `Combat.onSpearThrow` sends it once per accepted throw and recipient: after the commit (the spear left the player), after the damage and before
+  `CombatResult`. A refusal and a failed commit send none.
+- Payload `{ path, speed, itemId }`: the simulated waypoints (at most 48), the flight speed (90 studs/s) and the item that flies. The commit removes the Tool first,
+  so the item id has to come with the message. It does not name the thrower.
+- Point cap, finite check, recipients and radius are those of the arrows (`ShotBroadcast`, `Bow.ShotBroadcastRadius`). The rate is bounded by the swing time
+  of the throw (1.5 s per player).
+
+**Client**
+
+- `src/client/SpearFlightView.luau`: checks the payload with `ShotPath.validate`, and the item with `SpearThrow.canThrow` and its `WeaponDefs` row; an unknown item, the halberd or
+  another weapon shows nothing. It builds the spear from `WeaponDefs.prototypeParts` as anchored, massless parts without collision, query or touch and moves them on
+  `Heartbeat` along the path, head first.
+- At most **8** at once; one more removes the oldest. A flight is ignored when the camera is more than 300 studs from every waypoint. A spear is destroyed at the end of its path,
+  and all of them when the own character is removed (respawn, leaving).
+- `EldoriaSpearThrow.client.luau` starts when both remotes exist. The thrower sees the same flight from the same message; there is no local prediction.
+- Where a spear lands, the existing cue `arrowHit` plays at the end of the flight like every `arrowHit`: silent beyond 120 studs, 0.1 s gap, 4 voices, so not everyone who sees a flight hears it (no new asset). There is no sound for the throw itself.
+
+**Honest gaps**
+
+- **Damage and bag precede the visual landing.** Both happen at the throw, so a creature reacts and the drop bag lies there up to 1.33 s before the spear arrives.
+- **Items with a mesh** (bandit and goblin spear) fly as the plain prototype parts, although the held spear shows the mesh.
+- The thrower sees the spear one round trip after the key. It starts above the root, not at the hand. The middle of the spear follows the path, so its head is 2.4 studs
+  ahead: it reaches into the target for the last frames.
+- A spear that ends in the air at the arc cap plays the hit sound there too.
+- The message names no thrower, so a flight of a player who leaves in that moment ends by itself (at most 1.5 s).
+- As with the arrows, a player who dies from this spear (only with FriendlyFire on) receives no `SpearShot`, and recipients are chosen once.
+- **No throw pose**: the character does not move its arm. That is slice T2b.
+
+**Open owner decision: a spear that stays stuck.** T2a has none. The advisor advises against it: the item already lies in the drop bag, and a stuck spear would look like
+something to pick up.
+
+Tests: two cases in `tests/shared/SpearThrowCases.luau` (plus the gate and wiring cases), five `spear flight` cases and the two spear client cases on the start and the source guards in
+`tests/shared/BowClientCases.luau`. **Not verified**: everything in the engine, in particular the look, replication and latency, streaming, the sound and the frame cost.

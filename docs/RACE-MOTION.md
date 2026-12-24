@@ -68,7 +68,7 @@ second writer. Clean-up on respawn, despawn and disconnect is required (ADR-0008
 
 Explicit exception to "no Root or leg offsets": the crouch and the dodge roll (`EldoriaMovementPose`, implemented) do write Root and legs, because they compensate for the feet: the crouch blends
 the legs toward an absolute pose (not additive over the idle), derives the root drop from the measured leg lengths
-and keeps the feet flat (Studio, one R15 avatar: standing crouch feet within 0.05 studs of the floor), the roll fits the lowest body point to the ground. They
+and puts the feet on the floor by two-bone IK (Lune only; the deeper crouch and its sneak walk are not seen in Studio), the roll fits the lowest body point to the ground. They
 are layers on the shared `CharacterJointWriter`, not a second writer, and are not race-specific. The rule stays in
 force for the race offsets. See [MELEE-ANIMATION](MELEE-ANIMATION.md), section Crouch and roll layers.
 

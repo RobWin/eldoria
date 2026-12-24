@@ -31,6 +31,7 @@ CombatConfig.DEFAULTS = {
 		AimCompensation = true, -- strict boolean; true = the server raises the launch so that the arc passes
 		-- through the aim point (without drag); anything else = straight at the aim point, gravity pulls below it.
 		-- Eldoria: Studio test runs only, like every bow path (docs/RANGED-ANIMATION.md, section 11).
+		ShotBroadcastRadius = 250, -- studs; players this close to the start or the end of a shot are told to show it
 	},
 }
 
