@@ -25,19 +25,19 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 | terrain | 0 | 10 | 0 | 0 | 10 |
 | structure | 0 | 33 | 61 | 8 | 102 |
 | prop | 0 | 25 | 52 | 0 | 77 |
-| weapon | 47 | 59 | 9 | 0 | 115 |
+| weapon | 47 | 60 | 9 | 0 | 116 |
 | ammunition | 0 | 4 | 0 | 0 | 4 |
 | accessory | 0 | 12 | 0 | 0 | 12 |
 | character-kit | 0 | 3 | 4 | 0 | 7 |
 | character-body | 0 | 2 | 1 | 0 | 3 |
 | creature | 0 | 2 | 0 | 0 | 2 |
-| **all** | 47 | 169 | 268 | 72 | 556 |
+| **all** | 47 | 170 | 268 | 72 | 557 |
 
 ## Gaps
 
 - **missing summary** (0): none
-- **missing placement or usage** (256): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
-- **missing Model/Mesh id (planned included)** (216): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing placement or usage** (257): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing Model/Mesh id (planned included)** (217): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
 - **categories without a planned list** (10): vegetation, rock, terrain, structure, prop, ammunition, accessory, character-kit, character-body, creature
 
 ## Part kits
@@ -540,6 +540,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `eldoria-weapon-spear-orc-v1` | ?x?x? | built (built on branch claude/model-spear-68757f, unmerged) | orc | orc,spear,weapon | Orc barbed spear
 - `eldoria-weapon-spear-wraith-v1` | ?x?x? | built (built on branch claude/model-spear-68757f, unmerged) | - | spear,undead,weapon,wraith | Wraith spear
 - `eldoria-weapon-staff-dwarf-runic-v1` | ?x?x? | built (built on branch claude/model-staff-dwarf, unmerged) | dwarf | dwarf,runic,staff,weapon | Dwarven runic staff
+- `eldoria-weapon-staff-elder-v1` | 0.5x0.5x6 | built | human | elder,human,mage,staff | Elder moon staff: upright elderwood shaft with twining vine, leather grip and...
 - `eldoria-weapon-staff-elf-moonwood-v1` | 0.4x0.4x5.6 | built | elf | elf,moonwood,staff,weapon | Elven moonwood staff v1
 - `eldoria-weapon-staff-human-archmage-v1` | 1x1.1x6.5 | built | human | archmage,boss,human,staff | Human archmage boss staff: ebony shaft, tarnished gold wire, armillary orb he...
 - `eldoria-weapon-undead-grave-sword-v3` | 0.2x4x1.1 | uploaded | - | grave,sword,undead,weapon | Rusted grave sword v3
