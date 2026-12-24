@@ -260,7 +260,12 @@ local function newCharacter(s: any, custom: any?): any
 	humanoid.Health = 100
 	humanoid.MoveDirection = { X = 0, Y = 0, Z = 0 }
 	character.humanoid = humanoid
-	attach(newInstance("Animator", "Animator"), humanoid).EvaluationThrottled = false
+	local animator = attach(newInstance("Animator", "Animator"), humanoid)
+	animator.EvaluationThrottled = false
+	character.tracks = {} -- the playing AnimationTracks
+	function animator.GetPlayingAnimationTracks(): { any }
+		return table.clone(character.tracks)
+	end
 	return character
 end
 
@@ -290,7 +295,13 @@ end
 -- scripts = { client script paths loaded after it }, services = { [name] = any }, storage = { children of
 -- ReplicatedStorage }, client = { [name] = client module }, globals = { [name] = any } } for LegStanceCases and BowStanceCases.
 local function newClient(s: any, players: { any }, extra: any?): any
-	local client: any = { time = 100, signal = newSignal(), delayed = {} }
+	local client: any = {
+		time = 100,
+		signal = newSignal(), -- PreSimulation
+		preAnimation = newSignal(),
+		destroying = newSignal(), -- of the client scripts
+		delayed = {},
+	}
 	client.writers = loadWriter(s, client.signal)
 	local eldoria = newInstance("Folder", "Eldoria")
 	eldoria.children = {
@@ -316,6 +327,8 @@ local function newClient(s: any, players: { any }, extra: any?): any
 	for name, service in pairs(if extra then extra.services else {}) do
 		services[name] = service
 	end
+	services.RunService = services.RunService or {}
+	services.RunService.PreAnimation = client.preAnimation
 	for _, child in ipairs(if extra and extra.storage then extra.storage else {}) do
 		attach(child, replicated)
 	end
@@ -327,6 +340,7 @@ local function newClient(s: any, players: { any }, extra: any?): any
 			end,
 		},
 		script = {
+			Destroying = client.destroying,
 			Parent = {
 				WaitForChild = function(_: any, name: string): any
 					local module = if extra and extra.client then extra.client[name] else nil
@@ -371,6 +385,7 @@ local function newClient(s: any, players: { any }, extra: any?): any
 	function client.frames(count: number, dt: number?)
 		for _ = 1, count do
 			client.time += dt or 1 / 60
+			client.preAnimation:fire()
 			client.signal:fire()
 		end
 	end

@@ -104,6 +104,39 @@ local function idle(client: any, character: any): boolean
 	error("no strafe layer")
 end
 
+-- A playing AnimationTrack of the walk cycle. `name` is what its Animation is called on this client.
+local function newTrack(character: any, name: string, id: string, speed: number): any
+	local track: any = { Animation = { Name = name, AnimationId = id }, Speed = speed, writes = 0 }
+	function track.AdjustSpeed(_: any, value: number)
+		track.Speed = value
+		track.writes += 1
+	end
+	table.insert(character.tracks, track)
+	return track
+end
+
+-- The stock Animate script of a character, as far as the strafe script reads it.
+local function newAnimate(character: any)
+	local source = kit.attach(kit.newInstance("LocalScript", "Animate"), character)
+	for set, entry in pairs({ walk = { "WalkAnim", "11" }, run = { "RunAnim", "22" } }) do
+		local folder = kit.attach(kit.newInstance("StringValue", set), source)
+		kit.attach(kit.newInstance("Animation", entry[1]), folder).AnimationId = "rbxassetid://" .. entry[2]
+	end
+end
+
+-- A chest that a layer in the place of a swing turns by chest.yaw degrees.
+local function turnChest(s: any, client: any, character: any): any
+	local chest = { yaw = 0 }
+	client.writers.forCharacter(character):addLayer({
+		order = 100,
+		joints = { UpperTorso = character.joints.UpperTorso },
+		apply = function(_: string, below: any): any
+			return euler(s, 0, chest.yaw, 0) * below
+		end,
+	})
+	return chest
+end
+
 local cases: { Case } = {}
 local function case(name: string, run: (any) -> ())
 	table.insert(cases, { name = "strafe hips: " .. name, run = run })
@@ -139,6 +172,71 @@ case("the yaw points along the travel: right negative, left positive, at most 55
 		expect(s.strafe.step(state, SPEED, 0, 0 / 0, 1) == 0, "bad time")
 		expect(s.strafe.step(state, SPEED, 0, 1 / 60, 0 / 0) == 0, "bad share")
 	end
+end)
+
+case("backward travel mirrors the hips onto the travel line, only while the cycle plays backward", function(s)
+	local function target(degrees: number, reversed: boolean): number
+		local a = math.rad(degrees)
+		return s.strafe.target(s.strafe.new(), SPEED * math.sin(a), -SPEED * math.cos(a), reversed)
+	end
+	for _, sample in ipairs({
+		{ 115, 55 },
+		{ 135, 45 },
+		{ 165, 15 },
+		{ 180, 0 },
+		{ -165, -15 },
+		{ -135, -45 },
+	}) do
+		local got = target(sample[1], true)
+		expect(near(got, sample[2], 1e-3), string.format("travel %d: yaw %.2f", sample[1], got))
+		expect(target(sample[1], false) == 0, "straight while the cycle plays forward")
+	end
+	for _, degrees in ipairs({ 0, 45, -90 }) do
+		expect(target(degrees, true) == target(degrees, false), "no mirror before the back boundary")
+	end
+	local state = s.strafe.new()
+	expect(not s.strafe.backward(state, 0, SPEED, 1), "not before the first step")
+	s.strafe.step(state, 0, SPEED, 1 / 60, 1)
+	expect(s.strafe.backward(state, 0, SPEED, 1), "backpedal")
+	for _, sample in ipairs({
+		{ 0, 1 },
+		{ 1, 1 },
+		{ SPEED, 0 },
+		{ 0 / 0, 1 },
+		{ math.huge, 1 },
+		{ SPEED, 0 / 0 },
+	}) do
+		expect(not s.strafe.backward(state, 0, sample[1], sample[2]), "standing, legs taken or bad input")
+	end
+end)
+
+case("twist: at most 75 degrees to the chest, the yaw only gets smaller and never turns over", function(s)
+	for _, sample in ipairs({
+		{ 55, 0, 55 },
+		{ 55, 20, 55 },
+		{ 55, -20, 55 },
+		{ 55, -52, 23 },
+		{ -55, 52, -23 },
+		{ 55, -75, 0 },
+		{ 55, -120, 0 },
+		{ -55, 120, 0 },
+		{ 10, 120, 10 }, -- a chest that is turned too far by itself does not pull the hips along
+		{ 0, 120, 0 },
+		{ 55, 0 / 0, 55 },
+	}) do
+		local got = s.strafe.limit(sample[1], sample[2])
+		expect(got == sample[3], string.format("yaw %d chest %d: %.2f", sample[1], sample[2], got))
+	end
+	expect(near(s.strafe.twist(euler(s, -30, 40, 10)), 40, 1e-3), "twist of a Waist value")
+	local state = s.strafe.new()
+	for _ = 1, 60 do
+		s.strafe.step(state, SPEED, 0, 1 / 60, 1, 52)
+	end
+	expect(near(state.yaw, -23, 1e-6), "settles at the limit")
+	expect(
+		near(s.strafe.step(state, SPEED, 0, 1 / 60, 1, 75), -23 + STEP, 1e-6),
+		"and follows it at the rate"
+	)
 end)
 
 case("hysteresis: travel that wavers around the sideways/back boundary never flips the hips", function(s)
@@ -313,13 +411,23 @@ case(
 					before = now
 				end
 				local yaw = yawOf(before.LowerTorso)
-				expect(near(yaw, wanted, 0.05), string.format("%s %s ends at %.2f", race, label, yaw))
+				local limited =
+					s.strafe.limit(wanted, yawOf(kit.transformsOf(worlds[2].character).UpperTorso))
+				expect(near(yaw, limited, 0.05), string.format("%s %s ends at %.2f", race, label, yaw))
 			end
 			run("strafe right", 40, SPEED, 0, -55)
 			run("strafe left", 40, -SPEED, 0, 55)
 			run("forward left", 40, -SPEED, -SPEED, 45)
 			run("back left", 40, -SPEED, SPEED, 0)
 			run("back", 40, 0, SPEED, 0)
+			for _, world in ipairs(worlds) do
+				newTrack(world.character, "WalkAnim", "", 1)
+			end
+			run("back left, cycle backward", 40, -SPEED, SPEED, -45)
+			run("back right, cycle backward", 40, SPEED, SPEED, 45)
+			for _, world in ipairs(worlds) do
+				table.clear(world.character.tracks)
+			end
 			run("strafe right again", 40, SPEED, 0, -55)
 			run("stop", 60, 0, 0, 0)
 			expect(idle(with.client, with.character), race .. ": stance again")
@@ -436,11 +544,199 @@ case(
 		gone.AncestryChanged:fire()
 		second.frames(30)
 		expect(near(yawOf(gone.joints.LowerTorso.Transform), -55, 0.05), "and in again")
+		local rootAt = table.find(gone.children, gone.root)
+		table.remove(gone.children, rootAt)
+		second.frames(2)
+		expect(gone.joints.LowerTorso.Transform == s.CFrame.identity, "no root part: straight")
+		expect(#gone.DescendantAdded.connections == 1, "waits for the root part")
+		table.insert(gone.children, gone.root)
+		gone.DescendantAdded:fire()
+		second.runDelayed()
+		second.frames(30)
+		expect(near(yawOf(gone.joints.LowerTorso.Transform), -55, 0.05), "root part is back")
+		expect(#gone.DescendantAdded.connections == 0, "wait for it ended")
 		second.players.PlayerRemoving:fire(second.players.all[1])
 		expect(#second.signal.connections == 0, "leaving ends it")
 		expect(gone.joints.LowerTorso.Transform == s.CFrame.identity, "restored")
 	end
 )
+
+case("client: the own walk cycle plays backward in a backpedal and forward again after it", function(s)
+	local own, other = stance.newFighter(s, "Human"), stance.newFighter(s, "Human")
+	local client = newWorld(s, { own, other }, true)
+	local walk, run = newTrack(own, "WalkAnim", "rbxassetid://1", 0.8), newTrack(own, "RunAnim", "", 1.2)
+	local slash = newTrack(own, "ToolSlash", "rbxassetid://3", 1)
+	newAnimate(other)
+	local remote = newTrack(other, "Animation", "http://www.roblox.com/asset/?id=22", 1)
+	local function go(x: number, z: number, frames: number)
+		own.go(x, 0, z)
+		other.go(x, 0, z)
+		client.frames(frames)
+	end
+	local function forward(label: string)
+		expect(walk.Speed == 0.8 and run.Speed == 1.2, label .. ": forward again")
+	end
+	local function backward(label: string)
+		go(0, SPEED, 10)
+		expect(walk.Speed == -0.8 and run.Speed == -1.2, label .. ": backward")
+	end
+	go(SPEED, 0, 40)
+	expect(walk.writes == 0 and run.writes == 0, "sideways writes nothing")
+	backward("start")
+	expect(walk.writes == 1 and run.writes == 1, "one write, not one per frame")
+	walk.Speed = 0.9 -- Animate sets its speed again
+	client.frames(3)
+	expect(walk.Speed == -0.9 and walk.writes == 2, "only the wrong sign is corrected")
+	walk.Speed = -0.8
+
+	-- The hips follow the tracks, on every character.
+	go(-SPEED, SPEED, 40)
+	expect(near(yawOf(own.joints.LowerTorso.Transform), -45, 0.05), "own hips mirrored")
+	expect(idle(client, other), "the other one still plays forward: straight")
+	remote.Speed = -1
+	client.frames(40)
+	expect(near(yawOf(other.joints.LowerTorso.Transform), -45, 0.05), "replicated track, found by its asset")
+	remote.Speed = 1
+	client.frames(40)
+	expect(idle(client, other) and remote.writes == 0, "tracks of other players are only read")
+
+	local a = math.rad(105) -- inside the hysteresis of the hips
+	go(SPEED * math.sin(a), -SPEED * math.cos(a), 10)
+	expect(walk.Speed == -0.8, "same hysteresis as the hips")
+	go(SPEED, 0, 2)
+	forward("sideways")
+	backward("again")
+	go(0, 0, 2)
+	forward("stop")
+	backward("again")
+	own.set("EldoriaSneaking", true)
+	client.frames(60)
+	forward("sneak")
+	own.set("EldoriaSneaking", false)
+	client.frames(60)
+	backward("up")
+	own.go(0, 40, SPEED)
+	client.frames(2)
+	forward("air")
+	client.frames(1)
+	own.go(0, 0, SPEED)
+	client.frames(20)
+	backward("landed")
+	kit.dodge(client, own, 1, 0.25)
+	client.frames(2)
+	forward("roll")
+	client.frames(60)
+	backward("after the roll")
+	own.humanoid.Health = 0
+	client.frames(1)
+	forward("death")
+	expect(#client.preAnimation.connections == 0, "death ends the hook")
+	expect(slash.writes == 0, "other tracks are left alone")
+end)
+
+case(
+	"client: respawn, streaming out and the end of the script leave no reversed track and no hook",
+	function(s)
+		local old = stance.newFighter(s, "Human")
+		local client = newWorld(s, { old }, true)
+		local player = client.players.all[1]
+		local track = newTrack(old, "RunAnim", "", 1)
+		old.go(0, 0, SPEED)
+		client.frames(5)
+		expect(track.Speed == -1 and #client.preAnimation.connections == 1, "backward")
+		player.CharacterRemoving:fire(old)
+		expect(track.Speed == 1 and #client.preAnimation.connections == 0, "removed")
+		expect(#client.signal.connections == 0, "no layer left")
+
+		local new = stance.newFighter(s, "Human")
+		player.Character = new
+		player.CharacterAdded:fire(new)
+		local newer = newTrack(new, "RunAnim", "", 1)
+		new.go(-SPEED, 0, SPEED)
+		client.frames(40)
+		expect(newer.Speed == -1 and near(yawOf(new.joints.LowerTorso.Transform), -45, 0.05), "new character")
+		expect(track.Speed == 1 and old.joints.LowerTorso.Transform == s.CFrame.identity, "old one untouched")
+		expect(#client.signal.connections == 1 and #client.preAnimation.connections == 1, "one of each")
+
+		local parent = new.Parent
+		new.Parent = nil
+		new.AncestryChanged:fire()
+		expect(newer.Speed == 1 and #client.preAnimation.connections == 0, "streamed out")
+		new.Parent = parent
+		new.AncestryChanged:fire()
+		client.frames(5)
+		expect(newer.Speed == -1, "and in again")
+		client.destroying:fire()
+		expect(newer.Speed == 1 and #client.preAnimation.connections == 0, "script destroyed")
+		expect(new.joints.LowerTorso.Transform == s.CFrame.identity, "hips straight")
+		expect(#player.CharacterAdded.connections == 2, "only the two other scripts still listen")
+	end
+)
+
+case("client: the chest twist is known from standing: idle, swing, strafe and back", function(s)
+	local character = stance.newFighter(s, "Human")
+	local client = newWorld(s, { character }, true)
+	local chest = turnChest(s, client, character)
+	local function hips(): number
+		return yawOf(character.joints.LowerTorso.Transform)
+	end
+	local function twist(): number
+		return math.abs(yawOf(character.joints.UpperTorso.Transform))
+	end
+	client.frames(5)
+	chest.yaw = -75 -- the swing starts while standing
+	client.frames(5)
+	expect(idle(client, character), "standing")
+	character.go(-SPEED, 0, 0)
+	for frame = 1, 30 do
+		client.frames(1)
+		expect(near(hips(), 0, 1e-3), string.format("frame %d: hips %.2f against the chest", frame, hips()))
+	end
+	chest.yaw = -52 -- the bad side of a guard
+	client.frames(30)
+	expect(near(hips(), 23, 0.05) and near(twist(), 75, 0.05), "settles at 75, hips " .. hips())
+	character.go(SPEED, 0, 0)
+	client.frames(40)
+	expect(near(hips(), -55, 0.05) and near(twist(), 3, 0.05), "free on the good side")
+
+	chest.yaw = -75
+	character.go(0, 0, 0)
+	client.frames(40)
+	chest.yaw = 0 -- the swing ends while standing
+	client.frames(2)
+	character.go(-SPEED, 0, 0)
+	client.frames(1)
+	expect(near(hips(), STEP, 0.05), "no limit of the old swing in the first frame: " .. hips())
+	client.frames(30)
+	expect(near(hips(), 55, 0.05), "full yaw")
+	-- A chest that turns faster than the hips passes 75 for a moment only.
+	chest.yaw = -75
+	client.frames(1)
+	expect(twist() > 75, "transient")
+	client.frames(math.ceil(55 / STEP) + 1)
+	expect(twist() <= 75.05, "settled")
+end)
+
+case("client: with every guard the settled twist stays within 75 degrees to both sides", function(s)
+	local capped = 0
+	for _, race in ipairs(model.RACES) do
+		for _, item in ipairs({ "IronSword", "Shortbow" }) do
+			for _, direction in ipairs({ -1, 1 }) do
+				local character = stance.newFighter(s, race)
+				local client = newWorld(s, { character }, true)
+				character.hold(item)
+				turnChest(s, client, character).yaw = -direction * -30 -- run cycle and lean on top of the guard
+				character.go(direction * SPEED, 0, 0)
+				client.frames(90)
+				local twist = math.abs(yawOf(character.joints.UpperTorso.Transform))
+				local yaw = math.abs(yawOf(character.joints.LowerTorso.Transform))
+				expect(twist <= 75.1, string.format("%s %s to %d: twist %.1f", race, item, direction, twist))
+				capped += if yaw < 54.9 then 1 else 0
+			end
+		end
+	end
+	expect(capped > 0, "at least one guard needs the limit")
+end)
 
 case("client: every melee swing keeps its path in the chest while the hips are turned", function(s)
 	local swings = 0
@@ -468,10 +764,8 @@ case("client: every melee swing keeps its path in the chest while the hips are t
 				local plain = paths[2][frame]
 				local moved = chestDifference(s, body, now, plain)
 				expect(moved < 1e-4, string.format("%s frame %d off by %.5f", label, frame, moved))
-				expect(
-					model.angleBetween(now.LowerTorso, plain.LowerTorso) > 50,
-					label .. ": hips stay turned"
-				)
+				local yaw = yawOf(now.LowerTorso * plain.LowerTorso:Inverse())
+				expect(yaw < 0.05 and yaw > -55.1, label .. ": hips on the side of the travel " .. yaw)
 			end
 		end
 	end
@@ -495,7 +789,9 @@ case("client: the fitted bow draw keeps cheek and arrow while strafing, over a t
 					worlds[index] = world
 				end
 				local label = string.format("%s to %d pelvis %d", rig.name, direction, pelvis)
+				local chest = 0 -- twist in the frame before: that is what the limit knows
 				for frame = 1, 90 do
+					chest = yawOf(worlds[2].now().UpperTorso)
 					if frame == 66 then
 						local miss, angle = bows.shot(s, rig, body, worlds[1].now())
 						expect(
@@ -511,7 +807,8 @@ case("client: the fitted bow draw keeps cheek and arrow while strafing, over a t
 					expect(moved < 1e-4, string.format("%s frame %d off by %.5f", label, frame, moved))
 				end
 				local yaw = yawOf(worlds[1].now().LowerTorso)
-				expect(near(yaw, pelvis - direction * 55, 0.1), label .. ": hips " .. yaw)
+				local limited = s.strafe.limit(-direction * 55, chest)
+				expect(near(yaw, pelvis + limited, 0.1), label .. ": hips " .. yaw)
 			end
 		end
 	end
@@ -530,11 +827,11 @@ case("source guards: pure rule, one writer, layer order, presentation only", fun
 		"WalkSpeed",
 		".Transform",
 		".C0 =",
-		"RunService",
+		"PreSimulation",
 		"task.wait",
 		"CharacterJointWriter.new(",
 		":destroy()",
-		"AdjustSpeed",
+		":Play(",
 		"rbxassetid",
 	}) do
 		expect(not string.find(client, needle, 1, true), "client must not use " .. needle)

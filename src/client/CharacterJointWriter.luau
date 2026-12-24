@@ -13,7 +13,8 @@
 	- Layers run in ascending `order` (equal order: insertion order). Each layer's apply(key, below) receives
 	  the value below it (the baseline for the first layer) and returns a CFrame. A layer whose skip(key) is
 	  true does not contribute this frame; a joint no layer contributes to is handed back once (baseline
-	  written, lastWritten cleared) and then left to the Animator.
+	  written, lastWritten cleared) and then left to the Animator. A layer's watch(key, below) sees the value below it
+	  in every written frame, also while the layer is skipped, and contributes nothing.
 	- composed(joint) gives an apply the finished value of ANOTHER joint in this frame, although the joints are
 	  written in no fixed order (the shield block turns against the torso). Each joint is composed once per frame.
 	- ONE RunService.PreSimulation connection per writer, connected lazily with the first layer and
@@ -156,7 +157,7 @@ function CharacterJointWriter:_disconnect()
 end
 
 -- spec: { order: number, joints: { [key] = joint }, apply: (key, below: CFrame) -> CFrame,
--- skip: ((key) -> boolean)?, step: ((writing: boolean) -> ())?, swing: any? (what swing() returns),
+-- skip: ((key) -> boolean)?, watch: ((key, below: CFrame) -> ())?, step: ((writing: boolean) -> ())?, swing: any? (what swing() returns),
 -- guard: (() -> { [key]: true }?)? (what guard() returns), stance: (() -> any?)? (what stance() returns),
 -- legs: (() -> number)? (what legs() returns) }. Returns the layer handle, or nil after destroy.
 function CharacterJointWriter:addLayer(spec)
@@ -169,6 +170,7 @@ function CharacterJointWriter:addLayer(spec)
 		sequence = self.sequence,
 		apply = spec.apply,
 		skip = spec.skip,
+		watch = spec.watch,
 		step = spec.step,
 		swing = spec.swing,
 		guard = spec.guard,
@@ -333,9 +335,14 @@ function CharacterJointWriter:_compose(state)
 	local contributed = false
 	for _, layer in ipairs(self.layers) do
 		local key = layer.keyOf[joint]
-		if key ~= nil and layer.active and not (layer.skip and layer.skip(key)) then
-			value = layer.apply(key, value)
-			contributed = true
+		if key ~= nil and layer.active then
+			if layer.watch then
+				layer.watch(key, value)
+			end
+			if not (layer.skip and layer.skip(key)) then
+				value = layer.apply(key, value)
+				contributed = true
+			end
 		end
 	end
 	state.value = if contributed then value else nil
