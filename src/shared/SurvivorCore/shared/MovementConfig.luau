@@ -20,6 +20,7 @@ MovementConfig.DEFAULTS = {
 		SprintDrainPerSecond = 16,
 		JumpCost = 10,
 		RegenPerSecond = 14,
+		WalkRegenPerSecond = 6, -- Eldoria: regen while walking (not sprinting, not blocking)
 		RegenDelaySeconds = 0.75, -- regen waits this long after the last sprint/jump
 		MinToJump = 10, -- can't jump below this much energy
 	},

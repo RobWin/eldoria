@@ -48,6 +48,10 @@
 	      planUnequip ('empty' -> 'not_found'), insertEntry first ('full'), then the state write, then
 	      touch. A raise after the insert takes the piece back out of the grid; if that fails the
 	      piece leaves the slot, and when the grid was unreadable it is parked in limbo.
+	  takeWorn(p, instanceId) -> true, nil, { itemId, count = 1, extras = {} } | false, code
+	      SERVER ONLY (a thrown weapon): exactly this worn piece leaves the slots and goes nowhere, the same
+	      contract as grants.dropStack; the caller owns the basket. Refused before any change: not loaded
+	      ('unavailable'), not worn ('not_found'), a starter piece or one with extras ('not_allowed').
 	  deathDrop(p) -> { [itemId] = count }
 	      deathOutcome(mode(), state, isStarter): normal keeps everything (empty basket); hardcore
 	      removes the non-starter pieces from the state and returns them. Idempotent, works while dead.
@@ -73,6 +77,7 @@ export type Owner = {
 	equip: (player: any, instanceId: any, slot: any) -> (boolean, string?),
 	equipArrived: (player: any, instanceId: any, slot: any) -> (boolean, string?),
 	unequip: (player: any, slot: any) -> (boolean, string?),
+	takeWorn: (player: any, instanceId: any) -> (boolean, string?, any),
 	weaponAllowed: (player: any, itemId: any) -> (boolean, string?),
 	deathDrop: (player: any) -> { [string]: number },
 	view: (player: any) -> { { slot: string, instanceId: string, itemId: string } },
@@ -454,6 +459,31 @@ function EquipmentOwner.new(deps: any): Owner
 			end
 		end
 		return false, "unavailable"
+	end
+
+	function owner.takeWorn(player: any, instanceId: any): (boolean, string?, any)
+		if isLoaded(player) ~= true then
+			return false, "unavailable", nil
+		end
+		local state = stateOf(player)
+		for slot, entry in state.slots do
+			if entry.instanceId == instanceId then
+				-- Anything but a clear "no" counts as a starter piece. A bag stores counts only, so extras cannot leave.
+				local okStarter, starter = pcall(isStarter, entry)
+				if not okStarter or starter ~= false or hasExtras(entry) then
+					return false, "not_allowed", nil
+				end
+				local basket = { itemId = entry.itemId, count = 1, extras = {} }
+				local plan = core.planUnequip(state, slot)
+				if type(plan) ~= "table" then
+					return false, "unavailable", nil
+				end
+				states[player] = plan.state
+				touch(player)
+				return true, nil, basket
+			end
+		end
+		return false, "not_found", nil
 	end
 
 	-- S2b-2c reverse two-handed rule: a held Tool whose def is two-handed is refused while an offhand

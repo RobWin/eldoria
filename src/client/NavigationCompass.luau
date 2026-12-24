@@ -9,7 +9,8 @@
 
 local HALF_FOV = 90
 local TICK_STEP = 15
-local MAX_TICKS = 2 * HALF_FOV // TICK_STEP + 2
+local SLOTS = 360 // TICK_STEP -- one fixed tick + label per 15 degrees: nothing is reassigned while turning
+local FADE_FROM = 0.65 -- labels and ticks fade out over the outer third of the bar
 local BAR_WIDTH = 520
 local BAR_HEIGHT = 34
 
@@ -40,12 +41,19 @@ function Compass.create(parent: Instance, NavigationMath, UiTheme, deps)
 	stroke.Parent = root
 
 	local ticks, labels = {}, {}
-	for i = 1, MAX_TICKS do
+	for i = 1, SLOTS do
+		local deg = (i - 1) * TICK_STEP
+		local text = NavigationMath.cardinalLabel(deg)
+		if text == nil and deg % 30 == 0 then
+			text = tostring(deg)
+		end
+		local major = deg % 45 == 0
 		local tick = Instance.new("Frame")
 		tick.Name = "Tick" .. i
 		tick.AnchorPoint = Vector2.new(0.5, 1)
 		tick.BorderSizePixel = 0
 		tick.BackgroundColor3 = rgb(palette.textDim)
+		tick.Size = UDim2.fromOffset(if major then 2 else 1, if major then 12 else 7)
 		tick.Visible = false
 		tick.Parent = root
 		ticks[i] = tick
@@ -57,10 +65,11 @@ function Compass.create(parent: Instance, NavigationMath, UiTheme, deps)
 		label.BackgroundTransparency = 1
 		label.Font = Enum.Font.GothamBold
 		label.TextSize = 13
-		label.TextColor3 = rgb(palette.text)
+		label.TextColor3 = if text ~= nil and #text == 1 then rgb(palette.accent) else rgb(palette.text)
+		label.Text = text or ""
 		label.Visible = false
 		label.Parent = root
-		labels[i] = label
+		labels[i] = if text ~= nil then label else false
 	end
 
 	-- Centre marker with the heading readout.
@@ -111,6 +120,16 @@ function Compass.create(parent: Instance, NavigationMath, UiTheme, deps)
 	dot.BorderSizePixel = 0
 	dot.Visible = false
 	dot.Parent = root
+	-- Race icon replaces the dot when an image id is set (setIcon); same position and dimming rules.
+	local icon = Instance.new("ImageLabel")
+	icon.Name = "WaypointIcon"
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Size = UDim2.fromOffset(20, 20)
+	icon.BackgroundTransparency = 1
+	icon.ZIndex = 3
+	icon.Visible = false
+	icon.Parent = root
+	local iconId: string? = nil
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(1, 0)
 	corner.Parent = dot
@@ -124,11 +143,12 @@ function Compass.create(parent: Instance, NavigationMath, UiTheme, deps)
 	end
 	local lastPings = { -1, -1, -1, -1 }
 
-	local tickBuffer = {}
 	local self = {}
 	local lastHeading = -1
 	local lastBearing = -1
 	local lastShowDot = false
+	local lastIconId: string? = nil
+	local lastLoaded = false
 
 	-- studs to the waypoint, or nil to hide; text is rebuilt only when the rounded value changes.
 	function self.setDistance(studs: number?)
@@ -165,6 +185,13 @@ function Compass.create(parent: Instance, NavigationMath, UiTheme, deps)
 		end
 	end
 
+	function self.setIcon(id: string?)
+		if id ~= iconId then
+			iconId = id
+			icon.Image = id or ""
+		end
+	end
+
 	function self.setVisible(visible: boolean)
 		root.Visible = visible
 		centre.Visible = visible
@@ -172,49 +199,61 @@ function Compass.create(parent: Instance, NavigationMath, UiTheme, deps)
 	end
 
 	-- heading: degrees; bearing: degrees or nil (no waypoint); showDot: rules and waypoint present.
+	-- Every tick keeps its own pooled frame (slot = degrees / 15); a turn only moves and fades them, so no
+	-- label changes text or appears twice. Positions are whole pixels so the text does not shimmer.
 	function self.update(heading: number, bearing: number?, showDot: boolean)
 		local b = if bearing ~= nil and showDot then bearing else -1
-		if math.abs(heading - lastHeading) < 0.1 and b == lastBearing and showDot == lastShowDot then
+		if
+			math.abs(heading - lastHeading) < 0.02
+			and b == lastBearing
+			and showDot == lastShowDot
+			and iconId == lastIconId
+			and icon.IsLoaded == lastLoaded
+		then
 			return
 		end
-		lastHeading, lastBearing, lastShowDot = heading, b, showDot
+		lastHeading, lastBearing, lastShowDot, lastIconId, lastLoaded =
+			heading, b, showDot, iconId, icon.IsLoaded
 
-		local count = NavigationMath.visibleTicks(heading, HALF_FOV, TICK_STEP, tickBuffer)
-		for i = 1, MAX_TICKS do
+		for i = 1, SLOTS do
 			local tick, label = ticks[i], labels[i]
-			if i <= count then
-				local entry = tickBuffer[i]
-				local x = 0.5 + entry.offset * 0.5
-				local major = entry.deg % 45 == 0
-				tick.Position = UDim2.fromScale(x, 1)
-				tick.Size = UDim2.fromOffset(if major then 2 else 1, if major then 12 else 7)
+			local visible, offset = NavigationMath.compassOffset(heading, (i - 1) * TICK_STEP, HALF_FOV)
+			if visible then
+				local px = math.floor(BAR_WIDTH * (0.5 + offset * 0.5) + 0.5)
+				local fade = math.clamp((math.abs(offset) - FADE_FROM) / (1 - FADE_FROM), 0, 1)
+				tick.Position = UDim2.new(0, px, 1, 0)
+				tick.BackgroundTransparency = fade
 				tick.Visible = true
-				local text = NavigationMath.cardinalLabel(entry.deg)
-				if text == nil and entry.deg % 30 == 0 then
-					text = tostring(math.floor(entry.deg + 0.5))
-				end
-				if text ~= nil then
-					label.Text = text
-					label.Position = UDim2.new(x, 0, 0, 1)
-					label.TextColor3 = if #text == 1 then rgb(palette.accent) else rgb(palette.text)
+				if label then
+					label.Position = UDim2.fromOffset(px, 1)
+					label.TextTransparency = fade
 					label.Visible = true
-				else
-					label.Visible = false
 				end
 			else
 				tick.Visible = false
-				label.Visible = false
+				if label then
+					label.Visible = false
+				end
 			end
 		end
 		centre.Text = tostring(math.floor(heading + 0.5) % 360)
 
 		if showDot and bearing ~= nil then
 			local visible, offset = NavigationMath.compassOffset(heading, bearing, HALF_FOV)
-			dot.Position = UDim2.fromScale(0.5 + offset * 0.5, 0.5)
-			dot.BackgroundTransparency = if visible then 0 else 0.6
-			dot.Visible = true
+			local px = math.floor(BAR_WIDTH * (0.5 + offset * 0.5) + 0.5)
+			local transparency = if visible then 0 else 0.6
+			-- The coloured dot is always drawn (also at the bar edge for an off-screen waypoint); the race icon
+			-- sits on top of it when its image id is set.
+			dot.Position = UDim2.new(0, px, 0.5, 0)
+			dot.BackgroundTransparency = transparency
+			-- The dot is the fallback: hidden once the race icon has actually loaded.
+			dot.Visible = iconId == nil or not icon.IsLoaded
+			icon.Position = UDim2.new(0, px, 0.5, 0)
+			icon.ImageTransparency = transparency
+			icon.Visible = iconId ~= nil
 		else
 			dot.Visible = false
+			icon.Visible = false
 		end
 	end
 
